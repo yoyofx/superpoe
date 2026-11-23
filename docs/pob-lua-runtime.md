@@ -140,23 +140,40 @@ Only the matching native directory is included in each package:
 Windows and macOS use the same application protocol; only the executable path
 and native loader format differ.
 
-1. The renderer calls `calculateBuild` or `rankSkillsByEffectiveDps` in
-   `src/engine/pobLuaClient.ts`.
-2. Electron preload exposes `window.pob2Desktop` and forwards the request over
-   `pob2:lua-init`, `pob2:lua-calculate`, or `pob2:lua-rank-skills` IPC.
+1. The renderer uses `src/engine/pobLuaClient.ts` for build calculations,
+   skill ranking, attribute probe batches, and equipment comparisons.
+2. Electron preload exposes `window.pob2Desktop`. The client initializes the
+   runtime through `pob2:lua-init` and uses the operation-specific IPC below.
 3. The main process delegates the request to the singleton `PobLuaService`.
 4. `PobLuaService` resolves the platform-specific executable plus the shared
-   `pob-lua-runner.lua` and `pob-lua` bundle, then starts one persistent child
-   process.
+   `pob-lua-runner.lua`, `pob-lua` bundle, and `superpoe-lua` project bundle,
+   then starts one persistent child process.
 5. Windows starts `luajit.exe`; the adjacent `lua51.dll` supplies the runtime.
    macOS starts the executable `darwin-arm64/luajit`, which links only the macOS
    system library.
 6. The sidecar writes a JSON Lines `ready` message with protocol version `1`.
    The main process then sends request IDs, operation names, and payloads over
    stdin and receives structured responses over stdout.
-7. Results return through Electron IPC to the renderer. If initialization or a
-   request fails, full calculations and skill ranking fall back to the Wasmoon
-   worker for the remainder of that session.
+7. Results return through Electron IPC to the renderer. The renderer's
+   calculation, skill ranking, probe batch, and equipment comparison paths can
+   fall back to Wasmoon after native initialization or transport failure.
+
+| Operation | Desktop entry | Renderer fallback |
+| --- | --- | --- |
+| Build calculation | `pob2:lua-calculate` | Wasmoon |
+| Skill DPS ranking | `pob2:lua-rank-skills` | Wasmoon |
+| Attribute probe batch | `pob2:lua-calculate-batch` | Wasmoon |
+| Equipment difference | `pob2:lua-compare-equipment` | Wasmoon |
+| Equipment and jewel-radius inspection | Renderer worker | Wasmoon |
+| Find Better query and candidate evaluation | Main-process `PobLuaService` | See the trade flow and its errors |
+
+The main process also exposes item normalization through `PobLuaService` to
+the item bridge. The native operations and payloads are defined in
+[the service](../electron/pobLuaService.ts) and [the runner](../native/pob-lua-runner.lua).
+Equipment comparisons use a dedicated Lua session keyed by build context.
+Attribute probes reuse one loaded build per batch. See
+[equipment differences](equipment-difference-statistics-design.md) and
+[attribute returns](build-affix-investment-analysis-design.md).
 
 Development uses the same layout under the repository root (`native/bin/`,
 `native/pob-lua-runner.lua`, and `public/pob-lua/`). Packaged clients resolve
@@ -183,9 +200,9 @@ never sees those replacements.
 
 The desktop app prefers LuaJIT for full build calculations. If the native
 binary is absent, cannot initialize, crashes, or fails IPC, the renderer falls
-back to the existing persistent Wasmoon worker. Equipment modifier inspection
-continues to use Wasmoon for now; moving it to the native protocol is a separate
-change so its larger serialization contract can be tested independently.
+back to the existing persistent Wasmoon worker for the renderer operations
+listed above. Equipment modifier inspection uses the Wasmoon worker, and item
+normalization is a separate operation used by the main-process item bridge.
 
 ## Troubleshooting
 

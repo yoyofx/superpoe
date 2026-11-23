@@ -65,20 +65,11 @@
 
 购买目标建立在可用、可验证、可恢复的保存搜索之上，但两者是独立实体。删除或编辑保存搜索不能静默删除、暂停或改变正在运行的购买目标。
 
-### 4.1 当前实现缺口
+### 4.1 当前实现与可读取状态
 
-当前 `SavedMarketSearch` 只保存 `realm + name + note + url + folderId`，UI 通过两个 `window.prompt()` 取得名称和备注，主进程只验证 URL 位于官方 `/trade2` 路径。现有行为存在以下缺口：
+保存的搜索现有独立 ID、区服、赛季、搜索码、有效性和可选请求快照。保存时按官方引用或查询 hash 识别重复项。有查询快照时可重新生成失效的搜索码。只有搜索码时，可在官方集市重新执行搜索并更新保存项。数据契约见 [市场类型](../src/types/market.ts) 与 [仓库实现](../electron/equipmentLibraryRepository.ts)。
 
-- 官方首页、登录页或其他非搜索页也可能被保存。
-- 没有提取并持久化 leagueId 和 searchCode，监控启动时只能再次临时解析 URL。
-- 没有保存搜索请求 JSON，searchCode 失效后无法重新生成相同搜索。
-- 同一搜索可以重复收藏，没有 canonical key 或 query hash。
-- 更新操作只能改名称、备注和目录，不能把收藏替换为新的当前搜索条件。
-- 没有 valid/needs-refresh/invalid 状态和最近验证时间。
-- 删除、更新、realm 切换没有与 Live 连接生命周期协调。
-- 卡片没有搜索条件摘要、赛季、监控目标状态和错误恢复入口。
-
-因此不能直接在现有 `url` 字段上增加一个监控按钮就进入实施。
+监控界面读取快照中的购买目标、连接状态与机会。目标暂停和登录失效是不同状态。Agent 可复用经过筛选的状态字段解释当前情况，并定位到原界面的操作。详见 [实时监控界面](../src/components/market/MonitoringWorkspace.tsx) 与 [监控协调器](../electron/marketMonitoring.ts)。
 
 ### 4.2 搜索收藏模型
 
@@ -174,7 +165,7 @@ https://{official-host}/trade2/search/poe2/{leagueId}/{searchCode}
 - 快速连续搜索导致关联不唯一时降级 `code-only`，不能把错误 query 绑定到收藏。
 - Cookie、Header、认证参数和响应原文不得进入搜索收藏。
 
-是否能通过 Electron `session.webRequest` 在当前 Electron 版本稳定取得 POST upload body，必须在 O0 技术验证中确认；不能在验证前承诺所有官方网页搜索都有 snapshot。
+当前已在 Electron 请求监听中提取可取得的 POST 请求体，并对区服、页面和搜索关联进行校验。缺少请求体或关联无法确认时保存官方搜索引用。双区服登录和真实网络条件的覆盖按 §19.3 验收。见 [集市视图](../electron/marketView.ts)。
 
 ### 4.5 保存交互
 
