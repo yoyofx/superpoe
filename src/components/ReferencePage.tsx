@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Globe2, House, LoaderCircle, Pencil, Plus, RefreshCw, RotateCcw, Settings2, Trash2, X } from 'lucide-react'
 
 import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 import { EmbeddedBrowserNavigation } from '@/components/EmbeddedBrowserNavigation'
 import { createReferenceSiteId, DEFAULT_REFERENCE_SITES, isValidReferenceSiteUrl, loadReferenceSites, normalizeReferenceSite, REFERENCE_SITE_LIMITS, saveReferenceSites } from '@/engine/referenceSites'
 import { uiText } from '@/i18n/uiLocale'
@@ -375,6 +376,7 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
       {poeNinjaImportLoading && <span className="reference-import-status loading"><LoaderCircle /><span>{poeNinjaImportPhase === 'requesting' ? l('Reading Ninja build', '正在读取忍者网构筑', '正在讀取忍者網構築', '닌자 빌드 읽는 중') : l('Parsing build', '正在解析构筑', '正在解析構築', '빌드 분석 중')}</span></span>}
       {poeNinjaImportError && <span className="reference-import-status error" role="status"><AlertTriangle /><span title={poeNinjaImportError}>{poeNinjaImportError}</span><button type="button" className="icon-command compact" onClick={() => setPoeNinjaImportError(null)} title={l('Dismiss', '关闭提示', '關閉提示', '닫기')} aria-label={l('Dismiss', '关闭提示', '關閉提示', '닫기')}><X /></button></span>}
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')}><ExternalLink /></button>
+      <AgentLauncher />
       <AccountStatus />
       {poeNinjaImportLoading && <div className="reference-import-progress" role="progressbar" aria-label={l('Ninja build import progress', '忍者网构筑导入进度', '忍者網構築匯入進度', '닌자 빌드 가져오기 진행률')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={poeNinjaImportProgress}><span style={{ width: `${poeNinjaImportProgress}%` }} /></div>}
     </header>

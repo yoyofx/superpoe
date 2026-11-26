@@ -1,4 +1,4 @@
-import type { TreeData, TreeNode } from '@/types/tree'
+import type { TreeData, TreeNode } from '../types/tree.js'
 
 export type AllocMode = 0 | 1 | 2
 export type NodeWeaponSets = Record<string, 1 | 2>

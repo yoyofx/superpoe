@@ -40,6 +40,7 @@ import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 import {
   DEFAULT_ZOOM,
   MAX_ZOOM,
@@ -324,6 +325,7 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
           <GameRuntimeIndicator />
           <button className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
+          <AgentLauncher />
           <button className="icon-command" onClick={() => { setActiveMenu(null); onSettings() }} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>
           <AccountStatus />
         </div>

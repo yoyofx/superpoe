@@ -1,40 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { reloadStoryChapters, storyChapters } from '@/data/storyGuide/loadContent'
+import { loadBundledStoryGuide } from '@/data/storyGuide/loadContent'
+import { makeStoryGuideLibrary, serializeStoryGuideLibrary } from './storyGuidePackage'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('story data reload', () => {
-  it('reads fresh chapter files without changing the initial data', async () => {
-    const original = storyChapters[0].nodes[0].description
-    const fetchMock = vi.fn(async (url: string, _options?: RequestInit) => {
-      const chapter = structuredClone(storyChapters.find(item => url.endsWith(`/${item.id}.json`))!)
-      chapter.nodes[0].description = '重新读取的攻略'
-      return new Response(JSON.stringify(chapter))
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    const loaded = await reloadStoryChapters()
-    expect(loaded).toHaveLength(storyChapters.length)
-    expect(loaded.every(chapter => chapter.nodes[0].description === '重新读取的攻略')).toBe(true)
-    expect(storyChapters[0].nodes[0].description).toBe(original)
-    expect(fetchMock).toHaveBeenCalledTimes(storyChapters.length)
-    for (const call of fetchMock.mock.calls) expect(call[1]).toEqual({ cache: 'no-store' })
+  it('fetches a fresh single-file library on each reload', async () => {
+    const library = makeStoryGuideLibrary([{
+      id: 'act1', title: '第一章', flowOrder: ['node_1'],
+      maps: [{ id: 'map_1', title: '地图', image: 'data:image/png;base64,AA==' }],
+      nodes: [{ id: 'node_1', mapId: 'map_1', title: '起点', description: '', x: 50, y: 50, next: null }],
+    }], 'test')
+    const mock = vi.fn(async (_url: string, _options: RequestInit) => new Response(serializeStoryGuideLibrary(library)))
+    vi.stubGlobal('fetch', mock)
+    expect((await loadBundledStoryGuide()).chapters[0].title).toBe('第一章')
+    library.chapters[0].title = '重新加载的标题'
+    expect((await loadBundledStoryGuide()).chapters[0].title).toBe('重新加载的标题')
+    expect(mock).toHaveBeenCalledTimes(2)
+    expect(mock).toHaveBeenLastCalledWith(expect.stringContaining('library.json'), { cache: 'no-store' })
   })
 
-  it('rejects the whole reload when a chapter cannot be read', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.endsWith('/act2.json')) return new Response('', { status: 503 })
-      return new Response(JSON.stringify(storyChapters.find(item => url.endsWith(`/${item.id}.json`))))
-    }))
-    await expect(reloadStoryChapters()).rejects.toThrow('读取第二章失败（503）')
-  })
-
-  it('rejects a chapter with a different ID', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...storyChapters[0], id: 'wrong_id' }))))
-    await expect(reloadStoryChapters()).rejects.toThrow('剧情章节 ID 与清单不一致')
-  })
-
-  it('rejects malformed chapter data', async () => {
+  it('reports failed or malformed library reads', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })))
+    await expect(loadBundledStoryGuide()).rejects.toThrow('读取内置剧情资源库失败（503）')
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{')))
-    await expect(reloadStoryChapters()).rejects.toThrow()
+    await expect(loadBundledStoryGuide()).rejects.toThrow()
   })
 })

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, LoaderCircle, XCircle } from 'lucide-react'
-import { useTreeStore } from '@/store/treeStore'
+import { getActiveBuildSession, useTreeStore } from '@/store/treeStore'
 import { Toolbar } from '@/components/Toolbar'
 import type { WorkspaceView } from '@/components/Toolbar'
 import type { AnalysisPage } from '@/components/AttributeAnalysisPage'
@@ -28,7 +28,7 @@ import {
   sanitizeSuperPoeBuildFileName,
   type ParsedSuperPoeBuildFile,
 } from '@/engine/superPoeBuildFile'
-import { encodeBuildCode, getEncodeClassPayload } from '@/engine/buildCode'
+import { encodeBuildCode, encodeXmlToCode, getEncodeClassPayload } from '@/engine/buildCode'
 import { compareBuildCodes, type BuildUpdateDiff, type BuildUpdateSection } from '@/engine/buildDiff'
 import { mergeBuildUpdateCode } from '@/engine/buildUpdateMerge'
 import { SUPERPOE_PACKAGE_VERSION } from '@/engine/appVersion'
@@ -45,11 +45,15 @@ import {
 import { UpdateDialog } from '@/components/UpdateDialog'
 import type { MarketWorkspaceView } from '@/components/market/MarketShell'
 import type { MarketMonitoringSnapshot } from '@/types/market'
-import type { Language } from '@/i18n/translationLoader'
+import { getLocalizedNodeSearchName, type Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
 import { AuthGate, useAuth } from '@/components/AuthGate'
 import { AUTH_ENABLED } from '@/engine/authConfig'
 import { configureAnalytics, trackAnalytics } from '@/engine/analytics'
+import { AgentWorkspace } from '@/agent/AgentWorkspace'
+import type { AgentAction, AgentBuildSnapshot, AgentTask } from '@/types/agent'
+import { parseEquipmentObject } from '@/engine/equipment'
+import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
 
 const TreePixiCanvas = lazy(() => import('@/components/TreePixiCanvas').then((module) => ({ default: module.TreePixiCanvas })))
 const NodeTooltip = lazy(() => import('@/components/NodeTooltip').then((module) => ({ default: module.NodeTooltip })))
@@ -71,12 +75,19 @@ function AuthenticatedWorkspace() {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const { session, requestLogin } = useAuth()
+  const [agentNavigation, setAgentNavigation] = useState<{ action: AgentAction }>()
+  const agentBuildContext = useRef<{ session: ReturnType<typeof getActiveBuildSession>; signature: string; id: string } | null>(null)
+  const agentUpdateBaseline = useRef<{ session: ReturnType<typeof getActiveBuildSession>; xml: string } | null>(null)
+  const agentWeaponSet = useTreeStore((state) => state.activeWeaponSet)
   const hashLoadedRef = useRef(false)
   const cleanSignatureRef = useRef('')
   type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'story'
   type LibraryReturnScreen = Exclude<AppScreen, 'library'>
   type ReferenceReturnScreen = Exclude<AppScreen, 'reference'>
-  const [screen, setScreen] = useState<AppScreen>('center')
+  const [{ screen, hasOpenBuild }, setNavigation] = useState<{ screen: AppScreen; hasOpenBuild: boolean }>({ screen: 'center', hasOpenBuild: false })
+  const setScreen = useCallback((next: AppScreen) => {
+    setNavigation((current) => ({ screen: next, hasOpenBuild: next === 'editor' || (next !== 'center' && current.hasOpenBuild) }))
+  }, [])
   const [libraryReturnScreen, setLibraryReturnScreen] = useState<LibraryReturnScreen>('center')
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
@@ -106,7 +117,7 @@ function AuthenticatedWorkspace() {
   const [buildUpdateBusy, setBuildUpdateBusy] = useState(false)
   const [buildUpdateError, setBuildUpdateError] = useState<string | null>(null)
   const buildUpdateRequestRef = useRef(0)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState<boolean | 'agent'>(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupNotice, setBackupNotice] = useState<string | null>(null)
   const [diagnosticBusy, setDiagnosticBusy] = useState(false)
@@ -432,9 +443,10 @@ function AuthenticatedWorkspace() {
     enterEditor(build.name, build.id, build.source || (build.importedBuildCode ? 'pob' : 'local'), build.sourceUrl || null)
   }, [enterEditor, loadBuild])
 
-  const handleCheckBuildUpdate = useCallback(async (build: SavedBuild) => {
+  const handleCheckBuildUpdate = useCallback(async (build: SavedBuild, requestedSections: BuildUpdateSection[] = [], agentBaselineXml?: string) => {
     if (!build.sourceUrl || (build.source !== 'wegame' && build.source !== 'poe-ninja')) return
     const requestId = ++buildUpdateRequestRef.current
+    agentUpdateBaseline.current = agentBaselineXml ? { session: getActiveBuildSession(), xml: agentBaselineXml } : null
     setBuildUpdateTarget(build)
     setBuildUpdateCode(null)
     setBuildUpdateDiff(null)
@@ -467,7 +479,10 @@ function AuthenticatedWorkspace() {
       }
       setBuildUpdateCode(result.code)
       setBuildUpdateDiff(updateDiff)
-      setBuildUpdateSections([])
+      setBuildUpdateSections(requestedSections.filter((section) => {
+        const bucket = updateDiff[section]
+        return bucket.added + bucket.removed + bucket.changed > 0
+      }))
     } catch (reason) {
       if (requestId !== buildUpdateRequestRef.current) return
       setBuildUpdateTarget(null)
@@ -492,7 +507,12 @@ function AuthenticatedWorkspace() {
 
   const handleConfirmBuildUpdate = useCallback(async () => {
     const target = buildUpdateTarget
-    if (!target || !buildUpdateCode) return
+    if (!target || !buildUpdateCode || !buildUpdateSections.length || buildUpdateBusy) return
+    const baseline = agentUpdateBaseline.current
+    if (baseline && (baseline.session !== getActiveBuildSession() || baseline.xml !== useTreeStore.getState().getActivePobXml())) {
+      setBuildUpdateError(l('The build changed. Open a new update preview.', '构筑已变化，请重新打开更新预览。', '構築已變更，請重新開啟更新預覽。', '빌드가 변경되었습니다. 업데이트 미리보기를 다시 여세요.'))
+      return
+    }
     setBuildUpdateBusy(true)
     setBuildUpdateError(null)
     try {
@@ -529,7 +549,7 @@ function AuthenticatedWorkspace() {
     } finally {
       setBuildUpdateBusy(false)
     }
-  }, [buildUpdateCode, buildUpdateSections, buildUpdateTarget, lang, markClean, saveBuild, setBuildRealm])
+  }, [buildUpdateCode, buildUpdateSections, buildUpdateTarget, buildUpdateBusy, lang, markClean, saveBuild, setBuildRealm])
 
   const handleCreateBuild = useCallback(async (input: NewBuildInput) => {
     if (input.treeVersion !== useTreeStore.getState().treeVersion) await setTreeVersion(input.treeVersion)
@@ -923,9 +943,105 @@ function AuthenticatedWorkspace() {
     window.addEventListener('open-community-panel', openCommunityPanel)
     return () => window.removeEventListener('open-community-panel', openCommunityPanel)
   }, [openCommunity, screen])
-  const tradeSuspended = settingsOpen || importOpen || newBuildOpen || leaveConfirmOpen || Boolean(nativeBuildCandidate)
+  const tradeSuspended = Boolean(settingsOpen) || importOpen || newBuildOpen || leaveConfirmOpen || Boolean(nativeBuildCandidate)
+  const agentSlots = useMemo(() => {
+    if (!hasOpenBuild) return []
+    const session = getActiveBuildSession()
+    const equipment = session ? parseEquipmentObject(session.object) : null
+    const itemSet = equipment?.itemSets.find(({ id }) => id === equipment.activeItemSetId) ?? equipment?.itemSets[0]
+    if (!itemSet) return []
+    const toAgentSlot = ({ name, itemId }: { name: string; itemId: string }) => {
+      const item = equipment?.itemsById[itemId]
+      return { name, itemId, itemName: item?.name ?? '', raw: item?.raw ?? '', itemSetId: itemSet.id }
+    }
+    const slots = itemSet.slots.filter(({ name, active }) => {
+      if (/^Weapon [12](?: Swap)?$/i.test(name)) return / Swap$/i.test(name) === (agentWeaponSet === 2)
+      return active
+    }).map(toAgentSlot)
+    const sockets = session?.object.getTreeState().jewelSockets ?? {}
+    for (const nodeId of allocatedNodes) {
+      const node = treeData?.nodes[nodeId]
+      if (!(node?.isJewelSocket || node?.type === 'JewelSocket' || node?.type === 'Socket') && !sockets[nodeId]) continue
+      const name = `Jewel ${nodeId}`
+      if (!slots.some((slot) => slot.name === name)) slots.push(toAgentSlot({ name, itemId: sockets[nodeId] ?? '0' }))
+    }
+    return slots
+  // Revision invalidates the active session's serialized item set.
+  }, [hasOpenBuild, activeBuildId, pobBuildRevision, agentWeaponSet, treeData, allocatedNodes])
+  const agentSlotNames = useMemo(() => agentSlots.map(({ name }) => name), [agentSlots])
+  const getAgentBuildSnapshot = (includeNodes = true): AgentBuildSnapshot | undefined => {
+    if (!hasOpenBuild) return
+    const state = useTreeStore.getState()
+    const xml = state.getActivePobXml()
+    if (!xml) return
+    const profile = state.calculationProfiles.find(({ id }) => id === state.activeCalculationProfileId) ?? state.calculationProfiles[0]
+    const session = getActiveBuildSession()
+    const signature = JSON.stringify([state.pobBuildRevision, state.activeWeaponSet, profile?.id, profile?.values])
+    if (agentBuildContext.current?.session !== session || agentBuildContext.current.signature !== signature) {
+      agentBuildContext.current = { session, signature, id: globalThis.crypto.randomUUID() }
+    }
+    // The assistant searches node names and does not need translated tooltips.
+    const nodes = includeNodes && state.treeData ? Object.values(state.treeData.nodes).filter((node) => node.name).map((node) => {
+      const id = String(node.id)
+      return { id, name: getLocalizedNodeSearchName(node, lang) || node.name, englishName: node.name, allocated: state.allocatedNodes.has(id) }
+    }) : undefined
+    return {
+      name: buildName, buildId: activeBuildId ?? undefined, xml, revision: state.pobBuildRevision, weaponSet: state.activeWeaponSet,
+      profileName: profile?.name, configOverrides: profile?.values ?? {}, contextId: agentBuildContext.current.id,
+      slots: agentSlots, nodes, canUpdate: Boolean(activeBuildId && buildSourceUrl && (buildSource === 'wegame' || buildSource === 'poe-ninja')),
+    }
+  }
+  const openAgentAction = async (action: AgentAction, task: AgentTask): Promise<boolean> => {
+    if (action.kind === 'library') {
+      setAgentNavigation({ action })
+      openLibrary(screen === 'library' ? libraryReturnScreen : screen)
+      return true
+    }
+    const current = getAgentBuildSnapshot(false)
+    if (!current || !task.build?.contextId || current.contextId !== task.build.contextId) return false
+    if (action.kind === 'update') {
+      const build = useTreeStore.getState().savedBuilds.find(({ id }) => id === activeBuildId)
+      if (!current.canUpdate || !build || buildUpdateTarget) return false
+      await handleCheckBuildUpdate({ ...build, importedBuildCode: encodeXmlToCode(current.xml) }, action.sections, current.xml)
+      return true
+    }
+    if (action.kind === 'price-check' || action.kind === 'find-better') {
+      const slot = current.slots?.find(({ name, raw }) => name === action.slotName && raw)
+      const bridge = action.kind === 'find-better' ? window.superpoeFindBetter : window.superpoePriceCheck
+      if (!slot || !bridge) return false
+      await bridge.open({
+        source: { kind: 'raw', raw: slot.raw }, mode: action.kind,
+        ...(action.maxPrice !== undefined ? { initialPrice: { max: action.maxPrice, currency: action.currency || 'divine' } } : {}),
+        ...(action.kind === 'find-better' ? { slotName: slot.name, buildContext: {
+          xml: current.xml, slotName: slot.name, buildRevision: current.revision, activeItemSetId: slot.itemSetId,
+          activeWeaponSet: current.weaponSet, buildItemId: slot.itemId, configOverrides: current.configOverrides,
+        } } : {}),
+      })
+      return true
+    }
+    const jewelNode = action.kind === 'equipment' ? /^Jewel (\d+)$/.exec(action.slotName)?.[1] : undefined
+    if (action.kind === 'passive' || jewelNode) {
+      const state = useTreeStore.getState()
+      const nodeId = action.kind === 'passive' ? action.nodeId : jewelNode!
+      const node = state.treeData?.nodes[nodeId]
+      if (!node || !state.treeData) return false
+      const projection = getSelectedAscendancyProjection(state.treeData, state.selectedClassId, state.selectedAscendancyId)
+      const [x, y] = getRenderTreePoint(node, projection)
+      state.setSelectedNode(nodeId)
+      state.setOffset(-x, -y)
+      setActiveView('passive')
+    } else if (action.kind === 'analysis') {
+      setAnalysisPage(action.page)
+      handleViewChange('analysis')
+    } else if (action.kind === 'skill') setActiveView('skills')
+    else if (action.kind === 'equipment') setActiveView('equipment')
+    setAgentNavigation({ action })
+    setScreen('editor')
+    return true
+  }
 
   return (
+    <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
         ? <BuildCenter onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
@@ -936,7 +1052,7 @@ function AuthenticatedWorkspace() {
           : screen === 'about'
             ? <AboutPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('about')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('about')} onReference={() => openReference('ninja', 'about')} />
             : screen === 'library'
-              ? <EquipmentLibraryPage realm={appSettings.defaultRealm} onBack={() => setScreen(libraryReturnScreen)} onSettings={() => setSettingsOpen(true)} onCommunity={() => openCommunity('library')} />
+              ? <EquipmentLibraryPage realm={appSettings.defaultRealm} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); setScreen(libraryReturnScreen) }} onSettings={() => setSettingsOpen(true)} onCommunity={() => openCommunity('library')} />
         : screen === 'community'
           ? <CommunityPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('community')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => {}} onReference={() => openReference('ninja', 'community')} onAbout={() => setScreen('about')} onBack={() => setScreen(communityReturnScreen)} />
         : screen === 'trade'
@@ -952,8 +1068,8 @@ function AuthenticatedWorkspace() {
             <JewelSocketPanel />
           </section>
         )}
-        {activeView === 'equipment' && <EquipmentPanel key={equipmentPanelKey} buildId={activeBuildId} realm={appSettings.defaultRealm} />}
-        {activeView === 'skills' && <SkillsWorkspace />}
+        {activeView === 'equipment' && <EquipmentPanel key={equipmentPanelKey} buildId={activeBuildId} realm={appSettings.defaultRealm} agentFocus={agentNavigation?.action.kind === 'equipment' ? agentNavigation.action : undefined} />}
+        {activeView === 'skills' && <SkillsWorkspace agentFocus={agentNavigation?.action.kind === 'skill' ? agentNavigation.action : undefined} />}
         {activeView === 'analysis' && <AttributeAnalysisPage page={analysisPage} onPageChange={setAnalysisPage} onOpenSkills={() => setActiveView('skills')} />}
         </Suspense>}
       </main>
@@ -961,7 +1077,8 @@ function AuthenticatedWorkspace() {
       <NewBuildDialog open={newBuildOpen} defaultRealm={appSettings.defaultRealm} onClose={() => setNewBuildOpen(false)} onCreate={(input) => void handleCreateBuild(input)} />
       <UnifiedImportDialog open={importOpen} hasCurrentBuild={screen === 'editor'} defaultRealm={appSettings.defaultRealm} onClose={() => setImportOpen(false)} onConfirm={handleImportConfirmation} />
       <GlobalSettingsDialog
-        open={settingsOpen}
+        open={Boolean(settingsOpen)}
+        initialTab={settingsOpen === 'agent' ? 'agent' : 'general'}
         settings={appSettings}
         onChange={handleSettingsChange}
         onClose={() => setSettingsOpen(false)}
@@ -1004,6 +1121,7 @@ function AuthenticatedWorkspace() {
         <span>{saveNotice.message}</span>
       </div>}
     </div>
+    </AgentWorkspace>
   )
 }
 

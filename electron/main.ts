@@ -10,7 +10,12 @@ import { requestPoeNinjaBuild } from './poeNinjaClient.js'
 import { setupAutoUpdater } from './updater.js'
 import type { UpdateChannel } from './updater.js'
 import { PobLuaService } from './pobLuaService.js'
-import { canonicalToLegacySnapshot, PobItemBridge } from './pobItemBridge.js'
+import { AgentService, parseAgentQuestion } from './agent/agentService.js'
+import { AgentHistory } from './agent/agentHistory.js'
+import { AgentQuickWindow } from './agent/agentQuickWindow.js'
+import { AgentSettingsStore } from './agent/agentSettings.js'
+import type { CalcApiResponse } from '../src/types/calc.js'
+import { canonicalToLegacySnapshot, normalizePobItemForLua, PobItemBridge } from './pobItemBridge.js'
 import { detectItemRawLanguage, ItemTranslationIndex, type ItemRawLanguage } from './itemTranslationIndex.js'
 import { ItemIconIndex } from './itemIconIndex.js'
 import { MarketViewManager, type MarketNavigationCommand, type MarketPageCommand, type MarketRealm } from './marketView.js'
@@ -52,6 +57,8 @@ import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
+import { getStoryGuideLibraryPath, loadStoryGuideLibrary, readStoryGuideFile, saveStoryGuideFile } from './storyGuideStore.js'
+import { STORY_GUIDE_LIBRARY_MAX_BYTES } from '../src/engine/storyGuidePackage.js'
 import type { EquipmentTryOnOpenRequest } from '../src/types/tryOn.js'
 import type { EquipmentDiffStat, EquipmentDifferenceResult } from '../src/equipmentDifference/types.js'
 
@@ -111,6 +118,20 @@ interface AnalysisImageCapturePayload {
   width: number
   height: number
   scale?: number
+}
+
+interface StoryGuidePackageSavePayload {
+  content: string
+  fileName?: string
+}
+
+function validateStoryGuidePackageSavePayload(value: unknown): StoryGuidePackageSavePayload {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid story guide package payload')
+  const payload = value as Partial<StoryGuidePackageSavePayload>
+  if (typeof payload.content !== 'string' || Buffer.byteLength(payload.content, 'utf8') > STORY_GUIDE_LIBRARY_MAX_BYTES) throw new Error('Invalid story guide package content')
+  const baseName = path.basename(typeof payload.fileName === 'string' ? payload.fileName : 'library.json')
+  const safeName = baseName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'library.json'
+  return { content: payload.content, fileName: safeName.toLowerCase().endsWith('.json') ? safeName : `${safeName}.json` }
 }
 
 function validateAnalysisImageDataUrl(value: unknown): string {
@@ -806,12 +827,15 @@ function validateFindBetterOpenRequest(value: unknown): PriceCheckOpenRequest {
   if (context.activeItemSetId != null && (typeof context.activeItemSetId !== 'string' || context.activeItemSetId.length > 128)) throw new Error('Invalid find-better item set')
   if (context.activeWeaponSet != null && context.activeWeaponSet !== 1 && context.activeWeaponSet !== 2) throw new Error('Invalid find-better weapon set')
   if (context.buildItemId != null && (typeof context.buildItemId !== 'string' || context.buildItemId.length > 128)) throw new Error('Invalid find-better build item')
+  const price = input.initialPrice
+  if (price != null && (!Number.isFinite(price.max) || price.max <= 0 || price.max > 1_000_000 || !['divine', 'exalted', 'chaos'].includes(price.currency))) throw new Error('Invalid find-better budget')
   return structuredClone({
     source: input.source,
     mode: 'find-better' as const,
     slotName: input.slotName,
     buildContext: context,
     ...(input.initialLeagueId == null ? {} : { initialLeagueId: input.initialLeagueId }),
+    ...(price ? { initialPrice: price } : {}),
     ...(input.captureWarnings == null ? {} : { captureWarnings: input.captureWarnings }),
   })
 }
@@ -1004,7 +1028,11 @@ function createWindow(): BrowserWindow {
   mainWindow = window
   window.on('closed', () => {
     disposeTimerServices()
-    if (mainWindow === window) mainWindow = null
+    if (mainWindow === window) {
+      mainWindow = null
+      agentQuickWindow.close()
+      agentQuickWindow.updateContext({ language: uiLanguage })
+    }
   })
   marketViewManager?.dispose()
   marketViewManager = new MarketViewManager(window, (state) => {
@@ -1325,6 +1353,45 @@ function createWindow(): BrowserWindow {
 let updateChannel: UpdateChannel = 'release'
 let updateCheckIntervalMinutes = 60
 const pobLuaService = new PobLuaService()
+const agentQuickWindow = new AgentQuickWindow(path.join(currentDir, 'agentQuickPreload.cjs'), rendererUrl)
+const agentSettings = new AgentSettingsStore(path.join(userDataPath, 'agent', 'settings.json'), () => {
+  if (mainWindow && !mainWindow.isDestroyed()) agentQuickWindow.show()
+})
+const agentService = new AgentService(
+  (input) => pobLuaService.calculate(input) as Promise<CalcApiResponse>,
+  (conversation) => {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send('agent:conversation', conversation)
+    }
+    agentQuickWindow.publish(conversation)
+  },
+  () => pobLuaService.getBundleVersion(),
+  () => agentSettings.getModelProvider(),
+  {
+    normalize: (raw) => pobLuaService.normalizeItem(normalizePobItemForLua(raw)),
+    calculate: (input) => pobLuaService.calculate(input) as Promise<CalcApiResponse>,
+    compare: (request) => pobLuaService.compareEquipment({
+      ...request,
+      contextKey: `agent:${createHash('sha256').update(JSON.stringify(request.context)).digest('hex')}`,
+    }),
+  },
+  {
+    listEquipment: (root, query) => equipmentLibrary.list({ collectionRoot: root, query, ...(root === 'market' ? { realm: defaultRealm } : {}) }),
+    realm: () => defaultRealm,
+    lastTrade: () => priceCheckCoordinator?.snapshot(),
+    currencyMarket: async () => currencyMarketService?.get(defaultRealm),
+    localizeSkill: (name, language) => language === 'en' ? name : getItemTranslationIndex(language).toChinese(name) ?? name,
+    attributeProbeBatch: (input) => pobLuaService.calculateAttributeProbeBatch(input) as Promise<import('../src/types/calc.js').AttributeProbeBatchResponse>,
+    findModifiers: async (query) => {
+      const { display, canonical } = await createMarketStatCatalog(defaultRealm)
+      const normalize = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+      const search = normalize(query)
+      const matchingIds = new Set(canonical.entries.filter(({ text }) => normalize(text).includes(search)).map(({ id }) => id))
+      return display.entries.filter(({ id, text }) => matchingIds.has(id) || normalize(text).includes(search)).slice(0, 12).map(({ id, text }) => ({ id, text }))
+    },
+  },
+  new AgentHistory(path.join(userDataPath, 'agent', 'history.json')),
+)
 const itemTranslations = new ItemTranslationIndex()
 const itemTranslationIndexes = new Map<ItemRawLanguage, ItemTranslationIndex>([['zh-rCN', itemTranslations]])
 const itemIcons = new ItemIconIndex()
@@ -2113,6 +2180,42 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('story-guide:current-area', (event) => {
     requireMainWindowSender(event)
     return storyGuideArea
+  })
+  ipcMain.handle('story-guide:load-library', (event) => {
+    requireMainWindowSender(event)
+    return loadStoryGuideLibrary(userDataPath)
+  })
+  ipcMain.handle('story-guide:save-library', async (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'string') throw new Error('剧情资源库内容无效。')
+    const filePath = getStoryGuideLibraryPath(userDataPath)
+    await saveStoryGuideFile(filePath, value)
+    return { path: filePath }
+  })
+  ipcMain.handle('story-guide:open-package', async (event) => {
+    const window = requireMainWindowSender(event)
+    const result = await dialog.showOpenDialog(window, {
+      title: desktopText(uiLanguage, 'Import Story Guide Package', '导入剧情资源包', '匯入劇情資源包', '스토리 가이드 패키지 가져오기'),
+      filters: [{ name: 'SuperPoE Story Guide', extensions: ['json', 'spoe-story'] }],
+      properties: ['openFile'],
+    })
+    if (result.canceled || !result.filePaths[0]) return { canceled: true }
+    const filePath = path.resolve(result.filePaths[0])
+    const content = await readStoryGuideFile(filePath)
+    return { canceled: false, filePath, content }
+  })
+  ipcMain.handle('story-guide:save-package', async (event, value: unknown) => {
+    const window = requireMainWindowSender(event)
+    const payload = validateStoryGuidePackageSavePayload(value)
+    const result = await dialog.showSaveDialog(window, {
+      title: desktopText(uiLanguage, 'Export Story Guide Package', '导出剧情资源包', '匯出劇情資源包', '스토리 가이드 패키지 내보내기'),
+      defaultPath: payload.fileName,
+      filters: [{ name: 'SuperPoE Story Guide', extensions: ['json'] }],
+    })
+    if (result.canceled || !result.filePath) return { canceled: true }
+    const filePath = path.resolve(result.filePath.toLowerCase().endsWith('.json') ? result.filePath : `${result.filePath}.json`)
+    await saveStoryGuideFile(filePath, payload.content)
+    return { canceled: false, filePath }
   })
   ipcMain.handle('story-guide:campaign-statistics', (event, page: unknown) => {
     requireMainWindowSender(event)
@@ -3571,6 +3674,100 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
 
   ipcMain.handle('pob2:lua-init', () => pobLuaService.initialize())
+  const isAgentMainSender = (event: IpcMainEvent | IpcMainInvokeEvent) => Boolean(
+    mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents && event.senderFrame === mainWindow.webContents.mainFrame,
+  )
+  const requireAgentMainSender = (event: IpcMainInvokeEvent) => {
+    if (!isAgentMainSender(event)) throw new Error('Unauthorized assistant request')
+  }
+  const requireAgentQuickSender = (event: IpcMainInvokeEvent) => {
+    if (!agentQuickWindow.owns(event)) throw new Error('Unauthorized quick question request')
+  }
+  agentSettings.start()
+  ipcMain.handle('agent:get-settings', (event) => {
+    requireAgentMainSender(event)
+    return agentSettings.get()
+  })
+  ipcMain.handle('agent:save-shortcut', (event, value: unknown) => {
+    requireAgentMainSender(event)
+    return agentSettings.saveShortcut(value)
+  })
+  ipcMain.handle('agent:save-model', (event, value: unknown) => {
+    requireAgentMainSender(event)
+    return agentSettings.saveModel(value)
+  })
+  ipcMain.handle('agent:test-model', (event, value: unknown) => {
+    requireAgentMainSender(event)
+    return agentSettings.testModel(value)
+  })
+  ipcMain.on('agent:update-context', (event, value: { language?: unknown; buildName?: unknown; comparisonSlots?: unknown } | undefined) => {
+    if (!isAgentMainSender(event) || !isUiLanguage(value?.language)) return
+    const buildName = typeof value?.buildName === 'string' ? value.buildName.slice(0, 256) : undefined
+    const comparisonSlots = Array.isArray(value.comparisonSlots) ? value.comparisonSlots.slice(0, 96).filter((slot): slot is string => typeof slot === 'string' && slot.length <= 120) : undefined
+    agentQuickWindow.updateContext({ buildName, comparisonSlots, language: value.language })
+  })
+  ipcMain.on('agent:snapshot', (event, id: unknown, build: unknown) => {
+    if (!isAgentMainSender(event)) return
+    try { agentQuickWindow.acceptSnapshot(id, parseAgentQuestion({ text: 'EHP', build }).build) } catch { agentQuickWindow.acceptSnapshot(id) }
+  })
+  ipcMain.handle('agent:quick-context', (event) => {
+    requireAgentQuickSender(event)
+    return agentQuickWindow.context
+  })
+  ipcMain.handle('agent:quick-ask', async (event, text: unknown, itemTexts: unknown, comparisonSlot: unknown, comparisonCode: unknown, gameOnly: unknown) => {
+    requireAgentQuickSender(event)
+    const { sessionId } = agentService.getConversation()
+    const build = mainWindow && gameOnly !== true ? await agentQuickWindow.requestSnapshot(mainWindow) : undefined
+    if (sessionId !== agentService.getConversation().sessionId) throw new Error('Assistant session changed')
+    const question = parseAgentQuestion({ text, itemTexts, comparisonSlot, comparisonCode, build })
+    agentService.ask(question, agentQuickWindow.context.language)
+  })
+  ipcMain.handle('agent:quick-close', (event) => {
+    requireAgentQuickSender(event)
+    agentQuickWindow.close()
+  })
+  ipcMain.handle('agent:quick-open-panel', (event) => {
+    requireAgentQuickSender(event)
+    const window = mainWindow
+    if (!window || window.isDestroyed()) return
+    agentQuickWindow.close()
+    if (window.isMinimized()) window.restore()
+    window.show()
+    window.focus()
+    window.webContents.send('agent:open-panel')
+  })
+  ipcMain.handle('agent:get-conversation', (event) => {
+    if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
+    return agentService.getConversation()
+  })
+  ipcMain.handle('agent:new-conversation', (event) => {
+    if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
+    agentService.newConversation()
+  })
+  ipcMain.handle('agent:switch-conversation', (event, id: unknown) => {
+    if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
+    if (typeof id !== 'string' || id.length > 64) throw new Error('Invalid assistant session')
+    agentService.switchConversation(id)
+  })
+  ipcMain.handle('agent:clear-conversation', (event, id: unknown) => {
+    if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
+    if (typeof id !== 'string' || id.length > 64) throw new Error('Invalid assistant session')
+    agentService.clearConversation(id)
+  })
+  ipcMain.handle('agent:ask', (event, value: unknown) => {
+    requireAgentMainSender(event)
+    agentService.ask(parseAgentQuestion(value), agentQuickWindow.context.language)
+  })
+  ipcMain.handle('agent:open-source', (event, value: unknown) => {
+    if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
+    if (typeof value !== 'string' || !agentService.hasSource(value)) throw new Error('Unknown assistant source')
+    return shell.openExternal(value)
+  })
+  ipcMain.handle('agent:cancel', (event, id: unknown) => {
+    if (!agentQuickWindow.owns(event)) requireAgentMainSender(event)
+    if (typeof id !== 'string' || id.length > 64) throw new Error('Invalid assistant task')
+    agentService.cancel(id)
+  })
   ipcMain.handle('pob2:lua-calculate', (_event, value: unknown) => {
     if (!value || typeof value !== 'object' || typeof (value as { xml?: unknown }).xml !== 'string') {
       throw new Error('Invalid PoB Lua calculation payload')

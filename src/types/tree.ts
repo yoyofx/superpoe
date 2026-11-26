@@ -1,4 +1,4 @@
-import type { LocalCalculationProfile } from '@/types/calc'
+import type { LocalCalculationProfile } from './calc.js'
 
 // ============================================================
 

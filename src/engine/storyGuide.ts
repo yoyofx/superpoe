@@ -1,9 +1,9 @@
-import type { StoryChapter, StoryIssue, StoryNode } from '@/types/storyGuide'
-import { normalizeStoryAsset } from './storyGuideAssets'
+import type { StoryChapter, StoryIssue, StoryNode } from '../types/storyGuide.js'
+import { isInlineStoryImage, normalizeStoryAsset } from './storyGuideAssets.js'
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const text = (value: unknown): value is string => typeof value === 'string'
-const localAsset = (value: string) => normalizeStoryAsset(value) !== null
+const localAsset = (value: string) => value.startsWith('data:') ? isInlineStoryImage(value) : normalizeStoryAsset(value) !== null
 
 /** Validate untrusted drafts before the UI can use nested properties. Extra metadata survives import/export. */
 export function parseStoryChapter(input: string | unknown): StoryChapter {

@@ -4,6 +4,7 @@ import { SUPERPOE_GAME_VERSION, SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 
 interface AboutPageProps {
   onCenter: () => void
@@ -21,7 +22,7 @@ export function AboutPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide, on
     <div className="build-center about-page">
       <BuildCenterNav active="about" onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onStoryGuide={onStoryGuide} onCommunity={onCommunity} onReference={onReference} onAbout={() => {}} />
       <header className="center-app-bar about-page-header">
-        <div className="center-actions about-page-actions"><button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button><AccountStatus /></div>
+        <div className="center-actions about-page-actions"><button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button><AgentLauncher /><AccountStatus /></div>
         <div className="build-center-page-heading">
           <Info aria-hidden="true" />
           <div><span>{l('APPLICATION', '应用信息', '應用程式資訊', '애플리케이션')}</span><h1>{l('About', '关于', '關於', '정보')}</h1></div>

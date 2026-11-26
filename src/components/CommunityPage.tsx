@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink, Globe2, Headphones, House, LoaderCircle, RefreshCw } from 'lucide-react'
 
 import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 import { EmbeddedBrowserNavigation } from '@/components/EmbeddedBrowserNavigation'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -140,6 +141,7 @@ export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide
       </div>
       <span className={`community-session ${state.connectionStatus}`}><i />{statusLabel}</span>
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')}><ExternalLink /></button>
+      <AgentLauncher />
       <AccountStatus />
     </header>
     <main className="embedded-browser-content" aria-label={l('KOOK voice community', 'KOOK 语音社区', 'KOOK 語音社群', 'KOOK 음성 커뮤니티')}>

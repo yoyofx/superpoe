@@ -19,6 +19,7 @@ import type { BuildContextSnapshot } from '@/equipmentDifference'
 
 interface EquipmentLibraryWorkspaceProps {
   realm: MarketRealm
+  agentFilter?: { root: EquipmentCollectionRoot; query: string }
 }
 
 interface TooltipPosition {
@@ -79,7 +80,7 @@ function itemBaseType(entry: EquipmentLibraryEntry, language: Language): string 
   return equipmentItemBaseType(entry.view, language)
 }
 
-export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspaceProps) {
+export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibraryWorkspaceProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const importedBuildCode = useTreeStore((state) => state.importedBuildCode)
@@ -126,6 +127,12 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   const [error, setError] = useState<string | null>(null)
   const [copyPobState, setCopyPobState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [customItemRaw, setCustomItemRaw] = useState<string | null>(null)
+  useEffect(() => {
+    if (!agentFilter) return
+    setView({ kind: 'root', root: agentFilter.root })
+    setQuery(agentFilter.query)
+    setSelectedEntryId(null)
+  }, [agentFilter])
 
   useEffect(() => {
     let active = true

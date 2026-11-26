@@ -41,6 +41,7 @@ const SLOT_LABELS: Record<string, readonly [string, string, string, string]> = {
   Boots: ['Boots', '鞋子', '鞋子', '장화'],
   'Ring 1': ['Ring 1', '戒指 1', '戒指 1', '반지 1'],
   'Ring 2': ['Ring 2', '戒指 2', '戒指 2', '반지 2'],
+  'Ring 3': ['Ring 3', '戒指 3', '戒指 3', '반지 3'],
   Amulet: ['Amulet', '项链', '項鍊', '목걸이'],
   Belt: ['Belt', '腰带', '腰帶', '허리띠'],
   'Charm 1': ['Charm 1', '护符 1', '護符 1', '부적 1'],
@@ -50,7 +51,7 @@ const SLOT_LABELS: Record<string, readonly [string, string, string, string]> = {
   'Flask 2': ['Mana Flask', '魔力药剂', '魔力藥劑', '마나 플라스크'],
 }
 
-function localizeSlotLabel(value: string, language: Language): string {
+export function localizeSlotLabel(value: string, language: Language): string {
   const normalized = value.trim()
   const direct = SLOT_LABELS[normalized]
   if (direct) return uiText(language, ...direct)

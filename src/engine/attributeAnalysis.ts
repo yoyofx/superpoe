@@ -1,4 +1,7 @@
-import type { CalcResult } from '@/types/calc'
+import type { CalcResult } from '../types/calc.js'
+import { getPowerStatValue } from './calculationMetrics.js'
+
+export { getPowerStatValue } from './calculationMetrics.js'
 
 export type AnalysisDimension = 'attack' | 'defense'
 export type AnalysisConfidence = 'verified' | 'supported' | 'limited' | 'unavailable'
@@ -148,18 +151,6 @@ export function getAnalysisSkillScope(result: CalcResult | null | undefined, has
   }
 }
 
-export function getPowerStatValue(result: CalcResult | null | undefined, key: string): number | null {
-  if (!result) return null
-  // The top-level result is the canonical calculation payload for the
-  // standard metrics. Older cached reports may still contain a zero-valued
-  // PowerStats entry, so it must not mask a real direct result.
-  const directValue = (result as unknown as Record<string, unknown>)[key]
-  if (typeof directValue === 'number' && Number.isFinite(directValue)) return directValue
-  const powerValue = result.PowerStats?.[key]
-  if (typeof powerValue === 'number' && Number.isFinite(powerValue)) return powerValue
-  if (key === 'AverageDamage' && Number.isFinite(result.AverageHit)) return result.AverageHit
-  return null
-}
 export function isProbeApplicable(probe: AttributeProbeDefinition, baseline: CalcResult, hasFullDpsSelection: boolean, skillScope = getAnalysisSkillScope(baseline, hasFullDpsSelection)): boolean {
   if (probe.applicability === 'full-dps') {
     if (!skillScope.entries.length) return false

@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
-import { decodeCodeToXml } from '@/engine/buildCode'
-import type { PobBuildObject } from '@/engine/pobBuildObject'
+import { decodeCodeToXml } from './buildCode.js'
+import type { PobBuildObject } from './pobBuildObject.js'
 
 function asArray<T>(value: T | T[] | undefined): T[] {
   if (value == null) return []

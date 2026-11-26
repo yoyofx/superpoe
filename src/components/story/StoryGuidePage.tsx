@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { BarChart3, BookOpen, ChevronLeft, ChevronRight, Copy, Download, Edit3, LocateFixed, Plus, RefreshCw, Search, Timer, Trash2, Upload, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { BarChart3, BookOpen, ChevronLeft, ChevronRight, Copy, Edit3, FileArchive, ImagePlus, LocateFixed, Map, PackageOpen, Plus, RefreshCw, Save, Search, Timer, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { BuildCenterNav } from '@/components/BuildCenter'
-import { reloadStoryChapters, storyAreas, storyAssetUrl, storyChapters } from '@/data/storyGuide/loadContent'
-import { createStoryNode, deleteStoryNode, findStoryArea, parseStoryChapter, serializeStoryChapter, setStoryFlow, storyNodeName, validateStoryChapter } from '@/engine/storyGuide'
-import type { StoryAreaEvent, StoryChapter, StoryNode, StoryStep } from '@/types/storyGuide'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
+import { loadBundledStoryGuide, storyAreas } from '@/data/storyGuide/loadContent'
+import { createStoryNode, deleteStoryNode, findStoryArea, setStoryFlow, storyNodeName, validateStoryChapter } from '@/engine/storyGuide'
+import { makeStoryGuideLibrary, parseStoryGuideLibrary, serializeStoryGuideLibrary, STORY_GUIDE_IMAGE_MAX_BYTES } from '@/engine/storyGuidePackage'
+import { isInlineStoryImage, STORY_IMAGE_ACCEPT } from '@/engine/storyGuideAssets'
+import type { StoryAreaEvent, StoryChapter, StoryGuideLibraryPayload, StoryNode, StoryStep } from '@/types/storyGuide'
 import { CampaignStatistics } from './CampaignStatistics'
 import './storyGuide.css'
 
@@ -18,15 +21,63 @@ interface Props {
   onAbout: () => void
 }
 
-// Drafts survive navigation within this app session; game progress is never stored.
+// Drafts survive navigation within this app session while the persistent library loads.
 let sessionDrafts: StoryChapter[] | undefined
+let sessionContentVersion = ''
 const sessionDirty = new Set<string>()
-const copyChapters = () => structuredClone(sessionDrafts ?? storyChapters)
+const sessionStructuralChanges = new Set<string>()
+let pendingWrite: Promise<unknown> = Promise.resolve()
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
 const queryFlag = (name: string) => new URLSearchParams(location.search).get(name) === '1' || new URLSearchParams(location.hash.split('?')[1] ?? '').get(name) === '1'
+const hasDraftChanges = () => sessionDirty.size > 0 || sessionStructuralChanges.size > 0
+const storyAssetUrl = (image: string) => image.startsWith('data:image/') ? image : ''
 
-export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
-  const [chapters, setChapters] = useState(copyChapters)
+async function loadResources() {
+  await pendingWrite
+  const content = await window.pob2StoryGuide?.loadLibrary()
+  if (content != null) return { library: parseStoryGuideLibrary(content), local: true }
+  return { library: await loadBundledStoryGuide(), local: false }
+}
+
+function writeResources(library: StoryGuideLibraryPayload) {
+  const bridge = window.pob2StoryGuide
+  if (!bridge) throw new Error('剧情资源保存仅在桌面版中可用。')
+  const write = pendingWrite.then(() => bridge.saveLibrary(serializeStoryGuideLibrary(library)))
+  pendingWrite = write.catch(() => {})
+  return write
+}
+
+export function StoryGuidePage(props: Props) {
+  const [initial, setInitial] = useState(() => sessionDrafts ? { chapters: sessionDrafts, contentVersion: sessionContentVersion } : null)
+  const [loadError, setLoadError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (initial) return
+    let active = true
+    void loadResources().then(({ library }) => {
+      if (active) {
+        sessionDrafts = library.chapters
+        sessionContentVersion = library.contentVersion
+        setInitial(library)
+      }
+    }).catch(error => { if (active) setLoadError(errorText(error)) })
+    return () => { active = false }
+  }, [initial, attempt])
+  if (initial) return <StoryGuideWorkspace {...props} initial={initial} />
+  return <div className="story-guide">
+    <BuildCenterNav active="story" {...props} />
+    <main className="sg-workspace">
+      <div className="sg-notice" role="status">
+        <span>{loadError ? `读取剧情资源失败：${loadError}` : '正在加载剧情资源…'}</span>
+        {loadError && <button aria-label="重新加载数据" title="重新加载数据" onClick={() => { setLoadError(''); setAttempt(value => value + 1) }}><RefreshCw size={15} /></button>}
+      </div>
+    </main>
+  </div>
+}
+
+function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Props & { initial: Pick<StoryGuideLibraryPayload, 'chapters' | 'contentVersion'> }) {
+  const [chapters, setChapters] = useState(initial.chapters)
+  const [contentVersion, setContentVersion] = useState(initial.contentVersion)
   const [chapterId, setChapterId] = useState(chapters[0].id)
   const [nodeId, setNodeId] = useState(chapters[0].flowOrder[0] ?? chapters[0].nodes[0]?.id ?? '')
   const [mapId, setMapId] = useState(chapters[0].maps[0]?.id ?? '')
@@ -41,7 +92,11 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
   const [zoom, setZoom] = useState(1)
   const [notice, setNotice] = useState('')
   const [reloading, setReloading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const reloadPending = useRef(false)
+  const saveSequence = useRef(0)
   const [timerVisible, setTimerVisible] = useState<boolean | null>(null)
   const [timerPending, setTimerPending] = useState(false)
   const timerChanging = useRef(false)
@@ -81,11 +136,9 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
     }
   }
   const [lightbox, setLightbox] = useState<{ url: string; caption?: string } | null>(null)
-  const [jsonDraft, setJsonDraft] = useState<string | null>(null)
-  const jsonOriginal = useRef('')
+  const [editorTarget, setEditorTarget] = useState<'node' | 'chapter'>('node')
   const chaptersRef = useRef(chapters)
   chaptersRef.current = chapters
-  const importInput = useRef<HTMLInputElement>(null)
   const itinerary = useRef<HTMLElement>(null)
   const details = useRef<HTMLElement>(null)
   const chapter = chapters.find(item => item.id === chapterId) ?? chapters[0]
@@ -96,7 +149,7 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
   const matchedChapterId = currentMatch?.chapter.id
   const matchedNodeId = currentMatch?.node.id
   const matchedMapId = currentMatch?.node.mapId
-  const selectNode = (target: StoryNode) => { setNodeId(target.id); setMapId(target.mapId) }
+  const selectNode = (target: StoryNode) => { setNodeId(target.id); setMapId(target.mapId); setEditorTarget('node') }
   const selectChapter = (target: StoryChapter) => {
     setChapterId(target.id)
     const first = target.nodes.find(item => item.id === target.flowOrder[0]) ?? target.nodes[0]
@@ -106,36 +159,85 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
     setQuery('')
     setNotice('')
   }
-  const replaceChapter = (next: StoryChapter) => {
+  const replaceChapter = (next: StoryChapter, previousId = chapter.id) => {
     setChapters(previous => {
-      const updated = previous.map(item => item.id === chapter.id ? next : item)
+      const updated = previous.map(item => item.id === previousId ? next : item)
       sessionDrafts = updated
       return updated
     })
+    if (previousId !== next.id) setChapterId(next.id)
+    sessionDirty.delete(previousId)
     sessionDirty.add(next.id)
+  }
+  const deleteChapter = () => {
+    if (chapters.length <= 1) {
+      setNotice('至少需要保留一个章节，当前章节不能删除。')
+      return
+    }
+    if (!window.confirm(`确定删除章节“${chapter.title}”吗？当前章节中的地图、节点和攻略内容都会从草稿中移除。`)) return
+    const remaining = chapters.filter(item => item.id !== chapter.id)
+    const nextChapter = remaining[Math.max(0, chapters.findIndex(item => item.id === chapter.id) - 1)] ?? remaining[0]
+    const nextNode = nextChapter.nodes.find(item => item.id === nextChapter.flowOrder[0]) ?? nextChapter.nodes[0]
+    sessionDrafts = remaining
+    sessionDirty.delete(chapter.id)
+    if (sessionStructuralChanges.has(`added:${chapter.id}`)) sessionStructuralChanges.delete(`added:${chapter.id}`)
+    else sessionStructuralChanges.add(`deleted:${chapter.id}`)
+    setChapters(remaining)
+    setChapterId(nextChapter.id)
+    setNodeId(nextNode?.id ?? '')
+    setMapId(nextNode?.mapId ?? nextChapter.maps[0]?.id ?? '')
+    setEditorTarget('chapter')
+    setNotice(`已删除章节“${chapter.title}”。`)
+  }
+  const addChapter = () => {
+    let suffix = 1
+    while (chapters.some(item => item.id === `chapter_${suffix}`)) suffix += 1
+    const id = `chapter_${suffix}`
+    const sourceMap = chapter.maps[0]
+    const mapId = 'map_1'
+    const newChapter: StoryChapter = {
+      id,
+      title: `新章节 ${suffix}`,
+      flowOrder: ['node_1'],
+      maps: [{ id: mapId, title: `新章节 ${suffix}地图`, image: sourceMap?.image ?? '' }],
+      nodes: [{ id: 'node_1', mapId, title: '新区域', description: '', x: 50, y: 50, next: null }],
+    }
+    const updated = [...chapters, newChapter]
+    sessionDrafts = updated
+    sessionStructuralChanges.add(`added:${id}`)
+    sessionDirty.add(id)
+    setChapters(updated)
+    setChapterId(id)
+    setNodeId('node_1')
+    setMapId(mapId)
+    setEditorTarget('chapter')
+    setNotice(`已添加“${newChapter.title}”，请在章节设置中修改标题、地图和节点内容。`)
   }
   const updateNode = (patch: Partial<StoryNode>) => {
     if (node) replaceChapter({ ...chapter, nodes: chapter.nodes.map(item => item.id === node.id ? { ...item, ...patch } : item) })
   }
   const reloadData = async () => {
     if (reloadPending.current) return
-    if (sessionDirty.size && !window.confirm('重新加载将放弃所有章节中未导出的修改，并重新读取章节数据。继续吗？')) return
+    if ((sessionDirty.size || sessionStructuralChanges.size) && !window.confirm('重新加载将放弃当前草稿中的修改、新增或删除的章节，并重新读取数据目录中的剧情资源。继续吗？')) return
     reloadPending.current = true
     setReloading(true)
     try {
-      const loaded = await reloadStoryChapters()
+      const { library, local } = await loadResources()
+      const loaded = library.chapters
       const nextChapter = loaded.find(item => item.id === chapter.id) ?? loaded[0]
       const nextNode = nextChapter.nodes.find(item => item.id === nodeId)
         ?? nextChapter.nodes.find(item => item.id === nextChapter.flowOrder[0]) ?? nextChapter.nodes[0]
       sessionDrafts = loaded
+      sessionContentVersion = library.contentVersion
       sessionDirty.clear()
+      sessionStructuralChanges.clear()
       setChapters(loaded)
+      setContentVersion(library.contentVersion)
       setChapterId(nextChapter.id)
       setNodeId(nextNode?.id ?? '')
       setMapId(nextChapter.maps.some(item => item.id === mapId) ? mapId : nextNode?.mapId ?? nextChapter.maps[0]?.id ?? '')
-      setJsonDraft(null)
       setLightbox(null)
-      setNotice(`已重新加载 ${loaded.length} 个章节，${loaded.reduce((total, item) => total + item.nodes.length, 0)} 个区域。`)
+      setNotice(`${local ? '已重新读取数据目录中的' : '已重新加载内置'} ${loaded.length} 个章节，${loaded.reduce((total, item) => total + item.nodes.length, 0)} 个区域。`)
     } catch (error) {
       setNotice(`重新加载失败：${errorText(error)}。现有内容和草稿已保留。`)
     } finally {
@@ -166,15 +268,11 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
   }, [matchedChapterId, matchedNodeId, matchedMapId, area?.enteredAt, following, editing])
   useEffect(() => {
     const protect = (event: BeforeUnloadEvent) => {
-      if (sessionDirty.size) { event.preventDefault(); event.returnValue = '' }
+      if (sessionDirty.size || sessionStructuralChanges.size) { event.preventDefault(); event.returnValue = '' }
     }
     window.addEventListener('beforeunload', protect)
     return () => window.removeEventListener('beforeunload', protect)
   }, [])
-  const closeJson = () => {
-    if (jsonDraft !== jsonOriginal.current && !window.confirm('关闭后将放弃尚未应用的 JSON 修改，继续吗？')) return
-    setJsonDraft(null)
-  }
   useEffect(() => {
     if (details.current) details.current.scrollTop = 0
     const container = itinerary.current
@@ -192,41 +290,81 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
     replaceChapter({ ...chapter, nodes: [...chapter.nodes, added] })
     selectNode(added)
   }
-  const applyImported = (text: string) => {
-    const imported = parseStoryChapter(text)
-    if (chapters.some(item => item.id === imported.id && item.id !== chapter.id)) throw new Error('该章节 ID 已存在，请切换到对应章节后导入。')
-    if (imported.id !== chapter.id) sessionDirty.delete(chapter.id)
-    replaceChapter(imported)
-    selectChapter(imported)
-    setNotice(`已载入 ${imported.nodes.length} 个节点。请检查校验结果后导出。`)
-  }
-  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
+  const saveResources = () => { void persistChapters(chapters, contentVersion, true) }
+  const importResources = async () => {
+    const bridge = window.pob2StoryGuide
+    if (!bridge) { setNotice('剧情资源包导入仅在桌面版中可用。'); return }
+    if (!window.confirm('导入资源包将替换当前剧情资源库，继续吗？')) return
+    setImporting(true)
     try {
-      if (file.size > 8 * 1024 * 1024) throw new Error('章节 JSON 请控制在 8 MB 以内。')
-      if (sessionDirty.has(chapter.id) && !window.confirm('导入将替换当前章节草稿，继续吗？')) return
-      applyImported(await file.text())
-    } catch (error) { setNotice(`导入失败：${errorText(error)}`) }
+      const result = await bridge.openPackage()
+      if (result.canceled || !result.content) return
+      const library = parseStoryGuideLibrary(result.content)
+      await writeResources(library)
+      const loaded = library.chapters
+      const first = loaded[0]
+      const firstNode = first.nodes.find(item => item.id === first.flowOrder[0]) ?? first.nodes[0]
+      sessionDrafts = loaded
+      sessionContentVersion = library.contentVersion
+      sessionDirty.clear()
+      sessionStructuralChanges.clear()
+      setChapters(loaded)
+      setContentVersion(library.contentVersion)
+      setChapterId(first.id)
+      setNodeId(firstNode?.id ?? '')
+      setMapId(firstNode?.mapId ?? first.maps[0]?.id ?? '')
+      setEditing(true)
+      setEditorTarget('chapter')
+      setLightbox(null)
+      setNotice(`已导入 ${loaded.length} 个章节并保存到本机数据目录。`)
+    } catch (error) { setNotice(`导入剧情资源包失败：${errorText(error)}`) }
+    finally { setImporting(false) }
   }
-  const exportChapter = () => {
+  const exportResources = async () => {
+    const bridge = window.pob2StoryGuide
+    if (!bridge) { setNotice('剧情资源包导出仅在桌面版中可用。'); return }
+    setExporting(true)
     try {
-      const data = serializeStoryChapter(chapter)
-      const url = URL.createObjectURL(new Blob([data], { type: 'application/json;charset=utf-8' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `${chapter.id}.json`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-      sessionDirty.delete(chapter.id)
-      setNotice(`已生成 ${chapter.id}.json，请保存下载文件；其中包含地图、路线、节点及赛季任务。`)
-    } catch (error) { setNotice(`无法导出：${errorText(error)}`) }
+      const result = await bridge.savePackage({ content: serializeStoryGuideLibrary(makeStoryGuideLibrary(chapters, contentVersion)), fileName: 'library.json' })
+      if (!result.canceled) setNotice(`剧情资源包已导出：${result.filePath ?? '已保存'}`)
+    } catch (error) { setNotice(`导出剧情资源包失败：${errorText(error)}`) }
+    finally { setExporting(false) }
   }
   const orderedNodes = [...chapter.flowOrder.map(id => chapter.nodes.find(item => item.id === id)).filter((item): item is StoryNode => Boolean(item)), ...chapter.nodes.filter(item => !chapter.flowOrder.includes(item.id))]
   const visibleNodes = orderedNodes.filter(item => `${storyNodeName(item, realm)} ${item.title} ${item.id} ${item.areaId ?? ''}`.toLowerCase().includes(query.toLowerCase()))
   const flowIndex = node ? chapter.flowOrder.indexOf(node.id) : -1
   const liveNodeId = currentMatch?.chapter.id === chapter.id ? currentMatch.node.id : undefined
+
+  const persistChapters = useCallback(async (snapshot: StoryChapter[], version: string, showNotice = false) => {
+    const bridge = window.pob2StoryGuide
+    if (!bridge) return false
+    const sequence = ++saveSequence.current
+    setSaving(true)
+    try {
+      await writeResources(makeStoryGuideLibrary(snapshot, version))
+      if (sequence === saveSequence.current) {
+        if (sessionDrafts === snapshot) {
+          sessionDirty.clear()
+          sessionStructuralChanges.clear()
+        }
+        if (showNotice) setNotice('剧情资源库已保存到 Electron 数据目录。')
+      }
+      return true
+    } catch (error) {
+      if (sequence === saveSequence.current) setNotice(`保存剧情资源失败：${errorText(error)}`)
+      return false
+    } finally {
+      if (sequence === saveSequence.current) setSaving(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!hasDraftChanges() || importing || reloading) return
+    const timer = window.setTimeout(() => { if (hasDraftChanges()) void persistChapters(chapters, contentVersion) }, 700)
+    return () => window.clearTimeout(timer)
+  }, [chapters, contentVersion, importing, reloading, persistChapters])
+
+  const resourcesBusy = importing || reloading
 
   return <div className={`story-guide${editing ? ' is-editing' : ''}`}>
     <BuildCenterNav active="story" {...navigation} />
@@ -234,30 +372,32 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
       <header className="sg-header">
         <div className="sg-heading"><BookOpen size={23} /><div><small>SUPERPOE2 · CAMPAIGN RACING</small><h1>剧情竞速</h1></div></div>
         <div className="sg-header-actions">
+          <AgentLauncher />
           <button className={statsOpen ? 'active' : ''} aria-pressed={statsOpen} onClick={() => setStatsOpen(value => !value)}><BarChart3 size={15} />{statsOpen ? '返回路线' : '竞速统计'}</button>
           <button type="button" role="switch" aria-label="计时竞速" aria-checked={timerVisible === true} className={timerVisible ? 'active' : ''} disabled={!window.pob2Desktop || timerVisible === null || timerPending} title={window.pob2Desktop ? '显示或隐藏计时竞速窗口，计时会继续运行' : '计时竞速仅在桌面版中可用'} onClick={() => void toggleTimer()}><Timer size={15} />{timerPending ? '正在切换…' : timerVisible === null ? '计时竞速' : timerVisible ? '计时竞速：显示' : '计时竞速：隐藏'}</button>
           <select aria-label="区域名称版本" value={realm} onChange={event => setRealm(event.target.value as typeof realm)}><option value="chinese">国服名称</option><option value="international">国际服名称</option></select>
-          <button disabled={reloading} onClick={() => void reloadData()}><RefreshCw size={15} className={reloading ? 'sg-reloading' : undefined} />{reloading ? '正在加载…' : '重新加载数据'}</button>
-          <button disabled={reloading} className={editing ? 'active' : ''} onClick={() => { setStatsOpen(false); setEditing(!editing); setNotice('') }}><Edit3 size={15} />{editing ? '返回路线' : '编辑内容'}</button>
+          <button disabled={resourcesBusy || saving || exporting} onClick={() => void reloadData()}><RefreshCw size={15} className={reloading ? 'sg-reloading' : undefined} />{reloading ? '正在加载…' : '重新加载数据'}</button>
+          <button disabled={resourcesBusy} className={editing ? 'active' : ''} onClick={() => { setStatsOpen(false); setEditing(!editing); setEditorTarget('node'); setNotice('') }}><Edit3 size={15} />{editing ? '返回路线' : '编辑内容'}</button>
         </div>
       </header>
       <div className="sg-status">
         <span className={currentMatch ? 'sg-live' : ''}><i />{currentMatch ? `当前区域 · ${storyNodeName(currentMatch.node, realm)}` : '等待游戏区域日志'}</span>
         <button className={following && !editing ? 'active' : ''} disabled={editing} onClick={() => setFollowing(!following)}><LocateFixed size={14} />{editing ? '编辑时暂停跟随' : following ? '自动跟随' : '跟随已暂停'}</button>
       </div>
-      {editing && !statsOpen && <div className="sg-editor-toolbar" ref={element => element?.toggleAttribute('inert', reloading)}>
+      {editing && !statsOpen && <div className="sg-editor-toolbar" ref={element => element?.toggleAttribute('inert', resourcesBusy)}>
+        <button onClick={addChapter}><Plus size={14} />添加章节</button>
+        <button className="sg-danger-button" disabled={chapters.length <= 1} onClick={deleteChapter} title={chapters.length <= 1 ? '至少保留一个章节' : '删除当前章节'}><Trash2 size={14} />删除章节</button>
         <button onClick={() => addNode()}><Plus size={14} />添加支线节点</button>
         <button disabled={!node} onClick={() => addNode(true)}><Copy size={14} />复制节点</button>
-        <button onClick={() => importInput.current?.click()}><Upload size={14} />导入章节</button>
-        <button onClick={() => { jsonOriginal.current = JSON.stringify(chapter, null, 2); setJsonDraft(jsonOriginal.current) }}>整章 JSON</button>
-        <button className="sg-primary" onClick={exportChapter}><Download size={14} />导出完整章节</button>
-        <input ref={importInput} type="file" accept=".json,application/json" hidden onChange={event => void importFile(event)} />
-        <small>{sessionDirty.has(chapter.id) ? '有未导出的修改' : '拖动地图节点维护坐标'}</small>
+        <button onClick={saveResources} disabled={saving || resourcesBusy || exporting}><Save size={14} />{saving ? '正在保存…' : '保存资源'}</button>
+        <button onClick={() => void importResources()} disabled={saving || resourcesBusy || exporting}><PackageOpen size={14} />{importing ? '正在导入…' : '导入资源包'}</button>
+        <button onClick={() => void exportResources()} disabled={saving || resourcesBusy || exporting}><FileArchive size={14} />{exporting ? '正在导出…' : '导出资源包'}</button>
+        <small>{saving ? '资源正在写入数据目录' : sessionDirty.has(chapter.id) || sessionStructuralChanges.size ? '有未保存的修改' : '修改会自动保存 · 拖动地图节点维护坐标'}</small>
       </div>}
       {notice && <div className="sg-notice" role="status"><span>{notice}</span><button aria-label="关闭提示" onClick={() => setNotice('')}><X size={14} /></button></div>}
-      {statsOpen ? <CampaignStatistics /> : <div className="sg-columns" ref={element => element?.toggleAttribute('inert', reloading)} aria-busy={reloading}>
+      {statsOpen ? <CampaignStatistics /> : <div className="sg-columns" ref={element => element?.toggleAttribute('inert', resourcesBusy)} aria-busy={resourcesBusy}>
         <aside ref={itinerary} className="sg-itinerary" aria-label="章节和路线">
-          <nav className="sg-chapters" aria-label="章节">{chapters.map(item => <button key={item.id} className={chapter.id === item.id ? 'active' : ''} onClick={() => selectChapter(item)}>{item.title}</button>)}</nav>
+          <nav className="sg-chapters" aria-label="章节">{chapters.map(item => <button key={item.id} className={chapter.id === item.id ? 'active' : ''} onClick={() => { selectChapter(item); if (editing) setEditorTarget('chapter') }} title={editing ? '编辑章节设置' : undefined}>{item.title}</button>)}</nav>
           <label className="sg-search"><Search size={14} /><input aria-label="查找区域" placeholder="查找区域 / ID" value={query} onChange={event => setQuery(event.target.value)} /></label>
           <div className="sg-route-label"><span>{chapter.title} · 路线</span><small>{chapter.nodes.length} 个区域</small></div>
           <ol className="sg-node-list">{visibleNodes.map((item, row) => {
@@ -270,12 +410,12 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
           {editing && <details className="sg-validation"><summary>校验 · {issues.filter(issue => issue.level === 'error').length} 个错误 / {issues.filter(issue => issue.level === 'warning').length} 个提醒</summary>{issues.length ? issues.map((issue, index) => <button key={index} className={issue.level} onClick={() => { const target = chapter.nodes.find(item => item.id === issue.nodeId); if (target) selectNode(target) }}>{issue.nodeId && `${issue.nodeId}：`}{issue.message}</button>) : <p>章节结构校验通过。</p>}</details>}
         </aside>
         <section className="sg-map-panel" aria-label="章节地图">
-          <div className="sg-map-toolbar"><select aria-label="章节地图" value={map?.id ?? ''} onChange={event => setMapId(event.target.value)}>{chapter.maps.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select><span /><button aria-label="缩小地图" disabled={zoom <= 1} onClick={() => setZoom(value => Math.max(1, value - .25))}><ZoomOut size={15} /></button><button onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button><button aria-label="放大地图" disabled={zoom >= 2.5} onClick={() => setZoom(value => Math.min(2.5, value + .25))}><ZoomIn size={15} /></button></div>
+          <div className="sg-map-toolbar"><select aria-label="章节地图" value={map?.id ?? ''} onChange={event => { setMapId(event.target.value); if (editing) setEditorTarget('chapter') }}>{chapter.maps.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select><span /><button aria-label="缩小地图" disabled={zoom <= 1} onClick={() => setZoom(value => Math.max(1, value - .25))}><ZoomOut size={15} /></button><button onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button><button aria-label="放大地图" disabled={zoom >= 2.5} onClick={() => setZoom(value => Math.min(2.5, value + .25))}><ZoomIn size={15} /></button></div>
           {map && <StoryMapStage key={`${chapter.id}:${map.id}`} chapter={chapter} mapId={map.id} selectedId={node?.id} liveId={liveNodeId} realm={realm} editing={editing} debug={debug} zoom={zoom} onZoom={setZoom} onSelect={selectNode} onMove={(id, point) => replaceChapter({ ...chapter, nodes: chapter.nodes.map(item => item.id === id ? { ...item, ...point } : item) })} />}
           <footer className="sg-map-caption"><span>{debug ? '测量模式 · 单击取坐标 · 拖动平移 · 滚轮缩放' : editing ? '拖动节点编辑 · 拖动空白平移 · 滚轮缩放' : '拖动地图 · 滚轮缩放 · 点击区域查看攻略'}</span><small>地图来自游戏截图</small></footer>
         </section>
-        <aside ref={details} className="sg-details" aria-label={editing ? '节点编辑器' : '区域攻略'}>
-          {editing ? node ? <NodeEditor key={`${chapter.id}:${node.id}`} chapter={chapter} node={node} onChange={updateNode} onChapter={replaceChapter} onDelete={() => {
+        <aside ref={details} className="sg-details" aria-label={editing ? editorTarget === 'chapter' ? '章节与地图编辑器' : '节点编辑器' : '区域攻略'}>
+          {editing ? editorTarget === 'chapter' ? <ChapterEditor chapter={chapter} chapterIds={chapters.map(item => item.id)} selectedMapId={map?.id} onSelectMap={setMapId} onChange={next => replaceChapter(next)} /> : node ? <NodeEditor key={`${chapter.id}:${node.id}`} chapter={chapter} node={node} onChange={updateNode} onChapter={replaceChapter} onDelete={() => {
             const next = deleteStoryNode(chapter, node.id)
             replaceChapter(next)
             const first = next.nodes.find(item => item.id === next.flowOrder[0]) ?? next.nodes[0]
@@ -294,7 +434,6 @@ export function StoryGuidePage({ realm: initialRealm, ...navigation }: Props) {
       </div>}
     </main>
     {lightbox && <StoryDialog label="攻略图片" className="sg-lightbox" onClose={() => setLightbox(null)}><button aria-label="关闭图片" onClick={() => setLightbox(null)}><X /></button><figure onClick={event => event.stopPropagation()}><img src={storyAssetUrl(lightbox.url)} alt={lightbox.caption || '攻略地图'} />{lightbox.caption && <figcaption>{lightbox.caption}</figcaption>}</figure></StoryDialog>}
-    {jsonDraft !== null && <StoryDialog label="编辑完整章节 JSON" onClose={closeJson}><section className="sg-json-dialog" onClick={event => event.stopPropagation()}><header><h2>编辑完整章节 JSON</h2><button aria-label="关闭 JSON 编辑器" onClick={closeJson}><X size={18} /></button></header><p>用于维护地图、赛季任务和附加字段。应用后可继续在地图上调整节点。</p><textarea aria-label="完整章节 JSON" spellCheck={false} value={jsonDraft} onChange={event => setJsonDraft(event.target.value)} /><footer><button onClick={closeJson}>取消</button><button className="sg-primary" onClick={() => { try { applyImported(jsonDraft); setJsonDraft(null) } catch (error) { setNotice(`JSON 无效：${errorText(error)}`) } }}>应用章节</button></footer>{notice && <p role="status">{notice}</p>}</section></StoryDialog>}
   </div>
 }
 
@@ -325,6 +464,79 @@ function StoryDialog({ label, className = '', onClose, children }: { label: stri
 function GuideImage({ url, caption, onOpen }: { url: string; caption?: string; onOpen: (image: { url: string; caption?: string }) => void }) {
   if (!storyAssetUrl(url)) return null
   return <figure className="sg-guide-image"><button onClick={() => onOpen({ url, caption })} aria-label={`放大图片${caption ? `：${caption}` : ''}`}><img loading="lazy" src={storyAssetUrl(url)} alt={caption || '区域攻略截图'} /></button>{caption && <figcaption>{caption}</figcaption>}</figure>
+}
+
+function readLocalImage(event: ChangeEvent<HTMLInputElement>, onRead: (dataUrl: string) => void, onError: (message: string) => void) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  if (!STORY_IMAGE_ACCEPT.split(',').includes(file.type)) { onError('请选择 PNG、JPG、WebP、GIF 或 AVIF 图片。'); return }
+  if (file.size > STORY_GUIDE_IMAGE_MAX_BYTES) { onError('图片请控制在 16 MB 以内。'); return }
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (typeof reader.result !== 'string' || !isInlineStoryImage(reader.result)) { onError('读取图片失败。'); return }
+    onRead(reader.result)
+  }
+  reader.onerror = () => onError('读取图片失败，请重试。')
+  reader.readAsDataURL(file)
+}
+
+function StoryImageField({ label, image, onChange, onError }: { label: string; image?: string | null; onChange: (image: string) => void; onError: (message: string) => void }) {
+  return <div className="sg-inline-image-actions">
+    <label className="sg-file-button"><ImagePlus size={14} />{label}<input type="file" accept={STORY_IMAGE_ACCEPT} onChange={event => readLocalImage(event, value => { onError(''); onChange(value) }, onError)} /></label>
+    {image && <><small>已嵌入图片</small><button type="button" onClick={() => onChange('')}>清除图片</button></>}
+  </div>
+}
+
+function ChapterEditor({ chapter, chapterIds, selectedMapId, onSelectMap, onChange }: {
+  chapter: StoryChapter
+  chapterIds: string[]
+  selectedMapId?: string
+  onSelectMap: (mapId: string) => void
+  onChange: (chapter: StoryChapter) => void
+}) {
+  const [message, setMessage] = useState('')
+  const selectedMap = chapter.maps.find(map => map.id === selectedMapId) ?? chapter.maps[0]
+  const updateMap = (mapId: string, patch: Partial<StoryChapter['maps'][number]>) => {
+    onChange({ ...chapter, maps: chapter.maps.map(map => map.id === mapId ? { ...map, ...patch } : map) })
+  }
+  const updateChapterId = (value: string) => {
+    const id = value.trim()
+    if (!/^[a-zA-Z0-9_-]+$/.test(id)) { setMessage('章节 ID 只能包含字母、数字、下划线和短横线。'); return }
+    if (chapterIds.some(item => item !== chapter.id && item === id)) { setMessage('这个章节 ID 已经被其他章节使用。'); return }
+    setMessage('')
+    onChange({ ...chapter, id })
+  }
+  const addMap = () => {
+    let suffix = 1
+    while (chapter.maps.some(map => map.id === `map_${suffix}`)) suffix += 1
+    const next = { id: `map_${suffix}`, title: `新地图 ${suffix}`, image: '' }
+    onChange({ ...chapter, maps: [...chapter.maps, next] })
+    onSelectMap(next.id)
+    setMessage('已添加地图，请选择本地图片。')
+  }
+  const removeMap = (mapId: string) => {
+    if (chapter.maps.length <= 1) { setMessage('章节至少需要保留一张地图。'); return }
+    if (chapter.nodes.some(node => node.mapId === mapId)) { setMessage('这张地图仍被节点使用，请先把节点移动到其他地图。'); return }
+    const maps = chapter.maps.filter(map => map.id !== mapId)
+    onChange({ ...chapter, maps })
+    onSelectMap(maps[0].id)
+    setMessage('已移除未被节点使用的地图。')
+  }
+  return <div className="sg-node-editor sg-chapter-editor">
+    <header><div className="sg-chapter-editor-title"><div><small>章节设置 / {chapter.id}</small><h2>章节与地图</h2></div></div><p>修改章节信息和地图资源，改动会留在当前草稿。</p></header>
+    <label>章节标题<input value={chapter.title} onChange={event => onChange({ ...chapter, title: event.target.value })} /></label>
+    <label>章节 ID<input value={chapter.id} onChange={event => updateChapterId(event.target.value)} /><small className="sg-field-help">用于章节数据和计时分段关联，建议保持稳定。</small></label>
+    <div className="sg-chapter-editor-heading"><span><Map size={15} />地图清单</span><button onClick={addMap}><Plus size={13} />添加地图</button></div>
+    <div className="sg-map-edit-list">{chapter.maps.map(map => <article className={`sg-map-edit-card${selectedMap?.id === map.id ? ' selected' : ''}`} key={map.id}>
+      <button className="sg-map-edit-select" onClick={() => onSelectMap(map.id)}><span>{map.title || '未命名地图'}</span><small>{map.id}</small></button>
+      <label>地图标题<input value={map.title} onChange={event => updateMap(map.id, { title: event.target.value })} /></label>
+      <div className="sg-map-image-actions"><StoryImageField label="选择地图图片" image={map.image} onError={setMessage} onChange={image => { updateMap(map.id, { image }); onSelectMap(map.id) }} />{chapter.maps.length > 1 && <button className="sg-danger-button" onClick={() => removeMap(map.id)}><Trash2 size={13} />移除地图</button>}</div>
+      {map.image && storyAssetUrl(map.image) ? <img className="sg-map-edit-preview" src={storyAssetUrl(map.image)} alt={`${map.title}预览`} /> : <div className="sg-map-edit-empty">尚未设置可预览的地图图片</div>}
+    </article>)}</div>
+    {message && <p className="sg-editor-message" role="status">{message}</p>}
+    {selectedMap && <p className="sg-field-help">当前地图：{selectedMap.title}。地图上的节点坐标、路线和节点内容仍在节点编辑器中维护。</p>}
+  </div>
 }
 
 function StoryMapStage({ chapter, mapId, selectedId, liveId, realm, editing, debug, zoom, onZoom, onSelect, onMove }: {
@@ -495,6 +707,7 @@ function StoryMapStage({ chapter, mapId, selectedId, liveId, realm, editing, deb
 
 function NodeEditor({ chapter, node, onChange, onChapter, onDelete }: { chapter: StoryChapter; node: StoryNode; onChange: (patch: Partial<StoryNode>) => void; onChapter: (chapter: StoryChapter) => void; onDelete: () => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [message, setMessage] = useState('')
   const flowIndex = chapter.flowOrder.indexOf(node.id)
   const moveFlow = (direction: number) => {
     const flow = [...chapter.flowOrder]
@@ -517,9 +730,10 @@ function NodeEditor({ chapter, node, onChange, onChapter, onDelete }: { chapter:
     <label>路线提示<textarea rows={2} value={node.hint ?? ''} onChange={event => onChange({ hint: event.target.value })} /></label>
     <label>奖励<input value={node.rewards ?? ''} onChange={event => onChange({ rewards: event.target.value })} /></label>
     <div className="sg-field-pair"><label>节点标签<input value={node.badge?.text ?? ''} onChange={event => onChange({ badge: { ...node.badge, text: event.target.value } })} /></label><label>赛季奖励<input value={node.seasonReward ?? ''} onChange={event => onChange({ seasonReward: event.target.value })} /></label></div>
-    <label>封面图片路径<input value={node.coverImage ?? ''} placeholder="/InfoMap/xxx.png" onChange={event => onChange({ coverImage: event.target.value || null })} /></label>
-    <fieldset><legend>攻略步骤</legend>{node.steps?.map((step, index) => <div className="sg-edit-step" key={index}><label>步骤 {index + 1}<input value={step.title} onChange={event => updateStep(index, { title: event.target.value })} /></label><textarea aria-label={`步骤 ${index + 1} 说明`} rows={3} value={step.body ?? ''} onChange={event => updateStep(index, { body: event.target.value })} /><input aria-label={`步骤 ${index + 1} 图片路径`} placeholder="图片路径（可选）" value={step.image ?? ''} onChange={event => updateStep(index, { image: event.target.value })} /><button onClick={() => onChange({ steps: node.steps?.filter((_, i) => i !== index) })}>移除步骤</button></div>)}<button onClick={() => onChange({ steps: [...node.steps ?? [], { title: '新步骤', body: '' }] })}><Plus size={13} />添加步骤</button></fieldset>
-    <fieldset><legend>攻略图片</legend>{node.images?.map((image, index) => <div className="sg-edit-step" key={index}><label>本地路径<input value={image.url} onChange={event => onChange({ images: node.images?.map((item, i) => i === index ? { ...item, url: event.target.value } : item) })} /></label><label>图片说明<input value={image.caption ?? ''} onChange={event => onChange({ images: node.images?.map((item, i) => i === index ? { ...item, caption: event.target.value } : item) })} /></label><button onClick={() => onChange({ images: node.images?.filter((_, i) => i !== index) })}>移除图片</button></div>)}<button onClick={() => onChange({ images: [...node.images ?? [], { url: '', caption: '' }] })}><Plus size={13} />添加图片</button></fieldset>
+    <div className="sg-editor-field"><label>封面图片</label><StoryImageField label="选择封面图片" image={node.coverImage} onChange={image => onChange({ coverImage: image || null })} onError={setMessage} /></div>
+    <fieldset><legend>攻略步骤</legend>{node.steps?.map((step, index) => <div className="sg-edit-step" key={index}><label>步骤 {index + 1}<input value={step.title} onChange={event => updateStep(index, { title: event.target.value })} /></label><textarea aria-label={`步骤 ${index + 1} 说明`} rows={3} value={step.body ?? ''} onChange={event => updateStep(index, { body: event.target.value })} /><StoryImageField label="选择步骤图片" image={step.image} onChange={image => updateStep(index, { image })} onError={setMessage} /><button onClick={() => onChange({ steps: node.steps?.filter((_, i) => i !== index) })}>移除步骤</button></div>)}<button onClick={() => onChange({ steps: [...node.steps ?? [], { title: '新步骤', body: '' }] })}><Plus size={13} />添加步骤</button></fieldset>
+    <fieldset><legend>攻略图片</legend>{node.images?.map((image, index) => <div className="sg-edit-step" key={index}><StoryImageField label="选择攻略图片" image={image.url} onChange={url => onChange({ images: node.images?.map((item, i) => i === index ? { ...item, url } : item) })} onError={setMessage} /><label>图片说明<input value={image.caption ?? ''} onChange={event => onChange({ images: node.images?.map((item, i) => i === index ? { ...item, caption: event.target.value } : item) })} /></label><button onClick={() => onChange({ images: node.images?.filter((_, i) => i !== index) })}>移除图片</button></div>)}<button onClick={() => onChange({ images: [...node.images ?? [], { url: '', caption: '' }] })}><Plus size={13} />添加图片</button></fieldset>
+    {message && <p className="sg-editor-message" role="status">{message}</p>}
     <div className="sg-delete">{confirmDelete ? <><p>删除 {node.title}？主线和返回链接会同步修复。</p><button onClick={onDelete}>确认删除</button><button onClick={() => setConfirmDelete(false)}>取消</button></> : <button onClick={() => setConfirmDelete(true)}><Trash2 size={14} />删除节点</button>}</div>
   </div>
 }

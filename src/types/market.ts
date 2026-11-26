@@ -797,6 +797,7 @@ export interface PriceCheckOpenRequest {
     configOverrides?: Record<string, boolean | number | string>
   }
   initialLeagueId?: string
+  initialPrice?: { max: number; currency: string }
   /** Non-blocking diagnostics produced while importing a localized game item. */
   captureWarnings?: string[]
 }
@@ -859,6 +860,8 @@ export interface PriceCheckContextState {
   draft?: TradePriceCheckDraft
   leagues: TradeLeague[]
   initialLeagueId?: string
+  initialPrice?: PriceCheckOpenRequest['initialPrice']
+  searchedLeagueId?: string
   search?: TradeSearchResult & { contextId: string; page: number; pageCount: number }
   listings: PriceCheckListingView[]
   error?: string

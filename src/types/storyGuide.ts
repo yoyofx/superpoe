@@ -51,11 +51,6 @@ export interface StoryChapter {
   [key: string]: unknown
 }
 
-export interface StoryManifest {
-  contentVersion: string
-  chapters: { id: string; title: string; file: string }[]
-}
-
 export interface StoryArea {
   areaId: string
   names: { international: string; chinese: string }
@@ -71,4 +66,12 @@ export interface StoryIssue {
   level: 'error' | 'warning'
   message: string
   nodeId?: string
+}
+
+export interface StoryGuideLibraryPayload {
+  format: 'superpoe-story-guide-library'
+  schemaVersion: 1
+  contentVersion: string
+  updatedAt: string
+  chapters: StoryChapter[]
 }

@@ -137,9 +137,34 @@
 .sg-empty { color: #8c877d; font-size: 12px; padding: 20px; line-height: 1.8; }
 .sg-node-editor { padding: 18px 16px; font-size: 12px; }
 .sg-node-editor header { padding-bottom: 15px; }
+.sg-node-editor header p { margin: 8px 0 0; color: #8f8b7d; font-size: 11px; line-height: 1.7; }
+.sg-chapter-editor-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sg-chapter-editor-title h2 { margin-bottom: 0; }
 .sg-node-editor label { display: flex; flex-direction: column; gap: 6px; color: #a99e84; margin-bottom: 12px; font-size: 11px; }
+.sg-editor-field { display: flex; flex-direction: column; gap: 6px; color: #a99e84; margin-bottom: 12px; font-size: 11px; }
+.sg-inline-image-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sg-inline-image-actions small { color: #a6b888; }
 .sg-node-editor input, .sg-node-editor textarea, .sg-node-editor select { width: 100%; }
 .sg-node-editor textarea { resize: vertical; line-height: 1.7; }
+.sg-field-help { display: block; margin: -3px 0 12px; color: #777869; font-size: 10px; line-height: 1.6; }
+.sg-chapter-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 0 9px; padding-top: 14px; border-top: 1px solid var(--sg-line); color: #cbbb8c; font-size: 12px; }
+.sg-chapter-editor-heading > span { display: inline-flex; align-items: center; gap: 6px; }
+.sg-map-edit-list { display: grid; gap: 10px; }
+.sg-map-edit-card { padding: 10px; border: 1px solid #34362b; background: #12150f; }
+.sg-map-edit-card.selected { border-color: #907744; background: #1b1b13; box-shadow: inset 2px 0 #c4a663; }
+.story-guide .sg-map-edit-select { display: flex; width: 100%; justify-content: space-between; margin: -2px 0 10px; padding: 3px 0 7px; border: 0; border-bottom: 1px solid #323329; border-radius: 0; background: transparent; color: #d8c493; text-align: left; }
+.sg-map-edit-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-map-edit-select small { flex-shrink: 0; margin-left: 8px; color: #777967; font: 10px Consolas, monospace; }
+.sg-map-edit-card label { margin-bottom: 9px; }
+.sg-map-edit-card input { font-size: 11px; }
+.sg-map-image-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+.story-guide .sg-map-image-actions button, .story-guide .sg-file-button { min-height: 28px; padding: 4px 7px; font-size: 11px; }
+.sg-file-button { position: relative; overflow: hidden; }
+.sg-file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.story-guide .sg-danger-button { color: #d19a8b; border-color: #563b34; }
+.sg-map-edit-preview { display: block; width: 100%; max-height: 170px; object-fit: contain; border: 1px solid #37372d; background: #080b09; }
+.sg-map-edit-empty { display: grid; place-items: center; min-height: 72px; border: 1px dashed #3d3b2d; color: #747567; font-size: 11px; }
+.sg-editor-message { margin: 12px 0 0; padding: 8px 9px; border-left: 2px solid #b78b4d; background: #211c13; color: #d3bd8b; font-size: 11px; line-height: 1.6; }
 .sg-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sg-node-editor fieldset { margin: 14px 0; padding: 10px; border: 1px solid #39382b; min-width: 0; }
 .sg-node-editor legend { color: #bbaa7e; padding-inline: 5px; }

@@ -1,8 +1,8 @@
 import { deflate, inflate } from 'pako'
 import { XMLParser } from 'fast-xml-parser'
-import type { AscendancyClass, TreeData } from '@/types/tree'
-import type { NodeAttributeSelections } from '@/engine/attributeNodes'
-import type { NodeWeaponSets } from '@/engine/passiveAllocation'
+import type { AscendancyClass, TreeData } from '../types/tree.js'
+import type { NodeAttributeSelections } from './attributeNodes.js'
+import type { NodeWeaponSets } from './passiveAllocation.js'
 
 const POB_BUILD_TARGET_VERSION = '0_1'
 

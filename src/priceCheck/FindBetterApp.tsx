@@ -225,6 +225,8 @@ function LegacyFindBetterApp() {
     setLeagueId(state.leagues.some((league) => league.id === state.initialLeagueId) ? state.initialLeagueId! : state.leagues[0]?.id || '')
     setListedStatus(defaultListedStatus(state.realm))
     setUseBaseType(false)
+    setMaxPrice(state.initialPrice ? String(state.initialPrice.max) : '')
+    setMaxPriceCurrency(state.initialPrice?.currency || 'divine')
   }, [draftKey, state?.initialLeagueId, state?.realm])
 
   useEffect(() => {
@@ -454,6 +456,8 @@ export function FindBetterApp() {
     setLeagueId(state.leagues.some((league) => league.id === state.initialLeagueId) ? state.initialLeagueId! : state.leagues[0]?.id || '')
     setListedStatus(defaultListedStatus(state.realm))
     setUseBaseType(false)
+    setMaxPrice(state.initialPrice ? String(state.initialPrice.max) : '')
+    setMaxPriceCurrency(state.initialPrice?.currency || 'divine')
   }, [draftKey, state?.initialLeagueId, state?.realm])
 
   useEffect(() => {

@@ -15,6 +15,7 @@ import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { formatUiDate, uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 
 interface BuildCenterProps {
   onCreate: () => void
@@ -237,6 +238,7 @@ export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport,
       <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onStoryGuide={onStoryGuide} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
       <header className="center-app-bar">
         <div className="center-actions">
+          <AgentLauncher />
           <GameRuntimeIndicator />
           <button type="button" className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>

@@ -1,4 +1,4 @@
-import { decodeCodeToXml, encodeXmlToCode } from '@/engine/buildCode'
+import { decodeCodeToXml, encodeXmlToCode } from './buildCode.js'
 
 /**
  * The item lines observed in WeGame exports that need PoB compatibility

@@ -27,9 +27,15 @@ export interface ProxyDomainsInfo {
 
 declare global {
   interface Window {
+    pob2Agent?: import('./types/agent').AgentBridge
+    pob2AgentQuick?: import('./types/agent').AgentQuickBridge
     pob2StoryGuide?: {
       getCampaignStatistics(page?: number): Promise<import('@/types/campaignStats').CampaignStatistics>
       getCurrentArea(): Promise<import('@/types/storyGuide').StoryAreaEvent | null>
+      loadLibrary(): Promise<string | null>
+      saveLibrary(content: string): Promise<{ path: string }>
+      openPackage(): Promise<{ canceled: boolean; filePath?: string; content?: string }>
+      savePackage(payload: { content: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
       onOpenRequested(callback: () => void): () => void
       onAreaChanged(callback: (area: import('@/types/storyGuide').StoryAreaEvent) => void): () => void
     }

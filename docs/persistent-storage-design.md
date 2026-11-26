@@ -66,6 +66,7 @@ URL Hash 仍可用于临时分享天赋状态，但不能作为可靠保存介�
 | `trade/reference/` | 官方 Stat 等引用数据缓存 | 可删除缓存 |
 | `currency-market/` | 第三方通货行情缓存 | 可删除缓存 |
 | `timer/campaign.sqlite` | 故事开荒计时与统计 | 本地计时数据 |
+| `story-guide/library.json` | 用户编辑或导入的剧情资源库 | 用户库存在时优先加载 |
 | `Partitions/superpoe-trade-cn/` | 国服 Chromium persistent session | 敏感 Session 数据 |
 | `Partitions/superpoe-trade-global/` | 国际服 Chromium persistent session | 敏感 Session 数据 |
 

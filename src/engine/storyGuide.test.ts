@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { StoryChapter } from '@/types/storyGuide'
 import { createStoryNode, deleteStoryNode, findStoryArea, parseStoryChapter, serializeStoryChapter, setStoryFlow, validateStoryChapter } from './storyGuide'
-import { normalizeStoryAsset } from './storyGuideAssets'
+import { isInlineStoryImage, normalizeStoryAsset } from './storyGuideAssets'
+import { parseStoryGuideLibrary, storyImages, STORY_GUIDE_LIBRARY_MAX_BYTES } from './storyGuidePackage'
 
 const fixture = (): StoryChapter => ({
   id: 'act_test', title: '测试章节', maps: [{ id: 'map_a', title: '地图', image: '/maps/test.png' }],
@@ -124,19 +124,26 @@ describe('local story assets', () => {
     expect(normalizeStoryAsset('/story-guide/maps/act1.png')).toBe('maps/act1.png')
     expect(normalizeStoryAsset('/media/%E5%9C%B0%E5%9B%BE.png')).toBe('media/地图.png')
   })
+
+  it('allows embedded raster images for editor drafts', () => {
+    const image = 'data:image/png;base64,aGVsbG8='
+    expect(isInlineStoryImage(image)).toBe(true)
+    expect(validateStoryChapter({ ...fixture(), maps: [{ ...fixture().maps[0], image }] })).toEqual([])
+    expect(isInlineStoryImage('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false)
+  })
 })
 
 describe('bundled chapters and verified bindings', () => {
   const root = new URL('../../', import.meta.url)
   const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, root), 'utf8'))
-  const manifest = readJson('src/data/storyGuide/manifest.json') as { chapters: { id: string; title: string; file: string }[] }
-  const bindings = readJson('scripts/story-guide-bindings.json') as Record<string, string[]>
+  const bindings = readJson('src/data/storyGuide/bindings.json') as Record<string, string[]>
   const snapshot = readJson('src/data/storyGuide/area-snapshot.json') as { areas: { areaId: string; names: { international: string; chinese: string } }[] }
-  const chapters = manifest.chapters.map(entry => parseStoryChapter(readJson(`src/data/storyGuide/chapters/${entry.id}.json`)))
+  const libraryFile = new URL('src/data/storyGuide/library.json', root)
+  const { chapters } = parseStoryGuideLibrary(readFileSync(libraryFile, 'utf8'))
 
   it('ships all five chapters, 92 bound nodes, and the interlude label', () => {
     expect(chapters.map(chapter => chapter.nodes.length)).toEqual([13, 22, 18, 17, 22])
-    expect(manifest.chapters.find(chapter => chapter.id === 'act5')?.title).toBe('间章')
+    expect(chapters.find(chapter => chapter.id === 'act5')?.title).toBe('间章')
     for (const chapter of chapters) {
       expect(validateStoryChapter(chapter).filter(issue => issue.level === 'error'), chapter.id).toEqual([])
       expect(JSON.parse(serializeStoryChapter(chapter))).toEqual(chapter)
@@ -156,18 +163,10 @@ describe('bundled chapters and verified bindings', () => {
     expect(findStoryArea(chapters, 'Unknown_Future_Area')).toBeNull()
   })
 
-  it('includes every referenced map, cover, step, and quest image locally', () => {
-    for (const chapter of chapters) {
-      const assets = [
-        ...chapter.maps.map(map => map.image),
-        ...chapter.nodes.flatMap(node => [node.coverImage, ...(node.images ?? []).map(image => image.url), ...(node.steps ?? []).map(step => step.image)]),
-        ...(chapter.seasonQuests ?? []).flatMap(quest => quest.steps.map(step => step.image)),
-      ].filter((path): path is string => Boolean(path))
-      for (const asset of assets) {
-        const normalized = normalizeStoryAsset(asset)
-        expect(normalized, asset).not.toBeNull()
-        expect(existsSync(fileURLToPath(new URL(`public/story-guide/${normalized}`, root))), `${chapter.id}: ${asset}`).toBe(true)
-      }
-    }
+  it('embeds all 46 PNG images and fits into the user library limit', () => {
+    const images = chapters.flatMap(storyImages).filter((image): image is string => Boolean(image))
+    expect(images).toHaveLength(46)
+    for (const image of images) expect(image.startsWith('data:image/png;base64,iVBORw0KGgo')).toBe(true)
+    expect(statSync(libraryFile).size).toBeLessThan(STORY_GUIDE_LIBRARY_MAX_BYTES)
   })
 })

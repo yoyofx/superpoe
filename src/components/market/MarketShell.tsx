@@ -10,6 +10,7 @@ import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
 import { CurrencyMarketWorkspace } from '@/components/market/currency/CurrencyMarketWorkspace'
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 
 export type MarketWorkspaceView = 'market' | 'currency' | 'monitoring'
 
@@ -60,6 +61,7 @@ export function MarketShell({ realm, suspended, view, onViewChange, monitoring, 
           <button className="secondary-command toolbar-library-command" onClick={onLibrary} title={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')} aria-label={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')}><Archive /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span></button>
           <GameRuntimeIndicator />
           <button className="icon-command" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
+          <AgentLauncher />
           <button className="icon-command" onClick={onSettings} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>
           <AccountStatus />
         </div>

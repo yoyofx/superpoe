@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface, type Interface as ReadlineInterface } from 'node:readline'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { app } from 'electron'
 import type { CanonicalEquipmentItem, CanonicalItemView, FindBetterSearchOptions } from '../src/types/market.js'
@@ -50,6 +50,16 @@ export class PobLuaService {
   private pending = new Map<number, PendingRequest>()
   private cachedInput: string | null = null
   private cachedResult: unknown = null
+
+  getBundleVersion(): string | undefined {
+    try {
+      const manifest = JSON.parse(readFileSync(path.join(this.resourcePaths().bundle, 'manifest.json'), 'utf8')) as { pob?: { version?: unknown } }
+      if (typeof manifest.pob?.version === 'string') return manifest.pob.version
+    } catch {
+      return undefined
+    }
+    return undefined
+  }
 
   private resourcePaths(): { executable: string; runner: string; bundle: string; projectBundle: string } {
     const platformArch = process.platform === 'darwin' ? 'darwin-arm64' : `${process.platform}-${process.arch}`

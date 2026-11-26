@@ -242,13 +242,14 @@ export function PriceCheckApp() {
     if (!state?.draft) return
     setLeagueId(state.leagues.some((league) => league.id === state.initialLeagueId) ? state.initialLeagueId! : state.leagues[0]?.id || '')
     setUseBaseType(false)
-    setXiletradeFilters(createXiletradeFilterDraft(state.draft.xiletradeDefaultRarity || 'any'))
+    const filters = createXiletradeFilterDraft(state.draft.xiletradeDefaultRarity || 'any')
+    setXiletradeFilters(state.initialPrice ? { ...filters, priceMax: String(state.initialPrice.max), priceCurrency: state.initialPrice.currency } : filters)
     setModifiers(Object.fromEntries(state.draft.modifiers.map((modifier) => [modifier.id, {
       selected: modifier.searchable && modifier.group !== 'rune',
       min: modifier.currentValue == null ? '' : String(modifier.currentValue), max: '',
     }])))
     setFiltersOpen(true)
-    setOtherFiltersOpen(false)
+    setOtherFiltersOpen(Boolean(state.initialPrice))
   }, [draftKey, state?.initialLeagueId, state?.mode, state?.realm])
 
   useEffect(() => {

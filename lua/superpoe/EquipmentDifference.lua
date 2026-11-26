@@ -296,7 +296,7 @@ local function isSlotShown(slot)
 	if not slot or slot.inactive then return false end
 	if type(slot.shown) == "function" then
 		local ok, shown = pcall(slot.shown)
-		return ok and shown ~= false
+		return ok and not not shown
 	end
 	return true
 end

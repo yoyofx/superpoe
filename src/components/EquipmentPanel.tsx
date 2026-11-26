@@ -1098,7 +1098,7 @@ function usePaperDollSize() {
   return { hostRef, size }
 }
 
-export function EquipmentPanel({ buildId, realm = 'global' }: { buildId?: string | null; realm?: 'cn' | 'global' }) {
+export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buildId?: string | null; realm?: 'cn' | 'global'; agentFocus?: { slotName: string } }) {
   const { t, lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const pobBuildRevision = useTreeStore((state) => state.pobBuildRevision)
@@ -1284,6 +1284,16 @@ export function EquipmentPanel({ buildId, realm = 'global' }: { buildId?: string
     if (!equipmentDifferenceContext || !selected?.id) return equipmentDifferenceContext
     return { ...equipmentDifferenceContext, buildItemId: selected.id }
   }, [equipmentDifferenceContext, selected?.id])
+  const handledAgentFocus = useRef<typeof agentFocus>(undefined)
+  useEffect(() => {
+    if (!agentFocus?.slotName || handledAgentFocus.current === agentFocus) return
+    const slot = activeSet?.slots.find(({ name, active }) => name === agentFocus.slotName && active)
+    if (!slot?.itemId || !equipment?.itemsById[slot.itemId]) return
+    handledAgentFocus.current = agentFocus
+    setSelectedId(slot.itemId)
+    setSelectedSlotNameHint(slot.name)
+    setInspectorOpen(true)
+  }, [agentFocus, activeSet, equipment])
   const libraryBuildId = buildId || 'unsaved-build'
 
   const saveItem = useCallback(async (item: EquipmentItem, slotName?: string) => {

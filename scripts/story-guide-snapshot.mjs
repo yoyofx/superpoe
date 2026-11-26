@@ -8,7 +8,7 @@ const root = new URL('../', import.meta.url)
 const read = path => readFile(new URL(path, root), 'utf8')
 const snapshotPath = 'src/data/storyGuide/area-snapshot.json'
 const previous = JSON.parse(await read(snapshotPath))
-const bindings = JSON.parse(await read('scripts/story-guide-bindings.json'))
+const bindings = JSON.parse(await read('src/data/storyGuide/bindings.json'))
 const lua = await read('public/pob-lua/Data/WorldAreas.lua')
 const names = new Map([...lua.matchAll(/worldAreas\["([^"]+)"\] = \{[\s\S]*?\bbaseName = "([^"]+)"/g)].map(m => [m[1], m[2]]))
 const areas = new Map(previous.areas.map(area => [area.areaId, area]))
@@ -46,21 +46,27 @@ await writeFile(new URL(snapshotPath, root), JSON.stringify(result, null, 2) + '
 const missing = [...new Set(Object.values(bindings).flat())].filter(id => !areas.has(id))
 console.log(`Snapshot: ${result.areas.length} areas. Missing: ${missing.join(', ') || 'none'}`)
 if (flags.has('--apply')) {
-  if (missing.length) throw new Error('Incomplete verification; chapter files were not changed. Retry before --apply.')
-  const updates = []
+  if (missing.length) throw new Error('Incomplete verification; library was not changed. Retry before --apply.')
+  const libraryPath = 'src/data/storyGuide/library.json'
+  const library = JSON.parse(await read(libraryPath))
+  let changed = false
   for (const [chapterId, ids] of Object.entries(bindings)) {
-    const path = `src/data/storyGuide/chapters/${chapterId}.json`
-    const chapter = JSON.parse(await read(path))
-    const nodes = chapter.nodes.map(node => {
+    const chapter = library.chapters.find(entry => entry.id === chapterId)
+    if (!chapter) throw new Error(`Missing chapter in library: ${chapterId}`)
+    chapter.nodes = chapter.nodes.map(node => {
       // Stable original ID, never current array position or translated display name.
       const index = Number(node.id.match(/^node_(\d+)$/)?.[1]) - 1
       const areaId = ids[index]
       if (!areaId) return node
       if (node.areaId && node.areaId !== areaId) throw new Error(`Refusing to overwrite ${chapterId}/${node.id}: ${node.areaId}`)
+      if (node.areaId && node.names) return node
+      changed = true
       return { ...node, areaId, names: node.names ?? areas.get(areaId).names }
     })
-    updates.push([path, { ...chapter, nodes }])
   }
-  for (const [path, chapter] of updates) await writeFile(new URL(path, root), JSON.stringify(chapter, null, 2) + '\n')
-  console.log('Added verified area IDs and missing bilingual names; preserved manual content.')
+  if (changed) {
+    library.updatedAt = new Date().toISOString()
+    await writeFile(new URL(libraryPath, root), JSON.stringify(library, null, 2) + '\n')
+  }
+  console.log(changed ? 'Added verified area IDs and missing bilingual names; preserved manual content.' : 'Library bindings are already complete.')
 }

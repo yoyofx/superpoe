@@ -1,8 +1,48 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
+
+const agent: AgentBridge = {
+  getConversation: () => ipcRenderer.invoke('agent:get-conversation'),
+  ask: (request) => ipcRenderer.invoke('agent:ask', request),
+  cancel: (id) => ipcRenderer.invoke('agent:cancel', id),
+  openSource: (url) => ipcRenderer.invoke('agent:open-source', url),
+  newConversation: () => ipcRenderer.invoke('agent:new-conversation'),
+  switchConversation: (id) => ipcRenderer.invoke('agent:switch-conversation', id),
+  clearConversation: (id) => ipcRenderer.invoke('agent:clear-conversation', id),
+  getSettings: () => ipcRenderer.invoke('agent:get-settings'),
+  saveShortcut: (value) => ipcRenderer.invoke('agent:save-shortcut', value),
+  saveModel: (value) => ipcRenderer.invoke('agent:save-model', value),
+  testModel: (value) => ipcRenderer.invoke('agent:test-model', value),
+  updateContext: (value) => ipcRenderer.send('agent:update-context', value),
+  onSnapshotRequested(callback) {
+    const handler = (_event: unknown, id: string) => {
+      let build
+      try { build = callback() } catch { /* The active build may have closed. */ }
+      ipcRenderer.send('agent:snapshot', id, build)
+    }
+    ipcRenderer.on('agent:snapshot-requested', handler)
+    return () => { ipcRenderer.removeListener('agent:snapshot-requested', handler) }
+  },
+  onOpenPanel(callback) {
+    const handler = () => callback()
+    ipcRenderer.on('agent:open-panel', handler)
+    return () => { ipcRenderer.removeListener('agent:open-panel', handler) }
+  },
+  onConversation(callback) {
+    const handler = (_event: unknown, value: AgentConversation) => callback(value)
+    ipcRenderer.on('agent:conversation', handler)
+    return () => { ipcRenderer.removeListener('agent:conversation', handler) }
+  },
+}
+contextBridge.exposeInMainWorld('pob2Agent', agent)
 
 contextBridge.exposeInMainWorld('pob2StoryGuide', {
   getCampaignStatistics: (page = 0) => ipcRenderer.invoke('story-guide:campaign-statistics', page) as Promise<import('../src/types/campaignStats.js').CampaignStatistics>,
   getCurrentArea: () => ipcRenderer.invoke('story-guide:current-area'),
+  loadLibrary: () => ipcRenderer.invoke('story-guide:load-library') as Promise<string | null>,
+  saveLibrary: (content: string) => ipcRenderer.invoke('story-guide:save-library', content) as Promise<{ path: string }>,
+  openPackage: () => ipcRenderer.invoke('story-guide:open-package') as Promise<{ canceled: boolean; filePath?: string; content?: string }>,
+  savePackage: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('story-guide:save-package', payload) as Promise<{ canceled: boolean; filePath?: string }>,
   onOpenRequested: (callback: () => void) => {
     const handler = () => callback()
     ipcRenderer.on('story-guide:open-requested', handler)

@@ -309,6 +309,8 @@ export class PriceCheckCoordinator {
       leagues: [],
       listings: [],
       initialLeagueId: request.initialLeagueId,
+      initialPrice: request.initialPrice && Number.isFinite(request.initialPrice.max) && request.initialPrice.max > 0
+        && ['divine', 'exalted', 'chaos'].includes(request.initialPrice.currency) ? request.initialPrice : undefined,
       ...(request.captureWarnings?.length ? { captureWarnings: [...new Set(request.captureWarnings)].slice(0, 20) } : {}),
     })
     try {
@@ -333,6 +335,7 @@ export class PriceCheckCoordinator {
     this.set({
       ...this.state,
       phase: 'searching',
+      searchedLeagueId: leagueId,
       listings: [],
       search: undefined,
       error: undefined,

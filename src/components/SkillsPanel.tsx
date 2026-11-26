@@ -1319,7 +1319,7 @@ function useSkillPanelSize(enabled: boolean) {
   return { hostRef, size }
 }
 
-export function SkillsPanel() {
+export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; skillId?: string } }) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const pobBuildRevision = useTreeStore((state) => state.pobBuildRevision)
@@ -1381,6 +1381,17 @@ export function SkillsPanel() {
       : parseSkillsCode(activePobCode)
     : { activeSkillSetId: '', skillSets: [], activeGroupId: '', groups: [] }, [activePobCode, pobBuildRevision, session])
   const orderedGroups = skills.groups
+  const handledAgentFocus = useRef<typeof agentFocus>(undefined)
+  useEffect(() => {
+    if (!agentFocus?.groupId || handledAgentFocus.current === agentFocus || !skills.groups.some(({ id }) => id === agentFocus.groupId)) return
+    handledAgentFocus.current = agentFocus
+    setSelectedId(agentFocus.groupId)
+    setInspectorOpen(true)
+    setInspectorPage('calculation')
+    setSkillCalculationSelection({ groupId: agentFocus.groupId })
+    if (agentFocus.skillId) setPendingDpsSelection({ groupId: agentFocus.groupId, entry: { name: '', skillId: agentFocus.skillId, dps: 0, count: 1 } })
+    else setPendingDpsSelection(null)
+  }, [agentFocus, skills.groups])
 
   useEffect(() => {
     if (!activePobCode) {
