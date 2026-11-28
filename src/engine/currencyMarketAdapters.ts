@@ -1,4 +1,5 @@
 import type {
+  CurrencyGemQuotes,
   CurrencyMarketItem,
   CurrencyMarketSnapshot,
   Poe2ScoutDetails,
@@ -6,6 +7,8 @@ import type {
 } from '../types/currencyMarket.js'
 
 type UnknownRecord = Record<string, unknown>
+
+export class NoCurrencyMarketQuotesError extends Error {}
 
 const CATEGORY_LABELS: Record<string, string> = {
   currency: '通货',
@@ -92,9 +95,66 @@ function convertPoecurrencyPrice(value: number | undefined, unit: string, divine
   return undefined
 }
 
+const NINJA_GEM_NAME = /^Uncut (Skill|Spirit|Support) Gem \(Level (\d+)\)$/i
+const NINJA_GEM_BASES: Record<'Skill' | 'Spirit' | 'Support', string> = {
+  Skill: 'skill', Spirit: 'spirit', Support: 'support',
+}
+
+/**
+ * 从 poe.ninja PoE2 exchange 的 UncutGems 载荷里挑出逐级未切割宝石报价。
+ * 与参考实现一致：优先取有效的 1 / maxVolumeRate，否则取以神圣石计价的 primaryValue。
+ * 折算统一用调用方传入的当前行情神圣石汇率（与过滤器其它报价同一基准），
+ * 因此 maxVolumeCurrency 为混沌石时不采信 popular 单价，回落到 primaryValue。
+ * 载荷不符合 schema 或没有可折算条目时返回 undefined，由调用方优雅跳过。
+ */
+export function normalizeNinjaGemQuotes(payload: unknown, divineInExalted: number | undefined, fetchedAt = new Date().toISOString()): CurrencyGemQuotes | undefined {
+  const input = record(payload)
+  const core = input && record(input.core)
+  if (!core || text(core.primary)?.toLowerCase() !== 'divine' || !Array.isArray(input.items) || !Array.isArray(input.lines)) return undefined
+  const itemById = new Map<string, string>()
+  for (const entry of [...input.items, ...(Array.isArray(core.items) ? core.items : [])]) {
+    const item = record(entry)
+    const id = item && text(item.id)
+    const name = item && text(item.name)
+    if (id && name) itemById.set(id, name)
+  }
+  const divineRate = positive(divineInExalted)
+  const seen = new Set<string>()
+  const items: CurrencyGemQuotes['items'] = []
+  for (const entry of input.lines) {
+    const line = record(entry)
+    const name = line && itemById.get(text(line.id) ?? '')
+    if (!name) continue
+    const match = NINJA_GEM_NAME.exec(name)
+    if (!match) continue
+    const kind = NINJA_GEM_BASES[match[1] as keyof typeof NINJA_GEM_BASES]
+    const level = Number(match[2])
+    if (!kind || !Number.isInteger(level) || level < 1 || level > 40) continue
+    const id = `uncut-${kind}-gem-${level}`
+    if (seen.has(id)) continue
+    const maxVolumeCurrency = text(line.maxVolumeCurrency)?.toLowerCase()
+    const maxVolumeRate = positive(line.maxVolumeRate)
+    const primaryValue = positive(line.primaryValue)
+    let amount: number | undefined
+    let currency: 'divine' | 'exalted' = 'divine'
+    if (maxVolumeRate && (maxVolumeCurrency === 'divine' || maxVolumeCurrency === 'exalted')) {
+      amount = 1 / maxVolumeRate
+      currency = maxVolumeCurrency
+    } else if (primaryValue) amount = primaryValue
+    if (!amount) continue
+    const priceExalted = currency === 'exalted' ? amount : divineRate ? amount * divineRate : undefined
+    if (!priceExalted || !Number.isFinite(priceExalted)) continue
+    seen.add(id)
+    items.push({ id, name, priceExalted, amount, currency })
+  }
+  if (!items.length) return undefined
+  return { source: 'poeninja', sourceLabel: 'poe.ninja', fetchedAt, items }
+}
+
 export function normalizePoecurrencySummary(payload: unknown, fetchedAt = new Date().toISOString()): CurrencyMarketSnapshot {
   const categories = Array.isArray(payload) ? payload : []
-  if (!categories.length) throw new Error('poecurrency.top returned no categories')
+  if (!Array.isArray(payload)) throw new Error('poecurrency.top returned invalid market data')
+  if (!categories.length) throw new NoCurrencyMarketQuotesError('poecurrency.top returned no categories')
 
   const divineRaw = findPoecurrencyItem(categories, 'Divine Orb')
   const divineInExalted = divineRaw && text(divineRaw.currency_unit)?.toLocaleLowerCase() === 'e'
@@ -166,7 +226,7 @@ export function normalizePoecurrencySummary(payload: unknown, fetchedAt = new Da
       })
     }
   }
-  if (!items.length) throw new Error('poecurrency.top returned no valid items')
+  if (!items.length) throw new NoCurrencyMarketQuotesError('poecurrency.top returned no valid items')
   const fetchedMs = Date.parse(fetchedAt)
   return {
     schemaVersion: 1,
@@ -194,7 +254,9 @@ interface ScoutObservation {
   highestStock?: number
 }
 
-export function selectCurrentSoftcoreLeague(payload: unknown): UnknownRecord {
+export function selectCurrentSoftcoreLeague(payload: unknown, required?: true): UnknownRecord
+export function selectCurrentSoftcoreLeague(payload: unknown, required: false): UnknownRecord | undefined
+export function selectCurrentSoftcoreLeague(payload: unknown, required = true): UnknownRecord | undefined {
   if (!Array.isArray(payload)) throw new Error('poe2scout returned an invalid league list')
   const candidates = payload.map(record).filter((league): league is UnknownRecord => !!league && league.IsCurrent === true)
   const softcore = candidates.find((league) => {
@@ -202,7 +264,10 @@ export function selectCurrentSoftcoreLeague(payload: unknown): UnknownRecord {
     const shortName = text(league.ShortName) || ''
     return !/^HC\s/i.test(value) && !/hc$/i.test(shortName)
   })
-  if (!softcore || !text(softcore.ShortName) || !text(softcore.Value)) throw new Error('poe2scout current standard league was not found')
+  if (!softcore || !text(softcore.ShortName) || !text(softcore.Value)) {
+    if (required) throw new Error('poe2scout current standard league was not found')
+    return undefined
+  }
   return softcore
 }
 
@@ -225,8 +290,8 @@ function scoutObservation(currency: UnknownRecord, data: UnknownRecord, pairLabe
   }
 }
 
-export function normalizePoe2ScoutSnapshot(leaguesPayload: unknown, referencesPayload: unknown, pairsPayload: unknown, fetchedAt = new Date().toISOString()): CurrencyMarketSnapshot {
-  const league = selectCurrentSoftcoreLeague(leaguesPayload)
+export function normalizePoe2ScoutSnapshot(leaguesPayload: unknown, referencesPayload: unknown, pairsPayload: unknown, fetchedAt = new Date().toISOString(), selectedLeague?: UnknownRecord): CurrencyMarketSnapshot {
+  const league = selectedLeague ?? selectCurrentSoftcoreLeague(leaguesPayload)
   if (!Array.isArray(referencesPayload) || !Array.isArray(pairsPayload)) throw new Error('poe2scout returned invalid market data')
   const observations = new Map<string, ScoutObservation[]>()
   const add = (observation?: ScoutObservation) => {
@@ -267,7 +332,7 @@ export function normalizePoe2ScoutSnapshot(leaguesPayload: unknown, referencesPa
       })
     }
   }
-  if (!best.size) throw new Error('poe2scout returned no valid prices')
+  if (!best.size) throw new NoCurrencyMarketQuotesError('poe2scout returned no valid prices')
   const divineInExalted = positive(league.DivinePrice) || best.get('divine')?.priceExalted
   const items = [...best.values()].map((observation): CurrencyMarketItem => {
     const details: Poe2ScoutDetails = {
@@ -297,7 +362,7 @@ export function normalizePoe2ScoutSnapshot(leaguesPayload: unknown, referencesPa
     schemaVersion: 1,
     realm: 'global',
     source: 'poe2scout',
-    sourceLabel: 'poe2scout.com',
+    sourceLabel: 'poe2scout',
     sourceLeague: text(league.Value),
     fetchedAt,
     expiresAt: new Date(fetchedMs + 10 * 60_000).toISOString(),
@@ -305,3 +370,4 @@ export function normalizePoe2ScoutSnapshot(leaguesPayload: unknown, referencesPa
     items,
   }
 }
+

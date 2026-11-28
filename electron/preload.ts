@@ -265,11 +265,27 @@ contextBridge.exposeInMainWorld('pob2Reference', {
 })
 
 contextBridge.exposeInMainWorld('pob2CurrencyMarket', {
-  get: (forceRefresh = false) => ipcRenderer.invoke('currency-market:get', forceRefresh) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketState>,
+  listLeagues: (realm: import('../src/types/market.js').MarketRealm) => ipcRenderer.invoke('currency-market:list-leagues', realm) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketLeague[]>,
+  get: (realm: import('../src/types/market.js').MarketRealm, forceRefresh = false, leagueId?: string) => ipcRenderer.invoke('currency-market:get', realm, forceRefresh, leagueId) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketState>,
+  peek: (realm: import('../src/types/market.js').MarketRealm, leagueId: string) => ipcRenderer.invoke('currency-market:peek', realm, leagueId) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketState | undefined>,
   onChanged: (callback: (state: import('../src/types/currencyMarket.js').CurrencyMarketState) => void) => {
     const handler = (_event: unknown, state: import('../src/types/currencyMarket.js').CurrencyMarketState) => callback(state)
     ipcRenderer.on('currency-market:changed', handler)
     return () => { ipcRenderer.removeListener('currency-market:changed', handler) }
+  },
+})
+
+contextBridge.exposeInMainWorld('pob2LiveFilter', {
+  get: (realm: string, league: string) => ipcRenderer.invoke('live-filter:request', realm, league, 'get'),
+  run: (realm: string, league: string, operation: string, value: unknown, expectedId: string) => ipcRenderer.invoke('live-filter:request', realm, league, operation, value, expectedId),
+  manage: (realm: string, planId: string, operation: string, value: unknown) => ipcRenderer.invoke('live-filter:manage', realm, planId, operation, value),
+  detectDirectory: (realm: string) => ipcRenderer.invoke('live-filter:detect-directory', realm),
+  neversinkList: () => ipcRenderer.invoke('live-filter:neversink-list'),
+  neversinkDownload: (payload: { url: string; tag: string }) => ipcRenderer.invoke('live-filter:neversink-download', payload),
+  onChanged: (callback: (state: import('../src/types/liveFilter.js').LiveFilterState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/liveFilter.js').LiveFilterState) => callback(state)
+    ipcRenderer.on('live-filter:changed', handler)
+    return () => { ipcRenderer.removeListener('live-filter:changed', handler) }
   },
 })
 

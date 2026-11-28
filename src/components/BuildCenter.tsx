@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ChartNoAxesCombined } from 'lucide-react'
 import { AlertTriangle, Archive, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, ListFilter, MoreVertical, Plus, RefreshCw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { FallbackImage } from '@/components/FallbackImage'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
@@ -25,6 +26,7 @@ interface BuildCenterProps {
   onOpen: (build: SavedBuild) => void
   onCheckForUpdate: (build: SavedBuild) => void
   onTradeCenter: () => void
+  onCurrencyMarket: () => void
   onStoryGuide: () => void
   onCommunity: () => void
   onLibrary: () => void
@@ -35,13 +37,14 @@ interface BuildCenterProps {
   onTimer: () => void
 }
 
-export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'story'
+export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'story' | 'currency'
 
 interface BuildCenterNavProps {
   active: BuildCenterNavPage
   onCenter: () => void
   onLibrary: () => void
   onTradeCenter: () => void
+  onCurrencyMarket: () => void
   onStoryGuide: () => void
   onCommunity: () => void
   onReference: () => void
@@ -59,7 +62,7 @@ interface RowMenuState {
   top: number
 }
 
-export function BuildCenterNav({ active, onCenter, onLibrary, onTradeCenter, onStoryGuide, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
+export function BuildCenterNav({ active, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onStoryGuide, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
@@ -76,7 +79,10 @@ export function BuildCenterNav({ active, onCenter, onLibrary, onTradeCenter, onS
           <span className="build-center-nav-main"><Archive aria-hidden="true" /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Organize market favorites, PoB imports, and custom items.', '集中管理市场收藏、PoB 导入和自定义装备', '集中管理市集收藏、PoB 匯入與自訂裝備', '거래소 즐겨찾기, PoB 가져오기 및 사용자 지정 장비를 관리합니다.')}</span></span>
         </button>
         <button onClick={onTradeCenter}>
-          <span className="build-center-nav-main"><Store aria-hidden="true" /><span>{l('Trade center', '交易中心', '交易中心', '거래 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Search equipment, save market results, and view live prices.', '搜索装备、收藏市场结果并查看实时行情', '搜尋裝備、收藏市集結果並查看即時行情', '장비를 검색하고 거래소 결과를 저장하며 실시간 시세를 확인합니다.')}</span></span>
+          <span className="build-center-nav-main"><Store aria-hidden="true" /><span>{l('Trade center', '交易中心', '交易中心', '거래 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Search equipment, save results, and monitor listings.', '搜索装备、收藏市场结果并实时监控', '搜尋裝備、收藏市集結果並即時監控', '장비를 검색하고 결과를 저장하며 매물을 모니터링합니다.')}</span></span>
+        </button>
+        <button className={active === 'currency' ? 'active' : ''} aria-current={active === 'currency' ? 'page' : undefined} onClick={onCurrencyMarket}>
+          <span className="build-center-nav-main"><ChartNoAxesCombined aria-hidden="true" /><span>{l('Currency market', '通货行情', '通貨行情', '화폐 시세')}</span></span>
         </button>
         <button className={active === 'story' ? 'active' : ''} aria-current={active === 'story' ? 'page' : undefined} onClick={onStoryGuide}>
           <span className="build-center-nav-main"><BookOpen aria-hidden="true" /><span>{l('Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱')}</span></span>
@@ -113,7 +119,7 @@ function canRefreshBuild(build: SavedBuild): boolean {
   return Boolean(build.sourceUrl && (build.source === 'wegame' || build.source === 'poe-ninja'))
 }
 
-export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, onTradeCenter, onStoryGuide, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer }: BuildCenterProps) {
+export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, onTradeCenter, onCurrencyMarket, onStoryGuide, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
   const savedBuilds = useTreeStore((state) => state.savedBuilds)
@@ -235,7 +241,7 @@ export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport,
 
   return (
     <div className="build-center">
-      <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onStoryGuide={onStoryGuide} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
+      <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
       <header className="center-app-bar">
         <div className="center-actions">
           <AgentLauncher />

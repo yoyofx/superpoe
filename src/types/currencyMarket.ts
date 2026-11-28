@@ -5,6 +5,11 @@ export type CurrencyMarketQuality = 'good' | 'thin' | 'anomalous' | 'missing'
 export type CurrencyQuoteUnit = 'exalted' | 'divine'
 export type CurrencyMarketCacheStatus = 'fresh' | 'stale'
 
+export interface CurrencyMarketLeague {
+  id: string
+  isDefault?: boolean
+}
+
 export interface PoecurrencyDetails {
   kind: 'poecurrency'
   latestBuy?: number
@@ -48,16 +53,36 @@ export interface CurrencyMarketItem {
   sourceDetails: PoecurrencyDetails | Poe2ScoutDetails
 }
 
+export interface CurrencyGemQuote {
+  id: string
+  name: string
+  priceExalted: number
+  /** 折算前的原始单价与单位，来自报价源本身。 */
+  amount: number
+  currency: 'divine' | 'exalted'
+}
+
+export interface CurrencyGemQuotes {
+  source: 'poeninja'
+  sourceLabel: string
+  fetchedAt: string
+  leagueId?: string
+  items: CurrencyGemQuote[]
+}
+
 export interface CurrencyMarketSnapshot {
   schemaVersion: 1
   realm: MarketRealm
   source: CurrencyMarketSource
   sourceLabel: string
   sourceLeague?: string
+  leagueId?: string
   fetchedAt: string
   sourceUpdatedAt?: string
   expiresAt: string
   divineInExalted?: number
+  /** 逐级未切割宝石报价（国际服 poe.ninja UncutGems），按当前行情神圣石汇率折算为崇高石。 */
+  gemQuotes?: CurrencyGemQuotes
   items: CurrencyMarketItem[]
 }
 

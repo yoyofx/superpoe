@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent, type Rectangle } from 'electron'
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -41,6 +41,8 @@ import { GameLogTimerController } from './gameLogTimer.js'
 import { MarketMonitoringCoordinator } from './marketMonitoring.js'
 import { OpportunityOverlayController } from './opportunityOverlay.js'
 import { CurrencyMarketService } from './currencyMarket/currencyMarketService.js'
+import { LiveFilterService } from './currencyMarket/liveFilterService.js'
+import { buildFilterPlanCatalog } from '../src/engine/liveFilter.js'
 import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
 import { PriceCheckCoordinator } from './priceCheck/PriceCheckCoordinator.js'
 import { PriceCheckWindowManager } from './priceCheck/PriceCheckWindowManager.js'
@@ -61,6 +63,21 @@ import { getStoryGuideLibraryPath, loadStoryGuideLibrary, readStoryGuideFile, sa
 import { STORY_GUIDE_LIBRARY_MAX_BYTES } from '../src/engine/storyGuidePackage.js'
 import type { EquipmentTryOnOpenRequest } from '../src/types/tryOn.js'
 import type { EquipmentDiffStat, EquipmentDifferenceResult } from '../src/equipmentDifference/types.js'
+
+// 开发模式下终端若提前退出，stdout 会变成断管，主进程写日志会抛 EPIPE 并弹出崩溃框。
+// 这里吞掉控制台写错误，保证调试日志永远不会拖垮应用。
+if (process.platform === 'win32') {
+  const guardConsole = (method: 'log' | 'info' | 'warn' | 'error') => {
+    const original = console[method] as (...args: unknown[]) => void
+    console[method] = (...args: unknown[]) => {
+      try { original(...args) } catch { /* 忽略断管写错误 */ }
+    }
+  }
+  guardConsole('log')
+  guardConsole('info')
+  guardConsole('warn')
+  guardConsole('error')
+}
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const preloadPath = path.join(currentDir, 'preload.js')
@@ -415,6 +432,7 @@ let gameWindowService: GameWindowService | null = null
 let marketMonitoring: MarketMonitoringCoordinator | null = null
 let opportunityOverlay: OpportunityOverlayController | null = null
 let currencyMarketService: CurrencyMarketService | null = null
+let liveFilterService: LiveFilterService | null = null
 let priceCheckCoordinator: PriceCheckCoordinator | null = null
 let priceCheckWindowManager: PriceCheckWindowManager | null = null
 let findBetterWindowManager: FindBetterWindowManager | null = null
@@ -1275,6 +1293,27 @@ function createWindow(): BrowserWindow {
     (state) => { if (!window.isDestroyed()) window.webContents.send('currency-market:changed', state) },
     () => uiLanguage,
   )
+  const quotes = currencyMarketService
+  const catalogCache = new Map<string, ReturnType<typeof buildFilterPlanCatalog>>()
+  liveFilterService = new LiveFilterService({
+    dataDir: path.join(userDataPath, 'live-filter'),
+    gameDir: () => path.dirname(getGameBuildPlannerDirectory()),
+    realm: () => defaultRealm,
+    peekQuote: (realm, league) => quotes.peek(realm, league),
+    refreshQuote: (realm, league) => quotes.get(realm, true, league),
+    catalog: () => {
+      const locale = uiLanguage === 'zh-rCN' ? 'zh-CN' : uiLanguage === 'zh-rTW' ? 'zh-TW' : uiLanguage === 'ko-KR' ? 'ko-KR' : 'en-US'
+      const cached = catalogCache.get(locale)
+      if (cached) return cached
+      const root = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'xiletrade')
+      const read = (name: string) => JSON.parse(readFileSync(path.join(root, name, 'CurrencyTwo.json'), 'utf8').replace(/^\uFEFF/, ''))
+      const english = read('en-US')
+      const items = buildFilterPlanCatalog(english, locale === 'en-US' ? english : read(locale))
+      catalogCache.set(locale, items)
+      return items
+    },
+    publish: (state) => { if (!window.isDestroyed()) window.webContents.send('live-filter:changed', state) },
+  })
   opportunityOverlay = new OpportunityOverlayController(window, {
     skip: (id) => marketMonitoring?.skipOpportunity(id),
     pause: (targetId) => { marketMonitoring?.setTarget(targetId, 'paused') },
@@ -1335,6 +1374,8 @@ function createWindow(): BrowserWindow {
     tradeProvider = null
     marketStatResolverPromises.clear()
     currencyMarketService = null
+    liveFilterService?.dispose()
+    liveFilterService = null
     priceCheckCoordinator = null
     priceCheckWindowManager?.dispose()
     priceCheckWindowManager = null
@@ -2534,6 +2575,36 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     })
     return result
   })
+  ipcMain.handle('live-filter:detect-directory', async (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (value !== 'cn' && value !== 'global') throw new Error('Invalid filter directory realm')
+    const defaultDirectory = path.dirname(getGameBuildPlannerDirectory())
+    const defaultExists = existsSync(defaultDirectory)
+    const filterFiles = defaultExists
+      ? readdirSync(defaultDirectory)
+          .filter((name) => name.toLowerCase().endsWith('.filter'))
+          .sort((a, b) => a.localeCompare(b))
+      : []
+    const game = defaultExists
+      ? undefined
+      : await detectGameDirectory(value, gameWindowService?.getRunningGameExecutablePath(value))
+    const result = {
+      realm: value,
+      checkedAt: new Date().toISOString(),
+      defaultDirectory,
+      defaultExists,
+      filterFiles,
+      game,
+    }
+    clientLogger.info('live-filter', 'filter-directory-detected', {
+      realm: value,
+      defaultExists,
+      filterFiles: filterFiles.length,
+      gameStatus: game?.status ?? 'skipped',
+      gameSource: game?.source ?? 'none',
+    })
+    return result
+  })
   ipcMain.handle('pob2:choose-game-directory', async (event, value: unknown) => {
     const window = requireMainWindowSender(event)
     const input = value && typeof value === 'object' ? value as { realm?: unknown; currentDirectory?: unknown } : { realm: value }
@@ -2867,11 +2938,144 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!referenceViewManager) throw new Error('Reference browser is unavailable')
     return referenceViewManager.getState()
   })
-  ipcMain.handle('currency-market:get', (event, value: unknown) => {
+  ipcMain.handle('currency-market:list-leagues', (event, realm: unknown) => {
     requireMainWindowSender(event)
+    if (realm !== 'cn' && realm !== 'global') throw new Error('Invalid currency market realm')
+    if (!currencyMarketService) throw new Error(desktopText(uiLanguage, 'Currency market service is unavailable', '通货行情服务不可用', '通貨行情服務無法使用', '통화 시세 서비스를 사용할 수 없습니다'))
+    return currencyMarketService.listLeagues(realm)
+  })
+  ipcMain.handle('currency-market:get', (event, realm: unknown, value: unknown, leagueId: unknown) => {
+    requireMainWindowSender(event)
+    const activeRealm = defaultRealm
+    if (realm !== activeRealm) throw new Error('区服已切换，请重试。')
     if (value != null && typeof value !== 'boolean') throw new Error('Invalid currency market refresh flag')
     if (!currencyMarketService) throw new Error(desktopText(uiLanguage, 'Currency market service is unavailable', '通货行情服务不可用', '通貨行情服務無法使用', '통화 시세 서비스를 사용할 수 없습니다'))
-    return currencyMarketService.get(defaultRealm, value === true)
+    if (leagueId !== undefined && (typeof leagueId !== 'string' || !leagueId.trim() || leagueId.length > 128 || /[\x00-\x1f]/.test(leagueId))) throw new Error('Invalid league')
+    return currencyMarketService.get(activeRealm, value === true, leagueId)
+  })
+  ipcMain.handle('currency-market:peek', (event, realm: unknown, leagueId: unknown) => {
+    requireMainWindowSender(event)
+    const activeRealm = defaultRealm
+    if (realm !== activeRealm) throw new Error('区服已切换，请重试。')
+    if (typeof leagueId !== 'string' || !leagueId.trim() || leagueId.length > 128 || /[\x00-\x1f]/.test(leagueId)) throw new Error('Invalid league')
+    return currencyMarketService?.peek(activeRealm, leagueId)
+  })
+  ipcMain.handle('live-filter:request', async (event, realm: unknown, league: unknown, op: unknown, value: unknown, expectedId: unknown) => {
+    const owner = requireMainWindowSender(event)
+    const service = liveFilterService
+    const activeRealm = defaultRealm
+    if (!service || realm !== activeRealm || typeof league !== 'string' || !league.trim() || league.length > 128 || /[\x00-\x1f]/.test(league)) throw new Error('无效的过滤器区服或赛季。')
+    if (op === 'get') return service.get(activeRealm, league)
+    if (typeof expectedId !== 'string' || expectedId.length > 36) throw new Error('无效的过滤器方案。')
+    if (op === 'pick-base-file') {
+      const result = await dialog.showOpenDialog(owner, { properties: ['openFile'], filters: [{ name: 'Path of Exile 2', extensions: ['filter'] }] })
+      return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
+    }
+    if (op === 'base' && typeof value !== 'string') {
+      const result = await dialog.showOpenDialog(owner, { properties: ['openFile'], filters: [{ name: 'Path of Exile 2', extensions: ['filter'] }] })
+      if (result.canceled || !result.filePaths[0]) return undefined
+      if (realm !== defaultRealm || service !== liveFilterService) throw new Error('区服已切换，请重试。')
+      return service.run(activeRealm, league, 'base', result.filePaths[0], expectedId)
+    }
+    if (op === 'pick-filter-directory') {
+      const result = await dialog.showOpenDialog(owner, { properties: ['openDirectory', 'createDirectory'] })
+      if (result.canceled || !result.filePaths[0]) return undefined
+      if (realm !== defaultRealm || service !== liveFilterService) throw new Error('区服已切换，请重试。')
+      return service.run(activeRealm, league, 'set-filter-directory', result.filePaths[0], expectedId)
+    }
+    if (op === 'save-plan' || op === 'preview-plan' || op === 'install' || op === 'refresh'
+      || op === 'create-plan' || op === 'select-plan' || op === 'rename-plan' || op === 'duplicate-plan' || op === 'delete-plan' || op === 'pause' || op === 'uninstall'
+      || op === 'base' || op === 'set-base' || op === 'clear-base' || op === 'peek-plan' || op === 'set-settings'
+      || op === 'scan-base-filters' || op === 'set-filter-directory' || op === 'clear-filter-directory' || op === 'inspect-base' || op === 'pick-base-file') {
+      return service.run(activeRealm, league, op, value, expectedId)
+    }
+    throw new Error('无效的过滤器操作。')
+  })
+
+  const fetchWithRetry = async (input: string, init?: Parameters<typeof net.fetch>[1], attempts = 3) => {
+    let last: unknown
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try { return await net.fetch(input, init) }
+      catch (error) { last = error }
+      await new Promise((resolve) => setTimeout(resolve, 800))
+    }
+    throw last
+  }
+
+  ipcMain.handle('live-filter:neversink-list', async (event) => {
+    requireMainWindowSender(event)
+    const repo = 'NeverSinkDev/NeverSink-Filter-for-PoE2'
+    // Release 页面长期不附带 .filter 资产，且匿名 GitHub API 有小时级限流。
+    // 先尝试官方 API（带文件大小与版本号），拿不到资产时回退到仓库主页 HTML，
+    // 解析默认分支根目录的 .filter 文件（raw.githubusercontent.com 不受 API 限流影响）。
+    try {
+      const response = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'SuperPoE2' },
+      })
+      if (response.ok) {
+        const release = await response.json() as { tag_name?: unknown; assets?: unknown }
+        const tag = typeof release.tag_name === 'string' ? release.tag_name : ''
+        const assets = Array.isArray(release.assets)
+          ? release.assets
+              .filter((asset): asset is { name: string; size: number; browser_download_url: string } =>
+                Boolean(asset) && typeof (asset as { name?: unknown }).name === 'string'
+                  && /\.filter$/i.test((asset as { name: string }).name)
+                  && typeof (asset as { browser_download_url?: unknown }).browser_download_url === 'string'
+                  && typeof (asset as { size?: unknown }).size === 'number')
+              .map((asset) => ({ name: asset.name, size: asset.size, url: asset.browser_download_url }))
+          : []
+        if (assets.length) return { tag, assets }
+      }
+    } catch { /* 回退到仓库主页解析 */ }
+    const page = await fetchWithRetry(`https://github.com/${repo}`, { headers: { 'User-Agent': 'SuperPoE2' } })
+    if (!page.ok) throw new Error(`NeverSink 下载源不可用（HTTP ${page.status}）。`)
+    const html = await page.text()
+    const branch = /"defaultBranch":"([^"]+)"/.exec(html)?.[1] ?? 'main'
+    const assets: { name: string; size: number; url: string }[] = []
+    const seen = new Set<string>()
+    const decode = (raw: string) => { try { return JSON.parse(`"${raw}"`) as string } catch { return raw } }
+    const entry = /"name":"((?:[^"\\]|\\.)*)","path":"((?:[^"\\]|\\.)*)"(?:,"contentType":"((?:[^"\\]|\\.)*)")?/g
+    for (const match of html.matchAll(entry)) {
+      const name = decode(match[1])
+      if (!/\.filter$/i.test(name) || seen.has(name.toLowerCase())) continue
+      seen.add(name.toLowerCase())
+      const filePath = decode(match[2])
+      const segments = filePath.split('/').map((segment) => encodeURIComponent(segment).replace(/'/g, '%27'))
+      assets.push({ name, size: 0, url: `https://raw.githubusercontent.com/${repo}/${branch}/${segments.join('/')}` })
+    }
+    if (!assets.length) throw new Error('NeverSink 仓库中没有可用的 .filter 文件。')
+    assets.sort((a, b) => a.name.localeCompare(b.name))
+    return { tag: branch, assets }
+  })
+
+  ipcMain.handle('live-filter:neversink-download', async (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!value || typeof value !== 'object') throw new Error('无效的下载参数。')
+    const input = value as { url?: unknown; tag?: unknown }
+    if (typeof input.url !== 'string' || typeof input.tag !== 'string') throw new Error('无效的下载参数。')
+    const url = new URL(input.url)
+    if (!['https:', 'http:'].includes(url.protocol) || !/^(?:[\w.-]+\.)?github(?:usercontent)?\.com$/i.test(url.hostname)) throw new Error('下载来源无效。')
+    let baseName = path.basename(url.pathname)
+    try { baseName = decodeURIComponent(baseName) } catch { /* 保留原始编码 */ }
+    const name = baseName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim()
+    if (!name.toLowerCase().endsWith('.filter')) throw new Error('只能下载 .filter 文件。')
+    const safeTag = input.tag.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 64) || 'latest'
+    const response = await fetchWithRetry(url.toString())
+    if (!response.ok) throw new Error(`下载失败（HTTP ${response.status}）。`)
+    const buffer = Buffer.from(await response.arrayBuffer())
+    if (!buffer.length || buffer.length > 16 * 1024 * 1024) throw new Error('下载文件为空或超过 16 MB。')
+    const dir = path.join(userDataPath, 'live-filter', 'downloads')
+    mkdirSync(dir, { recursive: true })
+    const target = path.join(dir, `NeverSink-${safeTag}-${name}`)
+    writeFileSync(target, buffer)
+    return { path: target }
+  })
+
+  ipcMain.handle('live-filter:manage', async (event, realm: unknown, planId: unknown, op: unknown, value: unknown) => {
+    requireMainWindowSender(event)
+    const service = liveFilterService
+    if (!service || realm !== defaultRealm || typeof planId !== 'string' || planId.length > 64 || typeof op !== 'string') throw new Error('无效的方案操作。')
+    return service.runOnPlan(defaultRealm, planId, op as Parameters<LiveFilterService['runOnPlan']>[2], value)
   })
 
   ipcMain.on('market-monitor:ready', (event) => {
@@ -3948,6 +4152,7 @@ app.on('will-quit', () => globalShortcut.unregisterAll())
 
 app.on('before-quit', () => {
   disposeTimerServices()
+  liveFilterService?.dispose()
   communityViewManager?.dispose()
   referenceViewManager?.dispose()
   marketViewManager?.dispose()

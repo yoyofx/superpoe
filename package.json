@@ -54,6 +54,7 @@
     "pipeline:rune-details": "python scripts/build_rune_details.py",
     "pipeline:item-bases": "python scripts/build_item_base_data.py",
     "pipeline:xiletrade": "node scripts/build_xiletrade_parser_catalog.mjs",
+    "pipeline:poe2-currency-localization": "node scripts/build-poe2-currency-localization.mjs",
     "pipeline:all": "node scripts/run_pipeline_all.mjs"
   },
   "build": {

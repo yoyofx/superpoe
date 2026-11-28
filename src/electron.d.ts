@@ -236,8 +236,23 @@ declare global {
       onEscape(callback: () => void): () => void
     }
     pob2CurrencyMarket?: {
-      get(forceRefresh?: boolean): Promise<import('@/types/currencyMarket').CurrencyMarketState>
+      listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/currencyMarket').CurrencyMarketLeague[]>
+      get(realm: import('@/types/market').MarketRealm, forceRefresh?: boolean, leagueId?: string): Promise<import('@/types/currencyMarket').CurrencyMarketState>
+      peek(realm: import('@/types/market').MarketRealm, leagueId: string): Promise<import('@/types/currencyMarket').CurrencyMarketState | undefined>
       onChanged(callback: (state: import('@/types/currencyMarket').CurrencyMarketState) => void): () => void
+    }
+    pob2LiveFilter?: {
+      get(realm: import('@/types/market').MarketRealm, league: string): Promise<{ state: import('@/types/liveFilter').LiveFilterState; catalog: import('@/types/filterPlan').FilterPlanItem[] }>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'scan-base-filters', value: null | undefined, expectedId: string): Promise<import('@/types/liveFilter').ScannedBaseFilter[]>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'peek-plan', value: string, expectedId: string): Promise<import('@/types/liveFilter').LiveFilterPeekPlan>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'inspect-base', value: string | null | undefined, expectedId: string): Promise<import('@/types/filterPlan').FilterBaselineInspection>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'pick-base-file', value: null | undefined, expectedId: string): Promise<string | null>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: import('@/types/liveFilter').LiveFilterOperation, value: import('@/types/filterPlan').FilterPlan | { plan: import('@/types/filterPlan').FilterPlan; quoteAt?: string; basePath?: string | null } | { name: string; basePath?: string } | { planId: string; enabled: boolean } | { intervalMinutes: number; paused?: boolean } | { quoteAt?: string; allowRecentQuote?: boolean } | string | boolean | null | undefined, expectedId: string): Promise<import('@/types/liveFilter').LiveFilterState>
+      manage(realm: import('@/types/market').MarketRealm, planId: string, operation: import('@/types/liveFilter').LiveFilterOperation, value: string | boolean | { planId?: string; enabled: boolean } | undefined): Promise<import('@/types/liveFilter').LiveFilterState>
+      detectDirectory(realm: import('@/types/market').MarketRealm): Promise<import('@/types/liveFilter').LiveFilterDirectoryDetection>
+      neversinkList(): Promise<{ tag: string; assets: { name: string; size: number; url: string }[] }>
+      neversinkDownload(payload: { url: string; tag: string }): Promise<{ path: string }>
+      onChanged(callback: (state: import('@/types/liveFilter').LiveFilterState) => void): () => void
     }
     pob2Updater?: {
       check(channel?: 'release' | 'dev'): Promise<UpdateCheckResult>

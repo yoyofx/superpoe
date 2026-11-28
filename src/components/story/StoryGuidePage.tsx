@@ -15,6 +15,7 @@ interface Props {
   onCenter: () => void
   onLibrary: () => void
   onTradeCenter: () => void
+  onCurrencyMarket: () => void
   onStoryGuide: () => void
   onCommunity: () => void
   onReference: () => void

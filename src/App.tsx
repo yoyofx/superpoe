@@ -62,6 +62,7 @@ const EquipmentPanel = lazy(() => import('@/components/EquipmentPanel').then((mo
 const SkillsWorkspace = lazy(() => import('@/components/SkillsWorkspace').then((module) => ({ default: module.SkillsWorkspace })))
 const AttributeAnalysisPage = lazy(() => import('@/components/AttributeAnalysisPage').then((module) => ({ default: module.AttributeAnalysisPage })))
 const MarketShell = lazy(() => import('@/components/market/MarketShell').then((module) => ({ default: module.MarketShell })))
+const CurrencyMarketPage = lazy(() => import('@/components/market/currency/CurrencyMarketPage').then((module) => ({ default: module.CurrencyMarketPage })))
 
 function WorkspaceLoading({ language, error }: { language: Language; error?: string | null }) {
   return <section className={`workspace-loading${error ? ' error' : ''}`} role="status">
@@ -81,7 +82,7 @@ function AuthenticatedWorkspace() {
   const agentWeaponSet = useTreeStore((state) => state.activeWeaponSet)
   const hashLoadedRef = useRef(false)
   const cleanSignatureRef = useRef('')
-  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'story'
+  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'story' | 'currency'
   type LibraryReturnScreen = Exclude<AppScreen, 'library'>
   type ReferenceReturnScreen = Exclude<AppScreen, 'reference'>
   const [{ screen, hasOpenBuild }, setNavigation] = useState<{ screen: AppScreen; hasOpenBuild: boolean }>({ screen: 'center', hasOpenBuild: false })
@@ -92,7 +93,7 @@ function AuthenticatedWorkspace() {
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
   const [marketWorkspace, setMarketWorkspace] = useState<MarketWorkspaceView>('market')
-  const [tradeReturnScreen, setTradeReturnScreen] = useState<'center' | 'editor' | 'library'>('center')
+  const [tradeReturnScreen, setTradeReturnScreen] = useState<'center' | 'editor' | 'library' | 'currency'>('center')
   const [communityReturnScreen, setCommunityReturnScreen] = useState<Exclude<AppScreen, 'community'>>('center')
   const [referenceReturnScreen, setReferenceReturnScreen] = useState<ReferenceReturnScreen>('center')
   const [referenceSite, setReferenceSite] = useState<ReferenceSiteId>('ninja')
@@ -910,7 +911,7 @@ function AuthenticatedWorkspace() {
       setScreen('library')
     })
   }, [requestLogin])
-  const openTradeCenter = useCallback((returnScreen: 'center' | 'editor' | 'library') => {
+  const openTradeCenter = useCallback((returnScreen: 'center' | 'editor' | 'library' | 'currency') => {
     requestLogin(() => {
       setTradeReturnScreen(returnScreen)
       setMarketWorkspace('market')
@@ -1044,13 +1045,15 @@ function AuthenticatedWorkspace() {
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+        ? <BuildCenter onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+        : screen === 'currency'
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('currency')} onTradeCenter={() => openTradeCenter('currency')} onCurrencyMarket={() => {}} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('currency')} onReference={() => openReference('ninja', 'currency')} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'story'
-          ? <StoryGuidePage realm={appSettings.defaultRealm === 'cn' ? 'chinese' : 'international'} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('story')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => {}} onCommunity={() => openCommunity('story')} onReference={() => openReference('ninja', 'story')} onAbout={() => setScreen('about')} />
+          ? <StoryGuidePage realm={appSettings.defaultRealm === 'cn' ? 'chinese' : 'international'} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('story')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => {}} onCommunity={() => openCommunity('story')} onReference={() => openReference('ninja', 'story')} onAbout={() => setScreen('about')} />
         : screen === 'reference'
             ? <ReferencePage initialSite={referenceSite} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('reference')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('reference')} onReference={() => {}} onAbout={() => setScreen('about')} onBack={() => setScreen(referenceReturnScreen)} onPoeNinjaImport={handleReferencePoeNinjaImport} />
           : screen === 'about'
-            ? <AboutPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('about')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('about')} onReference={() => openReference('ninja', 'about')} />
+            ? <AboutPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('about')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('about')} onReference={() => openReference('ninja', 'about')} />
             : screen === 'library'
               ? <EquipmentLibraryPage realm={appSettings.defaultRealm} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); setScreen(libraryReturnScreen) }} onSettings={() => setSettingsOpen(true)} onCommunity={() => openCommunity('library')} />
         : screen === 'community'
