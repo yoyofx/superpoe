@@ -7,7 +7,7 @@ import { inspectBaseline } from '../../src/engine/filterPlanBaseline.js'
 import { filterPlanMarket, planNeedsPrices, validateFilterPlan } from '../../src/engine/filterPlanConfig.js'
 import { defaultFilterPlan, isLegacyDefaultPlan } from '../../src/engine/filterPlanDefaults.js'
 import type { CurrencyMarketState } from '../../src/types/currencyMarket.js'
-import type { FilterBaselineInspection, FilterPlan, FilterPlanItem } from '../../src/types/filterPlan.js'
+import type { FilterBaselineInspection, FilterPlan, FilterPlanItem, FilterPlanRule } from '../../src/types/filterPlan.js'
 import type { LiveFilterLibraryPlan, LiveFilterOperation, LiveFilterPeekPlan, LiveFilterState, ScannedBaseFilter } from '../../src/types/liveFilter.js'
 import type { MarketRealm } from '../../src/types/market.js'
 
@@ -89,6 +89,8 @@ type Deps = {
   publish: (state: LiveFilterState) => void
 }
 type Stored = Omit<LiveFilterState, 'library' | 'plan'> & { plan: FilterPlan; fileId?: string; pendingPath?: string }
+type LegacyFilterPlanRule = FilterPlanRule & { inheritFrom?: unknown }
+type LegacyFilterPlan = Omit<FilterPlan, 'rules'> & { rules: LegacyFilterPlanRule[] }
 type Profiles = { plans: Stored[]; selected: [string, string][] } & (
   | { version: 2; paused: boolean }
   | { version: 3; pausedRealms: MarketRealm[] }
@@ -386,17 +388,23 @@ export class LiveFilterService {
     if (!legacy && ((data?.version !== 2 && data?.version !== 3 && data?.version !== 4) || !Array.isArray(data.plans) || !Array.isArray(data.selected))) throw new Error('无法读取过滤器方案库。')
     const rows = legacy ? data : data.plans
     const entries = new Map<string, Stored>()
+    const baseStyles = new Map<string, Promise<FilterBaselineInspection['styles'] | undefined>>()
     let migrated = false
     for (const row of rows) {
       if (!row || !['cn', 'global'].includes(row.realm) || typeof row.leagueId !== 'string') continue
       let plan = legacy ? { ...row, planId: defaultId, planName: '默认方案' } : row
-      // 未改动的旧版默认方案升级为新版默认规则（英文名 → 中文名、全通货目录 + 跟随底滤样式）。
+      // 未改动的旧版默认方案升级为新版默认规则（英文名 → 中文名、全通货目录 + 固定特效）。
       if (isLegacyDefaultPlan(plan.plan)) {
         plan = { ...plan, plan: defaultFilterPlan(this.deps.catalog(plan.realm)) }
         migrated = true
       }
       if (!plan.plan) {
         plan = { ...plan, plan: defaultFilterPlan(this.deps.catalog(plan.realm)) }
+        migrated = true
+      }
+      const frozen = await this.freezeInheritedEffects(plan.plan, plan.basePath, plan.realm, baseStyles)
+      if (frozen) {
+        plan = { ...plan, plan: frozen }
         migrated = true
       }
       if (plan.planId !== defaultId && !uuidPattern.test(plan.planId)) continue
@@ -410,6 +418,39 @@ export class LiveFilterService {
     this.intervalMinutes = profile && 'intervalMinutes' in profile && Number.isInteger(profile.intervalMinutes) ? profile.intervalMinutes! : DEFAULT_REFRESH_MINUTES
     this.loaded = true
     if (migrated) await this.commit(entries, this.selected, this.paused)
+  }
+
+  /** 旧版规则曾动态继承底滤样式；升级时读取一次并冻结成显式特效，随后彻底移除继承关系。 */
+  private async freezeInheritedEffects(
+    plan: FilterPlan,
+    basePath: string | undefined,
+    realm: MarketRealm,
+    baseStyles: Map<string, Promise<FilterBaselineInspection['styles'] | undefined>>,
+  ): Promise<FilterPlan | undefined> {
+    const legacy = plan as LegacyFilterPlan
+    if (!Array.isArray(legacy.rules) || !legacy.rules.some((rule) => typeof rule.inheritFrom === 'string')) return undefined
+    let styles: FilterBaselineInspection['styles'] | undefined
+    if (basePath) {
+      const key = `${realm}\0${pathKey(basePath)}`
+      let request = baseStyles.get(key)
+      if (!request) {
+        request = readBaseRaw(basePath)
+          .then((text) => inspectBaseline(text, this.deps.catalog(realm)).styles)
+          .catch(() => undefined)
+        baseStyles.set(key, request)
+      }
+      styles = await request
+    }
+    const rules = legacy.rules.map((rule): FilterPlanRule => {
+      if (typeof rule.inheritFrom !== 'string') return rule
+      const inherited = styles?.[rule.inheritFrom]
+      const effects = inherited && !inherited.warning && inherited.effects && Object.keys(inherited.effects).length
+        ? inherited.effects
+        : rule.effects
+      const { inheritFrom: _inheritFrom, ...rest } = rule
+      return { ...rest, effects }
+    })
+    return { ...legacy, rules }
   }
 
   private async state(realm: MarketRealm, leagueId: string) {

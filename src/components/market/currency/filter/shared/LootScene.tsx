@@ -2,7 +2,7 @@ import type { FilterEffects, FilterPlanRule } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
 import { BEAM_COLOR_VALUES, colorLabel, describeIcon, hex, rgba, rgbaFromHex } from './effects'
 
-/** 没有设置光柱时，预览里用一条暗淡的暖色光表示「沿用基础样式」。 */
+/** 没有设置光柱时，预览里用一条暗淡的暖色光表示「游戏默认样式」。 */
 const FALLBACK_BEAM = '#8a7a5c'
 
 function MapIcon({ shape, color }: { shape: string; color: string }) {
@@ -65,10 +65,10 @@ export function LootScene({ rule, label, effects, compact, className }: { rule?:
   )
 }
 
-/** 逐项列出光柱、地图图标、字体、音效；没有设置的项说明会沿用什么。 */
-export function EffectSummary({ effects, inheritBase }: { effects: FilterEffects; inheritBase?: boolean }) {
+/** 逐项列出光柱、地图图标、字体、音效；没有设置的项使用游戏默认样式。 */
+export function EffectSummary({ effects }: { effects: FilterEffects }) {
   const l = useFilterLabel()
-  const defaultStyleLabel = inheritBase ? l('Inherit base', '沿用基础', '沿用基礎') : l('Game default', '游戏默认', '遊戲預設')
+  const defaultStyleLabel = l('Game default', '游戏默认', '遊戲預設')
   const rows: Array<[string, string]> = [
     [l('Beam', '光柱', '光柱'), effects.beam
       ? `${colorLabel(l, effects.beam.color)}${effects.beam.temporary ? ` · ${l('Temp', '临时', '臨時')}` : ''}`

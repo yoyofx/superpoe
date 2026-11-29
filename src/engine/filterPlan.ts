@@ -1,5 +1,4 @@
 import type { FilterEffects, FilterPlan, FilterPlanItem, FilterPlanPreview, FilterPlanRule, FilterPriceBound, FilterPriceUnit } from '../types/filterPlan.js'
-import { baselineStyle, filterBlocks } from './filterPlanBaseline.js'
 
 type CompileInput = {
   plan: FilterPlan
@@ -86,7 +85,6 @@ function effects(style: FilterEffects) {
 export function compileFilterPlan({ plan, catalog, prices, rates, gemQuoteSource, base }: CompileInput): FilterPlanPreview {
   if (!plan.standalone && !base) throw new Error('请先选择基础过滤器，或启用纯自定义模式。')
   const baseline = plan.standalone ? '' : base!.replace(/^\uFEFF/, '').trimEnd()
-  const baselineBlocks = filterBlocks(baseline)
   const byId = new Map(catalog.map(item => [item.id, item]))
   const leaves = catalog.filter(item => !item.members)
   const groups = catalog.filter(item => item.class && item.members?.length).sort((a, b) => b.members!.length - a.members!.length)
@@ -171,25 +169,18 @@ export function compileFilterPlan({ plan, catalog, prices, rates, gemQuoteSource
     candidates.push(...eligible.values())
     const claimed: Matcher[] = []
     let count = 0
-    let inheritanceWarning = false
-    const baseStyle = rule.inheritFrom && baseline ? baselineStyle(baselineBlocks, byId.get(rule.inheritFrom)) : undefined
     for (const item of candidates) {
       const current = matcher(item, rule, limits)
       const members = item.members?.flatMap(id => { const member = byId.get(id); return member ? [member] : [] }) ?? [item]
       const remaining = members.filter(member => !prior.some(previous => covers(previous, matcher(member, rule, limits))) && !prior.some(previous => covers(previous, current)))
       if (!remaining.length) continue
-      const inherited = baseStyle
-      if (rule.inheritFrom && baseline && !inherited && !inheritanceWarning) {
-        warnings.push(`${rule.name}：无法确定基础样式，使用游戏默认样式。`)
-        inheritanceWarning = true
-      }
       const output = [rule.hidden ? 'Hide' : 'Show']
       if (current.class) output.push(`Class == ${nameArg(current.class)}`)
       if (current.base) output.push(`BaseType == ${nameArg(current.base)}`)
       if (current.gem !== undefined) output.push(`GemLevel = ${numberArg(current.gem, 1, 100)}`)
       if (current.rarity[0] === current.rarity[1]) output.push(`Rarity = ${rarities[current.rarity[0]]}`)
       else if (current.rarity[1] < 3) output.push(`Rarity < ${rarities[current.rarity[1] + 1]}`)
-      output.push(...lines, ...(inherited ?? (rule.inheritFrom && baseline ? [] : effects(rule.effects))))
+      output.push(...lines, ...effects(rule.effects))
       blocks.push(output.map((line, index) => index ? `    ${line}` : line).join('\n'))
       claimed.push(current)
       count += remaining.length

@@ -88,7 +88,7 @@ export function SoundPreviewButton({ sound, file, className }: { sound?: FilterS
   const customMissing = sound !== undefined && !('id' in sound) && !file
   const disabled = !sound || missingBuiltin || customMissing
   const hint = !sound
-    ? l('Inherit the base filter sound', '沿用基础过滤器的音效', '沿用基礎篩選器的音效')
+    ? l('No drop sound set; the game default applies', '未设置掉落音效，使用游戏默认音效', '未設定掉落音效，使用遊戲預設音效')
     : 'id' in sound
       ? missingBuiltin
         ? l(`Preview built-in sound ${sound.id} in game`, `可在游戏内试听内置音效 ${sound.id}`, `可在遊戲內試聽內建音效 ${sound.id}`)

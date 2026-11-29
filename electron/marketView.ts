@@ -1,18 +1,29 @@
 import { BrowserWindow, WebContentsView, shell, type Rectangle, type WebContents } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { MarketDomListingRef, MarketSearchReference, MarketVisitHideoutResult, SavedSearchQuerySnapshot } from '../src/types/market.js'
+import type { MarketDomListingRef, MarketFilterPickerState, MarketPageCommand, MarketSearchReference, MarketVisitHideoutResult, SavedSearchQuerySnapshot } from '../src/types/market.js'
+import type {
+  MarketFilterChoiceControlView, MarketFilterControlView, MarketFilterMutation, MarketFilterOptionView, MarketFilterView,
+} from '../src/types/marketFilter.js'
 import { TradeCredentialStore } from './tradeCredentialStore.js'
 import { isGameOfflineVisitError, OfficialTradeRequestError } from './officialTradeRequestError.js'
 import { createSearchQuerySnapshot, diagnoseOfficialSearchUrl, isValidSearchCode, parseOfficialSearchUrl, withSearchSnapshot } from './marketSearch.js'
 import type { ClientLogger } from './clientLogger.js'
 import type { UiLanguage } from './uiLocale.js'
-import type { MarketPageTranslationPayload } from '../src/engine/marketPageTranslation.js'
+import { MarketPageTranslator, type MarketPageTranslationPayload } from '../src/engine/marketPageTranslation.js'
+import { resolveMarketStatScope } from '../src/engine/marketStatScope.js'
+import { resolveMarketStatTiers } from '../src/engine/marketStatTiers.js'
+import { enrichMarketStatCandidates, type MarketStatPickerData } from '../src/engine/marketStatPicker.js'
+import { runOfficialFilterCommand, type OfficialFilterCommand } from './marketFilterAdapter.js'
 
 export type MarketRealm = 'cn' | 'global'
 export type MarketNavigationCommand = 'back' | 'forward' | 'reload' | 'stop' | 'home'
-export type MarketPageCommand = 'focus-filters' | 'search' | 'clear'
+export type { MarketPageCommand } from '../src/types/market.js'
 export type MarketTranslationProvider = (language: UiLanguage) => MarketPageTranslationPayload
+export interface MarketFilterCatalogProvider {
+  itemCategories: () => Array<[string, string]>
+  statData: (language: UiLanguage) => Promise<MarketStatPickerData>
+}
 
 export interface MarketViewState {
   realm: MarketRealm
@@ -65,6 +76,75 @@ const marketPreloadPath = path.join(currentDir, 'marketPreload.cjs')
 const MARKET_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const TRADE_REQUEST_MAX_RETRIES = 3
 const TRADE_REQUEST_RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504])
+const FOCUS_MARKET_SEARCH_SCRIPT = `(() => {
+  const targetSelector = '#trade .search-bar, .search-bar, [data-testid="search-bar"], .search-panel'
+  let observer
+  let timeout
+  const stop = () => {
+    observer?.disconnect()
+    if (timeout) window.clearTimeout(timeout)
+  }
+  const focus = () => {
+    const target = document.querySelector(targetSelector)
+    if (!(target instanceof HTMLElement) || !target.getClientRects().length) return false
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({
+      top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - 12),
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    })
+    return true
+  }
+  if (focus()) return
+  observer = new MutationObserver(() => {
+    if (focus()) stop()
+  })
+  observer.observe(document.documentElement, { childList: true, subtree: true })
+  timeout = window.setTimeout(stop, 8_000)
+})()`
+const FOCUS_MARKET_RESULTS_SCRIPT = `(() => {
+  const targetSelectors = [
+    '#trade .resultset',
+    '#trade .search-results .resultset',
+    '#trade .search-results',
+    '.resultset',
+    '.search-results',
+    '[data-testid="search-results"]',
+    '[class*="search-results"]',
+  ]
+  const cardSelector = [
+    '.resultset .row[data-id]',
+    '.search-results .row[data-id]',
+    '.row[data-listing-id]',
+    '.row[data-result-id]',
+  ].join(',')
+  const visible = (element) => {
+    if (element.hidden || element.getAttribute('aria-hidden') === 'true') return false
+    const style = window.getComputedStyle(element)
+    return style.display !== 'none' && style.visibility !== 'hidden' && element.getClientRects().length > 0
+  }
+  const target = () => {
+    for (const selector of targetSelectors) {
+      const element = Array.from(document.querySelectorAll(selector)).find(visible)
+      if (element) return element
+    }
+    return document.querySelector(cardSelector)
+  }
+  const align = () => {
+    const element = target()
+    if (!(element instanceof HTMLElement)) return false
+    const top = Math.max(0, window.scrollY + element.getBoundingClientRect().top - 12)
+    if (Math.abs(window.scrollY - top) < 4) return true
+    window.scrollTo({ top, behavior: 'auto' })
+    return true
+  }
+  let attempt = 0
+  const step = () => {
+    align()
+    attempt += 1
+    if (attempt < 8) window.setTimeout(step, attempt < 3 ? 180 : 360)
+  }
+  window.setTimeout(step, 120)
+})()`
 
 function isReadOnlyTradeRequest(url: string): boolean {
   return /\/api\/trade2\/(?:search\/|fetch\/|data\/)/.test(url)
@@ -117,6 +197,8 @@ export class MarketViewManager {
   private readonly sessionRestores = new Map<MarketRealm, Promise<void>>()
   private readonly generatedSearches = new Map<string, SavedSearchQuerySnapshot>()
   private readonly recentOfficialQueries = new Map<MarketRealm, { webContentsId: number; leagueId: string; snapshot: SavedSearchQuerySnapshot; capturedAt: number }>()
+  private pendingSearchFocus?: { webContentsId: number; timer: ReturnType<typeof setTimeout> }
+  private filterOperationQueue: Promise<unknown> = Promise.resolve()
 
   constructor(
     private readonly window: BrowserWindow,
@@ -125,6 +207,8 @@ export class MarketViewManager {
     private readonly translationProvider?: MarketTranslationProvider,
     private readonly emitEscape: () => void = () => {},
     private readonly logger?: ClientLogger,
+    private readonly emitFilterPickerState: (state: MarketFilterPickerState) => void = () => {},
+    private readonly filterCatalogProvider?: MarketFilterCatalogProvider,
   ) {
     window.on('minimize', () => this.detach())
     window.on('restore', () => {
@@ -162,6 +246,49 @@ export class MarketViewManager {
     view.setBounds(bounds)
     void this.loadHomeIfNeeded(view, MARKET_PROFILES[this.activeRealm])
     void this.publishState(view, this.activeRealm)
+  }
+
+  focusMarketSearch(): void {
+    const contents = this.activeView?.webContents
+    if (!contents || contents.isDestroyed()) return
+    const isTradePage = (() => {
+      try {
+        return new URL(contents.getURL()).pathname.startsWith('/trade2')
+      } catch {
+        return false
+      }
+    })()
+    if (!isTradePage || contents.isLoadingMainFrame()) {
+      this.clearPendingSearchFocus()
+      this.pendingSearchFocus = {
+        webContentsId: contents.id,
+        timer: setTimeout(() => this.clearPendingSearchFocus(), 15_000),
+      }
+      return
+    }
+    this.runSearchFocus(contents)
+  }
+
+  focusMarketResults(): void {
+    const contents = this.activeView?.webContents
+    if (!contents || contents.isDestroyed() || !this.visible) return
+    void contents.executeJavaScript(FOCUS_MARKET_RESULTS_SCRIPT, true).catch(() => {})
+  }
+
+  private runSearchFocus(contents: WebContents): void {
+    if (contents.isDestroyed()) return
+    void contents.executeJavaScript(FOCUS_MARKET_SEARCH_SCRIPT, true).catch(() => {})
+  }
+
+  private clearPendingSearchFocus(): void {
+    if (this.pendingSearchFocus) clearTimeout(this.pendingSearchFocus.timer)
+    this.pendingSearchFocus = undefined
+  }
+
+  private consumePendingSearchFocus(contents: WebContents): void {
+    if (this.pendingSearchFocus?.webContentsId !== contents.id) return
+    this.clearPendingSearchFocus()
+    this.runSearchFocus(contents)
   }
 
   deactivate(): void {
@@ -206,8 +333,301 @@ export class MarketViewManager {
 
   sendPageCommand(command: MarketPageCommand): void {
     if (!this.activeView || this.activeView.webContents.isDestroyed()) return
-    if (command === 'focus-filters') this.activeView.webContents.focus()
+    if (command === 'open-filter-drawer') this.activeView.webContents.focus()
     this.activeView.webContents.send('market-page:command', command)
+  }
+
+  closeFilterOverlays(): void {
+    if (!this.activeView || this.activeView.webContents.isDestroyed()) return
+    this.activeView.webContents.send('market-filter-picker:close')
+  }
+
+  async getFilterView(compact = false): Promise<MarketFilterView> {
+    return this.enqueueFilterOperation(async () => this.readFilterView(compact))
+  }
+
+  async applyFilterMutation(mutation: MarketFilterMutation): Promise<MarketFilterView> {
+    return this.enqueueFilterOperation(async () => {
+      let command: OfficialFilterCommand
+      switch (mutation.action) {
+        case 'set-range':
+          command = { action: 'set-range', token: mutation.token, textRange: { min: mutation.min, max: mutation.max } }
+          break
+        case 'set-weight':
+          command = { action: 'set-weight', token: mutation.token, value: mutation.value }
+          break
+        case 'stat-toggle':
+          command = { action: 'stat-toggle', token: mutation.token }
+          break
+        case 'set-text':
+          command = { action: 'set-text', token: mutation.token, value: mutation.value }
+          break
+        case 'set-toggle':
+          command = { action: 'set-toggle', token: mutation.token, checked: mutation.checked }
+          break
+        case 'set-select':
+          command = { action: 'set-select', token: mutation.token, value: mutation.value }
+          break
+        case 'group-toggle':
+        case 'group-remove':
+        case 'stat-group-toggle':
+        case 'stat-group-remove':
+          command = { action: mutation.action, token: mutation.token }
+          break
+        case 'stat-group-add':
+          command = { action: 'stat-group-add', key: mutation.key }
+          break
+        case 'stat-group-operator':
+          command = { action: 'stat-group-operator', token: mutation.token, key: mutation.key }
+          break
+        case 'stat-group-range':
+          command = { action: 'stat-group-range', token: mutation.token, textRange: { min: mutation.min, max: mutation.max } }
+          break
+        case 'prune-stats':
+          command = { action: 'prune', statIds: mutation.statIds }
+          break
+        case 'ensure-instant-buyout':
+          command = { action: 'ensure-instant-buyout' }
+          break
+        case 'select':
+        case 'deselect':
+          command = { action: mutation.action, token: mutation.token, key: mutation.key }
+          break
+        case 'stat-remove':
+        case 'native-choice':
+          command = { action: mutation.action, token: mutation.token }
+          break
+      }
+      const result = await this.runFilterCommand(command)
+      if (result === false) throw new Error('The official filter rejected this change. Review the current value and try again.')
+      return this.readFilterView()
+    })
+  }
+
+  private enqueueFilterOperation<T>(operation: () => Promise<T>): Promise<T> {
+    const next = this.filterOperationQueue.then(operation, operation)
+    this.filterOperationQueue = next.then(() => undefined, () => undefined)
+    return next
+  }
+
+  private filterPage(): WebContents {
+    const contents = this.activeView?.webContents
+    if (!contents || contents.isDestroyed()) throw new Error('The market page is not available.')
+    let url: URL
+    try {
+      url = new URL(contents.getURL())
+    } catch {
+      throw new Error('Open the official market search before using enhanced filters.')
+    }
+    if (!['poe.game.qq.com', 'www.pathofexile.com', 'pathofexile.com'].includes(url.hostname)
+      || !url.pathname.startsWith('/trade2')) {
+      throw new Error('Enhanced filters are only available on the official trade search page.')
+    }
+    return contents
+  }
+
+  private async runFilterCommand(command: OfficialFilterCommand): Promise<unknown> {
+    const contents = this.filterPage()
+    const source = `(${runOfficialFilterCommand.toString()})(${JSON.stringify(command)})`
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      return await Promise.race([
+        contents.executeJavaScript(source, true),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('The official filter did not respond. Refresh the market and try again.')), 12_000)
+        }),
+      ])
+    } finally {
+      if (timer) clearTimeout(timer)
+    }
+  }
+
+  private async readFilterView(compact = false): Promise<MarketFilterView> {
+    const result = await this.runFilterCommand({ action: 'view', compact })
+    if (!result || typeof result !== 'object' || !('controls' in result)) {
+      throw new Error('The official filter view could not be read.')
+    }
+    return this.enrichFilterView(result as MarketFilterView)
+  }
+
+  private async enrichFilterView(view: MarketFilterView): Promise<MarketFilterView> {
+    const payload = this.translationProvider?.(this.language)
+    const translator = payload ? new MarketPageTranslator(payload) : undefined
+    const localize = (text: string | undefined, includeGame = true) =>
+      text ? translator?.translate(text, includeGame) || text : ''
+    const localizedControlLabel = (control: MarketFilterControlView): string => {
+      if (control.field === 'status') {
+        return this.language === 'zh-rCN' ? '交易状态' : this.language === 'zh-rTW' ? '交易狀態'
+          : this.language === 'ko-KR' ? '거래 상태' : 'Trade status'
+      }
+      return localize(control.label, control.tab === 'items')
+    }
+    const localizedContext = view.statContext
+      ? {
+          ...view.statContext,
+          ...(view.statContext.categoryLabel
+            ? { categoryLabel: localize(view.statContext.categoryLabel, false) }
+            : {}),
+          ...(view.statContext.rarityLabel
+            ? { rarityLabel: localize(view.statContext.rarityLabel, false) }
+            : {}),
+          ...(view.statContext.selectionLabel
+            ? { selectionLabel: localize(view.statContext.selectionLabel) }
+            : {}),
+        }
+      : undefined
+    let statData: MarketStatPickerData | undefined
+    try {
+      statData = await this.filterCatalogProvider?.statData(this.language)
+    } catch {
+      // The official candidates remain usable when the local stat catalog cannot load.
+    }
+    const statLabels = new Map(statData?.entries.map(([id, source, text]) => [id, { source, text }]) || [])
+    const scope = resolveMarketStatScope(localizedContext, statData?.scopes)
+    let itemCategories = new Map<string, string>()
+    try {
+      itemCategories = new Map(this.filterCatalogProvider?.itemCategories() || [])
+    } catch {
+      // Official item rows remain usable when the local base catalog cannot load.
+    }
+    const controls: MarketFilterControlView[] = view.controls.map((control): MarketFilterControlView => {
+      if (control.kind === 'range') {
+        return {
+          ...control,
+          label: localizedControlLabel(control),
+          ...(control.group ? { group: localize(control.group, false) } : {}),
+        }
+      }
+      if (control.kind === 'text') {
+        return {
+          ...control,
+          label: localizedControlLabel(control),
+          ...(control.group ? { group: localize(control.group, false) } : {}),
+          ...(control.placeholder ? { placeholder: localize(control.placeholder, true) } : {}),
+        }
+      }
+      if (control.kind === 'toggle') {
+        return {
+          ...control,
+          label: localizedControlLabel(control),
+          ...(control.group ? { group: localize(control.group, false) } : {}),
+        }
+      }
+      if (control.kind === 'select') {
+        return {
+          ...control,
+          label: localizedControlLabel(control),
+          ...(control.group ? { group: localize(control.group, false) } : {}),
+          options: control.options.map((option) => ({
+            ...option,
+            label: localize(option.label, true),
+          })),
+        }
+      }
+      const statCandidates = control.field === 'stats' && statData
+        ? new Map(enrichMarketStatCandidates(control.options.map((option) => ({
+            key: option.key,
+            field: 'stats',
+            value: option.value,
+            source: option.source || option.label,
+            text: option.label,
+            group: option.group || '',
+          })), statData, localize).map((candidate) => [candidate.key, candidate]))
+        : undefined
+      const options: MarketFilterOptionView[] = control.options.map((option) => {
+        const stat = control.field === 'stats' ? statLabels.get(String(option.value ?? '')) : undefined
+        const candidate = statCandidates?.get(option.key)
+        const item = control.field === 'items' && option.item
+          ? (() => {
+              const category = itemCategories.get(option.item.type) || option.item.category || ''
+              return {
+                ...option.item,
+                category,
+                categoryLabel: option.group,
+                equipment: /^(?:weapon|armour|accessory|jewel|flask)(?:\.|$)/.test(category),
+              }
+            })()
+          : option.item
+        return {
+          ...option,
+          label: candidate?.text || (stat?.text ? stat.text : localize(option.label, true)),
+          ...(option.source || stat?.source ? { source: option.source || stat!.source } : {}),
+          ...(candidate?.aliases?.length ? { aliases: candidate.aliases } : {}),
+          ...(candidate?.affixes?.length ? { affixes: candidate.affixes } : {}),
+          ...(item ? { item } : {}),
+          ...(control.field === 'items' && item?.categoryLabel
+            ? { group: localize(item.categoryLabel, false) }
+            : option.group ? { group: localize(option.group, false) } : {}),
+        }
+      })
+      return {
+        ...control,
+        label: localizedControlLabel(control),
+        ...(control.group ? { group: localize(control.group, false) } : {}),
+        ...(control.selectionLabel ? { selectionLabel: localize(control.selectionLabel) } : {}),
+        options,
+      }
+    })
+    const selectedStats = view.selectedStats.map((stat) => {
+      const outsideScope = Boolean(scope.ids && !scope.ids.includes(stat.id))
+      const tiers = resolveMarketStatTiers(localizedContext, scope, statData?.scopes, stat.id)
+        .map((tier) => ({
+          id: tier.id,
+          label: `T${tier.tier} · ${localize(tier.text).replace(/\s*\n\s*/g, ' / ')} · ${tier.searchMin}—${tier.searchMax}`,
+          min: String(tier.searchMin),
+          max: String(tier.searchMax),
+        }))
+      return {
+        ...stat,
+        label: statLabels.get(stat.id)?.text
+          ? localize(statLabels.get(stat.id)!.text)
+          : localize(stat.label),
+        ...(stat.group ? { group: localize(stat.group, false) } : {}),
+        ...(outsideScope ? { outsideScope: true } : {}),
+        ...(tiers.length ? { tiers } : {}),
+      }
+    })
+    let statScopeLabel: string | undefined
+    if (localizedContext?.item) {
+      const item = localizedContext.selectionLabel
+        || [localizedContext.item.name, localizedContext.item.type].filter(Boolean).join(' ')
+      statScopeLabel = `${this.language === 'zh-rCN' ? '当前物品' : this.language === 'zh-rTW' ? '目前物品' : this.language === 'ko-KR' ? '현재 아이템' : 'Current item'} · ${localize(item)}`
+    } else if (localizedContext?.category) {
+      const category = localizedContext.categoryLabel || localizedContext.category
+      statScopeLabel = `${this.language === 'zh-rCN' ? '当前类别' : this.language === 'zh-rTW' ? '目前類別' : this.language === 'ko-KR' ? '현재 유형' : 'Current category'} · ${localize(category, false)}`
+    } else {
+      statScopeLabel = this.language === 'zh-rCN' ? '全部物品词缀' : this.language === 'zh-rTW' ? '全部物品詞綴'
+        : this.language === 'ko-KR' ? '모든 아이템 속성' : 'All item stats'
+    }
+    return {
+      ...view,
+      controls,
+      groups: view.groups.map((group) => ({
+        ...group,
+        label: localize(group.label, false),
+      })),
+      selectedStats,
+      statGroups: view.statGroups.map((group) => ({
+        ...group,
+        label: localize(group.label, false),
+        ...(group.tip ? { tip: localize(group.tip, false) } : {}),
+      })),
+      statGroupOptions: view.statGroupOptions.map((option) => ({
+        ...option,
+        label: localize(option.label),
+        ...(option.group ? { group: localize(option.group, false) } : {}),
+        ...(option.aliases?.length ? { aliases: option.aliases.map((alias) => localize(alias)) } : {}),
+      })),
+      ...(localizedContext ? { statContext: localizedContext } : {}),
+      statScope: {
+        key: scope.key,
+        kind: scope.kind,
+        complete: scope.complete,
+        ...(scope.ids ? { ids: scope.ids } : {}),
+      },
+      statScopeLabel,
+      statScopeComplete: scope.complete,
+    }
   }
 
   focusPageListing(listingId: string): void {
@@ -361,6 +781,7 @@ export class MarketViewManager {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.clearPendingSearchFocus()
     this.visible = false
     this.detach()
     for (const view of this.views.values()) {
@@ -388,6 +809,7 @@ export class MarketViewManager {
     view.setBackgroundColor('#090b0c')
     this.configureWebContents(view.webContents, profile)
     view.webContents.on('did-finish-load', () => {
+      this.consumePendingSearchFocus(view.webContents)
       this.sendLanguage(view.webContents)
     })
     this.views.set(realm, view)
@@ -483,6 +905,11 @@ export class MarketViewManager {
       } catch { /* An ambiguous or malformed body remains code-only. */ }
       callback({})
     })
+    contents.session.webRequest.onCompleted({ urls: [`${apiOrigin}/api/trade2/search/poe2/*`] }, (details) => {
+      if (details.method !== 'POST' || details.webContentsId !== contents.id || details.statusCode >= 400) return
+      if (contents !== this.activeView?.webContents || !this.visible) return
+      this.focusMarketResults()
+    })
     contents.session.cookies.on('changed', (_event, cookie, _cause, removed) => {
       if (!this.credentialStore.matches(profile.realm, cookie)) return
       if (removed) this.credentialStore.remove(profile.realm)
@@ -533,16 +960,35 @@ export class MarketViewManager {
 
   private bindEscape(contents: WebContents): void {
     let filterPickerOpen = false
+    let filterPresentation: MarketFilterPickerState['presentation'] = 'drawer'
     contents.on('ipc-message', (event, channel, value) => {
-      if (channel !== 'market-filter-picker:state' || typeof value !== 'boolean') return
       if (event.senderFrame !== contents.mainFrame) return
+      if (channel !== 'market-filter-picker:state') return
+      const state = typeof value === 'boolean'
+        ? { open: value, presentation: 'drawer' as const, reason: value ? 'opened' as const : 'closed' as const }
+        : value && typeof value === 'object' && !Array.isArray(value)
+          && typeof (value as { open?: unknown }).open === 'boolean'
+          && (value as { presentation?: unknown }).presentation === 'drawer'
+          ? value as MarketFilterPickerState
+          : undefined
+      if (!state) return
       try {
         const url = new URL(contents.getURL())
         if (['poe.game.qq.com', 'www.pathofexile.com', 'pathofexile.com'].includes(url.hostname)
-          && url.pathname.startsWith('/trade2')) filterPickerOpen = value
+          && url.pathname.startsWith('/trade2')) {
+          filterPickerOpen = state.open
+          filterPresentation = state.presentation
+          this.emitFilterPickerState(state)
+        }
       } catch { /* A blank or closing view has no picker. */ }
     })
-    contents.on('did-start-navigation', (_event, _url, _inPlace, mainFrame) => { if (mainFrame) filterPickerOpen = false })
+    contents.on('did-start-navigation', (_event, _url, _inPlace, mainFrame) => {
+      if (!mainFrame) return
+      if (filterPickerOpen) {
+        this.emitFilterPickerState({ open: false, presentation: filterPresentation, reason: 'closed' })
+      }
+      filterPickerOpen = false
+    })
     contents.on('before-input-event', (event, input) => {
       if (filterPickerOpen) return
       if (input.type !== 'keyDown' || input.isAutoRepeat || (input.key !== 'Escape' && input.code !== 'Escape')) return

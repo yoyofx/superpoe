@@ -56,7 +56,7 @@ export function MarketShell({ realm, suspended, view, onViewChange, monitoring, 
         </div>
         <div className="market-shell-title">
           <button className="icon-command compact" onClick={onBack} title={backLabel} aria-label={backLabel}><ArrowLeft /></button>
-          <span><strong>{l('Trade Center', '交易中心', '交易中心', '거래 센터')}</strong><small>{l('Market, library, and live monitoring', '集市、装备仓库与实时监控', '市集、裝備倉庫與即時監控', '거래소, 장비 라이브러리 및 실시간 모니터링')}</small></span>
+          <span><strong>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</strong><small>{l('Market, library, and live monitoring', '集市、装备仓库与实时监控', '市集、裝備倉庫與即時監控', '거래소, 장비 라이브러리 및 실시간 모니터링')}</small></span>
         </div>
         <div className="command-actions">
           <button className="secondary-command toolbar-library-command" onClick={onLibrary} title={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')} aria-label={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')}><Archive /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span></button>
@@ -68,7 +68,7 @@ export function MarketShell({ realm, suspended, view, onViewChange, monitoring, 
         </div>
       </div>
       <div className="workspace-tabs-bar">
-        <nav className="workspace-tabs" aria-label={l('Trade Center workspace', '交易中心页面', '交易中心頁面', '거래 센터 작업 공간')}>
+        <nav className="workspace-tabs" aria-label={l('Marketplace Enhancements workspace', '集市增强页面', '市集增強頁面', '거래소 강화 작업 공간')}>
           <button className={view === 'market' ? 'active' : ''} aria-current={view === 'market' ? 'page' : undefined} onClick={() => onViewChange('market')}><Store /><span>{l('Market & Library', '集市与仓库', '市集與倉庫', '거래소 및 라이브러리')}</span></button>
           <button className={[view === 'monitoring' ? 'active' : '', 'monitoring-entry', isActivelyMonitoring ? 'is-monitoring' : ''].filter(Boolean).join(' ')} aria-current={view === 'monitoring' ? 'page' : undefined} onClick={() => onViewChange('monitoring')}><span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span><span>{l('Live Monitoring', '实时监控', '即時監控', '실시간 모니터링')}</span>{monitoring && <small className="monitoring-tab-count" title={l(`${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS} monitoring, ${connectedCount} connected`, `监控中 ${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS}，Live 已连接 ${connectedCount}`, `監控中 ${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS}，Live 已連線 ${connectedCount}`, `${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS} 모니터링, ${connectedCount} 연결됨`)}>{languagePrefix(lang, armedCount)}{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert" title={l(`${pendingCount} pending opportunities`, `${pendingCount} 个待处理机会`, `${pendingCount} 個待處理機會`, `대기 중인 기회 ${pendingCount}개`)}>{pendingCount}</small>}</button>
         </nav>

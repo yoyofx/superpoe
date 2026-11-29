@@ -244,16 +244,17 @@ export function Popover({ open, onClose, label, anchor, width, className = '', c
       const viewHeight = window.innerHeight
       const maxHeight = Math.min(600, viewHeight - 16)
       const height = ref.current?.offsetHeight ?? 0
+      const measuredWidth = ref.current?.offsetWidth || Math.min(480, viewWidth - 16)
       const fitsBelow = rect.bottom + 6 + Math.min(height || maxHeight, maxHeight) <= viewHeight - 8
+      const popoverWidth = Math.min(width ?? measuredWidth, viewWidth - 16)
       const next: CSSProperties = {
         position: 'fixed',
         maxHeight,
         top: fitsBelow ? rect.bottom + 6 : Math.max(8, rect.top - Math.min(height || maxHeight, maxHeight) - 6),
+        left: Math.max(8, Math.min(rect.right - popoverWidth, viewWidth - popoverWidth - 8)),
       }
       if (width) {
-        const w = Math.min(width, viewWidth - 16)
-        next.width = w
-        next.left = Math.max(8, Math.min(rect.right - w, viewWidth - w - 8))
+        next.width = popoverWidth
       }
       setStyle(next)
     }

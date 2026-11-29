@@ -2,8 +2,8 @@ import { useRef } from 'react'
 import { Sparkles, Upload } from 'lucide-react'
 import type { FilterColor, FilterEffectPreset, FilterEffects, FilterPlanRule, FilterSound } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
-import { ruleEffectsPending, shownRuleEffects, useLiveFilterStore } from '../store'
-import { canonicalEffects, describeEffects, itemLabelOf, stripPreset } from '../shared/effects'
+import { useLiveFilterStore } from '../store'
+import { canonicalEffects, describeEffects, stripPreset } from '../shared/effects'
 import { SoundPreviewButton } from '../shared/SoundPreview'
 import { Button, Disclosure, Popover, SegmentedControl, Select, Switch, TextInput } from '../shared/ui'
 import { PresetGallery } from './PresetGallery'
@@ -39,34 +39,30 @@ export function EffectSection({ rule }: { rule: FilterPlanRule }) {
   const l = useFilterLabel()
   const store = useLiveFilterStore()
   const galleryAnchor = useRef<HTMLSpanElement>(null)
-  const catalog = useLiveFilterStore((state) => state.catalog)
   const baseInspection = useLiveFilterStore((state) => state.baseInspection)
   const galleryOpen = useLiveFilterStore((state) => state.presetGalleryOpen)
   const customFile = useLiveFilterStore((state) => state.customSounds[rule.id])
-  const hasBase = !!useLiveFilterStore((state) => state.state?.basePath)
+  const editingNew = useLiveFilterStore((state) => state.editingNew)
+  const draftBasePath = useLiveFilterStore((state) => state.draftBasePath)
+  const stateBasePath = useLiveFilterStore((state) => state.state?.basePath)
+  const hasBase = Boolean(editingNew ? draftBasePath : stateBasePath)
   const presets = baseInspection?.presets ?? []
-  const sourceId = rule.inheritFrom
-  const inherited = sourceId ? baseInspection?.styles[sourceId] : undefined
-  const awaiting = ruleEffectsPending(rule, { basePath: store.state?.basePath, baseInspection, baseInspectionBusy: store.baseInspectionBusy, baseInspectionError: store.baseInspectionError })
-  const shown = shownRuleEffects(rule, baseInspection)
-  const useBaseDefaults = hasBase && (!sourceId || (inherited && !inherited.warning))
-  const defaultStyleLabel = useBaseDefaults ? l('Inherit base', '沿用基础', '沿用基礎') : l('Game default', '游戏默认', '遊戲預設')
+  const shown = rule.effects
+  const defaultStyleLabel = l('Game default', '游戏默认', '遊戲預設')
   const summary = Object.keys(shown).length ? describeEffects(l, shown) : `${defaultStyleLabel}${l('Style', '样式', '樣式')}`
-  const selected = sourceId
-    ? presets.find((preset) => preset.sourceItemIds?.includes(sourceId))
-    : presets.find((preset) => canonicalEffects(stripPreset(preset)) === canonicalEffects(shown))
+  const selected = presets.find((preset) => canonicalEffects(stripPreset(preset)) === canonicalEffects(shown))
 
   function applyPreset(preset: FilterEffectPreset) {
     store.setPresetGalleryOpen(false)
-    store.updateRule(rule.id, { inheritFrom: undefined, effects: stripPreset(preset) })
+    store.updateRule(rule.id, { effects: stripPreset(preset) })
   }
 
-  /** 手动修改任意一项后，特效固定下来，不再随来源物品变化。 */
+  /** 手动修改任意一项后，该特效会直接写入规则。 */
   function editEffects(next: FilterEffects) {
     for (const key of Object.keys(next) as Array<keyof FilterEffects>) {
       if (next[key] === undefined || (key === 'fontSize' && !Number.isFinite(next[key] as number))) delete next[key]
     }
-    store.updateRule(rule.id, { effects: next, ...(rule.inheritFrom ? { inheritFrom: undefined } : {}) })
+    store.updateRule(rule.id, { effects: next })
   }
 
   const change = (patch: Partial<FilterEffects>) => editEffects({ ...shown, ...patch })
@@ -77,14 +73,12 @@ export function EffectSection({ rule }: { rule: FilterPlanRule }) {
       <div className="fl-effects-source-head">
         <div className="fl-effects-source-title">
           <h4>{l('Complete effect presets', '完整特效预设', '完整特效預設')}</h4>
-          <p className="fl-muted" title={awaiting ? undefined : summary} role={awaiting ? 'status' : undefined}>
-            {awaiting ? l('Reading base filter effects…', '正在读取基础过滤器特效…', '正在讀取基礎篩選器特效…') : summary}
-          </p>
+          <p className="fl-muted" title={summary}>{summary}</p>
         </div>
         <div className="fl-effects-source-actions">
           {presets.length > 0 && <span className="fl-preset-count">{l(`${presets.length} available`, `${presets.length} 种可用`, `${presets.length} 種可用`)}</span>}
           <span ref={galleryAnchor} className="fl-preset-anchor">
-            <Button size="sm" disabled={!presets.length || awaiting} onClick={() => store.setPresetGalleryOpen(!galleryOpen)}>
+            <Button size="sm" disabled={!presets.length} onClick={() => store.setPresetGalleryOpen(!galleryOpen)}>
               <Sparkles />{l('Choose preset', '选择预设', '選擇預設')}
             </Button>
             <Popover open={galleryOpen} onClose={() => store.setPresetGalleryOpen(false)} anchor={galleryAnchor} width={768} label={l('Effect presets', '特效预设', '特效預設')}>
@@ -93,24 +87,18 @@ export function EffectSection({ rule }: { rule: FilterPlanRule }) {
           </span>
         </div>
       </div>
-      <div className="fl-effects-source-line">
-        <p className="fl-muted">{sourceId ? `${l('Source item', '来源物品', '來源物品')} · ${itemLabelOf(catalog, sourceId)}` : l('Fixed effects', '固定特效', '固定特效')}</p>
-        <Button size="sm" variant="ghost" onClick={() => store.setPicker({ kind: 'effect-source', ruleId: rule.id })}>
-          {sourceId ? l('Change source item', '更换来源物品', '更換來源物品') : l('Bind source item', '绑定来源物品', '綁定來源物品')}
-        </Button>
-      </div>
-      {sourceId && !hasBase && <p className="fl-muted">{l('Choose a base filter to use this item’s effects.', '选择基础过滤器后，将使用此物品的特效。', '選擇基礎篩選器後，將使用此物品的特效。')}</p>}
-      {sourceId && hasBase && !awaiting && (inherited?.warning || !inherited) && (
-        <p className="fl-text-ember">{inherited?.warning ?? store.baseInspectionError ?? l('The current base filter cannot provide this item’s effects; using the game default style.', '当前基础过滤器无法提供此物品的特效，暂用游戏默认样式。', '目前基礎篩選器無法提供此物品的特效，暫用遊戲預設樣式。')}</p>
-      )}
-      {!presets.length && !awaiting && (
+      {!presets.length && (
         <p className="fl-muted">{hasBase ? l('The current base filter has no usable presets.', '当前基础过滤器没有可用预设。', '目前基礎篩選器沒有可用預設。') : l('Choose a base filter to reuse its effect presets.', '选择基础过滤器后，可以套用它自带的特效预设。', '選擇基礎篩選器後，可以套用它自帶的特效預設。')}</p>
       )}
     </div>
     <div className="fl-effects-advanced">
       <Disclosure summary={l('Advanced appearance settings', '高级外观设置', '進階外觀設定')} contentClassName="fl-panel-pad">
-        <p className="fl-muted">{l('Empty fields inherit the base filter or the game default style.', '留空的项沿用基础过滤器或游戏默认样式。', '留空的項沿用基礎篩選器或遊戲預設樣式。')}{sourceId && ` ${l('Editing any field fixes the current effects.', '修改任意一项后，当前特效会固定下来。', '修改任意一項後，目前特效會固定下來。')}`}</p>
-        <div className={`fl-effects-grid ${awaiting ? 'fl-effects-grid-wait' : ''}`}>
+        <p className="fl-muted">{l(
+          'Empty fields use the game default style. Choosing a preset copies the base filter’s current appearance into this rule.',
+          '留空的项使用游戏默认样式；选择预设会把基础过滤器的当前样式复制到这条规则。',
+          '留空的項使用遊戲預設樣式；選擇預設會把基礎篩選器的目前樣式複製到這條規則。',
+        )}</p>
+        <div className="fl-effects-grid">
           <div className="fl-effects-field">
             <Switch label={l('Font size', '字号', '字號')} checked={shown.fontSize !== undefined} onCheckedChange={(checked) => change({ fontSize: checked ? 40 : undefined })} />
             {shown.fontSize !== undefined && <TextInput type="number" min={18} max={45} aria-label={l('Font size', '字号', '字號')} value={shown.fontSize} onChange={(event) => change({ fontSize: event.target.valueAsNumber })} />}

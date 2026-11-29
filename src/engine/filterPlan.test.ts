@@ -47,10 +47,11 @@ describe('native live filter plan rules', () => {
     expect(partial.text).not.toContain('Second Orb')
   })
 
-  it('inherits styles through Continue and flags a hide at one divine', () => {
+  it('uses explicit rule effects instead of copying base styles', () => {
     const base = 'Show\n    Class == "Stackable Currency"\n    SetFontSize 42\n    Continue\nShow\n    BaseType == "Example Orb"\n    PlayAlertSound 2 300\nHide'
-    const result = compileFilterPlan({ catalog: [orb], plan: plan([rule('hide', { inheritFrom: 'orb', hidden: true })], { standalone: false }), base, prices: new Map([['orb', 100]]), rates: { divine: 100 } })
-    expect(result.text.split('\n\n')[0]).toContain('SetFontSize 42\n    PlayAlertSound 2 300')
+    const result = compileFilterPlan({ catalog: [orb], plan: plan([rule('hide', { hidden: true, effects: { fontSize: 38 } })], { standalone: false }), base, prices: new Map([['orb', 100]]), rates: { divine: 100 } })
+    expect(result.text.split('\n\n')[0]).toContain('SetFontSize 38')
+    expect(result.text.split('\n\n')[0]).not.toContain('PlayAlertSound 2 300')
     expect(result.unsafe).toEqual([expect.stringContaining('Example Orb')])
   })
 

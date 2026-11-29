@@ -63,4 +63,95 @@ describe('MarketViewManager lifecycle', () => {
     expect(removeChildView).toHaveBeenCalledWith(view)
     expect(addChildView).not.toHaveBeenCalled()
   })
+
+  it('focuses the official market search controls when entering the workspace', () => {
+    const executeJavaScript = vi.fn().mockResolvedValue(undefined)
+    const contents = {
+      id: 1,
+      isDestroyed: () => false,
+      isLoadingMainFrame: () => false,
+      getURL: () => 'https://www.pathofexile.com/trade2/search/poe2/Standard/example',
+      executeJavaScript,
+      close: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      {} as TradeCredentialStore,
+    )
+    Object.assign(manager, { activeView: { webContents: contents } })
+
+    manager.focusMarketSearch()
+
+    expect(executeJavaScript).toHaveBeenCalledOnce()
+    expect(executeJavaScript.mock.calls[0][0]).toContain('#trade .search-bar')
+  })
+
+  it('opens the filter drawer and focuses the market view', () => {
+    const focus = vi.fn()
+    const send = vi.fn()
+    const contents = {
+      isDestroyed: () => false,
+      focus,
+      send,
+      close: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      {} as TradeCredentialStore,
+    )
+    Object.assign(manager, { activeView: { webContents: contents } })
+
+    manager.sendPageCommand('open-filter-drawer')
+
+    expect(focus).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenCalledWith('market-page:command', 'open-filter-drawer')
+  })
+
+  it('waits for the market page to finish loading before focusing search controls', () => {
+    const executeJavaScript = vi.fn().mockResolvedValue(undefined)
+    const contents = {
+      id: 2,
+      isDestroyed: () => false,
+      isLoadingMainFrame: () => true,
+      getURL: () => 'https://www.pathofexile.com/trade2/search/poe2/Standard/example',
+      executeJavaScript,
+      close: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      {} as TradeCredentialStore,
+    )
+    Object.assign(manager, { activeView: { webContents: contents } })
+
+    manager.focusMarketSearch()
+    expect(executeJavaScript).not.toHaveBeenCalled()
+
+    ;(manager as unknown as { consumePendingSearchFocus(value: typeof contents): void })
+      .consumePendingSearchFocus(contents)
+    expect(executeJavaScript).toHaveBeenCalledOnce()
+  })
+
+  it('focuses the official market results after a search completes', () => {
+    const executeJavaScript = vi.fn().mockResolvedValue(undefined)
+    const contents = {
+      id: 3,
+      isDestroyed: () => false,
+      executeJavaScript,
+      close: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      {} as TradeCredentialStore,
+    )
+    Object.assign(manager, { activeView: { webContents: contents }, visible: true })
+
+    manager.focusMarketResults()
+
+    expect(executeJavaScript).toHaveBeenCalledOnce()
+    expect(executeJavaScript.mock.calls[0][0]).toContain('#trade .resultset')
+  })
 })

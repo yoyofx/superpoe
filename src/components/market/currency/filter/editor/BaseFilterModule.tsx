@@ -17,6 +17,7 @@ function BasePickerDialog() {
   const scanResults = useLiveFilterStore((state) => state.scanResults)
   const neversink = useLiveFilterStore((state) => state.neversink)
   const neversinkBusy = useLiveFilterStore((state) => state.neversinkBusy)
+  const neversinkDownloadBusy = useLiveFilterStore((state) => state.neversinkDownloadBusy)
   const neversinkError = useLiveFilterStore((state) => state.neversinkError)
   const scanBaseFilters = useLiveFilterStore((state) => state.scanBaseFilters)
   const listNeverSink = useLiveFilterStore((state) => state.listNeverSink)
@@ -29,24 +30,36 @@ function BasePickerDialog() {
 
   if (!picker || picker.kind === 'file') return null
   const scanning = picker.kind === 'scan'
-  const busy = scanning ? scanBusy : neversinkBusy
+  const busy = scanning ? scanBusy : Boolean(neversinkDownloadBusy)
   const error = scanning ? scanError : neversinkError
   const title = scanning ? l('Choose in-game filter', '选择游戏内过滤器', '選擇遊戲內篩選器') : l('NeverSink filter download', 'NeverSink 过滤器下载', 'NeverSink 篩選器下載')
   const description = scanning
     ? l('Scan the game filter directory. Choosing one replaces the current base filter.', '扫描游戏过滤器目录。选择后会替换当前的基础过滤器。', '掃描遊戲篩選器目錄。選擇後會取代目前的基礎篩選器。')
-    : l('The latest release of the NeverSink filter. Downloading one applies it as this plan’s base filter.', 'NeverSink 过滤器的最新版本。下载后会自动作为当前方案的基础过滤器。', 'NeverSink 篩選器的最新版本。下載後會自動作為目前方案的基礎篩選器。')
+    : l('Fetched from GitHub, jsDelivr or a mirror. Downloading a tier applies it as this plan’s base filter.', '从 GitHub、jsDelivr 或镜像获取。下载后会自动作为当前方案的基础过滤器。', '從 GitHub、jsDelivr 或鏡像取得。下載後會自動作為目前方案的基礎篩選器。')
   const scanOptions = (scanResults ?? []).filter((entry) => !hideDownloads || !entry.path.includes('downloads'))
   const sinkOptions = (neversink?.assets ?? [])
     .map((asset) => ({ asset, tier: parseNeverSinkTier(asset.name) }))
     .sort((a, b) => (a.tier ?? 99) - (b.tier ?? 99) || a.asset.name.localeCompare(b.asset.name))
-  const downloading = busy && Boolean(neversink)
-  const versionLabel = neversink && /^\d/.test(neversink.tag) ? `v${neversink.tag}` : l('Latest version', '最新版本', '最新版本')
+  const versionLabel = neversink?.source === 'fallback'
+    ? l('Built-in 7 tiers', '内置 7 档', '內建 7 檔')
+    : neversink && /^\d/.test(neversink.tag) ? `v${neversink.tag}` : l('Latest version', '最新版本', '最新版本')
+  const sourceLabel = neversink?.source === 'jsdelivr'
+    ? 'jsDelivr'
+    : neversink?.source === 'cache'
+      ? l('Cached list', '缓存列表', '快取清單')
+      : neversink?.source === 'fallback'
+        ? l('Built-in fallback', '内置备用', '內建備用')
+        : 'GitHub'
+  const sourceTitle = neversink?.checkedAt
+    ? l(`Last checked: ${neversink.checkedAt}`, `上次检查：${neversink.checkedAt}`, `上次檢查：${neversink.checkedAt}`)
+    : undefined
   const activeBasePath = editingNew ? draftBasePath : filterState?.basePath
   const activeBaseName = activeBasePath?.split(/[\\/]/).pop()
   const activeTier = activeBaseName ? parseNeverSinkTier(activeBaseName) : undefined
   return <Modal open onClose={() => setPicker(undefined)} title={title} description={description} size="md" busy={busy}
     footer={<>
       {scanning && <Button variant="ghost" disabled={busy} onClick={() => void scanBaseFilters()}>{l('Rescan', '重新扫描', '重新掃描')}</Button>}
+      {!scanning && <Button variant="ghost" disabled={neversinkBusy || busy} onClick={() => void listNeverSink(true)}><RefreshCw className={neversinkBusy ? 'fl-scan-spin' : undefined} />{l('Refresh list', '刷新列表', '重新整理清單')}</Button>}
       <Button onClick={() => setPicker(undefined)}>{l('Close', '关闭', '關閉')}</Button>
     </>}>
     {scanning && <div className="fl-form-stack">
@@ -58,13 +71,19 @@ function BasePickerDialog() {
     </div>}
     {!scanning && <div className="fl-form-stack">
       {neversink && <div className="fl-neversink-meta">
+        <Badge tone={neversink.source === 'fallback' ? 'ember' : neversink.source === 'cache' ? 'gold' : 'sage'} title={sourceTitle}>{sourceLabel}</Badge>
         <Badge tone="gold">{versionLabel}</Badge>
         <span className="fl-muted">{l(`${sinkOptions.length} tiers available`, `共 ${sinkOptions.length} 个档位`, `共 ${sinkOptions.length} 個檔位`)}</span>
+        {neversinkBusy && <span className="fl-muted fl-neversink-loading"><RefreshCw className="fl-scan-spin" />{l('Refreshing online list…', '正在更新在线列表…', '正在更新線上清單…')}</span>}
       </div>}
-      {busy && !downloading && <p className="fl-muted">{l('Loading sources…', '正在读取来源…', '正在讀取來源…')}</p>}
       {error && <Alert tone="ember">{error}</Alert>}
-      {!busy && !error && !sinkOptions.length && <p className="fl-muted">{l('The download source returned no .filter files.', '下载源没有返回可用的 .filter 文件。', '下載來源沒有回傳可用的 .filter 檔案。')}</p>}
-      {!busy && sinkOptions.length > 0 && <>
+      {!neversinkBusy && !error && (neversink?.source === 'cache' || neversink?.source === 'fallback') && <Alert tone="gold" title={neversink.source === 'cache' ? l('Using a cached list', '正在使用缓存列表', '正在使用快取清單') : l('Online list unavailable', '在线列表暂不可用', '線上清單暫時無法使用')}>
+        {neversink.source === 'cache'
+          ? l('Downloading still works. Refresh the list to check the latest NeverSink version.', '仍可正常下载；点击“刷新列表”可检查 NeverSink 最新版本。', '仍可正常下載；點擊「重新整理清單」可檢查 NeverSink 最新版本。')
+          : l('The built-in 7 tiers are shown. Downloads still try GitHub, jsDelivr and mirrors in parallel; if all fail, choose a local .filter file.', '已显示内置的 7 个档位。下载仍会并行尝试 GitHub、jsDelivr 和镜像；若全部失败，请选择本地 .filter 文件。', '已顯示內建的 7 個檔位。下載仍會並行嘗試 GitHub、jsDelivr 和鏡像；若全部失敗，請選擇本機 .filter 檔案。')}
+      </Alert>}
+      {!sinkOptions.length && !neversinkBusy && <p className="fl-muted">{l('The download source returned no .filter files.', '下载源没有返回可用的 .filter 文件。', '下載來源沒有回傳可用的 .filter 檔案。')}</p>}
+      {sinkOptions.length > 0 && <>
         <Alert tone="gold" title={l('Which tier should I pick?', '该选哪个档位？', '該選哪個檔位？')}>
           {l('The 7 tiers only control how much is hidden — the higher the number, the fewer items you see. 2-SEMI-STRICT is the official starting point for new players.', '7 个档位只决定隐藏物品的多少：数字越大，看到的物品越少。官方推荐新手从 2-SEMI-STRICT 开始。', '7 個檔位只決定隱藏物品的多寡：數字越大，看到的物品越少。官方推薦新手從 2-SEMI-STRICT 開始。')}
         </Alert>
@@ -72,6 +91,7 @@ function BasePickerDialog() {
           {sinkOptions.map(({ asset, tier }) => {
             const info = tier !== undefined ? NEVER_SINK_TIERS[tier] : undefined
             const isActive = info !== undefined && tier === activeTier
+            const rowDownloading = neversinkDownloadBusy === asset.url
             return <div key={asset.url} className={`fl-neversink-row ${info?.badge === 'recommended' ? 'fl-neversink-recommended' : ''}`}>
               <div className="fl-neversink-main">
                 <div className="fl-neversink-head">
@@ -85,14 +105,13 @@ function BasePickerDialog() {
               </div>
               <div className="fl-neversink-actions">
                 {asset.size > 0 && <small>{Math.round(asset.size / 1024)} KB</small>}
-                <Button size="sm" variant="primary" onClick={() => void downloadNeverSink(asset)}>{isActive ? <RefreshCw /> : <Download />}{isActive ? l('Update', '更新', '更新') : l('Download', '下载', '下載')}</Button>
+                <Button size="sm" variant="primary" disabled={Boolean(neversinkDownloadBusy)} onClick={() => void downloadNeverSink(asset)}>{isActive || rowDownloading ? <RefreshCw className={rowDownloading ? 'fl-scan-spin' : undefined} /> : <Download />}{rowDownloading ? l('Downloading…', '正在下载…', '正在下載…') : isActive ? l('Update', '更新', '更新') : l('Download', '下载', '下載')}</Button>
               </div>
             </div>
           })}
         </div>
         <p className="fl-muted fl-neversink-note">{l('NeverSink filters do not auto-update; the author recommends redownloading at least once per league.', 'NeverSink 过滤器不会自动更新，作者建议每个赛季至少重新下载一次。', 'NeverSink 篩選器不會自動更新，作者建議每個賽季至少重新下載一次。')}</p>
       </>}
-      {downloading && <p className="fl-muted">{l('Downloading…', '正在下载…', '正在下載…')}</p>}
     </div>}
   </Modal>
 }

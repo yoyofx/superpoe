@@ -18,7 +18,7 @@ export interface FilterEffects {
   sound?: FilterSound
 }
 
-/** 从基础过滤器解析出的一套完整特效预设；带 sourceItemIds 的预设会随基础过滤器更新。 */
+/** 从基础过滤器解析出的一套完整特效预设；sourceItemIds 仅用于说明预设来源。 */
 export interface FilterEffectPreset extends FilterEffects {
   id: string
   sourceItemIds?: string[]
@@ -59,7 +59,6 @@ export interface FilterPlanRule {
   drop: Partial<Record<FilterDropKey, FilterDropCondition>>
   rarity?: { enabled: boolean; value: FilterRarity }
   effects: FilterEffects
-  inheritFrom?: string
 }
 
 export interface FilterPlan {

@@ -157,11 +157,15 @@ declare global {
     pob2Market?: {
       activate(bounds: import('@/types/market').MarketBounds): Promise<import('@/types/market').MarketViewState>
       deactivate(): Promise<void>
+      focusSearch(): Promise<void>
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
       navigate(command: import('@/types/market').MarketNavigationCommand): Promise<void>
       login(): Promise<void>
       openExternal(): Promise<void>
-      marketPageCommand(command: 'focus-filters' | 'search' | 'clear'): Promise<void>
+      marketPageCommand(command: import('@/types/market').MarketPageCommand): Promise<void>
+      closeFilterOverlays(): Promise<void>
+      getFilterView(compact?: boolean): Promise<import('@/types/marketFilter').MarketFilterView>
+      applyFilterMutation(mutation: import('@/types/marketFilter').MarketFilterMutation): Promise<import('@/types/marketFilter').MarketFilterView>
       focusPageListing(listingId: string): Promise<void>
       visitPageListing(listingId: string): Promise<void>
       getState(): Promise<import('@/types/market').MarketViewState>
@@ -203,6 +207,7 @@ declare global {
       attemptMonitorOpportunity(id: string): Promise<import('@/types/market').MarketOpportunityAttemptResult>
       onStateChanged(callback: (state: import('@/types/market').MarketViewState) => void): () => void
       onPageListings(callback: (payload: { realm: import('@/types/market').MarketRealm; listings: import('@/types/market').MarketPageListingSummary[] }) => void): () => void
+      onFilterPickerState(callback: (state: import('@/types/market').MarketFilterPickerState) => void): () => void
       onLibraryChanged(callback: () => void): () => void
       onSidebarRequest(callback: (scope: import('@/types/market').LibraryTreeScope) => void): () => void
       onTryOnRequest(callback: (entry: import('@/types/market').EquipmentLibraryEntry) => void): () => void
@@ -250,7 +255,13 @@ declare global {
       run(realm: import('@/types/market').MarketRealm, league: string, operation: import('@/types/liveFilter').LiveFilterOperation, value: import('@/types/filterPlan').FilterPlan | { plan: import('@/types/filterPlan').FilterPlan; quoteAt?: string; basePath?: string | null } | { name: string; basePath?: string } | { planId: string; enabled: boolean } | { intervalMinutes: number; paused?: boolean } | { quoteAt?: string; allowRecentQuote?: boolean } | string | boolean | null | undefined, expectedId: string): Promise<import('@/types/liveFilter').LiveFilterState>
       manage(realm: import('@/types/market').MarketRealm, planId: string, operation: import('@/types/liveFilter').LiveFilterOperation, value: string | boolean | { planId?: string; enabled: boolean } | undefined): Promise<import('@/types/liveFilter').LiveFilterState>
       detectDirectory(realm: import('@/types/market').MarketRealm): Promise<import('@/types/liveFilter').LiveFilterDirectoryDetection>
-      neversinkList(): Promise<{ tag: string; assets: { name: string; size: number; url: string }[] }>
+      neversinkList(force?: boolean): Promise<{
+        tag: string
+        assets: { name: string; size: number; url: string }[]
+        source?: 'github' | 'jsdelivr' | 'cache' | 'fallback'
+        stale?: boolean
+        checkedAt?: string
+      }>
       neversinkDownload(payload: { url: string; tag: string }): Promise<{ path: string }>
       onChanged(callback: (state: import('@/types/liveFilter').LiveFilterState) => void): () => void
     }

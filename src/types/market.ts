@@ -9,6 +9,16 @@ export interface MarketBounds {
 
 export type MarketNavigationCommand = 'back' | 'forward' | 'reload' | 'stop' | 'home'
 
+export type MarketPageCommand = 'open-filter-drawer' | 'search' | 'clear'
+
+export type MarketFilterPresentation = 'drawer'
+
+export interface MarketFilterPickerState {
+  open: boolean
+  presentation: MarketFilterPresentation
+  reason?: 'opened' | 'closed' | 'unavailable'
+}
+
 export type MarketSessionStatus = 'anonymous' | 'valid' | 'unknown'
 
 export interface MarketViewState {

@@ -109,7 +109,6 @@ export function validateFilterPlan(value: unknown): FilterPlan {
       price: { enabled: bool(price.enabled, `${path}.price.enabled`), min, max }, drop,
       ...(rarity ? { rarity: { enabled: bool(rarity.enabled, `${path}.rarity.enabled`), value: oneOf<FilterRarity>(rarity.value, rarities, `${path}.rarity.value`) } } : {}),
       effects: effects(rule.effects, `${path}.effects`),
-      ...(rule.inheritFrom === undefined ? {} : { inheritFrom: text(rule.inheritFrom, `${path}.inheritFrom`, 300) }),
     }
   })
   if (new Set(rules.map((rule) => rule.id)).size !== rules.length) fail('duplicate rule IDs')

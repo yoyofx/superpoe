@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import {
   ArrowLeft, BellOff, BellRing, Bookmark, Check, ChevronDown, ChevronRight, Eraser, ExternalLink, Eye, Folder, FolderInput, FolderPlus, Home, LoaderCircle,
   ListChecks, PanelLeftClose, PanelLeftOpen, Pencil, Save, Search, Square,
-  RefreshCw, Replace, Shirt, SlidersHorizontal, SquareCheckBig, Tags, Trash2, X,
+  RefreshCw, Replace, Shirt, Sparkles, SquareCheckBig, Tags, Trash2, X,
 } from 'lucide-react'
 import type {
   EquipmentLibraryEntry, EquipmentLibraryFolder, EquipmentLibrarySidebarSnapshot, LibraryTreeScope,
-  EquipmentLibrarySourceKind, MarketFavoriteSource, MarketMonitoringSnapshot, MarketPageAffixGroup, MarketPageListingRarity, MarketPageListingSummary, MarketRealm, MarketSearchReference, SavedMarketSearch, TradeLeague,
+  EquipmentLibrarySourceKind, MarketFavoriteSource, MarketMonitoringSnapshot, MarketPageAffixGroup, MarketPageCommand, MarketPageListingRarity, MarketPageListingSummary, MarketRealm, MarketSearchReference, SavedMarketSearch, TradeLeague,
 } from '@/types/market'
 import { MAX_ACTIVE_PURCHASE_TARGETS } from '@/types/market'
 import type { Language } from '@/i18n/translationLoader'
@@ -27,8 +27,9 @@ interface EquipmentLibraryPanelProps {
   language: Language
   currentSearch?: MarketSearchReference
   currentPageListings: MarketPageListingSummary[]
-  marketCommand: 'focus-filters' | 'search' | 'clear' | null
-  onMarketCommand: (command: 'focus-filters' | 'search' | 'clear') => void
+  marketCommand: MarketPageCommand | null
+  onMarketCommand: (command: MarketPageCommand) => void
+  onOpenFilter: () => void
   onFocusPageListing: (listingId: string) => void
   monitoring: MarketMonitoringSnapshot | null
   activeTab: EquipmentLibraryPanelTab
@@ -196,7 +197,7 @@ function isDescendant(folder: EquipmentLibraryFolder, ancestorId: string, folder
   return false
 }
 
-export function EquipmentLibraryPanel({ realm, language, currentSearch, currentPageListings, marketCommand, onMarketCommand, onFocusPageListing, monitoring, activeTab, onTabChange, onClose, headerTitle }: EquipmentLibraryPanelProps) {
+export function EquipmentLibraryPanel({ realm, language, currentSearch, currentPageListings, marketCommand, onMarketCommand, onOpenFilter, onFocusPageListing, monitoring, activeTab, onTabChange, onClose, headerTitle }: EquipmentLibraryPanelProps) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
   const importedBuildCode = useTreeStore((state) => state.importedBuildCode)
   const pobBuildRevision = useTreeStore((state) => state.pobBuildRevision)
@@ -712,7 +713,7 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
     <aside className="equipment-library-panel trade-helper-sidebar">
     <header className="trade-helper-header trade-helper-header-with-tabs">
       <span className="trade-helper-header-brand"><Bookmark /><strong>{headerTitle || l('Equipment Library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</strong></span>
-      <nav className="trade-helper-tabs" aria-label={l('Trade center shortcuts', '交易中心快捷栏', '交易中心快捷欄', '거래 센터 바로 가기')}>
+      <nav className="trade-helper-tabs" aria-label={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}>
         <button className={activeTab === 'market' ? 'active' : ''} onClick={() => onTabChange('market')}>{l('Market', '集市', '市集', '거래소')}</button>
         <button className={activeTab === 'items' ? 'active' : ''} onClick={() => onTabChange('items')}>{l('Equipment favorites', '装备收藏', '裝備收藏', '장비 즐겨찾기')}</button>
         <button className={activeTab === 'searches' ? 'active' : ''} onClick={() => onTabChange('searches')}>{l('Search favorites', '搜索收藏', '搜尋收藏', '검색 즐겨찾기')}</button>
@@ -722,9 +723,15 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
     <div className={`trade-helper-workspace${directoryCompact ? ' directory-compact' : ''}${activeTab === 'market' ? ' market-tab' : ''}`}>
       {activeTab === 'market' && <section className="trade-helper-market-pane">
         <header className="trade-helper-market-actions">
-          <div><strong>{l('Market quick actions', '集市快捷操作', '市集快捷操作', '거래소 빠른 작업')}</strong><small>{l('Quickly preview market information', '快速预览集市信息', '快速預覽市集資訊', '거래소 정보를 빠르게 미리 보기')}</small></div>
           <span>
-            <button className="market-filter-shortcut" disabled={!bridge || marketCommand != null} onClick={() => onMarketCommand('focus-filters')} title={l('Open market filters', '打开集市筛选', '開啟集市篩選', '거래소 필터 열기')} aria-haspopup="dialog"><SlidersHorizontal />{l('Filter', '筛选', '篩選', '필터')}</button>
+            <button className="market-filter-shortcut" disabled={!bridge || marketCommand != null} onClick={onOpenFilter} title={l('Open enhanced filters for precise item, mod, and price search', '打开增强筛选，按物品、词缀和价格精确搜索', '開啟增強篩選，依物品、詞綴和價格精確搜尋', '아이템, 접사, 가격으로 정밀하게 검색할 수 있는 강화 필터 열기')} aria-haspopup="dialog">
+              <span className="market-filter-shortcut-icon"><Sparkles /></span>
+              <span className="market-filter-shortcut-copy">
+                <strong>{l('Click to filter', '点击进行筛选', '點擊進行篩選', '클릭하여 필터링')}</strong>
+                <small>{l('Items · mods · price', '物品 · 词缀 · 价格', '物品 · 詞綴 · 價格', '아이템 · 접사 · 가격')}</small>
+              </span>
+              <ChevronRight className="market-filter-shortcut-arrow" />
+            </button>
             <button className="primary" disabled={!bridge || marketCommand != null} onClick={() => onMarketCommand('search')} title={l('Search the market', '集市搜索', '市集搜尋', '거래소 검색')}><Search />{l('Search', '搜索', '搜尋', '검색')}</button>
             <button disabled={!bridge || marketCommand != null} onClick={() => onMarketCommand('clear')} title={l('Clear filter conditions', '清空条件', '清空條件', '필터 조건 지우기')}><Eraser />{l('Clear', '清空', '清空', '지우기')}</button>
             <button disabled={!bridge || marketCommand != null} onClick={saveCurrentSearchFromMarket} title={l('Save the current search and open search favorites', '收藏当前搜索并打开搜索收藏', '儲存目前搜尋並開啟搜尋收藏', '현재 검색을 저장하고 검색 즐겨찾기 열기')}><Bookmark />{l('Save', '收藏', '收藏', '저장')}</button>
@@ -741,6 +748,8 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
             const summaryStats = listing.summaryStats || []
             const weaponStats = marketListingWeaponStats(listing, language)
             const defenseStats = marketListingDefenseStats(listing, language)
+            const itemType = summaryStats[0] && !/[\d:]/u.test(summaryStats[0]) ? summaryStats[0] : ''
+            const remainingSummaryStats = itemType ? summaryStats.slice(1) : summaryStats
             return <article
               className={`trade-helper-market-listing rarity-${rarity}`}
               key={key}
@@ -758,17 +767,20 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
                     <span className="trade-helper-market-listing-name">
                       <span className="trade-helper-market-listing-name-line">
                         <strong>{itemName || listing.name || l('Unnamed item', '未命名物品', '未命名物品', '이름 없는 아이템')}</strong>
-                        <em>{marketListingRarityLabel(rarity, language)}</em>
+                        <span className="trade-helper-market-listing-meta">
+                          {listing.baseType && <small className="trade-helper-market-listing-base-type">{listing.baseType}</small>}
+                          {itemType && <small className="trade-helper-market-listing-item-type">{itemType}</small>}
+                          <em>{marketListingRarityLabel(rarity, language)}</em>
+                        </span>
                       </span>
-                      {listing.baseType && <small>{listing.baseType}</small>}
                       {weaponStats.length > 0 && <span className="trade-helper-market-listing-weapon-stats">
                         {weaponStats.map((stat) => <span key={stat.label}><b>{stat.label}</b>{formatMarketNumber(stat.value)}</span>)}
                       </span>}
                       {defenseStats.length > 0 && <span className="trade-helper-market-listing-defense-stats">
                         {defenseStats.map((stat) => <span key={stat.label}><b>{stat.label}</b>{formatMarketNumber(stat.value)}{stat.percent ? '%' : ''}</span>)}
                       </span>}
-                      {summaryStats.length > 0 && <span className="trade-helper-market-listing-summary-stats">
-                        {summaryStats.map((stat) => <span key={stat}>{stat}</span>)}
+                      {remainingSummaryStats.length > 0 && <span className="trade-helper-market-listing-summary-stats">
+                        {remainingSummaryStats.map((stat) => <span key={stat}>{stat}</span>)}
                       </span>}
                     </span>
                   </span>

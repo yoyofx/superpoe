@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { createFilterRule, defaultFilterPlan } from '@/engine/filterPlanDefaults'
 import { planNeedsPrices, validateFilterPlan } from '@/engine/filterPlanConfig'
 import { encodeFilterShareCode } from '@/engine/filterShareCode'
+import { fallbackNeverSinkCatalog, type NeverSinkAsset, type NeverSinkCatalog } from '@/engine/neverSinkCatalog'
 import { baseFileLabel, parseNeverSinkTier } from './shared/neversink'
 import type { CurrencyMarketSnapshot } from '@/types/currencyMarket'
 import type { FilterBaselineInspection, FilterEffects, FilterPlan, FilterPlanItem, FilterPlanPreview, FilterPlanRule } from '@/types/filterPlan'
@@ -10,7 +11,7 @@ import type { MarketRealm } from '@/types/market'
 
 export type FilterView = 'manager' | 'editor'
 export type BasePicker = { kind: 'scan' } | { kind: 'neversink' } | { kind: 'file' } | undefined
-export type ItemPickerTarget = { kind: 'rule-items'; ruleId: string } | { kind: 'excluded' } | { kind: 'effect-source'; ruleId: string; itemIds?: string[] }
+export type ItemPickerTarget = { kind: 'rule-items'; ruleId: string } | { kind: 'excluded' }
 /** 保存时允许复用的行情缓存最大年龄（与自动刷新的复用窗口一致）。 */
 export const SAVE_QUOTE_MAX_AGE_MS = 45 * 60_000
 export type DialogState =
@@ -41,8 +42,6 @@ export interface FilterShellScope {
   onRefreshQuotes?: () => void
 }
 
-interface NeverSinkAsset { name: string; size: number; url: string }
-
 interface LiveFilterStoreState {
   scope?: FilterShellScope
   bridge?: NonNullable<Window['pob2LiveFilter']>
@@ -72,8 +71,10 @@ interface LiveFilterStoreState {
   scanError?: string
   scanResults?: ScannedBaseFilter[]
   neversinkBusy: boolean
+  neversinkDownloadBusy?: string
+  neversinkLoaded: boolean
   neversinkError?: string
-  neversink?: { tag: string; assets: NeverSinkAsset[] }
+  neversink?: NeverSinkCatalog
   paletteOpen: boolean
   inspectorWidth: number
   dialog?: DialogState
@@ -121,7 +122,7 @@ interface LiveFilterStoreState {
   scanBaseFilters: () => Promise<void>
   setBasePath: (path: string) => Promise<void>
   clearBase: () => Promise<void>
-  listNeverSink: () => Promise<void>
+  listNeverSink: (force?: boolean) => Promise<void>
   downloadNeverSink: (asset: NeverSinkAsset) => Promise<void>
   updateSettings: (intervalMinutes: number, paused: boolean) => Promise<void>
   saveDirectory: (directory: string | null) => Promise<void>
@@ -196,9 +197,10 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
     customSounds: {},
     view: 'manager',
     editingNew: false,
-    baseFilterOpen: false,
+    baseFilterOpen: true,
     scanBusy: false,
     neversinkBusy: false,
+    neversinkLoaded: false,
     paletteOpen: false,
     inspectorWidth: 330,
     dialogValue: '',
@@ -293,11 +295,11 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
         else delete customSounds[ruleId]
         const rule = current.draft?.rules.find((entry) => entry.id === ruleId)
         if (!current.draft || !rule) return { customSounds }
-        const effects = shownRuleEffects(rule, current.baseInspection)
+        const effects = rule.effects
         const sound = file ? { file: file.name.replace(/[^a-zA-Z0-9._-]/g, '_'), optional: effects.sound && 'file' in effects.sound ? effects.sound.optional : false } : effects.sound
         const nextEffects: FilterEffects = { ...effects, ...(sound ? { sound } : { sound: undefined }) }
         if (!sound) delete nextEffects.sound
-        const draft = { ...current.draft, rules: current.draft.rules.map((entry) => entry.id === ruleId ? { ...entry, effects: nextEffects, inheritFrom: undefined } : entry) }
+        const draft = { ...current.draft, rules: current.draft.rules.map((entry) => entry.id === ruleId ? { ...entry, effects: nextEffects } : entry) }
         return { customSounds, draft }
       })
     },
@@ -327,7 +329,7 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
         void get().refreshBaseInspection()
       } else {
         const draft = defaultFilterPlan(get().catalog)
-        set({ view: 'editor', editingId: undefined, editingNew: true, draftBasePath: undefined, draft, activeRuleId: draft.rules[0]?.id, baseFilterOpen: false, customSounds: {}, baseInspection: undefined, baseInspectionError: undefined })
+        set({ view: 'editor', editingId: undefined, editingNew: true, draftBasePath: undefined, draft, activeRuleId: draft.rules[0]?.id, baseFilterOpen: true, customSounds: {}, baseInspection: undefined, baseInspectionError: undefined })
       }
     },
 
@@ -361,7 +363,8 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
       // 跨赛季方案使用其所属赛季的最新报价，避免把当前赛季的报价时间传给其它赛季。
       const value = needsQuote && plan.leagueId === scope?.leagueId && scope?.quoteAt ? scope.quoteAt : undefined
       const ok = await withBusy('install', () => manage(planId, plan.installed ? 'refresh' : 'install', value))
-      if (ok) get().setToast({ tone: 'sage', text: '已写入游戏过滤器目录。' })
+      if (ok?.error) get().setToast({ tone: 'ember', text: ok.error })
+      else if (ok) get().setToast({ tone: 'sage', text: '已写入游戏过滤器目录。请在游戏内选择该过滤器。' })
       else get().setToast({ tone: 'ember', text: get().error ?? '安装失败。' })
     },
 
@@ -454,7 +457,7 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
           if (!saved || !('realm' in saved)) throw new Error('保存失败。')
           await get().reload()
           set({ view: 'editor', editingId: created.planId, editingNew: false, draftBasePath: undefined, draft: normalized, dialog: undefined, dialogName: '' })
-          get().setToast({ tone: 'sage', text: '已保存方案。' })
+          get().setToast({ tone: 'sage', text: '已保存方案。下一步：安装到游戏。' })
           return saved
         })
         void ok
@@ -520,7 +523,12 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
       const at = needsQuote ? scope.quoteAt : undefined
       const op = state?.installedPath ? 'refresh' : 'install'
       const ok = await withBusy(op, () => get().bridge!.run(scope.realm, scope.leagueId, op, at, state!.planId))
-      if (ok && 'realm' in ok) { set({ state: ok, draft: plan }); get().setToast({ tone: 'sage', text: '已安装到游戏过滤器目录。' }) }
+      if (ok && 'realm' in ok) {
+        set({ state: ok, draft: plan })
+        get().setToast(ok.error
+          ? { tone: 'ember', text: ok.error }
+          : { tone: 'sage', text: '已安装到游戏过滤器目录。请在游戏内选择该过滤器。' })
+      }
     },
 
     setDraft(patch) { set((current) => current.draft ? { draft: { ...current.draft, ...patch } } : current) },
@@ -619,30 +627,40 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
       }
     },
 
-    async listNeverSink() {
-      const { bridge } = get()
-      if (!bridge) return
-      set({ neversinkBusy: true, neversinkError: undefined })
-      try { set({ neversink: await bridge.neversinkList() }) }
-      catch (cause) { set({ neversinkError: cause instanceof Error ? cause.message : String(cause) }) }
+    async listNeverSink(force = false) {
+      const { bridge, neversinkBusy, neversinkLoaded } = get()
+      if (!bridge || neversinkBusy || (!force && neversinkLoaded)) return
+      set({
+        neversinkBusy: true,
+        neversinkError: undefined,
+        neversink: get().neversink ?? fallbackNeverSinkCatalog(),
+      })
+      try { set({ neversink: await bridge.neversinkList(force), neversinkLoaded: true }) }
+      catch (cause) {
+        set({
+          neversink: get().neversink ?? fallbackNeverSinkCatalog(),
+          neversinkLoaded: true,
+          neversinkError: cause instanceof Error ? cause.message : String(cause),
+        })
+      }
       finally { set({ neversinkBusy: false }) }
     },
 
     async downloadNeverSink(asset) {
-      const { bridge } = get()
-      if (!bridge) return
-      set({ neversinkBusy: true, neversinkError: undefined })
+      const { bridge, neversinkDownloadBusy } = get()
+      if (!bridge || neversinkDownloadBusy) return
+      set({ neversinkDownloadBusy: asset.url, neversinkError: undefined })
       try {
         const currentBase = get().editingNew ? get().draftBasePath : get().state?.basePath
         const currentName = currentBase?.split(/[\\/]/).pop()
         const updating = currentName !== undefined && parseNeverSinkTier(asset.name) !== undefined && parseNeverSinkTier(asset.name) === parseNeverSinkTier(currentName)
-        const { path } = await bridge.neversinkDownload({ url: asset.url, tag: get().neversink?.tag ?? '' })
+        const { path } = await bridge.neversinkDownload({ url: asset.url, tag: get().neversink?.tag ?? 'main' })
         await get().setBasePath(path)
         set({ basePicker: undefined })
         get().setToast({ tone: 'sage', text: get().editingNew ? `已下载 ${asset.name}，保存方案时生效。` : updating ? `已更新 ${asset.name}。` : `已下载并应用 ${asset.name}。` })
       } catch (cause) {
         set({ neversinkError: cause instanceof Error ? cause.message : String(cause) })
-      } finally { set({ neversinkBusy: false }) }
+      } finally { set({ neversinkDownloadBusy: undefined }) }
     },
 
     async updateSettings(intervalMinutes, paused) {
@@ -693,16 +711,6 @@ export function isDirty(draft?: FilterPlan, saved?: FilterPlan): boolean {
   if (!saved) return JSON.stringify(draft) !== JSON.stringify(empty)
   try { return JSON.stringify(validateFilterPlan(draft)) !== JSON.stringify(validateFilterPlan(saved)) }
   catch { return true }
-}
-
-/** 规则的实际显示特效：绑定了来源物品时继承基础过滤器的样式，否则使用固定特效。 */
-export function shownRuleEffects(rule: FilterPlanRule, inspection?: FilterBaselineInspection): FilterEffects {
-  return rule.inheritFrom ? inspection?.styles[rule.inheritFrom]?.effects ?? {} : rule.effects
-}
-
-/** 已绑定来源物品但基础样式还没读取完成（或读取失败）时为真。 */
-export function ruleEffectsPending(rule: FilterPlanRule | undefined, state?: { basePath?: string; baseInspection?: FilterBaselineInspection; baseInspectionBusy: boolean; baseInspectionError?: string }): boolean {
-  return Boolean(rule?.inheritFrom && state?.basePath && !state.baseInspection && !state.baseInspectionError)
 }
 
 export function libraryPlans(state?: LiveFilterState): LiveFilterLibraryPlan[] {

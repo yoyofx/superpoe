@@ -18,11 +18,14 @@ describe('default live filter plan', () => {
     expect(plan.rules[1].price.max).toEqual({ value: 1, unit: 'annulment' })
     expect(plan.rules[2].price.max).toEqual({ value: 1, unit: 'divine' })
     expect(plan.rules[3].price.max).toBeUndefined()
-    expect(plan.rules.map((rule) => rule.inheritFrom)).toEqual(['Currency:exalted', 'Currency:chaos', 'Currency:annul', 'Currency:divine'])
+    expect(plan.rules.map((rule) => rule.effects.beam?.color)).toEqual(['White', 'Yellow', 'Red', 'Red'])
+    expect(plan.rules.map((rule) => rule.effects.sound)).toEqual([
+      { id: 2, volume: 300 }, { id: 2, volume: 300 }, { id: 1, volume: 300 }, { id: 6, volume: 300 },
+    ])
     for (const rule of plan.rules) {
       expect(rule.items.enabled).toBe(true)
       expect(rule.items.ids).toEqual(['Currency:exalted', 'Currency:chaos', 'Fragments:emblem'])
-      expect(Object.keys(rule.effects)).toHaveLength(0)
+      expect(Object.keys(rule.effects).length).toBeGreaterThan(0)
     }
   })
 

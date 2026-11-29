@@ -84,7 +84,7 @@ it('deduplicates same-league requests without sharing references, pairs, or cach
     expect(hardcore.snapshot).toMatchObject({ leagueId: 'HC Example', sourceLeague: 'HC Example', divineInExalted: 50 })
     expect(duplicate).toEqual(softcore)
     expect(fetcher.mock.calls.map(([url]) => new URL(url).pathname).sort()).toEqual([
-      '/poe2/Leagues', '/poe2/Leagues', '/poe2/Leagues/example/ReferenceCurrencies', '/poe2/Leagues/example/SnapshotPairs',
+      '/poe2/Leagues/example/ReferenceCurrencies', '/poe2/Leagues/example/SnapshotPairs',
       '/poe2/Leagues/examplehc/ReferenceCurrencies', '/poe2/Leagues/examplehc/SnapshotPairs',
       '/poe2/api/economy/exchange/current/overview', '/poe2/api/economy/exchange/current/overview', '/poe2/api/economy/exchange/current/overview',
     ])
@@ -123,14 +123,34 @@ it('reads the shared cache without fetching and exposes expiry or refresh failur
     expect(fetcher).not.toHaveBeenCalled()
     now.mockReturnValue(Date.parse(fresh.snapshot.fetchedAt) + 1)
     available = false
-    const stale = await service.get('cn', true, '0.5.5')
-    expect(stale).toMatchObject({ snapshot: fresh.snapshot, cacheStatus: 'stale', error: expect.any(String) })
+    const refreshFailed = await service.get('cn', true, '0.5.5')
+    expect(refreshFailed).toMatchObject({ snapshot: fresh.snapshot, cacheStatus: 'fresh', error: expect.any(String) })
     fetcher.mockClear()
-    expect(service.peek('cn', '0.5.5')).toEqual(stale)
+    expect(service.peek('cn', '0.5.5')).toEqual(refreshFailed)
     expect(service.peek('cn', 'RunesofAldur')).toBeUndefined()
     expect(fetcher).not.toHaveBeenCalled()
   } finally {
     now.mockRestore()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('reuses the league directory and retries transient server failures', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'superpoe-market-test-'))
+  let directoryAttempts = 0
+  const fetcher = vi.fn(async (url: string) => {
+    if (new URL(url).pathname !== '/poe2/Leagues') throw new Error(`Unexpected request: ${url}`)
+    directoryAttempts += 1
+    if (directoryAttempts === 1) return new Response('', { status: 503 })
+    return json([{ Value: 'Example', ShortName: 'example', IsCurrent: true }])
+  })
+  try {
+    const service = new CurrencyMarketService(root, fetcher)
+    const expected = [{ id: 'Example', isDefault: true }]
+    expect(await service.listLeagues('global')).toEqual(expected)
+    expect(await service.listLeagues('global')).toEqual(expected)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  } finally {
     await rm(root, { recursive: true, force: true })
   }
 })

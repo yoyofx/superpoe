@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ExternalLink, Globe2, Home, Library, LoaderCircle, LogIn, RefreshCw, Square, Store } from 'lucide-react'
 import type { BuildRealm } from '@/types/tree'
-import type { LibraryTreeScope, MarketBounds, MarketMonitoringSnapshot, MarketNavigationCommand, MarketPageListingSummary, MarketViewState } from '@/types/market'
+import type { LibraryTreeScope, MarketBounds, MarketMonitoringSnapshot, MarketNavigationCommand, MarketPageCommand, MarketPageListingSummary, MarketViewState } from '@/types/market'
 import { useTranslation } from '@/i18n/useTranslation'
 import { EquipmentLibraryPanel } from '@/components/market/EquipmentLibraryPanel'
+import { MarketFilterPanel } from '@/components/market/MarketFilterPanel'
 import { uiText } from '@/i18n/uiLocale'
 import { loadAppSettings } from '@/engine/appSettings'
 import { parseEquipmentXml } from '@/engine/equipment'
@@ -52,6 +53,7 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const activatedRef = useRef(false)
+  const entryFocusPendingRef = useRef(true)
   const resizingRef = useRef(false)
   const [state, setState] = useState<MarketViewState>({ ...EMPTY_STATE, realm })
   const [bridgeError, setBridgeError] = useState<string | null>(null)
@@ -60,7 +62,8 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const [libraryTab, setLibraryTab] = useState<MarketShortcutTab>('market')
   const [monitoring, setMonitoring] = useState<MarketMonitoringSnapshot | null>(null)
   const [pageListings, setPageListings] = useState<MarketPageListingSummary[]>([])
-  const [marketCommand, setMarketCommand] = useState<'focus-filters' | 'search' | 'clear' | null>(null)
+  const [marketCommand, setMarketCommand] = useState<MarketPageCommand | null>(null)
+  const [filterOpen, setFilterOpen] = useState(true)
   const importedBuildCode = useTreeStore((store) => store.importedBuildCode)
   const pobBuildRevision = useTreeStore((store) => store.pobBuildRevision)
   const activeWeaponSet = useTreeStore((store) => store.activeWeaponSet)
@@ -89,8 +92,9 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const officialHost = realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
 
   const applyBounds = useCallback(async (activate: boolean) => {
-    if (!bridge || viewSuspended || !hostRef.current) return
-    const bounds = getBounds(hostRef.current)
+    const target = hostRef.current
+    if (!bridge || viewSuspended || !target) return
+    const bounds = getBounds(target)
     if (!bounds) return
     try {
       if (activate || !activatedRef.current) {
@@ -128,6 +132,11 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
     setPageListings([])
   }, [realm])
 
+  useEffect(() => {
+    setLibraryOpen(true)
+    setFilterOpen(true)
+  }, [realm])
+
   useEffect(() => bridge?.onTryOnRequest((entry) => {
     setLibraryOpen(true)
     if (!window.pob2Desktop?.openEquipmentTryOn) {
@@ -162,7 +171,9 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
           priceCheckHotkey: saved.priceCheckHotkey,
           gameDirectory: saved.gameDirectories[realm],
         })
-        if (active && !viewSuspended) await applyBounds(true)
+        if (active && !viewSuspended) {
+          await applyBounds(true)
+        }
       } catch (error: unknown) {
         if (active) setBridgeError(error instanceof Error ? error.message : String(error))
       }
@@ -175,6 +186,16 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
     }
     return () => { active = false }
   }, [applyBounds, bridge, lang, realm, viewSuspended])
+
+  useEffect(() => {
+    if (!bridge || viewSuspended || state.loading || !/\/trade2\/search(?:\/|$)/.test(state.url)) return
+    const timer = window.setTimeout(() => {
+      if (!entryFocusPendingRef.current) return
+      entryFocusPendingRef.current = false
+      void bridge.focusSearch()
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [bridge, state.loading, state.url, viewSuspended])
 
   useEffect(() => {
     if (!bridge || viewSuspended || !hostRef.current) return
@@ -199,15 +220,29 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
     })
   }, [bridge])
 
-  const runMarketCommand = useCallback(async (command: 'focus-filters' | 'search' | 'clear') => {
+  const runMarketCommand = useCallback(async (command: MarketPageCommand) => {
     if (!bridge || marketCommand) return
     setMarketCommand(command)
     try {
       await bridge.marketPageCommand(command)
+      setBridgeError(null)
+    } catch (error: unknown) {
+      setBridgeError(error instanceof Error ? error.message : String(error))
     } finally {
       setMarketCommand(null)
     }
   }, [bridge, marketCommand])
+
+  const openFilter = useCallback(() => {
+    setLibraryOpen(true)
+    setFilterOpen(true)
+    void bridge?.closeFilterOverlays().catch(() => {})
+  }, [bridge])
+
+  const searchFromFilter = useCallback(() => {
+    setFilterOpen(false)
+    void runMarketCommand('search')
+  }, [runMarketCommand])
 
   const focusPageListing = useCallback((listingId: string) => {
     void bridge?.focusPageListing(listingId)
@@ -260,7 +295,10 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
       <span className={`market-realm ${realm}`}>{realmLabel}</span>
       <span className={`market-session ${state.sessionStatus}`}><i />{statusLabel}</span>
       {state.sessionStatus !== 'valid' && <button className="secondary-command market-login" disabled={!bridge} onClick={() => void bridge?.login()}><LogIn />{l('Sign in', '登录', '登入', '로그인')}</button>}
-      <button className={`icon-command compact${libraryOpen ? ' active' : ''}`} disabled={!bridge} onClick={() => setLibraryOpen((open) => !open)} title={l('Favorites sidebar', '收藏侧栏', '收藏側欄', '즐겨찾기 사이드바')} aria-label={l('Favorites sidebar', '收藏侧栏', '收藏側欄', '즐겨찾기 사이드바')} aria-pressed={libraryOpen}><Library /></button>
+      <button className={`icon-command compact${libraryOpen ? ' active' : ''}`} disabled={!bridge} onClick={() => {
+        if (libraryOpen) setFilterOpen(false)
+        setLibraryOpen((open) => !open)
+      }} title={l('Favorites sidebar', '收藏侧栏', '收藏側欄', '즐겨찾기 사이드바')} aria-label={l('Favorites sidebar', '收藏侧栏', '收藏側欄', '즐겨찾기 사이드바')} aria-pressed={libraryOpen}><Library /></button>
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在系统浏览器打开', '在系統瀏覽器開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在系统浏览器打开', '在系統瀏覽器開啟', '브라우저에서 열기')}><ExternalLink /></button>
     </header>
 
@@ -302,9 +340,11 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
             setLibraryWidthPercent((current) => Math.min(75, Math.max(30, current + (event.key === 'ArrowLeft' ? 2 : -2))))
           }}
         />
-        <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings} marketCommand={marketCommand} onMarketCommand={runMarketCommand} onFocusPageListing={focusPageListing} monitoring={monitoring} activeTab={libraryTab} onTabChange={setLibraryTab} onClose={() => setLibraryOpen(false)} headerTitle={l('Trade center shortcuts', '交易中心快捷栏', '交易中心快捷欄', '거래 센터 바로 가기')} />
+        {filterOpen
+          ? <MarketFilterPanel realm={realm} language={lang} onClose={() => setFilterOpen(false)} onSearch={searchFromFilter} />
+          : <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings} marketCommand={marketCommand} onMarketCommand={runMarketCommand} onOpenFilter={openFilter} onFocusPageListing={focusPageListing} monitoring={monitoring} activeTab={libraryTab} onTabChange={setLibraryTab} onClose={() => setLibraryOpen(false)} headerTitle={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')} />}
       </>
-      : <button className="trade-helper-rail" onClick={() => setLibraryOpen(true)} title={l('Open trade center shortcuts', '打开交易中心快捷栏', '開啟交易中心快捷欄', '거래 센터 바로 가기 열기')} aria-label={l('Open trade center shortcuts', '打开交易中心快捷栏', '開啟交易中心快捷欄', '거래 센터 바로 가기 열기')}><Archive /><strong>{l('Trade shortcuts', '交易中心快捷栏', '交易中心快捷欄', '거래 바로 가기')}</strong><ChevronLeft /></button>}
+      : <button className="trade-helper-rail" onClick={() => setLibraryOpen(true)} title={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')} aria-label={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')}><Archive /><strong>{l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}</strong><ChevronLeft /></button>}
     </div>
   </section>
 }

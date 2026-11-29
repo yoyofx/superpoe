@@ -109,7 +109,7 @@ const marketFilterPicker = new MarketFilterPicker({
   text: l,
   statData: () => ipcRenderer.invoke('market-filter-picker:stats', language),
   beforeOpen: () => removeLocalizedSuggestionPanel(),
-  modalState: (open) => ipcRenderer.send('market-filter-picker:state', open),
+  modalState: (open, presentation, reason) => ipcRenderer.send('market-filter-picker:state', { open, presentation, reason }),
   itemData: async () => {
     const [catalog, categories] = await Promise.all([
       getOfficialSuggestionData('items'), ipcRenderer.invoke('market-filter-picker:item-categories'),
@@ -1107,6 +1107,9 @@ const BUTTON_CLASS = 'superpoe-market-favorite'
 const TRY_ON_BUTTON_CLASS = 'superpoe-market-try-on'
 const COPY_POB_BUTTON_CLASS = 'superpoe-market-copy-pob'
 const ACTIONS_CLASS = 'superpoe-market-actions'
+const AFFIX_TIER_BADGE_CLASS = 'superpoe-market-affix-tier-badge'
+const AFFIX_TIER_ROW_MARKER = 'data-superpoe-affix-tier-row'
+const AFFIX_TIER_SELECTOR = '.item-mod > .lc.l.pr, .item-mod > .lc.l.su'
 const CARD_MARKER = 'data-superpoe-market-listing'
 const RESULT_CARD_SELECTORS = [
   '.resultset .row[data-id]',
@@ -1116,6 +1119,7 @@ const RESULT_CARD_SELECTORS = [
   '[data-listing-id][class*="result"]',
   '[data-result-id][class*="result"]',
 ].join(',')
+const PAGE_COMMAND_CONTROL_SELECTOR = 'button, [role="button"], input[type="submit"], input[type="button"]'
 const buttonsByListing = new Map<string, Set<HTMLButtonElement>>()
 const stateByListing = new Map<string, FavoriteVisualState>()
 const tryOnButtonsByListing = new Map<string, Set<HTMLButtonElement>>()
@@ -1653,27 +1657,31 @@ function isVisibleOfficialControl(element: Element): boolean {
   return style.display !== 'none' && style.visibility !== 'hidden' && html.getClientRects().length > 0
 }
 
-function clickOfficialPageCommand(command: 'search' | 'clear'): void {
-  const commandWords = command === 'search'
+function officialCommandWords(command: 'search' | 'clear'): Set<string> {
+  return command === 'search'
     ? new Set(['search', '搜索', '搜尋', '검색'])
     : new Set(['clear', 'reset', 'clear all', '清空', '清除', '重置'])
-  const candidates = Array.from(document.querySelectorAll('button, [role="button"], input[type="submit"], input[type="button"]'))
-    .filter((element) => !isOwnedElement(element) && isVisibleOfficialControl(element))
+}
+
+function matchesOfficialCommandControl(element: Element, command: 'search' | 'clear'): boolean {
+  if (!element.matches(PAGE_COMMAND_CONTROL_SELECTOR) || isOwnedElement(element) || !isVisibleOfficialControl(element)) return false
+  const commandWords = officialCommandWords(command)
+  const label = officialControlLabel(element)
+  const tokens = label.split(/\s+/u).filter(Boolean)
+  return tokens.length === 1 ? commandWords.has(tokens[0]) : commandWords.has(label)
+}
+
+function clickOfficialPageCommand(command: 'search' | 'clear'): void {
+  const commandWords = officialCommandWords(command)
+  const candidates = Array.from(document.querySelectorAll(PAGE_COMMAND_CONTROL_SELECTOR))
+    .filter((element) => matchesOfficialCommandControl(element, command))
     .map((element) => {
-      const label = officialControlLabel(element)
-      const tokens = label.split(/\s+/u).filter(Boolean)
-      const exactLabel = tokens.length === 1
-        ? commandWords.has(tokens[0])
-        : commandWords.has(label)
       const inSearchContext = Boolean(element.closest('form, .search, [class*="search"], [class*="filter"], [class*="query"]'))
-      const matched = exactLabel
-      if (!matched) return undefined
       const score = (inSearchContext ? 10 : 0)
         + (element instanceof HTMLButtonElement && element.type === (command === 'search' ? 'submit' : 'button') ? 3 : 0)
         + (element.tagName === 'BUTTON' ? 2 : 0)
       return { element, score }
     })
-    .filter((candidate): candidate is { element: Element; score: number } => Boolean(candidate))
     .sort((left, right) => right.score - left.score)
   const target = candidates[0]?.element
   if (target instanceof HTMLElement) {
@@ -1755,6 +1763,60 @@ function scheduleStatusRequest(): void {
     const listingIds = [...buttonsByListing.keys()].slice(0, 250)
     if (listingIds.length) ipcRenderer.send('market-enhancement:status-request', { listingIds })
   }, 120)
+}
+
+function affixTierNumber(element: Element): number | undefined {
+  const clone = element.cloneNode(true) as Element
+  clone.querySelector(':scope > .d')?.remove()
+  clone.querySelector(`:scope > .${AFFIX_TIER_BADGE_CLASS}`)?.remove()
+  const label = normalizeMarketText(clone.textContent || '')
+  const match = label.match(/^(?:[PS]\s*)?(\d{1,3})$/iu)
+  if (!match) return undefined
+  const tier = Number.parseInt(match[1], 10)
+  return Number.isFinite(tier) ? tier : undefined
+}
+
+function decorateAffixTier(element: Element): void {
+  const tier = affixTierNumber(element)
+  if (tier === undefined) {
+    element.removeAttribute('data-superpoe-affix-tier')
+    element.removeAttribute('data-superpoe-affix-tier-band')
+    element.removeAttribute('data-superpoe-affix-kind')
+    element.querySelector(`:scope > .${AFFIX_TIER_BADGE_CLASS}`)?.remove()
+    element.parentElement?.removeAttribute(AFFIX_TIER_ROW_MARKER)
+    return
+  }
+  const kind = element.classList.contains('pr') ? 'prefix' : 'suffix'
+  const band = tier <= 0 ? '0' : tier >= 6 ? '6' : String(tier)
+  if (element.getAttribute('data-superpoe-affix-tier') !== String(tier)) {
+    element.setAttribute('data-superpoe-affix-tier', String(tier))
+  }
+  if (element.getAttribute('data-superpoe-affix-tier-band') !== band) {
+    element.setAttribute('data-superpoe-affix-tier-band', band)
+  }
+  if (element.getAttribute('data-superpoe-affix-kind') !== kind) {
+    element.setAttribute('data-superpoe-affix-kind', kind)
+  }
+  element.parentElement?.setAttribute(AFFIX_TIER_ROW_MARKER, 'true')
+  let badge = element.querySelector<HTMLElement>(`:scope > .${AFFIX_TIER_BADGE_CLASS}`)
+  if (!badge) {
+    badge = document.createElement('span')
+    badge.className = AFFIX_TIER_BADGE_CLASS
+    badge.dataset.superpoeMarketOwned = 'true'
+    badge.setAttribute('aria-hidden', 'true')
+    element.appendChild(badge)
+  }
+  const kindLabel = kind === 'prefix'
+    ? l('Prefix', '前缀', '前綴', '접두')
+    : l('Suffix', '后缀', '後綴', '접미')
+  const label = `${kindLabel} T${tier}`
+  if (badge.textContent !== label) badge.textContent = label
+  if (badge.title !== label) badge.title = label
+}
+
+function decorateAffixTiers(root: ParentNode = document): void {
+  if (root instanceof Element && root.matches(AFFIX_TIER_SELECTOR)) decorateAffixTier(root)
+  for (const element of Array.from(root.querySelectorAll(AFFIX_TIER_SELECTOR))) decorateAffixTier(element)
 }
 
 function decorateCard(card: Element): void {
@@ -1860,6 +1922,7 @@ function scan(root: ParentNode = document): void {
   }
   if (root instanceof Element && root.matches(RESULT_CARD_SELECTORS)) decorateCard(root)
   for (const card of root.querySelectorAll(RESULT_CARD_SELECTORS)) decorateCard(card)
+  decorateAffixTiers(root)
   publishCurrentPageListings()
   scheduleStatusRequest()
 }
@@ -1987,6 +2050,136 @@ function installStyle(): void {
     .superpoe-market-page-focus {
       animation: superpoe-market-page-focus 1.8s ease-in-out !important;
     }
+    .item-mod[${AFFIX_TIER_ROW_MARKER}] {
+      position: relative !important;
+    }
+    .item-mod[${AFFIX_TIER_ROW_MARKER}] > .lc.l,
+    .item-mod[${AFFIX_TIER_ROW_MARKER}] > .lc.r {
+      top: 0 !important;
+    }
+    .item-mod[${AFFIX_TIER_ROW_MARKER}]::after {
+      content: "" !important;
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      height: 1px !important;
+      background: linear-gradient(90deg, transparent, rgba(190, 164, 111, .2) 10%, rgba(190, 164, 111, .2) 90%, transparent) !important;
+      pointer-events: none !important;
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier] {
+      --superpoe-affix-tier-color: #aaa49c;
+      --superpoe-affix-tier-bg: rgba(160, 154, 145, .12);
+      --superpoe-affix-tier-border: rgba(160, 154, 145, .38);
+      --superpoe-affix-tier-glow: rgba(160, 154, 145, .12);
+      display: block !important;
+      width: 170px !important;
+      min-width: 170px !important;
+      max-width: 170px !important;
+      height: 100% !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: none !important;
+      color: transparent !important;
+      font-size: 0 !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      text-shadow: none !important;
+      white-space: nowrap !important;
+      overflow: visible !important;
+      transition: none !important;
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="1"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="1"] {
+      --superpoe-affix-tier-color: #ff8f82;
+      --superpoe-affix-tier-bg: rgba(255, 91, 79, .16);
+      --superpoe-affix-tier-border: rgba(255, 126, 113, .62);
+      --superpoe-affix-tier-glow: rgba(255, 91, 79, .28);
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="2"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="2"] {
+      --superpoe-affix-tier-color: #ffbd78;
+      --superpoe-affix-tier-bg: rgba(255, 159, 67, .15);
+      --superpoe-affix-tier-border: rgba(255, 177, 97, .56);
+      --superpoe-affix-tier-glow: rgba(255, 159, 67, .24);
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="3"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="3"] {
+      --superpoe-affix-tier-color: #f5df7d;
+      --superpoe-affix-tier-bg: rgba(235, 198, 70, .14);
+      --superpoe-affix-tier-border: rgba(241, 214, 112, .5);
+      --superpoe-affix-tier-glow: rgba(235, 198, 70, .2);
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="4"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="4"] {
+      --superpoe-affix-tier-color: #8bdfac;
+      --superpoe-affix-tier-bg: rgba(76, 190, 123, .14);
+      --superpoe-affix-tier-border: rgba(114, 211, 154, .48);
+      --superpoe-affix-tier-glow: rgba(76, 190, 123, .2);
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="5"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="5"] {
+      --superpoe-affix-tier-color: #83c8ff;
+      --superpoe-affix-tier-bg: rgba(73, 151, 232, .15);
+      --superpoe-affix-tier-border: rgba(114, 185, 249, .5);
+      --superpoe-affix-tier-glow: rgba(73, 151, 232, .22);
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="6"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="6"] {
+      --superpoe-affix-tier-color: #c6a8ff;
+      --superpoe-affix-tier-bg: rgba(151, 111, 240, .15);
+      --superpoe-affix-tier-border: rgba(181, 148, 250, .5);
+      --superpoe-affix-tier-glow: rgba(151, 111, 240, .22);
+    }
+    .${AFFIX_TIER_BADGE_CLASS} {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      position: absolute !important;
+      left: 0 !important;
+      top: 50% !important;
+      right: auto !important;
+      bottom: auto !important;
+      box-sizing: border-box !important;
+      min-width: 30px !important;
+      height: 19px !important;
+      padding: 0 6px !important;
+      border: 1px solid var(--superpoe-affix-tier-border) !important;
+      border-radius: 4px !important;
+      background: var(--superpoe-affix-tier-bg) !important;
+      color: var(--superpoe-affix-tier-color) !important;
+      font: 700 10.5px/1 "Segoe UI", Arial, sans-serif !important;
+      letter-spacing: .15px !important;
+      text-shadow: 0 0 7px var(--superpoe-affix-tier-glow) !important;
+      box-shadow: inset 0 1px rgba(255, 255, 255, .06), 0 0 7px var(--superpoe-affix-tier-glow) !important;
+      white-space: nowrap !important;
+      transform: translateY(-50%) !important;
+    }
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier] > .d,
+    .item-mod > .lc.l.su[data-superpoe-affix-tier] > .d {
+      display: inline-block !important;
+      position: absolute !important;
+      left: 62px !important;
+      top: 50% !important;
+      right: auto !important;
+      bottom: auto !important;
+      width: auto !important;
+      min-width: 0 !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      color: var(--superpoe-affix-tier-color) !important;
+      font: 500 10.5px/1 "Segoe UI", Arial, sans-serif !important;
+      letter-spacing: 0 !important;
+      text-shadow: none !important;
+      white-space: nowrap !important;
+      visibility: visible !important;
+      opacity: .78 !important;
+      transform: translateY(-50%) !important;
+      transition: none !important;
+    }
     .${ACTIONS_CLASS} {
       display: inline-flex !important;
       flex-direction: column !important;
@@ -2081,8 +2274,8 @@ ipcRenderer.on('market-enhancement:copy-pob-result', (_event, payload: unknown) 
 })
 
 ipcRenderer.on('market-page:command', (_event, value: unknown) => {
-  if (value === 'focus-filters') {
-    marketFilterPicker.openFilters()
+  if (value === 'open-filter-drawer') {
+    marketFilterPicker.openFilters('drawer')
     return
   }
   if (value !== 'search' && value !== 'clear') return

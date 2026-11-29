@@ -1,8 +1,7 @@
 import { AlertTriangle, Eye, EyeOff, Save, X } from 'lucide-react'
 import { EffectSummary, LootScene } from '../shared/LootScene'
-import { isDirty, quoteTooOldForSave, ruleEffectsPending, shownRuleEffects, useLiveFilterStore } from '../store'
+import { isDirty, quoteTooOldForSave, useLiveFilterStore } from '../store'
 import { useFilterLabel } from '../i18n'
-import { itemLabelOf } from '../shared/effects'
 import { SoundPreviewButton } from '../shared/SoundPreview'
 import { Alert, Badge, Button, EmptyState, StatusDot } from '../shared/ui'
 
@@ -34,19 +33,11 @@ export function EditorInspector() {
   const l = useFilterLabel()
   const store = useLiveFilterStore()
   const draft = useLiveFilterStore((state) => state.draft)
-  const editingNew = useLiveFilterStore((state) => state.editingNew)
-  const draftBasePath = useLiveFilterStore((state) => state.draftBasePath)
-  const baseInspection = useLiveFilterStore((state) => state.baseInspection)
-  const hasBase = !!(editingNew ? draftBasePath : store.state?.basePath)
   const customFile = useLiveFilterStore((state) => state.customSounds[store.activeRuleId ?? ''])
   const rules = draft?.rules ?? []
   const active = rules.find((rule) => rule.id === store.activeRuleId) ?? rules[0]
   const dirty = isDirty(draft, useLiveFilterStore.getState().state?.plan)
-  const shown = active ? shownRuleEffects(active, baseInspection) : {}
-  const awaiting = ruleEffectsPending(active, { basePath: editingNew ? draftBasePath : store.state?.basePath, baseInspection, baseInspectionBusy: store.baseInspectionBusy, baseInspectionError: store.baseInspectionError })
-  const sourceId = active?.inheritFrom
-  const sourceStyle = sourceId ? baseInspection?.styles[sourceId] : undefined
-  const previewBase = sourceId && (!sourceStyle || sourceStyle.warning) ? undefined : hasBase
+  const shown = active?.effects ?? {}
   return <div className="fl-editor-inspector">
     <div className="fl-inspector-content">
       <section className="fl-inspector-preview">
@@ -56,13 +47,8 @@ export function EditorInspector() {
         </div>
         {active
           ? <>
-              {sourceId && <p className="fl-preview-source">{l('Effect source', '特效来源', '特效來源')} · {itemLabelOf(useLiveFilterStore.getState().catalog, sourceId)}</p>}
-              {awaiting
-                ? <p className="fl-muted" role="status">{l('Reading base filter effects…', '正在读取基础过滤器特效…', '正在讀取基礎篩選器特效…')}</p>
-                : <>
-                    <LootScene rule={active} effects={shown} />
-                    <EffectSummary effects={shown} inheritBase={!!previewBase} />
-                  </>}
+              <LootScene rule={active} effects={shown} />
+              <EffectSummary effects={shown} />
               <ul className="fl-preview-flags">
                 {active.hidden && <li className="fl-text-ember"><EyeOff />{l('Hides matching items', '隐藏命中的物品', '隱藏命中的物品')}</li>}
                 {!active.enabled && <li className="fl-muted">{l('Rule disabled', '规则已停用', '規則已停用')}</li>}

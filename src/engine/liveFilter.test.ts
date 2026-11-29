@@ -73,6 +73,32 @@ describe('live filter plan lifecycle', () => {
     })
   })
 
+  it('freezes legacy inherited effects and removes source bindings when loading profiles', async () => {
+    await withService(async ({ root, profiles, restart, get }) => {
+      const basePath = path.join(root, 'styled.filter')
+      await writeFile(basePath, 'Show\n    Class == "Stackable Currency"\n    SetFontSize 42\n    Continue\nShow\n    BaseType == "Divine Orb"\n    PlayAlertSound 6 100')
+      const plan = {
+        ...defaultFilterPlan(),
+        rules: [{
+          ...createFilterRule('legacy-source', 'Legacy source'),
+          items: { enabled: true, ids: ['Currency:divine'] },
+          effects: {},
+          inheritFrom: 'Currency:divine',
+        }],
+      }
+      await writeFile(profiles, JSON.stringify({ version: 4, selected: [], pausedRealms: [], plans: [{
+        realm: 'global', leagueId: league, planId: 'default', planName: 'Legacy source', plan, basePath,
+      }] }))
+      restart()
+      const loaded = await get()
+      expect(loaded.state.plan).toBeDefined()
+      expect(loaded.state.plan!.rules[0].effects).toEqual({ fontSize: 42, sound: { id: 6, volume: 100 } })
+      expect(loaded.state.plan!.rules[0]).not.toHaveProperty('inheritFrom')
+      const persisted = JSON.parse(await readFile(profiles, 'utf8')) as { plans: Array<{ plan: { rules: Array<Record<string, unknown>> } }> }
+      expect(persisted.plans[0].plan.rules[0]).not.toHaveProperty('inheritFrom')
+    })
+  })
+
   it('separates plan state and files, rejects stale IDs, and keeps draft preview read-only', async () => {
     await withService(async ({ call, get, game, profiles, restart }) => {
       const a = await call('create-plan', '第一套')

@@ -79,7 +79,7 @@ export function BuildCenterNav({ active, onCenter, onLibrary, onTradeCenter, onC
           <span className="build-center-nav-main"><Archive aria-hidden="true" /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Organize market favorites, PoB imports, and custom items.', '集中管理市场收藏、PoB 导入和自定义装备', '集中管理市集收藏、PoB 匯入與自訂裝備', '거래소 즐겨찾기, PoB 가져오기 및 사용자 지정 장비를 관리합니다.')}</span></span>
         </button>
         <button onClick={onTradeCenter}>
-          <span className="build-center-nav-main"><Store aria-hidden="true" /><span>{l('Trade center', '交易中心', '交易中心', '거래 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Search equipment, save results, and monitor listings.', '搜索装备、收藏市场结果并实时监控', '搜尋裝備、收藏市集結果並即時監控', '장비를 검색하고 결과를 저장하며 매물을 모니터링합니다.')}</span></span>
+          <span className="build-center-nav-main"><Store aria-hidden="true" /><span>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Search equipment, save results, and monitor listings.', '搜索装备、收藏市场结果并实时监控', '搜尋裝備、收藏市集結果並即時監控', '장비를 검색하고 결과를 저장하며 매물을 모니터링합니다.')}</span></span>
         </button>
         <button className={active === 'currency' ? 'active' : ''} aria-current={active === 'currency' ? 'page' : undefined} onClick={onCurrencyMarket}>
           <span className="build-center-nav-main"><ChartNoAxesCombined aria-hidden="true" /><span>{l('Currency market', '通货行情', '通貨行情', '화폐 시세')}</span></span>
@@ -262,7 +262,7 @@ export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport,
           <section className="center-empty-state">
             <span className="empty-build-mark">S</span>
             <h2>{l('No local builds yet', '还没有本地构筑', '尚無本機構築', '로컬 빌드가 없습니다')}</h2>
-            <div><button className="primary-command" onClick={onCreate}><Plus />{l('New build', '新建构筑', '新增構築', '새 빌드')}</button><button className="secondary-command" onClick={onOpenFile}><FolderOpen />{l('Open build', '打开构筑', '開啟構築', '빌드 열기')}</button><button className="secondary-command" onClick={onImport}><FileInput />{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</button><button className="secondary-command" onClick={onTradeCenter}><Store />{l('Trade Center', '交易中心', '交易中心', '거래 센터')}</button></div>
+            <div><button className="primary-command" onClick={onCreate}><Plus />{l('New build', '新建构筑', '新增構築', '새 빌드')}</button><button className="secondary-command" onClick={onOpenFile}><FolderOpen />{l('Open build', '打开构筑', '開啟構築', '빌드 열기')}</button><button className="secondary-command" onClick={onImport}><FileInput />{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</button><button className="secondary-command" onClick={onTradeCenter}><Store />{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</button></div>
           </section>
         ) : <>
           <section className="recent-builds-section" id="recent-builds-section">

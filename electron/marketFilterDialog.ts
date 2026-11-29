@@ -9,7 +9,9 @@ interface DialogOptions {
   switchTab: () => void
 }
 
+type FilterMode = 'official' | 'enhanced'
 type FilterTab = 'items' | 'conditions' | 'stats'
+export type FilterPresentation = 'inline' | 'drawer'
 
 export interface MarketStatScopeView {
   label: string
@@ -26,17 +28,25 @@ export interface MarketStatScopeView {
 /** Reuses the official Vue-owned nodes, including their handlers and model refs. */
 export class MarketFilterDialog {
   private toolbar?: HTMLDivElement
-  private dialog?: HTMLDialogElement
+  private toolbarDetail?: HTMLSpanElement
+  private modeButtons = new Map<FilterMode, HTMLButtonElement>()
+  private root?: HTMLElement
+  private body?: HTMLElement
+  private loading?: HTMLElement
   private sources: HTMLElement[] = []
   private moved: Array<{ node: HTMLElement; placeholder: Comment }> = []
+  private layoutParent?: HTMLElement
+  private footer?: HTMLElement
+  private drawerBar?: HTMLElement
+  private drawerBack?: HTMLButtonElement
   private basics?: HTMLElement
   private panels = new Map<FilterTab, HTMLElement>()
   private tabs = new Map<FilterTab, HTMLButtonElement>()
   private scroll = new Map<FilterTab, number>()
   private activeTab: FilterTab = 'items'
-  private shortcutTabs = new Map<FilterTab, HTMLButtonElement>()
-  private native = true
-  private opener?: HTMLElement
+  private mode: FilterMode = 'official'
+  private preferredMode: FilterMode = 'official'
+  private presentation: FilterPresentation = 'drawer'
   private conditionNavigation?: HTMLElement
   private conditionLinks = new Map<HTMLElement, HTMLButtonElement>()
   private conditionGroups: HTMLElement[] = []
@@ -49,8 +59,14 @@ export class MarketFilterDialog {
   private statTiers?: MarketStatTierControls
 
   constructor(private readonly options: DialogOptions) {}
-  get isOpen(): boolean { return Boolean(this.dialog?.open) }
-  contains(element: Element): boolean { return Boolean(this.dialog?.open && this.dialog.contains(element)) }
+
+  get isOpen(): boolean {
+    return this.mode === 'enhanced' && Boolean(this.root?.isConnected)
+  }
+
+  contains(element: Element): boolean {
+    return Boolean(this.isOpen && this.root?.contains(element))
+  }
 
   updateStatTiers(view: MarketStatTierView): void {
     const panel = this.panels.get('stats')
@@ -69,7 +85,8 @@ export class MarketFilterDialog {
     if (field !== 'price') return
     let target = this.basics.querySelector<HTMLElement>('.sp-market-unified-price')
     if (!target) {
-      target = document.createElement('div'); target.className = 'sp-market-unified-price'
+      target = document.createElement('div')
+      target.className = 'sp-market-unified-price'
       this.basics.querySelector('.sp-market-unified-item-filters')!.append(target)
     }
     if (target.contains(element)) return
@@ -82,7 +99,7 @@ export class MarketFilterDialog {
     if (!this.isOpen || !target) return
     for (const field of ['ilvl', 'quality']) {
       const names = labels.filter(([id]) => id === field).map(([, label]) => label.trim().toLocaleLowerCase())
-      const row = Array.from(this.dialog!.querySelectorAll<HTMLElement>('.filter-property')).find((node) =>
+      const row = Array.from(this.root!.querySelectorAll<HTMLElement>('.filter-property')).find((node) =>
         node.dataset.superpoeNumericField === field || (node.querySelector('input.minmax')
           && names.includes(node.querySelector('.filter-title')?.textContent?.trim().toLocaleLowerCase() || '')))
       if (row && !target.contains(row)) this.move(row, target)
@@ -100,9 +117,15 @@ export class MarketFilterDialog {
 
   private button(label: string, action: () => void, className = ''): HTMLButtonElement {
     const button = document.createElement('button')
-    button.type = 'button'; button.className = className; button.textContent = label
+    button.type = 'button'
+    button.className = className
+    button.textContent = label
     button.classList.add('sp-market-control')
-    button.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); action() })
+    button.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      action()
+    })
     return button
   }
 
@@ -115,8 +138,12 @@ export class MarketFilterDialog {
   }
 
   openTab(id: FilterTab): void {
-    if (!this.isOpen) this.open()
-    if (this.isOpen && id !== this.activeTab) this.selectTab(id)
+    this.scan()
+    if (!this.sources.length) return
+    if (!this.isOpen) this.setMode('enhanced', false, this.presentation)
+    if (!this.isOpen) return
+    if (id !== this.activeTab) this.selectTab(id)
+    else this.syncTabVisibility()
   }
 
   updateStatScope(view: MarketStatScopeView): void {
@@ -128,26 +155,37 @@ export class MarketFilterDialog {
       this.statScope ??= document.createElement('div')
       this.statScope.className = 'sp-market-stat-context'
       this.statScope.dataset.superpoeMarketOwned = 'true'
-      const title = document.createElement('strong'); title.textContent = view.label
-      const line = document.createElement('div'); line.className = 'sp-market-stat-context-line'; line.append(title)
+      const title = document.createElement('strong')
+      title.textContent = view.label
+      const line = document.createElement('div')
+      line.className = 'sp-market-stat-context-line'
+      line.append(title)
       if (view.canScope) {
         const toggle = this.button(view.all ? this.options.text('Show related stats', '仅看相关词缀', '僅看相關詞綴', '관련 속성만 보기')
           : this.options.text('View all stats', '查看全部词缀', '查看全部詞綴', '모든 속성 보기'), view.toggle, 'sp-market-stat-scope-toggle')
-        toggle.setAttribute('aria-pressed', String(view.all)); toggle.disabled = view.busy; line.append(toggle)
+        toggle.setAttribute('aria-pressed', String(view.all))
+        toggle.disabled = view.busy
+        line.append(toggle)
       }
       if (view.retry) line.append(this.button(this.options.text('Retry', '重试', '重試', '다시 시도'), view.retry))
       this.statScope.replaceChildren(line)
       if (view.hint) {
-        const hint = document.createElement('div'); hint.className = 'sp-market-stat-context-hint'; hint.textContent = view.hint
-        hint.setAttribute('role', 'status'); this.statScope.append(hint)
+        const hint = document.createElement('div')
+        hint.className = 'sp-market-stat-context-hint'
+        hint.textContent = view.hint
+        hint.setAttribute('role', 'status')
+        this.statScope.append(hint)
       }
       if (view.outside.length) {
-        const warning = document.createElement('div'); warning.className = 'sp-market-stat-context-warning'
+        const warning = document.createElement('div')
+        warning.className = 'sp-market-stat-context-warning'
         const message = document.createElement('span')
         message.textContent = this.options.text(`${view.outside.length} selected stats may not apply to this item.`,
           `${view.outside.length} 项已选条件可能不适用于当前物品。`, `${view.outside.length} 項已選條件可能不適用於目前物品。`, `${view.outside.length}개 선택한 속성이 현재 아이템에 적용되지 않을 수 있습니다.`)
         const clear = this.button(this.options.text('Clear these conditions', '清理这些条件', '清理這些條件', '해당 조건 제거'), view.cleanup, 'sp-market-stat-cleanup')
-        clear.disabled = view.busy; warning.append(message, clear); this.statScope.append(warning)
+        clear.disabled = view.busy
+        warning.append(message, clear)
+        this.statScope.append(warning)
       }
       panel.prepend(this.statScope)
     }
@@ -158,38 +196,41 @@ export class MarketFilterDialog {
       row.classList.toggle('sp-market-stat-outside', flagged)
       let note = row.querySelector<HTMLElement>('.sp-market-stat-outside-note')
       if (flagged && !note) {
-        note = document.createElement('small'); note.className = 'sp-market-stat-outside-note'
+        note = document.createElement('small')
+        note.className = 'sp-market-stat-outside-note'
         note.textContent = this.options.text('May not apply', '可能不适用', '可能不適用', '적용되지 않을 수 있음')
-        const label = row.querySelector('.filter-title'); if (label) label.append(note)
+        const label = row.querySelector('.filter-title')
+        if (label) label.append(note)
       } else if (!flagged) note?.remove()
     }
   }
 
   ready(): void {
+    if (!this.isOpen) return
     this.updateConditionNavigation()
-    if (!this.dialog?.hasAttribute('data-superpoe-filter-loading')) return
-    this.dialog.removeAttribute('data-superpoe-filter-loading')
-    this.dialog.setAttribute('aria-busy', 'false')
-    const body = this.dialog.querySelector<HTMLElement>(':scope > .sp-market-picker-body')
-    if (body) body.inert = false
-    this.dialog.querySelector('.sp-market-unified-loading')?.remove()
+    this.root?.removeAttribute('data-superpoe-filter-loading')
+    this.root?.setAttribute('aria-busy', 'false')
+    if (this.body) this.body.inert = false
+    if (this.loading) this.loading.hidden = true
   }
 
   private selectTab(id: FilterTab): void {
     if (id === this.activeTab) return
     this.options.switchTab()
-    const body = this.dialog!.querySelector<HTMLElement>(':scope > .sp-market-picker-body')!
-    this.scroll.set(this.activeTab, body.scrollTop)
+    if (this.body) this.scroll.set(this.activeTab, this.body.scrollTop)
     this.activeTab = id
-    for (const [key, panel] of this.panels) panel.hidden = key !== id
+    this.syncTabVisibility()
+  }
+
+  private syncTabVisibility(): void {
+    for (const [key, panel] of this.panels) panel.hidden = key !== this.activeTab
     for (const [key, tab] of this.tabs) {
-      tab.setAttribute('aria-selected', String(key === id))
-      tab.tabIndex = key === id ? 0 : -1
+      tab.setAttribute('aria-selected', String(key === this.activeTab))
+      tab.tabIndex = key === this.activeTab ? 0 : -1
     }
-    this.updateToolbarShortcuts(id)
-    if (this.conditionNavigation) this.conditionNavigation.hidden = id !== 'conditions' || !this.conditionLinks.size
+    if (this.conditionNavigation) this.conditionNavigation.hidden = this.activeTab !== 'conditions' || !this.conditionLinks.size
     this.layoutConditionGroups()
-    body.scrollTop = this.scroll.get(id) || 0
+    if (this.body) this.body.scrollTop = this.scroll.get(this.activeTab) || 0
     this.updateConditionLocation()
   }
 
@@ -208,7 +249,8 @@ export class MarketFilterDialog {
       if (groups.includes(group)) continue
       this.conditionLayoutObserver.unobserve(group)
       group.style.removeProperty('--sp-market-condition-span')
-      button.remove(); this.conditionLinks.delete(group)
+      button.remove()
+      this.conditionLinks.delete(group)
     }
     for (const [index, group] of groups.entries()) {
       const header = group.querySelector<HTMLElement>(':scope > .filter-group-header')!
@@ -221,11 +263,10 @@ export class MarketFilterDialog {
       let button = this.conditionLinks.get(group)
       if (!button) {
         button = this.button('', () => {
-          const body = this.dialog?.querySelector<HTMLElement>(':scope > .sp-market-picker-body')
-          if (!body || !group.isConnected) return
-          const padding = parseFloat(getComputedStyle(body).paddingTop) || 0
+          if (!this.body || !group.isConnected) return
+          const padding = parseFloat(getComputedStyle(this.body).paddingTop) || 0
           this.activeConditionGroup = group
-          body.scrollTop += group.getBoundingClientRect().top - body.getBoundingClientRect().top - padding
+          this.body.scrollTop += group.getBoundingClientRect().top - this.body.getBoundingClientRect().top - padding
           this.updateConditionLocation()
         }, 'sp-market-condition-link')
         this.conditionLinks.set(group, button)
@@ -238,12 +279,6 @@ export class MarketFilterDialog {
     nav.hidden = this.activeTab !== 'conditions' || !groups.length
     this.layoutConditionGroups()
     this.updateConditionLocation()
-  }
-
-  private updateToolbarShortcuts(id: FilterTab): void {
-    for (const [key, button] of this.shortcutTabs) {
-      button.setAttribute('aria-current', key === id ? 'page' : 'false')
-    }
   }
 
   private layoutConditionGroups(): void {
@@ -263,9 +298,8 @@ export class MarketFilterDialog {
   }
 
   private updateConditionLocation(): void {
-    if (this.activeTab !== 'conditions') return
-    const body = this.dialog?.querySelector<HTMLElement>(':scope > .sp-market-picker-body')
-    if (!body) return
+    if (this.activeTab !== 'conditions' || !this.body) return
+    const body = this.body
     const top = body.getBoundingClientRect().top + (parseFloat(getComputedStyle(body).paddingTop) || 0) + 2
     const positions = this.conditionGroups.map((group) => ({ group, rect: group.getBoundingClientRect() }))
     let visible = positions.filter(({ rect }) => rect.top <= top && rect.bottom > top)
@@ -288,112 +322,165 @@ export class MarketFilterDialog {
   }
 
   scan(): void {
-    if (this.isOpen) {
-      if (this.moved.some(({ node, placeholder }) => !node.isConnected || !placeholder.isConnected)) this.close(false)
-      else this.updateConditionNavigation()
-      return
-    }
     const pane = document.querySelector<HTMLElement>('.search-advanced-pane.blue')
     const left = document.querySelector<HTMLElement>('.search-left')
     const right = document.querySelector<HTMLElement>('.search-right')
     const stats = document.querySelector<HTMLElement>('.search-advanced-pane.brown')
-    if (!pane || !left || !right) { this.dispose(); return }
-    const sources = [left, right, pane, ...(stats ? [stats] : [])]
-    if (this.toolbar?.isConnected && sources.length === this.sources.length && sources.every((node, index) => node === this.sources[index])) {
-      this.setHidden(!this.native)
+    if (!pane || !left || !right) {
+      this.dispose()
       return
     }
-    this.dispose()
-    this.sources = sources
-    const toolbar = document.createElement('div')
-    toolbar.className = 'sp-market-unified-toolbar'; toolbar.dataset.superpoeMarketOwned = 'true'
-    const l = this.options.text
-    const open = this.button(l('Market filters', '集市筛选', '集市篩選', '거래소 필터'), () => this.open(), 'sp-market-unified-open')
-    open.setAttribute('aria-haspopup', 'dialog')
-    open.setAttribute('aria-expanded', 'false')
-    const shortcuts = document.createElement('nav'); shortcuts.className = 'sp-market-unified-shortcuts'
-    shortcuts.setAttribute('aria-label', l('Filter sections', '筛选分组', '篩選分組', '필터 그룹'))
-    const entries: Array<[FilterTab, string]> = [
-      ['items', l('Item search', '物品搜索', '物品搜尋', '아이템 검색')],
-      ['conditions', l('Conditions', '条件筛选', '條件篩選', '조건 필터')],
-      ['stats', l('Stats', '属性筛选', '屬性篩選', '속성 필터')],
-    ]
-    this.shortcutTabs.clear()
-    for (const [id, label] of entries) {
-      const shortcut = this.button(label, () => this.openTab(id), `sp-market-unified-shortcut sp-market-unified-shortcut-${id}`)
-      shortcut.setAttribute('aria-controls', `sp-market-panel-${id}`)
-      shortcut.setAttribute('aria-current', id === 'items' ? 'page' : 'false')
-      shortcuts.append(shortcut)
-      this.shortcutTabs.set(id, shortcut)
+    const sources = [left, right, pane, ...(stats ? [stats] : [])]
+    if (this.toolbar?.isConnected && this.root?.isConnected && sources.length === this.sources.length
+      && sources.every((node, index) => node === this.sources[index])) {
+      if (this.mode === 'enhanced') {
+        if (this.moved.some(({ node, placeholder }) => !node.isConnected || !placeholder.isConnected)) this.deactivate(false, false)
+        else this.updateConditionNavigation()
+      }
+      return
     }
-    const copy = document.createElement('div'); copy.className = 'sp-market-unified-toolbar-copy'
-    const copyTitle = document.createElement('strong'); copyTitle.textContent = l('Filter shortcuts', '集市筛选快捷入口', '集市篩選快捷入口', '거래소 필터 바로 가기')
-    const copyDetail = document.createElement('span'); copyDetail.textContent = l('Market filters · item search · conditions · stats', '集市筛选 · 物品搜索 · 条件筛选 · 属性筛选', '集市篩選 · 物品搜尋 · 條件篩選 · 屬性篩選', '거래소 필터 · 아이템 검색 · 조건 필터 · 속성 필터')
-    copy.append(copyTitle, copyDetail)
-    const entryGroup = document.createElement('div'); entryGroup.className = 'sp-market-unified-entry-group'
-    entryGroup.append(open, shortcuts)
-    toolbar.append(copy, entryGroup)
+    const preferred = this.preferredMode
+    this.disposeLayout()
+    this.sources = sources
+    this.buildToolbar(left)
+    this.buildRoot(left, Boolean(stats))
+    if (preferred === 'enhanced') this.setMode('enhanced', false, this.presentation)
+  }
+
+  private buildToolbar(left: HTMLElement): void {
+    const l = this.options.text
+    const toolbar = document.createElement('div')
+    toolbar.className = 'sp-market-unified-toolbar'
+    toolbar.dataset.superpoeMarketOwned = 'true'
+    const copy = document.createElement('div')
+    copy.className = 'sp-market-unified-toolbar-copy'
+    const copyTitle = document.createElement('strong')
+    copyTitle.textContent = l('Filter mode', '筛选模式', '篩選模式', '필터 모드')
+    this.toolbarDetail = document.createElement('span')
+    copy.append(copyTitle, this.toolbarDetail)
+    const modes = document.createElement('div')
+    modes.className = 'sp-market-unified-mode-switch'
+    modes.setAttribute('role', 'group')
+    modes.setAttribute('aria-label', l('Filter mode', '筛选模式', '篩選模式', '필터 모드'))
+    this.modeButtons.clear()
+    const entries: Array<[FilterMode, string]> = [
+      ['official', l('Official search', '官方搜索', '官方搜尋', '공식 검색')],
+      ['enhanced', l('Market enhanced', '集市增强', '集市增強', '거래소 강화')],
+    ]
+    for (const [mode, label] of entries) {
+      const button = this.button('', () => this.setMode(mode), `sp-market-unified-mode sp-market-unified-mode-${mode}`)
+      const name = document.createElement('span')
+      name.className = 'sp-market-unified-mode-label'
+      name.textContent = label
+      button.append(name)
+      button.setAttribute('aria-pressed', String(this.mode === mode))
+      modes.append(button)
+      this.modeButtons.set(mode, button)
+    }
+    toolbar.append(copy, modes)
     left.parentElement!.insertBefore(toolbar, left)
     this.toolbar = toolbar
-    this.setHidden(false)
+    this.updateModeUi()
   }
 
-  private setHidden(hidden: boolean): void {
-    this.sources.forEach((node) => node.classList.toggle('sp-market-unified-collapsed', hidden))
-    this.sources[2]?.parentElement?.classList.toggle('sp-market-unified-layout', hidden)
-  }
-
-  open(): void {
-    if (this.isOpen || !this.sources.length) return
-    this.options.beforeOpen()
-    this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-    // Native buttons and their sprite icons are scoped to #trade .search-bar.
-    // A modal still enters the top layer when kept inside the official form.
-    const host = this.sources[0].closest('.search-bar') || this.sources[0].closest('#trade') || document.body
+  private buildRoot(left: HTMLElement, hasStats: boolean): void {
     const l = this.options.text
-    const dialog = document.createElement('dialog')
-    dialog.className = 'sp-market-picker sp-market-unified'
-    dialog.dataset.superpoeMarketOwned = 'true'
-    dialog.dataset.superpoeFilterLoading = 'true'
-    dialog.setAttribute('aria-busy', 'true')
-    dialog.setAttribute('aria-labelledby', 'sp-market-unified-title')
-    const header = document.createElement('div'); header.className = 'sp-market-picker-header'
-    const titleRow = document.createElement('div'); titleRow.className = 'sp-market-picker-title'
-    const title = document.createElement('h2'); title.id = 'sp-market-unified-title'
-    title.textContent = l('Market filters', '集市筛选', '集市篩選', '거래소 필터')
-    const close = this.button('×', () => this.close())
-    close.setAttribute('aria-label', l('Close', '关闭', '關閉', '닫기'))
-    titleRow.append(title, close)
-    header.append(titleRow)
-    const tabs = document.createElement('nav'); tabs.className = 'sp-market-unified-tabs'
+    const root = document.createElement('section')
+    root.className = 'sp-market-picker sp-market-unified sp-market-unified-inline'
+    root.dataset.superpoeMarketOwned = 'true'
+    root.dataset.superpoeFilterLoading = 'true'
+    root.setAttribute('aria-busy', 'true')
+    root.setAttribute('aria-hidden', 'true')
+    root.setAttribute('aria-label', l('Market enhanced filters', '集市增强筛选', '集市增強篩選', '거래소 강화 필터'))
+    root.hidden = true
+    root.inert = true
+
+    const drawerBar = document.createElement('div')
+    drawerBar.className = 'sp-market-drawer-bar'
+    drawerBar.hidden = true
+    const drawerBack = this.button(`← ${l('Back', '返回', '返回', '뒤로')}`, () => this.close(false), 'sp-market-drawer-back')
+    drawerBack.setAttribute('aria-label', l('Back to official search', '返回官方搜索', '返回官方搜尋', '공식 검색으로 돌아가기'))
+    const drawerTitle = document.createElement('div')
+    drawerTitle.className = 'sp-market-drawer-title'
+    const drawerTitleMain = document.createElement('strong')
+    drawerTitleMain.textContent = l('Enhanced market search', '集市搜索增强', '市集搜尋增強', '거래소 검색 강화')
+    const drawerTitleHint = document.createElement('span')
+    drawerTitleHint.textContent = l('Reuses official query fields without duplicating filter state', '复用官方查询条件，不复制筛选状态', '復用官方查詢條件，不複製篩選狀態', '공식 검색 조건을 재사용하며 필터 상태를 복제하지 않습니다')
+    drawerTitle.append(drawerTitleMain, drawerTitleHint)
+    const drawerSearch = this.button(l('Search', '搜索', '搜尋', '검색'), () => this.runOfficialSearch(),
+      'sp-market-drawer-search sp-market-unified-search')
+    drawerBar.append(drawerBack, drawerTitle, drawerSearch)
+    this.drawerBar = drawerBar
+    this.drawerBack = drawerBack
+
+    const header = document.createElement('div')
+    header.className = 'sp-market-picker-header'
+    const titleRow = document.createElement('div')
+    titleRow.className = 'sp-market-picker-title'
+    const titleCopy = document.createElement('div')
+    titleCopy.className = 'sp-market-unified-inline-copy'
+    const tip = document.createElement('div')
+    tip.className = 'sp-market-unified-tip'
+    const tipLabel = document.createElement('strong')
+    tipLabel.textContent = l('Tip', '使用提示', '使用提示', '사용 팁')
+    const hint = document.createElement('span')
+    hint.textContent = l('Choose the item type or base first, then set conditions and stats. Stat options will match the selected type and base.',
+      '建议先选物品类型与底材，再设置条件筛选和属性筛选；属性选项会依据已选类型、底材自动匹配。',
+      '建議先選物品類型與基底，再設定條件篩選和屬性篩選；屬性選項會依所選類型、基底自動匹配。',
+      '아이템 유형이나 기본 아이템을 먼저 선택한 뒤 조건과 속성을 설정하세요. 속성 옵션은 선택한 유형과 기본 아이템에 맞춰 자동으로 표시됩니다.')
+    tip.append(tipLabel, hint)
+    titleCopy.append(tip)
+    titleRow.append(titleCopy)
+    const subnav = document.createElement('div')
+    subnav.className = 'sp-market-unified-subnav'
+    const tabs = document.createElement('nav')
+    tabs.className = 'sp-market-unified-tabs'
     tabs.setAttribute('role', 'tablist')
     tabs.setAttribute('aria-label', l('Filter sections', '筛选分组', '篩選分組', '필터 그룹'))
-    const subnav = document.createElement('div'); subnav.className = 'sp-market-unified-subnav'
     subnav.append(tabs)
-    header.append(subnav)
-    const body = document.createElement('div'); body.className = 'sp-market-picker-body'; body.inert = true
+    header.append(titleRow, subnav)
+
+    const body = document.createElement('div')
+    body.className = 'sp-market-picker-body'
+    body.inert = true
     body.addEventListener('scroll', () => this.updateConditionLocation(), { passive: true })
-    const conditionNavigation = document.createElement('nav'); conditionNavigation.className = 'sp-market-condition-nav'
+    this.body = body
+
+    const conditionNavigation = document.createElement('nav')
+    conditionNavigation.className = 'sp-market-condition-nav'
     conditionNavigation.setAttribute('aria-label', l('Jump to filter group', '定位筛选分组', '定位篩選分組', '필터 그룹으로 이동'))
-    conditionNavigation.hidden = true; this.conditionNavigation = conditionNavigation
-    const loading = document.createElement('div'); loading.className = 'sp-market-unified-loading'
+    conditionNavigation.hidden = true
+    this.conditionNavigation = conditionNavigation
+
+    const loading = document.createElement('div')
+    loading.className = 'sp-market-unified-loading'
     loading.setAttribute('role', 'status')
     loading.textContent = l('Loading filters…', '正在加载筛选条件…', '正在載入篩選條件…', '필터 불러오는 중…')
-    this.activeTab = 'items'
+    loading.hidden = true
+    this.loading = loading
+
+    this.panels.clear()
+    this.tabs.clear()
     const entries: Array<[FilterTab, string]> = [
       ['items', l('Item search', '物品搜索', '物品搜尋', '아이템 검색')],
       ['conditions', l('Conditions', '条件筛选', '條件篩選', '조건 필터')],
       ['stats', l('Stats', '属性筛选', '屬性篩選', '속성 필터')],
     ]
     for (const [id, label] of entries) {
-      const panel = document.createElement('section'); panel.className = 'sp-market-unified-panel'
+      const panel = document.createElement('section')
+      panel.className = 'sp-market-unified-panel'
       panel.classList.add(id === 'stats' ? 'search-advanced-items' : 'sp-market-form-enhanced')
-      panel.dataset.filterTab = id; panel.id = `sp-market-panel-${id}`
-      panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', `sp-market-tab-${id}`)
+      panel.dataset.filterTab = id
+      panel.id = `sp-market-panel-${id}`
+      panel.setAttribute('role', 'tabpanel')
+      panel.setAttribute('aria-labelledby', `sp-market-tab-${id}`)
       panel.hidden = id !== this.activeTab
       const tab = this.button('', () => this.selectTab(id))
-      tab.id = `sp-market-tab-${id}`; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', panel.id)
-      tab.setAttribute('aria-selected', String(id === this.activeTab)); tab.tabIndex = id === this.activeTab ? 0 : -1
+      tab.id = `sp-market-tab-${id}`
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-controls', panel.id)
+      tab.setAttribute('aria-selected', String(id === this.activeTab))
+      tab.tabIndex = id === this.activeTab ? 0 : -1
       tab.addEventListener('pointermove', (event) => {
         const rect = tab.getBoundingClientRect()
         tab.style.setProperty('--button-pointer-x', `${event.clientX - rect.left}px`)
@@ -403,89 +490,208 @@ export class MarketFilterDialog {
         tab.style.removeProperty('--button-pointer-x')
         tab.style.removeProperty('--button-pointer-y')
       })
-      const name = document.createElement('span'); name.textContent = label; tab.append(name)
+      const name = document.createElement('span')
+      name.textContent = label
+      tab.append(name)
       if (id !== 'items') {
-        const count = document.createElement('span'); count.className = 'sp-market-tab-count'; count.textContent = '0'
+        const count = document.createElement('span')
+        count.className = 'sp-market-tab-count'
+        count.textContent = '0'
         tab.append(count)
       }
       tab.addEventListener('keydown', (event) => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-        event.preventDefault(); event.stopPropagation()
+        event.preventDefault()
+        event.stopPropagation()
         const index = entries.findIndex(([key]) => key === id)
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? entries.length - 1
           : (index + (event.key === 'ArrowLeft' ? -1 : 1) + entries.length) % entries.length
-        const key = entries[next][0]; this.selectTab(key); this.tabs.get(key)?.focus()
+        const key = entries[next][0]
+        this.selectTab(key)
+        this.tabs.get(key)?.focus()
       })
-      this.panels.set(id, panel); this.tabs.set(id, tab); tabs.append(tab); body.append(panel)
+      this.panels.set(id, panel)
+      this.tabs.set(id, tab)
+      tabs.append(tab)
+      body.append(panel)
     }
+
     const preventConditionCollapse = (event: MouseEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent && !['Enter', ' '].includes(event.key)) return
       if (!(event.target instanceof Element)) return
-      const header = event.target.closest('.filter-group-header')
-      if (!header || !this.panels.get('conditions')?.contains(header)) return
+      const groupHeader = event.target.closest('.filter-group-header')
+      if (!groupHeader || !this.panels.get('conditions')?.contains(groupHeader)) return
       const control = event.target.closest('input, select, textarea, button, a, label')
-      if (control && control !== header && !control.matches('.toggle-btn, .filter-title')
+      if (control && control !== groupHeader && !control.matches('.toggle-btn, .filter-title')
         && (!(control instanceof HTMLLabelElement) || control.control)) return
-      event.preventDefault(); event.stopImmediatePropagation()
+      event.preventDefault()
+      event.stopImmediatePropagation()
     }
     this.panels.get('conditions')!.addEventListener('click', preventConditionCollapse, true)
     this.panels.get('conditions')!.addEventListener('keydown', preventConditionCollapse, true)
-    const basics = document.createElement('section'); basics.className = 'sp-market-unified-basics'
-    this.panels.get('items')!.append(basics)
-    this.basics = basics
-    const itemSearch = document.createElement('div'); itemSearch.className = 'sp-market-unified-item-search'
-    const itemFilters = document.createElement('div'); itemFilters.className = 'sp-market-unified-item-filters'
-    const itemDetails = document.createElement('div'); itemDetails.className = 'sp-market-unified-item-details'
+
+    const basics = document.createElement('section')
+    basics.className = 'sp-market-unified-basics'
+    const itemSearch = document.createElement('div')
+    itemSearch.className = 'sp-market-unified-item-search'
+    const itemFilters = document.createElement('div')
+    itemFilters.className = 'sp-market-unified-item-filters'
+    const itemDetails = document.createElement('div')
+    itemDetails.className = 'sp-market-unified-item-details'
     itemFilters.append(itemDetails)
     itemSearch.append(itemFilters)
     basics.append(itemSearch)
-    for (const [index, node] of this.sources.entries()) {
-      if (index === 3) {
-        const nativeStyle = getComputedStyle(node)
-        const panel = this.panels.get('stats')!
-        panel.style.font = nativeStyle.font
-        panel.style.color = nativeStyle.color
-      }
-      this.move(node, index === 0 ? itemSearch : index === 1 ? basics : this.panels.get(index === 2 ? 'conditions' : 'stats')!)
-    }
-    if (this.sources.length < 4) {
+    this.panels.get('items')!.append(basics)
+    this.basics = basics
+
+    if (!hasStats) {
       const unavailable = document.createElement('p')
       unavailable.textContent = l('Stats are unavailable on this page. Refresh and retry.', '当前页面未加载属性筛选，请刷新后重试。', '目前頁面未載入屬性篩選，請重新整理後重試。', '속성 필터를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.')
       this.panels.get('stats')!.append(unavailable)
     }
-    const footer = document.createElement('div'); footer.className = 'sp-market-picker-footer'
-    const status = document.createElement('span'); status.className = 'sp-market-picker-status'
-    status.textContent = l('Conditions apply immediately', '条件即时保存', '條件即時儲存', '조건이 즉시 저장됩니다')
-    footer.append(status, this.button(l('Done', '完成', '完成', '완료'), () => this.close(), 'sp-market-unified-done'),
-      this.button(l('Search', '搜索', '搜尋', '검색'), () => {
-        const search = document.querySelector<HTMLButtonElement>('button.search-btn')
-        this.close(false)
-        search?.click()
-      }, 'sp-market-picker-done sp-market-unified-search'))
-    dialog.append(header, conditionNavigation, loading, body, footer)
-    dialog.addEventListener('cancel', (event) => { event.preventDefault(); event.stopPropagation(); this.close() })
-    dialog.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !event.isComposing) { event.preventDefault(); event.stopImmediatePropagation(); this.close() }
-    })
-    dialog.addEventListener('input', () => this.options.changed())
-    dialog.addEventListener('change', () => this.options.changed())
-    host.append(dialog); this.dialog = dialog
-    dialog.showModal()
-    this.toolbar?.querySelector<HTMLButtonElement>('.sp-market-unified-open')?.setAttribute('aria-expanded', 'true')
-    this.updateToolbarShortcuts(this.activeTab)
-    this.statReadOnly = new MarketStatReadOnly(this.panels.get('stats')!)
-    close.focus(); this.options.changed()
+
+    const footer = document.createElement('div')
+    footer.className = 'sp-market-picker-footer'
+    const status = document.createElement('span')
+    status.className = 'sp-market-picker-status'
+    status.textContent = l('Changes apply immediately', '条件即时生效', '條件即時生效', '조건이 즉시 적용됩니다')
+    footer.append(
+      status,
+      this.button(l('Back to official search', '返回官方搜索', '返回官方搜尋', '공식 검색으로 돌아가기'),
+        () => this.setMode('official'), 'sp-market-unified-done'),
+      this.button(l('Search', '搜索', '搜尋', '검색'), () => this.runOfficialSearch(),
+        'sp-market-picker-done sp-market-unified-search'),
+    )
+    this.footer = footer
+
+    root.addEventListener('input', () => this.options.changed())
+    root.addEventListener('change', () => this.options.changed())
+    root.append(drawerBar, header, conditionNavigation, loading, body, footer)
+    left.parentElement!.insertBefore(root, left)
+    this.root = root
+    this.syncTabVisibility()
   }
 
-  close(restoreFocus = true): void {
-    if (!this.dialog) return
+  setMode(mode: FilterMode, restoreFocus = true, presentation: FilterPresentation = 'drawer'): void {
+    if (mode === 'enhanced') {
+      this.presentation = presentation
+      this.activate(restoreFocus)
+      return
+    }
+    this.deactivate(restoreFocus, true)
+  }
+
+  private activate(restoreFocus: boolean): void {
+    if (!this.sources.length) this.scan()
+    if (!this.sources.length || !this.root || !this.body || !this.basics) return
+    if (this.mode === 'enhanced') {
+      this.applyPresentation()
+      this.updateModeUi()
+      this.focusActiveControl(restoreFocus)
+      return
+    }
+    this.options.beforeOpen()
+    this.mode = 'enhanced'
+    this.preferredMode = 'enhanced'
+    this.root.hidden = false
+    this.root.inert = false
+    this.root.removeAttribute('aria-hidden')
+    this.root.setAttribute('data-superpoe-filter-active', 'true')
+    this.root.setAttribute('data-superpoe-filter-loading', 'true')
+    this.root.setAttribute('aria-busy', 'true')
+    this.body.inert = true
+    if (this.loading) this.loading.hidden = false
+    this.layoutParent = this.sources[2]?.parentElement || undefined
+    this.layoutParent?.classList.add('sp-market-unified-layout')
+    const targets: HTMLElement[] = [
+      this.basics.querySelector<HTMLElement>('.sp-market-unified-item-search')!,
+      this.basics,
+      this.panels.get('conditions')!,
+      this.panels.get('stats')!,
+    ]
+    for (const [index, node] of this.sources.entries()) {
+      if (!targets[index] || this.moved.some(({ node: moved }) => moved === node)) continue
+      this.move(node, targets[index])
+    }
+    this.statReadOnly = new MarketStatReadOnly(this.panels.get('stats')!)
+    this.applyPresentation()
+    this.syncTabVisibility()
+    this.updateModeUi()
+    this.options.changed()
+    this.focusActiveControl(restoreFocus)
+  }
+
+  private deactivate(restoreFocus: boolean, remember: boolean): void {
+    if (this.mode === 'official') {
+      if (remember) this.preferredMode = 'official'
+      this.updateModeUi()
+      return
+    }
+    if (this.body) this.scroll.set(this.activeTab, this.body.scrollTop)
+    this.mode = 'official'
+    if (remember) this.preferredMode = 'official'
     this.options.closePicker()
-    this.statTiers?.dispose(); this.statTiers = undefined
-    this.statReadOnly?.dispose(); this.statReadOnly = undefined
-    this.statScope?.remove(); this.statScope = undefined; this.statScopeSignature = ''
-    for (const row of this.panels.get('stats')?.querySelectorAll<HTMLElement>('.sp-market-stat-outside') || []) row.classList.remove('sp-market-stat-outside')
+    this.cleanupEnhanced()
+    for (const { node, placeholder } of [...this.moved].reverse()) {
+      if (placeholder.isConnected) placeholder.replaceWith(node)
+      else node.remove()
+      delete node.dataset.superpoeOfficialSource
+    }
+    this.moved = []
+    this.layoutParent?.classList.remove('sp-market-unified-layout')
+    this.layoutParent = undefined
+    if (this.root) {
+      this.root.hidden = true
+      this.root.inert = true
+      this.root.setAttribute('aria-hidden', 'true')
+      this.root.removeAttribute('data-superpoe-filter-active')
+    }
+    if (this.toolbar) this.toolbar.hidden = false
+    if (this.footer) this.footer.hidden = false
+    this.updateModeUi()
+    this.options.changed()
+    if (restoreFocus) this.modeButtons.get('official')?.focus({ preventScroll: true })
+  }
+
+  private applyPresentation(): void {
+    const drawer = this.presentation === 'drawer'
+    if (!this.root) return
+    this.root.classList.toggle('sp-market-filter-drawer', drawer)
+    this.root.dataset.superpoeFilterPresentation = this.presentation
+    this.root.setAttribute('role', drawer ? 'dialog' : 'region')
+    if (drawer) this.root.setAttribute('aria-modal', 'true')
+    else this.root.removeAttribute('aria-modal')
+    this.drawerBack?.setAttribute('aria-label', this.options.text('Back to official search', '返回官方搜索', '返回官方搜尋', '공식 검색으로 돌아가기'))
+    if (this.drawerBar) this.drawerBar.hidden = !drawer
+    if (this.footer) this.footer.hidden = drawer
+    if (this.toolbar) this.toolbar.hidden = drawer
+  }
+
+  private focusActiveControl(restoreFocus: boolean): void {
+    if (!restoreFocus) return
+    if (this.presentation !== 'inline') this.drawerBack?.focus({ preventScroll: true })
+    else this.tabs.get(this.activeTab)?.focus({ preventScroll: true })
+  }
+
+  private runOfficialSearch(): void {
+    if (this.presentation !== 'inline') this.close(false)
+    document.querySelector<HTMLButtonElement>('button.search-btn')?.click()
+  }
+
+  private cleanupEnhanced(): void {
+    this.statTiers?.dispose()
+    this.statTiers = undefined
+    this.statReadOnly?.dispose()
+    this.statReadOnly = undefined
+    this.statScope?.remove()
+    this.statScope = undefined
+    this.statScopeSignature = ''
+    for (const row of this.panels.get('stats')?.querySelectorAll<HTMLElement>('.sp-market-stat-outside') || []) {
+      row.classList.remove('sp-market-stat-outside')
+    }
     this.panels.get('stats')?.querySelectorAll('.sp-market-stat-outside-note').forEach((node) => node.remove())
-    this.conditionLayoutObserver?.disconnect(); this.conditionLayoutObserver = undefined
+    this.conditionLayoutObserver?.disconnect()
+    this.conditionLayoutObserver = undefined
     for (const group of this.conditionGroups) group.style.removeProperty('--sp-market-condition-span')
     for (const [header, attributes] of this.conditionHeaders) {
       for (const [name, value] of attributes) {
@@ -493,25 +699,76 @@ export class MarketFilterDialog {
         else header.setAttribute(name, value)
       }
     }
-    this.conditionHeaders.clear(); this.conditionLinks.clear(); this.conditionGroups = []; this.activeConditionGroup = undefined; this.conditionNavigation = undefined
-    for (const { node, placeholder } of [...this.moved].reverse()) {
-      if (placeholder.isConnected) placeholder.replaceWith(node)
-      else node.remove()
-      delete node.dataset.superpoeOfficialSource
+    for (const button of this.conditionLinks.values()) button.remove()
+    this.conditionHeaders.clear()
+    this.conditionLinks.clear()
+    this.conditionGroups = []
+    this.activeConditionGroup = undefined
+    this.conditionNavigation?.replaceChildren()
+  }
+
+  private updateModeUi(): void {
+    for (const [mode, button] of this.modeButtons) {
+      button.setAttribute('aria-pressed', String(this.mode === mode))
     }
-    this.moved = []
+    if (this.toolbar) this.toolbar.dataset.mode = this.mode
+    if (this.toolbarDetail) {
+      this.toolbarDetail.textContent = this.mode === 'enhanced'
+        ? this.options.text('Enhanced filters are open. Official query fields are still used.',
+          '增强筛选已打开，仍使用官方查询字段。', '增強篩選已開啟，仍使用官方查詢欄位。', '강화 필터가 열려 있으며 공식 검색 필드를 그대로 사용합니다.')
+        : this.options.text('Showing the original marketplace search fields.',
+          '当前显示原版集市搜索条件。', '目前顯示原版集市搜尋條件。', '기존 거래소 검색 조건을 표시합니다.')
+    }
+  }
+
+  open(presentation: FilterPresentation = 'drawer'): boolean {
+    this.presentation = presentation
+    this.scan()
+    if (!this.sources.length) return false
+    if (this.mode === 'enhanced') {
+      this.applyPresentation()
+      this.focusActiveControl(true)
+    } else {
+      this.setMode('enhanced', true, presentation)
+    }
+    return this.isOpen
+  }
+
+  close(restoreFocus = true): void {
+    this.deactivate(restoreFocus, true)
+  }
+
+  private disposeLayout(): void {
+    this.deactivate(false, false)
+    this.toolbar?.remove()
+    this.root?.remove()
+    this.toolbar = undefined
+    this.toolbarDetail = undefined
+    this.modeButtons.clear()
+    this.root = undefined
+    this.body = undefined
+    this.loading = undefined
+    this.footer = undefined
+    this.drawerBar = undefined
+    this.drawerBack = undefined
     this.basics = undefined
-    this.panels.clear(); this.tabs.clear(); this.scroll.clear()
-    this.dialog.close(); this.dialog.remove(); this.dialog = undefined
-    this.toolbar?.querySelector<HTMLButtonElement>('.sp-market-unified-open')?.setAttribute('aria-expanded', 'false')
-    this.setHidden(!this.native)
-    this.options.changed()
-    if (restoreFocus && this.opener?.isConnected) this.opener.focus()
-    this.opener = undefined
+    this.sources = []
+    this.moved = []
+    this.layoutParent = undefined
+    this.panels.clear()
+    this.tabs.clear()
+    this.conditionNavigation = undefined
+    this.conditionLinks.clear()
+    this.conditionGroups = []
+    this.activeConditionGroup = undefined
   }
 
   dispose(): void {
-    this.close(false); this.setHidden(false)
-    this.toolbar?.remove(); this.toolbar = undefined; this.sources = []; this.native = true
+    this.disposeLayout()
+    this.mode = 'official'
+    this.preferredMode = 'official'
+    this.presentation = 'drawer'
+    this.activeTab = 'items'
+    this.scroll.clear()
   }
 }

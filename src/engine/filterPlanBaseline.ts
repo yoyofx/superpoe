@@ -195,7 +195,7 @@ function parseEffects(actions: Map<string, string>): FilterEffects {
   return effects
 }
 
-/** 检查基础过滤器的显示特效：目录物品样式 + 去重后的特效预设（带来源物品的预设会随基础过滤器更新）。 */
+/** 检查基础过滤器的显示特效：目录物品样式 + 去重后的特效预设；来源物品仅用于展示与搜索。 */
 export function inspectBaseline(text: string, items: FilterPlanItem[]): FilterBaselineInspection {
   const index = filterBlocks(text)
   const styles: FilterBaselineInspection['styles'] = {}

@@ -9,12 +9,32 @@ import { desktopText, type UiLanguage } from '../uiLocale.js'
 const FRESH_MS = 10 * 60_000
 const MAX_STALE_MS = 24 * 60 * 60_000
 const MAX_RESPONSE_BYTES = 8_000_000
-const REQUEST_TIMEOUT_MS = 15_000
+const REQUEST_TIMEOUT_MS = 30_000
+const SNAPSHOT_TIMEOUT_MS = 45_000
+const REQUEST_ATTEMPTS = 2
+const RETRY_DELAY_MS = 400
+const DIRECTORY_TTL_MS = 10 * 60_000
 const CN_DIRECTORY = 'https://poecurrency.top/api/season_list?version=poe2'
 const SCOUT_DIRECTORY = 'https://api.poe2scout.com/poe2/Leagues'
 const NINJA_GEM_QUOTES = 'https://poe.ninja/poe2/api/economy/exchange/current/overview'
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
+
+class CurrencyMarketHttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+    this.name = 'CurrencyMarketHttpError'
+  }
+}
+
+function isRetryableRequestError(error: unknown): boolean {
+  if (error instanceof CurrencyMarketHttpError) return error.status >= 500 || error.status === 429
+  return error instanceof TypeError || (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError'))
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 
 function isLeagueId(value: unknown): value is string {
   return typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= 128 && !/[\x00-\x1f]/.test(value)
@@ -65,6 +85,8 @@ export class CurrencyMarketService {
   private readonly memory = new Map<string, CurrencyMarketSnapshot>()
   private readonly pending = new Map<string, Promise<CurrencyMarketSnapshot>>()
   private readonly refreshErrors = new Map<string, string>()
+  private readonly directoryCache = new Map<MarketRealm, { fetchedAt: number; entries: unknown[] }>()
+  private readonly directoryPending = new Map<MarketRealm, Promise<unknown[]>>()
 
   constructor(
     private readonly cacheDirectory: string,
@@ -91,14 +113,24 @@ export class CurrencyMarketService {
     const snapshot = this.getCached(key, realm, leagueId)
     if (!snapshot) return undefined
     const error = this.refreshErrors.get(key)
-    return { snapshot: structuredClone(snapshot), cacheStatus: !error && this.isFresh(snapshot) ? 'fresh' : 'stale', ...(error ? { error } : {}) }
+    return { snapshot: structuredClone(snapshot), cacheStatus: this.isFresh(snapshot) ? 'fresh' : 'stale', ...(error ? { error } : {}) }
   }
 
   async get(realm: MarketRealm, forceRefresh = false, leagueId?: string): Promise<CurrencyMarketState> {
     const key = this.key(realm, leagueId)
     const cached = this.getCached(key, realm, leagueId)
-    if (!forceRefresh && cached && this.isFresh(cached) && !this.refreshErrors.has(key)) {
-      return { snapshot: structuredClone(cached), cacheStatus: 'fresh' }
+    if (!forceRefresh && cached && this.isFresh(cached)) {
+      const error = this.refreshErrors.get(key)
+      if (error) {
+        void this.refresh(key, realm, leagueId).catch((cause: unknown) => {
+          this.onChanged?.({
+            snapshot: structuredClone(cached),
+            cacheStatus: 'fresh',
+            error: errorMessage(cause, this.getLanguage()),
+          })
+        })
+      }
+      return { snapshot: structuredClone(cached), cacheStatus: 'fresh', ...(error ? { error } : {}) }
     }
     if (!forceRefresh && cached) {
       void this.refresh(key, realm, leagueId).catch((error) => {
@@ -111,7 +143,11 @@ export class CurrencyMarketService {
       return { snapshot: structuredClone(snapshot), cacheStatus: 'fresh' }
     } catch (error) {
       if (cached) {
-        const state = { snapshot: structuredClone(cached), cacheStatus: 'stale', error: errorMessage(error, this.getLanguage()) } satisfies CurrencyMarketState
+        const state = {
+          snapshot: structuredClone(cached),
+          cacheStatus: this.isFresh(cached) ? 'fresh' : 'stale',
+          error: errorMessage(error, this.getLanguage()),
+        } satisfies CurrencyMarketState
         this.onChanged?.(state)
         return state
       }
@@ -144,10 +180,25 @@ export class CurrencyMarketService {
     return new Error(desktopText(this.getLanguage(), 'No verifiable quotes for this league', '此赛季暂无可验证报价', '此賽季暫無可驗證報價', '이 리그에서 확인 가능한 시세가 없습니다'))
   }
 
-  private async fetchDirectory(realm: MarketRealm): Promise<unknown[]> {
-    const directory = await this.getJson(realm === 'cn' ? CN_DIRECTORY : SCOUT_DIRECTORY)
-    if (!Array.isArray(directory)) throw new Error(desktopText(this.getLanguage(), 'Currency market returned an invalid league list', '报价源返回了无效的赛季列表', '報價來源傳回無效的賽季清單', '시세 제공처가 잘못된 리그 목록을 반환했습니다'))
-    return directory
+  private async fetchDirectory(realm: MarketRealm, bypassCache = false): Promise<unknown[]> {
+    if (!bypassCache) {
+      const cached = this.directoryCache.get(realm)
+      if (cached && Date.now() - cached.fetchedAt < DIRECTORY_TTL_MS) return cached.entries
+      const pending = this.directoryPending.get(realm)
+      if (pending) return pending
+    }
+    let request: Promise<unknown[]>
+    request = this.getJson(realm === 'cn' ? CN_DIRECTORY : SCOUT_DIRECTORY).then((directory) => {
+      if (!Array.isArray(directory)) {
+        throw new Error(desktopText(this.getLanguage(), 'Currency market returned an invalid league list', '报价源返回了无效的赛季列表', '報價來源傳回無效的賽季清單', '시세 제공처가 잘못된 리그 목록을 반환했습니다'))
+      }
+      this.directoryCache.set(realm, { fetchedAt: Date.now(), entries: directory })
+      return directory
+    }).finally(() => {
+      if (this.directoryPending.get(realm) === request) this.directoryPending.delete(realm)
+    })
+    if (!bypassCache) this.directoryPending.set(realm, request)
+    return request
   }
 
   private async fetchRealm(realm: MarketRealm, leagueId?: string): Promise<CurrencyMarketSnapshot> {
@@ -155,13 +206,13 @@ export class CurrencyMarketService {
     if (realm === 'cn') {
       const base = 'https://poecurrency.top/api/summary?version=2'
       if (!leagueId) return normalizePoecurrencySummary(await this.getJson(base), fetchedAt)
-      const seasons = await this.fetchDirectory(realm)
+      const seasons = await this.fetchDirectory(realm, true)
       const season = uniqueLeagues(seasons, isLeagueId, (value) => value).find((value) => value.toLowerCase() === leagueId.toLowerCase())
       if (!season) throw this.unavailableLeague()
       const current = seasons[0] === season
       // poecurrency.top serves the current season only when the season parameter is omitted.
       const payload = await this.getJson(current ? base : `${base}&season=${encodeURIComponent(season)}`)
-      const confirmed = await this.fetchDirectory(realm)
+      const confirmed = await this.fetchDirectory(realm, true)
       if (!uniqueLeagues(confirmed, isLeagueId, (value) => value).includes(season) || (confirmed[0] === season) !== current) throw this.unavailableLeague()
       const snapshot = normalizePoecurrencySummary(payload, fetchedAt)
       if (!snapshot.items.some(({ priceExalted }) => typeof priceExalted === 'number' && Number.isFinite(priceExalted) && priceExalted > 0)) throw this.unavailableLeague()
@@ -206,12 +257,25 @@ export class CurrencyMarketService {
     if (parsed.protocol !== 'https:' || !['poecurrency.top', 'api.poe2scout.com', 'poe.ninja'].includes(parsed.hostname)) {
       throw new Error(desktopText(this.getLanguage(), 'Currency market host is not allowed', '不允许访问该通货行情主机', '不允許存取該通貨行情主機', '허용되지 않은 통화 시세 호스트입니다'))
     }
+    const timeout = parsed.pathname.endsWith('/SnapshotPairs') ? SNAPSHOT_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+    for (let attempt = 1; attempt <= REQUEST_ATTEMPTS; attempt += 1) {
+      try {
+        return await this.getJsonOnce(url, timeout)
+      } catch (error) {
+        if (attempt >= REQUEST_ATTEMPTS || !isRetryableRequestError(error)) throw error
+        await wait(RETRY_DELAY_MS)
+      }
+    }
+    throw new Error(desktopText(this.getLanguage(), 'Currency market request failed', '行情服务请求失败', '行情服務請求失敗', '통화 시세 요청 실패'))
+  }
+
+  private async getJsonOnce(url: string, timeout: number): Promise<unknown> {
     const response = await this.fetcher(url, {
       method: 'GET',
       headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeout),
     })
-    if (!response.ok) throw new Error(`${desktopText(this.getLanguage(), 'Currency market service returned HTTP', '行情服务返回 HTTP', '行情服務傳回 HTTP', '통화 시세 서비스 HTTP 응답')} ${response.status}`)
+    if (!response.ok) throw new CurrencyMarketHttpError(response.status, `${desktopText(this.getLanguage(), 'Currency market service returned HTTP', '行情服务返回 HTTP', '行情服務傳回 HTTP', '통화 시세 서비스 HTTP 응답')} ${response.status}`)
     const contentLength = Number(response.headers.get('content-length') || 0)
     if (contentLength > MAX_RESPONSE_BYTES) throw new Error(desktopText(this.getLanguage(), 'Currency market response is too large', '行情服务响应过大', '行情服務回應過大', '통화 시세 응답이 너무 큽니다'))
     const body = await response.text()

@@ -34,6 +34,7 @@ import type {
   LibraryItemSnapshot, TradeStatResolutionSnapshot, FindBetterSearchOptions, TradeXiletradeFilters,
   PriceCheckListingView,
 } from '../src/types/market.js'
+import type { MarketFilterMutation } from '../src/types/marketFilter.js'
 import { OfficialTradeProvider, TradeReferenceDataCache, type CatalogSnapshot } from './tradeService.js'
 import { ClientLogger } from './clientLogger.js'
 import { GameWindowService } from './gameWindowService.js'
@@ -43,6 +44,7 @@ import { OpportunityOverlayController } from './opportunityOverlay.js'
 import { CurrencyMarketService } from './currencyMarket/currencyMarketService.js'
 import { LiveFilterService } from './currencyMarket/liveFilterService.js'
 import { buildFilterPlanCatalog } from '../src/engine/liveFilter.js'
+import { downloadNeverSinkFilter, loadNeverSinkCatalog, normalizeNeverSinkCatalog, type NeverSinkCatalog, type NeverSinkFetch } from '../src/engine/neverSinkCatalog.js'
 import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
 import { PriceCheckCoordinator } from './priceCheck/PriceCheckCoordinator.js'
 import { PriceCheckWindowManager } from './priceCheck/PriceCheckWindowManager.js'
@@ -556,8 +558,8 @@ function notifyLibraryChanged(): void {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('market:library-changed')
 }
 
-function validateShortString(value: unknown, name: string, max = 256): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error(`Invalid ${name}`)
+function validateShortString(value: unknown, name: string, max = 256, allowEmpty = false): string {
+  if (typeof value !== 'string' || (!allowEmpty && !value.trim()) || value.length > max) throw new Error(`Invalid ${name}`)
   return value.trim()
 }
 
@@ -1057,7 +1059,12 @@ function createWindow(): BrowserWindow {
     if (!window.isDestroyed()) window.webContents.send('market:state-changed', state)
   }, tradeCredentialStore, (language) => getMarketPageTranslation(language), () => {
     if (!window.isDestroyed()) window.webContents.send('market:escape')
-  }, clientLogger)
+  }, clientLogger, (state) => {
+    if (!window.isDestroyed()) window.webContents.send('market:filter-picker-state', state)
+  }, {
+    itemCategories: () => getMarketItemCategoryPairs(),
+    statData: (language) => getFilterStatData(language),
+  })
   communityViewManager?.dispose()
   communityViewManager = new CommunityViewManager(window, (state) => {
     if (!window.isDestroyed()) window.webContents.send('community:state-changed', state)
@@ -1493,6 +1500,13 @@ function getMarketItemCategoryPairs(): Array<[string, string]> {
   marketItemCategoryPairs = buildOfficialItemCategoryPairs(data.bases || {},
     languages.map((language) => (name: string) => getItemTranslationIndex(language).toChinese(name) || name))
   return marketItemCategoryPairs
+}
+
+function getFilterStatData(language: UiLanguage) {
+  marketStatPickerCatalog ??= new MarketStatPickerCatalog(getXiletradeDataCatalog(),
+    path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'public'), 'pob-lua', 'Data'),
+    (['zh-rCN', 'zh-rTW', 'ko-KR'] as const).map((locale) => (name: string) => getItemTranslationIndex(locale).toChinese(name) || name))
+  return marketStatPickerCatalog.getWithScopes(language)
 }
 
 const pobItemBridge = new PobItemBridge(pobLuaService, getXiletradeDataCatalog())
@@ -2823,6 +2837,10 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireMainWindowSender(event)
     marketViewManager?.deactivate()
   })
+  ipcMain.handle('market:focus-search', (event) => {
+    requireMainWindowSender(event)
+    marketViewManager?.focusMarketSearch()
+  })
   ipcMain.handle('market:set-bounds', (event, value: unknown) => {
     const bounds = validateMarketBounds(event, value)
     marketViewManager?.setBounds(bounds)
@@ -2844,8 +2862,82 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('market:page-command', (event, value: unknown) => {
     requireMainWindowSender(event)
-    if (value !== 'focus-filters' && value !== 'search' && value !== 'clear') throw new Error('Invalid market page command')
+    if (value !== 'open-filter-drawer' && value !== 'search' && value !== 'clear') {
+      throw new Error('Invalid market page command')
+    }
     marketViewManager?.sendPageCommand(value as MarketPageCommand)
+  })
+  ipcMain.handle('market:close-filter-overlays', (event) => {
+    requireMainWindowSender(event)
+    marketViewManager?.closeFilterOverlays()
+  })
+  ipcMain.handle('market:get-filter-view', (event, compact: unknown) => {
+    requireMainWindowSender(event)
+    if (!marketViewManager) throw new Error('Market browser is unavailable')
+    if (compact !== undefined && typeof compact !== 'boolean') throw new Error('Invalid market filter view mode')
+    return marketViewManager.getFilterView(compact === true)
+  })
+  ipcMain.handle('market:apply-filter-mutation', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!marketViewManager) throw new Error('Market browser is unavailable')
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid market filter mutation')
+    const mutation = value as Record<string, unknown>
+    const action = mutation.action
+    if (!['select', 'deselect', 'stat-remove', 'stat-toggle', 'native-choice', 'set-range', 'set-weight', 'set-text', 'set-toggle', 'set-select',
+      'group-toggle', 'group-remove', 'stat-group-add', 'stat-group-operator', 'stat-group-toggle', 'stat-group-remove',
+      'stat-group-range', 'prune-stats', 'ensure-instant-buyout'].includes(String(action))) {
+      throw new Error('Invalid market filter mutation')
+    }
+    if (action === 'ensure-instant-buyout') return marketViewManager.applyFilterMutation({ action: 'ensure-instant-buyout' })
+    if (action === 'stat-group-add') {
+      const key = validateShortString(mutation.key, 'market stat group option', 4_000)
+      return marketViewManager.applyFilterMutation({ action: 'stat-group-add', key })
+    }
+    if (action === 'prune-stats') {
+      if (!Array.isArray(mutation.statIds) || mutation.statIds.length > 1_000) throw new Error('Invalid market stat list')
+      const statIds = mutation.statIds.map((id) => validateShortString(id, 'market stat ID', 200))
+      return marketViewManager.applyFilterMutation({ action: 'prune-stats', statIds })
+    }
+    const token = validateShortString(mutation.token, 'market filter token', 180)
+    if (!/^sp-[A-Za-z0-9-]+$/.test(token)) throw new Error('Invalid market filter token')
+    if (action === 'select' || action === 'deselect') {
+      const key = validateShortString(mutation.key, 'market filter option', 4_000)
+      return marketViewManager.applyFilterMutation({ action, token, key })
+    }
+    if (action === 'set-range' || action === 'stat-group-range') {
+      const rangeText = (value: unknown, name: string) => {
+        if (typeof value !== 'string' || value.length > 32 || !/^(?:-?\d+(?:\.\d+)?)?$/.test(value)) throw new Error(`Invalid ${name}`)
+        return value
+      }
+      const min = rangeText(mutation.min ?? '', 'market filter minimum')
+      const max = rangeText(mutation.max ?? '', 'market filter maximum')
+      return marketViewManager.applyFilterMutation(action === 'set-range'
+        ? { action, token, min, max }
+        : { action: 'stat-group-range', token, min, max })
+    }
+    if (action === 'set-weight') {
+      const value = mutation.value ?? ''
+      if (typeof value !== 'string' || value.length > 32 || !/^(?:-?\d+(?:\.\d+)?)?$/.test(value)) {
+        throw new Error('Invalid market filter weight')
+      }
+      return marketViewManager.applyFilterMutation({ action: 'set-weight', token, value })
+    }
+    if (action === 'set-text' || action === 'set-select') {
+      const valueText = validateShortString(mutation.value ?? '', 'market filter value', 512, true)
+      return marketViewManager.applyFilterMutation(action === 'set-text'
+        ? { action: 'set-text', token, value: valueText }
+        : { action: 'set-select', token, value: valueText })
+    }
+    if (action === 'set-toggle') {
+      if (typeof mutation.checked !== 'boolean') throw new Error('Invalid market filter toggle value')
+      return marketViewManager.applyFilterMutation({ action: 'set-toggle', token, checked: mutation.checked })
+    }
+    if (action === 'stat-group-operator') {
+      const key = validateShortString(mutation.key, 'market stat group option', 4_000)
+      return marketViewManager.applyFilterMutation({ action: 'stat-group-operator', token, key })
+    }
+    return marketViewManager.applyFilterMutation({ action: action as 'stat-remove' | 'stat-toggle' | 'native-choice' | 'group-toggle'
+      | 'group-remove' | 'stat-group-toggle' | 'stat-group-remove', token })
   })
   ipcMain.handle('market:focus-listing', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -2992,60 +3084,55 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     throw new Error('无效的过滤器操作。')
   })
 
-  const fetchWithRetry = async (input: string, init?: Parameters<typeof net.fetch>[1], attempts = 3) => {
-    let last: unknown
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      try { return await net.fetch(input, init) }
-      catch (error) { last = error }
-      await new Promise((resolve) => setTimeout(resolve, 800))
-    }
-    throw last
+  const neverSinkCachePath = path.join(userDataPath, 'live-filter', 'neversink-catalog.json')
+  const NEVER_SINK_CACHE_TTL_MS = 6 * 60 * 60_000
+  const fetchNeverSink: NeverSinkFetch = (url, init) => net.fetch(url, init)
+  let neverSinkCacheLoaded = false
+  let neverSinkCatalogCache: NeverSinkCatalog | undefined
+  let neverSinkCatalogRequest: Promise<NeverSinkCatalog> | undefined
+
+  const readNeverSinkCache = () => {
+    if (neverSinkCacheLoaded) return
+    neverSinkCacheLoaded = true
+    try {
+      neverSinkCatalogCache = normalizeNeverSinkCatalog(JSON.parse(readFileSync(neverSinkCachePath, 'utf8')))
+    } catch { /* 没有缓存或缓存损坏时继续在线获取。 */ }
   }
 
-  ipcMain.handle('live-filter:neversink-list', async (event) => {
-    requireMainWindowSender(event)
-    const repo = 'NeverSinkDev/NeverSink-Filter-for-PoE2'
-    // Release 页面长期不附带 .filter 资产，且匿名 GitHub API 有小时级限流。
-    // 先尝试官方 API（带文件大小与版本号），拿不到资产时回退到仓库主页 HTML，
-    // 解析默认分支根目录的 .filter 文件（raw.githubusercontent.com 不受 API 限流影响）。
+  const writeNeverSinkCache = (catalog: NeverSinkCatalog) => {
+    if (catalog.source !== 'github' && catalog.source !== 'jsdelivr') return
+    neverSinkCatalogCache = catalog
     try {
-      const response = await fetchWithRetry(`https://api.github.com/repos/${repo}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'SuperPoE2' },
-      })
-      if (response.ok) {
-        const release = await response.json() as { tag_name?: unknown; assets?: unknown }
-        const tag = typeof release.tag_name === 'string' ? release.tag_name : ''
-        const assets = Array.isArray(release.assets)
-          ? release.assets
-              .filter((asset): asset is { name: string; size: number; browser_download_url: string } =>
-                Boolean(asset) && typeof (asset as { name?: unknown }).name === 'string'
-                  && /\.filter$/i.test((asset as { name: string }).name)
-                  && typeof (asset as { browser_download_url?: unknown }).browser_download_url === 'string'
-                  && typeof (asset as { size?: unknown }).size === 'number')
-              .map((asset) => ({ name: asset.name, size: asset.size, url: asset.browser_download_url }))
-          : []
-        if (assets.length) return { tag, assets }
-      }
-    } catch { /* 回退到仓库主页解析 */ }
-    const page = await fetchWithRetry(`https://github.com/${repo}`, { headers: { 'User-Agent': 'SuperPoE2' } })
-    if (!page.ok) throw new Error(`NeverSink 下载源不可用（HTTP ${page.status}）。`)
-    const html = await page.text()
-    const branch = /"defaultBranch":"([^"]+)"/.exec(html)?.[1] ?? 'main'
-    const assets: { name: string; size: number; url: string }[] = []
-    const seen = new Set<string>()
-    const decode = (raw: string) => { try { return JSON.parse(`"${raw}"`) as string } catch { return raw } }
-    const entry = /"name":"((?:[^"\\]|\\.)*)","path":"((?:[^"\\]|\\.)*)"(?:,"contentType":"((?:[^"\\]|\\.)*)")?/g
-    for (const match of html.matchAll(entry)) {
-      const name = decode(match[1])
-      if (!/\.filter$/i.test(name) || seen.has(name.toLowerCase())) continue
-      seen.add(name.toLowerCase())
-      const filePath = decode(match[2])
-      const segments = filePath.split('/').map((segment) => encodeURIComponent(segment).replace(/'/g, '%27'))
-      assets.push({ name, size: 0, url: `https://raw.githubusercontent.com/${repo}/${branch}/${segments.join('/')}` })
+      mkdirSync(path.dirname(neverSinkCachePath), { recursive: true })
+      writeFileSync(neverSinkCachePath, JSON.stringify(catalog), 'utf8')
+    } catch (cause) {
+      console.warn('[Live filter] Failed to cache NeverSink catalog:', cause)
     }
-    if (!assets.length) throw new Error('NeverSink 仓库中没有可用的 .filter 文件。')
-    assets.sort((a, b) => a.name.localeCompare(b.name))
-    return { tag: branch, assets }
+  }
+
+  const catalogIsFresh = (catalog: NeverSinkCatalog) => {
+    const checkedAt = catalog.checkedAt ? Date.parse(catalog.checkedAt) : Number.NaN
+    return Number.isFinite(checkedAt) && Date.now() - checkedAt >= 0 && Date.now() - checkedAt < NEVER_SINK_CACHE_TTL_MS
+  }
+
+  ipcMain.handle('live-filter:neversink-list', async (event, forceValue: unknown) => {
+    requireMainWindowSender(event)
+    readNeverSinkCache()
+    const force = forceValue === true
+    if (!force && neverSinkCatalogCache && catalogIsFresh(neverSinkCatalogCache)) {
+      return { ...neverSinkCatalogCache, source: 'cache', stale: false }
+    }
+    if (neverSinkCatalogRequest) return neverSinkCatalogRequest
+    neverSinkCatalogRequest = (async () => {
+      const catalog = await loadNeverSinkCatalog({
+        fetchImpl: fetchNeverSink,
+        cached: neverSinkCatalogCache,
+        onDiagnostic: (message) => console.warn(`[Live filter] NeverSink catalog: ${message}`),
+      })
+      writeNeverSinkCache(catalog)
+      return catalog
+    })().finally(() => { neverSinkCatalogRequest = undefined })
+    return neverSinkCatalogRequest
   })
 
   ipcMain.handle('live-filter:neversink-download', async (event, value: unknown) => {
@@ -3054,15 +3141,13 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const input = value as { url?: unknown; tag?: unknown }
     if (typeof input.url !== 'string' || typeof input.tag !== 'string') throw new Error('无效的下载参数。')
     const url = new URL(input.url)
-    if (!['https:', 'http:'].includes(url.protocol) || !/^(?:[\w.-]+\.)?github(?:usercontent)?\.com$/i.test(url.hostname)) throw new Error('下载来源无效。')
     let baseName = path.basename(url.pathname)
     try { baseName = decodeURIComponent(baseName) } catch { /* 保留原始编码 */ }
-    const name = baseName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim()
+    const name = baseName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 180)
     if (!name.toLowerCase().endsWith('.filter')) throw new Error('只能下载 .filter 文件。')
     const safeTag = input.tag.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim().slice(0, 64) || 'latest'
-    const response = await fetchWithRetry(url.toString())
-    if (!response.ok) throw new Error(`下载失败（HTTP ${response.status}）。`)
-    const buffer = Buffer.from(await response.arrayBuffer())
+    const downloaded = await downloadNeverSinkFilter(fetchNeverSink, input.url)
+    const buffer = Buffer.from(downloaded.bytes)
     if (!buffer.length || buffer.length > 16 * 1024 * 1024) throw new Error('下载文件为空或超过 16 MB。')
     const dir = path.join(userDataPath, 'live-filter', 'downloads')
     mkdirSync(dir, { recursive: true })
@@ -3223,10 +3308,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('market-filter-picker:stats', (event, language: unknown) => {
     if (!marketViewManager?.getRealmForSender(event.sender) || !isUiLanguage(language)) throw new Error('Invalid market sender or language')
-    marketStatPickerCatalog ??= new MarketStatPickerCatalog(getXiletradeDataCatalog(),
-      path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'public'), 'pob-lua', 'Data'),
-      (['zh-rCN', 'zh-rTW', 'ko-KR'] as const).map((locale) => (name: string) => getItemTranslationIndex(locale).toChinese(name) || name))
-    return marketStatPickerCatalog.getWithScopes(language)
+    return getFilterStatData(language)
   })
   ipcMain.on('market-monitor:state', (event, value: unknown) => {
     const realm = marketViewManager?.getRealmForSender(event.sender)

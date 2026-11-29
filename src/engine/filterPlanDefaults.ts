@@ -1,24 +1,24 @@
 import type { FilterEffects, FilterPlan, FilterPlanItem, FilterPlanRule, FilterPriceUnit } from '../types/filterPlan.js'
 
-/** 与参考项目一致的四个默认价格档：按来源物品继承基础过滤器的显示特效。 */
+/** 四个默认价格档固定使用对应货币的经典显示特效，不随基础过滤器变化。 */
 const tiers = [
-  { id: 'default-exalted', name: '崇高石价格档', unit: 'exalted', max: 'chaos', source: 'Currency:exalted' },
-  { id: 'default-chaos', name: '混沌石价格档', unit: 'chaos', max: 'annulment', source: 'Currency:chaos' },
-  { id: 'default-annulment', name: '剥离石价格档', unit: 'annulment', max: 'divine', source: 'Currency:annul' },
-  { id: 'default-divine', name: '神圣石价格档', unit: 'divine', max: undefined, source: 'Currency:divine' },
+  { id: 'default-exalted', name: '崇高石价格档', unit: 'exalted', max: 'chaos' },
+  { id: 'default-chaos', name: '混沌石价格档', unit: 'chaos', max: 'annulment' },
+  { id: 'default-annulment', name: '剥离石价格档', unit: 'annulment', max: 'divine' },
+  { id: 'default-divine', name: '神圣石价格档', unit: 'divine', max: undefined },
 ] as const
 
 export function createFilterRule(id: string, name: string): FilterPlanRule {
   return { id, name, enabled: true, hidden: false, items: { enabled: false, ids: [] }, price: { enabled: false }, drop: {}, effects: {} }
 }
 
-/** 新建方案的默认规则：四个价格档，每档匹配整个通货目录，样式跟随对应货币在基础过滤器里的特效。 */
+/** 新建方案的默认规则：四个价格档，每档匹配整个通货目录并使用固定特效。 */
 export function defaultFilterPlan(catalog?: readonly FilterPlanItem[]): FilterPlan {
   const selected = (catalog ?? [])
     .filter((item) => item.gemLevel === undefined && !item.ambiguous && !item.members)
     .map((item) => item.id)
   return {
-    rules: tiers.map((tier) => ({
+    rules: tiers.map((tier, index) => ({
       ...createFilterRule(tier.id, tier.name),
       items: { enabled: selected.length > 0, ids: [...selected] },
       price: {
@@ -26,14 +26,14 @@ export function defaultFilterPlan(catalog?: readonly FilterPlanItem[]): FilterPl
         min: { value: 1, unit: tier.unit },
         ...(tier.max !== undefined ? { max: { value: 1, unit: tier.max as FilterPriceUnit } } : {}),
       },
-      inheritFrom: tier.source,
+      effects: structuredClone(defaultEffects[index]),
     })),
     excluded: [], standalone: false,
   }
 }
 
 /** 旧版默认方案的四个固定特效（英文规则名、无物品选择、写死样式）。用于识别并升级存量默认方案。 */
-const legacyStyles: FilterEffects[] = [
+const defaultEffects: FilterEffects[] = [
   { beam: { color: 'White' }, icon: { size: 1, color: 'Yellow', shape: 'Circle' }, fontSize: 42, text: [0, 0, 0, 255], border: [0, 0, 0, 255], background: [245, 139, 87, 255], sound: { id: 2, volume: 300 } },
   { beam: { color: 'Yellow' }, icon: { size: 1, color: 'Yellow', shape: 'Circle' }, fontSize: 42, text: [0, 0, 0, 255], border: [0, 0, 0, 255], background: [245, 105, 90, 255], sound: { id: 2, volume: 300 } },
   { beam: { color: 'Red' }, icon: { size: 0, color: 'Red', shape: 'Circle' }, fontSize: 45, text: [255, 255, 255, 255], border: [255, 255, 255, 255], background: [245, 105, 90, 255], sound: { id: 1, volume: 300 } },
@@ -53,6 +53,6 @@ export function isLegacyDefaultPlan(plan: FilterPlan | undefined): boolean {
     !rule.items.enabled && rule.items.ids.length === 0 &&
     rule.price.enabled && rule.price.min?.value === 1 && rule.price.min?.unit === legacyUnits[index] &&
     (index < 3 ? rule.price.max?.value === 1 && rule.price.max?.unit === legacyUnits[index + 1] : rule.price.max === undefined) &&
-    rule.inheritFrom === undefined && Object.keys(rule.drop).length === 0 && rule.rarity === undefined &&
-    JSON.stringify(rule.effects) === JSON.stringify(legacyStyles[index]))
+    Object.keys(rule.drop).length === 0 && rule.rarity === undefined &&
+    JSON.stringify(rule.effects) === JSON.stringify(defaultEffects[index]))
 }

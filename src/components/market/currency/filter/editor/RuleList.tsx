@@ -7,18 +7,37 @@ import { Button, IconButton } from '../shared/ui'
 
 export function ruleSummary(rule: FilterPlanRule, l: (en: string, cn: string, tw?: string) => string): string {
   const parts: string[] = []
+  const unitLabel = (unit: string) => unit === 'exalted'
+    ? l('Exalted', '崇高石', '崇高石')
+    : unit === 'divine'
+      ? l('Divine', '神圣石', '神聖石')
+      : unit === 'chaos'
+        ? l('Chaos', '混沌石', '混沌石')
+        : l('Annulment', '剥离石', '剝離石')
   if (rule.items.enabled && rule.items.ids.length) parts.push(l(`${rule.items.ids.length} items`, `${rule.items.ids.length} 项物品`, `${rule.items.ids.length} 項物品`))
   if (rule.price.enabled && (rule.price.min || rule.price.max)) {
-    const min = rule.price.min ? `≥ ${rule.price.min.value} ${rule.price.min.unit}` : ''
-    const max = rule.price.max ? `< ${rule.price.max.value} ${rule.price.max.unit}` : ''
+    const min = rule.price.min ? `≥ ${rule.price.min.value} ${unitLabel(rule.price.min.unit)}` : ''
+    const max = rule.price.max ? `< ${rule.price.max.value} ${unitLabel(rule.price.max.unit)}` : ''
     parts.push([l('Item price', '单件价格', '單件價格'), min, max].filter(Boolean).join(' '))
   }
   for (const [key, label] of [['stackSize', '堆叠数量'], ['itemLevel', '物品等级'], ['sockets', '插槽数'], ['unidentifiedTier', '未鉴定阶级']] as const) {
     const condition = rule.drop[key]
     if (condition?.enabled) parts.push(`${label} ${condition.clauses.map((clause) => `${clause.op} ${clause.value}`).join(' ')}`)
   }
-  if (rule.rarity?.enabled) parts.push(rule.rarity.value)
-  return parts.join(' · ') || l('Choose match conditions', '选择匹配条件', '選擇符合條件')
+  if (rule.rarity?.enabled) {
+    parts.push(rule.rarity.value === 'Normal'
+      ? l('Normal', '普通', '普通')
+      : rule.rarity.value === 'Magic'
+        ? l('Magic', '魔法', '魔法')
+        : rule.rarity.value === 'Rare'
+          ? l('Rare', '稀有', '稀有')
+          : l('Unique', '传奇', '傳奇'))
+  }
+  if (!parts.length) parts.push(l('Choose match conditions', '选择匹配条件', '選擇符合條件'))
+  const action = !rule.enabled
+    ? l('Disabled', '已停用', '已停用')
+    : rule.hidden ? l('Hide', '隐藏', '隱藏') : l('Show', '显示', '顯示')
+  return [action, ...parts].join(' · ')
 }
 
 export function RuleList() {

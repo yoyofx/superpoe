@@ -1,69 +1,98 @@
 export const MARKET_FILTER_PICKER_STYLE = `
   /* Reset page-owned button chrome before applying the dialog's own styles. */
-  dialog.sp-market-picker .sp-market-control, .sp-market-unified-toolbar .sp-market-control {
+  dialog.sp-market-picker .sp-market-control, .sp-market-unified-inline .sp-market-control,
+  .sp-market-unified-toolbar .sp-market-control {
     appearance: none; position: relative; inset: auto; float: none; height: auto; min-width: 0;
     text-shadow: none; filter: none;
   }
   dialog.sp-market-picker .sp-market-control::before, dialog.sp-market-picker .sp-market-control::after,
+  .sp-market-unified-inline .sp-market-control::before, .sp-market-unified-inline .sp-market-control::after,
   .sp-market-unified-toolbar .sp-market-control::before, .sp-market-unified-toolbar .sp-market-control::after {
     content: none; display: none;
   }
   .sp-market-unified[data-superpoe-filter-loading] > .sp-market-picker-body { visibility: hidden; }
-  .sp-market-unified-loading { position: absolute; inset: 45% 20px auto; text-align: center; color: #d7c08d; }
+  .sp-market-unified-loading { display: none; position: absolute; inset: 45% 20px auto; text-align: center; color: #d7c08d; }
+  .sp-market-unified[data-superpoe-filter-loading] .sp-market-unified-loading { display: block; }
   .sp-market-unified-collapsed { display: none !important; }
   .search-advanced-items.sp-market-unified-layout { display: block !important; }
   .search-advanced-items.sp-market-unified-layout > .search-advanced-pane.brown { width: 100% !important; float: none !important; }
-  .sp-market-unified-toolbar { --sp-market-entry-width: 132px; --sp-market-entry-height: 42px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 10px 0; }
+  .sp-market-unified-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: 100%; padding: 8px 0 10px; }
   .sp-market-unified-toolbar-copy { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; padding: 0 4px; color: #aaa39a; }
   .sp-market-unified-toolbar-copy strong { color: #e0c98e; font-size: 13px; font-weight: 600; }
   .sp-market-unified-toolbar-copy span { color: #898478; font-size: 12px; }
-  .sp-market-unified-entry-group { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; align-items: stretch; overflow-x: auto; border: 1px solid #62563f; border-left: 3px solid #b18a4c; border-radius: 4px;
-    background: linear-gradient(180deg, rgba(31, 26, 18, .88), rgba(9, 11, 10, .94)); box-shadow: inset 0 1px rgba(255, 230, 166, .08);
-    animation: sp-market-entry-group-breathe 4.6s ease-in-out infinite; }
-  .sp-market-unified-toolbar button { box-sizing: border-box; font-family: inherit; font-size: 14px; line-height: 1.5; padding: 8px 16px; cursor: pointer; color: #ffe0a1;
-    background: linear-gradient(110deg, #49391f, #10120f); border: 1px solid #a38d6d; border-radius: 3px; }
-  .sp-market-unified-toolbar .sp-market-unified-open,
-  .sp-market-unified-toolbar .sp-market-unified-shortcut { width: var(--sp-market-entry-width); min-width: var(--sp-market-entry-width); height: var(--sp-market-entry-height); min-height: var(--sp-market-entry-height); }
-  .sp-market-unified-entry-group > .sp-market-unified-open { flex: 0 0 var(--sp-market-entry-width); border: 0; border-radius: 0; }
-  .sp-market-unified-entry-group > .sp-market-unified-open:hover:not(:disabled),
-  .sp-market-unified-entry-group > .sp-market-unified-open:active:not(:disabled) { transform: none; }
-  .sp-market-unified-entry-group > .sp-market-unified-shortcuts { flex: 0 0 auto; min-width: 0; display: grid; grid-template-columns: repeat(3, var(--sp-market-entry-width)); gap: 0; border-left: 1px solid #62563f; }
-  .sp-market-unified-toolbar .sp-market-unified-shortcut { padding: 8px 16px; border: 0; border-left: 1px solid rgba(98, 86, 63, .72); border-radius: 0; background-color: rgba(13, 15, 13, .58);
-    background-image: linear-gradient(105deg, transparent 30%, rgba(255, 226, 150, .42) 49%, transparent 68%), linear-gradient(180deg, rgba(35, 31, 22, .8), rgba(13, 15, 13, .58));
-    background-size: 230% 100%, 100% 100%; background-position: 115% 0, 0 0; background-repeat: no-repeat; color: #aaa39a; font-size: 14px; white-space: nowrap; }
-  .sp-market-unified-toolbar .sp-market-unified-shortcut:first-child { border-left: 0; }
-  .sp-market-unified-entry-group > .sp-market-unified-shortcuts > .sp-market-unified-shortcut { animation: sp-market-entry-segment-glow 4.8s ease-in-out infinite, sp-market-entry-segment-sheen 4.8s ease-in-out infinite; }
-  .sp-market-unified-entry-group > .sp-market-unified-shortcuts > .sp-market-unified-shortcut:nth-child(2) { animation-delay: .8s; }
-  .sp-market-unified-entry-group > .sp-market-unified-shortcuts > .sp-market-unified-shortcut:nth-child(3) { animation-delay: 1.6s; }
-  .sp-market-unified-toolbar .sp-market-unified-shortcut:hover { border-color: #806843; background-color: rgba(190, 158, 87, .1); color: #f0d0a0; }
-  .sp-market-unified-toolbar .sp-market-unified-shortcut[aria-current="page"] { border-color: #806843; background-color: rgba(72, 56, 31, .62);
-    background-image: linear-gradient(105deg, transparent 30%, rgba(255, 239, 184, .5) 49%, transparent 68%), linear-gradient(180deg, rgba(72, 56, 31, .62), rgba(24, 19, 13, .56));
-    background-size: 230% 100%, 100% 100%; background-position: 115% 0, 0 0; background-repeat: no-repeat; color: #e0c98e;
-    box-shadow: inset 0 -2px #c39b4d, 0 0 10px rgba(195, 155, 77, .08); }
-  .sp-market-unified-toolbar .sp-market-unified-open { isolation: isolate; overflow: hidden; border-color: #c39b4d;
-    background-image: linear-gradient(105deg, transparent 34%, rgba(255, 226, 150, .34) 48%, transparent 62%), linear-gradient(110deg, #49391f, #10120f);
-    background-size: 220% 100%, 100% 100%; background-position: 100% 0, 0 0; background-repeat: no-repeat;
-    box-shadow: 0 0 0 rgba(211, 164, 74, 0), inset 0 1px rgba(255, 235, 178, .12);
-    animation: sp-market-filter-breathe 3.8s ease-in-out infinite, sp-market-filter-sheen 4.8s ease-in-out infinite; }
-  .sp-market-unified-toolbar .sp-market-unified-open:hover:not(:disabled) { color: #fff0bf; border-color: #f0c96c;
-    box-shadow: 0 0 18px rgba(211, 164, 74, .28), inset 0 1px rgba(255, 239, 184, .22); transform: none; }
-  .sp-market-unified-toolbar .sp-market-unified-open:active:not(:disabled) { transform: none; box-shadow: 0 0 8px rgba(211, 164, 74, .2); }
-  .sp-market-unified-toolbar .sp-market-unified-open:disabled { animation: none; }
+  .sp-market-unified-mode-switch { display: inline-flex; flex: 0 0 auto; overflow: hidden; border: 1px solid #4e493d; border-radius: 5px; background: #0b0d0c; }
+  .sp-market-unified-toolbar .sp-market-unified-mode { appearance: none; box-sizing: border-box; min-height: 34px; margin: 0; padding: 6px 16px; border: 0; border-left: 1px solid #3d3a32;
+    border-radius: 0; color: #9d978a; background: transparent; box-shadow: none; font-family: inherit; font-size: 13px; line-height: 1.4; cursor: pointer;
+    overflow: hidden; isolation: isolate; }
+  .sp-market-unified-toolbar .sp-market-unified-mode:first-child { border-left: 0; }
+  .sp-market-unified-toolbar .sp-market-unified-mode:hover:not(:disabled) { color: #e0c98e; background: #1a1b16; }
+  .sp-market-unified-toolbar .sp-market-unified-mode[aria-pressed="true"] { color: #ffe0a1;
+    background: linear-gradient(100deg, #2a2418 0%, #40331e 50%, #2a2418 100%); box-shadow: inset 0 -2px #c39b4d; }
+  .sp-market-unified-toolbar .sp-market-unified-mode-label { position: relative; z-index: 1; }
+  .sp-market-unified-toolbar .sp-market-unified-mode-enhanced::after {
+    content: ''; display: block; position: absolute; z-index: 0; top: -35%; bottom: -35%; left: 0; width: 34%; pointer-events: none;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 239, 192, .12) 22%, rgba(255, 241, 201, .62) 50%, rgba(255, 239, 192, .12) 78%, transparent 100%);
+    filter: blur(.2px); transform: translateX(-145%) skewX(-18deg); animation: sp-market-mode-shimmer 4.2s ease-in-out infinite;
+    --sp-market-mode-shimmer-opacity: .62;
+  }
+  .sp-market-unified-toolbar .sp-market-unified-mode-enhanced[aria-pressed="true"]::after { --sp-market-mode-shimmer-opacity: .92; }
+  .sp-market-unified-toolbar .sp-market-unified-mode:active:not(:disabled) { transform: none; }
   .sp-market-unified-toolbar .sp-market-filter-native { color: #aaa39a; font-size: 11px; border-color: transparent; background: transparent; }
   .sp-market-unified-toolbar button:focus-visible { outline: 2px solid #ffe0a1; outline-offset: 2px; }
-  @keyframes sp-market-entry-group-breathe {
-    0%, 100% { box-shadow: inset 0 1px rgba(255, 230, 166, .08), 0 0 0 rgba(211, 164, 74, 0); }
-    50% { box-shadow: inset 0 1px rgba(255, 230, 166, .16), 0 0 16px rgba(211, 164, 74, .2); }
+  .sp-market-unified-inline { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; min-width: 0; margin: 0 0 14px;
+    border: 1px solid #4e493d; border-radius: 5px; background: #0b0d0c; overflow: hidden; }
+  .sp-market-unified-inline[hidden] { display: none !important; }
+  .sp-market-unified-toolbar[hidden], .sp-market-picker-footer[hidden], .sp-market-drawer-bar[hidden] { display: none !important; }
+  .sp-market-unified-inline.sp-market-filter-drawer {
+    position: fixed; top: 12px; right: 12px; bottom: 12px; left: 12px; z-index: 2147483000;
+    width: auto; height: auto; max-width: 1120px; margin: 0 auto; border-color: #7d6a4c; border-top: 2px solid #d0a85d;
+    border-radius: 7px; background: linear-gradient(160deg, #151610, #090b0c 68%);
+    box-shadow: 0 0 0 100vmax rgba(3, 5, 4, .62), 0 24px 80px rgba(0, 0, 0, .88), 0 0 28px rgba(208, 168, 93, .16);
+    isolation: isolate;
   }
-  @keyframes sp-market-entry-segment-glow {
-    0%, 100% { filter: brightness(1); }
-    50% { filter: brightness(1.08); }
+  .sp-market-drawer-bar {
+    position: relative; z-index: 4; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 28px;
+    padding: 10px 14px; border-bottom: 1px solid #62563f;
+    background: linear-gradient(105deg, rgba(45, 38, 25, .98), rgba(13, 15, 13, .99) 52%, rgba(32, 27, 18, .98));
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .28), inset 0 -1px rgba(255, 224, 161, .05);
   }
-  @keyframes sp-market-entry-segment-sheen {
-    0%, 28% { background-position: 115% 0, 0 0; }
-    52% { background-position: 0 0, 0 0; }
-    76%, 100% { background-position: -115% 0, 0 0; }
+  .sp-market-filter-drawer .sp-market-drawer-back {
+    min-height: 38px; padding: 6px 13px; border-color: #5e5749; color: #c8bda6; background: rgba(10, 12, 10, .52);
+    box-shadow: none; font-size: 13px; white-space: nowrap;
   }
+  .sp-market-filter-drawer .sp-market-drawer-back:hover { border-color: #b69b67; color: #ffe0a1; background: rgba(53, 43, 25, .5); }
+  .sp-market-drawer-title { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+  .sp-market-drawer-title strong { color: #ffe0a1; font: 600 16px/1.4 Georgia, 'Microsoft YaHei', serif; letter-spacing: .03em; }
+  .sp-market-drawer-title span { color: #aaa39a; font-size: 11px; line-height: 1.4; }
+  .sp-market-filter-drawer .sp-market-drawer-search {
+    min-height: 38px; padding: 6px 24px; border-color: #e0b85f; color: #1d1608;
+    background: linear-gradient(180deg, #f0cf86, #bf8f3d); box-shadow: inset 0 1px rgba(255, 247, 215, .6), 0 0 14px rgba(208, 168, 93, .22);
+    font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  .sp-market-filter-drawer .sp-market-drawer-search:hover { border-color: #ffe0a1; color: #120d04; background: linear-gradient(180deg, #ffe1a1, #d0a34e); }
+  .sp-market-filter-drawer > .sp-market-picker-header { padding: 12px 18px 0; background: #10120f; }
+  .sp-market-filter-drawer .sp-market-unified-subnav { margin-top: 9px; }
+  .sp-market-filter-drawer > .sp-market-picker-body {
+    min-height: 0; max-height: none; padding: 14px 18px; overscroll-behavior-y: auto;
+  }
+  .sp-market-filter-drawer .sp-market-unified-loading { inset: 47% 18px auto; }
+  .sp-market-unified-inline > .sp-market-picker-header { flex: none; padding: 10px 18px 0; border-bottom: 0; background: #10120f; }
+  .sp-market-unified-inline-copy { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .sp-market-unified-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; padding: 7px 11px;
+    border: 1px solid rgba(198, 167, 101, .42); border-left: 3px solid #d9b761; border-radius: 4px;
+    background: linear-gradient(90deg, rgba(86, 65, 25, .62), rgba(38, 35, 27, .72));
+    box-shadow: inset 0 1px rgba(255, 225, 151, .07); }
+  .sp-market-unified-tip strong { flex: none; color: #ffd98a; font-size: 12px; font-weight: 700; letter-spacing: .04em;
+    text-shadow: 0 0 10px rgba(255, 205, 105, .18); }
+  .sp-market-unified-tip span { color: #f1e7d2; font-size: 13px; font-weight: 500; line-height: 1.55; }
+  .sp-market-unified-inline .sp-market-unified-subnav { margin: 10px 0 0; padding: 5px; border: 1px solid #3d3a32; border-top: 1px solid #62563f;
+    border-radius: 4px; background: #0c0e0d; box-shadow: none; }
+  .sp-market-unified-inline > .sp-market-picker-body { flex: 1 1 auto; min-height: 340px; max-height: min(72vh, 900px); padding: 14px 18px;
+    background: #0c0e0d; overscroll-behavior-y: auto; }
+  .sp-market-unified-inline > .sp-market-picker-footer { flex: none; padding: 10px 18px; background: #10120f; }
+  .sp-market-unified-inline .sp-market-condition-nav { padding: 8px 18px; background: #0e100f; }
+  .sp-market-unified-inline .sp-market-unified-loading { inset: 42% 18px auto; }
+  .sp-market-unified-inline .sp-market-picker-footer .sp-market-unified-done { color: #b7b0a1; border-color: #4e493d; background: transparent; }
   dialog.sp-market-picker.sp-market-unified { width: min(1160px, calc(100vw - 32px)); height: min(900px, 90vh); max-height: 90vh; }
   .sp-market-unified .sp-market-form-enhanced, .sp-market-unified .sp-market-form-enhanced *,
   .sp-market-unified .sp-market-form-enhanced *::before, .sp-market-unified .sp-market-form-enhanced *::after { box-sizing: border-box; }
@@ -112,7 +141,7 @@ export const MARKET_FILTER_PICKER_STYLE = `
   .sp-market-unified-item-search > .search-left, .sp-market-unified-item-filters { width: 100%; }
   .sp-market-unified .search-left > .sp-market-item-search { display: flex; flex-direction: column; flex: 1; }
   .sp-market-item-search > :not(.sp-market-item-results) { flex-shrink: 0; }
-  .sp-market-item-results { flex: 1 1 100px; height: 100px; min-height: 100px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 8px 3px 3px; }
+  .sp-market-item-results { flex: 1 1 190px; min-height: 190px; overflow-y: auto; overscroll-behavior-y: auto; scrollbar-width: thin; padding: 8px 3px 3px; }
   .sp-market-item-selected { color: #ffe0a1; font-size: 12px; margin-top: 8px; overflow-wrap: anywhere; }
   .sp-market-item-selected:empty { display: none; }
   .sp-market-item-search .sp-market-picker-scope { display: none; }
@@ -218,6 +247,12 @@ export const MARKET_FILTER_PICKER_STYLE = `
     .sp-market-unified [data-filter-tab="conditions"] > .search-advanced-pane.blue > .filter-group { grid-row-end: auto; }
   }
   @media (max-width: 700px) {
+    .sp-market-unified-inline.sp-market-filter-drawer { top: 0; right: 0; bottom: 0; left: 0; max-width: none; margin: 0; border-width: 0; border-top-width: 2px; border-radius: 0; box-shadow: none; }
+    .sp-market-drawer-bar { gap: 10px; padding: 8px 10px; }
+    .sp-market-drawer-title span { display: none; }
+    .sp-market-filter-drawer .sp-market-drawer-search { padding-left: 16px; padding-right: 16px; }
+    .sp-market-filter-drawer > .sp-market-picker-header { padding: 10px 12px 0; }
+    .sp-market-filter-drawer > .sp-market-picker-body { padding: 12px; }
     .sp-market-unified .sp-market-form-enhanced .filter-property { flex-wrap: wrap; gap: 6px; }
     .sp-market-unified .sp-market-form-enhanced .filter-property > .filter-body { flex-wrap: wrap; }
     .sp-market-unified .sp-market-form-enhanced .filter-property .filter-title { flex-basis: 100%; width: 100% !important; }
@@ -263,10 +298,15 @@ export const MARKET_FILTER_PICKER_STYLE = `
     52% { background-position: 0 0, 0 0; }
     68%, 100% { background-position: -100% 0, 0 0; }
   }
+  @keyframes sp-market-mode-shimmer {
+    0%, 44% { opacity: 0; transform: translateX(-145%) skewX(-18deg); }
+    52% { opacity: var(--sp-market-mode-shimmer-opacity, .8); }
+    76% { opacity: var(--sp-market-mode-shimmer-opacity, .8); transform: translateX(390%) skewX(-18deg); }
+    84%, 100% { opacity: 0; transform: translateX(390%) skewX(-18deg); }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .sp-market-unified-entry-group,
-    .sp-market-unified-entry-group > .sp-market-unified-shortcuts > .sp-market-unified-shortcut { animation: none; }
-    .sp-market-unified-toolbar .sp-market-unified-open { animation: none; }
+    .sp-market-unified-toolbar .sp-market-unified-mode { transition: none; }
+    .sp-market-unified-toolbar .sp-market-unified-mode-enhanced::after { animation: none; opacity: 0; }
   }
   dialog.sp-market-picker {
     position: fixed; inset: 0;
@@ -400,9 +440,11 @@ export const MARKET_FILTER_PICKER_STYLE = `
   .sp-market-picker-notice { color: #e7a596; padding: 10px 0; }
   .sp-market-picker-grid:empty { display: none; }
   @media (max-width: 540px) {
-    .sp-market-unified-toolbar { --sp-market-entry-width: 112px; --sp-market-entry-height: 40px; }
-    .sp-market-unified-entry-group > .sp-market-unified-shortcuts { grid-template-columns: repeat(3, minmax(0, var(--sp-market-entry-width))); }
-    .sp-market-unified-toolbar .sp-market-unified-shortcut { padding-left: 8px; padding-right: 8px; }
+    .sp-market-unified-toolbar { align-items: stretch; }
+    .sp-market-unified-toolbar-copy { flex-basis: 100%; }
+    .sp-market-unified-mode-switch { width: 100%; }
+    .sp-market-unified-toolbar .sp-market-unified-mode { flex: 1; }
+    .sp-market-unified-inline > .sp-market-picker-body { min-height: 280px; }
     .sp-market-stat-columns { grid-template-columns: minmax(0, 1fr); }
     .sp-market-picker .sp-market-unified-tabs > button { flex: 1; min-width: 0; gap: 4px; padding: 0 6px; font-size: 13px; }
     .sp-market-picker-header, .sp-market-picker-body, .sp-market-picker-footer, .sp-market-condition-nav { padding-left: 12px; padding-right: 12px; }

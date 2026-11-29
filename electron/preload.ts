@@ -125,11 +125,18 @@ contextBridge.exposeInMainWorld('pob2TryOn', {
 contextBridge.exposeInMainWorld('pob2Market', {
   activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:activate', bounds),
   deactivate: () => ipcRenderer.invoke('market:deactivate'),
+  focusSearch: () => ipcRenderer.invoke('market:focus-search'),
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:set-bounds', bounds),
   navigate: (command: import('../src/types/market.js').MarketNavigationCommand) => ipcRenderer.invoke('market:navigate', command),
   login: () => ipcRenderer.invoke('market:login'),
   openExternal: () => ipcRenderer.invoke('market:open-external'),
-  marketPageCommand: (command: 'focus-filters' | 'search' | 'clear') => ipcRenderer.invoke('market:page-command', command) as Promise<void>,
+  marketPageCommand: (command: import('../src/types/market.js').MarketPageCommand) =>
+    ipcRenderer.invoke('market:page-command', command) as Promise<void>,
+  closeFilterOverlays: () => ipcRenderer.invoke('market:close-filter-overlays') as Promise<void>,
+  getFilterView: (compact = false) => ipcRenderer.invoke('market:get-filter-view', compact) as
+    Promise<import('../src/types/marketFilter.js').MarketFilterView>,
+  applyFilterMutation: (mutation: import('../src/types/marketFilter.js').MarketFilterMutation) =>
+    ipcRenderer.invoke('market:apply-filter-mutation', mutation) as Promise<import('../src/types/marketFilter.js').MarketFilterView>,
   focusPageListing: (listingId: string) => ipcRenderer.invoke('market:focus-listing', listingId) as Promise<void>,
   visitPageListing: (listingId: string) => ipcRenderer.invoke('market:visit-page-listing', listingId) as Promise<void>,
   getState: () => ipcRenderer.invoke('market:get-state') as Promise<import('../src/types/market.js').MarketViewState>,
@@ -178,6 +185,11 @@ contextBridge.exposeInMainWorld('pob2Market', {
     const handler = (_event: unknown, payload: { realm: import('../src/types/market.js').MarketRealm; listings: import('../src/types/market.js').MarketPageListingSummary[] }) => callback(payload)
     ipcRenderer.on('market:page-listings', handler)
     return () => { ipcRenderer.removeListener('market:page-listings', handler) }
+  },
+  onFilterPickerState: (callback: (state: import('../src/types/market.js').MarketFilterPickerState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/market.js').MarketFilterPickerState) => callback(state)
+    ipcRenderer.on('market:filter-picker-state', handler)
+    return () => { ipcRenderer.removeListener('market:filter-picker-state', handler) }
   },
   onLibraryChanged: (callback: () => void) => {
     const handler = () => callback()
@@ -280,7 +292,7 @@ contextBridge.exposeInMainWorld('pob2LiveFilter', {
   run: (realm: string, league: string, operation: string, value: unknown, expectedId: string) => ipcRenderer.invoke('live-filter:request', realm, league, operation, value, expectedId),
   manage: (realm: string, planId: string, operation: string, value: unknown) => ipcRenderer.invoke('live-filter:manage', realm, planId, operation, value),
   detectDirectory: (realm: string) => ipcRenderer.invoke('live-filter:detect-directory', realm),
-  neversinkList: () => ipcRenderer.invoke('live-filter:neversink-list'),
+  neversinkList: (force?: boolean) => ipcRenderer.invoke('live-filter:neversink-list', force === true),
   neversinkDownload: (payload: { url: string; tag: string }) => ipcRenderer.invoke('live-filter:neversink-download', payload),
   onChanged: (callback: (state: import('../src/types/liveFilter.js').LiveFilterState) => void) => {
     const handler = (_event: unknown, state: import('../src/types/liveFilter.js').LiveFilterState) => callback(state)

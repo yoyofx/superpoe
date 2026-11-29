@@ -1,12 +1,13 @@
 import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
 import { runOfficialFilterCommand, type OfficialFilterCommand, type OfficialFilterSnapshot } from './marketFilterAdapter.js'
 import { MARKET_FILTER_PICKER_STYLE } from './marketFilterPickerStyle.js'
-import { MarketFilterDialog } from './marketFilterDialog.js'
+import { MarketFilterDialog, type FilterPresentation } from './marketFilterDialog.js'
 import { MarketItemSearch, type MarketItemSearchViewState } from './marketItemSearch.js'
 import { localizeMarketCategory } from '../src/engine/marketCategoryTranslation.js'
 import { enrichMarketStatCandidates, type MarketStatPickerData } from '../src/engine/marketStatPicker.js'
 import { resolveMarketStatScope, scopeMarketStatCandidates, type MarketStatContext, type ResolvedMarketStatScope } from '../src/engine/marketStatScope.js'
 import { resolveMarketStatTiers, type MarketStatTier } from '../src/engine/marketStatTiers.js'
+import type { MarketFilterPresentation, MarketFilterPickerState } from '../src/types/market.js'
 
 interface PickerOptions {
   execute: (source: string) => Promise<unknown>
@@ -16,7 +17,7 @@ interface PickerOptions {
   itemData: () => Promise<{ catalog: unknown; categories: Array<[string, string]> }>
   statData: () => Promise<MarketStatPickerData>
   beforeOpen: () => void
-  modalState: (open: boolean) => void
+  modalState: (open: boolean, presentation: MarketFilterPresentation, reason: MarketFilterPickerState['reason']) => void
 }
 
 interface OriginalAccessibility { originalInert: boolean; originalAriaHidden: string | null }
@@ -53,16 +54,25 @@ export class MarketFilterPicker {
   private allStats = false
   private scopeFailed = false
   private outsideStats: string[] = []
+  private presentation: MarketFilterPresentation = 'drawer'
   private scopeVersion = 0
+  private readonly onDocumentKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || this.dialog?.open || !this.unified.isOpen) return
+    if (event.target instanceof Element && event.target.closest('.multiselect--active, [aria-expanded="true"]')) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    this.unified.close()
+  }
 
   constructor(private readonly options: PickerOptions) {
     this.unified = new MarketFilterDialog({ text: options.text, beforeOpen: options.beforeOpen,
       switchTab: () => this.closeCandidate(false),
       closePicker: () => { this.scopeVersion++; this.closeCandidate(false); this.itemSearch?.dispose(); this.itemSearch = undefined; this.preservedItemSearch = undefined }, changed: () => {
         this.releaseOutsideBindings()
-        options.modalState(this.isOpen)
+        options.modalState(this.isOpen, this.presentation, this.isOpen ? 'opened' : 'closed')
         this.schedule()
       } })
+    window.addEventListener('keydown', this.onDocumentKeyDown)
   }
 
   isManaged(element: Element | null): boolean {
@@ -71,9 +81,12 @@ export class MarketFilterPicker {
 
   get isOpen(): boolean { return Boolean(this.dialog?.open || this.unified.isOpen) }
 
-  openFilters(): void {
+  openFilters(presentation: FilterPresentation = 'drawer'): boolean {
+    this.presentation = presentation === 'inline' ? 'drawer' : presentation
     this.unified.scan()
-    this.unified.open()
+    const opened = this.unified.open(this.presentation)
+    if (!opened) this.options.modalState(false, this.presentation, 'unavailable')
+    return opened
   }
 
   schedule(): void {
@@ -528,7 +541,7 @@ export class MarketFilterPicker {
     })
     document.body.appendChild(dialog)
     this.dialog = dialog; this.search = search
-    this.options.modalState(true)
+    this.options.modalState(true, this.presentation, 'opened')
     dialog.showModal()
     search.focus()
     await this.load(token, request, header)
@@ -717,7 +730,7 @@ export class MarketFilterPicker {
     this.request++
     if (this.dialog) {
       this.dialog.close(); this.dialog.remove(); this.dialog = undefined
-      this.options.modalState(this.unified.isOpen)
+      this.options.modalState(this.unified.isOpen, this.presentation, this.unified.isOpen ? 'opened' : 'closed')
     }
     this.active = undefined; this.body = undefined; this.status = undefined; this.search = undefined
     if (restoreFocus && this.opener?.isConnected) this.opener.focus()

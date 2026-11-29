@@ -52,10 +52,8 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
   const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(new Set())
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
 
-  const activeRule = picker.kind === 'rule-items' || picker.kind === 'effect-source' ? draft.rules.find((rule) => rule.id === picker.ruleId) : undefined
-  const sourceCandidates = picker.kind === 'effect-source' && picker.itemIds?.length ? new Set(picker.itemIds) : undefined
-  const ids = picker.kind === 'excluded' ? draft.excluded : activeRule ? (picker.kind === 'effect-source' ? (activeRule.inheritFrom ? [activeRule.inheritFrom] : []) : activeRule.items.ids) : []
-  const singlePick = picker.kind === 'effect-source'
+  const activeRule = picker.kind === 'rule-items' ? draft.rules.find((rule) => rule.id === picker.ruleId) : undefined
+  const ids = picker.kind === 'excluded' ? draft.excluded : activeRule?.items.ids ?? []
   const selected = useMemo(() => new Set(ids), [ids])
 
   const nodes = useMemo(() => {
@@ -116,22 +114,14 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
 
   const matching = useMemo(() => {
     const term = query.trim().toLocaleLowerCase()
-    return catalog.filter((item) => (!sourceCandidates || sourceCandidates.has(item.id)) && `${item.name} ${item.localName ?? ''} ${item.id}`.toLocaleLowerCase().includes(term))
-  }, [catalog, query, sourceCandidates])
+    return catalog.filter((item) => `${item.name} ${item.localName ?? ''} ${item.id}`.toLocaleLowerCase().includes(term))
+  }, [catalog, query])
   const visible = selectedOnly ? matching.filter((item) => selected.has(item.id)) : query.trim() ? matching : catalog.filter((item) => scope.has(item.id))
 
-  const title = singlePick
-    ? l('Choose effect source item', '选择特效来源物品', '選擇特效來源物品')
-    : picker.kind === 'excluded'
-      ? l('Edit skipped items', '编辑跳过物品', '編輯跳過物品')
-      : l('Choose items', '选择物品', '選擇物品')
-  const description = singlePick
-    ? sourceCandidates
-      ? l('Choose one of the items that share this preset in the base filter.', '选择一个共享该特效预设的来源物品。', '選擇一個共享該特效預設的來源物品。')
-      : l('The rule will inherit this item’s style from the base filter.', '这条规则将继承该物品在基础过滤器中的样式。', '這條規則將繼承該物品在基礎篩選器中的樣式。')
-    : picker.kind === 'excluded'
-      ? l('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。', '名單中的物品沿用基礎篩選器的規則和特效。')
-      : l('Select items the rule should match.', '选择这条规则要匹配的物品。', '選擇這條規則要符合的物品。')
+  const title = picker.kind === 'excluded' ? l('Edit skipped items', '编辑跳过物品', '編輯跳過物品') : l('Choose items', '选择物品', '選擇物品')
+  const description = picker.kind === 'excluded'
+    ? l('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。', '名單中的物品沿用基礎篩選器的規則和特效。')
+    : l('Select items the rule should match.', '选择这条规则要匹配的物品。', '選擇這條規則要符合的物品。')
 
   const categoryName = (key: string) => {
     const entry = CATEGORY_LABELS[key]
@@ -145,11 +135,6 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
     else if (picker.kind === 'rule-items' && activeRule) updateRule(activeRule.id, { items: { ...activeRule.items, ids: next, enabled: next.length ? activeRule.items.enabled : false } })
   }
   const toggle = (item: FilterPlanItem) => {
-    if (singlePick) {
-      if (activeRule) updateRule(activeRule.id, { inheritFrom: selected.has(item.id) ? undefined : item.id })
-      setPicker(undefined)
-      return
-    }
     setIds(applyToggle(ids, [item.id], !selected.has(item.id)))
   }
   const toggleNode = (node: CatalogNode, checked: boolean) => setIds(applyToggle(ids, [node, ...node.children].flatMap((entry) => entry.items.map((item) => item.id)), checked))
@@ -166,12 +151,10 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
             disabled={!node.children.length} onClick={() => setExpanded((current) => { const next = new Set(current); if (next.has(node.key)) next.delete(node.key); else next.add(node.key); return next })}>
             {node.children.length ? (open ? <ChevronDown /> : <ChevronRight />) : null}
           </button>
-          {!singlePick && (
-            <button type="button" className={`fl-picker-check fl-picker-check-${checkboxState}`} aria-pressed={checkboxState === 'on'}
-              aria-label={l(`Select ${node.name}`, `选择 ${node.name}`, `選擇 ${node.name}`)} onClick={() => toggleNode(node, checkboxState !== 'on')}>
-              {checkboxState === 'on' ? <Check /> : checkboxState === 'partial' ? <Minus /> : null}
-            </button>
-          )}
+          <button type="button" className={`fl-picker-check fl-picker-check-${checkboxState}`} aria-pressed={checkboxState === 'on'}
+            aria-label={l(`Select ${node.name}`, `选择 ${node.name}`, `選擇 ${node.name}`)} onClick={() => toggleNode(node, checkboxState !== 'on')}>
+            {checkboxState === 'on' ? <Check /> : checkboxState === 'partial' ? <Minus /> : null}
+          </button>
           <button type="button" className="fl-picker-node" aria-current={active ? 'location' : undefined} onClick={() => setPath([node.key])} title={node.name}>
             <span>{node.name}</span><em>{stats.chosen ? `${stats.chosen}/${stats.total}` : stats.total}</em>
           </button>
@@ -189,7 +172,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
     size="xl"
     footer={<>
       <span className="fl-dialog-count">{l(`Selected ${ids.length}`, `已选 ${ids.length} 项`, `已選 ${ids.length} 項`)}</span>
-      {!singlePick && ids.length > 0 && <Button variant="ghost" onClick={() => setIds([])}>{l('Clear selection', '清空选择', '清空選擇')}</Button>}
+      {ids.length > 0 && <Button variant="ghost" onClick={() => setIds([])}>{l('Clear selection', '清空选择', '清空選擇')}</Button>}
       <Button variant="primary" onClick={() => setPicker(undefined)}>{l('Done', '完成', '完成')}</Button>
     </>}
   >
@@ -197,12 +180,10 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
       <nav className="fl-picker-nav" aria-label={l('Item catalog', '物品目录', '物品目錄')}>
         <div className="fl-picker-row fl-picker-root" style={{ paddingLeft: 8 }}>
           <span className="fl-picker-chevron" />
-          {!singlePick && (
-            <button type="button" className={`fl-picker-check fl-picker-check-${catalog.length && ids.length === catalog.length ? 'on' : ids.length ? 'partial' : 'off'}`} aria-pressed={ids.length === catalog.length}
-              aria-label={l('Select all categories', '选择全部分类', '選擇所有分類')} onClick={() => setIds(ids.length === catalog.length ? [] : catalog.map((item) => item.id))}>
-              {ids.length === catalog.length ? <Check /> : ids.length ? <Minus /> : null}
-            </button>
-          )}
+          <button type="button" className={`fl-picker-check fl-picker-check-${catalog.length && ids.length === catalog.length ? 'on' : ids.length ? 'partial' : 'off'}`} aria-pressed={ids.length === catalog.length}
+            aria-label={l('Select all categories', '选择全部分类', '選擇所有分類')} onClick={() => setIds(ids.length === catalog.length ? [] : catalog.map((item) => item.id))}>
+            {ids.length === catalog.length ? <Check /> : ids.length ? <Minus /> : null}
+          </button>
           <button type="button" className="fl-picker-node" aria-current={!path.length ? 'location' : undefined} onClick={() => setPath([])}>
             <span>{l('All categories', '全部分类', '所有分類')}</span><em>{catalog.length}</em>
           </button>
@@ -212,9 +193,9 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
       <div className="fl-picker-main">
         <div className="fl-picker-tools">
           <SearchInput className="fl-picker-search" value={query} onChange={setQuery} ariaLabel={l('Search items', '搜索物品', '搜尋物品')} placeholder={l('Search Chinese or English item names', '搜索中文或英文物品名', '搜尋中文或英文物品名')} />
-          {!singlePick && <Button variant={selectedOnly ? 'secondary' : 'ghost'} aria-pressed={selectedOnly} onClick={() => setSelectedOnly(!selectedOnly)}>{l(`Selected ${selected.size}`, `已选 ${selected.size} 项`, `已選 ${selected.size} 項`)}</Button>}
+          <Button variant={selectedOnly ? 'secondary' : 'ghost'} aria-pressed={selectedOnly} onClick={() => setSelectedOnly(!selectedOnly)}>{l(`Selected ${selected.size}`, `已选 ${selected.size} 项`, `已選 ${selected.size} 項`)}</Button>
         </div>
-        {!singlePick && !selectedOnly && (
+        {!selectedOnly && (
           <div className="fl-picker-batch">
             <span>{l(`Selected ${chosenInScope} / ${scopeIds.length}`, `已选 ${chosenInScope} / ${scopeIds.length}`, `已選 ${chosenInScope} / ${scopeIds.length}`)}</span>
             <Button size="sm" variant="ghost" disabled={chosenInScope === scopeIds.length} onClick={() => setIds(applyToggle(ids, scopeIds, true))}>{l('Select all in category', '全选本类', '全選本類')}</Button>

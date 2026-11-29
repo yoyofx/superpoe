@@ -343,8 +343,8 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
             )
           })}
           <i className="workspace-tabs-divider" aria-hidden="true" />
-          <button className={`workspace-global-entry monitoring-entry${isActivelyMonitoring ? ' is-monitoring' : ''}`} onClick={onTradeCenter} aria-label={l('Trade Center', '交易中心', '交易中心', '거래 센터')} title={l('Open global Trade Center', '打开全局交易中心', '開啟全域交易中心', '전역 거래 센터 열기')}>
-            <Store /><span>{l('Trade Center', '交易中心', '交易中心', '거래 센터')}</span>{isActivelyMonitoring && <span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span>}{monitoring && <small className="monitoring-tab-count">{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert">{pendingCount}</small>}
+          <button className={`workspace-global-entry monitoring-entry${isActivelyMonitoring ? ' is-monitoring' : ''}`} onClick={onTradeCenter} aria-label={l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')} title={l('Open Marketplace Enhancements', '打开集市增强', '開啟市集增強', '거래소 강화 열기')}>
+            <Store /><span>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</span>{isActivelyMonitoring && <span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span>}{monitoring && <small className="monitoring-tab-count">{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert">{pendingCount}</small>}
           </button>
           <button className="workspace-global-entry library-entry" onClick={onLibrary} aria-label={l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')} title={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')}>
             <Archive /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span>

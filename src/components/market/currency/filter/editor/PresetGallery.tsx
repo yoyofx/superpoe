@@ -24,7 +24,7 @@ function PresetCard({ preset, active, onSelect }: { preset: FilterEffectPreset; 
   )
 }
 
-/** 特效预设画廊：可以按特效或来源物品筛选。 */
+/** 特效预设画廊：可以按特效或预设来源物品筛选。 */
 export function PresetGallery({ presets, selectedId, onSelect }: { presets: FilterEffectPreset[]; selectedId?: string; onSelect: (preset: FilterEffectPreset) => void }) {
   const l = useFilterLabel()
   const catalog = useLiveFilterStore((state) => state.catalog)
@@ -51,7 +51,7 @@ export function PresetGallery({ presets, selectedId, onSelect }: { presets: Filt
           <p className="fl-preset-empty">{presets.length ? l('Try other effect keywords', '试试其他特效关键词。', '試試其他特效關鍵詞。') : l('No presets in the current base filter', '当前基础过滤器没有可用预设。', '目前基礎篩選器沒有可用預設。')}</p>
         )}
       </div>
-      <p className="fl-preset-foot">{l('Choosing a preset copies its current effects into the rule. Use "Bind source item" to keep following the base filter instead.', '选择预设会直接套用当前特效；如需随基础过滤器自动更新，请使用「绑定来源物品」。', '選擇預設會直接套用目前特效；如需隨基礎篩選器自動更新，請使用「綁定來源物品」。')}</p>
+      <p className="fl-preset-foot">{l('Choosing a preset copies its current effects into the rule. Later base-filter updates do not change custom rules.', '选择预设会把当前特效复制成规则的固定样式；之后基础过滤器更新不会改变自定义规则。', '選擇預設會把目前特效複製成規則的固定樣式；之後基礎篩選器更新不會改變自訂規則。')}</p>
     </div>
   )
 }
