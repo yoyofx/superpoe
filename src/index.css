@@ -324,8 +324,34 @@ svg { flex: 0 0 auto; }
 .native-file-menu small { margin-top: 3px; color: #777269; font-size: 9px; }
 
 .workspace-view { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #090b0c; }
-.market-workspace { position: absolute; inset: 0; display: grid; grid-template-rows: 42px minmax(0, 1fr); min-width: 0; min-height: 0; background: #090b0c; }
+.market-workspace { position: absolute; inset: 0; display: grid; grid-template-rows: 42px auto minmax(0, 1fr); min-width: 0; min-height: 0; background: #090b0c; }
 .market-toolbar { position: relative; z-index: 2; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #464034; background: #10120f; }
+.market-affix-legend { grid-row: 2; }
+.market-affix-legend:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 7px 10px;
+  border-bottom: 1px solid #464034;
+  background: #10120f;
+  color: #bcb4a3;
+  font-size: 11px;
+}
+.market-affix-legend strong { color: #e1cfab; }
+.market-affix-legend-tiers,
+.market-affix-legend-example { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.market-affix-legend-badge {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 5px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.market-workspace > .market-content { grid-row: 3; }
 .market-navigation { display: flex; align-items: center; gap: 4px; }
 .market-location { height: 28px; min-width: 120px; flex: 1 1 auto; display: grid; grid-template-columns: 15px auto minmax(0, 1fr); align-items: center; gap: 7px; padding: 0 9px; border: 1px solid #3f3c34; background: #0b0d0b; color: #aca596; overflow: hidden; }
 .market-location > svg { width: 14px; height: 14px; color: #807351; }

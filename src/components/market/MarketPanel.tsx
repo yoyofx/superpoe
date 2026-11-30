@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ExternalLink, Globe2, Home, Library, LoaderCircle, LogIn, RefreshCw, Square, Store } from 'lucide-react'
+import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ExternalLink, Globe2, Home, Info, Library, LoaderCircle, LogIn, RefreshCw, Square, Store } from 'lucide-react'
 import type { BuildRealm } from '@/types/tree'
 import type { LibraryTreeScope, MarketBounds, MarketMonitoringSnapshot, MarketNavigationCommand, MarketPageCommand, MarketPageListingSummary, MarketViewState } from '@/types/market'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -8,6 +8,7 @@ import { MarketFilterPanel } from '@/components/market/MarketFilterPanel'
 import { uiText } from '@/i18n/uiLocale'
 import { loadAppSettings } from '@/engine/appSettings'
 import { parseEquipmentXml } from '@/engine/equipment'
+import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
 import { useTreeStore } from '@/store/treeStore'
 import type { BuildContextSnapshot } from '@/equipmentDifference'
 
@@ -55,6 +56,7 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const activatedRef = useRef(false)
   const entryFocusPendingRef = useRef(true)
   const resizingRef = useRef(false)
+  const [activated, setActivated] = useState(false)
   const [state, setState] = useState<MarketViewState>({ ...EMPTY_STATE, realm })
   const [bridgeError, setBridgeError] = useState<string | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(true)
@@ -64,6 +66,7 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const [pageListings, setPageListings] = useState<MarketPageListingSummary[]>([])
   const [marketCommand, setMarketCommand] = useState<MarketPageCommand | null>(null)
   const [filterOpen, setFilterOpen] = useState(true)
+  const [legendOpen, setLegendOpen] = useState(false)
   const importedBuildCode = useTreeStore((store) => store.importedBuildCode)
   const pobBuildRevision = useTreeStore((store) => store.pobBuildRevision)
   const activeWeaponSet = useTreeStore((store) => store.activeWeaponSet)
@@ -90,6 +93,12 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const bridge = window.pob2Market
   const realmLabel = realm === 'cn' ? l('Tencent CN', '腾讯服', '騰訊服', 'Tencent 중국') : l('Global', '国际服', '國際服', '글로벌')
   const officialHost = realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
+  const legendLabel = l('Affix legend', '词缀图例', '詞綴圖例', '속성 범례')
+  const filterPageError = (state.realm === realm ? state.error : undefined)
+    || (!activated ? bridgeError ?? undefined : undefined)
+  const filterPagePending = viewSuspended || (!filterPageError && (
+    !activated || state.realm !== realm || !state.url || state.loading
+  ))
 
   const applyBounds = useCallback(async (activate: boolean) => {
     const target = hostRef.current
@@ -98,8 +107,9 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
     if (!bounds) return
     try {
       if (activate || !activatedRef.current) {
-        setState(await bridge.activate(bounds))
+        await bridge.activate(bounds)
         activatedRef.current = true
+        setActivated(true)
       } else {
         await bridge.setBounds(bounds)
       }
@@ -180,6 +190,7 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
     }
     if (viewSuspended) {
       activatedRef.current = false
+      setActivated(false)
       void bridge.deactivate()
     } else {
       void sync()
@@ -295,12 +306,47 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
       <span className={`market-realm ${realm}`}>{realmLabel}</span>
       <span className={`market-session ${state.sessionStatus}`}><i />{statusLabel}</span>
       {state.sessionStatus !== 'valid' && <button className="secondary-command market-login" disabled={!bridge} onClick={() => void bridge?.login()}><LogIn />{l('Sign in', '登录', '登入', '로그인')}</button>}
+      <button
+        type="button"
+        className={`icon-command compact${legendOpen ? ' active' : ''}`}
+        aria-expanded={legendOpen}
+        aria-controls="market-affix-legend"
+        title={legendLabel}
+        aria-label={legendLabel}
+        onClick={() => setLegendOpen((open) => !open)}
+      ><Info aria-hidden="true" /></button>
       <button className={`icon-command compact${libraryOpen ? ' active' : ''}`} disabled={!bridge} onClick={() => {
         if (libraryOpen) setFilterOpen(false)
         setLibraryOpen((open) => !open)
       }} title={l('Favorites sidebar', '收藏侧栏', '收藏側欄', '즐겨찾기 사이드바')} aria-label={l('Favorites sidebar', '收藏侧栏', '收藏側欄', '즐겨찾기 사이드바')} aria-pressed={libraryOpen}><Library /></button>
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在系统浏览器打开', '在系統瀏覽器開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在系统浏览器打开', '在系統瀏覽器開啟', '브라우저에서 열기')}><ExternalLink /></button>
     </header>
+
+    <div className="market-affix-legend" id="market-affix-legend" hidden={!legendOpen} role="region" aria-label={legendLabel}>
+      <strong>{legendLabel}</strong>
+      <div className="market-affix-legend-tiers">
+        {MARKET_AFFIX_TIER_PALETTE.map(({ color, background, border }, tier) => (
+          <span className="market-affix-legend-badge" key={tier} style={{ color, backgroundColor: background, borderColor: border }}>
+            T{tier}{tier === MARKET_AFFIX_TIER_PALETTE.length - 1 ? '+' : ''}
+          </span>
+        ))}
+      </div>
+      <div className="market-affix-legend-example">
+        <span className="market-affix-legend-badge" style={{
+          color: MARKET_AFFIX_TIER_PALETTE[4].color,
+          backgroundColor: MARKET_AFFIX_TIER_PALETTE[4].background,
+          borderColor: MARKET_AFFIX_TIER_PALETTE[4].border,
+        }}>{l('Prefix', '前缀', '前綴', '접두')} T4 T5</span>
+        <span style={{ color: MARKET_AFFIX_TIER_PALETTE[4].color }}>[57—66]</span>
+        <span style={{ color: MARKET_AFFIX_TIER_PALETTE[5].color }}>[159—178]</span>
+      </div>
+      <span>{l(
+        'Roll ranges follow the order of the tiers in the badge.',
+        '数值范围从左到右对应徽章里的各个等级。',
+        '數值範圍從左到右對應徽章裡的各個等級。',
+        '수치 범위는 배지의 등급 순서대로 표시됩니다.',
+      )}</span>
+    </div>
 
     <div
       className={`market-content${libraryOpen ? ' library-open' : ' library-collapsed'}`}
@@ -341,7 +387,7 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
           }}
         />
         {filterOpen
-          ? <MarketFilterPanel realm={realm} language={lang} onClose={() => setFilterOpen(false)} onSearch={searchFromFilter} />
+          ? <MarketFilterPanel key={realm} realm={realm} language={lang} pagePending={filterPagePending} pageError={filterPageError} onClose={() => setFilterOpen(false)} onSearch={searchFromFilter} />
           : <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings} marketCommand={marketCommand} onMarketCommand={runMarketCommand} onOpenFilter={openFilter} onFocusPageListing={focusPageListing} monitoring={monitoring} activeTab={libraryTab} onTabChange={setLibraryTab} onClose={() => setLibraryOpen(false)} headerTitle={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')} />}
       </>
       : <button className="trade-helper-rail" onClick={() => setLibraryOpen(true)} title={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')} aria-label={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')}><Archive /><strong>{l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}</strong><ChevronLeft /></button>}

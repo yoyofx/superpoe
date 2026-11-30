@@ -1,6 +1,7 @@
 import { ipcRenderer, webFrame } from 'electron'
 import { MarketFilterPicker } from './marketFilterPicker.js'
 import { parseLiveResult } from './marketLive.js'
+import { MARKET_AFFIX_TIER_PALETTE } from '../src/engine/marketAffixTierPalette.js'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketListingAffixGroupKind, type MarketPageAffixGroup, type MarketPageDefenseStats, type MarketPageListingRarity, type MarketPageListingSummary, type MarketPageWeaponStats } from '../src/types/market.js'
 import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
 import {
@@ -1108,6 +1109,8 @@ const TRY_ON_BUTTON_CLASS = 'superpoe-market-try-on'
 const COPY_POB_BUTTON_CLASS = 'superpoe-market-copy-pob'
 const ACTIONS_CLASS = 'superpoe-market-actions'
 const AFFIX_TIER_BADGE_CLASS = 'superpoe-market-affix-tier-badge'
+const AFFIX_TIER_GROUP_CLASS = 'superpoe-market-affix-tier-group'
+const AFFIX_TIER_RANGE_CLASS = 'superpoe-market-affix-tier-range'
 const AFFIX_TIER_ROW_MARKER = 'data-superpoe-affix-tier-row'
 const AFFIX_TIER_SELECTOR = '.item-mod > .lc.l.pr, .item-mod > .lc.l.su'
 const CARD_MARKER = 'data-superpoe-market-listing'
@@ -1765,53 +1768,83 @@ function scheduleStatusRequest(): void {
   }, 120)
 }
 
-function affixTierNumber(element: Element): number | undefined {
-  const clone = element.cloneNode(true) as Element
-  clone.querySelector(':scope > .d')?.remove()
-  clone.querySelector(`:scope > .${AFFIX_TIER_BADGE_CLASS}`)?.remove()
-  const label = normalizeMarketText(clone.textContent || '')
-  const match = label.match(/^(?:[PS]\s*)?(\d{1,3})$/iu)
-  if (!match) return undefined
-  const tier = Number.parseInt(match[1], 10)
-  return Number.isFinite(tier) ? tier : undefined
+function affixTierBand(tier: number): string {
+  return String(Math.min(tier, MARKET_AFFIX_TIER_PALETTE.length - 1))
 }
 
 function decorateAffixTier(element: Element): void {
-  const tier = affixTierNumber(element)
-  if (tier === undefined) {
+  const existing = element.querySelector<HTMLElement>(
+    `:scope > :is(.${AFFIX_TIER_BADGE_CLASS}, .${AFFIX_TIER_GROUP_CLASS})`,
+  )
+  const ranges = Array.from(element.querySelectorAll(':scope > .d'), (range) =>
+    normalizeMarketText(range.textContent || ''))
+  const label = normalizeMarketText(Array.from(element.childNodes)
+    .filter((node) => node !== existing && !(node instanceof Element && node.matches('.d')))
+    .map((node) => node.textContent).join(''))
+  const matches = label.split(/\s*\+\s*/u).map((part) => part.match(/^([PS])?\s*(\d{1,3})$/iu))
+  const compound = matches.length > 1
+  const row = element.parentElement
+  if (matches.some((match) => !match) || (compound && ranges.length > 0 && ranges.length !== matches.length)) {
     element.removeAttribute('data-superpoe-affix-tier')
     element.removeAttribute('data-superpoe-affix-tier-band')
     element.removeAttribute('data-superpoe-affix-kind')
-    element.querySelector(`:scope > .${AFFIX_TIER_BADGE_CLASS}`)?.remove()
-    element.parentElement?.removeAttribute(AFFIX_TIER_ROW_MARKER)
+    element.removeAttribute('data-superpoe-affix-tier-compound')
+    existing?.remove()
+    if (!row?.querySelector(':scope > .lc.l[data-superpoe-affix-tier]')) row?.removeAttribute(AFFIX_TIER_ROW_MARKER)
     return
   }
-  const kind = element.classList.contains('pr') ? 'prefix' : 'suffix'
-  const band = tier <= 0 ? '0' : tier >= 6 ? '6' : String(tier)
-  if (element.getAttribute('data-superpoe-affix-tier') !== String(tier)) {
-    element.setAttribute('data-superpoe-affix-tier', String(tier))
+  const parts = matches.map((match, index) => {
+    const [, marker, number] = match!
+    const tier = Number(number)
+    const prefix = marker ? marker.toUpperCase() === 'P' : element.classList.contains('pr')
+    const kindLabel = prefix ? l('Prefix', '前缀', '前綴', '접두') : l('Suffix', '后缀', '後綴', '접미')
+    return { tier, kind: prefix ? 'prefix' : 'suffix', kindLabel, range: ranges[index] || '' }
+  })
+  const first = parts[0]
+  element.setAttribute('data-superpoe-affix-tier', String(first.tier))
+  element.setAttribute('data-superpoe-affix-tier-band', affixTierBand(first.tier))
+  element.setAttribute('data-superpoe-affix-kind', first.kind)
+  element.toggleAttribute('data-superpoe-affix-tier-compound', compound)
+  row?.setAttribute(AFFIX_TIER_ROW_MARKER, 'true')
+
+  const signature = JSON.stringify(parts)
+  if (existing?.dataset.superpoeAffixDisplay === signature) return
+  const group = document.createElement('span')
+  const badges: Array<{ kind: string; tier: number; label: string }> = []
+  for (const part of parts) {
+    const previous = badges.at(-1)
+    if (previous?.kind === part.kind) {
+      previous.label += ` T${part.tier}`
+    } else {
+      badges.push({ kind: part.kind, tier: part.tier, label: `${part.kindLabel} T${part.tier}` })
+    }
   }
-  if (element.getAttribute('data-superpoe-affix-tier-band') !== band) {
-    element.setAttribute('data-superpoe-affix-tier-band', band)
-  }
-  if (element.getAttribute('data-superpoe-affix-kind') !== kind) {
-    element.setAttribute('data-superpoe-affix-kind', kind)
-  }
-  element.parentElement?.setAttribute(AFFIX_TIER_ROW_MARKER, 'true')
-  let badge = element.querySelector<HTMLElement>(`:scope > .${AFFIX_TIER_BADGE_CLASS}`)
-  if (!badge) {
-    badge = document.createElement('span')
+  for (const { tier, label } of badges) {
+    const badge = compound ? document.createElement('span') : group
     badge.className = AFFIX_TIER_BADGE_CLASS
-    badge.dataset.superpoeMarketOwned = 'true'
-    badge.setAttribute('aria-hidden', 'true')
-    element.appendChild(badge)
+    badge.textContent = label
+    badge.title = label
+    if (compound) {
+      badge.dataset.superpoeAffixTierBand = affixTierBand(tier)
+      group.append(badge)
+    }
   }
-  const kindLabel = kind === 'prefix'
-    ? l('Prefix', '前缀', '前綴', '접두')
-    : l('Suffix', '后缀', '後綴', '접미')
-  const label = `${kindLabel} T${tier}`
-  if (badge.textContent !== label) badge.textContent = label
-  if (badge.title !== label) badge.title = label
+  if (compound) {
+    group.className = AFFIX_TIER_GROUP_CLASS
+    for (const part of parts) {
+      if (!part.range) continue
+      const range = document.createElement('span')
+      range.className = AFFIX_TIER_RANGE_CLASS
+      range.dataset.superpoeAffixTierBand = affixTierBand(part.tier)
+      range.textContent = part.range
+      group.append(range)
+    }
+  }
+  group.dataset.superpoeMarketOwned = 'true'
+  group.dataset.superpoeAffixDisplay = signature
+  group.setAttribute('aria-hidden', 'true')
+  if (existing) existing.replaceWith(group)
+  else element.append(group)
 }
 
 function decorateAffixTiers(root: ParentNode = document): void {
@@ -2069,10 +2102,6 @@ function installStyle(): void {
     }
     .item-mod > .lc.l.pr[data-superpoe-affix-tier],
     .item-mod > .lc.l.su[data-superpoe-affix-tier] {
-      --superpoe-affix-tier-color: #aaa49c;
-      --superpoe-affix-tier-bg: rgba(160, 154, 145, .12);
-      --superpoe-affix-tier-border: rgba(160, 154, 145, .38);
-      --superpoe-affix-tier-glow: rgba(160, 154, 145, .12);
       display: block !important;
       width: 170px !important;
       min-width: 170px !important;
@@ -2090,48 +2119,15 @@ function installStyle(): void {
       overflow: visible !important;
       transition: none !important;
     }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="1"],
-    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="1"] {
-      --superpoe-affix-tier-color: #ff8f82;
-      --superpoe-affix-tier-bg: rgba(255, 91, 79, .16);
-      --superpoe-affix-tier-border: rgba(255, 126, 113, .62);
-      --superpoe-affix-tier-glow: rgba(255, 91, 79, .28);
-    }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="2"],
-    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="2"] {
-      --superpoe-affix-tier-color: #ffbd78;
-      --superpoe-affix-tier-bg: rgba(255, 159, 67, .15);
-      --superpoe-affix-tier-border: rgba(255, 177, 97, .56);
-      --superpoe-affix-tier-glow: rgba(255, 159, 67, .24);
-    }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="3"],
-    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="3"] {
-      --superpoe-affix-tier-color: #f5df7d;
-      --superpoe-affix-tier-bg: rgba(235, 198, 70, .14);
-      --superpoe-affix-tier-border: rgba(241, 214, 112, .5);
-      --superpoe-affix-tier-glow: rgba(235, 198, 70, .2);
-    }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="4"],
-    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="4"] {
-      --superpoe-affix-tier-color: #8bdfac;
-      --superpoe-affix-tier-bg: rgba(76, 190, 123, .14);
-      --superpoe-affix-tier-border: rgba(114, 211, 154, .48);
-      --superpoe-affix-tier-glow: rgba(76, 190, 123, .2);
-    }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="5"],
-    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="5"] {
-      --superpoe-affix-tier-color: #83c8ff;
-      --superpoe-affix-tier-bg: rgba(73, 151, 232, .15);
-      --superpoe-affix-tier-border: rgba(114, 185, 249, .5);
-      --superpoe-affix-tier-glow: rgba(73, 151, 232, .22);
-    }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="6"],
-    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="6"] {
-      --superpoe-affix-tier-color: #c6a8ff;
-      --superpoe-affix-tier-bg: rgba(151, 111, 240, .15);
-      --superpoe-affix-tier-border: rgba(181, 148, 250, .5);
-      --superpoe-affix-tier-glow: rgba(151, 111, 240, .22);
-    }
+    ${MARKET_AFFIX_TIER_PALETTE.map(({ color, background, border, glow }, band) => `
+    .item-mod > .lc.l.pr[data-superpoe-affix-tier-band="${band}"],
+    .item-mod > .lc.l.su[data-superpoe-affix-tier-band="${band}"],
+    .${AFFIX_TIER_GROUP_CLASS} > [data-superpoe-affix-tier-band="${band}"] {
+      --superpoe-affix-tier-color: ${color};
+      --superpoe-affix-tier-bg: ${background};
+      --superpoe-affix-tier-border: ${border};
+      --superpoe-affix-tier-glow: ${glow};
+    }`).join('\n')}
     .${AFFIX_TIER_BADGE_CLASS} {
       display: inline-flex !important;
       align-items: center !important;
@@ -2156,8 +2152,7 @@ function installStyle(): void {
       white-space: nowrap !important;
       transform: translateY(-50%) !important;
     }
-    .item-mod > .lc.l.pr[data-superpoe-affix-tier] > .d,
-    .item-mod > .lc.l.su[data-superpoe-affix-tier] > .d {
+    .item-mod > .lc.l[data-superpoe-affix-tier]:not([data-superpoe-affix-tier-compound]) > .d {
       display: inline-block !important;
       position: absolute !important;
       left: 62px !important;
@@ -2179,6 +2174,29 @@ function installStyle(): void {
       opacity: .78 !important;
       transform: translateY(-50%) !important;
       transition: none !important;
+    }
+    .item-mod > .lc.l[data-superpoe-affix-tier-compound] > .d {
+      display: none !important;
+    }
+    .${AFFIX_TIER_GROUP_CLASS} {
+      position: absolute !important;
+      left: 0 !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      white-space: nowrap !important;
+    }
+    .${AFFIX_TIER_RANGE_CLASS} {
+      color: var(--superpoe-affix-tier-color) !important;
+      font: 500 10.5px/1 "Segoe UI", Arial, sans-serif !important;
+    }
+    .${AFFIX_TIER_GROUP_CLASS} .${AFFIX_TIER_BADGE_CLASS} {
+      position: static !important;
+      transform: none !important;
+      padding: 0 3px !important;
+      min-width: 24px !important;
     }
     .${ACTIONS_CLASS} {
       display: inline-flex !important;

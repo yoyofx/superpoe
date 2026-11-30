@@ -1,6 +1,7 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react'
+import type { Ref } from 'react'
 import {
   AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, Eraser, Eye, EyeOff, LoaderCircle, Plus, Power,
   Search, SlidersHorizontal, Trash2, X,
@@ -23,6 +24,8 @@ import type {
 interface MarketFilterPanelProps {
   realm: MarketRealm
   language: Language
+  pagePending: boolean
+  pageError?: string
   onClose: () => void
   onSearch: () => void
 }
@@ -303,6 +306,36 @@ function StatWeightInput({
   </label>
 }
 
+function MarketSearchInput({ query, disabled, placeholder, onQuery, inputRef }: {
+  query: string
+  disabled: boolean
+  placeholder: string
+  onQuery: (value: string) => void
+  inputRef?: Ref<HTMLInputElement>
+}) {
+  const [compositionDraft, setCompositionDraft] = useState<string | null>(null)
+
+  return <input
+    ref={inputRef}
+    type="search"
+    value={compositionDraft ?? query}
+    disabled={disabled}
+    placeholder={placeholder}
+    onChange={(event) => {
+      const value = event.currentTarget.value
+      if ((event.nativeEvent as InputEvent).isComposing) {
+        setCompositionDraft(value)
+      } else {
+        onQuery(value)
+      }
+    }}
+    onCompositionEnd={(event) => {
+      setCompositionDraft(null)
+      onQuery(event.currentTarget.value)
+    }}
+  />
+}
+
 function ItemSearchBox({
   control, view, query, batches, language, busy, onQuery, onMore, onSelect, onClear,
 }: {
@@ -346,16 +379,11 @@ function ItemSearchBox({
     </div>
     <label className="market-filter-search-box">
       <Search />
-      <input
-        type="search"
-        value={query}
+      <MarketSearchInput
+        query={query}
         disabled={busy || Boolean(control?.disabled)}
         placeholder={text(language, 'Search item names or base types…', '搜索物品名称或底材…', '搜尋物品名稱或基底…', '아이템 이름 또는 기본 유형 검색…')}
-        onChange={(event) => {
-          if ((event.nativeEvent as InputEvent).isComposing) return
-          onQuery(event.target.value)
-        }}
-        onCompositionEnd={(event) => onQuery(event.currentTarget.value)}
+        onQuery={onQuery}
       />
       {query && <button type="button" onClick={() => onQuery('')} aria-label={text(language, 'Clear', '清除', '清除', '지우기')}><X /></button>}
     </label>
@@ -561,18 +589,12 @@ function PickerDialog({
       </header>
       <label className="market-filter-picker-search">
         <Search />
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
+        <MarketSearchInput
+          inputRef={inputRef}
+          query={query}
           disabled={busy}
-          onChange={(event) => {
-            if ((event.nativeEvent as InputEvent).isComposing) return
-            setQuery(event.target.value)
-            setBatches(1)
-          }}
-          onCompositionEnd={(event) => {
-            setQuery(event.currentTarget.value)
+          onQuery={(value) => {
+            setQuery(value)
             setBatches(1)
           }}
           placeholder={field === 'items'
@@ -776,8 +798,9 @@ function StatRow({
   </article>
 }
 
-export function MarketFilterPanel({ realm, language, onClose, onSearch }: MarketFilterPanelProps) {
+export function MarketFilterPanel({ realm, language, pagePending, pageError, onClose, onSearch }: MarketFilterPanelProps) {
   const bridge = window.pob2Market
+  const canRead = !pagePending && !pageError
   const [view, setView] = useState<MarketFilterView | null>(null)
   const [tab, setTab] = useState<MarketFilterTab>('items')
   const [loading, setLoading] = useState(true)
@@ -814,6 +837,7 @@ export function MarketFilterPanel({ realm, language, onClose, onSearch }: Market
       if (!silent) setError(text(language, 'The market browser is unavailable.', '集市浏览器不可用。', '市集瀏覽器不可用。', '거래소 브라우저를 사용할 수 없습니다.'))
       return
     }
+    if (!canRead) return
     if (!compact) setLoading(true)
     if (!silent) setError(null)
     try {
@@ -825,7 +849,7 @@ export function MarketFilterPanel({ realm, language, onClose, onSearch }: Market
     } finally {
       if (mountedRef.current && !compact) setLoading(false)
     }
-  }, [bridge, language])
+  }, [bridge, canRead, language])
 
   useEffect(() => {
     void load()
@@ -850,21 +874,21 @@ export function MarketFilterPanel({ realm, language, onClose, onSearch }: Market
   }, [tab])
 
   useEffect(() => {
-    if (!bridge) return
+    if (!bridge || !canRead) return
     const timer = window.setInterval(() => {
       if (busyRef.current || pickerRef.current || document.hidden || loading) return
       void load(true, true)
     }, 2_600)
     return () => window.clearInterval(timer)
-  }, [bridge, load, loading])
+  }, [bridge, canRead, load, loading])
 
   useEffect(() => {
-    if (!view || view.instantBuyout !== false || buyoutEnsuredRef.current || !bridge) return
+    if (!canRead || !view || view.instantBuyout !== false || buyoutEnsuredRef.current || !bridge) return
     buyoutEnsuredRef.current = true
     void bridge.applyFilterMutation({ action: 'ensure-instant-buyout' })
       .then((next) => { if (mountedRef.current) setView((previous) => mergeCompactView(previous, next)) })
       .catch(() => {})
-  }, [bridge, view])
+  }, [bridge, canRead, view])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -1242,14 +1266,14 @@ export function MarketFilterPanel({ realm, language, onClose, onSearch }: Market
   }
 
   const renderBody = () => {
-    if (loading && !view) return <div className="market-filter-loading" role="status">
+    if ((pagePending && bridge) || (loading && !view && !pageError)) return <div className="market-filter-loading" role="status">
       <LoaderCircle />
       <span>{text(language, 'Reading official filters…', '正在读取官方筛选条件…', '正在讀取官方篩選條件…', '공식 필터를 불러오는 중…')}</span>
     </div>
-    if (error && !view) return <div className="market-filter-error" role="alert">
+    if (pageError || (error && !view)) return <div className="market-filter-error" role="alert">
       <strong>{text(language, 'Filters could not be loaded', '筛选条件加载失败', '篩選條件載入失敗', '필터를 불러오지 못했습니다')}</strong>
-      <span>{error}</span>
-      <button type="button" onClick={() => void load()}>{text(language, 'Retry', '重试', '重試', '다시 시도')}</button>
+      <span>{pageError || error}</span>
+      {!pageError && <button type="button" onClick={() => void load()}>{text(language, 'Retry', '重试', '重試', '다시 시도')}</button>}
     </div>
     if (!view) return null
     return <div className="market-filter-tab-body" ref={tabBodyRef}>
@@ -1269,12 +1293,12 @@ export function MarketFilterPanel({ realm, language, onClose, onSearch }: Market
         <strong>{text(language, 'Market search enhanced', '集市搜索增强', '市集搜尋增強', '거래소 검색 강화')}</strong>
       </div>
       <div className="market-filter-panel-actions">
-        <button type="button" disabled={busy || loading || clearing} onClick={() => void clearFilters()}
+        <button type="button" disabled={!canRead || !view || busy || loading || clearing} onClick={() => void clearFilters()}
           title={text(language, 'Clear all filter conditions', '清除筛选条件', '清除篩選條件', '모든 필터 조건 지우기')}>
           {clearing ? <LoaderCircle className="spinning" /> : <Eraser />}
           {text(language, 'Clear', '清除', '清除', '지우기')}
         </button>
-        <button className="primary" type="button" disabled={busy || loading || Boolean(error && !view)} onClick={onSearch}
+        <button className="primary" type="button" disabled={!canRead || !view || busy || loading} onClick={onSearch}
           title={text(language, 'Search official market', '搜索官方集市', '搜尋官方市集', '공식 거래소 검색')}>
           <Search />{text(language, 'Search', '搜索', '搜尋', '검색')}
         </button>
@@ -1301,13 +1325,13 @@ export function MarketFilterPanel({ realm, language, onClose, onSearch }: Market
       </button>)}
     </nav>
     <div className="market-filter-content">
-      {error && view && <div className="market-filter-inline-error" role="alert">
+      {canRead && error && view && <div className="market-filter-inline-error" role="alert">
         <span>{error}</span>
         <button type="button" onClick={() => setError(null)}><X /></button>
       </div>}
       {renderBody()}
     </div>
-    {picker && view && (picker.kind === 'stat-group-add' || pickerControl) && <PickerDialog
+    {canRead && picker && view && (picker.kind === 'stat-group-add' || pickerControl) && <PickerDialog
       target={picker}
       view={view}
       language={language}
