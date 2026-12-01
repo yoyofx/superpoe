@@ -142,7 +142,6 @@ fn required_string<'a>(value: &'a Value, key: &str, max: u64) -> Result<&'a str,
         .ok_or_else(|| format!("Invalid {key}"))
 }
 
-#[cfg(windows)]
 fn is_encoded_pob_code(code: &str) -> bool {
     let body = code.trim_end_matches('=');
     !body.is_empty()

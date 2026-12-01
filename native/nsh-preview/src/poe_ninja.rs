@@ -193,7 +193,11 @@ mod tests {
                     write!(client, "HTTP/1.1 302 Found\r\nLocation: {api}unexpected/model/0\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
                 } else {
                     let body = json!({"type":"found", "charModel":{"name":"Offline build", "pathOfBuildingExport":"eNrt-valid_fixture"}}).to_string();
-                    write!(client, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nSet-Cookie: fixture=discard\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+                    let response = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nSet-Cookie: fixture=discard\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    client.write_all(response.as_bytes()).unwrap();
                 }
                 seen.push(path);
             }
