@@ -38,7 +38,7 @@ webview2-com = { version = "0.39", optional = true }
 nsh-platform-macos = { version = "=0.7.2", default-features = false, features = ["js", "crypto", "updater"] }
 block2 = { version = "0.6", optional = true }
 objc2-web-kit = { version = "0.3.2", optional = true, default-features = false, features = [
-    "std", "block2", "objc2-app-kit", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate",
+    "std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate",
     "WKScriptMessage", "WKScriptMessageHandler", "WKURLSchemeHandler", "WKURLSchemeTask", "WKUserContentController",
     "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore",
 ] }

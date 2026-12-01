@@ -1,4 +1,5 @@
 //! Native, isolated WKWebView for the local passive tree canvas.
+#![allow(non_snake_case)] // Delegate method names come from the generated Objective-C protocols.
 use crate::{
     tree_bridge::{ActionDisposition, MAX_ACTION_BYTES, check_action},
     tree_resources::{PAGE, SCHEME, read_resource},
