@@ -1,10 +1,9 @@
 //! A narrow CDP binding available only to our isolated, top-frame card adapter.
 use super::{search::devtools, *};
-use crate::market_favorites::ListingRef;
+use crate::market_favorites::{LISTING_REFS, ListingRef};
 use serde::Deserialize;
 use webview2_com::DevToolsProtocolEventReceivedEventHandler;
 
-pub(super) const REFS: &str = include_str!("../market_listing_refs.js");
 const SCRIPT: &str = include_str!("../market_cards.js");
 const WORLD: &str = "superpoe-market-cards";
 const BINDING: &str = "superpoeMarketCard";
@@ -130,7 +129,11 @@ impl Market {
                 "saved":"Listing saved to equipment library", "failed":"Retry saving listing"})
         };
         let config = json!({"origin":self.routes.origin(), "realm":self.realm.profile(), "trade":trade, "home":home, "labels":labels});
-        let script = format!("{}({config}, {}())", SCRIPT.trim_end(), REFS.trim_end());
+        let script = format!(
+            "{}({config}, {}())",
+            SCRIPT.trim_end(),
+            LISTING_REFS.trim_end()
+        );
         let weak = Rc::downgrade(self);
         let view = core.clone();
         let start = devtools(core, "Page.getFrameTree", json!({}), move |result| {

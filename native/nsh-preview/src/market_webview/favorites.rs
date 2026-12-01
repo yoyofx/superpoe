@@ -1,19 +1,5 @@
 use super::*;
-use crate::{
-    market_favorites::{ListingRef, ListingSnapshot},
-    market_search::page_expression,
-};
-
-const SCRIPT: &str = include_str!("../market_favorites.js");
-
-fn listing_expression(input: &Value) -> String {
-    let script = format!(
-        "((input, request) => {}(input, request, {}()))",
-        SCRIPT.trim_end(),
-        super::cards::REFS.trim_end()
-    );
-    page_expression(&script, input)
-}
+use crate::market_favorites::{ListingRef, ListingSnapshot, listing_expression};
 
 pub(super) struct Selection {
     page: String,

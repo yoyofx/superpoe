@@ -45,10 +45,10 @@ pub struct ProfileState {
     pub settings: Option<Preferences>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reference_sites: Option<Vec<Site>>,
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(feature = "market")]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub market_favorites: Vec<crate::market_favorites::MarketSource>,
-    #[cfg(not(all(windows, feature = "market")))]
+    #[cfg(not(feature = "market"))]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     market_favorites: Vec<Value>,
     #[cfg(all(windows, feature = "market"))]

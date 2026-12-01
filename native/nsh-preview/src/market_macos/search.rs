@@ -1,4 +1,4 @@
-//! Read bounded Search candidates from the official main page and replay in a separate world.
+//! Read bounded Search candidates and evaluate native marketplace commands.
 use super::*;
 use crate::market_search::{Capture, replay_expression, valid_id};
 use nsh_platform_macos::objc2::runtime::AnyObject;
@@ -21,7 +21,7 @@ pub(super) fn install_capture(config: &WKWebViewConfiguration, routes: &Routes) 
 }
 
 impl Delegate {
-    fn market_page(&self, view: &WKWebView) -> Option<String> {
+    pub(super) fn market_page(&self, view: &WKWebView) -> Option<String> {
         if !self.is_main(view) || unsafe { view.isLoading() } {
             return None;
         }
@@ -40,11 +40,12 @@ impl Delegate {
             return self.say("no-captured-search");
         };
         let world = unsafe { WKContentWorld::pageWorld(self.mtm()) };
-        self.evaluate_search(
+        self.evaluate_market(
             view,
             page,
             "return window.__superpoeSearchCandidates?.() ?? '[]';",
             &world,
+            None,
             "no-captured-search",
             2_000_000,
             move |delegate, _, data| {
@@ -52,13 +53,13 @@ impl Delegate {
                 let mut capture = Capture::default();
                 capture.observe_webkit(state.realm, &state.routes, &data);
                 let Some(search) = capture.find(state.realm, &league, &id) else {
-                    return "no-captured-search";
+                    return Some("no-captured-search");
                 };
-                if state.searches.save(search, state.realm).is_ok() {
+                Some(if state.searches.save(search, state.realm).is_ok() {
                     "search-saved"
                 } else {
                     "save-search-failed"
-                }
+                })
             },
         );
     }
@@ -75,23 +76,24 @@ impl Delegate {
         let expression = replay_expression(&state.routes, &search, url.path());
         let script = format!("return JSON.stringify(await ({expression}));");
         let world = unsafe { WKContentWorld::defaultClientWorld(self.mtm()) };
-        self.evaluate_search(
+        self.evaluate_market(
             view,
             page,
             &script,
             &world,
+            Some("restoring-search"),
             "restore-search-failed",
             9_000,
             move |delegate, view, data| {
                 let Ok(result) = serde_json::from_str::<Value>(&data) else {
-                    return "restore-search-failed";
+                    return Some("restore-search-failed");
                 };
-                match result["state"].as_str() {
+                Some(match result["state"].as_str() {
                     Some("restore-page") => "restore-page",
                     Some("restore-fetch-failed") => "restore-fetch-failed",
                     Some(status @ ("restored" | "restored-empty")) => {
                         let Some(id) = result["id"].as_str().filter(|id| valid_id(id, 8192)) else {
-                            return "restore-search-failed";
+                            return Some("restore-search-failed");
                         };
                         let url = delegate.ivars().routes.result_url(&search.league, id);
                         if load(view, url.as_str()).is_none() {
@@ -103,27 +105,28 @@ impl Delegate {
                         }
                     }
                     _ => "restore-search-failed",
-                }
+                })
             },
         );
     }
 
     /// Execute only in the current marketplace document; the page cannot initiate host calls.
-    fn evaluate_search(
+    pub(super) fn evaluate_market(
         &self,
         view: &WKWebView,
         page: String,
         script: &str,
         world: &WKContentWorld,
+        started: Option<&'static str>,
         failure: &'static str,
         limit: usize,
-        receive: impl Fn(&Delegate, &WKWebView, String) -> &'static str + 'static,
+        receive: impl Fn(&Delegate, &WKWebView, String) -> Option<&'static str> + 'static,
     ) {
         let state = self.ivars();
         let document = state.document.get();
-        state.searching.set(true);
-        if failure == "restore-search-failed" {
-            self.say("restoring-search");
+        state.operating.store(true, Ordering::Release);
+        if let Some(started) = started {
+            self.say(started);
         }
         let weak = Weak::from(self);
         let view = view.retain();
@@ -144,12 +147,14 @@ impl Delegate {
                         .filter(|text| text.length() <= limit)
                         .map(|text| text.to_string())
                         .filter(|text| text.len() <= limit)
-                        .map_or(failure, |text| receive(&delegate, &view, text))
+                        .map_or(Some(failure), |text| receive(&delegate, &view, text))
                 } else {
-                    failure
+                    Some(failure)
                 };
-                state.searching.set(false);
-                delegate.say(status);
+                if let Some(status) = status {
+                    state.operating.store(false, Ordering::Release);
+                    delegate.say(status);
+                }
             }
         });
         unsafe {

@@ -1,9 +1,11 @@
 //! AppKit marketplace views. WebKit owns each realm's persistent website data.
 #![allow(non_snake_case)] // Objective-C delegate method names.
 
+mod favorites;
 mod search;
 
 use crate::{
+    market_favorites::EquipmentRepository,
     market_realm::Realm,
     market_search::{Routes, SearchStore},
 };
@@ -27,6 +29,10 @@ use std::{
     cell::{Cell, RefCell},
     ptr,
     rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 // Stable per-realm identifiers. Never fall back to WebKit's shared default store.
@@ -93,7 +99,9 @@ struct State {
     realm: Realm,
     searches: Rc<SearchStore>,
     routes: Routes,
-    searching: Cell<bool>,
+    equipment: Arc<EquipmentRepository>,
+    selection: RefCell<Option<favorites::Selection>>,
+    operating: Arc<AtomicBool>,
     document: Cell<u64>,
     main: Cell<*const WKWebView>,
     shown: Cell<bool>,
@@ -165,6 +173,7 @@ define_class!(
             if self.is_main(view) {
                 let document = &self.ivars().document;
                 document.set(document.get().wrapping_add(1));
+                self.reset_listing_selection();
             }
         }
 
@@ -306,13 +315,23 @@ impl Delegate {
 
     fn say(&self, status: &str) {
         let state = self.ivars();
-        state.context.emit(
-            "status",
-            json!({"realm": state.realm.profile(), "state": status,
-            "ready": true, "busy": state.clearing.get() || state.searching.get()}),
+        say_status(
+            &state.context,
+            state.realm,
+            status,
+            state.clearing.get() || state.operating.load(Ordering::Acquire),
         );
     }
+}
 
+fn say_status(context: &ComponentContext, realm: Realm, status: &str, busy: bool) {
+    context.emit(
+        "status",
+        json!({"realm": realm.profile(), "state": status, "ready": true, "busy": busy}),
+    );
+}
+
+impl Delegate {
     fn open_popup(&self, config: &WKWebViewConfiguration) -> Option<Retained<WKWebView>> {
         let state = self.ivars();
         if state.popup.borrow().is_some() {
@@ -418,14 +437,21 @@ pub struct Pane {
 }
 
 impl Pane {
-    pub fn new(context: ComponentContext, realm: Realm, searches: Rc<SearchStore>) -> Self {
+    pub fn new(
+        context: ComponentContext,
+        realm: Realm,
+        searches: Rc<SearchStore>,
+        equipment: Arc<EquipmentRepository>,
+    ) -> Self {
         let mtm = MainThreadMarker::new().expect("NSH component factory runs on the AppKit thread");
         let delegate = Delegate::alloc(mtm).set_ivars(State {
             context,
             realm,
             searches,
             routes: Routes::new(realm, None),
-            searching: Cell::new(false),
+            equipment,
+            selection: RefCell::new(None),
+            operating: Arc::new(AtomicBool::new(false)),
             document: Cell::new(0),
             main: Cell::new(ptr::null()),
             shown: Cell::new(false),
@@ -469,12 +495,15 @@ impl NativeComponent for Pane {
         }
     }
 
-    fn command(&mut self, name: &str, _args: &Value) {
+    fn command(&mut self, name: &str, args: &Value) {
         let state = self.delegate.ivars();
-        if !state.shown.get() || state.clearing.get() || state.searching.get() {
+        if !state.shown.get() || state.clearing.get() || state.operating.load(Ordering::Acquire) {
             return;
         }
         match name {
+            "read-listings" => self.delegate.read_listings(&self.view),
+            "favorite-listing" => self.delegate.favorite_listing(&self.view, args),
+            "list-favorites" => self.delegate.list_favorites(),
             "save-search" => self.delegate.save_search(&self.view),
             "restore-search" => self.delegate.restore_search(&self.view),
             "home" => self.delegate.home(&self.view),

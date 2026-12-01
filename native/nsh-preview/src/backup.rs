@@ -17,9 +17,9 @@ struct Restore {
     builds: Vec<Value>,
     settings: preferences::Patch,
     reference_sites: Option<Vec<reference_sites::Site>>,
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(feature = "market")]
     equipment_library: Option<crate::market_favorites::EquipmentBackup>,
-    #[cfg(not(all(windows, feature = "market")))]
+    #[cfg(not(feature = "market"))]
     equipment_library: Option<Value>,
     #[cfg(all(windows, feature = "market"))]
     market_monitoring: Option<crate::live_targets::LiveBackup>,
@@ -31,28 +31,26 @@ pub fn bind_backup(
     host: &HostChannel,
     profile: Arc<Profile>,
     dialog: Arc<Mutex<()>>,
-    #[cfg(all(windows, feature = "market"))] equipment: Arc<
-        crate::market_favorites::EquipmentRepository,
-    >,
+    #[cfg(feature = "market")] equipment: Arc<crate::market_favorites::EquipmentRepository>,
     #[cfg(all(windows, feature = "market"))] live_targets: Arc<
         crate::live_targets::LiveTargetStore,
     >,
 ) {
     let reader = profile.clone();
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(feature = "market")]
     let copy_equipment = equipment.clone();
     #[cfg(all(windows, feature = "market"))]
     let copy_live_targets = live_targets.clone();
     bind(host, "backup.snapshot", move |_| {
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         let _guard = copy_equipment
             .writer
             .lock()
             .map_err(|error| error.to_string())?;
         let state = reader.read()?;
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         let equipment_library = json!(copy_equipment.backup(&state)?);
-        #[cfg(not(all(windows, feature = "market")))]
+        #[cfg(not(feature = "market"))]
         let equipment_library = Value::Null;
         #[cfg(all(windows, feature = "market"))]
         let market_monitoring = json!(copy_live_targets.backup(&state)?);
@@ -67,19 +65,23 @@ pub fn bind_backup(
         let restore: Restore =
             serde_json::from_value(args).map_err(|_| "Invalid backup profile")?;
         #[cfg(not(all(windows, feature = "market")))]
-        if restore.equipment_library.is_some() || restore.market_monitoring.is_some() {
-            return Err("This preview does not support marketplace restore".into());
+        if restore.market_monitoring.is_some() {
+            return Err("This preview does not support Live restore".into());
+        }
+        #[cfg(not(feature = "market"))]
+        if restore.equipment_library.is_some() {
+            return Err("This preview does not support equipment restore".into());
         }
         #[cfg(all(windows, feature = "market"))]
         if let Some(backup) = &restore.market_monitoring {
             backup.validate()?;
         }
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         let incoming = restore
             .equipment_library
             .map(|backup| equipment.validate_backup(backup))
             .transpose()?;
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         let _guard = equipment.writer.lock().map_err(|error| error.to_string())?;
         profile.update(|state| {
             let added = state.merge_builds(restore.builds)?;
@@ -87,7 +89,7 @@ pub fn bind_backup(
             if let Some(sites) = restore.reference_sites {
                 reference_sites::merge(&profile, state, sites)?;
             }
-            #[cfg(all(windows, feature = "market"))]
+            #[cfg(feature = "market")]
             let (added_equipment, kept_equipment) = match incoming {
                     Some(records) => {
                         let count = records.len();
@@ -96,7 +98,7 @@ pub fn bind_backup(
                     }
                     None => (0, 0),
             };
-            #[cfg(not(all(windows, feature = "market")))]
+            #[cfg(not(feature = "market"))]
             let (added_equipment, kept_equipment) = (0, 0);
             #[cfg(all(windows, feature = "market"))]
             let (added_targets, kept_targets) = match restore.market_monitoring {

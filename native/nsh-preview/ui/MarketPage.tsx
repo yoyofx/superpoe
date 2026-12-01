@@ -248,82 +248,82 @@ export function MarketPage(props: {
           <Action label={props.t('Save current search', '保存当前搜索', '儲存目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={() => pane()?.command('save-search', null)} />
           <Action label={props.t('Restore saved search', '恢复已保存搜索', '還原已儲存搜尋', '저장한 검색 복원')} disabled={unavailable()} onPress={() => pane()?.command('restore-search', null)} />
         </View>
-        <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <View style={row}>
-            <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} disabled={unavailable()} onPress={readListings} />
-            <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} disabled={unavailable()} onPress={showFavorites} />
+        <View style={row}>
+          <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} disabled={unavailable()} onPress={readListings} />
+          <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} disabled={unavailable()} onPress={showFavorites} />
+          <If when={__SUPERPOE_NSH_WINDOWS__}>
             <Action label={props.t('Price check', '查价', '查價', '가격 확인')} disabled={unavailable()} onPress={showPriceCheck} />
             <Action label={props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')}
               disabled={unavailable()} onPress={() => { panel.set('live'); liveCommand('live-read') }} />
-            <If when={panel() !== null}>
-              <Action label={props.t('Close listing panel', '关闭挂单面板', '關閉刊登面板', '매물 패널 닫기')} onPress={() => panel.set(null)} />
-            </If>
-          </View>
-          <If when={panel() === 'live'}><MarketLivePanel t={props.t} state={live()} unavailable={unavailable()} command={liveCommand} /></If>
-          <If when={panel() === 'listings' && listings().length > 0}>
-            <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
-              {(item: () => ListingOption) => <View style={row}>
-                <Action label={props.t('Favorite listing', '收藏挂单', '收藏刊登', '매물 저장') + ' #' + item().position}
-                  disabled={unavailable()} onPress={() => pane()?.command('favorite-listing', item().position)} />
-                <Caption value={item().listingId} />
+          </If>
+          <If when={panel() !== null}>
+            <Action label={props.t('Close listing panel', '关闭挂单面板', '關閉刊登面板', '매물 패널 닫기')} onPress={() => panel.set(null)} />
+          </If>
+        </View>
+        <If when={__SUPERPOE_NSH_WINDOWS__ && panel() === 'live'}><MarketLivePanel t={props.t} state={live()} unavailable={unavailable()} command={liveCommand} /></If>
+        <If when={panel() === 'listings' && listings().length > 0}>
+          <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
+            {(item: () => ListingOption) => <View style={row}>
+              <Action label={props.t('Favorite listing', '收藏挂单', '收藏刊登', '매물 저장') + ' #' + item().position}
+                disabled={unavailable()} onPress={() => pane()?.command('favorite-listing', item().position)} />
+              <Caption value={item().listingId} />
+            </View>}
+          </List>
+        </If>
+        <If when={panel() === 'favorites' && favorites() !== null}>
+          <If when={(favorites()?.length ?? 0) > 0} else={<Caption value={props.t('No saved market listings in this realm.', '本区没有已收藏的挂单。', '本區沒有已收藏的刊登項目。', '이 서버에 저장된 매물이 없습니다.')} />}>
+            <List each={favorites() ?? []} keyExtractor={(item: Favorite) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
+              {(item: () => Favorite) => <View style={row}>
+                <Caption value={item().name || item().baseType} />
+                <Caption value={item().normalized
+                  ? props.t('PoB item', 'PoB 装备', 'PoB 裝備', 'PoB 장비')
+                  : props.t('Awaiting PoB conversion', '待 PoB 转换', '待 PoB 轉換', 'PoB 변환 대기')} />
+                <If when={!!item().price}><Caption value={item().price?.amount + ' ' + item().price?.currency} /></If>
+                <If when={__SUPERPOE_NSH_WINDOWS__ && item().normalized}>
+                  <Action label={props.t('Price check this item', '查价此装备', '查價此裝備', '이 장비 가격 확인')}
+                    disabled={unavailable()} onPress={() => pane()?.command('price-draft-from-favorite', item().listingId)} />
+                </If>
               </View>}
             </List>
           </If>
-          <If when={panel() === 'favorites' && favorites() !== null}>
-            <If when={(favorites()?.length ?? 0) > 0} else={<Caption value={props.t('No saved market listings in this realm.', '本区没有已收藏的挂单。', '本區沒有已收藏的刊登項目。', '이 서버에 저장된 매물이 없습니다.')} />}>
-              <List each={favorites() ?? []} keyExtractor={(item: Favorite) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
-                {(item: () => Favorite) => <View style={row}>
-                  <Caption value={item().name || item().baseType} />
-                  <Caption value={item().normalized
-                    ? props.t('PoB item', 'PoB 装备', 'PoB 裝備', 'PoB 장비')
-                    : props.t('Awaiting PoB conversion', '待 PoB 转换', '待 PoB 轉換', 'PoB 변환 대기')} />
-                  <If when={!!item().price}><Caption value={item().price?.amount + ' ' + item().price?.currency} /></If>
-                  <If when={item().normalized}>
-                    <Action label={props.t('Price check this item', '查价此装备', '查價此裝備', '이 장비 가격 확인')}
-                      disabled={unavailable()} onPress={() => pane()?.command('price-draft-from-favorite', item().listingId)} />
-                  </If>
-                </View>}
+        </If>
+        <If when={__SUPERPOE_NSH_WINDOWS__ && panel() === 'price'}>
+          <View style={{ gap: 5 }}>
+            <Caption value={props.t('Base-only search excludes modifiers.', '直接查价按底材和稀有度，词缀不参与查询。', '直接查價按基底和稀有度，詞綴不參與查詢。', '베이스와 희귀도만 비교하며 속성은 제외됩니다.')} />
+            <View style={row}>
+              <Caption value={priceRealm() === 'cn'
+                ? props.t('Draft: China', '草稿：国服', '草稿：國服', '초안: 중국 서버')
+                : props.t('Draft: Global', '草稿：国际服', '草稿：國際服', '초안: 글로벌 서버')} />
+              <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} />
+              <If when={priceRealm() !== realm()}>
+                <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
+              </If>
+              <Action label={props.t('Check official prices', '查询官方报价', '查詢官方價格', '공식 가격 확인')} onPress={() => checkPrice('price-check')} disabled={!canPrice()} />
+              <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
+                onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
+            </View>
+            <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
+              value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} multiline />
+            <If when={affixes() !== null}>
+              <Caption value={props.t('Omitted affixes', '未加入的词缀', '未加入的詞綴', '제외된 속성') + ': ' + affixes()?.omitted} />
+              <If when={!!affixes()?.filters.length} else={<Caption value={props.t('No unambiguous numeric affixes were found.', '没有可明确匹配的数值词缀。', '沒有可明確匹配的數值詞綴。', '명확하게 일치하는 수치 속성이 없습니다.')} />}>
+                <List each={affixes()?.filters ?? []} keyExtractor={(filter: PriceAffixReview['filters'][number]) => filter.id} estimatedItemSize={22} style={{ height: 49 }}>
+                  {(filter: () => PriceAffixReview['filters'][number]) => <Caption value={filter().text + ' · ≥ ' + filter().min} />}
+                </List>
+                <Action label={props.t('Search with reviewed affixes', '按已确认词缀查询', '按已確認詞綴查詢', '확인한 속성으로 검색')}
+                  disabled={unavailable()} onPress={submitAffixes} />
+              </If>
+            </If>
+            <If when={priceResult() !== null}>
+              <Caption value={priceResult()?.base + ' · ' + priceResult()?.league + ' · ' + priceResult()?.total} />
+              <If when={!!priceResult()?.affixCount}>
+                <Caption value={props.t('Affix filters', '词缀筛选数', '詞綴篩選數', '속성 필터') + ': ' + priceResult()?.affixCount} />
+              </If>
+              <List each={priceResult()?.listings ?? []} keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={23} style={{ height: 74 }}>
+                {(item: () => PriceListing) => <Caption value={item().amount + ' ' + item().currency} />}
               </List>
             </If>
-          </If>
-          <If when={panel() === 'price'}>
-            <View style={{ gap: 5 }}>
-              <Caption value={props.t('Base-only search excludes modifiers.', '直接查价按底材和稀有度，词缀不参与查询。', '直接查價按基底和稀有度，詞綴不參與查詢。', '베이스와 희귀도만 비교하며 속성은 제외됩니다.')} />
-              <View style={row}>
-                <Caption value={priceRealm() === 'cn'
-                  ? props.t('Draft: China', '草稿：国服', '草稿：國服', '초안: 중국 서버')
-                  : props.t('Draft: Global', '草稿：国际服', '草稿：國際服', '초안: 글로벌 서버')} />
-                <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} />
-                <If when={priceRealm() !== realm()}>
-                  <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
-                </If>
-                <Action label={props.t('Check official prices', '查询官方报价', '查詢官方價格', '공식 가격 확인')} onPress={() => checkPrice('price-check')} disabled={!canPrice()} />
-                <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
-                  onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
-              </View>
-              <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
-                value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} multiline />
-              <If when={affixes() !== null}>
-                <Caption value={props.t('Omitted affixes', '未加入的词缀', '未加入的詞綴', '제외된 속성') + ': ' + affixes()?.omitted} />
-                <If when={!!affixes()?.filters.length} else={<Caption value={props.t('No unambiguous numeric affixes were found.', '没有可明确匹配的数值词缀。', '沒有可明確匹配的數值詞綴。', '명확하게 일치하는 수치 속성이 없습니다.')} />}>
-                  <List each={affixes()?.filters ?? []} keyExtractor={(filter: PriceAffixReview['filters'][number]) => filter.id} estimatedItemSize={22} style={{ height: 49 }}>
-                    {(filter: () => PriceAffixReview['filters'][number]) => <Caption value={filter().text + ' · ≥ ' + filter().min} />}
-                  </List>
-                  <Action label={props.t('Search with reviewed affixes', '按已确认词缀查询', '按已確認詞綴查詢', '확인한 속성으로 검색')}
-                    disabled={unavailable()} onPress={submitAffixes} />
-                </If>
-              </If>
-              <If when={priceResult() !== null}>
-                <Caption value={priceResult()?.base + ' · ' + priceResult()?.league + ' · ' + priceResult()?.total} />
-                <If when={!!priceResult()?.affixCount}>
-                  <Caption value={props.t('Affix filters', '词缀筛选数', '詞綴篩選數', '속성 필터') + ': ' + priceResult()?.affixCount} />
-                </If>
-                <List each={priceResult()?.listings ?? []} keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={23} style={{ height: 74 }}>
-                  {(item: () => PriceListing) => <Caption value={item().amount + ' ' + item().currency} />}
-                </List>
-              </If>
-            </View>
-          </If>
+          </View>
         </If>
         <Caption value={statusLabel(state()?.state, props.t)} />
         <If when={confirm()}>

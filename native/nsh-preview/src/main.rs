@@ -14,9 +14,9 @@ mod library;
 mod live_targets;
 #[cfg(windows)]
 mod map_timer;
-#[cfg(all(windows, feature = "market"))]
+#[cfg(feature = "market")]
 mod market_favorites;
-#[cfg(all(windows, feature = "market"))]
+#[cfg(feature = "market")]
 mod market_item;
 #[cfg(all(target_os = "macos", feature = "market"))]
 mod market_macos;
@@ -183,7 +183,7 @@ fn build_host(
     runtime: LuaRuntime,
     #[cfg(windows)] currency_fixture: Option<u16>,
     profile: Arc<library::Profile>,
-    #[cfg(all(windows, feature = "market"))] equipment: Arc<market_favorites::EquipmentRepository>,
+    #[cfg(feature = "market")] equipment: Arc<market_favorites::EquipmentRepository>,
     #[cfg(all(windows, feature = "market"))] live_targets: Arc<live_targets::LiveTargetStore>,
 ) -> (HostChannel, Capabilities, TimerGuard) {
     let host = HostChannel::new();
@@ -205,7 +205,7 @@ fn build_host(
         &host,
         profile.clone(),
         import_dialog.clone(),
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         equipment,
         #[cfg(all(windows, feature = "market"))]
         live_targets,
@@ -553,12 +553,15 @@ fn main() -> std::process::ExitCode {
         profile.clone(),
         search_root.join("live-targets"),
     ));
+    #[cfg(feature = "market")]
+    let equipment_root = data.join("equipment-library").join("market");
     #[cfg(all(windows, feature = "market"))]
+    let equipment_root = smoke.map_or(equipment_root, |port| {
+        data.join(format!("equipment-library-smoke-{port}"))
+    });
+    #[cfg(feature = "market")]
     let equipment = Arc::new(market_favorites::EquipmentRepository::new(
-        match smoke {
-            Some(port) => data.join(format!("equipment-library-smoke-{port}")),
-            None => data.join("equipment-library").join("market"),
-        },
+        equipment_root,
         profile.clone(),
         repo.clone(),
         runtime.clone(),
@@ -571,7 +574,7 @@ fn main() -> std::process::ExitCode {
         #[cfg(windows)]
         currency_fixture,
         profile,
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         equipment.clone(),
         #[cfg(all(windows, feature = "market"))]
         live_targets.clone(),
@@ -709,10 +712,16 @@ fn main() -> std::process::ExitCode {
         (market_realm::Realm::Global, "superpoe.market-global"),
     ] {
         let searches = searches.clone();
+        let equipment = equipment.clone();
         options.components.register(
             component,
             std::rc::Rc::new(move |context| {
-                Box::new(market_macos::Pane::new(context, realm, searches.clone()))
+                Box::new(market_macos::Pane::new(
+                    context,
+                    realm,
+                    searches.clone(),
+                    equipment.clone(),
+                ))
             }),
         );
     }

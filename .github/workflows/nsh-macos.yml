@@ -57,12 +57,13 @@ jobs:
           python3 -B native/nsh-preview/package-macos.py --out "$archive"
           python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
 
-      - name: Test marketplace search snapshots offline
+      - name: Test marketplace search and favorites offline
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
         run: |
           node native/nsh-preview/smoke-market-search.mjs
-          cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml market_search::tests
+          node native/nsh-preview/smoke-market-favorites.mjs
+          cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml market_
 
       - uses: actions/upload-artifact@v4
         with:

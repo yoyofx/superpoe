@@ -3,8 +3,8 @@ use crate::{
     LuaRuntime,
     library::{self, Profile, ProfileState},
     market_item::{CanonicalItem, ItemEvidence, ItemInput},
-    market_search::{Routes, valid_id, valid_league},
-    market_webview::Realm,
+    market_realm::Realm,
+    market_search::{Routes, page_expression, valid_id, valid_league},
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -15,6 +15,17 @@ use std::{
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
+
+pub const LISTING_REFS: &str = include_str!("market_listing_refs.js");
+
+pub fn listing_expression(input: &serde_json::Value) -> String {
+    let script = format!(
+        "((input, request) => {}(input, request, {}()))",
+        include_str!("market_favorites.js").trim_end(),
+        LISTING_REFS.trim_end()
+    );
+    page_expression(&script, input)
+}
 
 const MAX_FILE_BYTES: u64 = 512_000;
 const MAX_BACKUP_FAVORITES: usize = 5000;
@@ -518,6 +529,85 @@ impl EquipmentRepository {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn favorite_write_rejects_foreign_realm_and_mismatched_fetch_id() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("profile");
+        let equipment = root.path().join("equipment");
+        let repository = EquipmentRepository::new(
+            equipment.clone(),
+            Arc::new(Profile::new(&data)),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let league = "Fixture";
+        let reference = |realm: Realm| ListingRef {
+            position: Some(1),
+            realm: realm.profile().into(),
+            query_id: "query-id".into(),
+            listing_id: "listing-id".into(),
+        };
+        let snapshot = |id: &str| {
+            serde_json::from_value::<ListingSnapshot>(json!({
+            "id": id, "itemLeague": league, "name":"Offline ring", "baseType":"Gold Ring", "rarity":"Rare",
+            "itemLevel":null, "implicitMods":[], "explicitMods":[], "price":null
+        })).unwrap()
+        };
+        for (realm, foreign) in [(Realm::Cn, Realm::Global), (Realm::Global, Realm::Cn)] {
+            let source: String = Routes::new(realm, None)
+                .result_url(league, "query-id")
+                .into();
+            assert_eq!(
+                repository.save_market_source(
+                    realm,
+                    league.into(),
+                    reference(foreign),
+                    source.clone(),
+                    snapshot("listing-id")
+                ),
+                Err("favorite-fetch-failed")
+            );
+            assert_eq!(
+                repository.save_market_source(
+                    realm,
+                    league.into(),
+                    reference(realm),
+                    source,
+                    snapshot("other-id")
+                ),
+                Err("favorite-fetch-failed")
+            );
+        }
+        assert!(!equipment.exists());
+        assert!(!data.exists());
+        for realm in [Realm::Cn, Realm::Global] {
+            let source = Routes::new(realm, None)
+                .result_url(league, "query-id")
+                .into();
+            assert_eq!(
+                repository.save_market_source(
+                    realm,
+                    league.into(),
+                    reference(realm),
+                    source,
+                    snapshot("listing-id")
+                ),
+                Ok(false)
+            );
+        }
+        let reopened = EquipmentRepository::new(
+            equipment,
+            Arc::new(Profile::new(&data)),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        for realm in [Realm::Cn, Realm::Global] {
+            let items = reopened.list_market_sources(realm).unwrap();
+            assert_eq!(items.len(), 1);
+            assert_eq!(items[0].listing_id, "listing-id");
+        }
+    }
 
     #[test]
     fn favorite_price_draft_accepts_only_canonical_items_owned_by_the_realm() {
