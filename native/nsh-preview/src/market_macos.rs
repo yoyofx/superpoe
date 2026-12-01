@@ -137,13 +137,7 @@ define_class!(
                         .response()
                         .URL()
                         .and_then(|url| url.absoluteString())
-                        .is_some_and(|url| {
-                            self.allows_navigation(
-                                view,
-                                &url.to_string(),
-                                response.isForMainFrame(),
-                            )
-                        })
+                        .is_some_and(|url| self.allows_navigation(view, &url.to_string()))
             };
             decision.call((if allow {
                 WKNavigationResponsePolicy::Allow

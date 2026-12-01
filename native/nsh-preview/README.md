@@ -97,11 +97,13 @@ python3 -B native/nsh-preview/package-macos.py
 python3 -B native/nsh-preview/smoke-macos.py --zip native/nsh-preview/target/superpoe-nsh-preview-0.1.0-macos-arm64.zip
 ```
 
-构建入口显式指定 arm64 和最低系统 macOS 14。ZIP 内是一份 ad-hoc 签名的 `SuperPoE2 NSH Preview.app`，含原生 NSH AppKit 宿主、锁定 LuaJIT 与 PoB 资源。独立数据目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。此包面向本地实机验收，当前接入原生构筑、设置、备份及资料站。天赋树按需挂载独立的非持久 WKWebView，由 `superpoe-tree://local/index.html` 加载包内资源，复用 Windows 的快照与编辑协议。双区集市仍待适配；Win32 专用的行情、计时器、热键与报告 PNG 不在这个 Mac 包中开放。Developer ID 签名及 notarization 待发行验收。
+构建入口显式指定 arm64 和最低系统 macOS 14。ZIP 内是一份 ad-hoc 签名的 `SuperPoE2 NSH Preview.app`，含原生 NSH AppKit 宿主、锁定 LuaJIT 与 PoB 资源。独立数据目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。此包面向本地实机验收，当前接入原生构筑、设置、备份及资料站。天赋树按需挂载独立的非持久 WKWebView，由 `superpoe-tree://local/index.html` 加载包内资源，复用 Windows 的快照与编辑协议。官方集市可切换国服／国际服，各使用固定 UUID 的持久 WKWebsiteDataStore；官网登录弹窗继承来源区服，清理只针对当前存储。Mac 本轮提供官网浏览、登录和会话清理；原生搜索快照、仓库、查价、Live，以及 Windows 专用的行情、计时器、热键与报告 PNG 不在这个 Mac 包中开放。Developer ID 签名及 notarization 待发行验收。
 
 ### Mac 更新与实机验收
 
-独立的 [NSH macOS Preview workflow](../../.github/workflows/nsh-macos.yml) 在 GitHub Actions 的 arm64 macOS runner 构建 ZIP，并用 `--verify-only` 验签、检查包结构和 WKWebView 树资源、运行包内 LuaJIT fixture，再上传 `superpoe-nsh-preview-macos-arm64` artifact。该任务适用于相关推送、PR 和手动触发，无需发布密钥；窗口和应用内更新留给后续实机验收。
+双区集市另做真窗口验收：分别打开官网并登录，确认弹窗仍属来源区服；冷启动后分别确认两区登录状态，再清理其中一区并确认另一区仍可使用。记录区服、步骤和结果，勿记录 Cookie、凭据或完整跳转 URL。
+
+独立的 [NSH macOS Preview workflow](../../.github/workflows/nsh-macos.yml) 在 GitHub Actions 的 arm64 macOS runner 构建 ZIP，并用 `--verify-only` 验签、检查包结构和 WKWebView 树资源、运行包内 LuaJIT fixture，并从签名的应用二进制核对两区持久 WebKit 存储与弹窗配置校验，再上传 `superpoe-nsh-preview-macos-arm64` artifact。该任务适用于相关推送、PR 和手动触发，无需发布密钥；窗口和应用内更新留给后续实机验收。
 
 应用内更新复用锁定的 NSH 0.7.2 整包更新器。打包时设置 `SUPERPOE_NSH_MACOS_UPDATE_URL`（专用 HTTPS `latest.json`）和 `SUPERPOE_NSH_MACOS_UPDATE_PUBLIC_KEY`（32 字节 Ed25519 公钥的 Base64）。将 macOS ZIP 同清单和签名发在 Mac 专用更新源；使用独立的 Mac 签名密钥。清单生成命令：
 
