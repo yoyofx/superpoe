@@ -97,9 +97,11 @@ def package_smoke(archive, root, server=None, *, verify_only=False):
     expected = json.loads((root / "stats.json").read_bytes())["Main skill DPS"]
     print(f"PASS signed arm64 bundle and locked protocol-1 sidecar; fixture Main skill DPS {expected}", flush=True)
     if verify_only:
+        subprocess.run([str(bundle / "Contents/MacOS" / EXE), "--verify-market-profiles"],
+                       check=True, timeout=30)
         return
     launch(bundle, root, "seed", f"Select English, open {root / 'fixture.spoe'}, compare Main skill DPS to {expected:.2f}, "
-           f"name the build '{BUILD_NAME}', save, then close. The marketplace tab should not be shown.")
+           f"name the build '{BUILD_NAME}', save, then close. The Official marketplace tab should be visible.")
     profile_hash = verify_profile(profile)
     executable = bundle / "Contents/MacOS" / EXE
     exe_hash = digest(executable)

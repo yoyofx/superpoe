@@ -1,0 +1,492 @@
+//! AppKit marketplace views. WebKit owns each realm's persistent website data.
+#![allow(non_snake_case)] // Objective-C delegate method names.
+
+use crate::market_realm::Realm;
+use block2::{DynBlock, RcBlock};
+use nsh_platform_macos::{
+    ComponentContext, NativeComponent,
+    objc2::{
+        AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send,
+        rc::{Retained, Weak},
+        runtime::ProtocolObject,
+    },
+    objc2_app_kit::{NSBackingStoreType, NSView, NSWindow, NSWindowDelegate, NSWindowStyleMask},
+    objc2_foundation::{
+        NSDate, NSError, NSNotification, NSObject, NSObjectProtocol, NSRect, NSSize, NSString,
+        NSURL, NSURLRequest, NSUUID,
+    },
+};
+use objc2_web_kit::*;
+use serde_json::{Value, json};
+use std::{
+    cell::{Cell, RefCell},
+    ptr,
+};
+
+// Stable per-realm identifiers. Never fall back to WebKit's shared default store.
+fn profile_id(realm: Realm) -> &'static str {
+    match realm {
+        Realm::Cn => "DC7844CD-91DF-419A-A80B-CC2FC30AEEDB",
+        Realm::Global => "49985B1A-A3D6-419C-83E5-17CAED7099C2",
+    }
+}
+
+fn profile_config(realm: Realm, mtm: MainThreadMarker) -> Retained<WKWebViewConfiguration> {
+    unsafe {
+        let uuid =
+            NSUUID::initWithUUIDString(NSUUID::alloc(), &NSString::from_str(profile_id(realm)))
+                .expect("fixed marketplace profile UUID");
+        let config = WKWebViewConfiguration::new(mtm);
+        config.setWebsiteDataStore(&WKWebsiteDataStore::dataStoreForIdentifier(&uuid, mtm));
+        config
+    }
+}
+
+fn uses_profile(config: &WKWebViewConfiguration, realm: Realm) -> bool {
+    unsafe { config.websiteDataStore().identifier() }
+        .is_some_and(|id| id.UUIDString().to_string() == profile_id(realm))
+}
+
+// Run from the packaged executable in CI, before AppKit opens any windows.
+pub fn verify_profiles() -> bool {
+    let mtm = MainThreadMarker::new().expect("marketplace verification runs on the main thread");
+    nsh_platform_macos::objc2::rc::autoreleasepool(|_| unsafe {
+        let cn = profile_config(Realm::Cn, mtm);
+        let global = profile_config(Realm::Global, mtm);
+        let default = WKWebViewConfiguration::new(mtm);
+        uses_profile(&cn, Realm::Cn)
+            && uses_profile(&global, Realm::Global)
+            && !uses_profile(&cn, Realm::Global)
+            && !uses_profile(&global, Realm::Cn)
+            && !uses_profile(&default, Realm::Cn)
+            && !uses_profile(&default, Realm::Global)
+            && cn.websiteDataStore().isPersistent()
+            && global.websiteDataStore().isPersistent()
+    })
+}
+
+fn address(request: &NSURLRequest) -> Option<String> {
+    request
+        .URL()?
+        .absoluteString()
+        .map(|value| value.to_string())
+}
+
+fn load(view: &WKWebView, target: &str) -> Option<Retained<WKNavigation>> {
+    let url = NSURL::URLWithString(&NSString::from_str(target)).expect("fixed marketplace URL");
+    unsafe { view.loadRequest(&NSURLRequest::requestWithURL(&url)) }
+}
+
+struct Popup {
+    view: Retained<WKWebView>,
+    window: Retained<NSWindow>,
+}
+
+struct State {
+    context: ComponentContext,
+    realm: Realm,
+    main: Cell<*const WKWebView>,
+    shown: Cell<bool>,
+    popup: RefCell<Option<Popup>>,
+    clearing: Cell<bool>,
+    blank_navigation: RefCell<Option<Retained<WKNavigation>>>,
+}
+
+define_class!(
+    #[unsafe(super(NSObject))]
+    #[name = "SuperPoE2MarketDelegate"]
+    #[thread_kind = MainThreadOnly]
+    #[ivars = State]
+    struct Delegate;
+
+    unsafe impl NSObjectProtocol for Delegate {}
+
+    unsafe impl WKNavigationDelegate for Delegate {
+        #[unsafe(method(webView:decidePolicyForNavigationAction:decisionHandler:))]
+        fn webView_decidePolicyForNavigationAction_decisionHandler(
+            &self,
+            view: &WKWebView,
+            action: &WKNavigationAction,
+            decision: &DynBlock<dyn Fn(WKNavigationActionPolicy)>,
+        ) {
+            let allow = unsafe {
+                !action.shouldPerformDownload()
+                    && address(&action.request()).is_some_and(|url| {
+                        let frame = action.targetFrame();
+                        self.allows_navigation(view, &url)
+                            && (frame.is_some() || self.is_main(view))
+                    })
+            };
+            decision.call((if allow {
+                WKNavigationActionPolicy::Allow
+            } else {
+                WKNavigationActionPolicy::Cancel
+            },));
+        }
+
+        #[unsafe(method(webView:decidePolicyForNavigationResponse:decisionHandler:))]
+        fn webView_decidePolicyForNavigationResponse_decisionHandler(
+            &self,
+            view: &WKWebView,
+            response: &WKNavigationResponse,
+            decision: &DynBlock<dyn Fn(WKNavigationResponsePolicy)>,
+        ) {
+            let allow = unsafe {
+                response.canShowMIMEType()
+                    && response
+                        .response()
+                        .URL()
+                        .and_then(|url| url.absoluteString())
+                        .is_some_and(|url| {
+                            self.allows_navigation(
+                                view,
+                                &url.to_string(),
+                                response.isForMainFrame(),
+                            )
+                        })
+            };
+            decision.call((if allow {
+                WKNavigationResponsePolicy::Allow
+            } else {
+                WKNavigationResponsePolicy::Cancel
+            },));
+        }
+
+        #[unsafe(method(webView:didFinishNavigation:))]
+        fn webView_didFinishNavigation(&self, view: &WKWebView, navigation: Option<&WKNavigation>) {
+            if self.is_main(view) && self.is_blank_navigation(navigation) {
+                self.ivars().blank_navigation.take();
+                self.clear_store(view);
+            }
+        }
+
+        #[unsafe(method(webView:didFailProvisionalNavigation:withError:))]
+        fn webView_didFailProvisionalNavigation_withError(
+            &self,
+            view: &WKWebView,
+            navigation: Option<&WKNavigation>,
+            error: &NSError,
+        ) {
+            self.navigation_failed(view, navigation, error);
+        }
+
+        #[unsafe(method(webView:didFailNavigation:withError:))]
+        fn webView_didFailNavigation_withError(
+            &self,
+            view: &WKWebView,
+            navigation: Option<&WKNavigation>,
+            error: &NSError,
+        ) {
+            self.navigation_failed(view, navigation, error);
+        }
+
+        #[unsafe(method(webViewWebContentProcessDidTerminate:))]
+        fn webViewWebContentProcessDidTerminate(&self, view: &WKWebView) {
+            if self.is_main(view) && self.ivars().blank_navigation.take().is_some() {
+                self.finish_clear("clear-failed");
+            } else if self.owns(view) && !self.ivars().clearing.get() {
+                self.say("navigation-failed");
+            }
+        }
+    }
+
+    unsafe impl WKUIDelegate for Delegate {
+        #[unsafe(method_id(webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:))]
+        fn webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures(
+            &self,
+            view: &WKWebView,
+            config: &WKWebViewConfiguration,
+            action: &WKNavigationAction,
+            _features: &WKWindowFeatures,
+        ) -> Option<Retained<WKWebView>> {
+            let state = self.ivars();
+            let allowed = unsafe {
+                self.is_main(view)
+                    && state.shown.get()
+                    && !state.clearing.get()
+                    && !action.shouldPerformDownload()
+                    && action.targetFrame().is_none()
+                    && action
+                        .sourceFrame()
+                        .and_then(|source| address(&source.request()))
+                        .is_some_and(|url| url != "about:blank" && state.realm.allows(&url, None))
+                    && address(&action.request()).is_some_and(|url| state.realm.allows(&url, None))
+            };
+            if allowed {
+                self.open_popup(config)
+            } else {
+                None
+            }
+        }
+
+        #[unsafe(method(webViewDidClose:))]
+        fn webViewDidClose(&self, view: &WKWebView) {
+            if !self.is_main(view) && self.owns(view) {
+                self.close_popup();
+            }
+        }
+    }
+
+    unsafe impl NSWindowDelegate for Delegate {
+        #[unsafe(method(windowWillClose:))]
+        fn windowWillClose(&self, _notification: &NSNotification) {
+            if let Some(popup) = self.detach_popup() {
+                popup.window.setContentView(None);
+            }
+        }
+    }
+);
+
+impl Delegate {
+    fn is_main(&self, view: &WKWebView) -> bool {
+        ptr::eq(self.ivars().main.get(), view)
+    }
+
+    fn owns(&self, view: &WKWebView) -> bool {
+        self.is_main(view)
+            || self
+                .ivars()
+                .popup
+                .borrow()
+                .as_ref()
+                .is_some_and(|popup| ptr::eq(&*popup.view, view))
+    }
+
+    fn allows_navigation(&self, view: &WKWebView, url: &str) -> bool {
+        let state = self.ivars();
+        if state.clearing.get() {
+            return self.is_main(view) && url == "about:blank";
+        }
+        self.owns(view) && state.realm.allows(url, None)
+    }
+
+    fn is_blank_navigation(&self, navigation: Option<&WKNavigation>) -> bool {
+        navigation.is_some_and(|navigation| {
+            self.ivars()
+                .blank_navigation
+                .borrow()
+                .as_ref()
+                .is_some_and(|blank| ptr::eq(&**blank, navigation))
+        })
+    }
+
+    fn navigation_failed(
+        &self,
+        view: &WKWebView,
+        navigation: Option<&WKNavigation>,
+        error: &NSError,
+    ) {
+        if !self.owns(view) {
+            return;
+        }
+        if self.is_main(view) && self.is_blank_navigation(navigation) {
+            self.ivars().blank_navigation.take();
+            self.finish_clear("clear-failed");
+        } else if !self.ivars().clearing.get() && error.code() != -999 {
+            // Do not expose NSError descriptions or URLs: they can contain login parameters.
+            self.say("navigation-failed");
+        }
+    }
+
+    fn say(&self, status: &str) {
+        let state = self.ivars();
+        state.context.emit(
+            "status",
+            json!({"realm": state.realm.profile(), "state": status,
+            "ready": true, "busy": state.clearing.get()}),
+        );
+    }
+
+    fn open_popup(&self, config: &WKWebViewConfiguration) -> Option<Retained<WKWebView>> {
+        let state = self.ivars();
+        if state.popup.borrow().is_some() {
+            self.say("popup-active");
+            return None;
+        }
+        if !uses_profile(config, state.realm) {
+            self.say("popup-failed");
+            return None;
+        }
+        let mtm = self.mtm();
+        unsafe {
+            // Returning a view built with the supplied configuration preserves window.opener.
+            let view =
+                WKWebView::initWithFrame_configuration(WKWebView::alloc(mtm), NSRect::ZERO, config);
+            view.setNavigationDelegate(Some(ProtocolObject::from_ref(self)));
+            view.setUIDelegate(Some(ProtocolObject::from_ref(self)));
+            let window = NSWindow::initWithContentRect_styleMask_backing_defer(
+                NSWindow::alloc(mtm),
+                NSRect::new(Default::default(), NSSize::new(860.0, 680.0)),
+                NSWindowStyleMask::Titled
+                    | NSWindowStyleMask::Closable
+                    | NSWindowStyleMask::Resizable,
+                NSBackingStoreType::Buffered,
+                false,
+            );
+            window.setReleasedWhenClosed(false);
+            window.setTitle(&NSString::from_str(match state.realm {
+                Realm::Cn => "Official marketplace — poe.game.qq.com",
+                Realm::Global => "Official marketplace — www.pathofexile.com",
+            }));
+            window.setContentView(Some(&view));
+            window.setDelegate(Some(ProtocolObject::from_ref(self)));
+            state.popup.replace(Some(Popup {
+                view: view.clone(),
+                window: window.clone(),
+            }));
+            window.center();
+            window.makeKeyAndOrderFront(None);
+            Some(view)
+        }
+    }
+
+    fn detach_popup(&self) -> Option<Popup> {
+        let popup = self.ivars().popup.take()?;
+        popup.window.setDelegate(None);
+        unsafe {
+            popup.view.setUIDelegate(None);
+            popup.view.setNavigationDelegate(None);
+            popup.view.stopLoading();
+        }
+        Some(popup)
+    }
+
+    fn close_popup(&self) {
+        if let Some(popup) = self.detach_popup() {
+            popup.window.setContentView(None);
+            popup.window.close();
+        }
+    }
+
+    fn clear_store(&self, view: &WKWebView) {
+        let config = unsafe { view.configuration() };
+        if !uses_profile(&config, self.ivars().realm) {
+            self.finish_clear("clear-failed");
+            return;
+        }
+        let delegate = Weak::from(self);
+        let view = view.retain();
+        let complete = RcBlock::new(move || {
+            if let Some(delegate) = delegate.load() {
+                delegate.finish_clear("cleared");
+                delegate.home(&view);
+            }
+        });
+        unsafe {
+            config
+                .websiteDataStore()
+                .removeDataOfTypes_modifiedSince_completionHandler(
+                    &WKWebsiteDataStore::allWebsiteDataTypes(self.mtm()),
+                    &NSDate::distantPast(),
+                    &complete,
+                );
+        }
+    }
+
+    fn finish_clear(&self, status: &str) {
+        self.ivars().clearing.set(false);
+        self.say(status);
+    }
+
+    fn home(&self, view: &WKWebView) {
+        load(
+            view,
+            &format!("https://{}/trade2", self.ivars().realm.host()),
+        );
+    }
+}
+
+pub struct Pane {
+    view: Retained<WKWebView>,
+    delegate: Retained<Delegate>,
+}
+
+impl Pane {
+    pub fn new(context: ComponentContext, realm: Realm) -> Self {
+        let mtm = MainThreadMarker::new().expect("NSH component factory runs on the AppKit thread");
+        let delegate = Delegate::alloc(mtm).set_ivars(State {
+            context,
+            realm,
+            main: Cell::new(ptr::null()),
+            shown: Cell::new(false),
+            popup: RefCell::new(None),
+            clearing: Cell::new(false),
+            blank_navigation: RefCell::new(None),
+        });
+        unsafe {
+            let delegate: Retained<Delegate> = msg_send![super(delegate), init];
+            let view = WKWebView::initWithFrame_configuration(
+                WKWebView::alloc(mtm),
+                NSRect::ZERO,
+                &profile_config(realm, mtm),
+            );
+            delegate.ivars().main.set(&*view);
+            view.setNavigationDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+            view.setUIDelegate(Some(ProtocolObject::from_ref(&*delegate)));
+            delegate.home(&view);
+            Self { view, delegate }
+        }
+    }
+}
+
+impl NativeComponent for Pane {
+    fn view(&self) -> Retained<NSView> {
+        Retained::into_super(self.view.clone())
+    }
+
+    fn set_prop(&mut self, name: &str, value: Option<&Value>) {
+        if name != "shown" {
+            return;
+        }
+        let shown = value.and_then(Value::as_bool) == Some(true);
+        self.delegate.ivars().shown.set(shown);
+        if shown {
+            self.delegate.say("ready");
+        } else {
+            self.delegate.close_popup();
+        }
+    }
+
+    fn command(&mut self, name: &str, _args: &Value) {
+        let state = self.delegate.ivars();
+        if !state.shown.get() || state.clearing.get() {
+            return;
+        }
+        match name {
+            "home" => self.delegate.home(&self.view),
+            "login" => {
+                self.delegate.close_popup();
+                load(&self.view, state.realm.login());
+            }
+            "reload" => unsafe {
+                self.view.reload();
+            },
+            "clear" => {
+                state.clearing.set(true);
+                self.delegate.say("clearing");
+                self.delegate.close_popup();
+                unsafe {
+                    self.view.stopLoading();
+                }
+                if let Some(nav) = load(&self.view, "about:blank") {
+                    state.blank_navigation.replace(Some(nav));
+                } else {
+                    self.delegate.finish_clear("clear-failed");
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl Drop for Pane {
+    fn drop(&mut self) {
+        self.delegate.ivars().main.set(ptr::null());
+        self.delegate.close_popup();
+        unsafe {
+            self.view.setUIDelegate(None);
+            self.view.setNavigationDelegate(None);
+            self.view.stopLoading();
+        }
+    }
+}

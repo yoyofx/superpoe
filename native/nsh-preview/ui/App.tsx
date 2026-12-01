@@ -138,7 +138,7 @@ function App() {
     })
   }
 
-  if (__SUPERPOE_NSH_MARKET__) {
+  if (__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__) {
     cleanup(host.on('priceHotkey', (value) => {
       const event = value as PriceClipboardEvent
       clipboardReplacementAvailable.set(event.state === 'clipboard-unsaved')
@@ -598,11 +598,11 @@ function App() {
       </View>
     </View>
     </If>
-    <If when={__SUPERPOE_NSH_MARKET__ && clipboardFallback()}>
+    <If when={__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && clipboardFallback()}>
       <Action label={t('Load item from current clipboard', '从当前剪贴板载入装备', '從目前剪貼簿載入裝備', '현재 클립보드에서 장비 불러오기')}
         disabled={busy() || marketBusy() || !!pending()} onPress={loadCurrentClipboard} />
     </If>
-    <If when={__SUPERPOE_NSH_MARKET__ && clipboardReplacementAvailable()}>
+    <If when={__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && clipboardReplacementAvailable()}>
       <Action label={t('Allow next Ctrl+D to replace clipboard', '允许下次 Ctrl+D 覆盖剪贴板', '允許下次 Ctrl+D 覆蓋剪貼簿', '다음 Ctrl+D에 클립보드 교체 허용')}
         disabled={busy() || marketBusy() || !!pending()} onPress={allowNextClipboardReplacement} />
     </If>

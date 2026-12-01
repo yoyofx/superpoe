@@ -126,7 +126,7 @@ def main():
     output = (args.out or TARGET / f"superpoe-nsh-preview-{version}-macos-arm64.zip").resolve()
     if output.exists():
         parser.error(f"Output already exists: {output}")
-    command = ["cargo", "+stable", "build", "--locked", "--target", TRIPLE, "--no-default-features", "--features", "tree",
+    command = ["cargo", "+stable", "build", "--locked", "--target", TRIPLE, "--no-default-features", "--features", "tree,market",
                "--manifest-path", str(APP / "Cargo.toml")]
     if not args.local_update_test:
         command.append("--release")

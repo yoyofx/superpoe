@@ -18,6 +18,10 @@ mod map_timer;
 mod market_favorites;
 #[cfg(all(windows, feature = "market"))]
 mod market_item;
+#[cfg(all(target_os = "macos", feature = "market"))]
+mod market_macos;
+#[cfg(feature = "market")]
+mod market_realm;
 #[cfg(all(windows, feature = "market"))]
 mod market_search;
 #[cfg(all(windows, feature = "market"))]
@@ -469,6 +473,20 @@ fn fixture_port(flag: &str) -> Result<Option<u16>, ()> {
 }
 
 fn main() -> std::process::ExitCode {
+    #[cfg(all(target_os = "macos", feature = "market"))]
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--verify-market-profiles")
+    {
+        if market_macos::verify_profiles() {
+            println!(
+                "PASS separate persistent WKWebsiteDataStore IDs and rejection of wrong/default popup profiles"
+            );
+            return std::process::ExitCode::SUCCESS;
+        }
+        eprintln!("Marketplace WKWebsiteDataStore verification failed");
+        return std::process::ExitCode::FAILURE;
+    }
     let _ = log::set_logger(&StderrLogger);
     log::set_max_level(log::LevelFilter::Warn);
     #[cfg(windows)]
@@ -680,6 +698,16 @@ fn main() -> std::process::ExitCode {
                 }),
             );
         }
+    }
+    #[cfg(all(target_os = "macos", feature = "market"))]
+    for (realm, component) in [
+        (market_realm::Realm::Cn, "superpoe.market-cn"),
+        (market_realm::Realm::Global, "superpoe.market-global"),
+    ] {
+        options.components.register(
+            component,
+            std::rc::Rc::new(move |context| Box::new(market_macos::Pane::new(context, realm))),
+        );
     }
     run_app(AppSource::Bundle(bundle), options)
 }
