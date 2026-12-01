@@ -1,0 +1,303 @@
+//! Persistent campaign stopwatch. Only known story area IDs can advance a run.
+use crate::library;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    io,
+    path::PathBuf,
+    sync::OnceLock,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const MAX_STORE_BYTES: u64 = 4 * 1024 * 1024;
+const SEGMENTS: usize = 6; // Index zero records time before the first known chapter.
+
+pub fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
+fn chapter(area: &str) -> Option<usize> {
+    static AREAS: OnceLock<HashMap<&'static str, usize>> = OnceLock::new();
+    let areas = AREAS.get_or_init(|| {
+        let data = include_str!("../../../public/pob-lua/Data/WorldAreas.lua");
+        data.split("worldAreas[\"")
+            .skip(1)
+            .filter_map(|entry| {
+                let (id, fields) = entry.split_once("\"] = {")?;
+                if fields
+                    .lines()
+                    .any(|line| matches!(line.trim(), "isMap = true," | "isHideout = true,"))
+                {
+                    return None;
+                }
+                let (prefix, _) = id.split_once('_')?;
+                let segment = match prefix {
+                    "G1" => 1,
+                    "G2" => 2,
+                    "G3" => 3,
+                    "G4" => 4,
+                    "P1" | "P2" | "P3" => 5,
+                    _ => return None,
+                };
+                Some((id, segment))
+            })
+            .collect()
+    });
+    areas.get(area).copied()
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+struct Run {
+    started_at: u64,
+    active_since: Option<u64>,
+    current: usize,
+    elapsed: [Option<u64>; SEGMENTS],
+}
+
+impl Run {
+    fn elapsed_at(&self, now: u64) -> [Option<u64>; SEGMENTS] {
+        let mut elapsed = self.elapsed;
+        if let Some(since) = self.active_since {
+            let current = elapsed[self.current].get_or_insert(0);
+            *current = current.saturating_add(now.saturating_sub(since));
+        }
+        elapsed
+    }
+
+    fn checkpoint(&mut self, now: u64) {
+        self.elapsed = self.elapsed_at(now);
+        if self.active_since.is_some() {
+            self.active_since = Some(now);
+        }
+    }
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+struct Store {
+    version: u8,
+    active: Option<Run>,
+    completed: Vec<Run>,
+    show_completed: bool,
+}
+
+pub struct CampaignTimer {
+    path: PathBuf,
+    store: Result<Store, String>,
+    observed_chapter: usize,
+    warning: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Action {
+    Start,
+    Pause,
+    Resume,
+    Complete,
+    Reset,
+}
+
+impl CampaignTimer {
+    pub fn open(path: PathBuf) -> Self {
+        let store = (|| {
+            if !path.try_exists().map_err(|error| error.to_string())? {
+                return Ok(Store {
+                    version: 1,
+                    active: None,
+                    completed: Vec::new(),
+                    show_completed: false,
+                });
+            }
+            let store: Store = serde_json::from_str(&library::read_text(&path, MAX_STORE_BYTES)?)
+                .map_err(|error| error.to_string())?;
+            if store.version != 1
+                || store
+                    .active
+                    .iter()
+                    .chain(&store.completed)
+                    .any(|run| run.current >= SEGMENTS)
+                || store.completed.iter().any(|run| run.active_since.is_some())
+            {
+                return Err("Invalid campaign timer records".into());
+            }
+            Ok(store)
+        })();
+        Self {
+            path,
+            store,
+            observed_chapter: 0,
+            warning: None,
+        }
+    }
+
+    pub fn forget_area(&mut self) {
+        self.observed_chapter = 0;
+    }
+
+    pub fn area_entered(&mut self, area: &str, now: u64) {
+        let Some(chapter) = chapter(area) else { return };
+        self.observed_chapter = chapter;
+        let Ok(store) = &self.store else { return };
+        if !store
+            .active
+            .as_ref()
+            .is_some_and(|run| chapter > run.current)
+        {
+            return;
+        }
+        let mut next = store.clone();
+        if let Some(run) = next.active.as_mut() {
+            run.checkpoint(now);
+            run.current = chapter;
+            run.elapsed[chapter].get_or_insert(0);
+        }
+        self.warning = self.save(next).err();
+    }
+
+    pub fn apply(&mut self, action: Action, now: u64) -> Result<(), String> {
+        if matches!(action, Action::Pause) && self.store.is_err() {
+            return Ok(());
+        }
+        let mut next = self.store.as_ref().map_err(Clone::clone)?.clone();
+        match action {
+            Action::Start if next.active.is_none() => {
+                let mut elapsed = [None; SEGMENTS];
+                elapsed[self.observed_chapter] = Some(0);
+                next.active = Some(Run {
+                    started_at: now,
+                    active_since: Some(now),
+                    current: self.observed_chapter,
+                    elapsed,
+                });
+                next.show_completed = false;
+            }
+            Action::Pause => {
+                let Some(run) = next
+                    .active
+                    .as_mut()
+                    .filter(|run| run.active_since.is_some())
+                else {
+                    return Ok(());
+                };
+                run.checkpoint(now);
+                run.active_since = None;
+            }
+            Action::Resume => {
+                let Some(run) = next
+                    .active
+                    .as_mut()
+                    .filter(|run| run.active_since.is_none())
+                else {
+                    return Ok(());
+                };
+                run.active_since = Some(now);
+            }
+            Action::Complete => {
+                let Some(mut run) = next.active.take() else {
+                    return Ok(());
+                };
+                run.checkpoint(now);
+                run.active_since = None;
+                next.completed.push(run);
+                next.show_completed = true;
+            }
+            Action::Reset => {
+                next.active = None;
+                next.show_completed = false;
+            }
+            Action::Start => return Ok(()),
+        }
+        self.save(next)?;
+        self.warning = None;
+        Ok(())
+    }
+
+    fn save(&mut self, next: Store) -> Result<(), String> {
+        let result = (|| {
+            let bytes = serde_json::to_vec(&next)?;
+            if bytes.len() as u64 > MAX_STORE_BYTES {
+                return Err(io::Error::other(
+                    "Campaign timer history exceeds the supported size",
+                ));
+            }
+            library::write_atomic(&self.path, &bytes)
+        })();
+        result.map_err(|error| format!("Could not save campaign timer: {error}"))?;
+        self.store = Ok(next);
+        Ok(())
+    }
+
+    pub fn snapshot(&self, now: u64) -> Value {
+        let Ok(store) = &self.store else {
+            return json!({"phase":"unavailable", "error":self.store.as_ref().err(), "chapter":0, "seconds":0, "segments":[null,null,null,null,null]});
+        };
+        let phase = match &store.active {
+            Some(run) if run.active_since.is_some() => "running",
+            Some(_) => "paused",
+            None if store.show_completed => "finished",
+            None => "idle",
+        };
+        let run = store.active.as_ref().or_else(|| {
+            if store.show_completed {
+                store.completed.last()
+            } else {
+                None
+            }
+        });
+        let elapsed = run.map_or([None; SEGMENTS], |run| run.elapsed_at(now));
+        let total = elapsed
+            .iter()
+            .flatten()
+            .copied()
+            .fold(0u64, u64::saturating_add);
+        json!({"phase":phase, "chapter":run.map_or(self.observed_chapter, |run| run.current), "seconds":total / 1000,
+            "segments":elapsed[1..].iter().map(|value| value.map(|ms| ms / 1000)).collect::<Vec<_>>(), "error":self.warning})
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chapters_are_known_ordered_and_time_recovers_from_disk()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("campaign-timer-v1.json");
+        let mut timer = CampaignTimer::open(path.clone());
+        timer.area_entered("G2_town", 1000);
+        timer.apply(Action::Start, 1000)?;
+        timer.area_entered("G4_unknown", 2000);
+        timer.area_entered("MapSavanna", 2500);
+        timer.area_entered("G1_town", 3000);
+        assert_eq!(timer.snapshot(3000)["chapter"], 2);
+        timer.area_entered("G3_14", 4000);
+        timer.apply(Action::Pause, 6000)?;
+        let mut timer = CampaignTimer::open(path.clone());
+        assert_eq!(
+            timer.snapshot(10_000)["segments"],
+            json!([null, 3, 2, null, null])
+        );
+        timer.apply(Action::Resume, 10_000)?;
+        let mut timer = CampaignTimer::open(path.clone());
+        assert_eq!(timer.snapshot(14_000)["seconds"], 9);
+        timer.area_entered("P1_Town", 14_000);
+        timer.area_entered("P2_Town", 15_000);
+        timer.apply(Action::Complete, 17_000)?;
+        let mut timer = CampaignTimer::open(path.clone());
+        assert_eq!(timer.snapshot(90_000)["phase"], "finished");
+        assert_eq!(
+            timer.snapshot(90_000)["segments"],
+            json!([null, 3, 6, null, 3])
+        );
+        timer.apply(Action::Reset, 90_000)?;
+        let store: Store = serde_json::from_str(&library::read_text(&path, MAX_STORE_BYTES)?)?;
+        assert_eq!(store.completed.len(), 1);
+        assert!(!timer.snapshot(90_000)["phase"].eq("finished"));
+        Ok(())
+    }
+}

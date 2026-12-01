@@ -1,0 +1,64 @@
+name: NSH macOS Preview
+
+on:
+  pull_request:
+    paths: &nsh_paths
+      - '.github/workflows/nsh-macos.yml'
+      - 'native/nsh-preview/**'
+      - 'native/bin/darwin-arm64/**'
+      - 'native/pob-lua-runner.lua'
+      - 'public/pob-lua/**'
+      - 'public/superpoe-lua/**'
+      - 'pob-runtime.lock.json'
+      - 'scripts/spec/fixtures/stormweaver.xml'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+  push:
+    paths: *nsh_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build and verify arm64 NSH ZIP
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+
+      - name: Verify Apple Silicon runner and set up Rust
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(node -p 'process.arch')" = arm64
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+          clang="$(xcrun --sdk macosx --find clang)"
+          echo "LIBCLANG_PATH=$(dirname "$clang")/../lib" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - name: Build and verify the packaged sidecar
+        run: |
+          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
+          python3 -B native/nsh-preview/package-macos.py --out "$archive"
+          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: superpoe-nsh-preview-macos-arm64
+          path: ${{ runner.temp }}/superpoe-nsh-preview-macos-arm64.zip
+          if-no-files-found: error

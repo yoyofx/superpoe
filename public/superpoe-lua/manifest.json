@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "name": "superpoe",
   "source": "lua/superpoe",
-  "fileCount": 4,
-  "totalBytes": 46499,
+  "fileCount": 5,
+  "totalBytes": 51320,
   "files": [
     {
       "path": "AttributeProbeBatch.lua",
@@ -19,6 +19,11 @@
       "path": "EquipmentDifference.lua",
       "hash": "c21e2b09bcf9d4728a2334e3b1170bc7e82bd651d37174562a05b96f5d25f542",
       "size": 23343
+    },
+    {
+      "path": "JewelRadius.lua",
+      "hash": "d84e3bacaadcb68bf3ad15fd838f8460beaa44a760386d69fd1b416cf4eff81d",
+      "size": 4821
     },
     {
       "path": "TradeQueryWeights.lua",

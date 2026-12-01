@@ -164,7 +164,8 @@ and native loader format differ.
 | Skill DPS ranking | `pob2:lua-rank-skills` | Wasmoon |
 | Attribute probe batch | `pob2:lua-calculate-batch` | Wasmoon |
 | Equipment difference | `pob2:lua-compare-equipment` | Wasmoon |
-| Equipment and jewel-radius inspection | Renderer worker | Wasmoon |
+| Equipment inspection | Renderer worker | Wasmoon |
+| Jewel-radius inspection | NSH Rust host → LuaJIT; Electron renderer worker | Shared PoB inspection module in Wasmoon |
 | Find Better query and candidate evaluation | Main-process `PobLuaService` | See the trade flow and its errors |
 
 The main process also exposes item normalization through `PobLuaService` to

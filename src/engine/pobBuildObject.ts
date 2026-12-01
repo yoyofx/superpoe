@@ -61,7 +61,9 @@ export type PobBuildCommand =
   }
   | { type: 'set-active-skill-set'; skillSetId: string; section?: string }
   | { type: 'set-main-socket-group'; groupId: string; section?: string }
+  | { type: 'set-config-input'; name: string; value: boolean | number | string | undefined; section?: string }
   | { type: 'set-active-tree-spec'; specIndex: number; section?: string }
+  | { type: 'set-tree-ascendancy'; ascendClassId: string; ascendancyInternalId?: string; ascendancyName: string; removeNodes: string[]; startNodes: string[]; section?: string }
   | { type: 'set-tree-jewel-socket'; nodeId: string; itemId?: string; section?: string }
   | { type: 'bind-tree-jewel-raw'; nodeId: string; raw: string; dynamic?: boolean; section?: string }
   | { type: 'replace-tree-state'; state: PobTreeState; section?: string }
@@ -187,8 +189,12 @@ export class PobBuildObject {
       }
       changed = build[0].attrib.mainSocketGroup !== command.groupId
       if (changed) build[0].attrib.mainSocketGroup = command.groupId
+    } else if (command.type === 'set-config-input') {
+      changed = this.setConfigInput(command.name, command.value)
     } else if (command.type === 'set-active-tree-spec') {
       changed = this.setActiveTreeSpec(command.specIndex)
+    } else if (command.type === 'set-tree-ascendancy') {
+      changed = this.setTreeAscendancy(command)
     } else if (command.type === 'set-tree-jewel-socket') {
       changed = this.setTreeJewelSocket(command.nodeId, command.itemId)
     } else if (command.type === 'bind-tree-jewel-raw') {
@@ -464,6 +470,38 @@ export class PobBuildObject {
     return true
   }
 
+  private setConfigInput(name: string, value: boolean | number | string | undefined): boolean {
+    if (!name.trim() || (typeof value === 'number' && !Number.isFinite(value))) {
+      throw new Error('Invalid PoB configuration input')
+    }
+    const configs = getPobXmlDirectChildren(this.document.root, 'Config')
+    if (configs.length > 1) throw new Error('PoB XML contains multiple Config sections')
+    const config: PobXmlElement = configs[0] || { kind: 'element', elem: 'Config', attrib: {}, children: [] }
+    const sets = getPobXmlDirectChildren(config, 'ConfigSet')
+    // Older PoB versions store the default set directly inside Config.
+    const activeId = Number(config.attrib.activeConfigSet) || 1
+    const active = sets.find((set) => Number(set.attrib.id) === activeId) || sets[0] || config
+    const inputs = getPobXmlDirectChildren(active, 'Input').filter((input) => input.attrib.name === name)
+    if (inputs.length > 1) throw new Error('PoB XML contains duplicate configuration inputs')
+    const input = inputs[0]
+    if (value === undefined) {
+      if (!input) return false
+      active.children.splice(active.children.indexOf(input), 1)
+      return true
+    }
+    const type = typeof value
+    // The lossless XML AST retains entity spellings; escape new literal input.
+    const text = String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const attributes = input?.attrib || { name }
+    const valueTypes = ['boolean', 'number', 'string']
+    if (attributes[type] === text && valueTypes.every((key) => key === type || !(key in attributes))) return false
+    for (const key of valueTypes) delete attributes[key]
+    attributes[type] = text
+    if (!input) active.children.push({ kind: 'element', elem: 'Input', attrib: attributes, children: [] })
+    if (!configs.length) this.document.root.children.push(config)
+    return true
+  }
+
   private replaceTreeState(state: PobTreeState): boolean {
     if (!state.treeVersion.trim()) throw new Error('Tree version is required')
     const trees = getPobXmlDirectChildren(this.document.root, 'Tree')
@@ -623,6 +661,51 @@ export class PobBuildObject {
       }
     }
 
+    return changed
+  }
+
+  private setTreeAscendancy(command: Extract<PobBuildCommand, { type: 'set-tree-ascendancy' }>): boolean {
+    const tree = getPobXmlDirectChildren(this.document.root, 'Tree')[0]
+    const specs = tree ? getPobXmlDirectChildren(tree, 'Spec') : []
+    const spec = specs[Number(tree?.attrib.activeSpec || 1) - 1] || specs[0]
+    const builds = getPobXmlDirectChildren(this.document.root, 'Build')
+    if (!spec || builds.length !== 1) throw new Error('PoB ascendancy requires an active Tree Spec and exactly one Build element')
+
+    let changed = false
+    const set = (element: PobXmlElement, key: string, value: string | undefined) => {
+      if (element.attrib[key] === value) return
+      changed = true
+      if (value === undefined) delete element.attrib[key]
+      else element.attrib[key] = value
+    }
+    set(spec, 'ascendClassId', command.ascendClassId)
+    set(spec, 'ascendancyInternalId', command.ascendancyInternalId)
+    set(spec, 'ascendClassName', command.ascendancyName)
+    set(builds[0], 'ascendClassName', command.ascendancyName)
+
+    const removed = new Set(command.removeNodes)
+    const retained = (csv = '') => csv.split(',').filter((id) => id.trim() && !removed.has(id.trim()))
+    set(spec, 'nodes', [...new Set([...retained(spec.attrib.nodes), ...command.startNodes])].join(','))
+    if (spec.attrib.masteryEffects !== undefined) {
+      set(spec, 'masteryEffects', spec.attrib.masteryEffects.replace(/\{(\d+),\d+\}(,|$)/g,
+        (match, nodeId: string) => removed.has(nodeId) ? '' : match).replace(/,$/, ''))
+    }
+    for (const name of ['WeaponSet1', 'WeaponSet2']) {
+      for (const child of getPobXmlDirectChildren(spec, name)) {
+        if (child.attrib.nodes !== undefined) set(child, 'nodes', retained(child.attrib.nodes).join(','))
+      }
+    }
+    for (const overrides of getPobXmlDirectChildren(spec, 'Overrides')) {
+      for (const attribute of getPobXmlDirectChildren(overrides, 'AttributeOverride')) {
+        for (const key of ['strNodes', 'dexNodes', 'intNodes']) {
+          if (attribute.attrib[key] !== undefined) set(attribute, key, retained(attribute.attrib[key]).join(','))
+        }
+      }
+    }
+    for (const sockets of getPobXmlDirectChildren(spec, 'Sockets')) {
+      const kept = sockets.children.filter((child) => child.kind !== 'element' || child.elem !== 'Socket' || !removed.has(child.attrib.nodeId))
+      if (kept.length !== sockets.children.length) { sockets.children = kept; changed = true }
+    }
     return changed
   }
 

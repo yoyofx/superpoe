@@ -35,7 +35,10 @@ export function getSinisterJewelSocketIds(treeData: TreeData | undefined, xml: s
   const itemIds = new Set<string>()
   for (const match of activeSet.matchAll(/\bitemId="([^"]+)"/gi)) itemIds.add(match[1])
 
-  const spec = xml.match(/<Tree\b[\s\S]*?<Spec\b[^>]*>([\s\S]*?)<\/Spec>/i)?.[1] || ''
+  const tree = xml.match(/<Tree\b([^>]*)>([\s\S]*?)<\/Tree>/i)
+  const specs = [...(tree?.[2] || '').matchAll(/<Spec\b[^>]*\/>|<Spec\b[^>]*>([\s\S]*?)<\/Spec>/gi)]
+  const activeSpec = Number(/\bactiveSpec="(\d+)"/i.exec(tree?.[1] || '')?.[1] || 1)
+  const spec = (specs[activeSpec - 1] || specs[0])?.[1] || ''
   for (const match of spec.matchAll(/<Socket\b[^>]*\bitemId="([^"]+)"/gi)) itemIds.add(match[1])
   if (!itemIds.size) return result
 

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { app } from 'electron'
+import { parseCsvRows } from '../src/engine/itemTranslationCsv.js'
 
 export type ItemRawLanguage = 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'
 
@@ -89,37 +90,6 @@ function statLineVariants(value: string): string[] {
     .replace(/^(?:Bonded|羁绊|羈絆)\s*[:：]\s*/iu, '')
   const variants = contextFree && contextFree !== normalized ? [normalized, contextFree] : [normalized]
   return [...new Set(variants)]
-}
-
-function parseCsvRows(text: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let field = ''
-  let quoted = false
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index]
-    if (quoted) {
-      if (char === '"' && text[index + 1] === '"') {
-        field += '"'
-        index += 1
-      } else if (char === '"') quoted = false
-      else field += char
-    } else if (char === '"') quoted = true
-    else if (char === ',') {
-      row.push(field)
-      field = ''
-    } else if (char === '\n') {
-      row.push(field.replace(/\r$/, ''))
-      rows.push(row)
-      row = []
-      field = ''
-    } else field += char
-  }
-  if (field || row.length) {
-    row.push(field)
-    rows.push(row)
-  }
-  return rows
 }
 
 export class ItemTranslationIndex {

@@ -1,0 +1,192 @@
+use std::{
+    io::{BufRead, BufReader, Write},
+    path::Path,
+    process::{Child, ChildStdin, Command, Stdio},
+    sync::mpsc::{self, Receiver},
+    thread,
+    time::Duration,
+};
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+use serde_json::{Value, json};
+
+const RESPONSE_TIMEOUT: Duration = Duration::from_secs(60);
+const MAX_PROBE_JOBS: usize = 16;
+
+pub fn calculation_payload(args: &Value, xml: &str) -> Result<Value, String> {
+    let mut payload = json!({"xml": xml, "includeConfig": args["characterOnly"] != true});
+    for key in ["characterOnly", "calcMode"] {
+        if let Some(value) = args.get(key) {
+            if (key == "characterOnly" && !value.is_boolean())
+                || (key == "calcMode" && !valid_mode(value))
+            {
+                return Err(format!("Invalid calculation {key}"));
+            }
+            payload[key] = value.clone();
+        }
+    }
+    Ok(payload)
+}
+
+fn valid_mode(value: &Value) -> bool {
+    matches!(
+        value.as_str(),
+        Some("UNBUFFED" | "BUFFED" | "COMBAT" | "EFFECTIVE")
+    )
+}
+
+pub fn probe_payload(args: &Value, xml: &str) -> Result<Value, String> {
+    let jobs = args["jobs"]
+        .as_array()
+        .filter(|jobs| (1..=MAX_PROBE_JOBS).contains(&jobs.len()))
+        .ok_or("Invalid attribute probe batch size")?;
+    for job in jobs {
+        let overrides = job["configOverrides"].as_object();
+        if !job.as_object().is_some_and(|fields| {
+            fields.keys().all(|key| {
+                matches!(
+                    key.as_str(),
+                    "id" | "characterOnly" | "calcMode" | "includeAllDps" | "configOverrides"
+                )
+            })
+        }) || !job["id"]
+            .as_str()
+            .is_some_and(|id| !id.is_empty() && id.len() <= 128)
+            || !job["characterOnly"].is_boolean()
+            || !job["includeAllDps"].is_boolean()
+            || job.get("calcMode").is_some_and(|value| !valid_mode(value))
+            || !overrides.is_some_and(|overrides| {
+                overrides.len() == 1
+                    && overrides
+                        .get("customMods")
+                        .and_then(Value::as_str)
+                        .is_some_and(|mods| !mods.trim().is_empty() && mods.len() <= 1_000_000)
+            })
+        {
+            return Err("Invalid attribute probe job".into());
+        }
+    }
+    Ok(json!({"xml": xml, "jobs": jobs}))
+}
+
+pub struct Sidecar {
+    child: Child,
+    stdin: ChildStdin,
+    replies: Receiver<Result<String, String>>,
+    next_id: u64,
+}
+
+impl Sidecar {
+    pub fn start(repo: &Path) -> Result<Self, String> {
+        let bundle = repo.join("public/pob-lua");
+        #[cfg(windows)]
+        let executable = "native/bin/win32-x64/luajit.exe";
+        #[cfg(target_os = "macos")]
+        let executable = "native/bin/darwin-arm64/luajit";
+        let mut command = Command::new(repo.join(executable));
+        #[cfg(windows)]
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        let mut child = command
+            .arg(repo.join("native/pob-lua-runner.lua"))
+            .arg(&bundle)
+            .arg(repo.join("public/superpoe-lua"))
+            .current_dir(&bundle)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| format!("Could not start LuaJIT: {error}"))?;
+        let stdin = child.stdin.take().expect("piped stdin");
+        let stdout = child.stdout.take().expect("piped stdout");
+        let (sender, replies) = mpsc::sync_channel(1);
+        thread::spawn(move || {
+            for line in BufReader::new(stdout).lines() {
+                if sender
+                    .send(line.map_err(|error| error.to_string()))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        let runtime = Self {
+            child,
+            stdin,
+            replies,
+            next_id: 1,
+        };
+        let ready = runtime.receive()?;
+        if ready["type"] != "ready" || ready["protocolVersion"] != 1 {
+            return Err("Incompatible LuaJIT sidecar protocol".into());
+        }
+        Ok(runtime)
+    }
+
+    fn receive(&self) -> Result<Value, String> {
+        let line = self
+            .replies
+            .recv_timeout(RESPONSE_TIMEOUT)
+            .map_err(|error| match error {
+                mpsc::RecvTimeoutError::Timeout => "LuaJIT response timed out",
+                mpsc::RecvTimeoutError::Disconnected => "LuaJIT exited before replying",
+            })??;
+        serde_json::from_str(&line).map_err(|error| format!("Invalid LuaJIT response: {error}"))
+    }
+
+    // The outer error invalidates the transport. A calculation error returned
+    // by the runner leaves the same process available for the next build.
+    pub fn calculate(&mut self, payload: Value) -> Result<Result<Value, String>, String> {
+        self.execute("calculate", payload)
+            .map(|result| result.map(|reply| reply["data"].clone()))
+    }
+
+    pub fn attribute_probe_batch(
+        &mut self,
+        payload: Value,
+    ) -> Result<Result<Value, String>, String> {
+        self.execute("calculateAttributeProbeBatch", payload)
+    }
+
+    #[cfg(feature = "market")]
+    pub fn normalize_item(&mut self, raw: &str) -> Result<Result<Value, String>, String> {
+        self.execute("normalizeItem", json!({"raw": raw}))
+    }
+
+    #[cfg(feature = "tree")]
+    pub fn jewel_radius(&mut self, xml: &str) -> Result<Result<Value, String>, String> {
+        self.execute("inspectJewelRadius", json!({"xml": xml}))
+    }
+
+    fn execute(
+        &mut self,
+        operation: &str,
+        payload: Value,
+    ) -> Result<Result<Value, String>, String> {
+        let id = self.next_id;
+        self.next_id += 1;
+        let request = json!({"id": id, "type": operation, "payload": payload});
+        writeln!(self.stdin, "{request}").map_err(|error| error.to_string())?;
+        let reply = self.receive()?;
+        if reply["id"] != id {
+            return Err("LuaJIT reply ID did not match the request".into());
+        }
+        let data = &reply["data"];
+        if reply["success"] != true || data["success"] != true {
+            return Ok(Err(reply["error"]
+                .as_str()
+                .or_else(|| data["error"].as_str())
+                .unwrap_or("PoB calculation failed")
+                .to_owned()));
+        }
+        Ok(Ok(data.clone()))
+    }
+}
+
+impl Drop for Sidecar {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}

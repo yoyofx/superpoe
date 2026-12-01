@@ -113,6 +113,22 @@ export const ATTRIBUTE_PROBE_CATALOG: AttributeProbeDefinition[] = [
 export function getMetricDefinition(key: string): MetricDefinition | undefined { return METRIC_DEFINITIONS.find((metric) => metric.key === key) }
 export function getDimensionMetric(dimension: AnalysisDimension): MetricDefinition { return METRIC_DEFINITIONS.find((metric) => metric.key === (dimension === 'attack' ? 'FullDPS' : 'TotalEHP'))! }
 
+export function getInvestmentProbes(hasFullDpsSelection: boolean): AttributeProbeDefinition[] {
+  return ATTRIBUTE_PROBE_CATALOG.map((probe) => {
+    if (probe.primaryDimension !== 'attack' || hasFullDpsSelection) return probe
+    return { ...probe, primaryMetric: 'AllDPS', affectedMetrics: probe.affectedMetrics.map((key) => key === 'FullDPS' ? 'AllDPS' : key) }
+  })
+}
+
+export function firstProbeDelta(series: ProbeSeriesResult): ProbeMetricDelta | null {
+  return series.points[0]?.metrics[series.probe.primaryMetric] ?? null
+}
+
+export function rankInvestmentSeries(series: ProbeSeriesResult[]): ProbeSeriesResult[] {
+  return series.filter((entry) => firstProbeDelta(entry)?.absoluteDelta != null)
+    .sort((left, right) => (firstProbeDelta(right)?.relativeDelta ?? -Infinity) - (firstProbeDelta(left)?.relativeDelta ?? -Infinity))
+}
+
 export interface AnalysisSkillScope {
   mode: 'full-dps' | 'fallback' | 'none'
   entries: NonNullable<CalcResult['AllSkillDPS']>

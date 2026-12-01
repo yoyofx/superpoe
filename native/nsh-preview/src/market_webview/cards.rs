@@ -1,0 +1,371 @@
+//! A narrow CDP binding available only to our isolated, top-frame card adapter.
+use super::{search::devtools, *};
+use crate::market_favorites::ListingRef;
+use serde::Deserialize;
+use webview2_com::DevToolsProtocolEventReceivedEventHandler;
+
+pub(super) const REFS: &str = include_str!("../market_listing_refs.js");
+const SCRIPT: &str = include_str!("../market_cards.js");
+const WORLD: &str = "superpoe-market-cards";
+const BINDING: &str = "superpoeMarketCard";
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum Request {
+    Favorite {
+        realm: String,
+        query_id: String,
+        path: String,
+        listing_id: String,
+    },
+    Lookup {
+        realm: String,
+        query_id: String,
+        path: String,
+        ids: Vec<String>,
+    },
+}
+
+impl Request {
+    fn route(&self) -> (&str, &str, &str) {
+        match self {
+            Self::Favorite {
+                realm,
+                query_id,
+                path,
+                ..
+            }
+            | Self::Lookup {
+                realm,
+                query_id,
+                path,
+                ..
+            } => (realm, query_id, path),
+        }
+    }
+
+    fn current_league(&self, routes: &Routes, realm: Realm, page: &str) -> Option<String> {
+        let (requested_realm, requested_query, path) = self.route();
+        let (league, query) = routes.page(page)?;
+        (requested_realm == realm.profile()
+            && requested_query == query
+            && Url::parse(page).is_ok_and(|url| url.path() == path))
+        .then_some(league)
+    }
+}
+
+pub(super) struct CardTarget {
+    context: u64,
+    path: String,
+    id: String,
+}
+
+impl Market {
+    pub(super) fn start_card_adapter(self: &Rc<Self>, core: &ICoreWebView2) -> Result<()> {
+        let weak = Rc::downgrade(self);
+        unsafe {
+            core.GetDevToolsProtocolEventReceiver(w!("Runtime.bindingCalled"))?
+                .add_DevToolsProtocolEventReceived(
+                    &DevToolsProtocolEventReceivedEventHandler::create(Box::new(
+                        move |sender, args| {
+                            let (Some(market), Some(core), Some(args)) =
+                                (weak.upgrade(), sender, args)
+                            else {
+                                return Ok(());
+                            };
+                            let mut raw = PWSTR::null();
+                            args.ParameterObjectAsJson(&mut raw)?;
+                            if let Ok(value) = serde_json::from_str(&take_pwstr(raw)) {
+                                market.card_binding(&core, value);
+                            }
+                            Ok(())
+                        },
+                    )),
+                    &mut 0,
+                )?;
+        }
+        devtools(core, "Runtime.enable", json!({}), |_| {})?;
+        let weak = Rc::downgrade(self);
+        unsafe {
+            core.add_NavigationCompleted(
+                &NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
+                    let (Some(market), Some(core), Some(args)) = (weak.upgrade(), sender, args)
+                    else {
+                        return Ok(());
+                    };
+                    let mut success = BOOL::default();
+                    args.IsSuccess(&mut success)?;
+                    if success.as_bool() {
+                        market.inject_card_adapter(&core);
+                    }
+                    Ok(())
+                })),
+                &mut 0,
+            )?;
+        }
+        Ok(())
+    }
+
+    fn inject_card_adapter(self: &Rc<Self>, core: &ICoreWebView2) {
+        let Ok(page) = source_url(core) else {
+            return;
+        };
+        if !self.routes.in_market(&page) {
+            return;
+        }
+        let trade = self.routes.trade_path();
+        let home = self.smoke.map_or_else(
+            || trade.clone(),
+            |_| format!("/start/{}", self.realm.profile()),
+        );
+        let labels = if self.realm == Realm::Cn && self.smoke.is_none() {
+            json!({"idle":"收藏到装备仓库", "pending":"正在核验挂单…", "saved":"已收藏到装备仓库", "failed":"重试收藏挂单"})
+        } else {
+            json!({"idle":"Save listing to equipment library", "pending":"Verifying listing…",
+                "saved":"Listing saved to equipment library", "failed":"Retry saving listing"})
+        };
+        let config = json!({"origin":self.routes.origin(), "realm":self.realm.profile(), "trade":trade, "home":home, "labels":labels});
+        let script = format!("{}({config}, {}())", SCRIPT.trim_end(), REFS.trim_end());
+        let weak = Rc::downgrade(self);
+        let view = core.clone();
+        let start = devtools(core, "Page.getFrameTree", json!({}), move |result| {
+            let Some(market) = weak.upgrade() else {
+                return;
+            };
+            if !source_url(&view).is_ok_and(|current| current == page) {
+                return;
+            }
+            let Ok(frame_tree) = result else {
+                return;
+            };
+            let Some(frame) = frame_tree["frameTree"]["frame"]["id"].as_str() else {
+                return;
+            };
+            market.create_card_world(&view, frame, page, script);
+        });
+        if let Err(error) = start {
+            log::warn!("Marketplace card frame unavailable: {:?}", error.code());
+        }
+    }
+
+    fn create_card_world(
+        self: &Rc<Self>,
+        core: &ICoreWebView2,
+        frame: &str,
+        page: String,
+        script: String,
+    ) {
+        let weak = Rc::downgrade(self);
+        let view = core.clone();
+        let result = devtools(
+            core,
+            "Page.createIsolatedWorld",
+            json!({"frameId":frame,"worldName":WORLD}),
+            move |result| {
+                let Some(market) = weak.upgrade() else {
+                    return;
+                };
+                if !source_url(&view).is_ok_and(|current| current == page) {
+                    return;
+                }
+                let Ok(world) = result else {
+                    return;
+                };
+                let Some(context) = world["executionContextId"].as_u64() else {
+                    return;
+                };
+                let weak = Rc::downgrade(&market);
+                let browser = view.clone();
+                let start = devtools(
+                    &view,
+                    "Runtime.addBinding",
+                    json!({"name":BINDING,"executionContextId":context}),
+                    move |result| {
+                        let Some(market) = weak.upgrade() else {
+                            return;
+                        };
+                        if result.is_err()
+                            || !source_url(&browser).is_ok_and(|current| current == page)
+                        {
+                            return;
+                        }
+                        market.card_context.set(Some(context));
+                        let _ = devtools(
+                            &browser,
+                            "Runtime.evaluate",
+                            json!({"expression":script,"contextId":context}),
+                            |result| {
+                                if !result
+                                    .is_ok_and(|reply| reply.get("exceptionDetails").is_none())
+                                {
+                                    log::warn!("Marketplace card adapter could not run");
+                                }
+                            },
+                        );
+                    },
+                );
+                if let Err(error) = start {
+                    log::warn!("Marketplace card binding unavailable: {:?}", error.code());
+                }
+            },
+        );
+        if let Err(error) = result {
+            log::warn!("Marketplace card world unavailable: {:?}", error.code());
+        }
+    }
+
+    fn card_binding(self: &Rc<Self>, core: &ICoreWebView2, value: Value) {
+        if !self.ready.get() || value["name"] != BINDING {
+            return;
+        }
+        let Some(context) = value["executionContextId"].as_u64() else {
+            return;
+        };
+        if self.card_context.get() != Some(context) {
+            return;
+        }
+        let Some(payload) = value["payload"]
+            .as_str()
+            .filter(|payload| payload.len() <= 48_000)
+        else {
+            return;
+        };
+        let Ok(request) = serde_json::from_str::<Request>(payload) else {
+            return;
+        };
+        let (realm, query_id, path) = request.route();
+        let Ok(page) = source_url(core) else {
+            return;
+        };
+        let Some(league) = request.current_league(&self.routes, self.realm, &page) else {
+            return;
+        };
+        match &request {
+            Request::Favorite { listing_id: id, .. } => {
+                let listing = ListingRef {
+                    position: None,
+                    realm: realm.into(),
+                    query_id: query_id.into(),
+                    listing_id: id.clone(),
+                };
+                if !listing.matches(self.realm, query_id) {
+                    return;
+                }
+                if self.is_busy() {
+                    send_state(core, context, path, vec![(id.clone(), "failed")], true);
+                    return;
+                }
+                self.card_target.replace(Some(CardTarget {
+                    context,
+                    path: path.into(),
+                    id: id.clone(),
+                }));
+                self.save_listing(core, page, league, listing);
+            }
+            Request::Lookup { ids, .. } => {
+                if ids.len() > 100 {
+                    return;
+                }
+                let entries = self
+                    .equipment
+                    .saved_market_ids(self.realm, &ids)
+                    .into_iter()
+                    .map(|id| (id, "saved"))
+                    .collect();
+                send_state(core, context, path, entries, false);
+            }
+        }
+    }
+
+    pub(super) fn finish_card(&self, state: &'static str) {
+        let Some(card) = self.card_target.take() else {
+            return;
+        };
+        let Ok(core) = self.window.0.core() else {
+            return;
+        };
+        if self.card_context.get() != Some(card.context) {
+            return;
+        }
+        let state = if matches!(state, "favorite-saved" | "favorite-normalized") {
+            "saved"
+        } else {
+            "failed"
+        };
+        send_state(
+            &core,
+            card.context,
+            &card.path,
+            vec![(card.id, state)],
+            true,
+        );
+    }
+}
+
+fn send_state(
+    core: &ICoreWebView2,
+    context: u64,
+    path: &str,
+    entries: Vec<(String, &str)>,
+    operation: bool,
+) {
+    if entries.is_empty() {
+        return;
+    }
+    let data = json!({"page":path,"entries":entries,"operation":operation});
+    let expression = format!("globalThis.superpoeMarketCardStatus?.({data})");
+    let _ = devtools(
+        core,
+        "Runtime.evaluate",
+        json!({"expression":expression,"contextId":context}),
+        |_| {},
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn card_refs_reject_foreign_routes_queries_and_extra_fields() {
+        let routes = Routes::new(Realm::Global, None);
+        let path = "/trade2/search/poe2/Test/current-id";
+        let page = format!("https://www.pathofexile.com{path}?fixture=ignored");
+        let payload = json!({"kind":"favorite", "realm":"global", "queryId":"current-id",
+            "path":path, "listingId":"test-listing"});
+        let request = serde_json::from_value::<Request>(payload.clone()).unwrap();
+        assert_eq!(
+            request
+                .current_league(&routes, Realm::Global, &page)
+                .as_deref(),
+            Some("Test")
+        );
+        assert!(
+            request
+                .current_league(
+                    &routes,
+                    Realm::Global,
+                    &format!("https://poe.game.qq.com{path}")
+                )
+                .is_none()
+        );
+        for (field, value) in [("realm", "cn"), ("queryId", "old-id"), ("path", "/login")] {
+            let mut altered = payload.clone();
+            altered[field] = json!(value);
+            let request = serde_json::from_value::<Request>(altered).unwrap();
+            assert!(
+                request
+                    .current_league(&routes, Realm::Global, &page)
+                    .is_none()
+            );
+        }
+        let mut extra = payload;
+        extra["price"] = json!(1);
+        assert!(serde_json::from_value::<Request>(extra).is_err());
+    }
+}

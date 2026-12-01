@@ -1,0 +1,671 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod backup;
+#[cfg(windows)]
+mod campaign_timer;
+#[cfg(windows)]
+mod currency_market;
+#[cfg(all(windows, feature = "market"))]
+mod game_clipboard;
+#[cfg(windows)]
+mod http;
+mod library;
+#[cfg(all(windows, feature = "market"))]
+mod live_targets;
+#[cfg(windows)]
+mod map_timer;
+#[cfg(all(windows, feature = "market"))]
+mod market_favorites;
+#[cfg(all(windows, feature = "market"))]
+mod market_item;
+#[cfg(all(windows, feature = "market"))]
+mod market_search;
+#[cfg(all(windows, feature = "market"))]
+mod market_webview;
+#[cfg(windows)]
+mod poe_ninja;
+mod preferences;
+#[cfg(windows)]
+mod preview_update;
+#[cfg(all(windows, feature = "market"))]
+mod price_check;
+#[cfg(all(windows, feature = "market"))]
+mod price_hotkey;
+mod reference_sites;
+#[cfg(windows)]
+mod report_image;
+mod sidecar;
+#[cfg(all(windows, feature = "tree"))]
+mod tree_webview;
+#[cfg(windows)]
+mod wegame;
+
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    thread,
+};
+
+use nsh_core::{
+    access::{Capabilities, OpenUrlGrant, WindowsGrant},
+    desktop::{WindowKind, WindowLevel},
+};
+use nsh_engine::{Bundle, HostChannel};
+#[cfg(target_os = "macos")]
+use nsh_platform_macos::{AppOptions, AppSource, run_app};
+#[cfg(windows)]
+use nsh_platform_windows::{AppOptions, AppSource, run_app};
+use serde_json::{Value, json};
+use sidecar::Sidecar;
+
+const ID: &str = "com.yoyofx.superpoe.nshpreview";
+const TITLE: &str = "SuperPoE2 · NSH Preview";
+
+#[cfg(all(windows, feature = "tree"))]
+fn tree_resources(resources: &Path) -> PathBuf {
+    resources.join("native/nsh-preview/target/tree")
+}
+
+fn resource_root() -> std::io::Result<PathBuf> {
+    let exe = std::env::current_exe()?;
+    #[cfg(windows)]
+    let resources = exe.with_file_name("resources");
+    #[cfg(target_os = "macos")]
+    let resources = exe
+        .parent()
+        .and_then(Path::parent)
+        .map(|contents| contents.join("Resources"))
+        .ok_or_else(|| std::io::Error::other("Missing bundle resource path"))?;
+    if resources.try_exists()? {
+        return Ok(resources);
+    }
+    if cfg!(debug_assertions) {
+        return Ok(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::NotFound,
+        "Missing packaged NSH preview resources",
+    ))
+}
+
+struct StderrLogger;
+
+impl log::Log for StderrLogger {
+    fn enabled(&self, _: &log::Metadata) -> bool {
+        true
+    }
+    fn log(&self, record: &log::Record) {
+        use std::io::Write;
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "{}: {}",
+            record.level(),
+            record.args()
+        );
+    }
+    fn flush(&self) {}
+}
+
+fn bind(
+    host: &HostChannel,
+    name: &str,
+    handler: impl Fn(Value) -> Result<Value, String> + Send + Sync + 'static,
+) {
+    let handler = std::sync::Arc::new(handler);
+    host.handle(name, move |call| {
+        let handler = handler.clone();
+        thread::spawn(move || match handler(call.data().clone()) {
+            Ok(value) => call.resolve(value),
+            Err(error) => call.reject(error),
+        });
+    });
+}
+
+fn required_string<'a>(value: &'a Value, key: &str, max: u64) -> Result<&'a str, String> {
+    value[key]
+        .as_str()
+        .filter(|text| !text.is_empty() && text.len() as u64 <= max)
+        .ok_or_else(|| format!("Invalid {key}"))
+}
+
+#[cfg(windows)]
+fn is_encoded_pob_code(code: &str) -> bool {
+    let body = code.trim_end_matches('=');
+    !body.is_empty()
+        && code.len() <= 10_000_000
+        && code.len() - body.len() <= 2
+        && body
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
+fn run_lua(
+    repo: &Path,
+    runtime: &Mutex<Option<Sidecar>>,
+    restart: bool,
+    run: impl FnOnce(&mut Sidecar) -> Result<Result<Value, String>, String>,
+) -> Result<Value, String> {
+    let mut runtime = runtime.lock().map_err(|error| error.to_string())?;
+    if restart {
+        *runtime = None;
+    }
+    if runtime.is_none() {
+        *runtime = Some(Sidecar::start(repo)?);
+    }
+    match run(runtime.as_mut().expect("initialized sidecar")) {
+        Ok(result) => result,
+        Err(error) => {
+            *runtime = None;
+            Err(error)
+        }
+    }
+}
+
+type LuaRuntime = Arc<Mutex<Option<Sidecar>>>;
+#[cfg(windows)]
+type TimerGuard = map_timer::MapTimer;
+#[cfg(target_os = "macos")]
+type TimerGuard = ();
+
+fn build_host(
+    #[cfg(windows)] data: &Path,
+    repo: PathBuf,
+    runtime: LuaRuntime,
+    #[cfg(windows)] currency_fixture: Option<u16>,
+    profile: Arc<library::Profile>,
+    #[cfg(all(windows, feature = "market"))] equipment: Arc<market_favorites::EquipmentRepository>,
+    #[cfg(all(windows, feature = "market"))] live_targets: Arc<live_targets::LiveTargetStore>,
+) -> (HostChannel, Capabilities, TimerGuard) {
+    let host = HostChannel::new();
+    let list_profile = profile.clone();
+    let open_profile = profile.clone();
+    let save_profile = profile.clone();
+    let calculation_runtime = runtime.clone();
+    let calculation_repo = repo.clone();
+    #[cfg(all(windows, feature = "tree"))]
+    let (radius_repo, radius_runtime) = (repo.clone(), runtime.clone());
+    #[cfg(all(windows, feature = "tree"))]
+    let tree_data = tree_resources(&repo).join("data");
+    let dialog = Mutex::new(());
+    let import_dialog = std::sync::Arc::new(dialog);
+    let export_dialog = import_dialog.clone();
+    #[cfg(windows)]
+    let report_dialog = import_dialog.clone();
+    backup::bind_backup(
+        &host,
+        profile.clone(),
+        import_dialog.clone(),
+        #[cfg(all(windows, feature = "market"))]
+        equipment,
+        #[cfg(all(windows, feature = "market"))]
+        live_targets,
+    );
+    #[cfg(windows)]
+    let timer = map_timer::MapTimer::start(data, &host, import_dialog.clone());
+    #[cfg(target_os = "macos")]
+    let timer = ();
+    preferences::bind_preferences(&host, profile.clone());
+    reference_sites::bind_sites(&host, profile);
+    #[cfg(windows)]
+    currency_market::bind_quotes(&host, data, currency_fixture);
+
+    bind(&host, "build.list", move |_| {
+        let builds = list_profile.read()?.builds;
+        Ok(Value::Array(builds.into_iter().map(|build| json!({
+            "id": build["id"], "name": build["metadata"]["name"], "updatedAt": build["metadata"]["updatedAt"],
+        })).collect()))
+    });
+    bind(&host, "build.open", move |args| {
+        let id = required_string(&args, "id", 384)?;
+        open_profile
+            .read()?
+            .builds
+            .into_iter()
+            .find(|build| build["id"].as_str() == Some(id))
+            .ok_or_else(|| "Build not found".into())
+    });
+    bind(&host, "build.save", move |record| {
+        save_profile.update(|state| state.save_build(record))?;
+        Ok(Value::Null)
+    });
+    bind(&host, "build.pick", move |_| {
+        let _lock = import_dialog.lock().map_err(|e| e.to_string())?;
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("SuperPoE Build", &["spoe"])
+            .pick_file()
+        else {
+            return Ok(Value::Null);
+        };
+        Ok(Value::String(library::read_text(
+            &path,
+            library::MAX_BUILD_BYTES,
+        )?))
+    });
+    bind(&host, "build.export", move |args| {
+        let content = required_string(&args, "content", library::MAX_BUILD_BYTES)?;
+        let name = required_string(&args, "name", 350)?;
+        let _lock = export_dialog.lock().map_err(|e| e.to_string())?;
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("SuperPoE Build", &["spoe"])
+            .set_file_name(name)
+            .save_file()
+        else {
+            return Ok(Value::Bool(false));
+        };
+        let path = if path.extension().is_none() {
+            path.with_extension("spoe")
+        } else {
+            path
+        };
+        library::write_atomic(&path, content.as_bytes()).map_err(|error| error.to_string())?;
+        Ok(Value::Bool(true))
+    });
+    #[cfg(windows)]
+    bind(&host, "report.image", move |mut args| {
+        let copy = args["copy"]
+            .as_bool()
+            .ok_or("Invalid report image action")?;
+        let report = serde_json::from_value(args["report"].take())
+            .map_err(|error| format!("Invalid report: {error}"))?;
+        let image = report_image::ReportImage::render(report)?;
+        if copy {
+            image.copy()?;
+        } else {
+            let name = required_string(&args, "name", 350)?;
+            let _lock = report_dialog.lock().map_err(|error| error.to_string())?;
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("PNG image", &["png"])
+                .set_file_name(name)
+                .save_file()
+            else {
+                return Ok(Value::Bool(false));
+            };
+            let path = if path.extension().is_none() {
+                path.with_extension("png")
+            } else {
+                path
+            };
+            library::write_atomic(&path, &image.png()?).map_err(|error| error.to_string())?;
+        }
+        Ok(Value::Bool(true))
+    });
+    bind(&host, "build.calculate", move |args| {
+        let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
+        let payload = sidecar::calculation_payload(&args, xml)?;
+        run_lua(
+            &calculation_repo,
+            &calculation_runtime,
+            args["restart"] == true,
+            |sidecar| sidecar.calculate(payload),
+        )
+    });
+    bind(&host, "build.probe", move |args| {
+        let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
+        let payload = sidecar::probe_payload(&args, xml)?;
+        run_lua(&repo, &runtime, false, |sidecar| {
+            sidecar.attribute_probe_batch(payload)
+        })
+    });
+
+    let mut capabilities = Capabilities::default();
+    capabilities.host = [
+        "build.list",
+        "build.open",
+        "build.save",
+        "build.pick",
+        "build.export",
+        "backup.snapshot",
+        "backup.restore",
+        "backup.pick",
+        "backup.export",
+        "settings.read",
+        "settings.change",
+        "build.calculate",
+        "build.probe",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    #[cfg(all(windows, feature = "tree"))]
+    {
+        bind(&host, "tree.jewelRadius", move |args| {
+            let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
+            run_lua(&radius_repo, &radius_runtime, false, |sidecar| {
+                sidecar.jewel_radius(xml)
+            })
+        });
+        capabilities.host.push("tree.jewelRadius".into());
+        bind(&host, "tree.data", move |args| {
+            let version = required_string(&args, "version", 16)?;
+            if !version.split_once('_').is_some_and(|(major, minor)| {
+                [major, minor]
+                    .iter()
+                    .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+            }) {
+                return Err("Invalid passive tree version".into());
+            }
+            let resource = tree_data.join(format!("tree-web-{version}.json"));
+            Ok(Value::String(library::read_text(&resource, 10_000_000)?))
+        });
+        capabilities.host.push("tree.data".into());
+    }
+    #[cfg(all(windows, feature = "market"))]
+    {
+        bind(&host, "price.readClipboard", |_| {
+            Ok(match game_clipboard::read_current_equipment() {
+                Ok(item) => {
+                    json!({"state":"captured", "text":item.text, "localized":item.localized})
+                }
+                Err(state) => json!({"state":state}),
+            })
+        });
+        capabilities.host.push("price.readClipboard".into());
+        capabilities.host.push("market.opportunitiesAllowed".into());
+    }
+    #[cfg(windows)]
+    host.handle("clock.read", |call| {
+        use windows_sys::Win32::Foundation::SYSTEMTIME;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetLocalTime(time: *mut SYSTEMTIME);
+        }
+        let mut time = SYSTEMTIME::default();
+        unsafe {
+            GetLocalTime(&mut time);
+        }
+        call.resolve(json!({
+            "text": format!("{:02}:{:02}:{:02}", time.wHour, time.wMinute, time.wSecond),
+            "nextTickMs": 1000 - time.wMilliseconds,
+        }));
+    });
+    #[cfg(windows)]
+    capabilities.host.extend([
+        "report.image".into(),
+        "clock.read".into(),
+        "mapTimer.read".into(),
+        "mapTimer.pick".into(),
+        "campaignTimer.read".into(),
+        "campaignTimer.action".into(),
+        "currencyMarket.read".into(),
+    ]);
+    capabilities
+        .host
+        .extend(["referenceSites.read".into(), "referenceSites.change".into()]);
+    capabilities.clipboard = true;
+    capabilities.application = true;
+    let mut open_url = OpenUrlGrant::default();
+    open_url.schemes.push("https".into());
+    capabilities.open_url = Some(open_url);
+    let mut windows = WindowsGrant::default();
+    windows.max = Some(if cfg!(feature = "market") { 3 } else { 2 });
+    windows.kinds = vec![WindowKind::Normal, WindowKind::Panel];
+    windows.levels = vec![WindowLevel::Normal, WindowLevel::Floating];
+    capabilities.windows = Some(windows);
+    (host, capabilities, timer)
+}
+
+#[cfg(target_os = "macos")]
+fn macos_data_dir() -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    home.is_absolute()
+        .then(|| home.join("Library/Application Support").join(ID))
+}
+
+#[cfg(target_os = "macos")]
+fn macos_version() -> &'static str {
+    if cfg!(debug_assertions) {
+        option_env!("SUPERPOE_NSH_MACOS_TEST_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+    } else {
+        env!("CARGO_PKG_VERSION")
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_update_config(resources: &Path) -> Option<Vec<u8>> {
+    let bytes = library::read_text(&resources.join("nsh/assets/nsh-updater.json"), 8192)
+        .ok()?
+        .into_bytes();
+    let config = nsh_updater::Config::parse(&bytes).ok()?;
+    let url = url::Url::parse(config.url.as_ref()?).ok()?;
+    let scheme_allowed = url.scheme() == "https"
+        || (cfg!(debug_assertions)
+            && url.scheme() == "http"
+            && url.host_str() == Some("127.0.0.1")
+            && url.port().is_some());
+    if config.id != ID
+        || config.version != macos_version()
+        || config.public_key.is_none()
+        || !scheme_allowed
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || config.github.is_some()
+        || !config.channels.is_empty()
+        || config.packages.is_some()
+        || nsh_updater::install::Installation::current(ID, &bytes).is_none()
+    {
+        return None;
+    }
+    Some(bytes)
+}
+
+#[cfg(windows)]
+fn fixture_port(flag: &str) -> Result<Option<u16>, ()> {
+    let mut args = std::env::args().skip(1);
+    if !args.any(|arg| arg == flag) {
+        return Ok(None);
+    }
+    args.next()
+        .and_then(|port| port.parse().ok())
+        .filter(|port| cfg!(debug_assertions) && *port >= 1024)
+        .map(Some)
+        .ok_or(())
+}
+
+fn main() -> std::process::ExitCode {
+    let _ = log::set_logger(&StderrLogger);
+    log::set_max_level(log::LevelFilter::Warn);
+    #[cfg(windows)]
+    let Some(app_data) = std::env::var_os("APPDATA") else {
+        eprintln!("APPDATA is required for the NSH preview");
+        return std::process::ExitCode::FAILURE;
+    };
+    #[cfg(windows)]
+    let data = PathBuf::from(app_data).join("SuperPoE2 NSH Preview");
+    #[cfg(target_os = "macos")]
+    let Some(data) = macos_data_dir() else {
+        eprintln!("HOME is required for the NSH preview");
+        return std::process::ExitCode::FAILURE;
+    };
+    let runtime = Arc::new(Mutex::new(None));
+    #[cfg(windows)]
+    let updater = match preview_update::Updater::new(&data, runtime.clone()) {
+        Ok(updater) => Arc::new(updater),
+        Err(error) => {
+            eprintln!("Cannot initialize preview updater: {error}");
+            return std::process::ExitCode::FAILURE;
+        }
+    };
+    let repo = match resource_root() {
+        Ok(root) => root,
+        Err(error) => {
+            eprintln!("Cannot load NSH preview resources: {error}");
+            return std::process::ExitCode::FAILURE;
+        }
+    };
+    #[cfg(windows)]
+    let (Ok(currency_fixture), Ok(ninja_fixture), Ok(wegame_fixture)) = (
+        fixture_port("--currency-smoke"),
+        fixture_port("--poe-ninja-smoke"),
+        fixture_port("--wegame-smoke"),
+    ) else {
+        return std::process::ExitCode::FAILURE;
+    };
+    #[cfg(all(windows, feature = "market"))]
+    let smoke = {
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        match args.as_slice() {
+            [] => None,
+            [flag, port] if cfg!(debug_assertions) && flag == "--market-smoke" => {
+                match port.parse::<u16>().ok().filter(|port| *port >= 1024) {
+                    Some(port) => Some(port),
+                    None => return std::process::ExitCode::FAILURE,
+                }
+            }
+            _ if args.iter().any(|arg| arg == "--market-smoke") => {
+                return std::process::ExitCode::FAILURE;
+            }
+            _ => None,
+        }
+    };
+    let profile = Arc::new(library::Profile::new(&data));
+    #[cfg(all(windows, feature = "market"))]
+    let search_root = match smoke {
+        Some(port) => data.join(format!("market-search-smoke-{port}")),
+        None => data.join("market-searches"),
+    };
+    #[cfg(all(windows, feature = "market"))]
+    let live_targets = Arc::new(live_targets::LiveTargetStore::new(
+        profile.clone(),
+        search_root.join("live-targets"),
+    ));
+    #[cfg(all(windows, feature = "market"))]
+    let equipment = Arc::new(market_favorites::EquipmentRepository::new(
+        match smoke {
+            Some(port) => data.join(format!("equipment-library-smoke-{port}")),
+            None => data.join("equipment-library").join("market"),
+        },
+        profile.clone(),
+        repo.clone(),
+        runtime.clone(),
+    ));
+    let (host, mut capabilities, _timer) = build_host(
+        #[cfg(windows)]
+        &data,
+        repo.clone(),
+        runtime.clone(),
+        #[cfg(windows)]
+        currency_fixture,
+        profile,
+        #[cfg(all(windows, feature = "market"))]
+        equipment.clone(),
+        #[cfg(all(windows, feature = "market"))]
+        live_targets.clone(),
+    );
+    if cfg!(debug_assertions) && std::env::args().any(|arg| arg == "--references-smoke") {
+        let evidence = data.join("external-link.txt");
+        host.handle_open_url(move |request| {
+            let _ = library::write_atomic(&evidence, request.url().as_bytes());
+            request.handled();
+        });
+    }
+    #[cfg(windows)]
+    {
+        poe_ninja::install(&host, ninja_fixture);
+        wegame::install(&host, wegame_fixture);
+        capabilities
+            .host
+            .extend(["build.importPoeNinja".into(), "build.importWeGame".into()]);
+        updater.clean_old_executables();
+        updater.bind(&host);
+        capabilities.host.extend(
+            [
+                "previewUpdate.status",
+                "previewUpdate.check",
+                "previewUpdate.install",
+            ]
+            .map(String::from),
+        );
+    }
+    #[cfg(all(windows, feature = "market"))]
+    let _price_hotkey = if std::env::args().any(|arg| arg == "--price-hotkey")
+        && !std::env::args().any(|arg| arg == "--market-smoke")
+    {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let preserve_clipboard = std::env::args().any(|arg| arg == "--preserve-price-clipboard");
+        let allow_replacement = preserve_clipboard.then(|| Arc::new(AtomicBool::new(false)));
+        let worker = price_hotkey::PriceHotkey::start(host.clone(), allow_replacement.clone());
+        if let Some(allow_replacement) = allow_replacement.filter(|_| worker.is_some()) {
+            bind(&host, "price.allowNextClipboardReplacement", move |_| {
+                allow_replacement.store(true, Ordering::Relaxed);
+                Ok(Value::Null)
+            });
+            capabilities
+                .host
+                .push("price.allowNextClipboardReplacement".into());
+        }
+        worker
+    } else {
+        None
+    };
+    let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned())
+        .with_app_id(Some(ID))
+        .with_main_window(Some(r#"{"closeOnPress":false}"#));
+    #[cfg(target_os = "macos")]
+    {
+        let config = macos_update_config(&repo);
+        let enabled = config.is_some();
+        let version = macos_version();
+        bind(&host, "previewUpdate.status", move |_| {
+            Ok(json!({"enabled": enabled, "version": version}))
+        });
+        capabilities.host.push("previewUpdate.status".into());
+        bundle.updater_config = config.map(Arc::from);
+    }
+    bundle.policy.declared = Some(capabilities);
+    let options = AppOptions {
+        app_id: ID.into(),
+        title: TITLE.into(),
+        size: (1100, 760),
+        data_dir: Some(data.clone()),
+        #[cfg(windows)]
+        single_instance: true,
+        host,
+        ..AppOptions::default()
+    };
+    #[cfg(all(windows, feature = "tree"))]
+    {
+        let environment =
+            tree_webview::Environment::new(tree_resources(&repo), data.join("tree-webview"));
+        options.components.register(
+            "superpoe.passive-tree",
+            std::rc::Rc::new(move |context| {
+                Box::new(tree_webview::Pane::new(context, environment.clone()))
+            }),
+        );
+    }
+    #[cfg(all(windows, feature = "market"))]
+    {
+        use market_webview::{Environment, Pane, Realm};
+        options
+            .host
+            .handle("market.opportunitiesAllowed", move |call| {
+                call.resolve(json!(smoke.is_some() || price_hotkey::game_is_foreground()));
+            });
+        let profile_root = match smoke {
+            Some(port) => data.join(format!("market-smoke-{port}")),
+            None => data.join("market-webview"),
+        };
+        let manager = std::rc::Rc::new(Environment::new(
+            profile_root,
+            search_root,
+            live_targets,
+            equipment,
+            repo,
+            runtime.clone(),
+        ));
+        for (realm, component) in [
+            (Realm::Cn, "superpoe.market-cn"),
+            (Realm::Global, "superpoe.market-global"),
+        ] {
+            let manager = manager.clone();
+            options.components.register(
+                component,
+                std::rc::Rc::new(move |context| {
+                    Box::new(Pane::new(context, realm, &manager, smoke))
+                }),
+            );
+        }
+    }
+    run_app(AppSource::Bundle(bundle), options)
+}

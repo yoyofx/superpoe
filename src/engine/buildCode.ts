@@ -1,4 +1,4 @@
-import { deflate, inflate } from 'pako'
+import { deflate, inflate, Inflate } from 'pako'
 import { XMLParser } from 'fast-xml-parser'
 import type { AscendancyClass, TreeData } from '../types/tree.js'
 import type { NodeAttributeSelections } from './attributeNodes.js'
@@ -95,9 +95,26 @@ function binaryToBytes(binary: string): Uint8Array {
   return bytes
 }
 
-export function decodeCodeToXml(code: string): string {
-  const inflated = inflate(binaryToBytes(atob(normalizeBase64(code))))
-  return new TextDecoder().decode(inflated)
+export function decodeCodeToXml(code: string, maxXmlBytes?: number): string {
+  const input = binaryToBytes(atob(normalizeBase64(code)))
+  if (maxXmlBytes === undefined) return new TextDecoder().decode(inflate(input))
+
+  const inflater = new Inflate()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  inflater.onData = (chunk) => {
+    size += chunk.length
+    if (size > maxXmlBytes) throw new Error('PoB XML exceeds the supported size')
+    chunks.push(chunk)
+  }
+  if (!inflater.push(input, true) || !inflater.ended || inflater.err) throw new Error('Invalid compressed PoB code')
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.length
+  }
+  return new TextDecoder().decode(bytes)
 }
 
 export function getBuildCharacterLevel(code?: string | null): number | null {
@@ -377,9 +394,9 @@ export function encodeBuildCode(input: EncodeBuildCodeInput): EncodeBuildCodeRes
   }
 }
 
-export function decodeBuildCode(code: string): DecodeBuildCodeResult {
+export function decodeBuildCode(code: string, maxXmlBytes?: number): DecodeBuildCodeResult {
   if (!code.trim()) throw new Error('Missing or empty "code" field')
-  const xml = decodeCodeToXml(code)
+  const xml = decodeCodeToXml(code, maxXmlBytes)
   if (!xml.includes('<PathOfBuilding2')) throw new Error('Invalid XML: missing PathOfBuilding2 root')
 
   const result: DecodeBuildCodeResult = {

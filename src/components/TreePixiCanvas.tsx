@@ -11,7 +11,6 @@ import {
 import { screenToTree } from '@/engine/coordinate'
 import { getAttributeNodeDisplay } from '@/engine/attributeNodes'
 import { getSinisterJewelSocketIds, isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
-import { inspectJewelRadius } from '@/engine/pobLuaClient'
 import { getConnectorState } from '@/engine/connectorSprites'
 import {
   getEffectiveAllocationPath,
@@ -22,8 +21,9 @@ import {
   isEffectivelyAllocated,
   WEAPON_SET_COLORS,
   type AllocMode,
+  type NodeWeaponSets,
 } from '@/engine/passiveAllocation'
-import type { AttributeSelection } from '@/engine/attributeNodes'
+import type { AttributeSelection, NodeAttributeSelections } from '@/engine/attributeNodes'
 import { getSpriteLoader } from '@/engine/spriteLoader'
 import type { NodeJewels } from '@/engine/buildCode'
 import { loadItemIconIndex, resolveItemIconName, type ItemIconIndex } from '@/engine/itemIcons'
@@ -46,10 +46,10 @@ import {
   projectPoint,
   shouldProjectConnector,
 } from '@/engine/treeRenderShared'
-import { useTreeStore } from '@/store/treeStore'
-import type { TreeConnectorQuad, TreeNode } from '@/types/tree'
-import type { JewelRadiusDefinition, JewelRadiusEffect, JewelRadiusSnapshot } from '@/types/jewelRadius'
-import { useTranslation } from '@/i18n/useTranslation'
+import type { TreeConnectorQuad, TreeData, TreeNode } from '@/types/tree'
+import type { JewelRadiusDefinition, JewelRadiusEffect, JewelRadiusPreview, JewelRadiusSnapshot } from '@/types/jewelRadius'
+import { isJewelRadiusSocket } from '@/engine/jewelRadius'
+import type { Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
 
 const FALLBACK_VERSION = '0_4'
@@ -111,16 +111,6 @@ function hexToNumber(hex: string): number {
 function jewelRadiusColor(value: string | undefined, fallback: number): number {
   const match = value?.match(/([0-9a-f]{6})$/i)
   return match ? Number.parseInt(match[1], 16) : fallback
-}
-
-function isJewelRadiusSocket(node: TreeNode | undefined): boolean {
-  return Boolean(
-    node
-      && (node.isJewelSocket || node.type === 'JewelSocket' || node.type === 'Socket')
-      && !node.noRadius
-      && !isSinisterJewelSocket(node)
-      && node.name !== 'Charm Socket',
-  )
 }
 
 function drawRadiusDisc(graphics: Graphics, x: number, y: number, radius: number, color: number, fillAlpha: number, strokeAlpha: number): void {
@@ -205,7 +195,7 @@ function drawRingRadius(
   color: number,
   alpha: number,
   requestRender: () => void,
-): void {
+) {
   const outerSize = Math.max(0, outer * multiplier)
   const innerSize = Math.max(0, inner * multiplier)
   const texture = requestPixiTexture(JEWEL_RADIUS_RING_TEXTURE, requestRender)
@@ -217,6 +207,7 @@ function drawRingRadius(
   } else {
     drawRadiusRing(fallback, x, y, innerSize, outerSize, color, alpha)
   }
+  return { inner: innerSize, outer: outerSize }
 }
 
 function conquerorRadiusUrl(treeVersion: string, conqueror: string, index: 1 | 2): string {
@@ -256,9 +247,9 @@ function drawRadiusDefinition(
   definition: JewelRadiusDefinition,
   multiplier: number,
   requestRender: () => void,
-): void {
+) {
   const color = jewelRadiusColor(definition.color, 0x7DD3FC)
-  drawRingRadius(container, fallback, x, y, definition.inner, definition.outer, multiplier, color, 1, requestRender)
+  return drawRingRadius(container, fallback, x, y, definition.inner, definition.outer, multiplier, color, 1, requestRender)
 }
 
 function drawJewelRadiusEffect(
@@ -405,8 +396,49 @@ function updateWorldTransform(app: Application, worldLayer: Container, offsetX: 
   worldLayer.scale.set(zoom)
 }
 
-export function TreePixiCanvas() {
-  const { lang } = useTranslation()
+export interface TreePixiCanvasState {
+  treeData: TreeData | null
+  treeVersion: string
+  offsetX: number
+  offsetY: number
+  zoom: number
+  hoveredNodeId: string | null
+  selectedNodeId: string | null
+  jewelRadiusPreview: JewelRadiusPreview | null
+  jewelRadiusData?: JewelRadiusSnapshot | null
+  searchMatchIds: string[]
+  treeEditMode: boolean
+  weaponSetMode: AllocMode
+  nodeWeaponSets: NodeWeaponSets
+  nodeAttributeSelections: NodeAttributeSelections
+  getActivePobTreeJewelItems: () => NodeJewels
+  getActivePobXml: () => string | null
+  dynamicJewelSockets?: string[]
+  pobBuildRevision: number
+  selectedClassId: string
+  selectedAscendancyId: string
+  allocatedNodes: Set<string>
+  availableNodes: Set<string>
+  setHoveredNode: (id: string | null) => void
+  setSelectedNode: (id: string | null) => void
+  setMousePos: (x: number, y: number) => void
+  panBy: (dx: number, dy: number) => void
+  zoomAt: (cx: number, cy: number, factor: number, viewportW?: number, viewportH?: number) => void
+  toggleNode: (id: string) => void
+  allocateNodeWithAttribute: (id: string, selection: AttributeSelection) => void
+  cycleAttributeNode: (id: string) => void
+}
+
+interface TreePixiCanvasProps {
+  lang: Language
+  useCanvasState: <Value>(select: (state: TreePixiCanvasState) => Value) => Value
+  getCanvasState: () => TreePixiCanvasState
+  inspectJewelRadius?: (xml: string) => Promise<JewelRadiusSnapshot>
+  onTreeDrawn?: (jewelIds: ReadonlySet<string>, projectedAscendancy: string | null) => void
+  onRadiusPreviewDrawn?: (preview: JewelRadiusPreview, bounds: { inner: number; outer: number }) => void
+}
+
+export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJewelRadius, onTreeDrawn, onRadiusPreviewDrawn }: TreePixiCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const worldLayerRef = useRef<Container | null>(null)
@@ -434,28 +466,30 @@ export function TreePixiCanvas() {
   const [nodeRenderRevision, setNodeRenderRevision] = useState(0)
   const [itemIconIndex, setItemIconIndex] = useState<ItemIconIndex | null>(null)
   const [attributeAllocationMenu, setAttributeAllocationMenu] = useState<AttributeAllocationMenu | null>(null)
-  const [jewelRadiusSnapshot, setJewelRadiusSnapshot] = useState<JewelRadiusSnapshot | null>(null)
+  const [inspectedRadius, setJewelRadiusSnapshot] = useState<JewelRadiusSnapshot | null>(null)
 
-  const treeData = useTreeStore((s) => s.treeData)
-  const treeVersion = useTreeStore((s) => s.treeVersion)
-  const offsetX = useTreeStore((s) => s.offsetX)
-  const offsetY = useTreeStore((s) => s.offsetY)
-  const zoom = useTreeStore((s) => s.zoom)
-  const hoveredNodeId = useTreeStore((s) => s.hoveredNodeId)
-  const selectedNodeId = useTreeStore((s) => s.selectedNodeId)
-  const jewelRadiusPreview = useTreeStore((s) => s.jewelRadiusPreview)
-  const searchMatchIds = useTreeStore((s) => s.searchMatchIds)
-  const treeEditMode = useTreeStore((s) => s.treeEditMode)
-  const weaponSetMode = useTreeStore((s) => s.weaponSetMode)
-  const nodeWeaponSets = useTreeStore((s) => s.nodeWeaponSets)
-  const nodeAttributeSelections = useTreeStore((s) => s.nodeAttributeSelections)
-  const getActivePobTreeJewelItems = useTreeStore((s) => s.getActivePobTreeJewelItems)
-  const getActivePobXml = useTreeStore((s) => s.getActivePobXml)
-  const pobBuildRevision = useTreeStore((s) => s.pobBuildRevision)
-  const selectedClassId = useTreeStore((s) => s.selectedClassId)
-  const selectedAscendancyId = useTreeStore((s) => s.selectedAscendancyId)
-  const allocatedNodes = useTreeStore((s) => s.allocatedNodes)
-  const availableNodes = useTreeStore((s) => s.availableNodes)
+  const treeData = useCanvasState((s) => s.treeData)
+  const treeVersion = useCanvasState((s) => s.treeVersion)
+  const offsetX = useCanvasState((s) => s.offsetX)
+  const offsetY = useCanvasState((s) => s.offsetY)
+  const zoom = useCanvasState((s) => s.zoom)
+  const hoveredNodeId = useCanvasState((s) => s.hoveredNodeId)
+  const selectedNodeId = useCanvasState((s) => s.selectedNodeId)
+  const jewelRadiusPreview = useCanvasState((s) => s.jewelRadiusPreview)
+  const jewelRadiusSnapshot = useCanvasState((s) => s.jewelRadiusData) ?? inspectedRadius
+  const searchMatchIds = useCanvasState((s) => s.searchMatchIds)
+  const treeEditMode = useCanvasState((s) => s.treeEditMode)
+  const weaponSetMode = useCanvasState((s) => s.weaponSetMode)
+  const nodeWeaponSets = useCanvasState((s) => s.nodeWeaponSets)
+  const nodeAttributeSelections = useCanvasState((s) => s.nodeAttributeSelections)
+  const getActivePobTreeJewelItems = useCanvasState((s) => s.getActivePobTreeJewelItems)
+  const getActivePobXml = useCanvasState((s) => s.getActivePobXml)
+  const dynamicJewelSockets = useCanvasState((s) => s.dynamicJewelSockets)
+  const pobBuildRevision = useCanvasState((s) => s.pobBuildRevision)
+  const selectedClassId = useCanvasState((s) => s.selectedClassId)
+  const selectedAscendancyId = useCanvasState((s) => s.selectedAscendancyId)
+  const allocatedNodes = useCanvasState((s) => s.allocatedNodes)
+  const availableNodes = useCanvasState((s) => s.availableNodes)
   const previewNodeId = treeEditMode ? hoveredNodeId : null
   const passiveJewels = useMemo(() => {
     return getActivePobTreeJewelItems() as NodeJewels
@@ -464,13 +498,13 @@ export function TreePixiCanvas() {
     return getActivePobXml() || ''
   }, [getActivePobXml, pobBuildRevision])
   const dynamicSinisterSocketIds = useMemo(() => {
-    return getSinisterJewelSocketIds(treeData || undefined, getActivePobXml())
-  }, [getActivePobXml, pobBuildRevision, treeData])
+    return dynamicJewelSockets ? new Set(dynamicJewelSockets) : getSinisterJewelSocketIds(treeData || undefined, getActivePobXml())
+  }, [dynamicJewelSockets, getActivePobXml, pobBuildRevision, treeData])
 
   useEffect(() => {
     let cancelled = false
     const selectedNode = selectedNodeId ? treeData?.nodes[selectedNodeId] || undefined : undefined
-    if (!activePobXml || !isJewelRadiusSocket(selectedNode)) {
+    if (!activePobXml || !inspectJewelRadius || !isJewelRadiusSocket(selectedNode)) {
       setJewelRadiusSnapshot(null)
       return () => { cancelled = true }
     }
@@ -480,7 +514,7 @@ export function TreePixiCanvas() {
       if (!cancelled) setJewelRadiusSnapshot(snapshot.success ? snapshot : null)
     })
     return () => { cancelled = true }
-  }, [activePobXml, pobBuildRevision, selectedNodeId, treeData, treeVersion])
+  }, [activePobXml, inspectJewelRadius, pobBuildRevision, selectedNodeId, treeData, treeVersion])
   const previewCacheScope = [
     treeVersion,
     selectedClassId,
@@ -488,14 +522,14 @@ export function TreePixiCanvas() {
     [...allocatedNodes].sort().join(','),
     Object.entries(nodeWeaponSets).sort(([a], [b]) => a.localeCompare(b)).map(([id, mode]) => `${id}:${mode}`).join(','),
   ].join('|')
-  const setHoveredNode = useTreeStore((s) => s.setHoveredNode)
-  const setSelectedNode = useTreeStore((s) => s.setSelectedNode)
-  const setMousePos = useTreeStore((s) => s.setMousePos)
-  const panBy = useTreeStore((s) => s.panBy)
-  const zoomAt = useTreeStore((s) => s.zoomAt)
-  const toggleNode = useTreeStore((s) => s.toggleNode)
-  const allocateNodeWithAttribute = useTreeStore((s) => s.allocateNodeWithAttribute)
-  const cycleAttributeNode = useTreeStore((s) => s.cycleAttributeNode)
+  const setHoveredNode = useCanvasState((s) => s.setHoveredNode)
+  const setSelectedNode = useCanvasState((s) => s.setSelectedNode)
+  const setMousePos = useCanvasState((s) => s.setMousePos)
+  const panBy = useCanvasState((s) => s.panBy)
+  const zoomAt = useCanvasState((s) => s.zoomAt)
+  const toggleNode = useCanvasState((s) => s.toggleNode)
+  const allocateNodeWithAttribute = useCanvasState((s) => s.allocateNodeWithAttribute)
+  const cycleAttributeNode = useCanvasState((s) => s.cycleAttributeNode)
 
   useEffect(() => {
     cameraRef.current = { offsetX, offsetY, zoom }
@@ -932,11 +966,13 @@ export function TreePixiCanvas() {
         overlayLayer.addChild(overlayGraphics)
       }
 
+      const drawnJewels = new Set<string>()
       for (const [id, jewel] of Object.entries(passiveJewels)) {
         const node = treeData.nodes[id]
         const point = nodeScreenCache.get(id)
         const dynamicSocketAllocated = Boolean(node && isSinisterJewelSocket(node) && dynamicSinisterSocketIds.has(id))
         if (!node || !point || (!isEffectivelyAllocated(id, allocatedNodes, implicitRoots) && !dynamicSocketAllocated)) continue
+        drawnJewels.add(id)
         const radius = (NODE_RADIUS[node.type] ?? 9) * 0.92
         const itemIconUrl = resolveItemIconName(jewel.rarity === 'UNIQUE' ? jewel.name : jewel.baseType, itemIconIndex)
           || resolveItemIconName(jewel.baseType, itemIconIndex)
@@ -992,13 +1028,14 @@ export function TreePixiCanvas() {
       }
       connectorsByNodeRef.current = connectorsByNode
       setNodeRenderRevision((revision) => revision + 1)
+      onTreeDrawn?.(drawnJewels, selectedAscendancyProjection?.ascendancyName ?? null)
     }
 
     const spriteLoader = getSpriteLoader(treeVersion)
     void spriteLoader.init().then(() => {
       if (token === renderTokenRef.current) render()
     })
-  }, [pixiReady, textureRenderTick, resizeTick, treeData, treeVersion, nodeWeaponSets, nodeAttributeSelections, passiveJewels, itemIconIndex, selectedClassId, selectedAscendancyId, allocatedNodes, availableNodes, requestRender])
+  }, [pixiReady, textureRenderTick, resizeTick, treeData, treeVersion, nodeWeaponSets, nodeAttributeSelections, passiveJewels, itemIconIndex, selectedClassId, selectedAscendancyId, allocatedNodes, availableNodes, dynamicSinisterSocketIds, requestRender, onTreeDrawn])
 
   useEffect(() => {
     const layer = jewelRadiusLayerRef.current
@@ -1029,17 +1066,19 @@ export function TreePixiCanvas() {
       }
     }
 
+    let bounds: { inner: number; outer: number } | undefined
     if (jewelRadiusPreview) {
       const previewNode = treeData.nodes[jewelRadiusPreview.nodeId]
       const definition = jewelRadiusSnapshot.definitions.find((item) => item.index === jewelRadiusPreview.radiusIndex)
       if (previewNode && definition && isJewelRadiusSocket(previewNode)) {
         const [x, y] = getRenderTreePoint(previewNode, projection)
-        drawRadiusDefinition(radiusLayer, radiusGraphics, x, y, definition, multiplier, requestRender)
+        bounds = drawRadiusDefinition(radiusLayer, radiusGraphics, x, y, definition, multiplier, requestRender)
       }
     }
 
     layer.addChild(radiusLayer)
     layer.addChild(radiusGraphics)
+    if (jewelRadiusPreview && bounds) onRadiusPreviewDrawn?.(jewelRadiusPreview, bounds)
   }, [
     pixiReady,
     treeData,
@@ -1051,6 +1090,7 @@ export function TreePixiCanvas() {
     jewelRadiusSnapshot,
     nodeRenderRevision,
     requestRender,
+    onRadiusPreviewDrawn,
   ])
 
   useEffect(() => {
@@ -1280,7 +1320,7 @@ export function TreePixiCanvas() {
     }
     if (hoveredNodeId && (treeEditMode || treeData?.nodes[hoveredNodeId]?.isJewelSocket || treeData?.nodes[hoveredNodeId]?.type === 'JewelSocket' || treeData?.nodes[hoveredNodeId]?.type === 'Socket')) {
       const targetNode = treeData?.nodes[hoveredNodeId]
-      const state = useTreeStore.getState()
+      const state = getCanvasState()
       const isJewelSocket = Boolean(targetNode && (targetNode.isJewelSocket || targetNode.type === 'JewelSocket' || targetNode.type === 'Socket'))
       if (isJewelSocket) {
         // Jewel assignment is intentionally separate from passive allocation.
@@ -1304,7 +1344,7 @@ export function TreePixiCanvas() {
       }
     }
     setSelectedNode(hoveredNodeId)
-  }, [hoveredNodeId, selectedAscendancyId, selectedClassId, setSelectedNode, toggleNode, treeData, treeEditMode])
+  }, [getCanvasState, hoveredNodeId, selectedAscendancyId, selectedClassId, setSelectedNode, toggleNode, treeData, treeEditMode])
 
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -1331,7 +1371,7 @@ export function TreePixiCanvas() {
 
   const handleSearchMarkerClick = useCallback((event: MouseEvent, id: string) => {
     if (treeEditMode && treeData) {
-      const state = useTreeStore.getState()
+      const state = getCanvasState()
       const targetNode = treeData.nodes[id]
       const isJewelSocket = Boolean(targetNode && (targetNode.isJewelSocket || targetNode.type === 'JewelSocket' || targetNode.type === 'Socket'))
       if (isJewelSocket) {
@@ -1354,7 +1394,7 @@ export function TreePixiCanvas() {
       }
     }
     setSelectedNode(id)
-  }, [selectedAscendancyId, selectedClassId, setSelectedNode, toggleNode, treeData, treeEditMode])
+  }, [getCanvasState, selectedAscendancyId, selectedClassId, setSelectedNode, toggleNode, treeData, treeEditMode])
 
   const searchProjection = treeData
     ? getSelectedAscendancyProjection(treeData, selectedClassId, selectedAscendancyId)

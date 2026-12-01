@@ -60,6 +60,7 @@ _G.utf8 = utf8lib
 local json = require("dkjson")
 local equipmentDifference = require("EquipmentDifference")
 local attributeProbeBatch = require("AttributeProbeBatch")
+local jewelRadius = require("JewelRadius")
 local equipmentDifferenceSessions = {}
 
 local ok, loadError = pcall(dofile, join(bundlePath, "HeadlessWrapper.lua"))
@@ -1379,6 +1380,10 @@ for line in io.lines() do
 			if request.type == "normalizeItem" then return normalizeItem(request.payload) end
 			if request.type == "calculate" then return calculate(request.payload) end
 			if request.type == "calculateAttributeProbeBatch" then return calculateAttributeProbeBatch(request.payload) end
+			if request.type == "inspectJewelRadius" then
+				local xml = request.payload and request.payload.xml
+				return jewelRadius.inspect(type(xml) == "string" and normalizeXml(xml) or nil)
+			end
 			if request.type == "rankSkills" then return rankSkills(request.payload) end
 			if request.type == "compareEquipment" then return compareEquipment(request.payload) end
 			if request.type == "generateTradeQuery" then return generateTradeQuery(request.payload) end

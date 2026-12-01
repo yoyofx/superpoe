@@ -1,0 +1,132 @@
+import { previewPlatform } from './platform'
+import { decodeBuildCode, getBuildActiveWeaponSet } from '@/engine/buildCode'
+import { createSuperPoeBackup, parseSuperPoeBackup } from '@/engine/superPoeBackup'
+import { createSuperPoeBuildFile, MAX_SUPERPOE_BUILD_FILE_SIZE, type SuperPoeBuildEnvelope, type SuperPoeBuildRecord } from '@/engine/superPoeBuildFile'
+import { createActiveBuildSessionFromXml } from '@/engine/pobBuildSession'
+import type { ReferenceSiteConfig } from '@/types/reference'
+import type { Language } from '@/i18n/translationLoader'
+import type { MarketRealm } from '@/types/market'
+import type { SavedBuild } from '@/types/tree'
+
+export type LibraryRecord = SuperPoeBuildRecord & { fileRevision: number }
+export interface PreviewSettings {
+  language: Language
+  defaultRealm: MarketRealm
+  confirmUnsavedExit: boolean
+}
+
+export interface BuildBackupSnapshot {
+  builds: LibraryRecord[]
+  settings: PreviewSettings
+  referenceSites: ReferenceSiteConfig[]
+  equipmentLibrary: unknown | null
+  marketMonitoring: unknown | null
+}
+
+export interface BuildBackupRestore {
+  builds: LibraryRecord[]
+  settings: Partial<PreviewSettings>
+  referenceSites?: ReferenceSiteConfig[]
+  equipmentLibrary: unknown | null
+  skippedElectronEquipment: boolean
+  skippedElectronMonitoring: boolean
+}
+
+const writer = { appVersion: '0.1.0-nsh', channel: 'dev', platform: previewPlatform } as const
+
+function decode(code: string) {
+  if (typeof code !== 'string' || code.length > MAX_SUPERPOE_BUILD_FILE_SIZE) throw new Error('Invalid backup PoB code')
+  return decodeBuildCode(code, 30_000_000)
+}
+
+export async function exportBuildBackup({ builds, settings, referenceSites, equipmentLibrary, marketMonitoring }: BuildBackupSnapshot): Promise<string> {
+  const saved: SavedBuild[] = builds.map(({ id, metadata, pob, fileRevision }) => {
+    const decoded = decode(pob.code)
+    const session = createActiveBuildSessionFromXml(id, decoded.xml)
+    try {
+      const masterySelections = decoded.specs.length ? session.object.getTreeState().masterySelections : undefined
+      return {
+        id, name: metadata.name, description: metadata.description, tags: metadata.tags,
+        realm: metadata.realm, source: metadata.source, createdAt: metadata.createdAt,
+        updatedAt: metadata.updatedAt, lastOpenedAt: metadata.lastOpenedAt, nativeRevision: fileRevision,
+        importedBuildCode: pob.code, treeVersion: decoded.treeVersion, selectedClassId: decoded.classId,
+        selectedAscendancyId: decoded.ascendClassId, allocatedNodes: decoded.nodes,
+        nodeWeaponSets: decoded.nodeWeaponSets, nodeAttributeSelections: decoded.nodeAttributeSelections,
+        masterySelections: masterySelections ?? {}, weaponSetMode: 0, activeWeaponSet: getBuildActiveWeaponSet(pob.code),
+      }
+    } finally {
+      session.dispose()
+    }
+  })
+  return createSuperPoeBackup({ ...writer, rendererStorage: {
+    'pob2-saved-builds': JSON.stringify(saved),
+    'pob2-language': settings.language,
+    'superpoe-global-settings': JSON.stringify({ defaultRealm: settings.defaultRealm, confirmUnsavedExit: settings.confirmUnsavedExit }),
+    'superpoe-reference-sites': JSON.stringify(referenceSites),
+  },
+    main: { equipmentLibrary, marketMonitoring } })
+}
+
+export async function readBuildBackup(text: string): Promise<BuildBackupRestore> {
+  const { data } = await parseSuperPoeBackup(text)
+  const storage = data.rendererStorage
+  const library = data.main.equipmentLibrary
+  const skippedElectronEquipment = library !== null && typeof library === 'object'
+    && 'schemaVersion' in library && library.schemaVersion === 3
+    && 'entries' in library && Array.isArray(library.entries) && !('format' in library)
+  const equipmentLibrary = skippedElectronEquipment ? null : library
+  const monitoring = data.main.marketMonitoring
+  const skippedElectronMonitoring = monitoring !== null && typeof monitoring === 'object'
+    && 'schemaVersion' in monitoring && (monitoring.schemaVersion === 1 || monitoring.schemaVersion === 2)
+    && 'purchaseTargets' in monitoring && Array.isArray(monitoring.purchaseTargets)
+    && 'batches' in monitoring && Array.isArray(monitoring.batches)
+    && 'opportunities' in monitoring && Array.isArray(monitoring.opportunities) && !('format' in monitoring)
+  const marketMonitoring = skippedElectronMonitoring ? null : monitoring
+  const builds: unknown = JSON.parse(storage['pob2-saved-builds'] ?? '[]')
+  const settings: Partial<PreviewSettings> = {}
+  const language = storage['pob2-language']
+  if (language !== undefined) {
+    if (language !== 'zh-rCN' && language !== 'en' && language !== 'zh-rTW' && language !== 'ko-KR') throw new Error('Invalid backup language')
+    settings.language = language
+  }
+  const rawSettings = storage['superpoe-global-settings']
+  if (rawSettings !== undefined) {
+    const value = JSON.parse(rawSettings)
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid backup settings')
+    const { defaultRealm, confirmUnsavedExit } = value
+    if (defaultRealm !== undefined) {
+      if (defaultRealm !== 'cn' && defaultRealm !== 'global') throw new Error('Invalid backup realm')
+      settings.defaultRealm = defaultRealm
+    }
+    if (confirmUnsavedExit !== undefined) {
+      if (typeof confirmUnsavedExit !== 'boolean') throw new Error('Invalid backup exit setting')
+      settings.confirmUnsavedExit = confirmUnsavedExit
+    }
+  }
+  const rawSites = storage['superpoe-reference-sites']
+  const referenceSites = rawSites === undefined ? undefined : JSON.parse(rawSites)
+  if (rawSites !== undefined && !Array.isArray(referenceSites)) throw new Error('Invalid backup reference sites')
+  if (storage['pob2-saved-builds'] === undefined && !Object.keys(settings).length && referenceSites === undefined && equipmentLibrary === null && marketMonitoring === null) {
+    throw new Error('Backup contains no supported preview data')
+  }
+  if (!Array.isArray(builds)) throw new Error('Invalid saved build library')
+  const records: LibraryRecord[] = []
+  const ids = new Set<string>()
+  for (const entry of builds) {
+    if (!entry || typeof entry !== 'object') throw new Error('Invalid saved build')
+    const build = entry as SavedBuild
+    if (ids.has(build.id)) throw new Error('Duplicate build ID in backup')
+    ids.add(build.id)
+    const code = build.importedBuildCode ?? ''
+    const { xml } = decode(code)
+    const session = createActiveBuildSessionFromXml(build.id, xml)
+    session.dispose()
+    const content = await createSuperPoeBuildFile({ ...writer, id: build.id, name: build.name,
+      description: build.description, tags: build.tags, realm: build.realm, source: build.source,
+      createdAt: build.createdAt, updatedAt: build.updatedAt, lastOpenedAt: build.lastOpenedAt,
+      code, xml, revision: build.nativeRevision })
+    const envelope = JSON.parse(content) as SuperPoeBuildEnvelope
+    records.push({ ...envelope.data, fileRevision: envelope.revision })
+  }
+  return { builds: records, settings, referenceSites, equipmentLibrary, marketMonitoring, skippedElectronEquipment, skippedElectronMonitoring }
+}
