@@ -182,7 +182,6 @@ impl Pane {
             card_target: RefCell::default(),
             card_context: Cell::default(),
             affix_draft: RefCell::default(),
-            next_affix_draft: Cell::new(0),
         });
         market.window.0.market.replace(Rc::downgrade(&market));
         environment.request(&market);
@@ -231,8 +230,7 @@ struct Market {
     listing_selection: RefCell<Option<favorites::Selection>>,
     card_target: RefCell<Option<cards::CardTarget>>,
     card_context: Cell<Option<u64>>,
-    affix_draft: RefCell<Option<price::AffixDraft>>,
-    next_affix_draft: Cell<u32>,
+    affix_draft: RefCell<Option<crate::price_check::AffixDraft>>,
 }
 
 impl Market {

@@ -1,23 +1,7 @@
 use super::*;
 use crate::price_check::{
-    PriceRequest, PriceSelection, PriceStat, quote_expression, quote_response, rarity_header,
+    AffixDraft, PriceRequest, PriceStat, quote_expression, quote_response, rarity_header,
 };
-
-use serde::Deserialize;
-
-pub(super) struct AffixDraft {
-    id: u32,
-    page: String,
-    league: String,
-    identity: PriceIdentity,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct AffixRequest {
-    id: u32,
-    selections: Vec<PriceSelection>,
-}
 
 impl Market {
     pub(super) fn start_price_check(
@@ -79,30 +63,18 @@ impl Market {
         if !source_url(&core).is_ok_and(|current| current == page) {
             return self.finish_market("price-page");
         }
-        let id = self.next_affix_draft.get().wrapping_add(1);
-        self.next_affix_draft.set(id);
-        let event = json!({"realm":self.realm.profile(), "id":id, "base":identity.canonical_base,
-            "itemClass":identity.item_class,"rarity":identity.rarity,"modifiers":identity.modifiers});
-        self.affix_draft.replace(Some(AffixDraft {
-            id,
-            page,
-            league,
-            identity,
-        }));
-        self.context.emit("priceAffixDraft", event);
+        let draft = AffixDraft::new(self.realm, page, league, identity);
+        self.context.emit("priceAffixDraft", draft.review());
+        self.affix_draft.replace(Some(draft));
         self.finish_market("price-affixes-ready");
     }
 
     pub(super) fn submit_price_affixes(self: &Rc<Self>, core: &ICoreWebView2, args: &Value) {
-        let Ok(request) = serde_json::from_value::<AffixRequest>(args.clone()) else {
-            return self.say("price-affixes-invalid");
-        };
-        let Some(draft) = self.affix_draft.take().filter(|draft| {
-            draft.id == request.id && source_url(core).is_ok_and(|page| page == draft.page)
-        }) else {
-            return self.say("price-affixes-invalid");
-        };
-        let Some(stats) = draft.identity.stats(request.selections) else {
+        let confirmed = self.affix_draft.take().and_then(|draft| {
+            let page = source_url(core).ok()?;
+            draft.confirm(args, self.realm, &page)
+        });
+        let Some((draft, stats)) = confirmed else {
             return self.say("price-affixes-invalid");
         };
         self.set_busy(true);

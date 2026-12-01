@@ -11,7 +11,7 @@ use crate::{
     market_favorites::EquipmentRepository,
     market_realm::Realm,
     market_search::{Routes, SearchStore},
-    price_check::PriceCheck,
+    price_check::{AffixDraft, PriceCheck},
 };
 use block2::{DynBlock, RcBlock};
 use nsh_platform_macos::{
@@ -105,6 +105,7 @@ struct State {
     routes: Routes,
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
+    affix_draft: RefCell<Option<AffixDraft>>,
     live_targets: Arc<LiveTargetStore>,
     live: RefCell<live::Live>,
     selection: RefCell<Option<favorites::Selection>>,
@@ -192,6 +193,7 @@ define_class!(
                 let document = &self.ivars().document;
                 document.set(document.get().wrapping_add(1));
                 self.reset_listing_selection();
+                self.ivars().affix_draft.take();
                 self.stop_live(view, "paused");
             }
         }
@@ -475,6 +477,7 @@ impl Pane {
             routes: Routes::new(realm, None),
             equipment,
             price_check,
+            affix_draft: RefCell::new(None),
             live_targets,
             live: RefCell::new(live::Live::default()),
             selection: RefCell::new(None),
@@ -518,6 +521,7 @@ impl NativeComponent for Pane {
         if shown {
             self.delegate.say("ready");
         } else {
+            self.delegate.ivars().affix_draft.take();
             self.delegate.close_popup();
         }
     }
@@ -538,7 +542,9 @@ impl NativeComponent for Pane {
             "live-read" => self.delegate.read_live(),
             "live-create" => self.delegate.create_live_target(),
             "live-start" => self.delegate.start_live(&self.view),
-            "price-check" => self.delegate.start_price_check(&self.view, args),
+            "price-check" => self.delegate.start_price_check(&self.view, args, false),
+            "prepare-price-affixes" => self.delegate.start_price_check(&self.view, args, true),
+            "submit-price-affixes" => self.delegate.submit_price_affixes(&self.view, args),
             "price-draft-from-favorite" => self.delegate.price_draft_from_favorite(args),
             "read-listings" => self.delegate.read_listings(&self.view),
             "favorite-listing" => self.delegate.favorite_listing(&self.view, args),

@@ -10,7 +10,10 @@ use serde_json::{Value, json};
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 #[derive(Deserialize)]
@@ -105,6 +108,54 @@ pub struct PriceModifier {
 pub struct PriceSelection {
     pub index: usize,
     pub id: String,
+}
+
+pub struct AffixDraft {
+    id: u32,
+    realm: Realm,
+    pub page: String,
+    pub league: String,
+    pub identity: PriceIdentity,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AffixRequest {
+    id: u32,
+    realm: String,
+    selections: Vec<PriceSelection>,
+}
+
+impl AffixDraft {
+    pub fn new(realm: Realm, page: String, league: String, identity: PriceIdentity) -> Self {
+        // A new pane or a different realm cannot reuse another review's identifier.
+        static NEXT_DRAFT: AtomicU32 = AtomicU32::new(1);
+        Self {
+            id: NEXT_DRAFT.fetch_add(1, Ordering::Relaxed),
+            realm,
+            page,
+            league,
+            identity,
+        }
+    }
+
+    pub fn review(&self) -> Value {
+        json!({"realm":self.realm.profile(), "id":self.id, "base":self.identity.canonical_base,
+            "itemClass":self.identity.item_class, "rarity":self.identity.rarity, "modifiers":self.identity.modifiers})
+    }
+
+    pub fn confirm(self, args: &Value, realm: Realm, page: &str) -> Option<(Self, Vec<PriceStat>)> {
+        let request: AffixRequest = serde_json::from_value(args.clone()).ok()?;
+        if self.id != request.id
+            || self.realm != realm
+            || request.realm != realm.profile()
+            || self.page != page
+        {
+            return None;
+        }
+        let stats = self.identity.stats(request.selections)?;
+        Some((self, stats))
+    }
 }
 
 #[derive(Serialize)]
@@ -379,7 +430,7 @@ mod tests {
     }
 
     #[test]
-    fn native_quote_uses_pob_and_same_realm_search_fetch_offline() {
+    fn native_quote_and_affix_review_use_same_realm_search_fetch_offline() {
         use std::{
             io::Write,
             process::{Command, Stdio},
@@ -406,35 +457,79 @@ mod tests {
             assert_eq!(identity.base, base);
             assert_eq!(identity.rarity, "rare");
             let routes = Routes::new(realm, None);
-            let script = quote_expression(&routes, "/trade2", &request.league, &identity, &[]);
-            let mut fixture = Command::new("node")
-                .arg(app.join("smoke-market-price.mjs"))
-                .args([realm.profile(), league])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .unwrap();
-            fixture
-                .stdin
-                .take()
-                .unwrap()
-                .write_all(script.as_bytes())
-                .unwrap();
-            let output = fixture.wait_with_output().unwrap();
+            let page = format!("{}/trade2", routes.origin());
+            let fixture = |identity: &PriceIdentity, stats: &[PriceStat], stat_id: Option<&str>| {
+                let affix_count = stats.len();
+                let script = quote_expression(&routes, "/trade2", league, identity, stats);
+                let mut fixture = Command::new("node")
+                    .arg(app.join("smoke-market-price.mjs"))
+                    .args([realm.profile(), league])
+                    .args(stat_id)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                fixture
+                    .stdin
+                    .take()
+                    .unwrap()
+                    .write_all(script.as_bytes())
+                    .unwrap();
+                let output = fixture.wait_with_output().unwrap();
+                assert!(
+                    output.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                let value = serde_json::from_slice(&output.stdout).unwrap();
+                let (status, event) =
+                    quote_response(value, realm, &request.league, &identity.base, affix_count);
+                assert_eq!(status, "price-ready");
+                assert_eq!(
+                    event.unwrap(),
+                    json!({"realm":realm.profile(), "league":league, "base":base,
+                    "affixCount":affix_count, "total":1, "listings":[{"id":format!("{}-listing", realm.profile()), "amount":amount as f64, "currency":"exalted"}]})
+                );
+            };
+            fixture(&identity, &[], None);
+            let stat = "explicit.stat_1050105434";
+            let make_draft = || {
+                AffixDraft::new(
+                    realm,
+                    page.clone(),
+                    league.into(),
+                    price_check.parse_item(&request.text, realm).unwrap(),
+                )
+            };
+            let confirm = |draft: &AffixDraft, confirm_realm: Realm, id: &str| {
+                json!({
+                    "id":draft.review()["id"], "realm":confirm_realm.profile(), "selections":[{"id":id,"index":0}]
+                })
+            };
+            let draft = make_draft();
+            let args = confirm(&draft, wrong_realm, stat);
+            assert!(draft.confirm(&args, realm, &page).is_none());
+            let draft = make_draft();
+            let args = confirm(&draft, realm, "invalid-id");
+            assert!(draft.confirm(&args, realm, &page).is_none());
+            let draft = make_draft();
+            let args = confirm(&draft, realm, stat);
             assert!(
-                output.status.success(),
-                "{}",
-                String::from_utf8_lossy(&output.stderr)
+                draft
+                    .confirm(&args, realm, "https://invalid.test/trade2")
+                    .is_none()
             );
-            let value = serde_json::from_slice(&output.stdout).unwrap();
-            let (status, event) = quote_response(value, realm, &request.league, &identity.base, 0);
-            assert_eq!(status, "price-ready");
-            assert_eq!(
-                event.unwrap(),
-                json!({"realm":realm.profile(), "league":league, "base":base,
-                "affixCount":0, "total":1, "listings":[{"id":format!("{}-listing", realm.profile()), "amount":amount as f64, "currency":"exalted"}]})
+            let draft = make_draft();
+            let args = confirm(&draft, realm, stat);
+            assert!(
+                make_draft().confirm(&args, realm, &page).is_none(),
+                "stale identifiers are rejected"
             );
+            let (draft, stats) = draft
+                .confirm(&args, realm, &page)
+                .expect("valid current review");
+            fixture(&draft.identity, &stats, Some(stat));
         }
     }
 

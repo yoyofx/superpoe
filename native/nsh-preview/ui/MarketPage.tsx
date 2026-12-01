@@ -204,7 +204,7 @@ export function MarketPage(props: {
     const review = affixes()
     if (!review?.filters.length) return
     affixes.set(null)
-    pane()?.command('submit-price-affixes', { id: review.id, selections: review.filters.map(({ id, index }) => ({ id, index })) })
+    pane()?.command('submit-price-affixes', { id: review.id, realm: priceRealm(), selections: review.filters.map(({ id, index }) => ({ id, index })) })
   }
 
   function readListings() {
@@ -297,10 +297,8 @@ export function MarketPage(props: {
                 <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
               </If>
               <Action label={props.t('Check official prices', '查询官方报价', '查詢官方價格', '공식 가격 확인')} onPress={() => checkPrice('price-check')} disabled={!canPrice()} />
-              <If when={__SUPERPOE_NSH_WINDOWS__}>
-                <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
-                  onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
-              </If>
+              <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
+                onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
             </View>
             <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
               value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} multiline />
