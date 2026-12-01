@@ -31,7 +31,7 @@ mod poe_ninja;
 mod preferences;
 #[cfg(windows)]
 mod preview_update;
-#[cfg(all(windows, feature = "market"))]
+#[cfg(feature = "market")]
 mod price_check;
 #[cfg(all(windows, feature = "market"))]
 mod price_hotkey;
@@ -707,12 +707,15 @@ fn main() -> std::process::ExitCode {
         data.join("market-searches"),
     ));
     #[cfg(all(target_os = "macos", feature = "market"))]
+    let price_check = Arc::new(price_check::PriceCheck::new(repo, runtime));
+    #[cfg(all(target_os = "macos", feature = "market"))]
     for (realm, component) in [
         (market_realm::Realm::Cn, "superpoe.market-cn"),
         (market_realm::Realm::Global, "superpoe.market-global"),
     ] {
         let searches = searches.clone();
         let equipment = equipment.clone();
+        let price_check = price_check.clone();
         options.components.register(
             component,
             std::rc::Rc::new(move |context| {
@@ -721,6 +724,7 @@ fn main() -> std::process::ExitCode {
                     realm,
                     searches.clone(),
                     equipment.clone(),
+                    price_check.clone(),
                 ))
             }),
         );

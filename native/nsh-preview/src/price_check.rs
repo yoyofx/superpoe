@@ -1,5 +1,10 @@
 //! Preview price check: parsed equipment identity, scoped to the active marketplace realm.
-use crate::{LuaRuntime, market_search::valid_league, market_webview::Realm, run_lua};
+use crate::{
+    LuaRuntime,
+    market_realm::Realm,
+    market_search::{Routes, page_expression, valid_league},
+    run_lua,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -303,6 +308,56 @@ impl PriceResult {
     }
 }
 
+pub fn quote_expression(
+    routes: &Routes,
+    page: &str,
+    league: &str,
+    identity: &PriceIdentity,
+    stats: &[PriceStat],
+) -> String {
+    let input = json!({"origin":routes.origin(), "pagePath":page, "league":league,
+        "leaguesPath":routes.reference_path("leagues"), "itemsPath":routes.reference_path("items"), "statsPath":routes.reference_path("stats"),
+        "searchPath":routes.search_path(league), "fetchPrefix":routes.fetch_prefix(),
+        "rarity":identity.rarity, "body":identity.query(stats)});
+    page_expression(include_str!("market_price_check.js"), &input)
+}
+
+pub fn quote_response(
+    mut value: Value,
+    realm: Realm,
+    league: &str,
+    base: &str,
+    affix_count: usize,
+) -> (&'static str, Option<Value>) {
+    let status = match value["state"].as_str() {
+        Some("price-page") => "price-page",
+        Some("price-invalid-league") => "price-invalid-league",
+        Some("price-leagues-failed") => "price-leagues-failed",
+        Some("price-items-failed") => "price-items-failed",
+        Some("price-affixes-unavailable") => "price-affixes-unavailable",
+        Some("price-unsupported-item") => "price-unsupported-item",
+        Some("price-fetch-failed") => "price-fetch-failed",
+        Some("price-empty") => "price-empty",
+        Some("price-ready") => {
+            let Ok(result) = serde_json::from_value::<PriceResult>(value["result"].take()) else {
+                return ("price-fetch-failed", None);
+            };
+            if !result.valid() {
+                return ("price-fetch-failed", None);
+            }
+            return (
+                "price-ready",
+                Some(
+                    json!({"realm":realm.profile(), "league":league, "affixCount":affix_count,
+                "base":base, "total":result.total, "listings":result.listings}),
+                ),
+            );
+        }
+        _ => "price-search-failed",
+    };
+    (status, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -321,6 +376,66 @@ mod tests {
             PriceRequest::parse(&bad, Realm::Global).err(),
             Some("price-invalid-league")
         );
+    }
+
+    #[test]
+    fn native_quote_uses_pob_and_same_realm_search_fetch_offline() {
+        use std::{
+            io::Write,
+            process::{Command, Stdio},
+            sync::{Arc, Mutex},
+        };
+        let app = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let repo = app.parent().unwrap().parent().unwrap().to_owned();
+        let price_check = PriceCheck::new(repo, Arc::new(Mutex::new(None)));
+        let text = "Rarity: RARE\nVerified global item\nAmethyst Ring\nItem Level: 75\nLevelReq: 20\nImplicits: 0\n+20 to maximum Mana";
+        let league = "Fixture + 赛季";
+        for (realm, wrong_realm, base, amount) in [
+            (Realm::Cn, Realm::Global, "紫晶戒指", 7),
+            (Realm::Global, Realm::Cn, "Amethyst Ring", 11),
+        ] {
+            let draft = json!({"realm":realm.profile(),"league":league,"text":text});
+            assert_eq!(
+                PriceRequest::parse(&draft, wrong_realm).err(),
+                Some("price-wrong-realm")
+            );
+            let request = PriceRequest::parse(&draft, realm).unwrap();
+            let identity = price_check
+                .parse_item(&request.text, realm)
+                .expect("locked PoB parses the fixture item");
+            assert_eq!(identity.base, base);
+            assert_eq!(identity.rarity, "rare");
+            let routes = Routes::new(realm, None);
+            let script = quote_expression(&routes, "/trade2", &request.league, &identity, &[]);
+            let mut fixture = Command::new("node")
+                .arg(app.join("smoke-market-price.mjs"))
+                .args([realm.profile(), league])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            fixture
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(script.as_bytes())
+                .unwrap();
+            let output = fixture.wait_with_output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let value = serde_json::from_slice(&output.stdout).unwrap();
+            let (status, event) = quote_response(value, realm, &request.league, &identity.base, 0);
+            assert_eq!(status, "price-ready");
+            assert_eq!(
+                event.unwrap(),
+                json!({"realm":realm.profile(), "league":league, "base":base,
+                "affixCount":0, "total":1, "listings":[{"id":format!("{}-listing", realm.profile()), "amount":amount as f64, "currency":"exalted"}]})
+            );
+        }
     }
 
     #[test]

@@ -8,7 +8,7 @@ publish = false
 [features]
 default = ["tree", "market"]
 tree = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2"]
-market = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript", "dep:sha2", "dep:base64", "dep:flate2"]
+market = ["dep:webview2-com", "dep:dispatch2", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript", "dep:sha2", "dep:base64", "dep:flate2"]
 
 [dependencies]
 nsh-core = "=0.7.2"
@@ -37,6 +37,7 @@ webview2-com = { version = "0.39", optional = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 nsh-platform-macos = { version = "=0.7.2", default-features = false, features = ["js", "crypto", "updater"] }
 block2 = { version = "0.6", optional = true }
+dispatch2 = { version = "0.3", optional = true }
 objc2-web-kit = { version = "0.3.2", optional = true, default-features = false, features = [
     "std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate",
     "WKScriptMessage", "WKScriptMessageHandler", "WKURLSchemeHandler", "WKURLSchemeTask", "WKUserContentController",

@@ -1,7 +1,6 @@
 use super::*;
-use crate::{
-    market_search::page_expression,
-    price_check::{PriceRequest, PriceResult, PriceSelection, PriceStat, rarity_header},
+use crate::price_check::{
+    PriceRequest, PriceSelection, PriceStat, quote_expression, quote_response, rarity_header,
 };
 
 use serde::Deserialize;
@@ -126,44 +125,20 @@ impl Market {
         let Ok(url) = Url::parse(&page) else {
             return self.finish_market("price-page");
         };
-        let input = json!({"origin":self.routes.origin(), "pagePath":url.path(), "league":league,
-            "leaguesPath":self.routes.reference_path("leagues"), "itemsPath":self.routes.reference_path("items"), "statsPath":self.routes.reference_path("stats"),
-            "searchPath":self.routes.search_path(&league),
-            "fetchPrefix":self.routes.fetch_prefix(), "rarity":identity.rarity, "body":identity.query(&stats)});
+        let expression = quote_expression(&self.routes, url.path(), &league, &identity, &stats);
         let affix_count = stats.len();
         self.say("price-searching");
         self.evaluate_market(
             &core,
             page,
-            page_expression(include_str!("../market_price_check.js"), &input),
+            expression,
             "price-page",
-            move |market, _, mut value| {
-                let state = match value["state"].as_str() {
-                    Some("price-invalid-league") => "price-invalid-league",
-                    Some("price-leagues-failed") => "price-leagues-failed",
-                    Some("price-items-failed") => "price-items-failed",
-                    Some("price-affixes-unavailable") => "price-affixes-unavailable",
-                    Some("price-unsupported-item") => "price-unsupported-item",
-                    Some("price-fetch-failed") => "price-fetch-failed",
-                    Some("price-empty") => "price-empty",
-                    Some("price-ready") => {
-                        let Ok(result) =
-                            serde_json::from_value::<PriceResult>(value["result"].take())
-                        else {
-                            return market.finish_market("price-fetch-failed");
-                        };
-                        if !result.valid() {
-                            return market.finish_market("price-fetch-failed");
-                        }
-                        market.context.emit(
-                            "priceResult",
-                            json!({"realm":market.realm.profile(), "league":league, "affixCount":affix_count,
-                        "base":identity.base, "total":result.total, "listings":result.listings}),
-                        );
-                        "price-ready"
-                    }
-                    _ => "price-search-failed",
-                };
+            move |market, _, value| {
+                let (state, result) =
+                    quote_response(value, market.realm, &league, &identity.base, affix_count);
+                if let Some(result) = result {
+                    market.context.emit("priceResult", result);
+                }
                 market.finish_market(state);
             },
         );

@@ -18,7 +18,7 @@ fn main() {
     let tree_enabled = env::var_os("CARGO_FEATURE_TREE").is_some();
     let market_enabled = env::var_os("CARGO_FEATURE_MARKET").is_some();
     let affix_catalog = output.join("price-affixes.json");
-    if windows && market_enabled {
+    if market_enabled {
         for input in [
             "price-check-catalog.ts",
             "../../public/data/Translate/zh-rCN",

@@ -2,12 +2,14 @@
 #![allow(non_snake_case)] // Objective-C delegate method names.
 
 mod favorites;
+mod price;
 mod search;
 
 use crate::{
     market_favorites::EquipmentRepository,
     market_realm::Realm,
     market_search::{Routes, SearchStore},
+    price_check::PriceCheck,
 };
 use block2::{DynBlock, RcBlock};
 use nsh_platform_macos::{
@@ -100,6 +102,7 @@ struct State {
     searches: Rc<SearchStore>,
     routes: Routes,
     equipment: Arc<EquipmentRepository>,
+    price_check: Arc<PriceCheck>,
     selection: RefCell<Option<favorites::Selection>>,
     operating: Arc<AtomicBool>,
     document: Cell<u64>,
@@ -442,6 +445,7 @@ impl Pane {
         realm: Realm,
         searches: Rc<SearchStore>,
         equipment: Arc<EquipmentRepository>,
+        price_check: Arc<PriceCheck>,
     ) -> Self {
         let mtm = MainThreadMarker::new().expect("NSH component factory runs on the AppKit thread");
         let delegate = Delegate::alloc(mtm).set_ivars(State {
@@ -450,6 +454,7 @@ impl Pane {
             searches,
             routes: Routes::new(realm, None),
             equipment,
+            price_check,
             selection: RefCell::new(None),
             operating: Arc::new(AtomicBool::new(false)),
             document: Cell::new(0),
@@ -501,6 +506,8 @@ impl NativeComponent for Pane {
             return;
         }
         match name {
+            "price-check" => self.delegate.start_price_check(&self.view, args),
+            "price-draft-from-favorite" => self.delegate.price_draft_from_favorite(args),
             "read-listings" => self.delegate.read_listings(&self.view),
             "favorite-listing" => self.delegate.favorite_listing(&self.view, args),
             "list-favorites" => self.delegate.list_favorites(),

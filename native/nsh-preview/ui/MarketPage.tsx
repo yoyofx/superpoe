@@ -251,8 +251,8 @@ export function MarketPage(props: {
         <View style={row}>
           <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} disabled={unavailable()} onPress={readListings} />
           <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} disabled={unavailable()} onPress={showFavorites} />
+          <Action label={props.t('Price check', '查价', '查價', '가격 확인')} disabled={unavailable()} onPress={showPriceCheck} />
           <If when={__SUPERPOE_NSH_WINDOWS__}>
-            <Action label={props.t('Price check', '查价', '查價', '가격 확인')} disabled={unavailable()} onPress={showPriceCheck} />
             <Action label={props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')}
               disabled={unavailable()} onPress={() => { panel.set('live'); liveCommand('live-read') }} />
           </If>
@@ -279,7 +279,7 @@ export function MarketPage(props: {
                   ? props.t('PoB item', 'PoB 装备', 'PoB 裝備', 'PoB 장비')
                   : props.t('Awaiting PoB conversion', '待 PoB 转换', '待 PoB 轉換', 'PoB 변환 대기')} />
                 <If when={!!item().price}><Caption value={item().price?.amount + ' ' + item().price?.currency} /></If>
-                <If when={__SUPERPOE_NSH_WINDOWS__ && item().normalized}>
+                <If when={item().normalized}>
                   <Action label={props.t('Price check this item', '查价此装备', '查價此裝備', '이 장비 가격 확인')}
                     disabled={unavailable()} onPress={() => pane()?.command('price-draft-from-favorite', item().listingId)} />
                 </If>
@@ -287,7 +287,7 @@ export function MarketPage(props: {
             </List>
           </If>
         </If>
-        <If when={__SUPERPOE_NSH_WINDOWS__ && panel() === 'price'}>
+        <If when={panel() === 'price'}>
           <View style={{ gap: 5 }}>
             <Caption value={props.t('Base-only search excludes modifiers.', '直接查价按底材和稀有度，词缀不参与查询。', '直接查價按基底和稀有度，詞綴不參與查詢。', '베이스와 희귀도만 비교하며 속성은 제외됩니다.')} />
             <View style={row}>
@@ -299,8 +299,10 @@ export function MarketPage(props: {
                 <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
               </If>
               <Action label={props.t('Check official prices', '查询官方报价', '查詢官方價格', '공식 가격 확인')} onPress={() => checkPrice('price-check')} disabled={!canPrice()} />
-              <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
-                onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
+              <If when={__SUPERPOE_NSH_WINDOWS__}>
+                <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
+                  onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
+              </If>
             </View>
             <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
               value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} multiline />
