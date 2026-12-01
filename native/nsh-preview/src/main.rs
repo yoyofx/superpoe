@@ -51,7 +51,6 @@ mod tree_macos;
 mod tree_resources;
 #[cfg(all(windows, feature = "tree"))]
 mod tree_webview;
-#[cfg(windows)]
 mod wegame;
 
 use std::{
@@ -591,13 +590,14 @@ fn main() -> std::process::ExitCode {
         });
     }
     #[cfg(target_os = "macos")]
-    let ninja_fixture = None;
+    let (ninja_fixture, wegame_fixture) = (None, None);
     poe_ninja::install(&host, ninja_fixture);
-    capabilities.host.push("build.importPoeNinja".into());
+    wegame::install(&host, wegame_fixture);
+    capabilities
+        .host
+        .extend(["build.importPoeNinja".into(), "build.importWeGame".into()]);
     #[cfg(windows)]
     {
-        wegame::install(&host, wegame_fixture);
-        capabilities.host.push("build.importWeGame".into());
         updater.clean_old_executables();
         updater.bind(&host);
         capabilities.host.extend(

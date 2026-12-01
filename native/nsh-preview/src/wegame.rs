@@ -128,3 +128,110 @@ pub fn install(host: &HostChannel, fixture: Option<u16>) {
         import(&args, fixture)
     });
 }
+
+#[cfg(all(test, feature = "market"))]
+mod tests {
+    use super::*;
+    use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+    use flate2::{Compression, write::ZlibEncoder};
+    use std::{
+        io::{BufRead, BufReader, Write},
+        net::TcpListener,
+        thread,
+    };
+
+    #[test]
+    fn imports_loopback_build_and_rejects_foreign_location_and_script_text() {
+        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        encoder
+            .write_all(include_bytes!(
+                "../../../scripts/spec/fixtures/stormweaver.xml"
+            ))
+            .unwrap();
+        let code = URL_SAFE_NO_PAD.encode(encoder.finish().unwrap());
+        let fixture_code = code.clone();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let convert =
+            |letter: &str| format!("/api/requestShareCode?share_code={}", letter.repeat(64));
+        let success = "/cn/qq_build?name=fixture+build";
+        let script = "/cn/qq_build?name=script";
+        let fixture = [
+            (
+                convert("A"),
+                "application/json",
+                json!({"code":200,"location":"qq_build?name=fixture+build&token=discard#not-sent"})
+                    .to_string(),
+            ),
+            (
+                success.to_owned(),
+                "text/html",
+                format!("<input readonly value='{fixture_code}' class=form-control id=pobCode>"),
+            ),
+            (
+                convert("B"),
+                "application/json",
+                json!({"code":200,"location":"https://elsewhere.test/cn/qq_build?name=fixture"})
+                    .to_string(),
+            ),
+            (
+                convert("C"),
+                "application/json",
+                json!({"code":200,"location":"https://poe2db.tw/cn/qq_build?name=script"})
+                    .to_string(),
+            ),
+            (
+                script.to_owned(),
+                "text/html",
+                format!(
+                    r#"<script type="text/plain"><input id="pobCode" value="{fixture_code}"></script>"#
+                ),
+            ),
+        ];
+        let worker = thread::spawn(move || {
+            for (path, mime, body) in fixture {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let mut reader = BufReader::new(&stream);
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                assert_eq!(line.split_whitespace().nth(1), Some(path.as_str()));
+                loop {
+                    line.clear();
+                    if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                        break;
+                    }
+                    let name = line.split(':').next().unwrap_or_default();
+                    assert!(
+                        !name.eq_ignore_ascii_case("Cookie")
+                            && !name.eq_ignore_ascii_case("Authorization")
+                    );
+                }
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nSet-Cookie: fixture=discard\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).unwrap();
+            }
+        });
+        let share = |letter: &str| format!("{SHARE_ORIGIN}#/share/{}", letter.repeat(64));
+        let request = |letter: &str| json!({"url":share(letter)});
+        assert_eq!(
+            import(&request("A"), Some(port)).unwrap(),
+            json!({
+                "code":code, "sourceUrl":format!("{ORIGIN}{success}"), "shareUrl":share("A"),
+            })
+        );
+        assert_eq!(
+            import(&request("B"), Some(port)).unwrap_err(),
+            "PoE2DB returned an unexpected build location"
+        );
+        assert_eq!(
+            import(&request("C"), Some(port)).unwrap_err(),
+            "PoE2DB did not return a valid PoB build code"
+        );
+        worker.join().unwrap();
+    }
+}

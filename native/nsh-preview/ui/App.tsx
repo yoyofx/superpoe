@@ -535,12 +535,10 @@ function App() {
           value={ninjaUrl()} onChange={ninjaUrl.set} disabled={busy() || !!pending()} />
         <Action label={t('Import poe.ninja character', '导入 poe.ninja 角色', '匯入 poe.ninja 角色', 'poe.ninja 캐릭터 가져오기')}
           onPress={() => importRemoteBuild('poe-ninja')} disabled={busy() || !!pending() || !ninjaUrl().trim()} />
-        <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
-            value={wegameUrl()} onChange={wegameUrl.set} disabled={busy() || !!pending()} />
-          <Action label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
-            onPress={() => importRemoteBuild('wegame')} disabled={busy() || !!pending() || !wegameUrl().trim()} />
-        </If>
+        <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
+          value={wegameUrl()} onChange={wegameUrl.set} disabled={busy() || !!pending()} />
+        <Action label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
+          onPress={() => importRemoteBuild('wegame')} disabled={busy() || !!pending() || !wegameUrl().trim()} />
         <List each={library()} keyExtractor={(entry: LibraryEntry) => entry.id} estimatedItemSize={40} style={{ flex: 1 }}>
           {(entry: () => LibraryEntry) => <Action label={entry().name} selected={entry().id === current()?.session.buildId}
             onPress={() => open(entry().id)} disabled={busy() || !!pending()} />}
