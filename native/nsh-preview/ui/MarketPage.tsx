@@ -244,11 +244,11 @@ export function MarketPage(props: {
           <Action label={props.t('Reload marketplace', '刷新集市', '重新載入市集', '거래소 새로고침')} disabled={unavailable()} onPress={() => pane()?.command('reload', null)} />
           <Action label={props.t('Clear this realm…', '清理本区…', '清理本區…', '이 서버 지우기…')} disabled={unavailable()} onPress={() => confirm.set(!confirm())} />
         </View>
+        <View style={row}>
+          <Action label={props.t('Save current search', '保存当前搜索', '儲存目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={() => pane()?.command('save-search', null)} />
+          <Action label={props.t('Restore saved search', '恢复已保存搜索', '還原已儲存搜尋', '저장한 검색 복원')} disabled={unavailable()} onPress={() => pane()?.command('restore-search', null)} />
+        </View>
         <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <View style={row}>
-            <Action label={props.t('Save current search', '保存当前搜索', '儲存目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={() => pane()?.command('save-search', null)} />
-            <Action label={props.t('Restore saved search', '恢复已保存搜索', '還原已儲存搜尋', '저장한 검색 복원')} disabled={unavailable()} onPress={() => pane()?.command('restore-search', null)} />
-          </View>
           <View style={row}>
             <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} disabled={unavailable()} onPress={readListings} />
             <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} disabled={unavailable()} onPress={showFavorites} />

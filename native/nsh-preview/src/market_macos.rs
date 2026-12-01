@@ -1,7 +1,12 @@
 //! AppKit marketplace views. WebKit owns each realm's persistent website data.
 #![allow(non_snake_case)] // Objective-C delegate method names.
 
-use crate::market_realm::Realm;
+mod search;
+
+use crate::{
+    market_realm::Realm,
+    market_search::{Routes, SearchStore},
+};
 use block2::{DynBlock, RcBlock};
 use nsh_platform_macos::{
     ComponentContext, NativeComponent,
@@ -21,6 +26,7 @@ use serde_json::{Value, json};
 use std::{
     cell::{Cell, RefCell},
     ptr,
+    rc::Rc,
 };
 
 // Stable per-realm identifiers. Never fall back to WebKit's shared default store.
@@ -85,6 +91,10 @@ struct Popup {
 struct State {
     context: ComponentContext,
     realm: Realm,
+    searches: Rc<SearchStore>,
+    routes: Routes,
+    searching: Cell<bool>,
+    document: Cell<u64>,
     main: Cell<*const WKWebView>,
     shown: Cell<bool>,
     popup: RefCell<Option<Popup>>,
@@ -144,6 +154,18 @@ define_class!(
             } else {
                 WKNavigationResponsePolicy::Cancel
             },));
+        }
+
+        #[unsafe(method(webView:didCommitNavigation:))]
+        fn webView_didCommitNavigation(
+            &self,
+            view: &WKWebView,
+            _navigation: Option<&WKNavigation>,
+        ) {
+            if self.is_main(view) {
+                let document = &self.ivars().document;
+                document.set(document.get().wrapping_add(1));
+            }
         }
 
         #[unsafe(method(webView:didFinishNavigation:))]
@@ -287,7 +309,7 @@ impl Delegate {
         state.context.emit(
             "status",
             json!({"realm": state.realm.profile(), "state": status,
-            "ready": true, "busy": state.clearing.get()}),
+            "ready": true, "busy": state.clearing.get() || state.searching.get()}),
         );
     }
 
@@ -396,11 +418,15 @@ pub struct Pane {
 }
 
 impl Pane {
-    pub fn new(context: ComponentContext, realm: Realm) -> Self {
+    pub fn new(context: ComponentContext, realm: Realm, searches: Rc<SearchStore>) -> Self {
         let mtm = MainThreadMarker::new().expect("NSH component factory runs on the AppKit thread");
         let delegate = Delegate::alloc(mtm).set_ivars(State {
             context,
             realm,
+            searches,
+            routes: Routes::new(realm, None),
+            searching: Cell::new(false),
+            document: Cell::new(0),
             main: Cell::new(ptr::null()),
             shown: Cell::new(false),
             popup: RefCell::new(None),
@@ -409,10 +435,12 @@ impl Pane {
         });
         unsafe {
             let delegate: Retained<Delegate> = msg_send![super(delegate), init];
+            let config = profile_config(realm, mtm);
+            search::install_capture(&config, &delegate.ivars().routes);
             let view = WKWebView::initWithFrame_configuration(
                 WKWebView::alloc(mtm),
                 NSRect::ZERO,
-                &profile_config(realm, mtm),
+                &config,
             );
             delegate.ivars().main.set(&*view);
             view.setNavigationDelegate(Some(ProtocolObject::from_ref(&*delegate)));
@@ -443,10 +471,12 @@ impl NativeComponent for Pane {
 
     fn command(&mut self, name: &str, _args: &Value) {
         let state = self.delegate.ivars();
-        if !state.shown.get() || state.clearing.get() {
+        if !state.shown.get() || state.clearing.get() || state.searching.get() {
             return;
         }
         match name {
+            "save-search" => self.delegate.save_search(&self.view),
+            "restore-search" => self.delegate.restore_search(&self.view),
             "home" => self.delegate.home(&self.view),
             "login" => {
                 self.delegate.close_popup();

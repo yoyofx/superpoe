@@ -1,5 +1,5 @@
 //! Validation and storage of a realm's latest saved official search.
-use crate::{library, market_webview::Realm};
+use crate::{library, market_realm::Realm};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use flate2::read::GzDecoder;
 use serde::{Deserialize, Serialize};
@@ -328,23 +328,62 @@ impl Capture {
         let Some(id) = body["id"].as_str().filter(|id| valid_id(id, 8192)) else {
             return;
         };
-        if !body["result"].is_array() {
+        if body["result"].is_array() {
+            self.record(realm, pending.league, id, pending.body, pending.captured);
+        }
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub fn observe_webkit(&mut self, realm: Realm, routes: &Routes, candidates: &str) {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Candidate<'a> {
+            path: &'a str,
+            body: String,
+            id: &'a str,
+        }
+        if candidates.len() > 2_000_000 {
+            return;
+        }
+        let Ok(items) = serde_json::from_str::<Vec<Candidate<'_>>>(candidates) else {
+            return;
+        };
+        if items.len() > MAX_CAPTURES {
+            return;
+        }
+        for item in items {
+            if !item.path.starts_with("/api/trade2/search/poe2/") || item.path.contains(['?', '#'])
+            {
+                continue;
+            }
+            let Some(league) = routes.request_league(&format!("{}{}", routes.origin(), item.path))
+            else {
+                continue;
+            };
+            if let Some(body) = query(&item.body) {
+                self.record(realm, league, item.id, body, Instant::now());
+            }
+        }
+    }
+
+    fn record(&mut self, realm: Realm, league: String, id: &str, body: Value, captured: Instant) {
+        if !valid_id(id, 8192) {
             return;
         }
         self.completed.retain(|(at, item)| {
-            at.elapsed() <= CAPTURE_AGE && (item.league != pending.league || item.id != id)
+            at.elapsed() <= CAPTURE_AGE && (item.league != league || item.id != id)
         });
         if self.completed.len() == MAX_CAPTURES {
             self.completed.remove(0);
         }
         self.completed.push((
-            pending.captured,
+            captured,
             SavedSearch {
                 schema_version: 1,
                 realm: realm.profile().into(),
-                league: pending.league,
+                league: league,
                 id: id.into(),
-                body: pending.body,
+                body: body,
             },
         ));
     }
@@ -445,6 +484,45 @@ mod tests {
             capture
                 .find(Realm::Cn, "League", &encode(json!({"stats":[]})))
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn webkit_candidates_round_trip_only_matching_sanitized_searches() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = SearchStore::new(temp.path().into());
+        let league = "Fixture + 赛季";
+        for (realm, id) in [(Realm::Cn, "cn-id"), (Realm::Global, "global-id")] {
+            let routes = Routes::new(realm, None);
+            let mut capture = Capture::default();
+            let body = json!({"query":{"name":realm.profile(), "cookie":"sentinel"}, "sort":{"price":"asc"}, "token":"sentinel"});
+            capture.observe_webkit(realm, &routes, &json!([
+                {"path":routes.search_path(league), "body":body.to_string(), "id":id},
+                {"path":"/api/trade2/search/poe2/%2E%2E", "body":body.to_string(), "id":"wrong-league"},
+                {"path":routes.search_path(league), "body":body.to_string(), "id":"invalid/id"},
+            ]).to_string());
+            assert!(capture.find(realm, league, "other-result").is_none());
+            assert!(capture.find(realm, league, "invalid/id").is_none());
+            assert!(capture.find(realm, "..", "wrong-league").is_none());
+            let (league, id) = routes.page(routes.result_url(league, id).as_str()).unwrap();
+            let search = capture.find(realm, &league, &id).unwrap();
+            assert_eq!(
+                search.body,
+                json!({"query":{"name":realm.profile()}, "sort":{"price":"asc"}})
+            );
+            store.save(search, realm).unwrap();
+        }
+        let reopened = SearchStore::new(temp.path().into());
+        let cn = reopened.read(Realm::Cn).unwrap();
+        let global = reopened.read(Realm::Global).unwrap();
+        assert_eq!((cn.id.as_str(), global.id.as_str()), ("cn-id", "global-id"));
+        assert!(reopened.save(&cn, Realm::Global).is_err());
+        std::fs::copy(reopened.path(Realm::Cn), reopened.path(Realm::Global)).unwrap();
+        assert!(reopened.read(Realm::Global).is_err());
+        assert!(
+            !std::fs::read_to_string(reopened.path(Realm::Cn))
+                .unwrap()
+                .contains("sentinel")
         );
     }
 

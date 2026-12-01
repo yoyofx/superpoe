@@ -22,7 +22,7 @@ mod market_item;
 mod market_macos;
 #[cfg(feature = "market")]
 mod market_realm;
-#[cfg(all(windows, feature = "market"))]
+#[cfg(feature = "market")]
 mod market_search;
 #[cfg(all(windows, feature = "market"))]
 mod market_webview;
@@ -700,13 +700,20 @@ fn main() -> std::process::ExitCode {
         }
     }
     #[cfg(all(target_os = "macos", feature = "market"))]
+    let searches = std::rc::Rc::new(market_search::SearchStore::new(
+        data.join("market-searches"),
+    ));
+    #[cfg(all(target_os = "macos", feature = "market"))]
     for (realm, component) in [
         (market_realm::Realm::Cn, "superpoe.market-cn"),
         (market_realm::Realm::Global, "superpoe.market-global"),
     ] {
+        let searches = searches.clone();
         options.components.register(
             component,
-            std::rc::Rc::new(move |context| Box::new(market_macos::Pane::new(context, realm))),
+            std::rc::Rc::new(move |context| {
+                Box::new(market_macos::Pane::new(context, realm, searches.clone()))
+            }),
         );
     }
     run_app(AppSource::Bundle(bundle), options)

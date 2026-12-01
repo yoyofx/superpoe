@@ -8,7 +8,7 @@ publish = false
 [features]
 default = ["tree", "market"]
 tree = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2"]
-market = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "dep:sha2", "dep:base64", "dep:flate2"]
+market = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript", "dep:sha2", "dep:base64", "dep:flate2"]
 
 [dependencies]
 nsh-core = "=0.7.2"
