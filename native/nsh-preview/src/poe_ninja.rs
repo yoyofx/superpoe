@@ -155,3 +155,73 @@ pub fn install(host: &HostChannel, fixture: Option<u16>) {
         import(&args, fixture)
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::{BufRead, BufReader, Write},
+        net::TcpListener,
+        thread,
+    };
+
+    #[test]
+    fn public_import_is_bounded_and_does_not_follow_redirects_or_send_credentials() {
+        let fixture = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = fixture.local_addr().unwrap().port();
+        let api = "/poe2/api/profile/characters/fixture-0001/fixture-league/";
+        let server = thread::spawn(move || {
+            let mut seen = Vec::new();
+            for _ in 0..3 {
+                let (mut client, _) = fixture.accept().unwrap();
+                client
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let mut reader = BufReader::new(&client);
+                let mut header = String::new();
+                let mut line = String::new();
+                while reader.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+                    header.push_str(&line);
+                    line.clear();
+                }
+                let path = header.split_whitespace().nth(1).unwrap().to_owned();
+                assert!(!header.lines().any(|line| {
+                    let key = line.split(':').next().unwrap_or_default();
+                    key.eq_ignore_ascii_case("Cookie") || key.eq_ignore_ascii_case("Authorization")
+                }));
+                if path == format!("{api}redirect/model/0") {
+                    write!(client, "HTTP/1.1 302 Found\r\nLocation: {api}unexpected/model/0\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+                } else {
+                    let body = json!({"type":"found", "charModel":{"name":"Offline build", "pathOfBuildingExport":"eNrt-valid_fixture"}}).to_string();
+                    write!(client, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nSet-Cookie: fixture=discard\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+                }
+                seen.push(path);
+            }
+            seen
+        });
+        let link = |name: &str| json!({"url":format!("https://ninja.710421059.xyz/poe2/builds/fixture-league/character/fixture-0001/{name}/passive-tree?ignored=1#fragment")});
+        let result = import(&link("猎人"), Some(port)).unwrap();
+        assert_eq!(
+            result,
+            json!({"code":"eNrt-valid_fixture", "suggestedName":"Offline build",
+            "sourceUrl":"https://poe.ninja/poe2/profile/fixture-0001/fixture-league/character/%E7%8C%8E%E4%BA%BA"})
+        );
+        assert!(import(&link("redirect"), Some(port)).is_err());
+        assert!(
+            http::get_bytes(
+                HOST,
+                &format!("{api}oversized/model/0"),
+                Some(port),
+                "application/json",
+                16,
+                Duration::from_secs(5)
+            )
+            .is_err()
+        );
+        assert_eq!(
+            server.join().unwrap(),
+            ["%E7%8C%8E%E4%BA%BA", "redirect", "oversized"]
+                .map(|name| format!("{api}{name}/model/0"))
+        );
+    }
+}

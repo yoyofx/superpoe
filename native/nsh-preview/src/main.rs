@@ -9,6 +9,9 @@ mod currency_market;
 mod game_clipboard;
 #[cfg(windows)]
 mod http;
+#[cfg(target_os = "macos")]
+#[path = "http_macos.rs"]
+mod http;
 mod library;
 #[cfg(feature = "market")]
 mod live_targets;
@@ -28,7 +31,6 @@ mod market_realm;
 mod market_search;
 #[cfg(all(windows, feature = "market"))]
 mod market_webview;
-#[cfg(windows)]
 mod poe_ninja;
 mod preferences;
 #[cfg(windows)]
@@ -589,13 +591,14 @@ fn main() -> std::process::ExitCode {
             request.handled();
         });
     }
+    #[cfg(target_os = "macos")]
+    let ninja_fixture = None;
+    poe_ninja::install(&host, ninja_fixture);
+    capabilities.host.push("build.importPoeNinja".into());
     #[cfg(windows)]
     {
-        poe_ninja::install(&host, ninja_fixture);
         wegame::install(&host, wegame_fixture);
-        capabilities
-            .host
-            .extend(["build.importPoeNinja".into(), "build.importWeGame".into()]);
+        capabilities.host.push("build.importWeGame".into());
         updater.clean_old_executables();
         updater.bind(&host);
         capabilities.host.extend(
