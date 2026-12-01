@@ -35,6 +35,12 @@ mod reference_sites;
 #[cfg(windows)]
 mod report_image;
 mod sidecar;
+#[cfg(feature = "tree")]
+mod tree_bridge;
+#[cfg(all(target_os = "macos", feature = "tree"))]
+mod tree_macos;
+#[cfg(all(feature = "tree", any(target_os = "macos", test)))]
+mod tree_resources;
 #[cfg(all(windows, feature = "tree"))]
 mod tree_webview;
 #[cfg(windows)]
@@ -61,7 +67,7 @@ use sidecar::Sidecar;
 const ID: &str = "com.yoyofx.superpoe.nshpreview";
 const TITLE: &str = "SuperPoE2 · NSH Preview";
 
-#[cfg(all(windows, feature = "tree"))]
+#[cfg(feature = "tree")]
 fn tree_resources(resources: &Path) -> PathBuf {
     resources.join("native/nsh-preview/target/tree")
 }
@@ -182,9 +188,9 @@ fn build_host(
     let save_profile = profile.clone();
     let calculation_runtime = runtime.clone();
     let calculation_repo = repo.clone();
-    #[cfg(all(windows, feature = "tree"))]
+    #[cfg(feature = "tree")]
     let (radius_repo, radius_runtime) = (repo.clone(), runtime.clone());
-    #[cfg(all(windows, feature = "tree"))]
+    #[cfg(feature = "tree")]
     let tree_data = tree_resources(&repo).join("data");
     let dialog = Mutex::new(());
     let import_dialog = std::sync::Arc::new(dialog);
@@ -325,7 +331,7 @@ fn build_host(
     ]
     .map(str::to_owned)
     .to_vec();
-    #[cfg(all(windows, feature = "tree"))]
+    #[cfg(feature = "tree")]
     {
         bind(&host, "tree.jewelRadius", move |args| {
             let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
@@ -632,6 +638,14 @@ fn main() -> std::process::ExitCode {
             std::rc::Rc::new(move |context| {
                 Box::new(tree_webview::Pane::new(context, environment.clone()))
             }),
+        );
+    }
+    #[cfg(all(target_os = "macos", feature = "tree"))]
+    {
+        let resources = tree_resources(&repo);
+        options.components.register(
+            "superpoe.passive-tree",
+            std::rc::Rc::new(move |context| Box::new(tree_macos::Pane::new(context, &resources))),
         );
     }
     #[cfg(all(windows, feature = "market"))]

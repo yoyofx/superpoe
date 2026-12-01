@@ -47,11 +47,16 @@ def lua_bundle_members(root, lock):
     yield f"{root}/manifest.json", (folder / "manifest.json").read_bytes()
 
 
-def create_zip(path, *, for_update=False, executable=TARGET / "release" / EXE):
-    lock = read_json(REPO / "pob-runtime.lock.json")
-    trees = sorted((REPO / TREE).rglob("*"))
+def tree_members():
     if not (REPO / TREE / "index.html").is_file():
         raise ValueError("Built tree resources are missing")
+    for file in sorted((REPO / TREE).rglob("*")):
+        if file.is_file():
+            yield file.relative_to(REPO).as_posix(), file
+
+
+def create_zip(path, *, for_update=False, executable=TARGET / "release" / EXE):
+    lock = read_json(REPO / "pob-runtime.lock.json")
     prefix = "superpoe-nsh-preview/" if for_update else ""
     with ZipFile(path, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
         archive.write(executable, prefix + EXE)
@@ -65,9 +70,8 @@ def create_zip(path, *, for_update=False, executable=TARGET / "release" / EXE):
         for root in ("public/pob-lua", "public/superpoe-lua"):
             for name, data in lua_bundle_members(root, lock):
                 archive.writestr(f"{prefix}resources/{name}", data)
-        for file in trees:
-            if file.is_file():
-                archive.write(file, f"{prefix}resources/{file.relative_to(REPO).as_posix()}")
+        for name, file in tree_members():
+            archive.write(file, f"{prefix}resources/{name}")
 
 
 def main():

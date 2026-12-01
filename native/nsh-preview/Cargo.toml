@@ -7,7 +7,7 @@ publish = false
 
 [features]
 default = ["tree", "market"]
-tree = ["dep:webview2-com"]
+tree = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2"]
 market = ["dep:webview2-com", "dep:sha2", "dep:base64", "dep:flate2"]
 
 [dependencies]
@@ -21,6 +21,7 @@ log = "0.4"
 png = "0.18"
 serde = { version = "1", features = ["derive"] }
 url = "2"
+percent-encoding = "2"
 sha2 = { version = "0.10", optional = true }
 base64 = { version = "0.22", optional = true }
 flate2 = { version = "1", optional = true }
@@ -28,7 +29,6 @@ flate2 = { version = "1", optional = true }
 [target.'cfg(windows)'.dependencies]
 html5ever = "0.27"
 markup5ever_rcdom = "0.3"
-percent-encoding = "2"
 zip = { version = "9", default-features = false }
 nsh-platform-windows = { version = "=0.7.2", default-features = false, features = ["js", "crypto"] }
 windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_Networking_WinHttp", "Win32_Storage_FileSystem", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Threading", "Win32_UI_Accessibility", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
@@ -36,6 +36,12 @@ webview2-com = { version = "0.39", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 nsh-platform-macos = { version = "=0.7.2", default-features = false, features = ["js", "crypto", "updater"] }
+block2 = { version = "0.6", optional = true }
+objc2-web-kit = { version = "0.3.2", optional = true, default-features = false, features = [
+    "std", "block2", "objc2-app-kit", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate",
+    "WKScriptMessage", "WKScriptMessageHandler", "WKURLSchemeHandler", "WKURLSchemeTask", "WKUserContentController",
+    "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore",
+] }
 
 [build-dependencies]
 nsh-base = { version = "=0.7.2", default-features = false }

@@ -2422,6 +2422,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-web-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b2e5aaab980c433cf470df9d7af96a7b46a9d892d521a2cbbb2f8a4c16751e7f"
+dependencies = [
+ "bitflags 2.13.2",
+ "block2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4034,6 +4047,7 @@ name = "superpoe-nsh-preview"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "block2",
  "flate2",
  "html5ever",
  "log",
@@ -4045,6 +4059,7 @@ dependencies = [
  "nsh-platform-macos",
  "nsh-platform-windows",
  "nsh-updater",
+ "objc2-web-kit",
  "percent-encoding",
  "png",
  "rfd",

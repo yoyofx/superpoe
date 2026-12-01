@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import plistlib
+import re
 from runpy import run_path
 import stat
 import subprocess
@@ -39,6 +40,20 @@ def bundle_info(bundle):
     if digest(lua) != match["sha256"] or not os.access(lua, os.X_OK):
         raise RuntimeError("The packaged LuaJIT is not the locked executable")
     subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
+    tree = contents / "Resources/native/nsh-preview/target/tree"
+    page = (tree / "index.html").read_text(encoding="utf-8")
+    scripts = re.findall(r'<script\b[^>]*\bsrc="(/assets/[^"/]+\.js)"', page)
+    if "connect-src 'self'" not in page or len(scripts) != 1:
+        raise RuntimeError("The packaged tree page lacks its local-only policy or entry script")
+    entry = (tree / scripts[0].lstrip("/")).read_text(encoding="utf-8")
+    if "superpoeTree" not in entry or "superpoe-tree-snapshot" not in entry:
+        raise RuntimeError("The packaged canvas is missing its WKWebView transport")
+    versions = json.loads((PACK["REPO"] / "public/data/tree-versions.json").read_bytes())
+    for version in versions:
+        data = tree / "data" / f"tree-web-{version}.json"
+        if not data.is_file() or not any((tree / "assets/dds" / version).rglob("*.webp")):
+            raise RuntimeError(f"The packaged tree is missing data or artwork for {version}")
+    print(f"PASS packaged WKWebView canvas, local policy, tree data and artwork: {', '.join(versions)}", flush=True)
     return info["CFBundleShortVersionString"]
 
 
@@ -84,7 +99,7 @@ def package_smoke(archive, root, server=None, *, verify_only=False):
     if verify_only:
         return
     launch(bundle, root, "seed", f"Select English, open {root / 'fixture.spoe'}, compare Main skill DPS to {expected:.2f}, "
-           f"name the build '{BUILD_NAME}', save, then close. No tree or marketplace tab should be shown.")
+           f"name the build '{BUILD_NAME}', save, then close. The marketplace tab should not be shown.")
     profile_hash = verify_profile(profile)
     executable = bundle / "Contents/MacOS" / EXE
     exe_hash = digest(executable)

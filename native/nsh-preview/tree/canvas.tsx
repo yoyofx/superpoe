@@ -15,7 +15,17 @@ interface WebViewPort {
   addEventListener(name: 'message', listener: (event: MessageEvent<unknown>) => void): void
 }
 
-const port = (window as Window & { chrome?: { webview?: WebViewPort } }).chrome?.webview
+const browser = window as Window & {
+  chrome?: { webview?: WebViewPort }
+  webkit?: { messageHandlers?: { superpoeTree?: { postMessage(message: string): void } } }
+}
+const mac = browser.webkit?.messageHandlers?.superpoeTree
+const port: WebViewPort | undefined = browser.chrome?.webview ?? (mac && {
+  postMessage: (message) => mac.postMessage(JSON.stringify(message)),
+  addEventListener: (_, listener) => window.addEventListener('superpoe-tree-snapshot', (event) => {
+    listener(new MessageEvent('message', { data: (event as CustomEvent<unknown>).detail }))
+  }),
+})
 const root = createRoot(document.getElementById('root')!)
 const listeners = new Set<() => void>()
 let rendered: TreeRenderSnapshot | undefined

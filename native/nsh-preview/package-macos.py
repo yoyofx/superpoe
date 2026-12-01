@@ -95,6 +95,8 @@ def assemble(bundle, executable, version, updater):
     for root in ("public/pob-lua", "public/superpoe-lua"):
         for name, data in RESOURCES["lua_bundle_members"](root, lock):
             resource(name, data)
+    for name, file in RESOURCES["tree_members"]():
+        resource(name, file.read_bytes())
     resource("nsh/app.json", json.dumps({"id": BUNDLE_ID, "version": version}).encode())
     if updater:
         resource("nsh/assets/nsh-updater.json", json.dumps(updater).encode())
@@ -124,7 +126,7 @@ def main():
     output = (args.out or TARGET / f"superpoe-nsh-preview-{version}-macos-arm64.zip").resolve()
     if output.exists():
         parser.error(f"Output already exists: {output}")
-    command = ["cargo", "+stable", "build", "--locked", "--target", TRIPLE, "--no-default-features",
+    command = ["cargo", "+stable", "build", "--locked", "--target", TRIPLE, "--no-default-features", "--features", "tree",
                "--manifest-path", str(APP / "Cargo.toml")]
     if not args.local_update_test:
         command.append("--release")
