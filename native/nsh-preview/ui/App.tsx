@@ -513,7 +513,7 @@ function App() {
     <If when={workspace() === 'market' || marketLiveRunning()}>
       <MarketPage visible={workspace() === 'market'} hidden={busy() || !!pending() || minimized()} onBusy={marketBusy.set} t={t}
         onLiveRunning={marketLiveRunning.set}
-        onLiveState={receiveLiveOpportunities}
+        onLiveState={(state) => { if (__SUPERPOE_NSH_WINDOWS__) receiveLiveOpportunities(state) }}
         realm={marketRealm()} onRealmChange={marketRealm.set} capturedText={hotkeyDraft()} onCaptureUsed={() => hotkeyDraft.set(null)} />
     </If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>

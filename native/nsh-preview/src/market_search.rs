@@ -27,7 +27,14 @@ pub struct SavedSearch {
     pub body: Value,
 }
 
+impl SavedSearch {
+    pub fn belongs_to(&self, realm: Realm) -> bool {
+        self.realm == realm.profile()
+    }
+}
+
 pub struct Routes {
+    pub realm: Realm,
     origin: Url,
     prefix: String,
 }
@@ -42,6 +49,7 @@ impl Routes {
             None => (format!("https://{}/", realm.host()), String::new()),
         };
         Self {
+            realm,
             origin: Url::parse(&origin).expect("fixed market origin"),
             prefix,
         }

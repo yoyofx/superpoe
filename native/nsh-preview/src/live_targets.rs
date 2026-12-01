@@ -1,8 +1,8 @@
 //! Persisted Live intent only. Runtime session and listing state stay in the realm view.
 use crate::{
     library::{Profile, ProfileState},
+    market_realm::Realm,
     market_search::{SavedSearch, SearchStore, query, valid_league},
-    market_webview::Realm,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -19,6 +19,10 @@ pub struct LiveTarget {
 }
 
 impl LiveTarget {
+    pub fn belongs_to(&self, realm: Realm) -> bool {
+        self.validated_realm().is_ok_and(|target| target == realm)
+    }
+
     fn from_search(realm: Realm, search: SavedSearch) -> Self {
         Self {
             realm: realm.profile().into(),
@@ -98,6 +102,9 @@ impl LiveTargetStore {
     }
 
     pub fn create(&self, realm: Realm, search: SavedSearch) -> Result<LiveTarget, String> {
+        if !search.belongs_to(realm) {
+            return Err("Live search belongs to a different realm".into());
+        }
         let target = LiveTarget::from_search(realm, search);
         target.validated_realm()?;
         self.profile.update(|state| {

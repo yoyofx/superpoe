@@ -1,32 +1,11 @@
 //! One explicitly enabled purchase target per realm, using the visible marketplace's session.
 use super::{search::devtools, *};
-use crate::{live_targets::LiveTarget, market_search::valid_id};
-use serde::{Deserialize, Serialize};
+use crate::{
+    live_targets::LiveTarget,
+    market_live::{self, Listing},
+};
 
 const WORLD: &str = "superpoe-market-live";
-const SCRIPT: &str = include_str!("../market_live.js");
-const REQUEST: &str = include_str!("../market_request.js");
-
-#[derive(Deserialize, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Listing {
-    id: String,
-    name: String,
-    amount: f64,
-    currency: String,
-}
-
-impl Listing {
-    fn valid(&self) -> bool {
-        valid_id(&self.id, 128)
-            && valid_id(&self.currency, 32)
-            && self.amount.is_finite()
-            && self.amount > 0.0
-            && !self.name.trim().is_empty()
-            && self.name.encode_utf16().count() <= 160
-            && !self.name.chars().any(char::is_control)
-    }
-}
 
 pub(super) struct Live {
     target: Option<LiveTarget>,
@@ -155,10 +134,12 @@ impl Market {
             return self.emit_live();
         };
         let generation = live.generation.wrapping_add(1);
-        let page_path = Url::parse(&page).expect("checked market page");
-        let input = json!({"origin":self.routes.origin(),"pagePath":page_path.path(),"generation":generation,
-            "league":target.league,"body":target.body,"searchPath":self.routes.search_path(&target.league),
-            "fetchPrefix":self.routes.fetch_prefix(),"livePrefix":self.routes.live_prefix(&target.league)});
+        let Some(expression) = market_live::expression(&self.routes, &page, generation, target)
+        else {
+            live.phase = "invalid-search";
+            drop(live);
+            return self.emit_live();
+        };
         live.generation = generation;
         live.page = Some(page);
         live.phase = "connecting";
@@ -179,12 +160,7 @@ impl Market {
             let Some(frame) = result["frameTree"]["frame"]["id"].as_str() else {
                 return market.stop_live(&view, "connection-failed");
             };
-            market.create_live_world(
-                &view,
-                frame,
-                generation,
-                format!("{}({input}, {})", SCRIPT.trim_end(), REQUEST.trim_end()),
-            );
+            market.create_live_world(&view, frame, generation, expression);
         })
         .is_err()
         {
@@ -292,33 +268,13 @@ impl Market {
                 if value.is_null() {
                     return;
                 }
-                let phase = match value["phase"].as_str() {
-                    Some("connecting") => "connecting",
-                    Some("connected") => "connected",
-                    Some("reconnecting") => "reconnecting",
-                    Some("auth-required") => "auth-required",
-                    Some("invalid-search") => "invalid-search",
-                    Some("fetch-failed") => "fetch-failed",
-                    Some("rate-limited") => "rate-limited",
-                    Some("paused") => "paused",
-                    _ => "connection-failed",
-                };
-                let rows = value["rows"]
-                    .as_array()
-                    .filter(|rows| rows.len() <= 20)
-                    .map(|rows| {
-                        rows.iter()
-                            .filter_map(|row| serde_json::from_value::<Listing>(row.clone()).ok())
-                            .filter(Listing::valid)
-                            .collect::<Vec<_>>()
-                    })
-                    .unwrap_or_default();
+                let (phase, rows) = market_live::snapshot(&value);
                 let mut live = market.live.borrow_mut();
                 let changed = live.phase != phase || live.rows != rows;
                 live.rows = rows;
                 live.phase = phase;
                 drop(live);
-                if matches!(phase, "connecting" | "connected" | "reconnecting") {
+                if market_live::active(phase) {
                     if changed {
                         market.emit_live();
                     }

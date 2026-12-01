@@ -252,15 +252,13 @@ export function MarketPage(props: {
           <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} disabled={unavailable()} onPress={readListings} />
           <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} disabled={unavailable()} onPress={showFavorites} />
           <Action label={props.t('Price check', '查价', '查價', '가격 확인')} disabled={unavailable()} onPress={showPriceCheck} />
-          <If when={__SUPERPOE_NSH_WINDOWS__}>
-            <Action label={props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')}
-              disabled={unavailable()} onPress={() => { panel.set('live'); liveCommand('live-read') }} />
-          </If>
+          <Action label={props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')}
+            disabled={unavailable()} onPress={() => { panel.set('live'); liveCommand('live-read') }} />
           <If when={panel() !== null}>
             <Action label={props.t('Close listing panel', '关闭挂单面板', '關閉刊登面板', '매물 패널 닫기')} onPress={() => panel.set(null)} />
           </If>
         </View>
-        <If when={__SUPERPOE_NSH_WINDOWS__ && panel() === 'live'}><MarketLivePanel t={props.t} state={live()} unavailable={unavailable()} command={liveCommand} /></If>
+        <If when={panel() === 'live'}><MarketLivePanel t={props.t} state={live()} unavailable={unavailable()} command={liveCommand} /></If>
         <If when={panel() === 'listings' && listings().length > 0}>
           <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
             {(item: () => ListingOption) => <View style={row}>

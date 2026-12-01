@@ -10,7 +10,7 @@ mod game_clipboard;
 #[cfg(windows)]
 mod http;
 mod library;
-#[cfg(all(windows, feature = "market"))]
+#[cfg(feature = "market")]
 mod live_targets;
 #[cfg(windows)]
 mod map_timer;
@@ -18,6 +18,8 @@ mod map_timer;
 mod market_favorites;
 #[cfg(feature = "market")]
 mod market_item;
+#[cfg(feature = "market")]
+mod market_live;
 #[cfg(all(target_os = "macos", feature = "market"))]
 mod market_macos;
 #[cfg(feature = "market")]
@@ -184,7 +186,7 @@ fn build_host(
     #[cfg(windows)] currency_fixture: Option<u16>,
     profile: Arc<library::Profile>,
     #[cfg(feature = "market")] equipment: Arc<market_favorites::EquipmentRepository>,
-    #[cfg(all(windows, feature = "market"))] live_targets: Arc<live_targets::LiveTargetStore>,
+    #[cfg(feature = "market")] live_targets: Arc<live_targets::LiveTargetStore>,
 ) -> (HostChannel, Capabilities, TimerGuard) {
     let host = HostChannel::new();
     let list_profile = profile.clone();
@@ -207,7 +209,7 @@ fn build_host(
         import_dialog.clone(),
         #[cfg(feature = "market")]
         equipment,
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         live_targets,
     );
     #[cfg(windows)]
@@ -543,12 +545,13 @@ fn main() -> std::process::ExitCode {
         }
     };
     let profile = Arc::new(library::Profile::new(&data));
+    #[cfg(feature = "market")]
+    let search_root = data.join("market-searches");
     #[cfg(all(windows, feature = "market"))]
-    let search_root = match smoke {
-        Some(port) => data.join(format!("market-search-smoke-{port}")),
-        None => data.join("market-searches"),
-    };
-    #[cfg(all(windows, feature = "market"))]
+    let search_root = smoke.map_or(search_root, |port| {
+        data.join(format!("market-search-smoke-{port}"))
+    });
+    #[cfg(feature = "market")]
     let live_targets = Arc::new(live_targets::LiveTargetStore::new(
         profile.clone(),
         search_root.join("live-targets"),
@@ -703,9 +706,7 @@ fn main() -> std::process::ExitCode {
         }
     }
     #[cfg(all(target_os = "macos", feature = "market"))]
-    let searches = std::rc::Rc::new(market_search::SearchStore::new(
-        data.join("market-searches"),
-    ));
+    let searches = std::rc::Rc::new(market_search::SearchStore::new(search_root));
     #[cfg(all(target_os = "macos", feature = "market"))]
     let price_check = Arc::new(price_check::PriceCheck::new(repo, runtime));
     #[cfg(all(target_os = "macos", feature = "market"))]
@@ -716,6 +717,7 @@ fn main() -> std::process::ExitCode {
         let searches = searches.clone();
         let equipment = equipment.clone();
         let price_check = price_check.clone();
+        let live_targets = live_targets.clone();
         options.components.register(
             component,
             std::rc::Rc::new(move |context| {
@@ -725,6 +727,7 @@ fn main() -> std::process::ExitCode {
                     searches.clone(),
                     equipment.clone(),
                     price_check.clone(),
+                    live_targets.clone(),
                 ))
             }),
         );

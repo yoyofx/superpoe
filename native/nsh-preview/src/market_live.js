@@ -23,6 +23,7 @@
   const text = (value) => typeof value === 'string' && value.length <= 160 && !/[\u0000-\u001f\u007f-\u009f]/.test(value) ? value.trim() : ''
   const matchesPage = () => location.origin === input.origin && location.pathname === input.pagePath
   const clear = () => {
+    removeEventListener('pagehide', onPageHide)
     abort.abort()
     fetchAt = retryAt = handshakeAt = 0
     ids.clear()
@@ -35,11 +36,14 @@
     phase = state
     clear()
   }
+  // A history navigation may cache the document rather than destroy it.
+  const onPageHide = () => end('paused')
+  addEventListener('pagehide', onPageHide, { once: true })
   globalThis.superpoeLiveSession = {
     generation: input.generation,
     stop: () => end('paused'),
     snapshot: () => {
-      // The native host polls even when WebView2 is hidden and page timers are throttled.
+      // The native host polls even when the WebView is hidden and page timers are throttled.
       if (!closed) {
         const now = performance.now()
         if (!matchesPage()) end('paused')

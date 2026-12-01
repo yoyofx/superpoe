@@ -2,10 +2,12 @@
 #![allow(non_snake_case)] // Objective-C delegate method names.
 
 mod favorites;
+mod live;
 mod price;
 mod search;
 
 use crate::{
+    live_targets::LiveTargetStore,
     market_favorites::EquipmentRepository,
     market_realm::Realm,
     market_search::{Routes, SearchStore},
@@ -103,6 +105,8 @@ struct State {
     routes: Routes,
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
+    live_targets: Arc<LiveTargetStore>,
+    live: RefCell<live::Live>,
     selection: RefCell<Option<favorites::Selection>>,
     operating: Arc<AtomicBool>,
     document: Cell<u64>,
@@ -167,6 +171,17 @@ define_class!(
             },));
         }
 
+        #[unsafe(method(webView:didStartProvisionalNavigation:))]
+        fn webView_didStartProvisionalNavigation(
+            &self,
+            view: &WKWebView,
+            _navigation: Option<&WKNavigation>,
+        ) {
+            if self.is_main(view) {
+                self.stop_live(view, "paused");
+            }
+        }
+
         #[unsafe(method(webView:didCommitNavigation:))]
         fn webView_didCommitNavigation(
             &self,
@@ -177,6 +192,7 @@ define_class!(
                 let document = &self.ivars().document;
                 document.set(document.get().wrapping_add(1));
                 self.reset_listing_selection();
+                self.stop_live(view, "paused");
             }
         }
 
@@ -210,6 +226,9 @@ define_class!(
 
         #[unsafe(method(webViewWebContentProcessDidTerminate:))]
         fn webViewWebContentProcessDidTerminate(&self, view: &WKWebView) {
+            if self.is_main(view) {
+                self.stop_live(view, "connection-failed");
+            }
             if self.is_main(view) && self.ivars().blank_navigation.take().is_some() {
                 self.finish_clear("clear-failed");
             } else if self.owns(view) && !self.ivars().clearing.get() {
@@ -446,6 +465,7 @@ impl Pane {
         searches: Rc<SearchStore>,
         equipment: Arc<EquipmentRepository>,
         price_check: Arc<PriceCheck>,
+        live_targets: Arc<LiveTargetStore>,
     ) -> Self {
         let mtm = MainThreadMarker::new().expect("NSH component factory runs on the AppKit thread");
         let delegate = Delegate::alloc(mtm).set_ivars(State {
@@ -455,6 +475,8 @@ impl Pane {
             routes: Routes::new(realm, None),
             equipment,
             price_check,
+            live_targets,
+            live: RefCell::new(live::Live::default()),
             selection: RefCell::new(None),
             operating: Arc::new(AtomicBool::new(false)),
             document: Cell::new(0),
@@ -501,11 +523,21 @@ impl NativeComponent for Pane {
     }
 
     fn command(&mut self, name: &str, args: &Value) {
+        // A running realm polls while hidden, independently of browsing commands.
+        if name == "live-poll" {
+            return self.delegate.poll_live(&self.view);
+        }
+        if name == "live-stop" {
+            return self.delegate.stop_live(&self.view, "paused");
+        }
         let state = self.delegate.ivars();
         if !state.shown.get() || state.clearing.get() || state.operating.load(Ordering::Acquire) {
             return;
         }
         match name {
+            "live-read" => self.delegate.read_live(),
+            "live-create" => self.delegate.create_live_target(),
+            "live-start" => self.delegate.start_live(&self.view),
             "price-check" => self.delegate.start_price_check(&self.view, args),
             "price-draft-from-favorite" => self.delegate.price_draft_from_favorite(args),
             "read-listings" => self.delegate.read_listings(&self.view),
@@ -513,15 +545,23 @@ impl NativeComponent for Pane {
             "list-favorites" => self.delegate.list_favorites(),
             "save-search" => self.delegate.save_search(&self.view),
             "restore-search" => self.delegate.restore_search(&self.view),
-            "home" => self.delegate.home(&self.view),
+            "home" => {
+                self.delegate.stop_live(&self.view, "paused");
+                self.delegate.home(&self.view);
+            }
             "login" => {
+                self.delegate.stop_live(&self.view, "paused");
                 self.delegate.close_popup();
                 load(&self.view, state.realm.login());
             }
-            "reload" => unsafe {
-                self.view.reload();
-            },
+            "reload" => {
+                self.delegate.stop_live(&self.view, "paused");
+                unsafe {
+                    self.view.reload();
+                }
+            }
             "clear" => {
+                self.delegate.stop_live(&self.view, "paused");
                 state.clearing.set(true);
                 self.delegate.say("clearing");
                 self.delegate.close_popup();
@@ -541,6 +581,7 @@ impl NativeComponent for Pane {
 
 impl Drop for Pane {
     fn drop(&mut self) {
+        self.delegate.stop_live(&self.view, "paused");
         self.delegate.ivars().main.set(ptr::null());
         self.delegate.close_popup();
         unsafe {

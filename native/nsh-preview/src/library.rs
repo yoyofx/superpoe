@@ -51,10 +51,10 @@ pub struct ProfileState {
     #[cfg(not(feature = "market"))]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     market_favorites: Vec<Value>,
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(feature = "market")]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub live_targets: Vec<crate::live_targets::LiveTarget>,
-    #[cfg(not(all(windows, feature = "market")))]
+    #[cfg(not(feature = "market"))]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     live_targets: Vec<Value>,
 }

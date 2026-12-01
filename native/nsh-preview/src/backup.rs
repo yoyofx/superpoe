@@ -21,9 +21,9 @@ struct Restore {
     equipment_library: Option<crate::market_favorites::EquipmentBackup>,
     #[cfg(not(feature = "market"))]
     equipment_library: Option<Value>,
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(feature = "market")]
     market_monitoring: Option<crate::live_targets::LiveBackup>,
-    #[cfg(not(all(windows, feature = "market")))]
+    #[cfg(not(feature = "market"))]
     market_monitoring: Option<Value>,
 }
 
@@ -32,14 +32,12 @@ pub fn bind_backup(
     profile: Arc<Profile>,
     dialog: Arc<Mutex<()>>,
     #[cfg(feature = "market")] equipment: Arc<crate::market_favorites::EquipmentRepository>,
-    #[cfg(all(windows, feature = "market"))] live_targets: Arc<
-        crate::live_targets::LiveTargetStore,
-    >,
+    #[cfg(feature = "market")] live_targets: Arc<crate::live_targets::LiveTargetStore>,
 ) {
     let reader = profile.clone();
     #[cfg(feature = "market")]
     let copy_equipment = equipment.clone();
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(feature = "market")]
     let copy_live_targets = live_targets.clone();
     bind(host, "backup.snapshot", move |_| {
         #[cfg(feature = "market")]
@@ -52,9 +50,9 @@ pub fn bind_backup(
         let equipment_library = json!(copy_equipment.backup(&state)?);
         #[cfg(not(feature = "market"))]
         let equipment_library = Value::Null;
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         let market_monitoring = json!(copy_live_targets.backup(&state)?);
-        #[cfg(not(all(windows, feature = "market")))]
+        #[cfg(not(feature = "market"))]
         let market_monitoring = Value::Null;
         Ok(
             json!({"builds": state.builds, "settings": preferences::read(&reader, &state)?,
@@ -64,7 +62,7 @@ pub fn bind_backup(
     bind(host, "backup.restore", move |args| {
         let restore: Restore =
             serde_json::from_value(args).map_err(|_| "Invalid backup profile")?;
-        #[cfg(not(all(windows, feature = "market")))]
+        #[cfg(not(feature = "market"))]
         if restore.market_monitoring.is_some() {
             return Err("This preview does not support Live restore".into());
         }
@@ -72,7 +70,7 @@ pub fn bind_backup(
         if restore.equipment_library.is_some() {
             return Err("This preview does not support equipment restore".into());
         }
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         if let Some(backup) = &restore.market_monitoring {
             backup.validate()?;
         }
@@ -100,12 +98,12 @@ pub fn bind_backup(
             };
             #[cfg(not(feature = "market"))]
             let (added_equipment, kept_equipment) = (0, 0);
-            #[cfg(all(windows, feature = "market"))]
+            #[cfg(feature = "market")]
             let (added_targets, kept_targets) = match restore.market_monitoring {
                 Some(backup) => live_targets.merge(state, backup)?,
                 None => (0, 0),
             };
-            #[cfg(not(all(windows, feature = "market")))]
+            #[cfg(not(feature = "market"))]
             let (added_targets, kept_targets) = (0, 0);
             Ok(json!({"addedBuilds": added, "addedEquipment": added_equipment, "keptEquipment": kept_equipment,
                 "addedLiveTargets": added_targets, "keptLiveTargets": kept_targets}))
