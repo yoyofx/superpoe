@@ -579,7 +579,7 @@ fn main() -> std::process::ExitCode {
         profile,
         #[cfg(feature = "market")]
         equipment.clone(),
-        #[cfg(all(windows, feature = "market"))]
+        #[cfg(feature = "market")]
         live_targets.clone(),
     );
     if cfg!(debug_assertions) && std::env::args().any(|arg| arg == "--references-smoke") {

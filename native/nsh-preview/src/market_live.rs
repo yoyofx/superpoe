@@ -110,7 +110,7 @@ mod tests {
             let other_routes = Routes::new(other, None);
             let other_page = other_routes.result_url("Fixture", "verified-query");
             assert!(expression(&other_routes, other_page.as_str(), 1, &target).is_none());
-            assert!(expression(&routes, realm, other_page.as_str(), 1, &target).is_none());
+            assert!(expression(&routes, other_page.as_str(), 1, &target).is_none());
             assert!(store.read(realm).unwrap().unwrap().belongs_to(realm));
         }
     }
