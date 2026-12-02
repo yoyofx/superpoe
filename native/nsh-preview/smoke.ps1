@@ -1536,7 +1536,8 @@ try {
                 if (Test-Path (Join-Path $tmp 'restart-global-price-search.ok')) { throw 'A base missing from the official catalog reached Search' }
                 Enter-Text 'Equipment text' $traditionalRing
                 Press 'Review price affixes'
-                Expect-Text 'Chinese affix filters are not available. Use Check official prices for base and rarity.'
+                Expect-Text 'Review the identified affixes before searching.'
+                Expect-Text ((ConvertFrom-Json '"+176(165-179)\u6700\u5927\u9b54\u529b"') + ' ' + [char]0x00B7 + ' ' + [char]0x2265 + ' 176')
             } else {
                 Press 'Check official prices'
                 Expect-Text 'Price check rejected: the draft belongs to another realm.'
@@ -1585,6 +1586,31 @@ try {
             } else {
                 Expect-Text 'This realm could not verify the selected affixes. No Search was sent.'
                 if (Test-Path (Join-Path $tmp 'restart-cn-affix-search.ok')) { throw 'A missing Stat ID reached Search' }
+                $localizedPrefix = ($simplifiedRing -split [char]10 | Select-Object -SkipLast 1) -join [char]10
+                $unknown = ConvertFrom-Json '"{ \u540e\u7f00\u5c5e\u6027 }\n+9 \u865a\u6784\u8bcd\u7f00"'
+                Enter-Text 'Equipment text' ($localizedPrefix + [char]10 + $unknown)
+                Press 'Review price affixes'
+                Expect-Text 'Omitted affixes: 1'
+                Expect-Text 'No unambiguous numeric affixes were found.'
+                if (Find-Name 'Search with reviewed affixes') { throw 'Unknown modifier could be submitted' }
+                $recognized = ConvertFrom-Json '"{ \u524d\u7f00\u5c5e\u6027 \u2014 \u9b54\u529b }\n+176(165-179) \u9b54\u529b\u4e0a\u9650"'
+                $implicit = ConvertFrom-Json '"{ \u57fa\u5e95\u5c5e\u6027 }\n+17 \u9b54\u529b\u4e0a\u9650"'
+                Enter-Text 'Equipment text' (@($localizedPrefix, $implicit, $recognized, $unknown) -join [char]10)
+                Press 'Review price affixes'
+                Expect-Text 'Omitted affixes: 2'
+                Expect-Text ((ConvertFrom-Json '"+176(165-179) \u9b54\u529b\u4e0a\u9650"') + ' ' + [char]0x00B7 + ' ' + [char]0x2265 + ' 176')
+                if (Test-Path (Join-Path $tmp 'restart-cn-affix-search.ok')) { throw 'Review sent Search before confirmation' }
+                New-Item -ItemType File -Path (Join-Path $tmp 'restart-cn-localized-affixes.enabled') | Out-Null
+                Press 'Search with reviewed affixes'
+                Expect-Text 'Verified prices for matching base and rarity.'
+                Expect-MarketRequest 'cn-affix-search'
+                Expect-MarketRequest 'cn-affix-fetch'
+                Expect-Text 'Affix filters: 1'
+                Expect-Text '31 chaos'
+                Expect-Text '32 chaos'
+                foreach ($invalid in 401..405) {
+                    if (Find-Name "$invalid chaos") { throw 'Invalid Fetch result reached the localized quote' }
+                }
             }
         }
         if ($MarketTestPhase -eq 'equipment-export') {
@@ -1801,7 +1827,10 @@ try {
         if ($MarketTestPhase -eq 'restart') { Test-PriceCheck 'global' }
         Press 'China realm'
         Expect-MarketRequest 'cn'
-        if ($MarketTestPhase -eq 'restart') { Test-PriceCheck 'cn' }
+        if ($MarketTestPhase -eq 'restart') {
+            Test-PriceCheck 'cn'
+            Press 'Close listing panel'
+        }
         Test-MarketSearch 'cn'
         if ($MarketTestPhase -eq 'clear') {
             Press ('Clear this realm' + [char]0x2026)

@@ -196,11 +196,11 @@ export function stripXiletradePresentationSuffixes(value: string): string {
   }).join('\n')
 }
 
-function templateKind(value: string): string {
+export function templateKind(value: string): string {
   return normalizeSpace(stripTierRanges(value))
     .replace(/[-+]?\d+(?:\.\d+)?/g, '#')
     .replace(/\+(?=#)/g, '')
-    .toLocaleLowerCase()
+    .toLowerCase()
 }
 
 function values(value: string): number[] {
@@ -852,11 +852,11 @@ export class XiletradeModifierMatcher {
   private readonly kinds = new Map<string, XiletradeFilterEntry[]>()
   private readonly displayIds: ReadonlySet<string>
 
-  constructor(private readonly bundle: XiletradeCatalogBundle) {
+  constructor(private readonly bundle: XiletradeCatalogBundle, templateKeys?: readonly string[]) {
     this.displayIds = new Set(bundle.display.entries.map((entry) => entry.id))
     for (const entry of bundle.canonical.entries) this.canonicalById.set(entry.id, entry)
-    for (const entry of bundle.display.entries) {
-      const kind = templateKind(entry.text)
+    for (const [index, entry] of bundle.display.entries.entries()) {
+      const kind = templateKeys?.[index] ?? templateKind(entry.text)
       const list = this.kinds.get(kind) || []
       list.push(entry)
       this.kinds.set(kind, list)

@@ -70,6 +70,21 @@ jobs:
           path: ${{ runner.temp }}/nsh-macos-agent-trade-verification.json
           if-no-files-found: error
 
+      - name: Verify localized affix review and same-realm quotes without windows
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+          SUPERPOE_LOCALIZED_AFFIX_EVIDENCE: ${{ runner.temp }}/nsh-macos-localized-affix-verification.json
+        run: |
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            -- --exact price_check::tests::localized_affixes_loopback --ignored --nocapture
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: superpoe-nsh-preview-macos-localized-affix-verification
+          path: ${{ runner.temp }}/nsh-macos-localized-affix-verification.json
+          if-no-files-found: error
+
       - name: Verify Keychain model settings and loopback SSE across cold processes
         run: |
           python3 -B native/nsh-preview/smoke-macos-model.py \

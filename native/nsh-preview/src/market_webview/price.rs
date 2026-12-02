@@ -1,7 +1,5 @@
 use super::*;
-use crate::price_check::{
-    AffixDraft, PriceRequest, PriceStat, quote_expression, quote_response, rarity_header,
-};
+use crate::price_check::{AffixDraft, PriceRequest, PriceStat, quote_expression, quote_response};
 
 impl Market {
     pub(super) fn start_price_check(
@@ -14,12 +12,6 @@ impl Market {
             Ok(request) => request,
             Err(state) => return self.say(state),
         };
-        if prepare_affixes
-            && rarity_header(&request.text).is_some_and(|(_, _, localized)| localized)
-        {
-            self.affix_draft.take();
-            return self.say("price-localized-affixes-unavailable");
-        }
         let Some(page) = source_url(core)
             .ok()
             .filter(|url| self.routes.in_market(url))

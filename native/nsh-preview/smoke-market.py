@@ -93,19 +93,21 @@ class Fixture(BaseHTTPRequestHandler):
         if realm in REALMS and self.path == f"/{realm}/api/trade2/search/poe2/{LEAGUE if from_library else PRICE_LEAGUES[realm].replace(' ', '%20')}":
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             with_affixes = bool(body.get("query", {}).get("stats"))
-            base = PRICE_BASES[realm] if from_library or with_affixes else LOCALIZED_PRICE_BASES[realm]
+            base = PRICE_BASES[realm] if from_library or (with_affixes and realm == "global") else LOCALIZED_PRICE_BASES[realm]
             expected = {"query": {"status": {"option": "securable"}, "type": base, "stats": [],
                                   "filters": {"type_filters": {"disabled": False, "filters": {"rarity": {"option": "rare"}}},
                                               "trade_filters": {"disabled": False, "filters": {"sale_type": {"option": "priced"}}}}},
                         "sort": {"price": "asc"}}
             if with_affixes:
-                expected["query"]["stats"] = [{"type": "and", "filters": [{"id": MANA_STAT, "value": {"min": 20}}]}]
+                expected["query"]["stats"] = [{"type": "and", "filters": [{"id": MANA_STAT, "value": {"min": 176 if realm == "cn" else 20}}]}]
             prefix = "library-price" if from_library else "affix" if with_affixes else "price"
             valid = (from_library or self.server.phase == "restart") and self.realm_cookie() == realm and body == expected
-            if not self.market_assert(valid and (not with_affixes or realm == "global" and not from_library),
+            if not self.market_assert(valid and (not with_affixes or not from_library),
                                       f"{realm}-{prefix}-search"):
                 self.send_error(400)
                 return
+            if realm == "cn" and with_affixes:
+                self.server.localized_affix_query = body
             self.reply(json.dumps({"id": f"{prefix}-{realm}", "total": 5, "result": PRICE_IDS}))
             return
         if realm not in REALMS or self.path != f"/{realm}/api/trade2/search/poe2/{LEAGUE}":
@@ -277,22 +279,23 @@ class Fixture(BaseHTTPRequestHandler):
             if not self.market_assert(server.phase == "restart" and self.realm_cookie() == page, f"{page}-price-stats"):
                 self.send_error(400)
                 return
-            stat = MANA_STAT if page == "global" else "explicit.stat_3299347043"
+            localized_china = (server.root / "restart-cn-localized-affixes.enabled").exists()
+            stat = MANA_STAT if page == "global" or localized_china else "explicit.stat_3299347043"
             self.reply(json.dumps({"result": [{"id": "explicit", "entries": [{"id": stat, "option": {}}]}]}))
             return
         if page in REALMS and realm == "api/trade2/fetch/" + ",".join(PRICE_IDS):
-            with_affixes = parse_qs(parts.query).get("query") == ["affix-global"]
-            prefix = "affix" if with_affixes and page == "global" and not from_library else reference_prefix
+            with_affixes = parse_qs(parts.query).get("query") == [f"affix-{page}"]
+            prefix = "affix" if with_affixes and not from_library else reference_prefix
             expected_id = f"{prefix}-{page}"
             if not self.market_assert((from_library or server.phase == "restart") and self.realm_cookie() == page
                                       and parse_qs(parts.query) == {"query": [expected_id], "realm": ["poe2"]},
                                       f"{page}-{prefix}-fetch"):
                 self.send_error(400)
                 return
-            first, second = ((23, 24) if from_library else (19, 21) if with_affixes else (11, 12) if page == "cn" else (7, 8))
+            first, second = ((23, 24) if from_library else (31, 32) if with_affixes and page == "cn" else (19, 21) if with_affixes else (11, 12) if page == "cn" else (7, 8))
             currency = "chaos" if page == "cn" else "exalted"
 
-            verified_base = PRICE_BASES[page] if from_library or with_affixes else LOCALIZED_PRICE_BASES[page]
+            verified_base = PRICE_BASES[page] if from_library or (with_affixes and page == "global") else LOCALIZED_PRICE_BASES[page]
 
             def quote(id, amount, base=verified_base, league=price_league):
                 return {"id": id, "item": {"baseType": base, "league": league, "frameType": 2},
@@ -439,7 +442,7 @@ def main():
         try:
             for phase, summary in (
                 ("seed", "profiles isolated cookies and site storage; native save matched the selected search ID in each realm"),
-                ("restart", "reviewed Mana was searched and priced in Global; China rejected its missing Stat ID before Search"),
+                ("restart", "reviewed Mana was searched and priced in both realms; China omitted unknown text and rejected a missing Stat ID before Search"),
                 ("live", "both realms fetched listings in the background; transient failure backed off, and stop cancelled further attempts"),
                 ("clear", "confirmed China-only clearing through the native toolbar; Global cookie and storage unchanged"),
                 ("after-clear", "normalized Global favorite loaded its saved league and PoB text and returned verified prices; unresolved China favorites stayed unselectable"),
@@ -452,6 +455,7 @@ def main():
                 server.favorite_fetches = {}
                 server.result_pages = {}
                 server.price_lookups = {}
+                server.localized_affix_query = None
                 server.live_requests = Counter()
                 snapshots = root / 'SuperPoE2 NSH Preview' / f'market-search-smoke-{server.server_port}'
                 equipment = snapshots.parent / f"equipment-library-smoke-{server.server_port}"
@@ -495,7 +499,7 @@ def main():
                 result = subprocess.run(command, timeout=150)
                 if result.returncode or server.errors:
                     raise RuntimeError(f"{phase}: {server.errors}; evidence: {root}")
-                if phase == "restart" and server.price_lookups != {"cn": 3, "global": 3}:
+                if phase == "restart" and server.price_lookups != {"cn": 4, "global": 3}:
                     raise RuntimeError(f"Foreign or invalid input accessed a realm session; evidence: {root}")
                 if phase == "live" and server.live_requests != {"cn-search": 1, "cn-socket": 1, "cn-fetch": 1, "cn-background-fetch": 1,
                                                                 "global-search": 1, "global-socket": 3, "global-fetch": 1, "global-background-fetch": 1}:
@@ -537,6 +541,14 @@ def main():
                                 raise RuntimeError(f"{realm}: invalid canonical PoB result; evidence: {root}")
                         if source != expected or timestamp <= 0:
                             raise RuntimeError(f"{realm}: unverified metadata or wrong favorite contents; evidence: {root}")
+                if phase == "restart":
+                    if server.localized_affix_query is None or not (root / "restart-cn-affix-fetch.ok").exists():
+                        raise RuntimeError(f"Missing localized quote evidence; evidence: {root}")
+                    evidence = {"runtime": "Windows native UI", "service": "loopback official market fixture",
+                                "realm": "cn", "league": PRICE_LEAGUES["cn"], "search": server.localized_affix_query,
+                                "reviewOmitted": 2, "unknownOnlyCannotSubmit": True, "foreignLeagueRejected": True,
+                                "verifiedPrices": [31, 32], "currency": "chaos"}
+                    (root / "localized-affix-verification.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
                 print(f"PASS {phase}: {summary}", flush=True)
         finally:
             server.shutdown()

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { parseCsvRows } from '../../src/engine/itemTranslationCsv.js'
 import { XiletradeDataCatalog } from '../../electron/xiletradeDataCatalog.js'
 import { fileURLToPath } from 'node:url'
+import { templateKind } from '../../src/engine/xiletradeModifierMatcher.js'
 
 const china = new Map<string, string>()
 const candidates = new Map<string, Set<string>>()
@@ -26,7 +27,11 @@ writeFileSync(process.argv[2], JSON.stringify({ china: Object.fromEntries(china)
 
 const catalog = new XiletradeDataCatalog(fileURLToPath(new URL('../../public/data/xiletrade', import.meta.url)))
 const { locale, upstreamCommit, entries, rules, bases, items, itemClasses } = catalog.get('en-US')
+const localized = (['zh-CN', 'zh-TW'] as const).map((language) => {
+  const { locale, upstreamCommit, entries, rules } = catalog.get(language)
+  return { locale, upstreamCommit, entries, rules, templateKeys: entries.map(({ text }) => templateKind(text)) }
+})
 writeFileSync(process.argv[3], JSON.stringify({
-  english: { locale, upstreamCommit, entries, rules, bases, items, itemClasses },
-  china: catalog.get('zh-CN').entries.map((entry) => entry.id),
+  english: { locale, upstreamCommit, entries, rules, bases, items, itemClasses, templateKeys: entries.map(({ text }) => templateKind(text)) },
+  localized,
 }))

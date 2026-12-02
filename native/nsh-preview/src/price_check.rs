@@ -95,6 +95,7 @@ pub struct PriceIdentity {
     pub canonical_base: String,
     pub item_class: String,
     pub modifiers: Vec<PriceModifier>,
+    localized: bool,
 }
 
 #[derive(Serialize)]
@@ -141,7 +142,7 @@ impl AffixDraft {
 
     pub fn review(&self) -> Value {
         json!({"realm":self.realm.profile(), "id":self.id, "base":self.identity.canonical_base,
-            "itemClass":self.identity.item_class, "rarity":self.identity.rarity, "modifiers":self.identity.modifiers})
+            "itemClass":self.identity.item_class, "rarity":self.identity.rarity, "localized":self.identity.localized, "modifiers":self.identity.modifiers})
     }
 
     pub fn confirm(self, args: &Value, realm: Realm, page: &str) -> Option<(Self, Vec<PriceStat>)> {
@@ -220,6 +221,10 @@ fn modifier_minimum(modifier: &Value, text: &str) -> Option<f64> {
     {
         return None;
     }
+    single_value(text)
+}
+
+fn single_value(text: &str) -> Option<f64> {
     let mut values = text
         .split(|c: char| !c.is_ascii_digit() && !matches!(c, '+' | '-' | '.'))
         .filter(|part| part.bytes().any(|b| b.is_ascii_digit()));
@@ -262,6 +267,7 @@ impl PriceCheck {
             rarity,
             canonical_base: base.to_owned(),
             item_class: view["itemClass"].as_str().unwrap_or_default().to_owned(),
+            localized: false,
             modifiers: view["modifiers"]
                 .as_array()
                 .into_iter()
@@ -303,16 +309,28 @@ fn localized_identity(
         "稀有" => "rare",
         _ => return Err("price-unsupported-item"),
     };
-    let names: Vec<_> = raw
+    let mut lines = raw
         .trim_start_matches('\u{feff}')
         .trim_start()
         .lines()
-        .skip(header + 1)
-        .map(str::trim)
-        .take_while(|line| !line.starts_with("--------"))
-        .filter(|line| !line.is_empty())
-        .take(3)
-        .collect();
+        .map(str::trim);
+    let header_lines: Vec<_> = lines.by_ref().take(header).collect();
+    let item_class = header_lines
+        .into_iter()
+        .find_map(|line| {
+            let (key, value) = line.split_once([':', '：'])?;
+            matches!(key, "物品类别" | "物品類別" | "物品種類").then(|| value.trim().to_owned())
+        })
+        .unwrap_or_default();
+    lines.next(); // Rarity header.
+    let mut lines = lines.filter(|line| !line.is_empty()).peekable();
+    let mut names = Vec::new();
+    while let Some(line) = lines.next_if(|line| !localized_section_boundary(line)) {
+        names.push(line);
+        if names.len() > 2 {
+            return Err("price-invalid-item");
+        }
+    }
     let base = match names.as_slice() {
         [base] if rarity != "rare" => *base,
         [_, base] if rarity != "normal" => *base,
@@ -326,9 +344,109 @@ fn localized_identity(
         base: realm_base(canonical_base, realm)?.to_owned(),
         rarity,
         canonical_base: canonical_base.clone(),
-        item_class: String::new(),
-        modifiers: Vec::new(),
+        item_class,
+        localized: true,
+        modifiers: localized_modifiers(lines),
     })
+}
+
+fn localized_section_boundary(line: &str) -> bool {
+    line.starts_with("--------")
+        || line.starts_with('{')
+        || line.split_once([':', '：']).is_some_and(|(key, _)| {
+            matches!(
+                key,
+                "需求"
+                    | "插槽"
+                    | "物品等级"
+                    | "物品等級"
+                    | "品质"
+                    | "品質"
+                    | "护甲"
+                    | "護甲"
+                    | "闪避值"
+                    | "閃避值"
+                    | "能量护盾"
+                    | "能量護盾"
+                    | "物理伤害"
+                    | "物理傷害"
+                    | "元素伤害"
+                    | "元素傷害"
+                    | "暴击率"
+                    | "暴擊率"
+                    | "每秒攻击次数"
+                    | "每秒攻擊次數"
+            )
+        })
+}
+
+fn localized_modifiers<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<PriceModifier> {
+    // Without an explicit prefix/suffix heading a localized line can be an implicit, rune or property.
+    let mut modifiers = Vec::new();
+    let mut block = Vec::new();
+    let mut explicit = false;
+    let flush =
+        |block: &mut Vec<&str>, modifiers: &mut Vec<PriceModifier>, explicit: bool| {
+            let single_explicit = explicit && block.len() == 1;
+            modifiers.extend(block.drain(..).take(64 - modifiers.len()).map(|text| {
+                PriceModifier {
+                    text: text.to_owned(),
+                    min: single_explicit.then(|| localized_minimum(text)).flatten(),
+                }
+            }));
+        };
+    for line in lines {
+        if matches!(
+            line,
+            "已腐化" | "已污染" | "被腐化" | "双重腐化" | "雙重腐化" | "圣化" | "聖化" | "分裂"
+        ) {
+            break;
+        }
+        if localized_section_boundary(line) {
+            flush(&mut block, &mut modifiers, explicit);
+            explicit = line
+                .strip_prefix('{')
+                .and_then(|line| line.strip_suffix('}'))
+                .is_some_and(|heading| {
+                    let heading = heading.trim_start();
+                    ["前缀", "前綴", "后缀", "後綴"]
+                        .iter()
+                        .any(|prefix| heading.starts_with(prefix))
+                        && ![
+                            "亵渎", "褻瀆", "裂", "碎", "制作", "製作", "打造", "工艺", "工藝",
+                            "精华", "精華", "强化", "強化", "符文",
+                        ]
+                        .iter()
+                        .any(|tag| heading.contains(tag))
+                });
+        } else if line.len() <= 512 {
+            block.push(line);
+        } else {
+            // A partially visible block is not a single known stat.
+            explicit = false;
+        }
+    }
+    flush(&mut block, &mut modifiers, explicit);
+    modifiers
+}
+
+fn localized_minimum(text: &str) -> Option<f64> {
+    if text.contains(['—', '（', '）']) || text.ends_with("(符文)") {
+        return None;
+    }
+    if let Some((prefix, rest)) = text.split_once('(') {
+        let (range, suffix) = rest.split_once(')')?;
+        let (low, high) = range.split_once('-')?;
+        let low = low.trim().parse::<f64>().ok()?;
+        let high = high.trim().parse::<f64>().ok()?;
+        let value = single_value(prefix)?;
+        if suffix.bytes().any(|b| b.is_ascii_digit()) || !(low..=high).contains(&value) {
+            return None;
+        }
+        Some(value)
+    } else {
+        single_value(text)
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -438,6 +556,124 @@ mod tests {
             PriceRequest::parse(&bad, Realm::Global).err(),
             Some("price-invalid-league")
         );
+    }
+
+    #[test]
+    fn localized_advanced_clipboard_uses_only_plain_single_explicit_rolls() {
+        let text = "物品类别：戒指\n稀有度：稀有\n风暴之环\n金光戒指\n物品等级：75\n+3 魔力上限\n{ 前缀属性 }\n+176(165-179) 魔力上限\n{ 后缀属性 }\n+99(1-2) 魔力上限\n{ 后缀属性（破碎） }\n+20 魔力上限\n{ 後綴屬性 }\n+5最大魔力\n+3最大生命";
+        let (header, rarity, _) = rarity_header(text).unwrap();
+        let item = localized_identity(text, header, rarity, Realm::Cn).unwrap();
+        assert_eq!(item.base, "金光戒指");
+        assert_eq!(item.canonical_base, "Gold Ring");
+        assert_eq!(item.item_class, "戒指");
+        assert_eq!(
+            item.modifiers
+                .iter()
+                .map(|modifier| modifier.min)
+                .collect::<Vec<_>>(),
+            vec![None, Some(176.0), None, None, None, None]
+        );
+    }
+
+    #[test]
+    #[ignore = "driven by the localized affix CI smoke step"]
+    fn localized_affixes_loopback() {
+        use std::{
+            io::{BufRead, BufReader, Write},
+            process::{Command, Stdio},
+        };
+        const STAT: &str = "explicit.stat_1050105434";
+        const LEAGUE: &str = "China Affix + 赛季";
+        let app = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let mut fixture = Command::new("node")
+            .arg(app.join("smoke-localized-affixes.mjs"))
+            .arg(PathBuf::from(env!("OUT_DIR")).join("price-affixes.json"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut input = fixture.stdin.take().unwrap();
+        let mut output = BufReader::new(fixture.stdout.take().unwrap());
+        let mut receive = || {
+            let mut line = String::new();
+            output.read_line(&mut line).unwrap();
+            serde_json::from_str::<Value>(&line).expect("fixture returned JSON")
+        };
+        let mut send = |value: Value| {
+            writeln!(input, "{value}").unwrap();
+            input.flush().unwrap();
+        };
+        let port = u16::try_from(receive()["port"].as_u64().unwrap()).unwrap();
+        let routes = Routes::new(Realm::Cn, Some(port));
+        let path = routes.trade_path();
+        let page = format!("{}{path}", routes.origin());
+        let header = "物品类别：戒指\n稀有度：稀有\n风暴之环\n金光戒指\n物品等级：75\n";
+        let recognized = "{ 基底属性 }\n+17 魔力上限\n{ 前缀属性 }\n+176(165-179) 魔力上限\n";
+        let unknown = "{ 后缀属性 }\n+9 虚构词缀";
+        let parser = PriceCheck::new(
+            app.parent().unwrap().parent().unwrap().into(),
+            Default::default(),
+        );
+        let draft = |body: &str| {
+            let args = json!({"realm":"cn", "league":LEAGUE, "text":format!("{header}{body}")});
+            let request = PriceRequest::parse(&args, Realm::Cn).unwrap();
+            AffixDraft::new(
+                Realm::Cn,
+                page.clone(),
+                request.league,
+                parser.parse_item(&request.text, Realm::Cn).unwrap(),
+            )
+        };
+        let draft_with_known = draft(&format!("{recognized}{unknown}"));
+        let unknown_only = draft(unknown);
+        send(
+            json!({ "draft":draft_with_known.review(), "unknown":unknown_only.review(), "league":LEAGUE, "page":page }),
+        );
+        let reviews = receive();
+        assert_eq!(reviews["review"]["omitted"], 2);
+        assert_eq!(reviews["unknown"]["omitted"], 1);
+        assert_eq!(reviews["unknown"]["filters"], json!([]));
+        let filters = reviews["review"]["filters"].as_array().unwrap();
+        assert_eq!(
+            filters,
+            &[json!({"id":STAT, "index":1, "text":"+176(165-179) 魔力上限", "min":176})]
+        );
+        let selected = json!({ "id":reviews["review"]["id"], "realm":"cn", "selections":[{"id":filters[0]["id"], "index":filters[0]["index"]}] });
+        let (draft, stats) = draft_with_known
+            .confirm(&selected, Realm::Cn, &page)
+            .expect("review confirms on originating page");
+        send(json!({ "script":quote_expression(&routes, &path, LEAGUE, &draft.identity, &stats) }));
+        let response = receive();
+        assert!(fixture.wait().unwrap().success());
+        assert_eq!(response["foreignPage"]["state"], "price-page");
+        assert_eq!(
+            response["missingStat"]["state"],
+            "price-affixes-unavailable"
+        );
+        let (status, event) = quote_response(
+            response["quote"].clone(),
+            Realm::Cn,
+            LEAGUE,
+            &draft.identity.base,
+            stats.len(),
+        );
+        assert_eq!(status, "price-ready");
+        let event = event.unwrap();
+        assert_eq!(
+            event,
+            json!({"realm":"cn", "league":LEAGUE,"base":"金光戒指","affixCount":1,"total":3,
+            "listings":[{"id":"verified","amount":31.0,"currency":"chaos"}]})
+        );
+        let evidence = json!({ "platform":format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            "ui":"not exercised", "transport":"loopback HTTP marketplace", "realm":event["realm"], "league":LEAGUE,
+            "omitted":reviews["review"]["omitted"], "unknownOnlyFilters":reviews["unknown"]["filters"],
+            "foreignPageRejected":true, "missingStatBlockedSearch":true, "wrongLeagueListingExcluded":true,
+            "search":response["search"], "verifiedPrices":[event["listings"][0]["amount"].clone()], "currency":"chaos" });
+        let evidence = serde_json::to_string_pretty(&evidence).unwrap();
+        if let Some(path) = std::env::var_os("SUPERPOE_LOCALIZED_AFFIX_EVIDENCE") {
+            std::fs::write(path, format!("{evidence}\n")).unwrap();
+        }
+        println!("{evidence}");
     }
 
     #[test]
@@ -559,6 +795,7 @@ mod tests {
         modifier["sourceTags"] = json!(["fractured"]);
         assert_eq!(modifier_minimum(&modifier, "+20 to maximum Mana"), None);
         let item = PriceIdentity {
+            localized: false,
             base: "Amethyst Ring".into(),
             rarity: "rare",
             canonical_base: "Amethyst Ring".into(),

@@ -15,7 +15,7 @@ type StatusCode = 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'n
   | 'favorite-normalizing' | 'favorite-normalized' | 'favorite-saved' | 'favorite-fetch-failed' | 'favorite-write-failed' | 'favorite-read-failed'
   | 'price-wrong-realm' | 'price-invalid-item' | 'price-unsupported-item' | 'price-invalid-league' | 'price-page'
   | 'price-parsing' | 'price-searching' | 'price-leagues-failed' | 'price-items-failed' | 'price-search-failed' | 'price-fetch-failed' | 'price-empty' | 'price-ready'
-  | 'price-affixes-ready' | 'price-affixes-invalid' | 'price-affixes-unavailable' | 'price-localized-affixes-unavailable'
+  | 'price-affixes-ready' | 'price-affixes-invalid' | 'price-affixes-unavailable'
   | 'favorite-price-ready' | 'favorite-price-unavailable'
 interface BrowserStatus { realm: MarketRealm; state: StatusCode; ready: boolean; busy: boolean }
 interface ListingOption { position: number; listingId: string }
@@ -80,7 +80,6 @@ function statusLabel(state: StatusCode | undefined, t: Translate): string {
     case 'price-empty': return t('No listings matched the base item and rarity.', '没有匹配底材和稀有度的挂单。', '沒有符合基底和稀有度的刊登。', '베이스와 희귀도가 일치하는 매물이 없습니다.')
     case 'price-ready': return t('Verified prices for matching base and rarity.', '已核验匹配底材和稀有度的挂单报价。', '已核實符合基底和稀有度的刊登價格。', '베이스와 희귀도가 일치하는 매물 가격을 확인했습니다.')
     case 'price-affixes-ready': return t('Review the identified affixes before searching.', '请确认已识别词缀，再提交搜索。', '請確認已識別詞綴，再提交搜尋。', '검색 전에 식별된 속성을 확인하세요.')
-    case 'price-localized-affixes-unavailable': return t('Chinese affix filters are not available. Use Check official prices for base and rarity.', '暂不支持筛选中文词缀。可用「查询官方报价」按底材和稀有度查价。', '暫不支援篩選中文詞綴。可用「查詢官方價格」按基底和稀有度查價。', '중국어 속성 필터는 지원되지 않습니다. 공식 가격 확인에서 베이스와 희귀도로 검색할 수 있습니다.')
     case 'price-affixes-invalid': return t('Parse the current equipment affixes again.', '请重新解析当前装备词缀。', '請重新解析目前裝備詞綴。', '현재 장비 속성을 다시 읽으세요.')
     case 'price-affixes-unavailable': return t('This realm could not verify the selected affixes. No Search was sent.', '本区未能核验所选词缀，未提交搜索。', '本區未能核實所選詞綴，未提交搜尋。', '현재 서버에서 속성을 확인하지 못해 검색을 보내지 않았습니다.')
     case 'favorite-price-ready': return t('Equipment library item loaded into price check.', '已从装备仓库载入查价草稿。', '已從裝備庫載入查價草稿。', '장비 보관함에서 가격 확인 초안을 불러왔습니다.')

@@ -1,7 +1,7 @@
 //! Parse the draft off the UI thread, then quote in the originating marketplace document.
 use super::*;
 use crate::price_check::{
-    PriceIdentity, PriceRequest, PriceStat, quote_expression, quote_response, rarity_header,
+    PriceIdentity, PriceRequest, PriceStat, quote_expression, quote_response,
 };
 use dispatch2::{DispatchQueue, MainThreadBound};
 use url::Url;
@@ -14,11 +14,6 @@ impl Delegate {
             Err(status) => return self.say(status),
         };
         state.affix_draft.take();
-        if prepare_affixes
-            && rarity_header(&request.text).is_some_and(|(_, _, localized)| localized)
-        {
-            return self.say("price-localized-affixes-unavailable");
-        }
         let Some(page) = self.market_page(view) else {
             return self.say("price-page");
         };
