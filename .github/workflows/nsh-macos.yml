@@ -33,7 +33,7 @@ permissions:
 jobs:
   package:
     name: Build and verify arm64 NSH ZIP
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
