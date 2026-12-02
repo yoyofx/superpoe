@@ -1,6 +1,7 @@
 """Guided Apple Silicon package smoke; --local-update also exercises a signed loopback feed."""
 
 import argparse
+import base64
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -8,6 +9,7 @@ import os
 from pathlib import Path, PurePosixPath
 import plistlib
 import re
+import shutil
 from runpy import run_path
 import stat
 import subprocess
@@ -86,6 +88,66 @@ def verify_profile(profile):
     return digest(profile)
 
 
+def tree_digest(root):
+    files = {path.relative_to(root).as_posix(): digest(path)
+             for path in sorted(root.rglob("*")) if path.is_file()}
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def verify_update_headless(bundle, root, profile, version, expected, server):
+    """Run the same locked native updater primitives without driving AppKit UI."""
+    build = json.loads((root / "fixture.spoe").read_bytes())["data"]
+    build["metadata"]["name"] = BUILD_NAME
+    build["fileRevision"] = 1
+    settings = {"language": "en", "defaultRealm": "cn", "confirmUnsavedExit": True}
+    profile.parent.mkdir(parents=True)
+    profile.write_text(json.dumps({"schemaVersion": 1, "builds": [build], "settings": settings}), encoding="utf-8")
+    profile_hash = verify_profile(profile)
+    user_hash = tree_digest(root / "home")
+    initial_hash = tree_digest(bundle)
+    env = dict(os.environ, HOME=str(root / "home"))
+    executable = bundle / "Contents/MacOS" / EXE
+
+    def run(command, *, check=True):
+        return subprocess.run([str(executable), command], cwd=root, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=180, check=check)
+
+    initial_state = {"version": version, "settings": settings, "buildIds": [build["id"]]}
+    if json.loads(run("--verify-local-update-profile").stdout) != initial_state:
+        raise RuntimeError("The old packaged app could not read the seeded profile")
+    server.bad_signature = True
+    rejected = run("--verify-local-update", check=False)
+    bad_requests = server.requests[:]
+    if (rejected.returncode != 1 or "signature does not match" not in rejected.stderr
+            or bad_requests != ["/latest.json", "/latest.json.sig"]
+            or tree_digest(bundle) != initial_hash or tree_digest(root / "home") != user_hash):
+        raise RuntimeError(f"Bad signature did not safely reject the update: {rejected.stderr}")
+    print("PASS headless bad signature: no ZIP requested; installed bundle and user data unchanged", flush=True)
+
+    server.bad_signature = False
+    server.requests.clear()
+    result = json.loads(run("--verify-local-update").stdout)
+    good_requests = server.requests[:]
+    cold_version = bundle_info(bundle)
+    cold_state = json.loads(run("--verify-local-update-profile").stdout)
+    candidate = extract(server.candidate, root / "expected-candidate")
+    updated_hash = tree_digest(bundle)
+    if (good_requests != ["/latest.json", "/latest.json.sig", "/candidate.zip"] or cold_version != "0.1.1"
+            or result != {"version": cold_version, "archiveSha256": digest(server.candidate)}
+            or cold_state != {**initial_state, "version": cold_version} or updated_hash == initial_hash
+            or updated_hash != tree_digest(candidate) or verify_profile(profile) != profile_hash
+            or tree_digest(root / "home") != user_hash or server.secret_headers):
+        raise RuntimeError("The signed update did not install the exact candidate or altered the saved profile")
+    shutil.rmtree(candidate.parent)
+    print("PASS headless valid signature: installed exact 0.1.1 bundle, codesign passed, cold profile bytes unchanged", flush=True)
+    record = {"mode": "headless CI", "ui": "not exercised", "initialVersion": version, "coldVersion": cold_version,
+              "oldBundleDigest": initial_hash, "newBundleDigest": updated_hash, "profileSha256": profile_hash,
+              "userDataDigest": user_hash, "mainSkillDps": expected, "badSignatureRequests": bad_requests,
+              "validSignatureRequests": good_requests, "archiveSha256": result["archiveSha256"],
+              "credentialHeadersSeen": False}
+    (root / "verification.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+
+
 def package_smoke(archive, root, server=None, *, verify_only=False):
     bundle = extract(archive, root / "installed")
     version = bundle_info(bundle)
@@ -96,6 +158,9 @@ def package_smoke(archive, root, server=None, *, verify_only=False):
                    cwd=PACK["REPO"], check=True)
     expected = json.loads((root / "stats.json").read_bytes())["Main skill DPS"]
     print(f"PASS signed arm64 bundle and locked protocol-1 sidecar; fixture Main skill DPS {expected}", flush=True)
+    if verify_only and server:
+        verify_update_headless(bundle, root, profile, version, expected, server)
+        return
     if verify_only:
         subprocess.run([str(bundle / "Contents/MacOS" / EXE), "--verify-market-profiles"],
                        check=True, timeout=30)
@@ -128,7 +193,7 @@ def package_smoke(archive, root, server=None, *, verify_only=False):
     print("PASS cold startup: settings and saved build verified; profile SHA-256 unchanged", flush=True)
 
 
-def local_update(root):
+def local_update(root, *, verify_only=False):
     feed = root / "feed"
     feed.mkdir()
     key = root / "fixture-private.pem"
@@ -148,12 +213,19 @@ def local_update(root):
             if self.path not in {"/latest.json", "/latest.json.sig", "/candidate.zip"}:
                 self.send_error(404)
                 return
-            body = b"invalid-signature" if self.path == "/latest.json.sig" and self.server.bad_signature else (feed / self.path[1:]).read_bytes()
+            file = feed / self.path[1:]
+            bad = self.path == "/latest.json.sig" and self.server.bad_signature
             self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(file.stat().st_size))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body)
+            if bad:
+                signature = bytearray(base64.b64decode(file.read_bytes()))
+                signature[0] ^= 1
+                self.wfile.write(base64.b64encode(signature) + b"\n")
+            else:
+                with file.open("rb") as content:
+                    shutil.copyfileobj(content, self.wfile)
 
         def log_message(self, *_):
             pass
@@ -170,13 +242,14 @@ def local_update(root):
             subprocess.run(["node", str(APP / "sign-macos-update.mjs"), "0.1.1", str(candidate), str(key), str(feed)], check=True)
         finally:
             key.unlink()
+        server.candidate = candidate
         with ZipFile(candidate) as archive:
             with archive.open(f"{NAME}/Contents/MacOS/{EXE}") as binary:
                 server.candidate_hash = hashlib.file_digest(binary, "sha256").hexdigest()
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            package_smoke(initial, root, server)
+            package_smoke(initial, root, server, verify_only=verify_only)
         finally:
             server.shutdown()
             thread.join()
@@ -187,15 +260,18 @@ def main():
     options = parser.add_mutually_exclusive_group(required=True)
     options.add_argument("--zip", type=Path, help="Verify an existing Apple Silicon bundle ZIP")
     options.add_argument("--local-update", action="store_true", help="Build and test two versions against a signed loopback feed")
-    parser.add_argument("--verify-only", action="store_true", help="Verify the existing package and run its sidecar without opening windows")
+    parser.add_argument("--verify-only", action="store_true", help="Verify the package or test a loopback update without opening windows")
+    parser.add_argument("--evidence", type=Path, help="Write a JSON evidence file for the headless loopback update")
     args = parser.parse_args()
-    if args.verify_only and not args.zip:
-        parser.error("--verify-only requires --zip")
+    if args.evidence and not (args.local_update and args.verify_only):
+        parser.error("--evidence requires --local-update --verify-only")
     PACK["require_macos"]()
     root = Path(tempfile.mkdtemp(prefix="superpoe-nsh-macos-"))
     print(f"macOS smoke evidence: {root}", flush=True)
     if args.local_update:
-        local_update(root)
+        local_update(root, verify_only=args.verify_only)
+        if args.evidence:
+            shutil.copyfile(root / "verification.json", args.evidence)
     else:
         package_smoke(args.zip.resolve(), root, verify_only=args.verify_only)
 

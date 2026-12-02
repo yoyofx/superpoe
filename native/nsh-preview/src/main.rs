@@ -15,6 +15,8 @@ mod http;
 mod library;
 #[cfg(feature = "market")]
 mod live_targets;
+#[cfg(all(target_os = "macos", debug_assertions))]
+mod macos_update_smoke;
 #[cfg(windows)]
 mod map_timer;
 #[cfg(feature = "market")]
@@ -519,6 +521,21 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
+    #[cfg(all(target_os = "macos", debug_assertions))]
+    if let Some(command @ ("--verify-local-update" | "--verify-local-update-profile")) =
+        std::env::args().nth(1).as_deref()
+    {
+        return match macos_update_smoke::run(&repo, command) {
+            Ok(result) => {
+                println!("{result}");
+                std::process::ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::ExitCode::FAILURE
+            }
+        };
+    }
     #[cfg(windows)]
     let (Ok(currency_fixture), Ok(ninja_fixture), Ok(wegame_fixture)) = (
         fixture_port("--currency-smoke"),
