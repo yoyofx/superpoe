@@ -1,15 +1,26 @@
 //! Preview equipment repository for verified market sources and their canonical PoB items.
 use crate::{
     LuaRuntime,
-    library::{self, Profile, ProfileState},
-    market_item::{CanonicalItem, ItemEvidence, ItemInput},
+    library::{
+        self, ArchivedBuildEquipment, ArchivedMarketFavorites, BuildEquipmentNotes,
+        BuildEquipmentTags, MarketFavoriteNotes, MarketFavoriteTags, MarketFolderMemberships,
+        MarketFolders, Profile, ProfileState,
+    },
+    local_equipment::{self, BuildSource, LocalEquipment, LocalFolder},
+    market_item::{
+        CanonicalItem, ItemEvidence, ItemInput, canonical_item, fingerprint, replay_canonical_item,
+    },
     market_realm::Realm,
-    market_search::{Routes, page_expression, valid_id, valid_league},
+    market_search::{
+        ImportedSearches, Routes, page_expression, prepare_electron_searches, valid_id,
+        valid_league,
+    },
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashSet,
+    collections::{HashSet, btree_map::Entry},
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -30,6 +41,7 @@ pub fn listing_expression(input: &serde_json::Value) -> String {
 const MAX_FILE_BYTES: u64 = 512_000;
 const MAX_BACKUP_FAVORITES: usize = 5000;
 const BACKUP_FORMAT: &str = "superpoe-nsh-market-favorites";
+const FULL_BACKUP_FORMAT: &str = "superpoe-nsh-equipment";
 
 fn source_filename(listing_id: &str) -> String {
     format!("listing-{:x}.json", Sha256::digest(listing_id.as_bytes()))
@@ -187,6 +199,16 @@ pub struct FavoriteSummary {
     base_type: String,
     price: Option<Price>,
     normalized: bool,
+    folder_id: Option<String>,
+    archived: bool,
+    tags: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct FavoriteLibrary {
+    realm: &'static str,
+    items: Vec<FavoriteSummary>,
+    folders: Vec<LocalFolder>,
 }
 
 pub struct EquipmentRepository {
@@ -210,6 +232,287 @@ pub struct EquipmentBackup {
     format: String,
     schema_version: u8,
     favorites: Vec<MarketSource>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    custom: Vec<LocalEquipment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    build_equipment: Vec<LocalEquipment>,
+    #[serde(default, skip_serializing_if = "BuildEquipmentTags::is_empty")]
+    build_equipment_tags: BuildEquipmentTags,
+    #[serde(default, skip_serializing_if = "BuildEquipmentNotes::is_empty")]
+    build_equipment_notes: BuildEquipmentNotes,
+    #[serde(default, skip_serializing_if = "ArchivedBuildEquipment::is_empty")]
+    archived_build_equipment: ArchivedBuildEquipment,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    custom_folders: Vec<LocalFolder>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    build_folders: Vec<LocalFolder>,
+    #[serde(default, skip_serializing_if = "MarketFolders::is_empty")]
+    market_folders: MarketFolders,
+    #[serde(default, skip_serializing_if = "MarketFolderMemberships::is_empty")]
+    market_folder_memberships: MarketFolderMemberships,
+    #[serde(default, skip_serializing_if = "ArchivedMarketFavorites::is_empty")]
+    archived_market_favorites: ArchivedMarketFavorites,
+    #[serde(default, skip_serializing_if = "MarketFavoriteTags::is_empty")]
+    market_favorite_tags: MarketFavoriteTags,
+    #[serde(default, skip_serializing_if = "MarketFavoriteNotes::is_empty")]
+    market_favorite_notes: MarketFavoriteNotes,
+}
+
+#[derive(Default)]
+pub struct PreparedEquipment {
+    pub favorites: Vec<MarketSource>,
+    pub custom: Vec<LocalEquipment>,
+    pub build_equipment: Vec<LocalEquipment>,
+    pub build_equipment_tags: BuildEquipmentTags,
+    pub build_equipment_notes: BuildEquipmentNotes,
+    pub archived_build_equipment: ArchivedBuildEquipment,
+    pub custom_folders: Vec<LocalFolder>,
+    pub build_folders: Vec<LocalFolder>,
+    pub market_folders: MarketFolders,
+    pub market_folder_memberships: MarketFolderMemberships,
+    pub archived_market_favorites: ArchivedMarketFavorites,
+    pub market_favorite_tags: MarketFavoriteTags,
+    pub market_favorite_notes: MarketFavoriteNotes,
+    pub imported_searches: ImportedSearches,
+    pub skipped_searches: usize,
+    pub skipped_build_folders: usize,
+    pub skipped_custom_folders: usize,
+    pub skipped: usize,
+    pub omitted_metadata: bool,
+}
+
+fn set_market_folder(
+    memberships: &mut MarketFolderMemberships,
+    realm: &str,
+    id: &str,
+    folder_id: Option<&str>,
+) {
+    if let Some(folder_id) = folder_id {
+        memberships
+            .entry(realm.into())
+            .or_default()
+            .insert(id.into(), folder_id.into());
+    } else if let Entry::Occupied(mut entries) = memberships.entry(realm.into()) {
+        entries.get_mut().remove(id);
+        if entries.get().is_empty() {
+            entries.remove();
+        }
+    }
+}
+
+fn legacy_favorite_deleted(state: &ProfileState, realm: Realm, id: &str) -> bool {
+    state
+        .deleted_legacy_market_favorites
+        .get(realm.profile())
+        .is_some_and(|ids| ids.contains(id))
+}
+
+fn set_market_archive(state: &mut ProfileState, realm: &str, id: &str, archived: bool) {
+    let entries = &mut state.archived_market_favorites;
+    if archived {
+        entries.entry(realm.into()).or_default().insert(id.into());
+    } else if let Entry::Occupied(mut ids) = entries.entry(realm.into()) {
+        ids.get_mut().remove(id);
+        if ids.get().is_empty() {
+            ids.remove();
+        }
+    }
+}
+
+fn set_market_tags(state: &mut ProfileState, realm: &str, id: &str, tags: Vec<String>) {
+    let realms = &mut state.market_favorite_tags;
+    if !tags.is_empty() {
+        realms
+            .entry(realm.into())
+            .or_default()
+            .insert(id.into(), tags);
+    } else if let Entry::Occupied(mut entries) = realms.entry(realm.into()) {
+        entries.get_mut().remove(id);
+        if entries.get().is_empty() {
+            entries.remove();
+        }
+    }
+}
+
+fn set_market_note(state: &mut ProfileState, realm: &str, id: &str, note: String) {
+    let notes = &mut state.market_favorite_notes;
+    if !note.is_empty() {
+        notes
+            .entry(realm.into())
+            .or_default()
+            .insert(id.into(), note);
+    } else if let Entry::Occupied(mut entries) = notes.entry(realm.into()) {
+        entries.get_mut().remove(id);
+        if entries.get().is_empty() {
+            entries.remove();
+        }
+    }
+}
+
+fn favorite_key(args: &Value) -> Result<(Realm, &str), String> {
+    let realm =
+        serde_json::from_value(args["realm"].clone()).map_err(|_| "Invalid marketplace realm")?;
+    let id = crate::required_string(args, "listingId", 160)?;
+    if !valid_id(id, 160) {
+        return Err("Invalid favorite ID".into());
+    }
+    Ok((realm, id))
+}
+
+fn validate_market_metadata(
+    folders: MarketFolders,
+    memberships: &MarketFolderMemberships,
+    archived: &ArchivedMarketFavorites,
+    tags: &MarketFavoriteTags,
+    notes: &MarketFavoriteNotes,
+    favorites: &[MarketSource],
+) -> Result<MarketFolders, String> {
+    let validated = folders
+        .into_iter()
+        .filter(|(_, folders)| !folders.is_empty())
+        .map(|(realm, folders)| Ok((realm, local_equipment::validate_folders(folders)?)))
+        .collect::<Result<MarketFolders, String>>()?;
+    let sources: HashSet<_> = favorites
+        .iter()
+        .map(|source| (source.realm.as_str(), source.listing_id.as_str()))
+        .collect();
+    for (realm, ids) in archived {
+        if ids.is_empty()
+            || ids
+                .iter()
+                .any(|id| !sources.contains(&(realm.as_str(), id.as_str())))
+        {
+            return Err("Invalid archived marketplace favorite in backup".into());
+        }
+    }
+    for (realm, entries) in memberships {
+        let folders = validated
+            .iter()
+            .find(|(key, _)| key.profile() == realm)
+            .map(|(_, folders)| folders)
+            .ok_or("Invalid marketplace realm or folder in backup")?;
+        let ids: HashSet<_> = folders.iter().map(LocalFolder::id).collect();
+        for (listing, folder) in entries {
+            if !sources.contains(&(realm.as_str(), listing.as_str()))
+                || !ids.contains(folder.as_str())
+            {
+                return Err("Invalid marketplace favorite folder membership in backup".into());
+            }
+        }
+    }
+    for (realm, entries) in tags {
+        if entries.is_empty()
+            || entries.iter().any(|(id, tags)| {
+                !sources.contains(&(realm.as_str(), id.as_str()))
+                    || !local_equipment::valid_tags(tags)
+            })
+        {
+            return Err("Invalid marketplace favorite tags in backup".into());
+        }
+    }
+    for (realm, entries) in notes {
+        if entries.is_empty() {
+            return Err("Invalid marketplace favorite notes in backup".into());
+        }
+        for (id, note) in entries {
+            if !sources.contains(&(realm.as_str(), id.as_str()))
+                || note.is_empty()
+                || local_equipment::normalize_note(note)? != *note
+            {
+                return Err("Invalid marketplace favorite notes in backup".into());
+            }
+        }
+    }
+    Ok(validated)
+}
+
+fn electron_tags(entry: &Value, omitted_metadata: &mut bool) -> Vec<String> {
+    let Some(tags) = entry.get("tags") else {
+        return Vec::new();
+    };
+    local_equipment::normalize_tags(tags).unwrap_or_else(|_| {
+        *omitted_metadata = true;
+        Vec::new()
+    })
+}
+
+fn electron_note(entry: &Value, omitted_metadata: &mut bool) -> String {
+    match &entry["note"] {
+        Value::Null => Ok(String::new()),
+        Value::String(note) => local_equipment::normalize_note(note),
+        _ => Err("Equipment note must be text".into()),
+    }
+    .unwrap_or_else(|_| {
+        *omitted_metadata = true;
+        String::new()
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum EquipmentRestore {
+    Nsh(EquipmentBackup),
+    Electron(ElectronEquipmentBackup),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ElectronEquipmentBackup {
+    schema_version: u8,
+    format: Option<String>,
+    entries: Vec<Value>,
+    #[serde(default)]
+    folders: Vec<Value>,
+    #[serde(default)]
+    searches: Vec<Value>,
+    #[serde(default)]
+    unresolved_legacy_entries: Vec<Value>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ElectronMarketRef {
+    realm: String,
+    listing_id: String,
+    query_id: Option<String>,
+    league_id: Option<String>,
+    source_url: String,
+    price: Option<ElectronPrice>,
+}
+
+// Electron includes a localized display string. Only numeric amount and currency cross the backup boundary.
+#[derive(Deserialize)]
+struct ElectronPrice {
+    amount: f64,
+    currency: String,
+}
+
+impl ElectronMarketRef {
+    fn validated(self) -> Option<(Self, String, String, String)> {
+        let realm = match self.realm.as_str() {
+            "cn" => Realm::Cn,
+            "global" => Realm::Global,
+            _ => return None,
+        };
+        if !valid_id(&self.listing_id, 160)
+            || self.listing_id.len() < 4
+            || self.source_url.len() > 16_384
+        {
+            return None;
+        }
+        let routes = Routes::new(realm, None);
+        let (league, query) = routes.page(&self.source_url)?;
+        if self
+            .league_id
+            .as_ref()
+            .is_some_and(|value| *value != league)
+            || self.query_id.as_ref().is_some_and(|value| *value != query)
+        {
+            return None;
+        }
+        let url = routes.result_url(&league, &query).into();
+        Some((self, league, query, url))
+    }
 }
 
 impl EquipmentRepository {
@@ -237,7 +540,10 @@ impl EquipmentRepository {
             .filter(|id| id.len() >= 4 && valid_id(id, 160))
             .filter(|id| {
                 restored.get(id.as_str()).map_or_else(
-                    || MarketSource::read(&self.source_path(realm, id), realm).is_ok(),
+                    || {
+                        !legacy_favorite_deleted(&state, realm, id)
+                            && MarketSource::read(&self.source_path(realm, id), realm).is_ok()
+                    },
                     |record| record.valid_in(realm),
                 )
             })
@@ -250,18 +556,153 @@ impl EquipmentRepository {
     }
 
     fn read_source(&self, realm: Realm, id: &str) -> Result<MarketSource, ()> {
-        let record = self
-            .profile
-            .read()
-            .map_err(|_| ())?
+        self.source_from_state(&self.profile.read().map_err(|_| ())?, realm, id)
+    }
+
+    fn source_from_state(
+        &self,
+        state: &ProfileState,
+        realm: Realm,
+        id: &str,
+    ) -> Result<MarketSource, ()> {
+        let record = state
             .market_favorites
-            .into_iter()
+            .iter()
             .find(|source| source.realm == realm.profile() && source.listing_id == id);
         match record {
-            Some(record) if record.valid_in(realm) => Ok(record),
+            Some(record) if record.valid_in(realm) => Ok(record.clone()),
             Some(_) => Err(()),
-            None => MarketSource::read(&self.source_path(realm, id), realm),
+            None if !legacy_favorite_deleted(state, realm, id) => {
+                MarketSource::read(&self.source_path(realm, id), realm)
+            }
+            None => Err(()),
         }
+    }
+
+    pub fn move_favorite(&self, args: &Value) -> Result<Value, String> {
+        let realm: Realm = serde_json::from_value(args["realm"].clone())
+            .map_err(|_| "Invalid marketplace realm")?;
+        let id = crate::required_string(args, "listingId", 160)?;
+        if !valid_id(id, 160) {
+            return Err("Invalid favorite ID".into());
+        }
+        let target = &args["target"];
+        if target["realm"] != realm.profile() {
+            return Err("Favorites cannot move between marketplace realms".into());
+        }
+        let folder_id = local_equipment::folder_destination_id(target)?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        self.profile.update(|state| {
+            if let Some(folder_id) = folder_id
+                && !state
+                    .market_folders
+                    .get(&realm)
+                    .is_some_and(|folders| folders.iter().any(|folder| folder.id() == folder_id))
+            {
+                return Err("Destination folder is not in this marketplace realm".into());
+            }
+            self.source_from_state(state, realm, id)
+                .map_err(|_| "Favorite is not in this marketplace realm")?;
+            set_market_folder(
+                &mut state.market_folder_memberships,
+                realm.profile(),
+                id,
+                folder_id,
+            );
+            Ok(json!(folder_id))
+        })
+    }
+
+    pub fn set_favorite_archived(&self, args: &Value) -> Result<Value, String> {
+        let (realm, id) = favorite_key(args)?;
+        let archived = args["archived"]
+            .as_bool()
+            .ok_or("Archive status must be a boolean")?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        self.profile.update(|state| {
+            self.source_from_state(state, realm, id)
+                .map_err(|_| "Favorite is not in this marketplace realm")?;
+            set_market_archive(state, realm.profile(), id, archived);
+            Ok(json!(archived))
+        })
+    }
+
+    pub fn save_favorite_tags(&self, args: &Value) -> Result<Value, String> {
+        let (realm, id) = favorite_key(args)?;
+        let tags = local_equipment::normalize_tags(&args["tags"])?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        self.profile.update(|state| {
+            self.source_from_state(state, realm, id)
+                .map_err(|_| "Favorite is not in this marketplace realm")?;
+            let reply = json!(tags);
+            set_market_tags(state, realm.profile(), id, tags);
+            Ok(reply)
+        })
+    }
+
+    pub fn favorite_note(&self, args: &Value) -> Result<Value, String> {
+        let (realm, id) = favorite_key(args)?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        let state = self.profile.read()?;
+        self.source_from_state(&state, realm, id)
+            .map_err(|_| "Favorite is not in this marketplace realm")?;
+        let note = state
+            .market_favorite_notes
+            .get(realm.profile())
+            .and_then(|notes| notes.get(id))
+            .map(String::as_str)
+            .unwrap_or_default();
+        Ok(json!(note))
+    }
+
+    pub fn save_favorite_note(&self, args: &Value) -> Result<Value, String> {
+        let (realm, id) = favorite_key(args)?;
+        let note = local_equipment::normalize_note(
+            args["note"].as_str().ok_or("Equipment note must be text")?,
+        )?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        self.profile.update(|state| {
+            self.source_from_state(state, realm, id)
+                .map_err(|_| "Favorite is not in this marketplace realm")?;
+            set_market_note(state, realm.profile(), id, note);
+            Ok(Value::Null)
+        })
+    }
+
+    pub fn delete_favorite(&self, args: &Value) -> Result<Value, String> {
+        let (realm, id) = favorite_key(args)?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        let path = self.source_path(realm, id);
+        let has_legacy_file = path.try_exists().map_err(|error| error.to_string())?;
+        self.profile.update(|state| {
+            self.source_from_state(state, realm, id)
+                .map_err(|_| "Favorite is not in this marketplace realm")?;
+            state
+                .market_favorites
+                .retain(|entry| entry.realm != realm.profile() || entry.listing_id != id);
+            set_market_archive(state, realm.profile(), id, false);
+            set_market_tags(state, realm.profile(), id, Vec::new());
+            set_market_note(state, realm.profile(), id, String::new());
+            set_market_folder(
+                &mut state.market_folder_memberships,
+                realm.profile(),
+                id,
+                None,
+            );
+            if has_legacy_file {
+                state
+                    .deleted_legacy_market_favorites
+                    .entry(realm.profile().into())
+                    .or_default()
+                    .insert(id.into());
+            }
+            Ok(())
+        })?;
+        // The profile commit already hid the legacy record. A crash or locked file cannot resurrect it.
+        if has_legacy_file {
+            let _ = fs::remove_file(path);
+        }
+        Ok(Value::Null)
     }
 
     fn write_source(
@@ -275,12 +716,13 @@ impl EquipmentRepository {
         }
         self.profile
             .update(|state| {
-                let existing = state
-                    .market_favorites
-                    .iter_mut()
-                    .find(|item| item.realm == source.realm && item.listing_id == source.listing_id)
-                    .ok_or("Restored favorite no longer exists")?;
-                *existing = source.clone();
+                let existing = state.market_favorites.iter_mut().find(|item| {
+                    item.realm == source.realm && item.listing_id == source.listing_id
+                });
+                match existing {
+                    Some(existing) => *existing = source.clone(),
+                    None => state.market_favorites.push(source.clone()),
+                }
                 Ok(())
             })
             .map_err(|_| "favorite-write-failed")
@@ -316,16 +758,12 @@ impl EquipmentRepository {
         }
         let _guard = self.writer.lock().map_err(|_| "favorite-write-failed")?;
         let path = self.source_path(realm, &listing.listing_id);
-        let previous = self
-            .profile
-            .read()
-            .map_err(|_| "favorite-write-failed")?
-            .market_favorites
-            .into_iter()
-            .find(|source| {
-                source.realm == realm.profile() && source.listing_id == listing.listing_id
-            });
-        let in_profile = previous.is_some();
+        let state = self.profile.read().map_err(|_| "favorite-write-failed")?;
+        let deleted = legacy_favorite_deleted(&state, realm, &listing.listing_id);
+        let previous = state.market_favorites.into_iter().find(|source| {
+            source.realm == realm.profile() && source.listing_id == listing.listing_id
+        });
+        let in_profile = previous.is_some() || deleted;
         let mut source = MarketSource {
             schema_version: 1,
             kind: "market-favorite".into(),
@@ -391,6 +829,14 @@ impl EquipmentRepository {
         let keys: HashSet<_> = sources
             .iter()
             .map(|entry| source_filename(&entry.listing_id))
+            .chain(
+                state
+                    .deleted_legacy_market_favorites
+                    .get(realm.profile())
+                    .into_iter()
+                    .flatten()
+                    .map(|id| source_filename(id)),
+            )
             .collect();
         let files = match fs::read_dir(directory) {
             Ok(files) => files,
@@ -428,20 +874,436 @@ impl EquipmentRepository {
         }
         favorites
             .sort_unstable_by(|a, b| (&a.realm, &a.listing_id).cmp(&(&b.realm, &b.listing_id)));
-        Ok((!favorites.is_empty()).then_some(EquipmentBackup {
-            format: BACKUP_FORMAT.into(),
-            schema_version: 1,
+        let custom = &state.custom_equipment;
+        let custom_folders = &state.custom_folders;
+        let build_equipment = &state.build_equipment;
+        let build_equipment_tags = &state.build_equipment_tags;
+        let build_equipment_notes = &state.build_equipment_notes;
+        let archived_build_equipment = &state.archived_build_equipment;
+        let build_folders = &state.build_folders;
+        let market_folder_memberships = &state.market_folder_memberships;
+        let archived_market_favorites = &state.archived_market_favorites;
+        let market_favorite_tags = &state.market_favorite_tags;
+        let market_favorite_notes = &state.market_favorite_notes;
+        let market_folders = validate_market_metadata(
+            state.market_folders.clone(),
+            market_folder_memberships,
+            archived_market_favorites,
+            market_favorite_tags,
+            market_favorite_notes,
+            &favorites,
+        )?;
+        local_equipment::validate_build_metadata(
+            build_equipment,
+            build_equipment_tags,
+            build_equipment_notes,
+            archived_build_equipment,
+        )?;
+        let (format, version) = if !market_favorite_notes.is_empty() {
+            (FULL_BACKUP_FORMAT, 11)
+        } else if !market_favorite_tags.is_empty() {
+            (FULL_BACKUP_FORMAT, 10)
+        } else if !archived_market_favorites.is_empty() {
+            (FULL_BACKUP_FORMAT, 9)
+        } else if !market_folders.is_empty() {
+            (FULL_BACKUP_FORMAT, 8)
+        } else if !archived_build_equipment.is_empty() {
+            (FULL_BACKUP_FORMAT, 7)
+        } else if !build_equipment_notes.is_empty() {
+            (FULL_BACKUP_FORMAT, 6)
+        } else if !build_equipment_tags.is_empty() {
+            (FULL_BACKUP_FORMAT, 5)
+        } else if !build_folders.is_empty() {
+            (FULL_BACKUP_FORMAT, 4)
+        } else if !build_equipment.is_empty() {
+            (FULL_BACKUP_FORMAT, 3)
+        } else if !custom_folders.is_empty() {
+            (FULL_BACKUP_FORMAT, 2)
+        } else if custom.is_empty() {
+            (BACKUP_FORMAT, 1)
+        } else {
+            (FULL_BACKUP_FORMAT, 1)
+        };
+        Ok((!favorites.is_empty()
+            || !custom.is_empty()
+            || !custom_folders.is_empty()
+            || !build_equipment.is_empty()
+            || !build_folders.is_empty()
+            || !market_folders.is_empty())
+        .then(|| EquipmentBackup {
+            format: format.into(),
+            schema_version: version,
             favorites,
+            custom: custom.clone(),
+            build_equipment: build_equipment.clone(),
+            build_equipment_tags: build_equipment_tags.clone(),
+            build_equipment_notes: build_equipment_notes.clone(),
+            archived_build_equipment: archived_build_equipment.clone(),
+            custom_folders: custom_folders.clone(),
+            build_folders: build_folders.clone(),
+            market_folders,
+            market_folder_memberships: market_folder_memberships.clone(),
+            archived_market_favorites: archived_market_favorites.clone(),
+            market_favorite_tags: market_favorite_tags.clone(),
+            market_favorite_notes: market_favorite_notes.clone(),
         }))
     }
 
-    pub fn validate_backup(&self, backup: EquipmentBackup) -> Result<Vec<MarketSource>, String> {
-        if backup.format != BACKUP_FORMAT
-            || backup.schema_version != 1
+    pub fn prepare_restore(&self, backup: EquipmentRestore) -> Result<PreparedEquipment, String> {
+        match backup {
+            EquipmentRestore::Nsh(backup) => self.validate_backup(backup),
+            EquipmentRestore::Electron(backup) => self.convert_electron_backup(backup),
+        }
+    }
+
+    fn convert_electron_backup(
+        &self,
+        backup: ElectronEquipmentBackup,
+    ) -> Result<PreparedEquipment, String> {
+        if backup.schema_version != 3
+            || backup.format.is_some()
+            || backup.entries.len() > MAX_BACKUP_FAVORITES
+        {
+            return Err("Unsupported Electron equipment backup".into());
+        }
+        let mut skipped = backup.unresolved_legacy_entries.len();
+        let (imported_searches, skipped_searches) = prepare_electron_searches(backup.searches)?;
+        let mut omitted_metadata = false;
+        let mut custom_folders = Vec::new();
+        let mut build_folders = Vec::new();
+        let mut shared_market_folders = Vec::new();
+        let mut skipped_custom_folders = 0;
+        let mut skipped_build_folders = 0;
+        let mut skipped_market_folders = 0;
+        for folder in backup.folders {
+            let (folders, skipped) =
+                match (folder["scope"].as_str(), folder["collectionRoot"].as_str()) {
+                    (Some("items"), Some("custom")) => {
+                        (&mut custom_folders, &mut skipped_custom_folders)
+                    }
+                    (Some("items"), Some("build")) => {
+                        (&mut build_folders, &mut skipped_build_folders)
+                    }
+                    (Some("items"), Some("market")) => {
+                        (&mut shared_market_folders, &mut skipped_market_folders)
+                    }
+                    _ => {
+                        omitted_metadata = true;
+                        continue;
+                    }
+                };
+            match LocalFolder::from_electron(&folder) {
+                Some(folder) => folders.push(folder),
+                None => *skipped += 1,
+            }
+        }
+        // Electron has one market tree. Validate it under that root before copying it to each realm.
+        let mut market_tree = Vec::new();
+        let folder_counts =
+            local_equipment::merge_folders(&mut market_tree, shared_market_folders)?;
+        omitted_metadata |= skipped_market_folders + folder_counts.skipped + folder_counts.kept > 0;
+        let market_folder_ids: HashSet<_> = market_tree.iter().map(LocalFolder::id).collect();
+        let mut market_folder_memberships = MarketFolderMemberships::new();
+        let mut archived_market_favorites = ArchivedMarketFavorites::new();
+        let mut market_favorite_tags = MarketFavoriteTags::new();
+        let mut market_favorite_notes = MarketFavoriteNotes::new();
+        let mut records = Vec::new();
+        let mut custom = Vec::new();
+        let mut build_equipment = Vec::new();
+        let mut build_equipment_tags = BuildEquipmentTags::new();
+        let mut build_equipment_notes = BuildEquipmentNotes::new();
+        let mut archived_build_equipment = ArchivedBuildEquipment::new();
+        let mut seen = HashSet::new();
+        for entry in backup.entries {
+            let before = records.len() + custom.len() + build_equipment.len();
+            let before_build = build_equipment.len();
+            let mut omitted_source = false;
+            let archived = entry["archived"].as_bool();
+            let root = entry["collectionRoot"].as_str();
+            if entry["schemaVersion"] == 3
+                && (archived == Some(false)
+                    || (archived == Some(true) && matches!(root, Some("build" | "market"))))
+                && let Some(sources) = entry["sources"].as_array()
+            {
+                // Entries with a manual source under the custom root are local equipment.
+                if root == Some("custom") && sources.iter().any(|source| source["kind"] == "manual")
+                {
+                    if let Some(item) =
+                        LocalEquipment::from_electron(&entry, vec![], &self.repo, &self.runtime)?
+                    {
+                        custom.push(item);
+                    }
+                    omitted_source = sources.iter().any(|source| source["kind"] != "manual");
+                } else if root == Some("build") {
+                    let mut unique = HashSet::new();
+                    let references: Vec<_> = sources
+                        .iter()
+                        .filter_map(BuildSource::from_electron)
+                        .filter(|source| unique.insert(source.clone()))
+                        .collect();
+                    omitted_source = references.len() != sources.len();
+                    if !references.is_empty()
+                        && let Some(item) = LocalEquipment::from_electron(
+                            &entry,
+                            references,
+                            &self.repo,
+                            &self.runtime,
+                        )?
+                    {
+                        let tags = electron_tags(&entry, &mut omitted_metadata);
+                        let note = electron_note(&entry, &mut omitted_metadata);
+                        // Keep metadata attached to the first restored record when IDs repeat.
+                        if let Entry::Vacant(entry) = build_equipment_tags.entry(item.id().into()) {
+                            entry.insert(tags);
+                            build_equipment_notes.insert(item.id().into(), note);
+                            if archived == Some(true) {
+                                archived_build_equipment.insert(item.id().into());
+                            }
+                        }
+                        build_equipment.push(item);
+                    }
+                } else {
+                    let refs: Vec<_> = sources
+                        .iter()
+                        .filter_map(|source| {
+                            let reference = (source["kind"] == "market-favorite")
+                                .then(|| {
+                                    serde_json::from_value::<ElectronMarketRef>(source.clone()).ok()
+                                })
+                                .flatten()
+                                .and_then(ElectronMarketRef::validated);
+                            omitted_source |= reference.is_none();
+                            reference
+                        })
+                        .collect();
+                    if !refs.is_empty()
+                        && let Some((item, snapshot)) = self.electron_item(&entry)?
+                    {
+                        let folder_id = entry["folderId"]
+                            .as_str()
+                            .filter(|id| root == Some("market") && market_folder_ids.contains(id));
+                        omitted_metadata |= !entry["folderId"].is_null() && folder_id.is_none();
+                        let (tags, note) = if root == Some("market") {
+                            (
+                                electron_tags(&entry, &mut omitted_metadata),
+                                electron_note(&entry, &mut omitted_metadata),
+                            )
+                        } else {
+                            (Vec::new(), String::new())
+                        };
+                        for (reference, league, query, url) in refs {
+                            let mut snapshot = snapshot.clone();
+                            snapshot.id = reference.listing_id.clone();
+                            snapshot.item_league = league.clone();
+                            snapshot.price = reference.price.map(|price| Price {
+                                amount: price.amount,
+                                currency: price.currency,
+                            });
+                            if !snapshot.valid(&reference.listing_id, &league) {
+                                omitted_source = true;
+                                continue;
+                            }
+                            if !seen.insert((reference.realm.clone(), reference.listing_id.clone()))
+                            {
+                                omitted_source = true;
+                                continue;
+                            }
+                            if records.len() == MAX_BACKUP_FAVORITES {
+                                return Err(
+                                    "The equipment backup exceeds the supported size".into()
+                                );
+                            }
+                            set_market_folder(
+                                &mut market_folder_memberships,
+                                &reference.realm,
+                                &reference.listing_id,
+                                folder_id,
+                            );
+                            if archived == Some(true) {
+                                archived_market_favorites
+                                    .entry(reference.realm.clone())
+                                    .or_default()
+                                    .insert(reference.listing_id.clone());
+                            }
+                            if !tags.is_empty() {
+                                market_favorite_tags
+                                    .entry(reference.realm.clone())
+                                    .or_default()
+                                    .insert(reference.listing_id.clone(), tags.clone());
+                            }
+                            if !note.is_empty() {
+                                market_favorite_notes
+                                    .entry(reference.realm.clone())
+                                    .or_default()
+                                    .insert(reference.listing_id.clone(), note.clone());
+                            }
+                            records.push(MarketSource {
+                                schema_version: 1,
+                                kind: "market-favorite".into(),
+                                resolution: "normalized".into(),
+                                realm: reference.realm,
+                                listing_id: reference.listing_id,
+                                query_id: query,
+                                league_id: league,
+                                source_url: url,
+                                captured_at_ms: 0,
+                                snapshot,
+                                item: Some(item.clone()),
+                            });
+                        }
+                    }
+                }
+            }
+            if before == records.len() + custom.len() + build_equipment.len() {
+                skipped += 1;
+            } else {
+                omitted_metadata |= omitted_source
+                    || entry["folder"].is_string()
+                    || (build_equipment.len() == before_build
+                        && root != Some("market")
+                        && (entry["note"].is_string()
+                            || entry["tags"]
+                                .as_array()
+                                .is_some_and(|tags| !tags.is_empty())));
+            }
+        }
+        build_equipment_tags.retain(|_, tags| !tags.is_empty());
+        build_equipment_notes.retain(|_, note| !note.is_empty());
+        let market_folders = if market_tree.is_empty() {
+            MarketFolders::new()
+        } else {
+            MarketFolders::from([
+                (Realm::Cn, market_tree.clone()),
+                (Realm::Global, market_tree),
+            ])
+        };
+        Ok(PreparedEquipment {
+            favorites: records,
+            market_folders,
+            market_folder_memberships,
+            archived_market_favorites,
+            market_favorite_tags,
+            market_favorite_notes,
+            custom,
+            build_equipment,
+            build_equipment_tags,
+            build_equipment_notes,
+            archived_build_equipment,
+            custom_folders,
+            build_folders,
+            skipped_build_folders,
+            skipped_custom_folders,
+            skipped,
+            omitted_metadata,
+            imported_searches,
+            skipped_searches,
+        })
+    }
+
+    fn electron_item(
+        &self,
+        entry: &Value,
+    ) -> Result<Option<(CanonicalItem, ListingSnapshot)>, String> {
+        let Some(raw) = entry["item"]["raw"]
+            .as_str()
+            .filter(|raw| raw.len() <= 100_000 && !raw.trim().is_empty())
+        else {
+            return Ok(None);
+        };
+        if entry["item"]["format"] != "pob2-item" || entry["fingerprint"] != fingerprint(raw) {
+            return Ok(None);
+        }
+        let Some(normalized) = replay_canonical_item(raw, &self.repo, &self.runtime)? else {
+            return Ok(None);
+        };
+        let view = &normalized["view"];
+        let (Some(base), Some(name), Some(rarity)) = (
+            view["baseType"].as_str(),
+            view["name"].as_str(),
+            view["rarity"].as_str(),
+        ) else {
+            return Ok(None);
+        };
+        if base.is_empty() || !matches!(rarity, "NORMAL" | "MAGIC" | "RARE" | "UNIQUE") {
+            return Ok(None);
+        }
+        let mut implicit_mods = Vec::new();
+        let mut explicit_mods = Vec::new();
+        for modifier in normalized["item"]["modifierSupport"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let Some(text) = modifier["text"]
+                .as_str()
+                .filter(|_| modifier["supported"] == true)
+            else {
+                return Ok(None);
+            };
+            match modifier["group"].as_str() {
+                Some("implicit") => implicit_mods.push(text.into()),
+                Some("explicit") => explicit_mods.push(text.into()),
+                _ => return Ok(None),
+            }
+        }
+        let item = canonical_item(raw.into(), &self.repo)
+            .ok_or("Could not identify the pinned PoB runtime")?;
+        Ok(Some((
+            item,
+            ListingSnapshot {
+                id: String::new(),
+                item_league: String::new(),
+                name: name.into(),
+                base_type: base.into(),
+                rarity: rarity.into(),
+                item_level: view["itemLevel"]
+                    .as_f64()
+                    .and_then(|value| u16::try_from(value as u64).ok()),
+                implicit_mods,
+                explicit_mods,
+                price: None,
+                evidence: None,
+            },
+        )))
+    }
+
+    fn validate_backup(&self, backup: EquipmentBackup) -> Result<PreparedEquipment, String> {
+        let supported_format = match (backup.format.as_str(), backup.schema_version) {
+            (BACKUP_FORMAT, 1) => {
+                backup.custom.is_empty()
+                    && backup.custom_folders.is_empty()
+                    && backup.build_equipment.is_empty()
+            }
+            (FULL_BACKUP_FORMAT, 1) => {
+                backup.custom_folders.is_empty() && backup.build_equipment.is_empty()
+            }
+            (FULL_BACKUP_FORMAT, 2) => backup.build_equipment.is_empty(),
+            (FULL_BACKUP_FORMAT, 3..=11) => true,
+            _ => false,
+        };
+        if !supported_format
+            || (backup.schema_version < 4 && !backup.build_folders.is_empty())
+            || (backup.schema_version < 5 && !backup.build_equipment_tags.is_empty())
+            || (backup.schema_version < 6 && !backup.build_equipment_notes.is_empty())
+            || (backup.schema_version < 7 && !backup.archived_build_equipment.is_empty())
+            || (backup.schema_version < 8
+                && (!backup.market_folders.is_empty()
+                    || !backup.market_folder_memberships.is_empty()))
+            || (backup.schema_version < 9 && !backup.archived_market_favorites.is_empty())
+            || (backup.schema_version < 10 && !backup.market_favorite_tags.is_empty())
+            || (backup.schema_version < 11 && !backup.market_favorite_notes.is_empty())
             || backup.favorites.len() > MAX_BACKUP_FAVORITES
         {
             return Err("Unsupported equipment backup".into());
         }
+        let market_folders = validate_market_metadata(
+            backup.market_folders,
+            &backup.market_folder_memberships,
+            &backup.archived_market_favorites,
+            &backup.market_favorite_tags,
+            &backup.market_favorite_notes,
+            &backup.favorites,
+        )?;
         let mut seen = HashSet::new();
         for source in &backup.favorites {
             if source.source_url != source.backup_url()?
@@ -475,14 +1337,63 @@ impl EquipmentRepository {
                 }
             }
         }
-        Ok(backup.favorites)
+        let custom_folders = local_equipment::validate_folders(backup.custom_folders)?;
+        let build_folders = local_equipment::validate_folders(backup.build_folders)?;
+        local_equipment::validate_build_metadata(
+            &backup.build_equipment,
+            &backup.build_equipment_tags,
+            &backup.build_equipment_notes,
+            &backup.archived_build_equipment,
+        )?;
+        let custom = local_equipment::validate_backup(
+            backup.custom,
+            &custom_folders,
+            false,
+            &self.repo,
+            &self.runtime,
+        )?;
+        let build_equipment = local_equipment::validate_backup(
+            backup.build_equipment,
+            &build_folders,
+            true,
+            &self.repo,
+            &self.runtime,
+        )?;
+        Ok(PreparedEquipment {
+            favorites: backup.favorites,
+            custom,
+            build_equipment,
+            build_equipment_tags: backup.build_equipment_tags,
+            build_equipment_notes: backup.build_equipment_notes,
+            archived_build_equipment: backup.archived_build_equipment,
+            custom_folders,
+            build_folders,
+            market_folders,
+            market_folder_memberships: backup.market_folder_memberships,
+            archived_market_favorites: backup.archived_market_favorites,
+            market_favorite_tags: backup.market_favorite_tags,
+            market_favorite_notes: backup.market_favorite_notes,
+            ..Default::default()
+        })
     }
 
     pub fn merge_backup(
         &self,
         state: &mut ProfileState,
-        incoming: Vec<MarketSource>,
-    ) -> Result<usize, String> {
+        incoming: &mut PreparedEquipment,
+    ) -> Result<(usize, local_equipment::FolderMerge), String> {
+        let mut folder_counts = local_equipment::FolderMerge::default();
+        for (realm, folders) in std::mem::take(&mut incoming.market_folders) {
+            let counts = local_equipment::merge_folders(
+                state.market_folders.entry(realm).or_default(),
+                folders,
+            )?;
+            folder_counts.added += counts.added;
+            folder_counts.kept += counts.kept;
+        }
+        if incoming.favorites.is_empty() {
+            return Ok((0, folder_counts));
+        }
         let mut keys = HashSet::new();
         for realm in [Realm::Cn, Realm::Global] {
             keys.extend(
@@ -493,35 +1404,83 @@ impl EquipmentRepository {
             );
         }
         let count = state.market_favorites.len();
-        for source in incoming {
+        for source in std::mem::take(&mut incoming.favorites) {
             if keys.insert((source.realm.clone(), source.listing_id.clone())) {
+                let folder_id = incoming
+                    .market_folder_memberships
+                    .get(&source.realm)
+                    .and_then(|entries| entries.get(&source.listing_id));
+                set_market_folder(
+                    &mut state.market_folder_memberships,
+                    &source.realm,
+                    &source.listing_id,
+                    folder_id.map(String::as_str),
+                );
+                let is_archived = incoming
+                    .archived_market_favorites
+                    .get(&source.realm)
+                    .is_some_and(|ids| ids.contains(&source.listing_id));
+                set_market_archive(state, &source.realm, &source.listing_id, is_archived);
+                let tags = incoming
+                    .market_favorite_tags
+                    .get_mut(&source.realm)
+                    .and_then(|entries| entries.remove(&source.listing_id))
+                    .unwrap_or_default();
+                set_market_tags(state, &source.realm, &source.listing_id, tags);
+                let note = incoming
+                    .market_favorite_notes
+                    .get_mut(&source.realm)
+                    .and_then(|entries| entries.remove(&source.listing_id))
+                    .unwrap_or_default();
+                set_market_note(state, &source.realm, &source.listing_id, note);
                 state.market_favorites.push(source);
             }
         }
         if keys.len() > MAX_BACKUP_FAVORITES {
             return Err("The merged equipment library exceeds the supported size".into());
         }
-        Ok(state.market_favorites.len() - count)
+        Ok((state.market_favorites.len() - count, folder_counts))
     }
 
-    pub fn list_market_sources(&self, realm: Realm) -> Result<Vec<FavoriteSummary>, ()> {
-        let mut sources = self.sources(&self.profile.read().map_err(|_| ())?, realm)?;
+    pub fn favorite_library(&self, realm: Realm) -> Result<FavoriteLibrary, ()> {
+        let mut state = self.profile.read().map_err(|_| ())?;
+        let mut sources = self.sources(&state, realm)?;
         sources.sort_unstable_by(|left, right| {
             right
                 .captured_at_ms
                 .cmp(&left.captured_at_ms)
                 .then_with(|| left.listing_id.cmp(&right.listing_id))
         });
-        Ok(sources
+        let mut folders = state.market_folders.remove(&realm).unwrap_or_default();
+        folders.sort_by(local_equipment::folder_order);
+        let folder_ids: HashSet<_> = folders.iter().map(LocalFolder::id).collect();
+        let memberships = state.market_folder_memberships.get(realm.profile());
+        let archived = state.archived_market_favorites.get(realm.profile());
+        let tags = state.market_favorite_tags.get(realm.profile());
+        let items = sources
             .into_iter()
             .map(|source| FavoriteSummary {
+                archived: archived.is_some_and(|ids| ids.contains(&source.listing_id)),
+                tags: tags
+                    .and_then(|entries| entries.get(&source.listing_id))
+                    .cloned()
+                    .unwrap_or_default(),
+                folder_id: memberships
+                    .and_then(|entries| entries.get(&source.listing_id))
+                    .filter(|id| folder_ids.contains(id.as_str()))
+                    .cloned(),
                 listing_id: source.listing_id,
                 name: source.snapshot.name,
                 base_type: source.snapshot.base_type,
                 price: source.snapshot.price,
                 normalized: source.item.is_some(),
             })
-            .collect())
+            .collect();
+        Ok(FavoriteLibrary {
+            realm: realm.profile(),
+            items,
+            folders,
+        })
     }
 }
 
@@ -529,6 +1488,589 @@ impl EquipmentRepository {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn market_archive_is_scoped_and_does_not_move_or_rewrite_favorites() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let profile = Arc::new(Profile::new(root));
+        let repository = EquipmentRepository::new(
+            root.join("equipment"),
+            profile.clone(),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let id = "shared-listing";
+        let source = |realm: Realm| {
+            serde_json::from_value::<MarketSource>(json!({
+            "schemaVersion":1, "kind":"market-favorite", "resolution":"unresolved", "realm":realm,
+            "listingId":id, "queryId":"query", "leagueId":"Fixture", "capturedAtMs":1,
+            "sourceUrl":Routes::new(realm, None).result_url("Fixture", "query").to_string(),
+            "snapshot":{"id":id,"itemLeague":"Fixture","name":realm.profile(),"baseType":"Gold Ring","rarity":"Rare",
+                "implicitMods":[],"explicitMods":[]},
+        })).unwrap()
+        };
+        let legacy_path = repository.source_path(Realm::Cn, id);
+        source(Realm::Cn).write(&legacy_path).unwrap();
+        let legacy = fs::read(&legacy_path).unwrap();
+        let legacy_time = fs::metadata(&legacy_path).unwrap().modified().unwrap();
+        profile
+            .update(|state| {
+                state.market_favorites.push(source(Realm::Global));
+                state.market_folders = serde_json::from_value(json!({
+                    "cn":[{"id":"rings","name":"China rings","sortOrder":0}],
+                    "global":[{"id":"rings","name":"Global rings","sortOrder":0}],
+                }))
+                .unwrap();
+                set_market_folder(
+                    &mut state.market_folder_memberships,
+                    "cn",
+                    id,
+                    Some("rings"),
+                );
+                set_market_folder(
+                    &mut state.market_folder_memberships,
+                    "global",
+                    id,
+                    Some("rings"),
+                );
+                Ok(())
+            })
+            .unwrap();
+
+        let file = root.join("build-library.v1.json");
+        let before = fs::read(&file).unwrap();
+        let mtime = || fs::metadata(&file).unwrap().modified().unwrap();
+        let before_time = mtime();
+        let archive = |realm, archived| json!({"realm":realm, "listingId":id, "archived":archived});
+        let invalid = [
+            archive("other", true),
+            json!({"realm":"cn", "listingId":id, "archived":"true"}),
+            json!({"realm":"cn", "listingId":"missing-item", "archived":true}),
+        ];
+        for args in invalid {
+            assert!(repository.set_favorite_archived(&args).is_err());
+        }
+        repository
+            .set_favorite_archived(&archive("cn", false))
+            .unwrap();
+        assert_eq!(fs::read(&file).unwrap(), before);
+        assert_eq!(mtime(), before_time);
+        let backup = || {
+            serde_json::to_value(
+                repository
+                    .backup(&profile.read().unwrap())
+                    .unwrap()
+                    .unwrap(),
+            )
+            .unwrap()
+        };
+        let mut backup_expected = backup();
+        assert_eq!(backup_expected["schemaVersion"], 8);
+
+        assert_eq!(
+            repository
+                .set_favorite_archived(&archive("cn", true))
+                .unwrap(),
+            true
+        );
+        let mut expected: Value = serde_json::from_slice(&before).unwrap();
+        expected["archivedMarketFavorites"] = json!({"cn":[id]});
+        let saved = fs::read(&file).unwrap();
+        let saved_time = mtime();
+        assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
+        backup_expected["schemaVersion"] = json!(9);
+        backup_expected["archivedMarketFavorites"] = json!({"cn":[id]});
+        assert_eq!(backup(), backup_expected);
+        repository
+            .set_favorite_archived(&archive("cn", true))
+            .unwrap();
+        assert_eq!(fs::read(&file).unwrap(), saved);
+        assert_eq!(mtime(), saved_time);
+
+        let reopened = EquipmentRepository::new(
+            root.join("equipment"),
+            Arc::new(Profile::new(root)),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let cn = reopened.favorite_library(Realm::Cn).unwrap();
+        assert!(cn.items[0].archived);
+        assert_eq!(cn.items[0].folder_id.as_deref(), Some("rings"));
+        assert_eq!(reopened.saved_market_ids(Realm::Cn, &[id.into()]), [id]);
+        assert!(!reopened.favorite_library(Realm::Global).unwrap().items[0].archived);
+        reopened
+            .set_favorite_archived(&archive("global", true))
+            .unwrap();
+        assert_eq!(
+            reopened
+                .set_favorite_archived(&archive("cn", false))
+                .unwrap(),
+            false
+        );
+        assert!(!reopened.favorite_library(Realm::Cn).unwrap().items[0].archived);
+        assert!(reopened.favorite_library(Realm::Global).unwrap().items[0].archived);
+        assert_eq!(fs::read(&legacy_path).unwrap(), legacy);
+        assert_eq!(
+            fs::metadata(&legacy_path).unwrap().modified().unwrap(),
+            legacy_time
+        );
+        reopened
+            .delete_favorite(&json!({"realm":"global", "listingId":id}))
+            .unwrap();
+        assert!(profile.read().unwrap().archived_market_favorites.is_empty());
+    }
+
+    #[test]
+    fn deleting_a_favorite_removes_its_membership_and_suppresses_legacy_fallback() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let profile = Arc::new(Profile::new(root));
+        let path = root.join("build-library.v1.json");
+        let equipment = root.join("equipment");
+        let repository = EquipmentRepository::new(
+            equipment.clone(),
+            profile.clone(),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let id = "shared-listing";
+        let source = |realm: Realm| {
+            serde_json::from_value::<MarketSource>(json!({
+            "schemaVersion":1, "kind":"market-favorite", "resolution":"unresolved", "realm":realm,
+            "listingId":id, "queryId":"query", "leagueId":"Fixture", "capturedAtMs":1,
+            "sourceUrl":Routes::new(realm, None).result_url("Fixture", "query").to_string(),
+            "snapshot":{"id":id,"itemLeague":"Fixture","name":realm.profile(),"baseType":"Gold Ring","rarity":"Rare",
+                "implicitMods":[],"explicitMods":[]},
+        })).unwrap()
+        };
+        let cn = source(Realm::Cn);
+        let legacy = repository.source_path(Realm::Cn, id);
+        cn.write(&legacy).unwrap();
+        profile
+            .update(|state| {
+                state.market_favorites.push(source(Realm::Global));
+                state.market_folders = serde_json::from_value(json!({
+                    "cn":[{"id":"rings","name":"China rings","sortOrder":0}],
+                    "global":[{"id":"rings","name":"Global rings","sortOrder":0}],
+                }))
+                .unwrap();
+                set_market_folder(
+                    &mut state.market_folder_memberships,
+                    "cn",
+                    id,
+                    Some("rings"),
+                );
+                set_market_folder(
+                    &mut state.market_folder_memberships,
+                    "global",
+                    id,
+                    Some("rings"),
+                );
+                Ok(())
+            })
+            .unwrap();
+        for (realm, tag) in [("cn", "China tag"), ("global", "Global tag")] {
+            repository
+                .save_favorite_tags(&json!({"realm":realm,"listingId":id,"tags":[tag]}))
+                .unwrap();
+            repository
+                .save_favorite_note(&json!({"realm":realm,"listingId":id,"note":realm}))
+                .unwrap();
+        }
+        let original = fs::read(&path).unwrap();
+        let original_backup = repository
+            .backup(&profile.read().unwrap())
+            .unwrap()
+            .unwrap();
+        let delete = json!({"realm":"cn", "listingId":id});
+        for invalid in [
+            json!({"realm":"other", "listingId":id}),
+            json!({"realm":"cn", "listingId":"other-listing"}),
+        ] {
+            assert!(repository.delete_favorite(&invalid).is_err());
+        }
+        assert_eq!(fs::read(&path).unwrap(), original);
+        repository.delete_favorite(&delete).unwrap();
+        assert!(!legacy.exists());
+        let mut expected: Value = serde_json::from_slice(&original).unwrap();
+        expected["marketFolderMemberships"]
+            .as_object_mut()
+            .unwrap()
+            .remove("cn");
+        expected["deletedLegacyMarketFavorites"] = json!({"cn":[id]});
+        expected["marketFavoriteTags"] = json!({"global":{(id):["Global tag"]}});
+        expected["marketFavoriteNotes"] = json!({"global":{(id):"global"}});
+        let saved = fs::read(&path).unwrap();
+        assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
+
+        // Simulate leftover legacy bytes after a crash or a blocked filesystem cleanup.
+        cn.write(&legacy).unwrap();
+        let reopened = EquipmentRepository::new(
+            equipment,
+            Arc::new(Profile::new(root)),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        assert!(
+            reopened
+                .favorite_library(Realm::Cn)
+                .unwrap()
+                .items
+                .is_empty()
+        );
+        assert!(reopened.read_source(Realm::Cn, id).is_err());
+        assert!(reopened.favorite_note(&delete).is_err());
+        assert!(
+            reopened
+                .save_favorite_note(&json!({"realm":"cn","listingId":id,"note":"Orphan note"}))
+                .is_err()
+        );
+        assert_eq!(
+            reopened
+                .favorite_note(&json!({"realm":"global","listingId":id}))
+                .unwrap(),
+            "global"
+        );
+        assert!(
+            reopened
+                .save_favorite_tags(&json!({"realm":"cn","listingId":id,"tags":["Orphan tag"]}))
+                .is_err()
+        );
+        assert!(
+            reopened
+                .saved_market_ids(Realm::Cn, &[id.into()])
+                .is_empty()
+        );
+        assert_eq!(
+            reopened.favorite_library(Realm::Global).unwrap().items[0]
+                .folder_id
+                .as_deref(),
+            Some("rings")
+        );
+        let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+        assert!(reopened.delete_favorite(&delete).is_err());
+        assert_eq!(fs::read(&path).unwrap(), saved);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), mtime);
+        let exported = reopened.backup(&profile.read().unwrap()).unwrap().unwrap();
+        assert_eq!(exported.favorites.len(), 1);
+        assert_eq!(exported.favorites[0].realm, "global");
+        assert_eq!(exported.schema_version, 11);
+        assert_eq!(
+            json!(exported.market_favorite_notes),
+            json!({"global":{(id):"global"}})
+        );
+        assert_eq!(
+            json!(exported.market_favorite_tags),
+            json!({"global":{(id):["Global tag"]}})
+        );
+
+        let listing = ListingRef {
+            position: Some(1),
+            realm: "cn".into(),
+            query_id: cn.query_id.clone(),
+            listing_id: id.into(),
+        };
+        reopened
+            .save_market_source(
+                Realm::Cn,
+                cn.league_id.clone(),
+                listing,
+                cn.source_url.clone(),
+                cn.snapshot.clone(),
+            )
+            .unwrap();
+        let added = reopened
+            .favorite_library(Realm::Cn)
+            .unwrap()
+            .items
+            .pop()
+            .unwrap();
+        assert_eq!(added.listing_id, id);
+        assert!(added.folder_id.is_none());
+        assert!(added.tags.is_empty());
+        reopened.delete_favorite(&delete).unwrap();
+        assert!(!legacy.exists());
+
+        let mut restored = reopened
+            .prepare_restore(EquipmentRestore::Nsh(original_backup))
+            .unwrap();
+        profile
+            .update(|state| reopened.merge_backup(state, &mut restored))
+            .unwrap();
+        assert_eq!(reopened.favorite_note(&delete).unwrap(), "cn");
+        assert_eq!(
+            reopened.favorite_library(Realm::Cn).unwrap().items[0]
+                .folder_id
+                .as_deref(),
+            Some("rings")
+        );
+        reopened
+            .delete_favorite(&json!({"realm":"global","listingId":id}))
+            .unwrap();
+        assert!(
+            reopened
+                .favorite_library(Realm::Global)
+                .unwrap()
+                .items
+                .is_empty()
+        );
+        assert_eq!(
+            reopened.favorite_library(Realm::Cn).unwrap().items[0].listing_id,
+            id
+        );
+        assert_eq!(
+            reopened.favorite_library(Realm::Cn).unwrap().items[0].tags,
+            ["China tag"]
+        );
+    }
+
+    #[test]
+    fn market_folder_backup_keeps_local_folders_and_memberships_on_conflict() {
+        let root = tempfile::tempdir().unwrap();
+        let profile = Arc::new(Profile::new(root.path()));
+        let repo = EquipmentRepository::new(
+            root.path().join("equipment"),
+            profile.clone(),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let source = |realm: Realm, name| {
+            json!({
+                "schemaVersion":1, "kind":"market-favorite", "resolution":"unresolved", "realm":realm,
+                "listingId":"shared-id", "queryId":"query", "leagueId":"Fixture",
+                "sourceUrl":Routes::new(realm, None).result_url("Fixture", "query").to_string(), "capturedAtMs":1,
+                "snapshot":{"id":"shared-id","itemLeague":"Fixture","name":name,"baseType":"Gold Ring","rarity":"Rare",
+                    "implicitMods":[],"explicitMods":[]},
+            })
+        };
+        let folder = |id, name, rank| json!({"id":id, "name":name, "sortOrder":rank});
+        let local_folders = json!([
+            folder("shared", "Local name", 0),
+            folder("local-only", "Local destination", 1)
+        ]);
+        profile
+            .update(|state| {
+                state.market_folders =
+                    serde_json::from_value(json!({"global":local_folders})).unwrap();
+                Ok(())
+            })
+            .unwrap();
+        let folders_only =
+            serde_json::to_value(repo.backup(&profile.read().unwrap()).unwrap()).unwrap();
+        assert_eq!(folders_only["schemaVersion"], 8);
+        assert_eq!(folders_only["favorites"], json!([]));
+        assert!(
+            repo.prepare_restore(serde_json::from_value(folders_only).unwrap())
+                .is_ok()
+        );
+
+        profile
+            .update(|state| {
+                state
+                    .market_favorites
+                    .push(serde_json::from_value(source(Realm::Global, "Local item")).unwrap());
+                set_market_folder(
+                    &mut state.market_folder_memberships,
+                    "global",
+                    "shared-id",
+                    Some("local-only"),
+                );
+                Ok(())
+            })
+            .unwrap();
+        let payload = json!({
+            "format":FULL_BACKUP_FORMAT, "schemaVersion":8,
+            "favorites":[source(Realm::Global, "Incoming Global"), source(Realm::Cn, "Incoming China")],
+            "marketFolders":{"global":[folder("shared", "Incoming name", 0)],"cn":[folder("shared", "China folder", 0)]},
+            "marketFolderMemberships":{"global":{"shared-id":"shared"},"cn":{"shared-id":"shared"}},
+        });
+        let mut older = payload.clone();
+        older["schemaVersion"] = json!(7);
+        assert!(
+            repo.prepare_restore(serde_json::from_value(older).unwrap())
+                .is_err()
+        );
+        let import = || {
+            let mut backup = repo
+                .prepare_restore(serde_json::from_value(payload.clone()).unwrap())
+                .unwrap();
+            profile
+                .update(|state| repo.merge_backup(state, &mut backup))
+                .unwrap()
+        };
+        let (added, folders) = import();
+        assert_eq!((added, folders.added, folders.kept), (1, 1, 1));
+        let global = repo.favorite_library(Realm::Global).unwrap();
+        assert_eq!(global.items[0].name, "Local item");
+        assert_eq!(global.items[0].folder_id.as_deref(), Some("local-only"));
+        assert_eq!(json!(global.folders), local_folders);
+        let cn = repo.favorite_library(Realm::Cn).unwrap();
+        assert_eq!(cn.items[0].folder_id.as_deref(), Some("shared"));
+        assert_eq!(json!(cn.folders), payload["marketFolders"]["cn"]);
+
+        let path = root.path().join("build-library.v1.json");
+        let before = fs::read(&path).unwrap();
+        let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+        let (added, folders) = import();
+        assert_eq!((added, folders.added, folders.kept), (0, 0, 2));
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), mtime);
+    }
+
+    #[test]
+    fn archive_backup_import_validates_its_realm_and_keeps_local_status_on_conflict() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let profile = Arc::new(Profile::new(root));
+        let repository = EquipmentRepository::new(
+            root.join("equipment"),
+            profile.clone(),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let id = "fixture-id";
+        let payload = json!({"format":FULL_BACKUP_FORMAT,"schemaVersion":9,
+            "favorites":[{"schemaVersion":1,"kind":"market-favorite","resolution":"unresolved","realm":"cn",
+                "listingId":id,"queryId":"query","leagueId":"Fixture","capturedAtMs":1,
+                "sourceUrl":Routes::new(Realm::Cn, None).result_url("Fixture", "query").to_string(),
+                "snapshot":{"id":id,"itemLeague":"Fixture","name":"Fixture ring","baseType":"Gold Ring","rarity":"Rare",
+                    "itemLevel":null,"implicitMods":[],"explicitMods":[],"price":null}}], "archivedMarketFavorites":{"cn":[id]}});
+        let prepare = |value| repository.prepare_restore(serde_json::from_value(value).unwrap());
+        let mut wrong_realm = payload.clone();
+        wrong_realm["archivedMarketFavorites"] = json!({"global":[id]});
+        assert!(prepare(wrong_realm).is_err());
+        let mut wrong_version = payload.clone();
+        wrong_version["schemaVersion"] = json!(8);
+        assert!(prepare(wrong_version).is_err());
+
+        let restore = || {
+            let mut prepared = prepare(payload.clone()).unwrap();
+            profile
+                .update(|state| repository.merge_backup(state, &mut prepared))
+                .unwrap()
+                .0
+        };
+        assert_eq!(restore(), 1);
+        assert!(repository.favorite_library(Realm::Cn).unwrap().items[0].archived);
+        assert_eq!(
+            serde_json::to_value(
+                repository
+                    .backup(&profile.read().unwrap())
+                    .unwrap()
+                    .unwrap()
+            )
+            .unwrap(),
+            payload
+        );
+
+        repository
+            .set_favorite_archived(&json!({"realm":"cn","listingId":id,"archived":false}))
+            .unwrap();
+        let path = root.join("build-library.v1.json");
+        let before = fs::read(&path).unwrap();
+        let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+        assert_eq!(restore(), 0);
+        assert!(!repository.favorite_library(Realm::Cn).unwrap().items[0].archived);
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), mtime);
+        assert_eq!(
+            repository
+                .backup(&profile.read().unwrap())
+                .unwrap()
+                .unwrap()
+                .schema_version,
+            1
+        );
+    }
+
+    #[test]
+    fn favorite_moves_are_atomic_and_scoped_by_source_and_destination_realm() {
+        let root = tempfile::tempdir().unwrap();
+        let profile = Arc::new(Profile::new(root.path()));
+        let path = root.path().join("build-library.v1.json");
+        let repository = EquipmentRepository::new(
+            root.path().join("equipment"),
+            profile.clone(),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
+        );
+        let source = |realm: Realm, id| {
+            serde_json::from_value::<MarketSource>(json!({
+            "schemaVersion":1, "kind":"market-favorite", "resolution":"unresolved", "realm":realm,
+            "listingId":id, "queryId":"query", "leagueId":"Fixture", "sourceUrl":"https://example.test/", "capturedAtMs":1,
+            "snapshot":{"id":id,"itemLeague":"Fixture","name":"Fixture ring","baseType":"Gold Ring","rarity":"Rare",
+                "implicitMods":[],"explicitMods":[]},
+        })).unwrap()
+        };
+        let legacy_path = repository.source_path(Realm::Global, "shared-id");
+        source(Realm::Global, "shared-id")
+            .write(&legacy_path)
+            .unwrap();
+        let legacy = fs::read(&legacy_path).unwrap();
+        profile.update(|state| {
+            state.market_favorites = vec![source(Realm::Cn, "shared-id"), source(Realm::Cn, "cn-only-item")];
+            state.market_folders = serde_json::from_value(json!({
+                "cn":[{"id":"shared","name":"China","sortOrder":0},{"id":"cn-only","name":"China only","sortOrder":1}],
+                "global":[{"id":"shared","name":"Global","sortOrder":0}],
+            })).unwrap();
+            Ok(())
+        }).unwrap();
+        let original = fs::read(&path).unwrap();
+        let request = |id, realm, target_realm, folder_id: Value| {
+            json!({
+                "listingId":id, "realm":realm, "target":{"realm":target_realm,"folderId":folder_id},
+            })
+        };
+        let mtime = || fs::metadata(&path).unwrap().modified().unwrap();
+        let original_mtime = mtime();
+        for args in [
+            request("shared-id", "global", "cn", json!("shared")),
+            request("shared-id", "global", "cn", Value::Null),
+            request("shared-id", "global", "global", json!("cn-only")),
+            request("cn-only-item", "global", "global", json!("shared")),
+            json!({"listingId":"shared-id","realm":"global","target":{"realm":"global"}}),
+        ] {
+            assert!(repository.move_favorite(&args).is_err(), "{args}");
+        }
+        assert_eq!(fs::read(&path).unwrap(), original);
+        assert_eq!(mtime(), original_mtime);
+
+        let change = request("shared-id", "global", "global", json!("shared"));
+        assert_eq!(repository.move_favorite(&change).unwrap(), "shared");
+        assert_eq!(
+            repository.favorite_library(Realm::Global).unwrap().items[0]
+                .folder_id
+                .as_deref(),
+            Some("shared")
+        );
+        assert!(
+            repository
+                .favorite_library(Realm::Cn)
+                .unwrap()
+                .items
+                .iter()
+                .all(|item| item.folder_id.is_none())
+        );
+        let saved = fs::read(&path).unwrap();
+        let saved_mtime = mtime();
+        repository.move_favorite(&change).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), saved);
+        assert_eq!(mtime(), saved_mtime);
+
+        repository
+            .move_favorite(&request("shared-id", "cn", "cn", json!("cn-only")))
+            .unwrap();
+        let root_move = request("shared-id", "global", "global", Value::Null);
+        assert_eq!(repository.move_favorite(&root_move).unwrap(), Value::Null);
+        let mut expected: Value = serde_json::from_slice(&original).unwrap();
+        expected["marketFolderMemberships"] = json!({"cn":{"shared-id":"cn-only"}});
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap(),
+            expected
+        );
+        assert_eq!(fs::read(&legacy_path).unwrap(), legacy);
+    }
 
     #[test]
     fn favorite_write_rejects_foreign_realm_and_mismatched_fetch_id() {
@@ -603,7 +2145,7 @@ mod tests {
             Arc::new(Mutex::new(None)),
         );
         for realm in [Realm::Cn, Realm::Global] {
-            let items = reopened.list_market_sources(realm).unwrap();
+            let items = reopened.favorite_library(realm).unwrap().items;
             assert_eq!(items.len(), 1);
             assert_eq!(items[0].listing_id, "listing-id");
         }

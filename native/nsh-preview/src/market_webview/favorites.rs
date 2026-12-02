@@ -144,11 +144,8 @@ impl Market {
     }
 
     pub(super) fn list_favorites(&self) {
-        match self.equipment.list_market_sources(self.realm) {
-            Ok(items) => self.context.emit(
-                "favorites",
-                json!({"realm":self.realm.profile(),"items":items}),
-            ),
+        match self.equipment.favorite_library(self.realm) {
+            Ok(library) => self.context.emit("favorites", json!(library)),
             Err(()) => self.say("favorite-read-failed"),
         }
     }

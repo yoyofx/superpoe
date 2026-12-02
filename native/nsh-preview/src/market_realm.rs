@@ -2,7 +2,8 @@
 use url::Url;
 
 #[cfg(feature = "market")]
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Realm {
     Cn,
     Global,

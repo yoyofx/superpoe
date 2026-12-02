@@ -101,7 +101,7 @@ struct Popup {
 struct State {
     context: ComponentContext,
     realm: Realm,
-    searches: Rc<SearchStore>,
+    searches: Arc<SearchStore>,
     routes: Routes,
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
@@ -464,7 +464,7 @@ impl Pane {
     pub fn new(
         context: ComponentContext,
         realm: Realm,
-        searches: Rc<SearchStore>,
+        searches: Arc<SearchStore>,
         equipment: Arc<EquipmentRepository>,
         price_check: Arc<PriceCheck>,
         live_targets: Arc<LiveTargetStore>,

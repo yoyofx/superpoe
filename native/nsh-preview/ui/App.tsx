@@ -1,3 +1,5 @@
+import { LocalEquipmentPage } from './LocalEquipmentPage'
+import { applyEquipmentTrial, type EquipmentTrialTarget } from './equipmentTrial'
 import { currentTradeQuote, tradeEvidence, type TradeEvidence } from './agentTrade'
 import type { Poe2dbImportResponse } from '@/engine/poe2dbImport'
 import type { PoeNinjaImportResponse } from '@/engine/poeNinjaImport'
@@ -26,7 +28,7 @@ import { createMarketOpportunities } from './MarketOpportunityWindow'
 import { ReferencePage } from './ReferencePage'
 import { TreePage } from './TreePage'
 import { openTimerWindow, type TimerMode } from './TimerWindow'
-import { ConfigEditor, EquipmentEditor, SkillEditor, type Translate } from './editors'
+import { ConfigEditor, EquipmentEditor, SkillEditor, type FavoriteSlotSelection, type Translate } from './editors'
 import { fromLibrary, fromPobCode, fromRemotePob, fromSpoe, serializeBuild, type LibraryEntry, type OpenBuild } from './builds'
 import { exportBuildBackup, readBuildBackup, type BuildBackupRestore, type BuildBackupSnapshot, type PreviewSettings } from './buildBackup'
 
@@ -59,7 +61,7 @@ function App() {
   const ninjaUrl = signal('')
   const wegameUrl = signal('')
   const page = signal<Page>('equipment')
-  const workspace = signal<'build' | 'market' | 'reference' | 'currency'>('build')
+  const workspace = signal<'build' | 'market' | 'reference' | 'currency' | 'customEquipment' | 'buildEquipment'>('build')
   const marketLiveRunning = signal(false)
   const marketRealm = signal<MarketRealm>('global')
   const marketQuote = signal<TradeEvidence | undefined>(undefined)
@@ -283,10 +285,11 @@ function App() {
   }
 
   function open(id: string) {
-    if (id === current()?.session.buildId) return
+    if (id === current()?.session.buildId) { workspace.set('build'); return }
     safeTransition(() => void fileAction(async () => {
       const record = await host.call('build.open', { id }) as SuperPoeBuildRecord & { fileRevision: number }
       activate(fromLibrary(record), true)
+      workspace.set('build')
     }))
   }
 
@@ -347,7 +350,11 @@ function App() {
     pendingBackup.set(null)
     void fileAction(async () => {
       const { skippedElectronEquipment, skippedElectronMonitoring, ...data } = backup
-      let result: { addedBuilds: number; addedEquipment: number; keptEquipment: number; addedLiveTargets: number; keptLiveTargets: number }
+      let result: { addedBuilds: number; addedEquipment: number; keptEquipment: number; addedBuildEquipment: number; keptBuildEquipment: number;
+        addedMarketFolders: number; keptMarketFolders: number;
+        addedMarketSearches: number; keptMarketSearches: number; skippedMarketSearches: number;
+        addedBuildFolders: number; keptBuildFolders: number; skippedBuildFolders: number; resetBuildFolderMemberships: number;
+        addedCustomEquipment: number; keptCustomEquipment: number; addedCustomFolders: number; keptCustomFolders: number; skippedCustomFolders: number; resetCustomFolderMemberships: number; skippedEquipment: number; omittedEquipmentMetadata: boolean; addedLiveTargets: number; keptLiveTargets: number }
       try { result = await host.call('backup.restore', data, { timeout: 0 }) as typeof result }
       catch { backupRejected(); return }
       workspace.set('build')
@@ -355,7 +362,10 @@ function App() {
       const saved = await host.call('settings.read') as PreviewSettings
       settings.set(saved)
       if (backup.settings.defaultRealm !== undefined) selectMarketRealm(saved.defaultRealm)
-      const { addedBuilds: added, addedEquipment, keptEquipment, addedLiveTargets, keptLiveTargets } = result
+      const { addedBuilds: added, addedEquipment, keptEquipment, addedMarketFolders, keptMarketFolders, addedBuildEquipment, keptBuildEquipment,
+        addedMarketSearches, keptMarketSearches, skippedMarketSearches,
+        addedBuildFolders, keptBuildFolders, skippedBuildFolders, resetBuildFolderMemberships,
+        addedCustomEquipment, keptCustomEquipment, addedCustomFolders, keptCustomFolders, skippedCustomFolders, resetCustomFolderMemberships, skippedEquipment, omittedEquipmentMetadata, addedLiveTargets, keptLiveTargets } = result
       const kept = backup.builds.length - added
       const builds = t(
         `Restored ${added} builds; kept ${kept} existing.`, `恢复 ${added} 份构筑，保留 ${kept} 份同 ID 的现有构筑。`,
@@ -369,14 +379,94 @@ function App() {
         `Live targets: restored ${addedLiveTargets} paused; kept ${keptLiveTargets}.`, `实时监控：恢复 ${addedLiveTargets} 个停用目标，保留 ${keptLiveTargets} 个。`,
         `即時監控：還原 ${addedLiveTargets} 個停用目標，保留 ${keptLiveTargets} 個。`, `실시간 목표: 일시 정지로 ${addedLiveTargets}개 복원, ${keptLiveTargets}개 유지.`,
       )
+      const marketFolders = addedMarketFolders + keptMarketFolders === 0 ? '' : ' ' + t(
+        `Market folders: restored ${addedMarketFolders}; kept ${keptMarketFolders}.`, `集市目录：恢复 ${addedMarketFolders} 个，保留 ${keptMarketFolders} 个。`,
+        `市集目錄：還原 ${addedMarketFolders} 個，保留 ${keptMarketFolders} 個。`, `거래소 폴더: ${addedMarketFolders}개 복원, ${keptMarketFolders}개 유지.`,
+      )
+      const marketSearches = addedMarketSearches + keptMarketSearches + skippedMarketSearches === 0 ? '' : ' ' + t(
+        `Market searches: restored ${addedMarketSearches}; kept ${keptMarketSearches}; skipped ${skippedMarketSearches}.`,
+        `集市搜索：恢复 ${addedMarketSearches} 条，保留 ${keptMarketSearches} 条，跳过 ${skippedMarketSearches} 条。`,
+        `市集搜尋：還原 ${addedMarketSearches} 筆，保留 ${keptMarketSearches} 筆，略過 ${skippedMarketSearches} 筆。`,
+        `거래소 검색: ${addedMarketSearches}개 복원, ${keptMarketSearches}개 유지, ${skippedMarketSearches}개 건너뜀.`,
+      )
       const skippedMonitoring = skippedElectronMonitoring ? ' ' + t('Electron Live targets were not imported.', '未导入 Electron 实时监控目标。', '未匯入 Electron 即時監控目標。', 'Electron 실시간 목표를 가져오지 않았습니다.') : ''
       const skipped = skippedElectronEquipment ? ' ' + t('Electron equipment was not imported.', '未导入 Electron 装备。', '未匯入 Electron 裝備。', 'Electron 장비는 가져오지 않았습니다.') : ''
-      message.set(builds + equipment + targets + skipped + skippedMonitoring)
+      const buildEquipment = addedBuildEquipment + keptBuildEquipment === 0 ? '' : ' ' + t(
+        `Build equipment: restored ${addedBuildEquipment}; kept ${keptBuildEquipment}.`,
+        `构筑装备：恢复 ${addedBuildEquipment} 条，保留 ${keptBuildEquipment} 条。`,
+        `構築裝備：還原 ${addedBuildEquipment} 筆，保留 ${keptBuildEquipment} 筆。`,
+        `빌드 장비: ${addedBuildEquipment}개 복원, ${keptBuildEquipment}개 유지.`,
+      )
+      const buildFolders = addedBuildFolders + keptBuildFolders + skippedBuildFolders === 0 ? '' : ' ' + t(
+        `Build folders: restored ${addedBuildFolders}; kept ${keptBuildFolders}; skipped ${skippedBuildFolders}.`,
+        `构筑目录：恢复 ${addedBuildFolders} 个，保留 ${keptBuildFolders} 个，跳过 ${skippedBuildFolders} 个。`,
+        `構築目錄：還原 ${addedBuildFolders} 個，保留 ${keptBuildFolders} 個，略過 ${skippedBuildFolders} 個。`,
+        `빌드 폴더: ${addedBuildFolders}개 복원, ${keptBuildFolders}개 유지, ${skippedBuildFolders}개 건너뜀.`,
+      )
+      const resetBuildMemberships = resetBuildFolderMemberships === 0 ? '' : ' ' + t(
+        `Build equipment restored at the root due to unavailable folders: ${resetBuildFolderMemberships}.`,
+        `有 ${resetBuildFolderMemberships} 件构筑装备的目录不可用，已恢复到根目录。`,
+        `有 ${resetBuildFolderMemberships} 件構築裝備的目錄無法使用，已還原至根目錄。`,
+        `폴더가 없어 루트에 복원한 빌드 장비: ${resetBuildFolderMemberships}개.`,
+      )
+      const custom = addedCustomEquipment + keptCustomEquipment === 0 ? '' : ' ' + t(
+        `Custom equipment: restored ${addedCustomEquipment}; kept ${keptCustomEquipment}.`,
+        `自定义装备：恢复 ${addedCustomEquipment} 条，保留 ${keptCustomEquipment} 条。`,
+        `自訂裝備：還原 ${addedCustomEquipment} 筆，保留 ${keptCustomEquipment} 筆。`,
+        `사용자 지정 장비: ${addedCustomEquipment}개 복원, ${keptCustomEquipment}개 유지.`,
+      )
+      const folders = addedCustomFolders + keptCustomFolders + skippedCustomFolders === 0 ? '' : ' ' + t(
+        `Custom folders: restored ${addedCustomFolders}; kept ${keptCustomFolders}; skipped ${skippedCustomFolders}.`,
+        `自定义目录：恢复 ${addedCustomFolders} 个，保留 ${keptCustomFolders} 个，跳过 ${skippedCustomFolders} 个。`,
+        `自訂目錄：還原 ${addedCustomFolders} 個，保留 ${keptCustomFolders} 個，略過 ${skippedCustomFolders} 個。`,
+        `사용자 지정 폴더: ${addedCustomFolders}개 복원, ${keptCustomFolders}개 유지, ${skippedCustomFolders}개 건너뜀.`,
+      )
+      const resetMemberships = resetCustomFolderMemberships === 0 ? '' : ' ' + t(
+        `Restored ${resetCustomFolderMemberships} items at the root because their folders were unavailable.`,
+        `有 ${resetCustomFolderMemberships} 件装备的目录不可用，已恢复到根目录。`,
+        `有 ${resetCustomFolderMemberships} 件裝備的目錄無法使用，已還原至根目錄。`,
+        `폴더가 없어 장비 ${resetCustomFolderMemberships}개를 루트에 복원했습니다.`,
+      )
+      const skippedEntries = skippedEquipment === 0 ? '' : ' ' + t(
+        `Skipped ${skippedEquipment} unsupported equipment entries.`, `跳过 ${skippedEquipment} 条不受支持的装备记录。`,
+        `略過 ${skippedEquipment} 筆不支援的裝備記錄。`, `지원되지 않는 장비 ${skippedEquipment}개를 건너뛰었습니다.`,
+      )
+      const omittedMetadata = omittedEquipmentMetadata ? ' ' + t(
+        'Some equipment organization or source details were not imported.', '部分装备分类或来源详情未导入。',
+        '部分裝備分類或來源詳細資料未匯入。', '일부 장비 분류 또는 출처 세부 정보를 가져오지 않았습니다.',
+      ) : ''
+      message.set(builds + equipment + marketFolders + marketSearches + buildEquipment + buildFolders + resetBuildMemberships + custom + folders + resetMemberships + targets + skipped + skippedEntries + omittedMetadata + skippedMonitoring)
     })
   }
 
   function apply(command: PobBuildCommand): boolean {
     return commit((session) => session.apply(command), command.type === 'set-attribute-selector' && command.name === 'activeConfigSet')
+  }
+
+  function applyTrial(target: EquipmentTrialTarget): boolean {
+    if (workspace() !== 'buildEquipment' || marketBusy() || pendingBackup()) return false
+    if (!commit((session) => applyEquipmentTrial(session, target))) return false
+    page.set('equipment')
+    workspace.set('build')
+    message.set(t('Slot replaced. Save the build to keep the change.', '已替换槽位。请保存构筑以保留更改。',
+      '已替換欄位。請儲存構築以保留變更。', '슬롯을 교체했습니다. 변경을 유지하려면 빌드를 저장하세요.'))
+    return true
+  }
+
+  function favoriteEquipment({ raw, equipmentSetId, itemId, slotName }: FavoriteSlotSelection) {
+    const buildId = current()?.session.buildId
+    if (!buildId || workspace() !== 'build' || page() !== 'equipment' || marketBusy() || pending() || pendingBackup()) return
+    void fileAction(async () => {
+      const result = await host.call('equipment.build.favoriteSlot', {
+        id: crypto.randomUUID(), raw, source: { kind: 'equipment-favorite', buildId, equipmentSetId, itemId, slotName },
+      }, { timeout: 0 }) as { status: 'saved' | 'source-added' | 'unchanged'; archived: boolean }
+      const text = result.status === 'saved'
+        ? t('Slot equipment saved to the build library.', '槽位装备已收藏到构筑装备库。', '欄位裝備已收藏到構築裝備庫。', '슬롯 장비를 빌드 장비 보관함에 저장했습니다.')
+        : result.status === 'source-added'
+          ? t('Slot source added to the existing equipment entry.', '已将槽位来源加入现有装备条目。', '已將欄位來源加入現有裝備條目。', '기존 장비 항목에 슬롯 출처를 추가했습니다.')
+          : t('This slot equipment is already favorited.', '已收藏此槽位装备。', '已收藏此欄位裝備。', '이미 즐겨찾기에 추가한 슬롯 장비입니다.')
+      message.set(text + (result.archived ? ' ' + t('The entry is archived.', '该条目处于归档状态。', '此條目已歸檔。', '이 항목은 보관되었습니다.') : ''))
+    })
   }
 
   function commit(edit: (session: ActiveBuildSession) => PobBuildChange, resetConfig = false): boolean {
@@ -452,6 +542,10 @@ function App() {
       <If when={__SUPERPOE_NSH_MARKET__}>
         <Action label={t('Official marketplace', '官方集市', '官方市集', '공식 거래소')} selected={workspace() === 'market'}
           disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('market')} />
+        <Action label={t('Custom equipment', '自定义装备', '自訂裝備', '사용자 지정 장비')} selected={workspace() === 'customEquipment'}
+          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('customEquipment')} />
+        <Action label={t('Build equipment library', '构筑装备库', '構築裝備庫', '빌드 장비 보관함')} selected={workspace() === 'buildEquipment'}
+          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('buildEquipment')} />
       </If>
       <Action label={t('Reference resources', '参考资料', '參考資料', '참고 자료')} selected={workspace() === 'reference'}
         disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('reference')} />
@@ -560,6 +654,11 @@ function App() {
         onLiveState={(state) => { if (__SUPERPOE_NSH_WINDOWS__) receiveLiveOpportunities(state) }}
         realm={marketRealm()} onRealmChange={selectMarketRealm} onPriceResult={(result) => marketQuote.set(result ? tradeEvidence(result) : undefined)} capturedText={hotkeyDraft()} onCaptureUsed={() => hotkeyDraft.set(null)} />
     </If>
+    <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'customEquipment'}><LocalEquipmentPage scope="custom" t={t} locked={busy() || !!pending() || !!pendingBackup()} /></If>
+    <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'buildEquipment'}>
+      <LocalEquipmentPage scope="build" t={t} locked={busy() || !!pending() || !!pendingBackup()} onOpenBuild={open} onApplyTrial={applyTrial}
+        session={current()?.session ?? null} revision={revision()} buildName={name()} onWriting={busy.set} />
+    </If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>
     <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
     <If when={workspace() === 'build'}>
@@ -614,7 +713,8 @@ function App() {
             <Caption value={t('Calculation unavailable: ', '计算不可用：', '計算無法使用：', '계산할 수 없음: ') + calcError()} />
           </If>
           <If when={page() === 'equipment'}>
-            <EquipmentEditor object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()} />
+            <EquipmentEditor object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()}
+              onFavorite={__SUPERPOE_NSH_MARKET__ ? favoriteEquipment : undefined} />
           </If>
           <If when={page() === 'skills'}>
             <SkillEditor object={object()!} revision={revision()} focusGroup={agentSkillFocus()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()} />

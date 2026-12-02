@@ -59,6 +59,15 @@ jobs:
 
       - run: npm ci
 
+      - name: Verify dual-realm saved search backups without windows
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+        run: |
+          npx --no-install vitest run src/engine/superPoeBackup.test.ts --reporter=verbose
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            backup::tests
+
       - name: Verify read-only trade quotes and cold history on loopback
         run: |
           node --import tsx native/nsh-preview/smoke-agent-trade.mjs \

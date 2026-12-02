@@ -151,11 +151,8 @@ impl Delegate {
 
     pub(super) fn list_favorites(&self) {
         let state = self.ivars();
-        match state.equipment.list_market_sources(state.realm) {
-            Ok(items) => state.context.emit(
-                "favorites",
-                json!({"realm":state.realm.profile(),"items":items}),
-            ),
+        match state.equipment.favorite_library(state.realm) {
+            Ok(library) => state.context.emit("favorites", json!(library)),
             Err(()) => self.say("favorite-read-failed"),
         }
     }

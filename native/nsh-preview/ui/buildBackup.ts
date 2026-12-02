@@ -21,6 +21,7 @@ export interface BuildBackupSnapshot {
   referenceSites: ReferenceSiteConfig[]
   equipmentLibrary: unknown | null
   marketMonitoring: unknown | null
+  marketSearches: unknown | null
 }
 
 export interface BuildBackupRestore {
@@ -28,6 +29,8 @@ export interface BuildBackupRestore {
   settings: Partial<PreviewSettings>
   referenceSites?: ReferenceSiteConfig[]
   equipmentLibrary: unknown | null
+  marketMonitoring: unknown | null
+  marketSearches: unknown | null
   skippedElectronEquipment: boolean
   skippedElectronMonitoring: boolean
 }
@@ -39,7 +42,7 @@ function decode(code: string) {
   return decodeBuildCode(code, 30_000_000)
 }
 
-export async function exportBuildBackup({ builds, settings, referenceSites, equipmentLibrary, marketMonitoring }: BuildBackupSnapshot): Promise<string> {
+export async function exportBuildBackup({ builds, settings, referenceSites, equipmentLibrary, marketMonitoring, marketSearches }: BuildBackupSnapshot): Promise<string> {
   const saved: SavedBuild[] = builds.map(({ id, metadata, pob, fileRevision }) => {
     const decoded = decode(pob.code)
     const session = createActiveBuildSessionFromXml(id, decoded.xml)
@@ -64,16 +67,17 @@ export async function exportBuildBackup({ builds, settings, referenceSites, equi
     'superpoe-global-settings': JSON.stringify({ defaultRealm: settings.defaultRealm, confirmUnsavedExit: settings.confirmUnsavedExit }),
     'superpoe-reference-sites': JSON.stringify(referenceSites),
   },
-    main: { equipmentLibrary, marketMonitoring } })
+    main: { equipmentLibrary, marketMonitoring, ...(marketSearches == null ? {} : { marketSearches }) } })
 }
 
 export async function readBuildBackup(text: string): Promise<BuildBackupRestore> {
   const { data } = await parseSuperPoeBackup(text)
   const storage = data.rendererStorage
   const library = data.main.equipmentLibrary
-  const skippedElectronEquipment = library !== null && typeof library === 'object'
+  const electronEquipment = library !== null && typeof library === 'object'
     && 'schemaVersion' in library && library.schemaVersion === 3
     && 'entries' in library && Array.isArray(library.entries) && !('format' in library)
+  const skippedElectronEquipment = !__SUPERPOE_NSH_MARKET__ && electronEquipment
   const equipmentLibrary = skippedElectronEquipment ? null : library
   const monitoring = data.main.marketMonitoring
   const skippedElectronMonitoring = monitoring !== null && typeof monitoring === 'object'
@@ -82,6 +86,7 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
     && 'batches' in monitoring && Array.isArray(monitoring.batches)
     && 'opportunities' in monitoring && Array.isArray(monitoring.opportunities) && !('format' in monitoring)
   const marketMonitoring = skippedElectronMonitoring ? null : monitoring
+  const marketSearches = data.main.marketSearches ?? null
   const builds: unknown = JSON.parse(storage['pob2-saved-builds'] ?? '[]')
   const settings: Partial<PreviewSettings> = {}
   const language = storage['pob2-language']
@@ -106,7 +111,8 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
   const rawSites = storage['superpoe-reference-sites']
   const referenceSites = rawSites === undefined ? undefined : JSON.parse(rawSites)
   if (rawSites !== undefined && !Array.isArray(referenceSites)) throw new Error('Invalid backup reference sites')
-  if (storage['pob2-saved-builds'] === undefined && !Object.keys(settings).length && referenceSites === undefined && equipmentLibrary === null && marketMonitoring === null) {
+  if (storage['pob2-saved-builds'] === undefined && !Object.keys(settings).length && referenceSites === undefined
+    && equipmentLibrary === null && marketMonitoring === null && marketSearches === null) {
     throw new Error('Backup contains no supported preview data')
   }
   if (!Array.isArray(builds)) throw new Error('Invalid saved build library')
@@ -128,5 +134,5 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
     const envelope = JSON.parse(content) as SuperPoeBuildEnvelope
     records.push({ ...envelope.data, fileRevision: envelope.revision })
   }
-  return { builds: records, settings, referenceSites, equipmentLibrary, marketMonitoring, skippedElectronEquipment, skippedElectronMonitoring }
+  return { builds: records, settings, referenceSites, equipmentLibrary, marketMonitoring, marketSearches, skippedElectronEquipment, skippedElectronMonitoring }
 }

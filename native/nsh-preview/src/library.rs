@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, BTreeSet, HashSet},
     fs,
     io::{self, Read, Write},
     path::{Path, PathBuf},
@@ -12,6 +12,16 @@ use serde_json::Value;
 
 pub const MAX_BUILD_BYTES: u64 = 30_000_000;
 const MAX_LIBRARY_BYTES: u64 = 128_000_000;
+pub type BuildEquipmentTags = BTreeMap<String, Vec<String>>;
+pub type BuildEquipmentNotes = BTreeMap<String, String>;
+pub type ArchivedBuildEquipment = BTreeSet<String>;
+pub type ArchivedMarketFavorites = BTreeMap<String, BTreeSet<String>>;
+pub type MarketFavoriteTags = BTreeMap<String, BTreeMap<String, Vec<String>>>;
+pub type MarketFavoriteNotes = BTreeMap<String, BTreeMap<String, String>>;
+#[cfg(feature = "market")]
+pub type MarketFolders =
+    BTreeMap<crate::market_realm::Realm, Vec<crate::local_equipment::LocalFolder>>;
+pub type MarketFolderMemberships = BTreeMap<String, BTreeMap<String, String>>;
 
 pub fn read_text(path: &Path, limit: u64) -> Result<String, String> {
     let mut bytes = Vec::new();
@@ -51,6 +61,59 @@ pub struct ProfileState {
     #[cfg(not(feature = "market"))]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     market_favorites: Vec<Value>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub deleted_legacy_market_favorites: BTreeMap<String, BTreeSet<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub archived_market_favorites: ArchivedMarketFavorites,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub market_favorite_tags: MarketFavoriteTags,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub market_favorite_notes: MarketFavoriteNotes,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub imported_market_searches: crate::market_search::ImportedSearches,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    imported_market_searches: BTreeMap<String, Value>,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub market_folders: MarketFolders,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    market_folders: BTreeMap<String, Vec<Value>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub market_folder_memberships: MarketFolderMemberships,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_equipment: Vec<crate::local_equipment::LocalEquipment>,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    custom_equipment: Vec<Value>,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub build_equipment: Vec<crate::local_equipment::LocalEquipment>,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    build_equipment: Vec<Value>,
+    // Kept outside the PoB records so earlier preview versions can still read them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub build_equipment_tags: BuildEquipmentTags,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub build_equipment_notes: BuildEquipmentNotes,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub archived_build_equipment: ArchivedBuildEquipment,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub build_folders: Vec<crate::local_equipment::LocalFolder>,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    build_folders: Vec<Value>,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_folders: Vec<crate::local_equipment::LocalFolder>,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    custom_folders: Vec<Value>,
     #[cfg(feature = "market")]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub live_targets: Vec<crate::live_targets::LiveTarget>,
@@ -73,18 +136,43 @@ impl Profile {
     }
 
     pub fn read(&self) -> Result<ProfileState, String> {
+        Self::decode(self.read_persisted()?.as_deref())
+    }
+
+    fn read_persisted(&self) -> Result<Option<String>, String> {
         let path = self.root.join("build-library.v1.json");
         if !path.try_exists().map_err(|error| error.to_string())? {
+            return Ok(None);
+        }
+        read_text(&path, MAX_LIBRARY_BYTES).map(Some)
+    }
+
+    fn decode(raw: Option<&str>) -> Result<ProfileState, String> {
+        let Some(raw) = raw else {
             return Ok(ProfileState {
                 schema_version: 1,
                 builds: vec![],
                 settings: None,
                 reference_sites: None,
                 market_favorites: vec![],
+                deleted_legacy_market_favorites: BTreeMap::new(),
+                archived_market_favorites: BTreeMap::new(),
+                market_favorite_tags: BTreeMap::new(),
+                market_favorite_notes: BTreeMap::new(),
+                imported_market_searches: BTreeMap::new(),
+                market_folders: BTreeMap::new(),
+                market_folder_memberships: BTreeMap::new(),
+                custom_equipment: vec![],
+                build_equipment: vec![],
+                build_equipment_tags: BuildEquipmentTags::new(),
+                build_equipment_notes: BuildEquipmentNotes::new(),
+                archived_build_equipment: ArchivedBuildEquipment::new(),
+                build_folders: vec![],
+                custom_folders: vec![],
                 live_targets: vec![],
             });
-        }
-        let state: ProfileState = serde_json::from_str(&read_text(&path, MAX_LIBRARY_BYTES)?)
+        };
+        let state: ProfileState = serde_json::from_str(raw)
             .map_err(|error| format!("Invalid preview profile: {error}"))?;
         if state.schema_version != 1 {
             return Err("Unsupported preview profile schema".into());
@@ -97,14 +185,17 @@ impl Profile {
         edit: impl FnOnce(&mut ProfileState) -> Result<T, String>,
     ) -> Result<T, String> {
         let _guard = self.writer.lock().map_err(|error| error.to_string())?;
-        let mut state = self.read()?;
+        let previous = self.read_persisted()?;
+        let mut state = Self::decode(previous.as_deref())?;
         let result = edit(&mut state)?;
         let bytes = serde_json::to_vec(&state).map_err(|error| error.to_string())?;
         if bytes.len() as u64 > MAX_LIBRARY_BYTES {
             return Err("The preview profile exceeds the supported size".into());
         }
-        write_atomic(&self.root.join("build-library.v1.json"), &bytes)
-            .map_err(|error| error.to_string())?;
+        if !previous.as_ref().is_some_and(|raw| raw.as_bytes() == bytes) {
+            write_atomic(&self.root.join("build-library.v1.json"), &bytes)
+                .map_err(|error| error.to_string())?;
+        }
         Ok(result)
     }
 }

@@ -23,6 +23,8 @@ mod http;
 mod library;
 #[cfg(feature = "market")]
 mod live_targets;
+#[cfg(feature = "market")]
+mod local_equipment;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod macos_update_smoke;
 #[cfg(windows)]
@@ -196,6 +198,7 @@ fn build_host(
     profile: Arc<library::Profile>,
     #[cfg(feature = "market")] equipment: Arc<market_favorites::EquipmentRepository>,
     #[cfg(feature = "market")] live_targets: Arc<live_targets::LiveTargetStore>,
+    #[cfg(feature = "market")] searches: Arc<market_search::SearchStore>,
 ) -> (HostChannel, Capabilities, TimerGuard) {
     let host = HostChannel::new();
     let model_settings = agent_model_settings::Store::new(&profile.root);
@@ -216,6 +219,35 @@ fn build_host(
     let export_dialog = import_dialog.clone();
     #[cfg(windows)]
     let report_dialog = import_dialog.clone();
+    #[cfg(feature = "market")]
+    local_equipment::register(&host, profile.clone(), repo.clone(), runtime.clone());
+    #[cfg(feature = "market")]
+    {
+        let mover = equipment.clone();
+        bind(&host, "equipment.market.moveFavorite", move |args| {
+            mover.move_favorite(&args)
+        });
+        let remover = equipment.clone();
+        bind(&host, "equipment.market.deleteFavorite", move |args| {
+            remover.delete_favorite(&args)
+        });
+        let archiver = equipment.clone();
+        bind(&host, "equipment.market.setArchived", move |args| {
+            archiver.set_favorite_archived(&args)
+        });
+        let tag_editor = equipment.clone();
+        bind(&host, "equipment.market.saveTags", move |args| {
+            tag_editor.save_favorite_tags(&args)
+        });
+        let note_reader = equipment.clone();
+        bind(&host, "equipment.market.readNote", move |args| {
+            note_reader.favorite_note(&args)
+        });
+        let note_editor = equipment.clone();
+        bind(&host, "equipment.market.saveNote", move |args| {
+            note_editor.save_favorite_note(&args)
+        });
+    }
     backup::bind_backup(
         &host,
         profile.clone(),
@@ -224,6 +256,8 @@ fn build_host(
         equipment,
         #[cfg(feature = "market")]
         live_targets,
+        #[cfg(feature = "market")]
+        searches,
     );
     #[cfg(windows)]
     let timer = map_timer::MapTimer::start(data, &host, import_dialog.clone());
@@ -327,7 +361,7 @@ fn build_host(
     let item_repo = repo.clone();
     let item_runtime = runtime.clone();
     bind(&host, "build.normalizeEquipment", move |args| {
-        let raw = required_string(&args, "raw", 64_000)?;
+        let raw = required_string(&args, "raw", 100_000)?;
         run_lua(&item_repo, &item_runtime, false, |sidecar| {
             sidecar
                 .normalize_item(raw)
@@ -338,14 +372,18 @@ fn build_host(
     let comparison_runtime = runtime.clone();
     bind(&host, "build.compareEquipment", move |args| {
         let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
-        let raw = required_string(&args, "raw", 64_000)?;
-        let slot = required_string(&args, "slotName", 200)?;
-        if slot.chars().any(char::is_control) {
-            return Err("Invalid equipment slot".into());
-        }
+        let raw = required_string(&args, "raw", 100_000)?;
         // The build's serialized item set, weapon set and calculation configuration are authoritative.
-        let payload = json!({"context":{"xml":xml}, "candidate":{"raw":raw,"source":"custom",
-            "runeBehavior":"keep","anointBehavior":"keep"}, "sourceSlotName":slot,"slotOnlyTooltips":true});
+        let mut payload = json!({"context":{"xml":xml}, "candidate":{"raw":raw,"source":"custom",
+            "runeBehavior":"keep","anointBehavior":"keep"}});
+        if args.get("slotName").is_some() {
+            let slot = required_string(&args, "slotName", 200)?;
+            if slot.chars().any(char::is_control) {
+                return Err("Invalid equipment slot".into());
+            }
+            payload["sourceSlotName"] = json!(slot);
+            payload["slotOnlyTooltips"] = json!(true);
+        }
         run_lua(&comparison_repo, &comparison_runtime, false, |sidecar| {
             sidecar.compare_equipment(payload)
         })
@@ -382,6 +420,37 @@ fn build_host(
     ]
     .map(str::to_owned)
     .to_vec();
+    #[cfg(feature = "market")]
+    capabilities.host.extend([
+        "equipment.market.createFolder".into(),
+        "equipment.market.renameFolder".into(),
+        "equipment.market.deleteFolder".into(),
+        "equipment.market.moveFolder".into(),
+        "equipment.market.listFolders".into(),
+        "equipment.market.reorderFolders".into(),
+        "equipment.market.moveFavorite".into(),
+        "equipment.market.deleteFavorite".into(),
+        "equipment.market.setArchived".into(),
+        "equipment.market.saveTags".into(),
+        "equipment.market.readNote".into(),
+        "equipment.market.saveNote".into(),
+        "equipment.custom.list".into(),
+        "equipment.custom.read".into(),
+        "equipment.build.list".into(),
+        "equipment.build.read".into(),
+        "equipment.build.move".into(),
+        "equipment.build.moveFolder".into(),
+        "equipment.build.reorderFolders".into(),
+        "equipment.build.createFolder".into(),
+        "equipment.build.renameFolder".into(),
+        "equipment.build.deleteFolder".into(),
+        "equipment.build.saveTags".into(),
+        "equipment.build.saveNote".into(),
+        "equipment.build.setArchived".into(),
+        "equipment.build.deleteItem".into(),
+        "equipment.build.removeSource".into(),
+        "equipment.build.favoriteSlot".into(),
+    ]);
     capabilities.host.extend([
         "agent.model.settings".into(),
         "agent.model.saveSettings".into(),
@@ -621,6 +690,11 @@ fn main() -> std::process::ExitCode {
         search_root.join("live-targets"),
     ));
     #[cfg(feature = "market")]
+    let searches = Arc::new(market_search::SearchStore::with_profile(
+        search_root,
+        profile.clone(),
+    ));
+    #[cfg(feature = "market")]
     let equipment_root = data.join("equipment-library").join("market");
     #[cfg(all(windows, feature = "market"))]
     let equipment_root = smoke.map_or(equipment_root, |port| {
@@ -645,6 +719,8 @@ fn main() -> std::process::ExitCode {
         equipment.clone(),
         #[cfg(feature = "market")]
         live_targets.clone(),
+        #[cfg(feature = "market")]
+        searches.clone(),
     );
     if cfg!(debug_assertions) && std::env::args().any(|arg| arg == "--references-smoke") {
         let evidence = data.join("external-link.txt");
@@ -776,7 +852,7 @@ fn main() -> std::process::ExitCode {
         };
         let manager = std::rc::Rc::new(Environment::new(
             profile_root,
-            search_root,
+            searches,
             live_targets,
             equipment,
             repo,
@@ -795,8 +871,6 @@ fn main() -> std::process::ExitCode {
             );
         }
     }
-    #[cfg(all(target_os = "macos", feature = "market"))]
-    let searches = std::rc::Rc::new(market_search::SearchStore::new(search_root));
     #[cfg(all(target_os = "macos", feature = "market"))]
     let price_check = Arc::new(price_check::PriceCheck::new(repo, runtime));
     #[cfg(all(target_os = "macos", feature = "market"))]

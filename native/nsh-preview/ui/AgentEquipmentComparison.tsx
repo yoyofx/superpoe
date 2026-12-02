@@ -9,7 +9,7 @@ import type { CalcResult } from '@/types/calc'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 
-export async function compareSnapshotEquipment(xml: string, revision: number, name: string, slotName: string, candidates: string[]) {
+export function snapshotEquipmentComparison(xml: string, revision: number, name: string) {
   const equipment = parseEquipmentXml(xml)
   const itemSet = equipment?.itemSets.find(({ id }) => id === equipment.activeItemSetId)
   const build: AgentBuildSnapshot = {
@@ -19,19 +19,37 @@ export async function compareSnapshotEquipment(xml: string, revision: number, na
       return { name, itemId, itemSetId: itemSet.id, itemName: item?.name ?? '', raw: item?.raw ?? '' }
     }),
   }
+  const normalize: EquipmentToolDependencies['normalize'] = (raw) => host.call('build.normalizeEquipment', { raw }, { timeout: 0 }) as ReturnType<EquipmentToolDependencies['normalize']>
   const dependencies: EquipmentToolDependencies = {
-    normalize: (raw) => host.call('build.normalizeEquipment', { raw }, { timeout: 0 }) as ReturnType<EquipmentToolDependencies['normalize']>,
+    normalize,
     compare: ({ context, candidate, sourceSlotName }) => host.call('build.compareEquipment', {
-      xml: context.xml, raw: candidate.raw, slotName: sourceSlotName,
+      xml: context.xml, raw: candidate.raw, ...(sourceSlotName ? { slotName: sourceSlotName } : {}),
     }, { timeout: 0 }) as Promise<EquipmentDifferenceResult>,
     calculate: async (request) => ({ success: true, data: await host.call('build.calculate', request, { timeout: 0 }) as CalcResult }),
   }
+  async function compare(raw: string, signal: AbortSignal, slot?: string) {
+    let canonicalRaw: string | undefined
+    const observed = await tryOnEquipment(build, raw, {
+      ...dependencies,
+      async normalize(text) {
+        const result = await normalize(text)
+        canonicalRaw = result.item?.raw
+        return result
+      },
+    }, signal, undefined, slot)
+    return { observed, canonicalRaw }
+  }
+  return { compare, itemSet }
+}
+
+export async function compareSnapshotEquipment(xml: string, revision: number, name: string, slotName: string, candidates: string[]) {
+  const { compare } = snapshotEquipmentComparison(xml, revision, name)
   const { signal } = new AbortController()
-  return await compareEquipmentCandidates(candidates, slotName, signal, (candidate, slot) => {
+  return await compareEquipmentCandidates(candidates, slotName, signal, async (candidate, slot) => {
     if (candidate.length > MAX_AGENT_ITEM_LENGTH || !isPobItemClipboard(candidate)) {
-      return Promise.resolve({ status: 'equipment-error', reason: 'invalid-item' })
+      return { status: 'equipment-error', reason: 'invalid-item' }
     }
-    return tryOnEquipment(build, candidate, dependencies, signal, undefined, slot)
+    return (await compare(candidate, signal, slot)).observed
   }) ?? []
 }
 
@@ -57,7 +75,7 @@ export function AgentEquipmentForm(props: { t: Translate; slots: string[]; disab
   </View>
 }
 
-export function AgentEquipmentReport(props: { t: Translate; slot: string; candidates: AgentEquipmentResult[] }) {
+export function AgentEquipmentReport(props: { t: Translate; slot: string; candidates: AgentEquipmentResult[]; single?: boolean }) {
   const { t } = props
   const reasons = {
     'invalid-item': t('Invalid PoB item text', 'PoB 装备文本无效', 'PoB 裝備文字無效', '유효하지 않은 PoB 장비 텍스트'),
@@ -74,7 +92,7 @@ export function AgentEquipmentReport(props: { t: Translate; slot: string; candid
   return <View style={{ gap: 5 }}>
     <Caption value={t('Comparison slot: ', '已比较槽位：', '已比較欄位：', '비교한 슬롯: ') + props.slot} />
     {props.candidates.map((result, index) => {
-      const label = t('Candidate ', '候选 ', '候選 ', '후보 ') + (index + 1) + ': '
+      const label = props.single ? '' : t('Candidate ', '候选 ', '候選 ', '후보 ') + (index + 1) + ': '
       if (result.status === 'equipment-error') return <Caption value={label + reasons[result.reason]} />
       const { itemName, unsupportedModifiers, slots: [slot] } = result.evidence
       return <View style={{ gap: 3 }}>

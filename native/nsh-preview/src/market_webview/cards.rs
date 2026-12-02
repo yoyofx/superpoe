@@ -308,6 +308,32 @@ impl Market {
             true,
         );
     }
+
+    pub(super) fn reset_deleted_card(&self, core: &ICoreWebView2, args: &Value) {
+        let Some(id) = args
+            .as_str()
+            .filter(|id| id.len() >= 4 && crate::market_realm::valid_id(id, 160))
+        else {
+            return;
+        };
+        let (Some(context), Ok(page)) = (self.card_context.get(), source_url(core)) else {
+            return;
+        };
+        if self.routes.page(&page).is_none() {
+            return;
+        }
+        let Ok(url) = Url::parse(&page) else { return };
+        let ids = [id.to_owned()];
+        if self.equipment.saved_market_ids(self.realm, &ids).is_empty() {
+            send_state(
+                core,
+                context,
+                url.path(),
+                vec![(ids[0].clone(), "idle")],
+                true,
+            );
+        }
+    }
 }
 
 fn send_state(

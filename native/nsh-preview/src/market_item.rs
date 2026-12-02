@@ -29,6 +29,10 @@ impl CanonicalItem {
         &self.raw
     }
 
+    pub fn fingerprint(&self) -> &str {
+        &self.fingerprint
+    }
+
     pub fn into_raw(self) -> String {
         self.raw
     }
@@ -46,11 +50,51 @@ fn valid_raw(raw: &str) -> bool {
     !raw.trim().is_empty() && raw.len() <= 100_000
 }
 
-fn fingerprint(raw: &str) -> String {
+pub(super) fn fingerprint(raw: &str) -> String {
     format!(
         "{:x}",
         Sha256::digest(raw.replace("\r\n", "\n").trim().as_bytes())
     )
+}
+
+pub(super) fn canonical_item(raw: String, repo: &Path) -> Option<CanonicalItem> {
+    let lock: Value = serde_json::from_str(
+        &library::read_text(&repo.join("pob-runtime.lock.json"), 64_000).ok()?,
+    )
+    .ok()?;
+    let manifest: Value = serde_json::from_str(
+        &library::read_text(&repo.join("public/pob-lua/manifest.json"), 1_000_000).ok()?,
+    )
+    .ok()?;
+    let commit = lock["pob"]["commit"].as_str()?;
+    let pob_version = lock["pob"]["version"].as_str()?.to_owned();
+    if manifest["pob"]["commit"] != commit || manifest["pob"]["version"] != pob_version {
+        return None;
+    }
+    Some(CanonicalItem {
+        format: "pob2-item".into(),
+        fingerprint: fingerprint(&raw),
+        raw,
+        pob_version,
+        game_data_version: manifest["version"].as_str()?.to_owned(),
+    })
+}
+
+// The game item must already be in the pinned PoB runtime's stable canonical form.
+pub(super) fn replay_canonical_item(
+    raw: &str,
+    repo: &Path,
+    runtime: &LuaRuntime,
+) -> Result<Option<Value>, String> {
+    if !valid_raw(raw) {
+        return Ok(None);
+    }
+    // An unsupported item can be skipped; a transport failure aborts the restore.
+    let reply = run_lua(repo, runtime, false, |lua| {
+        lua.normalize_item(raw)
+            .map(|reply| Ok(reply.unwrap_or(Value::Null)))
+    })?;
+    Ok((reply["item"]["raw"] == raw && reply["view"]["identified"] == true).then_some(reply))
 }
 
 pub struct ItemInput<'a> {
@@ -131,26 +175,7 @@ impl ItemInput<'_> {
         })
         .ok()?;
         let raw = self.checked_raw(&normalized)?.to_owned();
-        let lock: Value = serde_json::from_str(
-            &library::read_text(&repo.join("pob-runtime.lock.json"), 64_000).ok()?,
-        )
-        .ok()?;
-        let manifest: Value = serde_json::from_str(
-            &library::read_text(&repo.join("public/pob-lua/manifest.json"), 1_000_000).ok()?,
-        )
-        .ok()?;
-        let commit = lock["pob"]["commit"].as_str()?;
-        let pob_version = lock["pob"]["version"].as_str()?.to_owned();
-        if manifest["pob"]["commit"] != commit || manifest["pob"]["version"] != pob_version {
-            return None;
-        }
-        Some(CanonicalItem {
-            format: "pob2-item".into(),
-            fingerprint: fingerprint(&raw),
-            raw,
-            pob_version,
-            game_data_version: manifest["version"].as_str()?.to_owned(),
-        })
+        canonical_item(raw, repo)
     }
 
     fn checked_raw<'a>(&self, reply: &'a Value) -> Option<&'a str> {

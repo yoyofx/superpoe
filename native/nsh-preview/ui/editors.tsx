@@ -16,11 +16,14 @@ interface EditorProps {
   t: Translate
 }
 
-export function EquipmentEditor(props: EditorProps & { reject: (error: string) => void }) {
+export interface FavoriteSlotSelection { equipmentSetId: string; slotName: string; itemId: string; raw: string }
+
+export function EquipmentEditor(props: EditorProps & { reject: (error: string) => void; onFavorite?: (selection: FavoriteSlotSelection) => void }) {
   const equipment = computed(() => { props.revision; return parseEquipmentObject(props.object) })
   const active = () => equipment()?.itemSets.find((set) => set.id === equipment()?.activeItemSetId) || equipment()?.itemSets[0]
   const slotName = signal('')
   const slot = () => active()?.slots.find((entry) => entry.name === slotName())
+  const slotRaw = () => props.object.getItemRaw(slot()?.itemId || '')
   const selectSet = (itemSetId: string, useSecondWeaponSet: boolean) => {
     props.apply({ type: 'set-equipment-selection', itemSetId, useSecondWeaponSet, section: 'items' })
     slotName.set('')
@@ -29,6 +32,13 @@ export function EquipmentEditor(props: EditorProps & { reject: (error: string) =
     const id = value.trim() || '0'
     if (id !== '0' && !Object.hasOwn(equipment()?.itemsById || {}, id)) throw new Error('Unknown item ID')
     props.apply({ type: 'set-equipment-slot', itemSetId: active()!.id, slotName: slotName(), itemId: id, section: 'items' })
+  }
+  function favoriteSlot() {
+    const set = active()
+    const selected = slot()
+    const raw = slotRaw()
+    if (props.locked || !set || !selected?.itemId || selected.itemId === '0' || !raw) return
+    props.onFavorite?.({ equipmentSetId: set.id, itemId: selected.itemId, slotName: selected.name, raw })
   }
   return <Scroll style={{ flex: 1 }}>
     <View style={{ gap: 12 }}>
@@ -46,12 +56,18 @@ export function EquipmentEditor(props: EditorProps & { reject: (error: string) =
           onPress={() => slotName.set(entry.name)} />)}
       </View>
       <If when={slot()}>
+        <If when={props.onFavorite}>
+          <View style={row}>
+            <Action label={props.t('Favorite slot equipment', '收藏当前槽位装备', '收藏目前欄位裝備', '현재 슬롯 장비 즐겨찾기')}
+              disabled={props.locked || slot()?.itemId === '0' || !slotRaw()} onPress={favoriteSlot} />
+          </View>
+        </If>
         <Caption value={Object.values(equipment()?.itemsById || {}).map((item) => item.id + ': ' + item.name).join(' · ')} />
         <EditField label={props.t('Item ID (0 = empty)', '装备 ID（0 = 清空）', '裝備 ID（0 = 清空）', '아이템 ID (0 = 비움)')}
           value={slot()?.itemId || '0'} applyLabel={props.t('Assign item', '绑定装备', '綁定裝備', '장착')}
           apply={(value) => { try { assign(value) } catch (error) { props.reject(String(error)) } }} disabled={props.locked} />
         <EditField label={props.t('PoB item text', 'PoB 装备文本', 'PoB 裝備文字', 'PoB 아이템 텍스트')}
-          value={props.object.getItemRaw(slot()?.itemId || '') || ''} multiline disabled={props.locked}
+          value={slotRaw() || ''} multiline disabled={props.locked}
           applyLabel={props.t('Replace slot item', '替换栏位装备', '替換欄位裝備', '슬롯 아이템 교체')}
           apply={(raw) => props.apply({ type: 'replace-equipment-slot-raw', itemSetId: active()!.id, slotName: slotName(), raw, section: 'items' })} />
       </If>

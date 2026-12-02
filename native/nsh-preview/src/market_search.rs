@@ -1,14 +1,18 @@
 //! Validation and storage of a realm's latest saved official search.
 pub use crate::market_realm::{valid_id, valid_league};
-use crate::{library, market_realm::Realm};
+use crate::{
+    library::{self, Profile, ProfileState},
+    market_realm::Realm,
+};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use flate2::read::GzDecoder;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap, btree_map::Entry},
     io::Read,
     path::PathBuf,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 use url::Url;
@@ -17,6 +21,7 @@ pub const MAX_QUERY_BYTES: usize = 500_000;
 pub const MAX_RESULT_BYTES: usize = 256_000;
 const CAPTURE_AGE: Duration = Duration::from_secs(120);
 const MAX_CAPTURES: usize = 12;
+const BACKUP_FORMAT: &str = "superpoe-nsh-market-searches";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -32,6 +37,133 @@ impl SavedSearch {
     pub fn belongs_to(&self, realm: Realm) -> bool {
         self.realm == realm.profile()
     }
+
+    fn valid_identity(&self, realm: Realm) -> bool {
+        self.schema_version == 1
+            && self.belongs_to(realm)
+            && valid_league(&self.league)
+            && valid_id(&self.id, 8192)
+    }
+
+    fn validated(mut self, realm: Realm) -> Result<Self, ()> {
+        if !self.valid_identity(realm) {
+            return Err(());
+        }
+        self.body = query(&self.body.to_string()).ok_or(())?;
+        Ok(self)
+    }
+}
+
+pub type ImportedSearches = BTreeMap<Realm, SavedSearch>;
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SearchBackup {
+    format: String,
+    schema_version: u8,
+    snapshots: ImportedSearches,
+}
+
+impl SearchBackup {
+    pub fn into_snapshots(self) -> Result<ImportedSearches, String> {
+        if self.format != BACKUP_FORMAT || self.schema_version != 1 {
+            return Err("Unsupported marketplace search backup".into());
+        }
+        for (&realm, search) in &self.snapshots {
+            if !search.valid_identity(realm)
+                || query(&search.body.to_string()).as_ref() != Some(&search.body)
+            {
+                return Err("Invalid saved marketplace search in backup".into());
+            }
+        }
+        Ok(self.snapshots)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ElectronSearch {
+    realm: Realm,
+    league_id: String,
+    search_code: String,
+    canonical_url: String,
+    capture_source: String,
+    validity: String,
+    query_snapshot: ElectronQuerySnapshot,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ElectronQuerySnapshot {
+    source: String,
+    body: Value,
+    captured_at: String,
+}
+
+impl ElectronSearch {
+    fn into_snapshot(self) -> Option<(Realm, chrono::DateTime<chrono::FixedOffset>, SavedSearch)> {
+        if !matches!(
+            self.capture_source.as_str(),
+            "official-page" | "superpoe-query"
+        ) || self.query_snapshot.source != self.capture_source
+            || !matches!(
+                self.validity.as_str(),
+                "valid" | "unknown" | "needs-refresh"
+            )
+            || self.canonical_url.len() > 16_384
+        {
+            return None;
+        }
+        let (league, id) = Routes::new(self.realm, None).page(&self.canonical_url)?;
+        if league != self.league_id || id != self.search_code {
+            return None;
+        }
+        let captured_at =
+            chrono::DateTime::parse_from_rfc3339(&self.query_snapshot.captured_at).ok()?;
+        let search = SavedSearch {
+            schema_version: 1,
+            realm: self.realm.profile().into(),
+            league,
+            id,
+            body: self.query_snapshot.body,
+        }
+        .validated(self.realm)
+        .ok()?;
+        Some((self.realm, captured_at, search))
+    }
+}
+
+pub fn prepare_electron_searches(entries: Vec<Value>) -> Result<(ImportedSearches, usize), String> {
+    if entries.len() > 5_000 {
+        return Err("The Electron search backup exceeds the supported size".into());
+    }
+    let count = entries.len();
+    let mut latest = BTreeMap::new();
+    for entry in entries {
+        let Some((realm, captured_at, search)) = serde_json::from_value::<ElectronSearch>(entry)
+            .ok()
+            .and_then(ElectronSearch::into_snapshot)
+        else {
+            continue;
+        };
+        match latest.entry(realm) {
+            Entry::Vacant(slot) => {
+                slot.insert((captured_at, search));
+            }
+            Entry::Occupied(mut slot) if captured_at > slot.get().0 => {
+                slot.insert((captured_at, search));
+            }
+            _ => {}
+        }
+    }
+    let skipped = count - latest.len();
+    Ok((
+        latest
+            .into_iter()
+            .map(|(realm, (_, search))| (realm, search))
+            .collect(),
+        skipped,
+    ))
 }
 
 pub struct Routes {
@@ -215,42 +347,113 @@ pub fn query(raw: &str) -> Option<Value> {
     Some(body)
 }
 
-pub struct SearchStore(PathBuf);
+pub struct SearchStore {
+    root: PathBuf,
+    profile: Option<Arc<Profile>>,
+    pub(crate) writer: Mutex<()>,
+}
 
 impl SearchStore {
     pub fn new(path: PathBuf) -> Self {
-        Self(path)
+        Self {
+            root: path,
+            profile: None,
+            writer: Mutex::new(()),
+        }
+    }
+
+    pub fn with_profile(path: PathBuf, profile: Arc<Profile>) -> Self {
+        Self {
+            profile: Some(profile),
+            ..Self::new(path)
+        }
     }
     fn path(&self, realm: Realm) -> PathBuf {
-        self.0.join(format!("{}.json", realm.profile()))
+        self.root.join(format!("{}.json", realm.profile()))
     }
     pub fn save(&self, search: &SavedSearch, realm: Realm) -> Result<(), ()> {
         if search.realm != realm.profile() {
             return Err(());
         }
         let bytes = serde_json::to_vec(search).map_err(|_| ())?;
+        let _guard = self.writer.lock().map_err(|_| ())?;
         library::write_atomic(&self.path(realm), &bytes).map_err(|_| ())
     }
     pub fn read(&self, realm: Realm) -> Result<SavedSearch, ()> {
-        let content = library::read_text(&self.path(realm), (MAX_QUERY_BYTES + 12_000) as u64)
-            .map_err(|_| ())?;
-        let mut search: SavedSearch = serde_json::from_str(&content).map_err(|_| ())?;
-        if search.schema_version != 1
-            || search.realm != realm.profile()
-            || !valid_league(&search.league)
-            || !valid_id(&search.id, 8192)
-        {
-            return Err(());
+        self.read_optional(realm)?.ok_or(())
+    }
+
+    fn read_file_optional(&self, realm: Realm) -> Result<Option<SavedSearch>, ()> {
+        let path = self.path(realm);
+        if path.try_exists().map_err(|_| ())? {
+            let content =
+                library::read_text(&path, (MAX_QUERY_BYTES + 12_000) as u64).map_err(|_| ())?;
+            let search: SavedSearch = serde_json::from_str(&content).map_err(|_| ())?;
+            return search.validated(realm).map(Some);
         }
-        search.body = query(&search.body.to_string()).ok_or(())?;
-        Ok(search)
+        Ok(None)
+    }
+
+    fn from_profile(state: &ProfileState, realm: Realm) -> Result<Option<SavedSearch>, ()> {
+        state
+            .imported_market_searches
+            .get(&realm)
+            .cloned()
+            .map(|search| search.validated(realm))
+            .transpose()
     }
 
     pub fn read_optional(&self, realm: Realm) -> Result<Option<SavedSearch>, ()> {
-        if !self.path(realm).try_exists().map_err(|_| ())? {
-            return Ok(None);
+        if let Some(search) = self.read_file_optional(realm)? {
+            return Ok(Some(search));
         }
-        self.read(realm).map(Some)
+        let Some(profile) = &self.profile else {
+            return Ok(None);
+        };
+        Self::from_profile(&profile.read().map_err(|_| ())?, realm)
+    }
+
+    pub fn backup(&self, state: &ProfileState) -> Result<Option<SearchBackup>, String> {
+        let mut snapshots = ImportedSearches::new();
+        for realm in [Realm::Cn, Realm::Global] {
+            let search = self
+                .read_file_optional(realm)
+                .and_then(|local| match local {
+                    Some(search) => Ok(Some(search)),
+                    None => Self::from_profile(state, realm),
+                })
+                .map_err(|_| "Could not read the saved marketplace search")?;
+            if let Some(search) = search {
+                snapshots.insert(realm, search);
+            }
+        }
+        Ok((!snapshots.is_empty()).then_some(SearchBackup {
+            format: BACKUP_FORMAT.into(),
+            schema_version: 1,
+            snapshots,
+        }))
+    }
+
+    // The restore caller holds writer through the profile transaction; a manual capture takes precedence.
+    pub fn merge_imported(
+        &self,
+        state: &mut ProfileState,
+        incoming: ImportedSearches,
+    ) -> Result<(usize, usize), String> {
+        let count = incoming.len();
+        let mut added = 0;
+        for (realm, search) in incoming {
+            if let Entry::Vacant(slot) = state.imported_market_searches.entry(realm)
+                && !self
+                    .path(realm)
+                    .try_exists()
+                    .map_err(|error| error.to_string())?
+            {
+                slot.insert(search);
+                added += 1;
+            }
+        }
+        Ok((added, count - added))
     }
 }
 

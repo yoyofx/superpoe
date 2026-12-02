@@ -44,7 +44,7 @@ use windows::{
 
 pub struct Environment {
     data: PathBuf,
-    searches: Rc<SearchStore>,
+    searches: Arc<SearchStore>,
     live_targets: Arc<crate::live_targets::LiveTargetStore>,
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
@@ -55,7 +55,7 @@ pub struct Environment {
 impl Environment {
     pub fn new(
         data: PathBuf,
-        search_root: PathBuf,
+        searches: Arc<SearchStore>,
         live_targets: Arc<crate::live_targets::LiveTargetStore>,
         equipment: Arc<EquipmentRepository>,
         repo: PathBuf,
@@ -64,7 +64,7 @@ impl Environment {
         Self {
             data,
             live_targets,
-            searches: Rc::new(SearchStore::new(search_root)),
+            searches,
             equipment,
             price_check: Arc::new(PriceCheck::new(repo, runtime)),
             waiting: RefCell::default(),
@@ -222,7 +222,7 @@ struct Market {
     ready: Cell<bool>,
     routes: Routes,
     capture: RefCell<Capture>,
-    searches: Rc<SearchStore>,
+    searches: Arc<SearchStore>,
     live_targets: Arc<crate::live_targets::LiveTargetStore>,
     live: RefCell<live::Live>,
     equipment: Arc<EquipmentRepository>,
@@ -453,6 +453,7 @@ impl Market {
         }
         match command {
             "favorite-listing" => return self.favorite_listing(&core, args),
+            "favorite-deleted" => return self.reset_deleted_card(&core, args),
             "price-draft-from-favorite" => return self.price_draft_from_favorite(args),
             "price-check" => return self.start_price_check(&core, args, false),
             "prepare-price-affixes" => return self.start_price_check(&core, args, true),

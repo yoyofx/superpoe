@@ -1,10 +1,11 @@
 import { matchesPriceDraft, type VerifiedPriceResult } from './agentTrade'
-import { cleanup, effect, List, nativeComponent, signal, View, type NativeComponentRef } from 'nsh'
+import { cleanup, computed, effect, List, nativeComponent, signal, View, type NativeComponentRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { reviewPriceAffixes, type PriceAffixDraft, type PriceAffixReview } from './priceAffixes'
 import { liveActive, MarketLivePanel, type LiveState } from './MarketLivePanel'
+import { MarketFavoriteLibrary, type MarketFavorites } from './MarketFavoriteLibrary'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
@@ -19,13 +20,12 @@ type StatusCode = 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'n
   | 'favorite-price-ready' | 'favorite-price-unavailable'
 interface BrowserStatus { realm: MarketRealm; state: StatusCode; ready: boolean; busy: boolean }
 interface ListingOption { position: number; listingId: string }
-interface Favorite { listingId: string; name: string; baseType: string; normalized: boolean; price: { amount: number; currency: string } | null }
 type PriceListing = VerifiedPriceResult['listings'][number]
 interface FavoritePriceDraft { realm: MarketRealm; league: string; text: string }
 interface BrowserEvents {
   status: BrowserStatus
   listingOptions: { realm: MarketRealm; options: ListingOption[] }
-  favorites: { realm: MarketRealm; items: Favorite[] }
+  favorites: MarketFavorites
   priceResult: VerifiedPriceResult
   priceAffixDraft: PriceAffixDraft
   favoritePriceDraft: FavoritePriceDraft
@@ -104,7 +104,11 @@ export function MarketPage(props: {
   const liveStates = signal<Partial<Record<MarketRealm, LiveState>>>({})
   const live = () => liveStates()[realm()] ?? null
   const listings = signal<ListingOption[]>([])
-  const favorites = signal<Favorite[] | null>(null)
+  const favorites = signal<BrowserEvents['favorites'] | null>(null)
+  const currentFavorites = computed(() => {
+    const list = favorites()
+    return list?.realm === realm() ? list : null
+  })
   const priceRealm = signal<MarketRealm>('global')
   const priceLeague = signal('')
   const priceText = signal('')
@@ -152,7 +156,7 @@ export function MarketPage(props: {
   }
 
   function receiveFavorites(event: BrowserEvents['favorites']) {
-    if (realm() === event.realm) favorites.set(event.items)
+    if (realm() === event.realm) favorites.set(event)
   }
 
   function setPriceResult(result: VerifiedPriceResult | null) {
@@ -274,22 +278,12 @@ export function MarketPage(props: {
             </View>}
           </List>
         </If>
-        <If when={panel() === 'favorites' && favorites() !== null}>
-          <If when={(favorites()?.length ?? 0) > 0} else={<Caption value={props.t('No saved market listings in this realm.', '本区没有已收藏的挂单。', '本區沒有已收藏的刊登項目。', '이 서버에 저장된 매물이 없습니다.')} />}>
-            <List each={favorites() ?? []} keyExtractor={(item: Favorite) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
-              {(item: () => Favorite) => <View style={row}>
-                <Caption value={item().name || item().baseType} />
-                <Caption value={item().normalized
-                  ? props.t('PoB item', 'PoB 装备', 'PoB 裝備', 'PoB 장비')
-                  : props.t('Awaiting PoB conversion', '待 PoB 转换', '待 PoB 轉換', 'PoB 변환 대기')} />
-                <If when={!!item().price}><Caption value={item().price?.amount + ' ' + item().price?.currency} /></If>
-                <If when={item().normalized}>
-                  <Action label={props.t('Price check this item', '查价此装备', '查價此裝備', '이 장비 가격 확인')}
-                    disabled={unavailable()} onPress={() => pane()?.command('price-draft-from-favorite', item().listingId)} />
-                </If>
-              </View>}
-            </List>
-          </If>
+        <If when={panel() === 'favorites' && currentFavorites() !== null}>
+          <MarketFavoriteLibrary t={props.t} library={currentFavorites()!} locked={locked()} priceUnavailable={unavailable()}
+            onPriceCheck={(listingId) => pane()?.command('price-draft-from-favorite', listingId)}
+            onFavoriteDeleted={(deletedRealm, listingId) => {
+              if (__SUPERPOE_NSH_WINDOWS__ && realm() === deletedRealm) pane()?.command('favorite-deleted', listingId)
+            }} />
         </If>
         <If when={panel() === 'price'}>
           <View style={{ gap: 5 }}>

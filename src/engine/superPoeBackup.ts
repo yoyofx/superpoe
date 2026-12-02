@@ -16,6 +16,7 @@ export type BackupStorageKey = typeof BACKUP_STORAGE_KEYS[number]
 export interface SuperPoeBackupMainData {
   equipmentLibrary: unknown | null
   marketMonitoring: unknown | null
+  marketSearches?: unknown
 }
 
 export interface SuperPoeBackupData {
@@ -87,10 +88,13 @@ function validateMainData(value: unknown): SuperPoeBackupMainData {
   if (!isRecord(value)) throw new Error('Invalid backup main data')
   const equipmentLibrary = value.equipmentLibrary == null ? null : value.equipmentLibrary
   const marketMonitoring = value.marketMonitoring == null ? null : value.marketMonitoring
-  if (JSON.stringify(equipmentLibrary).length > 60_000_000 || JSON.stringify(marketMonitoring).length > 20_000_000) {
+  const marketSearches = value.marketSearches
+  if (JSON.stringify(equipmentLibrary).length > 60_000_000 || JSON.stringify(marketMonitoring).length > 20_000_000
+    || (marketSearches !== undefined && JSON.stringify(marketSearches).length > 2_000_000)) {
     throw new Error('Backup main data is too large')
   }
-  return { equipmentLibrary, marketMonitoring }
+  // Leave the new slot absent in older payloads so their original hash still verifies.
+  return { equipmentLibrary, marketMonitoring, ...(marketSearches === undefined ? {} : { marketSearches }) }
 }
 
 function validateData(value: unknown): SuperPoeBackupData {
