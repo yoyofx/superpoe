@@ -31,7 +31,7 @@ function runLuaFixture(xml: string, selections: object[], operation = 'calculate
   return replies.map((reply, index) => {
     assert.equal(reply.id, index + 1)
     assert.equal(reply.data.success, true, JSON.stringify(reply))
-    return operation === 'inspectJewelRadius' ? reply.data : reply.data.data
+    return operation === 'inspectJewelRadius' || operation === 'compareEquipment' ? reply.data : reply.data.data
   })
 }
 
@@ -277,6 +277,56 @@ async function main() {
     return
   }
   if (process.argv[2] === 'prepare-probes') return prepareProbes()
+  if (process.argv[2] === 'reference-agent-equipment') {
+    // Use the exact active XML: opening a build can normalize older PoB item text.
+    const { xml: fixtureXml } = await parseSuperPoeBuildFile(readFileSync(join(dir, 'agent-equipment-before.spoe'), 'utf8'))
+    const slotName = 'Ring 1'
+    const makeRing = (name: string, mana: number, life: number) => [
+      'Rarity: RARE', name, 'Unset Ring', 'Item Level: 81', 'Implicits: 1',
+      'Grants 1 additional Skill Slots', '+' + mana + ' to maximum Mana', '+' + life + ' to maximum Life',
+      life + '% increased Lightning Damage',
+    ].join('\n')
+    const candidates = [makeRing('Fixture Ember', 100, 40), makeRing('Fixture Tide', 250, 150)]
+    const comparisons = runLuaFixture(fixtureXml, candidates.map((raw) => ({
+      context: { xml: fixtureXml }, candidate: { raw, source: 'custom', runeBehavior: 'keep', anointBehavior: 'keep' },
+      sourceSlotName: slotName, slotOnlyTooltips: true,
+    })), 'compareEquipment')
+    const expected = comparisons.map((comparison, index) => {
+      assert.equal(comparison.groups.length, 1)
+      const slot = comparison.groups[0]
+      assert.equal(slot.slotName, slotName)
+      assert.equal(slot.replacedItemName, 'Carrion Spiral, Unset Ring')
+      assert.equal(slot.operation, 'equip')
+      return {
+        name: index === 0 ? 'Fixture Ember' : 'Fixture Tide',
+        metrics: ['FullDPS', 'TotalEHP'].map((key) => {
+          const stat = slot.changedStats.find((entry: { key: string; actor: string }) => entry.key === key && entry.actor === 'player')
+          assert.ok(stat && Math.abs(stat.delta) > 1, 'Expected a meaningful ' + key + ' delta: ' + JSON.stringify({ sort: slot.sort, changed: slot.changedStats.map(({ key, delta }: { key: string; delta: number }) => [key, delta]) }))
+          return { key, before: stat.baseValue, after: stat.candidateValue, delta: stat.delta }
+        }),
+      }
+    })
+    const rows = ['Comparison slot: ' + slotName, 'Replaces: Carrion Spiral, Unset Ring']
+    for (const [index, candidate] of expected.entries()) {
+      rows.push('Candidate ' + (index + 1) + ': ' + candidate.name)
+      for (const [metricIndex, metric] of candidate.metrics.entries()) {
+        assert.equal(metric.before, expected[0].metrics[metricIndex].before)
+        const label = metric.key === 'FullDPS' ? 'Full DPS' : 'EHP'
+        rows.push(label + ': ' + metric.before.toFixed(2) + ' → ' + metric.after.toFixed(2) + ' (' + (metric.delta > 0 ? '+' : '') + metric.delta.toFixed(2) + ')')
+      }
+    }
+    assert.notEqual(expected[0].metrics[0].after, expected[1].metrics[0].after)
+    assert.notEqual(expected[0].metrics[1].after, expected[1].metrics[1].after)
+    writeFileSync(join(dir, 'agent-equipment.json'), JSON.stringify({ candidates, slotName, rows, expected }))
+    return
+  }
+  if (process.argv[2] === 'verify-agent-equipment') {
+    const input = await parseSuperPoeBuildFile(readFileSync(join(dir, 'agent-equipment-before.spoe'), 'utf8'))
+    const output = await parseSuperPoeBuildFile(readFileSync(join(dir, 'agent-equipment-after.spoe'), 'utf8'))
+    assert.equal(output.xml, input.xml, 'Comparing equipment must leave the active PoB XML unchanged')
+    console.log('Equipment comparison left the active PoB XML unchanged.')
+    return
+  }
   if (process.argv[2] === 'verify-probes') {
     const input = await parseSuperPoeBuildFile(readFileSync(join(dir, 'probes-before.spoe'), 'utf8'))
     const output = await parseSuperPoeBuildFile(readFileSync(join(dir, 'probes-export.spoe'), 'utf8'))
@@ -284,15 +334,54 @@ async function main() {
     console.log('Native probe report left the full PoB XML unchanged.')
     return
   }
-  if (process.argv[2] === 'prepare') {
-    const code = encodeXmlToCode(xml)
+  if (process.argv[2] === 'prepare' || process.argv[2] === 'prepare-agent' || process.argv[2] === 'prepare-agent-skill' || process.argv[2] === 'prepare-agent-equipment') {
+    const fixtureXml = process.argv[2] === 'prepare' ? xml : xml.replace(/<Skill\b[^>]*>[\s\S]*?<\/Skill>/g, (group) =>
+      group.includes('nameSpec="Spark"') ? group.replace('includeInFullDPS="nil"', 'includeInFullDPS="true"') : group)
+    const code = encodeXmlToCode(fixtureXml)
     writeFileSync(join(dir, 'fixture.code'), code)
     const now = new Date().toISOString()
     const file = await createSuperPoeBuildFile({
       id: 'fixture-stormweaver', name: 'Stormweaver file fixture', realm: 'global', source: 'pob',
-      tags: ['fixture'], createdAt: now, updatedAt: now, code, xml, appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+      tags: ['fixture'], createdAt: now, updatedAt: now, code, xml: fixtureXml, appVersion: '0.5.6', channel: 'dev', platform: 'win32',
     })
     writeFileSync(join(dir, 'fixture.spoe'), file)
+    if (process.argv[2] === 'prepare-agent-equipment') return
+    if (process.argv[2] === 'prepare-agent-skill') {
+      const [attack] = runLuaFixture(fixtureXml, [{ includeConfig: true }])
+      const details = attack.SkillDetails
+      const active = details?.activeSkills.find((skill: { index: number }) => skill.index === details.activeSkillIndex)
+      assert.ok(active?.label.includes('Spark') && active.skillId)
+      assert.equal(details.damageSource, 'skill')
+      assert.equal(details.actor, 'player')
+      assert.equal(details.skillType, 'spell')
+      assert.ok(attack.FullSkillDPS.some((row: { groupId: string; skillId: string }) => row.groupId === '10' && row.skillId === active.skillId))
+      assert.ok(details.totalDps > 0)
+      writeFileSync(join(dir, 'agent-skill.json'), JSON.stringify([
+        'Main skill: ' + active.label, 'Skill group: 10', 'Damage source: Skill', 'Damage actor: Player', 'Skill type: Spell',
+        'Skill DPS: ' + details.totalDps.toFixed(2), 'Group Full DPS setting: Included', 'Skill in PoB2 Full DPS: Included',
+      ]))
+      return
+    }
+    if (process.argv[2] === 'prepare-agent') {
+      const [attack, defence] = runLuaFixture(fixtureXml, [{ includeConfig: true }, { characterOnly: true }])
+      const stat = (key: string) => defence[key] ?? defence.PowerStats?.[key]
+      const format = (n: number | null | undefined, unit = '') => typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) + unit : '—'
+      assert.ok(attack.FullDPS > 0 && stat('TotalEHP') > 0, JSON.stringify({ fullDps: attack.FullDPS, ehp: stat('TotalEHP') }))
+      const rows = [
+        'EHP: ' + format(stat('TotalEHP')),
+        'Full DPS: ' + format(attack.FullDPS),
+        'Full DPS entries: ' + (attack.FullSkillDPS ?? attack.SkillDPS ?? []).length,
+        'Unreserved mana: ' + format(stat('ManaUnreserved')),
+        ...['Fire', 'Cold', 'Lightning'].map((type) => {
+          const current = stat(type + 'Resist')
+          const cap = stat(type + 'ResistMax') ?? stat('Max' + type + 'Resist')
+          const gap = Number.isFinite(current) && Number.isFinite(cap) ? Math.max(0, cap - current) : null
+          return type + ' resistance: ' + format(current, '%') + ' / ' + format(cap, '%') + ' · gap ' + format(gap, ' pp')
+        }),
+      ]
+      writeFileSync(join(dir, 'agent-health.json'), JSON.stringify(rows))
+      return
+    }
     const [baseline] = runLuaFixture(xml, [{ includeConfig: true }], 'calculate', process.argv[4])
     const { Life, Mana, Str, Dex, Int, TotalDPS, FullDPS } = baseline
     assert.ok(TotalDPS > 0, 'Stormweaver smoke requires a damaging main skill')

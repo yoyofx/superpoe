@@ -17,10 +17,12 @@ export function Caption(props: { value: string }) {
 
 export function Field(props: {
   label: string; value: string; onChange: (value: string) => void; onSubmit?: () => void;
-  multiline?: boolean; disabled?: boolean;
+  multiline?: boolean; disabled?: boolean; masked?: boolean; autoFocus?: boolean;
+  onKeyDown?: (event: { code: string; repeat: boolean; modifiers: { control: boolean; alt: boolean; shift: boolean; platform: boolean; altGraph: boolean } }) => void;
 }) {
   return <Input accessibilityLabel={props.label} placeholder={props.label} value={props.value}
-    onChange={({ value }) => props.onChange(value)} onSubmit={props.onSubmit} multiline={props.multiline}
+    onChange={({ value }) => props.onChange(value)} onSubmit={props.onSubmit} multiline={props.multiline} masked={props.masked}
+    autoFocus={props.autoFocus} onKeyDown={props.onKeyDown}
     disabled={props.disabled} style={{ flexGrow: 1, minWidth: 90, minHeight: props.multiline ? 124 : 34,
       padding: 7, borderWidth: 1, borderColor: '#495c75', borderRadius: 4,
       backgroundColor: '#141e2a', color: '#ffffff', fontSize: 14 }} />

@@ -1,4 +1,4 @@
-import { computed, Scroll, signal, View } from 'nsh'
+import { computed, effect, Scroll, signal, View } from 'nsh'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { parseSkillsObject } from '@/engine/skills'
 import { getPobXmlDirectChildren, type PobXmlElement } from '@/engine/pobXmlAst'
@@ -59,10 +59,14 @@ export function EquipmentEditor(props: EditorProps & { reject: (error: string) =
   </Scroll>
 }
 
-export function SkillEditor(props: EditorProps & { reject: (error: string) => void }) {
+export function SkillEditor(props: EditorProps & { reject: (error: string) => void; focusGroup?: { id: string } }) {
   const skills = computed(() => { props.revision; return parseSkillsObject(props.object) })
   const groupId = signal('')
   const gemIndex = signal(0)
+  effect(() => {
+    const focus = props.focusGroup
+    if (focus) { groupId.set(focus.id); gemIndex.set(0) }
+  })
   const group = () => skills().groups.find((item) => item.id === groupId())
   const gem = () => group()?.gems[gemIndex()]
   const groupTarget = () => ({ skillSetId: skills().activeSkillSetId, skillIndex: Number(groupId()) - 1, section: 'skills' })

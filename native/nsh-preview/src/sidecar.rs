@@ -149,7 +149,6 @@ impl Sidecar {
         self.execute("calculateAttributeProbeBatch", payload)
     }
 
-    #[cfg(feature = "market")]
     pub fn normalize_item(&mut self, raw: &str) -> Result<Result<Value, String>, String> {
         self.execute("normalizeItem", json!({"raw": raw}))
     }
@@ -159,19 +158,28 @@ impl Sidecar {
         self.execute("inspectJewelRadius", json!({"xml": xml}))
     }
 
+    pub fn compare_equipment(&mut self, payload: Value) -> Result<Result<Value, String>, String> {
+        let mut reply = self.exchange("compareEquipment", payload)?;
+        if reply["success"] != true {
+            return Ok(Err(reply["error"]
+                .as_str()
+                .unwrap_or("PoB equipment comparison failed")
+                .to_owned()));
+        }
+        let mut data = reply["data"].take();
+        // Lua uses the serialized snapshot as its internal cache key for this entry point.
+        if let Some(data) = data.as_object_mut() {
+            data.remove("contextKey");
+        }
+        Ok(Ok(data))
+    }
+
     fn execute(
         &mut self,
         operation: &str,
         payload: Value,
     ) -> Result<Result<Value, String>, String> {
-        let id = self.next_id;
-        self.next_id += 1;
-        let request = json!({"id": id, "type": operation, "payload": payload});
-        writeln!(self.stdin, "{request}").map_err(|error| error.to_string())?;
-        let reply = self.receive()?;
-        if reply["id"] != id {
-            return Err("LuaJIT reply ID did not match the request".into());
-        }
+        let reply = self.exchange(operation, payload)?;
         let data = &reply["data"];
         if reply["success"] != true || data["success"] != true {
             return Ok(Err(reply["error"]
@@ -181,6 +189,18 @@ impl Sidecar {
                 .to_owned()));
         }
         Ok(Ok(data.clone()))
+    }
+
+    fn exchange(&mut self, operation: &str, payload: Value) -> Result<Value, String> {
+        let id = self.next_id;
+        self.next_id += 1;
+        let request = json!({"id": id, "type": operation, "payload": payload});
+        writeln!(self.stdin, "{request}").map_err(|error| error.to_string())?;
+        let reply = self.receive()?;
+        if reply["id"] != id {
+            return Err("LuaJIT reply ID did not match the request".into());
+        }
+        Ok(reply)
     }
 }
 

@@ -13,6 +13,10 @@ import type { Language } from '@/i18n/translationLoader'
 import type { CalcResult, CalculationConfigOption } from '@/types/calc'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
+import { AgentPanel } from './AgentPanel'
+import { createAgentConversation } from './AgentQuestions'
+import { closeAgentQuickWindow, openAgentQuickWindow } from './AgentQuickWindow'
+import { AgentShortcutSettingsRow, createAgentShortcut } from './AgentShortcut'
 import { DamageReport } from './DamageReport'
 import { CurrencyPage } from './CurrencyPage'
 import { InvestmentPage } from './InvestmentPage'
@@ -39,6 +43,10 @@ function App() {
   const settings = signal<PreviewSettings>({ language: 'zh-rCN', defaultRealm: 'global', confirmUnsavedExit: true })
   const language = () => settings().language
   const settingsOpen = signal(false)
+  const agentOpen = signal(false)
+  const agentQuestionsOpen = signal(false)
+  const quickQuestionOpen = signal(false)
+  const agentSkillFocus = signal<{ id: string } | undefined>(undefined)
   const updateStatus = signal<{ version: string; enabled: boolean } | null>(null)
   const offeredUpdate = signal<string | null>(null)
   void host.call('previewUpdate.status').then(value => updateStatus.set(value as NonNullable<ReturnType<typeof updateStatus>>)).catch(() => {})
@@ -70,6 +78,18 @@ function App() {
   let request = 0
 
   const t: Translate = (en, cn, tw, ko) => uiText(language(), en, cn, tw, ko)
+  const assistantLocked = () => busy() || marketBusy() || !!pending() || !!pendingBackup()
+  const conversation = createAgentConversation({ t, language, revision, buildName: name,
+    session: () => current()?.session ?? null, disabled: assistantLocked,
+    visible: () => (agentOpen() && agentQuestionsOpen()) || quickQuestionOpen(),
+  })
+  const shortcut = __SUPERPOE_NSH_WINDOWS__ ? createAgentShortcut(() => {
+    quickQuestionOpen.set(true)
+    openAgentQuickWindow({ conversation, t, buildName: () => current() ? name() : '',
+      continueInAssistant: () => { agentOpen.set(true); agentQuestionsOpen.set(true); win.focus() },
+      closed: () => quickQuestionOpen.set(false),
+    })
+  }) : undefined
   const receiveLiveOpportunities = createMarketOpportunities(t)
   const object = () => current()?.session.object
   const dirty = computed(() => Boolean(current() && (savedRevision() !== revision() || name().trim() !== current()?.metadata.name)))
@@ -102,7 +122,10 @@ function App() {
     else run()
   }
 
-  cleanup(win.on('closePress', () => safeTransition(() => win.close(), settings().confirmUnsavedExit)))
+  cleanup(win.on('closePress', () => safeTransition(() => {
+    if (__SUPERPOE_NSH_WINDOWS__) closeAgentQuickWindow()
+    win.close()
+  }, settings().confirmUnsavedExit)))
   cleanup(win.on('modeChange', ({ minimized: value }) => minimized.set(value)))
 
   function openClipboardDraft(text: string) {
@@ -203,6 +226,7 @@ function App() {
     clearCalculation()
     configOptions.set([])
     current.set(build)
+    agentSkillFocus.set(undefined)
     revision.set(build.session.revision)
     savedRevision.set(saved ? revision() : null)
     name.set(build.metadata.name)
@@ -430,6 +454,8 @@ function App() {
       </If>
     </View>
     <View style={row}>
+      <Action label={t('PoE2 Assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')} selected={agentOpen()}
+        onPress={() => agentOpen.set(!agentOpen())} />
       <Action label={t('App settings', '应用设置', '應用設定', '앱 설정')} selected={settingsOpen()}
         disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => settingsOpen.set(!settingsOpen())} />
       <If when={__SUPERPOE_NSH_WINDOWS__}>
@@ -456,6 +482,9 @@ function App() {
           disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()}
           onPress={() => changeSettings({ confirmUnsavedExit: !settings().confirmUnsavedExit })} />
       </View>
+    </If>
+    <If when={settingsOpen() && shortcut}>
+      <AgentShortcutSettingsRow t={t} shortcut={shortcut!} />
     </If>
     <If when={settingsOpen() && updateStatus()}>
       <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>
@@ -510,6 +539,14 @@ function App() {
         <Action label={t('Cancel', '取消', '取消', '취소')} disabled={busy()} onPress={() => pending.set(null)} />
       </View>
     </If>
+    <AgentPanel open={agentOpen()} session={current()?.session ?? null} revision={revision()} buildName={name()} t={t} conversation={conversation}
+      questionsOpen={agentQuestionsOpen()} toggleQuestions={() => agentQuestionsOpen.set(!agentQuestionsOpen())}
+      locked={assistantLocked()} close={() => agentOpen.set(false)}
+      openEquipment={() => { workspace.set('build'); page.set('equipment'); agentOpen.set(false) }}
+      openSkills={(groupId) => {
+        agentSkillFocus.set(groupId ? { id: groupId } : undefined)
+        workspace.set('build'); page.set('skills'); agentOpen.set(false)
+      }} />
     <If when={workspace() === 'market' || marketLiveRunning()}>
       <MarketPage visible={workspace() === 'market'} hidden={busy() || !!pending() || minimized()} onBusy={marketBusy.set} t={t}
         onLiveRunning={marketLiveRunning.set}
@@ -573,7 +610,7 @@ function App() {
             <EquipmentEditor object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()} />
           </If>
           <If when={page() === 'skills'}>
-            <SkillEditor object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()} />
+            <SkillEditor object={object()!} revision={revision()} focusGroup={agentSkillFocus()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()} />
           </If>
           <If when={page() === 'config'}>
             <ConfigEditor object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()} options={configOptions()} />

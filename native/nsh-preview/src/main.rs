@@ -1,5 +1,12 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod agent_history;
+mod agent_model;
+#[cfg_attr(target_os = "macos", path = "agent_model_keychain.rs")]
+mod agent_model_settings;
+#[cfg(windows)]
+mod agent_shortcut;
+
 mod backup;
 #[cfg(windows)]
 mod campaign_timer;
@@ -191,6 +198,10 @@ fn build_host(
     #[cfg(feature = "market")] live_targets: Arc<live_targets::LiveTargetStore>,
 ) -> (HostChannel, Capabilities, TimerGuard) {
     let host = HostChannel::new();
+    let model_settings = agent_model_settings::Store::new(&profile.root);
+    model_settings.register(&host);
+    agent_model::register(&host, model_settings);
+    agent_history::register(&host, &profile.root);
     let list_profile = profile.clone();
     let open_profile = profile.clone();
     let save_profile = profile.clone();
@@ -313,6 +324,32 @@ fn build_host(
             |sidecar| sidecar.calculate(payload),
         )
     });
+    let item_repo = repo.clone();
+    let item_runtime = runtime.clone();
+    bind(&host, "build.normalizeEquipment", move |args| {
+        let raw = required_string(&args, "raw", 64_000)?;
+        run_lua(&item_repo, &item_runtime, false, |sidecar| {
+            sidecar
+                .normalize_item(raw)
+                .map(|result| Ok(result.unwrap_or_else(|_| json!({"success":false}))))
+        })
+    });
+    let comparison_repo = repo.clone();
+    let comparison_runtime = runtime.clone();
+    bind(&host, "build.compareEquipment", move |args| {
+        let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
+        let raw = required_string(&args, "raw", 64_000)?;
+        let slot = required_string(&args, "slotName", 200)?;
+        if slot.chars().any(char::is_control) {
+            return Err("Invalid equipment slot".into());
+        }
+        // The build's serialized item set, weapon set and calculation configuration are authoritative.
+        let payload = json!({"context":{"xml":xml}, "candidate":{"raw":raw,"source":"custom",
+            "runeBehavior":"keep","anointBehavior":"keep"}, "sourceSlotName":slot,"slotOnlyTooltips":true});
+        run_lua(&comparison_repo, &comparison_runtime, false, |sidecar| {
+            sidecar.compare_equipment(payload)
+        })
+    });
     bind(&host, "build.probe", move |args| {
         let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
         let payload = sidecar::probe_payload(&args, xml)?;
@@ -336,9 +373,19 @@ fn build_host(
         "settings.change",
         "build.calculate",
         "build.probe",
+        "agent.history.read",
+        "agent.history.change",
+        "agent.model.stream",
+        "agent.model.cancel",
+        "build.normalizeEquipment",
+        "build.compareEquipment",
     ]
     .map(str::to_owned)
     .to_vec();
+    capabilities.host.extend([
+        "agent.model.settings".into(),
+        "agent.model.saveSettings".into(),
+    ]);
     #[cfg(feature = "tree")]
     {
         bind(&host, "tree.jewelRadius", move |args| {
@@ -647,6 +694,13 @@ fn main() -> std::process::ExitCode {
     } else {
         None
     };
+    #[cfg(windows)]
+    {
+        agent_shortcut::register(&host, &data);
+        capabilities
+            .host
+            .extend(["agent.shortcut.read".into(), "agent.shortcut.save".into()]);
+    }
     let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned())
         .with_app_id(Some(ID))
         .with_main_window(Some(r#"{"closeOnPress":false}"#));

@@ -7,6 +7,13 @@ param(
     [ValidateSet('seed', 'bad-signature', 'bad-download', 'locked', 'install', 'cold')][string]$UpdateTest,
     [string]$UpdateTestData,
     [switch]$BackupTest,
+    [switch]$AgentTest,
+    [switch]$AgentSkillTest,
+    [switch]$AgentEquipmentTest,
+    [switch]$AgentModelTest,
+    [switch]$AgentConnectionTest,
+    [switch]$AgentHistoryTest,
+    [switch]$AgentQuickTest,
     [string]$FromElectron,
     [string]$TreeFixture,
     [switch]$ClockTest,
@@ -46,6 +53,21 @@ public static class PreviewSmokeWin32 {
     public static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong(IntPtr hwnd, int index);
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")]
+    public static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+    [DllImport("user32.dll")]
+    public static extern bool UnregisterHotKey(IntPtr hwnd, int id);
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extraInfo);
+    public static void PressQuickQuestionShortcut() {
+        byte[] keys = { 0x11, 0x10, 0x77 }; // Ctrl+Shift+F8 via the Windows keyboard input queue.
+        foreach (byte key in keys) keybd_event(key, 0, 0, UIntPtr.Zero);
+        for (int i = keys.Length - 1; i >= 0; i--) keybd_event(keys[i], 0, 2, UIntPtr.Zero);
+    }
     public static bool IsTopmost(IntPtr hwnd) { return (GetWindowLong(hwnd, -20) & 8) != 0; }
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(IntPtr hwnd);
@@ -216,6 +238,484 @@ function Export-SpoeFile($Path) {
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
     Assert-Offline
+    if ($AgentConnectionTest) {
+        $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
+        try {
+            $portPath = Join-Path $tmp 'model-port.txt'
+            [void](Wait-For 'loopback model ready' { Test-Path -LiteralPath $portPath })
+            $port = [IO.File]::ReadAllText($portPath)
+            $base = "http://127.0.0.1:$port/v1"
+            $settings = Join-Path $tmp 'SuperPoE2 NSH Preview/agent-model.v1.json'
+            function Open-ConnectionSettings { Press 'PoE2 Assistant'; Press 'Ask the model' }
+
+            $app = Start-Preview agent-connection-seed.log
+            $window = Find-Window $app
+            Press 'English'
+            Open-ConnectionSettings
+            Enter-Text 'Model service URL' $base
+            Enter-Text 'Model name' 'fixture-model'
+            Enter-Text 'API key (optional)' 'fixture-session-key'
+            Press 'Test model connection'
+            Expect-Text 'Connection verified: streaming and tool calling work.'
+            if (Test-Path -LiteralPath $settings) { throw 'Testing a draft saved settings' }
+            if (Test-Path -LiteralPath (Join-Path $tmp 'SuperPoE2 NSH Preview/agent-history.v1.json')) { throw 'Connection probe wrote conversation history' }
+            Press 'Save model connection'
+            Expect-Text 'Model connection saved.'
+            Expect-Text 'Protected API key is saved for this service.'
+            $raw = [IO.File]::ReadAllText($settings)
+            $stored = $raw | ConvertFrom-Json
+            if ($raw.Contains('fixture-session-key') -or !$stored.encryptedApiKey -or $stored.baseUrl -ne $base -or
+                [Text.Encoding]::UTF8.GetString([byte[]]$stored.encryptedApiKey).Contains('fixture-session-key')) {
+                throw 'Expected protected credentials bound to the saved endpoint'
+            }
+            $settingsHash = (Get-FileHash -LiteralPath $settings).Hash
+            Enter-Text 'Model service URL' "http://127.0.0.1:$port/other"
+            Press 'Test model connection'
+            Expect-Text 'Streaming text works; tool calling was not verified.'
+            if ((Get-FileHash -LiteralPath $settings).Hash -ne $settingsHash) { throw 'Testing another service changed saved configuration' }
+            Press 'App settings'
+            Press 'Enable quick question'
+            Expect-Text 'Quick question shortcut: Ctrl+Shift+F8'
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Seed process did not close' }
+
+            $app = Start-Preview agent-connection-restart.log
+            $window = Find-Window $app
+            Press 'App settings'
+            Expect-Text 'Quick question shortcut: Ctrl+Shift+F8'
+            Press 'App settings'
+            [PreviewSmokeWin32]::PressQuickQuestionShortcut()
+            $quick = Wait-For 'cold quick question window' {
+                $desktop.FindAll($children, $all) | Where-Object {
+                    $_.Current.ProcessId -eq $app.Id -and $_.Current.Name -eq 'SuperPoE2 Quick Question' -and !$_.Current.IsOffscreen
+                } | Select-Object -First 1
+            }
+            & {
+                $window = $quick
+                Enter-Text 'Question' 'Saved connection cold question'
+                Press 'Send question'
+                Expect-Text 'Current conversation: Saved connection cold question'
+                Expect-Text 'Protected key worked after restart.'
+                Press 'Continue in assistant'
+            }
+            Expect-Text 'Protected API key is saved for this service.'
+            Press 'Test model connection'
+            Expect-Text 'Connection verified: streaming and tool calling work.'
+            Press 'Remove saved API key'
+            Expect-Text 'Saved API key removed.'
+            $withoutKey = [IO.File]::ReadAllText($settings)
+            if ($withoutKey.Contains('encryptedApiKey')) { throw 'Removing key left encrypted credentials' }
+            Press 'Test model connection'
+            Expect-Text 'Model authentication failed. Check the API key.'
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Model settings created a WebView' }
+            $evidence = @{ runtime = 'Windows native UI'; service = 'local OpenAI-compatible SSE fixture';
+                toolCallingProbe = $true; textOnlyReportedSeparately = $true; probeDoesNotPersist = $true;
+                keyProtectedOnDisk = $true; changedEndpointReceivedNoKey = $true; coldQuickWindowUsedSavedKey = $true;
+                removedKeyRejectedByService = $true; webViewCreated = $false }
+            $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-connection-verification.json') -Encoding UTF8
+            Write-Output ('PASS native Agent connection: SSE tool probe, DPAPI, endpoint isolation, cold reuse and removal. Evidence: ' + $tmp)
+            return
+        } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+        }
+    }
+    if ($AgentQuickTest) {
+        $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
+        $foreground = $null
+        try {
+            $portPath = Join-Path $tmp 'model-port.txt'
+            [void](Wait-For 'loopback model ready' { Test-Path -LiteralPath $portPath })
+            $port = [IO.File]::ReadAllText($portPath)
+            $app = Start-Preview agent-quick.log
+            $window = Find-Window $app
+            $mainHandle = [IntPtr]$window.Current.NativeWindowHandle
+            Press 'English'
+            Press 'App settings'
+            Expect-Text 'Quick question shortcut: Off'
+            if (![PreviewSmokeWin32]::RegisterHotKey([IntPtr]::Zero, 73, 6, 0x77)) { throw 'Could not reserve the shortcut for the conflict fixture' }
+            try {
+                Press 'Enable quick question'
+                Expect-Text 'Windows could not register that shortcut. Try a different key combination.'
+                Expect-Text 'Quick question shortcut: Off'
+            } finally {
+                [void][PreviewSmokeWin32]::UnregisterHotKey([IntPtr]::Zero, 73)
+            }
+            Press 'Enable quick question'
+            Expect-Text 'Quick question shortcut: Ctrl+Shift+F8'
+            Press 'App settings'
+            Press 'PoE2 Assistant'
+            Press 'Ask the model'
+            Enter-Text 'Model service URL' "http://127.0.0.1:$port/v1"
+            Enter-Text 'Model name' 'fixture-model'
+            Enter-Text 'API key (optional)' 'fixture-session-key'
+            Enter-Text 'Question' 'Quick main start'
+            Press 'Send question'
+            Expect-Text 'Current conversation: Quick main start'
+            Expect-Text 'Main window answered.'
+
+            function Find-Quick {
+                $desktop.FindAll($children, $all) | Where-Object {
+                    $_.Current.ProcessId -eq $app.Id -and $_.Current.Name -eq 'SuperPoE2 Quick Question' -and !$_.Current.IsOffscreen
+                } | Select-Object -First 1
+            }
+            function Invoke-QuickShortcut {
+                [PreviewSmokeWin32]::PressQuickQuestionShortcut()
+                Wait-For 'separate quick question HWND' { Find-Quick }
+            }
+            function Quick-Press($Name) { $window = $quick; Press $Name }
+            function Quick-Expect($Text) { $window = $quick; Expect-Text $Text }
+            function Quick-Ask($Text) { $window = $quick; Enter-Text 'Question' $Text; Press 'Send question' }
+
+            Add-Type -AssemblyName System.Windows.Forms
+            $foreground = New-Object System.Windows.Forms.Form
+            $foreground.Text = 'SuperPoE2 hotkey foreground fixture'
+            $foreground.Show()
+            [System.Windows.Forms.Application]::DoEvents()
+            $foreground.Activate()
+            [void][PreviewSmokeWin32]::SetForegroundWindow($foreground.Handle)
+            [void](Wait-For 'non-SuperPoE fixture foreground' { [PreviewSmokeWin32]::GetForegroundWindow() -eq $foreground.Handle })
+            $quick = Invoke-QuickShortcut
+            $quickHandle = [IntPtr]$quick.Current.NativeWindowHandle
+            if ($quickHandle -eq $mainHandle) { throw 'Hotkey opened the main window instead of a separate HWND' }
+            [void](Wait-For 'quick window foreground' { [PreviewSmokeWin32]::GetForegroundWindow() -eq $quickHandle })
+            [void](Wait-For 'question input focus' {
+                $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+                $focused.Current.ProcessId -eq $app.Id -and $focused.Current.Name -eq 'Question'
+            })
+            $foreground.Close()
+            $foreground.Dispose()
+            $foreground = $null
+            Quick-Expect 'Current conversation: Quick main start'
+            Quick-Expect 'Main window answered.'
+            Quick-Ask 'Quick cross reply'
+            Quick-Expect 'Quick window continued the same conversation.'
+            Expect-Text 'Quick window continued the same conversation.'
+            Quick-Press 'Continue in assistant'
+            [void](Wait-For 'quick window closed on continue' { !(Find-Quick) })
+            [void](Wait-For 'main window foreground on continue' { [PreviewSmokeWin32]::GetForegroundWindow() -eq $mainHandle })
+            Enter-Text 'Question' 'Quick return to main'
+            Press 'Send question'
+            Expect-Text 'Main window continued the same conversation.'
+
+            Enter-Text 'Question' 'Cancel fixture'
+            Press 'Send question'
+            Expect-Text 'Partial reply to cancel.'
+            $quick = Invoke-QuickShortcut
+            Quick-Expect 'Partial reply to cancel.'
+            Quick-Press 'Cancel reply'
+            Quick-Expect 'Reply cancelled.'
+            Expect-Text 'Reply cancelled.'
+            [void](Wait-For 'server observed quick-window cancellation' { Test-Path (Join-Path $tmp 'cancel-disconnected') })
+            Quick-Ask 'Quick main cancellation'
+            Quick-Expect 'Quick reply waiting for cancellation.'
+            Expect-Text 'Quick reply waiting for cancellation.'
+            Press 'Cancel reply'
+            Expect-Text 'Reply cancelled.'
+            Quick-Expect 'Reply cancelled.'
+            [void](Wait-For 'server observed main-window cancellation' { Test-Path (Join-Path $tmp 'quick-main-cancelled') })
+            Quick-Ask 'Quick held reply'
+            Quick-Expect 'Reply continues after closing the quick window.'
+            if ([PreviewSmokeWin32]::HasWebView($quick.Current.NativeWindowHandle) -or [PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) {
+                throw 'Assistant created a WebView in one of its native windows'
+            }
+            Quick-Press 'Close quick question'
+            [void](Wait-For 'quick window closed without cancelling' { !(Find-Quick) })
+            Expect-Text 'Reply continues after closing the quick window.'
+            [IO.File]::WriteAllText((Join-Path $tmp 'release-quick-reply'), 'ok')
+            Expect-Text 'Reply continues after closing the quick window. Completed in main.'
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Assistant main window did not close' }
+            $app = Start-Preview agent-quick-reopen.log
+            $window = Find-Window $app
+            Press 'App settings'
+            Expect-Text 'Quick question shortcut: Ctrl+Shift+F8'
+            $quick = Invoke-QuickShortcut
+            Quick-Expect 'Current conversation: Quick main start'
+            Quick-Expect 'Set up the model in the main assistant first.'
+            Quick-Press 'Close quick question'
+            Press 'Disable quick question'
+            Expect-Text 'Quick question shortcut: Off'
+            $evidence = @{ runtime = 'Windows native UI'; service = 'local OpenAI-compatible SSE fixture';
+                shortcutConflictReported = $true; shortcutRestoredAfterRestart = $true; questionInputFocused = $true;
+                globalHotkeyFromExternalForeground = $true; foregroundQuickWindow = $true; separateNativeWindow = $true;
+                sharedContextBothDirections = $true; cancelBothDirections = $true; closePreservedInFlightReply = $true; webViewCreated = $false }
+            $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-quick-verification.json') -Encoding UTF8
+            Write-Output ('PASS native Agent quick question: global hotkey, shared conversation, two-way cancel and close without cancelling. Evidence: ' + $tmp)
+            return
+        } finally {
+            if ($foreground) { $foreground.Close(); $foreground.Dispose() }
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+        }
+    }
+    if ($AgentHistoryTest) {
+        $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
+        try {
+            $portPath = Join-Path $tmp 'model-port.txt'
+            [void](Wait-For 'loopback model ready' { Test-Path -LiteralPath $portPath })
+            $port = [IO.File]::ReadAllText($portPath)
+            function Open-Questions {
+                Press 'PoE2 Assistant'
+                Press 'Ask the model'
+            }
+            function Configure-Model($ModelName) {
+                Enter-Text 'Model service URL' "http://127.0.0.1:$port/v1"
+                Enter-Text 'Model name' $ModelName
+                Enter-Text 'API key (optional)' 'fixture-session-key'
+            }
+            function Ask-Question($Text) {
+                Enter-Text 'Question' $Text
+                Press 'Send question'
+            }
+            function Switch-History($Title) {
+                Press 'Switch conversation'
+                Press "Open conversation: $Title"
+                Expect-Text "Current conversation: $Title"
+            }
+            $app = Start-Preview agent-history-seed.log
+            $window = Find-Window $app
+            Press 'English'
+            Open-Questions
+            Configure-Model 'fixture-model'
+            Ask-Question 'History A start'
+            Expect-Text 'Current conversation: History A start'
+            Expect-Text 'Session A was answered.'
+            Ask-Question 'Cancel fixture'
+            Expect-Text 'Partial reply to cancel.'
+            Press 'Cancel reply'
+            Expect-Text 'Reply cancelled.'
+            [void](Wait-For 'cancelled connection closed' { Test-Path (Join-Path $tmp 'cancel-disconnected') })
+            Ask-Question 'Rate limit fixture'
+            Expect-Text 'The model is rate limited. Try again later.'
+            Press 'New conversation'
+            Expect-Text 'Current conversation: Untitled conversation'
+            if (Find-Name 'Session A was answered.') { throw 'Conversation A remained visible in the new session' }
+            Ask-Question 'History B start'
+            Expect-Text 'Current conversation: History B start'
+            Expect-Text 'Session B was answered.'
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Seed window did not close' }
+
+            $app = Start-Preview agent-history-reopen.log
+            $window = Find-Window $app
+            Open-Questions
+            Expect-Text 'Current conversation: History B start'
+            Expect-Text 'Session B was answered.'
+            Switch-History 'History A start'
+            Expect-Text 'Session A was answered.'
+            if ((Find-Name 'Session B was answered.') -or (Find-Name 'Asked: Cancel fixture') -or (Find-Name 'Asked: Rate limit fixture')) {
+                throw 'Conversation A restored foreign or incomplete turns'
+            }
+            Configure-Model 'fixture-model'
+            Ask-Question 'History A continue'
+            Expect-Text 'Session A context restored.'
+            Switch-History 'History B start'
+            Ask-Question 'History B continue'
+            Expect-Text 'Session B context restored.'
+            Enter-Text 'Model name' 'fixture-other-model'
+            Ask-Question 'History other model'
+            Expect-Text 'Other model received no previous turns.'
+            $historyPath = Join-Path $tmp 'SuperPoE2 NSH Preview/agent-history.v1.json'
+            [void](Wait-For 'two persisted conversations with only completed turns' {
+                $state = [IO.File]::ReadAllText($historyPath) | ConvertFrom-Json
+                $state.sessions.Count -eq 2 -and $state.sessions[0].turns.Count -eq 2 -and $state.sessions[1].turns.Count -eq 3
+            })
+            $stored = [IO.File]::ReadAllText($historyPath)
+            if ($stored -match 'fixture-session-key|Cancel fixture|Rate limit fixture|Partial reply|127\.0\.0\.1|fixture-model') {
+                throw 'Credentials, connection settings, or incomplete turns were persisted'
+            }
+            Press 'Clear conversation'
+            Expect-Text 'Permanently clear this conversation?'
+            Press 'Keep conversation'
+            Expect-Text 'Current conversation: History B start'
+            Press 'Clear conversation'
+            Press 'Confirm clear'
+            Expect-Text 'Current conversation: Untitled conversation'
+            Switch-History 'History A start'
+            Expect-Text 'Session A context restored.'
+            if (([IO.File]::ReadAllText($historyPath)) -match 'History B start') { throw 'Cleared conversation is still on disk' }
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Conversation history created a WebView' }
+            $evidence = @{ runtime = 'Windows native UI'; service = 'local OpenAI-compatible SSE fixture'; coldRestartRestored = $true;
+                sessionSwitchIsolatedContext = $true; cancelledAndFailedExcluded = $true; differentModelExcludedPriorTurns = $true;
+                confirmedClearPreservedOtherSession = $true; credentialsAndConnectionSettingsPersisted = $false; webViewCreated = $false }
+            $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-history-verification.json') -Encoding UTF8
+            Write-Output ('PASS native Agent history: cold restore, session switching, context isolation and confirmed clear. Evidence: ' + $tmp)
+            return
+        } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+        }
+    }
+    if ($AgentModelTest) {
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-agent $tmp
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare model stream build fixture' }
+        $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
+        try {
+            $portPath = Join-Path $tmp 'model-port.txt'
+            [void](Wait-For 'loopback model ready' { Test-Path -LiteralPath $portPath })
+            $port = Get-Content -LiteralPath $portPath
+            $app = Start-Preview agent-model.log
+            $window = Find-Window $app
+            Press 'English'
+            Open-SpoeFile (Join-Path $tmp 'fixture.spoe')
+            Press 'PoE2 Assistant'
+            Press 'Ask the model'
+            Enter-Text 'Model service URL' "http://127.0.0.1:$port/v1"
+            Enter-Text 'Model name' 'fixture-model'
+            Enter-Text 'API key (optional)' 'fixture-session-key'
+            Enter-Text 'Question' 'Stream fixture'
+            Press 'Send question'
+            Expect-Text 'First reply segment.'
+            if (!(Find-Name 'Cancel reply').Current.IsEnabled) { throw 'Reply was not active when the first segment appeared' }
+            if (Find-Name 'First reply segment. Second reply segment.') { throw 'The final answer appeared before release' }
+            [IO.File]::WriteAllText((Join-Path $tmp 'release-first'), 'ok')
+            Expect-Text 'First reply segment. Second reply segment.'
+            Enter-Text 'Question' 'Cancel fixture'
+            Press 'Send question'
+            Expect-Text 'Partial reply to cancel.'
+            Press 'Cancel reply'
+            Expect-Text 'Reply cancelled.'
+            [void](Wait-For 'model fixture observed the cancelled socket close' { Test-Path (Join-Path $tmp 'cancel-disconnected') })
+            [IO.File]::WriteAllText((Join-Path $tmp 'release-cancel'), 'ok')
+            if ((Find-Name 'Partial reply to cancel.') -or (Find-Name 'Late reply after cancel.')) { throw 'Cancelled reply remained visible' }
+            Enter-Text 'Question' 'Rate limit fixture'
+            Press 'Send question'
+            Expect-Text 'The model is rate limited. Try again later.'
+            if (Find-Name 'raw-private-provider-error') { throw 'Raw error leaked into the UI' }
+            Enter-Text 'Question' 'Truncated fixture'
+            Press 'Send question'
+            Expect-Text 'The model reply could not be completed. Try again.'
+            if (Find-Name 'Incomplete text.') { throw 'A truncated reply remained visible' }
+            Enter-Text 'Question' 'Tool follow-up fixture'
+            Press 'Send question'
+            [void](Wait-For 'fixture received PoB2 tool evidence' { Test-Path (Join-Path $tmp 'tool-evidence-confirmed') })
+            $ehp = [IO.File]::ReadAllText((Join-Path $tmp 'reference-ehp.txt'))
+            Expect-Text "Verified effective hit pool: $ehp."
+            Expect-Text ('PoB2 ' + [char]0x00b7 + " TotalEHP: $ehp")
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Model chat created a WebView' }
+            $evidence = @{ runtime = 'Windows native UI'; service = 'local OpenAI-compatible SSE fixture';
+                firstSegmentBeforeRelease = $true; cancelledSocketClosed = $true; lateTextDiscarded = $true;
+                rateLimitShown = $true; truncatedStreamRejected = $true; recoveredWithPoB2Tool = $true;
+                completedTurnOnlyInFollowup = $true; ehp = [double]::Parse($ehp, [Globalization.CultureInfo]::InvariantCulture); webViewCreated = $false }
+            $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-model-verification.json') -Encoding UTF8
+            Write-Output ('PASS native Agent model: incremental reply, transport cancellation, errors and PoB2 follow-up. Evidence: ' + $tmp)
+            return
+        } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+        }
+    }
+    if ($AgentEquipmentTest) {
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-agent-equipment $tmp
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare Agent equipment fixture' }
+        $app = Start-Preview agent-equipment.log
+        $window = Find-Window $app
+        Press 'English'
+        Open-SpoeFile (Join-Path $tmp 'fixture.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $profileHash = (Get-FileHash -LiteralPath $profile).Hash
+        Export-SpoeFile (Join-Path $tmp 'agent-equipment-before.spoe')
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts reference-agent-equipment $tmp
+        if ($LASTEXITCODE -ne 0) { throw 'Could not calculate the exact active snapshot in the reference LuaJIT runner' }
+        $reference = Get-Content (Join-Path $tmp 'agent-equipment.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        Press 'PoE2 Assistant'
+        Press 'Compare selected equipment'
+        Press ('Compare in ' + $reference.slotName)
+        Enter-Text 'Candidate 1' $reference.candidates[0]
+        Enter-Text 'Candidate 2' $reference.candidates[1]
+        Enter-Text 'Candidate 3 (optional)' 'Not a PoB item'
+        Press 'Run equipment comparison'
+        $separator = [char]0x00b7
+        Expect-Text "Observed $separator PoB2 $separator snapshot: Stormweaver file fixture $separator r0"
+        foreach ($row in $reference.rows) { Expect-Text $row }
+        Expect-Text 'Candidate 3: Invalid PoB item text'
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Equipment comparison created a WebView' }
+        Press 'Close assistant'
+        Export-SpoeFile (Join-Path $tmp 'agent-equipment-after.spoe')
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $profileHash) { throw 'Equipment comparison changed the saved build' }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts verify-agent-equipment $tmp
+        if ($LASTEXITCODE -ne 0) { throw 'Equipment comparison changed the active build' }
+        $evidence = @{ runtime = 'Windows native UI'; task = 'compare selected equipment'; slot = $reference.slotName; revision = 0;
+            candidates = $reference.expected; invalidCandidateIsolated = $true; webViewCreated = $false; activeXmlChanged = $false; profileChanged = $false }
+        $evidence | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $tmp 'agent-equipment-verification.json') -Encoding UTF8
+        Write-Output ('PASS native Agent equipment: same snapshot and slot, PoB2 numeric deltas matched and no build writes. Evidence: ' + $tmp)
+        return
+    }
+    if ($AgentSkillTest) {
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-agent-skill $tmp
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare Agent skill fixture' }
+        $app = Start-Preview agent-skill.log
+        $window = Find-Window $app
+        Press 'English'
+        Open-SpoeFile (Join-Path $tmp 'fixture.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $profileHash = (Get-FileHash -LiteralPath $profile).Hash
+        $separator = [char]0x00b7
+        Press 'PoE2 Assistant'
+        Press 'Explain current skill'
+        Expect-Text "Observed $separator PoB2 $separator snapshot: Stormweaver file fixture $separator r0"
+        $expected = Get-Content (Join-Path $tmp 'agent-skill.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($row in $expected) { Expect-Text $row }
+        Press 'Review skill group'
+        Press 'Include in Full DPS'
+        Press 'PoE2 Assistant'
+        Expect-Text 'Based on a previous build revision.'
+        Expect-Text 'Skill in PoB2 Full DPS: Included'
+        if ((Find-Name 'Review skill group').Current.IsEnabled) { throw 'Stale skill report still offered navigation' }
+        Press 'Explain current skill'
+        Expect-Text "Observed $separator PoB2 $separator snapshot: Stormweaver file fixture $separator r1"
+        Expect-Text 'Skill group: 10'
+        Expect-Text 'Damage source: Skill'
+        Expect-Text 'Group Full DPS setting: Not included'
+        Expect-Text 'Skill in PoB2 Full DPS: Not included'
+        if (Find-Name 'Based on a previous build revision.') { throw 'Fresh skill explanation still marked stale' }
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $profileHash) { throw 'Skill explanation saved the unsaved edit' }
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Skill explanation created a WebView' }
+        $evidence = @{ runtime = 'Windows native UI'; task = 'explain current skill'; initialMetrics = @($expected | ForEach-Object { [string]$_ });
+            oldRevisionMarked = $true; recalculatedRevision = 1; fullDpsAfterEdit = $false; webViewCreated = $false; profileChanged = $false }
+        $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-skill-verification.json') -Encoding UTF8
+        Write-Output ('PASS native Agent skill: PoB2 source and Full DPS membership matched; group navigation and r0-to-r1 stale handling passed. Evidence: ' + $tmp)
+        return
+    }
+    if ($AgentTest) {
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-agent $tmp
+        if ($LASTEXITCODE -ne 0) { throw 'Could not prepare Agent fixture' }
+        $app = Start-Preview agent.log
+        $window = Find-Window $app
+        Press 'English'
+        Press 'PoE2 Assistant'
+        Expect-Text 'Open a build to run the health check.'
+        $check = Find-Name 'Run build health check'
+        if (!$check -or $check.Current.IsEnabled) { throw 'Health check enabled without a build' }
+        Press 'Close assistant'
+        Open-SpoeFile (Join-Path $tmp 'fixture.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $profileHash = (Get-FileHash -LiteralPath $profile).Hash
+        Press 'PoE2 Assistant'
+        Expect-Text 'Current build: Stormweaver file fixture'
+        Press 'Run build health check'
+        $separator = [char]0x00b7
+        Expect-Text "Observed $separator PoB2 $separator snapshot: Stormweaver file fixture $separator r0"
+        $expected = Get-Content (Join-Path $tmp 'agent-health.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($row in $expected) { Expect-Text $row }
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Agent health check created a WebView' }
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $profileHash) { throw 'Agent health check changed persisted data' }
+        Press 'Review equipment'
+        Press 'Helmet'
+        Enter-Text 'Item ID (0 = empty)' '0'
+        Press 'Assign item'
+        Press 'PoE2 Assistant'
+        Expect-Text 'Based on a previous build revision.'
+        if ((Find-Name 'Review equipment').Current.IsEnabled) { throw 'Old result still offered live navigation' }
+        Press 'Run build health check'
+        Expect-Text "Observed $separator PoB2 $separator snapshot: Stormweaver file fixture $separator r1"
+        if (Find-Name 'Based on a previous build revision.') { throw 'Fresh result still marked stale' }
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $profileHash) { throw 'Agent recheck saved the unsaved edit' }
+        $evidence = @{ runtime = 'Windows native UI'; task = 'read-only build health'; native = $true;
+            initialMetrics = @($expected | ForEach-Object { [string]$_ }); oldRevisionMarked = $true; recalculatedRevision = 1;
+            webViewCreated = $false; profileChanged = $false;
+            profileSha256 = $profileHash.ToLowerInvariant() }
+        $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-verification.json') -Encoding UTF8
+        Write-Output ('PASS native Agent health: PoB2 metrics match fixture; no WebView or profile writes; old r0 marked stale and r1 recalculated. Evidence: ' + $tmp)
+        return
+    }
     if ($WeGameTestPort) {
         $label = 'WeGame share link'
         $action = 'Import WeGame build'

@@ -7,6 +7,7 @@ fn main() {
     for input in [
         "ui",
         "../../src/engine",
+        "../../src/agent/core",
         "../../src/i18n/uiLocale.ts",
         "../../tsconfig.json",
         "../../package-lock.json",
@@ -85,6 +86,7 @@ fn main() {
             "--platform=neutral",
             "--main-fields=browser,module,main",
             "--tsconfig=tsconfig.json",
+            "--loader:.md=text",
             "--external:nsh",
             "--external:nsh/*",
             "--log-level=warning",

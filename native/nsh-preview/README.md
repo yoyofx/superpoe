@@ -97,19 +97,21 @@ python3 -B native/nsh-preview/package-macos.py
 python3 -B native/nsh-preview/smoke-macos.py --zip native/nsh-preview/target/superpoe-nsh-preview-0.1.0-macos-arm64.zip
 ```
 
-构建入口显式指定 arm64 和最低系统 macOS 14。ZIP 内是一份 ad-hoc 签名的 `SuperPoE2 NSH Preview.app`，含原生 NSH AppKit 宿主、锁定 LuaJIT 与 PoB 资源。独立数据目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。此包面向本地实机验收，当前接入原生构筑、设置、备份及资料站。天赋树按需挂载独立的非持久 WKWebView，由 `superpoe-tree://local/index.html` 加载包内资源，复用 Windows 的快照与编辑协议。官方集市可切换国服／国际服，各使用固定 UUID 的持久 WKWebsiteDataStore；官网登录弹窗继承来源区服，清理只针对当前存储。Mac 本轮提供官网浏览、登录和会话清理；原生搜索快照、仓库、查价、Live，以及 Windows 专用的行情、计时器、热键与报告 PNG 不在这个 Mac 包中开放。Developer ID 签名及 notarization 待发行验收。
+构建入口显式指定 arm64 和最低系统 macOS 14。ZIP 内是一份 ad-hoc 签名的 `SuperPoE2 NSH Preview.app`，含原生 NSH AppKit 宿主、锁定 LuaJIT 与 PoB 资源。独立数据目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。此包面向本地实机验收，当前接入原生构筑、设置、备份及资料站。天赋树按需挂载独立的非持久 WKWebView，由 `superpoe-tree://local/index.html` 加载包内资源，复用 Windows 的快照与编辑协议。官方集市可切换国服／国际服，各使用固定 UUID 的持久 WKWebsiteDataStore；官网登录弹窗继承来源区服，清理只针对当前存储。Mac 提供官网浏览、登录、会话清理及双区搜索快照。先在官网运行搜索，停在当前结果页再点「保存当前搜索」；点「恢复已保存搜索」时用本区官网会话重新 Search，并用 Fetch 核验一条挂单，有效空结果也可打开。搜索条件按区服保存在 `market-searches`，不保存登录参数或 Cookie。在结果页点「读取当前挂单」，再按行号收藏；Rust 使用当前区服的官网 Fetch 验证挂单后，保存到本区「装备仓库」。无损 PoB 往返通过的记录标为 PoB 装备，其余保留为待转换。Mac 集市收藏也纳入 `.spoe-backup`。双区原生查价支持粘贴装备文本或从已规范化收藏带入草稿，选择赛季后手动提交；按底材和稀有度查询，并显示本区官方 Fetch 核验的报价。草稿不会在切区时自动改绑。也可点「识别查价词缀」，预览无歧义的单数值显式词缀；手动确认后先校验本区官方 Stat ID，再发 Search。未通过校验时不会自动改为底材查价；简繁中文装备文本仍只支持底材查询。Live 每区可从已保存搜索创建一个目标，手动启动后复用本区 WKWebView 执行 Search → Live → Fetch，切区或离开集市时继续在本区运行。目标可备份，重启和恢复后保持暂停。Windows 专用的游戏内机会浮窗、行情、计时器、热键与报告 PNG 仍不在这个 Mac 包中开放。Developer ID 签名及 notarization 待发行验收。
 
 ### Mac 更新与实机验收
 
-双区集市另做真窗口验收：分别打开官网并登录，确认弹窗仍属来源区服；冷启动后分别确认两区登录状态，再清理其中一区并确认另一区仍可使用。记录区服、步骤和结果，勿记录 Cookie、凭据或完整跳转 URL。
+双区集市另做真窗口验收：分别打开官网并登录，确认弹窗仍属来源区服；冷启动后分别确认两区登录状态，再清理其中一区并确认另一区仍可使用。每区再用不同条件保存搜索，重启后分别恢复，观察是否进入各自的结果页；各收藏一条挂单，确认切区及重启后只在本区仓库出现。分别手动启动 Live，确认切区与离开集市后仍能核验新挂单；停止后不再收到挂单。记录区服、步骤和结果，勿记录 Cookie、凭据或完整跳转 URL。
 
-独立的 [NSH macOS Preview workflow](../../.github/workflows/nsh-macos.yml) 在 GitHub Actions 的 arm64 macOS runner 构建 ZIP，并用 `--verify-only` 验签、检查包结构和 WKWebView 树资源、运行包内 LuaJIT fixture，并从签名的应用二进制核对两区持久 WebKit 存储与弹窗配置校验，再上传 `superpoe-nsh-preview-macos-arm64` artifact。该任务适用于相关推送、PR 和手动触发，无需发布密钥；窗口和应用内更新留给后续实机验收。
+独立的 [NSH macOS Preview workflow](../../.github/workflows/nsh-macos.yml) 在 GitHub Actions 的 arm64 macOS runner 构建 ZIP，并用 `--verify-only` 验签、检查包结构和 WKWebView 树资源、运行包内 LuaJIT fixture，并从签名的应用二进制核对两区持久 WebKit 存储与弹窗配置校验，再上传 `superpoe-nsh-preview-macos-arm64` artifact。该任务适用于相关推送、PR 和手动触发，无需发布密钥；另外运行 `node native/nsh-preview/smoke-market-search.mjs` 、`node native/nsh-preview/smoke-market-favorites.mjs` 和 Rust `market_` 测试，离线验证双区搜索与收藏，包括拒绝跨区引用和 Fetch 挂单 ID 不匹配时不写盘；`node native/nsh-preview/smoke-market-live.mjs` 用离线时钟、HTTP 和 WebSocket 夹具验证双区鉴权、退避重连及停止后无后续请求。Rust `price_check::tests` 另使用锁定 LuaJIT 解析真实装备原文，再用离线官方 API 夹具验证两区底材及词缀报价，并确认过期／跨区草稿和未通过本区 Stats 校验的过滤器不会触发 Search。真窗口官网搜索、登录及应用内更新单独实机验收。
 
 应用内更新复用锁定的 NSH 0.7.2 整包更新器。打包时设置 `SUPERPOE_NSH_MACOS_UPDATE_URL`（专用 HTTPS `latest.json`）和 `SUPERPOE_NSH_MACOS_UPDATE_PUBLIC_KEY`（32 字节 Ed25519 公钥的 Base64）。将 macOS ZIP 同清单和签名发在 Mac 专用更新源；使用独立的 Mac 签名密钥。清单生成命令：
 
 ```sh
 node native/nsh-preview/sign-macos-update.mjs 0.1.0 /path/to/superpoe-nsh-preview-0.1.0-macos-arm64.zip /path/to/private.pem /path/to/empty-feed-directory
 ```
+
+arm64 CI 另跑 `python3 -B native/nsh-preview/smoke-macos.py --local-update --verify-only`：使用同一临时签名源和 NSH 更新器核心，在无窗口模式比对坏签名后的旧包、有效更新后的候选包及隔离 `HOME` 里的数据。`superpoe-nsh-preview-macos-update-verification` 产物只记录版本、散列及回环请求路径；此结果不覆盖 AppKit 更新按钮或退出时机。
 
 实机回环无需发布地址或发行密钥：`python3 -B native/nsh-preview/smoke-macos.py --local-update`。脚本自建临时密钥与回环源，打包两个测试版本，并从仓库外启动应用副本。按终端提示观察窗口，导入／保存 fixture，确认坏签名被拒绝、有效升级能退出并冷启动。脚本自动检查包签名、架构、锁定 LuaJIT、升级前后 EXE 和保存数据 SHA-256；手动 UI 观察与自动文件检查分开记录在临时目录的 `verification.json` 和应用日志中。回环 HTTP 只在测试构建启用。当前没有 Apple Silicon 实机运行记录。
 
@@ -131,15 +133,39 @@ Fetch 核验后的新挂单也会进入 Windows 原生机会浮窗。正式运�
 
 双区回归使用 `python -B native/nsh-preview/smoke-market.py` 的 Live 轮次，真窗口夹具核对每区的搜索条件和 WebSocket／Fetch 会话；离开集市后两区仍各收到并核验新挂单，国际服两次断开后按阶梯延迟重连，在下一次重连前停止后没有再连接。停用两区并离开集市后，WebView 已卸载。
 
+## 原生 PoE2 助手（阶段 3）
+
+顶部「PoE2 助手」可展开离线任务。打开构筑后运行「构筑体检」；它读取当前（包括未保存编辑）快照，并沿用内置 Agent 的 PoB2 体检口径。报告可跳转现有装备／技能页；编辑或切换构筑后旧报告会标明快照已过期，重新体检才更新结果。不存在的数值显示为「—」。
+
+Windows 真窗口回归：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentTest
+```
+
+脚本将指标与独立 LuaJIT 夹具比对，并验证旧结果标记、重新计算、不创建 WebView 和不修改保存数据。证据保存为临时目录中的 `agent-verification.json`。
+
+「解释当前技能」读取快照中的 PoB 主技能，显示伤害来源、对象、计算模式，以及技能组配置和 PoB 实际 Full DPS 归属。「查看技能组」直接打开该组。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentSkillTest`；证据为 `agent-skill-verification.json`。
+
+「比较所选装备」接受两到三件英文 PoB 装备文本。选一个当前构筑的装备槽位后，助手将每件候选独立试穿到同一个快照上，显示 PoB2 的基准、试穿值和差值；个别候选无效会单独提示。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentEquipmentTest`；证据为 `agent-equipment-verification.json`。
+
+「向模型提问」接受支持 OpenAI 兼容 SSE 的服务，需填写 HTTPS 服务地址（本地模型可用 `http://127.0.0.1:<port>/v1`）、模型名和可选 API Key。构筑问题使用当前只读 PoB2 快照，答复未结束时可取消。Windows 真窗口回归：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentModelTest`。脚本自启回环模型，核对分段回复、服务端取消、限流、截断和 PoB2 证据，写出 `agent-model-verification.json`。
+
+已完成问答保存在预览用户数据目录的 `agent-history.v1.json`，可新建、切换或确认清空会话。重启后会恢复上次选择的会话；使用同一模型连接时，同会话、同模型及同构筑快照的完整问答可用于续问。复跑 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentHistoryTest`；证据为 `agent-history-verification.json`。
+
+Windows 可在「应用设置」里启用「快捷提问」，默认组合为 `Ctrl+Shift+F8`。配置模型后，可在独立快捷窗继续当前会话；两个窗口显示同一轮进度，可从任一处取消。只关闭快捷窗会保留进行中的回复。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentQuickTest`；证据为 `agent-quick-verification.json`。
+
+「测试模型连接」使用专用问题检查流式回复和工具调用，不改变连接设置或对话。Windows 可显式保存模型连接，API Key 由当前 Windows 用户的 DPAPI 加密并绑定服务端点；已保存的连接可供重启后的快捷窗使用。macOS 的连接设置只保留到应用退出。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentConnectionTest`；证据为 `agent-connection-verification.json`。
+
 ## 参考资料与社区（阶段 3）
 
 主窗口的「参考资料」复用 Electron 的内置资料站，支持添加、更名、修改地址、移除和恢复默认。自定义列表原子保存到预览数据目录的 `reference-sites-v1.json`。资料站和 KOOK 邀请通过系统打开 HTTPS 链接，不在 NSH 中创建网页视图。
 
 真窗口回归命令：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -ReferencesTest`。测试捕获系统外部打开请求，核对准确地址、HTTPS 校验、重启保留和恢复默认，不启动外部浏览器。
 
-Windows 构筑中心可粘贴 poe.ninja 的 PoE2 角色链接（支持 profile、builds、passive-tree 后缀及既有镜像）。Rust 仅向 poe.ninja 固定 HTTPS API 请求公开 PoB Code，不发送 Cookie 或 Authorization，也不跳转。导入成功后是普通未保存构筑，可继续计算、保存或导出；来源记录为规范化官网链接，查询参数与片段不会保存。Windows 真窗口回环复跑：`python -B native/nsh-preview/smoke-poe-ninja.py`。
+Windows 和 macOS 的构筑中心可粘贴 poe.ninja 的 PoE2 角色链接（支持 profile、builds、passive-tree 后缀及既有镜像）。Rust 仅向 poe.ninja 固定 HTTPS API 请求公开 PoB Code，不发送 Cookie 或 Authorization，也不跳转。导入成功后是普通未保存构筑，可继续计算、保存或导出；来源记录为规范化官网链接，查询参数与片段不会保存。Windows 真窗口回环复跑：`python -B native/nsh-preview/smoke-poe-ninja.py`。macOS arm64 CI 运行 `poe_ninja::tests`，使用本机 HTTP 夹具验证固定 API 路径、Unicode、链接规范化、响应上限及禁止跟随跳转。
 
-Windows 构筑中心也可粘贴 WeGame PoE2 分享链接。Rust 将分享码交给 PoE2DB，再从同源的指定结果页提取 PoB Code；不传 Cookie 或 Authorization，也不执行页面脚本。导入生成未保存的国服构筑，保留可用于重新导入的规范化 WeGame 来源链接。Windows 真窗口回环复跑：`python -B native/nsh-preview/smoke-wegame.py`。
+Windows 和 macOS 的构筑中心也可粘贴 WeGame PoE2 分享链接。Rust 将分享码交给 PoE2DB，再从同源的指定结果页提取 PoB Code；不传 Cookie 或 Authorization，也不执行页面脚本。导入生成未保存的国服构筑，保留可用于重新导入的规范化 WeGame 来源链接。Windows 真窗口回环复跑：`python -B native/nsh-preview/smoke-wegame.py`。macOS arm64 CI 运行 `wegame::tests`，用回环验证两步转换的成功路径、外站位置拒绝，以及不把脚本文本当作 `pobCode` 字段。
 
 ## 原生计时浮窗（阶段 3）
 
