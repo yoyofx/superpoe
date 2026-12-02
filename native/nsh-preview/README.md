@@ -155,7 +155,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke
 
 Windows 可在「应用设置」里启用「快捷提问」，默认组合为 `Ctrl+Shift+F8`。配置模型后，可在独立快捷窗继续当前会话；两个窗口显示同一轮进度，可从任一处取消。只关闭快捷窗会保留进行中的回复。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentQuickTest`；证据为 `agent-quick-verification.json`。
 
-「测试模型连接」使用专用问题检查流式回复和工具调用，不改变连接设置或对话。Windows 可显式保存模型连接，API Key 由当前 Windows 用户的 DPAPI 加密并绑定服务端点；已保存的连接可供重启后的快捷窗使用。macOS 的连接设置只保留到应用退出。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentConnectionTest`；证据为 `agent-connection-verification.json`。
+「测试模型连接」使用专用问题检查流式回复和工具调用，不改变连接设置或对话。Windows 可显式保存模型连接，API Key 由当前 Windows 用户的 DPAPI 加密并绑定服务端点；已保存的连接可供重启后的快捷窗使用。macOS 同样支持显式保存模型连接，API Key 由系统 Keychain 保管；密钥绑定当前用户数据目录及服务端点。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentConnectionTest`；证据为 `agent-connection-verification.json`。 Apple Silicon 无窗口复跑：`python3 -B native/nsh-preview/smoke-macos-model.py --evidence nsh-macos-model-verification.json`，使用独立临时 Keychain 和回环 SSE 模型。
+
+开放式问答可以查询 PoE2DB 的机制说明和资料目录。来源和已完成答复一起保存，点来源走系统浏览器。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentKnowledgeTest`，证据为 `agent-knowledge-verification.json`。
+
+问及刚查过的报价时，助手可读取当前区服和赛季已核验的查价样本，按币种显示挂单价区间、样本量和采集时间。切换区服或编辑查价表单后需重新查询。无匹配时显示空样本；助手不主动请求集市。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -AgentTradeTest`，证据为 `agent-trade-verification.json`。 Apple Silicon 无窗口复跑：`node --import tsx native/nsh-preview/smoke-agent-trade.mjs --evidence nsh-macos-agent-trade-verification.json`。测试使用回环 HTTP 集市、Rust 生成的查价脚本、共享助手工具和独立历史读写进程，不启动 AppKit／WKWebView，也不调用模型服务。
 
 ## 参考资料与社区（阶段 3）
 

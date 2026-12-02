@@ -39,6 +39,12 @@ struct Turn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     build: Option<Build>,
     metrics: Vec<Metric>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sources: Vec<Source>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    trade: Option<TradeEvidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    trade_scope: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,6 +62,63 @@ struct Metric {
     value: f64,
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Source {
+    title: String,
+    url: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct TradeEvidence {
+    realm: String,
+    league: String,
+    item: String,
+    total: u64,
+    fetched: u64,
+    affix_count: u64,
+    fetched_at: String,
+    prices: Vec<PriceRange>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PriceRange {
+    currency: String,
+    count: u64,
+    min: f64,
+    max: f64,
+}
+
+impl TradeEvidence {
+    fn valid(&self) -> bool {
+        matches!(self.realm.as_str(), "global" | "cn")
+            && crate::market_realm::valid_league(&self.league)
+            && !self.item.is_empty()
+            && self.item.len() <= 640
+            && self.affix_count <= 64
+            && self.fetched_at.len() == 24
+            && self
+                .fetched_at
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b"-T:.Z".contains(&b))
+            && self.fetched <= 10
+            && self.total >= self.fetched
+            && (self.total == 0) == (self.fetched == 0)
+            && self.prices.len() <= 10
+            && self.prices.iter().all(|p| {
+                crate::market_realm::valid_id(&p.currency, 32)
+                    && (1..=10).contains(&p.count)
+                    && p.min.is_finite()
+                    && p.max.is_finite()
+                    && p.min >= 0.0
+                    && p.min <= p.max
+            })
+            && self.prices.iter().map(|p| p.count).sum::<u64>() == self.fetched
+    }
+}
+
 impl Turn {
     fn validate(&self) -> Result<(), String> {
         fn digest(value: &str) -> bool {
@@ -66,7 +129,17 @@ impl Turn {
             || self.text.trim().is_empty()
             || self.text.len() > 9_600
             || !digest(&self.model_scope)
+            || (self.trade.is_some() && self.trade_scope.is_none())
+            || self
+                .trade_scope
+                .as_deref()
+                .is_some_and(|scope| !digest(scope))
+            || self.trade.as_ref().is_some_and(|trade| !trade.valid())
             || self.metrics.len() > 72
+            || self.sources.len() > 24
+            || self.sources.iter().any(|source| {
+                source.title.len() > 640 || !crate::agent_knowledge::is_source_url(&source.url)
+            })
             || self.metrics.iter().any(|metric| {
                 metric.metric.is_empty() || metric.metric.len() > 80 || !metric.value.is_finite()
             })
@@ -92,6 +165,19 @@ impl Default for History {
                 turns: vec![],
             }],
         }
+    }
+}
+
+impl Session {
+    fn append(&mut self, value: Value) -> Result<(), String> {
+        let turn: Turn =
+            serde_json::from_value(value).map_err(|_| "Invalid assistant history turn")?;
+        turn.validate()?;
+        if self.turns.len() == MAX_TURNS {
+            self.turns.remove(0);
+        }
+        self.turns.push(turn);
+        Ok(())
     }
 }
 
@@ -211,13 +297,7 @@ pub fn register(host: &HostChannel, root: &Path) {
             let session = history.active(expected)?;
             match args["action"].as_str() {
                 Some("append") => {
-                    let turn: Turn = serde_json::from_value(args["turn"].clone())
-                        .map_err(|_| "Invalid assistant history turn")?;
-                    turn.validate()?;
-                    if session.turns.len() == MAX_TURNS {
-                        session.turns.remove(0);
-                    }
-                    session.turns.push(turn);
+                    session.append(args["turn"].clone())?;
                 }
                 Some("new") => {
                     if !session.turns.is_empty() {
@@ -240,4 +320,97 @@ pub fn register(host: &HostChannel, root: &Path) {
             Ok(())
         })
     });
+}
+
+#[cfg(all(test, feature = "market"))]
+mod trade_smoke {
+    use super::*;
+    use crate::{market_realm::Realm, market_search::Routes, price_check};
+    use std::sync::Mutex;
+
+    #[test]
+    #[ignore = "driven by smoke-agent-trade.mjs over loopback"]
+    fn trade_process() {
+        let root = PathBuf::from(std::env::var_os("SUPERPOE_TRADE_FIXTURE_ROOT").unwrap());
+        let phase = std::env::var("SUPERPOE_TRADE_FIXTURE_PHASE").unwrap();
+        let read = |name: &str| -> Value {
+            serde_json::from_slice(&std::fs::read(root.join(name)).unwrap()).unwrap()
+        };
+        let write = |name: &str, value: Value| {
+            std::fs::write(root.join(name), serde_json::to_vec(&value).unwrap()).unwrap()
+        };
+        let store = Store(root.join("profile"));
+        let fixture_realm = [
+            ("global", Realm::Global, "Global Trade Fixture"),
+            ("cn", Realm::Cn, "China Trade Fixture"),
+            ("empty", Realm::Global, "Empty Trade Fixture"),
+            ("foreignLeague", Realm::Cn, "Global Trade Fixture"),
+        ];
+        match phase.as_str() {
+            "prepare" | "normalize" => {
+                let app = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+                let price = price_check::PriceCheck::new(
+                    app.parent().unwrap().parent().unwrap().into(),
+                    Arc::new(Mutex::new(None)),
+                );
+                let port = std::env::var("SUPERPOE_TRADE_FIXTURE_PORT")
+                    .unwrap()
+                    .parse()
+                    .unwrap();
+                let raw = (phase == "normalize").then(|| read("responses.json"));
+                let mut data = json!({});
+                for (name, realm, league) in fixture_realm {
+                    let ring =
+                        "Rarity: Rare\nStorm Loop\nAmethyst Ring\n--------\n+20 to maximum Mana";
+                    let identity = price
+                        .parse_item(ring, realm)
+                        .expect("locked PoB parses the fixture ring");
+                    data[name] = if let Some(raw) = &raw {
+                        let (state, event) = price_check::quote_response(
+                            raw[name].clone(),
+                            realm,
+                            league,
+                            &identity.base,
+                            0,
+                        );
+                        json!({"state":state, "event":event})
+                    } else {
+                        let routes = Routes::new(realm, Some(port));
+                        let path = routes.trade_path();
+                        json!({ "url":format!("{}{path}", routes.origin()), "realm":realm.profile(),
+                            "script":price_check::quote_expression(&routes, &path, league, &identity, &[]) })
+                    };
+                }
+                write(
+                    if raw.is_some() {
+                        "quotes.json"
+                    } else {
+                        "scripts.json"
+                    },
+                    data,
+                );
+            }
+            "seed" => {
+                assert!(!store.0.exists());
+                let turns = read("turns.json");
+                store
+                    .change(|history| {
+                        let session = history.active(1)?;
+                        for turn in turns.as_array().unwrap() {
+                            session.append(turn.clone())?;
+                        }
+                        Ok(())
+                    })
+                    .unwrap();
+                write("seed-pid.json", json!(std::process::id()));
+            }
+            "verify" => {
+                assert_ne!(read("seed-pid.json"), json!(std::process::id()));
+                let restored = store.read().unwrap().view().unwrap();
+                write("restored.json", restored);
+            }
+            _ => panic!("unknown trade fixture phase"),
+        }
+        println!("TRADE_FIXTURE_{phase}");
+    }
 }

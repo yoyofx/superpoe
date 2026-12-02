@@ -39,7 +39,7 @@ function systemPrompt(language: AgentContext['language'], buildOpen: boolean): s
   ].join('\n')
 }
 
-export async function runAgentLoop({ question, language, provider, calculate, version, history, signal, publishStage, publishText, knowledge, guide, workflow }: {
+export async function runAgentLoop({ question, language, provider, calculate, version, history, signal, publishStage, publishText, knowledge, guide, workflow, readTradeResults }: {
   question: AgentQuestion
   language: AgentContext['language']
   provider: ModelProvider
@@ -52,8 +52,9 @@ export async function runAgentLoop({ question, language, provider, calculate, ve
   knowledge?: AgentKnowledge
   guide: ReadonlyMap<string, SkillGuideEntry>
   workflow?: AgentWorkflowDependencies
+  readTradeResults?: () => object | undefined
 }): Promise<Extract<AgentTaskResult, { status: 'answered' | 'model-error' }>> {
-  const registry = createAgentTools({ build: question.build, language, calculate, version, signal, publishStage, knowledge, workflow })
+  const registry = createAgentTools({ build: question.build, language, calculate, version, signal, publishStage, knowledge, workflow, readTradeResults })
   let toolBudget = TOOL_CALL_LIMIT
   const invokeTool = (name: string, args: string) => {
     signal.throwIfAborted()

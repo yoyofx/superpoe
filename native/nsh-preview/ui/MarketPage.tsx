@@ -1,3 +1,4 @@
+import { matchesPriceDraft, type VerifiedPriceResult } from './agentTrade'
 import { cleanup, effect, List, nativeComponent, signal, View, type NativeComponentRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
@@ -19,14 +20,13 @@ type StatusCode = 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'n
 interface BrowserStatus { realm: MarketRealm; state: StatusCode; ready: boolean; busy: boolean }
 interface ListingOption { position: number; listingId: string }
 interface Favorite { listingId: string; name: string; baseType: string; normalized: boolean; price: { amount: number; currency: string } | null }
-interface PriceListing { id: string; amount: number; currency: string }
-interface PriceResult { realm: MarketRealm; league: string; base: string; total: number; affixCount: number; listings: PriceListing[] }
+type PriceListing = VerifiedPriceResult['listings'][number]
 interface FavoritePriceDraft { realm: MarketRealm; league: string; text: string }
 interface BrowserEvents {
   status: BrowserStatus
   listingOptions: { realm: MarketRealm; options: ListingOption[] }
   favorites: { realm: MarketRealm; items: Favorite[] }
-  priceResult: PriceResult
+  priceResult: VerifiedPriceResult
   priceAffixDraft: PriceAffixDraft
   favoritePriceDraft: FavoritePriceDraft
   liveState: LiveState
@@ -95,6 +95,7 @@ export function MarketPage(props: {
   visible: boolean;
   onLiveRunning: (running: boolean) => void;
   onLiveState: (state: LiveState) => void;
+  onPriceResult: (result: VerifiedPriceResult | null) => void;
 }) {
   const realm = () => props.realm
   const confirm = signal(false)
@@ -108,7 +109,7 @@ export function MarketPage(props: {
   const priceRealm = signal<MarketRealm>('global')
   const priceLeague = signal('')
   const priceText = signal('')
-  const priceResult = signal<PriceResult | null>(null)
+  const priceResult = signal<VerifiedPriceResult | null>(null)
   const affixes = signal<PriceAffixReview | null>(null)
   const panes: Record<MarketRealm, NativeComponentRef | null> = { cn: null, global: null }
   const pane = () => panes[realm()]
@@ -140,7 +141,7 @@ export function MarketPage(props: {
     if (locked() || next === realm()) return
     confirm.set(false)
     if (panel() !== 'price') panel.set(null)
-    priceResult.set(null)
+    setPriceResult(null)
     affixes.set(null)
     listings.set([])
     favorites.set(null)
@@ -155,8 +156,13 @@ export function MarketPage(props: {
     if (realm() === event.realm) favorites.set(event.items)
   }
 
-  function receivePrices(event: PriceResult) {
-    if (realm() === event.realm) priceResult.set(event)
+  function setPriceResult(result: VerifiedPriceResult | null) {
+    priceResult.set(result)
+    props.onPriceResult(result)
+  }
+
+  function receivePrices(event: VerifiedPriceResult) {
+    if (matchesPriceDraft(event, realm(), priceRealm(), priceLeague())) setPriceResult(event)
   }
 
   function receivePriceAffixes(draft: PriceAffixDraft) {
@@ -174,7 +180,7 @@ export function MarketPage(props: {
   function bindPriceRealm() {
     priceRealm.set(realm())
     priceLeague.set('')
-    priceResult.set(null)
+    setPriceResult(null)
     affixes.set(null)
   }
 
@@ -195,7 +201,7 @@ export function MarketPage(props: {
   const canPrice = () => !unavailable() && !!priceLeague().trim() && !!priceText().trim()
 
   function checkPrice(command: 'price-check' | 'prepare-price-affixes') {
-    priceResult.set(null)
+    setPriceResult(null)
     affixes.set(null)
     pane()?.command(command, { realm: priceRealm(), league: priceLeague(), text: priceText() })
   }
@@ -223,6 +229,7 @@ export function MarketPage(props: {
     const view = pane()
     if (!view || unavailable()) return
     confirm.set(false)
+    setPriceResult(null)
     receive({ realm: realm(), state: 'clearing', ready: true, busy: true })
     view.command('clear', null)
   }
@@ -292,7 +299,7 @@ export function MarketPage(props: {
               <Caption value={priceRealm() === 'cn'
                 ? props.t('Draft: China', '草稿：国服', '草稿：國服', '초안: 중국 서버')
                 : props.t('Draft: Global', '草稿：国际服', '草稿：國際服', '초안: 글로벌 서버')} />
-              <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} />
+              <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); setPriceResult(null) }} disabled={unavailable()} />
               <If when={priceRealm() !== realm()}>
                 <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
               </If>
@@ -301,7 +308,7 @@ export function MarketPage(props: {
                 onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
             </View>
             <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
-              value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); priceResult.set(null) }} disabled={unavailable()} multiline />
+              value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); setPriceResult(null) }} disabled={unavailable()} multiline />
             <If when={affixes() !== null}>
               <Caption value={props.t('Omitted affixes', '未加入的词缀', '未加入的詞綴', '제외된 속성') + ': ' + affixes()?.omitted} />
               <If when={!!affixes()?.filters.length} else={<Caption value={props.t('No unambiguous numeric affixes were found.', '没有可明确匹配的数值词缀。', '沒有可明確匹配的數值詞綴。', '명확하게 일치하는 수치 속성이 없습니다.')} />}>
@@ -312,7 +319,7 @@ export function MarketPage(props: {
                   disabled={unavailable()} onPress={submitAffixes} />
               </If>
             </If>
-            <If when={priceResult() !== null}>
+            <If when={!!priceResult()?.listings.length}>
               <Caption value={priceResult()?.base + ' · ' + priceResult()?.league + ' · ' + priceResult()?.total} />
               <If when={!!priceResult()?.affixCount}>
                 <Caption value={props.t('Affix filters', '词缀筛选数', '詞綴篩選數', '속성 필터') + ': ' + priceResult()?.affixCount} />

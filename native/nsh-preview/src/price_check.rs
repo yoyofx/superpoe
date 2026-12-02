@@ -388,16 +388,27 @@ pub fn quote_response(
         Some("price-affixes-unavailable") => "price-affixes-unavailable",
         Some("price-unsupported-item") => "price-unsupported-item",
         Some("price-fetch-failed") => "price-fetch-failed",
-        Some("price-empty") => "price-empty",
-        Some("price-ready") => {
-            let Ok(result) = serde_json::from_value::<PriceResult>(value["result"].take()) else {
-                return ("price-fetch-failed", None);
+        Some(state @ ("price-empty" | "price-ready")) => {
+            let (status, result) = if state == "price-empty" {
+                (
+                    "price-empty",
+                    PriceResult {
+                        total: 0,
+                        listings: vec![],
+                    },
+                )
+            } else {
+                let Ok(result) = serde_json::from_value::<PriceResult>(value["result"].take())
+                else {
+                    return ("price-fetch-failed", None);
+                };
+                if !result.valid() || result.listings.is_empty() {
+                    return ("price-fetch-failed", None);
+                }
+                ("price-ready", result)
             };
-            if !result.valid() {
-                return ("price-fetch-failed", None);
-            }
             return (
-                "price-ready",
+                status,
                 Some(
                     json!({"realm":realm.profile(), "league":league, "affixCount":affix_count,
                 "base":base, "total":result.total, "listings":result.listings}),

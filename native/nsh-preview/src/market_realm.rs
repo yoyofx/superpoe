@@ -1,11 +1,14 @@
+#[cfg(feature = "market")]
 use url::Url;
 
+#[cfg(feature = "market")]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Realm {
     Cn,
     Global,
 }
 
+#[cfg(feature = "market")]
 impl Realm {
     pub fn profile(self) -> &'static str {
         match self {
@@ -64,7 +67,7 @@ impl Realm {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "market"))]
 mod tests {
     use super::Realm;
 
@@ -83,4 +86,21 @@ mod tests {
         assert!(!Realm::Cn.allows("http://127.0.0.1:58123/start/cn", Some(58123)));
         assert!(!Realm::Cn.allows(cn, Some(58123)));
     }
+}
+
+pub fn valid_league(league: &str) -> bool {
+    !league.trim().is_empty()
+        && league.encode_utf16().count() <= 128
+        && !matches!(league, "." | "..")
+        && !league
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '/' | '\\' | '?' | '#' | '\u{fffd}'))
+}
+
+pub fn valid_id(id: &str, max: usize) -> bool {
+    !id.is_empty()
+        && id.len() <= max
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }

@@ -1,4 +1,5 @@
 //! Validation and storage of a realm's latest saved official search.
+pub use crate::market_realm::{valid_id, valid_league};
 use crate::{library, market_realm::Realm};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use flate2::read::GzDecoder;
@@ -150,23 +151,6 @@ fn league_segment(path: &str) -> Option<String> {
     let wrapped = format!("league={escaped}");
     let (_, league) = url::form_urlencoded::parse(wrapped.as_bytes()).next()?;
     valid_league(&league).then(|| league.into_owned())
-}
-
-pub fn valid_league(league: &str) -> bool {
-    !league.trim().is_empty()
-        && league.encode_utf16().count() <= 128
-        && !matches!(league, "." | "..")
-        && !league
-            .chars()
-            .any(|c| c.is_control() || matches!(c, '/' | '\\' | '?' | '#' | '\u{fffd}'))
-}
-
-pub fn valid_id(id: &str, max: usize) -> bool {
-    !id.is_empty()
-        && id.len() <= max
-        && id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
 }
 
 pub fn query(raw: &str) -> Option<Value> {

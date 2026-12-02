@@ -1,3 +1,4 @@
+import { createReadTradeResultsTool } from './tradeResults.js'
 import { ATTACK_METRICS, BUILD_METRICS, calculateBuildStats, type BuildMetric, type CharacterCalculation } from './tools/buildSummary.js'
 import { createAgentToolRegistry, defineAgentTool } from './toolRegistry.js'
 import { getPowerStatValue } from '../../engine/calculationMetrics.js'
@@ -11,7 +12,7 @@ export interface AgentKnowledge {
   search(query: string, language: AgentContext['language'], signal: AbortSignal): Promise<Array<AgentKnowledgeEvidence & { description: string }>>
 }
 
-export function createAgentTools({ build, language, calculate, version, signal, publishStage, knowledge, workflow }: {
+export function createAgentTools({ build, language, calculate, version, signal, publishStage, knowledge, workflow, readTradeResults }: {
   build?: AgentBuildSnapshot
   language: AgentContext['language']
   calculate: CharacterCalculation
@@ -20,6 +21,7 @@ export function createAgentTools({ build, language, calculate, version, signal, 
   publishStage: (stage: 'pob' | 'knowledge') => void
   knowledge?: AgentKnowledge
   workflow?: AgentWorkflowDependencies
+  readTradeResults?: () => object | undefined
 }) {
   const metrics = new Map<string, AgentMetricEvidence>()
   const sources = new Map<string, AgentKnowledgeEvidence>()
@@ -101,7 +103,7 @@ export function createAgentTools({ build, language, calculate, version, signal, 
   const buildTools = build && buildTool ? [buildTool, ...createAgentBuildTools({ build, language, calculate, batch: workflow?.attributeProbeBatch, baseline, signal, addAction, publishStage: () => publishStage('pob'), localizeSkill: workflow?.localizeSkill })] : []
   const workflowTools = createAgentWorkflowTools({ build, workflow, addAction, addComparison: (comparison) => comparisons.push(comparison), signal, publishStage: () => publishStage('pob') })
   return {
-    ...createAgentToolRegistry([...buildTools, ...(knowledgeTool && searchTool ? [knowledgeTool, searchTool] : []), ...workflowTools]),
+    ...createAgentToolRegistry([...buildTools, ...(knowledgeTool && searchTool ? [knowledgeTool, searchTool] : []), ...workflowTools, ...(readTradeResults ? [createReadTradeResultsTool(readTradeResults)] : [])]),
     evidence: () => ({ metrics: [...metrics.values()], sources: [...sources.values()], ...(actions.size ? { actions: [...actions.values()] } : {}), ...(comparisons.length ? { comparisons } : {}) }),
   }
 }

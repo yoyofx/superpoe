@@ -1,5 +1,8 @@
+import { AgentTradeEvidence } from './AgentTradeEvidence'
+import { tradeHistoryMatches, type TradeEvidence } from './agentTrade'
 import { cleanup, effect, host, Scroll, signal, View } from 'nsh'
 import { runAgentLoop } from '@/agent/core/agentLoop'
+import { createPoe2dbKnowledge } from '@/agent/core/poe2dbKnowledge'
 import { buildHistoryScopeInput, modelHistory } from '@/agent/core/modelHistory'
 import { parseSkillGuide } from '@/agent/core/skills/parseSkillGuide'
 import skillMarkdown from '@/agent/core/skills/SKILL.md'
@@ -7,14 +10,20 @@ import { parseEquipmentXml } from '@/engine/equipment'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { AgentBuildSnapshot, AgentContext, AgentModelFailure, AgentTaskResult } from '@/types/agent'
 import type { CalcResult } from '@/types/calc'
-import { AgentTranscript, historyMetricText, renderVerifiedReply, type HistoryBuild, type HistoryTurn, type HistoryView } from './AgentTranscript'
+import { AgentSources, AgentTranscript, historyMetricText, renderVerifiedReply, type HistoryBuild, type HistoryTurn, type HistoryView } from './AgentTranscript'
 import { AgentModelConnection, createModelConnection, modelErrorText } from './AgentModelConnection'
 import { createStreamingProvider } from './agentStreamingProvider'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 
 const guide = parseSkillGuide(skillMarkdown)
-type Answer = Extract<AgentTaskResult, { status: 'answered' | 'model-error' }>
+const knowledge = createPoe2dbKnowledge(async (url, _limit, signal) => {
+  signal.throwIfAborted()
+  const content = await host.call('agent.knowledge.read', { url }) as string
+  signal.throwIfAborted()
+  return content
+})
+type Answer = Extract<AgentTaskResult, { status: 'answered' | 'model-error' }> & { trade?: TradeEvidence }
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -33,6 +42,7 @@ type QuestionTurn = { question: string; build: ActiveBuildSession | null; revisi
 
 export function createAgentConversation(props: {
   visible: () => boolean; t: Translate; language: () => AgentContext['language']; session: () => ActiveBuildSession | null
+  currentTrade: () => TradeEvidence | undefined
   revision: () => number; buildName: () => string; disabled: () => boolean
 }) {
   const { t } = props
@@ -118,6 +128,7 @@ export function createAgentConversation(props: {
     const session = props.session()
     const name = props.buildName()
     const build = captureBuild(session, name)
+    const trade = props.currentTrade()
     const task = new AbortController()
     controller = task
     const timeout = setTimeout(() => task.abort(), 60_000)
@@ -130,28 +141,38 @@ export function createAgentConversation(props: {
     try {
       const buildFingerprint = build && await sha256(buildHistoryScopeInput(build))
       const modelScope = await sha256(JSON.stringify([connection.baseUrl, connection.model, buildFingerprint ?? null]))
+      const tradeScope = trade && await sha256(JSON.stringify(trade))
       if (controller !== task) return
       task.signal.throwIfAborted()
-      const completed = saved.turns.map(({ question, modelScope, text, metrics }) => ({
+      // Keep completed quotes in the transcript, but only reuse them as model context for the same live sample.
+      const availableTurns = saved.turns.filter((turn) => tradeHistoryMatches(turn, tradeScope))
+      const completed = availableTurns.map(({ question, modelScope, text, metrics }) => ({
         question, modelScope, result: { status: 'answered' as const, text, sources: [],
           metrics: metrics.map((metric) => ({ ...metric, source: 'PoB2' as const })) },
       }))
+      let quoted: TradeEvidence | undefined
       const result = await runAgentLoop({
         question: { text, build }, language: props.language(), provider: createStreamingProvider(connection),
         calculate: async (input) => ({ success: true, data: await host.call('build.calculate', input, { timeout: 0 }) as CalcResult }),
-        history: modelHistory(completed, modelScope), guide, signal: task.signal,
+        history: modelHistory(completed, modelScope), guide, knowledge, signal: task.signal,
+        readTradeResults: () => {
+          if (!trade) return undefined
+          quoted = trade
+          return { source: 'PoE2 trade', ...trade }
+        },
         publishStage: (stage) => { if (controller === task && !task.signal.aborted) status.set(stage) },
         publishText: (text) => { if (controller === task && !task.signal.aborted) draft.set(text.replace(/\[\[metric:[^\]]*(?:\]\]|$)/g, '…')) },
       })
       if (controller !== task) return
-      const final = task.signal.aborted ? failure('timeout') : result
+      const final = task.signal.aborted ? failure('timeout') : { ...result, trade: result.status === 'answered' ? quoted : undefined }
       answer.set(final)
       status.set('finished')
       if (final.status === 'answered') {
         const buildContext: HistoryBuild | undefined = build && buildFingerprint
           ? { name: build.name, revision: build.revision, fingerprint: buildFingerprint } : undefined
         const completedTurn = { question: text, text: final.text, modelScope, build: buildContext,
-          metrics: final.metrics.map(({ metric, value }) => ({ metric, value })) }
+          metrics: final.metrics.map(({ metric, value }) => ({ metric, value })), sources: final.sources,
+          trade: quoted, tradeScope: quoted || availableTurns.some((turn) => turn.tradeScope) ? tradeScope : undefined }
         if (await changeHistory('append', saved.sessionId, { turn: completedTurn })) {
           answer.set(null)
           turn.set(null)
@@ -221,8 +242,8 @@ export function AgentQuestions(props: { open: boolean; t: Translate; conversatio
 
   return <If when={props.open}>
     <View style={{ padding: 10, gap: 6, backgroundColor: '#192536', borderRadius: 6 }}>
-      <Caption value={t('Completed chats are saved locally. Questions and relevant PoB2 results are sent to the configured model.',
-        '已完成对话保存在本机。问题和相关 PoB2 结果发送给所选模型。', '已完成的對話保存在本機。問題和相關 PoB2 結果傳送至所選模型。', '완료한 대화는 기기에 저장됩니다. 질문과 관련 PoB2 결과는 지정된 모델로 보냅니다.')} />
+      <Caption value={t('Completed chats are saved locally. Questions and relevant tool results, including price summaries when used, are sent to the configured model.',
+        '已完成对话保存在本机。问题与相关工具结果（含用到的报价汇总）会发送给所选模型。', '已完成的對話保存在本機。問題與相關工具結果（含用到的報價摘要）會傳送至所選模型。', '완료한 대화는 기기에 저장됩니다. 질문과 관련 도구 결과(사용한 가격 요약 포함)를 지정된 모델로 보냅니다.')} />
       <View style={row}>
         <Caption value={t('Current conversation: ', '当前会话：', '目前對話：', '현재 대화: ') + (activeTitle() || untitled())} />
         <Action label={t('New conversation', '新建会话', '新增對話', '새 대화')} disabled={busy() || disabled() || !history()?.turns.length}
@@ -281,13 +302,19 @@ export function AgentReply(props: { conversation: AgentConversation; t: Translat
       <If when={turn()?.build}><Caption value={t('Question snapshot: ', '问答快照：', '問答快照：', '질문 스냅샷: ') + turn()?.name + ' · r' + turn()?.revision} /></If>
     </If>
     <If when={stale()}><Caption value={t('Answer based on a previous build revision.', '答复基于上一版构筑。', '答覆基於上一版構築。', '이전 빌드 버전 기준 답변입니다.')} /></If>
-    <If when={running()}><Caption value={status() === 'pob' ? t('Checking PoB2…', '正在查询 PoB2…', '正在查詢 PoB2…', 'PoB2 확인 중…') : t('Waiting for model reply…', '正在接收模型回复…', '正在接收模型回覆…', '모델 답변 대기 중…')} /></If>
+    <If when={running()}><Caption value={status() === 'pob' ? t('Checking PoB2…', '正在查询 PoB2…', '正在查詢 PoB2…', 'PoB2 확인 중…') : status() === 'knowledge'
+      ? t('Checking PoE2DB…', '正在查阅编年史…', '正在查閱編年史…', 'PoE2DB 확인 중…')
+      : t('Waiting for model reply…', '正在接收模型回复…', '正在接收模型回覆…', '모델 답변 대기 중…')} /></If>
     <If when={status() === 'cancelled'}><Caption value={t('Reply cancelled.', '已取消回复。', '已取消回覆。', '답변을 취소했습니다.')} /></If>
     <If when={errorText()}><Caption value={errorText()} /></If>
-    <If when={replyText() || answer()?.metrics.length}>
+    <If when={replyText() || answer()?.metrics.length || answer()?.sources.length}>
       <Scroll style={{ height: props.compact ? 88 : 150 }}><View style={{ gap: 5 }}>
         <If when={replyText()}><Caption value={replyText()} /></If>
         {answer()?.metrics.map(({ metric, value }) => <Caption value={'PoB2 · ' + metric + ': ' + historyMetricText(metric, value)} />)}
+        <AgentSources sources={answer()?.sources ?? []} t={t} />
+        <If when={answer()?.trade}>
+          <AgentTradeEvidence evidence={answer()!.trade!} t={t} />
+        </If>
       </View></Scroll>
     </If>
   </>

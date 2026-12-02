@@ -1,3 +1,4 @@
+import { currentTradeQuote, tradeEvidence, type TradeEvidence } from './agentTrade'
 import type { Poe2dbImportResponse } from '@/engine/poe2dbImport'
 import type { PoeNinjaImportResponse } from '@/engine/poeNinjaImport'
 import { cleanup, Clipboard, computed, host, List, mount, signal, Text, View } from 'nsh'
@@ -61,6 +62,11 @@ function App() {
   const workspace = signal<'build' | 'market' | 'reference' | 'currency'>('build')
   const marketLiveRunning = signal(false)
   const marketRealm = signal<MarketRealm>('global')
+  const marketQuote = signal<TradeEvidence | undefined>(undefined)
+  function selectMarketRealm(next: MarketRealm) {
+    if (next !== marketRealm()) marketQuote.set(undefined)
+    marketRealm.set(next)
+  }
   const hotkeyDraft = signal<string | null>(null)
   const clipboardFallback = signal(false)
   const clipboardReplacementAvailable = signal(false)
@@ -81,6 +87,7 @@ function App() {
   const assistantLocked = () => busy() || marketBusy() || !!pending() || !!pendingBackup()
   const conversation = createAgentConversation({ t, language, revision, buildName: name,
     session: () => current()?.session ?? null, disabled: assistantLocked,
+    currentTrade: () => currentTradeQuote(marketQuote(), marketRealm()),
     visible: () => (agentOpen() && agentQuestionsOpen()) || quickQuestionOpen(),
   })
   const shortcut = __SUPERPOE_NSH_WINDOWS__ ? createAgentShortcut(() => {
@@ -203,14 +210,14 @@ function App() {
     await refreshLibrary()
     const saved = await host.call('settings.read') as PreviewSettings
     settings.set(saved)
-    marketRealm.set(saved.defaultRealm)
+    selectMarketRealm(saved.defaultRealm)
   })
 
   function changeSettings(patch: Partial<PreviewSettings>) {
     void fileAction(async () => {
       const saved = await host.call('settings.change', patch) as PreviewSettings
       settings.set(saved)
-      if (patch.defaultRealm !== undefined) marketRealm.set(saved.defaultRealm)
+      if (patch.defaultRealm !== undefined) selectMarketRealm(saved.defaultRealm)
     })
   }
 
@@ -347,7 +354,7 @@ function App() {
       await refreshLibrary()
       const saved = await host.call('settings.read') as PreviewSettings
       settings.set(saved)
-      if (backup.settings.defaultRealm !== undefined) marketRealm.set(saved.defaultRealm)
+      if (backup.settings.defaultRealm !== undefined) selectMarketRealm(saved.defaultRealm)
       const { addedBuilds: added, addedEquipment, keptEquipment, addedLiveTargets, keptLiveTargets } = result
       const kept = backup.builds.length - added
       const builds = t(
@@ -551,10 +558,10 @@ function App() {
       <MarketPage visible={workspace() === 'market'} hidden={busy() || !!pending() || minimized()} onBusy={marketBusy.set} t={t}
         onLiveRunning={marketLiveRunning.set}
         onLiveState={(state) => { if (__SUPERPOE_NSH_WINDOWS__) receiveLiveOpportunities(state) }}
-        realm={marketRealm()} onRealmChange={marketRealm.set} capturedText={hotkeyDraft()} onCaptureUsed={() => hotkeyDraft.set(null)} />
+        realm={marketRealm()} onRealmChange={selectMarketRealm} onPriceResult={(result) => marketQuote.set(result ? tradeEvidence(result) : undefined)} capturedText={hotkeyDraft()} onCaptureUsed={() => hotkeyDraft.set(null)} />
     </If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>
-    <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={marketRealm.set} /></If>
+    <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
     <If when={workspace() === 'build'}>
     <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
       <View style={{ width: 250, gap: 8, padding: 10, backgroundColor: '#192536', borderRadius: 6 }}>

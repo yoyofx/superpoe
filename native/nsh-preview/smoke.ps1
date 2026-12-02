@@ -12,6 +12,8 @@ param(
     [switch]$AgentEquipmentTest,
     [switch]$AgentModelTest,
     [switch]$AgentConnectionTest,
+    [switch]$AgentKnowledgeTest,
+    [switch]$AgentTradeTest,
     [switch]$AgentHistoryTest,
     [switch]$AgentQuickTest,
     [string]$FromElectron,
@@ -210,6 +212,8 @@ function Start-Preview($Log, $DataRoot = $tmp) {
         if ($PoeNinjaTestPort) { $options.ArgumentList = @('--poe-ninja-smoke', $PoeNinjaTestPort) }
         if ($WeGameTestPort) { $options.ArgumentList = @('--wegame-smoke', $WeGameTestPort) }
         if ($ReferencesTest) { $options.ArgumentList = @('--references-smoke') }
+        if ($AgentKnowledgeTest) { $options.ArgumentList = @('--agent-knowledge-smoke', $knowledgePort) }
+        if ($AgentTradeTest) { $options.ArgumentList = @('--market-smoke', $tradePort) }
         Start-Process $exePath @options
     }
     finally { $env:APPDATA = $original }
@@ -238,6 +242,133 @@ function Export-SpoeFile($Path) {
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
     Assert-Offline
+    if ($AgentTradeTest) {
+        $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
+        try {
+            $portPath = Join-Path $tmp 'model-port.txt'
+            [void](Wait-For 'loopback trade and model fixture ready' { Test-Path -LiteralPath $portPath })
+            $tradePort = [IO.File]::ReadAllText($portPath)
+            $requestLog = Join-Path $tmp 'agent-market-requests.json'
+            $app = Start-Preview agent-trade.log
+            $window = Find-Window $app
+            Press 'English'
+            Press 'Official marketplace'
+            Press 'Price check'
+            $ring = @('Rarity: Rare', 'Storm Loop', 'Amethyst Ring', '--------', '+20 to maximum Mana') -join [char]10
+            Enter-Text 'Equipment text' $ring
+            Enter-Text 'League ID' 'Global Trade Fixture'
+            Press 'Check official prices'
+            Expect-Text 'Verified prices for matching base and rarity.'
+            function Ask-TradeSample($Case, $Evidence) {
+                $before = [IO.File]::ReadAllText($requestLog)
+                Press 'PoE2 Assistant'
+                if (!(Find-Name 'Send question')) { Press 'Ask the model' }
+                if ($Case -eq 'global') {
+                    Enter-Text 'Model service URL' "http://127.0.0.1:$tradePort/v1"
+                    Enter-Text 'Model name' 'fixture-model'
+                    Enter-Text 'API key (optional)' 'fixture-session-key'
+                }
+                Enter-Text 'Question' "Trade fixture $Case"
+                Press 'Send question'
+                [void](Wait-For "model verified $Case" {
+                    $errorFile = Join-Path $tmp 'fixture-error.txt'
+                    if (Test-Path $errorFile) { throw (Get-Content $errorFile -Raw) }
+                    Test-Path (Join-Path $tmp "Trade-fixture-$Case.ok")
+                })
+                Expect-Text "Sample checked: $Case."
+                foreach ($text in $Evidence) { Expect-Text $text }
+                if ([IO.File]::ReadAllText($requestLog) -ne $before) { throw 'Assistant fetched market listings' }
+                Press 'Close assistant'
+            }
+            $dash = [char]0x2013
+            Ask-TradeSample global @(('exalted: 7{0}8 (n=2)' -f $dash), ('divine: 2{0}2 (n=1)' -f $dash))
+            Press 'Official marketplace'
+            Enter-Text 'League ID' 'Empty Trade Fixture'
+            Ask-TradeSample changed-league @()
+            Press 'Official marketplace'
+            Press 'Check official prices'
+            Expect-Text 'No listings matched the base item and rarity.'
+            Ask-TradeSample empty @('No matching listings; no price evidence.')
+            Press 'Official marketplace'
+            Press 'China realm'
+            Ask-TradeSample changed-realm @()
+            Press 'Official marketplace'
+            Press 'Use current realm for price check'
+            Enter-Text 'League ID' 'China Trade Fixture'
+            Press 'Check official prices'
+            Expect-Text 'Verified prices for matching base and rarity.'
+            Ask-TradeSample cn @(('chaos: 11{0}11 (n=1)' -f $dash))
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Seed process did not close' }
+            $app = Start-Preview agent-trade-cold.log
+            $window = Find-Window $app
+            Press 'PoE2 Assistant'
+            Press 'Ask the model'
+            Expect-Text ('chaos: 11{0}11 (n=1)' -f $dash)
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Restoring assistant evidence created a WebView' }
+            if (Test-Path (Join-Path $tmp 'fixture-error.txt')) { throw (Get-Content (Join-Path $tmp 'fixture-error.txt') -Raw) }
+            @{ runtime = 'Windows native UI'; service = 'loopback SSE and official trade fixture';
+                realmIsolated = $true; leagueIsolated = $true; emptyHasNoPrice = $true; noMarketRequestsFromAssistant = $true;
+                noListingIdsOrSellerToModel = $true; quoteEvidenceRestoredAfterRestart = $true; coldAssistantWebView = $false;
+                global = @{ league = 'Global Trade Fixture'; fetched = 3; total = 12; exalted = @(7,8); divine = @(2) };
+                cn = @{ league = 'China Trade Fixture'; fetched = 1; total = 12; chaos = @(11) } } |
+                ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $tmp 'agent-trade-verification.json') -Encoding UTF8
+            Write-Output ('PASS native Agent read_trade_results: realm/league isolation, empty state, read-only quotes and cold evidence. Evidence: ' + $tmp)
+            return
+        } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+        }
+    }
+    if ($AgentKnowledgeTest) {
+        $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
+        try {
+            $portPath = Join-Path $tmp 'model-port.txt'
+            [void](Wait-For 'loopback model and PoE2DB fixture ready' { Test-Path -LiteralPath $portPath })
+            $knowledgePort = [IO.File]::ReadAllText($portPath)
+            $app = Start-Preview agent-knowledge.log
+            $window = Find-Window $app
+            Press 'English'
+            Press 'PoE2 Assistant'
+            Press 'Ask the model'
+            Enter-Text 'Model service URL' "http://127.0.0.1:$knowledgePort/v1"
+            Enter-Text 'Model name' 'fixture-model'
+            Enter-Text 'API key (optional)' 'fixture-session-key'
+            Enter-Text 'Question' 'Knowledge lookup fixture'
+            Press 'Send question'
+            Expect-Text 'Current conversation: Knowledge lookup fixture'
+            Expect-Text 'Deflect and Spark explained from PoE2DB evidence.'
+            Expect-Text 'Open source: Deflect'
+            Expect-Text 'Open source: Spark'
+            [void](Wait-For 'fixture verified both tool replies' { Test-Path (Join-Path $tmp 'knowledge-evidence-confirmed') })
+            $paths = [IO.File]::ReadAllText((Join-Path $tmp 'knowledge-paths.json')) | ConvertFrom-Json
+            $required = @('/us/Deflect', '/us/', '/js/poedb_header.a1.js', '/json/autocomplete_us.b2.json', '/us/Spark')
+            if (Compare-Object $paths $required) { throw 'Unexpected network path or escaped catalog entry was requested' }
+            Press 'Open source: Deflect'
+            $link = Join-Path $tmp 'SuperPoE2 NSH Preview/agent-knowledge-link.txt'
+            [void](Wait-For 'safe external-link request' { (Test-Path -LiteralPath $link) -and ([IO.File]::ReadAllText($link) -eq 'https://poe2db.tw/us/Deflect') })
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'PoE2DB knowledge used a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Seed process did not close' }
+            $app = Start-Preview agent-knowledge-cold.log
+            $window = Find-Window $app
+            Press 'PoE2 Assistant'
+            Press 'Ask the model'
+            Expect-Text 'Deflect and Spark explained from PoE2DB evidence.'
+            Expect-Text 'Open source: Deflect'
+            Expect-Text 'Open source: Spark'
+            $after = [IO.File]::ReadAllText((Join-Path $tmp 'knowledge-paths.json')) | ConvertFrom-Json
+            if (Compare-Object $after $required) { throw 'Displaying persisted sources fetched the web again' }
+            $evidence = @{ runtime = 'Windows native UI'; service = 'loopback SSE and PoE2DB fixtures';
+                allowedRequests = @($required); mechanismAndCatalogTools = $true; noCredentialsToKnowledgeHost = $true;
+                malformedCatalogLinkRejected = $true; systemLinkTarget = [IO.File]::ReadAllText($link);
+                sourcesRestoredAfterRestart = $true; webViewCreated = $false }
+            $evidence | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'agent-knowledge-verification.json') -Encoding UTF8
+            Write-Output ('PASS native Agent PoE2DB: two tools, bounded source routes, system link and cold source restore. Evidence: ' + $tmp)
+            return
+        } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+        }
+    }
     if ($AgentConnectionTest) {
         $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
         try {

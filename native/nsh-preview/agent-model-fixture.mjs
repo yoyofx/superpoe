@@ -15,8 +15,74 @@ const waitForRelease = (name, response, callback) => {
   response.once('close', () => clearInterval(timer))
 }
 
+const knowledgePaths = []
+const articles = {
+  '/us/Deflect': ['text/html', '<div class="keyword-body"><div class="ItemRareSeparator"></div>Deflection Rating reduces the damage from a successfully deflected hit.<script>INJECTED_SCRIPT_FIXTURE</script></div>'],
+  '/us/': ['text/html', '<script src="https://cdn.poe2db.tw/js/poedb_header.a1.js"></script>'],
+  '/js/poedb_header.a1.js': ['application/javascript', '{"autocomplete_us.json":"autocomplete_us.b2.json"}'],
+  '/json/autocomplete_us.b2.json': ['application/json', JSON.stringify([{ label: 'Spark', value: 'Spark' }, { label: 'Spark', value: 'bad%2Fpath' }])],
+  '/us/Spark': ['text/html', '<meta property="og:description" content="Spark releases lightning projectiles that travel along the ground.">'],
+}
+
+const marketRequests = []
+const marketQuotes = {
+  global: { league: 'Global Trade Fixture', amounts: [7, 8, 2], currencies: ['exalted', 'exalted', 'divine'] },
+  cn: { league: 'China Trade Fixture', amounts: [11], currencies: ['chaos'] },
+}
+const emptyLeague = 'Empty Trade Fixture'
+
+async function marketFixture(request, response) {
+  const url = new URL(request.url, 'http://localhost')
+  const [, realm, ...rest] = url.pathname.split('/')
+  const route = rest.join('/')
+  const { league, amounts, currencies } = marketQuotes[realm]
+  const json = (value) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(value))
+  assert.equal(request.headers.authorization, undefined)
+  if (route === 'trade2') {
+    response.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': 'fixture_realm=' + realm + '; Path=/' }).end('<h1>Trade fixture</h1>')
+    return
+  }
+  assert.equal(request.headers.cookie, 'fixture_realm=' + realm)
+  marketRequests.push(`${realm}/${route}`)
+  writeFileSync(join(directory, 'agent-market-requests.json'), JSON.stringify(marketRequests))
+  const base = realm === 'cn' ? '紫晶戒指' : 'Amethyst Ring'
+  if (route === 'api/trade2/data/leagues') return json({ result: [league, ...(realm === 'global' ? [emptyLeague] : [])].map(id => ({ id })) })
+  if (route === 'api/trade2/data/items') return json({ result: [{ id: 'accessory', entries: [{ type: base }] }] })
+  const ids = [...amounts.map((_, index) => 'trade-' + index), 'wrong-league']
+  if (route.startsWith('api/trade2/search/poe2/')) {
+    assert.equal(request.method, 'POST')
+    let body = ''
+    for await (const chunk of request) body += chunk
+    assert.equal(JSON.parse(body).query.type, base)
+    const selected = decodeURIComponent(rest.at(-1))
+    if (selected === emptyLeague && realm === 'global') return json({ id: 'empty', total: 0, result: [] })
+    assert.equal(selected, league)
+    return json({ id: 'quote-' + realm, total: 12, result: ids })
+  }
+  assert.equal(route, 'api/trade2/fetch/' + ids.join(','))
+  assert.equal(url.searchParams.get('query'), 'quote-' + realm)
+  const row = (id, amount, currency, itemLeague) => ({ id, item: { baseType: base, frameType: 2, league: itemLeague },
+    listing: { price: { amount, currency }, account: { name: 'private-seller-fixture' } } })
+  return json({ result: [...amounts.map((amount, index) => row(ids[index], amount, currencies[index], league)), row(ids.at(-1), 999, 'wrong-quote', 'Foreign Trade Fixture')] })
+}
+
 const server = createServer(async (request, response) => {
   try {
+    if (/^\/start\/(cn|global)$/.test(request.url)) {
+      return response.writeHead(302, { Location: '/' + request.url.split('/').at(-1) + '/trade2' }).end()
+    }
+    if (/^\/(cn|global)\//.test(request.url)) return await marketFixture(request, response)
+    if (request.url === '/favicon.ico') return response.writeHead(204).end()
+    if (request.method === 'GET') {
+      assert.equal(request.headers.authorization, undefined)
+      assert.equal(request.headers.cookie, undefined)
+      const resource = articles[request.url]
+      assert.ok(resource, 'Unexpected public knowledge path')
+      knowledgePaths.push(request.url)
+      writeFileSync(join(directory, 'knowledge-paths.json'), JSON.stringify(knowledgePaths))
+      response.writeHead(200, { 'Content-Type': resource[0] }).end(resource[1])
+      return
+    }
     let body = ''
     for await (const chunk of request) body += chunk
     const { model, stream, messages, tools } = JSON.parse(body)
@@ -92,6 +158,54 @@ const server = createServer(async (request, response) => {
       assert.deepEqual(users, ['Quick main start', 'Quick cross reply', 'Quick return to main', 'Quick held reply'])
       frame({ content: 'Reply continues after closing the quick window.' })
       waitForRelease('release-quick-reply', response, () => { frame({ content: ' Completed in main.' }); finish() })
+    } else if (question.startsWith('Trade fixture ')) {
+      assert.ok(users.slice(0, -1).every(prior => ['Trade fixture changed-league', 'Trade fixture changed-realm'].includes(prior)), 'Prior quote scope must not be sent')
+      assert.doesNotMatch(body, /wrong-quote|private-seller-fixture|trade-0/)
+      const trade = messages.find(({ role }) => role === 'tool')
+      if (!trade) {
+        assert.ok(tools.some(({ function: tool }) => tool.name === 'read_trade_results'))
+        frame({ tool_calls: [{ index: 0, id: 'read_sample', type: 'function', function: { name: 'read_trade_results', arguments: '{}' } }] })
+        finish('tool_calls')
+      } else {
+        const result = JSON.parse(trade.content)
+        const expected = {
+          global: { realm: 'global', league: marketQuotes.global.league, item: 'Amethyst Ring', fetched: 3, total: 12,
+            prices: [{ currency: 'exalted', min: 7, max: 8, count: 2 }, { currency: 'divine', min: 2, max: 2, count: 1 }] },
+          empty: { realm: 'global', league: emptyLeague, item: 'Amethyst Ring', fetched: 0, total: 0, prices: [] },
+          cn: { realm: 'cn', league: marketQuotes.cn.league, item: '紫晶戒指', fetched: 1, total: 12,
+            prices: [{ currency: 'chaos', min: 11, max: 11, count: 1 }] },
+        }[question.split(' ').at(-1)]
+        if (expected) {
+          const { fetchedAt, ...fields } = result
+          assert.ok(Number.isFinite(Date.parse(fetchedAt)))
+          assert.deepEqual(fields, { source: 'PoE2 trade', affixCount: 0, ...expected })
+        } else {
+          assert.deepEqual(result, { error: 'no_current_trade_results' })
+        }
+        frame({ content: 'Sample checked: ' + question.split(' ').at(-1) + '.' }); finish()
+        mark(question.replaceAll(' ', '-') + '.ok')
+      }
+    } else if (question === 'Knowledge lookup fixture') {
+      const readTool = (id) => messages.find(({ role, tool_call_id }) => role === 'tool' && tool_call_id === id)
+      const mechanic = readTool('fixture_deflect')
+      if (!mechanic) {
+        assert.ok(tools.some(({ function: tool }) => tool.name === 'lookup_game_knowledge'))
+        assert.ok(tools.some(({ function: tool }) => tool.name === 'search_poe2db'))
+        frame({ tool_calls: [
+          { index: 0, id: 'fixture_deflect', type: 'function', function: { name: 'lookup_game_knowledge', arguments: '{"topic":"Deflect"}' } },
+          { index: 1, id: 'fixture_spark', type: 'function', function: { name: 'search_poe2db', arguments: '{"query":"Spark"}' } },
+        ] })
+        finish('tool_calls')
+      } else {
+        assert.deepEqual(JSON.parse(mechanic.content), {
+          title: 'Deflect', url: 'https://poe2db.tw/us/Deflect', description: 'Deflection Rating reduces the damage from a successfully deflected hit.',
+        })
+        assert.deepEqual(JSON.parse(readTool('fixture_spark').content), { results: [{
+          title: 'Spark', url: 'https://poe2db.tw/us/Spark', description: 'Spark releases lightning projectiles that travel along the ground.',
+        }] })
+        frame({ content: 'Deflect and Spark explained from PoE2DB evidence.' }); finish()
+        mark('knowledge-evidence-confirmed')
+      }
     } else if (question === 'Truncated fixture') {
       frame({ content: 'Incomplete text.' })
       response.end()
@@ -121,4 +235,8 @@ const server = createServer(async (request, response) => {
   }
 })
 
-server.listen(0, '127.0.0.1', () => writeFileSync(join(directory, 'model-port.txt'), String(server.address().port)))
+server.listen(0, '127.0.0.1', () => {
+  const { port } = server.address()
+  writeFileSync(join(directory, 'model-port.txt'), String(port))
+  process.send?.(port)
+})

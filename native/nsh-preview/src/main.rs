@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod agent_history;
+mod agent_knowledge;
 mod agent_model;
 #[cfg_attr(target_os = "macos", path = "agent_model_keychain.rs")]
 mod agent_model_settings;
@@ -34,7 +35,6 @@ mod market_item;
 mod market_live;
 #[cfg(all(target_os = "macos", feature = "market"))]
 mod market_macos;
-#[cfg(feature = "market")]
 mod market_realm;
 #[cfg(feature = "market")]
 mod market_search;
@@ -650,6 +650,23 @@ fn main() -> std::process::ExitCode {
         let evidence = data.join("external-link.txt");
         host.handle_open_url(move |request| {
             let _ = library::write_atomic(&evidence, request.url().as_bytes());
+            request.handled();
+        });
+    }
+    #[cfg(windows)]
+    let Ok(knowledge_fixture) = fixture_port("--agent-knowledge-smoke") else {
+        return std::process::ExitCode::FAILURE;
+    };
+    #[cfg(target_os = "macos")]
+    let knowledge_fixture = None;
+    agent_knowledge::register(&host, knowledge_fixture);
+    capabilities.host.push("agent.knowledge.read".into());
+    if knowledge_fixture.is_some() {
+        let evidence = data.join("agent-knowledge-link.txt");
+        host.handle_open_url(move |request| {
+            if agent_knowledge::is_source_url(request.url()) {
+                let _ = library::write_atomic(&evidence, request.url().as_bytes());
+            }
             request.handled();
         });
     }

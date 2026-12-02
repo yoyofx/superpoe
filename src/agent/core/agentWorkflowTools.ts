@@ -1,3 +1,4 @@
+import { createReadTradeResultsTool, summarizeListingPrices } from './tradeResults.js'
 import { defineAgentTool } from './toolRegistry.js'
 import { compareEquipmentCandidates } from './skills/compareEquipment.js'
 import { COMPARE_CANDIDATES_TOOL } from './skills/skillRegistry.js'
@@ -56,26 +57,14 @@ export function createAgentWorkflowTools({ build, workflow, addAction, addCompar
         quotes: quotes.map(({ name, priceDivine, priceExalted, quality, updatedAt }) => ({ name, priceDivine, priceExalted, quality, updatedAt })) }
     } catch { signal.throwIfAborted(); return { error: 'currency_market_unavailable' } }
   }))
-  if (workflow?.lastTrade) tools.push(defineAgentTool({
-    name: 'read_trade_results',
-    description: 'Read the last result page from the regular price check or Find Better dialog, including fetched listing price ranges grouped by currency. Only use when the player asks about that search. No listings are fetched by this tool.',
-    parameters: { type: 'object', properties: {}, additionalProperties: false },
-  }, (args) => !Object.keys(args).length ? true : undefined, async () => {
+  if (workflow?.lastTrade) tools.push(createReadTradeResultsTool(() => {
     const state = workflow.lastTrade?.()
-    if (!state || state.realm !== workflow.realm() || state.phase !== 'results' || !state.search) return { error: 'no_current_trade_results' }
-    const byCurrency = new Map<string, { currency: string; count: number; min: number; max: number }>()
-    for (const { price } of state.listings) {
-      if (!price || !Number.isFinite(price.amount)) continue
-      const row = byCurrency.get(price.currency) ?? { currency: price.currency, count: 0, min: price.amount, max: price.amount }
-      row.count += 1
-      row.min = Math.min(row.min, price.amount)
-      row.max = Math.max(row.max, price.amount)
-      byCurrency.set(price.currency, row)
-    }
+    if (!state || state.realm !== workflow.realm() || state.phase !== 'results' || !state.search) return undefined
+    const prices = summarizeListingPrices(state.listings.flatMap(({ price }) => price ? [price] : []))
     const evaluated = state.listings.filter(({ candidateMetrics }) => candidateMetrics?.fullDpsDelta != null || candidateMetrics?.totalEhpDelta != null)
     const candidates = evaluated.slice(0, 8).map(({ item, price, tradeScore, candidateMetrics }) => ({ name: item.name || item.baseType, price, tradeScore, ...candidateMetrics }))
     return { source: 'PoE2 trade', mode: state.mode, item: state.draft?.name, realm: state.realm, league: state.searchedLeagueId,
-      total: state.search.total, page: state.search.page, fetched: state.listings.length, assessed: evaluated.length, prices: [...byCurrency.values()], candidates }
+      total: state.search.total, page: state.search.page, fetched: state.listings.length, assessed: evaluated.length, prices, candidates }
   }))
 
   if (workflow?.findModifiers) tools.push(defineAgentTool({
