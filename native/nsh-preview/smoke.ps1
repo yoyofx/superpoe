@@ -7,6 +7,23 @@ param(
     [ValidateSet('seed', 'bad-signature', 'bad-download', 'locked', 'install', 'cold')][string]$UpdateTest,
     [string]$UpdateTestData,
     [switch]$BackupTest,
+    [switch]$CustomEquipmentBackupTest,
+    [switch]$BuildEquipmentBackupTest,
+    [switch]$BuildEquipmentMoveTest,
+    [switch]$BuildEquipmentFolderMoveTest,
+    [switch]$BuildEquipmentFolderOrderTest,
+    [switch]$BuildEquipmentFolderCreateTest,
+    [switch]$BuildEquipmentFolderRenameTest,
+    [switch]$BuildEquipmentFolderDeleteTest,
+    [switch]$BuildEquipmentSearchTest,
+    [switch]$BuildEquipmentTagsTest,
+    [switch]$BuildEquipmentNoteTest,
+    [switch]$BuildEquipmentArchiveTest,
+    [switch]$BuildEquipmentDeleteTest,
+    [switch]$BuildEquipmentRemoveSourceTest,
+    [switch]$BuildEquipmentFavoriteSlotTest,
+    [switch]$LibraryTryOnTest,
+    [switch]$LibraryEquipmentApplyTest,
     [switch]$AgentTest,
     [switch]$AgentSkillTest,
     [switch]$AgentEquipmentTest,
@@ -36,7 +53,7 @@ param(
     [string]$PoeNinjaTestData,
     [int]$WeGameTestPort,
     [string]$WeGameTestData,
-    [ValidateSet('seed', 'restart', 'live', 'clear', 'after-clear', 'equipment-export', 'equipment-restore')][string]$MarketTestPhase,
+    [ValidateSet('seed', 'restart', 'live', 'live-fetch-recovery', 'live-rate-status', 'clear', 'after-clear', 'favorites-search', 'favorites-folders', 'favorites-move', 'favorites-folder-backup', 'favorites-folder-rename', 'favorites-folder-delete', 'favorites-folder-move', 'favorites-folder-order', 'favorites-tags', 'favorites-tags-backup', 'favorites-note', 'favorites-note-backup', 'favorites-archive', 'favorites-archive-backup', 'favorites-delete', 'equipment-export', 'equipment-restore', 'electron-search-restore', 'nsh-search-backup')][string]$MarketTestPhase,
     [string]$MarketTestData,
     [switch]$RequireOffline
 )
@@ -242,6 +259,1561 @@ function Export-SpoeFile($Path) {
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
     Assert-Offline
+    if ($LibraryEquipmentApplyTest) {
+        function Open-TryOnReplacement {
+            Press 'Build equipment library'
+            Press 'Open folder: Try-on rings'
+            Press 'Library Fixture Tide'
+            Press 'Try on current build'
+            Press 'Try-on slot: Ring 2'
+            Expect-Text 'Comparison slot: Ring 2'
+            Press ('Replace selected slot' + [char]0x2026)
+            Expect-Text ('Replace in current build only: Active Stormweaver ' + [char]0x00b7 + ' Ring 2')
+            Expect-Text 'Save the build separately to keep this change.'
+        }
+        function Assert-ApplyNotSaved {
+            if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+                throw 'Slot replacement touched the saved profile before explicit save'
+            }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-library-apply $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the build equipment replacement fixture' }
+        $app = Start-Preview 'library-apply.log'
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'library-tryon.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 2 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 1; kept 0; skipped 0.'
+        Press 'Active Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-apply-before.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'library-apply-before-profile.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        Open-TryOnReplacement
+        Press 'Cancel slot replacement'
+        Expect-Text 'Comparison slot: Ring 2'
+        if (Find-Name 'Confirm slot replacement') { throw 'Cancelling left the replacement confirmation visible' }
+        Press 'Build workspace'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-apply-cancel.spoe')
+        Assert-ApplyNotSaved
+        Open-TryOnReplacement
+        Press 'Confirm slot replacement'
+        Expect-Text 'Slot replaced. Save the build to keep the change.'
+        Expect-Text 'Unsaved'
+        Export-SpoeFile (Join-Path $tmp 'library-apply-applied.spoe')
+        Assert-ApplyNotSaved
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Replacing a slot created a WebView' }
+        Press 'Save build'
+        Expect-Text 'Saved to the preview library.'
+        Expect-Text 'Saved'
+        if ((Get-FileHash -LiteralPath $profile).Hash -eq $hash) { throw 'Explicit save did not persist the slot replacement' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Replacement preview did not close' }
+        $app = Start-Preview 'library-apply-cold.log'
+        $window = Find-Window $app
+        Press 'Active Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-apply-cold.spoe')
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts verify-library-apply $tmp
+        if ($LASTEXITCODE) { throw 'Slot replacement changed unrelated data or did not survive restart' }
+        @{ runtime = 'Windows native UI'; candidate = 'Library Fixture Tide'; buildId = 'tryon-active-build'; slot = 'Ring 2';
+            cancelLeftXmlUnchanged = $true; onlySelectedSlotChanged = $true; otherEquipmentSetBuildAndLibraryUnchanged = $true;
+            staleRevisionSessionAndWrongSetRejected = $true; writtenOnlyAfterExplicitSave = $true; coldRestoreMatched = $true; webViewCreated = $false } |
+            ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $tmp 'library-equipment-apply-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows trial replacement: cancel unchanged, only Ring 2 replaced, explicitly saved and cold-restored. Evidence: ' + $tmp)
+        return
+    }
+    if ($LibraryTryOnTest) {
+        function Open-TryOnCandidate {
+            Press 'Build equipment library'
+            Press 'Open folder: Try-on rings'
+            Press 'Library Fixture Tide'
+            Expect-Text 'Source build: not in this library (different-build)'
+        }
+        function Assert-ProfileUnchanged {
+            if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+                throw 'Try-on wrote the saved build or the equipment library'
+            }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-library-tryon $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the build equipment try-on fixture' }
+        $app = Start-Preview 'library-tryon.log'
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'library-tryon.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 1; kept 0; skipped 0.'
+        Open-TryOnCandidate
+        Expect-Text 'Open a build to try on this item.'
+        if ((Find-Name 'Try on current build').Current.IsEnabled) { throw 'Try-on enabled with no active build' }
+        Press 'Build workspace'
+        Press 'Active Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-tryon-before.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts reference-library-tryon $tmp
+        if ($LASTEXITCODE) { throw 'Independent PoB2 comparisons failed' }
+        $reference = Get-Content (Join-Path $tmp 'library-tryon-reference.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        Open-TryOnCandidate
+        Press 'Try on current build'
+        Press 'Cancel try-on'
+        Expect-Text 'Try on current build'
+        if ((Find-Name 'Choose a target slot') -or (Find-Name 'Try-on slot: Ring 1')) { throw 'Cancelled trial left slot results visible' }
+        Press 'Build workspace'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-tryon-cancel.spoe')
+        Assert-ProfileUnchanged
+        Open-TryOnCandidate
+        Press 'Try on current build'
+        Expect-Text ('Try-on snapshot: Active Stormweaver ' + [char]0x00b7 + ' r0')
+        Expect-Text 'Choose a target slot'
+        $slotButtons = @($window.FindAll($descendants, $all) | Where-Object { $_.Current.Name -like 'Try-on slot: *' } | ForEach-Object { $_.Current.Name })
+        if (Compare-Object $slotButtons @($reference | ForEach-Object { 'Try-on slot: ' + $_.label })) { throw 'UI offered unexpected legal slots' }
+        foreach ($expected in $reference) {
+            Press ('Try-on slot: ' + $expected.label)
+            Expect-Text ('Comparison slot: ' + $expected.slot)
+            Expect-Text ('Replaces: ' + $expected.replaces)
+            foreach ($text in $expected.rows) { Expect-Text $text }
+        }
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Try-on created a WebView' }
+        Press 'Build workspace'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-tryon-exit.spoe')
+        Assert-ProfileUnchanged
+        Open-TryOnCandidate
+        Expect-Text 'Try on current build'
+        if (Find-Name 'Comparison slot: Ring 2') { throw 'Leaving the equipment page kept a stale report' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Try-on preview did not close' }
+        $app = Start-Preview 'library-tryon-cold.log'
+        $window = Find-Window $app
+        Press 'Active Stormweaver'
+        Export-SpoeFile (Join-Path $tmp 'library-tryon-cold.spoe')
+        Assert-ProfileUnchanged
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts verify-library-tryon $tmp
+        if ($LASTEXITCODE) { throw 'Comparing equipment changed the original build' }
+        @{ runtime = 'Windows native UI'; candidate = 'Library Fixture Tide'; snapshot = 'Active Stormweaver r0';
+            slots = @($reference); sourceBuildNotRestored = $true; cancelClearedResults = $true; exitClearedResults = $true;
+            xmlUnchangedAfterCancelExitAndColdStart = $true; profileHashAndTimestampUnchanged = $true; webViewCreated = $false } |
+            ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $tmp 'library-tryon-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows restored build equipment try-on: two PoB2 slots, exact metrics, cancel and exit left XML and profile unchanged. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentFavoriteSlotTest) {
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-slot-favorite $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the slot favorite fixture' }
+        $app = Start-Preview 'build-equipment-favorite-slot.log'
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'slot-favorite.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 1; kept 0; skipped 0. Custom equipment: restored 1; kept 0.'
+        Press 'Favorite source Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'slot-favorite-before.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'slot-favorite-before-profile.json')
+        $initialHash = (Get-FileHash -LiteralPath $profile).Hash
+        $initialTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+
+        Press 'Equipment'
+        Press 'Ring 3'
+        $favorite = 'Favorite slot equipment'
+        Expect-Text $favorite
+        if ((Find-Name $favorite).Current.IsEnabled -or (Get-FileHash -LiteralPath $profile).Hash -ne $initialHash -or
+            (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $initialTime) {
+            throw 'An empty slot was favoritable or selecting it wrote to the profile'
+        }
+        Press 'Ring 1'
+        Press $favorite
+        Expect-Text 'Slot equipment saved to the build library.'
+        $firstHash = (Get-FileHash -LiteralPath $profile).Hash
+        $firstTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($firstHash -eq $initialHash) { throw 'Favoriting a slot did not write to the profile' }
+        Press $favorite
+        Expect-Text 'This slot equipment is already favorited.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $firstHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $firstTime) {
+            throw 'Retrying a favorite rewrote the profile'
+        }
+        Press 'Ring 2'
+        Press $favorite
+        Expect-Text 'Slot source added to the existing equipment entry.'
+        Press 'Amulet'
+        Press $favorite
+        Expect-Text 'Slot source added to the existing equipment entry. The entry is archived.'
+        Expect-Text 'Saved'
+        $savedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $savedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        Export-SpoeFile (Join-Path $tmp 'slot-favorite-after.spoe')
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-favorite-slot-cold.log'
+        $window = Find-Window $app
+        Press 'Build equipment library'
+        Press 'Native fixture ring'
+        Expect-Text 'Source build: Favorite source Stormweaver (fixture-slot-favorite-build)'
+        Expect-Text 'Equipment set / item / slot: 2 / 9998 / Ring 1'
+        Expect-Text 'Equipment set / item / slot: 2 / 9998 / Ring 2'
+        Press 'Show archived equipment'
+        Press 'Open folder: Imported favorites'
+        Press 'Imported fixture amulet (archived)'
+        Expect-Text 'Tags: Keep tag'
+        Expect-Text 'Keep note'
+        Expect-Text 'PoB item ID: 9999'
+        Expect-Text 'Equipment set / item / slot: 2 / 9999 / Amulet'
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Favoriting a slot opened a WebView' }
+        Press 'Open source build: Favorite source Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'slot-favorite-cold.spoe')
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'slot-favorite-after.spoe-backup')
+        Expect-Text 'Backup saved.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $savedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $savedTime) {
+            throw 'Cold start, reading or export changed the saved profile'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts verify-slot-favorite $tmp
+        if ($LASTEXITCODE) { throw 'The slot favorite result did not match the original equipment, build and profile' }
+        @{ runtime = 'Windows native UI'; buildId = 'fixture-slot-favorite-build'; itemSetId = '2'; ringItemId = '9998';
+            emptySlotDisabled = $true; retryDidNotWrite = $true; sameItemSlotsShareEntry = $true;
+            sourcesVisibleAfterColdStart = $true; existingImportAndMetadataKept = $true; customRootUnchanged = $true;
+            exactFixturePobRaw = $true; originalXmlUnchangedWarmAndCold = $true; backupMatches = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-favorite-slot-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows slot favorites: no duplicate writes or entries; source references and original XML verified after restart. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentRemoveSourceTest) {
+        function Restore-SourceRemovalFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Open-SourceRemovalItem {
+            Press 'Build equipment library'
+            Press 'Show archived equipment'
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Original loadout'
+            Press 'Local build ring (archived)'
+            Expect-Text 'Tags: Imported tag'
+            Expect-Text 'Imported note'
+        }
+        function Assert-RemainingSource {
+            Expect-Text 'Local build ring (archived)'
+            Expect-Text 'PoB item ID: 9997'
+            Expect-Text 'Keep at least one source.'
+            if ((Find-Name 'PoB item ID: 9998') -or (Find-Name 'Remove source: PoB item ID: 9997')) {
+                throw 'The removed source remains visible or the final source can still be removed'
+            }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-source-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the source removal fixtures' }
+        $app = Start-Preview 'build-equipment-remove-source.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-SourceRemovalFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 1; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-SourceRemovalFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        Open-SourceRemovalItem
+        Press 'Open source build: Equipment source Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-remove-source-before.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-source-removal.json')
+        $beforeHash = (Get-FileHash -LiteralPath $profile).Hash
+        $beforeTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+
+        Open-SourceRemovalItem
+        Press 'Remove source: PoB item ID: 9998'
+        Expect-Text 'Remove source from: Local build ring'
+        Expect-Text ('Source build: Equipment source Stormweaver (build-equipment-fixture) ' + [char]0x00b7 + ' PoB item ID: 9998')
+        Expect-Text 'Only this source is removed. The equipment and original build are kept.'
+        Press 'Cancel source removal'
+        Expect-Text 'PoB item ID: 9998'
+        Expect-Text 'PoB item ID: 9997'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $beforeHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $beforeTime) {
+            throw 'Cancelling source removal wrote to the profile'
+        }
+        Press 'Remove source: PoB item ID: 9998'
+        Press 'Confirm source removal'
+        Assert-RemainingSource
+        $savedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $savedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($savedHash -eq $beforeHash) { throw 'Confirming source removal did not write to the profile' }
+        Press 'Build workspace'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-remove-source-after.spoe')
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-remove-source-cold.log'
+        $window = Find-Window $app
+        Open-SourceRemovalItem
+        Assert-RemainingSource
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Removing a source opened a WebView' }
+        Press 'Open source build: Equipment source Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-remove-source-cold.spoe')
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'library-remove-source-after.spoe-backup')
+        Expect-Text 'Backup saved.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $savedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $savedTime) {
+            throw 'Cold start, reading or export changed the saved profile'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-source-verify $tmp
+        if ($LASTEXITCODE) { throw 'Source removal changed equipment or the original build' }
+        @{ runtime = 'Windows native UI'; itemId = 'build-equipment-local'; removedPobItemId = '9998'; keptPobItemId = '9997';
+            sameSourceBuildId = 'build-equipment-fixture'; cancelDidNotWrite = $true; onlySelectedSourceRemoved = $true;
+            finalSourceProtected = $true; originalBuildUnchangedWarmAndCold = $true; equipmentAndMetadataUnchanged = $true;
+            coldAndBackupMatch = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-remove-source-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build source removal: cancelled without writes, preserved equipment and original build, and removed only the chosen source. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentDeleteTest) {
+        function Restore-ItemDeleteFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Open-DeleteFolder {
+            Press 'Build equipment library'
+            Press 'Show archived equipment'
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Original loadout'
+            Expect-Text 'Local build collection / Original loadout'
+        }
+        function Assert-NoDeletedItem {
+            Expect-Text 'This folder is empty.'
+            if ((Find-Name 'Local build ring (archived)') -or (Find-Name 'Delete from equipment library: Local build ring') -or (Find-Name 'PoB item ID: 9998')) {
+                throw 'The deleted build item or its stale detail is still visible'
+            }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-delete-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the equipment deletion fixtures' }
+        $app = Start-Preview 'build-equipment-delete.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-ItemDeleteFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 1; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-ItemDeleteFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        Open-DeleteFolder
+        Press 'Local build ring (archived)'
+        Press 'Open source build: Equipment source Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-delete-before.spoe')
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-item-delete.json')
+        $beforeHash = (Get-FileHash -LiteralPath $profile).Hash
+        $beforeTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+
+        Open-DeleteFolder
+        Press 'Local build ring (archived)'
+        Expect-Text 'Tags: Imported tag'
+        Expect-Text 'Imported note'
+        $delete = 'Delete equipment' + [char]0x2026
+        Press $delete
+        Expect-Text 'Delete from equipment library: Local build ring'
+        Expect-Text 'This removes the library entry and its metadata. The original build is unchanged. This cannot be undone.'
+        Press 'Cancel equipment deletion'
+        Expect-Text 'Tags: Imported tag'
+        Expect-Text 'PoB item ID: 9998'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $beforeHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $beforeTime) {
+            throw 'Cancelling equipment deletion wrote to the profile'
+        }
+        Press $delete
+        Press 'Confirm equipment deletion'
+        Assert-NoDeletedItem
+        Expect-Text 'Local build collection / Original loadout'
+        $afterHash = (Get-FileHash -LiteralPath $profile).Hash
+        $afterTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($afterHash -eq $beforeHash) { throw 'Confirming equipment deletion did not write to the profile' }
+        Press 'Build workspace'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-delete-after.spoe')
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-delete-cold.log'
+        $window = Find-Window $app
+        Open-DeleteFolder
+        Assert-NoDeletedItem
+        Press 'Up one folder'
+        Press 'Open folder: Imported loadout'
+        Press 'Open folder: Rings'
+        Press 'Imported build ring (archived)'
+        Expect-Text 'Tags: Peer tag'
+        Expect-Text 'Peer note'
+        Expect-Text 'PoB item ID: 9999'
+        Press 'Custom equipment'
+        Press 'Open folder: Separate custom collection'
+        Press 'Local build ring'
+        Expect-Text 'PoB item text'
+        if (Find-Name $delete) { throw 'Constructed deletion action appeared in the custom equipment library' }
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Deleting equipment opened a WebView' }
+        Press 'Build workspace'
+        Press 'Equipment source Stormweaver'
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'library-delete-cold.spoe')
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'library-delete-after.spoe-backup')
+        Expect-Text 'Backup saved.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $afterHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $afterTime) {
+            throw 'Cold start, reading or export changed the saved profile'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-delete-verify $tmp
+        if ($LASTEXITCODE) { throw 'Equipment deletion changed unrelated data or source build' }
+        @{ runtime = 'Windows native UI'; deletedId = 'build-equipment-local'; cancelDidNotWrite = $true;
+            onlySelectedEntryAndMetadataRemoved = $true; sameIdAndFingerprintCustomItemKept = $true;
+            otherEquipmentAndMetadataUnchanged = $true; originalPobXmlUnchangedWarmAndCold = $true;
+            coldStateMatches = $true; backupHasNoDeletedMetadata = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-delete-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build equipment deletion: cancelled without writes, removed one entry and its metadata, source build unchanged. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentArchiveTest) {
+        function Restore-ArchiveFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Open-ArchiveFolder {
+            Press 'Build equipment library'
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Original loadout'
+            Expect-Text 'Local build collection / Original loadout'
+        }
+        function Show-ArchivedRing {
+            Press 'Show archived equipment'
+            Press 'Local build ring (archived)'
+            Expect-Text 'Unarchive equipment'
+            Expect-Text 'Tags: Imported tag'
+            Expect-Text 'Imported note'
+            if (Find-Name 'Try on current build') { throw 'Archived equipment was available for try-on' }
+        }
+        function Assert-ArchiveReadOnly($Hash, $Time) {
+            if ((Get-FileHash -LiteralPath $profile).Hash -ne $Hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $Time) {
+                throw 'Viewing archived equipment wrote to the profile'
+            }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-archive-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the equipment archive fixtures' }
+        $app = Start-Preview 'build-equipment-archive.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-ArchiveFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-ArchiveFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-archive.json')
+        Open-ArchiveFolder
+        Press 'Local build ring'
+        Expect-Text 'Tags: Imported tag'
+        Expect-Text 'Imported note'
+        Press 'Archive equipment'
+        Expect-Text 'No unarchived equipment in this folder.'
+        $archivedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $archivedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        Enter-Text 'Search this folder by name or base type' 'local build'
+        Expect-Text 'No matching equipment in this folder.'
+        if ((Find-Name 'Local build ring') -or (Find-Name 'Local build ring (archived)')) { throw 'Archived equipment was visible without enabling it' }
+        Show-ArchivedRing
+        Press 'Hide archived equipment'
+        Expect-Text 'No matching equipment in this folder.'
+        if (Find-Name 'Unarchive equipment') { throw 'Hiding archived items left stale archive details' }
+        Assert-ArchiveReadOnly $archivedHash $archivedTime
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-archived-cold.log'
+        $window = Find-Window $app
+        Open-ArchiveFolder
+        Expect-Text 'No unarchived equipment in this folder.'
+        Show-ArchivedRing
+        Assert-ArchiveReadOnly $archivedHash $archivedTime
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-archived.json')
+        Press 'Build workspace'
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-archive.spoe-backup')
+        Expect-Text 'Backup saved.'
+        Open-ArchiveFolder
+        Show-ArchivedRing
+        Press 'Unarchive equipment'
+        Expect-Text 'Local build ring'
+        Expect-Text 'Archive equipment'
+        if (Find-Name 'Local build ring (archived)') { throw 'Unarchived equipment still carries the archive label' }
+        $activeHash = (Get-FileHash -LiteralPath $profile).Hash
+        $activeTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close after unarchiving' }
+
+        $app = Start-Preview 'build-equipment-unarchived-cold.log'
+        $window = Find-Window $app
+        Open-ArchiveFolder
+        Expect-Text 'Show archived equipment'
+        Press 'Local build ring'
+        Expect-Text 'Archive equipment'
+        Expect-Text 'Tags: Imported tag'
+        Expect-Text 'Imported note'
+        Assert-ArchiveReadOnly $activeHash $activeTime
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-unarchived.json')
+        Press 'Build workspace'
+        Restore-ArchiveFixture 'build-equipment-archive.spoe-backup' 'Restored 0 builds; kept 1 existing. Build equipment: restored 0; kept 3. Build folders: restored 0; kept 5; skipped 0. Custom folders: restored 0; kept 2; skipped 0.'
+        Open-ArchiveFolder
+        Press 'Local build ring'
+        Expect-Text 'Archive equipment'
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Archiving equipment opened a WebView' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close after conflict restore' }
+
+        $recovery = Join-Path $tmp 'archive-restore'
+        [void][IO.Directory]::CreateDirectory($recovery)
+        $app = Start-Preview 'build-equipment-archive-restore.log' $recovery
+        $window = Find-Window $app
+        Press 'English'
+        Restore-ArchiveFixture 'build-equipment-archive.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 3; kept 0. Build folders: restored 5; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Open-ArchiveFolder
+        Expect-Text 'No unarchived equipment in this folder.'
+        Show-ArchivedRing
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-archive-verify $tmp
+        if ($LASTEXITCODE) { throw 'Archiving changed original equipment data or failed backup round trip' }
+        @{ runtime = 'Windows native UI'; itemId = 'build-equipment-local'; folderId = 'build-original'; sourceReferences = 2;
+            hiddenFromDefaultListAndSearch = $true; showArchivedRevealedDetails = $true; viewingDidNotWrite = $true;
+            archiveAndUnarchivePersistAfterColdStart = $true; onlyArchiveStateChanged = $true;
+            electronArchivedEntryRestored = $true; nativeBackupVersion = 7; backupRoundTripKeptArchive = $true;
+            restoreConflictKeptLocalState = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-archive-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build equipment archive: default hidden, both cold states verified, equipment metadata unchanged. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentNoteTest) {
+        function Restore-NoteFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Open-NotedRing {
+            Press 'Build equipment library'
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Original loadout'
+            Press 'Local build ring'
+            Expect-Text 'Tags: Imported tag'
+        }
+        function Assert-SavedNote {
+            Expect-Text 'Equipment note'
+            Press $edit
+            $field = Wait-For 'note editor' {
+                $control = Find-Name 'Equipment note'
+                if ($control -and $control.Current.ControlType -eq [System.Windows.Automation.ControlType]::Edit) { $control }
+            }
+            $text = $field.GetCurrentPattern($valuePattern).Current.Value
+            if (($text -replace '[\r\n]+', '|') -cne 'Use for Spark.|Keep the mana roll.') { throw 'The note editor did not reopen with the saved multiline note' }
+            Press 'Cancel note editing'
+            Expect-Text 'Tags: Imported tag'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-note-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the equipment note fixtures' }
+        $app = Start-Preview 'build-equipment-note.log'
+        $window = Find-Window $app
+        Press 'English'
+        $restored = 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-NoteFixture 'build-equipment-local.spoe-backup' $restored
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-note.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $edit = 'Edit equipment note' + [char]0x2026
+        Open-NotedRing
+        Expect-Text 'Imported note'
+        Press $edit
+        Enter-Text 'Equipment note' 'Cancelled note'
+        Press 'Cancel note editing'
+        Expect-Text 'Imported note'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Cancelling note editing wrote to the profile'
+        }
+        Press $edit
+        Enter-Text 'Equipment note' ('  Use for Spark.', 'Keep the mana roll.  ' -join [Environment]::NewLine)
+        Press 'Save equipment note'
+        Assert-SavedNote
+        $savedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $savedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($savedHash -eq $hash) { throw 'Saving the note did not write to the profile' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-note-cold.log'
+        $window = Find-Window $app
+        Open-NotedRing
+        Assert-SavedNote
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Editing the note opened a WebView' }
+        Press 'Build workspace'
+        Restore-NoteFixture 'build-equipment-local.spoe-backup' 'Restored 0 builds; kept 1 existing. Build equipment: restored 0; kept 1. Build folders: restored 0; kept 2; skipped 0. Custom folders: restored 0; kept 2; skipped 0.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $savedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $savedTime) {
+            throw 'Cold start or importing the original backup changed the saved note'
+        }
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-note.spoe-backup')
+        Expect-Text 'Backup saved.'
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close after export' }
+
+        $recovery = Join-Path $tmp 'note-restore'
+        [void][IO.Directory]::CreateDirectory($recovery)
+        $app = Start-Preview 'build-equipment-note-restore.log' $recovery
+        $window = Find-Window $app
+        Press 'English'
+        Restore-NoteFixture 'build-equipment-note.spoe-backup' $restored
+        Open-NotedRing
+        Assert-SavedNote
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-note-verify $tmp
+        if ($LASTEXITCODE) { throw 'Editing the note changed original equipment data or failed backup round trip' }
+        @{ runtime = 'Windows native UI'; itemId = 'build-equipment-local'; originalTag = 'Imported tag'; importedNote = 'Imported note';
+            savedNoteLines = @('Use for Spark.', 'Keep the mana roll.'); cancelDidNotWrite = $true; coldStartKeptNote = $true;
+            tagsPobTextAndSourcesUnchanged = $true; restoreConflictKeptLocalNote = $true; nativeBackupVersion = 6;
+            backupRoundTripKeptNote = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-note-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build equipment note: cancel unchanged; multiline note kept after restart and backup restore. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentTagsTest) {
+        function Restore-TagFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Open-TaggedRing {
+            Press 'Build equipment library'
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Original loadout'
+            Press 'Local build ring'
+            Expect-Text 'PoB item ID: 9998'
+        }
+        function Assert-TagProfileUnchanged($Hash, $Time) {
+            if ((Get-FileHash -LiteralPath $profile).Hash -ne $Hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $Time) {
+                throw 'A cancelled, rejected or unchanged tag edit wrote to the profile'
+            }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-tag-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the tag editing fixtures' }
+        $app = Start-Preview 'build-equipment-tags.log'
+        $window = Find-Window $app
+        Press 'English'
+        $restored = 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-TagFixture 'build-equipment-local.spoe-backup' $restored
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-tags.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $edit = 'Edit equipment tags' + [char]0x2026
+        $field = 'Equipment tags, one per line'
+        $tagSummary = 'Tags: Mana, budget ' + [char]0x00b7 + ' Spark'
+        Open-TaggedRing
+        Expect-Text 'Tags: Imported tag'
+        Press $edit
+        Enter-Text $field 'Cancelled tag'
+        Press 'Cancel tag editing'
+        Expect-Text 'Tags: Imported tag'
+        Assert-TagProfileUnchanged $hash $mtime
+        Press $edit
+        Enter-Text $field ('x' * 65)
+        Press 'Save equipment tags'
+        Expect-Text 'Could not save equipment tags.'
+        Assert-TagProfileUnchanged $hash $mtime
+        Enter-Text $field ('  Mana, budget  ', 'Spark', '', 'Spark' -join [Environment]::NewLine)
+        Press 'Save equipment tags'
+        Expect-Text $tagSummary
+        $savedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $savedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($savedHash -eq $hash) { throw 'Saving equipment tags did not write to the profile' }
+        Press $edit
+        Press 'Save equipment tags'
+        Expect-Text $tagSummary
+        Assert-TagProfileUnchanged $savedHash $savedTime
+
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+        $app = Start-Preview 'build-equipment-tags-cold.log'
+        $window = Find-Window $app
+        Open-TaggedRing
+        Expect-Text $tagSummary
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Editing equipment tags opened a WebView' }
+        Press 'Build workspace'
+        Restore-TagFixture 'build-equipment-local.spoe-backup' 'Restored 0 builds; kept 1 existing. Build equipment: restored 0; kept 1. Build folders: restored 0; kept 2; skipped 0. Custom folders: restored 0; kept 2; skipped 0.'
+        Open-TaggedRing
+        Expect-Text $tagSummary
+        Assert-TagProfileUnchanged $savedHash $savedTime
+        Press 'Build workspace'
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-tags.spoe-backup')
+        Expect-Text 'Backup saved.'
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close after export' }
+
+        $recovery = Join-Path $tmp 'tag-restore'
+        [void][IO.Directory]::CreateDirectory($recovery)
+        $app = Start-Preview 'build-equipment-tags-restore.log' $recovery
+        $window = Find-Window $app
+        Press 'English'
+        Restore-TagFixture 'build-equipment-tags.spoe-backup' $restored
+        Open-TaggedRing
+        Expect-Text $tagSummary
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-tag-verify $tmp
+        if ($LASTEXITCODE) { throw 'Editing tags changed original equipment data or failed backup round trip' }
+        @{ runtime = 'Windows native UI'; itemId = 'build-equipment-local'; importedElectronTags = @('Imported tag');
+            savedTags = @('Mana, budget', 'Spark'); excessiveTagRejected = $true; cancelAndNoOpDidNotWrite = $true;
+            coldStartKeptTags = $true; originalEquipmentUnchanged = $true; restoreConflictKeptLocalTags = $true;
+            nativeBackupVersion = 5; backupRoundTripKeptTags = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-tags-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build equipment tags: cancel unchanged; normalized tags kept after restart and backup restore. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentSearchTest) {
+        function Restore-SearchFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the build equipment search fixtures' }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts custom-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the custom equipment search fixtures' }
+        $app = Start-Preview 'build-equipment-search.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-SearchFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-SearchFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        Restore-SearchFixture 'custom-local.spoe-backup' 'Restored 0 builds; kept 0 existing. Custom equipment: restored 1; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-SearchFixture 'custom-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Custom equipment: restored 2; kept 2. Custom folders: restored 3; kept 1; skipped 3. Restored 1 items at the root because their folders were unavailable. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $search = 'Search this folder by name or base type'
+        $noResults = 'No matching equipment in this folder.'
+        $detail = 'Amethyst Ring ' + [char]0x00b7 + ' RARE'
+        Press 'Custom equipment'
+        Press 'Fallback custom ring'
+        Expect-Text $detail
+        if (Find-Name $search) { throw 'Build search is present in the custom equipment library' }
+        Press 'Build equipment library'
+        Expect-Text 'Fallback build ring'
+        Enter-Text $search '  imPORted build  '
+        Expect-Text $noResults
+        if ((Find-Name 'Fallback build ring') -or (Find-Name 'Imported build ring')) { throw 'Search did not filter root items' }
+        Expect-Text 'Open folder: Local build collection'
+        Enter-Text $search '  aMeThYsT  '
+        Press 'Fallback build ring'
+        Expect-Text $detail
+        if ((Find-Name 'Fallback custom ring') -or (Find-Name 'Imported build ring') -or (Find-Name 'Local build ring')) {
+            throw 'A base-type match appeared from another source root or directory'
+        }
+
+        Enter-Text $search '  imPORted build  '
+        Expect-Text $noResults
+        if (Find-Name 'PoB item text') { throw 'A filtered-out item retained its detail' }
+        Press 'Open folder: Local build collection'
+        Expect-Text 'Local build collection'
+        Expect-Text $noResults
+        Press 'Open folder: Original loadout'
+        Expect-Text 'Local build collection / Original loadout'
+        Expect-Text $noResults
+        if ((Find-Name 'Local build ring') -or (Find-Name 'Imported build ring')) { throw 'The active query leaked into a sibling folder or was reset' }
+        Press 'Up one folder'
+        Press 'Open folder: Imported loadout'
+        Expect-Text 'Local build collection / Imported loadout'
+        Expect-Text $noResults
+        Press 'Open folder: Rings'
+        Expect-Text 'Local build collection / Imported loadout / Rings'
+        Press 'Imported build ring'
+        Expect-Text 'PoB item ID: 9999'
+        Enter-Text $search 'maximum Mana'
+        Expect-Text $noResults
+        if ((Find-Name 'Imported build ring') -or (Find-Name 'PoB item ID: 9999')) { throw 'Search matched item modifiers or retained hidden detail' }
+        Press 'Clear equipment search'
+        Expect-Text 'Imported build ring'
+        if (Find-Name $noResults) { throw 'Clearing the search left an empty-results message' }
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Searching equipment wrote to the profile'
+        }
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Searching equipment opened a WebView' }
+        @{ runtime = 'Windows native UI'; nameQuery = '  imPORted build  '; baseTypeQuery = '  aMeThYsT  ';
+            baseTypeRootResult = 'Fallback build ring'; excludedSameBaseInCustomRoot = 'Fallback custom ring';
+            nameResult = 'Imported build ring'; resultPath = 'Local build collection / Imported loadout / Rings';
+            rootAncestorAndSiblingExcluded = $true; directoryNavigationPreserved = $true; staleDetailCleared = $true;
+            modifiersExcluded = $true; clearRestoredItems = $true; profileHashAndTimeUnchanged = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-search-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build equipment search: name and base type limited to current directory and build root; no profile writes. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentFolderDeleteTest) {
+        function Restore-DeleteFixture($Name, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp ('build-equipment-' + $Name + '.spoe-backup'))
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Assert-RootAfterFolderDeletion {
+            Expect-Text 'Open folder: Original loadout'
+            Expect-Text 'Open folder: Other build collection'
+            Expect-Text 'Open folder: Rings'
+            if ((Find-Name 'Open folder: Local build collection') -or (Find-Name 'Open folder: Imported loadout') -or (Find-Name $delete)) {
+                throw 'Deleted folder or fixed-root delete action is still visible'
+            }
+            Press 'Local build ring'
+            Expect-Text 'PoB item ID: 9998'
+            Press 'Open folder: Rings'
+            Expect-Text 'Rings'
+            Press 'Imported build ring'
+            Expect-Text 'PoB item ID: 9999'
+            Expect-Text 'Equipment set / item / slot: 2 / 17 / Ring 2'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the folder deletion fixtures' }
+        $app = Start-Preview 'build-equipment-folder-delete.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-DeleteFixture 'local' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-DeleteFixture 'incoming' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $delete = 'Delete folder' + [char]0x2026
+        Press 'Build equipment library'
+        Expect-Text 'Open folder: Local build collection'
+        if (Find-Name $delete) { throw 'The fixed build root can be deleted' }
+        Press 'Open folder: Local build collection'
+        Press 'Open folder: Original loadout'
+        Press 'Local build ring'
+        Press ('Move equipment' + [char]0x2026)
+        Press 'Up one folder'
+        Press 'Open folder: Imported loadout'
+        Press 'Move here'
+        Expect-Text 'Equipment moved.'
+        Expect-Text 'Local build collection / Imported loadout'
+
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-delete.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        Press $delete
+        Expect-Text 'Delete folder: Imported loadout'
+        Expect-Text 'Direct subfolders and equipment assigned to this folder will move up one level.'
+        Press 'Cancel folder deletion'
+        Expect-Text 'Local build collection / Imported loadout'
+        Expect-Text 'Open folder: Rings'
+        Expect-Text 'Local build ring'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Cancelling folder deletion wrote to the profile'
+        }
+        Press $delete
+        Press 'Confirm folder deletion'
+        Expect-Text 'Local build collection'
+        Expect-Text 'Open folder: Rings'
+        Expect-Text 'Local build ring'
+        if (Find-Name 'Open folder: Imported loadout') { throw 'Deleted folder is still listed' }
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-after-nested-delete.json')
+        Press 'Open folder: Rings'
+        Expect-Text 'Local build collection / Rings'
+        Expect-Text 'Imported build ring'
+        Press 'Up one folder'
+
+        Press $delete
+        Expect-Text 'Delete folder: Local build collection'
+        Press 'Confirm folder deletion'
+        Assert-RootAfterFolderDeletion
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-folder-delete-cold.log'
+        $window = Find-Window $app
+        Press 'Custom equipment'
+        Expect-Text 'Open folder: Separate custom collection'
+        Press 'Build equipment library'
+        Assert-RootAfterFolderDeletion
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Deleting a folder opened a WebView' }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-folder-delete-verify $tmp
+        if ($LASTEXITCODE) { throw 'Folder deletion changed unrelated data' }
+        @{ runtime = 'Windows native UI'; deletedFolders = @('build-imported', 'shared-root'); promotedFolder = 'build-deep';
+            directEquipmentPromotedToParentThenRoot = $true; descendantEquipmentStayedInFolder = $true;
+            cancelDidNotWrite = $true; fixedRootHasNoDelete = $true; coldMatches = $true;
+            customFolderWithSameIdUnchanged = $true; unrelatedProfileDataUnchanged = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-folder-delete-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows folder deletion: cancel did not write; nested and top-level promotion survived restart; no equipment deleted. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentFolderRenameTest) {
+        function Restore-RenameFixture($Name, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp ('build-equipment-' + $Name + '.spoe-backup'))
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Assert-RenamedDescendants {
+            Press 'Open folder: Original loadout'
+            Press 'Local build ring'
+            Expect-Text 'PoB item ID: 9998'
+            Press 'Up one folder'
+            Press 'Open folder: Imported loadout'
+            Press 'Open folder: Rings'
+            Expect-Text 'Renamed build collection / Imported loadout / Rings'
+            Press 'Imported build ring'
+            Expect-Text 'PoB item ID: 9999'
+            Expect-Text 'Equipment set / item / slot: 2 / 17 / Ring 2'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the folder rename fixtures' }
+        $app = Start-Preview 'build-equipment-folder-rename.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-RenameFixture 'local' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-RenameFixture 'incoming' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-rename.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $rename = 'Rename folder' + [char]0x2026
+        Press 'Build equipment library'
+        Expect-Text 'Open folder: Local build collection'
+        if (Find-Name $rename) { throw 'The fixed build root can be renamed' }
+        Press 'Open folder: Local build collection'
+        Press $rename
+        Expect-Text 'Folder name'
+        if ((Find-Name 'Folder name').GetCurrentPattern($valuePattern).Current.Value -ne 'Local build collection') {
+            throw 'Rename input did not show the current folder name'
+        }
+        Enter-Text 'Folder name' 'Cancelled name'
+        Press 'Cancel folder rename'
+        Expect-Text 'Local build collection'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Cancelling folder rename wrote to the profile'
+        }
+        Press $rename
+        Enter-Text 'Folder name' '  Renamed build collection  '
+        Press 'Save folder name'
+        Expect-Text 'Renamed build collection'
+        Assert-RenamedDescendants
+        Press 'Build equipment root'
+        Expect-Text 'Open folder: Renamed build collection'
+        if (Find-Name 'Open folder: Local build collection') { throw 'The old label remains in the list after rename' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-folder-rename-cold.log'
+        $window = Find-Window $app
+        Press 'Custom equipment'
+        Expect-Text 'Open folder: Separate custom collection'
+        if (Find-Name 'Open folder: Renamed build collection') { throw 'The custom root folder with the same ID was renamed' }
+        Press 'Build equipment library'
+        Press 'Open folder: Renamed build collection'
+        Assert-RenamedDescendants
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Renaming a folder opened a WebView' }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-folder-rename-verify $tmp
+        if ($LASTEXITCODE) { throw 'Folder rename changed unrelated data' }
+        @{ runtime = 'Windows native UI'; folderId = 'shared-root'; previousName = 'Local build collection';
+            coldPath = 'Renamed build collection / Imported loadout / Rings'; equipmentFolderId = 'build-deep';
+            cancelDidNotWrite = $true; fixedRootHasNoRename = $true; onlyFolderNameChanged = $true;
+            customFolderWithSameIdUnchanged = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-folder-rename-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows folder rename: new name, unchanged folder IDs and membership after cold reopen. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentFolderCreateTest) {
+        function Create-EquipmentFolder($Name) {
+            Press ('New folder' + [char]0x2026)
+            Enter-Text 'Folder name' $Name
+            Press 'Create folder'
+            Expect-Text ('Open folder: ' + $Name.Trim())
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the folder creation fixtures' }
+        $app = Start-Preview 'build-equipment-folder-create.log'
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-create.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        Press 'Build equipment library'
+        Press ('New folder' + [char]0x2026)
+        Expect-Text 'Create folder'
+        if ((Find-Name 'Create folder').Current.IsEnabled) { throw 'Blank folder name was accepted' }
+        Enter-Text 'Folder name' 'Cancelled folder'
+        Press 'Cancel folder creation'
+        if (Find-Name 'Open folder: Cancelled folder') { throw 'Cancelled folder appeared in the library' }
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Cancelling folder creation wrote to the profile'
+        }
+        Create-EquipmentFolder '  Workshop  '
+        Press 'Open folder: Workshop'
+        Create-EquipmentFolder 'Trial rings'
+        Press 'Open folder: Trial rings'
+        Expect-Text 'Workshop / Trial rings'
+        Expect-Text 'This folder is empty.'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-after-create.json')
+        Press 'Build equipment root'
+        Press 'Open folder: Local build collection'
+        Press 'Open folder: Original loadout'
+        Press 'Local build ring'
+        Expect-Text 'PoB item ID: 9998'
+        Press ('Move equipment' + [char]0x2026)
+        Press 'Build equipment root'
+        Press 'Open folder: Workshop'
+        Press 'Open folder: Trial rings'
+        Press 'Move here'
+        Expect-Text 'Equipment moved.'
+        Expect-Text 'Workshop / Trial rings'
+        Expect-Text 'Local build ring'
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-folder-create-cold.log'
+        $window = Find-Window $app
+        Press 'Custom equipment'
+        Expect-Text 'Open folder: Separate custom collection'
+        if ((Find-Name 'Open folder: Workshop') -or (Find-Name ('New folder' + [char]0x2026))) { throw 'Build folder creation leaked into custom equipment' }
+        Press 'Build equipment library'
+        Press 'Open folder: Local build collection'
+        Press 'Open folder: Original loadout'
+        Expect-Text 'This folder is empty.'
+        Press 'Build equipment root'
+        Press 'Open folder: Workshop'
+        if (Find-Name 'Local build ring') { throw 'Equipment appeared in the parent directory' }
+        Press 'Open folder: Trial rings'
+        Expect-Text 'Workshop / Trial rings'
+        Press 'Local build ring'
+        Expect-Text 'PoB item ID: 9998'
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Creating equipment folders opened a WebView' }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-folder-create-verify $tmp
+        if ($LASTEXITCODE) { throw 'Folder creation changed unrelated data' }
+        $state = Get-Content -LiteralPath $profile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $parent = $state.buildFolders | Where-Object name -eq 'Workshop'
+        $child = $state.buildFolders | Where-Object name -eq 'Trial rings'
+        @{ runtime = 'Windows native UI'; path = 'Workshop / Trial rings'; item = 'build-equipment-local';
+            parentFolderId = $parent.id; childFolderId = $child.id; coldMembership = $child.id;
+            cancelDidNotWrite = $true; blankNameDisabled = $true; customRootUnchanged = $true;
+            unrelatedProfileDataUnchanged = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-folder-create-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows folder creation: new root and child available for moves, cold hierarchy and item membership matched. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentFolderOrderTest) {
+        function Restore-FolderOrderFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Assert-FolderAbove($First, $Second) {
+            [void](Wait-For "'$First' above '$Second'" {
+                $firstRow = Find-Name $First
+                $secondRow = Find-Name $Second
+                if ($firstRow -and $secondRow -and $firstRow.Current.BoundingRectangle.Top -lt $secondRow.Current.BoundingRectangle.Top) { $true }
+            })
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the folder order fixtures' }
+        $app = Start-Preview 'build-equipment-folder-order.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-FolderOrderFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-FolderOrderFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-folder-order.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $reorder = 'Reorder folders' + [char]0x2026
+        Press 'Build equipment library'
+        Assert-FolderAbove 'Open folder: Local build collection' 'Open folder: Other build collection'
+        Press 'Open folder: Local build collection'
+        Assert-FolderAbove 'Open folder: Original loadout' 'Open folder: Imported loadout'
+        Press $reorder
+        Expect-Text 'Save folder order'
+        Expect-Text 'Move up: Original loadout'
+        Expect-Text 'Move down: Imported loadout'
+        if ((Find-Name 'Save folder order').Current.IsEnabled -or (Find-Name 'Move up: Original loadout').Current.IsEnabled -or
+            (Find-Name 'Move down: Imported loadout').Current.IsEnabled -or (Find-Name 'Move up: Rings')) {
+            throw 'Folder ordering offered an unchanged order, a move beyond the boundary or a descendant'
+        }
+        Press 'Move up: Imported loadout'
+        Assert-FolderAbove 'Move up: Imported loadout' 'Move up: Original loadout'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Editing a folder order draft wrote to the profile'
+        }
+        Press 'Cancel folder order'
+        Assert-FolderAbove 'Open folder: Original loadout' 'Open folder: Imported loadout'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Cancelling folder order wrote to the profile'
+        }
+        Press $reorder
+        Press 'Move up: Imported loadout'
+        Press 'Save folder order'
+        Assert-FolderAbove 'Open folder: Imported loadout' 'Open folder: Original loadout'
+        Press 'Build equipment root'
+        Assert-FolderAbove 'Open folder: Local build collection' 'Open folder: Other build collection'
+        Press $reorder
+        Press 'Move down: Local build collection'
+        Press 'Save folder order'
+        Assert-FolderAbove 'Open folder: Other build collection' 'Open folder: Local build collection'
+        $savedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $savedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($savedHash -eq $hash) { throw 'Saving folder order did not write to the profile' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-folder-order-cold.log'
+        $window = Find-Window $app
+        Press 'Custom equipment'
+        Assert-FolderAbove 'Open folder: Separate custom collection' 'Open folder: Custom-only parent'
+        if (Find-Name $reorder) { throw 'Build folder ordering appeared in the custom root' }
+        Press 'Build equipment library'
+        Assert-FolderAbove 'Open folder: Other build collection' 'Open folder: Local build collection'
+        Press 'Open folder: Local build collection'
+        Assert-FolderAbove 'Open folder: Imported loadout' 'Open folder: Original loadout'
+        Press 'Open folder: Original loadout'
+        Press 'Local build ring'
+        Expect-Text 'PoB item ID: 9998'
+        Press 'Up one folder'
+        Press 'Open folder: Imported loadout'
+        Press 'Open folder: Rings'
+        Expect-Text 'Local build collection / Imported loadout / Rings'
+        Press 'Imported build ring'
+        Expect-Text 'PoB item ID: 9999'
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Ordering folders opened a WebView' }
+        Press 'Build workspace'
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'library-folder-order-after.spoe-backup')
+        Expect-Text 'Backup saved.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $savedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $savedTime) {
+            throw 'Cold start, browsing or export changed the saved profile'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-folder-order-verify $tmp
+        if ($LASTEXITCODE) { throw 'Folder ordering changed hierarchy or equipment' }
+        @{ runtime = 'Windows native UI'; rootOrder = @('build-outer', 'shared-root'); childOrder = @('build-imported', 'build-original');
+            draftAndCancelDidNotWrite = $true; nonSiblingsNotOffered = $true; coldOrderMatches = $true;
+            onlySortOrderChanged = $true; hierarchyAndMembershipUnchanged = $true; backupMatches = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-folder-order-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows folder order: root and nested siblings kept their saved order after restart; hierarchy and memberships unchanged. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentFolderMoveTest) {
+        function Restore-FolderMoveFixture($File, $Expected) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $File)
+            Press 'Confirm backup restore'
+            Expect-Text $Expected
+        }
+        function Assert-MoveHereDisabled {
+            Expect-Text 'Move here'
+            if ((Find-Name 'Move here').Current.IsEnabled) { throw 'Folder move offered an invalid destination' }
+        }
+        function Assert-MovedSubtree {
+            Expect-Text 'Other build collection / Imported loadout'
+            Press 'Local build ring'
+            Expect-Text 'PoB item ID: 9998'
+            Press 'Open folder: Rings'
+            Expect-Text 'Other build collection / Imported loadout / Rings'
+            Press 'Imported build ring'
+            Expect-Text 'PoB item ID: 9999'
+            Expect-Text 'Equipment set / item / slot: 2 / 17 / Ring 2'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the folder move fixtures' }
+        $app = Start-Preview 'build-equipment-folder-move.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-FolderMoveFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-FolderMoveFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $move = 'Move folder' + [char]0x2026
+        Press 'Build equipment library'
+        Expect-Text 'Open folder: Local build collection'
+        if (Find-Name $move) { throw 'The fixed build root can be moved' }
+        Press 'Open folder: Local build collection'
+        Press 'Open folder: Original loadout'
+        Press 'Local build ring'
+        Press ('Move equipment' + [char]0x2026)
+        Press 'Up one folder'
+        Press 'Open folder: Imported loadout'
+        Press 'Move here'
+        Expect-Text 'Equipment moved.'
+        Expect-Text 'Local build collection / Imported loadout'
+
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-folder-move.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $cycle = 'A folder cannot be moved into itself or one of its subfolders.'
+        Press $move
+        Expect-Text 'Move folder: Imported loadout'
+        Expect-Text 'Local build collection'
+        Assert-MoveHereDisabled
+        Press 'Open folder: Imported loadout'
+        Expect-Text 'Local build collection / Imported loadout'
+        Expect-Text $cycle
+        Assert-MoveHereDisabled
+        Press 'Open folder: Rings'
+        Expect-Text 'Local build collection / Imported loadout / Rings'
+        Expect-Text $cycle
+        Assert-MoveHereDisabled
+        Press 'Build equipment root'
+        Expect-Text 'Open folder: Other build collection'
+        if ((Find-Name 'Custom equipment root') -or (Find-Name 'Open folder: Separate custom collection') -or (Find-Name 'Open folder: Custom-only parent')) {
+            throw 'Folder move offered a different source root'
+        }
+        Press 'Cancel move'
+        Expect-Text 'Local build collection / Imported loadout'
+        Expect-Text 'Local build ring'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Trying invalid destinations or cancelling folder move wrote to the profile'
+        }
+
+        Press $move
+        Press 'Build equipment root'
+        Press 'Open folder: Other build collection'
+        Press 'Move here'
+        Expect-Text 'Folder moved.'
+        Assert-MovedSubtree
+        $movedHash = (Get-FileHash -LiteralPath $profile).Hash
+        $movedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        if ($movedHash -eq $hash) { throw 'Moving the folder did not write to the profile' }
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-folder-move-cold.log'
+        $window = Find-Window $app
+        Press 'Custom equipment'
+        Press 'Open folder: Separate custom collection'
+        Expect-Text 'Separate custom collection'
+        if (Find-Name $move) { throw 'Constructed folder move action appeared under the custom root' }
+        Press 'Build equipment library'
+        Press 'Open folder: Local build collection'
+        Expect-Text 'Open folder: Original loadout'
+        if (Find-Name 'Open folder: Imported loadout') { throw 'The moved folder is still under its original parent' }
+        Press 'Build equipment root'
+        Press 'Open folder: Other build collection'
+        Press 'Open folder: Imported loadout'
+        Assert-MovedSubtree
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Moving a folder opened a WebView' }
+        Press 'Build workspace'
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'library-folder-move-after.spoe-backup')
+        Expect-Text 'Backup saved.'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $movedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $movedTime) {
+            throw 'Cold start, reading or export changed the saved profile'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-folder-move-verify $tmp
+        if ($LASTEXITCODE) { throw 'Folder move changed equipment or other data' }
+        @{ runtime = 'Windows native UI'; folderId = 'build-imported'; oldParent = 'shared-root'; newParent = 'build-outer'; childId = 'build-deep';
+            foreignRootsNotOffered = $true; selfAndDescendantDestinationsDisabled = $true; currentParentDisabled = $true;
+            invalidDestinationsAndCancelDidNotWrite = $true; coldHierarchyAndMembershipMatch = $true;
+            onlyMovedFolderPlacementChanged = $true; backupMatches = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-folder-move-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows folder move: invalid destinations disabled, subtree and direct and nested equipment kept after restart. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentMoveTest) {
+        function Open-OldRingFolder {
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Imported loadout'
+            Press 'Open folder: Rings'
+        }
+        function Assert-RingDetail {
+            Press 'Imported build ring'
+            Expect-Text 'PoB item ID: 9999'
+            Expect-Text 'Source build: Equipment source Stormweaver (build-equipment-fixture)'
+            Expect-Text 'Source build: not in this library (not-restored-build)'
+            Expect-Text 'Equipment set / item / slot: 2 / 17 / Ring 2'
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create move fixtures' }
+        $app = Start-Preview 'build-equipment-move.log'
+        $window = Find-Window $app
+        Press 'English'
+        foreach ($name in @('local', 'incoming')) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp ('build-equipment-' + $name + '.spoe-backup'))
+            Press 'Confirm backup restore'
+        }
+        Expect-Text 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-before-move.json')
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $move = 'Move equipment' + [char]0x2026
+        Press 'Build equipment library'
+        Open-OldRingFolder
+        Assert-RingDetail
+        Press $move
+        Expect-Text 'Choose a destination in the build equipment library'
+        if ((Find-Name 'Move here').Current.IsEnabled) { throw 'Move offered for the existing folder' }
+        Press 'Build equipment root'
+        Expect-Text 'Open folder: Local build collection'
+        if ((Find-Name 'Custom equipment root') -or (Find-Name 'Open folder: Separate custom collection') -or
+            (Find-Name 'Open folder: Custom-only parent')) { throw 'Move offered a different source root' }
+        Press 'Open folder: Other build collection'
+        Press 'Cancel move'
+        Expect-Text 'Local build collection / Imported loadout / Rings'
+        Expect-Text 'PoB item ID: 9999'
+        if ((Get-FileHash -LiteralPath $profile).Hash -ne $hash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $mtime) {
+            throw 'Cancelled move wrote to the profile'
+        }
+
+        Press $move
+        Press 'Build equipment root'
+        Press 'Move here'
+        Expect-Text 'Equipment moved.'
+        Expect-Text 'Imported build ring'
+        Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'build-equipment-at-root.json')
+        Open-OldRingFolder
+        Expect-Text 'This folder is empty.'
+        Press 'Build equipment root'
+        Press 'Imported build ring'
+        Press $move
+        Press 'Open folder: Local build collection'
+        Press 'Open folder: Original loadout'
+        Press 'Move here'
+        Expect-Text 'Equipment moved.'
+        Expect-Text 'Local build collection / Original loadout'
+        Expect-Text 'Imported build ring'
+        Expect-Text 'Local build ring'
+        [void]$app.CloseMainWindow()
+        if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+
+        $app = Start-Preview 'build-equipment-move-cold.log'
+        $window = Find-Window $app
+        Press 'Build equipment library'
+        Open-OldRingFolder
+        Expect-Text 'This folder is empty.'
+        Press 'Build equipment root'
+        if (Find-Name 'Imported build ring') { throw 'The moved item was at the root after restart' }
+        Press 'Open folder: Local build collection'
+        Press 'Open folder: Original loadout'
+        Assert-RingDetail
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Moving equipment created a WebView' }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-move-verify $tmp
+        if ($LASTEXITCODE) { throw 'Moving equipment changed data outside its folder membership' }
+        @{ runtime = 'Windows native UI'; item = 'build-equipment-new'; previousFolder = 'build-deep'; movedViaRoot = $true;
+            coldFolder = 'build-original'; foreignDestinationsHidden = $true; cancelledMoveDidNotWrite = $true;
+            onlyFolderIdChanged = $true; pobAndSourcesUnchanged = $true; webViewCreated = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-move-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows equipment move: cancelled with no write, moved via root to the nested folder, cold membership matched. Evidence: ' + $tmp)
+        return
+    }
+    if ($BuildEquipmentBackupTest) {
+        function Restore-BuildEquipmentFixture($file, $message) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $file)
+            Press 'Confirm backup restore'
+            Expect-Text $message
+        }
+        function Close-BuildEquipmentPreview {
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Build equipment preview did not close' }
+        }
+        function Assert-BuildEquipmentDetails {
+            Press 'Custom equipment'
+            Expect-Text 'Open folder: Separate custom collection'
+            if (Find-Name 'Open folder: Local build collection') { throw 'Build folder leaked into the custom root' }
+            Press 'Build equipment library'
+            Expect-Text 'Equipment from builds'
+            Expect-Text 'Fallback build ring'
+            if ((Find-Name 'Imported build ring') -or (Find-Name 'Open folder: Separate custom collection') -or (Find-Name 'Open folder: Custom-only parent')) {
+                throw 'Equipment or folders leaked into the wrong root'
+            }
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Original loadout'
+            Expect-Text 'Local build collection / Original loadout'
+            Press 'Local build ring'
+            Expect-Text 'PoB item ID: 9998'
+            Press 'Up one folder'
+            Press 'Open folder: Imported loadout'
+            Press 'Open folder: Rings'
+            Expect-Text 'Local build collection / Imported loadout / Rings'
+            Press 'Imported build ring'
+            Expect-Text 'Source build: Equipment source Stormweaver (build-equipment-fixture)'
+            Expect-Text 'PoB item ID: 9999'
+            Expect-Text 'Source build: not in this library (not-restored-build)'
+            Expect-Text 'Equipment set / item / slot: 2 / 17 / Ring 2'
+            if ((Find-Name 'Conflicting build ring') -or (Find-Name 'Invalid build source ring') -or
+                [PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Invalid item or WebView appeared in the native library' }
+            Press 'Build equipment root'
+            Press 'Open folder: Other build collection'
+            Expect-Text 'This folder is empty.'
+            if (Find-Name 'Open folder: Conflicting build collection') { throw 'Local folder was reparented' }
+            Press 'Build equipment root'
+            Press 'Open folder: Local build collection'
+            Press 'Open folder: Imported loadout'
+            Press 'Open folder: Rings'
+            Press 'Imported build ring'
+            Press 'Open source build: Equipment source Stormweaver'
+            Expect-Text 'Saved'
+            $name = (Find-Name 'Build name').GetCurrentPattern($valuePattern).Current.Value
+            if ($name -ne 'Equipment source Stormweaver') { throw 'The original build did not open' }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create Electron build equipment fixtures' }
+        $app = Start-Preview 'build-equipment-restore.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-BuildEquipmentFixture 'build-equipment-local.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-BuildEquipmentFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 2; kept 1. Build folders: restored 3; kept 1; skipped 3. Build equipment restored at the root due to unavailable folders: 1. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $mtime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        Restore-BuildEquipmentFixture 'build-equipment-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Build equipment: restored 0; kept 3. Build folders: restored 0; kept 4; skipped 3. Skipped 1 unsupported equipment entries.'
+        if ($mtime -ne (Get-Item -LiteralPath $profile).LastWriteTimeUtc -or (Get-FileHash -LiteralPath $profile).Hash -ne $hash) {
+            throw 'Repeating the restore rewrote the profile'
+        }
+        $state = Get-Content $profile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $expected = Get-Content (Join-Path $tmp 'build-equipment-expected.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($state.buildFolders.Count -ne $expected.buildFolders.Count) { throw 'Wrong number of build folders' }
+        foreach ($folder in $expected.buildFolders) {
+            $saved = @($state.buildFolders | Where-Object { $_.id -eq $folder.id })
+            if ($saved.Count -ne 1 -or $saved[0].name -cne $folder.name -or $saved[0].parentId -cne $folder.parentId -or $saved[0].sortOrder -ne $folder.sortOrder) {
+                throw 'Local folder conflict or hierarchy changed'
+            }
+        }
+        foreach ($entry in $expected.items) {
+            $saved = @($state.buildEquipment | Where-Object { $_.id -eq $entry.id })
+            if ($saved.Count -ne 1 -or $saved[0].folderId -cne $entry.folderId -or $saved[0].item.fingerprint -cne $entry.item.fingerprint) {
+                throw 'Equipment membership or fingerprint changed'
+            }
+        }
+        Close-BuildEquipmentPreview
+        $app = Start-Preview 'build-equipment-cold.log'
+        $window = Find-Window $app
+        Assert-BuildEquipmentDetails
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-export.spoe-backup')
+        Expect-Text 'Backup saved.'
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts build-equipment-export-verify $tmp
+        if ($LASTEXITCODE) { throw 'Native backup changed the original item or source' }
+        Close-BuildEquipmentPreview
+        $recovery = Join-Path $tmp 'build-equipment-recovery'
+        [void][IO.Directory]::CreateDirectory($recovery)
+        $app = Start-Preview 'build-equipment-export-restore.log' $recovery
+        $window = Find-Window $app
+        Press 'English'
+        Restore-BuildEquipmentFixture 'build-equipment-export.spoe-backup' 'Restored 1 builds; kept 0 existing. Build equipment: restored 3; kept 0. Build folders: restored 5; kept 0; skipped 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Assert-BuildEquipmentDetails
+        @{ runtime = 'Windows native UI'; electronV3Imported = $true; restoredBuildOpenedById = $true;
+            originalPobItemId = '9999'; originalBuildId = 'build-equipment-fixture'; favoriteSourceNotRestored = $true;
+            favoriteReference = @{ buildId = 'not-restored-build'; equipmentSetId = '2'; itemId = '17'; slotName = 'Ring 2' };
+            localIdConflictKept = $true; invalidSourceSkipped = $true; repeatDidNotRewrite = $true;
+            coldDetailReadable = $true; nativeBackupRoundTrip = $true; webViewCreated = $false;
+            nestedMembershipRestored = $true; sameIdFolderNameAndParentKept = $true; rootsIsolated = $true;
+            skippedInvalidFolders = 3; fallbackItemAtBuildRoot = $true;
+            buildFolders = @($state.buildFolders); buildMemberships = @($state.buildEquipment | ForEach-Object { @{ id = $_.id; folderId = $_.folderId } }) } |
+            ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'build-equipment-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows build PoB folders: nested memberships and local conflicts preserved, retry made no write, cold native view and backup round trip. Evidence: ' + $tmp)
+        return
+    }
+    if ($CustomEquipmentBackupTest) {
+        function Restore-CustomFixture($file, $message) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp $file)
+            Press 'Confirm backup restore'
+            Expect-Text $message
+        }
+        function Close-CustomPreview {
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Custom equipment preview did not close' }
+        }
+        function Open-ImportedRing {
+            Press 'Custom equipment'
+            Expect-Text 'Custom PoB equipment'
+            Expect-Text 'Fallback custom ring'
+            if (Find-Name 'Imported custom ring') { throw 'Nested item was visible at the root' }
+            Press 'Open folder: Local collection'
+            Expect-Text 'Local collection'
+            Press 'Open folder: Imported collection'
+            Press 'Open folder: Rings'
+            Expect-Text 'Local collection / Imported collection / Rings'
+            Press 'Imported custom ring'
+            Expect-Text ('Amethyst Ring ' + [char]0x00b7 + ' RARE')
+            Expect-Text 'PoB item text'
+            [void](Wait-For 'rendered canonical PoB text' {
+                $window.FindAll($descendants, $all) | Where-Object { $_.Current.Name -like '*Imported custom ring*+30 to maximum Mana*' } | Select-Object -First 1
+            })
+            if ((Find-Name 'Conflicting custom ring') -or (Find-Name 'Tampered custom ring') -or
+                [PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Invalid item or WebView appeared in the native library' }
+        }
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts custom-equipment-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create Electron v3 custom equipment fixtures' }
+        $app = Start-Preview 'custom-equipment-restore.log'
+        $window = Find-Window $app
+        Press 'English'
+        Restore-CustomFixture 'custom-local.spoe-backup' 'Restored 0 builds; kept 0 existing. Custom equipment: restored 1; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Restore-CustomFixture 'custom-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Custom equipment: restored 2; kept 2. Custom folders: restored 3; kept 1; skipped 3. Restored 1 items at the root because their folders were unavailable. Skipped 1 unsupported equipment entries.'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $before = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+        $hash = (Get-FileHash -LiteralPath $profile).Hash
+        Restore-CustomFixture 'custom-incoming.spoe-backup' 'Restored 0 builds; kept 0 existing. Custom equipment: restored 0; kept 4. Custom folders: restored 0; kept 4; skipped 3. Skipped 1 unsupported equipment entries.'
+        if ($before -ne (Get-Item -LiteralPath $profile).LastWriteTimeUtc -or (Get-FileHash -LiteralPath $profile).Hash -ne $hash) {
+            throw 'Repeating the restore rewrote the profile'
+        }
+        $expected = Get-Content (Join-Path $tmp 'custom-expected.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $state = Get-Content $profile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $kept = $state.customEquipment
+        $folders = Get-Content (Join-Path $tmp 'custom-expected-folders.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($state.customFolders.Count -ne $folders.Count) { throw 'Unexpected folder count' }
+        foreach ($folder in $folders) {
+            $saved = @($state.customFolders | Where-Object { $_.id -eq $folder.id })
+            if ($saved.Count -ne 1 -or $saved[0].name -cne $folder.name -or $saved[0].parentId -cne $folder.parentId) {
+                throw 'Invalid folder hierarchy or local conflict overwritten'
+            }
+        }
+        if ($kept.Count -ne 3) { throw 'Wrong number of custom items after restore' }
+        for ($index = 0; $index -lt $kept.Count; $index++) {
+            if ($kept[$index].id -cne $expected[$index].id -or $kept[$index].item.raw -cne $expected[$index].item.raw -or
+                $kept[$index].item.fingerprint -cne $expected[$index].fingerprint -or $kept[$index].folderId -cne $expected[$index].folderId) { throw 'Custom equipment changed or a duplicate was written' }
+        }
+        Close-CustomPreview
+        $app = Start-Preview 'custom-equipment-cold.log'
+        $window = Find-Window $app
+        Open-ImportedRing
+        Press 'Up one folder'
+        Expect-Text 'Local collection / Imported collection'
+        if (Find-Name 'Imported custom ring') { throw 'Nested item leaked into parent' }
+        Press 'Custom equipment root'
+        Press 'Open folder: Local collection'
+        Press 'Open folder: Original'
+        Press 'Local custom ring'
+        Expect-Text ('Amethyst Ring ' + [char]0x00b7 + ' RARE')
+        Press 'Build workspace'
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'custom-export.spoe-backup')
+        Expect-Text 'Backup saved.'
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts custom-equipment-export-verify $tmp
+        if ($LASTEXITCODE) { throw 'Native backup did not contain restored custom equipment' }
+        Close-CustomPreview
+        $recovery = Join-Path $tmp 'custom-recovery'
+        [void][IO.Directory]::CreateDirectory($recovery)
+        $app = Start-Preview 'custom-equipment-export-restore.log' $recovery
+        $window = Find-Window $app
+        Press 'English'
+        Restore-CustomFixture 'custom-export.spoe-backup' 'Restored 0 builds; kept 0 existing. Custom equipment: restored 3; kept 0. Custom folders: restored 5; kept 0; skipped 0.'
+        Open-ImportedRing
+        @{ runtime = 'Windows native UI'; electronV3Imported = $true; fingerprintMismatchSkipped = $true;
+            localIdConflictKept = $true; fingerprintDuplicateSkipped = $true; repeatDidNotRewrite = $true;
+            coldDetailReadable = $true; nativeBackupRoundTrip = $true; webViewCreated = $false;
+            sameIdFolderNameAndParentKept = $true; nestedMembershipRestored = $true; skippedInvalidFolders = 3; orphanedItemAtRoot = $true;
+            folders = @($state.customFolders | ForEach-Object { @{ id = $_.id; name = $_.name; parentId = $_.parentId } });
+            ids = @($kept | ForEach-Object { $_.id }) } |
+            ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $tmp 'custom-equipment-verification.json') -Encoding UTF8
+        Write-Output ('PASS Windows custom PoB folders: nested membership and local conflicts preserved, retry made no write, cold native view and backup round trip. Evidence: ' + $tmp)
+        return
+    }
     if ($AgentTradeTest) {
         $server = Start-Process -FilePath node -ArgumentList @('native/nsh-preview/agent-model-fixture.mjs', ('"' + $tmp + '"')) -PassThru -WindowStyle Hidden
         try {
@@ -1430,6 +3002,12 @@ try {
         return
     }
     if ($MarketTestPort) {
+        function Equipment-FileHash([string]$path) {
+            $algorithm = [Security.Cryptography.SHA256]::Create()
+            $stream = [IO.File]::OpenRead($path)
+            try { return [Convert]::ToBase64String($algorithm.ComputeHash($stream)) }
+            finally { $stream.Dispose(); $algorithm.Dispose() }
+        }
         function Expect-MarketRequest($Step) {
             $marker = Join-Path $tmp ($MarketTestPhase + '-' + $Step + '.ok')
             [void](Wait-For "market fixture $MarketTestPhase/$Step" { Test-Path -LiteralPath $marker } 45)
@@ -1626,16 +3204,37 @@ try {
             if ($LASTEXITCODE) { throw 'Equipment backup contract verification failed' }
             return
         }
-        if ($MarketTestPhase -eq 'equipment-restore') {
-            function Equipment-FileHash([string]$path) {
-                $algorithm = [Security.Cryptography.SHA256]::Create()
-                $stream = [IO.File]::OpenRead($path)
-                try { return [Convert]::ToBase64String($algorithm.ComputeHash($stream)) }
-                finally { $stream.Dispose(); $algorithm.Dispose() }
+        if ($MarketTestPhase -in ('equipment-restore', 'favorites-tags', 'favorites-tags-backup')) {
+            $field = 'Favorite tags, one per line'
+            function Expect-FavoriteTags($Expected) {
+                Expect-Text $field
+                $actual = (Find-Name $field).GetCurrentPattern($valuePattern).Current.Value -replace '\r\n?', "`n"
+                if ($actual -cne $Expected) { throw 'Unexpected tags in the favorite editor' }
             }
+        }
+        if ($MarketTestPhase -in ('equipment-restore', 'favorites-note', 'favorites-note-backup')) {
+            function Expect-MarketNote($Expected) {
+                Expect-Text 'Favorite note'
+                $actual = (Find-Name 'Favorite note').GetCurrentPattern($valuePattern).Current.Value -replace '\r\n?', "`n"
+                if ($actual -cne $Expected) { throw 'The favorite note editor did not show the expected multiline text' }
+            }
+        }
+        if ($MarketTestPhase -eq 'equipment-restore') {
             function Select-EquipmentBackup([string]$file) {
                 Press ('Restore backup' + [char]0x2026)
                 Dialog-Path (Join-Path $tmp $file)
+            }
+            function Expect-ImportedFavoriteTags($Item, $Expected) {
+                Press ('Edit favorite tags: ' + $Item)
+                Expect-FavoriteTags $Expected
+                Press 'Cancel tag editing'
+                Expect-Text ('Edit favorite tags: ' + $Item)
+            }
+            function Expect-ImportedFavoriteNote($Item, $Expected) {
+                Press ('Edit favorite note: ' + $Item)
+                Expect-MarketNote $Expected
+                Press 'Cancel note editing'
+                Expect-Text ('Edit favorite note: ' + $Item)
             }
             function Expect-PausedTarget([string]$league) {
                 Press 'Live monitoring'
@@ -1658,7 +3257,7 @@ try {
             Press 'English'
             Select-EquipmentBackup 'equipment.spoe-backup'
             Press 'Confirm backup restore'
-            Expect-Text 'Restored 0 builds; kept 0 existing. Equipment: restored 2; kept 1. Live targets: restored 1 paused; kept 1.'
+            Expect-Text 'Restored 0 builds; kept 0 existing. Equipment: restored 2; kept 1. Market searches: restored 2; kept 0; skipped 0. Live targets: restored 1 paused; kept 1.'
             $hash = Equipment-FileHash $profile
             Select-EquipmentBackup 'equipment-corrupt.spoe-backup'
             Expect-Text 'Backup rejected. Existing data was not changed.'
@@ -1699,10 +3298,21 @@ try {
             Press 'China realm'
             Expect-MarketRequest 'cn'
             Press 'Equipment library'
-            Expect-Text 'Local China item'
-            Expect-Text '91 exalted'
             Expect-Text 'Legacy verified item'
             Expect-Text 'Awaiting PoB conversion'
+            Press 'Archive favorite: Legacy verified item'
+            Expect-Text 'No unarchived favorites in this folder.'
+            Press 'Open favorite folder: Local China rings'
+            Expect-Text 'Local China item'
+            Expect-Text '91 exalted'
+            Press 'Edit favorite tags: Local China item'
+            Enter-Text $field 'Local market tag'
+            Press 'Save favorite tags'
+            Expect-Text 'Edit favorite tags: Local China item'
+            Press 'Edit favorite note: Local China item'
+            Enter-Text 'Favorite note' 'Local market note.'
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Local China item'
             if ((Find-Name 'Never committed item') -or (Find-Name 'Verified cn item')) { throw 'Invalid or conflicting imported record reached the library' }
             Expect-PausedTarget 'Local China Live target'
             Press 'Build workspace'
@@ -1713,8 +3323,463 @@ try {
             if ($LASTEXITCODE) { throw 'Cold Live conditions did not round trip' }
             [void]$app.CloseMainWindow()
             if (!$app.WaitForExit(10000)) { throw 'Cold review did not close' }
+            $app = Start-Preview 'electron-equipment-import.log' $recovery
+            $window = Find-Window $app
+            Select-EquipmentBackup 'electron-equipment.spoe-backup'
+            Press 'Confirm backup restore'
+            Expect-Text 'Restored 0 builds; kept 0 existing. Equipment: restored 5; kept 2. Market folders: restored 5; kept 1. Skipped 3 unsupported equipment entries. Some equipment organization or source details were not imported.'
+            $afterImport = Equipment-FileHash $profile
+            $afterImportTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            Select-EquipmentBackup 'electron-equipment.spoe-backup'
+            Press 'Confirm backup restore'
+            Expect-Text 'Restored 0 builds; kept 0 existing. Equipment: restored 0; kept 7. Market folders: restored 0; kept 6. Skipped 3 unsupported equipment entries. Some equipment organization or source details were not imported.'
+            if ((Equipment-FileHash $profile) -ne $afterImport -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $afterImportTime -or (Equipment-FileHash $conflict.FullName) -ne $conflictHash) {
+                throw 'Repeated Electron equipment restore altered existing data'
+            }
+            $state = Get-Content -LiteralPath $profile -Raw -Encoding UTF8
+            if ($state -match 'fixture-secret|electron-foreign-listing|electron-tampered-listing') {
+                throw 'Unsupported metadata or entries reached the profile'
+            }
+            $imported = @((ConvertFrom-Json $state).marketFavorites | Where-Object { $_.listingId -eq 'electron-shared-id' })
+            if ($imported.Count -ne 2 -or ($imported | Where-Object { $_.sourceUrl -match '[?#]' -or $_.resolution -ne 'normalized' })) {
+                throw 'Wrong canonical item or URL in Electron import'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Electron import preview did not close' }
+            $app = Start-Preview 'electron-equipment-cold.log' $recovery
+            $window = Find-Window $app
+            $importedTags = 'Imported market tag', 'Mana, budget' -join [char]10
+            $importedNote = 'Imported Electron note.', '  Keep the mana roll.' -join [char]10
+            Press 'Official marketplace'
+            Press 'Equipment library'
+            Expect-Text '43 exalted'
+            Expect-ImportedFavoriteTags 'Fallback Electron ring' ''
+            Expect-ImportedFavoriteNote 'Fallback Electron ring' ''
+            if (Find-Name 'Archived Electron ring') { throw 'The archived favorite appeared at the Global root' }
+            Press 'Open favorite folder: Electron empty folder'
+            Expect-Text 'Electron empty folder'
+            if (Find-Name 'Imported Electron ring') { throw 'The imported empty folder contains a favorite' }
+            Press 'Up one folder'
+            Press 'Open favorite folder: Electron collection'
+            Press 'Open favorite folder: Electron rings'
+            Expect-Text 'Electron collection / Electron rings'
+            Expect-Text 'Imported Electron ring'
+            Expect-Text '42 exalted'
+            Expect-ImportedFavoriteTags 'Imported Electron ring' $importedTags
+            Expect-ImportedFavoriteNote 'Imported Electron ring' $importedNote
+            if ((Find-Name '41 exalted') -or (Find-Name '43 exalted') -or (Find-Name 'Archived Electron ring')) {
+                throw 'The default Global folder showed an archived or unrelated favorite'
+            }
+            Press 'Show archived favorites'
+            Expect-Text 'Archived Electron ring'
+            Expect-Text '51 exalted'
+            Expect-Text 'Unarchive favorite: Archived Electron ring'
+            Expect-ImportedFavoriteTags 'Archived Electron ring' 'Archived source tag'
+            Expect-ImportedFavoriteNote 'Archived Electron ring' 'Archived Electron note.'
+            Press 'Hide archived favorites'
+            Expect-Text 'Show archived favorites'
+            if (Find-Name 'Archived Electron ring') { throw 'Hiding archived favorites did not hide the imported row' }
+            Press 'China realm'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Local China parent'
+            Press 'Open favorite folder: Local China collection'
+            Press 'Open favorite folder: Electron rings'
+            Expect-Text 'Local China parent / Local China collection / Electron rings'
+            Expect-Text 'Imported Electron ring'
+            Expect-Text '41 exalted'
+            Expect-Text 'Active China counterpart'
+            Expect-Text '44 exalted'
+            Expect-Text 'Archive favorite: Active China counterpart'
+            Expect-ImportedFavoriteTags 'Imported Electron ring' $importedTags
+            Expect-ImportedFavoriteTags 'Active China counterpart' ''
+            Expect-ImportedFavoriteNote 'Imported Electron ring' $importedNote
+            Expect-ImportedFavoriteNote 'Active China counterpart' ''
+            if ((Find-Name '42 exalted') -or (Find-Name '51 exalted') -or (Find-Name '91 exalted')) {
+                throw 'The China folder contains an unrelated favorite'
+            }
+            Press 'Up one folder'
+            Expect-Text 'Local China parent / Local China collection'
+            Press 'Up one folder'
+            Expect-Text 'Local China parent'
+            Press 'Up one folder'
+            Expect-Text 'No unarchived favorites in this folder.'
+            if (Find-Name 'Legacy verified item') { throw 'An unarchived backup reference changed the local archived favorite' }
+            Press 'Show archived favorites'
+            Expect-Text 'Legacy verified item'
+            Expect-Text 'Unarchive favorite: Legacy verified item'
+            Expect-ImportedFavoriteTags 'Legacy verified item' ''
+            Expect-ImportedFavoriteNote 'Legacy verified item' ''
+            Press 'Hide archived favorites'
+            Press 'Open favorite folder: Local China rings'
+            Expect-Text 'Local China item'
+            Expect-Text '91 exalted'
+            Expect-Text 'Archive favorite: Local China item'
+            Expect-ImportedFavoriteTags 'Local China item' 'Local market tag'
+            Expect-ImportedFavoriteNote 'Local China item' 'Local market note.'
+            if ((Find-Name '41 exalted') -or (Find-Name '42 exalted')) { throw 'The local favorite did not retain its separate folder' }
+            if ((Equipment-FileHash $profile) -ne $afterImport -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $afterImportTime) {
+                throw 'Cold browsing modified the restored profile'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Imported equipment cold preview did not close' }
+            @{ runtime = 'Windows native UI'; schema = 'Electron equipment v3'; imported = @($imported | ForEach-Object {
+                    @{ realm = $_.realm; listingId = $_.listingId; sourceUrl = $_.sourceUrl; resolution = $_.resolution; price = $_.snapshot.price }
+                }); skippedEntries = 3; localConflictKept = $true; localFolderAndMembershipKept = $true;
+                archivedFavoriteHiddenByDefaultAndShownInOriginalFolder = $true; sameListingInOtherRealmStillUnarchived = $true;
+                localArchivedAndUnarchivedConflictsKept = $true;
+                coldImportedTagsInOriginalFolders = $true; sameIdChinaCounterpartStayedUntagged = $true;
+                localTagAndUntaggedConflictsKept = $true; invalidTagsOmittedWithoutDroppingFavorite = $true;
+                coldImportedNotesInOriginalFolders = $true; sameIdChinaCounterpartStayedWithoutNote = $true;
+                localNoteAndEmptyConflictsKept = $true; invalidNoteOmittedWithoutDroppingFavorite = $true;
+                repeatedRestoreUnchanged = $true; coldRealmIsolation = $true; coldFoldersAndMembershipsVerified = $true } |
+                ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $tmp 'electron-equipment-import-verification.json') -Encoding UTF8
+            Write-Output 'PASS Windows Electron v3 equipment import: both realm trees and memberships cold-restored, local folder and favorite kept, repeated import unchanged, invalid folder membership returned to root.'
+            Write-Output 'PASS Windows Electron v3 archived favorites: cold default hidden, revealed in original folder, same-ID China favorite visible, both local archive conflicts preserved.'
+            Write-Output 'PASS Windows Electron v3 market tags: cold tags in original folders, same-ID China counterpart untagged, local tagged/untagged conflicts kept, invalid tags omitted.'
+            Write-Output 'PASS Windows Electron v3 market notes: cold notes in original folders, same-ID realm isolation, local and empty notes kept, overlong note omitted.'
             Write-Output 'PASS Windows equipment restore: both realms visible after cold restart, normalized item opens price draft, local conflict retained, invalid backups made no writes.'
             Write-Output 'PASS Windows Live backup: one target restored paused, same-realm legacy conflict retained, both paused after cold restart, bad hash and credential field rejected without writes or reconnect.'
+            return
+        }
+        if ($MarketTestPhase -in ('favorites-archive-backup', 'favorites-tags-backup', 'favorites-note-backup', 'electron-search-restore', 'nsh-search-backup')) {
+            function Restore-MarketFavoriteBackup($File, $Result) {
+                Press ('Restore backup' + [char]0x2026)
+                Dialog-Path (Join-Path $tmp $File)
+                Press 'Confirm backup restore'
+                Expect-Text $Result
+            }
+        }
+        if ($MarketTestPhase -in ('electron-search-restore', 'nsh-search-backup')) {
+            $electron = $MarketTestPhase -eq 'electron-search-restore'
+            if ($electron) {
+                & node --import tsx native/nsh-preview/smoke-fixtures.ts market-electron-search-fixture $tmp
+                $prefix = 'electron-search'
+                $backupFile = 'electron-searches.spoe-backup'
+                $skipCount = 5
+            } else {
+                & node --import tsx native/nsh-preview/smoke-fixtures.ts market-search-backup-fixtures $tmp
+                $prefix = 'nsh-search'
+                $backupFile = 'market-searches.spoe-backup'
+                $skipCount = 0
+            }
+            if ($LASTEXITCODE) { throw 'Could not prepare the search backup fixtures' }
+            $modeFile = Join-Path $tmp 'search-replay-mode.txt'
+            $unchanged = "Restored 0 builds; kept 0 existing. Market searches: restored 0; kept 2; skipped $skipCount."
+            foreach ($mode in @('fresh', 'conflict')) {
+                Set-Content -LiteralPath $modeFile -Value '' -Encoding ASCII
+                $recovery = Join-Path $tmp ("$prefix-$mode")
+                $profile = Join-Path $recovery 'SuperPoE2 NSH Preview/build-library.v1.json'
+                if (Test-Path -LiteralPath $profile) { throw 'The search recovery profile already exists' }
+                $app = Start-Preview ("$prefix-restore-$mode.log") $recovery
+                $window = Find-Window $app
+                Press 'English'
+                $expected = if ($mode -eq 'fresh') { "Restored 0 builds; kept 0 existing. Market searches: restored 2; kept 0; skipped $skipCount." }
+                    else { "Restored 0 builds; kept 0 existing. Market searches: restored 1; kept 1; skipped $skipCount." }
+                Restore-MarketFavoriteBackup $backupFile $expected
+                $hash = Equipment-FileHash $profile
+                $time = [IO.File]::GetLastWriteTimeUtc($profile)
+                Restore-MarketFavoriteBackup $backupFile $unchanged
+                if (!$electron -and $mode -eq 'fresh') {
+                    Restore-MarketFavoriteBackup 'market-searches-legacy.spoe-backup' 'Restored 0 builds; kept 0 existing.'
+                    foreach ($name in @('wrong-realm', 'credential-field', 'wrong-version')) {
+                        Restore-MarketFavoriteBackup ("market-searches-$name.spoe-backup") 'Backup rejected. Existing data was not changed.'
+                    }
+                }
+                if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                    throw 'Repeating, rejecting or importing an older search backup rewrote the profile'
+                }
+                [void]$app.CloseMainWindow()
+                if (!$app.WaitForExit(10000)) { throw 'Search recovery preview did not close' }
+
+                $app = Start-Preview ("$prefix-cold-$mode.log") $recovery
+                $window = Find-Window $app
+                Press 'Official marketplace'
+                foreach ($choice in @(@('global', 'Global realm'), @('cn', 'China realm'))) {
+                    $realm, $label = $choice
+                    Press $label
+                    Expect-Text "Search fixture ready: $realm"
+                    Set-Content -LiteralPath $modeFile -Value $mode -Encoding ASCII
+                    Press 'Restore saved search'
+                    Expect-MarketRequest "$mode-$realm-search"
+                    Expect-MarketRequest "$mode-$realm-result-page"
+                    Expect-Text 'Search restored with no matching listings.'
+                    Set-Content -LiteralPath $modeFile -Value '' -Encoding ASCII
+                }
+                if (($electron -and $mode -eq 'conflict') -or (!$electron -and $mode -eq 'fresh')) {
+                    $exportName = if ($electron) { 'market-searches.spoe-backup' } else { 'market-searches-recovered.spoe-backup' }
+                    Press 'Build workspace'
+                    Press ('Export backup' + [char]0x2026)
+                    Dialog-Path (Join-Path $tmp $exportName)
+                    Expect-Text 'Backup saved.'
+                }
+                if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                    throw 'Cold search replay rewrote the imported snapshot'
+                }
+                [void]$app.CloseMainWindow()
+                if (!$app.WaitForExit(10000)) { throw 'Cold search recovery preview did not close' }
+            }
+            if ($electron) {
+                Write-Output 'PASS Windows Electron v3 saved search: both realms cold-replayed the expected sanitized bodies; same-key local snapshot won; import and repeat sent no Search.'
+            } else {
+                & node --import tsx native/nsh-preview/smoke-fixtures.ts market-search-backup-verify $tmp
+                if ($LASTEXITCODE) { throw 'The cold marketplace search backup did not match the original' }
+                Write-Output 'PASS Windows NSH saved search backup: both realms cold-replayed, same-key local snapshot won, legacy and invalid backups did not replace conditions.'
+            }
+            return
+        }
+        if ($MarketTestPhase -in ('favorites-tags', 'favorites-tags-backup')) {
+            $expectedTags = 'Mana, budget', 'Spark' -join [char]10
+            function Open-ChinaTags {
+                Press 'China realm'
+                Expect-MarketRequest 'cn'
+                Press 'Equipment library'
+                Press 'Open favorite folder: China transfer'
+                Press 'Open favorite folder: China deep rings'
+                Expect-Text 'China transfer / China deep rings'
+                Press 'Edit favorite tags: Verified cn item'
+                Expect-Text 'Editing tags: Verified cn item'
+            }
+            function Assert-FavoriteTagProfile($Hash, $Time) {
+                if ((Equipment-FileHash $profile) -ne $Hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $Time) {
+                    throw 'The favorite tag operation unexpectedly wrote to the profile'
+                }
+            }
+        }
+        if ($MarketTestPhase -in ('favorites-note', 'favorites-note-backup')) {
+            $globalNote = 'Keep this Global ring.'
+            $chinaNote = 'Use for Spark.', '  Keep the mana roll.' -join [char]10
+            function Open-MarketNote($Realm) {
+                if ($Realm -eq 'cn') {
+                    Press 'China realm'
+                    Expect-MarketRequest 'cn'
+                    Press 'Equipment library'
+                    Press 'Open favorite folder: China transfer'
+                    Press 'Open favorite folder: China deep rings'
+                    Expect-Text 'China transfer / China deep rings'
+                } else {
+                    Press 'Global realm'
+                    Expect-MarketRequest 'global'
+                    Press 'Equipment library'
+                    Press 'Open favorite folder: Renamed Global collection'
+                    Press 'Open favorite folder: Global rings'
+                    Expect-Text 'Renamed Global collection / Global rings'
+                }
+                Press ('Edit favorite note: Verified ' + $Realm + ' item')
+                Expect-Text ('Editing note: Verified ' + $Realm + ' item')
+            }
+            function Assert-MarketNoteProfile($Hash, $Time) {
+                if ((Equipment-FileHash $profile) -ne $Hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $Time) {
+                    throw 'The favorite note operation unexpectedly wrote to the profile'
+                }
+            }
+        }
+        if ($MarketTestPhase -eq 'favorites-note-backup') {
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-notes-backup-fixtures $tmp
+            if ($LASTEXITCODE) { throw 'Could not verify the v11 export and prepare invalid fixtures' }
+            $recovery = Join-Path $tmp 'market-notes-recovery'
+            $profile = Join-Path $recovery 'SuperPoE2 NSH Preview/build-library.v1.json'
+            if (Test-Path -LiteralPath $recovery) { throw 'Notes recovery profile is not empty' }
+            $app = Start-Preview 'market-notes-backup-restore.log' $recovery
+            $window = Find-Window $app
+            Press 'English'
+            Restore-MarketFavoriteBackup 'market-notes.spoe-backup' 'Restored 0 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 7; kept 0. Market searches: restored 2; kept 0; skipped 0. Live targets: restored 2 paused; kept 0.'
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            foreach ($name in @('wrong-realm', 'noncanonical', 'wrong-version')) {
+                Restore-MarketFavoriteBackup ('market-notes-' + $name + '.spoe-backup') 'Backup rejected. Existing data was not changed.'
+                Assert-MarketNoteProfile $hash $time
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Notes recovery preview did not close' }
+
+            $app = Start-Preview 'market-notes-backup-cold.log' $recovery
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Open-MarketNote 'global'
+            Expect-MarketNote $globalNote
+            Press 'Cancel note editing'
+            Open-MarketNote 'cn'
+            Expect-MarketNote $chinaNote
+            Press 'Cancel note editing'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-notes-recovered.spoe-backup')
+            Expect-Text 'Backup saved.'
+            Assert-MarketNoteProfile $hash $time
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-notes-backup-verify $tmp
+            if ($LASTEXITCODE) { throw 'The cold note backup did not match the original' }
+
+            Press 'Official marketplace'
+            Open-MarketNote 'cn'
+            Enter-Text 'Favorite note' 'Local China note.'
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified cn item'
+            Open-MarketNote 'global'
+            Expect-MarketNote $globalNote
+            Enter-Text 'Favorite note' ''
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified global item'
+            $editedHash = Equipment-FileHash $profile
+            $editedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($editedHash -eq $hash) { throw 'The local conflict was not staged' }
+            Press 'Build workspace'
+            $unchanged = 'Restored 0 builds; kept 0 existing. Equipment: restored 0; kept 3. Market folders: restored 0; kept 7. Market searches: restored 0; kept 2; skipped 0. Live targets: restored 0 paused; kept 2.'
+            Restore-MarketFavoriteBackup 'market-notes.spoe-backup' $unchanged
+            Restore-MarketFavoriteBackup 'market-tags.spoe-backup' $unchanged
+            Assert-MarketNoteProfile $editedHash $editedTime
+            Press 'Official marketplace'
+            Open-MarketNote 'global'
+            Expect-MarketNote ''
+            Press 'Cancel note editing'
+            Open-MarketNote 'cn'
+            Expect-MarketNote 'Local China note.'
+            Press 'Cancel note editing'
+            Assert-MarketNoteProfile $editedHash $editedTime
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Cold notes recovery preview did not close' }
+            @{ runtime = 'Windows native UI'; service = 'loopback marketplace fixture'; equipmentSchema = 11; emptyProfileRestore = $true;
+                restoredFolders = 7; restoredFavorites = 3; listingId = 'favorite-shared-id';
+                coldRealmNotesInOriginalFolders = $true; sameIdNotesIndependent = $true; localEditedAndClearedNotesPreserved = $true;
+                repeatV11AndLegacyV10DidNotWrite = $true; invalidNoteBackupsRejectedWithoutWrites = $true; reexportMatches = $true } |
+                ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'market-favorite-note-backup-verification.json') -Encoding UTF8
+            Write-Output 'PASS Windows market notes backup: fresh v11 restore and cold re-export, both original folders and distinct notes, v11/v10 conflicts keep local edited and cleared notes.'
+            return
+        }
+        if ($MarketTestPhase -eq 'favorites-tags-backup') {
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-tags-backup-fixtures $tmp
+            if ($LASTEXITCODE) { throw 'Could not verify the v10 export and prepare invalid fixtures' }
+            $recovery = Join-Path $tmp 'market-tags-recovery'
+            $profile = Join-Path $recovery 'SuperPoE2 NSH Preview/build-library.v1.json'
+            if (Test-Path -LiteralPath $recovery) { throw 'Tags recovery profile is not empty' }
+            $app = Start-Preview 'market-tags-backup-restore.log' $recovery
+            $window = Find-Window $app
+            Press 'English'
+            Restore-MarketFavoriteBackup 'market-tags.spoe-backup' 'Restored 0 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 7; kept 0. Market searches: restored 2; kept 0; skipped 0. Live targets: restored 2 paused; kept 0.'
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            foreach ($name in @('wrong-realm', 'noncanonical', 'wrong-version')) {
+                Restore-MarketFavoriteBackup ('market-tags-' + $name + '.spoe-backup') 'Backup rejected. Existing data was not changed.'
+                Assert-FavoriteTagProfile $hash $time
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Tags recovery preview did not close' }
+
+            $app = Start-Preview 'market-tags-backup-cold.log' $recovery
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Renamed Global collection / Global rings'
+            Press 'Edit favorite tags: Verified global item'
+            Expect-FavoriteTags ''
+            Press 'Cancel tag editing'
+            Open-ChinaTags
+            Expect-FavoriteTags $expectedTags
+            Press 'Cancel tag editing'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-tags-recovered.spoe-backup')
+            Expect-Text 'Backup saved.'
+            Assert-FavoriteTagProfile $hash $time
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-tags-backup-verify $tmp
+            if ($LASTEXITCODE) { throw 'The cold tag backup did not match the original' }
+
+            Press 'Official marketplace'
+            Open-ChinaTags
+            Enter-Text $field 'Local tag'
+            Press 'Save favorite tags'
+            Expect-Text 'Edit favorite tags: Verified cn item'
+            $editedHash = Equipment-FileHash $profile
+            $editedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($editedHash -eq $hash) { throw 'The local conflict was not staged' }
+            Press 'Build workspace'
+            $unchanged = 'Restored 0 builds; kept 0 existing. Equipment: restored 0; kept 3. Market folders: restored 0; kept 7. Market searches: restored 0; kept 2; skipped 0. Live targets: restored 0 paused; kept 2.'
+            Restore-MarketFavoriteBackup 'market-tags.spoe-backup' $unchanged
+            Restore-MarketFavoriteBackup 'market-archive.spoe-backup' $unchanged
+            Assert-FavoriteTagProfile $editedHash $editedTime
+            Press 'Official marketplace'
+            Open-ChinaTags
+            Expect-FavoriteTags 'Local tag'
+            Press 'Cancel tag editing'
+            Assert-FavoriteTagProfile $editedHash $editedTime
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Cold tags recovery preview did not close' }
+            @{ runtime = 'Windows native UI'; service = 'loopback marketplace fixture'; equipmentSchema = 10; emptyProfileRestore = $true;
+                restoredFolders = 7; restoredFavorites = 3; taggedRealm = 'cn'; listingId = 'favorite-shared-id';
+                coldTagsInOriginalFolder = $true; sameIdGlobalStillUntagged = $true; localTagsPreserved = $true;
+                repeatV10AndLegacyV9DidNotWrite = $true; invalidTagBackupsRejectedWithoutWrites = $true; reexportMatches = $true } |
+                ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'market-favorite-tags-backup-verification.json') -Encoding UTF8
+            Write-Output 'PASS Windows market tags backup: fresh v10 restore and cold re-export, original folder, same-ID Global untagged, v10/v9 conflicts keep local tags.'
+            return
+        }
+        if ($MarketTestPhase -eq 'favorites-archive-backup') {
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-archive-backup-fixtures $tmp
+            if ($LASTEXITCODE) { throw 'Could not verify the v9 export and prepare compatibility fixtures' }
+            $recovery = Join-Path $tmp 'market-archive-recovery'
+            $profile = Join-Path $recovery 'SuperPoE2 NSH Preview/build-library.v1.json'
+            if (Test-Path -LiteralPath $recovery) { throw 'Archive recovery profile is not empty' }
+            $app = Start-Preview 'market-archive-backup-restore.log' $recovery
+            $window = Find-Window $app
+            Press 'English'
+            Restore-MarketFavoriteBackup 'market-archive.spoe-backup' 'Restored 0 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 7; kept 0. Market searches: restored 2; kept 0; skipped 0. Live targets: restored 2 paused; kept 0.'
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            $unchanged = 'Restored 0 builds; kept 0 existing. Equipment: restored 0; kept 3. Market folders: restored 0; kept 7. Market searches: restored 0; kept 2; skipped 0. Live targets: restored 0 paused; kept 2.'
+            Restore-MarketFavoriteBackup 'market-archive.spoe-backup' $unchanged
+            Restore-MarketFavoriteBackup 'market-archive-legacy-v8.spoe-backup' $unchanged
+            Restore-MarketFavoriteBackup 'market-archive-invalid.spoe-backup' 'Backup rejected. Existing data was not changed.'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Repeat, older or invalid backup changed the restored archive profile'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Archive backup recovery preview did not close' }
+
+            $app = Start-Preview 'market-archive-backup-cold.log' $recovery
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Press 'Open favorite folder: China transfer'
+            Press 'Open favorite folder: China deep rings'
+            Expect-Text 'China transfer / China deep rings'
+            Expect-Text 'No unarchived favorites in this folder.'
+            if (Find-Name 'Verified cn item') { throw 'The recovered archived favorite is visible by default' }
+            Press 'Show archived favorites'
+            Expect-Text 'Verified cn item'
+            Expect-Text 'Archived favorite'
+            Expect-Text 'Unarchive favorite: Verified cn item'
+            Press 'Open favorite folder: China inner'
+            Expect-Text 'China transfer / China deep rings / China inner'
+            Expect-Text 'Legacy verified item'
+            Expect-Text 'Archive favorite: Legacy verified item'
+            Press 'Global realm'
+            Expect-MarketRequest 'global'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Renamed Global collection / Global rings'
+            Expect-Text 'Verified global item'
+            Expect-Text 'Archive favorite: Verified global item'
+            if (Find-Name 'Archived favorite') { throw 'The Global favorite was archived by the China flag' }
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-archive-recovered.spoe-backup')
+            Expect-Text 'Backup saved.'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Cold browsing or re-export changed the restored archive profile'
+            }
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-archive-backup-verify $tmp
+            if ($LASTEXITCODE) { throw 'The cold archive backup did not match the original' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Cold archive backup preview did not close' }
+            @{ runtime = 'Windows native UI'; service = 'loopback marketplace fixture'; equipmentSchema = 9; emptyProfileRestore = $true;
+                restoredFolders = 7; restoredFavorites = 3; archivedRealm = 'cn'; listingId = 'favorite-shared-id';
+                coldArchivedFavoriteHiddenAndInOriginalFolder = $true; sameIdInGlobalStillUnarchived = $true;
+                repeatV9AndLegacyV8DidNotWrite = $true; foreignArchiveRejectedWithoutWrites = $true; reexportMatches = $true } |
+                ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'market-favorite-archive-backup-verification.json') -Encoding UTF8
+            Write-Output 'PASS Windows market archive backup: fresh v9 restore, cold archive and folder state, unaffected Global counterpart and valid-hash cross-realm rejection.'
             return
         }
         $app = Start-Preview ('market-' + $MarketTestPhase + '.log')
@@ -1729,6 +3794,1118 @@ try {
         }
         Press 'Official marketplace'
         Expect-MarketRequest 'global'
+        if ($MarketTestPhase -eq 'favorites-search') {
+            $search = 'Search market favorites by name or base type'
+            $noMatches = 'No matching market favorites in this realm.'
+            $clear = 'Clear favorite search'
+            $globalItem = 'Verified global item'
+            $chinaItem = 'Verified cn item'
+            $legacyItem = 'Legacy verified item'
+            Press 'Equipment library'
+            Expect-Text $globalItem
+            Enter-Text $search '  AmEtHySt RiNg  '
+            Expect-Text $globalItem
+            if ((Find-Name $chinaItem) -or (Find-Name $legacyItem)) { throw 'A China favorite matched a Global base search' }
+            Enter-Text $search 'legacy'
+            Expect-Text $noMatches
+            if (Find-Name $globalItem) { throw 'A nonmatching favorite remained visible' }
+            Press $clear
+            Expect-Text $globalItem
+            if ((Find-Name $search).GetCurrentPattern($valuePattern).Current.Value -ne '' -or (Find-Name $noMatches)) {
+                throw 'Clearing the Global favorite search did not restore its list'
+            }
+
+            Enter-Text $search 'global'
+            Expect-Text $globalItem
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Expect-Text $chinaItem
+            Expect-Text $legacyItem
+            if (Find-Name $globalItem) { throw 'A Global favorite remained visible after switching realms' }
+            Enter-Text $search '  LeGaCy  '
+            Expect-Text $legacyItem
+            [void](Wait-For 'China nonmatching row to hide' { !(Find-Name $chinaItem) })
+            Enter-Text $search 'Verified global item'
+            Expect-Text $noMatches
+            if ((Find-Name $globalItem) -or (Find-Name $legacyItem) -or (Find-Name $chinaItem)) {
+                throw 'China favorite search returned a foreign or nonmatching row'
+            }
+            Enter-Text $search 'Amethyst Ring'
+            Expect-Text $chinaItem
+            Expect-Text $legacyItem
+            if (Find-Name $globalItem) { throw 'A Global favorite matched a China base search' }
+            Enter-Text $search 'legacy'
+            [void](Wait-For 'China nonmatching row to hide again' { !(Find-Name $chinaItem) })
+            Press $clear
+            Expect-Text $chinaItem
+            Expect-Text $legacyItem
+            if ((Find-Name $search).GetCurrentPattern($valuePattern).Current.Value -ne '' -or (Find-Name $globalItem)) {
+                throw 'Clearing the China favorite search did not restore just its own list'
+            }
+            Write-Output 'PASS Windows native favorite search: name and base filtering stayed in the current realm; clearing restored both realm lists.'
+        }
+        if ($MarketTestPhase -eq 'favorites-folders') {
+            function Add-MarketFolder($Name) {
+                Press 'New favorite folder'
+                Enter-Text 'Favorite folder name' $Name
+                Press 'Create favorite folder'
+                Expect-Text "Open favorite folder: $Name"
+            }
+            function Browse-MarketFolders($Parent, $Child, $Foreign, $RootItem) {
+                Expect-Text $RootItem
+                if (Find-Name "Open favorite folder: $Foreign") { throw 'A directory from the other realm appeared at the root' }
+                if (Find-Name "Open favorite folder: $Child") { throw 'A child directory appeared at the root' }
+                Press "Open favorite folder: $Parent"
+                Press "Open favorite folder: $Child"
+                Expect-Text "$Parent / $Child"
+                Expect-Text 'This favorite folder is empty.'
+                if (Find-Name $RootItem) { throw 'A root favorite appeared in a new empty directory' }
+                Press 'Up one folder'
+                Expect-Text "Open favorite folder: $Child"
+                Press 'Market favorites root'
+                Expect-Text "Open favorite folder: $Parent"
+                Expect-Text $RootItem
+            }
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $initialHash = Equipment-FileHash $profile
+            $initialTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+            Press 'Equipment library'
+            Expect-Text 'Verified global item'
+            Press 'New favorite folder'
+            Expect-Text 'Create favorite folder'
+            if ((Find-Name 'Create favorite folder').Current.IsEnabled) { throw 'Empty folder name was accepted' }
+            Enter-Text 'Favorite folder name' 'Cancelled collection'
+            Press 'Cancel folder creation'
+            Expect-Text 'New favorite folder'
+            if ((Find-Name 'Open favorite folder: Cancelled collection') -or
+                (Equipment-FileHash $profile) -ne $initialHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $initialTime) {
+                throw 'Cancelling folder creation wrote to the profile'
+            }
+            Add-MarketFolder 'Global collection'
+            Press 'Open favorite folder: Global collection'
+            Add-MarketFolder 'Global rings'
+            Press 'Market favorites root'
+            Browse-MarketFolders 'Global collection' 'Global rings' 'China collection' 'Verified global item'
+            Press 'Open favorite folder: Global collection'
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Expect-Text 'Verified cn item'
+            if (Find-Name 'Open favorite folder: Global collection') { throw 'The Global directory leaked into China' }
+            Add-MarketFolder 'China collection'
+            Press 'Open favorite folder: China collection'
+            Add-MarketFolder 'China rings'
+            Press 'Market favorites root'
+            Browse-MarketFolders 'China collection' 'China rings' 'Global collection' 'Verified cn item'
+            $savedHash = Equipment-FileHash $profile
+            $savedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Market folders preview did not close' }
+
+            $app = Start-Preview 'market-favorites-folders-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'Global realm'
+            Press 'Equipment library'
+            Browse-MarketFolders 'Global collection' 'Global rings' 'China collection' 'Verified global item'
+            Press 'China realm'
+            Press 'Equipment library'
+            Browse-MarketFolders 'China collection' 'China rings' 'Global collection' 'Verified cn item'
+            if ((Equipment-FileHash $profile) -ne $savedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $savedTime) {
+                throw 'Cold start or folder browsing changed the profile'
+            }
+            Write-Output 'PASS Windows native favorite folders: both realms kept their own root and child folders after cold start; root favorites stayed in place.'
+        }
+        if ($MarketTestPhase -eq 'favorites-move') {
+            function Open-GlobalRings {
+                Press 'Open favorite folder: Global collection'
+                Press 'Open favorite folder: Global rings'
+                Expect-Text 'Global collection / Global rings'
+            }
+            function Expect-ChinaRootFavorites {
+                Press 'China realm'
+                Expect-MarketRequest 'cn'
+                Press 'Equipment library'
+                Expect-Text 'Open favorite folder: China collection'
+                Expect-Text 'Verified cn item'
+                Expect-Text 'Legacy verified item'
+                if ((Find-Name 'Verified global item') -or (Find-Name 'Open favorite folder: Global collection')) {
+                    throw 'A Global favorite or folder appeared in China'
+                }
+                Press 'Open favorite folder: China collection'
+                Press 'Open favorite folder: China rings'
+                Expect-Text 'This favorite folder is empty.'
+                if (Find-Name 'Verified cn item') { throw 'The China counterpart moved with the Global favorite' }
+            }
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $initialHash = Equipment-FileHash $profile
+            $initialTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+            Press 'Equipment library'
+            $move = 'Move favorite: Verified global item'
+            Press $move
+            Expect-Text 'Move favorite here'
+            if ((Find-Name 'Move favorite here').Current.IsEnabled -or (Find-Name 'Open favorite folder: China collection')) {
+                throw 'Move picker accepted the current folder or displayed a foreign folder'
+            }
+            Open-GlobalRings
+            Press 'Cancel favorite move'
+            Expect-Text 'Verified global item'
+            if ((Equipment-FileHash $profile) -ne $initialHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $initialTime) {
+                throw 'Cancelling a favorite move wrote to the profile'
+            }
+            Press $move
+            Open-GlobalRings
+            Press 'Move favorite here'
+            Expect-Text 'Verified global item'
+            Expect-Text '3 exalted'
+            Expect-Text 'PoB item'
+            Enter-Text 'Search market favorites by name or base type' 'not a fixture name'
+            Expect-Text 'No matching favorites in this folder.'
+            Press 'Clear favorite search'
+            Expect-Text 'Verified global item'
+            Press 'Market favorites root'
+            Expect-Text 'No market favorites at the root.'
+            if (Find-Name 'Verified global item') { throw 'The moved favorite remained in the Global root' }
+            Expect-ChinaRootFavorites
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-move-nested-profile.json')
+            $nestedTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+            $nestedHash = Equipment-FileHash $profile
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Market preview did not close after the move' }
+
+            $app = Start-Preview 'market-favorites-move-cold-folder.log'
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Press 'Global realm'
+            Press 'Equipment library'
+            Expect-Text 'No market favorites at the root.'
+            Open-GlobalRings
+            Expect-Text 'Verified global item'
+            if ((Equipment-FileHash $profile) -ne $nestedHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $nestedTime) {
+                throw 'Cold start or browsing altered the saved membership'
+            }
+            Press $move
+            Press 'Market favorites root'
+            Press 'Move favorite here'
+            Expect-Text 'Verified global item'
+            Open-GlobalRings
+            Expect-Text 'This favorite folder is empty.'
+            if (Find-Name 'Verified global item') { throw 'The favorite remained in its former directory' }
+            if ((Equipment-FileHash $profile) -ne $initialHash) { throw 'Returning the favorite to the root did not restore the profile' }
+            $restoredTime = (Get-Item -LiteralPath $profile).LastWriteTimeUtc
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Market preview did not close after returning to the root' }
+
+            $app = Start-Preview 'market-favorites-move-cold-root.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'Global realm'
+            Press 'Equipment library'
+            Expect-Text 'Verified global item'
+            Open-GlobalRings
+            Expect-Text 'This favorite folder is empty.'
+            Expect-ChinaRootFavorites
+            if ((Equipment-FileHash $profile) -ne $initialHash -or (Get-Item -LiteralPath $profile).LastWriteTimeUtc -ne $restoredTime) {
+                throw 'Cold root browsing rewrote the profile'
+            }
+            Write-Output 'PASS Windows native favorite move: Global favorite moved into its nested folder and back to root, both cold-restored; China counterparts stayed in place.'
+        }
+        if ($MarketTestPhase -eq 'favorites-folder-backup') {
+            function Move-FixtureFavorite($Label, $Item) {
+                Press 'Equipment library'
+                Press "Move favorite: $Item"
+                Press "Open favorite folder: $Label collection"
+                Press "Open favorite folder: $Label rings"
+                Press 'Move favorite here'
+                Expect-Text $Item
+            }
+            function Restore-FolderBackup($File, $Result) {
+                Press ('Restore backup' + [char]0x2026)
+                Dialog-Path (Join-Path $tmp $File)
+                Press 'Confirm backup restore'
+                Expect-Text $Result
+            }
+            function Assert-ColdFolder($Label, $Item, $ForeignLabel, $ForeignItem) {
+                Press 'Equipment library'
+                Expect-Text "Open favorite folder: $Label collection"
+                if ((Find-Name $Item) -or (Find-Name "Open favorite folder: $ForeignLabel collection")) {
+                    throw 'A nested favorite or foreign directory reached the root'
+                }
+                Press "Open favorite folder: $Label collection"
+                Press "Open favorite folder: $Label rings"
+                Expect-Text "$Label collection / $Label rings"
+                Expect-Text $Item
+                if (Find-Name $ForeignItem) { throw 'The other realm favorite reached the directory' }
+            }
+            Move-FixtureFavorite 'Global' 'Verified global item'
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Move-FixtureFavorite 'China' 'Verified cn item'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-folders.spoe-backup')
+            Expect-Text 'Backup saved.'
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Folder backup source preview did not close' }
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-folder-backup-fixtures $tmp
+            if ($LASTEXITCODE) { throw 'Could not verify the exported folders or prepare invalid references' }
+
+            $recovery = Join-Path $tmp 'market-folders-recovery'
+            $profile = Join-Path $recovery 'SuperPoE2 NSH Preview/build-library.v1.json'
+            if (Test-Path -LiteralPath $recovery) { throw 'Folder backup target profile is not empty' }
+            $app = Start-Preview 'market-folders-restore.log' $recovery
+            $window = Find-Window $app
+            Press 'English'
+            Restore-FolderBackup 'market-folders.spoe-backup' 'Restored 0 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 4; kept 0. Market searches: restored 2; kept 0; skipped 0. Live targets: restored 2 paused; kept 0.'
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            Restore-FolderBackup 'market-folders.spoe-backup' 'Restored 0 builds; kept 0 existing. Equipment: restored 0; kept 3. Market folders: restored 0; kept 4. Market searches: restored 0; kept 2; skipped 0. Live targets: restored 0 paused; kept 2.'
+            Restore-FolderBackup 'equipment.spoe-backup' 'Restored 0 builds; kept 0 existing. Equipment: restored 0; kept 3. Market searches: restored 0; kept 2; skipped 0. Live targets: restored 0 paused; kept 2.'
+            foreach ($kind in 'foreign-membership', 'foreign-parent') {
+                Restore-FolderBackup "market-folders-$kind.spoe-backup" 'Backup rejected. Existing data was not changed.'
+            }
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Repeat, legacy or invalid restore changed the profile'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Folder backup destination preview did not close' }
+
+            $app = Start-Preview 'market-folders-restore-cold.log' $recovery
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'Global realm'
+            Assert-ColdFolder 'Global' 'Verified global item' 'China' 'Verified cn item'
+            Expect-Text 'PoB item'
+            Press 'China realm'
+            Assert-ColdFolder 'China' 'Verified cn item' 'Global' 'Verified global item'
+            Expect-Text 'Awaiting PoB conversion'
+            Press 'Market favorites root'
+            Expect-Text 'Legacy verified item'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-folders-recovered.spoe-backup')
+            Expect-Text 'Backup saved.'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Cold browse or re-export changed the recovered profile'
+            }
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-folder-backup-verify $tmp
+            if ($LASTEXITCODE) { throw 'Cold folder backup output did not match the original' }
+            @{ runtime = 'Windows native UI'; service = 'loopback marketplace fixture'; equipmentSchema = 8; emptyProfileRestore = $true;
+                restoredFolders = 4; restoredFavorites = 3; sameListingIdInBothRealms = $true; coldMembershipsVerified = $true;
+                rejectedForeignMembership = $true; rejectedForeignParent = $true; retriedV8AndReadV1WithoutWrites = $true;
+                invalidRestoreDidNotWrite = $true; reexportMatches = $true } |
+                ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tmp 'market-favorite-folder-backup-verification.json') -Encoding UTF8
+            Write-Output 'PASS Windows market folder backup: cold recovery preserved both realm trees and assignments; valid-hash foreign parent and membership were rejected.'
+        }
+        if ($MarketTestPhase -eq 'favorites-folder-rename') {
+            function Assert-RenamedGlobalPath {
+                Expect-Text 'Open favorite folder: Renamed Global collection'
+                if ((Find-Name 'Open favorite folder: Global collection') -or (Find-Name 'Open favorite folder: China collection')) {
+                    throw 'The old or foreign directory name reached the Global list'
+                }
+                Press 'Open favorite folder: Renamed Global collection'
+                Expect-Text 'Renamed Global collection'
+                Press 'Open favorite folder: Global rings'
+                Expect-Text 'Renamed Global collection / Global rings'
+                Expect-Text 'Verified global item'
+                Expect-Text '3 exalted'
+                Expect-Text 'PoB item'
+            }
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $before = Equipment-FileHash $profile
+            $beforeTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            Press 'Equipment library'
+            Expect-Text 'Open favorite folder: Global collection'
+            if (Find-Name 'Rename favorite folder') { throw 'Rename is available at the fixed root' }
+            Press 'Open favorite folder: Global collection'
+            Press 'Rename favorite folder'
+            Expect-Text 'Save favorite folder name'
+            $nameField = Find-Name 'Favorite folder name'
+            if ($nameField.GetCurrentPattern($valuePattern).Current.Value -ne 'Global collection' -or
+                (Find-Name 'Save favorite folder name').Current.IsEnabled) {
+                throw 'Rename did not load the existing name or allowed saving the unchanged name'
+            }
+            Enter-Text 'Favorite folder name' 'Discard this rename'
+            Press 'Cancel folder rename'
+            Expect-Text 'Global collection'
+            if ((Equipment-FileHash $profile) -ne $before -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $beforeTime) {
+                throw 'Cancelling a directory rename rewrote the profile'
+            }
+
+            Press 'Rename favorite folder'
+            Enter-Text 'Favorite folder name' '  Renamed Global collection  '
+            Press 'Save favorite folder name'
+            Expect-Text 'Renamed Global collection'
+            Press 'Market favorites root'
+            Assert-RenamedGlobalPath
+            $saved = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($saved -eq $before) { throw 'Renaming did not save the profile' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite folder rename preview did not close' }
+
+            $app = Start-Preview 'market-favorites-folder-rename-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'Global realm'
+            Press 'Equipment library'
+            Assert-RenamedGlobalPath
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Expect-Text 'Legacy verified item'
+            if (Find-Name 'Open favorite folder: Renamed Global collection') { throw 'The renamed directory appeared in China' }
+            Press 'Open favorite folder: China collection'
+            Press 'Open favorite folder: China rings'
+            Expect-Text 'China collection / China rings'
+            Expect-Text 'Verified cn item'
+            if (Find-Name 'Verified global item') { throw 'The Global favorite appeared in China' }
+            if ((Equipment-FileHash $profile) -ne $saved -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Cold browsing rewrote the renamed directory or membership'
+            }
+            Write-Output 'PASS Windows native favorite folder rename: warm and cold paths match, child favorite stayed in place and China was untouched.'
+        }
+        if ($MarketTestPhase -eq 'favorites-folder-delete') {
+            function Assert-PromotedChinaRoot {
+                Expect-Text 'Open favorite folder: China deep rings'
+                Expect-Text 'Legacy verified item'
+                if ((Find-Name 'Open favorite folder: China collection') -or (Find-Name 'Open favorite folder: China rings') -or
+                    (Find-Name 'Verified cn item') -or (Find-Name 'Delete favorite folder')) {
+                    throw 'The China root contains a deleted folder, a nested item or a delete action'
+                }
+                Press 'Open favorite folder: China deep rings'
+                Expect-Text 'Verified cn item'
+                Expect-Text 'Awaiting PoB conversion'
+                if (Find-Name 'Legacy verified item') { throw 'The direct favorite was not promoted to the root' }
+            }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Press 'Open favorite folder: China collection'
+            Press 'Open favorite folder: China rings'
+            Press 'New favorite folder'
+            Enter-Text 'Favorite folder name' 'China deep rings'
+            Press 'Create favorite folder'
+            Press 'Move favorite: Verified cn item'
+            Press 'Open favorite folder: China deep rings'
+            Press 'Move favorite here'
+            Expect-Text 'Verified cn item'
+            Press 'Market favorites root'
+            Press 'Move favorite: Legacy verified item'
+            Press 'Open favorite folder: China collection'
+            Press 'Open favorite folder: China rings'
+            Press 'Move favorite here'
+            Expect-Text 'Legacy verified item'
+            Expect-Text 'Open favorite folder: China deep rings'
+
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-folder-delete-before.json')
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            Press 'Delete favorite folder'
+            Expect-Text 'Delete favorite folder: China rings'
+            Expect-Text 'Direct subfolders and favorites will move up one level.'
+            Press 'Cancel favorite folder deletion'
+            Expect-Text 'China collection / China rings'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Cancelling folder deletion rewrote the profile'
+            }
+            Press 'Delete favorite folder'
+            Press 'Confirm favorite folder deletion'
+            Expect-Text 'China collection'
+            Expect-Text 'Legacy verified item'
+            if (Find-Name 'Open favorite folder: China rings') { throw 'The deleted nested directory remained visible' }
+            Press 'Open favorite folder: China deep rings'
+            Expect-Text 'China collection / China deep rings'
+            Expect-Text 'Verified cn item'
+            if (Find-Name 'Legacy verified item') { throw 'The direct favorite was not promoted to the parent' }
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-folder-delete-nested.json')
+
+            Press 'Up one folder'
+            Press 'Delete favorite folder'
+            Expect-Text 'Delete favorite folder: China collection'
+            Press 'Confirm favorite folder deletion'
+            Assert-PromotedChinaRoot
+            $saved = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite folder delete preview did not close' }
+
+            $app = Start-Preview 'market-favorites-folder-delete-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'China realm'
+            Press 'Equipment library'
+            Assert-PromotedChinaRoot
+            Press 'Global realm'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Renamed Global collection / Global rings'
+            Expect-Text 'Verified global item'
+            Expect-Text 'PoB item'
+            if ((Find-Name 'Verified cn item') -or (Find-Name 'Legacy verified item')) { throw 'A China favorite appeared in Global' }
+            if ((Equipment-FileHash $profile) -ne $saved -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Cold browsing rewrote the saved folder hierarchy or membership'
+            }
+            Write-Output 'PASS Windows native favorite folder delete: direct content promoted to parent then root; cold memberships and other realm were unchanged.'
+        }
+        if ($MarketTestPhase -eq 'favorites-folder-move') {
+            function Create-FolderMoveFixture($Name) {
+                Press 'New favorite folder'
+                Enter-Text 'Favorite folder name' $Name
+                Press 'Create favorite folder'
+                Expect-Text "Open favorite folder: $Name"
+            }
+            function Assert-MovedFavoriteContents {
+                Expect-Text 'China transfer / China deep rings'
+                Expect-Text 'Verified cn item'
+                if (Find-Name 'Legacy verified item') { throw 'The nested favorite left its own directory' }
+                Press 'Open favorite folder: China inner'
+                Expect-Text 'China transfer / China deep rings / China inner'
+                Expect-Text 'Legacy verified item'
+                if (Find-Name 'Verified cn item') { throw 'The direct favorite left the moved directory' }
+            }
+            function Assert-FavoriteMoveDisabled {
+                Expect-Text 'Move folder here'
+                if ((Find-Name 'Move folder here').Current.IsEnabled) { throw 'An invalid directory move could be submitted' }
+            }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Expect-Text 'Open favorite folder: China deep rings'
+            if (Find-Name 'Move favorite folder') { throw 'The fixed favorites root can be moved' }
+            Create-FolderMoveFixture 'China transfer'
+            Press 'Open favorite folder: China deep rings'
+            Create-FolderMoveFixture 'China inner'
+            Press 'Market favorites root'
+            Press 'Move favorite: Legacy verified item'
+            Press 'Open favorite folder: China deep rings'
+            Press 'Open favorite folder: China inner'
+            Press 'Move favorite here'
+            Expect-Text 'Legacy verified item'
+            Press 'Up one folder'
+            Expect-Text 'Verified cn item'
+
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-folder-move-before.json')
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            Press 'Move favorite folder'
+            Assert-FavoriteMoveDisabled
+            if (Find-Name 'Open favorite folder: Renamed Global collection') { throw 'A foreign destination was offered' }
+            Press 'Open favorite folder: China deep rings'
+            Expect-Text 'China deep rings'
+            Assert-FavoriteMoveDisabled
+            Press 'Open favorite folder: China inner'
+            Expect-Text 'China deep rings / China inner'
+            Assert-FavoriteMoveDisabled
+            Press 'Cancel favorite folder move'
+            Expect-Text 'Verified cn item'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Cancelling folder move rewrote the profile'
+            }
+
+            Press 'Move favorite folder'
+            Press 'Open favorite folder: China transfer'
+            Press 'Move folder here'
+            Assert-MovedFavoriteContents
+            Press 'Market favorites root'
+            Expect-Text 'Open favorite folder: China transfer'
+            if (Find-Name 'Open favorite folder: China deep rings') { throw 'The moved folder is still under its old parent' }
+            $saved = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($saved -eq $hash) { throw 'The directory move did not write to the profile' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite folder move preview did not close' }
+
+            $app = Start-Preview 'market-favorites-folder-move-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'China realm'
+            Press 'Equipment library'
+            Expect-Text 'Open favorite folder: China transfer'
+            if (Find-Name 'Open favorite folder: China deep rings') { throw 'The previous path returned at cold start' }
+            Press 'Open favorite folder: China transfer'
+            Press 'Open favorite folder: China deep rings'
+            Assert-MovedFavoriteContents
+            Press 'Global realm'
+            Press 'Equipment library'
+            if (Find-Name 'Open favorite folder: China transfer') { throw 'The moved China tree appeared in Global' }
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Renamed Global collection / Global rings'
+            Expect-Text 'Verified global item'
+            Expect-Text 'PoB item'
+            if ((Equipment-FileHash $profile) -ne $saved -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Cold browsing rewrote the saved folder tree'
+            }
+            Write-Output 'PASS Windows native favorite folder move: cold path retained child and both favorites; invalid destinations were disabled and Global was untouched.'
+        }
+        if ($MarketTestPhase -eq 'favorites-folder-order') {
+            function Create-FolderOrderFixture($Name) {
+                Press 'New favorite folder'
+                Enter-Text 'Favorite folder name' $Name
+                Press 'Create favorite folder'
+                Expect-Text "Open favorite folder: $Name"
+            }
+            function Assert-MarketFolderAbove($First, $Second) {
+                [void](Wait-For "'$First' above '$Second'" {
+                    $upper = Find-Name $First
+                    $lower = Find-Name $Second
+                    if ($upper -and $lower -and $upper.Current.BoundingRectangle.Top -lt $lower.Current.BoundingRectangle.Top) { $true }
+                })
+            }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Equipment library'
+            Create-FolderOrderFixture 'China spare'
+            Assert-MarketFolderAbove 'Open favorite folder: China transfer' 'Open favorite folder: China spare'
+            Press 'Open favorite folder: China transfer'
+            Create-FolderOrderFixture 'China sibling'
+            Assert-MarketFolderAbove 'Open favorite folder: China deep rings' 'Open favorite folder: China sibling'
+
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-folder-order-before.json')
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            $reorder = 'Reorder folders' + [char]0x2026
+            Press $reorder
+            Expect-Text 'Save folder order'
+            Expect-Text 'Move up: China deep rings'
+            Expect-Text 'Move down: China sibling'
+            if ((Find-Name 'Save folder order').Current.IsEnabled -or (Find-Name 'Move up: China deep rings').Current.IsEnabled -or
+                (Find-Name 'Move down: China sibling').Current.IsEnabled -or (Find-Name 'Move up: China inner') -or
+                (Find-Name 'Move up: China spare') -or (Find-Name 'Move up: Renamed Global collection')) {
+                throw 'An unchanged or invalid sibling order was offered'
+            }
+            Press 'Move up: China sibling'
+            Assert-MarketFolderAbove 'Move up: China sibling' 'Move up: China deep rings'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Editing a directory order draft rewrote the profile'
+            }
+            Press 'Cancel folder order'
+            Assert-MarketFolderAbove 'Open favorite folder: China deep rings' 'Open favorite folder: China sibling'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Cancelling directory order rewrote the profile'
+            }
+
+            Press $reorder
+            Press 'Move up: China sibling'
+            Press 'Save folder order'
+            Assert-MarketFolderAbove 'Open favorite folder: China sibling' 'Open favorite folder: China deep rings'
+            Press 'Market favorites root'
+            Press $reorder
+            Press 'Move down: China transfer'
+            Press 'Save folder order'
+            Assert-MarketFolderAbove 'Open favorite folder: China spare' 'Open favorite folder: China transfer'
+            $saved = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($saved -eq $hash) { throw 'Saving the directory order did not write to the profile' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite folder order preview did not close' }
+
+            $app = Start-Preview 'market-favorites-folder-order-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Press 'China realm'
+            Press 'Equipment library'
+            Assert-MarketFolderAbove 'Open favorite folder: China spare' 'Open favorite folder: China transfer'
+            Press 'Open favorite folder: China transfer'
+            Assert-MarketFolderAbove 'Open favorite folder: China sibling' 'Open favorite folder: China deep rings'
+            Press 'Open favorite folder: China deep rings'
+            Expect-Text 'China transfer / China deep rings'
+            Expect-Text 'Verified cn item'
+            Press 'Open favorite folder: China inner'
+            Expect-Text 'China transfer / China deep rings / China inner'
+            Expect-Text 'Legacy verified item'
+            Press 'Global realm'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Renamed Global collection / Global rings'
+            Expect-Text 'Verified global item'
+            Expect-Text 'PoB item'
+            if ((Equipment-FileHash $profile) -ne $saved -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Cold browsing rewrote the saved directory order'
+            }
+            Write-Output 'PASS Windows native favorite folder order: root and nested sibling order survived cold start; hierarchy, memberships and Global were unchanged.'
+        }
+        if ($MarketTestPhase -eq 'favorites-tags') {
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $beforeHash = Equipment-FileHash $profile
+            $beforeTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            Open-ChinaTags
+            Expect-FavoriteTags ''
+            Enter-Text $field 'Cancelled tag'
+            Press 'Cancel tag editing'
+            Expect-Text 'Edit favorite tags: Verified cn item'
+            Assert-FavoriteTagProfile $beforeHash $beforeTime
+
+            Press 'Edit favorite tags: Verified cn item'
+            Enter-Text $field ('x' * 65)
+            Press 'Save favorite tags'
+            Expect-Text 'Could not save favorite tags.'
+            Assert-FavoriteTagProfile $beforeHash $beforeTime
+            Enter-Text $field ('  Mana, budget  ', '', 'Spark', 'Spark' -join [Environment]::NewLine)
+            Press 'Save favorite tags'
+            Expect-Text 'Edit favorite tags: Verified cn item'
+            $savedHash = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($savedHash -eq $beforeHash) { throw 'Saving tags did not update the profile' }
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-tags-saved-profile.json')
+            Press 'Edit favorite tags: Verified cn item'
+            Expect-FavoriteTags $expectedTags
+            Press 'Save favorite tags'
+            Expect-Text 'Edit favorite tags: Verified cn item'
+            Assert-FavoriteTagProfile $savedHash $savedTime
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite tags preview did not close' }
+
+            $app = Start-Preview 'market-favorites-tags-cold.log'
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Press 'Edit favorite tags: Verified global item'
+            Expect-FavoriteTags ''
+            Press 'Cancel tag editing'
+            Open-ChinaTags
+            Expect-FavoriteTags $expectedTags
+            Assert-FavoriteTagProfile $savedHash $savedTime
+            Press 'Cancel tag editing'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-tags.spoe-backup')
+            Expect-Text 'Backup saved.'
+            Assert-FavoriteTagProfile $savedHash $savedTime
+            Press 'Official marketplace'
+            Open-ChinaTags
+            Expect-FavoriteTags $expectedTags
+            Enter-Text $field ''
+            Press 'Save favorite tags'
+            Expect-Text 'Edit favorite tags: Verified cn item'
+            if ((Equipment-FileHash $profile) -ne $beforeHash) { throw 'Clearing tags did not restore the original profile' }
+            $clearedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Cleared favorite tags preview did not close' }
+
+            $app = Start-Preview 'market-favorites-tags-cleared-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Open-ChinaTags
+            Expect-FavoriteTags ''
+            Press 'Cancel tag editing'
+            Assert-FavoriteTagProfile $beforeHash $clearedTime
+            Write-Output 'PASS Windows favorite tags: cold tags and clearing, original folder, same-ID Global unaffected, cancel/invalid/unchanged actions did not write.'
+        }
+        if ($MarketTestPhase -eq 'favorites-note') {
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $before = Equipment-FileHash $profile
+            Open-MarketNote 'global'
+            Expect-MarketNote ''
+            Enter-Text 'Favorite note' $globalNote
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified global item'
+            $globalHash = Equipment-FileHash $profile
+            $globalTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            Open-MarketNote 'cn'
+            Expect-MarketNote ''
+            Enter-Text 'Favorite note' 'Cancelled note'
+            Press 'Cancel note editing'
+            Expect-Text 'Edit favorite note: Verified cn item'
+            Assert-MarketNoteProfile $globalHash $globalTime
+
+            Press 'Edit favorite note: Verified cn item'
+            Enter-Text 'Favorite note' ('x' * 4001)
+            Press 'Save favorite note'
+            Expect-Text 'Could not save the favorite note.'
+            Assert-MarketNoteProfile $globalHash $globalTime
+            Enter-Text 'Favorite note' ('  Use for Spark.', '  Keep the mana roll.  ' -join [Environment]::NewLine)
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified cn item'
+            $savedHash = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($savedHash -eq $globalHash) { throw 'Saving the China note did not write to the profile' }
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-notes-saved-profile.json')
+            Press 'Edit favorite note: Verified cn item'
+            Expect-MarketNote $chinaNote
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified cn item'
+            Assert-MarketNoteProfile $savedHash $savedTime
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite note preview did not close' }
+
+            $app = Start-Preview 'market-favorite-notes-cold.log'
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Open-MarketNote 'global'
+            Expect-MarketNote $globalNote
+            Press 'Cancel note editing'
+            Open-MarketNote 'cn'
+            Expect-MarketNote $chinaNote
+            Assert-MarketNoteProfile $savedHash $savedTime
+            Press 'Cancel note editing'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-notes.spoe-backup')
+            Expect-Text 'Backup saved.'
+            Assert-MarketNoteProfile $savedHash $savedTime
+            Press 'Official marketplace'
+            Open-MarketNote 'cn'
+            Expect-MarketNote $chinaNote
+            Enter-Text 'Favorite note' ''
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified cn item'
+            if ((Equipment-FileHash $profile) -ne $globalHash) { throw 'Clearing the China note changed more than the local note' }
+            $clearedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Cleared favorite note preview did not close' }
+
+            $app = Start-Preview 'market-favorite-notes-cleared-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Open-MarketNote 'cn'
+            Expect-MarketNote ''
+            Press 'Cancel note editing'
+            Open-MarketNote 'global'
+            Expect-MarketNote $globalNote
+            Assert-MarketNoteProfile $globalHash $clearedTime
+            Enter-Text 'Favorite note' ''
+            Press 'Save favorite note'
+            Expect-Text 'Edit favorite note: Verified global item'
+            if ((Equipment-FileHash $profile) -ne $before) { throw 'Clearing both notes did not restore the original profile' }
+            Write-Output 'PASS Windows market favorite notes: distinct notes cold-restored in original folders; China clear left Global unchanged; cancelled, invalid and unchanged drafts did not write.'
+        }
+        if ($MarketTestPhase -eq 'favorites-archive') {
+            function Open-ArchiveChinaFavoriteFolder {
+                Press 'China realm'
+                Expect-MarketRequest 'cn'
+                Press 'Equipment library'
+                Press 'Open favorite folder: China transfer'
+                Press 'Open favorite folder: China deep rings'
+                Expect-Text 'China transfer / China deep rings'
+                Expect-Text 'Open favorite folder: China inner'
+            }
+            function Expect-ArchivedFavoriteHidden {
+                Expect-Text 'No unarchived favorites in this folder.'
+                if ((Find-Name 'Verified cn item') -or (Find-Name 'Unarchive favorite: Verified cn item')) {
+                    throw 'The archived favorite remained in the default list'
+                }
+            }
+            function Show-ArchiveChinaFavorite {
+                Press 'Show archived favorites'
+                Expect-Text 'Verified cn item'
+                Expect-Text 'Archived favorite'
+                Expect-Text 'Unarchive favorite: Verified cn item'
+            }
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $beforeHash = Equipment-FileHash $profile
+            Open-ArchiveChinaFavoriteFolder
+            $search = 'Search market favorites by name or base type'
+            Enter-Text $search 'Verified cn item'
+            Press 'Archive favorite: Verified cn item'
+            Expect-ArchivedFavoriteHidden
+            $savedHash = Equipment-FileHash $profile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            if ($savedHash -eq $beforeHash) { throw 'Archiving did not save the profile' }
+            Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'favorite-archive-saved-profile.json')
+            Show-ArchiveChinaFavorite
+            Enter-Text $search 'not a fixture name'
+            Expect-Text 'No matching favorites in this folder.'
+            Press 'Clear favorite search'
+            Expect-Text 'Verified cn item'
+            Press 'Hide archived favorites'
+            Expect-ArchivedFavoriteHidden
+            if ((Equipment-FileHash $profile) -ne $savedHash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Searching or showing archived favorites rewrote the profile'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite archive preview did not close' }
+
+            $app = Start-Preview 'market-favorites-archive-cold.log'
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Open-ArchiveChinaFavoriteFolder
+            Expect-ArchivedFavoriteHidden
+            Show-ArchiveChinaFavorite
+            Press 'Global realm'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Verified global item'
+            Expect-Text 'Archive favorite: Verified global item'
+            if (Find-Name 'Archived favorite') { throw 'The same Global listing was also archived' }
+            if ((Equipment-FileHash $profile) -ne $savedHash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Cold browsing changed the archive status on disk'
+            }
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-archive.spoe-backup')
+            Expect-Text 'Backup saved.'
+            if ((Equipment-FileHash $profile) -ne $savedHash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $savedTime) {
+                throw 'Export rewrote the archived profile'
+            }
+            Press 'Official marketplace'
+            Open-ArchiveChinaFavoriteFolder
+            Expect-ArchivedFavoriteHidden
+            Show-ArchiveChinaFavorite
+            Press 'Unarchive favorite: Verified cn item'
+            Expect-Text 'Archive favorite: Verified cn item'
+            Press 'Hide archived favorites'
+            Expect-Text 'Verified cn item'
+            if ((Find-Name 'Archived favorite') -or (Equipment-FileHash $profile) -ne $beforeHash) {
+                throw 'Unarchiving did not restore the original profile and default row'
+            }
+            $restoredTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Favorite unarchive preview did not close' }
+
+            $app = Start-Preview 'market-favorites-unarchive-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Open-ArchiveChinaFavoriteFolder
+            Expect-Text 'Verified cn item'
+            Expect-Text 'Archive favorite: Verified cn item'
+            Press 'Open favorite folder: China inner'
+            Expect-Text 'Legacy verified item'
+            if ((Equipment-FileHash $profile) -ne $beforeHash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $restoredTime) {
+                throw 'Cold browsing rewrote the unarchived profile'
+            }
+            Write-Output 'PASS Windows native favorite archive: both archive states survived cold start, with the entry in its original folder and the Global counterpart untouched.'
+        }
+        if ($MarketTestPhase -eq 'favorites-delete') {
+            function Open-FavoriteDeleteChina {
+                Press 'China realm'
+                Expect-MarketRequest 'cn'
+                Press 'Equipment library'
+                Press 'Open favorite folder: China transfer'
+                Press 'Open favorite folder: China deep rings'
+                Expect-Text 'China transfer / China deep rings'
+                Expect-Text 'Open favorite folder: China inner'
+            }
+            function Expect-DeletedFavoriteAbsent($Name) {
+                [void](Wait-For "deleted favorite '$Name' to disappear" {
+                    !(Find-Name $Name) -and !(Find-Name "Delete saved favorite: $Name") -and !(Find-Name 'Confirm favorite deletion')
+                })
+            }
+            function Expect-RestoredGlobalFolder {
+                Press 'Global realm'
+                Press 'Equipment library'
+                Press 'Open favorite folder: Global collection'
+                Press 'Open favorite folder: Global rings'
+                Expect-Text 'Global collection / Global rings'
+            }
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            Open-FavoriteDeleteChina
+            Expect-Text 'Verified cn item'
+            $hash = Equipment-FileHash $profile
+            $time = [IO.File]::GetLastWriteTimeUtc($profile)
+            Press 'Delete saved favorite: Verified cn item'
+            Expect-Text 'Delete favorite: Verified cn item'
+            Expect-Text 'This removes the saved entry from this realm. This cannot be undone.'
+            Press 'Cancel favorite deletion'
+            Expect-Text 'Verified cn item'
+            if ((Equipment-FileHash $profile) -ne $hash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $time) {
+                throw 'Cancelling favorite deletion rewrote the profile'
+            }
+            Press 'Delete saved favorite: Verified cn item'
+            Press 'Confirm favorite deletion'
+            Expect-DeletedFavoriteAbsent 'Verified cn item'
+            Expect-Text 'China transfer / China deep rings'
+            Press 'Open favorite folder: China inner'
+            Expect-Text 'Legacy verified item'
+            $legacySavedHash = Equipment-FileHash $profile
+            $legacySavedTime = [IO.File]::GetLastWriteTimeUtc($profile)
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Legacy favorite deletion preview did not close' }
+
+            $app = Start-Preview 'market-favorites-delete-legacy-cold.log'
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Open-FavoriteDeleteChina
+            Expect-DeletedFavoriteAbsent 'Verified cn item'
+            Press 'Open favorite folder: China inner'
+            Expect-Text 'Legacy verified item'
+            Press 'Global realm'
+            Press 'Equipment library'
+            Press 'Open favorite folder: Renamed Global collection'
+            Press 'Open favorite folder: Global rings'
+            Expect-Text 'Verified global item'
+            Expect-Text 'PoB item'
+            if ((Equipment-FileHash $profile) -ne $legacySavedHash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $legacySavedTime) {
+                throw 'Cold browsing rewrote the legacy favorite deletion'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Cold legacy favorite preview did not close' }
+
+            $recovery = Join-Path $tmp 'market-folders-recovery'
+            $restoredProfile = Join-Path $recovery 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $app = Start-Preview 'market-favorites-delete-restored.log' $recovery
+            $window = Find-Window $app
+            Press 'Official marketplace'
+            Expect-RestoredGlobalFolder
+            Expect-Text 'Verified global item'
+            Press 'Delete saved favorite: Verified global item'
+            Expect-Text 'Delete favorite: Verified global item'
+            Press 'Confirm favorite deletion'
+            Expect-Text 'This favorite folder is empty.'
+            Expect-DeletedFavoriteAbsent 'Verified global item'
+            $savedHash = Equipment-FileHash $restoredProfile
+            $savedTime = [IO.File]::GetLastWriteTimeUtc($restoredProfile)
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Restored favorite deletion preview did not close' }
+
+            $app = Start-Preview 'market-favorites-delete-restored-cold.log' $recovery
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Official marketplace'
+            Expect-RestoredGlobalFolder
+            Expect-Text 'This favorite folder is empty.'
+            Expect-DeletedFavoriteAbsent 'Verified global item'
+            Press 'China realm'
+            Press 'Equipment library'
+            Expect-Text 'Legacy verified item'
+            Press 'Open favorite folder: China collection'
+            Press 'Open favorite folder: China rings'
+            Expect-Text 'Verified cn item'
+            Press 'Build workspace'
+            Press ('Export backup' + [char]0x2026)
+            Dialog-Path (Join-Path $tmp 'market-favorite-delete-recovered.spoe-backup')
+            Expect-Text 'Backup saved.'
+            if ((Equipment-FileHash $restoredProfile) -ne $savedHash -or [IO.File]::GetLastWriteTimeUtc($restoredProfile) -ne $savedTime) {
+                throw 'Cold browsing or re-export rewrote the profile'
+            }
+            & node --import tsx native/nsh-preview/smoke-fixtures.ts market-favorite-delete-verify $tmp
+            if ($LASTEXITCODE) { throw 'The backup retained the deleted favorite or changed other contents' }
+            Write-Output 'PASS Windows native favorite deletion: legacy and restored entries stayed deleted after cold start; folders and other-realm counterparts remained.'
+        }
+        if ($MarketTestPhase -eq 'live-rate-status') {
+            $modePath = Join-Path $tmp 'live-fetch-mode.txt'
+            $rateLimited = 'The marketplace limited this connection. Live stopped.'
+            $cases = [ordered]@{ 'search-429' = 'Search HTTP 429'; '429' = 'Fetch HTTP 429'; 'ws-1013' = 'WebSocket 1013' }
+            $rateStatuses = @{
+                'Search HTTP 429' = @{ source = 'search'; code = 429 }
+                'Fetch HTTP 429' = @{ source = 'fetch'; code = 429 }
+                'WebSocket 1013' = @{ source = 'websocket'; code = 1013 }
+            }
+            $recorded = [Collections.Generic.List[object]]::new()
+            function Read-LiveRateStatus {
+                foreach ($label in $cases.Values) {
+                    $element = Find-Name $label
+                    if ($element) { $element.Current.Name }
+                }
+            }
+            Press 'Live monitoring'
+            Press 'Use saved search for Live target'
+            Expect-Text 'Live target paused'
+            foreach ($mode in $cases.Keys) {
+                [IO.File]::WriteAllText($modePath, $mode)
+                Press 'Start Live'
+                Expect-Text $rateLimited
+                $observed = @(Wait-For "status-only Live classification for $($cases[$mode])" { Read-LiveRateStatus } 6)
+                if ($observed.Count -ne 1 -or $observed[0] -cne $cases[$mode]) { throw 'Native Live rate-limit source or code did not match the fixture' }
+                $recorded.Add($rateStatuses[$observed[0]])
+                Start-Sleep -Milliseconds 2500
+                Expect-Text $rateLimited
+                $stopped = @(Read-LiveRateStatus)
+                if ($stopped.Count -ne 1 -or $stopped[0] -cne $observed[0] -or !(Find-Name 'Start Live').Current.IsEnabled -or (Find-Name 'Stop Live').Current.IsEnabled) {
+                    throw 'Terminal Live status changed before an explicit restart'
+                }
+                Write-Output "PASS native status-only observation: $($observed[0]); Live stopped"
+            }
+            [IO.File]::WriteAllText($modePath, 'rate-resume')
+            Press 'Start Live'
+            Expect-Text 'Live monitoring active'
+            Expect-Text 'Verified new listings: 1'
+            if (Read-LiveRateStatus) { throw 'A successful manual restart retained a previous rate-limit code' }
+            Press 'Stop Live'
+            Expect-Text 'Live target paused'
+            Expect-MarketRequest 'rate-resume-live-closed-1'
+            ConvertTo-Json -InputObject $recorded.ToArray() -Depth 3 | Set-Content -LiteralPath (Join-Path $tmp 'live-rate-status-native.json') -Encoding UTF8
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Live rate status preview did not close normally' }
+            Write-Output 'PASS manual Live restart after the loopback limit verified a listing and cleared the previous code.'
+            return
+        }
+        if ($MarketTestPhase -eq 'live-fetch-recovery') {
+            $modePath = Join-Path $tmp 'live-fetch-mode.txt'
+            [IO.File]::WriteAllText($modePath, 'recover')
+            Press 'Live monitoring'
+            if (Find-Name 'No Live target in this realm.') { Press 'Use saved search for Live target' }
+            Expect-Text 'Live target paused'
+            Press 'Start Live'
+            Expect-Text 'Live monitoring active'
+            Expect-Text 'Verified new listings: 1'
+            [IO.File]::WriteAllText((Join-Path $tmp 'live-fetch-start-interrupted-batch.ok'), '')
+            Expect-MarketRequest 'recover-live-response-in-flight'
+            Expect-Text 'Live monitoring active'
+            Expect-Text 'Verified new listings: 1'
+            [IO.File]::WriteAllText((Join-Path $tmp 'live-fetch-cut-in-flight.ok'), '')
+            $fetchFailed = 'Could not verify new listings. Live stopped.'
+            $waitingToReconnect = 'Waiting to reconnect Live' + [char]0x2026
+            [void](Wait-For 'backoff after the in-flight Fetch disconnect' {
+                if (Find-Name $fetchFailed) { throw 'The interrupted Fetch stopped Live instead of entering backoff' }
+                Find-Name $waitingToReconnect
+            })
+            Expect-MarketRequest 'recover-live-closed-1'
+            Expect-MarketRequest 'recover-live-backoff'
+            Expect-MarketRequest 'recover-live-recovered-fetch'
+            Expect-Text 'Live monitoring active'
+            Expect-Text 'Verified new listings: 3'
+            $price = ' ' + [char]0x00B7 + ' 17 exalted'
+            Expect-Text ('Verified before the Fetch disconnect' + $price)
+            Expect-Text ('Verified after re-delivery' + $price)
+            Expect-Text ('Verified after Live reconnect' + $price)
+            Press 'Stop Live'
+            Expect-Text 'Live target paused'
+            Expect-MarketRequest 'recover-live-closed-2'
+            $terminal = [ordered]@{
+                '401' = 'Sign in to this realm before starting Live.'
+                '403' = 'Sign in to this realm before starting Live.'
+                '429' = 'The marketplace limited this connection. Live stopped.'
+                'malformed' = $fetchFailed
+                'redirect' = $fetchFailed
+            }
+            foreach ($mode in $terminal.Keys) {
+                [IO.File]::WriteAllText($modePath, $mode)
+                Press 'Start Live'
+                Expect-MarketRequest "$mode-live-terminal-fetch"
+                Expect-Text $terminal[$mode]
+                Expect-MarketRequest "$mode-live-closed-1"
+                Start-Sleep -Milliseconds 2500  # A mistakenly armed initial retry would have fired.
+                Expect-Text $terminal[$mode]
+                if ((Find-Name 'Stop Live').Current.IsEnabled) { throw "Live remained active after $mode Fetch" }
+            }
+            $null = $app.Handle
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Fetch recovery preview did not close normally' }
+            Write-Output 'PASS Windows native Live Fetch: body interrupted in flight, backed off, reconnected and verified new listings; 401, 403, 429, malformed JSON and redirects stayed terminal.'
+            return
+        }
         if ($MarketTestPhase -eq 'live') {
             $opportunityTitle = 'SuperPoE2 ' + [char]0x00B7 + ' Market Opportunities'
             $previewPid = New-Object System.Windows.Automation.PropertyCondition($pidProperty, $app.Id)
@@ -1823,15 +5000,17 @@ try {
             Write-Output 'PASS Windows opportunity float: one native topmost HWND, four unique verified listings across both realms, no late Fetch or reopen after stop.'
             return
         }
-        Test-MarketSearch 'global'
-        if ($MarketTestPhase -eq 'restart') { Test-PriceCheck 'global' }
-        Press 'China realm'
-        Expect-MarketRequest 'cn'
-        if ($MarketTestPhase -eq 'restart') {
-            Test-PriceCheck 'cn'
-            Press 'Close listing panel'
+        if ($MarketTestPhase -notin 'favorites-folder-backup', 'favorites-delete') {
+            Test-MarketSearch 'global'
+            if ($MarketTestPhase -eq 'restart') { Test-PriceCheck 'global' }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            if ($MarketTestPhase -eq 'restart') {
+                Test-PriceCheck 'cn'
+                Press 'Close listing panel'
+            }
+            Test-MarketSearch 'cn'
         }
-        Test-MarketSearch 'cn'
         if ($MarketTestPhase -eq 'clear') {
             Press ('Clear this realm' + [char]0x2026)
             Press 'Cancel realm clear'
@@ -1858,7 +5037,12 @@ try {
         $standard = $monitors | Where-Object Scale -eq 100 | Select-Object -First 1
         $high = $monitors | Where-Object { $_.Scale -gt 100 -and $_.Scale -le 200 } | Sort-Object Scale -Descending | Select-Object -First 1
         if (!$standard -or !$high) { throw 'Tree DPI smoke requires separate displays at 100% and 125-200% scaling' }
-        if ($TreeDpiWebViewInput) { Write-Output 'Input path: WebView2 test dispatcher (physical client pixels mapped using the controller scale).' }
+        if ($TreeDpiWebViewInput) {
+            Write-Output 'Input path: WebView2 test dispatcher (physical client pixels mapped using the controller scale).'
+        } else {
+            $treeDpiCursor = [TreeDpiSmoke]::CursorPosition()
+            Write-Output 'Input path: Windows desktop cursor and SendInput.'
+        }
         & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-radius $tmp
         if ($LASTEXITCODE -ne 0) { throw 'Could not prepare Stormweaver DPI fixture' }
         $previousDiagnostics = $env:SUPERPOE_NSH_TREE_DPI_SMOKE
@@ -1867,6 +5051,12 @@ try {
         finally { $env:SUPERPOE_NSH_TREE_DPI_SMOKE = $previousDiagnostics }
         $window = Find-Window $app
         $hwnd = $window.Current.NativeWindowHandle
+        # Launch may start on the high-DPI primary monitor. Let that transition
+        # settle before sizing the 100% starting window in physical pixels.
+        [TreeDpiSmoke]::Move($hwnd, $standard, $false)
+        [void](Wait-For 'preview on the 100% starting display' {
+            [TreeDpiSmoke]::MonitorFromWindow($hwnd, 0) -eq $standard.Handle -and [TreeDpiSmoke]::GetDpiForWindow($hwnd) -eq 96
+        })
         [TreeDpiSmoke]::Move($hwnd, $standard, $true)
         Press 'English'
         Open-SpoeFile (Join-Path $tmp 'radius.spoe')
@@ -1876,6 +5066,13 @@ try {
         Press 'Radius options'
         Press 'Small'
         Expect-Text 'Pixi radius: 0.00 / 1200.00'
+        if (!$TreeDpiWebViewInput -and [PreviewSmokeWin32]::GetForegroundWindow() -ne $hwnd) {
+            [void][PreviewSmokeWin32]::SetForegroundWindow($hwnd)
+            if ([PreviewSmokeWin32]::GetForegroundWindow() -ne $hwnd) {
+                [TreeDpiSmoke]::ClickToActivate($hwnd, (Find-TreeRenderer))
+            }
+            [void](Wait-For 'preview foreground for desktop tree input' { [PreviewSmokeWin32]::GetForegroundWindow() -eq $hwnd })
+        }
         $view = Test-TreeMonitor $standard
         Test-TreePointer $view '21984'
         Test-TreeModal
@@ -2173,5 +5370,6 @@ try {
     throw
 } finally {
     if ($app -and !$app.HasExited) { Stop-Process -Id $app.Id }
+    if ($null -ne $treeDpiCursor) { [TreeDpiSmoke]::RestoreCursor($treeDpiCursor) }
     Pop-Location
 }

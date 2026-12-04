@@ -4,12 +4,16 @@ import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 
 export interface LiveListing { id: string; name: string; amount: number; currency: string }
+type RateLimitStatus = { source: 'search' | 'fetch'; code: 429 } | { source: 'websocket'; code: 1013 }
 export interface LiveState {
   realm: MarketRealm
   phase: string
+  rateLimit?: RateLimitStatus | null
   league: string | null
   rows: LiveListing[]
 }
+
+const rateLimitSources = { search: 'Search HTTP', fetch: 'Fetch HTTP', websocket: 'WebSocket' }
 
 function liveLabel(phase: string | undefined, t: Translate): string {
   switch (phase) {
@@ -36,6 +40,10 @@ export function liveActive(state: LiveState | null | undefined): boolean {
 export function MarketLivePanel(props: { t: Translate; state: LiveState | null; unavailable: boolean; command: (name: string) => void }) {
   const { t } = props
   const active = () => liveActive(props.state)
+  const rateLimitLabel = () => {
+    const rateLimit = props.state?.rateLimit
+    return rateLimit ? `${rateLimitSources[rateLimit.source]} ${rateLimit.code}` : ''
+  }
   return <View style={{ gap: 5 }}>
     <View style={row}>
       <Action label={t('Use saved search for Live target', '用已保存搜索创建购买目标', '用已儲存搜尋建立購買目標', '저장한 검색으로 구매 목표 만들기')}
@@ -47,6 +55,7 @@ export function MarketLivePanel(props: { t: Translate; state: LiveState | null; 
       <Caption value={props.state?.league ?? ''} />
     </View>
     <Caption value={liveLabel(props.state?.phase, t)} />
+    <If when={rateLimitLabel()}><Caption value={rateLimitLabel()} /></If>
     <If when={!!props.state?.rows.length}>
       <Caption value={t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + props.state?.rows.length} />
       <List each={props.state?.rows ?? []} keyExtractor={(item: LiveListing) => item.id} estimatedItemSize={23} style={{ height: 74 }}>

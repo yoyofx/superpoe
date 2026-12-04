@@ -64,29 +64,33 @@
   }
 
   function schedule() {
-    if (closed || fetching || fetchAt || (!tokens.size && !ids.size)) return
+    if (phase !== 'connected' || fetching || fetchAt || (!tokens.size && !ids.size)) return
     fetchAt = Math.max(performance.now() + 250, nextFetch)
   }
 
-  const request = (...args) => createRequest(input.origin, abort.signal)(...args)
+  const request = (...args) => createRequest(input.origin, abort.signal, { distinguishTransportFailures: true })(...args)
   let queryId
   async function fetchBatch() {
+    const connection = socket
     const token = tokens.values().next().value
     const batch = token ? [] : [...ids].slice(0, 10)
-    if (token) {
-      tokens.delete(token)
-      remember(seenTokens, token)
-    }
-    for (const id of batch) {
-      ids.delete(id)
-      remember(seenIds, id)
-    }
+    if (token) tokens.delete(token)
+    for (const id of batch) ids.delete(id)
     fetching = true
     try {
       const params = new URLSearchParams({ query: queryId, realm: 'poe2' })
       const reply = await request(input.fetchPrefix + (token || batch.join(',')) + '?' + params, undefined, 1_000_000)
       if (closed || !matchesPage()) return
       if (!Array.isArray(reply?.result) || reply.result.length > 100) return end('fetch-failed')
+      // Consume only completed batches so a new Live push can re-deliver an interrupted one.
+      if (token) {
+        tokens.delete(token)
+        remember(seenTokens, token)
+      }
+      for (const id of batch) {
+        ids.delete(id)
+        remember(seenIds, id)
+      }
       const counts = new Map()
       for (const row of reply.result) if (validId(row?.id)) counts.set(row.id, (counts.get(row.id) || 0) + 1)
       for (const row of reply.result) {
@@ -103,7 +107,13 @@
         if (rows.size > 20) rows.delete(rows.keys().next().value)
       }
     } catch (error) {
-      end(httpStopPhase(error) || 'fetch-failed')
+      if (closed || !matchesPage()) return
+      if (error?.transport) {
+        // A WebSocket close may already have scheduled the retry or established a new connection.
+        if (socket === connection) retry()
+      } else {
+        end(httpStopPhase(error, 'fetch') || 'fetch-failed')
+      }
     } finally {
       fetching = false
       nextFetch = performance.now() + 1000
@@ -115,7 +125,7 @@
     if (closed) return
     const now = performance.now()
     if (connectedAt && now - connectedAt >= 30000) failures = 0
-    connectedAt = handshakeAt = 0
+    connectedAt = handshakeAt = fetchAt = 0
     const old = socket
     socket = undefined
     if (old && old.readyState < WebSocket.CLOSING) old.close(1000, 'retry')
@@ -125,9 +135,9 @@
     phase = 'reconnecting'
   }
 
-  function httpStopPhase(error) {
+  function httpStopPhase(error, source) {
     if (error?.status === 401 || error?.status === 403) return 'auth-required'
-    if (error?.status === 429) return 'rate-limited'
+    if (error?.status === 429) return `rate-limited-${source}`
     if (error?.status >= 400 && error.status < 500) return 'invalid-search'
   }
 
@@ -173,12 +183,12 @@
       connection.addEventListener('close', ({ code }) => {
         if (closed || socket !== connection) return
         if (code === 4001 || code === 4401) end('auth-required')
-        else if (code === 1013) end('rate-limited')
+        else if (code === 1013) end('rate-limited-websocket')
         else if (code === 1008 || code === 4004) end('invalid-search')
         else retry()
       })
     } catch (error) {
-      const terminal = httpStopPhase(error)
+      const terminal = httpStopPhase(error, 'search')
       if (terminal) end(terminal)
       else retry()
     }

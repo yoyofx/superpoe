@@ -1,4 +1,4 @@
-import { cleanup, effect, host, signal, Text, View } from 'nsh'
+import { cleanup, effect, host, List, Scroll, signal, Text, View } from 'nsh'
 import { currentWindow, Window } from 'nsh/desktop'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
@@ -48,6 +48,16 @@ interface MapSnapshot {
 function formatElapsed(seconds: number) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map((part) => String(part).padStart(2, '0')).join(':')
+}
+
+function campaignChapters(t: Translate) {
+  return [
+    () => t('Act 1', '第一章', '第一章', '1장'),
+    () => t('Act 2', '第二章', '第二章', '2장'),
+    () => t('Act 3', '第三章', '第三章', '3장'),
+    () => t('Act 4', '第四章', '第四章', '4장'),
+    () => t('Interlude', '幕间', '幕間', '막간'),
+  ]
 }
 
 function MapTimer(props: { t: Translate }) {
@@ -129,7 +139,7 @@ interface CampaignSnapshot {
   error: string | null
 }
 
-function CampaignTimer(props: { t: Translate }) {
+function CampaignTimer(props: { t: Translate; openHistory: () => void }) {
   const { t } = props
   const snapshot = signal<CampaignSnapshot | null>(null)
   const busy = signal(false)
@@ -170,13 +180,7 @@ function CampaignTimer(props: { t: Translate }) {
   })
   void refresh()
 
-  const chapters = [
-    () => t('Act 1', '第一章', '第一章', '1장'),
-    () => t('Act 2', '第二章', '第二章', '2장'),
-    () => t('Act 3', '第三章', '第三章', '3장'),
-    () => t('Act 4', '第四章', '第四章', '4장'),
-    () => t('Interlude', '幕间', '幕間', '막간'),
-  ]
+  const chapters = campaignChapters(t)
   const phase = () => snapshot()?.phase
   const activeRun = () => phase() === 'running' || phase() === 'paused'
   const phaseLabel = () => {
@@ -214,8 +218,105 @@ function CampaignTimer(props: { t: Translate }) {
         <Action label={t('Reset campaign', '重置开荒', '重置開荒', '캠페인 초기화')} disabled={busy()} onPress={() => void act('reset')} />
       </If>
     </View>
-    <ChooseClientLog t={t} />
+    <View style={row}>
+      <ChooseClientLog t={t} />
+      <Action label={t('Campaign history', '开荒历史', '開荒歷史', '캠페인 기록')} disabled={busy()} onPress={props.openHistory} />
+    </View>
     <If when={error() || snapshot()?.error}><Caption value={error() || snapshot()?.error || ''} /></If>
+  </View>
+}
+
+interface ImportedRun {
+  id: number
+  status: 'completed' | 'paused' | 'running'
+  totalElapsedMs: number
+  segments: Array<number | null>
+}
+
+function preciseElapsed(ms: number) {
+  return `${formatElapsed(Math.floor(ms / 1000))}.${String(ms % 1000).padStart(3, '0')}`
+}
+
+function CampaignHistory(props: { t: Translate; back: () => void }) {
+  const { t } = props
+  const runs = signal<ImportedRun[]>([])
+  const selectedId = signal<number | null>(null)
+  const loading = signal(true)
+  const confirming = signal(false)
+  const notice = signal('')
+  const chapters = campaignChapters(t)
+  const selected = () => runs().find(run => run.id === selectedId())
+  let active = true
+  cleanup(() => { active = false })
+
+  async function getHistory(importing: boolean) {
+    try {
+      const entries = importing
+        ? await host.call('campaignHistory.import', null, { timeout: 0 }) as ImportedRun[] | null
+        : await host.call('campaignHistory.read') as ImportedRun[]
+      if (!active || !entries) return
+      runs.set(entries)
+      selectedId.set(entries[0]?.id ?? null)
+      if (importing) notice.set(t('Campaign history imported.', '开荒历史已导入。', '開荒歷史已匯入。', '캠페인 기록을 가져왔습니다.'))
+    } catch (error) {
+      if (active) notice.set(t('Campaign history: ', '开荒历史：', '開荒歷史：', '캠페인 기록: ') + (error instanceof Error ? error.message : String(error)))
+    } finally {
+      if (active) loading.set(false)
+    }
+  }
+  void getHistory(false)
+
+  function importHistory() {
+    confirming.set(false)
+    loading.set(true)
+    notice.set('')
+    void getHistory(true)
+  }
+
+  function statusLabel() {
+    switch (selected()?.status) {
+      case 'completed': return t('Completed', '已完成', '已完成', '완료')
+      case 'paused': return t('Paused', '已暂停', '已暫停', '일시 정지')
+      case 'running': return t('Running at last checkpoint', '检查点时仍在计时', '檢查點時仍在計時', '마지막 저장 시 진행 중')
+      default: return ''
+    }
+  }
+
+  return <View style={{ flex: 1, gap: 6, padding: 8, backgroundColor: '#101822' }}>
+    <View style={row}>
+      <Action label={t('Back to timer', '返回计时', '返回計時', '타이머로 돌아가기')} disabled={loading()} onPress={props.back} />
+      <Action label={t('Import campaign.sqlite…', '导入 campaign.sqlite…', '匯入 campaign.sqlite…', 'campaign.sqlite 가져오기…')}
+        disabled={loading() || confirming()} onPress={() => confirming.set(true)} />
+    </View>
+    <If when={notice()}><Caption value={notice()} /></If>
+    <If when={confirming()} else={<>
+      <If when={!runs().length && !loading()}>
+        <Caption value={t('No imported campaign history.', '没有已导入的开荒历史。', '沒有已匯入的開荒歷史。', '가져온 캠페인 기록이 없습니다.')} />
+      </If>
+      <If when={runs().length > 0}>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}>
+          <List each={runs()} keyExtractor={(run: ImportedRun) => String(run.id)} estimatedItemSize={36} style={{ width: 106 }}>
+            {(run: () => ImportedRun) => <View style={{ paddingBottom: 4 }}>
+              <Action label={`${t('Run', '轮次', '輪次', '기록')} #${run().id}`} selected={run().id === selectedId()}
+                onPress={() => selectedId.set(run().id)} />
+            </View>}
+          </List>
+          <Scroll style={{ flex: 1, minWidth: 0 }} contentStyle={{ gap: 3 }}>
+            <If when={selected()}>
+              <Text style={{ fontSize: 16, color: '#f0f5ff', fontWeight: '700' }}>{statusLabel()}</Text>
+              <Caption value={`${t('Total', '总耗时', '總耗時', '전체 시간')}: ${preciseElapsed(selected()!.totalElapsedMs)}`} />
+              {chapters.map((name, index) => <Caption value={name() + ': ' + (selected()!.segments[index] == null ? '—' : preciseElapsed(selected()!.segments[index]!))} />)}
+            </If>
+          </Scroll>
+        </View>
+      </If>
+    </>}>
+      <Caption value={t('Close Electron before selecting the database. This replaces the imported history.', '请先关闭 Electron。导入会替换已导入的历史。', '請先關閉 Electron。匯入會取代已匯入的歷史。', '먼저 Electron을 닫으세요. 가져온 기록을 교체합니다.')} />
+      <View style={row}>
+        <Action label={t('Confirm history import', '确认导入开荒历史', '確認匯入開荒歷史', '캠페인 기록 가져오기 확인')} onPress={importHistory} />
+        <Action label={t('Cancel', '取消', '取消', '취소')} onPress={() => confirming.set(false)} />
+      </View>
+    </If>
   </View>
 }
 
@@ -228,11 +329,18 @@ function timerTitle(t: Translate, mode: TimerMode) {
 
 function TimerWindow(props: { t: Translate; mode: () => TimerMode }) {
   const win = currentWindow()
-  effect(() => win.set({ title: timerTitle(props.t, props.mode()) }))
+  const history = signal(false)
+  effect(() => {
+    const mode = props.mode()
+    win.set({ title: timerTitle(props.t, mode) })
+    if (mode !== 'campaign') history.set(false)
+  })
   return <If when={props.mode() === 'campaign'} else={
     <If when={props.mode() === 'map'} else={<SystemClock t={props.t} />}><MapTimer t={props.t} /></If>
   }>
-    <CampaignTimer t={props.t} />
+    <If when={history()} else={<CampaignTimer t={props.t} openHistory={() => history.set(true)} />}>
+      <CampaignHistory t={props.t} back={() => history.set(false)} />
+    </If>
   </If>
 }
 

@@ -1,10 +1,13 @@
-import { effect, signal, Text, View } from 'nsh'
+import { effect, signal, Text, View, type ViewRef } from 'nsh'
 import { Button, Input } from 'nsh/base'
 
 export const row = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as const
 
-export function Action(props: { label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
-  return <Button accessibilityLabel={props.accessibilityLabel ?? props.label} onPress={props.onPress} disabled={props.disabled}
+export function Action(props: {
+  label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; selected?: boolean;
+  buttonRef?: (button: ViewRef) => void;
+}) {
+  return <Button ref={props.buttonRef} accessibilityLabel={props.accessibilityLabel ?? props.label} onPress={props.onPress} disabled={props.disabled}
     style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 5,
       backgroundColor: props.selected ? '#185488' : '#263b52', opacity: props.disabled ? 0.45 : 1 }}>
     <Text style={{ color: '#ffffff', fontSize: 14 }}>{props.label}</Text>

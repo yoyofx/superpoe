@@ -20,9 +20,19 @@ impl Delegate {
     fn emit_live(&self) {
         let state = self.ivars();
         let live = state.live.borrow();
-        state.context.emit("liveState", json!({"realm":state.realm.profile(),
-            "phase":live.phase.unwrap_or(if live.target.is_some() { "paused" } else { "no-target" }),
-            "league":live.target.as_ref().map(|target| &target.league), "rows":live.rows}));
+        let phase = live.phase.unwrap_or(if live.target.is_some() {
+            "paused"
+        } else {
+            "no-target"
+        });
+        let (phase, rate_limit) = market_live::reported_status(phase);
+        state.context.emit(
+            "liveState",
+            json!({
+                "realm": state.realm.profile(), "phase": phase, "rateLimit": rate_limit,
+                "league": live.target.as_ref().map(|target| &target.league), "rows": live.rows,
+            }),
+        );
     }
 
     pub(super) fn read_live(&self) {

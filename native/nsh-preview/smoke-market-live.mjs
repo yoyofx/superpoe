@@ -19,6 +19,7 @@ for (const [realm, host, other] of [
   const sockets = []
   let holdSearch = false
   let pendingSearch
+  let failInterruptedFetch
   const location = new URL(input.pagePath, 'https://' + other)
   const window = new EventTarget()
   class Socket extends EventTarget {
@@ -39,7 +40,7 @@ for (const [realm, host, other] of [
   const fetch = async (url, init) => {
     assert.equal(url.origin, origin)
     assert.equal(init.credentials, 'same-origin')
-    assert.equal(init.redirect, 'error')
+    assert.equal(init.redirect, 'manual')
     requests.push(url.pathname)
     let payload
     if (init.method === 'POST') {
@@ -52,8 +53,17 @@ for (const [realm, host, other] of [
       payload = { id: 'verified-query', result: [] }
     } else {
       assert.equal(url.searchParams.get('query'), 'verified-query')
-      assert.equal(url.pathname, input.fetchPrefix + 'listing-1,other-league')
-      payload = { result: [listing('listing-1', 'Fixture'), listing('other-league', 'Wrong'), listing('unrequested', 'Fixture')] }
+      assert.ok(url.pathname.startsWith(input.fetchPrefix))
+      const ids = url.pathname.slice(input.fetchPrefix.length)
+      if (ids === 'interrupted-listing') {
+        return new Promise((_, reject) => { failInterruptedFetch = reject })
+      }
+      if (ids === 'interrupted-listing,recovered-listing') {
+        payload = { result: [listing('interrupted-listing', 'Fixture'), listing('recovered-listing', 'Fixture')] }
+      } else {
+        assert.equal(url.pathname, input.fetchPrefix + 'listing-1,other-league')
+        payload = { result: [listing('listing-1', 'Fixture'), listing('other-league', 'Wrong'), listing('unrequested', 'Fixture')] }
+      }
     }
     return new Response(JSON.stringify(payload), { headers: { 'content-type': 'application/json' } })
   }
@@ -115,4 +125,29 @@ for (const [realm, host, other] of [
   assert.equal(sockets[2].readyState, 3)
   assert.equal(snapshot().phase, 'paused')
   console.log('PASS offline Live: foreign realm, Search → Live → Fetch, reconnect, stop and page hide:', realm)
+
+  assert.equal(start(), true)
+  await settle()
+  const original = sockets.at(-1)
+  original.message({ auth: true, new: ['interrupted-listing'] })
+  now += 250
+  snapshot()
+  assert.equal(typeof failInterruptedFetch, 'function')
+  original.close(1006)
+  assert.equal(snapshot().phase, 'reconnecting')
+  now += 1000
+  snapshot()
+  const replacement = sockets.at(-1)
+  assert.notEqual(replacement, original)
+  replacement.message({ auth: true, new: ['interrupted-listing', 'recovered-listing'] })
+  failInterruptedFetch(new TypeError('Fixture transport was interrupted'))
+  await settle()
+  assert.equal(snapshot().phase, 'connected')
+  now += 1000
+  snapshot()
+  await settle()
+  assert.deepEqual(snapshot().rows.map(row => row.id), ['recovered-listing', 'interrupted-listing'])
+  assert.equal(sockets.at(-1), replacement)
+  globals.superpoeLiveSession.stop()
+  console.log('PASS offline Live: late failure from the old connection keeps the reauthenticated socket and verifies re-delivered listings:', realm)
 }

@@ -12,7 +12,13 @@ public static class TreeDpiSmoke {
         public int Width { get { return Right - Left; } }
         public int Height { get { return Bottom - Top; } }
     }
-    [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] struct MouseInput {
+        public int X, Y;
+        public uint Data, Flags, Time;
+        public UIntPtr ExtraInfo;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public MouseInput Mouse; }
     public class Monitor { public IntPtr Handle; public Rect Bounds; public int Scale; }
     delegate bool MonitorCallback(IntPtr handle, IntPtr dc, ref Rect bounds, IntPtr data);
     delegate bool ChildCallback(IntPtr hwnd, IntPtr data);
@@ -25,9 +31,16 @@ public static class TreeDpiSmoke {
     [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr hwnd, ChildCallback callback, IntPtr data);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder buffer, int size);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool IsChild(IntPtr parent, IntPtr child);
     [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int metric);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32.dll", SetLastError=true)] static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll", SetLastError=true)] static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
+    [DllImport("user32.dll", SetLastError=true)] static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll", SetLastError=true)] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint count, Input[] inputs, int size);
     [DllImport("user32.dll", SetLastError=true)] static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);
 
     static IntPtr PerMonitor() { return SetThreadDpiAwarenessContext(new IntPtr(-4)); }
@@ -86,38 +99,78 @@ public static class TreeDpiSmoke {
         if (surface == IntPtr.Zero) throw new Exception("Could not find the NSH WebView2 host window");
         Mouse(surface, 0x8053, command, center ? Coordinates(rect.Width / 2, rect.Height / 2) : Coordinates(1, 1));
     }
-    public static void Hover(IntPtr hwnd, bool center) {
-        var rect = Client(hwnd);
-        Mouse(hwnd, 0x0200, 0, center ? Coordinates(rect.Width / 2, rect.Height / 2) : Coordinates(1, 1));
+    public static Point CursorPosition() {
+        var previous = PerMonitor();
+        try { Point point; if (!GetCursorPos(out point)) throw new Win32Exception(); return point; }
+        finally { SetThreadDpiAwarenessContext(previous); }
     }
-    public static void ClickCenter(IntPtr hwnd) {
-        var rect = Client(hwnd);
-        var center = Coordinates(rect.Width / 2, rect.Height / 2);
-        Mouse(hwnd, 0x0201, 1, center);
-        Mouse(hwnd, 0x0202, 0, center);
+    public static void RestoreCursor(Point point) {
+        var previous = PerMonitor();
+        try { SetCursorPos(point.X, point.Y); }
+        finally { SetThreadDpiAwarenessContext(previous); }
     }
-    public static void ZoomCenter(IntPtr hwnd) {
+    static Input MouseEvent(uint flags, uint data = 0) {
+        return new Input { Mouse = new MouseInput { Flags = flags, Data = data } };
+    }
+    static int AbsoluteCoordinate(int point, int origin, int extent) {
+        return (int)(((point - (long)origin) * 65536 + extent - 1) / extent);
+    }
+    static Input MoveEvent(Point point) {
+        const uint AbsoluteVirtualDesktopMove = 0x0001 | 0x2000 | 0x4000 | 0x8000;
+        return new Input { Mouse = new MouseInput {
+            X = AbsoluteCoordinate(point.X, GetSystemMetrics(76), GetSystemMetrics(78)),
+            Y = AbsoluteCoordinate(point.Y, GetSystemMetrics(77), GetSystemMetrics(79)),
+            Flags = AbsoluteVirtualDesktopMove,
+        } };
+    }
+    public static void ClickToActivate(IntPtr main, IntPtr renderer) {
+        DesktopInput(main, renderer, 2, true, true);
+    }
+    public static void DesktopInput(IntPtr main, IntPtr renderer, int command, bool center) {
+        DesktopInput(main, renderer, command, center, false);
+    }
+    static void DesktopInput(IntPtr main, IntPtr renderer, int command, bool center, bool activate) {
         var previous = PerMonitor();
         try {
             Rect rect;
-            if (!GetClientRect(hwnd, out rect)) throw new Win32Exception();
-            var center = new Point { X = rect.Width / 2, Y = rect.Height / 2 };
-            if (!ClientToScreen(hwnd, ref center)) throw new Win32Exception();
-            Mouse(hwnd, 0x020a, 120 << 16, Coordinates(center.X, center.Y));
+            if (!GetClientRect(renderer, out rect)) throw new Win32Exception();
+            var point = new Point { X = center ? rect.Width / 2 : 1, Y = center ? rect.Height / 2 : 1 };
+            if (!ClientToScreen(renderer, ref point)) throw new Win32Exception();
+            var surface = Surface(renderer);
+            var hit = WindowFromPoint(point);
+            if (surface == IntPtr.Zero || (hit != surface && !IsChild(surface, hit)))
+                throw new InvalidOperationException("The test tree is obstructed at the target screen point");
+            if (!activate && GetForegroundWindow() != main)
+                throw new InvalidOperationException("The preview must stay in the foreground for desktop input");
+            // A single input batch keeps the screen move and click or wheel together.
+            var move = MoveEvent(point);
+            Input[] input;
+            switch (command) {
+                case 1: input = new[] { move }; break;
+                case 2: input = new[] { move, MouseEvent(0x0002), MouseEvent(0x0004) }; break;
+                case 3: input = new[] { move, MouseEvent(0x0800, 120) }; break;
+                default: throw new ArgumentOutOfRangeException("command");
+            }
+            if (SendInput((uint)input.Length, input, Marshal.SizeOf(typeof(Input))) != input.Length)
+                throw new Win32Exception();
         } finally { SetThreadDpiAwarenessContext(previous); }
     }
 }
 '@
 
-function Last-TreeDiagnostic($Tag) {
-    $line = Get-Content (Join-Path $tmp 'tree-dpi.log') | Where-Object {
+function Tree-DiagnosticLines($Tag) {
+    Get-Content (Join-Path $tmp 'tree-dpi.log') | Where-Object {
         $_.StartsWith("NSH tree $Tag ") -and $_.EndsWith('}')
-    } | Select-Object -Last 1
+    }
+}
+
+function Last-TreeDiagnostic($Tag) {
+    $line = Tree-DiagnosticLines $Tag | Select-Object -Last 1
     if ($line) { return $line.Substring("NSH tree $Tag ".Length) | ConvertFrom-Json }
 }
 
 function Count-TreeSelections {
-    @(Get-Content (Join-Path $tmp 'tree-dpi.log') | Where-Object { $_.StartsWith('NSH tree selection ') -and $_.EndsWith('}') }).Count
+    @(Tree-DiagnosticLines selection).Count
 }
 
 function Find-TreeRenderer {
@@ -150,20 +203,26 @@ function Test-TreeMonitor($Monitor) {
     return $view
 }
 
+function Wait-TreeCenterHit($View, $NodeId, $Description) {
+    $before = @(Tree-DiagnosticLines viewport).Count
+    $client = [TreeDpiSmoke]::Client($View)
+    Send-TreePointer $View 1 $true
+    # Check new events so later cursor motion cannot overwrite a validated hit.
+    Wait-For $Description {
+        foreach ($line in (Tree-DiagnosticLines viewport | Select-Object -Skip $before)) {
+            $item = $line.Substring('NSH tree viewport '.Length) | ConvertFrom-Json
+            if ($item.hoveredNode -ne $NodeId -or $item.pointer.Count -ne 2) { continue }
+            $x = [Math]::Floor($client.Width / 2) / $item.dpr
+            $y = [Math]::Floor($client.Height / 2) / $item.dpr
+            if ([Math]::Abs($item.pointer[0] - $x) -le 1 -and [Math]::Abs($item.pointer[1] - $y) -le 1) { return $item }
+        }
+    }
+}
+
 function Test-TreePointer($View, $NodeId) {
     Send-TreePointer $View 1 $false
     [void](Wait-For 'mouse leaves the test socket' { (Last-TreeDiagnostic viewport).hoveredNode -ne $NodeId })
-    Send-TreePointer $View 1 $true
-    $metric = Wait-For "pointer hits socket $NodeId" {
-        $item = Last-TreeDiagnostic viewport
-        if ($item.hoveredNode -eq $NodeId) { $item }
-    }
-    $client = [TreeDpiSmoke]::Client($View)
-    $x = [Math]::Floor($client.Width / 2) / $metric.dpr
-    $y = [Math]::Floor($client.Height / 2) / $metric.dpr
-    if ($metric.pointer.Count -ne 2 -or [Math]::Abs($metric.pointer[0] - $x) -gt 1 -or [Math]::Abs($metric.pointer[1] - $y) -gt 1) {
-        throw "Pointer CSS coordinates $($metric.pointer -join ', ') did not match client pixels divided by DPR ($x, $y)"
-    }
+    $metric = Wait-TreeCenterHit $View $NodeId "pointer hits socket $NodeId at the expected CSS center"
     $before = Count-TreeSelections
     Send-TreePointer $View 2 $true
     [void](Wait-For 'click selects the socket' {
@@ -176,18 +235,13 @@ function Test-TreePointer($View, $NodeId) {
     }
     Send-TreePointer $View 1 $false
     [void](Wait-For 'mouse leaves the zoomed socket' { (Last-TreeDiagnostic viewport).hoveredNode -ne $NodeId })
-    Send-TreePointer $View 1 $true
-    [void](Wait-For 'cursor-anchored zoom retains socket hit' { (Last-TreeDiagnostic viewport).hoveredNode -eq $NodeId })
-    Write-Output ("Pointer hit and selected socket $NodeId; wheel zoom $($metric.zoom) -> $($changed.zoom) retained the hit.")
+    [void](Wait-TreeCenterHit $View $NodeId 'cursor-anchored zoom retains the centered socket hit')
+    Write-Output ("Pointer hit and selected socket $NodeId at CSS ($($metric.pointer -join ', ')); wheel zoom $($metric.zoom) -> $($changed.zoom) retained the hit.")
 }
 
 function Send-TreePointer($View, [int]$Command, [bool]$Center) {
     if ($TreeDpiWebViewInput) { [TreeDpiSmoke]::TestInput($View, $Command, $Center); return }
-    switch ($Command) {
-        1 { [TreeDpiSmoke]::Hover($View, $Center) }
-        2 { [TreeDpiSmoke]::ClickCenter($View) }
-        3 { [TreeDpiSmoke]::ZoomCenter($View) }
-    }
+    [TreeDpiSmoke]::DesktopInput($hwnd, $View, $Command, $Center)
 }
 
 function Test-TreeModal {

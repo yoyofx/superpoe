@@ -57,6 +57,9 @@ pub fn snapshot(value: &Value) -> (&'static str, Vec<Listing>) {
         Some("invalid-search") => "invalid-search",
         Some("fetch-failed") => "fetch-failed",
         Some("rate-limited") => "rate-limited",
+        Some("rate-limited-search") => "rate-limited-search",
+        Some("rate-limited-fetch") => "rate-limited-fetch",
+        Some("rate-limited-websocket") => "rate-limited-websocket",
         Some("paused") => "paused",
         _ => "connection-failed",
     };
@@ -71,6 +74,22 @@ pub fn snapshot(value: &Value) -> (&'static str, Vec<Listing>) {
         })
         .unwrap_or_default();
     (phase, rows)
+}
+
+#[derive(Serialize)]
+pub struct RateLimitStatus {
+    source: &'static str,
+    code: u16,
+}
+
+pub fn reported_status(phase: &'static str) -> (&'static str, Option<RateLimitStatus>) {
+    let (source, code) = match phase {
+        "rate-limited-search" => ("search", 429),
+        "rate-limited-fetch" => ("fetch", 429),
+        "rate-limited-websocket" => ("websocket", 1013),
+        _ => return (phase, None),
+    };
+    ("rate-limited", Some(RateLimitStatus { source, code }))
 }
 
 pub fn active(phase: &str) -> bool {

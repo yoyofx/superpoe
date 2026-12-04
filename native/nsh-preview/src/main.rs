@@ -10,6 +10,8 @@ mod agent_shortcut;
 
 mod backup;
 #[cfg(windows)]
+mod campaign_history;
+#[cfg(windows)]
 mod campaign_timer;
 #[cfg(windows)]
 mod currency_market;
@@ -54,6 +56,8 @@ mod reference_sites;
 #[cfg(windows)]
 mod report_image;
 mod sidecar;
+#[cfg(windows)]
+mod story_guide;
 #[cfg(feature = "tree")]
 mod tree_bridge;
 #[cfg(all(target_os = "macos", feature = "tree"))]
@@ -219,6 +223,10 @@ fn build_host(
     let export_dialog = import_dialog.clone();
     #[cfg(windows)]
     let report_dialog = import_dialog.clone();
+    #[cfg(windows)]
+    story_guide::register(&host, &profile.root, import_dialog.clone());
+    #[cfg(windows)]
+    campaign_history::register(&host, &profile.root, import_dialog.clone());
     #[cfg(feature = "market")]
     local_equipment::register(&host, profile.clone(), repo.clone(), runtime.clone());
     #[cfg(feature = "market")]
@@ -515,7 +523,12 @@ fn build_host(
         "mapTimer.pick".into(),
         "campaignTimer.read".into(),
         "campaignTimer.action".into(),
+        "campaignHistory.read".into(),
+        "campaignHistory.import".into(),
         "currencyMarket.read".into(),
+        "storyGuide.read".into(),
+        "storyGuide.import".into(),
+        "storyGuide.map".into(),
     ]);
     capabilities
         .host

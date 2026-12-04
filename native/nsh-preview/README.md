@@ -30,17 +30,55 @@ Smoke 使用临时 APPDATA、Stormweaver fixture、真实 NSH 窗口和 Windows 
 - 粘贴 PoB Code 或通过系统文件选择器打开 `.spoe`；保存构筑更新预览库，导出则写可交给 Electron 打开的 `.spoe` 副本。导入文件先走共享的 schema 和散列校验；已有同 ID 构筑时导入为新条目。
 - 切换构筑或退出时可保存、放弃或取消。计算错误仅影响当前结果；可以继续编辑、保存，并从界面重启计算。
 
+## 用户剧情资源（阶段 4，Windows）
+
+在「剧情指引 → 导入剧情资源」确认后，选择 Electron 用户库的 `library.json`（默认在 `%APPDATA%\SuperPoE2\story-guide`），也可选择旧 `.spoe-story` 资源包。验证通过后原子保存到 `%APPDATA%\SuperPoE2 NSH Preview\story-guide.v1.json`。原生页面可浏览章节、路线、攻略和内嵌地图；重启后无需联网即可读取该副本。剧情资源单独导入，源文件以只读方式打开，也不进入 `.spoe-backup`。
+
+Windows x64 真窗口已用 Electron 编辑器生成的 `library.json` 验证导入、冷重开、外链地图拒绝和源文件指纹；带 UTF-8 BOM 的旧 `.spoe-story` v1 也能导入并显示内嵌地图。见[剧情资源验收记录](../../docs/design/evidence/windows-story-guide-import-2026-12-03.json)。
+
 ## 构筑与设置备份（阶段 4）
 
 在构筑库选择「导出备份」或「恢复备份」。现有 `.spoe-backup` v1 契约包含已保存且有完整 PoB Code 的构筑、界面语言、应用设置中的默认集市区服与退出确认，以及资料站。恢复需要确认：新增构筑与资料站，保留本地同 ID 构筑及同 ID／同 URL 资料站；只应用备份中存在的受支持设置。缺少设置或资料站的旧构筑备份仍可恢复。
 
 通过验证后，构筑和首选项一次原子写入 `build-library.v1.json`。旧 `settings.v1.json` 与 `reference-sites-v1.json` 留作读取回退。未保存的编辑、浏览器 profile、会话和凭据不进入备份。
 
-`main.equipmentLibrary` 保存 NSH 双区集市收藏，采用 `superpoe-nsh-market-favorites` v1 载荷，包含已规范化和待 PoB 转换的记录。来源链接仅用受校验的区服、赛季、查询 ID 重新生成。恢复按区服和挂单 ID 合并，保留同键的本地收藏；规范化装备重新经过 PoB 校验。装备和其他受支持数据在同一次原子写入中提交。Electron 的完整 v3 仓库、文件夹、收藏搜索及非集市装备不属于这一载荷；恢复 Electron 备份时会跳过 v3 仓库并提示。
+`main.equipmentLibrary` 保存 NSH 双区集市收藏，含已规范化和待 PoB 转换的记录。仅有集市收藏时沿用 `superpoe-nsh-market-favorites` v1；含集市目录时使用 `superpoe-nsh-equipment` v8，保存两区目录树及收藏归属；包含集市归档收藏时使用 v9，按区服保存归档标记；包含集市收藏标签时使用 v10，包含集市收藏备注时使用 v11。继续读取旧装备备份，同键的本地标签与备注优先。来源链接按区服、赛季和查询 ID 重新生成。恢复保留同键的本地收藏、目录及归属，规范化装备重新经过 PoB 校验，跨区引用会拒绝整份恢复。装备和其他受支持数据在同一次原子写入中提交。从 Electron v3 的 `.spoe-backup` 可导入通过 PoB 往返的集市收藏，保留核对后的官方链接、历史挂牌价、归档状态、合规标签和备注；Electron 的 `items/market` 共用目录树复制到 NSH 的两个区服，收藏依照已校验的来源区服恢复到对应目录。同键冲突保留本地目录、收藏归属、归档状态、标签和备注；无效目录分支跳过，受影响的新收藏回到本区根目录。同一备份入口可从 Electron v3 的 `searches` 按区服导入最新可重放的官网搜索条件，已有本区快照优先；只带搜索码或无效的条目跳过。导入不联网，打开对应区服后可用「恢复已保存搜索」。Windows 回环脚本的 `electron-search-restore` 轮次核对冷启动和同键冲突。Windows 回环脚本的 `equipment-restore` 轮次覆盖 Electron v3 导入、归档、标签、备注、冲突保留及冷启动；`favorites-folder-backup` 轮次覆盖 NSH v8 导出、空配置恢复与冷启动。
 
 `main.marketMonitoring` 保存 NSH 双区 Live 购买目标（`superpoe-nsh-live-targets` v1）。每区同键保留本地目标，新目标恢复后保持停用，须手动启动；备份只含区服、赛季和搜索条件。Live 连接、挂单历史和认证数据不进入备份。Electron 监控快照会跳过并提示。
 
 Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BackupTest`；双区收藏与 Live 目标备份回环：`python -B native/nsh-preview/smoke-market.py`。
+
+Electron v3 的「自定义」根中带 `manual` 来源、未归档的 PoB 装备可通过同一备份入口导入。在主工具栏点「自定义装备」查看底材、稀有度和原文。相同 ID 或指纹保留本地；指纹错误或无法无损重放的条目跳过。自定义目录、嵌套关系及装备归属一起恢复；同 ID 的本地目录保留，无法恢复目录的装备进入自定义根目录。可以在只读页进入子目录、返回上一级或根目录。带自定义目录但无构筑来源装备或目录时，NSH 备份使用 `superpoe-nsh-equipment` v2，兼容读取无目录 v1。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CustomEquipmentBackupTest`。
+
+Electron v3 的「构筑」根可恢复带 `pob-import` 或 `equipment-favorite` 来源的未归档 PoB 装备。「构筑装备库」显示 PoB 原文、来源构筑和物品引用；来源构筑已恢复时可打开原构筑。构筑文件夹层级与装备归属一起恢复，可在原生页按目录浏览；同 ID 保留本地目录，跨根引用不建立关联。含构筑目录的备份使用 `superpoe-nsh-equipment` v4，仍可读取 v1–v3。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentBackupTest`。
+
+打开构筑后，可以在「构筑装备库」选中已恢复的装备，点「在当前构筑试穿」，再选 PoB2 返回的槽位查看指标前后值与差值。试穿不保存或应用装备。如需使用结果，在选定槽位后点击「替换所选槽位」并确认；执行前会核对构筑会话、版本和当前装备组。这只编辑当前构筑，之后仍需点击「保存构筑」。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LibraryEquipmentApplyTest`（替换）或 `-LibraryTryOnTest`（只读试穿）。
+
+整理已恢复的构筑装备时，在详情点「移动装备」，浏览至构筑根目录或子目录后点「移动到此处」。移动立即保存目录归属，PoB 文本及来源引用保持原样。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentMoveTest`。
+
+可在构筑装备库当前目录点「新建目录」，输入名称后创建一级目录或子目录。保存后可立即把装备移入新目录。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentFolderCreateTest`。
+
+进入构筑装备库的目录后，点「重命名目录」并保存新名称。重命名保留目录 ID、子目录和装备归属。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentFolderRenameTest`。
+
+进入构筑装备库的目录后，点「删除目录」并确认。直接子目录和该目录下的装备移到上一级，更深层的归属关系保持不变。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentFolderDeleteTest`。
+
+构筑装备库支持按当前目录直接收录的装备名称或底材搜索。进入其他目录会保留搜索词并更新结果；点「清除装备搜索」恢复列表。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentSearchTest`。
+
+构筑装备详情可点「编辑装备标签」，每行输入一个标签，点「保存装备标签」提交。清空后保存可移除全部标签。含标签的备份使用装备载荷 v5。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentTagsTest`。
+
+构筑装备详情可点「编辑装备备注」，保存多行文本；清空并保存可移除备注。含备注的备份使用装备载荷 v6。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentNoteTest`。
+
+构筑装备详情可点「归档装备」。归档条目默认从列表和搜索结果隐藏；点「显示归档装备」可在原目录查看并取消归档。含归档构筑装备的备份使用装备载荷 v7。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentArchiveTest`。
+
+构筑装备详情可点「删除装备」，确认后从库中移除该条目及附属数据，原构筑不变。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentDeleteTest`。
+
+构筑装备有多条来源时，可在某条来源旁点「移除来源」并核对后确认。最后一条来源受保护，移除其他来源不会改变装备本体或来源构筑。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentRemoveSourceTest`。
+
+进入构筑装备目录后点「移动目录」，选择构筑根或另一个同根目录并确认。子目录和装备会随目录保留原归属。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentFolderMoveTest`。
+
+构筑根或目录内有多个子目录时，可点「调整目录顺序」，逐项上移或下移后保存。排序保留原目录层级及装备归属。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentFolderOrderTest`。
+
+在构筑工作台的「装备」页选中有装备的槽位后，可点「收藏当前槽位装备」。构筑装备库保存 PoB 装备文本及构筑、装备组、物品和槽位引用；已有相同装备时只补充来源。同一槽位重复收藏不写盘，收藏也不保存或编辑原构筑。Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BuildEquipmentFavoriteSlotTest`。
 
 ## Windows x64 独立预览包（阶段 4）
 
@@ -97,7 +135,7 @@ python3 -B native/nsh-preview/package-macos.py
 python3 -B native/nsh-preview/smoke-macos.py --zip native/nsh-preview/target/superpoe-nsh-preview-0.1.0-macos-arm64.zip
 ```
 
-构建入口显式指定 arm64 和最低系统 macOS 14。ZIP 内是一份 ad-hoc 签名的 `SuperPoE2 NSH Preview.app`，含原生 NSH AppKit 宿主、锁定 LuaJIT 与 PoB 资源。独立数据目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。此包面向本地实机验收，当前接入原生构筑、设置、备份及资料站。天赋树按需挂载独立的非持久 WKWebView，由 `superpoe-tree://local/index.html` 加载包内资源，复用 Windows 的快照与编辑协议。官方集市可切换国服／国际服，各使用固定 UUID 的持久 WKWebsiteDataStore；官网登录弹窗继承来源区服，清理只针对当前存储。Mac 提供官网浏览、登录、会话清理及双区搜索快照。先在官网运行搜索，停在当前结果页再点「保存当前搜索」；点「恢复已保存搜索」时用本区官网会话重新 Search，并用 Fetch 核验一条挂单，有效空结果也可打开。搜索条件按区服保存在 `market-searches`，不保存登录参数或 Cookie。在结果页点「读取当前挂单」，再按行号收藏；Rust 使用当前区服的官网 Fetch 验证挂单后，保存到本区「装备仓库」。无损 PoB 往返通过的记录标为 PoB 装备，其余保留为待转换。Mac 集市收藏也纳入 `.spoe-backup`。双区原生查价支持粘贴装备文本或从已规范化收藏带入草稿，选择赛季后手动提交；按底材和稀有度查询，并显示本区官方 Fetch 核验的报价。草稿不会在切区时自动改绑。也可点「识别查价词缀」，预览无歧义的单数值显式词缀；手动确认后先校验本区官方 Stat ID，再发 Search。未通过校验时不会自动改为底材查价；简繁中文高级装备文本也可审阅明确标记为普通前缀／后缀的单数值词缀。Live 每区可从已保存搜索创建一个目标，手动启动后复用本区 WKWebView 执行 Search → Live → Fetch，切区或离开集市时继续在本区运行。目标可备份，重启和恢复后保持暂停。Windows 专用的游戏内机会浮窗、行情、计时器、热键与报告 PNG 仍不在这个 Mac 包中开放。Developer ID 签名及 notarization 待发行验收。
+构建入口显式指定 arm64 和最低系统 macOS 14。ZIP 内是一份 ad-hoc 签名的 `SuperPoE2 NSH Preview.app`，含原生 NSH AppKit 宿主、锁定 LuaJIT 与 PoB 资源。独立数据目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。此包面向本地实机验收，当前接入原生构筑、设置、备份及资料站。天赋树按需挂载独立的非持久 WKWebView，由 `superpoe-tree://local/index.html` 加载包内资源，复用 Windows 的快照与编辑协议。官方集市可切换国服／国际服，各使用固定 UUID 的持久 WKWebsiteDataStore；官网登录弹窗继承来源区服，清理只针对当前存储。Mac 提供官网浏览、登录、会话清理及双区搜索快照。先在官网运行搜索，停在当前结果页再点「保存当前搜索」；点「恢复已保存搜索」时用本区官网会话重新 Search，并用 Fetch 核验一条挂单，有效空结果也可打开。搜索条件按区服保存在 `market-searches`，不保存登录参数或 Cookie。在结果页点「读取当前挂单」，再按行号收藏；Rust 使用当前区服的官网 Fetch 验证挂单后，保存到本区「装备仓库」。无损 PoB 往返通过的记录标为 PoB 装备，其余保留为待转换。Mac 集市收藏和各区生效的搜索快照均可写入 `.spoe-backup`；搜索备份恢复待 Mac 真窗口验收。双区原生查价支持粘贴装备文本或从已规范化收藏带入草稿，选择赛季后手动提交；按底材和稀有度查询，并显示本区官方 Fetch 核验的报价。草稿不会在切区时自动改绑。也可点「识别查价词缀」，预览无歧义的单数值显式词缀；手动确认后先校验本区官方 Stat ID，再发 Search。未通过校验时不会自动改为底材查价；简繁中文高级装备文本也可审阅明确标记为普通前缀／后缀的单数值词缀。Live 每区可从已保存搜索创建一个目标，手动启动后复用本区 WKWebView 执行 Search → Live → Fetch，切区或离开集市时继续在本区运行。目标可备份，重启和恢复后保持暂停。Windows 专用的游戏内机会浮窗、行情、计时器、热键与报告 PNG 仍不在这个 Mac 包中开放。Developer ID 签名及 notarization 待发行验收。
 
 ### Mac 更新与实机验收
 
@@ -179,7 +217,9 @@ Windows 和 macOS 的构筑中心也可粘贴 WeGame PoE2 分享链接。Rust �
 
 在可见的 Windows 桌面运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -ClockTest`；异界地图用例使用同一脚本加 `-MapTimerTest`，并通过 UI Automation 打开临时日志夹具。Windows x64 真窗口通过：分段追加 `MapSavanna`、载入标记开始计时、离开到藏身处冻结耗时、与系统时钟复用同一 HWND、重启恢复所选文件并跳过历史。主窗与浮窗均未创建 WebView。真实游戏长时观察另行进行。
 
-「故事开荒计时」复用同一原生浮窗和 `Client.txt`。开始、暂停、继续、完成和重置由用户控制；进度按锁定 PoB `WorldAreas.lua` 中已知的区域 ID 向前推进，第一至第四章和幕间分别计时。切换到其他显示模式自动暂停；运行中退出应用则保留计时锚点，重启后计入关闭时长。预览以版本化文件原子保存运行中和已完成的记录，暂不导入 Electron SQLite 历史。
+「故事开荒计时」复用同一原生浮窗和 `Client.txt`。开始、暂停、继续、完成和重置由用户控制；进度按锁定 PoB `WorldAreas.lua` 中已知的区域 ID 向前推进，第一至第四章和幕间分别计时。切换到其他显示模式自动暂停；运行中退出应用则保留计时锚点，重启后计入关闭时长。预览以版本化文件原子保存运行中和已完成的记录。
+
+在「开荒历史 → 导入 campaign.sqlite」选择关闭 Electron 后的 `%APPDATA%\SuperPoE2\timer\campaign.sqlite`。宿主只读复制源库并校验轮次、分段及完整性；旁边有 WAL 等 SQLite 文件时拒绝导入，防止漏读尚未合并的数据。通过后原子替换 NSH 的 `campaign-history-v1.json`，可冷启动读回每轮状态和毫秒级分段。源库和 NSH 当前计时保持独立；导入运行中轮次只显示 SQLite 记录的检查点，不补算时间。见[导入、原生读回与源库验收](../../docs/design/evidence/windows-campaign-history-import-2026-12-03.json)。
 
 真窗口验收命令：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CampaignTimerTest`。夹具覆盖章节推进、未知和旧区域不推进、暂停／恢复、重启续计、切换模式自动暂停及无 WebView。
 
@@ -206,7 +246,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke
 powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -ReportImageTest
 ```
 
-多屏用例需要 Windows 上两块扩展显示器，一块为 100%，另一块为 125%–200%。它不修改系统缩放。用例在两个屏幕间移动同一个 NSH 窗口，核对 Win32 窗口 DPI、WebView DPR、Pixi 后备缓冲区和原生未保存确认。`-TreeDpiWebViewInput` 让测试从 WebView2 的输入分发器注入由子窗口物理坐标换算的移动、点击和滚轮；它覆盖 Pixi 命中与缩放，可以在锁屏时运行。
+多屏用例需要 Windows 上两块扩展显示器，一块为 100%，另一块为 125%–200%。它不修改系统缩放。用例在两个屏幕间移动同一个 NSH 窗口，核对 Win32 窗口 DPI、WebView DPR、Pixi 后备缓冲区和原生未保存确认。默认通过 Windows 桌面输入移动鼠标、点击和滚轮，期间需保持预览在前台并让光标空闲。`-TreeDpiWebViewInput` 让测试从 WebView2 的输入分发器注入由子窗口物理坐标换算的移动、点击和滚轮；它覆盖 Pixi 命中与缩放，可以在锁屏时运行。
 
 2026-11-30 Windows x64 实测（Stormweaver，插槽 21984）：
 
@@ -234,7 +274,7 @@ python -B native/nsh-preview/smoke-market.py
 
 ### 保存和恢复官网搜索
 
-在对应区服的官网运行搜索，看到结果后点击「保存当前搜索」。预览只使用最近两分钟内同区、同赛季成功捕获的 Search POST。官网结果页使用短搜索 ID 时按 ID 匹配；使用 gzip 压缩的查询条件时，解码后必须与捕获的 POST 条件一致。每区保留一个快照，重新保存会替换该区快照；清理登录会话不会删除搜索条件。快照位于预览数据目录的 `market-searches`，只保存区服、赛季、搜索 ID 和筛选条件，不保存请求头、Cookie 或登录跳转参数。
+在对应区服的官网运行搜索，看到结果后点击「保存当前搜索」。预览只使用最近两分钟内同区、同赛季成功捕获的 Search POST。官网结果页使用短搜索 ID 时按 ID 匹配；使用 gzip 压缩的查询条件时，解码后必须与捕获的 POST 条件一致。每区保留一个快照，重新保存会替换该区快照；清理登录会话不会删除搜索条件。手动捕获的快照位于预览数据目录的 `market-searches`。Electron 或 NSH 备份导入的快照与其他恢复数据同事务写入预览配置，只在本区没有手动快照时使用。快照只保存区服、赛季、搜索 ID 和筛选条件，不保存请求头、Cookie 或登录跳转参数。NSH 备份的 `main.marketSearches` 只导出各区当前生效的一份快照，旧版备份没有此段时可照常恢复。Windows 回环脚本的 `nsh-search-backup` 轮次覆盖空配置冷启动、冲突、旧版及无效备份。
 
 在该区集市页点击「恢复已保存搜索」。预览在该区 WebView2 会话内重新提交 Search，有结果时使用新的搜索 ID 验证一条 Fetch，然后打开新的结果页。无结果会单独提示，Fetch 未通过也会明确显示。回环验收复用上面的命令，覆盖同赛季并发 Search、冷重启后双区恢复、Fetch 校验，以及拒绝跨区快照和忽略页面的跨源 base URL。
 
@@ -247,6 +287,26 @@ python -B native/nsh-preview/smoke-market.py
 收藏位于预览数据目录的 `equipment-library/market`。先原子保存经 Fetch 核验的来源，再通过现有 LuaJIT sidecar 调用 PoB `normalizeItem`。底材、稀有度、装备状态和词缀核对通过，并且 `BuildRaw()` 再解析稳定时，仓库保存规范化的 PoB 文本、版本与指纹。否则保留「待 PoB 转换」来源。转换目前接受 PoB 可无损处理的英文普通、稀有及传奇装备；本地化文本、未鉴定、插槽或带未接入特殊词缀的物品保留为待转换。旧收藏继续可读，重新收藏可用新版 Fetch 快照尝试转换。
 
 卖家、私聊文本和网页参数不入库。卡片适配器使用 WebView2 隔离执行环境，只接受真实用户激活；官网脚本不可调用收藏绑定。回环脚本覆盖新增卡片、跨区／跨查询卡片拒绝、页面脚本模拟点击不发 Fetch、Fetch ID 不匹配后可重试、真实卡片点击入库和刷新后恢复收藏标记。完整装备工作台仍在后续阶段。
+
+在「装备仓库」可按名称或底材搜索当前区服、当前目录的收藏，忽略大小写及首尾空白；点击「清除收藏搜索」可恢复当前目录完整列表。搜索仅在原生界面过滤已加载的收藏，不请求官网。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py <Windows 预览 exe>`，其中 `favorites-search` 轮次覆盖双区搜索与清除。
+
+「新建收藏目录」可在当前区服的根目录或子目录下创建目录。打开目录后可沿路径浏览、返回上一级或回到本区根目录，冷启动后可继续查看。点击条目旁的「移动收藏」，选择本区目录或根目录后按「将收藏移到此处」；搜索按当前目录过滤。目录和收藏归属保存在预览配置中。上述 Windows 回环脚本的 `favorites-folders` 和 `favorites-move` 轮次覆盖目录创建、同区移动和冷启动浏览。
+
+打开本区收藏目录后可点「重命名收藏目录」。保存立即更新路径和目录列表，并保留子目录及收藏归属。Windows 回环脚本的 `favorites-folder-rename` 轮次覆盖冷启动和另一服数据隔离。
+
+在本区收藏目录内可点「删除收藏目录」并确认。直属子目录和收藏会上移一级，更深层的目录及收藏仍在原处。Windows 回环脚本的 `favorites-folder-delete` 轮次覆盖提升到父目录和根目录，以及冷启动后的归属。
+
+进入本区收藏目录后可点「移动收藏目录」，选择本区根或另一目录，再点「将目录移到此处」。子目录和收藏会随原目录出现在新路径。Windows 回环脚本的 `favorites-folder-move` 轮次覆盖目标校验和冷启动后的目录与收藏归属。
+
+本区根或目录内有多个直属子目录时，可点「调整目录顺序」，用上移、下移调整并保存。Windows 回环脚本的 `favorites-folder-order` 轮次覆盖根目录和嵌套同级排序、取消及冷启动。
+
+在收藏旁点「删除已收藏」并确认，可移除本区该条收藏及其目录归属。Windows 回环脚本的 `favorites-delete` 轮次覆盖取消、旧格式与备份恢复条目的删除、冷启动和另一服同挂单 ID 隔离。
+
+在集市收藏旁点「标签」可逐行编辑并保存；保存空白会清除标签。标签按区服和挂单 ID 存在本地预览配置中，并可随装备载荷 v10 备份。Windows 回环脚本的 `favorites-tags` 轮次覆盖编辑、冷启动和区服隔离；`favorites-tags-backup` 轮次覆盖空配置恢复、原目录、同键冲突及旧 v9 重导。
+
+在集市收藏旁点「备注」可查看和编辑多行文本，保存空白会清除备注。备注按区服和挂单 ID 保存在本地预览配置中，并可随装备载荷 v11 备份。Windows 回环脚本的 `favorites-note` 轮次覆盖原目录冷启动和同挂单 ID 区服隔离；`favorites-note-backup` 轮次覆盖空配置恢复、同键冲突及旧 v10 重导。
+
+收藏可点「归档收藏」从默认列表和搜索隐藏。开启「显示归档收藏」后，仍可在原目录找到该条并取消归档。归档状态保存在本地预览配置，并可随装备载荷 v9 备份。Windows 回环脚本的 `favorites-archive` 轮次覆盖两种状态的冷启动和另一服同挂单 ID 隔离；`favorites-archive-backup` 覆盖空配置恢复、冷启动、v8 重导和跨区引用拒绝。
 
 ### 原生查价预览
 

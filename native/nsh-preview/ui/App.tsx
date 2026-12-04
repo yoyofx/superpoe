@@ -3,7 +3,8 @@ import { applyEquipmentTrial, type EquipmentTrialTarget } from './equipmentTrial
 import { currentTradeQuote, tradeEvidence, type TradeEvidence } from './agentTrade'
 import type { Poe2dbImportResponse } from '@/engine/poe2dbImport'
 import type { PoeNinjaImportResponse } from '@/engine/poeNinjaImport'
-import { cleanup, Clipboard, computed, host, List, mount, signal, Text, View } from 'nsh'
+import { cleanup, Clipboard, computed, host, List, mount, signal, Text, View, type ViewRef } from 'nsh'
+import { Dialog } from 'nsh/base'
 import { currentWindow } from 'nsh/desktop'
 import { checkForUpdate, downloadUpdate, installOnQuit } from 'nsh/updater'
 import type { PobBuildChange, PobBuildCommand } from '@/engine/pobBuildObject'
@@ -26,6 +27,7 @@ import { InvestmentPage } from './InvestmentPage'
 import { MarketPage } from './MarketPage'
 import { createMarketOpportunities } from './MarketOpportunityWindow'
 import { ReferencePage } from './ReferencePage'
+import { StoryGuidePage } from './StoryGuidePage'
 import { TreePage } from './TreePage'
 import { openTimerWindow, type TimerMode } from './TimerWindow'
 import { ConfigEditor, EquipmentEditor, SkillEditor, type FavoriteSlotSelection, type Translate } from './editors'
@@ -61,7 +63,7 @@ function App() {
   const ninjaUrl = signal('')
   const wegameUrl = signal('')
   const page = signal<Page>('equipment')
-  const workspace = signal<'build' | 'market' | 'reference' | 'currency' | 'customEquipment' | 'buildEquipment'>('build')
+  const workspace = signal<'build' | 'market' | 'reference' | 'currency' | 'customEquipment' | 'buildEquipment' | 'story'>('build')
   const marketLiveRunning = signal(false)
   const marketRealm = signal<MarketRealm>('global')
   const marketQuote = signal<TradeEvidence | undefined>(undefined)
@@ -79,6 +81,7 @@ function App() {
   const busy = signal(false)
   const message = signal('')
   const pending = signal<{ run: () => void } | null>(null)
+  let cancelPendingButton: ViewRef | undefined
   const result = signal<CalcResult | null>(null)
   const calcError = signal('')
   const calculating = signal(false)
@@ -509,6 +512,7 @@ function App() {
   }
 
   const saveLabel = () => t('Save build', '保存构筑', '儲存構築', '빌드 저장')
+  const unsavedLabel = () => t('This build has unsaved changes.', '当前构筑有未保存的更改。', '目前構築有未儲存的變更。', '저장하지 않은 변경 사항이 있습니다.')
   const tabs: [Page, () => string][] = [
     ['equipment', () => t('Equipment', '装备', '裝備', '장비')],
     ['skills', () => t('Skills', '技能', '技能', '스킬')],
@@ -560,6 +564,8 @@ function App() {
       <Action label={t('App settings', '应用设置', '應用設定', '앱 설정')} selected={settingsOpen()}
         disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => settingsOpen.set(!settingsOpen())} />
       <If when={__SUPERPOE_NSH_WINDOWS__}>
+        <Action label={t('Story guide', '剧情指引', '劇情指引', '스토리 가이드')} selected={workspace() === 'story'}
+          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('story')} />
         <Action label={t('System clock', '系统时间', '系統時間', '시스템 시계')}
           disabled={busy() || !!pending()} onPress={() => showTimer('clock')} />
         <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
@@ -628,18 +634,23 @@ function App() {
         <Action label={t('Cancel backup restore', '取消恢复备份', '取消還原備份', '백업 복원 취소')} onPress={() => pendingBackup.set(null)} />
       </View>
     </If>
-    <If when={pending()}>
+    <Dialog open={!!pending()} role="alertdialog" accessibilityLabel={unsavedLabel()} animation="none"
+      closeOnBackdropPress={false} closeOnEscape={!busy()} onOpenChange={({ open }) => { if (!open) pending.set(null) }}
+      onOpen={() => { if (win.state().focused) cancelPendingButton?.focus() }}
+      backdropStyle={{ backgroundColor: '#101822aa' }}
+      style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ ...row, padding: 10, backgroundColor: '#653b22', borderRadius: 6 }}>
-        <Caption value={t('This build has unsaved changes.', '当前构筑有未保存的更改。', '目前構築有未儲存的變更。', '저장하지 않은 변경 사항이 있습니다.')} />
+        <Caption value={unsavedLabel()} />
         <Action label={saveLabel()} disabled={busy()} onPress={async () => {
           const next = pending()
           if (next && await save()) { pending.set(null); next.run() }
         }} />
         <Action label={t('Discard changes', '放弃更改', '捨棄變更', '변경 사항 버리기')} disabled={busy()}
           onPress={() => { const next = pending(); pending.set(null); next?.run() }} />
-        <Action label={t('Cancel', '取消', '取消', '취소')} disabled={busy()} onPress={() => pending.set(null)} />
+        <Action label={t('Cancel', '取消', '取消', '취소')} disabled={busy()} onPress={() => pending.set(null)}
+          buttonRef={(button) => { cancelPendingButton = button }} />
       </View>
-    </If>
+    </Dialog>
     <AgentPanel open={agentOpen()} session={current()?.session ?? null} revision={revision()} buildName={name()} t={t} conversation={conversation}
       questionsOpen={agentQuestionsOpen()} toggleQuestions={() => agentQuestionsOpen.set(!agentQuestionsOpen())}
       locked={assistantLocked()} close={() => agentOpen.set(false)}
@@ -660,6 +671,9 @@ function App() {
         session={current()?.session ?? null} revision={revision()} buildName={name()} onWriting={busy.set} />
     </If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>
+    <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'story'}>
+      <StoryGuidePage t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
+    </If>
     <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
     <If when={workspace() === 'build'}>
     <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>

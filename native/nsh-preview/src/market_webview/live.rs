@@ -39,10 +39,11 @@ impl Live {
 impl Market {
     pub(super) fn emit_live(&self) {
         let live = self.live.borrow();
+        let (phase, rate_limit) = market_live::reported_status(live.phase);
         self.context.emit(
             "liveState",
             json!({
-                "realm": self.realm.profile(), "phase": live.phase,
+                "realm": self.realm.profile(), "phase": phase, "rateLimit": rate_limit,
                 "league": live.target.as_ref().map(|target| &target.league), "rows":live.rows,
             }),
         );
