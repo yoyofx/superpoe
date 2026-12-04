@@ -141,6 +141,7 @@ export function aggregateEquipmentSemantics(
     if (!slot.active || !item || !semantics) continue
 
     for (const line of semantics.lines) {
+      if (!line.parsed) continue
       const enemyResistanceLine = /\benem(?:y|ies)\b.*\bresist/i.test(line.text)
       const modifiers = line.modifiers.filter((modifier) => (
         (enemyResistanceLine ? 'offence' : modifierView(modifier)) === view

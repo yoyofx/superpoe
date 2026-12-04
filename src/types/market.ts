@@ -40,6 +40,7 @@ export type MarketPageListingRarity = 'normal' | 'magic' | 'rare' | 'unique' | '
 export interface MarketPageAffixGroup {
   kind: MarketListingAffixGroupKind
   values: string[]
+  tierRanks?: Array<number | null>
 }
 
 export interface MarketPageWeaponStats {
@@ -232,6 +233,12 @@ export interface CanonicalItemModifierView {
   displayOrder: number
   group: LibraryModifierGroup
   sourceTags: LibraryModifierTag[]
+  affixKind?: 'prefix' | 'suffix'
+  tier?: {
+    name?: string
+    rank?: number
+    level?: number
+  }
   text: string
   /** True when PoB retained no parsed modifiers for this line. */
   unsupported?: boolean
@@ -357,6 +364,7 @@ export interface EquipmentLibraryFilter {
   folderId?: string | null
   query?: string
   includeArchived?: boolean
+  includeAffixTiers?: boolean
 }
 
 export interface EquipmentLibraryMetadataPatch {
@@ -455,13 +463,12 @@ export interface SavedMarketSearchPatch {
   monitorPriority?: MonitorTaskPriority
 }
 
+export const MAX_MONITOR_NAME_LENGTH = 160
+
 export type PurchaseTargetStatus = 'armed' | 'paused' | 'completed'
 
 export interface PurchaseTarget {
   id: string
-  sourceSearchId?: string
-  sourceSearchUpdatedAt?: string
-  sourceSearchChanged?: boolean
   name: string
   note?: string
   status: PurchaseTargetStatus
@@ -473,18 +480,55 @@ export interface PurchaseTarget {
 }
 
 export type MonitorConnectionStatus = 'disabled' | 'connecting' | 'connected' | 'reconnecting' | 'auth-required' | 'invalid-search' | 'error'
+export type MonitorTransportStatus = 'closed' | 'connecting' | 'open' | 'error'
+export type MonitorAuthenticationStatus = 'unknown' | 'pending' | 'authenticated' | 'rejected'
+export interface MonitorLogEntry {
+  id: string
+  at: string
+  level: 'info' | 'success' | 'warn' | 'error'
+  event: 'state' | 'frame' | 'parse-error'
+  connectionStatus?: MonitorConnectionStatus
+  transportStatus?: MonitorTransportStatus
+  authenticationStatus?: MonitorAuthenticationStatus
+  retryAttempt?: number
+  errorCode?: string
+  closeCode?: number
+  payloadLength?: number
+  parseError?: 'unsupported-frame' | 'frame-too-large' | 'invalid-json'
+  messageKeys?: string[]
+  auth?: boolean
+  count?: number
+  resultType?: 'array' | 'string' | 'object' | 'other'
+  resultLength?: number
+  listingCount?: number
+  tokenCount?: number
+}
 
 export interface MonitorRuntimeState {
   targetId: string
   /** @deprecated Transport compatibility with the injected Live client. */
   searchId: string
   connectionStatus: MonitorConnectionStatus
+  transportStatus: MonitorTransportStatus
+  authenticationStatus: MonitorAuthenticationStatus
   connectedAt?: string
   retryAttempt: number
+  retryCount: number
   nextRetryAt?: string
   lastErrorCode?: string
+  lastErrorAt?: string
+  lastCloseCode?: number
+  lastCloseReason?: string
+  lastFrameAt?: string
+  frameCount: number
+  parsedFrameCount: number
+  parseErrorCount: number
+  notificationFrameCount: number
+  notificationCount: number
+  lastNotificationAt?: string
   lastOpportunityAt?: string
   pendingOpportunityCount: number
+  logs?: MonitorLogEntry[]
 }
 
 export type OpportunityStatus = 'detected' | 'fetching' | 'actionable' | 'attempting' | 'attempted' | 'skipped' | 'unavailable' | 'expired' | 'error'
@@ -500,6 +544,8 @@ export interface MarketOpportunityItemSummary {
   sockets?: string
   corrupted?: boolean
   identified?: boolean
+  properties?: CanonicalItemDisplayStat[]
+  requirements?: CanonicalItemDisplayStat[]
   modifiers?: LibraryModifier[]
 }
 

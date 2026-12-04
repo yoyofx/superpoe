@@ -1,8 +1,9 @@
-import { useRef, type HTMLAttributes, type ReactNode } from 'react'
+import { useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import type { CanonicalItemDisplayStat, CanonicalItemModifierView, CanonicalItemView } from '@/types/market'
 import { EquipmentDetailQuickNav, type EquipmentDetailQuickNavSection } from '@/components/equipment/EquipmentDetailQuickNav'
 import { EquipmentWeaponStats } from '@/components/equipment/EquipmentWeaponStats'
 import type { WeaponComparisonStat } from '@/engine/itemDisplayStats'
+import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
 import { normalizeDisplayTags, translateGameText, type Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
 
@@ -18,6 +19,8 @@ interface EquipmentItemInspectorProps {
   headerAction?: ReactNode
   headerProps?: Omit<HTMLAttributes<HTMLElement>, 'className'>
   showQuickNavigation?: boolean
+  showAffixBadges?: boolean
+  compactSummary?: boolean
 }
 
 export function translateEquipmentItemName(value: string, rarity: string, language: Language): string {
@@ -153,8 +156,16 @@ function itemClassLabel(value: string | undefined, language: Language): string |
   return label ? uiText(language, ...label) : value
 }
 
-export function EquipmentItemInspector({ view, language, sourceLabels = [], price, tags = [], note, weaponStats, footer, headerAction, headerProps, showQuickNavigation = false }: EquipmentItemInspectorProps) {
+export function EquipmentItemInspector({ view, language, sourceLabels = [], price, tags = [], note, weaponStats, footer, headerAction, headerProps, showQuickNavigation = false, showAffixBadges = false, compactSummary = false }: EquipmentItemInspectorProps) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
+  const modifierLabels = {
+    prefix: l('Prefix', '前缀', '前綴', '접두어'),
+    suffix: l('Suffix', '后缀', '後綴', '접미어'),
+    implicit: l('Implicit', '固有', '固有', '고정'),
+    enchant: l('Enchant', '附魔', '附魔', '인챈트'),
+    rune: l('Rune', '符文', '符文', '룬'),
+    explicit: l('Modifier', '词缀', '詞綴', '속성'),
+  }
   const scrollRef = useRef<HTMLDivElement>(null)
   const propertiesRef = useRef<HTMLDivElement>(null)
   const requirementsRef = useRef<HTMLDivElement>(null)
@@ -168,10 +179,16 @@ export function EquipmentItemInspector({ view, language, sourceLabels = [], pric
     .filter(({ entries }) => entries.length)
   const quickNavigationSections: EquipmentDetailQuickNavSection[] = [
     { id: 'properties', targetRef: propertiesRef },
-    ...(view.requirements?.length ? [{ id: 'requirements' as const, targetRef: requirementsRef }] : []),
+    ...(view.requirements?.length && !compactSummary ? [{ id: 'requirements' as const, targetRef: requirementsRef }] : []),
     { id: 'modifiers', targetRef: modifiersRef },
     ...(hasFooter ? [{ id: 'difference' as const, targetRef: differenceRef, targetSelector: '.equipment-difference-summary' }] : []),
   ]
+
+  const summary = <>
+    {propertyType && <div className="item-property-type">{propertyType}</div>}
+    {sourceLabels.length > 0 && <div className="library-item-inspector-sources">{sourceLabels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}</div>}
+    {price && <div className="library-item-inspector-price">{price}</div>}
+  </>
 
   return <>
     <header className={`inspector-title item-header-${rarityKey} rarity-${rarityKey}`} {...headerProps}>
@@ -180,25 +197,39 @@ export function EquipmentItemInspector({ view, language, sourceLabels = [], pric
     </header>
     <div className="inspector-scroll" ref={scrollRef}>
       {showQuickNavigation && <EquipmentDetailQuickNav containerRef={scrollRef} sections={quickNavigationSections} language={language} />}
-      <div ref={propertiesRef} className="equipment-detail-section equipment-detail-properties">
-        {propertyType && <div className="item-property-type">{propertyType}</div>}
-        {sourceLabels.length > 0 && <div className="library-item-inspector-sources">{sourceLabels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}</div>}
-        {price && <div className="library-item-inspector-price">{price}</div>}
+      <div ref={propertiesRef} className={`equipment-detail-section equipment-detail-properties${compactSummary ? ' compact-summary' : ''}`}>
+        {compactSummary && (propertyType || sourceLabels.length > 0 || price)
+          ? <div className="item-summary-line">{summary}</div>
+          : summary}
         <div className="item-metadata">
           <span>{l('Rarity', '稀有度', '稀有度', '희귀도')} <strong>{equipmentRarityLabel(view.rarity, language)}</strong></span>
           {view.itemLevel != null && <span>{l('Item level', '物品等级', '物品等級', '아이템 레벨')} <strong>{view.itemLevel}</strong></span>}
           {view.quality != null && <span>{l('Quality', '品质', '品質', '퀄리티')} <strong>{view.quality}%</strong></span>}
           {view.sockets && <span>{l('Sockets', '孔位', '插槽', '홈')} <strong>{view.sockets}</strong></span>}
           {view.corrupted && <span className="library-item-inspector-corrupted">{l('Corrupted', '已腐化', '已汙染', '타락')}</span>}
+          {compactSummary && <DisplayStatList stats={view.requirements} language={language} className="item-requirements" />}
         </div>
         <DisplayStatList stats={view.properties} language={language} className="item-display-stats" />
       </div>
-      {view.requirements?.length ? <div ref={requirementsRef} className="equipment-detail-section equipment-detail-requirements"><DisplayStatList stats={view.requirements} language={language} className="item-requirements" /></div> : null}
+      {!compactSummary && view.requirements?.length ? <div ref={requirementsRef} className="equipment-detail-section equipment-detail-requirements"><DisplayStatList stats={view.requirements} language={language} className="item-requirements" /></div> : null}
       <div ref={modifiersRef} className="equipment-detail-section equipment-detail-modifiers item-modifiers">
         {modifierGroups.map(({ group, entries }) => <section className={`modifier-group modifier-${group}`} key={group}>{entries.map((modifier) => {
           const styleTag = modifier.sourceTags.find((tag) => ['crafted', 'fractured', 'mutated', 'rune', 'enchant'].includes(tag))
-          return <p key={modifier.id} className={[styleTag ? `mod-${styleTag}` : '', modifier.unsupported ? 'item-modifier-unsupported' : ''].filter(Boolean).join(' ')}>
-            {modifierText(modifier, language)}{modifier.unsupported && <em>unsupported</em>}
+          const rank = modifier.tier?.rank
+          const palette = rank != null && Number.isInteger(rank) && rank >= 0
+            ? MARKET_AFFIX_TIER_PALETTE[Math.min(rank, MARKET_AFFIX_TIER_PALETTE.length - 1)]
+            : undefined
+          const badgeStyle = palette ? {
+            '--affix-tier-color': palette.color,
+            '--affix-tier-background': palette.background,
+            '--affix-tier-border': palette.border,
+            '--affix-tier-glow': palette.glow,
+          } as CSSProperties : undefined
+          return <p key={modifier.id} className={[showAffixBadges ? 'trade-helper-affix-line' : '', styleTag ? `mod-${styleTag}` : '', modifier.unsupported ? 'item-modifier-unsupported' : ''].filter(Boolean).join(' ')}>
+            {showAffixBadges && <span className={`trade-helper-affix-label${palette ? ' has-tier' : ''}`} style={badgeStyle} title={modifier.tier?.name}>
+              {modifierLabels[modifier.affixKind || group]}{palette && ` T${rank}`}
+            </span>}
+            <span className="trade-helper-affix-text">{modifierText(modifier, language)}{modifier.unsupported && <em>unsupported</em>}</span>
           </p>
         })}</section>)}
         {!modifierGroups.length && <p>{l('No modifier snapshot', '暂无词条快照', '暫無詞綴快照', '속성 스냅샷 없음')}</p>}

@@ -1,4 +1,5 @@
 import { ipcRenderer, webFrame } from 'electron'
+import { captureOfficialSearch } from './marketSearchCapture.js'
 import { MarketFilterPicker } from './marketFilterPicker.js'
 import { parseLiveResult } from './marketLive.js'
 import { MARKET_AFFIX_TIER_PALETTE } from '../src/engine/marketAffixTierPalette.js'
@@ -954,10 +955,16 @@ interface MonitorConfig {
   liveUrl: string
 }
 
+type MonitorTransportStatus = 'closed' | 'connecting' | 'open' | 'error'
+type MonitorAuthenticationStatus = 'unknown' | 'pending' | 'authenticated' | 'rejected'
+
 interface LiveConnection {
   config: MonitorConfig
   socket?: WebSocket
+  transportStatus: MonitorTransportStatus
+  authenticationStatus: MonitorAuthenticationStatus
   retryAttempt: number
+  retryCount: number
   retryTimer?: ReturnType<typeof setTimeout>
   stopped: boolean
 }
@@ -970,9 +977,31 @@ function sendMonitorState(connection: LiveConnection, connectionStatus: string, 
   ipcRenderer.send('market-monitor:state', {
     searchId: connection.config.searchId,
     connectionStatus,
+    transportStatus: connection.transportStatus,
+    authenticationStatus: connection.authenticationStatus,
     retryAttempt: connection.retryAttempt,
+    retryCount: connection.retryCount,
     ...extra,
   })
+}
+
+function sendMonitorFrame(
+  connection: LiveConnection,
+  frame: {
+    receivedAt: string
+    parsed: boolean
+    listingCount?: number
+    tokenCount?: number
+    payloadLength?: number
+    parseError?: 'unsupported-frame' | 'frame-too-large' | 'invalid-json'
+    messageKeys?: string[]
+    auth?: boolean
+    count?: number
+    resultType?: 'array' | 'string' | 'object' | 'other'
+    resultLength?: number
+  },
+): void {
+  ipcRenderer.send('market-monitor:telemetry', { searchId: connection.config.searchId, ...frame })
 }
 
 function validLiveUrl(config: MonitorConfig): boolean {
@@ -991,6 +1020,8 @@ function stopLive(connection: LiveConnection): void {
   if (connection.retryTimer) clearTimeout(connection.retryTimer)
   connection.socket?.close(1000, 'monitor stopped')
   connection.socket = undefined
+  connection.transportStatus = 'closed'
+  connection.authenticationStatus = 'unknown'
   sendMonitorState(connection, 'disabled')
 }
 
@@ -998,6 +1029,7 @@ function scheduleReconnect(connection: LiveConnection): void {
   if (connection.stopped || connection.retryTimer) return
   const delay = retryDelays[Math.min(connection.retryAttempt, retryDelays.length - 1)]
   connection.retryAttempt += 1
+  connection.retryCount += 1
   const nextRetryAt = new Date(Date.now() + delay).toISOString()
   sendMonitorState(connection, 'reconnecting', { nextRetryAt })
   connection.retryTimer = setTimeout(() => {
@@ -1008,29 +1040,76 @@ function scheduleReconnect(connection: LiveConnection): void {
 
 function connectLive(connection: LiveConnection): void {
   if (connection.stopped || connection.socket) return
+  connection.transportStatus = 'connecting'
+  connection.authenticationStatus = 'pending'
   if (!validLiveUrl(connection.config)) {
-    sendMonitorState(connection, 'invalid-search', { lastErrorCode: 'invalid-live-url' })
+    connection.transportStatus = 'closed'
+    connection.authenticationStatus = 'unknown'
+    sendMonitorState(connection, 'invalid-search', { lastErrorCode: 'invalid-live-url', lastErrorAt: new Date().toISOString() })
     return
   }
-  sendMonitorState(connection, connection.retryAttempt ? 'reconnecting' : 'connecting')
+  sendMonitorState(connection, connection.retryAttempt ? 'reconnecting' : 'connecting', { nextRetryAt: undefined })
   let socket: WebSocket
   try {
     socket = new WebSocket(connection.config.liveUrl)
   } catch {
+    connection.transportStatus = 'error'
+    sendMonitorState(connection, 'error', { lastErrorCode: 'websocket-constructor-failed', lastErrorAt: new Date().toISOString() })
     scheduleReconnect(connection)
     return
   }
   connection.socket = socket
   socket.addEventListener('open', () => {
     connection.retryAttempt = 0
+    connection.transportStatus = 'open'
+    connection.authenticationStatus = 'pending'
     sendMonitorState(connection, 'connecting')
   })
   socket.addEventListener('message', (event) => {
-    if (typeof event.data !== 'string' || event.data.length > 1_000_000) return
+    const receivedAt = new Date().toISOString()
+    if (typeof event.data !== 'string' || event.data.length > 1_000_000) {
+      sendMonitorFrame(connection, {
+        receivedAt,
+        parsed: false,
+        payloadLength: typeof event.data === 'string' ? event.data.length : undefined,
+        parseError: typeof event.data === 'string' ? 'frame-too-large' : 'unsupported-frame',
+      })
+      return
+    }
+    let payload: unknown
     try {
-      const payload = JSON.parse(event.data) as unknown
+      payload = JSON.parse(event.data) as unknown
+    } catch {
+      sendMonitorFrame(connection, { receivedAt, parsed: false, payloadLength: event.data.length, parseError: 'invalid-json' })
+      return
+    }
+    const result = parseLiveResult(payload)
+    const message = payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? payload as { auth?: unknown; count?: unknown; result?: unknown; new?: unknown }
+      : undefined
+    const resultValue = message?.result
+    const resultType = Array.isArray(resultValue) ? 'array'
+      : typeof resultValue === 'string' ? 'string'
+        : resultValue && typeof resultValue === 'object' ? 'object' : 'other'
+    sendMonitorFrame(connection, {
+      receivedAt,
+      parsed: true,
+      listingCount: result.listingIds.length,
+      tokenCount: result.resultTokens.length,
+      payloadLength: event.data.length,
+      messageKeys: message ? Object.keys(message).slice(0, 12) : [],
+      ...(typeof message?.auth === 'boolean' ? { auth: message.auth } : {}),
+      ...(Number.isFinite(Number(message?.count)) ? { count: Number(message?.count) } : {}),
+      resultType,
+      ...(typeof resultValue === 'string' ? { resultLength: resultValue.length } : Array.isArray(resultValue) ? { resultLength: resultValue.length } : {}),
+    })
+    try {
       if (payload && typeof payload === 'object') {
         const message = payload as { auth?: unknown; count?: unknown; result?: unknown; new?: unknown }
+        if (message.auth === true) {
+          connection.authenticationStatus = 'authenticated'
+          sendMonitorState(connection, 'connected', { connectedAt: receivedAt })
+        }
         ipcRenderer.send('market-monitor:frame', {
           searchId: connection.config.searchId,
           keys: Object.keys(message).slice(0, 12),
@@ -1042,30 +1121,35 @@ function connectLive(connection: LiveConnection): void {
           resultKeys: message.result && typeof message.result === 'object' && !Array.isArray(message.result) ? Object.keys(message.result).slice(0, 12) : undefined,
           invalidCharacters: typeof message.result === 'string' ? message.result.replace(/[A-Za-z0-9_-]/g, '').slice(0, 40) : undefined,
         })
-        if (message.auth === true) sendMonitorState(connection, 'connected', { connectedAt: new Date().toISOString() })
+        if (result.listingIds.length || result.resultTokens.length) {
+          ipcRenderer.send('market-monitor:result', { searchId: connection.config.searchId, ...result })
+        }
       }
-      const result = parseLiveResult(payload)
-      if (result.listingIds.length || result.resultTokens.length) {
-        ipcRenderer.send('market-monitor:result', { searchId: connection.config.searchId, ...result })
-      }
-    } catch { /* Ignore malformed official frames. */ }
+    } catch { /* Keep diagnostic telemetry separate from result handling. */ }
   })
-  socket.addEventListener('error', () => sendMonitorState(connection, 'error', { lastErrorCode: 'websocket-error' }))
+  socket.addEventListener('error', () => {
+    connection.transportStatus = 'error'
+    sendMonitorState(connection, 'error', { lastErrorCode: 'websocket-error', lastErrorAt: new Date().toISOString() })
+  })
   socket.addEventListener('close', (event) => {
     if (connection.socket === socket) connection.socket = undefined
     if (connection.stopped) return
+    connection.transportStatus = 'closed'
+    connection.authenticationStatus = event.code === 4001 || event.code === 4401 ? 'rejected' : 'unknown'
+    const closeDetails = { lastCloseCode: event.code, lastCloseReason: event.reason.slice(0, 120) }
     if (event.code === 1008 || event.code === 4004) {
-      sendMonitorState(connection, 'invalid-search', { lastErrorCode: `close-${event.code}` })
+      sendMonitorState(connection, 'invalid-search', { ...closeDetails, lastErrorCode: `close-${event.code}`, lastErrorAt: new Date().toISOString() })
       return
     }
     if (event.code === 1013) {
-      sendMonitorState(connection, 'error', { lastErrorCode: 'rate-limited' })
+      sendMonitorState(connection, 'error', { ...closeDetails, lastErrorCode: 'rate-limited', lastErrorAt: new Date().toISOString() })
       return
     }
     if (event.code === 4001 || event.code === 4401) {
-      sendMonitorState(connection, 'auth-required', { lastErrorCode: `close-${event.code}` })
+      sendMonitorState(connection, 'auth-required', { ...closeDetails, lastErrorCode: `close-${event.code}`, lastErrorAt: new Date().toISOString() })
       return
     }
+    sendMonitorState(connection, 'reconnecting', closeDetails)
     scheduleReconnect(connection)
   })
 }
@@ -1087,7 +1171,9 @@ ipcRenderer.on('market-monitor:sync', (_event, value: unknown) => {
     const existing = liveConnections.get(config.searchId)
     if (existing && existing.config.liveUrl === config.liveUrl) continue
     if (existing) stopLive(existing)
-    const connection: LiveConnection = { config, retryAttempt: 0, stopped: false }
+    const connection: LiveConnection = {
+      config, transportStatus: 'closed', authenticationStatus: 'unknown', retryAttempt: 0, retryCount: 0, stopped: false,
+    }
     liveConnections.set(config.searchId, connection)
     connectLive(connection)
   }
@@ -1312,8 +1398,7 @@ function roundedDps(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-function cardWeaponStats(card: Element): MarketPageWeaponStats | undefined {
-  const properties = cardPropertyTexts(card)
+function cardWeaponStats(properties: string[]): MarketPageWeaponStats | undefined {
   const attackProperty = properties.find((value) => /(?:attacks?\s*per\s*second|攻击(?:速度|每秒)|每秒攻击)/iu.test(value))
   const attackSpeed = attackProperty
     ? Array.from(attackProperty.matchAll(/(\d+(?:[.,]\d+)?)/gu))
@@ -1349,39 +1434,30 @@ function cardWeaponStats(card: Element): MarketPageWeaponStats | undefined {
   }
 }
 
-function firstNumberAfterLabel(value: string, label: RegExp): number | undefined {
-  const match = value.match(label)
-  if (!match || match.index === undefined) return undefined
-  const number = value.slice(match.index + match[0].length).match(/\d+(?:[.,]\d+)?/u)?.[0]
-  if (!number) return undefined
-  const parsed = Number(number.replace(',', '.'))
-  return Number.isFinite(parsed) ? parsed : undefined
-}
+const defensePropertyLabels: ReadonlyArray<readonly [keyof MarketPageDefenseStats, RegExp]> = [
+  ['armour', /^(?:armou?r(?:\s+rating)?|[护護]甲值?|방어도)$/iu],
+  ['evasion', /^(?:evasion(?:\s+rating)?|[闪閃]避值?|회피(?:\s+등급)?)$/iu],
+  ['energyShield', /^(?:energy\s+shield|能量[护護]盾|에너지\s+보호막)$/iu],
+  ['runicWard', /^(?:(?:runic\s+)?ward|[灵靈]能[护護]盾|符文[护護]盾|[结結]界|룬\s+방벽)$/iu],
+  ['block', /^(?:block(?:\s+chance)?|格[挡擋](?:[几機]?率)?|막기(?:\s+확률)?)$/iu],
+  ['spirit', /^(?:spirit|精神|정신)$/iu],
+]
 
-function cardDefenseStats(card: Element): MarketPageDefenseStats | undefined {
-  const properties = cardPropertyTexts(card)
-  const findValue = (label: RegExp): number | undefined => {
-    for (const property of properties) {
-      const value = firstNumberAfterLabel(property, label)
-      if (value !== undefined) return value
+function splitDefenseProperties(properties: string[]): { defenseStats: MarketPageDefenseStats; otherProperties: string[] } {
+  const defenseStats: MarketPageDefenseStats = {}
+  const otherProperties: string[] = []
+  for (const property of properties) {
+    const match = property.match(/^(.+?)(?:[:：]\s*|\s+)\+?(\d+(?:,\d{3})*(?:\.\d+)?|\d+,\d{1,2})\s*%?$/u)
+    const stat = match && defensePropertyLabels.find(([, label]) => label.test(match[1].trim()))
+    if (!match || !stat) {
+      otherProperties.push(property)
+      continue
     }
-    return undefined
+    const amount = match[2]
+    const normalized = /,\d{1,2}$/u.test(amount) ? amount.replace(',', '.') : amount.replace(/,/gu, '')
+    defenseStats[stat[0]] ??= Number(normalized)
   }
-  const armour = findValue(/(?:armou?r(?:\s+rating)?|护甲(?:值)?)/iu)
-  const evasion = findValue(/(?:evasion(?:\s+rating)?|闪避(?:值)?)/iu)
-  const energyShield = findValue(/(?:energy\s+shield|能量护盾)/iu)
-  const runicWard = findValue(/(?:runic\s+ward|灵能护盾|符文护盾)/iu)
-  const block = findValue(/(?:block(?:\s+chance)?|格挡(?:率|几率)?)/iu)
-  const spirit = findValue(/(?:spirit|精神)/iu)
-  if ([armour, evasion, energyShield, runicWard, block, spirit].every((value) => value === undefined)) return undefined
-  return {
-    ...(armour !== undefined ? { armour } : {}),
-    ...(evasion !== undefined ? { evasion } : {}),
-    ...(energyShield !== undefined ? { energyShield } : {}),
-    ...(runicWard !== undefined ? { runicWard } : {}),
-    ...(block !== undefined ? { block } : {}),
-    ...(spirit !== undefined ? { spirit } : {}),
-  }
+  return { defenseStats, otherProperties }
 }
 
 interface CardPrice {
@@ -1430,17 +1506,38 @@ function cardPrice(card: Element): CardPrice {
 }
 
 function cardAffixGroupKind(candidate: Element): MarketListingAffixGroupKind {
-  const classes = candidate.classList
-  if (classes.contains('item-mod--implicit')) return 'implicit'
-  const tier = candidate.querySelector('.pr, .su')
+  if (candidate.classList.contains('item-mod--implicit')) return 'implicit'
+  const tier = candidate.matches('[data-superpoe-affix-tier], .pr, .su')
+    ? candidate
+    : candidate.querySelector('[data-superpoe-affix-tier], .pr, .su')
+  const kind = tier?.getAttribute('data-superpoe-affix-kind')
+  if (kind === 'prefix' || kind === 'suffix') return kind
   if (tier?.classList.contains('pr')) return 'prefix'
   if (tier?.classList.contains('su')) return 'suffix'
+  if (candidate.classList.contains('item-mod--prefix')) return 'prefix'
+  if (candidate.classList.contains('item-mod--suffix')) return 'suffix'
   return 'other'
+}
+
+function cardAffixTierRank(candidate: Element): number | null {
+  const tier = candidate.matches('[data-superpoe-affix-tier], .pr, .su')
+    ? candidate
+    : candidate.querySelector('[data-superpoe-affix-tier], .pr, .su')
+  const rawRank = tier?.getAttribute('data-superpoe-affix-tier')
+  if (rawRank != null) {
+    const rank = Number(rawRank)
+    if (Number.isInteger(rank) && rank >= 0) return rank
+  }
+  const badge = tier?.querySelector(`.${AFFIX_TIER_BADGE_CLASS}`)
+  const badgeRank = badge?.textContent?.match(/\bT\s*(\d+)\b/iu)?.[1]
+  if (badgeRank == null) return null
+  const rank = Number(badgeRank)
+  return Number.isInteger(rank) && rank >= 0 ? rank : null
 }
 
 function cardAffixGroups(card: Element): { affixes: string[]; groups: MarketPageAffixGroup[] } {
   const candidates = Array.from(card.querySelectorAll('.item-mod, [class*="item-mod"]'))
-  const valuesByKind = new Map<MarketListingAffixGroupKind, string[]>()
+  const valuesByKind = new Map<MarketListingAffixGroupKind, Array<{ value: string; tierRank: number | null }>>()
   const seen = new Set<string>()
   const affixes: string[] = []
   for (const candidate of candidates) {
@@ -1452,13 +1549,20 @@ function cardAffixGroups(card: Element): { affixes: string[]; groups: MarketPage
     seen.add(value)
     affixes.push(value)
     const kind = cardAffixGroupKind(candidate)
-    const values = valuesByKind.get(kind) || []
-    values.push(value)
-    valuesByKind.set(kind, values)
+    const entries = valuesByKind.get(kind) || []
+    entries.push({ value, tierRank: cardAffixTierRank(candidate) })
+    valuesByKind.set(kind, entries)
   }
   const order: MarketListingAffixGroupKind[] = ['implicit', 'prefix', 'suffix', 'other']
   const groups = order
-    .map((kind) => ({ kind, values: valuesByKind.get(kind) || [] }))
+    .map((kind) => {
+      const entries = valuesByKind.get(kind) || []
+      return {
+        kind,
+        values: entries.map((entry) => entry.value),
+        tierRanks: entries.map((entry) => entry.tierRank),
+      }
+    })
     .filter((group) => group.values.length)
   return { affixes: affixes.slice(0, 32), groups }
 }
@@ -1485,28 +1589,13 @@ function cardDetailLines(card: Element, baseType: string, affixes: string[]): st
   return lines.slice(0, 64)
 }
 
-function cardSummaryStats(card: Element, baseType: string, affixes: string[], weaponStats: MarketPageWeaponStats | undefined): string[] {
+function cardSummaryStats(properties: string[], baseType: string, affixes: string[], weaponStats: MarketPageWeaponStats | undefined): string[] {
   const excluded = new Set([baseType, ...affixes].filter(Boolean))
   const metadataPattern = /(?:item\s*level|requires?|quality|sockets?|corrupted|unidentified|identified|物品等级|要求|品质|插槽|损坏|未鉴定|已鉴定)/iu
-  const lines: string[] = []
-  const seen = new Set<string>()
-  const add = (value: string): void => {
-    if (!value || excluded.has(value) || metadataPattern.test(value) || seen.has(value)) return
-    if (weaponStats && /(?:physical\s+damage|elemental\s+damage|chaos\s+damage|attacks?\s*per\s*second|物理伤害|元素伤害|混沌伤害|攻击(?:速度|每秒)|每秒攻击)/iu.test(value)) return
-    seen.add(value)
-    lines.push(value)
-  }
-  const selectors = [
-    '.item-popup__property',
-    '.item-popup__properties > *',
-    '.item-popup .properties .property',
-    '.item-popup .properties > div',
-    '.item-popup [class~="property"]',
-  ]
-  for (const selector of selectors) {
-    for (const element of Array.from(card.querySelectorAll(selector))) add(displayTextFromElement(element))
-  }
-  return lines.slice(0, 8)
+  const weaponPropertyPattern = /(?:physical\s+damage|elemental\s+damage|chaos\s+damage|attacks?\s*per\s*second|物理伤害|元素伤害|混沌伤害|攻击(?:速度|每秒)|每秒攻击)/iu
+  return properties.filter((value) => !excluded.has(value)
+    && !metadataPattern.test(value)
+    && !(weaponStats && weaponPropertyPattern.test(value))).slice(0, 8)
 }
 
 function currentPageListingSummary(card: Element, ref: ListingRef): MarketPageListingSummary {
@@ -1530,9 +1619,10 @@ function currentPageListingSummary(card: Element, ref: ListingRef): MarketPageLi
   ])
   const { affixes, groups: affixGroups } = cardAffixGroups(card)
   const iconUrl = cardIconUrl(card)
-  const weaponStats = cardWeaponStats(card)
-  const defenseStats = cardDefenseStats(card)
-  const summaryStats = cardSummaryStats(card, baseType, affixes, weaponStats)
+  const properties = cardPropertyTexts(card)
+  const weaponStats = cardWeaponStats(properties)
+  const { defenseStats, otherProperties } = splitDefenseProperties(properties)
+  const summaryStats = cardSummaryStats(otherProperties, baseType, affixes, weaponStats)
   const detailLines = cardDetailLines(card, baseType, affixes)
   return {
     realm: ref.realm,
@@ -1543,7 +1633,7 @@ function currentPageListingSummary(card: Element, ref: ListingRef): MarketPageLi
     rarity: cardRarity(card),
     ...(iconUrl ? { iconUrl } : {}),
     ...(weaponStats ? { weaponStats } : {}),
-    ...(defenseStats ? { defenseStats } : {}),
+    ...(Object.keys(defenseStats).length ? { defenseStats } : {}),
     ...(price.text ? { price: price.text } : {}),
     ...(price.amount ? { priceAmount: price.amount } : {}),
     ...(price.currency ? { priceCurrency: price.currency } : {}),
@@ -1674,7 +1764,7 @@ function matchesOfficialCommandControl(element: Element, command: 'search' | 'cl
   return tokens.length === 1 ? commandWords.has(tokens[0]) : commandWords.has(label)
 }
 
-function clickOfficialPageCommand(command: 'search' | 'clear'): void {
+function officialPageCommandControl(command: 'search' | 'clear'): HTMLElement | undefined {
   const commandWords = officialCommandWords(command)
   const candidates = Array.from(document.querySelectorAll(PAGE_COMMAND_CONTROL_SELECTOR))
     .filter((element) => matchesOfficialCommandControl(element, command))
@@ -1687,15 +1777,18 @@ function clickOfficialPageCommand(command: 'search' | 'clear'): void {
     })
     .sort((left, right) => right.score - left.score)
   const target = candidates[0]?.element
-  if (target instanceof HTMLElement) {
-    target.click()
-    return
-  }
-  const form = Array.from(document.forms).find((candidate) => {
+  if (target instanceof HTMLElement) return target
+  if (command !== 'search') return
+  return Array.from(document.forms).find((candidate) => {
     const controls = Array.from(candidate.querySelectorAll('button, [role="button"], input[type="submit"], input[type="button"]'))
     return controls.some((control) => !isOwnedElement(control) && isVisibleOfficialControl(control) && commandWords.has(officialControlLabel(control)))
   })
-  if (command === 'search' && form) form.requestSubmit()
+}
+
+function clickOfficialPageCommand(command: 'search' | 'clear'): void {
+  const control = officialPageCommandControl(command)
+  if (control instanceof HTMLFormElement) control.requestSubmit()
+  else control?.click()
 }
 
 function applyButtonState(button: HTMLButtonElement, state: FavoriteVisualState): void {
@@ -2298,6 +2391,27 @@ ipcRenderer.on('market-page:command', (_event, value: unknown) => {
   }
   if (value !== 'search' && value !== 'clear') return
   clickOfficialPageCommand(value)
+})
+
+ipcRenderer.on('market-page:capture-search', async (_event, requestId: number) => {
+  // Finish any pending native-page edit before selecting the submit control.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  const control = officialPageCommandControl('search')
+  if (!control) {
+    ipcRenderer.send('market-page:captured-search', requestId, null, 'The official search button is unavailable.')
+    return
+  }
+  const marker = 'data-sp-capture-search'
+  control.setAttribute(marker, String(requestId))
+  try {
+    const selector = `[${marker}="${requestId}"]`
+    const search = await webFrame.executeJavaScript(`(${captureOfficialSearch.toString()})(${JSON.stringify(selector)})`)
+    ipcRenderer.send('market-page:captured-search', requestId, search)
+  } catch (error) {
+    ipcRenderer.send('market-page:captured-search', requestId, null, error instanceof Error ? error.message : String(error))
+  } finally {
+    control.removeAttribute(marker)
+  }
 })
 
 ipcRenderer.on('market-page:focus-listing', (_event, value: unknown) => {

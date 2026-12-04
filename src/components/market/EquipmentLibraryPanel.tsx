@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type ReactNode } from 'react'
 import {
-  ArrowLeft, BellOff, BellRing, Bookmark, Check, ChevronDown, ChevronRight, Eraser, ExternalLink, Eye, Folder, FolderInput, FolderPlus, Home, LoaderCircle,
+  ArrowLeft, BellRing, Bookmark, Check, ChevronDown, ChevronRight, Eraser, ExternalLink, Eye, Folder, FolderInput, FolderPlus, Home, LoaderCircle,
   ListChecks, PanelLeftClose, PanelLeftOpen, Pencil, Save, Search, Square,
   RefreshCw, Replace, Shirt, Sparkles, SquareCheckBig, Tags, Trash2, X,
 } from 'lucide-react'
 import type {
   EquipmentLibraryEntry, EquipmentLibraryFolder, EquipmentLibrarySidebarSnapshot, LibraryTreeScope,
-  EquipmentLibrarySourceKind, MarketFavoriteSource, MarketMonitoringSnapshot, MarketPageAffixGroup, MarketPageCommand, MarketPageListingRarity, MarketPageListingSummary, MarketRealm, MarketSearchReference, SavedMarketSearch, TradeLeague,
+  EquipmentLibrarySourceKind, MarketFavoriteSource, MarketPageAffixGroup, MarketPageCommand, MarketPageListingRarity, MarketPageListingSummary, MarketRealm, MarketSearchReference, SavedMarketSearch, TradeLeague,
 } from '@/types/market'
-import { MAX_ACTIVE_PURCHASE_TARGETS } from '@/types/market'
 import type { Language } from '@/i18n/translationLoader'
 import { translateGameText } from '@/i18n/translationLoader'
 import { uiText, type UiMessage } from '@/i18n/uiLocale'
+import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
 import { EquipmentItemInspector, equipmentItemName, translateEquipmentItemName } from '@/components/equipment/EquipmentItemInspector'
 import { EquipmentCollectionTree, type EquipmentCollectionSelection } from '@/components/equipment/EquipmentCollectionTree'
 import { parseEquipmentXml } from '@/engine/equipment'
@@ -29,9 +29,12 @@ interface EquipmentLibraryPanelProps {
   currentPageListings: MarketPageListingSummary[]
   marketCommand: MarketPageCommand | null
   onMarketCommand: (command: MarketPageCommand) => void
+  onMonitor: () => void
+  onMonitorCreated: (id: string) => void
+  canMonitor: boolean
+  addingMonitor: boolean
   onOpenFilter: () => void
   onFocusPageListing: (listingId: string) => void
-  monitoring: MarketMonitoringSnapshot | null
   activeTab: EquipmentLibraryPanelTab
   onTabChange: (tab: EquipmentLibraryPanelTab) => void
   onClose: () => void
@@ -79,14 +82,17 @@ function marketListingKey(listing: MarketPageListingSummary): string {
 function marketListingAffixGroups(listing: MarketPageListingSummary): MarketPageAffixGroup[] {
   const excluded = new Set([listing.name, listing.baseType].filter((value): value is string => Boolean(value)))
   const seen = new Set<string>()
-  const groups = (listing.affixGroups || []).map((group) => ({
-    ...group,
-    values: group.values.filter((value) => {
-      if (!value || excluded.has(value) || seen.has(value)) return false
+  const groups = (listing.affixGroups || []).map((group) => {
+    const values: string[] = []
+    const tierRanks: Array<number | null> = []
+    group.values.forEach((value, index) => {
+      if (!value || excluded.has(value) || seen.has(value)) return
       seen.add(value)
-      return true
-    }),
-  })).filter((group) => group.values.length)
+      values.push(value)
+      tierRanks.push(group.tierRanks?.[index] ?? null)
+    })
+    return { ...group, values, tierRanks }
+  }).filter((group) => group.values.length)
   if (groups.length) return groups
   const values = [...new Set(listing.affixes || [])].filter((value) => value && !excluded.has(value))
   return values.length ? [{ kind: 'other', values }] : []
@@ -197,7 +203,7 @@ function isDescendant(folder: EquipmentLibraryFolder, ancestorId: string, folder
   return false
 }
 
-export function EquipmentLibraryPanel({ realm, language, currentSearch, currentPageListings, marketCommand, onMarketCommand, onOpenFilter, onFocusPageListing, monitoring, activeTab, onTabChange, onClose, headerTitle }: EquipmentLibraryPanelProps) {
+export function EquipmentLibraryPanel({ realm, language, currentSearch, currentPageListings, marketCommand, onMarketCommand, onMonitor, onMonitorCreated, canMonitor, addingMonitor, onOpenFilter, onFocusPageListing, activeTab, onTabChange, onClose, headerTitle }: EquipmentLibraryPanelProps) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
   const importedBuildCode = useTreeStore((state) => state.importedBuildCode)
   const pobBuildRevision = useTreeStore((state) => state.pobBuildRevision)
@@ -240,12 +246,14 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
   const [folderEditor, setFolderEditor] = useState<FolderEditorState | null>(null)
   const [deleteCandidate, setDeleteCandidate] = useState<EquipmentLibraryFolder | null>(null)
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null)
+  const [selectedPageListingKey, setSelectedPageListingKey] = useState<string | null>(null)
   const [detailEntryId, setDetailEntryId] = useState<string | null>(null)
   const [bulkSelecting, setBulkSelecting] = useState(false)
   const [selectedEntryIds, setSelectedEntryIds] = useState<Set<string>>(() => new Set())
   const [searchEditor, setSearchEditor] = useState<SearchEditorState | null>(null)
   const contentListRef = useRef<HTMLDivElement | null>(null)
   const listScrollTopRef = useRef(0)
+  const libraryLoadId = useRef(0)
   const libraryScope: LibraryTreeScope = activeTab === 'searches' ? 'searches' : 'items'
 
   useEffect(() => {
@@ -258,18 +266,20 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
 
   const load = useCallback(async () => {
     if (!bridge) return
+    const loadId = ++libraryLoadId.current
     try {
       const [nextEntries, nextSidebar] = await Promise.all([
-        bridge.listLibrary({ query, sourceKind: 'all', includeArchived: false }),
+        bridge.listLibrary({ query, collectionRoot: 'market', includeArchived: false, includeAffixTiers: activeTab === 'items' }),
         bridge.getSidebar(),
       ])
+      if (loadId !== libraryLoadId.current) return
       setEntries(nextEntries)
       setSidebar(nextSidebar)
       setError(null)
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      if (loadId === libraryLoadId.current) setError(caught instanceof Error ? caught.message : String(caught))
     }
-  }, [bridge, query])
+  }, [activeTab, bridge, query])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 100)
@@ -291,6 +301,10 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
       return next.size === current.size ? current : next
     })
   }, [entries])
+
+  useEffect(() => {
+    setSelectedPageListingKey((current) => current && currentPageListings.some((listing) => marketListingKey(listing) === current) ? current : null)
+  }, [currentPageListings])
 
   useEffect(() => {
     const folderId = sidebar.selectedItemFolderId
@@ -326,6 +340,21 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
       await operation()
       if (success) setNotice(success)
       await load()
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const addSavedSearchMonitor = async (searchId: string) => {
+    if (!bridge || busyId) return
+    setBusyId(`target:${searchId}`)
+    setNotice(null)
+    setError(null)
+    try {
+      const target = await bridge.copySavedSearchToMonitoring(searchId)
+      onMonitorCreated(target.id)
     } catch (caught: unknown) {
       setError(caught instanceof Error ? caught.message : String(caught))
     } finally {
@@ -592,6 +621,8 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
         tags={entry.tags}
         note={entry.note}
         weaponStats={weaponStatsByEntryId.get(entry.id) || []}
+        showAffixBadges
+        compactSummary
         headerAction={bulkSelecting
           ? <button className="trade-helper-item-select" aria-pressed={selected} onClick={(event) => { event.stopPropagation(); toggleEntrySelection(entry.id) }} title={selected ? l('Deselect', '取消选择', '取消選擇', '선택 해제') : l('Select item', '选择装备', '選擇裝備', '아이템 선택')} aria-label={selected ? l('Deselect', '取消选择', '取消選擇', '선택 해제') : l('Select item', '选择装备', '選擇裝備', '아이템 선택')}>{selected ? <SquareCheckBig /> : <Square />}</button>
           : undefined}
@@ -616,13 +647,14 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
   >
     <span><strong>{search.name}</strong><em>{search.realm === 'cn' ? '腾讯服' : 'Global'}</em></span>
     <footer>
-      {(() => {
-        const target = monitoring?.purchaseTargets.find((candidate) => candidate.sourceSearchId === search.id && candidate.status !== 'completed')
-        const limitReached = (monitoring?.purchaseTargets.filter((candidate) => candidate.status === 'armed').length || 0) >= MAX_ACTIVE_PURCHASE_TARGETS
-        return <button className="primary-action" disabled={!target && (search.validity === 'invalid' || limitReached)} onClick={() => void run(`target:${search.id}`, () => target
-          ? bridge!.setMonitorTarget(target.id, 'completed')
-          : bridge!.createMonitorTarget(search.id), target ? l('Monitoring cancelled', '已取消监控', '已取消監控', '모니터링 취소됨') : l('Monitoring started', '已开始监控', '已開始監控', '모니터링 시작됨'))} title={target ? l('Cancel monitoring', '取消监控', '取消監控', '모니터링 취소') : limitReached ? l(`Up to ${MAX_ACTIVE_PURCHASE_TARGETS} searches can be monitored`, `最多同时监控 ${MAX_ACTIVE_PURCHASE_TARGETS} 条搜索`, `最多同時監控 ${MAX_ACTIVE_PURCHASE_TARGETS} 筆搜尋`, `최대 ${MAX_ACTIVE_PURCHASE_TARGETS}개 검색을 모니터링할 수 있습니다`) : l('Start monitoring', '开始监控', '開始監控', '모니터링 시작')} aria-label={target ? l('Cancel monitoring', '取消监控', '取消監控', '모니터링 취소') : l('Start monitoring', '开始监控', '開始監控', '모니터링 시작')}>{target ? <BellOff /> : <BellRing />}</button>
-      })()}
+      <button
+        type="button"
+        className="primary-action"
+        disabled={!bridge || search.validity === 'invalid' || busyId === `target:${search.id}`}
+        onClick={() => void addSavedSearchMonitor(search.id)}
+        title={l('Copy to live monitoring', '复制到实时监控', '複製至即時監控', '실시간 모니터링에 복사')}
+        aria-label={l('Copy to live monitoring', '复制到实时监控', '複製至即時監控', '실시간 모니터링에 복사')}
+      ><BellRing /></button>
       <button disabled={search.validity === 'invalid'} onClick={() => void bridge?.openSearch(search.id)} title={l('Open search', '跳转到搜索', '前往搜尋', '검색 열기')}><ExternalLink /></button>
       <button onClick={() => setSearchEditor({ mode: 'edit', id: search.id, name: search.name, note: search.note || '', folderId: search.folderId || '' })} title={l('Edit search', '编辑搜索', '編輯搜尋', '검색 편집')}><Pencil /></button>
       {search.querySnapshot && <button onClick={() => void run(`recover:${search.id}`, () => bridge!.recoverSearch(search.id), l('Search code regenerated', '搜索码已重新生成', '搜尋碼已重新產生', '검색 코드 재생성됨'))} title={l('Regenerate search code', '重新生成搜索码', '重新產生搜尋碼', '검색 코드 재생성')}><RefreshCw /></button>}
@@ -727,13 +759,18 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
             <button className="market-filter-shortcut" disabled={!bridge || marketCommand != null} onClick={onOpenFilter} title={l('Open enhanced filters for precise item, mod, and price search', '打开增强筛选，按物品、词缀和价格精确搜索', '開啟增強篩選，依物品、詞綴和價格精確搜尋', '아이템, 접사, 가격으로 정밀하게 검색할 수 있는 강화 필터 열기')} aria-haspopup="dialog">
               <span className="market-filter-shortcut-icon"><Sparkles /></span>
               <span className="market-filter-shortcut-copy">
-                <strong>{l('Click to filter', '点击进行筛选', '點擊進行篩選', '클릭하여 필터링')}</strong>
+                <strong>{l('Show enhanced filters', '显示增强筛选', '顯示增強篩選', '강화 필터 표시')}</strong>
                 <small>{l('Items · mods · price', '物品 · 词缀 · 价格', '物品 · 詞綴 · 價格', '아이템 · 접사 · 가격')}</small>
               </span>
               <ChevronRight className="market-filter-shortcut-arrow" />
             </button>
-            <button className="primary" disabled={!bridge || marketCommand != null} onClick={() => onMarketCommand('search')} title={l('Search the market', '集市搜索', '市集搜尋', '거래소 검색')}><Search />{l('Search', '搜索', '搜尋', '검색')}</button>
-            <button disabled={!bridge || marketCommand != null} onClick={() => onMarketCommand('clear')} title={l('Clear filter conditions', '清空条件', '清空條件', '필터 조건 지우기')}><Eraser />{l('Clear', '清空', '清空', '지우기')}</button>
+            <button className="primary" disabled={!bridge || marketCommand != null || addingMonitor} onClick={() => onMarketCommand('search')} title={l('Search the market', '集市搜索', '市集搜尋', '거래소 검색')}><Search />{l('Search', '搜索', '搜尋', '검색')}</button>
+            <button className="live-monitor-button" type="button" disabled={!canMonitor || addingMonitor} onClick={onMonitor}
+              title={l('Monitor the current search conditions', '监控当前搜索条件', '監控目前搜尋條件', '현재 검색 조건 모니터링')}>
+              {addingMonitor ? <LoaderCircle className="spinning" /> : <BellRing />}
+              {l('Live monitor', '实时监控', '即時監控', '실시간 모니터링')}
+            </button>
+            <button disabled={!bridge || marketCommand != null || addingMonitor} onClick={() => onMarketCommand('clear')} title={l('Clear filter conditions', '清空条件', '清空條件', '필터 조건 지우기')}><Eraser />{l('Clear', '清空', '清空', '지우기')}</button>
             <button disabled={!bridge || marketCommand != null} onClick={saveCurrentSearchFromMarket} title={l('Save the current search and open search favorites', '收藏当前搜索并打开搜索收藏', '儲存目前搜尋並開啟搜尋收藏', '현재 검색을 저장하고 검색 즐겨찾기 열기')}><Bookmark />{l('Save', '收藏', '收藏', '저장')}</button>
           </span>
         </header>
@@ -751,13 +788,14 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
             const itemType = summaryStats[0] && !/[\d:]/u.test(summaryStats[0]) ? summaryStats[0] : ''
             const remainingSummaryStats = itemType ? summaryStats.slice(1) : summaryStats
             return <article
-              className={`trade-helper-market-listing rarity-${rarity}`}
+              className={`trade-helper-market-listing rarity-${rarity}${selectedPageListingKey === key ? ' selected' : ''}`}
               key={key}
             >
               <button
                 type="button"
                 className="trade-helper-market-listing-card"
-                onClick={() => onFocusPageListing(listing.listingId)}
+                onClick={() => { setSelectedPageListingKey(key); onFocusPageListing(listing.listingId) }}
+                aria-pressed={selectedPageListingKey === key}
                 title={l('Locate this listing', '定位这条挂单', '定位這筆掛單', '이 매물 위치로 이동')}
                 aria-label={l('Locate this listing', '定位这条挂单', '定位這筆掛單', '이 매물 위치로 이동')}
               >
@@ -794,10 +832,20 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
                 </span>
                 {affixGroups.length > 0 && <div className="trade-helper-market-listing-affix-groups" aria-label={l('Item modifiers', '装备词条', '裝備詞綴', '아이템 속성')}>
                   {affixGroups.map((group) => <div className={`trade-helper-market-listing-affix-group affix-group-${group.kind}`} key={group.kind}>
-                    <span className="trade-helper-market-listing-affix-label">{marketListingAffixLabel(group.kind, language)}</span>
-                    <span className="trade-helper-market-listing-affix-values">
-                      {group.values.map((affix) => <span key={affix}>{affix}</span>)}
-                    </span>
+                    {group.values.map((affix, index) => {
+                      const tierRank = group.tierRanks?.[index]
+                      const tierPalette = tierRank != null ? MARKET_AFFIX_TIER_PALETTE[Math.min(tierRank, MARKET_AFFIX_TIER_PALETTE.length - 1)] : undefined
+                      const tierStyle = tierPalette ? {
+                        '--affix-tier-color': tierPalette.color,
+                        '--affix-tier-background': tierPalette.background,
+                        '--affix-tier-border': tierPalette.border,
+                        '--affix-tier-glow': tierPalette.glow,
+                      } as CSSProperties : undefined
+                      return <span className={`trade-helper-market-listing-affix-line${tierPalette ? ' has-tier' : ''}`} style={tierStyle} key={`${index}:${affix}`}>
+                        <span className="trade-helper-market-listing-affix-label">{marketListingAffixLabel(group.kind, language)}{tierRank != null && ` T${tierRank}`}</span>
+                        <span className="trade-helper-market-listing-affix-text">{affix}</span>
+                      </span>
+                    })}
                   </div>)}
                 </div>}
               </button>
@@ -933,6 +981,7 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
               tags={detailEntry.tags}
               note={detailEntry.note}
               weaponStats={weaponStatsByEntryId.get(detailEntry.id) || []}
+              showAffixBadges
             />
           </div>
         </section> : <div className="trade-helper-content-list" ref={contentListRef}>

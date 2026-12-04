@@ -8,19 +8,19 @@ import type {
   MarketOpportunity,
   MarketOpportunityAttemptResult,
   MarketRealm,
+  MarketSearchReference,
   MonitorConnectionStatus,
   MonitorRuntimeState,
   MonitorTaskPriority,
-  MonitorTaskStatus,
   OpportunityBatch,
   PurchaseTarget,
   PurchaseTargetStatus,
   SavedMarketSearch,
   MarketSoundId,
   MarketDomListingRef,
+  MonitorLogEntry,
 } from '../src/types/market.js'
 import { MAX_ACTIVE_PURCHASE_TARGETS } from '../src/types/market.js'
-import { EquipmentLibraryRepository } from './equipmentLibraryRepository.js'
 import { normalizeMarketListing } from './marketListing.js'
 import { OfficialTradeRequestError } from './officialTradeRequestError.js'
 import type { MarketViewManager } from './marketView.js'
@@ -29,13 +29,20 @@ type ListingNormalizer = (payload: unknown, ref: MarketDomListingRef) =>
   ReturnType<typeof normalizeMarketListing> | Promise<ReturnType<typeof normalizeMarketListing>>
 
 interface MonitoringFile {
-  schemaVersion: 1 | 2
-  purchaseTargets?: PurchaseTarget[]
+  schemaVersion: 1 | 2 | 3
+  purchaseTargets?: LegacyPurchaseTarget[]
   batches?: OpportunityBatch[]
   opportunities: MarketOpportunity[]
   settings: MarketMonitorSettings
   globalPaused: boolean
   updatedAt: string
+}
+
+type LegacyPurchaseTarget = Omit<PurchaseTarget, 'status'> & {
+  status: PurchaseTargetStatus | 'saved'
+  sourceSearchId?: string
+  sourceSearchUpdatedAt?: string
+  sourceSearchChanged?: boolean
 }
 
 interface BurstEntry {
@@ -53,10 +60,17 @@ const DEFAULT_SETTINGS: MarketMonitorSettings = {
   overlayCorner: 'top-right',
 }
 const MAX_OPPORTUNITIES = 30
+const MAX_MONITOR_LOG_ENTRIES = 80
 const SOUND_IDS: readonly MarketSoundId[] = ['chime-rise', 'double-beep', 'bell', 'digital', 'alert', 'soft', 'triple', 'low-pulse', 'bright', 'warble']
 const LIVE_ID = /^[A-Za-z0-9_-]{1,128}$/
 const CONNECTION_STATUSES: MonitorConnectionStatus[] = ['disabled', 'connecting', 'connected', 'reconnecting', 'auth-required', 'invalid-search', 'error']
+const TRANSPORT_STATUSES = ['closed', 'connecting', 'open', 'error'] as const
+const AUTHENTICATION_STATUSES = ['unknown', 'pending', 'authenticated', 'rejected'] as const
 const PRIORITY_SCORE: Record<MonitorTaskPriority, number> = { high: 3, normal: 2, low: 1 }
+
+function appendMonitorLog(runtime: MonitorRuntimeState, entry: Omit<MonitorLogEntry, 'id'>): void {
+  runtime.logs = [...(runtime.logs || []), { ...entry, id: randomUUID() }].slice(-MAX_MONITOR_LOG_ENTRIES)
+}
 
 function liveUrl(target: PurchaseTarget): string {
   const host = target.search.realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
@@ -72,9 +86,9 @@ function isOpportunity(value: unknown): value is MarketOpportunity {
     && typeof item.status === 'string' && typeof item.detectedAt === 'string'
 }
 
-function isPurchaseTarget(value: unknown): value is PurchaseTarget {
+function isPurchaseTarget(value: unknown): value is LegacyPurchaseTarget {
   if (!value || typeof value !== 'object') return false
-  const target = value as Partial<PurchaseTarget>
+  const target = value as Partial<LegacyPurchaseTarget>
   const search = target.search
   return typeof target.id === 'string' && target.id.length <= 128
     && typeof target.name === 'string' && typeof target.createdAt === 'string' && typeof target.updatedAt === 'string'
@@ -84,6 +98,14 @@ function isPurchaseTarget(value: unknown): value is PurchaseTarget {
     && (search.realm === 'cn' || search.realm === 'global')
     && typeof search.leagueId === 'string' && typeof search.searchCode === 'string'
     && typeof search.canonicalUrl === 'string'
+}
+
+function searchReference(search: MarketSearchReference): MarketSearchReference {
+  return {
+    realm: search.realm, leagueId: search.leagueId, searchCode: search.searchCode,
+    canonicalUrl: search.canonicalUrl, captureSource: search.captureSource,
+    ...(search.querySnapshot ? { querySnapshot: structuredClone(search.querySnapshot) } : {}),
+  }
 }
 
 function normalizeMonitorSettings(value: unknown): MarketMonitorSettings {
@@ -120,16 +142,15 @@ export class MarketMonitoringCoordinator {
 
   constructor(
     private readonly manager: MarketViewManager,
-    private readonly library: EquipmentLibraryRepository,
     private readonly filePath: string,
     private readonly callbacks: {
       changed: (snapshot: MarketMonitoringSnapshot) => void
       actionable: (opportunities: MarketOpportunity[]) => void
       normalizeListing?: ListingNormalizer
     },
+    legacySearches?: () => readonly SavedMarketSearch[],
   ) {
-    this.load()
-    this.migrateLegacyTargets()
+    this.load(legacySearches)
     this.enforceActiveTargetLimit()
   }
 
@@ -156,10 +177,7 @@ export class MarketMonitoringCoordinator {
       }
     }
     return structuredClone({
-      purchaseTargets: this.purchaseTargets.map((target) => ({
-        ...target,
-        sourceSearchChanged: Boolean(target.sourceSearchId && this.library.getSearch(target.sourceSearchId)?.updatedAt !== target.sourceSearchUpdatedAt),
-      })),
+      purchaseTargets: this.purchaseTargets,
       targets: this.purchaseTargets.map((target) => ({
         ...(this.runtime.get(target.id) || this.disabledRuntime(target.id)),
         pendingOpportunityCount: pendingCounts.get(target.id) || 0,
@@ -175,7 +193,7 @@ export class MarketMonitoringCoordinator {
   exportData(): unknown {
     this.saveNow()
     const file: MonitoringFile = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       purchaseTargets: this.purchaseTargets,
       batches: this.batches,
       opportunities: this.opportunities,
@@ -186,12 +204,16 @@ export class MarketMonitoringCoordinator {
     return structuredClone(file)
   }
 
-  restoreData(value: unknown): void {
-    if (!value || typeof value !== 'object' || ![1, 2].includes(Number((value as { schemaVersion?: unknown }).schemaVersion))) {
+  restoreData(value: unknown, legacySearches?: () => readonly SavedMarketSearch[]): void {
+    if (!value || typeof value !== 'object') {
       throw new Error('Unsupported market monitoring backup schema')
     }
     const input = value as Partial<MonitoringFile>
-    if (!Array.isArray(input.purchaseTargets) || !Array.isArray(input.batches) || !Array.isArray(input.opportunities)) {
+    if (input.schemaVersion !== 1 && input.schemaVersion !== 2 && input.schemaVersion !== 3) {
+      throw new Error('Unsupported market monitoring backup schema')
+    }
+    if (!Array.isArray(input.opportunities)
+      || (input.schemaVersion !== 1 && (!Array.isArray(input.purchaseTargets) || !Array.isArray(input.batches)))) {
       throw new Error('Invalid market monitoring backup data')
     }
     const previous = {
@@ -206,15 +228,9 @@ export class MarketMonitoringCoordinator {
         clearTimeout(this.saveTimer)
         this.saveTimer = undefined
       }
-      this.purchaseTargets = input.purchaseTargets.filter(isPurchaseTarget).slice(0, MAX_ACTIVE_PURCHASE_TARGETS * 4)
-      this.batches = input.batches.slice(0, 200) as OpportunityBatch[]
-      this.opportunities = input.opportunities.filter(isOpportunity).slice(0, MAX_OPPORTUNITIES)
-      this.settings = normalizeMonitorSettings(input.settings)
-      this.globalPaused = input.globalPaused === true
+      this.applyFile(input, legacySearches)
       this.runtime.clear()
       this.dedupe.clear()
-      this.trimHistory()
-      this.migrateLegacyTargets()
       this.enforceActiveTargetLimit()
       this.saveNow()
       this.syncAll()
@@ -239,18 +255,24 @@ export class MarketMonitoringCoordinator {
     this.emitChanged()
   }
 
-  createTarget(searchId: string, priority: MonitorTaskPriority = 'normal'): PurchaseTarget {
-    const search = this.library.getSearch(searchId)
-    if (!search || search.validity === 'invalid' || !search.leagueId || !search.searchCode) throw new Error('Invalid searches cannot be monitored')
-    const existing = this.purchaseTargets.find((target) => target.sourceSearchId === searchId && target.status !== 'completed')
-    if (existing) return this.setTarget(existing.id, 'armed', priority)
-    this.assertActiveTargetCapacity()
+  monitorSearch(input: MarketSearchReference & { name: string; note?: string }): PurchaseTarget {
+    if (!input.leagueId || !input.searchCode) throw new Error('Invalid searches cannot be monitored')
+    const candidates = this.purchaseTargets.filter((target) => target.status !== 'completed'
+      && target.search.realm === input.realm && target.search.leagueId === input.leagueId)
+    const hash = input.querySnapshot?.hash
+    const existing = candidates.find((target) => target.search.searchCode === input.searchCode)
+      ?? (hash ? candidates.find((target) => target.search.querySnapshot?.hash === hash) : undefined)
+    if (existing?.status !== 'armed') this.assertActiveTargetCapacity()
+    const search = searchReference(input)
+    if (existing) {
+      existing.name = input.name
+      existing.search = search
+      return this.setTarget(existing.id, 'armed')
+    }
     const now = new Date().toISOString()
-    const targetId = this.purchaseTargets.some((target) => target.id === searchId) ? randomUUID() : searchId
     const target: PurchaseTarget = {
-      id: targetId, sourceSearchId: search.id, sourceSearchUpdatedAt: search.updatedAt,
-      name: search.name, note: search.note, status: 'armed', priority,
-      search: this.searchReference(search), createdAt: now, updatedAt: now, statusChangedAt: now,
+      id: randomUUID(), name: input.name, note: input.note, status: 'armed', priority: 'normal',
+      search, createdAt: now, updatedAt: now, statusChangedAt: now,
     }
     this.purchaseTargets.push(target)
     this.syncRealm(target.search.realm)
@@ -259,21 +281,16 @@ export class MarketMonitoringCoordinator {
     return structuredClone(target)
   }
 
-  setTarget(targetId: string, status: PurchaseTargetStatus | MonitorTaskStatus, priority?: MonitorTaskPriority): PurchaseTarget {
-    let target = this.purchaseTargets.find((candidate) => candidate.id === targetId)
-    if (!target) {
-      const search = this.library.getSearch(targetId)
-      if (!search) throw new Error('Purchase target was not found')
-      return status === 'saved' ? this.createTarget(search.id, priority) : this.createTarget(search.id, priority || search.monitorPriority)
-    }
-    const nextStatus: PurchaseTargetStatus = status === 'saved' ? 'paused' : status
-    if (nextStatus === 'armed' && target.status !== 'armed') this.assertActiveTargetCapacity()
+  setTarget(targetId: string, status: PurchaseTargetStatus, priority?: MonitorTaskPriority): PurchaseTarget {
+    const target = this.purchaseTargets.find((candidate) => candidate.id === targetId)
+    if (!target) throw new Error('Purchase target was not found')
+    if (status === 'armed' && target.status !== 'armed') this.assertActiveTargetCapacity()
     const now = new Date().toISOString()
-    if (target.status !== nextStatus) target.statusChangedAt = now
-    target.status = nextStatus
+    if (target.status !== status) target.statusChangedAt = now
+    target.status = status
     if (priority) target.priority = priority
     target.updatedAt = now
-    if (nextStatus !== 'armed') this.runtime.set(target.id, this.disabledRuntime(target.id))
+    if (status !== 'armed') this.runtime.set(target.id, this.disabledRuntime(target.id))
     this.syncRealm(target.search.realm)
     this.scheduleSave()
     this.emitChanged()
@@ -299,21 +316,6 @@ export class MarketMonitoringCoordinator {
     this.scheduleSave()
     this.emitChanged()
     return true
-  }
-
-  refreshTargetFromSource(targetId: string): PurchaseTarget {
-    const target = this.purchaseTargets.find((candidate) => candidate.id === targetId)
-    const source = target?.sourceSearchId ? this.library.getSearch(target.sourceSearchId) : undefined
-    if (!target || !source || source.validity === 'invalid') throw new Error('The source saved search is unavailable')
-    target.name = source.name
-    target.note = source.note
-    target.search = this.searchReference(source)
-    target.sourceSearchUpdatedAt = source.updatedAt
-    target.updatedAt = new Date().toISOString()
-    this.syncRealm(target.search.realm)
-    this.scheduleSave()
-    this.emitChanged()
-    return structuredClone(target)
   }
 
   setGlobalPaused(paused: boolean): void {
@@ -344,16 +346,114 @@ export class MarketMonitoringCoordinator {
     const target = this.purchaseTargets.find((candidate) => candidate.id === input.searchId)
     if (!target || target.search.realm !== realm || target.status !== 'armed' || !CONNECTION_STATUSES.includes(input.connectionStatus as MonitorConnectionStatus)) return
     const previous = this.runtime.get(target.id) || this.disabledRuntime(target.id)
-    this.runtime.set(target.id, {
+    const runtime: MonitorRuntimeState = {
       ...previous,
       targetId: target.id,
       searchId: target.id,
       connectionStatus: input.connectionStatus as MonitorConnectionStatus,
+      ...(TRANSPORT_STATUSES.includes(input.transportStatus as typeof TRANSPORT_STATUSES[number])
+        ? { transportStatus: input.transportStatus as MonitorRuntimeState['transportStatus'] } : {}),
+      ...(AUTHENTICATION_STATUSES.includes(input.authenticationStatus as typeof AUTHENTICATION_STATUSES[number])
+        ? { authenticationStatus: input.authenticationStatus as MonitorRuntimeState['authenticationStatus'] } : {}),
       retryAttempt: Number.isInteger(input.retryAttempt) ? Math.max(0, Math.min(100, Number(input.retryAttempt))) : previous.retryAttempt,
+      retryCount: Number.isInteger(input.retryCount) ? Math.max(previous.retryCount, Math.min(100_000, Number(input.retryCount))) : previous.retryCount,
       ...(typeof input.connectedAt === 'string' ? { connectedAt: input.connectedAt } : {}),
-      ...(typeof input.nextRetryAt === 'string' ? { nextRetryAt: input.nextRetryAt } : {}),
-      ...(typeof input.lastErrorCode === 'string' ? { lastErrorCode: input.lastErrorCode.slice(0, 100) } : {}),
+      nextRetryAt: typeof input.nextRetryAt === 'string' ? input.nextRetryAt : undefined,
+      lastErrorCode: input.connectionStatus === 'connected' && input.authenticationStatus === 'authenticated'
+        ? undefined
+        : typeof input.lastErrorCode === 'string' ? input.lastErrorCode.slice(0, 100) : previous.lastErrorCode,
+      lastErrorAt: input.connectionStatus === 'connected' && input.authenticationStatus === 'authenticated'
+        ? undefined
+        : typeof input.lastErrorAt === 'string' ? input.lastErrorAt : previous.lastErrorAt,
+      ...(Number.isInteger(input.lastCloseCode) ? { lastCloseCode: Number(input.lastCloseCode) } : {}),
+      ...(typeof input.lastCloseReason === 'string' ? { lastCloseReason: input.lastCloseReason.slice(0, 120) } : {}),
+    }
+    const stateChanged = runtime.connectionStatus !== previous.connectionStatus
+      || runtime.transportStatus !== previous.transportStatus
+      || runtime.authenticationStatus !== previous.authenticationStatus
+      || runtime.retryCount !== previous.retryCount
+      || Number.isInteger(input.lastCloseCode)
+      || typeof input.lastErrorCode === 'string'
+    if (stateChanged) {
+      appendMonitorLog(runtime, {
+        at: typeof input.lastErrorAt === 'string' && Number.isFinite(Date.parse(input.lastErrorAt))
+          ? input.lastErrorAt
+          : typeof input.connectedAt === 'string' && Number.isFinite(Date.parse(input.connectedAt))
+            ? input.connectedAt
+            : new Date().toISOString(),
+        level: ['error', 'auth-required', 'invalid-search'].includes(runtime.connectionStatus) ? 'error'
+          : runtime.authenticationStatus === 'authenticated' ? 'success'
+            : runtime.connectionStatus === 'reconnecting' ? 'warn' : 'info',
+        event: 'state',
+        connectionStatus: runtime.connectionStatus,
+        transportStatus: runtime.transportStatus,
+        authenticationStatus: runtime.authenticationStatus,
+        retryAttempt: runtime.retryAttempt,
+        ...(typeof input.lastErrorCode === 'string' ? { errorCode: input.lastErrorCode.slice(0, 100) } : {}),
+        ...(Number.isInteger(input.lastCloseCode) ? { closeCode: Number(input.lastCloseCode) } : {}),
+      })
+    }
+    this.runtime.set(target.id, runtime)
+    this.emitChanged()
+  }
+
+  handleLiveFrame(realm: MarketRealm, value: unknown): void {
+    if (!value || typeof value !== 'object') return
+    const input = value as {
+      searchId?: unknown
+      receivedAt?: unknown
+      parsed?: unknown
+      listingCount?: unknown
+      tokenCount?: unknown
+      payloadLength?: unknown
+      parseError?: unknown
+      messageKeys?: unknown
+      auth?: unknown
+      count?: unknown
+      resultType?: unknown
+      resultLength?: unknown
+    }
+    const target = this.purchaseTargets.find((candidate) => candidate.id === input.searchId)
+    if (!target || target.search.realm !== realm || target.status !== 'armed') return
+    const runtime = this.runtime.get(target.id) || this.disabledRuntime(target.id)
+    const receivedAt = typeof input.receivedAt === 'string' && Number.isFinite(Date.parse(input.receivedAt))
+      ? input.receivedAt
+      : new Date().toISOString()
+    const parsed = input.parsed === true
+    const listingCount = Number.isInteger(input.listingCount) ? Math.max(0, Math.min(500, Number(input.listingCount))) : 0
+    const tokenCount = Number.isInteger(input.tokenCount) ? Math.max(0, Math.min(100, Number(input.tokenCount))) : 0
+    const notificationCount = listingCount + tokenCount
+    runtime.lastFrameAt = receivedAt
+    runtime.frameCount += 1
+    if (parsed) runtime.parsedFrameCount += 1
+    else runtime.parseErrorCount += 1
+    if (notificationCount > 0) {
+      runtime.notificationFrameCount += 1
+      runtime.notificationCount += notificationCount
+      runtime.lastNotificationAt = receivedAt
+    }
+    const messageKeys = Array.isArray(input.messageKeys)
+      ? input.messageKeys.filter((key): key is string => typeof key === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(key)).slice(0, 12)
+      : undefined
+    const resultType = ['array', 'string', 'object', 'other'].includes(String(input.resultType))
+      ? input.resultType as MonitorLogEntry['resultType']
+      : undefined
+    appendMonitorLog(runtime, {
+      at: receivedAt,
+      level: parsed ? 'info' : 'error',
+      event: parsed ? 'frame' : 'parse-error',
+      ...(Number.isInteger(input.payloadLength) ? { payloadLength: Math.max(0, Math.min(1_000_000, Number(input.payloadLength))) } : {}),
+      ...(['unsupported-frame', 'frame-too-large', 'invalid-json'].includes(String(input.parseError))
+        ? { parseError: input.parseError as MonitorLogEntry['parseError'] } : {}),
+      ...(messageKeys ? { messageKeys } : {}),
+      ...(typeof input.auth === 'boolean' ? { auth: input.auth } : {}),
+      ...(Number.isInteger(input.count) ? { count: Math.max(0, Math.min(1_000_000, Number(input.count))) } : {}),
+      ...(resultType ? { resultType } : {}),
+      ...(Number.isInteger(input.resultLength) ? { resultLength: Math.max(0, Math.min(1_000_000, Number(input.resultLength))) } : {}),
+      listingCount,
+      tokenCount,
     })
+    this.runtime.set(target.id, runtime)
     this.emitChanged()
   }
 
@@ -394,7 +494,7 @@ export class MarketMonitoringCoordinator {
   async attemptOpportunity(id: string): Promise<MarketOpportunityAttemptResult> {
     const opportunity = this.opportunities.find((candidate) => candidate.id === id)
     const target = opportunity && this.purchaseTargets.find((candidate) => candidate.id === opportunity.targetId)
-    if (!opportunity || !target || !['actionable', 'error'].includes(opportunity.status)) return 'error'
+    if (!opportunity || !target || !['actionable', 'error', 'expired'].includes(opportunity.status)) return 'error'
     opportunity.status = 'attempting'
     this.emitChanged()
     const ref = { realm: opportunity.realm, listingId: opportunity.listingId, queryId: opportunity.searchCode, sourceUrl: target.search.canonicalUrl }
@@ -450,7 +550,10 @@ export class MarketMonitoringCoordinator {
     for (const target of this.purchaseTargets.filter((candidate) => candidate.search.realm === realm)) {
       if (!active.has(target.id)) this.runtime.set(target.id, this.disabledRuntime(target.id))
       else if (!this.runtime.has(target.id) || this.runtime.get(target.id)?.connectionStatus === 'disabled') {
-        this.runtime.set(target.id, { ...this.disabledRuntime(target.id), connectionStatus: 'connecting' })
+        this.runtime.set(target.id, {
+          ...this.disabledRuntime(target.id),
+          connectionStatus: 'connecting', transportStatus: 'connecting', authenticationStatus: 'pending',
+        })
       }
     }
   }
@@ -472,7 +575,7 @@ export class MarketMonitoringCoordinator {
           this.dedupe.set(key, Date.now())
         }
         const opportunity: MarketOpportunity = {
-          id: randomUUID(), targetId: entry.target.id, batchId, searchId: entry.target.sourceSearchId || entry.target.id,
+          id: randomUUID(), targetId: entry.target.id, batchId, searchId: entry.target.id,
           realm: entry.target.search.realm, leagueId: entry.target.search.leagueId, searchCode: entry.target.search.searchCode,
           listingId, status: 'detected', detectedAt,
         }
@@ -528,6 +631,7 @@ export class MarketMonitoringCoordinator {
             iconUrl: normalized.item.iconUrl, price: normalized.source.price?.display,
             itemLevel: preview.itemLevel, quality: preview.quality, sockets: preview.sockets,
             corrupted: preview.corrupted, identified: preview.identified,
+            properties: preview.properties, requirements: preview.requirements,
             modifiers: preview.modifiers,
           }
           actionable.push(candidate)
@@ -633,30 +737,52 @@ export class MarketMonitoringCoordinator {
   }
 
   private disabledRuntime(targetId: string): MonitorRuntimeState {
-    return { targetId, searchId: targetId, connectionStatus: 'disabled', retryAttempt: 0, pendingOpportunityCount: 0 }
+    return {
+      targetId, searchId: targetId, connectionStatus: 'disabled', transportStatus: 'closed',
+      authenticationStatus: 'unknown', retryAttempt: 0, retryCount: 0, frameCount: 0, parsedFrameCount: 0,
+      parseErrorCount: 0, notificationFrameCount: 0, notificationCount: 0, pendingOpportunityCount: 0,
+    }
   }
 
   private emitChanged(): void {
     this.callbacks.changed(this.snapshot())
   }
 
-  private load(): void {
+  private load(legacySearches?: () => readonly SavedMarketSearch[]): void {
     const loadFile = (candidatePath: string): boolean => {
       if (!existsSync(candidatePath)) return false
       try {
         const parsed = JSON.parse(readFileSync(candidatePath, 'utf8')) as Partial<MonitoringFile>
-        if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) return false
-        this.purchaseTargets = Array.isArray(parsed.purchaseTargets) ? parsed.purchaseTargets : []
-        this.batches = Array.isArray(parsed.batches) ? parsed.batches : []
-        this.opportunities = Array.isArray(parsed.opportunities) ? parsed.opportunities.filter(isOpportunity).slice(0, MAX_OPPORTUNITIES) : []
-        this.settings = normalizeMonitorSettings(parsed.settings)
-        this.globalPaused = parsed.globalPaused === true
-        this.trimHistory()
-        this.scheduleSave()
+        if (parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2 && parsed.schemaVersion !== 3) return false
+        this.applyFile(parsed, legacySearches)
+        if (parsed.schemaVersion !== 3 || candidatePath !== this.filePath) this.scheduleSave()
         return true
       } catch { return false }
     }
-    if (!loadFile(this.filePath)) loadFile(`${this.filePath}.backup.json`)
+    if (!loadFile(this.filePath) && !loadFile(`${this.filePath}.backup.json`)
+      && !existsSync(this.filePath) && !existsSync(`${this.filePath}.backup.json`)) {
+      this.importLegacySearches(legacySearches?.() ?? [], [])
+      if (this.purchaseTargets.length) this.scheduleSave()
+    }
+  }
+
+  private applyFile(input: Partial<MonitoringFile>, legacySearches?: () => readonly SavedMarketSearch[]): void {
+    const targets = Array.isArray(input.purchaseTargets) ? input.purchaseTargets.filter(isPurchaseTarget) : []
+    this.purchaseTargets = targets.map(({ sourceSearchId, sourceSearchUpdatedAt, sourceSearchChanged, ...target }) => ({
+      ...target,
+      status: target.status === 'saved' ? 'paused' : target.status,
+      search: searchReference(target.search),
+    }))
+    this.batches = Array.isArray(input.batches) ? structuredClone(input.batches.slice(0, 200)) : []
+    this.opportunities = Array.isArray(input.opportunities)
+      ? structuredClone(input.opportunities.filter(isOpportunity).slice(0, MAX_OPPORTUNITIES))
+      : []
+    this.settings = normalizeMonitorSettings(input.settings)
+    this.globalPaused = input.globalPaused === true
+    if (input.schemaVersion !== 3) this.migrateLegacyHistory()
+    // Version 2 already stored the full target list, including intentional deletions.
+    if (input.schemaVersion === 1) this.importLegacySearches(legacySearches?.() ?? [], targets)
+    this.trimHistory()
   }
 
   private scheduleSave(): void {
@@ -674,7 +800,7 @@ export class MarketMonitoringCoordinator {
       const temporaryPath = `${this.filePath}.tmp`
       const backupPath = `${this.filePath}.backup.json`
       const file: MonitoringFile = {
-        schemaVersion: 2, purchaseTargets: this.purchaseTargets, batches: this.batches,
+        schemaVersion: 3, purchaseTargets: this.purchaseTargets, batches: this.batches,
         opportunities: this.opportunities, settings: this.settings,
         globalPaused: this.globalPaused, updatedAt: new Date().toISOString(),
       }
@@ -684,21 +810,11 @@ export class MarketMonitoringCoordinator {
     } catch { /* Persistence failure must not stop live monitoring. */ }
   }
 
-  private searchReference(search: SavedMarketSearch): PurchaseTarget['search'] {
-    return {
-      realm: search.realm, leagueId: search.leagueId, searchCode: search.searchCode,
-      canonicalUrl: search.canonicalUrl, captureSource: search.captureSource,
-      ...(search.querySnapshot ? { querySnapshot: structuredClone(search.querySnapshot) } : {}),
-    }
-  }
-
-  private migrateLegacyTargets(): void {
-    const searches = this.library.sidebarSnapshot().searches
-    const bySearch = new Map(searches.map((search) => [search.id, search]))
-    const now = new Date().toISOString()
+  private migrateLegacyHistory(): void {
     for (const opportunity of this.opportunities) {
       if (!opportunity.targetId) opportunity.targetId = opportunity.searchId
       if (!opportunity.batchId) opportunity.batchId = `legacy:${opportunity.detectedAt}:${opportunity.targetId}`
+      opportunity.searchId = opportunity.targetId
     }
     if (!this.batches.length) {
       const groups = new Map<string, OpportunityBatch>()
@@ -709,22 +825,21 @@ export class MarketMonitoringCoordinator {
       }
       this.batches = [...groups.values()]
     }
+  }
+
+  private importLegacySearches(searches: readonly SavedMarketSearch[], targets: readonly LegacyPurchaseTarget[]): void {
+    const now = new Date().toISOString()
+    const importedIds = new Set(targets.flatMap((target) => [target.id, target.sourceSearchId]))
     for (const search of searches) {
-      if (search.monitorStatus === 'saved' || this.purchaseTargets.some((target) => target.sourceSearchId === search.id)) continue
+      if (search.monitorStatus === 'saved' || importedIds.has(search.id)) continue
       const status: PurchaseTargetStatus = search.monitorStatus === 'completed' ? 'completed' : search.monitorStatus === 'paused' ? 'paused' : 'armed'
       this.purchaseTargets.push({
-        id: search.id, sourceSearchId: search.id, sourceSearchUpdatedAt: search.updatedAt,
+        id: search.id,
         name: search.name, note: search.note, status, priority: search.monitorPriority,
-        search: this.searchReference(search), createdAt: search.createdAt, updatedAt: now,
+        search: searchReference(search), createdAt: search.createdAt, updatedAt: search.updatedAt,
         statusChangedAt: search.monitorStatusChangedAt || now,
       })
     }
-    this.purchaseTargets = this.purchaseTargets.filter((target) => target.search && target.id && target.name)
-    for (const target of this.purchaseTargets) {
-      const source = target.sourceSearchId ? bySearch.get(target.sourceSearchId) : undefined
-      if (!target.sourceSearchUpdatedAt && source) target.sourceSearchUpdatedAt = source.updatedAt
-    }
-    this.scheduleSave()
   }
 
   private assertActiveTargetCapacity(): void {

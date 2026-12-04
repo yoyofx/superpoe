@@ -70,6 +70,9 @@ export function EquipmentTryOnWindow() {
   const marketSource = entry.sources.find((source): source is MarketFavoriteSource => source.kind === 'market-favorite')
   const equipmentSource = entry.sources.find((source): source is EquipmentFavoriteSource => source.kind === 'equipment-favorite')
   const comparisonSlotName = marketSource?.slotName || equipmentSource?.slotName
+  const sourceTitle = entry.collectionRoot === 'market'
+    ? l('Market favorites', '集市收藏', '市集收藏', '거래소 즐겨찾기')
+    : l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')
   const differenceContent = !translationsReady
     ? <div className="equipment-try-on-window-no-build">{l('Loading translations...', '正在加载翻译...', '正在載入翻譯...', '번역을 불러오는 중...')}</div>
     : context && entry.item.raw
@@ -89,7 +92,7 @@ export function EquipmentTryOnWindow() {
 
   return <main className="equipment-try-on-window">
     <header className="equipment-try-on-window-header">
-      <div><span>{l('Market favorites', '集市收藏', '市集收藏', '거래소 즐겨찾기')}</span><h1><Shirt />{l('Try on equipment', '装备试穿', '裝備試穿', '장비 시험 착용')}</h1></div>
+      <div><span>{sourceTitle}</span><h1><Shirt />{l('Try on equipment', '装备试穿', '裝備試穿', '장비 시험 착용')}</h1></div>
       <button className="icon-command equipment-try-on-window-no-drag" onClick={close} title={l('Close', '关闭', '關閉', '닫기')} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
     </header>
     <section className="equipment-try-on-window-content">

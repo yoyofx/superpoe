@@ -86,6 +86,59 @@ describe('EquipmentLibraryRepository', () => {
     }))
   })
 
+  it('restores matched market rune translations and all socket groups after reopening', () => {
+    const store = repository()
+    const snapshot = item()
+    const runeModifiers: NormalizedPobItem['view']['modifiers'] = [
+      {
+        id: 'rune-0', displayOrder: 0, group: 'rune', sourceTags: ['rune'],
+        text: 'Bonded: +40 to maximum Life', localized: { 'zh-CN': '羁绊：+40 生命上限' },
+        tradeStatIds: ['rune.stat_2280525771'],
+      },
+      {
+        id: 'rune-1', displayOrder: 1, group: 'rune', sourceTags: ['rune'],
+        text: '16% increased Life and Mana Recovery from Flasks', localized: { 'zh-CN': '药剂的生命和魔力回复提高 16%' },
+        tradeStatIds: ['rune.stat_2310741722'],
+      },
+    ]
+    snapshot.item.raw = snapshot.item.raw.replace('Implicits: 0', [
+      'Sockets: S S', 'Rune: Greater Vision Rune', 'Rune: Greater Iron Rune', 'Sockets: J', 'Implicits: 2',
+      ...runeModifiers.map((modifier) => `{enchant}{rune}${modifier.text}`),
+    ].join('\n'))
+    snapshot.view.sockets = 'S S J'
+    snapshot.view.modifiers = [...runeModifiers, { ...snapshot.view.modifiers[0], displayOrder: 2 }]
+    const entry = store.upsert(snapshot, {
+      ...marketSource(2), realm: 'cn',
+      display: { locale: 'zh-CN', name: '灾厄外壳', baseType: '战袍', modifiers: [
+        '药剂的生命和魔力回复提高 16%', '羁绊：+40 生命上限', '+100 生命上限',
+      ] },
+    })
+
+    const filePath = path.join(temporaryDirectories[temporaryDirectories.length - 1], 'library.json')
+    const restored = new EquipmentLibraryRepository(filePath).get(entry.id)
+    expect(restored?.item.raw).toBe(entry.item.raw)
+    expect(restored?.view.sockets).toBe('S S J')
+    expect(restored?.view.modifiers.slice(0, 2)).toEqual(runeModifiers)
+  })
+
+  it('keeps the clipboard modifier text when enriching custom item presentation', () => {
+    const store = repository()
+    const snapshot = item()
+    snapshot.view.modifiers[0].localized = { 'zh-CN': '生命上限 +100' }
+    const entry = store.upsert(snapshot, {
+      kind: 'manual', sourceKey: 'manual:clipboard', capturedAt: '2026-01-01', updatedAt: '2026-01-01',
+      display: { locale: 'zh-CN', name: '灾厄外壳', baseType: '战袍', modifiers: ['生命上限 +100'] },
+    })
+
+    store.enrichManualPresentation(() => undefined, () => '100 生命上限', () => '/assets/items/test.webp')
+
+    const filePath = path.join(temporaryDirectories[temporaryDirectories.length - 1], 'library.json')
+    const restored = new EquipmentLibraryRepository(filePath).get(entry.id)
+    expect(restored?.view.modifiers[0].localized?.['zh-CN']).toBe('生命上限 +100')
+    expect(restored?.sources[0].display?.modifiers).toEqual(['生命上限 +100'])
+    expect(restored?.view.iconUrl).toBe('/assets/items/test.webp')
+  })
+
   it('updates a source idempotently without merging a different collection record by fingerprint', () => {
     const store = repository()
     store.upsert(item(), marketSource(2))
@@ -327,6 +380,36 @@ describe('EquipmentLibraryRepository', () => {
     expect(await store.migrateTradeData(bridge as never)).toEqual({ migrated: 1, unresolved: 0 })
     expect(store.list()[0].item.tradeDataVersion).toBe('xiletrade:test-commit')
     expect(store.list()[0].view.modifiers[0].tradeStatIds).toEqual(['explicit.stat_life'])
+    expect(await store.migrateTradeData(bridge as never)).toEqual({ migrated: 0, unresolved: 0 })
+    expect(normalizeCalls).toBe(1)
+  })
+
+  it('reparses repaired market item text even when the trade catalog version is current', async () => {
+    const store = repository()
+    const snapshot = item()
+    const original = '20% reduced Attributes Requirements'
+    const canonical = '20% reduced Attribute Requirements'
+    snapshot.item.raw = snapshot.item.raw.replace('+100 to maximum Life', original)
+    snapshot.item.tradeDataVersion = 'xiletrade:test-commit'
+    Object.assign(snapshot.view.modifiers[0], { text: original, unsupported: true, affixKind: 'suffix', tier: { rank: 5 } })
+    const before = store.upsert(snapshot, marketSource(2))
+    let normalizeCalls = 0
+    const bridge = {
+      tradeDataVersion: 'xiletrade:test-commit',
+      async normalize(raw: string) {
+        normalizeCalls++
+        if (!raw.endsWith(canonical)) throw new Error('Expected corrected PoB input')
+        const normalized = structuredClone(snapshot)
+        normalized.item.raw = raw
+        normalized.view.modifiers[0] = { ...normalized.view.modifiers[0], text: canonical, unsupported: false, tier: undefined, affixKind: undefined }
+        return normalized
+      },
+    }
+
+    expect(await store.migrateTradeData(bridge as never)).toEqual({ migrated: 1, unresolved: 0 })
+    const after = store.get(before.id)
+    expect(after?.sources).toEqual(before.sources)
+    expect(after?.view.modifiers[0]).toMatchObject({ text: canonical, unsupported: false, affixKind: 'suffix', tier: { rank: 5 } })
     expect(await store.migrateTradeData(bridge as never)).toEqual({ migrated: 0, unresolved: 0 })
     expect(normalizeCalls).toBe(1)
   })

@@ -124,6 +124,7 @@ contextBridge.exposeInMainWorld('pob2TryOn', {
 
 contextBridge.exposeInMainWorld('pob2Market', {
   activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:activate', bounds),
+  setDialogOpen: (open: boolean) => ipcRenderer.invoke('market:set-dialog-open', open) as Promise<void>,
   deactivate: () => ipcRenderer.invoke('market:deactivate'),
   focusSearch: () => ipcRenderer.invoke('market:focus-search'),
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:set-bounds', bounds),
@@ -166,11 +167,11 @@ contextBridge.exposeInMainWorld('pob2Market', {
   runPriceCheck: (input: import('../src/types/market.js').TradePriceCheckSearchRequest) => ipcRenderer.invoke('market:run-price-check', input) as Promise<import('../src/types/market.js').TradeSearchResult>,
   listLeagues: (realm: import('../src/types/market.js').MarketRealm) => ipcRenderer.invoke('market:list-leagues', realm) as Promise<import('../src/types/market.js').TradeLeague[]>,
   getMonitoring: () => ipcRenderer.invoke('market:get-monitoring') as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
-  createMonitorTarget: (searchId: string, priority?: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:create-monitor-target', { searchId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
-  setMonitorTarget: (targetId: string, status: import('../src/types/market.js').MonitorTaskStatus, priority?: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-target', { searchId: targetId, status, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
-  setMonitorPriority: (targetId: string, priority: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-priority', { searchId: targetId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  copySavedSearchToMonitoring: (searchId: string) => ipcRenderer.invoke('market:copy-saved-search-to-monitoring', searchId) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  monitorCurrentSearch: (name: string) => ipcRenderer.invoke('market:monitor-current-search', name) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  setMonitorTarget: (targetId: string, status: import('../src/types/market.js').PurchaseTargetStatus) => ipcRenderer.invoke('market:set-monitor-target', { targetId, status }) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  setMonitorPriority: (targetId: string, priority: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-priority', { targetId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
   deleteMonitorTarget: (targetId: string) => ipcRenderer.invoke('market:delete-monitor-target', targetId) as Promise<boolean>,
-  refreshMonitorTarget: (targetId: string) => ipcRenderer.invoke('market:refresh-monitor-target', targetId) as Promise<import('../src/types/market.js').PurchaseTarget>,
   setMonitoringPaused: (paused: boolean) => ipcRenderer.invoke('market:set-monitor-paused', paused) as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   updateMonitorSettings: (patch: Partial<import('../src/types/market.js').MarketMonitorSettings>) => ipcRenderer.invoke('market:update-monitor-settings', patch) as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   previewMonitorSound: () => ipcRenderer.invoke('market:preview-monitor-sound') as Promise<void>,

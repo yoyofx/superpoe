@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { normalizeMarketListing } from '../../electron/marketListing'
+import { describe, expect, it, vi } from 'vitest'
+import { applyMarketListingPreview, convertOfficialMarketListing, normalizeMarketListing } from '../../electron/marketListing'
 
 describe('official market listing normalization', () => {
   it('stores official stat hashes, fixed options, modifier groups and listing price', () => {
@@ -57,6 +57,39 @@ describe('official market listing normalization', () => {
     })
 
     expect(result.item.preview.modifiers[0].currentValues).toEqual([39])
+  })
+
+  it('generates PoB affixes from legacy trade wording and keeps the original rolls', () => {
+    const explicitMods = [
+      'Adds 10 to 16 Cold damage to Attack',
+      '20% reduced Attributes Requirements',
+      '39 (30-40)% increased Attack Speed',
+      'LifeLeech 8.64% of Physical Damage as Life',
+      '+12% to Resistances',
+      '+14% to Resistances',
+      'Adds (1-5) to (6-10) Cold damage to Attacks',
+      '26% increased Evasion and EnergyShield',
+    ]
+    const result = normalizeMarketListing({ result: [{ id: 'listing_1234', item: {
+      rarity: 'RARE', name: 'Fixture', baseType: 'Desolate Crossbow', explicitMods,
+      extended: { hashes: { explicit: [['explicit.stat_55876295', [3]], ['explicit.stat_2901986750', [4]]] } },
+    } }] }, {
+      realm: 'global', listingId: 'listing_1234',
+      sourceUrl: 'https://www.pathofexile.com/trade2/search/poe2/Standard/query_5678',
+    })
+
+    expect(result.item.raw.split('\n').slice(-8)).toEqual([
+      'Adds 10 to 16 Cold damage to Attacks',
+      '20% reduced Attribute Requirements',
+      '39% increased Attack Speed',
+      'Leeches 8.64% of Physical Damage as Life',
+      '+12% to all Elemental Resistances',
+      '+14% to Resistances',
+      'Adds (1-5) to (6-10) Cold damage to Attacks',
+      '26% increased Evasion and Energy Shield',
+    ])
+    expect(result.source.display?.modifiers).toEqual(explicitMods)
+    expect(result.item.preview.modifiers[2].currentValues).toEqual([39])
   })
 
   it('keeps complete official item properties, requirements, object modifiers and new modifier groups', () => {
@@ -177,5 +210,82 @@ describe('official market listing normalization', () => {
     })
 
     expect(result.source).toMatchObject({ slotName: 'Body Armour', runeBehavior: 'remove', anointBehavior: 'keep' })
+  })
+})
+
+
+describe('official hashes and socketed augments', () => {
+  const ref = {
+    listingId: 'listing_1234', realm: 'cn' as const,
+    sourceUrl: 'https://poe.game.qq.com/trade2/search/poe2/Standard/query_5678',
+  }
+
+  it('uses direct IDs, keeps merged and negative rolls, and ignores contributor positions', async () => {
+    const translateCnStat = vi.fn()
+    const form = (text: string, limits: Array<[number | '#', number | '#']>, rules: Array<{ k: string; v: number }> = []) => ({ text, limits, rules })
+    const getPobData = vi.fn(async () => ({ forms: {
+      '2974417149': [form('{0}% increased Spell Damage', [[1, '#']])],
+      '222': [form('{0}% increased Attribute Requirements', [[1, '#']]), form('{0}% reduced Attribute Requirements', [['#', -1]], [{ k: 'negate', v: 1 }])],
+      '333': [form('Adds {0} to {1} Cold Damage', [[1, '#'], [1, '#']])],
+    }, options: {} }))
+    const result = await convertOfficialMarketListing({ result: [{ id: ref.listingId, item: {
+      rarity: 'Rare', baseType: 'Sanctified Staff', name: 'Fixture',
+      explicitMods: [
+        { hash: 'stat.explicit.stat_2974417149', description: '法术伤害提高 198%', mods: [
+          { tier: 'P1', magnitudes: [{ min: 100, max: 120 }] }, { magnitudes: [{ min: 78, max: 90 }] },
+        ] },
+        { hash: 'stat.explicit.stat_222', description: '属性需求降低 15%', mods: [{ magnitudes: [{ min: -20, max: -10 }] }] },
+        { hash: 'stat.explicit.stat_333', description: '附加 10（8–12）-16（14–20） 冰霜伤害', mods: [{ magnitudes: [{ min: 8, max: 12 }, { min: 14, max: 20 }] }] },
+        { description: 'Prefix01' },
+      ],
+      extended: { hashes: { explicit: [['explicit.stat_999', [0, 3]]] } },
+    } }] }, ref, { getPobData, translateCnStat })
+
+    expect(getPobData).toHaveBeenCalledWith({ statHashes: ['2974417149', '222', '333'], optionIds: [], socketedItemRaw: undefined })
+    expect(result.item.raw.split('Implicits: 0\n')[1]).toBe('198% increased Spell Damage\n15% reduced Attribute Requirements\nAdds 10 to 16 Cold Damage\nPrefix01')
+    expect(result.item.preview.modifiers[0]).toMatchObject({ currentValues: [198], tier: { rank: 1 }, tradeResolutions: [{ queryStatId: 'explicit.stat_2974417149' }] })
+    expect(result.item.preview.modifiers[1].tradeResolutions[0].valueTransform).toBe('negate')
+    expect(result.item.preview.modifiers[2].currentValues).toEqual([10, 16])
+    expect(result.item.preview.modifiers[3].tradeResolutions[0].candidateStatIds).toEqual([])
+    expect(translateCnStat).toHaveBeenCalledExactlyOnceWith('Prefix01')
+  })
+
+  it('keeps the empty socket and rune order and attaches IDs after PoB reorders the rune lines', async () => {
+    const life = 'Bonded: +40 to maximum Life'
+    const defences = '18% increased Armour, Evasion and Energy Shield'
+    const result = await convertOfficialMarketListing({ result: [{ id: ref.listingId, item: {
+      rarity: 'Unique', baseType: 'Bone Raiment', name: 'Necromantle',
+      sockets: [{ group: 0, type: 'rune' }, { group: 1, type: 'rune' }, { group: 2, type: 'rune' }],
+      socketedItems: [{ socket: 2, baseType: '高级钢铁符文' }, { socket: 0, baseType: '高级幻象符文' }],
+      runeMods: [
+        { hash: 'stat.rune.stat_3523867985', description: '护甲、闪避和能量护盾提高 18%' },
+        { hash: 'stat.rune.stat_2280525771', description: '[ShamanOnlyMods|羁绊]： +40 生命上限' },
+      ],
+    } }] }, ref, {
+      translateRune: (name) => ({ '高级钢铁符文': 'Greater Iron Rune', '高级幻象符文': 'Greater Vision Rune' }[name]),
+      translateCnStat: (text) => text === '+40 生命上限' ? '+40 to maximum Life' : undefined,
+      getPobData: async ({ socketedItemRaw }) => {
+        expect(socketedItemRaw).toContain('Sockets: S S S\nRune: Greater Vision Rune\nRune: None\nRune: Greater Iron Rune')
+        return { forms: {
+          '3523867985': [{ text: '{0}% increased Armour, Evasion and Energy Shield', limits: [[1, '#']], rules: [] }],
+        }, options: {}, runeLines: [life, defences] }
+      },
+    })
+    expect(result.item.raw).toContain('Rune: None\nRune: Greater Iron Rune\nImplicits: 2')
+    expect(result.item.raw.match(/Bonded:/g)).toHaveLength(1)
+    const normalized = {
+      item: { format: 'pob2-item' as const, raw: result.item.raw },
+      view: {
+        rarity: 'UNIQUE', name: 'Necromantle', baseType: 'Bone Raiment', corrupted: false, identified: true,
+        modifiers: [life, defences].map((text, displayOrder) => ({
+          id: String(displayOrder), displayOrder, group: 'rune' as const, sourceTags: ['rune' as const], text, tradeStatIds: [],
+        })),
+      },
+    }
+    applyMarketListingPreview(normalized, result)
+    expect(normalized.view.modifiers).toMatchObject([
+      { tradeStatIds: ['rune.stat_2280525771'], localized: { 'zh-CN': '羁绊： +40 生命上限' } },
+      { tradeStatIds: ['rune.stat_3523867985'] },
+    ])
   })
 })

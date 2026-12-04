@@ -108,6 +108,64 @@ describe('PoB Lua front-end runtime', () => {
     ]))
   }, 30000)
 
+  it('parses extra Runic Ward from maximum Life without accepting other resource lines', () => {
+    const gainWard = 'Gain 5% of maximum Life as Extra maximum Runic Ward'
+    const gainWardFromMana = 'Gain 5% of maximum Mana as Extra maximum Runic Ward'
+    const raw = [
+      'Rarity: RARE', 'Test Ring', 'Ruby Ring', 'Implicits: 1',
+      `{enchant}{rune}${gainWard}`, gainWardFromMana,
+    ].join('\n')
+
+    const result = inspectEquipmentWithLuaEngine(lua, [raw])
+
+    expect(result.errors).toEqual({})
+    expect(result.results[0]?.lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        text: gainWard,
+        group: 'rune',
+        parsed: true,
+        modifiers: [expect.objectContaining({
+          name: 'Ward', type: 'BASE', scope: 'global', value: 1,
+          tags: [{ type: 'PercentStat', stat: 'Life', percent: 5 }],
+        })],
+      }),
+      expect.objectContaining({ text: gainWardFromMana, parsed: false }),
+    ]))
+  })
+
+  it('activates a named Idol on its own item while leaving its Rune conditional', () => {
+    const chest = [
+      'Rarity: UNIQUE', 'Morior Invictus', 'Grand Regalia', 'Sockets: S S',
+      'Rune: Fox Idol', 'Rune: Rune of Foundations', 'Implicits: 3',
+      '{enchant}{rune}Bonded: +20 to maximum Life',
+      '{enchant}{rune}Bonded: +5% to Quality of all Skills',
+      '{enchant}{rune}Idols socketed in this item gain the benefits of their Bonded modifiers',
+    ].join('\n')
+    lua.global.set('__testBondedChest', chest)
+    try {
+      expect(lua.doStringSync(`
+        local item = new("Item", __testBondedChest)
+        local quality = item.baseModList:List(nil, "GemProperty")[1]
+        return quality and quality.value
+      `)).toBe(5)
+      expect(lua.doStringSync(`
+        local item = new("Item", __testBondedChest)
+        return item.baseModList:Sum("BASE", nil, "Life")
+      `)).toBe(0)
+      expect(lua.doStringSync(`
+        local item = new("Item", __testBondedChest)
+        item.baseModList.conditions.CanUseBondedModifiers = true
+        return item.baseModList:Sum("BASE", nil, "Life")
+      `)).toBe(20)
+      expect(lua.doStringSync(`
+        local item = new("Item", (__testBondedChest:gsub("Rune: Fox Idol", "Rune: None")))
+        return #item.baseModList:List(nil, "GemProperty")
+      `)).toBe(0)
+    } finally {
+      lua.doStringSync('__testBondedChest = nil')
+    }
+  })
+
   it('calculates local armour values without introducing decimal modifier text', () => {
     lua.global.set('__testArmourItemRaw', [
       'Rarity: RARE',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyXiletradeParseEvidence, applyXiletradeParsingRules, parseXiletradeItemText, XILETRADE_UPSTREAM_COMMIT } from '../../electron/xiletradeItemParser'
+import { applyXiletradeParseEvidence, applyXiletradeParsingRules, looksLikeGameClipboardItem, parseXiletradeItemText, XILETRADE_UPSTREAM_COMMIT } from '../../electron/xiletradeItemParser'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { ItemTranslationIndex } from '../../electron/itemTranslationIndex'
@@ -14,6 +14,19 @@ const language = {
 }
 
 describe('Xiletrade-compatible game item parser', () => {
+  it('recognizes game clipboard text without Item Class and leaves PoB rune headers intact', () => {
+    const input = [
+      'Rarity: Rare', 'Onslaught Relic', 'Warmonger Bow', '--------',
+      'Sockets: S S S', '--------', 'Item Level: 81', '--------',
+      'Adds 9 to 15 Cold Damage (rune)', 'Bonded: 30% increased Freeze Buildup (rune)',
+    ].join('\r\n')
+    expect(looksLikeGameClipboardItem(input)).toBe(true)
+    const parsed = parseXiletradeItemText(input, { language: { ...language, locale: 'en' } })
+    expect(parsed.raw.match(/^Rune:.*$/gm)).toEqual(['Rune: Unknown', 'Rune: Unknown', 'Rune: Unknown'])
+    expect(parsed.raw).toContain('Bonded: 30% increased Freeze Buildup')
+    expect(looksLikeGameClipboardItem(`Item Class: Bows\n${parsed.raw}`)).toBe(false)
+  })
+
   it('resolves the real CN sceptre with the vendored Xiletrade FiltersTwo catalog', () => {
     const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
     const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
@@ -518,7 +531,7 @@ describe('Xiletrade-compatible game item parser', () => {
   it('preserves repeated identical rune modifiers for socketed-item calculation', () => {
     const raw = [
       '物品类别: 法杖', '稀有度: 稀有', '仇恨 神力', '符文宏伟护腕', '--------',
-      '物品等级: 83', '--------',
+      '插槽: S S S', '--------', '物品等级: 83', '--------',
       '附加 3 - 120 闪电伤害 (rune)',
       '附加 3 - 120 闪电伤害 (rune)',
       '附加 3 - 120 闪电伤害 (rune)',
@@ -529,7 +542,8 @@ describe('Xiletrade-compatible game item parser', () => {
     })
 
     expect(result.evidence.modifiers).toHaveLength(3)
-    expect(result.raw.match(/Adds 3 to 120 Lightning Damage/g)).toHaveLength(3)
+    expect(result.raw).toContain('Sockets: S S S\nRune: Unknown\nRune: Unknown\nRune: Unknown\nImplicits: 3')
+    expect(result.raw.match(/\{tags:clipboard_rune\}\{enchant\}\{unscalable\}Adds 3 to 120 Lightning Damage/g)).toHaveLength(3)
   })
 
   it('keeps an item and its evidence when every modifier is unresolved', () => {

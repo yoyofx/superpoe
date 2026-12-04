@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Archive, ArrowLeft, BellRing, Headphones, Settings, Store } from 'lucide-react'
 import { MarketPanel } from '@/components/market/MarketPanel'
 import { MonitoringWorkspace } from '@/components/market/MonitoringWorkspace'
@@ -28,6 +28,11 @@ interface MarketShellProps {
 }
 export function MarketShell({ realm, suspended, view, onViewChange, monitoring, backTarget, buildName, onBack, onLibrary, onSettings, onCommunity }: MarketShellProps) {
   const { lang } = useTranslation()
+  const [createdMonitorId, setCreatedMonitorId] = useState<string>()
+  const openCreatedMonitor = (id: string) => {
+    setCreatedMonitorId(id)
+    onViewChange('monitoring')
+  }
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const armedCount = monitoring?.purchaseTargets.filter((target) => target.status === 'armed').length || 0
   const connectedCount = monitoring?.targets.filter((target) => target.connectionStatus === 'connected').length || 0
@@ -70,11 +75,11 @@ export function MarketShell({ realm, suspended, view, onViewChange, monitoring, 
       <div className="workspace-tabs-bar">
         <nav className="workspace-tabs" aria-label={l('Marketplace Enhancements workspace', '集市增强页面', '市集增強頁面', '거래소 강화 작업 공간')}>
           <button className={view === 'market' ? 'active' : ''} aria-current={view === 'market' ? 'page' : undefined} onClick={() => onViewChange('market')}><Store /><span>{l('Market & Library', '集市与仓库', '市集與倉庫', '거래소 및 라이브러리')}</span></button>
-          <button className={[view === 'monitoring' ? 'active' : '', 'monitoring-entry', isActivelyMonitoring ? 'is-monitoring' : ''].filter(Boolean).join(' ')} aria-current={view === 'monitoring' ? 'page' : undefined} onClick={() => onViewChange('monitoring')}><span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span><span>{l('Live Monitoring', '实时监控', '即時監控', '실시간 모니터링')}</span>{monitoring && <small className="monitoring-tab-count" title={l(`${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS} monitoring, ${connectedCount} connected`, `监控中 ${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS}，Live 已连接 ${connectedCount}`, `監控中 ${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS}，Live 已連線 ${connectedCount}`, `${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS} 모니터링, ${connectedCount} 연결됨`)}>{languagePrefix(lang, armedCount)}{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert" title={l(`${pendingCount} pending opportunities`, `${pendingCount} 个待处理机会`, `${pendingCount} 個待處理機會`, `대기 중인 기회 ${pendingCount}개`)}>{pendingCount}</small>}</button>
+          <button className={[view === 'monitoring' ? 'active' : '', 'monitoring-entry', isActivelyMonitoring ? 'is-monitoring' : ''].filter(Boolean).join(' ')} aria-current={view === 'monitoring' ? 'page' : undefined} onClick={() => { setCreatedMonitorId(undefined); onViewChange('monitoring') }}><span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span><span>{l('Live Monitoring', '实时监控', '即時監控', '실시간 모니터링')}</span>{monitoring && <small className="monitoring-tab-count" title={l(`${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS} monitoring, ${connectedCount} connected`, `监控中 ${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS}，Live 已连接 ${connectedCount}`, `監控中 ${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS}，Live 已連線 ${connectedCount}`, `${armedCount}/${MAX_ACTIVE_PURCHASE_TARGETS} 모니터링, ${connectedCount} 연결됨`)}>{languagePrefix(lang, armedCount)}{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert" title={l(`${pendingCount} pending opportunities`, `${pendingCount} 个待处理机会`, `${pendingCount} 個待處理機會`, `대기 중인 기회 ${pendingCount}개`)}>{pendingCount}</small>}</button>
         </nav>
       </div>
     </header>
-    <main className="workspace-view">{view === 'market' ? <MarketPanel realm={realm} suspended={suspended} /> : <MonitoringWorkspace />}</main>
+    <main className="workspace-view">{view === 'market' ? <MarketPanel realm={realm} suspended={suspended} onMonitorCreated={openCreatedMonitor} /> : <MonitoringWorkspace initialTargetId={createdMonitorId} />}</main>
   </>
 }
 

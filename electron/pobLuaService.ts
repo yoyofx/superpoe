@@ -6,6 +6,7 @@ import { app } from 'electron'
 import type { CanonicalEquipmentItem, CanonicalItemView, FindBetterSearchOptions } from '../src/types/market.js'
 import type { EquipmentDifferenceRequest, EquipmentDifferenceResult } from '../src/equipmentDifference/types.js'
 import type { AttributeProbeBatchInput } from '../src/types/calc.js'
+import type { MarketPobData, MarketPobDataRequest } from './marketPobData.js'
 
 interface SidecarResponse {
   id?: number
@@ -242,6 +243,12 @@ export class PobLuaService {
     const status = await this.initialize()
     if (!status.available || !this.child) throw new Error(status.error || 'LuaJIT sidecar is unavailable')
     return this.request('compareEquipment', input) as Promise<EquipmentDifferenceResult>
+  }
+
+  async getMarketPobData(input: MarketPobDataRequest): Promise<MarketPobData> {
+    const status = await this.initialize()
+    if (!status.available || !this.child) throw new Error(status.error || 'LuaJIT sidecar is unavailable')
+    return this.request('getMarketPobData', input) as Promise<MarketPobData>
   }
 
   async normalizeItem(raw: string): Promise<PobItemNormalizationResult> {

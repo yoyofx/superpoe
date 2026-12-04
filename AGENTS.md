@@ -1,6 +1,7 @@
 # SuperPoE2 开发注意事项
 
 ## 启动 / 重启 dev 环境（Windows）
+- 默认规则：要求“启动”“重启”或“运行”程序而未指定模式时，启动 Electron 开发环境；首次启动用 `npm.cmd run dev`，重启或已有 dev 实例时用 `npm.cmd run dev:restart`。只有明确要求生产版或打包版时才使用对应流程。
 - 标准重启：`npm run dev:restart`（执行 `scripts/restart-dev.ps1`：停掉旧 dev 进程树 → 起 vite(3000) → 重建 electron 主进程 → 起 Electron）。改完主进程代码后优先用它。
 - 冷启动：`npm run dev`（concurrently：vite + build:electron:main + electron）。
 - 改 `electron/**`（主进程）后必须 `npm run build:electron:main` 并重启 Electron；只改 `src/**`（renderer）靠 vite HMR，不用重启。

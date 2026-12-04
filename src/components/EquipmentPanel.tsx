@@ -1,3 +1,4 @@
+import { UNKNOWN_RUNE_SOCKET } from '@/engine/clipboardRunes'
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeftRight, Bookmark, Check, ChevronDown, ChevronRight, Clipboard, Gem, PackageOpen, PanelRightOpen, Search, Sparkles, Upload, X } from 'lucide-react'
@@ -731,10 +732,11 @@ function SocketedRunes({
         const rune = content?.rune || ''
         const socketedItem = content?.item
         const imageUrl = socketedItem ? resolveItemIcon(socketedItem, index) : (rune ? resolveItemIconName(rune, index) : undefined)
-        const detail = rune ? resolveRuneDetail(rune, details) : undefined
+        const unknown = rune === UNKNOWN_RUNE_SOCKET
+        const detail = rune && !unknown ? resolveRuneDetail(rune, details) : undefined
         const label = socketedItem
           ? translateGameText(socketedItem.name, lang)
-          : (rune ? detail?.localizedNames?.[lang] || translateGameText(rune, lang) : '')
+          : (unknown ? l('Unknown socket contents', '镶嵌物未知', '鑲嵌物未知', '장착물 알 수 없음') : rune ? detail?.localizedNames?.[lang] || translateGameText(rune, lang) : '')
         const resolved = resolveRuneVariant(detail, item, slotName)
         const centerLastSocket = compact && socketCount % 2 === 1 && socketIndex === socketCount - 1
         const tooltipType = socketedItem ? typeLabel('Jewel') : typeLabel(resolved?.variant.type || '')
@@ -768,7 +770,7 @@ function SocketedRunes({
             }}
           >
             <span className="rune-socket" aria-label={label || l('Empty socket', '空插槽', '空插槽', '빈 홈')}>
-              <FallbackImage src={imageUrl} alt={label} fallback={<span>{socketedItem ? 'J' : (rune ? 'R' : '')}</span>} />
+              <FallbackImage src={imageUrl} alt={label} fallback={<span>{socketedItem ? 'J' : (unknown ? '?' : rune ? 'R' : '')}</span>} />
             </span>
             {!compact && <span className="socket-copy"><strong>{label || l('Empty', '空', '空', '비어 있음')}</strong><small>{socketedItem ? `${typeLabel('Jewel')} · ${tooltipCategory}` : (resolved ? `${typeLabel(resolved.variant.type)} · ${categoryLabel(resolved.category)}` : (rune ? `${typeLabel('Rune')} / ${typeLabel('SoulCore')} / ${typeLabel('Idol')}` : l('Empty socket', '空插槽', '空插槽', '빈 홈')))}</small></span>}
           </span>

@@ -226,11 +226,13 @@ function values(value: string): number[] {
   return [...stripTierRanges(value).matchAll(/[-+]?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]))
 }
 
-function fillTemplate(template: string, source: string): string {
-  const sourceValues = values(source)
+function fillTemplate(template: string, source: string, preservePlus = false): string {
+  const sourceValues = [...stripTierRanges(source).matchAll(/[-+]?\d+(?:\.\d+)?/g)].map(([value]) => (
+    preservePlus && value.startsWith('+') ? `+${Number(value)}` : String(Number(value))
+  ))
   let index = 0
   return template.replace(/#/g, (placeholder, offset) => {
-    let current = sourceValues[index++]?.toString()
+    let current = sourceValues[index++]
     if (current == null) return placeholder
     if ((template[offset - 1] === '+' || template[offset - 1] === '-') && current.startsWith(template[offset - 1])) {
       current = current.slice(1)
@@ -1010,7 +1012,7 @@ export class XiletradeModifierMatcher {
     const canonical = this.canonicalById.get(candidateStatIds.length === 1 ? candidateStatIds[0] : selected.id)
     if (!canonical) return undefined
     return {
-      canonicalText: fillTemplate(canonical.text.replace(/ \(Local\)$/i, ''), valueSource),
+      canonicalText: fillTemplate(canonical.text.replace(/ \(Local\)$/i, ''), valueSource, group === 'rune'),
       queryStatId: candidateStatIds.length === 1 ? candidateStatIds[0] : undefined,
       candidateStatIds,
     }

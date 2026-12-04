@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ExternalLink, Globe2, Home, Info, Library, LoaderCircle, LogIn, RefreshCw, Square, Store } from 'lucide-react'
 import type { BuildRealm } from '@/types/tree'
-import type { LibraryTreeScope, MarketBounds, MarketMonitoringSnapshot, MarketNavigationCommand, MarketPageCommand, MarketPageListingSummary, MarketViewState } from '@/types/market'
+import { MAX_MONITOR_NAME_LENGTH, type LibraryTreeScope, type MarketBounds, type MarketNavigationCommand, type MarketPageCommand, type MarketPageListingSummary, type MarketViewState } from '@/types/market'
 import { useTranslation } from '@/i18n/useTranslation'
 import { EquipmentLibraryPanel } from '@/components/market/EquipmentLibraryPanel'
 import { MarketFilterPanel } from '@/components/market/MarketFilterPanel'
@@ -17,6 +17,7 @@ export type MarketShortcutTab = 'market' | LibraryTreeScope
 interface MarketPanelProps {
   realm: BuildRealm
   suspended?: boolean
+  onMonitorCreated: (id: string) => void
 }
 
 const EMPTY_STATE: MarketViewState = {
@@ -48,7 +49,7 @@ function displayOrigin(url: string, fallback: string): string {
   }
 }
 
-export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
+export function MarketPanel({ realm, suspended = false, onMonitorCreated }: MarketPanelProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -62,7 +63,6 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const [libraryOpen, setLibraryOpen] = useState(true)
   const [libraryWidthPercent, setLibraryWidthPercent] = useState(30)
   const [libraryTab, setLibraryTab] = useState<MarketShortcutTab>('market')
-  const [monitoring, setMonitoring] = useState<MarketMonitoringSnapshot | null>(null)
   const [pageListings, setPageListings] = useState<MarketPageListingSummary[]>([])
   const [marketCommand, setMarketCommand] = useState<MarketPageCommand | null>(null)
   const [filterOpen, setFilterOpen] = useState(true)
@@ -99,6 +99,25 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   const filterPagePending = viewSuspended || (!filterPageError && (
     !activated || state.realm !== realm || !state.url || state.loading
   ))
+  const [addingMonitor, setAddingMonitor] = useState(false)
+  const addingMonitorRef = useRef(false)
+  const [monitorName, setMonitorName] = useState<string | null>(null)
+  const [monitorError, setMonitorError] = useState<string | null>(null)
+  const monitorDialogRef = useRef<HTMLDialogElement>(null)
+  const monitorDialogOpen = monitorName !== null
+
+  useEffect(() => {
+    if (!monitorDialogOpen || !bridge) return
+    const dialog = monitorDialogRef.current
+    dialog?.showModal()
+    void bridge.setDialogOpen(true).catch((error: unknown) => {
+      setMonitorError(error instanceof Error ? error.message : String(error))
+    })
+    return () => {
+      dialog?.close()
+      void bridge.setDialogOpen(false).catch(() => {})
+    }
+  }, [bridge, monitorDialogOpen])
 
   const applyBounds = useCallback(async (activate: boolean) => {
     const target = hostRef.current
@@ -163,14 +182,6 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   useEffect(() => {
     if (!bridge) return
     let active = true
-    void bridge.getMonitoring().then((snapshot) => { if (active) setMonitoring(snapshot) }).catch(() => {})
-    const unsubscribe = bridge.onMonitoringChanged((snapshot) => { if (active) setMonitoring(snapshot) })
-    return () => { active = false; unsubscribe() }
-  }, [bridge])
-
-  useEffect(() => {
-    if (!bridge) return
-    let active = true
     const sync = async () => {
       try {
         const saved = loadAppSettings()
@@ -199,14 +210,14 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   }, [applyBounds, bridge, lang, realm, viewSuspended])
 
   useEffect(() => {
-    if (!bridge || viewSuspended || state.loading || !/\/trade2\/search(?:\/|$)/.test(state.url)) return
+    if (!bridge || viewSuspended || monitorDialogOpen || state.loading || !/\/trade2\/search(?:\/|$)/.test(state.url)) return
     const timer = window.setTimeout(() => {
       if (!entryFocusPendingRef.current) return
       entryFocusPendingRef.current = false
       void bridge.focusSearch()
     }, 350)
     return () => window.clearTimeout(timer)
-  }, [bridge, state.loading, state.url, viewSuspended])
+  }, [bridge, monitorDialogOpen, state.loading, state.url, viewSuspended])
 
   useEffect(() => {
     if (!bridge || viewSuspended || !hostRef.current) return
@@ -232,7 +243,7 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
   }, [bridge])
 
   const runMarketCommand = useCallback(async (command: MarketPageCommand) => {
-    if (!bridge || marketCommand) return
+    if (!bridge || marketCommand || addingMonitorRef.current) return
     setMarketCommand(command)
     try {
       await bridge.marketPageCommand(command)
@@ -243,6 +254,34 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
       setMarketCommand(null)
     }
   }, [bridge, marketCommand])
+
+  const openMonitorDialog = () => {
+    if (!bridge || filterPagePending || filterPageError || marketCommand || monitorDialogOpen) return
+    setMonitorError(null)
+    setMonitorName('')
+  }
+
+  const closeMonitorDialog = () => {
+    if (!addingMonitorRef.current) setMonitorName(null)
+  }
+
+  const submitMonitor = async () => {
+    const name = monitorName?.trim()
+    if (!bridge || !name || addingMonitorRef.current) return
+    addingMonitorRef.current = true
+    setAddingMonitor(true)
+    setMonitorError(null)
+    try {
+      const target = await bridge.monitorCurrentSearch(name)
+      setMonitorName(null)
+      onMonitorCreated(target.id)
+    } catch (error: unknown) {
+      setMonitorError(error instanceof Error ? error.message : String(error))
+    } finally {
+      addingMonitorRef.current = false
+      setAddingMonitor(false)
+    }
+  }
 
   const openFilter = useCallback(() => {
     setLibraryOpen(true)
@@ -387,10 +426,43 @@ export function MarketPanel({ realm, suspended = false }: MarketPanelProps) {
           }}
         />
         {filterOpen
-          ? <MarketFilterPanel key={realm} realm={realm} language={lang} pagePending={filterPagePending} pageError={filterPageError} onClose={() => setFilterOpen(false)} onSearch={searchFromFilter} />
-          : <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings} marketCommand={marketCommand} onMarketCommand={runMarketCommand} onOpenFilter={openFilter} onFocusPageListing={focusPageListing} monitoring={monitoring} activeTab={libraryTab} onTabChange={setLibraryTab} onClose={() => setLibraryOpen(false)} headerTitle={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')} />}
+          ? <MarketFilterPanel key={realm} realm={realm} language={lang} pagePending={filterPagePending} pageError={filterPageError}
+            onClose={() => setFilterOpen(false)} onSearch={searchFromFilter} onMonitor={openMonitorDialog}
+            addingMonitor={addingMonitor} />
+          : <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings}
+            marketCommand={marketCommand} onMarketCommand={runMarketCommand}
+            onMonitor={openMonitorDialog} onMonitorCreated={onMonitorCreated}
+            canMonitor={Boolean(bridge && !filterPagePending && !filterPageError && !marketCommand)} addingMonitor={addingMonitor}
+            onOpenFilter={openFilter} onFocusPageListing={focusPageListing} activeTab={libraryTab}
+            onTabChange={setLibraryTab} onClose={() => setLibraryOpen(false)}
+            headerTitle={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')} />}
       </>
       : <button className="trade-helper-rail" onClick={() => setLibraryOpen(true)} title={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')} aria-label={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')}><Archive /><strong>{l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}</strong><ChevronLeft /></button>}
     </div>
+    {monitorName !== null && <dialog
+      ref={monitorDialogRef}
+      className="market-monitor-dialog"
+      aria-labelledby="market-monitor-title"
+      onCancel={(event) => { event.preventDefault(); closeMonitorDialog() }}
+    >
+      <form className="trade-helper-search-dialog" onSubmit={(event) => { event.preventDefault(); void submitMonitor() }}>
+        <header><strong id="market-monitor-title">{l('Add live monitor', '添加实时监控', '新增即時監控', '실시간 모니터링 추가')}</strong></header>
+        <div className="trade-helper-search-dialog-body">
+          <label>
+            <span>{l('Monitor name', '监控名称', '監控名稱', '모니터링 이름')}</span>
+            <input autoFocus required maxLength={MAX_MONITOR_NAME_LENGTH} value={monitorName}
+              disabled={addingMonitor} onChange={(event) => setMonitorName(event.target.value)} />
+          </label>
+          {monitorError && <div className="trade-helper-message error" role="alert">{monitorError}</div>}
+        </div>
+        <footer>
+          <button type="button" onClick={closeMonitorDialog} disabled={addingMonitor}>{l('Cancel', '取消', '取消', '취소')}</button>
+          <button className="primary" type="submit" disabled={!monitorName.trim() || addingMonitor}>
+            {addingMonitor && <LoaderCircle className="market-loading-icon" />}
+            {l('Confirm', '确认', '確認', '확인')}
+          </button>
+        </footer>
+      </form>
+    </dialog>}
   </section>
 }

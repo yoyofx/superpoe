@@ -15,6 +15,7 @@ import { resolveMarketStatScope } from '../src/engine/marketStatScope.js'
 import { resolveMarketStatTiers } from '../src/engine/marketStatTiers.js'
 import { enrichMarketStatCandidates, type MarketStatPickerData } from '../src/engine/marketStatPicker.js'
 import { runOfficialFilterCommand, type OfficialFilterCommand } from './marketFilterAdapter.js'
+import type { OfficialSearchCapture } from './marketSearchCapture.js'
 
 export type MarketRealm = 'cn' | 'global'
 export type MarketNavigationCommand = 'back' | 'forward' | 'reload' | 'stop' | 'home'
@@ -190,6 +191,7 @@ export class MarketViewManager {
   private language: UiLanguage = 'en'
   private attached = false
   private visible = false
+  private dialogOpen = false
   private disposed = false
   private bounds: Rectangle = { x: 0, y: 0, width: 1, height: 1 }
   private readonly sessionStates = new Map<MarketRealm, { status: MarketViewState['sessionStatus']; checkedAt: number }>()
@@ -300,10 +302,19 @@ export class MarketViewManager {
 
   /** Hide the market immediately when the user needs an emergency escape. */
   handleEscape(): boolean {
-    if (!this.visible) return false
+    if (!this.visible || this.dialogOpen) return false
     this.deactivate()
     this.emitEscape()
     return true
+  }
+
+  setDialogOpen(open: boolean): void {
+    this.dialogOpen = open
+    const view = this.activeView
+    if (view && this.visible && this.attached && !view.webContents.isDestroyed()) {
+      // Keep the page at its normal size so its search form can still submit.
+      this.setViewVisible(view, !open)
+    }
   }
 
   setBounds(bounds: Rectangle): void {
@@ -660,6 +671,50 @@ export class MarketViewManager {
     return this.resolveSearchReference(contents, this.activeRealm)
   }
 
+  private searchCaptureRequestId = 0
+
+  captureCurrentSearch(): Promise<MarketSearchReference> {
+    const realm = this.activeRealm
+    return this.enqueueFilterOperation(async () => {
+      if (realm !== this.activeRealm) throw new Error('The market realm changed. Try again.')
+      const contents = this.filterPage()
+      const requestId = ++this.searchCaptureRequestId
+      let cleanup: (() => void) | undefined
+      try {
+        const search = await new Promise<OfficialSearchCapture>((resolve, reject) => {
+          const onResult = (event: Electron.IpcMainEvent, channel: string, id: unknown, value: unknown, error: unknown) => {
+            if (channel !== 'market-page:captured-search' || id !== requestId || event.senderFrame !== contents.mainFrame) return
+            const result = value as Partial<OfficialSearchCapture> | null
+            if (typeof result?.leagueId !== 'string' || typeof result.searchCode !== 'string'
+              || typeof result.body !== 'string' || result.body.length > 500_000) {
+              reject(new Error(typeof error === 'string' ? error : 'The official search did not return a valid query and code.'))
+              return
+            }
+            resolve(result as OfficialSearchCapture)
+          }
+          const timer = setTimeout(() => reject(new Error('The official search did not respond.')), 12_000)
+          cleanup = () => {
+            clearTimeout(timer)
+            contents.removeListener('ipc-message', onResult)
+          }
+          contents.on('ipc-message', onResult)
+          contents.send('market-page:capture-search', requestId)
+        })
+        if (this.activeRealm !== realm || this.activeView?.webContents !== contents) {
+          throw new Error('The market page changed. Try again.')
+        }
+        const host = new URL(MARKET_PROFILES[realm].homeUrl).hostname
+        const url = `https://${host}/trade2/search/poe2/${encodeURIComponent(search.leagueId)}/${encodeURIComponent(search.searchCode)}`
+        const reference = parseOfficialSearchUrl(url, realm)
+        if (!reference) throw new Error('The official search returned an invalid search code.')
+        const snapshot = createSearchQuerySnapshot(JSON.parse(search.body), 'official-page')
+        return withSearchSnapshot(reference, snapshot)
+      } finally {
+        cleanup?.()
+      }
+    })
+  }
+
   rememberGeneratedSearch(realm: MarketRealm, leagueId: string, searchCode: string, body: unknown): void {
     const generatedUrl =
       `https://${realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'}/trade2/search/poe2/${encodeURIComponent(leagueId)}/${encodeURIComponent(searchCode)}`
@@ -935,7 +990,7 @@ export class MarketViewManager {
       this.window.contentView.addChildView(view)
       this.attached = true
     }
-    this.setViewVisible(view, true)
+    this.setViewVisible(view, !this.dialogOpen)
     view.setBounds(this.bounds)
   }
 

@@ -108,6 +108,7 @@ if modLib and type(modLib.parseMod) == "function" and not modLib.__superpoeItemC
 		end
 		return nativeParseMod(line, ...)
 	end
+	require("ItemAffixCompatibility").install(modLib)
 	modLib.__superpoeItemCompatibility = true
 end
 
@@ -188,14 +189,19 @@ local function normalizeItem(payload)
 	local modifiers = {}
 	local modifierSupport = {}
 	local displayOrder = 0
-	local function appendModifiers(lines, group)
+	local function appendModifiers(lines, group, taggedRunes)
 		for _, modLine in ipairs(lines or {}) do
+			local clipboardRune = false
+			for _, tag in ipairs(modLine.modTags or {}) do
+				if tag == "clipboard_rune" then clipboardRune = true break end
+			end
+			if taggedRunes ~= nil and taggedRunes ~= clipboardRune then goto continue end
 			local text = StripEscapes(modLine.line or ""):gsub("^%s+", ""):gsub("%s+$", "")
 			if text ~= "" then
 				local supported = not modLine.extra and modLine.modList ~= nil and #modLine.modList > 0
 				local sourceTags = {}
 				for _, tag in ipairs({ "rune", "enchant", "fractured", "crafted", "desecrated", "mutated", "corrupted" }) do
-					if modLine[tag] then table.insert(sourceTags, tag) end
+					if modLine[tag] or (tag == "rune" and clipboardRune) then table.insert(sourceTags, tag) end
 				end
 				table.insert(modifiers, {
 					id = group .. "-" .. displayOrder,
@@ -213,10 +219,12 @@ local function normalizeItem(payload)
 				})
 				displayOrder = displayOrder + 1
 			end
+			::continue::
 		end
 	end
 	appendModifiers(item.runeModLines, "rune")
-	appendModifiers(item.enchantModLines, "enchant")
+	appendModifiers(item.enchantModLines, "rune", true)
+	appendModifiers(item.enchantModLines, "enchant", false)
 	appendModifiers(item.implicitModLines, "implicit")
 	appendModifiers(item.explicitModLines, "explicit")
 	local itemType = item.type or (item.base and item.base.type)
@@ -251,6 +259,53 @@ local function normalizeItem(payload)
 			modifiers = modifiers,
 		},
 	}
+end
+
+local marketStatForms, marketStatOptions
+local function getMarketPobData(payload)
+	local result = { forms = {}, options = {} }
+	if #payload.statHashes > 0 or #payload.optionIds > 0 then
+		if not marketStatForms then
+			marketStatForms = {}
+			for _, entry in ipairs(require("Data.StatDescriptions.stat_descriptions")) do
+				local key = tostring(HashStats(entry.stats))
+				local forms = marketStatForms[key] or {}
+				for _, form in ipairs(entry[1] or {}) do
+					if not form.gem_quality then
+						table.insert(forms, { text = form.text, limits = form.limit, rules = { unpack(form) } })
+					end
+				end
+				marketStatForms[key] = forms
+			end
+		end
+		for _, hash in ipairs(payload.statHashes) do result.forms[hash] = marketStatForms[hash] end
+		if #payload.optionIds > 0 then
+			if not marketStatOptions then
+				marketStatOptions = {}
+				for _, category in ipairs(LoadModule("Data/TradeSiteStats")) do
+					for _, entry in ipairs(category.entries) do
+						if entry.id:find("|", 1, true) then marketStatOptions[entry.id] = entry.text end
+					end
+				end
+			end
+			for _, id in ipairs(payload.optionIds) do result.options[id] = marketStatOptions[id] end
+		end
+	end
+	if payload.socketedItemRaw then
+		local item = new("Item", payload.socketedItemRaw)
+		if not item.base or item.itemSocketCount ~= #item.runes then
+			error("PoB could not read the listing's socketed equipment")
+		end
+		for _, name in ipairs(item.runes) do
+			if name ~= "None" and not data.itemMods.Runes[name] then return result end
+		end
+		-- ParseRaw only rebuilds when the input already contains rune lines.
+		-- Generate those lines from the actual augments, including Bonded effects.
+		item:UpdateRunes()
+		result.runeLines = {}
+		for _, mod in ipairs(item.runeModLines) do table.insert(result.runeLines, mod.line) end
+	end
+	return result
 end
 
 local function describeSupportGems(payload)
@@ -1377,6 +1432,7 @@ for line in io.lines() do
 	else
 		local handled, result = pcall(function()
 			if request.type == "normalizeItem" then return normalizeItem(request.payload) end
+			if request.type == "getMarketPobData" then return getMarketPobData(request.payload) end
 			if request.type == "calculate" then return calculate(request.payload) end
 			if request.type == "calculateAttributeProbeBatch" then return calculateAttributeProbeBatch(request.payload) end
 			if request.type == "rankSkills" then return rankSkills(request.payload) end

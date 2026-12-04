@@ -54,7 +54,7 @@ function fixture(globalRealm) {
   <div id="trade"><div class="search-bar"><div class="search-left"></div><div class="search-right"></div>
   <div class="search-advanced-items"><div class="search-advanced-pane blue"><div class="filter-group"><div class="filter-group-header"><span class="filter-title">Item & trade filters</span></div><div class="filter-group-body" id="filters"></div></div></div>
   <div class="search-advanced-pane brown" id="stats-pane"><div class="filter-group"><div class="filter-group-header"><button class="btn toggle-btn" id="stat-collapse" aria-label="Collapse"></button><span class="filter-title">Stat filters</span><select id="stat-operator"><option value="and">AND</option><option value="count">COUNT</option></select><label><input type="checkbox" id="stat-group-disabled">Disabled</label><button class="btn toggle-btn duplicate" id="stat-duplicate" aria-label="Duplicate group"></button><button class="btn remove-btn" id="stat-remove-group" aria-label="Remove group"></button></div><div class="filter-group-body" id="stat-controls"><div id="stat-rows"></div></div></div></div></div>
-  <button id="search" class="search-btn">Search official market</button></div></div>
+  <button id="search" class="search-btn">Search</button></div></div>
   <script>
   window.testQuery={query:{status:{option:'securable'},filters:{},stats:[{type:'and',filters:[]}]},sort:{price:'asc'}};
   window.statEditCount=0;
@@ -144,7 +144,15 @@ function fixture(globalRealm) {
     }
     document.getElementById('filters').append(row);
   }
-  document.getElementById('search').onclick=()=>fetch('/api/trade2/search/poe2/test',{method:'POST',body:JSON.stringify(window.testQuery)});
+  document.getElementById('search').onclick=()=>{
+    const url='/api/trade2/search/poe2/test';
+    const body=JSON.stringify(window.testQuery);
+    if(!${globalRealm})return fetch(url,{method:'POST',body});
+    const request=new XMLHttpRequest();
+    request.open('POST',url);
+    request.responseType='json';
+    request.send(body);
+  };
   window.groupToggleCount=0;
   for(const [index,label] of ['Weapon filters','Armour filters','Requirements'].entries()){
     const group=document.createElement('div');group.className='filter-group';group.id='condition-group-'+index;
@@ -243,6 +251,39 @@ try {
     // Disabled translation explicitly verifies that the picker does not depend on it.
     window.webContents.send('market-enhancement:set-language', { schemaVersion: 1, language: 'en', enabled: false, source: 'disabled', uiPairs: [], gamePairs: [] })
     await waitUntil(() => js(`document.querySelectorAll('.sp-market-unified-toolbar').length===1`), 'unified toolbar installed')
+    const originalPageQuery = await js('structuredClone(window.testQuery)')
+    for (const [requestId, name] of [[1, 'First search'], [2, 'Edited search']]) {
+      const expected = { ...originalPageQuery, query: { ...originalPageQuery.query, name } }
+      await js(`window.testQuery.query.name = ${JSON.stringify(name)}`)
+      const requestCount = submitted.length
+      const capture = await new Promise((resolve, reject) => {
+        const contents = window.webContents
+        const finish = () => {
+          clearTimeout(timer)
+          contents.removeListener('ipc-message', onResult)
+        }
+        const onResult = (event, channel, id, result, error) => {
+          if (channel !== 'market-page:captured-search' || id !== requestId || event.senderFrame !== contents.mainFrame) return
+          finish()
+          if (error) reject(new Error(error))
+          else resolve(result)
+        }
+        const timer = setTimeout(() => {
+          finish()
+          reject(new Error('Timed out waiting for the official search capture'))
+        }, 13000)
+        contents.on('ipc-message', onResult)
+        contents.send('market-page:capture-search', requestId)
+      })
+      assert.equal(submitted.length, requestCount + 1)
+      assert.deepEqual(submitted.at(-1), expected)
+      assert.equal(capture.leagueId, 'test')
+      assert.equal(capture.searchCode, 'test-search')
+      assert.deepEqual(JSON.parse(capture.body), expected, 'capture uses the edited query even when the search ID is reused')
+    }
+    await js(`delete window.testQuery.query.name; Object.assign(window.testQuery.query, ${JSON.stringify(originalPageQuery.query)}); void 0`)
+    console.log(`PASS ${globalRealm ? 'global' : 'CN'} official search capture with reused search ID`)
+    if (process.argv.includes('--capture-only')) continue
     const assertOriginal = async () => {
       assert.equal(await js(`document.querySelectorAll('.sp-market-filter-host, .sp-market-filter-managed, .sp-market-filter-options, [data-superpoe-picker-managed], [data-superpoe-picker-pending]').length`), 0)
       assert.equal(await js(`document.querySelector('#official-stats').classList.contains('sp-market-filter-managed')`), false)
@@ -839,7 +880,9 @@ try {
     if (!process.argv.includes('--tiers-only')) console.log(`PASS ${globalRealm ? 'global' : 'CN'}: hidden instant purchase, original-style filter rows, translated stats, prefix/suffix columns, original form restored, dialog-only enhancements, pagination, values, search, redraw, navigation and reset`)
   }
   window.destroy()
-  console.log('All Electron market filter integration checks passed.')
+  console.log(process.argv.includes('--capture-only')
+    ? 'Official search capture checks passed.'
+    : 'All Electron market filter integration checks passed.')
   app.exit(0)
 } catch (error) {
   console.error(error)

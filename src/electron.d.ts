@@ -157,6 +157,7 @@ declare global {
     pob2Market?: {
       activate(bounds: import('@/types/market').MarketBounds): Promise<import('@/types/market').MarketViewState>
       deactivate(): Promise<void>
+      setDialogOpen(open: boolean): Promise<void>
       focusSearch(): Promise<void>
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
       navigate(command: import('@/types/market').MarketNavigationCommand): Promise<void>
@@ -195,11 +196,11 @@ declare global {
       runPriceCheck(input: import('@/types/market').TradePriceCheckSearchRequest): Promise<import('@/types/market').TradeSearchResult>
       listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/market').TradeLeague[]>
       getMonitoring(): Promise<import('@/types/market').MarketMonitoringSnapshot>
-      createMonitorTarget(searchId: string, priority?: import('@/types/market').MonitorTaskPriority): Promise<import('@/types/market').PurchaseTarget>
-      setMonitorTarget(targetId: string, status: import('@/types/market').MonitorTaskStatus, priority?: import('@/types/market').MonitorTaskPriority): Promise<import('@/types/market').PurchaseTarget>
+      copySavedSearchToMonitoring(searchId: string): Promise<import('@/types/market').PurchaseTarget>
+      monitorCurrentSearch(name: string): Promise<import('@/types/market').PurchaseTarget>
+      setMonitorTarget(targetId: string, status: import('@/types/market').PurchaseTargetStatus): Promise<import('@/types/market').PurchaseTarget>
       setMonitorPriority(targetId: string, priority: import('@/types/market').MonitorTaskPriority): Promise<import('@/types/market').PurchaseTarget>
       deleteMonitorTarget(targetId: string): Promise<boolean>
-      refreshMonitorTarget(targetId: string): Promise<import('@/types/market').PurchaseTarget>
       setMonitoringPaused(paused: boolean): Promise<import('@/types/market').MarketMonitoringSnapshot>
       updateMonitorSettings(patch: Partial<import('@/types/market').MarketMonitorSettings>): Promise<import('@/types/market').MarketMonitoringSnapshot>
       previewMonitorSound(): Promise<void>

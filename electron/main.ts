@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { parseWeGameShareCode, requestPoe2dbBuild } from './poe2dbClient.js'
 import { requestPoeNinjaBuild } from './poeNinjaClient.js'
+import { readPoeNinjaCharacterPage } from './poeNinjaCharacterPage.js'
 import { setupAutoUpdater } from './updater.js'
 import type { UpdateChannel } from './updater.js'
 import { PobLuaService } from './pobLuaService.js'
@@ -24,11 +25,12 @@ import { CommunityViewManager, type CommunityNavigationCommand } from './communi
 import { ReferenceViewManager, type ReferenceNavigationCommand, validateReferenceSite } from './referenceView.js'
 import { TradeCredentialStore } from './tradeCredentialStore.js'
 import { EquipmentLibraryRepository, equipmentSourceKey, fingerprintLibraryItem, pobSourceKey } from './equipmentLibraryRepository.js'
-import { normalizeMarketListing, type MarketStatTextResolution } from './marketListing.js'
+import { applyMarketListingPreview, convertOfficialMarketListing, type MarketStatTextResolution } from './marketListing.js'
+import { addMissingFavoriteAffixTiers, hasMissingFavoriteAffixTiers } from './marketFavoriteAffixTiers.js'
 import type {
   EquipmentCollectionRoot, EquipmentLibraryEntry, EquipmentLibraryFilter, EquipmentLibraryFolderInput, EquipmentLibraryFolderPatch, EquipmentLibraryItemInput,
   EquipmentLibraryMetadataPatch, EquipmentLibraryMoveInput, EquipmentLibrarySource, EquipmentTradeSearchRequest, LibraryTreeScope, MarketDomListingRef, MarketMonitorSettings, MonitorTaskPriority,
-  MarketPageAffixGroup, MarketListingAffixGroupKind, MarketPageDefenseStats, MarketPageListingRarity, MarketPageListingSummary, MarketPageWeaponStats, MonitorTaskStatus, SavedMarketSearchInput, SavedMarketSearchPatch, TradePriceCheckCriteria, TradePriceCheckPrepareRequest,
+  MarketPageAffixGroup, MarketListingAffixGroupKind, MarketPageDefenseStats, MarketPageListingRarity, MarketPageListingSummary, MarketPageWeaponStats, SavedMarketSearchInput, SavedMarketSearchPatch, TradePriceCheckCriteria, TradePriceCheckPrepareRequest,
   TradePriceCheckSearchRequest,
   PriceCheckOpenRequest, LibraryModifierGroup,
   LibraryItemSnapshot, TradeStatResolutionSnapshot, FindBetterSearchOptions, TradeXiletradeFilters,
@@ -54,9 +56,9 @@ import { TimerWindowManager } from './timerWindow.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
 import { detectGameDirectory, inspectGameDirectory } from './gameDirectoryService.js'
 import { GameClipboardService, processIsElevated } from './priceCheck/GameClipboardService.js'
-import { applyXiletradeParseEvidence, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
+import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
 import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
-import { XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
+import { MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
@@ -1079,7 +1081,7 @@ function createWindow(): BrowserWindow {
   }, (sourceUrl) => {
     if (window.isDestroyed()) return
     window.webContents.send('reference:poe-ninja-import', { status: 'loading', sourceUrl } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
-    void requestPoeNinjaBuild(sourceUrl).then((result) => {
+    void requestPoeNinjaBuild(sourceUrl, fetch, readPoeNinjaCharacterPage).then((result) => {
       referenceViewManager?.resetPoeNinjaImportButton()
       if (!window.isDestroyed()) window.webContents.send('reference:poe-ninja-import', { status: 'success', result } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
     }).catch((error: unknown) => {
@@ -1195,7 +1197,7 @@ function createWindow(): BrowserWindow {
         try {
           let candidateRaw = canonicalRawCache.get(listing.id) || listing.raw
           if (!canonicalRawCache.has(listing.id)) {
-            const normalized = await pobLuaService.normalizeItem(candidateRaw).catch(() => undefined)
+            const normalized = await pobLuaService.normalizeItem(normalizePobItemForLua(candidateRaw)).catch(() => undefined)
             if (normalized?.success && normalized.item?.raw) candidateRaw = normalized.item.raw
             canonicalRawCache.set(listing.id, candidateRaw)
           }
@@ -1285,6 +1287,7 @@ function createWindow(): BrowserWindow {
       }
     },
     resolveListingItemText: resolveMarketItemText,
+    convertListing: convertMarketListing,
     visitHideout: async (realm, listingId, searchId, sourceUrl) => {
       if (!marketViewManager) throw new Error('Trade provider is unavailable')
       return marketViewManager.visitHideout({ realm, listingId, queryId: searchId, sourceUrl })
@@ -1331,7 +1334,6 @@ function createWindow(): BrowserWindow {
   opportunityOverlay.setLanguage(uiLanguage)
   marketMonitoring = new MarketMonitoringCoordinator(
     marketViewManager,
-    equipmentLibrary,
     path.join(userDataPath, 'market', 'opportunities.v1.json'),
     {
       changed: (snapshot) => {
@@ -1339,22 +1341,9 @@ function createWindow(): BrowserWindow {
         opportunityOverlay?.updateSnapshot(snapshot)
       },
       actionable: (opportunities) => opportunityOverlay?.actionable(opportunities),
-      normalizeListing: async (payload, ref) => {
-        let resolveStatText: (queryStatId: string) => MarketStatTextResolution | undefined = () => undefined
-        try {
-          resolveStatText = await createMarketStatTextResolver(ref.realm)
-        } catch {
-          // Raw official listing text remains usable when the reference catalog is unavailable.
-        }
-        return normalizeMarketListing(
-          payload,
-          ref,
-          ref.realm === 'cn' ? (text) => itemTranslations.toEnglish(text) : undefined,
-          ref.realm === 'cn' ? (text) => itemTranslations.statToEnglish(text) : undefined,
-          resolveStatText,
-        )
-      },
+      normalizeListing: convertMarketListing,
     },
+    () => equipmentLibrary.sidebarSnapshot().searches,
   )
   gameWindowService = new GameWindowService()
   gameWindowService.on('changed', (state) => {
@@ -1943,12 +1932,6 @@ function parseGameClipboardItem(value: string, options: GameClipboardParseOption
   })
 }
 
-function looksLikeGameClipboardItem(value: string): boolean {
-  const normalized = value.replace(/\r\n?/g, '\n')
-  return /^(?:物品类别|物品類別|物品種類|Item Class|아이템 종류)\s*[：:]/m.test(normalized)
-    && /^(?:稀有度|Rarity|희귀도)\s*[：:]/m.test(normalized)
-}
-
 async function priceCheckSnapshot(request: TradePriceCheckPrepareRequest) {
   const target = request.target
   if (!target || typeof target !== 'object') throw new Error('Invalid price check target')
@@ -2045,38 +2028,43 @@ async function priceCheckSnapshot(request: TradePriceCheckPrepareRequest) {
   }, request.realm)
 }
 
-async function createMarketListingPreviewEntry(ref: MarketDomListingRef): Promise<EquipmentLibraryEntry> {
+let marketRuneNames: Map<string, string> | undefined
+function marketRuneName(name: string): string | undefined {
+  if (!marketRuneNames) {
+    const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'rune-details.json')
+    const data = JSON.parse(readFileSync(file, 'utf8')) as { lookup: Record<string, { name: string; localizedNames?: Record<string, string> }> }
+    marketRuneNames = new Map()
+    for (const rune of Object.values(data.lookup)) {
+      for (const alias of [rune.name, ...Object.values(rune.localizedNames || {})]) {
+        marketRuneNames.set(alias, rune.name)
+      }
+    }
+  }
+  return marketRuneNames.get(name)
+}
+
+async function convertMarketListing(payload: unknown, ref: MarketDomListingRef) {
+  const resolveStatText = await createMarketStatTextResolver(ref.realm).catch(() => undefined)
+  return convertOfficialMarketListing(payload, ref, {
+    getPobData: (request) => pobLuaService.getMarketPobData(request),
+    translateCnItem: (text) => itemTranslations.toEnglish(text),
+    translateCnStat: (text) => itemTranslations.statToEnglish(text),
+    resolveStatText,
+    translateRune: marketRuneName,
+  })
+}
+
+async function normalizeFetchedMarketListing(ref: MarketDomListingRef) {
   if (!marketViewManager) throw new Error('Market browser is unavailable')
   const payload = await marketViewManager.fetchListing(ref)
-  const resolveStatText = await createMarketStatTextResolver(ref.realm)
-  const imported = normalizeMarketListing(
-    payload,
-    ref,
-    (text) => itemTranslations.toEnglish(text),
-    (text) => itemTranslations.statToEnglish(text),
-    resolveStatText,
-  )
+  const imported = await convertMarketListing(payload, ref)
   const normalized = await pobItemBridge.normalize(imported.item.raw)
-  normalized.view = {
-    ...normalized.view,
-    iconUrl: imported.item.iconUrl,
-    localized: imported.item.localized,
-    itemLevel: imported.item.preview.itemLevel ?? normalized.view.itemLevel,
-    quality: imported.item.preview.quality ?? normalized.view.quality,
-    sockets: imported.item.preview.sockets ?? normalized.view.sockets,
-    identified: imported.item.preview.identified,
-    corrupted: imported.item.preview.corrupted,
-    ...(imported.item.preview.properties ? { properties: imported.item.preview.properties } : {}),
-    ...(imported.item.preview.requirements ? { requirements: imported.item.preview.requirements } : {}),
-  }
-  normalized.item.modifierSnapshots = structuredClone(normalized.view.modifiers)
-  if (imported.source.display?.locale && imported.source.display.locale !== 'en') {
-    imported.source.display.modifiers?.forEach((displayText, index) => {
-      if (normalized.view.modifiers[index]) {
-        normalized.view.modifiers[index].localized = { [imported.source.display!.locale]: displayText }
-      }
-    })
-  }
+  applyMarketListingPreview(normalized, imported)
+  return { normalized, source: imported.source }
+}
+
+async function createMarketListingPreviewEntry(ref: MarketDomListingRef): Promise<EquipmentLibraryEntry> {
+  const { normalized, source } = await normalizeFetchedMarketListing(ref)
   const now = new Date().toISOString()
   return {
     schemaVersion: 3,
@@ -2084,7 +2072,7 @@ async function createMarketListingPreviewEntry(ref: MarketDomListingRef): Promis
     fingerprint: fingerprintLibraryItem(normalized.item),
     item: structuredClone(normalized.item),
     view: structuredClone(normalized.view),
-    sources: [structuredClone(imported.source)],
+    sources: [structuredClone(source)],
     collectionRoot: 'market',
     tags: [],
     archived: false,
@@ -2093,64 +2081,9 @@ async function createMarketListingPreviewEntry(ref: MarketDomListingRef): Promis
   }
 }
 
-async function savePriceCheckListing(ref: MarketDomListingRef & { candidateRaw?: string }) {
-  if (!marketViewManager) throw new Error('Market browser is unavailable')
-  const payload = await marketViewManager.fetchListing(ref)
-  const resolveStatText = await createMarketStatTextResolver(ref.realm)
-  const imported = normalizeMarketListing(
-    payload,
-    ref,
-    (text) => itemTranslations.toEnglish(text),
-    (text) => itemTranslations.statToEnglish(text),
-    resolveStatText,
-  )
-  // Find Better cards already use this canonical raw. Reuse it when the
-  // listing came from the active result page so saving cannot create a second
-  // PoB interpretation of the same official item.
-  const canonicalRaw = ref.candidateRaw || imported.item.raw
-  const normalized = await pobItemBridge.normalize(canonicalRaw)
-  normalized.view = {
-    ...normalized.view,
-    iconUrl: imported.item.iconUrl,
-    localized: imported.item.localized,
-    itemLevel: imported.item.preview.itemLevel ?? normalized.view.itemLevel,
-    quality: imported.item.preview.quality ?? normalized.view.quality,
-    sockets: imported.item.preview.sockets ?? normalized.view.sockets,
-    identified: imported.item.preview.identified,
-    corrupted: imported.item.preview.corrupted,
-    ...(imported.item.preview.properties ? { properties: imported.item.preview.properties } : {}),
-    ...(imported.item.preview.requirements ? { requirements: imported.item.preview.requirements } : {}),
-  }
-  const officialByGroup = new Map<LibraryModifierGroup, typeof imported.item.preview.modifiers>()
-  for (const modifier of imported.item.preview.modifiers) {
-    const list = officialByGroup.get(modifier.group) || []
-    list.push(modifier)
-    officialByGroup.set(modifier.group, list)
-  }
-  const consumedByGroup = new Map<LibraryModifierGroup, number>()
-  normalized.view.modifiers = normalized.view.modifiers.map((modifier) => {
-    const index = consumedByGroup.get(modifier.group) || 0
-    consumedByGroup.set(modifier.group, index + 1)
-    const official = officialByGroup.get(modifier.group)?.[index]
-    const resolution = official?.tradeResolutions.find((candidate) => candidate.realm === ref.realm)
-    if (!official || !resolution) return modifier
-    const statIds = resolution.queryStatId ? [resolution.queryStatId] : resolution.candidateStatIds
-    return {
-      ...modifier,
-      sourceTags: official.sourceTags,
-      tradeStatIds: [...new Set(statIds)],
-      ...(official.currentValues[0] != null ? { tradeValue: official.currentValues[0], tradeValueNegated: resolution.valueTransform === 'negate' } : {}),
-    }
-  })
-  normalized.item.modifierSnapshots = structuredClone(normalized.view.modifiers)
-  if (imported.source.display?.locale && imported.source.display.locale !== 'en') {
-    imported.source.display.modifiers?.forEach((displayText, index) => {
-      if (normalized.view.modifiers[index]) {
-        normalized.view.modifiers[index].localized = { [imported.source.display!.locale]: displayText }
-      }
-    })
-  }
-  const entry = equipmentLibrary.upsert(normalized, imported.source, { collectionRoot: 'market' })
+async function savePriceCheckListing(ref: MarketDomListingRef) {
+  const { normalized, source } = await normalizeFetchedMarketListing(ref)
+  const entry = equipmentLibrary.upsert(normalized, source, { collectionRoot: 'market' })
   notifyLibraryChanged()
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('market:sidebar-request', 'items')
   return entry
@@ -2221,7 +2154,10 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const shareCode = parseWeGameShareCode(url)
     return requestPoe2dbBuild(shareCode)
   })
-  ipcMain.handle('pob2:import-poe-ninja', async (_event, url: unknown) => requestPoeNinjaBuild(url))
+  ipcMain.handle('pob2:import-poe-ninja', async (event, url: unknown) => {
+    requireMainWindowSender(event)
+    return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage)
+  })
   ipcMain.handle('pob2:open-build-file', async (event) => {
     const window = requireMainWindowSender(event)
     const result = await dialog.showOpenDialog(window, {
@@ -2502,7 +2438,9 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
       if (input.equipmentLibrary != null) equipmentLibrary.restoreData(input.equipmentLibrary)
       if (input.marketMonitoring != null) {
         if (!marketMonitoring) throw new Error('Market monitoring is unavailable')
-        marketMonitoring.restoreData(input.marketMonitoring)
+        marketMonitoring.restoreData(input.marketMonitoring, input.equipmentLibrary != null
+          ? () => equipmentLibrary.sidebarSnapshot().searches
+          : undefined)
       }
       notifyLibraryChanged()
     } catch (error) {
@@ -2836,6 +2774,11 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('market:deactivate', (event) => {
     requireMainWindowSender(event)
     marketViewManager?.deactivate()
+  })
+  ipcMain.handle('market:set-dialog-open', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'boolean') throw new Error('Invalid market dialog state')
+    marketViewManager?.setDialogOpen(value)
   })
   ipcMain.handle('market:focus-search', (event) => {
     requireMainWindowSender(event)
@@ -3249,12 +3192,17 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
             ? group.kind as MarketListingAffixGroupKind
             : undefined
           if (!kind || !Array.isArray(group.values)) return []
-          const values = group.values
-            .filter((value): value is string => typeof value === 'string')
-            .map((value) => text(value, 500))
-            .filter((value): value is string => Boolean(value))
-            .slice(0, 32)
-          return values.length ? [{ kind, values }] : []
+          const values: string[] = []
+          const tierRanks: Array<number | null> = []
+          for (const [index, rawValue] of group.values.entries()) {
+            const value = text(rawValue, 500)
+            if (!value) continue
+            values.push(value)
+            const rank = Array.isArray(group.tierRanks) ? group.tierRanks[index] : null
+            tierRanks.push(typeof rank === 'number' && Number.isInteger(rank) && rank >= 0 && rank <= 100 ? rank : null)
+            if (values.length === 32) break
+          }
+          return values.length ? [{ kind, values, tierRanks }] : []
         }).slice(0, affixGroupKinds.length)
         : []
       const detailLines = Array.isArray(candidate.detailLines)
@@ -3337,6 +3285,11 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const resultKeys = Array.isArray(frame.resultKeys) ? frame.resultKeys.filter((key): key is string => typeof key === 'string').slice(0, 12).join(',') : ''
     console.info(`[Market monitor] frame realm=${realm} search=${String(frame.searchId || '')} keys=${keys} auth=${frame.auth === true} count=${String(frame.count ?? '')} results=${String(frame.resultCount ?? '')} resultType=${String(frame.resultType ?? '')} resultLength=${String(frame.resultLength ?? '')} resultKeys=${resultKeys} invalidChars=${String(frame.invalidCharacters ?? '')}`)
   })
+  ipcMain.on('market-monitor:telemetry', (event, value: unknown) => {
+    const realm = marketViewManager?.getRealmForSender(event.sender)
+    if (!realm) return
+    marketMonitoring?.handleLiveFrame(realm, value)
+  })
   ipcMain.on('market-opportunity:action', (event, value: unknown) => {
     if (!opportunityOverlay?.ownsWebContents(event.sender) || typeof value !== 'string'
       || !['select', 'next', 'skip', 'close', 'pause', 'complete', 'attempt', 'open-app'].includes(value.split(':')[0])) return
@@ -3350,39 +3303,40 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('market:set-monitor-target', (event, value: unknown) => {
     requireMainWindowSender(event)
     if (!marketMonitoring || !value || typeof value !== 'object') throw new Error('Invalid monitoring target')
-    const input = value as { searchId?: unknown; status?: unknown; priority?: unknown }
-    const searchId = validateShortString(input.searchId, 'purchase target or saved search ID', 128)
-    if (!['saved', 'armed', 'paused', 'completed'].includes(String(input.status))) throw new Error('Invalid monitoring target status')
-    const priority = input.priority == null ? undefined : String(input.priority)
-    if (priority && !['high', 'normal', 'low'].includes(priority)) throw new Error('Invalid monitoring priority')
-    return marketMonitoring.setTarget(searchId, input.status as MonitorTaskStatus, priority as MonitorTaskPriority | undefined)
+    const input = value as { targetId?: unknown; status?: unknown }
+    const targetId = validateShortString(input.targetId, 'purchase target ID', 128)
+    const status = input.status
+    if (status !== 'armed' && status !== 'paused' && status !== 'completed') throw new Error('Invalid monitoring target status')
+    return marketMonitoring.setTarget(targetId, status)
   })
-  ipcMain.handle('market:create-monitor-target', (event, value: unknown) => {
+  ipcMain.handle('market:copy-saved-search-to-monitoring', (event, value: unknown) => {
     requireMainWindowSender(event)
-    if (!marketMonitoring || !value || typeof value !== 'object') throw new Error('Invalid purchase target')
-    const input = value as { searchId?: unknown; priority?: unknown }
-    const searchId = validateShortString(input.searchId, 'saved search ID', 128)
-    const priority = input.priority == null ? 'normal' : String(input.priority)
-    if (!['high', 'normal', 'low'].includes(priority)) throw new Error('Invalid monitoring priority')
-    return marketMonitoring.createTarget(searchId, priority as MonitorTaskPriority)
+    if (!marketMonitoring) throw new Error('Market monitoring is unavailable')
+    const search = equipmentLibrary.getSearch(validateShortString(value, 'saved search ID', 128))
+    if (!search || search.validity === 'invalid') throw new Error('Invalid searches cannot be monitored')
+    return marketMonitoring.monitorSearch(search)
+  })
+  ipcMain.handle('market:monitor-current-search', async (event, value: unknown) => {
+    requireMainWindowSender(event)
+    const monitoring = marketMonitoring
+    const market = marketViewManager
+    if (!monitoring || !market) throw new Error('Market monitoring is unavailable')
+    const name = validateShortString(value, 'monitor name', MAX_MONITOR_NAME_LENGTH)
+    const reference = await market.captureCurrentSearch()
+    return monitoring.monitorSearch({ ...reference, name })
   })
   ipcMain.handle('market:delete-monitor-target', (event, value: unknown) => {
     requireMainWindowSender(event)
     if (!marketMonitoring) throw new Error('Market monitoring is unavailable')
     return marketMonitoring.deleteTarget(validateShortString(value, 'purchase target ID', 128))
   })
-  ipcMain.handle('market:refresh-monitor-target', (event, value: unknown) => {
-    requireMainWindowSender(event)
-    if (!marketMonitoring) throw new Error('Market monitoring is unavailable')
-    return marketMonitoring.refreshTargetFromSource(validateShortString(value, 'purchase target ID', 128))
-  })
   ipcMain.handle('market:set-monitor-priority', (event, value: unknown) => {
     requireMainWindowSender(event)
     if (!marketMonitoring || !value || typeof value !== 'object') throw new Error('Invalid monitoring priority')
-    const input = value as { searchId?: unknown; priority?: unknown }
-    const searchId = validateShortString(input.searchId, 'purchase target ID', 128)
+    const input = value as { targetId?: unknown; priority?: unknown }
+    const targetId = validateShortString(input.targetId, 'purchase target ID', 128)
     if (!['high', 'normal', 'low'].includes(String(input.priority))) throw new Error('Invalid monitoring priority')
-    return marketMonitoring.setPriority(searchId, input.priority as MonitorTaskPriority)
+    return marketMonitoring.setPriority(targetId, input.priority as MonitorTaskPriority)
   })
   ipcMain.handle('market:set-monitor-paused', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -3517,35 +3471,8 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
           if (!event.sender.isDestroyed()) event.sender.send('market-enhancement:favorite-result', { requestId, listingId: ref.listingId, active: false })
           return
         }
-        if (!marketViewManager) throw new Error('Market browser is unavailable')
-        const payload = await marketViewManager.fetchListing(ref)
-        const resolveStatText = await createMarketStatTextResolver(ref.realm)
-        const imported = normalizeMarketListing(
-          payload,
-          ref,
-          (text) => itemTranslations.toEnglish(text),
-          (text) => itemTranslations.statToEnglish(text),
-          resolveStatText,
-        )
-        const normalized = await pobItemBridge.normalize(imported.item.raw)
-        normalized.view = {
-          ...normalized.view,
-          iconUrl: imported.item.iconUrl,
-          localized: imported.item.localized,
-          itemLevel: imported.item.preview.itemLevel ?? normalized.view.itemLevel,
-          quality: imported.item.preview.quality ?? normalized.view.quality,
-          sockets: imported.item.preview.sockets ?? normalized.view.sockets,
-          identified: imported.item.preview.identified,
-          corrupted: imported.item.preview.corrupted,
-          ...(imported.item.preview.properties ? { properties: imported.item.preview.properties } : {}),
-          ...(imported.item.preview.requirements ? { requirements: imported.item.preview.requirements } : {}),
-        }
-        if (imported.source.display?.locale && imported.source.display.locale !== 'en') {
-          imported.source.display.modifiers?.forEach((text, index) => {
-            if (normalized.view.modifiers[index]) normalized.view.modifiers[index].localized = { [imported.source.display!.locale]: text }
-          })
-        }
-        equipmentLibrary.upsert(normalized, imported.source, { collectionRoot: 'market' })
+        const { normalized, source } = await normalizeFetchedMarketListing(ref)
+        equipmentLibrary.upsert(normalized, source, { collectionRoot: 'market' })
         notifyLibraryChanged()
         if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('market:sidebar-request', 'items')
         if (!event.sender.isDestroyed()) event.sender.send('market-enhancement:favorite-result', { requestId, listingId: ref.listingId, active: true })
@@ -3564,7 +3491,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     }
   })
 
-  ipcMain.handle('market:list-library', (event, value: unknown) => {
+  ipcMain.handle('market:list-library', async (event, value: unknown) => {
     requireMainWindowSender(event)
     const input = value && typeof value === 'object' ? value as Partial<EquipmentLibraryFilter> : {}
     const filter: EquipmentLibraryFilter = {}
@@ -3576,7 +3503,12 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (['all', 'market-favorite', 'pob-import', 'equipment-favorite', 'price-check', 'manual'].includes(String(input.sourceKind))) {
       filter.sourceKind = input.sourceKind
     }
-    return equipmentLibrary.list(filter)
+    const entries = equipmentLibrary.list(filter)
+    if (input.includeAffixTiers === true && entries.some(hasMissingFavoriteAffixTiers)) {
+      const data = await getFilterStatData('en').catch(() => undefined)
+      if (data?.scopes) addMissingFavoriteAffixTiers(entries, data.scopes, data.entries)
+    }
+    return entries
   })
   ipcMain.handle('market:get-sidebar', (event) => {
     requireMainWindowSender(event)
@@ -3648,7 +3580,6 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const existing = equipmentLibrary.getSearch(id)
     if (!existing) throw new Error('Saved search not found')
     const search = equipmentLibrary.replaceSearchReference(id, { ...current, name: existing.name, note: existing.note, folderId: existing.folderId })
-    marketMonitoring?.refreshTargets()
     notifyLibraryChanged()
     return search
   })
@@ -3670,7 +3601,6 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
           querySnapshot: existing.querySnapshot,
         } as const
     const search = equipmentLibrary.replaceSearchReference(id, { ...reference, name: existing.name, note: existing.note, folderId: existing.folderId })
-    marketMonitoring?.refreshTargets()
     notifyLibraryChanged()
     return search
   })
@@ -3690,10 +3620,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('market:delete-search', (event, value: unknown) => {
     requireMainWindowSender(event)
     const deleted = equipmentLibrary.deleteSearch(validateShortString(value, 'saved search ID', 128))
-    if (deleted) {
-      marketMonitoring?.refreshTargets()
-      notifyLibraryChanged()
-    }
+    if (deleted) notifyLibraryChanged()
     return deleted
   })
   ipcMain.handle('market:open-search', (event, value: unknown) => {
