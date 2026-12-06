@@ -219,15 +219,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeSeasonRewardEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    season_reward: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct NodeBadgeTextEdit {
     revision: String,
     chapter_id: String,
@@ -495,7 +486,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
 }
 
 enum NodeText<'a> {
-    SeasonReward(&'a str),
     BadgeText(&'a str),
     AreaId(&'a str),
     MapId(&'a str),
@@ -547,7 +537,6 @@ fn edit_node_text(
     }
     let node = &chapter.nodes[node_index];
     let (old, new) = match replacement {
-        NodeText::SeasonReward(value) => (node.season_reward.as_deref().unwrap_or_default(), value),
         NodeText::BadgeText(value) => (
             node.badge.as_ref().map_or("", |badge| badge.text.as_str()),
             value,
@@ -573,8 +562,6 @@ fn edit_node_text(
         #[serde(borrow)]
         map_id: &'a RawValue,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        season_reward: Option<&'a RawValue>,
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
         badge: Option<&'a RawValue>,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
         area_id: Option<&'a RawValue>,
@@ -595,7 +582,6 @@ fn edit_node_text(
         serde_json::to_string(new).map_err(|error| error.to_string())?
     };
     let (token, field, value) = match replacement {
-        NodeText::SeasonReward(_) => (node.season_reward, "seasonReward", value),
         NodeText::AreaId(_) => (node.area_id, "areaId", value),
         NodeText::MapId(_) => (Some(node.map_id), "mapId", value),
         NodeText::CoverImage(_) => (node.cover_image, "coverImage", value),
@@ -1330,28 +1316,6 @@ pub fn register(
             &successor_writer,
             &edit.revision,
             |text| edit_side_successor(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let season_reward_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeSeasonReward", move |args| {
-        let edit: NodeSeasonRewardEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &season_reward_writer,
-            &edit.revision,
-            |text| {
-                edit_node_text(
-                    text,
-                    &edit.revision,
-                    &edit.chapter_id,
-                    &edit.node_id,
-                    NodeText::SeasonReward(&edit.season_reward),
-                )
-            },
         )
     });
     let target = path.clone();
@@ -2614,12 +2578,12 @@ mod tests {
             1,
         );
         let update = |text: &str, reward: &str| {
-            edit_node_text(
+            edit_node_text_field(
                 text.into(),
                 &revision(text),
                 "one",
                 "only",
-                NodeText::SeasonReward(reward),
+                NodeTextField::SeasonReward(reward),
             )
         };
         assert_eq!(update(&original, "").unwrap(), None);

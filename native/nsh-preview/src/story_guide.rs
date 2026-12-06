@@ -37,6 +37,8 @@ mod read_test;
 #[cfg(test)]
 mod rewards_test;
 #[cfg(test)]
+mod season_reward_test;
+#[cfg(test)]
 mod title_test;
 #[cfg(test)]
 mod transfer_test;
@@ -596,6 +598,7 @@ pub const NODE_TITLE_COMMAND: &str = "storyGuide.saveNodeTitle";
 pub const NODE_DESCRIPTION_COMMAND: &str = "storyGuide.saveNodeDescription";
 pub const NODE_HINT_COMMAND: &str = "storyGuide.saveNodeHint";
 pub const NODE_REWARDS_COMMAND: &str = "storyGuide.saveNodeRewards";
+pub const NODE_SEASON_REWARD_COMMAND: &str = "storyGuide.saveNodeSeasonReward";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

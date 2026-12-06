@@ -36,11 +36,21 @@ struct NodeRewardsEdit {
     rewards: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NodeSeasonRewardEdit {
+    revision: String,
+    chapter_id: String,
+    node_id: String,
+    season_reward: String,
+}
+
 pub(super) enum NodeTextField<'a> {
     Title(&'a str),
     Description(&'a str),
     Hint(&'a str),
     Rewards(&'a str),
+    SeasonReward(&'a str),
 }
 
 pub(super) fn register(
@@ -114,8 +124,30 @@ pub(super) fn register(
             },
         )
     });
+    let rewards_target = target.clone();
+    let rewards_fallback = fallback.clone();
+    let rewards_writer = writer.clone();
     bind(host, NODE_REWARDS_COMMAND, move |args| {
         let edit: NodeRewardsEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &rewards_target,
+            &rewards_fallback,
+            &rewards_writer,
+            &edit.revision,
+            |text| {
+                edit_node_text_field(
+                    text,
+                    &edit.revision,
+                    &edit.chapter_id,
+                    &edit.node_id,
+                    NodeTextField::Rewards(&edit.rewards),
+                )
+            },
+        )
+    });
+    bind(host, NODE_SEASON_REWARD_COMMAND, move |args| {
+        let edit: NodeSeasonRewardEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
             edit_node_text_field(
@@ -123,7 +155,7 @@ pub(super) fn register(
                 &edit.revision,
                 &edit.chapter_id,
                 &edit.node_id,
-                NodeTextField::Rewards(&edit.rewards),
+                NodeTextField::SeasonReward(&edit.season_reward),
             )
         })
     });
@@ -147,6 +179,9 @@ pub(super) fn edit_node_text_field(
         NodeTextField::Description(description) => (node.description.as_str(), description),
         NodeTextField::Hint(hint) => (node.hint.as_deref().unwrap_or_default(), hint),
         NodeTextField::Rewards(rewards) => (node.rewards.as_deref().unwrap_or_default(), rewards),
+        NodeTextField::SeasonReward(reward) => {
+            (node.season_reward.as_deref().unwrap_or_default(), reward)
+        }
     };
     if old == new {
         return Ok(None);
@@ -154,6 +189,7 @@ pub(super) fn edit_node_text_field(
     drop(story);
 
     #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
     struct RawText<'a> {
         #[serde(borrow)]
         title: &'a RawValue,
@@ -163,6 +199,8 @@ pub(super) fn edit_node_text_field(
         hint: Option<&'a RawValue>,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
         rewards: Option<&'a RawValue>,
+        #[serde(borrow, default, deserialize_with = "present_raw_token")]
+        season_reward: Option<&'a RawValue>,
     }
     let chapter = raw_chapter(&text, chapter_index)?;
     let raw_node = chapter.nodes[node_index];
@@ -172,6 +210,7 @@ pub(super) fn edit_node_text_field(
         NodeTextField::Description(_) => ("description", Some(node.description)),
         NodeTextField::Hint(_) => ("hint", node.hint),
         NodeTextField::Rewards(_) => ("rewards", node.rewards),
+        NodeTextField::SeasonReward(_) => ("seasonReward", node.season_reward),
     };
     if let Some(token) = token {
         let range = token_range(&text, token);
