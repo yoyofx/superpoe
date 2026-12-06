@@ -1780,8 +1780,10 @@ export function StoryGuidePage(props: {
           <If when={__SUPERPOE_NSH_WINDOWS__}>
             <Action label={t('Add chapter…', '新增章节…', '新增章節…', '장 추가…')}
               disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
-            <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
-              disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterRename} />
+          </If>
+          <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
+            disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterRename} />
+          <If when={__SUPERPOE_NSH_WINDOWS__}>
             <Action label={t('Delete current chapter…', '删除当前章节…', '刪除目前章節…', '현재 장 삭제…')}
               disabled={locked() || confirming() || editing() || !chapter() || chapters().length < 2} onPress={startChapterDeletion} />
           </If>

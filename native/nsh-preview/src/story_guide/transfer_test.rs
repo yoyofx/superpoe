@@ -63,6 +63,7 @@ impl Probe {
             move || Ok(destination.lock().unwrap().take()),
         );
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        chapter_title_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_map_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
@@ -104,6 +105,7 @@ impl Probe {
                 GUIDE_IMAGE_REPLACE_COMMAND,
                 GUIDE_IMAGE_CAPTION_COMMAND,
                 GUIDE_IMAGE_DELETE_COMMAND,
+                CHAPTER_TITLE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

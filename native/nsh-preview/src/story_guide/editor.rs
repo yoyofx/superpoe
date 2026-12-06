@@ -8,6 +8,7 @@ use super::image_edit::{
 use super::*;
 #[cfg(test)]
 use super::{
+    chapter_title_edit::{ChapterTitleEdit, edit_chapter_title},
     export::{check_export_destination, export_library},
     node_area_edit::edit_node_area_id,
     node_map_edit::edit_node_map,
@@ -204,34 +205,6 @@ struct MapTitleEdit {
     chapter_id: String,
     map_id: String,
     title: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ChapterTitleEdit {
-    revision: String,
-    chapter_id: String,
-    title: String,
-}
-
-fn edit_chapter_title(text: String, edit: &ChapterTitleEdit) -> Result<Option<String>, String> {
-    if edit.title.trim().is_empty() {
-        return Err("The chapter title cannot be blank.".into());
-    }
-    let story = validated_revision(&text, &edit.revision)?;
-    let (index, chapter) = story
-        .chapters
-        .iter()
-        .enumerate()
-        .find(|(_, chapter)| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    if chapter.title == edit.title {
-        return Ok(None);
-    }
-    drop(story);
-
-    let range = token_range(&text, raw_chapter(&text, index)?.title);
-    replace_story_string(text, range, &edit.title)
 }
 
 fn story_map_indices(
@@ -675,20 +648,6 @@ pub fn register(
             &successor_writer,
             &edit.revision,
             |text| edit_side_successor(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let chapter_title_writer = writer.clone();
-    bind(host, "storyGuide.saveChapterTitle", move |args| {
-        let edit: ChapterTitleEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &chapter_title_writer,
-            &edit.revision,
-            |text| edit_chapter_title(text, &edit),
         )
     });
     let target = path.clone();

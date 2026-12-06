@@ -59,17 +59,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story guide image deletion and cold read without AppKit windows
+      - name: Verify story chapter rename and cold read without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_STORY_GUIDE_IMAGE_DELETE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-guide-image-delete-verification.json
+          SUPERPOE_STORY_CHAPTER_RENAME_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-chapter-rename-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact story_guide::guide_image_delete_test::deletes_only_the_selected_guide_image_and_rejects_stale_revision --nocapture
+            -- --exact story_guide::chapter_title_test::renames_only_the_selected_chapter_and_rejects_stale_revision --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-guide-image-delete-verification
-          path: ${{ runner.temp }}/nsh-macos-story-guide-image-delete-verification.json
+          name: superpoe-nsh-preview-macos-story-chapter-rename-verification
+          path: ${{ runner.temp }}/nsh-macos-story-chapter-rename-verification.json
           if-no-files-found: error

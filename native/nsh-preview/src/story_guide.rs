@@ -15,6 +15,9 @@ use crate::{bind, library, required_string};
 mod area_test;
 #[cfg(test)]
 mod badge_test;
+mod chapter_title_edit;
+#[cfg(test)]
+mod chapter_title_test;
 #[cfg(test)]
 mod cover_test;
 #[cfg(windows)]
@@ -737,6 +740,7 @@ pub const GUIDE_IMAGE_ADD_COMMAND: &str = "storyGuide.addGuideImage";
 pub const GUIDE_IMAGE_REPLACE_COMMAND: &str = "storyGuide.replaceGuideImage";
 pub const GUIDE_IMAGE_CAPTION_COMMAND: &str = "storyGuide.saveGuideImageCaption";
 pub const GUIDE_IMAGE_DELETE_COMMAND: &str = "storyGuide.deleteGuideImage";
+pub const CHAPTER_TITLE_COMMAND: &str = "storyGuide.saveChapterTitle";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -809,6 +813,12 @@ fn register_library_commands(
         writer.clone(),
     );
     position_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    chapter_title_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),
