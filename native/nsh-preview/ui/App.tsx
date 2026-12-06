@@ -553,10 +553,8 @@ function App() {
       </If>
       <Action label={t('Reference resources', '参考资料', '參考資料', '참고 자료')} selected={workspace() === 'reference'}
         disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('reference')} />
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Currency market', '通货行情', '通貨行情', '통화 시세')} selected={workspace() === 'currency'}
-          disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('currency')} />
-      </If>
+      <Action label={t('Currency market', '通货行情', '通貨行情', '통화 시세')} selected={workspace() === 'currency'}
+        disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('currency')} />
     </View>
     <View style={row}>
       <Action label={t('PoE2 Assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')} selected={agentOpen()}
