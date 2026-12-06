@@ -15,6 +15,8 @@ use crate::{bind, library, required_string};
 mod editor;
 #[cfg(windows)]
 pub use editor::register;
+#[cfg(test)]
+mod description_test;
 mod export;
 #[cfg(test)]
 mod export_test;
@@ -24,12 +26,12 @@ mod follow_test;
 mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
+mod node_text_edit;
 mod position_edit;
 #[cfg(test)]
 mod position_test;
 #[cfg(test)]
 mod read_test;
-mod title_edit;
 #[cfg(test)]
 mod title_test;
 #[cfg(test)]
@@ -565,6 +567,7 @@ pub const IMPORT_COMMAND: &str = "storyGuide.import";
 pub const EXPORT_COMMAND: &str = "storyGuide.export";
 pub const POSITION_COMMAND: &str = "storyGuide.saveNodePosition";
 pub const NODE_TITLE_COMMAND: &str = "storyGuide.saveNodeTitle";
+pub const NODE_DESCRIPTION_COMMAND: &str = "storyGuide.saveNodeDescription";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -623,7 +626,7 @@ fn register_library_commands(
         bundled.to_path_buf(),
         writer.clone(),
     );
-    title_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
+    node_text_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
     location
 }
 

@@ -2,8 +2,8 @@ use super::*;
 #[cfg(test)]
 use super::{
     export::{check_export_destination, export_library},
+    node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
-    title_edit::edit_node_title,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use imagesize::{Compression, ImageType};
@@ -215,15 +215,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeDescriptionEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    description: String,
 }
 
 #[derive(Deserialize)]
@@ -522,7 +513,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
 }
 
 enum NodeText<'a> {
-    Description(&'a str),
     Hint(&'a str),
     Rewards(&'a str),
     SeasonReward(&'a str),
@@ -599,7 +589,6 @@ fn edit_node_text(
     }
     let node = &chapter.nodes[node_index];
     let (old, new) = match replacement {
-        NodeText::Description(value) => (node.description.as_str(), value),
         NodeText::Hint(value) => (node.hint.as_deref().unwrap_or_default(), value),
         NodeText::Rewards(value) => (node.rewards.as_deref().unwrap_or_default(), value),
         NodeText::SeasonReward(value) => (node.season_reward.as_deref().unwrap_or_default(), value),
@@ -625,8 +614,6 @@ fn edit_node_text(
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct RawText<'a> {
-        #[serde(borrow)]
-        description: &'a RawValue,
         #[serde(borrow)]
         map_id: &'a RawValue,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
@@ -656,7 +643,6 @@ fn edit_node_text(
         serde_json::to_string(new).map_err(|error| error.to_string())?
     };
     let (token, field, value) = match replacement {
-        NodeText::Description(_) => (Some(node.description), "description", value),
         NodeText::Hint(_) => (node.hint, "hint", value),
         NodeText::Rewards(_) => (node.rewards, "rewards", value),
         NodeText::SeasonReward(_) => (node.season_reward, "seasonReward", value),
@@ -1394,28 +1380,6 @@ pub fn register(
             &successor_writer,
             &edit.revision,
             |text| edit_side_successor(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let description_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeDescription", move |args| {
-        let edit: NodeDescriptionEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &description_writer,
-            &edit.revision,
-            |text| {
-                edit_node_text(
-                    text,
-                    &edit.revision,
-                    &edit.chapter_id,
-                    &edit.node_id,
-                    NodeText::Description(&edit.description),
-                )
-            },
         )
     });
     let target = path.clone();
@@ -2586,22 +2550,20 @@ mod tests {
     #[test]
     fn description_edit_preserves_other_library_bytes_and_rejects_stale_edits() {
         let original = LEGACY_LIBRARY;
-        let mut edit = NodeDescriptionEdit {
-            revision: revision(original),
-            chapter_id: "one".into(),
-            node_id: "only".into(),
-            description: "  Read \"the map\".\n沿河前进。  ".into(),
-        };
-        let apply = |text: &str, edit: &NodeDescriptionEdit| {
-            edit_node_text(
+        let version = revision(original);
+        let description = "  Read \"the map\".\n沿河前进。  ";
+        let apply = |text: &str, expected: &str, node: &str, value: &str| {
+            edit_node_text_field(
                 text.into(),
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                NodeText::Description(&edit.description),
+                expected,
+                "one",
+                node,
+                NodeTextField::Description(value),
             )
         };
-        let changed = apply(original, &edit).unwrap().unwrap();
+        let changed = apply(original, &version, "only", description)
+            .unwrap()
+            .unwrap();
         assert_eq!(
             changed,
             original.replacen(
@@ -2611,18 +2573,20 @@ mod tests {
             )
         );
         StoryLibrary::parse(&changed).unwrap().validate().unwrap();
-        assert!(apply(&changed, &edit).is_err());
-        edit.revision = revision(&changed);
-        assert_eq!(apply(&changed, &edit).unwrap(), None);
-        edit.description.clear();
-        let cleared = apply(&changed, &edit).unwrap().unwrap();
+        assert!(apply(&changed, &version, "only", description).is_err());
+        let changed_version = revision(&changed);
+        assert_eq!(
+            apply(&changed, &changed_version, "only", description).unwrap(),
+            None
+        );
+        let cleared = apply(&changed, &changed_version, "only", "")
+            .unwrap()
+            .unwrap();
         assert_eq!(
             cleared,
             original.replacen(r#""description":"test""#, r#""description":"""#, 1)
         );
-        edit.revision = revision(original);
-        edit.node_id = "unknown".into();
-        assert!(apply(original, &edit).is_err());
+        assert!(apply(original, &version, "unknown", description).is_err());
     }
 
     #[test]
@@ -2633,7 +2597,13 @@ mod tests {
         );
         let version = revision(&original);
         let rename = |text: &str, expected: &str, title: &str| {
-            edit_node_title(text.into(), expected, "one", "only", title)
+            edit_node_text_field(
+                text.into(),
+                expected,
+                "one",
+                "only",
+                NodeTextField::Title(title),
+            )
         };
         assert_eq!(rename(&original, &version, "Only").unwrap(), None);
         assert!(rename(&original, &version, " \t\u{3000}").is_err());

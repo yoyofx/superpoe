@@ -1730,8 +1730,6 @@ export function StoryGuidePage(props: {
             <Action label={t('Change node map…', '更换所属地图…', '更換所屬地圖…', '노드 지도 변경…')}
               disabled={locked() || confirming() || editing() || (chapter()?.maps.length ?? 0) < 2}
               onPress={() => startNodeTextEdit('mapId')} />
-            <Action label={t('Edit guide text…', '编辑攻略正文…', '編輯攻略正文…', '공략 본문 편집…')}
-              disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('description')} />
             <Action label={t('Edit node cover…', '编辑节点封面…', '編輯節點封面…', '노드 표지 편집…')}
               disabled={locked() || confirming() || editing()} onPress={startCoverEdit} />
             <Action label={t('Edit step image…', '编辑步骤图片…', '編輯步驟圖片…', '단계 이미지 편집…')}
@@ -1764,6 +1762,8 @@ export function StoryGuidePage(props: {
         <If when={node()}>
           <Action label={t('Edit node title…', '编辑节点标题…', '編輯節點標題…', '노드 제목 편집…')}
             disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('title')} />
+          <Action label={t('Edit guide text…', '编辑攻略正文…', '編輯攻略正文…', '공략 본문 편집…')}
+            disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('description')} />
         </If>
         <If when={draft()} else={<Action label={t('Edit node position', '编辑节点坐标', '編輯節點座標', '노드 위치 편집')}
           disabled={locked() || confirming() || editing() || !node() || !mapImage()} onPress={editPosition} />}>

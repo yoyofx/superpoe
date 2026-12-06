@@ -51,7 +51,7 @@ impl Probe {
             move || Ok(destination.lock().unwrap().take()),
         );
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
-        title_edit::register(&host, user, bundled, writer);
+        node_text_edit::register(&host, user, bundled, writer);
         let (sender, results) = mpsc::channel();
         host.handle("fixture.storyImportResult", move |mut call| {
             let _ = sender.send(call.take_data());
@@ -64,6 +64,7 @@ impl Probe {
                 EXPORT_COMMAND,
                 POSITION_COMMAND,
                 NODE_TITLE_COMMAND,
+                NODE_DESCRIPTION_COMMAND,
                 "fixture.storyImportResult",
             ])
             .collect();
