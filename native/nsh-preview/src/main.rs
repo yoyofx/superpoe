@@ -27,6 +27,8 @@ mod library;
 mod live_targets;
 #[cfg(feature = "market")]
 mod local_equipment;
+#[cfg(target_os = "macos")]
+mod macos_update;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod macos_update_smoke;
 #[cfg(windows)]
@@ -562,36 +564,6 @@ fn macos_version() -> &'static str {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn macos_update_config(resources: &Path) -> Option<Vec<u8>> {
-    let bytes = library::read_text(&resources.join("nsh/assets/nsh-updater.json"), 8192)
-        .ok()?
-        .into_bytes();
-    let config = nsh_updater::Config::parse(&bytes).ok()?;
-    let url = url::Url::parse(config.url.as_ref()?).ok()?;
-    let scheme_allowed = url.scheme() == "https"
-        || (cfg!(debug_assertions)
-            && url.scheme() == "http"
-            && url.host_str() == Some("127.0.0.1")
-            && url.port().is_some());
-    if config.id != ID
-        || config.version != macos_version()
-        || config.public_key.is_none()
-        || !scheme_allowed
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.query().is_some()
-        || url.fragment().is_some()
-        || config.github.is_some()
-        || !config.channels.is_empty()
-        || config.packages.is_some()
-        || nsh_updater::install::Installation::current(ID, &bytes).is_none()
-    {
-        return None;
-    }
-    Some(bytes)
-}
-
 #[cfg(windows)]
 fn fixture_port(flag: &str) -> Result<Option<u16>, ()> {
     let mut args = std::env::args().skip(1);
@@ -651,10 +623,13 @@ fn main() -> std::process::ExitCode {
         }
     };
     #[cfg(all(target_os = "macos", debug_assertions))]
-    if let Some(command @ ("--verify-local-update" | "--verify-local-update-profile")) =
-        std::env::args().nth(1).as_deref()
+    if let Some(
+        command @ ("--verify-local-update"
+        | "--verify-local-update-profile"
+        | "--verify-local-update-channel"),
+    ) = std::env::args().nth(1).as_deref()
     {
-        return match macos_update_smoke::run(&repo, command) {
+        return match macos_update_smoke::run(&repo, &data, runtime.clone(), command) {
             Ok(result) => {
                 println!("{result}");
                 std::process::ExitCode::SUCCESS
@@ -812,14 +787,17 @@ fn main() -> std::process::ExitCode {
         .with_main_window(Some(r#"{"closeOnPress":false}"#));
     #[cfg(target_os = "macos")]
     {
-        let config = macos_update_config(&repo);
-        let enabled = config.is_some();
-        let version = macos_version();
-        bind(&host, "previewUpdate.status", move |_| {
-            Ok(json!({"enabled": enabled, "version": version}))
-        });
-        capabilities.host.push("previewUpdate.status".into());
-        bundle.updater_config = config.map(Arc::from);
+        let updater = Arc::new(macos_update::Updater::new(&repo, &data, runtime.clone()));
+        updater.bind(&host);
+        capabilities.host.extend(
+            [
+                "previewUpdate.status",
+                "previewUpdate.changeChannel",
+                "previewUpdate.check",
+                "previewUpdate.install",
+            ]
+            .map(String::from),
+        );
     }
     bundle.policy.declared = Some(capabilities);
     let options = AppOptions {

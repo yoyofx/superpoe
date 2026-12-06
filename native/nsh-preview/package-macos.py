@@ -40,7 +40,7 @@ def native_arm64(path):
 
 
 def update_config(version, url, public_key, *, local_test=False):
-    if url is None and public_key is None and not local_test:
+    if url is None and public_key is None:
         return None
     if not url or not public_key:
         raise ValueError("Set both the macOS update URL and Ed25519 public key")
@@ -72,7 +72,7 @@ def assemble(bundle, executable, version, updater):
              "CFBundleShortVersionString": version, "LSMinimumSystemVersion": MIN_MACOS,
              "LSArchitecturePriority": ["arm64"], "LSRequiresNativeExecution": True,
              "NSHighResolutionCapable": True}
-    if updater and updater["url"].startswith("http://127.0.0.1:"):
+    if any(feed["url"].startswith("http://127.0.0.1:") for feed in updater.values()):
         plist["NSAppTransportSecurity"] = {
             "NSAllowsLocalNetworking": True,
             "NSExceptionDomains": {"127.0.0.1": {"NSExceptionAllowsInsecureHTTPLoads": True}},
@@ -112,23 +112,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--out", type=Path, help="Output ZIP (must not exist)")
-    parser.add_argument("--local-update-test", metavar="VERSION", help="Build a debug fixture for a signed loopback update feed")
+    smoke = parser.add_mutually_exclusive_group()
+    smoke.add_argument("--local-update-test", metavar="VERSION", help="Build a debug fixture for a signed loopback update feed")
+    smoke.add_argument("--assistant-preview-test", action="store_true", help="Build a debug bundle for the assistant source preview fixture")
     args = parser.parse_args()
     require_macos()
     version = args.local_update_test or tomllib.loads((APP / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
     if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version):
         parser.error("Expected a numeric major.minor.patch version")
     try:
-        updater = update_config(version, os.getenv("SUPERPOE_NSH_MACOS_UPDATE_URL"),
-                                os.getenv("SUPERPOE_NSH_MACOS_UPDATE_PUBLIC_KEY"), local_test=bool(args.local_update_test))
+        updater = {}
+        if not args.assistant_preview_test:
+            for channel, prefix in (("release", "SUPERPOE_NSH_MACOS_UPDATE"), ("dev", "SUPERPOE_NSH_MACOS_UPDATE_DEV")):
+                feed = update_config(version, os.getenv(f"{prefix}_URL"), os.getenv(f"{prefix}_PUBLIC_KEY"),
+                                     local_test=bool(args.local_update_test))
+                if feed is not None:
+                    updater[channel] = feed
+            if args.local_update_test and not updater:
+                raise ValueError("Configure at least one local macOS update feed")
     except ValueError as error:
         parser.error(str(error))
-    output = (args.out or TARGET / f"superpoe-nsh-preview-{version}-macos-arm64.zip").resolve()
+    suffix = "-assistant-preview-test" if args.assistant_preview_test else ""
+    output = (args.out or TARGET / f"superpoe-nsh-preview-{version}-macos-arm64{suffix}.zip").resolve()
     if output.exists():
         parser.error(f"Output already exists: {output}")
     command = ["cargo", "+stable", "build", "--locked", "--target", TRIPLE, "--no-default-features", "--features", "tree,market",
                "--manifest-path", str(APP / "Cargo.toml")]
-    if not args.local_update_test:
+    debug = args.local_update_test or args.assistant_preview_test
+    if not debug:
         command.append("--release")
     if args.offline:
         command.append("--offline")
@@ -137,7 +148,7 @@ def main():
     if args.local_update_test:
         env["SUPERPOE_NSH_MACOS_TEST_VERSION"] = version
     subprocess.run(command, env=env, cwd=REPO, check=True)
-    binary = TARGET / TRIPLE / ("debug" if args.local_update_test else "release") / EXECUTABLE
+    binary = TARGET / TRIPLE / ("debug" if debug else "release") / EXECUTABLE
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="nsh-macos-", dir=output.parent) as temp:
         bundle = Path(temp) / BUNDLE_NAME

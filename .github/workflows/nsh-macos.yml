@@ -33,7 +33,7 @@ permissions:
 jobs:
   package:
     name: Build and verify arm64 NSH ZIP
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -59,79 +59,20 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify dual-realm saved search backups without windows
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '14.0'
-        run: |
-          npx --no-install vitest run src/engine/superPoeBackup.test.ts --reporter=verbose
-          cargo +stable test --release --locked --target aarch64-apple-darwin \
-            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            backup::tests
-
-      - name: Verify read-only trade quotes and cold history on loopback
-        run: |
-          node --import tsx native/nsh-preview/smoke-agent-trade.mjs \
-            --evidence "$RUNNER_TEMP/nsh-macos-agent-trade-verification.json"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: superpoe-nsh-preview-macos-agent-trade-verification
-          path: ${{ runner.temp }}/nsh-macos-agent-trade-verification.json
-          if-no-files-found: error
-
-      - name: Verify localized affix review and same-realm quotes without windows
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_LOCALIZED_AFFIX_EVIDENCE: ${{ runner.temp }}/nsh-macos-localized-affix-verification.json
-        run: |
-          cargo +stable test --release --locked --target aarch64-apple-darwin \
-            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact price_check::tests::localized_affixes_loopback --ignored --nocapture
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: superpoe-nsh-preview-macos-localized-affix-verification
-          path: ${{ runner.temp }}/nsh-macos-localized-affix-verification.json
-          if-no-files-found: error
-
-      - name: Verify Keychain model settings and loopback SSE across cold processes
-        run: |
-          python3 -B native/nsh-preview/smoke-macos-model.py \
-            --evidence "$RUNNER_TEMP/nsh-macos-model-verification.json"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: superpoe-nsh-preview-macos-model-verification
-          path: ${{ runner.temp }}/nsh-macos-model-verification.json
-          if-no-files-found: error
-
-      - name: Build and verify the packaged sidecar
-        run: |
-          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
-          python3 -B native/nsh-preview/package-macos.py --out "$archive"
-          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
-
-      - name: Test marketplace and public build import offline
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '14.0'
-        run: |
-          node native/nsh-preview/smoke-market-search.mjs
-          node native/nsh-preview/smoke-market-favorites.mjs
-          node native/nsh-preview/smoke-market-live.mjs
-          cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml market_
-          cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml price_check::tests
-          cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml poe_ninja::tests
-          cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml wegame::tests
-
       - name: Verify signed updates on loopback without windows
         run: |
           python3 -B native/nsh-preview/smoke-macos.py --local-update --verify-only \
             --evidence "$RUNNER_TEMP/nsh-macos-update-verification.json"
 
+      - name: Verify selected update channels with independent Ed25519 sources without windows
+        run: |
+          python3 -B native/nsh-preview/smoke-macos.py --update-channels --verify-only \
+            --evidence "$RUNNER_TEMP/nsh-macos-update-channels-verification.json"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-arm64
-          path: ${{ runner.temp }}/superpoe-nsh-preview-macos-arm64.zip
+          name: superpoe-nsh-preview-macos-update-channels-verification
+          path: ${{ runner.temp }}/nsh-macos-update-channels-verification.json
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4

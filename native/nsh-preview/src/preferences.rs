@@ -107,3 +107,44 @@ pub fn bind_preferences(host: &HostChannel, profile: Arc<Profile>) {
         })
     });
 }
+
+const UPDATE_CHANNEL_FILE: &str = "preview-update-channel.v1.json";
+
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateChannel {
+    Release,
+    Dev,
+}
+
+impl UpdateChannel {
+    pub const ALL: [Self; 2] = [Self::Release, Self::Dev];
+
+    pub fn read(root: &Path) -> Option<Self> {
+        let path = root.join(UPDATE_CHANNEL_FILE);
+        if !path.try_exists().ok()? {
+            return Some(Self::Release);
+        }
+        let text = crate::library::read_text(&path, 4096).ok()?;
+        Self::parse(serde_json::from_str(&text).ok()?).ok()
+    }
+
+    pub fn parse(value: Value) -> Result<Self, String> {
+        let preference: ChannelPreference =
+            serde_json::from_value(value).map_err(|_| "Invalid preview update channel")?;
+        Ok(preference.channel)
+    }
+
+    pub fn save(self, root: &Path) -> Result<(), String> {
+        let bytes = serde_json::to_vec(&ChannelPreference { channel: self })
+            .map_err(|error| error.to_string())?;
+        crate::library::write_atomic(&root.join(UPDATE_CHANNEL_FILE), &bytes)
+            .map_err(|error| error.to_string())
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ChannelPreference {
+    channel: UpdateChannel,
+}

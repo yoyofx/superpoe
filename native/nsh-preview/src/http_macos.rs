@@ -18,14 +18,29 @@ pub(crate) fn get_bytes(
     if !path.starts_with('/') {
         return Err(failure);
     }
-    let (origin, protocol) = match fixture_port {
-        Some(port) => (format!("http://127.0.0.1:{port}"), "=http"),
-        None => (format!("https://{host}"), "=https"),
+    let origin = match fixture_port {
+        Some(port) => format!("http://127.0.0.1:{port}"),
+        None => format!("https://{host}"),
     };
     let url = Url::parse(&format!("{origin}{path}")).map_err(|_| failure)?;
     if url.origin().ascii_serialization() != origin || url.fragment().is_some() {
         return Err(failure);
     }
+    get_bytes_at(&url, accept, limit, timeout)
+}
+
+pub(crate) fn get_bytes_at(
+    url: &Url,
+    accept: &str,
+    limit: usize,
+    timeout: Duration,
+) -> Result<Vec<u8>, &'static str> {
+    let failure = "Network request failed";
+    let protocol = match url.scheme() {
+        "https" => "=https",
+        "http" if url.host_str() == Some("127.0.0.1") && url.port().is_some() => "=http",
+        _ => return Err(failure),
+    };
     let mut command = Command::new("/usr/bin/curl");
     // --disable must be first: do not load per-user flags, cookie files or netrc settings.
     command.args([
@@ -47,7 +62,7 @@ pub(crate) fn get_bytes(
         "--write-out",
         "\n%{http_code}",
     ]);
-    if fixture_port.is_some() {
+    if protocol == "=http" {
         command.args(["--noproxy", "*"]);
     }
     let mut child = command
