@@ -10,7 +10,7 @@ use super::{
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
-    step_title_edit::{StepTitleEdit, edit_step_title},
+    step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
 };
 #[cfg(test)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -476,44 +476,6 @@ fn edit_step_image(text: String, edit: &StepImageEdit) -> Result<Option<String>,
         Some(token) => (token_range(&text, token), image),
         None => insert_story_member(&text, raw_step, "image", &image)?,
     };
-    patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StepBodyEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    step_index: usize,
-    body: String,
-}
-
-fn edit_step_body(text: String, edit: &StepBodyEdit) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    let step = story.chapters[chapter_index].nodes[node_index]
-        .steps
-        .get(edit.step_index)
-        .ok_or("Story step not found in this node")?;
-    if step.body.as_deref().unwrap_or_default() == edit.body {
-        return Ok(None);
-    }
-    drop(story);
-
-    #[derive(Deserialize)]
-    struct RawBody<'a> {
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        body: Option<&'a RawValue>,
-    }
-    let step = raw_story_step(&text, chapter_index, node_index, edit.step_index)?;
-    let raw: RawBody<'_> = serde_json::from_str(step.get()).map_err(|error| error.to_string())?;
-    if let Some(body) = raw.body {
-        let range = token_range(&text, body);
-        return replace_story_string(text, range, &edit.body);
-    }
-    let value = serde_json::to_string(&edit.body).map_err(|error| error.to_string())?;
-    let replacement = insert_story_member(&text, step, "body", &value)?;
     patch_story_text(text, vec![replacement]).map(Some)
 }
 
@@ -1051,19 +1013,6 @@ pub fn register(
             &step_image_writer,
             &edit.revision,
             |text| edit_step_image(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let step_body_writer = writer.clone();
-    bind(host, "storyGuide.saveStepBody", move |args| {
-        let edit: StepBodyEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &step_body_writer,
-            &edit.revision,
-            |text| edit_step_body(text, &edit),
         )
     });
     let target = path.clone();

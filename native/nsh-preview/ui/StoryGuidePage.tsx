@@ -1862,9 +1862,9 @@ export function StoryGuidePage(props: {
                 </If>
                 <Action label={t('Edit step title: ', '编辑步骤标题：', '編輯步驟標題：', '단계 제목 편집: ') + label}
                   disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('title', index)} />
+                <Action label={t('Edit step body: ', '编辑步骤正文：', '編輯步驟正文：', '단계 본문 편집: ') + label}
+                  disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('body', index)} />
                 <If when={__SUPERPOE_NSH_WINDOWS__}>
-                  <Action label={t('Edit step body: ', '编辑步骤正文：', '編輯步驟正文：', '단계 본문 편집: ') + label}
-                    disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('body', index)} />
                   <Action label={t('Delete guide step: ', '删除攻略步骤：', '刪除攻略步驟：', '공략 단계 삭제: ') + label}
                     disabled={locked() || confirming() || editing()} onPress={() => startListedDeletion('step', index)} />
                 </If>
