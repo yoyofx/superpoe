@@ -30,6 +30,9 @@ mod hint_test;
 mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
+#[cfg(test)]
+mod names_test;
+mod node_names_edit;
 mod node_text_edit;
 mod position_edit;
 #[cfg(test)]
@@ -602,6 +605,7 @@ pub const NODE_HINT_COMMAND: &str = "storyGuide.saveNodeHint";
 pub const NODE_REWARDS_COMMAND: &str = "storyGuide.saveNodeRewards";
 pub const NODE_SEASON_REWARD_COMMAND: &str = "storyGuide.saveNodeSeasonReward";
 pub const NODE_BADGE_TEXT_COMMAND: &str = "storyGuide.saveNodeBadgeText";
+pub const NODE_NAMES_COMMAND: &str = "storyGuide.saveNodeNames";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -660,7 +664,13 @@ fn register_library_commands(
         bundled.to_path_buf(),
         writer.clone(),
     );
-    node_text_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
+    node_text_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    node_names_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
     location
 }
 
