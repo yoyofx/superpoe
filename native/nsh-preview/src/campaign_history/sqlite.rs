@@ -9,7 +9,8 @@ const INTEGER: c_int = 1;
 const TEXT: c_int = 3;
 const NULL: c_int = 5;
 
-#[link(name = "winsqlite3")]
+#[cfg_attr(windows, link(name = "winsqlite3"))]
+#[cfg_attr(target_os = "macos", link(name = "sqlite3"))]
 unsafe extern "C" {
     fn sqlite3_open_v2(
         filename: *const c_char,

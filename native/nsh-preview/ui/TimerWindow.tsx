@@ -3,8 +3,6 @@ import { currentWindow, Window } from 'nsh/desktop'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 
-declare const __SUPERPOE_NSH_WINDOWS__: boolean
-
 function SystemClock(props: { t: Translate }) {
   const text = signal('--:--:--')
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -350,20 +348,16 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
   return <View style={{ flex: 1, gap: 6, padding: 8, backgroundColor: '#101822' }}>
     <View style={row}>
       <Action label={t('Back to timer', '返回计时', '返回計時', '타이머로 돌아가기')} disabled={loading()} onPress={props.back} />
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Import campaign.sqlite…', '导入 campaign.sqlite…', '匯入 campaign.sqlite…', 'campaign.sqlite 가져오기…')}
-          disabled={loading() || confirming()} onPress={() => confirming.set(true)} />
-      </If>
+      <Action label={t('Import campaign.sqlite…', '导入 campaign.sqlite…', '匯入 campaign.sqlite…', 'campaign.sqlite 가져오기…')}
+        disabled={loading() || confirming()} onPress={() => confirming.set(true)} />
     </View>
     <If when={notice()}><Caption value={notice()} /></If>
     <If when={confirming()} else={<>
       <View style={row}>
         <Action label={t('Completed runs', '本机已完成轮次', '本機已完成輪次', '완료한 기록')}
           selected={source() === 'native'} disabled={loading()} onPress={() => { if (source() !== 'native') void getHistory('native') }} />
-        <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <Action label={t('Imported history', '导入历史', '匯入歷史', '가져온 기록')}
-            selected={source() === 'imported'} disabled={loading()} onPress={() => { if (source() !== 'imported') void getHistory('imported') }} />
-        </If>
+        <Action label={t('Imported history', '导入历史', '匯入歷史', '가져온 기록')}
+          selected={source() === 'imported'} disabled={loading()} onPress={() => { if (source() !== 'imported') void getHistory('imported') }} />
         <Action label={t('Route stats', '全程统计', '全程統計', '전체 경로 통계')}
           selected={statsView() === 'route'} disabled={loading()} onPress={() => statsView.set(statsView() === 'route' ? null : 'route')} />
         <Action label={t('Chapter stats', '分章统计', '分章統計', '장별 통계')}

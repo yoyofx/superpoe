@@ -1,20 +1,31 @@
 //! Read a closed Electron campaign database into the independent NSH history archive.
+#[cfg(test)]
+mod headless;
 mod sqlite;
 
 use crate::{bind, library};
 use nsh_engine::HostChannel;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+#[cfg(target_os = "macos")]
+use std::os::{
+    fd::AsRawFd,
+    unix::fs::{MetadataExt, OpenOptionsExt},
+};
 use std::{
     collections::HashMap,
     fs::{File, OpenOptions},
     io::{self, Read},
-    os::windows::fs::OpenOptionsExt,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
-use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+#[cfg(windows)]
+use {
+    std::os::windows::fs::OpenOptionsExt, windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ,
+};
 
+pub const COMMANDS: [&str; 2] = ["campaignHistory.read", "campaignHistory.import"];
+const HISTORY: &str = "campaign-history-v1.json";
 const MAX_DATABASE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_HISTORY_BYTES: u64 = 4 * 1024 * 1024;
 
@@ -104,16 +115,7 @@ impl Archive {
     }
 }
 
-fn snapshot_file(source: &Path, destination: &Path) -> Result<(), String> {
-    // Keep a read-sharing handle open throughout the copy. Windows refuses this
-    // while another handle can write or replace the database.
-    let input = OpenOptions::new()
-        .read(true)
-        .share_mode(FILE_SHARE_READ)
-        .open(source)
-        .map_err(|error| {
-            format!("Could not read campaign SQLite. Close Electron and try again: {error}")
-        })?;
+fn require_no_journal(source: &Path) -> Result<(), String> {
     for suffix in ["-wal", "-shm", "-journal"] {
         let mut sidecar = source.as_os_str().to_owned();
         sidecar.push(suffix);
@@ -127,17 +129,65 @@ fn snapshot_file(source: &Path, destination: &Path) -> Result<(), String> {
             );
         }
     }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn lock_sqlite_for_copy(input: &File) -> io::Result<()> {
+    // SQLite's POSIX VFS uses these 512 bytes for pending, reserved and shared locks.
+    // A shared lock across them permits readers and excludes rollback writers.
+    let lock = libc::flock {
+        l_start: 0x4000_0000,
+        l_len: 512,
+        l_pid: 0,
+        l_type: libc::F_RDLCK as _,
+        l_whence: libc::SEEK_SET as _,
+    };
+    // The descriptor is open read-only and the lock is released when it closes.
+    if unsafe { libc::fcntl(input.as_raw_fd(), libc::F_SETLK, &lock) } == -1 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+fn snapshot_file(source: &Path, destination: &Path) -> Result<(), String> {
+    let read_error =
+        |error| format!("Could not read campaign SQLite. Close Electron and try again: {error}");
+    let mut options = OpenOptions::new();
+    options.read(true);
+    // The open handle denies writes and replacement on Windows.
+    #[cfg(windows)]
+    options.share_mode(FILE_SHARE_READ);
+    #[cfg(target_os = "macos")]
+    options.custom_flags(libc::O_NONBLOCK);
+    let input = options.open(source).map_err(read_error)?;
     let metadata = input.metadata().map_err(|error| error.to_string())?;
     if !metadata.is_file() || metadata.len() > MAX_DATABASE_BYTES {
         return Err("Invalid campaign SQLite file or size".into());
     }
+    #[cfg(target_os = "macos")]
+    lock_sqlite_for_copy(&input).map_err(read_error)?;
+    require_no_journal(source)?;
     let mut output = File::create_new(destination).map_err(|error| error.to_string())?;
-    let copied = io::copy(&mut input.take(MAX_DATABASE_BYTES + 1), &mut output)
+    let copied = io::copy(&mut (&input).take(MAX_DATABASE_BYTES + 1), &mut output)
         .map_err(|error| error.to_string())?;
     if copied != metadata.len() {
         return Err("Campaign SQLite changed while reading".into());
     }
-    Ok(())
+    #[cfg(target_os = "macos")]
+    {
+        // Detect replacement and changes from writers outside SQLite's POSIX lock protocol.
+        let latest = source.metadata().map_err(read_error)?;
+        if latest.dev() != metadata.dev()
+            || latest.ino() != metadata.ino()
+            || latest.len() != metadata.len()
+            || (latest.mtime(), latest.mtime_nsec()) != (metadata.mtime(), metadata.mtime_nsec())
+            || (latest.ctime(), latest.ctime_nsec()) != (metadata.ctime(), metadata.ctime_nsec())
+        {
+            return Err("Campaign SQLite changed while reading".into());
+        }
+    }
+    require_no_journal(source)
 }
 
 fn read_electron(source: &Path) -> Result<Archive, String> {
@@ -204,9 +254,23 @@ fn read_electron(source: &Path) -> Result<Archive, String> {
 }
 
 pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>) {
-    let path = profile.join("campaign-history-v1.json");
+    register_with_picker(host, profile, dialog, || {
+        rfd::FileDialog::new()
+            .add_filter("Electron campaign SQLite", &["sqlite"])
+            .set_file_name("campaign.sqlite")
+            .pick_file()
+    });
+}
+
+fn register_with_picker(
+    host: &HostChannel,
+    profile: &Path,
+    dialog: Arc<Mutex<()>>,
+    pick: impl Fn() -> Option<PathBuf> + Send + Sync + 'static,
+) {
+    let path = profile.join(HISTORY);
     let reader = path.clone();
-    bind(host, "campaignHistory.read", move |_| {
+    bind(host, COMMANDS[0], move |_| {
         if !reader.try_exists().map_err(|error| error.to_string())? {
             return Ok(json!([]));
         }
@@ -216,15 +280,15 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>) {
         archive.validate()?;
         serde_json::to_value(archive.runs).map_err(|error| error.to_string())
     });
-    bind(host, "campaignHistory.import", move |_| {
+    bind(host, COMMANDS[1], move |_| {
         let _dialog = dialog.lock().map_err(|error| error.to_string())?;
-        let Some(selected) = rfd::FileDialog::new()
-            .add_filter("Electron campaign SQLite", &["sqlite"])
-            .set_file_name("campaign.sqlite")
-            .pick_file()
-        else {
+        let Some(selected) = pick() else {
             return Ok(Value::Null);
         };
+        let source = selected.canonicalize().map_err(|error| error.to_string())?;
+        if path.canonicalize().is_ok_and(|archive| archive == source) {
+            return Err("Select an Electron campaign SQLite file outside the NSH archive".into());
+        }
         let archive = read_electron(&selected)?;
         let content = serde_json::to_string(&archive).map_err(|error| error.to_string())?;
         if content.len() as u64 > MAX_HISTORY_BYTES {

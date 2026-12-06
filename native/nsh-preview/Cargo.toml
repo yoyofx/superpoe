@@ -36,6 +36,7 @@ windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_Secur
 webview2-com = { version = "0.39", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 nsh-platform-macos = { version = "=0.7.2", default-features = false, features = ["js", "crypto", "updater"] }
 block2 = { version = "0.6", optional = true }
 dispatch2 = { version = "0.3", optional = true }

@@ -10,7 +10,6 @@ mod agent_shortcut;
 
 mod backup;
 mod build_launch;
-#[cfg(windows)]
 mod campaign_history;
 mod campaign_timer;
 mod client_log;
@@ -230,7 +229,6 @@ fn build_host(
     let story_location = story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
     #[cfg(target_os = "macos")]
     let story_location = story_guide::register_readonly(&host, &profile.root, &repo);
-    #[cfg(windows)]
     campaign_history::register(&host, &profile.root, import_dialog.clone());
     #[cfg(feature = "market")]
     local_equipment::register(&host, profile.clone(), repo.clone(), runtime.clone());
@@ -534,8 +532,6 @@ fn build_host(
     capabilities.host.extend([
         "report.image".into(),
         "clock.read".into(),
-        "campaignHistory.read".into(),
-        "campaignHistory.import".into(),
         "storyGuide.import".into(),
     ]);
     capabilities
@@ -550,6 +546,9 @@ fn build_host(
     capabilities
         .host
         .extend(campaign_timer::COMMANDS.map(str::to_owned));
+    capabilities
+        .host
+        .extend(campaign_history::COMMANDS.map(str::to_owned));
     #[cfg(target_os = "macos")]
     capabilities
         .host
