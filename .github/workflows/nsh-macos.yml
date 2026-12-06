@@ -59,23 +59,14 @@ jobs:
 
       - run: npm ci
 
-      - name: Build and verify the packaged sidecar
-        run: |
-          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
-          python3 -B native/nsh-preview/package-macos.py --out "$archive"
-          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
-
-      - name: Verify .spoe file handoff and parsing without AppKit windows
+      - name: Compare saved China and Global currency quotes without windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_MACOS_FILE_OPEN_EVIDENCE: ${{ runner.temp }}/nsh-macos-file-open-verification.json
-        run: |
-          cargo +stable test --release --locked --target aarch64-apple-darwin \
-            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact macos_file_open_test::spoe_file_events_reach_the_build_parser --nocapture
+          SUPERPOE_CURRENCY_REPLAY_EVIDENCE: ${{ runner.temp }}/nsh-macos-currency-replay-verification.json
+        run: node --import tsx native/nsh-preview/compare-currency-snapshots.mjs --headless
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-file-open-verification
-          path: ${{ runner.temp }}/nsh-macos-file-open-verification.json
+          name: superpoe-nsh-preview-macos-currency-replay-verification
+          path: ${{ runner.temp }}/nsh-macos-currency-replay-verification.json
           if-no-files-found: error

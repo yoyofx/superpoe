@@ -14,7 +14,6 @@ mod build_launch;
 mod campaign_history;
 #[cfg(windows)]
 mod campaign_timer;
-#[cfg(windows)]
 mod currency_market;
 #[cfg(all(windows, feature = "market"))]
 mod game_clipboard;
@@ -278,9 +277,10 @@ fn build_host(
     #[cfg(target_os = "macos")]
     let timer = ();
     preferences::bind_preferences(&host, profile.clone());
+    #[cfg(target_os = "macos")]
+    let currency_fixture = None;
+    currency_market::bind_quotes(&host, &profile.root, currency_fixture);
     reference_sites::bind_sites(&host, profile);
-    #[cfg(windows)]
-    currency_market::bind_quotes(&host, data, currency_fixture);
 
     bind(&host, "build.list", move |_| {
         let builds = list_profile.read()?.builds;
@@ -426,6 +426,7 @@ fn build_host(
         "backup.export",
         "settings.read",
         "settings.change",
+        "currencyMarket.read",
         "build.calculate",
         "build.probe",
         "agent.history.read",
@@ -534,7 +535,6 @@ fn build_host(
         "campaignTimer.action".into(),
         "campaignHistory.read".into(),
         "campaignHistory.import".into(),
-        "currencyMarket.read".into(),
         "storyGuide.read".into(),
         "storyGuide.import".into(),
         "storyGuide.map".into(),

@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto'
 import type { MarketRealm } from '../../src/types/market.js'
 import type { CurrencyMarketLeague, CurrencyMarketSnapshot, CurrencyMarketState } from '../../src/types/currencyMarket.js'
 import { NoCurrencyMarketQuotesError, normalizeNinjaGemQuotes, normalizePoecurrencySummary, normalizePoe2ScoutSnapshot, selectCurrentSoftcoreLeague } from '../../src/engine/currencyMarketAdapters.js'
+import { isCurrencyMarketSnapshot, isFreshCurrencyMarketSnapshot } from '../../src/engine/currencyMarketSnapshot.js'
 import { desktopText, type UiLanguage } from '../uiLocale.js'
 
-const FRESH_MS = 10 * 60_000
 const MAX_STALE_MS = 24 * 60 * 60_000
 const MAX_RESPONSE_BYTES = 8_000_000
 const REQUEST_TIMEOUT_MS = 30_000
@@ -63,14 +63,6 @@ function uniqueLeagues<T>(entries: unknown[], validate: (entry: unknown) => entr
     byId.set(key, byId.has(key) ? undefined : entry)
   }
   return valid.filter((entry) => byId.get(id(entry).toLowerCase()) === entry)
-}
-
-function isSnapshot(value: unknown, realm: MarketRealm): value is CurrencyMarketSnapshot {
-  if (!value || typeof value !== 'object') return false
-  const snapshot = value as Partial<CurrencyMarketSnapshot>
-  return snapshot.schemaVersion === 1 && snapshot.realm === realm
-    && (snapshot.source === 'poecurrency' || snapshot.source === 'poe2scout')
-    && typeof snapshot.fetchedAt === 'string' && Array.isArray(snapshot.items)
 }
 
 function errorMessage(error: unknown, language: UiLanguage): string {
@@ -292,7 +284,7 @@ export class CurrencyMarketService {
       const raw = readFileSync(filePath, 'utf8')
       if (raw.length > MAX_RESPONSE_BYTES) return undefined
       const parsed = JSON.parse(raw) as unknown
-      if (!isSnapshot(parsed, realm) || parsed.leagueId !== leagueId || this.age(parsed) > MAX_STALE_MS) return undefined
+      if (!isCurrencyMarketSnapshot(parsed, realm) || parsed.leagueId !== leagueId || this.age(parsed) > MAX_STALE_MS) return undefined
       this.memory.set(key, parsed)
       return parsed
     } catch {
@@ -318,6 +310,6 @@ export class CurrencyMarketService {
   }
 
   private isFresh(snapshot: CurrencyMarketSnapshot): boolean {
-    return this.age(snapshot) < FRESH_MS && Date.now() < Date.parse(snapshot.expiresAt)
+    return isFreshCurrencyMarketSnapshot(snapshot)
   }
 }

@@ -674,7 +674,7 @@ function App() {
     <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'story'}>
       <StoryGuidePage t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
     </If>
-    <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
+    <If when={workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
     <If when={workspace() === 'build'}>
     <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
       <View style={{ width: 250, gap: 8, padding: 10, backgroundColor: '#192536', borderRadius: 6 }}>
