@@ -26,6 +26,8 @@ BUNDLE_NAME = "SuperPoE2 NSH Preview.app"
 EXECUTABLE = "superpoe-nsh-preview"
 LUAJIT = "native/bin/darwin-arm64/luajit"
 MIN_MACOS = "14.0"
+BUILD_DOCUMENT = {"CFBundleTypeName": "SuperPoE Build", "CFBundleTypeExtensions": ["spoe"],
+                  "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate"}
 RESOURCES = run_path(str(APP / "package-windows.py"))
 
 
@@ -71,7 +73,7 @@ def assemble(bundle, executable, version, updater):
              "CFBundleExecutable": EXECUTABLE, "CFBundlePackageType": "APPL", "CFBundleVersion": version,
              "CFBundleShortVersionString": version, "LSMinimumSystemVersion": MIN_MACOS,
              "LSArchitecturePriority": ["arm64"], "LSRequiresNativeExecution": True,
-             "NSHighResolutionCapable": True}
+             "NSHighResolutionCapable": True, "CFBundleDocumentTypes": [BUILD_DOCUMENT]}
     if any(feed["url"].startswith("http://127.0.0.1:") for feed in updater.values()):
         plist["NSAppTransportSecurity"] = {
             "NSAllowsLocalNetworking": True,

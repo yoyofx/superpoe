@@ -34,6 +34,10 @@ def bundle_info(bundle):
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     if info["CFBundleIdentifier"] != ID or info["CFBundleExecutable"] != EXE or info["LSMinimumSystemVersion"] != "14.0":
         raise RuntimeError("The package identity or deployment target is wrong")
+    document_types = info.get("CFBundleDocumentTypes", [])
+    if document_types != [{"CFBundleTypeName": "SuperPoE Build", "CFBundleTypeExtensions": ["spoe"],
+                           "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate"}]:
+        raise RuntimeError("The preview must be an alternate .spoe viewer")
     PACK["native_arm64"](contents / "MacOS" / EXE)
     lua = contents / "Resources" / PACK["LUAJIT"]
     PACK["native_arm64"](lua)
@@ -365,8 +369,7 @@ def local_update_channels(root, *, verify_only):
 
     release_version, dev_version = "0.1.1", "0.1.2-dev.1"
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as release, ThreadingHTTPServer(("127.0.0.1", 0), Handler) as dev:
-        env = dict(os.environ, HOME=str(root / "home"))
-        Path(env["HOME"]).mkdir()
+        env = dict(os.environ)
         signers = {}
         archive = root / "candidate.zip"
         try:
@@ -397,12 +400,14 @@ def local_update_channels(root, *, verify_only):
         bundle = extract(archive, root / "installed")
         running_version = bundle_info(bundle)
         bundle_hash = tree_digest(bundle)
-        preference = Path(env["HOME"]) / "Library/Application Support" / ID / "preview-update-channel.v1.json"
+        home = root / "home"
+        home.mkdir()
+        preference = home / "Library/Application Support" / ID / "preview-update-channel.v1.json"
         executable = bundle / "Contents/MacOS" / EXE
         initial = {"version": running_version, "enabled": True, "channel": "release", "channels": ["release", "dev"]}
 
         def run(*args, check=True):
-            return subprocess.run([str(executable), "--verify-local-update-channel", *args], env=env, cwd=root,
+            return subprocess.run([str(executable), "--verify-local-update-channel", *args], env=dict(env, HOME=str(home)), cwd=root,
                                   capture_output=True, text=True, timeout=80, check=check)
 
         def selected(channel):

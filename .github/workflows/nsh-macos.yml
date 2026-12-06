@@ -59,24 +59,23 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify signed updates on loopback without windows
+      - name: Build and verify the packaged sidecar
         run: |
-          python3 -B native/nsh-preview/smoke-macos.py --local-update --verify-only \
-            --evidence "$RUNNER_TEMP/nsh-macos-update-verification.json"
+          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
+          python3 -B native/nsh-preview/package-macos.py --out "$archive"
+          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
 
-      - name: Verify selected update channels with independent Ed25519 sources without windows
+      - name: Verify .spoe file handoff and parsing without AppKit windows
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+          SUPERPOE_MACOS_FILE_OPEN_EVIDENCE: ${{ runner.temp }}/nsh-macos-file-open-verification.json
         run: |
-          python3 -B native/nsh-preview/smoke-macos.py --update-channels --verify-only \
-            --evidence "$RUNNER_TEMP/nsh-macos-update-channels-verification.json"
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            -- --exact macos_file_open_test::spoe_file_events_reach_the_build_parser --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-update-channels-verification
-          path: ${{ runner.temp }}/nsh-macos-update-channels-verification.json
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: superpoe-nsh-preview-macos-update-verification
-          path: ${{ runner.temp }}/nsh-macos-update-verification.json
+          name: superpoe-nsh-preview-macos-file-open-verification
+          path: ${{ runner.temp }}/nsh-macos-file-open-verification.json
           if-no-files-found: error

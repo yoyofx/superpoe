@@ -73,6 +73,23 @@ async function prepareProbes() {
 }
 
 async function main() {
+  if (process.argv[2] === 'prepare-system-open') {
+    const now = new Date().toISOString()
+    const prepared = []
+    for (const [name, path] of [['Launch cold fixture', process.argv[4]], ['Launch warm fixture', process.argv[5]]]) {
+      const buildXml = xml.replace(unknown, `<!-- ${name} -->`)
+      const file = await createSuperPoeBuildFile({
+        id: name.toLowerCase().replaceAll(' ', '-'), name, realm: 'global', source: 'pob',
+        tags: [], createdAt: now, updatedAt: now, code: encodeXmlToCode(buildXml), xml: buildXml,
+        appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+      })
+      writeFileSync(path, file)
+      const canonical = PobBuildObject.fromXml(buildXml).toXml()
+      prepared.push({ name, xmlBytes: Buffer.byteLength(canonical), xmlSha256: createHash('sha256').update(canonical).digest('hex') })
+    }
+    console.log(JSON.stringify(prepared))
+    return
+  }
   if (process.argv[2] === 'market-search-backup-fixtures') {
     const text = readFileSync(join(dir, 'market-searches.spoe-backup'), 'utf8')
     const backup = await parseSuperPoeBackup(text)

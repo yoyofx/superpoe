@@ -9,6 +9,7 @@ mod agent_model_settings;
 mod agent_shortcut;
 
 mod backup;
+mod build_launch;
 #[cfg(windows)]
 mod campaign_history;
 #[cfg(windows)]
@@ -27,6 +28,8 @@ mod library;
 mod live_targets;
 #[cfg(feature = "market")]
 mod local_equipment;
+#[cfg(all(test, target_os = "macos"))]
+mod macos_file_open_test;
 #[cfg(target_os = "macos")]
 mod macos_update;
 #[cfg(all(target_os = "macos", debug_assertions))]
@@ -207,6 +210,7 @@ fn build_host(
     #[cfg(feature = "market")] searches: Arc<market_search::SearchStore>,
 ) -> (HostChannel, Capabilities, TimerGuard) {
     let host = HostChannel::new();
+    build_launch::register(&host);
     let model_settings = agent_model_settings::Store::new(&profile.root);
     model_settings.register(&host);
     agent_model::register(&host, model_settings);
@@ -412,6 +416,9 @@ fn build_host(
         "build.open",
         "build.save",
         "build.pick",
+        #[cfg(windows)]
+        "build.launchPath",
+        "build.readLaunch",
         "build.export",
         "backup.snapshot",
         "backup.restore",
@@ -800,6 +807,8 @@ fn main() -> std::process::ExitCode {
             .map(String::from),
         );
     }
+    #[cfg(target_os = "macos")]
+    let mut bundle = build_launch::with_macos_file_events(bundle);
     bundle.policy.declared = Some(capabilities);
     let options = AppOptions {
         app_id: ID.into(),
