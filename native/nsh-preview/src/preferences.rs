@@ -5,6 +5,7 @@ use crate::{
 use nsh_engine::HostChannel;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::path::Path;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]
@@ -126,7 +127,9 @@ impl UpdateChannel {
             return Some(Self::Release);
         }
         let text = crate::library::read_text(&path, 4096).ok()?;
-        Self::parse(serde_json::from_str(&text).ok()?).ok()
+        serde_json::from_str::<ChannelPreference>(&text)
+            .ok()
+            .map(|setting| setting.channel)
     }
 
     pub fn parse(value: Value) -> Result<Self, String> {
