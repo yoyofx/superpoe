@@ -52,6 +52,9 @@ mod read_test;
 mod rewards_test;
 #[cfg(test)]
 mod season_reward_test;
+mod step_title_edit;
+#[cfg(test)]
+mod step_title_test;
 #[cfg(test)]
 mod title_test;
 #[cfg(test)]
@@ -399,6 +402,34 @@ fn raw_chapter(text: &str, index: usize) -> Result<RawChapter<'_>, String> {
     serde_json::from_str(chapters[index].get()).map_err(|error| error.to_string())
 }
 
+fn raw_story_steps(
+    text: &str,
+    chapter_index: usize,
+    node_index: usize,
+) -> Result<Vec<&RawValue>, String> {
+    #[derive(Deserialize)]
+    struct RawSteps<'a> {
+        #[serde(borrow, default)]
+        steps: Vec<&'a RawValue>,
+    }
+    let chapter = raw_chapter(text, chapter_index)?;
+    let raw: RawSteps<'_> =
+        serde_json::from_str(chapter.nodes[node_index].get()).map_err(|error| error.to_string())?;
+    Ok(raw.steps)
+}
+
+fn raw_story_step(
+    text: &str,
+    chapter_index: usize,
+    node_index: usize,
+    step_index: usize,
+) -> Result<&RawValue, String> {
+    raw_story_steps(text, chapter_index, node_index)?
+        .get(step_index)
+        .copied()
+        .ok_or_else(|| "Story step not found in this node".into())
+}
+
 fn token_range(text: &str, token: &RawValue) -> Range<usize> {
     let token = token.get();
     let start = token.as_ptr() as usize - text.as_ptr() as usize;
@@ -619,6 +650,7 @@ pub const NODE_AREA_ID_COMMAND: &str = "storyGuide.saveNodeAreaId";
 pub const NODE_MAP_COMMAND: &str = "storyGuide.saveNodeMap";
 pub const PICK_IMAGE_COMMAND: &str = "storyGuide.pickImage";
 pub const NODE_COVER_COMMAND: &str = "storyGuide.saveNodeCover";
+pub const STEP_TITLE_COMMAND: &str = "storyGuide.saveStepTitle";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -673,6 +705,12 @@ fn register_library_commands(
     );
     image_edit::register_picker(host, dialog);
     image_edit::register_cover(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    step_title_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

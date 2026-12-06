@@ -10,6 +10,7 @@ use super::{
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
+    step_title_edit::{StepTitleEdit, edit_step_title},
 };
 #[cfg(test)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -447,34 +448,6 @@ struct StepImageEdit {
     image: String,
 }
 
-fn raw_story_steps(
-    text: &str,
-    chapter_index: usize,
-    node_index: usize,
-) -> Result<Vec<&RawValue>, String> {
-    #[derive(Deserialize)]
-    struct RawSteps<'a> {
-        #[serde(borrow, default)]
-        steps: Vec<&'a RawValue>,
-    }
-    let chapter = raw_chapter(text, chapter_index)?;
-    let raw: RawSteps<'_> =
-        serde_json::from_str(chapter.nodes[node_index].get()).map_err(|error| error.to_string())?;
-    Ok(raw.steps)
-}
-
-fn raw_story_step(
-    text: &str,
-    chapter_index: usize,
-    node_index: usize,
-    step_index: usize,
-) -> Result<&RawValue, String> {
-    raw_story_steps(text, chapter_index, node_index)?
-        .get(step_index)
-        .copied()
-        .ok_or_else(|| "Story step not found in this node".into())
-}
-
 fn edit_step_image(text: String, edit: &StepImageEdit) -> Result<Option<String>, String> {
     let story = validated_revision(&text, &edit.revision)?;
     let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
@@ -504,39 +477,6 @@ fn edit_step_image(text: String, edit: &StepImageEdit) -> Result<Option<String>,
         None => insert_story_member(&text, raw_step, "image", &image)?,
     };
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StepTitleEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    step_index: usize,
-    title: String,
-}
-
-fn edit_step_title(text: String, edit: &StepTitleEdit) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    let step = story.chapters[chapter_index].nodes[node_index]
-        .steps
-        .get(edit.step_index)
-        .ok_or("Story step not found in this node")?;
-    if step.title == edit.title {
-        return Ok(None);
-    }
-    drop(story);
-
-    #[derive(Deserialize)]
-    struct RawTitle<'a> {
-        #[serde(borrow)]
-        title: &'a RawValue,
-    }
-    let step = raw_story_step(&text, chapter_index, node_index, edit.step_index)?;
-    let raw: RawTitle<'_> = serde_json::from_str(step.get()).map_err(|error| error.to_string())?;
-    let range = token_range(&text, raw.title);
-    replace_story_string(text, range, &edit.title)
 }
 
 #[derive(Deserialize)]
@@ -1111,20 +1051,6 @@ pub fn register(
             &step_image_writer,
             &edit.revision,
             |text| edit_step_image(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let step_title_writer = writer.clone();
-    bind(host, "storyGuide.saveStepTitle", move |args| {
-        let edit: StepTitleEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &step_title_writer,
-            &edit.revision,
-            |text| edit_step_title(text, &edit),
         )
     });
     let target = path.clone();
