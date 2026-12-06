@@ -59,19 +59,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify campaign SQLite import without AppKit windows
+      - name: Verify local system time and second-boundary refresh without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_CAMPAIGN_HISTORY_FIXTURES: ${{ runner.temp }}/nsh-campaign-history-fixtures
-          SUPERPOE_CAMPAIGN_HISTORY_EVIDENCE: ${{ runner.temp }}/nsh-macos-campaign-history-verification.json
+          TZ: Asia/Kathmandu
+          SUPERPOE_SYSTEM_CLOCK_EVIDENCE: ${{ runner.temp }}/nsh-macos-system-clock-verification.json
         run: |
-          node --import tsx native/nsh-preview/campaign-history-fixture.mjs "$SUPERPOE_CAMPAIGN_HISTORY_FIXTURES"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --ignored --exact campaign_history::headless::imports_checkpointed_sqlite_without_writing_source --nocapture
+            -- --exact system_clock::headless::reads_local_time_and_refreshes_on_second_boundaries --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-campaign-history-verification
-          path: ${{ runner.temp }}/nsh-macos-campaign-history-verification.json
+          name: superpoe-nsh-preview-macos-system-clock-verification
+          path: ${{ runner.temp }}/nsh-macos-system-clock-verification.json
           if-no-files-found: error

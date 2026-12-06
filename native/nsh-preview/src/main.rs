@@ -59,6 +59,7 @@ mod reference_sites;
 mod report_image;
 mod sidecar;
 mod story_guide;
+mod system_clock;
 #[cfg(feature = "tree")]
 mod tree_bridge;
 #[cfg(all(target_os = "macos", feature = "tree"))]
@@ -513,27 +514,9 @@ fn build_host(
         capabilities.host.push("market.opportunitiesAllowed".into());
     }
     #[cfg(windows)]
-    host.handle("clock.read", |call| {
-        use windows_sys::Win32::Foundation::SYSTEMTIME;
-        #[link(name = "kernel32")]
-        unsafe extern "system" {
-            fn GetLocalTime(time: *mut SYSTEMTIME);
-        }
-        let mut time = SYSTEMTIME::default();
-        unsafe {
-            GetLocalTime(&mut time);
-        }
-        call.resolve(json!({
-            "text": format!("{:02}:{:02}:{:02}", time.wHour, time.wMinute, time.wSecond),
-            "nextTickMs": 1000 - time.wMilliseconds,
-        }));
-    });
-    #[cfg(windows)]
-    capabilities.host.extend([
-        "report.image".into(),
-        "clock.read".into(),
-        "storyGuide.import".into(),
-    ]);
+    capabilities
+        .host
+        .extend(["report.image".into(), "storyGuide.import".into()]);
     capabilities
         .host
         .extend(["referenceSites.read".into(), "referenceSites.change".into()]);
@@ -549,6 +532,8 @@ fn build_host(
     capabilities
         .host
         .extend(campaign_history::COMMANDS.map(str::to_owned));
+    system_clock::register(&host);
+    capabilities.host.push(system_clock::COMMAND.into());
     #[cfg(target_os = "macos")]
     capabilities
         .host

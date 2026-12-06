@@ -563,10 +563,8 @@ function App() {
         disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => settingsOpen.set(!settingsOpen())} />
       <Action label={t('Story guide', '剧情指引', '劇情指引', '스토리 가이드')} selected={workspace() === 'story'}
         disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('story')} />
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('System clock', '系统时间', '系統時間', '시스템 시계')}
-          disabled={busy() || !!pending()} onPress={() => showTimer('clock')} />
-      </If>
+      <Action label={t('System clock', '系统时间', '系統時間', '시스템 시계')}
+        disabled={busy() || !!pending()} onPress={() => showTimer('clock')} />
       <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
         disabled={busy() || !!pending()} onPress={() => showTimer('map')} />
       <Action label={t('Campaign timer', '故事开荒计时', '故事開荒計時', '캠페인 타이머')}
