@@ -10,7 +10,7 @@ use super::{
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
-    step_list_edit::{StepAddition, add_story_step},
+    step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
 };
 #[cfg(test)]
@@ -671,50 +671,6 @@ enum NodeDeletion {
     Main,
 }
 
-fn remove_story_array_item(
-    text: &str,
-    items: &[&RawValue],
-    index: usize,
-) -> Result<Vec<(Range<usize>, String)>, String> {
-    let item = items.get(index).ok_or("Story array item not found")?;
-    let removed = token_range(text, item);
-    if items.len() == 1 {
-        return Ok(vec![(removed, String::new())]);
-    }
-    let separator = if let Some(neighbor) = items.get(index + 1) {
-        removed.end..token_range(text, neighbor).start
-    } else {
-        token_range(text, items[index - 1]).end..removed.start
-    };
-    let comma = separator.start
-        + text[separator]
-            .find(',')
-            .ok_or("Missing story array separator")?;
-    Ok(vec![
-        (removed, String::new()),
-        (comma..comma + 1, String::new()),
-    ])
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StepDeletion {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    step_index: usize,
-}
-
-fn delete_story_step(text: String, edit: &StepDeletion) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    drop(story);
-
-    let steps = raw_story_steps(&text, chapter_index, node_index)?;
-    let replacements = remove_story_array_item(&text, &steps, edit.step_index)?;
-    patch_story_text(text, replacements).map(Some)
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct GuideImageDeletion {
@@ -906,19 +862,6 @@ pub fn register(
             &map_image_writer,
             &edit.revision,
             |text| edit_map_image(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let step_delete_writer = writer.clone();
-    bind(host, "storyGuide.deleteStep", move |args| {
-        let edit: StepDeletion = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &step_delete_writer,
-            &edit.revision,
-            |text| delete_story_step(text, &edit),
         )
     });
     let target = path.clone();

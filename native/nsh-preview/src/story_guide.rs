@@ -57,6 +57,8 @@ mod step_add_test;
 #[cfg(test)]
 mod step_body_test;
 #[cfg(test)]
+mod step_delete_test;
+#[cfg(test)]
 mod step_image_test;
 mod step_list_edit;
 mod step_text_edit;
@@ -485,6 +487,31 @@ fn append_story_array_member(
     Ok((end..end, format!("{separator}{entry}")))
 }
 
+fn remove_story_array_item(
+    text: &str,
+    items: &[&RawValue],
+    index: usize,
+) -> Result<Vec<(Range<usize>, String)>, String> {
+    let item = items.get(index).ok_or("Story array item not found")?;
+    let removed = token_range(text, item);
+    if items.len() == 1 {
+        return Ok(vec![(removed, String::new())]);
+    }
+    let separator = if let Some(neighbor) = items.get(index + 1) {
+        removed.end..token_range(text, neighbor).start
+    } else {
+        token_range(text, items[index - 1]).end..removed.start
+    };
+    let comma = separator.start
+        + text[separator]
+            .find(',')
+            .ok_or("Missing story array separator")?;
+    Ok(vec![
+        (removed, String::new()),
+        (comma..comma + 1, String::new()),
+    ])
+}
+
 fn patch_story_text(
     mut text: String,
     mut replacements: Vec<(Range<usize>, String)>,
@@ -681,6 +708,7 @@ pub const STEP_TITLE_COMMAND: &str = "storyGuide.saveStepTitle";
 pub const STEP_BODY_COMMAND: &str = "storyGuide.saveStepBody";
 pub const STEP_IMAGE_COMMAND: &str = "storyGuide.saveStepImage";
 pub const STEP_ADD_COMMAND: &str = "storyGuide.addStep";
+pub const STEP_DELETE_COMMAND: &str = "storyGuide.deleteStep";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

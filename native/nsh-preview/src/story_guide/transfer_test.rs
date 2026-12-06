@@ -99,6 +99,7 @@ impl Probe {
                 STEP_BODY_COMMAND,
                 STEP_IMAGE_COMMAND,
                 STEP_ADD_COMMAND,
+                STEP_DELETE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
