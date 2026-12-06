@@ -25,26 +25,43 @@ pub(super) fn register_picker_with(
     });
 }
 
-pub(super) fn register_cover(
+pub(super) fn register_edits(
     host: &HostChannel,
     target: PathBuf,
     fallback: PathBuf,
     writer: Arc<Mutex<()>>,
 ) {
+    let cover_target = target.clone();
+    let cover_fallback = fallback.clone();
+    let cover_writer = writer.clone();
     bind(host, NODE_COVER_COMMAND, move |args| {
         let edit: NodeCoverEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &cover_target,
+            &cover_fallback,
+            &cover_writer,
+            &edit.revision,
+            |text| {
+                edit_node_cover(
+                    text,
+                    &edit.revision,
+                    &edit.chapter_id,
+                    &edit.node_id,
+                    edit.image.as_deref(),
+                )
+            },
+        )
+    });
+    bind(host, STEP_IMAGE_COMMAND, move |args| {
+        let edit: StepImageEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-            edit_node_cover(
-                text,
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                edit.image.as_deref(),
-            )
+            edit_step_image(text, &edit)
         })
     });
 }
+
 fn story_image_mime(bytes: &[u8]) -> Result<&'static str, String> {
     let mime = match imagesize::image_type(bytes) {
         Ok(ImageType::Png) => "image/png",
@@ -137,4 +154,48 @@ struct NodeCoverEdit {
     node_id: String,
     #[serde(deserialize_with = "Deserialize::deserialize")]
     image: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct StepImageEdit {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) node_id: String,
+    pub(super) step_index: usize,
+    pub(super) image: String,
+}
+
+pub(super) fn edit_step_image(
+    text: String,
+    edit: &StepImageEdit,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
+    let step = story.chapters[chapter_index].nodes[node_index]
+        .steps
+        .get(edit.step_index)
+        .ok_or("Story step not found in this node")?;
+    if step.image.as_deref().unwrap_or_default() == edit.image {
+        return Ok(None);
+    }
+    drop(story);
+    if !edit.image.is_empty() {
+        validate_story_image(&edit.image)?;
+    }
+
+    #[derive(Deserialize)]
+    struct RawStep<'a> {
+        #[serde(borrow, default, deserialize_with = "present_raw_token")]
+        image: Option<&'a RawValue>,
+    }
+    let raw_step = raw_story_step(&text, chapter_index, node_index, edit.step_index)?;
+    let step: RawStep<'_> =
+        serde_json::from_str(raw_step.get()).map_err(|error| error.to_string())?;
+    let image = serde_json::to_string(&edit.image).map_err(|error| error.to_string())?;
+    let replacement = match step.image {
+        Some(token) => (token_range(&text, token), image),
+        None => insert_story_member(&text, raw_step, "image", &image)?,
+    };
+    patch_story_text(text, vec![replacement]).map(Some)
 }

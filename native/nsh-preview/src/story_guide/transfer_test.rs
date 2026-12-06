@@ -67,7 +67,7 @@ impl Probe {
         node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_map_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         image_edit::register_picker_with(&host, move || Ok(image_source.lock().unwrap().take()));
-        image_edit::register_cover(&host, user.clone(), bundled.clone(), writer.clone());
+        image_edit::register_edits(&host, user.clone(), bundled.clone(), writer.clone());
         step_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_area_edit::register(&host, user, bundled, writer, location.clone());
         let watcher =
@@ -96,6 +96,7 @@ impl Probe {
                 NODE_COVER_COMMAND,
                 STEP_TITLE_COMMAND,
                 STEP_BODY_COMMAND,
+                STEP_IMAGE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

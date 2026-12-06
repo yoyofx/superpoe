@@ -54,6 +54,8 @@ mod rewards_test;
 mod season_reward_test;
 #[cfg(test)]
 mod step_body_test;
+#[cfg(test)]
+mod step_image_test;
 mod step_text_edit;
 #[cfg(test)]
 mod step_title_test;
@@ -654,6 +656,7 @@ pub const PICK_IMAGE_COMMAND: &str = "storyGuide.pickImage";
 pub const NODE_COVER_COMMAND: &str = "storyGuide.saveNodeCover";
 pub const STEP_TITLE_COMMAND: &str = "storyGuide.saveStepTitle";
 pub const STEP_BODY_COMMAND: &str = "storyGuide.saveStepBody";
+pub const STEP_IMAGE_COMMAND: &str = "storyGuide.saveStepImage";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -707,7 +710,7 @@ fn register_library_commands(
         dialog.clone(),
     );
     image_edit::register_picker(host, dialog);
-    image_edit::register_cover(
+    image_edit::register_edits(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

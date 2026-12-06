@@ -1,6 +1,6 @@
 use super::image_edit::validate_story_image;
 #[cfg(test)]
-use super::image_edit::{edit_node_cover, read_story_image};
+use super::image_edit::{StepImageEdit, edit_node_cover, edit_step_image, read_story_image};
 use super::*;
 #[cfg(test)]
 use super::{
@@ -436,47 +436,6 @@ fn append_story_array_member(
     let end = token_range(text, list).start + contents.len();
     let separator = if contents == "[" { "" } else { "," };
     Ok((end..end, format!("{separator}{entry}")))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StepImageEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    step_index: usize,
-    image: String,
-}
-
-fn edit_step_image(text: String, edit: &StepImageEdit) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    let step = story.chapters[chapter_index].nodes[node_index]
-        .steps
-        .get(edit.step_index)
-        .ok_or("Story step not found in this node")?;
-    if step.image.as_deref().unwrap_or_default() == edit.image {
-        return Ok(None);
-    }
-    drop(story);
-    if !edit.image.is_empty() {
-        validate_story_image(&edit.image)?;
-    }
-
-    #[derive(Deserialize)]
-    struct RawStep<'a> {
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        image: Option<&'a RawValue>,
-    }
-    let raw_step = raw_story_step(&text, chapter_index, node_index, edit.step_index)?;
-    let step: RawStep<'_> =
-        serde_json::from_str(raw_step.get()).map_err(|error| error.to_string())?;
-    let image = serde_json::to_string(&edit.image).map_err(|error| error.to_string())?;
-    let replacement = match step.image {
-        Some(token) => (token_range(&text, token), image),
-        None => insert_story_member(&text, raw_step, "image", &image)?,
-    };
-    patch_story_text(text, vec![replacement]).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -999,20 +958,6 @@ pub fn register(
             &map_image_writer,
             &edit.revision,
             |text| edit_map_image(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let step_image_writer = writer.clone();
-    bind(host, "storyGuide.saveStepImage", move |args| {
-        let edit: StepImageEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &step_image_writer,
-            &edit.revision,
-            |text| edit_step_image(text, &edit),
         )
     });
     let target = path.clone();
