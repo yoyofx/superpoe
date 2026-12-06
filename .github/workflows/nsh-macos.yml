@@ -59,29 +59,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Build and verify the packaged sidecar
-        run: |
-          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
-          python3 -B native/nsh-preview/package-macos.py --out "$archive"
-          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
-
-      - name: Verify story guide Client.txt follow without windows
+      - name: Verify map timer from Client.txt without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_STORY_REPLAY_RESOURCES: ${{ runner.temp }}/nsh-story-guide-resources
-          SUPERPOE_STORY_FOLLOW_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-follow-verification.json
+          SUPERPOE_MAP_TIMER_EVIDENCE: ${{ runner.temp }}/nsh-macos-map-timer-verification.json
         run: |
-          library=src/data/storyGuide/library.json
-          mkdir -p "$SUPERPOE_STORY_REPLAY_RESOURCES/$(dirname "$library")"
-          unzip -p "$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip" \
-            "SuperPoE2 NSH Preview.app/Contents/Resources/$library" > "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
-          cmp "$library" "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --ignored --exact story_guide::follow_test::follows_five_chapters_from_client_log --nocapture
+            map_timer:: -- --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-follow-verification
-          path: ${{ runner.temp }}/nsh-macos-story-follow-verification.json
+          name: superpoe-nsh-preview-macos-map-timer-verification
+          path: ${{ runner.temp }}/nsh-macos-map-timer-verification.json
           if-no-files-found: error

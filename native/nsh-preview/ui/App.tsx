@@ -566,8 +566,10 @@ function App() {
       <If when={__SUPERPOE_NSH_WINDOWS__}>
         <Action label={t('System clock', '系统时间', '系統時間', '시스템 시계')}
           disabled={busy() || !!pending()} onPress={() => showTimer('clock')} />
-        <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
-          disabled={busy() || !!pending()} onPress={() => showTimer('map')} />
+      </If>
+      <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
+        disabled={busy() || !!pending()} onPress={() => showTimer('map')} />
+      <If when={__SUPERPOE_NSH_WINDOWS__}>
         <Action label={t('Campaign timer', '故事开荒计时', '故事開荒計時', '캠페인 타이머')}
           disabled={busy() || !!pending()} onPress={() => showTimer('campaign')} />
       </If>

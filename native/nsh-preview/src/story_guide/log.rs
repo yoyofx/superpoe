@@ -1,7 +1,8 @@
 use super::StoryLocation;
 use crate::{
     bind,
-    client_log::{self, POLL, Tail, generated_area},
+    client_log::{self, POLL, Tail},
+    map_timer::{self, State},
 };
 use nsh_engine::HostChannel;
 use serde_json::json;
@@ -12,7 +13,7 @@ use std::{
 };
 
 pub const COMMANDS: [&str; 2] = ["storyGuide.pickLog", "storyGuide.logStatus"];
-pub(super) const SETTINGS: &str = "story-log.v1.json";
+pub(crate) const SETTINGS: &str = "story-log.v1.json";
 
 enum Command {
     Select(PathBuf, mpsc::Sender<Result<(), String>>),
@@ -32,31 +33,37 @@ impl StoryLog {
         location: StoryLocation,
     ) -> Self {
         let settings = profile.join(SETTINGS);
-        let status = Arc::new(Mutex::new("unconfigured"));
-        let snapshot = status.clone();
+        let state = map_timer::bind_snapshot(host);
+        let snapshot = state.clone();
         bind(host, COMMANDS[1], move |_| {
             Ok(json!(
-                *snapshot.lock().unwrap_or_else(|error| error.into_inner())
+                snapshot
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .source
             ))
         });
         let (commands, receiver) = mpsc::channel();
-        let select = commands.clone();
-        bind(host, COMMANDS[0], move |_| {
-            let _guard = dialog.lock().map_err(|error| error.to_string())?;
-            let Some(path) = client_log::pick_file() else {
-                return Ok(json!(false));
-            };
-            let (reply, result) = mpsc::channel();
-            select
-                .send(Command::Select(path, reply))
-                .map_err(|_| "Story log watcher is unavailable")?;
-            result
-                .recv()
-                .map_err(|_| "Story log watcher is unavailable")??;
-            Ok(json!(true))
-        });
+        for command in [COMMANDS[0], map_timer::COMMANDS[1]] {
+            let select = commands.clone();
+            let dialog = dialog.clone();
+            bind(host, command, move |_| {
+                let _guard = dialog.lock().map_err(|error| error.to_string())?;
+                let Some(path) = client_log::pick_file() else {
+                    return Ok(json!(false));
+                };
+                let (reply, result) = mpsc::channel();
+                select
+                    .send(Command::Select(path, reply))
+                    .map_err(|_| "Story log watcher is unavailable")?;
+                result
+                    .recv()
+                    .map_err(|_| "Story log watcher is unavailable")??;
+                Ok(json!(true))
+            });
+        }
         let host = host.clone();
-        let worker = thread::spawn(move || watch(receiver, settings, status, host, location));
+        let worker = thread::spawn(move || watch(receiver, settings, state, host, location));
         Self {
             commands,
             worker: Some(worker),
@@ -76,28 +83,20 @@ impl Drop for StoryLog {
 fn watch(
     receiver: mpsc::Receiver<Command>,
     settings: PathBuf,
-    status: Arc<Mutex<&'static str>>,
+    state: Arc<Mutex<State>>,
     host: HostChannel,
     location: StoryLocation,
 ) {
     let mut path = client_log::saved_path(&settings);
     let mut tail = Tail::default();
+    let mut timer = State::default();
     loop {
         let command = if let Some(path) = &path {
-            let next = match tail.poll(path, |line| {
-                if let Some(area) = generated_area(line) {
-                    location.entered(area);
-                }
-            }) {
-                Ok(_) => "ready",
-                Err(_) => "unavailable",
-            };
-            {
-                let mut status = status.lock().unwrap_or_else(|error| error.into_inner());
-                if *status != next {
-                    *status = next;
-                    let _ = host.send(COMMANDS[1], json!(next));
-                }
+            let previous = timer.source;
+            timer.update(path, &mut tail, |area| location.entered(area));
+            *state.lock().unwrap_or_else(|error| error.into_inner()) = timer.clone();
+            if timer.source != previous {
+                let _ = host.send(COMMANDS[1], json!(timer.source));
             }
             match receiver.recv_timeout(POLL) {
                 Ok(command) => command,
@@ -117,6 +116,7 @@ fn watch(
             client_log::select(&selected, &settings).map(|next| {
                 path = Some(selected);
                 tail = next;
+                timer.reset_visit();
                 location.reset();
             })
         };

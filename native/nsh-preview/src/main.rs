@@ -34,7 +34,6 @@ mod macos_file_open_test;
 mod macos_update;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod macos_update_smoke;
-#[cfg(windows)]
 mod map_timer;
 #[cfg(feature = "market")]
 mod market_favorites;
@@ -536,8 +535,6 @@ fn build_host(
     capabilities.host.extend([
         "report.image".into(),
         "clock.read".into(),
-        "mapTimer.read".into(),
-        "mapTimer.pick".into(),
         "campaignTimer.read".into(),
         "campaignTimer.action".into(),
         "campaignHistory.read".into(),
@@ -550,6 +547,9 @@ fn build_host(
     capabilities
         .host
         .extend(story_guide::READ_COMMANDS.map(str::to_owned));
+    capabilities
+        .host
+        .extend(map_timer::COMMANDS.map(str::to_owned));
     #[cfg(target_os = "macos")]
     capabilities
         .host

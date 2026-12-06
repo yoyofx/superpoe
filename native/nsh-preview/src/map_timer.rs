@@ -1,168 +1,36 @@
-use crate::{
-    bind,
-    campaign_timer::{self, CampaignTimer},
-    client_log::{self, POLL, Tail, generated_area},
-    story_guide::StoryLocation,
-};
-use nsh_engine::{HostCall, HostChannel};
+//! Shared in-memory map visit clock driven by newly appended Client.txt lines.
+use crate::client_log::{Tail, generated_area};
+use nsh_engine::HostChannel;
 use serde_json::json;
 use std::{
-    path::{Path, PathBuf},
-    sync::{Arc, Mutex, mpsc},
-    thread,
+    path::Path,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub use windows::MapTimer;
+#[cfg(test)]
+mod headless;
+
+pub const COMMANDS: [&str; 2] = ["mapTimer.read", "mapTimer.pick"];
 const FALLBACK: Duration = Duration::from_secs(5);
 
-enum Command {
-    Select(PathBuf, mpsc::Sender<Result<(), String>>),
-    Campaign(campaign_timer::Action, HostCall),
-    Stop,
-}
-
-pub struct MapTimer {
-    commands: mpsc::Sender<Command>,
-    worker: Option<thread::JoinHandle<()>>,
-}
-
-impl MapTimer {
-    pub fn start(
-        data: &Path,
-        host: &HostChannel,
-        dialog: Arc<Mutex<()>>,
-        story: StoryLocation,
-    ) -> Self {
-        let settings = data.join("map-timer.json");
-        let state = Arc::new(Mutex::new(State::default()));
-        let campaign = Arc::new(Mutex::new(CampaignTimer::open(
-            data.join("campaign-timer-v1.json"),
-        )));
-        let campaign_snapshot = campaign.clone();
-        host.handle("campaignTimer.read", move |call| {
-            let timer = campaign_snapshot
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            call.resolve(timer.snapshot(campaign_timer::now_ms()));
-        });
-        let completed = campaign.clone();
-        bind(host, "campaignTimer.completedRuns", move |_| {
-            completed
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .completed_runs()
-        });
-        let (commands, receiver) = mpsc::channel();
-        let campaign_action = commands.clone();
-        host.handle("campaignTimer.action", move |mut call| {
-            let Ok(action) = serde_json::from_value(call.take_data()) else {
-                return call.reject("Invalid campaign timer action");
-            };
-            if let Err(mpsc::SendError(Command::Campaign(_, call))) =
-                campaign_action.send(Command::Campaign(action, call))
-            {
-                call.reject("Campaign timer is unavailable");
-            }
-        });
-        let snapshot = state.clone();
-        host.handle("mapTimer.read", move |call| {
-            let state = snapshot.lock().unwrap_or_else(|error| error.into_inner());
-            call.resolve(state.snapshot(Instant::now()));
-        });
-        let select = commands.clone();
-        bind(host, "mapTimer.pick", move |_| {
-            let _guard = dialog.lock().map_err(|error| error.to_string())?;
-            let Some(path) = client_log::pick_file() else {
-                return Ok(json!(false));
-            };
-            let (reply, result) = mpsc::channel();
-            select
-                .send(Command::Select(path, reply))
-                .map_err(|_| "Map timer is unavailable")?;
-            result.recv().map_err(|_| "Map timer is unavailable")??;
-            Ok(json!(true))
-        });
-        let worker = thread::spawn(move || run(receiver, state, settings, campaign, story));
-        Self {
-            commands,
-            worker: Some(worker),
-        }
-    }
-}
-
-impl Drop for MapTimer {
-    fn drop(&mut self) {
-        let _ = self.commands.send(Command::Stop);
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
-        }
-    }
-}
-
-fn run(
-    receiver: mpsc::Receiver<Command>,
-    state: Arc<Mutex<State>>,
-    settings: PathBuf,
-    campaign: Arc<Mutex<CampaignTimer>>,
-    story: StoryLocation,
-) {
-    let mut path = client_log::saved_path(&settings);
-    let mut tail = Tail::default();
-    let mut parser = State::default();
-    loop {
-        if let Some(path) = &path {
-            parser.source = match poll(path, &mut tail, &mut parser, |area| {
-                story.entered(area);
-                let mut timer = campaign.lock().unwrap_or_else(|error| error.into_inner());
-                timer.area_entered(area, campaign_timer::now_ms());
-            }) {
-                Ok(()) => "ready",
-                Err(_) => "unavailable",
-            };
-            parser.tick(Instant::now());
-        }
-        *state.lock().unwrap_or_else(|error| error.into_inner()) = parser.clone();
-        let command = if path.is_some() {
-            match receiver.recv_timeout(POLL) {
-                Ok(command) => command,
-                Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                Err(mpsc::RecvTimeoutError::Disconnected) => break,
-            }
-        } else {
-            let Ok(command) = receiver.recv() else { break };
-            command
-        };
-        let (selected, reply) = match command {
-            Command::Stop => break,
-            Command::Campaign(action, call) => {
-                let mut timer = campaign.lock().unwrap_or_else(|error| error.into_inner());
-                let now = campaign_timer::now_ms();
-                call.reply(timer.apply(action, now).map(|()| timer.snapshot(now)));
-                continue;
-            }
-            Command::Select(selected, reply) => (selected, reply),
-        };
-        if path.as_ref() == Some(&selected) {
-            let _ = reply.send(Ok(()));
-            continue;
-        }
-        let result = client_log::select(&selected, &settings).map(|next| {
-            tail = next;
-            path = Some(selected);
-            parser = State::default();
-            story.reset();
-            campaign
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .forget_area();
-        });
-        let _ = reply.send(result.map_err(|error| format!("Could not watch Client.txt: {error}")));
-    }
+pub fn bind_snapshot(host: &HostChannel) -> Arc<Mutex<State>> {
+    let state = Arc::new(Mutex::new(State::default()));
+    let snapshot = state.clone();
+    host.handle(COMMANDS[0], move |call| {
+        let state = snapshot.lock().unwrap_or_else(|error| error.into_inner());
+        call.resolve(state.snapshot(Instant::now()));
+    });
+    state
 }
 
 #[derive(Clone)]
-struct State {
-    source: &'static str,
+pub struct State {
+    pub source: &'static str,
     pending: Option<(String, Instant)>,
     visit: Option<Visit>,
 }
@@ -185,6 +53,19 @@ impl Default for State {
 }
 
 impl State {
+    pub fn reset_visit(&mut self) {
+        self.pending = None;
+        self.visit = None;
+    }
+
+    pub fn update(&mut self, path: &Path, tail: &mut Tail, on_area: impl FnMut(&str)) {
+        self.source = match poll(path, tail, self, on_area) {
+            Ok(()) => "ready",
+            Err(_) => "unavailable",
+        };
+        self.tick(Instant::now());
+    }
+
     fn consume<'a>(&mut self, line: &'a str, now: Instant) -> Option<&'a str> {
         if let Some(area) = generated_area(line) {
             self.finish(now);
@@ -260,8 +141,7 @@ fn poll(
             on_area(area);
         }
     })? {
-        state.pending = None;
-        state.visit = None;
+        state.reset_visit();
     }
     Ok(())
 }
