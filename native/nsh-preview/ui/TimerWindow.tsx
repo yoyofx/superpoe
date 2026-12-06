@@ -107,7 +107,7 @@ function MapTimer(props: { t: Translate }) {
   </View>
 }
 
-export function ChooseClientLog(props: { t: Translate; locked?: boolean }) {
+export function ChooseClientLog(props: { t: Translate; locked?: boolean; command?: 'storyGuide.pickLog' }) {
   const { t } = props
   const choosing = signal(false)
   const error = signal('')
@@ -116,7 +116,7 @@ export function ChooseClientLog(props: { t: Translate; locked?: boolean }) {
     choosing.set(true)
     error.set('')
     try {
-      await host.call('mapTimer.pick')
+      await host.call(props.command ?? 'mapTimer.pick', null, { timeout: 0 })
     } catch (cause) {
       error.set(cause instanceof Error ? cause.message : String(cause))
     } finally {

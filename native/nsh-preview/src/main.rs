@@ -14,6 +14,7 @@ mod build_launch;
 mod campaign_history;
 #[cfg(windows)]
 mod campaign_timer;
+mod client_log;
 mod currency_market;
 #[cfg(all(windows, feature = "market"))]
 mod game_clipboard;
@@ -195,7 +196,7 @@ type LuaRuntime = Arc<Mutex<Option<Sidecar>>>;
 #[cfg(windows)]
 type TimerGuard = map_timer::MapTimer;
 #[cfg(target_os = "macos")]
-type TimerGuard = ();
+type TimerGuard = story_guide::log::StoryLog;
 
 fn build_host(
     #[cfg(windows)] data: &Path,
@@ -228,9 +229,9 @@ fn build_host(
     #[cfg(windows)]
     let report_dialog = import_dialog.clone();
     #[cfg(windows)]
-    story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
+    let story_location = story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
     #[cfg(target_os = "macos")]
-    story_guide::register_readonly(&host, &profile.root, &repo);
+    let story_location = story_guide::register_readonly(&host, &profile.root, &repo);
     #[cfg(windows)]
     campaign_history::register(&host, &profile.root, import_dialog.clone());
     #[cfg(feature = "market")]
@@ -274,9 +275,14 @@ fn build_host(
         searches,
     );
     #[cfg(windows)]
-    let timer = map_timer::MapTimer::start(data, &host, import_dialog.clone());
+    let timer = map_timer::MapTimer::start(data, &host, import_dialog.clone(), story_location);
     #[cfg(target_os = "macos")]
-    let timer = ();
+    let timer = story_guide::log::StoryLog::start(
+        &profile.root,
+        &host,
+        import_dialog.clone(),
+        story_location,
+    );
     preferences::bind_preferences(&host, profile.clone());
     #[cfg(target_os = "macos")]
     let currency_fixture = None;
@@ -544,6 +550,10 @@ fn build_host(
     capabilities
         .host
         .extend(story_guide::READ_COMMANDS.map(str::to_owned));
+    #[cfg(target_os = "macos")]
+    capabilities
+        .host
+        .extend(story_guide::log::COMMANDS.map(str::to_owned));
     capabilities.clipboard = true;
     capabilities.application = true;
     let mut open_url = OpenUrlGrant::default();

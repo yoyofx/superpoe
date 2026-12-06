@@ -43,81 +43,6 @@ fn read_story_image(source: &Path) -> Result<String, String> {
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
 
-#[derive(Default)]
-struct Position {
-    known_areas: HashSet<String>,
-    latest_area: Option<String>,
-    matched_area: Option<String>,
-    revision: u64,
-}
-
-impl Position {
-    fn snapshot(&self) -> Value {
-        json!({ "revision": self.revision, "areaId": self.matched_area })
-    }
-}
-
-#[derive(Clone)]
-pub struct StoryLocation {
-    state: Arc<Mutex<Position>>,
-    host: HostChannel,
-}
-
-impl StoryLocation {
-    fn update(&self, change: impl FnOnce(&mut Position) -> bool) {
-        let mut position = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if change(&mut position) {
-            position.revision += 1;
-            let _ = self.host.send("storyGuide.position", position.snapshot());
-        }
-    }
-
-    fn set_library(&self, library: &StoryLibrary) {
-        let known_areas = library
-            .chapters
-            .iter()
-            .flat_map(|chapter| &chapter.nodes)
-            .filter_map(|node| node.area_id.clone())
-            .collect();
-        self.update(|position| {
-            position.known_areas = known_areas;
-            let matched = position
-                .latest_area
-                .as_ref()
-                .filter(|area| position.known_areas.contains(*area))
-                .or_else(|| {
-                    position
-                        .matched_area
-                        .as_ref()
-                        .filter(|area| position.known_areas.contains(*area))
-                });
-            if matched == position.matched_area.as_ref() {
-                return false;
-            }
-            position.matched_area = matched.cloned();
-            true
-        });
-    }
-
-    pub fn entered(&self, area: &str) {
-        self.update(|position| {
-            position.latest_area = Some(area.into());
-            if !position.known_areas.contains(area) {
-                return false;
-            }
-            position.matched_area = Some(area.into());
-            true
-        });
-    }
-
-    pub fn reset(&self) {
-        self.update(|position| {
-            position.latest_area = None;
-            position.matched_area.take().is_some()
-        });
-    }
-}
-
 fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String> {
     if revision(text) != expected {
         return Err("The story library changed. Reopen the guide and try again.".into());
@@ -1645,17 +1570,7 @@ pub fn register(
     resources: &Path,
     dialog: Arc<Mutex<()>>,
 ) -> StoryLocation {
-    let location = StoryLocation {
-        state: Arc::default(),
-        host: host.clone(),
-    };
-    let position = location.state.clone();
-    bind(host, "storyGuide.position", move |_| {
-        Ok(position
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .snapshot())
-    });
+    let location = StoryLocation::register(host);
     let path = profile.join(USER_LIBRARY);
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));

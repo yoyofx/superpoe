@@ -65,11 +65,11 @@ jobs:
           python3 -B native/nsh-preview/package-macos.py --out "$archive"
           python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
 
-      - name: Verify the packaged read-only story guide without windows
+      - name: Verify story guide Client.txt follow without windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
           SUPERPOE_STORY_REPLAY_RESOURCES: ${{ runner.temp }}/nsh-story-guide-resources
-          SUPERPOE_STORY_REPLAY_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-guide-verification.json
+          SUPERPOE_STORY_FOLLOW_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-follow-verification.json
         run: |
           library=src/data/storyGuide/library.json
           mkdir -p "$SUPERPOE_STORY_REPLAY_RESOURCES/$(dirname "$library")"
@@ -78,10 +78,10 @@ jobs:
           cmp "$library" "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --ignored --exact story_guide::read_test::reads_packaged_story_through_readonly_host --nocapture
+            -- --ignored --exact story_guide::follow_test::follows_five_chapters_from_client_log --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-guide-verification
-          path: ${{ runner.temp }}/nsh-macos-story-guide-verification.json
+          name: superpoe-nsh-preview-macos-story-follow-verification
+          path: ${{ runner.temp }}/nsh-macos-story-follow-verification.json
           if-no-files-found: error

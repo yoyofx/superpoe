@@ -305,7 +305,8 @@ export function StoryGuidePage(props: {
   const sideNodeCopy = signal<SideNodeTarget | null>(null)
   const selection = signal<{ chapterId: string; nodeId: string; mapId?: string }>({ chapterId: '', nodeId: '' })
   const position = signal<StoryPosition>({ revision: -1, areaId: null })
-  const following = signal(__SUPERPOE_NSH_WINDOWS__)
+  const following = signal(true)
+  const logStatus = signal('unconfigured')
   const loading = signal(true)
   const confirming = signal(false)
   const notice = signal('')
@@ -448,9 +449,17 @@ export function StoryGuidePage(props: {
   function receivePosition(update: StoryPosition) {
     if (!disposed && update.revision > position().revision) position.set(update)
   }
-  if (__SUPERPOE_NSH_WINDOWS__) {
-    cleanup(host.on('storyGuide.position', value => receivePosition(value as StoryPosition)))
-    void host.call('storyGuide.position').then(value => receivePosition(value as StoryPosition)).catch(() => {})
+  cleanup(host.on('storyGuide.position', value => receivePosition(value as StoryPosition)))
+  void host.call('storyGuide.position').then(value => receivePosition(value as StoryPosition)).catch(() => {})
+  if (!__SUPERPOE_NSH_WINDOWS__) {
+    let receivedStatus = false
+    cleanup(host.on('storyGuide.logStatus', value => {
+      receivedStatus = true
+      logStatus.set(value as string)
+    }))
+    void host.call('storyGuide.logStatus').then(value => {
+      if (!disposed && !receivedStatus) logStatus.set(value as string)
+    }).catch(() => {})
   }
 
   effect(() => {
@@ -1595,8 +1604,12 @@ export function StoryGuidePage(props: {
 
   return <View style={{ flex: 1, gap: 10, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
     <View style={row}>
+      <ChooseClientLog t={t} locked={locked() || confirming() || editing()}
+        command={__SUPERPOE_NSH_WINDOWS__ ? undefined : 'storyGuide.pickLog'} />
+      <If when={!__SUPERPOE_NSH_WINDOWS__ && logStatus() === 'unavailable'}>
+        <Caption value={t('Client.txt is temporarily unavailable.', '暂时无法读取 Client.txt。', '暫時無法讀取 Client.txt。', '일시적으로 Client.txt를 읽을 수 없습니다.')} />
+      </If>
       <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <ChooseClientLog t={t} locked={locked() || confirming() || editing()} />
         <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
           disabled={locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
         <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
@@ -1683,14 +1696,14 @@ export function StoryGuidePage(props: {
     </If>
     <If when={chapters().length > 0}>
       <View style={row}>
+        <Action label={following()
+          ? t('Pause automatic follow', '暂停自动跟随', '暫停自動跟隨', '자동 따라가기 일시 중지')
+          : t('Resume automatic follow', '恢复自动跟随', '恢復自動跟隨', '자동 따라가기 재개')}
+          selected={following() && !editing()} disabled={locked() || confirming() || editing()} onPress={() => following.set(!following())} />
+        <Caption value={currentArea()
+          ? t('Current game area: ', '游戏当前区域：', '遊戲目前區域：', '현재 게임 지역: ') + currentArea()!.chapter.title + ' · ' + nodeName(currentArea()!.node)
+          : t('No matched game area yet.', '尚未匹配到游戏区域。', '尚未配對到遊戲區域。', '아직 일치하는 게임 지역이 없습니다.')} />
         <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <Action label={following()
-            ? t('Pause automatic follow', '暂停自动跟随', '暫停自動跟隨', '자동 따라가기 일시 중지')
-            : t('Resume automatic follow', '恢复自动跟随', '恢復自動跟隨', '자동 따라가기 재개')}
-            selected={following() && !editing()} disabled={locked() || confirming() || editing()} onPress={() => following.set(!following())} />
-          <Caption value={currentArea()
-            ? t('Current game area: ', '游戏当前区域：', '遊戲目前區域：', '현재 게임 지역: ') + currentArea()!.chapter.title + ' · ' + nodeName(currentArea()!.node)
-            : t('No matched game area yet.', '尚未匹配到游戏区域。', '尚未配對到遊戲區域。', '아직 일치하는 게임 지역이 없습니다.')} />
           <Action label={t('Reorder main route…', '调整主线路线…', '調整主線路線…', '주 경로 순서 바꾸기…')}
             disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2} onPress={startRouteOrder} />
           <Action label={t('Add side node…', '新增支线节点…', '新增支線節點…', '분기 노드 추가…')}

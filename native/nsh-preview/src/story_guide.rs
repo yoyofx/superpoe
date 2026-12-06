@@ -13,7 +13,11 @@ use crate::{bind, library, required_string};
 #[cfg(windows)]
 mod editor;
 #[cfg(windows)]
-pub use editor::{StoryLocation, register};
+pub use editor::register;
+#[cfg(test)]
+mod follow_test;
+#[cfg(any(target_os = "macos", test))]
+pub mod log;
 #[cfg(test)]
 mod read_test;
 
@@ -339,7 +343,99 @@ fn story_node_indices(
     Ok((chapter_index, node_index))
 }
 
-pub const READ_COMMANDS: [&str; 5] = [
+#[derive(Default)]
+struct Position {
+    known_areas: HashSet<String>,
+    latest_area: Option<String>,
+    matched_area: Option<String>,
+    revision: u64,
+}
+
+impl Position {
+    fn snapshot(&self) -> Value {
+        json!({ "revision": self.revision, "areaId": self.matched_area })
+    }
+}
+
+#[derive(Clone)]
+pub struct StoryLocation {
+    state: Arc<Mutex<Position>>,
+    host: HostChannel,
+}
+
+impl StoryLocation {
+    fn register(host: &HostChannel) -> Self {
+        let location = Self {
+            state: Arc::default(),
+            host: host.clone(),
+        };
+        let current = location.clone();
+        bind(host, "storyGuide.position", move |_| {
+            Ok(current
+                .state
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .snapshot())
+        });
+        location
+    }
+
+    fn update(&self, change: impl FnOnce(&mut Position) -> bool) {
+        let mut position = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if change(&mut position) {
+            position.revision += 1;
+            let _ = self.host.send("storyGuide.position", position.snapshot());
+        }
+    }
+
+    fn set_library(&self, library: &StoryLibrary) {
+        let known_areas = library
+            .chapters
+            .iter()
+            .flat_map(|chapter| &chapter.nodes)
+            .filter_map(|node| node.area_id.clone())
+            .collect();
+        self.update(|position| {
+            position.known_areas = known_areas;
+            let matched = position
+                .latest_area
+                .as_ref()
+                .filter(|area| position.known_areas.contains(*area))
+                .or_else(|| {
+                    position
+                        .matched_area
+                        .as_ref()
+                        .filter(|area| position.known_areas.contains(*area))
+                });
+            if matched == position.matched_area.as_ref() {
+                return false;
+            }
+            position.matched_area = matched.cloned();
+            true
+        });
+    }
+
+    pub fn entered(&self, area: &str) {
+        self.update(|position| {
+            position.latest_area = Some(area.into());
+            if !position.known_areas.contains(area) {
+                return false;
+            }
+            position.matched_area = Some(area.into());
+            true
+        });
+    }
+
+    pub fn reset(&self) {
+        self.update(|position| {
+            position.latest_area = None;
+            position.matched_area.take().is_some()
+        });
+    }
+}
+
+pub const READ_COMMANDS: [&str; 6] = [
+    "storyGuide.position",
     "storyGuide.read",
     "storyGuide.map",
     "storyGuide.nodeCover",
@@ -348,14 +444,17 @@ pub const READ_COMMANDS: [&str; 5] = [
 ];
 
 #[cfg(any(target_os = "macos", test))]
-pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) {
+pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
+    let location = StoryLocation::register(host);
+    let current = location.clone();
     register_reader(
         host,
         profile.join(USER_LIBRARY),
         resources.join(BUNDLED_LIBRARY),
         Arc::default(),
-        |_| {},
+        move |library| current.set_library(library),
     );
+    location
 }
 
 fn register_reader(
