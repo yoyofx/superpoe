@@ -59,18 +59,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story node season reward save and cold read without AppKit windows
+      - name: Verify story node badge text save and cold read without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
           SUPERPOE_STORY_REPLAY_RESOURCES: ${{ github.workspace }}
-          SUPERPOE_STORY_SEASON_REWARD_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-season-reward-verification.json
+          SUPERPOE_STORY_BADGE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-badge-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --ignored --exact story_guide::season_reward_test::saves_only_the_selected_story_season_reward_and_rejects_stale_revision --nocapture
+            -- --ignored --exact story_guide::badge_test::saves_only_the_selected_story_badge_text_and_rejects_stale_revision --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-season-reward-verification
-          path: ${{ runner.temp }}/nsh-macos-story-season-reward-verification.json
+          name: superpoe-nsh-preview-macos-story-badge-verification
+          path: ${{ runner.temp }}/nsh-macos-story-badge-verification.json
           if-no-files-found: error

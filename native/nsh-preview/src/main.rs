@@ -529,6 +529,7 @@ fn build_host(
         story_guide::NODE_HINT_COMMAND.into(),
         story_guide::NODE_REWARDS_COMMAND.into(),
         story_guide::NODE_SEASON_REWARD_COMMAND.into(),
+        story_guide::NODE_BADGE_TEXT_COMMAND.into(),
     ]);
     capabilities
         .host

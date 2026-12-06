@@ -45,12 +45,22 @@ struct NodeSeasonRewardEdit {
     season_reward: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NodeBadgeTextEdit {
+    revision: String,
+    chapter_id: String,
+    node_id: String,
+    badge_text: String,
+}
+
 pub(super) enum NodeTextField<'a> {
     Title(&'a str),
     Description(&'a str),
     Hint(&'a str),
     Rewards(&'a str),
     SeasonReward(&'a str),
+    BadgeText(&'a str),
 }
 
 pub(super) fn register(
@@ -146,8 +156,30 @@ pub(super) fn register(
             },
         )
     });
+    let season_target = target.clone();
+    let season_fallback = fallback.clone();
+    let season_writer = writer.clone();
     bind(host, NODE_SEASON_REWARD_COMMAND, move |args| {
         let edit: NodeSeasonRewardEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &season_target,
+            &season_fallback,
+            &season_writer,
+            &edit.revision,
+            |text| {
+                edit_node_text_field(
+                    text,
+                    &edit.revision,
+                    &edit.chapter_id,
+                    &edit.node_id,
+                    NodeTextField::SeasonReward(&edit.season_reward),
+                )
+            },
+        )
+    });
+    bind(host, NODE_BADGE_TEXT_COMMAND, move |args| {
+        let edit: NodeBadgeTextEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
             edit_node_text_field(
@@ -155,7 +187,7 @@ pub(super) fn register(
                 &edit.revision,
                 &edit.chapter_id,
                 &edit.node_id,
-                NodeTextField::SeasonReward(&edit.season_reward),
+                NodeTextField::BadgeText(&edit.badge_text),
             )
         })
     });
@@ -182,6 +214,10 @@ pub(super) fn edit_node_text_field(
         NodeTextField::SeasonReward(reward) => {
             (node.season_reward.as_deref().unwrap_or_default(), reward)
         }
+        NodeTextField::BadgeText(label) => (
+            node.badge.as_ref().map_or("", |badge| badge.text.as_str()),
+            label,
+        ),
     };
     if old == new {
         return Ok(None);
@@ -201,6 +237,8 @@ pub(super) fn edit_node_text_field(
         rewards: Option<&'a RawValue>,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
         season_reward: Option<&'a RawValue>,
+        #[serde(borrow, default, deserialize_with = "present_raw_token")]
+        badge: Option<&'a RawValue>,
     }
     let chapter = raw_chapter(&text, chapter_index)?;
     let raw_node = chapter.nodes[node_index];
@@ -211,6 +249,26 @@ pub(super) fn edit_node_text_field(
         NodeTextField::Hint(_) => ("hint", node.hint),
         NodeTextField::Rewards(_) => ("rewards", node.rewards),
         NodeTextField::SeasonReward(_) => ("seasonReward", node.season_reward),
+        NodeTextField::BadgeText(_) => {
+            if let Some(raw_badge) = node.badge.filter(|token| token.get() != "null") {
+                #[derive(Deserialize)]
+                struct RawBadge<'a> {
+                    #[serde(borrow)]
+                    text: &'a RawValue,
+                }
+                let badge: RawBadge =
+                    serde_json::from_str(raw_badge.get()).map_err(|error| error.to_string())?;
+                ("badge", Some(badge.text))
+            } else {
+                let value = serde_json::to_string(new).map_err(|error| error.to_string())?;
+                let badge = format!(r#"{{"text":{value}}}"#);
+                let replacement = match node.badge {
+                    Some(token) => (token_range(&text, token), badge),
+                    None => insert_story_member(&text, raw_node, "badge", &badge)?,
+                };
+                return patch_story_text(text, vec![replacement]).map(Some);
+            }
+        }
     };
     if let Some(token) = token {
         let range = token_range(&text, token);

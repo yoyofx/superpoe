@@ -11,6 +11,8 @@ use std::{
 
 use crate::{bind, library, required_string};
 
+#[cfg(test)]
+mod badge_test;
 #[cfg(windows)]
 mod editor;
 #[cfg(windows)]
@@ -599,6 +601,7 @@ pub const NODE_DESCRIPTION_COMMAND: &str = "storyGuide.saveNodeDescription";
 pub const NODE_HINT_COMMAND: &str = "storyGuide.saveNodeHint";
 pub const NODE_REWARDS_COMMAND: &str = "storyGuide.saveNodeRewards";
 pub const NODE_SEASON_REWARD_COMMAND: &str = "storyGuide.saveNodeSeasonReward";
+pub const NODE_BADGE_TEXT_COMMAND: &str = "storyGuide.saveNodeBadgeText";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

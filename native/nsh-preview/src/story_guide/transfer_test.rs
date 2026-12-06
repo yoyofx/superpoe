@@ -68,6 +68,7 @@ impl Probe {
                 NODE_HINT_COMMAND,
                 NODE_REWARDS_COMMAND,
                 NODE_SEASON_REWARD_COMMAND,
+                NODE_BADGE_TEXT_COMMAND,
                 "fixture.storyImportResult",
             ])
             .collect();

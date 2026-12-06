@@ -219,15 +219,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeBadgeTextEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    badge_text: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct NodeAreaIdEdit {
     revision: String,
     chapter_id: String,
@@ -486,7 +477,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
 }
 
 enum NodeText<'a> {
-    BadgeText(&'a str),
     AreaId(&'a str),
     MapId(&'a str),
     CoverImage(Option<&'a str>),
@@ -537,10 +527,6 @@ fn edit_node_text(
     }
     let node = &chapter.nodes[node_index];
     let (old, new) = match replacement {
-        NodeText::BadgeText(value) => (
-            node.badge.as_ref().map_or("", |badge| badge.text.as_str()),
-            value,
-        ),
         NodeText::AreaId(value) => (
             node.area_id.as_deref().unwrap_or_default().trim(),
             value.trim(),
@@ -562,16 +548,9 @@ fn edit_node_text(
         #[serde(borrow)]
         map_id: &'a RawValue,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        badge: Option<&'a RawValue>,
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
         area_id: Option<&'a RawValue>,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
         cover_image: Option<&'a RawValue>,
-    }
-    #[derive(Deserialize)]
-    struct RawBadge<'a> {
-        #[serde(borrow)]
-        text: &'a RawValue,
     }
     let chapter = raw_chapter(&text, chapter_index)?;
     let raw_node = chapter.nodes[node_index];
@@ -585,14 +564,6 @@ fn edit_node_text(
         NodeText::AreaId(_) => (node.area_id, "areaId", value),
         NodeText::MapId(_) => (Some(node.map_id), "mapId", value),
         NodeText::CoverImage(_) => (node.cover_image, "coverImage", value),
-        NodeText::BadgeText(_) => match node.badge {
-            Some(raw) if raw.get() != "null" => {
-                let badge: RawBadge =
-                    serde_json::from_str(raw.get()).map_err(|error| error.to_string())?;
-                (Some(badge.text), "badge", value)
-            }
-            raw => (raw, "badge", format!(r#"{{"text":{value}}}"#)),
-        },
     };
     let replacement = match token {
         Some(token) => (token_range(&text, token), value),
@@ -1317,22 +1288,6 @@ pub fn register(
             &edit.revision,
             |text| edit_side_successor(text, &edit),
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let badge_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeBadgeText", move |args| {
-        let edit: NodeBadgeTextEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &badge_writer, &edit.revision, |text| {
-            edit_node_text(
-                text,
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                NodeText::BadgeText(&edit.badge_text),
-            )
-        })
     });
     let target = path.clone();
     let fallback = bundled.clone();
@@ -2610,12 +2565,12 @@ mod tests {
             1,
         );
         let update = |text: &str, badge: &str| {
-            edit_node_text(
+            edit_node_text_field(
                 text.into(),
                 &revision(text),
                 "one",
                 "only",
-                NodeText::BadgeText(badge),
+                NodeTextField::BadgeText(badge),
             )
         };
         assert_eq!(update(&original, "Old").unwrap(), None);
