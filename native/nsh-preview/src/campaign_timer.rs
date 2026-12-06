@@ -1,17 +1,69 @@
 //! Persistent campaign stopwatch. Only known story area IDs can advance a run.
-use crate::library;
+use crate::{bind, library};
+use nsh_engine::{HostCall, HostChannel};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     io,
-    path::PathBuf,
-    sync::OnceLock,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, OnceLock},
     time::{SystemTime, UNIX_EPOCH},
 };
 
 const MAX_STORE_BYTES: u64 = 4 * 1024 * 1024;
 const SEGMENTS: usize = 6; // Index zero records time before the first known chapter.
+pub const COMMANDS: [&str; 3] = [
+    "campaignTimer.read",
+    "campaignTimer.action",
+    "campaignTimer.completedRuns",
+];
+const STORE: &str = "campaign-timer-v1.json";
+
+#[cfg(test)]
+mod headless;
+
+pub struct Request(Action, HostCall);
+
+impl Request {
+    pub fn apply(self, timer: &Mutex<CampaignTimer>) {
+        let Self(action, call) = self;
+        let mut timer = timer.lock().unwrap_or_else(|error| error.into_inner());
+        let now = now_ms();
+        call.reply(timer.apply(action, now).map(|()| timer.snapshot(now)));
+    }
+
+    pub fn unavailable(self) {
+        self.1.reject("Campaign timer is unavailable");
+    }
+}
+
+pub fn register(
+    host: &HostChannel,
+    profile: &Path,
+    enqueue: impl Fn(Request) + Send + Sync + 'static,
+) -> Arc<Mutex<CampaignTimer>> {
+    let timer = Arc::new(Mutex::new(CampaignTimer::open(profile.join(STORE))));
+    let snapshot = timer.clone();
+    host.handle(COMMANDS[0], move |call| {
+        let timer = snapshot.lock().unwrap_or_else(|error| error.into_inner());
+        call.resolve(timer.snapshot(now_ms()));
+    });
+    host.handle(COMMANDS[1], move |mut call| {
+        let Ok(action) = serde_json::from_value(call.take_data()) else {
+            return call.reject("Invalid campaign timer action");
+        };
+        enqueue(Request(action, call));
+    });
+    let completed = timer.clone();
+    bind(host, COMMANDS[2], move |_| {
+        completed
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .completed_runs()
+    });
+    timer
+}
 
 pub fn now_ms() -> u64 {
     SystemTime::now()
@@ -74,6 +126,14 @@ impl Run {
             self.active_since = Some(now);
         }
     }
+}
+
+fn total_elapsed(elapsed: &[Option<u64>; SEGMENTS]) -> u64 {
+    elapsed
+        .iter()
+        .flatten()
+        .copied()
+        .fold(0, u64::saturating_add)
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -231,6 +291,15 @@ impl CampaignTimer {
         Ok(())
     }
 
+    pub fn completed_runs(&self) -> Result<Value, String> {
+        let store = self.store.as_ref().map_err(Clone::clone)?;
+        let runs: Vec<_> = store.completed.iter().enumerate().rev().map(|(index, run)| {
+            json!({ "id": index + 1, "status": "completed", "totalElapsedMs": total_elapsed(&run.elapsed),
+                "segments": &run.elapsed[1..] })
+        }).collect();
+        Ok(json!(runs))
+    }
+
     pub fn snapshot(&self, now: u64) -> Value {
         let Ok(store) = &self.store else {
             return json!({"phase":"unavailable", "error":self.store.as_ref().err(), "chapter":0, "seconds":0, "segments":[null,null,null,null,null]});
@@ -249,11 +318,7 @@ impl CampaignTimer {
             }
         });
         let elapsed = run.map_or([None; SEGMENTS], |run| run.elapsed_at(now));
-        let total = elapsed
-            .iter()
-            .flatten()
-            .copied()
-            .fold(0u64, u64::saturating_add);
+        let total = total_elapsed(&elapsed);
         json!({"phase":phase, "chapter":run.map_or(self.observed_chapter, |run| run.current), "seconds":total / 1000,
             "segments":elapsed[1..].iter().map(|value| value.map(|ms| ms / 1000)).collect::<Vec<_>>(), "error":self.warning})
     }
@@ -262,6 +327,31 @@ impl CampaignTimer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn completed_runs_keep_millisecond_splits_and_exclude_current_run() -> Result<(), String> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("campaign-timer-v1.json");
+        let mut timer = CampaignTimer::open(path.clone());
+        timer.apply(Action::Start, 1000)?;
+        timer.area_entered("G1_town", 1250);
+        timer.area_entered("G3_town", 2500);
+        timer.apply(Action::Complete, 2500)?;
+        timer.area_entered("G1_town", 3000);
+        timer.apply(Action::Start, 3000)?;
+        timer.apply(Action::Complete, 4001)?;
+        timer.apply(Action::Start, 5000)?;
+        timer.apply(Action::Pause, 5500)?;
+
+        assert_eq!(
+            CampaignTimer::open(path).completed_runs()?,
+            json!([
+                {"id": 2, "status": "completed", "totalElapsedMs": 1001, "segments": [1001, null, null, null, null]},
+                {"id": 1, "status": "completed", "totalElapsedMs": 1500, "segments": [1250, null, 0, null, null]}
+            ])
+        );
+        Ok(())
+    }
 
     #[test]
     fn chapters_are_known_ordered_and_time_recovers_from_disk()

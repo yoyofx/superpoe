@@ -569,10 +569,8 @@ function App() {
       </If>
       <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
         disabled={busy() || !!pending()} onPress={() => showTimer('map')} />
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Campaign timer', '故事开荒计时', '故事開荒計時', '캠페인 타이머')}
-          disabled={busy() || !!pending()} onPress={() => showTimer('campaign')} />
-      </If>
+      <Action label={t('Campaign timer', '故事开荒计时', '故事開荒計時', '캠페인 타이머')}
+        disabled={busy() || !!pending()} onPress={() => showTimer('campaign')} />
     </View>
     <If when={settingsOpen()}>
       <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>

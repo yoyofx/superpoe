@@ -12,7 +12,6 @@ mod backup;
 mod build_launch;
 #[cfg(windows)]
 mod campaign_history;
-#[cfg(windows)]
 mod campaign_timer;
 mod client_log;
 mod currency_market;
@@ -535,8 +534,6 @@ fn build_host(
     capabilities.host.extend([
         "report.image".into(),
         "clock.read".into(),
-        "campaignTimer.read".into(),
-        "campaignTimer.action".into(),
         "campaignHistory.read".into(),
         "campaignHistory.import".into(),
         "storyGuide.import".into(),
@@ -550,6 +547,9 @@ fn build_host(
     capabilities
         .host
         .extend(map_timer::COMMANDS.map(str::to_owned));
+    capabilities
+        .host
+        .extend(campaign_timer::COMMANDS.map(str::to_owned));
     #[cfg(target_os = "macos")]
     capabilities
         .host

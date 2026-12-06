@@ -5,7 +5,7 @@ use crate::{
     client_log::{self, POLL, Tail},
     story_guide::StoryLocation,
 };
-use nsh_engine::{HostCall, HostChannel};
+use nsh_engine::HostChannel;
 use serde_json::json;
 use std::{
     path::{Path, PathBuf},
@@ -15,7 +15,7 @@ use std::{
 
 enum Command {
     Select(PathBuf, mpsc::Sender<Result<(), String>>),
-    Campaign(campaign_timer::Action, HostCall),
+    Campaign(campaign_timer::Request),
     Stop,
 }
 
@@ -33,33 +33,13 @@ impl MapTimer {
     ) -> Self {
         let settings = data.join("map-timer.json");
         let state = bind_snapshot(host);
-        let campaign = Arc::new(Mutex::new(CampaignTimer::open(
-            data.join("campaign-timer-v1.json"),
-        )));
-        let campaign_snapshot = campaign.clone();
-        host.handle("campaignTimer.read", move |call| {
-            let timer = campaign_snapshot
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            call.resolve(timer.snapshot(campaign_timer::now_ms()));
-        });
-        let completed = campaign.clone();
-        bind(host, "campaignTimer.completedRuns", move |_| {
-            completed
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .completed_runs()
-        });
         let (commands, receiver) = mpsc::channel();
         let campaign_action = commands.clone();
-        host.handle("campaignTimer.action", move |mut call| {
-            let Ok(action) = serde_json::from_value(call.take_data()) else {
-                return call.reject("Invalid campaign timer action");
-            };
-            if let Err(mpsc::SendError(Command::Campaign(_, call))) =
-                campaign_action.send(Command::Campaign(action, call))
+        let campaign = campaign_timer::register(host, data, move |request| {
+            if let Err(mpsc::SendError(Command::Campaign(request))) =
+                campaign_action.send(Command::Campaign(request))
             {
-                call.reject("Campaign timer is unavailable");
+                request.unavailable();
             }
         });
         let select = commands.clone();
@@ -123,10 +103,8 @@ fn run(
         };
         let (selected, reply) = match command {
             Command::Stop => break,
-            Command::Campaign(action, call) => {
-                let mut timer = campaign.lock().unwrap_or_else(|error| error.into_inner());
-                let now = campaign_timer::now_ms();
-                call.reply(timer.apply(action, now).map(|()| timer.snapshot(now)));
+            Command::Campaign(request) => {
+                request.apply(&campaign);
                 continue;
             }
             Command::Select(selected, reply) => (selected, reply),

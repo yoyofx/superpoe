@@ -59,17 +59,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify map timer from Client.txt without AppKit windows
+      - name: Verify campaign timer chapters and cold resume without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_MAP_TIMER_EVIDENCE: ${{ runner.temp }}/nsh-macos-map-timer-verification.json
+          SUPERPOE_CAMPAIGN_TIMER_EVIDENCE: ${{ runner.temp }}/nsh-macos-campaign-timer-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            map_timer:: -- --nocapture
+            campaign_timer:: -- --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-map-timer-verification
-          path: ${{ runner.temp }}/nsh-macos-map-timer-verification.json
+          name: superpoe-nsh-preview-macos-campaign-timer-verification
+          path: ${{ runner.temp }}/nsh-macos-campaign-timer-verification.json
           if-no-files-found: error

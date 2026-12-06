@@ -1,7 +1,9 @@
-import { cleanup, effect, host, List, Scroll, signal, Text, View } from 'nsh'
+import { cleanup, computed, effect, host, List, Scroll, signal, Text, View, type ViewRef } from 'nsh'
 import { currentWindow, Window } from 'nsh/desktop'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
+
+declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
 function SystemClock(props: { t: Translate }) {
   const text = signal('--:--:--')
@@ -226,37 +228,107 @@ function CampaignTimer(props: { t: Translate; openHistory: () => void }) {
   </View>
 }
 
-interface ImportedRun {
+interface HistoryRun {
   id: number
   status: 'completed' | 'paused' | 'running'
   totalElapsedMs: number
   segments: Array<number | null>
 }
 
-function preciseElapsed(ms: number) {
+function preciseElapsed(ms: number | null | undefined) {
+  if (ms == null) return '—'
   return `${formatElapsed(Math.floor(ms / 1000))}.${String(ms % 1000).padStart(3, '0')}`
 }
 
+function splitComparison(elapsed: number | null | undefined, baseline: number | null | undefined) {
+  const delta = elapsed == null || baseline == null ? null : elapsed - baseline
+  const difference = delta == null ? '—' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + preciseElapsed(Math.abs(delta))
+  return `${preciseElapsed(elapsed)} / ${preciseElapsed(baseline)} / ${difference}`
+}
+
+type HistorySource = 'native' | 'imported'
+const HISTORY_PAGE_SIZE = 20
+
 function CampaignHistory(props: { t: Translate; back: () => void }) {
   const { t } = props
-  const runs = signal<ImportedRun[]>([])
+  const source = signal<HistorySource>('native')
+  const runs = signal<HistoryRun[]>([])
+  const page = signal(0)
+  const pageCount = computed(() => Math.ceil(runs().length / HISTORY_PAGE_SIZE))
+  const pageRuns = computed(() => {
+    const start = page() * HISTORY_PAGE_SIZE
+    return runs().slice(start, start + HISTORY_PAGE_SIZE)
+  })
   const selectedId = signal<number | null>(null)
+  const baselineId = signal<number | null>(null)
   const loading = signal(true)
   const confirming = signal(false)
+  const statsView = signal<'route' | 'chapters' | null>(null)
   const notice = signal('')
   const chapters = campaignChapters(t)
+  const completedRuns = computed(() => runs().filter(run => run.status === 'completed'))
+  const routeStats = computed(() => {
+    let count = 0
+    let sum = 0
+    let best: number | null = null
+    for (const run of completedRuns()) {
+      if (run.segments.length !== chapters.length || !run.segments.every(ms => ms != null && ms > 0)) continue
+      const elapsed = run.totalElapsedMs
+      best = best === null ? elapsed : Math.min(best, elapsed)
+      sum += elapsed
+      count++
+    }
+    return { count, best, average: count ? Math.round(sum / count) : null }
+  })
+  const chapterStats = computed(() => chapters.map((_, index) => {
+    let count = 0
+    let sum = 0
+    let best: number | null = null
+    let latest: number | null = null
+    let latestId = 0
+    for (const run of completedRuns()) {
+      const elapsed = run.segments[index]
+      if (elapsed == null || elapsed <= 0) continue
+      best = best === null ? elapsed : Math.min(best, elapsed)
+      sum += elapsed
+      count++
+      if (run.id > latestId) {
+        latestId = run.id
+        latest = elapsed
+      }
+    }
+    return { best, average: count ? Math.round(sum / count) : null, latest }
+  }))
   const selected = () => runs().find(run => run.id === selectedId())
+  const baseline = () => runs().find(run => run.id === baselineId())
+  const comparison = () => selected()?.status === 'completed' && selectedId() !== baselineId() ? baseline() : undefined
+  const runLabel = (id: number) => `${t('Run', '轮次', '輪次', '기록')} #${id}`
+  let runList: ViewRef | undefined
   let active = true
   cleanup(() => { active = false })
 
-  async function getHistory(importing: boolean) {
+  function goToPage(next: number) {
+    if (loading() || next < 0 || next >= pageCount()) return
+    page.set(next)
+    selectedId.set(pageRuns()[0]?.id ?? null)
+    runList?.scrollToIndex({ index: 0, animated: false })
+  }
+
+  async function getHistory(next: HistorySource, importing = false) {
+    loading.set(true)
+    notice.set('')
     try {
       const entries = importing
-        ? await host.call('campaignHistory.import', null, { timeout: 0 }) as ImportedRun[] | null
-        : await host.call('campaignHistory.read') as ImportedRun[]
+        ? await host.call('campaignHistory.import', null, { timeout: 0 }) as HistoryRun[] | null
+        : await host.call(next === 'native' ? 'campaignTimer.completedRuns' : 'campaignHistory.read') as HistoryRun[]
       if (!active || !entries) return
+      const resetScroll = !statsView() && runs().length > 0 && entries.length > 0
+      source.set(next)
+      page.set(0)
       runs.set(entries)
       selectedId.set(entries[0]?.id ?? null)
+      baselineId.set(null)
+      if (resetScroll) runList?.scrollToIndex({ index: 0, animated: false })
       if (importing) notice.set(t('Campaign history imported.', '开荒历史已导入。', '開荒歷史已匯入。', '캠페인 기록을 가져왔습니다.'))
     } catch (error) {
       if (active) notice.set(t('Campaign history: ', '开荒历史：', '開荒歷史：', '캠페인 기록: ') + (error instanceof Error ? error.message : String(error)))
@@ -264,14 +336,7 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
       if (active) loading.set(false)
     }
   }
-  void getHistory(false)
-
-  function importHistory() {
-    confirming.set(false)
-    loading.set(true)
-    notice.set('')
-    void getHistory(true)
-  }
+  void getHistory('native')
 
   function statusLabel() {
     switch (selected()?.status) {
@@ -285,27 +350,88 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
   return <View style={{ flex: 1, gap: 6, padding: 8, backgroundColor: '#101822' }}>
     <View style={row}>
       <Action label={t('Back to timer', '返回计时', '返回計時', '타이머로 돌아가기')} disabled={loading()} onPress={props.back} />
-      <Action label={t('Import campaign.sqlite…', '导入 campaign.sqlite…', '匯入 campaign.sqlite…', 'campaign.sqlite 가져오기…')}
-        disabled={loading() || confirming()} onPress={() => confirming.set(true)} />
+      <If when={__SUPERPOE_NSH_WINDOWS__}>
+        <Action label={t('Import campaign.sqlite…', '导入 campaign.sqlite…', '匯入 campaign.sqlite…', 'campaign.sqlite 가져오기…')}
+          disabled={loading() || confirming()} onPress={() => confirming.set(true)} />
+      </If>
     </View>
     <If when={notice()}><Caption value={notice()} /></If>
     <If when={confirming()} else={<>
-      <If when={!runs().length && !loading()}>
-        <Caption value={t('No imported campaign history.', '没有已导入的开荒历史。', '沒有已匯入的開荒歷史。', '가져온 캠페인 기록이 없습니다.')} />
+      <View style={row}>
+        <Action label={t('Completed runs', '本机已完成轮次', '本機已完成輪次', '완료한 기록')}
+          selected={source() === 'native'} disabled={loading()} onPress={() => { if (source() !== 'native') void getHistory('native') }} />
+        <If when={__SUPERPOE_NSH_WINDOWS__}>
+          <Action label={t('Imported history', '导入历史', '匯入歷史', '가져온 기록')}
+            selected={source() === 'imported'} disabled={loading()} onPress={() => { if (source() !== 'imported') void getHistory('imported') }} />
+        </If>
+        <Action label={t('Route stats', '全程统计', '全程統計', '전체 경로 통계')}
+          selected={statsView() === 'route'} disabled={loading()} onPress={() => statsView.set(statsView() === 'route' ? null : 'route')} />
+        <Action label={t('Chapter stats', '分章统计', '分章統計', '장별 통계')}
+          selected={statsView() === 'chapters'} disabled={loading()} onPress={() => statsView.set(statsView() === 'chapters' ? null : 'chapters')} />
+      </View>
+      <If when={statsView() === 'route' && !loading()}>
+        <View style={{ gap: 4 }}>
+          <Caption value={`${t('Full-route runs', '完整轮次', '完整輪次', '전체 경로 기록')}: ${routeStats().count}`} />
+          <Caption value={`${t('Best full route', '全程最佳', '全程最佳', '전체 경로 최고 기록')}: ${preciseElapsed(routeStats().best)}`} />
+          <Caption value={`${t('Average full route', '全程平均', '全程平均', '전체 경로 평균')}: ${preciseElapsed(routeStats().average)}`} />
+          <Caption value={t('Completed runs with a time in all five chapters.', '仅计入五段均有耗时的已完成轮次。', '僅計入五段均有耗時的已完成輪次。', '다섯 장의 기록이 모두 있는 완료 기록만 포함합니다.')} />
+        </View>
       </If>
-      <If when={runs().length > 0}>
+      <If when={statsView() === 'chapters' && !loading()}>
+        <Scroll style={{ flex: 1 }} contentStyle={{ gap: 4 }}>
+          <Caption value={t('Chapter: Best / Average / Latest', '章节：最佳／平均／最近', '章節：最佳／平均／最近', '장: 최고 / 평균 / 최근')} />
+          {chapters.map((name, index) => {
+            const values = () => chapterStats()[index]
+            return <Caption value={`${name()}: ${preciseElapsed(values().best)} / ${preciseElapsed(values().average)} / ${preciseElapsed(values().latest)}`} />
+          })}
+        </Scroll>
+      </If>
+      <If when={!statsView() && !runs().length && !loading()}>
+        <Caption value={source() === 'native'
+          ? t('No completed runs on this device.', '本机没有已完成的开荒轮次。', '本機沒有已完成的開荒輪次。', '이 기기에 완료한 기록이 없습니다.')
+          : t('No imported campaign history.', '没有已导入的开荒历史。', '沒有已匯入的開荒歷史。', '가져온 캠페인 기록이 없습니다.')} />
+      </If>
+      <If when={!statsView() && runs().length > 0}>
+        <If when={pageCount() > 1}>
+          <View style={row}>
+            <Action label={t('Previous page', '上一页', '上一頁', '이전 페이지')}
+              disabled={loading() || page() === 0} onPress={() => goToPage(page() - 1)} />
+            <Caption value={t('Page', '页码', '頁碼', '페이지') + `: ${page() + 1} / ${pageCount()}`} />
+            <Action label={t('Next page', '下一页', '下一頁', '다음 페이지')}
+              disabled={loading() || page() + 1 >= pageCount()} onPress={() => goToPage(page() + 1)} />
+          </View>
+        </If>
         <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}>
-          <List each={runs()} keyExtractor={(run: ImportedRun) => String(run.id)} estimatedItemSize={36} style={{ width: 106 }}>
-            {(run: () => ImportedRun) => <View style={{ paddingBottom: 4 }}>
-              <Action label={`${t('Run', '轮次', '輪次', '기록')} #${run().id}`} selected={run().id === selectedId()}
-                onPress={() => selectedId.set(run().id)} />
+          <List ref={list => { runList = list }} each={pageRuns()} keyExtractor={(run: HistoryRun) => String(run.id)} estimatedItemSize={36} style={{ width: 98 }}>
+            {(run: () => HistoryRun) => <View style={{ paddingBottom: 4 }}>
+              <Action label={runLabel(run().id)} selected={run().id === selectedId()}
+                disabled={loading()} onPress={() => selectedId.set(run().id)} />
             </View>}
           </List>
           <Scroll style={{ flex: 1, minWidth: 0 }} contentStyle={{ gap: 3 }}>
             <If when={selected()}>
               <Text style={{ fontSize: 16, color: '#f0f5ff', fontWeight: '700' }}>{statusLabel()}</Text>
-              <Caption value={`${t('Total', '总耗时', '總耗時', '전체 시간')}: ${preciseElapsed(selected()!.totalElapsedMs)}`} />
-              {chapters.map((name, index) => <Caption value={name() + ': ' + (selected()!.segments[index] == null ? '—' : preciseElapsed(selected()!.segments[index]!))} />)}
+              <If when={completedRuns().length > 1}>
+                <View style={row}>
+                  <Action label={t('Set baseline', '设为基准', '設為基準', '기준으로 설정')}
+                    disabled={loading() || selected()?.status !== 'completed' || selectedId() === baselineId()}
+                    onPress={() => baselineId.set(selectedId())} />
+                  <If when={baseline()}>
+                    <Action label={t('Clear baseline', '清除基准', '清除基準', '기준 지우기')}
+                      disabled={loading()} onPress={() => baselineId.set(null)} />
+                  </If>
+                </View>
+              </If>
+              <If when={baseline()}>
+                <Caption value={`${t('Baseline', '基准', '基準', '기준')}: ${runLabel(baseline()!.id)}`} />
+              </If>
+              <If when={comparison()}>
+                <Caption value={t('Selected / Baseline / Difference', '所选轮次 / 基准 / 差值', '所選輪次 / 基準 / 差值', '선택한 기록 / 기준 / 차이')} />
+              </If>
+              <Caption value={`${t('Total', '总耗时', '總耗時', '전체 시간')}: ${comparison()
+                ? splitComparison(selected()!.totalElapsedMs, comparison()!.totalElapsedMs) : preciseElapsed(selected()!.totalElapsedMs)}`} />
+              {chapters.map((name, index) => <Caption value={`${name()}: ${comparison()
+                ? splitComparison(selected()!.segments[index], comparison()!.segments[index]) : preciseElapsed(selected()!.segments[index])}`} />)}
             </If>
           </Scroll>
         </View>
@@ -313,7 +439,8 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
     </>}>
       <Caption value={t('Close Electron before selecting the database. This replaces the imported history.', '请先关闭 Electron。导入会替换已导入的历史。', '請先關閉 Electron。匯入會取代已匯入的歷史。', '먼저 Electron을 닫으세요. 가져온 기록을 교체합니다.')} />
       <View style={row}>
-        <Action label={t('Confirm history import', '确认导入开荒历史', '確認匯入開荒歷史', '캠페인 기록 가져오기 확인')} onPress={importHistory} />
+        <Action label={t('Confirm history import', '确认导入开荒历史', '確認匯入開荒歷史', '캠페인 기록 가져오기 확인')}
+          onPress={() => { confirming.set(false); void getHistory('imported', true) }} />
         <Action label={t('Cancel', '取消', '取消', '취소')} onPress={() => confirming.set(false)} />
       </View>
     </If>
