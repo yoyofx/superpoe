@@ -59,18 +59,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story node description save and cold read without AppKit windows
+      - name: Verify story node hint save and cold read without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
           SUPERPOE_STORY_REPLAY_RESOURCES: ${{ github.workspace }}
-          SUPERPOE_STORY_DESCRIPTION_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-description-verification.json
+          SUPERPOE_STORY_HINT_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-hint-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --ignored --exact story_guide::description_test::saves_only_the_selected_story_description_and_rejects_stale_revision --nocapture
+            -- --ignored --exact story_guide::hint_test::saves_only_the_selected_story_hint_and_rejects_stale_revision --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-description-verification
-          path: ${{ runner.temp }}/nsh-macos-story-description-verification.json
+          name: superpoe-nsh-preview-macos-story-hint-verification
+          path: ${{ runner.temp }}/nsh-macos-story-hint-verification.json
           if-no-files-found: error

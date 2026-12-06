@@ -23,6 +23,8 @@ mod export_test;
 #[cfg(test)]
 mod follow_test;
 #[cfg(test)]
+mod hint_test;
+#[cfg(test)]
 mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
@@ -385,6 +387,28 @@ fn token_range(text: &str, token: &RawValue) -> Range<usize> {
     start..start + token.len()
 }
 
+fn present_raw_token<'de, D>(deserializer: D) -> Result<Option<&'de RawValue>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    // A present null needs to be replaced in place, just like a present string.
+    <&RawValue>::deserialize(deserializer).map(Some)
+}
+
+fn insert_story_member(
+    text: &str,
+    object: &RawValue,
+    field: &str,
+    value: &str,
+) -> Result<(Range<usize>, String), String> {
+    let contents = object
+        .get()
+        .strip_suffix('}')
+        .ok_or("Story entry is not an object")?;
+    let end = token_range(text, object).start + contents.trim_end().len();
+    Ok((end..end, format!(r#", "{field}":{value}"#)))
+}
+
 fn patch_story_text(
     mut text: String,
     mut replacements: Vec<(Range<usize>, String)>,
@@ -568,6 +592,7 @@ pub const EXPORT_COMMAND: &str = "storyGuide.export";
 pub const POSITION_COMMAND: &str = "storyGuide.saveNodePosition";
 pub const NODE_TITLE_COMMAND: &str = "storyGuide.saveNodeTitle";
 pub const NODE_DESCRIPTION_COMMAND: &str = "storyGuide.saveNodeDescription";
+pub const NODE_HINT_COMMAND: &str = "storyGuide.saveNodeHint";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

@@ -1734,8 +1734,6 @@ export function StoryGuidePage(props: {
               disabled={locked() || confirming() || editing()} onPress={startCoverEdit} />
             <Action label={t('Edit step image…', '编辑步骤图片…', '編輯步驟圖片…', '단계 이미지 편집…')}
               disabled={locked() || confirming() || editing() || !steps().length} onPress={startStepImageEdit} />
-            <Action label={t('Edit route hint…', '编辑路线提示…', '編輯路線提示…', '경로 힌트 편집…')}
-              disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('hint')} />
             <Action label={t('Edit reward text…', '编辑奖励文本…', '編輯獎勵文字…', '보상 문구 편집…')}
               disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('rewards')} />
             <Action label={t('Edit season reward…', '编辑赛季奖励…', '編輯賽季獎勵…', '시즌 보상 편집…')}
@@ -1764,6 +1762,8 @@ export function StoryGuidePage(props: {
             disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('title')} />
           <Action label={t('Edit guide text…', '编辑攻略正文…', '編輯攻略正文…', '공략 본문 편집…')}
             disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('description')} />
+          <Action label={t('Edit route hint…', '编辑路线提示…', '編輯路線提示…', '경로 힌트 편집…')}
+            disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('hint')} />
         </If>
         <If when={draft()} else={<Action label={t('Edit node position', '编辑节点坐标', '編輯節點座標', '노드 위치 편집')}
           disabled={locked() || confirming() || editing() || !node() || !mapImage()} onPress={editPosition} />}>

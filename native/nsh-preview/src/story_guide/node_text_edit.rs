@@ -18,9 +18,19 @@ struct NodeDescriptionEdit {
     description: String,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NodeHintEdit {
+    revision: String,
+    chapter_id: String,
+    node_id: String,
+    hint: String,
+}
+
 pub(super) enum NodeTextField<'a> {
     Title(&'a str),
     Description(&'a str),
+    Hint(&'a str),
 }
 
 pub(super) fn register(
@@ -51,16 +61,37 @@ pub(super) fn register(
             },
         )
     });
+    let description_target = target.clone();
+    let description_fallback = fallback.clone();
+    let description_writer = writer.clone();
     bind(host, NODE_DESCRIPTION_COMMAND, move |args| {
         let edit: NodeDescriptionEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &description_target,
+            &description_fallback,
+            &description_writer,
+            &edit.revision,
+            |text| {
+                edit_node_text_field(
+                    text,
+                    &edit.revision,
+                    &edit.chapter_id,
+                    &edit.node_id,
+                    NodeTextField::Description(&edit.description),
+                )
+            },
+        )
+    });
+    bind(host, NODE_HINT_COMMAND, move |args| {
+        let edit: NodeHintEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
             edit_node_text_field(
                 text,
                 &edit.revision,
                 &edit.chapter_id,
                 &edit.node_id,
-                NodeTextField::Description(&edit.description),
+                NodeTextField::Hint(&edit.hint),
             )
         })
     });
@@ -82,6 +113,7 @@ pub(super) fn edit_node_text_field(
     let (old, new) = match field {
         NodeTextField::Title(title) => (node.title.as_str(), title),
         NodeTextField::Description(description) => (node.description.as_str(), description),
+        NodeTextField::Hint(hint) => (node.hint.as_deref().unwrap_or_default(), hint),
     };
     if old == new {
         return Ok(None);
@@ -94,14 +126,22 @@ pub(super) fn edit_node_text_field(
         title: &'a RawValue,
         #[serde(borrow)]
         description: &'a RawValue,
+        #[serde(borrow, default, deserialize_with = "present_raw_token")]
+        hint: Option<&'a RawValue>,
     }
     let chapter = raw_chapter(&text, chapter_index)?;
-    let node: RawText =
-        serde_json::from_str(chapter.nodes[node_index].get()).map_err(|error| error.to_string())?;
+    let raw_node = chapter.nodes[node_index];
+    let node: RawText = serde_json::from_str(raw_node.get()).map_err(|error| error.to_string())?;
     let token = match field {
-        NodeTextField::Title(_) => node.title,
-        NodeTextField::Description(_) => node.description,
+        NodeTextField::Title(_) => Some(node.title),
+        NodeTextField::Description(_) => Some(node.description),
+        NodeTextField::Hint(_) => node.hint,
     };
-    let range = token_range(&text, token);
-    replace_story_string(text, range, new)
+    if let Some(token) = token {
+        let range = token_range(&text, token);
+        return replace_story_string(text, range, new);
+    }
+    let value = serde_json::to_string(new).map_err(|error| error.to_string())?;
+    let replacement = insert_story_member(&text, raw_node, "hint", &value)?;
+    patch_story_text(text, vec![replacement]).map(Some)
 }

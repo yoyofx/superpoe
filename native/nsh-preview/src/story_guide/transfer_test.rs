@@ -65,6 +65,7 @@ impl Probe {
                 POSITION_COMMAND,
                 NODE_TITLE_COMMAND,
                 NODE_DESCRIPTION_COMMAND,
+                NODE_HINT_COMMAND,
                 "fixture.storyImportResult",
             ])
             .collect();

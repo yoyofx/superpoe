@@ -219,15 +219,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeHintEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    hint: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct NodeRewardsEdit {
     revision: String,
     chapter_id: String,
@@ -513,35 +504,12 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
 }
 
 enum NodeText<'a> {
-    Hint(&'a str),
     Rewards(&'a str),
     SeasonReward(&'a str),
     BadgeText(&'a str),
     AreaId(&'a str),
     MapId(&'a str),
     CoverImage(Option<&'a str>),
-}
-
-fn present_raw_token<'de, D>(deserializer: D) -> Result<Option<&'de RawValue>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    // A present null needs to be replaced in place, just like a present string.
-    <&RawValue>::deserialize(deserializer).map(Some)
-}
-
-fn insert_story_member(
-    text: &str,
-    object: &RawValue,
-    field: &str,
-    value: &str,
-) -> Result<(Range<usize>, String), String> {
-    let contents = object
-        .get()
-        .strip_suffix('}')
-        .ok_or("Story entry is not an object")?;
-    let end = token_range(text, object).start + contents.trim_end().len();
-    Ok((end..end, format!(r#", "{field}":{value}"#)))
 }
 
 fn append_story_array_member(
@@ -589,7 +557,6 @@ fn edit_node_text(
     }
     let node = &chapter.nodes[node_index];
     let (old, new) = match replacement {
-        NodeText::Hint(value) => (node.hint.as_deref().unwrap_or_default(), value),
         NodeText::Rewards(value) => (node.rewards.as_deref().unwrap_or_default(), value),
         NodeText::SeasonReward(value) => (node.season_reward.as_deref().unwrap_or_default(), value),
         NodeText::BadgeText(value) => (
@@ -617,8 +584,6 @@ fn edit_node_text(
         #[serde(borrow)]
         map_id: &'a RawValue,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        hint: Option<&'a RawValue>,
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
         rewards: Option<&'a RawValue>,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
         season_reward: Option<&'a RawValue>,
@@ -643,7 +608,6 @@ fn edit_node_text(
         serde_json::to_string(new).map_err(|error| error.to_string())?
     };
     let (token, field, value) = match replacement {
-        NodeText::Hint(_) => (node.hint, "hint", value),
         NodeText::Rewards(_) => (node.rewards, "rewards", value),
         NodeText::SeasonReward(_) => (node.season_reward, "seasonReward", value),
         NodeText::AreaId(_) => (node.area_id, "areaId", value),
@@ -1381,21 +1345,6 @@ pub fn register(
             &edit.revision,
             |text| edit_side_successor(text, &edit),
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let hint_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeHint", move |args| {
-        let edit: NodeHintEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &hint_writer, &edit.revision, |text| {
-            edit_node_text(
-                text,
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                NodeText::Hint(&edit.hint),
-            )
-        })
     });
     let target = path.clone();
     let fallback = bundled.clone();
@@ -2622,12 +2571,12 @@ mod tests {
     fn hint_edit_replaces_or_adds_only_the_optional_hint() {
         let original = LEGACY_LIBRARY;
         let update = |text: &str, hint: &str| {
-            edit_node_text(
+            edit_node_text_field(
                 text.into(),
                 &revision(text),
                 "one",
                 "only",
-                NodeText::Hint(hint),
+                NodeTextField::Hint(hint),
             )
         };
         let hint = "Follow the \"river\".\n沿河前进。";
