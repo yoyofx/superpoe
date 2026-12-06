@@ -43,9 +43,13 @@ impl Probe {
             Arc::clone(&writer),
             move || Ok(selected.lock().unwrap().take()),
         );
-        export::register_with_picker(&host, user, bundled, writer, move || {
-            Ok(destination.lock().unwrap().take())
-        });
+        export::register_with_picker(
+            &host,
+            user.clone(),
+            bundled.clone(),
+            writer.clone(),
+            move || Ok(destination.lock().unwrap().take()),
+        );
         position_edit::register(&host, user, bundled, writer);
         let (sender, results) = mpsc::channel();
         host.handle("fixture.storyImportResult", move |mut call| {
