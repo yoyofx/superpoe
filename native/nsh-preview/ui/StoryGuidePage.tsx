@@ -1872,10 +1872,8 @@ export function StoryGuidePage(props: {
             </View>)}
             <View style={row}>
               <Caption value={t('Guide images', '攻略图片', '攻略圖片', '공략 이미지')} />
-              <If when={__SUPERPOE_NSH_WINDOWS__}>
-                <Action label={t('Add guide image…', '添加攻略图片…', '新增攻略圖片…', '공략 이미지 추가…')}
-                  disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(null)} />
-              </If>
+              <Action label={t('Add guide image…', '添加攻略图片…', '新增攻略圖片…', '공략 이미지 추가…')}
+                disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(null)} />
             </View>
             {guideImages().map(({ index, hasImage, label, caption }) => <View style={{ gap: 4 }}>
               <View style={row}>

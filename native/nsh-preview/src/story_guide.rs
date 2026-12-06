@@ -31,6 +31,8 @@ mod export_test;
 #[cfg(test)]
 mod follow_test;
 #[cfg(test)]
+mod guide_image_add_test;
+#[cfg(test)]
 mod hint_test;
 mod image_edit;
 #[cfg(test)]
@@ -709,6 +711,7 @@ pub const STEP_BODY_COMMAND: &str = "storyGuide.saveStepBody";
 pub const STEP_IMAGE_COMMAND: &str = "storyGuide.saveStepImage";
 pub const STEP_ADD_COMMAND: &str = "storyGuide.addStep";
 pub const STEP_DELETE_COMMAND: &str = "storyGuide.deleteStep";
+pub const GUIDE_IMAGE_ADD_COMMAND: &str = "storyGuide.addGuideImage";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

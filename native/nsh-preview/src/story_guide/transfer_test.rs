@@ -100,6 +100,7 @@ impl Probe {
                 STEP_IMAGE_COMMAND,
                 STEP_ADD_COMMAND,
                 STEP_DELETE_COMMAND,
+                GUIDE_IMAGE_ADD_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

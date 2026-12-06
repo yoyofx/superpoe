@@ -1,6 +1,9 @@
 use super::image_edit::validate_story_image;
 #[cfg(test)]
-use super::image_edit::{StepImageEdit, edit_node_cover, edit_step_image, read_story_image};
+use super::image_edit::{
+    GuideImageAddition, StepImageEdit, add_guide_image, edit_node_cover, edit_step_image,
+    read_story_image,
+};
 use super::*;
 #[cfg(test)]
 use super::{
@@ -427,41 +430,6 @@ struct GuideImageReplacement {
     node_id: String,
     image_index: usize,
     image: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct GuideImageAddition {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    image: String,
-}
-
-fn add_guide_image(text: String, edit: &GuideImageAddition) -> Result<(String, usize), String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    let index = story.chapters[chapter_index].nodes[node_index].images.len();
-    drop(story);
-    validate_story_image(&edit.image)?;
-
-    #[derive(Deserialize)]
-    struct RawNode<'a> {
-        #[serde(borrow)]
-        images: Option<&'a RawValue>,
-    }
-    #[derive(Serialize)]
-    struct NewGuideImage<'a> {
-        url: &'a str,
-    }
-    let chapter = raw_chapter(&text, chapter_index)?;
-    let node = chapter.nodes[node_index];
-    let raw: RawNode<'_> = serde_json::from_str(node.get()).map_err(|error| error.to_string())?;
-    let entry = serde_json::to_string(&NewGuideImage { url: &edit.image })
-        .map_err(|error| error.to_string())?;
-    let replacement = append_story_array_member(&text, node, raw.images, "images", &entry)?;
-    let updated = patch_story_text(text, vec![replacement])?;
-    Ok((updated, index))
 }
 
 fn raw_guide_images(
@@ -891,26 +859,6 @@ pub fn register(
             &edit.revision,
             |text| edit_guide_image_caption(text, &edit),
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let guide_add_writer = writer.clone();
-    bind(host, "storyGuide.addGuideImage", move |args| {
-        let edit: GuideImageAddition =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        let mut index = 0;
-        let revision = persist_edit(
-            &target,
-            &fallback,
-            &guide_add_writer,
-            &edit.revision,
-            |text| {
-                let (updated, added_index) = add_guide_image(text, &edit)?;
-                index = added_index;
-                Ok(Some(updated))
-            },
-        )?;
-        Ok(json!({"revision": revision, "imageIndex": index}))
     });
     let target = path.clone();
     let fallback = bundled.clone();

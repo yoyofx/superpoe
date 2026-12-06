@@ -53,12 +53,30 @@ pub(super) fn register_edits(
             },
         )
     });
+    let step_target = target.clone();
+    let step_fallback = fallback.clone();
+    let step_writer = writer.clone();
     bind(host, STEP_IMAGE_COMMAND, move |args| {
         let edit: StepImageEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-            edit_step_image(text, &edit)
-        })
+        persist_edit(
+            &step_target,
+            &step_fallback,
+            &step_writer,
+            &edit.revision,
+            |text| edit_step_image(text, &edit),
+        )
+    });
+    bind(host, GUIDE_IMAGE_ADD_COMMAND, move |args| {
+        let edit: GuideImageAddition =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        let mut index = 0;
+        let revision = persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
+            let (updated, added_index) = add_guide_image(text, &edit)?;
+            index = added_index;
+            Ok(Some(updated))
+        })?;
+        Ok(json!({"revision": revision, "imageIndex": index}))
     });
 }
 
@@ -198,4 +216,42 @@ pub(super) fn edit_step_image(
         None => insert_story_member(&text, raw_step, "image", &image)?,
     };
     patch_story_text(text, vec![replacement]).map(Some)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct GuideImageAddition {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) node_id: String,
+    pub(super) image: String,
+}
+
+pub(super) fn add_guide_image(
+    text: String,
+    edit: &GuideImageAddition,
+) -> Result<(String, usize), String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
+    let index = story.chapters[chapter_index].nodes[node_index].images.len();
+    drop(story);
+    validate_story_image(&edit.image)?;
+
+    #[derive(Deserialize)]
+    struct RawNode<'a> {
+        #[serde(borrow)]
+        images: Option<&'a RawValue>,
+    }
+    #[derive(Serialize)]
+    struct NewGuideImage<'a> {
+        url: &'a str,
+    }
+    let chapter = raw_chapter(&text, chapter_index)?;
+    let node = chapter.nodes[node_index];
+    let raw: RawNode<'_> = serde_json::from_str(node.get()).map_err(|error| error.to_string())?;
+    let entry = serde_json::to_string(&NewGuideImage { url: &edit.image })
+        .map_err(|error| error.to_string())?;
+    let replacement = append_story_array_member(&text, node, raw.images, "images", &entry)?;
+    let updated = patch_story_text(text, vec![replacement])?;
+    Ok((updated, index))
 }
