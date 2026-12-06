@@ -33,6 +33,8 @@ mod follow_test;
 #[cfg(test)]
 mod guide_image_add_test;
 #[cfg(test)]
+mod guide_image_replace_test;
+#[cfg(test)]
 mod hint_test;
 mod image_edit;
 #[cfg(test)]
@@ -441,6 +443,22 @@ fn raw_story_step(
         .ok_or_else(|| "Story step not found in this node".into())
 }
 
+fn raw_guide_images(
+    text: &str,
+    chapter_index: usize,
+    node_index: usize,
+) -> Result<Vec<&RawValue>, String> {
+    #[derive(Deserialize)]
+    struct RawImages<'a> {
+        #[serde(borrow, default)]
+        images: Vec<&'a RawValue>,
+    }
+    let chapter = raw_chapter(text, chapter_index)?;
+    let raw: RawImages<'_> =
+        serde_json::from_str(chapter.nodes[node_index].get()).map_err(|error| error.to_string())?;
+    Ok(raw.images)
+}
+
 fn token_range(text: &str, token: &RawValue) -> Range<usize> {
     let token = token.get();
     let start = token.as_ptr() as usize - text.as_ptr() as usize;
@@ -712,6 +730,7 @@ pub const STEP_IMAGE_COMMAND: &str = "storyGuide.saveStepImage";
 pub const STEP_ADD_COMMAND: &str = "storyGuide.addStep";
 pub const STEP_DELETE_COMMAND: &str = "storyGuide.deleteStep";
 pub const GUIDE_IMAGE_ADD_COMMAND: &str = "storyGuide.addGuideImage";
+pub const GUIDE_IMAGE_REPLACE_COMMAND: &str = "storyGuide.replaceGuideImage";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

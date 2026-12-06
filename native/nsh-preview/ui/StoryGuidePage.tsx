@@ -1883,9 +1883,9 @@ export function StoryGuidePage(props: {
                     : t('View guide image: ', '查看攻略图片：', '查看攻略圖片：', '공략 이미지 보기: ')) + label}
                     disabled={locked() || confirming() || editing()} onPress={() => toggleListedImage('guide', index)} />
                 </If>
+                <Action label={t('Replace guide image: ', '替换攻略图片：', '替換攻略圖片：', '공략 이미지 교체: ') + label}
+                  disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(index)} />
                 <If when={__SUPERPOE_NSH_WINDOWS__}>
-                  <Action label={t('Replace guide image: ', '替换攻略图片：', '替換攻略圖片：', '공략 이미지 교체: ') + label}
-                    disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(index)} />
                   <Action label={t('Edit image caption: ', '编辑图片说明：', '編輯圖片說明：', '이미지 설명 편집: ') + label}
                     disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('caption', index)} />
                   <Action label={t('Delete guide image: ', '删除攻略图片：', '刪除攻略圖片：', '공략 이미지 삭제: ') + label}
