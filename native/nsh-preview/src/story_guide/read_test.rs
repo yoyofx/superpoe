@@ -3,7 +3,7 @@ use nsh_core::{ApproxTextEngine, MountBatch, access::Capabilities};
 use nsh_engine::{Bundle, Engine, EngineConfig, MountSink};
 use std::{fs, sync::mpsc, time::Duration};
 
-struct NoWindows;
+pub(super) struct NoWindows;
 
 impl MountSink for NoWindows {
     fn submit(&self, _: MountBatch) {}

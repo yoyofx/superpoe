@@ -112,7 +112,7 @@ export function ChooseClientLog(props: { t: Translate; locked?: boolean; command
   const choosing = signal(false)
   const error = signal('')
   async function chooseLog() {
-    if (choosing()) return
+    if (choosing() || props.locked) return
     choosing.set(true)
     error.set('')
     try {
@@ -126,7 +126,7 @@ export function ChooseClientLog(props: { t: Translate; locked?: boolean; command
 
   return <View style={{ alignItems: 'center' }}>
     <Action label={t('Choose Client.txt…', '选择 Client.txt…', '選擇 Client.txt…', 'Client.txt 선택…')}
-      disabled={choosing()} onPress={() => void chooseLog()} />
+      disabled={choosing() || !!props.locked} onPress={() => void chooseLog()} />
     <If when={error()}><Caption value={error()} /></If>
   </View>
 }
