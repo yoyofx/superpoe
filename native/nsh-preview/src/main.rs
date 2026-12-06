@@ -543,6 +543,7 @@ fn build_host(
         story_guide::GUIDE_IMAGE_ADD_COMMAND.into(),
         story_guide::GUIDE_IMAGE_REPLACE_COMMAND.into(),
         story_guide::GUIDE_IMAGE_CAPTION_COMMAND.into(),
+        story_guide::GUIDE_IMAGE_DELETE_COMMAND.into(),
     ]);
     capabilities
         .host

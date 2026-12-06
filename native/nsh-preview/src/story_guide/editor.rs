@@ -1,9 +1,9 @@
 use super::image_edit::validate_story_image;
 #[cfg(test)]
 use super::image_edit::{
-    GuideImageAddition, GuideImageCaptionEdit, GuideImageReplacement, StepImageEdit,
-    add_guide_image, edit_guide_image_caption, edit_node_cover, edit_step_image, read_story_image,
-    replace_guide_image,
+    GuideImageAddition, GuideImageCaptionEdit, GuideImageDeletion, GuideImageReplacement,
+    StepImageEdit, add_guide_image, delete_guide_image, edit_guide_image_caption, edit_node_cover,
+    edit_step_image, read_story_image, replace_guide_image,
 };
 use super::*;
 #[cfg(test)]
@@ -545,25 +545,6 @@ enum NodeDeletion {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct GuideImageDeletion {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    image_index: usize,
-}
-
-fn delete_guide_image(text: String, edit: &GuideImageDeletion) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    drop(story);
-
-    let images = raw_guide_images(&text, chapter_index, node_index)?;
-    let replacements = remove_story_array_item(&text, &images, edit.image_index)?;
-    patch_story_text(text, replacements).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct MapDeletion {
     revision: String,
     chapter_id: String,
@@ -734,20 +715,6 @@ pub fn register(
             &map_image_writer,
             &edit.revision,
             |text| edit_map_image(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let guide_delete_writer = writer.clone();
-    bind(host, "storyGuide.deleteGuideImage", move |args| {
-        let edit: GuideImageDeletion =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &guide_delete_writer,
-            &edit.revision,
-            |text| delete_guide_image(text, &edit),
         )
     });
     let target = path.clone();

@@ -101,6 +101,20 @@ pub(super) fn register_edits(
             |text| edit_guide_image_caption(text, &edit),
         )
     });
+    let delete_target = target.clone();
+    let delete_fallback = fallback.clone();
+    let guide_delete_writer = writer.clone();
+    bind(host, GUIDE_IMAGE_DELETE_COMMAND, move |args| {
+        let edit: GuideImageDeletion =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &delete_target,
+            &delete_fallback,
+            &guide_delete_writer,
+            &edit.revision,
+            |text| delete_guide_image(text, &edit),
+        )
+    });
     bind(host, GUIDE_IMAGE_REPLACE_COMMAND, move |args| {
         let edit: GuideImageReplacement =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
@@ -365,4 +379,26 @@ pub(super) fn edit_guide_image_caption(
     let value = serde_json::to_string(&edit.caption).map_err(|error| error.to_string())?;
     let replacement = insert_story_member(&text, image, "caption", &value)?;
     patch_story_text(text, vec![replacement]).map(Some)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct GuideImageDeletion {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) node_id: String,
+    pub(super) image_index: usize,
+}
+
+pub(super) fn delete_guide_image(
+    text: String,
+    edit: &GuideImageDeletion,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
+    drop(story);
+
+    let images = raw_guide_images(&text, chapter_index, node_index)?;
+    let replacements = remove_story_array_item(&text, &images, edit.image_index)?;
+    patch_story_text(text, replacements).map(Some)
 }

@@ -103,6 +103,7 @@ impl Probe {
                 GUIDE_IMAGE_ADD_COMMAND,
                 GUIDE_IMAGE_REPLACE_COMMAND,
                 GUIDE_IMAGE_CAPTION_COMMAND,
+                GUIDE_IMAGE_DELETE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
