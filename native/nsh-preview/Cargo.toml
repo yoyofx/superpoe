@@ -8,7 +8,7 @@ publish = false
 [features]
 default = ["tree", "market"]
 tree = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2"]
-market = ["dep:webview2-com", "dep:dispatch2", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript", "dep:sha2", "dep:base64", "dep:flate2", "dep:chrono"]
+market = ["dep:webview2-com", "dep:dispatch2", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript", "dep:sha2", "dep:flate2", "dep:chrono"]
 
 [dependencies]
 nsh-core = "=0.7.2"
@@ -19,13 +19,14 @@ serde_json = { version = "1", features = ["raw_value"] }
 tempfile = "3"
 log = "0.4"
 png = "0.18"
+imagesize = "0.15"
 serde = { version = "1", features = ["derive"] }
 url = "2"
 percent-encoding = "2"
 html5ever = "0.27"
 markup5ever_rcdom = "0.3"
 sha2 = { version = "0.10", optional = true }
-base64 = { version = "0.22", optional = true }
+base64 = "0.22"
 flate2 = { version = "1", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["std"], optional = true }
 

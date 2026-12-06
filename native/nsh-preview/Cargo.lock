@@ -4053,6 +4053,7 @@ dependencies = [
  "dispatch2",
  "flate2",
  "html5ever",
+ "imagesize",
  "libc",
  "log",
  "markup5ever_rcdom",

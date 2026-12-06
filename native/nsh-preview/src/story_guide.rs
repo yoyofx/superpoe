@@ -15,6 +15,8 @@ use crate::{bind, library, required_string};
 mod area_test;
 #[cfg(test)]
 mod badge_test;
+#[cfg(test)]
+mod cover_test;
 #[cfg(windows)]
 mod editor;
 #[cfg(test)]
@@ -30,6 +32,7 @@ mod export_test;
 mod follow_test;
 #[cfg(test)]
 mod hint_test;
+mod image_edit;
 #[cfg(test)]
 mod import_test;
 #[cfg(any(target_os = "macos", test))]
@@ -614,6 +617,8 @@ pub const NODE_BADGE_TEXT_COMMAND: &str = "storyGuide.saveNodeBadgeText";
 pub const NODE_NAMES_COMMAND: &str = "storyGuide.saveNodeNames";
 pub const NODE_AREA_ID_COMMAND: &str = "storyGuide.saveNodeAreaId";
 pub const NODE_MAP_COMMAND: &str = "storyGuide.saveNodeMap";
+pub const PICK_IMAGE_COMMAND: &str = "storyGuide.pickImage";
+pub const NODE_COVER_COMMAND: &str = "storyGuide.saveNodeCover";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -664,7 +669,14 @@ fn register_library_commands(
         path.to_path_buf(),
         bundled.to_path_buf(),
         writer.clone(),
-        dialog,
+        dialog.clone(),
+    );
+    image_edit::register_picker(host, dialog);
+    image_edit::register_cover(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
     );
     position_edit::register(
         host,

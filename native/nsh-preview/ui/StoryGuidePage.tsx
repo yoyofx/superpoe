@@ -1723,8 +1723,6 @@ export function StoryGuidePage(props: {
           <If when={node()}>
             <Action label={t('Copy as side node…', '复制为支线节点…', '複製為支線節點…', '분기 노드로 복사…')}
               disabled={locked() || confirming() || editing()} onPress={startSideNodeCopy} />
-            <Action label={t('Edit node cover…', '编辑节点封面…', '編輯節點封面…', '노드 표지 편집…')}
-              disabled={locked() || confirming() || editing()} onPress={startCoverEdit} />
             <Action label={t('Edit step image…', '编辑步骤图片…', '編輯步驟圖片…', '단계 이미지 편집…')}
               disabled={locked() || confirming() || editing() || !steps().length} onPress={startStepImageEdit} />
             <If when={onMainRoute()} else={<>
@@ -1754,6 +1752,8 @@ export function StoryGuidePage(props: {
           <Action label={t('Change node map…', '更换所属地图…', '更換所屬地圖…', '노드 지도 변경…')}
             disabled={locked() || confirming() || editing() || (chapter()?.maps.length ?? 0) < 2}
             onPress={() => startNodeTextEdit('mapId')} />
+          <Action label={t('Edit node cover…', '编辑节点封面…', '編輯節點封面…', '노드 표지 편집…')}
+            disabled={locked() || confirming() || editing()} onPress={startCoverEdit} />
           <Action label={t('Edit guide text…', '编辑攻略正文…', '編輯攻略正文…', '공략 본문 편집…')}
             disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('description')} />
           <Action label={t('Edit route hint…', '编辑路线提示…', '編輯路線提示…', '경로 힌트 편집…')}

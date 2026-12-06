@@ -1,3 +1,6 @@
+use super::image_edit::validate_story_image;
+#[cfg(test)]
+use super::image_edit::{edit_node_cover, read_story_image};
 use super::*;
 #[cfg(test)]
 use super::{
@@ -8,44 +11,12 @@ use super::{
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
 };
+#[cfg(test)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use imagesize::{Compression, ImageType};
 use serde_json::value::{RawValue, to_raw_value};
-use std::{collections::BTreeMap, fs::File, io::Read, ops::Range};
-
-fn story_image_mime(bytes: &[u8]) -> Result<&'static str, String> {
-    let mime = match imagesize::image_type(bytes) {
-        Ok(ImageType::Png) => "image/png",
-        Ok(ImageType::Jpeg) => "image/jpeg",
-        Ok(ImageType::Webp) => "image/webp",
-        Ok(ImageType::Gif) => "image/gif",
-        Ok(ImageType::Heif(Compression::Av1)) => "image/avif",
-        _ => return Err("Choose a PNG, JPEG, WebP, GIF or AVIF image.".into()),
-    };
-    let size = imagesize::blob_size(bytes).map_err(|_| "Could not read the image dimensions.")?;
-    if size.width == 0 || size.height == 0 {
-        return Err("Invalid image dimensions.".into());
-    }
-    Ok(mime)
-}
-
-fn read_story_image(source: &Path) -> Result<String, String> {
-    if !source.is_file() {
-        return Err("Choose a local image file.".into());
-    }
-    let mut bytes = Vec::new();
-    File::open(source)
-        .and_then(|file| {
-            file.take(MAX_IMAGE_BYTES as u64 + 1)
-                .read_to_end(&mut bytes)
-        })
-        .map_err(|error| error.to_string())?;
-    if bytes.len() > MAX_IMAGE_BYTES {
-        return Err("The image exceeds 16 MiB.".into());
-    }
-    let mime = story_image_mime(&bytes)?;
-    Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
-}
+#[cfg(test)]
+use std::fs::File;
+use std::{collections::BTreeMap, ops::Range};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -325,21 +296,6 @@ fn edit_map_image(text: String, edit: &MapImageEdit) -> Result<Option<String>, S
     replace_story_string(text, range, &edit.image)
 }
 
-fn validate_story_image(image: &str) -> Result<(), String> {
-    let (header, data) = image
-        .split_once(',')
-        .filter(|_| inline_image(image))
-        .ok_or("Choose a local raster image up to 16 MiB.")?;
-    let bytes = STANDARD
-        .decode(data)
-        .map_err(|_| "The embedded image could not be read.")?;
-    let mime = story_image_mime(&bytes)?;
-    if header != format!("data:{mime};base64") {
-        return Err("The image does not match its format.".into());
-    }
-    Ok(())
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct MapAddition {
@@ -479,51 +435,6 @@ fn append_story_array_member(
     let end = token_range(text, list).start + contents.len();
     let separator = if contents == "[" { "" } else { "," };
     Ok((end..end, format!("{separator}{entry}")))
-}
-
-fn edit_node_cover(
-    text: String,
-    expected_revision: &str,
-    chapter_id: &str,
-    node_id: &str,
-    image: Option<&str>,
-) -> Result<Option<String>, String> {
-    if let Some(image) = image {
-        validate_story_image(image)?;
-    }
-    let story = validated_revision(&text, expected_revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, chapter_id, node_id)?;
-    let node = &story.chapters[chapter_index].nodes[node_index];
-    if node.cover_image.as_deref().unwrap_or_default() == image.unwrap_or_default() {
-        return Ok(None);
-    }
-    drop(story);
-
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct RawCover<'a> {
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        cover_image: Option<&'a RawValue>,
-    }
-    let chapter = raw_chapter(&text, chapter_index)?;
-    let raw_node = chapter.nodes[node_index];
-    let node: RawCover = serde_json::from_str(raw_node.get()).map_err(|error| error.to_string())?;
-    let value = serde_json::to_string(&image).map_err(|error| error.to_string())?;
-    let replacement = match node.cover_image {
-        Some(token) => (token_range(&text, token), value),
-        None => insert_story_member(&text, raw_node, "coverImage", &value)?,
-    };
-    patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeCoverEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    #[serde(deserialize_with = "Deserialize::deserialize")]
-    image: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -1108,23 +1019,7 @@ pub fn register(
     let path = profile.join(USER_LIBRARY);
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
-    let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog.clone());
-    let image_dialog = dialog.clone();
-    bind(host, "storyGuide.pickImage", move |_| {
-        let selected = {
-            let _guard = image_dialog.lock().map_err(|error| error.to_string())?;
-            rfd::FileDialog::new()
-                .add_filter(
-                    "Raster images",
-                    &["png", "jpg", "jpeg", "webp", "gif", "avif"],
-                )
-                .pick_file()
-        };
-        match selected {
-            Some(source) => read_story_image(&source).map(Value::String),
-            None => Ok(Value::Null),
-        }
-    });
+    let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog);
     let target = path.clone();
     let fallback = bundled.clone();
     let order_writer = writer.clone();
@@ -1203,22 +1098,6 @@ pub fn register(
             &edit.revision,
             |text| edit_map_image(text, &edit),
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let cover_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeCover", move |args| {
-        let edit: NodeCoverEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &cover_writer, &edit.revision, |text| {
-            edit_node_cover(
-                text,
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                edit.image.as_deref(),
-            )
-        })
     });
     let target = path.clone();
     let fallback = bundled.clone();

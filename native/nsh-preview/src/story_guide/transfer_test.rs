@@ -24,6 +24,7 @@ pub(super) struct Probe {
     host: HostChannel,
     picker: Arc<Mutex<Option<PathBuf>>>,
     save_picker: Arc<Mutex<Option<PathBuf>>>,
+    image_picker: Arc<Mutex<Option<PathBuf>>>,
     results: mpsc::Receiver<Value>,
 }
 
@@ -42,6 +43,8 @@ impl Probe {
         let selected = picker.clone();
         let save_picker = Arc::new(Mutex::new(None::<PathBuf>));
         let destination = save_picker.clone();
+        let image_picker = Arc::new(Mutex::new(None::<PathBuf>));
+        let image_source = image_picker.clone();
         let user = profile.join(USER_LIBRARY);
         let bundled = resources.join(BUNDLED_LIBRARY);
         let writer = Arc::default();
@@ -63,6 +66,8 @@ impl Probe {
         node_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_map_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        image_edit::register_picker_with(&host, move || Ok(image_source.lock().unwrap().take()));
+        image_edit::register_cover(&host, user.clone(), bundled.clone(), writer.clone());
         node_area_edit::register(&host, user, bundled, writer, location.clone());
         let watcher =
             watch_log.then(|| log::StoryLog::start(profile, &host, Arc::default(), location));
@@ -86,6 +91,8 @@ impl Probe {
                 NODE_NAMES_COMMAND,
                 NODE_AREA_ID_COMMAND,
                 NODE_MAP_COMMAND,
+                PICK_IMAGE_COMMAND,
+                NODE_COVER_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
@@ -101,6 +108,7 @@ impl Probe {
             host,
             picker,
             save_picker,
+            image_picker,
             results,
         };
         assert_eq!(probe.receive(), json!({ "ready": true }));
@@ -126,6 +134,11 @@ impl Probe {
     pub(super) fn import(&self, source: &Path) -> Value {
         *self.picker.lock().unwrap() = Some(source.to_owned());
         self.call(IMPORT_COMMAND, Value::Null)
+    }
+
+    pub(super) fn pick_image(&self, source: Option<&Path>) -> Value {
+        *self.image_picker.lock().unwrap() = source.map(Path::to_path_buf);
+        self.call(PICK_IMAGE_COMMAND, Value::Null)
     }
 
     pub(super) fn export(&self, destination: &Path, expected_revision: &str) -> Value {
