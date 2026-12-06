@@ -17,6 +17,8 @@ mod area_test;
 mod badge_test;
 #[cfg(windows)]
 mod editor;
+#[cfg(test)]
+mod node_map_test;
 #[cfg(windows)]
 pub use editor::register;
 #[cfg(test)]
@@ -35,6 +37,7 @@ pub mod log;
 #[cfg(test)]
 mod names_test;
 mod node_area_edit;
+mod node_map_edit;
 mod node_names_edit;
 mod node_text_edit;
 mod position_edit;
@@ -610,6 +613,7 @@ pub const NODE_SEASON_REWARD_COMMAND: &str = "storyGuide.saveNodeSeasonReward";
 pub const NODE_BADGE_TEXT_COMMAND: &str = "storyGuide.saveNodeBadgeText";
 pub const NODE_NAMES_COMMAND: &str = "storyGuide.saveNodeNames";
 pub const NODE_AREA_ID_COMMAND: &str = "storyGuide.saveNodeAreaId";
+pub const NODE_MAP_COMMAND: &str = "storyGuide.saveNodeMap";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -675,6 +679,12 @@ fn register_library_commands(
         writer.clone(),
     );
     node_names_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    node_map_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

@@ -3,6 +3,7 @@ use super::*;
 use super::{
     export::{check_export_destination, export_library},
     node_area_edit::edit_node_area_id,
+    node_map_edit::edit_node_map,
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
@@ -217,15 +218,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeMapEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    map_id: String,
 }
 
 #[derive(Deserialize)]
@@ -469,11 +461,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
     Ok((updated, added))
 }
 
-enum NodeText<'a> {
-    MapId(&'a str),
-    CoverImage(Option<&'a str>),
-}
-
 fn append_story_array_member(
     text: &str,
     node: &RawValue,
@@ -494,60 +481,37 @@ fn append_story_array_member(
     Ok((end..end, format!("{separator}{entry}")))
 }
 
-fn edit_node_text(
+fn edit_node_cover(
     text: String,
     expected_revision: &str,
     chapter_id: &str,
     node_id: &str,
-    replacement: NodeText<'_>,
+    image: Option<&str>,
 ) -> Result<Option<String>, String> {
-    if let NodeText::CoverImage(Some(image)) = replacement {
+    if let Some(image) = image {
         validate_story_image(image)?;
     }
     let story = validated_revision(&text, expected_revision)?;
     let (chapter_index, node_index) = story_node_indices(&story, chapter_id, node_id)?;
-    let chapter = &story.chapters[chapter_index];
-    if let NodeText::MapId(map_id) = replacement {
-        if !chapter.maps.iter().any(|map| map.id == map_id) {
-            return Err("Choose an existing map in this chapter.".into());
-        }
-    }
-    let node = &chapter.nodes[node_index];
-    let (old, new) = match replacement {
-        NodeText::MapId(value) => (node.map_id.as_str(), value),
-        NodeText::CoverImage(value) => (
-            node.cover_image.as_deref().unwrap_or_default(),
-            value.unwrap_or_default(),
-        ),
-    };
-    if old == new {
+    let node = &story.chapters[chapter_index].nodes[node_index];
+    if node.cover_image.as_deref().unwrap_or_default() == image.unwrap_or_default() {
         return Ok(None);
     }
     drop(story);
 
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
-    struct RawText<'a> {
-        #[serde(borrow)]
-        map_id: &'a RawValue,
+    struct RawCover<'a> {
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
         cover_image: Option<&'a RawValue>,
     }
     let chapter = raw_chapter(&text, chapter_index)?;
     let raw_node = chapter.nodes[node_index];
-    let node: RawText = serde_json::from_str(raw_node.get()).map_err(|error| error.to_string())?;
-    let value = if matches!(replacement, NodeText::CoverImage(None)) {
-        "null".into()
-    } else {
-        serde_json::to_string(new).map_err(|error| error.to_string())?
-    };
-    let (token, field, value) = match replacement {
-        NodeText::MapId(_) => (Some(node.map_id), "mapId", value),
-        NodeText::CoverImage(_) => (node.cover_image, "coverImage", value),
-    };
-    let replacement = match token {
+    let node: RawCover = serde_json::from_str(raw_node.get()).map_err(|error| error.to_string())?;
+    let value = serde_json::to_string(&image).map_err(|error| error.to_string())?;
+    let replacement = match node.cover_image {
         Some(token) => (token_range(&text, token), value),
-        None => insert_story_member(&text, raw_node, field, &value)?,
+        None => insert_story_member(&text, raw_node, "coverImage", &value)?,
     };
     patch_story_text(text, vec![replacement]).map(Some)
 }
@@ -1202,21 +1166,6 @@ pub fn register(
     });
     let target = path.clone();
     let fallback = bundled.clone();
-    let map_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeMap", move |args| {
-        let edit: NodeMapEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &map_writer, &edit.revision, |text| {
-            edit_node_text(
-                text,
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                NodeText::MapId(&edit.map_id),
-            )
-        })
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
     let chapter_title_writer = writer.clone();
     bind(host, "storyGuide.saveChapterTitle", move |args| {
         let edit: ChapterTitleEdit =
@@ -1262,12 +1211,12 @@ pub fn register(
         let edit: NodeCoverEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &cover_writer, &edit.revision, |text| {
-            edit_node_text(
+            edit_node_cover(
                 text,
                 &edit.revision,
                 &edit.chapter_id,
                 &edit.node_id,
-                NodeText::CoverImage(edit.image.as_deref()),
+                edit.image.as_deref(),
             )
         })
     });
@@ -1978,13 +1927,7 @@ mod tests {
     fn node_cover_edit_preserves_unrelated_tokens_and_handles_optional_values() {
         let image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jhmcAAAAASUVORK5CYII=";
         let edit = |text: &str, expected: &str, cover| {
-            edit_node_text(
-                text.into(),
-                expected,
-                "one",
-                "only",
-                NodeText::CoverImage(cover),
-            )
+            edit_node_cover(text.into(), expected, "one", "only", cover)
         };
         let original = LEGACY_LIBRARY;
         let version = revision(original);
@@ -2571,13 +2514,7 @@ mod tests {
             .replacen("}}]}]}", concat!("}}]},", r#"{"id":"two","title":"Two","flowOrder":["gate"],"maps":[{"id":"foreign","title":"Foreign","image":"data:image/png;base64,AAAA"}],"nodes":[{"id":"gate","mapId":"foreign","title":"Gate","description":"gate","x":1,"y":2,"next":null}]}]}"#), 1);
         let version = revision(&original);
         let move_node = |text: &str, expected: &str, map_id: &str| {
-            edit_node_text(
-                text.into(),
-                expected,
-                "one",
-                "only",
-                NodeText::MapId(map_id),
-            )
+            edit_node_map(text.into(), expected, "one", "only", map_id)
         };
         assert_eq!(move_node(&original, &version, "path").unwrap(), None);
         for invalid in ["foreign", "", "deep path"] {

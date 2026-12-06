@@ -62,6 +62,7 @@ impl Probe {
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        node_map_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_area_edit::register(&host, user, bundled, writer, location.clone());
         let watcher =
             watch_log.then(|| log::StoryLog::start(profile, &host, Arc::default(), location));
@@ -84,6 +85,7 @@ impl Probe {
                 NODE_BADGE_TEXT_COMMAND,
                 NODE_NAMES_COMMAND,
                 NODE_AREA_ID_COMMAND,
+                NODE_MAP_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
