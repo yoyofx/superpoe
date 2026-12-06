@@ -1570,40 +1570,17 @@ pub fn register(
     resources: &Path,
     dialog: Arc<Mutex<()>>,
 ) -> StoryLocation {
-    let location = StoryLocation::register(host);
     let path = profile.join(USER_LIBRARY);
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
-    let current = location.clone();
-    register_reader(
+    let import_dialog = dialog.clone();
+    let location = register_library(
         host,
         path.clone(),
         bundled.clone(),
         writer.clone(),
-        move |library| current.set_library(library),
+        move || pick_story_library(&import_dialog),
     );
-    let target = path.clone();
-    let current = location.clone();
-    let import_writer = writer.clone();
-    let import_dialog = dialog.clone();
-    bind(host, "storyGuide.import", move |_| {
-        let selected = {
-            let _lock = import_dialog.lock().map_err(|error| error.to_string())?;
-            rfd::FileDialog::new()
-                .add_filter("SuperPoE Story Guide", &["json", "spoe-story"])
-                .pick_file()
-        };
-        let Some(source) = selected else {
-            return Ok(Value::Null);
-        };
-        let text = library::read_text(&source, MAX_BYTES)?;
-        let story = StoryLibrary::parse(&text)?;
-        let catalog = story.catalog(revision(&text))?;
-        let _guard = import_writer.lock().map_err(|error| error.to_string())?;
-        library::write_atomic(&target, text.as_bytes()).map_err(|error| error.to_string())?;
-        current.set_library(&story);
-        Ok(catalog)
-    });
     let image_dialog = dialog.clone();
     bind(host, "storyGuide.pickImage", move |_| {
         let selected = {

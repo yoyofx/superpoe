@@ -1609,9 +1609,9 @@ export function StoryGuidePage(props: {
       <If when={!__SUPERPOE_NSH_WINDOWS__ && logStatus() === 'unavailable'}>
         <Caption value={t('Client.txt is temporarily unavailable.', '暂时无法读取 Client.txt。', '暫時無法讀取 Client.txt。', '일시적으로 Client.txt를 읽을 수 없습니다.')} />
       </If>
+      <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
+        disabled={loading() || locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
       <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
-          disabled={locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
         <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
           disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
       </If>
@@ -1691,8 +1691,7 @@ export function StoryGuidePage(props: {
       </View>
     </If>
     <If when={!chapters().length && !loading()}>
-      <Caption value={__SUPERPOE_NSH_WINDOWS__ ? t('Choose a library.json or .spoe-story file from Electron.', '请选择 Electron 的 library.json 或 .spoe-story 文件。', '請選擇 Electron 的 library.json 或 .spoe-story 檔案。', 'Electron의 library.json 또는 .spoe-story 파일을 선택하세요.')
-        : t('Story resources are unavailable.', '剧情资源不可用。', '劇情資源無法使用。', '스토리 자료를 사용할 수 없습니다.')} />
+      <Caption value={t('Choose a library.json or .spoe-story file from Electron.', '请选择 Electron 的 library.json 或 .spoe-story 文件。', '請選擇 Electron 的 library.json 或 .spoe-story 檔案。', 'Electron의 library.json 또는 .spoe-story 파일을 선택하세요.')} />
     </If>
     <If when={chapters().length > 0}>
       <View style={row}>

@@ -229,7 +229,8 @@ fn build_host(
     #[cfg(windows)]
     let story_location = story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
     #[cfg(target_os = "macos")]
-    let story_location = story_guide::register_readonly(&host, &profile.root, &repo);
+    let story_location =
+        story_guide::register_importable(&host, &profile.root, &repo, import_dialog.clone());
     campaign_history::register(&host, &profile.root, import_dialog.clone());
     #[cfg(feature = "market")]
     local_equipment::register(&host, profile.clone(), repo.clone(), runtime.clone());
@@ -523,6 +524,7 @@ fn build_host(
     capabilities
         .host
         .extend(story_guide::READ_COMMANDS.map(str::to_owned));
+    capabilities.host.push(story_guide::IMPORT_COMMAND.into());
     capabilities
         .host
         .extend(map_timer::COMMANDS.map(str::to_owned));

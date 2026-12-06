@@ -16,6 +16,8 @@ mod editor;
 pub use editor::register;
 #[cfg(test)]
 mod follow_test;
+#[cfg(test)]
+mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
 #[cfg(test)]
@@ -442,18 +444,72 @@ pub const READ_COMMANDS: [&str; 6] = [
     "storyGuide.stepImage",
     "storyGuide.guideImage",
 ];
+pub const IMPORT_COMMAND: &str = "storyGuide.import";
 
-#[cfg(any(target_os = "macos", test))]
+#[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
     let location = StoryLocation::register(host);
-    let current = location.clone();
     register_reader(
         host,
         profile.join(USER_LIBRARY),
         resources.join(BUNDLED_LIBRARY),
         Arc::default(),
-        move |library| current.set_library(library),
+        location.clone(),
     );
+    location
+}
+
+#[cfg(target_os = "macos")]
+pub fn register_importable(
+    host: &HostChannel,
+    profile: &Path,
+    resources: &Path,
+    dialog: Arc<Mutex<()>>,
+) -> StoryLocation {
+    register_library(
+        host,
+        profile.join(USER_LIBRARY),
+        resources.join(BUNDLED_LIBRARY),
+        Arc::default(),
+        move || pick_story_library(&dialog),
+    )
+}
+
+fn pick_story_library(dialog: &Mutex<()>) -> Result<Option<PathBuf>, String> {
+    let _guard = dialog.lock().map_err(|error| error.to_string())?;
+    Ok(rfd::FileDialog::new()
+        .add_filter("SuperPoE Story Guide", &["json", "spoe-story"])
+        .pick_file())
+}
+
+fn register_library(
+    host: &HostChannel,
+    path: PathBuf,
+    bundled: PathBuf,
+    writer: Arc<Mutex<()>>,
+    pick: impl Fn() -> Result<Option<PathBuf>, String> + Send + Sync + 'static,
+) -> StoryLocation {
+    let location = StoryLocation::register(host);
+    register_reader(
+        host,
+        path.clone(),
+        bundled,
+        writer.clone(),
+        location.clone(),
+    );
+    let current = location.clone();
+    bind(host, IMPORT_COMMAND, move |_| {
+        let Some(source) = pick()? else {
+            return Ok(Value::Null);
+        };
+        let text = library::read_text(&source, MAX_BYTES)?;
+        let story = StoryLibrary::parse(&text)?;
+        let catalog = story.catalog(revision(&text))?;
+        let _guard = writer.lock().map_err(|error| error.to_string())?;
+        library::write_atomic(&path, text.as_bytes()).map_err(|error| error.to_string())?;
+        current.set_library(&story);
+        Ok(catalog)
+    });
     location
 }
 
@@ -462,7 +518,7 @@ fn register_reader(
     path: PathBuf,
     bundled: PathBuf,
     writer: Arc<Mutex<()>>,
-    on_read: impl Fn(&StoryLibrary) + Send + Sync + 'static,
+    location: StoryLocation,
 ) {
     let saved = path.clone();
     let fallback = bundled.clone();
@@ -471,7 +527,7 @@ fn register_reader(
         let text = read_library_text(&saved, &fallback)?;
         let library = StoryLibrary::parse(&text)?;
         let catalog = library.catalog(revision(&text))?;
-        on_read(&library);
+        location.set_library(&library);
         Ok(catalog)
     });
     let cover_user = path.clone();
