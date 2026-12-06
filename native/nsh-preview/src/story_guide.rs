@@ -33,6 +33,8 @@ mod follow_test;
 #[cfg(test)]
 mod guide_image_add_test;
 #[cfg(test)]
+mod guide_image_caption_test;
+#[cfg(test)]
 mod guide_image_replace_test;
 #[cfg(test)]
 mod hint_test;
@@ -731,6 +733,7 @@ pub const STEP_ADD_COMMAND: &str = "storyGuide.addStep";
 pub const STEP_DELETE_COMMAND: &str = "storyGuide.deleteStep";
 pub const GUIDE_IMAGE_ADD_COMMAND: &str = "storyGuide.addGuideImage";
 pub const GUIDE_IMAGE_REPLACE_COMMAND: &str = "storyGuide.replaceGuideImage";
+pub const GUIDE_IMAGE_CAPTION_COMMAND: &str = "storyGuide.saveGuideImageCaption";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

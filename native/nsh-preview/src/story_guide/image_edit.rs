@@ -87,6 +87,20 @@ pub(super) fn register_edits(
         )?;
         Ok(json!({"revision": revision, "imageIndex": index}))
     });
+    let caption_target = target.clone();
+    let caption_fallback = fallback.clone();
+    let guide_caption_writer = writer.clone();
+    bind(host, GUIDE_IMAGE_CAPTION_COMMAND, move |args| {
+        let edit: GuideImageCaptionEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &caption_target,
+            &caption_fallback,
+            &guide_caption_writer,
+            &edit.revision,
+            |text| edit_guide_image_caption(text, &edit),
+        )
+    });
     bind(host, GUIDE_IMAGE_REPLACE_COMMAND, move |args| {
         let edit: GuideImageReplacement =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
@@ -308,4 +322,47 @@ pub(super) fn replace_guide_image(
         serde_json::from_str(images[edit.image_index].get()).map_err(|error| error.to_string())?;
     let range = token_range(&text, image.url);
     replace_story_string(text, range, &edit.image)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct GuideImageCaptionEdit {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) node_id: String,
+    pub(super) image_index: usize,
+    pub(super) caption: String,
+}
+
+pub(super) fn edit_guide_image_caption(
+    text: String,
+    edit: &GuideImageCaptionEdit,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
+    let current = story.chapters[chapter_index].nodes[node_index]
+        .images
+        .get(edit.image_index)
+        .ok_or("Guide image not found in this node")?;
+    if current.caption.as_deref().unwrap_or_default() == edit.caption {
+        return Ok(None);
+    }
+    drop(story);
+
+    #[derive(Deserialize)]
+    struct RawCaption<'a> {
+        #[serde(borrow, default, deserialize_with = "present_raw_token")]
+        caption: Option<&'a RawValue>,
+    }
+    let images = raw_guide_images(&text, chapter_index, node_index)?;
+    let image = images[edit.image_index];
+    let raw: RawCaption<'_> =
+        serde_json::from_str(image.get()).map_err(|error| error.to_string())?;
+    if let Some(caption) = raw.caption {
+        let range = token_range(&text, caption);
+        return replace_story_string(text, range, &edit.caption);
+    }
+    let value = serde_json::to_string(&edit.caption).map_err(|error| error.to_string())?;
+    let replacement = insert_story_member(&text, image, "caption", &value)?;
+    patch_story_text(text, vec![replacement]).map(Some)
 }
