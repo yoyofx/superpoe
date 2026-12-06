@@ -1,9 +1,10 @@
 use nsh_engine::HostChannel;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Value, json, value::RawValue};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
+    ops::Range,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
@@ -23,6 +24,9 @@ mod follow_test;
 mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
+mod position_edit;
+#[cfg(test)]
+mod position_test;
 #[cfg(test)]
 mod read_test;
 #[cfg(test)]
@@ -337,6 +341,93 @@ fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String
     Ok(story)
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawChapter<'a> {
+    #[cfg(windows)]
+    #[serde(borrow)]
+    title: &'a RawValue,
+    #[cfg(windows)]
+    #[serde(borrow)]
+    flow_order: &'a RawValue,
+    #[serde(borrow)]
+    nodes: Vec<&'a RawValue>,
+    #[cfg(windows)]
+    #[serde(borrow)]
+    maps: Vec<&'a RawValue>,
+}
+
+// Borrow the original JSON tokens so pictures and unknown fields need not be reserialized.
+fn raw_chapters(text: &str) -> Result<Vec<&RawValue>, String> {
+    #[derive(Deserialize)]
+    struct Chapters<'a> {
+        #[serde(borrow)]
+        chapters: Vec<&'a RawValue>,
+    }
+    let toc: Chapters = serde_json::from_str(text.strip_prefix('\u{feff}').unwrap_or(text))
+        .map_err(|error| error.to_string())?;
+    Ok(toc.chapters)
+}
+
+fn raw_chapter(text: &str, index: usize) -> Result<RawChapter<'_>, String> {
+    let chapters = raw_chapters(text)?;
+    serde_json::from_str(chapters[index].get()).map_err(|error| error.to_string())
+}
+
+fn token_range(text: &str, token: &RawValue) -> Range<usize> {
+    let token = token.get();
+    let start = token.as_ptr() as usize - text.as_ptr() as usize;
+    start..start + token.len()
+}
+
+fn patch_story_text(
+    mut text: String,
+    mut replacements: Vec<(Range<usize>, String)>,
+) -> Result<String, String> {
+    replacements.sort_by_key(|(range, _)| std::cmp::Reverse(range.start));
+    for (range, value) in replacements {
+        text.replace_range(range, &value);
+    }
+    if text.len() as u64 > MAX_BYTES {
+        return Err("Story library exceeds the supported size".into());
+    }
+    Ok(text)
+}
+
+fn persist_edit(
+    target: &Path,
+    fallback: &Path,
+    writer: &Mutex<()>,
+    expected: &str,
+    edit: impl FnOnce(String) -> Result<Option<String>, String>,
+) -> Result<Value, String> {
+    persist_edit_with_location(target, fallback, writer, expected, None, edit)
+}
+
+fn persist_edit_with_location(
+    target: &Path,
+    fallback: &Path,
+    writer: &Mutex<()>,
+    expected: &str,
+    location: Option<&StoryLocation>,
+    edit: impl FnOnce(String) -> Result<Option<String>, String>,
+) -> Result<Value, String> {
+    let _guard = writer.lock().map_err(|error| error.to_string())?;
+    let text = read_library_text(target, fallback)?;
+    if let Some(updated) = edit(text)? {
+        let story = location
+            .map(|_| StoryLibrary::parse(&updated))
+            .transpose()?;
+        library::write_atomic(target, updated.as_bytes()).map_err(|error| error.to_string())?;
+        if let Some((location, story)) = location.zip(story.as_ref()) {
+            location.set_library(story);
+        }
+        Ok(json!(revision(&updated)))
+    } else {
+        Ok(json!(expected))
+    }
+}
+
 fn revision(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))
 }
@@ -460,6 +551,7 @@ pub const READ_COMMANDS: [&str; 6] = [
 ];
 pub const IMPORT_COMMAND: &str = "storyGuide.import";
 pub const EXPORT_COMMAND: &str = "storyGuide.export";
+pub const POSITION_COMMAND: &str = "storyGuide.saveNodePosition";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -481,7 +573,7 @@ pub fn register(
     resources: &Path,
     dialog: Arc<Mutex<()>>,
 ) -> StoryLocation {
-    register_transfers(
+    register_library_commands(
         host,
         &profile.join(USER_LIBRARY),
         &resources.join(BUNDLED_LIBRARY),
@@ -490,7 +582,7 @@ pub fn register(
     )
 }
 
-fn register_transfers(
+fn register_library_commands(
     host: &HostChannel,
     path: &Path,
     bundled: &Path,
@@ -509,9 +601,10 @@ fn register_transfers(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),
-        writer,
+        writer.clone(),
         dialog,
     );
+    position_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
     location
 }
 

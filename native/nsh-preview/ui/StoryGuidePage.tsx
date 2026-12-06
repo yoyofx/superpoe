@@ -1762,14 +1762,14 @@ export function StoryGuidePage(props: {
                 onPress={startNodeDeletion} />
             </If>
           </If>
-          <If when={draft()} else={<Action label={t('Edit node position', '编辑节点坐标', '編輯節點座標', '노드 위치 편집')}
-            disabled={locked() || confirming() || editing() || !node() || !mapImage()} onPress={editPosition} />}>
-            <Action label={t('Save node position', '保存节点坐标', '儲存節點座標', '노드 위치 저장')}
-              disabled={locked() || !positionChanged()} onPress={savePosition} />
-            <Action label={t('Cancel position edit', '取消坐标编辑', '取消座標編輯', '위치 편집 취소')}
-              disabled={locked()} onPress={() => { draft.set(null); notice.set('') }} />
-            <Caption value={t('Drag the selected map marker: ', '拖动已选地图标记：', '拖曳所選地圖標記：', '선택한 지도 표시를 끄세요: ') + `${draft()!.x}%, ${draft()!.y}%`} />
-          </If>
+        </If>
+        <If when={draft()} else={<Action label={t('Edit node position', '编辑节点坐标', '編輯節點座標', '노드 위치 편집')}
+          disabled={locked() || confirming() || editing() || !node() || !mapImage()} onPress={editPosition} />}>
+          <Action label={t('Save node position', '保存节点坐标', '儲存節點座標', '노드 위치 저장')}
+            disabled={locked() || !positionChanged()} onPress={savePosition} />
+          <Action label={t('Cancel position edit', '取消坐标编辑', '取消座標編輯', '위치 편집 취소')}
+            disabled={locked()} onPress={() => { draft.set(null); notice.set('') }} />
+          <Caption value={t('Drag the selected map marker: ', '拖动已选地图标记：', '拖曳所選地圖標記：', '선택한 지도 표시를 끄세요: ') + `${draft()!.x}%, ${draft()!.y}%`} />
         </If>
       </View>
       <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}>

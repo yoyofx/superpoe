@@ -46,6 +46,7 @@ impl Probe {
         export::register_with_picker(&host, user, bundled, writer, move || {
             Ok(destination.lock().unwrap().take())
         });
+        position_edit::register(&host, user, bundled, writer);
         let (sender, results) = mpsc::channel();
         host.handle("fixture.storyImportResult", move |mut call| {
             let _ = sender.send(call.take_data());
@@ -53,7 +54,12 @@ impl Probe {
         let mut bundle = Bundle::source(PROBE.to_owned());
         let commands: Vec<_> = READ_COMMANDS
             .into_iter()
-            .chain([IMPORT_COMMAND, EXPORT_COMMAND, "fixture.storyImportResult"])
+            .chain([
+                IMPORT_COMMAND,
+                EXPORT_COMMAND,
+                POSITION_COMMAND,
+                "fixture.storyImportResult",
+            ])
             .collect();
         bundle.policy.declared =
             Some(Capabilities::from_json(&json!({ "host": commands })).unwrap());

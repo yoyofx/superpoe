@@ -523,6 +523,7 @@ fn build_host(
     capabilities.host.extend([
         story_guide::IMPORT_COMMAND.into(),
         story_guide::EXPORT_COMMAND.into(),
+        story_guide::POSITION_COMMAND.into(),
     ]);
     capabilities
         .host

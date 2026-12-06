@@ -1,6 +1,9 @@
-#[cfg(test)]
-use super::export::{check_export_destination, export_library};
 use super::*;
+#[cfg(test)]
+use super::{
+    export::{check_export_destination, export_library},
+    position_edit::{PositionEdit, edit_position},
+};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use imagesize::{Compression, ImageType};
 use serde_json::value::{RawValue, to_raw_value};
@@ -38,107 +41,6 @@ fn read_story_image(source: &Path) -> Result<String, String> {
     }
     let mime = story_image_mime(&bytes)?;
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct PositionEdit {
-    revision: String,
-    chapter_id: String,
-    map_id: String,
-    node_id: String,
-    x: f64,
-    y: f64,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RawChapter<'a> {
-    #[serde(borrow)]
-    title: &'a RawValue,
-    #[serde(borrow)]
-    flow_order: &'a RawValue,
-    #[serde(borrow)]
-    nodes: Vec<&'a RawValue>,
-    #[serde(borrow)]
-    maps: Vec<&'a RawValue>,
-}
-
-// Borrow the original JSON tokens so pictures and unknown fields need not be reserialized.
-fn raw_chapters(text: &str) -> Result<Vec<&RawValue>, String> {
-    #[derive(Deserialize)]
-    struct Chapters<'a> {
-        #[serde(borrow)]
-        chapters: Vec<&'a RawValue>,
-    }
-    let toc: Chapters = serde_json::from_str(text.strip_prefix('\u{feff}').unwrap_or(text))
-        .map_err(|error| error.to_string())?;
-    Ok(toc.chapters)
-}
-
-fn raw_chapter(text: &str, index: usize) -> Result<RawChapter<'_>, String> {
-    let chapters = raw_chapters(text)?;
-    serde_json::from_str(chapters[index].get()).map_err(|error| error.to_string())
-}
-
-fn token_range(text: &str, token: &RawValue) -> Range<usize> {
-    let token = token.get();
-    let start = token.as_ptr() as usize - text.as_ptr() as usize;
-    start..start + token.len()
-}
-
-fn patch_story_text(
-    mut text: String,
-    mut replacements: Vec<(Range<usize>, String)>,
-) -> Result<String, String> {
-    replacements.sort_by_key(|(range, _)| std::cmp::Reverse(range.start));
-    for (range, value) in replacements {
-        text.replace_range(range, &value);
-    }
-    if text.len() as u64 > MAX_BYTES {
-        return Err("Story library exceeds the supported size".into());
-    }
-    Ok(text)
-}
-
-fn edit_position(text: String, edit: &PositionEdit) -> Result<Option<String>, String> {
-    if !(0.0..=100.0).contains(&edit.x) || !(0.0..=100.0).contains(&edit.y) {
-        return Err("Story coordinates must be between 0 and 100.".into());
-    }
-    let story = validated_revision(&text, &edit.revision)?;
-    let chapter_index = story
-        .chapters
-        .iter()
-        .position(|chapter| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    let node_index = story.chapters[chapter_index]
-        .nodes
-        .iter()
-        .position(|node| node.id == edit.node_id && node.map_id == edit.map_id)
-        .ok_or("Story node not found on this map")?;
-    let node = &story.chapters[chapter_index].nodes[node_index];
-    let (old_x, old_y) = (node.x, node.y);
-    if old_x == edit.x && old_y == edit.y {
-        return Ok(None);
-    }
-    drop(story);
-
-    #[derive(Deserialize)]
-    struct Coordinates<'a> {
-        #[serde(borrow)]
-        x: &'a RawValue,
-        #[serde(borrow)]
-        y: &'a RawValue,
-    }
-    let chapter = raw_chapter(&text, chapter_index)?;
-    let coords: Coordinates =
-        serde_json::from_str(chapter.nodes[node_index].get()).map_err(|error| error.to_string())?;
-    let replacements = [(coords.x, old_x, edit.x), (coords.y, old_y, edit.y)]
-        .into_iter()
-        .filter(|(_, old, new)| old != new)
-        .map(|(raw, _, value)| (token_range(&text, raw), value.to_string()))
-        .collect();
-    patch_story_text(text, replacements).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -1456,40 +1358,6 @@ fn delete_story_node(
     patch_story_text(text, replacements).map(Some)
 }
 
-fn persist_edit(
-    target: &Path,
-    fallback: &Path,
-    writer: &Mutex<()>,
-    expected: &str,
-    edit: impl FnOnce(String) -> Result<Option<String>, String>,
-) -> Result<Value, String> {
-    persist_edit_with_location(target, fallback, writer, expected, None, edit)
-}
-
-fn persist_edit_with_location(
-    target: &Path,
-    fallback: &Path,
-    writer: &Mutex<()>,
-    expected: &str,
-    location: Option<&StoryLocation>,
-    edit: impl FnOnce(String) -> Result<Option<String>, String>,
-) -> Result<Value, String> {
-    let _guard = writer.lock().map_err(|error| error.to_string())?;
-    let text = read_library_text(target, fallback)?;
-    if let Some(updated) = edit(text)? {
-        let story = location
-            .map(|_| StoryLibrary::parse(&updated))
-            .transpose()?;
-        library::write_atomic(target, updated.as_bytes()).map_err(|error| error.to_string())?;
-        if let Some((location, story)) = location.zip(story.as_ref()) {
-            location.set_library(story);
-        }
-        Ok(json!(revision(&updated)))
-    } else {
-        Ok(json!(expected))
-    }
-}
-
 pub fn register(
     host: &HostChannel,
     profile: &Path,
@@ -1499,7 +1367,7 @@ pub fn register(
     let path = profile.join(USER_LIBRARY);
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
-    let location = register_transfers(host, &path, &bundled, writer.clone(), dialog.clone());
+    let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog.clone());
     let image_dialog = dialog.clone();
     bind(host, "storyGuide.pickImage", move |_| {
         let selected = {
@@ -1515,19 +1383,6 @@ pub fn register(
             Some(source) => read_story_image(&source).map(Value::String),
             None => Ok(Value::Null),
         }
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let position_writer = writer.clone();
-    bind(host, "storyGuide.saveNodePosition", move |args| {
-        let edit: PositionEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &position_writer,
-            &edit.revision,
-            |text| edit_position(text, &edit),
-        )
     });
     let target = path.clone();
     let fallback = bundled.clone();
