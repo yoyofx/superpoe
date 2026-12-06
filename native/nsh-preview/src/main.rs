@@ -524,6 +524,7 @@ fn build_host(
         story_guide::IMPORT_COMMAND.into(),
         story_guide::EXPORT_COMMAND.into(),
         story_guide::POSITION_COMMAND.into(),
+        story_guide::NODE_TITLE_COMMAND.into(),
     ]);
     capabilities
         .host

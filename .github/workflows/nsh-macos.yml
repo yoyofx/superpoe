@@ -59,18 +59,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story node position save and cold read without AppKit windows
+      - name: Verify story node title save and cold read without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
           SUPERPOE_STORY_REPLAY_RESOURCES: ${{ github.workspace }}
-          SUPERPOE_STORY_POSITION_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-position-verification.json
+          SUPERPOE_STORY_TITLE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-title-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --ignored --exact story_guide::position_test::saves_story_node_coordinates_and_rejects_stale_revision --nocapture
+            -- --ignored --exact story_guide::title_test::saves_only_the_selected_story_title_and_rejects_stale_revision --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-position-verification
-          path: ${{ runner.temp }}/nsh-macos-story-position-verification.json
+          name: superpoe-nsh-preview-macos-story-title-verification
+          path: ${{ runner.temp }}/nsh-macos-story-title-verification.json
           if-no-files-found: error

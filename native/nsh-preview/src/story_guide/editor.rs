@@ -3,6 +3,7 @@ use super::*;
 use super::{
     export::{check_export_destination, export_library},
     position_edit::{PositionEdit, edit_position},
+    title_edit::edit_node_title,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use imagesize::{Compression, ImageType};
@@ -223,15 +224,6 @@ struct NodeDescriptionEdit {
     chapter_id: String,
     node_id: String,
     description: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeTitleEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    title: String,
 }
 
 #[derive(Deserialize)]
@@ -529,17 +521,7 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
     Ok((updated, added))
 }
 
-fn replace_story_string(
-    text: String,
-    range: Range<usize>,
-    value: &str,
-) -> Result<Option<String>, String> {
-    let value = serde_json::to_string(value).map_err(|error| error.to_string())?;
-    patch_story_text(text, vec![(range, value)]).map(Some)
-}
-
 enum NodeText<'a> {
-    Title(&'a str),
     Description(&'a str),
     Hint(&'a str),
     Rewards(&'a str),
@@ -599,11 +581,6 @@ fn edit_node_text(
     node_id: &str,
     replacement: NodeText<'_>,
 ) -> Result<Option<String>, String> {
-    if let NodeText::Title(title) = replacement {
-        if title.trim().is_empty() {
-            return Err("The node title cannot be blank.".into());
-        }
-    }
     if let NodeText::AreaId(area) = replacement {
         if !area.trim().is_empty() && !valid_area_id(area.trim()) {
             return Err("Invalid story area ID".into());
@@ -622,7 +599,6 @@ fn edit_node_text(
     }
     let node = &chapter.nodes[node_index];
     let (old, new) = match replacement {
-        NodeText::Title(value) => (node.title.as_str(), value),
         NodeText::Description(value) => (node.description.as_str(), value),
         NodeText::Hint(value) => (node.hint.as_deref().unwrap_or_default(), value),
         NodeText::Rewards(value) => (node.rewards.as_deref().unwrap_or_default(), value),
@@ -649,8 +625,6 @@ fn edit_node_text(
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct RawText<'a> {
-        #[serde(borrow)]
-        title: &'a RawValue,
         #[serde(borrow)]
         description: &'a RawValue,
         #[serde(borrow)]
@@ -682,7 +656,6 @@ fn edit_node_text(
         serde_json::to_string(new).map_err(|error| error.to_string())?
     };
     let (token, field, value) = match replacement {
-        NodeText::Title(_) => (Some(node.title), "title", value),
         NodeText::Description(_) => (Some(node.description), "description", value),
         NodeText::Hint(_) => (node.hint, "hint", value),
         NodeText::Rewards(_) => (node.rewards, "rewards", value),
@@ -1444,22 +1417,6 @@ pub fn register(
                 )
             },
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let title_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeTitle", move |args| {
-        let edit: NodeTitleEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &title_writer, &edit.revision, |text| {
-            edit_node_text(
-                text,
-                &edit.revision,
-                &edit.chapter_id,
-                &edit.node_id,
-                NodeText::Title(&edit.title),
-            )
-        })
     });
     let target = path.clone();
     let fallback = bundled.clone();
@@ -2676,7 +2633,7 @@ mod tests {
         );
         let version = revision(&original);
         let rename = |text: &str, expected: &str, title: &str| {
-            edit_node_text(text.into(), expected, "one", "only", NodeText::Title(title))
+            edit_node_title(text.into(), expected, "one", "only", title)
         };
         assert_eq!(rename(&original, &version, "Only").unwrap(), None);
         assert!(rename(&original, &version, " \t\u{3000}").is_err());

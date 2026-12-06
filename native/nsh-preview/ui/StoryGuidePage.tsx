@@ -1723,8 +1723,6 @@ export function StoryGuidePage(props: {
           <If when={node()}>
             <Action label={t('Copy as side node…', '复制为支线节点…', '複製為支線節點…', '분기 노드로 복사…')}
               disabled={locked() || confirming() || editing()} onPress={startSideNodeCopy} />
-            <Action label={t('Edit node title…', '编辑节点标题…', '編輯節點標題…', '노드 제목 편집…')}
-              disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('title')} />
             <Action label={t('Edit realm names…', '编辑双服名称…', '編輯雙服名稱…', '서버별 이름 편집…')}
               disabled={locked() || confirming() || editing()} onPress={startNodeNamesEdit} />
             <Action label={t('Edit area ID…', '编辑区域 ID…', '編輯區域 ID…', '지역 ID 편집…')}
@@ -1762,6 +1760,10 @@ export function StoryGuidePage(props: {
                 onPress={startNodeDeletion} />
             </If>
           </If>
+        </If>
+        <If when={node()}>
+          <Action label={t('Edit node title…', '编辑节点标题…', '編輯節點標題…', '노드 제목 편집…')}
+            disabled={locked() || confirming() || editing()} onPress={() => startNodeTextEdit('title')} />
         </If>
         <If when={draft()} else={<Action label={t('Edit node position', '编辑节点坐标', '編輯節點座標', '노드 위치 편집')}
           disabled={locked() || confirming() || editing() || !node() || !mapImage()} onPress={editPosition} />}>

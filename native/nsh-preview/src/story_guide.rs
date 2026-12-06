@@ -29,6 +29,9 @@ mod position_edit;
 mod position_test;
 #[cfg(test)]
 mod read_test;
+mod title_edit;
+#[cfg(test)]
+mod title_test;
 #[cfg(test)]
 mod transfer_test;
 
@@ -394,6 +397,15 @@ fn patch_story_text(
     Ok(text)
 }
 
+fn replace_story_string(
+    text: String,
+    range: Range<usize>,
+    value: &str,
+) -> Result<Option<String>, String> {
+    let value = serde_json::to_string(value).map_err(|error| error.to_string())?;
+    patch_story_text(text, vec![(range, value)]).map(Some)
+}
+
 fn persist_edit(
     target: &Path,
     fallback: &Path,
@@ -552,6 +564,7 @@ pub const READ_COMMANDS: [&str; 6] = [
 pub const IMPORT_COMMAND: &str = "storyGuide.import";
 pub const EXPORT_COMMAND: &str = "storyGuide.export";
 pub const POSITION_COMMAND: &str = "storyGuide.saveNodePosition";
+pub const NODE_TITLE_COMMAND: &str = "storyGuide.saveNodeTitle";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -604,7 +617,13 @@ fn register_library_commands(
         writer.clone(),
         dialog,
     );
-    position_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
+    position_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    title_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
     location
 }
 
