@@ -1611,10 +1611,8 @@ export function StoryGuidePage(props: {
       </If>
       <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
         disabled={loading() || locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
-          disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
-      </If>
+      <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
+        disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
       <If when={loading()}><Caption value={t('Reading story resources…', '正在读取剧情资源…', '正在讀取劇情資源…', '스토리 자료를 읽는 중…')} /></If>
       <If when={notice()}><Caption value={notice()} /></If>
     </View>

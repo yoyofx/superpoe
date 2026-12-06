@@ -14,6 +14,9 @@ use crate::{bind, library, required_string};
 mod editor;
 #[cfg(windows)]
 pub use editor::register;
+mod export;
+#[cfg(test)]
+mod export_test;
 #[cfg(test)]
 mod follow_test;
 #[cfg(test)]
@@ -22,6 +25,8 @@ mod import_test;
 pub mod log;
 #[cfg(test)]
 mod read_test;
+#[cfg(test)]
+mod transfer_test;
 
 pub const BUNDLED_LIBRARY: &str = "src/data/storyGuide/library.json";
 const USER_LIBRARY: &str = "story-guide.v1.json";
@@ -323,6 +328,15 @@ fn read_library_text(user: &Path, bundled: &Path) -> Result<String, String> {
     library::read_text(path, MAX_BYTES)
 }
 
+fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String> {
+    if revision(text) != expected {
+        return Err("The story library changed. Reopen the guide and try again.".into());
+    }
+    let story = StoryLibrary::parse(text)?;
+    story.validate()?;
+    Ok(story)
+}
+
 fn revision(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))
 }
@@ -445,6 +459,7 @@ pub const READ_COMMANDS: [&str; 6] = [
     "storyGuide.guideImage",
 ];
 pub const IMPORT_COMMAND: &str = "storyGuide.import";
+pub const EXPORT_COMMAND: &str = "storyGuide.export";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -460,19 +475,44 @@ pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -
 }
 
 #[cfg(target_os = "macos")]
-pub fn register_importable(
+pub fn register(
     host: &HostChannel,
     profile: &Path,
     resources: &Path,
     dialog: Arc<Mutex<()>>,
 ) -> StoryLocation {
-    register_library(
+    register_transfers(
         host,
-        profile.join(USER_LIBRARY),
-        resources.join(BUNDLED_LIBRARY),
+        &profile.join(USER_LIBRARY),
+        &resources.join(BUNDLED_LIBRARY),
         Arc::default(),
-        move || pick_story_library(&dialog),
+        dialog,
     )
+}
+
+fn register_transfers(
+    host: &HostChannel,
+    path: &Path,
+    bundled: &Path,
+    writer: Arc<Mutex<()>>,
+    dialog: Arc<Mutex<()>>,
+) -> StoryLocation {
+    let import_dialog = dialog.clone();
+    let location = register_library(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+        move || pick_story_library(&import_dialog),
+    );
+    export::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer,
+        dialog,
+    );
+    location
 }
 
 fn pick_story_library(dialog: &Mutex<()>) -> Result<Option<PathBuf>, String> {

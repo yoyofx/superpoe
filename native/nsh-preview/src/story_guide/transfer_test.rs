@@ -1,0 +1,120 @@
+use super::{read_test::NoWindows, *};
+use nsh_core::{ApproxTextEngine, access::Capabilities};
+use nsh_engine::{Bundle, Engine, EngineConfig};
+use std::{sync::mpsc, time::Duration};
+
+const PROBE: &str = r#"
+import { host } from 'nsh';
+host.on('fixture.storyImportRequest', async ({ command, args }) => {
+    try {
+        const result = await host.call(command, args, { timeout: 0 });
+        host.post('fixture.storyImportResult', { result });
+    } catch (error) {
+        host.post('fixture.storyImportResult', { error: String(error) });
+    }
+});
+host.post('fixture.storyImportResult', { ready: true });
+"#;
+
+pub(super) const MAP_IMAGE: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRuwAAAAASUVORK5CYII=";
+
+pub(super) struct Probe {
+    _engine: Engine,
+    host: HostChannel,
+    picker: Arc<Mutex<Option<PathBuf>>>,
+    save_picker: Arc<Mutex<Option<PathBuf>>>,
+    results: mpsc::Receiver<Value>,
+}
+
+impl Probe {
+    pub(super) fn open(profile: &Path, resources: &Path) -> Self {
+        let host = HostChannel::new();
+        let picker = Arc::new(Mutex::new(None::<PathBuf>));
+        let selected = picker.clone();
+        let save_picker = Arc::new(Mutex::new(None::<PathBuf>));
+        let destination = save_picker.clone();
+        let user = profile.join(USER_LIBRARY);
+        let bundled = resources.join(BUNDLED_LIBRARY);
+        let writer = Arc::default();
+        register_library(
+            &host,
+            user.clone(),
+            bundled.clone(),
+            Arc::clone(&writer),
+            move || Ok(selected.lock().unwrap().take()),
+        );
+        export::register_with_picker(&host, user, bundled, writer, move || {
+            Ok(destination.lock().unwrap().take())
+        });
+        let (sender, results) = mpsc::channel();
+        host.handle("fixture.storyImportResult", move |mut call| {
+            let _ = sender.send(call.take_data());
+        });
+        let mut bundle = Bundle::source(PROBE.to_owned());
+        let commands: Vec<_> = READ_COMMANDS
+            .into_iter()
+            .chain([IMPORT_COMMAND, EXPORT_COMMAND, "fixture.storyImportResult"])
+            .collect();
+        bundle.policy.declared =
+            Some(Capabilities::from_json(&json!({ "host": commands })).unwrap());
+        let mut config = EngineConfig::new(bundle);
+        config.host = host.clone();
+        let engine = Engine::start(config, || ApproxTextEngine, NoWindows).unwrap();
+        let probe = Self {
+            _engine: engine,
+            host,
+            picker,
+            save_picker,
+            results,
+        };
+        assert_eq!(probe.receive(), json!({ "ready": true }));
+        probe
+    }
+
+    fn receive(&self) -> Value {
+        self.results
+            .recv_timeout(Duration::from_secs(45))
+            .expect("no story guide IPC reply")
+    }
+
+    pub(super) fn call(&self, command: &str, args: Value) -> Value {
+        self.host
+            .send(
+                "fixture.storyImportRequest",
+                json!({ "command": command, "args": args }),
+            )
+            .unwrap();
+        self.receive()
+    }
+
+    pub(super) fn import(&self, source: &Path) -> Value {
+        *self.picker.lock().unwrap() = Some(source.to_owned());
+        self.call(IMPORT_COMMAND, Value::Null)
+    }
+
+    pub(super) fn export(&self, destination: &Path, expected_revision: &str) -> Value {
+        *self.save_picker.lock().unwrap() = Some(destination.to_owned());
+        self.call(EXPORT_COMMAND, json!({"revision": expected_revision}))
+    }
+
+    pub(super) fn read(&self) -> Value {
+        self.call("storyGuide.read", Value::Null)
+    }
+
+    pub(super) fn map(&self) -> Value {
+        self.call(
+            "storyGuide.map",
+            json!({ "chapterId": "act1", "mapId": "act1" }),
+        )
+    }
+}
+
+pub(super) fn fixture_library() -> Value {
+    json!({"format": LIBRARY_FORMAT, "schemaVersion": 1, "contentVersion": "import-fixture",
+    "updatedAt": "2026-12-07T00:00:00Z", "chapters": [{
+        "id": "act1", "title": "导入路线", "flowOrder": ["first"],
+        "maps": [{"id": "act1", "title": "导入地图", "image": MAP_IMAGE}],
+        "nodes": [{"id": "first", "mapId": "act1", "title": "起始节点", "description": "专用导入夹具",
+            "x": 40, "y": 60, "next": null}],
+    }]})
+}

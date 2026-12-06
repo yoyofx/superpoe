@@ -1,13 +1,10 @@
+#[cfg(test)]
+use super::export::{check_export_destination, export_library};
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use imagesize::{Compression, ImageType};
 use serde_json::value::{RawValue, to_raw_value};
-use std::{
-    collections::BTreeMap,
-    fs::File,
-    io::{self, Read},
-    ops::Range,
-};
+use std::{collections::BTreeMap, fs::File, io::Read, ops::Range};
 
 fn story_image_mime(bytes: &[u8]) -> Result<&'static str, String> {
     let mime = match imagesize::image_type(bytes) {
@@ -41,77 +38,6 @@ fn read_story_image(source: &Path) -> Result<String, String> {
     }
     let mime = story_image_mime(&bytes)?;
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
-}
-
-fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String> {
-    if revision(text) != expected {
-        return Err("The story library changed. Reopen the guide and try again.".into());
-    }
-    let story = StoryLibrary::parse(text)?;
-    story.validate()?;
-    Ok(story)
-}
-
-fn export_library(text: String, expected_revision: &str) -> Result<String, String> {
-    let story = validated_revision(&text, expected_revision)?;
-    if story.format == LIBRARY_FORMAT {
-        return Ok(text);
-    }
-    drop(story);
-
-    // Normalize the old .spoe-story header without re-encoding the chapters or their images.
-    let mut fields: BTreeMap<String, &RawValue> =
-        serde_json::from_str(text.strip_prefix('\u{feff}').unwrap_or(&text))
-            .map_err(|error| error.to_string())?;
-    let updated = fields
-        .remove("exportedAt")
-        .ok_or("Missing story package timestamp")?;
-    let format =
-        serde_json::value::to_raw_value(LIBRARY_FORMAT).map_err(|error| error.to_string())?;
-    fields.insert("format".into(), &format);
-    fields.insert("updatedAt".into(), updated);
-    let mut output = serde_json::to_string(&fields).map_err(|error| error.to_string())?;
-    output.push('\n');
-    if output.len() as u64 > MAX_BYTES {
-        return Err("Story library exceeds the supported size".into());
-    }
-    Ok(output)
-}
-
-fn normalized_file(path: &Path) -> io::Result<PathBuf> {
-    match path.canonicalize() {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            let parent = path
-                .parent()
-                .ok_or_else(|| io::Error::other("Missing story file directory"))?;
-            let name = path
-                .file_name()
-                .ok_or_else(|| io::Error::other("Missing story file name"))?;
-            Ok(parent.canonicalize()?.join(name))
-        }
-        result => result,
-    }
-}
-
-fn check_export_destination(destination: &Path, user: &Path, bundled: &Path) -> Result<(), String> {
-    let destination = normalized_file(destination).map_err(|error| error.to_string())?;
-    for source in [user, bundled] {
-        match normalized_file(source) {
-            Ok(source)
-                if destination
-                    .as_os_str()
-                    .eq_ignore_ascii_case(source.as_os_str()) =>
-            {
-                return Err(
-                    "Choose an export file other than the active or built-in story library.".into(),
-                );
-            }
-            Ok(_) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error.to_string()),
-        }
-    }
-    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -1573,14 +1499,7 @@ pub fn register(
     let path = profile.join(USER_LIBRARY);
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
-    let import_dialog = dialog.clone();
-    let location = register_library(
-        host,
-        path.clone(),
-        bundled.clone(),
-        writer.clone(),
-        move || pick_story_library(&import_dialog),
-    );
+    let location = register_transfers(host, &path, &bundled, writer.clone(), dialog.clone());
     let image_dialog = dialog.clone();
     bind(host, "storyGuide.pickImage", move |_| {
         let selected = {
@@ -1596,35 +1515,6 @@ pub fn register(
             Some(source) => read_story_image(&source).map(Value::String),
             None => Ok(Value::Null),
         }
-    });
-    let export_user = path.clone();
-    let export_bundled = bundled.clone();
-    let export_writer = writer.clone();
-    bind(host, "storyGuide.export", move |args| {
-        let expected = required_string(&args, "revision", 64)?;
-        let selected = {
-            let _dialog = dialog.lock().map_err(|error| error.to_string())?;
-            rfd::FileDialog::new()
-                .add_filter("SuperPoE Story Guide Library", &["json"])
-                .set_file_name("library.json")
-                .save_file()
-        };
-        let Some(destination) = selected else {
-            return Ok(Value::Bool(false));
-        };
-        if !destination
-            .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
-        {
-            return Err("Save the story library with the .json extension.".into());
-        }
-        let _guard = export_writer.lock().map_err(|error| error.to_string())?;
-        check_export_destination(&destination, &export_user, &export_bundled)?;
-        let text = read_library_text(&export_user, &export_bundled)?;
-        let exported = export_library(text, expected)?;
-        library::write_atomic(&destination, exported.as_bytes())
-            .map_err(|error| error.to_string())?;
-        Ok(Value::Bool(true))
     });
     let target = path.clone();
     let fallback = bundled.clone();
