@@ -191,7 +191,7 @@ fn snapshot_file(source: &Path, destination: &Path) -> Result<(), String> {
 }
 
 fn read_electron(source: &Path) -> Result<Archive, String> {
-    // SQLite can recover/read WAL bookkeeping next to the copy, never next to the source.
+    // Only the private, checkpointed copy is opened by SQLite.
     let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
     let copy = directory.path().join("campaign.sqlite");
     snapshot_file(source, &copy)?;

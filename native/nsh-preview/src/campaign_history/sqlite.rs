@@ -5,6 +5,7 @@ use std::{
 };
 
 const OPEN_READONLY: c_int = 1;
+const OPEN_URI: c_int = 0x40;
 const INTEGER: c_int = 1;
 const TEXT: c_int = 3;
 const NULL: c_int = 5;
@@ -39,15 +40,27 @@ pub(super) struct Connection(NonNull<c_void>);
 
 impl Connection {
     pub(super) fn open_copy(path: &Path) -> Result<Self, String> {
-        let filename = CString::new(path.to_str().ok_or("Invalid SQLite copy path")?)
-            .map_err(|error| error.to_string())?;
+        let mut uri = url::Url::from_file_path(path).map_err(|_| "Invalid SQLite copy path")?;
+        // This private, checkpointed copy has no writers or SQLite sidecars.
+        // Even with a WAL-format header SQLite can read it without creating -wal/-shm.
+        uri.set_query(Some("immutable=1"));
+        let filename = CString::new(uri.as_str()).map_err(|error| error.to_string())?;
         let mut db = ptr::null_mut();
         // SQLite returns a connection on many errors too; own it before checking the code.
-        let code =
-            unsafe { sqlite3_open_v2(filename.as_ptr(), &mut db, OPEN_READONLY, ptr::null()) };
+        let code = unsafe {
+            sqlite3_open_v2(
+                filename.as_ptr(),
+                &mut db,
+                OPEN_READONLY | OPEN_URI,
+                ptr::null(),
+            )
+        };
         let connection = Self(NonNull::new(db).ok_or("Could not open the campaign SQLite copy")?);
         if code != 0 {
-            return Err(connection.error());
+            return Err(format!(
+                "Could not open the campaign SQLite copy: {}",
+                connection.error()
+            ));
         }
         Ok(connection)
     }
