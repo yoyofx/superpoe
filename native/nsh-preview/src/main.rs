@@ -786,8 +786,9 @@ fn main() -> std::process::ExitCode {
         .with_app_id(Some(ID))
         .with_main_window(Some(r#"{"closeOnPress":false}"#));
     #[cfg(target_os = "macos")]
+    let updater = Arc::new(macos_update::Updater::new(&repo, &data, runtime.clone()));
+    #[cfg(target_os = "macos")]
     {
-        let updater = Arc::new(macos_update::Updater::new(&repo, &data, runtime.clone()));
         updater.bind(&host);
         capabilities.host.extend(
             [
@@ -887,5 +888,11 @@ fn main() -> std::process::ExitCode {
             }),
         );
     }
-    run_app(AppSource::Bundle(bundle), options)
+    let result = run_app(AppSource::Bundle(bundle), options);
+    #[cfg(target_os = "macos")]
+    if let Err(error) = updater.finish_on_exit() {
+        eprintln!("Cannot install the preview update on exit: {error}");
+        return std::process::ExitCode::FAILURE;
+    }
+    result
 }

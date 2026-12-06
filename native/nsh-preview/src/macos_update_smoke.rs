@@ -46,5 +46,7 @@ pub fn run(
     if updater.check()?.is_null() {
         return Err("No update offered for Apple Silicon".into());
     }
-    updater.install()
+    let installed = updater.install()?;
+    updater.finish_on_exit()?;
+    Ok(installed)
 }

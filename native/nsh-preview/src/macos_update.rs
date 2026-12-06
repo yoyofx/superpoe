@@ -1,11 +1,14 @@
 //! Signed whole-bundle updates from the selected Apple Silicon preview feed.
 use crate::{ID, LuaRuntime, bind, http, library, macos_version, preferences::UpdateChannel};
 use nsh_engine::HostChannel;
-use nsh_updater::{Available, Config, Download, Manifest, install::Installation};
+use nsh_updater::{
+    Available, Config, Download, Manifest,
+    install::{Installation, Staged},
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    io::Write,
+    io::{Read, Seek},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::Duration,
@@ -66,7 +69,7 @@ pub struct Updater {
 struct Pending {
     channel: Option<UpdateChannel>,
     available: Option<Available>,
-    installed: bool,
+    staged: Option<Staged>,
 }
 
 impl Updater {
@@ -88,7 +91,7 @@ impl Updater {
             pending: Mutex::new(Pending {
                 channel: UpdateChannel::read(root),
                 available: None,
-                installed: false,
+                staged: None,
             }),
         }
     }
@@ -138,8 +141,8 @@ impl Updater {
 
     pub fn change_channel(&self, selection: UpdateChannel) -> Result<Value, String> {
         let mut pending = self.pending.lock().map_err(|_| "Update is unavailable")?;
-        if pending.installed {
-            return Err("The preview update is already installed".into());
+        if pending.staged.is_some() {
+            return Err("The preview update is ready to install on quit".into());
         }
         self.installation()?;
         if self.feed(selection).is_none() {
@@ -155,8 +158,8 @@ impl Updater {
 
     pub fn check(&self) -> Result<Value, String> {
         let mut pending = self.pending.lock().map_err(|_| "Update is unavailable")?;
-        if pending.installed {
-            return Err("The preview update is already installed".into());
+        if pending.staged.is_some() {
+            return Err("The preview update is ready to install on quit".into());
         }
         pending.available = None;
         let installation = self.installation()?;
@@ -218,6 +221,9 @@ impl Updater {
 
     pub fn install(&self) -> Result<Value, String> {
         let mut pending = self.pending.lock().map_err(|_| "Update is unavailable")?;
+        if pending.staged.is_some() {
+            return Err("The preview update is ready to install on quit".into());
+        }
         let installation = self.installation()?;
         let candidate = pending
             .available
@@ -226,28 +232,42 @@ impl Updater {
         let size = candidate.size.ok_or("Missing update size")?;
         let sha256 = candidate.sha256.as_ref().ok_or("Missing update hash")?;
         let url = trusted_url(&candidate.url)?;
-        let bytes = http::get_bytes_at(
-            &url,
-            "application/zip",
-            size as usize,
-            Duration::from_secs(300),
-        )?;
-        let mut download = Download::new(sha256, Some(size));
-        download
-            .update(&bytes)
-            .and_then(|_| download.finish())
-            .map_err(|error| error.to_string())?;
         let mut archive = tempfile::Builder::new()
             .suffix(".zip")
             .tempfile()
             .map_err(|error| error.to_string())?;
+        http::download_exact(&url, size, archive.as_file_mut(), Duration::from_secs(300))?;
         archive
-            .write_all(&bytes)
+            .as_file_mut()
+            .rewind()
             .map_err(|error| error.to_string())?;
-        drop(bytes);
-        let staged = installation
-            .stage(archive.path())
-            .map_err(|error| error.to_string())?;
+        let mut download = Download::new(sha256, Some(size));
+        let mut chunk = [0u8; 64 * 1024];
+        loop {
+            let count = archive
+                .read(&mut chunk)
+                .map_err(|error| error.to_string())?;
+            if count == 0 {
+                break;
+            }
+            download
+                .update(&chunk[..count])
+                .map_err(|error| error.to_string())?;
+        }
+        download.finish().map_err(|error| error.to_string())?;
+        pending.staged = Some(
+            installation
+                .stage(archive.path())
+                .map_err(|error| error.to_string())?,
+        );
+        Ok(json!({"version": candidate.version, "archiveSha256": sha256}))
+    }
+
+    pub fn finish_on_exit(&self) -> Result<(), String> {
+        let mut pending = self.pending.lock().map_err(|_| "Update is unavailable")?;
+        let Some(staged) = pending.staged.take() else {
+            return Ok(());
+        };
         let mut runtime = self
             .runtime
             .lock()
@@ -255,8 +275,7 @@ impl Updater {
         *runtime = None;
         self.installation()?;
         staged.finish().map_err(|error| error.to_string())?;
-        pending.installed = true;
-        Ok(json!({"version": candidate.version, "archiveSha256": sha256}))
+        Ok(())
     }
 
     pub fn bind(self: &Arc<Self>, host: &HostChannel) {
