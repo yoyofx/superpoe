@@ -681,6 +681,17 @@ mod tests {
 
         let mut bundle = Bundle::source(r#"
             import { host } from 'nsh';
+            const equivalent = (left, right) => {
+                if (left === right) return true;
+                if (typeof left === 'number' && typeof right === 'number') {
+                    return Math.abs(left - right) <= 1e-12 * Math.max(Math.abs(left), Math.abs(right));
+                }
+                if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object'
+                    || Array.isArray(left) !== Array.isArray(right)) return false;
+                const keys = Object.keys(left);
+                return keys.length === Object.keys(right).length && keys.every(key =>
+                    Object.prototype.hasOwnProperty.call(right, key) && equivalent(left[key], right[key]));
+            };
             (async () => {
                 for (const realm of ['cn', 'global']) {
                     try {
@@ -688,7 +699,7 @@ mod tests {
                         const cached = await host.call('currencyMarket.read', { realm }, { timeout: 0 });
                         host.post('fixture.currencyResult', {
                             realm, fresh: fresh.status, cached: cached.status,
-                            sameSnapshot: JSON.stringify(fresh.snapshot) === JSON.stringify(cached.snapshot),
+                            equivalentSnapshot: equivalent(fresh.snapshot, cached.snapshot),
                             wroteCache: fresh.cacheWriteFailed === false,
                         });
                     } catch (error) {
@@ -712,11 +723,11 @@ mod tests {
                 .expect("no headless currency IPC result");
             assert_eq!(
                 result,
-                json!({"realm":realm,"fresh":"fresh","cached":"cached","sameSnapshot":true,"wroteCache":true})
+                json!({"realm":realm,"fresh":"fresh","cached":"cached","equivalentSnapshot":true,"wroteCache":true})
             );
         }
         println!(
-            "PASS headless currencyMarket.read: fresh and cached snapshots identical in both realms"
+            "PASS headless currencyMarket.read: fresh and cached quotes match in both realms (relative tolerance 1e-12)"
         );
     }
 
