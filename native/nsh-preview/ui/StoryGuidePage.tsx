@@ -1845,10 +1845,8 @@ export function StoryGuidePage(props: {
             <If when={node()!.seasonReward}><Caption value={t('Season reward: ', '赛季奖励：', '賽季獎勵：', '시즌 보상: ') + node()!.seasonReward} /></If>
             <View style={row}>
               <Caption value={t('Guide steps', '攻略步骤', '攻略步驟', '공략 단계')} />
-              <If when={__SUPERPOE_NSH_WINDOWS__}>
-                <Action label={t('Add guide step…', '添加攻略步骤…', '新增攻略步驟…', '공략 단계 추가…')}
-                  disabled={locked() || confirming() || editing()} onPress={startStepAddition} />
-              </If>
+              <Action label={t('Add guide step…', '添加攻略步骤…', '新增攻略步驟…', '공략 단계 추가…')}
+                disabled={locked() || confirming() || editing()} onPress={startStepAddition} />
             </View>
             {steps().map(({ step, index, label }) => <View style={{ gap: 4 }}>
               <Text style={{ color: '#ffffff', fontSize: 14 }}>{label}</Text>

@@ -538,6 +538,7 @@ fn build_host(
         story_guide::STEP_TITLE_COMMAND.into(),
         story_guide::STEP_BODY_COMMAND.into(),
         story_guide::STEP_IMAGE_COMMAND.into(),
+        story_guide::STEP_ADD_COMMAND.into(),
     ]);
     capabilities
         .host

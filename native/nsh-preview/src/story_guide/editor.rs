@@ -10,6 +10,7 @@ use super::{
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
+    step_list_edit::{StepAddition, add_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
 };
 #[cfg(test)]
@@ -416,59 +417,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
     let end = token_range(&text, last).end;
     let updated = patch_story_text(text, vec![(end..end, format!(",{value}"))])?;
     Ok((updated, added))
-}
-
-fn append_story_array_member(
-    text: &str,
-    node: &RawValue,
-    list: Option<&RawValue>,
-    field: &str,
-    entry: &str,
-) -> Result<(Range<usize>, String), String> {
-    let Some(list) = list else {
-        return insert_story_member(text, node, field, &format!("[{entry}]"));
-    };
-    let contents = list
-        .get()
-        .strip_suffix(']')
-        .ok_or("Story list must be an array")?
-        .trim_end();
-    let end = token_range(text, list).start + contents.len();
-    let separator = if contents == "[" { "" } else { "," };
-    Ok((end..end, format!("{separator}{entry}")))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StepAddition {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    title: String,
-    body: String,
-}
-
-fn add_story_step(text: String, edit: StepAddition) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    drop(story);
-
-    #[derive(Deserialize)]
-    struct RawNode<'a> {
-        #[serde(borrow)]
-        steps: Option<&'a RawValue>,
-    }
-    let chapter = raw_chapter(&text, chapter_index)?;
-    let node = chapter.nodes[node_index];
-    let raw: RawNode<'_> = serde_json::from_str(node.get()).map_err(|error| error.to_string())?;
-    let step = Step {
-        title: edit.title,
-        body: Some(edit.body),
-        image: None,
-    };
-    let entry = serde_json::to_string(&step).map_err(|error| error.to_string())?;
-    let replacement = append_story_array_member(&text, node, raw.steps, "steps", &entry)?;
-    patch_story_text(text, vec![replacement]).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -959,16 +907,6 @@ pub fn register(
             &edit.revision,
             |text| edit_map_image(text, &edit),
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let step_add_writer = writer.clone();
-    bind(host, "storyGuide.addStep", move |args| {
-        let edit: StepAddition = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        let revision = edit.revision.clone();
-        persist_edit(&target, &fallback, &step_add_writer, &revision, |text| {
-            add_story_step(text, edit)
-        })
     });
     let target = path.clone();
     let fallback = bundled.clone();

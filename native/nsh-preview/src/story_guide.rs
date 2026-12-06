@@ -53,9 +53,12 @@ mod rewards_test;
 #[cfg(test)]
 mod season_reward_test;
 #[cfg(test)]
+mod step_add_test;
+#[cfg(test)]
 mod step_body_test;
 #[cfg(test)]
 mod step_image_test;
+mod step_list_edit;
 mod step_text_edit;
 #[cfg(test)]
 mod step_title_test;
@@ -462,6 +465,26 @@ fn insert_story_member(
     Ok((end..end, format!(r#", "{field}":{value}"#)))
 }
 
+fn append_story_array_member(
+    text: &str,
+    node: &RawValue,
+    list: Option<&RawValue>,
+    field: &str,
+    entry: &str,
+) -> Result<(Range<usize>, String), String> {
+    let Some(list) = list else {
+        return insert_story_member(text, node, field, &format!("[{entry}]"));
+    };
+    let contents = list
+        .get()
+        .strip_suffix(']')
+        .ok_or("Story list must be an array")?
+        .trim_end();
+    let end = token_range(text, list).start + contents.len();
+    let separator = if contents == "[" { "" } else { "," };
+    Ok((end..end, format!("{separator}{entry}")))
+}
+
 fn patch_story_text(
     mut text: String,
     mut replacements: Vec<(Range<usize>, String)>,
@@ -657,6 +680,7 @@ pub const NODE_COVER_COMMAND: &str = "storyGuide.saveNodeCover";
 pub const STEP_TITLE_COMMAND: &str = "storyGuide.saveStepTitle";
 pub const STEP_BODY_COMMAND: &str = "storyGuide.saveStepBody";
 pub const STEP_IMAGE_COMMAND: &str = "storyGuide.saveStepImage";
+pub const STEP_ADD_COMMAND: &str = "storyGuide.addStep";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -717,6 +741,12 @@ fn register_library_commands(
         writer.clone(),
     );
     step_text_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    step_list_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

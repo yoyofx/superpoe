@@ -69,6 +69,7 @@ impl Probe {
         image_edit::register_picker_with(&host, move || Ok(image_source.lock().unwrap().take()));
         image_edit::register_edits(&host, user.clone(), bundled.clone(), writer.clone());
         step_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        step_list_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_area_edit::register(&host, user, bundled, writer, location.clone());
         let watcher =
             watch_log.then(|| log::StoryLog::start(profile, &host, Arc::default(), location));
@@ -97,6 +98,7 @@ impl Probe {
                 STEP_TITLE_COMMAND,
                 STEP_BODY_COMMAND,
                 STEP_IMAGE_COMMAND,
+                STEP_ADD_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
