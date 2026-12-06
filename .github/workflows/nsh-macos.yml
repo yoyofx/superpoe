@@ -59,14 +59,29 @@ jobs:
 
       - run: npm ci
 
-      - name: Compare saved China and Global currency quotes without windows
+      - name: Build and verify the packaged sidecar
+        run: |
+          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
+          python3 -B native/nsh-preview/package-macos.py --out "$archive"
+          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only
+
+      - name: Verify the packaged read-only story guide without windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_CURRENCY_REPLAY_EVIDENCE: ${{ runner.temp }}/nsh-macos-currency-replay-verification.json
-        run: node --import tsx native/nsh-preview/compare-currency-snapshots.mjs --headless
+          SUPERPOE_STORY_REPLAY_RESOURCES: ${{ runner.temp }}/nsh-story-guide-resources
+          SUPERPOE_STORY_REPLAY_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-guide-verification.json
+        run: |
+          library=src/data/storyGuide/library.json
+          mkdir -p "$SUPERPOE_STORY_REPLAY_RESOURCES/$(dirname "$library")"
+          unzip -p "$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip" \
+            "SuperPoE2 NSH Preview.app/Contents/Resources/$library" > "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
+          cmp "$library" "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            -- --ignored --exact story_guide::read_test::reads_packaged_story_through_readonly_host --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-currency-replay-verification
-          path: ${{ runner.temp }}/nsh-macos-currency-replay-verification.json
+          name: superpoe-nsh-preview-macos-story-guide-verification
+          path: ${{ runner.temp }}/nsh-macos-story-guide-verification.json
           if-no-files-found: error

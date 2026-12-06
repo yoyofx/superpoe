@@ -561,9 +561,9 @@ function App() {
         onPress={() => agentOpen.set(!agentOpen())} />
       <Action label={t('App settings', '应用设置', '應用設定', '앱 설정')} selected={settingsOpen()}
         disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => settingsOpen.set(!settingsOpen())} />
+      <Action label={t('Story guide', '剧情指引', '劇情指引', '스토리 가이드')} selected={workspace() === 'story'}
+        disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('story')} />
       <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Story guide', '剧情指引', '劇情指引', '스토리 가이드')} selected={workspace() === 'story'}
-          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('story')} />
         <Action label={t('System clock', '系统时间', '系統時間', '시스템 시계')}
           disabled={busy() || !!pending()} onPress={() => showTimer('clock')} />
         <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
@@ -669,7 +669,7 @@ function App() {
         session={current()?.session ?? null} revision={revision()} buildName={name()} onWriting={busy.set} />
     </If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>
-    <If when={__SUPERPOE_NSH_WINDOWS__ && workspace() === 'story'}>
+    <If when={workspace() === 'story'}>
       <StoryGuidePage t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
     </If>
     <If when={workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>

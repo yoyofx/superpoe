@@ -60,7 +60,6 @@ mod reference_sites;
 #[cfg(windows)]
 mod report_image;
 mod sidecar;
-#[cfg(windows)]
 mod story_guide;
 #[cfg(feature = "tree")]
 mod tree_bridge;
@@ -229,7 +228,9 @@ fn build_host(
     #[cfg(windows)]
     let report_dialog = import_dialog.clone();
     #[cfg(windows)]
-    story_guide::register(&host, &profile.root, import_dialog.clone());
+    story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
+    #[cfg(target_os = "macos")]
+    story_guide::register_readonly(&host, &profile.root, &repo);
     #[cfg(windows)]
     campaign_history::register(&host, &profile.root, import_dialog.clone());
     #[cfg(feature = "market")]
@@ -535,13 +536,14 @@ fn build_host(
         "campaignTimer.action".into(),
         "campaignHistory.read".into(),
         "campaignHistory.import".into(),
-        "storyGuide.read".into(),
         "storyGuide.import".into(),
-        "storyGuide.map".into(),
     ]);
     capabilities
         .host
         .extend(["referenceSites.read".into(), "referenceSites.change".into()]);
+    capabilities
+        .host
+        .extend(story_guide::READ_COMMANDS.map(str::to_owned));
     capabilities.clipboard = true;
     capabilities.application = true;
     let mut open_url = OpenUrlGrant::default();

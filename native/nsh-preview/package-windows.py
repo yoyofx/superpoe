@@ -18,6 +18,9 @@ EXE = "superpoe-nsh-preview.exe"
 TREE = "native/nsh-preview/target/tree"
 
 
+STORY_LIBRARY = "src/data/storyGuide/library.json"
+
+
 def read_json(path):
     return json.loads(path.read_bytes())
 

@@ -107,7 +107,7 @@ function MapTimer(props: { t: Translate }) {
   </View>
 }
 
-function ChooseClientLog(props: { t: Translate }) {
+export function ChooseClientLog(props: { t: Translate; locked?: boolean }) {
   const { t } = props
   const choosing = signal(false)
   const error = signal('')

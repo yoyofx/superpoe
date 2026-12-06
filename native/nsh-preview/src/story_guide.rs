@@ -1,18 +1,29 @@
+use nsh_engine::HostChannel;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     collections::{HashMap, HashSet},
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 
-use nsh_engine::HostChannel;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
-
 use crate::{bind, library, required_string};
+
+#[cfg(windows)]
+mod editor;
+#[cfg(windows)]
+pub use editor::{StoryLocation, register};
+#[cfg(test)]
+mod read_test;
+
+pub const BUNDLED_LIBRARY: &str = "src/data/storyGuide/library.json";
+const USER_LIBRARY: &str = "story-guide.v1.json";
 
 // Mirrors the standalone Electron library and image limits in storyGuidePackage.ts.
 const MAX_BYTES: u64 = 96 * 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 16 * 1024 * 1024;
+const LIBRARY_FORMAT: &str = "superpoe-story-guide-library";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,17 +71,36 @@ struct Node {
     #[serde(skip_serializing_if = "Option::is_none")]
     names: Option<Names>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    badge: Option<Badge>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     hint: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rewards: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    season_reward: Option<String>,
     #[serde(default)]
     steps: Vec<Step>,
-    #[serde(skip_serializing)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     area_id: Option<String>,
-    #[serde(skip_serializing)]
+    #[serde(
+        rename(serialize = "hasCoverImage"),
+        serialize_with = "serialize_image_presence",
+        skip_serializing_if = "Option::is_none"
+    )]
     cover_image: Option<String>,
-    #[serde(default, skip_serializing)]
+    #[serde(
+        default,
+        rename(serialize = "guideImages"),
+        skip_serializing_if = "Vec::is_empty"
+    )]
     images: Vec<GuideImage>,
+}
+
+fn serialize_image_presence<S: serde::Serializer>(
+    image: &Option<String>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.serialize_bool(image.as_ref().is_some_and(|value| !value.is_empty()))
 }
 
 #[derive(Deserialize, Serialize)]
@@ -80,17 +110,41 @@ struct Names {
 }
 
 #[derive(Deserialize, Serialize)]
+struct Badge {
+    text: String,
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    kind: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
 struct Step {
     title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     body: Option<String>,
-    #[serde(skip_serializing)]
+    #[serde(
+        rename(serialize = "hasImage"),
+        serialize_with = "serialize_image_presence",
+        skip_serializing_if = "Option::is_none"
+    )]
     image: Option<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct GuideImage {
+    #[serde(
+        rename(serialize = "hasImage"),
+        serialize_with = "serialize_url_presence"
+    )]
     url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    caption: Option<String>,
+}
+
+fn serialize_url_presence<S: serde::Serializer>(
+    url: &str,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.serialize_bool(!url.is_empty())
 }
 
 #[derive(Deserialize)]
@@ -130,6 +184,12 @@ fn inline_image(image: &str) -> bool {
 
 fn embedded_images<'a>(images: impl Iterator<Item = &'a str>) -> bool {
     images.filter(|image| !image.is_empty()).all(inline_image)
+}
+
+fn valid_area_id(area: &str) -> bool {
+    let mut bytes = area.bytes();
+    bytes.next().is_some_and(|byte| byte.is_ascii_alphabetic())
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
 impl Chapter {
@@ -178,10 +238,7 @@ impl Chapter {
                 .as_deref()
                 .filter(|area| !area.trim().is_empty())
             {
-                let mut bytes = area.bytes();
-                if !bytes.next().is_some_and(|byte| byte.is_ascii_alphabetic())
-                    || !bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-                {
+                if !valid_area_id(area) {
                     return Err("Invalid story area ID".into());
                 }
             }
@@ -223,7 +280,7 @@ impl StoryLibrary {
             serde_json::from_str(content.strip_prefix('\u{feff}').unwrap_or(content))
                 .map_err(|error| format!("Invalid story library: {error}"))?;
         let timestamp = match library.format.as_str() {
-            "superpoe-story-guide-library" => library.updated_at.as_ref(),
+            LIBRARY_FORMAT => library.updated_at.as_ref(),
             "superpoe-story-guide-package" => library.exported_at.as_ref(),
             _ => None,
         };
@@ -233,7 +290,7 @@ impl StoryLibrary {
         Ok(library)
     }
 
-    fn catalog(&self) -> Result<Value, String> {
+    fn validate(&self) -> Result<(), String> {
         let mut ids = HashSet::new();
         for chapter in &self.chapters {
             if !ids.insert(chapter.id.as_str()) {
@@ -241,41 +298,146 @@ impl StoryLibrary {
             }
             chapter.validate()?;
         }
-        // Serialize only the navigation and guide text. The on-disk library stays intact,
-        // and the native image component receives only the selected map.
-        serde_json::to_value(&self.chapters).map_err(|error| error.to_string())
+        Ok(())
+    }
+
+    fn catalog(&self, revision: String) -> Result<Value, String> {
+        self.validate()?;
+        // Keep the catalog lightweight; the native view requests image data separately.
+        Ok(json!({"chapters": self.chapters, "revision": revision}))
     }
 }
 
-pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>) {
-    let path = profile.join("story-guide.v1.json");
+fn read_library_text(user: &Path, bundled: &Path) -> Result<String, String> {
+    let path = if user.try_exists().map_err(|error| error.to_string())? {
+        user
+    } else {
+        bundled
+    };
+    library::read_text(path, MAX_BYTES)
+}
+
+fn revision(text: &str) -> String {
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+
+fn story_node_indices(
+    story: &StoryLibrary,
+    chapter_id: &str,
+    node_id: &str,
+) -> Result<(usize, usize), String> {
+    let chapter_index = story
+        .chapters
+        .iter()
+        .position(|chapter| chapter.id == chapter_id)
+        .ok_or("Story chapter not found")?;
+    let node_index = story.chapters[chapter_index]
+        .nodes
+        .iter()
+        .position(|node| node.id == node_id)
+        .ok_or("Story node not found in this chapter")?;
+    Ok((chapter_index, node_index))
+}
+
+pub const READ_COMMANDS: [&str; 5] = [
+    "storyGuide.read",
+    "storyGuide.map",
+    "storyGuide.nodeCover",
+    "storyGuide.stepImage",
+    "storyGuide.guideImage",
+];
+
+#[cfg(any(target_os = "macos", test))]
+pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) {
+    register_reader(
+        host,
+        profile.join(USER_LIBRARY),
+        resources.join(BUNDLED_LIBRARY),
+        Arc::default(),
+        |_| {},
+    );
+}
+
+fn register_reader(
+    host: &HostChannel,
+    path: PathBuf,
+    bundled: PathBuf,
+    writer: Arc<Mutex<()>>,
+    on_read: impl Fn(&StoryLibrary) + Send + Sync + 'static,
+) {
     let saved = path.clone();
+    let fallback = bundled.clone();
     bind(host, "storyGuide.read", move |_| {
-        if !saved.try_exists().map_err(|error| error.to_string())? {
-            return Ok(Value::Null);
-        }
-        StoryLibrary::parse(&library::read_text(&saved, MAX_BYTES)?)?.catalog()
-    });
-    let target = path.clone();
-    bind(host, "storyGuide.import", move |_| {
-        let selected = {
-            let _lock = dialog.lock().map_err(|error| error.to_string())?;
-            rfd::FileDialog::new()
-                .add_filter("SuperPoE Story Guide", &["json", "spoe-story"])
-                .pick_file()
-        };
-        let Some(source) = selected else {
-            return Ok(Value::Null);
-        };
-        let text = library::read_text(&source, MAX_BYTES)?;
-        let catalog = StoryLibrary::parse(&text)?.catalog()?;
-        library::write_atomic(&target, text.as_bytes()).map_err(|error| error.to_string())?;
+        let _guard = writer.lock().map_err(|error| error.to_string())?;
+        let text = read_library_text(&saved, &fallback)?;
+        let library = StoryLibrary::parse(&text)?;
+        let catalog = library.catalog(revision(&text))?;
+        on_read(&library);
         Ok(catalog)
+    });
+    let cover_user = path.clone();
+    let cover_bundled = bundled.clone();
+    bind(host, "storyGuide.nodeCover", move |args| {
+        let chapter_id = required_string(&args, "chapterId", MAX_BYTES)?;
+        let node_id = required_string(&args, "nodeId", MAX_BYTES)?;
+        let library = StoryLibrary::parse(&read_library_text(&cover_user, &cover_bundled)?)?;
+        let (chapter_index, node_index) = story_node_indices(&library, chapter_id, node_id)?;
+        let cover = library
+            .chapters
+            .into_iter()
+            .nth(chapter_index)
+            .and_then(|chapter| chapter.nodes.into_iter().nth(node_index))
+            .and_then(|node| node.cover_image)
+            .filter(|image| inline_image(image));
+        Ok(cover.map_or(Value::Null, Value::String))
+    });
+    let step_user = path.clone();
+    let step_bundled = bundled.clone();
+    bind(host, "storyGuide.stepImage", move |args| {
+        let chapter_id = required_string(&args, "chapterId", MAX_BYTES)?;
+        let node_id = required_string(&args, "nodeId", MAX_BYTES)?;
+        let index = args["stepIndex"]
+            .as_u64()
+            .and_then(|index| usize::try_from(index).ok())
+            .ok_or("Invalid step index")?;
+        let mut library = StoryLibrary::parse(&read_library_text(&step_user, &step_bundled)?)?;
+        let (chapter_index, node_index) = story_node_indices(&library, chapter_id, node_id)?;
+        let step = library.chapters[chapter_index].nodes[node_index]
+            .steps
+            .get_mut(index)
+            .ok_or("Story step not found in this node")?;
+        Ok(step
+            .image
+            .take()
+            .filter(|image| inline_image(image))
+            .map_or(Value::Null, Value::String))
+    });
+    let guide_user = path.clone();
+    let guide_bundled = bundled.clone();
+    bind(host, "storyGuide.guideImage", move |args| {
+        let chapter_id = required_string(&args, "chapterId", MAX_BYTES)?;
+        let node_id = required_string(&args, "nodeId", MAX_BYTES)?;
+        let index = args["imageIndex"]
+            .as_u64()
+            .and_then(|index| usize::try_from(index).ok())
+            .ok_or("Invalid guide image index")?;
+        let mut library = StoryLibrary::parse(&read_library_text(&guide_user, &guide_bundled)?)?;
+        let (chapter_index, node_index) = story_node_indices(&library, chapter_id, node_id)?;
+        let image = library.chapters[chapter_index].nodes[node_index]
+            .images
+            .get_mut(index)
+            .ok_or("Guide image not found in this node")?;
+        let url = std::mem::take(&mut image.url);
+        Ok(if inline_image(&url) {
+            Value::String(url)
+        } else {
+            Value::Null
+        })
     });
     bind(host, "storyGuide.map", move |args| {
         let chapter_id = required_string(&args, "chapterId", MAX_BYTES)?;
         let map_id = required_string(&args, "mapId", MAX_BYTES)?;
-        let library = StoryLibrary::parse(&library::read_text(&path, MAX_BYTES)?)?;
+        let library = StoryLibrary::parse(&read_library_text(&path, &bundled)?)?;
         let map = library
             .chapters
             .into_iter()

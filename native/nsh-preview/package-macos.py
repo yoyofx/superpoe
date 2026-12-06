@@ -99,6 +99,10 @@ def assemble(bundle, executable, version, updater):
             resource(name, data)
     for name, file in RESOURCES["tree_members"]():
         resource(name, file.read_bytes())
+    story = RESOURCES["STORY_LIBRARY"]
+    destination = resources / story
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(REPO / story, destination)
     resource("nsh/app.json", json.dumps({"id": BUNDLE_ID, "version": version}).encode())
     if updater:
         resource("nsh/assets/nsh-updater.json", json.dumps(updater).encode())
