@@ -51,7 +51,7 @@ const call = key => host.call(`storyGuide.${key}`, null, { timeout: 0 });
 })();
 "#;
 
-fn line(area: &str) -> String {
+pub(super) fn line(area: &str) -> String {
     format!("2025/04/26 19:47:52 Generating level 43 area \"{area}\" with seed 23\r\n")
 }
 

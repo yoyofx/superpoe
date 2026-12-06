@@ -2,6 +2,7 @@ use super::*;
 #[cfg(test)]
 use super::{
     export::{check_export_destination, export_library},
+    node_area_edit::edit_node_area_id,
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
@@ -216,15 +217,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NodeAreaIdEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    area_id: String,
 }
 
 #[derive(Deserialize)]
@@ -478,7 +470,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
 }
 
 enum NodeText<'a> {
-    AreaId(&'a str),
     MapId(&'a str),
     CoverImage(Option<&'a str>),
 }
@@ -510,11 +501,6 @@ fn edit_node_text(
     node_id: &str,
     replacement: NodeText<'_>,
 ) -> Result<Option<String>, String> {
-    if let NodeText::AreaId(area) = replacement {
-        if !area.trim().is_empty() && !valid_area_id(area.trim()) {
-            return Err("Invalid story area ID".into());
-        }
-    }
     if let NodeText::CoverImage(Some(image)) = replacement {
         validate_story_image(image)?;
     }
@@ -528,10 +514,6 @@ fn edit_node_text(
     }
     let node = &chapter.nodes[node_index];
     let (old, new) = match replacement {
-        NodeText::AreaId(value) => (
-            node.area_id.as_deref().unwrap_or_default().trim(),
-            value.trim(),
-        ),
         NodeText::MapId(value) => (node.map_id.as_str(), value),
         NodeText::CoverImage(value) => (
             node.cover_image.as_deref().unwrap_or_default(),
@@ -549,8 +531,6 @@ fn edit_node_text(
         #[serde(borrow)]
         map_id: &'a RawValue,
         #[serde(borrow, default, deserialize_with = "present_raw_token")]
-        area_id: Option<&'a RawValue>,
-        #[serde(borrow, default, deserialize_with = "present_raw_token")]
         cover_image: Option<&'a RawValue>,
     }
     let chapter = raw_chapter(&text, chapter_index)?;
@@ -562,7 +542,6 @@ fn edit_node_text(
         serde_json::to_string(new).map_err(|error| error.to_string())?
     };
     let (token, field, value) = match replacement {
-        NodeText::AreaId(_) => (node.area_id, "areaId", value),
         NodeText::MapId(_) => (Some(node.map_id), "mapId", value),
         NodeText::CoverImage(_) => (node.cover_image, "coverImage", value),
     };
@@ -1219,30 +1198,6 @@ pub fn register(
             &successor_writer,
             &edit.revision,
             |text| edit_side_successor(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let current = location.clone();
-    let area_writer = writer.clone();
-    bind(host, "storyGuide.saveNodeAreaId", move |args| {
-        let edit: NodeAreaIdEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit_with_location(
-            &target,
-            &fallback,
-            &area_writer,
-            &edit.revision,
-            Some(&current),
-            |text| {
-                edit_node_text(
-                    text,
-                    &edit.revision,
-                    &edit.chapter_id,
-                    &edit.node_id,
-                    NodeText::AreaId(&edit.area_id),
-                )
-            },
         )
     });
     let target = path.clone();
@@ -2584,13 +2539,7 @@ mod tests {
             1,
         );
         let change = |source: &str, area: &str| {
-            edit_node_text(
-                source.into(),
-                &revision(source),
-                "one",
-                "only",
-                NodeText::AreaId(area),
-            )
+            edit_node_area_id(source.into(), &revision(source), "one", "only", area)
         };
         for invalid in ["1_area", "G1-2", "G1 2", "水晶"] {
             assert!(change(&original, invalid).is_err());

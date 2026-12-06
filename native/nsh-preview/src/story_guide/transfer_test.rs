@@ -19,6 +19,7 @@ host.post('fixture.storyImportResult', { ready: true });
 pub(super) const MAP_IMAGE: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRuwAAAAASUVORK5CYII=";
 
 pub(super) struct Probe {
+    _watcher: Option<log::StoryLog>,
     _engine: Engine,
     host: HostChannel,
     picker: Arc<Mutex<Option<PathBuf>>>,
@@ -28,6 +29,14 @@ pub(super) struct Probe {
 
 impl Probe {
     pub(super) fn open(profile: &Path, resources: &Path) -> Self {
+        Self::start(profile, resources, false)
+    }
+
+    pub(super) fn open_with_log(profile: &Path, resources: &Path) -> Self {
+        Self::start(profile, resources, true)
+    }
+
+    fn start(profile: &Path, resources: &Path, watch_log: bool) -> Self {
         let host = HostChannel::new();
         let picker = Arc::new(Mutex::new(None::<PathBuf>));
         let selected = picker.clone();
@@ -36,7 +45,7 @@ impl Probe {
         let user = profile.join(USER_LIBRARY);
         let bundled = resources.join(BUNDLED_LIBRARY);
         let writer = Arc::default();
-        register_library(
+        let location = register_library(
             &host,
             user.clone(),
             bundled.clone(),
@@ -52,7 +61,10 @@ impl Probe {
         );
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
-        node_names_edit::register(&host, user, bundled, writer);
+        node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        node_area_edit::register(&host, user, bundled, writer, location.clone());
+        let watcher =
+            watch_log.then(|| log::StoryLog::start(profile, &host, Arc::default(), location));
         let (sender, results) = mpsc::channel();
         host.handle("fixture.storyImportResult", move |mut call| {
             let _ = sender.send(call.take_data());
@@ -71,8 +83,10 @@ impl Probe {
                 NODE_SEASON_REWARD_COMMAND,
                 NODE_BADGE_TEXT_COMMAND,
                 NODE_NAMES_COMMAND,
+                NODE_AREA_ID_COMMAND,
                 "fixture.storyImportResult",
             ])
+            .chain(log::COMMANDS)
             .collect();
         bundle.policy.declared =
             Some(Capabilities::from_json(&json!({ "host": commands })).unwrap());
@@ -80,6 +94,7 @@ impl Probe {
         config.host = host.clone();
         let engine = Engine::start(config, || ApproxTextEngine, NoWindows).unwrap();
         let probe = Self {
+            _watcher: watcher,
             _engine: engine,
             host,
             picker,

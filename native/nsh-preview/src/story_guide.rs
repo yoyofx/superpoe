@@ -12,6 +12,8 @@ use std::{
 use crate::{bind, library, required_string};
 
 #[cfg(test)]
+mod area_test;
+#[cfg(test)]
 mod badge_test;
 #[cfg(windows)]
 mod editor;
@@ -32,6 +34,7 @@ mod import_test;
 pub mod log;
 #[cfg(test)]
 mod names_test;
+mod node_area_edit;
 mod node_names_edit;
 mod node_text_edit;
 mod position_edit;
@@ -606,6 +609,7 @@ pub const NODE_REWARDS_COMMAND: &str = "storyGuide.saveNodeRewards";
 pub const NODE_SEASON_REWARD_COMMAND: &str = "storyGuide.saveNodeSeasonReward";
 pub const NODE_BADGE_TEXT_COMMAND: &str = "storyGuide.saveNodeBadgeText";
 pub const NODE_NAMES_COMMAND: &str = "storyGuide.saveNodeNames";
+pub const NODE_AREA_ID_COMMAND: &str = "storyGuide.saveNodeAreaId";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -670,7 +674,19 @@ fn register_library_commands(
         bundled.to_path_buf(),
         writer.clone(),
     );
-    node_names_edit::register(host, path.to_path_buf(), bundled.to_path_buf(), writer);
+    node_names_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    node_area_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer,
+        location.clone(),
+    );
     location
 }
 
