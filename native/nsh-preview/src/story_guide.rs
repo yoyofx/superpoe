@@ -35,6 +35,8 @@ mod position_test;
 #[cfg(test)]
 mod read_test;
 #[cfg(test)]
+mod rewards_test;
+#[cfg(test)]
 mod title_test;
 #[cfg(test)]
 mod transfer_test;
@@ -593,6 +595,7 @@ pub const POSITION_COMMAND: &str = "storyGuide.saveNodePosition";
 pub const NODE_TITLE_COMMAND: &str = "storyGuide.saveNodeTitle";
 pub const NODE_DESCRIPTION_COMMAND: &str = "storyGuide.saveNodeDescription";
 pub const NODE_HINT_COMMAND: &str = "storyGuide.saveNodeHint";
+pub const NODE_REWARDS_COMMAND: &str = "storyGuide.saveNodeRewards";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

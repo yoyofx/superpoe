@@ -527,6 +527,7 @@ fn build_host(
         story_guide::NODE_TITLE_COMMAND.into(),
         story_guide::NODE_DESCRIPTION_COMMAND.into(),
         story_guide::NODE_HINT_COMMAND.into(),
+        story_guide::NODE_REWARDS_COMMAND.into(),
     ]);
     capabilities
         .host
