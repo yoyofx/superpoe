@@ -78,6 +78,9 @@ mod route_remove_test;
 #[cfg(test)]
 mod season_reward_test;
 #[cfg(test)]
+mod side_node_add_test;
+mod side_node_edit;
+#[cfg(test)]
 mod side_successor_test;
 #[cfg(test)]
 mod step_add_test;
@@ -794,6 +797,7 @@ pub const ROUTE_ORDER_COMMAND: &str = "storyGuide.saveRouteOrder";
 pub const ROUTE_ADD_COMMAND: &str = "storyGuide.addRouteNode";
 pub const ROUTE_REMOVE_COMMAND: &str = "storyGuide.removeRouteNode";
 pub const SIDE_SUCCESSOR_COMMAND: &str = "storyGuide.saveSideSuccessor";
+pub const SIDE_NODE_ADD_COMMAND: &str = "storyGuide.addSideNode";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -878,6 +882,12 @@ fn register_library_commands(
         writer.clone(),
     );
     route_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    side_node_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

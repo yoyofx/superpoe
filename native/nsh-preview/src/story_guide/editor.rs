@@ -7,6 +7,7 @@ use super::image_edit::{
     edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
 use super::route_edit::{RouteNodeEdit, successor_replacement};
+use super::side_node_edit::{NewStoryNode, append_side_node, validate_new_side_node};
 use super::*;
 #[cfg(test)]
 use super::{
@@ -20,6 +21,7 @@ use super::{
         RouteMembership, RouteOrderEdit, SideSuccessorEdit, edit_route_membership,
         edit_route_order, edit_side_successor,
     },
+    side_node_edit::{SideNodeAddition, add_side_node},
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
     title_edit::{ChapterTitleEdit, MapTitleEdit, edit_chapter_title, edit_map_title},
@@ -102,72 +104,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
     let end = token_range(&text, last).end;
     let updated = patch_story_text(text, vec![(end..end, format!(",{value}"))])?;
     Ok((updated, added))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SideNodeAddition {
-    revision: String,
-    chapter_id: String,
-    node: NewStoryNode,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NewStoryNode {
-    id: String,
-    map_id: String,
-    title: String,
-    description: String,
-    x: f64,
-    y: f64,
-    next: (),
-}
-
-fn add_side_node(text: String, edit: &SideNodeAddition) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let chapter_index = story
-        .chapters
-        .iter()
-        .position(|chapter| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    let chapter = &story.chapters[chapter_index];
-    let node = &edit.node;
-    if !chapter.maps.iter().any(|map| map.id == node.map_id) {
-        return Err("Choose an existing map in this chapter.".into());
-    }
-    validate_new_side_node(chapter, &node.id, &node.title, node.x, node.y)?;
-    drop(story);
-    let value = serde_json::to_string(node).map_err(|error| error.to_string())?;
-    append_side_node(text, chapter_index, &value)
-}
-
-fn validate_new_side_node(
-    chapter: &Chapter,
-    id: &str,
-    title: &str,
-    x: f64,
-    y: f64,
-) -> Result<(), String> {
-    if id.trim().is_empty() || chapter.nodes.iter().any(|existing| existing.id == id) {
-        return Err("The new node needs a unique ID in this chapter.".into());
-    }
-    if title.trim().is_empty() || !(0.0..=100.0).contains(&x) || !(0.0..=100.0).contains(&y) {
-        return Err("The new node needs a title and coordinates between 0 and 100.".into());
-    }
-    Ok(())
-}
-
-fn append_side_node(
-    text: String,
-    chapter_index: usize,
-    value: &str,
-) -> Result<Option<String>, String> {
-    let chapter = raw_chapter(&text, chapter_index)?;
-    // The validated chapter already has a main route, so its node array has a last element.
-    let last = chapter.nodes.last().ok_or("Story chapter has no nodes")?;
-    let end = token_range(&text, last).end;
-    patch_story_text(text, vec![(end..end, format!(",{value}"))]).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -329,20 +265,6 @@ pub fn register(
             &edit.revision,
             Some(&current),
             |text| delete_story_chapter(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let addition_writer = writer.clone();
-    bind(host, "storyGuide.addSideNode", move |args| {
-        let edit: SideNodeAddition =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &addition_writer,
-            &edit.revision,
-            |text| add_side_node(text, &edit),
         )
     });
     for (command, kind) in [

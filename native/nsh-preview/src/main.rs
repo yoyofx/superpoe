@@ -553,6 +553,7 @@ fn build_host(
         story_guide::ROUTE_ADD_COMMAND.into(),
         story_guide::ROUTE_REMOVE_COMMAND.into(),
         story_guide::SIDE_SUCCESSOR_COMMAND.into(),
+        story_guide::SIDE_NODE_ADD_COMMAND.into(),
     ]);
     capabilities
         .host
