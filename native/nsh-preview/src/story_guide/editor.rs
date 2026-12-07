@@ -16,7 +16,10 @@ use super::{
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
-    route_edit::{RouteMembership, RouteOrderEdit, edit_route_membership, edit_route_order},
+    route_edit::{
+        RouteMembership, RouteOrderEdit, SideSuccessorEdit, edit_route_membership,
+        edit_route_order, edit_side_successor,
+    },
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
     title_edit::{ChapterTitleEdit, MapTitleEdit, edit_chapter_title, edit_map_title},
@@ -27,47 +30,6 @@ use serde_json::value::{RawValue, to_raw_value};
 use std::collections::BTreeMap;
 #[cfg(test)]
 use std::fs::File;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SideSuccessorEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-    #[serde(deserialize_with = "Deserialize::deserialize")]
-    next: Option<String>,
-}
-
-fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let chapter_index = story
-        .chapters
-        .iter()
-        .position(|chapter| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    let chapter = &story.chapters[chapter_index];
-    let node_index = chapter
-        .nodes
-        .iter()
-        .position(|node| node.id == edit.node_id)
-        .ok_or("Choose an existing side node in this chapter.")?;
-    if chapter.flow_order.contains(&edit.node_id) {
-        return Err("Main-route successors follow the route order.".into());
-    }
-    if let Some(next) = &edit.next {
-        if next == &edit.node_id || !chapter.nodes.iter().any(|node| &node.id == next) {
-            return Err("Choose another node in this chapter or clear the successor.".into());
-        }
-    }
-    if chapter.nodes[node_index].next == edit.next {
-        return Ok(None);
-    }
-    drop(story);
-
-    let raw = raw_chapter(&text, chapter_index)?;
-    let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
-    patch_story_text(text, vec![replacement]).map(Some)
-}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -333,20 +295,6 @@ pub fn register(
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
     let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog);
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let successor_writer = writer.clone();
-    bind(host, "storyGuide.saveSideSuccessor", move |args| {
-        let edit: SideSuccessorEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &successor_writer,
-            &edit.revision,
-            |text| edit_side_successor(text, &edit),
-        )
-    });
     let target = path.clone();
     let fallback = bundled.clone();
     let add_chapter_writer = writer.clone();

@@ -21,6 +21,20 @@ pub(super) fn register(
             })
         });
     }
+    let successor_target = target.clone();
+    let successor_fallback = fallback.clone();
+    let successor_writer = writer.clone();
+    bind(host, SIDE_SUCCESSOR_COMMAND, move |args| {
+        let edit: SideSuccessorEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &successor_target,
+            &successor_fallback,
+            &successor_writer,
+            &edit.revision,
+            |text| edit_side_successor(text, &edit),
+        )
+    });
     bind(host, ROUTE_ORDER_COMMAND, move |args| {
         let edit: RouteOrderEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
@@ -163,4 +177,48 @@ pub(super) fn edit_route_membership(
     }
     // The remaining main nodes are relinked; a demoted node keeps its previous successor as a side link.
     patch_main_route(text, story, chapter_index, &order).map(Some)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct SideSuccessorEdit {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) node_id: String,
+    #[serde(deserialize_with = "Deserialize::deserialize")]
+    pub(super) next: Option<String>,
+}
+
+pub(super) fn edit_side_successor(
+    text: String,
+    edit: &SideSuccessorEdit,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let chapter_index = story
+        .chapters
+        .iter()
+        .position(|chapter| chapter.id == edit.chapter_id)
+        .ok_or("Story chapter not found")?;
+    let chapter = &story.chapters[chapter_index];
+    let node_index = chapter
+        .nodes
+        .iter()
+        .position(|node| node.id == edit.node_id)
+        .ok_or("Choose an existing side node in this chapter.")?;
+    if chapter.flow_order.contains(&edit.node_id) {
+        return Err("Main-route successors follow the route order.".into());
+    }
+    if let Some(next) = &edit.next {
+        if next == &edit.node_id || !chapter.nodes.iter().any(|node| &node.id == next) {
+            return Err("Choose another node in this chapter or clear the successor.".into());
+        }
+    }
+    if chapter.nodes[node_index].next == edit.next {
+        return Ok(None);
+    }
+    drop(story);
+
+    let raw = raw_chapter(&text, chapter_index)?;
+    let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
+    patch_story_text(text, vec![replacement]).map(Some)
 }

@@ -59,17 +59,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story main-route removal and cold read without AppKit windows
+      - name: Verify story side successor and cold read without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_STORY_ROUTE_REMOVE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-route-remove-verification.json
+          SUPERPOE_STORY_SIDE_SUCCESSOR_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-side-successor-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact story_guide::route_remove_test::removes_only_the_selected_main_route_membership_and_rejects_stale_revision --nocapture
+            -- --exact story_guide::side_successor_test::sets_and_clears_only_the_selected_side_successor_and_rejects_stale_revision --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-route-remove-verification
-          path: ${{ runner.temp }}/nsh-macos-story-route-remove-verification.json
+          name: superpoe-nsh-preview-macos-story-side-successor-verification
+          path: ${{ runner.temp }}/nsh-macos-story-side-successor-verification.json
           if-no-files-found: error

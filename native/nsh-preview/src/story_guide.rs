@@ -78,6 +78,8 @@ mod route_remove_test;
 #[cfg(test)]
 mod season_reward_test;
 #[cfg(test)]
+mod side_successor_test;
+#[cfg(test)]
 mod step_add_test;
 #[cfg(test)]
 mod step_body_test;
@@ -791,6 +793,7 @@ pub const MAP_DELETE_COMMAND: &str = "storyGuide.deleteMap";
 pub const ROUTE_ORDER_COMMAND: &str = "storyGuide.saveRouteOrder";
 pub const ROUTE_ADD_COMMAND: &str = "storyGuide.addRouteNode";
 pub const ROUTE_REMOVE_COMMAND: &str = "storyGuide.removeRouteNode";
+pub const SIDE_SUCCESSOR_COMMAND: &str = "storyGuide.saveSideSuccessor";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

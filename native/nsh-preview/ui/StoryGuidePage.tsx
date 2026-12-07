@@ -1727,9 +1727,9 @@ export function StoryGuidePage(props: {
           <If when={onMainRoute()} else={<>
             <Action label={t('Add to main route…', '加入主线…', '加入主線…', '주 경로에 추가…')}
               disabled={locked() || confirming() || editing()} onPress={() => startRouteMembership('add')} />
+            <Action label={t('Edit side successor…', '编辑支线后继…', '編輯支線後繼…', '분기 후속 노드 편집…')}
+              disabled={locked() || confirming() || editing()} onPress={startSuccessorEdit} />
             <If when={__SUPERPOE_NSH_WINDOWS__}>
-              <Action label={t('Edit side successor…', '编辑支线后继…', '編輯支線後繼…', '분기 후속 노드 편집…')}
-                disabled={locked() || confirming() || editing()} onPress={startSuccessorEdit} />
               <Action label={t('Delete side node…', '删除支线节点…', '刪除支線節點…', '분기 노드 삭제…')}
                 disabled={locked() || confirming() || editing()} onPress={startNodeDeletion} />
             </If>
