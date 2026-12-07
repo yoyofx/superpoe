@@ -42,7 +42,8 @@ impl IsolatedBoard {
         let items = self.0.pasteboardItems().unwrap();
         assert_eq!(items.count(), 1);
         let item = items.objectAtIndex(0);
-        assert_eq!(item.types().count(), 2);
+        // AppKit may advertise synthesized types. Check the two seeded values
+        // and the revision rather than requiring an exact number of types.
         assert_eq!(
             item.dataForType(unsafe { NSPasteboardTypeRTF })
                 .unwrap()
