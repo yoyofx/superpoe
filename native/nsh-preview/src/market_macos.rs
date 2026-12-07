@@ -2,12 +2,17 @@
 #![allow(non_snake_case)] // Objective-C delegate method names.
 
 mod favorites;
+mod game;
+mod game_clipboard;
 mod live;
 mod opportunities;
 mod price;
+mod price_hotkey;
 mod search;
 
+pub use game_clipboard::bind_read_clipboard;
 pub use opportunities::bind_opportunities;
+pub use price_hotkey::PriceHotkey;
 
 use crate::{
     live_targets::LiveTargetStore,

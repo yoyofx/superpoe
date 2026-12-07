@@ -1,4 +1,5 @@
 //! Preserve the clipboard around an authorized game copy. Only the game-owned change is replaced.
+use crate::price_clipboard::{CapturedEquipment, equipment_text, ownerless_equipment};
 use std::{
     ptr, thread,
     time::{Duration, Instant},
@@ -224,45 +225,11 @@ fn stable_snapshot(window: HWND) -> Result<(Vec<Format>, u32), &'static str> {
     Err("clipboard-unstable-before-copy")
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct CapturedEquipment {
-    pub text: String,
-    pub localized: bool,
-}
-
-fn equipment_text(text: String) -> Option<CapturedEquipment> {
-    let header = text.trim_start_matches('\u{feff}').trim_start();
-    if text.len() > 100_000 {
-        return None;
-    }
-    let (_, _, localized) = crate::price_check::rarity_header(&text)?;
-    let text = if localized {
-        text
-    } else {
-        header.trim_end().to_owned()
-    };
-    Some(CapturedEquipment { text, localized })
-}
-
 pub fn read_current_equipment() -> Result<CapturedEquipment, &'static str> {
     let _clipboard = Clipboard::open(ptr::null_mut()).ok_or("clipboard-busy")?;
     read_text()
         .and_then(equipment_text)
         .ok_or("no-equipment-text")
-}
-
-fn ownerless_equipment(text: String) -> Option<CapturedEquipment> {
-    let mut lines = text.trim_start_matches('\u{feff}').trim_start().lines();
-    let (label, value) = lines.next()?.split_once([':', '：'])?;
-    if !matches!(
-        label.trim(),
-        "Item Class" | "物品類別" | "物品種類" | "物品类别" | "物品种类"
-    ) || value.trim().is_empty()
-        || !lines.any(|line| line.trim() == "--------")
-    {
-        return None;
-    }
-    equipment_text(text)
 }
 
 #[derive(Clone, Copy)]

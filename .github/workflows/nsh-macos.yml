@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   package:
-    name: Verify arm64 NSH Live opportunity panel
+    name: Verify arm64 NSH game clipboard and price drafts
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
@@ -59,20 +59,20 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify Live opportunity ranking and cold history without AppKit windows
+      - name: Verify game clipboard capture and native price drafts without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_NSH_LIVE_OPPORTUNITY_EVIDENCE: ${{ runner.temp }}/nsh-macos-live-opportunities-verification.json
+          SUPERPOE_NSH_GAME_CLIPBOARD_EVIDENCE: ${{ runner.temp }}/nsh-macos-price-clipboard-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact market_live::overlay_test::opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting --nocapture
+            -- --exact market_macos::game_clipboard::headless::captures_fresh_equipment_and_preserves_clipboard_boundaries_without_windows --nocapture
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            market_macos::opportunities::tests -- --nocapture
+            market_macos::price_hotkey:: -- --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-live-opportunities-verification
-          path: ${{ runner.temp }}/nsh-macos-live-opportunities-verification.json
+          name: superpoe-nsh-preview-macos-price-clipboard-verification
+          path: ${{ runner.temp }}/nsh-macos-price-clipboard-verification.json
           if-no-files-found: error

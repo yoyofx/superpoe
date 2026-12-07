@@ -34,6 +34,10 @@ pub(super) struct Mounted {
     components: HashMap<NodeId, Arc<str>>,
     parents: HashMap<NodeId, NodeId>,
     hidden: HashSet<NodeId>,
+    #[cfg(feature = "market")]
+    pub(super) native_commands: Vec<Arc<str>>,
+    #[cfg(feature = "market")]
+    input_values: HashMap<NodeId, String>,
     autofocus: HashSet<NodeId>,
     order: Vec<NodeId>,
     controls: HashMap<NodeId, (Option<Arc<str>>, bool)>,
@@ -85,6 +89,17 @@ impl Mounted {
                         self.autofocus.remove(&id);
                     }
                 }
+                #[cfg(feature = "market")]
+                MountItem::InputValue { id, text, .. } => {
+                    self.input_values.insert(id, text);
+                }
+                #[cfg(feature = "market")]
+                MountItem::Command {
+                    command: Command::Native { name, .. },
+                    ..
+                } => {
+                    self.native_commands.push(name);
+                }
                 MountItem::Command {
                     id,
                     command: Command::Desktop(command),
@@ -98,6 +113,8 @@ impl Mounted {
                     self.autofocus.remove(&id);
                     self.controls.remove(&id);
                     self.text.remove(&id);
+                    #[cfg(feature = "market")]
+                    self.input_values.remove(&id);
                 }
                 _ => {}
             }
@@ -125,6 +142,17 @@ impl Mounted {
             self.components
                 .get(id)
                 .is_some_and(|value| value.as_ref() == name)
+        })
+    }
+
+    #[cfg(feature = "market")]
+    pub(super) fn input_value(&self, label: &str) -> Option<&str> {
+        self.order.iter().find_map(|id| {
+            let (name, _) = self.controls.get(id)?;
+            if name.as_deref() != Some(label) {
+                return None;
+            }
+            self.input_values.get(id).map(String::as_str)
         })
     }
 

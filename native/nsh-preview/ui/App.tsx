@@ -350,7 +350,9 @@ function App() {
           ? t('Chinese item loaded. Review affixes or search by base.', '已从剪贴板填入中文装备。可识别并选择词缀，或直接查底材价格。', '已從剪貼簿填入中文裝備。可識別並選取詞綴，或直接查基底價格。', '중국어 장비를 채웠습니다. 속성을 확인하거나 베이스로 검색하세요.')
           : t('Item loaded from the clipboard.', '已从剪贴板填入装备。', '已從剪貼簿填入裝備。', '클립보드에서 장비를 불러왔습니다.'))
       } else {
-        message.set(item.state === 'clipboard-busy'
+        message.set(item.state === 'clipboard-changed'
+          ? t('The clipboard changed. Try again.', '剪贴板已变化，请重试。', '剪貼簿已變更，請重試。', '클립보드가 변경되었습니다. 다시 시도하세요.')
+          : item.state === 'clipboard-busy'
           ? t('The clipboard is busy. Try again.', '剪贴板正忙，请重试。', '剪貼簿忙碌，請重試。', '클립보드가 사용 중입니다. 다시 시도하세요.')
           : t('The clipboard does not contain supported item text.', '剪贴板里没有受支持的装备文本。', '剪貼簿裡沒有受支援的裝備文字。', '클립보드에 지원되는 장비 텍스트가 없습니다.'))
       }
@@ -367,7 +369,35 @@ function App() {
     })
   }
 
-  if (__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__) {
+  function reportClipboardFailure(state: string) {
+    clipboardFallback.set(['clipboard-owner-unknown', 'clipboard-changed', 'clipboard-unsaved', 'hotkey-permission'].includes(state)
+      || (!__SUPERPOE_NSH_WINDOWS__ && state === 'hotkey-unavailable'))
+    const text: Record<string, string> = {
+      'clipboard-unsaved': __SUPERPOE_NSH_WINDOWS__
+        ? t('The current clipboard could not be backed up. To try Ctrl+D again, allow one replacement below.', '无法备份当前剪贴板，未发送复制键。可在下方允许覆盖一次，再试 Ctrl+D。', '無法備份目前剪貼簿，未傳送複製鍵。可在下方允許覆蓋一次，再試 Ctrl+D。', '현재 클립보드를 백업하지 못해 복사 입력을 보내지 않았습니다. 아래에서 교체를 한 번 허용한 뒤 Ctrl+D를 다시 누르세요.')
+        : t('macOS cannot identify the clipboard writer for a safe restore. No copy key was sent. Allow one replacement to use Ctrl+D.', 'macOS 无法核验剪贴板写入方以安全恢复，未发送复制键。允许覆盖一次后可再按 Ctrl+D。', 'macOS 無法核驗剪貼簿寫入方以安全還原，未傳送複製鍵。允許覆蓋一次後可再按 Ctrl+D。', 'macOS에서는 안전한 복원을 위해 클립보드 작성자를 확인할 수 없어 복사 키를 보내지 않았습니다. 한 번 교체를 허용한 뒤 Ctrl+D를 누르세요.'),
+      'clipboard-busy': t('The clipboard is busy. Try Ctrl+D again.', '剪贴板正忙，请重按 Ctrl+D。', '剪貼簿忙碌，請重按 Ctrl+D。', '클립보드가 사용 중입니다. Ctrl+D를 다시 누르세요.'),
+      'clipboard-unstable-before-copy': t('The clipboard kept changing before the copy. No input was sent.', '复制前剪贴板持续变化，未发送复制键。', '複製前剪貼簿持續變動，未傳送複製鍵。', '복사 전에 클립보드가 계속 변경되어 복사 입력을 보내지 않았습니다.'),
+      'clipboard-owner-unknown': t('Windows did not identify the clipboard writer after Ctrl+C. The new contents were kept.', '发送复制键后，Windows 未能提供剪贴板写入方，已保留新内容。', '傳送複製鍵後，Windows 未能提供剪貼簿寫入方，已保留新內容。', 'Ctrl+C 전송 후 Windows가 클립보드 작성자를 식별하지 못해 새 내용이 유지되었습니다.'),
+      'clipboard-changed': __SUPERPOE_NSH_WINDOWS__
+        ? t('After Ctrl+C, the clipboard writer was not the foreground game. The new contents were kept.', '发送复制键后，剪贴板写入方不是前台游戏进程，已保留新内容。', '傳送複製鍵後，剪貼簿寫入方不是前景遊戲程序，已保留新內容。', 'Ctrl+C 전송 후 클립보드 작성자가 앞의 게임 프로세스가 아니어서 새 내용이 유지되었습니다.')
+        : t('The foreground game or clipboard changed. The current clipboard was kept.', '前台游戏或剪贴板发生变化，已保留当前剪贴板。', '前景遊戲或剪貼簿已變更，目前內容已保留。', '앞에 있는 게임이나 클립보드가 변경되었습니다. 현재 클립보드를 유지했습니다.'),
+      'clipboard-restore-failed': t('Windows could not fully restore the clipboard.', 'Windows 未能完整恢复剪贴板。', 'Windows 未能完整還原剪貼簿。', 'Windows가 클립보드를 완전히 복원하지 못했습니다.'),
+      'copy-not-sent': t('Could not send the copy key to the foreground PoE2 window.', '未能向前台 PoE2 窗口发送复制键。', '未能向前景 PoE2 視窗傳送複製鍵。', '앞에 있는 PoE2 창에 복사 키를 보내지 못했습니다.'),
+      'no-equipment-text': t('No supported equipment text was copied.', '没有复制到受支持的装备文本。', '沒有複製到受支援的裝備文字。', '지원되는 장비 텍스트가 복사되지 않았습니다.'),
+      'hotkey-in-use': t('Ctrl+D is already in use.', 'Ctrl+D 已被占用。', 'Ctrl+D 已被占用。', 'Ctrl+D가 이미 사용 중입니다.'),
+      'hotkey-unavailable': t('The game price-check hotkey is unavailable.', '游戏内查价热键不可用。', '遊戲內查價熱鍵無法使用。', '게임에서 가격 확인 단축키를 사용할 수 없습니다.'),
+      'hotkey-permission': t('Grant Input Monitoring and Accessibility in macOS Privacy & Security, then reopen the preview to use Ctrl+D.', '在 macOS「隐私与安全性」中授予输入监控和辅助功能权限，再重开预览使用 Ctrl+D。', '在 macOS「隱私權與安全性」中授予輸入監控和輔助使用權限，再重開預覽使用 Ctrl+D。', 'macOS 개인정보 보호 및 보안에서 입력 모니터링과 손쉬운 사용을 허용한 다음 미리보기를 다시 열어 Ctrl+D를 사용하세요.'),
+    }
+    if (text[state]) message.set(text[state])
+  }
+
+  if (__SUPERPOE_NSH_MARKET__) {
+    if (!__SUPERPOE_NSH_WINDOWS__) {
+      void host.call<string>('price.gameHotkeyStatus').then(state => {
+        if (!message() && (state === 'hotkey-permission' || state === 'hotkey-unavailable')) reportClipboardFailure(state)
+      }).catch(() => {})
+    }
     cleanup(host.on('priceHotkey', (value) => {
       const event = value as PriceClipboardEvent
       clipboardReplacementAvailable.set(event.state === 'clipboard-unsaved')
@@ -388,20 +418,7 @@ function App() {
         win.focus()
         return
       }
-      clipboardFallback.set(event.state === 'clipboard-owner-unknown' || event.state === 'clipboard-changed' || event.state === 'clipboard-unsaved')
-      const text = {
-        'clipboard-unsaved': t('The current clipboard could not be backed up. To try Ctrl+D again, allow one replacement below.', '无法备份当前剪贴板，未发送复制键。可在下方允许覆盖一次，再试 Ctrl+D。', '無法備份目前剪貼簿，未傳送複製鍵。可在下方允許覆蓋一次，再試 Ctrl+D。', '현재 클립보드를 백업하지 못해 복사 입력을 보내지 않았습니다. 아래에서 교체를 한 번 허용한 뒤 Ctrl+D를 다시 누르세요.'),
-        'clipboard-busy': t('The clipboard is busy. Try Ctrl+D again.', '剪贴板正忙，请重按 Ctrl+D。', '剪貼簿忙碌，請重按 Ctrl+D。', '클립보드가 사용 중입니다. Ctrl+D를 다시 누르세요.'),
-        'clipboard-unstable-before-copy': t('The clipboard kept changing before the copy. No input was sent.', '复制前剪贴板持续变化，未发送复制键。', '複製前剪貼簿持續變動，未傳送複製鍵。', '복사 전에 클립보드가 계속 변경되어 복사 입력을 보내지 않았습니다.'),
-        'clipboard-owner-unknown': t('Windows did not identify the clipboard writer after Ctrl+C. The new contents were kept.', '发送复制键后，Windows 未能提供剪贴板写入方，已保留新内容。', '傳送複製鍵後，Windows 未能提供剪貼簿寫入方，已保留新內容。', 'Ctrl+C 전송 후 Windows가 클립보드 작성자를 식별하지 못해 새 내용이 유지되었습니다.'),
-        'clipboard-changed': t('After Ctrl+C, the clipboard writer was not the foreground game. The new contents were kept.', '发送复制键后，剪贴板写入方不是前台游戏进程，已保留新内容。', '傳送複製鍵後，剪貼簿寫入方不是前景遊戲程序，已保留新內容。', 'Ctrl+C 전송 후 클립보드 작성자가 앞의 게임 프로세스가 아니어서 새 내용이 유지되었습니다.'),
-        'clipboard-restore-failed': t('Windows could not fully restore the clipboard.', 'Windows 未能完整恢复剪贴板。', 'Windows 未能完整還原剪貼簿。', 'Windows가 클립보드를 완전히 복원하지 못했습니다.'),
-        'copy-not-sent': t('Could not send Ctrl+C to the foreground PoE2 window.', '未能向前台 PoE2 窗口发送 Ctrl+C。', '未能向前景 PoE2 視窗傳送 Ctrl+C。', '앞에 있는 PoE2 창에 Ctrl+C를 보내지 못했습니다.'),
-        'no-equipment-text': t('No supported equipment text was copied.', '没有复制到受支持的装备文本。', '沒有複製到受支援的裝備文字。', '지원되는 장비 텍스트가 복사되지 않았습니다.'),
-        'hotkey-in-use': t('Ctrl+D is already in use.', 'Ctrl+D 已被占用。', 'Ctrl+D 已被占用。', 'Ctrl+D가 이미 사용 중입니다.'),
-        'hotkey-unavailable': t('The Windows game price-check hotkey is unavailable.', 'Windows 游戏查价热键不可用。', 'Windows 遊戲查價熱鍵無法使用。', 'Windows 게임 가격 확인 단축키를 사용할 수 없습니다.'),
-      }[event.state]
-      if (text) message.set(text)
+      reportClipboardFailure(event.state)
     }))
   }
   cleanup(() => { buildIndexRequest += 1; current()?.session.dispose() })
@@ -1258,11 +1275,11 @@ function App() {
       </View>
     </View>
     </If>
-    <If when={__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && clipboardFallback()}>
+    <If when={__SUPERPOE_NSH_MARKET__ && clipboardFallback()}>
       <Action label={t('Load item from current clipboard', '从当前剪贴板载入装备', '從目前剪貼簿載入裝備', '현재 클립보드에서 장비 불러오기')}
         disabled={busy() || marketBusy() || !!pending()} onPress={loadCurrentClipboard} />
     </If>
-    <If when={__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && clipboardReplacementAvailable()}>
+    <If when={__SUPERPOE_NSH_MARKET__ && clipboardReplacementAvailable()}>
       <Action label={t('Allow next Ctrl+D to replace clipboard', '允许下次 Ctrl+D 覆盖剪贴板', '允許下次 Ctrl+D 覆蓋剪貼簿', '다음 Ctrl+D에 클립보드 교체 허용')}
         disabled={busy() || marketBusy() || !!pending()} onPress={allowNextClipboardReplacement} />
     </If>

@@ -66,6 +66,8 @@ mod preferences;
 mod preview_update;
 #[cfg(feature = "market")]
 mod price_check;
+#[cfg(feature = "market")]
+mod price_clipboard;
 #[cfg(all(windows, feature = "market"))]
 mod price_hotkey;
 mod reference_sites;
@@ -770,20 +772,21 @@ fn build_host(
             .extend(["build.plannerAsset".into(), "build.exportPlanner".into()]);
     }
     #[cfg(all(windows, feature = "market"))]
+    bind(&host, "price.readClipboard", |_| {
+        Ok(match game_clipboard::read_current_equipment() {
+            Ok(item) => json!({"state":"captured", "text":item.text, "localized":item.localized}),
+            Err(state) => json!({"state":state}),
+        })
+    });
+    #[cfg(all(target_os = "macos", feature = "market"))]
     {
-        bind(&host, "price.readClipboard", |_| {
-            Ok(match game_clipboard::read_current_equipment() {
-                Ok(item) => {
-                    json!({"state":"captured", "text":item.text, "localized":item.localized})
-                }
-                Err(state) => json!({"state":state}),
-            })
-        });
-        capabilities.host.push("price.readClipboard".into());
+        market_macos::bind_read_clipboard(&host);
+        capabilities.host.push("price.gameHotkeyStatus".into());
     }
     #[cfg(feature = "market")]
     {
         capabilities.host.extend([
+            "price.readClipboard".into(),
             "market.opportunitiesAllowed".into(),
             "market.alertVolume".into(),
             "market.setAlertVolume".into(),
@@ -1033,14 +1036,33 @@ fn main() -> std::process::ExitCode {
             .map(String::from),
         );
     }
-    #[cfg(all(windows, feature = "market"))]
-    let _price_hotkey = if std::env::args().any(|arg| arg == "--price-hotkey")
-        && !std::env::args().any(|arg| arg == "--market-smoke")
-    {
+    #[cfg(feature = "market")]
+    let _price_hotkey = {
         use std::sync::atomic::{AtomicBool, Ordering};
-        let preserve_clipboard = std::env::args().any(|arg| arg == "--preserve-price-clipboard");
+        let enabled = std::env::args().any(|arg| arg == "--price-hotkey")
+            && !std::env::args().any(|arg| arg == "--market-smoke");
+        let preserve_clipboard =
+            enabled && std::env::args().any(|arg| arg == "--preserve-price-clipboard");
         let allow_replacement = preserve_clipboard.then(|| Arc::new(AtomicBool::new(false)));
-        let worker = price_hotkey::PriceHotkey::start(host.clone(), allow_replacement.clone());
+        #[cfg(windows)]
+        let worker = enabled
+            .then(|| price_hotkey::PriceHotkey::start(host.clone(), allow_replacement.clone()))
+            .flatten();
+        #[cfg(target_os = "macos")]
+        let worker = {
+            let result = enabled
+                .then(|| market_macos::PriceHotkey::start(host.clone(), allow_replacement.clone()))
+                .transpose();
+            let status = match &result {
+                Ok(Some(_)) => "available",
+                Ok(None) => "disabled",
+                Err(state) => *state,
+            };
+            host.handle("price.gameHotkeyStatus", move |call| {
+                call.resolve(json!(status))
+            });
+            result.ok().flatten()
+        };
         if let Some(allow_replacement) = allow_replacement.filter(|_| worker.is_some()) {
             bind(&host, "price.allowNextClipboardReplacement", move |_| {
                 allow_replacement.store(true, Ordering::Relaxed);
@@ -1051,8 +1073,6 @@ fn main() -> std::process::ExitCode {
                 .push("price.allowNextClipboardReplacement".into());
         }
         worker
-    } else {
-        None
     };
     let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned())
         .with_app_id(Some(ID))
