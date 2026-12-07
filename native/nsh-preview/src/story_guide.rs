@@ -17,19 +17,17 @@ mod area_test;
 mod badge_test;
 #[cfg(test)]
 mod chapter_add_test;
+#[cfg(test)]
+mod chapter_delete_test;
 mod chapter_list_edit;
 #[cfg(test)]
 mod chapter_title_test;
 #[cfg(test)]
 mod cover_test;
-#[cfg(windows)]
-mod editor;
-#[cfg(test)]
-mod node_map_test;
-#[cfg(windows)]
-pub use editor::register;
 #[cfg(test)]
 mod description_test;
+#[cfg(all(windows, test))]
+mod editor;
 mod export;
 #[cfg(test)]
 mod export_test;
@@ -64,6 +62,8 @@ mod map_title_test;
 mod names_test;
 mod node_area_edit;
 mod node_map_edit;
+#[cfg(test)]
+mod node_map_test;
 mod node_names_edit;
 mod node_text_edit;
 mod position_edit;
@@ -811,6 +811,7 @@ pub const SIDE_NODE_COPY_COMMAND: &str = "storyGuide.copySideNode";
 pub const SIDE_NODE_DELETE_COMMAND: &str = "storyGuide.deleteSideNode";
 pub const MAIN_NODE_DELETE_COMMAND: &str = "storyGuide.deleteMainRouteNode";
 pub const CHAPTER_ADD_COMMAND: &str = "storyGuide.addChapter";
+pub const CHAPTER_DELETE_COMMAND: &str = "storyGuide.deleteChapter";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -825,7 +826,7 @@ pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -
     location
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 pub fn register(
     host: &HostChannel,
     profile: &Path,
@@ -899,6 +900,7 @@ fn register_library_commands(
         path.to_path_buf(),
         bundled.to_path_buf(),
         writer.clone(),
+        location.clone(),
     );
     route_edit::register(
         host,

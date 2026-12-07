@@ -8,7 +8,9 @@ use super::image_edit::{
 use super::*;
 #[cfg(test)]
 use super::{
-    chapter_list_edit::{ChapterAddition, add_story_chapter},
+    chapter_list_edit::{
+        ChapterAddition, ChapterDeletion, add_story_chapter, delete_story_chapter,
+    },
     export::{check_export_destination, export_library},
     node_area_edit::edit_node_area_id,
     node_map_edit::edit_node_map,
@@ -32,58 +34,6 @@ use serde_json::value::RawValue;
 use std::collections::BTreeMap;
 #[cfg(test)]
 use std::fs::File;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ChapterDeletion {
-    revision: String,
-    chapter_id: String,
-}
-
-fn delete_story_chapter(text: String, edit: &ChapterDeletion) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    if story.chapters.len() < 2 {
-        return Err("Keep at least one story chapter.".into());
-    }
-    let index = story
-        .chapters
-        .iter()
-        .position(|chapter| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    drop(story);
-    let chapters = raw_chapters(&text)?;
-    let replacements = remove_story_array_item(&text, &chapters, index)?;
-    patch_story_text(text, replacements).map(Some)
-}
-
-pub fn register(
-    host: &HostChannel,
-    profile: &Path,
-    resources: &Path,
-    dialog: Arc<Mutex<()>>,
-) -> StoryLocation {
-    let path = profile.join(USER_LIBRARY);
-    let bundled = resources.join(BUNDLED_LIBRARY);
-    let writer = Arc::new(Mutex::new(()));
-    let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog);
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let delete_chapter_writer = writer.clone();
-    let current = location.clone();
-    bind(host, "storyGuide.deleteChapter", move |args| {
-        let edit: ChapterDeletion =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit_with_location(
-            &target,
-            &fallback,
-            &delete_chapter_writer,
-            &edit.revision,
-            Some(&current),
-            |text| delete_story_chapter(text, &edit),
-        )
-    });
-    location
-}
 
 #[cfg(test)]
 mod tests {

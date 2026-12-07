@@ -64,7 +64,13 @@ impl Probe {
         );
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         title_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
-        chapter_list_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        chapter_list_edit::register(
+            &host,
+            user.clone(),
+            bundled.clone(),
+            writer.clone(),
+            location.clone(),
+        );
         route_edit::register(
             &host,
             user.clone(),
@@ -128,6 +134,7 @@ impl Probe {
                 SIDE_NODE_DELETE_COMMAND,
                 MAIN_NODE_DELETE_COMMAND,
                 CHAPTER_ADD_COMMAND,
+                CHAPTER_DELETE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

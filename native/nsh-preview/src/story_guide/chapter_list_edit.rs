@@ -5,17 +5,39 @@ pub(super) fn register(
     target: PathBuf,
     fallback: PathBuf,
     writer: Arc<Mutex<()>>,
+    location: StoryLocation,
 ) {
+    let add_target = target.clone();
+    let add_fallback = fallback.clone();
+    let add_writer = writer.clone();
     bind(host, CHAPTER_ADD_COMMAND, move |args| {
         let edit: ChapterAddition =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
         let mut added = None;
-        let version = persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-            let (updated, chapter) = add_story_chapter(text, &edit)?;
-            added = Some(chapter);
-            Ok(Some(updated))
-        })?;
+        let version = persist_edit(
+            &add_target,
+            &add_fallback,
+            &add_writer,
+            &edit.revision,
+            |text| {
+                let (updated, chapter) = add_story_chapter(text, &edit)?;
+                added = Some(chapter);
+                Ok(Some(updated))
+            },
+        )?;
         Ok(json!({"revision": version, "chapter": added}))
+    });
+    bind(host, CHAPTER_DELETE_COMMAND, move |args| {
+        let edit: ChapterDeletion =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit_with_location(
+            &target,
+            &fallback,
+            &writer,
+            &edit.revision,
+            Some(&location),
+            |text| delete_story_chapter(text, &edit),
+        )
     });
 }
 
@@ -93,4 +115,30 @@ pub(super) fn add_story_chapter(
     let end = token_range(&text, last).end;
     let updated = patch_story_text(text, vec![(end..end, format!(",{value}"))])?;
     Ok((updated, added))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct ChapterDeletion {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+}
+
+pub(super) fn delete_story_chapter(
+    text: String,
+    edit: &ChapterDeletion,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    if story.chapters.len() < 2 {
+        return Err("Keep at least one story chapter.".into());
+    }
+    let index = story
+        .chapters
+        .iter()
+        .position(|chapter| chapter.id == edit.chapter_id)
+        .ok_or("Story chapter not found")?;
+    drop(story);
+    let chapters = raw_chapters(&text)?;
+    let replacements = remove_story_array_item(&text, &chapters, index)?;
+    patch_story_text(text, replacements).map(Some)
 }
