@@ -392,7 +392,6 @@ fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RawChapter<'a> {
-    #[cfg(windows)]
     #[serde(borrow)]
     title: &'a RawValue,
     #[cfg(windows)]
