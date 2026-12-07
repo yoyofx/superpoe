@@ -1725,10 +1725,8 @@ export function StoryGuidePage(props: {
               disabled={locked() || confirming() || editing()} onPress={() => startRouteMembership('add')} />
             <Action label={t('Edit side successor…', '编辑支线后继…', '編輯支線後繼…', '분기 후속 노드 편집…')}
               disabled={locked() || confirming() || editing()} onPress={startSuccessorEdit} />
-            <If when={__SUPERPOE_NSH_WINDOWS__}>
-              <Action label={t('Delete side node…', '删除支线节点…', '刪除支線節點…', '분기 노드 삭제…')}
-                disabled={locked() || confirming() || editing()} onPress={startNodeDeletion} />
-            </If>
+            <Action label={t('Delete side node…', '删除支线节点…', '刪除支線節點…', '분기 노드 삭제…')}
+              disabled={locked() || confirming() || editing()} onPress={startNodeDeletion} />
           </>}>
             <Action label={t('Remove from main route…', '移出主线…', '移出主線…', '주 경로에서 빼기…')}
               disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2}

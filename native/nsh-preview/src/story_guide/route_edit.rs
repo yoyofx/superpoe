@@ -5,6 +5,7 @@ pub(super) fn register(
     target: PathBuf,
     fallback: PathBuf,
     writer: Arc<Mutex<()>>,
+    location: StoryLocation,
 ) {
     for (command, change) in [
         (ROUTE_ADD_COMMAND, RouteMembership::Add),
@@ -19,6 +20,28 @@ pub(super) fn register(
             persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
                 edit_route_membership(text, &edit, change)
             })
+        });
+    }
+    for (command, kind) in [
+        (SIDE_NODE_DELETE_COMMAND, NodeDeletion::Side),
+        #[cfg(windows)]
+        ("storyGuide.deleteMainRouteNode", NodeDeletion::Main),
+    ] {
+        let target = target.clone();
+        let fallback = fallback.clone();
+        let current = location.clone();
+        let writer = writer.clone();
+        bind(host, command, move |args| {
+            let edit: RouteNodeEdit =
+                serde_json::from_value(args).map_err(|error| error.to_string())?;
+            persist_edit_with_location(
+                &target,
+                &fallback,
+                &writer,
+                &edit.revision,
+                Some(&current),
+                |text| delete_story_node(text, &edit, kind),
+            )
         });
     }
     let successor_target = target.clone();
@@ -110,7 +133,7 @@ fn patch_main_route(
     patch_story_text(text, replacements)
 }
 
-pub(super) fn successor_replacement(
+fn successor_replacement(
     text: &str,
     node: &RawValue,
     next: Option<&str>,
@@ -221,4 +244,51 @@ pub(super) fn edit_side_successor(
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum NodeDeletion {
+    Side,
+    #[cfg(windows)]
+    Main,
+}
+
+pub(super) fn delete_story_node(
+    text: String,
+    edit: &RouteNodeEdit,
+    kind: NodeDeletion,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
+    let chapter = &story.chapters[chapter_index];
+    let route_index = chapter.flow_order.iter().position(|id| id == &edit.node_id);
+    match (kind, route_index) {
+        (NodeDeletion::Side, Some(_)) => return Err("Only side nodes can be deleted here.".into()),
+        #[cfg(windows)]
+        (NodeDeletion::Main, None) => {
+            return Err("Choose a node on this chapter's main route.".into());
+        }
+        #[cfg(windows)]
+        (NodeDeletion::Main, Some(_)) if chapter.flow_order.len() == 1 => {
+            return Err("Keep at least one node on the main route.".into());
+        }
+        _ => {}
+    }
+
+    let next = chapter.nodes[node_index].next.as_deref();
+    let raw = raw_chapter(&text, chapter_index)?;
+    let mut replacements = remove_story_array_item(&text, &raw.nodes, node_index)?;
+    if let Some(index) = route_index {
+        let order: Vec<&RawValue> =
+            serde_json::from_str(raw.flow_order.get()).map_err(|error| error.to_string())?;
+        replacements.extend(remove_story_array_item(&text, &order, index)?);
+    }
+    for (index, node) in chapter.nodes.iter().enumerate() {
+        // In a validated main route, only the previous stop can point to the deleted node.
+        if node.next.as_deref() == Some(edit.node_id.as_str()) {
+            let successor = next.filter(|id| *id != node.id);
+            replacements.push(successor_replacement(&text, raw.nodes[index], successor)?);
+        }
+    }
+    patch_story_text(text, replacements).map(Some)
 }

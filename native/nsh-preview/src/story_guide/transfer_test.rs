@@ -64,7 +64,13 @@ impl Probe {
         );
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         title_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
-        route_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        route_edit::register(
+            &host,
+            user.clone(),
+            bundled.clone(),
+            writer.clone(),
+            location.clone(),
+        );
         side_node_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
@@ -118,6 +124,7 @@ impl Probe {
                 SIDE_SUCCESSOR_COMMAND,
                 SIDE_NODE_ADD_COMMAND,
                 SIDE_NODE_COPY_COMMAND,
+                SIDE_NODE_DELETE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

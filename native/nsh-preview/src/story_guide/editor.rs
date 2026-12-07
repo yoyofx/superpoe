@@ -6,7 +6,6 @@ use super::image_edit::{
     delete_guide_image, delete_story_map, edit_guide_image_caption, edit_map_image,
     edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
-use super::route_edit::{RouteNodeEdit, successor_replacement};
 use super::side_node_edit::NewStoryNode;
 use super::*;
 #[cfg(test)]
@@ -18,8 +17,8 @@ use super::{
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
     route_edit::{
-        RouteMembership, RouteOrderEdit, SideSuccessorEdit, edit_route_membership,
-        edit_route_order, edit_side_successor,
+        NodeDeletion, RouteMembership, RouteNodeEdit, RouteOrderEdit, SideSuccessorEdit,
+        delete_story_node, edit_route_membership, edit_route_order, edit_side_successor,
     },
     side_node_edit::{SideNodeAddition, SideNodeCopy, add_side_node, copy_side_node},
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
@@ -28,6 +27,7 @@ use super::{
 };
 #[cfg(test)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+#[cfg(test)]
 use serde_json::value::RawValue;
 #[cfg(test)]
 use std::collections::BTreeMap;
@@ -107,12 +107,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
     Ok((updated, added))
 }
 
-#[derive(Clone, Copy)]
-enum NodeDeletion {
-    Side,
-    Main,
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ChapterDeletion {
@@ -133,44 +127,6 @@ fn delete_story_chapter(text: String, edit: &ChapterDeletion) -> Result<Option<S
     drop(story);
     let chapters = raw_chapters(&text)?;
     let replacements = remove_story_array_item(&text, &chapters, index)?;
-    patch_story_text(text, replacements).map(Some)
-}
-
-fn delete_story_node(
-    text: String,
-    edit: &RouteNodeEdit,
-    kind: NodeDeletion,
-) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, node_index) = story_node_indices(&story, &edit.chapter_id, &edit.node_id)?;
-    let chapter = &story.chapters[chapter_index];
-    let route_index = chapter.flow_order.iter().position(|id| id == &edit.node_id);
-    match (kind, route_index) {
-        (NodeDeletion::Side, Some(_)) => return Err("Only side nodes can be deleted here.".into()),
-        (NodeDeletion::Main, None) => {
-            return Err("Choose a node on this chapter's main route.".into());
-        }
-        (NodeDeletion::Main, Some(_)) if chapter.flow_order.len() == 1 => {
-            return Err("Keep at least one node on the main route.".into());
-        }
-        _ => {}
-    }
-
-    let next = chapter.nodes[node_index].next.as_deref();
-    let raw = raw_chapter(&text, chapter_index)?;
-    let mut replacements = remove_story_array_item(&text, &raw.nodes, node_index)?;
-    if let Some(index) = route_index {
-        let order: Vec<&RawValue> =
-            serde_json::from_str(raw.flow_order.get()).map_err(|error| error.to_string())?;
-        replacements.extend(remove_story_array_item(&text, &order, index)?);
-    }
-    for (index, node) in chapter.nodes.iter().enumerate() {
-        // In a validated main route, only the previous stop can point to the deleted node.
-        if node.next.as_deref() == Some(edit.node_id.as_str()) {
-            let successor = next.filter(|id| *id != node.id);
-            replacements.push(successor_replacement(&text, raw.nodes[index], successor)?);
-        }
-    }
     patch_story_text(text, replacements).map(Some)
 }
 
@@ -220,27 +176,6 @@ pub fn register(
             |text| delete_story_chapter(text, &edit),
         )
     });
-    for (command, kind) in [
-        ("storyGuide.deleteSideNode", NodeDeletion::Side),
-        ("storyGuide.deleteMainRouteNode", NodeDeletion::Main),
-    ] {
-        let target = path.clone();
-        let fallback = bundled.clone();
-        let current = location.clone();
-        let writer = writer.clone();
-        bind(host, command, move |args| {
-            let edit: RouteNodeEdit =
-                serde_json::from_value(args).map_err(|error| error.to_string())?;
-            persist_edit_with_location(
-                &target,
-                &fallback,
-                &writer,
-                &edit.revision,
-                Some(&current),
-                |text| delete_story_node(text, &edit, kind),
-            )
-        });
-    }
     location
 }
 
