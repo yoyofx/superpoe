@@ -16,8 +16,6 @@ REPO = APP.parent.parent
 TARGET = APP / "target"
 EXE = "superpoe-nsh-preview.exe"
 TREE = "native/nsh-preview/target/tree"
-
-
 STORY_LIBRARY = "src/data/storyGuide/library.json"
 
 
@@ -66,6 +64,7 @@ def create_zip(path, *, for_update=False, executable=TARGET / "release" / EXE):
         archive.writestr(prefix + "nsh-preview-package.txt", "com.yoyofx.superpoe.nshpreview\n")
         archive.write(REPO / "pob-runtime.lock.json", prefix + "resources/pob-runtime.lock.json")
         archive.write(REPO / "native/pob-lua-runner.lua", prefix + "resources/native/pob-lua-runner.lua")
+        archive.write(REPO / STORY_LIBRARY, f"{prefix}resources/{STORY_LIBRARY}")
         for name in ("native/bin/win32-x64/luajit.exe", "native/bin/win32-x64/lua51.dll"):
             binary = next(entry for entry in lock["luajit"]["binaries"] if entry["path"] == name)
             data = checked_bytes(REPO / name, binary["sha256"], binary["size"])
@@ -85,9 +84,12 @@ def main():
     parser.add_argument("--out", type=Path, help="Output ZIP path (must not already exist)")
     parser.add_argument("--for-update", action="store_true", help="Create a rooted ZIP for the signed update feed")
     args = parser.parse_args()
-    if args.for_update and not all(os.environ.get(name) for name in (
-            "SUPERPOE_NSH_UPDATE_URL", "SUPERPOE_NSH_UPDATE_PUBLIC_KEY")):
-        parser.error("Set the NSH update URL and public key before building an update ZIP.")
+    update_configs = (
+        ("SUPERPOE_NSH_UPDATE_URL", "SUPERPOE_NSH_UPDATE_PUBLIC_KEY"),
+        ("SUPERPOE_NSH_UPDATE_DEV_URL", "SUPERPOE_NSH_UPDATE_DEV_PUBLIC_KEY"),
+    )
+    if args.for_update and not any(all(os.environ.get(name) for name in pair) for pair in update_configs):
+        parser.error("Set the NSH release or development update URL and public key before building an update ZIP.")
     version = tomllib.loads((APP / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
     suffix = "-update" if args.for_update else ""
     output = (args.out or TARGET / f"superpoe-nsh-preview-{version}-windows-x64{suffix}.zip").resolve()

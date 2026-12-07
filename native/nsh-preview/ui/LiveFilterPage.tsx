@@ -9,15 +9,17 @@ import type { FilterPlan, FilterPlanItem, FilterPlanRule } from '@/types/filterP
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, EditField, Field, row } from './controls'
 import type { Translate } from './editors'
+import { LiveFilterNewPlan } from './LiveFilterNewPlan'
 import { LiveFilterRuleEditor } from './LiveFilterRuleEditor'
 import { NeverSinkPicker } from './NeverSinkPicker'
-import { filterWriteBlockers, readFilterCatalog, readFilterPlan, type FilterInputs } from './liveFilterInputs'
+import { filterWriteBlockers, pickFilterBase, readFilterCatalog, readFilterPlan, type FilterBaseFile, type FilterInputs } from './liveFilterInputs'
 import type { createLiveFilterRefresh } from './LiveFilterRefresh'
 
 interface PlanSummary { index: number; realm: MarketRealm; league: string; name: string; baseName: string | null; local: boolean }
 interface Library { revision: number; plans: PlanSummary[]; selectedIndex: number | null }
-interface BaseFile { name: string; text: string }
-interface RuleDraft { plan: PlanSummary; value: FilterPlan; catalog: FilterPlanItem[]; base: string | null }
+type DraftScope = { realm: MarketRealm } & ({ index: number } | { league: string })
+type DraftDestination = { name: string } | { update: true }
+interface RuleDraft { plan: PlanSummary; value: FilterPlan; catalog: FilterPlanItem[]; base: FilterBaseFile | null }
 interface Preview { revision: number; plan: PlanSummary; language: Language; rules: FilterPlan | null; result: ReturnType<typeof generateLiveFilterPreview>; fingerprint: string; priced: boolean }
 interface Installation { id: string; path: string; name: string; refreshRealm: MarketRealm | null }
 interface Confirmation { id: string; path: string; kind: 'install' | 'uninstall'; sounds: string[] }
@@ -56,7 +58,7 @@ export function LiveFilterPage(props: {
   const { t } = props
   const library = signal<Library | null>(null)
   const selected = signal<number | null>(null)
-  const override = signal<{ plan: PlanSummary; file: BaseFile } | null>(null)
+  const override = signal<{ plan: PlanSummary; file: FilterBaseFile } | null>(null)
   const neverSinkPlan = signal<PlanSummary | null>(null)
   const ruleDraft = signal<RuleDraft | null>(null)
   const editorOpen = signal(false)
@@ -64,12 +66,17 @@ export function LiveFilterPage(props: {
   const installations = signal<Installation[]>([])
   const managing = signal(false)
   const confirmation = signal<PendingFileChange | null>(null)
+  const deleteCandidate = signal<PlanSummary | null>(null)
   const notice = signal('')
   const copied = signal(false)
   const importOpen = signal(false)
   const importCode = signal('')
   const importName = signal('')
   const importLeague = signal('')
+  const newPlan = signal<{ realm: MarketRealm; initialLeague: string; catalog: FilterPlanItem[] } | null>(null)
+  const saveMode = signal<'copy' | 'update' | null>(null)
+  const saveName = signal('')
+  const updatingDraft = () => saveMode() === 'update'
   const working = signal(false)
   const error = signal('')
   const refreshSettings = props.refresh.settings
@@ -78,7 +85,7 @@ export function LiveFilterPage(props: {
   const scanState = () => props.refresh.scanState[props.realm]()
   const pausedLabel = () => t('Automatic refresh paused for this realm.', '该区服的自动刷新已暂停。', '該區服的自動重新整理已暫停。', '해당 서버의 자동 새로고침이 일시 중지되었습니다.')
   const locked = () => props.locked || working()
-  const navigationLocked = () => locked() || !!confirmation() || importOpen()
+  const navigationLocked = () => locked() || !!confirmation() || !!deleteCandidate() || importOpen() || !!saveMode() || !!newPlan()
   let mounted = true
   cleanup(() => {
     mounted = false
@@ -96,6 +103,7 @@ export function LiveFilterPage(props: {
     const value = override()
     return value && value.plan === plan() ? value.file : null
   })
+  const editorBase = () => replacement() ?? edited()?.base ?? null
   const preview = computed(() => {
     const value = draft()
     return value && value.plan === plan() && value.revision === library()?.revision && value.language === props.language
@@ -121,12 +129,15 @@ export function LiveFilterPage(props: {
     selected.set(null)
     override.set(null)
     neverSinkPlan.set(null)
+    newPlan.set(null)
+    deleteCandidate.set(null)
     discardRules()
   }
 
   function discardRules() {
     ruleDraft.set(null)
     editorOpen.set(false)
+    saveMode.set(null)
     error.set('')
     resetPreview()
   }
@@ -185,9 +196,8 @@ export function LiveFilterPage(props: {
     selected.set(index)
   }
 
-  function usePreviewBase(current: PlanSummary, base: BaseFile) {
+  function usePreviewBase(current: PlanSummary, base: FilterBaseFile) {
     if (!mounted || plan() !== current) return
-    validateLiveFilterBase(base.text)
     override.set({ plan: current, file: base })
     resetPreview()
   }
@@ -196,8 +206,16 @@ export function LiveFilterPage(props: {
     const current = plan()
     if (!current) return
     void run(async () => {
-      const base = await host.call<BaseFile | null>('liveFilter.pickBase', null, { timeout: 0 })
+      const base = await pickFilterBase()
       if (base) usePreviewBase(current, base)
+    })
+  }
+
+  function openNewPlan() {
+    const realm = props.realm, initialLeague = plan()?.league ?? '', language = props.language
+    void run(async () => {
+      const catalog = await readFilterCatalog(language)
+      if (mounted && props.realm === realm) newPlan.set({ realm, initialLeague, catalog })
     })
   }
 
@@ -212,7 +230,8 @@ export function LiveFilterPage(props: {
     void run(async () => {
       const { input, catalog } = await readInputs(current, revision, language)
       if (!mounted || plan() !== current) return
-      ruleDraft.set({ plan: current, value: readFilterPlan(input, catalog), catalog, base: input.base })
+      const base = input.base !== null && current.baseName ? { name: current.baseName, text: input.base } : null
+      ruleDraft.set({ plan: current, value: readFilterPlan(input, catalog), catalog, base })
       resetPreview()
       editorOpen.set(true)
     })
@@ -226,8 +245,67 @@ export function LiveFilterPage(props: {
     resetPreview()
   }
 
+  function openDraftSave(mode: 'copy' | 'update') {
+    saveName.set('')
+    error.set('')
+    notice.set('')
+    saveMode.set(mode)
+  }
+
+  function saveDraft() {
+    const current = edited()
+    if (!current || !saveMode()) return
+    const destination: DraftDestination = updatingDraft() ? { update: true } : { name: saveName() }
+    void run(() => persistDraft({ index: current.plan.index, realm: current.plan.realm }, current.value, editorBase(), destination))
+  }
+
+  async function persistDraft(scope: DraftScope, value: FilterPlan, picked: FilterBaseFile | null, destination: DraftDestination) {
+    const revision = library()?.revision
+    if (revision === undefined) return
+    const plan = validateFilterPlan(value)
+    const base = plan.standalone ? null : picked
+    const updating = 'update' in destination
+    if (!updating && !plan.standalone && !base) {
+      throw new Error(t('Choose a base filter before saving this draft.', '请先选择基础过滤器再保存草稿。', '請先選擇基礎過濾器再儲存草稿。', '초안을 저장하기 전에 기본 필터를 선택하세요.'))
+    }
+    if (base) validateLiveFilterBase(base.text)
+    const request = { ...scope, revision, plan, base }
+    const next = updating
+      ? await host.call<Library>('liveFilter.updateDraft', request, { timeout: 0 })
+      : await host.call<Library>('liveFilter.saveDraft', { ...request, name: destination.name.trim() }, { timeout: 0 })
+    if (!mounted) return
+    resetSelection()
+    library.set(next)
+    selected.set(next.selectedIndex)
+    notice.set(updating
+      ? t('NSH filter plan updated.', '已更新 NSH 过滤器方案。', '已更新 NSH 過濾器方案。', 'NSH 필터 계획을 업데이트했습니다.')
+      : 'index' in scope
+        ? t('Filter draft saved as an NSH plan.', '草稿已另存到 NSH 方案库。', '草稿已另存到 NSH 方案庫。', '초안을 NSH 계획으로 저장했습니다.')
+        : t('New NSH filter plan saved.', '已保存新的 NSH 过滤器方案。', '已儲存新的 NSH 過濾器方案。', '새 NSH 필터 계획을 저장했습니다.'))
+  }
+
+  function openPlanDeletion() {
+    const current = plan()
+    if (!current?.local || navigationLocked()) return
+    error.set('')
+    notice.set('')
+    deleteCandidate.set(current)
+  }
+
+  function confirmPlanDeletion() {
+    const current = deleteCandidate(), revision = library()?.revision
+    if (!current || current !== plan() || revision === undefined) return
+    void run(async () => {
+      const next = await host.call<Library>('liveFilter.deletePlan', { index: current.index, realm: current.realm, revision }, { timeout: 0 })
+      if (!mounted) return
+      resetSelection()
+      library.set(next)
+      notice.set(t('NSH filter plan deleted.', '已删除 NSH 过滤器方案。', '已刪除 NSH 過濾器方案。', 'NSH 필터 계획을 삭제했습니다.'))
+    })
+  }
+
   async function compile(current: PlanSummary, revision: number, language: Language, rules: FilterPlan | null,
-    options: { picked?: BaseFile | null; pricedQuotesOnly?: boolean } = {}) {
+    options: { picked?: FilterBaseFile | null; pricedQuotesOnly?: boolean } = {}) {
     const { input, catalog } = await readInputs(current, revision, language)
     const validated = rules ? validateFilterPlan(rules) : readFilterPlan(input, catalog)
     const rawBase = options.picked?.text ?? input.base
@@ -248,7 +326,7 @@ export function LiveFilterPage(props: {
   function generate() {
     const current = plan(), revision = library()?.revision, language = props.language
     if (locked() || !current || revision === undefined) return
-    const picked = replacement()
+    const picked = editorBase()
     const rules = edited()?.value ?? null
     resetPreview()
     void run(async () => {
@@ -435,7 +513,7 @@ export function LiveFilterPage(props: {
           disabled={navigationLocked()} onPress={toggleRefreshPause} />
       </If>
     </View>
-    <If when={showRefreshSettings() && refreshSettings() && !confirmation() && !importOpen()}>
+    <If when={showRefreshSettings() && refreshSettings() && !confirmation() && !deleteCandidate() && !importOpen() && !saveMode() && !newPlan()}>
       <View style={row}>
         <EditField label={t('Global refresh interval (minutes)', '全局刷新间隔（分钟）', '全域重新整理間隔（分鐘）', '전역 새로고침 간격 (분)')}
           applyLabel={t('Apply refresh interval', '应用刷新间隔', '套用重新整理間隔', '새로고침 간격 적용')}
@@ -454,6 +532,49 @@ export function LiveFilterPage(props: {
     <If when={props.refresh.settingsError()}><Caption value={props.refresh.settingsError()} /></If>
     <If when={error()}><Caption value={error()} /></If>
     <If when={notice()}><Caption value={notice()} /></If>
+    <If when={deleteCandidate()}>
+      <View style={{ gap: 8 }}>
+        <Caption value={t('Delete from NSH plan library: ', '从 NSH 方案库删除：', '從 NSH 方案庫刪除：', 'NSH 보관함에서 삭제: ') + deleteCandidate()?.name} />
+        <Caption value={(deleteCandidate()?.realm === 'cn' ? t('China realm', '国服', '國服', '중국 서버')
+          : t('Global realm', '国际服', '國際服', '글로벌 서버')) + ` · ${deleteCandidate()?.league}`} />
+        <Caption value={t('Only the saved plan is removed. Installed filters stay in the game folder and in Manage installed filters.',
+          '只删除已保存的方案。已安装的过滤器保留在游戏目录中，仍可在「管理已安装过滤器」中操作。',
+          '只刪除已儲存的方案。已安裝的過濾器保留在遊戲目錄中，仍可在「管理已安裝過濾器」中操作。',
+          '저장된 계획만 삭제됩니다. 설치된 필터는 게임 폴더와 설치된 필터 관리에 유지됩니다.')} />
+        <View style={row}>
+          <Action label={t('Confirm plan deletion', '确认删除方案', '確認刪除方案', '계획 삭제 확인')} disabled={locked()} onPress={confirmPlanDeletion} />
+          <Action label={t('Cancel plan deletion', '取消删除方案', '取消刪除方案', '계획 삭제 취소')}
+            disabled={locked()} onPress={() => { deleteCandidate.set(null); error.set('') }} />
+        </View>
+      </View>
+    </If>
+    <If when={newPlan()}>
+      <LiveFilterNewPlan t={t} language={props.language} realm={newPlan()!.realm} initialLeague={newPlan()!.initialLeague} catalog={newPlan()!.catalog}
+        locked={locked()} run={run} onCancel={() => { newPlan.set(null); error.set('') }}
+        save={(name, league, value, base) => persistDraft({ realm: newPlan()!.realm, league }, value, base, { name })} />
+    </If>
+    <If when={saveMode() && edited()}>
+      <View style={{ gap: 8 }}>
+        <If when={updatingDraft()}>
+          <Caption value={t('Update NSH filter plan', '更新 NSH 过滤器方案', '更新 NSH 過濾器方案', 'NSH 필터 계획 업데이트') + ` · ${edited()?.plan.name} · ${edited()?.plan.league}`} />
+          <Caption value={t('Save changes to the plan. Install the updated version separately to use it in the game.',
+            '修改保存到方案库。在游戏中使用新版本需要另行安装。', '修改儲存到方案庫。在遊戲中使用新版本需要另行安裝。',
+            '계획에 변경 사항을 저장합니다. 게임에서 새 버전을 쓰려면 별도로 설치하세요.')} />
+        </If>
+        <If when={!updatingDraft()}>
+          <Caption value={t('Save a new plan in NSH', '在 NSH 中另存新方案', '在 NSH 中另存新方案', 'NSH에 새 계획 저장') + ` · ${edited()?.plan.league}`} />
+          <Field label={t('New plan name', '新方案名称', '新方案名稱', '새 계획 이름')} value={saveName()} onChange={saveName.set} disabled={locked()} />
+        </If>
+        <View style={row}>
+          <Action label={updatingDraft() ? t('Save plan changes', '保存方案修改', '儲存方案修改', '계획 변경 사항 저장')
+            : t('Save NSH plan', '保存 NSH 方案', '儲存 NSH 方案', 'NSH 계획 저장')}
+            disabled={locked() || (!updatingDraft() && !saveName().trim())} onPress={saveDraft} />
+          <Action label={updatingDraft() ? t('Cancel saving changes', '取消保存修改', '取消儲存修改', '변경 사항 저장 취소')
+            : t('Cancel saving draft', '取消另存草稿', '取消另存草稿', '초안 저장 취소')}
+            disabled={locked()} onPress={() => { saveMode.set(null); error.set('') }} />
+        </View>
+      </View>
+    </If>
     <If when={importOpen()}>
       <View style={{ gap: 8 }}>
         <Caption value={props.realm === 'cn' ? t('Import into China realm', '导入到国服', '匯入國服', '중국 서버에 가져오기')
@@ -501,9 +622,11 @@ export function LiveFilterPage(props: {
         </View>}
       </List>
     </If>
-    <If when={!managing() && !confirmation() && !importOpen() && library()}>
+    <If when={!managing() && !confirmation() && !deleteCandidate() && !importOpen() && !saveMode() && !newPlan() && library()}>
       <View style={{ flex: 1, gap: 12, flexDirection: 'row' }}>
         <View style={{ width: 260, gap: 8 }}>
+          <Action label={t('New filter plan…', '新建过滤器方案…', '新建過濾器方案…', '새 필터 계획…')}
+            disabled={locked() || neverSinkOpen()} onPress={openNewPlan} />
           <List each={plans()} keyExtractor={(item: PlanSummary) => item.index.toString()} estimatedItemSize={38} style={{ flex: 1 }}>
             {(item: () => PlanSummary) => <Action label={`${item().name} · ${item().league}`} selected={plan()?.index === item().index}
               disabled={locked()} onPress={() => selectPlan(item().index)} />}
@@ -516,6 +639,18 @@ export function LiveFilterPage(props: {
           </If>
           <Action label={t('Import share code', '导入分享码', '匯入分享碼', '공유 코드 가져오기')}
             disabled={locked() || neverSinkOpen()} onPress={openShareImport} />
+          <If when={plan()?.local}>
+            <Action label={t('Delete NSH plan…', '删除 NSH 方案…', '刪除 NSH 方案…', 'NSH 계획 삭제…')}
+              disabled={locked() || neverSinkOpen()} onPress={openPlanDeletion} />
+          </If>
+          <If when={edited()}>
+            <If when={edited()?.plan.local}>
+              <Action label={t('Save plan changes…', '保存方案修改…', '儲存方案修改…', '계획 변경 사항 저장…')}
+                disabled={locked() || neverSinkOpen()} onPress={() => openDraftSave('update')} />
+            </If>
+            <Action label={t('Save draft as NSH plan…', '将草稿另存为 NSH 方案…', '將草稿另存為 NSH 方案…', '초안을 NSH 계획으로 저장…')}
+              disabled={locked() || neverSinkOpen()} onPress={() => openDraftSave('copy')} />
+          </If>
         </View>
         <View style={{ flex: 1, gap: 8 }}>
           <If when={!plan()}><Caption value={t('No filter plans found for this realm.', '本区没有过滤器方案。', '本區沒有過濾器方案。', '이 서버에 필터 계획이 없습니다.')} /></If>
@@ -530,9 +665,9 @@ export function LiveFilterPage(props: {
                 <Action label={t('Use saved base', '使用已保存的底滤', '使用已儲存的底濾', '저장된 기본 필터 사용')} disabled={locked() || neverSinkOpen()} onPress={() => { override.set(null); resetPreview() }} />
               </If>
               <Action label={t('Edit rules', '编辑规则', '編輯規則', '규칙 편집')} disabled={locked() || neverSinkOpen() || (editorOpen() && !!edited())} onPress={editRules} />
-              <If when={edited()}>
-                <Action label={t('Discard rule draft', '取消规则草稿', '取消規則草稿', '규칙 초안 취소')} disabled={locked() || neverSinkOpen()} onPress={discardRules} />
-              </If>
+               <If when={edited()}>
+                 <Action label={t('Discard rule draft', '取消规则草稿', '取消規則草稿', '규칙 초안 취소')} disabled={locked() || neverSinkOpen()} onPress={discardRules} />
+               </If>
               <Action label={t('Generate filter preview', '生成过滤器预览', '產生過濾器預覽', '필터 미리보기 생성')} disabled={locked() || neverSinkOpen()} onPress={generate} />
             </View>
             <If when={neverSinkOpen()}>
@@ -548,7 +683,7 @@ export function LiveFilterPage(props: {
             </If>
             <If when={!neverSinkOpen() && editorOpen() && edited()}>
               <LiveFilterRuleEditor rules={edited()!.value.rules} catalog={edited()!.catalog}
-                base={replacement()?.text ?? edited()!.base} onChange={changeRules} t={t} locked={locked()} />
+                base={editorBase()?.text ?? null} onChange={changeRules} t={t} locked={locked()} />
             </If>
             <If when={!neverSinkOpen() && !editorOpen() && preview()}>
               <View style={row}>

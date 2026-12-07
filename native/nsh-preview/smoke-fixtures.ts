@@ -1,25 +1,44 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { decodeBuildCode, encodeXmlToCode } from '../../src/engine/buildCode'
+import { decodeBuildCode, encodeBuildCode, encodeXmlToCode } from '../../src/engine/buildCode'
+import { BUILD_UPDATE_SECTIONS, compareBuildCodes } from '../../src/engine/buildDiff'
+import { mergeBuildUpdateCode } from '../../src/engine/buildUpdateMerge'
 import { getPowerStatValue } from '../../src/engine/calculationMetrics'
+import { generateGameBuildPlanner, hasGameBuildPlannerErrors } from '../../src/engine/gameBuildPlanner'
+import { validateGameBuildPayload } from '../../src/engine/gameBuildPlannerFile'
 import { PobBuildObject } from '../../src/engine/pobBuildObject'
 import { createActiveBuildSessionFromXml } from '../../src/engine/pobBuildSession'
 import { getPobXmlDirectChildren, parsePobXml, serializePobXml } from '../../src/engine/pobXmlAst'
 import { applyEquipmentTrial } from './ui/equipmentTrial'
 import type { JewelRadiusSnapshot } from '../../src/types/jewelRadius'
+import type { MarketRealm, MonitorTaskPriority, PurchaseTargetStatus } from '../../src/types/market'
 import { buildDamageStructureReportData } from '../../src/engine/damageStructure'
-import { createSuperPoeBuildFile, parseSuperPoeBuildFile } from '../../src/engine/superPoeBuildFile'
+import { buildDamageFlowGraph } from '../../src/engine/damageFlowGraph'
+import { analysisSkillDamage, findAnalysisSkill, getAnalysisSkillScope } from '../../src/engine/attributeAnalysis'
+import { getImportedCalculationMode } from '../../src/engine/calculationConfig'
+import type { CalcResult } from '../../src/types/calc'
+import { createSuperPoeBuildFile, parseSuperPoeBuildFile, type SuperPoeBuildRecord } from '../../src/engine/superPoeBuildFile'
 import { createSuperPoeBackup, parseSuperPoeBackup } from '../../src/engine/superPoeBackup'
 import { createSearchQuerySnapshot } from '../../electron/marketSearch'
+import { resolveTreeAscendancy, resolveTreeClass } from '../../src/engine/treeClassResolution'
 
 const dir = process.argv[3]
 const unknown = '<!-- NSH round-trip fixture -->'
 const xml = readFileSync('scripts/spec/fixtures/stormweaver.xml', 'utf8')
   .replace('mainSocketGroup="1"', 'mainSocketGroup="10"') // Exercise Spark DPS instead of the utility skill.
   .replace('</PathOfBuilding2>', unknown + '</PathOfBuilding2>')
+
+function assertProfileAfterReopening(actual: { builds: SuperPoeBuildRecord[] }, expected: { builds: SuperPoeBuildRecord[] }, buildId: string) {
+  const reopened = actual.builds.find(({ id }) => id === buildId)
+  const previous = expected.builds.find(({ id }) => id === buildId)
+  assert.ok(reopened && previous)
+  assert.ok(Date.parse(reopened.metadata.lastOpenedAt ?? '') > Date.parse(previous.metadata.lastOpenedAt ?? ''))
+  reopened.metadata.lastOpenedAt = previous.metadata.lastOpenedAt
+  assert.deepEqual(actual, expected)
+}
 
 function runLuaFixture(xml: string, selections: object[], operation = 'calculate', resources = '.') {
   const executable = process.platform === 'darwin' ? 'native/bin/darwin-arm64/luajit' : 'native/bin/win32-x64/luajit.exe'
@@ -36,8 +55,18 @@ function runLuaFixture(xml: string, selections: object[], operation = 'calculate
   return replies.map((reply, index) => {
     assert.equal(reply.id, index + 1)
     assert.equal(reply.data.success, true, JSON.stringify(reply))
-    return operation === 'inspectJewelRadius' || operation === 'compareEquipment' || operation === 'normalizeItem' ? reply.data : reply.data.data
+    return ['inspectJewelRadius', 'compareEquipment', 'normalizeItem', 'generateTradeQuery'].includes(operation) ? reply.data : reply.data.data
   })
+}
+
+function agentFixtureRing(name: string, mana: number, life: number) {
+  return ['Rarity: RARE', name, 'Unset Ring', 'Item Level: 81', 'Implicits: 1',
+    'Grants 1 additional Skill Slots', `+${mana} to maximum Mana`, `+${life} to maximum Life`,
+    `${life}% increased Lightning Damage`].join('\n')
+}
+
+function agentEquipmentCandidates() {
+  return [agentFixtureRing('Fixture Ember', 100, 40), agentFixtureRing('Fixture Tide', 250, 150)]
 }
 
 async function prepareProbes() {
@@ -90,6 +119,306 @@ async function main() {
     console.log(JSON.stringify(prepared))
     return
   }
+  if (process.argv[2] === 'verify-system-open') {
+    for (const [label, path] of [['cold', process.argv[4]], ['warm', process.argv[5]]]) {
+      const source = await parseSuperPoeBuildFile(readFileSync(path, 'utf8'))
+      const exported = await parseSuperPoeBuildFile(readFileSync(join(dir, `export-${label}.spoe`), 'utf8'))
+      assert.equal(exported.envelope.data.metadata.name, `Launch ${label} fixture`)
+      assert.ok(exported.xml === PobBuildObject.fromXml(source.xml).toXml(), `Opened ${label} build changed the canonical XML`)
+      console.log(`${label}: ${Buffer.byteLength(exported.xml, 'utf8')} bytes, SHA-256 ${createHash('sha256').update(exported.xml).digest('hex')}`)
+    }
+    console.log('Electron shared .spoe parser verified both complete canonical PoB XML exports.')
+    return
+  }
+  if (process.argv[2] === 'reference-find-better') {
+    const [realm, revision, mode] = process.argv.slice(4)
+    const { xml: buildXml } = await parseSuperPoeBuildFile(readFileSync(join(dir, `find-better-${realm}.spoe`), 'utf8'))
+    const slotName = 'Ring 1'
+    const [reference] = runLuaFixture(buildXml, [{ slotName }], 'generateTradeQuery')
+    assert.equal(reference.query.query.stats[0].type, 'weight')
+    assert.ok(reference.query.query.stats[0].filters.length > 0)
+    const candidates = []
+    if (mode === 'compare' || mode === 'pages') {
+      const build = parsePobXml(buildXml)
+      const items = getPobXmlDirectChildren(build.root, 'Items')[0]
+      const activeSet = getPobXmlDirectChildren(items, 'ItemSet').find(set => set.attrib.id === items.attrib.activeItemSet)!
+      const itemId = getPobXmlDirectChildren(activeSet, 'Slot').find(slot => slot.attrib.name === slotName)!.attrib.itemId
+      const bilingual = (english: string, chinese: string) => realm === 'cn' ? `[${english}|${chinese}]` : english
+      const equipment = [
+        { id: 'candidate-shared', name: `${realm} weighted candidate`, cnName: '国服加权候选一', life: 75, mana: 120, damage: 60 },
+        { id: 'candidate-second', name: `${realm} second candidate`, cnName: '国服加权候选二', life: 150, mana: 250, damage: 150 },
+      ]
+      if (mode === 'pages' && realm === 'global') {
+        equipment.push({ id: 'candidate-second', name: 'global refreshed candidate', cnName: '刷新后的候选', life: 210, mana: 300, damage: 190 })
+      }
+      const comparisons = runLuaFixture(buildXml, equipment.map(({ name, life, mana, damage }) => ({
+        context: { xml: buildXml, buildItemId: itemId }, sourceSlotName: slotName, slotOnlyTooltips: true,
+        candidate: { source: 'market-listing', runeBehavior: 'keep', anointBehavior: 'keep', raw:
+          `Rarity: RARE\n${name}\nAmethyst Ring\nItem Level: 75\nImplicits: 0\n+${life} to maximum Life\n+${mana} to maximum Mana\n${damage}% increased Lightning Damage` },
+        weightSpec: [{ stat: 'FullDPS', weightMult: 1 }, { stat: 'TotalEHP', weightMult: 0.5 }],
+      })), 'compareEquipment')
+      for (const [index, { id, name, cnName, life, mana, damage }] of equipment.entries()) {
+        const groups = comparisons[index].groups
+        assert.equal(groups.length, 1)
+        const [group] = groups
+        assert.equal(group.slotName, slotName)
+        assert.equal(group.replacedItemId, itemId)
+        const metrics = ['FullDPS', 'TotalEHP'].map((key) => {
+          const stat = group.changedStats.find(entry => entry.key === key && entry.actor === 'player')
+          assert.ok(stat && Math.abs(stat.delta) > 0.01, 'Expected a meaningful ' + key + ' delta')
+          return { key, before: stat.baseValue, after: stat.candidateValue, delta: stat.delta }
+        })
+        const rows = metrics.map(({ key, before, after, delta }) => (key === 'FullDPS' ? 'Full DPS' : 'EHP') + ': '
+          + before.toFixed(2) + ' → ' + after.toFixed(2) + ' (' + (delta > 0 ? '+' : '') + delta.toFixed(2) + ')')
+        candidates.push({ id, rows, metrics, name: realm === 'cn' ? cnName : name,
+          item: { name: bilingual(name, cnName), baseType: bilingual('Amethyst Ring', '紫晶戒指'), frameType: 2, ilvl: 75,
+            explicitMods: [bilingual(`+${life} to maximum Life`, `+${life} 最大生命`), bilingual(`+${mana} to maximum Mana`, `+${mana} 最大魔力`),
+              bilingual(`${damage}% increased Lightning Damage`, `闪电伤害提高 ${damage}%`)] } })
+      }
+      assert.notDeepEqual(candidates[0].rows, candidates[1].rows)
+    }
+    writeFileSync(join(dir, `find-better-${realm}-reference.json`), JSON.stringify({
+      revision: Number(revision), slotName, xmlSha256: createHash('sha256').update(buildXml).digest('hex'), query: reference.query,
+      candidates: candidates.slice(0, 2), refreshed: candidates[2],
+    }))
+    return
+  }
+  if (process.argv[2] === 'verify-find-better-xml') {
+    const readXml = async (name: string) => (await parseSuperPoeBuildFile(readFileSync(join(dir, `find-better-${name}.spoe`), 'utf8'))).xml
+    assert.equal(await readXml('global'), await readXml('after-global'))
+    assert.equal(await readXml('cn'), await readXml('after-cn'))
+    assert.notEqual(await readXml('global'), await readXml('cn'))
+    console.log('PASS weighted searches preserved both build XML snapshots')
+    return
+  }
+  if (process.argv[2] === 'wegame-update-prepare' || process.argv[2] === 'poe-ninja-update-prepare') {
+    const ninja = process.argv[2] === 'poe-ninja-update-prepare'
+    const date = '2026-11-30T00:00:00Z'
+    const sourceUrl = 'https://www.wegame.com.cn/helper/poe2/#/share/' + 'A'.repeat(64)
+    const profileUrl = 'https://poe.ninja/poe2/profile/fixture-0001/fixture-league/character/'
+    const specs = ninja ? [
+      { id: 'update-base', name: 'poe.ninja source fixture', source: 'poe-ninja', realm: 'global', sourceUrl: profileUrl + encodeURIComponent('猎人') },
+      { id: 'update-unrelated', name: 'Unrelated poe.ninja character', source: 'poe-ninja', realm: 'global', sourceUrl: profileUrl + 'other-character' },
+    ] as const : [
+      { id: 'update-base', name: 'WeGame source fixture', source: 'wegame', realm: 'cn', sourceUrl },
+      { id: 'update-unrelated', name: 'Unrelated local build', source: 'local', realm: 'global' },
+    ] as const
+    const session = createActiveBuildSessionFromXml('update-base', xml)
+    const baseXml = session.object.toXml()
+    const baseCode = session.object.toCode()
+    session.dispose()
+    for (const spec of specs) {
+      const content = await createSuperPoeBuildFile({ ...spec, code: baseCode, xml: baseXml, tags: ['fixture'],
+        appVersion: '0.5.6', channel: 'dev', platform: 'win32', createdAt: date, updatedAt: date })
+      writeFileSync(join(dir, `${spec.id}.spoe`), content)
+    }
+
+    const remote = parsePobXml(baseXml)
+    const section = (name: string) => getPobXmlDirectChildren(remote.root, name)[0]
+    section('Build').attrib.level = '97'
+    const spec = getPobXmlDirectChildren(section('Tree'), 'Spec')[0]
+    spec.attrib.nodes = spec.attrib.nodes.split(',').slice(ninja ? 2 : 1).join(',')
+    const activeItems = getPobXmlDirectChildren(section('Items'), 'ItemSet').find(set => set.attrib.id === section('Items').attrib.activeItemSet)!
+    const helmet = getPobXmlDirectChildren(activeItems, 'Slot').find(slot => slot.attrib.name === 'Helmet')!
+    helmet.attrib.itemId = '0'
+    if (ninja) {
+      const ring = getPobXmlDirectChildren(activeItems, 'Slot').find(slot => slot.attrib.name === 'Ring 1')!
+      ring.attrib.itemId = '0'
+    }
+    const spark = getPobXmlDirectChildren(section('Skills'), 'SkillSet').flatMap(set => getPobXmlDirectChildren(set, 'Skill'))
+      .flatMap(group => getPobXmlDirectChildren(group, 'Gem')).find(gem => gem.attrib.nameSpec === 'Spark')!
+    spark.attrib.level = '18'
+    remote.root.children.push({ kind: 'element', elem: 'UpdateFixture', attrib: { source: 'remote' }, children: [] })
+    const remoteCode = encodeXmlToCode(serializePobXml(remote))
+    const diff = compareBuildCodes(baseCode, remoteCode)
+    if (ninja) {
+      assert.deepEqual(diff, {
+        build: { added: 0, removed: 0, changed: 1 },
+        tree: { added: 0, removed: 2, changed: 1 },
+        equipment: { added: 0, removed: 0, changed: 2 },
+        skills: { added: 0, removed: 0, changed: 1 },
+        other: { added: 0, removed: 0, changed: 1 },
+        total: 8, hasChanges: true,
+      })
+    }
+    for (const key of BUILD_UPDATE_SECTIONS) assert.ok(diff[key].added + diff[key].removed + diff[key].changed > 0, key)
+    writeFileSync(join(dir, 'update-diff.json'), JSON.stringify(diff))
+    writeFileSync(join(dir, 'update-remote.code'), remoteCode)
+    if (!ninja) writeFileSync(join(dir, 'update-merged.code'), mergeBuildUpdateCode(baseCode, remoteCode, new Set(['equipment', 'skills'])))
+    return
+  }
+  if (process.argv[2] === 'agent-build-update-preview-verify') {
+    const open = async (name: string) => parseSuperPoeBuildFile(readFileSync(join(dir, name + '.spoe'), 'utf8'))
+    const original = await open('update-base')
+    const before = await open('agent-update-before')
+    const hash = (xml: string) => createHash('sha256').update(xml).digest('hex')
+    assert.equal(before.xml, original.xml)
+    assert.equal(before.envelope.data.id, original.envelope.data.id)
+    for (const key of ['name', 'source', 'sourceUrl', 'realm'] as const) {
+      assert.equal(before.envelope.data.metadata[key], original.envelope.data.metadata[key])
+    }
+    const snapshots: Record<string, string> = { before: hash(before.xml) }
+    for (const phase of ['selected', 'canceled']) {
+      const after = await open('agent-update-' + phase)
+      assert.equal(after.xml, before.xml)
+      assert.equal(after.envelope.data.id, original.envelope.data.id)
+      for (const key of ['name', 'source', 'sourceUrl', 'realm'] as const) {
+        assert.equal(after.envelope.data.metadata[key], before.envelope.data.metadata[key])
+      }
+      snapshots[phase] = hash(after.xml)
+    }
+    const { sourceUrl, realm } = before.envelope.data.metadata
+    writeFileSync(join(dir, 'agent-update-xml.json'), JSON.stringify({ snapshots, sourceUrl, realm }))
+    console.log('PASS full PoB XML and build source match before preview, with selected sections, and after cancel')
+    return
+  }
+  if (process.argv[2] === 'wegame-update-verify') {
+    const read = (name: string) => readFileSync(join(dir, name), 'utf8')
+    const original = await parseSuperPoeBuildFile(read('update-base.spoe'))
+    const applied = await parseSuperPoeBuildFile(read('update-applied.spoe'))
+    const reopened = await parseSuperPoeBuildFile(read('update-reopened.spoe'))
+    const expected = decodeBuildCode(read('update-merged.code')).xml
+    const section = (xml: string, name: string) => getPobXmlDirectChildren(parsePobXml(xml).root, name)[0]
+    assert.equal(applied.xml, expected)
+    assert.equal(reopened.xml, expected)
+    for (const name of ['Build', 'Tree', 'Config']) assert.deepEqual(section(applied.xml, name), section(original.xml, name))
+    assert.equal(section(applied.xml, 'UpdateFixture'), undefined)
+    for (const build of [applied, reopened]) {
+      const { metadata, id } = build.envelope.data
+      assert.equal(id, original.envelope.data.id)
+      assert.equal(metadata.name, original.envelope.data.metadata.name)
+      assert.equal(metadata.realm, 'cn')
+      assert.equal(metadata.source, 'wegame')
+      assert.equal(metadata.sourceUrl, original.envelope.data.metadata.sourceUrl)
+      assert.deepEqual(metadata.tags, ['fixture'])
+    }
+    const before = JSON.parse(read('update-before-profile.json'))
+    const after = JSON.parse(read('SuperPoE2 NSH Preview/build-library.v1.json'))
+    const target = after.builds.find((build: SuperPoeBuildRecord) => build.id === 'update-base')
+    const previous = before.builds.find((build: SuperPoeBuildRecord) => build.id === 'update-base')
+    assert.equal(target.fileRevision, previous.fileRevision + 1)
+    assert.equal(decodeBuildCode(target.pob.code).xml, expected)
+    const withoutTarget = (profile: typeof after) => ({ ...profile, builds: profile.builds.filter((build: SuperPoeBuildRecord) => build.id !== 'update-base') })
+    assert.deepEqual(withoutTarget(after), withoutTarget(before))
+    console.log('PASS complete XML matches shared selective merge; only Equipment and Skills changed; saved source, realm and unrelated build preserved')
+    return
+  }
+  if (process.argv[2] === 'prepare-game-planner') {
+    const date = '2026-11-30T00:00:00.000Z'
+    for (const [id, name, buildXml] of [
+      ['planner-reference', 'Stormweaver Planner Parity', xml],
+      ['planner-missing', 'Planner missing node', xml.replace(/(<Spec\b[^>]*?\bnodes=")/, (_, prefix) => `${prefix}999999999,`)],
+    ] as const) {
+      const content = await createSuperPoeBuildFile({
+        id, name, realm: 'global', source: 'pob', createdAt: date, updatedAt: date,
+        code: encodeXmlToCode(buildXml), xml: buildXml, appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+      })
+      writeFileSync(join(dir, `${id}.spoe`), content)
+    }
+    return
+  }
+  if (process.argv[2] === 'verify-game-planner') {
+    const { envelope, xml: fixtureXml } = await parseSuperPoeBuildFile(readFileSync(join(dir, 'planner-reference.spoe'), 'utf8'))
+    const { id, metadata } = envelope.data
+    const session = createActiveBuildSessionFromXml(id, fixtureXml)
+    const code = session.object.toCode()
+    session.dispose()
+    const decoded = decodeBuildCode(code)
+    const treeData = JSON.parse(readFileSync(`public/data/tree-web-${decoded.treeVersion}.json`, 'utf8'))
+    const player = resolveTreeClass(treeData, decoded)
+    assert.ok(player)
+    const reference = await generateGameBuildPlanner({
+      name: metadata.name, sourceUrl: metadata.sourceUrl, treeVersion: decoded.treeVersion, treeData,
+      selectedClassId: player[0], selectedAscendancyId: resolveTreeAscendancy(player[1], decoded),
+      allocatedNodes: decoded.nodes, nodeWeaponSets: decoded.nodeWeaponSets,
+      nodeAttributeSelections: decoded.nodeAttributeSelections, importedBuildCode: code, language: 'en',
+    }, async path => new Response(readFileSync(`public${path}`, 'utf8')))
+    assert.equal(hasGameBuildPlannerErrors(reference), false)
+    const { content } = validateGameBuildPayload({ content: reference.json, fileName: reference.fileName })
+    const actual = readFileSync(join(dir, 'nsh-export.build'))
+    assert.ok(actual.equals(Buffer.from(content)), 'NSH export differs from the shared generator')
+    if (process.argv[4]) assert.ok(actual.equals(readFileSync(process.argv[4])), 'NSH and Electron exports differ')
+    console.log('PASS .build byte parity with ' + (process.argv[4] ? 'Electron export and ' : '') + 'shared generator: '
+      + JSON.stringify(reference.stats) + '; SHA-256 ' + createHash('sha256').update(actual).digest('hex'))
+    return
+  }
+  if (['prepare-build-library', 'verify-build-library', 'prepare-build-filters'].includes(process.argv[2])) {
+    type StoredBuild = SuperPoeBuildRecord & { fileRevision: number }
+    const profileDir = join(dir, 'SuperPoE2 NSH Preview')
+    const profilePath = join(profileDir, 'build-library.v1.json')
+    const originalPath = join(dir, 'build-library-original.json')
+    if (process.argv[2] !== 'verify-build-library') {
+      const builds: StoredBuild[] = []
+      const before = '2026-11-01T00:00:00.000Z'
+      const middle = '2026-11-02T00:00:00.000Z'
+      const after = '2026-11-03T00:00:00.000Z'
+      const filtering = process.argv[2] === 'prepare-build-filters'
+      const entries = filtering ? [
+        ['fixture-alpha', 'Library build Alpha', 'global', ['starter'], after, before],
+        ['fixture-beta', 'Library build Beta', 'global', ['starter'], middle, after],
+        ['fixture-gamma', 'Library build Gamma', 'cn', ['trade'], before, undefined],
+      ] as const : [
+        ['fixture-spark', 'Stormweaver Spark', 'global', ['starter'], before, after],
+        ['fixture-arc', 'Stormweaver Arc', 'global', ['starter'], after, before],
+        ['fixture-cn', 'CN reference', 'cn', ['trade'], middle, undefined],
+      ] as const
+      for (const [id, name, realm, tags, updatedAt, lastOpenedAt] of entries) {
+        let fixtureXml = xml
+        if (filtering) {
+          // The outer Build names intentionally still describe the original Sorceress.
+          const spec = id === 'fixture-alpha' ? '<Spec treeVersion="0_4" classId="1" ascendClassId="2"/>'
+            : id === 'fixture-beta' ? '<Spec treeVersion="0_4" classId="2" ascendClassId="2"/><Spec treeVersion="0_5" classId="1" ascendClassId="3"/>'
+              : '<Spec treeVersion="0_3" classId="6" ascendClassId="1"/>'
+          fixtureXml = xml.replace(/<Tree\b[^>]*>[\s\S]*?<\/Tree>/, `<Tree activeSpec="${id === 'fixture-beta' ? 2 : 1}">${spec}</Tree>`)
+        } else if (id === 'fixture-cn') {
+          fixtureXml = encodeBuildCode({ treeVersion: '0_4', classId: '2', className: 'Warrior',
+            ascendClassId: '1', ascendancyName: 'Titan', nodes: [] }).xml
+        }
+        const text = await createSuperPoeBuildFile({
+          id, name, realm, tags: [...tags], source: 'pob', createdAt: before, updatedAt, lastOpenedAt,
+          code: encodeXmlToCode(fixtureXml), xml: fixtureXml, appVersion: '0.5.6', channel: 'dev', platform: 'win32', revision: 3,
+        })
+        const { envelope } = await parseSuperPoeBuildFile(text)
+        if (!lastOpenedAt) Reflect.deleteProperty(envelope.data.metadata, 'lastOpenedAt')
+        builds.push({ ...envelope.data, fileRevision: envelope.revision })
+      }
+      mkdirSync(profileDir, { recursive: true })
+      const profile = JSON.stringify({ schemaVersion: 1, builds, settings: { language: 'en', defaultRealm: 'global', confirmUnsavedExit: true } })
+      writeFileSync(profilePath, profile)
+      writeFileSync(originalPath, profile)
+    } else {
+      const { builds: original } = JSON.parse(readFileSync(originalPath, 'utf8')) as { builds: StoredBuild[] }
+      const { builds: saved } = JSON.parse(readFileSync(profilePath, 'utf8')) as { builds: StoredBuild[] }
+      assert.deepEqual(saved.map(build => build.id), original.map(build => build.id))
+      for (const [i, build] of saved.entries()) {
+        const { lastOpenedAt, ...metadata } = build.metadata
+        const { lastOpenedAt: priorOpenedAt, ...priorMetadata } = original[i].metadata
+        assert.deepEqual({ ...build, metadata }, { ...original[i], metadata: priorMetadata })
+        if (i === 0) assert.equal(lastOpenedAt, priorOpenedAt)
+        else assert.ok(Date.parse(lastOpenedAt) > Date.parse(original[i].metadata.updatedAt))
+      }
+      assert.ok(Date.parse(saved[2].metadata.lastOpenedAt) > Date.parse(saved[1].metadata.lastOpenedAt))
+      console.log('PASS legacy profile: only the successfully opened builds changed lastOpenedAt; PoB payloads and file revisions unchanged')
+    }
+    return
+  }
+  if (process.argv[2] === 'verify-new-build') {
+    const { envelope, xml } = await parseSuperPoeBuildFile(readFileSync(join(dir, 'new-build.spoe'), 'utf8'))
+    const { metadata, pob } = envelope.data
+    assert.equal(metadata.name, 'Stage 5 Ritualist')
+    assert.equal(metadata.source, 'local')
+    assert.equal(metadata.realm, 'cn')
+    const build = decodeBuildCode(pob.code)
+    assert.equal(build.treeVersion, '0_4')
+    assert.equal(build.classId, '1')
+    assert.equal(build.ascendClassId, '2')
+    assert.equal(build.classInternalId, '8')
+    assert.equal(build.ascendancyInternalId, 'Huntress3')
+    assert.deepEqual(build.nodes, [])
+    assert.match(xml, /<Build level="1"[^>]* className="Huntress" ascendClassName="Ritualist"/)
+    console.log('PASS shared .spoe reader: level 1 Huntress/Ritualist, 0.4, empty tree, Tencent CN, local source')
+    return
+  }
   if (process.argv[2] === 'market-search-backup-fixtures') {
     const text = readFileSync(join(dir, 'market-searches.spoe-backup'), 'utf8')
     const backup = await parseSuperPoeBackup(text)
@@ -133,26 +462,185 @@ async function main() {
     return
   }
   if (process.argv[2] === 'market-electron-search-fixture') {
-    const leagueId = 'Fixture + 赛季'
-    const searchCode = 'electron-shared-code'
-    const record = (realm: 'cn' | 'global', name: string, capturedAt: string, captureSource: 'official-page' | 'superpoe-query' = 'official-page') => ({
-      id: name, name, realm, leagueId, searchCode, captureSource, validity: 'valid', createdAt: capturedAt, updatedAt: capturedAt,
-      canonicalUrl: `https://${realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'}/trade2/search/poe2/${encodeURIComponent(leagueId)}/${searchCode}?token=fixture-secret#account`,
-      querySnapshot: createSearchQuerySnapshot({ query: { name, POESESSID: 'fixture-secret' }, sort: { price: 'asc' }, session: 'fixture-secret' }, captureSource, capturedAt),
+    const league = 'Fixture + 赛季'
+    const otherLeague = 'Hardcore Fixture'
+    const now = '2026-12-07T12:00:00Z'
+    const marker = 'fixture-search-session-not-migrated'
+    const rootId = '8de405d0-576e-46a0-8458-94002148a84f'
+    const budgetId = 'a59d058b-ba0b-4915-a0c6-39cb977561de'
+    const folder = (id: string, name: string, sortOrder: number, parentId?: string) => ({
+      id, name, sortOrder, scope: 'searches', expanded: true, createdAt: now, updatedAt: now,
+      ...(parentId ? { parentId } : {}),
     })
-    const cn = record('cn', 'electron-cn', '2026-11-30T10:00:00Z')
-    const global = record('global', 'electron-global', '2026-11-30T12:00:00Z', 'superpoe-query')
-    const older = record('cn', 'superseded-cn', '2026-11-30T09:00:00Z')
-    const { querySnapshot: _snapshot, ...codeOnly } = cn
-    const searches = [older, cn, global,
-      { ...codeOnly, captureSource: 'code-only' }, { ...cn, canonicalUrl: global.canonicalUrl },
-      { ...cn, querySnapshot: { ...cn.querySnapshot, body: { sort: {} } } }, { ...cn, searchCode: 'mismatched-code' },
+    const folders = [
+      folder(budgetId, 'Budget', 0, rootId), folder('empty-folder', 'Later', 1, rootId),
+      folder(rootId, 'Migration plans', 0), folder('orphan-folder', 'Orphan', 0, 'absent-folder'),
+      folder('cycle-a', 'Cycle A', 0, 'cycle-b'), folder('cycle-b', 'Cycle B', 0, 'cycle-a'),
     ]
+    const body = (name: string, price = 'asc') => ({ query: { name }, sort: { price } })
+    const record = (realm: MarketRealm, name: string, leagueId: string, searchCode: string, sortOrder: number, folderId?: string,
+      capturedAt = now, captureSource: 'official-page' | 'superpoe-query' = 'official-page') => {
+      const conditions = body(name, sortOrder === 2 ? 'desc' : 'asc')
+      return {
+        id: `electron-${name}`, name, realm, leagueId, searchCode, sortOrder, captureSource, validity: 'valid', createdAt: capturedAt, updatedAt: capturedAt,
+        ...(folderId ? { folderId } : {}),
+        canonicalUrl: `https://${realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'}/trade2/search/poe2/${encodeURIComponent(leagueId)}/${searchCode}?token=${marker}#account`,
+        querySnapshot: createSearchQuerySnapshot({ ...conditions, query: { ...conditions.query, POESESSID: marker }, session: marker }, captureSource, capturedAt),
+      }
+    }
+    const conflict = record('cn', 'electron-conflict', league, 'shared-code', 0, budgetId)
+    const cnFirst = record('cn', 'cn-first', league, 'season-code', 1, budgetId)
+    const cnSecond = record('cn', 'cn-second', otherLeague, 'season-code', 2, budgetId)
+    const cnUnfiled = record('cn', 'cn-unfiled', league, 'orphan-card', 0, 'orphan-folder')
+    const globalFirst = record('global', 'global-first', league, 'shared-code', 0, budgetId)
+    const globalSecond = record('global', 'global-second', otherLeague, 'shared-code', 2, budgetId, now, 'superpoe-query')
+    const globalUnfiled = record('global', 'global-unfiled', otherLeague, 'global-card', 0)
+    const { querySnapshot: _snapshot, ...codeOnly } = cnFirst
+    const invalid = [
+      record('cn', 'older-cn', league, cnFirst.searchCode, 1, budgetId, '2026-12-06T12:00:00Z'),
+      { ...codeOnly, captureSource: 'code-only' }, { ...cnFirst, canonicalUrl: globalFirst.canonicalUrl },
+      { ...cnFirst, querySnapshot: { ...cnFirst.querySnapshot, body: { sort: {} } } },
+      { ...cnFirst, searchCode: 'mismatched-code' }, { ...cnFirst, validity: 'invalid' },
+    ]
+    const searches = [...invalid, cnSecond, cnFirst, conflict, cnUnfiled, globalSecond, globalFirst, globalUnfiled]
     const backup = await createSuperPoeBackup({ platform: 'win32', appVersion: '0.5.6', channel: 'dev', rendererStorage: {},
-      main: { equipmentLibrary: { schemaVersion: 3, entries: [], folders: [], searches }, marketMonitoring: null },
+      main: { equipmentLibrary: { schemaVersion: 3, entries: [], folders, searches, selectedFolders: { searches: budgetId } }, marketMonitoring: null },
     })
     await parseSuperPoeBackup(backup)
     writeFileSync(join(dir, 'electron-searches.spoe-backup'), backup)
+    const cnRoot = 'Migration Plans'
+    const localRootId = 'a'.repeat(32)
+    const localChildId = 'b'.repeat(32)
+    const local = { schemaVersion: 1, realm: 'cn', league, id: conflict.searchCode, body: body('cn-local') }
+    writeFileSync(join(dir, 'electron-search-local.json'), JSON.stringify({ schemaVersion: 3, realm: 'cn', searches: [local], grouping: {
+      folders: [{ id: localRootId, name: cnRoot }, { id: localChildId, name: 'Local picks', parentId: localRootId }],
+      memberships: [{ league, searchId: local.id, folderId: localChildId }], cardOrders: [{ league, searchId: local.id, sortOrder: 0 }],
+    } }))
+    const expected = (item: ReturnType<typeof record>, folderPath: string) => ({
+      schemaVersion: 1, realm: item.realm, league: item.leagueId, id: item.searchCode,
+      body: body(item.name, item.sortOrder === 2 ? 'desc' : 'asc'), folderPath,
+    })
+    writeFileSync(join(dir, 'electron-search-expected.json'), JSON.stringify({
+      marker, skippedSearches: invalid.length, folderCopies: folders.length * 2,
+      coldReplays: ['cn-local', 'cn-first', 'global-first', 'global-second'],
+      paths: { cn: [cnRoot, `${cnRoot} / Local picks`, `${cnRoot} / Budget`, `${cnRoot} / Later`],
+        global: ['Migration plans', 'Migration plans / Budget', 'Migration plans / Later'] },
+      searches: [{ ...local, folderPath: `${cnRoot} / Local picks` }, expected(cnUnfiled, ''),
+        expected(cnFirst, `${cnRoot} / Budget`), expected(cnSecond, `${cnRoot} / Budget`),
+        expected(globalFirst, 'Migration plans / Budget'), expected(globalUnfiled, ''), expected(globalSecond, 'Migration plans / Budget')],
+    }))
+    return
+  }
+  if (process.argv[2] === 'market-electron-search-verify') {
+    const expected = JSON.parse(readFileSync(join(dir, 'electron-search-expected.json'), 'utf8'))
+    const local = JSON.parse(readFileSync(join(dir, 'electron-search-local.json'), 'utf8'))
+    const raw = readFileSync(join(dir, 'electron-searches-recovered.spoe-backup'), 'utf8')
+    const { data } = await parseSuperPoeBackup(raw)
+    const profile = readFileSync(join(dir, 'electron-search-recovery/SuperPoE2 NSH Preview/build-library.v1.json'), 'utf8')
+    const backup = data.main.marketSearches as { schemaVersion: number; format: string; collections: Record<MarketRealm, object[]>;
+      groupings: Record<MarketRealm, { folders: Array<{ id: string; parentId?: string; name: string }>;
+        memberships: Array<{ league: string; searchId: string; folderId: string }>; cardOrders?: object[] }> }
+    assert.equal(backup.schemaVersion, 3)
+    assert.equal(backup.format, 'superpoe-nsh-market-searches')
+    assert.equal(data.main.marketMonitoring, null)
+    assert.equal(data.main.equipmentLibrary, null)
+    for (const realm of ['cn', 'global'] as const) {
+      const grouping = backup.groupings[realm]
+      const paths = new Map<string, string>()
+      const collectPaths = (parentId?: string, parentPath = '') => {
+        for (const folder of grouping.folders.filter(item => item.parentId === parentId)) {
+          const path = parentPath ? `${parentPath} / ${folder.name}` : folder.name
+          paths.set(folder.id, path)
+          collectPaths(folder.id, path)
+        }
+      }
+      collectPaths()
+      assert.equal(paths.size, grouping.folders.length)
+      assert.deepEqual([...paths.values()], expected.paths[realm])
+      const found = backup.collections[realm].map((search: { id?: string; league?: string }) => {
+        const membership = grouping.memberships.find(entry => entry.searchId === search.id && entry.league === search.league)
+        return { ...search, folderPath: membership ? paths.get(membership.folderId) : '' }
+      })
+      assert.deepEqual(found, expected.searches.filter((search: { realm: MarketRealm }) => search.realm === realm))
+    }
+    assert.deepEqual(backup.groupings.cn.folders.slice(0, 2), local.grouping.folders)
+    assert.deepEqual(backup.groupings.cn.cardOrders, local.grouping.cardOrders)
+    for (const content of [raw, profile]) assert.ok(!content.includes(expected.marker) && !content.includes('canonicalUrl'))
+    console.log('PASS v3 cold export matches every realm, league, condition, folder path and local rank; no Electron session fields')
+    return
+  }
+  if (process.argv[2] === 'market-electron-live-fixtures') {
+    const league = 'Live Fixture + Season'
+    const otherLeague = 'Hardcore Live Fixture'
+    const capturedAt = '2026-12-07T00:00:00Z'
+    const marker = 'fixture-live-session-not-migrated'
+    const target = (realm: MarketRealm, leagueId: string, name: string, priority: MonitorTaskPriority,
+      status: PurchaseTargetStatus, captureSource: 'official-page' | 'superpoe-query' = 'official-page') => {
+      const searchCode = `code-${name}`
+      const host = realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
+      const body = { query: { name, status: { option: 'online' }, stats: [{ type: 'and', filters: [] }] }, sort: { price: 'asc' } }
+      return {
+        id: `${realm}-${leagueId}-${name}`, name: `Purchase ${name}`, priority, status,
+        createdAt: capturedAt, updatedAt: capturedAt, statusChangedAt: capturedAt,
+        search: { realm, leagueId, searchCode, captureSource,
+          canonicalUrl: `https://${host}/trade2/search/poe2/${encodeURIComponent(leagueId)}/${searchCode}?token=${marker}#account`,
+          querySnapshot: createSearchQuerySnapshot(body, captureSource, capturedAt) },
+      }
+    }
+    const conflict = target('cn', league, 'live-shared', 'low', 'armed')
+    const cn = target('cn', otherLeague, 'live-shared', 'normal', 'paused')
+    const global = target('global', league, 'live-shared', 'low', 'armed')
+    const globalOther = target('global', otherLeague, 'global-v1', 'normal', 'completed')
+    const extra = [target('cn', league, 'china-v2', 'low', 'armed', 'superpoe-query'),
+      target('global', league, 'global-v2', 'high', 'armed', 'superpoe-query')]
+    const { querySnapshot, ...codeOnly } = conflict.search
+    const bad = [
+      { ...conflict, search: { ...codeOnly, captureSource: 'code-only' } },
+      { ...conflict, search: { ...conflict.search, canonicalUrl: global.search.canonicalUrl } },
+      { ...conflict, search: { ...conflict.search, leagueId: 'Wrong live league' } },
+      { ...conflict, search: { ...conflict.search, searchCode: 'wrong-live-code' } },
+      { ...conflict, search: { ...conflict.search, captureSource: 'superpoe-query' } },
+      { ...conflict, search: { ...conflict.search, querySnapshot: { ...querySnapshot,
+        body: { query: { name: 'unsafe-live', cookie: marker }, sort: { price: 'asc' } } } } },
+      { ...cn, id: 'duplicate-electron-target', priority: 'high' },
+    ]
+    const asNsh = (item: ReturnType<typeof target>) => ({ realm: item.search.realm, league: item.search.leagueId,
+      body: item.search.querySnapshot.body, ...(item.priority === 'normal' ? {} : { priority: item.priority }) })
+    const local = asNsh({ ...conflict, priority: 'high' })
+    const expected = [local, asNsh(cn), asNsh(global), asNsh(globalOther)]
+    const { priority: _legacyPriority, ...legacyGlobalOther } = globalOther
+    const v1 = [conflict, cn, global, legacyGlobalOther, ...bad]
+    for (const [version, purchaseTargets] of [[1, v1], [2, [...v1, ...extra]], [3, [global]]] as const) {
+      const backup = await createSuperPoeBackup({ platform: 'win32', appVersion: '0.5.6', channel: 'dev', rendererStorage: {},
+        main: { equipmentLibrary: null, marketMonitoring: {
+          schemaVersion: version, purchaseTargets, globalPaused: false, updatedAt: capturedAt,
+          batches: [{ id: 'fixture-batch', targetId: conflict.id }],
+          opportunities: [{ id: 'fixture-opportunity', token: marker }], settings: { soundEnabled: true },
+        } },
+      })
+      await parseSuperPoeBackup(backup)
+      writeFileSync(join(dir, `electron-live-v${version}.spoe-backup`), backup)
+    }
+    const profile = join(dir, 'SuperPoE2 NSH Preview')
+    mkdirSync(profile, { recursive: true })
+    writeFileSync(join(profile, 'build-library.v1.json'), JSON.stringify({ schemaVersion: 1, builds: [], liveTargets: [local] }))
+    writeFileSync(join(dir, 'electron-live-expected.json'), JSON.stringify({
+      skipped: bad.length, v1: expected, v2: [...expected, ...extra.map(asNsh)], marker,
+    }))
+    return
+  }
+  if (process.argv[2] === 'market-electron-live-verify') {
+    const expected = JSON.parse(readFileSync(join(dir, 'electron-live-expected.json'), 'utf8'))
+    const raw = readFileSync(join(dir, 'SuperPoE2 NSH Preview/build-library.v1.json'), 'utf8')
+    const profile = JSON.parse(raw)
+    assert.deepEqual(profile.liveTargets, expected.v2)
+    const exported = readFileSync(join(dir, 'electron-live-recovered.spoe-backup'), 'utf8')
+    const { data } = await parseSuperPoeBackup(exported)
+    assert.deepEqual(data.main.marketMonitoring, { format: 'superpoe-nsh-live-targets', schemaVersion: 2,
+      targets: ['cn', 'global'].flatMap(realm => expected.v2.filter((target: { realm: MarketRealm }) => target.realm === realm)),
+    })
+    for (const text of [raw, exported]) assert.ok(!text.includes(expected.marker) && !text.includes('fixture-opportunity') && !text.includes('fixture-batch'))
+    console.log('PASS saved and cold-exported Live targets match both realms, conditions and retained local priority; no Electron runtime or history fields')
     return
   }
   if (process.argv[2] === 'prepare-slot-favorite') {
@@ -160,7 +648,9 @@ async function main() {
       { raw: 'Rarity: RARE\nNative fixture ring\nAmethyst Ring\nItem Level: 75\nLevelReq: 20\nImplicits: 0\n+25 to maximum Mana' },
       { raw: 'Rarity: RARE\nImported fixture amulet\nSolar Amulet\nItem Level: 75\nLevelReq: 30\nImplicits: 0\n+30 to maximum Mana' },
     ], 'normalizeItem').map((reply) => reply.item.raw as string)
-    const document = parsePobXml(xml)
+    const fixtureXml = ['compare', 'pages'].includes(process.argv[4]) ? xml.replace(/<Skill\b[^>]*>[\s\S]*?<\/Skill>/g, (group) =>
+      group.includes('nameSpec="Spark"') ? group.replace('includeInFullDPS="nil"', 'includeInFullDPS="true"') : group) : xml
+    const document = parsePobXml(fixtureXml)
     const items = getPobXmlDirectChildren(document.root, 'Items')[0]
     const originalSet = getPobXmlDirectChildren(items, 'ItemSet')[0]
     const favoriteSet = structuredClone(originalSet)
@@ -237,15 +727,35 @@ async function main() {
     return
   }
   if (['build-equipment-fixtures', 'build-equipment-tag-fixtures', 'build-equipment-note-fixtures',
-    'build-equipment-archive-fixtures', 'build-equipment-delete-fixtures', 'build-equipment-source-fixtures'].includes(process.argv[2])) {
+    'build-equipment-archive-fixtures', 'build-equipment-delete-fixtures', 'build-equipment-source-fixtures',
+    'custom-equipment-edit-fixtures', 'custom-equipment-archive-fixtures', 'custom-equipment-folder-rename-fixtures',
+    'custom-equipment-folder-delete-fixtures', 'custom-equipment-folder-order-fixtures', 'equipment-workbench-fixtures',
+    'equipment-workbench-grid-fixtures', 'equipment-workbench-tag-fixtures', 'equipment-workbench-note-fixtures',
+    'equipment-workbench-delete-fixtures', 'equipment-workbench-source-fixtures', 'equipment-workbench-original-text-fixtures',
+    'equipment-workbench-similar-fixtures'].includes(process.argv[2])) {
     const deleteFixture = process.argv[2] === 'build-equipment-delete-fixtures'
     const sourceFixture = process.argv[2] === 'build-equipment-source-fixtures'
-    const archiveSelected = deleteFixture || sourceFixture
+    const customEditFixture = process.argv[2] === 'custom-equipment-edit-fixtures'
+    const customOrderFixture = process.argv[2] === 'custom-equipment-folder-order-fixtures'
+    const workbenchDelete = process.argv[2] === 'equipment-workbench-delete-fixtures'
+    const workbenchSource = process.argv[2] === 'equipment-workbench-source-fixtures'
+    const workbenchOriginalText = process.argv[2] === 'equipment-workbench-original-text-fixtures'
+    const workbenchSimilar = process.argv[2] === 'equipment-workbench-similar-fixtures'
+    const gridFixture = workbenchDelete || workbenchOriginalText || workbenchSimilar || process.argv[2] === 'equipment-workbench-grid-fixtures'
+    const workbenchTags = process.argv[2] === 'equipment-workbench-tag-fixtures'
+    const workbenchNotes = workbenchDelete || process.argv[2] === 'equipment-workbench-note-fixtures'
+    const workbenchMetadata = workbenchTags || workbenchNotes
+    const workbenchFixture = gridFixture || workbenchMetadata || workbenchSource || process.argv[2] === 'equipment-workbench-fixtures'
+    const customTreeFixture = customOrderFixture || process.argv[2] === 'custom-equipment-folder-delete-fixtures'
+    const nestedCustomFixture = customTreeFixture || workbenchFixture || process.argv[2] === 'custom-equipment-folder-rename-fixtures'
+    const customArchiveFixture = nestedCustomFixture || process.argv[2] === 'custom-equipment-archive-fixtures'
+    const archiveSelected = deleteFixture || sourceFixture || customEditFixture
     const archiveFixture = archiveSelected || process.argv[2] === 'build-equipment-archive-fixtures'
     const date = '2026-11-30T00:00:00Z'
     const buildId = 'build-equipment-fixture'
+    const secondBuildId = 'build-equipment-second-source'
     const buildName = 'Equipment source Stormweaver'
-    const raw = (name: string, mana: number) => ['Rarity: RARE', name, 'Amethyst Ring', 'Item Level: 75',
+    const raw = (name: string, mana: number, baseType = 'Amethyst Ring') => ['Rarity: RARE', name, baseType, 'Item Level: 75',
       'LevelReq: 20', 'Implicits: 0', '+' + mana + ' to maximum Mana'].join('\n')
     const pob = (id: string) => ({ kind: 'pob-import', buildId, pobItemId: id })
     const favorite = { kind: 'equipment-favorite', buildId: 'not-restored-build', equipmentSetId: '2', itemId: '17', slotName: 'Ring 2' }
@@ -257,23 +767,85 @@ async function main() {
     const imported = folder('build-imported', 'Imported loadout', localFolder.id, 1)
     const deep = folder('build-deep', 'Rings', imported.id)
     const outer = folder('build-outer', 'Other build collection', undefined, 1)
-    const custom = [folder(localFolder.id, 'Separate custom collection', undefined, 0, 'custom'),
-      folder('custom-only', 'Custom-only parent', undefined, 1, 'custom')]
+    const custom = [folder(localFolder.id, 'Separate custom collection', customTreeFixture ? 'custom-parent' : undefined, 0, 'custom'),
+      folder('custom-only', nestedCustomFixture ? 'Archived rings' : 'Custom-only parent',
+        nestedCustomFixture ? localFolder.id : undefined, 1, 'custom')]
+    if (customTreeFixture) {
+      custom.unshift(folder('custom-parent', 'Custom workshop', undefined, 0, 'custom'))
+      custom.push(folder('custom-sibling', 'Other custom collection', 'custom-parent', 5, 'custom'),
+        folder('custom-grandchild', 'Ring notes', 'custom-only', 7, 'custom'))
+    }
+    if (customOrderFixture) custom.push(folder('custom-outer', 'Other custom workshop', undefined, 1, 'custom'))
     const entry = (id: string, text: string, references: Array<ReturnType<typeof pob> | typeof favorite>, folderId?: string) => ({
       schemaVersion: 3, id, collectionRoot: 'build', archived: false, tags: [], createdAt: date, updatedAt: date,
       ...(folderId ? { folderId } : {}),
       item: { format: 'pob2-item', raw: text }, fingerprint: createHash('sha256').update(text).digest('hex'),
       sources: references.map((reference, index) => ({ ...reference, sourceKey: 'fixture:' + index, capturedAt: date, updatedAt: date })),
     })
-    const localReferences = sourceFixture ? [pob('9998'), pob('9997')] : archiveFixture ? [pob('9998'), favorite] : [pob('9998')]
+    const localReferences = workbenchSource ? [pob('9998'), { ...pob('9998'), buildId: secondBuildId }, favorite]
+      : sourceFixture ? [pob('9998'), pob('9997')] : archiveFixture ? [pob('9998'), favorite] : [pob('9998')]
     const local = { ...entry('build-equipment-local', raw('Local build ring', 20), localReferences, original.id),
       tags: process.argv[2] === 'build-equipment-fixtures' ? [] : ['Imported tag'],
       archived: archiveSelected,
-      ...(archiveFixture || process.argv[2] === 'build-equipment-note-fixtures' ? { note: 'Imported note' } : {}) }
+      ...(archiveFixture || workbenchNotes || process.argv[2] === 'build-equipment-note-fixtures' ? { note: 'Imported note' } : {}) }
     const other = { ...entry('build-equipment-new', raw('Imported build ring', 30), [pob('9999'), favorite], deep.id), archived: archiveFixture,
       ...(archiveSelected ? { tags: ['Peer tag'], note: 'Peer note' } : {}) }
     const customTwin = { ...entry(local.id, local.item.raw, [], localFolder.id), collectionRoot: 'custom',
+      archived: workbenchDelete,
+      tags: workbenchMetadata ? ['Custom imported'] : [],
+      ...(workbenchNotes ? { note: 'Custom imported note' } : {}),
       sources: [{ kind: 'manual', sourceKey: 'fixture:custom', capturedAt: date, updatedAt: date }] }
+    const localEntries = archiveSelected || customArchiveFixture ? [local, customTwin] : [local]
+    const sourceLeague = (realm: 'cn' | 'global') => workbenchSource || workbenchSimilar ? (realm === 'cn' ? 'Source + 国服' : 'Source + 国际服') : 'Fixture League'
+    const searchId = (realm: 'cn' | 'global') => workbenchSource ? `saved-source-${realm}` : 'custom-edit-query'
+    const marketUrl = (realm: 'cn' | 'global') => 'https://' + (realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com')
+      + `/trade2/search/poe2/${encodeURIComponent(sourceLeague(realm))}/${searchId(realm)}`
+    const marketTwin = {
+      ...entry('market-custom-edit-peer', local.item.raw, [], workbenchFixture ? 'custom-only' : undefined),
+      collectionRoot: 'market', archived: workbenchDelete, tags: ['Market peer'], note: 'Keep market note.',
+      sources: [{ kind: 'market-favorite', realm: 'global', listingId: 'custom-edit-listing', queryId: searchId('global'),
+        leagueId: sourceLeague('global'), sourceUrl: marketUrl('global'),
+        price: { amount: 4, currency: 'exalted' }, sourceKey: 'fixture:market-edit', capturedAt: date, updatedAt: date }],
+    }
+    const chinaTwin = {
+      ...marketTwin, id: 'market-tag-china-peer', archived: false, tags: ['China peer'],
+      ...(workbenchNotes ? { note: 'China peer note' } : {}),
+      sources: marketTwin.sources.map((source) => ({
+        ...source, realm: 'cn', queryId: searchId('cn'), leagueId: sourceLeague('cn'), sourceUrl: marketUrl('cn'),
+      })),
+    }
+    if (workbenchOriginalText || workbenchSimilar) {
+      chinaTwin.item = { ...chinaTwin.item, raw: raw('Local build ring', 125) }
+      chinaTwin.fingerprint = createHash('sha256').update(chinaTwin.item.raw).digest('hex')
+      const directory = join(dir, 'SuperPoE2 NSH Preview', workbenchSimilar ? `equipment-library-smoke-${process.argv[4]}` : 'equipment-library/market', 'global')
+      const listingId = 'original-text-unresolved'
+      mkdirSync(directory, { recursive: true })
+      writeFileSync(join(directory, `listing-${createHash('sha256').update(listingId).digest('hex')}.json`), JSON.stringify({
+        schemaVersion: 1, kind: 'market-favorite', resolution: 'unresolved', realm: 'global', listingId,
+        queryId: searchId('global'), leagueId: sourceLeague('global'), sourceUrl: marketUrl('global'), capturedAtMs: 1,
+        snapshot: { id: listingId, itemLeague: sourceLeague('global'), name: 'Saved snapshot without PoB text', baseType: 'Amethyst Ring',
+          rarity: 'Rare', itemLevel: null, implicitMods: [], explicitMods: ['+27 to maximum Mana'], price: null },
+      }))
+    }
+    const archivedCustomPeer = { ...entry('legacy-archived-custom-ring', raw('Legacy archived ring', 55), [], 'custom-only'),
+      collectionRoot: 'custom', archived: true, sources: customTwin.sources }
+    const gridBuildItems = gridFixture ? Array.from({ length: 5 }, (_, index) => {
+      const itemId = String(10001 + index)
+      return entry('grid-build-' + index, raw(`Build grid ${index + 1}`, 81 + index), [pob(itemId)], original.id)
+    }) : []
+    const gridCustomItems = gridBuildItems.map((_, index) => ({
+      ...entry('grid-custom-' + index, raw(index === 0 ? 'Custom grid 1 with a deliberately long equipment name' : `Custom grid ${index + 1}`,
+        91 + index, workbenchSimilar && index === 1 ? 'Gold Ring' : undefined), [], localFolder.id),
+      collectionRoot: 'custom', sources: customTwin.sources,
+    }))
+    const gridMarketItems = gridBuildItems.map((_, index) => ({
+      ...entry('grid-market-' + index, raw(`Market grid ${index + 1}`, 101 + index), [], 'custom-only'),
+      collectionRoot: 'market', sources: marketTwin.sources.map((source) => ({ ...source, listingId: 'grid-market-listing-' + index })),
+    }))
+    const backupEntries = customArchiveFixture ? [...localEntries, marketTwin, archivedCustomPeer]
+      : customEditFixture ? [...localEntries, marketTwin] : localEntries
+    const market = workbenchFixture ? [folder(localFolder.id, 'Trading collection', undefined, 0, 'market'),
+      folder('custom-only', 'Market rings', localFolder.id, 0, 'market')] : []
     const conflict = entry(local.id, raw('Conflicting build ring', 40), [pob('9999')], outer.id)
     const invalid = entry('build-equipment-invalid', raw('Invalid build source ring', 50), [pob('')])
     const fallback = entry('build-equipment-fallback', raw('Fallback build ring', 60), [favorite])
@@ -282,12 +854,15 @@ async function main() {
       folder('build-cycle-a', 'Cycle A', 'build-cycle-b'), folder('build-cycle-b', 'Cycle B', 'build-cycle-a')]
     const encode = (entry: { item: { raw: string } }, id: string) => '<Item id="' + id + '">\n' + entry.item.raw + '\n</Item>'
     const duplicate = sourceFixture ? encode(local, '9997') : ''
-    const sourceXml = xml.replace('</Items>', encode(local, '9998') + encode(other, '9999') + duplicate + '</Items>')
+    const gridXml = gridBuildItems.map((item, index) => encode(item, String(10001 + index))).join('')
+    const sourceXml = xml.replace('</Items>', encode(local, '9998') + encode(other, '9999') + duplicate + gridXml + '</Items>')
     assert.notEqual(sourceXml, xml)
     const build = { id: buildId, name: buildName, realm: 'global', source: 'pob', createdAt: date,
       updatedAt: date, importedBuildCode: encodeXmlToCode(sourceXml) }
+    const builds = workbenchSource ? [build, { ...build, id: secondBuildId, name: 'Second equipment source', lastOpenedAt: date }] : [build]
     for (const [name, entries, folders, rendererStorage] of [
-      ['local', archiveSelected ? [local, customTwin] : [local], [localFolder, original, ...custom], { 'pob2-saved-builds': JSON.stringify([build]) }],
+      ['local', [...backupEntries, ...(workbenchMetadata || workbenchSource || workbenchOriginalText || workbenchSimilar ? [chinaTwin] : []), ...gridBuildItems, ...gridCustomItems, ...gridMarketItems],
+        [localFolder, original, ...custom, ...market], { 'pob2-saved-builds': JSON.stringify(builds) }],
       ['incoming', [conflict, other, invalid, { ...fallback, folderId: 'build-cross-parent' }], incomingFolders, {}],
     ] as const) {
       const content = await createSuperPoeBackup({ appVersion: '0.5.6', channel: 'dev', platform: 'win32', rendererStorage,
@@ -301,6 +876,181 @@ async function main() {
         id, folderId, item: { ...item, fingerprint }, buildSources: sources.map(({ sourceKey, capturedAt, updatedAt, ...reference }) => reference),
       })),
     }))
+    return
+  }
+  if (['equipment-workbench-tags-verify', 'equipment-workbench-notes-verify'].includes(process.argv[2])) {
+    const notes = process.argv[2] === 'equipment-workbench-notes-verify'
+    const prefix = notes ? 'equipment-notes' : 'equipment-tags'
+    const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    const expected = read(`${prefix}-before.json`)
+    const id = 'build-equipment-local'
+    const listing = 'custom-edit-listing'
+    const build = expected.buildEquipment.find((item) => item.id === id)
+    const custom = expected.customEquipment.find((item) => item.id === id)
+    const market = expected.marketFavorites.filter((item) => item.listingId === listing)
+    assert.equal(market.length, 2)
+    for (const entry of [custom, ...market]) assert.equal(entry.item.fingerprint, build.item.fingerprint)
+    assert.deepEqual(expected.buildEquipmentTags[id], ['Imported tag'])
+    assert.deepEqual(expected.customEquipmentTags[id], ['Custom imported'])
+    assert.deepEqual(expected.marketFavoriteTags.global[listing], ['Market peer'])
+    assert.deepEqual(expected.marketFavoriteTags.cn[listing], ['China peer'])
+    if (notes) {
+      assert.equal(expected.buildEquipmentNotes[id], 'Imported note')
+      assert.equal(expected.customEquipmentNotes[id], 'Custom imported note')
+      assert.equal(expected.marketFavoriteNotes.global[listing], 'Keep market note.')
+      assert.equal(expected.marketFavoriteNotes.cn[listing], 'China peer note')
+      expected.buildEquipmentNotes[id] = 'Build only\n  Second line'
+      assert.deepEqual(read(`${prefix}-after-build.json`), expected)
+      delete expected.customEquipmentNotes
+      assert.deepEqual(read(`${prefix}-after-clear.json`), expected)
+      expected.customEquipmentNotes = { [id]: 'Custom only\n  Second line' }
+      assert.deepEqual(read(`${prefix}-after-custom.json`), expected)
+      expected.marketFavoriteNotes.global[listing] = 'Global only\n  Second line'
+    } else {
+      expected.buildEquipmentTags[id] = ['Build only', 'Second tag']
+      assert.deepEqual(read(`${prefix}-after-build.json`), expected)
+      expected.customEquipmentTags[id] = ['Custom only', 'Second tag']
+      assert.deepEqual(read(`${prefix}-after-custom.json`), expected)
+      expected.marketFavoriteTags.global[listing] = ['Global only', 'Second tag']
+    }
+    assert.deepEqual(read('SuperPoE2 NSH Preview/build-library.v1.json'), expected)
+
+    const backup = await parseSuperPoeBackup(readFileSync(join(dir, `${prefix}.spoe-backup`), 'utf8'))
+    const equipment = backup.data.main.equipmentLibrary as Record<string, unknown>
+    const version = notes ? 14 : 13
+    assert.equal(equipment.schemaVersion, version)
+    const recovered = read(`${prefix}-recovery/SuperPoE2 NSH Preview/build-library.v1.json`)
+    for (const key of ['buildEquipment', 'buildEquipmentTags', 'buildEquipmentNotes', 'customEquipment', 'customEquipmentTags', 'customEquipmentNotes', 'marketFavoriteTags', 'marketFavoriteNotes',
+      'marketFolderMemberships', 'archivedCustomEquipment', 'customFolders', 'buildFolders', 'marketFolders']) {
+      assert.deepEqual(recovered[key], expected[key], 'Recovery changed ' + key)
+    }
+    console.log(`PASS ${prefix}: each save changed only the intended root or realm; v${version} restore preserved metadata and records`)
+    return
+  }
+  if (process.argv[2] === 'equipment-workbench-move-verify') {
+    const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    const expected = read('equipment-move-before.json')
+    const id = 'build-equipment-local'
+    const listing = 'custom-edit-listing'
+    const build = expected.buildEquipment.find((item) => item.id === id)
+    const custom = expected.customEquipment.find((item) => item.id === id)
+    const favorites = expected.marketFavorites.filter((item) => item.listingId === listing)
+    assert.deepEqual(favorites.map(({ realm }) => realm).sort(), ['cn', 'global'])
+    for (const entry of [custom, ...favorites]) assert.equal(entry.item.fingerprint, build.item.fingerprint)
+    assert.equal(build.folderId, 'build-original')
+    assert.equal(custom.folderId, 'shared-root')
+    assert.deepEqual(expected.marketFolderMemberships, { cn: { [listing]: 'custom-only' }, global: { [listing]: 'custom-only' } })
+
+    build.folderId = 'shared-root'
+    assert.deepEqual(read('equipment-move-after-build.json'), expected)
+    custom.folderId = 'custom-only'
+    assert.deepEqual(read('equipment-move-after-custom.json'), expected)
+    delete expected.marketFolderMemberships.global
+    assert.deepEqual(read('SuperPoE2 NSH Preview/build-library.v1.json'), expected)
+    console.log('PASS equipment workbench moves: each save changed only one folder membership; the same listing in the other realm and all metadata and item records matched')
+    return
+  }
+  if (process.argv[2] === 'equipment-workbench-delete-verify') {
+    const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    const expected = read('equipment-delete-before.json')
+    const id = 'build-equipment-local'
+    const listing = 'custom-edit-listing'
+    const build = expected.buildEquipment.find((item) => item.id === id)
+    const custom = expected.customEquipment.find((item) => item.id === id)
+    const favorites = expected.marketFavorites.filter((item) => item.listingId === listing)
+    assert.deepEqual(favorites.map(({ realm }) => realm).sort(), ['cn', 'global'])
+    for (const entry of [custom, ...favorites]) assert.equal(entry.item.fingerprint, build.item.fingerprint)
+    assert.deepEqual(expected.buildEquipmentTags[id], ['Imported tag'])
+    assert.equal(expected.buildEquipmentNotes[id], 'Imported note')
+    assert.deepEqual(expected.customEquipmentTags[id], ['Custom imported'])
+    assert.equal(expected.customEquipmentNotes[id], 'Custom imported note')
+    assert.ok(expected.archivedCustomEquipment.includes(id))
+    assert.deepEqual(expected.archivedMarketFavorites, { global: [listing] })
+    assert.deepEqual(expected.marketFavoriteTags.global[listing], ['Market peer'])
+    assert.equal(expected.marketFavoriteNotes.global[listing], 'Keep market note.')
+    assert.equal(expected.marketFolderMemberships.global[listing], 'custom-only')
+
+    expected.buildEquipment = expected.buildEquipment.filter((item) => item.id !== id)
+    delete expected.buildEquipmentTags
+    delete expected.buildEquipmentNotes
+    assert.deepEqual(read('equipment-delete-after-build.json'), expected)
+
+    expected.marketFavorites = expected.marketFavorites.filter((item) => item.realm !== 'global' || item.listingId !== listing)
+    delete expected.archivedMarketFavorites
+    delete expected.marketFavoriteTags.global
+    delete expected.marketFavoriteNotes.global
+    delete expected.marketFolderMemberships.global[listing]
+    assert.deepEqual(read('equipment-delete-after-global.json'), expected)
+
+    expected.customEquipment = expected.customEquipment.filter((item) => item.id !== id)
+    expected.archivedCustomEquipment = expected.archivedCustomEquipment.filter((itemId) => itemId !== id)
+    delete expected.customEquipmentTags
+    delete expected.customEquipmentNotes
+    assert.deepEqual(read('SuperPoE2 NSH Preview/build-library.v1.json'), expected)
+    console.log('PASS equipment workbench deletes: each commit removed only the selected record and its metadata; source builds, sibling cards and the other realm matched exactly')
+    return
+  }
+  if (process.argv[2] === 'equipment-workbench-source-verify') {
+    const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    const before = read('equipment-source-before.json')
+    const after = read('SuperPoE2 NSH Preview/build-library.v1.json')
+    const buildId = 'build-equipment-second-source'
+    assert.deepEqual(before.buildEquipment.find(({ id }) => id === 'build-equipment-local').buildSources.map(({ buildId }) => buildId),
+      ['build-equipment-fixture', buildId, 'not-restored-build'])
+    assertProfileAfterReopening(after, before, buildId)
+    console.log('PASS equipment workbench sources: only the chosen build’s lastOpenedAt changed; equipment and favorites match')
+    return
+  }
+  if (process.argv[2] === 'equipment-workbench-archive-verify') {
+    const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    const original = read('equipment-archive-before.json')
+    const expected = structuredClone(original)
+    const id = 'build-equipment-local'
+    const listing = 'custom-edit-listing'
+    const build = original.buildEquipment.find((item) => item.id === id)
+    const custom = original.customEquipment.find((item) => item.id === id)
+    const favorites = original.marketFavorites.filter((item) => item.listingId === listing)
+    assert.deepEqual(favorites.map(({ realm }) => realm).sort(), ['cn', 'global'])
+    for (const entry of [custom, ...favorites]) assert.equal(entry.item.fingerprint, build.item.fingerprint)
+    assert.deepEqual(original.archivedCustomEquipment, ['legacy-archived-custom-ring'])
+    assert.equal(original.archivedBuildEquipment, undefined)
+    assert.equal(original.archivedMarketFavorites, undefined)
+
+    expected.archivedBuildEquipment = [id]
+    assert.deepEqual(read('equipment-archive-build.json'), expected)
+    expected.archivedCustomEquipment = [id, ...original.archivedCustomEquipment]
+    assert.deepEqual(read('equipment-archive-custom.json'), expected)
+    expected.archivedMarketFavorites = { global: [listing] }
+    assert.deepEqual(read('equipment-archive-global.json'), expected)
+
+    delete expected.archivedBuildEquipment
+    assert.deepEqual(read('equipment-unarchive-build.json'), expected)
+    expected.archivedCustomEquipment = original.archivedCustomEquipment
+    assert.deepEqual(read('equipment-unarchive-custom.json'), expected)
+    assert.deepEqual(read('SuperPoE2 NSH Preview/build-library.v1.json'), original)
+    console.log('PASS equipment workbench archive: each write was scoped to one archive flag; all records, tags, notes and folder memberships matched')
+    return
+  }
+  if (process.argv[2] === 'equipment-workbench-verify') {
+    const state = JSON.parse(readFileSync(join(dir, 'SuperPoE2 NSH Preview/build-library.v1.json'), 'utf8'))
+    const build = state.buildEquipment.find((item) => item.id === 'build-equipment-local')
+    const custom = state.customEquipment.find((item) => item.id === build.id)
+    const market = state.marketFavorites.find((item) => item.listingId === 'custom-edit-listing')
+    assert.equal(build.folderId, 'build-original')
+    assert.equal(custom.folderId, 'shared-root')
+    assert.deepEqual(build.buildSources, [{ kind: 'pob-import', buildId: 'build-equipment-fixture', pobItemId: '9998' }])
+    assert.equal(market.realm, 'global')
+    assert.equal(build.item.fingerprint, custom.item.fingerprint)
+    assert.equal(build.item.fingerprint, market.item.fingerprint)
+    assert.equal(state.buildFolders.find((folder) => folder.id === 'shared-root')?.name, 'Local build collection')
+    assert.equal(state.customFolders.find((folder) => folder.id === 'shared-root')?.name, 'Separate custom collection')
+    for (const realm of ['global', 'cn']) {
+      assert.equal(state.marketFolders[realm].find((folder) => folder.id === 'shared-root')?.name, 'Trading collection')
+      assert.equal(state.marketFolders[realm].find((folder) => folder.id === 'custom-only')?.name, 'Market rings')
+    }
+    assert.equal(state.customFolders.find((folder) => folder.id === 'custom-only')?.name, 'Archived rings')
+    assert.deepEqual(state.marketFolderMemberships, { global: { 'custom-edit-listing': 'custom-only' } })
+    console.log('PASS equipment workbench profile: same-fingerprint records, overlapping directory IDs, source references and realm membership remain separate')
     return
   }
   if (process.argv[2] === 'build-equipment-folder-order-verify') {
@@ -322,6 +1072,31 @@ async function main() {
       assert.deepEqual(equipment[key], before[key], 'Backup changed ' + key)
     }
     console.log('PASS folder order profile: only the four selected sibling sortOrder fields changed; hierarchy, equipment and v4 backup match')
+    return
+  }
+  if (process.argv[2] === 'custom-equipment-folder-order-verify') {
+    const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const before = profile('custom-equipment-before-folder-order.json')
+    const cold = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const workshop = before.customFolders.find((folder) => folder.id === 'custom-parent')
+    const outer = before.customFolders.find((folder) => folder.id === 'custom-outer')
+    const first = before.customFolders.find((folder) => folder.id === 'shared-root')
+    const second = before.customFolders.find((folder) => folder.id === 'custom-sibling')
+    assert.equal(workshop.parentId, undefined)
+    assert.equal(outer.parentId, undefined)
+    assert.equal(first.parentId, workshop.id)
+    assert.equal(second.parentId, workshop.id)
+    assert.deepEqual([workshop.sortOrder, outer.sortOrder, first.sortOrder, second.sortOrder], [0, 1, 0, 5])
+    assert.equal(before.customEquipment.find((item) => item.id === 'build-equipment-local')?.folderId, first.id)
+    assert.deepEqual(before.archivedCustomEquipment, ['legacy-archived-custom-ring'])
+    assert.equal(before.buildFolders.find((folder) => folder.id === first.id)?.name, 'Local build collection')
+    assert.equal(before.marketFavorites[0]?.listingId, 'custom-edit-listing')
+    workshop.sortOrder = 1
+    outer.sortOrder = 0
+    first.sortOrder = 1
+    second.sortOrder = 0
+    assert.deepEqual(cold, before)
+    console.log('PASS custom folder order profile: only four sibling sortOrder fields changed; hierarchy, equipment membership, archive state and other sources match exactly')
     return
   }
   if (process.argv[2] === 'build-equipment-folder-move-verify') {
@@ -361,7 +1136,7 @@ async function main() {
     assert.equal(before.buildEquipmentNotes[id], 'Imported note')
     assert.ok(before.archivedBuildEquipment.includes(id))
     selected.buildSources = selected.buildSources.slice(1)
-    assert.deepEqual(cold, before)
+    assertProfileAfterReopening(cold, before, 'build-equipment-fixture')
 
     const original = await parseSuperPoeBuildFile(load('library-remove-source-before.spoe'))
     assert.match(original.xml, /<Item id="9998">\s*Rarity: RARE\s*Local build ring/)
@@ -399,7 +1174,7 @@ async function main() {
     const expected = { ...before, buildEquipment: before.buildEquipment.filter(({ id }) => id !== target),
       buildEquipmentTags: { 'build-equipment-new': ['Peer tag'] }, buildEquipmentNotes: { 'build-equipment-new': 'Peer note' },
       archivedBuildEquipment: ['build-equipment-new'] }
-    assert.deepEqual(after, expected)
+    assertProfileAfterReopening(after, expected, 'build-equipment-fixture')
 
     const originalBuild = await parseSuperPoeBuildFile(load('library-delete-before.spoe'))
     assert.match(originalBuild.xml, /<Item id="9998">\s*Rarity: RARE\s*Local build ring/)
@@ -448,6 +1223,38 @@ async function main() {
       assert.deepEqual(restored[key], archived[key], 'Restore changed ' + key)
     }
     console.log('PASS equipment archive: only archive status changed; folders, tags, note, PoB text and both source references match')
+    return
+  }
+  if (process.argv[2] === 'custom-equipment-archive-verify') {
+    const load = (file: string) => readFileSync(join(dir, file), 'utf8')
+    const profile = (file: string) => JSON.parse(load(file))
+    const before = profile('custom-equipment-before-archive.json')
+    const archived = profile('custom-equipment-archived.json')
+    const active = profile('custom-equipment-unarchived.json')
+    const { referenceSites: _restoredSites, ...afterConflict } = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const restored = profile('custom-archive-restore/SuperPoE2 NSH Preview/build-library.v1.json')
+    const id = 'build-equipment-local'
+    const custom = before.customEquipment.find((item) => item.id === id)
+    const build = before.buildEquipment.find((item) => item.id === id)
+    const market = before.marketFavorites.find((item) => item.listingId === 'custom-edit-listing')
+    assert.equal(custom.folderId, 'shared-root')
+    assert.equal(build.item.fingerprint, custom.item.fingerprint)
+    assert.equal(market.item.fingerprint, custom.item.fingerprint)
+    assert.deepEqual(before.archivedCustomEquipment, ['legacy-archived-custom-ring'])
+    assert.deepEqual(archived, { ...before, archivedCustomEquipment: [id, 'legacy-archived-custom-ring'] })
+    assert.deepEqual(active, before)
+    const { referenceSites: _priorSites, ...beforeConflict } = active
+    assert.deepEqual(afterConflict, beforeConflict)
+    const backup = await parseSuperPoeBackup(load('custom-equipment-archive.spoe-backup'))
+    const equipment = backup.data.main.equipmentLibrary as Record<string, unknown>
+    assert.equal(equipment.format, 'superpoe-nsh-equipment')
+    assert.equal(equipment.schemaVersion, 12)
+    assert.deepEqual(equipment.custom, archived.customEquipment)
+    for (const key of ['archivedCustomEquipment', 'customFolders']) assert.deepEqual(equipment[key], archived[key], key)
+    for (const key of ['archivedCustomEquipment', 'customEquipment', 'customFolders', 'buildEquipment', 'marketFavorites']) {
+      assert.deepEqual(restored[key], archived[key], key)
+    }
+    console.log('PASS custom equipment archive: only archive flags changed; Electron import, same-ID build and market peers, v12 export and restore, local conflict precedence')
     return
   }
   if (process.argv[2] === 'build-equipment-note-verify') {
@@ -519,6 +1326,54 @@ async function main() {
     console.log('PASS delete profile: only the chosen folders were removed; direct children and equipment moved up, and remaining memberships, PoB data and custom folders match exactly')
     return
   }
+  if (process.argv[2] === 'custom-equipment-folder-move-verify') {
+    const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const before = profile('custom-equipment-before-folder-move.json')
+    const cold = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const moved = before.customFolders.find((folder) => folder.id === 'shared-root')
+    const destination = before.customFolders.find((folder) => folder.id === 'custom-sibling')
+    const child = before.customFolders.find((folder) => folder.id === 'custom-only')
+    assert.equal(moved.parentId, 'custom-parent')
+    assert.equal(destination.parentId, moved.parentId)
+    assert.equal(child.parentId, moved.id)
+    assert.equal(before.customFolders.find((folder) => folder.id === 'custom-grandchild')?.parentId, child.id)
+    assert.equal(before.customEquipment.find((item) => item.id === 'build-equipment-local')?.folderId, moved.id)
+    assert.equal(before.customEquipment.find((item) => item.id === 'legacy-archived-custom-ring')?.folderId, child.id)
+    assert.deepEqual(before.archivedCustomEquipment, ['legacy-archived-custom-ring'])
+    assert.equal(before.buildFolders.find((folder) => folder.id === moved.id)?.name, 'Local build collection')
+    assert.equal(before.marketFavorites[0]?.listingId, 'custom-edit-listing')
+    moved.parentId = destination.id
+    moved.sortOrder = 0
+    destination.sortOrder = 0
+    assert.deepEqual(cold, before)
+    console.log('PASS custom folder move profile: only the selected parent link and affected sibling order changed; subtree, equipment, archive state and other sources match exactly')
+    return
+  }
+  if (process.argv[2] === 'custom-equipment-folder-delete-verify') {
+    const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const before = profile('custom-equipment-before-delete.json')
+    const cold = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const target = before.customFolders.find((folder) => folder.id === 'shared-root')
+    const child = before.customFolders.find((folder) => folder.id === 'custom-only')
+    const sibling = before.customFolders.find((folder) => folder.id === 'custom-sibling')
+    const direct = before.customEquipment.find((item) => item.id === 'build-equipment-local')
+    assert.equal(target.parentId, 'custom-parent')
+    assert.equal(child.parentId, target.id)
+    assert.equal(before.customFolders.find((folder) => folder.id === 'custom-grandchild')?.parentId, child.id)
+    assert.equal(direct.folderId, target.id)
+    assert.equal(before.customEquipment.find((item) => item.id === 'legacy-archived-custom-ring')?.folderId, child.id)
+    assert.deepEqual(before.archivedCustomEquipment, ['legacy-archived-custom-ring'])
+    assert.equal(before.buildFolders.find((folder) => folder.id === target.id)?.name, 'Local build collection')
+    assert.equal(before.marketFavorites[0]?.listingId, 'custom-edit-listing')
+    before.customFolders = before.customFolders.filter((folder) => folder.id !== target.id)
+    child.parentId = target.parentId
+    child.sortOrder = 0
+    sibling.sortOrder = 1
+    direct.folderId = target.parentId
+    assert.deepEqual(cold, before)
+    console.log('PASS custom folder deletion profile: only the selected directory was removed; direct children and equipment promoted one level, deeper links, archive and other sources intact')
+    return
+  }
   if (process.argv[2] === 'build-equipment-folder-rename-verify') {
     const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
     const before = profile('build-equipment-before-rename.json')
@@ -534,6 +1389,24 @@ async function main() {
     folder.name = 'Renamed build collection'
     assert.deepEqual(cold, before)
     console.log('PASS rename profile: only the name of shared-root in the build library changed; all directory IDs, descendant links, sort orders and equipment match exactly')
+    return
+  }
+  if (process.argv[2] === 'custom-equipment-folder-rename-verify') {
+    const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const before = profile('custom-equipment-before-rename.json')
+    const cold = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const parent = before.customFolders.find((folder) => folder.id === 'shared-root')
+    const child = before.customFolders.find((folder) => folder.id === 'custom-only')
+    assert.equal(parent.name, 'Separate custom collection')
+    assert.equal(child.parentId, parent.id)
+    assert.equal(before.customEquipment.find((item) => item.id === 'build-equipment-local')?.folderId, parent.id)
+    assert.equal(before.customEquipment.find((item) => item.id === 'legacy-archived-custom-ring')?.folderId, child.id)
+    assert.deepEqual(before.archivedCustomEquipment, ['legacy-archived-custom-ring'])
+    assert.equal(before.buildFolders.find((folder) => folder.id === parent.id)?.name, 'Local build collection')
+    assert.equal(before.marketFavorites[0]?.listingId, 'custom-edit-listing')
+    parent.name = 'Renamed custom collection'
+    assert.deepEqual(cold, before)
+    console.log('PASS custom folder rename profile: only selected folder name changed; IDs, descendant links, memberships, archive state and other sources match exactly')
     return
   }
   if (process.argv[2] === 'build-equipment-folder-create-verify') {
@@ -555,6 +1428,19 @@ async function main() {
     console.log('PASS folder profile: added Workshop / Trial rings, then moved only the selected item to the new child; other data match exactly')
     return
   }
+  if (process.argv[2] === 'custom-equipment-folder-create-verify') {
+    const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const before = profile('custom-equipment-before-folder-create.json')
+    const cold = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const [parent, child] = cold.customFolders.slice(before.customFolders.length)
+    const rootOrder = Math.max(...before.customFolders.filter((folder) => !folder.parentId).map((folder) => folder.sortOrder))
+    assert.deepEqual(parent, { id: parent.id, name: 'Custom workshop', sortOrder: rootOrder + 1 })
+    assert.deepEqual(child, { id: child.id, name: 'Trial rings', parentId: parent.id, sortOrder: 0 })
+    assert.notEqual(child.id, parent.id)
+    assert.deepEqual(cold, { ...before, customFolders: [...before.customFolders, parent, child] })
+    console.log('PASS custom folder profile: only two custom folders added; existing folder membership, archive flags, build equipment and market favorites unchanged')
+    return
+  }
   if (process.argv[2] === 'build-equipment-move-verify') {
     const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
     const before = profile('build-equipment-before-move.json')
@@ -568,6 +1454,26 @@ async function main() {
     ring.folderId = 'build-original'
     assert.deepEqual(cold, before)
     console.log('PASS move profile: only folderId changed (build-deep → root → build-original); PoB text, fingerprint, source references and other data match exactly')
+    return
+  }
+  if (process.argv[2] === 'custom-equipment-move-verify') {
+    const profile = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    const before = profile('custom-equipment-before-move.json')
+    const atRoot = profile('custom-equipment-at-root.json')
+    const cold = profile('SuperPoE2 NSH Preview/build-library.v1.json')
+    const id = 'build-equipment-local'
+    const ring = before.customEquipment.find((item) => item.id === id)
+    const build = before.buildEquipment.find((item) => item.id === id)
+    const market = before.marketFavorites.find((item) => item.listingId === 'custom-edit-listing')
+    assert.equal(ring.folderId, 'shared-root')
+    assert.equal(build.item.fingerprint, ring.item.fingerprint)
+    assert.equal(market.item.fingerprint, ring.item.fingerprint)
+    assert.deepEqual(before.archivedCustomEquipment, [id, 'legacy-archived-custom-ring'])
+    delete ring.folderId
+    assert.deepEqual(atRoot, before)
+    ring.folderId = 'custom-only'
+    assert.deepEqual(cold, before)
+    console.log('PASS custom move profile: only folderId changed (shared-root → custom root → custom-only); archive flags, original PoB text and same-fingerprint build and market entries match exactly')
     return
   }
   if (process.argv[2] === 'build-equipment-export-verify') {
@@ -999,6 +1905,368 @@ async function main() {
     console.log('PASS shared backup parser: SHA-256, complete PoB XML, no profile or credentials')
     return
   }
+  if (process.argv[2] === 'prepare-damage-graph') {
+    mkdirSync(dir, { recursive: true })
+    const build = PobBuildObject.fromXml(xml)
+    assert.ok(build.apply({ type: 'set-config-input', name: 'customMods', value: '25% of Cold Damage Converted to Lightning Damage' }).changed)
+    const fixture = build.toXml()
+    const calcMode = getImportedCalculationMode(fixture)
+    const groupId = '8'
+    const [{ SkillDetails: group }] = runLuaFixture(fixture, [{ skillGroupId: groupId, calcMode }]) as CalcResult[]
+    const iceNova = group?.activeSkills.find(skill => skill.skillId === 'IceNovaPlayer')
+    assert.ok(iceNova)
+    const [result] = runLuaFixture(fixture, [{ skillGroupId: groupId, activeSkillIndex: iceNova.index, statSetIndex: 1, calcMode }]) as CalcResult[]
+    const report = buildDamageStructureReportData(result, undefined, { calculationScope: 'selectedSkill' })!
+    assert.equal(result.SkillDetails?.activeSkillIndex, iceNova.index)
+    assert.equal(result.SkillDetails?.statSetIndex, 1)
+    assert.deepEqual(report.conversions.map(flow => [flow.from, flow.to, flow.value, flow.source]), [['cold', 'lightning', 25, 'Custom']])
+    assert.deepEqual(report.gains.map(flow => [flow.from, flow.to, flow.value, flow.source]), [['all', 'fire', 71, 'Item:14:Sacred Flame, Shrine Sceptre']])
+    const graph = buildDamageFlowGraph(report, 'en', result.SkillLevel)
+    assert.deepEqual(graph.edges.flatMap(edge => edge.transfer ? [[edge.from, edge.to, edge.transfer.value, !!edge.dashed]] : []), [
+      ['base-cold', 'conversion-lightning', 25, false],
+      ['base-cold', 'gain-fire', 71, true],
+      ['conversion-lightning', 'gain-fire', 71, true],
+    ])
+    assert.ok(!graph.edges.some(edge => edge.from === 'base-fire'), 'Gain-only Fire must not have a base path')
+    const now = new Date().toISOString()
+    writeFileSync(join(dir, 'damage-graph.spoe'), await createSuperPoeBuildFile({
+      id: 'damage-graph-fixture', name: 'Damage graph comparison', realm: 'global', source: 'pob',
+      createdAt: now, updatedAt: now, code: encodeXmlToCode(fixture), xml: fixture,
+      appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+    }))
+    writeFileSync(join(dir, 'damage-graph-lua.json'), JSON.stringify({
+      xmlHash: 'sha256:' + createHash('sha256').update(fixture).digest('hex'), calcMode, groupId, activeSkillIndex: iceNova.index,
+      totalDps: report.totalDps, types: report.finalDamageTypes, flowSources: [...report.conversions, ...report.gains],
+      transfers: graph.edges.filter(edge => edge.transfer),
+      nodes: graph.nodes.filter(node => ['base-cold', 'conversion-lightning', 'gain-fire', 'final'].includes(node.id)),
+    }, null, 2))
+    return
+  }
+  if (process.argv[2] === 'prepare-damage-skills' || process.argv[2] === 'prepare-damage-forms') {
+    const forms = process.argv[2] === 'prepare-damage-forms'
+    const file = forms ? 'damage-forms' : 'damage-skills'
+    mkdirSync(dir, { recursive: true })
+    const fixture = PobBuildObject.fromXml(xml).toXml()
+    const calcMode = getImportedCalculationMode(fixture)
+    const groupId = '8'
+    const [baseline, group] = runLuaFixture(fixture, [{}, { skillGroupId: groupId, calcMode }]) as CalcResult[]
+    const candidates = getAnalysisSkillScope(baseline, false).entries
+    const selected = (forms
+      ? [{ skillId: 'IceNovaPlayer', statSetIndex: 1 }, { skillId: 'IceNovaPlayer', statSetIndex: 2 }]
+      : [{ skillId: 'ArcPlayer', statSetIndex: undefined }, { skillId: 'IceNovaPlayer', statSetIndex: undefined }]
+    ).map(({ skillId, statSetIndex }) => {
+      const entry = candidates.find(candidate => candidate.groupId === groupId && candidate.skillId === skillId)
+      assert.ok(entry)
+      const skill = findAnalysisSkill(group.SkillDetails?.activeSkills ?? [], entry)
+      assert.ok(skill)
+      return { entry, index: skill.index, statSetIndex }
+    })
+    const reports = runLuaFixture(fixture, selected.map(({ index, statSetIndex }) => ({ skillGroupId: groupId, activeSkillIndex: index, statSetIndex, calcMode }))) as CalcResult[]
+    const now = new Date().toISOString()
+    const spoe = await createSuperPoeBuildFile({
+      id: 'damage-skills-fixture', name: 'Damage skill comparison', realm: 'global', source: 'pob', createdAt: now, updatedAt: now,
+      code: encodeXmlToCode(fixture), xml: fixture, appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+    })
+    writeFileSync(join(dir, file + '.spoe'), spoe)
+    writeFileSync(join(dir, file + '-lua.json'), JSON.stringify({
+      xmlHash: 'sha256:' + createHash('sha256').update(fixture).digest('hex'), calcMode,
+      skills: reports.map((result, i) => {
+        const { entry, index, statSetIndex } = selected[i]
+        const damage = analysisSkillDamage(result, entry)
+        const report = buildDamageStructureReportData(result, undefined, { calculationScope: 'selectedSkill', totalDps: damage.dps, finalDamageDps: damage.finalDamageDps })!
+        assert.equal(result.SkillDetails?.activeSkillIndex, index)
+        assert.equal(result.SkillDetails?.activeSkills.find(option => option.index === index)?.skillId, entry.skillId)
+        assert.equal(report.baseRole, 'skillLevel')
+        const form = result.SkillDetails.statSets.find(option => option.index === statSetIndex)?.label
+        if (forms) {
+          assert.equal(result.SkillDetails.statSetIndex, statSetIndex)
+          assert.equal(form, i === 0 ? 'Ice Nova' : 'Cold-Infused')
+        }
+        return { name: entry.name, groupId, skillId: entry.skillId, index, form, statSetIndex, dps: report.totalDps, averageHit: report.averageHit,
+          effectiveRate: report.effectiveRate, baseRole: report.baseRole, damageSource: result.SkillDetails.damageSource, types: report.finalDamageTypes,
+          baseRanges: report.combinedBaseRanges }
+      }),
+    }, null, 2))
+    return
+  }
+  if (process.argv[2] === 'prepare-tree-allocation') {
+    const id = 'tree-allocation-fixture'
+    const name = 'Consecutive passive allocation'
+    const original = PobBuildObject.fromXml(xml).getTreeState()
+    const tree = JSON.parse(readFileSync(`public/data/tree-web-${original.treeVersion}.json`, 'utf8'))
+    const player = resolveTreeClass(tree, original)
+    assert.ok(player)
+    const startId = player[1].startNodeId
+    assert.ok(startId)
+    const start = tree.nodes[startId]
+    const ids = ['44871', '30346']
+    const adjacent = (from: string, to: string) => [...(tree.nodes[from].in || []), ...(tree.nodes[from].out || [])].includes(to)
+    assert.ok(adjacent(startId, ids[0]) && adjacent(ids[0], ids[1]) && !adjacent(startId, ids[1]))
+    const targets = ids.map(id => {
+      const node = tree.nodes[id]
+      assert.ok(node.type === 'Normal' && !node.isAttribute && !node.isJewelSocket && !node.ascendancyName)
+      return { id, name: node.name, dx: node.x - start.x, dy: node.y - start.y }
+    })
+    const document = parsePobXml(xml)
+    const [treeSection] = getPobXmlDirectChildren(document.root, 'Tree')
+    const [spec] = getPobXmlDirectChildren(treeSection, 'Spec')
+    spec.attrib.nodes = ''
+    spec.children = spec.children.filter(child => child.kind !== 'element' || !['URL', 'WeaponSet1', 'WeaponSet2', 'Overrides'].includes(child.elem))
+    const fixture = PobBuildObject.fromXml(serializePobXml(document)).toXml()
+    const now = new Date().toISOString()
+    writeFileSync(join(dir, 'tree-allocation.spoe'), await createSuperPoeBuildFile({
+      id, name, realm: 'global', source: 'pob', createdAt: now, updatedAt: now,
+      code: encodeXmlToCode(fixture), xml: fixture, appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+    }))
+    writeFileSync(join(dir, 'tree-allocation-reference.json'), JSON.stringify({ id, startId, targets }, null, 2))
+    return
+  }
+  if (process.argv[2] === 'verify-tree-allocation') {
+    const fixture = await parseSuperPoeBuildFile(readFileSync(join(dir, 'tree-allocation.spoe'), 'utf8'))
+    const reference = JSON.parse(readFileSync(join(dir, 'tree-allocation-reference.json'), 'utf8')) as {
+      id: string; startId: string; targets: Array<{ id: string; name: string }>
+    }
+    const ui = JSON.parse(readFileSync(join(dir, 'tree-allocation-ui.json'), 'utf8')) as Array<{
+      stage: string; passives: string
+      drawn: { sessionId: string; revision: number; allocation: { count: number; nodeIds: string[] } }
+      hit?: { hoveredNode: string; sessionId: string; revision: number; pointer: number[] }
+    }>
+    const stages = ['initial', 'first', 'second']
+    const baseline = PobBuildObject.fromXml(fixture.xml).toXml()
+    const nodesAttribute = /(<Spec\b[^>]*\bnodes=")(")/
+    assert.match(baseline, nodesAttribute)
+    assert.deepEqual(ui.map(observation => observation.stage), stages)
+    for (const [index, observed] of ui.entries()) {
+      const expected = reference.targets.slice(0, index).map(target => target.id)
+      assert.equal(observed.drawn.sessionId, ui[0].drawn.sessionId)
+      assert.equal(observed.drawn.revision, index)
+      assert.equal(observed.passives, `Passives: ${index} · revision ${index}`)
+      assert.equal(observed.drawn.allocation.count, expected.length)
+      assert.deepEqual([...observed.drawn.allocation.nodeIds].sort(), [...expected].sort())
+      if (index > 0) {
+        assert.equal(observed.hit?.hoveredNode, expected[index - 1])
+        assert.equal(observed.hit?.sessionId, ui[0].drawn.sessionId)
+        assert.equal(observed.hit?.revision, index - 1)
+      }
+    }
+    const saves = [0, 2].map(index => {
+      const stage = stages[index]
+      const expected = reference.targets.slice(0, index).map(target => target.id)
+      const library = JSON.parse(readFileSync(join(dir, `tree-allocation-${stage}-library.json`), 'utf8')) as {
+        builds: Array<SuperPoeBuildRecord & { fileRevision: number }>
+      }
+      assert.equal(library.builds.length, 1)
+      const [record] = library.builds
+      assert.equal(record.id, reference.id)
+      const xml = decodeBuildCode(record.pob.code).xml
+      const hash = 'sha256:' + createHash('sha256').update(xml).digest('hex')
+      assert.equal(hash, record.pob.contentHash)
+      assert.equal(xml, baseline.replace(nodesAttribute, (_match, head, tail) => `${head}${expected.join(',')}${tail}`),
+        `${stage}: only Spec/@nodes may change`)
+      const tree = PobBuildObject.fromXml(xml).getTreeSpecStates()
+      assert.equal(tree.activeSpecIndex, 1)
+      assert.equal(tree.specs.length, 1)
+      assert.deepEqual(tree.specs[0].nodes, expected)
+      const path = `tree-allocation-${stage}.xml`
+      writeFileSync(join(dir, path), xml)
+      return { stage, path, hash, nodes: expected, fileRevision: record.fileRevision }
+    })
+    for (let i = 1; i < saves.length; i += 1) assert.equal(saves[i].fileRevision, saves[i - 1].fileRevision + 1)
+    writeFileSync(join(dir, 'tree-allocation-verification.json'), JSON.stringify({
+      runtime: 'Windows native UI + WebView2 Pixi', input: 'WebView2 pointer dispatch at physical client coordinates',
+      activeSpecIndex: 1, ...reference, ui, saves, onlySpecNodesChanged: true,
+    }, null, 2))
+    console.log('PASS Pixi: [] → [44871] → [44871, 30346]; explicit save changed only the active Spec nodes in the complete PoB XML.')
+    return
+  }
+  if (process.argv[2] === 'prepare-tree-spec') {
+    const id = 'tree-spec-fixture'
+    const name = 'Dual Spec jewel comparison'
+    const original = PobBuildObject.fromXml(xml).getTreeState()
+    const tree = JSON.parse(readFileSync(`public/data/tree-web-${original.treeVersion}.json`, 'utf8'))
+    const document = parsePobXml(xml)
+    const [treeSection] = getPobXmlDirectChildren(document.root, 'Tree')
+    const [first] = getPobXmlDirectChildren(treeSection, 'Spec')
+    const second = structuredClone(first)
+    const shared = '21984'
+    const onlyFirst = '26196'
+    const onlySecond = '32763'
+    for (const node of [shared, onlyFirst, onlySecond]) {
+      assert.ok(original.nodes.includes(node) && tree.nodes[node]?.isJewelSocket)
+    }
+    const nodes1 = original.nodes.filter(node => node !== onlySecond)
+    const nodes2 = original.nodes.filter(node => node !== onlyFirst && tree.nodes[node]?.ascendancyName !== 'Stormweaver')
+    assert.equal(tree.nodes['22147']?.ascendancyName, 'Chronomancer')
+    nodes2.push('22147')
+    first.attrib.nodes = nodes1.join(',')
+    Object.assign(second.attrib, { nodes: nodes2.join(','), ascendClassId: '2', ascendancyInternalId: 'Sorceress2' })
+    treeSection.children.push(second)
+
+    const fixture = PobBuildObject.fromXml(serializePobXml(document))
+    const specs = [
+      { index: 1, ascendancy: 'Stormweaver', nodes: nodes1, exclusiveSocket: onlyFirst, absentSocket: onlySecond, sockets: [
+        { node: shared, name: 'Storm Shared Ruby', base: 'Ruby', mod: '3% increased maximum Life' },
+        { node: onlyFirst, name: 'Storm Branch Emerald', base: 'Emerald', mod: '4% increased Global Critical Hit Chance' },
+      ] },
+      { index: 2, ascendancy: 'Chronomancer', nodes: nodes2, exclusiveSocket: onlySecond, absentSocket: onlyFirst, sockets: [
+        { node: shared, name: 'Chrono Shared Sapphire', base: 'Sapphire', mod: '3% increased maximum Mana' },
+        { node: onlySecond, name: 'Chrono Branch Ruby', base: 'Ruby', mod: '5% increased Fire Damage' },
+      ] },
+    ].map(spec => {
+      fixture.apply({ type: 'set-active-tree-spec', specIndex: spec.index })
+      const sockets = spec.sockets.map(({ node, name: jewelName, base, mod }) => {
+        const raw = ['Rarity: RARE', jewelName, base, 'Implicits: 0', mod].join('\n')
+        assert.ok(fixture.apply({ type: 'bind-tree-jewel-raw', nodeId: node, raw }).changed)
+        const item = fixture.getPassiveJewelRaw(node)
+        assert.ok(item)
+        return { node, name: jewelName, itemId: item.itemId, raw }
+      })
+      return { ...spec, sockets }
+    })
+    assert.equal(new Set(specs.flatMap(spec => spec.sockets.map(socket => socket.itemId))).size, 4)
+    fixture.apply({ type: 'set-active-tree-spec', specIndex: 1 })
+    const fixtureXml = fixture.toXml()
+    const now = new Date().toISOString()
+    writeFileSync(join(dir, 'tree-spec.spoe'), await createSuperPoeBuildFile({
+      id, name, realm: 'global', source: 'pob', createdAt: now, updatedAt: now,
+      code: encodeXmlToCode(fixtureXml), xml: fixtureXml, appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+    }))
+    writeFileSync(join(dir, 'tree-spec-reference.json'), JSON.stringify({ id, name, specs }, null, 2))
+    return
+  }
+  if (process.argv[2] === 'verify-tree-spec') {
+    const fixture = await parseSuperPoeBuildFile(readFileSync(join(dir, 'tree-spec.spoe'), 'utf8'))
+    const reference = JSON.parse(readFileSync(join(dir, 'tree-spec-reference.json'), 'utf8')) as {
+      id: string
+      specs: Array<{ index: number; ascendancy: string; nodes: string[]; exclusiveSocket: string; absentSocket: string
+        sockets: Array<{ node: string; name: string; itemId: string; raw: string }> }>
+    }
+    const observations = JSON.parse(readFileSync(join(dir, 'tree-spec-ui.json'), 'utf8')) as Array<{
+      stage: string; index: number; revision: number; passives: string; projectedAscendancy: string
+      absentSocket: string; sockets: Array<{ node: string; name: string; canvas: string }>
+    }>
+    const stages = ['initial', 'second', 'first-again', 'second-again', 'cold']
+    const indices = [1, 2, 1, 2, 2]
+    assert.deepEqual(observations.map(obs => obs.stage), stages)
+    const baseline = PobBuildObject.fromXml(fixture.xml).toXml()
+    const treeAttribute = /(<Tree\b[^>]*\bactiveSpec=")1(")/
+    assert.match(baseline, treeAttribute)
+    const saves = stages.map((stage, i) => {
+      const index = indices[i]
+      const observation = observations[i]
+      const library = JSON.parse(readFileSync(join(dir, `tree-spec-${stage}-library.json`), 'utf8')) as {
+        builds: Array<SuperPoeBuildRecord & { fileRevision: number }>
+      }
+      assert.equal(library.builds.length, 1)
+      const [record] = library.builds
+      assert.equal(record.id, reference.id)
+      const xml = decodeBuildCode(record.pob.code).xml
+      const hash = 'sha256:' + createHash('sha256').update(xml).digest('hex')
+      assert.equal(hash, record.pob.contentHash)
+      assert.equal(xml, baseline.replace(treeAttribute, (_match, head, tail) => `${head}${index}${tail}`), `${stage}: only Tree/@activeSpec may change`)
+      const object = PobBuildObject.fromXml(xml)
+      const states = object.getTreeSpecStates()
+      assert.equal(states.activeSpecIndex, index)
+      assert.equal(states.specs.length, 2)
+      for (const [position, spec] of reference.specs.entries()) {
+        const state = states.specs[position]
+        assert.deepEqual(state.nodes, spec.nodes)
+        assert.deepEqual(state.jewelSockets, Object.fromEntries(spec.sockets.map(socket => [socket.node, socket.itemId])))
+        for (const socket of spec.sockets) assert.equal(object.getItemRaw(socket.itemId), socket.raw)
+      }
+      const active = reference.specs[index - 1]
+      const revision = stage === 'cold' ? 0 : i
+      assert.equal(observation.index, index)
+      assert.equal(observation.revision, revision)
+      assert.equal(observation.passives, `Passives: ${active.nodes.length} · revision ${revision}`)
+      assert.equal(observation.projectedAscendancy, `Canvas ascendancy: ${active.ascendancy} · ${revision}`)
+      assert.equal(observation.absentSocket, active.absentSocket)
+      assert.deepEqual(observation.sockets, active.sockets.map(({ node, name }) => ({ node, name, canvas: `Jewel drawn on tree · ${revision}` })))
+      assert.deepEqual(active.sockets.map(socket => object.getPassiveJewelRaw(socket.node)?.itemId), active.sockets.map(socket => socket.itemId))
+      const path = `tree-spec-${stage}.xml`
+      writeFileSync(join(dir, path), xml)
+      return { stage, index, path, hash, fileRevision: record.fileRevision }
+    })
+    for (let i = 1; i < saves.length; i += 1) {
+      assert.equal(saves[i].fileRevision, saves[i - 1].fileRevision + (stages[i] === 'cold' ? 0 : 1))
+    }
+    assert.equal(saves[0].hash, saves[2].hash)
+    assert.equal(saves[1].hash, saves[3].hash)
+    assert.equal(saves[1].hash, saves[4].hash)
+    writeFileSync(join(dir, 'tree-spec-verification.json'), JSON.stringify({
+      runtime: 'Windows native UI + WebView2 Pixi', id: reference.id, specs: reference.specs, observations, saves,
+      onlyActiveSpecAttributeChanged: true, roundTripXmlByteIdentical: true, coldXmlByteIdentical: true,
+    }, null, 2))
+    console.log('PASS saved PoB XML: 1 → 2 → 1 → 2 → cold 2; both complete node and jewel sets are intact, and only Tree/@activeSpec changed.')
+    return
+  }
+  if (process.argv[2] === 'prepare-tree-redo') {
+    const id = 'tree-redo-fixture'
+    const name = 'Tree redo fixture'
+    const original = PobBuildObject.fromXml(xml).getTreeState()
+    const tree = JSON.parse(readFileSync(`public/data/tree-web-${original.treeVersion}.json`, 'utf8'))
+    const retained = original.nodes.filter((id) => tree.nodes[id]?.ascendancyName !== 'Stormweaver')
+    assert.ok(original.nodes.length - retained.length > 1)
+    const expectedNodes = [...retained, '22147']
+    const now = new Date().toISOString()
+    writeFileSync(join(dir, 'tree-redo.spoe'), await createSuperPoeBuildFile({
+      id, name, realm: 'global', source: 'pob', createdAt: now, updatedAt: now, code: encodeXmlToCode(xml), xml,
+      appVersion: '0.5.6', channel: 'dev', platform: 'win32',
+    }))
+    writeFileSync(join(dir, 'tree-redo-reference.json'), JSON.stringify({
+      id, name, originalCount: original.nodes.length, editedCount: expectedNodes.length, expectedNodes,
+    }))
+    return
+  }
+  if (process.argv[2] === 'verify-tree-redo') {
+    const fixture = await parseSuperPoeBuildFile(readFileSync(join(dir, 'tree-redo.spoe'), 'utf8'))
+    const { id, expectedNodes }: { id: string; expectedNodes: string[] } = JSON.parse(readFileSync(join(dir, 'tree-redo-reference.json'), 'utf8'))
+    const observations: { stage: string; caption: string; canvas: string; canUndo: boolean; canRedo: boolean }[] = JSON.parse(readFileSync(join(dir, 'tree-redo-ui.json'), 'utf8'))
+    const phases = ['before', 'edited', 'undone', 'redone']
+    const persisted = phases.map((stage) => {
+      const path = `tree-redo-${stage}-library.json`
+      const library = JSON.parse(readFileSync(join(dir, path), 'utf8')) as { builds: Array<SuperPoeBuildRecord & { fileRevision: number }> }
+      assert.equal(library.builds.length, 1)
+      const [record] = library.builds
+      assert.equal(record.id, id)
+      const saved = decodeBuildCode(record.pob.code).xml
+      const hash = 'sha256:' + createHash('sha256').update(saved).digest('hex')
+      assert.equal(hash, record.pob.contentHash)
+      const tree = PobBuildObject.fromXml(saved).getTreeState()
+      const ascendancy = getPobXmlDirectChildren(parsePobXml(saved).root, 'Build')[0].attrib.ascendClassName
+      return { stage, path, saved, hash, fileRevision: record.fileRevision, tree, ascendancy }
+    })
+    const [before, edited, undone, redone] = persisted
+    const reopened = await parseSuperPoeBuildFile(readFileSync(join(dir, 'tree-redo-reopened.spoe'), 'utf8'))
+    assert.equal(before.saved === PobBuildObject.fromXml(fixture.xml).toXml(), true, 'Initial save preserves the normalized fixture XML')
+    assert.deepEqual(edited.tree.nodes, expectedNodes)
+    assert.deepEqual(edited.tree.jewelSockets, before.tree.jewelSockets)
+    assert.equal(before.ascendancy, 'Stormweaver')
+    assert.equal(before.tree.ascendancyInternalId, 'Sorceress1')
+    assert.equal(edited.ascendancy, 'Chronomancer')
+    assert.equal(edited.tree.ascendancyInternalId, 'Sorceress2')
+    assert.equal(undone.saved === before.saved, true, 'Undo restores the saved initial XML byte for byte')
+    assert.equal(redone.saved === edited.saved, true, 'Redo restores the saved edited XML byte for byte')
+    assert.equal(reopened.xml === redone.saved, true, 'Cold reopening reads exactly the saved redone XML')
+    assert.equal(reopened.envelope.data.id, id)
+    assert.deepEqual(observations.map(({ stage }) => stage), [...phases, 'reopened'])
+    const buttonStates = [[false, false], [true, false], [false, true], [true, false], [false, false]]
+    for (const [index, observation] of observations.entries()) {
+      const saved = persisted[Math.min(index, persisted.length - 1)]
+      const revision = observation.stage === 'reopened' ? 0 : index
+      assert.equal(observation.caption, `Passives: ${saved.tree.nodes.length} · revision ${revision}`)
+      assert.equal(observation.canvas, `Canvas ascendancy: ${saved.ascendancy} · ${revision}`)
+      assert.deepEqual([observation.canUndo, observation.canRedo], buttonStates[index])
+      if (index > 0 && index < persisted.length) assert.equal(saved.fileRevision, persisted[index - 1].fileRevision + 1)
+    }
+    writeFileSync(join(dir, 'tree-redo-verification.json'), JSON.stringify({
+      runtime: 'Windows native UI + WebView2 Pixi', buildId: id, observations,
+      saves: persisted.map(({ saved, tree, ...record }) => ({ ...record, nodes: tree.nodes })),
+      undoMatchesInitialXml: true, redoMatchesEditedXml: true, coldMatchesRedoneXml: true,
+    }, null, 2))
+    console.log('PASS saved PoB XML: Stormweaver → Chronomancer → Stormweaver → Chronomancer; node sets and complete XML agree after undo, redo and cold reopening.')
+    return
+  }
   if (process.argv[2] === 'prepare-radius') {
     const build = PobBuildObject.fromXml(xml)
     const nodeId = '21984'
@@ -1077,8 +2345,9 @@ async function main() {
     return
   }
   if (process.argv[2] === 'prepare-probes') return prepareProbes()
-  if (process.argv[2] === 'prepare-library-tryon' || process.argv[2] === 'prepare-library-apply') {
+  if (['prepare-library-tryon', 'prepare-library-apply', 'prepare-library-delete'].includes(process.argv[2])) {
     const applying = process.argv[2] === 'prepare-library-apply'
+    const deleting = process.argv[2] === 'prepare-library-delete'
     const date = '2026-11-30T00:00:00Z'
     const fixtureXml = xml.replace(/<Skill\b[^>]*>[\s\S]*?<\/Skill>/g, (group) =>
       group.includes('nameSpec="Spark"') ? group.replace('includeInFullDPS="nil"', 'includeInFullDPS="true"') : group)
@@ -1097,11 +2366,14 @@ async function main() {
     }
     const build = { id: 'tryon-active-build', name: 'Active Stormweaver', realm: 'global', source: 'pob', createdAt: date,
       updatedAt: date, importedBuildCode: encodeXmlToCode(activeXml) }
-    const builds = applying ? [build, { ...build, id: 'tryon-other-build', name: 'Other preserved build', importedBuildCode: encodeXmlToCode(fixtureXml) }] : [build]
+    const builds = applying || deleting
+      ? [build, { ...build, id: 'tryon-other-build', name: 'Other preserved build', importedBuildCode: encodeXmlToCode(fixtureXml) }]
+      : [build]
+    const sourceBuildId = deleting ? build.id : 'different-build'
     const entry = { schemaVersion: 3, id: 'tryon-library-ring', collectionRoot: 'build', archived: false, tags: [],
       folderId: 'tryon-rings-folder', createdAt: date, updatedAt: date,
       item: { format: 'pob2-item', raw: canonical }, fingerprint: createHash('sha256').update(canonical).digest('hex'),
-      sources: [{ kind: 'pob-import', sourceKey: 'fixture:unopened', buildId: 'different-build', pobItemId: '77', capturedAt: date, updatedAt: date }],
+      sources: [{ kind: 'pob-import', sourceKey: 'fixture:unopened', buildId: sourceBuildId, pobItemId: '77', capturedAt: date, updatedAt: date }],
     }
     const folders = [{ id: 'tryon-rings-folder', name: 'Try-on rings', scope: 'items', collectionRoot: 'build', sortOrder: 0,
       expanded: true, createdAt: date, updatedAt: date }]
@@ -1110,6 +2382,15 @@ async function main() {
       main: { equipmentLibrary: { schemaVersion: 3, entries: [entry], folders, updatedAt: date }, marketMonitoring: null },
     })
     writeFileSync(join(dir, 'library-tryon.spoe-backup'), backup)
+    return
+  }
+  if (process.argv[2] === 'verify-library-delete') {
+    const load = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    const before = load('build-delete-before-profile.json')
+    const after = load('SuperPoE2 NSH Preview/build-library.v1.json')
+    assert.equal(before.builds.length, 2)
+    assert.deepEqual(after, { ...before, builds: before.builds.filter(({ id }: SuperPoeBuildRecord) => id !== 'tryon-active-build') })
+    console.log('PASS persisted profile: only the confirmed build was removed; all other data matched')
     return
   }
   if (process.argv[2] === 'reference-library-tryon') {
@@ -1196,7 +2477,8 @@ async function main() {
     return
   }
   if (process.argv[2] === 'verify-library-tryon') {
-    const read = (phase: string) => parseSuperPoeBuildFile(readFileSync(join(dir, 'library-tryon-' + phase + '.spoe'), 'utf8'))
+    const load = (name: string) => readFileSync(join(dir, name), 'utf8')
+    const read = (phase: string) => parseSuperPoeBuildFile(load('library-tryon-' + phase + '.spoe'))
     const before = await read('before')
     for (const phase of ['cancel', 'exit', 'cold']) {
       const after = await read(phase)
@@ -1204,19 +2486,67 @@ async function main() {
       assert.equal(after.envelope.data.id, before.envelope.data.id)
       assert.equal(after.envelope.data.pob.contentHash, before.envelope.data.pob.contentHash)
     }
-    console.log('PASS library try-on: full PoB XML unchanged after cancel, exit and cold reopen')
+    const savedBefore = JSON.parse(load('library-tryon-before-profile.json'))
+    const savedAfter = JSON.parse(load('SuperPoE2 NSH Preview/build-library.v1.json'))
+    const id = before.envelope.data.id
+    const previous = savedBefore.builds.find((build: SuperPoeBuildRecord) => build.id === id)
+    const reopened = savedAfter.builds.find((build: SuperPoeBuildRecord) => build.id === id)
+    assert.ok(Date.parse(reopened.metadata.lastOpenedAt) > Date.parse(previous.metadata.lastOpenedAt))
+    reopened.metadata.lastOpenedAt = previous.metadata.lastOpenedAt
+    assert.deepEqual(savedAfter, savedBefore)
+    console.log('PASS library try-on: full PoB XML unchanged; cold open changed only lastOpenedAt')
     return
   }
-  if (process.argv[2] === 'reference-agent-equipment') {
+  if (process.argv[2] === 'prepare-agent-library-equipment') {
+    const date = '2026-11-30T00:00:00Z'
+    const [ember, tide] = agentEquipmentCandidates()
+    const chosen = 'comparison-rings'
+    const other = 'other-rings'
+    const folder = (id: string, name: string) => ({ id, name, scope: 'items', collectionRoot: 'custom', sortOrder: 0,
+      expanded: true, createdAt: date, updatedAt: date })
+    const entry = (id: string, raw: string) => ({ schemaVersion: 3, id, archived: false, tags: [], createdAt: date, updatedAt: date,
+      item: { format: 'pob2-item', raw }, fingerprint: createHash('sha256').update(raw).digest('hex') })
+    const custom = (id: string, raw: string, folderId: string, archived = false) => ({ ...entry(id, raw), folderId, archived,
+      collectionRoot: 'custom', sources: [{ kind: 'manual', sourceKey: `manual:${id}`, capturedAt: date, updatedAt: date }] })
+    const market = (id: string, realm: 'global' | 'cn', listingId: string, raw: string) => {
+      const host = realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
+      const leagueId = 'Fixture League'
+      const queryId = `agent-fixture-${realm}`
+      return { ...entry(id, raw), collectionRoot: 'market', sources: [{ kind: 'market-favorite', realm, listingId, queryId, leagueId,
+        sourceUrl: `https://${host}/trade2/search/poe2/${encodeURIComponent(leagueId)}/${queryId}`, price: { amount: 4, currency: 'exalted' },
+        sourceKey: `${realm}:${listingId}`, capturedAt: date, updatedAt: date }] }
+    }
+    const build = { ...entry('agent-build-ring', agentFixtureRing('Fixture Build Only', 60, 60)), collectionRoot: 'build',
+      sources: [{ kind: 'pob-import', buildId: 'fixture-stormweaver', pobItemId: '8', sourceKey: 'fixture:build:8', capturedAt: date, updatedAt: date }] }
+    const entries = [
+      custom('agent-custom-ember', ember, chosen), custom('agent-custom-tide', tide, chosen),
+      custom('agent-custom-other', agentFixtureRing('Fixture Other Folder', 66, 70), other),
+      custom('agent-custom-archive', agentFixtureRing('Fixture Archived', 72, 73), chosen, true),
+      build,
+      market('agent-market-ember', 'global', 'agent-market-listing-a', ember),
+      market('agent-market-tide', 'global', 'agent-market-listing-b', tide),
+      market('agent-cn-peer', 'cn', 'agent-market-listing-a', agentFixtureRing('Fixture China Only', 85, 77)),
+    ]
+    const normalized = runLuaFixture(xml, entries.map(({ item }) => ({ raw: item.raw })), 'normalizeItem')
+    for (const [index, item] of entries.entries()) {
+      const raw = normalized[index].item?.raw
+      assert.ok(raw, `Fixture item ${item.id} did not normalize`)
+      item.item.raw = raw
+      item.fingerprint = createHash('sha256').update(raw.trim()).digest('hex')
+    }
+    writeFileSync(join(dir, 'agent-library-candidates.json'), JSON.stringify(entries.slice(0, 2).map(entry => entry.item.raw)))
+    const content = await createSuperPoeBackup({ appVersion: '0.5.6', channel: 'dev', platform: 'win32', rendererStorage: {},
+      main: { equipmentLibrary: { schemaVersion: 3, entries, folders: [folder(chosen, 'Comparison rings'), folder(other, 'Other rings')],
+        updatedAt: date }, marketMonitoring: null } })
+    writeFileSync(join(dir, 'agent-library-equipment.spoe-backup'), content)
+    return
+  }
+  if (process.argv[2] === 'reference-agent-equipment' || process.argv[2] === 'reference-agent-library-equipment') {
     // Use the exact active XML: opening a build can normalize older PoB item text.
     const { xml: fixtureXml } = await parseSuperPoeBuildFile(readFileSync(join(dir, 'agent-equipment-before.spoe'), 'utf8'))
     const slotName = 'Ring 1'
-    const makeRing = (name: string, mana: number, life: number) => [
-      'Rarity: RARE', name, 'Unset Ring', 'Item Level: 81', 'Implicits: 1',
-      'Grants 1 additional Skill Slots', '+' + mana + ' to maximum Mana', '+' + life + ' to maximum Life',
-      life + '% increased Lightning Damage',
-    ].join('\n')
-    const candidates = [makeRing('Fixture Ember', 100, 40), makeRing('Fixture Tide', 250, 150)]
+    const candidates: string[] = process.argv[2] === 'reference-agent-library-equipment'
+      ? JSON.parse(readFileSync(join(dir, 'agent-library-candidates.json'), 'utf8')) : agentEquipmentCandidates()
     const comparisons = runLuaFixture(fixtureXml, candidates.map((raw) => ({
       context: { xml: fixtureXml }, candidate: { raw, source: 'custom', runeBehavior: 'keep', anointBehavior: 'keep' },
       sourceSlotName: slotName, slotOnlyTooltips: true,
@@ -1255,6 +2585,18 @@ async function main() {
     const output = await parseSuperPoeBuildFile(readFileSync(join(dir, 'agent-equipment-after.spoe'), 'utf8'))
     assert.equal(output.xml, input.xml, 'Comparing equipment must leave the active PoB XML unchanged')
     console.log('Equipment comparison left the active PoB XML unchanged.')
+    return
+  }
+  if (process.argv[2] === 'prepare-agent-price-draft') {
+    const fixtureXml = xml.replace(/(Carrion Spiral\r?\n)Unset Ring/, '$1Amethyst Ring')
+    assert.notEqual(fixtureXml, xml)
+    const code = encodeXmlToCode(fixtureXml)
+    const date = '2026-11-30T00:00:00Z'
+    for (const realm of ['global', 'cn'] as const) {
+      const file = await createSuperPoeBuildFile({ id: `fixture-price-draft-${realm}`, name: `Price draft ${realm} fixture`, realm,
+        source: 'pob', tags: [], createdAt: date, updatedAt: date, code, xml: fixtureXml, appVersion: '0.5.6', channel: 'dev', platform: 'win32' })
+      writeFileSync(join(dir, `agent-price-draft-${realm}.spoe`), file)
+    }
     return
   }
   if (process.argv[2] === 'verify-probes') {

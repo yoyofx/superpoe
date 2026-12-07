@@ -136,7 +136,10 @@ function Assert-Payload([string]$archive, [string]$version) {
     } finally { $sha.Dispose(); $zip.Dispose() }
 }
 function Start-VersionSetup([string]$path, [string]$rollbackAnswer) {
-    $process = Start-Process -FilePath (Resolve-Path -LiteralPath $path).Path -PassThru
+    $previousAppData = $env:APPDATA
+    $env:APPDATA = Join-Path $root 'appdata'
+    try { $process = Start-Process -FilePath (Resolve-Path -LiteralPath $path).Path -PassThru }
+    finally { $env:APPDATA = $previousAppData }
     $null = $process.Handle
     if ($rollbackAnswer) {
         $prompt = Wait-For 'explicit downgrade confirmation' {
@@ -157,9 +160,32 @@ function Start-VersionSetup([string]$path, [string]$rollbackAnswer) {
             return
         }
     }
-    Press-Wizard "$product Setup" 'Install'
+    Start-InstallWizard $process
     Press-Wizard "$product Setup" 'Finish'
     if (!$process.WaitForExit(10000) -or $process.ExitCode -ne 0) { throw "Setup failed: $path" }
+}
+function Start-InstallWizard($process) {
+    $caption = Wait-For 'setup welcome action' {
+        $window = Top-Window "$product Setup" $process.Id
+        if ($window) {
+            $button = [InstallerSmokeWin32]::GetDlgItem($window.Current.NativeWindowHandle, 1)
+            $value = [InstallerSmokeWin32]::Caption($button)
+            if ($value -in @('Next >', 'Install')) { $value }
+        }
+    }
+    Press-Wizard "$product Setup" $caption
+    $nextCaption = Wait-For 'installation progress or rollback profile confirmation' {
+        $window = Top-Window "$product Setup" $process.Id
+        if ($window) {
+            $button = [InstallerSmokeWin32]::GetDlgItem($window.Current.NativeWindowHandle, 1)
+            if ($window.FindFirst($scope::Descendants, $condition::new($a::NameProperty, 'Rollback profile'))) {
+                'Install'
+            } elseif ([InstallerSmokeWin32]::Caption($button) -eq 'Finish') {
+                'Finish'
+            }
+        }
+    } 90
+    if ($nextCaption -eq 'Install') { Press-Wizard "$product Setup" 'Install' }
 }
 function Audit-InstalledBuild([switch]$Seed, [string]$Version) {
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'smoke.ps1'),
@@ -187,7 +213,7 @@ function Spoe-Association {
 $fileAssociation = Spoe-Association
 
 $setupProcess = Start-Process -FilePath $setupPath -PassThru
-Press-Wizard "$product Setup" 'Install'
+Start-InstallWizard $setupProcess
 Press-Wizard "$product Setup" 'Finish'
 if (!$setupProcess.WaitForExit(10000) -or $setupProcess.ExitCode -ne 0) { throw 'Setup failed' }
 $registration = Get-ItemProperty -LiteralPath $key

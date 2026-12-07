@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
 const directory = process.argv[2]
+const fixtureMode = process.argv[3]
+const draftFixture = fixtureMode === 'price-draft' || fixtureMode === 'weighted-draft'
 const mark = (name) => writeFileSync(join(directory, name), 'ok')
 const waitForRelease = (name, response, callback) => {
   const timer = setInterval(() => {
@@ -25,11 +27,18 @@ const articles = {
 }
 
 const marketRequests = []
+const priceDraftSearches = []
+const draftHomeVisits = { global: 0, cn: 0 }
 const marketQuotes = {
   global: { league: 'Global Trade Fixture', amounts: [7, 8, 2], currencies: ['exalted', 'exalted', 'divine'] },
   cn: { league: 'China Trade Fixture', amounts: [11], currencies: ['chaos'] },
 }
 const emptyLeague = 'Empty Trade Fixture'
+
+function orderedWeightedQuery(query) {
+  query.query.stats[0].filters.sort((left, right) => left.id.localeCompare(right.id))
+  return query
+}
 
 async function marketFixture(request, response) {
   const url = new URL(request.url, 'http://localhost')
@@ -39,22 +48,53 @@ async function marketFixture(request, response) {
   const json = (value) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(value))
   assert.equal(request.headers.authorization, undefined)
   if (route === 'trade2') {
-    response.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': 'fixture_realm=' + realm + '; Path=/' }).end('<h1>Trade fixture</h1>')
+    const ready = draftFixture
+      ? `<script>addEventListener('load', () => fetch(location.pathname + '/draft-ready'))</script>` : ''
+    response.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': 'fixture_realm=' + realm + '; Path=/' }).end('<h1>Trade fixture</h1>' + ready)
     return
   }
   assert.equal(request.headers.cookie, 'fixture_realm=' + realm)
+  if (draftFixture && route === 'trade2/draft-ready') {
+    mark(`agent-${fixtureMode}-home-${realm}-${++draftHomeVisits[realm]}.ok`)
+    return response.writeHead(204).end()
+  }
   marketRequests.push(`${realm}/${route}`)
   writeFileSync(join(directory, 'agent-market-requests.json'), JSON.stringify(marketRequests))
   const base = realm === 'cn' ? '紫晶戒指' : 'Amethyst Ring'
   if (route === 'api/trade2/data/leagues') return json({ result: [league, ...(realm === 'global' ? [emptyLeague] : [])].map(id => ({ id })) })
+  if (fixtureMode === 'weighted-draft') {
+    assert.equal(realm, 'cn')
+    assert.ok(existsSync(join(directory, 'weighted-draft-submit.ready')), 'Search or Fetch before explicit submit')
+    const id = 'weighted-fixture'
+    if (route.startsWith('api/trade2/search/poe2/')) {
+      assert.equal(request.method, 'POST')
+      assert.equal(decodeURIComponent(rest.at(-1)), league)
+      let text = ''
+      for await (const chunk of request) text += chunk
+      const body = JSON.parse(text)
+      const reference = JSON.parse(readFileSync(join(directory, `find-better-${realm}-reference.json`), 'utf8'))
+      assert.deepEqual(orderedWeightedQuery(structuredClone(body)), orderedWeightedQuery(reference.query))
+      writeFileSync(join(directory, 'agent-weighted-draft-search.json'), JSON.stringify({ realm, league, body }))
+      return json({ id: 'weighted-cn', total: 125, result: [id] })
+    }
+    assert.equal(route, 'api/trade2/fetch/' + id)
+    assert.equal(url.searchParams.get('query'), 'weighted-cn')
+    return json({ result: [{ id, item: { name: 'Weighted fixture', baseType: base, frameType: 2, league },
+      listing: { price: { amount: 11, currency: 'chaos' } } }] })
+  }
   if (route === 'api/trade2/data/items') return json({ result: [{ id: 'accessory', entries: [{ type: base }] }] })
   const ids = [...amounts.map((_, index) => 'trade-' + index), 'wrong-league']
   if (route.startsWith('api/trade2/search/poe2/')) {
     assert.equal(request.method, 'POST')
     let body = ''
     for await (const chunk of request) body += chunk
-    assert.equal(JSON.parse(body).query.type, base)
+    const query = JSON.parse(body)
+    assert.equal(query.query.type, base)
     const selected = decodeURIComponent(rest.at(-1))
+    if (fixtureMode === 'price-draft') {
+      priceDraftSearches.push({ realm, league: selected, body: query })
+      writeFileSync(join(directory, 'agent-price-draft-searches.json'), JSON.stringify(priceDraftSearches))
+    }
     if (selected === emptyLeague && realm === 'global') return json({ id: 'empty', total: 0, result: [] })
     assert.equal(selected, league)
     return json({ id: 'quote-' + realm, total: 12, result: ids })

@@ -114,7 +114,8 @@ def search_body(realm):
     return {"query": {"name": f"chosen-{realm}"}, "sort": {"price": "asc"}}
 
 
-SEARCH_RESTORE_PHASES = ("electron-search-restore", "nsh-search-backup")
+ELECTRON_SEARCH_RESTORE_PHASE = "electron-search-restore"
+ELECTRON_LIVE_RESTORE_PHASE = "electron-live-restore"
 MULTI_SEARCH_PHASES = ("multi-search-save", "multi-search-restart")
 SEARCH_FOLDER_PHASES = ("search-folders", "search-folders-restart")
 SEARCH_FOLDER_RENAME_PHASES = ("search-folder-rename", "search-folder-rename-restart")
@@ -157,9 +158,8 @@ def overlay_priority_body(priority):
     return {"query": {"name": f"priority-{priority}"}, "sort": {"price": "asc"}}
 
 
-def restored_search_body(phase, realm, mode):
-    local_realm = "cn" if phase == "electron-search-restore" else "global"
-    use_local = (mode == "conflict" and realm == local_realm) or (phase == "nsh-search-backup" and realm == "cn")
+def restored_search_body(realm, mode):
+    use_local = (mode == "conflict" and realm == "global") or realm == "cn"
     name = f"local-{realm}" if use_local else f"electron-{realm}"
     return {"query": {"name": name}, "sort": {"price": "asc"}}
 
@@ -192,6 +192,11 @@ class Fixture(BaseHTTPRequestHandler):
             else:
                 self.server.errors.append(f"{self.server.phase}/{step}: unexpected request")
         return valid
+
+    def electron_search_replay(self):
+        marker = self.server.root / "electron-search-replay.txt"
+        name = marker.read_text(encoding="ascii").strip() if marker.exists() else ""
+        return name, self.server.electron_search_cases.get(name)
 
     def library_price(self, realm):
         return self.server.phase == "after-clear" and realm == "global"
@@ -521,6 +526,24 @@ class Fixture(BaseHTTPRequestHandler):
         self.record_live_rate_status(source, 429)
 
     def do_POST(self):
+        if self.server.phase == ELECTRON_SEARCH_RESTORE_PHASE:
+            name, search = self.electron_search_replay()
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            except ValueError:
+                body = None
+            if not self.market_assert(search is not None and self.path == search["apiPath"]
+                                      and body == search["body"] and not self.realm_cookie(), f"{name}-search"):
+                self.send_error(400)
+                return
+            with self.server.lock:
+                self.server.search_replays[name] += 1
+            self.reply(json.dumps({"id": f"replay-{name}", "result": []}))
+            return
+        if self.server.phase == ELECTRON_LIVE_RESTORE_PHASE:
+            self.market_assert(False, "unexpected-live-restore-post")
+            self.send_error(400)
+            return
         if self.server.phase == FIND_BETTER_FAVORITE_PHASES[1]:
             self.market_assert(False, "unexpected-cold-favorite-post")
             self.send_error(400)
@@ -684,7 +707,7 @@ class Fixture(BaseHTTPRequestHandler):
                 self.server.search_replays[f"{realm}-{key}-search"] += 1
             self.reply(json.dumps({"id": result_id, "result": ["multi-listing"]}))
             return
-        if self.server.phase in SEARCH_RESTORE_PHASES:
+        if self.server.phase == "nsh-search-backup":
             marker = self.server.root / "search-replay-mode.txt"
             mode = marker.read_text(encoding="ascii").strip() if marker.exists() else ""
             if not self.market_assert(mode in ("fresh", "conflict") and realm in REALMS
@@ -693,7 +716,7 @@ class Fixture(BaseHTTPRequestHandler):
                 self.send_error(400)
                 return
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            if not self.market_assert(body == restored_search_body(self.server.phase, realm, mode) and not self.realm_cookie(), f"{mode}-{realm}-search"):
+            if not self.market_assert(body == restored_search_body(realm, mode) and not self.realm_cookie(), f"{mode}-{realm}-search"):
                 self.send_error(400)
                 return
             with self.server.lock:
@@ -1105,6 +1128,15 @@ class Fixture(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         page, _, realm = parts.path.lstrip("/").partition("/")
         server = self.server
+        if server.phase == ELECTRON_LIVE_RESTORE_PHASE:
+            if page == "start" and realm in REALMS:
+                self.market_assert(not self.realm_cookie(), realm)
+                self.reply(f"<!doctype html><h1>Live backup fixture ready: {realm}</h1>", "text/html; charset=utf-8")
+                return
+            if "/api/trade2/" in parts.path or self.headers.get("Upgrade"):
+                self.market_assert(False, "unexpected-live-restore-request")
+                self.send_error(400)
+                return
         if server.phase == FIND_BETTER_FAVORITE_PHASES[1] and ("/api/" in parts.path or self.headers.get("Upgrade")):
             self.market_assert(False, "unexpected-cold-favorite-request")
             self.send_error(400)
@@ -1359,7 +1391,22 @@ class Fixture(BaseHTTPRequestHandler):
                 self.market_assert(False, f"{page}-unexpected-api")
                 self.send_error(400)
                 return
-        if server.phase in SEARCH_RESTORE_PHASES:
+        if server.phase == ELECTRON_SEARCH_RESTORE_PHASE:
+            if page == "start" and realm in REALMS and not self.headers.get("Upgrade"):
+                self.market_assert(not self.realm_cookie(), realm)
+                self.reply(f"<!doctype html><h1>Search fixture ready: {realm}</h1>", "text/html; charset=utf-8")
+                return
+            name, search = self.electron_search_replay()
+            if (search is not None and self.path == search["resultPath"] and server.search_replays[name] == 1
+                    and not self.headers.get("Upgrade")):
+                self.market_assert(True, f"{name}-result-page")
+                self.reply("<!doctype html><title>Restored Electron search</title>", "text/html; charset=utf-8")
+                return
+            if "/api/" in parts.path or "/trade2/search/" in parts.path or self.headers.get("Upgrade"):
+                self.market_assert(False, "unexpected-electron-search-request")
+            self.send_error(404)
+            return
+        if server.phase == "nsh-search-backup":
             if page == "start" and realm in REALMS:
                 self.market_assert(not self.realm_cookie(), realm)
                 self.reply(f"<!doctype html><title>Saved search fixture</title><h1>Search fixture ready: {realm}</h1>",
@@ -1676,6 +1723,12 @@ def main():
                         help="run only seed and in-flight Live Fetch recovery")
     phases.add_argument("--live-rate-status", dest="phase", action="store_const", const=LIVE_RATE_STATUS_PHASE,
                         help="run only seed and the three Live rate-limit status cases")
+    phases.add_argument("--electron-live-restore", dest="phase", action="store_const", const=ELECTRON_LIVE_RESTORE_PHASE,
+                        help="restore Electron v1/v2 Live targets in both realms and verify cold paused status")
+    phases.add_argument("--electron-search-restore", dest="phase", action="store_const", const=ELECTRON_SEARCH_RESTORE_PHASE,
+                        help="restore Electron v3 saved searches and folders in both realms and verify cold replay")
+    phases.add_argument("--saved-search-legacy-backup", dest="phase", action="store_const", const="nsh-search-backup",
+                        help="verify native export and cold restore of legacy v1 saved searches")
     phases.add_argument("--saved-searches", dest="phase", action="store_const", const="multi-search",
                         help="run legacy seed, save a second search per realm, and verify cold restore")
     phases.add_argument("--saved-search-folders", dest="phase", action="store_const", const="search-folders",
@@ -1818,7 +1871,8 @@ def main():
                 ("favorites-search", "native search and clear matched only the active realm and made no marketplace API requests or favorite writes"),
                 ("equipment-export", "backup kept favorites and Live targets without exporting session material"),
                 ("equipment-restore", "favorites and paused Live targets recovered after restart, preserved conflicts and rejected invalid backups"),
-                ("electron-search-restore", "cold replay used each realm's imported condition; a same-key local snapshot won the conflict"),
+                (ELECTRON_SEARCH_RESTORE_PHASE, "restored both realm collections and folder trees; cold replay used only explicitly selected searches"),
+                (ELECTRON_LIVE_RESTORE_PHASE, "restored multiple Electron Live targets per realm, retained local conflicts and reopened every target paused"),
                 ("nsh-search-backup", "cold replay used both backed-up snapshots; a same-key local snapshot won and old backups left conditions unchanged"),
                 ("favorites-folders", "each realm retained its own root and child folders after cold start; favorites were untouched"),
                 ("favorites-move", "Global membership persisted in a nested folder and after return to root; China and listing records were untouched"),
@@ -1845,7 +1899,10 @@ def main():
                             SEARCH_CARD_ORDER_PHASES[0]: SEARCH_CARD_ORDER_PHASES,
                             SEARCH_FOLDER_BACKUP_PHASE: (SEARCH_FOLDER_BACKUP_PHASE,),
                             SEARCH_CODE_PHASES[0]: SEARCH_CODE_PHASES,
-                            "multi-live": ("seed", "multi-search-save", *MULTI_LIVE_PHASES),
+                             "multi-live": ("seed", "multi-search-save", *MULTI_LIVE_PHASES),
+                             ELECTRON_LIVE_RESTORE_PHASE: (ELECTRON_LIVE_RESTORE_PHASE,),
+                             ELECTRON_SEARCH_RESTORE_PHASE: (ELECTRON_SEARCH_RESTORE_PHASE,),
+                             "nsh-search-backup": ("nsh-search-backup",),
                             LIVE_PRIORITY_PHASES[0]: LIVE_PRIORITY_PHASES,
                             LIVE_OVERLAY_PRIORITY_PHASE: (LIVE_OVERLAY_PRIORITY_PHASE,),
                             LIVE_BATCH_PHASES[0]: LIVE_BATCH_PHASES,
@@ -1859,7 +1916,8 @@ def main():
                             "price-affix-bounds": ("seed", "restart", "price-affix-bounds")}.get(args.phase, ("seed", args.phase))
                 if (args.phase and phase not in selected) or (not args.phase and phase in (
                     *MULTI_SEARCH_PHASES, *SEARCH_FOLDER_PHASES, *SEARCH_FOLDER_EDIT_PHASES, SEARCH_FOLDER_BACKUP_PHASE, *SEARCH_CODE_PHASES, *MULTI_LIVE_PHASES,
-                    *LIVE_PRIORITY_PHASES,
+                     *LIVE_PRIORITY_PHASES,
+                     ELECTRON_LIVE_RESTORE_PHASE,
                     LIVE_OVERLAY_PRIORITY_PHASE,
                     *LIVE_BATCH_FIXTURE_PHASES,
                     *LIVE_VISIT_PHASES,
@@ -2139,16 +2197,42 @@ def main():
                         "league": "Local China Live target",
                         "body": {"query": {"name": "local-cn-live"}, "sort": {"price": "asc"}},
                     }), encoding="utf-8")
-                if phase in SEARCH_RESTORE_PHASES:
-                    prefix = "electron-search" if phase == "electron-search-restore" else "nsh-search"
-                    local_realm = "cn" if phase == "electron-search-restore" else "global"
+                if phase == ELECTRON_SEARCH_RESTORE_PHASE:
+                    subprocess.run(["node", "--import", "tsx", str(ROOT / "smoke-fixtures.ts"), "market-electron-search-fixture", str(root)],
+                                   cwd=ROOT.parent.parent, check=True, timeout=20)
+                    expected_searches = json.loads((root / "electron-search-expected.json").read_bytes())
+                    server.electron_search_cases = {}
+                    for search in expected_searches["searches"]:
+                        name = search["body"]["query"]["name"]
+                        if name in expected_searches["coldReplays"]:
+                            realm, league = search["realm"], url_quote(search["league"], safe="")
+                            server.electron_search_cases[name] = {"body": search["body"],
+                                                                 "apiPath": f"/{realm}/api/trade2/search/poe2/{league}",
+                                                                 "resultPath": f"/{realm}/trade2/search/poe2/{league}/replay-{name}"}
+                    recovery = root / "electron-search-recovery" / snapshots.parent.name
+                    local_path = recovery / snapshots.name / "cn.json"
+                    local_path.parent.mkdir(parents=True)
+                    local_path.write_bytes((root / "electron-search-local.json").read_bytes())
+                    local_bytes = local_path.read_bytes()
+                    local_mtime = local_path.stat().st_mtime_ns
+                if phase == "nsh-search-backup":
+                    prefix = "nsh-search"
+                    local_realm = "global"
                     local_search = {"schemaVersion": 1, "realm": local_realm, "league": LIBRARY_LEAGUE, "id": "electron-shared-code",
-                                    "body": restored_search_body(phase, local_realm, "conflict")}
+                                     "body": restored_search_body(local_realm, "conflict")}
                     local_path = root / f"{prefix}-conflict" / snapshots.parent.name / snapshots.name / f"{local_realm}.json"
                     local_path.parent.mkdir(parents=True)
                     local_path.write_text(json.dumps(local_search), encoding="utf-8")
                     local_bytes = local_path.read_bytes()
                     local_mtime = local_path.stat().st_mtime_ns
+                    source = root / "nsh-search-source" / snapshots.parent.name
+                    source_searches = source / snapshots.name
+                    source_searches.mkdir(parents=True)
+                    snapshots_v1 = {realm: {"schemaVersion": 1, "realm": realm, "league": LIBRARY_LEAGUE, "id": "electron-shared-code",
+                                            "body": restored_search_body(realm, "fresh")} for realm in REALMS}
+                    (source_searches / "cn.json").write_text(json.dumps(snapshots_v1["cn"]), encoding="utf-8")
+                    (source / profile.name).write_text(json.dumps({"schemaVersion": 1, "builds": [],
+                                                                  "importedMarketSearches": {"global": snapshots_v1["global"]}}), encoding="utf-8")
                 # Use the actual preview executable and the same native controls as normal use.
                 command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "smoke.ps1"),
                            "-Exe", str(exe), "-MarketTestPort", str(server.server_port), "-MarketTestPhase", phase, "-MarketTestData", str(root)]
@@ -2162,6 +2246,41 @@ def main():
                         raise RuntimeError(f"{phase}: {server.errors}; evidence: {root}")
                 if server.errors:
                     raise RuntimeError(f"{phase}: {server.errors}; evidence: {root}")
+                if phase == ELECTRON_LIVE_RESTORE_PHASE:
+                    expected = json.loads((root / "electron-live-expected.json").read_bytes())
+                    recovered = json.loads(profile.read_bytes())
+                    if recovered["liveTargets"] != expected["v2"] or any((snapshots / "live-batches").rglob("*.json")):
+                        raise RuntimeError(f"Wrong restored Live targets or unexpected batch history; evidence: {root}")
+                    if not all((root / f"{phase}-{realm}.ok").is_file() for realm in REALMS):
+                        raise RuntimeError(f"Missing isolated realm panels; evidence: {root}")
+                    (root / "electron-live-import-verification.json").write_text(json.dumps({
+                        "runtime": "Windows native UI", "service": "loopback marketplace fixture", "sourceSchemas": [1, 2],
+                        "v1Restored": 3, "v1KeptLocal": 1, "v2Restored": 2, "v2KeptExisting": 4,
+                        "skippedPerBackup": expected["skipped"], "repeatAndUnsupportedVersionDidNotWrite": True,
+                        "pausedBeforeAndAfterRestart": True, "apiRequestsDuringRestoreAndColdRead": 0,
+                        "localConflictKeptPriority": "high", "importedTargets": recovered["liveTargets"],
+                        "profileSha256": sha256(profile.read_bytes()).hexdigest(),
+                        "coldBackupSha256": sha256((root / "electron-live-recovered.spoe-backup").read_bytes()).hexdigest(),
+                    }, indent=2, ensure_ascii=False), encoding="utf-8")
+                if phase == ELECTRON_SEARCH_RESTORE_PHASE:
+                    if server.search_replays != Counter({name: 1 for name in expected_searches["coldReplays"]}):
+                        raise RuntimeError(f"Unexpected Electron search replays: {dict(server.search_replays)}; evidence: {root}")
+                    if local_path.read_bytes() != local_bytes or local_path.stat().st_mtime_ns != local_mtime:
+                        raise RuntimeError(f"The original China search file was changed; evidence: {root}")
+                    (root / "electron-search-import-verification.json").write_text(json.dumps({
+                        "runtime": "Windows native UI", "service": "loopback marketplace fixture", "sourceSchema": 3,
+                        "restoredSearches": 6, "keptLocalSearches": 1, "skippedSearches": expected_searches["skippedSearches"],
+                        "restoredFolderCopies": 5, "skippedFolderCopies": expected_searches["folderCopies"] - 5,
+                        "coldBackupSchema": 3, "coldBackupMatchesConditionsAndFolderPaths": True,
+                        "localFolderMembershipAndRankPreserved": True, "localSearchFileUnchanged": True,
+                        "repeatRestoreAndColdReadDidNotWrite": True, "apiRequestsDuringImportAndColdRead": 0,
+                        "explicitColdReplays": dict(server.search_replays),
+                        "folderPaths": expected_searches["paths"], "savedSearches": expected_searches["searches"],
+                        "localSearchFileSha256": sha256(local_bytes).hexdigest(),
+                        "originalBackupSha256": sha256((root / "electron-searches.spoe-backup").read_bytes()).hexdigest(),
+                        "profileSha256": sha256((recovery / profile.name).read_bytes()).hexdigest(),
+                        "coldBackupSha256": sha256((root / "electron-searches-recovered.spoe-backup").read_bytes()).hexdigest(),
+                    }, indent=2, ensure_ascii=False), encoding="utf-8")
                 if phase == WORKBENCH_SOURCE_PHASE and server.workbench_source_opens != Counter({realm: 1 for realm in REALMS}):
                     raise RuntimeError(f"Unexpected workbench source opens: {server.workbench_source_opens}; evidence: {root}")
                 if phase == WORKBENCH_SIMILAR_PHASE:
@@ -2377,13 +2496,13 @@ def main():
                     (root / "live-rate-status-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
                 if phase == "after-clear":
                     (snapshots / "cn.json").write_bytes(china_search)
-                if phase in SEARCH_RESTORE_PHASES:
+                if phase == "nsh-search-backup":
                     if set(server.search_replays) != {(mode, realm) for mode in ("fresh", "conflict") for realm in REALMS}:
                         raise RuntimeError(f"Unexpected explicit search replay counts: {dict(server.search_replays)}; evidence: {root}")
                     if local_path.read_bytes() != local_bytes or local_path.stat().st_mtime_ns != local_mtime:
                         raise RuntimeError(f"Import rewrote the existing local snapshot; evidence: {root}")
                     expected = {realm: {"schemaVersion": 1, "realm": realm, "league": LIBRARY_LEAGUE, "id": "electron-shared-code",
-                                        "body": restored_search_body(phase, realm, "fresh")} for realm in REALMS}
+                                         "body": restored_search_body(realm, "fresh")} for realm in REALMS}
                     for mode, slots in (("fresh", expected), ("conflict", {key: value for key, value in expected.items() if key != local_realm})):
                         target = root / f"{prefix}-{mode}" / snapshots.parent.name / profile.name
                         saved = json.loads(target.read_bytes())
@@ -2393,15 +2512,10 @@ def main():
                                 "coldReplayedBothRealms": True, "localSnapshotWonSameKey": True, "localSnapshotUnchanged": True,
                                 "repeatRestoreDidNotWrite": True,
                                 "apiRequestsDuringImport": 0, "explicitReplayRequests": sum(server.search_replays.values()),
-                                "importedMarketSearches": expected}
-                    if phase == "electron-search-restore":
-                        evidence.update({"sourceSchema": 3, "selectedLatestPerRealm": True, "skippedEntries": 5})
-                        evidence_name = "electron-search-import-verification.json"
-                    else:
-                        evidence.update({"searchBackupSchema": 1, "legacyBackupUnchanged": True, "invalidBackupsRejectedWithoutWrites": True,
-                                         "coldReexportMatches": True, "exportedManualAndImportedSnapshots": True})
-                        evidence_name = "market-search-backup-verification.json"
-                    (root / evidence_name).write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+                                 "importedMarketSearches": expected, "searchBackupSchema": 1, "legacyBackupUnchanged": True,
+                                 "invalidBackupsRejectedWithoutWrites": True, "coldReexportMatches": True,
+                                 "exportedManualAndImportedSnapshots": True}
+                    (root / "market-search-backup-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
                 if phase == "equipment-restore":
                     recovered = json.loads(recovery_profile.read_bytes())
                     collection = {"id": "electron-market-collection", "name": "Electron collection", "sortOrder": 3}

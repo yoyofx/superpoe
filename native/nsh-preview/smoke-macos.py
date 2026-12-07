@@ -1,7 +1,8 @@
-"""Guided Apple Silicon package, signed updater and assistant preview smoke."""
+"""Guided Apple Silicon package and AppKit smoke tests."""
 
 import argparse
 import base64
+from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -203,6 +204,114 @@ def confirm_window(instructions):
         raise RuntimeError("AppKit window observations were not confirmed")
 
 
+@contextmanager
+def story_chapter_window(bundle, root, home, phase):
+    log_path = root / f"story-chapter-{phase}.log"
+    with log_path.open("wb") as log:
+        child = subprocess.Popen([str(bundle / "Contents/MacOS" / EXE)], cwd=root,
+                                 env=dict(os.environ, HOME=str(home)), stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=log)
+        try:
+            yield
+            if child.wait(timeout=45) != 0:
+                raise RuntimeError(f"The preview exited unsuccessfully; see {log_path}")
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
+
+
+def story_chapter_state(path):
+    with path.open("rb") as source:
+        content = source.read()
+        modified = os.fstat(source.fileno()).st_mtime_ns
+    return content, modified
+
+
+def story_chapter_edit(archive, root):
+    bundle = extract(archive, root / "installed")
+    version = bundle_info(bundle)
+    bundled_story = bundle / "Contents/Resources/src/data/storyGuide/library.json"
+    bundled_sha = digest(bundled_story)
+    home = root / "home"
+    profile = home / "Library/Application Support" / ID
+    profile.mkdir(parents=True)
+    library = profile / "story-guide.v1.json"
+    shutil.copyfile(APP / "fixtures/story-chapter-edit-macos.json", library)
+    seeded = story_chapter_state(library)
+    original = json.loads(seeded[0])
+    first, source = original["chapters"]
+    title = "试验新章"
+    added = {
+        "id": "chapter_1", "title": title, "flowOrder": ["node_1"],
+        "maps": [{"id": "map_1", "title": f"{title}地图", "image": source["maps"][0]["image"]}],
+        "nodes": [{"id": "node_1", "mapId": "map_1", "title": "起始区域", "description": "",
+                   "x": 50, "y": 50, "next": None}],
+    }
+
+    def require_unchanged(expected, phase):
+        if story_chapter_state(library) != expected:
+            raise RuntimeError(f"{phase}: the isolated story library bytes or modification time changed")
+
+    def require_chapters(chapters, phase):
+        state = story_chapter_state(library)
+        if json.loads(state[0]) != {**original, "chapters": chapters}:
+            raise RuntimeError(f"{phase}: the saved story library differs from the expected chapters, maps or nodes")
+        return state
+
+    print("请先退出其他 NSH 预览实例。只操作本脚本启动的窗口；使用简体中文界面。", flush=True)
+    with story_chapter_window(bundle, root, home, "add"):
+        confirm_window("打开「剧情指引」，确认列表仅有「北岸」「河谷」。选择「河谷」，点「新增章节」，输入「试验新章」后点"
+                       "「取消新增章节」。确认仍在河谷，列表未新增章节；不要退出应用。")
+        require_unchanged(seeded, "Cancel addition")
+        confirm_window("再次新增「试验新章」并点「保存新章节」。不手动切换，确认自动打开新章，显示绿色河图（河谷第一张图）"
+                       "和位于图中央的唯一「起始区域」标记。确认后用 Cmd+Q 退出应用，再回答终端提示。")
+    after_add = require_chapters([first, source, added], "Save addition")
+
+    with story_chapter_window(bundle, root, home, "delete"):
+        confirm_window("冷启后打开「剧情指引」，选中「试验新章」，确认绿色河图和中心起始标记仍在。不要退出应用。")
+        require_unchanged(after_add, "Read added chapter after cold launch")
+        confirm_window("选中中间的「河谷」，点击「删除当前章节」，确认提示指向河谷，再点「取消删除章节」。"
+                       "留在河谷，确认两张地图和三章列表仍在；不要退出应用。")
+        require_unchanged(after_add, "Cancel deletion")
+        confirm_window("再次删除「河谷」，这次点「确认删除章节」。不手动切换，确认自动打开前一章「北岸」及蓝色海图，"
+                       "而且列表只剩「北岸」「试验新章」；不要退出应用。")
+        after_middle = require_chapters([first, added], "Delete middle chapter")
+        confirm_window("在「北岸」点击「删除当前章节」并确认。不手动切换，确认自动打开后一章「试验新章」及绿色河图，"
+                       "列表只剩新章。确认后用 Cmd+Q 退出应用，再回答终端提示。")
+    after_first = require_chapters([added], "Delete first chapter")
+
+    with story_chapter_window(bundle, root, home, "cold-read"):
+        confirm_window("冷启后打开「剧情指引」，确认仅有「试验新章」，绿色河图和中心标记显示正常，"
+                       "「删除当前章节」按钮不可用。用 Cmd+Q 退出应用，再回答终端提示。")
+    require_unchanged(after_first, "Read remaining chapter after cold launch")
+    if digest(bundled_story) != bundled_sha:
+        raise RuntimeError("The signed bundle's story library changed")
+    image = base64.b64decode(added["maps"][0]["image"].split(",", 1)[1], validate=True)
+    evidence = {
+        "runtime": "Apple Silicon AppKit", "bundleVersion": version, "archiveSha256": digest(archive),
+        "ui": {"method": "operator confirmed in three AppKit launches", "newChapterOpenedAfterSave": title,
+               "cancelKeptSelectedChapter": source["title"], "middleDeletionOpenedPrevious": first["title"],
+               "firstDeletionOpenedNext": title, "coldStartConfirmedRetainedMapAndMarker": True,
+               "soleChapterDeleteDisabled": True},
+        "disk": {"originalChapterIds": [first["id"], source["id"]],
+                 "afterAddition": [first["id"], source["id"], added["id"]],
+                 "afterMiddleDeletion": [first["id"], added["id"]], "afterFirstDeletion": [added["id"]],
+                 "isolatedLibrarySha256": [hashlib.sha256(state[0]).hexdigest()
+                                           for state in (seeded, after_add, after_middle, after_first)],
+                 "cancelsAndColdReadsKeptBytesAndMtime": True, "bundledLibrarySha256Unchanged": bundled_sha,
+                 "initialMapSha256": hashlib.sha256(image).hexdigest(), "initialNode": added["nodes"][0]},
+    }
+    path = root / "story-chapter-edit-verification.json"
+    path.write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"PASS AppKit story chapter edit: add, cancel, both adjacent chapter switches and cold reads. Evidence: {path}")
+    return path
+
+
 def assistant_preview(root):
     fixture = run_path(str(APP / "smoke-poe-ninja.py"))
     archive = root / "assistant-preview-test.zip"
@@ -270,6 +379,60 @@ def assistant_preview(root):
     path = root / "agent-build-update-preview-verification.json"
     path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"PASS AppKit assistant preview: one saved character request, full PoB XML and build library bytes unchanged. Evidence: {path}")
+
+
+def finder_open(archive, root):
+    bundle = extract(archive, root / "installed")
+    version = bundle_info(bundle)
+    home = root / "home"
+    home.mkdir()
+    cold, warm = root / "Cold 构筑 #1.spoe", root / "Warm 構築 %2.SPOE"
+    fixtures = str(APP / "smoke-fixtures.ts")
+    subprocess.run(["node", "--import", "tsx", fixtures, "prepare-system-open", str(root), str(cold), str(warm)],
+                   cwd=PACK["REPO"], check=True)
+    source_hashes = [digest(path) for path in (cold, warm)]
+    executable = str(bundle / "Contents/MacOS" / EXE)
+
+    def preview_pid():
+        processes = subprocess.check_output(["/bin/ps", "-ww", "-axo", "pid=,command="], text=True)
+        matches = [pid for pid, command in (line.split(None, 1) for line in processes.splitlines() if line.strip())
+                   if command == executable or command.startswith(executable + " ")]
+        if len(matches) != 1:
+            raise RuntimeError("Expected exactly one process for the isolated preview bundle")
+        return int(matches[0])
+
+    def dispatch(path):
+        subprocess.run(["/usr/bin/open", "-a", str(bundle), "--env", f"HOME={home}", str(path)], check=True)
+
+    print("Close any other NSH preview instances before starting; Finder's default app need not be changed.", flush=True)
+    input("Press Enter to open the cold .spoe through Launch Services: ")
+    dispatch(cold)
+    input(f"In the preview, select English; confirm Launch cold fixture is open and Unsaved. "
+          f"Export .spoe to {root / 'export-cold.spoe'}, then press Enter without closing the window: ")
+    pid = preview_pid()
+    profile = home / "Library/Application Support" / ID / "build-library.v1.json"
+    if json.loads(profile.read_bytes()).get("settings", {}).get("language") != "en":
+        raise RuntimeError("The preview did not use the isolated HOME")
+    dispatch(warm)
+    input("Confirm the warm launch asks about unsaved changes. Cancel, verify the cold build remains, then press Enter: ")
+    if preview_pid() != pid:
+        raise RuntimeError("The cancelled launch did not reuse the running process")
+    dispatch(warm)
+    input(f"Choose Discard changes. Confirm Launch warm fixture opens in the existing window and is Unsaved. "
+          f"Export .spoe to {root / 'export-warm.spoe'}, then press Enter without closing the window: ")
+    if preview_pid() != pid:
+        raise RuntimeError("The warm launch did not reuse the running process")
+    subprocess.run(["node", "--import", "tsx", fixtures, "verify-system-open", str(root), str(cold), str(warm)],
+                   cwd=PACK["REPO"], check=True)
+    if source_hashes != [digest(path) for path in (cold, warm)]:
+        raise RuntimeError("A source .spoe changed")
+    input("Close the isolated preview and press Enter: ")
+    report = {"mode": "AppKit (operator confirmed)", "version": version, "launch": "Launch Services open -a",
+              "coldOpened": True, "warmOpened": True, "cancelPreservedBuild": True, "reusedProcess": True,
+              "completeCanonicalXmlMatched": True, "sourceSha256": source_hashes,
+              "associationRank": "Alternate", "didSetDefaultHandler": False}
+    (root / "finder-open-verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("PASS AppKit .spoe cold launch, same-process warm open, unsaved confirmation and both complete XML exports", flush=True)
 
 
 def signing_key(key):
@@ -480,15 +643,21 @@ def main():
     options.add_argument("--local-update", action="store_true", help="Build and test two versions against a signed loopback feed")
     options.add_argument("--update-channels", action="store_true", help="Exercise persisted Release and Development with independent loopback signers")
     options.add_argument("--assistant-preview", action="store_true", help="Verify the AppKit assistant source preview against poe.ninja loopback")
+    options.add_argument("--finder-open", type=Path, metavar="ZIP", help="Verify .spoe cold and warm launches with an AppKit desktop")
+    options.add_argument("--story-chapter-edit", type=Path, metavar="ZIP", help="Verify story chapter editing with an AppKit desktop")
     parser.add_argument("--verify-only", action="store_true", help="Verify the package or test a loopback update without opening windows")
-    parser.add_argument("--evidence", type=Path, help="Write a JSON evidence file for the headless loopback update")
+    parser.add_argument("--evidence", type=Path, help="Copy the verification JSON to this path")
     args = parser.parse_args()
-    if args.evidence and not ((args.local_update and args.verify_only) or args.update_channels):
-        parser.error("--evidence requires --local-update --verify-only or --update-channels")
+    if args.evidence and not ((args.local_update and args.verify_only) or args.update_channels or args.finder_open or args.story_chapter_edit):
+        parser.error("--evidence requires --local-update --verify-only, --update-channels, --finder-open or --story-chapter-edit")
+    if args.finder_open and (args.verify_only or not sys.stdin.isatty()):
+        parser.error("--finder-open needs an interactive terminal and a logged-in AppKit desktop")
     if args.update_channels and not args.verify_only and not sys.stdin.isatty():
         parser.error("Interactive --update-channels needs a logged-in AppKit desktop and a terminal")
     if args.assistant_preview and (args.verify_only or not sys.stdin.isatty()):
         parser.error("--assistant-preview requires an interactive terminal and a logged-in AppKit desktop")
+    if args.story_chapter_edit and (args.verify_only or not sys.stdin.isatty()):
+        parser.error("--story-chapter-edit requires an interactive terminal and a logged-in AppKit desktop")
     PACK["require_macos"]()
     root = Path(tempfile.mkdtemp(prefix="superpoe-nsh-macos-"))
     print(f"macOS smoke evidence: {root}", flush=True)
@@ -502,6 +671,14 @@ def main():
             shutil.copyfile(root / "update-channels-verification.json", args.evidence)
     elif args.assistant_preview:
         assistant_preview(root)
+    elif args.finder_open:
+        finder_open(args.finder_open.resolve(), root)
+        if args.evidence:
+            shutil.copyfile(root / "finder-open-verification.json", args.evidence)
+    elif args.story_chapter_edit:
+        evidence = story_chapter_edit(args.story_chapter_edit.resolve(), root)
+        if args.evidence:
+            shutil.copyfile(evidence, args.evidence)
     else:
         package_smoke(args.zip.resolve(), root, verify_only=args.verify_only)
 

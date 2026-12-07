@@ -3,7 +3,8 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { AgentTask } from '../../src/types/agent.js'
 
-export const AGENT_SESSION_TASK_LIMIT = 40
+import { AGENT_SESSION_TASK_LIMIT } from '../../src/agent/core/modelHistory.js'
+export { AGENT_SESSION_TASK_LIMIT } from '../../src/agent/core/modelHistory.js'
 
 export interface AgentHistoryTask extends AgentTask {
   modelScope?: string

@@ -5894,7 +5894,7 @@ body:has(.update-dialog-backdrop) .build-center-nav { padding-bottom: 172px; }
 .fl-loot-beam em { position: absolute; right: -42px; top: 4px; font-style: normal; font-size: 9px; color: currentColor; opacity: .85; }
 .fl-loot-label { position: relative; z-index: 1; min-width: 150px; max-width: 100%; display: inline-grid; justify-items: center; padding: 4px 12px; border: 1px solid; border-radius: 3px; background: rgba(18, 17, 14, .9); font-size: 18px; }
 .fl-loot-name { font-weight: 600; white-space: nowrap; }
-.fl-loot-icon { position: relative; width: 22px; height: 22px; margin-top: 2px; filter: drop-shadow(0 0 5px currentColor); }
+.fl-loot-icon { position: relative; margin-top: 2px; filter: drop-shadow(0 0 5px currentColor); }
 .fl-preview-flags { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 11px; }
 .fl-preview-flags li { display: inline-flex; align-items: center; gap: 6px; }
 .fl-preview-flags svg { width: 13px; height: 13px; }

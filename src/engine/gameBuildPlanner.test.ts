@@ -1,8 +1,9 @@
 import { deflate } from 'pako'
 import { describe, expect, it } from 'vitest'
 import { createGameBuildPlanner, sanitizeBuildPlannerFileName, serializeGameBuildPlanner } from '@/engine/gameBuildPlanner'
+import { validateGameBuildPayload } from '@/engine/gameBuildPlannerFile'
 import type { SkillCatalog } from '@/engine/skillCatalog'
-import type { TreeData } from '@/types/tree'
+import type { TreeData, TreeNode } from '@/types/tree'
 
 function buildCode(xml: string): string {
   const bytes = deflate(new TextEncoder().encode(xml))
@@ -10,6 +11,14 @@ function buildCode(xml: string): string {
   for (const byte of bytes) binary += String.fromCharCode(byte)
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_')
 }
+
+it('validates and normalizes planner files for both desktop hosts', () => {
+  const content = '{"name":"Planner test"}\n'
+  expect(validateGameBuildPayload({ content, fileName: 'C:\\exports\\Planner test' }))
+    .toEqual({ content, fileName: 'Planner test.build' })
+  expect(() => validateGameBuildPayload({ content: '{"name":1}' })).toThrow('Game build must contain a name')
+  expect(() => validateGameBuildPayload({ content: '' })).toThrow('Invalid game build content')
+})
 
 const treeData = {
   constants: {
@@ -75,12 +84,17 @@ Implicits: 0
         <ItemSet id="1" title="Set 1"><Slot name="Ring 1" itemId="1" active="true"/></ItemSet>
       </Items>
     </PathOfBuilding2>`)
+    const classStart: TreeNode = {
+      id: '102', name: 'Class start', type: 'ClassStart', icon: '', stats: [], group: '0', orbit: 0, orbitIndex: 0,
+      x: 0, y: 0, out: [], in: [],
+    }
     const result = createGameBuildPlanner({
-      name: 'Planner Test', sourceUrl: 'https://example.test/build', treeVersion: '0_5', treeData,
+      name: 'Planner Test', sourceUrl: 'https://example.test/build', treeVersion: '0_5',
+      treeData: { ...treeData, nodes: { '102': classStart, '103': { ...classStart, id: '103', type: 'AscendClassStart' } } },
       selectedClassId: 'Mercenary', selectedAscendancyId: 'Gemling Legionnaire',
-      allocatedNodes: ['100', '101'], nodeWeaponSets: { '101': 2 }, nodeAttributeSelections: { '100': 1 },
+      allocatedNodes: ['100', '102', '101', '103'], nodeWeaponSets: { '101': 2 }, nodeAttributeSelections: { '100': 1 },
       importedBuildCode: code,
-      passiveMap: { schemaVersion: 1, treeVersion: '0_5', source: 'test', sourceVersion: 'test', nodes: { '100': 'strength89', '101': 'deflect38' } },
+      passiveMap: { schemaVersion: 1, treeVersion: '0_5', source: 'test', sourceVersion: 'test', nodes: { '100': 'strength89', '101': 'deflect38', '102': 'mercenary-start' } },
       skillCatalog: catalog,
     })
 

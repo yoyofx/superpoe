@@ -13,6 +13,8 @@ const amount = realm === 'cn' ? 7 : 11
 const location = new URL('/trade2', origin)
 let requests = []
 let wrongListing = false
+let listingScope = {}
+let itemFields = {}
 let statAvailability = 'present'
 const fetch = async (url, init) => {
   assert.equal(url.origin, origin)
@@ -37,8 +39,9 @@ const fetch = async (url, init) => {
   } else {
     assert.equal(url.pathname, '/api/trade2/fetch/' + listingId)
     assert.equal(url.searchParams.get('query'), 'quote-query')
-    payload = { result: [{ id: wrongListing ? 'foreign-listing' : listingId,
-      item: { baseType: base, frameType: 2, league }, listing: { price: { amount, currency: 'exalted' } } }] }
+    payload = { result: [{ id: wrongListing ? 'foreign-listing' : listingId, ...listingScope,
+      item: { baseType: base, frameType: 2, league, ...itemFields },
+      listing: { price: { amount, currency: 'exalted' }, account: { name: 'private fixture' }, whisper: 'private fixture' } }] }
   }
   return new Response(JSON.stringify(payload), { headers: { 'content-type': 'application/json' } })
 }
@@ -47,12 +50,25 @@ async function evaluate() {
   return JSON.parse(JSON.stringify(await runInNewContext(expression, { location, fetch, URL, URLSearchParams, AbortSignal, TextDecoder })))
 }
 const quote = await evaluate()
-assert.deepEqual(quote, { state: 'price-ready', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted' }] } })
+assert.deepEqual(quote, { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted' }] } })
 assert.deepEqual(requests, [['GET', '/api/trade2/data/leagues'], ['GET', '/api/trade2/data/items'],
   ...(statId ? [['GET', '/api/trade2/data/stats']] : []),
   ['POST', '/api/trade2/search/poe2/' + encodeURIComponent(league)], ['GET', '/api/trade2/fetch/' + listingId]])
 wrongListing = true
 assert.deepEqual(await evaluate(), { state: 'price-fetch-failed' })
+wrongListing = false
+listingScope = { realm: realm === 'cn' ? 'global' : 'cn' }
+assert.deepEqual(await evaluate(), { state: 'price-fetch-failed' })
+listingScope = {}
+itemFields = { league: 'Another league', name: 'Wrong league detail' }
+assert.deepEqual(await evaluate(), { state: 'price-fetch-failed' })
+itemFields = { league: undefined, name: 'Unconfirmed detail' }
+assert.deepEqual(await evaluate(), quote)
+itemFields = { name: '<<item>> Fixture Loop', ilvl: 75, explicitMods: ['[Mana|魔力] +20'] }
+const detailedQuote = await evaluate()
+assert.deepEqual(detailedQuote, { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted',
+  detail: { name: 'Fixture Loop', rarity: 'rare', itemLevel: 75, properties: [], requirements: [],
+    modifiers: [{ kind: 'explicit', lines: [realm === 'cn' ? '魔力 +20' : 'Mana +20'] }] } }] } })
 if (statId) {
   for (const availability of ['other-realm', 'option']) {
     requests = []
@@ -65,4 +81,4 @@ requests = []
 location.hostname = realm === 'cn' ? 'www.pathofexile.com' : 'poe.game.qq.com'
 assert.deepEqual(await evaluate(), { state: 'price-page' })
 assert.deepEqual(requests, [])
-process.stdout.write(JSON.stringify(quote))
+process.stdout.write(JSON.stringify(detailedQuote))

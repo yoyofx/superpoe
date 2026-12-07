@@ -8,36 +8,16 @@ import { getPowerStatValue } from '../../src/engine/calculationMetrics.js'
 import { getPobXmlDirectChildren, parsePobXml, serializePobXml } from '../../src/engine/pobXmlAst.js'
 import { tryOnEquipment, type EquipmentToolDependencies } from '../../src/agent/core/tools/tryOnEquipment.js'
 import type { AgentBuildContext, AgentBuildSnapshot, AgentContext, AgentConversation, AgentEquipmentResult, AgentModelFailure, AgentQuestion, AgentTask, AgentTaskResult } from '../../src/types/agent.js'
-import { ModelProviderError, type ModelMessage, type ModelProvider } from './modelProvider.js'
+import { ModelProviderError, type ModelProvider } from './modelProvider.js'
 import { runAgentLoop } from './agentLoop.js'
-import { createAgentTools } from './agentTools.js'
-import { KNOWLEDGE_TOPICS, lookupPoe2dbMechanic } from './poe2dbKnowledge.js'
-import type { AgentWorkflowDependencies } from './agentWorkflowTools.js'
+import { createAgentTools } from '../../src/agent/core/agentTools.js'
+import { KNOWLEDGE_TOPICS, lookupPoe2dbMechanic, searchPoe2db } from './poe2dbKnowledge.js'
+import type { AgentWorkflowDependencies } from '../../src/agent/core/agentWorkflowTools.js'
 import { AGENT_SESSION_TASK_LIMIT, type AgentHistory, type AgentHistoryTask } from './agentHistory.js'
 
-const MODEL_HISTORY_TOKEN_BUDGET = 24_000
+import { buildHistoryScopeInput, modelHistory } from '../../src/agent/core/modelHistory.js'
+
 const MODEL_TASK_TIMEOUT_MS = 60_000
-
-function estimateTokens(text: string): number {
-  const asciiLength = text.replace(/[^\x00-\x7F]/g, '').length
-  return Math.ceil(asciiLength / 3 + (text.length - asciiLength) * 1.25) + 6
-}
-
-function modelHistory(tasks: AgentHistoryTask[], scope: string): ModelMessage[] {
-  const turns: [ModelMessage, ModelMessage][] = []
-  let remaining = MODEL_HISTORY_TOKEN_BUDGET
-  for (let index = tasks.length - 1; index >= 0; index--) {
-    const { modelScope, question, result } = tasks[index]
-    if (modelScope !== scope || result.status !== 'answered' || typeof result.text !== 'string') continue
-    const evidence = new Map(result.metrics?.map(({ metric, value }) => [metric, value]))
-    const answer = result.text.replace(/\[\[metric:(\w+)\]\]/g, (token, key: string) => String(evidence.get(key) ?? token))
-    const cost = estimateTokens(question) + estimateTokens(answer)
-    if (cost > remaining) break
-    remaining -= cost
-    turns.push([{ role: 'user', content: question }, { role: 'assistant', content: answer }])
-  }
-  return turns.reverse().flat()
-}
 
 export class AgentService {
   private revision = 0
@@ -169,7 +149,7 @@ export class AgentService {
       let result: AgentTaskResult
       let modelScope: string | undefined
       if (question.quickTask && question.build) {
-        const registry = createAgentTools({ build: question.build, language, calculate: this.calculate, signal, lookup: lookupPoe2dbMechanic, publishStage: () => {} })
+        const registry = createAgentTools({ build: question.build, language, calculate: this.calculate, signal, knowledge: { topics: KNOWLEDGE_TOPICS, lookup: (topic, language, signal) => lookupPoe2dbMechanic(topic as (typeof KNOWLEDGE_TOPICS)[number], language, signal), search: searchPoe2db }, publishStage: () => {} })
         const skills = createAgentSkillRegistry({ toolSchemas: registry.schemas, invokeTool: registry.invoke, signal, knowledgeTopics: KNOWLEDGE_TOPICS })
         const data = question.quickTask === 'health'
           ? await skills.invoke(AGENT_SKILLS.checkBuild, '{}')
@@ -282,11 +262,7 @@ export class AgentService {
     const build = question.build
     const digest = createHash('sha256')
     digest.update(provider.historyScope ?? '')
-    if (build) {
-      const overrides = Object.entries(build.configOverrides).sort(([first], [second]) => first.localeCompare(second))
-      digest.update(JSON.stringify([build.buildId || build.name, build.weaponSet, overrides]))
-      digest.update(build.xml)
-    }
+    if (build) digest.update(buildHistoryScopeInput(build))
     return digest.digest('hex')
   }
 

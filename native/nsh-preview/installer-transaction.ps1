@@ -3,9 +3,15 @@ param(
     [Parameter(Mandatory)][string]$Stage,
     [Parameter(Mandatory)][string]$Shortcut,
     [Parameter(Mandatory)][string]$Version,
-    [string]$LegacyHash
+    [string]$LegacyHash,
+    [switch]$CheckProfile
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'installer-profile.ps1')
+if ($CheckProfile) {
+    try { [void](Get-RollbackProfile); exit 0 }
+    catch { Write-Output $_.Exception.Message; exit 1 }
+}
 $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.yoyofx.superpoe.nshpreview'
 $exe = 'superpoe-nsh-preview.exe'
 $inventory = 'install-files.txt'
@@ -16,6 +22,8 @@ $moves = New-Object 'System.Collections.Generic.List[object]'
 $checkedDirectories = @{}
 $registrationChanged = $false
 $shortcutCreated = $false
+$pendingProfile = $null
+$keptProfile = $null
 
 function Get-OwnedPaths([string]$file) {
     $paths = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
@@ -60,6 +68,25 @@ function Move-OwnedFile([string]$from, [string]$to) {
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
     [IO.File]::Move($from, $to)
     $moves.Add(@($from, $to))
+}
+
+function Move-ProfileDirectory([string]$from, [string]$to) {
+    [IO.Directory]::Move($from, $to)
+    $moves.Add(@($from, $to, $true))
+}
+
+function Copy-RollbackProfile($profile, [string]$destination) {
+    [void][IO.Directory]::CreateDirectory($destination)
+    foreach ($relative in $profile.Files) {
+        $from = Join-Path $profile.Source $relative
+        Assert-ProfileDirectories ([IO.Path]::GetDirectoryName($from))
+        if (!(Get-ProfileItem $from)) { throw 'A file disappeared from the selected profile.' }
+        $to = Join-Path $destination $relative
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+        [IO.File]::Copy($from, $to)
+        [IO.File]::SetAttributes($to, [IO.File]::GetAttributes($to) -band (-bnot [IO.FileAttributes]::ReadOnly))
+    }
+    [void](Read-RollbackProfile $destination)
 }
 
 function Remove-EmptyParents($paths) {
@@ -111,6 +138,17 @@ try {
         throw 'The NSH install path or shortcut is already in use without registration.'
     }
 
+    $profile = $null
+    if ($entryExists -and ([version]$Version -lt [version]$oldVersion)) {
+        # Repeat the read-only check at commit time, in case files changed after the wizard page.
+        $profile = Get-RollbackProfile
+        if ($profile.Source) {
+            $stamp = [guid]::NewGuid().ToString('N')
+            $pendingProfile = $profile.Active + '.pending-' + $stamp
+            Copy-RollbackProfile $profile $pendingProfile
+        }
+    }
+
     foreach ($path in $newPaths) {
         if ((Get-InstalledFile $path) -and !$oldPaths.Contains($path)) {
             throw "An unowned file would be overwritten: $path"
@@ -119,6 +157,15 @@ try {
     foreach ($path in $oldPaths) {
         $existing = Get-InstalledFile $path
         if ($existing) { Move-OwnedFile $existing.FullName (Join-Path $previous $path) }
+    }
+    if ($pendingProfile) {
+        # The old program files are out of the way. Journal the profile renames with the program moves.
+        Assert-ProfileDirectories $profile.Active
+        if (Get-ProfileItem $profile.Active -Directory) {
+            $keptProfile = $profile.Active + '.kept-' + $stamp
+            Move-ProfileDirectory $profile.Active $keptProfile
+        }
+        Move-ProfileDirectory $pendingProfile $profile.Active
     }
     foreach ($path in $newPaths) { Move-OwnedFile (Join-Path $incoming $path) (Join-Path $Install $path) }
 
@@ -144,8 +191,9 @@ try {
     Write-Output $_.Exception.Message
     try {
         for ($index = $moves.Count - 1; $index -ge 0; $index--) {
-            $from, $to = $moves[$index]
-            [IO.File]::Move($to, $from)
+            $from, $to, $directory = $moves[$index]
+            if ($directory) { [IO.Directory]::Move($to, $from) }
+            else { [IO.File]::Move($to, $from) }
         }
         if ($shortcutCreated) { [IO.File]::Delete($Shortcut) }
         if ($registrationChanged) {
@@ -156,11 +204,15 @@ try {
             Remove-EmptyParents $newPaths
             if (!$entryExists) { try { [IO.Directory]::Delete($Install) } catch [IO.IOException] { } }
         }
+        if ($pendingProfile -and [IO.Directory]::Exists($pendingProfile)) { [IO.Directory]::Delete($pendingProfile, $true) }
     } catch {
         Write-Output ('Setup recovery needs attention: ' + $_.Exception.Message)
+        if ($keptProfile -and [IO.Directory]::Exists($keptProfile)) { Write-Output "Previous profile kept at $keptProfile" }
+        if ($pendingProfile -and [IO.Directory]::Exists($pendingProfile)) { Write-Output "Profile copy staged at $pendingProfile" }
         exit 2
     }
     exit 1
 }
 Remove-EmptyParents $oldPaths
+if ($keptProfile) { Write-Output "Previous NSH profile kept at $keptProfile" }
 exit 0

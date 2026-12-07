@@ -15,4 +15,10 @@ declare module 'pako' {
   export function deflateRaw(data: string | Uint8Array, options?: DeflateOptions): Uint8Array
   export function inflate(data: Uint8Array, options?: InflateOptions): Uint8Array
   export function inflateRaw(data: Uint8Array, options?: InflateOptions): Uint8Array
+  export class Inflate {
+    readonly ended: boolean
+    readonly err: number
+    onData(chunk: Uint8Array): void
+    push(data: Uint8Array, finish: boolean): boolean
+  }
 }

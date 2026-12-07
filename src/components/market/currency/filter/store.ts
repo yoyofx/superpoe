@@ -420,11 +420,11 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
       const detail = await bridge.run(scope.realm, scope.leagueId, 'peek-plan', planId, get().state!.planId)
       const plan = detail.plan
       if (!plan) throw new Error('该方案没有可下载的内容。')
-      const { buildZip } = await import('@/engine/filterZip')
+      const { buildFilterPlanZip } = await import('@/engine/filterZip')
       const needsQuote = planNeedsPrices(plan)
       const result = await withBusy('preview-plan', () => bridge.run(scope.realm, scope.leagueId, 'preview-plan', { plan, quoteAt: needsQuote ? scope.quoteAt : undefined }, get().state!.planId))
       if (!result || !result.planPreview) throw new Error(result?.error ?? '无法生成过滤器内容。')
-      const bytes = buildZip([{ name: `${detail.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || '方案'}.filter`, data: new TextEncoder().encode(result.planPreview.text) }])
+      const bytes = buildFilterPlanZip(detail.name, result.planPreview.text)
       downloadBytes(bytes, `${detail.name}.zip`)
       get().setToast({ tone: 'sage', text: '已生成 ZIP 下载。' })
     },

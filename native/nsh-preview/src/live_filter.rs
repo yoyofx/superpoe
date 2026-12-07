@@ -1,4 +1,4 @@
-//! Electron filter plan reads, NSH share imports, and native installation/refresh controls.
+//! Electron filter plan reads, the NSH plan library, and native installation/refresh controls.
 use crate::{
     bind, library,
     live_filter_install::{self, Installer, RefreshSource, SelectedSound, digest, quote_time},
@@ -22,7 +22,7 @@ use std::{
 #[path = "filter_sound_wav.rs"]
 mod filter_sound_wav;
 
-pub const COMMANDS: [&str; 22] = [
+pub const COMMANDS: [&str; 25] = [
     "liveFilter.library",
     "liveFilter.inputs",
     "liveFilter.pickBase",
@@ -45,6 +45,9 @@ pub const COMMANDS: [&str; 22] = [
     "liveFilter.exportZip",
     "liveFilter.soundPreviewAudio",
     "liveFilter.pickSoundPreview",
+    "liveFilter.saveDraft",
+    "liveFilter.updateDraft",
+    "liveFilter.deletePlan",
 ];
 include!(concat!(env!("OUT_DIR"), "/filter-sounds.rs"));
 const MAX_LIBRARY_BYTES: u64 = 16 * 1024 * 1024;
@@ -203,7 +206,14 @@ fn with_refresh_settings<T>(
         .map_err(|error| error.clone())?)
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct SavedBase {
+    name: String,
+    text: String,
+}
+
+#[derive(Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Plan {
     realm: String,
@@ -214,6 +224,9 @@ struct Plan {
     plan_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     base_path: Option<PathBuf>,
+    // NSH saves a copy of the base text with the plan, without a dependency on the original file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    saved_base: Option<SavedBase>,
     #[serde(default)]
     plan: Value,
 }
@@ -251,10 +264,14 @@ impl Library {
     fn summary(&self, selected_index: Option<usize>) -> Value {
         let plans: Vec<_> = self.plans.iter().map(|plan| (plan, false))
             .chain(self.imported.iter().map(|plan| (plan, true)))
-            .enumerate().map(|(index, (plan, local))| json!({
-                "index": index, "realm": plan.realm, "league": plan.league_id, "name": plan.plan_name,
-                "baseName": plan.base_path.as_deref().map(base_name), "local": local,
-            })).collect();
+            .enumerate().map(|(index, (plan, local))| {
+                let base = plan.saved_base.as_ref().map(|base| base.name.clone())
+                    .or_else(|| plan.base_path.as_deref().map(base_name));
+                json!({
+                    "index": index, "realm": plan.realm, "league": plan.league_id, "name": plan.plan_name,
+                    "baseName": base, "local": local,
+                })
+            }).collect();
         json!({ "revision": self.revision, "plans": plans, "selectedIndex": selected_index })
     }
 
@@ -262,15 +279,77 @@ impl Library {
         if self.revision == 0 || request.revision != self.revision {
             return Err("The filter library changed. Reopen the share-code import.".into());
         }
-        let candidate = Plan {
+        self.save_local_plan(Plan {
             realm: request.realm,
             league_id: request.league,
             plan_id: String::new(),
             plan_name: request.name,
             base_path: None,
+            saved_base: None,
             plan: request.plan,
+        })
+    }
+
+    fn save_draft(&mut self, mut args: Value) -> Result<Value, String> {
+        let (realm, league_id) = if args.get("index").is_some() {
+            let (source, _) = self.selected(&args)?;
+            (source.realm.clone(), source.league_id.clone())
+        } else {
+            if self.revision == 0 || args["revision"].as_u64() != Some(self.revision) {
+                return Err("The filter library changed. Reopen the new plan draft.".into());
+            }
+            (
+                required_string(&args, "realm", 6)?.to_owned(),
+                required_string(&args, "league", 512)?.to_owned(),
+            )
         };
-        validate_imported_plan(&candidate)?;
+        let candidate = Plan {
+            realm,
+            league_id,
+            plan_id: String::new(),
+            plan_name: required_string(&args, "name", 320)?.to_owned(),
+            base_path: None,
+            saved_base: serde_json::from_value(args["base"].take())
+                .map_err(|_| "Invalid saved base filter.")?,
+            plan: args["plan"].take(),
+        };
+        if candidate.plan["standalone"] == false && candidate.saved_base.is_none() {
+            return Err("Choose a base filter before saving this draft.".into());
+        }
+        self.save_local_plan(candidate)
+    }
+
+    fn update_draft(&mut self, mut args: Value) -> Result<Value, String> {
+        let (source, local) = self.selected(&args)?;
+        if !local {
+            return Err("Only NSH filter plans can be updated.".into());
+        }
+        let mut stored = read_imported_plans(&self.imported_path)?;
+        let offset = stored.checked_index(source)?;
+        let plan = &mut stored.plans[offset];
+        plan.plan = args["plan"].take();
+        if !args["base"].is_null() || plan.plan["standalone"] == true {
+            plan.saved_base = serde_json::from_value(args["base"].take())
+                .map_err(|_| "Invalid saved base filter.")?;
+        }
+        validate_local_plan(plan)?;
+        let changed = &*plan != source;
+        self.commit_local_plans(stored, Some(offset), changed)
+    }
+
+    fn delete_plan(&mut self, args: &Value) -> Result<Value, String> {
+        let (source, local) = self.selected(args)?;
+        if !local {
+            return Err("Only NSH filter plans can be deleted.".into());
+        }
+        let mut stored = read_imported_plans(&self.imported_path)?;
+        let offset = stored.checked_index(source)?;
+        stored.plans.remove(offset);
+        self.commit_local_plans(stored, None, true)
+    }
+
+    fn save_local_plan(&mut self, candidate: Plan) -> Result<Value, String> {
+        validate_local_plan(&candidate)?;
         let mut stored = read_imported_plans(&self.imported_path)?;
         let name_key = candidate.plan_name.to_lowercase();
         let same_name = |plan: &Plan| {
@@ -278,13 +357,19 @@ impl Library {
                 && plan.league_id == candidate.league_id
                 && plan.plan_name.to_lowercase() == name_key
         };
-        let offset = if let Some(index) = stored.plans.iter().position(same_name) {
-            if stored.plans[index].plan != candidate.plan {
+        let (offset, changed) = if let Some(index) = stored.plans.iter().position(same_name) {
+            let existing = &stored.plans[index];
+            // A share code carries the rules but cannot replace the base of an existing plan.
+            let different_base = candidate
+                .saved_base
+                .as_ref()
+                .is_some_and(|base| existing.saved_base.as_ref() != Some(base));
+            if existing.plan != candidate.plan || different_base {
                 return Err(
                     "A plan with this name already exists in this realm and league.".into(),
                 );
             }
-            index
+            (index, false)
         } else {
             if self.plans.iter().any(same_name) {
                 return Err(
@@ -309,17 +394,28 @@ impl Library {
                 plan_id,
                 ..candidate
             });
+            (index, true)
+        };
+        self.commit_local_plans(stored, Some(offset), changed)
+    }
+
+    fn commit_local_plans(
+        &mut self,
+        stored: ImportedPlans,
+        selected_offset: Option<usize>,
+        changed: bool,
+    ) -> Result<Value, String> {
+        if changed {
             let bytes = serde_json::to_vec(&stored).map_err(|error| error.to_string())?;
             if bytes.len() as u64 > MAX_LIBRARY_BYTES {
                 return Err("The NSH filter library exceeds the supported size.".into());
             }
             library::write_atomic(&self.imported_path, &bytes)
                 .map_err(|error| error.to_string())?;
-            index
-        };
+        }
         self.imported = stored.plans;
         self.revision += 1;
-        Ok(self.summary(Some(self.plans.len() + offset)))
+        Ok(self.summary(selected_offset.map(|offset| self.plans.len() + offset)))
     }
 }
 
@@ -340,14 +436,28 @@ struct ImportedPlans {
     plans: Vec<Plan>,
 }
 
-fn validate_imported_plan(plan: &Plan) -> Result<(), String> {
+impl ImportedPlans {
+    fn checked_index(&self, source: &Plan) -> Result<usize, String> {
+        self.plans
+            .iter()
+            .position(|plan| {
+                plan.plan_id == source.plan_id
+                    && plan.realm == source.realm
+                    && plan.league_id == source.league_id
+            })
+            .filter(|&index| &self.plans[index] == source)
+            .ok_or_else(|| "The saved NSH filter changed. Reload the library and try again.".into())
+    }
+}
+
+fn validate_local_plan(plan: &Plan) -> Result<(), String> {
     if !matches!(plan.realm.as_str(), "cn" | "global")
         || plan.league_id.trim().is_empty()
         || plan.league_id.trim() != plan.league_id
         || plan.league_id.encode_utf16().count() > 128
         || plan.league_id.chars().any(char::is_control)
     {
-        return Err("Enter a valid realm and league for the imported plan.".into());
+        return Err("Enter a valid realm and league for the filter plan.".into());
     }
     if plan.plan_name.encode_utf16().count() > 80 {
         return Err("The plan name exceeds 80 characters.".into());
@@ -361,7 +471,18 @@ fn validate_imported_plan(plan: &Plan) -> Result<(), String> {
                 || !plan.get("rules").is_some_and(Value::is_array)
         })
     {
-        return Err("Invalid imported filter plan.".into());
+        return Err("Invalid NSH filter plan.".into());
+    }
+    if let Some(base) = &plan.saved_base {
+        if plan.plan["standalone"] == true
+            || base.name.trim().is_empty()
+            || base.name.chars().any(char::is_control)
+            || base.text.is_empty()
+            || base.text.len() as u64 > MAX_BASE_BYTES
+            || base.text.contains('\0')
+        {
+            return Err("Invalid saved base filter.".into());
+        }
     }
     Ok(())
 }
@@ -379,7 +500,7 @@ fn read_imported_plans(path: &Path) -> Result<ImportedPlans, String> {
         || library.plans.iter().any(|plan| {
             plan.plan_id == "default"
                 || !valid_id(&plan.plan_id)
-                || validate_imported_plan(plan).is_err()
+                || validate_local_plan(plan).is_err()
         })
     {
         return Err("Invalid NSH filter library.".into());
@@ -419,6 +540,7 @@ fn decode_library(raw: &str) -> Result<Vec<Plan>, String> {
         let Ok(mut plan) = serde_json::from_value::<Plan>(row) else {
             continue;
         };
+        plan.saved_base = None;
         if legacy {
             plan.plan_id = "default".into();
             plan.plan_name = "默认方案".into();
@@ -629,9 +751,13 @@ fn read_quote(source: &Path, realm: &str, league: &str) -> Option<Value> {
 }
 
 fn inputs(plan: &Plan, quote: Option<Value>, local: bool) -> Value {
-    let (base, base_error) = match plan.base_path.as_deref().map(read_base).transpose() {
-        Ok(base) => (base, None),
-        Err(error) => (None, Some(error)),
+    let (base, base_error) = if let Some(base) = &plan.saved_base {
+        (Some(base.text.clone()), None)
+    } else {
+        match plan.base_path.as_deref().map(read_base).transpose() {
+            Ok(base) => (base, None),
+            Err(error) => (None, Some(error)),
+        }
     };
     let signature = json!([
         plan.plan,
@@ -832,6 +958,27 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             .map_err(|error| error.to_string())?
             .import_share(request)
     });
+    let draft_state = state.clone();
+    bind(host, COMMANDS[22], move |args| {
+        draft_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .save_draft(args)
+    });
+    let update_state = state.clone();
+    bind(host, COMMANDS[23], move |args| {
+        update_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .update_draft(args)
+    });
+    let delete_state = state.clone();
+    bind(host, COMMANDS[24], move |args| {
+        delete_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .delete_plan(&args)
+    });
     let export_state = state.clone();
     let save_dialog = dialog.clone();
     bind(host, COMMANDS[19], move |args| {
@@ -939,6 +1086,7 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     });
     let list = installer.clone();
     bind(host, COMMANDS[4], move |_| list.list());
+    let commit_library = state.clone();
     let install = installer.clone();
     bind(host, COMMANDS[5], move |args| {
         let (filename, source) = {
@@ -1088,6 +1236,12 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             if !state.active(&source.realm, &args)? {
                 return Ok(Value::Null);
             }
+            // Local plan changes must not interleave between checking a fingerprint and writing the filter.
+            let _library = if source.quote_library.is_some() {
+                Some(commit_library.lock().map_err(|error| error.to_string())?)
+            } else {
+                None
+            };
             let interval_ms = i64::from(state.interval_minutes) * minute_ms;
             let Some(current) = refresh_inputs(&commit_quotes, &source, interval_ms)? else {
                 return Ok(Value::Null);
@@ -1180,6 +1334,174 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deleting_local_plans_rejects_a_stale_selection_and_can_leave_an_empty_library() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 1,
+            plans: decode_library(r#"[{"realm":"cn","leagueId":"Fixture"}]"#).unwrap(),
+            imported: Vec::new(),
+        };
+        for league in ["Fixture", "Another season"] {
+            library
+                .import_share(ShareImport {
+                    revision: library.revision,
+                    realm: "cn".into(),
+                    league: league.into(),
+                    name: "NSH plan".into(),
+                    plan: json!({"standalone": true, "excluded": [], "rules": []}),
+                })
+                .unwrap();
+        }
+        let mut request = json!({"index": 0, "realm": "cn", "revision": library.revision});
+        assert!(library.delete_plan(&request).is_err());
+        request["index"] = json!(1);
+        let after = library.delete_plan(&request).unwrap();
+        assert!(after["selectedIndex"].is_null());
+        let bytes = fs::read(&library.imported_path).unwrap();
+        assert_eq!(library.imported.len(), 1);
+        assert_eq!(library.imported[0].league_id, "Another season");
+        assert!(library.delete_plan(&request).is_err());
+        assert_eq!(fs::read(&library.imported_path).unwrap(), bytes);
+
+        request["revision"] = after["revision"].clone();
+        library.delete_plan(&request).unwrap();
+        let reopened = read_imported_plans(&library.imported_path).unwrap();
+        assert_eq!(reopened.schema_version, 1);
+        assert!(reopened.plans.is_empty());
+        assert_eq!(library.plans.len(), 1);
+    }
+
+    #[test]
+    fn updating_an_imported_plan_keeps_its_scope_and_checks_the_current_library() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 1,
+            plans: decode_library(r#"[{"realm":"cn","leagueId":"Fixture"}]"#).unwrap(),
+            imported: Vec::new(),
+        };
+        let initial = json!({"standalone": false, "excluded": [], "rules": []});
+        let saved = library
+            .import_share(ShareImport {
+                revision: 1,
+                realm: "cn".into(),
+                league: "Fixture".into(),
+                name: "Local plan".into(),
+                plan: initial.clone(),
+            })
+            .unwrap();
+        let plan_id = library.imported[0].plan_id.clone();
+        let mut request =
+            json!({"index": 0, "realm": "cn", "revision": saved["revision"], "plan": initial});
+        assert!(library.update_draft(request.clone()).is_err());
+        request["index"] = saved["selectedIndex"].clone();
+        request["plan"]["excluded"] = json!(["Currency:wisdom"]);
+        let updated = library.update_draft(request.clone()).unwrap();
+        assert!(library.update_draft(request.clone()).is_err());
+
+        let mut stored = read_imported_plans(&library.imported_path).unwrap();
+        let plan = &mut stored.plans[0];
+        assert_eq!(stored.schema_version, 1);
+        assert_eq!(plan.plan_id, plan_id);
+        assert_eq!(plan.plan_name, "Local plan");
+        assert_eq!(plan.realm, "cn");
+        assert_eq!(plan.league_id, "Fixture");
+        assert_eq!(plan.plan["excluded"], json!(["Currency:wisdom"]));
+        assert!(plan.saved_base.is_none());
+
+        request["revision"] = updated["revision"].clone();
+        plan.plan["excluded"] = json!(["Currency:chaos"]);
+        let changed_on_disk = serde_json::to_vec(&stored).unwrap();
+        library::write_atomic(&library.imported_path, &changed_on_disk).unwrap();
+        assert!(library.update_draft(request).is_err());
+        assert_eq!(fs::read(&library.imported_path).unwrap(), changed_on_disk);
+        assert!(!library.source.exists());
+    }
+
+    #[test]
+    fn a_new_draft_checks_the_library_revision_and_requires_its_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 0,
+            plans: Vec::new(),
+            imported: Vec::new(),
+        };
+        let mut request = json!({
+            "revision": 0, "realm": "cn", "league": "Fixture", "name": "First plan",
+            "plan": {"standalone": false, "excluded": [], "rules": []},
+            "base": {"name": "base.filter", "text": "Show\n"},
+        });
+        assert!(library.save_draft(request.clone()).is_err());
+        library.revision = 1;
+        assert!(library.save_draft(request.clone()).is_err());
+        request["revision"] = json!(1);
+        let mut missing_base = request.clone();
+        missing_base["base"] = Value::Null;
+        assert!(library.save_draft(missing_base).is_err());
+        assert!(!library.imported_path.exists());
+
+        let saved = library.save_draft(request).unwrap();
+        assert_eq!(saved["selectedIndex"], 0);
+        let reopened = read_imported_plans(&library.imported_path).unwrap();
+        assert_eq!(reopened.plans.len(), 1);
+        assert_eq!(reopened.plans[0].realm, "cn");
+        assert_eq!(reopened.plans[0].league_id, "Fixture");
+        assert_eq!(
+            reopened.plans[0].saved_base.as_ref().unwrap().text,
+            "Show\n"
+        );
+        assert!(!library.source.exists());
+    }
+
+    #[test]
+    fn saving_a_draft_checks_its_selection_and_does_not_replace_a_saved_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 1,
+            plans: decode_library(r#"[{"realm":"global","leagueId":"Fixture"}]"#).unwrap(),
+            imported: Vec::new(),
+        };
+        let mut request = json!({
+            "index": 0, "revision": 1, "realm": "cn", "name": "Snapshot",
+            "plan": {"standalone": false, "excluded": [], "rules": []},
+            "base": {"name": "original.filter", "text": "Show\n"},
+        });
+        assert!(library.save_draft(request.clone()).is_err());
+        assert!(!library.imported_path.exists());
+
+        request["realm"] = json!("global");
+        let saved = library.save_draft(request.clone()).unwrap();
+        assert_eq!(saved["selectedIndex"], 1);
+        let original = fs::read(&library.imported_path).unwrap();
+        assert!(library.save_draft(request.clone()).is_err());
+
+        request["revision"] = saved["revision"].clone();
+        let retried = library.save_draft(request.clone()).unwrap();
+        assert_eq!(retried["selectedIndex"], 1);
+        request["revision"] = retried["revision"].clone();
+        request["base"]["text"] = json!("Hide\n");
+        assert!(library.save_draft(request).is_err());
+        let reimported = library
+            .import_share(ShareImport {
+                revision: library.revision,
+                realm: "global".into(),
+                league: "Fixture".into(),
+                name: "Snapshot".into(),
+                plan: json!({"standalone": false, "excluded": [], "rules": []}),
+            })
+            .unwrap();
+        assert_eq!(reimported["selectedIndex"], 1);
+        assert_eq!(fs::read(&library.imported_path).unwrap(), original);
+    }
 
     #[test]
     fn realm_pause_survives_restart_and_invalidates_in_flight_revisions() {

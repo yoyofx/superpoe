@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm'
 
 const source = name => readFileSync(new URL('./src/' + name, import.meta.url), 'utf8').trim()
 const favorites = source('market_favorites.js')
+const snapshot = source('market_listing_snapshot.js')
 const references = source('market_listing_refs.js')
 const requester = source('market_request.js')
 const card = dataset => ({ dataset, getClientRects: () => [1] })
@@ -29,7 +30,7 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
   }
   const document = { querySelectorAll: () => cards }
   async function evaluate(args) {
-    const expression = favorites + '(' + JSON.stringify(args) + ', ' + requester + '(' + JSON.stringify(input.origin) + '), ' + references + '())'
+    const expression = favorites + '(' + JSON.stringify(args) + ', ' + requester + '(' + JSON.stringify(input.origin) + '), ' + references + '(), ' + snapshot + ')'
     return JSON.parse(JSON.stringify(await runInNewContext(expression, { location, document, fetch, URL, URLSearchParams, AbortSignal, TextDecoder })))
   }
   assert.deepEqual(await evaluate(input), [{ position: 1, realm, queryId: 'query-id', listingId: 'listing-id' }])

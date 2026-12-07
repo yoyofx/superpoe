@@ -7,10 +7,11 @@ import { getImportedCalculationMode } from '@/engine/calculationConfig'
 import { parseSkillsXml } from '@/engine/skills'
 import { translateCalculationText } from '@/i18n/calculationTranslations'
 import { getLocalizedSkillDpsName, getLocalizedSkillName, loadSkillCatalog, resolveSkillCatalogEntry, resolveSkillCatalogName, type SkillCatalog } from '@/engine/skillCatalog'
-import { ANALYSIS_DIMENSIONS, ATTRIBUTE_PROBE_CATALOG, METRIC_DEFINITIONS, PROBE_CATALOG_VERSION, getAnalysisSkillScope, getPowerStatValue, type AnalysisDimension, type AnalysisText, type MetricDefinition, type ProbeMetricDelta, type ProbeSeriesResult } from '@/engine/attributeAnalysis'
+import { ANALYSIS_DIMENSIONS, METRIC_DEFINITIONS, PROBE_CATALOG_VERSION, firstProbeDelta as firstDelta, getAnalysisSkillScope, getInvestmentProbes, getPowerStatValue, rankInvestmentSeries as usefulSeries, type AnalysisDimension, type AnalysisText, type MetricDefinition, type ProbeSeriesResult } from '@/engine/attributeAnalysis'
 import { calculateAnalysisResult, calculateAnalysisScopeDetail, runInvestmentProbeBatch, type AnalysisSkillDetail } from '@/engine/investmentAnalysisService'
 import type { CalcResult } from '@/types/calc'
-import { DamageStructureReport, buildDamageStructureReportData } from '@/components/DamageStructureReport'
+import { DamageStructureReport } from '@/components/DamageStructureReport'
+import { buildDamageStructureReportData } from '@/engine/damageStructure'
 
 export type AnalysisPage = 'structure' | 'investment'
 
@@ -37,10 +38,6 @@ function signedMetric(value: number | null, metric: MetricDefinition, language: 
   return `${value >= 0 ? '+' : ''}${formatMetric(value, metric, language)}`
 }
 
-function firstDelta(series: ProbeSeriesResult): ProbeMetricDelta | null {
-  return series.points[0]?.metrics[series.probe.primaryMetric] || null
-}
-
 function probePointLabel(probe: ProbeSeriesResult['probe'], point: number, language: Parameters<typeof uiText>[0]): string {
   return probe.pointUnit === 'level'
     ? `+${point}${uiText(language, ' level', '级', '級', ' 레벨')}`
@@ -57,12 +54,6 @@ function probeSamplingLabel(series: ProbeSeriesResult, language: Parameters<type
   if (series.sampling?.mode !== 'amplified' || !series.sampling.samplePoint) return ''
   const sample = probePointLabel(series.probe, series.sampling.samplePoint, language)
   return uiText(language, `estimated from ${sample}`, `由 ${sample} 放大复算后折算`, `由 ${sample} 放大複算後折算`, `${sample} 확대 계산 후 환산`)
-}
-
-function usefulSeries(series: ProbeSeriesResult[]): ProbeSeriesResult[] {
-  return series
-    .filter((entry) => firstDelta(entry)?.absoluteDelta != null)
-    .sort((left, right) => (firstDelta(right)?.relativeDelta ?? -Infinity) - (firstDelta(left)?.relativeDelta ?? -Infinity))
 }
 
 function probeScopeText(scope: 'shared' | 'attack' | 'spell', language: Parameters<typeof uiText>[0]): string {
@@ -222,10 +213,7 @@ export function AttributeAnalysisPage({ page = 'structure', onPageChange, onOpen
   const profile = profiles.find((entry) => entry.id === activeProfileId) || profiles[0]
   const overrides = profile?.values || {}
   const calcMode = useMemo(() => getImportedCalculationMode(xml), [xml])
-  const analysisProbes = useMemo(() => ATTRIBUTE_PROBE_CATALOG.map((probe) => {
-    if (probe.primaryDimension !== 'attack' || hasFullDpsSelection) return probe
-    return { ...probe, primaryMetric: 'AllDPS', affectedMetrics: probe.affectedMetrics.map((key) => key === 'FullDPS' ? 'AllDPS' : key) }
-  }), [hasFullDpsSelection])
+  const analysisProbes = useMemo(() => getInvestmentProbes(hasFullDpsSelection), [hasFullDpsSelection])
   const seriesByDimension = useMemo(() => {
     const map = new Map<AnalysisDimension, ProbeSeriesResult[]>(ANALYSIS_DIMENSIONS.map((entry) => [entry.id, []]))
     for (const entry of series) map.get(entry.probe.primaryDimension)?.push(entry)

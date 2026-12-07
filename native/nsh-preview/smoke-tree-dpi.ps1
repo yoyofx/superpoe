@@ -95,9 +95,12 @@ public static class TreeDpiSmoke {
     }
     public static void TestInput(IntPtr renderer, int command, bool center) {
         var rect = Client(renderer);
+        TestInput(renderer, command, center ? rect.Width / 2 : 1, center ? rect.Height / 2 : 1);
+    }
+    public static void TestInput(IntPtr renderer, int command, int x, int y) {
         var surface = Surface(renderer);
         if (surface == IntPtr.Zero) throw new Exception("Could not find the NSH WebView2 host window");
-        Mouse(surface, 0x8053, command, center ? Coordinates(rect.Width / 2, rect.Height / 2) : Coordinates(1, 1));
+        Mouse(surface, 0x8053, command, Coordinates(x, y));
     }
     public static Point CursorPosition() {
         var previous = PerMonitor();
@@ -122,6 +125,49 @@ public static class TreeDpiSmoke {
             Y = AbsoluteCoordinate(point.Y, GetSystemMetrics(77), GetSystemMetrics(79)),
             Flags = AbsoluteVirtualDesktopMove,
         } };
+    }
+    public static void ClickPoint(IntPtr hwnd, int x, int y) {
+        var previous = PerMonitor();
+        try {
+            var point = new Point { X = x, Y = y };
+            var hit = WindowFromPoint(point);
+            if (hit != hwnd && !IsChild(hwnd, hit))
+                throw new InvalidOperationException("The preview is obstructed at the test point");
+            var input = new[] { MoveEvent(point), MouseEvent(0x0002), MouseEvent(0x0004) };
+            if (SendInput((uint)input.Length, input, Marshal.SizeOf(typeof(Input))) != input.Length)
+                throw new Win32Exception();
+        } finally { SetThreadDpiAwarenessContext(previous); }
+    }
+    public static void WheelPoint(IntPtr hwnd, int x, int y, int delta) {
+        var previous = PerMonitor();
+        try {
+            var point = new Point { X = x, Y = y };
+            var hit = WindowFromPoint(point);
+            if (hit != hwnd && !IsChild(hwnd, hit))
+                throw new InvalidOperationException("The preview is obstructed at the wheel point");
+            SendMouse(MoveEvent(point), MouseEvent(0x0800, unchecked((uint)delta)));
+        } finally { SetThreadDpiAwarenessContext(previous); }
+    }
+    static void SendMouse(params Input[] input) {
+        if (SendInput((uint)input.Length, input, Marshal.SizeOf(typeof(Input))) != input.Length)
+            throw new Win32Exception();
+    }
+    public static void DragPoint(IntPtr hwnd, int x, int y, int endX, int endY) {
+        var previous = PerMonitor();
+        try {
+            var start = new Point { X = x, Y = y };
+            var hit = WindowFromPoint(start);
+            if (hit != hwnd && !IsChild(hwnd, hit))
+                throw new InvalidOperationException("The preview is obstructed at the drag point");
+            SendMouse(MoveEvent(start), MouseEvent(0x0002));
+            try {
+                for (var step = 1; step <= 8; step++) {
+                    System.Threading.Thread.Sleep(35);
+                    SendMouse(MoveEvent(new Point { X = x + (endX - x) * step / 8, Y = y + (endY - y) * step / 8 }));
+                }
+                System.Threading.Thread.Sleep(70);
+            } finally { SendMouse(MouseEvent(0x0004)); }
+        } finally { SetThreadDpiAwarenessContext(previous); }
     }
     public static void ClickToActivate(IntPtr main, IntPtr renderer) {
         DesktopInput(main, renderer, 2, true, true);
@@ -158,14 +204,14 @@ public static class TreeDpiSmoke {
 }
 '@
 
-function Tree-DiagnosticLines($Tag) {
-    Get-Content (Join-Path $tmp 'tree-dpi.log') | Where-Object {
+function Tree-DiagnosticLines($Tag, $Log = 'tree-dpi.log') {
+    Get-Content (Join-Path $tmp $Log) | Where-Object {
         $_.StartsWith("NSH tree $Tag ") -and $_.EndsWith('}')
     }
 }
 
-function Last-TreeDiagnostic($Tag) {
-    $line = Tree-DiagnosticLines $Tag | Select-Object -Last 1
+function Last-TreeDiagnostic($Tag, $Log = 'tree-dpi.log') {
+    $line = Tree-DiagnosticLines $Tag $Log | Select-Object -Last 1
     if ($line) { return $line.Substring("NSH tree $Tag ".Length) | ConvertFrom-Json }
 }
 
