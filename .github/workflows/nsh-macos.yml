@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   package:
-    name: Build arm64 NSH preview and replay weighted details
+    name: Verify arm64 NSH native damage report PNG
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
@@ -59,30 +59,20 @@ jobs:
 
       - run: npm ci
 
-      - name: Build current arm64 NSH preview
+      - name: Verify native damage report PNG without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
+          SUPERPOE_DAMAGE_REPORT_EVIDENCE: ${{ runner.temp }}/nsh-macos-damage-report
         run: |
-          cargo +stable build --release --locked --target aarch64-apple-darwin \
-            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml
-          binary=native/nsh-preview/target/aarch64-apple-darwin/release/superpoe-nsh-preview
-          test "$(xcrun lipo -archs "$binary")" = arm64
-          file "$binary"
-          shasum -a 256 "$binary" | cut -d ' ' -f 1 > "$RUNNER_TEMP/nsh-macos-find-better-binary-sha256.txt"
-
-      - name: Replay weighted listing details and page isolation without AppKit windows
-        env:
-          MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_FIND_BETTER_DETAILS_EVIDENCE: ${{ runner.temp }}/nsh-macos-find-better-details-verification.json
-        run: |
+          mkdir "$SUPERPOE_DAMAGE_REPORT_EVIDENCE"
+          node --import tsx native/nsh-preview/smoke-damage-report.mjs "$SUPERPOE_DAMAGE_REPORT_EVIDENCE"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact find_better::detail_replay_test::replays_weighted_details_and_isolates_candidate_pages_in_both_realms --nocapture
+            -- --exact report_image::tests::exports_damage_fixture_without_windows --ignored --nocapture
+          swift native/nsh-preview/smoke-damage-report.swift "$SUPERPOE_DAMAGE_REPORT_EVIDENCE"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-find-better-details-verification
-          path: |
-            ${{ runner.temp }}/nsh-macos-find-better-details-verification.json
-            ${{ runner.temp }}/nsh-macos-find-better-binary-sha256.txt
+          name: superpoe-nsh-preview-macos-damage-report-verification
+          path: ${{ runner.temp }}/nsh-macos-damage-report/
           if-no-files-found: error

@@ -68,7 +68,6 @@ mod price_check;
 #[cfg(all(windows, feature = "market"))]
 mod price_hotkey;
 mod reference_sites;
-#[cfg(windows)]
 mod report_image;
 mod sidecar;
 mod story_guide;
@@ -315,7 +314,6 @@ fn build_host(
     never_sink::register(&host, &profile.root, never_sink_fixture);
     #[cfg(feature = "tree")]
     let planner_dialog = export_dialog.clone();
-    #[cfg(windows)]
     let report_dialog = import_dialog.clone();
     let story_location = story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
     campaign_history::register(&host, &profile.root, import_dialog.clone());
@@ -471,34 +469,13 @@ fn build_host(
         library::write_atomic(&path, content.as_bytes()).map_err(|error| error.to_string())?;
         Ok(Value::Bool(true))
     });
-    #[cfg(windows)]
-    bind(&host, "report.image", move |mut args| {
-        let copy = args["copy"]
-            .as_bool()
-            .ok_or("Invalid report image action")?;
-        let report = serde_json::from_value(args["report"].take())
-            .map_err(|error| format!("Invalid report: {error}"))?;
-        let image = report_image::ReportImage::render(report)?;
-        if copy {
-            image.copy()?;
-        } else {
-            let name = required_string(&args, "name", 350)?;
-            let _lock = report_dialog.lock().map_err(|error| error.to_string())?;
-            let Some(path) = rfd::FileDialog::new()
+    bind(&host, "report.image", move |args| {
+        report_image::export(args, &report_dialog, |name| {
+            rfd::FileDialog::new()
                 .add_filter("PNG image", &["png"])
                 .set_file_name(name)
                 .save_file()
-            else {
-                return Ok(Value::Bool(false));
-            };
-            let path = if path.extension().is_none() {
-                path.with_extension("png")
-            } else {
-                path
-            };
-            library::write_atomic(&path, &image.png()?).map_err(|error| error.to_string())?;
-        }
-        Ok(Value::Bool(true))
+        })
     });
     bind(&host, "build.calculate", move |args| {
         let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
@@ -804,7 +781,6 @@ fn build_host(
             .host
             .extend(["market.alertVolume".into(), "market.setAlertVolume".into()]);
     }
-    #[cfg(windows)]
     capabilities.host.push("report.image".into());
     capabilities
         .host
