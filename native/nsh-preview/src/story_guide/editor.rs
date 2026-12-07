@@ -1,4 +1,3 @@
-use super::image_edit::NewMap;
 #[cfg(test)]
 use super::image_edit::{
     GuideImageAddition, GuideImageCaptionEdit, GuideImageDeletion, GuideImageReplacement,
@@ -6,10 +5,10 @@ use super::image_edit::{
     delete_guide_image, delete_story_map, edit_guide_image_caption, edit_map_image,
     edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
-use super::side_node_edit::NewStoryNode;
 use super::*;
 #[cfg(test)]
 use super::{
+    chapter_list_edit::{ChapterAddition, add_story_chapter},
     export::{check_export_destination, export_library},
     node_area_edit::edit_node_area_id,
     node_map_edit::edit_node_map,
@@ -20,7 +19,7 @@ use super::{
         NodeDeletion, RouteMembership, RouteNodeEdit, RouteOrderEdit, SideSuccessorEdit,
         delete_story_node, edit_route_membership, edit_route_order, edit_side_successor,
     },
-    side_node_edit::{SideNodeAddition, SideNodeCopy, add_side_node, copy_side_node},
+    side_node_edit::{NewStoryNode, SideNodeAddition, SideNodeCopy, add_side_node, copy_side_node},
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
     title_edit::{ChapterTitleEdit, MapTitleEdit, edit_chapter_title, edit_map_title},
@@ -33,79 +32,6 @@ use serde_json::value::RawValue;
 use std::collections::BTreeMap;
 #[cfg(test)]
 use std::fs::File;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ChapterAddition {
-    revision: String,
-    source_chapter_id: String,
-    title: String,
-    map_title: String,
-    node_title: String,
-}
-
-fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Chapter), String> {
-    if [&edit.title, &edit.map_title, &edit.node_title]
-        .iter()
-        .any(|title| title.trim().is_empty())
-    {
-        return Err("The chapter, its initial map, and its starting node need titles.".into());
-    }
-    let story = validated_revision(&text, &edit.revision)?;
-    let source_map = story
-        .chapters
-        .iter()
-        .find(|chapter| chapter.id == edit.source_chapter_id)
-        .and_then(|chapter| chapter.maps.first())
-        .ok_or("Initial map source not found")?;
-    let existing: HashSet<_> = story
-        .chapters
-        .iter()
-        .map(|chapter| chapter.id.as_str())
-        .collect();
-    let id = (1..=existing.len() + 1)
-        .map(|number| format!("chapter_{number}"))
-        .find(|candidate| !existing.contains(candidate.as_str()))
-        .ok_or("Could not allocate a chapter ID")?;
-
-    #[derive(Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct NewChapter<'a> {
-        id: &'a str,
-        title: &'a str,
-        flow_order: [&'a str; 1],
-        maps: [NewMap<'a>; 1],
-        nodes: [NewStoryNode; 1],
-    }
-    let value = serde_json::to_string(&NewChapter {
-        id: &id,
-        title: &edit.title,
-        flow_order: ["node_1"],
-        maps: [NewMap {
-            id: "map_1",
-            title: &edit.map_title,
-            image: &source_map.image,
-        }],
-        nodes: [NewStoryNode {
-            id: "node_1".into(),
-            map_id: "map_1".into(),
-            title: edit.node_title.clone(),
-            description: String::new(),
-            x: 50.0,
-            y: 50.0,
-            next: (),
-        }],
-    })
-    .map_err(|error| error.to_string())?;
-    drop(story);
-    let added: Chapter = serde_json::from_str(&value).map_err(|error| error.to_string())?;
-    added.validate()?;
-    let chapters = raw_chapters(&text)?;
-    let last = chapters.last().ok_or("Story library has no chapters")?;
-    let end = token_range(&text, last).end;
-    let updated = patch_story_text(text, vec![(end..end, format!(",{value}"))])?;
-    Ok((updated, added))
-}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -140,26 +66,6 @@ pub fn register(
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
     let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog);
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let add_chapter_writer = writer.clone();
-    bind(host, "storyGuide.addChapter", move |args| {
-        let edit: ChapterAddition =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        let mut added = None;
-        let version = persist_edit(
-            &target,
-            &fallback,
-            &add_chapter_writer,
-            &edit.revision,
-            |text| {
-                let (updated, chapter) = add_story_chapter(text, &edit)?;
-                added = Some(chapter);
-                Ok(Some(updated))
-            },
-        )?;
-        Ok(json!({"revision": version, "chapter": added}))
-    });
     let target = path.clone();
     let fallback = bundled.clone();
     let delete_chapter_writer = writer.clone();

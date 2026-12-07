@@ -16,6 +16,9 @@ mod area_test;
 #[cfg(test)]
 mod badge_test;
 #[cfg(test)]
+mod chapter_add_test;
+mod chapter_list_edit;
+#[cfg(test)]
 mod chapter_title_test;
 #[cfg(test)]
 mod cover_test;
@@ -807,6 +810,7 @@ pub const SIDE_NODE_ADD_COMMAND: &str = "storyGuide.addSideNode";
 pub const SIDE_NODE_COPY_COMMAND: &str = "storyGuide.copySideNode";
 pub const SIDE_NODE_DELETE_COMMAND: &str = "storyGuide.deleteSideNode";
 pub const MAIN_NODE_DELETE_COMMAND: &str = "storyGuide.deleteMainRouteNode";
+pub const CHAPTER_ADD_COMMAND: &str = "storyGuide.addChapter";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -885,6 +889,12 @@ fn register_library_commands(
         writer.clone(),
     );
     title_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    chapter_list_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

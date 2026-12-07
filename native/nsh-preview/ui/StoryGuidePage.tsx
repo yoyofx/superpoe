@@ -1773,10 +1773,8 @@ export function StoryGuidePage(props: {
       <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}>
         <View style={{ flexBasis: 176, flexShrink: 1, minWidth: 104, gap: 6 }}>
           <Caption value={t('Chapters', '章节', '章節', '장')} />
-          <If when={__SUPERPOE_NSH_WINDOWS__}>
-            <Action label={t('Add chapter…', '新增章节…', '新增章節…', '장 추가…')}
-              disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
-          </If>
+          <Action label={t('Add chapter…', '新增章节…', '新增章節…', '장 추가…')}
+            disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
           <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
             disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterRename} />
           <If when={__SUPERPOE_NSH_WINDOWS__}>

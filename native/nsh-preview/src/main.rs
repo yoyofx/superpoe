@@ -557,6 +557,7 @@ fn build_host(
         story_guide::SIDE_NODE_COPY_COMMAND.into(),
         story_guide::SIDE_NODE_DELETE_COMMAND.into(),
         story_guide::MAIN_NODE_DELETE_COMMAND.into(),
+        story_guide::CHAPTER_ADD_COMMAND.into(),
     ]);
     capabilities
         .host
