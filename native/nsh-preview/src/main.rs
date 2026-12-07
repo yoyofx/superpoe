@@ -53,7 +53,7 @@ mod market_macos;
 mod market_realm;
 #[cfg(feature = "market")]
 mod market_search;
-#[cfg(all(windows, feature = "market"))]
+#[cfg(feature = "market")]
 mod market_sound;
 #[cfg(feature = "market")]
 mod market_visit;
@@ -780,10 +780,14 @@ fn build_host(
             })
         });
         capabilities.host.push("price.readClipboard".into());
-        capabilities.host.push("market.opportunitiesAllowed".into());
-        capabilities
-            .host
-            .extend(["market.alertVolume".into(), "market.setAlertVolume".into()]);
+    }
+    #[cfg(feature = "market")]
+    {
+        capabilities.host.extend([
+            "market.opportunitiesAllowed".into(),
+            "market.alertVolume".into(),
+            "market.setAlertVolume".into(),
+        ]);
     }
     capabilities.host.push("report.image".into());
     capabilities
@@ -1085,10 +1089,11 @@ fn main() -> std::process::ExitCode {
             std::rc::Rc::new(move |context| Box::new(tree_macos::Pane::new(context, &resources))),
         );
     }
+    #[cfg(feature = "market")]
+    market_sound::bind_settings(&options.host, data.join("market-live-sound.v1.json"));
     #[cfg(all(windows, feature = "market"))]
     {
         use market_webview::{Environment, Pane, Realm};
-        market_sound::bind_settings(&options.host, data.join("market-live-sound.v1.json"));
         options
             .host
             .handle("market.opportunitiesAllowed", move |call| {
@@ -1119,6 +1124,8 @@ fn main() -> std::process::ExitCode {
             );
         }
     }
+    #[cfg(all(target_os = "macos", feature = "market"))]
+    market_macos::bind_opportunities(&options.host);
     #[cfg(all(target_os = "macos", feature = "market"))]
     let price_check = Arc::new(price_check::PriceCheck::new(repo, runtime));
     #[cfg(all(target_os = "macos", feature = "market"))]

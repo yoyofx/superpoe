@@ -3,8 +3,11 @@
 
 mod favorites;
 mod live;
+mod opportunities;
 mod price;
 mod search;
+
+pub use opportunities::bind_opportunities;
 
 use crate::{
     live_targets::LiveTargetStore,

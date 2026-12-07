@@ -9,8 +9,9 @@ use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use flate2::read::GzDecoder;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, HashMap, HashSet, btree_map::Entry},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     io::Read,
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -295,9 +296,9 @@ fn search_card_order_ids<'a>(
         .ok_or_else(|| format!("Invalid {key} for the saved search order."))
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SearchFileV3 {
+pub struct SearchFileV3 {
     schema_version: u8,
     realm: Realm,
     searches: Vec<SavedSearch>,
@@ -309,6 +310,18 @@ struct LocalSearches {
     searches: Vec<SavedSearch>,
     grouping: SearchGrouping,
     uses_folder_schema: bool,
+    stored_in_profile: bool,
+}
+
+impl LocalSearches {
+    fn into_folder_file(self, realm: Realm) -> SearchFileV3 {
+        SearchFileV3 {
+            schema_version: 3,
+            realm,
+            searches: self.searches,
+            grouping: self.grouping,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -437,12 +450,23 @@ pub fn search_label(body: &Value) -> String {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ElectronSearch {
+    #[serde(flatten)]
+    reference: ElectronSearchReference,
+    validity: String,
+    #[serde(default)]
+    folder_id: Value,
+    #[serde(default)]
+    sort_order: Value,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ElectronSearchReference {
     realm: Realm,
     league_id: String,
     search_code: String,
     canonical_url: String,
     capture_source: String,
-    validity: String,
     query_snapshot: ElectronQuerySnapshot,
 }
 
@@ -454,17 +478,16 @@ struct ElectronQuerySnapshot {
     captured_at: String,
 }
 
-impl ElectronSearch {
-    fn into_snapshot(self) -> Option<(Realm, chrono::DateTime<chrono::FixedOffset>, SavedSearch)> {
+impl ElectronSearchReference {
+    /// Check the source and capture metadata. Callers validate the request body for their workflow.
+    pub(crate) fn into_snapshot(
+        self,
+    ) -> Option<(Realm, chrono::DateTime<chrono::FixedOffset>, SavedSearch)> {
         if !matches!(
             self.capture_source.as_str(),
             "official-page" | "superpoe-query"
         ) || self.query_snapshot.source != self.capture_source
             || self.query_snapshot.body.is_null()
-            || !matches!(
-                self.validity.as_str(),
-                "valid" | "unknown" | "needs-refresh"
-            )
             || self.canonical_url.len() > 16_384
         {
             return None;
@@ -482,44 +505,181 @@ impl ElectronSearch {
             id,
             search_code: None,
             body: self.query_snapshot.body,
-        }
-        .validated(self.realm)
-        .ok()?;
+        };
         Some((self.realm, captured_at, search))
     }
 }
 
-pub fn prepare_electron_searches(entries: Vec<Value>) -> Result<(ImportedSearches, usize), String> {
-    if entries.len() > 5_000 {
-        return Err("The Electron search backup exceeds the supported size".into());
-    }
-    let count = entries.len();
-    let mut latest = BTreeMap::new();
-    for entry in entries {
-        let Some((realm, captured_at, search)) = serde_json::from_value::<ElectronSearch>(entry)
-            .ok()
-            .and_then(ElectronSearch::into_snapshot)
-        else {
-            continue;
-        };
-        match latest.entry(realm) {
-            Entry::Vacant(slot) => {
-                slot.insert((captured_at, search));
-            }
-            Entry::Occupied(mut slot) if captured_at > slot.get().0 => {
-                slot.insert((captured_at, search));
-            }
-            _ => {}
+struct ElectronSearchEntry {
+    search: SavedSearch,
+    folder_id: Option<String>,
+    captured_at: chrono::DateTime<chrono::FixedOffset>,
+    sort_order: u64,
+}
+
+impl ElectronSearch {
+    fn into_entry(self) -> Option<(Realm, ElectronSearchEntry)> {
+        if !matches!(
+            self.validity.as_str(),
+            "valid" | "unknown" | "needs-refresh"
+        ) {
+            return None;
         }
+        let (realm, captured_at, search) = self.reference.into_snapshot()?;
+        Some((
+            realm,
+            ElectronSearchEntry {
+                search: search.validated(realm).ok()?,
+                folder_id: self
+                    .folder_id
+                    .as_str()
+                    .filter(|id| valid_id(id, 160))
+                    .map(str::to_owned),
+                captured_at,
+                sort_order: self.sort_order.as_u64().unwrap_or(u64::MAX),
+            },
+        ))
     }
-    let skipped = count - latest.len();
-    Ok((
-        latest
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ElectronSearchFolder {
+    id: String,
+    name: String,
+    parent_id: Option<String>,
+    #[serde(default)]
+    sort_order: Value,
+}
+
+#[derive(Default)]
+pub struct ElectronSearchRestore {
+    collections: BTreeMap<Realm, Vec<ElectronSearchEntry>>,
+    folders: Vec<ElectronSearchFolder>,
+    input_searches: usize,
+    input_folders: usize,
+}
+
+#[derive(Default)]
+pub struct ElectronSearchMerge {
+    pub added: usize,
+    pub kept: usize,
+    pub skipped: usize,
+    pub added_folders: usize,
+    pub skipped_folders: usize,
+}
+
+impl ElectronSearchRestore {
+    pub fn prepare(entries: Vec<Value>, folders: Vec<Value>) -> Result<Self, String> {
+        if entries.len() > 5_000 || folders.len() > 1_000 {
+            return Err("The Electron search backup exceeds the supported size".into());
+        }
+        let mut source = Self {
+            input_searches: entries.len(),
+            input_folders: folders.len(),
+            ..Self::default()
+        };
+        for (realm, entry) in entries.into_iter().filter_map(|entry| {
+            serde_json::from_value::<ElectronSearch>(entry)
+                .ok()?
+                .into_entry()
+        }) {
+            source.collections.entry(realm).or_default().push(entry);
+        }
+        for entries in source.collections.values_mut() {
+            // Keep the newest valid capture of each search, then restore the Electron card order.
+            entries.sort_by_key(|entry| std::cmp::Reverse(entry.captured_at));
+            let mut unique: Vec<ElectronSearchEntry> = Vec::new();
+            for entry in std::mem::take(entries) {
+                if !unique
+                    .iter()
+                    .any(|prior| same_search(&prior.search, &entry.search))
+                {
+                    if unique.len() == MAX_REALM_SEARCHES {
+                        return Err(
+                            "The saved marketplace search collection exceeds the realm limit"
+                                .into(),
+                        );
+                    }
+                    unique.push(entry);
+                }
+            }
+            unique.sort_by_key(|entry| entry.sort_order);
+            *entries = unique;
+        }
+        let mut seen = HashSet::new();
+        source.folders = folders
             .into_iter()
-            .map(|(realm, (_, search))| (realm, search))
-            .collect(),
-        skipped,
-    ))
+            .filter(|folder| folder["collectionRoot"].is_null())
+            .filter_map(|folder| serde_json::from_value::<ElectronSearchFolder>(folder).ok())
+            .filter(|folder| {
+                valid_id(&folder.id, 160)
+                    && valid_folder_name(&folder.name)
+                    && folder
+                        .parent_id
+                        .as_deref()
+                        .is_none_or(|id| valid_id(id, 160))
+                    && seen.insert(folder.id.clone())
+            })
+            .collect();
+        source
+            .folders
+            .sort_by_key(|folder| folder.sort_order.as_u64().unwrap_or(u64::MAX));
+        Ok(source)
+    }
+
+    fn merge_folders(
+        &self,
+        grouping: &mut SearchGrouping,
+    ) -> Result<HashMap<&str, String>, String> {
+        let mut children = HashMap::<Option<&str>, Vec<&ElectronSearchFolder>>::new();
+        for folder in &self.folders {
+            children
+                .entry(folder.parent_id.as_deref())
+                .or_default()
+                .push(folder);
+        }
+        let mut destinations = HashMap::new();
+        let mut parents = VecDeque::from([(None, None)]);
+        while let Some((source_parent, parent_id)) = parents.pop_front() {
+            // Walking from the root leaves cyclic or missing parent branches unfiled.
+            for folder in children.remove(&source_parent).unwrap_or_default() {
+                let hash = format!(
+                    "{:x}",
+                    Sha256::digest(format!("electron-search-folder:{}", folder.id))
+                );
+                let id = &hash[..32];
+                let existing = grouping
+                    .folders
+                    .iter()
+                    .find(|local| local.id == id)
+                    .or_else(|| {
+                        let name = folder.name.to_lowercase();
+                        grouping.folders.iter().find(|local| {
+                            local.parent_id == parent_id && local.name.to_lowercase() == name
+                        })
+                    });
+                let destination = if let Some(local) = existing {
+                    local.id.clone()
+                } else {
+                    if grouping.folders.len() == MAX_REALM_FOLDERS {
+                        return Err(
+                            "The saved marketplace search folders exceed the realm limit".into(),
+                        );
+                    }
+                    grouping.folders.push(SearchFolder {
+                        id: id.into(),
+                        name: folder.name.clone(),
+                        parent_id: parent_id.clone(),
+                    });
+                    id.into()
+                };
+                destinations.insert(folder.id.as_str(), destination.clone());
+                parents.push_back((Some(folder.id.as_str()), Some(destination)));
+            }
+        }
+        Ok(destinations)
+    }
 }
 
 pub struct Routes {
@@ -798,12 +958,20 @@ impl SearchStore {
             if !local.grouping.valid() {
                 return Err(());
             }
-            serde_json::to_vec(&SearchFileV3 {
-                schema_version: 3,
-                realm,
-                searches: local.searches,
-                grouping: local.grouping,
-            })
+            let stored_in_profile = local.stored_in_profile;
+            let file = local.into_folder_file(realm);
+            if stored_in_profile {
+                return self
+                    .profile
+                    .as_ref()
+                    .ok_or(())?
+                    .update(|state| {
+                        state.market_search_files.insert(realm, file);
+                        Ok(())
+                    })
+                    .map_err(|_| ());
+            }
+            serde_json::to_vec(&file)
         } else if local.searches.len() == 1 {
             serde_json::to_vec(&local.searches[0])
         } else {
@@ -832,23 +1000,33 @@ impl SearchStore {
             return Ok(LocalSearches::default());
         }
         let content = library::read_text(&path, MAX_SEARCH_FILE_BYTES).map_err(|_| ())?;
-        let (searches, grouping, uses_folder_schema) =
-            match serde_json::from_str(&content).map_err(|_| ())? {
-                SearchFile::V1(search) => (vec![search], SearchGrouping::default(), false),
-                SearchFile::V2(file) if file.schema_version == 2 && !file.searches.is_empty() => {
-                    (file.searches, SearchGrouping::default(), false)
-                }
-                SearchFile::V3(file)
-                    if file.schema_version == 3 && file.realm == realm && file.grouping.valid() =>
-                {
-                    (file.searches, file.grouping, true)
-                }
-                _ => return Err(()),
-            };
+        let searches = match serde_json::from_str(&content).map_err(|_| ())? {
+            SearchFile::V1(search) => vec![search],
+            SearchFile::V2(file) if file.schema_version == 2 && !file.searches.is_empty() => {
+                file.searches
+            }
+            SearchFile::V3(file) => return Self::validate_folder_file(file, realm, false),
+            _ => return Err(()),
+        };
         Ok(LocalSearches {
             searches: Self::validate_collection(searches, realm)?,
-            grouping,
-            uses_folder_schema,
+            ..Default::default()
+        })
+    }
+
+    fn validate_folder_file(
+        file: SearchFileV3,
+        realm: Realm,
+        stored_in_profile: bool,
+    ) -> Result<LocalSearches, ()> {
+        if file.schema_version != 3 || file.realm != realm || !file.grouping.valid() {
+            return Err(());
+        }
+        Ok(LocalSearches {
+            searches: Self::validate_collection(file.searches, realm)?,
+            grouping: file.grouping,
+            uses_folder_schema: true,
+            stored_in_profile,
         })
     }
 
@@ -875,6 +1053,9 @@ impl SearchStore {
         state: Option<&ProfileState>,
         realm: Realm,
     ) -> Result<LocalSearches, ()> {
+        if let Some(file) = state.and_then(|state| state.market_search_files.get(&realm)) {
+            return Self::validate_folder_file(file.clone(), realm, true);
+        }
         let mut local = self.read_file(realm)?;
         // A local v3 file supersedes the restored tree, even after all folders are deleted.
         if !local.uses_folder_schema
@@ -1422,15 +1603,15 @@ impl SearchStore {
         let count = incoming.len();
         let mut added = 0;
         for (realm, search) in incoming {
-            if let Entry::Vacant(slot) = state.imported_market_searches.entry(realm)
+            if !state.imported_market_searches.contains_key(&realm)
                 && !state
                     .imported_market_search_collections
                     .contains_key(&realm)
                 && self
-                    .read_file(realm)
+                    .local_with_grouping(Some(state), realm)
                     .is_ok_and(|local| local.searches.is_empty())
             {
-                slot.insert(search);
+                state.imported_market_searches.insert(realm, search);
                 added += 1;
             }
         }
@@ -1494,6 +1675,83 @@ impl SearchStore {
             }
         }
         Ok((added, kept, added_folders, skipped_folders))
+    }
+
+    pub fn merge_electron(
+        &self,
+        state: &mut ProfileState,
+        mut source: ElectronSearchRestore,
+    ) -> Result<ElectronSearchMerge, String> {
+        let mut counts = ElectronSearchMerge::default();
+        let mut collections = std::mem::take(&mut source.collections);
+        for realm in [Realm::Cn, Realm::Global] {
+            let entries = collections.remove(&realm).unwrap_or_default();
+            if entries.is_empty() && source.folders.is_empty() {
+                continue;
+            }
+            let mut current = self
+                .merged_collection(Some(state), realm)
+                .map_err(|_| "Could not read the saved marketplace searches")?;
+            let previous_searches = current.searches.len();
+            let previous_folders = current.grouping.folders.len();
+            let folders = source.merge_folders(&mut current.grouping)?;
+            let added_folders = current.grouping.folders.len() - previous_folders;
+            let mut grouping_changed = added_folders > 0;
+            for entry in entries {
+                if current
+                    .searches
+                    .iter()
+                    .any(|local| same_search(local, &entry.search))
+                {
+                    counts.kept += 1;
+                    continue;
+                }
+                if current.searches.len() == MAX_REALM_SEARCHES {
+                    return Err(
+                        "The saved marketplace search collection exceeds the realm limit".into(),
+                    );
+                }
+                let folder = entry
+                    .folder_id
+                    .as_deref()
+                    .and_then(|id| folders.get(id))
+                    .cloned();
+                grouping_changed |= folder.is_some()
+                    || current.grouping.folder(&entry.search).is_some()
+                    || current.grouping.sort_order(&entry.search).is_some();
+                current
+                    .grouping
+                    .card_orders
+                    .retain(|order| order.key() != entry.search.key());
+                current.grouping.assign(&entry.search, folder);
+                current.searches.push(entry.search);
+            }
+            let added = current.searches.len() - previous_searches;
+            counts.added += added;
+            counts.added_folders += added_folders;
+            if grouping_changed {
+                // Commit the merged realm with the backup. The original search file is left alone;
+                // subsequent saves and folder edits use the same profile-backed realm.
+                if !current.grouping.valid() {
+                    return Err("Invalid saved marketplace search folders in backup".into());
+                }
+                state
+                    .market_search_files
+                    .insert(realm, current.into_folder_file(realm));
+                state.imported_market_searches.remove(&realm);
+                state.imported_market_search_collections.remove(&realm);
+                state.imported_market_search_groupings.remove(&realm);
+            } else if added > 0 {
+                state
+                    .imported_market_search_collections
+                    .entry(realm)
+                    .or_default()
+                    .extend(current.searches.into_iter().skip(previous_searches));
+            }
+        }
+        counts.skipped = source.input_searches - counts.added - counts.kept;
+        counts.skipped_folders = source.input_folders * 2 - counts.added_folders;
+        Ok(counts)
     }
 }
 
@@ -2057,6 +2315,44 @@ mod tests {
         let view = reopened.summaries(Realm::Cn).unwrap();
         assert_eq!(view["folders"], json!([]));
         assert_eq!(view["searches"][0]["folderId"], Value::Null);
+    }
+
+    #[test]
+    fn editing_a_migrated_electron_folder_survives_a_cold_reopen_and_retry() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("market-searches");
+        let profile = Arc::new(Profile::new(temp.path().into()));
+        let store = SearchStore::with_profile(root.clone(), profile.clone());
+        let source = || {
+            ElectronSearchRestore::prepare(vec![json!({
+            "realm": "cn", "leagueId": "Fixture", "searchCode": "electron-search",
+            "canonicalUrl": "https://poe.game.qq.com/trade2/search/poe2/Fixture/electron-search",
+            "captureSource": "official-page", "validity": "valid", "folderId": "root",
+            "querySnapshot": {"source": "official-page", "capturedAt": "2026-12-07T00:00:00Z",
+                "body": {"query": {"name": "Electron search"}}}
+        })], vec![json!({"id": "root", "name": "Original", "sortOrder": 0})]).unwrap()
+        };
+        profile
+            .update(|state| store.merge_electron(state, source()))
+            .unwrap();
+        let view = store.summaries(Realm::Cn).unwrap();
+        let id = &view["folders"][0]["id"];
+        let edited = store
+            .rename_folder(Realm::Cn, &json!({"folderId":id,"name":"Edited"}))
+            .unwrap();
+        assert_eq!(edited["folders"][0]["name"], "Edited");
+        assert_eq!(&edited["searches"][0]["folderId"], id);
+        let reopened = SearchStore::with_profile(root, profile.clone());
+        let repeated = profile
+            .update(|state| reopened.merge_electron(state, source()))
+            .unwrap();
+        assert_eq!((repeated.added, repeated.added_folders), (0, 0));
+        assert_eq!(reopened.summaries(Realm::Cn).unwrap(), edited);
+        assert_eq!(
+            reopened.summaries(Realm::Global).unwrap()["folders"][0]["name"],
+            "Original"
+        );
+        assert!(!reopened.path(Realm::Cn).exists());
     }
 
     #[test]

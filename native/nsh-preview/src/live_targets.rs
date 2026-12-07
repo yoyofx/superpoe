@@ -3,7 +3,7 @@ use crate::{
     library::{Profile, ProfileState},
     live_batches::LiveBatchStore,
     market_realm::Realm,
-    market_search::{SavedSearch, SearchStore, query, valid_league},
+    market_search::{ElectronSearchReference, SavedSearch, SearchStore, query, valid_league},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -127,6 +127,71 @@ impl LiveBackup {
             }
         }
         Ok(())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum LiveRestore {
+    Nsh(LiveBackup),
+    Electron(ElectronLiveBackup),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ElectronLiveBackup {
+    format: Option<String>,
+    schema_version: u8,
+    purchase_targets: Vec<Value>,
+}
+
+#[derive(Deserialize)]
+struct ElectronLiveTarget {
+    search: ElectronSearchReference,
+    #[serde(default)]
+    priority: LivePriority,
+}
+
+impl ElectronLiveTarget {
+    fn into_target(self) -> Option<LiveTarget> {
+        let (realm, _, search) = self.search.into_snapshot()?;
+        let mut target = LiveTarget::from_search(realm, search);
+        target.validated_realm().ok()?;
+        target.priority = self.priority;
+        Some(target)
+    }
+}
+
+impl LiveRestore {
+    pub fn prepare(self) -> Result<(LiveBackup, usize), String> {
+        let (backup, skipped) = match self {
+            Self::Nsh(backup) => (backup, 0),
+            Self::Electron(backup) => {
+                if backup.format.is_some() || !matches!(backup.schema_version, 1 | 2) {
+                    return Err("Unsupported Electron Live target backup".into());
+                }
+                let count = backup.purchase_targets.len();
+                let mut seen = HashSet::new();
+                let targets: Vec<_> = backup
+                    .purchase_targets
+                    .into_iter()
+                    .filter_map(|entry| serde_json::from_value::<ElectronLiveTarget>(entry).ok())
+                    .filter_map(ElectronLiveTarget::into_target)
+                    .filter(|target| seen.insert(target.id()))
+                    .collect();
+                let skipped = count - targets.len();
+                (
+                    LiveBackup {
+                        format: FORMAT.into(),
+                        schema_version: 2,
+                        targets,
+                    },
+                    skipped,
+                )
+            }
+        };
+        backup.validate()?;
+        Ok((backup, skipped))
     }
 }
 

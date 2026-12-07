@@ -31,6 +31,9 @@ impl MountSink for WatchMounts {
 #[derive(Default)]
 pub(super) struct Mounted {
     pub(super) desktop: Vec<(NodeId, DesktopCommand)>,
+    components: HashMap<NodeId, Arc<str>>,
+    parents: HashMap<NodeId, NodeId>,
+    hidden: HashSet<NodeId>,
     autofocus: HashSet<NodeId>,
     order: Vec<NodeId>,
     controls: HashMap<NodeId, (Option<Arc<str>>, bool)>,
@@ -42,6 +45,22 @@ impl Mounted {
         for item in batch.items {
             match item {
                 MountItem::TreeOrder(order) => self.order = order,
+                MountItem::Component { id, name } => {
+                    self.components.insert(id, name);
+                }
+                MountItem::Insert { parent, child, .. } => {
+                    self.parents.insert(child, parent);
+                }
+                MountItem::Remove { id } => {
+                    self.parents.remove(&id);
+                }
+                MountItem::ViewStyle { id, style } => {
+                    if style.hidden {
+                        self.hidden.insert(id);
+                    } else {
+                        self.hidden.remove(&id);
+                    }
+                }
                 MountItem::ViewProps { id, props } => {
                     self.controls.insert(
                         id,
@@ -73,6 +92,9 @@ impl Mounted {
                     self.desktop.push((id, *command));
                 }
                 MountItem::Delete { id } => {
+                    self.components.remove(&id);
+                    self.parents.remove(&id);
+                    self.hidden.remove(&id);
                     self.autofocus.remove(&id);
                     self.controls.remove(&id);
                     self.text.remove(&id);
@@ -95,6 +117,25 @@ impl Mounted {
             .iter()
             .filter(|id| self.text.get(id).is_some_and(|value| value == text))
             .count()
+    }
+
+    #[cfg(feature = "market")]
+    pub(super) fn component(&self, name: &str) -> Option<NodeId> {
+        self.order.iter().copied().find(|id| {
+            self.components
+                .get(id)
+                .is_some_and(|value| value.as_ref() == name)
+        })
+    }
+
+    #[cfg(feature = "market")]
+    pub(super) fn text_in_order(&self) -> impl Iterator<Item = &str> {
+        self.order.iter().filter_map(|&id| {
+            let text = self.text.get(&id)?;
+            let lineage = std::iter::successors(Some(id), |id| self.parents.get(id).copied());
+            // NSH keeps spare List cells mounted with their old text but hides their views.
+            (!lineage.into_iter().any(|node| self.hidden.contains(&node))).then_some(text.as_str())
+        })
     }
     pub(super) fn has_autofocus(&self, id: NodeId) -> bool {
         self.autofocus.contains(&id)

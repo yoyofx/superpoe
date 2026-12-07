@@ -94,6 +94,13 @@ pub struct ProfileState {
     imported_market_search_groupings: BTreeMap<String, Value>,
     #[cfg(feature = "market")]
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub market_search_files:
+        BTreeMap<crate::market_realm::Realm, crate::market_search::SearchFileV3>,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    market_search_files: BTreeMap<String, Value>,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub market_folders: MarketFolders,
     #[cfg(not(feature = "market"))]
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -185,6 +192,7 @@ impl Profile {
                 imported_market_searches: BTreeMap::new(),
                 imported_market_search_collections: BTreeMap::new(),
                 imported_market_search_groupings: BTreeMap::new(),
+                market_search_files: BTreeMap::new(),
                 market_folders: BTreeMap::new(),
                 market_folder_memberships: BTreeMap::new(),
                 custom_equipment: vec![],

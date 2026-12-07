@@ -22,7 +22,7 @@ struct Restore {
     #[cfg(not(feature = "market"))]
     equipment_library: Option<Value>,
     #[cfg(feature = "market")]
-    market_monitoring: Option<crate::live_targets::LiveBackup>,
+    market_monitoring: Option<crate::live_targets::LiveRestore>,
     #[cfg(not(feature = "market"))]
     market_monitoring: Option<Value>,
     #[cfg(feature = "market")]
@@ -82,9 +82,10 @@ fn restore(
         return Err("This preview does not support marketplace search restore".into());
     }
     #[cfg(feature = "market")]
-    if let Some(backup) = &restore.market_monitoring {
-        backup.validate()?;
-    }
+    let live_backup = restore
+        .market_monitoring
+        .map(crate::live_targets::LiveRestore::prepare)
+        .transpose()?;
     #[cfg(feature = "market")]
     let incoming = restore
         .equipment_library
@@ -113,12 +114,10 @@ fn restore(
             let custom_count = incoming.custom.len();
             let build_count = incoming.build_equipment.len();
             let (added, market_folders) = equipment.merge_backup(state, &mut incoming)?;
-            let count_searches = incoming.imported_searches.len() + search_backup.snapshots.len();
-            incoming.imported_searches.extend(search_backup.snapshots);
-            let skipped_searches = incoming.skipped_searches + count_searches - incoming.imported_searches.len();
-            let (added_searches, kept_searches) = searches.merge_imported(state, incoming.imported_searches)?;
+            let (added_searches, kept_searches) = searches.merge_imported(state, search_backup.snapshots)?;
             let (added_collection_searches, kept_collection_searches, added_search_folders, skipped_search_folders) =
                 searches.merge_collections(state, search_backup.collections, search_backup.groupings)?;
+            let electron_searches = searches.merge_electron(state, incoming.electron_searches)?;
             let folders = crate::local_equipment::merge_folders(&mut state.custom_folders, incoming.custom_folders)?;
             let (added_custom, reset_memberships) = crate::local_equipment::merge_custom_equipment(
                 state, incoming.custom, incoming.custom_equipment_tags, incoming.custom_equipment_notes, incoming.archived_custom_equipment,
@@ -127,9 +126,11 @@ fn restore(
             let (added_build_equipment, reset_build_memberships) = crate::local_equipment::merge_build_equipment(state, incoming.build_equipment, incoming.build_equipment_tags, incoming.build_equipment_notes, incoming.archived_build_equipment)?;
             json!({ "addedEquipment": added, "keptEquipment": count - added,
                 "addedMarketFolders": market_folders.added, "keptMarketFolders": market_folders.kept,
-                "addedMarketSearches": added_searches + added_collection_searches, "keptMarketSearches": kept_searches + kept_collection_searches,
-                "skippedMarketSearches": skipped_searches,
-                "addedMarketSearchFolders": added_search_folders, "skippedMarketSearchFolders": skipped_search_folders,
+                "addedMarketSearches": added_searches + added_collection_searches + electron_searches.added,
+                "keptMarketSearches": kept_searches + kept_collection_searches + electron_searches.kept,
+                "skippedMarketSearches": electron_searches.skipped,
+                "addedMarketSearchFolders": added_search_folders + electron_searches.added_folders,
+                "skippedMarketSearchFolders": skipped_search_folders + electron_searches.skipped_folders,
                 "addedBuildEquipment": added_build_equipment, "keptBuildEquipment": build_count - added_build_equipment,
                 "addedBuildFolders": build_folders.added, "keptBuildFolders": build_folders.kept,
                 "skippedBuildFolders": build_folders.skipped + incoming.skipped_build_folders,
@@ -149,16 +150,20 @@ fn restore(
             "resetBuildFolderMemberships": 0, "addedCustomFolders": 0, "keptCustomFolders": 0, "skippedCustomFolders": 0,
             "resetCustomFolderMemberships": 0, "skippedEquipment": 0, "omittedEquipmentMetadata": false });
         #[cfg(feature = "market")]
-        let (added_targets, kept_targets) = match restore.market_monitoring {
-            Some(backup) => live_targets.merge(state, backup)?,
-            None => (0, 0),
+        let (added_targets, kept_targets, skipped_targets) = match live_backup {
+            Some((backup, skipped)) => {
+                let (added, kept) = live_targets.merge(state, backup)?;
+                (added, kept, skipped)
+            }
+            None => (0, 0, 0),
         };
         #[cfg(not(feature = "market"))]
-        let (added_targets, kept_targets) = (0, 0);
+        let (added_targets, kept_targets, skipped_targets) = (0, 0, 0);
         let mut result = equipment_result;
         result["addedBuilds"] = json!(added);
         result["addedLiveTargets"] = json!(added_targets);
         result["keptLiveTargets"] = json!(kept_targets);
+        result["skippedLiveTargets"] = json!(skipped_targets);
         Ok(result)
     })
 }
@@ -344,6 +349,42 @@ mod tests {
     }
 
     #[test]
+    fn electron_live_restore_is_atomic_when_combined_targets_exceed_the_realm_limit() {
+        let root = tempfile::tempdir().unwrap();
+        let profile = BackupProfile::open(root.path());
+        profile.restore(json!({"builds": [], "settings": {}, "marketMonitoring": {
+            "format": "superpoe-nsh-live-targets", "schemaVersion": 1,
+            "targets": [{ "realm": "cn", "league": "Fixture", "body": { "query": { "name": "local" } } }]
+        }}));
+        let path = root.path().join("build-library.v1.json");
+        let original = fs::read(&path).unwrap();
+        let incoming = (0..32)
+            .map(|i| {
+                json!({ "search": { "realm": "cn", "leagueId": "Fixture", "searchCode": format!("query-{i}"),
+                    "canonicalUrl": format!("https://poe.game.qq.com/trade2/search/poe2/Fixture/query-{i}"),
+                    "captureSource": "official-page", "querySnapshot": {
+                        "source": "official-page", "capturedAt": "2026-12-07T00:00:00Z",
+                        "body": { "query": { "name": format!("incoming-{i}") } }
+                    } } })
+            })
+            .collect::<Vec<_>>();
+        let result = restore(
+            json!({ "builds": [], "settings": { "language": "en" }, "marketMonitoring": {
+                "schemaVersion": 2, "purchaseTargets": incoming
+            }}),
+            &profile.profile,
+            &profile.equipment,
+            &profile.live_targets,
+            &profile.searches,
+        );
+        assert_eq!(
+            result.unwrap_err(),
+            "Too many saved Live targets in this realm"
+        );
+        assert_eq!(fs::read(path).unwrap(), original);
+    }
+
+    #[test]
     fn dual_realm_search_backup_round_trips_through_a_cold_profile() {
         let root = tempfile::tempdir().unwrap();
         let source = BackupProfile::open(&root.path().join("source"));
@@ -434,6 +475,43 @@ mod tests {
             .is_err()
         );
         assert_eq!(fs::read(profile).unwrap(), before);
+    }
+
+    #[test]
+    fn electron_search_restore_rolls_back_both_realms_if_a_collection_is_full() {
+        let root = tempfile::tempdir().unwrap();
+        let profile = BackupProfile::open(root.path());
+        profile.restore(json!({"builds": [], "settings": {}, "marketSearches":
+            search_backup(json!({ "global": search(Realm::Global, "Local search") }))}));
+        let path = root.path().join("build-library.v1.json");
+        let before = fs::read(&path).unwrap();
+        let saved = |realm: Realm, number| {
+            let id = format!("electron-{number}");
+            json!({"realm": realm, "leagueId": "Fixture", "searchCode": id,
+                "canonicalUrl": format!("https://{}/trade2/search/poe2/Fixture/{id}", realm.host()),
+                "captureSource": "official-page", "validity": "valid", "folderId": "migration",
+                "querySnapshot": {"source": "official-page", "capturedAt": "2026-12-07T00:00:00Z",
+                    "body": {"query": {"name": id}}}})
+        };
+        let incoming: Vec<_> = std::iter::once(saved(Realm::Cn, 0))
+            .chain((0..32).map(|number| saved(Realm::Global, number)))
+            .collect();
+        let result = restore(
+            json!({"builds": [], "settings": {"language": "en"}, "equipmentLibrary": {
+                "schemaVersion": 3, "entries": [], "searches": incoming,
+                "folders": [{"id": "migration", "scope": "searches", "name": "Migration", "sortOrder": 0}]
+            }}),
+            &profile.profile,
+            &profile.equipment,
+            &profile.live_targets,
+            &profile.searches,
+        );
+        assert_eq!(
+            result.unwrap_err(),
+            "The saved marketplace search collection exceeds the realm limit"
+        );
+        assert_eq!(fs::read(path).unwrap(), before);
+        assert!(profile.searches.read(Realm::Cn).is_err());
     }
 
     #[test]

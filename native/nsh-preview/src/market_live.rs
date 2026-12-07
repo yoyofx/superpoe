@@ -9,6 +9,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::Url;
 
+#[cfg(test)]
+#[path = "market_live/overlay_test.rs"]
+mod overlay_test;
+
 pub struct RunningTarget {
     _slot: ActiveTargetSlot,
     generation: u32,

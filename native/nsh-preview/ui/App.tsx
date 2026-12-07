@@ -684,7 +684,7 @@ function App() {
         addedMarketSearches: number; keptMarketSearches: number; skippedMarketSearches: number;
         addedMarketSearchFolders: number; skippedMarketSearchFolders: number;
         addedBuildFolders: number; keptBuildFolders: number; skippedBuildFolders: number; resetBuildFolderMemberships: number;
-        addedCustomEquipment: number; keptCustomEquipment: number; addedCustomFolders: number; keptCustomFolders: number; skippedCustomFolders: number; resetCustomFolderMemberships: number; skippedEquipment: number; omittedEquipmentMetadata: boolean; addedLiveTargets: number; keptLiveTargets: number }
+        addedCustomEquipment: number; keptCustomEquipment: number; addedCustomFolders: number; keptCustomFolders: number; skippedCustomFolders: number; resetCustomFolderMemberships: number; skippedEquipment: number; omittedEquipmentMetadata: boolean; addedLiveTargets: number; keptLiveTargets: number; skippedLiveTargets: number }
       try { result = await host.call('backup.restore', data, { timeout: 0 }) as typeof result }
       catch { backupRejected(); return }
       workspace.set('build')
@@ -696,7 +696,7 @@ function App() {
         addedMarketSearches, keptMarketSearches, skippedMarketSearches,
         addedMarketSearchFolders, skippedMarketSearchFolders,
         addedBuildFolders, keptBuildFolders, skippedBuildFolders, resetBuildFolderMemberships,
-        addedCustomEquipment, keptCustomEquipment, addedCustomFolders, keptCustomFolders, skippedCustomFolders, resetCustomFolderMemberships, skippedEquipment, omittedEquipmentMetadata, addedLiveTargets, keptLiveTargets } = result
+        addedCustomEquipment, keptCustomEquipment, addedCustomFolders, keptCustomFolders, skippedCustomFolders, resetCustomFolderMemberships, skippedEquipment, omittedEquipmentMetadata, addedLiveTargets, keptLiveTargets, skippedLiveTargets } = result
       const kept = backup.builds.length - added
       const builds = t(
         `Restored ${added} builds; kept ${kept} existing.`, `恢复 ${added} 份构筑，保留 ${kept} 份同 ID 的现有构筑。`,
@@ -709,6 +709,10 @@ function App() {
       const targets = addedLiveTargets + keptLiveTargets === 0 ? '' : ' ' + t(
         `Live targets: restored ${addedLiveTargets} paused; kept ${keptLiveTargets}.`, `实时监控：恢复 ${addedLiveTargets} 个停用目标，保留 ${keptLiveTargets} 个。`,
         `即時監控：還原 ${addedLiveTargets} 個停用目標，保留 ${keptLiveTargets} 個。`, `실시간 목표: 일시 정지로 ${addedLiveTargets}개 복원, ${keptLiveTargets}개 유지.`,
+      )
+      const skippedTargets = skippedLiveTargets === 0 ? '' : ' ' + t(
+        `Skipped ${skippedLiveTargets} unsupported or duplicate Live targets.`, `跳过 ${skippedLiveTargets} 个无法恢复或重复的实时监控目标。`,
+        `略過 ${skippedLiveTargets} 個無法還原或重複的即時監控目標。`, `복원할 수 없거나 중복된 실시간 목표 ${skippedLiveTargets}개를 건너뛰었습니다.`,
       )
       const marketFolders = addedMarketFolders + keptMarketFolders === 0 ? '' : ' ' + t(
         `Market folders: restored ${addedMarketFolders}; kept ${keptMarketFolders}.`, `集市目录：恢复 ${addedMarketFolders} 个，保留 ${keptMarketFolders} 个。`,
@@ -772,7 +776,7 @@ function App() {
         'Some equipment organization or source details were not imported.', '部分装备分类或来源详情未导入。',
         '部分裝備分類或來源詳細資料未匯入。', '일부 장비 분류 또는 출처 세부 정보를 가져오지 않았습니다.',
       ) : ''
-      message.set(builds + equipment + marketFolders + marketSearches + searchFolders + buildEquipment + buildFolders + resetBuildMemberships + custom + folders + resetMemberships + targets + skipped + skippedEntries + omittedMetadata + skippedMonitoring)
+      message.set(builds + equipment + marketFolders + marketSearches + searchFolders + buildEquipment + buildFolders + resetBuildMemberships + custom + folders + resetMemberships + targets + skippedTargets + skipped + skippedEntries + omittedMetadata + skippedMonitoring)
     })
   }
 
@@ -1087,7 +1091,7 @@ function App() {
         similarDraft={similarDraft()} onSimilarDraftUsed={() => similarDraft.set(null)}
         agentPriceDraft={agentPriceDraft()} onAgentPriceDraftUsed={() => agentPriceDraft.set(null)}
         onLiveRunning={marketLiveRunning.set}
-        onLiveState={(state) => { if (__SUPERPOE_NSH_WINDOWS__) receiveLiveOpportunities(state) }}
+        onLiveState={receiveLiveOpportunities}
         realm={marketRealm()} onRealmChange={selectMarketRealm} onPriceResult={(result) => marketQuote.set(result ? tradeEvidence(result) : undefined)} capturedText={hotkeyDraft()} onCaptureUsed={() => hotkeyDraft.set(null)} />
     </If>
     <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'equipmentLibrary'}>

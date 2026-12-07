@@ -11,10 +11,7 @@ use crate::{
         CanonicalItem, ItemEvidence, ItemInput, canonical_item, fingerprint, replay_canonical_item,
     },
     market_realm::Realm,
-    market_search::{
-        ImportedSearches, Routes, page_expression, prepare_electron_searches, valid_id,
-        valid_league,
-    },
+    market_search::{ElectronSearchRestore, Routes, page_expression, valid_id, valid_league},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -310,8 +307,7 @@ pub struct PreparedEquipment {
     pub archived_market_favorites: ArchivedMarketFavorites,
     pub market_favorite_tags: MarketFavoriteTags,
     pub market_favorite_notes: MarketFavoriteNotes,
-    pub imported_searches: ImportedSearches,
-    pub skipped_searches: usize,
+    pub electron_searches: ElectronSearchRestore,
     pub skipped_build_folders: usize,
     pub skipped_custom_folders: usize,
     pub skipped: usize,
@@ -1077,15 +1073,19 @@ impl EquipmentRepository {
             return Err("Unsupported Electron equipment backup".into());
         }
         let mut skipped = backup.unresolved_legacy_entries.len();
-        let (imported_searches, skipped_searches) = prepare_electron_searches(backup.searches)?;
         let mut omitted_metadata = false;
         let mut custom_folders = Vec::new();
         let mut build_folders = Vec::new();
         let mut shared_market_folders = Vec::new();
+        let mut search_folders = Vec::new();
         let mut skipped_custom_folders = 0;
         let mut skipped_build_folders = 0;
         let mut skipped_market_folders = 0;
         for folder in backup.folders {
+            if folder["scope"] == "searches" {
+                search_folders.push(folder);
+                continue;
+            }
             let (folders, skipped) =
                 match (folder["scope"].as_str(), folder["collectionRoot"].as_str()) {
                     (Some("items"), Some("custom")) => {
@@ -1107,6 +1107,7 @@ impl EquipmentRepository {
                 None => *skipped += 1,
             }
         }
+        let electron_searches = ElectronSearchRestore::prepare(backup.searches, search_folders)?;
         // Electron has one market tree. Validate it under that root before copying it to each realm.
         let mut market_tree = Vec::new();
         let folder_counts =
@@ -1327,8 +1328,7 @@ impl EquipmentRepository {
             skipped_custom_folders,
             skipped,
             omitted_metadata,
-            imported_searches,
-            skipped_searches,
+            electron_searches,
         })
     }
 

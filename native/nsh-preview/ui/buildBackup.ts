@@ -80,7 +80,7 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
   const skippedElectronEquipment = !__SUPERPOE_NSH_MARKET__ && electronEquipment
   const equipmentLibrary = skippedElectronEquipment ? null : library
   const monitoring = data.main.marketMonitoring
-  const skippedElectronMonitoring = monitoring !== null && typeof monitoring === 'object'
+  const skippedElectronMonitoring = !__SUPERPOE_NSH_MARKET__ && monitoring !== null && typeof monitoring === 'object'
     && 'schemaVersion' in monitoring && (monitoring.schemaVersion === 1 || monitoring.schemaVersion === 2)
     && 'purchaseTargets' in monitoring && Array.isArray(monitoring.purchaseTargets)
     && 'batches' in monitoring && Array.isArray(monitoring.batches)

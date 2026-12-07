@@ -4,8 +4,6 @@ import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 import { MarketAlertSound } from './MarketAlertSound'
 
-declare const __SUPERPOE_NSH_WINDOWS__: boolean
-
 export interface LiveListing { id: string; name: string; amount: number; currency: string; batchId?: string | null; detectedAt?: number | null }
 export interface LiveOpportunity {
   id: string; batchId: string; sequence: number; detectedAt: number; verifiedAt: number; listing: LiveListing;
@@ -95,10 +93,8 @@ export function MarketLivePanel(props: { t: Translate; state: LiveState | null; 
         disabled={props.unavailable} onPress={() => props.command('live-create')} />
       <Action label={t('Choose a saved search for Live', '选择已保存的搜索', '選擇已儲存搜尋', '저장된 검색 선택')}
         disabled={props.unavailable} onPress={props.chooseSearch} />
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <Action label={t('Live sound settings', 'Live 提示音设置', 'Live 提示音設定', '실시간 알림음 설정')}
-          selected={soundSettings()} onPress={() => soundSettings.set(!soundSettings())} />
-      </If>
+      <Action label={t('Live sound settings', 'Live 提示音设置', 'Live 提示音設定', '실시간 알림음 설정')}
+        selected={soundSettings()} onPress={() => soundSettings.set(!soundSettings())} />
     </View>
     <If when={soundSettings()}><MarketAlertSound t={t} /></If>
     <If when={targets().length > 1}>
