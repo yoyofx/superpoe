@@ -1,4 +1,4 @@
-use nsh_platform_macos::objc2_app_kit::NSWorkspace;
+use objc2_app_kit::NSWorkspace;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum CopyModifier {
@@ -10,6 +10,7 @@ pub(super) enum CopyModifier {
 pub(super) struct Game {
     pub pid: libc::pid_t,
     pub copy_modifier: CopyModifier,
+    launch_time: Option<u64>,
 }
 
 pub(super) fn foreground_game() -> Option<Game> {
@@ -21,7 +22,14 @@ pub(super) fn foreground_game() -> Option<Game> {
     let executable = app.executableURL()?.lastPathComponent()?.to_string();
     let bundle = app.bundleURL().and_then(|url| url.lastPathComponent());
     let copy_modifier = copy_modifier(&executable, bundle.map(|name| name.to_string()).as_deref())?;
-    Some(Game { pid, copy_modifier })
+    let launch_time = app
+        .launchDate()
+        .map(|date| date.timeIntervalSinceReferenceDate().to_bits());
+    Some(Game {
+        pid,
+        copy_modifier,
+        launch_time,
+    })
 }
 
 pub(super) fn copy_modifier(executable: &str, bundle: Option<&str>) -> Option<CopyModifier> {
