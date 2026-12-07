@@ -14,6 +14,9 @@ use windows::ReportImage;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod investment_test;
+
 const WIDTH: i32 = 1200;
 const MARGIN: i32 = 42;
 const MAX_HEIGHT: i32 = 28_000;

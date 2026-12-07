@@ -13,6 +13,7 @@ struct Check: Decodable {
 struct Reference: Decodable {
     let rowCount: Int
     let checks: [Check]
+    let allowWrappedRows: Bool?
 }
 
 struct InkBand {
@@ -34,11 +35,16 @@ func comparableText(_ text: String) -> String {
         .filter { $0.isLetter || $0.isNumber || $0 == "." }
 }
 
-guard CommandLine.arguments.count == 2 else { fail("Usage: swift smoke-damage-report.swift OUTPUT_DIRECTORY") }
+guard (2...3).contains(CommandLine.arguments.count) else {
+    fail("Usage: swift smoke-damage-report.swift OUTPUT_DIRECTORY [attribute-gains-report]")
+}
+let stem = CommandLine.arguments.count == 3 ? CommandLine.arguments[2] : "damage-report"
+guard ["damage-report", "attribute-gains-report"].contains(stem) else { fail("Unknown report fixture: \(stem)") }
 let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-let png = directory.appendingPathComponent("damage-report.png")
+let png = directory.appendingPathComponent("\(stem).png")
 let reference = try JSONDecoder().decode(Reference.self,
-    from: Data(contentsOf: directory.appendingPathComponent("damage-report-reference.json")))
+    from: Data(contentsOf: directory.appendingPathComponent("\(stem)-reference.json")))
+let allowWrappedRows = reference.allowWrappedRows == true
 guard let source = CGImageSourceCreateWithURL(png as CFURL, nil),
     CGImageSourceGetCount(source) == 1, CGImageSourceGetStatus(source) == .statusComplete,
     let image = CGImageSourceCreateImageAtIndex(source, 0, nil), image.width == 1200 else {
@@ -68,22 +74,24 @@ for y in 0..<height {
         bands.append(InkBand(top: y, bottom: y, left: left, right: right))
     }
 }
-guard bands.count == reference.rowCount, let first = bands.first, let last = bands.last else {
-    fail("Expected \(reference.rowCount) rows with ink, found \(bands.count)")
+let sufficientRows = allowWrappedRows ? bands.count >= reference.rowCount : bands.count == reference.rowCount
+guard sufficientRows, let first = bands.first, let last = bands.last else {
+    fail("Expected \(reference.rowCount) logical rows, found \(bands.count) rows with ink")
 }
 let bottomMargin = height - last.bottom - 1
 guard first.top >= 38, bottomMargin >= 38, bands.allSatisfy({ $0.left >= 38 && $0.right < width - 38 }) else {
     fail("Report ink extends outside the expected margins")
 }
 
-var observations: [[String: Any]] = []
-for check in reference.checks {
-    let band = bands[check.row]
-    let top = check.row > 0 ? max(band.top - 6, bands[check.row - 1].bottom + 1) : band.top - 6
-    let bottom = check.row + 1 < bands.count ? min(band.bottom + 6, bands[check.row + 1].top - 1) : band.bottom + 6
+var recognized: [Int: String] = [:]
+func recognizeLine(_ index: Int) throws -> String {
+    if let text = recognized[index] { return text }
+    let band = bands[index]
+    let top = index > 0 ? max(band.top - 6, bands[index - 1].bottom + 1) : band.top - 6
+    let bottom = index + 1 < bands.count ? min(band.bottom + 6, bands[index + 1].top - 1) : band.bottom + 6
     guard let crop = image.cropping(to: CGRect(x: band.left - 8, y: top,
         width: band.right - band.left + 17, height: bottom - top + 1)) else {
-        fail("Could not crop row \(check.row)")
+        fail("Could not crop raster line \(index)")
     }
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
@@ -92,11 +100,56 @@ for check in reference.checks {
     try VNImageRequestHandler(cgImage: crop).perform([request])
     let text = (request.results ?? []).sorted { $0.boundingBox.minX < $1.boundingBox.minX }
         .compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
-    guard comparableText(text) == comparableText(check.text) else {
-        fail("OCR row \(check.row): expected [\(check.text)], got [\(text)]")
-    }
-    observations.append(["expected": check.text, "ocr": text, "topPx": band.top, "bottomPxInclusive": band.bottom])
+    recognized[index] = text
+    return text
 }
+
+func wrappedMatch(_ check: Check, after previous: Int, previousRow: Int) throws -> (Int, Int, String) {
+    // Each intervening logical row has at least one band. The matching row
+    // may wrap, so join consecutive OCR bands before comparing its text.
+    let first = previous + check.row - previousRow
+    let last = bands.count - (reference.rowCount - check.row)
+    guard first <= last else { fail("No raster bands remain for row \(check.row)") }
+    let expected = comparableText(check.text)
+    for start in first...last {
+        var lines: [String] = []
+        for end in start...last {
+            lines.append(try recognizeLine(end))
+            let text = lines.joined(separator: " ")
+            let actual = comparableText(text)
+            if actual == expected { return (start, end, text) }
+            if !expected.hasPrefix(actual) { break }
+        }
+    }
+    let scanned = (first...last).compactMap { recognized[$0] }.joined(separator: " | ")
+    fail("OCR row \(check.row): expected [\(check.text)], scanned [\(scanned)]")
+}
+
+var observations: [[String: Any]] = []
+var previousBand = -1
+var previousRow = -1
+for check in reference.checks {
+    let start: Int
+    let end: Int
+    let text: String
+    if allowWrappedRows {
+        (start, end, text) = try wrappedMatch(check, after: previousBand, previousRow: previousRow)
+    } else {
+        start = check.row
+        end = check.row
+        text = try recognizeLine(check.row)
+        guard comparableText(text) == comparableText(check.text) else {
+            fail("OCR row \(check.row): expected [\(check.text)], got [\(text)]")
+        }
+    }
+    previousBand = end
+    previousRow = check.row
+    var observation: [String: Any] = ["expected": check.text, "ocr": text,
+        "topPx": bands[start].top, "bottomPxInclusive": bands[end].bottom]
+    if allowWrappedRows { observation["visualLines"] = end - start + 1 }
+    observations.append(observation)
+}
+guard previousRow == reference.rowCount - 1, previousBand == bands.count - 1 else { fail("Missing final row in report PNG") }
 
 let bytes = try Data(contentsOf: png)
 let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
@@ -105,5 +158,5 @@ let evidence: [String: Any] = [
     "bytes": bytes.count, "sha256": digest, "ocr": "Apple Vision en-US", "checkedRows": observations,
 ]
 try JSONSerialization.data(withJSONObject: evidence, options: [.prettyPrinted, .sortedKeys])
-    .write(to: directory.appendingPathComponent("damage-report-image-verification.json"), options: .withoutOverwriting)
+    .write(to: directory.appendingPathComponent("\(stem)-image-verification.json"), options: .withoutOverwriting)
 print("PASS report raster and Vision OCR: \(observations.count) checked text rows, \(bands.count) rows with ink, \(bottomMargin) px below final line")

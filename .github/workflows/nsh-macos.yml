@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   package:
-    name: Verify arm64 NSH native damage report PNG
+    name: Verify full arm64 NSH attribute gains report PNG
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
@@ -59,20 +59,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify native damage report PNG without AppKit windows
+      - name: Save complete attribute gains PNG from the filtered NSH page without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_DAMAGE_REPORT_EVIDENCE: ${{ runner.temp }}/nsh-macos-damage-report
+          SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE: ${{ runner.temp }}/nsh-macos-attribute-gains-report
         run: |
-          mkdir "$SUPERPOE_DAMAGE_REPORT_EVIDENCE"
-          node --import tsx native/nsh-preview/smoke-damage-report.mjs "$SUPERPOE_DAMAGE_REPORT_EVIDENCE"
+          mkdir "$SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact report_image::tests::exports_damage_fixture_without_windows --ignored --nocapture
-          swift native/nsh-preview/smoke-damage-report.swift "$SUPERPOE_DAMAGE_REPORT_EVIDENCE"
+            -- --exact report_image::investment_test::saves_full_attribute_gains_from_filtered_page --ignored --nocapture
+          swift native/nsh-preview/smoke-damage-report.swift "$SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE" attribute-gains-report
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-damage-report-verification
-          path: ${{ runner.temp }}/nsh-macos-damage-report/
+          name: superpoe-nsh-preview-macos-attribute-gains-report-verification
+          path: ${{ runner.temp }}/nsh-macos-attribute-gains-report/
           if-no-files-found: error

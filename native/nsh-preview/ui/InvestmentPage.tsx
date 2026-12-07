@@ -8,8 +8,6 @@ import { ReportImageActions } from './ReportImageActions'
 import { investmentImage } from './reportImages'
 import { runNativeInvestmentAnalysis, type InvestmentReport } from './investment'
 
-declare const __SUPERPOE_NSH_WINDOWS__: boolean
-
 function matchingRows(entries: ProbeSeriesResult[], query: string, t: Translate) {
   return rankInvestmentSeries(entries).filter((entry) => !query
     || (entry.probe.id + ' ' + describe(entry.probe.label, t)).toLowerCase().includes(query))
@@ -101,9 +99,7 @@ export function InvestmentPage(props: { session: ActiveBuildSession; revision: n
     </If>
     <If when={same(error())}><Caption value={error()?.message ?? ''} /></If>
     <If when={current()}>
-      <If when={__SUPERPOE_NSH_WINDOWS__}>
-        <ReportImageActions t={props.t} disabled={props.locked} report={() => investmentImage(current()!, props.buildName, props.t)} />
-      </If>
+      <ReportImageActions t={props.t} disabled={props.locked} report={() => investmentImage(current()!, props.buildName, props.t)} />
       <Caption value={current()?.calcMode + ' · ' + (current()?.scope.entries.length ?? 0) + ' ' + props.t('DPS skills', '个 DPS 技能', '個 DPS 技能', '개의 DPS 스킬')} />
       <Caption value={props.t('Probe scope excludes ailments, cooldowns and trigger frequency.', '探针不测试异常状态、冷却和触发频率。', '探針不測試異常狀態、冷卻和觸發頻率。', '상태 이상, 재사용 대기시간 및 발동 빈도는 테스트하지 않습니다.')} />
       <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>

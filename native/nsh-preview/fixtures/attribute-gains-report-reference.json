@@ -1,0 +1,73 @@
+{
+  "source": "docs/design/evidence/windows-attribute-gains-report-2026-12-03.json",
+  "sourceReferenceSha256": "87c88977f0ecb94f4c749a4c808f0996ab56793d1970b0fefd86024a83c70183",
+  "fixtureSha256": "2355e5c03ff141e1dbd659f4c45b9f29ba9e07ae88676c84ea87b96097182327",
+  "xmlSha256": "c8e2d18b23d43bab04fafdf16d048639187fd0292aad15c989b759b2fe581ad6",
+  "report": {
+    "title": "Attribute gains",
+    "subtitle": "Stormweaver file fixture · EFFECTIVE · Actual DPS total",
+    "sections": [
+      {
+        "title": "Included DPS skills",
+        "rows": [
+          "Attribute probes exclude damage over time, ailments, cooldowns and trigger frequency.",
+          "Living Lightning II · Living Lightning · Living Lightning: Zap · other · 179.85 DPS",
+          "Power Siphon · Power Siphon · spell · 3140.35 DPS",
+          "Power Siphon · Power Siphon · spell · 6023.20 DPS",
+          "Firestorm · Firestorm · spell · 8662.27 DPS",
+          "Arc · Arc · spell · 700.20 DPS",
+          "Ice Nova · Ice Nova · spell · 473.58 DPS",
+          "Spark · Spark · spell · 4022.68 DPS",
+          "Living Bomb · Living Bomb · spell · 2451.26 DPS",
+          "Comet · Comet · spell · 18848.81 DPS",
+          "Frost Bomb · Frost Bomb · spell · 1692.40 DPS",
+          "Orb of Storms · Orb of Storms · spell · 3488.51 DPS",
+          "Full Culling DPS · other · 2752.61 DPS"
+        ]
+      },
+      {
+        "title": "Attack gains",
+        "rows": [
+          "Actual DPS total: 55052.20",
+          "Skill level · +1 level · Actual DPS total: 55052.20 → 63955.77 (+8903.57; +16.17%) · Hit DPS: 4022.68 → 4490.21 (+467.53; +11.62%) · Average hit: 1928.68 → 2152.84 (+224.16; +11.62%)",
+          "Critical hit chance · +1% · Actual DPS total: 55052.20 → 57337.66 (+2285.46; +4.15%) · Hit DPS: 4022.68 → 4239.20 (+216.52; +5.38%)",
+          "Spell critical chance · +1% · Actual DPS total: 55052.20 → 57337.66 (+2285.46; +4.15%) · Hit DPS: 4022.68 → 4239.20 (+216.52; +5.38%)",
+          "Gain as extra elemental damage · +1% · Actual DPS total: 55052.20 → 56098.77 (+1046.57; +1.90%) · Hit DPS: 4022.68 → 4094.68 (+72.01; +1.79%) · Average hit: 1928.68 → 1963.20 (+34.52; +1.79%)",
+          "Increased damage · +1% · Actual DPS total: 55052.20 → 55380.53 (+328.33; +0.60%) · Hit DPS: 4022.68 → 4047.88 (+25.20; +0.63%) · Average hit: 1928.68 → 1940.76 (+12.08; +0.63%)",
+          "Spell damage · +1% · Actual DPS total: 55052.20 → 55380.53 (+328.33; +0.60%) · Hit DPS: 4022.68 → 4047.88 (+25.20; +0.63%) · Average hit: 1928.68 → 1940.76 (+12.08; +0.63%)",
+          "Cast speed · +1% · Actual DPS total: 55052.20 → 55296.18 (+243.98; +0.44%) · Attack / cast rate: 2.09/s → 2.10/s (+0.01/s; +0.68%)",
+          "Elemental damage · +1% · Actual DPS total: 55052.20 → 55287.66 (+235.46; +0.43%) · Hit DPS: 4022.68 → 4047.88 (+25.20; +0.63%) · Average hit: 1928.68 → 1940.76 (+12.08; +0.63%)",
+          "Fire damage · +1% · Actual DPS total: 55052.20 → 55185.02 (+132.82; +0.24%) · Hit DPS: 4022.68 → 4033.68 (+11.00; +0.27%) · Average hit: 1928.68 → 1933.96 (+5.28; +0.27%)",
+          "Cold damage · +1% · Actual DPS total: 55052.20 → 55120.53 (+68.33; +0.12%) · Hit DPS: 4022.68 → 4022.68 (+0.00; +0.00%) · Average hit: 1928.68 → 1928.68 (+0.00; +0.00%)",
+          "Chaos damage · +1% · Actual DPS total: 55052.20 → 55102.42 (+50.22; +0.09%) · Hit DPS: 4022.68 → 4022.68 (+0.00; +0.00%) · Average hit: 1928.68 → 1928.68 (+0.00; +0.00%)",
+          "Physical damage · +1% · Actual DPS total: 55052.20 → 55094.85 (+42.65; +0.08%) · Hit DPS: 4022.68 → 4022.68 (+0.00; +0.00%) · Average hit: 1928.68 → 1928.68 (+0.00; +0.00%)",
+          "Lightning damage · +1% · Actual DPS total: 55052.20 → 55086.48 (+34.28; +0.06%) · Hit DPS: 4022.68 → 4036.88 (+14.20; +0.35%) · Average hit: 1928.68 → 1935.49 (+6.81; +0.35%)",
+          "Critical damage bonus · +1% · Actual DPS total: 55052.20 → 55052.20 (+0.00; +0.00%) · Hit DPS: 4022.68 → 4022.68 (+0.00; +0.00%) · no-effective-change"
+        ]
+      },
+      {
+        "title": "Defense gains",
+        "rows": [
+          "EHP: 17986.37",
+          "Maximum fire resistance · +1% · EHP: 17986.37 → 18077.12 (+90.75; +0.50%)",
+          "Maximum cold resistance · +1% · EHP: 17986.37 → 18077.12 (+90.75; +0.50%)",
+          "Maximum lightning resistance · +1% · EHP: 17986.37 → 18077.12 (+90.75; +0.50%)",
+          "Physical damage reduction · +1% · Physical damage reduction: 8.00% → 9.00% (+1.00 pp; +12.50%) · EHP: 17986.37 → 18077.12 (+90.75; +0.50%)",
+          "Chaos resistance · +1% · Chaos resistance: 42.00% → 43.00% (+1.00 pp; +2.38%) · EHP: 17986.37 → 18040.80 (+54.43; +0.30%)",
+          "Maximum life · +1% · Life: 1479.00 → 1494.00 (+15.00; +1.01%) · EHP: 17986.37 → 18023.11 (+36.74; +0.20%)",
+          "Maximum energy shield · +1% · Energy shield: 3968.00 → 3978.00 (+10.00; +0.25%) · EHP: 17986.37 → 18010.86 (+24.49; +0.14%)",
+          "Base maximum energy shield · +1 flat · Energy shield: 3968.00 → 3972.00 (+4.00; +0.10%) · EHP: 17986.37 → 17996.17 (+9.80; +0.05%)",
+          "Base maximum life · +1 flat · Life: 1479.00 → 1481.00 (+2.00; +0.14%) · EHP: 17986.37 → 17991.27 (+4.90; +0.03%)",
+          "Base armour · +1 flat · Estimated from +10 flat · Armour: 873.00 → 874.00 (+1.00; +0.11%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Base evasion rating · +1 flat · Estimated from +10 flat · Evasion Rating: 1107.00 → 1108.00 (+1.00; +0.09%) · Evade chance: 11.00% → 11.00% (+0.00 pp; +0.00%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Armour · +1% · Armour: 873.00 → 882.00 (+9.00; +1.03%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Evasion Rating · +1% · Evasion Rating: 1107.00 → 1118.00 (+11.00; +0.99%) · Evade chance: 11.00% → 11.00% (+0.00 pp; +0.00%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Fire resistance · +1% · Fire resistance: 98.00% → 99.00% (+1.00 pp; +1.02%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Cold resistance · +1% · Cold resistance: 116.00% → 117.00% (+1.00 pp; +0.86%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Lightning resistance · +1% · Lightning resistance: 98.00% → 99.00% (+1.00 pp; +1.02%) · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change",
+          "Maximum chaos resistance · +1% · EHP: 17986.37 → 17986.37 (+0.00; +0.00%) · no-effective-change"
+        ]
+      }
+    ]
+  }
+}
