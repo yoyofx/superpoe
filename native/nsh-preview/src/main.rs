@@ -546,6 +546,7 @@ fn build_host(
         story_guide::GUIDE_IMAGE_DELETE_COMMAND.into(),
         story_guide::CHAPTER_TITLE_COMMAND.into(),
         story_guide::MAP_TITLE_COMMAND.into(),
+        story_guide::MAP_IMAGE_COMMAND.into(),
     ]);
     capabilities
         .host

@@ -1711,9 +1711,9 @@ export function StoryGuidePage(props: {
             const current = map()
             if (current) chooseMapToRename(current.id)
           }} />
+        <Action label={t('Replace map image…', '替换地图图片…', '替換地圖圖片…', '지도 이미지 바꾸기…')}
+          disabled={locked() || confirming() || editing() || !map()} onPress={startMapImageEdit} />
         <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <Action label={t('Replace map image…', '替换地图图片…', '替換地圖圖片…', '지도 이미지 바꾸기…')}
-            disabled={locked() || confirming() || editing() || !map()} onPress={startMapImageEdit} />
           <Action label={t('Add map…', '新增地图…', '新增地圖…', '지도 추가…')}
             disabled={locked() || confirming() || editing() || !chapter()} onPress={startMapAddition} />
         </If>

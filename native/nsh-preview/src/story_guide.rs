@@ -48,6 +48,8 @@ mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
 #[cfg(test)]
+mod map_image_test;
+#[cfg(test)]
 mod map_title_test;
 #[cfg(test)]
 mod names_test;
@@ -426,7 +428,6 @@ fn raw_chapter(text: &str, index: usize) -> Result<RawChapter<'_>, String> {
 struct RawMap<'a> {
     #[serde(borrow)]
     title: &'a RawValue,
-    #[cfg(windows)]
     #[serde(borrow)]
     image: &'a RawValue,
 }
@@ -774,6 +775,7 @@ pub const GUIDE_IMAGE_CAPTION_COMMAND: &str = "storyGuide.saveGuideImageCaption"
 pub const GUIDE_IMAGE_DELETE_COMMAND: &str = "storyGuide.deleteGuideImage";
 pub const CHAPTER_TITLE_COMMAND: &str = "storyGuide.saveChapterTitle";
 pub const MAP_TITLE_COMMAND: &str = "storyGuide.saveMapTitle";
+pub const MAP_IMAGE_COMMAND: &str = "storyGuide.saveMapImage";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

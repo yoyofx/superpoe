@@ -115,6 +115,19 @@ pub(super) fn register_edits(
             |text| delete_guide_image(text, &edit),
         )
     });
+    let map_target = target.clone();
+    let map_fallback = fallback.clone();
+    let map_image_writer = writer.clone();
+    bind(host, MAP_IMAGE_COMMAND, move |args| {
+        let edit: MapImageEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &map_target,
+            &map_fallback,
+            &map_image_writer,
+            &edit.revision,
+            |text| edit_map_image(text, &edit),
+        )
+    });
     bind(host, GUIDE_IMAGE_REPLACE_COMMAND, move |args| {
         let edit: GuideImageReplacement =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
@@ -401,4 +414,26 @@ pub(super) fn delete_guide_image(
     let images = raw_guide_images(&text, chapter_index, node_index)?;
     let replacements = remove_story_array_item(&text, &images, edit.image_index)?;
     patch_story_text(text, replacements).map(Some)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct MapImageEdit {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) map_id: String,
+    pub(super) image: String,
+}
+
+pub(super) fn edit_map_image(text: String, edit: &MapImageEdit) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, map_index) = story_map_indices(&story, &edit.chapter_id, &edit.map_id)?;
+    if story.chapters[chapter_index].maps[map_index].image == edit.image {
+        return Ok(None);
+    }
+    drop(story);
+
+    validate_story_image(&edit.image)?;
+    let range = token_range(&text, raw_map(&text, chapter_index, map_index)?.image);
+    replace_story_string(text, range, &edit.image)
 }

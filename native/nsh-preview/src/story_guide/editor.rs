@@ -2,8 +2,8 @@ use super::image_edit::validate_story_image;
 #[cfg(test)]
 use super::image_edit::{
     GuideImageAddition, GuideImageCaptionEdit, GuideImageDeletion, GuideImageReplacement,
-    StepImageEdit, add_guide_image, delete_guide_image, edit_guide_image_caption, edit_node_cover,
-    edit_step_image, read_story_image, replace_guide_image,
+    MapImageEdit, StepImageEdit, add_guide_image, delete_guide_image, edit_guide_image_caption,
+    edit_map_image, edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
 use super::*;
 #[cfg(test)]
@@ -196,28 +196,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct MapImageEdit {
-    revision: String,
-    chapter_id: String,
-    map_id: String,
-    image: String,
-}
-
-fn edit_map_image(text: String, edit: &MapImageEdit) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, map_index) = story_map_indices(&story, &edit.chapter_id, &edit.map_id)?;
-    if story.chapters[chapter_index].maps[map_index].image == edit.image {
-        return Ok(None);
-    }
-    drop(story);
-
-    validate_story_image(&edit.image)?;
-    let range = token_range(&text, raw_map(&text, chapter_index, map_index)?.image);
-    replace_story_string(text, range, &edit.image)
 }
 
 #[derive(Deserialize)]
@@ -593,19 +571,6 @@ pub fn register(
             &successor_writer,
             &edit.revision,
             |text| edit_side_successor(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let map_image_writer = writer.clone();
-    bind(host, "storyGuide.saveMapImage", move |args| {
-        let edit: MapImageEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &map_image_writer,
-            &edit.revision,
-            |text| edit_map_image(text, &edit),
         )
     });
     let target = path.clone();

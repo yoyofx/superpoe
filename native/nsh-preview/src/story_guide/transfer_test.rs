@@ -107,6 +107,7 @@ impl Probe {
                 GUIDE_IMAGE_DELETE_COMMAND,
                 CHAPTER_TITLE_COMMAND,
                 MAP_TITLE_COMMAND,
+                MAP_IMAGE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
