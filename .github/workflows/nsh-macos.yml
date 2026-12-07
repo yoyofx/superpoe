@@ -33,7 +33,7 @@ permissions:
 jobs:
   package:
     name: Verify arm64 NSH game clipboard and price drafts
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
