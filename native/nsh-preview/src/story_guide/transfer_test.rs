@@ -64,6 +64,7 @@ impl Probe {
         );
         position_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         title_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
+        route_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_text_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_names_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
         node_map_edit::register(&host, user.clone(), bundled.clone(), writer.clone());
@@ -110,6 +111,7 @@ impl Probe {
                 MAP_IMAGE_COMMAND,
                 MAP_ADD_COMMAND,
                 MAP_DELETE_COMMAND,
+                ROUTE_ORDER_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

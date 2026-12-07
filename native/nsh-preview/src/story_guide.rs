@@ -68,6 +68,9 @@ mod position_test;
 mod read_test;
 #[cfg(test)]
 mod rewards_test;
+mod route_edit;
+#[cfg(test)]
+mod route_order_test;
 #[cfg(test)]
 mod season_reward_test;
 #[cfg(test)]
@@ -402,7 +405,6 @@ fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String
 struct RawChapter<'a> {
     #[serde(borrow)]
     title: &'a RawValue,
-    #[cfg(windows)]
     #[serde(borrow)]
     flow_order: &'a RawValue,
     #[serde(borrow)]
@@ -782,6 +784,7 @@ pub const MAP_TITLE_COMMAND: &str = "storyGuide.saveMapTitle";
 pub const MAP_IMAGE_COMMAND: &str = "storyGuide.saveMapImage";
 pub const MAP_ADD_COMMAND: &str = "storyGuide.addMap";
 pub const MAP_DELETE_COMMAND: &str = "storyGuide.deleteMap";
+pub const ROUTE_ORDER_COMMAND: &str = "storyGuide.saveRouteOrder";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -860,6 +863,12 @@ fn register_library_commands(
         writer.clone(),
     );
     title_edit::register(
+        host,
+        path.to_path_buf(),
+        bundled.to_path_buf(),
+        writer.clone(),
+    );
+    route_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),

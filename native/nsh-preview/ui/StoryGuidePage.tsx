@@ -1700,9 +1700,9 @@ export function StoryGuidePage(props: {
         <Caption value={currentArea()
           ? t('Current game area: ', '游戏当前区域：', '遊戲目前區域：', '현재 게임 지역: ') + currentArea()!.chapter.title + ' · ' + nodeName(currentArea()!.node)
           : t('No matched game area yet.', '尚未匹配到游戏区域。', '尚未配對到遊戲區域。', '아직 일치하는 게임 지역이 없습니다.')} />
+        <Action label={t('Reorder main route…', '调整主线路线…', '調整主線路線…', '주 경로 순서 바꾸기…')}
+          disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2} onPress={startRouteOrder} />
         <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <Action label={t('Reorder main route…', '调整主线路线…', '調整主線路線…', '주 경로 순서 바꾸기…')}
-            disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2} onPress={startRouteOrder} />
           <Action label={t('Add side node…', '新增支线节点…', '新增支線節點…', '분기 노드 추가…')}
             disabled={locked() || confirming() || editing() || !map()} onPress={startSideNode} />
         </If>
