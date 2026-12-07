@@ -59,17 +59,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story side-node deletion and cold read without AppKit windows
+      - name: Verify story main-node deletion and cold read without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_STORY_SIDE_NODE_DELETE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-side-node-delete-verification.json
+          SUPERPOE_STORY_MAIN_NODE_DELETE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-main-node-delete-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact story_guide::side_node_delete_test::deletes_only_the_selected_side_node_and_reconnects_links_without_self_loops --nocapture
+            -- --exact story_guide::main_node_delete_test::deletes_only_the_selected_main_node_and_reconnects_incoming_links --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-side-node-delete-verification
-          path: ${{ runner.temp }}/nsh-macos-story-side-node-delete-verification.json
+          name: superpoe-nsh-preview-macos-story-main-node-delete-verification
+          path: ${{ runner.temp }}/nsh-macos-story-main-node-delete-verification.json
           if-no-files-found: error

@@ -24,8 +24,7 @@ pub(super) fn register(
     }
     for (command, kind) in [
         (SIDE_NODE_DELETE_COMMAND, NodeDeletion::Side),
-        #[cfg(windows)]
-        ("storyGuide.deleteMainRouteNode", NodeDeletion::Main),
+        (MAIN_NODE_DELETE_COMMAND, NodeDeletion::Main),
     ] {
         let target = target.clone();
         let fallback = fallback.clone();
@@ -249,7 +248,6 @@ pub(super) fn edit_side_successor(
 #[derive(Clone, Copy)]
 pub(super) enum NodeDeletion {
     Side,
-    #[cfg(windows)]
     Main,
 }
 
@@ -264,11 +262,9 @@ pub(super) fn delete_story_node(
     let route_index = chapter.flow_order.iter().position(|id| id == &edit.node_id);
     match (kind, route_index) {
         (NodeDeletion::Side, Some(_)) => return Err("Only side nodes can be deleted here.".into()),
-        #[cfg(windows)]
         (NodeDeletion::Main, None) => {
             return Err("Choose a node on this chapter's main route.".into());
         }
-        #[cfg(windows)]
         (NodeDeletion::Main, Some(_)) if chapter.flow_order.len() == 1 => {
             return Err("Keep at least one node on the main route.".into());
         }

@@ -125,6 +125,7 @@ impl Probe {
                 SIDE_NODE_ADD_COMMAND,
                 SIDE_NODE_COPY_COMMAND,
                 SIDE_NODE_DELETE_COMMAND,
+                MAIN_NODE_DELETE_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

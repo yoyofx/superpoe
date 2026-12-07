@@ -48,6 +48,8 @@ mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
 #[cfg(test)]
+mod main_node_delete_test;
+#[cfg(test)]
 mod map_add_test;
 #[cfg(test)]
 mod map_delete_test;
@@ -804,6 +806,7 @@ pub const SIDE_SUCCESSOR_COMMAND: &str = "storyGuide.saveSideSuccessor";
 pub const SIDE_NODE_ADD_COMMAND: &str = "storyGuide.addSideNode";
 pub const SIDE_NODE_COPY_COMMAND: &str = "storyGuide.copySideNode";
 pub const SIDE_NODE_DELETE_COMMAND: &str = "storyGuide.deleteSideNode";
+pub const MAIN_NODE_DELETE_COMMAND: &str = "storyGuide.deleteMainRouteNode";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
