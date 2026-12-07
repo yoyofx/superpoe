@@ -6,9 +6,7 @@ use super::image_edit::{
     delete_guide_image, delete_story_map, edit_guide_image_caption, edit_map_image,
     edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
-use super::route_edit::{
-    RouteMembership, RouteNodeEdit, edit_route_membership, successor_replacement,
-};
+use super::route_edit::{RouteNodeEdit, successor_replacement};
 use super::*;
 #[cfg(test)]
 use super::{
@@ -18,7 +16,7 @@ use super::{
     node_names_edit::{NodeNamesEdit, edit_node_names},
     node_text_edit::{NodeTextField, edit_node_text_field},
     position_edit::{PositionEdit, edit_position},
-    route_edit::{RouteOrderEdit, edit_route_order},
+    route_edit::{RouteMembership, RouteOrderEdit, edit_route_membership, edit_route_order},
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
     title_edit::{ChapterTitleEdit, MapTitleEdit, edit_chapter_title, edit_map_title},
@@ -335,16 +333,6 @@ pub fn register(
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
     let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog);
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let remove_writer = writer.clone();
-    bind(host, "storyGuide.removeRouteNode", move |args| {
-        let edit: RouteNodeEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &remove_writer, &edit.revision, |text| {
-            edit_route_membership(text, &edit, RouteMembership::Remove)
-        })
-    });
     let target = path.clone();
     let fallback = bundled.clone();
     let successor_writer = writer.clone();

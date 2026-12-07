@@ -551,6 +551,7 @@ fn build_host(
         story_guide::MAP_DELETE_COMMAND.into(),
         story_guide::ROUTE_ORDER_COMMAND.into(),
         story_guide::ROUTE_ADD_COMMAND.into(),
+        story_guide::ROUTE_REMOVE_COMMAND.into(),
     ]);
     capabilities
         .host

@@ -6,25 +6,26 @@ pub(super) fn register(
     fallback: PathBuf,
     writer: Arc<Mutex<()>>,
 ) {
-    let order_target = target.clone();
-    let order_fallback = fallback.clone();
-    let order_writer = writer.clone();
+    for (command, change) in [
+        (ROUTE_ADD_COMMAND, RouteMembership::Add),
+        (ROUTE_REMOVE_COMMAND, RouteMembership::Remove),
+    ] {
+        let target = target.clone();
+        let fallback = fallback.clone();
+        let writer = writer.clone();
+        bind(host, command, move |args| {
+            let edit: RouteNodeEdit =
+                serde_json::from_value(args).map_err(|error| error.to_string())?;
+            persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
+                edit_route_membership(text, &edit, change)
+            })
+        });
+    }
     bind(host, ROUTE_ORDER_COMMAND, move |args| {
         let edit: RouteOrderEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &order_target,
-            &order_fallback,
-            &order_writer,
-            &edit.revision,
-            |text| edit_route_order(text, &edit),
-        )
-    });
-    bind(host, ROUTE_ADD_COMMAND, move |args| {
-        let edit: RouteNodeEdit =
-            serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-            edit_route_membership(text, &edit, RouteMembership::Add)
+            edit_route_order(text, &edit)
         })
     });
 }
@@ -123,7 +124,6 @@ pub(super) struct RouteNodeEdit {
 #[derive(Clone, Copy)]
 pub(super) enum RouteMembership {
     Add,
-    #[cfg(windows)]
     Remove,
 }
 
@@ -150,7 +150,6 @@ pub(super) fn edit_route_membership(
             }
             order.push(edit.node_id.clone());
         }
-        #[cfg(windows)]
         RouteMembership::Remove => {
             let index = order
                 .iter()
