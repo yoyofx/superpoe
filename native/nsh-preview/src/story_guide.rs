@@ -48,6 +48,8 @@ mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
 #[cfg(test)]
+mod map_add_test;
+#[cfg(test)]
 mod map_image_test;
 #[cfg(test)]
 mod map_title_test;
@@ -776,6 +778,7 @@ pub const GUIDE_IMAGE_DELETE_COMMAND: &str = "storyGuide.deleteGuideImage";
 pub const CHAPTER_TITLE_COMMAND: &str = "storyGuide.saveChapterTitle";
 pub const MAP_TITLE_COMMAND: &str = "storyGuide.saveMapTitle";
 pub const MAP_IMAGE_COMMAND: &str = "storyGuide.saveMapImage";
+pub const MAP_ADD_COMMAND: &str = "storyGuide.addMap";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

@@ -1,9 +1,10 @@
-use super::image_edit::validate_story_image;
+use super::image_edit::NewMap;
 #[cfg(test)]
 use super::image_edit::{
     GuideImageAddition, GuideImageCaptionEdit, GuideImageDeletion, GuideImageReplacement,
-    MapImageEdit, StepImageEdit, add_guide_image, delete_guide_image, edit_guide_image_caption,
-    edit_map_image, edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
+    MapAddition, MapImageEdit, StepImageEdit, add_guide_image, add_story_map, delete_guide_image,
+    edit_guide_image_caption, edit_map_image, edit_node_cover, edit_step_image, read_story_image,
+    replace_guide_image,
 };
 use super::*;
 #[cfg(test)]
@@ -196,54 +197,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct MapAddition {
-    revision: String,
-    chapter_id: String,
-    title: String,
-    image: String,
-}
-
-#[derive(Serialize)]
-struct NewMap<'a> {
-    id: &'a str,
-    title: &'a str,
-    image: &'a str,
-}
-
-fn add_story_map(text: String, edit: &MapAddition) -> Result<(String, String), String> {
-    if edit.title.trim().is_empty() {
-        return Err("The new map needs a title.".into());
-    }
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, chapter) = story
-        .chapters
-        .iter()
-        .enumerate()
-        .find(|(_, chapter)| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    let existing: HashSet<_> = chapter.maps.iter().map(|map| map.id.as_str()).collect();
-    let id = (1..=existing.len() + 1)
-        .map(|number| format!("map_{number}"))
-        .find(|candidate| !existing.contains(candidate.as_str()))
-        .ok_or("Could not allocate a map ID")?;
-    drop(story);
-    validate_story_image(&edit.image)?;
-
-    let map = serde_json::to_string(&NewMap {
-        id: &id,
-        title: &edit.title,
-        image: &edit.image,
-    })
-    .map_err(|error| error.to_string())?;
-    let chapter = raw_chapter(&text, chapter_index)?;
-    let last = chapter.maps.last().ok_or("Story chapter has no maps")?;
-    let end = token_range(&text, last).end;
-    let updated = patch_story_text(text, vec![(end..end, format!(",{map}"))])?;
-    Ok((updated, id))
 }
 
 #[derive(Deserialize)]
@@ -572,25 +525,6 @@ pub fn register(
             &edit.revision,
             |text| edit_side_successor(text, &edit),
         )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let add_map_writer = writer.clone();
-    bind(host, "storyGuide.addMap", move |args| {
-        let edit: MapAddition = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        let mut new_id = None;
-        let version = persist_edit(
-            &target,
-            &fallback,
-            &add_map_writer,
-            &edit.revision,
-            |text| {
-                let (updated, id) = add_story_map(text, &edit)?;
-                new_id = Some(id);
-                Ok(Some(updated))
-            },
-        )?;
-        Ok(json!({"revision": version, "map": {"id": new_id, "title": edit.title}}))
     });
     let target = path.clone();
     let fallback = bundled.clone();

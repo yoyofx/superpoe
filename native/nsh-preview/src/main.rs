@@ -547,6 +547,7 @@ fn build_host(
         story_guide::CHAPTER_TITLE_COMMAND.into(),
         story_guide::MAP_TITLE_COMMAND.into(),
         story_guide::MAP_IMAGE_COMMAND.into(),
+        story_guide::MAP_ADD_COMMAND.into(),
     ]);
     capabilities
         .host
