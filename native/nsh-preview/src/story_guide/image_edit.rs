@@ -147,6 +147,19 @@ pub(super) fn register_edits(
         )?;
         Ok(json!({"revision": version, "map": {"id": new_id, "title": edit.title}}))
     });
+    let map_delete_target = target.clone();
+    let map_delete_fallback = fallback.clone();
+    let delete_map_writer = writer.clone();
+    bind(host, MAP_DELETE_COMMAND, move |args| {
+        let edit: MapDeletion = serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &map_delete_target,
+            &map_delete_fallback,
+            &delete_map_writer,
+            &edit.revision,
+            |text| delete_story_map(text, &edit),
+        )
+    });
     bind(host, GUIDE_IMAGE_REPLACE_COMMAND, move |args| {
         let edit: GuideImageReplacement =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
@@ -503,4 +516,28 @@ pub(super) fn add_story_map(text: String, edit: &MapAddition) -> Result<(String,
     let end = token_range(&text, last).end;
     let updated = patch_story_text(text, vec![(end..end, format!(",{map}"))])?;
     Ok((updated, id))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct MapDeletion {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) map_id: String,
+}
+
+pub(super) fn delete_story_map(text: String, edit: &MapDeletion) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let (chapter_index, map_index) = story_map_indices(&story, &edit.chapter_id, &edit.map_id)?;
+    let chapter = &story.chapters[chapter_index];
+    if chapter.maps.len() < 2 {
+        return Err("Keep at least one map in this chapter.".into());
+    }
+    if chapter.nodes.iter().any(|node| node.map_id == edit.map_id) {
+        return Err("This map is still used by a node in this chapter.".into());
+    }
+    drop(story);
+    let raw = raw_chapter(&text, chapter_index)?;
+    let replacements = remove_story_array_item(&text, &raw.maps, map_index)?;
+    patch_story_text(text, replacements).map(Some)
 }

@@ -2,9 +2,9 @@ use super::image_edit::NewMap;
 #[cfg(test)]
 use super::image_edit::{
     GuideImageAddition, GuideImageCaptionEdit, GuideImageDeletion, GuideImageReplacement,
-    MapAddition, MapImageEdit, StepImageEdit, add_guide_image, add_story_map, delete_guide_image,
-    edit_guide_image_caption, edit_map_image, edit_node_cover, edit_step_image, read_story_image,
-    replace_guide_image,
+    MapAddition, MapDeletion, MapImageEdit, StepImageEdit, add_guide_image, add_story_map,
+    delete_guide_image, delete_story_map, edit_guide_image_caption, edit_map_image,
+    edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
 use super::*;
 #[cfg(test)]
@@ -394,30 +394,6 @@ enum NodeDeletion {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct MapDeletion {
-    revision: String,
-    chapter_id: String,
-    map_id: String,
-}
-
-fn delete_story_map(text: String, edit: &MapDeletion) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, map_index) = story_map_indices(&story, &edit.chapter_id, &edit.map_id)?;
-    let chapter = &story.chapters[chapter_index];
-    if chapter.maps.len() < 2 {
-        return Err("Keep at least one map in this chapter.".into());
-    }
-    if chapter.nodes.iter().any(|node| node.map_id == edit.map_id) {
-        return Err("This map is still used by a node in this chapter.".into());
-    }
-    drop(story);
-    let raw = raw_chapter(&text, chapter_index)?;
-    let replacements = remove_story_array_item(&text, &raw.maps, map_index)?;
-    patch_story_text(text, replacements).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ChapterDeletion {
     revision: String,
     chapter_id: String,
@@ -560,19 +536,6 @@ pub fn register(
             &edit.revision,
             Some(&current),
             |text| delete_story_chapter(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let delete_map_writer = writer.clone();
-    bind(host, "storyGuide.deleteMap", move |args| {
-        let edit: MapDeletion = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &delete_map_writer,
-            &edit.revision,
-            |text| delete_story_map(text, &edit),
         )
     });
     let target = path.clone();

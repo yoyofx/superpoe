@@ -1717,9 +1717,9 @@ export function StoryGuidePage(props: {
           disabled={locked() || confirming() || editing() || !chapter()} onPress={startMapAddition} />
         <Action label={t('Browse maps…', '浏览地图…', '瀏覽地圖…', '지도 둘러보기…')}
           disabled={locked() || confirming() || editing() || !chapter()} onPress={() => mapBrowserOpen.set(true)} />
+        <Action label={t('Delete map…', '删除地图…', '刪除地圖…', '지도 삭제…')}
+          disabled={locked() || confirming() || editing() || !deletableMap()} onPress={startMapDeletion} />
         <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <Action label={t('Delete map…', '删除地图…', '刪除地圖…', '지도 삭제…')}
-            disabled={locked() || confirming() || editing() || !deletableMap()} onPress={startMapDeletion} />
           <If when={node()}>
             <Action label={t('Copy as side node…', '复制为支线节点…', '複製為支線節點…', '분기 노드로 복사…')}
               disabled={locked() || confirming() || editing()} onPress={startSideNodeCopy} />
