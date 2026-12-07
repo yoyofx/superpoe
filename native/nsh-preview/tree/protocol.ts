@@ -28,7 +28,8 @@ export interface TreeRenderSnapshot {
 }
 
 export type TreeCanvasAction =
-  | { type: 'tree.rendered'; socketId: string | null; jewelDrawn: boolean; projectedAscendancy: string | null }
+  | { type: 'tree.rendered'; socketId: string | null; jewelDrawn: boolean; projectedAscendancy: string | null;
+      allocation?: { count: number; nodeIds: string[] } }
   | ({ type: 'tree.radiusDrawn'; inner: number; outer: number } & JewelRadiusPreview)
   | { type: 'tree.viewport'; width: number; height: number; bufferWidth: number; bufferHeight: number; dpr: number; zoom: number; hoveredNode: string | null; pointer: number[] }
   | { type: 'tree.toggle' | 'tree.cycleAttribute'; nodeId: string }

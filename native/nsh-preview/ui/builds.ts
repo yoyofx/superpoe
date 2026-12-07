@@ -1,6 +1,8 @@
 import { previewPlatform } from './platform'
-import { decodeCodeToXml, encodeXmlToCode } from '@/engine/buildCode'
+import { decodeCodeToXml, encodeBuildCode, encodeXmlToCode, getEncodeClassPayload } from '@/engine/buildCode'
 import { createActiveBuildSession, createActiveBuildSessionFromXml, type ActiveBuildSession } from '@/engine/pobBuildSession'
+import type { BuildRealm, TreeData } from '@/types/tree'
+import type { BuildSearchDetails } from './buildLibrarySearch'
 import {
   createSuperPoeBuildFile,
   MAX_SUPERPOE_BUILD_FILE_SIZE,
@@ -19,6 +21,11 @@ export interface LibraryEntry {
   id: string
   name: string
   updatedAt: string
+  lastOpenedAt: string | null
+  realm: BuildRealm | null
+  tags: string[] | null
+  contentHash: string | null
+  search?: BuildSearchDetails | null
 }
 
 function unsavedBuild(session: ActiveBuildSession, name: string): OpenBuild {
@@ -28,6 +35,33 @@ function unsavedBuild(session: ActiveBuildSession, name: string): OpenBuild {
     metadata: { name, tags: [], realm: 'global', source: 'pob', createdAt: now, updatedAt: now, lastOpenedAt: now },
     fileRevision: 0,
   }
+}
+
+export interface NewBuildInput {
+  name: string
+  realm: BuildRealm
+  classId: string
+  ascendancyId: string
+}
+
+export function createLocalBuild(tree: TreeData, input: NewBuildInput): OpenBuild {
+  const { classId, ascendancyId, realm } = input
+  const name = input.name.trim()
+  const player = tree.constants.classes[classId]
+  if (!name || !player || (ascendancyId && !player.ascendancies.some(asc => (asc.id || asc.name) === ascendancyId))) {
+    throw new Error('Invalid new build details')
+  }
+  const selection = getEncodeClassPayload(tree, classId, ascendancyId)
+  const { xml } = encodeBuildCode({
+    ...selection,
+    ascendClassId: selection.ascendClassId || '0',
+    treeVersion: tree.version.version,
+    nodes: [],
+  })
+  const build = unsavedBuild(createActiveBuildSessionFromXml(crypto.randomUUID(), xml), name)
+  build.metadata.source = 'local'
+  build.metadata.realm = realm
+  return build
 }
 
 export function fromPobCode(code: string, name: string): OpenBuild {
@@ -73,7 +107,6 @@ export async function serializeBuild(build: OpenBuild, name: string) {
     code: encodeXmlToCode(snapshot.xml),
     xml: snapshot.xml,
     updatedAt: now,
-    lastOpenedAt: now,
     revision: fileRevision,
     appVersion: '0.1.0-nsh',
     channel: 'dev',

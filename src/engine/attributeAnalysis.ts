@@ -1,4 +1,4 @@
-import type { CalcResult } from '../types/calc.js'
+import type { CalcResult, SkillCalculationOption, SkillCalculationSelection, SkillDpsEntry } from '../types/calc.js'
 import { getPowerStatValue } from './calculationMetrics.js'
 
 export { getPowerStatValue } from './calculationMetrics.js'
@@ -135,6 +135,96 @@ export interface AnalysisSkillScope {
   attack: NonNullable<CalcResult['AllSkillDPS']>
   spell: NonNullable<CalcResult['AllSkillDPS']>
   other: NonNullable<CalcResult['AllSkillDPS']>
+}
+
+export function findAnalysisSkill(options: SkillCalculationOption[], entry: SkillDpsEntry): SkillCalculationOption | undefined {
+  return options.find((option) => entry.skillId
+    ? option.skillId === entry.skillId && (!entry.skillPart || !option.skillPart || entry.skillPart === option.skillPart)
+    : option.label === entry.name)
+    ?? (entry.skillId ? options.find((option) => option.skillId === entry.skillId) : undefined)
+}
+
+export function analysisSkillDamage(detail: CalcResult, entry: SkillDpsEntry) {
+  const dps = Number.isFinite(detail.SkillDetails?.totalDps) ? detail.SkillDetails!.totalDps!
+    : Number.isFinite(detail.TotalDPS) ? detail.TotalDPS : entry.dps
+  const finalDamageDps: Record<string, number> = {}
+  for (const type of detail.SkillDetails?.damageTypes || []) {
+    if (type.type === 'all' || !Number.isFinite(type.finalDps)) continue
+    const value = type.finalDps! * Math.max(1, entry.count || 1)
+    finalDamageDps[type.type] = (finalDamageDps[type.type] || 0) + value
+  }
+  return { dps, finalDamageDps }
+}
+
+export type AnalysisFormSelection = Pick<SkillCalculationSelection,
+  'actor' | 'skillPartIndex' | 'statSetIndex' | 'minionSkillIndex' | 'minionStatSetIndex'>
+
+function formSelectionKey(selection: AnalysisFormSelection): string {
+  return [
+    selection.actor || 'auto',
+    selection.statSetIndex ?? '',
+    selection.skillPartIndex ?? '',
+    selection.minionSkillIndex ?? '',
+    selection.minionStatSetIndex ?? '',
+  ].join(':')
+}
+
+/**
+ * PoB exposes ordinary skill forms as stat sets, while minion skills add a
+ * second form axis: the selected minion skill also has its own stat sets.
+ * Keep the default calculation first and then enumerate every other valid
+ * combination so the UI cannot silently lose a form.
+ */
+export function getAnalysisFormSelections(detail: CalcResult): AnalysisFormSelection[] {
+  const details = detail.SkillDetails
+  if (!details) return [{}]
+
+  const selections: AnalysisFormSelection[] = [{}]
+  const seen = new Set([formSelectionKey({})])
+  const add = (selection: AnalysisFormSelection) => {
+    const key = formSelectionKey(selection)
+    if (seen.has(key)) return
+    seen.add(key)
+    selections.push(selection)
+  }
+
+  if (details.actor === 'minion') {
+    const minionSkills = details.minionSkills?.length
+      ? details.minionSkills
+      : [{ index: details.minionSkillIndex || 1, label: '', statSets: details.minionStatSets || [] }]
+    for (const minionSkill of minionSkills) {
+      const statSets = minionSkill.statSets?.length
+        ? minionSkill.statSets
+        : minionSkill.index === (details.minionSkillIndex || 1)
+          ? details.minionStatSets || []
+          : []
+      if (statSets.length) {
+        for (const statSet of statSets) {
+          const isCurrent = minionSkill.index === (details.minionSkillIndex || 1)
+            && statSet.index === (details.minionStatSetIndex || 1)
+          if (!isCurrent) add({ actor: 'minion', minionSkillIndex: minionSkill.index, minionStatSetIndex: statSet.index })
+        }
+      } else if (minionSkill.index !== (details.minionSkillIndex || 1)) {
+        add({ actor: 'minion', minionSkillIndex: minionSkill.index })
+      }
+    }
+    return selections
+  }
+
+  const skillParts = details.skillParts?.length
+    ? details.skillParts
+    : [{ index: details.skillPartIndex || 1, label: '' }]
+  const statSets = details.statSets?.length
+    ? details.statSets
+    : [{ index: details.statSetIndex || 1, label: '' }]
+  for (const skillPart of skillParts) {
+    for (const statSet of statSets) {
+      const isCurrent = skillPart.index === (details.skillPartIndex || 1)
+        && statSet.index === (details.statSetIndex || 1)
+      if (!isCurrent) add({ actor: 'player', skillPartIndex: skillPart.index, statSetIndex: statSet.index })
+    }
+  }
+  return selections
 }
 
 /**

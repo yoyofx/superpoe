@@ -1,0 +1,434 @@
+{
+  "total": 125,
+  "searchListingIds": [
+    "candidate-shared",
+    "candidate-missing-1",
+    "candidate-missing-2",
+    "candidate-missing-3",
+    "candidate-missing-4",
+    "candidate-missing-5",
+    "candidate-missing-6",
+    "candidate-missing-7",
+    "candidate-missing-8",
+    "candidate-missing-9",
+    "candidate-shared",
+    "candidate-second",
+    "candidate-wrong-league",
+    "candidate-wrong-realm",
+    "candidate-old-query",
+    "candidate-duplicate",
+    "candidate-second"
+  ],
+  "realms": {
+    "cn": {
+      "league": "China Price Fixture",
+      "firstPage": {
+        "queryId": "weighted-cn",
+        "result": [
+          {
+            "id": "candidate-shared",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "cn weighted first",
+              "baseType": "[Amethyst Ring|紫晶戒指]",
+              "frameType": 2,
+              "ilvl": 81,
+              "properties": [
+                {
+                  "name": "cn first property %0",
+                  "values": [
+                    [
+                      71,
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "explicitMods": [
+                "<<fixture>> cn first modifier"
+              ]
+            },
+            "listing": {
+              "price": {
+                "amount": 11,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-missing-1",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "cn weighted alternate",
+              "baseType": "[Gold Ring|金光戒指]",
+              "frameType": 3,
+              "ilvl": 82,
+              "properties": [
+                {
+                  "name": "cn alternate property %0",
+                  "values": [
+                    [
+                      72,
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "explicitMods": [
+                "<<fixture>> cn alternate modifier"
+              ]
+            },
+            "listing": {
+              "price": {
+                "amount": 11,
+                "currency": "chaos"
+              }
+            }
+          }
+        ]
+      },
+      "secondPage": {
+        "queryId": "weighted-cn",
+        "result": [
+          {
+            "id": "candidate-second",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "cn weighted later",
+              "baseType": "[Amethyst Ring|紫晶戒指]",
+              "frameType": 1,
+              "ilvl": 83,
+              "properties": [
+                {
+                  "name": "cn later property %0",
+                  "values": [
+                    [
+                      73,
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "explicitMods": [
+                "<<fixture>> cn later modifier"
+              ]
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-shared",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-old-query",
+            "realm": "cn",
+            "queryId": "old-search-response",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-wrong-league",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-wrong-realm",
+            "realm": "global",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-duplicate",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          },
+          {
+            "id": "candidate-duplicate",
+            "realm": "cn",
+            "queryId": "weighted-cn",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 12,
+                "currency": "chaos"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "global": {
+      "league": "Global Price Fixture",
+      "firstPage": {
+        "queryId": "weighted-global",
+        "result": [
+          {
+            "id": "candidate-shared",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "global weighted first",
+              "baseType": "[Amethyst Ring|紫晶戒指]",
+              "frameType": 2,
+              "ilvl": 71,
+              "properties": [
+                {
+                  "name": "global first property %0",
+                  "values": [
+                    [
+                      71,
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "explicitMods": [
+                "<<fixture>> global first modifier"
+              ]
+            },
+            "listing": {
+              "price": {
+                "amount": 7,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-missing-1",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "global weighted alternate",
+              "baseType": "[Gold Ring|金光戒指]",
+              "frameType": 3,
+              "ilvl": 72,
+              "properties": [
+                {
+                  "name": "global alternate property %0",
+                  "values": [
+                    [
+                      72,
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "explicitMods": [
+                "<<fixture>> global alternate modifier"
+              ]
+            },
+            "listing": {
+              "price": {
+                "amount": 7,
+                "currency": "exalted"
+              }
+            }
+          }
+        ]
+      },
+      "secondPage": {
+        "queryId": "weighted-global",
+        "result": [
+          {
+            "id": "candidate-second",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "global weighted later",
+              "baseType": "[Amethyst Ring|紫晶戒指]",
+              "frameType": 1,
+              "ilvl": 73,
+              "properties": [
+                {
+                  "name": "global later property %0",
+                  "values": [
+                    [
+                      73,
+                      0
+                    ]
+                  ]
+                }
+              ],
+              "explicitMods": [
+                "<<fixture>> global later modifier"
+              ]
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-shared",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-old-query",
+            "realm": "global",
+            "queryId": "old-search-response",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-wrong-league",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "China Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-wrong-realm",
+            "realm": "cn",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-duplicate",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          },
+          {
+            "id": "candidate-duplicate",
+            "realm": "global",
+            "queryId": "weighted-global",
+            "item": {
+              "league": "Global Price Fixture",
+              "name": "Unexpected candidate",
+              "baseType": "Amethyst Ring"
+            },
+            "listing": {
+              "price": {
+                "amount": 8,
+                "currency": "exalted"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

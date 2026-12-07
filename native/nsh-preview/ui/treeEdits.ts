@@ -34,7 +34,7 @@ export function jewelEdit(session: ActiveBuildSession, treeData: TreeData, nodeI
   return { type: 'bind-tree-jewel-raw', nodeId, raw: text, dynamic, section: 'tree' }
 }
 
-function project(treeData: TreeData, tree: PobTreeState) {
+export function projectPassiveTree(treeData: TreeData, tree: PobTreeState) {
   const player = resolveTreeClass(treeData, tree)
   if (!player) throw new Error('PoB class was not found in this tree version')
   const context = { treeData, selectedClassId: player[0], selectedAscendancyId: resolveTreeAscendancy(player[1], tree) }
@@ -72,7 +72,7 @@ export function ascendancyEdit(session: ActiveBuildSession, treeData: TreeData, 
 export function createTreeSnapshot(session: ActiveBuildSession, sessionId: string, treeData: TreeData,
   language: Language, weaponSetMode: AllocMode, query: string, selectedNodeId: string | null = null): TreeRenderSnapshot {
   const tree = session.object.getTreeState()
-  const { context, allocated, weapon, attributes } = project(treeData, tree)
+  const { context, allocated, weapon, attributes } = projectPassiveTree(treeData, tree)
   const { availableNodes } = buildAvailableAndDepends(context, allocated, weapon)
   const needle = query.trim().toLowerCase()
   return {
@@ -96,7 +96,7 @@ export function treeEdit(session: ActiveBuildSession, sessionId: string, treeDat
   if (!/^\d+$/.test(action.nodeId) || !node || ['OnlyImage', 'ClassStart', 'AscendClassStart'].includes(node.type)) return null
   const tree = session.object.getTreeState()
   if (treeData.version.version !== tree.treeVersion) return null
-  const { context, allocated, weapon, attributes } = project(treeData, tree)
+  const { context, allocated, weapon, attributes } = projectPassiveTree(treeData, tree)
   if (isJewelSocket(node) && (!allocateSocket || isSinisterJewelSocket(node) || allocated.has(action.nodeId) || action.type !== 'tree.toggle')) return null
   let nextAllocated = allocated
   let nextWeapon = weapon

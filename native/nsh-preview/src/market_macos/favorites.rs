@@ -1,6 +1,6 @@
 //! Native listing selection. The isolated world returns references or a verified Fetch snapshot.
 use super::*;
-use crate::market_favorites::{ListingRef, ListingSnapshot, listing_expression};
+use crate::market_favorites::{FavoriteScope, ListingRef, ListingSnapshot, listing_expression};
 use std::collections::HashSet;
 use url::Url;
 
@@ -10,6 +10,18 @@ pub(super) struct Selection {
 }
 
 impl Delegate {
+    pub(super) fn open_favorite_source(&self, view: &WKWebView, args: &Value) {
+        let state = self.ivars();
+        let Some(target) = state.equipment.favorite_source_url(&state.routes, args) else {
+            return self.say("favorite-source-unavailable");
+        };
+        if load(view, target.as_str()).is_none() {
+            return self.say("navigation-failed");
+        }
+        self.clear_price_listings();
+        self.say("favorite-source-opened");
+    }
+
     pub(super) fn reset_listing_selection(&self) {
         let state = self.ivars();
         if state.selection.take().is_some() {
@@ -102,10 +114,23 @@ impl Delegate {
         let Some(listing) = listing else {
             return self.say("favorite-page");
         };
-        let mut input = self.listing_input(&page, &query);
+        self.save_listing(view, page, league, listing, None);
+    }
+
+    pub(super) fn save_listing(
+        &self,
+        view: &WKWebView,
+        page: String,
+        league: String,
+        listing: ListingRef,
+        scope: Option<FavoriteScope>,
+    ) {
+        let state = self.ivars();
+        let mut input = self.listing_input(&page, &listing.query_id);
         input["listingId"] = json!(listing.listing_id);
         input["fetchPrefix"] = json!(state.routes.fetch_prefix());
-        let source: String = state.routes.result_url(&league, &query).into();
+        input["favoriteScope"] = json!(scope);
+        let source: String = state.routes.result_url(&league, &listing.query_id).into();
         let expression = listing_expression(&input);
         let script = format!("return JSON.stringify(await ({expression}));");
         let world = unsafe { WKContentWorld::defaultClientWorld(self.mtm()) };

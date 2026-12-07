@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   package:
-    name: Build and verify arm64 NSH ZIP
+    name: Build arm64 NSH preview and replay weighted details
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
@@ -59,17 +59,30 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify story chapter deletion and cold read without AppKit windows
+      - name: Build current arm64 NSH preview
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_STORY_CHAPTER_DELETE_EVIDENCE: ${{ runner.temp }}/nsh-macos-story-chapter-delete-verification.json
+        run: |
+          cargo +stable build --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml
+          binary=native/nsh-preview/target/aarch64-apple-darwin/release/superpoe-nsh-preview
+          test "$(xcrun lipo -archs "$binary")" = arm64
+          file "$binary"
+          shasum -a 256 "$binary" | cut -d ' ' -f 1 > "$RUNNER_TEMP/nsh-macos-find-better-binary-sha256.txt"
+
+      - name: Replay weighted listing details and page isolation without AppKit windows
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+          SUPERPOE_FIND_BETTER_DETAILS_EVIDENCE: ${{ runner.temp }}/nsh-macos-find-better-details-verification.json
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact story_guide::chapter_delete_test::deletes_only_the_selected_story_chapter_and_keeps_at_least_one --nocapture
+            -- --exact find_better::detail_replay_test::replays_weighted_details_and_isolates_candidate_pages_in_both_realms --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-story-chapter-delete-verification
-          path: ${{ runner.temp }}/nsh-macos-story-chapter-delete-verification.json
+          name: superpoe-nsh-preview-macos-find-better-details-verification
+          path: |
+            ${{ runner.temp }}/nsh-macos-find-better-details-verification.json
+            ${{ runner.temp }}/nsh-macos-find-better-binary-sha256.txt
           if-no-files-found: error

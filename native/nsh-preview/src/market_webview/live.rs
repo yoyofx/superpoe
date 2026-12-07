@@ -1,153 +1,93 @@
-//! One explicitly enabled purchase target per realm, using the visible marketplace's session.
+//! Independent Live targets in isolated worlds of this realm's marketplace view.
 use super::{search::devtools, *};
-use crate::{
-    live_targets::LiveTarget,
-    market_live::{self, Listing},
-};
-
-const WORLD: &str = "superpoe-market-live";
-
-pub(super) struct Live {
-    target: Option<LiveTarget>,
-    generation: u32,
-    context: Option<u64>,
-    page: Option<String>,
-    phase: &'static str,
-    polling: bool,
-    rows: Vec<Listing>,
-}
-
-impl Live {
-    pub(super) fn new(target: Option<LiveTarget>) -> Self {
-        let phase = if target.is_some() {
-            "paused"
-        } else {
-            "no-target"
-        };
-        Self {
-            target,
-            generation: 0,
-            context: None,
-            page: None,
-            phase,
-            polling: false,
-            rows: Vec::new(),
-        }
-    }
-}
+use crate::market_live;
 
 impl Market {
-    pub(super) fn emit_live(&self) {
-        let live = self.live.borrow();
-        let (phase, rate_limit) = market_live::reported_status(live.phase);
-        self.context.emit(
-            "liveState",
-            json!({
-                "realm": self.realm.profile(), "phase": phase, "rateLimit": rate_limit,
-                "league": live.target.as_ref().map(|target| &target.league), "rows":live.rows,
-            }),
-        );
+    fn emit_live(&self) {
+        self.context
+            .emit("liveState", self.live.borrow().state(self.realm));
     }
 
     pub(super) fn read_live(&self) {
-        self.refresh_live_target();
+        self.live
+            .borrow_mut()
+            .read_targets(&self.live_targets, self.realm);
         self.emit_live();
     }
 
-    fn refresh_live_target(&self) {
-        let mut live = self.live.borrow_mut();
-        if live.page.is_some() {
-            return;
-        }
-        let target = self.live_targets.read(self.realm).ok().flatten();
-        if live.target != target {
-            live.phase = if target.is_some() {
-                "paused"
-            } else {
-                "no-target"
-            };
-            live.target = target;
-            live.rows.clear();
+    pub(super) fn create_live_target(&self, args: &Value) {
+        self.live
+            .borrow_mut()
+            .create_target(&self.live_targets, &self.searches, self.realm, args);
+        self.read_live();
+    }
+
+    pub(super) fn set_live_priority(&self, args: &Value) {
+        self.live
+            .borrow_mut()
+            .set_priority(&self.live_targets, self.realm, args);
+        self.read_live();
+    }
+
+    pub(super) fn pause_live(&self, core: &ICoreWebView2, args: &Value) {
+        let generation = market_live::command_id(args, self.realm)
+            .and_then(|id| self.live.borrow().generation(id));
+        if let Some(generation) = generation {
+            self.finish_live(core, generation, "paused");
         }
     }
 
-    pub(super) fn create_live_target(&self) {
-        if self.live.borrow().page.is_some() {
-            return;
+    pub(super) fn stop_live(&self, core: &ICoreWebView2, phase: &'static str) {
+        let running = self.live.borrow().running();
+        for generation in running {
+            self.end_live(core, generation, phase);
         }
-        let phase = match self.searches.read(self.realm) {
-            Ok(search) => match self.live_targets.create(self.realm, search) {
-                Ok(target) => {
-                    let mut live = self.live.borrow_mut();
-                    live.target = Some(target);
-                    live.rows.clear();
-                    "paused"
-                }
-                Err(_) => "target-save-failed",
-            },
-            Err(_) => "no-saved-search",
-        };
-        self.live.borrow_mut().phase = phase;
         self.emit_live();
     }
 
-    pub(super) fn stop_live(self: &Rc<Self>, core: &ICoreWebView2, phase: &'static str) {
-        let (context, generation) = {
-            let mut live = self.live.borrow_mut();
-            if live.page.take().is_none() {
-                return;
-            }
-            let pair = (live.context.take(), live.generation);
-            live.generation = live.generation.wrapping_add(1);
-            live.polling = false;
-            live.phase = phase;
-            pair
-        };
-        if let Some(context) = context {
-            let expression = format!(
-                "if (globalThis.superpoeLiveSession?.generation === {generation}) globalThis.superpoeLiveSession.stop()"
-            );
+    fn finish_live(&self, core: &ICoreWebView2, generation: u32, phase: &'static str) {
+        self.end_live(core, generation, phase);
+        if market_live::realm_rate_limited(phase) {
+            self.stop_live(core, "paused");
+        } else {
+            self.emit_live();
+        }
+    }
+
+    fn end_live(&self, core: &ICoreWebView2, generation: u32, phase: &'static str) {
+        if let Some(context) = self
+            .live
+            .borrow_mut()
+            .finish(generation, phase)
+            .and_then(|ended| ended.context)
+        {
             let _ = devtools(
                 core,
                 "Runtime.evaluate",
-                json!({"contextId":context,"expression":expression}),
+                json!({
+                    "contextId": context, "expression": market_live::stop_script(generation)
+                }),
                 |_| {},
             );
         }
-        self.emit_live();
     }
 
-    pub(super) fn start_live(self: &Rc<Self>, core: &ICoreWebView2) {
-        self.refresh_live_target();
-        let mut live = self.live.borrow_mut();
-        if live.page.is_some() {
-            return;
-        }
-        let Some(target) = &live.target else {
+    pub(super) fn start_live(self: &Rc<Self>, core: &ICoreWebView2, args: &Value) {
+        let Some(id) = market_live::command_id(args, self.realm) else {
             return;
         };
-        let Some(page) = source_url(core)
+        let page = source_url(core)
             .ok()
-            .filter(|page| self.routes.in_market(page))
-        else {
-            live.phase = "page-unavailable";
-            drop(live);
-            return self.emit_live();
-        };
-        let generation = live.generation.wrapping_add(1);
-        let Some(expression) = market_live::expression(&self.routes, &page, generation, target)
-        else {
-            live.phase = "invalid-search";
-            drop(live);
-            return self.emit_live();
-        };
-        live.generation = generation;
-        live.page = Some(page);
-        live.phase = "connecting";
-        live.rows.clear();
-        drop(live);
+            .filter(|page| self.routes.in_market(page));
+        let started = self
+            .live
+            .borrow_mut()
+            .begin(id, page, &self.routes, &self.live_targets);
         self.emit_live();
-
+        let Some((generation, expression)) = started else {
+            return;
+        };
+        let world = market_live::world_name(id);
         let weak = Rc::downgrade(self);
         let view = core.clone();
         if devtools(core, "Page.getFrameTree", json!({}), move |result| {
@@ -159,13 +99,13 @@ impl Market {
             }
             let result = result.unwrap_or(Value::Null);
             let Some(frame) = result["frameTree"]["frame"]["id"].as_str() else {
-                return market.stop_live(&view, "connection-failed");
+                return market.finish_live(&view, generation, "connection-failed");
             };
-            market.create_live_world(&view, frame, generation, expression);
+            market.create_live_world(&view, frame, world, generation, expression);
         })
         .is_err()
         {
-            self.stop_live(core, "connection-failed");
+            self.finish_live(core, generation, "connection-failed");
         }
     }
 
@@ -173,87 +113,79 @@ impl Market {
         self: &Rc<Self>,
         core: &ICoreWebView2,
         frame: &str,
+        world: String,
         generation: u32,
         expression: String,
     ) {
         let weak = Rc::downgrade(self);
         let view = core.clone();
-        if devtools(
-            core,
-            "Page.createIsolatedWorld",
-            json!({"frameId":frame,"worldName":WORLD}),
-            move |result| {
-                let Some(market) = weak.upgrade() else {
-                    return;
-                };
-                if !market.live_matches(&view, generation) {
-                    return;
+        if devtools(core, "Page.createIsolatedWorld", json!({"frameId": frame, "worldName": world}), move |result| {
+            let Some(market) = weak.upgrade() else { return; };
+            if !market.live_matches(&view, generation) { return; }
+            let Some(context) = result.ok().and_then(|value| value["executionContextId"].as_u64()) else {
+                return market.finish_live(&view, generation, "connection-failed");
+            };
+            {
+                let mut live = market.live.borrow_mut();
+                let Some((_, run)) = live.poll(generation) else { return; };
+                run.context = Some(context);
+                run.evaluating = true;
+            }
+            let weak = Rc::downgrade(&market);
+            let response = view.clone();
+            if devtools(&view, "Runtime.evaluate", json!({"contextId": context,
+                "expression": market_live::start_script(generation, &expression), "returnByValue": true}), move |result| {
+                let Some(market) = weak.upgrade() else { return; };
+                if !market.live_matches(&response, generation) { return; }
+                if !result.is_ok_and(|value| value["result"]["value"] == true) {
+                    return market.finish_live(&response, generation, "connection-failed");
                 }
-                let Some(context) = result
-                    .ok()
-                    .and_then(|value| value["executionContextId"].as_u64())
-                else {
-                    return market.stop_live(&view, "connection-failed");
-                };
-                let weak = Rc::downgrade(&market);
-                let response = view.clone();
-                market.live.borrow_mut().context = Some(context);
-                if devtools(
-                    &view,
-                    "Runtime.evaluate",
-                    json!({"contextId":context,"expression":expression,"returnByValue":true}),
-                    move |result| {
-                        let Some(market) = weak.upgrade() else {
-                            return;
-                        };
-                        if market.live_matches(&response, generation)
-                            && !result.is_ok_and(|value| value["result"]["value"] == true)
-                        {
-                            market.stop_live(&response, "connection-failed");
-                        }
-                    },
-                )
-                .is_err()
-                {
-                    market.stop_live(&view, "connection-failed");
-                }
-            },
-        )
-        .is_err()
-        {
-            self.stop_live(core, "connection-failed");
+                if let Some((_, run)) = market.live.borrow_mut().poll(generation) { run.evaluating = false; }
+            }).is_err() {
+                market.finish_live(&view, generation, "connection-failed");
+            }
+        }).is_err() {
+            self.finish_live(core, generation, "connection-failed");
         }
     }
 
     fn live_matches(&self, core: &ICoreWebView2, generation: u32) -> bool {
-        let live = self.live.borrow();
-        live.generation == generation
-            && live
-                .page
-                .as_ref()
-                .is_some_and(|page| source_url(core).is_ok_and(|actual| &actual == page))
+        self.live
+            .borrow()
+            .matches_page(generation, source_url(core).ok().as_deref())
     }
 
     pub(super) fn poll_live(self: &Rc<Self>, core: &ICoreWebView2) {
-        let mut live = self.live.borrow_mut();
-        let Some(context) = live.context else {
-            return;
-        };
-        if live.polling {
-            return;
+        let running = self.live.borrow().running();
+        for generation in running {
+            self.poll_target(core, generation);
         }
-        let generation = live.generation;
-        live.polling = true;
-        drop(live);
+    }
+
+    fn poll_target(self: &Rc<Self>, core: &ICoreWebView2, generation: u32) {
+        if !self.live_matches(core, generation) {
+            return self.finish_live(core, generation, "paused");
+        }
+        let (context, receipt) = {
+            let mut live = self.live.borrow_mut();
+            let Some((_, run)) = live.poll(generation) else {
+                return;
+            };
+            let Some(context) = run.context.filter(|_| !run.evaluating) else {
+                return;
+            };
+            run.evaluating = true;
+            (context, run.batch_receipt)
+        };
         let weak = Rc::downgrade(self);
         let view = core.clone();
         let expression = format!(
-            "globalThis.superpoeLiveSession?.generation === {generation} ? globalThis.superpoeLiveSession.snapshot() : null"
+            "globalThis.superpoeLiveSession?.generation === {generation} ? globalThis.superpoeLiveSession.snapshot({receipt}) : null"
         );
         if devtools(
             core,
             "Runtime.evaluate",
-            json!({"contextId":context,"expression":expression,"returnByValue":true}),
+            json!({"contextId": context, "expression": expression, "returnByValue": true}),
             move |result| {
                 let Some(market) = weak.upgrade() else {
                     return;
@@ -261,32 +193,34 @@ impl Market {
                 if !market.live_matches(&view, generation) {
                     return;
                 }
-                market.live.borrow_mut().polling = false;
                 let Ok(mut result) = result else {
-                    return market.stop_live(&view, "connection-failed");
+                    return market.finish_live(&view, generation, "connection-failed");
                 };
                 let value = result["result"]["value"].take();
                 if value.is_null() {
-                    return;
+                    return market.finish_live(&view, generation, "connection-failed");
                 }
-                let (phase, rows) = market_live::snapshot(&value);
-                let mut live = market.live.borrow_mut();
-                let changed = live.phase != phase || live.rows != rows;
-                live.rows = rows;
-                live.phase = phase;
-                drop(live);
-                if market_live::active(phase) {
-                    if changed {
-                        market.emit_live();
-                    }
-                } else {
-                    market.stop_live(&view, phase);
+                let updated = {
+                    let mut live = market.live.borrow_mut();
+                    let Some((_, run)) = live.poll(generation) else {
+                        return;
+                    };
+                    run.evaluating = false;
+                    live.update(generation, &value, market.realm, &market.live_targets)
+                };
+                let Some((phase, changed)) = updated else {
+                    return;
+                };
+                if !market_live::active(phase) {
+                    market.finish_live(&view, generation, phase);
+                } else if changed {
+                    market.emit_live();
                 }
             },
         )
         .is_err()
         {
-            self.stop_live(core, "connection-failed");
+            self.finish_live(core, generation, "connection-failed");
         }
     }
 }

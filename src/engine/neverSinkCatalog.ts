@@ -40,10 +40,12 @@ export interface NeverSinkFetchResponse {
 }
 
 export type NeverSinkFetch = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<NeverSinkFetchResponse>
+type CatalogFetch = (...args: Parameters<NeverSinkFetch>) => Promise<Pick<NeverSinkFetchResponse, 'ok' | 'status' | 'json'>>
 
 interface LoadNeverSinkCatalogOptions {
-  fetchImpl: NeverSinkFetch
+  fetchImpl: CatalogFetch
   cached?: NeverSinkCatalog
+  acceptAsset?: (asset: NeverSinkAsset) => boolean
   now?: Date
   timeoutMs?: number
   onDiagnostic?: (message: string) => void
@@ -101,7 +103,7 @@ function proxyUrls(url: string): string[] {
   return GITHUB_PROXIES.map((proxy) => `${proxy}/${url}`)
 }
 
-async function fetchJsonRoute(fetchImpl: NeverSinkFetch, url: string, timeoutMs = 4_000): Promise<unknown> {
+async function fetchJsonRoute(fetchImpl: CatalogFetch, url: string, timeoutMs = 4_000): Promise<unknown> {
   return firstFulfilled([url, ...proxyUrls(url)].map(async (candidate) => {
     try {
       const response = await fetchImpl(candidate, {
@@ -158,20 +160,20 @@ export function parseNeverSinkJsdelivrFlat(value: unknown): NeverSinkAsset[] {
   return assets.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-async function loadGithubCatalog(fetchImpl: NeverSinkFetch): Promise<NeverSinkCatalog> {
+async function loadGithubCatalog(fetchImpl: CatalogFetch, acceptAsset: (asset: NeverSinkAsset) => boolean): Promise<NeverSinkCatalog> {
   const release = fetchJsonRoute(fetchImpl, `${GITHUB_API}/releases/latest`)
     .then(parseNeverSinkRelease)
     .catch(() => undefined)
   const contents = await fetchJsonRoute(fetchImpl, `${GITHUB_API}/contents?ref=main`)
-  const assets = parseNeverSinkGithubContents(contents)
+  const assets = parseNeverSinkGithubContents(contents).filter(acceptAsset)
   if (!assets.length) throw new Error('GitHub 没有返回可用的 .filter 文件。')
   const tag = await withTimeout(release, 1_000) ?? 'main'
   return { tag, assets, source: 'github' }
 }
 
-async function loadJsdelivrCatalog(fetchImpl: NeverSinkFetch): Promise<NeverSinkCatalog> {
+async function loadJsdelivrCatalog(fetchImpl: CatalogFetch, acceptAsset: (asset: NeverSinkAsset) => boolean): Promise<NeverSinkCatalog> {
   const value = await fetchJsonRoute(fetchImpl, `https://data.jsdelivr.com/v1/package/gh/${NEVER_SINK_REPO}@main/flat`, 6_000)
-  const assets = parseNeverSinkJsdelivrFlat(value)
+  const assets = parseNeverSinkJsdelivrFlat(value).filter(acceptAsset)
   if (!assets.length) throw new Error('jsDelivr 没有返回可用的 .filter 文件。')
   return { tag: 'main', assets, source: 'jsdelivr' }
 }
@@ -192,11 +194,11 @@ export function fallbackNeverSinkCatalog(): NeverSinkCatalog {
 
 /** 优先取 GitHub API / jsDelivr 中最先返回的列表；失败时回退缓存或内置列表。 */
 export async function loadNeverSinkCatalog(options: LoadNeverSinkCatalogOptions): Promise<NeverSinkCatalog> {
-  const { fetchImpl, cached, now = new Date(), timeoutMs = 8_000, onDiagnostic } = options
+  const { fetchImpl, cached, acceptAsset = () => true, now = new Date(), timeoutMs = 8_000, onDiagnostic } = options
   try {
     const catalog = await withTimeout(firstFulfilled([
-        loadGithubCatalog(fetchImpl),
-        loadJsdelivrCatalog(fetchImpl),
+        loadGithubCatalog(fetchImpl, acceptAsset),
+        loadJsdelivrCatalog(fetchImpl, acceptAsset),
       ]), timeoutMs)
     if (!catalog) throw new Error(`在线列表请求超过 ${Math.round(timeoutMs / 1_000)} 秒。`)
     if (!catalog.assets.length) throw new Error('NeverSink 列表为空。')

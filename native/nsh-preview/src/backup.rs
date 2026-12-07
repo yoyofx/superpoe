@@ -91,9 +91,9 @@ fn restore(
         .map(|backup| equipment.prepare_restore(backup))
         .transpose()?;
     #[cfg(feature = "market")]
-    let market_searches = restore
+    let search_backup = restore
         .market_searches
-        .map(crate::market_search::SearchBackup::into_snapshots)
+        .map(crate::market_search::SearchBackup::into_parts)
         .transpose()?
         .unwrap_or_default();
     #[cfg(feature = "market")]
@@ -113,18 +113,23 @@ fn restore(
             let custom_count = incoming.custom.len();
             let build_count = incoming.build_equipment.len();
             let (added, market_folders) = equipment.merge_backup(state, &mut incoming)?;
-            let count_searches = incoming.imported_searches.len() + market_searches.len();
-            incoming.imported_searches.extend(market_searches);
+            let count_searches = incoming.imported_searches.len() + search_backup.snapshots.len();
+            incoming.imported_searches.extend(search_backup.snapshots);
             let skipped_searches = incoming.skipped_searches + count_searches - incoming.imported_searches.len();
             let (added_searches, kept_searches) = searches.merge_imported(state, incoming.imported_searches)?;
+            let (added_collection_searches, kept_collection_searches, added_search_folders, skipped_search_folders) =
+                searches.merge_collections(state, search_backup.collections, search_backup.groupings)?;
             let folders = crate::local_equipment::merge_folders(&mut state.custom_folders, incoming.custom_folders)?;
-            let (added_custom, reset_memberships) = crate::local_equipment::merge(&mut state.custom_equipment, incoming.custom, &state.custom_folders)?;
+            let (added_custom, reset_memberships) = crate::local_equipment::merge_custom_equipment(
+                state, incoming.custom, incoming.custom_equipment_tags, incoming.custom_equipment_notes, incoming.archived_custom_equipment,
+            )?;
             let build_folders = crate::local_equipment::merge_folders(&mut state.build_folders, incoming.build_folders)?;
             let (added_build_equipment, reset_build_memberships) = crate::local_equipment::merge_build_equipment(state, incoming.build_equipment, incoming.build_equipment_tags, incoming.build_equipment_notes, incoming.archived_build_equipment)?;
             json!({ "addedEquipment": added, "keptEquipment": count - added,
                 "addedMarketFolders": market_folders.added, "keptMarketFolders": market_folders.kept,
-                "addedMarketSearches": added_searches, "keptMarketSearches": kept_searches,
+                "addedMarketSearches": added_searches + added_collection_searches, "keptMarketSearches": kept_searches + kept_collection_searches,
                 "skippedMarketSearches": skipped_searches,
+                "addedMarketSearchFolders": added_search_folders, "skippedMarketSearchFolders": skipped_search_folders,
                 "addedBuildEquipment": added_build_equipment, "keptBuildEquipment": build_count - added_build_equipment,
                 "addedBuildFolders": build_folders.added, "keptBuildFolders": build_folders.kept,
                 "skippedBuildFolders": build_folders.skipped + incoming.skipped_build_folders,
@@ -139,6 +144,7 @@ fn restore(
         let equipment_result = json!({ "addedBuildEquipment": 0, "keptBuildEquipment": 0, "addedEquipment": 0, "keptEquipment": 0, "addedCustomEquipment": 0,
             "addedMarketFolders": 0, "keptMarketFolders": 0,
             "addedMarketSearches": 0, "keptMarketSearches": 0, "skippedMarketSearches": 0,
+            "addedMarketSearchFolders": 0, "skippedMarketSearchFolders": 0,
             "keptCustomEquipment": 0, "addedBuildFolders": 0, "keptBuildFolders": 0, "skippedBuildFolders": 0,
             "resetBuildFolderMemberships": 0, "addedCustomFolders": 0, "keptCustomFolders": 0, "skippedCustomFolders": 0,
             "resetCustomFolderMemberships": 0, "skippedEquipment": 0, "omittedEquipmentMetadata": false });
@@ -292,6 +298,52 @@ mod tests {
     }
 
     #[test]
+    fn multi_live_target_backup_round_trips_intent_and_keeps_legacy_realm_priority() {
+        let root = tempfile::tempdir().unwrap();
+        let profile = BackupProfile::open(root.path());
+        let target = |realm, name| json!({ "realm": realm, "league": "Fixture", "body": { "query": { "name": name } } });
+        let old = target(Realm::Cn, "local");
+        let mut next = target(Realm::Cn, "other");
+        next["priority"] = json!("high");
+        let global = target(Realm::Global, "other");
+        let backup = |version, targets| {
+            json!({"builds": [], "settings": {}, "marketMonitoring": {
+                "format": "superpoe-nsh-live-targets", "schemaVersion": version, "targets": targets
+            }})
+        };
+        profile.restore(backup(1, json!([old])));
+        let v2 = backup(2, json!([old, next, global]));
+        profile.restore(v2.clone());
+        let reopened = BackupProfile::open(root.path());
+        assert_eq!(
+            reopened.snapshot()["marketMonitoring"],
+            v2["marketMonitoring"]
+        );
+        reopened.restore(backup(1, json!([target(Realm::Cn, "older backup")])));
+        reopened.restore(v2.clone());
+        let mut conflict = next.clone();
+        conflict["priority"] = json!("low");
+        let restored = reopened.restore(backup(2, json!([conflict])));
+        assert_eq!(restored["keptLiveTargets"], 1);
+        assert_eq!(restored["addedLiveTargets"], 0);
+        let invalid = backup(2, json!([next, conflict]));
+        assert!(
+            restore(
+                invalid,
+                &reopened.profile,
+                &reopened.equipment,
+                &reopened.live_targets,
+                &reopened.searches
+            )
+            .is_err()
+        );
+        assert_eq!(
+            reopened.snapshot()["marketMonitoring"],
+            v2["marketMonitoring"]
+        );
+    }
+
+    #[test]
     fn dual_realm_search_backup_round_trips_through_a_cold_profile() {
         let root = tempfile::tempdir().unwrap();
         let source = BackupProfile::open(&root.path().join("source"));
@@ -319,6 +371,131 @@ mod tests {
         }
         assert_eq!(reopened.snapshot(), exported);
         assert!(reopened.profile.read().unwrap().live_targets.is_empty());
+    }
+
+    #[test]
+    fn multi_search_backup_preserves_local_conflicts_and_imports_other_searches() {
+        let root = tempfile::tempdir().unwrap();
+        let source = BackupProfile::open(&root.path().join("source"));
+        let target_path = root.path().join("target");
+        let target = BackupProfile::open(&target_path);
+        let local = search(Realm::Cn, "Local search");
+        target
+            .searches
+            .save(&serde_json::from_value(local.clone()).unwrap(), Realm::Cn)
+            .unwrap();
+        for realm in [Realm::Cn, Realm::Global] {
+            let first = search(realm, "First search");
+            let mut second = search(realm, "Second search");
+            second["id"] = json!("second-id");
+            for entry in [first, second] {
+                source
+                    .searches
+                    .save(&serde_json::from_value(entry).unwrap(), realm)
+                    .unwrap();
+            }
+        }
+        let backup = source.snapshot();
+        let segment = &backup["marketSearches"];
+        assert_eq!(segment["schemaVersion"], 2);
+        let result = target.restore(backup.clone());
+        assert_eq!(result["addedMarketSearches"], 3);
+        assert_eq!(result["keptMarketSearches"], 1);
+
+        let target = BackupProfile::open(&target_path);
+        let restored = target.snapshot();
+        let collections = &restored["marketSearches"]["collections"];
+        assert_eq!(
+            collections["cn"],
+            json!([local, segment["collections"]["cn"][0]])
+        );
+        assert_eq!(collections["global"], segment["collections"]["global"]);
+        let other = json!({ "realm": "global", "league": "Fixture + 赛季", "id": "second-id" });
+        assert!(target.searches.select(Realm::Cn, &other).is_err());
+        assert_eq!(
+            json!(target.searches.select(Realm::Global, &other).unwrap()),
+            collections["global"][0]
+        );
+        let profile = target_path.join("build-library.v1.json");
+        let before = fs::read(&profile).unwrap();
+        let repeated = target.restore(backup.clone());
+        assert_eq!(repeated["addedMarketSearches"], 0);
+        assert_eq!(repeated["keptMarketSearches"], 4);
+        let mut invalid = backup;
+        invalid["marketSearches"]["collections"]["global"][0]["realm"] = json!("cn");
+        assert!(
+            restore(
+                invalid,
+                &target.profile,
+                &target.equipment,
+                &target.live_targets,
+                &target.searches
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read(profile).unwrap(), before);
+    }
+
+    #[test]
+    fn grouped_search_restore_keeps_local_searches_and_rejects_invalid_trees_atomically() {
+        let root = tempfile::tempdir().unwrap();
+        let target = BackupProfile::open(root.path());
+        let local = search(Realm::Cn, "Local China search");
+        target
+            .searches
+            .save(&serde_json::from_value(local.clone()).unwrap(), Realm::Cn)
+            .unwrap();
+        let cn_id = "a".repeat(32);
+        let global_id = "b".repeat(32);
+        let segment = json!({ "format": "superpoe-nsh-market-searches", "schemaVersion": 3,
+            "collections": {"cn": [search(Realm::Cn, "Backup China search")], "global": []},
+            "groupings": {
+                "cn": { "folders": [{"id": cn_id, "name": "China"}],
+                    "memberships": [{"league": "Fixture + 赛季", "searchId": "shared-id", "folderId": cn_id}] },
+                "global": { "folders": [{"id": global_id, "name": "Empty Global folder"}], "memberships": [] }
+            }
+        });
+        let args = |segment| json!({ "settings": {"language": "en"}, "builds": [], "marketSearches": segment });
+        let profile = root.path().join("build-library.v1.json");
+        let mut wrong_parent = segment.clone();
+        wrong_parent["groupings"]["global"]["folders"][0]["parentId"] = json!(cn_id);
+        let mut orphan_member = segment.clone();
+        orphan_member["groupings"]["cn"]["memberships"][0]["searchId"] = json!("unknown");
+        for invalid in [wrong_parent, orphan_member] {
+            assert!(
+                restore(
+                    args(invalid),
+                    &target.profile,
+                    &target.equipment,
+                    &target.live_targets,
+                    &target.searches
+                )
+                .is_err()
+            );
+            assert!(!profile.exists());
+        }
+        let result = target.restore(args(segment.clone()));
+        assert_eq!(result["addedMarketSearchFolders"], 2);
+        assert_eq!(result["keptMarketSearches"], 1);
+        let restored = target.snapshot();
+        assert_eq!(
+            restored["marketSearches"]["collections"]["cn"],
+            json!([local])
+        );
+        assert_eq!(
+            restored["marketSearches"]["groupings"]["cn"]["memberships"],
+            json!([])
+        );
+        assert_eq!(
+            restored["marketSearches"]["groupings"]["global"],
+            segment["groupings"]["global"]
+        );
+        let before = fs::read(&profile).unwrap();
+        assert_eq!(
+            target.restore(args(segment))["skippedMarketSearchFolders"],
+            2
+        );
+        assert_eq!(fs::read(profile).unwrap(), before);
     }
 
     #[test]

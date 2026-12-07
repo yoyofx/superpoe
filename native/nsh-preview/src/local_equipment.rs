@@ -1,9 +1,7 @@
 //! Local PoB equipment, kept separate from verified marketplace listings.
 use crate::{
     LuaRuntime, bind,
-    library::{
-        ArchivedBuildEquipment, BuildEquipmentNotes, BuildEquipmentTags, Profile, ProfileState,
-    },
+    library::{ArchivedBuildEquipment, EquipmentNotes, EquipmentTags, Profile, ProfileState},
     market_item::{CanonicalItem, canonical_item, fingerprint, replay_canonical_item},
     market_realm::valid_id,
     required_string, run_lua,
@@ -13,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     cmp::Ordering,
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -70,11 +68,12 @@ pub fn valid_tags(tags: &[String]) -> bool {
         && tags.iter().collect::<HashSet<_>>().len() == tags.len()
 }
 
-pub fn validate_build_metadata(
+pub fn validate_local_metadata(
     items: &[LocalEquipment],
-    tags: &BuildEquipmentTags,
-    notes: &BuildEquipmentNotes,
-    archived: &ArchivedBuildEquipment,
+    tags: &EquipmentTags,
+    notes: &EquipmentNotes,
+    archived: &BTreeSet<String>,
+    scope: &str,
 ) -> Result<(), String> {
     if tags.is_empty() && notes.is_empty() && archived.is_empty() {
         return Ok(());
@@ -82,16 +81,16 @@ pub fn validate_build_metadata(
     let ids: HashSet<_> = items.iter().map(|item| item.id.as_str()).collect();
     for (id, tags) in tags {
         if !ids.contains(id.as_str()) || !valid_tags(tags) {
-            return Err("Invalid build equipment tags in backup".into());
+            return Err(format!("Invalid {scope} equipment tags in backup"));
         }
     }
     for (id, note) in notes {
         if !ids.contains(id.as_str()) || note.is_empty() || normalize_note(note)? != *note {
-            return Err("Invalid build equipment note in backup".into());
+            return Err(format!("Invalid {scope} equipment note in backup"));
         }
     }
     if archived.iter().any(|id| !ids.contains(id.as_str())) {
-        return Err("Invalid archived build equipment in backup".into());
+        return Err(format!("Invalid archived {scope} equipment in backup"));
     }
     Ok(())
 }
@@ -266,6 +265,164 @@ fn item_text_lines(raw: &str) -> Vec<&str> {
         .collect();
     lines.sort_unstable();
     lines
+}
+
+fn preview_custom_equipment(
+    repo: &Path,
+    runtime: &LuaRuntime,
+    args: &Value,
+) -> Result<Value, String> {
+    let id = required_string(args, "id", 160)?;
+    let raw = required_string(args, "raw", 100_000)?.trim();
+    let normalized = run_lua(repo, runtime, false, |lua| lua.normalize_item(raw))?;
+    let canonical = normalized["item"]["raw"]
+        .as_str()
+        .ok_or("PoB could not read the equipment text")?;
+    if item_text_lines(raw) != item_text_lines(canonical) {
+        return Err("The equipment text did not survive PoB normalization. Check the PoB item headers and modifiers.".into());
+    }
+    let item = LocalEquipment::replay(id, canonical, None, vec![], repo, runtime)?
+        .ok_or("The equipment is not supported by the pinned PoB runtime")?;
+    Ok(json!({"summary": item.summary(false), "raw": item.item.raw()}))
+}
+
+fn save_custom_equipment(
+    profile: &Profile,
+    repo: &Path,
+    runtime: &LuaRuntime,
+    args: &Value,
+) -> Result<Value, String> {
+    let id = required_string(args, "id", 160)?;
+    let raw = required_string(args, "raw", 100_000)?;
+    let target = &args["target"];
+    if target["root"] != "custom" {
+        return Err("Custom equipment must be saved to the custom equipment library".into());
+    }
+    let folder_id = folder_destination_id(target)?.map(str::to_owned);
+    let item = LocalEquipment::replay(id, raw, folder_id, vec![], repo, runtime)?
+        .ok_or("The equipment is not supported by the pinned PoB runtime")?;
+    persist_custom_equipment(profile, item)
+}
+
+fn update_custom_equipment(
+    profile: &Profile,
+    repo: &Path,
+    runtime: &LuaRuntime,
+    args: &Value,
+) -> Result<Value, String> {
+    let id = required_string(args, "id", 160)?;
+    let raw = required_string(args, "raw", 100_000)?;
+    let expected = required_string(args, "expectedFingerprint", 64)?;
+    if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("Invalid equipment fingerprint".into());
+    }
+    let item = LocalEquipment::replay(id, raw, None, vec![], repo, runtime)?
+        .ok_or("The equipment is not supported by the pinned PoB runtime")?;
+    persist_custom_equipment_edit(profile, item, expected)
+}
+
+fn persist_custom_equipment_edit(
+    profile: &Profile,
+    item: LocalEquipment,
+    expected_fingerprint: &str,
+) -> Result<Value, String> {
+    profile.update(|state| {
+        let index = state
+            .custom_equipment
+            .iter()
+            .position(|entry| entry.id == item.id)
+            .ok_or("Equipment is not in the custom equipment library")?;
+        let current = state.custom_equipment[index].item.fingerprint();
+        let next = item.item.fingerprint();
+        if current == next {
+            return Ok(custom_equipment_result(
+                state,
+                &state.custom_equipment[index],
+                "unchanged",
+            ));
+        }
+        if current != expected_fingerprint {
+            return Err("The equipment changed. Reopen it before saving.".into());
+        }
+        if state
+            .custom_equipment
+            .iter()
+            .any(|entry| entry.item.fingerprint() == next)
+        {
+            return Err("Another custom equipment entry already has this PoB text.".into());
+        }
+        let saved = &mut state.custom_equipment[index];
+        saved.name = item.name;
+        saved.base_type = item.base_type;
+        saved.rarity = item.rarity;
+        saved.item = item.item;
+        Ok(custom_equipment_result(
+            state,
+            &state.custom_equipment[index],
+            "updated",
+        ))
+    })
+}
+
+fn custom_equipment_detail(state: &ProfileState, item: &LocalEquipment) -> Value {
+    let archived = state.archived_custom_equipment.contains(&item.id);
+    let tags = state
+        .custom_equipment_tags
+        .get(&item.id)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let note = state
+        .custom_equipment_notes
+        .get(&item.id)
+        .map(String::as_str)
+        .unwrap_or_default();
+    json!({
+        "summary": item.summary(archived), "raw": item.item.raw(), "fingerprint": item.item.fingerprint(),
+        "sources": [], "tags": tags, "note": note,
+    })
+}
+
+fn custom_equipment_result(state: &ProfileState, item: &LocalEquipment, status: &str) -> Value {
+    json!({
+        "status": status,
+        "detail": custom_equipment_detail(state, item),
+        "library": library_snapshot(&state.custom_equipment, &state.custom_folders, &state.archived_custom_equipment),
+    })
+}
+
+fn persist_custom_equipment(profile: &Profile, item: LocalEquipment) -> Result<Value, String> {
+    profile.update(|state| {
+        if let Some(folder_id) = &item.folder_id
+            && !state
+                .custom_folders
+                .iter()
+                .any(|folder| &folder.id == folder_id)
+        {
+            return Err("Destination folder is not in the custom equipment library".into());
+        }
+        let hash = item.item.fingerprint();
+        let (status, saved) = if let Some(existing) = state
+            .custom_equipment
+            .iter()
+            .find(|entry| entry.item.fingerprint() == hash)
+        {
+            ("existing", existing)
+        } else {
+            if state
+                .custom_equipment
+                .iter()
+                .any(|entry| entry.id == item.id)
+            {
+                return Err("The equipment ID is already in use".into());
+            }
+            if state.custom_equipment.len() >= MAX_ITEMS {
+                return Err("The equipment library exceeds the supported size".into());
+            }
+            state.custom_equipment.push(item);
+            ("saved", state.custom_equipment.last().expect("just saved"))
+        };
+        Ok(custom_equipment_result(state, saved, status))
+    })
 }
 
 fn persist_slot_favorite(profile: &Profile, favorite: LocalEquipment) -> Result<Value, String> {
@@ -491,7 +648,7 @@ pub fn validate_backup(
     Ok(validated)
 }
 
-pub fn merge(
+fn merge(
     local: &mut Vec<LocalEquipment>,
     incoming: Vec<LocalEquipment>,
     folders: &[LocalFolder],
@@ -525,9 +682,32 @@ pub fn merge(
     Ok((local.len() - before, reset_memberships))
 }
 
-fn build_move_target(target: &Value) -> Result<Option<&str>, String> {
+pub fn merge_custom_equipment(
+    state: &mut ProfileState,
+    incoming: Vec<LocalEquipment>,
+    mut tags: EquipmentTags,
+    mut notes: EquipmentNotes,
+    mut archived: BTreeSet<String>,
+) -> Result<(usize, usize), String> {
+    let before = state.custom_equipment.len();
+    let result = merge(&mut state.custom_equipment, incoming, &state.custom_folders)?;
+    for item in &state.custom_equipment[before..] {
+        if let Some(tags) = tags.remove(&item.id) {
+            state.custom_equipment_tags.insert(item.id.clone(), tags);
+        }
+        if let Some(note) = notes.remove(&item.id) {
+            state.custom_equipment_notes.insert(item.id.clone(), note);
+        }
+        if archived.remove(&item.id) {
+            state.archived_custom_equipment.insert(item.id.clone());
+        }
+    }
+    Ok(result)
+}
+
+fn equipment_move_target<'a>(target: &'a Value, root: &str) -> Result<Option<&'a str>, String> {
     // Folder IDs are scoped to their roots and may be shared by different roots.
-    if target["root"] != "build" {
+    if target["root"] != root {
         return Err("Equipment cannot be moved between source roots".into());
     }
     folder_destination_id(target)
@@ -541,33 +721,45 @@ pub(crate) fn folder_destination_id(target: &Value) -> Result<Option<&str>, Stri
     }
 }
 
-fn move_build_equipment(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn move_equipment(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
-    let folder_id = build_move_target(&args["target"])?;
+    let root = if build_root { "build" } else { "custom" };
+    let folder_id = equipment_move_target(&args["target"], root)?;
     profile.update(|state| {
+        let (items, folders, archived) = if build_root {
+            (
+                &mut state.build_equipment,
+                &state.build_folders,
+                &state.archived_build_equipment,
+            )
+        } else {
+            (
+                &mut state.custom_equipment,
+                &state.custom_folders,
+                &state.archived_custom_equipment,
+            )
+        };
         if let Some(folder_id) = folder_id
-            && !state
-                .build_folders
-                .iter()
-                .any(|folder| folder.id == folder_id)
+            && !folders.iter().any(|folder| folder.id == folder_id)
         {
-            return Err("Destination folder is not in the build equipment library".into());
+            return Err(format!(
+                "Destination folder is not in the {root} equipment library"
+            ));
         }
-        let item = state
-            .build_equipment
+        let item = items
             .iter_mut()
             .find(|item| item.id == id)
-            .ok_or("Equipment is not in the build equipment library")?;
+            .ok_or_else(|| format!("Equipment is not in the {root} equipment library"))?;
         item.folder_id = folder_id.map(str::to_owned);
-        Ok(item.summary(state.archived_build_equipment.contains(id)))
+        Ok(item.summary(archived.contains(id)))
     })
 }
 
 pub fn merge_build_equipment(
     state: &mut ProfileState,
     incoming: Vec<LocalEquipment>,
-    mut tags: BuildEquipmentTags,
-    mut notes: BuildEquipmentNotes,
+    mut tags: EquipmentTags,
+    mut notes: EquipmentNotes,
     mut archived: ArchivedBuildEquipment,
 ) -> Result<(usize, usize), String> {
     let before = state.build_equipment.len();
@@ -586,35 +778,61 @@ pub fn merge_build_equipment(
     Ok(result)
 }
 
-fn save_build_tags(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn save_equipment_tags(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
     let tags = normalize_tags(&args["tags"])?;
     profile.update(|state| {
-        if !state.build_equipment.iter().any(|item| item.id == id) {
-            return Err("Equipment is not in the build equipment library".into());
+        let (items, stored, scope) = if build_root {
+            (
+                &state.build_equipment,
+                &mut state.build_equipment_tags,
+                "build",
+            )
+        } else {
+            (
+                &state.custom_equipment,
+                &mut state.custom_equipment_tags,
+                "custom",
+            )
+        };
+        if !items.iter().any(|item| item.id == id) {
+            return Err(format!("Equipment is not in the {scope} equipment library"));
         }
         let reply = json!(tags);
         if tags.is_empty() {
-            state.build_equipment_tags.remove(id);
+            stored.remove(id);
         } else {
-            state.build_equipment_tags.insert(id.into(), tags);
+            stored.insert(id.into(), tags);
         }
         Ok(reply)
     })
 }
 
-fn save_build_note(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn save_equipment_note(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
     let note = normalize_note(args["note"].as_str().ok_or("Equipment note must be text")?)?;
     profile.update(|state| {
-        if !state.build_equipment.iter().any(|item| item.id == id) {
-            return Err("Equipment is not in the build equipment library".into());
+        let (items, stored, scope) = if build_root {
+            (
+                &state.build_equipment,
+                &mut state.build_equipment_notes,
+                "build",
+            )
+        } else {
+            (
+                &state.custom_equipment,
+                &mut state.custom_equipment_notes,
+                "custom",
+            )
+        };
+        if !items.iter().any(|item| item.id == id) {
+            return Err(format!("Equipment is not in the {scope} equipment library"));
         }
         let reply = json!(note);
         if note.is_empty() {
-            state.build_equipment_notes.remove(id);
+            stored.remove(id);
         } else {
-            state.build_equipment_notes.insert(id.into(), note);
+            stored.insert(id.into(), note);
         }
         Ok(reply)
     })
@@ -654,9 +872,15 @@ fn create_folder(folders: &mut Vec<LocalFolder>, args: &Value) -> Result<LocalFo
     Ok(folder)
 }
 
-fn create_build_folder(profile: &Profile, args: &Value) -> Result<Value, String> {
-    profile
-        .update(|state| create_folder(&mut state.build_folders, args).map(|folder| json!(folder)))
+fn create_local_folder(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
+    profile.update(|state| {
+        let folders = if build_root {
+            &mut state.build_folders
+        } else {
+            &mut state.custom_folders
+        };
+        create_folder(folders, args).map(|folder| json!(folder))
+    })
 }
 
 fn market_folder_realm(args: &Value) -> Result<crate::market_realm::Realm, String> {
@@ -671,38 +895,65 @@ fn create_market_folder(profile: &Profile, args: &Value) -> Result<Value, String
     })
 }
 
-fn set_build_archived(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn set_equipment_archived(
+    profile: &Profile,
+    args: &Value,
+    build_root: bool,
+) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
     let archived = args["archived"]
         .as_bool()
         .ok_or("Archive state must be a boolean")?;
     profile.update(|state| {
-        let item = state
-            .build_equipment
+        let (items, archive_ids) = if build_root {
+            (&state.build_equipment, &mut state.archived_build_equipment)
+        } else {
+            (
+                &state.custom_equipment,
+                &mut state.archived_custom_equipment,
+            )
+        };
+        let item = items
             .iter()
             .find(|item| item.id == id)
-            .ok_or("Equipment is not in the build equipment library")?;
+            .ok_or("Equipment is not in this equipment library")?;
         if archived {
-            state.archived_build_equipment.insert(id.into());
+            archive_ids.insert(id.into());
         } else {
-            state.archived_build_equipment.remove(id);
+            archive_ids.remove(id);
         }
         Ok(item.summary(archived))
     })
 }
 
-fn delete_build_equipment(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn delete_equipment(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
     profile.update(|state| {
-        let index = state
-            .build_equipment
+        let (items, tags, notes, archived, scope) = if build_root {
+            (
+                &mut state.build_equipment,
+                &mut state.build_equipment_tags,
+                &mut state.build_equipment_notes,
+                &mut state.archived_build_equipment,
+                "build",
+            )
+        } else {
+            (
+                &mut state.custom_equipment,
+                &mut state.custom_equipment_tags,
+                &mut state.custom_equipment_notes,
+                &mut state.archived_custom_equipment,
+                "custom",
+            )
+        };
+        let index = items
             .iter()
             .position(|item| item.id == id)
-            .ok_or("Equipment is not in the build equipment library")?;
-        state.build_equipment.remove(index);
-        state.build_equipment_tags.remove(id);
-        state.build_equipment_notes.remove(id);
-        state.archived_build_equipment.remove(id);
+            .ok_or_else(|| format!("Equipment is not in the {scope} equipment library"))?;
+        items.remove(index);
+        tags.remove(id);
+        notes.remove(id);
+        archived.remove(id);
         Ok(Value::Null)
     })
 }
@@ -759,14 +1010,20 @@ fn rename_folder<'a>(
     Ok(folder)
 }
 
-fn rename_build_folder(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn rename_local_folder(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     profile.update(|state| {
-        let folder = rename_folder(
-            &mut state.build_folders,
-            args,
-            "Folder is not in the build equipment library",
-        )?;
-        Ok(json!(folder))
+        let (folders, missing) = if build_root {
+            (
+                &mut state.build_folders,
+                "Folder is not in the build equipment library",
+            )
+        } else {
+            (
+                &mut state.custom_folders,
+                "Folder is not in the custom equipment library",
+            )
+        };
+        rename_folder(folders, args, missing).map(|folder| json!(folder))
     })
 }
 
@@ -815,14 +1072,14 @@ fn normalize_sibling_order(
 fn library_snapshot(
     items: &[LocalEquipment],
     folders: &[LocalFolder],
-    archived: Option<&ArchivedBuildEquipment>,
+    archived: &BTreeSet<String>,
 ) -> Value {
     let folders = sorted_folders(folders);
     let mut items: Vec<_> = items.iter().collect();
     items.sort_by(|a, b| (&a.name, &a.base_type, &a.id).cmp(&(&b.name, &b.base_type, &b.id)));
     let items: Vec<_> = items
         .into_iter()
-        .map(|item| item.summary(archived.is_some_and(|ids| ids.contains(&item.id))))
+        .map(|item| item.summary(archived.contains(&item.id)))
         .collect();
     json!({"items":items, "folders":folders})
 }
@@ -859,23 +1116,32 @@ fn move_folder(
     Ok(())
 }
 
-fn move_build_folder(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn move_local_folder(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
-    let parent_id = build_move_target(&args["target"])?;
+    let root = if build_root { "build" } else { "custom" };
+    let parent_id = equipment_move_target(&args["target"], root)?;
     profile.update(|state| {
-        let folders = &mut state.build_folders;
+        let (folders, items, archived) = if build_root {
+            (
+                &mut state.build_folders,
+                &state.build_equipment,
+                &state.archived_build_equipment,
+            )
+        } else {
+            (
+                &mut state.custom_folders,
+                &state.custom_equipment,
+                &state.archived_custom_equipment,
+            )
+        };
         move_folder(
             folders,
             id,
             parent_id,
-            "Folder is not in the build equipment library",
-            "Destination folder is not in the build equipment library",
+            &format!("Folder is not in the {root} equipment library"),
+            &format!("Destination folder is not in the {root} equipment library"),
         )?;
-        Ok(library_snapshot(
-            &state.build_equipment,
-            folders,
-            Some(&state.archived_build_equipment),
-        ))
+        Ok(library_snapshot(items, folders, archived))
     })
 }
 
@@ -946,24 +1212,37 @@ fn reorder_siblings(
     Ok(())
 }
 
-fn reorder_build_folders(profile: &Profile, args: &Value) -> Result<Value, String> {
-    let parent_id = build_move_target(&args["target"])?;
+fn reorder_local_folders(
+    profile: &Profile,
+    args: &Value,
+    build_root: bool,
+) -> Result<Value, String> {
+    let root = if build_root { "build" } else { "custom" };
+    let parent_id = equipment_move_target(&args["target"], root)?;
     let before = folder_order_ids(args, "beforeIds")?;
     let ordered = folder_order_ids(args, "orderedIds")?;
     profile.update(|state| {
-        let folders = &mut state.build_folders;
+        let (folders, items, archived) = if build_root {
+            (
+                &mut state.build_folders,
+                &state.build_equipment,
+                &state.archived_build_equipment,
+            )
+        } else {
+            (
+                &mut state.custom_folders,
+                &state.custom_equipment,
+                &state.archived_custom_equipment,
+            )
+        };
         reorder_siblings(
             folders,
             parent_id,
             &before,
             &ordered,
-            "Parent folder is not in the build equipment library",
+            &format!("Parent folder is not in the {root} equipment library"),
         )?;
-        Ok(library_snapshot(
-            &state.build_equipment,
-            folders,
-            Some(&state.archived_build_equipment),
-        ))
+        Ok(library_snapshot(items, folders, archived))
     })
 }
 
@@ -1024,23 +1303,32 @@ fn delete_folder(
     Ok(parent_id)
 }
 
-fn delete_build_folder(profile: &Profile, args: &Value) -> Result<Value, String> {
+fn delete_local_folder(profile: &Profile, args: &Value, build_root: bool) -> Result<Value, String> {
     let id = required_string(args, "id", 160)?;
     profile.update(|state| {
-        let folders = &mut state.build_folders;
-        let parent_id = delete_folder(folders, id, "Folder is not in the build equipment library")?;
-        for item in state
-            .build_equipment
+        let (folders, items, archived, missing) = if build_root {
+            (
+                &mut state.build_folders,
+                &mut state.build_equipment,
+                &state.archived_build_equipment,
+                "Folder is not in the build equipment library",
+            )
+        } else {
+            (
+                &mut state.custom_folders,
+                &mut state.custom_equipment,
+                &state.archived_custom_equipment,
+                "Folder is not in the custom equipment library",
+            )
+        };
+        let parent_id = delete_folder(folders, id, missing)?;
+        for item in items
             .iter_mut()
             .filter(|item| item.folder_id.as_deref() == Some(id))
         {
             item.folder_id = parent_id.clone();
         }
-        Ok(library_snapshot(
-            &state.build_equipment,
-            folders,
-            Some(&state.archived_build_equipment),
-        ))
+        Ok(library_snapshot(items, folders, archived))
     })
 }
 
@@ -1103,105 +1391,163 @@ pub fn register(host: &HostChannel, profile: Arc<Profile>, repo: PathBuf, runtim
     bind(host, "equipment.market.reorderFolders", move |args| {
         reorder_market_folders(&writer, &args)
     });
-    for (list, read, build_root) in [
-        ("equipment.custom.list", "equipment.custom.read", false),
-        ("equipment.build.list", "equipment.build.read", true),
+    for (
+        list,
+        read,
+        save_tags,
+        save_note,
+        set_archived,
+        move_item,
+        create_dir,
+        rename_dir,
+        delete_dir,
+        delete_item,
+        move_dir,
+        reorder_dirs,
+        build_root,
+    ) in [
+        (
+            "equipment.custom.list",
+            "equipment.custom.read",
+            "equipment.custom.saveTags",
+            "equipment.custom.saveNote",
+            "equipment.custom.setArchived",
+            "equipment.custom.move",
+            "equipment.custom.createFolder",
+            "equipment.custom.renameFolder",
+            "equipment.custom.deleteFolder",
+            "equipment.custom.deleteItem",
+            "equipment.custom.moveFolder",
+            "equipment.custom.reorderFolders",
+            false,
+        ),
+        (
+            "equipment.build.list",
+            "equipment.build.read",
+            "equipment.build.saveTags",
+            "equipment.build.saveNote",
+            "equipment.build.setArchived",
+            "equipment.build.move",
+            "equipment.build.createFolder",
+            "equipment.build.renameFolder",
+            "equipment.build.deleteFolder",
+            "equipment.build.deleteItem",
+            "equipment.build.moveFolder",
+            "equipment.build.reorderFolders",
+            true,
+        ),
     ] {
         let reader = profile.clone();
         bind(host, list, move |_| {
             let state = reader.read()?;
-            let (items, folders) = if build_root {
-                (state.build_equipment, state.build_folders)
+            let (items, folders, archive_ids) = if build_root {
+                (
+                    &state.build_equipment,
+                    &state.build_folders,
+                    &state.archived_build_equipment,
+                )
             } else {
-                (state.custom_equipment, state.custom_folders)
+                (
+                    &state.custom_equipment,
+                    &state.custom_folders,
+                    &state.archived_custom_equipment,
+                )
             };
-            Ok(library_snapshot(
-                &items,
-                &folders,
-                build_root.then_some(&state.archived_build_equipment),
-            ))
+            Ok(library_snapshot(items, folders, archive_ids))
         });
         let reader = profile.clone();
         bind(host, read, move |args| {
             let id = required_string(&args, "id", 160)?;
             let state = reader.read()?;
             let items = if build_root {
-                state.build_equipment
+                &state.build_equipment
             } else {
-                state.custom_equipment
+                &state.custom_equipment
             };
             let item = items
                 .iter()
                 .find(|item| item.id == id && item.item.valid())
                 .ok_or("Equipment is not available")?;
+            if !build_root {
+                return Ok(custom_equipment_detail(&state, item));
+            }
             let sources = build_source_details(item, &state.builds);
-            let tags = if build_root {
-                state
-                    .build_equipment_tags
-                    .get(id)
-                    .map(Vec::as_slice)
-                    .unwrap_or_default()
-            } else {
-                &[]
-            };
-            let note = if build_root {
-                state
-                    .build_equipment_notes
-                    .get(id)
-                    .map(String::as_str)
-                    .unwrap_or_default()
-            } else {
-                ""
-            };
-            let archived = build_root && state.archived_build_equipment.contains(id);
+            let tags = state
+                .build_equipment_tags
+                .get(id)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let note = state
+                .build_equipment_notes
+                .get(id)
+                .map(String::as_str)
+                .unwrap_or_default();
+            let archived = state.archived_build_equipment.contains(id);
             Ok(
                 json!({"summary":item.summary(archived), "raw":item.item.raw(), "sources":sources, "tags":tags, "note":note}),
             )
         });
+        let writer = profile.clone();
+        bind(host, save_tags, move |args| {
+            save_equipment_tags(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, save_note, move |args| {
+            save_equipment_note(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, set_archived, move |args| {
+            set_equipment_archived(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, move_item, move |args| {
+            move_equipment(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, create_dir, move |args| {
+            create_local_folder(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, rename_dir, move |args| {
+            rename_local_folder(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, delete_dir, move |args| {
+            delete_local_folder(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, delete_item, move |args| {
+            delete_equipment(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, move_dir, move |args| {
+            move_local_folder(&writer, &args, build_root)
+        });
+        let writer = profile.clone();
+        bind(host, reorder_dirs, move |args| {
+            reorder_local_folders(&writer, &args, build_root)
+        });
     }
-    let writer = profile.clone();
-    bind(host, "equipment.build.move", move |args| {
-        move_build_equipment(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.moveFolder", move |args| {
-        move_build_folder(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.reorderFolders", move |args| {
-        reorder_build_folders(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.createFolder", move |args| {
-        create_build_folder(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.renameFolder", move |args| {
-        rename_build_folder(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.deleteFolder", move |args| {
-        delete_build_folder(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.saveTags", move |args| {
-        save_build_tags(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.saveNote", move |args| {
-        save_build_note(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.setArchived", move |args| {
-        set_build_archived(&writer, &args)
-    });
-    let writer = profile.clone();
-    bind(host, "equipment.build.deleteItem", move |args| {
-        delete_build_equipment(&writer, &args)
-    });
     let writer = profile.clone();
     bind(host, "equipment.build.removeSource", move |args| {
         remove_build_source(&writer, &args)
+    });
+    let preview_repo = repo.clone();
+    let preview_runtime = runtime.clone();
+    bind(host, "equipment.custom.preview", move |args| {
+        preview_custom_equipment(&preview_repo, &preview_runtime, &args)
+    });
+    let writer = profile.clone();
+    let custom_repo = repo.clone();
+    let custom_runtime = runtime.clone();
+    bind(host, "equipment.custom.save", move |args| {
+        save_custom_equipment(&writer, &custom_repo, &custom_runtime, &args)
+    });
+    let writer = profile.clone();
+    let custom_repo = repo.clone();
+    let custom_runtime = runtime.clone();
+    bind(host, "equipment.custom.update", move |args| {
+        update_custom_equipment(&writer, &custom_repo, &custom_runtime, &args)
     });
     bind(host, "equipment.build.favoriteSlot", move |args| {
         favorite_build_slot(&profile, &repo, &runtime, &args)
@@ -1212,6 +1558,126 @@ pub fn register(host: &HostChannel, profile: Arc<Profile>, repo: PathBuf, runtim
 mod tests {
     use super::*;
     use std::fs;
+
+    fn equipment_fixture(id: &str, raw: &str, folder_id: Option<&str>) -> LocalEquipment {
+        serde_json::from_value(json!({
+            "id":id, "name":"Fixture", "baseType":"Amethyst Ring", "rarity":"RARE", "folderId":folder_id,
+            "item":{"format":"pob2-item", "raw":raw, "fingerprint":fingerprint(raw), "pobVersion":"test", "gameDataVersion":"test"},
+        })).unwrap()
+    }
+
+    #[test]
+    fn custom_save_checks_destination_and_preserves_existing_entries() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let file = directory.path().join("build-library.v1.json");
+        let item = equipment_fixture;
+        profile
+            .update(|state| {
+                state.build_folders = serde_json::from_value(
+                    json!([{"id":"build-only","name":"Build","sortOrder":0}]),
+                )
+                .unwrap();
+                state
+                    .build_equipment
+                    .push(item("build", "same raw", Some("build-only")));
+                state.custom_folders = serde_json::from_value(
+                    json!([{"id":"custom-folder","name":"Custom","sortOrder":0}]),
+                )
+                .unwrap();
+                Ok(())
+            })
+            .unwrap();
+        let before = fs::read(&file).unwrap();
+        assert!(
+            persist_custom_equipment(&profile, item("new", "same raw", Some("build-only")))
+                .is_err()
+        );
+        assert_eq!(fs::read(&file).unwrap(), before);
+        let saved =
+            persist_custom_equipment(&profile, item("new", "same raw", Some("custom-folder")))
+                .unwrap();
+        assert_eq!(saved["status"], "saved");
+        assert_eq!(saved["detail"]["summary"]["folderId"], "custom-folder");
+        let after = fs::read(&file).unwrap();
+        let duplicate =
+            persist_custom_equipment(&profile, item("duplicate", "same raw", None)).unwrap();
+        assert_eq!(duplicate["status"], "existing");
+        assert_eq!(duplicate["detail"]["summary"]["id"], "new");
+        assert_eq!(duplicate["detail"]["summary"]["folderId"], "custom-folder");
+        assert!(persist_custom_equipment(&profile, item("new", "different raw", None)).is_err());
+        assert_eq!(fs::read(&file).unwrap(), after);
+        assert_eq!(profile.read().unwrap().build_equipment.len(), 1);
+    }
+
+    #[test]
+    fn custom_edit_keeps_id_and_folder_and_rejects_stale_or_duplicate_content() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let file = directory.path().join("build-library.v1.json");
+        let item = equipment_fixture;
+        profile
+            .update(|state| {
+                state.custom_folders = serde_json::from_value(
+                    json!([{"id":"custom-folder","name":"Custom","sortOrder":0}]),
+                )
+                .unwrap();
+                state.custom_equipment = vec![
+                    item("shared", "original", Some("custom-folder")),
+                    item("peer", "duplicate", None),
+                ];
+                state.build_equipment = vec![
+                    item("shared", "original", None),
+                    item("build-only", "build", None),
+                ];
+                Ok(())
+            })
+            .unwrap();
+        let before = fs::read(&file).unwrap();
+        let expected = fingerprint("original");
+        assert!(
+            persist_custom_equipment_edit(
+                &profile,
+                item("build-only", "new", None),
+                &fingerprint("build")
+            )
+            .is_err()
+        );
+        assert!(
+            persist_custom_equipment_edit(&profile, item("shared", "duplicate", None), &expected)
+                .is_err()
+        );
+        assert_eq!(fs::read(&file).unwrap(), before);
+
+        let mut candidate = item("shared", "new", None);
+        candidate.name = "Edited".into();
+        let updated =
+            persist_custom_equipment_edit(&profile, candidate.clone(), &expected).unwrap();
+        assert_eq!(updated["status"], "updated");
+        assert_eq!(updated["detail"]["summary"]["id"], "shared");
+        assert_eq!(updated["detail"]["summary"]["folderId"], "custom-folder");
+        assert_eq!(updated["detail"]["summary"]["name"], "Edited");
+        let saved = fs::read(&file).unwrap();
+        let mut expected_state: Value = serde_json::from_slice(&before).unwrap();
+        candidate.folder_id = Some("custom-folder".into());
+        expected_state["customEquipment"][0] = json!(candidate);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&saved).unwrap(),
+            expected_state
+        );
+
+        assert!(
+            persist_custom_equipment_edit(
+                &profile,
+                item("shared", "another edit", None),
+                &expected
+            )
+            .is_err()
+        );
+        let retried = persist_custom_equipment_edit(&profile, candidate, &expected).unwrap();
+        assert_eq!(retried["status"], "unchanged");
+        assert_eq!(fs::read(&file).unwrap(), saved);
+    }
 
     #[test]
     fn market_folder_order_is_atomic_and_requires_current_siblings_in_the_same_realm() {
@@ -1567,7 +2033,7 @@ mod tests {
     }
 
     #[test]
-    fn build_folder_creation_validates_hierarchy_and_retries_without_writing() {
+    fn folder_creation_validates_hierarchy_and_retries_without_writing() {
         let directory = tempfile::tempdir().unwrap();
         let profile = Profile::new(directory.path());
         let file = directory.path().join("build-library.v1.json");
@@ -1583,22 +2049,26 @@ mod tests {
                 Ok(())
             })
             .unwrap();
-        let parent =
-            create_build_folder(&profile, &request("new-root", "  New root  ", Value::Null))
-                .unwrap();
+        let parent = create_local_folder(
+            &profile,
+            &request("new-root", "  New root  ", Value::Null),
+            true,
+        )
+        .unwrap();
         assert_eq!(
             parent,
             json!({"id":"new-root", "name":"New root", "sortOrder":0})
         );
         let child_request = request("new-child", "Child", json!("new-root"));
-        let child = create_build_folder(&profile, &child_request).unwrap();
+        let child = create_local_folder(&profile, &child_request, true).unwrap();
         assert_eq!(
             child,
             json!({"id":"new-child", "name":"Child", "parentId":"new-root", "sortOrder":0})
         );
-        let sibling = create_build_folder(
+        let sibling = create_local_folder(
             &profile,
             &request("sibling", "Another child", json!("new-root")),
+            true,
         )
         .unwrap();
         assert_eq!(sibling["sortOrder"], 1);
@@ -1617,24 +2087,45 @@ mod tests {
             request("new-child", "Child", Value::Null),
             json!({"id":"a", "name":"Missing parent field"}),
         ] {
-            assert!(create_build_folder(&profile, &args).is_err(), "{args}");
+            assert!(
+                create_local_folder(&profile, &args, true).is_err(),
+                "{args}"
+            );
         }
+        assert!(create_local_folder(&profile, &child_request, false).is_err());
         assert_eq!(
-            create_build_folder(&profile, &child_request).unwrap(),
+            create_local_folder(&profile, &child_request, true).unwrap(),
             child
         );
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), mtime);
+        let custom_request = request("new-child", "Custom child", json!("custom-only"));
+        let custom = create_local_folder(&profile, &custom_request, false).unwrap();
+        assert_eq!(
+            custom,
+            json!({"id":"new-child", "name":"Custom child", "parentId":"custom-only", "sortOrder":0})
+        );
+        let with_custom = fs::read(&file).unwrap();
+        let with_custom_mtime = fs::metadata(&file).unwrap().modified().unwrap();
+        assert_eq!(
+            create_local_folder(&profile, &custom_request, false).unwrap(),
+            custom
+        );
+        assert_eq!(fs::read(&file).unwrap(), with_custom);
+        assert_eq!(
+            fs::metadata(&file).unwrap().modified().unwrap(),
+            with_custom_mtime
+        );
         let state = Profile::new(directory.path()).read().unwrap();
         assert_eq!(
             serde_json::to_value(state.build_folders).unwrap(),
             json!([parent, child, sibling])
         );
-        assert_eq!(state.custom_folders.len(), 1);
+        assert_eq!(state.custom_folders.len(), 2);
     }
 
     #[test]
-    fn build_folder_rename_only_changes_its_name() {
+    fn folder_rename_only_changes_its_name_in_the_selected_root() {
         let directory = tempfile::tempdir().unwrap();
         let profile = Profile::new(directory.path());
         let file = directory.path().join("build-library.v1.json");
@@ -1664,14 +2155,25 @@ mod tests {
             json!({"id":"missing", "name":"Missing"}),
             json!({"id":null, "name":"Rename root"}),
         ] {
-            assert!(rename_build_folder(&profile, &args).is_err(), "{args}");
+            assert!(
+                rename_local_folder(&profile, &args, true).is_err(),
+                "{args}"
+            );
         }
+        assert!(
+            rename_local_folder(
+                &profile,
+                &json!({"id":"child", "name":"Build-only target"}),
+                false
+            )
+            .is_err()
+        );
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), before_mtime);
 
         let request = json!({"id":"shared", "name":"  New Name  "});
         assert_eq!(
-            rename_build_folder(&profile, &request).unwrap(),
+            rename_local_folder(&profile, &request, true).unwrap(),
             json!({"id":"shared", "name":"New Name", "sortOrder":3})
         );
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
@@ -1679,13 +2181,29 @@ mod tests {
         let saved = fs::read(&file).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
         let saved_mtime = mtime();
-        rename_build_folder(&profile, &request).unwrap();
+        rename_local_folder(&profile, &request, true).unwrap();
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(mtime(), saved_mtime);
+
+        let custom_request = json!({"id":"shared", "name":"  New custom name  "});
+        assert_eq!(
+            rename_local_folder(&profile, &custom_request, false).unwrap(),
+            json!({"id":"shared", "name":"New custom name", "sortOrder":7})
+        );
+        expected["customFolders"][0]["name"] = json!("New custom name");
+        let saved_custom = fs::read(&file).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&saved_custom).unwrap(),
+            expected
+        );
+        let custom_mtime = mtime();
+        rename_local_folder(&profile, &custom_request, false).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), saved_custom);
+        assert_eq!(mtime(), custom_mtime);
     }
 
     #[test]
-    fn build_folder_delete_promotes_direct_children_and_preserves_other_roots() {
+    fn folder_delete_promotes_direct_children_and_preserves_other_roots() {
         let directory = tempfile::tempdir().unwrap();
         let profile = Profile::new(directory.path());
         let file = directory.path().join("build-library.v1.json");
@@ -1703,6 +2221,11 @@ mod tests {
                 {"id":"selected", "name":"Custom folder with same ID", "sortOrder":4},
                 {"id":"custom-only", "name":"Custom child", "parentId":"selected", "sortOrder":5},
             ])).unwrap();
+                state.custom_equipment = vec![
+                    equipment_fixture("direct", "Direct item", Some("selected")),
+                    equipment_fixture("nested", "Nested item", Some("custom-only")),
+                ];
+                state.archived_custom_equipment.insert("direct".into());
                 Ok(())
             })
             .unwrap();
@@ -1710,13 +2233,14 @@ mod tests {
         let mtime = || fs::metadata(&file).unwrap().modified().unwrap();
         let before_mtime = mtime();
         for id in [Value::Null, json!("custom-only"), json!("missing")] {
-            assert!(delete_build_folder(&profile, &json!({"id":id})).is_err());
+            assert!(delete_local_folder(&profile, &json!({"id":id}), true).is_err());
         }
+        assert!(delete_local_folder(&profile, &json!({"id":"root-child"}), false).is_err());
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), before_mtime);
 
         let request = json!({"id":"selected"});
-        let response = delete_build_folder(&profile, &request).unwrap();
+        let response = delete_local_folder(&profile, &request, true).unwrap();
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
         expected["buildFolders"] = json!([
             {"id":"root-child", "name":"Parent", "sortOrder":9},
@@ -1736,9 +2260,29 @@ mod tests {
             ])
         );
         let saved_mtime = mtime();
-        assert!(delete_build_folder(&profile, &request).is_err());
+        assert!(delete_local_folder(&profile, &request, true).is_err());
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(mtime(), saved_mtime);
+
+        let response = delete_local_folder(&profile, &request, false).unwrap();
+        expected["customFolders"] =
+            json!([{"id":"custom-only", "name":"Custom child", "sortOrder":0}]);
+        expected["customEquipment"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("folderId");
+        let saved_custom = fs::read(&file).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&saved_custom).unwrap(),
+            expected
+        );
+        assert_eq!(response["folders"], expected["customFolders"]);
+        assert_eq!(response["items"][0]["folderId"], Value::Null);
+        assert_eq!(response["items"][0]["archived"], true);
+        let custom_mtime = mtime();
+        assert!(delete_local_folder(&profile, &request, false).is_err());
+        assert_eq!(fs::read(&file).unwrap(), saved_custom);
+        assert_eq!(mtime(), custom_mtime);
     }
 
     #[test]
@@ -1765,41 +2309,52 @@ mod tests {
             json!({"id":"ring", "tags":["🙂".repeat(33)]}),
             json!({"id":"ring", "tags":(0..33).map(|n| n.to_string()).collect::<Vec<_>>()}),
         ] {
-            assert!(save_build_tags(&profile, &request).is_err(), "{request}");
+            assert!(
+                save_equipment_tags(&profile, &request, true).is_err(),
+                "{request}"
+            );
         }
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), before_mtime);
 
         let request = json!({"id":"ring", "tags":["  Mana, budget  ", "", "Spark", "Spark"]});
         let expected_tags = json!(["Mana, budget", "Spark"]);
-        assert_eq!(save_build_tags(&profile, &request).unwrap(), expected_tags);
+        assert_eq!(
+            save_equipment_tags(&profile, &request, true).unwrap(),
+            expected_tags
+        );
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
         expected["buildEquipmentTags"] = json!({"ring":expected_tags});
         let saved = fs::read(&file).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
         let state = profile.read().unwrap();
-        validate_build_metadata(
+        validate_local_metadata(
             &state.build_equipment,
             &state.build_equipment_tags,
             &state.build_equipment_notes,
             &state.archived_build_equipment,
+            "build",
         )
         .unwrap();
         assert!(
-            validate_build_metadata(
+            validate_local_metadata(
                 &state.custom_equipment,
-                &BuildEquipmentTags::from([("missing".into(), vec!["tag".into()]),]),
-                &BuildEquipmentNotes::new(),
+                &EquipmentTags::from([("missing".into(), vec!["tag".into()]),]),
+                &EquipmentNotes::new(),
                 &ArchivedBuildEquipment::new(),
+                "custom",
             )
             .is_err()
         );
         let saved_mtime = mtime();
-        assert_eq!(save_build_tags(&profile, &request).unwrap(), expected_tags);
+        assert_eq!(
+            save_equipment_tags(&profile, &request, true).unwrap(),
+            expected_tags
+        );
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(mtime(), saved_mtime);
         assert_eq!(
-            save_build_tags(&profile, &json!({"id":"ring", "tags":[]})).unwrap(),
+            save_equipment_tags(&profile, &json!({"id":"ring", "tags":[]}), true).unwrap(),
             json!([])
         );
         assert_eq!(fs::read(&file).unwrap(), before);
@@ -1828,24 +2383,27 @@ mod tests {
             json!({"id":"ring", "note":"Bad\u{0000}note"}),
             json!({"id":"ring", "note":"🙂".repeat(2001)}),
         ] {
-            assert!(save_build_note(&profile, &request).is_err(), "{request}");
+            assert!(
+                save_equipment_note(&profile, &request, true).is_err(),
+                "{request}"
+            );
         }
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), before_mtime);
 
         let request = json!({"id":"ring", "note":"  Opening\r\n\tIndented detail\r\n\r\n  "});
         let note = "Opening\n\tIndented detail";
-        assert_eq!(save_build_note(&profile, &request).unwrap(), note);
+        assert_eq!(save_equipment_note(&profile, &request, true).unwrap(), note);
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
         expected["buildEquipmentNotes"] = json!({"ring":note});
         let saved = fs::read(&file).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
         let saved_mtime = mtime();
-        assert_eq!(save_build_note(&profile, &request).unwrap(), note);
+        assert_eq!(save_equipment_note(&profile, &request, true).unwrap(), note);
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(mtime(), saved_mtime);
         assert_eq!(
-            save_build_note(&profile, &json!({"id":"ring", "note":" \r\n "})).unwrap(),
+            save_equipment_note(&profile, &json!({"id":"ring", "note":" \r\n "}), true).unwrap(),
             ""
         );
         assert_eq!(fs::read(&file).unwrap(), before);
@@ -1867,12 +2425,18 @@ mod tests {
             Ok(())
         }).unwrap();
         let before = fs::read(&file).unwrap();
-        assert!(set_build_archived(&profile, &json!({"id":"missing", "archived":true})).is_err());
-        assert!(set_build_archived(&profile, &json!({"id":"ring", "archived":"true"})).is_err());
+        assert!(
+            set_equipment_archived(&profile, &json!({"id":"missing", "archived":true}), true)
+                .is_err()
+        );
+        assert!(
+            set_equipment_archived(&profile, &json!({"id":"ring", "archived":"true"}), true)
+                .is_err()
+        );
         assert_eq!(fs::read(&file).unwrap(), before);
         let archive = json!({"id":"ring", "archived":true});
         assert_eq!(
-            set_build_archived(&profile, &archive).unwrap()["archived"],
+            set_equipment_archived(&profile, &archive, true).unwrap()["archived"],
             true
         );
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
@@ -1881,30 +2445,32 @@ mod tests {
         assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
         let state = profile.read().unwrap();
         assert!(
-            validate_build_metadata(
+            validate_local_metadata(
                 &state.build_equipment,
                 &state.build_equipment_tags,
                 &state.build_equipment_notes,
-                &ArchivedBuildEquipment::from(["missing".into()])
+                &ArchivedBuildEquipment::from(["missing".into()]),
+                "build",
             )
             .is_err()
         );
         let saved_mtime = fs::metadata(&file).unwrap().modified().unwrap();
-        set_build_archived(&profile, &archive).unwrap();
+        set_equipment_archived(&profile, &archive, true).unwrap();
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(
             fs::metadata(&file).unwrap().modified().unwrap(),
             saved_mtime
         );
         assert_eq!(
-            set_build_archived(&profile, &json!({"id":"ring", "archived":false})).unwrap()["archived"],
+            set_equipment_archived(&profile, &json!({"id":"ring", "archived":false}), true)
+                .unwrap()["archived"],
             false
         );
         assert_eq!(fs::read(&file).unwrap(), before);
     }
 
     #[test]
-    fn deleting_build_equipment_only_removes_its_own_entry_and_metadata() {
+    fn deleting_local_equipment_only_removes_its_own_entry_and_metadata() {
         let directory = tempfile::tempdir().unwrap();
         let profile = Profile::new(directory.path());
         let file = directory.path().join("build-library.v1.json");
@@ -1927,15 +2493,25 @@ mod tests {
                         .insert(id.into(), format!("Note {id}"));
                     state.archived_build_equipment.insert(id.into());
                 }
+                for id in ["selected", "custom-only"] {
+                    state
+                        .custom_equipment_tags
+                        .insert(id.into(), vec![format!("Custom tag {id}")]);
+                    state
+                        .custom_equipment_notes
+                        .insert(id.into(), format!("Custom note {id}"));
+                    state.archived_custom_equipment.insert(id.into());
+                }
                 Ok(())
             })
             .unwrap();
         let before = fs::read(&file).unwrap();
-        assert!(delete_build_equipment(&profile, &json!({"id":"custom-only"})).is_err());
+        assert!(delete_equipment(&profile, &json!({"id":"custom-only"}), true).is_err());
+        assert!(delete_equipment(&profile, &json!({"id":"keep"}), false).is_err());
         assert_eq!(fs::read(&file).unwrap(), before);
 
         let request = json!({"id":"selected"});
-        delete_build_equipment(&profile, &request).unwrap();
+        delete_equipment(&profile, &request, true).unwrap();
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
         expected["buildEquipment"].as_array_mut().unwrap().remove(0);
         expected["buildEquipmentTags"]
@@ -1950,11 +2526,30 @@ mod tests {
         let saved = fs::read(&file).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
         let saved_mtime = fs::metadata(&file).unwrap().modified().unwrap();
-        assert!(delete_build_equipment(&profile, &request).is_err());
+        assert!(delete_equipment(&profile, &request, true).is_err());
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(
             fs::metadata(&file).unwrap().modified().unwrap(),
             saved_mtime
+        );
+
+        delete_equipment(&profile, &request, false).unwrap();
+        expected["customEquipment"]
+            .as_array_mut()
+            .unwrap()
+            .remove(0);
+        expected["customEquipmentTags"]
+            .as_object_mut()
+            .unwrap()
+            .remove("selected");
+        expected["customEquipmentNotes"]
+            .as_object_mut()
+            .unwrap()
+            .remove("selected");
+        expected["archivedCustomEquipment"] = json!(["custom-only"]);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&file).unwrap()).unwrap(),
+            expected
         );
     }
 
@@ -2123,6 +2718,8 @@ mod tests {
                 state.custom_folders = serde_json::from_value(json!([
                     {"id":"parent", "name":"Custom parent", "sortOrder":0},
                     {"id":"custom-only", "name":"Custom child", "parentId":"parent", "sortOrder":0},
+                    {"id":"custom-other", "name":"Custom sibling", "parentId":"parent", "sortOrder":5},
+                    {"id":"custom-descendant", "name":"Custom descendant", "parentId":"custom-only", "sortOrder":7},
                 ]))
                 .unwrap();
                 Ok(())
@@ -2153,18 +2750,22 @@ mod tests {
             ),
             request("build", "parent", current.clone(), json!(["a", "z"])),
         ] {
-            assert!(reorder_build_folders(&profile, &args).is_err(), "{args}");
+            assert!(
+                reorder_local_folders(&profile, &args, true).is_err(),
+                "{args}"
+            );
         }
-        reorder_build_folders(
+        reorder_local_folders(
             &profile,
             &request("build", "parent", current.clone(), current.clone()),
+            true,
         )
         .unwrap();
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), before_mtime);
 
         let change = request("build", "parent", current.clone(), desired);
-        let response = reorder_build_folders(&profile, &change).unwrap();
+        let response = reorder_local_folders(&profile, &change, true).unwrap();
         assert_eq!(
             response["folders"]
                 .as_array()
@@ -2183,19 +2784,67 @@ mod tests {
         assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
         let saved_mtime = mtime();
         assert!(
-            reorder_build_folders(
+            reorder_local_folders(
                 &profile,
-                &request("build", "parent", current, json!(["z", "a", "b"]))
+                &request("build", "parent", current, json!(["z", "a", "b"])),
+                true,
             )
             .is_err()
         );
-        reorder_build_folders(&profile, &change).unwrap();
+        reorder_local_folders(&profile, &change, true).unwrap();
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(mtime(), saved_mtime);
+
+        let current = json!(["custom-only", "custom-other"]);
+        let desired = json!(["custom-other", "custom-only"]);
+        for args in [
+            request("build", "parent", current.clone(), desired.clone()),
+            request("custom", "a", current.clone(), desired.clone()),
+            request("custom", "parent", desired.clone(), desired.clone()),
+            request(
+                "custom",
+                "parent",
+                current.clone(),
+                json!(["custom-only", "custom-only"]),
+            ),
+            request(
+                "custom",
+                "parent",
+                current.clone(),
+                json!(["custom-only", "custom-descendant"]),
+            ),
+            request(
+                "custom",
+                "parent",
+                current.clone(),
+                json!(["custom-only", "a"]),
+            ),
+        ] {
+            assert!(
+                reorder_local_folders(&profile, &args, false).is_err(),
+                "{args}"
+            );
+        }
+        assert_eq!(fs::read(&file).unwrap(), saved);
+        assert_eq!(mtime(), saved_mtime);
+
+        let custom_change = request("custom", "parent", current, desired);
+        reorder_local_folders(&profile, &custom_change, false).unwrap();
+        expected["customFolders"][1]["sortOrder"] = json!(1);
+        expected["customFolders"][2]["sortOrder"] = json!(0);
+        let saved_custom = fs::read(&file).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&saved_custom).unwrap(),
+            expected
+        );
+        let custom_mtime = mtime();
+        reorder_local_folders(&profile, &custom_change, false).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), saved_custom);
+        assert_eq!(mtime(), custom_mtime);
     }
 
     #[test]
-    fn moving_build_folders_keeps_the_subtree_and_rejects_foreign_or_cyclic_parents() {
+    fn moving_local_folders_keeps_the_subtree_and_rejects_foreign_or_cyclic_parents() {
         let directory = tempfile::tempdir().unwrap();
         let profile = Profile::new(directory.path());
         let file = directory.path().join("build-library.v1.json");
@@ -2212,6 +2861,8 @@ mod tests {
             state.custom_folders = serde_json::from_value(json!([
                 {"id":"shared", "name":"Custom destination", "sortOrder":0},
                 {"id":"custom-only", "name":"Custom child", "parentId":"shared", "sortOrder":1},
+                {"id":"custom-descendant", "name":"Descendant", "parentId":"custom-only", "sortOrder":2},
+                {"id":"custom-target", "name":"Custom target", "sortOrder":1},
             ])).unwrap();
             Ok(())
         }).unwrap();
@@ -2246,14 +2897,14 @@ mod tests {
                 "Invalid equipment folder hierarchy",
             ),
         ] {
-            assert_eq!(move_build_folder(&profile, &args), Err(error.into()));
+            assert_eq!(move_local_folder(&profile, &args, true), Err(error.into()));
         }
-        move_build_folder(&profile, &request("build", json!("parent"))).unwrap();
+        move_local_folder(&profile, &request("build", json!("parent")), true).unwrap();
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), before_mtime);
 
         let destination = request("build", json!("shared"));
-        move_build_folder(&profile, &destination).unwrap();
+        move_local_folder(&profile, &destination, true).unwrap();
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
         expected["buildFolders"][1]["parentId"] = json!("shared");
         expected["buildFolders"][1]["sortOrder"] = json!(1);
@@ -2262,11 +2913,11 @@ mod tests {
         let moved = fs::read(&file).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&moved).unwrap(), expected);
         let moved_mtime = mtime();
-        move_build_folder(&profile, &destination).unwrap();
+        move_local_folder(&profile, &destination, true).unwrap();
         assert_eq!(fs::read(&file).unwrap(), moved);
         assert_eq!(mtime(), moved_mtime);
 
-        move_build_folder(&profile, &request("build", Value::Null)).unwrap();
+        move_local_folder(&profile, &request("build", Value::Null), true).unwrap();
         expected["buildFolders"][1]
             .as_object_mut()
             .unwrap()
@@ -2278,6 +2929,34 @@ mod tests {
             serde_json::from_slice::<Value>(&fs::read(&file).unwrap()).unwrap(),
             expected
         );
+
+        let custom_request = |root, folder_id| json!({"id":"custom-only", "target":{"root":root, "folderId":folder_id}});
+        let before_custom = fs::read(&file).unwrap();
+        let before_custom_mtime = mtime();
+        for args in [
+            custom_request("build", "shared"),
+            custom_request("custom", "parent"),
+            custom_request("custom", "custom-only"),
+            custom_request("custom", "custom-descendant"),
+        ] {
+            assert!(move_local_folder(&profile, &args, false).is_err(), "{args}");
+        }
+        assert_eq!(fs::read(&file).unwrap(), before_custom);
+        assert_eq!(mtime(), before_custom_mtime);
+
+        let custom_destination = custom_request("custom", "custom-target");
+        move_local_folder(&profile, &custom_destination, false).unwrap();
+        expected["customFolders"][1]["parentId"] = json!("custom-target");
+        expected["customFolders"][1]["sortOrder"] = json!(0);
+        let moved_custom = fs::read(&file).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&moved_custom).unwrap(),
+            expected
+        );
+        let moved_custom_mtime = mtime();
+        move_local_folder(&profile, &custom_destination, false).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), moved_custom);
+        assert_eq!(mtime(), moved_custom_mtime);
     }
 
     #[test]
@@ -2334,14 +3013,14 @@ mod tests {
                 "Equipment is not in the build equipment library",
             ),
         ] {
-            assert_eq!(move_build_equipment(&profile, &args), Err(error.into()));
+            assert_eq!(move_equipment(&profile, &args, true), Err(error.into()));
         }
         assert_eq!(fs::read(&file).unwrap(), before);
         assert_eq!(mtime(), original_mtime);
 
         let move_to_shared = request("build", json!("shared"));
         assert_eq!(
-            move_build_equipment(&profile, &move_to_shared).unwrap()["folderId"],
+            move_equipment(&profile, &move_to_shared, true).unwrap()["folderId"],
             "shared"
         );
         let mut expected: Value = serde_json::from_slice(&before).unwrap();
@@ -2349,8 +3028,63 @@ mod tests {
         let moved = fs::read(&file).unwrap();
         assert_eq!(serde_json::from_slice::<Value>(&moved).unwrap(), expected);
         let moved_mtime = mtime();
-        move_build_equipment(&profile, &move_to_shared).unwrap();
+        move_equipment(&profile, &move_to_shared, true).unwrap();
         assert_eq!(fs::read(&file).unwrap(), moved);
         assert_eq!(mtime(), moved_mtime);
+    }
+
+    #[test]
+    fn custom_move_validates_its_source_and_destination_and_preserves_archive() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let file = directory.path().join("build-library.v1.json");
+        profile
+            .update(|state| {
+                state.custom_equipment =
+                    vec![equipment_fixture("ring", "same ring", Some("custom-only"))];
+                state.build_equipment = vec![
+                    equipment_fixture("ring", "same ring", Some("shared")),
+                    equipment_fixture("build-only-item", "other ring", None),
+                ];
+                state.custom_folders = serde_json::from_value(json!([
+                    {"id":"custom-only","name":"Custom source","sortOrder":0},
+                    {"id":"shared","name":"Custom destination","sortOrder":1},
+                ]))
+                .unwrap();
+                state.build_folders = serde_json::from_value(json!([
+                    {"id":"build-only","name":"Build source","sortOrder":0},
+                    {"id":"shared","name":"Build destination with same ID","sortOrder":1},
+                ]))
+                .unwrap();
+                state.archived_custom_equipment.insert("ring".into());
+                Ok(())
+            })
+            .unwrap();
+        let before = fs::read(&file).unwrap();
+        let mtime = || fs::metadata(&file).unwrap().modified().unwrap();
+        let before_mtime = mtime();
+        for args in [
+            json!({"id":"ring","target":{"root":"build","folderId":"shared"}}),
+            json!({"id":"ring","target":{"root":"market","folderId":null}}),
+            json!({"id":"ring","target":{"root":"custom","folderId":"build-only"}}),
+            json!({"id":"build-only-item","target":{"root":"custom","folderId":null}}),
+        ] {
+            assert!(move_equipment(&profile, &args, false).is_err());
+        }
+        assert_eq!(fs::read(&file).unwrap(), before);
+        assert_eq!(mtime(), before_mtime);
+
+        let request = json!({"id":"ring","target":{"root":"custom","folderId":"shared"}});
+        let summary = move_equipment(&profile, &request, false).unwrap();
+        assert_eq!(summary["archived"], true);
+        assert_eq!(summary["folderId"], "shared");
+        let mut expected: Value = serde_json::from_slice(&before).unwrap();
+        expected["customEquipment"][0]["folderId"] = json!("shared");
+        let saved = fs::read(&file).unwrap();
+        assert_eq!(serde_json::from_slice::<Value>(&saved).unwrap(), expected);
+        let saved_mtime = mtime();
+        move_equipment(&profile, &request, false).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), saved);
+        assert_eq!(mtime(), saved_mtime);
     }
 }

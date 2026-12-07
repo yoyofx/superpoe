@@ -19,6 +19,10 @@
   let fetching = false
   let nextFetch = 0
   let closed = false
+  let burst
+  let sequence = 0
+  let receipt = 0
+  let pendingBatch = null
   const validId = (value, limit = 128) => typeof value === 'string' && value.length <= limit && /^[A-Za-z0-9_-]+$/.test(value)
   const text = (value) => typeof value === 'string' && value.length <= 160 && !/[\u0000-\u001f\u007f-\u009f]/.test(value) ? value.trim() : ''
   const matchesPage = () => location.origin === input.origin && location.pathname === input.pagePath
@@ -28,6 +32,7 @@
     fetchAt = retryAt = handshakeAt = 0
     ids.clear()
     tokens.clear()
+    burst = undefined
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, 'monitor stopped')
   }
   function end(state) {
@@ -42,19 +47,21 @@
   globalThis.superpoeLiveSession = {
     generation: input.generation,
     stop: () => end('paused'),
-    snapshot: () => {
+    snapshot: (recordedReceipt) => {
+      // Keep a verified Fetch receipt until native storage acknowledges it.
+      if (pendingBatch?.receipt === recordedReceipt) pendingBatch = null
       // The native host polls even when the WebView is hidden and page timers are throttled.
       if (!closed) {
         const now = performance.now()
         if (!matchesPage()) end('paused')
         else if (handshakeAt && now >= handshakeAt) retry()
         else if (retryAt && now >= retryAt) void connect()
-        if (!closed && fetchAt && now >= fetchAt) {
+        if (!closed && !pendingBatch && fetchAt && now >= fetchAt) {
           fetchAt = 0
           void fetchBatch()
         }
       }
-      return { phase, rows: [...rows.values()].reverse() }
+      return { phase, rows: [...rows.values()].reverse(), batch: pendingBatch }
     },
   }
 
@@ -64,7 +71,7 @@
   }
 
   function schedule() {
-    if (phase !== 'connected' || fetching || fetchAt || (!tokens.size && !ids.size)) return
+    if (phase !== 'connected' || fetching || fetchAt || (!burst && !tokens.size && !ids.size)) return
     fetchAt = Math.max(performance.now() + 250, nextFetch)
   }
 
@@ -72,10 +79,16 @@
   let queryId
   async function fetchBatch() {
     const connection = socket
-    const token = tokens.values().next().value
-    const batch = token ? [] : [...ids].slice(0, 10)
-    if (token) tokens.delete(token)
-    for (const id of batch) ids.delete(id)
+    if (!burst) {
+      burst = { sequence: ++sequence, ids: new Set(ids), tokens: new Set(tokens) }
+      ids.clear()
+      tokens.clear()
+    }
+    const current = burst
+    const token = current.tokens.values().next().value
+    const batch = token ? [] : [...current.ids].slice(0, 10)
+    if (token) current.tokens.delete(token)
+    for (const id of batch) current.ids.delete(id)
     fetching = true
     try {
       const params = new URLSearchParams({ query: queryId, realm: 'poe2' })
@@ -92,6 +105,7 @@
         remember(seenIds, id)
       }
       const counts = new Map()
+      const verified = []
       for (const row of reply.result) if (validId(row?.id)) counts.set(row.id, (counts.get(row.id) || 0) + 1)
       for (const row of reply.result) {
         const id = row?.id
@@ -102,9 +116,15 @@
         const name = text(item.name) || text(item.baseType) || text(item.typeLine)
         const price = listing.price
         if (!name || !Number.isFinite(price?.amount) || price.amount <= 0 || !/^[a-z0-9_-]{1,32}$/i.test(price.currency ?? '')) continue
-        if (token) { ids.delete(id); remember(seenIds, id) }
-        rows.set(id, { id, name, amount: price.amount, currency: price.currency })
+        if (token) { current.ids.delete(id); ids.delete(id); remember(seenIds, id) }
+        const summary = { id, name, amount: price.amount, currency: price.currency }
+        verified.push(summary)
+        rows.set(id, summary)
         if (rows.size > 20) rows.delete(rows.keys().next().value)
+      }
+      if (verified.length) {
+        pendingBatch = { receipt: ++receipt, sequence: current.sequence, queryId,
+          listingIds: verified.map(row => row.id), listings: verified.slice(-30) }
       }
     } catch (error) {
       if (closed || !matchesPage()) return
@@ -116,6 +136,7 @@
       }
     } finally {
       fetching = false
+      if (!current.ids.size && !current.tokens.size) burst = undefined
       nextFetch = performance.now() + 1000
       schedule()
     }
@@ -172,11 +193,11 @@
         if (phase !== 'connected') return
         const result = payload.result
         if (Number(payload.count) > 0 && typeof result === 'string' && result.length <= 4096 && /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}$/.test(result)) {
-          if (tokens.size < 5 && !seenTokens.has(result)) tokens.add(result)
+          if (tokens.size < 5 && !seenTokens.has(result) && !burst?.tokens.has(result)) tokens.add(result)
         }
         const entries = Number(payload.count) > 0 && Array.isArray(result) ? result : Array.isArray(payload.new) ? payload.new : [payload.new]
         for (const id of entries.slice(0, 100)) {
-          if (ids.size < 100 && validId(id) && !seenIds.has(id)) ids.add(id)
+          if (ids.size < 100 && validId(id) && !seenIds.has(id) && !burst?.ids.has(id)) ids.add(id)
         }
         schedule()
       })

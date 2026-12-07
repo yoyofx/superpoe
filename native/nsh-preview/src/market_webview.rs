@@ -12,7 +12,7 @@ use crate::market_search::{Capture, Routes, SearchStore};
 use crate::{
     LuaRuntime,
     market_favorites::EquipmentRepository,
-    price_check::{PriceCheck, PriceIdentity},
+    price_check::{PriceCheck, PriceIdentity, PriceQueryFilters},
 };
 use nsh_platform_windows::{ComponentContext, NativeComponent, windows};
 use serde_json::{Value, json};
@@ -173,15 +173,16 @@ impl Pane {
             capture: RefCell::default(),
             searches: environment.searches.clone(),
             live_targets: environment.live_targets.clone(),
-            live: RefCell::new(live::Live::new(
-                environment.live_targets.read(realm).ok().flatten(),
-            )),
+            live: RefCell::default(),
             equipment: environment.equipment.clone(),
             price_check: environment.price_check.clone(),
             listing_selection: RefCell::default(),
             card_target: RefCell::default(),
             card_context: Cell::default(),
             affix_draft: RefCell::default(),
+            price_listings: RefCell::default(),
+            price_epoch: Cell::default(),
+            find_better: RefCell::default(),
         });
         market.window.0.market.replace(Rc::downgrade(&market));
         environment.request(&market);
@@ -199,8 +200,15 @@ impl NativeComponent for Pane {
             (name, &self.0, value.and_then(Value::as_bool))
         {
             market.window.0.shown.set(shown);
+            if !shown {
+                market.clear_price_listings();
+                market.find_better.borrow_mut().clear();
+            }
             if let Some(controller) = market.window.0.controller.borrow().as_ref() {
                 let _ = unsafe { controller.SetIsVisible(shown) };
+            }
+            if shown && market.ready.get() {
+                market.say("ready");
             }
         }
     }
@@ -224,13 +232,16 @@ struct Market {
     capture: RefCell<Capture>,
     searches: Arc<SearchStore>,
     live_targets: Arc<crate::live_targets::LiveTargetStore>,
-    live: RefCell<live::Live>,
+    live: RefCell<crate::market_live::Sessions>,
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
     listing_selection: RefCell<Option<favorites::Selection>>,
     card_target: RefCell<Option<cards::CardTarget>>,
     card_context: Cell<Option<u64>>,
     affix_draft: RefCell<Option<crate::price_check::AffixDraft>>,
+    price_listings: RefCell<Option<crate::price_check::PriceListingBatch>>,
+    price_epoch: Cell<u64>,
+    find_better: RefCell<crate::find_better::Paging>,
 }
 
 impl Market {
@@ -297,8 +308,19 @@ impl Market {
         let core = self.window.0.core()?;
         let weak = Rc::downgrade(self);
         let listing_owner = weak.clone();
+        let navigation_owner = weak.clone();
         unsafe {
             configure(&core, self.realm, self.smoke)?;
+            core.add_NavigationStarting(
+                &NavigationStartingEventHandler::create(Box::new(move |_, _| {
+                    if let Some(market) = navigation_owner.upgrade() {
+                        market.clear_price_listings();
+                        market.find_better.borrow_mut().clear();
+                    }
+                    Ok(())
+                })),
+                &mut 0,
+            )?;
             core.add_SourceChanged(
                 &SourceChangedEventHandler::create(Box::new(move |core, args| {
                     if let Some(market) = listing_owner.upgrade() {
@@ -307,6 +329,8 @@ impl Market {
                         }
                         market.reset_listing_selection();
                         market.affix_draft.take();
+                        market.clear_price_listings();
+                        market.find_better.borrow_mut().clear();
                         let mut new_document = BOOL::default();
                         if let Some(args) = args {
                             args.IsNewDocument(&mut new_document)?;
@@ -342,7 +366,7 @@ impl Market {
         navigate(&core, &self.home())?;
         self.ready.set(true);
         self.say("ready");
-        self.emit_live();
+        self.read_live();
         self.context.redraw();
         Ok(())
     }
@@ -434,6 +458,14 @@ impl Market {
     }
 
     fn command(self: &Rc<Self>, command: &str, args: &Value) {
+        if command == "clear-price-listings" {
+            self.clear_price_listings();
+            return;
+        }
+        if command == "clear-find-better" {
+            self.find_better.borrow_mut().clear();
+            return;
+        }
         if !self.ready.get() {
             return;
         }
@@ -444,18 +476,37 @@ impl Market {
             match command {
                 "live-read" => return self.read_live(),
                 "live-poll" => return self.poll_live(&core),
-                "live-stop" => return self.stop_live(&core, "paused"),
                 _ => {}
             }
+        }
+        if command == "live-stop" {
+            return self.pause_live(&core, args);
         }
         if self.is_busy() {
             return;
         }
         match command {
+            "live-create" => return self.create_live_target(args),
+            "live-set-priority" => return self.set_live_priority(args),
+            "visit-live-opportunity" => return self.visit_live_opportunity(&core, args),
+            "live-start" => return self.start_live(&core, args),
+            "restore-search" => return self.restore_search(&core, args, false),
+            "refresh-search-code" if !args.is_null() => {
+                return self.restore_search(&core, args, true);
+            }
             "favorite-listing" => return self.favorite_listing(&core, args),
+            "favorite-price-listing" => return self.favorite_price_listing(&core, args),
+            "open-price-listing" => return self.open_price_listing(&core, args),
+            "visit-price-listing" => return self.visit_price_listing(&core, args),
+            "open-favorite-source" => return self.open_favorite_source(&core, args),
             "favorite-deleted" => return self.reset_deleted_card(&core, args),
             "price-draft-from-favorite" => return self.price_draft_from_favorite(args),
             "price-check" => return self.start_price_check(&core, args, false),
+            "find-better-search" => return self.find_better_search(&core, args),
+            "find-better-next" => return self.find_better_next(&core, args),
+            "find-better-visit" => return self.visit_find_better_listing(&core, args),
+            "find-better-favorite" => return self.favorite_find_better_listing(&core, args),
+            "find-better-open" => return self.open_find_better_listing(&core, args),
             "prepare-price-affixes" => return self.start_price_check(&core, args, true),
             "submit-price-affixes" => return self.submit_price_affixes(&core, args),
             _ => {}
@@ -472,11 +523,10 @@ impl Market {
             }
             "clear" => self.clear(&core),
             "save-search" => return self.save_search(&core),
-            "restore-search" => return self.restore_search(&core),
+            "save-search-code" => return self.save_search_code(&core),
+            "list-searches" => return self.list_searches(),
             "read-listings" => return self.read_listings(&core),
             "list-favorites" => return self.list_favorites(),
-            "live-create" => return self.create_live_target(),
-            "live-start" => return self.start_live(&core),
             _ => return,
         };
         if let Err(err) = result {
@@ -716,9 +766,11 @@ const WM_MARKET_COMPLETED: u32 = WM_APP + 1;
 enum MarketCompletion {
     Status(&'static str),
     Price {
+        epoch: u64,
         page: String,
         league: String,
         identity: PriceIdentity,
+        criteria: PriceQueryFilters,
         prepare_affixes: bool,
     },
 }
@@ -831,11 +883,25 @@ unsafe extern "system" fn window_proc(
                 match result {
                     MarketCompletion::Status(state) => market.finish_market(state),
                     MarketCompletion::Price {
+                        epoch,
                         page,
                         league,
                         identity,
+                        criteria,
                         prepare_affixes,
-                    } => market.finish_price_parse(page, league, identity, prepare_affixes),
+                    } => {
+                        if market.price_epoch.get() == epoch {
+                            market.finish_price_parse(
+                                page,
+                                league,
+                                identity,
+                                criteria,
+                                prepare_affixes,
+                            )
+                        } else {
+                            market.finish_market("price-page")
+                        }
+                    }
                 }
             }
             return LRESULT(0);

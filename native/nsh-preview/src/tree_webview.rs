@@ -419,6 +419,9 @@ impl Surface {
             .map(|snapshot| check_action(snapshot, &action));
         match disposition {
             Some(ActionDisposition::Current) if action["type"] == "tree.rendered" => {
+                if self.environment.diagnose_viewport && action.get("allocation").is_some() {
+                    eprintln!("NSH tree drawn {action}");
+                }
                 self.context.emit("status", json!(PAGE));
                 self.context.emit("action", action);
             }

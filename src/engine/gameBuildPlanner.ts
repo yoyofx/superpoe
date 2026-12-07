@@ -7,7 +7,7 @@ import {
   type SkillCatalogEntry,
 } from '@/engine/skillCatalog'
 import { parseSkillsXml, type BuildGem } from '@/engine/skills'
-import { loadTranslations, translateGameText, type Language } from '@/i18n/translationLoader'
+import { loadTranslations, translateGameText, type GameAssetFetch, type Language } from '@/i18n/translationLoader'
 import type { NodeAttributeSelections } from '@/engine/attributeNodes'
 import type { NodeWeaponSets } from '@/engine/passiveAllocation'
 import type { EquipmentItem, EquipmentSet } from '@/types/equipment'
@@ -127,8 +127,8 @@ const INVENTORY_IDS: Record<string, string> = {
   Belt: 'Belt1',
 }
 
-export async function loadBuildPlannerPassiveMap(treeVersion: string): Promise<BuildPlannerPassiveMap> {
-  const response = await fetch(`/data/build-planner-passives-${treeVersion}.json`)
+export async function loadBuildPlannerPassiveMap(treeVersion: string, fetchAsset: GameAssetFetch = fetch): Promise<BuildPlannerPassiveMap> {
+  const response = await fetchAsset(`/data/build-planner-passives-${treeVersion}.json`)
   if (!response.ok) {
     throw new Error(`Game Build Planner mapping is unavailable for tree ${treeVersion}`)
   }
@@ -313,6 +313,9 @@ export function createGameBuildPlanner(input: CreateGameBuildPlannerInput): Game
   const missingPassiveIds: string[] = []
   let weaponSetPassives = 0
   for (const nodeId of input.allocatedNodes) {
+    const node = input.treeData.nodes?.[nodeId]
+    // The game provides these starts implicitly; imported PoB specs can list them explicitly.
+    if (node?.type === 'ClassStart' || node?.type === 'AscendClassStart') continue
     const id = input.passiveMap.nodes[nodeId]
     if (!id) {
       missingPassiveIds.push(nodeId)
@@ -360,11 +363,16 @@ export function createGameBuildPlanner(input: CreateGameBuildPlannerInput): Game
 
 export async function generateGameBuildPlanner(
   input: Omit<CreateGameBuildPlannerInput, 'passiveMap' | 'skillCatalog'>,
+  fetchAsset?: GameAssetFetch,
 ): Promise<GameBuildPlannerExport> {
   const [passiveMap, skillCatalog] = await Promise.all([
-    loadBuildPlannerPassiveMap(input.treeVersion),
-    loadSkillCatalog(),
-    loadTranslations(input.language || 'en'),
+    loadBuildPlannerPassiveMap(input.treeVersion, fetchAsset),
+    loadSkillCatalog(fetchAsset),
+    loadTranslations(input.language || 'en', fetchAsset),
   ])
   return createGameBuildPlanner({ ...input, passiveMap, skillCatalog })
+}
+
+export function hasGameBuildPlannerErrors(planner: GameBuildPlannerExport): boolean {
+  return planner.missingPassiveIds.length > 0 || planner.missingSkills.length > 0
 }

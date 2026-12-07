@@ -434,11 +434,14 @@ interface TreePixiCanvasProps {
   useCanvasState: <Value>(select: (state: TreePixiCanvasState) => Value) => Value
   getCanvasState: () => TreePixiCanvasState
   inspectJewelRadius?: (xml: string) => Promise<JewelRadiusSnapshot>
-  onTreeDrawn?: (jewelIds: ReadonlySet<string>, projectedAscendancy: string | null) => void
+  diagnoseAllocations?: boolean
+  onTreeDrawn?: (jewelIds: ReadonlySet<string>, projectedAscendancy: string | null,
+    allocation?: { count: number; nodeIds: string[] }) => void
   onRadiusPreviewDrawn?: (preview: JewelRadiusPreview, bounds: { inner: number; outer: number }) => void
 }
 
-export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJewelRadius, onTreeDrawn, onRadiusPreviewDrawn }: TreePixiCanvasProps) {
+export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJewelRadius, diagnoseAllocations,
+  onTreeDrawn, onRadiusPreviewDrawn }: TreePixiCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const worldLayerRef = useRef<Container | null>(null)
@@ -862,6 +865,7 @@ export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJe
         connectorLayer.addChild(fallbackLines)
       }
 
+      const drawnAllocation = diagnoseAllocations ? { count: 0, nodeIds: [] as string[] } : undefined
       for (const [id, node] of nodeList) {
         const [sx, sy] = nodeScreenCache.get(id)!
         // PoB grants Sinister sockets from Voices item modifiers at runtime;
@@ -870,6 +874,10 @@ export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJe
         // jewel overlay, without adding them to ordinary passive allocation.
         const isDynamicSinisterSocket = isSinisterJewelSocket(node) && dynamicSinisterSocketIds.has(id)
         const isAllocated = isEffectivelyAllocated(id, allocatedNodes, implicitRoots) || isDynamicSinisterSocket
+        if (drawnAllocation && isAllocated && allocatedNodes.has(id)) {
+          drawnAllocation.count += 1
+          if (drawnAllocation.nodeIds.length < 8) drawnAllocation.nodeIds.push(id)
+        }
         const isAvailable = !isAllocated && availableNodes.has(id)
         const r = NODE_RADIUS[node.type] ?? 6
         const sr = r
@@ -1028,14 +1036,14 @@ export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJe
       }
       connectorsByNodeRef.current = connectorsByNode
       setNodeRenderRevision((revision) => revision + 1)
-      onTreeDrawn?.(drawnJewels, selectedAscendancyProjection?.ascendancyName ?? null)
+      onTreeDrawn?.(drawnJewels, selectedAscendancyProjection?.ascendancyName ?? null, drawnAllocation)
     }
 
     const spriteLoader = getSpriteLoader(treeVersion)
     void spriteLoader.init().then(() => {
       if (token === renderTokenRef.current) render()
     })
-  }, [pixiReady, textureRenderTick, resizeTick, treeData, treeVersion, nodeWeaponSets, nodeAttributeSelections, passiveJewels, itemIconIndex, selectedClassId, selectedAscendancyId, allocatedNodes, availableNodes, dynamicSinisterSocketIds, requestRender, onTreeDrawn])
+  }, [pixiReady, textureRenderTick, resizeTick, treeData, treeVersion, nodeWeaponSets, nodeAttributeSelections, passiveJewels, itemIconIndex, selectedClassId, selectedAscendancyId, allocatedNodes, availableNodes, dynamicSinisterSocketIds, requestRender, diagnoseAllocations, onTreeDrawn])
 
   useEffect(() => {
     const layer = jewelRadiusLayerRef.current

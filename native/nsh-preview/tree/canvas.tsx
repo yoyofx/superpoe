@@ -128,11 +128,12 @@ function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
   const node = useCanvasState((current) => hovered ? current.treeData?.nodes[hovered] : null)
   const acknowledged = useRef<TreeRenderSnapshot | null>(null)
   const radiusAcknowledged = useRef<TreeRenderSnapshot | null>(null)
-  const acknowledge = useCallback((ids: ReadonlySet<string>, projectedAscendancy: string | null) => {
+  const acknowledge = useCallback((ids: ReadonlySet<string>, projectedAscendancy: string | null, allocation?: { count: number; nodeIds: string[] }) => {
     if (rendered !== snapshot || pending !== snapshot || acknowledged.current === snapshot) return
     acknowledged.current = snapshot
     const socketId = snapshot.selectedNodeId
-    send({ type: 'tree.rendered', socketId, jewelDrawn: socketId !== null && ids.has(socketId), projectedAscendancy })
+    send({ type: 'tree.rendered', socketId, jewelDrawn: socketId !== null && ids.has(socketId), projectedAscendancy,
+      ...(allocation ? { allocation } : {}) })
   }, [snapshot])
   const acknowledgeRadius = useCallback((preview: JewelRadiusPreview, bounds: { inner: number; outer: number }) => {
     if (rendered !== snapshot || pending !== snapshot || radiusAcknowledged.current === snapshot || snapshot.jewelRadiusPreview !== preview) return
@@ -141,7 +142,7 @@ function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
   }, [snapshot])
   return <main className="relative h-full w-full">
     {snapshot.diagnoseViewport && <ViewportDiagnostics />}
-    <TreePixiCanvas getCanvasState={getCanvasState} useCanvasState={useCanvasState} lang={snapshot.language}
+    <TreePixiCanvas getCanvasState={getCanvasState} useCanvasState={useCanvasState} lang={snapshot.language} diagnoseAllocations={snapshot.diagnoseViewport}
       onTreeDrawn={acknowledge} onRadiusPreviewDrawn={acknowledgeRadius} />
     {node && <aside className="pointer-events-none absolute bottom-4 left-4 rounded border border-[#806b4a] bg-[#100f0c] p-2">
       <strong>{node.name}</strong>

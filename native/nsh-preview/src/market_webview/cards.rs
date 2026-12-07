@@ -268,7 +268,7 @@ impl Market {
                     path: path.into(),
                     id: id.clone(),
                 }));
-                self.save_listing(core, page, league, listing);
+                self.save_listing(core, page, league, listing, None);
             }
             Request::Lookup { ids, .. } => {
                 if ids.len() > 100 {

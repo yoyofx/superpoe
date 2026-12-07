@@ -1,6 +1,6 @@
 //! Read bounded Search candidates and evaluate native marketplace commands.
 use super::*;
-use crate::market_search::{Capture, replay_expression, valid_id};
+use crate::market_search::{Capture, SavedSearch, replay_expression};
 use nsh_platform_macos::objc2::runtime::AnyObject;
 use url::Url;
 
@@ -46,29 +46,62 @@ impl Delegate {
             "return window.__superpoeSearchCandidates?.() ?? '[]';",
             &world,
             None,
-            "no-captured-search",
+            "search-conditions-unavailable",
             2_000_000,
             move |delegate, _, data| {
                 let state = delegate.ivars();
                 let mut capture = Capture::default();
                 capture.observe_webkit(state.realm, &state.routes, &data);
                 let Some(search) = capture.find(state.realm, &league, &id) else {
-                    return Some("no-captured-search");
+                    return Some("search-conditions-unavailable");
                 };
-                Some(if state.searches.save(search, state.realm).is_ok() {
-                    "search-saved"
-                } else {
-                    "save-search-failed"
-                })
+                if state.searches.save(search, state.realm).is_err() {
+                    return Some("save-search-failed");
+                }
+                delegate.list_searches();
+                Some("search-saved")
             },
         );
     }
 
-    pub(super) fn restore_search(&self, view: &WKWebView) {
+    pub(super) fn list_searches(&self) {
         let state = self.ivars();
-        let Ok(search) = state.searches.read(state.realm) else {
+        match state.searches.summaries(state.realm) {
+            Ok(searches) => state.context.emit("savedSearches", searches),
+            Err(()) => self.say("saved-search-list-failed"),
+        }
+    }
+
+    pub(super) fn save_search_code(&self, view: &WKWebView) {
+        let state = self.ivars();
+        let Some((league, id)) = self
+            .market_page(view)
+            .and_then(|page| state.routes.page(&page))
+        else {
+            return self.say("no-captured-search");
+        };
+        if state
+            .searches
+            .save(
+                &SavedSearch::code_only(state.realm, league, id),
+                state.realm,
+            )
+            .is_err()
+        {
+            return self.say("save-search-failed");
+        }
+        self.list_searches();
+        self.say("search-code-saved");
+    }
+
+    pub(super) fn restore_search(&self, view: &WKWebView, args: &Value, refresh: bool) {
+        let state = self.ivars();
+        let Ok(search) = state.searches.select(state.realm, args) else {
             return self.say("no-saved-search");
         };
+        if !search.has_conditions() {
+            return self.say("search-code-only");
+        }
         let Some(page) = self.market_page(view) else {
             return self.say("restore-page");
         };
@@ -88,24 +121,55 @@ impl Delegate {
                 let Ok(result) = serde_json::from_str::<Value>(&data) else {
                     return Some("restore-search-failed");
                 };
-                Some(match result["state"].as_str() {
-                    Some("restore-page") => "restore-page",
-                    Some("restore-fetch-failed") => "restore-fetch-failed",
-                    Some(status @ ("restored" | "restored-empty")) => {
-                        let Some(id) = result["id"].as_str().filter(|id| valid_id(id, 8192)) else {
-                            return Some("restore-search-failed");
-                        };
-                        let url = delegate.ivars().routes.result_url(&search.league, id);
-                        if load(view, url.as_str()).is_none() {
-                            "navigation-failed"
-                        } else if status == "restored" {
-                            "restored"
-                        } else {
-                            "restored-empty"
-                        }
-                    }
-                    _ => "restore-search-failed",
+                let state = delegate.ivars();
+                let (id, status) =
+                    match state
+                        .searches
+                        .replay_result(state.realm, &search, refresh, &result)
+                    {
+                        Ok(result) => result,
+                        Err(status) => return Some(status),
+                    };
+                if refresh {
+                    delegate.list_searches();
+                }
+                let url = state.routes.result_url(&search.league, id);
+                Some(if load(view, url.as_str()).is_some() {
+                    status
+                } else {
+                    "navigation-failed"
                 })
+            },
+        );
+    }
+
+    pub(super) fn visit_live_opportunity(&self, view: &WKWebView, args: &Value) {
+        use crate::market_visit::Visit;
+
+        let state = self.ivars();
+        let Some(page) = self.market_page(view) else {
+            return self.say("restore-page");
+        };
+        let path = Url::parse(&page).expect("validated market URL");
+        let Ok(visit) = Visit::prepare(&state.live_targets, &state.routes, path.path(), args)
+        else {
+            return self.say("hideout-selection-unavailable");
+        };
+        self.read_live();
+        let script = format!("return await ({});", visit.expression);
+        let world = unsafe { WKContentWorld::defaultClientWorld(self.mtm()) };
+        self.evaluate_market(
+            view,
+            page,
+            &script,
+            &world,
+            Some("visiting-hideout"),
+            "hideout-unconfirmed",
+            100,
+            move |delegate, _, result| {
+                let status = visit.finish(&delegate.ivars().live_targets, &result);
+                delegate.read_live();
+                Some(status)
             },
         );
     }

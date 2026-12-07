@@ -619,6 +619,58 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore = "must run serially because the fixture switches the test process's window station"]
+    fn preserves_rich_text_bytes_alongside_unicode_when_capturing_equipment() {
+        let _desktop = unsafe { PrivateDesktop::open() };
+        let window = fixture_window();
+        let original = "Original clipboard — 原始剪贴板";
+        let unicode: Vec<u16> = original.encode_utf16().chain([0]).collect();
+        let rtf = b"{\\rtf1\\ansi Clipboard \\b fixture\\b0 .}\0";
+        let rich_text = unsafe { RegisterClipboardFormatW(windows_sys::w!("Rich Text Format")) };
+        assert_ne!(rich_text, 0);
+        {
+            let _clipboard = Clipboard::open(window).expect("open fixture clipboard");
+            assert_ne!(unsafe { EmptyClipboard() }, 0);
+            assert!(publish_fixture_bytes(
+                u32::from(CF_UNICODETEXT),
+                utf16_bytes(&unicode)
+            ));
+            assert!(publish_fixture_bytes(rich_text, rtf));
+        }
+        let before = clipboard_contents(window);
+        let item = capture(
+            window,
+            std::process::id(),
+            ClipboardMode::Preserve,
+            || write_fixture_text(window, TRADITIONAL_RING),
+            || true,
+        );
+        assert_eq!(
+            item,
+            Ok((
+                CapturedEquipment {
+                    text: TRADITIONAL_RING.into(),
+                    localized: true
+                },
+                "restored"
+            ))
+        );
+        assert_eq!(clipboard_contents(window), before);
+
+        let _clipboard = Clipboard::open(window).expect("open restored clipboard");
+        let data = unsafe { GetClipboardData(rich_text) };
+        assert!(!data.is_null() && unsafe { GlobalSize(data) } >= rtf.len());
+        let bytes = unsafe { GlobalLock(data) }.cast::<u8>();
+        assert!(!bytes.is_null());
+        let restored = unsafe { std::slice::from_raw_parts(bytes, rtf.len()) }.to_vec();
+        unsafe { GlobalUnlock(data) };
+        assert_eq!(restored, rtf);
+        println!(
+            "PASS verified-owner equipment copy returned restored; original Unicode, formats and RTF bytes match in a private Window Station"
+        );
+    }
+
     fn fixture_window() -> HWND {
         let window = unsafe {
             CreateWindowExW(
@@ -713,21 +765,26 @@ mod tests {
 
     fn write_fixture_format(window: HWND, text: &str, kind: u32) -> bool {
         let utf16: Vec<_> = text.encode_utf16().chain([0]).collect();
-        let size = std::mem::size_of_val(utf16.as_slice());
+        let _clipboard = Clipboard::open(window).expect("open fixture clipboard");
+        assert_ne!(unsafe { EmptyClipboard() }, 0);
+        publish_fixture_bytes(kind, utf16_bytes(&utf16))
+    }
+
+    fn utf16_bytes(text: &[u16]) -> &[u8] {
+        unsafe { std::slice::from_raw_parts(text.as_ptr().cast(), std::mem::size_of_val(text)) }
+    }
+
+    fn publish_fixture_bytes(kind: u32, bytes: &[u8]) -> bool {
+        let size = bytes.len();
         let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, size) };
         assert!(!handle.is_null());
         let mut format = Format { kind, handle };
         let target = unsafe { GlobalLock(handle) };
         assert!(!target.is_null());
         unsafe {
-            ptr::copy_nonoverlapping(utf16.as_ptr(), target.cast(), utf16.len());
+            ptr::copy_nonoverlapping(bytes.as_ptr(), target.cast(), size);
             GlobalUnlock(handle);
         }
-        let _clipboard = Clipboard::open(window).expect("open fixture clipboard");
-        unsafe {
-            assert_ne!(EmptyClipboard(), 0);
-        }
-        assert!(format.publish());
-        true
+        format.publish()
     }
 }

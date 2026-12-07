@@ -14,6 +14,9 @@ mod campaign_history;
 mod campaign_timer;
 mod client_log;
 mod currency_market;
+mod diagnostics;
+#[cfg(feature = "market")]
+mod find_better;
 #[cfg(all(windows, feature = "market"))]
 mod game_clipboard;
 #[cfg(windows)]
@@ -22,6 +25,11 @@ mod http;
 #[path = "http_macos.rs"]
 mod http;
 mod library;
+#[cfg(feature = "market")]
+mod live_batches;
+mod live_filter;
+mod live_filter_install;
+mod live_filter_quotes;
 #[cfg(feature = "market")]
 mod live_targets;
 #[cfg(feature = "market")]
@@ -45,7 +53,12 @@ mod market_realm;
 #[cfg(feature = "market")]
 mod market_search;
 #[cfg(all(windows, feature = "market"))]
+mod market_sound;
+#[cfg(feature = "market")]
+mod market_visit;
+#[cfg(all(windows, feature = "market"))]
 mod market_webview;
+mod never_sink;
 mod poe_ninja;
 mod preferences;
 #[cfg(windows)]
@@ -96,6 +109,58 @@ fn tree_resources(resources: &Path) -> PathBuf {
     resources.join("native/nsh-preview/target/tree")
 }
 
+#[cfg(feature = "tree")]
+fn valid_tree_version(version: &str) -> bool {
+    version.len() <= 16
+        && version.split_once('_').is_some_and(|(major, minor)| {
+            [major, minor]
+                .iter()
+                .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+        })
+}
+
+#[cfg(feature = "tree")]
+fn read_tree_data(directory: &Path, args: &Value) -> Result<String, String> {
+    let version = required_string(args, "version", 16)?;
+    if !valid_tree_version(version) {
+        return Err("Invalid passive tree version".into());
+    }
+    library::read_text(
+        &directory.join(format!("tree-web-{version}.json")),
+        10_000_000,
+    )
+}
+
+#[cfg(feature = "tree")]
+fn read_planner_asset(directory: &Path, args: &Value) -> Result<Value, String> {
+    let path = required_string(args, "path", 256)?;
+    let relative = path
+        .strip_prefix("/data/")
+        .ok_or("Invalid planner asset path")?;
+    let allowed = match relative.split('/').collect::<Vec<_>>().as_slice() {
+        ["skill-catalog.json"] | ["Translate", "translation-files.json"] => true,
+        [file] => file
+            .strip_prefix("build-planner-passives-")
+            .and_then(|name| name.strip_suffix(".json"))
+            .is_some_and(valid_tree_version),
+        ["Translate", "zh-rCN" | "zh-rTW" | "ko-KR", file] => {
+            file.ends_with(".csv")
+                && file
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        }
+        _ => false,
+    };
+    if !allowed {
+        return Err("Invalid planner asset path".into());
+    }
+    let resource = directory.join(relative);
+    if !resource.try_exists().map_err(|e| e.to_string())? {
+        return Ok(Value::Null);
+    }
+    library::read_text(&resource, 8_000_000).map(Value::String)
+}
+
 fn resource_root() -> std::io::Result<PathBuf> {
     let exe = std::env::current_exe()?;
     #[cfg(windows)]
@@ -142,11 +207,18 @@ fn bind(
     handler: impl Fn(Value) -> Result<Value, String> + Send + Sync + 'static,
 ) {
     let handler = std::sync::Arc::new(handler);
+    let operation = diagnostics::Operation::lookup(name);
     host.handle(name, move |call| {
         let handler = handler.clone();
-        thread::spawn(move || match handler(call.data().clone()) {
-            Ok(value) => call.resolve(value),
-            Err(error) => call.reject(error),
+        thread::spawn(move || {
+            let result = handler(call.data().clone());
+            if let Some(operation) = operation {
+                operation.finished(result.is_ok());
+            }
+            match result {
+                Ok(value) => call.resolve(value),
+                Err(error) => call.reject(error),
+            }
         });
     });
 }
@@ -201,6 +273,8 @@ fn build_host(
     repo: PathBuf,
     runtime: LuaRuntime,
     #[cfg(windows)] currency_fixture: Option<u16>,
+    #[cfg(windows)] filter_quote_fixture: Option<u16>,
+    #[cfg(windows)] never_sink_fixture: Option<u16>,
     profile: Arc<library::Profile>,
     #[cfg(feature = "market")] equipment: Arc<market_favorites::EquipmentRepository>,
     #[cfg(feature = "market")] live_targets: Arc<live_targets::LiveTargetStore>,
@@ -213,8 +287,11 @@ fn build_host(
     agent_model::register(&host, model_settings);
     agent_history::register(&host, &profile.root);
     let list_profile = profile.clone();
+    let index_profile = profile.clone();
     let open_profile = profile.clone();
+    let recent_profile = profile.clone();
     let save_profile = profile.clone();
+    let delete_profile = profile.clone();
     let calculation_runtime = runtime.clone();
     let calculation_repo = repo.clone();
     #[cfg(feature = "tree")]
@@ -224,6 +301,20 @@ fn build_host(
     let dialog = Mutex::new(());
     let import_dialog = std::sync::Arc::new(dialog);
     let export_dialog = import_dialog.clone();
+    diagnostics::register(&host, import_dialog.clone());
+    #[cfg(not(windows))]
+    let filter_quote_fixture = None;
+    live_filter::register(
+        &host,
+        &profile.root,
+        import_dialog.clone(),
+        filter_quote_fixture,
+    );
+    #[cfg(not(windows))]
+    let never_sink_fixture = None;
+    never_sink::register(&host, &profile.root, never_sink_fixture);
+    #[cfg(feature = "tree")]
+    let planner_dialog = export_dialog.clone();
     #[cfg(windows)]
     let report_dialog = import_dialog.clone();
     let story_location = story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
@@ -232,6 +323,19 @@ fn build_host(
     local_equipment::register(&host, profile.clone(), repo.clone(), runtime.clone());
     #[cfg(feature = "market")]
     {
+        let reader = equipment.clone();
+        bind(&host, "equipment.market.list", move |args| {
+            let realm = serde_json::from_value(args["realm"].clone())
+                .map_err(|_| "Invalid marketplace realm")?;
+            let library = reader
+                .favorite_library(realm)
+                .map_err(|_| "Could not read marketplace favorites")?;
+            serde_json::to_value(library).map_err(|error| error.to_string())
+        });
+        let detail_reader = equipment.clone();
+        bind(&host, "equipment.market.read", move |args| {
+            detail_reader.favorite_detail(&args)
+        });
         let mover = equipment.clone();
         bind(&host, "equipment.market.moveFavorite", move |args| {
             mover.move_favorite(&args)
@@ -257,6 +361,8 @@ fn build_host(
             note_editor.save_favorite_note(&args)
         });
     }
+    #[cfg(feature = "market")]
+    market_search::bind_search_folders(&host, searches.clone());
     backup::bind_backup(
         &host,
         profile.clone(),
@@ -278,6 +384,7 @@ fn build_host(
         story_location,
     );
     preferences::bind_preferences(&host, profile.clone());
+    preferences::bind_update_interval(&host, &profile.root);
     #[cfg(target_os = "macos")]
     let currency_fixture = None;
     currency_market::bind_quotes(&host, &profile.root, currency_fixture);
@@ -285,9 +392,25 @@ fn build_host(
 
     bind(&host, "build.list", move |_| {
         let builds = list_profile.read()?.builds;
-        Ok(Value::Array(builds.into_iter().map(|build| json!({
-            "id": build["id"], "name": build["metadata"]["name"], "updatedAt": build["metadata"]["updatedAt"],
-        })).collect()))
+        Ok(Value::Array(
+            builds
+                .into_iter()
+                .map(|build| {
+                    let metadata = &build["metadata"];
+                    json!({
+                        "id": build["id"], "name": metadata["name"], "realm": metadata["realm"],
+                        "tags": metadata["tags"], "updatedAt": metadata["updatedAt"],
+                        "lastOpenedAt": metadata["lastOpenedAt"], "contentHash": build["pob"]["contentHash"],
+                    })
+                })
+                .collect(),
+        ))
+    });
+    bind(&host, "build.indexBatch", move |args| {
+        index_profile
+            .read()?
+            .build_index_batch(&args)
+            .map(Value::Array)
     });
     bind(&host, "build.open", move |args| {
         let id = required_string(&args, "id", 384)?;
@@ -298,8 +421,22 @@ fn build_host(
             .find(|build| build["id"].as_str() == Some(id))
             .ok_or_else(|| "Build not found".into())
     });
+    bind(&host, "build.markOpened", move |args| {
+        let id = required_string(&args, "id", 384)?;
+        recent_profile
+            .update(|state| state.mark_build_opened(id))
+            .map(Value::String)
+    });
     bind(&host, "build.save", move |record| {
         save_profile.update(|state| state.save_build(record))?;
+        Ok(Value::Null)
+    });
+    bind(&host, "build.delete", move |args| {
+        let id = required_string(&args, "id", 384)?;
+        let revision = args["fileRevision"]
+            .as_u64()
+            .ok_or("Invalid build revision")?;
+        delete_profile.update(|state| state.delete_build(id, revision))?;
         Ok(Value::Null)
     });
     bind(&host, "build.pick", move |_| {
@@ -373,6 +510,28 @@ fn build_host(
             |sidecar| sidecar.calculate(payload),
         )
     });
+    #[cfg(feature = "market")]
+    {
+        let trade_repo = repo.clone();
+        let trade_runtime = runtime.clone();
+        bind(&host, "build.generateTradeQuery", move |args| {
+            let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
+            let slot = required_string(&args, "slotName", 200)?;
+            if slot.trim().is_empty() || slot.chars().any(char::is_control) {
+                return Err("Invalid equipment slot".into());
+            }
+            let result = run_lua(&trade_repo, &trade_runtime, false, |sidecar| {
+                sidecar.generate_trade_query(json!({"xml":xml, "slotName":slot}))
+            })?;
+            find_better::weighted_body(&result["query"])
+                .ok_or_else(|| "PoB did not generate a usable weighted query".into())
+        });
+        let candidate_repo = repo.clone();
+        let candidate_runtime = runtime.clone();
+        bind(&host, "build.compareMarketCandidate", move |args| {
+            find_better::compare_candidate(args, &candidate_repo, &candidate_runtime)
+        });
+    }
     let item_repo = repo.clone();
     let item_runtime = runtime.clone();
     bind(&host, "build.normalizeEquipment", move |args| {
@@ -412,10 +571,14 @@ fn build_host(
     });
 
     let mut capabilities = Capabilities::default();
+    capabilities.audio = true;
     capabilities.host = [
         "build.list",
+        "build.indexBatch",
         "build.open",
+        "build.markOpened",
         "build.save",
+        "build.delete",
         "build.pick",
         #[cfg(windows)]
         "build.launchPath",
@@ -428,6 +591,8 @@ fn build_host(
         "settings.read",
         "settings.change",
         "currencyMarket.read",
+        "previewUpdate.readInterval",
+        "previewUpdate.saveInterval",
         "build.calculate",
         "build.probe",
         "agent.history.read",
@@ -439,84 +604,12 @@ fn build_host(
     ]
     .map(str::to_owned)
     .to_vec();
-    #[cfg(feature = "market")]
-    capabilities.host.extend([
-        "equipment.market.createFolder".into(),
-        "equipment.market.renameFolder".into(),
-        "equipment.market.deleteFolder".into(),
-        "equipment.market.moveFolder".into(),
-        "equipment.market.listFolders".into(),
-        "equipment.market.reorderFolders".into(),
-        "equipment.market.moveFavorite".into(),
-        "equipment.market.deleteFavorite".into(),
-        "equipment.market.setArchived".into(),
-        "equipment.market.saveTags".into(),
-        "equipment.market.readNote".into(),
-        "equipment.market.saveNote".into(),
-        "equipment.custom.list".into(),
-        "equipment.custom.read".into(),
-        "equipment.build.list".into(),
-        "equipment.build.read".into(),
-        "equipment.build.move".into(),
-        "equipment.build.moveFolder".into(),
-        "equipment.build.reorderFolders".into(),
-        "equipment.build.createFolder".into(),
-        "equipment.build.renameFolder".into(),
-        "equipment.build.deleteFolder".into(),
-        "equipment.build.saveTags".into(),
-        "equipment.build.saveNote".into(),
-        "equipment.build.setArchived".into(),
-        "equipment.build.deleteItem".into(),
-        "equipment.build.removeSource".into(),
-        "equipment.build.favoriteSlot".into(),
-    ]);
-    capabilities.host.extend([
-        "agent.model.settings".into(),
-        "agent.model.saveSettings".into(),
-    ]);
-    #[cfg(feature = "tree")]
-    {
-        bind(&host, "tree.jewelRadius", move |args| {
-            let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
-            run_lua(&radius_repo, &radius_runtime, false, |sidecar| {
-                sidecar.jewel_radius(xml)
-            })
-        });
-        capabilities.host.push("tree.jewelRadius".into());
-        bind(&host, "tree.data", move |args| {
-            let version = required_string(&args, "version", 16)?;
-            if !version.split_once('_').is_some_and(|(major, minor)| {
-                [major, minor]
-                    .iter()
-                    .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
-            }) {
-                return Err("Invalid passive tree version".into());
-            }
-            let resource = tree_data.join(format!("tree-web-{version}.json"));
-            Ok(Value::String(library::read_text(&resource, 10_000_000)?))
-        });
-        capabilities.host.push("tree.data".into());
-    }
-    #[cfg(all(windows, feature = "market"))]
-    {
-        bind(&host, "price.readClipboard", |_| {
-            Ok(match game_clipboard::read_current_equipment() {
-                Ok(item) => {
-                    json!({"state":"captured", "text":item.text, "localized":item.localized})
-                }
-                Err(state) => json!({"state":state}),
-            })
-        });
-        capabilities.host.push("price.readClipboard".into());
-        capabilities.host.push("market.opportunitiesAllowed".into());
-    }
-    #[cfg(windows)]
     capabilities
         .host
-        .extend(["report.image".into(), "storyGuide.import".into()]);
+        .extend(live_filter::COMMANDS.map(str::to_owned));
     capabilities
         .host
-        .extend(["referenceSites.read".into(), "referenceSites.change".into()]);
+        .extend(never_sink::COMMANDS.map(str::to_owned));
     capabilities
         .host
         .extend(story_guide::READ_COMMANDS.map(str::to_owned));
@@ -575,13 +668,154 @@ fn build_host(
     capabilities
         .host
         .extend(story_guide::log::COMMANDS.map(str::to_owned));
+    #[cfg(feature = "market")]
+    capabilities.host.extend([
+        "build.generateTradeQuery".into(),
+        "build.compareMarketCandidate".into(),
+        "market.searches.createFolder".into(),
+        "market.searches.renameFolder".into(),
+        "market.searches.deleteFolder".into(),
+        "market.searches.moveFolder".into(),
+        "market.searches.reorderFolders".into(),
+        "market.searches.reorderCards".into(),
+        "market.searches.moveFolder".into(),
+        "market.searches.move".into(),
+        "equipment.market.createFolder".into(),
+        "equipment.market.renameFolder".into(),
+        "equipment.market.deleteFolder".into(),
+        "equipment.market.moveFolder".into(),
+        "equipment.market.list".into(),
+        "equipment.market.read".into(),
+        "equipment.market.listFolders".into(),
+        "equipment.market.reorderFolders".into(),
+        "equipment.market.moveFavorite".into(),
+        "equipment.market.deleteFavorite".into(),
+        "equipment.market.setArchived".into(),
+        "equipment.market.saveTags".into(),
+        "equipment.market.readNote".into(),
+        "equipment.market.saveNote".into(),
+        "equipment.custom.list".into(),
+        "equipment.custom.read".into(),
+        "equipment.custom.saveTags".into(),
+        "equipment.custom.saveNote".into(),
+        "equipment.custom.preview".into(),
+        "equipment.custom.save".into(),
+        "equipment.custom.update".into(),
+        "equipment.custom.setArchived".into(),
+        "equipment.custom.move".into(),
+        "equipment.custom.createFolder".into(),
+        "equipment.custom.renameFolder".into(),
+        "equipment.custom.deleteFolder".into(),
+        "equipment.custom.deleteItem".into(),
+        "equipment.custom.moveFolder".into(),
+        "equipment.custom.reorderFolders".into(),
+        "equipment.build.list".into(),
+        "equipment.build.read".into(),
+        "equipment.build.move".into(),
+        "equipment.build.moveFolder".into(),
+        "equipment.build.reorderFolders".into(),
+        "equipment.build.createFolder".into(),
+        "equipment.build.renameFolder".into(),
+        "equipment.build.deleteFolder".into(),
+        "equipment.build.saveTags".into(),
+        "equipment.build.saveNote".into(),
+        "equipment.build.setArchived".into(),
+        "equipment.build.deleteItem".into(),
+        "equipment.build.removeSource".into(),
+        "equipment.build.favoriteSlot".into(),
+    ]);
+    capabilities.host.extend([
+        "agent.model.settings".into(),
+        "agent.model.saveSettings".into(),
+        "diagnostics.export".into(),
+    ]);
+    #[cfg(feature = "tree")]
+    {
+        bind(&host, "tree.jewelRadius", move |args| {
+            let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
+            run_lua(&radius_repo, &radius_runtime, false, |sidecar| {
+                sidecar.jewel_radius(xml)
+            })
+        });
+        capabilities.host.push("tree.jewelRadius".into());
+        let tree_catalog_data = tree_data.clone();
+        let planner_data = tree_data.clone();
+        bind(&host, "tree.data", move |args| {
+            read_tree_data(&tree_data, &args).map(Value::String)
+        });
+        bind(&host, "tree.classes", move |args| {
+            let text = read_tree_data(&tree_catalog_data, &args)?;
+            let mut tree: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+            let classes = tree["constants"]["classes"].take();
+            if !classes.is_object() {
+                return Err("Invalid passive tree class catalog".into());
+            }
+            Ok(classes)
+        });
+        capabilities.host.push("tree.data".into());
+        capabilities.host.push("tree.classes".into());
+        bind(&host, "build.plannerAsset", move |args| {
+            read_planner_asset(&planner_data, &args)
+        });
+        bind(&host, "build.exportPlanner", move |args| {
+            let content = required_string(&args, "content", 15_000_000)?;
+            let build: Value = serde_json::from_str(content).map_err(|e| e.to_string())?;
+            if content.encode_utf16().count() > 5_000_000 || !build["name"].is_string() {
+                return Err("Invalid game build content".into());
+            }
+            let name = required_string(&args, "fileName", 350)?;
+            if !name.to_ascii_lowercase().ends_with(".build") || name.contains(['/', '\\', ':']) {
+                return Err("Invalid game build filename".into());
+            }
+            let _lock = planner_dialog.lock().map_err(|e| e.to_string())?;
+            let Some(path) = rfd::FileDialog::new()
+                .add_filter("Path of Exile 2 Build Planner", &["build"])
+                .set_file_name(name)
+                .save_file()
+            else {
+                return Ok(Value::Bool(false));
+            };
+            if !path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("build"))
+            {
+                return Err("Choose a file with the .build extension".into());
+            }
+            library::write_atomic(&path, content.as_bytes()).map_err(|e| e.to_string())?;
+            Ok(Value::Bool(true))
+        });
+        capabilities
+            .host
+            .extend(["build.plannerAsset".into(), "build.exportPlanner".into()]);
+    }
+    #[cfg(all(windows, feature = "market"))]
+    {
+        bind(&host, "price.readClipboard", |_| {
+            Ok(match game_clipboard::read_current_equipment() {
+                Ok(item) => {
+                    json!({"state":"captured", "text":item.text, "localized":item.localized})
+                }
+                Err(state) => json!({"state":state}),
+            })
+        });
+        capabilities.host.push("price.readClipboard".into());
+        capabilities.host.push("market.opportunitiesAllowed".into());
+        capabilities
+            .host
+            .extend(["market.alertVolume".into(), "market.setAlertVolume".into()]);
+    }
+    #[cfg(windows)]
+    capabilities.host.push("report.image".into());
+    capabilities
+        .host
+        .extend(["referenceSites.read".into(), "referenceSites.change".into()]);
     capabilities.clipboard = true;
     capabilities.application = true;
     let mut open_url = OpenUrlGrant::default();
     open_url.schemes.push("https".into());
     capabilities.open_url = Some(open_url);
     let mut windows = WindowsGrant::default();
-    windows.max = Some(if cfg!(feature = "market") { 3 } else { 2 });
+    windows.max = Some(if cfg!(feature = "market") { 4 } else { 2 });
     windows.kinds = vec![WindowKind::Normal, WindowKind::Panel];
     windows.levels = vec![WindowLevel::Normal, WindowLevel::Floating];
     capabilities.windows = Some(windows);
@@ -604,7 +838,7 @@ fn macos_version() -> &'static str {
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 fn fixture_port(flag: &str) -> Result<Option<u16>, ()> {
     let mut args = std::env::args().skip(1);
     if !args.any(|arg| arg == flag) {
@@ -681,11 +915,20 @@ fn main() -> std::process::ExitCode {
         };
     }
     #[cfg(windows)]
-    let (Ok(currency_fixture), Ok(ninja_fixture), Ok(wegame_fixture)) = (
+    let (
+        Ok(currency_fixture),
+        Ok(ninja_fixture),
+        Ok(wegame_fixture),
+        Ok(filter_quote_fixture),
+        Ok(never_sink_fixture),
+    ) = (
         fixture_port("--currency-smoke"),
         fixture_port("--poe-ninja-smoke"),
         fixture_port("--wegame-smoke"),
-    ) else {
+        fixture_port("--live-filter-provider-smoke"),
+        fixture_port("--live-filter-neversink-smoke"),
+    )
+    else {
         return std::process::ExitCode::FAILURE;
     };
     #[cfg(all(windows, feature = "market"))]
@@ -742,6 +985,10 @@ fn main() -> std::process::ExitCode {
         runtime.clone(),
         #[cfg(windows)]
         currency_fixture,
+        #[cfg(windows)]
+        filter_quote_fixture,
+        #[cfg(windows)]
+        never_sink_fixture,
         profile,
         #[cfg(feature = "market")]
         equipment.clone(),
@@ -775,19 +1022,27 @@ fn main() -> std::process::ExitCode {
         });
     }
     #[cfg(target_os = "macos")]
-    let (ninja_fixture, wegame_fixture) = (None, None);
+    let Ok(ninja_fixture) = fixture_port("--poe-ninja-smoke") else {
+        eprintln!("--poe-ninja-smoke requires a debug build and a loopback port of 1024 or higher");
+        return std::process::ExitCode::FAILURE;
+    };
+    #[cfg(target_os = "macos")]
+    let wegame_fixture = None;
     poe_ninja::install(&host, ninja_fixture);
     wegame::install(&host, wegame_fixture);
     capabilities
         .host
         .extend(["build.importPoeNinja".into(), "build.importWeGame".into()]);
+    #[cfg(target_os = "macos")]
+    let updater = Arc::new(macos_update::Updater::new(&repo, &data, runtime.clone()));
     #[cfg(windows)]
+    updater.clean_old_executables();
     {
-        updater.clean_old_executables();
         updater.bind(&host);
         capabilities.host.extend(
             [
                 "previewUpdate.status",
+                "previewUpdate.changeChannel",
                 "previewUpdate.check",
                 "previewUpdate.install",
             ]
@@ -826,21 +1081,6 @@ fn main() -> std::process::ExitCode {
         .with_app_id(Some(ID))
         .with_main_window(Some(r#"{"closeOnPress":false}"#));
     #[cfg(target_os = "macos")]
-    let updater = Arc::new(macos_update::Updater::new(&repo, &data, runtime.clone()));
-    #[cfg(target_os = "macos")]
-    {
-        updater.bind(&host);
-        capabilities.host.extend(
-            [
-                "previewUpdate.status",
-                "previewUpdate.changeChannel",
-                "previewUpdate.check",
-                "previewUpdate.install",
-            ]
-            .map(String::from),
-        );
-    }
-    #[cfg(target_os = "macos")]
     let mut bundle = build_launch::with_macos_file_events(bundle);
     bundle.policy.declared = Some(capabilities);
     let options = AppOptions {
@@ -875,6 +1115,7 @@ fn main() -> std::process::ExitCode {
     #[cfg(all(windows, feature = "market"))]
     {
         use market_webview::{Environment, Pane, Realm};
+        market_sound::bind_settings(&options.host, data.join("market-live-sound.v1.json"));
         options
             .host
             .handle("market.opportunitiesAllowed", move |call| {
@@ -930,6 +1171,12 @@ fn main() -> std::process::ExitCode {
             }),
         );
     }
+    let mut base = nsh_base::registry_of([nsh_base::parts::core as nsh_base::parts::Part]);
+    base.register::<nsh_base::Tooltip>();
+    #[cfg(windows)]
+    nsh_platform_windows::set_ui_sets(vec![base]);
+    #[cfg(target_os = "macos")]
+    nsh_platform_macos::set_ui_sets(vec![base]);
     let result = run_app(AppSource::Bundle(bundle), options);
     #[cfg(target_os = "macos")]
     if let Err(error) = updater.finish_on_exit() {

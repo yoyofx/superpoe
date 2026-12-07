@@ -1,13 +1,31 @@
 import { summarizeListingPrices } from '@/agent/core/tradeResults'
 import type { MarketRealm } from '@/types/market'
 
+export interface PriceListingDetail {
+  name: string
+  baseType?: string
+  rarity?: 'normal' | 'magic' | 'rare' | 'unique'
+  itemLevel?: number
+  socketCount?: number
+  indexedAt?: string
+  corrupted?: boolean
+  identified?: boolean
+  properties: string[]
+  requirements: string[]
+  modifiers: Array<{
+    kind: 'implicit' | 'enchant' | 'rune' | 'fractured' | 'explicit' | 'crafted' | 'desecrated' | 'mutated'
+    lines: string[]
+  }>
+}
+
 export interface VerifiedPriceResult {
   realm: MarketRealm
   league: string
   base: string
   total: number
   affixCount: number
-  listings: Array<{ id: string; currency: string; amount: number }>
+  listingBatch?: number
+  listings: Array<{ id: string; currency: string; amount: number; detail?: PriceListingDetail }>
 }
 
 export function tradeEvidence(result: VerifiedPriceResult) {

@@ -396,7 +396,10 @@ export function encodeBuildCode(input: EncodeBuildCodeInput): EncodeBuildCodeRes
 
 export function decodeBuildCode(code: string, maxXmlBytes?: number): DecodeBuildCodeResult {
   if (!code.trim()) throw new Error('Missing or empty "code" field')
-  const xml = decodeCodeToXml(code, maxXmlBytes)
+  return decodeBuildXml(decodeCodeToXml(code, maxXmlBytes))
+}
+
+export function decodeBuildXml(xml: string): DecodeBuildCodeResult {
   if (!xml.includes('<PathOfBuilding2')) throw new Error('Invalid XML: missing PathOfBuilding2 root')
 
   const result: DecodeBuildCodeResult = {

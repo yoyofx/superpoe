@@ -27,6 +27,43 @@ pub fn calculation_payload(args: &Value, xml: &str) -> Result<Value, String> {
             payload[key] = value.clone();
         }
     }
+    if let Some(group) = args.get("skillGroupId") {
+        let valid = group.as_str().is_some_and(|id| {
+            id.bytes().all(|byte| byte.is_ascii_digit())
+                && id.parse::<u32>().is_ok_and(|index| index > 0)
+        });
+        if !valid || args["characterOnly"] == true {
+            return Err("Invalid calculation skillGroupId".into());
+        }
+        payload["skillGroupId"] = group.clone();
+    }
+    for key in [
+        "activeSkillIndex",
+        "skillPartIndex",
+        "statSetIndex",
+        "minionSkillIndex",
+        "minionStatSetIndex",
+        "actor",
+    ] {
+        if let Some(value) = args.get(key) {
+            let parent = if key == "activeSkillIndex" {
+                "skillGroupId"
+            } else {
+                "activeSkillIndex"
+            };
+            let valid = if key == "actor" {
+                matches!(value.as_str(), Some("auto" | "player" | "minion"))
+            } else {
+                value
+                    .as_u64()
+                    .is_some_and(|index| (1..=u32::MAX as u64).contains(&index))
+            };
+            if !valid || args.get(parent).is_none() {
+                return Err(format!("Invalid calculation {key}"));
+            }
+            payload[key] = value.clone();
+        }
+    }
     Ok(payload)
 }
 
@@ -140,6 +177,14 @@ impl Sidecar {
     pub fn calculate(&mut self, payload: Value) -> Result<Result<Value, String>, String> {
         self.execute("calculate", payload)
             .map(|result| result.map(|reply| reply["data"].clone()))
+    }
+
+    #[cfg(feature = "market")]
+    pub fn generate_trade_query(
+        &mut self,
+        payload: Value,
+    ) -> Result<Result<Value, String>, String> {
+        self.execute("generateTradeQuery", payload)
     }
 
     pub fn attribute_probe_batch(

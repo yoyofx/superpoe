@@ -5,8 +5,10 @@ const units = ['exalted', 'divine', 'chaos', 'annulment'] as const
 const rarities = ['Normal', 'Magic', 'Rare', 'Unique'] as const
 const operators = ['>=', '>', '=', '<', '<='] as const
 const dropKeys = ['stackSize', 'itemLevel', 'sockets', 'unidentifiedTier'] as const
-const colors = ['Red', 'Green', 'Blue', 'Brown', 'White', 'Yellow', 'Cyan', 'Grey', 'Orange', 'Pink', 'Purple'] as const
-const shapes = ['Circle', 'Diamond', 'Hexagon', 'Square', 'Star', 'Triangle', 'Cross', 'Moon', 'Raindrop', 'Kite', 'Pentagon', 'UpsideDownHouse'] as const
+export const FILTER_EFFECT_COLORS = ['Red', 'Green', 'Blue', 'Brown', 'White', 'Yellow', 'Cyan', 'Grey', 'Orange', 'Pink', 'Purple'] as const
+export const FILTER_ICON_SHAPES = ['Circle', 'Diamond', 'Hexagon', 'Square', 'Star', 'Triangle', 'Cross', 'Moon', 'Raindrop', 'Kite', 'Pentagon', 'UpsideDownHouse'] as const
+export const FILTER_BUILTIN_SOUND_COUNT = 16
+export const FILTER_BUILTIN_SOUND_MAX_VOLUME = 300
 
 function fail(path: string): never { throw new Error(`Invalid filter plan: ${path}`) }
 function object(value: unknown, path: string): Record<string, unknown> {
@@ -46,8 +48,16 @@ function rgba(value: unknown, path: string): FilterColor {
   return input.map((channel) => number(channel, path, 0, 255)) as FilterColor
 }
 function builtinSound(value: Record<string, unknown>, path: string) {
-  return { id: number(value.id, path, 1, 16), volume: number(value.volume, path, 0, 300), ...(value.positional === undefined ? {} : { positional: bool(value.positional, path) }) }
+  return { id: number(value.id, path, 1, FILTER_BUILTIN_SOUND_COUNT), volume: number(value.volume, path, 0, FILTER_BUILTIN_SOUND_MAX_VOLUME),
+    ...(value.positional === undefined ? {} : { positional: bool(value.positional, path) }) }
 }
+
+export function validateFilterSoundPath(value: unknown, path = 'sound.file'): string {
+  const file = text(value, path, 240)
+  if (/["<>:|?*]/.test(file) || file.split(/[/\\]/).some(part => !part || /^\.{1,2}$/.test(part) || /[. ]$/.test(part))) fail(path)
+  return file
+}
+
 function effects(value: unknown, path: string): FilterEffects {
   const input = object(value, path)
   const style: FilterEffects = {}
@@ -57,19 +67,18 @@ function effects(value: unknown, path: string): FilterEffects {
   if (input.fontSize !== undefined) style.fontSize = number(input.fontSize, `${path}.fontSize`, 18, 45)
   if (input.beam !== undefined) {
     const beam = object(input.beam, `${path}.beam`)
-    style.beam = { color: oneOf(beam.color, colors, `${path}.beam.color`), ...(beam.temporary === undefined ? {} : { temporary: bool(beam.temporary, `${path}.beam.temporary`) }) }
+    style.beam = { color: oneOf(beam.color, FILTER_EFFECT_COLORS, `${path}.beam.color`), ...(beam.temporary === undefined ? {} : { temporary: bool(beam.temporary, `${path}.beam.temporary`) }) }
   }
   if (input.icon !== undefined) {
     const icon = object(input.icon, `${path}.icon`)
-    style.icon = { size: number(icon.size, `${path}.icon.size`, 0, 2), color: oneOf(icon.color, colors, `${path}.icon.color`), shape: oneOf(icon.shape, shapes, `${path}.icon.shape`) }
+    style.icon = { size: number(icon.size, `${path}.icon.size`, 0, 2), color: oneOf(icon.color, FILTER_EFFECT_COLORS, `${path}.icon.color`), shape: oneOf(icon.shape, FILTER_ICON_SHAPES, `${path}.icon.shape`) }
   }
   if (input.sound !== undefined) {
     const soundPath = `${path}.sound`
     const sound = object(input.sound, soundPath)
     if (sound.file === undefined) style.sound = builtinSound(sound, soundPath)
     else {
-      const file = text(sound.file, soundPath, 240)
-      if (/["<>:|?*]/.test(file) || file.split(/[/\\]/).some((part) => !part || /^\.{1,2}$/.test(part) || /[. ]$/.test(part))) fail(soundPath)
+      const file = validateFilterSoundPath(sound.file, soundPath)
       style.sound = { file, ...(sound.optional === undefined ? {} : { optional: bool(sound.optional, soundPath) }), ...(sound.fallback === undefined ? {} : { fallback: builtinSound(object(sound.fallback, soundPath), soundPath) }) }
     }
   }

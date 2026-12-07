@@ -18,7 +18,10 @@ interface EditorProps {
 
 export interface FavoriteSlotSelection { equipmentSetId: string; slotName: string; itemId: string; raw: string }
 
-export function EquipmentEditor(props: EditorProps & { reject: (error: string) => void; onFavorite?: (selection: FavoriteSlotSelection) => void }) {
+export function EquipmentEditor(props: EditorProps & {
+  reject: (error: string) => void; onFavorite?: (selection: FavoriteSlotSelection) => void;
+  onFindBetter?: (selection: FavoriteSlotSelection) => void;
+}) {
   const equipment = computed(() => { props.revision; return parseEquipmentObject(props.object) })
   const active = () => equipment()?.itemSets.find((set) => set.id === equipment()?.activeItemSetId) || equipment()?.itemSets[0]
   const slotName = signal('')
@@ -33,12 +36,12 @@ export function EquipmentEditor(props: EditorProps & { reject: (error: string) =
     if (id !== '0' && !Object.hasOwn(equipment()?.itemsById || {}, id)) throw new Error('Unknown item ID')
     props.apply({ type: 'set-equipment-slot', itemSetId: active()!.id, slotName: slotName(), itemId: id, section: 'items' })
   }
-  function favoriteSlot() {
+  function useSlot(action?: (selection: FavoriteSlotSelection) => void) {
     const set = active()
     const selected = slot()
     const raw = slotRaw()
     if (props.locked || !set || !selected?.itemId || selected.itemId === '0' || !raw) return
-    props.onFavorite?.({ equipmentSetId: set.id, itemId: selected.itemId, slotName: selected.name, raw })
+    action?.({ equipmentSetId: set.id, itemId: selected.itemId, slotName: selected.name, raw })
   }
   return <Scroll style={{ flex: 1 }}>
     <View style={{ gap: 12 }}>
@@ -56,12 +59,16 @@ export function EquipmentEditor(props: EditorProps & { reject: (error: string) =
           onPress={() => slotName.set(entry.name)} />)}
       </View>
       <If when={slot()}>
-        <If when={props.onFavorite}>
-          <View style={row}>
+        <View style={row}>
+          <If when={props.onFavorite}>
             <Action label={props.t('Favorite slot equipment', '收藏当前槽位装备', '收藏目前欄位裝備', '현재 슬롯 장비 즐겨찾기')}
-              disabled={props.locked || slot()?.itemId === '0' || !slotRaw()} onPress={favoriteSlot} />
-          </View>
-        </If>
+              disabled={props.locked || slot()?.itemId === '0' || !slotRaw()} onPress={() => useSlot(props.onFavorite)} />
+          </If>
+          <If when={props.onFindBetter}>
+            <Action label={props.t('Find better', '找到更好', '尋找更好', '더 나은 장비 찾기')}
+              disabled={props.locked || slot()?.itemId === '0' || !slotRaw()} onPress={() => useSlot(props.onFindBetter)} />
+          </If>
+        </View>
         <Caption value={Object.values(equipment()?.itemsById || {}).map((item) => item.id + ': ' + item.name).join(' · ')} />
         <EditField label={props.t('Item ID (0 = empty)', '装备 ID（0 = 清空）', '裝備 ID（0 = 清空）', '아이템 ID (0 = 비움)')}
           value={slot()?.itemId || '0'} applyLabel={props.t('Assign item', '绑定装备', '綁定裝備', '장착')}

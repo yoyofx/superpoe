@@ -5,7 +5,7 @@ use serde_json::json;
 use std::{
     cell::Cell,
     mem::size_of,
-    path::Path,
+    path::{Path, PathBuf},
     ptr,
     sync::{
         Arc,
@@ -174,6 +174,11 @@ pub(crate) fn game_is_foreground() -> bool {
 
 fn foreground_game() -> Option<GameWindow> {
     let hwnd = unsafe { GetForegroundWindow() };
+    let (game, _) = poe2_window(hwnd)?;
+    (unsafe { GetForegroundWindow() } == hwnd).then_some(game)
+}
+
+fn poe2_window(hwnd: HWND) -> Option<(GameWindow, PathBuf)> {
     if hwnd.is_null() {
         return None;
     }
@@ -197,8 +202,55 @@ fn foreground_game() -> Option<GameWindow> {
         CloseHandle(handle);
     }
     let path = String::from_utf16_lossy(&path[..length as usize]);
-    (queried != 0 && is_poe2_path(Path::new(&path)) && unsafe { GetForegroundWindow() } == hwnd)
-        .then_some(GameWindow { hwnd, pid })
+    (queried != 0 && is_poe2_path(Path::new(&path)))
+        .then(|| (GameWindow { hwnd, pid }, PathBuf::from(path)))
+}
+
+#[cfg(feature = "market")]
+fn known_client_realm(path: &Path) -> Option<crate::market_realm::Realm> {
+    use crate::market_realm::Realm;
+    if path.components().any(|part| {
+        part.as_os_str()
+            .to_str()
+            .is_some_and(|part| part.eq_ignore_ascii_case("2002052"))
+    }) {
+        return Some(Realm::Cn);
+    }
+    path.file_name()
+        .and_then(|name| name.to_str())?
+        .to_ascii_lowercase()
+        .ends_with("steam.exe")
+        .then_some(Realm::Global)
+}
+
+#[cfg(feature = "market")]
+pub(crate) fn opposite_game_client(realm: crate::market_realm::Realm) -> bool {
+    use crate::market_realm::Realm;
+    use windows_sys::Win32::{Foundation::LPARAM, UI::WindowsAndMessaging::EnumWindows};
+    struct Clients {
+        realm: Realm,
+        matching_or_unknown: bool,
+        opposite: bool,
+    }
+    unsafe extern "system" fn inspect(hwnd: HWND, context: LPARAM) -> i32 {
+        let clients = unsafe { &mut *(context as *mut Clients) };
+        if let Some((_, path)) = poe2_window(hwnd) {
+            if known_client_realm(&path).is_some_and(|realm| realm != clients.realm) {
+                clients.opposite = true;
+            } else {
+                clients.matching_or_unknown = true;
+            }
+        }
+        1
+    }
+    let mut clients = Clients {
+        realm,
+        matching_or_unknown: false,
+        opposite: false,
+    };
+    (unsafe { EnumWindows(Some(inspect), &mut clients as *mut Clients as LPARAM) } != 0)
+        && clients.opposite
+        && !clients.matching_or_unknown
 }
 
 fn run(window: HWND, host: &HostChannel, preserve_clipboard: Option<&AtomicBool>) {

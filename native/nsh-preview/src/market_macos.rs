@@ -106,8 +106,11 @@ struct State {
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
     affix_draft: RefCell<Option<AffixDraft>>,
+    price_listings: RefCell<Option<crate::price_check::PriceListingBatch>>,
+    price_epoch: Cell<u64>,
+    find_better: RefCell<crate::find_better::Paging>,
     live_targets: Arc<LiveTargetStore>,
-    live: RefCell<live::Live>,
+    live: RefCell<crate::market_live::Sessions>,
     selection: RefCell<Option<favorites::Selection>>,
     operating: Arc<AtomicBool>,
     document: Cell<u64>,
@@ -179,6 +182,8 @@ define_class!(
             _navigation: Option<&WKNavigation>,
         ) {
             if self.is_main(view) {
+                self.clear_price_listings();
+                self.ivars().find_better.borrow_mut().clear();
                 self.stop_live(view, "paused");
             }
         }
@@ -194,6 +199,8 @@ define_class!(
                 document.set(document.get().wrapping_add(1));
                 self.reset_listing_selection();
                 self.ivars().affix_draft.take();
+                self.clear_price_listings();
+                self.ivars().find_better.borrow_mut().clear();
                 self.stop_live(view, "paused");
             }
         }
@@ -478,8 +485,11 @@ impl Pane {
             equipment,
             price_check,
             affix_draft: RefCell::new(None),
+            price_listings: RefCell::new(None),
+            price_epoch: Cell::new(0),
+            find_better: RefCell::default(),
             live_targets,
-            live: RefCell::new(live::Live::default()),
+            live: RefCell::default(),
             selection: RefCell::new(None),
             operating: Arc::new(AtomicBool::new(false)),
             document: Cell::new(0),
@@ -522,6 +532,8 @@ impl NativeComponent for Pane {
             self.delegate.say("ready");
         } else {
             self.delegate.ivars().affix_draft.take();
+            self.delegate.clear_price_listings();
+            self.delegate.ivars().find_better.borrow_mut().clear();
             self.delegate.close_popup();
         }
     }
@@ -532,25 +544,49 @@ impl NativeComponent for Pane {
             return self.delegate.poll_live(&self.view);
         }
         if name == "live-stop" {
-            return self.delegate.stop_live(&self.view, "paused");
+            return self.delegate.pause_live(&self.view, args);
         }
         let state = self.delegate.ivars();
+        if name == "clear-price-listings" {
+            self.delegate.clear_price_listings();
+            return;
+        }
+        if name == "clear-find-better" {
+            state.find_better.borrow_mut().clear();
+            return;
+        }
         if !state.shown.get() || state.clearing.get() || state.operating.load(Ordering::Acquire) {
             return;
         }
         match name {
             "live-read" => self.delegate.read_live(),
-            "live-create" => self.delegate.create_live_target(),
-            "live-start" => self.delegate.start_live(&self.view),
+            "live-create" => self.delegate.create_live_target(args),
+            "live-set-priority" => self.delegate.set_live_priority(args),
+            "visit-live-opportunity" => self.delegate.visit_live_opportunity(&self.view, args),
+            "live-start" => self.delegate.start_live(&self.view, args),
             "price-check" => self.delegate.start_price_check(&self.view, args, false),
+            "find-better-search" => self.delegate.find_better_search(&self.view, args),
+            "find-better-next" => self.delegate.find_better_next(&self.view, args),
+            "find-better-visit" => self.delegate.visit_find_better_listing(&self.view, args),
+            "find-better-favorite" => self.delegate.favorite_find_better_listing(&self.view, args),
+            "find-better-open" => self.delegate.open_find_better_listing(&self.view, args),
             "prepare-price-affixes" => self.delegate.start_price_check(&self.view, args, true),
             "submit-price-affixes" => self.delegate.submit_price_affixes(&self.view, args),
             "price-draft-from-favorite" => self.delegate.price_draft_from_favorite(args),
             "read-listings" => self.delegate.read_listings(&self.view),
             "favorite-listing" => self.delegate.favorite_listing(&self.view, args),
+            "favorite-price-listing" => self.delegate.favorite_price_listing(&self.view, args),
+            "open-price-listing" => self.delegate.open_price_listing(&self.view, args),
+            "visit-price-listing" => self.delegate.visit_price_listing(&self.view, args),
+            "open-favorite-source" => self.delegate.open_favorite_source(&self.view, args),
             "list-favorites" => self.delegate.list_favorites(),
             "save-search" => self.delegate.save_search(&self.view),
-            "restore-search" => self.delegate.restore_search(&self.view),
+            "save-search-code" if args.is_null() => self.delegate.save_search_code(&self.view),
+            "restore-search" => self.delegate.restore_search(&self.view, args, false),
+            "refresh-search-code" if !args.is_null() => {
+                self.delegate.restore_search(&self.view, args, true)
+            }
+            "list-searches" => self.delegate.list_searches(),
             "home" => {
                 self.delegate.stop_live(&self.view, "paused");
                 self.delegate.home(&self.view);

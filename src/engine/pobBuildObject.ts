@@ -1,4 +1,4 @@
-import { decodeBuildCode, decodeCodeToXml, encodeXmlToCode, type NodeJewels } from './buildCode.js'
+import { decodeBuildXml, decodeCodeToXml, encodeXmlToCode, type NodeJewels } from './buildCode.js'
 import { normalizePobBuildXml } from './pobItemCompatibility.js'
 import {
   clonePobXmlDocument,
@@ -269,7 +269,7 @@ export class PobBuildObject {
   getPassiveJewelItems(): NodeJewels {
     this.assertActive()
     try {
-      return decodeBuildCode(this.toCode()).nodeJewels
+      return decodeBuildXml(this.toXml()).nodeJewels
     } catch {
       return {}
     }

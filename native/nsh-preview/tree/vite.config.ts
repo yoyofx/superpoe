@@ -16,9 +16,10 @@ function stageTreeResources() {
   const resources = [
     ...versions.flatMap((version) => [
       'data/tree-web-' + version + '.json',
+      'data/build-planner-passives-' + version + '.json',
       ...['dds', 'orbit', 'connectors'].map((kind) => 'assets/' + kind + '/' + version),
     ]),
-    'data/item-icons.json', 'data/skill-catalog.json',
+    'data/item-icons.json', 'data/skill-catalog.json', 'data/Translate',
     'assets/items/poe2db/Art/2DItems/Jewels',
     ...['ring.png', 'small_ring.png', 'ShadedInnerRing.png', 'ShadedOuterRing.png'].map((file) => 'assets/ui/' + file),
   ]

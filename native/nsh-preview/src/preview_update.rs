@@ -1,5 +1,5 @@
 //! Signed, whole-package updates for the dedicated Windows ZIP preview directory.
-use crate::{ID, LuaRuntime, bind, http};
+use crate::{ID, LuaRuntime, bind, http, preferences::UpdateChannel};
 use nsh_engine::HostChannel;
 use nsh_updater::{Available, Config, Download, Manifest, install::Installation};
 use serde_json::{Value, json};
@@ -17,18 +17,30 @@ const MARKER: &str = "nsh-preview-package.txt";
 const ARCHIVE_ROOT: &str = "superpoe-nsh-preview";
 const MAX_ARCHIVE: usize = 512 * 1024 * 1024;
 const MARKER_BODY: &str = "com.yoyofx.superpoe.nshpreview\n";
+fn configured_feed(url: Option<&str>, key: Option<&str>, version: &str) -> Option<Config> {
+    let (url, key) = (url?, key?);
+    trusted_url(url).ok()?;
+    Config::parse(
+        &serde_json::to_vec(&json!({
+            "id": ID, "version": version, "url": url, "publicKey": key,
+        }))
+        .ok()?,
+    )
+    .ok()
+}
 
 pub struct Updater {
     exe: PathBuf,
     data: PathBuf,
     version: &'static str,
-    config: Option<Config>,
+    release: Option<Config>,
+    development: Option<Config>,
     pending: Mutex<Pending>,
     runtime: LuaRuntime,
 }
 
-#[derive(Default)]
 struct Pending {
+    channel: Option<UpdateChannel>,
     available: Option<Available>,
     installed: bool,
 }
@@ -39,24 +51,27 @@ impl Updater {
         if cfg!(debug_assertions) {
             version = option_env!("SUPERPOE_NSH_UPDATE_TEST_VERSION").unwrap_or(version);
         }
-        let config = match (
+        let release = configured_feed(
             option_env!("SUPERPOE_NSH_UPDATE_URL"),
             option_env!("SUPERPOE_NSH_UPDATE_PUBLIC_KEY"),
-        ) {
-            (Some(url), Some(key)) if trusted_url(url).is_ok() => {
-                Config::parse(&serde_json::to_vec(&json!({
-                    "id": ID, "version": version, "url": url, "publicKey": key,
-                }))?)
-                .ok()
-            }
-            _ => None,
-        };
+            version,
+        );
+        let development = configured_feed(
+            option_env!("SUPERPOE_NSH_UPDATE_DEV_URL"),
+            option_env!("SUPERPOE_NSH_UPDATE_DEV_PUBLIC_KEY"),
+            version,
+        );
         Ok(Self {
             exe: std::env::current_exe()?.canonicalize()?,
             data: data.into(),
             version,
-            config,
-            pending: Mutex::new(Pending::default()),
+            release,
+            development,
+            pending: Mutex::new(Pending {
+                channel: UpdateChannel::read(data),
+                available: None,
+                installed: false,
+            }),
             runtime,
         })
     }
@@ -101,14 +116,55 @@ impl Updater {
     pub fn bind(self: &Arc<Self>, host: &HostChannel) {
         let updater = self.clone();
         bind(host, "previewUpdate.status", move |_| {
-            Ok(
-                json!({"version": updater.version, "enabled": updater.config.is_some() && updater.installation().is_ok()}),
-            )
+            let pending = updater
+                .pending
+                .lock()
+                .map_err(|_| "Update is unavailable")?;
+            Ok(updater.status(pending.channel))
+        });
+        let updater = self.clone();
+        bind(host, "previewUpdate.changeChannel", move |args| {
+            updater.change_channel(UpdateChannel::parse(args)?)
         });
         let updater = self.clone();
         bind(host, "previewUpdate.check", move |_| updater.check());
         let updater = self.clone();
         bind(host, "previewUpdate.install", move |_| updater.install());
+    }
+
+    fn feed(&self, channel: UpdateChannel) -> Option<&Config> {
+        match channel {
+            UpdateChannel::Release => self.release.as_ref(),
+            UpdateChannel::Dev => self.development.as_ref(),
+        }
+    }
+
+    fn status(&self, channel: Option<UpdateChannel>) -> Value {
+        let mut channels: Vec<_> = UpdateChannel::ALL
+            .into_iter()
+            .filter(|&channel| self.feed(channel).is_some())
+            .collect();
+        if !channels.is_empty() && self.installation().is_err() {
+            channels.clear();
+        }
+        json!({"version": self.version, "enabled": channel.is_some_and(|value| channels.contains(&value)), "channel": channel, "channels": channels})
+    }
+
+    fn change_channel(&self, selection: UpdateChannel) -> Result<Value, String> {
+        let mut pending = self.pending.lock().map_err(|_| "Update is unavailable")?;
+        if pending.installed {
+            return Err("The preview update is already installed".into());
+        }
+        self.installation()?;
+        if self.feed(selection).is_none() {
+            return Err("The preview update channel is not configured".into());
+        }
+        if pending.channel != Some(selection) {
+            selection.save(&self.data)?;
+            pending.channel = Some(selection);
+            pending.available = None;
+        }
+        Ok(self.status(pending.channel))
     }
 
     fn check(&self) -> Result<Value, String> {
@@ -118,9 +174,9 @@ impl Updater {
         }
         pending.available = None;
         self.installation()?;
-        let config = self
-            .config
-            .as_ref()
+        let config = pending
+            .channel
+            .and_then(|channel| self.feed(channel))
             .ok_or("The preview update channel is not configured")?;
         let manifest = read(&config.manifest_url(), 64 * 1024)?;
         let signature = read(
@@ -357,4 +413,29 @@ fn validate_archive(path: &Path) -> Result<(), &'static str> {
         return Err(invalid);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_channel_defaults_to_release_only_when_missing() -> std::io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path();
+        let file = path.join("preview-update-channel.v1.json");
+        assert!(UpdateChannel::read(path) == Some(UpdateChannel::Release));
+        UpdateChannel::Dev
+            .save(path)
+            .map_err(std::io::Error::other)?;
+        assert!(UpdateChannel::read(path) == Some(UpdateChannel::Dev));
+        fs::write(&file, r#"{"channel":"nightly"}"#)?;
+        assert!(UpdateChannel::read(path).is_none());
+        fs::write(
+            &file,
+            r#"{"channel":"dev","url":"https://example.invalid"}"#,
+        )?;
+        assert!(UpdateChannel::read(path).is_none());
+        Ok(())
+    }
 }

@@ -2,6 +2,7 @@ import type { TreeNode } from '@/types/tree'
 import { getGrantedSkillInfo } from '@/i18n/grantedSkills'
 
 export type Language = 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'
+export type GameAssetFetch = (path: string) => Promise<Pick<Response, 'ok' | 'json' | 'text'>>
 
 export const LANGUAGE_OPTIONS: Array<{ value: Language; label: string }> = [
   { value: 'en', label: 'English' },
@@ -248,9 +249,9 @@ function applyTemplate(
     .replace(/#/g, () => values[nextHash++] ?? '')
 }
 
-async function getTranslationFiles(language: Language): Promise<string[]> {
+async function getTranslationFiles(language: Language, fetchAsset: GameAssetFetch): Promise<string[]> {
   try {
-    const response = await fetch(TRANSLATION_MANIFEST)
+    const response = await fetchAsset(TRANSLATION_MANIFEST)
     if (!response.ok) return []
     const manifest = await response.json() as TranslationManifest | Partial<Record<Language, string[]>>
     if (!manifest || typeof manifest !== 'object') return []
@@ -457,7 +458,7 @@ function collectText(parts: string[], value: unknown): void {
   }
 }
 
-export async function loadTranslations(language: Language): Promise<void> {
+export async function loadTranslations(language: Language, fetchAsset: GameAssetFetch = fetch): Promise<void> {
   if (loadedLanguages.has(language)) return
   if (language === 'en') {
     loadedLanguages.add(language)
@@ -471,10 +472,10 @@ export async function loadTranslations(language: Language): Promise<void> {
   const templates = templateDictionaries.get(language) || []
   templateDictionaries.set(language, templates)
 
-  const translationFiles = await getTranslationFiles(language)
+  const translationFiles = await getTranslationFiles(language, fetchAsset)
   const fileRows = await Promise.all(translationFiles.map(async (file) => {
     try {
-      const response = await fetch(`/data/Translate/${language}/${file}`)
+      const response = await fetchAsset(`/data/Translate/${language}/${file}`)
       if (!response.ok) return
       return parseCsvRows(await response.text())
     } catch {

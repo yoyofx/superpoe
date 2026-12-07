@@ -17,6 +17,23 @@ const Canvas = nativeComponent<{ snapshot: TreeRenderSnapshot }, { action: TreeC
   'superpoe.passive-tree', { props: ['snapshot'], events: ['action', 'status'] },
 )
 
+interface TreeHistory {
+  session: ActiveBuildSession
+  revision: number
+  past: string[]
+  future: string[]
+}
+
+function limitHistory(past: string[], future: string[], keepNext = past) {
+  let size = [...past, ...future].reduce((length, xml) => length + xml.length, 0)
+  while (past.length + future.length > 50 || (past.length + future.length > 1 && size > 16_000_000)) {
+    let stack = past.length >= future.length ? past : future
+    if (stack.length === 1 && stack === keepNext) stack = stack === past ? future : past
+    size -= stack.shift()!.length
+  }
+  return { past, future }
+}
+
 export function TreePage(props: {
   session: ActiveBuildSession; revision: number; language: Language; hidden: boolean;
   apply: (command: PobBuildCommand) => boolean; restore: (xml: string) => boolean; reject: (error: unknown) => void; t: Translate;
@@ -40,7 +57,7 @@ export function TreePage(props: {
   const inspectedRadius = signal<{ session: ActiveBuildSession; revision: number; data: JewelRadiusSnapshot } | null>(null)
   const raw = signal('')
   const editingJewel = signal(false)
-  const undo = signal<{ session: ActiveBuildSession; revision: number; xml: string[] } | null>(null)
+  const treeHistory = signal<TreeHistory | null>(null)
   const paint = signal<Extract<TreeCanvasMessage, { type: 'tree.rendered' }> | null>(null)
   const sync = signal(0)
   let loading = 0
@@ -104,7 +121,7 @@ export function TreePage(props: {
       .filter((id) => isJewelSocket(nodes[id])) : []
   })
   const history = computed(() => {
-    const entry = undo()
+    const entry = treeHistory()
     return entry?.session === props.session && entry.revision === props.revision ? entry : null
   })
   const currentPaint = computed(() => {
@@ -128,12 +145,10 @@ export function TreePage(props: {
 
   function applyTreeEdit(command: PobBuildCommand) {
     const session = props.session
-    const xml = [...(history()?.xml ?? []).slice(-49), session.object.toXml()]
-    // Keep exact XML for undo, including Items created by raw jewel imports.
-    let size = xml.reduce((length, entry) => length + entry.length, 0)
-    while (xml.length > 1 && size > 16_000_000) size -= xml.shift()!.length
+    // Keep exact XML, including Items created by raw jewel imports.
+    const past = [...history()?.past ?? [], session.object.toXml()]
     if (!props.apply(command)) return false
-    undo.set({ session, revision: session.revision, xml })
+    treeHistory.set({ session, revision: session.revision, ...limitHistory(past, []) })
     return true
   }
 
@@ -146,11 +161,17 @@ export function TreePage(props: {
     } catch (error) { props.reject(error) }
   }
 
-  function undoEdit() {
+  function restoreTreeEdit(direction: 'past' | 'future') {
     const entry = history()
-    if (!props.hidden && entry?.xml.length && props.restore(entry.xml[entry.xml.length - 1])) {
-      undo.set({ ...entry, revision: props.session.revision, xml: entry.xml.slice(0, -1) })
-    }
+    if (props.hidden || !entry?.[direction].length) return
+    const past = [...entry.past]
+    const future = [...entry.future]
+    const source = direction === 'past' ? past : future
+    const destination = direction === 'past' ? future : past
+    const currentXml = entry.session.object.toXml()
+    if (!props.restore(source.pop()!)) return
+    destination.push(currentXml)
+    treeHistory.set({ session: entry.session, revision: entry.session.revision, ...limitHistory(past, future, destination) })
   }
 
   function changeJewel(text?: string) {
@@ -187,7 +208,7 @@ export function TreePage(props: {
     if (action.type === 'tree.rendered') { paint.set(action); return }
     if (action.type === 'tree.radiusDrawn') { radiusDrawn.set(action); return }
     if (action.type === 'tree.viewport') return
-    if (action.type === 'tree.undo') { undoEdit(); return }
+    if (action.type === 'tree.undo') { restoreTreeEdit('past'); return }
     if (action.type === 'tree.select') {
       select(action.nodeId && resource.data.nodes[action.nodeId] ? action.nodeId : null)
       return
@@ -204,7 +225,9 @@ export function TreePage(props: {
       {([0, 1, 2] as const).map((value) => <Action label={value === 0 ? 'All weapons' : 'Weapon ' + value}
         selected={mode() === value} disabled={props.hidden} onPress={() => mode.set(value)} />)}
       <Action label={props.t('Undo tree edit', '撤销天赋编辑', '復原天賦編輯', '패시브 편집 실행 취소')}
-        onPress={undoEdit} disabled={props.hidden || !history()?.xml.length} />
+        onPress={() => restoreTreeEdit('past')} disabled={props.hidden || !history()?.past.length} />
+      <Action label={props.t('Redo tree edit', '重做天赋编辑', '重做天賦編輯', '패시브 편집 다시 실행')}
+        onPress={() => restoreTreeEdit('future')} disabled={props.hidden || !history()?.future.length} />
       <Action label={props.t('Jewel sockets', '珠宝插槽', '珠寶插槽', '주얼 홈')} selected={jewelPicker()}
         onPress={() => jewelPicker.set(!jewelPicker())} disabled={props.hidden || !snapshot()} />
     </View>
@@ -212,7 +235,7 @@ export function TreePage(props: {
       {specs()?.specs.map((_, index) => <Action label={'Spec ' + String(index + 1)} selected={specs()?.activeSpecIndex === index + 1}
         disabled={props.hidden} onPress={() => {
           if (props.apply({ type: 'set-active-tree-spec', specIndex: index + 1, section: 'tree' })) {
-            undo.set(null); select(null)
+            treeHistory.set(null); select(null)
           }
         }} />)}
       <Caption value={selectedNode()?.name || status()} />

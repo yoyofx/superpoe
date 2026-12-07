@@ -1,5 +1,5 @@
 use super::*;
-use crate::market_favorites::{ListingRef, ListingSnapshot, listing_expression};
+use crate::market_favorites::{FavoriteScope, ListingRef, ListingSnapshot, listing_expression};
 
 pub(super) struct Selection {
     page: String,
@@ -7,6 +7,18 @@ pub(super) struct Selection {
 }
 
 impl Market {
+    pub(super) fn open_favorite_source(&self, core: &ICoreWebView2, args: &Value) {
+        let target = self.equipment.favorite_source_url(&self.routes, args);
+        let Some(target) = target.filter(|_| self.window.0.shown.get()) else {
+            return self.say("favorite-source-unavailable");
+        };
+        if navigate(core, target.as_str()).is_err() {
+            return self.say("navigation-failed");
+        }
+        self.clear_price_listings();
+        self.say("favorite-source-opened");
+    }
+
     pub(super) fn reset_listing_selection(&self) {
         if self.listing_selection.take().is_some() {
             self.context.emit(
@@ -87,7 +99,7 @@ impl Market {
         let Some(listing) = listing.filter(|listing| listing.matches(self.realm, &query)) else {
             return self.say("favorite-page");
         };
-        self.save_listing(core, page, league, listing);
+        self.save_listing(core, page, league, listing, None);
     }
 
     pub(super) fn save_listing(
@@ -96,12 +108,14 @@ impl Market {
         page: String,
         league: String,
         listing: ListingRef,
+        scope: Option<FavoriteScope>,
     ) {
         let Some(mut input) = self.listing_input(&page, &listing.query_id) else {
             return self.finish_market("favorite-page");
         };
         input["listingId"] = json!(listing.listing_id);
         input["fetchPrefix"] = json!(self.routes.fetch_prefix());
+        input["favoriteScope"] = json!(scope);
         // The stored source URL is reconstructed; no current page query string or fragment is retained.
         let source = self.routes.result_url(&league, &listing.query_id).into();
         let expression = listing_expression(&input);

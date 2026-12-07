@@ -1,5 +1,5 @@
 import { decodeCodeToXml, encodeXmlToCode } from '@/engine/buildCode'
-import { normalizePobBuildCode } from '@/engine/pobItemCompatibility'
+import { normalizePobBuildCode, normalizePobBuildXml } from '@/engine/pobItemCompatibility'
 import {
   clonePobXmlNode,
   findPobXmlElements,
@@ -151,16 +151,19 @@ export function mergeBuildUpdateCode(
 ): string {
   const selected = new Set(selectedSections)
   if (!selected.size) return baseCode.trim()
-  const normalizedRemote = normalizePobBuildCode(remoteCode)
+  if (allSectionsSelected(selected)) return normalizePobBuildCode(remoteCode)
   if (!baseCode.trim()) {
-    if (allSectionsSelected(selected)) return normalizedRemote
     throw new Error('Cannot partially update a build without an existing PoB code')
   }
-  const normalizedBase = normalizePobBuildCode(baseCode)
-  if (allSectionsSelected(selected)) return normalizedRemote
+  return encodeXmlToCode(mergeBuildUpdateXml(decodeCodeToXml(baseCode), decodeCodeToXml(remoteCode), selected))
+}
 
-  const baseDocument = parsePobXml(decodeCodeToXml(normalizedBase))
-  const remoteDocument = parsePobXml(decodeCodeToXml(normalizedRemote))
+export function mergeBuildUpdateXml(baseXml: string, remoteXml: string, selected: ReadonlySet<BuildUpdateSection>): string {
+  if (!selected.size) return baseXml
+  const normalizedRemote = normalizePobBuildXml(remoteXml).xml
+  if (allSectionsSelected(selected)) return normalizedRemote
+  const baseDocument = parsePobXml(normalizePobBuildXml(baseXml).xml)
+  const remoteDocument = parsePobXml(normalizedRemote)
   const baseRoot = baseDocument.root
   const remoteRoot = remoteDocument.root
   const baseItemsBefore = getItems(baseRoot)
@@ -181,5 +184,5 @@ export function mergeBuildUpdateCode(
     if (mergedItems) reconcileTreeJewelReferences(baseTreeBefore, baseItemsBefore, mergedItems)
   }
 
-  return encodeXmlToCode(serializePobXml(baseDocument))
+  return serializePobXml(baseDocument)
 }

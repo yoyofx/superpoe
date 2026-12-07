@@ -378,7 +378,7 @@ mod trade_smoke {
                         let routes = Routes::new(realm, Some(port));
                         let path = routes.trade_path();
                         json!({ "url":format!("{}{path}", routes.origin()), "realm":realm.profile(),
-                            "script":price_check::quote_expression(&routes, &path, league, &identity, &[]) })
+                            "script":price_check::quote_expression(&routes, &path, league, &identity, &Default::default()) })
                     };
                 }
                 write(

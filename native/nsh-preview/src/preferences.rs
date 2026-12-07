@@ -4,9 +4,11 @@ use crate::{
 };
 use nsh_engine::HostChannel;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::path::Path;
-use std::sync::Arc;
+use serde_json::{Value, json};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]
 pub enum Language {
@@ -109,6 +111,8 @@ pub fn bind_preferences(host: &HostChannel, profile: Arc<Profile>) {
     });
 }
 
+const MAX_UPDATE_INTERVAL_MINUTES: u16 = 1440;
+
 const UPDATE_CHANNEL_FILE: &str = "preview-update-channel.v1.json";
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -150,4 +154,67 @@ impl UpdateChannel {
 #[serde(deny_unknown_fields)]
 struct ChannelPreference {
     channel: UpdateChannel,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UpdateInterval {
+    interval_minutes: u16,
+}
+
+fn parse_update_interval(value: Value) -> Result<UpdateInterval, String> {
+    let setting: UpdateInterval =
+        serde_json::from_value(value).map_err(|_| "Invalid preview update interval")?;
+    if setting.interval_minutes > MAX_UPDATE_INTERVAL_MINUTES {
+        return Err("Invalid preview update interval".into());
+    }
+    Ok(setting)
+}
+
+pub fn bind_update_interval(host: &HostChannel, root: &Path) {
+    // Keep updater preferences outside build-library.v1.json so older previews can still open it.
+    let path = root.join("preview-update-preferences.v1.json");
+    let reader = path.clone();
+    bind(host, "previewUpdate.readInterval", move |_| {
+        if !reader.try_exists().map_err(|error| error.to_string())? {
+            return Ok(json!(0));
+        }
+        let value = serde_json::from_str(&read_text(&reader, 4096)?)
+            .map_err(|_| "Invalid preview update interval")?;
+        Ok(json!(parse_update_interval(value)?.interval_minutes))
+    });
+    let writes = Mutex::new(());
+    bind(host, "previewUpdate.saveInterval", move |value| {
+        let setting = parse_update_interval(value)?;
+        let _guard = writes.lock().map_err(|error| error.to_string())?;
+        let bytes = serde_json::to_vec(&setting).map_err(|error| error.to_string())?;
+        crate::library::write_atomic(&path, &bytes).map_err(|error| error.to_string())?;
+        Ok(json!(setting.interval_minutes))
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_interval_accepts_off_and_bounded_whole_minutes() {
+        for minutes in [0, 1, 1440] {
+            assert_eq!(
+                parse_update_interval(json!({"intervalMinutes": minutes}))
+                    .unwrap()
+                    .interval_minutes,
+                minutes
+            );
+        }
+        for invalid in [
+            json!({"intervalMinutes": -1}),
+            json!({"intervalMinutes": 1.5}),
+            json!({"intervalMinutes": 1441}),
+            json!({"intervalMinutes": "1"}),
+            json!({"intervalMinutes": 1, "channel": "dev"}),
+        ] {
+            assert!(parse_update_interval(invalid).is_err());
+        }
+    }
 }

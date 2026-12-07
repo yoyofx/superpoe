@@ -89,8 +89,13 @@ function validateMainData(value: unknown): SuperPoeBackupMainData {
   const equipmentLibrary = value.equipmentLibrary == null ? null : value.equipmentLibrary
   const marketMonitoring = value.marketMonitoring == null ? null : value.marketMonitoring
   const marketSearches = value.marketSearches
+  let searchLimit = 2_000_000
+  if (isRecord(marketSearches) && marketSearches.format === 'superpoe-nsh-market-searches') {
+    if (marketSearches.schemaVersion === 2) searchLimit = 34_000_000
+    if (marketSearches.schemaVersion === 3) searchLimit = 35_000_000
+  }
   if (JSON.stringify(equipmentLibrary).length > 60_000_000 || JSON.stringify(marketMonitoring).length > 20_000_000
-    || (marketSearches !== undefined && JSON.stringify(marketSearches).length > 2_000_000)) {
+    || (marketSearches !== undefined && JSON.stringify(marketSearches).length > searchLimit)) {
     throw new Error('Backup main data is too large')
   }
   // Leave the new slot absent in older payloads so their original hash still verifies.

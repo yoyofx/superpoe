@@ -1,0 +1,63 @@
+{
+  "format": "superpoe-story-guide-library",
+  "schemaVersion": 1,
+  "contentVersion": "macos-appkit-chapter-edit-fixture",
+  "updatedAt": "2026-12-07T00:00:00Z",
+  "chapters": [
+    {
+      "id": "act1",
+      "title": "北岸",
+      "flowOrder": [
+        "start"
+      ],
+      "maps": [
+        {
+          "id": "map",
+          "title": "蓝色海图",
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAfElEQVR4nO3QQQ0AIAwEwUqqIPTgoZ4wgwNUXMJjkhWwmeo10fa50dL/BQgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAP0H9ABz0Goda6QCogAAAABJRU5ErkJggg=="
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "mapId": "map",
+          "title": "北岸港口",
+          "description": "北岸的隔离验收攻略。",
+          "x": 30,
+          "y": 60,
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2",
+      "title": "河谷",
+      "flowOrder": [
+        "start"
+      ],
+      "maps": [
+        {
+          "id": "map",
+          "title": "绿色河图",
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAfElEQVR4nO3QQQ0AIAwEwUqpHGRgolawhSVUXMJjkhWwmepZ0c7d0dL/BQgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAP0H9ACvN/mWUhaWagAAAABJRU5ErkJggg=="
+        },
+        {
+          "id": "side",
+          "title": "橙色营地图",
+          "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAfElEQVR4nO3QQQ0AIAwEwcqoKCxgrBIwhwVUXMJjkhWwmZrV0e7Z0dL/BQgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAP0H9ADLz5HSpj5tPAAAAABJRU5ErkJggg=="
+        }
+      ],
+      "nodes": [
+        {
+          "id": "start",
+          "mapId": "map",
+          "title": "河谷入口",
+          "description": "河谷的隔离验收攻略。",
+          "x": 70,
+          "y": 40,
+          "next": null
+        }
+      ]
+    }
+  ]
+}

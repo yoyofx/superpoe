@@ -4,6 +4,7 @@ import type { MarketRealm } from '@/types/market'
 
 export interface PriceAffixDraft {
   realm: MarketRealm
+  league: string
   id: number
   base: string
   itemClass: string
@@ -12,8 +13,22 @@ export interface PriceAffixDraft {
   modifiers: Array<{ text: string; min: number | null }>
 }
 
-interface FilterChoice { index: number; id: string; text: string; min: number }
+interface FilterChoice { index: number; id: string; text: string; observed: number; selected: boolean; min: string; max: string }
 export interface PriceAffixReview { id: number; filters: FilterChoice[]; omitted: number }
+export interface PriceAffixSelection { index: number; id: string; range: { min?: number; max?: number } }
+
+export function selectedPriceAffixes(filters: readonly FilterChoice[]): PriceAffixSelection[] | null {
+  const selections: PriceAffixSelection[] = []
+  for (const filter of filters) {
+    if (!filter.selected) continue
+    const min = filter.min.trim() ? Number(filter.min) : undefined
+    const max = filter.max.trim() ? Number(filter.max) : undefined
+    if ((min !== undefined && !Number.isFinite(min)) || (max !== undefined && !Number.isFinite(max))
+      || (min !== undefined && max !== undefined && min > max)) return null
+    selections.push({ id: filter.id, index: filter.index, range: { min, max } })
+  }
+  return selections
+}
 
 let matcher: XiletradeModifierMatcher | undefined
 let localizedMatchers: XiletradeModifierMatcher[] | undefined
@@ -44,7 +59,7 @@ export function reviewPriceAffixes(draft: PriceAffixDraft): PriceAffixReview {
       const values = canonicalText.match(/[+-]?\d+(?:\.\d+)?/g)
       return values?.length !== 1 || Number(values[0]) !== modifier.min
     })) return []
-    return [{ id, index, text: modifier.text, min: modifier.min }]
+    return [{ id, index, text: modifier.text, observed: modifier.min, selected: true, min: String(modifier.min), max: '' }]
   })
   const counts = new Map<string, number>()
   for (const filter of candidates) counts.set(filter.id, (counts.get(filter.id) ?? 0) + 1)

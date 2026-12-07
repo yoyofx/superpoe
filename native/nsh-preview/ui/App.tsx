@@ -1,14 +1,16 @@
 import { LocalEquipmentPage } from './LocalEquipmentPage'
+import { createEquipmentDetailWindow } from './EquipmentDetailWindow'
 import { applyEquipmentTrial, type EquipmentTrialTarget } from './equipmentTrial'
 import { currentTradeQuote, tradeEvidence, type TradeEvidence } from './agentTrade'
 import type { Poe2dbImportResponse } from '@/engine/poe2dbImport'
 import type { PoeNinjaImportResponse } from '@/engine/poeNinjaImport'
-import { cleanup, Clipboard, computed, host, List, mount, signal, Text, View, type ViewRef } from 'nsh'
+import { cleanup, Clipboard, computed, effect, host, List, mount, signal, Text, View, type ViewRef } from 'nsh'
 import { Dialog } from 'nsh/base'
-import { currentWindow } from 'nsh/desktop'
-import { checkForUpdate, downloadUpdate, installOnQuit } from 'nsh/updater'
+import { Application, currentWindow } from 'nsh/desktop'
+import { onMacBuildOpen } from './macosBuildOpen'
 import type { PobBuildChange, PobBuildCommand } from '@/engine/pobBuildObject'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
+import type { TreeClassCatalog } from '@/engine/treeClassResolution'
 import type { SuperPoeBuildRecord } from '@/engine/superPoeBuildFile'
 import { sanitizeSuperPoeBuildFileName } from '@/engine/superPoeBuildFile'
 import { buildBackupFileName } from '@/engine/superPoeBackup'
@@ -16,35 +18,61 @@ import { uiText } from '@/i18n/uiLocale'
 import type { Language } from '@/i18n/translationLoader'
 import type { CalcResult, CalculationConfigOption } from '@/types/calc'
 import type { MarketRealm } from '@/types/market'
-import { Action, Caption, Field, row } from './controls'
+import { Action, Caption, EditField, Field, row } from './controls'
 import { AgentPanel } from './AgentPanel'
+import type { AgentFindBetterDraft, AgentPriceDraft, AgentSlotTradeContext } from './AgentSlotTradeDraft'
 import { createAgentConversation } from './AgentQuestions'
 import { closeAgentQuickWindow, openAgentQuickWindow } from './AgentQuickWindow'
 import { AgentShortcutSettingsRow, createAgentShortcut } from './AgentShortcut'
 import { DamageReport } from './DamageReport'
 import { CurrencyPage } from './CurrencyPage'
+import { LiveFilterPage } from './LiveFilterPage'
+import { createLiveFilterRefresh } from './LiveFilterRefresh'
 import { InvestmentPage } from './InvestmentPage'
+import { PlannerPage } from './PlannerPage'
+import { BuildSourceUpdatePage, type BuildUpdateTarget } from './BuildSourceUpdatePage'
 import { MarketPage } from './MarketPage'
+import { MarketEquipmentFavorites } from './MarketEquipmentFavorites'
+import type { MarketFavoriteSourceTarget } from './MarketFavoriteLibrary'
+import type { EquipmentSimilarDraft } from './EquipmentSimilarSearch'
+import type { FindBetterDraft } from './FindBetterPanel'
+import { NewBuildDialog } from './NewBuildDialog'
 import { createMarketOpportunities } from './MarketOpportunityWindow'
 import { ReferencePage } from './ReferencePage'
 import { StoryGuidePage } from './StoryGuidePage'
 import { TreePage } from './TreePage'
 import { openTimerWindow, type TimerMode } from './TimerWindow'
 import { ConfigEditor, EquipmentEditor, SkillEditor, type FavoriteSlotSelection, type Translate } from './editors'
-import { fromLibrary, fromPobCode, fromRemotePob, fromSpoe, serializeBuild, type LibraryEntry, type OpenBuild } from './builds'
+import { createLocalBuild, fromLibrary, fromPobCode, fromRemotePob, fromSpoe, serializeBuild, type LibraryEntry, type OpenBuild } from './builds'
+import { readBuildSearchDetails, type BuildSearchDetails } from './buildLibrarySearch'
 import { exportBuildBackup, readBuildBackup, type BuildBackupRestore, type BuildBackupSnapshot, type PreviewSettings } from './buildBackup'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 declare const __SUPERPOE_NSH_TREE__: boolean
 declare const __SUPERPOE_NSH_MARKET__: boolean
-type Page = 'equipment' | 'skills' | 'config' | 'stats' | 'damage' | 'investment' | 'tree'
+type Page = 'equipment' | 'skills' | 'config' | 'stats' | 'damage' | 'investment' | 'tree' | 'planner' | 'sourceUpdate'
+type UpdateChannel = 'release' | 'dev'
+interface PreviewUpdateStatus {
+  version: string
+  enabled: boolean
+  channel?: UpdateChannel | null
+  channels?: UpdateChannel[]
+}
 const languages = { 'zh-rCN': '简体中文', en: 'English', 'zh-rTW': '繁體中文', 'ko-KR': '한국어' } as const
 type PriceClipboardEvent = { state: string; text?: string; localized?: boolean; clipboard?: 'restored' | 'owner-unknown' | 'kept' }
 
 function App() {
   const win = currentWindow()
   win.set({ title: 'SuperPoE2 · NSH Preview' })
+  const filterRefresh = createLiveFilterRefresh()
   const library = signal<LibraryEntry[]>([])
+  const buildSearch = signal('')
+  const buildTreeVersion = signal('')
+  const versionPickerOpen = signal(false)
+  const buildIndexStatus = signal<'ready' | 'loading' | 'unavailable'>('ready')
+  const treeClasses = new Map<string, Promise<TreeClassCatalog | undefined>>()
+  let buildIndexRequest = 0
+  const showRecentBuilds = signal(false)
   const settings = signal<PreviewSettings>({ language: 'zh-rCN', defaultRealm: 'global', confirmUnsavedExit: true })
   const language = () => settings().language
   const settingsOpen = signal(false)
@@ -52,24 +80,87 @@ function App() {
   const agentQuestionsOpen = signal(false)
   const quickQuestionOpen = signal(false)
   const agentSkillFocus = signal<{ id: string } | undefined>(undefined)
-  const updateStatus = signal<{ version: string; enabled: boolean } | null>(null)
+  const updateStatus = signal<PreviewUpdateStatus | null>(null)
+  const updateInterval = signal<number | null>(null)
+  const updateNotice = signal('')
+  const updateAction = signal<'check' | 'install' | 'channel' | null>(null)
   const offeredUpdate = signal<string | null>(null)
-  void host.call('previewUpdate.status').then(value => updateStatus.set(value as NonNullable<ReturnType<typeof updateStatus>>)).catch(() => {})
+  let updateTimer: ReturnType<typeof setTimeout> | undefined
+  let updateClosed = false
+  cleanup(() => {
+    updateClosed = true
+    clearTimeout(updateTimer)
+  })
+  void host.call<PreviewUpdateStatus>('previewUpdate.status').then(async status => {
+    if (updateClosed) return
+    updateStatus.set(status)
+    if (!status.enabled && !status.channels?.length) return
+    try {
+      const minutes = await host.call<number>('previewUpdate.readInterval')
+      if (!updateClosed) updateInterval.set(minutes)
+    } catch {
+      if (updateClosed) return
+      updateInterval.set(0)
+      updateNotice.set(t('Could not read the automatic update interval.', '无法读取自动更新检查间隔。', '無法讀取自動更新檢查間隔。', '자동 업데이트 확인 간격을 읽을 수 없습니다.'))
+    }
+  }).catch(() => {})
+  effect(() => {
+    const enabled = updateStatus()?.enabled
+    const interval = updateInterval()
+    const action = updateAction()
+    clearTimeout(updateTimer)
+    if (enabled && interval && !action) updateTimer = setTimeout(() => void checkPreviewUpdate(false), interval * 60_000)
+  })
   const pendingBackup = signal<BuildBackupRestore | null>(null)
+  const newBuildOpen = signal(false)
   const timerMode = signal<TimerMode>('clock')
   const current = signal<OpenBuild | null>(null)
   const name = signal('')
   const code = signal('')
+  const linkImportsOpen = signal(false)
   const ninjaUrl = signal('')
   const wegameUrl = signal('')
   const page = signal<Page>('equipment')
-  const workspace = signal<'build' | 'market' | 'reference' | 'currency' | 'customEquipment' | 'buildEquipment' | 'story'>('build')
+  const workspace = signal<'build' | 'market' | 'reference' | 'currency' | 'liveFilter' | 'equipmentLibrary' | 'story'>('build')
+  const equipmentSource = signal<'build' | 'market' | 'custom'>('build')
   const marketLiveRunning = signal(false)
   const marketRealm = signal<MarketRealm>('global')
+  const marketFavoriteSource = signal<MarketFavoriteSourceTarget | null>(null)
+  const similarDraft = signal<EquipmentSimilarDraft | null>(null)
+  const agentPriceDraft = signal<AgentPriceDraft | null>(null)
+  const findBetterDraft = signal<FindBetterDraft | null>(null)
+  effect(() => {
+    if (workspace() === 'market') return
+    marketFavoriteSource.set(null)
+    similarDraft.set(null)
+    agentPriceDraft.set(null)
+    if (findBetterDraft()?.prepared) findBetterDraft.set(null)
+  })
   const marketQuote = signal<TradeEvidence | undefined>(undefined)
   function selectMarketRealm(next: MarketRealm) {
-    if (next !== marketRealm()) marketQuote.set(undefined)
+    if (next !== marketRealm()) {
+      marketQuote.set(undefined)
+      marketFavoriteSource.set(null)
+      similarDraft.set(null)
+      agentPriceDraft.set(null)
+      if (findBetterDraft()?.prepared) findBetterDraft.set(null)
+    }
     marketRealm.set(next)
+  }
+  function openMarketFavoriteSource(target: MarketFavoriteSourceTarget) {
+    if (workspace() !== 'equipmentLibrary' || assistantLocked()) return
+    selectMarketRealm(target.realm)
+    marketFavoriteSource.set(target)
+    workspace.set('market')
+  }
+  function openSimilarSearch(draft: EquipmentSimilarDraft) {
+    if (workspace() !== 'equipmentLibrary' || assistantLocked()) return
+    selectMarketRealm(draft.realm)
+    similarDraft.set(draft)
+    workspace.set('market')
+  }
+  function openLocalSimilarSearch(text: string) {
+    openSimilarSearch({ realm: settings().defaultRealm, league: '', text })
   }
   const hotkeyDraft = signal<string | null>(null)
   const clipboardFallback = signal(false)
@@ -81,7 +172,9 @@ function App() {
   const busy = signal(false)
   const message = signal('')
   const pending = signal<{ run: () => void } | null>(null)
+  const pendingDelete = signal<OpenBuild | null>(null)
   let cancelPendingButton: ViewRef | undefined
+  let cancelDeleteButton: ViewRef | undefined
   const result = signal<CalcResult | null>(null)
   const calcError = signal('')
   const calculating = signal(false)
@@ -89,7 +182,28 @@ function App() {
   let request = 0
 
   const t: Translate = (en, cn, tw, ko) => uiText(language(), en, cn, tw, ko)
-  const assistantLocked = () => busy() || marketBusy() || !!pending() || !!pendingBackup()
+  const buildVersions = computed(() => [...new Set(library().map(entry => entry.search?.version).filter((version): version is string => !!version))]
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true })))
+  const allVersionsLabel = () => t('All versions', '全部版本', '全部版本', '모든 버전')
+  const versionFilterLabel = () => t('Filter builds by tree version', '按天赋树版本筛选构筑', '按天賦樹版本篩選構築', '패시브 트리 버전으로 빌드 필터링')
+  const versionLabel = (version: string) => version ? version.replace('_', '.') : allVersionsLabel()
+  const displayedBuilds = computed(() => {
+    const query = buildSearch().trim().toLowerCase()
+    const version = buildTreeVersion()
+    const entries = library().filter(entry => {
+      if (version && entry.search?.version !== version) return false
+      if (!query) return true
+      const realmLabel = entry.realm === 'cn'
+        ? t('Tencent CN', '腾讯服（国服）', '騰訊服（中國服）', 'Tencent 중국')
+        : t('Global', '国际服', '國際服', '글로벌')
+      return [entry.name, ...(Array.isArray(entry.tags) ? entry.tags : []), entry.realm && realmLabel, ...(entry.search?.names ?? [])]
+        .some(value => typeof value === 'string' && value.toLowerCase().includes(query))
+    })
+    if (!showRecentBuilds()) return entries
+    const openedAt = (entry: LibraryEntry) => Date.parse(entry.lastOpenedAt ?? '') || Date.parse(entry.updatedAt) || 0
+    return entries.sort((a, b) => openedAt(b) - openedAt(a))
+  })
+  const assistantLocked = () => busy() || marketBusy() || !!pending() || !!pendingBackup() || !!pendingDelete() || versionPickerOpen()
   const conversation = createAgentConversation({ t, language, revision, buildName: name,
     session: () => current()?.session ?? null, disabled: assistantLocked,
     currentTrade: () => currentTradeQuote(marketQuote(), marketRealm()),
@@ -104,8 +218,34 @@ function App() {
   }) : undefined
   const receiveLiveOpportunities = createMarketOpportunities(t)
   const object = () => current()?.session.object
+  const remoteBuild = computed(() => {
+    const build = current()
+    const source = build?.metadata.source
+    const sourceUrl = build?.metadata.sourceUrl
+    return build && sourceUrl && (source === 'wegame' || source === 'poe-ninja') ? { session: build.session, source, sourceUrl } : null
+  })
+  const sourcePreviewRequest = signal<BuildUpdateTarget | null>(null)
+  effect(() => {
+    const target = sourcePreviewRequest()
+    if (!target) return
+    const build = remoteBuild()
+    if (workspace() !== 'build' || page() !== 'sourceUpdate' || revision() !== target.revision
+      || build?.session !== target.session || build.source !== target.source || build.sourceUrl !== target.sourceUrl) {
+      sourcePreviewRequest.set(null)
+    }
+  })
+
+  function openAgentUpdatePreview() {
+    const build = remoteBuild()
+    if (!agentOpen() || !build || assistantLocked()) return
+    page.set('sourceUpdate')
+    workspace.set('build')
+    sourcePreviewRequest.set({ ...build, revision: revision() })
+    agentOpen.set(false)
+  }
   const dirty = computed(() => Boolean(current() && (savedRevision() !== revision() || name().trim() !== current()?.metadata.name)))
   const reportError = (error: unknown) => message.set(error instanceof Error ? error.message : String(error))
+  const pinEquipment = createEquipmentDetailWindow(t, reportError)
 
 
   function showTimer(mode: TimerMode) {
@@ -118,7 +258,56 @@ function App() {
 
   async function refreshLibrary() {
     const entries = await host.call('build.list') as LibraryEntry[]
+    const previous = new Map(library().map(entry => [entry.id, entry]))
+    for (const entry of entries) {
+      const cached = previous.get(entry.id)
+      if (entry.contentHash && cached?.contentHash === entry.contentHash) entry.search = cached.search
+    }
     library.set(entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
+    void indexBuilds(entries.filter(entry => entry.search === undefined), ++buildIndexRequest)
+  }
+
+  function loadClassCatalog(version: string) {
+    if (!__SUPERPOE_NSH_TREE__ || !version) return Promise.resolve(undefined)
+    let request = treeClasses.get(version)
+    if (!request) {
+      request = host.call<TreeClassCatalog['classes']>('tree.classes', { version })
+        .then(classes => ({ classes }), () => undefined)
+      treeClasses.set(version, request)
+    }
+    return request
+  }
+
+  async function indexBuilds(entries: LibraryEntry[], request: number) {
+    buildIndexStatus.set(entries.length ? 'loading' : 'ready')
+    try {
+      for (let start = 0; start < entries.length;) {
+        const ids = entries.slice(start, start + 32).map(entry => entry.id)
+        const batch = await host.call<{ id: string; code: string | null; contentHash: string | null }[]>('build.indexBatch', { ids })
+        if (request !== buildIndexRequest) return
+        if (!batch.length) throw new Error('Empty build index response')
+        const indexed = new Map<string, { search: BuildSearchDetails | null; contentHash: string | null }>()
+        for (const { id, code, contentHash } of batch) {
+          const search = await readBuildSearchDetails(code, loadClassCatalog)
+          if (request !== buildIndexRequest) return
+          indexed.set(id, { search, contentHash })
+        }
+        library.set(library().map(entry => {
+          const match = indexed.get(entry.id)
+          return match && match.contentHash === entry.contentHash ? { ...entry, search: match.search } : entry
+        }))
+        start += batch.length
+      }
+      buildIndexStatus.set('ready')
+      clearUnusedVersion()
+    } catch {
+      if (request === buildIndexRequest) buildIndexStatus.set('unavailable')
+    }
+  }
+
+  function clearUnusedVersion() {
+    const version = buildTreeVersion()
+    if (version && buildIndexStatus() === 'ready' && !buildVersions().includes(version)) buildTreeVersion.set('')
   }
 
   async function fileAction(action: () => Promise<void>) {
@@ -129,15 +318,20 @@ function App() {
   }
 
   function safeTransition(run: () => void, confirm = true) {
-    if (busy() || marketBusy() || pending()) return
+    if (busy() || marketBusy() || pending() || pendingDelete() || versionPickerOpen()) return
     if (confirm && dirty()) pending.set({ run })
     else run()
   }
 
-  cleanup(win.on('closePress', () => safeTransition(() => {
-    if (__SUPERPOE_NSH_WINDOWS__) closeAgentQuickWindow()
-    win.close()
-  }, settings().confirmUnsavedExit)))
+  cleanup(win.on('closePress', () => {
+    newBuildOpen.set(false)
+    versionPickerOpen.set(false)
+    if (!busy()) pendingDelete.set(null)
+    safeTransition(() => {
+      if (__SUPERPOE_NSH_WINDOWS__) closeAgentQuickWindow()
+      win.close()
+    }, settings().confirmUnsavedExit)
+  }))
   cleanup(win.on('modeChange', ({ minimized: value }) => minimized.set(value)))
 
   function openClipboardDraft(text: string) {
@@ -153,7 +347,7 @@ function App() {
       if (item.state === 'captured' && item.text) {
         openClipboardDraft(item.text)
         message.set(item.localized
-          ? t('Chinese item loaded. Base-price search is available; Chinese affixes are not used.', '已从剪贴板填入中文装备。可查底材价格，暂不使用中文词缀。', '已從剪貼簿填入中文裝備。可查基底價格，暫不使用中文詞綴。', '중국어 장비를 채웠습니다. 베이스 가격을 검색할 수 있으며 중국어 속성은 사용하지 않습니다.')
+          ? t('Chinese item loaded. Review affixes or search by base.', '已从剪贴板填入中文装备。可识别并选择词缀，或直接查底材价格。', '已從剪貼簿填入中文裝備。可識別並選取詞綴，或直接查基底價格。', '중국어 장비를 채웠습니다. 속성을 확인하거나 베이스로 검색하세요.')
           : t('Item loaded from the clipboard.', '已从剪贴板填入装备。', '已從剪貼簿填入裝備。', '클립보드에서 장비를 불러왔습니다.'))
       } else {
         message.set(item.state === 'clipboard-busy'
@@ -178,7 +372,7 @@ function App() {
       const event = value as PriceClipboardEvent
       clipboardReplacementAvailable.set(event.state === 'clipboard-unsaved')
       if (event.state === 'captured' && event.text) {
-        if (busy() || marketBusy() || pending()) {
+        if (busy() || marketBusy() || pending() || pendingDelete() || versionPickerOpen()) {
           message.set(t('Finish the current operation, then press Ctrl+D again.', '请先完成当前操作，再按 Ctrl+D。', '請先完成目前操作，再按 Ctrl+D。', '현재 작업을 마친 후 Ctrl+D를 다시 누르세요.'))
           return
         }
@@ -188,7 +382,7 @@ function App() {
           : event.clipboard === 'owner-unknown'
           ? t('Item loaded. Windows did not identify the clipboard writer, so the copied item remains on the clipboard.', '已填入装备。Windows 未能核验写入方，剪贴板保留复制出的装备。', '已填入裝備。Windows 未能核驗寫入方，剪貼簿保留複製出的裝備。', '장비를 채웠습니다. Windows가 작성자를 확인하지 못해 복사된 장비가 클립보드에 남아 있습니다.')
           : event.localized
-          ? t('Chinese item text was loaded and the clipboard restored. Base-price search is available; Chinese affixes are not used.', '已填入中文装备，原剪贴板已恢复。可查底材价格，暂不使用中文词缀。', '已填入中文裝備，原剪貼簿已還原。可查基底價格，暫不使用中文詞綴。', '중국어 장비를 채우고 클립보드를 복원했습니다. 베이스 가격을 검색할 수 있으며 중국어 속성은 사용하지 않습니다.')
+          ? t('Chinese item text was loaded and the clipboard restored. Review affixes or search by base.', '已填入中文装备，原剪贴板已恢复。可识别并选择词缀，或直接查底材价格。', '已填入中文裝備，原剪貼簿已還原。可識別並選取詞綴，或直接查基底價格。', '중국어 장비를 채우고 클립보드를 복원했습니다. 속성을 확인하거나 베이스로 검색하세요.')
           : t('Game item copied. Previous clipboard restored.', '已复制游戏装备，原剪贴板已恢复。', '已複製遊戲裝備，原剪貼簿已還原。', '게임 장비를 복사하고 이전 클립보드가 복원되었습니다.'))
         if (minimized()) win.restore()
         win.focus()
@@ -210,7 +404,7 @@ function App() {
       if (text) message.set(text)
     }))
   }
-  cleanup(() => current()?.session.dispose())
+  cleanup(() => { buildIndexRequest += 1; current()?.session.dispose() })
   void fileAction(async () => {
     await refreshLibrary()
     const saved = await host.call('settings.read') as PreviewSettings
@@ -218,11 +412,118 @@ function App() {
     selectMarketRealm(saved.defaultRealm)
   })
 
+  {
+    const launchPath = signal<string | null>(null)
+    let launchRequest = 0
+    let launchClosed = false
+    async function receiveLaunch(launch?: { args: string[]; cwd: string }) {
+      if (launch && !launch.args.some(arg => !arg.startsWith('-') && arg.toLowerCase().endsWith('.spoe'))) return
+      const request = ++launchRequest
+      try {
+        const path = await host.call<string | null>('build.launchPath', launch)
+        if (path && !launchClosed && request === launchRequest) launchPath.set(path)
+      } catch (error) {
+        if (!launchClosed && request === launchRequest) reportError(error)
+      }
+    }
+    if (__SUPERPOE_NSH_WINDOWS__) {
+      void receiveLaunch()
+      cleanup(Application.on('secondInstance', launch => { void receiveLaunch(launch) }))
+    } else {
+      cleanup(onMacBuildOpen(path => launchPath.set(path)))
+    }
+    cleanup(() => { launchClosed = true })
+    effect(() => {
+      const path = launchPath()
+      if (!path || assistantLocked() || newBuildOpen()) return
+      // Let an existing transition finish before clearing or replacing its dialog.
+      void Promise.resolve().then(() => {
+        if (launchClosed || launchPath() !== path || assistantLocked() || newBuildOpen()) return
+        launchPath.set(null)
+        if (minimized()) win.restore()
+        win.focus()
+        safeTransition(() => void fileAction(async () => {
+          await importSpoe(await host.call<string>('build.readLaunch', path))
+          settingsOpen.set(false)
+          workspace.set('build')
+        }))
+      })
+    })
+  }
+
   function changeSettings(patch: Partial<PreviewSettings>) {
     void fileAction(async () => {
       const saved = await host.call('settings.change', patch) as PreviewSettings
       settings.set(saved)
       if (patch.defaultRealm !== undefined) selectMarketRealm(saved.defaultRealm)
+    })
+  }
+
+  function changeUpdateInterval(input: string) {
+    const value = input.trim()
+    const minutes = Number(value)
+    if (!/^\d+$/.test(value) || minutes > 1440) {
+      updateNotice.set(t('Enter a whole number from 0 to 1440 minutes.', '请输入 0–1440 的整数分钟数。', '請輸入 0–1440 的整數分鐘數。', '0~1440 사이의 정수(분)를 입력하세요.'))
+      return
+    }
+    void fileAction(async () => {
+      const saved = await host.call<number>('previewUpdate.saveInterval', { intervalMinutes: minutes })
+      updateInterval.set(saved)
+      updateNotice.set('')
+    })
+  }
+
+  function updateChannelName(channel: UpdateChannel) {
+    return channel === 'release' ? t('Release', '发行', '發行', '릴리스') : t('Development', '开发', '開發', '개발')
+  }
+
+  async function changeUpdateChannel(channel: UpdateChannel) {
+    const status = updateStatus()
+    if (updateClosed || updateAction() || status?.channel === channel || !status?.channels?.includes(channel)) return
+    updateAction.set('channel')
+    try {
+      const next = await host.call<PreviewUpdateStatus>('previewUpdate.changeChannel', { channel })
+      if (updateClosed) return
+      offeredUpdate.set(null)
+      updateNotice.set('')
+      updateStatus.set(next)
+    } catch (error) {
+      if (!updateClosed) updateNotice.set(error instanceof Error ? error.message : String(error))
+    } finally {
+      if (!updateClosed) updateAction.set(null)
+    }
+  }
+
+  async function checkPreviewUpdate(manual: boolean) {
+    if (updateClosed || updateAction() || !updateStatus()?.enabled) return
+    updateAction.set('check')
+    offeredUpdate.set(null)
+    updateNotice.set('')
+    try {
+      const version = await host.call<string | null>('previewUpdate.check', null, { timeout: 0 })
+      if (updateClosed) return
+      offeredUpdate.set(version)
+      if (manual && !version) updateNotice.set(t('NSH Preview is up to date.', 'NSH 预览版已是最新。', 'NSH 預覽版已是最新。', '최신 NSH 프리뷰입니다.'))
+    } catch (error) {
+      if (!updateClosed) updateNotice.set(error instanceof Error ? error.message : String(error))
+    } finally {
+      if (!updateClosed) updateAction.set(null)
+    }
+  }
+
+  function installPreviewUpdate() {
+    const version = offeredUpdate()
+    const channel = updateStatus()?.channel
+    safeTransition(() => {
+      if (updateAction() || !version || offeredUpdate() !== version || updateStatus()?.channel !== channel) return
+      void fileAction(async () => {
+        updateAction.set('install')
+        offeredUpdate.set(null)
+        try {
+          await host.call('previewUpdate.install', null, { timeout: 0 })
+          win.close()
+        } finally { updateAction.set(null) }
+      })
     })
   }
 
@@ -233,15 +534,16 @@ function App() {
     calculating.set(false)
   }
 
-  function activate(build: OpenBuild, saved: boolean) {
+  function activate(build: OpenBuild | null, saved: boolean) {
+    if (build && !saved) build.metadata = { ...build.metadata, lastOpenedAt: new Date().toISOString() }
     current()?.session.dispose()
     clearCalculation()
     configOptions.set([])
     current.set(build)
     agentSkillFocus.set(undefined)
-    revision.set(build.session.revision)
+    revision.set(build?.session.revision ?? 0)
     savedRevision.set(saved ? revision() : null)
-    name.set(build.metadata.name)
+    name.set(build?.metadata.name ?? '')
     page.set('equipment')
     code.set('')
   }
@@ -278,12 +580,15 @@ function App() {
     }))
   }
 
+  async function importSpoe(text: string) {
+    await refreshLibrary()
+    activate(await fromSpoe(text, new Set(library().map(entry => entry.id))), false)
+  }
+
   function importFile() {
     safeTransition(() => void fileAction(async () => {
       const text = await host.call('build.pick', undefined, { timeout: 0 }) as string | null
-      if (text === null) return
-      await refreshLibrary()
-      activate(await fromSpoe(text, new Set(library().map((entry) => entry.id))), false)
+      if (text !== null) await importSpoe(text)
     }))
   }
 
@@ -291,8 +596,12 @@ function App() {
     if (id === current()?.session.buildId) { workspace.set('build'); return }
     safeTransition(() => void fileAction(async () => {
       const record = await host.call('build.open', { id }) as SuperPoeBuildRecord & { fileRevision: number }
-      activate(fromLibrary(record), true)
+      const build = fromLibrary(record)
+      activate(build, true)
       workspace.set('build')
+      const lastOpenedAt = await host.call('build.markOpened', { id }) as string
+      current.set({ ...build, metadata: { ...build.metadata, lastOpenedAt } })
+      library.set(library().map(entry => entry.id === id ? { ...entry, lastOpenedAt } : entry))
     }))
   }
 
@@ -311,6 +620,23 @@ function App() {
       message.set(t('Saved to the preview library.', '已保存到预览构筑库。', '已儲存至預覽構築庫。', '미리보기 빌드 라이브러리에 저장했습니다.'))
     })
     return saved
+  }
+
+  function confirmDeleteBuild() {
+    const build = pendingDelete()
+    if (!build || build !== current() || busy() || marketBusy()) return
+    const id = build.session.buildId!
+    void fileAction(async () => {
+      try {
+        await host.call('build.delete', { id, fileRevision: build.fileRevision }, { timeout: 0 })
+        activate(null, false)
+        library.set(library().filter(entry => entry.id !== id))
+        clearUnusedVersion()
+        message.set(t('Build removed from the preview library.', '已从预览构筑库删除该构筑。', '已從預覽構築庫刪除該構築。', '프리뷰 빌드 라이브러리에서 빌드를 삭제했습니다.'))
+      } finally {
+        pendingDelete.set(null)
+      }
+    })
   }
 
   function exportFile() {
@@ -356,6 +682,7 @@ function App() {
       let result: { addedBuilds: number; addedEquipment: number; keptEquipment: number; addedBuildEquipment: number; keptBuildEquipment: number;
         addedMarketFolders: number; keptMarketFolders: number;
         addedMarketSearches: number; keptMarketSearches: number; skippedMarketSearches: number;
+        addedMarketSearchFolders: number; skippedMarketSearchFolders: number;
         addedBuildFolders: number; keptBuildFolders: number; skippedBuildFolders: number; resetBuildFolderMemberships: number;
         addedCustomEquipment: number; keptCustomEquipment: number; addedCustomFolders: number; keptCustomFolders: number; skippedCustomFolders: number; resetCustomFolderMemberships: number; skippedEquipment: number; omittedEquipmentMetadata: boolean; addedLiveTargets: number; keptLiveTargets: number }
       try { result = await host.call('backup.restore', data, { timeout: 0 }) as typeof result }
@@ -367,6 +694,7 @@ function App() {
       if (backup.settings.defaultRealm !== undefined) selectMarketRealm(saved.defaultRealm)
       const { addedBuilds: added, addedEquipment, keptEquipment, addedMarketFolders, keptMarketFolders, addedBuildEquipment, keptBuildEquipment,
         addedMarketSearches, keptMarketSearches, skippedMarketSearches,
+        addedMarketSearchFolders, skippedMarketSearchFolders,
         addedBuildFolders, keptBuildFolders, skippedBuildFolders, resetBuildFolderMemberships,
         addedCustomEquipment, keptCustomEquipment, addedCustomFolders, keptCustomFolders, skippedCustomFolders, resetCustomFolderMemberships, skippedEquipment, omittedEquipmentMetadata, addedLiveTargets, keptLiveTargets } = result
       const kept = backup.builds.length - added
@@ -391,6 +719,12 @@ function App() {
         `集市搜索：恢复 ${addedMarketSearches} 条，保留 ${keptMarketSearches} 条，跳过 ${skippedMarketSearches} 条。`,
         `市集搜尋：還原 ${addedMarketSearches} 筆，保留 ${keptMarketSearches} 筆，略過 ${skippedMarketSearches} 筆。`,
         `거래소 검색: ${addedMarketSearches}개 복원, ${keptMarketSearches}개 유지, ${skippedMarketSearches}개 건너뜀.`,
+      )
+      const searchFolders = addedMarketSearchFolders + skippedMarketSearchFolders === 0 ? '' : ' ' + t(
+        `Search folders: restored ${addedMarketSearchFolders}; skipped ${skippedMarketSearchFolders}.`,
+        `搜索目录：恢复 ${addedMarketSearchFolders} 个，跳过 ${skippedMarketSearchFolders} 个。`,
+        `搜尋資料夾：還原 ${addedMarketSearchFolders} 個，略過 ${skippedMarketSearchFolders} 個。`,
+        `검색 폴더: ${addedMarketSearchFolders}개 복원, ${skippedMarketSearchFolders}개 건너뜀.`,
       )
       const skippedMonitoring = skippedElectronMonitoring ? ' ' + t('Electron Live targets were not imported.', '未导入 Electron 实时监控目标。', '未匯入 Electron 即時監控目標。', 'Electron 실시간 목표를 가져오지 않았습니다.') : ''
       const skipped = skippedElectronEquipment ? ' ' + t('Electron equipment was not imported.', '未导入 Electron 装备。', '未匯入 Electron 裝備。', 'Electron 장비는 가져오지 않았습니다.') : ''
@@ -438,7 +772,7 @@ function App() {
         'Some equipment organization or source details were not imported.', '部分装备分类或来源详情未导入。',
         '部分裝備分類或來源詳細資料未匯入。', '일부 장비 분류 또는 출처 세부 정보를 가져오지 않았습니다.',
       ) : ''
-      message.set(builds + equipment + marketFolders + marketSearches + buildEquipment + buildFolders + resetBuildMemberships + custom + folders + resetMemberships + targets + skipped + skippedEntries + omittedMetadata + skippedMonitoring)
+      message.set(builds + equipment + marketFolders + marketSearches + searchFolders + buildEquipment + buildFolders + resetBuildMemberships + custom + folders + resetMemberships + targets + skipped + skippedEntries + omittedMetadata + skippedMonitoring)
     })
   }
 
@@ -447,13 +781,18 @@ function App() {
   }
 
   function applyTrial(target: EquipmentTrialTarget): boolean {
-    if (workspace() !== 'buildEquipment' || marketBusy() || pendingBackup()) return false
+    if (workspace() !== 'equipmentLibrary' || equipmentSource() !== 'build' || marketBusy() || pendingBackup()) return false
     if (!commit((session) => applyEquipmentTrial(session, target))) return false
     page.set('equipment')
     workspace.set('build')
     message.set(t('Slot replaced. Save the build to keep the change.', '已替换槽位。请保存构筑以保留更改。',
       '已替換欄位。請儲存構築以保留變更。', '슬롯을 교체했습니다. 변경을 유지하려면 빌드를 저장하세요.'))
     return true
+  }
+
+  function openEquipmentLibrary(source: 'build' | 'custom') {
+    equipmentSource.set(source)
+    workspace.set('equipmentLibrary')
   }
 
   function favoriteEquipment({ raw, equipmentSetId, itemId, slotName }: FavoriteSlotSelection) {
@@ -470,6 +809,34 @@ function App() {
           : t('This slot equipment is already favorited.', '已收藏此槽位装备。', '已收藏此欄位裝備。', '이미 즐겨찾기에 추가한 슬롯 장비입니다.')
       message.set(text + (result.archived ? ' ' + t('The entry is archived.', '该条目处于归档状态。', '此條目已歸檔。', '이 항목은 보관되었습니다.') : ''))
     })
+  }
+
+  function findBetter({ slotName, itemId }: FavoriteSlotSelection) {
+    const session = current()?.session
+    if (!session || workspace() !== 'build' || page() !== 'equipment' || assistantLocked()) return
+    findBetterDraft.set({ session, revision: revision(), buildName: name(), slotName, itemId })
+    workspace.set('market')
+  }
+
+  const buildTradeRealm = () => current()?.metadata.realm ?? settings().defaultRealm
+  const canOpenAgentTradeDraft = (draft: AgentSlotTradeContext) => agentOpen() && !assistantLocked()
+    && current()?.session === draft.session && revision() === draft.revision && buildTradeRealm() === draft.realm
+
+  function openAgentPriceCheck(draft: AgentPriceDraft) {
+    if (!canOpenAgentTradeDraft(draft)) return
+    selectMarketRealm(draft.realm)
+    agentPriceDraft.set(draft)
+    workspace.set('market')
+    agentOpen.set(false)
+  }
+
+  function openAgentFindBetter(draft: AgentFindBetterDraft) {
+    const realm = draft.prepared.realm
+    if (!canOpenAgentTradeDraft({ session: draft.session, revision: draft.revision, realm })) return
+    selectMarketRealm(realm)
+    workspace.set('market')
+    findBetterDraft.set({ ...draft, buildName: name() })
+    agentOpen.set(false)
   }
 
   function commit(edit: (session: ActiveBuildSession) => PobBuildChange, resetConfig = false): boolean {
@@ -513,6 +880,7 @@ function App() {
 
   const saveLabel = () => t('Save build', '保存构筑', '儲存構築', '빌드 저장')
   const unsavedLabel = () => t('This build has unsaved changes.', '当前构筑有未保存的更改。', '目前構築有未儲存的變更。', '저장하지 않은 변경 사항이 있습니다.')
+  const deleteLabel = () => t('Delete build?', '删除构筑？', '刪除構築？', '빌드를 삭제할까요?')
   const tabs: [Page, () => string][] = [
     ['equipment', () => t('Equipment', '装备', '裝備', '장비')],
     ['skills', () => t('Skills', '技能', '技能', '스킬')],
@@ -521,7 +889,8 @@ function App() {
     ['damage', () => t('Damage structure', '伤害结构', '傷害結構', '피해 구조')],
     ['investment', () => t('Attribute gains', '属性收益', '屬性收益', '속성 수익')],
   ]
-  if (__SUPERPOE_NSH_TREE__) tabs.push(['tree', () => t('Passive tree', '天赋树', '天賦樹', '패시브 트리')])
+  if (__SUPERPOE_NSH_TREE__) tabs.push(['tree', () => t('Passive tree', '天赋树', '天賦樹', '패시브 트리')],
+    ['planner', () => t('Game Planner', '游戏规划器', '遊戲規劃器', '게임 플래너')])
   const stats: [keyof CalcResult, () => string][] = [
     ['Life', () => t('Life', '生命', '生命', '생명력')],
     ['Mana', () => t('Mana', '魔力', '魔力', '마나')],
@@ -546,15 +915,19 @@ function App() {
       <If when={__SUPERPOE_NSH_MARKET__}>
         <Action label={t('Official marketplace', '官方集市', '官方市集', '공식 거래소')} selected={workspace() === 'market'}
           disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('market')} />
-        <Action label={t('Custom equipment', '自定义装备', '自訂裝備', '사용자 지정 장비')} selected={workspace() === 'customEquipment'}
-          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('customEquipment')} />
-        <Action label={t('Build equipment library', '构筑装备库', '構築裝備庫', '빌드 장비 보관함')} selected={workspace() === 'buildEquipment'}
-          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('buildEquipment')} />
+        <Action label={t('Equipment workbench', '装备工作台', '裝備工作台', '장비 작업대')} selected={workspace() === 'equipmentLibrary'}
+          disabled={assistantLocked()} onPress={() => workspace.set('equipmentLibrary')} />
+        <Action label={t('Custom equipment', '自定义装备', '自訂裝備', '사용자 지정 장비')} selected={workspace() === 'equipmentLibrary' && equipmentSource() === 'custom'}
+          disabled={assistantLocked()} onPress={() => openEquipmentLibrary('custom')} />
+        <Action label={t('Build equipment library', '构筑装备库', '構築裝備庫', '빌드 장비 보관함')} selected={workspace() === 'equipmentLibrary' && equipmentSource() === 'build'}
+          disabled={assistantLocked()} onPress={() => openEquipmentLibrary('build')} />
       </If>
       <Action label={t('Reference resources', '参考资料', '參考資料', '참고 자료')} selected={workspace() === 'reference'}
         disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('reference')} />
       <Action label={t('Currency market', '通货行情', '通貨行情', '통화 시세')} selected={workspace() === 'currency'}
         disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('currency')} />
+      <Action label={t('Live filter', '实时过滤器', '即時過濾器', '실시간 필터')} selected={workspace() === 'liveFilter'}
+        disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('liveFilter')} />
     </View>
     <View style={row}>
       <Action label={t('PoE2 Assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')} selected={agentOpen()}
@@ -584,6 +957,12 @@ function App() {
           : t('Exit confirmation: Off', '退出确认：关闭', '離開確認：關閉', '종료 확인: 꺼짐')}
           disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()}
           onPress={() => changeSettings({ confirmUnsavedExit: !settings().confirmUnsavedExit })} />
+        <Action label={t('Export diagnostic log', '导出诊断日志', '匯出診斷記錄', '진단 로그 내보내기')}
+          disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => void fileAction(async () => {
+            if (await host.call('diagnostics.export', null, { timeout: 0 })) {
+              message.set(t('Diagnostic log exported.', '已导出诊断日志。', '已匯出診斷記錄。', '진단 로그를 내보냈습니다.'))
+            }
+          })} />
       </View>
     </If>
     <If when={settingsOpen() && shortcut}>
@@ -592,33 +971,34 @@ function App() {
     <If when={settingsOpen() && updateStatus()}>
       <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>
         <Caption value={t('NSH Preview', 'NSH 预览版', 'NSH 預覽版', 'NSH 프리뷰') + ' ' + updateStatus()?.version} />
+        <If when={updateStatus()?.channels?.length}>
+          <Caption value={updateStatus()?.channel
+            ? t('Update channel: ', '更新通道：', '更新通道：', '업데이트 채널: ') + updateChannelName(updateStatus()!.channel!)
+            : t('Select an update channel.', '请选择更新通道。', '請選擇更新通道。', '업데이트 채널을 선택하세요.')} />
+          {updateStatus()?.channels?.map(channel => <Action
+            label={channel === 'release' ? t('Release channel', '发行通道', '發行通道', '릴리스 채널') : t('Development channel', '开发通道', '開發通道', '개발 채널')}
+            selected={updateStatus()?.channel === channel} disabled={!!updateAction() || busy() || marketBusy() || !!pending() || !!pendingBackup()}
+            onPress={() => void changeUpdateChannel(channel)} />)}
+          <If when={!updateStatus()?.enabled && updateStatus()?.channel}>
+            <Caption value={t('The selected channel is not configured in this package.', '当前通道未在此预览包中配置。', '目前通道未在此預覽包中設定。', '이 패키지에 선택한 채널이 설정되지 않았습니다.')} />
+          </If>
+        </If>
+        <If when={updateNotice()}><Caption value={updateNotice()} /></If>
         <If when={updateStatus()?.enabled}>
+          <If when={updateInterval() !== null}>
+            <EditField label={t('Update interval (minutes, 0 = off)', '更新检查间隔（分钟，0 为关闭）', '更新檢查間隔（分鐘，0 為關閉）', '업데이트 간격 (분, 0 = 끄기)')}
+              value={String(updateInterval())} applyLabel={t('Apply update interval', '保存检查间隔', '儲存檢查間隔', '업데이트 간격 적용')}
+              disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} apply={changeUpdateInterval} />
+            <Caption value={updateInterval()
+              ? t('Automatic update checks every ', '自动检查间隔（分钟）：', '自動檢查間隔（分鐘）：', '자동 확인 간격 (분): ') + updateInterval() + t(' min', '', '', '')
+              : t('Automatic update checks are off.', '自动更新检查已关闭。', '自動更新檢查已關閉。', '자동 업데이트 확인이 꺼져 있습니다.')} />
+          </If>
           <Action label={t('Check preview updates', '检查预览版更新', '檢查預覽版更新', '프리뷰 업데이트 확인')}
-            disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => void fileAction(async () => {
-              offeredUpdate.set(null)
-              let version: string | null
-              if (__SUPERPOE_NSH_WINDOWS__) {
-                version = await host.call('previewUpdate.check', null, { timeout: 0 }) as string | null
-              } else {
-                const update = await checkForUpdate()
-                if (update && !update.canInstall) throw new Error(t('Move the preview to a writable folder to update it.', '请将预览版移到可写目录再更新。', '請將預覽版移到可寫目錄再更新。', '프리뷰를 쓰기 가능한 폴더로 옮긴 후 업데이트하세요.'))
-                version = update?.version ?? null
-              }
-              offeredUpdate.set(version)
-              if (!version) message.set(t('NSH Preview is up to date.', 'NSH 预览版已是最新。', 'NSH 預覽版已是最新。', '최신 NSH 프리뷰입니다.'))
-            })} />
+            disabled={!!updateAction() || busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => void checkPreviewUpdate(true)} />
           <If when={offeredUpdate()}>
             <Caption value={t('Update available:', '可用更新：', '可用更新：', '업데이트:') + ' ' + offeredUpdate()} />
             <Action label={t('Install update and close', '安装更新并关闭', '安裝更新並關閉', '업데이트 설치 후 닫기')}
-              disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => safeTransition(() => void fileAction(async () => {
-                offeredUpdate.set(null)
-                if (__SUPERPOE_NSH_WINDOWS__) await host.call('previewUpdate.install', null, { timeout: 0 })
-                else {
-                  await downloadUpdate()
-                  await installOnQuit()
-                }
-                win.close()
-              }))} />
+              disabled={!!updateAction() || busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={installPreviewUpdate} />
           </If>
         </If>
       </View>
@@ -647,7 +1027,52 @@ function App() {
           buttonRef={(button) => { cancelPendingButton = button }} />
       </View>
     </Dialog>
+    <Dialog open={versionPickerOpen()} role="dialog" accessibilityLabel={versionFilterLabel()} animation="none"
+      onOpenChange={({ open }) => versionPickerOpen.set(open)} backdropStyle={{ backgroundColor: '#101822aa' }}
+      style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 280, gap: 8, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
+        <Caption value={versionFilterLabel()} />
+        <List each={['', ...buildVersions()]} keyExtractor={(version: string) => version || 'all-versions'} estimatedItemSize={40}
+          style={{ height: Math.min(200, 40 * (buildVersions().length + 1)) }}>
+          {(version: () => string) => <Action label={versionLabel(version())} selected={buildTreeVersion() === version()}
+            onPress={() => { buildTreeVersion.set(version()); versionPickerOpen.set(false) }} />}
+        </List>
+      </View>
+    </Dialog>
+    <Dialog open={!!pendingDelete()} role="alertdialog" accessibilityLabel={deleteLabel()} animation="none"
+      closeOnBackdropPress={false} closeOnEscape={!busy()} onOpenChange={({ open }) => { if (!open) pendingDelete.set(null) }}
+      onOpen={() => { if (win.state().focused) cancelDeleteButton?.focus() }}
+      backdropStyle={{ backgroundColor: '#101822aa' }}
+      style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ maxWidth: 460, padding: 14, gap: 8, backgroundColor: '#653b22', borderRadius: 6 }}>
+        <Caption value={t('Remove this build from the preview library:', '从预览构筑库删除以下构筑：', '從預覽構築庫刪除以下構築：', '프리뷰 빌드 라이브러리에서 삭제:')} />
+        <Caption value={pendingDelete()?.metadata.name ?? ''} />
+        <Caption value={t('This action cannot be undone.', '此操作无法撤销。', '此操作無法復原。', '이 작업은 되돌릴 수 없습니다.')} />
+        <If when={dirty()}>
+          <Caption value={t('Unsaved changes to this build will be discarded.', '此构筑未保存的更改也将丢失。', '此構築未儲存的變更也將捨棄。', '이 빌드의 저장하지 않은 변경 사항도 버려집니다.')} />
+        </If>
+        <View style={row}>
+          <Action label={t('Cancel deletion', '取消删除', '取消刪除', '삭제 취소')} disabled={busy()}
+            onPress={() => pendingDelete.set(null)} buttonRef={(button) => { cancelDeleteButton = button }} />
+          <Action label={t('Confirm delete build', '确认删除构筑', '確認刪除構築', '빌드 삭제 확인')}
+            disabled={busy() || marketBusy()} onPress={confirmDeleteBuild} />
+        </View>
+      </View>
+    </Dialog>
+    <If when={__SUPERPOE_NSH_TREE__ && newBuildOpen()}>
+      <NewBuildDialog t={t} defaultRealm={settings().defaultRealm} locked={assistantLocked()}
+        onCancel={() => newBuildOpen.set(false)} onCreate={(tree, input) => {
+          if (assistantLocked()) return
+          newBuildOpen.set(false)
+          safeTransition(() => void fileAction(async () => {
+            activate(createLocalBuild(tree, input), false)
+            workspace.set('build')
+          }))
+        }} />
+    </If>
     <AgentPanel open={agentOpen()} session={current()?.session ?? null} revision={revision()} buildName={name()} t={t} conversation={conversation}
+      tradeRealm={buildTradeRealm()} openPriceCheck={openAgentPriceCheck} openFindBetter={openAgentFindBetter}
+      canPreviewUpdate={!!remoteBuild()} openUpdatePreview={openAgentUpdatePreview}
       questionsOpen={agentQuestionsOpen()} toggleQuestions={() => agentQuestionsOpen.set(!agentQuestionsOpen())}
       locked={assistantLocked()} close={() => agentOpen.set(false)}
       openEquipment={() => { workspace.set('build'); page.set('equipment'); agentOpen.set(false) }}
@@ -657,48 +1082,106 @@ function App() {
       }} />
     <If when={workspace() === 'market' || marketLiveRunning()}>
       <MarketPage visible={workspace() === 'market'} hidden={busy() || !!pending() || minimized()} onBusy={marketBusy.set} t={t}
+        findBetterDraft={findBetterDraft()} session={current()?.session ?? null} revision={revision()}
+        favoriteSource={marketFavoriteSource()} onFavoriteSourceUsed={() => marketFavoriteSource.set(null)}
+        similarDraft={similarDraft()} onSimilarDraftUsed={() => similarDraft.set(null)}
+        agentPriceDraft={agentPriceDraft()} onAgentPriceDraftUsed={() => agentPriceDraft.set(null)}
         onLiveRunning={marketLiveRunning.set}
         onLiveState={(state) => { if (__SUPERPOE_NSH_WINDOWS__) receiveLiveOpportunities(state) }}
         realm={marketRealm()} onRealmChange={selectMarketRealm} onPriceResult={(result) => marketQuote.set(result ? tradeEvidence(result) : undefined)} capturedText={hotkeyDraft()} onCaptureUsed={() => hotkeyDraft.set(null)} />
     </If>
-    <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'customEquipment'}><LocalEquipmentPage scope="custom" t={t} locked={busy() || !!pending() || !!pendingBackup()} /></If>
-    <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'buildEquipment'}>
-      <LocalEquipmentPage scope="build" t={t} locked={busy() || !!pending() || !!pendingBackup()} onOpenBuild={open} onApplyTrial={applyTrial}
-        session={current()?.session ?? null} revision={revision()} buildName={name()} onWriting={busy.set} />
+    <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'equipmentLibrary'}>
+      <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
+        <View style={{ width: 154, gap: 8 }}>
+          <Action label={t('From builds', '构筑来源', '構築來源', '빌드 출처')} selected={equipmentSource() === 'build'}
+            disabled={assistantLocked()} onPress={() => equipmentSource.set('build')} />
+          <Action label={t('Market favorites', '集市收藏', '市集收藏', '거래소 즐겨찾기')} selected={equipmentSource() === 'market'}
+            disabled={assistantLocked()} onPress={() => equipmentSource.set('market')} />
+          <Action label={t('Custom items', '自定义来源', '自訂來源', '사용자 지정 출처')} selected={equipmentSource() === 'custom'}
+            disabled={assistantLocked()} onPress={() => equipmentSource.set('custom')} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <If when={equipmentSource() === 'build'}>
+            <LocalEquipmentPage scope="build" t={t} locked={assistantLocked()} onOpenBuild={open} onApplyTrial={applyTrial}
+              session={current()?.session ?? null} revision={revision()} buildName={name()} onWriting={busy.set} onPin={pinEquipment} onFindSimilar={openLocalSimilarSearch} />
+          </If>
+          <If when={equipmentSource() === 'custom'}><LocalEquipmentPage scope="custom" t={t} locked={assistantLocked()} onWriting={busy.set} onPin={pinEquipment} onFindSimilar={openLocalSimilarSearch} /></If>
+          <If when={equipmentSource() === 'market'}>
+            <MarketEquipmentFavorites t={t} defaultRealm={settings().defaultRealm} locked={assistantLocked()} onPin={pinEquipment}
+              onWriting={busy.set} onOpenSource={openMarketFavoriteSource} onFindSimilar={openSimilarSearch} />
+          </If>
+        </View>
+      </View>
     </If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>
     <If when={workspace() === 'story'}>
       <StoryGuidePage t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
     </If>
     <If when={workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
+    <If when={workspace() === 'liveFilter'}>
+      <LiveFilterPage t={t} realm={marketRealm()} language={language()} onRealmChange={selectMarketRealm}
+        locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} refresh={filterRefresh} />
+    </If>
     <If when={workspace() === 'build'}>
     <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
       <View style={{ width: 250, gap: 8, padding: 10, backgroundColor: '#192536', borderRadius: 6 }}>
         <Caption value={t('BUILD LIBRARY', '构筑库', '構築庫', '빌드 라이브러리')} />
-        <Action label={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')}
-          onPress={importFile} disabled={busy() || !!pending()} />
+        <View style={row}>
+          <If when={__SUPERPOE_NSH_TREE__}>
+            <Action label={t('New build…', '新建构筑…', '新增構築…', '새 빌드…')}
+              onPress={() => newBuildOpen.set(true)} disabled={assistantLocked()} />
+          </If>
+          <Action label={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')}
+            onPress={importFile} disabled={busy() || !!pending()} />
+        </View>
         <Action label={t('Export backup…', '导出备份…', '匯出備份…', '백업 내보내기…')}
           onPress={saveBuildBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
         <Action label={t('Restore backup…', '恢复备份…', '還原備份…', '백업 복원…')}
           onPress={chooseBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
-        <Field label="PoB Code" value={code()} onChange={code.set} multiline disabled={busy() || !!pending()} />
+        <View style={row}><Field label="PoB Code" value={code()} onChange={code.set} multiline minHeight={92} disabled={busy() || !!pending()} /></View>
         <Action label={t('Import PoB Code', '导入 PoB Code', '匯入 PoB Code', 'PoB Code 가져오기')}
           onPress={importCode} disabled={busy() || !!pending() || !code().trim()} />
-        <Field label={t('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}
-          value={ninjaUrl()} onChange={ninjaUrl.set} disabled={busy() || !!pending()} />
-        <Action label={t('Import poe.ninja character', '导入 poe.ninja 角色', '匯入 poe.ninja 角色', 'poe.ninja 캐릭터 가져오기')}
-          onPress={() => importRemoteBuild('poe-ninja')} disabled={busy() || !!pending() || !ninjaUrl().trim()} />
-        <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
-          value={wegameUrl()} onChange={wegameUrl.set} disabled={busy() || !!pending()} />
-        <Action label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
-          onPress={() => importRemoteBuild('wegame')} disabled={busy() || !!pending() || !wegameUrl().trim()} />
-        <List each={library()} keyExtractor={(entry: LibraryEntry) => entry.id} estimatedItemSize={40} style={{ flex: 1 }}>
+        <Action label={t('Import from link', '从链接导入', '從連結匯入', '링크에서 가져오기')}
+          selected={linkImportsOpen()} onPress={() => linkImportsOpen.set(!linkImportsOpen())} />
+        <If when={linkImportsOpen()}>
+          <View style={row}>
+            <Field label={t('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}
+              value={ninjaUrl()} onChange={ninjaUrl.set} disabled={busy() || !!pending()} />
+          </View>
+          <Action label={t('Import poe.ninja character', '导入 poe.ninja 角色', '匯入 poe.ninja 角色', 'poe.ninja 캐릭터 가져오기')}
+            onPress={() => importRemoteBuild('poe-ninja')} disabled={busy() || !!pending() || !ninjaUrl().trim()} />
+          <View style={row}>
+            <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
+              value={wegameUrl()} onChange={wegameUrl.set} disabled={busy() || !!pending()} />
+          </View>
+          <Action label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
+            onPress={() => importRemoteBuild('wegame')} disabled={busy() || !!pending() || !wegameUrl().trim()} />
+        </If>
+        <View style={{ ...row, flexWrap: 'nowrap' }}>
+          <Field label={t('Search builds', '搜索构筑', '搜尋構築', '빌드 검색')} value={buildSearch()} onChange={buildSearch.set} />
+          <Action label={versionLabel(buildTreeVersion())} accessibilityLabel={versionFilterLabel()} selected={!!buildTreeVersion()}
+            disabled={assistantLocked() || (!buildTreeVersion() && buildVersions().length === 0)} onPress={() => versionPickerOpen.set(true)} />
+        </View>
+        <View style={row}>
+          <Action label={t('All builds', '全部构筑', '全部構築', '모든 빌드')} selected={!showRecentBuilds()} onPress={() => showRecentBuilds.set(false)} />
+          <Action label={t('Recently opened', '最近打开', '最近開啟', '최근 열어본 빌드')} selected={showRecentBuilds()} onPress={() => showRecentBuilds.set(true)} />
+        </View>
+        <If when={(buildSearch().trim() || buildTreeVersion()) && displayedBuilds().length === 0}>
+          <Caption value={buildIndexStatus() === 'loading'
+            ? t('Reading saved build details…', '正在读取已保存的构筑信息…', '正在讀取已儲存的構築資訊…', '저장된 빌드 정보 읽는 중…')
+            : buildIndexStatus() === 'unavailable'
+              ? t('Some build details could not be read.', '部分构筑信息无法读取。', '部分構築資訊無法讀取。', '일부 빌드 정보를 읽지 못했습니다.')
+              : t('No matching builds.', '没有匹配的构筑。', '沒有符合的構築。', '일치하는 빌드가 없습니다.')} />
+        </If>
+        <List each={displayedBuilds()} keyExtractor={(entry: LibraryEntry) => entry.id} estimatedItemSize={40} style={{ flex: 1 }}>
           {(entry: () => LibraryEntry) => <Action label={entry().name} selected={entry().id === current()?.session.buildId}
             onPress={() => open(entry().id)} disabled={busy() || !!pending()} />}
         </List>
       </View>
       <View style={{ flex: 1, gap: 10, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
-        <If when={object()} else={<Caption value={t('Open a build or paste a PoB Code to begin.', '打开构筑或粘贴 PoB Code 开始。', '開啟構築或貼上 PoB Code 開始。', '빌드를 열거나 PoB Code를 붙여 넣으세요.')} />}>
+        <If when={object()} else={<Caption value={__SUPERPOE_NSH_TREE__
+          ? t('Create or open a build to begin.', '新建或打开构筑开始。', '新增或開啟構築開始。', '빌드를 만들거나 열어 시작하세요.')
+          : t('Open a build or paste a PoB Code to begin.', '打开构筑或粘贴 PoB Code 开始。', '開啟構築或貼上 PoB Code 開始。', '빌드를 열거나 PoB Code를 붙여 넣으세요.')} />}>
           <View style={row}>
             <Field label={t('Build name', '构筑名称', '構築名稱', '빌드 이름')} value={name()} onChange={name.set} disabled={busy() || !!pending()} />
             <Caption value={dirty() ? t('Unsaved', '未保存', '未儲存', '저장 안 됨') : t('Saved', '已保存', '已儲存', '저장됨')} />
@@ -709,9 +1192,16 @@ function App() {
                 if (await Clipboard.writeText(object()!.toCode()) === 'failed') throw new Error('Clipboard write failed')
                 message.set(t('Copied PoB Code.', '已复制 PoB Code。', '已複製 PoB Code。', 'PoB Code를 복사했습니다.'))
               })} />
+            <If when={savedRevision() !== null}>
+              <Action label={t('Delete build…', '删除构筑…', '刪除構築…', '빌드 삭제…')} disabled={assistantLocked()}
+                onPress={() => { if (!assistantLocked()) pendingDelete.set(current()) }} />
+            </If>
           </View>
           <View style={row}>
             {tabs.map(([id, label]) => <Action label={label()} onPress={() => page.set(id)} selected={page() === id} />)}
+            <If when={remoteBuild()}>
+              <Action label={t('Source update', '来源更新', '來源更新', '원본 업데이트')} selected={page() === 'sourceUpdate'} onPress={() => page.set('sourceUpdate')} />
+            </If>
             <Action label={calculating() ? t('Calculating…', '计算中…', '計算中…', '계산 중…') : t('Calculate', '计算', '計算', '계산')}
               disabled={calculating() || busy() || !!pending()} onPress={() => { page.set('stats'); void calculate() }} />
             <If when={calcError()}>
@@ -724,6 +1214,7 @@ function App() {
           </If>
           <If when={page() === 'equipment'}>
             <EquipmentEditor object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={busy() || !!pending()}
+              onFindBetter={__SUPERPOE_NSH_MARKET__ ? findBetter : undefined}
               onFavorite={__SUPERPOE_NSH_MARKET__ ? favoriteEquipment : undefined} />
           </If>
           <If when={page() === 'skills'}>
@@ -737,14 +1228,27 @@ function App() {
               {stats.map(([key, label]) => <Caption value={label() + ': ' + (result()?.[key] ?? '—')} />)}
             </If>
           </If>
-          <If when={page() === 'damage'}><DamageReport result={result()} buildName={name()} locked={busy() || !!pending() || calculating()} t={t} /></If>
+          <If when={page() === 'damage'}><DamageReport result={result()} session={current()!.session} revision={revision()}
+            buildName={name()} locked={busy() || !!pending() || calculating()} language={language()} t={t} /></If>
           <If when={page() === 'investment'}>
             <InvestmentPage session={current()!.session} revision={revision()} buildName={name()} locked={busy() || !!pending()} t={t} />
           </If>
           <If when={__SUPERPOE_NSH_TREE__ && page() === 'tree'}>
             <TreePage session={current()!.session} revision={revision()} language={language()}
-              hidden={busy() || !!pending() || minimized()} apply={apply}
+              hidden={busy() || !!pending() || !!pendingDelete() || versionPickerOpen() || minimized()} apply={apply}
               restore={(xml) => commit((session) => session.restoreXml(xml))} reject={reportError} t={t} />
+          </If>
+          <If when={__SUPERPOE_NSH_TREE__ && page() === 'planner'}>
+            <PlannerPage session={current()!.session} revision={revision()} name={name()} sourceUrl={current()?.metadata.sourceUrl}
+              language={language()} locked={assistantLocked()} t={t} runFileAction={fileAction} />
+          </If>
+          <If when={page() === 'sourceUpdate' && remoteBuild()}>
+            <BuildSourceUpdatePage session={remoteBuild()!.session} source={remoteBuild()!.source} sourceUrl={remoteBuild()!.sourceUrl}
+              previewRequest={sourcePreviewRequest()} onPreviewRequestUsed={() => sourcePreviewRequest.set(null)}
+              revision={revision()} locked={assistantLocked()} t={t} apply={(session, expectedRevision, xml) => {
+                if (session !== current()?.session || session.revision !== expectedRevision) return false
+                return commit(active => active.restoreXml(xml), true)
+              }} />
           </If>
         </If>
       </View>

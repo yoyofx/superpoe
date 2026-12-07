@@ -1,14 +1,15 @@
 //! Preview price check: parsed equipment identity, scoped to the active marketplace realm.
 use crate::{
     LuaRuntime,
+    market_favorites::{FavoriteItemIdentity, FavoriteScope, ListingRef},
     market_realm::Realm,
-    market_search::{Routes, page_expression, valid_league},
+    market_search::{Routes, page_expression, valid_id, valid_league},
     run_lua,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     path::PathBuf,
     sync::{
         OnceLock,
@@ -59,6 +60,117 @@ pub struct PriceRequest {
     realm: String,
     pub league: String,
     pub text: String,
+    #[serde(default, rename = "itemStates")]
+    pub item_states: PriceItemStates,
+    #[serde(default, rename = "tradeFilters")]
+    pub trade_filters: PriceTradeFilters,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(transparent)]
+pub struct PriceItemStates(BTreeMap<PriceItemState, PriceStateOption>);
+
+#[derive(Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all(deserialize = "camelCase", serialize = "snake_case"))]
+enum PriceItemState {
+    Mirrored,
+    Corrupted,
+    TwiceCorrupted,
+    Identified,
+    #[serde(rename(serialize = "fractured_item"))]
+    Fractured,
+    Crafted,
+    Mutated,
+    Desecrated,
+    Veiled,
+    Sanctified,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum PriceStateOption {
+    True,
+    False,
+}
+
+#[derive(Default)]
+pub struct PriceQueryFilters {
+    pub stats: Vec<PriceStat>,
+    pub item_states: PriceItemStates,
+    pub trade_filters: PriceTradeFilters,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PriceTradeFilters {
+    price: Option<PriceBudget>,
+    indexed: Option<PriceIndexed>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PriceBudget {
+    min: Option<f64>,
+    max: Option<f64>,
+    currency: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+enum PriceIndexed {
+    #[serde(rename = "1day")]
+    Day,
+    #[serde(rename = "3days")]
+    ThreeDays,
+    #[serde(rename = "1week")]
+    Week,
+    #[serde(rename = "2weeks")]
+    TwoWeeks,
+}
+
+impl PriceBudget {
+    fn currency(&self) -> Option<&str> {
+        self.currency
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+    }
+
+    fn range(&self) -> PriceRange {
+        PriceRange {
+            min: self.min,
+            max: self.max,
+        }
+    }
+}
+
+impl PriceTradeFilters {
+    fn valid(&self) -> bool {
+        self.price.as_ref().is_none_or(|price| {
+            price.range().valid()
+                && price.min.is_none_or(|min| min >= 0.0)
+                && price.max.is_none_or(|max| max >= 0.0)
+                && price
+                    .currency()
+                    .is_none_or(|currency| valid_id(currency, 64))
+        })
+    }
+
+    fn query(&self) -> Value {
+        let mut filters = json!({"sale_type":{"option":"priced"}});
+        if let Some(price) = &self.price
+            && (price.min.is_some() || price.max.is_some() || price.currency().is_some())
+        {
+            let mut value = json!(price.range());
+            if let Some(currency) = price.currency() {
+                value["option"] = json!(currency);
+            }
+            filters["price"] = value;
+        }
+        if let Some(indexed) = &self.indexed {
+            filters["indexed"] = json!({"option":indexed});
+        }
+        json!({"disabled":false,"filters":filters})
+    }
 }
 
 impl PriceRequest {
@@ -71,6 +183,9 @@ impl PriceRequest {
         request.league = request.league.trim().to_owned();
         if !valid_league(&request.league) {
             return Err("price-invalid-league");
+        }
+        if !request.trade_filters.valid() {
+            return Err("price-invalid-trade-filters");
         }
         request.text = request
             .text
@@ -109,6 +224,7 @@ pub struct PriceModifier {
 pub struct PriceSelection {
     pub index: usize,
     pub id: String,
+    range: Option<PriceRange>,
 }
 
 pub struct AffixDraft {
@@ -125,6 +241,10 @@ struct AffixRequest {
     id: u32,
     realm: String,
     selections: Vec<PriceSelection>,
+    #[serde(default, rename = "itemStates")]
+    item_states: PriceItemStates,
+    #[serde(default, rename = "tradeFilters")]
+    trade_filters: PriceTradeFilters,
 }
 
 impl AffixDraft {
@@ -141,48 +261,83 @@ impl AffixDraft {
     }
 
     pub fn review(&self) -> Value {
-        json!({"realm":self.realm.profile(), "id":self.id, "base":self.identity.canonical_base,
+        json!({"realm":self.realm.profile(), "league":self.league, "id":self.id, "base":self.identity.canonical_base,
             "itemClass":self.identity.item_class, "rarity":self.identity.rarity, "localized":self.identity.localized, "modifiers":self.identity.modifiers})
     }
 
-    pub fn confirm(self, args: &Value, realm: Realm, page: &str) -> Option<(Self, Vec<PriceStat>)> {
+    pub fn confirm(
+        self,
+        args: &Value,
+        realm: Realm,
+        page: &str,
+    ) -> Option<(Self, PriceQueryFilters)> {
         let request: AffixRequest = serde_json::from_value(args.clone()).ok()?;
         if self.id != request.id
             || self.realm != realm
             || request.realm != realm.profile()
             || self.page != page
+            || !request.trade_filters.valid()
         {
             return None;
         }
         let stats = self.identity.stats(request.selections)?;
-        Some((self, stats))
+        Some((
+            self,
+            PriceQueryFilters {
+                stats,
+                item_states: request.item_states,
+                trade_filters: request.trade_filters,
+            },
+        ))
     }
 }
 
 #[derive(Serialize)]
 pub struct PriceStat {
     id: String,
-    value: PriceMinimum,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<PriceRange>,
 }
 
-#[derive(Serialize)]
-struct PriceMinimum {
-    min: f64,
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PriceRange {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    min: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max: Option<f64>,
+}
+
+impl PriceRange {
+    fn valid(&self) -> bool {
+        self.min.is_none_or(f64::is_finite)
+            && self.max.is_none_or(f64::is_finite)
+            && !matches!((self.min, self.max), (Some(min), Some(max)) if min > max)
+    }
 }
 
 impl PriceIdentity {
-    pub fn query(&self, stats: &[PriceStat]) -> Value {
-        let group = if stats.is_empty() {
+    pub fn query(&self, criteria: &PriceQueryFilters) -> Value {
+        let group = if criteria.stats.is_empty() {
             json!([])
         } else {
-            json!([{"type":"and", "filters":stats}])
+            json!([{"type":"and", "filters":criteria.stats}])
         };
+        let mut filters = json!({
+            "type_filters": {"disabled":false,"filters":{"rarity":{"option":self.rarity}}},
+            "trade_filters": criteria.trade_filters.query(),
+        });
+        if let Value::Object(mut options) = json!(criteria.item_states)
+            && !options.is_empty()
+        {
+            for option in options.values_mut() {
+                *option = json!({"option": option});
+            }
+            filters["misc_filters"] = json!({"disabled":false,"filters":options});
+        }
         json!({"query": {
             "status": {"option":"securable"}, "type":self.base, "stats":group,
-            "filters": {
-                "type_filters": {"disabled":false,"filters":{"rarity":{"option":self.rarity}}},
-                "trade_filters": {"disabled":false,"filters":{"sale_type":{"option":"priced"}}},
-            },
+            "filters": filters,
         }, "sort":{"price":"asc"}})
     }
 
@@ -204,10 +359,19 @@ impl PriceIdentity {
                 {
                     return None;
                 }
-                let min = self.modifiers.get(selection.index)?.min?;
+                let observed = self.modifiers.get(selection.index)?.min?;
+                // An omitted range keeps the original observed-roll default. An explicit
+                // empty range requests the stat with no numerical bound.
+                let range = selection.range.unwrap_or(PriceRange {
+                    min: Some(observed),
+                    max: None,
+                });
+                if !range.valid() {
+                    return None;
+                }
                 Some(PriceStat {
                     id: selection.id,
-                    value: PriceMinimum { min },
+                    value: (range.min.is_some() || range.max.is_some()).then_some(range),
                 })
             })
             .collect()
@@ -462,33 +626,128 @@ pub struct PriceListing {
     pub id: String,
     pub amount: f64,
     pub currency: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    detail: Option<PriceListingDetail>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PriceListingDetail {
+    name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    base_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rarity: Option<PriceListingRarity>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    item_level: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    socket_count: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    indexed_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    corrupted: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    identified: Option<bool>,
+    properties: Vec<String>,
+    requirements: Vec<String>,
+    modifiers: Vec<PriceListingModGroup>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum PriceListingRarity {
+    Normal,
+    Magic,
+    Rare,
+    Unique,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PriceListingModGroup {
+    kind: PriceListingModKind,
+    lines: Vec<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum PriceListingModKind {
+    Implicit,
+    Enchant,
+    Rune,
+    Fractured,
+    Explicit,
+    Crafted,
+    Desecrated,
+    Mutated,
+}
+
+impl PriceListingDetail {
+    pub fn valid(&self) -> bool {
+        let safe =
+            |text: &str| text.encode_utf16().count() <= 240 && !text.chars().any(char::is_control);
+        let lines = |lines: &[String]| {
+            lines.len() <= 24 && lines.iter().all(|text| !text.is_empty() && safe(text))
+        };
+        safe(&self.name)
+            && self.base_type.as_deref().is_none_or(safe)
+            && self.socket_count.is_none_or(|count| count <= 12)
+            && self.indexed_at.as_deref().is_none_or(|date| {
+                date.len() <= 40 && chrono::DateTime::parse_from_rfc3339(date).is_ok()
+            })
+            && lines(&self.properties)
+            && lines(&self.requirements)
+            && self.modifiers.len() <= 8
+            && self.modifiers.iter().all(|group| lines(&group.lines))
+    }
 }
 
 impl PriceResult {
     pub fn valid(&self) -> bool {
+        let mut ids = HashSet::new();
         self.listings.len() <= 10
             && self.total >= self.listings.len() as u64
             && self.listings.iter().all(|listing| {
-                crate::market_search::valid_id(&listing.id, 160)
+                ids.insert(&listing.id)
+                    && valid_id(&listing.id, 160)
                     && listing.amount.is_finite()
                     && listing.amount >= 0.0
-                    && crate::market_search::valid_id(&listing.currency, 32)
+                    && valid_id(&listing.currency, 32)
+                    && listing.detail.as_ref().is_none_or(|detail| {
+                        detail.valid()
+                            && matches!(
+                                detail.rarity,
+                                Some(
+                                    PriceListingRarity::Normal
+                                        | PriceListingRarity::Magic
+                                        | PriceListingRarity::Rare
+                                )
+                            )
+                    })
             })
     }
 }
+
+pub const PRICE_QUOTE_MAX_BYTES: usize = 256_000;
+pub const LISTING_DETAILS: &str = include_str!("market_listing_details.js");
 
 pub fn quote_expression(
     routes: &Routes,
     page: &str,
     league: &str,
     identity: &PriceIdentity,
-    stats: &[PriceStat],
+    criteria: &PriceQueryFilters,
 ) -> String {
-    let input = json!({"origin":routes.origin(), "pagePath":page, "league":league,
+    let input = json!({"origin":routes.origin(), "realm":routes.realm.profile(), "pagePath":page, "league":league,
         "leaguesPath":routes.reference_path("leagues"), "itemsPath":routes.reference_path("items"), "statsPath":routes.reference_path("stats"),
         "searchPath":routes.search_path(league), "fetchPrefix":routes.fetch_prefix(),
-        "rarity":identity.rarity, "body":identity.query(stats)});
-    page_expression(include_str!("market_price_check.js"), &input)
+        "rarity":identity.rarity, "body":identity.query(criteria), "maxQuoteBytes":PRICE_QUOTE_MAX_BYTES});
+    let script = format!(
+        "((input, request) => {}(input, request, {}))",
+        include_str!("market_price_check.js").trim_end(),
+        LISTING_DETAILS.trim_end(),
+    );
+    page_expression(&script, &input)
 }
 
 pub fn quote_response(
@@ -538,9 +797,170 @@ pub fn quote_response(
     (status, None)
 }
 
+pub struct PriceListingBatch {
+    batch: u32,
+    realm: Realm,
+    page: String,
+    query: String,
+    scope: FavoriteScope,
+    listing_ids: HashSet<String>,
+    attempted_visits: HashSet<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PriceListingRequest {
+    batch: u32,
+    id: String,
+}
+
+impl PriceListingBatch {
+    pub fn receive(
+        query: String,
+        event: &mut Value,
+        realm: Realm,
+        page: String,
+        league: String,
+        identity: &PriceIdentity,
+    ) -> Option<Self> {
+        if !valid_id(&query, 8192) {
+            return None;
+        }
+        let listing_ids: HashSet<_> = event["listings"]
+            .as_array()?
+            .iter()
+            .filter(|row| !row["detail"].is_null())
+            .filter_map(|row| {
+                row["id"]
+                    .as_str()
+                    .filter(|id| id.len() >= 4)
+                    .map(str::to_owned)
+            })
+            .collect();
+        if listing_ids.is_empty() {
+            return None;
+        }
+        static NEXT_BATCH: AtomicU32 = AtomicU32::new(1);
+        let batch = NEXT_BATCH.fetch_add(1, Ordering::Relaxed);
+        event["listingBatch"] = json!(batch);
+        Some(Self {
+            batch,
+            realm,
+            page,
+            query,
+            scope: FavoriteScope {
+                league,
+                exact_item: Some(FavoriteItemIdentity {
+                    base: identity.base.clone(),
+                    rarity: identity.rarity,
+                }),
+            },
+            listing_ids,
+            attempted_visits: HashSet::new(),
+        })
+    }
+
+    pub fn resolve(
+        &self,
+        args: &Value,
+        realm: Realm,
+        page: &str,
+    ) -> Option<(ListingRef, FavoriteScope)> {
+        let args: PriceListingRequest = serde_json::from_value(args.clone()).ok()?;
+        if args.batch != self.batch
+            || self.realm != realm
+            || self.page != page
+            || !self.listing_ids.contains(&args.id)
+        {
+            return None;
+        }
+        Some((
+            ListingRef {
+                position: None,
+                listing_id: args.id,
+                query_id: self.query.clone(),
+                realm: realm.profile().into(),
+            },
+            self.scope.clone(),
+        ))
+    }
+
+    pub fn market_url(&self, args: &Value, routes: &Routes, page: &str) -> Option<url::Url> {
+        let (listing, scope) = self.resolve(args, routes.realm, page)?;
+        Some(routes.result_url(&scope.league, &listing.query_id))
+    }
+
+    pub fn begin_visit(&mut self, args: &Value, routes: &Routes, page: &str) -> Option<String> {
+        let path = url::Url::parse(page).ok()?;
+        let (listing, scope) = self.resolve(args, routes.realm, page)?;
+        if !self.attempted_visits.insert(listing.listing_id.clone()) {
+            return None;
+        }
+        Some(crate::market_visit::visit_expression(
+            routes,
+            path.path(),
+            &scope.league,
+            &listing.query_id,
+            &listing.listing_id,
+        ))
+    }
+
+    pub fn finish_visit(&mut self, args: &Value, realm: Realm, page: &str, result: &str) {
+        if crate::market_visit::can_retry_visit(result) {
+            if let Some((listing, _)) = self.resolve(args, realm, page) {
+                self.attempted_visits.remove(&listing.listing_id);
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hideout_resolves_only_a_current_price_selection_and_reserves_it_once() {
+        let routes = Routes::new(Realm::Global, None);
+        let page = format!("{}/trade2", routes.origin());
+        let mut batch = PriceListingBatch {
+            batch: 12,
+            realm: Realm::Global,
+            page: page.clone(),
+            query: "price-query".into(),
+            scope: FavoriteScope {
+                league: "Original League".into(),
+                exact_item: Some(FavoriteItemIdentity {
+                    base: "Ring".into(),
+                    rarity: "rare",
+                }),
+            },
+            listing_ids: HashSet::from(["listing".into()]),
+            attempted_visits: HashSet::new(),
+        };
+        let selection = json!({"batch":12,"id":"listing"});
+        assert!(
+            batch
+                .begin_visit(&json!({"batch":11,"id":"listing"}), &routes, &page)
+                .is_none()
+        );
+        assert!(
+            batch
+                .begin_visit(&selection, &Routes::new(Realm::Cn, None), &page)
+                .is_none()
+        );
+        assert!(
+            batch
+                .begin_visit(&selection, &routes, &format!("{page}/other"))
+                .is_none()
+        );
+        let expression = batch.begin_visit(&selection, &routes, &page).unwrap();
+        assert!(expression.contains("Original League") && expression.contains("price-query"));
+        assert!(batch.begin_visit(&selection, &routes, &page).is_none());
+        batch.finish_visit(&selection, Realm::Global, &page, "failed");
+        assert!(batch.begin_visit(&selection, &routes, &page).is_some());
+        batch.finish_visit(&selection, Realm::Global, &page, "unconfirmed");
+        assert!(batch.begin_visit(&selection, &routes, &page).is_none());
+    }
 
     #[test]
     fn draft_rejects_cross_realm_and_invalid_league_before_parsing() {
@@ -636,13 +1056,18 @@ mod tests {
         let filters = reviews["review"]["filters"].as_array().unwrap();
         assert_eq!(
             filters,
-            &[json!({"id":STAT, "index":1, "text":"+176(165-179) 魔力上限", "min":176})]
+            &[
+                json!({"id":STAT, "index":1, "text":"+176(165-179) 魔力上限", "observed":176,
+                "selected":true, "min":"176", "max":""})
+            ]
         );
         let selected = json!({ "id":reviews["review"]["id"], "realm":"cn", "selections":[{"id":filters[0]["id"], "index":filters[0]["index"]}] });
-        let (draft, stats) = draft_with_known
+        let (draft, criteria) = draft_with_known
             .confirm(&selected, Realm::Cn, &page)
             .expect("review confirms on originating page");
-        send(json!({ "script":quote_expression(&routes, &path, LEAGUE, &draft.identity, &stats) }));
+        send(
+            json!({ "script":quote_expression(&routes, &path, LEAGUE, &draft.identity, &criteria) }),
+        );
         let response = receive();
         assert!(fixture.wait().unwrap().success());
         assert_eq!(response["foreignPage"]["state"], "price-page");
@@ -655,7 +1080,7 @@ mod tests {
             Realm::Cn,
             LEAGUE,
             &draft.identity.base,
-            stats.len(),
+            criteria.stats.len(),
         );
         assert_eq!(status, "price-ready");
         let event = event.unwrap();
@@ -705,9 +1130,11 @@ mod tests {
             assert_eq!(identity.rarity, "rare");
             let routes = Routes::new(realm, None);
             let page = format!("{}/trade2", routes.origin());
-            let fixture = |identity: &PriceIdentity, stats: &[PriceStat], stat_id: Option<&str>| {
-                let affix_count = stats.len();
-                let script = quote_expression(&routes, "/trade2", league, identity, stats);
+            let fixture = |identity: &PriceIdentity,
+                           criteria: &PriceQueryFilters,
+                           stat_id: Option<&str>| {
+                let affix_count = criteria.stats.len();
+                let script = quote_expression(&routes, "/trade2", league, identity, criteria);
                 let mut fixture = Command::new("node")
                     .arg(app.join("smoke-market-price.mjs"))
                     .args([realm.profile(), league])
@@ -733,13 +1160,87 @@ mod tests {
                 let (status, event) =
                     quote_response(value, realm, &request.league, &identity.base, affix_count);
                 assert_eq!(status, "price-ready");
+                let mut event = event.unwrap();
+                let listing_id = format!("{}-listing", realm.profile());
                 assert_eq!(
-                    event.unwrap(),
+                    event,
                     json!({"realm":realm.profile(), "league":league, "base":base,
-                    "affixCount":affix_count, "total":1, "listings":[{"id":format!("{}-listing", realm.profile()), "amount":amount as f64, "currency":"exalted"}]})
+                    "affixCount":affix_count, "total":1, "listings":[{
+                        "id":listing_id, "amount":amount as f64, "currency":"exalted",
+                        "detail":{"name":"Fixture Loop", "rarity":"rare", "itemLevel":75, "properties":[], "requirements":[],
+                            "modifiers":[{"kind":"explicit", "lines":[if realm == Realm::Cn { "魔力 +20" } else { "Mana +20" }]}]}
+                    }]})
+                );
+                event["listings"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!({"id":"quote-only", "amount":1, "currency":"exalted"}));
+                let selection = PriceListingBatch::receive(
+                    "quote-query".into(),
+                    &mut event,
+                    realm,
+                    page.clone(),
+                    league.into(),
+                    identity,
+                )
+                .unwrap();
+                let args = json!({"batch":event["listingBatch"], "id":listing_id});
+                let (listing, scope) = selection.resolve(&args, realm, &page).unwrap();
+                assert_eq!(listing.listing_id, listing_id);
+                assert_eq!(listing.query_id, "quote-query");
+                assert_eq!(scope.league, league);
+                assert!(selection.resolve(&args, wrong_realm, &page).is_none());
+                let destination = selection.market_url(&args, &routes, &page).unwrap();
+                assert_eq!(destination.host_str(), Some(realm.host()));
+                assert_eq!(
+                    routes.page(destination.as_str()),
+                    Some((league.into(), "quote-query".into()))
+                );
+                assert!(destination.query().is_none() && destination.fragment().is_none());
+                assert!(
+                    selection
+                        .market_url(&args, &Routes::new(wrong_realm, None), &page)
+                        .is_none()
+                );
+                assert!(
+                    selection
+                        .market_url(&args, &routes, destination.as_str())
+                        .is_none()
+                );
+                assert!(
+                    selection
+                        .resolve(&args, realm, "https://example.test/trade2")
+                        .is_none()
+                );
+                let next = PriceListingBatch::receive(
+                    "new-query".into(),
+                    &mut event,
+                    realm,
+                    page.clone(),
+                    league.into(),
+                    identity,
+                )
+                .unwrap();
+                assert!(next.resolve(&args, realm, &page).is_none());
+                assert!(next.market_url(&args, &routes, &page).is_none());
+                assert!(
+                    next.market_url(
+                        &json!({"batch":event["listingBatch"], "id":"quote-only"}),
+                        &routes,
+                        &page
+                    )
+                    .is_none()
+                );
+                assert!(
+                    next.resolve(
+                        &json!({"batch":event["listingBatch"], "id":"quote-only"}),
+                        realm,
+                        &page
+                    )
+                    .is_none()
                 );
             };
-            fixture(&identity, &[], None);
+            fixture(&identity, &Default::default(), None);
             let stat = "explicit.stat_1050105434";
             let make_draft = || {
                 AffixDraft::new(
@@ -761,6 +1262,10 @@ mod tests {
             let args = confirm(&draft, realm, "invalid-id");
             assert!(draft.confirm(&args, realm, &page).is_none());
             let draft = make_draft();
+            let mut args = confirm(&draft, realm, stat);
+            args["tradeFilters"] = json!({"price":{"min":10,"max":5}});
+            assert!(draft.confirm(&args, realm, &page).is_none());
+            let draft = make_draft();
             let args = confirm(&draft, realm, stat);
             assert!(
                 draft
@@ -773,10 +1278,10 @@ mod tests {
                 make_draft().confirm(&args, realm, &page).is_none(),
                 "stale identifiers are rejected"
             );
-            let (draft, stats) = draft
+            let (draft, criteria) = draft
                 .confirm(&args, realm, &page)
                 .expect("valid current review");
-            fixture(&draft.identity, &stats, Some(stat));
+            fixture(&draft.identity, &criteria, Some(stat));
         }
     }
 
@@ -814,15 +1319,114 @@ mod tests {
         let choice = |index| PriceSelection {
             index,
             id: "explicit.stat_1050105434".into(),
+            range: None,
         };
         let stats = item
             .stats(vec![choice(0)])
             .expect("eligible parsed modifier");
         assert_eq!(
-            item.query(&stats)["query"]["stats"][0]["filters"][0]["value"]["min"],
+            item.query(&PriceQueryFilters {
+                stats,
+                ..Default::default()
+            })["query"]["stats"][0]["filters"][0]["value"]["min"],
             json!(20.0)
         );
         assert!(item.stats(vec![choice(1)]).is_none());
         assert!(item.stats(vec![choice(0), choice(0)]).is_none());
+        let explicit = |min, max| PriceSelection {
+            range: Some(PriceRange { min, max }),
+            ..choice(0)
+        };
+        for (min, max, value) in [
+            (Some(10.5), Some(35.0), Some(json!({"min":10.5,"max":35.0}))),
+            (None, Some(40.0), Some(json!({"max":40.0}))),
+            (Some(0.0), None, Some(json!({"min":0.0}))),
+            (None, None, None),
+        ] {
+            let stats = item.stats(vec![explicit(min, max)]).unwrap();
+            let query = item.query(&PriceQueryFilters {
+                stats,
+                ..Default::default()
+            });
+            assert_eq!(
+                query["query"]["stats"][0]["filters"][0].get("value"),
+                value.as_ref()
+            );
+        }
+        assert!(item.stats(vec![explicit(Some(30.0), Some(20.0))]).is_none());
+        assert!(item.stats(vec![explicit(Some(f64::NAN), None)]).is_none());
+    }
+
+    #[test]
+    fn equipment_states_only_accept_known_keys_and_explicit_yes_no() {
+        let raw = "物品类别：戒指\n稀有度：稀有\n风暴之环\n金光戒指\n--------\n物品等级：75";
+        let (header, rarity, _) = rarity_header(raw).unwrap();
+        let item = localized_identity(raw, header, rarity, Realm::Cn).unwrap();
+        assert!(
+            item.query(&Default::default())["query"]["filters"]
+                .get("misc_filters")
+                .is_none()
+        );
+        let request = |item_states| {
+            PriceRequest::parse(
+                &json!({"realm":"cn", "league":"Fixture", "text":raw, "itemStates":item_states}),
+                Realm::Cn,
+            )
+        };
+        let states =
+            request(json!({"corrupted":"false", "twiceCorrupted":"true", "fractured":"false"}))
+                .unwrap()
+                .item_states;
+        assert_eq!(
+            item.query(&PriceQueryFilters {
+                item_states: states,
+                ..Default::default()
+            })["query"]["filters"]["misc_filters"],
+            json!({"disabled":false,"filters":{"corrupted":{"option":"false"},"twice_corrupted":{"option":"true"},"fractured_item":{"option":"false"}}})
+        );
+        assert!(request(json!({"unknown":"true"})).is_err());
+        assert!(request(json!({"fractured_item":"true"})).is_err());
+        assert!(request(json!({"identified":true})).is_err());
+        assert!(request(json!({"identified":"any"})).is_err());
+    }
+
+    #[test]
+    fn trade_filters_keep_only_selected_fields_and_fixed_sale_type() {
+        let request = |filters| {
+            PriceRequest::parse(
+                &json!({"realm":"global", "league":"Fixture", "text":"Rarity: Rare\nAmethyst Ring", "tradeFilters":filters}),
+                Realm::Global,
+            )
+        };
+        for (input, price, indexed) in [
+            (json!({}), None, None),
+            (json!({"price":{"currency":"  "}}), None, None),
+            (
+                json!({"price":{"currency":" divine "}}),
+                Some(json!({"option":"divine"})),
+                None,
+            ),
+            (
+                json!({"price":{"min":0,"max":12.5,"currency":"exalted"},"indexed":"3days"}),
+                Some(json!({"min":0.0,"max":12.5,"option":"exalted"})),
+                Some(json!({"option":"3days"})),
+            ),
+            (
+                json!({"indexed":"2weeks"}),
+                None,
+                Some(json!({"option":"2weeks"})),
+            ),
+        ] {
+            let trade = request(input).unwrap().trade_filters.query();
+            assert_eq!(trade["disabled"], false);
+            assert_eq!(trade["filters"]["sale_type"], json!({"option":"priced"}));
+            assert_eq!(trade["filters"].get("price"), price.as_ref());
+            assert_eq!(trade["filters"].get("indexed"), indexed.as_ref());
+        }
+        assert!(request(json!({"price":{"min":-1}})).is_err());
+        assert!(request(json!({"price":{"min":10,"max":1}})).is_err());
+        assert!(request(json!({"price":{"currency":"two currencies"}})).is_err());
+        assert!(request(json!({"indexed":"month"})).is_err());
+        assert!(request(json!({"sale_type":"any"})).is_err());
     }
 }

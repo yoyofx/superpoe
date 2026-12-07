@@ -10,6 +10,22 @@ pub enum ActionDisposition {
     Stale,
 }
 
+fn valid_node_id(value: &Value) -> bool {
+    value.as_str().is_some_and(|id| {
+        !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
+fn valid_allocation_report(value: &Value) -> bool {
+    let Some(count) = value["count"].as_u64().filter(|count| *count <= 50_000) else {
+        return false;
+    };
+    value.as_object().is_some_and(|fields| fields.len() == 2)
+        && value["nodeIds"]
+            .as_array()
+            .is_some_and(|ids| ids.len() as u64 == count.min(8) && ids.iter().all(valid_node_id))
+}
+
 pub fn check_action(snapshot: &Value, action: &Value) -> ActionDisposition {
     let Some(fields) = action.as_object() else {
         return ActionDisposition::Invalid;
@@ -21,9 +37,7 @@ pub fn check_action(snapshot: &Value, action: &Value) -> ActionDisposition {
     {
         return ActionDisposition::Invalid;
     }
-    let node = action["nodeId"].as_str().is_some_and(|id| {
-        !id.is_empty() && id.len() <= 20 && id.bytes().all(|b| b.is_ascii_digit())
-    });
+    let node = valid_node_id(&action["nodeId"]);
     let valid = match action["type"].as_str() {
         Some("tree.toggle" | "tree.cycleAttribute") => fields.len() == 4 && node,
         Some("tree.allocateWithAttribute") => {
@@ -49,14 +63,9 @@ pub fn check_action(snapshot: &Value, action: &Value) -> ActionDisposition {
                 && action["zoom"]
                     .as_f64()
                     .is_some_and(|value| value > 0.0 && value <= 1.0)
-                && fields.get("hoveredNode").is_some_and(|value| {
-                    value.is_null()
-                        || value.as_str().is_some_and(|id| {
-                            !id.is_empty()
-                                && id.len() <= 20
-                                && id.bytes().all(|b| b.is_ascii_digit())
-                        })
-                })
+                && fields
+                    .get("hoveredNode")
+                    .is_some_and(|value| value.is_null() || valid_node_id(value))
                 && action["pointer"].as_array().is_some_and(|coords| {
                     coords.len() <= 2
                         && coords.iter().all(|coord| {
@@ -75,7 +84,15 @@ pub fn check_action(snapshot: &Value, action: &Value) -> ActionDisposition {
                     (Some(inner), Some(outer)) if inner >= 0.0 && outer > inner && outer <= 100_000.0)
         }
         Some("tree.rendered") => {
-            fields.len() == 6
+            let payload_valid = match fields.get("allocation") {
+                None => fields.len() == 6,
+                Some(value) => {
+                    fields.len() == 7
+                        && snapshot["diagnoseViewport"] == true
+                        && valid_allocation_report(value)
+                }
+            };
+            payload_valid
                 && fields.get("socketId") == snapshot.get("selectedNodeId")
                 && action["jewelDrawn"].is_boolean()
                 && fields.get("projectedAscendancy").is_some_and(|value| {
@@ -176,5 +193,18 @@ mod tests {
         assert_eq!(check_action(&snapshot, &report), ActionDisposition::Invalid);
         snapshot["diagnoseViewport"] = json!(true);
         assert_eq!(check_action(&snapshot, &report), ActionDisposition::Current);
+    }
+
+    #[test]
+    fn rendered_allocation_reports_require_smoke_mode_and_bounded_node_ids() {
+        let mut snapshot = json!({"sessionId":"current", "revision":4, "selectedNodeId":null});
+        let mut report = json!({"type":"tree.rendered", "sessionId":"current", "revision":4,
+            "socketId":null, "jewelDrawn":false, "projectedAscendancy":null,
+            "allocation":{"count":2, "nodeIds":["44871","30346"]}});
+        assert_eq!(check_action(&snapshot, &report), ActionDisposition::Invalid);
+        snapshot["diagnoseViewport"] = json!(true);
+        assert_eq!(check_action(&snapshot, &report), ActionDisposition::Current);
+        report["allocation"]["nodeIds"] = json!(["44871", "invalid"]);
+        assert_eq!(check_action(&snapshot, &report), ActionDisposition::Invalid);
     }
 }

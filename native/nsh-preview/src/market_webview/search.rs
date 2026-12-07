@@ -1,5 +1,5 @@
 use super::*;
-use crate::market_search::{MAX_QUERY_BYTES, query, replay_expression, valid_id};
+use crate::market_search::{MAX_QUERY_BYTES, SavedSearch, query, replay_expression};
 use webview2_com::{
     CallDevToolsProtocolMethodCompletedHandler, DevToolsProtocolEventReceivedEventHandler,
 };
@@ -145,19 +145,50 @@ impl Market {
         };
         let capture = self.capture.borrow();
         let Some(search) = capture.find(self.realm, &league, &id) else {
-            return self.say("no-captured-search");
+            return self.say("search-conditions-unavailable");
         };
-        self.say(if self.searches.save(search, self.realm).is_ok() {
-            "search-saved"
-        } else {
-            "save-search-failed"
-        });
+        if self.searches.save(search, self.realm).is_err() {
+            return self.say("save-search-failed");
+        }
+        self.list_searches();
+        self.say("search-saved");
     }
 
-    pub(super) fn restore_search(self: &Rc<Self>, core: &ICoreWebView2) {
-        let Ok(search) = self.searches.read(self.realm) else {
+    pub(super) fn list_searches(&self) {
+        match self.searches.summaries(self.realm) {
+            Ok(searches) => self.context.emit("savedSearches", searches),
+            Err(()) => self.say("saved-search-list-failed"),
+        }
+    }
+
+    pub(super) fn save_search_code(&self, core: &ICoreWebView2) {
+        let Some((league, id)) = source_url(core).ok().and_then(|url| self.routes.page(&url))
+        else {
+            return self.say("no-captured-search");
+        };
+        if self
+            .searches
+            .save(&SavedSearch::code_only(self.realm, league, id), self.realm)
+            .is_err()
+        {
+            return self.say("save-search-failed");
+        }
+        self.list_searches();
+        self.say("search-code-saved");
+    }
+
+    pub(super) fn restore_search(
+        self: &Rc<Self>,
+        core: &ICoreWebView2,
+        args: &Value,
+        refresh: bool,
+    ) {
+        let Ok(search) = self.searches.select(self.realm, args) else {
             return self.say("no-saved-search");
         };
+        if !search.has_conditions() {
+            return self.say("search-code-only");
+        }
         let Some(page) = source_url(core)
             .ok()
             .filter(|url| self.routes.in_market(url))
@@ -174,25 +205,55 @@ impl Market {
             expression,
             "restore-search-failed",
             move |market, view, value| {
-                let state = match value["state"].as_str() {
-                    Some("restore-page") => "restore-page",
-                    Some("restore-fetch-failed") => "restore-fetch-failed",
-                    Some(state @ ("restored" | "restored-empty")) => {
-                        let Some(id) = value["id"].as_str().filter(|id| valid_id(id, 8192)) else {
-                            return market.finish_market("restore-search-failed");
-                        };
-                        let url = market.routes.result_url(&search.league, id);
-                        if navigate(view, url.as_str()).is_err() {
-                            "navigation-failed"
-                        } else if state == "restored" {
-                            "restored"
-                        } else {
-                            "restored-empty"
-                        }
-                    }
-                    _ => "restore-search-failed",
-                };
-                market.finish_market(state);
+                let (id, status) =
+                    match market
+                        .searches
+                        .replay_result(market.realm, &search, refresh, &value)
+                    {
+                        Ok(result) => result,
+                        Err(status) => return market.finish_market(status),
+                    };
+                if refresh {
+                    market.list_searches();
+                }
+                let url = market.routes.result_url(&search.league, id);
+                market.finish_market(if navigate(view, url.as_str()).is_ok() {
+                    status
+                } else {
+                    "navigation-failed"
+                });
+            },
+        );
+    }
+
+    pub(super) fn visit_live_opportunity(self: &Rc<Self>, core: &ICoreWebView2, args: &Value) {
+        use crate::{market_visit::Visit, price_hotkey::opposite_game_client};
+
+        let Some(page) = source_url(core)
+            .ok()
+            .filter(|url| self.routes.in_market(url))
+        else {
+            return self.say("restore-page");
+        };
+        if opposite_game_client(self.realm) {
+            return self.say("hideout-wrong-client");
+        }
+        let path = Url::parse(&page).expect("validated market URL");
+        let Ok(visit) = Visit::prepare(&self.live_targets, &self.routes, path.path(), args) else {
+            return self.say("hideout-selection-unavailable");
+        };
+        self.set_busy(true);
+        self.say("visiting-hideout");
+        self.read_live();
+        self.evaluate_market(
+            core,
+            page,
+            visit.expression.clone(),
+            "hideout-unconfirmed",
+            move |market, _, value| {
+                let status = visit.finish(&market.live_targets, value.as_str().unwrap_or_default());
+                market.read_live();
+                market.finish_market(status);
             },
         );
     }
