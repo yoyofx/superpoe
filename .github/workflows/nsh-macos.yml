@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   package:
-    name: Verify full arm64 NSH attribute gains report PNG
+    name: Verify arm64 NSH report clipboard PNG
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
@@ -59,20 +59,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Save complete attribute gains PNG from the filtered NSH page without AppKit windows
+      - name: Verify report PNG copies on an isolated macOS pasteboard
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE: ${{ runner.temp }}/nsh-macos-attribute-gains-report
+          SUPERPOE_REPORT_CLIPBOARD_EVIDENCE: ${{ runner.temp }}/nsh-macos-report-clipboard
         run: |
-          mkdir "$SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE"
+          mkdir "$SUPERPOE_REPORT_CLIPBOARD_EVIDENCE"
+          node --import tsx native/nsh-preview/smoke-damage-report.mjs "$SUPERPOE_REPORT_CLIPBOARD_EVIDENCE"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact report_image::investment_test::saves_full_attribute_gains_from_filtered_page --ignored --nocapture
-          swift native/nsh-preview/smoke-damage-report.swift "$SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE" attribute-gains-report
+            -- --exact report_image::clipboard_test::copies_both_reports_to_an_isolated_png_pasteboard --ignored --nocapture
 
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
         with:
-          name: superpoe-nsh-preview-macos-attribute-gains-report-verification
-          path: ${{ runner.temp }}/nsh-macos-attribute-gains-report/
+          name: superpoe-nsh-preview-macos-report-clipboard-verification
+          path: ${{ runner.temp }}/nsh-macos-report-clipboard/report-clipboard-verification.json
           if-no-files-found: error

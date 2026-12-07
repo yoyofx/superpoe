@@ -1,4 +1,9 @@
 use super::{MARGIN, MAX_HEIGHT, Report, WIDTH, encode_png};
+use nsh_platform_macos::{
+    objc2::{rc::autoreleasepool, runtime::ProtocolObject},
+    objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypePNG},
+    objc2_foundation::{NSArray, NSData},
+};
 use objc2_core_foundation::{
     CFAttributedString, CFDictionary, CFRange, CFRetained, CFString, CFType, CGPoint, CGRect,
     CGSize,
@@ -16,6 +21,21 @@ const TEXT_WIDTH: f64 = (WIDTH - 2 * MARGIN) as f64;
 const PIXEL_STRIDE: usize = 4;
 const ROW_BYTES: usize = WIDTH as usize * PIXEL_STRIDE;
 const DOES_NOT_FIT: &str = "Report text does not fit in a complete image";
+
+pub(super) fn write_pasteboard_png(pasteboard: &NSPasteboard, png: Vec<u8>) -> Result<(), String> {
+    let item = NSPasteboardItem::new();
+    let data = NSData::from_vec(png);
+    // Build the complete item before replacing the current pasteboard contents.
+    if !item.setData_forType(&data, unsafe { NSPasteboardTypePNG }) {
+        return Err("Could not prepare report PNG for the pasteboard".into());
+    }
+    let items = NSArray::from_slice(&[ProtocolObject::from_ref(&*item)]);
+    pasteboard.clearContents();
+    if !pasteboard.writeObjects(&items) {
+        return Err("Could not copy report image".into());
+    }
+    Ok(())
+}
 
 fn attributes(
     font_type: CTFontUIFontType,
@@ -146,6 +166,16 @@ impl ReportImage {
             unsafe { slice::from_raw_parts(data.cast::<u8>(), ROW_BYTES * self.height as usize) };
         encode_png(self.height, pixels, PIXEL_STRIDE, |rgbx| {
             [rgbx[0], rgbx[1], rgbx[2]]
+        })
+    }
+
+    pub(super) fn copy(self) -> Result<(), String> {
+        let png = self.png()?;
+        drop(self);
+        // Rendering and encoding stay on the host worker. The two pasteboard
+        // mutations run together on the AppKit queue, including for concurrent reports.
+        dispatch2::run_on_main(move |_| {
+            autoreleasepool(|_| write_pasteboard_png(&NSPasteboard::generalPasteboard(), png))
         })
     }
 }

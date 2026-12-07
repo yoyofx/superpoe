@@ -17,6 +17,9 @@ mod tests;
 #[cfg(test)]
 mod investment_test;
 
+#[cfg(all(test, target_os = "macos"))]
+mod clipboard_test;
+
 const WIDTH: i32 = 1200;
 const MARGIN: i32 = 42;
 const MAX_HEIGHT: i32 = 28_000;
@@ -56,25 +59,29 @@ impl Report {
 }
 
 pub fn export(
+    args: Value,
+    dialog: &Mutex<()>,
+    choose_file: impl FnOnce(&str) -> Option<PathBuf>,
+) -> Result<Value, String> {
+    export_with_copy(args, dialog, choose_file, ReportImage::copy)
+}
+
+fn export_with_copy(
     mut args: Value,
     dialog: &Mutex<()>,
     choose_file: impl FnOnce(&str) -> Option<PathBuf>,
+    copy_image: impl FnOnce(ReportImage) -> Result<(), String>,
 ) -> Result<Value, String> {
     let copy = args["copy"]
         .as_bool()
         .ok_or("Invalid report image action")?;
     let report = serde_json::from_value(args["report"].take())
         .map_err(|error| format!("Invalid report: {error}"))?;
-    if copy {
-        #[cfg(windows)]
-        {
-            ReportImage::render(report)?.copy()?;
-            return Ok(Value::Bool(true));
-        }
-        #[cfg(target_os = "macos")]
-        return Err("Copying a report image is unavailable on macOS".into());
-    }
     let image = ReportImage::render(report)?;
+    if copy {
+        copy_image(image)?;
+        return Ok(Value::Bool(true));
+    }
     let name = crate::required_string(&args, "name", 350)?;
     let _lock = dialog.lock().map_err(|error| error.to_string())?;
     let Some(path) = choose_file(name) else {

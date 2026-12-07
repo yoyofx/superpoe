@@ -4,8 +4,6 @@ import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 import type { AnalysisImage } from './reportImages'
 
-declare const __SUPERPOE_NSH_WINDOWS__: boolean
-
 export function ReportImageActions(props: { report: () => AnalysisImage; disabled: boolean; t: Translate }) {
   const working = signal(false)
   const status = signal('')
@@ -31,10 +29,8 @@ export function ReportImageActions(props: { report: () => AnalysisImage; disable
   return <View style={row}>
     <Action label={props.t('Save report PNG', '保存报告 PNG', '儲存報告 PNG', '보고서 PNG 저장')}
       disabled={props.disabled || working()} onPress={() => void exportImage(false)} />
-    <If when={__SUPERPOE_NSH_WINDOWS__}>
-      <Action label={props.t('Copy report image', '复制报告图片', '複製報告圖片', '보고서 이미지 복사')}
-        disabled={props.disabled || working()} onPress={() => void exportImage(true)} />
-    </If>
+    <Action label={props.t('Copy report image', '复制报告图片', '複製報告圖片', '보고서 이미지 복사')}
+      disabled={props.disabled || working()} onPress={() => void exportImage(true)} />
     <If when={status()}><Caption value={status()} /></If>
   </View>
 }
