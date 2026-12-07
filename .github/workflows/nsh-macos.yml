@@ -71,6 +71,7 @@ jobs:
           swift native/nsh-preview/smoke-damage-report.swift "$SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE" attribute-gains-report
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: superpoe-nsh-preview-macos-attribute-gains-report-verification
           path: ${{ runner.temp }}/nsh-macos-attribute-gains-report/

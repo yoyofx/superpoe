@@ -29,7 +29,9 @@ func fail(_ message: String) -> Never {
 }
 
 func comparableText(_ text: String) -> String {
-    let compact = text.lowercased().filter { !$0.isWhitespace }
+    // Vision can recognize the second capital I in a Roman numeral as a bar.
+    let roman = text.replacingOccurrences(of: #"\bI\|(?=\s|$)"#, with: "II", options: .regularExpression)
+    let compact = roman.lowercased().filter { !$0.isWhitespace }
     // Ignore typography and OCR punctuation, preserving decimal points between digits.
     return compact.replacingOccurrences(of: #"(?<!\d)\.|\.(?!\d)"#, with: "", options: .regularExpression)
         .filter { $0.isLetter || $0.isNumber || $0 == "." }
