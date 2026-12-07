@@ -209,13 +209,13 @@ function App() {
     currentTrade: () => currentTradeQuote(marketQuote(), marketRealm()),
     visible: () => (agentOpen() && agentQuestionsOpen()) || quickQuestionOpen(),
   })
-  const shortcut = __SUPERPOE_NSH_WINDOWS__ ? createAgentShortcut(() => {
+  const shortcut = createAgentShortcut(() => {
     quickQuestionOpen.set(true)
     openAgentQuickWindow({ conversation, t, buildName: () => current() ? name() : '',
       continueInAssistant: () => { agentOpen.set(true); agentQuestionsOpen.set(true); win.focus() },
       closed: () => quickQuestionOpen.set(false),
     })
-  }) : undefined
+  })
   const receiveLiveOpportunities = createMarketOpportunities(t)
   const object = () => current()?.session.object
   const remoteBuild = computed(() => {
@@ -328,7 +328,7 @@ function App() {
     versionPickerOpen.set(false)
     if (!busy()) pendingDelete.set(null)
     safeTransition(() => {
-      if (__SUPERPOE_NSH_WINDOWS__) closeAgentQuickWindow()
+      closeAgentQuickWindow()
       win.close()
     }, settings().confirmUnsavedExit)
   }))
@@ -965,8 +965,8 @@ function App() {
           })} />
       </View>
     </If>
-    <If when={settingsOpen() && shortcut}>
-      <AgentShortcutSettingsRow t={t} shortcut={shortcut!} />
+    <If when={settingsOpen()}>
+      <AgentShortcutSettingsRow t={t} shortcut={shortcut} />
     </If>
     <If when={settingsOpen() && updateStatus()}>
       <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>

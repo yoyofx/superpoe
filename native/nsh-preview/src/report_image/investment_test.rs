@@ -1,129 +1,23 @@
 use super::{export, tests::verify_rgb_png};
-use crate::library::Profile;
-use nsh_core::{
-    ApproxTextEngine, EventKind, EventPayload, MountBatch, MountItem, NodeId, Points, Size,
-};
-use nsh_engine::{Bundle, Engine, EngineConfig, EngineControl, MountSink};
+use crate::headless_preview_test::{Page, isolated_host, preview_config};
+use nsh_core::{EventKind, EventPayload};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashMap,
     fs,
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Mutex,
         atomic::{AtomicUsize, Ordering},
         mpsc,
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
-
-struct WatchMounts(mpsc::Sender<Result<MountBatch, String>>);
-
-impl MountSink for WatchMounts {
-    fn submit(&self, batch: MountBatch) {
-        let _ = self.0.send(Ok(batch));
-    }
-
-    fn needs_tree_order(&self) -> bool {
-        true
-    }
-
-    fn report_error(&self, message: &str) {
-        let _ = self.0.send(Err(message.into()));
-    }
-}
-
-#[derive(Default)]
-struct Mounted {
-    order: Vec<NodeId>,
-    controls: HashMap<NodeId, (Option<Arc<str>>, bool)>,
-    text: HashMap<NodeId, String>,
-}
-
-impl Mounted {
-    fn apply(&mut self, batch: MountBatch) {
-        for item in batch.items {
-            match item {
-                MountItem::TreeOrder(order) => self.order = order,
-                MountItem::ViewProps { id, props } => {
-                    self.controls.insert(
-                        id,
-                        (
-                            props.accessibility.label,
-                            !props.accessibility.state.disabled,
-                        ),
-                    );
-                }
-                MountItem::AccessibilityLabel { id, label } => {
-                    if let Some((name, _)) = self.controls.get_mut(&id) {
-                        *name = label;
-                    }
-                }
-                MountItem::Text { id, text, .. } => {
-                    self.text.insert(id, text.text.clone());
-                }
-                MountItem::Delete { id } => {
-                    self.controls.remove(&id);
-                    self.text.remove(&id);
-                }
-                _ => {}
-            }
-        }
-    }
-
-    fn enabled(&self, label: &str) -> Option<NodeId> {
-        self.order.iter().copied().find(|id| {
-            self.controls
-                .get(id)
-                .is_some_and(|(name, enabled)| name.as_deref() == Some(label) && *enabled)
-        })
-    }
-
-    fn count_text(&self, text: &str) -> usize {
-        self.order
-            .iter()
-            .filter(|id| self.text.get(id).is_some_and(|value| value == text))
-            .count()
-    }
-}
-
-struct Page {
-    control: EngineControl,
-    received: mpsc::Receiver<Result<MountBatch, String>>,
-    mounted: Mounted,
-}
-
-impl Page {
-    fn wait_for<T>(&mut self, description: &str, ready: impl Fn(&Mounted) -> Option<T>) -> T {
-        let deadline = Instant::now() + Duration::from_secs(90);
-        loop {
-            if let Some(result) = ready(&self.mounted) {
-                return result;
-            }
-            let batch = self
-                .received
-                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-                .unwrap_or_else(|error| panic!("Waiting for {description}: {error}"))
-                .unwrap_or_else(|error| {
-                    panic!("NSH error while waiting for {description}: {error}")
-                });
-            self.mounted.apply(batch);
-        }
-    }
-
-    fn press(&mut self, label: &str) {
-        let id = self.wait_for(label, |nodes| nodes.enabled(label));
-        self.control
-            .dispatch_event(id, EventKind::Press, EventPayload::None);
-    }
-}
 
 #[test]
 #[ignore = "exports report evidence to SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE"]
 fn saves_full_attribute_gains_from_filtered_page() {
     let app = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let repo = app.join("../..");
     let output =
         PathBuf::from(std::env::var_os("SUPERPOE_ATTRIBUTE_GAINS_REPORT_EVIDENCE").unwrap());
     let fixture_path = app.join("fixtures/damage-report-stormweaver.spoe");
@@ -141,40 +35,7 @@ fn saves_full_attribute_gains_from_filtered_page() {
     );
 
     let isolated = tempfile::tempdir_in(&output).unwrap();
-    let profile = Arc::new(Profile::new(isolated.path()));
-    let runtime = Arc::new(Mutex::new(None));
-    #[cfg(feature = "market")]
-    let market = isolated.path().join("market");
-    let (host, capabilities, _timer) = crate::build_host(
-        #[cfg(windows)]
-        isolated.path(),
-        repo.clone(),
-        runtime.clone(),
-        #[cfg(windows)]
-        None,
-        #[cfg(windows)]
-        None,
-        #[cfg(windows)]
-        None,
-        profile.clone(),
-        #[cfg(feature = "market")]
-        Arc::new(crate::market_favorites::EquipmentRepository::new(
-            market.join("equipment"),
-            profile.clone(),
-            repo,
-            runtime,
-        )),
-        #[cfg(feature = "market")]
-        Arc::new(crate::live_targets::LiveTargetStore::new(
-            profile.clone(),
-            market.join("live"),
-        )),
-        #[cfg(feature = "market")]
-        Arc::new(crate::market_search::SearchStore::with_profile(
-            market.join("searches"),
-            profile,
-        )),
-    );
+    let (host, capabilities, _timer) = isolated_host(isolated.path());
     let fixture_text = fixture.clone();
     host.handle("build.pick", move |call| call.resolve(json!(fixture_text)));
     host.handle("settings.read", |call| {
@@ -199,19 +60,7 @@ fn saves_full_attribute_gains_from_filtered_page() {
         saved.send(args).map_err(|error| error.to_string())?;
         Ok(result)
     });
-    let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned());
-    bundle.policy.declared = Some(capabilities);
-    let mut config = EngineConfig::new(bundle);
-    config.host = host;
-    config.ui_sets.push(nsh_base::registry().into());
-    config.viewport = Size::new(Points(1100.0), Points(760.0));
-    let (mounts, changes) = mpsc::channel();
-    let engine = Engine::start(config, || ApproxTextEngine, WatchMounts(mounts)).unwrap();
-    let mut page = Page {
-        control: engine.control(),
-        received: changes,
-        mounted: Mounted::default(),
-    };
+    let mut page = Page::start(preview_config(host, capabilities));
     page.press("Open .spoe…");
     page.press("Attribute gains");
     page.press("Run attribute probes");

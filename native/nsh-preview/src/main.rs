@@ -5,8 +5,9 @@ mod agent_knowledge;
 mod agent_model;
 #[cfg_attr(target_os = "macos", path = "agent_model_keychain.rs")]
 mod agent_model_settings;
-#[cfg(windows)]
 mod agent_shortcut;
+#[cfg(test)]
+mod headless_preview_test;
 
 mod backup;
 mod build_launch;
@@ -285,6 +286,7 @@ fn build_host(
     model_settings.register(&host);
     agent_model::register(&host, model_settings);
     agent_history::register(&host, &profile.root);
+    agent_shortcut::register(&host, &profile.root);
     let list_profile = profile.clone();
     let index_profile = profile.clone();
     let open_profile = profile.clone();
@@ -574,6 +576,8 @@ fn build_host(
         "build.probe",
         "agent.history.read",
         "agent.history.change",
+        "agent.shortcut.read",
+        "agent.shortcut.save",
         "agent.model.stream",
         "agent.model.cancel",
         "build.normalizeEquipment",
@@ -1046,13 +1050,6 @@ fn main() -> std::process::ExitCode {
     } else {
         None
     };
-    #[cfg(windows)]
-    {
-        agent_shortcut::register(&host, &data);
-        capabilities
-            .host
-            .extend(["agent.shortcut.read".into(), "agent.shortcut.save".into()]);
-    }
     let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned())
         .with_app_id(Some(ID))
         .with_main_window(Some(r#"{"closeOnPress":false}"#));

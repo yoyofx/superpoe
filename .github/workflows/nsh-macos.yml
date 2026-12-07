@@ -32,7 +32,7 @@ permissions:
 
 jobs:
   package:
-    name: Verify arm64 NSH report clipboard PNG
+    name: Verify arm64 NSH global shortcut and quick question
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
@@ -59,19 +59,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Verify report PNG copies on an isolated macOS pasteboard
+      - name: Verify assistant global shortcut and current build question without AppKit windows
         env:
           MACOSX_DEPLOYMENT_TARGET: '14.0'
-          SUPERPOE_REPORT_CLIPBOARD_EVIDENCE: ${{ runner.temp }}/nsh-macos-report-clipboard
+          SUPERPOE_AGENT_SHORTCUT_EVIDENCE: ${{ runner.temp }}/nsh-macos-agent-shortcut
         run: |
-          mkdir "$SUPERPOE_REPORT_CLIPBOARD_EVIDENCE"
-          node --import tsx native/nsh-preview/smoke-damage-report.mjs "$SUPERPOE_REPORT_CLIPBOARD_EVIDENCE"
+          mkdir "$SUPERPOE_AGENT_SHORTCUT_EVIDENCE"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact report_image::clipboard_test::copies_both_reports_to_an_isolated_png_pasteboard --ignored --nocapture
+            -- --exact agent_shortcut::workflow_test::quick_question_uses_current_build_after_a_registration_conflict --ignored --nocapture
 
       - uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-preview-macos-report-clipboard-verification
-          path: ${{ runner.temp }}/nsh-macos-report-clipboard/report-clipboard-verification.json
+          name: superpoe-nsh-preview-macos-agent-shortcut-verification
+          path: ${{ runner.temp }}/nsh-macos-agent-shortcut/agent-shortcut-verification.json
           if-no-files-found: error

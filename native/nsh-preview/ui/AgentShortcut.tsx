@@ -5,21 +5,24 @@ import type { AgentShortcutSettings } from '@/types/agent'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 
+declare const __SUPERPOE_NSH_WINDOWS__: boolean
+
 export function createAgentShortcut(open: () => void) {
   const settings = signal<AgentShortcutSettings>({ enabled: false, accelerator: DEFAULT_AGENT_SHORTCUT })
   const draft = signal(DEFAULT_AGENT_SHORTCUT)
   const busy = signal(true)
   const error = signal<'conflict' | 'storage' | 'invalid' | null>(null)
-  let registered: string | undefined
+  const registered = signal<string | undefined>(undefined)
   let disposed = false
   cleanup(() => {
     disposed = true
-    if (registered) GlobalShortcut.unregister(registered)
+    const active = registered()
+    if (active) GlobalShortcut.unregister(active)
   })
 
   async function register(accelerator: string) {
     const ok = await GlobalShortcut.register(accelerator, () => {
-      if (!disposed && registered === accelerator) open()
+      if (!disposed && registered() === accelerator) open()
     })
     if (!ok || disposed) GlobalShortcut.unregister(accelerator)
     return ok && !disposed
@@ -29,11 +32,12 @@ export function createAgentShortcut(open: () => void) {
     try {
       const saved = await host.call('agent.shortcut.read', {}) as AgentShortcutSettings
       if (disposed) return
-      if (!normalizeAgentShortcut(saved.accelerator)) { error.set('invalid'); return }
-      settings.set(saved)
-      draft.set(saved.accelerator)
+      const accelerator = normalizeAgentShortcut(saved.accelerator)
+      if (!accelerator) { error.set('invalid'); return }
+      settings.set({ enabled: saved.enabled, accelerator })
+      draft.set(accelerator)
       if (saved.enabled) {
-        if (await register(saved.accelerator)) registered = saved.accelerator
+        if (await register(accelerator)) registered.set(accelerator)
         else error.set('conflict')
       }
     } catch { error.set('storage') }
@@ -45,7 +49,8 @@ export function createAgentShortcut(open: () => void) {
     const accelerator = enabled ? normalizeAgentShortcut(draft().trim()) : settings().accelerator
     if (!accelerator) { error.set('invalid'); return }
     busy.set(true)
-    const replacement = enabled && accelerator !== registered
+    const active = registered()
+    const replacement = enabled && accelerator !== active
     let acquired = false
     try {
       if (replacement) {
@@ -57,8 +62,8 @@ export function createAgentShortcut(open: () => void) {
         if (acquired) GlobalShortcut.unregister(accelerator)
         return
       }
-      if (registered && (!enabled || registered !== accelerator)) GlobalShortcut.unregister(registered)
-      registered = enabled ? accelerator : undefined
+      if (active && (!enabled || active !== accelerator)) GlobalShortcut.unregister(active)
+      registered.set(enabled ? accelerator : undefined)
       settings.set(saved)
       draft.set(saved.accelerator)
       error.set(null)
@@ -68,22 +73,23 @@ export function createAgentShortcut(open: () => void) {
     } finally { busy.set(false) }
   }
 
-  return { settings, draft, busy, error, save }
+  return { settings, draft, busy, error, save, registered }
 }
 
 export function AgentShortcutSettingsRow(props: { shortcut: ReturnType<typeof createAgentShortcut>; t: Translate }) {
-  const { t, shortcut: { settings, draft, busy, error, save } } = props
+  const { t, shortcut: { settings, draft, busy, error, save, registered } } = props
+  const platform = __SUPERPOE_NSH_WINDOWS__ ? 'Windows' : 'macOS'
   const problem = () => {
     switch (error()) {
-      case 'conflict': return t('Windows could not register that shortcut. Try a different key combination.', 'Windows 无法注册此快捷键，请换一个组合。', 'Windows 無法註冊此快捷鍵，請改用其他組合。', 'Windows에서 단축키를 등록하지 못했습니다. 다른 키 조합을 사용하세요.')
+      case 'conflict': return t(`${platform} could not register that shortcut. Try a different key combination.`, `${platform} 无法注册此快捷键，请换一个组合。`, `${platform} 無法註冊此快捷鍵，請改用其他組合。`, `${platform}에서 단축키를 등록하지 못했습니다. 다른 키 조합을 사용하세요.`)
       case 'invalid': return t('Enter a valid shortcut, such as Ctrl+Shift+F8.', '请输入有效的组合键，例如 Ctrl+Shift+F8。', '請輸入有效的組合鍵，例如 Ctrl+Shift+F8。', 'Ctrl+Shift+F8 같은 올바른 조합을 입력하세요.')
       case 'storage': return t('Could not read or save the shortcut settings.', '无法读取或保存快捷键设置。', '無法讀取或儲存快捷鍵設定。', '단축키 설정을 읽거나 저장할 수 없습니다.')
       default: return ''
     }
   }
   return <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>
-    <Caption value={t('Quick question shortcut: ', '快捷提问：', '快捷提問：', '빠른 질문 단축키: ') + (settings().enabled && error() !== 'conflict' ? settings().accelerator :
-      settings().enabled ? settings().accelerator + ' · ' + t('Check registration', '请检查注册状态', '請檢查註冊狀態', '등록 상태 확인') : t('Off', '关闭', '關閉', '꺼짐'))} />
+    <Caption value={t('Quick question shortcut: ', '快捷提问：', '快捷提問：', '빠른 질문 단축키: ') + (registered() ?? (
+      settings().enabled ? settings().accelerator + ' · ' + t('Check registration', '请检查注册状态', '請檢查註冊狀態', '등록 상태 확인') : t('Off', '关闭', '關閉', '꺼짐')))} />
     <Field label={t('Shortcut keys', '快捷键组合', '快捷鍵組合', '단축키 조합')} value={draft()} onChange={draft.set} disabled={busy()}
       onKeyDown={({ code, repeat, modifiers }) => {
         if (repeat || modifiers.altGraph) return

@@ -1,9 +1,12 @@
-//! Persistence for the Windows shortcut registered by NSH's native desktop API.
+//! Preview settings for the assistant shortcut registered by NSH's native desktop API.
 use crate::{bind, library};
 use nsh_core::desktop::Shortcut;
 use nsh_engine::HostChannel;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+
+#[cfg(test)]
+mod workflow_test;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -28,7 +31,7 @@ impl Settings {
                 .accelerator
                 .split('+')
                 .any(|key| matches!(key, "Ctrl" | "Alt" | "Super"))
-            || Shortcut::parse(&self.accelerator, false).is_err()
+            || Shortcut::parse(&self.accelerator, cfg!(target_os = "macos")).is_err()
         {
             return Err("Invalid assistant shortcut".into());
         }
