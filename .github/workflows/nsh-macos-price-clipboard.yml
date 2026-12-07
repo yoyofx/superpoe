@@ -1,0 +1,69 @@
+name: NSH macOS Price Clipboard
+
+on:
+  push:
+    paths:
+      - '.github/workflows/nsh-macos-price-clipboard.yml'
+      - 'native/nsh-preview/Cargo.*'
+      - 'native/nsh-preview/src/game_clipboard.rs'
+      - 'native/nsh-preview/src/headless_preview_test.rs'
+      - 'native/nsh-preview/src/main.rs'
+      - 'native/nsh-preview/src/market_macos.rs'
+      - 'native/nsh-preview/src/market_macos/game.rs'
+      - 'native/nsh-preview/src/market_macos/game_clipboard.rs'
+      - 'native/nsh-preview/src/market_macos/game_clipboard/**'
+      - 'native/nsh-preview/src/market_macos/price_hotkey.rs'
+      - 'native/nsh-preview/src/price_clipboard.rs'
+      - 'native/nsh-preview/src/price_clipboard/**'
+      - 'native/nsh-preview/ui/App.tsx'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Verify arm64 NSH game clipboard and price drafts
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+
+      - name: Verify Apple Silicon runner and set up Rust
+        run: |
+          test "$(uname -m)" = arm64
+          test "$(node -p 'process.arch')" = arm64
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+          echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+          clang="$(xcrun --sdk macosx --find clang)"
+          echo "LIBCLANG_PATH=$(dirname "$clang")/../lib" >> "$GITHUB_ENV"
+
+      - run: npm ci
+
+      - name: Verify game clipboard capture and native price drafts without AppKit windows
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+          SUPERPOE_NSH_GAME_CLIPBOARD_EVIDENCE: ${{ runner.temp }}/nsh-macos-price-clipboard-verification.json
+        run: |
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            -- --exact market_macos::game_clipboard::headless::captures_fresh_equipment_and_preserves_clipboard_boundaries_without_windows --nocapture
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            market_macos::price_hotkey:: -- --nocapture
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: superpoe-nsh-preview-macos-price-clipboard-verification
+          path: ${{ runner.temp }}/nsh-macos-price-clipboard-verification.json
+          if-no-files-found: error
