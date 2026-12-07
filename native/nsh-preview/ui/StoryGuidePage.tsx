@@ -1705,11 +1705,13 @@ export function StoryGuidePage(props: {
             disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2} onPress={startRouteOrder} />
           <Action label={t('Add side node…', '新增支线节点…', '新增支線節點…', '분기 노드 추가…')}
             disabled={locked() || confirming() || editing() || !map()} onPress={startSideNode} />
-          <Action label={t('Rename map…', '重命名地图…', '重新命名地圖…', '지도 이름 바꾸기…')}
-            disabled={locked() || confirming() || editing() || !map()} onPress={() => {
-              const current = map()
-              if (current) chooseMapToRename(current.id)
-            }} />
+        </If>
+        <Action label={t('Rename map…', '重命名地图…', '重新命名地圖…', '지도 이름 바꾸기…')}
+          disabled={locked() || confirming() || editing() || !map()} onPress={() => {
+            const current = map()
+            if (current) chooseMapToRename(current.id)
+          }} />
+        <If when={__SUPERPOE_NSH_WINDOWS__}>
           <Action label={t('Replace map image…', '替换地图图片…', '替換地圖圖片…', '지도 이미지 바꾸기…')}
             disabled={locked() || confirming() || editing() || !map()} onPress={startMapImageEdit} />
           <Action label={t('Add map…', '新增地图…', '新增地圖…', '지도 추가…')}

@@ -8,7 +8,6 @@ use super::image_edit::{
 use super::*;
 #[cfg(test)]
 use super::{
-    chapter_title_edit::{ChapterTitleEdit, edit_chapter_title},
     export::{check_export_destination, export_library},
     node_area_edit::edit_node_area_id,
     node_map_edit::edit_node_map,
@@ -17,6 +16,7 @@ use super::{
     position_edit::{PositionEdit, edit_position},
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
+    title_edit::{ChapterTitleEdit, MapTitleEdit, edit_chapter_title, edit_map_title},
 };
 #[cfg(test)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -196,61 +196,6 @@ fn edit_side_successor(text: String, edit: &SideSuccessorEdit) -> Result<Option<
     let raw = raw_chapter(&text, chapter_index)?;
     let replacement = successor_replacement(&text, raw.nodes[node_index], edit.next.as_deref())?;
     patch_story_text(text, vec![replacement]).map(Some)
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct MapTitleEdit {
-    revision: String,
-    chapter_id: String,
-    map_id: String,
-    title: String,
-}
-
-fn story_map_indices(
-    story: &StoryLibrary,
-    chapter_id: &str,
-    map_id: &str,
-) -> Result<(usize, usize), String> {
-    let chapter_index = story
-        .chapters
-        .iter()
-        .position(|chapter| chapter.id == chapter_id)
-        .ok_or("Story chapter not found")?;
-    let map_index = story.chapters[chapter_index]
-        .maps
-        .iter()
-        .position(|map| map.id == map_id)
-        .ok_or("Story map not found in this chapter")?;
-    Ok((chapter_index, map_index))
-}
-
-#[derive(Deserialize)]
-struct RawMap<'a> {
-    #[serde(borrow)]
-    title: &'a RawValue,
-    #[serde(borrow)]
-    image: &'a RawValue,
-}
-
-fn raw_map(text: &str, chapter_index: usize, map_index: usize) -> Result<RawMap<'_>, String> {
-    let raw = raw_chapter(text, chapter_index)?;
-    serde_json::from_str(raw.maps[map_index].get()).map_err(|error| error.to_string())
-}
-
-fn edit_map_title(text: String, edit: &MapTitleEdit) -> Result<Option<String>, String> {
-    if edit.title.trim().is_empty() {
-        return Err("The map title cannot be blank.".into());
-    }
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, map_index) = story_map_indices(&story, &edit.chapter_id, &edit.map_id)?;
-    if story.chapters[chapter_index].maps[map_index].title == edit.title {
-        return Ok(None);
-    }
-    drop(story);
-
-    let range = token_range(&text, raw_map(&text, chapter_index, map_index)?.title);
-    replace_story_string(text, range, &edit.title)
 }
 
 #[derive(Deserialize)]
@@ -648,19 +593,6 @@ pub fn register(
             &successor_writer,
             &edit.revision,
             |text| edit_side_successor(text, &edit),
-        )
-    });
-    let target = path.clone();
-    let fallback = bundled.clone();
-    let map_title_writer = writer.clone();
-    bind(host, "storyGuide.saveMapTitle", move |args| {
-        let edit: MapTitleEdit = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(
-            &target,
-            &fallback,
-            &map_title_writer,
-            &edit.revision,
-            |text| edit_map_title(text, &edit),
         )
     });
     let target = path.clone();

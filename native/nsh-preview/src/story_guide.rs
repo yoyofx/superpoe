@@ -15,7 +15,6 @@ use crate::{bind, library, required_string};
 mod area_test;
 #[cfg(test)]
 mod badge_test;
-mod chapter_title_edit;
 #[cfg(test)]
 mod chapter_title_test;
 #[cfg(test)]
@@ -49,6 +48,8 @@ mod import_test;
 #[cfg(any(target_os = "macos", test))]
 pub mod log;
 #[cfg(test)]
+mod map_title_test;
+#[cfg(test)]
 mod names_test;
 mod node_area_edit;
 mod node_map_edit;
@@ -75,6 +76,7 @@ mod step_list_edit;
 mod step_text_edit;
 #[cfg(test)]
 mod step_title_test;
+mod title_edit;
 #[cfg(test)]
 mod title_test;
 #[cfg(test)]
@@ -399,7 +401,6 @@ struct RawChapter<'a> {
     flow_order: &'a RawValue,
     #[serde(borrow)]
     nodes: Vec<&'a RawValue>,
-    #[cfg(windows)]
     #[serde(borrow)]
     maps: Vec<&'a RawValue>,
 }
@@ -419,6 +420,20 @@ fn raw_chapters(text: &str) -> Result<Vec<&RawValue>, String> {
 fn raw_chapter(text: &str, index: usize) -> Result<RawChapter<'_>, String> {
     let chapters = raw_chapters(text)?;
     serde_json::from_str(chapters[index].get()).map_err(|error| error.to_string())
+}
+
+#[derive(Deserialize)]
+struct RawMap<'a> {
+    #[serde(borrow)]
+    title: &'a RawValue,
+    #[cfg(windows)]
+    #[serde(borrow)]
+    image: &'a RawValue,
+}
+
+fn raw_map(text: &str, chapter_index: usize, map_index: usize) -> Result<RawMap<'_>, String> {
+    let raw = raw_chapter(text, chapter_index)?;
+    serde_json::from_str(raw.maps[map_index].get()).map_err(|error| error.to_string())
 }
 
 fn raw_story_steps(
@@ -599,6 +614,24 @@ fn revision(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))
 }
 
+fn story_map_indices(
+    story: &StoryLibrary,
+    chapter_id: &str,
+    map_id: &str,
+) -> Result<(usize, usize), String> {
+    let chapter_index = story
+        .chapters
+        .iter()
+        .position(|chapter| chapter.id == chapter_id)
+        .ok_or("Story chapter not found")?;
+    let map_index = story.chapters[chapter_index]
+        .maps
+        .iter()
+        .position(|map| map.id == map_id)
+        .ok_or("Story map not found in this chapter")?;
+    Ok((chapter_index, map_index))
+}
+
 fn story_node_indices(
     story: &StoryLibrary,
     chapter_id: &str,
@@ -740,6 +773,7 @@ pub const GUIDE_IMAGE_REPLACE_COMMAND: &str = "storyGuide.replaceGuideImage";
 pub const GUIDE_IMAGE_CAPTION_COMMAND: &str = "storyGuide.saveGuideImageCaption";
 pub const GUIDE_IMAGE_DELETE_COMMAND: &str = "storyGuide.deleteGuideImage";
 pub const CHAPTER_TITLE_COMMAND: &str = "storyGuide.saveChapterTitle";
+pub const MAP_TITLE_COMMAND: &str = "storyGuide.saveMapTitle";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {
@@ -817,7 +851,7 @@ fn register_library_commands(
         bundled.to_path_buf(),
         writer.clone(),
     );
-    chapter_title_edit::register(
+    title_edit::register(
         host,
         path.to_path_buf(),
         bundled.to_path_buf(),
