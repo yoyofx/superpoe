@@ -112,6 +112,7 @@ impl Probe {
                 MAP_ADD_COMMAND,
                 MAP_DELETE_COMMAND,
                 ROUTE_ORDER_COMMAND,
+                ROUTE_ADD_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)

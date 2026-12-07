@@ -1719,18 +1719,22 @@ export function StoryGuidePage(props: {
           disabled={locked() || confirming() || editing() || !chapter()} onPress={() => mapBrowserOpen.set(true)} />
         <Action label={t('Delete map…', '删除地图…', '刪除地圖…', '지도 삭제…')}
           disabled={locked() || confirming() || editing() || !deletableMap()} onPress={startMapDeletion} />
-        <If when={__SUPERPOE_NSH_WINDOWS__}>
-          <If when={node()}>
+        <If when={node()}>
+          <If when={__SUPERPOE_NSH_WINDOWS__}>
             <Action label={t('Copy as side node…', '复制为支线节点…', '複製為支線節點…', '분기 노드로 복사…')}
               disabled={locked() || confirming() || editing()} onPress={startSideNodeCopy} />
-            <If when={onMainRoute()} else={<>
-              <Action label={t('Add to main route…', '加入主线…', '加入主線…', '주 경로에 추가…')}
-                disabled={locked() || confirming() || editing()} onPress={() => startRouteMembership('add')} />
+          </If>
+          <If when={onMainRoute()} else={<>
+            <Action label={t('Add to main route…', '加入主线…', '加入主線…', '주 경로에 추가…')}
+              disabled={locked() || confirming() || editing()} onPress={() => startRouteMembership('add')} />
+            <If when={__SUPERPOE_NSH_WINDOWS__}>
               <Action label={t('Edit side successor…', '编辑支线后继…', '編輯支線後繼…', '분기 후속 노드 편집…')}
                 disabled={locked() || confirming() || editing()} onPress={startSuccessorEdit} />
               <Action label={t('Delete side node…', '删除支线节点…', '刪除支線節點…', '분기 노드 삭제…')}
                 disabled={locked() || confirming() || editing()} onPress={startNodeDeletion} />
-            </>}>
+            </If>
+          </>}>
+            <If when={__SUPERPOE_NSH_WINDOWS__}>
               <Action label={t('Remove from main route…', '移出主线…', '移出主線…', '주 경로에서 빼기…')}
                 disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2}
                 onPress={() => startRouteMembership('remove')} />

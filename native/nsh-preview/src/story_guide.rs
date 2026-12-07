@@ -68,6 +68,8 @@ mod position_test;
 mod read_test;
 #[cfg(test)]
 mod rewards_test;
+#[cfg(test)]
+mod route_add_test;
 mod route_edit;
 #[cfg(test)]
 mod route_order_test;
@@ -785,6 +787,7 @@ pub const MAP_IMAGE_COMMAND: &str = "storyGuide.saveMapImage";
 pub const MAP_ADD_COMMAND: &str = "storyGuide.addMap";
 pub const MAP_DELETE_COMMAND: &str = "storyGuide.deleteMap";
 pub const ROUTE_ORDER_COMMAND: &str = "storyGuide.saveRouteOrder";
+pub const ROUTE_ADD_COMMAND: &str = "storyGuide.addRouteNode";
 
 #[cfg(test)]
 pub fn register_readonly(host: &HostChannel, profile: &Path, resources: &Path) -> StoryLocation {

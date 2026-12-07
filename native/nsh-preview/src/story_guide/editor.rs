@@ -6,7 +6,9 @@ use super::image_edit::{
     delete_guide_image, delete_story_map, edit_guide_image_caption, edit_map_image,
     edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
-use super::route_edit::{patch_main_route, successor_replacement};
+use super::route_edit::{
+    RouteMembership, RouteNodeEdit, edit_route_membership, successor_replacement,
+};
 use super::*;
 #[cfg(test)]
 use super::{
@@ -27,58 +29,6 @@ use serde_json::value::{RawValue, to_raw_value};
 use std::collections::BTreeMap;
 #[cfg(test)]
 use std::fs::File;
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct RouteNodeEdit {
-    revision: String,
-    chapter_id: String,
-    node_id: String,
-}
-
-#[derive(Clone, Copy)]
-enum RouteMembership {
-    Add,
-    Remove,
-}
-
-fn edit_route_membership(
-    text: String,
-    edit: &RouteNodeEdit,
-    change: RouteMembership,
-) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let chapter_index = story
-        .chapters
-        .iter()
-        .position(|chapter| chapter.id == edit.chapter_id)
-        .ok_or("Story chapter not found")?;
-    let chapter = &story.chapters[chapter_index];
-    let mut order = chapter.flow_order.clone();
-    match change {
-        RouteMembership::Add => {
-            if order.contains(&edit.node_id) {
-                return Err("This node is already on the main route.".into());
-            }
-            if !chapter.nodes.iter().any(|node| node.id == edit.node_id) {
-                return Err("Choose an existing side node in this chapter.".into());
-            }
-            order.push(edit.node_id.clone());
-        }
-        RouteMembership::Remove => {
-            let index = order
-                .iter()
-                .position(|id| id == &edit.node_id)
-                .ok_or("Choose a node on this chapter's main route.")?;
-            if order.len() == 1 {
-                return Err("Keep at least one node on the main route.".into());
-            }
-            order.remove(index);
-        }
-    }
-    // The remaining main nodes are relinked; a demoted node keeps its previous successor as a side link.
-    patch_main_route(text, story, chapter_index, &order).map(Some)
-}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -385,21 +335,16 @@ pub fn register(
     let bundled = resources.join(BUNDLED_LIBRARY);
     let writer = Arc::new(Mutex::new(()));
     let location = register_library_commands(host, &path, &bundled, writer.clone(), dialog);
-    for (command, change) in [
-        ("storyGuide.addRouteNode", RouteMembership::Add),
-        ("storyGuide.removeRouteNode", RouteMembership::Remove),
-    ] {
-        let target = path.clone();
-        let fallback = bundled.clone();
-        let writer = writer.clone();
-        bind(host, command, move |args| {
-            let edit: RouteNodeEdit =
-                serde_json::from_value(args).map_err(|error| error.to_string())?;
-            persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-                edit_route_membership(text, &edit, change)
-            })
-        });
-    }
+    let target = path.clone();
+    let fallback = bundled.clone();
+    let remove_writer = writer.clone();
+    bind(host, "storyGuide.removeRouteNode", move |args| {
+        let edit: RouteNodeEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(&target, &fallback, &remove_writer, &edit.revision, |text| {
+            edit_route_membership(text, &edit, RouteMembership::Remove)
+        })
+    });
     let target = path.clone();
     let fallback = bundled.clone();
     let successor_writer = writer.clone();

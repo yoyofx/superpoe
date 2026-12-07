@@ -6,11 +6,25 @@ pub(super) fn register(
     fallback: PathBuf,
     writer: Arc<Mutex<()>>,
 ) {
+    let order_target = target.clone();
+    let order_fallback = fallback.clone();
+    let order_writer = writer.clone();
     bind(host, ROUTE_ORDER_COMMAND, move |args| {
         let edit: RouteOrderEdit =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &order_target,
+            &order_fallback,
+            &order_writer,
+            &edit.revision,
+            |text| edit_route_order(text, &edit),
+        )
+    });
+    bind(host, ROUTE_ADD_COMMAND, move |args| {
+        let edit: RouteNodeEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
         persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-            edit_route_order(text, &edit)
+            edit_route_membership(text, &edit, RouteMembership::Add)
         })
     });
 }
@@ -48,7 +62,7 @@ pub(super) fn edit_route_order(
     patch_main_route(text, story, chapter_index, &edit.ordered_ids).map(Some)
 }
 
-pub(super) fn patch_main_route(
+fn patch_main_route(
     text: String,
     story: StoryLibrary,
     chapter_index: usize,
@@ -96,4 +110,58 @@ pub(super) fn successor_replacement(
         token_range(text, raw.next),
         serde_json::to_string(&next).map_err(|error| error.to_string())?,
     ))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct RouteNodeEdit {
+    pub(super) revision: String,
+    pub(super) chapter_id: String,
+    pub(super) node_id: String,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum RouteMembership {
+    Add,
+    #[cfg(windows)]
+    Remove,
+}
+
+pub(super) fn edit_route_membership(
+    text: String,
+    edit: &RouteNodeEdit,
+    change: RouteMembership,
+) -> Result<Option<String>, String> {
+    let story = validated_revision(&text, &edit.revision)?;
+    let chapter_index = story
+        .chapters
+        .iter()
+        .position(|chapter| chapter.id == edit.chapter_id)
+        .ok_or("Story chapter not found")?;
+    let chapter = &story.chapters[chapter_index];
+    let mut order = chapter.flow_order.clone();
+    match change {
+        RouteMembership::Add => {
+            if order.contains(&edit.node_id) {
+                return Err("This node is already on the main route.".into());
+            }
+            if !chapter.nodes.iter().any(|node| node.id == edit.node_id) {
+                return Err("Choose an existing side node in this chapter.".into());
+            }
+            order.push(edit.node_id.clone());
+        }
+        #[cfg(windows)]
+        RouteMembership::Remove => {
+            let index = order
+                .iter()
+                .position(|id| id == &edit.node_id)
+                .ok_or("Choose a node on this chapter's main route.")?;
+            if order.len() == 1 {
+                return Err("Keep at least one node on the main route.".into());
+            }
+            order.remove(index);
+        }
+    }
+    // The remaining main nodes are relinked; a demoted node keeps its previous successor as a side link.
+    patch_main_route(text, story, chapter_index, &order).map(Some)
 }
