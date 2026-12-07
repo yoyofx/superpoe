@@ -59,7 +59,7 @@ impl Delegate {
             "({}) ? 'started' : ''",
             market_live::start_script(generation, &expression)
         );
-        self.evaluate_live(view, generation, &script, |delegate, view, reply| {
+        self.evaluate_live(view, generation, &script, move |delegate, view, reply| {
             if reply.as_deref() != Some("started") {
                 delegate.finish_live(view, generation, "connection-failed");
             }
@@ -121,7 +121,7 @@ impl Delegate {
             let script = format!(
                 "globalThis.superpoeLiveSession?.generation === {generation} ? JSON.stringify(globalThis.superpoeLiveSession.snapshot({receipt})) : ''"
             );
-            self.evaluate_live(view, generation, &script, |delegate, view, reply| {
+            self.evaluate_live(view, generation, &script, move |delegate, view, reply| {
                 let Some(value) = reply.and_then(|text| serde_json::from_str::<Value>(&text).ok())
                 else {
                     return delegate.finish_live(view, generation, "connection-failed");
