@@ -7,7 +7,7 @@ use super::image_edit::{
     edit_node_cover, edit_step_image, read_story_image, replace_guide_image,
 };
 use super::route_edit::{RouteNodeEdit, successor_replacement};
-use super::side_node_edit::{NewStoryNode, append_side_node, validate_new_side_node};
+use super::side_node_edit::NewStoryNode;
 use super::*;
 #[cfg(test)]
 use super::{
@@ -21,14 +21,15 @@ use super::{
         RouteMembership, RouteOrderEdit, SideSuccessorEdit, edit_route_membership,
         edit_route_order, edit_side_successor,
     },
-    side_node_edit::{SideNodeAddition, add_side_node},
+    side_node_edit::{SideNodeAddition, SideNodeCopy, add_side_node, copy_side_node},
     step_list_edit::{StepAddition, StepDeletion, add_story_step, delete_story_step},
     step_text_edit::{StepBodyEdit, StepTitleEdit, edit_step_body, edit_step_title},
     title_edit::{ChapterTitleEdit, MapTitleEdit, edit_chapter_title, edit_map_title},
 };
 #[cfg(test)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use serde_json::value::{RawValue, to_raw_value};
+use serde_json::value::RawValue;
+#[cfg(test)]
 use std::collections::BTreeMap;
 #[cfg(test)]
 use std::fs::File;
@@ -104,54 +105,6 @@ fn add_story_chapter(text: String, edit: &ChapterAddition) -> Result<(String, Ch
     let end = token_range(&text, last).end;
     let updated = patch_story_text(text, vec![(end..end, format!(",{value}"))])?;
     Ok((updated, added))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SideNodeCopy {
-    revision: String,
-    chapter_id: String,
-    source_id: String,
-    node_id: String,
-    title: String,
-    x: f64,
-    y: f64,
-}
-
-fn copy_side_node(text: String, edit: &SideNodeCopy) -> Result<Option<String>, String> {
-    let story = validated_revision(&text, &edit.revision)?;
-    let (chapter_index, source_index) =
-        story_node_indices(&story, &edit.chapter_id, &edit.source_id)?;
-    validate_new_side_node(
-        &story.chapters[chapter_index],
-        &edit.node_id,
-        &edit.title,
-        edit.x,
-        edit.y,
-    )?;
-    drop(story);
-
-    let chapter = raw_chapter(&text, chapter_index)?;
-    // Keep fields omitted from the catalog (images and extra metadata) in the copy.
-    let mut fields: BTreeMap<String, &RawValue> =
-        serde_json::from_str(chapter.nodes[source_index].get())
-            .map_err(|error| error.to_string())?;
-    let changed = [
-        ("id", to_raw_value(&edit.node_id)),
-        ("title", to_raw_value(&edit.title)),
-        ("x", to_raw_value(&edit.x)),
-        ("y", to_raw_value(&edit.y)),
-        ("next", to_raw_value(&())),
-    ];
-    fields.remove("areaId");
-    for (key, value) in &changed {
-        fields.insert(
-            (*key).into(),
-            value.as_deref().map_err(|error| error.to_string())?,
-        );
-    }
-    let value = serde_json::to_string(&fields).map_err(|error| error.to_string())?;
-    append_side_node(text, chapter_index, &value)
 }
 
 #[derive(Clone, Copy)]
@@ -288,14 +241,6 @@ pub fn register(
             )
         });
     }
-    let target = path.clone();
-    let fallback = bundled.clone();
-    bind(host, "storyGuide.copySideNode", move |args| {
-        let edit: SideNodeCopy = serde_json::from_value(args).map_err(|error| error.to_string())?;
-        persist_edit(&target, &fallback, &writer, &edit.revision, |text| {
-            copy_side_node(text, &edit)
-        })
-    });
     location
 }
 

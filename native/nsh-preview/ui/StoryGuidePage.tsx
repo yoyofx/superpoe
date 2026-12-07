@@ -1718,10 +1718,8 @@ export function StoryGuidePage(props: {
         <Action label={t('Delete map…', '删除地图…', '刪除地圖…', '지도 삭제…')}
           disabled={locked() || confirming() || editing() || !deletableMap()} onPress={startMapDeletion} />
         <If when={node()}>
-          <If when={__SUPERPOE_NSH_WINDOWS__}>
-            <Action label={t('Copy as side node…', '复制为支线节点…', '複製為支線節點…', '분기 노드로 복사…')}
-              disabled={locked() || confirming() || editing()} onPress={startSideNodeCopy} />
-          </If>
+          <Action label={t('Copy as side node…', '复制为支线节点…', '複製為支線節點…', '분기 노드로 복사…')}
+            disabled={locked() || confirming() || editing()} onPress={startSideNodeCopy} />
           <If when={onMainRoute()} else={<>
             <Action label={t('Add to main route…', '加入主线…', '加入主線…', '주 경로에 추가…')}
               disabled={locked() || confirming() || editing()} onPress={() => startRouteMembership('add')} />

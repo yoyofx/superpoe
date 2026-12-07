@@ -117,6 +117,7 @@ impl Probe {
                 ROUTE_REMOVE_COMMAND,
                 SIDE_SUCCESSOR_COMMAND,
                 SIDE_NODE_ADD_COMMAND,
+                SIDE_NODE_COPY_COMMAND,
                 "fixture.storyImportResult",
             ])
             .chain(log::COMMANDS)
