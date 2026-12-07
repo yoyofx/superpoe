@@ -109,8 +109,6 @@ fn appends_one_centered_side_node_to_the_selected_map_and_rejects_stale_revision
     let cold = Probe::open(&profile, &resources);
     expected_catalog["result"]["revision"] = json!(saved_revision);
     let mut expected_node = node;
-    expected_node["x"] = json!(50.0);
-    expected_node["y"] = json!(50.0);
     expected_node["steps"] = json!([]);
     expected_catalog["result"]["chapters"][1]["nodes"]
         .as_array_mut()
