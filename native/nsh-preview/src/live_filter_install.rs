@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::{self, File, OpenOptions},
     io::{self, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
@@ -25,7 +25,7 @@ struct Identity {
     file: u64,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Installation {
     id: String,
@@ -34,6 +34,8 @@ struct Installation {
     file: Identity,
     sha256: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    plan: Option<InstalledPlan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     source: Option<RefreshSource>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pending_refresh: Option<RefreshWrite>,
@@ -41,7 +43,48 @@ struct Installation {
     sounds: Vec<InstalledSound>,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+impl Installation {
+    fn plan_key(&self) -> Option<String> {
+        // Older priced records already carry the identity. Older static records have no scope.
+        if let Some(source) = &self.source {
+            return Some(source.key());
+        }
+        self.plan.as_ref().map(InstalledPlan::key)
+    }
+
+    fn apply_pending(&mut self) {
+        let pending = self.pending_refresh.take().expect("verified pending filter");
+        self.file = pending.file;
+        self.sha256 = pending.sha256;
+        if let Some(replacement) = pending.replacement {
+            (self.plan, self.source) = replacement.parts(pending.applied_at_ms);
+        } else if let (Some(source), Some(quoted_at)) = (&mut self.source, pending.quoted_at) {
+            source.quoted_at = quoted_at;
+            source.applied_at_ms = pending.applied_at_ms;
+        }
+    }
+
+    fn recover_regeneration(mut self) -> Self {
+        // If the filter was replaced but its record was not finalized, use the source
+        // paired with the verified replacement, including transitions to/from static.
+        if self.pending_refresh.as_ref().is_some_and(|pending| pending.replacement.is_some())
+            && open_owned(&self, false).is_ok_and(|(_, _, _, pending)| pending)
+        {
+            self.apply_pending();
+        }
+        self
+    }
+
+    fn verified_file_updated_at(&self) -> Option<i64> {
+        let (_folder, file, identity, _) = open_owned(self, false).ok()?;
+        let modified = file.metadata().ok()?.modified().ok()?;
+        check_current_file(&self.path, &file, identity).ok()?;
+        // Refreshed quote state can advance even when no file was written.
+        Some(chrono::DateTime::<chrono::Utc>::from(modified).timestamp_millis())
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct InstalledSound {
     relative: String,
@@ -95,7 +138,67 @@ enum FileAccess {
     Delete,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InstalledPlan {
+    pub library: PathBuf,
+    pub realm: String,
+    pub league: String,
+    pub plan_id: String,
+}
+
+impl InstalledPlan {
+    fn key(&self) -> String {
+        plan_key(&self.library, &self.realm, &self.league, &self.plan_id)
+    }
+
+    fn valid(&self) -> bool {
+        self.library.is_absolute() && matches!(self.realm.as_str(), "cn" | "global")
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum InstallSource {
+    Static(InstalledPlan),
+    Priced(RefreshSource),
+}
+
+impl InstallSource {
+    fn key(&self) -> String {
+        match self {
+            Self::Static(plan) => plan.key(),
+            Self::Priced(source) => source.key(),
+        }
+    }
+
+    fn parts(self, applied_at_ms: Option<i64>) -> (Option<InstalledPlan>, Option<RefreshSource>) {
+        match self {
+            Self::Static(plan) => (Some(plan), None),
+            Self::Priced(mut source) => {
+                source.applied_at_ms = applied_at_ms;
+                (None, Some(source))
+            }
+        }
+    }
+
+    fn valid(&self) -> bool {
+        match self {
+            Self::Static(plan) => plan.valid(),
+            Self::Priced(source) => source.valid(),
+        }
+    }
+}
+
+#[derive(PartialEq, Eq)]
+pub struct RegenerationInput {
+    pub source: InstallSource,
+    pub fingerprint: String,
+    pub quote_key: Option<String>,
+    pub revision: u64,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RefreshSource {
     pub library: PathBuf,
@@ -112,6 +215,18 @@ pub struct RefreshSource {
 }
 
 impl RefreshSource {
+    fn key(&self) -> String {
+        plan_key(&self.library, &self.realm, &self.league, &self.plan_id)
+    }
+
+    fn valid(&self) -> bool {
+        self.library.is_absolute()
+            && self.quote_library.as_ref().is_none_or(|path| path.is_absolute())
+            && matches!(self.realm.as_str(), "cn" | "global")
+            && is_hex(&self.fingerprint, 64)
+            && quote_time(&self.quoted_at).is_some()
+    }
+
     pub fn last_applied_ms(&self) -> i64 {
         self.applied_at_ms
             .max(quote_time(&self.quoted_at))
@@ -119,14 +234,27 @@ impl RefreshSource {
     }
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RefreshWrite {
     file: Identity,
     sha256: String,
-    quoted_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    quoted_at: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     applied_at_ms: Option<i64>,
+    // Present only during a manual regeneration. The replacement may change the refresh source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    replacement: Option<InstallSource>,
+}
+
+impl RefreshWrite {
+    fn valid_for(&self, entry: &Installation) -> bool {
+        is_hex(&self.sha256, 64) && match &self.replacement {
+            Some(source) => self.quoted_at.is_none() && source.valid() && entry.plan_key() == Some(source.key()),
+            None => entry.source.is_some() && self.quoted_at.as_deref().and_then(quote_time).is_some(),
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -159,10 +287,20 @@ enum RequestedAction {
         folder: Folder,
         path: PathBuf,
         text: String,
-        source: Option<RefreshSource>,
+        source: InstallSource,
         sounds: Vec<SelectedSound>,
     },
     Uninstall(Installation),
+    Regenerate {
+        record: Installation,
+        text: String,
+        input: RegenerationInput,
+    },
+}
+
+enum FilterUpdate<'a> {
+    Quote(&'a RefreshSource, &'a str),
+    Regenerate(InstallSource),
 }
 
 fn id() -> Result<String, String> {
@@ -173,6 +311,12 @@ fn id() -> Result<String, String> {
 
 pub fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
+}
+
+pub fn plan_key(library: &Path, realm: &str, league: &str, plan_id: &str) -> String {
+    let library: PathBuf = Path::new(&display(library)).components().collect();
+    let identity = json!([library.to_string_lossy(), realm, league, plan_id]);
+    digest(identity.to_string().as_bytes())
 }
 
 fn check_text(text: &str) -> Result<(), String> {
@@ -441,21 +585,9 @@ impl Installer {
                     || entry.sounds.iter().any(|sound| {
                         validate_sound_path(&sound.relative).is_err() || !is_hex(&sound.sha256, 64)
                     })
-                    || entry.source.as_ref().is_some_and(|source| {
-                        !source.library.is_absolute()
-                            || source
-                                .quote_library
-                                .as_ref()
-                                .is_some_and(|path| !path.is_absolute())
-                            || !matches!(source.realm.as_str(), "cn" | "global")
-                            || !is_hex(&source.fingerprint, 64)
-                            || quote_time(&source.quoted_at).is_none()
-                    })
-                    || entry.pending_refresh.as_ref().is_some_and(|pending| {
-                        entry.source.is_none()
-                            || !is_hex(&pending.sha256, 64)
-                            || quote_time(&pending.quoted_at).is_none()
-                    })
+                    || entry.plan.as_ref().is_some_and(|plan| !plan.valid())
+                    || entry.source.as_ref().is_some_and(|source| !source.valid())
+                    || entry.pending_refresh.as_ref().is_some_and(|pending| !pending.valid_for(entry))
             })
         {
             return Err("Invalid NSH filter installation records.".into());
@@ -485,10 +617,30 @@ impl Installer {
     }
 
     pub fn list(&self) -> Result<Value, String> {
-        let items: Vec<_> = self.read()?.installed.iter().map(|entry| {
-            json!({ "id": entry.id, "path": display(&entry.path), "name": entry.path.file_name(), "refreshRealm": entry.source.as_ref().map(|source| &source.realm) })
+        let items: Vec<_> = self.read()?.installed.into_iter().map(Installation::recover_regeneration).map(|entry| {
+            json!({
+                "id": entry.id, "path": display(&entry.path), "name": entry.path.file_name(), "planKey": entry.plan_key(),
+                "refreshRealm": entry.source.as_ref().map(|source| &source.realm),
+            })
         }).collect();
         Ok(json!(items))
+    }
+
+    pub fn file_updated_times(
+        &self,
+        keys: HashSet<String>,
+    ) -> Result<HashMap<String, Option<i64>>, String> {
+        let mut times: HashMap<_, _> = keys.into_iter().map(|key| (key, None)).collect();
+        if !times.is_empty() {
+            for entry in self.read()?.installed {
+                if let Some(key) = entry.plan_key()
+                    && let Some(time) = times.get_mut(&key)
+                {
+                    *time = (*time).max(entry.verified_file_updated_at());
+                }
+            }
+        }
+        Ok(times)
     }
 
     pub fn prepare_install(
@@ -496,7 +648,7 @@ impl Installer {
         folder: &Path,
         filename: &str,
         text: &str,
-        source: Option<RefreshSource>,
+        source: InstallSource,
         sounds: Vec<SelectedSound>,
     ) -> Result<Value, String> {
         check_text(text)?;
@@ -521,18 +673,34 @@ impl Installer {
         self.prepare(RequestedAction::Uninstall(record))
     }
 
+    pub fn prepare_regenerate(
+        &self,
+        id: &str,
+        text: &str,
+        input: RegenerationInput,
+    ) -> Result<Value, String> {
+        check_text(text)?;
+        let key = input.source.key();
+        let record = self.read()?.installed.into_iter()
+            .find(|entry| entry.id == id && entry.plan_key().as_deref() == Some(key.as_str()))
+            .ok_or("This installation does not belong to the selected filter plan.")?;
+        open_owned(&record, false)?;
+        self.prepare(RequestedAction::Regenerate { record, text: text.into(), input })
+    }
+
     fn prepare(&self, action: RequestedAction) -> Result<Value, String> {
         let id = id()?;
         let (path, kind) = match &action {
             RequestedAction::Install { path, .. } => (path, "install"),
             RequestedAction::Uninstall(entry) => (&entry.path, "uninstall"),
+            RequestedAction::Regenerate { record, .. } => (&record.path, "regenerate"),
         };
         let paths = match &action {
             RequestedAction::Install { sounds, .. } => sounds
                 .iter()
                 .map(|sound| sound.relative.as_str())
                 .collect::<Vec<_>>(),
-            RequestedAction::Uninstall(_) => Vec::new(),
+            RequestedAction::Uninstall(_) | RequestedAction::Regenerate { .. } => Vec::new(),
         };
         let response = json!({ "id": id, "path": display(path), "kind": kind, "sounds": paths });
         *self.pending.lock().map_err(|e| e.to_string())? = Some(Confirmation {
@@ -551,7 +719,7 @@ impl Installer {
         Ok(Value::Null)
     }
 
-    pub fn confirm(&self, id: &str) -> Result<Value, String> {
+    pub fn confirm(&self, id: &str, regeneration: Option<RegenerationInput>) -> Result<Value, String> {
         let approval = {
             let mut pending = self.pending.lock().map_err(|e| e.to_string())?;
             if !pending.as_ref().is_some_and(|entry| entry.id == id) {
@@ -581,6 +749,14 @@ impl Installer {
                 sounds,
             )?,
             RequestedAction::Uninstall(record) => self.uninstall(&mut records, record)?,
+            RequestedAction::Regenerate { record, text, input } => {
+                if regeneration.as_ref() != Some(&input) {
+                    return Err("The filter preview changed. Generate it again before updating.".into());
+                }
+                let index = records.installed.iter().position(|entry| entry == &record)
+                    .ok_or("The NSH installation record changed. Generate the preview again.")?;
+                self.replace_filter(&mut records, index, &text, FilterUpdate::Regenerate(input.source))?;
+            }
         }
         self.list()
     }
@@ -591,7 +767,7 @@ impl Installer {
         folder: &Folder,
         path: PathBuf,
         text: String,
-        mut source: Option<RefreshSource>,
+        source: InstallSource,
         id: String,
         sounds: Vec<SelectedSound>,
     ) -> Result<(), String> {
@@ -630,9 +806,7 @@ impl Installer {
         }
         let content = format!("{}{text}", marker(&id));
         let (temporary, file) = stage_file(folder, content.as_bytes())?;
-        if let Some(source) = &mut source {
-            source.applied_at_ms = Some(chrono::Utc::now().timestamp_millis());
-        }
+        let (plan, source) = source.parts(Some(chrono::Utc::now().timestamp_millis()));
         // Reserve ownership before exposing the game file. If interrupted, a missing record target can be uninstalled.
         records.installed.push(Installation {
             id,
@@ -640,6 +814,7 @@ impl Installer {
             directory: folder.identity,
             file,
             sha256: digest(content.as_bytes()),
+            plan,
             source,
             pending_refresh: None,
             sounds: staged.iter().map(|sound| sound.record.clone()).collect(),
@@ -727,6 +902,7 @@ impl Installer {
             .read()?
             .installed
             .into_iter()
+            .map(Installation::recover_regeneration)
             .filter_map(|entry| entry.source.map(|source| (entry.id, source)))
             .collect())
     }
@@ -736,19 +912,24 @@ impl Installer {
             .installed
             .into_iter()
             .find(|entry| entry.id == id)
+            .map(Installation::recover_regeneration)
             .and_then(|entry| entry.source)
             .ok_or_else(|| "This filter has no automatic refresh source.".into())
     }
 
-    pub fn refresh(&self, id: &str, text: &str, quoted_at: &str) -> Result<Value, String> {
+    pub fn refresh(&self, id: &str, text: &str, source: &RefreshSource, quoted_at: &str) -> Result<Value, String> {
         check_text(text)?;
         let _lock = self.lock_records()?;
         let mut records = self.read()?;
         let index = records
             .installed
             .iter()
-            .position(|entry| entry.id == id && entry.source.is_some())
+            .position(|entry| entry.id == id)
             .ok_or("This filter has no automatic refresh source.")?;
+        Ok(json!(self.replace_filter(&mut records, index, text, FilterUpdate::Quote(source, quoted_at))?))
+    }
+
+    fn replace_filter(&self, records: &mut Records, index: usize, text: &str, update: FilterUpdate<'_>) -> Result<bool, String> {
         let entry = &mut records.installed[index];
         let (folder, original, current, using_pending) = open_owned(entry, false)?;
         let name = entry
@@ -759,7 +940,7 @@ impl Installer {
         for relative in sound_paths(text, name)? {
             if !entry.sounds.iter().any(|sound| sound.relative == relative) {
                 return Err(format!(
-                    "Filter refresh needs an uninstalled sound: {relative}. Reinstall to add it."
+                    "Updating the filter needs an uninstalled sound: {relative}. Reinstall to add it."
                 ));
             }
         }
@@ -779,46 +960,53 @@ impl Installer {
                     })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let source = entry.source.as_mut().unwrap();
+        let had_pending = entry.pending_refresh.is_some();
         if using_pending {
-            let pending = entry.pending_refresh.as_ref().unwrap();
-            source.quoted_at.clone_from(&pending.quoted_at);
-            source.applied_at_ms = pending.applied_at_ms;
-            entry.file = pending.file;
-            entry.sha256.clone_from(&pending.sha256);
-        }
-        let timestamp = quote_time(quoted_at).ok_or("Invalid filter quote time.")?;
-        if quote_time(&source.quoted_at).is_none_or(|previous| timestamp <= previous) {
-            if entry.pending_refresh.take().is_some() {
-                self.save(&records)?;
-            }
-            return Ok(json!(false));
-        }
-        let content = format!("{}{text}", marker(id));
-        let sha256 = digest(content.as_bytes());
-        if sha256 == entry.sha256 {
-            source.quoted_at = quoted_at.into();
-            source.applied_at_ms = Some(chrono::Utc::now().timestamp_millis());
+            entry.apply_pending();
+        } else {
             entry.pending_refresh = None;
-            self.save(&records)?;
-            return Ok(json!(false));
+        }
+        let (quoted_at, replacement) = match update {
+            FilterUpdate::Quote(expected, quoted_at) => {
+                let source = entry.source.as_ref().ok_or("This filter has no automatic refresh source.")?;
+                if source.fingerprint != expected.fingerprint || source.key() != expected.key()
+                    || source.quote_library != expected.quote_library
+                {
+                    return Err("The installed filter source changed during refresh. It will be checked again.".into());
+                }
+                let timestamp = quote_time(quoted_at).ok_or("Invalid filter quote time.")?;
+                if quote_time(&source.quoted_at).is_none_or(|previous| timestamp <= previous) {
+                    if had_pending {
+                        self.save(records)?;
+                    }
+                    return Ok(false);
+                }
+                (Some(quoted_at.into()), None)
+            }
+            FilterUpdate::Regenerate(source) => (None, Some(source)),
+        };
+        let content = format!("{}{text}", marker(&entry.id));
+        let mut pending = RefreshWrite {
+            file: entry.file,
+            sha256: digest(content.as_bytes()),
+            quoted_at,
+            applied_at_ms: Some(chrono::Utc::now().timestamp_millis()),
+            replacement,
+        };
+        if pending.sha256 == entry.sha256 {
+            folder.check()?;
+            check_current_file(&entry.path, &original, current)?;
+            entry.pending_refresh = Some(pending);
+            entry.apply_pending();
+            self.save(records)?;
+            return Ok(false);
         }
         let path = entry.path.clone();
-        let mut temporary =
-            tempfile::NamedTempFile::new_in(&folder.path).map_err(|e| e.to_string())?;
-        temporary
-            .write_all(content.as_bytes())
-            .and_then(|_| temporary.as_file().sync_all())
-            .map_err(|e| e.to_string())?;
-        let (file, _) = identity(temporary.as_file()).map_err(|e| e.to_string())?;
+        let (temporary, file) = stage_file(&folder, content.as_bytes())?;
         // Keep both known identities across a crash between recording intent and replacing the file.
-        entry.pending_refresh = Some(RefreshWrite {
-            file,
-            sha256,
-            quoted_at: quoted_at.into(),
-            applied_at_ms: Some(chrono::Utc::now().timestamp_millis()),
-        });
-        self.save(&records)?;
+        pending.file = file;
+        entry.pending_refresh = Some(pending);
+        self.save(records)?;
         let replacement = (|| {
             folder.check()?;
             for (opened, sound) in sounds.iter().zip(&records.installed[index].sounds) {
@@ -833,7 +1021,7 @@ impl Installer {
         })();
         if let Err(error) = replacement {
             records.installed[index].pending_refresh = None;
-            if let Err(rollback) = self.save(&records) {
+            if let Err(rollback) = self.save(records) {
                 log::warn!("Could not clear failed NSH filter refresh record: {rollback}");
             }
             return Err(error);
@@ -842,18 +1030,12 @@ impl Installer {
         if identity(&installed).map_err(|error| error.to_string())? != (file, 1) {
             return Err("The refreshed file could not be verified at the confirmed path.".into());
         }
-        let entry = &mut records.installed[index];
-        let pending = entry.pending_refresh.take().unwrap();
-        entry.file = pending.file;
-        entry.sha256 = pending.sha256;
-        let source = entry.source.as_mut().unwrap();
-        source.quoted_at = pending.quoted_at;
-        source.applied_at_ms = pending.applied_at_ms;
-        if let Err(error) = self.save(&records) {
+        records.installed[index].apply_pending();
+        if let Err(error) = self.save(records) {
             // The durable pending entry can still verify the new file on the next scan or uninstall.
             log::warn!("Could not finalize NSH filter refresh record: {error}");
         }
-        Ok(json!(true))
+        Ok(true)
     }
 }
 
@@ -1203,7 +1385,7 @@ mod sound_refresh_tests {
                 &game,
                 "plan.filter",
                 original,
-                Some(RefreshSource {
+                InstallSource::Priced(RefreshSource {
                     library: fixture.path().join("plans.json"),
                     quote_library: None,
                     realm: "global".into(),
@@ -1220,7 +1402,7 @@ mod sound_refresh_tests {
             )
             .unwrap();
         let id = confirmation["id"].as_str().unwrap();
-        installer.confirm(id).unwrap();
+        installer.confirm(id, None).unwrap();
         let record = fs::read(installer.records_path()).unwrap();
         fs::write(game.join("foreign.ogg"), b"unmanaged audio").unwrap();
 
@@ -1228,6 +1410,7 @@ mod sound_refresh_tests {
             .refresh(
                 id,
                 "Show\n    CustomAlertSoundOptional \"foreign.ogg\"\n",
+                &installer.refresh_source(id).unwrap(),
                 "2026-01-01T00:01:00Z",
             )
             .unwrap_err();
@@ -1242,5 +1425,80 @@ mod sound_refresh_tests {
             b"unmanaged audio"
         );
         assert_eq!(fs::read(installer.records_path()).unwrap(), record);
+    }
+}
+
+#[cfg(test)]
+mod regeneration_tests {
+    use super::*;
+
+    #[test]
+    fn interrupted_regeneration_recovers_the_source_that_matches_the_installed_file() {
+        let fixture = tempfile::tempdir().unwrap();
+        let game = fixture.path().join("game");
+        fs::create_dir(&game).unwrap();
+        let profile = fixture.path().join("profile");
+        let installer = Installer::new(profile.clone());
+        let plan = InstalledPlan {
+            library: fixture.path().join("plans.json"),
+            realm: "global".into(),
+            league: "Fixture".into(),
+            plan_id: "default".into(),
+        };
+        let filename = "plan.filter";
+        let confirmation = installer
+            .prepare_install(&game, filename, "Show\n", InstallSource::Static(plan.clone()), vec![])
+            .unwrap();
+        let id = confirmation["id"].as_str().unwrap();
+        installer.confirm(id, None).unwrap();
+
+        let source = RefreshSource {
+            library: plan.library.clone(),
+            quote_library: None,
+            realm: plan.realm.clone(),
+            league: plan.league.clone(),
+            plan_id: plan.plan_id.clone(),
+            fingerprint: digest(b"priced plan"),
+            quoted_at: "2026-01-01T00:00:00Z".into(),
+            applied_at_ms: None,
+        };
+        let mut records = installer.read().unwrap();
+        let record = &mut records.installed[0];
+        let path = record.path.clone();
+        let (folder, old, identity, _) = open_owned(record, false).unwrap();
+        let text = "Hide\n";
+        let bytes = format!("{}{text}", marker(id));
+        let (temporary, file) = stage_file(&folder, bytes.as_bytes()).unwrap();
+        record.pending_refresh = Some(RefreshWrite {
+            file,
+            sha256: digest(bytes.as_bytes()),
+            quoted_at: None,
+            applied_at_ms: Some(42),
+            replacement: Some(InstallSource::Priced(source.clone())),
+        });
+        installer.save(&records).unwrap();
+        assert!(installer.refresh_candidates().unwrap().is_empty());
+
+        // Interruption after publishing the new file, before finalizing the record.
+        replace_verified(temporary, &path, &old, identity).unwrap();
+        let reopened = Installer::new(profile);
+        assert_eq!(reopened.list().unwrap()[0]["refreshRealm"], "global");
+        let recovered = reopened.refresh_source(id).unwrap();
+        assert_eq!(recovered.fingerprint, source.fingerprint);
+        assert_eq!(recovered.applied_at_ms, Some(42));
+
+        let input = || RegenerationInput {
+            source: InstallSource::Static(plan.clone()),
+            fingerprint: digest(b"static plan"),
+            quote_key: None,
+            revision: 1,
+        };
+        let before = fs::metadata(&path).unwrap().modified().unwrap();
+        let confirmation = reopened.prepare_regenerate(id, text, input()).unwrap();
+        reopened.confirm(confirmation["id"].as_str().unwrap(), Some(input())).unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
+        assert_eq!(open_owned(&reopened.read().unwrap().installed[0], false).unwrap().2.file, file.file);
+        assert!(reopened.refresh_candidates().unwrap().is_empty());
+        assert!(reopened.read().unwrap().installed[0].pending_refresh.is_none());
     }
 }

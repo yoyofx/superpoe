@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Eye, FilePen, Layers, ListX, PackageOpen, PackageSearch, Plus, RefreshCw, Save, Search, Sparkles } from 'lucide-react'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
+import { filterRuleCommandKeywords, searchFilterCommands } from './commandSearch'
 import { Kbd } from './ui'
 
 interface Command { id: string; label: string; group: string; icon: typeof Save; keywords?: string; run: () => void }
@@ -42,17 +43,15 @@ export function CommandPalette() {
         base.push({ id: 'pick', label: l('Pick items for current rule', '为当前规则选择物品', '為目前規則選擇物品'), group: l('Rules', '规则', '規則'), icon: PackageSearch, run: () => store.setPicker({ kind: 'rule-items', ruleId: store.activeRuleId! }) })
       }
       for (const rule of store.draft?.rules ?? []) {
-        base.push({ id: `goto-${rule.id}`, label: `${l('Jump to rule', '跳转到规则', '跳至規則')}：${rule.name}`, keywords: `${rule.enabled ? '启用' : '停用'} ${rule.hidden ? '隐藏' : '显示'}`, group: l('Jump to rule', '跳转到规则', '跳至規則'), icon: Sparkles, run: () => { useLiveFilterStore.setState({ activeRuleId: rule.id }) } })
+        base.push({ id: `goto-${rule.id}`, label: `${l('Jump to rule', '跳转到规则', '跳至規則')}：${rule.name}`, keywords: filterRuleCommandKeywords(rule), group: l('Jump to rule', '跳转到规则', '跳至規則'), icon: Sparkles, run: () => { useLiveFilterStore.setState({ activeRuleId: rule.id }) } })
       }
     }
     return base
   })()
 
   if (!open) return null
-  const needle = query.trim().toLocaleLowerCase()
   const groups = new Map<string, Command[]>()
-  for (const command of commands) {
-    if (needle && !`${command.label} ${command.keywords ?? ''}`.toLocaleLowerCase().includes(needle)) continue
+  for (const command of searchFilterCommands(commands, query)) {
     const list = groups.get(command.group)
     if (list) list.push(command)
     else groups.set(command.group, [command])

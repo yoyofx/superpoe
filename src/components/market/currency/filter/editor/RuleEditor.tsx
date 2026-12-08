@@ -1,10 +1,12 @@
 import { useId, useMemo } from 'react'
 import { Info, PackageSearch, Trash2 } from 'lucide-react'
-import { filterPlanPriceInExalted, filterPlanRates } from '@/engine/filterPlanConfig'
+import { filterPlanRates } from '@/engine/filterPlanConfig'
 import type { FilterPlanItem, FilterPlanRule, FilterPriceBound } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
 import { Button, Chip, IconButton, Select, Switch, TextInput } from '../shared/ui'
+import { ruleMatchConditions } from '../shared/ruleMatchConditions'
+import { formatAnnulmentInExalted, isFilterPriceRangeInverted, type FilterPriceRates } from '../shared/priceRange'
 import { EffectSection } from './EffectSection'
 
 const CHIPS_LIMIT = 8
@@ -18,9 +20,9 @@ function itemLabelOf(catalog: FilterPlanItem[], id: string) {
   return item ? `${item.localName || item.name}${item.gemLevel !== undefined ? ` · Lv.${item.gemLevel}` : ''}` : id
 }
 
-function PriceBoundEditor({ label, point, rates, onChange }: { label: string; point?: FilterPriceBound; rates: Partial<Record<FilterPriceBound['unit'], number>>; onChange: (point?: FilterPriceBound) => void }) {
+function PriceBoundEditor({ label, point, rates, onChange }: { label: string; point?: FilterPriceBound; rates: FilterPriceRates; onChange: (point?: FilterPriceBound) => void }) {
   const l = useFilterLabel()
-  const converted = point?.unit === 'annulment' && point.value !== 0 ? filterPlanPriceInExalted(point, rates) : undefined
+  const converted = formatAnnulmentInExalted(point, rates)
   return <div className="fl-price-bound">
     <span className="fl-price-bound-label">{label}</span>
     <div className="fl-price-bound-row">
@@ -31,7 +33,7 @@ function PriceBoundEditor({ label, point, rates, onChange }: { label: string; po
         onValueChange={(unit) => onChange({ value: point?.value ?? 0, unit: unit as FilterPriceBound['unit'] })} />
     </div>
     {converted !== undefined && <span className="fl-price-bound-convert" title={l('Converted at the current market rate', '按当前行情折算', '按目前行情折算')}>
-      ≈ {converted >= 100 ? converted.toFixed(0) : converted.toFixed(2)} {l('exalted', '崇高石', '崇高石')}
+      ≈ {converted} {l('exalted', '崇高石', '崇高石')}
     </span>}
   </div>
 }
@@ -133,17 +135,8 @@ export function RuleEditor({ rule, index }: { rule: FilterPlanRule; index: numbe
   const snapshot = useLiveFilterStore((state) => state.scope?.snapshot)
   const rates = useMemo(() => filterPlanRates(snapshot), [snapshot])
   const conditionId = useId()
-  const hasItems = rule.items.ids.length > 0
-  const hasPrice = Boolean(rule.price.min || rule.price.max)
-  const itemOn = rule.items.enabled && hasItems
-  const priceOn = rule.price.enabled && hasPrice
-  const itemLocked = itemOn && !priceOn
-  const priceLocked = priceOn && !itemOn
-  const lowerExalted = rule.price.min ? filterPlanPriceInExalted(rule.price.min, rates) : undefined
-  const upperExalted = rule.price.max ? filterPlanPriceInExalted(rule.price.max, rates) : undefined
-  const sameUnit = Boolean(rule.price.min && rule.price.max && rule.price.min.unit === rule.price.max.unit && rule.price.min.value >= rule.price.max.value)
-  const crossUnit = lowerExalted !== undefined && upperExalted !== undefined ? lowerExalted >= upperExalted : undefined
-  const inverted = priceOn && (crossUnit ?? sameUnit)
+  const { hasItems, hasPrice, itemOn, priceOn, itemLocked, priceLocked } = ruleMatchConditions(rule)
+  const inverted = isFilterPriceRangeInverted(rule.price, rates)
   const onChange = (patch: Partial<FilterPlanRule>) => store.updateRule(rule.id, patch)
 
   return <div className="fl-rule-editor">

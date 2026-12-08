@@ -1340,7 +1340,7 @@ console.log(Buffer.byteLength(xml))
             $newQuote = & node --import tsx native/nsh-preview/smoke-live-filter.ts refresh-first $tmp
             if ($LASTEXITCODE -ne 0) { throw 'Could not write the newer quote fixture' }
             Press 'Manage installed filters'
-            Expect-Text 'Refresh skipped: The installed filter plan or base changed. Reinstall to use the new version.'
+            Expect-Text 'Refresh skipped: The installed filter plan or base changed. Regenerate it from the plan library.'
             Assert-LiveFilterTestFingerprints $protectedBefore
             Close-FilterWindow
 
@@ -1350,9 +1350,11 @@ console.log(Buffer.byteLength(xml))
             Press 'Live filter'
             Press $label
             Press 'Generate filter preview'
-            Expect-Text ('Updated price rule ' + [char]0xb7 + ' 1')
             Expect-Text '    SetFontSize 36'
-            Expect-Text $newQuote
+            Press 'Rules & safety'
+            Expect-Text ('Updated price rule ' + [char]0xb7 + ' 1')
+            Press 'Template & market'
+            Expect-Text "Quote time: $newQuote"
             if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Updating an NSH plan created a WebView' }
             Close-FilterWindow
             Assert-LiveFilterTestFingerprints $protectedBefore
@@ -1800,8 +1802,9 @@ console.log(Buffer.byteLength(xml))
             Press $planLabel
             Expect-Text 'Saved in NSH.'
             Press 'Generate filter preview'
-            Expect-Text ('Imported alchemy rule ' + [char]0xb7 + ' 1')
             Expect-Text '    SetFontSize 42'
+            Press 'Rules & safety'
+            Expect-Text ('Imported alchemy rule ' + [char]0xb7 + ' 1')
             if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Native share import created a WebView' }
             Close-FilterWindow
 
@@ -2788,6 +2791,7 @@ console.log(Buffer.byteLength(xml))
                 Press ('Orb of Transmutation ' + [char]0xb7 + ' Currency:transmute')
                 Press 'Move rule up'
                 Press 'Generate filter preview'
+                Press 'Rules & safety'
                 Expect-Text ('Draft-priced gems ' + [char]0xb7 + ' 1')
                 Expect-Text ('Draft added rule ' + [char]0xb7 + ' 1')
                 Capture-FilterPreview 'edited'
@@ -2797,6 +2801,7 @@ console.log(Buffer.byteLength(xml))
                 [void](Wait-For 'old preview removed after editing' { !(Find-Name 'Copy filter preview') })
                 Press 'Discard rule draft'
                 Press 'Generate filter preview'
+                Press 'Rules & safety'
                 Expect-Text ('Priced currencies and gems ' + [char]0xb7 + ' 2')
                 Capture-FilterPreview 'discarded'
             } else {

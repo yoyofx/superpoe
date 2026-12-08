@@ -1,37 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Coins, Minus, SearchX, X } from 'lucide-react'
-import { FILTER_CATEGORY_ORDER } from '@/engine/liveFilter'
 import type { FilterPlan, FilterPlanItem } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore, type ItemPickerTarget } from '../store'
 import { Button, SearchInput } from './ui'
 import { ConfirmDialog } from './Dialog'
+import { buildFilterItemTree, ITEM_CATEGORY_LABELS, toggleFilterItems, type FilterItemNode } from './itemPickerCatalog'
 
 const itemName = (item: FilterPlanItem) => `${item.localName || item.name}${item.gemLevel !== undefined ? ` · Lv.${item.gemLevel}` : ''}`
-
-/** 分组名翻译：与交易站目录保持一致。子分组名直接使用目录数据里按语言对齐的 sep 标签。 */
-const CATEGORY_LABELS: Record<string, [string, string, string]> = {
-  Currency: ['Currency', '通货', '通貨'],
-  Fragments: ['Fragments', '碎片', '碎片'],
-  Verisium: ['Verisium', '维金', '維金'],
-  Runes: ['Runes', '符文', '符文'],
-  Expedition: ['Expedition', '探险', '探險'],
-  Vaal: ['Vaal', '瓦尔', '瓦爾'],
-  Delirium: ['Delirium', '梦魇', '夢魘'],
-  Breach: ['Breach', '裂隙', '裂隙'],
-  Ritual: ['Ritual', '祭坛', '祭壇'],
-  Abyss: ['Abyss', '深渊', '深淵'],
-  Essences: ['Essences', '精华', '精華'],
-  UncutGems: ['Uncut Gems', '未切割宝石', '未切割寶石'],
-}
-
-type CatalogNode = { key: string; name: string; items: FilterPlanItem[]; children: CatalogNode[] }
-
-function applyToggle(ids: string[], add: string[], checked: boolean): string[] {
-  const next = new Set(ids)
-  for (const id of add) { if (checked) next.add(id); else next.delete(id) }
-  return [...next]
-}
 
 export function ItemPickerDialog() {
   const picker = useLiveFilterStore((state) => state.picker)
@@ -56,30 +32,9 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
   const ids = picker.kind === 'excluded' ? draft.excluded : activeRule?.items.ids ?? []
   const selected = useMemo(() => new Set(ids), [ids])
 
-  const nodes = useMemo(() => {
-    const byCategory = new Map<string, FilterPlanItem[]>()
-    for (const item of catalog) {
-      if (!byCategory.has(item.category)) byCategory.set(item.category, [])
-      byCategory.get(item.category)!.push(item)
-    }
-    return [...FILTER_CATEGORY_ORDER, 'UncutGems'].filter((key) => byCategory.has(key)).map((key) => {
-      const entries = byCategory.get(key)!
-      const subgroups = [...new Set(entries.map((entry) => entry.subgroup).filter((name): name is string => Boolean(name)))]
-      return {
-        key,
-        name: key,
-        items: entries.filter((entry) => !entry.subgroup),
-        children: subgroups.map((subgroup) => ({
-          key: `${key}/${subgroup}`,
-          name: entries.find((entry) => entry.subgroup === subgroup && entry.localSubgroup)?.localSubgroup ?? subgroup,
-          items: entries.filter((entry) => entry.subgroup === subgroup),
-          children: [],
-        })),
-      }
-    })
-  }, [catalog])
+  const nodes = useMemo(() => buildFilterItemTree(catalog), [catalog])
   const nodeByKey = useMemo(() => {
-    const map = new Map<string, CatalogNode>()
+    const map = new Map<string, FilterItemNode>()
     for (const node of nodes) { map.set(node.key, node); for (const child of node.children) map.set(child.key, child) }
     return map
   }, [nodes])
@@ -94,13 +49,13 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
   }, [nodes])
 
   const current = path.length ? nodeByKey.get(path.join('/')) : undefined
-  const subtree = (node?: CatalogNode) => (node ? [node, ...node.children] : nodes).flatMap((entry) => entry.items.map((item) => item.id))
+  const subtree = (node?: FilterItemNode) => (node ? [node, ...node.children] : nodes).flatMap((entry) => entry.items.map((item) => item.id))
   const scopeIds = subtree(current)
   const scope = useMemo(() => new Set(scopeIds), [scopeIds])
   const chosenInScope = scopeIds.filter((id) => selected.has(id)).length
   const nodeCounts = useMemo(() => {
     const map = new Map<string, { total: number; chosen: number }>()
-    const nodeIds = (node: CatalogNode) => [node, ...node.children].flatMap((entry) => entry.items.map((item) => item.id))
+    const nodeIds = (node: FilterItemNode) => [node, ...node.children].flatMap((entry) => entry.items.map((item) => item.id))
     for (const node of nodes) {
       const all = nodeIds(node)
       map.set(node.key, { total: all.length, chosen: all.filter((id) => selected.has(id)).length })
@@ -124,7 +79,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
     : l('Select items the rule should match.', '选择这条规则要匹配的物品。', '選擇這條規則要符合的物品。')
 
   const categoryName = (key: string) => {
-    const entry = CATEGORY_LABELS[key]
+    const entry = ITEM_CATEGORY_LABELS[key]
     return entry ? l(entry[0], entry[1], entry[2]) : key
   }
   const itemMeta = (item: FilterPlanItem) => [categoryName(item.category), item.localSubgroup || item.subgroup].filter(Boolean).join(' · ')
@@ -135,11 +90,11 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
     else if (picker.kind === 'rule-items' && activeRule) updateRule(activeRule.id, { items: { ...activeRule.items, ids: next, enabled: next.length ? activeRule.items.enabled : false } })
   }
   const toggle = (item: FilterPlanItem) => {
-    setIds(applyToggle(ids, [item.id], !selected.has(item.id)))
+    setIds(toggleFilterItems(ids, [item.id], !selected.has(item.id)))
   }
-  const toggleNode = (node: CatalogNode, checked: boolean) => setIds(applyToggle(ids, [node, ...node.children].flatMap((entry) => entry.items.map((item) => item.id)), checked))
+  const toggleNode = (node: FilterItemNode, checked: boolean) => setIds(toggleFilterItems(ids, [node, ...node.children].flatMap((entry) => entry.items.map((item) => item.id)), checked))
 
-  const renderRow = (node: CatalogNode, depth: number) => {
+  const renderRow = (node: FilterItemNode, depth: number) => {
     const active = path.join('/') === node.key
     const stats = nodeCounts.get(node.key) ?? { total: 0, chosen: 0 }
     const open = node.children.length ? expanded.has(node.key) : false
@@ -198,8 +153,8 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
         {!selectedOnly && (
           <div className="fl-picker-batch">
             <span>{l(`Selected ${chosenInScope} / ${scopeIds.length}`, `已选 ${chosenInScope} / ${scopeIds.length}`, `已選 ${chosenInScope} / ${scopeIds.length}`)}</span>
-            <Button size="sm" variant="ghost" disabled={chosenInScope === scopeIds.length} onClick={() => setIds(applyToggle(ids, scopeIds, true))}>{l('Select all in category', '全选本类', '全選本類')}</Button>
-            <Button size="sm" variant="ghost" disabled={!chosenInScope} onClick={() => setIds(applyToggle(ids, scopeIds, false))}>{l('Deselect in category', '取消所选', '取消所選')}</Button>
+            <Button size="sm" variant="ghost" disabled={chosenInScope === scopeIds.length} onClick={() => setIds(toggleFilterItems(ids, scopeIds, true))}>{l('Select all in category', '全选本类', '全選本類')}</Button>
+            <Button size="sm" variant="ghost" disabled={!chosenInScope} onClick={() => setIds(toggleFilterItems(ids, scopeIds, false))}>{l('Deselect in category', '取消所选', '取消所選')}</Button>
           </div>
         )}
         <div className="fl-picker-list" role="list">

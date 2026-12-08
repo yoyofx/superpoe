@@ -4,6 +4,7 @@ import type { CurrencyMarketSnapshot } from '@/types/currencyMarket'
 import type { MarketRealm } from '@/types/market'
 
 export interface QuoteCandidate { id: string; realm: MarketRealm; league: string; lastQuote: number; lastApplied: number; revision: number }
+interface PlanQuoteSelection { index: number; revision: number; realm: MarketRealm; league: string }
 export interface FilterCurrencySnapshot extends CurrencyMarketSnapshot { gemQuotesUnavailable?: true }
 export class FilterRefreshInterrupted extends Error {}
 
@@ -24,10 +25,14 @@ function uniqueMatch<T>(list: unknown, league: string, valid: (entry: unknown) =
   return matches[0]
 }
 
-export async function fetchFilterQuote({ id, realm, league, revision }: QuoteCandidate): Promise<FilterCurrencySnapshot> {
+export async function fetchFilterQuote(target: QuoteCandidate | PlanQuoteSelection, active = () => true): Promise<FilterCurrencySnapshot> {
+  const { realm, league, revision } = target
+  const command = 'id' in target ? 'liveFilter.requestQuote' : 'liveFilter.requestPlanQuote'
+  const scope = 'id' in target ? { id: target.id, revision } : { index: target.index, realm, league, revision }
   async function read(route: string, selection?: string) {
-    const reply = await host.call<{ payload: unknown } | null>('liveFilter.requestQuote', { id, revision, route, selection }, { timeout: 0 })
-    if (!reply) throw new FilterRefreshInterrupted()
+    if (!active()) throw new FilterRefreshInterrupted()
+    const reply = await host.call<{ payload: unknown } | null>(command, { ...scope, route, selection }, { timeout: 0 })
+    if (!reply || !active()) throw new FilterRefreshInterrupted()
     return reply.payload
   }
   const fetchedAt = new Date().toISOString()
@@ -64,4 +69,10 @@ export async function fetchFilterQuote({ id, realm, league, revision }: QuoteCan
     }
   }
   return { ...snapshot, leagueId: league, gemQuotesUnavailable: true }
+}
+
+export async function refreshPlanFilterQuote(scope: PlanQuoteSelection, active: () => boolean) {
+  const quote = await fetchFilterQuote(scope, active)
+  if (!active()) throw new FilterRefreshInterrupted()
+  await host.call('liveFilter.savePlanQuote', { ...scope, quote })
 }

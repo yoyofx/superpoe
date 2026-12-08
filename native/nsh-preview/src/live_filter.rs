@@ -1,7 +1,10 @@
 //! Electron filter plan reads, the NSH plan library, and native installation/refresh controls.
 use crate::{
     bind, library,
-    live_filter_install::{self, Installer, RefreshSource, SelectedSound, digest, quote_time},
+    live_filter_install::{
+        self, InstallSource, InstalledPlan, Installer, RefreshSource, RegenerationInput,
+        SelectedSound, digest, plan_key, quote_time,
+    },
     live_filter_quotes::{MAX_QUOTE_BYTES, Quotes},
     preferences::Language,
     required_string,
@@ -12,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     io::{self, Cursor, Read, Write},
     path::{Path, PathBuf},
@@ -22,7 +25,7 @@ use std::{
 #[path = "filter_sound_wav.rs"]
 mod filter_sound_wav;
 
-pub const COMMANDS: [&str; 25] = [
+pub const COMMANDS: [&str; 37] = [
     "liveFilter.library",
     "liveFilter.inputs",
     "liveFilter.pickBase",
@@ -48,14 +51,31 @@ pub const COMMANDS: [&str; 25] = [
     "liveFilter.saveDraft",
     "liveFilter.updateDraft",
     "liveFilter.deletePlan",
+    "liveFilter.readDirectory",
+    "liveFilter.chooseDirectory",
+    "liveFilter.resetDirectory",
+    "liveFilter.scanBaseFilters",
+    "liveFilter.readScannedBase",
+    "liveFilter.renamePlan",
+    "liveFilter.duplicatePlan",
+    "liveFilter.cachedQuote",
+    "liveFilter.requestPlanQuote",
+    "liveFilter.savePlanQuote",
+    "liveFilter.planFileUpdatedTimes",
+    "liveFilter.prepareRegenerate",
 ];
 include!(concat!(env!("OUT_DIR"), "/filter-sounds.rs"));
 const MAX_LIBRARY_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_ZIP_BYTES: usize = 16 * 1024 * 1024;
+const MAX_DIRECTORY_SETTINGS_BYTES: u64 = 128 * 1024;
 pub(crate) const MAX_BASE_BYTES: u64 = 8 * 1024 * 1024;
 const MINUTE_MS: i64 = 60_000;
+const FRESH_QUOTE_MS: i64 = 10 * MINUTE_MS;
 const MIN_QUOTE_PULL_MINUTES: u16 = 45;
+const QUOTE_REUSE_MS: i64 = MIN_QUOTE_PULL_MINUTES as i64 * MINUTE_MS;
 const MAX_REFRESH_MINUTES: u16 = 1440;
+const MAX_PLAN_NAME_UNITS: usize = 80;
+const PLAN_NAME_CONFLICT: &str = "A plan with this name already exists in this realm and league.";
 
 const fn default_interval() -> u16 {
     60
@@ -69,7 +89,9 @@ struct RefreshTiming {
 
 impl RefreshTiming {
     fn for_runtime(fixture: Option<u16>, scan_smoke: bool) -> Self {
-        if fixture.is_some() {
+        if fixture.is_some()
+            && !std::env::args().any(|arg| arg == "--live-filter-wall-clock-smoke")
+        {
             return Self {
                 scan_ms: if scan_smoke { 3200 } else { 500 },
                 minute_ms: 100,
@@ -86,7 +108,7 @@ impl RefreshTiming {
             };
         }
         Self {
-            scan_ms: MINUTE_MS as u64,
+            scan_ms: if scan_smoke { 3200 } else { MINUTE_MS as u64 },
             minute_ms: MINUTE_MS,
             retries_ms: [2 * MINUTE_MS, 5 * MINUTE_MS],
         }
@@ -192,6 +214,53 @@ impl RefreshSettings {
     }
 }
 
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DirectorySettings {
+    schema_version: u8,
+    folder: Option<PathBuf>,
+}
+
+impl DirectorySettings {
+    fn load(path: &Path) -> Result<Option<PathBuf>, String> {
+        if !path.try_exists().map_err(|error| error.to_string())? {
+            return Ok(None);
+        }
+        let settings: Self =
+            serde_json::from_str(&library::read_text(path, MAX_DIRECTORY_SETTINGS_BYTES)?)
+                .map_err(|_| "Invalid filter folder settings.")?;
+        if settings.schema_version != 1
+            || settings
+                .folder
+                .as_ref()
+                .is_some_and(|folder| !folder.is_absolute())
+        {
+            return Err("Invalid filter folder settings.".into());
+        }
+        Ok(settings.folder)
+    }
+
+    fn save(path: &Path, folder: Option<PathBuf>) -> Result<Value, String> {
+        if !Self::load(path).is_ok_and(|current| current == folder) {
+            let settings = Self {
+                schema_version: 1,
+                folder: folder.clone(),
+            };
+            let bytes = serde_json::to_vec(&settings).map_err(|error| error.to_string())?;
+            library::write_atomic(path, &bytes).map_err(|error| error.to_string())?;
+        }
+        serde_json::to_value(folder).map_err(|error| error.to_string())
+    }
+}
+
+fn filter_dialog(directory_settings: &Path) -> rfd::FileDialog {
+    let dialog = rfd::FileDialog::new();
+    match DirectorySettings::load(directory_settings) {
+        Ok(Some(folder)) if folder.is_dir() => dialog.set_directory(folder),
+        _ => dialog,
+    }
+}
+
 // Settings changes serialize with cache and filter commits. HTTP runs outside this lock.
 type RefreshState = Mutex<Result<RefreshSettings, String>>;
 
@@ -206,14 +275,14 @@ fn with_refresh_settings<T>(
         .map_err(|error| error.clone())?)
 }
 
-#[derive(Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 struct SavedBase {
     name: String,
     text: String,
 }
 
-#[derive(Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Plan {
     realm: String,
@@ -231,6 +300,51 @@ struct Plan {
     plan: Value,
 }
 
+impl Plan {
+    fn same_scope(&self, scope: &Self) -> bool {
+        self.realm == scope.realm && self.league_id == scope.league_id
+    }
+
+    fn has_name_in_scope(&self, scope: &Self, name_key: &str) -> bool {
+        self.same_scope(scope) && self.plan_name.to_lowercase() == name_key
+    }
+
+    fn copy_name<'a>(&self, plans: impl Iterator<Item = &'a Self>, language: Language) -> String {
+        let suffix = match language {
+            Language::English => " copy",
+            Language::SimplifiedChinese | Language::TraditionalChinese => " 副本",
+            Language::Korean => " 복사본",
+        };
+        let names: HashSet<_> = plans
+            .filter(|plan| plan.same_scope(self))
+            .map(|plan| plan.plan_name.to_lowercase())
+            .collect();
+        let mut number = 1;
+        loop {
+            let ending = if number == 1 {
+                suffix.to_owned()
+            } else {
+                format!("{suffix} ({number})")
+            };
+            let max_stem = MAX_PLAN_NAME_UNITS - ending.encode_utf16().count();
+            let mut units = 0;
+            let end = self
+                .plan_name
+                .char_indices()
+                .find_map(|(index, ch)| {
+                    units += ch.len_utf16();
+                    (units > max_stem).then_some(index)
+                })
+                .unwrap_or(self.plan_name.len());
+            let name = format!("{}{ending}", self.plan_name[..end].trim_end());
+            if !names.contains(&name.to_lowercase()) {
+                return name;
+            }
+            number += 1;
+        }
+    }
+}
+
 struct Library {
     source: PathBuf,
     imported_path: PathBuf,
@@ -240,25 +354,87 @@ struct Library {
 }
 
 impl Library {
+    fn plan_at(&self, index: usize) -> Option<(&Plan, bool)> {
+        if index < self.plans.len() {
+            self.plans.get(index).map(|plan| (plan, false))
+        } else {
+            self.imported
+                .get(index - self.plans.len())
+                .map(|plan| (plan, true))
+        }
+    }
+
     fn selected(&self, args: &Value) -> Result<(&Plan, bool), String> {
         let index = args["index"]
             .as_u64()
             .and_then(|index| usize::try_from(index).ok());
         index
-            .and_then(|index| {
-                if index < self.plans.len() {
-                    self.plans.get(index).map(|plan| (plan, false))
-                } else {
-                    self.imported
-                        .get(index - self.plans.len())
-                        .map(|plan| (plan, true))
-                }
-            })
+            .and_then(|index| self.plan_at(index))
             .filter(|(plan, _)| {
                 args["revision"].as_u64() == Some(self.revision)
                     && args["realm"].as_str() == Some(&plan.realm)
             })
             .ok_or_else(|| "The filter library selection changed; reopen the plan".into())
+    }
+
+    fn quote_plan(&self, args: &Value) -> Result<&Plan, String> {
+        let (plan, _) = self.selected(args)?;
+        if args["league"].as_str() != Some(&plan.league_id) {
+            return Err("The filter plan's league changed. Reopen the plan.".into());
+        }
+        Ok(plan)
+    }
+
+    fn path(&self, local: bool) -> &Path {
+        if local { &self.imported_path } else { &self.source }
+    }
+
+    fn install_source(&self, plan: &Plan, local: bool, priced: Option<(String, &str)>) -> InstallSource {
+        let library = self.path(local).to_owned();
+        let realm = plan.realm.clone();
+        let league = plan.league_id.clone();
+        let plan_id = plan.plan_id.clone();
+        if let Some((fingerprint, quoted_at)) = priced {
+            InstallSource::Priced(RefreshSource {
+                library, realm, league, plan_id, fingerprint, quoted_at: quoted_at.into(),
+                quote_library: local.then(|| self.source.clone()),
+                applied_at_ms: None,
+            })
+        } else {
+            InstallSource::Static(InstalledPlan { library, realm, league, plan_id })
+        }
+    }
+
+    fn regeneration_input(&self, quotes: &Quotes, args: &Value) -> Result<RegenerationInput, String> {
+        const STALE: &str = "The filter preview changed. Generate it again before updating.";
+        let (selected, local) = self.selected(args)?;
+        if args["league"].as_str() != Some(&selected.league_id) {
+            return Err(STALE.into());
+        }
+        let saved = read_saved_plan(self.path(local), local, &selected.realm, &selected.league_id, &selected.plan_id)?;
+        if saved != *selected {
+            return Err("The saved filter plan changed. Reload the filter plans and try again.".into());
+        }
+        let input = inputs(&saved, None, local);
+        let fingerprint = input["fingerprint"].as_str().unwrap();
+        if args["fingerprint"].as_str() != Some(fingerprint)
+            || (saved.plan["standalone"] != true && input["base"].is_null())
+        {
+            return Err(STALE.into());
+        }
+        let quoted_at = args["quotedAt"].as_str();
+        let quote_key = quoted_at.map(|time| {
+            let quote = fresh_preview_quote(quotes, &self.source, &saved.realm, &saved.league_id)
+                .filter(|quote| quote["fetchedAt"].as_str() == Some(time))
+                .ok_or(STALE)?;
+            Ok::<_, &str>(digest(quote.to_string().as_bytes()))
+        }).transpose()?;
+        Ok(RegenerationInput {
+            source: self.install_source(&saved, local, quoted_at.map(|time| (fingerprint.into(), time))),
+            fingerprint: fingerprint.into(),
+            quote_key,
+            revision: self.revision,
+        })
     }
 
     fn summary(&self, selected_index: Option<usize>) -> Value {
@@ -269,7 +445,8 @@ impl Library {
                     .or_else(|| plan.base_path.as_deref().map(base_name));
                 json!({
                     "index": index, "realm": plan.realm, "league": plan.league_id, "name": plan.plan_name,
-                    "baseName": base, "local": local,
+                    "key": plan_key(self.path(local), &plan.realm, &plan.league_id, &plan.plan_id),
+                    "baseName": base, "local": local, "standalone": plan.plan["standalone"] == true,
                 })
             }).collect();
         json!({ "revision": self.revision, "plans": plans, "selectedIndex": selected_index })
@@ -348,16 +525,60 @@ impl Library {
         self.commit_local_plans(stored, None, true)
     }
 
+    fn rename_plan(&mut self, args: &Value) -> Result<Value, String> {
+        let (source, local) = self.selected(args)?;
+        if !local {
+            return Err("Only NSH filter plans can be renamed.".into());
+        }
+        let name = required_string(args, "name", 320)?;
+        validate_plan_name(name)?;
+        let mut stored = read_imported_plans(&self.imported_path)?;
+        let offset = stored.checked_index(source)?;
+        if name == source.plan_name {
+            return self.commit_local_plans(stored, Some(offset), false);
+        }
+        let name_key = name.to_lowercase();
+        let conflicts = stored
+            .plans
+            .iter()
+            .enumerate()
+            .any(|(index, plan)| index != offset && plan.has_name_in_scope(source, &name_key))
+            || self
+                .plans
+                .iter()
+                .any(|plan| plan.has_name_in_scope(source, &name_key));
+        if conflicts {
+            return Err(PLAN_NAME_CONFLICT.into());
+        }
+        stored.plans[offset].plan_name = name.to_owned();
+        self.commit_local_plans(stored, Some(offset), true)
+    }
+
+    fn duplicate_plan(&mut self, args: &Value) -> Result<Value, String> {
+        let (source, local) = self.selected(args)?;
+        if !local {
+            return Err("Only NSH filter plans can be copied.".into());
+        }
+        let language = serde_json::from_value(args["language"].clone())
+            .map_err(|_| "Invalid filter plan language.")?;
+        let stored = read_imported_plans(&self.imported_path)?;
+        let offset = stored.checked_index(source)?;
+        let name = source.copy_name(stored.plans.iter().chain(&self.plans), language);
+        validate_plan_name(&name)?;
+        let candidate = Plan {
+            plan_name: name.clone(),
+            ..source.clone()
+        };
+        let library = self.append_local_plan(stored, candidate, offset)?;
+        Ok(json!({ "library": library, "name": name }))
+    }
+
     fn save_local_plan(&mut self, candidate: Plan) -> Result<Value, String> {
         validate_local_plan(&candidate)?;
-        let mut stored = read_imported_plans(&self.imported_path)?;
+        let stored = read_imported_plans(&self.imported_path)?;
         let name_key = candidate.plan_name.to_lowercase();
-        let same_name = |plan: &Plan| {
-            plan.realm == candidate.realm
-                && plan.league_id == candidate.league_id
-                && plan.plan_name.to_lowercase() == name_key
-        };
-        let (offset, changed) = if let Some(index) = stored.plans.iter().position(same_name) {
+        let same_name = |plan: &Plan| plan.has_name_in_scope(&candidate, &name_key);
+        if let Some(index) = stored.plans.iter().position(same_name) {
             let existing = &stored.plans[index];
             // A share code carries the rules but cannot replace the base of an existing plan.
             let different_base = candidate
@@ -365,38 +586,38 @@ impl Library {
                 .as_ref()
                 .is_some_and(|base| existing.saved_base.as_ref() != Some(base));
             if existing.plan != candidate.plan || different_base {
-                return Err(
-                    "A plan with this name already exists in this realm and league.".into(),
-                );
+                return Err(PLAN_NAME_CONFLICT.into());
             }
-            (index, false)
-        } else {
-            if self.plans.iter().any(same_name) {
-                return Err(
-                    "A plan with this name already exists in this realm and league.".into(),
-                );
-            }
-            let index = stored.plans.len();
-            let mut uuid = [0u8; 16];
-            getrandom::fill(&mut uuid).map_err(|error| error.to_string())?;
-            uuid[6] = (uuid[6] & 0x0f) | 0x40;
-            uuid[8] = (uuid[8] & 0x3f) | 0x80;
-            let hex: String = uuid.iter().map(|byte| format!("{byte:02x}")).collect();
-            let plan_id = format!(
-                "{}-{}-{}-{}-{}",
-                &hex[..8],
-                &hex[8..12],
-                &hex[12..16],
-                &hex[16..20],
-                &hex[20..]
-            );
-            stored.plans.push(Plan {
-                plan_id,
-                ..candidate
-            });
-            (index, true)
-        };
-        self.commit_local_plans(stored, Some(offset), changed)
+            return self.commit_local_plans(stored, Some(index), false);
+        }
+        if self.plans.iter().any(same_name) {
+            return Err(PLAN_NAME_CONFLICT.into());
+        }
+        let index = stored.plans.len();
+        self.append_local_plan(stored, candidate, index)
+    }
+
+    fn append_local_plan(
+        &mut self,
+        mut stored: ImportedPlans,
+        candidate: Plan,
+        selected_offset: usize,
+    ) -> Result<Value, String> {
+        let mut uuid = [0u8; 16];
+        getrandom::fill(&mut uuid).map_err(|error| error.to_string())?;
+        uuid[6] = (uuid[6] & 0x0f) | 0x40;
+        uuid[8] = (uuid[8] & 0x3f) | 0x80;
+        let hex: String = uuid.iter().map(|byte| format!("{byte:02x}")).collect();
+        let plan_id = format!(
+            "{}-{}-{}-{}-{}",
+            &hex[..8],
+            &hex[8..12],
+            &hex[12..16],
+            &hex[16..20],
+            &hex[20..]
+        );
+        stored.plans.push(Plan { plan_id, ..candidate });
+        self.commit_local_plans(stored, Some(selected_offset), true)
     }
 
     fn commit_local_plans(
@@ -450,6 +671,13 @@ impl ImportedPlans {
     }
 }
 
+fn validate_plan_name(name: &str) -> Result<(), String> {
+    if name.encode_utf16().count() > MAX_PLAN_NAME_UNITS {
+        return Err("The plan name exceeds 80 characters.".into());
+    }
+    live_filter_install::filename(name).map(|_| ())
+}
+
 fn validate_local_plan(plan: &Plan) -> Result<(), String> {
     if !matches!(plan.realm.as_str(), "cn" | "global")
         || plan.league_id.trim().is_empty()
@@ -459,10 +687,7 @@ fn validate_local_plan(plan: &Plan) -> Result<(), String> {
     {
         return Err("Enter a valid realm and league for the filter plan.".into());
     }
-    if plan.plan_name.encode_utf16().count() > 80 {
-        return Err("The plan name exceeds 80 characters.".into());
-    }
-    live_filter_install::filename(&plan.plan_name)?;
+    validate_plan_name(&plan.plan_name)?;
     if plan.base_path.is_some()
         || plan.plan.as_object().is_none_or(|plan| {
             plan.len() != 3
@@ -581,12 +806,13 @@ fn read_file(path: &Path, limit: u64) -> Result<String, String> {
     library::read_text(path, limit)
 }
 
+fn has_filter_extension(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("filter"))
+}
+
 fn read_base(path: &Path) -> Result<String, String> {
-    if !path.is_absolute()
-        || !path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("filter"))
-    {
+    if !path.is_absolute() || !has_filter_extension(path) {
         return Err("Select an absolute .filter file".into());
     }
     read_file(path, MAX_BASE_BYTES).map(|text| text.trim_start_matches('\u{feff}').to_owned())
@@ -597,6 +823,64 @@ fn base_name(path: &Path) -> String {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned()
+}
+
+fn saved_base_folder(settings: &Path) -> Result<Option<PathBuf>, String> {
+    let Some(folder) = DirectorySettings::load(settings)? else {
+        return Ok(None);
+    };
+    let unavailable =
+        "The preferred filter folder is unavailable. Update it in Filter folder settings.";
+    let folder = fs::canonicalize(folder).map_err(|_| unavailable)?;
+    if !folder.is_dir() {
+        return Err(unavailable.into());
+    }
+    Ok(Some(folder))
+}
+
+fn base_filter_entries(folder: &Path) -> Result<impl Iterator<Item = fs::DirEntry>, String> {
+    let entries = fs::read_dir(folder).map_err(|error| error.to_string())?;
+    Ok(entries.filter_map(Result::ok).filter(|entry| {
+        has_filter_extension(Path::new(&entry.file_name()))
+            && entry.file_type().is_ok_and(|file_type| file_type.is_file())
+    }))
+}
+
+fn scan_base_filters(settings: &Path) -> Result<Value, String> {
+    let Some(folder) = saved_base_folder(settings)? else {
+        return Ok(Value::Null);
+    };
+    let mut files: Vec<_> = base_filter_entries(&folder)?
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    files.sort_by_cached_key(|name| (name.to_lowercase(), name.clone()));
+    let folder = folder
+        .to_str()
+        .ok_or("Invalid preferred filter folder path.")?;
+    Ok(json!({"folder": folder, "files": files}))
+}
+
+fn read_scanned_base(settings: &Path, args: &Value) -> Result<Value, String> {
+    let expected = args["folder"]
+        .as_str()
+        .ok_or("Invalid scanned filter folder.")?;
+    let folder = saved_base_folder(settings)?;
+    let Some(folder) = folder.filter(|path| path.to_str() == Some(expected)) else {
+        return Err("The preferred filter folder changed. Scan it again.".into());
+    };
+    let name = args["name"].as_str().ok_or("Invalid filter filename.")?;
+    let changed = "The selected filter is no longer available. Scan the folder again.";
+    let entry = base_filter_entries(&folder)?
+        .find(|entry| entry.file_name() == name)
+        .ok_or(changed)?;
+    let path = entry.path();
+    let resolved = fs::canonicalize(&path).map_err(|_| changed)?;
+    if resolved.parent() != Some(folder.as_path())
+        || !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file())
+    {
+        return Err(changed.into());
+    }
+    Ok(json!({"name": name, "text": read_base(&resolved)?}))
 }
 
 fn audio_extension(path: &Path) -> Result<&'static str, String> {
@@ -803,22 +1087,27 @@ fn scoped_quote_time(quote: &Value, realm: &str, league: &str) -> Result<i64, &'
     quoted.ok_or(INVALID)
 }
 
-fn latest_quote(quotes: &Quotes, source: &RefreshSource) -> Result<(i64, Value), &'static str> {
+fn select_latest_quote(
+    quotes: &Quotes,
+    library: &Path,
+    realm: &str,
+    league: &str,
+    usable: impl Fn(i64, &Value) -> bool,
+) -> Result<(i64, Value), &'static str> {
     let mut failure = "No readable quote cache for the installed filter's realm and league.";
     let mut latest = None;
     for quote in [
-        read_quote(
-            source.quote_library.as_deref().unwrap_or(&source.library),
-            &source.realm,
-            &source.league,
-        ),
-        quotes.read(&source.realm, &source.league),
+        read_quote(library, realm, league),
+        quotes.read(realm, league),
     ]
     .into_iter()
     .flatten()
     {
-        match scoped_quote_time(&quote, &source.realm, &source.league) {
-            Ok(time) if latest.as_ref().is_none_or(|(previous, _)| time > *previous) => {
+        match scoped_quote_time(&quote, realm, league) {
+            Ok(time)
+                if usable(time, &quote)
+                    && latest.as_ref().is_none_or(|(previous, _)| time > *previous) =>
+            {
                 latest = Some((time, quote))
             }
             Ok(_) => {}
@@ -826,6 +1115,50 @@ fn latest_quote(quotes: &Quotes, source: &RefreshSource) -> Result<(i64, Value),
         }
     }
     latest.ok_or(failure)
+}
+
+fn latest_quote(quotes: &Quotes, source: &RefreshSource) -> Result<(i64, Value), &'static str> {
+    select_latest_quote(
+        quotes,
+        source.quote_library.as_deref().unwrap_or(&source.library),
+        &source.realm,
+        &source.league,
+        |_, _| true,
+    )
+}
+
+fn quote_is_fresh(time: i64, quote: &Value, now: i64) -> bool {
+    now - time < FRESH_QUOTE_MS
+        && matches!(quote["source"].as_str(), Some("poecurrency" | "poe2scout"))
+        && quote["expiresAt"]
+            .as_str()
+            .and_then(quote_time)
+            .is_some_and(|expires| now < expires)
+}
+
+fn fresh_preview_quote(
+    quotes: &Quotes,
+    library: &Path,
+    realm: &str,
+    league: &str,
+) -> Option<Value> {
+    let now = chrono::Utc::now().timestamp_millis();
+    select_latest_quote(quotes, library, realm, league, |time, quote| {
+        quote_is_fresh(time, quote, now)
+    })
+    .ok()
+    .map(|(_, quote)| quote)
+}
+
+fn read_saved_plan(path: &Path, local: bool, realm: &str, league: &str, plan_id: &str) -> Result<Plan, String> {
+    let plans = if local {
+        read_imported_plans(path)?.plans
+    } else {
+        decode_library(&read_file(path, MAX_LIBRARY_BYTES)?)?
+    };
+    plans.into_iter()
+        .find(|plan| plan.realm == realm && plan.league_id == league && plan.plan_id == plan_id)
+        .ok_or_else(|| "The installed filter plan is no longer in its source library.".into())
 }
 
 fn refresh_inputs(
@@ -843,28 +1176,16 @@ fn refresh_inputs(
     if Some(quoted) <= applied {
         return Ok(None);
     }
-    if now - quoted >= i64::from(MIN_QUOTE_PULL_MINUTES) * MINUTE_MS {
+    if now - quoted >= QUOTE_REUSE_MS {
         return Err("No recent quote for the installed filter's realm and league.".into());
     }
     let local = source.quote_library.is_some();
-    let plans = if local {
-        read_imported_plans(&source.library)?.plans
-    } else {
-        decode_library(&read_file(&source.library, MAX_LIBRARY_BYTES)?)?
-    };
-    let plan = plans
-        .iter()
-        .find(|plan| {
-            plan.realm == source.realm
-                && plan.league_id == source.league
-                && plan.plan_id == source.plan_id
-        })
-        .ok_or("The installed filter plan is no longer in its source library.")?;
+    let plan = read_saved_plan(&source.library, local, &source.realm, &source.league, &source.plan_id)?;
     let quote_key = digest(quote.to_string().as_bytes());
-    let input = inputs(plan, Some(quote), local);
+    let input = inputs(&plan, Some(quote), local);
     if input["fingerprint"].as_str() != Some(&source.fingerprint) {
         return Err(
-            "The installed filter plan or base changed. Reinstall to use the new version.".into(),
+            "The installed filter plan or base changed. Regenerate it from the plan library.".into(),
         );
     }
     Ok(Some(
@@ -895,6 +1216,41 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     });
     let installer = Arc::new(Installer::new(profile.to_owned()));
     let quotes = Arc::new(Quotes::new(profile, fixture));
+    let directory_settings = profile.join("live-filter-directory.v1.json");
+    let read_directory = directory_settings.clone();
+    bind(host, COMMANDS[25], move |_| {
+        serde_json::to_value(DirectorySettings::load(&read_directory)?)
+            .map_err(|error| error.to_string())
+    });
+    let choose_directory = directory_settings.clone();
+    let choose_dialog = dialog.clone();
+    bind(host, COMMANDS[26], move |_| {
+        let _guard = choose_dialog.lock().map_err(|error| error.to_string())?;
+        let Some(folder) = filter_dialog(&choose_directory)
+            .set_title("Choose the preferred filter folder")
+            .pick_folder()
+        else {
+            return Ok(Value::Null);
+        };
+        if !folder.is_absolute() || !folder.is_dir() {
+            return Err("The selected filter folder is unavailable.".into());
+        }
+        DirectorySettings::save(&choose_directory, Some(folder))
+    });
+    let reset_directory = directory_settings.clone();
+    let reset_dialog = dialog.clone();
+    bind(host, COMMANDS[27], move |_| {
+        let _guard = reset_dialog.lock().map_err(|error| error.to_string())?;
+        DirectorySettings::save(&reset_directory, None)
+    });
+    let scan_directory = directory_settings.clone();
+    bind(host, COMMANDS[28], move |_| {
+        scan_base_filters(&scan_directory)
+    });
+    let scanned_directory = directory_settings.clone();
+    bind(host, COMMANDS[29], move |args| {
+        read_scanned_base(&scanned_directory, &args)
+    });
     let refresh_path = profile.join("live-filter-refresh.v1.json");
     let refresh_settings = Arc::new(Mutex::new(RefreshSettings::load(&refresh_path)));
     let scan_smoke = cfg!(debug_assertions)
@@ -979,6 +1335,20 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             .map_err(|error| error.to_string())?
             .delete_plan(&args)
     });
+    let rename_state = state.clone();
+    bind(host, COMMANDS[30], move |args| {
+        rename_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .rename_plan(&args)
+    });
+    let duplicate_state = state.clone();
+    bind(host, COMMANDS[31], move |args| {
+        duplicate_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .duplicate_plan(&args)
+    });
     let export_state = state.clone();
     let save_dialog = dialog.clone();
     bind(host, COMMANDS[19], move |args| {
@@ -1046,19 +1416,83 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
         Ok(Value::Bool(true))
     });
     let input_state = state.clone();
+    let preview_quotes = quotes.clone();
     bind(host, COMMANDS[1], move |args| {
         let state = input_state.lock().map_err(|error| error.to_string())?;
         let (plan, local) = state.selected(&args)?;
         Ok(inputs(
             plan,
-            read_quote(&state.source, &plan.realm, &plan.league_id),
+            fresh_preview_quote(&preview_quotes, &state.source, &plan.realm, &plan.league_id),
             local,
         ))
     });
+    let cached_quote_state = state.clone();
+    let editor_quotes = quotes.clone();
+    bind(host, COMMANDS[32], move |args| {
+        let realm = required_string(&args, "realm", 6)?;
+        let league = required_string(&args, "league", 512)?;
+        if !matches!(realm, "cn" | "global") {
+            return Err("Invalid filter quote realm.".into());
+        }
+        let source = cached_quote_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .source
+            .clone();
+        Ok(fresh_preview_quote(&editor_quotes, &source, realm, league).unwrap_or(Value::Null))
+    });
+    let plan_request_state = state.clone();
+    let plan_request_quotes = quotes.clone();
+    bind(host, COMMANDS[33], move |args| {
+        let realm = plan_request_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .quote_plan(&args)?
+            .realm
+            .clone();
+        let route = args["route"]
+            .as_str()
+            .ok_or("Invalid filter quote route.")?;
+        let result = plan_request_quotes.request(&realm, route, args["selection"].as_str());
+        plan_request_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .quote_plan(&args)?;
+        Ok(json!({ "payload": result? }))
+    });
+    let plan_save_state = state.clone();
+    let plan_save_quotes = quotes.clone();
+    let plan_save_settings = refresh_settings.clone();
+    bind(host, COMMANDS[34], move |args| {
+        // Share the cache commit lock with the automatic refresher. A pause only controls scans.
+        let _commit = plan_save_settings
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let library = plan_save_state.lock().map_err(|error| error.to_string())?;
+        let plan = library.quote_plan(&args)?;
+        let quote = &args["quote"];
+        let time = scoped_quote_time(quote, &plan.realm, &plan.league_id)?;
+        let now = chrono::Utc::now().timestamp_millis();
+        if !quote_is_fresh(time, quote, now) {
+            return Err("No fresh quote for this filter plan's realm and league.".into());
+        }
+        let latest = select_latest_quote(
+            &plan_save_quotes,
+            &library.source,
+            &plan.realm,
+            &plan.league_id,
+            |quoted, candidate| quote_is_fresh(quoted, candidate, now),
+        );
+        if !latest.is_ok_and(|(current, _)| current >= time) {
+            plan_save_quotes.save(&plan.realm, &plan.league_id, quote)?;
+        }
+        Ok(Value::Null)
+    });
     let base_dialog = dialog.clone();
+    let base_directory = directory_settings.clone();
     bind(host, COMMANDS[2], move |_| {
         let _guard = base_dialog.lock().map_err(|error| error.to_string())?;
-        let Some(path) = rfd::FileDialog::new()
+        let Some(path) = filter_dialog(&base_directory)
             .add_filter("Path of Exile filter", &["filter"])
             .pick_file()
         else {
@@ -1086,14 +1520,51 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     });
     let list = installer.clone();
     bind(host, COMMANDS[4], move |_| list.list());
+    let details = installer.clone();
+    let detail_library = state.clone();
+    bind(host, COMMANDS[35], move |args| {
+        let keys = {
+            let library = detail_library.lock().map_err(|error| error.to_string())?;
+            let realm = required_string(&args, "realm", 6)?;
+            let indices = args["indices"].as_array().ok_or("Invalid filter plan indices.")?;
+            const STALE: &str = "The filter library selection changed; reopen the library.";
+            if args["revision"].as_u64() != Some(library.revision)
+                || indices.len() > library.plans.len() + library.imported.len()
+            {
+                return Err(STALE.into());
+            }
+            let mut keys = HashSet::with_capacity(indices.len());
+            for index in indices {
+                let (plan, local) = index.as_u64()
+                    .and_then(|index| usize::try_from(index).ok())
+                    .and_then(|index| library.plan_at(index))
+                    .filter(|(plan, _)| plan.realm == realm)
+                    .ok_or(STALE)?;
+                keys.insert(plan_key(library.path(local), &plan.realm, &plan.league_id, &plan.plan_id));
+            }
+            keys
+        };
+        Ok(json!(details.file_updated_times(keys)?))
+    });
     let commit_library = state.clone();
+    let regenerate_library = state.clone();
+    let confirm_library = state.clone();
+    let regenerate = installer.clone();
+    let regenerate_quotes = quotes.clone();
+    bind(host, COMMANDS[36], move |args| {
+        let id = required_string(&args, "id", 32)?;
+        let text = args["text"].as_str().ok_or("Invalid filter preview text.")?;
+        let library = regenerate_library.lock().map_err(|error| error.to_string())?;
+        let input = library.regeneration_input(&regenerate_quotes, &args)?;
+        regenerate.prepare_regenerate(id, text, input)
+    });
     let install = installer.clone();
     bind(host, COMMANDS[5], move |args| {
         let (filename, source) = {
             let library = state.lock().map_err(|e| e.to_string())?;
             let (plan, local) = library.selected(&args)?;
             let filename = live_filter_install::filename(&plan.plan_name)?;
-            let source = if let Some(quoted_at) = args["quotedAt"].as_str() {
+            let priced = if let Some(quoted_at) = args["quotedAt"].as_str() {
                 let fingerprint = inputs(plan, None, local)["fingerprint"]
                     .as_str()
                     .unwrap()
@@ -1105,31 +1576,18 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
                         "The filter preview changed. Generate it again before installing.".into(),
                     );
                 }
-                Some(RefreshSource {
-                    library: if local {
-                        library.imported_path.clone()
-                    } else {
-                        library.source.clone()
-                    },
-                    quote_library: local.then(|| library.source.clone()),
-                    realm: plan.realm.clone(),
-                    league: plan.league_id.clone(),
-                    plan_id: plan.plan_id.clone(),
-                    fingerprint,
-                    quoted_at: quoted_at.into(),
-                    applied_at_ms: None,
-                })
+                Some((fingerprint, quoted_at))
             } else {
                 None
             };
-            (filename, source)
+            (filename, library.install_source(plan, local, priced))
         };
         let text = args["text"]
             .as_str()
             .ok_or("Invalid filter preview text.")?;
         let paths = live_filter_install::sound_paths(text, &filename)?;
         let _guard = dialog.lock().map_err(|e| e.to_string())?;
-        let Some(folder) = rfd::FileDialog::new()
+        let Some(folder) = filter_dialog(&directory_settings)
             .set_title("Choose the game filter folder")
             .pick_folder()
         else {
@@ -1150,12 +1608,19 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
         )
     });
     let confirm = installer.clone();
+    let confirm_quotes = quotes.clone();
+    let confirm_settings = refresh_settings.clone();
     bind(host, COMMANDS[7], move |args| {
-        confirm.confirm(
-            args["id"]
-                .as_str()
-                .ok_or("Invalid filter confirmation ID.")?,
-        )
+        let id = args["id"].as_str().ok_or("Invalid filter confirmation ID.")?;
+        let regeneration = &args["regeneration"];
+        if regeneration.is_null() {
+            return confirm.confirm(id, None);
+        }
+        // Prevent an in-process quote or plan save between validating and replacing this copy.
+        let _settings = confirm_settings.lock().map_err(|error| error.to_string())?;
+        let library = confirm_library.lock().map_err(|error| error.to_string())?;
+        let input = library.regeneration_input(&confirm_quotes, regeneration)?;
+        confirm.confirm(id, Some(input))
     });
     let cancel = installer.clone();
     bind(host, COMMANDS[8], move |args| {
@@ -1175,7 +1640,7 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             .ok_or("Invalid filter refresh realm.")?;
         let (setting, interval_minutes) = with_refresh_settings(&scan_settings, |state| {
             let setting = *state.realm(realm)?;
-            if scan_smoke {
+            if scan_smoke && args["statusOnly"] != true {
                 eprintln!(
                     "filter-scan-smoke {realm} {} {}",
                     chrono::Utc::now().timestamp_millis(),
@@ -1186,18 +1651,22 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
         })?;
         let pull_interval = scan_timing.minimum_pull_ms(interval_minutes);
         let interval_ms = i64::from(interval_minutes) * scan_timing.minute_ms;
-        if setting.paused {
-            return Ok(
-                json!({"candidates": [], "pullInterval": pull_interval, "interval": interval_ms}),
-            );
+        let mut items = Vec::new();
+        if !setting.paused {
+            for (id, source) in candidates.refresh_candidates()? {
+                if source.realm != realm {
+                    continue;
+                }
+                let cached = latest_quote(&schedule_quotes, &source).ok().map(|(time, _)| time);
+                let applied = quote_time(&source.quoted_at);
+                items.push(json!({
+                    "id": id, "realm": source.realm, "league": source.league, "lastQuote": cached.max(applied),
+                    "lastApplied": source.last_applied_ms(), "revision": setting.revision,
+                    "cachedQuote": cached, "appliedQuote": applied,
+                }));
+            }
         }
-        let items: Vec<_> = candidates.refresh_candidates()?.into_iter().filter(|(_, source)| source.realm == realm).map(|(id, source)| {
-            let latest = latest_quote(&schedule_quotes, &source).ok().map(|(time, _)| time);
-            let last_quote = latest.max(quote_time(&source.quoted_at));
-            json!({"id": id, "realm": source.realm, "league": source.league, "lastQuote": last_quote,
-                "lastApplied": source.last_applied_ms(), "revision": setting.revision })
-        }).collect();
-        Ok(json!({"candidates": items, "pullInterval": pull_interval, "interval": interval_ms}))
+        Ok(json!({"candidates": items, "pullInterval": pull_interval, "interval": interval_ms, "quoteReuseMs": QUOTE_REUSE_MS}))
     });
     let read_refresh = installer.clone();
     let refresh_quotes = quotes.clone();
@@ -1254,6 +1723,7 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             commit.refresh(
                 id,
                 text,
+                &source,
                 current["input"]["quote"]["fetchedAt"].as_str().unwrap(),
             )
         })
@@ -1334,6 +1804,43 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scanned_bases_require_a_current_regular_child() {
+        let root = tempfile::tempdir().unwrap();
+        let settings = root.path().join("directory.json");
+        assert!(scan_base_filters(&settings).unwrap().is_null());
+
+        let game = root.path().join("game");
+        let alternate = root.path().join("alternate");
+        fs::create_dir_all(game.join("nested.filter")).unwrap();
+        fs::create_dir(&alternate).unwrap();
+        fs::write(game.join("B.FILTER"), "\u{feff}Show\r\n").unwrap();
+        fs::write(game.join("a.filter"), "Hide\n").unwrap();
+        fs::write(game.join("a.txt"), "Show\n").unwrap();
+        fs::write(game.join("nested.filter/inside.filter"), "Show\n").unwrap();
+        fs::write(root.path().join("outside.filter"), "Show\n").unwrap();
+        fs::write(alternate.join("B.FILTER"), "Hide\n").unwrap();
+        DirectorySettings::save(&settings, Some(game.clone())).unwrap();
+
+        let scan = scan_base_filters(&settings).unwrap();
+        assert_eq!(scan["files"], json!(["a.filter", "B.FILTER"]));
+        let choice = json!({"folder": scan["folder"], "name": "B.FILTER"});
+        assert_eq!(
+            read_scanned_base(&settings, &choice).unwrap(),
+            json!({"name": "B.FILTER", "text": "Show\r\n"})
+        );
+        for name in ["../outside.filter", "nested.filter/inside.filter", "a.txt"] {
+            let choice = json!({"folder": scan["folder"], "name": name});
+            assert!(read_scanned_base(&settings, &choice).is_err());
+        }
+
+        DirectorySettings::save(&settings, Some(alternate)).unwrap();
+        assert!(read_scanned_base(&settings, &choice).is_err());
+        DirectorySettings::save(&settings, Some(game.clone())).unwrap();
+        fs::remove_file(game.join("B.FILTER")).unwrap();
+        assert!(read_scanned_base(&settings, &choice).is_err());
+    }
 
     #[test]
     fn deleting_local_plans_rejects_a_stale_selection_and_can_leave_an_empty_library() {
@@ -1421,6 +1928,108 @@ mod tests {
         assert!(library.update_draft(request).is_err());
         assert_eq!(fs::read(&library.imported_path).unwrap(), changed_on_disk);
         assert!(!library.source.exists());
+    }
+
+    #[test]
+    fn renaming_a_local_plan_checks_selection_and_keeps_its_refresh_identity() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 1,
+            plans: Vec::new(),
+            imported: Vec::new(),
+        };
+        let saved = library
+            .save_draft(json!({
+                "revision": 1, "realm": "cn", "league": "Fixture", "name": "Original name",
+                "plan": {"standalone": false, "excluded": [], "rules": []},
+                "base": {"name": "base.filter", "text": "Show\n"},
+            }))
+            .unwrap();
+        let plan_id = library.imported[0].plan_id.clone();
+        let original_inputs = inputs(&library.imported[0], None, true);
+        let path = library.imported_path.clone();
+        let bytes = fs::read(&path).unwrap();
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        let mut request = json!({"index": 0, "realm": "cn", "revision": saved["revision"], "name": "Original name"});
+        let unchanged = library.rename_plan(&request).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), modified);
+
+        request["revision"] = unchanged["revision"].clone();
+        request["name"] = json!("Original Name");
+        request["realm"] = json!("global");
+        assert!(library.rename_plan(&request).is_err());
+        request["realm"] = json!("cn");
+        let renamed = library.rename_plan(&request).unwrap();
+        assert_eq!(renamed["selectedIndex"], 0);
+        assert!(library.rename_plan(&request).is_err());
+        let mut stored = read_imported_plans(&path).unwrap();
+        assert_eq!(stored.plans[0].plan_name, "Original Name");
+        assert_eq!(stored.plans[0].plan_id, plan_id);
+        assert_eq!(inputs(&stored.plans[0], None, true), original_inputs);
+
+        request["revision"] = renamed["revision"].clone();
+        request["name"] = json!("Another name");
+        stored.plans[0].plan["excluded"] = json!(["Currency:chaos"]);
+        let external_change = serde_json::to_vec(&stored).unwrap();
+        library::write_atomic(&path, &external_change).unwrap();
+        assert!(library.rename_plan(&request).is_err());
+        assert_eq!(fs::read(&path).unwrap(), external_change);
+        assert!(!library.source.exists());
+    }
+
+    #[test]
+    fn copying_a_saved_plan_checks_the_source_and_reserves_space_for_the_copy_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 1,
+            plans: Vec::new(),
+            imported: Vec::new(),
+        };
+        let name = "💎".repeat(40);
+        let saved = library
+            .import_share(ShareImport {
+                revision: 1,
+                realm: "cn".into(),
+                league: "Fixture".into(),
+                name: name.clone(),
+                plan: json!({"standalone": false, "excluded": ["Currency:chaos"], "rules": []}),
+            })
+            .unwrap();
+        let mut request = json!({"index": 0, "realm": "global", "revision": saved["revision"], "language": "en"});
+        assert!(library.duplicate_plan(&request).is_err());
+        request["realm"] = json!("cn");
+        let first = library.duplicate_plan(&request).unwrap();
+        assert!(library.duplicate_plan(&request).is_err());
+        assert_eq!(first["library"]["selectedIndex"], 0);
+        assert_eq!(first["name"], format!("{} copy", "💎".repeat(37)));
+
+        request["revision"] = first["library"]["revision"].clone();
+        let second = library.duplicate_plan(&request).unwrap();
+        assert_eq!(second["name"], format!("{} copy (2)", "💎".repeat(35)));
+        let mut stored = read_imported_plans(&library.imported_path).unwrap();
+        assert_eq!(stored.plans.len(), 3);
+        let original = &stored.plans[0];
+        assert_eq!(original.plan_name, name);
+        for copy in &stored.plans[1..] {
+            assert_ne!(copy.plan_id, original.plan_id);
+            assert_eq!(copy.realm, original.realm);
+            assert_eq!(copy.league_id, original.league_id);
+            assert_eq!(copy.plan, original.plan);
+            assert!(copy.saved_base.is_none());
+        }
+        assert_ne!(stored.plans[1].plan_id, stored.plans[2].plan_id);
+
+        request["revision"] = second["library"]["revision"].clone();
+        stored.plans[0].plan["excluded"] = json!(["Currency:wisdom"]);
+        let changed = serde_json::to_vec(&stored).unwrap();
+        library::write_atomic(&library.imported_path, &changed).unwrap();
+        assert!(library.duplicate_plan(&request).is_err());
+        assert_eq!(fs::read(&library.imported_path).unwrap(), changed);
     }
 
     #[test]
@@ -1638,5 +2247,37 @@ mod tests {
         assert_eq!(updated["input"]["quote"], quote);
         assert_eq!(updated["input"]["local"], true);
         assert!(!electron_library.exists());
+    }
+
+    #[test]
+    fn preview_prefers_a_newer_fresh_quote_and_keeps_the_external_fallback() {
+        let root = tempfile::tempdir().unwrap();
+        let electron = root.path().join("Electron");
+        let library = electron.join("live-filter/profiles.json");
+        let quotes = Quotes::new(&root.path().join("NSH"), None);
+        let now = chrono::Utc::now();
+        let external = json!({
+            "schemaVersion": 1, "realm": "global", "leagueId": "Fixture", "source": "poe2scout",
+            "items": [], "fetchedAt": (now - chrono::Duration::minutes(2)).to_rfc3339(),
+            "expiresAt": (now + chrono::Duration::minutes(8)).to_rfc3339(),
+        });
+        let path = electron
+            .join("currency-market")
+            .join(format!("global.{}.v1.json", digest(b"Fixture")));
+        library::write_atomic(&path, &serde_json::to_vec(&external).unwrap()).unwrap();
+        let mut local = external.clone();
+        local["fetchedAt"] = json!(now.to_rfc3339());
+        quotes.save("global", "Fixture", &local).unwrap();
+        assert_eq!(
+            fresh_preview_quote(&quotes, &library, "global", "Fixture"),
+            Some(local.clone())
+        );
+        local["expiresAt"] = json!((now - chrono::Duration::seconds(1)).to_rfc3339());
+        quotes.save("global", "Fixture", &local).unwrap();
+        assert_eq!(
+            fresh_preview_quote(&quotes, &library, "global", "Fixture"),
+            Some(external)
+        );
+        assert!(fresh_preview_quote(&quotes, &library, "cn", "Fixture").is_none());
     }
 }

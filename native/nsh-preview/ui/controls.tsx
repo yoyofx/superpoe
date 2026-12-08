@@ -34,17 +34,20 @@ export function Field(props: {
 
 export function EditField(props: {
   label: string; value: string; applyLabel: string; apply: (value: string) => void;
-  multiline?: boolean; disabled?: boolean;
+  multiline?: boolean; disabled?: boolean; validate?: (value: string) => string | undefined;
 }) {
   const draft = signal('')
   effect(() => draft.set(props.value))
-  const submit = () => { if (!props.disabled && draft() !== props.value) props.apply(draft()) }
+  const validation = () => draft() === props.value ? undefined : props.validate?.(draft())
+  const canApply = () => !props.disabled && draft() !== props.value && !validation()
+  const submit = () => { if (canApply()) props.apply(draft()) }
   return <View style={{ gap: 4 }}>
     <Caption value={props.label} />
     <View style={props.multiline ? { gap: 6 } : row}>
       <Field label={props.label} value={draft()} onChange={draft.set} onSubmit={props.multiline ? undefined : submit}
         multiline={props.multiline} disabled={props.disabled} />
-      <Action label={props.applyLabel} onPress={submit} disabled={props.disabled || draft() === props.value} />
+      <Action label={props.applyLabel} onPress={submit} disabled={!canApply()} />
     </View>
+    <If when={validation()}><Caption value={validation()!} color="#ffac98" /></If>
   </View>
 }

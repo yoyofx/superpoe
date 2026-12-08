@@ -9,6 +9,10 @@ export function isCurrencyMarketSnapshot(value: unknown, realm: MarketRealm): va
     && typeof snapshot.fetchedAt === 'string' && Array.isArray(snapshot.items)
 }
 
+export function currencyMarketSnapshotFreshUntil(snapshot: CurrencyMarketSnapshot): number {
+  return Math.min(Date.parse(snapshot.fetchedAt) + 10 * 60_000, Date.parse(snapshot.expiresAt))
+}
+
 export function isFreshCurrencyMarketSnapshot(snapshot: CurrencyMarketSnapshot, now = Date.now()): boolean {
-  return now - Date.parse(snapshot.fetchedAt) < 10 * 60_000 && now < Date.parse(snapshot.expiresAt)
+  return now < currencyMarketSnapshotFreshUntil(snapshot)
 }

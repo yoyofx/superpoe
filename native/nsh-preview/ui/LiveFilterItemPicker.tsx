@@ -1,0 +1,153 @@
+import { computed, List, Scroll, signal, Text, View, type JSX } from 'nsh'
+import { Checkbox } from 'nsh/base'
+import { buildFilterItemTree, ITEM_CATEGORY_LABELS, toggleFilterItems } from '@/components/market/currency/filter/shared/itemPickerCatalog'
+import type { FilterPlanItem } from '@/types/filterPlan'
+import { Action, Caption, Field, row } from './controls'
+import type { Translate } from './editors'
+
+interface ItemScope {
+  key: string
+  name: string
+  path: string
+  ids: string[]
+  parent?: string
+  hasChildren?: boolean
+}
+
+interface ItemChoice { id: string; label: string; search: string }
+
+export function LiveFilterItemPicker(props: {
+  ids: readonly string[]; catalog: FilterPlanItem[]; onChange: (ids: string[]) => void; t: Translate; locked: boolean;
+  children?: JSX.Element;
+}) {
+  const { t } = props
+  const search = signal('')
+  const selectedOnly = signal(false)
+  const activeKey = signal('')
+  const expanded = signal(new Set<string>())
+  const selected = computed(() => new Set(props.ids))
+  const allCategories = () => t('All categories', '全部分类', '所有分類', '모든 분류')
+
+  const scopes = computed(() => {
+    const result: ItemScope[] = [{ key: '', name: allCategories(), path: allCategories(), ids: props.catalog.map(item => item.id) }]
+    for (const category of buildFilterItemTree(props.catalog)) {
+      const labels = ITEM_CATEGORY_LABELS[category.key]
+      const name = labels ? t(...labels) : category.name
+      const ids = [category, ...category.children].flatMap(node => node.items.map(item => item.id))
+      result.push({ key: category.key, name, path: name, ids, hasChildren: category.children.length > 0 })
+      for (const child of category.children) {
+        result.push({ key: child.key, name: child.name, path: `${name} / ${child.name}`,
+          ids: child.items.map(item => item.id), parent: category.key })
+      }
+    }
+    return result
+  })
+  const visibleScopes = computed(() => scopes().filter(scope => !scope.parent || expanded().has(scope.parent)))
+  const active = computed(() => scopes().find(scope => scope.key === activeKey()) ?? scopes()[0])
+  const countSelected = (ids: readonly string[]) => ids.filter(id => selected().has(id)).length
+  const inCategory = computed(() => countSelected(active().ids))
+
+  const catalogChoices = computed(() => props.catalog.map(item => ({ id: item.id, label: item.localName || item.name,
+    search: `${item.id} ${item.name} ${item.localName ?? ''}`.toLocaleLowerCase() })))
+  const knownIds = computed(() => new Set(props.catalog.map(item => item.id)))
+  const items = computed(() => {
+    const term = search().trim().toLocaleLowerCase()
+    const onlySelected = selectedOnly()
+    const scopeIds = term || onlySelected || !active().key ? null : new Set(active().ids)
+    const unknown = props.ids.filter(id => !knownIds().has(id)).map(id => ({ id, label: id, search: id.toLocaleLowerCase() }))
+    return [...catalogChoices(), ...unknown].filter(item => (!scopeIds || scopeIds.has(item.id))
+      && (!onlySelected || selected().has(item.id)) && item.search.includes(term))
+  })
+
+  function toggle(ids: readonly string[], checked: boolean) {
+    if (!props.locked) props.onChange(toggleFilterItems(props.ids, ids, checked))
+  }
+  function toggleExpanded(key: string) {
+    const next = new Set(expanded())
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    expanded.set(next)
+  }
+
+  return <View style={{ gap: 6 }}>
+    <View style={row}>
+      {props.children}
+      <Action label={t('Selected items only', '只看已选物品', '只看已選物品', '선택한 아이템만')} selected={selectedOnly()}
+        onPress={() => selectedOnly.set(!selectedOnly())} />
+      <Caption value={t('Selected items: ', '已选物品：', '已選物品：', '선택한 아이템: ') + props.ids.length} />
+      <Action label={t('Clear selection', '清空选择', '清空選擇', '선택 지우기')}
+        disabled={props.locked || !props.ids.length} onPress={() => props.onChange([])} />
+    </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 }}>
+      <List each={visibleScopes()} keyExtractor={(scope: ItemScope) => scope.key} estimatedItemSize={38}
+        accessibilityLabel={t('Item catalog', '物品目录', '物品目錄', '아이템 목록')}
+        style={{ width: 254, maxWidth: '100%', height: 230 }}>
+        {(scope: () => ItemScope) => {
+          const count = computed(() => countSelected(scope().ids))
+          const checked = () => count() > 0 && count() === scope().ids.length
+          const open = () => expanded().has(scope().key)
+          return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: scope().parent ? 12 : 0 }}>
+            <If when={scope().hasChildren}>
+              <Action label={open() ? '▾' : '▸'} accessibilityLabel={(open()
+                ? t('Collapse ', '收起', '收起', '접기: ') : t('Expand ', '展开', '展開', '펼치기: ')) + scope().path}
+                onPress={() => toggleExpanded(scope().key)} />
+            </If>
+            <Checkbox accessibilityLabel={t('Select ', '选择', '選擇', '선택: ') + scope().path} checked={checked()}
+              indeterminate={count() > 0 && !checked()} disabled={props.locked || !scope().ids.length}
+              onChange={({ checked }) => toggle(scope().ids, checked)}
+              style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 4, borderWidth: 1,
+                borderColor: '#495c75', backgroundColor: count() > 0 ? '#185488' : '#141e2a' }}>
+              <Text style={{ color: '#ffffff', fontSize: 14 }}>{checked() ? '✓' : count() > 0 ? '−' : ''}</Text>
+            </Checkbox>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Action label={`${scope().name} · ${count()}/${scope().ids.length}`}
+                accessibilityLabel={`${scope().path} · ${count()}/${scope().ids.length}`}
+                selected={active().key === scope().key} onPress={() => activeKey.set(scope().key)} />
+            </View>
+          </View>
+        }}
+      </List>
+      <View style={{ flexGrow: 1, flexBasis: 300, minWidth: 0, gap: 6 }}>
+        <Field label={t('Search filter items', '搜索过滤器物品', '搜尋過濾器物品', '필터 아이템 검색')} value={search()}
+          onChange={search.set} disabled={props.locked} />
+        <If when={!selectedOnly()}>
+          <View style={row}>
+            <Caption value={`${active().path}: ${inCategory()} / ${active().ids.length}`} />
+            <Action label={t('Select all in category', '全选本类', '全選本類', '이 분류 모두 선택')}
+              disabled={props.locked || inCategory() === active().ids.length} onPress={() => toggle(active().ids, true)} />
+            <Action label={t('Deselect in category', '取消本类所选', '取消本類所選', '이 분류 선택 해제')}
+              disabled={props.locked || !inCategory()} onPress={() => toggle(active().ids, false)} />
+          </View>
+        </If>
+        <If when={items().length === 0}>
+          <Caption value={selectedOnly() && !search().trim()
+            ? t('Selected items appear here', '选中的物品显示在这里', '選中的物品顯示在這裡', '선택한 아이템이 여기에 표시됩니다')
+            : t('No matching filter items', '没有匹配的过滤器物品', '沒有符合的過濾器物品', '일치하는 필터 아이템이 없습니다')} />
+        </If>
+        <List each={items()} keyExtractor={(item: ItemChoice) => item.id} estimatedItemSize={36} style={{ height: 160 }}>
+          {(item: () => ItemChoice) => <Action label={item().label} accessibilityLabel={`${item().label} · ${item().id}`}
+            selected={selected().has(item().id)} disabled={props.locked} onPress={() => toggle([item().id], !selected().has(item().id))} />}
+        </List>
+      </View>
+    </View>
+  </View>
+}
+
+export function LiveFilterSkippedItemsEditor(props: {
+  ids: readonly string[]; catalog: FilterPlanItem[]; onChange: (ids: string[]) => void; onClose: () => void;
+  t: Translate; locked: boolean;
+}) {
+  const { t } = props
+  return <View style={{ flex: 1, gap: 8 }}>
+    <View style={row}>
+      <Caption value={t('Skipped items', '跳过物品', '跳過物品', '건너뛴 아이템')} />
+      <Action label={t('Done editing skipped items', '完成名单编辑', '完成名單編輯', '목록 편집 완료')}
+        disabled={props.locked} onPress={props.onClose} />
+    </View>
+    <Caption value={t('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。',
+      '名單中的物品沿用基礎篩選器的規則和特效。', '이 목록의 아이템에는 기본 필터의 규칙과 효과가 적용됩니다.')} />
+    <Scroll style={{ flex: 1 }}>
+      <LiveFilterItemPicker ids={props.ids} catalog={props.catalog} onChange={props.onChange} t={t} locked={props.locked} />
+    </Scroll>
+  </View>
+}

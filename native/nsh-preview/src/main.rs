@@ -1173,6 +1173,8 @@ fn main() -> std::process::ExitCode {
     }
     let mut base = nsh_base::registry_of([nsh_base::parts::core as nsh_base::parts::Part]);
     base.register::<nsh_base::Tooltip>();
+    base.register::<nsh_base::Menu>();
+    base.register::<nsh_base::MenuItem>();
     #[cfg(windows)]
     nsh_platform_windows::set_ui_sets(vec![base]);
     #[cfg(target_os = "macos")]

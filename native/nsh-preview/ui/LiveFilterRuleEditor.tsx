@@ -1,12 +1,19 @@
 import { cleanup, computed, effect, host, List, Scroll, signal, Sound, View } from 'nsh'
+import { filterRuleCommandKeywords } from '@/components/market/currency/filter/shared/commandSearch'
 import { canonicalEffects, colorLabel, describeEffects, hex, itemLabelOf, rgba, shapeLabel, stripPreset } from '@/components/market/currency/filter/shared/effects'
+import { formatAnnulmentInExalted, isFilterPriceRangeInverted, type FilterPriceRates } from '@/components/market/currency/filter/shared/priceRange'
+import { ruleMatchConditions } from '@/components/market/currency/filter/shared/ruleMatchConditions'
 import { inspectBaseline } from '@/engine/filterPlanBaseline'
-import { FILTER_BUILTIN_SOUND_COUNT, FILTER_BUILTIN_SOUND_MAX_VOLUME, FILTER_EFFECT_COLORS, FILTER_ICON_SHAPES, validateFilterSoundPath } from '@/engine/filterPlanConfig'
+import { FILTER_BUILTIN_SOUND_COUNT, FILTER_BUILTIN_SOUND_MAX_VOLUME, FILTER_EFFECT_COLORS, FILTER_ICON_SHAPES, filterPlanRates, validateFilterSoundPath } from '@/engine/filterPlanConfig'
 import { createFilterRule } from '@/engine/filterPlanDefaults'
+import type { CurrencyMarketSnapshot } from '@/types/currencyMarket'
 import type { FilterColor, FilterDropKey, FilterDropOperator, FilterEffects, FilterPlanItem, FilterPlanRule, FilterPriceBound, FilterPriceUnit, FilterRarity, FilterSound } from '@/types/filterPlan'
 import { Action, Caption, EditField, Field, row } from './controls'
 import type { Translate } from './editors'
+import { LiveFilterCommandPalette, type LiveFilterCommand, type LiveFilterPalette } from './LiveFilterCommandPalette'
 import { LiveFilterDropPreview } from './LiveFilterDropPreview'
+import { LiveFilterItemPicker } from './LiveFilterItemPicker'
+import { LiveFilterRuleList } from './LiveFilterRuleList'
 
 const priceUnits = ['exalted', 'chaos', 'annulment', 'divine'] as const
 const dropOperators = ['>=', '>', '=', '<', '<='] as const
@@ -447,8 +454,10 @@ function MinimapIconField(props: { icon: FilterEffects['icon']; change: (icon: F
   </View>
 }
 
-function PriceBoundField(props: { label: string; applyLabel: string; value?: FilterPriceBound; change: (point?: FilterPriceBound) => void; t: Translate; locked: boolean }) {
+function PriceBoundField(props: { label: string; applyLabel: string; value?: FilterPriceBound; rates: FilterPriceRates;
+  change: (point?: FilterPriceBound) => void; t: Translate; locked: boolean }) {
   const { t } = props
+  const conversion = computed(() => formatAnnulmentInExalted(props.value, props.rates))
   const unitLabel = (unit: FilterPriceUnit) => ({
     exalted: t('Exalted', '崇高石', '崇高石', '엑잘티드'),
     chaos: t('Chaos', '混沌石', '混沌石', '카오스'),
@@ -458,6 +467,12 @@ function PriceBoundField(props: { label: string; applyLabel: string; value?: Fil
   return <View style={{ gap: 4 }}>
     <EditField label={props.label} value={props.value?.value.toString() ?? ''} disabled={props.locked}
       applyLabel={props.applyLabel}
+      validate={text => {
+        const value = numericInput(text)
+        if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER)) {
+          return t('Enter a valid non-negative price.', '请输入有效的非负价格。', '請輸入有效的非負價格。', '유효한 0 이상의 가격을 입력하세요.')
+        }
+      }}
       apply={text => {
         const value = numericInput(text)
         props.change(value === undefined ? undefined : { value, unit: props.value?.unit ?? 'exalted' })
@@ -467,38 +482,11 @@ function PriceBoundField(props: { label: string; applyLabel: string; value?: Fil
         disabled={props.locked || !props.value} selected={props.value?.unit === unit}
         onPress={() => { if (props.value) props.change({ ...props.value, unit }) }} />)}
     </View>
-  </View>
-}
-
-function ItemCondition(props: { rule: FilterPlanRule; catalog: FilterPlanItem[]; change: (items: FilterPlanRule['items']) => void; t: Translate; locked: boolean }) {
-  const { t } = props
-  const search = signal('')
-  const selectedOnly = signal(false)
-  const selected = computed(() => new Set(props.rule.items.ids))
-  const items = computed(() => {
-    const all = props.catalog.map(item => ({ id: item.id, label: item.localName || item.name, search: `${item.id} ${item.name} ${item.localName ?? ''}`.toLowerCase() }))
-    const known = new Set(all.map(item => item.id))
-    const unknown = props.rule.items.ids.filter(id => !known.has(id)).map(id => ({ id, label: id, search: id.toLowerCase() }))
-    const term = search().trim().toLowerCase()
-    return [...all, ...unknown].filter(item => (!selectedOnly() || selected().has(item.id)) && item.search.includes(term))
-  })
-  function toggle(id: string) {
-    const current = props.rule.items
-    const ids = selected().has(id) ? current.ids.filter(item => item !== id) : [...current.ids, id]
-    props.change({ enabled: ids.length > 0 && (current.enabled || current.ids.length === 0), ids })
-  }
-  return <View style={{ gap: 6 }}>
-    <View style={row}>
-      <Action label={t('Item condition', '物品条件', '物品條件', '아이템 조건')} selected={props.rule.items.enabled}
-        disabled={props.locked || !props.rule.items.ids.length} onPress={() => props.change({ ...props.rule.items, enabled: !props.rule.items.enabled })} />
-      <Action label={t('Selected items only', '只看已选物品', '只看已選物品', '선택한 아이템만')} selected={selectedOnly()} onPress={() => selectedOnly.set(!selectedOnly())} />
-      <Caption value={t('Selected items: ', '已选物品：', '已選物品：', '선택한 아이템: ') + props.rule.items.ids.length} />
-    </View>
-    <Field label={t('Search filter items', '搜索过滤器物品', '搜尋過濾器物品', '필터 아이템 검색')} value={search()} onChange={search.set} disabled={props.locked} />
-    <List each={items()} keyExtractor={(item: { id: string }) => item.id} estimatedItemSize={36} style={{ height: 112 }}>
-      {(item: () => { id: string; label: string }) => <Action label={item().label} accessibilityLabel={`${item().label} · ${item().id}`}
-        selected={selected().has(item().id)} disabled={props.locked} onPress={() => toggle(item().id)} />}
-    </List>
+    <If when={conversion() !== undefined}>
+      <View tooltip={t('Converted at the current market rate', '按当前行情折算', '按目前行情折算', '현재 시세로 환산')}>
+        <Caption value={`≈ ${conversion()} ${t('exalted', '崇高石', '崇高石', '엑잘티드')}`} />
+      </View>
+    </If>
   </View>
 }
 
@@ -556,27 +544,57 @@ function DropConditions(props: { rule: FilterPlanRule; change: (patch: Partial<F
 }
 
 export function LiveFilterRuleEditor(props: {
-  rules: FilterPlanRule[]; catalog: FilterPlanItem[]; base: string | null; onChange: (rules: FilterPlanRule[]) => void; t: Translate; locked: boolean;
+  rules: FilterPlanRule[]; catalog: FilterPlanItem[]; quote?: CurrencyMarketSnapshot; base: string | null;
+  onChange: (rules: FilterPlanRule[]) => void; t: Translate; locked: boolean;
+  palette: LiveFilterPalette; commands: readonly LiveFilterCommand[];
 }) {
   const { t } = props
   const selected = signal('')
   const section = signal<'matching' | 'drop' | 'appearance'>('matching')
+  const rates = computed(() => filterPlanRates(props.quote))
   const rule = computed(() => props.rules.find(entry => entry.id === selected()) ?? props.rules[0])
+  const conditions = computed(() => {
+    const current = rule()
+    return current ? ruleMatchConditions(current) : null
+  })
+  const canToggleItems = () => !props.locked && !!conditions()?.hasItems && !conditions()?.itemLocked
+  const canTogglePrice = () => !props.locked && !!conditions()?.hasPrice && !conditions()?.priceLocked
+  const canAddRule = () => !props.locked && props.rules.length < 500
+  const invertedPriceRange = computed(() => {
+    const price = rule()?.price
+    return !!price && isFilterPriceRangeInverted(price, rates())
+  })
   const index = () => props.rules.findIndex(entry => entry.id === rule()?.id)
+  const commands = computed((): LiveFilterCommand[] => {
+    const entries = [...props.commands]
+    const rules = t('Rules', '规则', '規則', '규칙')
+    if (canAddRule()) entries.push({ id: 'add-rule', label: t('Add rule', '新增规则', '新增規則', '규칙 추가'), group: rules, run: add })
+    if (rule()) entries.push({ id: 'pick', group: rules, run: () => section.set('matching'),
+      label: t('Pick items for current rule', '为当前规则选择物品', '為目前規則選擇物品', '현재 규칙의 아이템 선택') })
+    const jump = t('Jump to rule', '跳转到规则', '跳至規則', '규칙으로 이동')
+    for (const rule of props.rules) {
+      entries.push({ id: `goto-${rule.id}`, label: `${jump}：${rule.name}`, group: jump,
+        keywords: filterRuleCommandKeywords(rule), run: () => selected.set(rule.id) })
+    }
+    return entries
+  })
   function update(patch: Partial<FilterPlanRule>) {
     const id = rule()?.id
     props.onChange(props.rules.map(entry => entry.id === id ? { ...entry, ...patch } : entry))
   }
-  function move(offset: number) {
-    const from = index(), to = from + offset
-    if (from < 0 || to < 0 || to >= props.rules.length) return
+  function move(id: string | undefined, to: number) {
+    const from = props.rules.findIndex(entry => entry.id === id)
+    if (props.locked || from < 0 || to < 0 || to >= props.rules.length || from === to) return
+    const active = rule()
     const rules = [...props.rules]
-    const [entry] = rules.splice(from, 1)
-    rules.splice(to, 0, entry)
-    selected.set(entry.id)
+    const moved = rules[from]
+    rules[from] = rules[to]
+    rules[to] = moved
+    if (active) selected.set(active.id)
     props.onChange(rules)
   }
   function add() {
+    if (!canAddRule()) return
     const next = createFilterRule(crypto.randomUUID(), t('New rule', '新规则', '新規則', '새 규칙'))
     props.onChange([...props.rules, next])
     selected.set(next.id)
@@ -593,18 +611,21 @@ export function LiveFilterRuleEditor(props: {
     const price = rule()?.price
     if (price) update({ price: { ...price, [bound]: value } })
   }
+  function toggleCondition(condition: 'items' | 'price') {
+    const current = rule()
+    if (!current || !(condition === 'items' ? canToggleItems() : canTogglePrice())) return
+    update({ [condition]: { ...current[condition], enabled: !current[condition].enabled } })
+  }
   return <View style={{ flex: 1, gap: 8 }}>
+    <If when={props.palette.open()}><LiveFilterCommandPalette palette={props.palette} commands={commands()} t={t} /></If>
     <View style={row}>
-      <Action label={t('Add rule', '添加规则', '新增規則', '규칙 추가')} onPress={add} disabled={props.locked} />
-      <Action label={t('Move rule up', '规则上移', '規則上移', '규칙 위로')} onPress={() => move(-1)} disabled={props.locked || index() <= 0} />
-      <Action label={t('Move rule down', '规则下移', '規則下移', '규칙 아래로')} onPress={() => move(1)} disabled={props.locked || !rule() || index() >= props.rules.length - 1} />
+      <Action label={t('Add rule', '添加规则', '新增規則', '규칙 추가')} onPress={add} disabled={!canAddRule()} />
+      <Action label={t('Move rule up', '规则上移', '規則上移', '규칙 위로')} onPress={() => move(rule()?.id, index() - 1)} disabled={props.locked || index() <= 0} />
+      <Action label={t('Move rule down', '规则下移', '規則下移', '규칙 아래로')} onPress={() => move(rule()?.id, index() + 1)} disabled={props.locked || !rule() || index() >= props.rules.length - 1} />
       <Action label={t('Delete draft rule', '删除草稿规则', '刪除草稿規則', '초안 규칙 삭제')} onPress={remove} disabled={props.locked || !rule()} />
     </View>
     <If when={rule()}>
-      <List each={props.rules} keyExtractor={(item: FilterPlanRule) => item.id} estimatedItemSize={37} style={{ height: 80 }}>
-        {(item: () => FilterPlanRule) => <Action label={item().name || t('Unnamed rule', '未命名规则', '未命名規則', '이름 없는 규칙')}
-          selected={item().id === rule()?.id} onPress={() => selected.set(item().id)} disabled={props.locked} />}
-      </List>
+      <LiveFilterRuleList rules={props.rules} selectedId={rule()?.id} locked={props.locked} t={t} onSelect={selected.set} onMove={move} />
       <View style={row}>
         <Field label={t('Rule name', '规则名称', '規則名稱', '규칙 이름')} value={rule()?.name ?? ''} onChange={name => update({ name })} disabled={props.locked} />
         <Action label={t('Rule enabled', '启用规则', '啟用規則', '규칙 활성화')} selected={rule()?.enabled} onPress={() => update({ enabled: !rule()?.enabled })} disabled={props.locked} />
@@ -619,17 +640,43 @@ export function LiveFilterRuleEditor(props: {
       <Scroll style={{ flex: 1 }}>
         <View style={{ gap: 8 }}>
           <If when={section() === 'matching'}>
-            <ItemCondition rule={rule()!} catalog={props.catalog} change={items => update({ items })} t={t} locked={props.locked} />
-            <Action label={t('Price condition', '价格条件', '價格條件', '가격 조건')} selected={rule()?.price.enabled} disabled={props.locked}
-              onPress={() => update({ price: { ...rule()!.price, enabled: !rule()!.price.enabled } })} />
-            <If when={rule()?.price.enabled}>
-              <PriceBoundField label={t('Minimum price (inclusive)', '最低价格（含）', '最低價格（含）', '최소 가격 (포함)')}
-                applyLabel={t('Apply minimum price', '应用最低价格', '套用最低價格', '최소 가격 적용')}
-                value={rule()?.price.min} change={value => setPrice('min', value)} t={t} locked={props.locked} />
-              <PriceBoundField label={t('Maximum price (exclusive)', '最高价格（不含）', '最高價格（不含）', '최대 가격 (제외)')}
-                applyLabel={t('Apply maximum price', '应用最高价格', '套用最高價格', '최대 가격 적용')}
-                value={rule()?.price.max} change={value => setPrice('max', value)} t={t} locked={props.locked} />
+            <LiveFilterItemPicker ids={rule()!.items.ids} catalog={props.catalog} t={t} locked={props.locked}
+              onChange={ids => {
+                const current = rule()!.items
+                update({ items: { enabled: ids.length > 0 && (current.enabled || current.ids.length === 0), ids } })
+              }}>
+              <Action label={t('Item condition', '物品条件', '物品條件', '아이템 조건')} selected={conditions()?.itemOn}
+                disabled={!canToggleItems()} onPress={() => toggleCondition('items')} />
+            </LiveFilterItemPicker>
+            <If when={conditions()?.itemLocked}>
+              <Caption value={t('The only enabled condition. Enable the price condition to turn this off.',
+                '当前唯一启用的条件。启用价格条件后可关闭。', '目前唯一啟用的條件。啟用價格條件後可關閉。',
+                '현재 유일하게 켜진 조건입니다. 가격 조건을 켜면 이 조건을 끌 수 있습니다.')} />
             </If>
+            <View style={row}>
+              <Action label={t('Price condition', '价格条件', '價格條件', '가격 조건')} selected={conditions()?.priceOn}
+                disabled={!canTogglePrice()} onPress={() => toggleCondition('price')} />
+              <If when={invertedPriceRange()}>
+                <Caption value={t('The lower bound is not below the upper bound; this rule matches nothing.',
+                  '下限不低于上限，这条规则不会命中任何物品。请调整数值或单位。', '下限不低於上限，這條規則不會命中任何物品。請調整數值或單位。',
+                  '하한이 상한보다 낮지 않아 이 규칙과 일치하는 아이템이 없습니다. 값이나 단위를 조정하세요.')} color="#ffac98" />
+              </If>
+            </View>
+            <If when={conditions()?.priceLocked && !invertedPriceRange()}>
+              <Caption value={t('The only enabled condition. Enable the item condition to turn this off.',
+                '当前唯一启用的条件。启用物品条件后可关闭。', '目前唯一啟用的條件。啟用物品條件後可關閉。',
+                '현재 유일하게 켜진 조건입니다. 아이템 조건을 켜면 이 조건을 끌 수 있습니다.')} />
+            </If>
+            <If when={!conditions()?.hasPrice}>
+              <Caption value={t('Fill a price range first, then enable this condition.', '先填写价格区间，再启用此条件。',
+                '先填寫價格區間，再啟用此條件。', '가격 범위를 먼저 입력한 뒤 이 조건을 켜세요.')} />
+            </If>
+            <PriceBoundField label={t('Minimum price (inclusive)', '最低价格（含）', '最低價格（含）', '최소 가격 (포함)')}
+              applyLabel={t('Apply minimum price', '应用最低价格', '套用最低價格', '최소 가격 적용')}
+              value={rule()?.price.min} rates={rates()} change={value => setPrice('min', value)} t={t} locked={props.locked} />
+            <PriceBoundField label={t('Maximum price (exclusive)', '最高价格（不含）', '最高價格（不含）', '최대 가격 (제외)')}
+              applyLabel={t('Apply maximum price', '应用最高价格', '套用最高價格', '최대 가격 적용')}
+              value={rule()?.price.max} rates={rates()} change={value => setPrice('max', value)} t={t} locked={props.locked} />
           </If>
           <If when={section() === 'drop'}><DropConditions rule={rule()!} change={update} t={t} locked={props.locked} /></If>
           <If when={section() === 'appearance'}>
