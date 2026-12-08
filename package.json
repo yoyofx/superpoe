@@ -95,6 +95,10 @@
       {
         "from": "native/pob-lua-runner.lua",
         "to": "pob-lua-sidecar/pob-lua-runner.lua"
+      },
+      {
+        "from": "src/data/storyGuide/map-radar",
+        "to": "story-guide/map-radar"
       }
     ],
     "win": {

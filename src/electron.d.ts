@@ -29,6 +29,18 @@ declare global {
   interface Window {
     pob2Agent?: import('./types/agent').AgentBridge
     pob2AgentQuick?: import('./types/agent').AgentQuickBridge
+    pob2GameOverlays?: {
+      setEnabled(enabled: boolean): Promise<void>
+      onOpenRequested(callback: () => void): () => void
+    }
+    pob2GameRadar?: {
+      openSettings(): Promise<void>
+      getStatus(): Promise<import('./types/gameRadar').GameRadarStatus | null>
+      setEnabled(enabled: boolean): Promise<void>
+      setMultiRoute(enabled: boolean): Promise<void>
+      setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
+      onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void
+    }
     pob2StoryGuide?: {
       getCampaignStatistics(page?: number): Promise<import('@/types/campaignStats').CampaignStatistics>
       getCurrentArea(): Promise<import('@/types/storyGuide').StoryAreaEvent | null>
@@ -88,6 +100,7 @@ declare global {
       exportDiagnosticLog(): Promise<{ canceled: boolean; filePath?: string }>
       openDiagnosticLogDirectory(): Promise<void>
       openTimer(): Promise<void>
+      openTimerSettings(): Promise<void>
       getTimerVisibility(): Promise<boolean>
       setTimerVisibility(visible: boolean, mode?: 'map' | 'campaign' | 'system'): Promise<boolean>
       onTimerVisibilityChanged(callback: (visible: boolean) => void): () => void

@@ -1,0 +1,174 @@
+import { useEffect, useState } from 'react'
+import { Radar, Settings2, X } from 'lucide-react'
+import { gameRadarRouteLimit, type GameRadarFailure, type GameRadarRouteMode, type GameRadarStatus, type GameRadarTarget } from '@/types/gameRadar'
+import '../story/storyGuide.css'
+
+const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
+
+const radarStatusText = {
+  off: ['未连接'],
+  'waiting-game': ['等待游戏启动', '启动游戏并切到游戏窗口。'],
+  'waiting-focus': ['等待游戏前台', '切到游戏窗口以连接进程。'],
+  connecting: ['正在连接', '正在检查能否读取游戏进程。'],
+  connected: ['连接成功'],
+} satisfies Record<Exclude<GameRadarStatus['phase'], 'failed'>, [string, string?]>
+
+const radarFailureText = {
+  'process-access': ['连接失败', '无法访问游戏进程。关闭地图雷达后重新开启可重试。'],
+  'game-version': ['连接失败', '无法识别当前游戏版本。游戏更新后可能需要同步雷达支持。'],
+  'game-read': ['读取失败', '暂时无法读取游戏进程。切回游戏窗口可继续检测。'],
+  overlay: ['覆盖层启动失败', '可以重新开启地图雷达重试。'],
+} satisfies Record<GameRadarFailure, [string, string]>
+
+const radarTargetKind = { exit: '出口', reward: '奖励', checkpoint: '记录点' } satisfies Record<GameRadarTarget['kind'], string>
+
+export function useGameRadarStatus(onError: (message: string) => void) {
+  const radar = window.pob2GameRadar
+  const [status, setStatus] = useState<GameRadarStatus | null | undefined>(radar ? undefined : null)
+
+  useEffect(() => {
+    if (!radar) return
+    let active = true
+    let receivedChange = false
+    const unsubscribe = radar.onStatusChanged(next => {
+      receivedChange = true
+      if (active) setStatus(next)
+    })
+    void radar.getStatus().then(next => {
+      if (active && !receivedChange) setStatus(next)
+    }).catch(error => {
+      if (active && !receivedChange) {
+        setStatus(null)
+        onError(`读取地图雷达状态失败：${errorText(error)}`)
+      }
+    })
+    return () => { active = false; unsubscribe() }
+  }, [onError, radar])
+
+  return status
+}
+
+export function GameRadarControl({ status, onError, floating = false }: {
+  status: GameRadarStatus | null | undefined
+  onError: (message: string) => void
+  floating?: boolean
+}) {
+  const radar = window.pob2GameRadar
+  const [pending, setPending] = useState(false)
+
+  const toggle = async () => {
+    if (!radar || !status?.overlaysEnabled) return
+    onError('')
+    setPending(true)
+    try {
+      await radar.setEnabled(!status.enabled)
+    } catch (error) {
+      onError(`切换地图雷达失败：${errorText(error)}`)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const setRoute = async (mode: GameRadarRouteMode, target: string) => {
+    if (!radar) return
+    onError('')
+    setPending(true)
+    try {
+      await radar.setRoute(mode, target)
+    } catch (error) {
+      onError(`切换路线指引失败：${errorText(error)}`)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const toggleMultiRoute = async () => {
+    if (!radar || !status) return
+    onError('')
+    setPending(true)
+    try {
+      await radar.setMultiRoute(!status.multiRoute)
+    } catch (error) {
+      onError(`切换多路线失败：${errorText(error)}`)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const openSettings = () => {
+    onError('')
+    void radar?.openSettings().catch(error => onError(`打开地图雷达设置失败：${errorText(error)}`))
+  }
+
+  const [label, detail] = !status
+    ? [status === null ? '地图雷达不可用' : '正在读取雷达状态…']
+    : !status.overlaysEnabled
+      ? ['游戏浮层已关闭', floating ? '请在主窗口的「游戏浮层」页面打开总开关。' : '打开总开关后即可启用地图雷达。']
+      : status.phase === 'failed' ? radarFailureText[status.reason] : radarStatusText[status.phase]
+
+  return <section className={`sg-control${floating ? '' : ' game-overlay-card'}`} aria-labelledby="sg-radar-title">
+    <div className="sg-control-heading">
+      <h2 id="sg-radar-title"><Radar size={19} aria-hidden="true" />{floating ? '地图雷达设置' : '地图雷达'}</h2>
+      <button type="button" role="switch" aria-labelledby="sg-radar-title" aria-checked={status?.enabled ?? false}
+        aria-describedby="sg-radar-description sg-radar-status"
+        className="sg-control-switch" disabled={pending || !status?.overlaysEnabled} onClick={() => void toggle()}>
+        <span className="sg-control-track" aria-hidden="true" />{status?.enabled ? '已开启' : '已关闭'}
+      </button>
+      {floating && <button type="button" className="sg-radar-close" aria-label="关闭设置窗口" title="关闭设置窗口（Esc）" onClick={() => window.close()}>
+        <X size={16} aria-hidden="true" />
+      </button>}
+    </div>
+    <p id="sg-radar-description" className="sg-control-description">
+      {floating ? <><strong className="sg-radar-warning">读取游戏进程，请慎重开启。</strong>{' '}Tab 查看地形兴趣点。</>
+        : '在游戏内按 Tab 打开大地图，查看地图出口、记录点和绕障路线。'}
+    </p>
+    <div className="game-overlay-card-footer">
+      <div id="sg-radar-status" className="sg-control-status" data-phase={status?.phase} role="status">
+        <strong>{label}</strong>
+        {detail && <span>{detail}</span>}
+      </div>
+      {!floating && <button type="button" className="sg-radar-settings-button" title="打开地图雷达设置（Ctrl+Shift+F9）"
+        aria-keyshortcuts="Control+Shift+F9" onClick={openSettings} disabled={!status}>
+        <Settings2 size={14} aria-hidden="true" />设置
+      </button>}
+    </div>
+    {floating && status && <>
+      <label className="sg-radar-option">
+        路线指引
+        <select value={status.routeMode} disabled={pending || !status.enabled}
+          onChange={event => void setRoute(event.target.value as GameRadarRouteMode, status.routeTarget)}>
+          <option value="walk">绕障路线</option>
+          <option value="off">关闭</option>
+        </select>
+      </label>
+      {status.enabled && status.routeMode !== 'off' && <label className="sg-radar-option" title="切回游戏并打开当前副本的大地图后，可以选择兴趣点">
+        目标
+        <select value={status.routeTarget} disabled={pending || !status.routeTargets.length}
+          onChange={event => void setRoute(status.routeMode, event.target.value)}>
+          <option value="">{status.routeTargets.length ? '自动（优先最近出口）' : '请切回游戏打开大地图'}</option>
+          {status.routeTargets.map(target => <option key={target.id} value={target.id}>
+            {target.kind === 'checkpoint' ? target.label : `${radarTargetKind[target.kind]} · ${target.label}`}
+          </option>)}
+        </select>
+      </label>}
+      <div className="sg-radar-multi-route">
+        <span id="sg-radar-multi-route">多路线</span>
+        <small id="sg-radar-multi-route-detail">最多同时显示 {gameRadarRouteLimit} 条路线</small>
+        <button type="button" role="switch" aria-labelledby="sg-radar-multi-route" aria-describedby="sg-radar-multi-route-detail"
+          aria-checked={status.multiRoute} className="sg-control-switch"
+          disabled={pending || !status.overlaysEnabled || status.routeMode === 'off'} onClick={() => void toggleMultiRoute()}>
+          <span className="sg-control-track" aria-hidden="true" />{status.multiRoute ? '已开启' : '已关闭'}
+        </button>
+      </div>
+    </>}
+  </section>
+}
+
+export function GameRadarSettings() {
+  const [notice, setNotice] = useState('')
+  const status = useGameRadarStatus(setNotice)
+  return <main className="story-guide sg-radar-settings">
+    <GameRadarControl status={status} onError={setNotice} floating />
+    {notice && <p className="sg-radar-error" role="alert">{notice}</p>}
+  </main>
+}

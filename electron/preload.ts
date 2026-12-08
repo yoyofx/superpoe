@@ -1,5 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import './gameRadarPreload.js'
 import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
+
+contextBridge.exposeInMainWorld('pob2GameOverlays', {
+  setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
+  onOpenRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('game-overlays:open-requested', handler)
+    return () => { ipcRenderer.removeListener('game-overlays:open-requested', handler) }
+  },
+})
 
 const agent: AgentBridge = {
   getConversation: () => ipcRenderer.invoke('agent:get-conversation'),
@@ -74,6 +84,7 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   exportDiagnosticLog: () => ipcRenderer.invoke('pob2:export-diagnostic-log') as Promise<{ canceled: boolean; filePath?: string }>,
   openDiagnosticLogDirectory: () => ipcRenderer.invoke('pob2:open-diagnostic-log-directory') as Promise<void>,
   openTimer: () => ipcRenderer.invoke('pob2:open-timer') as Promise<void>,
+  openTimerSettings: () => ipcRenderer.invoke('pob2:open-timer-settings') as Promise<void>,
   getTimerVisibility: () => ipcRenderer.invoke('pob2:get-timer-visibility') as Promise<boolean>,
   setTimerVisibility: (visible: boolean, mode?: 'map' | 'campaign' | 'system') => ipcRenderer.invoke('pob2:set-timer-visibility', visible, mode) as Promise<boolean>,
   onTimerVisibilityChanged: (callback: (visible: boolean) => void) => {

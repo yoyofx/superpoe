@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, LoaderCircle, XCircle } from 'lucide-react'
 import { getActiveBuildSession, useTreeStore } from '@/store/treeStore'
 import { Toolbar } from '@/components/Toolbar'
@@ -11,14 +11,14 @@ import { BuildUpdateDialog } from '@/components/BuildUpdateDialog'
 import { AboutPage } from '@/components/AboutPage'
 import { CommunityPage } from '@/components/CommunityPage'
 import { ReferencePage } from '@/components/ReferencePage'
+import { GameOverlaysPage } from '@/components/overlays/GameOverlaysPage'
 import { StoryGuidePage } from '@/components/story/StoryGuidePage'
 import { EquipmentLibraryPage } from '@/components/EquipmentLibraryPage'
 import { NewBuildDialog, type NewBuildInput } from '@/components/NewBuildDialog'
 import { UnifiedImportDialog, type ImportConfirmation } from '@/components/UnifiedImportDialog'
 import { importPobBuildCode } from '@/engine/importPobBuildCode'
 import { normalizePobBuildCodeResult } from '@/engine/pobItemCompatibility'
-import { requestPoe2dbImport } from '@/engine/poe2dbImport'
-import { requestPoeNinjaImport } from '@/engine/poeNinjaImport'
+import { canCheckBuildUpdate, createImportedBuildAutoUpdate, fetchBuildUpdate, startBuildAutoUpdates } from '@/engine/buildAutoUpdate'
 import type { SavedBuild } from '@/types/tree'
 import type { ReferencePoeNinjaImportResult, ReferenceSiteId } from '@/types/reference'
 import { NativeBuildOpenDialog } from '@/components/NativeBuildOpenDialog'
@@ -82,17 +82,28 @@ function AuthenticatedWorkspace() {
   const agentWeaponSet = useTreeStore((state) => state.activeWeaponSet)
   const hashLoadedRef = useRef(false)
   const cleanSignatureRef = useRef('')
-  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'story' | 'currency'
+  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'story' | 'currency' | 'game-overlays'
   type LibraryReturnScreen = Exclude<AppScreen, 'library'>
   type ReferenceReturnScreen = Exclude<AppScreen, 'reference'>
-  const [{ screen, hasOpenBuild }, setNavigation] = useState<{ screen: AppScreen; hasOpenBuild: boolean }>({ screen: 'center', hasOpenBuild: false })
+  type GameOverlaysReturnScreen = Exclude<AppScreen, 'game-overlays'>
+  const [{ screen, hasOpenBuild, storyReturnScreen }, setNavigation] = useState<{
+    screen: AppScreen
+    hasOpenBuild: boolean
+    storyReturnScreen: Exclude<AppScreen, 'story'>
+  }>({ screen: 'center', hasOpenBuild: false, storyReturnScreen: 'center' })
   const setScreen = useCallback((next: AppScreen) => {
-    setNavigation((current) => ({ screen: next, hasOpenBuild: next === 'editor' || (next !== 'center' && current.hasOpenBuild) }))
+    setNavigation((current) => ({ ...current, screen: next, hasOpenBuild: next === 'editor' || (next !== 'center' && current.hasOpenBuild) }))
+  }, [])
+  const openStoryGuide = useCallback(() => {
+    setNavigation((current) => current.screen === 'story'
+      ? current
+      : { ...current, screen: 'story', storyReturnScreen: current.screen })
   }, [])
   const [libraryReturnScreen, setLibraryReturnScreen] = useState<LibraryReturnScreen>('center')
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
   const [marketWorkspace, setMarketWorkspace] = useState<MarketWorkspaceView>('market')
+  const [gameOverlaysReturnScreen, setGameOverlaysReturnScreen] = useState<GameOverlaysReturnScreen>('center')
   const [tradeReturnScreen, setTradeReturnScreen] = useState<'center' | 'editor' | 'library' | 'currency'>('center')
   const [communityReturnScreen, setCommunityReturnScreen] = useState<Exclude<AppScreen, 'community'>>('center')
   const [referenceReturnScreen, setReferenceReturnScreen] = useState<ReferenceReturnScreen>('center')
@@ -103,6 +114,7 @@ function AuthenticatedWorkspace() {
   const [equipmentPanelKey, setEquipmentPanelKey] = useState(0)
   const [buildSource, setBuildSource] = useState<SavedBuild['source']>('local')
   const [buildSourceUrl, setBuildSourceUrl] = useState<string | null>(null)
+  const disableAutoUpdateOnSave = useRef(false)
   const [saveStatus, setSaveStatus] = useState<'saved' | 'dirty' | 'saving' | 'error'>('saved')
   const [saveNotice, setSaveNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [newBuildOpen, setNewBuildOpen] = useState(false)
@@ -118,6 +130,31 @@ function AuthenticatedWorkspace() {
   const [buildUpdateBusy, setBuildUpdateBusy] = useState(false)
   const [buildUpdateError, setBuildUpdateError] = useState<string | null>(null)
   const buildUpdateRequestRef = useRef(0)
+  const autoUpdateRunner = useRef<ReturnType<typeof startBuildAutoUpdates> | null>(null)
+  const protectedBuildIds = useRef(new Set<string>())
+  const openingBuildIds = useRef(new Set<string>())
+  const [autoUpdateProgress, setAutoUpdateProgress] = useState({
+    checkingId: null as string | null,
+    writeFailures: new Map<string, string>() as ReadonlyMap<string, string>,
+  })
+  useLayoutEffect(() => {
+    protectedBuildIds.current = new Set<string>()
+    if (hasOpenBuild && activeBuildId) {
+      protectedBuildIds.current.add(activeBuildId)
+      openingBuildIds.current.delete(activeBuildId)
+    }
+    if (buildUpdateTarget) protectedBuildIds.current.add(buildUpdateTarget.id)
+    autoUpdateRunner.current?.wake()
+  }, [hasOpenBuild, activeBuildId, buildUpdateTarget])
+  useEffect(() => {
+    if (!window.pob2Desktop) return
+    const runner = startBuildAutoUpdates((id) => protectedBuildIds.current.has(id) || openingBuildIds.current.has(id), setAutoUpdateProgress)
+    autoUpdateRunner.current = runner
+    return () => {
+      runner.dispose()
+      autoUpdateRunner.current = null
+    }
+  }, [])
   const [settingsOpen, setSettingsOpen] = useState<boolean | 'agent'>(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupNotice, setBackupNotice] = useState<string | null>(null)
@@ -336,7 +373,15 @@ function AuthenticatedWorkspace() {
     return () => window.removeEventListener('open-equipment-panel', openEquipment)
   }, [])
 
-  useEffect(() => window.pob2StoryGuide?.onOpenRequested(() => setScreen('story')), [])
+  useEffect(() => window.pob2StoryGuide?.onOpenRequested(openStoryGuide), [openStoryGuide])
+
+  const openGameOverlays = useCallback(() => {
+    if (screen === 'game-overlays') return
+    setGameOverlaysReturnScreen(screen)
+    setScreen('game-overlays')
+  }, [screen, setScreen])
+
+  useEffect(() => window.pob2GameOverlays?.onOpenRequested?.(openGameOverlays), [openGameOverlays])
 
   useEffect(() => {
     if (!AUTH_ENABLED || session) return
@@ -429,6 +474,7 @@ function AuthenticatedWorkspace() {
   }, [])
 
   const enterEditor = useCallback((name: string, id: string | null = null, source: SavedBuild['source'] = 'local', sourceUrl: string | null = null) => {
+    disableAutoUpdateOnSave.current = false
     setBuildName(name)
     setActiveBuildId(id)
     setBuildSource(source)
@@ -439,13 +485,19 @@ function AuthenticatedWorkspace() {
   }, [markClean])
 
   const handleOpenBuild = useCallback(async (build: SavedBuild) => {
-    await Promise.resolve(loadBuild(build.id))
-    trackAnalytics('build_open')
-    enterEditor(build.name, build.id, build.source || (build.importedBuildCode ? 'pob' : 'local'), build.sourceUrl || null)
+    if (!protectedBuildIds.current.has(build.id)) openingBuildIds.current.add(build.id)
+    try {
+      await loadBuild(build.id)
+      trackAnalytics('build_open')
+      enterEditor(build.name, build.id, build.source || (build.importedBuildCode ? 'pob' : 'local'), build.sourceUrl || null)
+    } catch (error) {
+      openingBuildIds.current.delete(build.id)
+      throw error
+    }
   }, [enterEditor, loadBuild])
 
   const handleCheckBuildUpdate = useCallback(async (build: SavedBuild, requestedSections: BuildUpdateSection[] = [], agentBaselineXml?: string) => {
-    if (!build.sourceUrl || (build.source !== 'wegame' && build.source !== 'poe-ninja')) return
+    if (!canCheckBuildUpdate(build)) return
     const requestId = ++buildUpdateRequestRef.current
     agentUpdateBaseline.current = agentBaselineXml ? { session: getActiveBuildSession(), xml: agentBaselineXml } : null
     setBuildUpdateTarget(build)
@@ -455,9 +507,7 @@ function AuthenticatedWorkspace() {
     setBuildUpdateError(null)
     setBuildUpdateChecking(true)
     try {
-      const result = build.source === 'poe-ninja'
-        ? await requestPoeNinjaImport(build.sourceUrl)
-        : await requestPoe2dbImport(build.sourceUrl)
+      const result = await fetchBuildUpdate(build)
       if (requestId !== buildUpdateRequestRef.current) return
       const previousCompatibility = build.importedBuildCode
         ? normalizePobBuildCodeResult(build.importedBuildCode)
@@ -533,6 +583,7 @@ function AuthenticatedWorkspace() {
         updatedAt: now,
         lastOpenedAt: now,
       })
+      disableAutoUpdateOnSave.current = false
       setBuildName(target.name)
       setActiveBuildId(savedId)
       setBuildSource(target.source || 'local')
@@ -567,22 +618,29 @@ function AuthenticatedWorkspace() {
   const handleImportConfirmation = useCallback(async (confirmation: ImportConfirmation) => {
     const code = confirmation.kind === 'pob' ? confirmation.value : confirmation.code
     if (!code) throw new Error('Missing converted PoB code')
+    const sourceUrl = confirmation.sourceUrl || null
+    const autoUpdate = confirmation.autoUpdate && sourceUrl && confirmation.kind !== 'pob'
+      ? await createImportedBuildAutoUpdate(code)
+      : undefined
+    const isNew = confirmation.mode === 'new' || screen === 'center'
+    const name = isNew ? confirmation.suggestedName : buildName
+    const id = isNew ? null : activeBuildId
     await importPobBuildCode(code)
-    setEquipmentPanelKey((value) => value + 1)
     setBuildRealm(confirmation.realm)
-    if (confirmation.mode === 'new' || screen === 'center') {
-      setBuildName(confirmation.suggestedName)
-      setActiveBuildId(null)
-    }
+    const savedId = autoUpdate ? saveBuild(name, id, confirmation.kind, sourceUrl, { autoUpdate }) : id
+    disableAutoUpdateOnSave.current = confirmation.autoUpdate === false && !isNew
+    setEquipmentPanelKey((value) => value + 1)
+    setBuildName(name)
+    setActiveBuildId(savedId)
     setBuildSource(confirmation.kind)
-    setBuildSourceUrl(confirmation.sourceUrl || null)
+    setBuildSourceUrl(sourceUrl)
     setActiveView('equipment')
     setScreen('editor')
     trackAnalytics('build_import')
     window.setTimeout(markClean, 0)
-  }, [markClean, screen, setBuildRealm])
+  }, [activeBuildId, buildName, markClean, saveBuild, screen, setBuildRealm])
 
-  const handleReferencePoeNinjaImport = useCallback(async (result: ReferencePoeNinjaImportResult) => {
+  const handleReferencePoeNinjaImport = useCallback(async (result: ReferencePoeNinjaImportResult, autoUpdate: boolean) => {
     await handleImportConfirmation({
       kind: 'poe-ninja',
       mode: 'new',
@@ -591,13 +649,16 @@ function AuthenticatedWorkspace() {
       suggestedName: result.suggestedName,
       realm: 'global',
       sourceUrl: result.sourceUrl,
+      autoUpdate,
     })
   }, [handleImportConfirmation])
 
   const handleSave = useCallback(() => {
     setSaveStatus('saving')
     try {
-      const savedId = saveBuild(buildName.trim() || l('Untitled build', '未命名构筑', '未命名構築', '이름 없는 빌드'), activeBuildId, buildSource, buildSourceUrl)
+      const autoUpdate = disableAutoUpdateOnSave.current ? { enabled: false } : undefined
+      const savedId = saveBuild(buildName.trim() || l('Untitled build', '未命名构筑', '未命名構築', '이름 없는 빌드'), activeBuildId, buildSource, buildSourceUrl, { autoUpdate })
+      disableAutoUpdateOnSave.current = false
       setActiveBuildId(savedId)
       markClean()
       trackAnalytics('build_save')
@@ -671,7 +732,9 @@ function AuthenticatedWorkspace() {
         updatedAt: timestamp,
         lastOpenedAt: timestamp,
         nativeRevision: revision,
+        autoUpdate: disableAutoUpdateOnSave.current ? { enabled: false } : undefined,
       })
+      disableAutoUpdateOnSave.current = false
       setActiveBuildId(savedId)
       markClean()
       trackAnalytics('build_export')
@@ -1043,25 +1106,27 @@ function AuthenticatedWorkspace() {
 
   return (
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
-    <div className={`superpoe-app${screen === 'library' ? ' library-screen' : ''}`}>
+    <div className={`superpoe-app${screen === 'library' ? ' library-screen' : screen === 'game-overlays' ? ' game-overlays-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+        ? <BuildCenter onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
         : screen === 'currency'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('currency')} onTradeCenter={() => openTradeCenter('currency')} onCurrencyMarket={() => {}} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('currency')} onReference={() => openReference('ninja', 'currency')} onAbout={() => setScreen('about')} /></Suspense>
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('currency')} onTradeCenter={() => openTradeCenter('currency')} onCurrencyMarket={() => {}} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('currency')} onReference={() => openReference('ninja', 'currency')} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'story'
-          ? <StoryGuidePage realm={appSettings.defaultRealm === 'cn' ? 'chinese' : 'international'} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('story')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => {}} onCommunity={() => openCommunity('story')} onReference={() => openReference('ninja', 'story')} onAbout={() => setScreen('about')} />
+          ? <StoryGuidePage realm={appSettings.defaultRealm === 'cn' ? 'chinese' : 'international'} onBack={() => setScreen(storyReturnScreen)} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('story')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => {}} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('story')} onReference={() => openReference('ninja', 'story')} onAbout={() => setScreen('about')} />
+        : screen === 'game-overlays'
+          ? <GameOverlaysPage onBack={() => setScreen(gameOverlaysReturnScreen)} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('game-overlays')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('game-overlays')} onReference={() => openReference('ninja', 'game-overlays')} onAbout={() => setScreen('about')} />
         : screen === 'reference'
-            ? <ReferencePage initialSite={referenceSite} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('reference')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('reference')} onReference={() => {}} onAbout={() => setScreen('about')} onBack={() => setScreen(referenceReturnScreen)} onPoeNinjaImport={handleReferencePoeNinjaImport} />
+            ? <ReferencePage initialSite={referenceSite} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('reference')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('reference')} onReference={() => {}} onAbout={() => setScreen('about')} onBack={() => setScreen(referenceReturnScreen)} onPoeNinjaImport={handleReferencePoeNinjaImport} />
           : screen === 'about'
-            ? <AboutPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('about')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => setScreen('story')} onCommunity={() => openCommunity('about')} onReference={() => openReference('ninja', 'about')} />
+            ? <AboutPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('about')} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('about')} onReference={() => openReference('ninja', 'about')} />
             : screen === 'library'
               ? <EquipmentLibraryPage realm={appSettings.defaultRealm} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); setScreen(libraryReturnScreen) }} onSettings={() => setSettingsOpen(true)} onCommunity={() => openCommunity('library')} />
         : screen === 'community'
-          ? <CommunityPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('community')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={() => setScreen('story')} onCommunity={() => {}} onReference={() => openReference('ninja', 'community')} onAbout={() => setScreen('about')} onBack={() => setScreen(communityReturnScreen)} />
+          ? <CommunityPage onCenter={() => setScreen('center')} onLibrary={() => openLibrary('community')} onTradeCenter={() => openTradeCenter('center')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => {}} onReference={() => openReference('ninja', 'community')} onAbout={() => setScreen('about')} onBack={() => setScreen(communityReturnScreen)} />
         : screen === 'trade'
           ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={tradeSuspended} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} backTarget={tradeReturnScreen} buildName={buildName} onBack={() => setScreen(tradeReturnScreen)} onLibrary={() => openLibrary('trade')} onSettings={() => setSettingsOpen(true)} onCommunity={() => openCommunity('trade')} /></Suspense>
           : <>
-      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={() => openTradeCenter('editor')} onCommunity={() => openCommunity('editor')} monitoring={monitoring} buildName={buildName} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onHome={requestHome} onLibrary={() => openLibrary('editor')} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={() => openTradeCenter('editor')} onCommunity={() => openCommunity('editor')} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onHome={requestHome} onLibrary={() => openLibrary('editor')} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
       <main className="workspace-view">
         {!treeData ? <WorkspaceLoading language={lang} error={error} /> : <Suspense fallback={<WorkspaceLoading language={lang} />}>
         {activeView === 'passive' && (

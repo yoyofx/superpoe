@@ -4,16 +4,22 @@
 
 主窗口「剧情指引」位于「交易中心」下方，直接显示第一章，使用章节与路线、地图、详情三栏布局。内置章节、地图、媒体随应用打包，用户编辑内容则统一保存到 Electron 用户数据目录。现有五份章节共 92 个节点，均已绑定真实游戏区域 ID。
 
-`D:/sources/Poe2Storyguide` 仅作为原始内容、地图和媒体的只读参考；SuperPoE 使用原生 React 页面。原始节点 ID、地图引用、坐标、常规说明、步骤和奖励已保留；随包数据已移除赛季任务、赛季奖励及攻略中的赛季玩法说明。可选赛季字段仍兼容资源包。没有通关打勾或持久化剧情进度，编辑器集成在同一页面。
+SuperPoE 使用原生 React 页面。原始节点 ID、地图引用、坐标、常规说明、步骤和奖励已保留；随包数据已移除赛季任务、赛季奖励及攻略中的赛季玩法说明。可选赛季字段仍兼容资源包。没有通关打勾或持久化剧情进度，编辑器集成在同一页面。
 
 目前 `act5` 是「间章」，不能当作游戏未来的第五章覆盖。未来真实第五、六章应使用独立唯一 ID。
+
+## 剧情内容上游
+
+`LiazR/Poe2Storyguide` 是剧情内容、地图和媒体的上游。维护时可查阅上游提交记录，核对章节路线、节点说明、奖励和地图素材的变更。 [上游仓库](https://github.com/LiazR/Poe2Storyguide) · [上游提交记录](https://github.com/LiazR/Poe2Storyguide/commits/)
+
+本地只读参考 `D:/sources/Poe2Storyguide` 的 `origin` 指向 `yoyofx/Poe2Storyguide`，这是上游的 fork。内置剧情库最初导入时使用的提交尚未确认。 [参考 fork](https://github.com/yoyofx/Poe2Storyguide)
 
 ## 文件位置
 
 | 文件或目录 | 用途 |
 | --- | --- |
 | `src/data/storyGuide/library.json` | 内置完整资源库：章节、节点、路线和内嵌图片 |
-| `src/data/storyGuide/area-snapshot.json` | 核验过的 PoE2DB 区域 ID、两服名称和来源 |
+| `src/data/storyGuide/area-snapshot.json` | 核验过的 PoE2DB 区域 ID、两服名称和来源；详细区域描述目前仍以来源页为准 |
 | `src/data/storyGuide/bindings.json` | 开发维护用的 `node_N` 与区域 ID 对照表；运行时、用户库和导出文件不依赖它 |
 | `scripts/story-guide-snapshot.mjs` | 更新快照、填补绑定与名称 |
 | `src/engine/storyGuide.ts` | 导入解析、语义校验、路线、区域匹配、导出 |
@@ -53,6 +59,14 @@ Windows 默认用户保存：%APPDATA%\SuperPoE2\story-guide\library.json
 `flowOrder` 至少包含一个节点，主线节点的 `next` 必须指向列表中的下一项，最后一项为 `null`。未绑定的节点仍可手动浏览，但不能通过游戏日志自动定位。`names` 如填写，包含 `international` 和 `chinese` 两个字符串；步骤使用 `title`，可选 `body`、`image`；攻略图使用 `url`，可选 `caption`。旧库中的可选赛季任务 `seasonQuests` 仍兼容。
 
 图片直接写在 `maps[].image`、`nodes[].coverImage`、`nodes[].steps[].image`、`nodes[].images[].url` 或 `seasonQuests[].steps[].image` 中，格式如 `data:image/png;base64,<完整图片内容>`。影像大小限制按解码后的单张图片计算，资源库大小限制按整个 JSON 文件计算。库文件不引用磁盘绝对路径、相对路径或网络 URL，不需要另外传 `assets` 目录。
+
+## PoE2DB 区域详细内容
+
+PoE2DB 区域页面除了名称和区域 ID，还会提供区域等级、传送点、首领、任务、兴趣点和路线说明。剧情向导维护可以使用这些字段补充节点的 `description`、`hint`、`rewards` 和步骤内容。以 [葛瑞爾林](https://poe2db.tw/cn/The_Grelwood) 为例，页面说明了摄魂之树、赤谷方向、可选首领及任务关联。
+
+`area-snapshot.json` 当前只记录 `areaId`、`names` 和 `source`，用于稳定匹配和双服名称核对。详细文字仍需打开 `source` 页面核验，不能把页面标题或攻略顺序直接当作游戏区域 ID。新增或修改节点时，应保留 `cn`、`tw` 页面来源，并在内容变更记录中注明核对时间。
+
+地图雷达使用的地形文件、子块坐标和地标位置属于另一套数据，维护规则见 [地图雷达维护](story-guide-map-radar-maintenance.md#poe2db-区域详细说明)。
 
 ## ID 与名称
 
@@ -106,13 +120,17 @@ node scripts/story-guide-snapshot.mjs --apply
 node scripts/story-guide-snapshot.mjs --refresh
 ```
 
-`--refresh` 重新核验全部区域。脚本利用 PoB `WorldAreas.lua` 基础名称生成 PoE2DB cn/tw 地址，并要求页面包含精确区域 ID 的标题证据。网络失败保留旧记录，因此命令结束不代表每条均刷新成功，需看输出及差异。新区域还需确认 PoB 数据已有对应项。
+`--refresh` 重新核验全部区域。脚本利用 PoB `WorldAreas.lua` 基础名称生成 PoE2DB cn/tw 地址，并要求页面包含精确区域 ID 的标题证据。它当前写入区域 ID、两服名称和来源 URL，不抓取区域正文。网络失败保留旧记录，因此命令结束不代表每条均刷新成功，需看输出及差异。新区域还需确认 PoB 数据已有对应项。需要同步详细描述时，应在独立内容管线中按来源页面、语言和抓取时间保存，避免改变区域匹配逻辑。
+
+## 地图雷达
+
+剧情竞速的地图雷达维护文档记录了 GameHelper2 的 `GameStates` 特征码和地址计算、地标及记录点的数据来源，以及游戏更新后的排查与回归步骤。 [内存读取与特征码](story-guide-map-radar-maintenance.md#内存读取与-gamestates-特征码) · [地标规则](story-guide-map-radar-maintenance.md#地标规则) · [记录点](story-guide-map-radar-maintenance.md#记录点) · [更新后的维护流程](story-guide-map-radar-maintenance.md#游戏更新后的维护流程)
 
 ## 日志跟随与计时器
 
 Electron 复用现有日志解析器，通过 `story-guide:area-changed` 独立广播；页面订阅 `pob2StoryGuide.onAreaChanged`，通过 `getCurrentArea` 获取最近区域。无需启动剧情计时器，不写计时或通关状态。
 
-已知区域切换对应章节、地图和节点并高亮；未知 ID 忽略，保留上一次有效位置。关闭自动跟随可手动浏览，当前区域标识仍更新。较旧时间戳事件忽略。计时器模式、暂停、章节计时、重置与 SQLite 统计继续由原计时器管理。
+已知区域切换对应章节、地图和节点并高亮；未知 ID 忽略，保留上一次有效位置。剧情竞速页顶部的「自动跟随」开关显示启用状态、跟随状态及最近识别区域。关闭后可手动浏览，编辑期间会暂停跟随。暂停或关闭时仍会识别区域。较旧时间戳事件忽略。计时器模式、暂停、章节计时、重置与 SQLite 统计继续由原计时器管理。
 
 剧情页的开荒统计由独立的 `story-guide:campaign-statistics` 接口提供。助手可以根据当前加载的资源库和已识别区域解释下一目标，也可以读取章节用时和历史成绩。区域匹配以日志事件和 `areaId` 为依据，统计以故事开荒的分段记录为依据。见 [计时统计口径](timer-modes-and-campaign-design.md#统计边界)。
 

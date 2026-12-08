@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { BarChart3, BookOpen, ChevronLeft, ChevronRight, Copy, Edit3, FileArchive, ImagePlus, LocateFixed, Map, PackageOpen, Plus, RefreshCw, Save, Search, Timer, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowLeft, BarChart3, BookOpen, ChevronLeft, ChevronRight, Copy, Edit3, FileArchive, ImagePlus, LocateFixed, Map, PackageOpen, Plus, RefreshCw, Save, Search, Timer, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { AgentLauncher } from '@/agent/AgentWorkspace'
 import { loadBundledStoryGuide, storyAreas } from '@/data/storyGuide/loadContent'
@@ -12,11 +12,13 @@ import './storyGuide.css'
 
 interface Props {
   realm: 'international' | 'chinese'
+  onBack: () => void
   onCenter: () => void
   onLibrary: () => void
   onTradeCenter: () => void
   onCurrencyMarket: () => void
   onStoryGuide: () => void
+  onGameOverlays: () => void
   onCommunity: () => void
   onReference: () => void
   onAbout: () => void
@@ -48,6 +50,19 @@ function writeResources(library: StoryGuideLibraryPayload) {
   return write
 }
 
+function StoryGuideHeader({ onBack, children }: { onBack: () => void; children?: ReactNode }) {
+  return (
+    <header className="sg-header">
+      <div className="sg-heading">
+        <button type="button" onClick={onBack} title="返回上一页"><ArrowLeft size={16} aria-hidden="true" />返回</button>
+        <BookOpen size={23} aria-hidden="true" />
+        <div><small>SUPERPOE2 · CAMPAIGN RACING</small><h1>剧情竞速</h1></div>
+      </div>
+      {children}
+    </header>
+  )
+}
+
 export function StoryGuidePage(props: Props) {
   const [initial, setInitial] = useState(() => sessionDrafts ? { chapters: sessionDrafts, contentVersion: sessionContentVersion } : null)
   const [loadError, setLoadError] = useState('')
@@ -68,6 +83,7 @@ export function StoryGuidePage(props: Props) {
   return <div className="story-guide">
     <BuildCenterNav active="story" {...props} />
     <main className="sg-workspace">
+      <StoryGuideHeader onBack={props.onBack} />
       <div className="sg-notice" role="status">
         <span>{loadError ? `读取剧情资源失败：${loadError}` : '正在加载剧情资源…'}</span>
         {loadError && <button aria-label="重新加载数据" title="重新加载数据" onClick={() => { setLoadError(''); setAttempt(value => value + 1) }}><RefreshCw size={15} /></button>}
@@ -76,7 +92,7 @@ export function StoryGuidePage(props: Props) {
   </div>
 }
 
-function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Props & { initial: Pick<StoryGuideLibraryPayload, 'chapters' | 'contentVersion'> }) {
+function StoryGuideWorkspace({ realm: initialRealm, initial, onBack, ...navigation }: Props & { initial: Pick<StoryGuideLibraryPayload, 'chapters' | 'contentVersion'> }) {
   const [chapters, setChapters] = useState(initial.chapters)
   const [contentVersion, setContentVersion] = useState(initial.contentVersion)
   const [chapterId, setChapterId] = useState(chapters[0].id)
@@ -366,12 +382,17 @@ function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Pr
   }, [chapters, contentVersion, importing, reloading, persistChapters])
 
   const resourcesBusy = importing || reloading
+  const activelyFollowing = following && !editing && currentMatch !== null
+  let followStatus = '手动浏览'
+  if (following) {
+    if (editing) followStatus = '编辑时暂停跟随'
+    else followStatus = currentMatch ? '正在跟随' : '等待游戏区域日志'
+  }
 
   return <div className={`story-guide${editing ? ' is-editing' : ''}`}>
     <BuildCenterNav active="story" {...navigation} />
     <main className="sg-workspace">
-      <header className="sg-header">
-        <div className="sg-heading"><BookOpen size={23} /><div><small>SUPERPOE2 · CAMPAIGN RACING</small><h1>剧情竞速</h1></div></div>
+      <StoryGuideHeader onBack={onBack}>
         <div className="sg-header-actions">
           <AgentLauncher />
           <button className={statsOpen ? 'active' : ''} aria-pressed={statsOpen} onClick={() => setStatsOpen(value => !value)}><BarChart3 size={15} />{statsOpen ? '返回路线' : '竞速统计'}</button>
@@ -380,10 +401,23 @@ function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Pr
           <button disabled={resourcesBusy || saving || exporting} onClick={() => void reloadData()}><RefreshCw size={15} className={reloading ? 'sg-reloading' : undefined} />{reloading ? '正在加载…' : '重新加载数据'}</button>
           <button disabled={resourcesBusy} className={editing ? 'active' : ''} onClick={() => { setStatsOpen(false); setEditing(!editing); setEditorTarget('node'); setNotice('') }}><Edit3 size={15} />{editing ? '返回路线' : '编辑内容'}</button>
         </div>
-      </header>
-      <div className="sg-status">
-        <span className={currentMatch ? 'sg-live' : ''}><i />{currentMatch ? `当前区域 · ${storyNodeName(currentMatch.node, realm)}` : '等待游戏区域日志'}</span>
-        <button className={following && !editing ? 'active' : ''} disabled={editing} onClick={() => setFollowing(!following)}><LocateFixed size={14} />{editing ? '编辑时暂停跟随' : following ? '自动跟随' : '跟随已暂停'}</button>
+      </StoryGuideHeader>
+      <div className="sg-controls">
+        <section className="sg-control" aria-labelledby="sg-follow-title">
+          <div className="sg-control-heading">
+            <h2 id="sg-follow-title"><LocateFixed size={19} aria-hidden="true" />自动跟随</h2>
+            <button type="button" role="switch" aria-labelledby="sg-follow-title" aria-checked={following}
+              aria-describedby="sg-follow-description sg-follow-status" className="sg-control-switch"
+              disabled={editing} onClick={() => setFollowing(value => !value)}>
+              <span className="sg-control-track" aria-hidden="true" />{following ? '已开启' : '已关闭'}
+            </button>
+          </div>
+          <p id="sg-follow-description" className="sg-control-description">切换游戏区域时，攻略自动跳到对应路线节点。</p>
+          <div id="sg-follow-status" className="sg-control-status" data-phase={activelyFollowing ? 'following' : undefined} role="status">
+            <strong>{followStatus}</strong>
+            {currentMatch && <span>最近识别区域 · {storyNodeName(currentMatch.node, realm)}</span>}
+          </div>
+        </section>
       </div>
       {editing && !statsOpen && <div className="sg-editor-toolbar" ref={element => element?.toggleAttribute('inert', resourcesBusy)}>
         <button onClick={addChapter}><Plus size={14} />添加章节</button>

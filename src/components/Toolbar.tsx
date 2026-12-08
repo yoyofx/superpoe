@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BuildSource } from '@/components/BuildSource'
+import type { SavedBuild } from '@/types/tree'
 import {
   Archive,
   BarChart3,
@@ -58,6 +60,7 @@ interface ToolbarProps {
   onCommunity: () => void
   monitoring?: MarketMonitoringSnapshot | null
   buildName: string
+  buildSource: SavedBuild['source']
   buildSourceUrl?: string | null
   onBuildNameChange: (name: string) => void
   saveStatus: 'saved' | 'dirty' | 'saving' | 'error'
@@ -79,7 +82,7 @@ const VIEW_ICONS = {
 
 const VIEW_ORDER: WorkspaceView[] = ['equipment', 'skills', 'passive', 'analysis']
 
-export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSourceUrl, onBuildNameChange, saveStatus, onHome, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
+export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onHome, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
   const { t, lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const zoom = useTreeStore((state) => state.zoom)
@@ -246,15 +249,18 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
               <FallbackImage src={characterImageUrl || undefined} alt="" decoding="async" fallback={className.slice(0, 1)} />
             </span>
             <span className="current-build-copy">
-              <input
-                className="current-build-name"
-                value={buildName}
-                maxLength={80}
-                onChange={(event) => onBuildNameChange(event.target.value)}
-                onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
-                aria-label={l('Build name', '构筑名称', '構築名稱', '빌드 이름')}
-                title={l('Rename build', '修改构筑名称', '重新命名構築', '빌드 이름 변경')}
-              />
+              <span className="current-build-name-row">
+                <input
+                  className="current-build-name"
+                  value={buildName}
+                  maxLength={80}
+                  onChange={(event) => onBuildNameChange(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                  aria-label={l('Build name', '构筑名称', '構築名稱', '빌드 이름')}
+                  title={l('Rename build', '修改构筑名称', '重新命名構築', '빌드 이름 변경')}
+                />
+                <BuildSource source={buildSource} sourceUrl={buildSourceUrl} />
+              </span>
               <small>Lv.{characterLevel} · {className}{ascendancyName ? ` · ${ascendancyName}` : ''}</small>
             </span>
             <span className="character-summary-tooltip" role="tooltip">

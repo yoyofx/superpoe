@@ -127,6 +127,7 @@ function clampBounds(saved: Partial<Rectangle> | undefined, size: { width: numbe
 
 export class TimerWindowManager {
   private window?: BrowserWindow
+  private restoreOverlayVisibility = false
   private settingsWindow?: BrowserWindow
   private campaignWindow?: BrowserWindow
   private skin: TimerSkinId = 'obsidian'
@@ -341,11 +342,16 @@ export class TimerWindowManager {
     this.saveTimerWindowBounds(window)
   }
 
-  show(): void {
+  show(focus = true): void {
+    this.restoreOverlayVisibility = false
     const window = this.ensure()
     if (window.isMinimized()) window.restore()
-    window.show()
-    window.focus()
+    if (focus) {
+      window.show()
+      window.focus()
+    } else {
+      window.showInactive()
+    }
     window.setAlwaysOnTop(true, 'screen-saver')
     window.moveTop()
     this.saveTimerWindowBounds()
@@ -356,6 +362,7 @@ export class TimerWindowManager {
   }
 
   setVisible(visible: boolean, mode?: TimerMode): void {
+    this.restoreOverlayVisibility = false
     if (visible) {
       if (mode) this.changeMode(mode)
       this.show()
@@ -368,6 +375,16 @@ export class TimerWindowManager {
       this.settingsWindow?.hide()
       this.campaignWindow?.hide()
     }
+  }
+
+  setOverlayPaused(paused: boolean): void {
+    if (!paused) {
+      if (this.restoreOverlayVisibility) this.show(false)
+      return
+    }
+    const wasVisible = this.isVisible()
+    this.setVisible(false)
+    this.restoreOverlayVisibility = wasVisible
   }
 
   close(senderId: number): void {
@@ -396,6 +413,10 @@ export class TimerWindowManager {
 
   openSettings(senderId: number): void {
     this.requireOwner(senderId)
+    this.showSettings()
+  }
+
+  showSettings(): void {
     const settings = this.ensureSettings()
     if (settings.isMinimized()) settings.restore()
     settings.show()

@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, BookOpen, Headphones, Info, LayoutDashboard, Store } from 'lucide-react'
+import { Archive, ArrowLeft, BookOpen, Headphones, Info, LayoutDashboard, Layers, Store } from 'lucide-react'
 
 import { SUPERPOE_NAME } from '@/engine/appVersion'
 import { uiText } from '@/i18n/uiLocale'
@@ -14,6 +14,7 @@ interface EmbeddedBrowserNavigationProps {
   onLibrary: () => void
   onTradeCenter: () => void
   onStoryGuide: () => void
+  onGameOverlays: () => void
   onCommunity: () => void
   onReference: () => void
   onAbout: () => void
@@ -27,6 +28,7 @@ export function EmbeddedBrowserNavigation({
   onLibrary,
   onTradeCenter,
   onStoryGuide,
+  onGameOverlays,
   onCommunity,
   onReference,
   onAbout,
@@ -38,6 +40,7 @@ export function EmbeddedBrowserNavigation({
     { key: 'library', icon: Archive, label: l('Library', '仓库', '倉庫', '보관함'), title: l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리'), onClick: onLibrary },
     { key: 'trade', icon: Store, label: l('Trade', '交易', '交易', '거래'), title: l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화'), onClick: onTradeCenter },
     { key: 'story', icon: BookOpen, label: l('Story', '剧情', '劇情', '스토리'), title: l('Story guide', '剧情指引', '劇情指引', '스토리 가이드'), onClick: onStoryGuide },
+    { key: 'game-overlays', icon: Layers, label: l('Overlays', '游戏浮层', '遊戲浮層', '오버레이'), title: l('In-Game Overlays', '游戏浮层', '遊戲浮層', '게임 오버레이'), onClick: onGameOverlays },
     { key: 'community', icon: Headphones, label: l('Community', '社区', '社群', '커뮤니티'), title: l('Voice community', '语音社区', '語音社群', '음성 커뮤니티'), onClick: onCommunity },
     { key: 'reference', icon: BookOpen, label: l('Reference', '资料', '資料', '참고'), title: l('Reference', '资料参考', '資料參考', '참고 자료'), onClick: onReference },
     { key: 'about', icon: Info, label: l('About', '关于', '關於', '정보'), title: l('About SuperPoE', '关于 SuperPoE', '關於 SuperPoE', 'SuperPoE 정보'), onClick: onAbout },

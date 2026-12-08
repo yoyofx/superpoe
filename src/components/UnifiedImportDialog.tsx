@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, FileCode2, Globe2, Link2, LoaderCircle, X } from 'lucide-react'
 import { decodeBuildCode } from '@/engine/buildCode'
 import { parseEquipmentXml } from '@/engine/equipment'
@@ -23,6 +23,7 @@ export interface ImportConfirmation {
   suggestedName: string
   realm: BuildRealm
   sourceUrl?: string
+  autoUpdate?: boolean
 }
 
 interface ImportPreview {
@@ -84,11 +85,14 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
   const [convertedCode, setConvertedCode] = useState<string | undefined>()
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [loading, setLoading] = useState(false)
+  const parseRequest = useRef(0)
   const [error, setError] = useState<string | null>(null)
   const [realm, setRealm] = useState<BuildRealm>('global')
+  const [autoUpdate, setAutoUpdate] = useState(false)
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const wegameAvailable = isPoe2dbDesktopImportAvailable()
   const poeNinjaAvailable = isPoeNinjaImportAvailable()
+  const canAutoUpdate = (kind === 'poe-ninja' && poeNinjaAvailable) || (kind === 'wegame' && wegameAvailable)
 
   useEffect(() => {
     if (!open) return
@@ -99,6 +103,8 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
     setError(null)
     setLoading(false)
     setRealm(defaultRealm)
+    setAutoUpdate(false)
+    return () => { parseRequest.current++ }
   }, [defaultRealm, open])
 
   const tabs = useMemo(() => [
@@ -125,7 +131,7 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
     if (!data.nodes.length) throw new Error(l('The build has no passive nodes', '构筑中没有天赋节点', '構築中沒有天賦節點', '빌드에 패시브 노드가 없습니다'))
     const previewTreeData = await loadPreviewTreeData(data.treeVersion, treeData, lang)
     const names = resolveNames(previewTreeData, data, data)
-    setPreview({
+    return {
       ...names,
       treeVersion: (data.treeVersion || '-').replace('_', '.'),
       nodeCount: data.nodes.length,
@@ -134,34 +140,41 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
       skillCount: countSkills(data.xml),
       source,
       suggestedName,
-    })
+    }
   }
 
   const handleParse = async () => {
     const trimmed = value.trim()
     if (!trimmed) return
+    const request = ++parseRequest.current
     setLoading(true)
     setError(null)
     setPreview(null)
     setConvertedCode(undefined)
     try {
+      let result: ImportPreview
+      let code: string | undefined
       if (kind === 'wegame') {
         if (!wegameAvailable) throw new Error(l('WeGame import is available only in Electron', 'WeGame 导入仅在 Electron 桌面版可用', 'WeGame 匯入僅限 Electron 桌面版使用', 'WeGame 가져오기는 Electron 데스크톱 앱에서만 사용할 수 있습니다'))
         const converted = await requestPoe2dbImport(trimmed)
-        setConvertedCode(converted.code)
-        await previewCode(converted.code, 'WeGame')
+        code = converted.code
+        result = await previewCode(code, 'WeGame')
       } else if (kind === 'poe-ninja') {
         if (!poeNinjaAvailable) throw new Error(l('poe.ninja import is available only in Electron', 'poe.ninja 导入仅在 Electron 桌面版可用', 'poe.ninja 匯入僅限 Electron 桌面版使用', 'poe.ninja 가져오기는 Electron 데스크톱 앱에서만 사용할 수 있습니다'))
         const converted = await requestPoeNinjaImport(trimmed)
-        setConvertedCode(converted.code)
-        await previewCode(converted.code, 'poe.ninja', converted.suggestedName)
+        code = converted.code
+        result = await previewCode(code, 'poe.ninja', converted.suggestedName)
       } else {
-        await previewCode(trimmed, 'PoB Code')
+        result = await previewCode(trimmed, 'PoB Code')
+      }
+      if (request === parseRequest.current) {
+        setConvertedCode(code)
+        setPreview(result)
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      if (request === parseRequest.current) setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
-      setLoading(false)
+      if (request === parseRequest.current) setLoading(false)
     }
   }
 
@@ -177,6 +190,7 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
         code: convertedCode,
         realm,
         sourceUrl: kind === 'pob' ? undefined : value.trim(),
+        autoUpdate: canAutoUpdate ? autoUpdate : undefined,
         suggestedName: preview.suggestedName || `${preview.className}${preview.ascendancyName !== '-' ? ` · ${preview.ascendancyName}` : ''}`,
       })
       onClose()
@@ -191,7 +205,7 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
     <div className="modal-backdrop" role="presentation">
       <section className="workflow-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-dialog-title">
         <header className="dialog-header"><div><span>{l('Unified import', '统一导入', '統一匯入', '통합 가져오기')}</span><h2 id="import-dialog-title">{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</h2></div><button className="icon-command" onClick={onClose} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button></header>
-        <nav className="import-tabs">{tabs.map((tab) => { const Icon = tab.icon; return <button key={tab.id} className={kind === tab.id ? 'active' : ''} onClick={() => { setKind(tab.id); setRealm(tab.id === 'wegame' ? 'cn' : tab.id === 'poe-ninja' ? 'global' : defaultRealm); setValue(''); setPreview(null); setError(null) }}><Icon />{tab.label}</button> })}</nav>
+        <nav className="import-tabs">{tabs.map((tab) => { const Icon = tab.icon; return <button key={tab.id} disabled={loading} className={kind === tab.id ? 'active' : ''} onClick={() => { setKind(tab.id); setRealm(tab.id === 'wegame' ? 'cn' : tab.id === 'poe-ninja' ? 'global' : defaultRealm); setValue(''); setPreview(null); setError(null); setAutoUpdate(false) }}><Icon />{tab.label}</button> })}</nav>
 
         <div className="dialog-body import-body">
           <div className="import-input-panel">
@@ -201,11 +215,22 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
             </div></fieldset>
             <label><span>{kind === 'pob' ? l('PoB2 build code', 'PoB2 构筑代码', 'PoB2 構築代碼', 'PoB2 빌드 코드') : kind === 'wegame' ? l('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크') : l('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}</span>
               {kind === 'pob'
-                ? <textarea value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} rows={7} placeholder={l('Paste PoB2 export code', '粘贴 PoB2 导出代码', '貼上 PoB2 匯出代碼', 'PoB2 내보내기 코드를 붙여넣으세요')} />
-                : <input value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} placeholder={kind === 'wegame' ? 'https://www.wegame.com.cn/helper/poe2/#/share/...' : 'https://poe.ninja/poe2/profile/.../character/...'} />}
+                ? <textarea disabled={loading} value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} rows={7} placeholder={l('Paste PoB2 export code', '粘贴 PoB2 导出代码', '貼上 PoB2 匯出代碼', 'PoB2 내보내기 코드를 붙여넣으세요')} />
+                : <input disabled={loading} value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} placeholder={kind === 'wegame' ? 'https://www.wegame.com.cn/helper/poe2/#/share/...' : 'https://poe.ninja/poe2/profile/.../character/...'} />}
             </label>
             {kind === 'wegame' && <p className="import-notice">{wegameAvailable ? l('The link is converted to a complete PoB build through PoE2DB.', '链接将通过 PoE2DB 转换为完整 PoB 构筑。', '連結將透過 PoE2DB 轉換為完整 PoB 構築。', '링크는 PoE2DB를 통해 완전한 PoB 빌드로 변환됩니다.') : l('PoE2DB conversion requires the Electron app.', '当前不是 Electron 环境，无法请求 PoE2DB。', '目前不是 Electron 環境，無法請求 PoE2DB。', 'PoE2DB 변환에는 Electron 앱이 필요합니다.')}</p>}
             {kind === 'poe-ninja' && <p className="import-notice">{poeNinjaAvailable ? l('Reads the official Import Code for Path of Building from the character page.', '从角色页面读取官方 Import Code for Path of Building。', '從角色頁面讀取官方 Import Code for Path of Building。', '캐릭터 페이지에서 공식 Path of Building 가져오기 코드를 읽습니다.') : l('poe.ninja import requires the Electron app.', '当前不是 Electron 环境，无法请求 poe.ninja。', '目前不是 Electron 環境，無法請求 poe.ninja。', 'poe.ninja 가져오기에는 Electron 앱이 필요합니다.')}</p>}
+            {canAutoUpdate && <div className="import-auto-update-option">
+              <div>
+                <strong id="import-auto-update-label">{l('Auto-update', '自动更新', '自動更新', '자동 업데이트')}</strong>
+                <small id="import-auto-update-description">{l('Save to My builds on import and check for updates every 5 minutes.', '导入时保存到「我的构筑」，每 5 分钟检查更新。', '匯入時儲存到「我的構築」，每 5 分鐘檢查更新。', '가져올 때 내 빌드에 저장하고 5분마다 업데이트를 확인합니다.')}</small>
+              </div>
+              <button type="button" role="switch" className="import-auto-update-switch" aria-checked={autoUpdate}
+                aria-labelledby="import-auto-update-label" aria-describedby="import-auto-update-description" disabled={loading}
+                onClick={() => setAutoUpdate((enabled) => !enabled)}>
+                <span className="build-sync-switch" aria-hidden="true"><span /></span>
+              </button>
+            </div>}
             <button className="secondary-command parse-command" onClick={() => void handleParse()} disabled={loading || !value.trim()}>{loading ? <LoaderCircle className="animate-spin" /> : <FileCode2 />}{l('Parse preview', '解析预览', '解析預覽', '미리 보기 분석')}</button>
             {error && <div className="inline-error"><AlertTriangle /><span><strong>{l('Unable to parse build', '无法解析构筑', '無法解析構築', '빌드를 분석할 수 없음')}</strong><small>{error}</small></span></div>}
           </div>

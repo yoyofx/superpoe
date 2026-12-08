@@ -27,6 +27,8 @@ type TimerSnapshot = {
 }
 
 const surface = new URLSearchParams(location.search).get('surface')
+const isPreview = surface === 'timer-preview'
+const previewElapsed = 3 * 60_000 + 42_000
 const isCampaignSurface = surface === 'timer-campaign'
 const isSettingsSurface = surface === 'timer-settings' || isCampaignSurface
 
@@ -56,9 +58,9 @@ function formatSystemTime(date: Date): string {
 export function TimerApp() {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
-  const [state, setState] = useState<TimerState>('idle')
+  const [state, setState] = useState<TimerState>(isPreview ? 'running' : 'idle')
   const [mode, setMode] = useState<TimerMode>('map')
-  const [elapsed, setElapsed] = useState(0)
+  const [elapsed, setElapsed] = useState(isPreview ? previewElapsed : 0)
   const [gameRunning, setGameRunning] = useState(false)
   const [opacity, setOpacity] = useState(1)
   const [mapAreaId, setMapAreaId] = useState<string | null>(null)
@@ -85,6 +87,7 @@ export function TimerApp() {
   }, [])
 
   useEffect(() => {
+    if (isPreview) return
     const applySnapshot = (snapshot: TimerSnapshot) => {
       setMode(snapshot.mode)
       setState(snapshot.state)
@@ -100,16 +103,24 @@ export function TimerApp() {
   }, [])
 
   useEffect(() => {
+    if (isPreview) return
     const unsubscribe = window.pob2Timer?.onSkinChanged((value) => {
       if (value === 'obsidian' || value === 'ember' || value === 'frost' || value === 'strip') setSkin(value)
     })
     return unsubscribe
   }, [])
 
-  useEffect(() => { localStorage.setItem('superpoe-timer-skin', skin) }, [skin])
-  useEffect(() => { void window.pob2Timer?.setSkin(skin) }, [skin])
   useEffect(() => {
-    const timer = window.setInterval(() => setSystemTime(new Date()), 1_000)
+    if (isPreview) return
+    localStorage.setItem('superpoe-timer-skin', skin)
+    void window.pob2Timer?.setSkin(skin)
+  }, [skin])
+  useEffect(() => {
+    const started = performance.now()
+    const timer = window.setInterval(() => {
+      if (isPreview) setElapsed(previewElapsed + performance.now() - started)
+      else setSystemTime(new Date())
+    }, 1_000)
     return () => window.clearInterval(timer)
   }, [])
   useEffect(() => {
@@ -251,7 +262,7 @@ export function TimerApp() {
         : l('READY', '准备开始', '準備開始', '시작 준비')
 
   return (
-    <main className={`timer-app skin-${skin} ${isSettingsSurface ? 'is-settings' : 'is-collapsed'} state-${state} mode-${mode} ${isResizing ? 'is-resizing' : ''} ${isMoving ? 'is-moving' : ''}`} onClick={() => setModeMenuOpen(false)} onContextMenu={isSettingsSurface ? undefined : handleFaceContextMenu}>
+    <main className={`timer-app ${isPreview ? 'is-preview' : ''} skin-${skin} ${isSettingsSurface ? 'is-settings' : 'is-collapsed'} state-${state} mode-${mode} ${isResizing ? 'is-resizing' : ''} ${isMoving ? 'is-moving' : ''}`} onClick={() => setModeMenuOpen(false)} onContextMenu={isSettingsSurface ? undefined : handleFaceContextMenu}>
       {!isSettingsSurface ? (
         <div className="timer-face-container">
           <div className="timer-face-collapsed" role="img" aria-label={l('Right-click to switch mode. Double-click to open.', '右键切换模式，双击打开详情。', '右鍵切換模式，雙擊開啟詳情。', '오른쪽 클릭으로 모드 전환, 두 번 클릭으로 열기.')} onContextMenu={handleFaceContextMenu}>

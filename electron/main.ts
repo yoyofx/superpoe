@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent, type Rectangle } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { gameRadarRouteModes, type GameRadarRouteMode } from '../src/types/gameRadar.js'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -40,6 +41,7 @@ import type { MarketFilterMutation } from '../src/types/marketFilter.js'
 import { OfficialTradeProvider, TradeReferenceDataCache, type CatalogSnapshot } from './tradeService.js'
 import { ClientLogger } from './clientLogger.js'
 import { GameWindowService } from './gameWindowService.js'
+import { GameOverlayProbe } from './gameOverlayProbe.js'
 import { GameLogTimerController } from './gameLogTimer.js'
 import { MarketMonitoringCoordinator } from './marketMonitoring.js'
 import { OpportunityOverlayController } from './opportunityOverlay.js'
@@ -433,6 +435,7 @@ let communityViewManager: CommunityViewManager | null = null
 let referenceViewManager: ReferenceViewManager | null = null
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
+let gameOverlayProbe: GameOverlayProbe | null = null
 let marketMonitoring: MarketMonitoringCoordinator | null = null
 let opportunityOverlay: OpportunityOverlayController | null = null
 let currencyMarketService: CurrencyMarketService | null = null
@@ -894,6 +897,11 @@ function requireMainWindowSender(event: IpcMainInvokeEvent): BrowserWindow {
   return mainWindow
 }
 
+function requireGameRadarSender(event: IpcMainInvokeEvent): void {
+  if (event.senderFrame === event.sender.mainFrame && gameOverlayProbe?.isSettingsSender(event.sender)) return
+  requireMainWindowSender(event)
+}
+
 function validateEquipmentTryOnOpenRequest(value: unknown): EquipmentTryOnOpenRequest {
   if (!value || typeof value !== 'object') throw new Error('Invalid equipment try-on request')
   let serializedSize = 0
@@ -1123,6 +1131,7 @@ function createWindow(): BrowserWindow {
     path.join(userDataPath, 'timer', 'campaign.sqlite'),
     (visible) => {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('timer:visibility-changed', visible)
+      gameOverlayProbe?.refreshToolbar()
     },
   )
   gameLogTimerController = new GameLogTimerController((event) => {
@@ -1346,6 +1355,25 @@ function createWindow(): BrowserWindow {
     () => equipmentLibrary.sidebarSnapshot().searches,
   )
   gameWindowService = new GameWindowService()
+  if (process.platform === 'win32') {
+    const settingsUrl = new URL(rendererUrl ?? 'app://localhost/index.html')
+    settingsUrl.searchParams.set('surface', 'game-radar-settings')
+    gameOverlayProbe = new GameOverlayProbe(
+      gameWindowService,
+      status => {
+        if (!window.isDestroyed()) window.webContents.send('game-radar:status-changed', status)
+      },
+      { url: settingsUrl.href, preload: path.join(currentDir, 'gameRadarPreload.js') },
+      path.join(currentDir, 'gameOverlayToolbarPreload.js'),
+      [{
+        id: 'map-timer',
+        label: '地图计时器',
+        getStatus: () => timerWindowManager?.isVisible()
+          ? { text: '显示中', tone: 'active' }
+          : { text: '已隐藏', tone: 'off' },
+      }],
+    )
+  }
   gameWindowService.on('changed', (state) => {
     marketMonitoring?.setGameState(state)
     timerWindowManager?.setGameRunning(state.status === 'foreground' || state.status === 'background')
@@ -1359,6 +1387,8 @@ function createWindow(): BrowserWindow {
   marketViewManager.setRealm(defaultRealm)
   marketViewManager.setLanguage(uiLanguage)
   window.on('closed', () => {
+    gameOverlayProbe?.dispose()
+    gameOverlayProbe = null
     gameWindowService?.stop()
     gameWindowService = null
     marketMonitoring?.dispose()
@@ -2168,6 +2198,54 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (result.canceled || !result.filePaths[0]) return { canceled: true }
     return readNativeBuildFile(result.filePaths[0])
   })
+  ipcMain.handle('game-radar:get-status', event => {
+    requireGameRadarSender(event)
+    return gameOverlayProbe?.getStatus() ?? null
+  })
+  ipcMain.handle('game-overlays:set-enabled', (event, enabled: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid game overlays state')
+    if (!gameOverlayProbe) throw new Error('Game overlays are unavailable')
+    if (gameOverlayProbe.getStatus().overlaysEnabled === enabled) return
+    gameOverlayProbe.setOverlaysEnabled(enabled)
+    timerWindowManager?.setOverlayPaused(!enabled)
+  })
+  ipcMain.handle('game-radar:set-enabled', (event, enabled: unknown) => {
+    requireGameRadarSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid game radar state')
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setEnabled(enabled)
+  })
+  ipcMain.handle('game-radar:set-route', (event, mode: unknown, target: unknown) => {
+    requireGameRadarSender(event)
+    if (!gameRadarRouteModes.some(option => option === mode) || typeof target !== 'string') {
+      throw new Error('Invalid game radar route setting')
+    }
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setRoute(mode as GameRadarRouteMode, target)
+  })
+  ipcMain.handle('game-radar:set-multi-route', (event, enabled: unknown) => {
+    requireGameRadarSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid game radar multi-route state')
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setMultiRoute(enabled)
+  })
+  ipcMain.handle('game-radar:open-settings', event => {
+    requireMainWindowSender(event)
+    gameOverlayProbe?.openSettings()
+  })
+  ipcMain.handle('game-overlays:open-page', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {
+      throw new Error('Unauthorized game overlay toolbar request')
+    }
+    const window = mainWindow
+    if (!window || window.isDestroyed()) throw new Error('Main window is unavailable')
+    if (window.isMinimized()) window.restore()
+    window.show()
+    window.focus()
+    window.moveTop()
+    window.webContents.send('game-overlays:open-requested')
+  })
   ipcMain.handle('story-guide:current-area', (event) => {
     requireMainWindowSender(event)
     return storyGuideArea
@@ -2217,6 +2295,11 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('pob2:open-timer', (event) => {
     requireMainWindowSender(event)
     timerWindowManager?.show()
+  })
+  ipcMain.handle('pob2:open-timer-settings', event => {
+    requireMainWindowSender(event)
+    if (!timerWindowManager) throw new Error('Timer is unavailable')
+    timerWindowManager.showSettings()
   })
   ipcMain.handle('pob2:get-timer-visibility', (event) => {
     requireMainWindowSender(event)
