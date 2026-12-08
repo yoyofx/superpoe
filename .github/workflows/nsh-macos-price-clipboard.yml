@@ -2,6 +2,7 @@ name: NSH macOS Price Clipboard
 
 on:
   push:
+    branches-ignore: [nsh-macos-live-filter-ci-20261208]
     paths:
       - '.github/workflows/nsh-macos-price-clipboard.yml'
       - 'native/nsh-preview/Cargo.*'

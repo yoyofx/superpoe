@@ -18,7 +18,6 @@ jobs:
     env:
       MACOSX_DEPLOYMENT_TARGET: '14.0'
       CARGO_TARGET_DIR: ${{ github.workspace }}/native/nsh-preview/target
-      EVIDENCE: ${{ runner.temp }}/nsh-live-filter-ci
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +35,8 @@ jobs:
 
       - name: Verify source and Apple Silicon runner
         run: |
+          EVIDENCE="$RUNNER_TEMP/nsh-live-filter-ci"
+          echo "EVIDENCE=$EVIDENCE" >> "$GITHUB_ENV"
           mkdir -p "$EVIDENCE"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(uname -m)" = arm64
