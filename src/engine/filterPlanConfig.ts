@@ -130,6 +130,15 @@ export function planNeedsPrices(plan: FilterPlan): boolean {
   return plan.rules.some((rule) => rule.enabled && rule.price.enabled && (rule.price.min !== undefined || rule.price.max !== undefined))
 }
 
+const emptyPlan = { rules: [], excluded: [], standalone: false } satisfies FilterPlan
+
+export function isFilterPlanDirty(draft?: FilterPlan, saved?: FilterPlan): boolean {
+  if (!draft) return false
+  if (!saved) return JSON.stringify(draft) !== JSON.stringify(emptyPlan)
+  try { return JSON.stringify(validateFilterPlan(draft)) !== JSON.stringify(validateFilterPlan(saved)) }
+  catch { return true }
+}
+
 const positive = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
 const normalize = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 const currencyAliases = {

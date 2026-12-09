@@ -5,6 +5,7 @@ import type { FilterPlanItem, FilterPlanRule, FilterPriceBound } from '@/types/f
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
 import { Button, Chip, IconButton, Select, Switch, TextInput } from '../shared/ui'
+import { rulePurpose } from '../shared/ruleDescription'
 import { ruleMatchConditions } from '../shared/ruleMatchConditions'
 import { formatAnnulmentInExalted, isFilterPriceRangeInverted, type FilterPriceRates } from '../shared/priceRange'
 import { EffectSection } from './EffectSection'
@@ -68,62 +69,11 @@ function DropCondition({ rule, onChange }: { rule: FilterPlanRule; onChange: (pa
 
 function RulePurpose({ rule }: { rule: FilterPlanRule }) {
   const l = useFilterLabel()
-  const conditions: string[] = []
-  const priceParts: string[] = []
-  let requiresItemSelection = false
-  const hasSelectedItems = rule.items.enabled && rule.items.ids.length > 0
-  const unitLabel = (unit: FilterPriceBound['unit']) => unit === 'exalted'
-    ? l('Exalted Orb', '崇高石', '崇高石')
-    : unit === 'divine'
-      ? l('Divine Orb', '神圣石', '神聖石')
-      : unit === 'chaos'
-        ? l('Chaos Orb', '混沌石', '混沌石')
-        : l('Annulment Orb', '剥离石', '剝離石')
-  if (rule.items.enabled && rule.items.ids.length) {
-    conditions.push(l(`is one of the ${rule.items.ids.length} selected items`, `属于已选的 ${rule.items.ids.length} 项物品`, `屬於已選的 ${rule.items.ids.length} 項物品`))
-  }
-  if (rule.price.enabled) {
-    if (rule.price.min) priceParts.push(`≥ ${rule.price.min.value} ${unitLabel(rule.price.min.unit)}`)
-    if (rule.price.max) priceParts.push(`< ${rule.price.max.value} ${unitLabel(rule.price.max.unit)}`)
-    if (priceParts.length) conditions.push(l(`has an item price ${priceParts.join(' and ')}`, `单件价格 ${priceParts.join(' 且 ')}`, `單件價格 ${priceParts.join(' 且 ')}`))
-  }
-  for (const [key, en, cn] of dropFields) {
-    const condition = rule.drop[key]
-    if (!condition?.enabled || !condition.clauses.length) continue
-    requiresItemSelection = true
-    const label = l(en, cn, cn)
-    conditions.push(`${label} ${condition.clauses.map((clause) => `${clause.op} ${clause.value}`).join(' 且 ')}`)
-  }
-  if (rule.rarity?.enabled) {
-    requiresItemSelection = true
-    const rarity = rule.rarity.value === 'Normal'
-      ? l('Normal', '普通', '普通')
-      : rule.rarity.value === 'Magic'
-        ? l('Magic', '魔法', '魔法')
-        : rule.rarity.value === 'Rare'
-          ? l('Rare', '稀有', '稀有')
-          : l('Unique', '传奇', '傳奇')
-    conditions.push(l(`has ${rarity} rarity`, `稀有度为${rarity}`, `稀有度為${rarity}`))
-  }
-  const action = rule.hidden
-    ? l('hide it and apply the effects below', '隐藏物品，并套用下方特效', '隱藏物品，並套用下方特效')
-    : l('show it and apply the effects below', '显示物品，并套用下方特效', '顯示物品，並套用下方特效')
-  const text = !rule.enabled
-    ? l('This rule is disabled. It does not match anything and is left out of generated filters.', '这条规则已停用，不会参与匹配，也不会写入生成的过滤器。', '這條規則已停用，不會參與符合，也不會寫入產生的篩選器。')
-    : !conditions.length
-      ? l('No match conditions are enabled, so this rule cannot catch any item. Enable at least one condition under “Match conditions”.', '还没有启用匹配条件，因此不会命中任何物品。请在“匹配条件”中至少启用一项。', '還沒有啟用符合條件，因此不會命中任何物品。請在「符合條件」中至少啟用一項。')
-      : requiresItemSelection && !hasSelectedItems
-        ? l('Drop and rarity conditions only apply to selected items. Enable the item condition and choose items first, or this rule will not be written to the generated filter.', '掉落和稀有度条件只对已选物品生效。请先启用物品条件并选择物品，否则这条规则不会写入生成的过滤器。', '掉落和稀有度條件只對已選物品生效。請先啟用物品條件並選擇物品，否則這條規則不會寫入產生的篩選器。')
-        : l(
-          `When an item ${conditions.join(', and ')}, ${action}. Rules above it take priority.`,
-          `当物品${conditions.join('，且')}时，${action}。越靠上的规则越先匹配。`,
-          `當物品${conditions.join('，且')}時，${action}。越靠上的規則越先符合。`,
-        )
   return <div className={`fl-rule-purpose${rule.enabled ? '' : ' is-disabled'}`}>
     <Info aria-hidden="true" />
     <div>
       <strong>{l('What this rule does', '这条规则会做什么', '這條規則會做什麼')}</strong>
-      <p>{text}</p>
+      <p>{rulePurpose(rule, l)}</p>
     </div>
   </div>
 }

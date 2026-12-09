@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createFilterRule, defaultFilterPlan } from '@/engine/filterPlanDefaults'
-import { planNeedsPrices, validateFilterPlan } from '@/engine/filterPlanConfig'
+import { isFilterPlanDirty as isDirty, planNeedsPrices, validateFilterPlan } from '@/engine/filterPlanConfig'
 import { encodeFilterShareCode } from '@/engine/filterShareCode'
 import { fallbackNeverSinkCatalog, type NeverSinkAsset, type NeverSinkCatalog } from '@/engine/neverSinkCatalog'
 import { baseFileLabel, parseNeverSinkTier } from './shared/neversink'
@@ -157,8 +157,6 @@ function readIntent(): { realm: string; leagueId: string; planId: string } | und
 }
 
 function clearIntent() { try { localStorage.removeItem(intentKey) } catch { /* ignore */ } }
-
-const empty = { rules: [], excluded: [], standalone: false } satisfies FilterPlan
 
 export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
   let toastTimer: ReturnType<typeof setTimeout> | undefined
@@ -706,12 +704,7 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
   }
 })
 
-export function isDirty(draft?: FilterPlan, saved?: FilterPlan): boolean {
-  if (!draft) return false
-  if (!saved) return JSON.stringify(draft) !== JSON.stringify(empty)
-  try { return JSON.stringify(validateFilterPlan(draft)) !== JSON.stringify(validateFilterPlan(saved)) }
-  catch { return true }
-}
+export { isDirty }
 
 export function libraryPlans(state?: LiveFilterState): LiveFilterLibraryPlan[] {
   return state?.library.plans ?? []

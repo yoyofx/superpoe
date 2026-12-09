@@ -1,4 +1,4 @@
-import { cleanup, computed, signal, View } from 'nsh'
+import { cleanup, computed, Scroll, signal, View, type ScrollRef, type ViewRef } from 'nsh'
 import { validateFilterPlan } from '@/engine/filterPlanConfig'
 import { defaultFilterPlan } from '@/engine/filterPlanDefaults'
 import type { Language } from '@/i18n/translationLoader'
@@ -13,6 +13,7 @@ import { LiveFilterBasePicker } from './LiveFilterBasePicker'
 import { createLiveFilterPalette, LiveFilterCommandButton, LiveFilterCommandPalette, type LiveFilterCommand } from './LiveFilterCommandPalette'
 import { bindLiveFilterEditorShortcuts } from './LiveFilterEditorShortcuts'
 import { LiveFilterInspector, type LiveFilterInspectorState } from './LiveFilterInspector'
+import { LiveFilterPlanGuide } from './LiveFilterPlanGuide'
 import { createLiveFilterPreviewView, LiveFilterPreviewView } from './LiveFilterPreview'
 import { LiveFilterRuleEditor } from './LiveFilterRuleEditor'
 import { LiveFilterSkippedItemsEditor } from './LiveFilterItemPicker'
@@ -26,18 +27,24 @@ export function LiveFilterNewPlan(props: {
   run: (action: () => Promise<void>) => Promise<void>;
   save: (name: string, league: string, plan: FilterPlan, base: FilterBaseFile) => Promise<void>;
   onCancel: () => void;
+  rulesHelpOpen: boolean; onRulesHelpChange: (open: boolean) => void;
 }) {
   const { t } = props
   const name = signal('')
   const league = signal(props.initialLeague)
   const base = signal<FilterBaseFile | null>(null)
-  const draft = signal(defaultFilterPlan(props.catalog))
+  const initialPlan = defaultFilterPlan(props.catalog)
+  const draft = signal(initialPlan)
+  const hasPresetRules = computed(() => initialPlan.rules.every(rule => draft().rules.includes(rule)))
   const basePicker = signal<'folder' | 'neversink' | null>(null)
   const editingSkipped = signal(false)
+  const guideOpen = signal(true)
+  let editorScroll: ScrollRef | undefined
+  let editorBody: ViewRef | undefined
   const confirmSave = signal(false)
   const preview = signal<FilterPreviewResult | null>(null)
   const previewView = createLiveFilterPreviewView()
-  const editorReady = () => !props.locked && !basePicker() && !confirmSave() && !preview()
+  const editorReady = () => !props.locked && !basePicker() && !confirmSave() && !preview() && !props.rulesHelpOpen
   const palette = createLiveFilterPalette(editorReady)
   const baseSection = createLiveFilterBaseSection(t)
   const canSave = () => !props.locked && !basePicker() && !!name().trim() && !!league().trim() && !!base()
@@ -64,13 +71,30 @@ export function LiveFilterNewPlan(props: {
   function chooseBase() {
     void props.run(async () => {
       const file = await pickFilterBase()
-      if (mounted && file) base.set(file)
+      if (mounted && file) usePickedBase(file)
     })
   }
 
   function usePickedBase(file: FilterBaseFile) {
     base.set(file)
+    closeBasePicker()
+  }
+
+  function closeBasePicker() {
     basePicker.set(null)
+    editorScroll?.scrollTo({ y: 0, animated: false })
+  }
+
+  function openBasePicker(source: 'folder' | 'neversink') {
+    if (!editorReady()) return
+    basePicker.set(source)
+    editorBody?.reveal({ animated: false })
+  }
+
+  function reviewRules() {
+    if (!editorReady()) return
+    editingSkipped.set(false)
+    editorBody?.reveal({ animated: false })
   }
 
   function save() {
@@ -97,7 +121,7 @@ export function LiveFilterNewPlan(props: {
     })
   }
 
-  return <View style={{ flex: 1, gap: 8 }}>
+  return <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
     <If when={confirmSave()}>
       <Dialog open role="alertdialog" accessibilityLabel={saveTitle()} animation="none" closeOnBackdropPress={false}
         onOpenChange={({ open }) => { if (!open) confirmSave.set(false) }} backdropStyle={{ backgroundColor: '#101822aa' }}
@@ -137,47 +161,51 @@ export function LiveFilterNewPlan(props: {
         disabled={!editorReady() || !canSave()} />
       <Action label={t('Cancel new filter plan', '取消新建方案', '取消新建方案', '새 계획 취소')} onPress={props.onCancel} disabled={props.locked} />
     </View>
-    <Caption value={t('Choose a base filter, then review the four preset price tiers. Installation is available after saving.',
-      '先选择基础过滤器，再检查预置的四个价格档。保存方案后可另行安装。',
-      '先選擇基礎過濾器，再檢查預設的四個價格檔。儲存方案後可另行安裝。',
-      '기본 필터를 고르고 기본 가격 구간 네 개를 확인하세요. 저장한 뒤 설치할 수 있습니다.')} />
-    <View style={row}>
-      <LiveFilterBaseHeader section={baseSection} baseName={base()?.name} skippedCount={base() ? draft().excluded.length : undefined}
-        disabled={props.locked || !!basePicker()} t={t} />
-      <If when={baseSection.open()}>
-        <Action label={t('Choose base .filter…', '选择基础 .filter…', '選擇基礎 .filter…', '기본 .filter 선택…')}
-          disabled={props.locked || !!basePicker()} onPress={chooseBase} />
-        <Action label={t('Scan preferred filter folder', '扫描首选过滤器目录', '掃描偏好過濾器目錄', '기본 필터 폴더 검색')}
-          disabled={props.locked || !!basePicker()} onPress={() => basePicker.set('folder')} />
-        <Action label={t('Download NeverSink base', '下载 NeverSink 底滤', '下載 NeverSink 底濾', 'NeverSink 기본 필터 다운로드')}
-          disabled={props.locked || !!basePicker()} onPress={() => basePicker.set('neversink')} />
-        <If when={base()}>
-          <Action label={t('Clear base filter', '清除基础过滤器', '清除基礎過濾器', '기본 필터 지우기')}
-            disabled={props.locked || !!basePicker()} onPress={() => { base.set(null); editingSkipped.set(false) }} />
-          <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}
-            disabled={props.locked || !!basePicker() || editingSkipped()} onPress={() => editingSkipped.set(true)} />
-        </If>
-      </If>
-    </View>
-    <View style={{ flex: 1, gap: 12, flexDirection: 'row', position: 'relative' }}
+    <View style={{ flex: 1, minHeight: 0, gap: 12, flexDirection: 'row', position: 'relative' }}
       onLayout={({ bounds }) => props.inspector.setViewportWidth(bounds.size.width)}>
-      <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-        <If when={basePicker() === 'folder'}>
-          <LiveFilterBasePicker t={t} locked={props.locked} onClose={() => basePicker.set(null)} onUse={usePickedBase} />
-        </If>
-        <If when={basePicker() === 'neversink'}>
-          <NeverSinkPicker t={t} language={props.language} locked={props.locked} onClose={() => basePicker.set(null)} onUse={usePickedBase} />
-        </If>
-        <If when={!basePicker() && editingSkipped()}>
-          <LiveFilterSkippedItemsEditor ids={draft().excluded} catalog={props.catalog} t={t} locked={props.locked}
-            onChange={excluded => draft.set({ ...draft(), excluded })} onClose={() => editingSkipped.set(false)} />
-          <If when={palette.open()}><LiveFilterCommandPalette palette={palette} commands={commands()} t={t} /></If>
-        </If>
-        <If when={!basePicker() && !editingSkipped()}>
-          <LiveFilterRuleEditor rules={draft().rules} catalog={props.catalog} quote={editorQuote()} base={base()?.text ?? null} t={t}
-            locked={props.locked} onChange={rules => draft.set({ ...draft(), rules })} palette={palette} commands={commands()} />
-        </If>
-      </View>
+      <Scroll ref={view => { editorScroll = view }} style={{ flex: 1, minHeight: 0, minWidth: 0 }} contentStyle={{ flexGrow: 1, gap: 8 }}>
+        <LiveFilterPlanGuide t={t} baseName={base()?.name} hasPresetRules={hasPresetRules()} ruleCount={draft().rules.length}
+          expanded={guideOpen()} onToggle={() => guideOpen.set(!guideOpen())}
+          enabled={editorReady()} canSave={editorReady() && canSave()}
+          onNeverSink={() => openBasePicker('neversink')} onScan={() => openBasePicker('folder')}
+          onReviewRules={reviewRules} onSave={requestSave} />
+        <View style={row}>
+          <LiveFilterBaseHeader section={baseSection} baseName={base()?.name} skippedCount={base() ? draft().excluded.length : undefined}
+            disabled={props.locked || !!basePicker()} t={t} />
+          <If when={baseSection.open()}>
+            <Action label={t('Choose base .filter…', '选择基础 .filter…', '選擇基礎 .filter…', '기본 .filter 선택…')}
+              disabled={props.locked || !!basePicker()} onPress={chooseBase} />
+            <Action label={t('Scan preferred filter folder', '扫描首选过滤器目录', '掃描偏好過濾器目錄', '기본 필터 폴더 검색')}
+              disabled={props.locked || !!basePicker()} onPress={() => openBasePicker('folder')} />
+            <Action label={t('Download NeverSink base', '下载 NeverSink 底滤', '下載 NeverSink 底濾', 'NeverSink 기본 필터 다운로드')}
+              disabled={props.locked || !!basePicker()} onPress={() => openBasePicker('neversink')} />
+            <If when={base()}>
+              <Action label={t('Clear base filter', '清除基础过滤器', '清除基礎過濾器', '기본 필터 지우기')}
+                disabled={props.locked || !!basePicker()} onPress={() => { base.set(null); editingSkipped.set(false) }} />
+              <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}
+                disabled={props.locked || !!basePicker() || editingSkipped()} onPress={() => editingSkipped.set(true)} />
+            </If>
+          </If>
+        </View>
+        <View ref={view => { editorBody = view }} style={{ flex: 1, minHeight: 400, gap: 8 }}>
+          <If when={basePicker() === 'folder'}>
+            <LiveFilterBasePicker t={t} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
+          </If>
+          <If when={basePicker() === 'neversink'}>
+            <NeverSinkPicker t={t} language={props.language} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
+          </If>
+          <If when={!basePicker() && editingSkipped()}>
+            <LiveFilterSkippedItemsEditor ids={draft().excluded} catalog={props.catalog} t={t} locked={props.locked}
+              onChange={excluded => draft.set({ ...draft(), excluded })} onClose={() => editingSkipped.set(false)} />
+            <If when={palette.open()}><LiveFilterCommandPalette palette={palette} commands={commands()} t={t} /></If>
+          </If>
+          <If when={!basePicker() && !editingSkipped()}>
+            <LiveFilterRuleEditor rules={draft().rules} catalog={props.catalog} quote={editorQuote()} base={base()?.text ?? null} t={t}
+              locked={props.locked} onChange={rules => draft.set({ ...draft(), rules })} palette={palette} commands={commands()}
+              rulesHelpOpen={props.rulesHelpOpen} onRulesHelpChange={props.onRulesHelpChange} />
+          </If>
+        </View>
+      </Scroll>
       <If when={props.inspector.open()}>
         <LiveFilterInspector inspector={props.inspector} t={t} name={name() || t('New plan', '新方案', '新方案', '새 계획')}
           league={league().trim()} baseName={base()?.name} draft={draft()} />

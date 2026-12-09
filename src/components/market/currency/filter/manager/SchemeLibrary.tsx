@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, Copy, Download, FileCheck, FilePen, ListFilter, MoreHorizontal, PackageOpen, PackageSearch, Pencil, Plus, RefreshCw, SearchX, Share2, Sparkles, Trash2 } from 'lucide-react'
 import { useFilterLabel, formatTime, countdownText, elapsedText } from '../i18n'
+import { libraryPurposeContent } from '../shared/libraryPurpose'
 import { baseFileLabel } from '../shared/neversink'
 import { libraryPlans, useLiveFilterStore } from '../store'
 import type { LiveFilterLibraryPlan } from '@/types/liveFilter'
@@ -14,34 +15,29 @@ function schemeTone(plan: LiveFilterLibraryPlan): UiTone {
 }
 
 function LibraryPurpose() {
-  const l = useFilterLabel()
-  const steps = [
-    [RefreshCw, l('Fetch latest quotes', '获取最新行情', '取得最新行情'), l('Read current prices on the refresh interval.', '按刷新间隔读取当前报价。', '依重新整理間隔讀取目前報價。')],
-    [ListFilter, l('Apply your rules', '套用你的规则', '套用你的規則'), l('Price tiers and conditions decide how items appear.', '价格档和条件决定物品怎么显示。', '價格檔和條件決定物品怎麼顯示。')],
-    [FileCheck, l('Write back to the game', '自动写回游戏', '自動寫回遊戲'), l('Regenerate the .filter and keep it updated after install.', '重新生成 .filter，安装后持续自动更新。', '重新產生 .filter，安裝後持續自動更新。')],
-  ] as const
+  const purpose = libraryPurposeContent(useFilterLabel())
+  const icons = [RefreshCw, ListFilter, FileCheck]
   return <section className="fl-library-purpose" aria-labelledby="fl-library-purpose-title">
     <div className="fl-library-purpose-head">
       <span className="fl-library-purpose-mark" aria-hidden="true"><Sparkles /></span>
       <div className="fl-library-purpose-copy">
-        <span className="fl-library-purpose-eyebrow">{l('Why live filters', '为什么需要实时过滤器', '為什麼需要即時篩選器')}</span>
-        <h2 id="fl-library-purpose-title">{l('Market prices change. The in-game .filter does not.', '行情会变，游戏里的 .filter 不会自己变。', '行情會變，遊戲裡的 .filter 不會自己變。')}</h2>
-        <p>{l(
-          'The game cannot read market prices, so a normal filter is just a fixed item list. This module reprices items with the latest quotes, applies your show/hide rules and effects, then writes a game-ready filter. Install once and it keeps updating.',
-          '游戏过滤器读不到行情，普通过滤器只是一份静态名单。这里会按最新报价重新分档，套用你设置的显示、隐藏和特效，再写回游戏；安装一次后自动更新，不用每次手动改文件。',
-          '遊戲篩選器讀不到行情，一般篩選器只是一份靜態名單。這裡會依最新報價重新分檔，套用你設定的顯示、隱藏和特效，再寫回遊戲；安裝一次後自動更新，不必每次手動改檔案。',
-        )}</p>
+        <span className="fl-library-purpose-eyebrow">{purpose.label}</span>
+        <h2 id="fl-library-purpose-title">{purpose.title}</h2>
+        <p>{purpose.description}</p>
       </div>
     </div>
     <ol className="fl-library-purpose-flow">
-      {steps.map(([Icon, title, description], index) => <li key={title} className="fl-library-purpose-part">
-        {index > 0 && <ArrowRight className="fl-library-purpose-arrow" aria-hidden="true" />}
-        <div className="fl-library-purpose-step">
-          <span aria-hidden="true"><Icon /></span>
-          <strong>{title}</strong>
-          <small>{description}</small>
-        </div>
-      </li>)}
+      {purpose.steps.map(({ title, description }, index) => {
+        const Icon = icons[index]
+        return <li key={title} className="fl-library-purpose-part">
+          {index > 0 && <ArrowRight className="fl-library-purpose-arrow" aria-hidden="true" />}
+          <div className="fl-library-purpose-step">
+            <span aria-hidden="true"><Icon /></span>
+            <strong>{title}</strong>
+            <small>{description}</small>
+          </div>
+        </li>
+      })}
     </ol>
   </section>
 }

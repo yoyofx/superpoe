@@ -1,5 +1,6 @@
 import { cleanup, effect, List, signal, Text, View, type Bounds, type GestureResponderEvent, type KeyEvent, type ListRef, type Point, type ScrollEvent } from 'nsh'
 import { Button } from 'nsh/base'
+import { ruleSummary } from '@/components/market/currency/filter/shared/ruleDescription'
 import type { FilterPlanRule } from '@/types/filterPlan'
 import type { Translate } from './editors'
 import { interfacePoint } from './interfaceScale'
@@ -151,6 +152,8 @@ export function LiveFilterRuleList(props: {
     onResponderMove={trackDrag} onResponderRelease={releaseDrag}>
     {(item: () => FilterPlanRule) => {
       const name = () => item().name || t('Unnamed rule', '未命名规则', '未命名規則', '이름 없는 규칙')
+      const summary = () => ruleSummary(item(), t)
+      const selectHint = () => t('Select this rule to edit.', '选择此规则进行编辑。', '選擇此規則進行編輯。', '편집할 규칙을 선택합니다.')
       const selected = () => props.selectedId === item().id
       const source = () => marker()?.ruleId === item().id
       const target = () => !source() && props.rules[marker()?.index ?? -1]?.id === item().id
@@ -162,11 +165,15 @@ export function LiveFilterRuleList(props: {
             opacity: canUseListControls() ? 1 : 0.45, backgroundColor: source() ? '#185488' : '#263b52' }}>
           <Text style={{ color: '#ffffff', fontSize: 16 }}>⠿</Text>
         </View>
-        <Button accessibilityLabel={name()} selected={selected()} disabled={props.locked} onPress={() => props.onSelect(item().id)}
+        <Button accessibilityLabel={name()} accessibilityHint={`${selectHint()} ${summary()}`}
+          selected={selected()} disabled={props.locked} onPress={() => props.onSelect(item().id)}
           style={{ flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 5,
             backgroundColor: target() ? '#5b481d' : selected() ? '#185488' : '#263b52',
             opacity: props.locked || source() ? 0.55 : 1 }}>
-          <Text class="truncate" style={{ color: '#ffffff', fontSize: 14 }}>{name()}</Text>
+          <View tooltip={summary()}>
+            <Text class="truncate" style={{ color: '#ffffff', fontSize: 14 }}>{name()}</Text>
+            <Text class="truncate" style={{ color: '#c3d3e3', fontSize: 12 }}>{summary()}</Text>
+          </View>
         </Button>
       </View>
     }}

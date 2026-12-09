@@ -1,17 +1,17 @@
-name: NSH macOS Live history and Delirium Tablet
+name: NSH macOS live-filter headless regression
 
 on:
   push:
-    branches: [nsh-macos-live-history-tablet-ci-20261209]
+    branches: [nsh-macos-filter-guide-ci-20261209]
 
 permissions:
   contents: read
 
 jobs:
-  market-regressions:
-    name: Verify Live history and Delirium Tablet on Apple Silicon
+  live-filter:
+    name: Build arm64 preview and verify live-filter regressions
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 35
     defaults:
       run:
         shell: bash
@@ -28,14 +28,20 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Verify checked-out source and Apple Silicon runner
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+
+      - name: Verify source and Apple Silicon runner
         run: |
-          evidence="$RUNNER_TEMP/nsh-market-regressions"
-          echo "EVIDENCE=$evidence" >> "$GITHUB_ENV"
-          mkdir -p "$evidence"
+          EVIDENCE="$RUNNER_TEMP/nsh-live-filter-ci"
+          echo "EVIDENCE=$EVIDENCE" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(uname -m)" = arm64
-          test "$(node -p process.arch)" = arm64
+          test "$(node -p 'process.arch')" = arm64
+          test "$(python3 -c 'import platform; print(platform.machine())')" = arm64
           rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
           echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
           clang="$(xcrun --sdk macosx --find clang)"
@@ -46,50 +52,96 @@ jobs:
             xcodebuild -version
             rustc +stable -Vv
             node --version
+            python3 --version
+            printf 'appKitWindows=not_exercised\n'
             shasum -a 256 \
+              native/bin/darwin-arm64/luajit \
               native/nsh-preview/Cargo.lock \
-              native/nsh-preview/src/headless_preview_test.rs \
-              native/nsh-preview/src/market_live/overlay_test.rs \
-              native/nsh-preview/src/price_check.rs \
-              native/nsh-preview/price-check-catalog.ts \
-              native/nsh-preview/src/market_price_check.js \
-              native/nsh-preview/src/price_check/delirium_tablet_replay.rs \
-              native/nsh-preview/smoke-delirium-tablet.mjs \
-              native/nsh-preview/fixtures/price-delirium-tablet.json \
-              native/nsh-preview/fixtures/price-duration.json \
-              native/nsh-preview/fixtures/price-charm-slots.json
-          } | tee "$evidence/source-and-runner.txt"
+              native/nsh-preview/build.rs \
+              native/nsh-preview/package-macos.py \
+              native/nsh-preview/package-windows.py \
+              native/nsh-preview/smoke-macos.py \
+              native/nsh-preview/src/http.rs \
+              native/nsh-preview/src/library.rs \
+              native/nsh-preview/src/live_filter.rs \
+              native/nsh-preview/src/live_filter_install.rs \
+              native/nsh-preview/src/live_filter_quotes.rs \
+              native/nsh-preview/src/main.rs \
+              native/nsh-preview/ui/LiveFilterItemPicker.tsx \
+              native/nsh-preview/ui/LiveFilterLibraryPurpose.tsx \
+              native/nsh-preview/ui/LiveFilterNewPlan.tsx \
+              native/nsh-preview/ui/LiveFilterPage.tsx \
+              native/nsh-preview/ui/LiveFilterPlanGuide.tsx \
+              native/nsh-preview/ui/LiveFilterPlanRowStatus.tsx \
+              native/nsh-preview/ui/LiveFilterPreview.tsx \
+              native/nsh-preview/ui/LiveFilterRefresh.ts \
+              native/nsh-preview/ui/LiveFilterRuleEditor.tsx \
+              native/nsh-preview/ui/LiveFilterRuleList.tsx \
+              native/nsh-preview/ui/LiveFilterRulesHelp.tsx \
+              native/nsh-preview/ui/controls.tsx \
+              native/nsh-preview/ui/interfaceScale.tsx \
+              native/nsh-preview/ui/liveFilterInputs.ts \
+              native/nsh-preview/ui/liveFilterQuotes.ts \
+              package-lock.json \
+              pob-runtime.lock.json \
+              src/components/market/currency/filter/editor/EditorGuide.tsx \
+              src/components/market/currency/filter/editor/RuleEditor.tsx \
+              src/components/market/currency/filter/editor/RuleList.tsx \
+              src/components/market/currency/filter/editor/RulesModule.tsx \
+              src/components/market/currency/filter/manager/SchemeLibrary.tsx \
+              src/components/market/currency/filter/shared/libraryPurpose.ts \
+              src/components/market/currency/filter/shared/newPlanGuide.ts \
+              src/components/market/currency/filter/shared/ruleDescription.ts \
+              src/components/market/currency/filter/shared/rulesHelp.ts \
+              src/components/market/currency/filter/shared/rulesPrimer.ts \
+              src/components/market/currency/filter/store.ts \
+              src/engine/currencyMarketAdapters.ts \
+              src/engine/filterPlan.ts \
+              src/engine/filterPlanConfig.ts \
+              src/engine/filterPlanPreview.ts
+          } | tee "$EVIDENCE/source-and-runner.txt"
 
       - run: npm ci
 
-      - name: Compile the current arm64 test binary
-        id: build
+      - name: Typecheck shared renderer
+        run: |
+          npx --no-install tsc -b 2>&1 | tee "$EVIDENCE/renderer-typecheck.log"
+          echo 'PASS renderer typecheck' | tee -a "$EVIDENCE/renderer-typecheck.log"
+
+      - name: Verify shared filter rules, baseline, share codes and ZIP
+        run: |
+          npx --no-install vitest run src/engine/liveFilter.test.ts src/engine/filterPlan.test.ts \
+            src/engine/filterPlanBaseline.test.ts src/engine/filterPlanDefaults.test.ts \
+            src/engine/filterShareCode.test.ts src/engine/filterZip.test.ts \
+            --reporter=verbose --reporter=json --outputFile.json="$EVIDENCE/live-filter-vitest.json" \
+            2>&1 | tee "$EVIDENCE/live-filter-vitest.log"
+
+      - name: Verify native live-filter ownership, quote scope and plan operations
         run: |
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            --no-run 2>&1 | tee "$EVIDENCE/arm64-test-build.log"
+            live_filter -- --nocapture 2>&1 | tee "$EVIDENCE/live-filter-rust.log"
 
-      - name: Verify Live opportunity history after cold start
+      - name: Build and verify the arm64 preview ZIP without windows
         run: |
-          export SUPERPOE_NSH_LIVE_OPPORTUNITY_EVIDENCE="$EVIDENCE/live-opportunity-history.json"
-          cargo +stable test --release --locked --target aarch64-apple-darwin \
-            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact market_live::overlay_test::opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting --nocapture \
-            2>&1 | tee "$EVIDENCE/live-test.log"
+          archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
+          python3 -B native/nsh-preview/package-macos.py --out "$archive" 2>&1 | tee "$EVIDENCE/package-build.log"
+          python3 -B native/nsh-preview/smoke-macos.py --zip "$archive" --verify-only \
+            2>&1 | tee "$EVIDENCE/package-verify.log"
+          (cd "$RUNNER_TEMP" && shasum -a 256 "$(basename "$archive")") | tee "$EVIDENCE/package-sha256.txt"
 
-      - name: Verify complete Delirium Tablet Search, scoped Fetch and exact Stat rejection
-        if: ${{ steps.build.outcome == 'success' && !cancelled() }}
-        run: |
-          export SUPERPOE_NSH_DELIRIUM_TABLET_EVIDENCE="$EVIDENCE/delirium-tablet.json"
-          cargo +stable test --release --locked --target aarch64-apple-darwin \
-            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-            -- --exact price_check::delirium_tablet_replay::replays_current_tablet_quotes_and_exact_stat_gate_in_both_realms --ignored --nocapture \
-            2>&1 | tee "$EVIDENCE/delirium-tablet-test.log"
+      - name: Archive the verified Apple Silicon preview ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: superpoe-nsh-preview-macos-arm64-live-filter
+          path: ${{ runner.temp }}/superpoe-nsh-preview-macos-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
 
-      - name: Archive runner metadata, test logs and both regression results
+      - name: Archive source, build and test logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: superpoe-nsh-macos-market-regression-evidence
-          path: ${{ runner.temp }}/nsh-market-regressions/
+          name: superpoe-nsh-preview-macos-live-filter-evidence
+          path: ${{ runner.temp }}/nsh-live-filter-ci/
           if-no-files-found: error

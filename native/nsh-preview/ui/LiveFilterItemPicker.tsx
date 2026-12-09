@@ -135,7 +135,7 @@ export function LiveFilterItemPicker(props: {
 
 export function LiveFilterSkippedItemsEditor(props: {
   ids: readonly string[]; catalog: FilterPlanItem[]; onChange: (ids: string[]) => void; onClose: () => void;
-  t: Translate; locked: boolean;
+  t: Translate; locked: boolean; guide?: JSX.Element;
 }) {
   const { t } = props
   return <View style={{ flex: 1, gap: 8 }}>
@@ -146,7 +146,8 @@ export function LiveFilterSkippedItemsEditor(props: {
     </View>
     <Caption value={t('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。',
       '名單中的物品沿用基礎篩選器的規則和特效。', '이 목록의 아이템에는 기본 필터의 규칙과 효과가 적용됩니다.')} />
-    <Scroll style={{ flex: 1 }}>
+    <Scroll style={{ flex: 1 }} contentStyle={{ gap: 8 }}>
+      {props.guide}
       <LiveFilterItemPicker ids={props.ids} catalog={props.catalog} onChange={props.onChange} t={t} locked={props.locked} />
     </Scroll>
   </View>

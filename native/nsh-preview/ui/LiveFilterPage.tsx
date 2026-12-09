@@ -1,6 +1,6 @@
-import { cleanup, Clipboard, computed, effect, host, List, signal, Text, View } from 'nsh'
+import { cleanup, Clipboard, computed, effect, host, List, Scroll, signal, Text, View } from 'nsh'
 import { Button, Menu, MenuItem } from 'nsh/base'
-import { validateFilterPlan } from '@/engine/filterPlanConfig'
+import { isFilterPlanDirty, planNeedsPrices, validateFilterPlan } from '@/engine/filterPlanConfig'
 import { validateLiveFilterBase } from '@/engine/filterPlanPreview'
 import { bytesToBase64, decodeFilterShareCode, encodeFilterShareCode } from '@/engine/filterShareCode'
 import { buildFilterPlanZip, validateFilterSoundDestinations } from '@/engine/filterZip'
@@ -14,14 +14,16 @@ import { LiveFilterBasePicker } from './LiveFilterBasePicker'
 import { createLiveFilterPalette, LiveFilterCommandButton, LiveFilterCommandPalette, type LiveFilterCommand } from './LiveFilterCommandPalette'
 import { bindLiveFilterEditorShortcuts } from './LiveFilterEditorShortcuts'
 import { createLiveFilterInspector, LiveFilterInspector, LiveFilterInspectorToggle } from './LiveFilterInspector'
+import { LiveFilterLibraryPurpose } from './LiveFilterLibraryPurpose'
 import { LiveFilterNewPlan } from './LiveFilterNewPlan'
+import { LiveFilterPlanGuide, type PlanInstallBlocker } from './LiveFilterPlanGuide'
 import { LiveFilterPlanRowStatus } from './LiveFilterPlanRowStatus'
 import { createLiveFilterPreviewView, LiveFilterPreviewView } from './LiveFilterPreview'
 import { LiveFilterRuleEditor } from './LiveFilterRuleEditor'
 import { LiveFilterSkippedItemsEditor } from './LiveFilterItemPicker'
 import { LiveFilterEditorStatusBar, LiveFilterLibraryStatusBar, LiveFilterScanCountdown } from './LiveFilterStatusBar'
 import { NeverSinkPicker } from './NeverSinkPicker'
-import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, pickFilterBase, readFilterCatalog, readFilterPlan, type FilterBaseFile, type FilterInputs, type FilterPreviewResult } from './liveFilterInputs'
+import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, freshFilterQuote, pickFilterBase, readFilterCatalog, readFilterPlan, type FilterBaseFile, type FilterInputs, type FilterPreviewResult } from './liveFilterInputs'
 import { refreshPlanFilterQuote } from './liveFilterQuotes'
 import type { createLiveFilterRefresh, FilterRefreshSettings } from './LiveFilterRefresh'
 
@@ -39,7 +41,7 @@ interface PlanLibraryRow {
 }
 type DraftScope = { realm: MarketRealm } & ({ index: number } | { league: string })
 type DraftDestination = { name: string } | { update: true }
-interface FilterDraft { plan: PlanSummary; value: FilterPlan; catalog: FilterPlanItem[]; base: FilterBaseFile | null }
+interface FilterDraft { plan: PlanSummary; saved: FilterPlan; value: FilterPlan; catalog: FilterPlanItem[]; base: FilterBaseFile | null }
 type DraftEditor = 'rules' | 'skipped'
 interface Preview { revision: number; plan: PlanSummary; language: Language; rules: FilterPlan | null; result: FilterPreviewResult; fingerprint: string; priced: boolean }
 interface Installation { id: string; path: string; name: string; planKey: string | null; refreshRealm: MarketRealm | null }
@@ -69,6 +71,8 @@ export function LiveFilterPage(props: {
   const basePicker = signal<{ plan: PlanSummary; source: 'folder' | 'neversink' } | null>(null)
   const filterDraft = signal<FilterDraft | null>(null)
   const editor = signal<DraftEditor | null>(null)
+  const savedGuideOpen = signal(false)
+  const rulesHelpOpen = signal(false)
   const draft = signal<Preview | null>(null)
   const previewView = createLiveFilterPreviewView()
   const regenerationView = createLiveFilterPreviewView()
@@ -183,7 +187,7 @@ export function LiveFilterPage(props: {
     return value && value.plan === plan() ? value : null
   })
   const editingRules = () => !pickingBase() && editor() === 'rules' && edited()
-  const palette = createLiveFilterPalette(() => !!library() && !navigationLocked() && !pickingBase() && !managing())
+  const palette = createLiveFilterPalette(() => !!library() && !navigationLocked() && !pickingBase() && !managing() && !rulesHelpOpen())
   const editorScope = computed(() => editor() && !newPlan() && !managing() ? edited()?.plan : undefined)
   const editorQuote = createLiveFilterEditorQuote(editorScope, props.refresh.quoteRevision)
   const refreshEstimate = signal<{ realm: MarketRealm; entries: Installation[]; settings: FilterRefreshSettings; deadlines: ReadonlyMap<string, number> } | null>(null)
@@ -224,10 +228,10 @@ export function LiveFilterPage(props: {
       if (active) refreshEstimate.set(null)
     })
   })
-  const editorShortcuts = () => !!editorScope() && !navigationLocked() && !pickingBase() && !palette.open()
+  const editorShortcuts = () => !!editorScope() && !navigationLocked() && !pickingBase() && !palette.open() && !rulesHelpOpen()
   bindLiveFilterEditorShortcuts(editorShortcuts, requestDraftSave, generate)
   const inspectorAvailable = () => !!newPlan() || (!managing() && !hasPendingAction() && !!library())
-  const inspector = createLiveFilterInspector(() => inspectorAvailable() && !palette.open())
+  const inspector = createLiveFilterInspector(() => inspectorAvailable() && !palette.open() && !rulesHelpOpen())
   const showingPlanLibrary = computed(() => !!library() && !managing() && !hasPendingAction() && !editorScope())
   const rowTime = signal(Date.now())
   effect(() => {
@@ -300,6 +304,21 @@ export function LiveFilterPage(props: {
   })
   const installable = () => !!preview() && !previewBlockers().length && !edited() && !replacement()
   const hasRowInstall = (target: PlanSummary) => installations() !== null && !installationsByPlan().has(target.key)
+  const savedGuideTarget = () => {
+    const target = editorScope()
+    return target?.local && !pickingBase() && hasRowInstall(target) ? target : undefined
+  }
+  const savedGuideDirty = computed(() => {
+    const current = edited()
+    return !!current && (!!replacement() || (current.value !== current.saved && isFilterPlanDirty(current.value, current.saved)))
+  })
+  function savedGuideInstallBlocker(): PlanInstallBlocker | undefined {
+    const current = edited()
+    if (!current) return
+    if (savedGuideDirty()) return 'unsaved'
+    if (!current.saved.standalone && !current.base) return 'base'
+    if (planNeedsPrices(current.saved) && !freshFilterQuote(editorQuote(), current.plan.realm, current.plan.league)) return 'quotes'
+  }
   const rowInstallLocked = (target: PlanSummary) => navigationLocked() || pickingBase()
     || (plan() === target && (!!edited() || !!replacement()))
   const fileChangePlan = () => confirmation()?.candidate?.plan ?? confirmation()?.uninstallPlan
@@ -356,6 +375,7 @@ export function LiveFilterPage(props: {
   function discardDraft() {
     filterDraft.set(null)
     editor.set(null)
+    savedGuideOpen.set(false)
     saveMode.set(null)
     error.set('')
     resetPreview()
@@ -526,6 +546,14 @@ export function LiveFilterPage(props: {
     generatePreview(target)
   }
 
+  function openGuideInstallPreview() {
+    const target = savedGuideTarget()
+    if (!target || navigationLocked() || savedGuideInstallBlocker()) return
+    // The draft is clean; hand off to the library's preview of the saved plan.
+    discardDraft()
+    openRowInstallPreview(target)
+  }
+
   function editDraft(section: DraftEditor, current = plan()) {
     const revision = library()?.revision
     if (locked() || !current || revision === undefined) return
@@ -544,7 +572,8 @@ export function LiveFilterPage(props: {
         if (value.standalone) throw new Error(t('This plan uses custom rules only.', '此方案仅使用自定义规则。', '此方案僅使用自訂規則。', '이 계획은 사용자 규칙만 사용합니다.'))
         if (!replacement() && !base) throw new Error(input.baseError ?? t('Choose a base filter first.', '请先选择基础过滤器。', '請先選擇基礎篩選器。', '기본 필터를 먼저 선택하세요.'))
       }
-      filterDraft.set({ plan: current, value, catalog, base })
+      savedGuideOpen.set(false)
+      filterDraft.set({ plan: current, saved: value, value, catalog, base })
       resetPreview()
       editor.set(section)
     })
@@ -933,6 +962,60 @@ export function LiveFilterPage(props: {
     })
   }
 
+  function SavedPlanGuide(guide: { onReviewRules: () => void }) {
+    return <If when={savedGuideTarget()}>
+      <LiveFilterPlanGuide t={t} baseName={editorBase()?.name} standalone={edited()?.value.standalone}
+        hasPresetRules={false} ruleCount={edited()?.value.rules.length ?? 0}
+        enabled={!navigationLocked()} canSave={!navigationLocked() && savedGuideDirty()}
+        expanded={savedGuideOpen()} onToggle={() => savedGuideOpen.set(!savedGuideOpen())}
+        onNeverSink={() => openBasePicker('neversink')} onScan={() => openBasePicker('folder')}
+        onReviewRules={guide.onReviewRules} onSave={requestDraftSave}
+        saved={{ dirty: savedGuideDirty(), installBlocker: savedGuideInstallBlocker(),
+          onInstall: openGuideInstallPreview, onRefreshQuotes: refreshQuotes }} />
+    </If>
+  }
+
+  function PlanOverview() {
+    return <>
+      <If when={!plan()}><Caption value={t('No filter plans found for this realm.', '本区没有过滤器方案。', '本區沒有過濾器方案。', '이 서버에 필터 계획이 없습니다.')} /></If>
+      <If when={plan()}>
+        <If when={selectedPlanHidden()}>
+          <Caption value={t('Selected plan: ', '当前方案：', '目前方案：', '선택된 계획: ') + `${plan()?.name} · ${plan()?.league}`} />
+        </If>
+        <If when={plan()?.local}><Caption value={t('Saved in NSH.', '已保存在 NSH。', '已儲存在 NSH。', 'NSH에 저장되었습니다.')} /></If>
+        <View style={row}>
+          <LiveFilterBaseHeader section={baseSection} baseName={replacement()?.name ?? plan()?.baseName}
+            skippedCount={canEditSkipped() ? edited()?.value.excluded.length : undefined} disabled={locked() || pickingBase()} t={t} />
+        </View>
+        <View style={row}>
+          <If when={baseSection.open()}>
+            <Action label={t('Choose base .filter…', '选择基础 .filter…', '選擇基礎 .filter…', '기본 .filter 선택…')} disabled={locked() || pickingBase()} onPress={pickBase} />
+            <Action label={t('Scan preferred filter folder', '扫描首选过滤器目录', '掃描偏好過濾器目錄', '기본 필터 폴더 검색')}
+              disabled={locked() || pickingBase()} onPress={() => openBasePicker('folder')} />
+            <Action label={t('Download NeverSink base', '下载 NeverSink 底滤', '下載 NeverSink 底濾', 'NeverSink 기본 필터 다운로드')}
+              disabled={locked() || pickingBase()} onPress={() => openBasePicker('neversink')} />
+            <If when={replacement()}>
+              <Action label={t('Use saved base', '使用已保存的底滤', '使用已儲存的底濾', '저장된 기본 필터 사용')} disabled={locked() || pickingBase()} onPress={restoreSavedBase} />
+            </If>
+            <If when={plan()?.local && plan()?.baseName}>
+              <Action label={t('Clear base filter…', '清除基础过滤器…', '清除基礎過濾器…', '기본 필터 지우기…')}
+                disabled={locked() || pickingBase()} onPress={openBaseClear} />
+            </If>
+            <If when={canEditSkipped()}>
+              <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}
+                disabled={locked() || pickingBase() || editor() === 'skipped'} onPress={() => editDraft('skipped')} />
+            </If>
+          </If>
+          <Action label={t('Edit rules', '编辑规则', '編輯規則', '규칙 편집')} disabled={locked() || pickingBase() || editor() === 'rules'} onPress={() => editDraft('rules')} />
+          <If when={edited()}>
+            <Action label={t('Discard rule draft', '取消规则草稿', '取消規則草稿', '규칙 초안 취소')} disabled={locked() || pickingBase()} onPress={discardDraft} />
+          </If>
+          <Action label={t('Generate filter preview', '生成过滤器预览', '產生過濾器預覽', '필터 미리보기 생성')} disabled={locked() || pickingBase()} onPress={generate} />
+        </View>
+      </If>
+    </>
+  }
+
   return <View style={{ flex: 1, gap: 8, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
     <Caption value={t('Filter plans · local drafts and preview', '过滤器方案 · 本地草稿与预览', '過濾器方案 · 本機草稿與預覽', '필터 계획 · 로컬 초안 및 미리보기')} />
     <If when={palette.open() && !editingRules()}>
@@ -1039,6 +1122,7 @@ export function LiveFilterPage(props: {
     <If when={newPlan()}>
       <LiveFilterNewPlan t={t} language={props.language} realm={newPlan()!.realm} initialLeague={newPlan()!.initialLeague} catalog={newPlan()!.catalog}
         locked={locked()} inspector={inspector} quoteRevision={props.refresh.quoteRevision} run={run} onCancel={() => { newPlan.set(null); error.set('') }}
+        rulesHelpOpen={rulesHelpOpen()} onRulesHelpChange={rulesHelpOpen.set}
         save={(name, league, value, base) => persistDraft({ realm: newPlan()!.realm, league }, value, base, { name })} />
     </If>
     <If when={saveMode() && edited()}>
@@ -1275,42 +1359,14 @@ export function LiveFilterPage(props: {
               disabled={locked() || pickingBase()} onPress={() => openDraftSave('copy')} />
           </If>
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <If when={!plan()}><Caption value={t('No filter plans found for this realm.', '本区没有过滤器方案。', '本區沒有過濾器方案。', '이 서버에 필터 계획이 없습니다.')} /></If>
+        <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: 8 }}>
+          <If when={showingPlanLibrary() && !pickingBase() && !preview()} else={<PlanOverview />}>
+            <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ flexGrow: 1, gap: 8 }}>
+              <LiveFilterLibraryPurpose t={t} />
+              <PlanOverview />
+            </Scroll>
+          </If>
           <If when={plan()}>
-            <If when={selectedPlanHidden()}>
-              <Caption value={t('Selected plan: ', '当前方案：', '目前方案：', '선택된 계획: ') + `${plan()?.name} · ${plan()?.league}`} />
-            </If>
-            <If when={plan()?.local}><Caption value={t('Saved in NSH.', '已保存在 NSH。', '已儲存在 NSH。', 'NSH에 저장되었습니다.')} /></If>
-            <View style={row}>
-              <LiveFilterBaseHeader section={baseSection} baseName={replacement()?.name ?? plan()?.baseName}
-                skippedCount={canEditSkipped() ? edited()?.value.excluded.length : undefined} disabled={locked() || pickingBase()} t={t} />
-            </View>
-            <View style={row}>
-              <If when={baseSection.open()}>
-                <Action label={t('Choose base .filter…', '选择基础 .filter…', '選擇基礎 .filter…', '기본 .filter 선택…')} disabled={locked() || pickingBase()} onPress={pickBase} />
-                <Action label={t('Scan preferred filter folder', '扫描首选过滤器目录', '掃描偏好過濾器目錄', '기본 필터 폴더 검색')}
-                  disabled={locked() || pickingBase()} onPress={() => openBasePicker('folder')} />
-                <Action label={t('Download NeverSink base', '下载 NeverSink 底滤', '下載 NeverSink 底濾', 'NeverSink 기본 필터 다운로드')}
-                  disabled={locked() || pickingBase()} onPress={() => openBasePicker('neversink')} />
-                <If when={replacement()}>
-                  <Action label={t('Use saved base', '使用已保存的底滤', '使用已儲存的底濾', '저장된 기본 필터 사용')} disabled={locked() || pickingBase()} onPress={restoreSavedBase} />
-                </If>
-                <If when={plan()?.local && plan()?.baseName}>
-                  <Action label={t('Clear base filter…', '清除基础过滤器…', '清除基礎過濾器…', '기본 필터 지우기…')}
-                    disabled={locked() || pickingBase()} onPress={openBaseClear} />
-                </If>
-                <If when={canEditSkipped()}>
-                  <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}
-                    disabled={locked() || pickingBase() || editor() === 'skipped'} onPress={() => editDraft('skipped')} />
-                </If>
-              </If>
-              <Action label={t('Edit rules', '编辑规则', '編輯規則', '규칙 편집')} disabled={locked() || pickingBase() || editor() === 'rules'} onPress={() => editDraft('rules')} />
-              <If when={edited()}>
-                <Action label={t('Discard rule draft', '取消规则草稿', '取消規則草稿', '규칙 초안 취소')} disabled={locked() || pickingBase()} onPress={discardDraft} />
-              </If>
-              <Action label={t('Generate filter preview', '生成过滤器预览', '產生過濾器預覽', '필터 미리보기 생성')} disabled={locked() || pickingBase()} onPress={generate} />
-            </View>
             <If when={activeBasePicker()?.source === 'folder'}>
               <LiveFilterBasePicker t={t} locked={locked()} onClose={() => basePicker.set(null)} onUse={usePickedBase} />
             </If>
@@ -1323,10 +1379,13 @@ export function LiveFilterPage(props: {
             <If when={editingRules()}>
               <LiveFilterRuleEditor rules={edited()!.value.rules} catalog={edited()!.catalog}
                 quote={editorQuote()} base={editorBase()?.text ?? null}
-                onChange={rules => changeDraft({ rules })} t={t} locked={locked()} palette={palette} commands={commands()} />
+                onChange={rules => changeDraft({ rules })} t={t} locked={locked()} palette={palette} commands={commands()}
+                renderGuide={review => <SavedPlanGuide onReviewRules={review} />}
+                rulesHelpOpen={rulesHelpOpen()} onRulesHelpChange={rulesHelpOpen.set} />
             </If>
             <If when={!pickingBase() && editor() === 'skipped' && edited()}>
               <LiveFilterSkippedItemsEditor ids={edited()!.value.excluded} catalog={edited()!.catalog} t={t} locked={locked()}
+                guide={<SavedPlanGuide onReviewRules={() => editDraft('rules')} />}
                 onChange={excluded => changeDraft({ excluded })} onClose={() => editor.set(null)} />
             </If>
             <If when={!pickingBase() && !editor() && preview()}>
