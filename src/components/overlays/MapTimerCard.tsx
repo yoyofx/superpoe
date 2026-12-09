@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Settings2, Timer } from 'lucide-react'
 
-export function MapTimerCard({ overlaysEnabled, onError }: {
+export function MapTimerCard({ overlaysEnabled, onError, toolbarControl }: {
   overlaysEnabled: boolean
   onError: (message: string) => void
+  toolbarControl: ReactNode
 }) {
   const desktop = window.pob2Desktop
   const [visible, setVisible] = useState<boolean | null>(null)
@@ -59,6 +60,7 @@ export function MapTimerCard({ overlaysEnabled, onError }: {
       </button>
     </div>
     <p id="game-timer-description" className="sg-control-description">显示异界地图用时、剧情开荒计时或系统时间。</p>
+    {toolbarControl}
     <div className="game-overlay-card-footer">
       <div id="game-timer-status" className="sg-control-status" data-phase={visible ? 'connected' : 'off'} role="status">
         <strong>{status}</strong>

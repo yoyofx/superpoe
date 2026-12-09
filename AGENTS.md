@@ -43,6 +43,6 @@
 | `docs/superpoe2-built-in-agent-design.md`、`docs/equipment-analysis-agent-spec.md` | 内置 Agent 与装备分析规格 | `electron/agent/`、`src/agent/` |
 | `docs/timer-modes-and-campaign-design.md` | 计时器模式与剧情设计 | `electron/timerWindow.ts` |
 | `docs/story-guide-content-maintenance-and-editor.md` | 剧情向导维护与编辑器 | `electron/storyGuideStore.ts` |
-| `docs/story-guide-map-radar-maintenance.md` | 剧情地图雷达来源、地标规则和版本更新 | `src/data/storyGuide/map-radar/landmarks.json`、`electron/gameRadarLandmarks.ts`、`electron/gameRadarMemory.ts`、`electron/gameOverlayProbe.ts` |
+| `docs/story-guide-map-radar-maintenance.md` | 剧情地图雷达来源、地标规则和版本更新 | `src/data/storyGuide/map-radar/`、`electron/gameRadarLandmarks.ts`、`electron/gameRadarMemory.ts`、`electron/gameOverlayProbe.ts` |
 | `docs/auth-provider-design.md` | 账号后端与会话设计 | `backend/superpoe-server/` |
 | `docs/analytics-privacy.md` | 匿名统计与隐私边界 | 统计埋点相关代码 |

@@ -1,3 +1,5 @@
+import type { UpdateState } from './types/appUpdater'
+
 export {}
 
 export interface UpdateInfo {
@@ -30,6 +32,8 @@ declare global {
     pob2Agent?: import('./types/agent').AgentBridge
     pob2AgentQuick?: import('./types/agent').AgentQuickBridge
     pob2GameOverlays?: {
+      getToolbarActions(): Promise<import('./types/gameOverlays').GameOverlayClickActions | null>
+      setToolbarAction(id: import('./types/gameOverlays').GameOverlayFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
       setEnabled(enabled: boolean): Promise<void>
       onOpenRequested(callback: () => void): () => void
     }
@@ -38,6 +42,8 @@ declare global {
       getStatus(): Promise<import('./types/gameRadar').GameRadarStatus | null>
       setEnabled(enabled: boolean): Promise<void>
       setMultiRoute(enabled: boolean): Promise<void>
+      setShowOutline(enabled: boolean): Promise<void>
+      setMarkerScale(scale: number): Promise<void>
       setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
       onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void
     }
@@ -281,16 +287,14 @@ declare global {
     }
     pob2Updater?: {
       check(channel?: 'release' | 'dev'): Promise<UpdateCheckResult>
-      download(info: UpdateInfo, options?: { forceInstall?: boolean }): Promise<void>
+      install(): Promise<void>
+      restartsAfterInstall: boolean
       ready(): void
       setConfig(config: { channel?: string; intervalMinutes?: number }): void
       setProxyDomains(domains: string[]): void
       getProxyDomains(): Promise<ProxyDomainsInfo>
       restartTimer(): void
-      onUpdateAvailable(callback: (info: UpdateInfo) => void): () => void
-      onDownloadProgress(callback: (percent: number) => void): () => void
-      onDownloadComplete(callback: () => void): () => void
-      onDownloadError(callback: (message: string) => void): () => void
+      onState(callback: (state: UpdateState) => void): () => void
     }
   }
 }

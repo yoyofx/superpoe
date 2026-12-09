@@ -1,3 +1,5 @@
+import { defaultGameRadarMarkerScale } from '../../types/gameRadar.js'
+
 export const radarTitle = 'SuperPoE2 Map Radar'
 export const radarDocument = `<!doctype html>
 <html lang="zh-CN">
@@ -16,20 +18,54 @@ export const radarDocument = `<!doctype html>
     '#a7edac', '#80d8ff', '#ffcb70', '#f3aacf',
     '#c5b0ff', '#ff8b7d', '#68e5d0', '#f2f0ad',
   ];
-  window.drawRadar = ({ width, height, markers, route }) => {
+  let outlinePath;
+  window.setRadarOutline = ({ rings, radius }) => {
+    const path = new Path2D();
+    const trim = (dx, dy) => Math.min(0.25, radius / Math.hypot(dx, dy));
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i += 2) {
+        const previous = (i + ring.length - 2) % ring.length;
+        const next = (i + 2) % ring.length;
+        const x = ring[i];
+        const y = ring[i + 1];
+        const beforeX = ring[previous] - x;
+        const beforeY = ring[previous + 1] - y;
+        const afterX = ring[next] - x;
+        const afterY = ring[next + 1] - y;
+        const before = trim(beforeX, beforeY);
+        const after = trim(afterX, afterY);
+        if (i === 0) path.moveTo(x + beforeX * before, y + beforeY * before);
+        else path.lineTo(x + beforeX * before, y + beforeY * before);
+        path.quadraticCurveTo(x, y, x + afterX * after, y + afterY * after);
+      }
+      path.closePath();
+    }
+    outlinePath = path;
+  };
+  window.drawRadar = ({ width, height, markers, route, outline, markerScale = ${defaultGameRadarMarkerScale} }) => {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     ctx.clearRect(0, 0, width, height);
     const unit = window.devicePixelRatio || 1;
-    ctx.font = '600 ' + 13 * unit + 'px Microsoft YaHei UI, sans-serif';
+    if (outline && outlinePath) {
+      ctx.save();
+      ctx.setTransform(outline.horizontal, 0, 0, outline.vertical, outline.x, outline.y);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.2 * unit / outline.horizontal;
+      ctx.strokeStyle = 'rgba(184, 184, 184, .35)';
+      ctx.stroke(outlinePath);
+      ctx.restore();
+    }
     ctx.textBaseline = 'middle';
     ctx.save();
     ctx.setLineDash([8 * unit, 7 * unit]);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    for (const { points, style } of route?.paths ?? []) {
+    for (const { points, style, approach, detached } of route?.paths ?? []) {
+      if (!points.length) continue;
+      const origin = detached ? points[0] : route.origin;
       ctx.beginPath();
-      ctx.moveTo(route.origin.x, route.origin.y);
+      ctx.moveTo(origin.x, origin.y);
       for (const point of points) ctx.lineTo(point.x, point.y);
       ctx.lineDashOffset = -style * 4 * unit;
       ctx.lineWidth = 4 * unit;
@@ -40,17 +76,32 @@ export const radarDocument = `<!doctype html>
       ctx.strokeStyle = routeColors[style];
       ctx.globalAlpha = .6;
       ctx.stroke();
+      if (approach) {
+        const endpoint = points[points.length - 1];
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 1.5 * unit;
+        ctx.beginPath();
+        ctx.arc(endpoint.x, endpoint.y, 4 * unit, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     ctx.restore();
+    const markerUnit = unit * markerScale / 100;
+    const labelHeight = 28 * markerUnit;
+    const labelPadding = 8 * markerUnit;
+    const labelGap = 15 * markerUnit;
+    ctx.font = '700 ' + 17 * markerUnit + 'px Microsoft YaHei UI, sans-serif';
     for (const { x, y, label, kind, selected, routeStyle } of markers) {
       const routeColor = routeColors[routeStyle];
       const color = colors[kind];
-      const radius = (selected ? 5 : 4) * unit;
+      const radius = (selected ? 7 : 6) * markerUnit;
       if (selected || routeColor) {
         ctx.beginPath();
-        ctx.arc(x, y, 9 * unit, 0, 2 * Math.PI);
+        ctx.arc(x, y, 11 * markerUnit, 0, 2 * Math.PI);
         ctx.strokeStyle = routeColor ?? '#f7eed4';
-        ctx.lineWidth = 1.5 * unit;
+        ctx.lineWidth = 2 * markerUnit;
         ctx.stroke();
       }
       ctx.beginPath();
@@ -66,20 +117,22 @@ export const radarDocument = `<!doctype html>
       ctx.fillStyle = '#181712';
       ctx.fill();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 1.5 * unit;
+      ctx.lineWidth = 2 * markerUnit;
       ctx.stroke();
 
-      const labelWidth = Math.ceil(ctx.measureText(label).width) + 12 * unit;
-      const labelHeight = 22 * unit;
-      const labelX = x + labelWidth + 12 * unit > width ? Math.max(0, x - labelWidth - 8 * unit) : x + 8 * unit;
+      const labelWidth = Math.min(width, Math.ceil(ctx.measureText(label).width) + 2 * labelPadding);
+      const right = x + labelGap;
+      const preferredX = right + labelWidth <= width ? right : x - labelGap - labelWidth;
+      const labelX = Math.max(0, Math.min(width - labelWidth, preferredX));
       const labelY = Math.max(0, Math.min(height - labelHeight, y - labelHeight / 2));
-      ctx.fillStyle = 'rgba(19, 19, 16, .86)';
+      ctx.fillStyle = 'rgba(19, 19, 16, .92)';
       ctx.fillRect(labelX, labelY, labelWidth, labelHeight);
       ctx.fillStyle = color;
-      ctx.fillRect(labelX, labelY + 3 * unit, unit, labelHeight - 6 * unit);
-      ctx.fillText(label, labelX + 6 * unit, labelY + labelHeight / 2);
+      ctx.fillRect(labelX, labelY + 4 * markerUnit, 2 * markerUnit, labelHeight - 8 * markerUnit);
+      ctx.fillText(label, labelX + labelPadding, labelY + labelHeight / 2, labelWidth - 2 * labelPadding);
     }
     if (route?.message) {
+      ctx.font = '600 ' + 13 * unit + 'px Microsoft YaHei UI, sans-serif';
       const { origin } = route;
       const messageWidth = ctx.measureText(route.message).width + 14 * unit;
       const x = Math.max(0, Math.min(width - messageWidth, origin.x - messageWidth / 2));
@@ -137,8 +190,18 @@ export const toolbarDocument = `<!doctype html>
     height: 24px;
     display: grid;
     place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
     color: #b9b0a3;
+    cursor: pointer;
   }
+  .feature:hover, .feature:focus-visible {
+    border-color: #88754f;
+    background: #302719;
+  }
+  .feature:active { background: #42331d; }
   .feature[data-tone='waiting'] { color: #e6c47d; }
   .feature[data-tone='active'] { color: #9cdbb4; }
   .feature[data-tone='failed'] { color: #eeab96; }
@@ -190,7 +253,7 @@ export const toolbarDocument = `<!doctype html>
     border-left: 1px solid currentColor;
     border-bottom: 1px solid currentColor;
   }
-  button {
+  .toolbar-settings {
     flex: none;
     height: 24px;
     width: 28px;
@@ -202,12 +265,12 @@ export const toolbarDocument = `<!doctype html>
     font: 16px/1 'Segoe UI Symbol', sans-serif;
     cursor: pointer;
   }
-  button:hover, button:focus-visible { border-color: #d4b681; background: #42331d; }
-  button:active { background: #524023; }
+  .toolbar-settings:hover, .toolbar-settings:focus-visible { border-color: #d4b681; background: #42331d; }
+  .toolbar-settings:active { background: #524023; }
 </style>
 <div class="toolbar" role="group" aria-label="游戏浮层工具栏">
   <div class="features"></div>
-  <button type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">⚙︎</button>
+  <button class="toolbar-settings" type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">⚙︎</button>
 </div>
 <script>
   const features = document.querySelector('.features');
@@ -218,13 +281,23 @@ export const toolbarDocument = `<!doctype html>
   window.pob2OverlayToolbar.onChanged(entries => {
     const scrollLeft = features.scrollLeft;
     features.replaceChildren(...entries.map(entry => {
-      const feature = document.createElement('div');
+      const feature = document.createElement('button');
+      feature.type = 'button';
       feature.className = 'feature';
       feature.dataset.feature = entry.id;
       feature.dataset.tone = entry.tone;
-      feature.title = entry.label + ' · ' + entry.text;
-      feature.setAttribute('role', 'img');
-      feature.setAttribute('aria-label', feature.title);
+      const title = entry.label + ' · ' + entry.text + ' · ' + entry.actionLabel;
+      feature.title = title;
+      feature.setAttribute('aria-label', entry.actionLabel + ' · ' + entry.text);
+      feature.addEventListener('click', async () => {
+        feature.title = title;
+        try {
+          await window.pob2OverlayToolbar.activateFeature(entry.id);
+        } catch (error) {
+          console.error(error);
+          feature.title = entry.label + '操作失败，点击重试';
+        }
+      });
       const icon = document.createElement('span');
       icon.className = 'feature-icon';
       icon.setAttribute('aria-hidden', 'true');
@@ -233,7 +306,7 @@ export const toolbarDocument = `<!doctype html>
     }));
     features.scrollLeft = scrollLeft;
   });
-  const settings = document.querySelector('button');
+  const settings = document.querySelector('.toolbar-settings');
   settings.addEventListener('click', async () => {
     try {
       await window.pob2OverlayToolbar.openSettings();

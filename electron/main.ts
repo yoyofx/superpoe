@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent, type Rectangle } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { gameRadarRouteModes, type GameRadarRouteMode } from '../src/types/gameRadar.js'
+import { gameRadarRouteModes, isGameRadarMarkerScale, type GameRadarRouteMode } from '../src/types/gameRadar.js'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -97,15 +97,10 @@ if (debugPort && /^\d+$/.test(debugPort)) app.commandLine.appendSwitch('remote-d
 const packageMetadata = JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as {
   name?: string
   build?: { productName?: string; appId?: string }
-  superpoe?: { releaseStage?: string; previewTarget?: string }
 }
 const productName = packageMetadata.build?.productName || packageMetadata.name
 if (!productName) throw new Error('package.json must define build.productName or name')
-const releaseStage = packageMetadata.superpoe?.releaseStage
-const previewTarget = packageMetadata.superpoe?.previewTarget
-const windowTitle = releaseStage === 'preview' && previewTarget
-  ? `${productName} · ${previewTarget} Preview`
-  : productName
+const windowTitle = `SuperPoE2 v${app.getVersion()}`
 const appUserModelId = packageMetadata.build?.appId || 'com.yoyofx.superpoe'
 const SUPERPOE_BUILD_EXTENSION = '.spoe'
 const SUPERPOE_BUILD_FILE_CLASS = 'SuperPoE Build'
@@ -1363,11 +1358,23 @@ function createWindow(): BrowserWindow {
       status => {
         if (!window.isDestroyed()) window.webContents.send('game-radar:status-changed', status)
       },
-      { url: settingsUrl.href, preload: path.join(currentDir, 'gameRadarPreload.js') },
+      {
+        url: settingsUrl.href,
+        preload: path.join(currentDir, 'gameRadarPreload.js'),
+        preferencesFile: path.join(userDataPath, 'game-overlays', 'radar-settings.json'),
+      },
       path.join(currentDir, 'gameOverlayToolbarPreload.js'),
+      path.join(userDataPath, 'game-overlays', 'toolbar-settings.json'),
       [{
         id: 'map-timer',
-        label: '地图计时器',
+        toggle: () => {
+          if (!timerWindowManager) throw new Error('Timer is unavailable')
+          timerWindowManager.toggleOverlayVisibility()
+        },
+        openSettings: () => {
+          if (!timerWindowManager) throw new Error('Timer is unavailable')
+          timerWindowManager.showSettings()
+        },
         getStatus: () => timerWindowManager?.isVisible()
           ? { text: '显示中', tone: 'active' }
           : { text: '已隐藏', tone: 'off' },
@@ -2230,9 +2237,36 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
     gameOverlayProbe.setMultiRoute(enabled)
   })
+  ipcMain.handle('game-radar:set-show-outline', (event, enabled: unknown) => {
+    requireGameRadarSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid game radar outline state')
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setShowOutline(enabled)
+  })
+  ipcMain.handle('game-radar:set-marker-scale', (event, scale: unknown) => {
+    requireGameRadarSender(event)
+    if (!isGameRadarMarkerScale(scale)) throw new Error('Invalid game radar marker scale')
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setMarkerScale(scale)
+  })
   ipcMain.handle('game-radar:open-settings', event => {
     requireMainWindowSender(event)
     gameOverlayProbe?.openSettings()
+  })
+  ipcMain.handle('game-overlays:get-toolbar-actions', event => {
+    requireMainWindowSender(event)
+    return gameOverlayProbe?.getToolbarClickActions() ?? null
+  })
+  ipcMain.handle('game-overlays:set-toolbar-action', (event, id: unknown, action: unknown) => {
+    requireMainWindowSender(event)
+    if (!gameOverlayProbe) throw new Error('Game overlays are unavailable')
+    return gameOverlayProbe.setToolbarClickAction(id, action)
+  })
+  ipcMain.handle('game-overlays:activate-feature', (event, id: unknown) => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {
+      throw new Error('Unauthorized game overlay toolbar request')
+    }
+    gameOverlayProbe.activateToolbarFeature(id)
   })
   ipcMain.handle('game-overlays:open-page', event => {
     if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {

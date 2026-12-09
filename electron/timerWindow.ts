@@ -377,6 +377,15 @@ export class TimerWindowManager {
     }
   }
 
+  toggleOverlayVisibility(): void {
+    if (this.isVisible()) {
+      this.saveTimerWindowBounds()
+      this.window?.hide()
+    } else {
+      this.show(false)
+    }
+  }
+
   setOverlayPaused(paused: boolean): void {
     if (!paused) {
       if (this.restoreOverlayVisibility) this.show(false)

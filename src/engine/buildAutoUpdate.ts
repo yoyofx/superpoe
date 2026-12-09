@@ -124,7 +124,10 @@ export function startBuildAutoUpdates(isEditing: (id: string) => boolean, onProg
       if (disposed) return
       const xml = sourceXml(code)
       const hash = await hashSource(xml)
-      const content = hash === previous.sourceHash ? previous.pending : await prepareSavedBuildContent(code)
+      let content = previous.pending
+      if (hash !== previous.sourceHash) {
+        content = matchesSource(build.importedBuildCode, xml) ? undefined : await prepareSavedBuildContent(code)
+      }
       updateCurrent(build, (current) => {
         const settings: SavedBuildAutoUpdate = {
           ...previous, sourceHash: hash, lastCheckedAt: new Date().toISOString(), lastError: undefined,

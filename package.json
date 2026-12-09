@@ -1,7 +1,7 @@
 {
   "name": "superpoe2",
   "private": true,
-  "version": "0.5.6",
+  "version": "0.6.0",
   "superpoe": {
     "gameVersion": "0.5.5",
     "revision": 4,
@@ -60,7 +60,7 @@
   "build": {
     "appId": "com.yoyofx.superpoe",
     "productName": "SuperPoE2",
-    "artifactName": "SuperPoE2 Setup 1.0 Preview.${ext}",
+    "artifactName": "SuperPoE2-Setup-V${version}.${ext}",
     "files": [
       "dist/**",
       "dist-electron/**",

@@ -82,6 +82,24 @@ describe('saved build auto-updates', () => {
     expect(current().autoUpdate?.pending).toBeUndefined()
   })
 
+  it('clears a failed check when the source is unchanged, even without local tree data', async () => {
+    const fetchTree = vi.fn().mockRejectedValue(new Error('Tree data unavailable'))
+    vi.stubGlobal('fetch', fetchTree)
+    useTreeStore.setState({ treeData: null })
+    fetchSource.mockRejectedValueOnce(new Error('Source unavailable'))
+      .mockResolvedValue({ code: original.importedBuildCode! })
+    runner = startBuildAutoUpdates(() => false, () => {})
+    setBuildAutoUpdate(original.id, true)
+    await vi.waitFor(() => expect(current().autoUpdate?.lastError).toBe('Source unavailable'))
+
+    await vi.advanceTimersByTimeAsync(5 * 60_000 + 15_000)
+    await vi.waitFor(() => expect(current().autoUpdate?.sourceHash).toBeDefined())
+    expect(current().autoUpdate?.lastError).toBeUndefined()
+    expect(current().autoUpdate?.lastAppliedAt).toBeUndefined()
+    expect(current().updatedAt).toBe(original.updatedAt)
+    expect(fetchTree).not.toHaveBeenCalled()
+  })
+
   it('keeps local content on failure, retries automatically, and discards a response after the switch is turned off', async () => {
     let finishRetry: (value: { code: string }) => void = () => {}
     fetchSource.mockRejectedValueOnce(new Error('Source unavailable'))

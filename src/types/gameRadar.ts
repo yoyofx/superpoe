@@ -2,7 +2,14 @@ export type GameRadarFailure = 'process-access' | 'game-version' | 'game-read' |
 export const gameRadarRouteModes = ['off', 'walk'] as const
 export type GameRadarRouteMode = typeof gameRadarRouteModes[number]
 export const gameRadarRouteLimit = 8
-export type GameRadarTarget = { id: string; label: string; kind: 'exit' | 'reward' | 'checkpoint' }
+export const defaultGameRadarMarkerScale = 100
+export const gameRadarMarkerScale = { min: 75, max: 150, step: 5 } as const
+
+export function isGameRadarMarkerScale(value: unknown): value is number {
+  const { min, max, step } = gameRadarMarkerScale
+  return typeof value === 'number' && value >= min && value <= max && (value - min) % step === 0
+}
+export type GameRadarTarget = { id: string; label: string; kind: 'exit' | 'reward' | 'checkpoint'; estimated?: boolean }
 
 export type GameRadarConnection =
   | { enabled: false; phase: 'off' }
@@ -13,6 +20,8 @@ export type GameRadarConnection =
 export type GameRadarStatus = GameRadarConnection & {
   overlaysEnabled: boolean
   multiRoute: boolean
+  showOutline: boolean
+  markerScale: number
   routeMode: GameRadarRouteMode
   routeTarget: string
   routeTargets: GameRadarTarget[]

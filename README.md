@@ -51,6 +51,32 @@ electron-builder 默认把安装包写到仓库内 `release/`。可用 `package.
   - 手动 `workflow_dispatch` 默认只上传 Artifact；勾选 `create_release` 才会创建/更新 Release
   - CI 构建**未代码签名**；Windows SmartScreen / macOS Gatekeeper 可能提示
 
+### 本地发布正式版到 COS
+
+正式通道从腾讯云 COS 读取更新清单和安装包。开发通道继续使用 GitHub `dev` Release。本地上传脚本先按 SHA-512 核对安装包，再上传安装包并更新对应平台的清单。
+
+在本地终端配置以下环境变量。下载地址可使用自定义 HTTPS 域名，URL 路径需要和 COS 对象前缀对应。
+
+| 变量 | 用途 |
+| --- | --- |
+| `COS_RELEASE_BASE_URL` | 公开下载地址，例如 `https://updates.example.com/updates/release`，对应 COS 的 `updates/release/` 前缀 |
+| `COS_RELEASE_BUCKET` | 包含 AppID 的桶名，例如 `superpoe-updates-1250000000` |
+| `COS_RELEASE_REGION` | 桶的地域，例如 `ap-guangzhou` |
+| `COS_SECRET_ID` | 能读取更新清单并上传该前缀对象的腾讯云凭据 ID |
+| `COS_SECRET_KEY` | 与 ID 对应的密钥 |
+
+Windows 示例。先安装发布脚本依赖，再用当前 `package.json` 版本打包并上传。
+
+```powershell
+python -m pip install cos-python-sdk-v5==1.9.46 PyYAML==6.0.3
+npm.cmd run dist:electron -- --publish never --win --x64 "-c.publish.provider=generic" "-c.publish.url=$env:COS_RELEASE_BASE_URL" "-c.extraMetadata.superpoe.releaseBaseUrl=$env:COS_RELEASE_BASE_URL"
+if ($LASTEXITCODE -ne 0) { throw "正式版打包失败" }
+$releaseVersion = node -p "require('./package.json').version"
+python scripts/publish_cos_release.py release $releaseVersion
+```
+
+打包参数将 COS 地址写入安装包。上传脚本根据产物目录中的 `latest.yml` 和 `latest-mac.yml` 发布各平台，可分别在 Windows 和 macOS 打包上传。每次上传请选择对应版本的产物目录。已安装的旧版本可以先手动安装带 COS 地址的正式版，后续更新就会走 COS。
+
 首次安装依赖时，Electron 会下载与当前平台对应的 Chromium runtime。若下载被网络策略阻断，需要配置可访问 Electron 发布包的网络或镜像后重新执行 `npm install`。
 
 应用入口统一为 Electron 桌面窗口。Vite 仅作为开发期间的 renderer 服务，不会自动打开浏览器，也不提供独立浏览器产品入口。

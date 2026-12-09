@@ -2,8 +2,12 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import koffi from 'koffi'
 import { gameRadarRouteLimit, type GameRadarRouteMode, type GameRadarTarget } from '../src/types/gameRadar.js'
+import { buildRadarOutline, type RadarOutline } from './gameRadarOutline.js'
 import { canWalkLine, findRadarPath, type GridPoint, type WalkGrid } from './gameRadarPath.js'
-import { checkpointGridOffset, getCheckpointRooms, getLandmarkRules, locateRoomCheckpoints, type LandmarkDetails } from './gameRadarLandmarks.js'
+import {
+  getCheckpointRooms, getLandmarkRules, indexLandmarkFootprints, locateRoomCheckpoints, matchLandmarkEntrances, normalizeLandmarkTerrainPath, selectLandmarkAnchors, terrainGridOffset,
+  type LandmarkDetails, type LandmarkEntrance, type LandmarkFootprint, type LandmarkPosition, type TerrainLandmark,
+} from './gameRadarLandmarks.js'
 
 // Verified PoE2 layout. Sources: GameHelper2 3f1b541 (GameOffsets) and live client checks.
 const layout = {
@@ -37,24 +41,30 @@ const entityNode = {
   size: 0x30,
 }
 const checkpointPath = /^Metadata\/MiscellaneousObjects\/(?:Checkpoints\/)?Checkpoint/i
+const arenaDoorPath = /\/(?:BossForceFieldDoor|BossArenaDoor)(?:_[^/]*)?$/i
+const transitionObjectPath = /^Metadata\/(?:MiscellaneousObjects|Terrain)\//i
 const checkpointRefreshMs = 1000
 const maxEntityNodes = 8192
 const visibleFlag = 0x800
 const tileToGrid = 23
 const tileToWorld = 250
+const terrainApproachRadius = 8 * tileToGrid
 const worldToGrid = tileToGrid / tileToWorld
 const checkpointMergeRadius = tileToGrid
 const terrainHeightScale = -7.8125
 const mapInclination = 38.7 * Math.PI / 180
 
-type Landmark = LandmarkDetails & { gridX: number; gridY: number; height: number; estimated?: boolean }
+type Landmark = LandmarkDetails & LandmarkPosition & { estimated?: boolean; approachRadius?: number }
+type LandmarkTerrain = { landmarks: TerrainLandmark[]; footprints: Map<number, LandmarkFootprint>; width: number }
+type LandmarkEntityKind = LandmarkEntrance['kind'] | 'checkpoint'
 type ScreenPoint = { x: number; y: number }
 type RouteTarget = GameRadarTarget & Landmark
 export type RadarMarker = LandmarkDetails & ScreenPoint & { selected: boolean; routeStyle?: number }
 export type RadarFrame = {
   mapVisible: boolean
   markers: RadarMarker[]
-  route?: { origin: ScreenPoint; paths: { points: ScreenPoint[]; style: number }[]; message?: string }
+  outline?: { geometry: RadarOutline; x: number; y: number; horizontal: number; vertical: number }
+  route?: { origin: ScreenPoint; paths: { points: ScreenPoint[]; style: number; approach?: boolean; detached?: boolean }[]; message?: string }
 }
 type RouteTerrain = { grid: WalkGrid; tiles: Buffer; tileWidth: number; multiplier: number }
 type RouteSearch = { start: GridPoint; controller: AbortController; pending: boolean; path?: GridPoint[]; cursor: number }
@@ -118,7 +128,8 @@ export class GameRadarMemory {
   private generation = 0
   private areaInstance = ''
   private retryLandmarksAfter = 0
-  private landmarks?: Landmark[]
+  private landmarkTerrain?: LandmarkTerrain
+  private readonly entrances = new Map<number, LandmarkEntrance>()
   private checkpoints: Landmark[] = []
   private roomCheckpoints: Landmark[] = []
   private checkpointRooms: ReturnType<typeof getCheckpointRooms> = []
@@ -126,6 +137,7 @@ export class GameRadarMemory {
   private targets: RouteTarget[] = []
   private targetOptions: GameRadarTarget[] = []
   private terrain?: RouteTerrain
+  private outline?: RadarOutline
   private retryTerrainAfter = 0
   private readonly searches = new Map<string, RouteSearch>()
   private activeSearch?: RouteSearch
@@ -144,6 +156,7 @@ export class GameRadarMemory {
     this.targets = []
     if (this.targetOptions.length) this.targetOptions = []
     this.terrain = undefined
+    this.outline = undefined
     this.retryTerrainAfter = 0
   }
   private player = 0
@@ -159,7 +172,8 @@ export class GameRadarMemory {
     this.areaInstance = ''
     this.clearRouteTerrain()
     this.retryLandmarksAfter = 0
-    this.landmarks = undefined
+    this.landmarkTerrain = undefined
+    this.entrances.clear()
     this.checkpoints = []
     this.roomCheckpoints = []
     this.checkpointRooms = []
@@ -260,7 +274,7 @@ export class GameRadarMemory {
     return text?.toString('utf16le')
   }
 
-  private readLandmarks(area: number, rules: NonNullable<ReturnType<typeof getLandmarkRules>>): Landmark[] | undefined {
+  private readLandmarks(area: number, rules: NonNullable<ReturnType<typeof getLandmarkRules>>): LandmarkTerrain | undefined {
     const terrain = area + layout.terrain
     const header = this.read(terrain + 0x18, 40)
     const multiplier = this.read(terrain + 0x134, 2)?.readInt16LE()
@@ -276,7 +290,7 @@ export class GameRadarMemory {
     if (!table) return
 
     const names = new Map<number, string>()
-    const landmarks: Landmark[] = []
+    const landmarks: TerrainLandmark[] = []
     for (let index = 0; index < count; index++) {
       const at = index * layout.tileStride
       const file = Number(table.readBigUInt64LE(at + 8))
@@ -285,17 +299,18 @@ export class GameRadarMemory {
       if (name === undefined) {
         const path = this.readWideString(file + 8)
         if (path === undefined) return
-        name = path.replaceAll('\\', '/').split('/').pop()?.toLowerCase().replace(/\.tdtx$/, '.tdt') ?? ''
+        name = normalizeLandmarkTerrainPath(path)
         names.set(file, name)
       }
       if (!name) continue
       const x = table[at + 0x34]
       const y = table[at + 0x35]
       const rotation = table[at + 0x36]
-      const key = rotation % 2 ? `${name}/${y}/${x}` : `${name}/${x}/${y}`
-      const info = rules[key]
+      const subtile = rotation % 2 ? `${y}/${x}` : `${x}/${y}`
+      const info = rules[`${name}/${subtile}`]
       if (!info) continue
-      const offset = info.checkpointPlacement ? checkpointGridOffset(info.checkpointPlacement, rotation, tileToGrid) : [0, 0]
+      const placement = info.checkpointPlacement
+      const offset = placement ? terrainGridOffset(placement, rotation, tileToGrid) : [0, 0]
       if (!offset) continue
       const gridX = (index % width) * tileToGrid + offset[0]
       const gridY = Math.floor(index / width) * tileToGrid + offset[1]
@@ -309,17 +324,33 @@ export class GameRadarMemory {
         gridX,
         gridY,
         height: table.readInt16LE(heightAt) * multiplier * terrainHeightScale,
-        estimated: info.checkpointPlacement !== undefined,
+        tileIndex: index,
+        refinesOrigin: info.refinesOrigin,
+        entityPath: info.entityPath?.toLowerCase(),
+        estimated: info.kind !== 'checkpoint' || placement !== undefined,
+        approachRadius: info.kind === 'checkpoint' ? undefined : terrainApproachRadius,
       })
     }
-    return landmarks
+    const seeds = landmarks.filter(landmark => landmark.kind !== 'checkpoint').map(landmark => landmark.tileIndex)
+    const footprints = indexLandmarkFootprints(width, height, seeds, index => {
+      const at = index * layout.tileStride
+      return {
+        file: Number(table.readBigUInt64LE(at + 8)), rotation: table[at + 0x36],
+        x: table[at + 0x34], y: table[at + 0x35],
+        height: table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale,
+      }
+    })
+    return { landmarks: selectLandmarkAnchors(landmarks, footprints), footprints, width }
   }
 
-  private readCheckpoints(area: number, scanRoomModels: boolean): { live: Landmark[]; inferred: Landmark[] } {
+  private readLandmarkEntities(area: number, scanRoomModels: boolean): { checkpoints: Landmark[]; inferred: Landmark[]; entrances: Map<number, LandmarkEntrance> } {
     const roomModels = new Set(scanRoomModels ? this.checkpointRooms.flatMap(room => Object.keys(room.models)) : [])
     const modelPositions = new Map<string, [number, number][]>()
     const checkpoints = new Map<number, Landmark>()
-    const checkpointDetails = new Map<number, boolean>()
+    const entrances = new Map<number, LandmarkEntrance>()
+    const bossPaths = new Set(this.landmarkTerrain?.landmarks.flatMap(landmark => landmark.entityPath ? [landmark.entityPath] : []))
+    const entityKinds = new Map<number, { kind: LandmarkEntityKind; entityPath: string } | null>()
+    const scanEntrances = Boolean(this.landmarkTerrain?.footprints.size)
     for (const offset of [layout.awakeEntities, layout.sleepingEntities]) {
       const header = this.read(area + offset, 16)
       if (!header) continue
@@ -356,17 +387,30 @@ export class GameRadarMemory {
           modelPositions.set(path, positions)
           continue
         }
-        if (checkpoints.has(id)) continue
+        if (checkpoints.has(id) || entrances.has(id)) continue
         const details = this.pointer(entity + 8)
         if (!details) continue
-        let isCheckpoint = checkpointDetails.get(details)
-        if (isCheckpoint === undefined) {
+        let match = entityKinds.get(details)
+        if (match === undefined) {
           const path = this.readWideString(details + 8)
           if (path === undefined) continue
-          isCheckpoint = checkpointPath.test(path)
-          checkpointDetails.set(details, isCheckpoint)
+          const entityPath = path.replace(/@\d+$/, '').toLowerCase()
+          let kind: LandmarkEntityKind | null = checkpointPath.test(path) ? 'checkpoint' : null
+          if (scanEntrances && !kind) {
+            if (bossPaths.has(entityPath)) kind = 'boss'
+            else if (arenaDoorPath.test(path)) kind = 'arena'
+            else if (transitionObjectPath.test(path)) {
+              // A sleeping entity may lack a live component. Check its type metadata.
+              const transition = this.componentIndex(details, 'AreaTransition')
+              if (transition === undefined) continue
+              if (transition >= 0 && !/TownPortal|PlayerPortal/i.test(path)) kind = 'exit'
+            }
+          }
+          match = kind ? { kind, entityPath } : null
+          entityKinds.set(details, match)
         }
-        if (!isCheckpoint) continue
+        if (!match) continue
+        const { kind, entityPath } = match
         const render = this.findComponent(entity, 'Render')
         const position = render ? this.read(render + layout.renderPosition, 12) : undefined
         if (!position || this.read(entity + 0x88, 4)?.readUInt32LE() !== id) continue
@@ -374,11 +418,14 @@ export class GameRadarMemory {
         const y = position.readFloatLE(4)
         const height = position.readFloatLE(8)
         if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(height) || x <= 0 || y <= 0) continue
-        checkpoints.set(id, { label: '记录点', kind: 'checkpoint', gridX: x * worldToGrid, gridY: y * worldToGrid, height })
+        const location = { gridX: x * worldToGrid, gridY: y * worldToGrid, height }
+        if (kind === 'checkpoint') checkpoints.set(id, { label: '记录点', kind, ...location })
+        else if (kind === 'boss') entrances.set(id, { kind, entityPath, ...location })
+        else entrances.set(id, { kind, ...location })
       }
     }
     const inferred = scanRoomModels ? this.projectRoomCheckpoints(area, modelPositions) : this.roomCheckpoints
-    return { live: [...checkpoints.values()], inferred }
+    return { checkpoints: [...checkpoints.values()], inferred, entrances }
   }
 
   private projectRoomCheckpoints(area: number, modelPositions: ReadonlyMap<string, readonly [number, number][]>): Landmark[] {
@@ -405,29 +452,35 @@ export class GameRadarMemory {
     return landmarks
   }
 
-  private findComponent(entity: number, componentName: string): number {
-    const details = this.pointer(entity + 8)
+  private componentIndex(details: number, componentName: string): number | undefined {
     const lookup = this.pointer(details + 0x28)
     const entries = this.read(lookup + 0x28, 16)
-    const components = this.read(entity + 0x10, 16)
-    if (!entries || !components) return 0
+    if (!entries) return
     const first = Number(entries.readBigUInt64LE(0))
     const length = Number(entries.readBigUInt64LE(8)) - first
-    if (length <= 0 || length > 4096 || length % 16) return 0
+    if (length === 0) return -1
+    if (length < 0 || length > 4096 || length % 16) return
     const names = this.read(first, length)
-    if (!names) return 0
-    const start = Number(components.readBigUInt64LE(0))
-    const size = Number(components.readBigUInt64LE(8)) - start
+    if (!names) return
     for (let offset = 0; offset < length; offset += 16) {
       const index = names.readInt32LE(offset + 8)
-      if (index < 0 || (index + 1) * 8 > size) continue
+      if (index < 0) continue
       const name = this.read(Number(names.readBigUInt64LE(offset)), componentName.length + 1)?.toString('ascii')
-      if (name === `${componentName}\0`) {
-        const component = this.pointer(start + index * 8)
-        if (this.pointer(component + 8) === entity) return component
-      }
+      if (name === `${componentName}\0`) return index
     }
-    return 0
+    return -1
+  }
+
+  private findComponent(entity: number, componentName: string): number {
+    const index = this.componentIndex(this.pointer(entity + 8), componentName)
+    if (index === undefined || index < 0) return 0
+    const components = this.read(entity + 0x10, 16)
+    if (!components) return 0
+    const start = Number(components.readBigUInt64LE(0))
+    const size = Number(components.readBigUInt64LE(8)) - start
+    if ((index + 1) * 8 > size) return 0
+    const component = this.pointer(start + index * 8)
+    return component && this.pointer(component + 8) === entity ? component : 0
   }
 
   private readRouteTerrain(area: number): RouteTerrain | undefined {
@@ -457,66 +510,96 @@ export class GameRadarMemory {
   }
 
   private updateTargets(): void {
-    const landmarks = [...(this.landmarks ?? []), ...this.roomCheckpoints, ...this.checkpoints].filter(landmark =>
-      !landmark.estimated || !this.checkpoints.some(checkpoint => gridDistance(landmark, checkpoint) <= checkpointMergeRadius))
+    const terrain = this.landmarkTerrain
+    const matches = terrain && matchLandmarkEntrances(
+      terrain.landmarks, this.entrances.values(), terrain.footprints, terrain.width, tileToGrid, tileToWorld,
+    )
+    const landmarks = [...(terrain?.landmarks ?? []), ...this.roomCheckpoints, ...this.checkpoints].filter(landmark =>
+      landmark.kind !== 'checkpoint' || !landmark.estimated ||
+      !this.checkpoints.some(checkpoint => gridDistance(landmark, checkpoint) <= checkpointMergeRadius))
     const targets = new Map<string, RouteTarget>()
     for (const landmark of landmarks) {
       const id = `${this.areaInstance}:${landmark.kind}:${Math.round(landmark.gridX)}:${Math.round(landmark.gridY)}:${landmark.label}`
-      targets.set(id, { ...landmark, id })
+      const entrance = 'tileIndex' in landmark ? matches?.get(landmark as TerrainLandmark) : undefined
+      const target = { ...landmark, id }
+      if (entrance) {
+        const { gridX, gridY, height } = entrance
+        Object.assign(target, { gridX, gridY, height, estimated: false })
+      }
+      targets.set(id, target)
+    }
+    for (const previous of this.targets) {
+      const next = targets.get(previous.id)
+      if (next && Math.round(next.gridX) === Math.round(previous.gridX) && Math.round(next.gridY) === Math.round(previous.gridY)) continue
+      this.searches.get(previous.id)?.controller.abort()
+      this.searches.delete(previous.id)
     }
     this.targets = [...targets.values()]
-    if (targets.size !== this.targetOptions.length || this.targetOptions.some(option => !targets.has(option.id))) {
-      this.targetOptions = this.targets.map(({ id, label, kind }) => ({ id, label, kind }))
+    if (targets.size !== this.targetOptions.length || this.targetOptions.some(option =>
+      option.estimated !== (targets.get(option.id)?.estimated === true) || !targets.has(option.id))) {
+      this.targetOptions = this.targets.map(({ id, label, kind, estimated }) => ({ id, label, kind, estimated: estimated === true }))
     }
   }
 
-  private walkRoute(terrain: RouteTerrain, start: GridPoint, target: RouteTarget): { path?: GridPoint[]; message?: string } {
+  private walkRoute(terrain: RouteTerrain, start: GridPoint, target: RouteTarget): {
+    path?: GridPoint[]; approach?: boolean; detached?: boolean; message?: string
+  } {
     let search = this.searches.get(target.id)
-    if (!search || (!search.pending && !search.path && gridDistance(search.start, start) >= 12)) {
-      // Seek one target at a time to cap CPU and memory use on large maps.
-      if (this.activeSearch) return { message: '正在规划路线…' }
-      const current: RouteSearch = { start, controller: new AbortController(), pending: true, cursor: 0 }
+    const path = search?.path
+    let joinIndex: number | undefined
+    if (search && path) {
+      // A closer point behind a wall must not displace a reachable join.
+      let distance = 12
+      for (let index = search.cursor; index < Math.min(path.length, search.cursor + 64); index++) {
+        const gap = gridDistance(start, path[index])
+        if (gap >= 12 || gap > distance || !canWalkLine(terrain.grid, start, path[index])) continue
+        distance = gap
+        joinIndex = index
+      }
+      if (joinIndex !== undefined) search.cursor = joinIndex
+    }
+
+    const needsSearch = !search || (path ? joinIndex === undefined : gridDistance(search.start, start) >= 12)
+    // Seek one target at a time. Keep its last route until the replacement search finishes.
+    if (needsSearch && !this.activeSearch) {
+      const current: RouteSearch = { start, controller: new AbortController(), pending: true, path, cursor: search?.cursor ?? 0 }
       search = current
       this.searches.set(target.id, current)
       this.activeSearch = current
-      void findRadarPath(terrain.grid, start, target, current.controller.signal).then(path => {
-        current.path = path
-      }).catch(error => {
+      void findRadarPath(terrain.grid, start, target, current.controller.signal).catch(error => {
         console.warn('[Game radar] Route calculation failed', error)
+      }).then(path => {
+        if (!current.controller.signal.aborted) {
+          current.path = path ?? undefined
+          current.cursor = 0
+        }
       }).finally(() => {
         current.pending = false
-        this.activeSearch = undefined
+        if (this.activeSearch === current) this.activeSearch = undefined
       })
     }
-    if (search.pending) return { message: '正在规划路线…' }
-    if (!search.path) return { message: '未找到可行路线' }
+    if (!search?.path) return { message: needsSearch || search?.pending ? '正在规划路线…' : '未找到可行路线' }
 
-    // Join the remaining path only across walkable cells. Advance the cursor as the player follows it.
-    const path = search.path
-    let closest = search.cursor
-    for (let index = closest + 1; index < Math.min(path.length, search.cursor + 64); index++) {
-      if (gridDistance(start, path[index]) <= gridDistance(start, path[closest])) closest = index
-    }
-    if (gridDistance(start, path[closest]) >= 12 || !canWalkLine(terrain.grid, start, path[closest])) {
-      this.searches.delete(target.id)
-      return { message: '正在规划路线…' }
-    }
-    search.cursor = closest
+    const displayedPath = search.path
+    const closest = search.cursor
     // Keep corners and sample long straight segments for elevation changes.
     const points: GridPoint[] = []
-    for (let index = closest; index < path.length; index++) {
-      const point = path[index]
-      const previous = path[index - 1]
-      const next = path[index + 1]
+    for (let index = closest; index < displayedPath.length; index++) {
+      const point = displayedPath[index]
+      const previous = displayedPath[index - 1]
+      const next = displayedPath[index + 1]
       if (index === closest || !next || index % 12 === 0 ||
           next.gridX - point.gridX !== point.gridX - previous.gridX || next.gridY - point.gridY !== point.gridY - previous.gridY) {
         points.push(point)
       }
     }
-    return { path: points }
+    const endpoint = displayedPath[displayedPath.length - 1]
+    const approach = target.approachRadius !== undefined && (target.estimated ||
+      endpoint.gridX !== Math.round(target.gridX) || endpoint.gridY !== Math.round(target.gridY))
+    return { path: points, approach, detached: joinIndex === undefined, message: approach ? '路线通往可达接近点' : undefined }
   }
 
-  readFrame(pid: number, width: number, height: number, routeMode: GameRadarRouteMode, routeTarget: string, multiRoute = false): RadarFrame {
+  readFrame(pid: number, width: number, height: number, routeMode: GameRadarRouteMode, routeTarget: string, multiRoute: boolean, showOutline: boolean): RadarFrame {
     if (this.pid !== pid) void this.connect(pid)
     if (!this.slot) return emptyFrame
     const statePointer = this.read(this.slot, 8)
@@ -546,8 +629,8 @@ export class GameRadarMemory {
       const areaId = this.readAreaId(area)
       if (!areaId) return emptyMapFrame
       const rules = getLandmarkRules(areaId)
-      const landmarks = rules ? this.readLandmarks(area, rules) : []
-      if (!landmarks) {
+      const landmarkTerrain = rules ? this.readLandmarks(area, rules) : undefined
+      if (rules && !landmarkTerrain) {
         this.retryLandmarksAfter = performance.now() + 500
         return emptyMapFrame
       }
@@ -555,7 +638,8 @@ export class GameRadarMemory {
           this.read(area + layout.instanceHash, 4)?.readUInt32LE() !== instanceHash) return emptyMapFrame
       this.areaInstance = instance
       this.retryLandmarksAfter = 0
-      this.landmarks = landmarks
+      this.landmarkTerrain = landmarkTerrain
+      this.entrances.clear()
       this.checkpoints = []
       this.roomCheckpoints = []
       this.checkpointRooms = getCheckpointRooms(areaId)
@@ -566,15 +650,19 @@ export class GameRadarMemory {
     const now = performance.now()
     if (now >= this.refreshCheckpointsAfter) {
       const scanRoomModels = !this.roomCheckpoints.length && this.checkpointRooms.length > 0
-      const checkpoints = this.readCheckpoints(area, scanRoomModels)
+      const entities = this.readLandmarkEntities(area, scanRoomModels)
       if (this.pointer(inGame + layout.area) !== area ||
           this.read(area + layout.instanceHash, 4)?.readUInt32LE() !== instanceHash) return emptyMapFrame
-      this.checkpoints = checkpoints.live
-      this.roomCheckpoints = checkpoints.inferred
+      this.checkpoints = entities.checkpoints
+      this.roomCheckpoints = entities.inferred
+      for (const [id, entrance] of this.entrances) {
+        if (entrance.kind === 'boss') this.entrances.delete(id)
+      }
+      for (const [id, entrance] of entities.entrances) this.entrances.set(id, entrance)
       this.refreshCheckpointsAfter = now + checkpointRefreshMs
       this.updateTargets()
     }
-    if (!this.targets.length) {
+    if (!this.targets.length && !showOutline) {
       this.cancelRoute()
       return emptyMapFrame
     }
@@ -608,7 +696,7 @@ export class GameRadarMemory {
     }
     const start = { gridX, gridY }
     const routeTargets: RouteTarget[] = []
-    if (routeMode !== 'off') {
+    if (routeMode !== 'off' && this.targets.length) {
       const nearest = this.targets.slice().sort((a, b) => gridDistance(start, a) - gridDistance(start, b))
       const primary = this.targets.find(candidate => candidate.id === routeTarget) ??
         nearest.find(candidate => candidate.kind === 'exit') ?? nearest[0]
@@ -621,14 +709,14 @@ export class GameRadarMemory {
       this.searches.delete(id)
     }
     const routeStyles = new Map<string, number>()
-    const drawMarkers = () => this.targets.map(({ label, kind, height: landmarkHeight, id, ...point }) => ({
-      label,
+    const drawMarkers = () => this.targets.map(({ label, kind, height: landmarkHeight, id, estimated, ...point }) => ({
+      label: estimated && kind !== 'checkpoint' ? `${label}（预估）` : label,
       kind,
       selected: id === routeTargets[0]?.id,
       routeStyle: routeStyles.get(id),
       ...project(point, landmarkHeight),
     })).filter(marker => marker.x >= 0 && marker.x < width && marker.y >= 0 && marker.y < height)
-    if (!routeTargets.length) return { mapVisible: true, markers: drawMarkers() }
+    if (!routeTargets.length && !showOutline) return { mapVisible: true, markers: drawMarkers() }
     const origin = project(start, elevation)
 
     if (!this.terrain && now >= this.retryTerrainAfter) {
@@ -643,22 +731,36 @@ export class GameRadarMemory {
       return { mapVisible: true, markers: drawMarkers(), route: { origin, paths: [], message: '暂时无法读取可行走地形' } }
     }
     const { tileWidth, tiles, multiplier } = terrain
+    const heightAt = (x: number, y: number) => {
+      const tileX = Math.floor(x / tileToGrid)
+      const tileY = Math.floor(y / tileToGrid)
+      const offset = (tileY * tileWidth + tileX) * layout.tileStride + 0x30
+      return tiles.readInt16LE(offset) * multiplier * terrainHeightScale
+    }
+    let outline: RadarFrame['outline']
+    if (showOutline) {
+      this.outline ??= buildRadarOutline(terrain.grid, (x, y) => heightAt(x, y) * worldToGrid)
+      if (this.outline.rings.length) {
+        outline = {
+          geometry: this.outline, horizontal, vertical,
+          x: centerX - (gridX - gridY) * horizontal,
+          y: centerY + (gridX + gridY - elevation * worldToGrid) * vertical,
+        }
+      }
+    }
     const paths: NonNullable<RadarFrame['route']>['paths'] = []
     let message: string | undefined
     for (const [style, target] of routeTargets.entries()) {
       const result = this.walkRoute(terrain, start, target)
       if (style === 0) message = result.message
       if (!result.path) continue
-      const points = result.path.map(point => {
-        const tileX = Math.floor(point.gridX / tileToGrid)
-        const tileY = Math.floor(point.gridY / tileToGrid)
-        const offset = (tileY * tileWidth + tileX) * layout.tileStride + 0x30
-        const pointHeight = tiles.readInt16LE(offset) * multiplier * terrainHeightScale
-        return project(point, pointHeight)
+      const points = result.path.map((point, index, path) => {
+        const atLandmark = index === path.length - 1 && point.gridX === Math.round(target.gridX) && point.gridY === Math.round(target.gridY)
+        return atLandmark ? project(target, target.height) : project(point, heightAt(point.gridX, point.gridY))
       })
-      paths.push({ points, style })
+      paths.push({ points, style, approach: result.approach, detached: result.detached })
       if (multiRoute) routeStyles.set(target.id, style)
     }
-    return { mapVisible: true, markers: drawMarkers(), route: { origin, paths, message } }
+    return { mapVisible: true, markers: drawMarkers(), outline, route: routeTargets.length ? { origin, paths, message } : undefined }
   }
 }

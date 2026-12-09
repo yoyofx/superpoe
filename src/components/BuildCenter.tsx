@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartNoAxesCombined } from 'lucide-react'
 import { AlertTriangle, Archive, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
@@ -21,6 +21,7 @@ import { AccountStatus } from '@/components/AuthGate'
 import { AgentLauncher } from '@/agent/AgentWorkspace'
 
 interface BuildCenterProps {
+  updateControlRef: Ref<HTMLDivElement>
   onCreate: () => void
   onOpenFile: () => void
   onImportFromNinja: () => void
@@ -150,6 +151,11 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
   } else if (settings.pending) {
     text = l('Applies when editing ends', '退出编辑后自动应用', '退出編輯後自動套用', '편집 종료 후 자동 적용')
     tone = 'pending'
+  } else if (settings.lastCheckedAt) {
+    const applied = settings.lastAppliedAt && Date.parse(settings.lastAppliedAt) >= Date.parse(settings.lastCheckedAt)
+    text = applied
+      ? l('Synced', '已同步', '已同步', '동기화 완료')
+      : l('No new update', '暂无更新', '暫無更新', '새 업데이트 없음')
   }
   const checkedAt = settings.lastCheckedAt && formatUpdatedAt(settings.lastCheckedAt, lang)
   const appliedAt = settings.lastAppliedAt && formatUpdatedAt(settings.lastAppliedAt, lang)
@@ -169,7 +175,7 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
   )
 }
 
-export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer }: BuildCenterProps) {
+export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
   const savedBuilds = useTreeStore((state) => state.savedBuilds)
@@ -289,6 +295,7 @@ export function BuildCenter({ onCreate, onOpenFile, onImportFromNinja, onImport,
     <div className="build-center">
       <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
       <header className="center-app-bar">
+        <div className="center-update-slot" ref={updateControlRef} />
         <div className="center-actions">
           <AgentLauncher />
           <GameRuntimeIndicator />

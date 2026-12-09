@@ -85,6 +85,28 @@
   font-size: 16px;
 }
 
+.game-overlay-toolbar-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+
+.game-overlay-toolbar-action select {
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid #51452f;
+  border-radius: 4px;
+  background: #211b12;
+  color: #ead29b;
+  color-scheme: dark;
+  font: inherit;
+}
+
+.game-overlay-toolbar-action select:disabled { opacity: .55; }
+
 .game-overlay-card .game-overlay-card-footer {
   display: flex;
   flex-wrap: wrap;
@@ -175,4 +197,5 @@
 .game-overlay-preview-radar { inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .game-overlay-preview-toolbar { top: 4px; left: 50%; width: 122px; height: 50px; transform: translateX(-50%); }
 .game-overlay-preview-timer { right: 16px; bottom: 14px; width: min(128px, 24%); aspect-ratio: 1; pointer-events: none; }
+.game-overlay-preview-scene iframe[hidden] { display: none; }
 .game-overlay-preview-timer.is-strip { width: min(220px, 41%); aspect-ratio: 276 / 84; }

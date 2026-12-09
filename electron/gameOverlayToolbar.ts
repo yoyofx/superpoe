@@ -1,36 +1,85 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { BrowserWindow, screen, type Rectangle, type WebContents } from 'electron'
 import { toolbarDocument, toolbarGlowInset, toolbarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
+import { defaultGameOverlayClickActions, gameOverlayFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayFeatureId } from '../src/types/gameOverlays.js'
 
 export type GameOverlayToolbarStatus = {
   text: string
   tone: 'off' | 'waiting' | 'active' | 'failed'
 }
 
-export type GameOverlayToolbarEntry = GameOverlayToolbarStatus & { id: string; label: string }
+export type GameOverlayToolbarEntry = GameOverlayToolbarStatus & { id: GameOverlayFeatureId; label: string; actionLabel: string }
 
-export type GameOverlayToolbarFeature = Pick<GameOverlayToolbarEntry, 'id' | 'label'> & {
+export type GameOverlayToolbarFeature = Pick<GameOverlayToolbarEntry, 'id'> & {
   getStatus: () => GameOverlayToolbarStatus
+  openSettings: () => void
+  toggle: () => void
 }
 
 export class GameOverlayToolbar {
   private surface?: { window: BrowserWindow; loaded: boolean; bounds?: Rectangle }
   private lastEntries = ''
   private loadFailed = false
+  private clickActions = { ...defaultGameOverlayClickActions }
 
   constructor(
     private readonly preload: string,
     private readonly features: readonly GameOverlayToolbarFeature[],
     private readonly raise: (window: BrowserWindow) => void,
-  ) {}
+    private readonly settingsFile: string,
+  ) {
+    try {
+      const saved = JSON.parse(readFileSync(settingsFile, 'utf8')) as Partial<GameOverlayClickActions> | null
+      for (const { id } of features) {
+        const action = saved?.[id]
+        if (isGameOverlayClickAction(action)) this.clickActions[id] = action
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        console.warn('[Game overlays] Could not read toolbar settings', error)
+      }
+    }
+  }
 
   isSender(sender: WebContents): boolean {
     return this.surface?.window.webContents === sender && this.surface.window.isVisible()
   }
 
+  getClickActions(): GameOverlayClickActions {
+    return { ...this.clickActions }
+  }
+
+  setClickAction(id: unknown, action: unknown): GameOverlayClickActions {
+    const feature = this.features.find(entry => entry.id === id)
+    if (!feature || !isGameOverlayClickAction(action)) throw new Error('Invalid toolbar click action')
+    const next = { ...this.clickActions, [feature.id]: action }
+    const temporaryFile = `${this.settingsFile}.tmp`
+    mkdirSync(dirname(this.settingsFile), { recursive: true })
+    writeFileSync(temporaryFile, JSON.stringify(next), { encoding: 'utf8', flush: true })
+    renameSync(temporaryFile, this.settingsFile)
+    this.clickActions = next
+    this.refresh()
+    return this.getClickActions()
+  }
+
+  activateFeature(id: unknown): void {
+    const feature = this.features.find(entry => entry.id === id)
+    if (!feature) throw new Error('Unknown game overlay feature')
+    if (this.clickActions[feature.id] === 'settings') feature.openSettings()
+    else feature.toggle()
+  }
+
   refresh(): void {
     const surface = this.surface
     if (!surface?.loaded) return
-    const entries: GameOverlayToolbarEntry[] = this.features.map(({ id, label, getStatus }) => ({ id, label, ...getStatus() }))
+    const entries: GameOverlayToolbarEntry[] = this.features.map(({ id, getStatus }) => {
+      const { label, toggleLabel } = gameOverlayFeatures[id]
+      return {
+        id, label, ...getStatus(),
+        actionLabel: this.clickActions[id] === 'settings' ? `打开${label}设置` : toggleLabel,
+      }
+    })
     const serialized = JSON.stringify(entries)
     if (serialized === this.lastEntries) return
     this.lastEntries = serialized

@@ -1,8 +1,10 @@
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
+import { defaultGameOverlayClickActions, gameOverlayFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayFeatureId } from '@/types/gameOverlays'
+import { defaultGameRadarMarkerScale } from '@/types/gameRadar'
 import { GameRadarControl, useGameRadarStatus } from './GameRadarControl'
 import { GameOverlayPreview } from './GameOverlayPreview'
 import { MapTimerCard } from './MapTimerCard'
@@ -18,9 +20,45 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [toolbarActions, setToolbarActions] = useState<GameOverlayClickActions | null>(null)
+  const [savingToolbarAction, setSavingToolbarAction] = useState(false)
   const status = useGameRadarStatus(setNotice)
   const bridge = window.pob2GameOverlays
   const enabled = status?.overlaysEnabled ?? false
+
+  useEffect(() => {
+    if (!bridge) return
+    let active = true
+    void bridge.getToolbarActions().then(actions => {
+      if (active) setToolbarActions(actions)
+    }).catch((error: unknown) => {
+      if (active) setNotice(`读取工具栏操作失败：${error instanceof Error ? error.message : String(error)}`)
+    })
+    return () => { active = false }
+  }, [bridge])
+
+  const saveToolbarAction = async (id: GameOverlayFeatureId, action: string) => {
+    if (!bridge || !toolbarActions || savingToolbarAction || !isGameOverlayClickAction(action)) return
+    setNotice('')
+    setSavingToolbarAction(true)
+    try {
+      setToolbarActions(await bridge.setToolbarAction(id, action))
+    } catch (error) {
+      setNotice(`保存工具栏操作失败：${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      setSavingToolbarAction(false)
+    }
+  }
+
+  const clickActions = toolbarActions ?? defaultGameOverlayClickActions
+  const toolbarControl = (id: GameOverlayFeatureId) => <label className="game-overlay-toolbar-action">
+    <span>工具栏点击</span>
+    <select aria-label={`${gameOverlayFeatures[id].label}工具栏点击操作`} value={clickActions[id]}
+      disabled={!toolbarActions || savingToolbarAction} onChange={event => void saveToolbarAction(id, event.target.value)}>
+      <option value="settings">打开设置</option>
+      <option value="toggle">{gameOverlayFeatures[id].toggleLabel}</option>
+    </select>
+  </label>
 
   const toggleOverlays = async () => {
     if (!bridge || !status) return
@@ -46,7 +84,7 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
       <main className="build-center-content game-overlays-content">
         <header className="game-overlays-header">
           <div className="game-overlays-intro">
-            <p id="game-overlays-description">开启后，游戏顶部会显示各浮层的状态图标，点击工具栏的齿轮即可返回此页。关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
+            <p id="game-overlays-description">开启后，游戏顶部的状态图标会执行卡片中选定的操作，点击齿轮可返回此页。关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
             <p className="sg-radar-warning">部分浮层会读取游戏进程，请慎重开启。</p>
           </div>
           <div className="game-overlays-actions">
@@ -64,11 +102,12 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
         {(!bridge || (status === null && !notice)) && <p className="game-overlays-notice" role="status">游戏浮层需要 Windows 桌面版。</p>}
         {notice && <p className="game-overlays-notice game-overlays-error" role="alert">{notice}</p>}
         <div className="game-overlays-cards">
-          <GameRadarControl status={status} onError={setNotice} />
-          <MapTimerCard overlaysEnabled={enabled} onError={setNotice} />
+          <GameRadarControl status={status} onError={setNotice} toolbarControl={toolbarControl('map-radar')} />
+          <MapTimerCard overlaysEnabled={enabled} onError={setNotice} toolbarControl={toolbarControl('map-timer')} />
         </div>
       </main>
-      {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} />}
+      {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions}
+        markerScale={status?.markerScale ?? defaultGameRadarMarkerScale} />}
     </div>
   </>
 }

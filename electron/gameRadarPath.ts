@@ -3,6 +3,8 @@ import { setImmediate as yieldToMain } from 'node:timers/promises'
 export type GridPoint = { gridX: number; gridY: number }
 export type WalkGrid = { width: number; height: number; stride: number; cells: Uint8Array }
 
+type RouteDestination = GridPoint & { approachRadius?: number }
+
 type SearchNode = { cell: number; cost: number; score: number; closed?: boolean; parent?: SearchNode }
 
 class SearchQueue {
@@ -46,7 +48,7 @@ const steps = [
 const diagonalCost = Math.SQRT2
 const maxVisits = 1_500_000
 
-function walkable(grid: WalkGrid, x: number, y: number): boolean {
+export function walkable(grid: WalkGrid, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return false
   const packed = grid.cells[y * grid.stride + (x >> 1)]
   return ((packed >> ((x & 1) * 4)) & 15) !== 0
@@ -81,24 +83,47 @@ export function canWalkLine(grid: WalkGrid, from: GridPoint, to: GridPoint): boo
   return true
 }
 
+function gridDistance(dx: number, dy: number): number {
+  return Math.max(dx, dy) + (diagonalCost - 1) * Math.min(dx, dy)
+}
+
+function closestWalkableDistance(grid: WalkGrid, x: number, y: number, radius: number): number {
+  let closest = Infinity
+  for (let row = Math.max(0, y - radius); row <= Math.min(grid.height - 1, y + radius); row++) {
+    for (let column = Math.max(0, x - radius); column <= Math.min(grid.width - 1, x + radius); column++) {
+      const distance = gridDistance(Math.abs(column - x), Math.abs(row - y))
+      if (distance <= radius && distance < closest && walkable(grid, column, row)) closest = distance
+    }
+  }
+  return closest
+}
+
+function reconstructPath(node: SearchNode, width: number): GridPoint[] {
+  const path: GridPoint[] = []
+  for (let step: SearchNode | undefined = node; step; step = step.parent) {
+    path.push({ gridX: step.cell % width, gridY: Math.floor(step.cell / width) })
+  }
+  return path.reverse()
+}
+
 /** A* on the static terrain grid. Yield in slices so overlay and IPC updates stay responsive. */
-export async function findRadarPath(grid: WalkGrid, from: GridPoint, to: GridPoint, signal: AbortSignal): Promise<GridPoint[] | undefined> {
+export async function findRadarPath(grid: WalkGrid, from: GridPoint, to: RouteDestination, signal: AbortSignal): Promise<GridPoint[] | undefined> {
   const startX = Math.round(from.gridX)
   const startY = Math.round(from.gridY)
   const goalX = Math.round(to.gridX)
   const goalY = Math.round(to.gridY)
-  if (!walkable(grid, startX, startY) || goalX < 0 || goalY < 0 || goalX >= grid.width || goalY >= grid.height) return
-  // Terrain landmarks can sit on a wall or prop. Guide to its walkable approach in that case.
-  const goalRadius = walkable(grid, goalX, goalY) ? 0 : 35
-  const distance = (x: number, y: number) => {
-    const dx = Math.abs(x - goalX)
-    const dy = Math.abs(y - goalY)
-    return Math.max(dx, dy) + (diagonalCost - 1) * Math.min(dx, dy)
-  }
+  if (signal.aborted || !walkable(grid, startX, startY) || goalX < 0 || goalY < 0 || goalX >= grid.width || goalY >= grid.height) return
+  const distance = (x: number, y: number) => gridDistance(Math.abs(x - goalX), Math.abs(y - goalY))
+  const approachRadius = to.approachRadius
+  const goalRadius = walkable(grid, goalX, goalY) ? 0
+    : approachRadius === undefined ? 35 : closestWalkableDistance(grid, goalX, goalY, approachRadius)
+  if (!Number.isFinite(goalRadius)) return
   const start: SearchNode = { cell: startY * grid.width + startX, cost: 0, score: 0 }
   const queue = new SearchQueue()
   const visited = new Map<number, SearchNode>([[start.cell, start]])
   queue.push(start)
+  let closestApproach: SearchNode | undefined
+  let closestDistance = Infinity
   let sliceEnd = performance.now() + 4
   for (let visit = 0; visit < maxVisits; visit++) {
     if (signal.aborted) return
@@ -108,17 +133,18 @@ export async function findRadarPath(grid: WalkGrid, from: GridPoint, to: GridPoi
       sliceEnd = performance.now() + 4
     }
     const node = queue.pop()
-    if (!node) return
+    if (!node) break
     if (visited.get(node.cell) !== node) continue
     node.closed = true
     const x = node.cell % grid.width
     const y = Math.floor(node.cell / grid.width)
-    if (distance(x, y) <= goalRadius) {
-      const path: GridPoint[] = []
-      for (let step: SearchNode | undefined = node; step; step = step.parent) {
-        path.push({ gridX: step.cell % grid.width, gridY: Math.floor(step.cell / grid.width) })
-      }
-      return path.reverse()
+    const gap = distance(x, y)
+    if (gap <= goalRadius) return reconstructPath(node, grid.width)
+    // The geometrically closest cells can be on a disconnected island. Remember the
+    // closest cell actually reached by the search in case the preferred goal is unreachable.
+    if (approachRadius !== undefined && gap <= approachRadius && gap < closestDistance) {
+      closestApproach = node
+      closestDistance = gap
     }
     for (const [dx, dy] of steps) {
       if (!canStep(grid, x, y, dx, dy)) continue
@@ -132,4 +158,5 @@ export async function findRadarPath(grid: WalkGrid, from: GridPoint, to: GridPoi
       queue.push(step)
     }
   }
+  return closestApproach && reconstructPath(closestApproach, grid.width)
 }

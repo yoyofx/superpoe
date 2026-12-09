@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Radar, Settings2, X } from 'lucide-react'
-import { gameRadarRouteLimit, type GameRadarFailure, type GameRadarRouteMode, type GameRadarStatus, type GameRadarTarget } from '@/types/gameRadar'
+import { gameRadarMarkerScale, gameRadarRouteLimit, type GameRadarFailure, type GameRadarRouteMode, type GameRadarStatus, type GameRadarTarget } from '@/types/gameRadar'
 import '../story/storyGuide.css'
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
@@ -48,13 +48,37 @@ export function useGameRadarStatus(onError: (message: string) => void) {
   return status
 }
 
-export function GameRadarControl({ status, onError, floating = false }: {
+export function GameRadarControl({ status, onError, floating = false, toolbarControl }: {
   status: GameRadarStatus | null | undefined
   onError: (message: string) => void
   floating?: boolean
+  toolbarControl?: ReactNode
 }) {
   const radar = window.pob2GameRadar
   const [pending, setPending] = useState(false)
+  const [draftMarkerScale, setDraftMarkerScale] = useState<number | null>(null)
+  const markerScaleInput = useRef<HTMLInputElement>(null)
+  const showMarkerScale = floating && Boolean(status)
+  const markerScale = draftMarkerScale ?? status?.markerScale
+
+  useEffect(() => {
+    const input = markerScaleInput.current
+    if (!showMarkerScale || !input || !radar) return
+    // The native change event commits on release. React onChange also runs while dragging a range input.
+    const saveScale = async () => {
+      const scale = input.valueAsNumber
+      onError('')
+      try {
+        await radar.setMarkerScale(scale)
+      } catch (error) {
+        onError(`保存点位缩放失败：${errorText(error)}`)
+      } finally {
+        setDraftMarkerScale(current => current === scale ? null : current)
+      }
+    }
+    input.addEventListener('change', saveScale)
+    return () => input.removeEventListener('change', saveScale)
+  }, [onError, radar, showMarkerScale])
 
   const toggle = async () => {
     if (!radar || !status?.overlaysEnabled) return
@@ -95,6 +119,19 @@ export function GameRadarControl({ status, onError, floating = false }: {
     }
   }
 
+  const toggleOutline = async () => {
+    if (!radar || !status) return
+    onError('')
+    setPending(true)
+    try {
+      await radar.setShowOutline(!status.showOutline)
+    } catch (error) {
+      onError(`切换地图轮廓失败：${errorText(error)}`)
+    } finally {
+      setPending(false)
+    }
+  }
+
   const openSettings = () => {
     onError('')
     void radar?.openSettings().catch(error => onError(`打开地图雷达设置失败：${errorText(error)}`))
@@ -122,6 +159,7 @@ export function GameRadarControl({ status, onError, floating = false }: {
       {floating ? <><strong className="sg-radar-warning">读取游戏进程，请慎重开启。</strong>{' '}Tab 查看地形兴趣点。</>
         : '在游戏内按 Tab 打开大地图，查看地图出口、记录点和绕障路线。'}
     </p>
+    {toolbarControl}
     <div className="game-overlay-card-footer">
       <div id="sg-radar-status" className="sg-control-status" data-phase={status?.phase} role="status">
         <strong>{label}</strong>
@@ -133,6 +171,13 @@ export function GameRadarControl({ status, onError, floating = false }: {
       </button>}
     </div>
     {floating && status && <>
+      <div className="sg-radar-option sg-radar-scale" title="同时调整点位标记和文字大小">
+        <label htmlFor="sg-radar-scale">点位缩放</label>
+        <input id="sg-radar-scale" ref={markerScaleInput} type="range" {...gameRadarMarkerScale}
+          value={markerScale} aria-valuetext={`${markerScale}%`} disabled={!radar}
+          onChange={event => setDraftMarkerScale(event.currentTarget.valueAsNumber)} />
+        <span aria-hidden="true">{markerScale}%</span>
+      </div>
       <label className="sg-radar-option">
         路线指引
         <select value={status.routeMode} disabled={pending || !status.enabled}
@@ -147,7 +192,7 @@ export function GameRadarControl({ status, onError, floating = false }: {
           onChange={event => void setRoute(status.routeMode, event.target.value)}>
           <option value="">{status.routeTargets.length ? '自动（优先最近出口）' : '请切回游戏打开大地图'}</option>
           {status.routeTargets.map(target => <option key={target.id} value={target.id}>
-            {target.kind === 'checkpoint' ? target.label : `${radarTargetKind[target.kind]} · ${target.label}`}
+            {target.kind === 'checkpoint' ? target.label : `${radarTargetKind[target.kind]} · ${target.label}${target.estimated ? '（预估）' : ''}`}
           </option>)}
         </select>
       </label>}
@@ -158,6 +203,15 @@ export function GameRadarControl({ status, onError, floating = false }: {
           aria-checked={status.multiRoute} className="sg-control-switch"
           disabled={pending || !status.overlaysEnabled || status.routeMode === 'off'} onClick={() => void toggleMultiRoute()}>
           <span className="sg-control-track" aria-hidden="true" />{status.multiRoute ? '已开启' : '已关闭'}
+        </button>
+      </div>
+      <div className="sg-radar-multi-route">
+        <span id="sg-radar-outline">地图轮廓</span>
+        <small id="sg-radar-outline-detail">显示副本可通行边界</small>
+        <button type="button" role="switch" aria-labelledby="sg-radar-outline" aria-describedby="sg-radar-outline-detail"
+          aria-checked={status.showOutline} className="sg-control-switch"
+          disabled={pending || !status.overlaysEnabled} onClick={() => void toggleOutline()}>
+          <span className="sg-control-track" aria-hidden="true" />{status.showOutline ? '已开启' : '已关闭'}
         </button>
       </div>
     </>}

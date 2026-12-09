@@ -1,8 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import './gameRadarPreload.js'
 import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
+import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayFeatureId } from '../src/types/gameOverlays.js'
 
 contextBridge.exposeInMainWorld('pob2GameOverlays', {
+  getToolbarActions: () => ipcRenderer.invoke('game-overlays:get-toolbar-actions') as Promise<GameOverlayClickActions | null>,
+  setToolbarAction: (id: GameOverlayFeatureId, action: GameOverlayClickAction) =>
+    ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
   onOpenRequested: (callback: () => void) => {
     const handler = () => callback()
@@ -315,30 +319,16 @@ contextBridge.exposeInMainWorld('pob2LiveFilter', {
 
 contextBridge.exposeInMainWorld('pob2Updater', {
   check: (channel?: string) => ipcRenderer.invoke('updater:check', channel),
-  download: (info: unknown, options?: { forceInstall?: boolean }) => ipcRenderer.invoke('updater:download', info, options),
+  install: () => ipcRenderer.invoke('updater:install'),
+  restartsAfterInstall: process.platform === 'win32',
   ready: () => ipcRenderer.send('updater:renderer-ready'),
   setConfig: (config: { channel?: string; intervalMinutes?: number }) => ipcRenderer.send('updater:set-config', config),
   setProxyDomains: (domains: string[]) => ipcRenderer.send('updater:set-proxy-domains', domains),
   getProxyDomains: () => ipcRenderer.invoke('updater:get-proxy-domains') as Promise<{ builtin: string[]; user: string[] }>,
   restartTimer: () => ipcRenderer.send('updater:restart-timer'),
-  onUpdateAvailable: (callback: (info: unknown) => void) => {
-    const handler = (_event: unknown, info: unknown) => callback(info)
-    ipcRenderer.on('updater:update-available', handler)
-    return () => { ipcRenderer.removeListener('updater:update-available', handler) }
-  },
-  onDownloadProgress: (callback: (percent: number) => void) => {
-    const handler = (_event: unknown, percent: number) => callback(percent)
-    ipcRenderer.on('updater:download-progress', handler)
-    return () => { ipcRenderer.removeListener('updater:download-progress', handler) }
-  },
-  onDownloadComplete: (callback: () => void) => {
-    const handler = () => callback()
-    ipcRenderer.on('updater:download-complete', handler)
-    return () => { ipcRenderer.removeListener('updater:download-complete', handler) }
-  },
-  onDownloadError: (callback: (message: string) => void) => {
-    const handler = (_event: unknown, message: string) => callback(message)
-    ipcRenderer.on('updater:download-error', handler)
-    return () => { ipcRenderer.removeListener('updater:download-error', handler) }
+  onState: (callback: (state: import('../src/types/appUpdater.js').UpdateState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/appUpdater.js').UpdateState) => callback(state)
+    ipcRenderer.on('updater:state', handler)
+    return () => ipcRenderer.removeListener('updater:state', handler)
   },
 })

@@ -42,7 +42,7 @@ import {
   parseSuperPoeBackup,
   type BackupStorageKey,
 } from '@/engine/superPoeBackup'
-import { UpdateDialog } from '@/components/UpdateDialog'
+import { AppUpdateControl } from '@/components/AppUpdateControl'
 import type { MarketWorkspaceView } from '@/components/market/MarketShell'
 import type { MarketMonitoringSnapshot } from '@/types/market'
 import { getLocalizedNodeSearchName, type Language } from '@/i18n/translationLoader'
@@ -99,6 +99,7 @@ function AuthenticatedWorkspace() {
       ? current
       : { ...current, screen: 'story', storyReturnScreen: current.screen })
   }, [])
+  const [updateControlAnchor, setUpdateControlAnchor] = useState<HTMLDivElement | null>(null)
   const [libraryReturnScreen, setLibraryReturnScreen] = useState<LibraryReturnScreen>('center')
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
@@ -1108,7 +1109,7 @@ function AuthenticatedWorkspace() {
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${screen === 'library' ? ' library-screen' : screen === 'game-overlays' ? ' game-overlays-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja', 'center')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={() => openTradeCenter('center')} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('center')} onLibrary={() => openLibrary('center')} onReference={() => openReference('ninja', 'center')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
         : screen === 'currency'
           ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={() => openLibrary('currency')} onTradeCenter={() => openTradeCenter('currency')} onCurrencyMarket={() => {}} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={() => openCommunity('currency')} onReference={() => openReference('ninja', 'currency')} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'story'
@@ -1159,7 +1160,7 @@ function AuthenticatedWorkspace() {
         onDiagnosticExport={() => void handleDiagnosticExport()}
         onDiagnosticOpenDirectory={() => void handleDiagnosticOpenDirectory()}
       />
-      <UpdateDialog settings={appSettings} visible={screen === 'center'} />
+      <AppUpdateControl settings={appSettings} controlAnchor={updateControlAnchor} />
       {buildUpdateTarget && <BuildUpdateDialog
         build={buildUpdateTarget}
         checking={buildUpdateChecking}

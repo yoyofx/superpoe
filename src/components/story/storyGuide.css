@@ -158,6 +158,18 @@
 .sg-radar-settings .sg-control-status { min-height: 17px; }
 .sg-radar-settings .sg-radar-option { display: grid; grid-template-columns: 64px minmax(0, 1fr); }
 .sg-radar-settings .sg-radar-option select { max-width: none; min-height: 28px; width: 100%; }
+.sg-radar-settings .sg-radar-scale { grid-template-columns: 64px minmax(0, 1fr) 42px; }
+.sg-radar-scale input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #c4a663;
+}
+.sg-radar-scale span { text-align: right; font-variant-numeric: tabular-nums; }
 .sg-radar-multi-route {
   display: flex;
   align-items: center;
