@@ -3,7 +3,7 @@
   "name": "superpoe",
   "source": "lua/superpoe",
   "fileCount": 5,
-  "totalBytes": 51494,
+  "totalBytes": 51381,
   "files": [
     {
       "path": "AttributeProbeBatch.lua",
@@ -22,8 +22,8 @@
     },
     {
       "path": "ItemAffixCompatibility.lua",
-      "hash": "233c8dbffa5404528ef6fb27351a48b2810a120831be5d5f0fb28cbc02e53e0b",
-      "size": 4282
+      "hash": "c8e54e7c13a4d292e4e33d6e9824764c545f78f90b8ed01b6fb00a8e94133198",
+      "size": 4169
     },
     {
       "path": "TradeQueryWeights.lua",
