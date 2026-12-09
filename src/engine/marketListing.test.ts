@@ -256,7 +256,12 @@ describe('official hashes and socketed augments', () => {
     const result = await convertOfficialMarketListing({ result: [{ id: ref.listingId, item: {
       rarity: 'Unique', baseType: 'Bone Raiment', name: 'Necromantle',
       sockets: [{ group: 0, type: 'rune' }, { group: 1, type: 'rune' }, { group: 2, type: 'rune' }],
-      socketedItems: [{ socket: 2, baseType: '高级钢铁符文' }, { socket: 0, baseType: '高级幻象符文' }],
+      socketedItems: [
+        { socket: 2, baseType: '高级钢铁符文' },
+        { socket: 0, baseType: '高级幻象符文' },
+        // The trade API also reports granted skills here without a socket index.
+        { baseType: 'Starborn Onslaught', typeLine: 'Starborn Onslaught' },
+      ],
       runeMods: [
         { hash: 'stat.rune.stat_3523867985', description: '护甲、闪避和能量护盾提高 18%' },
         { hash: 'stat.rune.stat_2280525771', description: '[ShamanOnlyMods|羁绊]： +40 生命上限' },

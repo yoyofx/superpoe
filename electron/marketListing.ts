@@ -324,7 +324,10 @@ function listingSockets(
   const byIndex = new Map<number, Record<string, unknown>>()
   for (const augment of augments || []) {
     const index = numberValue(augment.socket)
-    if (index == null || !Number.isInteger(index) || index < 0 || index >= slots.length || byIndex.has(index)) {
+    // Official trade responses also list granted skills in `socketedItems`.
+    // Those entries do not occupy a socket and have no `socket` index.
+    if (index == null) continue
+    if (!Number.isInteger(index) || index < 0 || index >= slots.length || byIndex.has(index)) {
       throw new Error('Official trade listing contains an invalid socket position')
     }
     byIndex.set(index, augment)
