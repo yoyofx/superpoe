@@ -88,11 +88,11 @@ const poisonChance = mode === 'local-poison' || mode === 'global-poison'
 const experienceGain = mode === 'experience-gain'
 const durationScope = mode === 'flask-duration' ? 'flask' : mode === 'charm-duration' ? 'charm' : undefined
 const durationBaseline = durationScope ? JSON.parse(readFileSync(new URL(
-  '../../docs/design/evidence/electron-price-duration-baseline-2026-12-09.json', import.meta.url,
+  './fixtures/price-duration.json', import.meta.url,
 ), 'utf8')) : undefined
 const slotScope = mode === 'belt-charm-slots' ? 'belt' : mode === 'helmet-charm-slots' ? 'helmet' : undefined
 const slotBaseline = slotScope ? JSON.parse(readFileSync(new URL(
-  '../../docs/design/evidence/electron-price-charm-slot-baseline-2026-12-09.json', import.meta.url,
+  './fixtures/price-charm-slots.json', import.meta.url,
 ), 'utf8')) : undefined
 const fixturesByMode = {
   multiline: {

@@ -1628,6 +1628,8 @@ MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aar
 
 惊悸迷雾石板 `of Eternity` 的普通后缀按 `6–12` 秒的当前石板定义绑定 `explicit.stat_3226351972`。在「查价 → 识别查价词缀」粘贴高级复制文本，按原文秒数审阅后提交；本区目录须同时含普通石板底材和完整 Stat ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-delirium-tablet`。[完整请求与拒绝证据](../../docs/design/evidence/windows-market-price-delirium-tablet-2026-12-09.json)。
 
+双区无窗口复跑复用 [`fixtures/price-delirium-tablet.json`](fixtures/price-delirium-tablet.json) 的原文与 Electron 完整请求。先安装 Node 依赖（`npm ci`），再运行 `cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml -- --exact price_check::delirium_tablet_replay::replays_current_tablet_quotes_and_exact_stat_gate_in_both_realms --ignored --nocapture`。设 `SUPERPOE_NSH_DELIRIUM_TABLET_EVIDENCE` 可保存 Search、Fetch 路由和拒绝结果。
+
 配置天赋的强化词缀（`enchant.stat_2954116742`）按完整天赋名称匹配固定选项。英文支持 PoB 标记或高级剪贴板识别出的强化，简繁高级文本须有「强化／強化」标记。「配置 典范」在审阅里可勾选或取消，没有最小值和最大值；本区 Stats 核对完整的 `enchant.stat_2954116742|20686` 后，仅以该 ID 查询这条词缀。同名多个选项、未知天赋或不明确的来源不会进入筛选。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-fixed-option`。[双区完整请求和拒绝记录](../../docs/design/evidence/windows-market-price-fixed-option-2026-12-08.json)
 
 法师之血的继承词缀也按固定选项审阅。「紫晶继承」（Legacy of Amethyst／紫晶之遺）对应 `explicit.stat_264262054|1`，只提供勾选开关；同一继承重复出现时只提供一个存在条件。英文剪贴板使用识别出的显式来源，简繁高级文本按明确的词缀标记分组；PoB 只取当前启用的继承变体。提交前在本区 Stats 核对完整 ID 与名称是否唯一，缺失或同名对应多个编码时停止。Windows 双区回环：`python -B native/nsh-preview/smoke-market.py --price-legacy-amethyst`。[完整请求及拒绝记录](../../docs/design/evidence/windows-market-price-legacy-amethyst-2026-12-09.json)

@@ -55,10 +55,19 @@ jobs:
               native/nsh-preview/src/market_price_check.js \
               native/nsh-preview/src/price_check/delirium_tablet_replay.rs \
               native/nsh-preview/smoke-delirium-tablet.mjs \
-              native/nsh-preview/fixtures/price-delirium-tablet.json
+              native/nsh-preview/fixtures/price-delirium-tablet.json \
+              native/nsh-preview/fixtures/price-duration.json \
+              native/nsh-preview/fixtures/price-charm-slots.json
           } | tee "$evidence/source-and-runner.txt"
 
       - run: npm ci
+
+      - name: Compile the current arm64 test binary
+        id: build
+        run: |
+          cargo +stable test --release --locked --target aarch64-apple-darwin \
+            --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
+            --no-run 2>&1 | tee "$EVIDENCE/arm64-test-build.log"
 
       - name: Verify Live opportunity history after cold start
         run: |
@@ -69,6 +78,7 @@ jobs:
             2>&1 | tee "$EVIDENCE/live-test.log"
 
       - name: Verify complete Delirium Tablet Search, scoped Fetch and exact Stat rejection
+        if: ${{ steps.build.outcome == 'success' && !cancelled() }}
         run: |
           export SUPERPOE_NSH_DELIRIUM_TABLET_EVIDENCE="$EVIDENCE/delirium-tablet.json"
           cargo +stable test --release --locked --target aarch64-apple-darwin \

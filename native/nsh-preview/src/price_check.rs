@@ -4182,10 +4182,8 @@ mod tests {
 
     #[test]
     fn duration_rolls_use_the_catalog_flask_or_charm_base() {
-        let baseline: Value = serde_json::from_str(include_str!(
-            "../../../docs/design/evidence/electron-price-duration-baseline-2026-12-09.json"
-        ))
-        .unwrap();
+        let baseline: Value =
+            serde_json::from_str(include_str!("../fixtures/price-duration.json")).unwrap();
         let parser = PriceCheck::new(
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
             Default::default(),
@@ -4307,10 +4305,8 @@ mod tests {
 
     #[test]
     fn charm_slots_bind_only_the_supported_explicit_sources() {
-        let baseline: Value = serde_json::from_str(include_str!(
-            "../../../docs/design/evidence/electron-price-charm-slot-baseline-2026-12-09.json"
-        ))
-        .unwrap();
+        let baseline: Value =
+            serde_json::from_str(include_str!("../fixtures/price-charm-slots.json")).unwrap();
         let parser = PriceCheck::new(
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
             Default::default(),
