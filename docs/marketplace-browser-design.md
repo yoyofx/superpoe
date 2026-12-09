@@ -333,6 +333,7 @@ interface MarketPageAdapter {
 
 - `官方搜索`：只显示官网原有筛选表单；增强容器保持隐藏。
 - 页面内“集市增强”继续打开官网 webview 内的抽屉，复用官方 DOM 与 Vue 控件。
+- 官方筛选适配同时兼容旧页面的 `window.app` Vue 根实例和新页面的 `#trade.__vue_app__` Vue 3 挂载实例；下拉当前值优先读取公开 `value`，新版只暴露 `internalValue` 时必须回退到该数组，不能把界面已选中的值误判为空或修改失败。
 - 进入“集市增强”工作区时，右侧默认打开 React `MarketFilterPanel`，让用户先选择物品、条件与属性；装备列表是次级界面。
 - 右侧快捷栏“筛选”不向 webview 注入侧栏，也不修改官方 `WebContentsView` 的 bounds；由 React `MarketFilterPanel` 在快捷栏原位置独立渲染，官方集市宽度和滚动位置保持不变。
 - React 面板通过 `market:get-filter-view` 读取官方查询快照，通过 `market:apply-filter-mutation` 执行选择、取消、文本/开关/下拉、范围、属性启停与删除、属性组新增/切换/启停/删除/范围等修改。桥接只修改官方 Vue 模型与官方控件，不复制、重建或序列化整份查询。
