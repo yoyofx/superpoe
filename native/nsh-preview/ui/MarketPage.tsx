@@ -1,4 +1,4 @@
-import { matchesPriceDraft, type VerifiedPriceResult } from './agentTrade'
+import { matchesPriceDraft, priceItemLabel, type VerifiedPriceResult } from './agentTrade'
 import { cleanup, computed, effect, List, nativeComponent, signal, View, type NativeComponentRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
@@ -24,6 +24,7 @@ type StatusCode = 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'n
   | 'saved-search-list-failed'
   | 'restoring-search' | 'restore-search-failed' | 'restore-fetch-failed' | 'restored' | 'restored-empty'
   | 'search-conditions-unavailable' | 'search-code-only' | 'search-code-saved' | 'search-code-refreshed' | 'refresh-search-code-failed'
+  | 'search-replaced' | 'search-replaced-code-only' | 'replace-search-failed'
   | 'visiting-hideout' | 'hideout-sent' | 'hideout-unavailable' | 'hideout-game-offline' | 'hideout-auth-required'
   | 'hideout-rate-limited' | 'hideout-verify-failed' | 'hideout-unconfirmed' | 'hideout-selection-unavailable' | 'hideout-wrong-client'
   | 'price-hideout-stale' | 'find-better-hideout-stale'
@@ -34,6 +35,7 @@ type StatusCode = 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'n
   | 'price-market-stale' | 'price-market-open-failed' | 'price-market-opened'
   | 'find-better-market-stale' | 'find-better-market-opened'
   | 'price-wrong-realm' | 'price-invalid-item' | 'price-invalid-trade-filters' | 'price-unsupported-item' | 'price-invalid-league' | 'price-page'
+  | 'price-unique-unverified'
   | 'price-parsing' | 'price-searching' | 'price-leagues-failed' | 'price-items-failed' | 'price-search-failed' | 'price-fetch-failed' | 'price-empty' | 'price-ready'
   | 'price-affixes-ready' | 'price-affixes-invalid' | 'price-affixes-unavailable'
   | 'favorite-price-ready' | 'favorite-price-unavailable'
@@ -58,7 +60,7 @@ const events = ['status', 'listingOptions', 'favorites', 'savedSearches', 'price
 const China = nativeComponent<{ shown: boolean }, BrowserEvents>('superpoe.market-cn', { props: ['shown'], events: [...events] })
 const Global = nativeComponent<{ shown: boolean }, BrowserEvents>('superpoe.market-global', { props: ['shown'], events: [...events] })
 
-function statusLabel(state: StatusCode | undefined, t: Translate): string {
+function statusLabel(state: StatusCode | undefined, t: Translate, namedUnique = false): string {
   switch (state) {
     case 'ready': return t('Marketplace browser ready. Sign in on the official website.', '集市浏览器已就绪。请在官方网页登录。', '市集瀏覽器已就緒。請在官方網頁登入。', '거래소 브라우저가 준비되었습니다. 공식 웹사이트에서 로그인하세요.')
     case 'unavailable': return t('The marketplace browser could not start.', '无法启动集市浏览器。', '無法啟動市集瀏覽器。', '거래소 브라우저를 시작할 수 없습니다.')
@@ -74,6 +76,12 @@ function statusLabel(state: StatusCode | undefined, t: Translate): string {
     case 'search-code-only': return t('Only the code was saved. Run the search again on the official marketplace, then choose Save current search.', '只有搜索码。请在官网集市重新执行搜索，再点「保存当前搜索」。', '只有搜尋碼。請在官網市集重新執行搜尋，再選「儲存目前搜尋」。', '코드만 저장되어 있습니다. 공식 거래소에서 검색을 다시 실행한 다음 현재 검색 저장을 선택하세요.')
     case 'search-code-saved': return t('Saved the marketplace result code.', '已保存集市结果页的搜索码。', '已儲存市集結果頁的搜尋碼。', '거래소 결과의 검색 코드를 저장했습니다.')
     case 'search-code-refreshed': return t('Saved search code refreshed.', '已更新保存的搜索码。', '已更新儲存的搜尋碼。', '저장된 검색 코드를 갱신했습니다.')
+    case 'search-replaced': return t('Saved search conditions updated.', '已更新保存的搜索条件。', '已更新儲存的搜尋條件。', '저장된 검색 조건을 업데이트했습니다.')
+    case 'search-replaced-code-only': return t('Saved search updated with the result code only.', '已更新为当前搜索码，未保存查询条件。', '已更新為目前搜尋碼，未儲存查詢條件。', '현재 결과 코드만 저장했습니다.')
+    case 'replace-search-failed': return t('Could not update the saved search. Check for a duplicate or reopen the search and try again.',
+      '无法更新保存的搜索。请检查是否已收藏当前搜索，或重新打开目标后重试。',
+      '無法更新儲存的搜尋。請檢查是否已收藏目前搜尋，或重新開啟目標後再試。',
+      '저장된 검색을 업데이트할 수 없습니다. 중복을 확인하거나 검색을 다시 열어 시도하세요.')
     case 'refresh-search-code-failed': return t('Could not update the saved search code. Check the saved search and try again.', '无法更新保存的搜索码，请核对已保存搜索后重试。', '無法更新已儲存的搜尋碼，請核對已儲存的搜尋後重試。', '저장된 검색 코드를 갱신할 수 없습니다. 저장된 검색을 확인한 후 다시 시도하세요.')
     case 'save-search-failed': return t('Could not save the marketplace search.', '无法保存集市搜索。', '無法儲存市集搜尋。', '거래소 검색을 저장할 수 없습니다.')
     case 'no-saved-search': return t('No usable saved search for this realm.', '本区没有可恢复的搜索。', '本區沒有可還原的搜尋。', '이 서버에 복원할 검색이 없습니다.')
@@ -126,6 +134,7 @@ function statusLabel(state: StatusCode | undefined, t: Translate): string {
     case 'price-invalid-item': return t('PoB could not parse this equipment text.', 'PoB 无法解析这段装备文本。', 'PoB 無法解析這段裝備文字。', 'PoB에서 장비 텍스트를 읽을 수 없습니다.')
     case 'price-invalid-trade-filters': return t('The price or listing time filters are invalid.', '价格或上架时间筛选无效。', '價格或上架時間篩選無效。', '가격 또는 등록 기간 필터가 올바르지 않습니다.')
     case 'price-unsupported-item': return t('This item is not supported for base-price checks in this realm.', '此物品暂不支持在本区按底材查价。', '此物品暫不支援在本區按基底查價。', '이 서버의 베이스 가격 확인에서 지원하지 않는 아이템입니다.')
+    case 'price-unique-unverified': return t('Could not verify the identified unique name and base in this realm.', '无法在本区核对已鉴定传奇的名称和底材。', '無法在本區核對已鑑定傳奇的名稱與基底。', '현재 서버에서 감정된 고유 아이템의 이름과 베이스를 확인할 수 없습니다.')
     case 'price-invalid-league': return t('This league is not available in the current realm.', '当前区服没有这个赛季。', '目前區服沒有此賽季。', '현재 서버에 해당 리그가 없습니다.')
     case 'price-page': return t('Open the current realm’s marketplace before checking prices.', '请先打开本区集市页面。', '請先開啟本區市集頁面。', '가격을 확인하려면 현재 서버의 거래소를 여세요.')
     case 'price-parsing': return t('Parsing the equipment with PoB…', '正在用 PoB 解析装备…', '正在用 PoB 解析裝備…', 'PoB로 장비를 읽는 중…')
@@ -134,8 +143,12 @@ function statusLabel(state: StatusCode | undefined, t: Translate): string {
     case 'price-items-failed': return t('Could not verify this realm’s base item catalog.', '无法校验本区底材目录。', '無法驗證本區基底目錄。', '이 서버의 베이스 목록을 확인할 수 없습니다.')
     case 'price-search-failed': return t('Price Search failed. Check the official marketplace and sign-in.', '查价搜索失败，请检查官网页面和登录状态。', '查價搜尋失敗，請檢查官網頁面與登入狀態。', '가격 검색에 실패했습니다. 공식 거래소와 로그인 상태를 확인하세요.')
     case 'price-fetch-failed': return t('Fetch returned no verifiable prices for this search.', 'Fetch 未返回可核验的挂单报价。', 'Fetch 未傳回可核實的刊登價格。', 'Fetch에서 확인 가능한 매물 가격을 반환하지 않았습니다.')
-    case 'price-empty': return t('No listings matched the base item and rarity.', '没有匹配底材和稀有度的挂单。', '沒有符合基底和稀有度的刊登。', '베이스와 희귀도가 일치하는 매물이 없습니다.')
-    case 'price-ready': return t('Verified prices for matching base and rarity.', '已核验匹配底材和稀有度的挂单报价。', '已核實符合基底和稀有度的刊登價格。', '베이스와 희귀도가 일치하는 매물 가격을 확인했습니다.')
+    case 'price-empty': return namedUnique
+      ? t('No listings matched this unique name and base.', '没有匹配此传奇名称和底材的挂单。', '沒有符合此傳奇名稱與基底的刊登。', '이 고유 아이템의 이름과 베이스에 일치하는 매물이 없습니다.')
+      : t('No listings matched the base item and rarity.', '没有匹配底材和稀有度的挂单。', '沒有符合基底和稀有度的刊登。', '베이스와 희귀도가 일치하는 매물이 없습니다.')
+    case 'price-ready': return namedUnique
+      ? t('Verified prices for matching unique name and base.', '已核验匹配传奇名称和底材的挂单报价。', '已核實符合傳奇名稱與基底的刊登價格。', '고유 아이템의 이름과 베이스가 일치하는 매물 가격을 확인했습니다.')
+      : t('Verified prices for matching base and rarity.', '已核验匹配底材和稀有度的挂单报价。', '已核實符合基底和稀有度的刊登價格。', '베이스와 희귀도가 일치하는 매물 가격을 확인했습니다.')
     case 'price-affixes-ready': return t('Review the identified affixes before searching.', '请确认已识别词缀，再提交搜索。', '請確認已識別詞綴，再提交搜尋。', '검색 전에 식별된 속성을 확인하세요.')
     case 'price-affixes-invalid': return t('Parse the current equipment affixes again.', '请重新解析当前装备词缀。', '請重新解析目前裝備詞綴。', '현재 장비 속성을 다시 읽으세요.')
     case 'price-affixes-unavailable': return t('This realm could not verify the selected affixes. No Search was sent.', '本区未能核验所选词缀，未提交搜索。', '本區未能核實所選詞綴，未提交搜尋。', '현재 서버에서 속성을 확인하지 못해 검색을 보내지 않았습니다.')
@@ -497,7 +510,8 @@ export function MarketPage(props: {
         <If when={panel() === 'searches' && savedSearches() !== null}>
           <MarketSavedSearches t={props.t} library={savedSearches()!} locked={locked()} restoreUnavailable={unavailable()} onUpdated={receiveSavedSearches}
             onRestore={(searchRealm, { league, id }) => pane()?.command('restore-search', { realm: searchRealm, league, id })}
-            onRefreshCode={(searchRealm, { league, id }) => pane()?.command('refresh-search-code', { realm: searchRealm, league, id })} />
+            onRefreshCode={(searchRealm, { league, id }) => pane()?.command('refresh-search-code', { realm: searchRealm, league, id })}
+            onReplace={(searchRealm, { league, id, revision }) => pane()?.command('replace-search', { realm: searchRealm, league, id, revision })} />
         </If>
         <If when={panel() === 'live' && choosingLiveSearch() && savedSearches()?.searches.length === 0}>
           <Caption value={statusLabel('no-saved-search', props.t)} />
@@ -548,7 +562,7 @@ export function MarketPage(props: {
                 <If when={agentPriceSource()?.text === priceText()}>
                   <AgentPriceDraftIdentity draft={agentPriceSource()!} t={props.t} />
                 </If>
-                <Caption value={props.t('Direct price checks use base, rarity and selected filters, without affixes.', '直接查价使用底材、稀有度和已选筛选条件，不使用词缀。', '直接查價使用基底、稀有度和已選篩選條件，不使用詞綴。', '직접 검색은 베이스, 희귀도 및 선택한 필터를 사용하며 속성은 제외합니다.')} />
+                <Caption value={props.t('Direct checks use base, rarity and selected filters. Unique items also use their name.', '直接查价使用底材、稀有度和已选筛选条件；传奇还会按名称查询。', '直接查價使用基底、稀有度和已選篩選條件；傳奇也會按名稱查詢。', '직접 검색은 베이스, 희귀도와 선택한 필터를 사용합니다. 고유 아이템은 이름도 사용합니다.')} />
                 <View style={row}>
                   <Caption value={priceRealm() === 'cn'
                     ? props.t('Draft: China', '草稿：国服', '草稿：國服', '초안: 중국 서버')
@@ -591,7 +605,10 @@ export function MarketPage(props: {
               </View>
             </If>
             <If when={!!priceResult()?.listings.length}>
-              <Caption value={priceResult()?.base + ' · ' + priceResult()?.league + ' · ' + priceResult()?.total} />
+              <Caption value={`${priceItemLabel(priceResult()!)} · ${priceResult()?.league} · ${priceResult()?.total}`} />
+              <If when={priceResult()?.rarity === 'uniquefoil'}>
+                <Caption value={props.t('Foil Unique', '闪光传奇', '閃金傳奇', '포일 고유')} />
+              </If>
               <If when={!!priceResult()?.affixCount}>
                 <Caption value={props.t('Affix filters', '词缀筛选数', '詞綴篩選數', '속성 필터') + ': ' + priceResult()?.affixCount} />
               </If>
@@ -616,7 +633,7 @@ export function MarketPage(props: {
             </If>
           </View>
         </If>
-        <Caption value={statusLabel(state()?.state, props.t)} />
+        <Caption value={statusLabel(state()?.state, props.t, !!priceResult()?.name)} />
         <If when={confirm()}>
           <View style={row}>
             <Caption value={props.t('Sign out and clear site data for this realm only?', '退出本区并清除本区站点数据？', '登出本區並清除本區網站資料？', '이 서버만 로그아웃하고 사이트 데이터를 지울까요?')} />

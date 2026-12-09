@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, host, nativeComponent, signal, View } from 'nsh'
+import { cleanup, computed, effect, host, nativeComponent, Scroll, signal, View } from 'nsh'
 import type { PobBuildCommand } from '@/engine/pobBuildObject'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { isJewelRadiusSocket } from '@/engine/jewelRadius'
@@ -219,100 +219,102 @@ export function TreePage(props: {
     } catch (error) { props.reject(error) }
   }
 
-  return <View style={{ flex: 1, gap: 8 }}>
-    <View style={row}>
-      <Field label={props.t('Search passive tree', '搜索天赋', '搜尋天賦', '패시브 검색')} value={query()} onChange={query.set} disabled={props.hidden} />
-      {([0, 1, 2] as const).map((value) => <Action label={value === 0 ? 'All weapons' : 'Weapon ' + value}
-        selected={mode() === value} disabled={props.hidden} onPress={() => mode.set(value)} />)}
-      <Action label={props.t('Undo tree edit', '撤销天赋编辑', '復原天賦編輯', '패시브 편집 실행 취소')}
-        onPress={() => restoreTreeEdit('past')} disabled={props.hidden || !history()?.past.length} />
-      <Action label={props.t('Redo tree edit', '重做天赋编辑', '重做天賦編輯', '패시브 편집 다시 실행')}
-        onPress={() => restoreTreeEdit('future')} disabled={props.hidden || !history()?.future.length} />
-      <Action label={props.t('Jewel sockets', '珠宝插槽', '珠寶插槽', '주얼 홈')} selected={jewelPicker()}
-        onPress={() => jewelPicker.set(!jewelPicker())} disabled={props.hidden || !snapshot()} />
-    </View>
-    <View style={row}>
-      {specs()?.specs.map((_, index) => <Action label={'Spec ' + String(index + 1)} selected={specs()?.activeSpecIndex === index + 1}
-        disabled={props.hidden} onPress={() => {
-          if (props.apply({ type: 'set-active-tree-spec', specIndex: index + 1, section: 'tree' })) {
-            treeHistory.set(null); select(null)
-          }
-        }} />)}
-      <Caption value={selectedNode()?.name || status()} />
-      <If when={snapshot()}><Caption value={'Passives: ' + snapshot()?.allocatedNodes.length + ' · revision ' + snapshot()?.revision} /></If>
-    </View>
-    <If when={ascendancies().length}>
+  return <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
+    <Scroll style={{ maxHeight: '65%', flexShrink: 1 }} contentStyle={{ gap: 8 }}>
       <View style={row}>
-        <Action label={noAscendancy()} selected={!snapshot()?.ascendancyId} disabled={props.hidden || !snapshot()?.ascendancyId}
-          onPress={() => changeAscendancy('')} />
-        {ascendancies().map((asc) => <Action label={asc.displayName || asc.name} selected={snapshot()?.ascendancyId === (asc.id || asc.name)}
-          disabled={props.hidden || snapshot()?.ascendancyId === (asc.id || asc.name)} onPress={() => changeAscendancy(asc.id || asc.name)} />)}
-        <If when={currentPaint()}>
-          <Caption value={props.t('Canvas ascendancy: ', '画布升华：', '畫布昇華：', '트리 전직: ')
-            + (currentPaint()?.projectedAscendancy ?? noAscendancy()) + ' · ' + currentPaint()?.revision} />
-        </If>
+        <Field label={props.t('Search passive tree', '搜索天赋', '搜尋天賦', '패시브 검색')} value={query()} onChange={query.set} disabled={props.hidden} />
+        {([0, 1, 2] as const).map((value) => <Action label={value === 0 ? 'All weapons' : 'Weapon ' + value}
+          selected={mode() === value} disabled={props.hidden} onPress={() => mode.set(value)} />)}
+        <Action label={props.t('Undo tree edit', '撤销天赋编辑', '復原天賦編輯', '패시브 편집 실행 취소')}
+          onPress={() => restoreTreeEdit('past')} disabled={props.hidden || !history()?.past.length} />
+        <Action label={props.t('Redo tree edit', '重做天赋编辑', '重做天賦編輯', '패시브 편집 다시 실행')}
+          onPress={() => restoreTreeEdit('future')} disabled={props.hidden || !history()?.future.length} />
+        <Action label={props.t('Jewel sockets', '珠宝插槽', '珠寶插槽', '주얼 홈')} selected={jewelPicker()}
+          onPress={() => jewelPicker.set(!jewelPicker())} disabled={props.hidden || !snapshot()} />
       </View>
-    </If>
-    <If when={jewelPicker()}>
-      <View style={{ gap: 6 }}>
+      <View style={row}>
+        {specs()?.specs.map((_, index) => <Action label={'Spec ' + String(index + 1)} selected={specs()?.activeSpecIndex === index + 1}
+          disabled={props.hidden} onPress={() => {
+            if (props.apply({ type: 'set-active-tree-spec', specIndex: index + 1, section: 'tree' })) {
+              treeHistory.set(null); select(null)
+            }
+          }} />)}
+        <Caption value={selectedNode()?.name || status()} />
+        <If when={snapshot()}><Caption value={'Passives: ' + snapshot()?.allocatedNodes.length + ' · revision ' + snapshot()?.revision} /></If>
+      </View>
+      <If when={ascendancies().length}>
         <View style={row}>
-          {sockets().map((id) => <Action label={props.t('Socket ', '插槽 ', '插槽 ', '홈 ') + id}
-            onPress={() => select(id)} selected={socket() === id} disabled={props.hidden} />)}
+          <Action label={noAscendancy()} selected={!snapshot()?.ascendancyId} disabled={props.hidden || !snapshot()?.ascendancyId}
+            onPress={() => changeAscendancy('')} />
+          {ascendancies().map((asc) => <Action label={asc.displayName || asc.name} selected={snapshot()?.ascendancyId === (asc.id || asc.name)}
+            disabled={props.hidden || snapshot()?.ascendancyId === (asc.id || asc.name)} onPress={() => changeAscendancy(asc.id || asc.name)} />)}
+          <If when={currentPaint()}>
+            <Caption value={props.t('Canvas ascendancy: ', '画布升华：', '畫布昇華：', '트리 전직: ')
+              + (currentPaint()?.projectedAscendancy ?? noAscendancy()) + ' · ' + currentPaint()?.revision} />
+          </If>
         </View>
-        <If when={socket()}>
+      </If>
+      <If when={jewelPicker()}>
+        <View style={{ gap: 6 }}>
           <View style={row}>
-            <Caption value={socketJewel()?.name || props.t('Empty jewel socket', '空珠宝插槽', '空珠寶插槽', '빈 주얼 홈')} />
-            <Action label={props.t('Remove jewel', '取出珠宝', '取出珠寶', '주얼 제거')}
-              onPress={() => changeJewel()} disabled={props.hidden || !socketJewel()} />
-            <If when={enabledSocket(socket() ?? '')}>
-              <Action label={props.t('Edit jewel text', '编辑珠宝文本', '編輯珠寶文字', '주얼 텍스트 편집')}
-                disabled={props.hidden} selected={editingJewel()} onPress={() => editingJewel.set(!editingJewel())} />
-            </If>
-            <If when={currentPaint()}>
-              <Caption value={(currentPaint()?.jewelDrawn
-                ? props.t('Jewel drawn on tree', '画布已绘制珠宝', '畫布已繪製珠寶', '트리에 주얼 표시됨')
-                : props.t('No jewel drawn on tree', '画布未绘制珠宝', '畫布未繪製珠寶', '트리에 주얼 없음')) + ' · ' + currentPaint()?.revision} />
-            </If>
+            {sockets().map((id) => <Action label={props.t('Socket ', '插槽 ', '插槽 ', '홈 ') + id}
+              onPress={() => select(id)} selected={socket() === id} disabled={props.hidden} />)}
           </View>
-          <If when={radiusEligible()}>
-            <If when={radiusData()} else={<Caption value={radiusStatus()} />}>
-              <View style={row}>
-                <Action label={props.t('Radius options', '半径选项', '半徑選項', '반경 옵션')} selected={radiusOptions()}
-                  onPress={() => radiusOptions.set(!radiusOptions())} />
-                <If when={radiusLabel()}><Caption value={props.t('Socketed radius: ', '已镶嵌半径：', '已鑲嵌半徑：', '장착한 반경: ') + radiusLabel()} /></If>
-                <If when={radiusPreview()}>
-                  <Action label={props.t('Hide radius preview', '隐藏半径预览', '隱藏半徑預覽', '반경 미리보기 숨기기')}
-                    onPress={() => { radiusChoice.set(null); radiusDrawn.set(null) }} />
-                </If>
-                <If when={currentRadiusDrawn()}>
-                  <Caption value={props.t('Pixi radius: ', '画布半径：', '畫布半徑：', '트리 반경: ')
-                    + currentRadiusDrawn()?.inner.toFixed(2) + ' / ' + currentRadiusDrawn()?.outer.toFixed(2)} />
-                </If>
-              </View>
-              <If when={radiusOptions()}>
+          <If when={socket()}>
+            <View style={row}>
+              <Caption value={socketJewel()?.name || props.t('Empty jewel socket', '空珠宝插槽', '空珠寶插槽', '빈 주얼 홈')} />
+              <Action label={props.t('Remove jewel', '取出珠宝', '取出珠寶', '주얼 제거')}
+                onPress={() => changeJewel()} disabled={props.hidden || !socketJewel()} />
+              <If when={enabledSocket(socket() ?? '')}>
+                <Action label={props.t('Edit jewel text', '编辑珠宝文本', '編輯珠寶文字', '주얼 텍스트 편집')}
+                  disabled={props.hidden} selected={editingJewel()} onPress={() => editingJewel.set(!editingJewel())} />
+              </If>
+              <If when={currentPaint()}>
+                <Caption value={(currentPaint()?.jewelDrawn
+                  ? props.t('Jewel drawn on tree', '画布已绘制珠宝', '畫布已繪製珠寶', '트리에 주얼 표시됨')
+                  : props.t('No jewel drawn on tree', '画布未绘制珠宝', '畫布未繪製珠寶', '트리에 주얼 없음')) + ' · ' + currentPaint()?.revision} />
+              </If>
+            </View>
+            <If when={radiusEligible()}>
+              <If when={radiusData()} else={<Caption value={radiusStatus()} />}>
                 <View style={row}>
-                  {radiusData()?.definitions.map((item) => <Action label={item.label} selected={radiusChoice() === item.index}
-                    onPress={() => {
-                      if (radiusChoice() !== item.index) { radiusDrawn.set(null); radiusChoice.set(item.index) }
-                      radiusOptions.set(false)
-                    }} />)}
+                  <Action label={props.t('Radius options', '半径选项', '半徑選項', '반경 옵션')} selected={radiusOptions()}
+                    onPress={() => radiusOptions.set(!radiusOptions())} />
+                  <If when={radiusLabel()}><Caption value={props.t('Socketed radius: ', '已镶嵌半径：', '已鑲嵌半徑：', '장착한 반경: ') + radiusLabel()} /></If>
+                  <If when={radiusPreview()}>
+                    <Action label={props.t('Hide radius preview', '隐藏半径预览', '隱藏半徑預覽', '반경 미리보기 숨기기')}
+                      onPress={() => { radiusChoice.set(null); radiusDrawn.set(null) }} />
+                  </If>
+                  <If when={currentRadiusDrawn()}>
+                    <Caption value={props.t('Pixi radius: ', '画布半径：', '畫布半徑：', '트리 반경: ')
+                      + currentRadiusDrawn()?.inner.toFixed(2) + ' / ' + currentRadiusDrawn()?.outer.toFixed(2)} />
+                  </If>
                 </View>
+                <If when={radiusOptions()}>
+                  <View style={row}>
+                    {radiusData()?.definitions.map((item) => <Action label={item.label} selected={radiusChoice() === item.index}
+                      onPress={() => {
+                        if (radiusChoice() !== item.index) { radiusDrawn.set(null); radiusChoice.set(item.index) }
+                        radiusOptions.set(false)
+                      }} />)}
+                  </View>
+                </If>
               </If>
             </If>
+            <If when={!enabledSocket(socket() ?? '') && !isSinisterJewelSocket(selectedNode())}>
+              <Action label={props.t('Allocate jewel socket', '分配珠宝插槽', '分配珠寶插槽', '주얼 홈 할당')}
+                onPress={allocateSelectedSocket} disabled={props.hidden} />
+            </If>
+            <If when={editingJewel() && enabledSocket(socket() ?? '')}>
+              <Field label={props.t('PoB jewel text', 'PoB 珠宝文本', 'PoB 珠寶文字', 'PoB 주얼 텍스트')}
+                multiline value={raw()} onChange={raw.set} disabled={props.hidden} />
+              <Action label={props.t('Insert jewel', '插入珠宝', '插入珠寶', '주얼 장착')}
+                onPress={() => changeJewel(raw())} disabled={props.hidden || !raw().trim()} />
+            </If>
           </If>
-          <If when={!enabledSocket(socket() ?? '') && !isSinisterJewelSocket(selectedNode())}>
-            <Action label={props.t('Allocate jewel socket', '分配珠宝插槽', '分配珠寶插槽', '주얼 홈 할당')}
-              onPress={allocateSelectedSocket} disabled={props.hidden} />
-          </If>
-          <If when={editingJewel() && enabledSocket(socket() ?? '')}>
-            <Field label={props.t('PoB jewel text', 'PoB 珠宝文本', 'PoB 珠寶文字', 'PoB 주얼 텍스트')}
-              multiline value={raw()} onChange={raw.set} disabled={props.hidden} />
-            <Action label={props.t('Insert jewel', '插入珠宝', '插入珠寶', '주얼 장착')}
-              onPress={() => changeJewel(raw())} disabled={props.hidden || !raw().trim()} />
-          </If>
-        </If>
-      </View>
-    </If>
+        </View>
+      </If>
+    </Scroll>
     <If when={snapshot() && !props.hidden}>
       <Canvas snapshot={snapshot()!} onAction={onAction} onStatus={status.set} style={{ flex: 1 }} />
     </If>

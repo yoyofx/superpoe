@@ -39,10 +39,14 @@ export function parseStoryChapter(input: string | unknown): StoryChapter {
   return structuredClone(value) as unknown as StoryChapter
 }
 
+export function isValidStoryChapterId(id: string): boolean {
+  return /^[a-zA-Z0-9_-]+$/.test(id)
+}
+
 export function validateStoryChapter(chapter: StoryChapter): StoryIssue[] {
   const issues: StoryIssue[] = []
   const add = (level: StoryIssue['level'], message: string, nodeId?: string) => issues.push({ level, message, nodeId })
-  if (!/^[a-zA-Z0-9_-]+$/.test(chapter.id)) add('error', '章节 ID 只能包含字母、数字、下划线和短横线。')
+  if (!isValidStoryChapterId(chapter.id)) add('error', '章节 ID 只能包含字母、数字、下划线和短横线。')
   if (!chapter.title.trim()) add('error', '章节标题不能为空。')
   const ids = new Set<string>()
   const mapIds = new Set<string>()
@@ -130,6 +134,12 @@ export function findStoryArea<Chapter extends Pick<StoryChapter, 'flowOrder' | '
 
 export function storyNodeName(node: StoryNode, realm: 'international' | 'chinese') {
   return node.names?.[realm] || node.title
+}
+
+export function filterStoryNodes<Node extends StoryNode>(nodes: Node[], realm: 'international' | 'chinese', query: string): Node[] {
+  if (!query) return nodes
+  const search = query.toLowerCase()
+  return nodes.filter(node => `${storyNodeName(node, realm)} ${node.title} ${node.id} ${node.areaId ?? ''}`.toLowerCase().includes(search))
 }
 
 export function serializeStoryChapter(chapter: StoryChapter) {

@@ -77,6 +77,7 @@ export function LiveFilterPage(props: {
   const confirmation = signal<PendingFileChange | null>(null)
   const deleteCandidate = signal<PlanSummary | null>(null)
   const renameCandidate = signal<PlanSummary | null>(null)
+  const clearBaseCandidate = signal<PlanSummary | null>(null)
   const renameName = signal('')
   const notice = signal('')
   const copied = signal(false)
@@ -98,7 +99,8 @@ export function LiveFilterPage(props: {
   const scanState = () => props.refresh.scanState[props.realm]()
   const pausedLabel = () => t('Automatic refresh paused for this realm.', '该区服的自动刷新已暂停。', '該區服的自動重新整理已暫停。', '해당 서버의 자동 새로고침이 일시 중지되었습니다.')
   const locked = () => props.locked || working()
-  const hasPendingAction = () => !!confirmation() || !!deleteCandidate() || !!renameCandidate() || importOpen() || !!saveMode() || !!newPlan()
+  const hasPendingAction = () => !!confirmation() || !!deleteCandidate() || !!renameCandidate() || !!clearBaseCandidate()
+    || importOpen() || !!saveMode() || !!newPlan()
   const navigationLocked = () => locked() || hasPendingAction()
   let mounted = true
   cleanup(() => {
@@ -347,6 +349,7 @@ export function LiveFilterPage(props: {
     newPlan.set(null)
     deleteCandidate.set(null)
     renameCandidate.set(null)
+    clearBaseCandidate.set(null)
     discardDraft()
   }
 
@@ -467,6 +470,29 @@ export function LiveFilterPage(props: {
     override.set(null)
     if (editor() === 'skipped' && !canEditSkipped()) editor.set(null)
     resetPreview()
+  }
+
+  function openBaseClear() {
+    const current = plan()
+    if (!current?.local || !current.baseName || navigationLocked() || pickingBase()) return
+    error.set('')
+    notice.set('')
+    clearBaseCandidate.set(current)
+  }
+
+  function confirmBaseClear() {
+    const target = clearBaseCandidate(), revision = library()?.revision
+    if (!target || plan() !== target || revision === undefined) return
+    void run(async () => {
+      const next = await host.call<Library>('liveFilter.clearBase', { index: target.index, realm: target.realm, revision }, { timeout: 0 })
+      if (!mounted) return
+      const currentDraft = edited()
+      if (currentDraft) filterDraft.set({ ...currentDraft, base: null })
+      restoreSavedBase()
+      keepSelectedPlan(next, target, revision)
+      clearBaseCandidate.set(null)
+      notice.set(t('Saved base filter cleared.', '已清除基础过滤器。', '已清除基礎過濾器。', '저장된 기본 필터를 지웠습니다.'))
+    })
   }
 
   function openBasePicker(source: 'folder' | 'neversink') {
@@ -962,6 +988,22 @@ export function LiveFilterPage(props: {
     <If when={props.refresh.settingsError()}><Caption value={props.refresh.settingsError()} /></If>
     <If when={error()}><Caption value={error()} /></If>
     <If when={notice()}><Caption value={notice()} /></If>
+    <If when={clearBaseCandidate()}>
+      <View style={{ gap: 8 }}>
+        <Caption value={t('Clear the saved base filter?', '清除已保存的底滤？', '清除已儲存的底濾？', '저장된 기본 필터를 지울까요?')} />
+        <Caption value={planScopeLabel(clearBaseCandidate()!)} />
+        <Caption value={t('Saved base: ', '已保存的底滤：', '已儲存的底濾：', '저장된 기본 필터: ') + clearBaseCandidate()?.baseName} />
+        <Caption value={t('Choose another base to preview this plan again. Existing installations stay in place.',
+          '再次预览此方案前需要选择底滤。现有安装保留在原路径。', '再次預覽此方案前需要選擇底濾。現有安裝保留在原路徑。',
+          '이 계획을 다시 미리 보려면 기본 필터를 고르세요. 기존 설치는 그대로 유지됩니다.')} />
+        <View style={row}>
+          <Action label={t('Confirm clear base filter', '确认清除底滤', '確認清除底濾', '기본 필터 지우기 확인')}
+            disabled={locked()} onPress={confirmBaseClear} />
+          <Action label={t('Cancel clearing base filter', '取消清除底滤', '取消清除底濾', '기본 필터 지우기 취소')}
+            disabled={locked()} onPress={() => { clearBaseCandidate.set(null); error.set('') }} />
+        </View>
+      </View>
+    </If>
     <If when={renameCandidate()}>
       <View style={{ gap: 8 }}>
         <Caption value={t('Rename NSH filter plan', '重命名 NSH 过滤器方案', '重新命名 NSH 過濾器方案', 'NSH 필터 계획 이름 변경') + ` · ${renameCandidate()?.name} · ${renameCandidate()?.league}`} />
@@ -1253,6 +1295,10 @@ export function LiveFilterPage(props: {
                   disabled={locked() || pickingBase()} onPress={() => openBasePicker('neversink')} />
                 <If when={replacement()}>
                   <Action label={t('Use saved base', '使用已保存的底滤', '使用已儲存的底濾', '저장된 기본 필터 사용')} disabled={locked() || pickingBase()} onPress={restoreSavedBase} />
+                </If>
+                <If when={plan()?.local && plan()?.baseName}>
+                  <Action label={t('Clear base filter…', '清除基础过滤器…', '清除基礎過濾器…', '기본 필터 지우기…')}
+                    disabled={locked() || pickingBase()} onPress={openBaseClear} />
                 </If>
                 <If when={canEditSkipped()}>
                   <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}

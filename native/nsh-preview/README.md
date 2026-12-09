@@ -109,7 +109,9 @@ macOS AppKit 真窗口导出待验：原生保存对话框、取消、受保护�
 
 ### 地图浏览与节点坐标编辑
 
-点击地图上的编号或 `+` 标记可选中主线或支线节点，路线列表会滚动到该节点并高亮，攻略详情随之切换。用路线列表选择也会更新地图上的高亮；同坐标的多个节点并排显示。真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideMapSelectionTest`，证据 `story-guide-map-selection-verification.json`。
+在「路线 → 查找区域」输入当前区服的区域名称、攻略标题、节点 ID 或游戏区域 ID，可筛选本章的主线和支线，匹配不区分大小写。选中结果会切换到对应地图、高亮标记并显示攻略；清除搜索恢复完整路线，切章清空搜索词。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideAreaSearchTest`（[查询与定位验收证据](../../docs/design/evidence/windows-story-guide-area-search-2026-12-09.json)）。
+
+点击地图上的编号或 `+` 标记可选中主线或支线节点，攻略详情随之切换；该节点若在当前路线列表中，列表会滚动到该行并高亮。用路线列表选择也会更新地图上的高亮；同坐标的多个节点并排显示。真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideMapSelectionTest`，证据 `story-guide-map-selection-verification.json`。
 
 地图滚轮以指针为中心缩放，`−` 和 `+` 以视口中心缩放，点击百分比回到居中的 100%。范围为 100%–250%。按住鼠标左键拖动地图背景可平移；图像未超出视口的方向保持居中。缩放和平移保留当前攻略，选中视野外的路线节点时会把对应标记移入视野。真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideMapNavigationTest`，证据 `story-guide-map-navigation-verification.json`。
 
@@ -486,6 +488,12 @@ MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aar
 
 macOS AppKit 真窗口待验：原生标题输入、取消及保存和冷启后章节列表与详情显示。
 
+### 编辑章节 ID
+
+选中章节后点击「编辑章节 ID」，输入新 ID 并点击「保存章节 ID」。首尾空白会去掉；只接受英文字母、数字、下划线和短横线，按大小写精确检查重复。保存仅替换该章节的 ID，保留标题、原地图、路线、节点及当前选择；取消或输入无效时不写盘。
+
+Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideChapterIdTest`。隔离验收核对两章 ID 冷开读回，以及 `Client.txt` 进入原区域后仍定位原地图和攻略。[验证报告与文件指纹](../../docs/design/evidence/windows-story-guide-chapter-id-2026-12-09.json)。
+
 ### 重命名地图
 
 在 Windows 或 macOS 点「重命名地图」，默认选中正在查看的地图，也可选择本章其他地图。输入新标题后点「保存地图标题」；空白标题不可保存，取消不写盘。保存只改标题，地图 ID、嵌入图片及节点归属保持原样。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideMapRenameTest`，证据 `story-guide-map-rename-verification.json`。
@@ -742,9 +750,17 @@ python3 -B native/nsh-preview/smoke-macos.py \
 
 自动跟随真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -StoryGuideFollowTest`。隔离资源和日志夹具覆盖五个章节、同章换图、回到旧章、未知区域、手动浏览和冷开，证据 `story-guide-follow-verification.json`。
 
+## 界面缩放（阶段 5）
+
+「应用设置 → 界面缩放」默认 `100%`，范围 `80%–150%`，每档 `5%`。拖动滑块后松开即可应用，也可用方向键逐档调整。比例用于主窗口内容和应用内对话框，页面按缩放后的可用空间重新排布；天赋树和集市的嵌入区域随布局调整，构筑库中的操作、搜索和列表可以滚动查看。比例独立于系统 DPI，保存在 NSH 用户目录的 `ui-scale.v1.json`，冷启动自动读回。
+
+Windows 隔离真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -InterfaceScaleTest`。[窗口几何、文件指纹及原始报告](../../docs/design/evidence/windows-interface-scale-2026-12-09.json)。
+
 ## 构筑与设置备份（阶段 4）
 
-在构筑库选择「导出备份」或「恢复备份」。现有 `.spoe-backup` v1 契约包含已保存且有完整 PoB Code 的构筑、界面语言、应用设置中的默认集市区服与退出确认，以及资料站。恢复需要确认：新增构筑与资料站，保留本地同 ID 构筑及同 ID／同 URL 资料站；只应用备份中存在的受支持设置。缺少设置或资料站的旧构筑备份仍可恢复。
+在构筑库选择「导出备份」或「恢复备份」。`.spoe-backup` v1 包含已保存的构筑、界面语言、应用设置中的默认集市区服与退出确认，以及资料站。恢复需要确认：新增构筑与资料站，保留本地同 ID 构筑及同 ID／同 URL 资料站；只应用备份中存在的受支持设置。缺少设置或资料站的旧构筑备份仍可恢复。
+
+恢复不含 PoB Code 的旧 Electron 构筑时，按原树版本读取随预览提供的天赋树目录，以 Electron「保存构筑副本」的规则生成完整 PoB XML。保留职业、升华、已分配节点、武器组节点和属性选择；旧树所能恢复的范围以 Electron 的 `.spoe` 导出为准。找不到对应版本资源、旧树无效或备份提供的 PoB Code 无效时，在确认前拒绝整份备份。Windows 真窗口已用 Electron `0.5.6` 重导的 `0.4` 树备份验证恢复和冷启动。见[完整 XML、样本及 `-LegacyBuildBackup` 复跑命令](../../docs/design/evidence/windows-legacy-build-backup-restore-2026-12-09.json)。
 
 通过验证后，构筑和首选项一次原子写入 `build-library.v1.json`。旧 `settings.v1.json` 与 `reference-sites-v1.json` 留作读取回退。未保存的编辑、浏览器 profile、会话和凭据不进入备份。
 
@@ -752,13 +768,27 @@ python3 -B native/nsh-preview/smoke-macos.py \
 
 同一备份入口从 Electron v3 导入每区多条可重放的官网搜索和对应目录。共用目录树恢复到两区，搜索只进原区和原赛季；同搜索码或同搜索条件的本地记录优先，保留其目录和顺序。已有对应 ID 或同级同名目录时合并到本地目录。只带搜索码或无效的条目跳过，无效分支里的有效搜索进入「未分组搜索」。每区最多 32 条搜索和 32 个目录，合并超限拒绝。恢复和冷读不联网，点选搜索卡片后才重放。Windows 隔离真窗口复跑：`python -B native/nsh-preview/smoke-market.py --electron-search-restore`（[验收证据](../../docs/design/evidence/windows-electron-search-restore-2026-12-07.json)）。
 
-`main.marketMonitoring` 保存 NSH 双区 Live 购买目标。每区至多一个时沿用 `superpoe-nsh-live-targets` v1，恢复时本区已有目标优先；同区有多个目标时使用 v2，同区同赛季同搜索条件的目标保留本地记录。备份含区服、赛季、搜索条件和优先级，新恢复的目标保持暂停，须手动启动。Live 连接、挂单历史和认证数据不进入备份。
+`main.marketMonitoring` 保存 NSH 双区 Live 购买目标的区服、赛季、搜索条件和优先级。`superpoe-nsh-live-targets` v4 保存源搜索关联及旧批次的原赛季；只含完成标记或独立 ID 时沿用 v3，其他备份沿用 v1（每区至多一个）或 v2（同区多个）。v1 按区服、v2 按区服／赛季／条件保留本地冲突记录；v3／v4 保留同 ID 的本地记录，并合并同区同赛季同条件的未完成目标，v4 也合并绑定同一收藏的未完成目标。恢复时找不到同区来源收藏则保留目标快照，后续新增收藏不会自动接替该来源。恢复后已完成目标仍为完成，未完成目标保持暂停，须手动启动。已删目标不导出；向原配置恢复旧备份时跳过同区同 ID 的已删目标。Live 连接、挂单历史和认证数据不进入备份。
 
 带集市功能的预览可从 Electron v1／v2 监控备份导入多目标。仅恢复归属区服、赛季和原搜索来源可核对、且条件可重放的目标；界面统计无法恢复或重复的目标。保留本地冲突记录，迁入目标沿用优先级并保持暂停。Electron 的运行状态、批次、机会历史和监控设置不带入。
 
 Windows 真窗口复跑：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -BackupTest`；双区收藏与 Live 目标备份回环：`python -B native/nsh-preview/smoke-market.py`。Electron 多目标迁入专项：`python -B native/nsh-preview/smoke-market.py --electron-live-restore`（[验收证据](../../docs/design/evidence/windows-electron-live-restore-2026-12-07.json)）。
 
-主工具栏的「装备工作台」打开原生装备视图，左侧可在「构筑来源」「集市收藏」「自定义来源」之间切换。构筑装备库和自定义装备的原快捷入口会打开同一工作台的对应来源。「集市收藏」按区服读取本地收藏及目录，可离线浏览、搜索，也可编辑收藏的标签、备注和目录归属，或归档、删除收藏；查价及收藏的其他管理操作仍可在官方集市入口使用。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchTest`，证据 `equipment-workbench-verification.json`。
+主工具栏的「装备工作台」默认打开「全部装备」，左侧仍可切换「构筑来源」「集市收藏」和「自定义来源」。构筑装备库和自定义装备的原快捷入口会打开同一工作台的对应来源。「集市收藏」按区服读取本地收藏及目录，可离线浏览、搜索，也可编辑收藏的标签、备注和目录归属，或归档、删除收藏；查价及收藏的其他管理操作仍可在官方集市入口使用。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchTest`，证据 `equipment-workbench-verification.json`。
+
+在「装备工作台 → 集市收藏」选定区服后，点击「新建收藏目录」，输入名称并点击「创建收藏目录」。新目录建在当前目录下，保存后停留在当前目录，已有收藏归属不变。工作台与「官方集市 → 装备仓库」共用本区目录树；取消不写盘。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchMarketFolderCreateTest`（[双区冷启动验收证据](../../docs/design/evidence/windows-equipment-workbench-market-folder-create-2026-12-09.json)）。
+
+打开本区已有收藏目录后，可点击「重命名收藏目录」并保存新名称。当前路径立即更新，目录层级与收藏归属保持原样。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchMarketFolderRenameTest`（[双区冷启动验收证据](../../docs/design/evidence/windows-equipment-workbench-market-folder-rename-2026-12-09.json)）。
+
+打开本区已有收藏目录后，也可点击「删除收藏目录」。确认框会显示所选目录和提升规则；确认后返回上一级，直属子目录和收藏移到该级，更深的目录与收藏保持原归属。取消不写盘。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchMarketFolderDeleteTest`（[双区冷启动验收证据](../../docs/design/evidence/windows-equipment-workbench-market-folder-delete-2026-12-09.json)）。
+
+在收藏目录内点击「移动收藏目录」，浏览本区目标后点「将目录移到此处」。当前父目录、所选目录自身和后代不可确认；移动成功后进入新路径，子目录和收藏仍随原目录保留。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchMarketFolderMoveTest`（[双区冷启动验收证据](../../docs/design/evidence/windows-equipment-workbench-market-folder-move-2026-12-09.json)）。
+
+在本区根目录或已有目录内，直属子目录达到两个时可点击「调整目录顺序」。使用「上移」或「下移」调整后点击「保存目录顺序」；保存只修改本区这组同级目录的顺序。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchMarketFolderOrderTest`（[双区冷启动验收证据](../../docs/design/evidence/windows-equipment-workbench-market-folder-order-2026-12-09.json)）。
+
+总览在同一网格显示构筑、自定义以及当前区服的集市收藏，包含各级目录里的装备。同名或同指纹条目仍按来源分别显示。切换国服／国际服只替换集市卡片，并清除旧区服选择；归档条目默认隐藏。选中卡片可看到来源目录，点「定位到来源目录」可进入对应来源、目录及区服，自动选中并滚动到该装备。编辑和打开原始来源可继续在对应来源页操作。 Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchOverviewTest`（[验收证据](../../docs/design/evidence/windows-equipment-workbench-overview-2026-12-09.json)）。
+
+「全部装备」可输入名称、底材或词缀。搜索沿用 Electron 工作台规则：忽略大小写和首尾空白，在单个字段内匹配完整子串。保存的标签、备注及直接所属目录名也可命中。集市可搜索已保存的原语言词缀，待 PoB 转换的收藏也可按快照原文命中。切换区服会保留搜索词，仅搜索该区的收藏；从结果可直接定位到原来源目录。 Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchAffixSearchTest`（[验收证据](../../docs/design/evidence/windows-equipment-workbench-affix-search-2026-12-09.json)）。
 
 三类来源的装备在当前目录内以固定尺寸卡片显示，列数随可用宽度变化。卡片显示装备名称和底材；构筑和自定义卡片仍可打开原生详情，集市卡片显示规范化状态和已保存的价格。Windows 真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -EquipmentWorkbenchGridTest`，证据 `equipment-workbench-grid-verification.json`。
 
@@ -914,6 +944,20 @@ python3 -B native/nsh-preview/smoke-macos.py --finder-open native/nsh-preview/ta
 
 脚本使用隔离 `HOME` 和两份临时构筑，分别检查冷开、在原窗口取消替换、再次交接后确认替换。脚本核对两份导出的完整 PoB XML、源文件散列及进程 ID；窗口观察由操作者确认。无窗口 CI 单独检查包内关联声明，并将启动前及运行中的文件 URL 喂入 NSH 引擎，核对监听器、宿主读取及构筑解析，不替代 Finder 或 AppKit 真窗口验收。
 
+#### 实时过滤器 AppKit 隔离验收
+
+在已登录的 Apple Silicon 桌面，用原生 arm64 Python 3.11+ 运行。使用 [Actions #48022945948 的候选包](https://github.com/yoyofx/superpoe/actions/runs/48022945948/artifacts/16151938937)（下载的外层 artifact 或里面的 arm64 ZIP 均可），以及 [Windows 行内 ZIP 证据](../../docs/design/evidence/windows-live-filter-row-zip-2026-12-08.json)中归档的 `windows-live-filter-row-zip-logs.zip`。脚本核对两个输入的散列，可直接使用候选包，无需重建。
+
+```sh
+python3 -B native/nsh-preview/smoke-macos-live-filter.py \
+  --zip "$HOME/Downloads/preview-arm64-artifact.zip" \
+  --fixture "$HOME/Downloads/windows-live-filter-row-zip-logs.zip"
+```
+
+按终端提示操作脚本启动的窗口。验收复用两区两赛季的四个同名方案和 Windows 参考正文。AppKit 操作者观察行菜单、保存面板、目录选择器和安装／重新生成确认；脚本逐字节核对四份 ZIP 正文，核对取消前后的指纹、确认后所选路径的正文及安装记录，并检查冷启动后的可管理路径。脚本使用新建的隔离 `HOME`、合成报价及游戏目录，两区自动刷新均暂停。运行成功后在终端打印的目录生成 `macos-live-filter-appkit-verification.json` 和独立日志包。
+
+可以用同一命令加 `--prepare-only` 在 Windows 或 macOS 预检包和夹具；该模式写出 `preflight.json`，不启动 AppKit。每次运行使用新目录，可用 `--work-dir` 指定。真实游戏加载、焦点和输入法另行验收。
+
 双区集市另做真窗口验收：分别打开官网并登录，确认弹窗仍属来源区服；冷启动后分别确认两区登录状态，再清理其中一区并确认另一区仍可使用。每区再用不同条件保存搜索，重启后分别恢复，观察是否进入各自的结果页；各收藏一条挂单，确认切区及重启后只在本区仓库出现。分别手动启动 Live，确认切区与离开集市后仍能核验新挂单；停止后不再收到挂单。记录区服、步骤和结果，勿记录 Cookie、凭据或完整跳转 URL。
 
 独立的 [NSH macOS Preview workflow](../../.github/workflows/nsh-macos.yml) 在 GitHub Actions 的 arm64 macOS runner 构建 ZIP，并用 `--verify-only` 验签、检查包结构和 WKWebView 树资源、运行包内 LuaJIT fixture，并从签名的应用二进制核对两区持久 WebKit 存储与弹窗配置校验，再上传 `superpoe-nsh-preview-macos-arm64` artifact。该任务适用于相关推送、PR 和手动触发，无需发布密钥；另外运行 `node native/nsh-preview/smoke-market-search.mjs` 、`node native/nsh-preview/smoke-market-favorites.mjs` 和 Rust `market_` 测试，离线验证双区搜索与收藏，包括拒绝跨区引用和 Fetch 挂单 ID 不匹配时不写盘；`node native/nsh-preview/smoke-market-live.mjs` 用离线时钟、HTTP 和 WebSocket 夹具验证双区鉴权、退避重连及停止后无后续请求。Rust `price_check::tests` 另使用锁定 LuaJIT 解析真实装备原文，再用离线官方 API 夹具验证两区底材及词缀报价，并确认过期／跨区草稿和未通过本区 Stats 校验的过滤器不会触发 Search。真窗口官网搜索、登录及应用内更新单独实机验收。
@@ -1003,6 +1047,8 @@ Windows 同区同赛季报价对照：`node --import tsx native/nsh-preview/comp
 右侧检查器展示当前方案、赛季、底滤及草稿摘要。宽窗口默认停靠，宽度为 330；拖动左侧分隔线可调至 280–460 逻辑像素，分隔线获焦后也可用 ←／→ 调整。窄窗通过同一入口打开右侧抽屉。Windows 上可用 `Ctrl+\` 或工具栏按钮显隐；再次显示恢复本页上次宽度，保留当前草稿和生成的预览。见[Windows 检查器验收](../../docs/design/evidence/windows-live-filter-inspector-2026-12-08.json)。
 
 编辑已有方案或新建草稿时，可用「收起基础过滤器」和「展开基础过滤器」切换底滤操作区，也可点击底滤标题旁的箭头。收起后仍显示当前底滤名称和已知的跳过物品数量，已选底滤和草稿保留。见[Windows 底滤区展开／收起验收](../../docs/design/evidence/windows-live-filter-base-disclosure-2026-12-08.json)。
+
+本地方案的基础过滤器区提供「清除基础过滤器…」。确认框显示所选方案、区服、赛季和已存底滤。确认后只清除该方案库记录中的底滤，原规则、跳过名单及内存规则草稿保留。清除会移去当前临时底滤和旧预览，再次预览须选新底滤。已有安装继续保留；刷新识别出原安装的底滤已变更后跳过。新建草稿中的同名按钮只取消本次底滤选择，保存前仍需选择底滤。见[Windows 双区清除底滤验收](../../docs/design/evidence/windows-live-filter-base-clear-2026-12-09.json)。
 
 在「编辑规则 → 匹配条件」中，可按分类或子分类浏览物品，并用三态复选框批量勾选；「全选本类」和「取消本类所选」只作用于当前目录。搜索可以匹配全目录的物品名或 ID；与「只看已选物品」同时使用时，只显示符合关键词的已选项。勾选立即更新当前规则草稿，可先生成预览，再显式保存或取消草稿。见[Windows 物品选择验收](../../docs/design/evidence/windows-live-filter-item-selection-2026-12-08.json)。
 
@@ -1097,6 +1143,7 @@ Windows 真窗口复跑：
 - `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterNewPlanTest`：Windows 隔离真窗口从空库新建，核对底滤必选、取消及无效名称不创建方案库、双区隔离与冷启后读取。新方案的四档完整规则与共享默认配置一致。见[证据](../../docs/design/evidence/windows-live-filter-new-plan-2026-12-07.json)。
 - `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterPlanUpdateTest`：Windows 隔离真窗口核对取消保存、同一方案 ID 和冷启后新规则。提供更新的同区同赛季报价，确认刷新保留旧安装和安装记录。见[证据](../../docs/design/evidence/windows-live-filter-plan-update-2026-12-07.json)。
 - `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterPlanDeleteTest`：Windows 隔离真窗口核对取消不写盘、确认只移除所选方案、同名的其他区服和赛季方案保留，以及冷启动后旧安装仍可管理。提供更新报价，确认刷新跳过缺少来源方案的安装。见[证据](../../docs/design/evidence/windows-live-filter-plan-delete-2026-12-07.json)。
+- `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterBaseClearTest`：在两区隔离真窗口分别确认清除，核对只移除所选方案底滤、冷启动为空、两份安装与记录指纹不变。在确认取消、新建草稿清除和更新报价触发刷新跳过后再次比对。
 - `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterZipTest`：用 NSH 原生保存框导出 ZIP，对照隔离 Electron 窗口实际触发的 `downloadZip` 下载，逐字节核对归档及解压后的唯一 `.filter`，覆盖中文文件名、旧继承特效、未保存草稿和临时底滤隔离、取消以及错赛季缓存拒绝。证据 `live-filter-zip-verification.json`。
 - `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterSoundZipTest`：用 Windows 真窗口选择两份自定义音效，验证 ZIP 条目路径与 Electron 生成的指令一致，并核对原始音频字节、重复引用、草稿隔离、取消、无效音频和文件指纹。证据 `live-filter-sound-zip-verification.json`。
 - `powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -LiveFilterBeamEditTest`：在 Windows 真窗口切换光柱颜色、持续方式，关闭、重新启用和取消草稿；对照 Electron 真窗口的光柱颜色与临时标记，并逐字节核对草稿生成文本。证据 `beam-pixel-verification.json`、`live-filter-beam-verification.json`。
@@ -1118,7 +1165,7 @@ Apple Silicon 真窗口待验。
 
 ## 原生 Live 预览（阶段 3）
 
-在本区集市保存搜索后，打开「实时监控」，点击「选择已保存的搜索」创建对应目标；「用已保存搜索创建购买目标」快捷使用本区最近保存的搜索。每区最多保存 32 个目标，两区合计最多同时运行 5 个（含连接中与重连中）。相同赛季和搜索条件只创建一个目标，后来修改或重新保存搜索不会改变已有目标。选择一个目标后可单独启动或停止。每个目标在本区同一个 WebView 的独立隔离上下文内重放 Search，并使用返回的查询 ID 经 Live 和有界 Fetch 核验挂单；鉴权后才显示监控中。旧的 `live-targets` 单条文件和配置内单目标继续可读。
+在本区集市保存搜索后，打开「实时监控」，点击「选择已保存的搜索」创建对应目标；「用已保存搜索创建购买目标」快捷使用本区最近保存的搜索。每区最多保存 32 个目标，两区合计最多同时运行 5 个（含连接中与重连中）。同一收藏或同区同赛季同搜索条件只保留一个未完成目标，修改收藏时已有目标仍使用独立条件。选择一个目标后可单独启动、停止或完成。每个目标在本区同一个 WebView 的独立隔离上下文内重放 Search，并使用返回的查询 ID 经 Live 和有界 Fetch 核验挂单；鉴权后才显示监控中。旧的 `live-targets` 单条文件和配置内单目标继续可读。
 
 切区或离开集市时，已启用目标继续复用本区原来的 WebView 会话；回到本区可查看后台核验的挂单。临时断线按 1、2、5、10、30、60 秒的阶梯延迟加随机抖动重连。单独停止会关闭该目标连接并取消该目标的待重连。集市导航或清理会话时暂停本区目标；Search 或 Fetch HTTP `429` 也会暂停同区其它目标，WebSocket `1013` 保留为对应目标的连接状态。重启不自动启用。直接 listing ID 和官网结果 token 均可核验，token 和卖家数据不进入原生列表。
 
@@ -1128,13 +1175,19 @@ Fetch 核验后的新挂单也会进入 Windows／macOS 原生机会浮窗。正
 
 阶段 5 多目标回归：`python -B native/nsh-preview/smoke-market.py --multi-live`。Windows 真窗口从两种旧单目标记录启动，两区各增加一个目标。四个目标各使用自己的 Search 和 WebSocket，共通过七次同区同查询 Fetch，其中三次是在国服一个目标停止后完成。冷启动四个目标均暂停，未重放搜索或建立连接。Apple Silicon 真窗口和真实官网同区多目标待验。
 
-在「实时监控」选中目标后，可把优先级设为「高／普通／低」。新目标和未保存优先级的旧目标默认为「普通」。优先级随目标保存，也随 NSH 的 `main.marketMonitoring` v1／v2 备份恢复；同目标冲突时保留本地设置。修改优先级保留目标 ID、搜索条件和运行状态。
+买到装备或不再需要时，在「实时监控」选中该目标并点「完成目标」。完成后只关闭所选连接并保留原目标的批次和机会历史。下次从同一保存搜索创建目标时，新目标用独立 ID 保存为暂停，需显式启动。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --live-complete`，覆盖同区另一目标继续收取挂单、重复创建、冷开状态与历史。[验收证据](../../docs/design/evidence/windows-market-live-target-completion-2026-12-08.json)
+
+在「实时监控」选中目标后，可点「删除目标…」并确认。确认区标出目标并说明会停止监控；取消或切换选中目标会收起确认。删除移除目标配置并关闭其连接，保留原保存搜索、批次和机会历史；最近 24 小时的机会仍可在「机会历史」查看，标为「目标已删除」。可从原搜索另建暂停目标，新目标不会继承旧机会。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --live-delete`。[验收证据](../../docs/design/evidence/windows-market-live-target-deletion-2026-12-08.json)
+
+「实时监控」在来源收藏的赛季或条件变化时提供「同步源搜索…」。确认前会显示原目标和新条件摘要；暂停或已完成的目标同步后仍保持停用。活动目标确认后只关闭自己的旧连接；新连接通过鉴权并保存新快照后才核验新挂单。试连遇普通错误会用旧条件恢复连接；限流或登录失效沿用已有停用规则。目标 ID、优先级及原批次保留。跨赛季同步后，旧机会仍按原赛季和查询码核验。仅有搜索码或来源已删除时保留现有条件；旧目标只在变更前的收藏与原赛季和完整条件一致时补关联。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --live-sync`。[验收证据](../../docs/design/evidence/windows-market-live-source-sync-2026-12-08.json)
+
+在「实时监控」选中目标后，可把优先级设为「高／普通／低」。新目标和未保存优先级的旧目标默认为「普通」。优先级随目标保存，也随 NSH 的 `main.marketMonitoring` 备份恢复；同目标冲突时保留本地设置。修改优先级保留目标 ID、搜索条件和运行状态。
 
 Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --live-priority`。分别调整国际服两个目标的优先级，确认国服记录逐项一致；冷启动后核对两区四个目标的配置与暂停状态，零集市 API 请求、零 WebSocket 连接。证据 `market-live-priority-verification.json`。
 
 机会浮窗按命中目标的最高优先级排序，同优先级先显示较新的批次，同批保持顺序。六个位置先为不同目标留位，再按优先级补齐。同区同 ID 的挂单合并为一行并标出命中数；停止一个目标后，该行按其余活动命中重新排序，历史仍保留原关系。
 
-macOS 使用 NSH 的非激活 AppKit 面板，并按 `NSWorkspace` 的前台应用作打开检查；无法识别、通用 Wine 进程或启动器不触发。冷启动读取两区各自的已核验历史，目标仍暂停，旧记录不触发开窗或提示音。
+macOS 使用 NSH 的非激活 AppKit 面板，并按 `NSWorkspace` 的前台应用作打开检查；无法识别、通用 Wine 进程或启动器不触发。冷启动读取两区各自的已核验历史，未完成目标保持暂停，旧记录不触发开窗或提示音。
 
 Apple Silicon 无窗口复跑：
 
@@ -1150,7 +1203,7 @@ MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aar
 
 Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --live-overlay-priority`。让低、普通、高目标依次取得挂单，核对浮窗排序、低优先级目标的保留位置，以及共享挂单在高优先级目标停止后重新排序并保留两条历史命中。证据 `market-live-overlay-priority-verification.json`。
 
-「实时监控」显示所选目标最近五个监控批次。一个目标合并一段相邻的 Live 推送；即使需要多次 Fetch，已核验的挂单也归入同一批次。每个区服和目标单独在 `market-searches/live-batches/<realm>/<targetId>.json` 原子保存最近 16 批。停止后可继续查看已保存批次，冷启动时也可查看，目标保持暂停。
+「实时监控」显示所选目标最近五个监控批次。一个目标合并一段相邻的 Live 推送；即使需要多次 Fetch，已核验的挂单也归入同一批次。每个区服和目标单独在 `market-searches/live-batches/<realm>/<targetId>.json` 原子保存最近 16 批。停止或完成后仍可查看已保存批次，冷启动也不会自动重连。
 
 Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --live-batches`。同区两个目标分别接收包含同一挂单 ID 的推送；测试核对分两次 Fetch 的大批次、停掉一个目标后另一个目标的新批次，以及冷启动后的批次归属。证据 `market-live-batches-verification.json`。
 
@@ -1304,7 +1357,9 @@ Windows 真窗口验收命令：`powershell.exe -NoProfile -Sta -ExecutionPolicy
 
 「开荒历史 → 全程统计」按当前来源显示完整轮次、全程最佳和全程平均。仅已完成且五段均有正耗时的轮次参与；平均显示到毫秒，无样本时耗时显示「—」。本机和导入历史分别计算，浏览不改写记录。Windows 隔离真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CampaignRouteStatsTest`，证据 `campaign-route-stats-verification.json`。
 
-「开荒历史 → 分章统计」按当前来源展示第一章至第四章及幕间的最佳、平均、最近用时。每章只计入已完成记录的正耗时，无该章样本显示「—」；最近取符合条件的最大轮次 ID，平均显示到毫秒。Windows 隔离真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CampaignChapterStatsTest`，证据 `campaign-chapter-stats-verification.json`。
+同页的「累计完成用时」合计当前来源所有已完成轮次的总耗时，包含部分章节和未归入章节的时间。按 Electron 口径先累加毫秒、再截到秒；空来源显示 `00:00:00`，翻页不影响结果。Windows 隔离真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CampaignCompletedTimeTest`。[SQLite 对照和窗口证据](../../docs/design/evidence/windows-campaign-completed-time-2026-12-09.json)。
+
+「开荒历史 → 分章统计」按当前来源展示第一章至第四章及幕间的最佳、平均、最近用时和样本数。每章只计入已完成且该章有正耗时的轮次，无样本时显示「—」；最近取符合条件的最大轮次 ID，平均显示到毫秒。Windows 隔离真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CampaignChapterStatsTest`。[五章 SQLite 对照和真窗口报告](../../docs/design/evidence/windows-campaign-chapter-counts-2026-12-09.json)。
 
 「开荒历史」按轮次 ID 倒序，每页最多 20 条。切换本机／导入历史时回到第一页；同一来源可跨页沿用基准。导入的未完成检查点仍可浏览，全程和分章统计继续计算该来源的所有合格轮次。Windows 隔离真窗口复跑：`powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -CampaignHistoryPagesTest`，证据 `campaign-history-pages-verification.json`。
 
@@ -1398,11 +1453,13 @@ python -B native/nsh-preview/smoke-market.py
 
 ### 保存和恢复官网搜索
 
-在对应区服的官网运行搜索，看到结果后点击「保存当前搜索」。预览只使用最近两分钟内同区、同赛季成功捕获的 Search POST。官网结果页使用短搜索 ID 时按 ID 匹配；使用 gzip 压缩的查询条件时，解码后必须与捕获的 POST 条件一致。每区最多保存 32 份；同赛季、同 ID 或相同条件重新保存时更新该项并移到列表顶部。清理登录会话不会删除搜索条件。旧版 `market-searches` 每区单条文件可直接读取，保存第二条不同搜索时才升级该区文件。快照只保存区服、赛季、搜索 ID 和筛选条件，不保存请求头、Cookie 或登录跳转参数。
+在对应区服的官网运行搜索，看到结果后点击「保存当前搜索」。预览只使用最近两分钟内同区、同赛季成功捕获的 Search POST。官网结果页使用短搜索 ID 时按 ID 匹配；使用 gzip 压缩的查询条件时，解码后必须与捕获的 POST 条件一致。每区最多保存 32 份；按同赛季的当前官网搜索码或相同条件识别重复项；重新保存时更新该项并移到列表顶部。手动替换条件后的旧结果仍可另行收藏。清理登录会话不会删除搜索条件。旧版 `market-searches` 每区单条文件可直接读取，保存第二条不同搜索时才升级该区文件。快照只保存区服、赛季、搜索 ID 和筛选条件，不保存请求头、Cookie 或登录跳转参数。
 
 在该区集市页点击「已保存搜索」并选择一条，或点击「恢复已保存搜索」快捷恢复最近保存项。预览在本区 WebView 会话内重新提交 Search，有结果时使用新的搜索 ID 验证一条 Fetch，然后打开新的结果页。冷启动及打开列表不会自动重放。Windows 真窗口可用 `python -B native/nsh-preview/smoke-market.py --saved-searches` 复跑：两区各从一条旧记录升级到两条，冷启动后分别选择四条记录，核对同区 Search／Fetch、相同搜索 ID 的区服隔离和磁盘文件未重写。
 
 搜索码失效时，在该条已保存搜索旁点「刷新搜索码」。预览按原区服和赛季重放已保存条件；Search 返回空结果或 Fetch 核验通过后，原位保存新搜索码并打开结果页。记录 ID、目录归属和原顺序保留；请求失败时保留旧码。结果页缺少可用请求快照时，可显式选择「仅保存结果页搜索码」；这类条目无法重放，点击恢复或刷新会提示在官网重新执行搜索，再点「保存当前搜索」。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --saved-search-code-refresh`，证据 `market-search-code-refresh-verification.json`。
+
+在「已保存搜索」点该条搜索的「管理搜索…」，可编辑名称和多行备注、确认删除，或用本区当前官网结果页更新。更新允许更换赛季，保留记录 ID、原名称、备注、目录和卡片排序；确认区会提示当前页若只有搜索码，更新后原有条件会被移除。删除搜索保留已有购买目标及机会历史。管理操作只写本区 NSH 搜索数据，旧搜索文件保留；名称和备注也随备份迁移。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --saved-search-manage`，证据 `market-saved-search-management-verification.json`。
 
 在「已保存搜索」的「所有搜索」或「未分组搜索」中可新建根目录；选中一个目录后可点「新建搜索子目录」。目录列表显示完整路径，同级目录不能重名。重命名保留目录 ID 和原有搜索成员。删除目录并确认后，该目录的直属搜索移回「未分组搜索」，子目录连同各自的成员移到上一级；若提升会造成同级重名，先改名再删除。也可以用「移动搜索」调整单条搜索的分组；「所有搜索」仍按原保存顺序显示。本地每区最多 32 个目录；目录编辑随本区 `market-searches/<realm>.json` 原子保存，冷启动恢复。已有 v1／v2 搜索文件仍可读取，首次使用目录才写入 v3；原有平面 v3 目录作为根目录读取。以相同搜索条件重新保存并获得新搜索 ID 时，保留原目录。目录操作不发起 Search／Fetch，也不改变已有 Live 目标。
 
@@ -1436,7 +1493,7 @@ Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --saved-
 
 在官方结果卡片内点击「收藏到装备仓库」。卡片显示核验中、已收藏或可重试状态，刷新后从本区仓库恢复已收藏标记。页面适配器只提交挂单引用；预览校验当前区服、搜索和挂单 ID，用本区会话调用官方 Fetch，只有响应中存在唯一的匹配挂单才写入仓库。若页面改版后卡片按钮无法识别，可用原生「读取当前挂单」按结果顺序选择。「装备仓库」显示本区已保存的物品和价格；清理会话后保留收藏。
 
-收藏位于预览数据目录的 `equipment-library/market`。先原子保存经 Fetch 核验的来源，再通过现有 LuaJIT sidecar 调用 PoB `normalizeItem`。底材、稀有度、装备状态和词缀核对通过，并且 `BuildRaw()` 再解析稳定时，仓库保存规范化的 PoB 文本、版本与指纹。否则保留「待 PoB 转换」来源。转换目前接受 PoB 可无损处理的英文普通、稀有及传奇装备；本地化文本、未鉴定、插槽或带未接入特殊词缀的物品保留为待转换。旧收藏继续可读，重新收藏可用新版 Fetch 快照尝试转换。
+收藏位于预览数据目录的 `equipment-library/market`。先原子保存经 Fetch 核验的来源，再通过现有 LuaJIT sidecar 调用 PoB `normalizeItem`。底材、稀有度、装备状态和词缀核对通过，并且 `BuildRaw()` 再解析稳定时，仓库保存规范化的 PoB 文本、版本与指纹。否则保留「待 PoB 转换」来源。转换目前接受 PoB 可无损处理的英文普通、稀有及传奇装备，以及下述可精确核对的国服闪光传奇。未鉴定、带插槽或未支持的词缀与状态仍保留为待转换。旧收藏继续可读，重新收藏可用新版 Fetch 快照尝试转换。
 
 卖家、私聊文本和网页参数不入库。卡片适配器使用 WebView2 隔离执行环境，只接受真实用户激活；官网脚本不可调用收藏绑定。回环脚本覆盖新增卡片、跨区／跨查询卡片拒绝、页面脚本模拟点击不发 Fetch、Fetch ID 不匹配后可重试、真实卡片点击入库和刷新后恢复收藏标记。完整装备工作台仍在后续阶段。
 
@@ -1462,17 +1519,36 @@ Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --saved-
 
 ### 原生查价预览
 
-在本区集市打开「查价」，填入赛季 ID，粘贴英文、简体中文、繁体中文游戏装备或 PoB 文本。直接查价按底材与稀有度匹配；英文与 PoB 文本使用 LuaJIT，中文文本使用构建时内置的装备译名，只接受能明确识别的底材名称和普通、魔法或稀有品质。国际服提交英文底材，国服提交简体中文底材。中文底材查价可用单独拷贝的预览 EXE 验收，不依赖 LuaJIT；目标电脑须有 WebView2 和可用的本区会话。预览复用当前区服的 WebView2 会话，先核对本区官方赛季和底材目录，再按底材和稀有度 Search，并 Fetch 首批至多十个挂单。原生结果只显示匹配并核验的挂单报价，不显示卖家数据。
+在本区集市打开「查价」，填入赛季 ID，粘贴英文、简体中文、繁体中文游戏装备或 PoB 文本。普通、魔法和稀有装备按底材与稀有度查价，已鉴定的传奇还按名称查价。英文与 PoB 文本使用 LuaJIT，中文文本使用构建时内置的装备译名。预览复用本区集市会话，先核对官方赛季和 `/data/items`，再执行 Search 并 Fetch 首批至多十个挂单。国际服使用英文目录名称，国服使用简体中文目录名称。
 
-Windows 游戏热键默认关闭。退出预览后，使用 `native\nsh-preview\target\debug\superpoe-nsh-preview.exe --price-hotkey` 启动；与 Electron 并行时，只在一个客户端启用查价热键。在前台 PoE2 窗口悬停装备并按 Ctrl+D，Rust 核对窗口类和进程路径，再触发 Ctrl+C。复制出的英文、简体中文或繁体中文装备文本进入当前区服的原生草稿。中文高级词缀和数值区间原样保留；可填本区赛季后按底材和稀有度查价，或审阅中文高级词缀后再确认查询。默认与 Electron 一样直接复制装备，成功后剪贴板保留新文本。需要保护原剪贴板时，加上 `--preserve-price-clipboard`；该模式在遇到无法备份的格式时不发键，用户可单独授权下一次 Ctrl+D 覆盖。只有核验到游戏进程写入才能恢复原内容；写入方不明时，若游戏仍在前台且剪贴板已更新为完整 PoE2 装备格式，草稿可直接填入，新文本留在剪贴板。
+传奇的名称和底材须同时在本区目录中唯一匹配；未鉴定、名称与底材不符或身份有歧义时不会提交 Search。查价识别 `Foil Unique`、简繁中文闪光标记和 PoB 的 `Rarity: RELIC`，普通与闪光传奇分别发送 `unique` 与 `uniquefoil`。报价、收藏和前往藏身处都核对原区服、赛季、Search ID、名称、底材及是否为闪光。收藏保留闪光类型的已核验快照；无法保真转换成 PoB 的挂单显示待转换。
+
+Windows 真窗口回环：`python -B native/nsh-preview/smoke-market.py --price-unique-foil`，见[双区普通与闪光的查询、报价及重验对照](../../docs/design/evidence/windows-market-price-unique-foil-2026-12-08.json)。普通传奇名称核对的历史验收：`--price-unique-name`，[三语及同底材拒绝记录](../../docs/design/evidence/windows-market-price-unique-name-2026-12-08.json)。
+
+已核验的闪光传奇若能保真转换，其仓库卡片显示「闪光传奇」和「PoB 装备」，「查看原始文本」读回 `Rarity: RELIC`。国服的名称和底材须能唯一对应固定目录；单行、最多一个实值的隐式或显式词缀须能精确译成 PoB 英文。原语言词缀、闪光外观编号（含 `0`）和来源标记仍保存在核验快照。遇到无法对齐的词缀或未支持的装备状态时，仍显示「待 PoB 转换」。Windows 双区隔离真窗口复跑：`python -B native/nsh-preview/smoke-market.py --foil-favorite-pob`。[保存、拒绝普通版和冷启回读证据](../../docs/design/evidence/windows-market-foil-favorite-pob-2026-12-09.json)
+
+Windows 中文查价可用单独拷贝的预览 EXE 验收，不依赖 LuaJIT；目标电脑须有 WebView2 和可用的本区会话。原生结果不显示卖家数据。
+
+Windows 游戏热键默认关闭。退出预览后，使用 `native\nsh-preview\target\debug\superpoe-nsh-preview.exe --price-hotkey` 启动；与 Electron 并行时，只在一个客户端启用查价热键。默认 `Ctrl+D`。改键时，在「应用设置 → 游戏查价热键」聚焦「按下组合键」，按下新键后点「应用查价热键」。新键通过系统注册检查才保存到预览数据目录的 `price-hotkey.v1.json`；被占用时保留旧键。重新用 `--price-hotkey` 启动会读回已保存组合。
+
+在前台 PoE2 悬停装备并按当前热键，Rust 核对窗口类和进程路径，再发一次 `Ctrl+C`。复制出的英文、简体中文或繁体中文装备文本进入当前区服的原生草稿。中文高级词缀和数值区间原样保留；选定本区赛季后由用户提交查价。默认与 Electron 一样直接复制装备，成功后剪贴板保留新文本。需要保护原剪贴板时，加上 `--preserve-price-clipboard`；该模式在遇到无法备份的格式时不发键，用户可单独授权下一次覆盖。只有核验到游戏进程写入才能恢复原内容；写入方不明时，若游戏仍在前台且剪贴板已更新为完整 PoE2 装备格式，草稿可直接填入，新文本留在剪贴板。
+
+Windows 改键验收使用合成 `POEWindowClass`，可在没有安装 PoE2 的交互式桌面上复跑。脚本验证默认键、改键、系统占用拒绝、冷启动和无启动参数时的按键透传。见[测量与原始报告](../../docs/design/evidence/windows-price-hotkey-settings-2026-12-09.json)。
+
+```powershell
+$env:TEMP = $env:TMP = 'D:\opencode-smoke\nsh-price-hotkey-20261209'
+New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+cargo +stable-x86_64-pc-windows-msvc build --locked --offline --manifest-path native/nsh-preview/Cargo.toml
+powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -PriceHotkeySettingsTest
+```
 
 保护模式真游戏验收：在有 PoE2 且已进入角色的 Windows 会话中运行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/smoke.ps1 -PriceClipboardGameTest`。按提示从纯文本编辑器复制验收标记，回到游戏悬停装备并按一次 `Ctrl+D`。脚本确认原生查价草稿已填、剪贴板序列发生变化且原标记恢复；结果为 `price-clipboard-real-game-verification.json`，不记录装备正文或剪贴板内容，也不提交查询。
 
 Windows 热键与剪贴板验证：在前台为普通应用的 Windows 桌面运行 `cargo +stable-x86_64-pc-windows-msvc test --offline --locked --manifest-path native/nsh-preview/Cargo.toml -- --include-ignored --test-threads=1`。测试分别使用桌面热键注册和隔离的 Win32 剪贴板。真实 Windows 游戏实测：国际服繁体中文客户端在用户点击「允許下次 Ctrl+D 覆蓋剪貼簿」后，悬停装备按 Ctrl+D，装备文本自动填入查价框。改为默认覆盖后，用户复测确认国际服繁中直接按 Ctrl+D 即可填入，未再需要一次性授权。保护模式下恢复原剪贴板的真实游戏复测另行记录。国服简中热键因当前无可用实机测试环境暂缓；简中底材查价已有回环覆盖。
 
-**macOS 游戏内取物。** 默认关闭；退出预览后，可用 `open -a "/path/to/SuperPoE2 NSH Preview.app" --args --price-hotkey` 启用。按 macOS「隐私与安全性」向预览授予输入监控和辅助功能权限后重开。在识别到的前台 PoE2 悬停装备并按 `Ctrl+D` 时，宿主向该进程发一次复制键（原生客户端用 `Command+C`，识别到的兼容层客户端用 `Ctrl+C`）。普通前台应用的按键原样通过。读取到变化后的完整装备文本才填入当前区服草稿，赛季和提交仍由用户确认。新装备保留在剪贴板，读取不会清空或恢复内容。
+**macOS 游戏内取物。** 默认关闭；退出预览后，可用 `open -a "/path/to/SuperPoE2 NSH Preview.app" --args --price-hotkey` 启用。按 macOS「隐私与安全性」向预览授予输入监控和辅助功能权限后重开。在识别到的前台 PoE2 悬停装备并按当前热键（默认 `Ctrl+D`）时，宿主向该进程发一次复制键（原生客户端用 `Command+C`，识别到的兼容层客户端用 `Ctrl+C`）。普通前台应用的按键原样通过。读取到变化后的完整装备文本才填入当前区服草稿，赛季和提交仍由用户确认。新装备保留在剪贴板，读取不会清空或恢复内容。AppKit 真窗口的改键验收另记。
 
-macOS 的公开剪贴板接口无法核验写入进程。指定 `--preserve-price-clipboard` 时，宿主不发送复制键；用户可读取当前剪贴板，或显式允许下一次覆盖后再按 `Ctrl+D`。本模式不会自动恢复旧内容。
+macOS 的公开剪贴板接口无法核验写入进程。指定 `--preserve-price-clipboard` 时，宿主不发送复制键；用户可读取当前剪贴板，或显式允许下一次覆盖后再按所设热键。本模式不会自动恢复旧内容。
 
 Apple Silicon 无窗口复跑：
 
@@ -1486,7 +1562,75 @@ MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aar
 
 **真实游戏：未执行。AppKit 真窗口：未执行。**
 
-点击「识别查价词缀」可用共享 Xiletrade 匹配器预览可用条件。当前支持无歧义、无特殊来源标记、单个非负数值的显式词缀。识别成功的词缀默认选中，初始最小值取装备当前数值，最大值留空；可以逐条取消选择或编辑上下限。空白端点不限制数值，两端均空时仅要求存在该词缀；非数字或最小值大于最大值时不能提交。确认后先从同区官方 Stats 核对所选 Stat ID；有缺失则不发 Search，也不会自动改为底材查询。成功结果显示实际使用的词缀数。中文高级文本复用 Xiletrade 简繁目录，取括号范围前的装备实值。无明确前缀／后缀来源、特殊来源、多值、多行或无法唯一匹配的条目不会进入筛选；可直接走底材查价。
+点击「识别查价词缀」可用共享 Xiletrade 目录预览可用条件。当前支持无歧义、无特殊来源标记、单个非负数值的显式词缀，下述双值词缀，以及配置天赋强化和法师之血继承的固定选项。识别成功的词缀默认选中，可以逐条取消选择。数值词缀可编辑上下限，初始最小值取装备当前数值，最大值留空。空白端点不限制数值，两端均空时仅要求存在该词缀；非数字或最小值大于最大值时不能提交。确认后先从同区官方 Stats 核对所选 Stat ID；有缺失则不发 Search，也不会自动改为底材查询。成功结果显示实际使用的词缀数。
+
+两行共用一个数值的显式词缀在完整文本能唯一匹配时显示成一条审阅项。英文支持 PoB 合并后的词缀和有明确词缀标记的高级剪贴板；简繁中文高级文本支持普通前缀／后缀，以及传奇物品的传奇属性标记。实值来自装备文本，括号中的档位区间不参与查询。歧义、未知续行、特殊来源和超出两行的词缀仍省略；同一个双行词缀不会拆成两个条件。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-multiline-affixes`。[双区审阅、请求体和拒绝记录](../../docs/design/evidence/windows-price-multiline-affixes-2026-12-08.json)
+
+血垒障壁（Bloodbarrier）的「格挡时施加腐化之血」也显示为一条审阅项，保留持续时间和伤害百分比的完整描述。按 Electron 的取值规则，范围用秒：`5 秒、50%` 默认只给 `explicit.stat_1695767482` 提交 `min: 5`。英文兼容交易目录的 `second` 和 PoB 的 `seconds`，简繁中文按完整模板匹配，两处档位区间都不参与查询。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-corrupted-blood`。[四次完整请求和拒绝记录](../../docs/design/evidence/windows-market-price-corrupted-blood-2026-12-08.json)
+
+双生视界（Double Vision）的「双灵涌动」按完整两行显示冰霜与火焰次数。`explicit.stat_331648983` 的可编辑范围只用冰霜次数，沿用 Electron 的第一个实值；两个档位范围均只展示。仅在名称和底材能核对为双生视界、词缀为普通显式来源时加入审阅。支持简繁高级文本、英文高级文本及 PoB 的 `Surge`／`Surges` 写法。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-gemini-surge`。[双区完整请求、拒绝记录和隔离复跑命令](../../docs/design/evidence/windows-market-price-gemini-surge-2026-12-09.json)
+
+「攻击附加物理伤害」按完整单行匹配 `explicit.stat_3032590688`，树之指（Treefingers）是本次双区对照样本。审阅显示两个实值和档位区间，编辑的是第一个实值对应的伤害下限。英文高级文本用核对后的原始词缀行恢复实值；简繁高级文本及 PoB 原文可在普通显式来源明确时审阅。Windows 真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-attack-physical`。[样本、完整 Search、同区 Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-attack-physical-2026-12-09.json)。
+
+「物理荆棘伤害」按完整单行匹配 `explicit.stat_2881298780`。刺棘之冠（Crown of Thorns）的双区样本显示两个端点和档位，筛选范围作用于当前伤害下限。英文高级文本会从核对后的原始词缀行取回实值；简繁高级文本和 PoB 原文也可在普通显式来源明确时审阅。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-physical-thorns`。[Electron 解析、完整 Search 与同区 Fetch](../../docs/design/evidence/windows-market-price-physical-thorns-2026-12-09.json)。
+
+「攻击附加混沌伤害」按完整单行匹配 `explicit.stat_674553446`，简中固定目录写作「攻击附加 # - # 基础混沌伤害」。幽暗之语（Blackheart）的审阅显示两个实值和档位范围，按第一个实值设置伤害下限筛选。普通显式来源明确时支持英文和简繁高级装备文本及 PoB 原文。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-attack-chaos`。[Electron 解析、双区完整 Search、Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-attack-chaos-2026-12-09.json)。
+
+「攻击附加火焰伤害」的可编辑范围使用 `explicit.stat_1573130764` 的第一个实值。黑炎之芒（Blackgleam／Fire Quiver）有同文的基底词缀 `implicit.stat_1573130764`，只有显式来源进入审阅。同区 Stats 也须有完整显式 ID。固定目录用于核对「火灵箭袋／火焰箭袋」的底材别名；国服 Search 发送「火灵箭袋」。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-attack-fire`。[显式与基底解析、完整 Search、Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-attack-fire-2026-12-09.json)。
+
+「攻击附加冰霜伤害」按完整单行匹配 `explicit.stat_4067062424`，简中固定目录写作「攻击附加 # - # 基础冰霜伤害」。凛冬之握（Grip of Winter）样本的两个实值和档位区间均显示，筛选范围作用于伤害下限。英文高级文本用核对后的原始词缀行恢复实值；普通显式来源明确的简繁高级文本和 PoB 原文也可审阅。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-attack-cold`。[Electron 解析、完整 Search、同区 Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-attack-cold-2026-12-09.json)。
+
+「攻击附加闪电伤害」按完整单行匹配 `explicit.stat_1754445556`，简中目录写作「攻击附加 # - # 基础闪电伤害」。覆灭之兆（Wake of Destruction）的样本下限固定为 `1`，上限按装备实值和档位展示；筛选范围作用于第一个实值。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-attack-lightning`。[Electron 解析、完整 Search、同区 Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-attack-lightning-2026-12-09.json)。
+
+武器本地附加闪电伤害按底材和完整单行匹配 `explicit.stat_3336890334`；简中目录写作「附加 # - # 闪电伤害」。边缘（Periphery／Heartwood Shortbow）样本保留两个实值及档位，筛选范围作用于第一个实值。同区 Stats 须含本地显式 ID，攻击附加闪电伤害及同文符文使用各自的 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-lightning`。[Electron 解析、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-lightning-2026-12-09.json)。
+
+武器本地附加冰霜伤害按底材和完整单行匹配 `explicit.stat_1037193709`；简中目录写作「附加 # - # 冰霜伤害」。边缘（Periphery／Heartwood Shortbow）的两个实值及档位均显示，筛选范围作用于第一个实值。攻击附加冰霜及同文符文使用各自的 ID，同区 Stats 须含本地显式 ID 才能提交。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-cold`。[Electron 解析、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-cold-2026-12-09.json)。
+
+武器本地附加火焰伤害按底材和完整单行匹配 `explicit.stat_709508406`；简中目录写作「附加 # - # 火焰伤害」。边缘（Periphery／Heartwood Shortbow）样本保留两个实值和档位，筛选范围作用于第一个实值。攻击附加火焰及同文符文使用各自的 ID，同区 Stats 须含本地显式 ID 才能提交。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-fire`。[Electron 解析、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-fire-2026-12-09.json)。
+
+武器本地附加物理伤害按底材和完整单行匹配 `explicit.stat_1940865751`；简中目录写作「附加 # - # 物理伤害」。战壕砥柱（Trenchtimbre／Spiked Club）保留两个实值及档位，以第一个实值预填筛选下限。「单手锤」查询使用 `weapon.onemace`；同区 Stats 须含普通显式的本地 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-physical`。[分类修正、Electron 解析、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-physical-2026-12-09.json)。
+
+攻击速度的同文单行按底材绑定：武器使用本地 `explicit.stat_210067635`，手套对照使用全局 `explicit.stat_681332047`。战壕砥柱（Trenchtimbre／Spiked Club）的实际百分比预填 Search 下限；同区 Stats 必须有本地显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-attack-speed`。[英文／简中解析、全局对照、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-attack-speed-2026-12-09.json)。
+
+命中值的同文单行按底材绑定：欧罗瓦萨拉（Olrovasara／Torment Club）使用本地 `explicit.stat_691932474`，光阴虚度（Idle Hands）使用全局 `explicit.stat_803737631`。英文高级文本保留原始正号和档位，Search 默认下限取命中实值。同区 Stats 必须有选中的显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-accuracy`。[Electron 解析、全局对照、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-accuracy-2026-12-09.json)。
+
+「闪避值提高」按底材区分本地与全局：马雷格罗的玫红手套（Maligaro's Virtuosity）使用本地 `explicit.stat_124859000`，稀有翡翠（Emerald）的同文普通前缀使用全局 `explicit.stat_2106365538`。实值预填 Search 下限，同区 Stats 须含所选显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-evasion`。[Electron 解析、全局对照、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-evasion-2026-12-09.json)。
+
+平值闪避按底材区分本地与全局：金缕帽（Goldrim）使用本地 `explicit.stat_53045048`，亡者呼唤戒指（Death Rush）的同文显式词缀使用全局 `explicit.stat_2144192055`。按单行的平值实数预填 Search 下限，提交时核对同区 Stats 的所选 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-flat-evasion`。[Electron 解析、全局对照、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-flat-evasion-2026-12-09.json)。
+
+「护甲提高」按底材区分本地与全局：黑阳之冠（Black Sun Crest）使用本地 `explicit.stat_1062208444`，信念之砧（The Anvil）的同文显式词缀使用全局 `explicit.stat_2866361420`。实值预填 Search 下限，同区 Stats 须含所选显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-armour`。[Electron 解析、全局对照、完整 Search、同区 Fetch 与拒绝记录](../../docs/design/evidence/windows-market-price-local-armour-2026-12-09.json)。
+
+平值护甲按底材区分本地与全局：柏安登的犄角（Horns of Bynden）的固定 `+20` 使用本地 `explicit.stat_3484657501`，天赋扣带（Birthright Buckle）的同文显式词缀使用全局 `explicit.stat_809229260`。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-flat-armour`。[Electron 解析、完整 Search、同区 Fetch 和来源拒绝记录](../../docs/design/evidence/windows-market-price-local-flat-armour-2026-12-09.json)。
+
+「能量护盾提高」匹配护甲件上的本地 `explicit.stat_4015621042`；稀有海玉项链的「能量护盾上限提高」匹配全局 `explicit.stat_2482852589`。按各自原文和底材审阅，提交时核对同区 Stats 的完整显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-energy-shield`。[Electron 解析、双区请求及同区 Fetch 记录](../../docs/design/evidence/windows-market-price-local-energy-shield-2026-12-09.json)。
+
+平值能量护盾按底材区分本地与全局：刺棘之冠（Crown of Thorns）使用本地 `explicit.stat_4052037485`，灵魂羁绊（Soul Tether）的同文显式词缀使用全局 `explicit.stat_3489782002`。实值预填下限，同区 Stats 须含所选完整显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-flat-energy-shield`。[Electron 解析、完整 Search、同区 Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-local-flat-energy-shield-2026-12-09.json)。
+
+「格挡几率提高」按盾牌和轻盾底材识别本地 `explicit.stat_2481353198`；信念之砧（The Anvil）的同文显式词缀使用全局 `explicit.stat_4147897060`。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-block`。[Electron 解析、双区请求、同区 Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-local-block-2026-12-09.json)。
+
+寒锋之卫（Rearguard／钝矢箭袋）的「直接附加格挡几率」使用普通显式 `explicit.stat_1702195217`。实值预填下限，提交时校验同区 Stats 的完整显式 ID；同文基底词缀不参与该筛选。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-added-block`。[Electron 解析、双区请求、同区 Fetch 和拒绝记录](../../docs/design/evidence/windows-market-price-added-block-2026-12-09.json)。
+
+信念之砧（The Anvil／血岩项链）的「最大格挡几率」使用普通显式 `explicit.stat_480796730`。实值预填下限，提交时核对同区 Stats 的完整显式 ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-maximum-block`。[Electron 解析、完整 Search、同区 Fetch 和同文来源拒绝记录](../../docs/design/evidence/windows-market-price-maximum-block-2026-12-09.json)。
+
+旧版斯瓦林（Svalinn／熔铸塔盾）的「负值最大格挡几率」同样使用 `explicit.stat_480796730`。审阅保留负号；默认下限使用实值，编辑时校验有符号的下限不大于上限。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-negative-maximum-block`。[Electron 解析、完整 Search、同区 Fetch 及档位回归记录](../../docs/design/evidence/windows-market-price-negative-maximum-block-2026-12-09.json)。
+
+「击中时中毒几率」审阅按底材区分武器本地 `explicit.stat_3885634897` 和全局 `explicit.stat_795138349`。罗瑞塔的破片的「必定中毒」保留原文并按固定 PoB 取武器本地 `100%`，Search 与 Electron 的等价目录数值写法对照；蝮吻全局样本使用两端相同的原文。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-local-poison`、`python -B native/nsh-preview/smoke-market.py --price-global-poison`。[固定目录、Search／Fetch 和回归记录](../../docs/design/evidence/windows-market-price-poison-2026-12-09.json)。
+
+「持续时间提高」审阅从档位原文保留实值，按底材为药剂选用 `explicit.stat_1256719186`、为护符选用 `explicit.stat_2541588185`。仅药剂包含 `category.option: flask`。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-flask-duration`、`python -B native/nsh-preview/smoke-market.py --price-charm-duration`。[归档的 Electron 基线与完整 Search／同区 Fetch 对照](../../docs/design/evidence/windows-market-price-duration-2026-12-09.json)。
+
+「额外护符栏位」审阅将腰带显式 `explicit.stat_2582079000` 与艾尔弗雷全局显式 `explicit.stat_554899692` 分开绑定，并保留英文复数与档位原文。固有栏位和符文不作为这两条显式筛选提交。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-belt-charm-slots`、`python -B native/nsh-preview/smoke-market.py --price-helmet-charm-slots`。[归档的 Electron 基线与完整 Search／Fetch 对照](../../docs/design/evidence/windows-market-price-charm-slot-2026-12-09.json)。
+
+锋锥之帽「获得的经验值提高」按装备名称、底材及显式来源绑定 `explicit.stat_3666934677`。同文地图和同哈希符文不能替代该条。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-experience-gain`。[Electron 与 NSH 的完整请求、同区 Fetch 和反例](../../docs/design/evidence/windows-market-price-experience-gain-2026-12-09.json)。
+
+击杀失去／回复魔力按已核实的装备和普通显式来源绑定：阿维尔之轮为 `explicit.stat_1030153674`，保留原文并以 `-1` 搜索；蓝玉为 `explicit.stat_1604736568`，按珠宝分类 Search，Fetch 仍核对底材。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-shield-mana-loss`、`python -B native/nsh-preview/smoke-market.py --price-jewel-mana-recovery`。[八份完整请求、同区 Fetch 与拒绝证据](../../docs/design/evidence/windows-market-price-recover-mana-2026-12-09.json)。
+
+惊悸迷雾额外持续时间的两个 Stat ID 需要原生来源绑定。Windows 双区头盔错来源反例复跑：`python -B native/nsh-preview/smoke-market.py --price-delirium-source-gate`。[来源门禁证据](../../docs/design/evidence/windows-market-price-delirium-source-gate-2026-12-09.json)。
+
+惊悸迷雾石板 `of Eternity` 的普通后缀按 `6–12` 秒的当前石板定义绑定 `explicit.stat_3226351972`。在「查价 → 识别查价词缀」粘贴高级复制文本，按原文秒数审阅后提交；本区目录须同时含普通石板底材和完整 Stat ID。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-delirium-tablet`。[完整请求与拒绝证据](../../docs/design/evidence/windows-market-price-delirium-tablet-2026-12-09.json)。
+
+配置天赋的强化词缀（`enchant.stat_2954116742`）按完整天赋名称匹配固定选项。英文支持 PoB 标记或高级剪贴板识别出的强化，简繁高级文本须有「强化／強化」标记。「配置 典范」在审阅里可勾选或取消，没有最小值和最大值；本区 Stats 核对完整的 `enchant.stat_2954116742|20686` 后，仅以该 ID 查询这条词缀。同名多个选项、未知天赋或不明确的来源不会进入筛选。Windows 双区真窗口复跑：`python -B native/nsh-preview/smoke-market.py --price-fixed-option`。[双区完整请求和拒绝记录](../../docs/design/evidence/windows-market-price-fixed-option-2026-12-08.json)
+
+法师之血的继承词缀也按固定选项审阅。「紫晶继承」（Legacy of Amethyst／紫晶之遺）对应 `explicit.stat_264262054|1`，只提供勾选开关；同一继承重复出现时只提供一个存在条件。英文剪贴板使用识别出的显式来源，简繁高级文本按明确的词缀标记分组；PoB 只取当前启用的继承变体。提交前在本区 Stats 核对完整 ID 与名称是否唯一，缺失或同名对应多个编码时停止。Windows 双区回环：`python -B native/nsh-preview/smoke-market.py --price-legacy-amethyst`。[完整请求及拒绝记录](../../docs/design/evidence/windows-market-price-legacy-amethyst-2026-12-09.json)
 
 Windows 真窗口回环：`python -B native/nsh-preview/smoke-market.py --price-affix-bounds`。在国际服英文与国服简中高级装备上核对取消选择、双端范围、仅最大值、两端留空及非法范围；实际 Search 的词缀组与 Electron `buildTradeQuery` 输出一致，两区各用同赛季 Fetch 核验结果。证据 `price-affix-bounds-verification.json`。Apple Silicon 无窗口解析复跑：`cargo +stable test --release --locked --target aarch64-apple-darwin --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml -- --exact price_check::tests::localized_affixes_loopback --ignored --nocapture`；可设置 `SUPERPOE_LOCALIZED_AFFIX_EVIDENCE` 输出 JSON。
 
@@ -1496,7 +1640,7 @@ Windows 真窗口回环：`python -B native/nsh-preview/smoke-market.py --price-
 
 草稿标明所属区服。跨区切换后，原草稿不会访问新会话；可显式选择「改用当前区服查价」，再填写该区赛季。回环脚本同时检查两区各自的请求、结果投影和跨区拒绝。
 
-查价结果中的「查看详情」显示选中挂单的报价、物品名称、物品等级、属性和词缀等已返回字段。详情复用当次已核验的同区同赛季 Fetch，点选或切换挂单不再请求；若物品缺少赛季字段，保留已核验的报价，但不提供详情。切区或修改赛季会清除旧结果。Windows 真窗口回环：`python -B native/nsh-preview/smoke-market.py --price-listing-details`，验证两区各只发 1 次 Search 和 1 次 Fetch，分别点选两个挂单并核对名称、报价、属性和词缀，拒绝外区、错赛季、错底材、重复与未请求 ID。证据 `price-listing-details-verification.json`。
+查价结果中的「查看详情」显示选中挂单的报价、物品名称、物品等级、属性和词缀等已返回字段。详情复用当次已核验的同区同赛季 Fetch，点选或切换挂单不再请求。按底材查价时，物品若缺少赛季字段，保留已核验的报价，但不提供详情；传奇查价要求挂单明确属于本赛季。切区或修改赛季会清除旧结果。Windows 真窗口回环：`python -B native/nsh-preview/smoke-market.py --price-listing-details`，验证两区各只发 1 次 Search 和 1 次 Fetch，分别点选两个挂单并核对名称、报价、属性和词缀，拒绝外区、错赛季、错底材、重复与未请求 ID。证据 `price-listing-details-verification.json`。
 
 在详情中显式点击「收藏挂单」，会沿用装备库的集市来源写入流程：按本轮搜索 ID 在原区服为选中 ID 单独 Fetch，核对赛季、底材、稀有度和有效报价后保存。仅查看详情不写入；区服或赛季切换后需查询新结果。Windows 真窗口回环：`python -B native/nsh-preview/smoke-market.py --price-listing-favorite`，验证两区同 ID 各写一条，错区与错赛季不落盘，且国服收藏不修改已保存的国际服文件。证据 `price-listing-favorite-verification.json`。
 

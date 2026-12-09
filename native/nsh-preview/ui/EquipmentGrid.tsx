@@ -1,5 +1,5 @@
 import { computed, effect, List, signal, Text, View } from 'nsh'
-import type { PressEvent } from 'nsh'
+import type { ListRef, PressEvent } from 'nsh'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import { EquipmentTooltip, type EquipmentHint } from './EquipmentTooltip'
 import type { Translate } from './editors'
@@ -20,7 +20,7 @@ const gap = 8
 const scrollbarSpace = 16
 
 export function EquipmentGrid(props: {
-  t: Translate; label: string; items: EquipmentTile[]; selectedId?: string; locked?: boolean
+  t: Translate; label: string; items: EquipmentTile[]; selectedId?: string; revealId?: string; locked?: boolean
   readHint: (id: string) => Promise<EquipmentHint>; onSelect?: (id: string) => void
   cardRole?: 'button' | 'group'
   onPin?: (target: EquipmentDetailTarget) => void
@@ -38,10 +38,20 @@ export function EquipmentGrid(props: {
     const count = columns()
     return Array.from({ length: Math.ceil(items.length / count) }, (_, index) => items.slice(index * count, (index + 1) * count))
   })
+  const list = signal<ListRef | undefined>(undefined)
+  let revealed = false
+  effect(() => {
+    const id = props.revealId, view = list()
+    if (revealed || !id || id !== props.selectedId || !view || !width()) return
+    const index = rows().findIndex(tiles => tiles.some(tile => tile.id === id))
+    if (index < 0) return
+    revealed = true
+    view.scrollToIndex({ index, viewPosition: 0.5, animated: false })
+  })
 
   return <View role="group" accessibilityLabel={props.label} style={{ flex: 1, minWidth: 0 }}
     onLayout={({ bounds }) => width.set(bounds.size.width)}>
-    <List each={rows()} keyExtractor={(tiles: EquipmentTile[]) => JSON.stringify(tiles.map(({ id }) => id))}
+    <List each={rows()} ref={view => list.set(view)} keyExtractor={(tiles: EquipmentTile[]) => JSON.stringify(tiles.map(({ id }) => id))}
       estimatedItemSize={tileHeight + gap} style={{ flex: 1 }}>
       {(tiles: () => EquipmentTile[]) => <View style={{ height: tileHeight + gap, flexDirection: 'row', gap }}>
         {tiles().map((tile) => {

@@ -1,4 +1,4 @@
-import { computed, host, List, Scroll, signal, View } from 'nsh'
+import { cleanup, computed, host, List, Scroll, signal, View } from 'nsh'
 import { Action, Caption, Field, row } from './controls'
 import type { EquipmentFavoriteSource, PobImportSource } from '@/types/market'
 import type { Translate } from './editors'
@@ -14,12 +14,12 @@ import { EquipmentArchiveAction, EquipmentArchiveVisibility } from './EquipmentA
 import { EquipmentOpenSourceAction } from './EquipmentOpenSource'
 import { EquipmentOriginalText, EquipmentOriginalTextAction } from './EquipmentOriginalText'
 import { EquipmentSimilarSearchAction } from './EquipmentSimilarSearch'
+import { equipmentFolderPath, type EquipmentFolder, type LocalEquipmentScope } from './equipmentLocation'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import type { EquipmentHint } from './EquipmentTooltip'
 import type { EquipmentTrialTarget } from './equipmentTrial'
 
 interface EquipmentSummary { id: string; name: string; baseType: string; rarity: string; folderId: string | null; archived: boolean }
-interface EquipmentFolder { id: string; name: string; parentId?: string }
 export interface EquipmentLibrary { items: EquipmentSummary[]; folders: EquipmentFolder[] }
 type BuildReference = Pick<PobImportSource, 'kind' | 'buildId' | 'pobItemId'>
   | Pick<EquipmentFavoriteSource, 'kind' | 'buildId' | 'equipmentSetId' | 'itemId' | 'slotName'>
@@ -31,8 +31,37 @@ interface CustomEquipmentSave { status: 'saved' | 'existing' | 'updated' | 'unch
 type DeleteCandidate = { kind: 'folder'; target: EquipmentFolder } | { kind: 'item'; target: EquipmentSummary }
   | { kind: 'source'; target: EquipmentSummary; source: BuildSourceDetail }
 
+export function readLocalEquipmentLibrary(scope: LocalEquipmentScope) {
+  return host.call<EquipmentLibrary>('equipment.' + scope + '.list')
+}
+
+function sourceBuildLabel(t: Translate, { reference, buildName }: BuildSourceDetail) {
+  return t('Source build: ', '来源构筑：', '來源構築：', '출처 빌드: ')
+    + (buildName ?? t('not in this library', '不在当前构筑库', '不在目前構築庫', '이 라이브러리에 없음')) + ' (' + reference.buildId + ')'
+}
+
+function sourceReferenceLabel(t: Translate, reference: BuildReference) {
+  return reference.kind === 'pob-import'
+    ? t('PoB item ID: ', 'PoB 物品 ID：', 'PoB 物品 ID：', 'PoB 아이템 ID: ') + reference.pobItemId
+    : t('Equipment set / item / slot: ', '装备组／物品／槽位：', '裝備組／物品／欄位：', '장비 세트 / 아이템 / 슬롯: ')
+      + reference.equipmentSetId + ' / ' + reference.itemId + (reference.slotName ? ' / ' + reference.slotName : '')
+}
+
+async function readDetail(scope: LocalEquipmentScope, id: string): Promise<EquipmentDetail> {
+  const result = await host.call<EquipmentDetail>('equipment.' + scope + '.read', { id })
+  if (result.summary.id !== id) throw new Error('Equipment detail did not match the item')
+  return result
+}
+
+export async function readLocalEquipmentHint(t: Translate, scope: LocalEquipmentScope, id: string): Promise<EquipmentHint> {
+  const item = await readDetail(scope, id)
+  const sources = scope === 'custom' ? [t('Source: Manual', '来源：手动', '來源：手動', '출처: 수동')]
+    : item.sources.flatMap((source) => [sourceBuildLabel(t, source), sourceReferenceLabel(t, source.reference)])
+  return { rarity: item.summary.rarity, text: item.raw, sources, tags: item.tags, note: item.note }
+}
+
 export function LocalEquipmentPage(props: {
-  t: Translate; locked: boolean; scope: 'custom' | 'build'; session?: ActiveBuildSession | null; revision?: number; buildName?: string
+  t: Translate; locked: boolean; scope: LocalEquipmentScope; initialItemId?: string; session?: ActiveBuildSession | null; revision?: number; buildName?: string
   onOpenBuild?: (id: string) => void; onApplyTrial?: (target: EquipmentTrialTarget) => boolean; onWriting?: (writing: boolean) => void
   onPin: (target: EquipmentDetailTarget) => void; onFindSimilar: (text: string) => void
 }) {
@@ -105,10 +134,26 @@ export function LocalEquipmentPage(props: {
     return previous !== undefined && previous !== (folderId() ?? null)
   }
 
+  let mounted = true
+  cleanup(() => { mounted = false })
   async function load() {
-    try { library.set(await host.call('equipment.' + scope + '.list') as EquipmentLibrary) }
-    catch { error.set(true) }
-    finally { loading.set(false) }
+    const id = props.initialItemId
+    try {
+      const next = await readLocalEquipmentLibrary(scope)
+      if (!mounted) return
+      library.set(next)
+      if (!id) return
+      if (!next.items.some(item => item.id === id)) throw new Error('Equipment is no longer in this library')
+      const selected = await readDetail(scope, id)
+      if (!mounted) return
+      const folderPath = equipmentFolderPath(next.folders, selected.summary.folderId)
+      if (!folderPath) throw new Error('Could not locate the equipment folder')
+      updateSummary(selected.summary)
+      path.set(folderPath)
+      showArchived.set(selected.summary.archived)
+      detail.set(selected)
+    } catch { if (mounted) error.set(true) }
+    finally { if (mounted) loading.set(false) }
   }
   void load()
 
@@ -127,9 +172,11 @@ export function LocalEquipmentPage(props: {
     moveStatus.set(null)
     originalItemId.set(null)
     detail.set(null)
-    try { detail.set(await readDetail(id)) }
-    catch { error.set(true) }
-    finally { loading.set(false) }
+    try {
+      const selected = await readDetail(scope, id)
+      if (mounted) detail.set(selected)
+    } catch { if (mounted) error.set(true) }
+    finally { if (mounted) loading.set(false) }
   }
 
   function navigate(next: EquipmentFolder[]) {
@@ -369,34 +416,9 @@ export function LocalEquipmentPage(props: {
     } catch { deleteError.set(true) }
   }
 
-  function sourceBuildLabel({ reference, buildName }: BuildSourceDetail) {
-    return t('Source build: ', '来源构筑：', '來源構築：', '출처 빌드: ')
-      + (buildName ?? t('not in this library', '不在当前构筑库', '不在目前構築庫', '이 라이브러리에 없음')) + ' (' + reference.buildId + ')'
-  }
-
-  function sourceReferenceLabel(reference: BuildReference) {
-    return reference.kind === 'pob-import'
-      ? t('PoB item ID: ', 'PoB 物品 ID：', 'PoB 物品 ID：', 'PoB 아이템 ID: ') + reference.pobItemId
-      : t('Equipment set / item / slot: ', '装备组／物品／槽位：', '裝備組／物品／欄位：', '장비 세트 / 아이템 / 슬롯: ')
-        + reference.equipmentSetId + ' / ' + reference.itemId + (reference.slotName ? ' / ' + reference.slotName : '')
-  }
-
-  async function readDetail(id: string): Promise<EquipmentDetail> {
-    const result = await host.call('equipment.' + scope + '.read', { id }) as EquipmentDetail
-    if (result.summary.id !== id) throw new Error('Equipment detail did not match the item')
-    return result
-  }
-
-  async function readHint(id: string): Promise<EquipmentHint> {
-    const item = await readDetail(id)
-    const sources = scope === 'custom' ? [t('Source: Manual', '来源：手动', '來源：手動', '출처: 수동')]
-      : item.sources.flatMap((source) => [sourceBuildLabel(source), sourceReferenceLabel(source.reference)])
-    return { rarity: item.summary.rarity, text: item.raw, sources, tags: item.tags, note: item.note }
-  }
-
   function sourceRemovalLabel() {
     const candidate = sourceToRemove()
-    return candidate ? sourceBuildLabel(candidate.source) + ' · ' + sourceReferenceLabel(candidate.source.reference) : ''
+    return candidate ? sourceBuildLabel(t, candidate.source) + ' · ' + sourceReferenceLabel(t, candidate.source.reference) : ''
   }
 
   async function moveHere() {
@@ -563,8 +585,8 @@ export function LocalEquipmentPage(props: {
           </List>
         </If>
         <If when={gridItems().length > 0}>
-          <EquipmentGrid t={t} label={t('Equipment grid', '装备网格', '裝備網格', '장비 그리드')} items={gridItems()} readHint={readHint}
-            selectedId={detail()?.summary.id} locked={browsingLocked()} onSelect={(id) => void open(id)} onPin={props.onPin} />
+          <EquipmentGrid t={t} label={t('Equipment grid', '装备网格', '裝備網格', '장비 그리드')} items={gridItems()} readHint={(id) => readLocalEquipmentHint(t, scope, id)}
+            selectedId={detail()?.summary.id} revealId={props.initialItemId} locked={browsingLocked()} onSelect={(id) => void open(id)} onPin={props.onPin} />
         </If>
       </View>
     </If>
@@ -660,13 +682,13 @@ export function LocalEquipmentPage(props: {
         <Caption value={t('PoB item text', 'PoB 装备原文', 'PoB 裝備原文', 'PoB 장비 원문')} />
         <Caption value={detail()?.raw ?? ''} />
         {(detail()?.sources ?? []).map((source) => <View style={{ gap: 4 }}>
-          <Caption value={sourceBuildLabel(source)} />
-          <Caption value={sourceReferenceLabel(source.reference)} />
+          <Caption value={sourceBuildLabel(t, source)} />
+          <Caption value={sourceReferenceLabel(t, source.reference)} />
           <View style={row}>
             {source.buildName !== null && !!props.onOpenBuild && <EquipmentOpenSourceAction t={t} name={source.buildName}
               locked={browsingLocked()} onOpen={() => props.onOpenBuild?.(source.reference.buildId)} />}
             <If when={canRemoveSource()} else={<Caption value={t('Keep at least one source.', '请至少保留一条来源。', '請至少保留一條來源。', '출처를 하나 이상 유지하세요.')} />}>
-              <Action label={t('Remove source: ', '移除来源：', '移除來源：', '출처 제거: ') + sourceReferenceLabel(source.reference)} disabled={browsingLocked()}
+              <Action label={t('Remove source: ', '移除来源：', '移除來源：', '출처 제거: ') + sourceReferenceLabel(t, source.reference)} disabled={browsingLocked()}
                 onPress={() => {
                   const item = detail()?.summary
                   if (!item || !canRemoveSource() || browsingLocked()) return

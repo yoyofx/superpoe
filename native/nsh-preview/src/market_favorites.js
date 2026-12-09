@@ -1,4 +1,4 @@
-(async (input, request, { selector, reference }, listingSnapshot) => {
+(async (input, request, { selector, reference }, listingSnapshot, { matches: exactItem, uniqueRarity }) => {
   if (location.origin !== input.origin || location.pathname !== input.pagePath) return null
   if (!input.listingId) {
     return Array.from(document.querySelectorAll(selector)).filter(card => card.getClientRects().length > 0)
@@ -17,21 +17,18 @@
     if (!object(item) || !object(listing)) return null
     const price = listing.price
     const scope = input.favoriteScope
+    const rarity = uniqueRarity(item)
+    const sources = [payload, matches[0], item, listing]
+    const sameQuery = value => (value.realm == null || value.realm === 'poe2' || value.realm === input.realm)
+      && (value.queryId == null || value.queryId === input.queryId)
+    if ((scope || rarity === 'uniquefoil') && !sources.every(sameQuery)) return null
     if (scope) {
-      const sameScope = value => (value.realm == null || value.realm === 'poe2' || value.realm === input.realm)
-        && (value.league == null || value.league === scope.league)
-        && (value.queryId == null || value.queryId === input.queryId)
-      if (![payload, matches[0], item, listing].every(sameScope) || item.league !== scope.league
+      if (!sources.every(value => value.league == null || value.league === scope.league) || item.league !== scope.league
         || !Number.isFinite(price?.amount) || price.amount < 0 || typeof price.currency !== 'string'
         || !/^[A-Za-z0-9_-]{1,32}$/.test(price.currency)) return null
-      if (scope.exactItem) {
-        const rarity = ['Normal', 'Magic', 'Rare', 'Unique'][item.frameType]
-          ?? (item.frameType == null ? item.rarity : null)
-        if ((item.baseType || item.typeLine) !== scope.exactItem.base
-          || rarity?.toLowerCase?.() !== scope.exactItem.rarity) return null
-      }
+      if (scope.exactItem && !exactItem(item, scope.exactItem)) return null
     }
-    return listingSnapshot(matches[0])
+    return listingSnapshot(matches[0], { uniqueRarity: rarity })
   } catch {
     return null
   }

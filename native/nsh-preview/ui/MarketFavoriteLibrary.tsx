@@ -12,11 +12,11 @@ import { EquipmentArchiveAction, EquipmentArchiveVisibility } from './EquipmentA
 import { EquipmentOpenSourceAction } from './EquipmentOpenSource'
 import { EquipmentOriginalText, EquipmentOriginalTextAction } from './EquipmentOriginalText'
 import { EquipmentSimilarSearchAction, type EquipmentSimilarDraft } from './EquipmentSimilarSearch'
+import { equipmentFolderPath, type EquipmentFolder as Folder } from './equipmentLocation'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import type { EquipmentHint } from './EquipmentTooltip'
 
-interface Folder { id: string; name: string; parentId?: string }
-interface Favorite { listingId: string; name: string; baseType: string; normalized: boolean; archived: boolean; canOpenSource: boolean; tags: string[]; folderId: string | null; price: { amount: number; currency: string } | null }
+interface Favorite { listingId: string; name: string; baseType: string; normalized: boolean; foil: boolean; archived: boolean; canOpenSource: boolean; tags: string[]; folderId: string | null; price: { amount: number; currency: string } | null }
 export interface FavoriteDetail {
   realm: MarketRealm; listingId: string; league: string; rarity: string; itemLevel: number | null; quality: number | null
   raw: string | null; implicitMods: string[]; explicitMods: string[]; tags: string[]; note: string; price: Favorite['price']
@@ -27,8 +27,51 @@ type DeleteTarget = { kind: 'favorite'; item: Favorite } | { kind: 'folder'; fol
 export interface MarketFavorites { realm: MarketRealm; folders: Folder[]; items: Favorite[] }
 export interface MarketFavoriteSourceTarget { realm: MarketRealm; listingId: string }
 
+export async function readMarketFavorites(realm: MarketRealm): Promise<MarketFavorites> {
+  const result = await host.call<MarketFavorites>('equipment.market.list', { realm })
+  if (result.realm !== realm) throw new Error('Wrong marketplace realm')
+  return result
+}
+
+async function readMarketFavoriteDetail(realm: MarketRealm, listingId: string): Promise<FavoriteDetail> {
+  const item = await host.call<FavoriteDetail>('equipment.market.read', { realm, listingId })
+  if (item.realm !== realm || item.listingId !== listingId) throw new Error('Favorite detail did not match the item')
+  return item
+}
+
+export function favoritePrice({ price }: Pick<Favorite, 'price'>) {
+  return price ? price.amount + ' ' + price.currency : undefined
+}
+
+export async function readMarketFavoriteHint(t: Translate, realm: MarketRealm, listingId: string): Promise<EquipmentHint> {
+  const item = await readMarketFavoriteDetail(realm, listingId)
+  const sources = [
+    item.realm === 'cn' ? t('Source: China marketplace', '来源：国服集市', '來源：國服市集', '출처: 중국 거래소')
+      : t('Source: Global marketplace', '来源：国际服集市', '來源：國際服市集', '출처: 글로벌 거래소'),
+    t('League: ', '赛季：', '賽季：', '리그: ') + item.league,
+    t('Listing: ', '挂单：', '刊登：', '매물: ') + listingId,
+  ]
+  const price = favoritePrice(item)
+  if (price) sources.push(t('Saved price: ', '已保存价格：', '已儲存價格：', '저장된 가격: ') + price)
+  const snapshot = [
+    ...(item.itemLevel !== null ? [t('Item level: ', '物品等级：', '物品等級：', '아이템 레벨: ') + item.itemLevel] : []),
+    ...(item.quality !== null ? [t('Quality: ', '品质：', '品質：', '퀄리티: ') + item.quality + '%'] : []),
+    ...(item.implicitMods.length ? [t('Implicit modifiers', '固定词缀', '固定詞綴', '고정 속성'), ...item.implicitMods] : []),
+    ...(item.explicitMods.length ? [t('Explicit modifiers', '显性词缀', '顯性詞綴', '명시 속성'), ...item.explicitMods] : []),
+  ].join('\n')
+  return { rarity: item.rarity, text: item.raw ?? snapshot, sources, tags: item.tags, note: item.note,
+    ...(item.raw === null ? { snapshot: {
+      itemLevel: item.itemLevel?.toString(), quality: item.quality === null ? undefined : item.quality + '%',
+      modifiers: [
+        ...item.implicitMods.map((text) => ({ text, tags: [], group: 'implicit' as const })),
+        ...item.explicitMods.map((text) => ({ text, tags: [], group: 'explicit' as const })),
+      ],
+    } } : {}),
+  }
+}
+
 export function MarketFavoriteLibrary(props: {
-  t: Translate; library: MarketFavorites; locked: boolean; workbench?: boolean
+  t: Translate; library: MarketFavorites; locked: boolean; workbench?: boolean; initialListingId?: string
   priceUnavailable?: boolean; onPriceCheck?: (id: string) => void
   onFavoriteDeleted?: (realm: MarketRealm, id: string) => void
   onOpenSource?: (target: MarketFavoriteSourceTarget) => void
@@ -37,9 +80,11 @@ export function MarketFavoriteLibrary(props: {
   onWriting?: (writing: boolean) => void
 }) {
   const { t, library } = props
+  const initialFavorite = library.items.find(item => item.listingId === props.initialListingId)
+  const initialPath = initialFavorite && equipmentFolderPath(library.folders, initialFavorite.folderId)
   const folders = signal(library.folders)
   const items = signal(library.items)
-  const path = signal<Folder[]>([])
+  const path = signal<Folder[]>(initialPath ?? [])
   const move = signal<MoveDraft | null>(null)
   const movingFolder = () => move()?.kind === 'folder'
   const movingFavorite = () => {
@@ -62,7 +107,7 @@ export function MarketFavoriteLibrary(props: {
   }
   const ordering = signal(false)
   const orderLoadFailed = signal(false)
-  const showArchived = signal(false)
+  const showArchived = signal(!!initialPath && initialFavorite?.archived === true)
   const archiveFailed = signal(false)
   const renaming = () => draft()?.mode === 'rename'
   const saving = signal(false)
@@ -88,7 +133,7 @@ export function MarketFavoriteLibrary(props: {
     return text ? visibleFolderItems().filter(({ name, baseType }) =>
       name.toLocaleLowerCase().includes(text) || baseType.toLocaleLowerCase().includes(text)) : visibleFolderItems()
   })
-  const selectedId = signal<string | null>(null)
+  const selectedId = signal<string | null>(initialPath ? initialFavorite?.listingId ?? null : null)
   const originalItemId = signal<string | null>(null)
   const selected = computed(() => matchingFavorites().find(({ listingId }) => listingId === selectedId()))
   const showingOriginal = () => originalItemId() !== null && originalItemId() === selected()?.listingId
@@ -115,24 +160,22 @@ export function MarketFavoriteLibrary(props: {
     clearHiddenSelection()
   }
   const favoriteName = (item: Favorite) => item.name || item.baseType
-  const favoriteStatus = (item: Favorite) => item.normalized
-    ? t('PoB item', 'PoB 装备', 'PoB 裝備', 'PoB 장비')
-    : t('Awaiting PoB conversion', '待 PoB 转换', '待 PoB 轉換', 'PoB 변환 대기')
-  const favoritePrice = ({ price }: Pick<Favorite, 'price'>) => price ? price.amount + ' ' + price.currency : undefined
+  const foilLabel = t('Foil Unique', '闪光传奇', '閃金傳奇', '포일 고유')
+  const favoriteStatus = (item: Favorite) => {
+    const status = item.normalized ? t('PoB item', 'PoB 装备', 'PoB 裝備', 'PoB 장비')
+      : t('Awaiting PoB conversion', '待 PoB 转换', '待 PoB 轉換', 'PoB 변환 대기')
+    return item.foil ? `${foilLabel} · ${status}` : status
+  }
   const gridItems = computed(() => matchingFavorites().map((item) => {
     const name = favoriteName(item) + (item.archived ? t(' (archived)', '（已归档）', '（已歸檔）', ' (보관됨)') : '')
     return {
       id: item.listingId, name, baseType: item.baseType, archived: item.archived,
-      label: t('Favorite card: ', '收藏卡片：', '收藏卡片：', '즐겨찾기 카드: ') + name, status: favoriteStatus(item), price: favoritePrice(item),
+      label: t('Favorite card: ', '收藏卡片：', '收藏卡片：', '즐겨찾기 카드: ') + name + (item.foil ? ` · ${foilLabel}` : ''),
+      status: favoriteStatus(item), price: favoritePrice(item),
     }
   }))
 
-  async function readDetail(listingId: string): Promise<FavoriteDetail> {
-    const realm = library.realm
-    const item = await host.call('equipment.market.read', { realm, listingId }) as FavoriteDetail
-    if (item.realm !== realm || item.listingId !== listingId) throw new Error('Favorite detail did not match the item')
-    return item
-  }
+  const readDetail = (listingId: string) => readMarketFavoriteDetail(library.realm, listingId)
 
   async function findSimilar() {
     const item = selected()
@@ -149,32 +192,6 @@ export function MarketFavoriteLibrary(props: {
     }
   }
 
-  async function readHint(listingId: string): Promise<EquipmentHint> {
-    const item = await readDetail(listingId)
-    const sources = [
-      item.realm === 'cn' ? t('Source: China marketplace', '来源：国服集市', '來源：國服市集', '출처: 중국 거래소')
-        : t('Source: Global marketplace', '来源：国际服集市', '來源：國際服市集', '출처: 글로벌 거래소'),
-      t('League: ', '赛季：', '賽季：', '리그: ') + item.league,
-      t('Listing: ', '挂单：', '刊登：', '매물: ') + listingId,
-    ]
-    const price = favoritePrice(item)
-    if (price) sources.push(t('Saved price: ', '已保存价格：', '已儲存價格：', '저장된 가격: ') + price)
-    const snapshot = [
-      ...(item.itemLevel !== null ? [t('Item level: ', '物品等级：', '物品等級：', '아이템 레벨: ') + item.itemLevel] : []),
-      ...(item.quality !== null ? [t('Quality: ', '品质：', '品質：', '퀄리티: ') + item.quality + '%'] : []),
-      ...(item.implicitMods.length ? [t('Implicit modifiers', '固定词缀', '固定詞綴', '고정 속성'), ...item.implicitMods] : []),
-      ...(item.explicitMods.length ? [t('Explicit modifiers', '显性词缀', '顯性詞綴', '명시 속성'), ...item.explicitMods] : []),
-    ].join('\n')
-    return { rarity: item.rarity, text: item.raw ?? snapshot, sources, tags: item.tags, note: item.note,
-      ...(item.raw === null ? { snapshot: {
-        itemLevel: item.itemLevel?.toString(), quality: item.quality === null ? undefined : item.quality + '%',
-        modifiers: [
-          ...item.implicitMods.map((text) => ({ text, tags: [], group: 'implicit' as const })),
-          ...item.explicitMods.map((text) => ({ text, tags: [], group: 'explicit' as const })),
-        ],
-      } } : {}),
-    }
-  }
   const editTagsLabel = t('Edit favorite tags', '编辑收藏标签', '編輯收藏標籤', '즐겨찾기 태그 편집')
   const editNoteLabel = t('Edit favorite note', '编辑收藏备注', '編輯收藏備註', '즐겨찾기 메모 편집')
   const archiveLabel = (item: Favorite) => item.archived
@@ -285,6 +302,7 @@ export function MarketFavoriteLibrary(props: {
     const pending = draft()
     if (!pending || !canSaveFolder()) return
     saving.set(true)
+    props.onWriting?.(true)
     saveFailed.set(false)
     try {
       const input = { realm: library.realm, id: pending.id, name: pending.name.trim() }
@@ -299,7 +317,10 @@ export function MarketFavoriteLibrary(props: {
         if (!folders().some(({ id }) => id === folder.id)) folders.set([...folders(), folder])
       }
       draft.set(null)
-    } catch { saveFailed.set(true) } finally { saving.set(false) }
+    } catch { saveFailed.set(true) } finally {
+      saving.set(false)
+      props.onWriting?.(false)
+    }
   }
 
   async function moveHere() {
@@ -385,6 +406,7 @@ export function MarketFavoriteLibrary(props: {
   async function saveFolderOrder(beforeIds: string[], orderedIds: string[]): Promise<boolean> {
     if (!ordering() || props.locked || saving()) return false
     saving.set(true)
+    props.onWriting?.(true)
     try {
       const updated = await host.call('equipment.market.reorderFolders', {
         realm: library.realm, target: { realm: library.realm, folderId: here() }, beforeIds, orderedIds,
@@ -392,10 +414,16 @@ export function MarketFavoriteLibrary(props: {
       folders.set(updated)
       ordering.set(false)
       return true
-    } catch { return false } finally { saving.set(false) }
+    } catch { return false } finally {
+      saving.set(false)
+      props.onWriting?.(false)
+    }
   }
 
   return <View style={props.workbench ? { gap: 6, flex: 1, minHeight: 0 } : { gap: 6 }}>
+    <If when={props.initialListingId && !initialPath}>
+      <Caption value={t('Could not locate this favorite in its source folder.', '无法在来源目录定位该收藏。', '無法在來源目錄定位該收藏。', '출처 폴더에서 이 즐겨찾기를 찾을 수 없습니다.')} />
+    </If>
     <View style={row}>
       <If when={visiblePath().length > 0}>
         <Action label={t('Market favorites root', '集市收藏根目录', '市集收藏根目錄', '거래소 즐겨찾기 루트')}
@@ -405,10 +433,8 @@ export function MarketFavoriteLibrary(props: {
         <Caption value={visiblePath().map(({ name }) => name).join(' / ')} />
       </If>
       <If when={!draft() && !move() && !deleting() && !ordering()}>
-        <If when={!props.workbench}>
-          <Action label={t('New favorite folder', '新建收藏目录', '新增收藏目錄', '새 즐겨찾기 폴더')}
-            disabled={browsingLocked()} onPress={() => { saveFailed.set(false); draft.set({ mode: 'create', id: crypto.randomUUID(), name: '' }) }} />
-        </If>
+        <Action label={t('New favorite folder', '新建收藏目录', '新增收藏目錄', '새 즐겨찾기 폴더')}
+          disabled={browsingLocked()} onPress={() => { saveFailed.set(false); draft.set({ mode: 'create', id: crypto.randomUUID(), name: '' }) }} />
         <If when={props.workbench}>
           <EquipmentArchiveVisibility t={t} shown={showArchived()} locked={browsingLocked()} onToggle={toggleArchivedVisibility} />
         </If>
@@ -417,12 +443,12 @@ export function MarketFavoriteLibrary(props: {
             : t('Show archived favorites', '显示归档收藏', '顯示歸檔收藏', '보관된 즐겨찾기 표시')}
             disabled={browsingLocked()} selected={showArchived()} onPress={toggleArchivedVisibility} />
         </If>
-        <If when={!props.workbench && children().length > 1}>
+        <If when={children().length > 1}>
           <Action label={t('Reorder folders…', '调整目录顺序…', '調整目錄順序…', '폴더 순서 바꾸기…')}
             disabled={browsingLocked()} onPress={() => void startFolderOrder()} />
           <If when={orderLoadFailed()}><Caption value={t('Could not load the folder order.', '无法读取目录顺序。', '無法讀取目錄順序。', '폴더 순서를 읽을 수 없습니다.')} /></If>
         </If>
-        <If when={!props.workbench && here() !== null}>
+        <If when={here() !== null}>
           <Action label={t('Rename favorite folder', '重命名收藏目录', '重新命名收藏目錄', '즐겨찾기 폴더 이름 바꾸기')}
             disabled={browsingLocked()} onPress={() => {
               const folder = path().at(-1)
@@ -499,7 +525,7 @@ export function MarketFavoriteLibrary(props: {
       <EquipmentDeleteConfirmation t={t} scope={library.realm} name={favoriteName(favoriteToDelete()!)}
         locked={props.locked || saving()} failed={saveFailed()} onConfirm={() => void confirmDelete()} onCancel={cancelDeletion} />
     </If>
-    <If when={!props.workbench && deleting()}>
+    <If when={deleting() && (!props.workbench || deleting()?.kind === 'folder')}>
       <Caption value={(favoriteToDelete() ? t('Delete favorite: ', '删除收藏：', '刪除收藏：', '즐겨찾기 삭제: ')
         : t('Delete favorite folder: ', '删除收藏目录：', '刪除收藏目錄：', '즐겨찾기 폴더 삭제: ')) + deleteName()} />
       <Caption value={favoriteToDelete()
@@ -523,7 +549,7 @@ export function MarketFavoriteLibrary(props: {
         locked={props.locked || saving()} onConfirm={() => void moveHere()} onCancel={cancelMove} />
       <If when={saveFailed()}><Caption value={t('Could not move equipment to this folder.', '无法将装备移到此目录。', '無法將裝備移到此目錄。', '이 폴더로 장비를 이동할 수 없습니다.')} /></If>
     </If>
-    <If when={!props.workbench && move()}>
+    <If when={move() && (!props.workbench || movingFolder())}>
       <View style={row}>
         <Caption value={t('Choose a destination in this realm.', '选择本区服的目标目录。', '選擇本區服的目標目錄。', '현재 서버에서 대상 폴더를 선택하세요.')} />
         <Action label={movingFolder() ? t('Move folder here', '将目录移到此处', '將目錄移到這裡', '폴더를 여기로 이동')
@@ -575,7 +601,8 @@ export function MarketFavoriteLibrary(props: {
       <If when={props.workbench && gridItems().length > 0}>
         <View style={{ height: 170 }}>
           <EquipmentGrid t={t} label={t('Market favorites grid', '集市收藏网格', '市集收藏網格', '거래소 즐겨찾기 그리드')}
-            items={gridItems()} cardRole="group" selectedId={selected()?.listingId} locked={browsingLocked()} readHint={readHint} onPin={props.onPin}
+            items={gridItems()} cardRole="group" selectedId={selected()?.listingId} revealId={props.initialListingId} locked={browsingLocked()}
+            readHint={(id) => readMarketFavoriteHint(t, library.realm, id)} onPin={props.onPin}
             onSelect={(id) => {
               if (browsingLocked()) return
               favoriteMoved.set(false)

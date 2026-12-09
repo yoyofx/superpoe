@@ -70,6 +70,8 @@ mod price_check;
 mod price_clipboard;
 #[cfg(all(windows, feature = "market"))]
 mod price_hotkey;
+#[cfg(feature = "market")]
+mod price_hotkey_settings;
 mod reference_sites;
 mod report_image;
 mod sidecar;
@@ -338,6 +340,10 @@ fn build_host(
         bind(&host, "equipment.market.read", move |args| {
             detail_reader.favorite_detail(&args)
         });
+        let search_reader = equipment.clone();
+        bind(&host, "equipment.searchFields", move |args| {
+            search_reader.search_fields(&args).map(Value::Array)
+        });
         let mover = equipment.clone();
         bind(&host, "equipment.market.moveFavorite", move |args| {
             mover.move_favorite(&args)
@@ -364,7 +370,7 @@ fn build_host(
         });
     }
     #[cfg(feature = "market")]
-    market_search::bind_search_folders(&host, searches.clone());
+    market_search::bind_search_library(&host, searches.clone());
     backup::bind_backup(
         &host,
         profile.clone(),
@@ -386,6 +392,7 @@ fn build_host(
         story_location,
     );
     preferences::bind_preferences(&host, profile.clone());
+    preferences::bind_ui_scale(&host, &profile.root);
     preferences::bind_update_interval(&host, &profile.root);
     #[cfg(target_os = "macos")]
     let currency_fixture = None;
@@ -571,6 +578,8 @@ fn build_host(
         "backup.export",
         "settings.read",
         "settings.change",
+        "settings.readUiScale",
+        "settings.saveUiScale",
         "currencyMarket.read",
         "previewUpdate.readInterval",
         "previewUpdate.saveInterval",
@@ -633,6 +642,7 @@ fn build_host(
         story_guide::SIDE_NODE_COPY_COMMAND.into(),
         story_guide::SIDE_NODE_DELETE_COMMAND.into(),
         story_guide::MAIN_NODE_DELETE_COMMAND.into(),
+        story_guide::CHAPTER_ID_COMMAND.into(),
         story_guide::CHAPTER_ADD_COMMAND.into(),
         story_guide::CHAPTER_DELETE_COMMAND.into(),
     ]);
@@ -661,14 +671,16 @@ fn build_host(
         "market.searches.moveFolder".into(),
         "market.searches.reorderFolders".into(),
         "market.searches.reorderCards".into(),
-        "market.searches.moveFolder".into(),
         "market.searches.move".into(),
+        "market.searches.edit".into(),
+        "market.searches.delete".into(),
         "equipment.market.createFolder".into(),
         "equipment.market.renameFolder".into(),
         "equipment.market.deleteFolder".into(),
         "equipment.market.moveFolder".into(),
         "equipment.market.list".into(),
         "equipment.market.read".into(),
+        "equipment.searchFields".into(),
         "equipment.market.listFolders".into(),
         "equipment.market.reorderFolders".into(),
         "equipment.market.moveFavorite".into(),
@@ -779,10 +791,7 @@ fn build_host(
         })
     });
     #[cfg(all(target_os = "macos", feature = "market"))]
-    {
-        market_macos::bind_read_clipboard(&host);
-        capabilities.host.push("price.gameHotkeyStatus".into());
-    }
+    market_macos::bind_read_clipboard(&host);
     #[cfg(feature = "market")]
     {
         capabilities.host.extend([
@@ -1044,24 +1053,41 @@ fn main() -> std::process::ExitCode {
         let preserve_clipboard =
             enabled && std::env::args().any(|arg| arg == "--preserve-price-clipboard");
         let allow_replacement = preserve_clipboard.then(|| Arc::new(AtomicBool::new(false)));
+        let hotkey_settings = price_hotkey_settings::Settings::open(&data);
         #[cfg(windows)]
-        let worker = enabled
-            .then(|| price_hotkey::PriceHotkey::start(host.clone(), allow_replacement.clone()))
-            .flatten();
+        let result = enabled
+            .then(|| {
+                price_hotkey::PriceHotkey::start(
+                    host.clone(),
+                    allow_replacement.clone(),
+                    hotkey_settings.clone(),
+                )
+                .ok_or("hotkey-unavailable")
+            })
+            .transpose();
         #[cfg(target_os = "macos")]
-        let worker = {
-            let result = enabled
-                .then(|| market_macos::PriceHotkey::start(host.clone(), allow_replacement.clone()))
-                .transpose();
-            let status = match &result {
-                Ok(Some(_)) => "available",
-                Ok(None) => "disabled",
-                Err(state) => *state,
-            };
-            host.handle("price.gameHotkeyStatus", move |call| {
-                call.resolve(json!(status))
-            });
-            result.ok().flatten()
+        let result = enabled
+            .then(|| {
+                market_macos::PriceHotkey::start(
+                    host.clone(),
+                    allow_replacement.clone(),
+                    hotkey_settings.clone(),
+                )
+            })
+            .transpose();
+        capabilities.host.push(price_hotkey_settings::READ.into());
+        let worker = match result {
+            Ok(Some(worker)) => {
+                capabilities.host.push(price_hotkey_settings::SAVE.into());
+                Some(worker)
+            }
+            result => {
+                let status = result.err().unwrap_or("disabled");
+                host.handle(price_hotkey_settings::READ, move |call| {
+                    call.resolve(hotkey_settings.snapshot(status));
+                });
+                None
+            }
         };
         if let Some(allow_replacement) = allow_replacement.filter(|_| worker.is_some()) {
             bind(&host, "price.allowNextClipboardReplacement", move |_| {

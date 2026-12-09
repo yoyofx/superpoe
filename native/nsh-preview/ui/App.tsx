@@ -1,11 +1,13 @@
 import { LocalEquipmentPage } from './LocalEquipmentPage'
 import { createEquipmentDetailWindow } from './EquipmentDetailWindow'
+import { EquipmentOverview } from './EquipmentOverview'
+import type { EquipmentLocation } from './equipmentLocation'
 import { applyEquipmentTrial, type EquipmentTrialTarget } from './equipmentTrial'
 import { currentTradeQuote, tradeEvidence, type TradeEvidence } from './agentTrade'
 import type { Poe2dbImportResponse } from '@/engine/poe2dbImport'
 import type { PoeNinjaImportResponse } from '@/engine/poeNinjaImport'
 import { cleanup, Clipboard, computed, effect, host, List, mount, signal, Text, View, type ViewRef } from 'nsh'
-import { Dialog } from 'nsh/base'
+import { Slider } from 'nsh/base'
 import { Application, currentWindow } from 'nsh/desktop'
 import { onMacBuildOpen } from './macosBuildOpen'
 import type { PobBuildChange, PobBuildCommand } from '@/engine/pobBuildObject'
@@ -15,15 +17,18 @@ import type { SuperPoeBuildRecord } from '@/engine/superPoeBuildFile'
 import { sanitizeSuperPoeBuildFileName } from '@/engine/superPoeBuildFile'
 import { buildBackupFileName } from '@/engine/superPoeBackup'
 import { uiText } from '@/i18n/uiLocale'
+import { DEFAULT_UI_SCALE_PERCENT, MAX_UI_SCALE_PERCENT, MIN_UI_SCALE_PERCENT, normalizeUiScalePercent, UI_SCALE_STEP_PERCENT } from '@/engine/appSettings'
 import type { Language } from '@/i18n/translationLoader'
 import type { CalcResult, CalculationConfigOption } from '@/types/calc'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, EditField, Field, row } from './controls'
+import { InterfaceDialog as Dialog, InterfaceViewport, interfaceScalePercent } from './interfaceScale'
 import { AgentPanel } from './AgentPanel'
 import type { AgentFindBetterDraft, AgentPriceDraft, AgentSlotTradeContext } from './AgentSlotTradeDraft'
 import { createAgentConversation } from './AgentQuestions'
 import { closeAgentQuickWindow, openAgentQuickWindow } from './AgentQuickWindow'
 import { AgentShortcutSettingsRow, createAgentShortcut } from './AgentShortcut'
+import { PriceHotkeySettingsRow, createPriceHotkey } from './PriceHotkey'
 import { DamageReport } from './DamageReport'
 import { CurrencyPage } from './CurrencyPage'
 import { LiveFilterPage } from './LiveFilterPage'
@@ -59,7 +64,7 @@ interface PreviewUpdateStatus {
   channels?: UpdateChannel[]
 }
 const languages = { 'zh-rCN': '简体中文', en: 'English', 'zh-rTW': '繁體中文', 'ko-KR': '한국어' } as const
-type PriceClipboardEvent = { state: string; text?: string; localized?: boolean; clipboard?: 'restored' | 'owner-unknown' | 'kept' }
+type PriceClipboardEvent = { state: string; text?: string; localized?: boolean; clipboard?: 'restored' | 'owner-unknown' | 'kept'; accelerator?: string }
 
 function App() {
   const win = currentWindow()
@@ -76,6 +81,7 @@ function App() {
   const settings = signal<PreviewSettings>({ language: 'zh-rCN', defaultRealm: 'global', confirmUnsavedExit: true })
   const language = () => settings().language
   const settingsOpen = signal(false)
+  const savingUiScale = signal(false)
   const agentOpen = signal(false)
   const agentQuestionsOpen = signal(false)
   const quickQuestionOpen = signal(false)
@@ -122,7 +128,10 @@ function App() {
   const wegameUrl = signal('')
   const page = signal<Page>('equipment')
   const workspace = signal<'build' | 'market' | 'reference' | 'currency' | 'liveFilter' | 'equipmentLibrary' | 'story'>('build')
-  const equipmentSource = signal<'build' | 'market' | 'custom'>('build')
+  const equipmentSource = signal<EquipmentLocation['source'] | 'all'>('all')
+  const equipmentLocation = signal<EquipmentLocation | null>(null)
+  const equipmentRealmOverride = signal<MarketRealm | null>(null)
+  const equipmentRealm = () => equipmentRealmOverride() ?? settings().defaultRealm
   const marketLiveRunning = signal(false)
   const marketRealm = signal<MarketRealm>('global')
   const marketFavoriteSource = signal<MarketFavoriteSourceTarget | null>(null)
@@ -171,6 +180,10 @@ function App() {
   const savedRevision = signal<number | null>(null)
   const busy = signal(false)
   const message = signal('')
+  const priceHotkey = __SUPERPOE_NSH_MARKET__ ? createPriceHotkey(state => {
+    if (!message()) reportClipboardFailure(state)
+  }) : undefined
+  const priceHotkeyName = () => priceHotkey?.accelerator() ?? 'Ctrl+D'
   const pending = signal<{ run: () => void } | null>(null)
   const pendingDelete = signal<OpenBuild | null>(null)
   let cancelPendingButton: ViewRef | undefined
@@ -324,6 +337,7 @@ function App() {
   }
 
   cleanup(win.on('closePress', () => {
+    if (savingUiScale()) return
     newBuildOpen.set(false)
     versionPickerOpen.set(false)
     if (!busy()) pendingDelete.set(null)
@@ -365,18 +379,19 @@ function App() {
       await host.call('price.allowNextClipboardReplacement')
       clipboardReplacementAvailable.set(false)
       clipboardFallback.set(false)
-      message.set(t('Ready. Return to PoE2 and press Ctrl+D once. The game may replace the current clipboard.', '已允许一次。回到游戏悬停装备并按 Ctrl+D；游戏可能覆盖当前剪贴板。', '已允許一次。回到遊戲懸停裝備並按 Ctrl+D；遊戲可能覆蓋目前剪貼簿。', '한 번 허용했습니다. 게임에서 장비에 마우스를 올리고 Ctrl+D를 누르세요. 현재 클립보드가 교체될 수 있습니다.'))
+      const key = priceHotkeyName()
+      message.set(t(`Ready. Return to PoE2 and press ${key} once. The game may replace the current clipboard.`, `已允许一次。回到游戏悬停装备并按 ${key}；游戏可能覆盖当前剪贴板。`, `已允許一次。回到遊戲懸停裝備並按 ${key}；遊戲可能覆蓋目前剪貼簿。`, `한 번 허용했습니다. 게임에서 장비에 마우스를 올리고 ${key}를 누르세요. 현재 클립보드가 교체될 수 있습니다.`))
     })
   }
 
-  function reportClipboardFailure(state: string) {
+  function reportClipboardFailure(state: string, key = priceHotkeyName()) {
     clipboardFallback.set(['clipboard-owner-unknown', 'clipboard-changed', 'clipboard-unsaved', 'hotkey-permission'].includes(state)
       || (!__SUPERPOE_NSH_WINDOWS__ && state === 'hotkey-unavailable'))
     const text: Record<string, string> = {
       'clipboard-unsaved': __SUPERPOE_NSH_WINDOWS__
-        ? t('The current clipboard could not be backed up. To try Ctrl+D again, allow one replacement below.', '无法备份当前剪贴板，未发送复制键。可在下方允许覆盖一次，再试 Ctrl+D。', '無法備份目前剪貼簿，未傳送複製鍵。可在下方允許覆蓋一次，再試 Ctrl+D。', '현재 클립보드를 백업하지 못해 복사 입력을 보내지 않았습니다. 아래에서 교체를 한 번 허용한 뒤 Ctrl+D를 다시 누르세요.')
-        : t('macOS cannot identify the clipboard writer for a safe restore. No copy key was sent. Allow one replacement to use Ctrl+D.', 'macOS 无法核验剪贴板写入方以安全恢复，未发送复制键。允许覆盖一次后可再按 Ctrl+D。', 'macOS 無法核驗剪貼簿寫入方以安全還原，未傳送複製鍵。允許覆蓋一次後可再按 Ctrl+D。', 'macOS에서는 안전한 복원을 위해 클립보드 작성자를 확인할 수 없어 복사 키를 보내지 않았습니다. 한 번 교체를 허용한 뒤 Ctrl+D를 누르세요.'),
-      'clipboard-busy': t('The clipboard is busy. Try Ctrl+D again.', '剪贴板正忙，请重按 Ctrl+D。', '剪貼簿忙碌，請重按 Ctrl+D。', '클립보드가 사용 중입니다. Ctrl+D를 다시 누르세요.'),
+        ? t(`The current clipboard could not be backed up. To try ${key} again, allow one replacement below.`, `无法备份当前剪贴板，未发送复制键。可在下方允许覆盖一次，再试 ${key}。`, `無法備份目前剪貼簿，未傳送複製鍵。可在下方允許覆蓋一次，再試 ${key}。`, `현재 클립보드를 백업하지 못해 복사 입력을 보내지 않았습니다. 아래에서 교체를 한 번 허용한 뒤 ${key}를 다시 누르세요.`)
+        : t(`macOS cannot identify the clipboard writer for a safe restore. No copy key was sent. Allow one replacement to use ${key}.`, `macOS 无法核验剪贴板写入方以安全恢复，未发送复制键。允许覆盖一次后可再按 ${key}。`, `macOS 無法核驗剪貼簿寫入方以安全還原，未傳送複製鍵。允許覆蓋一次後可再按 ${key}。`, `macOS에서는 안전한 복원을 위해 클립보드 작성자를 확인할 수 없어 복사 키를 보내지 않았습니다. 한 번 교체를 허용한 뒤 ${key}를 누르세요.`),
+      'clipboard-busy': t(`The clipboard is busy. Try ${key} again.`, `剪贴板正忙，请重按 ${key}。`, `剪貼簿忙碌，請重按 ${key}。`, `클립보드가 사용 중입니다. ${key}를 다시 누르세요.`),
       'clipboard-unstable-before-copy': t('The clipboard kept changing before the copy. No input was sent.', '复制前剪贴板持续变化，未发送复制键。', '複製前剪貼簿持續變動，未傳送複製鍵。', '복사 전에 클립보드가 계속 변경되어 복사 입력을 보내지 않았습니다.'),
       'clipboard-owner-unknown': t('Windows did not identify the clipboard writer after Ctrl+C. The new contents were kept.', '发送复制键后，Windows 未能提供剪贴板写入方，已保留新内容。', '傳送複製鍵後，Windows 未能提供剪貼簿寫入方，已保留新內容。', 'Ctrl+C 전송 후 Windows가 클립보드 작성자를 식별하지 못해 새 내용이 유지되었습니다.'),
       'clipboard-changed': __SUPERPOE_NSH_WINDOWS__
@@ -385,25 +400,21 @@ function App() {
       'clipboard-restore-failed': t('Windows could not fully restore the clipboard.', 'Windows 未能完整恢复剪贴板。', 'Windows 未能完整還原剪貼簿。', 'Windows가 클립보드를 완전히 복원하지 못했습니다.'),
       'copy-not-sent': t('Could not send the copy key to the foreground PoE2 window.', '未能向前台 PoE2 窗口发送复制键。', '未能向前景 PoE2 視窗傳送複製鍵。', '앞에 있는 PoE2 창에 복사 키를 보내지 못했습니다.'),
       'no-equipment-text': t('No supported equipment text was copied.', '没有复制到受支持的装备文本。', '沒有複製到受支援的裝備文字。', '지원되는 장비 텍스트가 복사되지 않았습니다.'),
-      'hotkey-in-use': t('Ctrl+D is already in use.', 'Ctrl+D 已被占用。', 'Ctrl+D 已被占用。', 'Ctrl+D가 이미 사용 중입니다.'),
+      'hotkey-in-use': t(`${key} is already in use.`, `${key} 已被占用。`, `${key} 已被占用。`, `${key}가 이미 사용 중입니다.`),
       'hotkey-unavailable': t('The game price-check hotkey is unavailable.', '游戏内查价热键不可用。', '遊戲內查價熱鍵無法使用。', '게임에서 가격 확인 단축키를 사용할 수 없습니다.'),
-      'hotkey-permission': t('Grant Input Monitoring and Accessibility in macOS Privacy & Security, then reopen the preview to use Ctrl+D.', '在 macOS「隐私与安全性」中授予输入监控和辅助功能权限，再重开预览使用 Ctrl+D。', '在 macOS「隱私權與安全性」中授予輸入監控和輔助使用權限，再重開預覽使用 Ctrl+D。', 'macOS 개인정보 보호 및 보안에서 입력 모니터링과 손쉬운 사용을 허용한 다음 미리보기를 다시 열어 Ctrl+D를 사용하세요.'),
+      'hotkey-permission': t(`Grant Input Monitoring and Accessibility in macOS Privacy & Security, then reopen the preview to use ${key}.`, `在 macOS「隐私与安全性」中授予输入监控和辅助功能权限，再重开预览使用 ${key}。`, `在 macOS「隱私權與安全性」中授予輸入監控和輔助使用權限，再重開預覽使用 ${key}。`, `macOS 개인정보 보호 및 보안에서 입력 모니터링과 손쉬운 사용을 허용한 다음 미리보기를 다시 열어 ${key}를 사용하세요.`),
     }
     if (text[state]) message.set(text[state])
   }
 
   if (__SUPERPOE_NSH_MARKET__) {
-    if (!__SUPERPOE_NSH_WINDOWS__) {
-      void host.call<string>('price.gameHotkeyStatus').then(state => {
-        if (!message() && (state === 'hotkey-permission' || state === 'hotkey-unavailable')) reportClipboardFailure(state)
-      }).catch(() => {})
-    }
     cleanup(host.on('priceHotkey', (value) => {
       const event = value as PriceClipboardEvent
       clipboardReplacementAvailable.set(event.state === 'clipboard-unsaved')
       if (event.state === 'captured' && event.text) {
         if (busy() || marketBusy() || pending() || pendingDelete() || versionPickerOpen()) {
-          message.set(t('Finish the current operation, then press Ctrl+D again.', '请先完成当前操作，再按 Ctrl+D。', '請先完成目前操作，再按 Ctrl+D。', '현재 작업을 마친 후 Ctrl+D를 다시 누르세요.'))
+          const key = priceHotkeyName()
+          message.set(t(`Finish the current operation, then press ${key} again.`, `请先完成当前操作，再按 ${key}。`, `請先完成目前操作，再按 ${key}。`, `현재 작업을 마친 후 ${key}를 다시 누르세요.`))
           return
         }
         openClipboardDraft(event.text)
@@ -418,7 +429,7 @@ function App() {
         win.focus()
         return
       }
-      reportClipboardFailure(event.state)
+      reportClipboardFailure(event.state, event.accelerator)
     }))
   }
   cleanup(() => { buildIndexRequest += 1; current()?.session.dispose() })
@@ -427,6 +438,10 @@ function App() {
     const saved = await host.call('settings.read') as PreviewSettings
     settings.set(saved)
     selectMarketRealm(saved.defaultRealm)
+  })
+  void host.call<number>('settings.readUiScale').then(interfaceScalePercent.set, error => {
+    interfaceScalePercent.set(DEFAULT_UI_SCALE_PERCENT)
+    reportError(error)
   })
 
   {
@@ -474,6 +489,17 @@ function App() {
       settings.set(saved)
       if (patch.defaultRealm !== undefined) selectMarketRealm(saved.defaultRealm)
     })
+  }
+
+  const uiScaleLocked = () => interfaceScalePercent() === null || savingUiScale() || busy() || marketBusy() || !!pending() || !!pendingBackup()
+  function changeUiScale(value: number | [number, number]) {
+    if (typeof value !== 'number' || uiScaleLocked()) return
+    const uiScalePercent = normalizeUiScalePercent(value)
+    if (uiScalePercent === interfaceScalePercent()) return
+    savingUiScale.set(true)
+    void host.call<number>('settings.saveUiScale', { uiScalePercent })
+      .then(interfaceScalePercent.set, reportError)
+      .finally(() => savingUiScale.set(false))
   }
 
   function changeUpdateInterval(input: string) {
@@ -811,9 +837,17 @@ function App() {
     return true
   }
 
-  function openEquipmentLibrary(source: 'build' | 'custom') {
-    equipmentSource.set(source)
+  function openEquipmentLibrary(destination: EquipmentLocation | EquipmentLocation['source'] | 'all') {
+    equipmentLocation.set(typeof destination === 'string' ? null : destination)
+    if (typeof destination !== 'string' && destination.source === 'market') equipmentRealmOverride.set(destination.realm)
+    equipmentSource.set(typeof destination === 'string' ? destination : destination.source)
     workspace.set('equipmentLibrary')
+  }
+
+  function changeEquipmentRealm(realm: MarketRealm) {
+    if (realm === equipmentRealm()) return
+    equipmentLocation.set(null)
+    equipmentRealmOverride.set(realm)
   }
 
   function favoriteEquipment({ raw, equipmentSetId, itemId, slotName }: FavoriteSlotSelection) {
@@ -924,7 +958,8 @@ function App() {
     ['AllDPS', () => t('All enabled skills DPS', '启用技能合计 DPS', '啟用技能合計 DPS', '활성 스킬 합계 DPS')],
   ]
 
-  return <View style={{ flex: 1, padding: 16, gap: 10, backgroundColor: '#101822' }}>
+  const uiScaleLabel = () => t('Interface scale', '界面缩放', '介面縮放', '인터페이스 배율')
+  return <InterfaceViewport style={{ padding: 16, gap: 10, backgroundColor: '#101822' }}>
     <View style={row}>
       <Text style={{ color: '#f0f5ff', fontSize: 21, fontWeight: '700', flexGrow: 1 }}>
         {t('SuperPoE2 · Offline Build Preview', 'SuperPoE2 · 离线构筑预览', 'SuperPoE2 · 離線構築預覽', 'SuperPoE2 · 오프라인 빌드 미리보기')}
@@ -937,7 +972,7 @@ function App() {
         <Action label={t('Official marketplace', '官方集市', '官方市集', '공식 거래소')} selected={workspace() === 'market'}
           disabled={busy() || marketBusy() || !!pending()} onPress={() => workspace.set('market')} />
         <Action label={t('Equipment workbench', '装备工作台', '裝備工作台', '장비 작업대')} selected={workspace() === 'equipmentLibrary'}
-          disabled={assistantLocked()} onPress={() => workspace.set('equipmentLibrary')} />
+          disabled={assistantLocked()} onPress={() => openEquipmentLibrary('all')} />
         <Action label={t('Custom equipment', '自定义装备', '自訂裝備', '사용자 지정 장비')} selected={workspace() === 'equipmentLibrary' && equipmentSource() === 'custom'}
           disabled={assistantLocked()} onPress={() => openEquipmentLibrary('custom')} />
         <Action label={t('Build equipment library', '构筑装备库', '構築裝備庫', '빌드 장비 보관함')} selected={workspace() === 'equipmentLibrary' && equipmentSource() === 'build'}
@@ -983,11 +1018,20 @@ function App() {
             if (await host.call('diagnostics.export', null, { timeout: 0 })) {
               message.set(t('Diagnostic log exported.', '已导出诊断日志。', '已匯出診斷記錄。', '진단 로그를 내보냈습니다.'))
             }
-          })} />
+           })} />
+        <Caption value={`${uiScaleLabel()}: ${interfaceScalePercent() ?? DEFAULT_UI_SCALE_PERCENT}%`} />
+        <Slider accessibilityLabel={uiScaleLabel()} value={interfaceScalePercent() ?? DEFAULT_UI_SCALE_PERCENT}
+          min={MIN_UI_SCALE_PERCENT} max={MAX_UI_SCALE_PERCENT} step={UI_SCALE_STEP_PERCENT}
+          disabled={uiScaleLocked()} onChangeEnd={({ value }) => changeUiScale(value)}
+          style={{ width: 160 }} trackStyle={{ height: 26, justifyContent: 'center' }}
+          indicatorStyle={{ height: 6, backgroundColor: '#495c75', borderRadius: 3 }}
+          rangeStyle={{ backgroundColor: '#65a6ef', borderRadius: 3 }}
+          thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f0f5ff' }} />
       </View>
     </If>
     <If when={settingsOpen()}>
       <AgentShortcutSettingsRow t={t} shortcut={shortcut} />
+      {priceHotkey && <PriceHotkeySettingsRow t={t} hotkey={priceHotkey} locked={assistantLocked()} />}
     </If>
     <If when={settingsOpen() && updateStatus()}>
       <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>
@@ -1114,21 +1158,32 @@ function App() {
     <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'equipmentLibrary'}>
       <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
         <View style={{ width: 154, gap: 8 }}>
+          <Action label={t('All equipment', '全部装备', '全部裝備', '모든 장비')} selected={equipmentSource() === 'all'}
+            disabled={assistantLocked()} onPress={() => openEquipmentLibrary('all')} />
           <Action label={t('From builds', '构筑来源', '構築來源', '빌드 출처')} selected={equipmentSource() === 'build'}
-            disabled={assistantLocked()} onPress={() => equipmentSource.set('build')} />
+            disabled={assistantLocked()} onPress={() => openEquipmentLibrary('build')} />
           <Action label={t('Market favorites', '集市收藏', '市集收藏', '거래소 즐겨찾기')} selected={equipmentSource() === 'market'}
-            disabled={assistantLocked()} onPress={() => equipmentSource.set('market')} />
+            disabled={assistantLocked()} onPress={() => openEquipmentLibrary('market')} />
           <Action label={t('Custom items', '自定义来源', '自訂來源', '사용자 지정 출처')} selected={equipmentSource() === 'custom'}
-            disabled={assistantLocked()} onPress={() => equipmentSource.set('custom')} />
+            disabled={assistantLocked()} onPress={() => openEquipmentLibrary('custom')} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
+          <If when={equipmentSource() === 'all'}>
+            <EquipmentOverview t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm}
+              locked={assistantLocked()} onLocate={openEquipmentLibrary} onPin={pinEquipment} />
+          </If>
           <If when={equipmentSource() === 'build'}>
             <LocalEquipmentPage scope="build" t={t} locked={assistantLocked()} onOpenBuild={open} onApplyTrial={applyTrial}
-              session={current()?.session ?? null} revision={revision()} buildName={name()} onWriting={busy.set} onPin={pinEquipment} onFindSimilar={openLocalSimilarSearch} />
+              initialItemId={equipmentLocation()?.id} session={current()?.session ?? null} revision={revision()} buildName={name()}
+              onWriting={busy.set} onPin={pinEquipment} onFindSimilar={openLocalSimilarSearch} />
           </If>
-          <If when={equipmentSource() === 'custom'}><LocalEquipmentPage scope="custom" t={t} locked={assistantLocked()} onWriting={busy.set} onPin={pinEquipment} onFindSimilar={openLocalSimilarSearch} /></If>
+          <If when={equipmentSource() === 'custom'}>
+            <LocalEquipmentPage scope="custom" t={t} locked={assistantLocked()} initialItemId={equipmentLocation()?.id}
+              onWriting={busy.set} onPin={pinEquipment} onFindSimilar={openLocalSimilarSearch} />
+          </If>
           <If when={equipmentSource() === 'market'}>
-            <MarketEquipmentFavorites t={t} defaultRealm={settings().defaultRealm} locked={assistantLocked()} onPin={pinEquipment}
+            <MarketEquipmentFavorites t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm} initialListingId={equipmentLocation()?.id}
+              locked={assistantLocked()} onPin={pinEquipment}
               onWriting={busy.set} onOpenSource={openMarketFavoriteSource} onFindSimilar={openSimilarSearch} />
           </If>
         </View>
@@ -1144,62 +1199,64 @@ function App() {
         locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} refresh={filterRefresh} />
     </If>
     <If when={workspace() === 'build'}>
-    <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
+    <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 14 }}>
       <View style={{ width: 250, gap: 8, padding: 10, backgroundColor: '#192536', borderRadius: 6 }}>
         <Caption value={t('BUILD LIBRARY', '构筑库', '構築庫', '빌드 라이브러리')} />
-        <View style={row}>
-          <If when={__SUPERPOE_NSH_TREE__}>
-            <Action label={t('New build…', '新建构筑…', '新增構築…', '새 빌드…')}
-              onPress={() => newBuildOpen.set(true)} disabled={assistantLocked()} />
-          </If>
-          <Action label={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')}
-            onPress={importFile} disabled={busy() || !!pending()} />
-        </View>
-        <Action label={t('Export backup…', '导出备份…', '匯出備份…', '백업 내보내기…')}
-          onPress={saveBuildBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
-        <Action label={t('Restore backup…', '恢复备份…', '還原備份…', '백업 복원…')}
-          onPress={chooseBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
-        <View style={row}><Field label="PoB Code" value={code()} onChange={code.set} multiline minHeight={92} disabled={busy() || !!pending()} /></View>
-        <Action label={t('Import PoB Code', '导入 PoB Code', '匯入 PoB Code', 'PoB Code 가져오기')}
-          onPress={importCode} disabled={busy() || !!pending() || !code().trim()} />
-        <Action label={t('Import from link', '从链接导入', '從連結匯入', '링크에서 가져오기')}
-          selected={linkImportsOpen()} onPress={() => linkImportsOpen.set(!linkImportsOpen())} />
-        <If when={linkImportsOpen()}>
-          <View style={row}>
-            <Field label={t('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}
-              value={ninjaUrl()} onChange={ninjaUrl.set} disabled={busy() || !!pending()} />
-          </View>
-          <Action label={t('Import poe.ninja character', '导入 poe.ninja 角色', '匯入 poe.ninja 角色', 'poe.ninja 캐릭터 가져오기')}
-            onPress={() => importRemoteBuild('poe-ninja')} disabled={busy() || !!pending() || !ninjaUrl().trim()} />
-          <View style={row}>
-            <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
-              value={wegameUrl()} onChange={wegameUrl.set} disabled={busy() || !!pending()} />
-          </View>
-          <Action label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
-            onPress={() => importRemoteBuild('wegame')} disabled={busy() || !!pending() || !wegameUrl().trim()} />
-        </If>
-        <View style={{ ...row, flexWrap: 'nowrap' }}>
-          <Field label={t('Search builds', '搜索构筑', '搜尋構築', '빌드 검색')} value={buildSearch()} onChange={buildSearch.set} />
-          <Action label={versionLabel(buildTreeVersion())} accessibilityLabel={versionFilterLabel()} selected={!!buildTreeVersion()}
-            disabled={assistantLocked() || (!buildTreeVersion() && buildVersions().length === 0)} onPress={() => versionPickerOpen.set(true)} />
-        </View>
-        <View style={row}>
-          <Action label={t('All builds', '全部构筑', '全部構築', '모든 빌드')} selected={!showRecentBuilds()} onPress={() => showRecentBuilds.set(false)} />
-          <Action label={t('Recently opened', '最近打开', '最近開啟', '최근 열어본 빌드')} selected={showRecentBuilds()} onPress={() => showRecentBuilds.set(true)} />
-        </View>
-        <If when={(buildSearch().trim() || buildTreeVersion()) && displayedBuilds().length === 0}>
-          <Caption value={buildIndexStatus() === 'loading'
-            ? t('Reading saved build details…', '正在读取已保存的构筑信息…', '正在讀取已儲存的構築資訊…', '저장된 빌드 정보 읽는 중…')
-            : buildIndexStatus() === 'unavailable'
-              ? t('Some build details could not be read.', '部分构筑信息无法读取。', '部分構築資訊無法讀取。', '일부 빌드 정보를 읽지 못했습니다.')
-              : t('No matching builds.', '没有匹配的构筑。', '沒有符合的構築。', '일치하는 빌드가 없습니다.')} />
-        </If>
-        <List each={displayedBuilds()} keyExtractor={(entry: LibraryEntry) => entry.id} estimatedItemSize={40} style={{ flex: 1 }}>
+        <List each={displayedBuilds()} keyExtractor={(entry: LibraryEntry) => entry.id} estimatedItemSize={40} style={{ flex: 1, minHeight: 0 }}
+          header={<View style={{ gap: 8, paddingBottom: 8 }}>
+            <View style={row}>
+              <If when={__SUPERPOE_NSH_TREE__}>
+                <Action label={t('New build…', '新建构筑…', '新增構築…', '새 빌드…')}
+                  onPress={() => newBuildOpen.set(true)} disabled={assistantLocked()} />
+              </If>
+              <Action label={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')}
+                onPress={importFile} disabled={busy() || !!pending()} />
+            </View>
+            <Action label={t('Export backup…', '导出备份…', '匯出備份…', '백업 내보내기…')}
+              onPress={saveBuildBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
+            <Action label={t('Restore backup…', '恢复备份…', '還原備份…', '백업 복원…')}
+              onPress={chooseBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
+            <View style={row}><Field label="PoB Code" value={code()} onChange={code.set} multiline minHeight={92} disabled={busy() || !!pending()} /></View>
+            <Action label={t('Import PoB Code', '导入 PoB Code', '匯入 PoB Code', 'PoB Code 가져오기')}
+              onPress={importCode} disabled={busy() || !!pending() || !code().trim()} />
+            <Action label={t('Import from link', '从链接导入', '從連結匯入', '링크에서 가져오기')}
+              selected={linkImportsOpen()} onPress={() => linkImportsOpen.set(!linkImportsOpen())} />
+            <If when={linkImportsOpen()}>
+              <View style={row}>
+                <Field label={t('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}
+                  value={ninjaUrl()} onChange={ninjaUrl.set} disabled={busy() || !!pending()} />
+              </View>
+              <Action label={t('Import poe.ninja character', '导入 poe.ninja 角色', '匯入 poe.ninja 角色', 'poe.ninja 캐릭터 가져오기')}
+                onPress={() => importRemoteBuild('poe-ninja')} disabled={busy() || !!pending() || !ninjaUrl().trim()} />
+              <View style={row}>
+                <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
+                  value={wegameUrl()} onChange={wegameUrl.set} disabled={busy() || !!pending()} />
+              </View>
+              <Action label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
+                onPress={() => importRemoteBuild('wegame')} disabled={busy() || !!pending() || !wegameUrl().trim()} />
+            </If>
+            <View style={{ ...row, flexWrap: 'nowrap' }}>
+              <Field label={t('Search builds', '搜索构筑', '搜尋構築', '빌드 검색')} value={buildSearch()} onChange={buildSearch.set} />
+              <Action label={versionLabel(buildTreeVersion())} accessibilityLabel={versionFilterLabel()} selected={!!buildTreeVersion()}
+                disabled={assistantLocked() || (!buildTreeVersion() && buildVersions().length === 0)} onPress={() => versionPickerOpen.set(true)} />
+            </View>
+            <View style={row}>
+              <Action label={t('All builds', '全部构筑', '全部構築', '모든 빌드')} selected={!showRecentBuilds()} onPress={() => showRecentBuilds.set(false)} />
+              <Action label={t('Recently opened', '最近打开', '最近開啟', '최근 열어본 빌드')} selected={showRecentBuilds()} onPress={() => showRecentBuilds.set(true)} />
+            </View>
+            <If when={(buildSearch().trim() || buildTreeVersion()) && displayedBuilds().length === 0}>
+              <Caption value={buildIndexStatus() === 'loading'
+                ? t('Reading saved build details…', '正在读取已保存的构筑信息…', '正在讀取已儲存的構築資訊…', '저장된 빌드 정보 읽는 중…')
+                : buildIndexStatus() === 'unavailable'
+                  ? t('Some build details could not be read.', '部分构筑信息无法读取。', '部分構築資訊無法讀取。', '일부 빌드 정보를 읽지 못했습니다.')
+                  : t('No matching builds.', '没有匹配的构筑。', '沒有符合的構築。', '일치하는 빌드가 없습니다.')} />
+            </If>
+          </View>}>
           {(entry: () => LibraryEntry) => <Action label={entry().name} selected={entry().id === current()?.session.buildId}
             onPress={() => open(entry().id)} disabled={busy() || !!pending()} />}
         </List>
       </View>
-      <View style={{ flex: 1, gap: 10, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
+      <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: 10, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
         <If when={object()} else={<Caption value={__SUPERPOE_NSH_TREE__
           ? t('Create or open a build to begin.', '新建或打开构筑开始。', '新增或開啟構築開始。', '빌드를 만들거나 열어 시작하세요.')
           : t('Open a build or paste a PoB Code to begin.', '打开构筑或粘贴 PoB Code 开始。', '開啟構築或貼上 PoB Code 開始。', '빌드를 열거나 PoB Code를 붙여 넣으세요.')} />}>
@@ -1280,11 +1337,11 @@ function App() {
         disabled={busy() || marketBusy() || !!pending()} onPress={loadCurrentClipboard} />
     </If>
     <If when={__SUPERPOE_NSH_MARKET__ && clipboardReplacementAvailable()}>
-      <Action label={t('Allow next Ctrl+D to replace clipboard', '允许下次 Ctrl+D 覆盖剪贴板', '允許下次 Ctrl+D 覆蓋剪貼簿', '다음 Ctrl+D에 클립보드 교체 허용')}
+      <Action label={t(`Allow next ${priceHotkeyName()} to replace clipboard`, `允许下次 ${priceHotkeyName()} 覆盖剪贴板`, `允許下次 ${priceHotkeyName()} 覆蓋剪貼簿`, `다음 ${priceHotkeyName()}에 클립보드 교체 허용`)}
         disabled={busy() || marketBusy() || !!pending()} onPress={allowNextClipboardReplacement} />
     </If>
     <Caption value={message() || (__SUPERPOE_NSH_WINDOWS__ ? 'Windows x64 · NSH 0.7.2' : 'macOS arm64 · NSH 0.7.2')} />
-  </View>
+  </InterfaceViewport>
 }
 
 mount(App)

@@ -23,6 +23,7 @@
   let sequence = 0
   let receipt = 0
   let pendingBatch = null
+  let syncTrial = input.syncTrial === true
   const validId = (value, limit = 128) => typeof value === 'string' && value.length <= limit && /^[A-Za-z0-9_-]+$/.test(value)
   const text = (value) => typeof value === 'string' && value.length <= 160 && !/[\u0000-\u001f\u007f-\u009f]/.test(value) ? value.trim() : ''
   const matchesPage = () => location.origin === input.origin && location.pathname === input.pagePath
@@ -47,7 +48,8 @@
   globalThis.superpoeLiveSession = {
     generation: input.generation,
     stop: () => end('paused'),
-    snapshot: (recordedReceipt) => {
+    snapshot: (recordedReceipt, committed) => {
+      if (committed) syncTrial = false
       // Keep a verified Fetch receipt until native storage acknowledges it.
       if (pendingBatch?.receipt === recordedReceipt) pendingBatch = null
       // The native host polls even when the WebView is hidden and page timers are throttled.
@@ -56,7 +58,7 @@
         if (!matchesPage()) end('paused')
         else if (handshakeAt && now >= handshakeAt) retry()
         else if (retryAt && now >= retryAt) void connect()
-        if (!closed && !pendingBatch && fetchAt && now >= fetchAt) {
+        if (!closed && !syncTrial && !pendingBatch && fetchAt && now >= fetchAt) {
           fetchAt = 0
           void fetchBatch()
         }
@@ -144,6 +146,7 @@
 
   function retry() {
     if (closed) return
+    if (syncTrial) return end('connection-failed')
     const now = performance.now()
     if (connectedAt && now - connectedAt >= 30000) failures = 0
     connectedAt = handshakeAt = fetchAt = 0

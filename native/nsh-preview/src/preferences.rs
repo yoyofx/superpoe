@@ -111,6 +111,52 @@ pub fn bind_preferences(host: &HostChannel, profile: Arc<Profile>) {
     });
 }
 
+const DEFAULT_UI_SCALE_PERCENT: u8 = 100;
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UiScale {
+    ui_scale_percent: u8,
+}
+
+fn parse_ui_scale(value: Value) -> Result<UiScale, String> {
+    let scale: UiScale = serde_json::from_value(value).map_err(|_| "Invalid interface scale")?;
+    if !(80..=150).contains(&scale.ui_scale_percent) || scale.ui_scale_percent % 5 != 0 {
+        return Err("Invalid interface scale".into());
+    }
+    Ok(scale)
+}
+
+fn read_ui_scale(path: &Path) -> Result<u8, String> {
+    if !path.try_exists().map_err(|error| error.to_string())? {
+        return Ok(DEFAULT_UI_SCALE_PERCENT);
+    }
+    let text = read_text(path, 4096)?;
+    Ok(serde_json::from_str(&text)
+        .ok()
+        .and_then(|value| parse_ui_scale(value).ok())
+        .map_or(DEFAULT_UI_SCALE_PERCENT, |scale| scale.ui_scale_percent))
+}
+
+pub fn bind_ui_scale(host: &HostChannel, root: &Path) {
+    // Display preferences are device-local and must not change the v1 build library schema.
+    let path = root.join("ui-scale.v1.json");
+    let reader = path.clone();
+    bind(host, "settings.readUiScale", move |_| {
+        Ok(json!(read_ui_scale(&reader)?))
+    });
+    let writes = Mutex::new(());
+    bind(host, "settings.saveUiScale", move |value| {
+        let scale = parse_ui_scale(value)?;
+        let _guard = writes.lock().map_err(|error| error.to_string())?;
+        let bytes = serde_json::to_vec(&scale).map_err(|error| error.to_string())?;
+        if !read_text(&path, 4096).is_ok_and(|saved| saved.as_bytes() == bytes) {
+            crate::library::write_atomic(&path, &bytes).map_err(|error| error.to_string())?;
+        }
+        Ok(json!(scale.ui_scale_percent))
+    });
+}
+
 const MAX_UPDATE_INTERVAL_MINUTES: u16 = 1440;
 
 const UPDATE_CHANNEL_FILE: &str = "preview-update-channel.v1.json";
@@ -196,6 +242,32 @@ pub fn bind_update_interval(host: &HostChannel, root: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interface_scale_accepts_only_supported_steps_and_defaults_for_older_profiles() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("ui-scale.v1.json");
+        assert_eq!(read_ui_scale(&path).unwrap(), 100);
+        assert!(!path.exists());
+
+        for percent in (80..=150).step_by(5) {
+            let scale = parse_ui_scale(json!({"uiScalePercent": percent})).unwrap();
+            std::fs::write(&path, serde_json::to_vec(&scale).unwrap()).unwrap();
+            assert_eq!(read_ui_scale(&path).unwrap(), percent);
+        }
+        for invalid in [
+            json!({"uiScalePercent": 75}),
+            json!({"uiScalePercent": 81}),
+            json!({"uiScalePercent": 152}),
+            json!({"uiScalePercent": 105.5}),
+            json!({"uiScalePercent": "125"}),
+            json!({}),
+        ] {
+            assert!(parse_ui_scale(invalid.clone()).is_err());
+            std::fs::write(&path, invalid.to_string()).unwrap();
+            assert_eq!(read_ui_scale(&path).unwrap(), 100);
+        }
+    }
 
     #[test]
     fn update_interval_accepts_off_and_bounded_whole_minutes() {

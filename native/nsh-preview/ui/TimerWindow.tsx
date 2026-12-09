@@ -265,6 +265,7 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
   const notice = signal('')
   const chapters = campaignChapters(t)
   const completedRuns = computed(() => runs().filter(run => run.status === 'completed'))
+  const completedElapsed = computed(() => completedRuns().reduce((total, run) => total + run.totalElapsedMs, 0))
   const routeStats = computed(() => {
     let count = 0
     let sum = 0
@@ -295,7 +296,7 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
         latest = elapsed
       }
     }
-    return { best, average: count ? Math.round(sum / count) : null, latest }
+    return { best, average: count ? Math.round(sum / count) : null, latest, count }
   }))
   const selected = () => runs().find(run => run.id === selectedId())
   const baseline = () => runs().find(run => run.id === baselineId())
@@ -365,18 +366,22 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
       </View>
       <If when={statsView() === 'route' && !loading()}>
         <View style={{ gap: 4 }}>
+          <Caption value={`${t('Total completed time', '累计完成用时', '累計完成用時', '완료 누적 시간')}: ${formatElapsed(Math.floor(completedElapsed() / 1000))}`} />
           <Caption value={`${t('Full-route runs', '完整轮次', '完整輪次', '전체 경로 기록')}: ${routeStats().count}`} />
           <Caption value={`${t('Best full route', '全程最佳', '全程最佳', '전체 경로 최고 기록')}: ${preciseElapsed(routeStats().best)}`} />
           <Caption value={`${t('Average full route', '全程平均', '全程平均', '전체 경로 평균')}: ${preciseElapsed(routeStats().average)}`} />
-          <Caption value={t('Completed runs with a time in all five chapters.', '仅计入五段均有耗时的已完成轮次。', '僅計入五段均有耗時的已完成輪次。', '다섯 장의 기록이 모두 있는 완료 기록만 포함합니다.')} />
+          <Caption value={t('Total time includes all completed runs. Full-route stats require a time in all five chapters.',
+            '累计用时包含所有已完成轮次。全程指标要求五段均有耗时。', '累計用時包含所有已完成輪次。全程指標要求五段均有耗時。',
+            '누적 시간에는 모든 완료 기록이 포함됩니다. 전체 경로 통계에는 다섯 장의 기록이 모두 필요합니다.')} />
         </View>
       </If>
       <If when={statsView() === 'chapters' && !loading()}>
         <Scroll style={{ flex: 1 }} contentStyle={{ gap: 4 }}>
-          <Caption value={t('Chapter: Best / Average / Latest', '章节：最佳／平均／最近', '章節：最佳／平均／最近', '장: 최고 / 평균 / 최근')} />
+          <Caption value={t('Chapter: Best / Average / Latest / Samples', '章节：最佳／平均／最近／样本数',
+            '章節：最佳／平均／最近／樣本數', '장: 최고 / 평균 / 최근 / 기록 수')} />
           {chapters.map((name, index) => {
             const values = () => chapterStats()[index]
-            return <Caption value={`${name()}: ${preciseElapsed(values().best)} / ${preciseElapsed(values().average)} / ${preciseElapsed(values().latest)}`} />
+            return <Caption value={`${name()}: ${preciseElapsed(values().best)} / ${preciseElapsed(values().average)} / ${preciseElapsed(values().latest)} / ${values().count || '—'}`} />
           })}
         </Scroll>
       </If>

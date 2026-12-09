@@ -1,10 +1,12 @@
 import { summarizeListingPrices } from '@/agent/core/tradeResults'
 import type { MarketRealm } from '@/types/market'
 
+type PriceRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'uniquefoil'
+
 export interface PriceListingDetail {
   name: string
   baseType?: string
-  rarity?: 'normal' | 'magic' | 'rare' | 'unique'
+  rarity?: PriceRarity
   itemLevel?: number
   socketCount?: number
   indexedAt?: string
@@ -22,14 +24,20 @@ export interface VerifiedPriceResult {
   realm: MarketRealm
   league: string
   base: string
+  name?: string
+  rarity?: PriceRarity
   total: number
   affixCount: number
   listingBatch?: number
   listings: Array<{ id: string; currency: string; amount: number; detail?: PriceListingDetail }>
 }
 
+export function priceItemLabel(result: VerifiedPriceResult): string {
+  return result.name ? `${result.name} · ${result.base}` : result.base
+}
+
 export function tradeEvidence(result: VerifiedPriceResult) {
-  return { realm: result.realm, league: result.league, item: result.base, total: result.total,
+  return { realm: result.realm, league: result.league, item: priceItemLabel(result), total: result.total,
     fetched: result.listings.length, affixCount: result.affixCount, fetchedAt: new Date().toISOString(),
     prices: summarizeListingPrices(result.listings) }
 }

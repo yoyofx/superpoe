@@ -205,14 +205,17 @@ def confirm_window(instructions):
 
 
 @contextmanager
-def story_chapter_window(bundle, root, home, phase):
-    log_path = root / f"story-chapter-{phase}.log"
+def appkit_window(bundle, root, home, phase, *, temporary=None):
+    log_path = root / f"{phase}.log"
+    env = dict(os.environ, HOME=str(home))
+    if temporary is not None:
+        env["TMPDIR"] = str(temporary)
     with log_path.open("wb") as log:
         child = subprocess.Popen([str(bundle / "Contents/MacOS" / EXE)], cwd=root,
-                                 env=dict(os.environ, HOME=str(home)), stdin=subprocess.DEVNULL,
+                                 env=env, stdin=subprocess.DEVNULL,
                                  stdout=log, stderr=log)
         try:
-            yield
+            yield child
             if child.wait(timeout=45) != 0:
                 raise RuntimeError(f"The preview exited unsuccessfully; see {log_path}")
         finally:
@@ -264,7 +267,7 @@ def story_chapter_edit(archive, root):
         return state
 
     print("请先退出其他 NSH 预览实例。只操作本脚本启动的窗口；使用简体中文界面。", flush=True)
-    with story_chapter_window(bundle, root, home, "add"):
+    with appkit_window(bundle, root, home, "story-chapter-add"):
         confirm_window("打开「剧情指引」，确认列表仅有「北岸」「河谷」。选择「河谷」，点「新增章节」，输入「试验新章」后点"
                        "「取消新增章节」。确认仍在河谷，列表未新增章节；不要退出应用。")
         require_unchanged(seeded, "Cancel addition")
@@ -272,7 +275,7 @@ def story_chapter_edit(archive, root):
                        "和位于图中央的唯一「起始区域」标记。确认后用 Cmd+Q 退出应用，再回答终端提示。")
     after_add = require_chapters([first, source, added], "Save addition")
 
-    with story_chapter_window(bundle, root, home, "delete"):
+    with appkit_window(bundle, root, home, "story-chapter-delete"):
         confirm_window("冷启后打开「剧情指引」，选中「试验新章」，确认绿色河图和中心起始标记仍在。不要退出应用。")
         require_unchanged(after_add, "Read added chapter after cold launch")
         confirm_window("选中中间的「河谷」，点击「删除当前章节」，确认提示指向河谷，再点「取消删除章节」。"
@@ -285,7 +288,7 @@ def story_chapter_edit(archive, root):
                        "列表只剩新章。确认后用 Cmd+Q 退出应用，再回答终端提示。")
     after_first = require_chapters([added], "Delete first chapter")
 
-    with story_chapter_window(bundle, root, home, "cold-read"):
+    with appkit_window(bundle, root, home, "story-chapter-cold-read"):
         confirm_window("冷启后打开「剧情指引」，确认仅有「试验新章」，绿色河图和中心标记显示正常，"
                        "「删除当前章节」按钮不可用。用 Cmd+Q 退出应用，再回答终端提示。")
     require_unchanged(after_first, "Read remaining chapter after cold launch")

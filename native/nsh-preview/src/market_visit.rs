@@ -2,6 +2,7 @@
 use crate::{
     live_batches::VisitState,
     live_targets::LiveTargetStore,
+    market_favorites::{FavoriteItemIdentity, ITEM_IDENTITY},
     market_realm::Realm,
     market_search::{Routes, page_expression},
 };
@@ -27,11 +28,17 @@ pub fn visit_expression(
     league: &str,
     query: &str,
     listing: &str,
+    exact_item: Option<&FavoriteItemIdentity>,
 ) -> String {
     let input = json!({ "origin": routes.origin(), "pagePath": path, "fetchPrefix": routes.fetch_prefix(),
         "hideoutPath": routes.hideout_path(), "realm": routes.realm.profile(), "league": league,
-        "queryId": query, "listingId": listing });
-    page_expression(include_str!("market_visit.js"), &input)
+        "queryId": query, "listingId": listing, "exactItem": exact_item });
+    let script = format!(
+        "((input, request) => {}(input, request, {}().matches))",
+        include_str!("market_visit.js").trim_end(),
+        ITEM_IDENTITY.trim_end()
+    );
+    page_expression(&script, &input)
 }
 
 pub fn visit_status(result: &str) -> &'static str {
@@ -75,14 +82,24 @@ impl Visit {
             .into_iter()
             .find(|target| target.id() == selection.target_id)
             .ok_or(())?;
-        let (query_id, listing_id) =
+        let reference =
             store
                 .batches
                 .reserve_visit(realm, &selection.target_id, &selection.opportunity_id)?;
         Ok(Self {
             realm,
             selection,
-            expression: visit_expression(routes, path, &target.league, &query_id, &listing_id),
+            expression: visit_expression(
+                routes,
+                path,
+                reference
+                    .league
+                    .as_deref()
+                    .unwrap_or(target.history_league()),
+                &reference.query,
+                &reference.listing,
+                None,
+            ),
         })
     }
 
@@ -132,6 +149,7 @@ mod tests {
                 realm,
                 &target_id,
                 "run",
+                "Original League",
                 serde_json::from_value::<BatchUpdate>(json!({
                     "receipt":1,"sequence":1,"queryId":"live-query","listingIds":["listing"],
                     "listings":[{"id":"listing","name":"Fixture","amount":1,"currency":"exalted"}],

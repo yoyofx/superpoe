@@ -39,6 +39,114 @@ PRICE_DETAILS_PHASE = "price-listing-details"
 PRICE_FAVORITE_PHASE = "price-listing-favorite"
 PRICE_OPEN_PHASE = "price-listing-open"
 PRICE_VISIT_PHASE = "price-listing-visit"
+PRICE_UNIQUE_PHASE = "price-unique-name"
+PRICE_FOIL_PHASE = "price-unique-foil"
+PRICE_FOIL_POB_PHASE = "foil-favorite-pob"
+PRICE_MULTILINE_PHASE = "price-multiline-affixes"
+PRICE_CORRUPTED_BLOOD_PHASE = "price-corrupted-blood"
+PRICE_GEMINI_SURGE_PHASE = "price-gemini-surge"
+PRICE_ATTACK_PHYSICAL_PHASE = "price-attack-physical"
+PRICE_PHYSICAL_THORNS_PHASE = "price-physical-thorns"
+PRICE_ATTACK_CHAOS_PHASE = "price-attack-chaos"
+PRICE_ATTACK_FIRE_PHASE = "price-attack-fire"
+PRICE_ATTACK_COLD_PHASE = "price-attack-cold"
+PRICE_ATTACK_LIGHTNING_PHASE = "price-attack-lightning"
+PRICE_LOCAL_LIGHTNING_PHASE = "price-local-lightning"
+PRICE_LOCAL_COLD_PHASE = "price-local-cold"
+PRICE_LOCAL_FIRE_PHASE = "price-local-fire"
+PRICE_LOCAL_PHYSICAL_PHASE = "price-local-physical"
+PRICE_LOCAL_ATTACK_SPEED_PHASE = "price-local-attack-speed"
+PRICE_LOCAL_ACCURACY_PHASE = "price-local-accuracy"
+PRICE_LOCAL_EVASION_PHASE = "price-local-evasion"
+PRICE_LOCAL_FLAT_EVASION_PHASE = "price-local-flat-evasion"
+PRICE_LOCAL_ARMOUR_PHASE = "price-local-armour"
+PRICE_LOCAL_FLAT_ARMOUR_PHASE = "price-local-flat-armour"
+PRICE_LOCAL_ENERGY_SHIELD_PHASE = "price-local-energy-shield"
+PRICE_LOCAL_FLAT_ENERGY_SHIELD_PHASE = "price-local-flat-energy-shield"
+PRICE_LOCAL_BLOCK_PHASE = "price-local-block"
+PRICE_ADDED_BLOCK_PHASE = "price-added-block"
+PRICE_MAXIMUM_BLOCK_PHASE = "price-maximum-block"
+PRICE_NEGATIVE_MAXIMUM_BLOCK_PHASE = "price-negative-maximum-block"
+PRICE_LOCAL_POISON_PHASE = "price-local-poison"
+PRICE_GLOBAL_POISON_PHASE = "price-global-poison"
+PRICE_POISON_PHASES = (PRICE_LOCAL_POISON_PHASE, PRICE_GLOBAL_POISON_PHASE)
+PRICE_FLASK_DURATION_PHASE = "price-flask-duration"
+PRICE_CHARM_DURATION_PHASE = "price-charm-duration"
+PRICE_DURATION_PHASES = (PRICE_FLASK_DURATION_PHASE, PRICE_CHARM_DURATION_PHASE)
+PRICE_BELT_CHARM_SLOTS_PHASE = "price-belt-charm-slots"
+PRICE_HELMET_CHARM_SLOTS_PHASE = "price-helmet-charm-slots"
+PRICE_CHARM_SLOT_PHASES = (PRICE_BELT_CHARM_SLOTS_PHASE, PRICE_HELMET_CHARM_SLOTS_PHASE)
+PRICE_EXPERIENCE_GAIN_PHASE = "price-experience-gain"
+PRICE_SHIELD_MANA_LOSS_PHASE = "price-shield-mana-loss"
+PRICE_JEWEL_MANA_RECOVERY_PHASE = "price-jewel-mana-recovery"
+PRICE_MANA_ON_KILL_PHASES = (PRICE_SHIELD_MANA_LOSS_PHASE, PRICE_JEWEL_MANA_RECOVERY_PHASE)
+PRICE_DELIRIUM_SOURCE_PHASE = "price-delirium-source-gate"
+PRICE_DELIRIUM_TABLET_PHASE = "price-delirium-tablet"
+PRICE_LOCAL_WEAPON_DAMAGE_PHASES = (
+    PRICE_LOCAL_LIGHTNING_PHASE, PRICE_LOCAL_COLD_PHASE, PRICE_LOCAL_FIRE_PHASE, PRICE_LOCAL_PHYSICAL_PHASE,
+)
+PRICE_LOCAL_SINGLE_ROLL_PHASES = (
+    PRICE_LOCAL_ATTACK_SPEED_PHASE, PRICE_LOCAL_ACCURACY_PHASE, PRICE_LOCAL_EVASION_PHASE,
+    PRICE_LOCAL_FLAT_EVASION_PHASE, PRICE_LOCAL_ARMOUR_PHASE, PRICE_LOCAL_FLAT_ARMOUR_PHASE,
+    PRICE_LOCAL_ENERGY_SHIELD_PHASE, PRICE_LOCAL_FLAT_ENERGY_SHIELD_PHASE, PRICE_LOCAL_BLOCK_PHASE,
+)
+PRICE_SCOPED_ROLL_PHASES = (*PRICE_LOCAL_WEAPON_DAMAGE_PHASES, *PRICE_LOCAL_SINGLE_ROLL_PHASES, *PRICE_POISON_PHASES,
+                            PRICE_EXPERIENCE_GAIN_PHASE)
+PRICE_ONE_LINE_ROLL_PHASES = (
+    PRICE_ATTACK_PHYSICAL_PHASE, PRICE_PHYSICAL_THORNS_PHASE, PRICE_ATTACK_CHAOS_PHASE,
+    PRICE_ATTACK_FIRE_PHASE, PRICE_ATTACK_COLD_PHASE, PRICE_ATTACK_LIGHTNING_PHASE, *PRICE_SCOPED_ROLL_PHASES,
+    PRICE_ADDED_BLOCK_PHASE, PRICE_MAXIMUM_BLOCK_PHASE, PRICE_NEGATIVE_MAXIMUM_BLOCK_PHASE,
+    *PRICE_DURATION_PHASES, *PRICE_CHARM_SLOT_PHASES, *PRICE_MANA_ON_KILL_PHASES, PRICE_DELIRIUM_TABLET_PHASE,
+)
+PRICE_SAME_TEXT_IMPLICIT_PHASES = (PRICE_ATTACK_FIRE_PHASE, PRICE_ADDED_BLOCK_PHASE)
+PRICE_OPTION_PHASE = "price-fixed-option"
+PRICE_LEGACY_PHASE = "price-legacy-amethyst"
+PRICE_OPTION_PHASES = (PRICE_OPTION_PHASE, PRICE_LEGACY_PHASE)
+PRICE_REVIEW_STEPS = {
+    PRICE_MULTILINE_PHASE: ("missing-stat", "reviewed"),
+    PRICE_CORRUPTED_BLOOD_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_GEMINI_SURGE_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_ATTACK_PHYSICAL_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_PHYSICAL_THORNS_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_ATTACK_CHAOS_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_ATTACK_FIRE_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_ATTACK_COLD_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_ATTACK_LIGHTNING_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_LIGHTNING_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_COLD_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_FIRE_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_PHYSICAL_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_ATTACK_SPEED_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_ACCURACY_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_EVASION_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_FLAT_EVASION_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_ARMOUR_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_FLAT_ARMOUR_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_ENERGY_SHIELD_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_FLAT_ENERGY_SHIELD_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_BLOCK_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_ADDED_BLOCK_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_MAXIMUM_BLOCK_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_NEGATIVE_MAXIMUM_BLOCK_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_LOCAL_POISON_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_GLOBAL_POISON_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_FLASK_DURATION_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_CHARM_DURATION_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_BELT_CHARM_SLOTS_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_HELMET_CHARM_SLOTS_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_EXPERIENCE_GAIN_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_SHIELD_MANA_LOSS_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_JEWEL_MANA_RECOVERY_PHASE: ("missing-stat", "default", "reviewed"),
+    PRICE_DELIRIUM_SOURCE_PHASE: (),
+    PRICE_DELIRIUM_TABLET_PHASE: ("missing-base", "missing-stat-direct", "missing-stat", "default", "reviewed"),
+    PRICE_OPTION_PHASE: ("missing-option", "reviewed"),
+    PRICE_LEGACY_PHASE: ("missing-option", "ambiguous-option", "reviewed"),
+}
+PRICE_NAMED_PHASES = (PRICE_UNIQUE_PHASE, PRICE_FOIL_PHASE, PRICE_FOIL_POB_PHASE, *PRICE_REVIEW_STEPS)
+PRICE_FOIL_RECHECKS = {"reject-favorite": "first", "favorite": "first", "reject-visit": "first", "visit": "second"}
+PRICE_UNIQUE_ID = "unique-exact"
+PRICE_UNIQUE_FAULTS = ("wrong-name", "wrong-base", "wrong-realm", "wrong-league", "wrong-query", "wrong-rarity",
+                       "unidentified", "foil", "missing-league")
 WORKBENCH_SOURCE_PHASE = "equipment-workbench-source"
 WORKBENCH_SOURCE_LEAGUES = {"cn": "Source + 国服", "global": "Source + 国际服"}
 WORKBENCH_SIMILAR_PHASE = "equipment-workbench-similar"
@@ -125,6 +233,8 @@ SEARCH_FOLDER_MOVE_PHASES = ("search-folder-move", "search-folder-move-restart")
 SEARCH_FOLDER_ORDER_PHASES = ("search-folder-order", "search-folder-order-restart")
 SEARCH_CARD_ORDER_PHASES = ("search-card-order", "search-card-order-restart")
 SEARCH_FOLDER_BACKUP_PHASE = "search-folder-backup"
+SEARCH_MANAGE_PHASES = ("search-manage", "search-manage-delete", "search-manage-deleted")
+MANAGED_SEARCH_LEAGUE = "Updated League"
 SEARCH_CODE_PHASES = ("search-code-refresh", "search-code-refresh-restart")
 SEARCH_CODE_LEAGUES = {"global": "Global + Past League", "cn": "China + Past League"}
 CODE_ONLY_LEAGUE = "Unrelated League"
@@ -136,13 +246,17 @@ LIVE_OVERLAY_PRIORITY_PHASE = "live-overlay-priority"
 OVERLAY_PRIORITY_IDS = {"high": (*(f"high-{index}" for index in range(1, 6)), "rank-shared"),
                         "normal": ("normal-only",), "low": ("low-only", "rank-shared")}
 LIVE_BATCH_PHASES = ("live-batches", "live-batches-restart")
+LIVE_COMPLETE_PHASES = ("live-complete", "live-complete-restart")
+LIVE_DELETE_PHASES = ("live-delete", "live-delete-restart")
+LIVE_SYNC_PHASES = ("live-sync", "live-sync-restart")
+LIVE_SYNC_LEAGUE = "Updated League"
 LIVE_HISTORY_PHASES = ("live-history", "live-history-restart")
 LIVE_SOUND_PHASES = ("live-alert-sound", "live-alert-sound-restart")
 LIVE_VISIT_PHASES = ("live-visit-hideout", "live-visit-hideout-restart")
 VISIT_LEAGUES = {"cn": "China + Past League", "global": "Global + Past League"}
 VISIT_LISTINGS = {"cn": ("no-token", "other-id", "same-listing"), "global": ("gone", "wrong-season", "same-listing")}
-LIVE_BATCH_FIXTURE_PHASES = (*LIVE_BATCH_PHASES, *LIVE_HISTORY_PHASES, *LIVE_SOUND_PHASES)
-LIVE_BATCH_ACTIVE_PHASES = (LIVE_BATCH_PHASES[0], LIVE_HISTORY_PHASES[0], LIVE_SOUND_PHASES[0])
+LIVE_BATCH_FIXTURE_PHASES = (*LIVE_BATCH_PHASES, *LIVE_COMPLETE_PHASES, *LIVE_DELETE_PHASES, *LIVE_HISTORY_PHASES, *LIVE_SOUND_PHASES)
+LIVE_BATCH_ACTIVE_PHASES = (LIVE_BATCH_PHASES[0], LIVE_COMPLETE_PHASES[0], LIVE_DELETE_PHASES[0], LIVE_HISTORY_PHASES[0], LIVE_SOUND_PHASES[0])
 LIVE_BATCH_IDS = {"global-old": ("batch-shared", "old-only"),
                   "global-new": (*(f"new-{i:02}" for i in range(1, 12)), "batch-shared")}
 LIVE_BATCH_TOKEN = "fixture.batch.token"
@@ -510,6 +624,243 @@ class Fixture(BaseHTTPRequestHandler):
     def price_filter_prefix(self, step):
         return f"{'state' if self.server.phase == 'price-item-states' else 'trade'}-{step}"
 
+    def price_review_request(self, realm, path, params, body=None):
+        server = self.server
+        sample = server.price_affix_reference.get(realm)
+        marker = server.root / f"{server.phase}-{realm}.ready"
+        step = marker.read_text(encoding="ascii") if marker.is_file() else "unconfirmed"
+        if not self.market_assert(sample and step in PRICE_REVIEW_STEPS[server.phase] and self.realm_cookie() == realm,
+                                  f"{realm}-{step}-scope"):
+            self.send_error(400)
+            return
+        league = sample["league"]
+        search_id = f"{'fixed-option' if server.phase in PRICE_OPTION_PHASES else 'multiline'}-{realm}"
+        if step == "default":
+            search_id += "-default"
+        listing_id = "multiline-listing"
+        wrong_base = sample.get("wrongFetchBase")
+        listing_ids = [listing_id, "wrong-base"] if wrong_base else [listing_id]
+        rarity = sample.get("rarity", "unique")
+        unique = rarity == "unique"
+        has_stat = step in ("default", "reviewed")
+        scope = sample["statId"].split(".", 1)[0]
+        stat_entries = [{"id": stat_id} for stat_id in sample["ambiguousIds"]]
+        label = sample.get("statText", "\n".join(sample["lines"]))
+        if server.phase == PRICE_LEGACY_PHASE:
+            peer_label = label.replace(" ", "") if step == "ambiguous-option" else sample["peerLine"]
+            stat_entries[0].update({"text": peer_label, "type": scope})
+        if has_stat or step == "ambiguous-option":
+            stat_entries.append({"id": sample["statId"], "text": label, "type": scope})
+        elif server.phase in PRICE_OPTION_PHASES:
+            # Neither the family ID nor other codes for that family verify the selected option.
+            stat_entries.append({"id": sample["baseStatId"], "type": scope})
+        stat_groups = [{"id": scope, "entries": stat_entries}]
+        if server.phase in PRICE_SAME_TEXT_IMPLICIT_PHASES:
+            # Keep the same wording and numeric suffix in the implicit catalog even when the explicit ID is missing.
+            stat_groups.append({"id": "implicit", "entries": [{"id": sample["implicitId"], "text": label, "type": "implicit"}]})
+        for same_text in sample.get("sameTextAlternatives", ()):
+            stat_groups.append({"id": same_text["type"], "entries": [same_text]})
+        if server.phase in PRICE_DURATION_PHASES:
+            stat_entries.append(sample["oppositeStat"])
+        for other in sample.get("alternateStats", sample.get("otherSlotStats", ())):
+            source = other["id"].split(".", 1)[0]
+            if source == scope:
+                stat_entries.append(other)
+            else:
+                stat_groups.append({"id": source, "entries": [other]})
+        if server.phase in PRICE_SCOPED_ROLL_PHASES:
+            stat_entries.append(sample["attackStat"])
+            same_text = sample.get("fracturedStat") or sample["runeStat"]
+            stat_groups.append({"id": same_text["type"], "entries": [same_text]})
+        item_group = sample.get("itemGroup", "accessory")
+        base_entry = {"type": sample["base"]}
+        ordinary_rows = [{"id": item_group, "entries": [
+            {**base_entry, "name": sample["name"], "flags": {"unique": True}} if unique else base_entry]}]
+        if step == "missing-base":
+            # The right type in a different group and the same-base named unique in map are not the ordinary tablet.
+            ordinary_rows = [{"id": item_group, "entries": [{"type": wrong_base},
+                              {**base_entry, "name": sample["namedUnique"], "flags": {"unique": True}}]},
+                             {"id": "accessory", "entries": [base_entry]}]
+        routes = {
+            "api/trade2/data/leagues": ("leagues", {"result": [{"id": league}]}),
+            "api/trade2/data/items": ("items", {"result": ordinary_rows}),
+            "api/trade2/data/stats": ("stats", {"result": stat_groups}),
+        }
+        if body is not None:
+            kind = "search"
+            expected_query = sample["defaultQuery"] if step == "default" else sample["query"]
+            valid = has_stat and not params and body == expected_query \
+                and path == f"api/trade2/search/poe2/{url_quote(league, safe='')}"
+            result = {"id": search_id, "total": len(listing_ids), "result": listing_ids}
+        elif path in routes and not params:
+            kind, result = routes[path]
+            valid = True
+        elif path == f"api/trade2/fetch/{','.join(listing_ids)}" and params == {"query": [search_id], "realm": ["poe2"]}:
+            kind = "fetch"
+            with server.lock:
+                valid = has_stat and (realm, step) in server.price_affix_queries
+            item = {"name": sample["name"], "baseType": sample["base"], "frameType": {"magic": 1, "rare": 2, "unique": 3}[rarity],
+                    "identified": True, "league": league}
+            rows = [{"id": listing_id, "realm": realm, "item": item, "listing": {"price": sample["price"]}}]
+            if wrong_base:
+                rows.append({"id": "wrong-base", "realm": realm, "item": {**item, "baseType": wrong_base},
+                             "listing": {"price": {**sample["price"], "amount": 97}}})
+            result = {"queryId": search_id, "result": rows}
+        else:
+            kind, result, valid = "unexpected", None, False
+        if not self.market_assert(valid, f"{realm}-{step}-{kind}"):
+            self.send_error(400)
+            return
+        with server.lock:
+            server.price_detail_requests[realm, step, kind] += 1
+            if kind == "search":
+                server.price_affix_queries[realm, step] = body
+            if kind == "fetch" and server.phase == PRICE_DELIRIUM_TABLET_PHASE:
+                server.delirium_tablet_fetches[realm, step] = {"path": path, "params": params}
+            if kind == "stats" and server.phase == PRICE_LEGACY_PHASE:
+                server.legacy_option_stats[realm, step] = stat_entries
+        self.reply(json.dumps(result))
+
+    def price_foil_request(self, realm, path, params, body=None):
+        server = self.server
+        marker = server.root / f"{server.phase}.ready"
+        key, _, step = marker.read_text(encoding="ascii").partition(":") if marker.is_file() else ("", "", "")
+        sample = server.unique_price_reference.get(key)
+        if not self.market_assert(sample and sample["realm"] == realm and self.realm_cookie() == realm, f"{key}-{step}-scope"):
+            self.send_error(400)
+            return
+        league, name, base = sample["league"], sample["name"], sample["base"]
+        foil = sample["rarity"] == "uniquefoil"
+        search_id = f"price-{key}"
+        path_search = f"api/trade2/search/poe2/{url_quote(league, safe='')}"
+        version = "foil" if foil else "ordinary"
+        listing_ids = ("opposite-version", f"{version}-first", "malformed-variation", f"{version}-second")
+        first, second = listing_ids[1], listing_ids[3]
+        fetch_params = {"query": [search_id], "realm": ["poe2"]}
+
+        def listing(listing_id, is_foil, amount, fresh=False, malformed=False):
+            item = {"name": name, "baseType": base, "league": league, "identified": True, "ilvl": 75, "explicitMods": [sample["mod"]]}
+            item.update(sample.get("itemFields", {}))
+            item.update({"frameTypeId": "Unique"} if realm == "global" else {"frameType": 3})
+            if is_foil:
+                item.update({"foilVariation": 0} if realm == "global" else {"isRelic": True})
+            if malformed:
+                item["foilVariation"] = "0"
+            return {"id": listing_id, "realm": realm, "queryId": search_id, "item": item,
+                    "listing": {"price": {"amount": amount, "currency": sample["currency"]},
+                                "hideout_token": f"fixture.{key}.{'fresh' if fresh else 'stale'}"}}
+
+        if body is not None:
+            if path == "api/trade2/whisper":
+                kind, response = "hideout", None
+                valid = step == "visit" and not params and body == {"token": f"fixture.{key}.fresh"}
+            else:
+                kind = "search"
+                valid = step == "quote" and not params and path == path_search and body == sample["query"]
+                response = {"id": search_id, "total": len(listing_ids), "realm": realm, "league": league, "result": listing_ids}
+        elif step == "quote" and not params and path == "api/trade2/data/leagues":
+            kind, response, valid = "leagues", {"result": [{"id": league}]}, True
+        elif step == "quote" and not params and path == "api/trade2/data/items":
+            # The shared catalogue has one unique identity. Version comes from the query filter and Fetch.
+            kind, response, valid = "items", {"result": [{"id": "accessory", "entries": [
+                {"name": name, "type": base, "flags": {"unique": True}}]}]}, True
+        elif step == "quote" and sample["review"] and not params and path == "api/trade2/data/stats":
+            kind, response, valid = "stats", {"result": [{"id": "explicit", "entries": [{"id": MANA_STAT}]}]}, True
+        elif step == "quote" and params == fetch_params and path == "api/trade2/fetch/" + ",".join(listing_ids):
+            kind, valid = "fetch", True
+            response = {"queryId": search_id, "result": [listing(listing_ids[0], not foil, 91), listing(first, foil, sample["amount"]),
+                                                          listing(listing_ids[2], False, 92, malformed=True), listing(second, foil, sample["amount"] + 1)]}
+        elif step in PRICE_FOIL_RECHECKS and params == fetch_params and path == f"api/trade2/fetch/{version}-{PRICE_FOIL_RECHECKS[step]}":
+            kind, valid = "recheck", True
+            selected = second if step == "visit" else first
+            amount = sample["amount"] + (selected == second)
+            response = {"queryId": search_id, "result": [listing(selected, foil != step.startswith("reject-"), amount, fresh=True)]}
+        else:
+            kind, response, valid = "unexpected", None, False
+        if not self.market_assert(valid, f"{key}-{step}-{kind}"):
+            self.send_error(400)
+            return
+        with server.lock:
+            server.unique_price_requests[key, step, kind] += 1
+            if kind == "search":
+                server.unique_price_queries[key] = body
+        if kind == "hideout":
+            self.send_response(204)
+            self.end_headers()
+        else:
+            self.reply(json.dumps(response))
+
+    def price_unique_request(self, realm, path, params, body=None):
+        server = self.server
+        marker = server.root / f"{PRICE_UNIQUE_PHASE}.ready"
+        key, _, step = marker.read_text(encoding="ascii").partition(":") if marker.is_file() else ("", "", "")
+        sample = server.unique_price_reference.get(key)
+        if not self.market_assert(sample and sample["realm"] == realm and self.realm_cookie() == realm,
+                                  f"{key}-{step}-scope"):
+            self.send_error(400)
+            return
+        league, base, name = sample["league"], sample["base"], sample["name"]
+        quote_request = step in ("quote", "quote-fresh")
+        fresh_query = step in ("quote-fresh", "visit")
+        query_id = f"unique-{key}" + ("-fresh" if fresh_query else "")
+        search_path = f"api/trade2/search/poe2/{url_quote(league, safe='')}"
+        fetch_params = {"query": [query_id], "realm": ["poe2"]}
+        listing_ids = (*PRICE_UNIQUE_FAULTS, PRICE_UNIQUE_ID)
+        foreign = "cn" if realm == "global" else "global"
+
+        def row(listing_id, fault=None, fresh=False):
+            item = {"name": name, "baseType": base, "league": league, "frameType": 3, "identified": True,
+                    "ilvl": 75, "explicitMods": [sample["mod"]]}
+            amount = sample["amount"] if listing_id == PRICE_UNIQUE_ID else 401 + PRICE_UNIQUE_FAULTS.index(fault)
+            if fault == "missing-league":
+                del item["league"]
+            item.update({"wrong-name": {"name": sample["otherName"]}, "wrong-base": {"baseType": sample["otherBase"]["type"]},
+                         "wrong-league": {"league": PRICE_LEAGUES[foreign]}, "wrong-rarity": {"frameType": 2},
+                         "unidentified": {"identified": False}, "foil": {"foilVariation": 0}}.get(fault, {}))
+            return {"id": listing_id, "realm": foreign if fault == "wrong-realm" else realm,
+                    "queryId": "old-unique-search" if fault == "wrong-query" else query_id, "item": item,
+                    "listing": {"price": {"amount": amount, "currency": sample["currency"]},
+                                "hideout_token": f"fixture.{realm}.{'fresh' if fresh else 'stale'}"}}
+
+        if body is not None:
+            if path == "api/trade2/whisper":
+                kind, response = "hideout", None
+                valid = step == "visit" and not params and body == {"token": f"fixture.{realm}.fresh"}
+            else:
+                kind = "search"
+                response = {"id": query_id, "league": league, "realm": realm, "result": listing_ids, "total": len(listing_ids)}
+                valid = quote_request and not params and path == search_path and body == sample["query"]
+        elif (quote_request or step == "catalog-mismatch") and not params and path == "api/trade2/data/leagues":
+            kind, response, valid = "leagues", {"result": [{"id": league}]}, True
+        elif (quote_request or step == "catalog-mismatch") and not params and path == "api/trade2/data/items":
+            kind = "items"
+            entries = [{"type": base}, {"name": name, "type": base}, {"name": name, "type": base, "flags": {"unique": True}},
+                       {"name": sample["otherName"], "type": base, "flags": {"unique": True}},
+                       {**sample["otherBase"], "flags": {"unique": True}}]
+            response, valid = {"result": [{"id": "accessory", "entries": entries}]}, True
+        elif quote_request and sample["review"] and not params and path == "api/trade2/data/stats":
+            kind, response, valid = "stats", {"result": [{"id": "explicit", "entries": [{"id": MANA_STAT}]}]}, True
+        elif quote_request and params == fetch_params and path == "api/trade2/fetch/" + ",".join(listing_ids):
+            kind, response, valid = "fetch", {"queryId": query_id, "result": [row(PRICE_UNIQUE_ID), *(row(fault, fault) for fault in PRICE_UNIQUE_FAULTS)]}, True
+        elif step in ("favorite-wrong-name", "favorite", "visit-wrong-name", "visit") and params == fetch_params \
+                and path == f"api/trade2/fetch/{PRICE_UNIQUE_ID}":
+            kind = "recheck"
+            response, valid = {"queryId": query_id, "result": [row(PRICE_UNIQUE_ID, "wrong-name" if step.endswith("wrong-name") else None, fresh=True)]}, True
+        else:
+            kind, response, valid = "unexpected", None, False
+        if not self.market_assert(valid, f"{key}-{step}-{kind}"):
+            self.send_error(400)
+            return
+        with server.lock:
+            server.unique_price_requests[key, step, kind] += 1
+            if kind == "search":
+                server.unique_price_queries[key, step] = body
+        if kind == "hideout":
+            self.send_response(204)
+            self.end_headers()
+        else:
+            self.reply(json.dumps(response))
+
     def live_fetch_mode(self):
         return (self.server.root / "live-fetch-mode.txt").read_text(encoding="ascii").strip()
 
@@ -525,7 +876,135 @@ class Fixture(BaseHTTPRequestHandler):
         self.wfile.write(LIVE_STATUS_FIXTURE_MARKER.encode("ascii"))
         self.record_live_rate_status(source, 429)
 
+    def live_sync_post(self):
+        server = self.server
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        old_route = f"/global/api/trade2/search/poe2/{LEAGUE}"
+        new_route = f"/global/api/trade2/search/poe2/{url_quote(LIVE_SYNC_LEAGUE)}"
+        if self.path == new_route and body == {**second_search_body("global"), "session": "fixture-capture-only"}:
+            step = "capture"
+            allowed = (server.root / "sync-capture.ready").is_file()
+        elif self.path == old_route and body == search_body("global"):
+            with server.lock:
+                restarted = server.live_requests["reject-search"] == 1
+            step = "old2" if restarted else "old1"
+            allowed = (server.root / "sync-start.ready").is_file()
+        elif self.path == new_route and body == second_search_body("global"):
+            step = (server.root / "sync-approval.txt").read_text(encoding="ascii").strip() if (server.root / "sync-approval.txt").is_file() else "unapproved"
+            previous = {"reject": "old1", "new": "old2"}.get(step)
+            allowed = previous is not None and self.wait_for_live_marker(step, f"live-sync-{previous}-closed.ok")
+        else:
+            step, allowed = "wrong-conditions", False
+        with server.lock:
+            allowed = allowed and not server.live_requests[f"{step}-search"]
+            if allowed:
+                server.live_requests[f"{step}-search"] += 1
+        if not self.market_assert(server.phase == LIVE_SYNC_PHASES[0] and allowed and self.realm_cookie() == "global", f"{step}-search"):
+            self.send_error(400)
+        elif step == "reject":
+            self.send_error(400)
+        else:
+            self.reply(json.dumps({"id": "replacement" if step == "capture" else f"sync-{step}", "result": []}))
+
+    def live_sync_socket(self, kind):
+        server = self.server
+        key = self.headers.get("Sec-WebSocket-Key")
+        with server.lock:
+            allowed = server.live_requests[f"{kind}-search"] == 1 and not server.live_requests[f"{kind}-socket"]
+            if allowed:
+                server.live_requests[f"{kind}-socket"] += 1
+        if not self.market_assert(key and allowed and self.realm_cookie() == "global", f"{kind}-socket"):
+            self.send_error(400)
+            return
+        self.upgrade_live_socket(key)
+        if kind == "new" and not self.wait_for_live_marker(kind, "sync-new-auth.ready"):
+            return
+        self.send_live_frames({"auth": True})
+        if kind != "old2":
+            self.send_live_frames({"new": [f"sync-{kind}-listing"]})
+        self.connection.settimeout(30)
+        try:
+            header = self.rfile.read(2)
+            approval = "sync-new-stop.ready" if kind == "new" else "sync-approval.txt"
+            if not self.market_assert(len(header) == 2 and header[0] == 0x88
+                                      and (server.root / approval).is_file(), f"{kind}-closed"):
+                return
+            self.rfile.read(4 + (header[1] & 0x7f))
+            self.wfile.write(struct.pack("!BBH", 0x88, 2, 1000))
+            with server.lock:
+                server.live_requests[f"{kind}-closed"] += 1
+        except (TimeoutError, ConnectionError):
+            self.market_assert(False, f"{kind}-close-failed")
+
+    def live_sync_get(self, realm, path, query):
+        server = self.server
+        if realm == "start" and path in REALMS:
+            script = ""
+            if server.phase == LIVE_SYNC_PHASES[0] and path == "global" and (server.root / "sync-capture.ready").is_file():
+                league = url_quote(LIVE_SYNC_LEAGUE)
+                body = {**second_search_body("global"), "session": "fixture-capture-only"}
+                script = f"""<script>fetch('/global/api/trade2/search/poe2/{league}', {{method:'POST',
+                  headers:{{'Content-Type':'application/json'}}, body:JSON.stringify({json.dumps(body)})}})
+                  .then(reply => reply.json()).then(result => {{
+                    history.pushState(null, '', '/global/trade2/search/poe2/{league}/' + result.id);
+                    document.querySelector('h1').textContent = 'Sync source results ready';
+                  }});</script>"""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Set-Cookie", f"{COOKIE}={path}; HttpOnly; Secure; Path=/")
+            self.end_headers()
+            self.wfile.write(f"<!doctype html><h1>Live sync fixture: {path}</h1>{script}".encode())
+            self.market_assert(True, path)
+            return
+        if server.phase == LIVE_SYNC_PHASES[0] and realm == "global":
+            for kind, (league, encoded) in {"old1": (LIBRARY_LEAGUE, LEAGUE), "old2": (LIBRARY_LEAGUE, LEAGUE),
+                                            "new": (LIVE_SYNC_LEAGUE, url_quote(LIVE_SYNC_LEAGUE))}.items():
+                if path == f"api/trade2/live/poe2/{encoded}/sync-{kind}":
+                    return self.live_sync_socket(kind)
+                listing = f"sync-{kind}-listing"
+                if kind != "old2" and path == f"api/trade2/fetch/{listing}" and query == {"query": [f"sync-{kind}"], "realm": ["poe2"]}:
+                    committed = True
+                    if kind == "new":
+                        profile = server.root / "SuperPoE2 NSH Preview/build-library.v1.json"
+                        target = json.loads(profile.read_bytes())["liveTargets"][0]
+                        committed = target["league"] == LIVE_SYNC_LEAGUE and target["body"] == second_search_body(realm)
+                    with server.lock:
+                        allowed = committed and server.live_requests[f"{kind}-socket"] == 1 and not server.live_requests[f"{kind}-closed"] and not server.live_requests[f"{kind}-fetch"]
+                        if allowed:
+                            server.live_requests[f"{kind}-fetch"] += 1
+                    if not self.market_assert(allowed and self.realm_cookie() == realm, f"{kind}-fetch"):
+                        self.send_error(400)
+                        return
+                    return self.reply(json.dumps({"result": [{"id": listing, "item": {"name": f"Verified {kind} sync listing", "league": league},
+                                                              "listing": {"price": {"amount": 17, "currency": "exalted"}}}]}))
+        if path.startswith("api/") or self.headers.get("Upgrade"):
+            self.market_assert(False, "unexpected-live-sync-request")
+        self.send_error(404)
+
     def do_POST(self):
+        if self.server.phase in PRICE_NAMED_PHASES:
+            parts = urlsplit(self.path)
+            realm, _, path = parts.path.lstrip("/").partition("/")
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            request = {PRICE_UNIQUE_PHASE: self.price_unique_request, PRICE_FOIL_PHASE: self.price_foil_request,
+                       PRICE_FOIL_POB_PHASE: self.price_foil_request}.get(
+                self.server.phase, self.price_review_request)
+            return request(realm, path, parse_qs(parts.query), body)
+        if self.server.phase in LIVE_SYNC_PHASES:
+            return self.live_sync_post()
+        if self.server.phase in SEARCH_MANAGE_PHASES:
+            approved = self.server.root / "search-manage-capture.ready"
+            expected = {**second_search_body("global"), "session": "fixture-must-not-be-saved"}
+            path = f"/global/api/trade2/search/poe2/{url_quote(MANAGED_SEARCH_LEAGUE)}"
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if not self.market_assert(self.server.phase == SEARCH_MANAGE_PHASES[0] and approved.is_file()
+                                      and self.path == path and body == expected, "managed-capture"):
+                self.send_error(400)
+                return
+            with self.server.lock:
+                self.server.search_replays["managed-capture"] += 1
+            self.reply(json.dumps({"id": "new-code", "result": []}))
+            return
         if self.server.phase == ELECTRON_SEARCH_RESTORE_PHASE:
             name, search = self.electron_search_replay()
             try:
@@ -1128,6 +1607,8 @@ class Fixture(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         page, _, realm = parts.path.lstrip("/").partition("/")
         server = self.server
+        if server.phase in LIVE_SYNC_PHASES:
+            return self.live_sync_get(page, realm, parse_qs(parts.query))
         if server.phase == ELECTRON_LIVE_RESTORE_PHASE:
             if page == "start" and realm in REALMS:
                 self.market_assert(not self.realm_cookie(), realm)
@@ -1141,13 +1622,25 @@ class Fixture(BaseHTTPRequestHandler):
             self.market_assert(False, "unexpected-cold-favorite-request")
             self.send_error(400)
             return
-        if server.phase == PRICE_VISIT_PHASE and page == "start" and realm in REALMS:
+        if server.phase == PRICE_FOIL_POB_PHASE and (server.root / f"{server.phase}.cold").is_file():
+            self.market_assert(False, "cold-favorite-request")
+            self.send_error(400)
+            return
+        if server.phase in (PRICE_VISIT_PHASE, *PRICE_NAMED_PHASES) and page == "start" and realm in REALMS:
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Set-Cookie", f"{COOKIE}={realm}; HttpOnly; Secure; Path=/")
             self.end_headers()
             self.wfile.write(f"<h1>Price visit fixture: {realm}</h1>".encode())
             self.market_assert(True, realm)
+            return
+        if server.phase in PRICE_NAMED_PHASES:
+            if realm.startswith("api/") or self.headers.get("Upgrade"):
+                request = {PRICE_UNIQUE_PHASE: self.price_unique_request, PRICE_FOIL_PHASE: self.price_foil_request,
+                           PRICE_FOIL_POB_PHASE: self.price_foil_request}.get(
+                    server.phase, self.price_review_request)
+                return request(page, realm, parse_qs(parts.query))
+            self.send_error(404)
             return
         if server.phase == WORKBENCH_SOURCE_PHASE:
             return self.workbench_source_navigation(page, realm)
@@ -1227,6 +1720,27 @@ class Fixture(BaseHTTPRequestHandler):
                 return
             if realm.startswith("api/") or self.headers.get("Upgrade"):
                 self.market_assert(False, "unexpected-live-priority-network-request")
+            self.send_error(404)
+            return
+        if server.phase in SEARCH_MANAGE_PHASES:
+            if page == "start" and realm in REALMS:
+                script = ""
+                if server.phase == SEARCH_MANAGE_PHASES[0] and realm == "global" and (server.root / "search-manage-capture.ready").is_file():
+                    league = url_quote(MANAGED_SEARCH_LEAGUE)
+                    body = {**second_search_body(realm), "session": "fixture-must-not-be-saved"}
+                    script = f"""<script>
+                      fetch('/{realm}/api/trade2/search/poe2/{league}', {{method:'POST',
+                        headers:{{'Content-Type':'application/json'}}, body:JSON.stringify({json.dumps(body)})}})
+                        .then(reply => reply.json()).then(result => {{
+                          history.pushState(null, '', '/{realm}/trade2/search/poe2/{league}/' + result.id);
+                          document.querySelector('h1').textContent = 'Managed results ready';
+                        }});
+                    </script>"""
+                self.reply(f"<!doctype html><h1>Search management: {realm}</h1>{script}", "text/html; charset=utf-8")
+                self.market_assert(True, realm)
+                return
+            if realm.startswith("api/") or self.headers.get("Upgrade"):
+                self.market_assert(False, "unexpected-search-management-request")
             self.send_error(404)
             return
         if server.phase in SEARCH_CODE_PHASES:
@@ -1715,6 +2229,33 @@ def favorite_file_state(equipment, *extra):
             for path in [*extra, *equipment.glob("*/listing-*.json")] if path.is_file()}
 
 
+def seed_foil_favorites(equipment, samples):
+    manifest = json.loads((ROOT.parent.parent / "public/pob-lua/manifest.json").read_bytes())
+    for sample in samples.values():
+        realm, league = sample["realm"], sample["league"]
+        directory = equipment / realm
+        directory.mkdir(parents=True)
+        item = sample["itemFields"]
+        raw = sample["canonicalRaw"].replace("Rarity: RELIC", "Rarity: UNIQUE", 1)
+        ordinary = "ordinary-first"
+        snapshot = {"id": ordinary, "itemLeague": league, "name": sample["name"], "baseType": sample["base"],
+                    "rarity": "Unique", "itemLevel": item["ilvl"], "implicitMods": item["implicitMods"], "explicitMods": item["explicitMods"],
+                    "price": {"amount": 19 if realm == "cn" else 17, "currency": sample["currency"]}}
+        source = {"schemaVersion": 1, "kind": "market-favorite", "resolution": "normalized", "realm": realm,
+                  "listingId": ordinary, "queryId": f"ordinary-{realm}", "leagueId": league, "sourceUrl": "",
+                  "capturedAtMs": 1, "snapshot": snapshot, "item": {"format": "pob2-item", "raw": raw,
+                  "fingerprint": sha256(raw.encode()).hexdigest(), "pobVersion": manifest["pob"]["version"],
+                  "gameDataVersion": manifest["version"]}}
+        (directory / f"listing-{sha256(ordinary.encode()).hexdigest()}.json").write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+        if realm == "cn":
+            foil = "foil-first"
+            legacy = {**source, "listingId": foil, "queryId": "legacy-foil", "resolution": "unresolved",
+                      "snapshot": {**snapshot, "id": foil, "rarity": "Foil Unique", "evidence": {
+                          "quality": None, "corrupted": item["corrupted"], "identified": True, "complete": False}}}
+            legacy.pop("item")
+            (directory / f"listing-{sha256(foil.encode()).hexdigest()}.json").write_text(json.dumps(legacy, ensure_ascii=False), encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe", nargs="?", type=Path, default=ROOT / "target/debug/superpoe-nsh-preview.exe")
@@ -1747,6 +2288,8 @@ def main():
                         help="reorder cards in one directory and verify conditions, membership and cold order")
     phases.add_argument("--saved-search-folder-backup", dest="phase", action="store_const", const=SEARCH_FOLDER_BACKUP_PHASE,
                         help="round-trip both saved search folder trees through native backup dialogs and a cold start")
+    phases.add_argument("--saved-search-manage", dest="phase", action="store_const", const=SEARCH_MANAGE_PHASES[0],
+                        help="edit, replace and delete one saved search through the native window, including cold readback")
     phases.add_argument("--saved-search-code-refresh", dest="phase", action="store_const", const=SEARCH_CODE_PHASES[0],
                         help="explicitly renew stale search codes in each realm and check code-only guidance and cold persistence")
     phases.add_argument("--multi-live", dest="phase", action="store_const", const="multi-live",
@@ -1757,6 +2300,12 @@ def main():
                         help="verify opportunity overlay ranking, fair slots and retained shared listing matches")
     phases.add_argument("--live-batches", dest="phase", action="store_const", const=LIVE_BATCH_PHASES[0],
                         help="verify same-realm targets keep separate batches and retain them after stopping and a cold start")
+    phases.add_argument("--live-complete", dest="phase", action="store_const", const=LIVE_COMPLETE_PHASES[0],
+                        help="complete one running target, create its successor and verify both after a cold start")
+    phases.add_argument("--live-delete", dest="phase", action="store_const", const=LIVE_DELETE_PHASES[0],
+                        help="confirm removal of one running target and verify its saved search and read-only history")
+    phases.add_argument("--live-sync", dest="phase", action="store_const", const=LIVE_SYNC_PHASES[0],
+                        help="replace a saved search and verify explicit Live sync, connection rollback and cold history")
     phases.add_argument("--live-opportunity-history", dest="phase", action="store_const", const=LIVE_HISTORY_PHASES[0],
                         help="verify historical Fetch summaries, grouped multi-target hits and disconnected cold browsing")
     phases.add_argument("--live-alert-sound", dest="phase", action="store_const", const=LIVE_SOUND_PHASES[0],
@@ -1765,6 +2314,82 @@ def main():
                         help="verify explicit original-realm Fetch and one freshly verified hideout POST per selection")
     phases.add_argument("--price-affix-bounds", dest="phase", action="store_const", const="price-affix-bounds",
                         help="verify edited per-affix bounds against Electron in both realms")
+    phases.add_argument("--price-multiline-affixes", dest="phase", action="store_const", const=PRICE_MULTILINE_PHASE,
+                        help="verify one-roll two-line affixes match Electron and ambiguous compounds do not submit")
+    phases.add_argument("--price-corrupted-blood", dest="phase", action="store_const", const=PRICE_CORRUPTED_BLOOD_PHASE,
+                        help="verify default and edited Corrupted Blood duration bounds against Electron in both realms")
+    phases.add_argument("--price-gemini-surge", dest="phase", action="store_const", const=PRICE_GEMINI_SURGE_PHASE,
+                        help="verify Gemini Surge filters use the cold surge roll and match Electron in both realms")
+    phases.add_argument("--price-attack-physical", dest="phase", action="store_const", const=PRICE_ATTACK_PHYSICAL_PHASE,
+                        help="verify default and edited added attack physical damage bounds against Electron in both realms")
+    phases.add_argument("--price-physical-thorns", dest="phase", action="store_const", const=PRICE_PHYSICAL_THORNS_PHASE,
+                        help="verify default and edited physical Thorns damage bounds against Electron in both realms")
+    phases.add_argument("--price-attack-chaos", dest="phase", action="store_const", const=PRICE_ATTACK_CHAOS_PHASE,
+                        help="verify default and edited added attack chaos damage bounds against Electron in both realms")
+    phases.add_argument("--price-attack-fire", dest="phase", action="store_const", const=PRICE_ATTACK_FIRE_PHASE,
+                        help="verify added attack fire damage against Electron while excluding the same-text implicit in both realms")
+    phases.add_argument("--price-attack-cold", dest="phase", action="store_const", const=PRICE_ATTACK_COLD_PHASE,
+                        help="verify default and edited added attack cold damage bounds against Electron in both realms")
+    phases.add_argument("--price-attack-lightning", dest="phase", action="store_const", const=PRICE_ATTACK_LIGHTNING_PHASE,
+                        help="verify default and edited added attack lightning damage bounds against Electron in both realms")
+    phases.add_argument("--price-local-lightning", dest="phase", action="store_const", const=PRICE_LOCAL_LIGHTNING_PHASE,
+                        help="verify default and edited local weapon lightning damage bounds against Electron in both realms")
+    phases.add_argument("--price-local-cold", dest="phase", action="store_const", const=PRICE_LOCAL_COLD_PHASE,
+                        help="verify default and edited local weapon cold damage bounds against Electron in both realms")
+    phases.add_argument("--price-local-fire", dest="phase", action="store_const", const=PRICE_LOCAL_FIRE_PHASE,
+                        help="verify default and edited local weapon fire damage bounds against Electron in both realms")
+    phases.add_argument("--price-local-physical", dest="phase", action="store_const", const=PRICE_LOCAL_PHYSICAL_PHASE,
+                        help="verify default and edited local weapon physical damage bounds against Electron in both realms")
+    phases.add_argument("--price-local-attack-speed", dest="phase", action="store_const", const=PRICE_LOCAL_ATTACK_SPEED_PHASE,
+                        help="verify local weapon attack speed against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-accuracy", dest="phase", action="store_const", const=PRICE_LOCAL_ACCURACY_PHASE,
+                        help="verify local weapon accuracy against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-evasion", dest="phase", action="store_const", const=PRICE_LOCAL_EVASION_PHASE,
+                        help="verify local armour evasion against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-flat-evasion", dest="phase", action="store_const", const=PRICE_LOCAL_FLAT_EVASION_PHASE,
+                        help="verify local flat evasion against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-armour", dest="phase", action="store_const", const=PRICE_LOCAL_ARMOUR_PHASE,
+                        help="verify local increased armour against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-flat-armour", dest="phase", action="store_const", const=PRICE_LOCAL_FLAT_ARMOUR_PHASE,
+                        help="verify local flat armour against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-energy-shield", dest="phase", action="store_const", const=PRICE_LOCAL_ENERGY_SHIELD_PHASE,
+                        help="verify local increased energy shield against Electron and distinguish the global maximum in both realms")
+    phases.add_argument("--price-local-flat-energy-shield", dest="phase", action="store_const", const=PRICE_LOCAL_FLAT_ENERGY_SHIELD_PHASE,
+                        help="verify local flat energy shield against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-local-block", dest="phase", action="store_const", const=PRICE_LOCAL_BLOCK_PHASE,
+                        help="verify local increased block chance against Electron and distinguish the global roll in both realms")
+    phases.add_argument("--price-added-block", dest="phase", action="store_const", const=PRICE_ADDED_BLOCK_PHASE,
+                        help="verify Rearguard's explicit added block chance against Electron in both realms")
+    phases.add_argument("--price-maximum-block", dest="phase", action="store_const", const=PRICE_MAXIMUM_BLOCK_PHASE,
+                        help="verify The Anvil's explicit maximum block chance against Electron in both realms")
+    phases.add_argument("--price-negative-maximum-block", dest="phase", action="store_const", const=PRICE_NEGATIVE_MAXIMUM_BLOCK_PHASE,
+                        help="verify legacy Svalinn's signed maximum block chance bounds against Electron in both realms")
+    phases.add_argument("--price-local-poison", dest="phase", action="store_const", const=PRICE_LOCAL_POISON_PHASE,
+                        help="verify Splinter of Lorrata's local Poison chance against Electron's numeric template in both realms")
+    phases.add_argument("--price-global-poison", dest="phase", action="store_const", const=PRICE_GLOBAL_POISON_PHASE,
+                        help="verify Snakebite's global Poison chance against Electron in both realms")
+    phases.add_argument("--price-flask-duration", dest="phase", action="store_const", const=PRICE_FLASK_DURATION_PHASE,
+                        help="verify Blood of the Warrior's flask duration against the archived Electron requests in both realms")
+    phases.add_argument("--price-charm-duration", dest="phase", action="store_const", const=PRICE_CHARM_DURATION_PHASE,
+                        help="verify Forsaken Bangle's charm duration against the archived Electron requests in both realms")
+    phases.add_argument("--price-belt-charm-slots", dest="phase", action="store_const", const=PRICE_BELT_CHARM_SLOTS_PHASE,
+                        help="verify Bijouborne's explicit extra charm slots separately from its intrinsic slots in both realms")
+    phases.add_argument("--price-helmet-charm-slots", dest="phase", action="store_const", const=PRICE_HELMET_CHARM_SLOTS_PHASE,
+                        help="verify Elevore's explicit global charm slots separately from the same-hash rune Stat in both realms")
+    phases.add_argument("--price-experience-gain", dest="phase", action="store_const", const=PRICE_EXPERIENCE_GAIN_PHASE,
+                        help="verify Cornathaum's explicit experience gain separately from the map and rune Stats in both realms")
+    phases.add_argument("--price-shield-mana-loss", dest="phase", action="store_const", const=PRICE_SHIELD_MANA_LOSS_PHASE,
+                        help="verify the signed Arvil's Wheel Search against the archived Electron requests in both realms")
+    phases.add_argument("--price-jewel-mana-recovery", dest="phase", action="store_const", const=PRICE_JEWEL_MANA_RECOVERY_PHASE,
+                        help="verify the Sapphire recovery suffix and category-only Search in both realms")
+    phases.add_argument("--price-delirium-source-gate", dest="phase", action="store_const", const=PRICE_DELIRIUM_SOURCE_PHASE,
+                        help="reject a copied Delirium duration line on unrelated equipment in both realms")
+    phases.add_argument("--price-delirium-tablet", dest="phase", action="store_const", const=PRICE_DELIRIUM_TABLET_PHASE,
+                        help="verify the current Delirium Tablet suffix and exact catalog gates in both realms")
+    phases.add_argument("--price-fixed-option", dest="phase", action="store_const", const=PRICE_OPTION_PHASE,
+                        help="verify a passive enchant option against Electron and reject ambiguous or unavailable options")
+    phases.add_argument("--price-legacy-amethyst", dest="phase", action="store_const", const=PRICE_LEGACY_PHASE,
+                        help="verify the Mageblood Amethyst Search and reject conflicting option labels in both realms")
     phases.add_argument("--price-item-states", dest="phase", action="store_const", const="price-item-states",
                         help="verify direct and reviewed item-state queries against Electron in both realms")
     phases.add_argument("--price-trade-filters", dest="phase", action="store_const", const="price-trade-filters",
@@ -1777,6 +2402,12 @@ def main():
                         help="open the selected price listing's verified Search in its realm and reject a stale result after reload")
     phases.add_argument("--price-listing-visit", dest="phase", action="store_const", const=PRICE_VISIT_PHASE,
                         help="verify explicit hideout travel for an ordinary price listing in each realm")
+    phases.add_argument("--price-unique-name", dest="phase", action="store_const", const=PRICE_UNIQUE_PHASE,
+                        help="verify three-language unique identity, Fetch, favorites and hideout rechecks in both realms")
+    phases.add_argument("--price-unique-foil", dest="phase", action="store_const", const=PRICE_FOIL_PHASE,
+                        help="verify ordinary and foil quotes and selected actions cannot mix in either realm")
+    phases.add_argument("--foil-favorite-pob", dest="phase", action="store_const", const=PRICE_FOIL_POB_PHASE,
+                        help="save exact foil listings as PoB RELIC items and read them cold alongside ordinary favorites")
     phases.add_argument("--equipment-workbench-source", dest="phase", action="store_const", const=WORKBENCH_SOURCE_PHASE,
                         help="open the selected build and both saved marketplace sources from the equipment workbench")
     phases.add_argument("--equipment-workbench-similar", dest="phase", action="store_const", const=WORKBENCH_SIMILAR_PHASE,
@@ -1829,6 +2460,9 @@ def main():
                 (SEARCH_CARD_ORDER_PHASES[0], "only ranks for one Global directory changed; same IDs in different leagues stayed distinct"),
                 (SEARCH_CARD_ORDER_PHASES[1], "card order survived cold start without writes or marketplace requests"),
                 (SEARCH_FOLDER_BACKUP_PHASE, "both trees, sibling orders, and search memberships survived native export, restore and cold re-export"),
+                (SEARCH_MANAGE_PHASES[0], "edited name and note, then replaced conditions from the current result while retaining ID, folder and order"),
+                (SEARCH_MANAGE_PHASES[1], "reopened edited search cold, then deleted it without changing the independent Live targets"),
+                (SEARCH_MANAGE_PHASES[2], "deletion survived another cold start without marketplace requests or writes"),
                 (SEARCH_CODE_PHASES[0], "both saved conditions replayed in their original realm and league; failed and code-only attempts did not write"),
                 (SEARCH_CODE_PHASES[1], "both new codes and their folder memberships survived cold start without requests or writes"),
                 ("multi-live", "two independent targets per realm; stopping one China target left the other three fetching"),
@@ -1838,6 +2472,12 @@ def main():
                 (LIVE_OVERLAY_PRIORITY_PHASE, "low arrived first but the six visible cards sorted high, normal, low with two retained shared-listing matches"),
                 (LIVE_BATCH_PHASES[0], "the two Global targets kept separate batch records; the active target recorded a second batch after stopping its sibling"),
                 (LIVE_BATCH_PHASES[1], "both stopped targets' batches survived cold start without any Search, Fetch, WebSocket or disk writes"),
+                (LIVE_COMPLETE_PHASES[0], "completed only the selected running target; its sibling continued and the same saved search created a fresh paused target"),
+                (LIVE_COMPLETE_PHASES[1], "completed status, original history and the separate paused successor survived cold start without API requests or writes"),
+                (LIVE_DELETE_PHASES[0], "cancelling left the target active; confirmed deletion closed only its socket and preserved search and history"),
+                (LIVE_DELETE_PHASES[1], "the deleted target stayed absent; its old opportunity and the new paused target remained separate without requests or writes"),
+                (LIVE_SYNC_PHASES[0], "confirmed sync only after reviewing the saved change; a rejected replacement kept the old connection conditions"),
+                (LIVE_SYNC_PHASES[1], "cold read kept the synced conditions and both original batch seasons without requests or writes"),
                 (LIVE_HISTORY_PHASES[0], "verified opportunities point to the original target and batch; one shared listing keeps both target matches"),
                 (LIVE_HISTORY_PHASES[1], "both matches and verified summaries are readable after cold start with no connection or record rewrite"),
                 (LIVE_SOUND_PHASES[0], "one native chime for two Fetches in the same batch, silence on a failed Fetch, and explicit preview works"),
@@ -1846,12 +2486,53 @@ def main():
                 (LIVE_VISIT_PHASES[1], "sent statuses stayed visible after cold restart without retrying either request"),
                 ("restart", "reviewed Mana was searched and priced in both realms; China omitted unknown text and rejected a missing Stat ID before Search"),
                 ("price-affix-bounds", "both native reviews sent the selected affixes and their edited bounds exactly as Electron"),
+                (PRICE_MULTILINE_PHASE, "each realm matched the Electron Search for a two-line affix and kept ambiguous or unrecognized compounds out"),
+                (PRICE_CORRUPTED_BLOOD_PHASE, "both realms matched Electron's default and edited duration Search bodies; ambiguous and unsupported affixes stayed out"),
+                (PRICE_GEMINI_SURGE_PHASE, "both realms matched Electron's default and edited cold surge Search bodies; unrelated items and affix sources stayed out"),
+                (PRICE_ATTACK_PHYSICAL_PHASE, "both realms matched Electron's full default and edited Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_PHYSICAL_THORNS_PHASE, "both realms matched Electron's full default and edited Thorns Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_ATTACK_CHAOS_PHASE, "both realms matched Electron's full default and edited added chaos Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_ATTACK_FIRE_PHASE, "both realms matched Electron's full default and edited fire Search bodies and same-realm Fetch; same-text implicits stayed out"),
+                (PRICE_ATTACK_COLD_PHASE, "both realms matched Electron's full default and edited added cold Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_ATTACK_LIGHTNING_PHASE, "both realms matched Electron's full default and edited added lightning Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_LIGHTNING_PHASE, "both realms matched Electron's full default and edited local weapon lightning Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_COLD_PHASE, "both realms matched Electron's full default and edited local weapon cold Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_FIRE_PHASE, "both realms matched Electron's full default and edited local weapon fire Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_PHYSICAL_PHASE, "both realms matched Electron's full default and edited local weapon physical Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_ATTACK_SPEED_PHASE, "both realms matched Electron's full default and edited local attack speed Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_ACCURACY_PHASE, "both realms matched Electron's full default and edited local accuracy Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_EVASION_PHASE, "both realms matched Electron's full default and edited local evasion Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_FLAT_EVASION_PHASE, "both realms matched Electron's full default and edited local flat evasion Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_ARMOUR_PHASE, "both realms matched Electron's full default and edited local armour Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_FLAT_ARMOUR_PHASE, "both realms matched Electron's full default and edited local flat armour Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_ENERGY_SHIELD_PHASE, "both realms matched Electron's full default and edited local energy shield Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_FLAT_ENERGY_SHIELD_PHASE, "both realms matched Electron's full default and edited local flat energy shield Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_BLOCK_PHASE, "both realms matched Electron's full default and edited local block chance Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_ADDED_BLOCK_PHASE, "both realms matched Electron's full default and edited added block chance Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_MAXIMUM_BLOCK_PHASE, "both realms matched Electron's full default and edited maximum block chance Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_NEGATIVE_MAXIMUM_BLOCK_PHASE, "both realms matched Electron's full default and edited negative maximum block chance Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_LOCAL_POISON_PHASE, "both realms matched Electron's full numeric-template Search bodies for local Poison chance and fetched with the same-realm Search ID"),
+                (PRICE_GLOBAL_POISON_PHASE, "both realms matched Electron's full default and edited global Poison chance Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_FLASK_DURATION_PHASE, "both realms matched the archived full flask duration Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_CHARM_DURATION_PHASE, "both realms matched the archived full charm duration Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_BELT_CHARM_SLOTS_PHASE, "both realms matched the archived full belt charm slot Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_HELMET_CHARM_SLOTS_PHASE, "both realms matched the archived full global charm slot Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_EXPERIENCE_GAIN_PHASE, "both realms matched the full default and edited equipment experience Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_SHIELD_MANA_LOSS_PHASE, "both realms matched the archived signed default and edited Search bodies and fetched with the same-realm Search ID"),
+                (PRICE_JEWEL_MANA_RECOVERY_PHASE, "both jewel searches matched the archived full Electron bodies; same-realm Fetch kept only the verified base"),
+                (PRICE_DELIRIUM_SOURCE_PHASE, "neither realm offered an unbound Delirium affix or sent a quote request"),
+                (PRICE_DELIRIUM_TABLET_PHASE, "both tablet searches matched full Electron bodies; wrong sources and missing catalog rows sent no Search"),
+                (PRICE_OPTION_PHASE, "both realms matched Electron's full fixed-option Search; ambiguous, unknown and unverified options sent no Search"),
+                (PRICE_LEGACY_PHASE, "both realms matched Electron's Mageblood Amethyst Search; conflicting Stats labels and unverified options sent no Search"),
                 ("price-item-states", "direct and reviewed Search and clearing sent the same item states as Electron in both realms"),
                 ("price-trade-filters", "direct and reviewed Search, currency-only and clearing matched Electron trade filters in both realms"),
                 (PRICE_DETAILS_PHASE, "selected details reused the same-realm, same-league Fetch; mismatched rows were rejected"),
                 (PRICE_FAVORITE_PHASE, "only the selected, reverified listing was saved per realm, with same-ID sources isolated"),
                 (PRICE_OPEN_PHASE, "both panes opened only the fresh price Search using the original realm, encoded league and Search ID"),
                 (PRICE_VISIT_PHASE, "each realm reverified the selected price listing and submitted only one fresh hideout token"),
+                (PRICE_UNIQUE_PHASE, "unique name and base matched the Electron queries; quotes and selected actions rejected same-base substitutes"),
+                (PRICE_FOIL_PHASE, "both realms matched Electron unique/uniquefoil queries and rejected opposite versions in quotes and rechecks"),
+                (PRICE_FOIL_POB_PHASE, "both verified foil variants round-tripped as PoB RELIC and reopened cold beside unchanged ordinary favorites"),
                 (WORKBENCH_SOURCE_PHASE, "the selected build and both original marketplace routes opened; manual equipment had no source action"),
                 (WORKBENCH_SIMILAR_PHASE, "three workbench sources preserved the selected base, rarity and modifiers in both isolated realms"),
                 (FIND_BETTER_PHASE, "each realm used the weighted query from the active build revision, with same-league candidates and no writes"),
@@ -1898,6 +2579,7 @@ def main():
                             "search-folder-order": SEARCH_FOLDER_ORDER_PHASES,
                             SEARCH_CARD_ORDER_PHASES[0]: SEARCH_CARD_ORDER_PHASES,
                             SEARCH_FOLDER_BACKUP_PHASE: (SEARCH_FOLDER_BACKUP_PHASE,),
+                            SEARCH_MANAGE_PHASES[0]: SEARCH_MANAGE_PHASES,
                             SEARCH_CODE_PHASES[0]: SEARCH_CODE_PHASES,
                              "multi-live": ("seed", "multi-search-save", *MULTI_LIVE_PHASES),
                              ELECTRON_LIVE_RESTORE_PHASE: (ELECTRON_LIVE_RESTORE_PHASE,),
@@ -1906,22 +2588,31 @@ def main():
                             LIVE_PRIORITY_PHASES[0]: LIVE_PRIORITY_PHASES,
                             LIVE_OVERLAY_PRIORITY_PHASE: (LIVE_OVERLAY_PRIORITY_PHASE,),
                             LIVE_BATCH_PHASES[0]: LIVE_BATCH_PHASES,
+                            LIVE_COMPLETE_PHASES[0]: LIVE_COMPLETE_PHASES,
+                            LIVE_DELETE_PHASES[0]: LIVE_DELETE_PHASES,
+                            LIVE_SYNC_PHASES[0]: LIVE_SYNC_PHASES,
                             LIVE_HISTORY_PHASES[0]: LIVE_HISTORY_PHASES,
                             LIVE_SOUND_PHASES[0]: LIVE_SOUND_PHASES,
                             LIVE_VISIT_PHASES[0]: LIVE_VISIT_PHASES,
                             WORKBENCH_SOURCE_PHASE: (WORKBENCH_SOURCE_PHASE,),
                             WORKBENCH_SIMILAR_PHASE: (WORKBENCH_SIMILAR_PHASE,),
                             PRICE_VISIT_PHASE: (PRICE_VISIT_PHASE,),
+                            PRICE_UNIQUE_PHASE: (PRICE_UNIQUE_PHASE,),
+                            PRICE_FOIL_PHASE: (PRICE_FOIL_PHASE,),
+                            PRICE_FOIL_POB_PHASE: (PRICE_FOIL_POB_PHASE,),
+                            **{p: (p,) for p in PRICE_REVIEW_STEPS},
                             FIND_BETTER_FAVORITE_PHASES[0]: ("seed", *FIND_BETTER_FAVORITE_PHASES),
                             "price-affix-bounds": ("seed", "restart", "price-affix-bounds")}.get(args.phase, ("seed", args.phase))
                 if (args.phase and phase not in selected) or (not args.phase and phase in (
-                    *MULTI_SEARCH_PHASES, *SEARCH_FOLDER_PHASES, *SEARCH_FOLDER_EDIT_PHASES, SEARCH_FOLDER_BACKUP_PHASE, *SEARCH_CODE_PHASES, *MULTI_LIVE_PHASES,
+                     *MULTI_SEARCH_PHASES, *SEARCH_FOLDER_PHASES, *SEARCH_FOLDER_EDIT_PHASES, SEARCH_FOLDER_BACKUP_PHASE, *SEARCH_CODE_PHASES, *SEARCH_MANAGE_PHASES, *MULTI_LIVE_PHASES,
                      *LIVE_PRIORITY_PHASES,
                      ELECTRON_LIVE_RESTORE_PHASE,
                     LIVE_OVERLAY_PRIORITY_PHASE,
                     *LIVE_BATCH_FIXTURE_PHASES,
+                    *LIVE_SYNC_PHASES,
                     *LIVE_VISIT_PHASES,
-                    WORKBENCH_SOURCE_PHASE, WORKBENCH_SIMILAR_PHASE, PRICE_VISIT_PHASE, FIND_BETTER_VISIT_PHASE, FIND_BETTER_OPEN_PHASE,
+                    WORKBENCH_SOURCE_PHASE, WORKBENCH_SIMILAR_PHASE, PRICE_VISIT_PHASE, *PRICE_NAMED_PHASES,
+                    FIND_BETTER_VISIT_PHASE, FIND_BETTER_OPEN_PHASE,
                     FIND_BETTER_DETAILS_PHASE, *FIND_BETTER_FAVORITE_PHASES,
                 )):
                     continue
@@ -1959,6 +2650,88 @@ def main():
                 snapshots = root / 'SuperPoE2 NSH Preview' / f'market-search-smoke-{server.server_port}'
                 equipment = snapshots.parent / f"equipment-library-smoke-{server.server_port}"
                 profile = snapshots.parent / "build-library.v1.json"
+                if phase in PRICE_NAMED_PHASES:
+                    reference = root / f"electron-{phase}.json"
+                    mode = {PRICE_FOIL_PHASE: ["foil"], PRICE_FOIL_POB_PHASE: ["foil-favorite-pob"],
+                            PRICE_CORRUPTED_BLOOD_PHASE: ["corrupted-blood"], PRICE_GEMINI_SURGE_PHASE: ["gemini-surge"],
+                            PRICE_ATTACK_PHYSICAL_PHASE: ["attack-physical"],
+                            PRICE_PHYSICAL_THORNS_PHASE: ["physical-thorns"],
+                            PRICE_ATTACK_CHAOS_PHASE: ["attack-chaos"],
+                            PRICE_ATTACK_FIRE_PHASE: ["attack-fire"],
+                            PRICE_ATTACK_COLD_PHASE: ["attack-cold"],
+                            PRICE_ATTACK_LIGHTNING_PHASE: ["attack-lightning"],
+                            PRICE_LOCAL_LIGHTNING_PHASE: ["local-lightning"],
+                            PRICE_LOCAL_COLD_PHASE: ["local-cold"],
+                            PRICE_LOCAL_FIRE_PHASE: ["local-fire"],
+                            PRICE_LOCAL_PHYSICAL_PHASE: ["local-physical"],
+                            PRICE_LOCAL_ATTACK_SPEED_PHASE: ["local-attack-speed"],
+                            PRICE_LOCAL_ACCURACY_PHASE: ["local-accuracy"],
+                            PRICE_LOCAL_EVASION_PHASE: ["local-evasion"],
+                            PRICE_LOCAL_FLAT_EVASION_PHASE: ["local-flat-evasion"],
+                            PRICE_LOCAL_ARMOUR_PHASE: ["local-armour"],
+                            PRICE_LOCAL_FLAT_ARMOUR_PHASE: ["local-flat-armour"],
+                            PRICE_LOCAL_ENERGY_SHIELD_PHASE: ["local-energy-shield"],
+                            PRICE_LOCAL_FLAT_ENERGY_SHIELD_PHASE: ["local-flat-energy-shield"],
+                            PRICE_LOCAL_BLOCK_PHASE: ["local-block"],
+                            PRICE_ADDED_BLOCK_PHASE: ["added-block"],
+                            PRICE_MAXIMUM_BLOCK_PHASE: ["maximum-block"],
+                            PRICE_NEGATIVE_MAXIMUM_BLOCK_PHASE: ["negative-maximum-block"],
+                            PRICE_LOCAL_POISON_PHASE: ["local-poison"],
+                            PRICE_GLOBAL_POISON_PHASE: ["global-poison"],
+                            PRICE_FLASK_DURATION_PHASE: ["flask-duration"],
+                            PRICE_CHARM_DURATION_PHASE: ["charm-duration"],
+                            PRICE_BELT_CHARM_SLOTS_PHASE: ["belt-charm-slots"],
+                            PRICE_HELMET_CHARM_SLOTS_PHASE: ["helmet-charm-slots"],
+                            PRICE_EXPERIENCE_GAIN_PHASE: ["experience-gain"],
+                            PRICE_SHIELD_MANA_LOSS_PHASE: ["shield-mana-loss"],
+                            PRICE_JEWEL_MANA_RECOVERY_PHASE: ["jewel-mana-recovery"],
+                            PRICE_DELIRIUM_SOURCE_PHASE: ["delirium-source-gate"],
+                            PRICE_DELIRIUM_TABLET_PHASE: ["delirium-tablet"],
+                            PRICE_LEGACY_PHASE: ["legacy-amethyst"]}.get(phase, [])
+                    script = ("smoke-price-fixed-option.ts" if phase in PRICE_OPTION_PHASES else
+                              "smoke-price-multiline.ts" if phase in PRICE_REVIEW_STEPS else "smoke-price-unique.ts")
+                    subprocess.run(["node", "--import", "tsx", str(ROOT / script), str(reference), *mode],
+                                   cwd=ROOT.parent.parent, check=True, timeout=20)
+                    if phase in PRICE_REVIEW_STEPS:
+                        server.price_affix_reference = json.loads(reference.read_bytes())
+                        if phase == PRICE_LEGACY_PHASE:
+                            server.legacy_option_stats = {}
+                        if phase == PRICE_DELIRIUM_TABLET_PHASE:
+                            server.delirium_tablet_fetches = {}
+                    else:
+                        server.unique_price_reference = json.loads(reference.read_bytes())
+                        server.unique_price_queries = {}
+                        server.unique_price_requests = Counter()
+                    profile.parent.mkdir(parents=True)
+                    profile.write_text(json.dumps({"schemaVersion": 1, "builds": [], "settings": {
+                        "language": "en", "defaultRealm": "global", "confirmUnsavedExit": True,
+                    }}, separators=(",", ":")), encoding="utf-8")
+                    if phase == PRICE_FOIL_POB_PHASE:
+                        seed_foil_favorites(equipment, server.unique_price_reference)
+                    price_profile_before = favorite_file_state(equipment, profile)
+                if phase == LIVE_SYNC_PHASES[0]:
+                    snapshots.mkdir(parents=True)
+                    sync_sources = [snapshots / f"{realm}.json" for realm in REALMS]
+                    sync_paused_body = {"query": {"name": "New paused target"}}
+                    active = {"realm": "global", "league": LIBRARY_LEAGUE, "body": search_body("global"), "priority": "high"}
+                    paused = {"realm": "global", "league": "Prior League", "body": {"query": {"name": "Paused target"}}, "priority": "low"}
+                    china = {"realm": "cn", "league": LIBRARY_LEAGUE, "body": search_body("cn")}
+                    sync_ids = [sha256(json.dumps({key: target[key] for key in ("realm", "league", "body")}, ensure_ascii=False,
+                                                  separators=(",", ":")).encode()).hexdigest() for target in (active, paused, china)]
+                    paused["source"] = {"state": "saved", "league": "Later League", "id": "sync-paused"}
+                    china["source"] = {"state": "saved", "league": LIBRARY_LEAGUE, "id": "sync-origin"}
+                    sync_seed = {"schemaVersion": 1, "builds": [], "settings": {
+                        "language": "en", "defaultRealm": "global", "confirmUnsavedExit": True,
+                    }, "liveTargets": [active, paused, china]}
+                    profile.write_text(json.dumps(sync_seed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                    cn_search = {"schemaVersion": 1, "realm": "cn", "league": LIBRARY_LEAGUE, "id": "sync-origin", "body": None}
+                    gl_searches = {"schemaVersion": 2, "searches": [
+                        {**cn_search, "realm": "global", "body": search_body("global")},
+                        {**cn_search, "realm": "global", "league": "Later League", "id": "sync-paused", "body": sync_paused_body},
+                    ]}
+                    for path, data in zip(sync_sources, (cn_search, gl_searches)):
+                        path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                    sync_source_stamps = favorite_file_state(snapshots, *sync_sources)
                 if phase == LIVE_OVERLAY_PRIORITY_PHASE:
                     snapshots.mkdir(parents=True)
                     targets = [{"realm": "global", "league": LIBRARY_LEAGUE, "body": overlay_priority_body(priority), "priority": priority}
@@ -2000,10 +2773,23 @@ def main():
                         "language": "en", "defaultRealm": "global", "confirmUnsavedExit": True,
                     }, "liveTargets": [{"realm": "global", "league": LIBRARY_LEAGUE, "body": body("global")}
                                         for body in (search_body, second_search_body)]}
-                    profile.write_text(json.dumps(live_batch_seed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-                    live_batch_profile = favorite_file_state(snapshots, profile)
                     batch_targets = {sha256(json.dumps(target, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest(): key
                                      for target, key in zip(live_batch_seed["liveTargets"], LIVE_BATCH_IDS)}
+                    if phase in (LIVE_COMPLETE_PHASES[0], LIVE_DELETE_PHASES[0]):
+                        live_batch_seed["liveTargets"][0]["priority"] = "high"
+                        live_batch_seed["liveTargets"].append({"realm": "cn", "league": LIBRARY_LEAGUE, "body": search_body("cn"), "priority": "low"})
+                        live_source_paths = [snapshots / f"{realm}.json" for realm in REALMS]
+                        for realm, path in zip(REALMS, live_source_paths):
+                            saved = {"schemaVersion": 1, "realm": realm, "league": LIBRARY_LEAGUE, "id": "same-saved-code", "body": search_body(realm)}
+                            path.write_text(json.dumps(saved, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                        if phase == LIVE_DELETE_PHASES[0]:
+                            legacy_target = snapshots / "live-targets/global.json"
+                            legacy_target.parent.mkdir()
+                            legacy_target.write_bytes((snapshots / "global.json").read_bytes())
+                            live_source_paths.append(legacy_target)
+                        live_source_stamps = favorite_file_state(snapshots, *live_source_paths)
+                    profile.write_text(json.dumps(live_batch_seed, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                    live_batch_profile = favorite_file_state(snapshots, profile)
                 if phase == LIVE_PRIORITY_PHASES[0]:
                     snapshots.mkdir(parents=True)
                     live_priority_seed = {"schemaVersion": 1, "builds": [], "settings": {
@@ -2037,6 +2823,33 @@ def main():
                         search_code_expected[realm] = data
                     search_code_expected["global"]["searches"].insert(0, {"schemaVersion": 1, "realm": "global", "league": CODE_ONLY_LEAGUE,
                                                                             "id": "code-only", "body": None})
+                if phase == SEARCH_MANAGE_PHASES[0]:
+                    snapshots.mkdir(parents=True)
+                    managed_seed = {"schemaVersion": 1, "builds": [], "settings": {
+                        "language": "en", "defaultRealm": "global", "confirmUnsavedExit": True,
+                    }, "liveTargets": [{"realm": realm, "league": "Old League", "body": search_body(realm)} for realm in REALMS]}
+                    profile.write_text(json.dumps(managed_seed, separators=(",", ":")), encoding="utf-8")
+                    china = {"schemaVersion": 1, "realm": "cn", "league": "Old League", "id": "old-code", "body": search_body("cn")}
+                    old = {**china, "realm": "global", "body": search_body("global")}
+                    peer = {**old, "id": "peer-code", "body": {"query": {"name": "Managed peer"}}}
+                    folder = "a" * 32
+                    members = [{"league": item["league"], "searchId": item["id"], "folderId": folder} for item in (old, peer)]
+                    order = [{"league": item["league"], "searchId": item["id"], "sortOrder": index} for index, item in enumerate((old, peer))]
+                    global_searches = {"schemaVersion": 3, "realm": "global", "searches": [old, peer], "grouping": {
+                        "folders": [{"id": folder, "name": "Managed plans"}], "memberships": members, "cardOrders": order,
+                    }}
+                    managed_paths = {realm: snapshots / f"{realm}.json" for realm in REALMS}
+                    for realm, data in (("cn", china), ("global", global_searches)):
+                        managed_paths[realm].write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+                    managed_source_stamps = favorite_file_state(snapshots, *managed_paths.values())
+                    managed_expected = deepcopy(managed_seed)
+                    managed_expected["liveTargets"][1]["source"] = {"state": "saved", "league": MANAGED_SEARCH_LEAGUE, "id": "old-code"}
+                    managed_expected["marketSearchFiles"] = {"global": deepcopy(global_searches)}
+                    updated = managed_expected["marketSearchFiles"]["global"]
+                    updated["searches"][0].update(league=MANAGED_SEARCH_LEAGUE, searchCode="new-code", body=second_search_body("global"),
+                                                   name="My saved search", note="First line\n  Keep indent")
+                    updated["grouping"]["memberships"][0]["league"] = MANAGED_SEARCH_LEAGUE
+                    updated["grouping"]["cardOrders"][0]["league"] = MANAGED_SEARCH_LEAGUE
                 if (phase in SEARCH_FOLDER_EDIT_PHASES and not phase.endswith("-restart")) or phase == SEARCH_FOLDER_BACKUP_PHASE:
                     snapshots.mkdir(parents=True)
                     profile.write_text('{"schemaVersion":1,"builds":[],"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true}}',
@@ -2246,6 +3059,40 @@ def main():
                         raise RuntimeError(f"{phase}: {server.errors}; evidence: {root}")
                 if server.errors:
                     raise RuntimeError(f"{phase}: {server.errors}; evidence: {root}")
+                if phase in LIVE_SYNC_PHASES:
+                    batch_path = snapshots / "live-batches" / "global" / f"{sync_ids[0]}.json"
+                    records = json.loads(batch_path.read_bytes())
+                    batches = [(batch["queryId"], batch["league"], batch["listingIds"]) for batch in records["batches"]]
+                    if batches != [("sync-old1", LIBRARY_LEAGUE, ["sync-old1-listing"]), ("sync-new", LIVE_SYNC_LEAGUE, ["sync-new-listing"])]:
+                        raise RuntimeError(f"Wrong target archive or batch seasons; evidence: {root}")
+                    if favorite_file_state(snapshots, *sync_sources) != sync_source_stamps:
+                        raise RuntimeError(f"Source files changed; evidence: {root}")
+                    stamps = favorite_file_state(snapshots, profile, batch_path)
+                    if phase == LIVE_SYNC_PHASES[0]:
+                        expected_requests = Counter({f"{kind}-{step}": 1 for kind in ("old1", "old2", "new") for step in ("search", "socket", "closed")})
+                        expected_requests.update({"capture-search": 1, "reject-search": 1, "old1-fetch": 1, "new-fetch": 1})
+                        if server.live_requests != expected_requests:
+                            raise RuntimeError(f"Unexpected sync traffic {server.live_requests}; evidence: {root}")
+                        captured = json.loads((root / "profile-after-source-replacement.json").read_bytes())
+                        expected = deepcopy(sync_seed)
+                        expected["liveTargets"][0]["source"] = {"state": "saved", "league": LIVE_SYNC_LEAGUE, "id": "sync-origin"}
+                        if captured["liveTargets"] != expected["liveTargets"] or captured["marketSearchFiles"]["global"]["searches"][0]["id"] != "sync-origin":
+                            raise RuntimeError(f"Replacing the source changed the Live snapshot instead of its link; evidence: {root}")
+                        captured["liveTargets"][0].update(id=sync_ids[0], league=LIVE_SYNC_LEAGUE, historyLeague=LIBRARY_LEAGUE, body=second_search_body("global"))
+                        captured["liveTargets"][1].update(id=sync_ids[1], league="Later League", historyLeague="Prior League", body=sync_paused_body)
+                        if json.loads(profile.read_bytes()) != captured:
+                            raise RuntimeError(f"Confirmed sync changed another target or lost identity; evidence: {root}")
+                        active_sync_stamps, sync_requests = stamps, dict(server.live_requests)
+                    else:
+                        if server.live_requests or stamps != active_sync_stamps:
+                            raise RuntimeError(f"Cold read fetched or rewrote Live state; evidence: {root}")
+                        evidence = {"runtime": "Windows native UI", "service": "loopback HTTP and WebSocket", "targetIds": sync_ids,
+                                    "batches": records["batches"], "requests": sync_requests, "coldApiRequests": 0,
+                                    "cancelAndRejectedSyncDidNotWrite": True, "confirmedSyncWaitedForAuthentication": True,
+                                    "firstNewFetchAfterCommit": True,
+                                    "pausedSyncMadeNoRequests": True, "sameRealmSourceFollowedAcrossLeague": True,
+                                    "otherRealmCodeOnlyPreserved": True, "coldFilesUnchanged": True}
+                        (root / "market-live-sync-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
                 if phase == ELECTRON_LIVE_RESTORE_PHASE:
                     expected = json.loads((root / "electron-live-expected.json").read_bytes())
                     recovered = json.loads(profile.read_bytes())
@@ -2364,7 +3211,7 @@ def main():
                                     "twoFetchesInOneBatch": True, "lateChunkOpenedNewPanel": True,
                                     "coldRequests": 0, "requests": sound_live_requests, "coldFilesUnchanged": True}
                         (root / "market-live-alert-sound-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
-                if phase in (*LIVE_BATCH_PHASES, *LIVE_HISTORY_PHASES):
+                if phase in (*LIVE_BATCH_PHASES, *LIVE_COMPLETE_PHASES, *LIVE_DELETE_PHASES, *LIVE_HISTORY_PHASES):
                     batch_root = snapshots / "live-batches"
                     files = sorted(batch_root.glob("*/*.json"))
                     records = {}
@@ -2378,7 +3225,7 @@ def main():
                                 or [batch["sequence"] for batch in data["batches"]] != list(range(1, len(expected) + 1)) \
                                 or any(batch["queryId"] != f"multi-{key}" for batch in data["batches"]):
                             raise RuntimeError(f"Incorrect batch membership or sequence: {path}")
-                        if phase in LIVE_HISTORY_PHASES:
+                        if phase in (*LIVE_HISTORY_PHASES, *LIVE_DELETE_PHASES):
                             for batch, ids in zip(data["batches"], expected):
                                 entries = batch["opportunities"]
                                 expected_rows = [{"id": id, "name": f"Verified {key} {id}", "amount": 17, "currency": "exalted"} for id in ids]
@@ -2388,9 +3235,10 @@ def main():
                             if b"never-persist-history" in path.read_bytes() or LIVE_BATCH_TOKEN.encode() in path.read_bytes():
                                 raise RuntimeError(f"Private Fetch data reached history: {path}")
                         records[key] = data
-                    if set(records) != set(LIVE_BATCH_IDS) or len({batch["id"] for data in records.values() for batch in data["batches"]}) != 3 \
-                            or favorite_file_state(snapshots, profile) != live_batch_profile:
-                        raise RuntimeError(f"Live batch records aren't isolated from each other or the profile; evidence: {root}")
+                    if set(records) != set(LIVE_BATCH_IDS) or len({batch["id"] for data in records.values() for batch in data["batches"]}) != 3:
+                        raise RuntimeError(f"Live batch records aren't isolated from each other; evidence: {root}")
+                    if phase not in (*LIVE_COMPLETE_PHASES, *LIVE_DELETE_PHASES) and favorite_file_state(snapshots, profile) != live_batch_profile:
+                        raise RuntimeError(f"Live batches unexpectedly changed the profile; evidence: {root}")
                     batch_stamps = favorite_file_state(batch_root, *files)
                     if phase in LIVE_BATCH_ACTIVE_PHASES:
                         expected_requests = Counter({f"{key}-{kind}": 1 for key in LIVE_BATCH_IDS for kind in ("search", "socket", "closed", "first-fetch")})
@@ -2399,6 +3247,32 @@ def main():
                             raise RuntimeError(f"Unexpected Live batch requests {server.live_requests}; evidence: {root}")
                         active_batch_stamps = batch_stamps
                         live_batch_requests = dict(server.live_requests)
+                        if phase in (LIVE_COMPLETE_PHASES[0], LIVE_DELETE_PHASES[0]):
+                            expected = deepcopy(live_batch_seed)
+                            changed = json.loads((root / f"profile-after-{phase}.json").read_bytes())
+                            if phase == LIVE_COMPLETE_PHASES[0]:
+                                expected["liveTargets"][0]["completed"] = True
+                            else:
+                                deleted_id = records["global-old"]["targetId"]
+                                deleted_at = changed["deletedLiveTargets"]["global"][deleted_id]["deletedAt"]
+                                if not isinstance(deleted_at, int) or deleted_at <= 0:
+                                    raise RuntimeError(f"Invalid deleted target timestamp; evidence: {root}")
+                                expected["liveTargets"].pop(0)
+                                expected["deletedLiveTargets"] = {"global": {deleted_id: {
+                                    "label": "chosen-global", "league": LIBRARY_LEAGUE, "deletedAt": deleted_at,
+                                }}}
+                            if changed != expected:
+                                raise RuntimeError(f"Live management changed other targets or unrelated profile data; evidence: {root}")
+                            saved = json.loads(profile.read_bytes())
+                            successor = saved["liveTargets"][-1]
+                            successor_id = successor.get("id", "")
+                            if len(successor_id) != 64 or any(char not in "0123456789abcdef" for char in successor_id) or successor_id in batch_targets:
+                                raise RuntimeError(f"The successor did not get a separate target ID; evidence: {root}")
+                            expected["liveTargets"].append({"realm": "global", "league": LIBRARY_LEAGUE, "body": search_body("global"), "id": successor_id,
+                                                            "source": {"state": "saved", "league": LIBRARY_LEAGUE, "id": "same-saved-code"}})
+                            if saved != expected or favorite_file_state(snapshots, *live_source_paths) != live_source_stamps:
+                                raise RuntimeError(f"Creating a successor changed the original saved searches or added unexpected targets; evidence: {root}")
+                            managed_profile_stamp = favorite_file_state(snapshots, profile)
                     else:
                         if server.live_requests or batch_stamps != active_batch_stamps:
                             raise RuntimeError(f"Cold Live batch read made requests or rewrote records; evidence: {root}")
@@ -2411,6 +3285,20 @@ def main():
                                       for data in records.values() for batch in data["batches"] if "batch-shared" in batch["listingIds"]]
                             evidence.update({"sharedListingMatches": shared, "verifiedSummariesOnly": True, "coldWebSocketConnections": 0})
                             name = "market-live-opportunity-history-verification.json"
+                        if phase in (LIVE_COMPLETE_PHASES[1], LIVE_DELETE_PHASES[1]):
+                            if favorite_file_state(snapshots, profile) != managed_profile_stamp \
+                                    or favorite_file_state(snapshots, *live_source_paths) != live_source_stamps:
+                                raise RuntimeError(f"Cold Live target read changed the profile or searches; evidence: {root}")
+                            evidence.update({"successorId": successor_id, "onlySelectedTargetChanged": True,
+                                             "successorPaused": True, "bothSavedSearchFilesUnchanged": True,
+                                             "coldProfileUnchanged": True})
+                            if phase == LIVE_DELETE_PHASES[1]:
+                                evidence.update({"deletedTargetId": deleted_id, "legacyTargetFileUnchanged": True,
+                                                 "cancelAndSelectionChangeDidNotWrite": True, "deletedOpportunityIsReadOnly": True})
+                                name = "market-live-delete-verification.json"
+                            else:
+                                evidence["completedTargetId"] = records["global-old"]["targetId"]
+                                name = "market-live-complete-verification.json"
                         (root / name).write_text(json.dumps(evidence, indent=2), encoding="utf-8")
                 if phase in LIVE_PRIORITY_PHASES:
                     restored = json.loads(profile.read_bytes())
@@ -2432,6 +3320,33 @@ def main():
                                     "coldProfileSha256": stamp[0], "coldProfileMtimeNs": stamp[1],
                                     "coldProfileUnchanged": True, "marketplaceApiRequests": 0, "websocketConnections": 0}
                         (root / "market-live-priority-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+                if phase in SEARCH_MANAGE_PHASES:
+                    restored = json.loads(profile.read_bytes())
+                    if phase == SEARCH_MANAGE_PHASES[1]:
+                        managed_expected["liveTargets"][1]["source"] = {"state": "removed"}
+                        kept = managed_expected["marketSearchFiles"]["global"]
+                        kept["searches"].pop(0)
+                        kept["grouping"]["memberships"].pop(0)
+                        kept["grouping"]["cardOrders"].pop(0)
+                    if restored != managed_expected or favorite_file_state(snapshots, *managed_paths.values()) != managed_source_stamps:
+                        raise RuntimeError(f"Saved search management changed unrelated or legacy data; evidence: {root}")
+                    requests = Counter({"managed-capture": 1}) if phase == SEARCH_MANAGE_PHASES[0] else Counter()
+                    if server.search_replays != requests:
+                        raise RuntimeError(f"Unexpected saved search management requests: {server.search_replays}; evidence: {root}")
+                    stamp = favorite_file_state(snapshots, profile)[profile]
+                    if phase == SEARCH_MANAGE_PHASES[1]:
+                        managed_deleted_stamp = stamp
+                    elif phase == SEARCH_MANAGE_PHASES[2]:
+                        if stamp != managed_deleted_stamp:
+                            raise RuntimeError(f"Cold read rewrote saved searches; evidence: {root}")
+                        evidence = {"runtime": "Windows native UI", "fixture": "loopback marketplace", "phases": SEARCH_MANAGE_PHASES,
+                                    "sourceFiles": {realm: {"sha256": managed_source_stamps[path][0], "mtimeNs": managed_source_stamps[path][1]}
+                                                    for realm, path in managed_paths.items()},
+                                    "profileSha256": stamp[0], "profileMtimeNs": stamp[1], "onlyFixtureCaptureRequests": 1,
+                                    "coldApiRequests": 0, "sameIdInOtherRealmKept": True, "liveConditionsUnchanged": True,
+                                    "verifiedSearchId": "old-code", "replacementLeague": MANAGED_SEARCH_LEAGUE,
+                                    "replacementCode": "new-code", "coldDeletedSearchAbsent": True}
+                        (root / "market-saved-search-management-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
                 if phase in SEARCH_CODE_PHASES:
                     paths = {realm: snapshots / f"{realm}.json" for realm in REALMS}
                     states = {realm: json.loads(path.read_bytes()) for realm, path in paths.items()}
@@ -2897,8 +3812,9 @@ def main():
                     if server.live_requests != expected or legacy_live_path.read_bytes() != legacy_live_bytes:
                         raise RuntimeError(f"Unexpected Live connections, Fetch or legacy write: {server.live_requests}; evidence: {root}")
                     targets = json.loads(profile.read_bytes())["liveTargets"]
-                    records = [{"realm": realm, "league": LIBRARY_LEAGUE, "body": body(realm)}
-                               for realm in REALMS for body in (search_body, second_search_body)]
+                    records = [{"realm": realm, "league": LIBRARY_LEAGUE, "body": search_body(realm)} for realm in REALMS]
+                    records.extend({"realm": realm, "league": LIBRARY_LEAGUE, "body": second_search_body(realm),
+                                    "source": {"state": "saved", "league": LIBRARY_LEAGUE, "id": "second-shared-id"}} for realm in REALMS)
                     if len(targets) != 4 or any(entry not in targets for entry in records):
                         raise RuntimeError(f"Wrong persisted Live targets; evidence: {root}")
                 if phase == "multi-live-restart":
@@ -2955,6 +3871,93 @@ def main():
                                         "nativeSearch": server.price_affix_queries[realm], "fetches": server.price_affix_fetches[realm]}
                                 for realm in REALMS}
                     (root / "price-affix-bounds-verification.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+                if phase == PRICE_DELIRIUM_SOURCE_PHASE:
+                    if server.price_detail_requests or server.price_affix_queries or favorite_file_state(equipment, profile) != price_profile_before:
+                        raise RuntimeError(f"An unbound Delirium review caused requests or writes; evidence: {root}")
+                    evidence = {"runtime": "Windows native UI / WebView2", "source": "isolated localhost fixtures",
+                                "profileAndEquipmentUnchanged": True, "searchRequests": 0, "fetchRequests": 0,
+                                "realms": {realm: {**sample, "reviewOmitted": 1, "canSubmit": False}
+                                           for realm, sample in server.price_affix_reference.items()}}
+                    (root / f"{phase}-verification.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+                elif phase in PRICE_REVIEW_STEPS:
+                    steps = PRICE_REVIEW_STEPS[phase]
+                    catalogs = ("leagues", "items", "stats")
+                    expected = Counter({(realm, step, kind): 1 for realm in REALMS for step in steps
+                                        for kind in ((*catalogs, "search", "fetch") if step in ("default", "reviewed")
+                                                     else catalogs[:2] if step == "missing-base" else catalogs)})
+                    if server.price_detail_requests != expected or set(server.price_affix_queries) != {
+                        (realm, step) for realm, step, kind in expected if kind == "search"
+                    }:
+                        raise RuntimeError(f"Unexpected {phase} traffic: {server.price_detail_requests}; evidence: {root}")
+                    if favorite_file_state(equipment, profile) != price_profile_before:
+                        raise RuntimeError(f"Reviewing affixes changed persisted equipment or settings; evidence: {root}")
+                    evidence = {"runtime": "Windows native UI / WebView2", "source": "isolated localhost fixtures",
+                                "ambiguousReviewRequests": 0, "unknownReviewRequests": 0, "profileAndEquipmentUnchanged": True,
+                                "realms": {realm: {"league": sample["league"], "locale": sample["locale"],
+                                                   "lines": sample["lines"],
+                                                   "ambiguousStatIds": sample["ambiguousIds"], "price": sample["price"],
+                                                   "electron": sample["query"], "nativeSearch": server.price_affix_queries[realm, "reviewed"],
+                                                   "requests": {f"{step}/{kind}": count for (scope, step, kind), count in expected.items() if scope == realm}}
+                                           for realm, sample in server.price_affix_reference.items()}}
+                    for realm, sample in server.price_affix_reference.items():
+                        details = evidence["realms"][realm]
+                        if "sameTextAlternatives" in sample:
+                            details["missingStatAlternatives"] = sample["sameTextAlternatives"]
+                        if phase in PRICE_DURATION_PHASES:
+                            details["missingStatAlternatives"] = [sample["oppositeStat"]]
+                        if phase in (*PRICE_CHARM_SLOT_PHASES, *PRICE_MANA_ON_KILL_PHASES):
+                            details["missingStatAlternatives"] = sample.get("alternateStats") or sample["otherSlotStats"]
+                        if phase == PRICE_JEWEL_MANA_RECOVERY_PHASE:
+                            details["rejectedFetchBase"] = sample["wrongFetchBase"]
+                        if phase == PRICE_DELIRIUM_TABLET_PHASE:
+                            details.update({"base": sample["base"], "raw": sample["raw"],
+                                            "rejectedFetchBase": sample["wrongFetchBase"],
+                                            "missingBaseContainsNamedUnique": sample["namedUnique"],
+                                            "missingStatAlternatives": sample["alternateStats"] + sample["sameTextAlternatives"],
+                                            "fetch": {step: server.delirium_tablet_fetches[realm, step]
+                                                      for step in ("default", "reviewed")}})
+                        if phase in PRICE_OPTION_PHASES:
+                            details.update({key: sample[key] for key in ("baseStatId", "optionId", "statId", "ambiguousLine")})
+                        else:
+                            details["observed"] = sample["observed"]
+                        if phase == PRICE_LEGACY_PHASE:
+                            details["optionStats"] = {step: server.legacy_option_stats[realm, step] for step in steps}
+                    if phase in (*PRICE_OPTION_PHASES, PRICE_GEMINI_SURGE_PHASE, *PRICE_ONE_LINE_ROLL_PHASES):
+                        evidence["wrongSourceReviewRequests"] = 0
+                    if phase == PRICE_CORRUPTED_BLOOD_PHASE:
+                        evidence["unsupportedReviewRequests"] = 0
+                    if phase in (PRICE_GEMINI_SURGE_PHASE, *PRICE_LOCAL_WEAPON_DAMAGE_PHASES, *PRICE_POISON_PHASES,
+                                  *PRICE_DURATION_PHASES, *PRICE_CHARM_SLOT_PHASES, PRICE_EXPERIENCE_GAIN_PHASE,
+                                  *PRICE_MANA_ON_KILL_PHASES, PRICE_DELIRIUM_TABLET_PHASE):
+                        evidence["wrongItemReviewRequests"] = 0
+                    if phase == PRICE_GEMINI_SURGE_PHASE:
+                        for realm, sample in server.price_affix_reference.items():
+                            evidence["realms"][realm].update({"statId": sample["statId"], "statText": sample["statText"]})
+                    if phase in PRICE_ONE_LINE_ROLL_PHASES:
+                        evidence["duplicateReviewRequests"] = 0
+                        for realm, sample in server.price_affix_reference.items():
+                            evidence["realms"][realm].update({"statId": sample["statId"], "statText": sample["statText"]})
+                    if phase in PRICE_SAME_TEXT_IMPLICIT_PHASES:
+                        evidence.update({"implicitOnlyReviewRequests": 0, "implicitStillInStatsWhenExplicitMissing": True})
+                        if phase == PRICE_ATTACK_FIRE_PHASE:
+                            evidence["implicitOmittedInMixedReview"] = True
+                        for realm, sample in server.price_affix_reference.items():
+                            evidence["realms"][realm].update({"implicitStatId": sample["implicitId"], "implicitLine": sample["implicitLine"]})
+                    if phase == PRICE_BELT_CHARM_SLOTS_PHASE:
+                        evidence.update({"implicitOnlyReviewRequests": 0, "implicitOmittedInMixedReview": True})
+                    if phase in PRICE_SCOPED_ROLL_PHASES:
+                        for realm, sample in server.price_affix_reference.items():
+                            same_text = sample.get("fracturedStat") or sample["runeStat"]
+                            evidence["realms"][realm]["missingStatAlternatives"] = [sample["attackStat"], same_text]
+                    if phase in PRICE_LOCAL_SINGLE_ROLL_PHASES:
+                        for realm, sample in server.price_affix_reference.items():
+                            evidence["realms"][realm]["globalControlReviewed"] = sample["globalControl"]
+                    if phase in (PRICE_CORRUPTED_BLOOD_PHASE, PRICE_GEMINI_SURGE_PHASE, *PRICE_ONE_LINE_ROLL_PHASES):
+                        for realm, sample in server.price_affix_reference.items():
+                            evidence["realms"][realm].update({"observedValues": sample["currentValues"], "rangeUnit": sample["unit"],
+                                                             "electronDefault": sample["defaultQuery"],
+                                                             "nativeDefault": server.price_affix_queries[realm, "default"]})
+                    (root / f"{phase}-verification.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
                 if phase in PRICE_FILTER_PHASES:
                     steps = PRICE_FILTER_PHASES[phase]
                     expected = Counter({f"{realm}:{step}": 1 for realm in REALMS for step in steps})
@@ -3028,6 +4031,113 @@ def main():
                                 "duplicateVisitBlocked": True, "usedFreshTokenOnly": True, "buildAndEquipmentUnchanged": True,
                                 "requests": {realm: {kind: server.price_detail_requests[realm, kind] for kind in kinds} for realm in REALMS}}
                     (root / f"{phase}-verification.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
+                if phase == PRICE_UNIQUE_PHASE:
+                    cases = server.unique_price_reference
+                    expected = Counter({(key, "quote", kind): 1 for key in cases for kind in ("leagues", "items", "search", "fetch")})
+                    expected["global-en", "quote", "stats"] = 1
+                    expected["global-en", "quote-fresh", "stats"] = 1
+                    for key in ("global-en", "cn-zh"):
+                        expected.update({(key, "quote-fresh", kind): 1 for kind in ("leagues", "items", "search", "fetch")})
+                        expected.update({(key, "catalog-mismatch", kind): 1 for kind in ("leagues", "items")})
+                        expected.update({(key, step, "recheck"): 1 for step in ("favorite-wrong-name", "favorite", "visit-wrong-name", "visit")})
+                        expected[key, "visit", "hideout"] = 1
+                    if server.unique_price_requests != expected or set(server.unique_price_queries) != {
+                        (key, step) for key, step, kind in expected if kind == "search"
+                    }:
+                        raise RuntimeError(f"Unexpected unique query or recheck counts: {server.unique_price_requests}; evidence: {root}")
+                    filename = f"listing-{sha256(PRICE_UNIQUE_ID.encode()).hexdigest()}.json"
+                    files = {realm: equipment / realm / filename for realm in REALMS}
+                    fingerprints = favorite_file_state(equipment, profile)
+                    if set(fingerprints) != {profile, *files.values()}:
+                        raise RuntimeError(f"Only two verified favorites should be written; evidence: {root}")
+                    if fingerprints[profile] != price_profile_before[profile]:
+                        raise RuntimeError(f"The build library fingerprint changed during price checks; evidence: {root}")
+                    saved = {}
+                    for key in ("global-en", "cn-zh"):
+                        sample = cases[key]
+                        realm = sample["realm"]
+                        raw = files[realm].read_bytes()
+                        source = json.loads(raw)
+                        snapshot = source["snapshot"]
+                        identity = (sample["name"], sample["base"], sample["league"], {"amount": sample["amount"], "currency": sample["currency"]})
+                        if (source["realm"], source["queryId"], source["listingId"]) != (realm, f"unique-{key}", PRICE_UNIQUE_ID) \
+                                or (snapshot["name"], snapshot["baseType"], snapshot["itemLeague"], snapshot["price"]) != identity \
+                                or snapshot["rarity"] != "Unique" or b"hideout_token" in raw:
+                            raise RuntimeError(f"Wrong saved unique identity or scope; evidence: {root}")
+                        saved[realm] = {"name": snapshot["name"], "base": snapshot["baseType"], "league": snapshot["itemLeague"],
+                                        "queryId": source["queryId"], "listingId": PRICE_UNIQUE_ID, "price": snapshot["price"],
+                                        "resolution": source["resolution"], "sha256": fingerprints[files[realm]][0]}
+                    evidence = {"runtime": "Windows native UI with isolated WebView2 sessions", "source": "localhost fixture",
+                                "acceptedListingId": PRICE_UNIQUE_ID, "rejectedFetchRowsPerCase": PRICE_UNIQUE_FAULTS,
+                                "buildLibraryUnchanged": True, "savedFavorites": saved, "queries": {
+                                    key: {"locale": sample["locale"], "realm": sample["realm"], "league": sample["league"],
+                                          "electron": sample["query"], "nativeSearches": {
+                                              step: body for (case, step), body in server.unique_price_queries.items() if case == key},
+                                          "requests": {f"{step}/{kind}": count for (case, step, kind), count in expected.items() if case == key}}
+                                    for key, sample in cases.items()}}
+                    (root / f"{phase}-verification.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+                if phase in (PRICE_FOIL_PHASE, PRICE_FOIL_POB_PHASE):
+                    cases = server.unique_price_reference
+                    cold = phase == PRICE_FOIL_POB_PHASE
+                    rechecks = ("reject-favorite", "favorite") if cold else PRICE_FOIL_RECHECKS
+                    expected = Counter({(key, "quote", kind): 1 for key in cases for kind in ("leagues", "items", "search", "fetch")})
+                    expected.update({(key, step, "recheck"): 1 for key in cases for step in rechecks})
+                    if not cold:
+                        expected.update({(key, "visit", "hideout"): 1 for key in cases})
+                    expected.update({(key, "quote", "stats"): 1 for key, sample in cases.items() if sample["review"]})
+                    if server.unique_price_requests != expected or set(server.unique_price_queries) != set(cases):
+                        raise RuntimeError(f"Unexpected foil quote/recheck requests: {server.unique_price_requests}; evidence: {root}")
+                    fingerprints = favorite_file_state(equipment, profile)
+                    written = set()
+                    evidence = {"runtime": "Windows native UI / WebView2", "source": "isolated localhost fixtures",
+                                "rejectedRows": ["same-name/base opposite rarity", "malformed foil metadata"], "cases": {}}
+                    for key, sample in cases.items():
+                        foil = sample["rarity"] == "uniquefoil"
+                        label = "Foil Unique" if foil else "Unique"
+                        version = "foil" if foil else "ordinary"
+                        ids = [f"{version}-first", f"{version}-second"]
+                        realm = sample["realm"]
+                        path = equipment / realm / f"listing-{sha256(ids[0].encode()).hexdigest()}.json"
+                        raw = path.read_bytes()
+                        source = json.loads(raw)
+                        snapshot = source["snapshot"]
+                        identity = (sample["name"], sample["base"], sample["league"], label)
+                        price = {"amount": sample["amount"], "currency": sample["currency"]}
+                        scope = (realm, f"price-{key}", ids[0])
+                        if (source["realm"], source["queryId"], source["listingId"]) != scope \
+                                or (snapshot["name"], snapshot["baseType"], snapshot["itemLeague"], snapshot["rarity"]) != identity \
+                                or snapshot["price"] != price \
+                                or (foil and (source["resolution"] != "normalized" or not source["item"]["raw"].startswith("Rarity: RELIC\n"))) \
+                                or b"hideout_token" in raw or b"fixture." in raw:
+                            raise RuntimeError(f"Favorite lost or mixed the {key} listing version; evidence: {root}")
+                        written.add(path)
+                        evidence["cases"][key] = {"locale": sample["locale"], "realm": realm, "league": sample["league"],
+                                                  "electron": sample["query"], "nativeSearch": server.unique_price_queries[key],
+                                                  "acceptedListingIds": ids, "savedListingId": source["listingId"],
+                                                  "savedRarity": snapshot["rarity"], "savedResolution": source["resolution"],
+                                                  "savedPrice": price, "savedSha256": fingerprints[path][0],
+                                                  "requests": {f"{step}/{kind}": count for (case, step, kind), count in expected.items() if case == key}}
+                        if cold:
+                            item, expected_item = source["item"], sample["itemFields"]
+                            variant = {"foilVariation": 0, "frameTypeId": "Unique"} if realm == "global" else {"frameType": 3, "isRelic": True}
+                            if item["raw"] != sample["canonicalRaw"] or item["fingerprint"] != sha256(item["raw"].encode()).hexdigest() \
+                                    or snapshot["foil"] != variant or snapshot["itemLevel"] != expected_item["ilvl"] \
+                                    or snapshot["implicitMods"] != expected_item["implicitMods"] or snapshot["explicitMods"] != expected_item["explicitMods"] \
+                                    or snapshot["evidence"]["corrupted"] != expected_item["corrupted"]:
+                                raise RuntimeError(f"Foil PoB conversion did not preserve the {realm} listing; evidence: {root}")
+                            evidence["cases"][key].update({"pobItem": item, "snapshot": snapshot})
+                        else:
+                            evidence["cases"][key]["visitedListingId"] = ids[1]
+                    unchanged = set(price_profile_before) - written
+                    if set(fingerprints) != set(price_profile_before) | written or any(fingerprints[p] != price_profile_before[p] for p in unchanged):
+                        raise RuntimeError(f"Unexpected storage changes outside the selected favorites; evidence: {root}")
+                    if cold:
+                        if not (root / f"{phase}.cold").is_file():
+                            raise RuntimeError(f"Missing foil favorite cold-start evidence: {root}")
+                        evidence.update({"legacyChinaFoilUpgraded": True, "ordinaryFavoritesUnchanged": 2,
+                                         "coldBrowserInstances": 0, "coldMarketRequests": 0, "coldFilesUnchanged": True})
+                    evidence["buildLibraryUnchanged"] = True
+                    (root / f"{phase}-verification.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
                 if phase in FIND_BETTER_PHASES:
                     expected = Counter({(realm, request): 1 for realm in REALMS for request in ("search-leagues", "search", "fetch")})
                     expected["global", "reject-leagues"] = 1

@@ -218,7 +218,7 @@ impl Market {
                 }
                 let query = value["queryId"].as_str().unwrap_or_default().to_owned();
                 let (state, result) =
-                    quote_response(value, market.realm, &league, &identity.base, affix_count);
+                    quote_response(value, market.realm, &league, &identity, affix_count);
                 if let Some(mut result) = result {
                     market.price_listings.replace(PriceListingBatch::receive(
                         query,

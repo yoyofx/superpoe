@@ -27,6 +27,20 @@ pub(super) fn register(
         )?;
         Ok(json!({"revision": version, "chapter": added}))
     });
+    let id_target = target.clone();
+    let id_fallback = fallback.clone();
+    let id_writer = writer.clone();
+    bind(host, CHAPTER_ID_COMMAND, move |args| {
+        let edit: ChapterIdEdit =
+            serde_json::from_value(args).map_err(|error| error.to_string())?;
+        persist_edit(
+            &id_target,
+            &id_fallback,
+            &id_writer,
+            &edit.revision,
+            |text| edit_chapter_id(text, &edit),
+        )
+    });
     bind(host, CHAPTER_DELETE_COMMAND, move |args| {
         let edit: ChapterDeletion =
             serde_json::from_value(args).map_err(|error| error.to_string())?;
@@ -115,6 +129,37 @@ pub(super) fn add_story_chapter(
     let end = token_range(&text, last).end;
     let updated = patch_story_text(text, vec![(end..end, format!(",{value}"))])?;
     Ok((updated, added))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ChapterIdEdit {
+    revision: String,
+    chapter_id: String,
+    new_chapter_id: String,
+}
+
+fn edit_chapter_id(text: String, edit: &ChapterIdEdit) -> Result<Option<String>, String> {
+    let new_id = edit.new_chapter_id.trim();
+    if !valid_chapter_id(new_id) {
+        return Err("Invalid story chapter ID".into());
+    }
+    let story = validated_revision(&text, &edit.revision)?;
+    let index = story
+        .chapters
+        .iter()
+        .position(|chapter| chapter.id == edit.chapter_id)
+        .ok_or("Story chapter not found")?;
+    if new_id == edit.chapter_id {
+        return Ok(None);
+    }
+    if story.chapters.iter().any(|chapter| chapter.id == new_id) {
+        return Err("Duplicate story chapter ID".into());
+    }
+    drop(story);
+
+    let range = token_range(&text, raw_chapter(&text, index)?.id);
+    replace_story_string(text, range, new_id)
 }
 
 #[derive(Deserialize)]

@@ -8,7 +8,23 @@ const favorites = source('market_favorites.js')
 const snapshot = source('market_listing_snapshot.js')
 const references = source('market_listing_refs.js')
 const requester = source('market_request.js')
+const itemIdentity = source('market_item_identity.js')
 const card = dataset => ({ dataset, getClientRects: () => [1] })
+
+const { matches } = runInNewContext(itemIdentity + '()')
+const unique = { name: 'The Everlasting Gaze', base: 'Azure Amulet', rarity: 'unique' }
+const foil = { ...unique, rarity: 'uniquefoil' }
+const amulet = { name: unique.name, baseType: unique.base, frameTypeId: 'Unique' }
+for (const [fields, expected] of [
+  [{}, 'unique'], [{ foilVariation: 0 }, 'uniquefoil'], [{ isRelic: true }, 'uniquefoil'],
+  [{ frameType: 9 }, 'uniquefoil'], [{ frameType: 10 }, 'uniquefoil'],
+  [{ foilVariation: '0' }, null], [{ foilVariation: -1 }, null], [{ isRelic: 'true' }, null],
+  [{ frameType: 2, foilVariation: 1 }, null], [{ frameTypeId: 'Rare', isRelic: true }, null], [{ identified: false }, null],
+]) {
+  assert.equal(matches({ ...amulet, ...fields }, unique), expected === 'unique')
+  assert.equal(matches({ ...amulet, ...fields }, foil), expected === 'uniquefoil')
+}
+console.log('PASS offline unique identity: zero-valued foil, relic, legacy frames and contradictory metadata')
 
 for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['global', 'cn', 'www.pathofexile.com']]) {
   const input = { realm, origin: 'https://' + host, pagePath: '/trade2/search/poe2/Fixture/query-id', queryId: 'query-id' }
@@ -30,7 +46,7 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
   }
   const document = { querySelectorAll: () => cards }
   async function evaluate(args) {
-    const expression = favorites + '(' + JSON.stringify(args) + ', ' + requester + '(' + JSON.stringify(input.origin) + '), ' + references + '(), ' + snapshot + ')'
+    const expression = favorites + '(' + JSON.stringify(args) + ', ' + requester + '(' + JSON.stringify(input.origin) + '), ' + references + '(), ' + snapshot + ', ' + itemIdentity + '())'
     return JSON.parse(JSON.stringify(await runInNewContext(expression, { location, document, fetch, URL, URLSearchParams, AbortSignal, TextDecoder })))
   }
   assert.deepEqual(await evaluate(input), [{ position: 1, realm, queryId: 'query-id', listingId: 'listing-id' }])

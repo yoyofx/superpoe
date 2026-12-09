@@ -1084,6 +1084,36 @@ fn library_snapshot(
     json!({"items":items, "folders":folders})
 }
 
+pub(crate) fn search_fields(
+    state: &ProfileState,
+    build_root: bool,
+    ids: &BTreeSet<&str>,
+) -> Vec<Value> {
+    let (items, tags, notes) = if build_root {
+        (
+            &state.build_equipment,
+            &state.build_equipment_tags,
+            &state.build_equipment_notes,
+        )
+    } else {
+        (
+            &state.custom_equipment,
+            &state.custom_equipment_tags,
+            &state.custom_equipment_notes,
+        )
+    };
+    items.iter()
+        .filter(|item| ids.contains(item.id()))
+        .map(|item| {
+            json!({
+                "id": item.id(), "raw": item.item.raw(),
+                "tags": tags.get(item.id()).map(Vec::as_slice).unwrap_or_default(),
+                "note": notes.get(item.id()).map(String::as_str).unwrap_or_default(),
+            })
+        })
+        .collect()
+}
+
 fn sorted_folders(folders: &[LocalFolder]) -> Vec<&LocalFolder> {
     let mut sorted: Vec<_> = folders.iter().collect();
     sorted.sort_by(|a, b| folder_order(a, b));

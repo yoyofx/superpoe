@@ -488,12 +488,16 @@ impl Market {
         match command {
             "live-create" => return self.create_live_target(args),
             "live-set-priority" => return self.set_live_priority(args),
+            "live-complete" => return self.complete_live(&core, args),
+            "live-delete" => return self.delete_live(&core, args),
+            "live-sync" => return self.sync_live(&core, args),
             "visit-live-opportunity" => return self.visit_live_opportunity(&core, args),
             "live-start" => return self.start_live(&core, args),
             "restore-search" => return self.restore_search(&core, args, false),
             "refresh-search-code" if !args.is_null() => {
                 return self.restore_search(&core, args, true);
             }
+            "replace-search" if !args.is_null() => return self.save_search(&core, Some(args)),
             "favorite-listing" => return self.favorite_listing(&core, args),
             "favorite-price-listing" => return self.favorite_price_listing(&core, args),
             "open-price-listing" => return self.open_price_listing(&core, args),
@@ -522,7 +526,7 @@ impl Market {
                 unsafe { core.Reload() }
             }
             "clear" => self.clear(&core),
-            "save-search" => return self.save_search(&core),
+            "save-search" => return self.save_search(&core, None),
             "save-search-code" => return self.save_search_code(&core),
             "list-searches" => return self.list_searches(),
             "read-listings" => return self.read_listings(&core),

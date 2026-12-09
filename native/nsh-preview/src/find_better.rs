@@ -276,6 +276,7 @@ impl Paging {
             &league,
             &listing.query_id,
             &listing.listing_id,
+            None,
         );
         Some((
             expression,

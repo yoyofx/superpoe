@@ -6,6 +6,7 @@ import type { DamageStructureReportData, SourceType } from '@/engine/damageStruc
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
+import { interfacePoint } from './interfaceScale'
 
 type Edge = GraphModel['edges'][number]
 type Point = { x: number; y: number }
@@ -96,8 +97,10 @@ export function DamageFlowGraph(props: {
   }
 
   function panTo(x: number, y: number) {
-    if (drag) camera.set(constrain({ ...drag.camera,
-      x: drag.camera.x + x - drag.origin.x, y: drag.camera.y + y - drag.origin.y }))
+    if (!drag) return
+    const point = interfacePoint(x, y)
+    camera.set(constrain({ ...drag.camera,
+      x: drag.camera.x + point.x - drag.origin.x, y: drag.camera.y + point.y - drag.origin.y }))
   }
 
   function select(id: string, reveal = false) {
@@ -135,7 +138,7 @@ export function DamageFlowGraph(props: {
         if (camera()) camera.set(constrain(camera()!))
       }} onWheel={({ delta, position }) => { if (delta.y) zoomBy(delta.y > 0 ? 0.85 : 1.18, position) }}>
       <View style={{ width: '100%', height: '100%' }} panActivation={{}} onStartShouldSetResponder={() => true}
-        onTouchStart={event => { drag = { origin: { x: event.pageX, y: event.pageY }, camera: view() } }}
+        onTouchStart={event => { drag = { origin: interfacePoint(event.pageX, event.pageY), camera: view() } }}
         onResponderGrant={() => true} onResponderMove={event => panTo(event.pageX, event.pageY)}
         onResponderRelease={event => { panTo(event.pageX, event.pageY); drag = null }} onResponderTerminate={() => { drag = null }}>
         <Canvas style={{ width: '100%', height: '100%' }} draw={cx => {

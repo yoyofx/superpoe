@@ -1,4 +1,4 @@
-(async (input, request) => {
+(async (input, request, exactItem) => {
   // The native caller resolves the listing. Keep the fresh token in this isolated world.
   if (location.origin !== input.origin || location.pathname !== input.pagePath) return 'failed'
   const page = location.href
@@ -20,8 +20,10 @@
   const token = row?.listing?.hideout_token
   const sameScope = value => (value?.realm == null || value.realm === 'poe2' || value.realm === input.realm)
     && (value?.league == null || value.league === input.league)
+    && (value?.queryId == null || value.queryId === input.queryId)
   if (row?.id !== input.listingId || row.item?.league !== input.league
       || !sameScope(reply) || !sameScope(row) || !sameScope(row.item) || !sameScope(row.listing)
+      || (input.exactItem && !exactItem(row.item, input.exactItem))
       || typeof token !== 'string' || !/^[A-Za-z0-9_.+/=-]{1,8192}$/.test(token)) return 'unavailable'
   try {
     // A bodyless 204 is a valid acknowledgement. Do not retry or follow redirects.

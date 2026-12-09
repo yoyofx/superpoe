@@ -3,7 +3,7 @@ use crate::{LuaRuntime, library, run_lua};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::{borrow::Cow, path::Path};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -102,8 +102,8 @@ pub struct ItemInput<'a> {
     pub base: &'a str,
     pub rarity: &'a str,
     pub item_level: Option<u16>,
-    pub implicit: &'a [String],
-    pub explicit: &'a [String],
+    pub implicit: Cow<'a, [String]>,
+    pub explicit: Cow<'a, [String]>,
     pub evidence: &'a ItemEvidence,
 }
 
@@ -123,7 +123,7 @@ impl ItemInput<'_> {
             || !self
                 .implicit
                 .iter()
-                .chain(self.explicit)
+                .chain(self.explicit.iter())
                 .all(|line| safe(line))
         {
             return None;
@@ -131,7 +131,7 @@ impl ItemInput<'_> {
         let rarity = self.rarity.to_ascii_uppercase();
         let mut lines = vec![format!("Rarity: {rarity}")];
         match rarity.as_str() {
-            "RARE" | "UNIQUE" if self.name != self.base && safe(self.name) => {
+            "RARE" | "UNIQUE" | "RELIC" if self.name != self.base && safe(self.name) => {
                 lines.push(self.name.into())
             }
             "NORMAL" if self.name.is_empty() || self.name == self.base => {}
@@ -145,7 +145,7 @@ impl ItemInput<'_> {
             lines.push(format!("Quality: {quality}"));
         }
         lines.push(format!("Implicits: {}", self.implicit.len()));
-        lines.extend(self.implicit.iter().chain(self.explicit).cloned());
+        lines.extend(self.implicit.iter().chain(self.explicit.iter()).cloned());
         if self.evidence.corrupted {
             lines.push("Corrupted".into());
         }
@@ -192,8 +192,10 @@ impl ItemInput<'_> {
                 .evidence
                 .quality
                 .is_some_and(|quality| view["quality"].as_f64() != Some(f64::from(quality)))
-            || (matches!(self.rarity.to_ascii_uppercase().as_str(), "RARE" | "UNIQUE")
-                && view["name"] != self.name)
+            || (matches!(
+                self.rarity.to_ascii_uppercase().as_str(),
+                "RARE" | "UNIQUE" | "RELIC"
+            ) && view["name"] != self.name)
         {
             return None;
         }

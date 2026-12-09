@@ -12,7 +12,7 @@ export function PriceListingDetails(props: {
     const detail = props.detail
     const rarity = {
       normal: t('Normal', '普通', '普通', '일반'), magic: t('Magic', '魔法', '魔法', '마법'), rare: t('Rare', '稀有', '稀有', '희귀'),
-      unique: t('Unique', '传奇', '傳奇', '고유'),
+      unique: t('Unique', '传奇', '傳奇', '고유'), uniquefoil: t('Foil Unique', '闪光传奇', '閃金傳奇', '포일 고유'),
     }
     const groups = {
       implicit: t('Implicit', '固有', '隱含', '고정'), enchant: t('Enchant', '附魔', '附魔', '인챈트'),

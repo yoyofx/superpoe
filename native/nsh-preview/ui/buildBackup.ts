@@ -1,12 +1,16 @@
 import { previewPlatform } from './platform'
-import { decodeBuildCode, getBuildActiveWeaponSet } from '@/engine/buildCode'
+import { host } from 'nsh'
+import { cleanAttributeSelections } from '@/engine/attributeNodes'
+import { decodeBuildCode, encodeBuildCode, getBuildActiveWeaponSet, getEncodeClassPayload } from '@/engine/buildCode'
+import { inferBuildRealm } from '@/engine/buildRealm'
 import { createSuperPoeBackup, parseSuperPoeBackup } from '@/engine/superPoeBackup'
 import { createSuperPoeBuildFile, MAX_SUPERPOE_BUILD_FILE_SIZE, type SuperPoeBuildEnvelope, type SuperPoeBuildRecord } from '@/engine/superPoeBuildFile'
 import { createActiveBuildSessionFromXml } from '@/engine/pobBuildSession'
+import { parseTreeDataResource } from '@/engine/treeDataResource'
 import type { ReferenceSiteConfig } from '@/types/reference'
 import type { Language } from '@/i18n/translationLoader'
 import type { MarketRealm } from '@/types/market'
-import type { SavedBuild } from '@/types/tree'
+import type { SavedBuild, TreeData } from '@/types/tree'
 
 export type LibraryRecord = SuperPoeBuildRecord & { fileRevision: number }
 export interface PreviewSettings {
@@ -40,6 +44,33 @@ const writer = { appVersion: '0.1.0-nsh', channel: 'dev', platform: previewPlatf
 function decode(code: string) {
   if (typeof code !== 'string' || code.length > MAX_SUPERPOE_BUILD_FILE_SIZE) throw new Error('Invalid backup PoB code')
   return decodeBuildCode(code, 30_000_000)
+}
+
+async function encodeLegacyTree(build: SavedBuild, trees: Map<string, TreeData>): Promise<string> {
+  const { treeVersion, allocatedNodes, selectedClassId, selectedAscendancyId } = build
+  if (typeof treeVersion !== 'string' || typeof selectedClassId !== 'string' || typeof selectedAscendancyId !== 'string'
+    || !Array.isArray(allocatedNodes) || !allocatedNodes.every(id => typeof id === 'string' && /^\d+$/.test(id))) {
+    throw new Error('Invalid saved passive tree')
+  }
+  let tree = trees.get(treeVersion)
+  if (!tree) {
+    const text = await host.call<string>('tree.data', { version: treeVersion })
+    tree = parseTreeDataResource(JSON.parse(text), treeVersion)
+    if (tree.version.version !== treeVersion) throw new Error('Saved passive tree version does not match its catalog')
+    trees.set(treeVersion, tree)
+  }
+  if (!Object.hasOwn(tree.constants.classes, selectedClassId)) throw new Error('Unknown saved passive tree class')
+
+  // Match Electron's portable build export for a saved tree with no active PoB object.
+  const nodes = new Set(allocatedNodes)
+  return encodeBuildCode({
+    ...getEncodeClassPayload(tree, selectedClassId, selectedAscendancyId),
+    treeVersion,
+    nodes: [...nodes],
+    nodeWeaponSets: build.nodeWeaponSets,
+    nodeAttributeSelections: cleanAttributeSelections(tree.nodes, nodes, build.nodeAttributeSelections ?? {}),
+    useSecondWeaponSet: build.activeWeaponSet === 2,
+  }).code
 }
 
 export async function exportBuildBackup({ builds, settings, referenceSites, equipmentLibrary, marketMonitoring, marketSearches }: BuildBackupSnapshot): Promise<string> {
@@ -118,17 +149,20 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
   if (!Array.isArray(builds)) throw new Error('Invalid saved build library')
   const records: LibraryRecord[] = []
   const ids = new Set<string>()
+  const trees = new Map<string, TreeData>()
   for (const entry of builds) {
     if (!entry || typeof entry !== 'object') throw new Error('Invalid saved build')
     const build = entry as SavedBuild
     if (ids.has(build.id)) throw new Error('Duplicate build ID in backup')
     ids.add(build.id)
-    const code = build.importedBuildCode ?? ''
+    const originalCode = build.importedBuildCode
+    const legacy = originalCode == null || originalCode === ''
+    const code = legacy ? await encodeLegacyTree(build, trees) : originalCode
     const { xml } = decode(code)
     const session = createActiveBuildSessionFromXml(build.id, xml)
     session.dispose()
     const content = await createSuperPoeBuildFile({ ...writer, id: build.id, name: build.name,
-      description: build.description, tags: build.tags, realm: build.realm, source: build.source,
+      description: build.description, tags: build.tags, realm: legacy ? inferBuildRealm(build) : build.realm, source: build.source,
       createdAt: build.createdAt, updatedAt: build.updatedAt, lastOpenedAt: build.lastOpenedAt,
       code, xml, revision: build.nativeRevision })
     const envelope = JSON.parse(content) as SuperPoeBuildEnvelope

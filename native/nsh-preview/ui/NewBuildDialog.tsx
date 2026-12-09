@@ -1,11 +1,11 @@
 import { cleanup, effect, host, signal, View } from 'nsh'
-import { Dialog } from 'nsh/base'
 import { parseTreeDataResource } from '@/engine/treeDataResource'
 import type { BuildRealm, TreeData } from '@/types/tree'
 import versions from '../../../public/data/tree-versions.json'
 import type { NewBuildInput } from './builds'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
+import { InterfaceDialog as Dialog } from './interfaceScale'
 
 export function NewBuildDialog(props: {
   t: Translate

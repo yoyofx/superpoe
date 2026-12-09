@@ -15,6 +15,7 @@ import { getPobXmlDirectChildren, parsePobXml, serializePobXml } from '../../src
 import { applyEquipmentTrial } from './ui/equipmentTrial'
 import type { JewelRadiusSnapshot } from '../../src/types/jewelRadius'
 import type { MarketRealm, MonitorTaskPriority, PurchaseTargetStatus } from '../../src/types/market'
+import type { SavedBuild } from '../../src/types/tree'
 import { buildDamageStructureReportData } from '../../src/engine/damageStructure'
 import { buildDamageFlowGraph } from '../../src/engine/damageFlowGraph'
 import { analysisSkillDamage, findAnalysisSkill, getAnalysisSkillScope } from '../../src/engine/attributeAnalysis'
@@ -492,7 +493,8 @@ async function main() {
     const cnFirst = record('cn', 'cn-first', league, 'season-code', 1, budgetId)
     const cnSecond = record('cn', 'cn-second', otherLeague, 'season-code', 2, budgetId)
     const cnUnfiled = record('cn', 'cn-unfiled', league, 'orphan-card', 0, 'orphan-folder')
-    const globalFirst = record('global', 'global-first', league, 'shared-code', 0, budgetId)
+    const globalFirst = { ...record('global', 'global-first', league, 'shared-code', 0, budgetId),
+      name: 'My Global plan', note: 'Check the price range\n  before searching' }
     const globalSecond = record('global', 'global-second', otherLeague, 'shared-code', 2, budgetId, now, 'superpoe-query')
     const globalUnfiled = record('global', 'global-unfiled', otherLeague, 'global-card', 0)
     const { querySnapshot: _snapshot, ...codeOnly } = cnFirst
@@ -516,9 +518,10 @@ async function main() {
       folders: [{ id: localRootId, name: cnRoot }, { id: localChildId, name: 'Local picks', parentId: localRootId }],
       memberships: [{ league, searchId: local.id, folderId: localChildId }], cardOrders: [{ league, searchId: local.id, sortOrder: 0 }],
     } }))
-    const expected = (item: ReturnType<typeof record>, folderPath: string) => ({
+    const expected = (item: ReturnType<typeof record> & { note?: string }, folderPath: string) => ({
       schemaVersion: 1, realm: item.realm, league: item.leagueId, id: item.searchCode,
-      body: body(item.name, item.sortOrder === 2 ? 'desc' : 'asc'), folderPath,
+      body: body(item.id.slice('electron-'.length), item.sortOrder === 2 ? 'desc' : 'asc'),
+      name: item.name, ...(item.note ? { note: item.note } : {}), folderPath,
     })
     writeFileSync(join(dir, 'electron-search-expected.json'), JSON.stringify({
       marker, skippedSearches: invalid.length, folderCopies: folders.length * 2,
@@ -566,7 +569,7 @@ async function main() {
     assert.deepEqual(backup.groupings.cn.folders.slice(0, 2), local.grouping.folders)
     assert.deepEqual(backup.groupings.cn.cardOrders, local.grouping.cardOrders)
     for (const content of [raw, profile]) assert.ok(!content.includes(expected.marker) && !content.includes('canonicalUrl'))
-    console.log('PASS v3 cold export matches every realm, league, condition, folder path and local rank; no Electron session fields')
+    console.log('PASS v3 cold export matches every realm, league, condition, name, note, folder path and local rank; no Electron session fields')
     return
   }
   if (process.argv[2] === 'market-electron-live-fixtures') {
@@ -726,11 +729,15 @@ async function main() {
     console.log('PASS slot favorite: exact PoB raw, one entry per build fingerprint, correct slot references, original XML and existing metadata match')
     return
   }
-  if (['build-equipment-fixtures', 'build-equipment-tag-fixtures', 'build-equipment-note-fixtures',
+  const workbenchMarketFolderOrder = process.argv[2] === 'equipment-workbench-market-folder-order-fixtures'
+  const workbenchMarketSubtree = workbenchMarketFolderOrder || ['equipment-workbench-market-folder-delete-fixtures',
+    'equipment-workbench-market-folder-move-fixtures'].includes(process.argv[2])
+  if (workbenchMarketSubtree || ['build-equipment-fixtures', 'build-equipment-tag-fixtures', 'build-equipment-note-fixtures',
     'build-equipment-archive-fixtures', 'build-equipment-delete-fixtures', 'build-equipment-source-fixtures',
     'custom-equipment-edit-fixtures', 'custom-equipment-archive-fixtures', 'custom-equipment-folder-rename-fixtures',
     'custom-equipment-folder-delete-fixtures', 'custom-equipment-folder-order-fixtures', 'equipment-workbench-fixtures',
-    'equipment-workbench-grid-fixtures', 'equipment-workbench-tag-fixtures', 'equipment-workbench-note-fixtures',
+    'equipment-workbench-grid-fixtures', 'equipment-workbench-overview-fixtures', 'equipment-workbench-affix-search-fixtures',
+    'equipment-workbench-tag-fixtures', 'equipment-workbench-note-fixtures',
     'equipment-workbench-delete-fixtures', 'equipment-workbench-source-fixtures', 'equipment-workbench-original-text-fixtures',
     'equipment-workbench-similar-fixtures'].includes(process.argv[2])) {
     const deleteFixture = process.argv[2] === 'build-equipment-delete-fixtures'
@@ -738,6 +745,8 @@ async function main() {
     const customEditFixture = process.argv[2] === 'custom-equipment-edit-fixtures'
     const customOrderFixture = process.argv[2] === 'custom-equipment-folder-order-fixtures'
     const workbenchDelete = process.argv[2] === 'equipment-workbench-delete-fixtures'
+    const workbenchOverview = process.argv[2] === 'equipment-workbench-overview-fixtures'
+    const workbenchAffixSearch = process.argv[2] === 'equipment-workbench-affix-search-fixtures'
     const workbenchSource = process.argv[2] === 'equipment-workbench-source-fixtures'
     const workbenchOriginalText = process.argv[2] === 'equipment-workbench-original-text-fixtures'
     const workbenchSimilar = process.argv[2] === 'equipment-workbench-similar-fixtures'
@@ -745,7 +754,8 @@ async function main() {
     const workbenchTags = process.argv[2] === 'equipment-workbench-tag-fixtures'
     const workbenchNotes = workbenchDelete || process.argv[2] === 'equipment-workbench-note-fixtures'
     const workbenchMetadata = workbenchTags || workbenchNotes
-    const workbenchFixture = gridFixture || workbenchMetadata || workbenchSource || process.argv[2] === 'equipment-workbench-fixtures'
+    const workbenchFixture = gridFixture || workbenchMetadata || workbenchSource || workbenchOverview || workbenchAffixSearch
+      || workbenchMarketSubtree || process.argv[2] === 'equipment-workbench-fixtures'
     const customTreeFixture = customOrderFixture || process.argv[2] === 'custom-equipment-folder-delete-fixtures'
     const nestedCustomFixture = customTreeFixture || workbenchFixture || process.argv[2] === 'custom-equipment-folder-rename-fixtures'
     const customArchiveFixture = nestedCustomFixture || process.argv[2] === 'custom-equipment-archive-fixtures'
@@ -784,7 +794,9 @@ async function main() {
     })
     const localReferences = workbenchSource ? [pob('9998'), { ...pob('9998'), buildId: secondBuildId }, favorite]
       : sourceFixture ? [pob('9998'), pob('9997')] : archiveFixture ? [pob('9998'), favorite] : [pob('9998')]
-    const local = { ...entry('build-equipment-local', raw('Local build ring', 20), localReferences, original.id),
+    const plainLocalRaw = raw('Local build ring', 20)
+    const localRaw = workbenchAffixSearch ? plainLocalRaw.replace('Implicits: 0', 'Implicits: 1\n+11% to Chaos Resistance') : plainLocalRaw
+    const local = { ...entry('build-equipment-local', localRaw, localReferences, original.id),
       tags: process.argv[2] === 'build-equipment-fixtures' ? [] : ['Imported tag'],
       archived: archiveSelected,
       ...(archiveFixture || workbenchNotes || process.argv[2] === 'build-equipment-note-fixtures' ? { note: 'Imported note' } : {}) }
@@ -793,7 +805,7 @@ async function main() {
     const customTwin = { ...entry(local.id, local.item.raw, [], localFolder.id), collectionRoot: 'custom',
       archived: workbenchDelete,
       tags: workbenchMetadata ? ['Custom imported'] : [],
-      ...(workbenchNotes ? { note: 'Custom imported note' } : {}),
+      ...(workbenchNotes || workbenchAffixSearch ? { note: 'Custom imported note' } : {}),
       sources: [{ kind: 'manual', sourceKey: 'fixture:custom', capturedAt: date, updatedAt: date }] }
     const localEntries = archiveSelected || customArchiveFixture ? [local, customTwin] : [local]
     const sourceLeague = (realm: 'cn' | 'global') => workbenchSource || workbenchSimilar ? (realm === 'cn' ? 'Source + 国服' : 'Source + 国际服') : 'Fixture League'
@@ -813,6 +825,10 @@ async function main() {
       sources: marketTwin.sources.map((source) => ({
         ...source, realm: 'cn', queryId: searchId('cn'), leagueId: sourceLeague('cn'), sourceUrl: marketUrl('cn'),
       })),
+    }
+    if (workbenchOverview || workbenchAffixSearch || workbenchMarketSubtree) {
+      chinaTwin.item = { ...chinaTwin.item, raw: raw('China overview ring', 125) }
+      chinaTwin.fingerprint = createHash('sha256').update(chinaTwin.item.raw).digest('hex')
     }
     if (workbenchOriginalText || workbenchSimilar) {
       chinaTwin.item = { ...chinaTwin.item, raw: raw('Local build ring', 125) }
@@ -838,14 +854,30 @@ async function main() {
         91 + index, workbenchSimilar && index === 1 ? 'Gold Ring' : undefined), [], localFolder.id),
       collectionRoot: 'custom', sources: customTwin.sources,
     }))
+    const overviewCustomItems = workbenchOverview ? Array.from({ length: 8 }, (_, index) => ({
+      ...entry(`overview-custom-${index}`, raw(`Custom filler ring ${index + 1}`, 91 + index), [], localFolder.id),
+      collectionRoot: 'custom', sources: customTwin.sources,
+    })) : []
+    const lifeRing = { ...entry('search-life-ring', raw('Off-topic ring', 33).replace('maximum Mana', 'maximum Life'), [], localFolder.id),
+      collectionRoot: 'custom', sources: customTwin.sources }
     const gridMarketItems = gridBuildItems.map((_, index) => ({
       ...entry('grid-market-' + index, raw(`Market grid ${index + 1}`, 101 + index), [], 'custom-only'),
       collectionRoot: 'market', sources: marketTwin.sources.map((source) => ({ ...source, listingId: 'grid-market-listing-' + index })),
     }))
-    const backupEntries = customArchiveFixture ? [...localEntries, marketTwin, archivedCustomPeer]
+    const backupEntries = customArchiveFixture ? [...localEntries, marketTwin, archivedCustomPeer, ...(workbenchAffixSearch ? [lifeRing] : [])]
       : customEditFixture ? [...localEntries, marketTwin] : localEntries
     const market = workbenchFixture ? [folder(localFolder.id, 'Trading collection', undefined, 0, 'market'),
       folder('custom-only', 'Market rings', localFolder.id, 0, 'market')] : []
+    const marketSubtreeItems = workbenchMarketSubtree ? [{
+      ...entry('market-folder-delete-deep', raw('Nested market ring', 77), [], 'market-deep'), collectionRoot: 'market',
+      sources: marketTwin.sources.map(source => ({ ...source, listingId: 'deep-market-listing', sourceKey: 'fixture:market-deep' })),
+    }] : []
+    if (workbenchMarketSubtree) {
+      market.push(folder('market-child', 'Saved subfolder', 'custom-only', 3, 'market'),
+        folder('market-deep', 'Deep rings', 'market-child', 0, 'market'),
+        folder('market-sibling', 'Other market rings', localFolder.id, workbenchMarketFolderOrder ? 1 : 0, 'market'))
+    }
+    if (workbenchMarketFolderOrder) market.push(folder('market-spare-root', 'Spare market collection', undefined, 1, 'market'))
     const conflict = entry(local.id, raw('Conflicting build ring', 40), [pob('9999')], outer.id)
     const invalid = entry('build-equipment-invalid', raw('Invalid build source ring', 50), [pob('')])
     const fallback = entry('build-equipment-fallback', raw('Fallback build ring', 60), [favorite])
@@ -860,14 +892,82 @@ async function main() {
     const build = { id: buildId, name: buildName, realm: 'global', source: 'pob', createdAt: date,
       updatedAt: date, importedBuildCode: encodeXmlToCode(sourceXml) }
     const builds = workbenchSource ? [build, { ...build, id: secondBuildId, name: 'Second equipment source', lastOpenedAt: date }] : [build]
+    const includeChinaTwin = workbenchMetadata || workbenchSource || workbenchOriginalText || workbenchSimilar
+      || workbenchOverview || workbenchAffixSearch || workbenchMarketSubtree
+    const localBackupEntries = [...backupEntries, ...(includeChinaTwin ? [chinaTwin] : []),
+      ...gridBuildItems, ...gridCustomItems, ...gridMarketItems, ...overviewCustomItems, ...marketSubtreeItems]
+    const localBackupFolders = [localFolder, original, ...custom, ...market]
     for (const [name, entries, folders, rendererStorage] of [
-      ['local', [...backupEntries, ...(workbenchMetadata || workbenchSource || workbenchOriginalText || workbenchSimilar ? [chinaTwin] : []), ...gridBuildItems, ...gridCustomItems, ...gridMarketItems],
-        [localFolder, original, ...custom, ...market], { 'pob2-saved-builds': JSON.stringify(builds) }],
+      ['local', localBackupEntries, localBackupFolders, { 'pob2-saved-builds': JSON.stringify(builds) }],
       ['incoming', [conflict, other, invalid, { ...fallback, folderId: 'build-cross-parent' }], incomingFolders, {}],
     ] as const) {
       const content = await createSuperPoeBackup({ appVersion: '0.5.6', channel: 'dev', platform: 'win32', rendererStorage,
         main: { equipmentLibrary: { schemaVersion: 3, entries, folders, updatedAt: date }, marketMonitoring: null } })
       writeFileSync(join(dir, 'build-equipment-' + name + '.spoe-backup'), content)
+    }
+    if (workbenchAffixSearch) {
+      const { EquipmentLibraryRepository } = await import('../../electron/equipmentLibraryRepository.js')
+      const listingId = 'cn-affix-snapshot'
+      const snapshot = { id: listingId, itemLeague: sourceLeague('cn'), name: 'Saved affix snapshot', baseType: 'Amethyst Ring',
+        rarity: 'Rare', itemLevel: 75, implicitMods: ['+7% 火焰抗性'], explicitMods: ['+27 最大生命'], price: null }
+      const directory = join(dir, 'SuperPoE2 NSH Preview', 'equipment-library/market/cn')
+      mkdirSync(directory, { recursive: true })
+      writeFileSync(join(directory, `listing-${createHash('sha256').update(listingId).digest('hex')}.json`), JSON.stringify({
+        schemaVersion: 1, kind: 'market-favorite', resolution: 'unresolved', realm: 'cn', listingId,
+        queryId: searchId('cn'), leagueId: sourceLeague('cn'), sourceUrl: marketUrl('cn'), capturedAtMs: 1, snapshot,
+      }))
+      // Compare the saved snapshot to Electron's original source-display fields; it has no usable PoB text in NSH.
+      const localizedReference = { ...entry('localized-reference', `Rarity: RARE\n${snapshot.name}\n${snapshot.baseType}\nImplicits: 0`, []),
+        collectionRoot: 'market', sources: [{ ...chinaTwin.sources[0], listingId, display: { locale: 'zh-CN',
+          name: snapshot.name, baseType: snapshot.baseType, modifiers: [...snapshot.implicitMods, ...snapshot.explicitMods] } }] }
+      const electronPath = join(dir, 'electron-affix-library.json')
+      // NSH may reuse IDs across roots; the Electron comparison needs globally distinct directory and entry IDs.
+      const electronEntries = [...localBackupEntries, localizedReference].map(row => ({ ...row,
+        id: `${row.collectionRoot}-${row.id}`, ...(row.folderId ? { folderId: `${row.collectionRoot}-${row.folderId}` } : {}),
+      }))
+      const electronFolders = localBackupFolders.map(folder => ({ ...folder, id: `${folder.collectionRoot}-${folder.id}`,
+        ...(folder.parentId ? { parentId: `${folder.collectionRoot}-${folder.parentId}` } : {}),
+      }))
+      writeFileSync(electronPath, JSON.stringify({ schemaVersion: 3, entries: electronEntries, folders: electronFolders, updatedAt: date }))
+      const repository = new EquipmentLibraryRepository(electronPath)
+      const buildLabel = 'Build: Local build ring', customLabel = 'Custom: Local build ring'
+      const globalLabel = 'Global favorites: Local build ring', cnLabel = 'China favorites: China overview ring'
+      const snapshotLabel = 'China favorites: Saved affix snapshot', lifeLabel = 'Custom: Off-topic ring'
+      const archivedLabel = 'Custom: Legacy archived ring (archived)'
+      const cases: Array<[name: string, realm: MarketRealm, query: string, labels: string[], archived?: boolean]> = [
+        ['global-mana', 'global', '  mAxImUm MaNa  ', [buildLabel, customLabel, globalLabel]],
+        ['china-mana', 'cn', '  mAxImUm MaNa  ', [buildLabel, customLabel, cnLabel]],
+        ['global-implicit', 'global', '+11% to CHAOS resistance', [buildLabel, customLabel, globalLabel]],
+        ['china-implicit', 'cn', '+11% to CHAOS resistance', [buildLabel, customLabel]],
+        ['china-value', 'cn', '+125 to maximum Mana', [cnLabel]],
+        ['global-other-value', 'global', '+125 to maximum Mana', []],
+        ['china-localized', 'cn', '最大生命', [snapshotLabel]],
+        ['global-other-language', 'global', '最大生命', []],
+        ['china-localized-implicit', 'cn', '火焰抗性', [snapshotLabel]],
+        ['global-header', 'global', 'Item Level: 75', []],
+        ['global-life', 'global', 'maximum life', [lifeLabel]],
+        ['china-life', 'cn', 'maximum life', [lifeLabel]],
+        ['global-note', 'global', 'Custom imported note', [customLabel]],
+        ['global-tag', 'global', 'imported TAG', [buildLabel]],
+        ['global-folder', 'global', 'Market rings', [globalLabel]],
+        ['global-archived-hidden', 'global', '+55 to maximum Mana', []],
+        ['global-archived-shown', 'global', '+55 to maximum Mana', [archivedLabel], true],
+        ['global-clear', 'global', '', [buildLabel, customLabel, globalLabel, lifeLabel]],
+      ]
+      const results = cases.map(([name, realm, query, expected, includeArchived]) => {
+        const matching = [...repository.list({ collectionRoot: 'build', query, includeArchived }),
+          ...repository.list({ collectionRoot: 'custom', query, includeArchived }),
+          ...repository.list({ collectionRoot: 'market', realm, query, includeArchived })]
+        const labels = matching.map(row => {
+          const scope = row.collectionRoot === 'build' ? 'Build' : row.collectionRoot === 'custom' ? 'Custom'
+            : realm === 'global' ? 'Global favorites' : 'China favorites'
+          return `${scope}: ${row.view.name}${row.archived ? ' (archived)' : ''}`
+        }).sort()
+        assert.deepEqual(labels, [...expected].sort(), `Electron reference for ${name}`)
+        return { name, realm, query, includeArchived: includeArchived ?? false, labels }
+      })
+      writeFileSync(join(dir, 'electron-equipment-affix-search.json'), JSON.stringify(results, null, 2))
+      console.log(`PASS Electron equipment repository returned ${results.length} exact reference result sets in the two realms`)
     }
     const projection = ({ id, name, parentId, sortOrder }: ReturnType<typeof folder>) => ({ id, name, ...(parentId ? { parentId } : {}), sortOrder })
     writeFileSync(join(dir, 'build-equipment-expected.json'), JSON.stringify({ buildId, buildName,
@@ -1758,11 +1858,20 @@ async function main() {
     assert.doesNotMatch(text, /fixture-secret|POESESSID|localhost|127\.0\.0\.1/)
     const monitoring = backup.data.main.marketMonitoring as { format: string; schemaVersion: number; targets: Array<{
       realm: string; league: string; body: { query: { name: string }; sort: { price: string } };
+      source: { state: 'saved'; id: string; league: string };
     }> }
     assert.deepEqual(monitoring, {
-      format: 'superpoe-nsh-live-targets', schemaVersion: 1,
-      targets: ['cn', 'global'].map((realm) => ({ realm, league: 'Fixture + 赛季', body: { query: { name: 'chosen-' + realm }, sort: { price: 'asc' } } })),
+      format: 'superpoe-nsh-live-targets', schemaVersion: 4,
+      targets: ['cn', 'global'].map(realm => ({ realm, league: 'Fixture + 赛季',
+        body: { query: { name: 'chosen-' + realm }, sort: { price: 'asc' } },
+        source: { state: 'saved', id: 'chosen-' + realm, league: 'Fixture + 赛季' },
+      })),
     })
+    // Keep the existing v1 per-realm conflict test explicit alongside the current export.
+    const legacyLive = { ...monitoring, schemaVersion: 1, targets: monitoring.targets.map(({ realm, league, body }) => ({ realm, league, body })) }
+    writeFileSync(join(dir, 'equipment-legacy-live.spoe-backup'), await createSuperPoeBackup({ ...backup.writtenBy,
+      rendererStorage: backup.data.rendererStorage, main: { ...backup.data.main, marketMonitoring: legacyLive },
+    }))
     assert.doesNotMatch(text, /superpoe_market_fixture|shared-live-listing|fixture\.result\.token/)
     const corruptLive = JSON.parse(text)
     corruptLive.data.main.marketMonitoring.targets[1].league = 'Tampered Live target'
@@ -1842,7 +1951,7 @@ async function main() {
     return
   }
   if (process.argv[2] === 'live-backup-recovered') {
-    const source = await parseSuperPoeBackup(readFileSync(join(dir, 'equipment.spoe-backup'), 'utf8'))
+    const source = await parseSuperPoeBackup(readFileSync(join(dir, 'equipment-legacy-live.spoe-backup'), 'utf8'))
     const recovered = await parseSuperPoeBackup(readFileSync(join(dir, 'live-recovered.spoe-backup'), 'utf8'))
     const original = source.data.main.marketMonitoring as { targets: unknown[] }
     assert.deepEqual(recovered.data.main.marketMonitoring, {
@@ -1850,6 +1959,67 @@ async function main() {
       targets: [{ realm: 'cn', league: 'Local China Live target', body: { query: { name: 'local-cn-live' }, sort: { price: 'asc' } } }, original.targets[1]],
     })
     console.log('PASS cold re-export keeps local China conditions and restores original Global conditions')
+    return
+  }
+  if (process.argv[2] === 'prepare-legacy-build-backup' || process.argv[2] === 'verify-legacy-build-backup') {
+    const [backupPath, referencePath] = process.argv.slice(4)
+    const backup = await parseSuperPoeBackup(readFileSync(backupPath, 'utf8'))
+    const builds = JSON.parse(backup.data.rendererStorage['pob2-saved-builds']!) as SavedBuild[]
+    assert.equal(builds.length, 1)
+    const [legacy] = builds
+    assert.ok(legacy.importedBuildCode == null || legacy.importedBuildCode === '', 'The backup already contains PoB Code')
+    const reference = await parseSuperPoeBuildFile(readFileSync(referencePath, 'utf8'))
+    const { id, metadata, pob } = reference.envelope.data
+    assert.equal(id, legacy.id)
+    assert.equal(metadata.name, legacy.name)
+    const decoded = decodeBuildCode(pob.code)
+    assert.equal(decoded.treeVersion, legacy.treeVersion)
+    assert.deepEqual(decoded.nodes, [...new Set(legacy.allocatedNodes)])
+
+    if (process.argv[2] === 'prepare-legacy-build-backup') {
+      const mixed = await createSuperPoeBackup({ ...backup.writtenBy, rendererStorage: {
+        'pob2-language': 'zh-rTW',
+        'pob2-saved-builds': JSON.stringify([
+          { ...legacy, id: 'legacy-restore-valid-build', name: 'Valid build in rejected backup', importedBuildCode: pob.code },
+          { ...legacy, id: 'legacy-restore-unavailable-tree', treeVersion: '9_99' },
+        ]),
+      }, main: { equipmentLibrary: null, marketMonitoring: null } })
+      writeFileSync(join(dir, 'invalid-legacy-build-mixed.spoe-backup'), mixed)
+      writeFileSync(join(dir, 'legacy-build-backup-fixture.json'), JSON.stringify({ name: legacy.name }))
+      console.log('PASS Electron backup has one saved tree without PoB Code; its .spoe reference contains the same allocated nodes')
+      return
+    }
+
+    const restored = JSON.parse(readFileSync(join(dir, 'legacy-build-restored-library.json'), 'utf8'))
+    const coldProfile = JSON.parse(readFileSync(join(dir, 'SuperPoE2 NSH Preview/build-library.v1.json'), 'utf8'))
+    const [stored] = restored.builds as SuperPoeBuildRecord[]
+    assert.equal(restored.builds.length, 1)
+    assert.equal(stored.id, id)
+    assert.deepEqual(stored.metadata, { ...metadata, updatedAt: legacy.updatedAt, lastOpenedAt: legacy.lastOpenedAt || legacy.updatedAt })
+    assert.ok(decodeBuildCode(stored.pob.code).xml === reference.xml, 'Restored library XML differs from Electron export')
+    assert.equal(stored.pob.contentHash, pob.contentHash)
+    assertProfileAfterReopening(coldProfile, restored, id)
+    const coldExportedFile = await parseSuperPoeBuildFile(readFileSync(join(dir, 'legacy-build-cold.spoe'), 'utf8'))
+    assert.equal(coldExportedFile.envelope.data.id, id)
+    assert.ok(coldExportedFile.xml === reference.xml, 'Cold .spoe XML differs from Electron export')
+    const coldBackup = await parseSuperPoeBackup(readFileSync(join(dir, 'legacy-build-cold.spoe-backup'), 'utf8'))
+    const [coldBuild, ...others] = JSON.parse(coldBackup.data.rendererStorage['pob2-saved-builds']!) as SavedBuild[]
+    assert.equal(coldBuild.id, id)
+    assert.equal(others.length, 0)
+    assert.ok(decodeBuildCode(coldBuild.importedBuildCode!).xml === reference.xml, 'Cold backup XML differs from Electron export')
+    assert.deepEqual(coldBuild.nodeWeaponSets, decoded.nodeWeaponSets)
+    assert.deepEqual(coldBuild.nodeAttributeSelections, decoded.nodeAttributeSelections)
+    const xmlBytes = Buffer.byteLength(reference.xml)
+    const xmlSha256 = createHash('sha256').update(reference.xml).digest('hex')
+    writeFileSync(join(dir, 'legacy-build-xml-verification.json'), JSON.stringify({ id, treeVersion: decoded.treeVersion,
+      classId: decoded.classId, ascendClassId: decoded.ascendClassId, allocatedNodes: decoded.nodes.length,
+      weaponSet1Nodes: Object.values(decoded.nodeWeaponSets).filter(mode => mode === 1).length,
+      weaponSet2Nodes: Object.values(decoded.nodeWeaponSets).filter(mode => mode === 2).length,
+      attributeOverrides: Object.keys(decoded.nodeAttributeSelections).length,
+      xmlBytes, xmlSha256, identicalXml: ['Electron .spoe', 'NSH restored library', 'NSH cold .spoe', 'NSH cold .spoe-backup'],
+      sourceBackupPayloadHash: backup.payloadHash, coldBackupPayloadHash: coldBackup.payloadHash,
+    }, null, 2) + '\n')
+    console.log(`PASS identical full PoB XML in Electron and three NSH readbacks: ${xmlBytes} bytes, SHA-256 ${xmlSha256}`)
     return
   }
   if (process.argv[2] === 'backup-verify') {

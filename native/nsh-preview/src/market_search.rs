@@ -26,8 +26,19 @@ const MAX_CAPTURES: usize = 12;
 const BACKUP_FORMAT: &str = "superpoe-nsh-market-searches";
 const MAX_REALM_SEARCHES: usize = 32;
 const MAX_REALM_FOLDERS: usize = 32;
-const MAX_SEARCH_FILE_BYTES: u64 =
-    (MAX_REALM_SEARCHES * (MAX_QUERY_BYTES + 35_000) + MAX_REALM_FOLDERS * 512) as u64;
+const MAX_NAME: usize = 160;
+const MAX_NOTE: usize = 4_000;
+const MAX_SEARCH_FILE_BYTES: u64 = (MAX_REALM_SEARCHES
+    * (MAX_QUERY_BYTES + 35_000 + (MAX_NAME + MAX_NOTE) * 4)
+    + MAX_REALM_FOLDERS * 512) as u64;
+const SEARCH_READ_ERROR: &str = "Could not read this realm's saved searches.";
+const SEARCH_CHANGED: &str = "The saved search changed. Reopen it and try again.";
+
+enum SearchChange {
+    Metadata,
+    Replace,
+    Delete,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -39,10 +50,14 @@ pub struct SavedSearch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     search_code: Option<String>,
     pub body: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
 }
 
 impl SavedSearch {
-    fn key(&self) -> (&str, &str) {
+    pub(crate) fn key(&self) -> (&str, &str) {
         (&self.league, &self.id)
     }
 
@@ -58,6 +73,8 @@ impl SavedSearch {
             id,
             search_code: None,
             body: Value::Null,
+            name: None,
+            note: None,
         }
     }
 
@@ -69,8 +86,9 @@ impl SavedSearch {
         self.search_code.as_deref().unwrap_or(&self.id)
     }
 
-    fn matches_code(&self, code: &str) -> bool {
-        self.id == code || self.code() == code
+    pub(crate) fn revision(&self) -> String {
+        let bytes = serde_json::to_vec(self).expect("saved search contains only JSON");
+        format!("{:x}", Sha256::digest(bytes))
     }
 
     fn valid_identity(&self, realm: Realm) -> bool {
@@ -81,7 +99,15 @@ impl SavedSearch {
             && self
                 .search_code
                 .as_ref()
-                .is_none_or(|code| self.has_conditions() && valid_id(code, 8192))
+                .is_none_or(|code| valid_id(code, 8192))
+            && self
+                .name
+                .as_deref()
+                .is_none_or(|name| search_name(name) == Some(name))
+            && self
+                .note
+                .as_deref()
+                .is_none_or(|note| !note.is_empty() && search_note(note) == Some(note))
     }
 
     fn validated(mut self, realm: Realm) -> Result<Self, ()> {
@@ -232,6 +258,13 @@ impl SearchGrouping {
         }
     }
 
+    fn retain_cards(&mut self, searches: &[SavedSearch]) {
+        self.memberships
+            .retain(|entry| searches.iter().any(|search| entry.matches(search)));
+        self.card_orders
+            .retain(|entry| searches.iter().any(|search| entry.key() == search.key()));
+    }
+
     fn require_unique_name(
         &self,
         name: &str,
@@ -321,6 +354,17 @@ impl LocalSearches {
             searches: self.searches,
             grouping: self.grouping,
         }
+    }
+
+    // Use only with the merged collection. A deleted or replaced imported search
+    // must not reappear from the legacy copies after the next read.
+    fn store_collection(self, state: &mut ProfileState, realm: Realm) {
+        state
+            .market_search_files
+            .insert(realm, self.into_folder_file(realm));
+        state.imported_market_searches.remove(&realm);
+        state.imported_market_search_collections.remove(&realm);
+        state.imported_market_search_groupings.remove(&realm);
     }
 }
 
@@ -425,11 +469,47 @@ fn valid_backup_search(search: &SavedSearch, realm: Realm) -> bool {
             || query(&search.body.to_string()).as_ref() == Some(&search.body))
 }
 
-fn same_search(left: &SavedSearch, right: &SavedSearch) -> bool {
+fn same_reference(left: &SavedSearch, right: &SavedSearch) -> bool {
     left.league == right.league
-        && (left.matches_code(&right.id)
-            || left.matches_code(right.code())
-            || (left.has_conditions() && left.body == right.body))
+        && (left.code() == right.code() || (left.has_conditions() && left.body == right.body))
+}
+
+fn same_search(left: &SavedSearch, right: &SavedSearch) -> bool {
+    left.key() == right.key() || same_reference(left, right)
+}
+
+fn new_local_id() -> Result<String, getrandom::Error> {
+    let mut random = [0u8; 16];
+    getrandom::fill(&mut random)?;
+    Ok(format!("{:032x}", u128::from_be_bytes(random)))
+}
+
+fn search_name(text: &str) -> Option<&str> {
+    let text = text.trim();
+    (!text.is_empty()
+        && text.encode_utf16().count() <= MAX_NAME
+        && !text.chars().any(char::is_control))
+    .then_some(text)
+}
+
+fn search_note(text: &str) -> Option<&str> {
+    let text = text.trim();
+    (text.encode_utf16().count() <= MAX_NOTE
+        && !text
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')))
+    .then_some(text)
+}
+
+fn search_key_arg(realm: Realm, args: &Value) -> Option<(&str, &str)> {
+    if args["realm"].as_str() != Some(realm.profile()) {
+        return None;
+    }
+    let league = args["league"]
+        .as_str()
+        .filter(|league| valid_league(league))?;
+    let id = args["id"].as_str().filter(|id| valid_id(id, 8192))?;
+    Some((league, id))
 }
 
 pub fn search_label(body: &Value) -> String {
@@ -457,6 +537,10 @@ struct ElectronSearch {
     folder_id: Value,
     #[serde(default)]
     sort_order: Value,
+    #[serde(default)]
+    name: Value,
+    #[serde(default)]
+    note: Value,
 }
 
 #[derive(Deserialize)]
@@ -505,6 +589,8 @@ impl ElectronSearchReference {
             id,
             search_code: None,
             body: self.query_snapshot.body,
+            name: None,
+            note: None,
         };
         Some((self.realm, captured_at, search))
     }
@@ -525,7 +611,14 @@ impl ElectronSearch {
         ) {
             return None;
         }
-        let (realm, captured_at, search) = self.reference.into_snapshot()?;
+        let (realm, captured_at, mut search) = self.reference.into_snapshot()?;
+        search.name = self.name.as_str().and_then(search_name).map(str::to_owned);
+        search.note = self
+            .note
+            .as_str()
+            .and_then(search_note)
+            .filter(|text| !text.is_empty())
+            .map(str::to_owned);
         Some((
             realm,
             ElectronSearchEntry {
@@ -905,14 +998,16 @@ impl SearchStore {
             .searches
             .iter()
             .chain(imported.iter())
-            .filter(|prior| same_search(&search, prior));
+            .filter(|prior| same_reference(&search, prior));
         if !search.has_conditions() && duplicates.clone().next().is_some() {
             return Ok(());
         }
-        let stable_id = duplicates
+        let previous = duplicates
             .clone()
-            .find(|prior| prior.search_code.is_some())
-            .map(|prior| prior.id.clone());
+            .find(|prior| {
+                prior.search_code.is_some() || prior.name.is_some() || prior.note.is_some()
+            })
+            .map(|prior| (prior.id.clone(), prior.name.clone(), prior.note.clone()));
         let folder = duplicates
             .clone()
             .find_map(|prior| local.grouping.folder(prior))
@@ -929,10 +1024,31 @@ impl SearchStore {
             .grouping
             .card_orders
             .retain(|entry| !duplicates.clone().any(|prior| entry.key() == prior.key()));
-        local.searches.retain(|prior| !same_search(&search, prior));
-        if let Some(stable_id) = stable_id {
-            search.search_code = Some(search.code().to_owned());
+        local
+            .searches
+            .retain(|prior| !same_reference(&search, prior));
+        if let Some((stable_id, name, note)) = previous {
+            let code = search.code();
+            search.search_code = (code != stable_id).then(|| code.to_owned());
             search.id = stable_id;
+            search.name = name;
+            search.note = note;
+        } else {
+            let id_in_use = |id: &str| {
+                local.searches.iter().chain(&imported).any(|prior| {
+                    prior.key() == (search.league.as_str(), id) && !same_reference(&search, prior)
+                })
+            };
+            // After a replacement, the old code can still be the record ID. Saving
+            // that official result again must create a separate card in this realm.
+            if id_in_use(&search.id) {
+                let id = new_local_id().map_err(|_| ())?;
+                if id_in_use(&id) {
+                    return Err(());
+                }
+                search.search_code = Some(search.code().to_owned());
+                search.id = id;
+            }
         }
         local.grouping.assign(&search, folder);
         if let Some(sort_order) = sort_order {
@@ -1120,7 +1236,7 @@ impl SearchStore {
         Ok(local)
     }
 
-    fn collection(
+    pub(crate) fn collection(
         &self,
         state: Option<&ProfileState>,
         realm: Realm,
@@ -1128,7 +1244,7 @@ impl SearchStore {
         Ok(self.merged_collection(state, realm)?.searches)
     }
 
-    fn read_collection(&self, realm: Realm) -> Result<Vec<SavedSearch>, ()> {
+    pub(crate) fn read_collection(&self, realm: Realm) -> Result<Vec<SavedSearch>, ()> {
         let state = self
             .profile
             .as_ref()
@@ -1146,21 +1262,184 @@ impl SearchStore {
         if args.is_null() {
             return self.read(realm);
         }
-        if args["realm"].as_str() != Some(realm.profile()) {
-            return Err(());
-        }
-        let league = args["league"]
-            .as_str()
-            .filter(|value| valid_league(value))
-            .ok_or(())?;
-        let id = args["id"]
-            .as_str()
-            .filter(|value| valid_id(value, 8192))
-            .ok_or(())?;
+        let key = search_key_arg(realm, args).ok_or(())?;
         self.read_collection(realm)?
             .into_iter()
-            .find(|search| search.league == league && search.id == id)
+            .find(|search| search.key() == key)
             .ok_or(())
+    }
+
+    fn change_search(
+        &self,
+        realm: Realm,
+        args: &Value,
+        kind: SearchChange,
+        change: impl FnOnce(&mut LocalSearches, usize) -> Result<bool, &'static str>,
+    ) -> Result<(), String> {
+        let key = search_key_arg(realm, args).ok_or(SEARCH_CHANGED)?;
+        let revision = args["revision"].as_str().ok_or(SEARCH_CHANGED)?;
+        let _guard = self.writer.lock().map_err(|error| error.to_string())?;
+        let state = self
+            .profile
+            .as_ref()
+            .map(|profile| profile.read())
+            .transpose()?;
+        let mut local = self
+            .merged_collection(state.as_ref(), realm)
+            .map_err(|_| SEARCH_READ_ERROR)?;
+        let index = local
+            .searches
+            .iter()
+            .position(|search| search.key() == key)
+            .ok_or(SEARCH_CHANGED)?;
+        if local.searches[index].revision() != revision {
+            return Err(SEARCH_CHANGED.into());
+        }
+        local.grouping.retain_cards(&local.searches);
+        let prior =
+            (!matches!(kind, SearchChange::Metadata)).then(|| local.searches[index].clone());
+        if change(&mut local, index)? {
+            if let Some(profile) = &self.profile {
+                profile.update(|state| {
+                    if let Some(prior) = &prior {
+                        let updated =
+                            matches!(kind, SearchChange::Replace).then(|| &local.searches[index]);
+                        crate::live_targets::saved_search_changed(
+                            state,
+                            &self.root.join("live-targets"),
+                            realm,
+                            prior,
+                            updated,
+                        );
+                    }
+                    local.store_collection(state, realm);
+                    Ok(())
+                })?;
+            } else {
+                local.uses_folder_schema = true;
+                self.write_file(realm, local)
+                    .map_err(|_| "Could not save the marketplace search change.")?;
+            }
+        }
+        Ok(())
+    }
+
+    fn edit_search(&self, realm: Realm, args: &Value) -> Result<(), String> {
+        let name = args["name"]
+            .as_str()
+            .and_then(search_name)
+            .ok_or("Enter a search name of up to 160 characters.")?;
+        let note = args["note"]
+            .as_str()
+            .and_then(search_note)
+            .ok_or("Enter a note of up to 4,000 characters.")?;
+        let note = (!note.is_empty()).then_some(note);
+        self.change_search(realm, args, SearchChange::Metadata, |local, index| {
+            let search = &mut local.searches[index];
+            if search.name.as_deref() == Some(name) && search.note.as_deref() == note {
+                return Ok(false);
+            }
+            search.name = Some(name.to_owned());
+            search.note = note.map(str::to_owned);
+            Ok(true)
+        })
+    }
+
+    fn delete_search(&self, realm: Realm, args: &Value) -> Result<(), String> {
+        self.change_search(realm, args, SearchChange::Delete, |local, index| {
+            let search = local.searches.remove(index);
+            local.grouping.assign(&search, None);
+            local
+                .grouping
+                .card_orders
+                .retain(|entry| entry.key() != search.key());
+            Ok(true)
+        })
+    }
+
+    fn replace_search(
+        &self,
+        realm: Realm,
+        args: &Value,
+        current: &SavedSearch,
+    ) -> Result<(), String> {
+        let mut replacement = current
+            .clone()
+            .validated(realm)
+            .map_err(|_| "Invalid current marketplace search.")?;
+        self.change_search(realm, args, SearchChange::Replace, |local, index| {
+            let prior = &local.searches[index];
+            if prior.league == replacement.league
+                && prior.code() == replacement.code()
+                && prior.body == replacement.body
+            {
+                return Ok(false);
+            }
+            let code = replacement.code();
+            replacement.search_code = (code != prior.id).then(|| code.to_owned());
+            replacement.id.clone_from(&prior.id);
+            replacement.name = prior.name.clone().or_else(|| {
+                let label = search_label(&prior.body);
+                search_name(&label).map(str::to_owned)
+            });
+            replacement.note.clone_from(&prior.note);
+            if local
+                .searches
+                .iter()
+                .enumerate()
+                .any(|(other, search)| other != index && same_search(&replacement, search))
+            {
+                return Err("This search is already saved in this realm.");
+            }
+            for entry in local
+                .grouping
+                .memberships
+                .iter_mut()
+                .filter(|entry| entry.matches(prior))
+            {
+                entry.league.clone_from(&replacement.league);
+            }
+            for entry in local
+                .grouping
+                .card_orders
+                .iter_mut()
+                .filter(|entry| entry.key() == prior.key())
+            {
+                entry.league.clone_from(&replacement.league);
+            }
+            local.searches[index] = replacement;
+            Ok(true)
+        })
+    }
+
+    pub fn save_current_page(
+        &self,
+        realm: Realm,
+        league: &str,
+        id: &str,
+        captured: Option<&SavedSearch>,
+        replacement: Option<&Value>,
+    ) -> Result<&'static str, &'static str> {
+        if let Some(target) = replacement {
+            let fallback;
+            let search = match captured {
+                Some(search) => search,
+                None => {
+                    fallback = SavedSearch::code_only(realm, league.to_owned(), id.to_owned());
+                    &fallback
+                }
+            };
+            self.replace_search(realm, target, search)
+                .map_err(|_| "replace-search-failed")?;
+            return Ok(if search.has_conditions() {
+                "search-replaced"
+            } else {
+                "search-replaced-code-only"
+            });
+        }
+        let search = captured.ok_or("search-conditions-unavailable")?;
+        self.save(search, realm).map_err(|_| "save-search-failed")?;
+        Ok("search-saved")
     }
 
     pub fn refresh_code(&self, realm: Realm, expected: &SavedSearch, id: &str) -> Result<(), ()> {
@@ -1184,7 +1463,7 @@ impl SearchStore {
             return Ok(());
         }
         if local.searches.iter().enumerate().any(|(other, search)| {
-            other != index && search.league == expected.league && search.matches_code(id)
+            other != index && search.league == expected.league && search.code() == id
         }) {
             return Err(());
         }
@@ -1231,6 +1510,7 @@ impl SearchStore {
             .map(|search| {
                 let label = search_label(&search.body);
                 json!({ "id": search.id, "searchCode": search.code(), "league": search.league, "label": label,
+                    "name": search.name, "note": search.note, "revision": search.revision(),
                     "folderId": collection.grouping.folder(search), "hasConditions": search.has_conditions(),
                     "sortOrder": collection.grouping.sort_order(search) })
             })
@@ -1258,9 +1538,7 @@ impl SearchStore {
         if local.grouping.folders.len() >= MAX_REALM_FOLDERS {
             return Err("This realm has 32 search folders.".into());
         }
-        let mut random = [0u8; 16];
-        getrandom::fill(&mut random).map_err(|error| error.to_string())?;
-        let id = random.iter().map(|byte| format!("{byte:02x}")).collect();
+        let id = new_local_id().map_err(|error| error.to_string())?;
         local.grouping.folders.push(SearchFolder {
             id,
             name: name.into(),
@@ -1544,12 +1822,7 @@ impl SearchStore {
             } = self
                 .merged_collection(Some(state), realm)
                 .map_err(|_| "Could not read the saved marketplace search")?;
-            grouping
-                .memberships
-                .retain(|entry| searches.iter().any(|search| entry.matches(search)));
-            grouping
-                .card_orders
-                .retain(|entry| searches.iter().any(|search| entry.key() == search.key()));
+            grouping.retain_cards(&searches);
             if grouping.has_metadata() {
                 groupings.insert(realm, grouping);
             }
@@ -1735,12 +2008,7 @@ impl SearchStore {
                 if !current.grouping.valid() {
                     return Err("Invalid saved marketplace search folders in backup".into());
                 }
-                state
-                    .market_search_files
-                    .insert(realm, current.into_folder_file(realm));
-                state.imported_market_searches.remove(&realm);
-                state.imported_market_search_collections.remove(&realm);
-                state.imported_market_search_groupings.remove(&realm);
+                current.store_collection(state, realm);
             } else if added > 0 {
                 state
                     .imported_market_search_collections
@@ -1755,7 +2023,7 @@ impl SearchStore {
     }
 }
 
-pub fn bind_search_folders(host: &nsh_engine::HostChannel, searches: Arc<SearchStore>) {
+pub fn bind_search_library(host: &nsh_engine::HostChannel, searches: Arc<SearchStore>) {
     fn realm(args: &Value) -> Result<Realm, String> {
         serde_json::from_value(args["realm"].clone())
             .map_err(|_| "Invalid marketplace realm.".into())
@@ -1784,8 +2052,24 @@ pub fn bind_search_folders(host: &nsh_engine::HostChannel, searches: Arc<SearchS
     bind(host, "market.searches.reorderCards", move |args| {
         orderer.reorder_searches(realm(&args)?, &args)
     });
+    let mover = searches.clone();
     bind(host, "market.searches.move", move |args| {
-        searches.move_search(realm(&args)?, &args)
+        mover.move_search(realm(&args)?, &args)
+    });
+    let editor = searches.clone();
+    bind(host, "market.searches.edit", move |args| {
+        let realm = realm(&args)?;
+        editor.edit_search(realm, &args)?;
+        editor
+            .summaries(realm)
+            .map_err(|_| SEARCH_READ_ERROR.into())
+    });
+    bind(host, "market.searches.delete", move |args| {
+        let realm = realm(&args)?;
+        searches.delete_search(realm, &args)?;
+        searches
+            .summaries(realm)
+            .map_err(|_| SEARCH_READ_ERROR.into())
     });
 }
 
@@ -1912,6 +2196,8 @@ impl Capture {
                 id: id.into(),
                 search_code: None,
                 body: body,
+                name: None,
+                note: None,
             },
         ));
     }
@@ -1974,6 +2260,174 @@ mod tests {
     use super::*;
     use flate2::{Compression, write::GzEncoder};
     use std::io::Write;
+
+    fn search_args(realm: Realm, search: &SavedSearch) -> Value {
+        json!({"realm": realm, "league": search.league, "id": search.id, "revision": search.revision()})
+    }
+
+    #[test]
+    fn editing_and_deleting_an_imported_search_preserves_independent_state() {
+        use crate::live_targets::LiveTargetStore;
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("market-searches");
+        let profile = Arc::new(Profile::new(temp.path()));
+        let store = SearchStore::with_profile(root.clone(), profile.clone());
+        let global = Realm::Global;
+        let imported = SavedSearch {
+            body: json!({"query":{"name":"Imported conditions"}}),
+            ..SavedSearch::code_only(global, "Old League".into(), "shared-id".into())
+        };
+        let neighbor = SavedSearch::code_only(global, "Other League".into(), imported.id.clone());
+        let china = SavedSearch::code_only(Realm::Cn, imported.league.clone(), imported.id.clone());
+        store.save(&neighbor, global).unwrap();
+        store.save(&china, Realm::Cn).unwrap();
+        profile
+            .update(|state| {
+                state
+                    .imported_market_searches
+                    .insert(global, imported.clone());
+                state
+                    .imported_market_search_collections
+                    .insert(global, vec![imported.clone()]);
+                Ok(())
+            })
+            .unwrap();
+        let targets = LiveTargetStore::new(profile.clone(), root.join("live-targets"));
+        targets.create(global, imported.clone()).unwrap();
+        let mut live_before = serde_json::to_value(&profile.read().unwrap().live_targets).unwrap();
+        let global_before = std::fs::read(store.path(global)).unwrap();
+        let china_before = std::fs::read(store.path(Realm::Cn)).unwrap();
+
+        let mut args = search_args(global, &imported);
+        args["name"] = json!("  我的收藏  ");
+        args["note"] = json!("一行\n  保留缩进");
+        store.edit_search(global, &args).unwrap();
+        let edited = store.select(global, &args).unwrap();
+        assert_eq!(edited.name.as_deref(), Some("我的收藏"));
+        assert_eq!(edited.note.as_deref(), Some("一行\n  保留缩进"));
+        assert_eq!(edited.body, imported.body);
+        assert!(store.delete_search(global, &args).is_err());
+        assert!(store.delete_search(Realm::Cn, &args).is_err());
+        let snapshot = store
+            .backup(&profile.read().unwrap())
+            .unwrap()
+            .unwrap()
+            .into_parts()
+            .unwrap();
+        assert_eq!(
+            snapshot.collections[&global],
+            [neighbor.clone(), edited.clone()]
+        );
+
+        let reopened = SearchStore::with_profile(root, profile.clone());
+        reopened
+            .delete_search(global, &search_args(global, &edited))
+            .unwrap();
+        assert_eq!(
+            reopened.read_collection(global).unwrap(),
+            [neighbor.clone()]
+        );
+        reopened
+            .delete_search(global, &search_args(global, &neighbor))
+            .unwrap();
+        let cold_profile = Arc::new(Profile::new(temp.path()));
+        let cold =
+            SearchStore::with_profile(temp.path().join("market-searches"), cold_profile.clone());
+        assert!(cold.read_collection(global).unwrap().is_empty());
+        assert_eq!(cold.read(Realm::Cn).unwrap(), china);
+        assert_eq!(std::fs::read(cold.path(global)).unwrap(), global_before);
+        assert_eq!(std::fs::read(cold.path(Realm::Cn)).unwrap(), china_before);
+        live_before[0]["source"] = json!({"state":"removed"});
+        assert_eq!(
+            serde_json::to_value(&cold_profile.read().unwrap().live_targets).unwrap(),
+            live_before
+        );
+    }
+
+    #[test]
+    fn replacing_search_conditions_keeps_card_identity_folder_and_order() {
+        let temp = tempfile::tempdir().unwrap();
+        let realm = Realm::Global;
+        let store = SearchStore::new(temp.path().into());
+        let old = SavedSearch {
+            body: json!({"query":{"name":"Original item"}}),
+            name: Some("Named card".into()),
+            note: Some("Keep me".into()),
+            ..SavedSearch::code_only(realm, "Old League".into(), "old-code".into())
+        };
+        let peer = SavedSearch::code_only(realm, old.league.clone(), "peer-code".into());
+        store.save(&old, realm).unwrap();
+        store.save(&peer, realm).unwrap();
+        let folder = store
+            .create_folder(realm, &json!({"name":"Folder"}))
+            .unwrap()["folders"][0]["id"]
+            .clone();
+        for item in [&old, &peer] {
+            store.move_search(realm, &json!({"realm": realm, "league": item.league, "id": item.id, "folderId": folder})).unwrap();
+        }
+        store
+            .reorder_searches(
+                realm,
+                &json!({"folderId":folder,
+            "beforeIds":[peer.key(),old.key()],"orderedIds":[old.key(),peer.key()]}),
+            )
+            .unwrap();
+        let original = std::fs::read(store.path(realm)).unwrap();
+        let args = search_args(realm, &old);
+        assert!(store.replace_search(realm, &args, &peer).is_err());
+        assert!(
+            store
+                .save_current_page(Realm::Cn, &old.league, &old.id, None, Some(&args))
+                .is_err()
+        );
+        assert_eq!(std::fs::read(store.path(realm)).unwrap(), original);
+        let current = SavedSearch {
+            body: json!({"query":{"name":"New item"}}),
+            ..SavedSearch::code_only(realm, "New League".into(), "new-code".into())
+        };
+        assert_eq!(
+            store.save_current_page(
+                realm,
+                &current.league,
+                &current.id,
+                Some(&current),
+                Some(&args)
+            ),
+            Ok("search-replaced")
+        );
+        assert!(store.delete_search(realm, &args).is_err());
+        let view = store.summaries(realm).unwrap();
+        let replaced = &view["searches"][1];
+        assert_eq!(replaced["id"], old.id);
+        assert_eq!(replaced["league"], current.league);
+        assert_eq!(replaced["searchCode"], current.id);
+        assert_eq!(replaced["name"], "Named card");
+        assert_eq!(replaced["note"], "Keep me");
+        assert_eq!(replaced["folderId"], folder);
+        assert_eq!(replaced["sortOrder"], 0);
+        let target = json!({"realm":realm,"id":old.id,"league":current.league,"revision":replaced["revision"]});
+        let selected = store.select(realm, &target).unwrap();
+        assert_eq!(selected.body, current.body);
+        assert_eq!(
+            store.save_current_page(realm, &current.league, "code-only", None, Some(&target)),
+            Ok("search-replaced-code-only")
+        );
+        let cold = SearchStore::new(temp.path().into())
+            .select(realm, &target)
+            .unwrap();
+        assert_eq!(cold.code(), "code-only");
+        assert!(!cold.has_conditions());
+        assert_eq!(cold.name, old.name);
+        assert_eq!(cold.note, old.note);
+        let earlier_code = SavedSearch::code_only(realm, current.league.clone(), old.id.clone());
+        store.save(&earlier_code, realm).unwrap();
+        let saved = store.read_collection(realm).unwrap();
+        assert_eq!(saved.len(), 3);
+        assert_eq!(saved[0].code(), earlier_code.code());
+        assert_ne!(saved[0].id, cold.id);
+        assert!(saved.contains(&cold));
+    }
 
     #[test]
     fn card_order_uses_league_and_id_and_keeps_rank_on_recapture_in_the_same_folder() {
@@ -2161,6 +2615,8 @@ mod tests {
             id: "shared-id".into(),
             search_code: None,
             body: json!({"query":{"name":"China search"}}),
+            name: None,
+            note: None,
         };
         let global = SavedSearch {
             realm: "global".into(),
@@ -2232,6 +2688,8 @@ mod tests {
             id: "imported".into(),
             search_code: None,
             body: json!({"query":{"name":"Imported search"}}),
+            name: None,
+            note: None,
         };
         profile
             .update(|state| {

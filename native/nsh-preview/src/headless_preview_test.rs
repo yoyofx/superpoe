@@ -1,5 +1,7 @@
 //! Observe the compiled preview's mount batches without opening platform windows.
 use crate::library::Profile;
+#[cfg(feature = "market")]
+use nsh_core::Point;
 use nsh_core::{
     ApproxTextEngine, Command, EventKind, EventPayload, MountBatch, MountItem, NodeId, Points,
     Size, access::Capabilities, desktop::DesktopCommand,
@@ -38,6 +40,10 @@ pub(super) struct Mounted {
     pub(super) native_commands: Vec<Arc<str>>,
     #[cfg(feature = "market")]
     input_values: HashMap<NodeId, String>,
+    #[cfg(feature = "market")]
+    view_heights: HashMap<NodeId, Points>,
+    #[cfg(feature = "market")]
+    scroll_heights: HashMap<NodeId, Points>,
     autofocus: HashSet<NodeId>,
     order: Vec<NodeId>,
     controls: HashMap<NodeId, (Option<Arc<str>>, bool)>,
@@ -57,6 +63,14 @@ impl Mounted {
                 }
                 MountItem::Remove { id } => {
                     self.parents.remove(&id);
+                }
+                #[cfg(feature = "market")]
+                MountItem::Frame { id, frame } => {
+                    self.view_heights.insert(id, frame.size.height);
+                }
+                #[cfg(feature = "market")]
+                MountItem::ScrollContent { id, size } => {
+                    self.scroll_heights.insert(id, size.height);
                 }
                 MountItem::ViewStyle { id, style } => {
                     if style.hidden {
@@ -114,7 +128,11 @@ impl Mounted {
                     self.controls.remove(&id);
                     self.text.remove(&id);
                     #[cfg(feature = "market")]
-                    self.input_values.remove(&id);
+                    {
+                        self.input_values.remove(&id);
+                        self.view_heights.remove(&id);
+                        self.scroll_heights.remove(&id);
+                    }
                 }
                 _ => {}
             }
@@ -153,6 +171,22 @@ impl Mounted {
                 return None;
             }
             self.input_values.get(id).map(String::as_str)
+        })
+    }
+
+    #[cfg(feature = "market")]
+    pub(super) fn vertical_scroll_end_from(
+        &self,
+        child: NodeId,
+    ) -> Option<(NodeId, Point<Points>)> {
+        std::iter::successors(self.parents.get(&child).copied(), |id| {
+            self.parents.get(id).copied()
+        })
+        .find_map(|id| {
+            let content = self.scroll_heights.get(&id)?;
+            let viewport = self.view_heights.get(&id)?;
+            let offset = content.0 - viewport.0;
+            (offset > 0.0).then_some((id, Point::new(Points(0.0), Points(offset))))
         })
     }
 

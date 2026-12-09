@@ -295,10 +295,24 @@ fn opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting() 
     let (mut cold, cold_focus, cold_chime) = preview(root.path());
     cold.press("Official marketplace");
     let realms = [
-        (Realm::Cn, "China match", 2, 10),
-        (Realm::Global, "Global match", 1, 2),
+        (
+            Realm::Cn,
+            "China match",
+            41,
+            2,
+            10,
+            ["Target: cn-low · Batch 2", "Target: cn-high · Batch 1"].as_slice(),
+        ),
+        (
+            Realm::Global,
+            "Global match",
+            42,
+            1,
+            2,
+            ["Target: global-normal · Batch 1"].as_slice(),
+        ),
     ];
-    for (realm, matched_name, target_count, hit_count) in realms {
+    for (realm, matched_name, amount, target_count, hit_count, matches) in realms {
         let mut saved = Sessions::default();
         saved.read_targets(&reopened, realm);
         let state = saved.state(realm);
@@ -326,16 +340,48 @@ fn opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting() 
             (nodes.count_text("Live target paused") > 0).then_some(())
         });
         cold.press("Opportunity history");
-        cold.wait_for("restored opportunity history", |nodes| {
-            nodes
+        if realm == Realm::Cn {
+            // The newer high-priority batch can fill the virtual list's first viewport.
+            // Report a scroll to the end just as a native host would for older history.
+            let (list, end) = cold.wait_for("scrollable China opportunity history", |nodes| {
+                let card = nodes
+                    .enabled("View opportunity: high-6")
+                    .or_else(|| nodes.enabled("View opportunity: reserve-cn"))?;
+                nodes.vertical_scroll_end_from(card)
+            });
+            cold.control.scroll(list, end, 0);
+            cold.flush();
+        }
+        let summary = format!("{matched_name} · {amount} exalted");
+        cold.wait_for(&summary, |nodes| {
+            (nodes
                 .text_in_order()
-                .any(|line| line.contains(matched_name))
+                .filter(|&text| text == summary)
+                .count()
+                == 1)
                 .then_some(())
         });
+        cold.press("View opportunity: shared");
+        for &label in matches {
+            cold.wait_for(label, |nodes| {
+                nodes
+                    .text_in_order()
+                    .any(|text| text == label)
+                    .then_some(())
+            });
+        }
     }
     cold.flush();
     assert_eq!(alert_windows(&cold.mounted).count(), 0);
     assert!(cold_focus.try_recv().is_err() && cold_chime.try_recv().is_err());
+    let live_commands: Vec<_> = cold
+        .mounted
+        .native_commands
+        .iter()
+        .filter(|name| name.starts_with("live-"))
+        .map(AsRef::as_ref)
+        .collect();
+    assert_eq!(live_commands, ["live-read"; 4]);
     for (path, before) in paths.iter().zip(files) {
         assert_eq!(fs::read(path).unwrap(), before);
     }
@@ -347,6 +393,8 @@ fn opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting() 
         "window": {"kind": "panel", "level": "floating", "activate": false, "focusRequests": 0},
         "separateEqualListingIds": first_rows, "priorityAndFairness": ranked, "afterStoppingHighTarget": reranked,
         "cold": {"pausedTargets": {"cn": 2, "global": 1}, "verifiedHistory": {"cn": 10, "global": 2},
+            "scrolledChinaHistory": true, "visibleSharedListings": {"cn": "China match · 41 exalted", "global": "Global match · 42 exalted"},
+            "sharedListingMatches": {"cn": 2, "global": 1}, "liveCommands": live_commands,
             "panels": 0, "foregroundChecks": 0, "chimeRequests": 0, "storedBytesUnchanged": true},
     });
     if let Some(path) = std::env::var_os("SUPERPOE_NSH_LIVE_OPPORTUNITY_EVIDENCE") {

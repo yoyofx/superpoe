@@ -7,13 +7,17 @@ param(
     [ValidateSet('seed', 'bad-signature', 'bad-download', 'locked', 'install', 'cold', 'interval-seed', 'interval-cold', 'channel-seed', 'channel-cold')][string]$UpdateTest,
     [string]$UpdateTestData,
     [switch]$BackupTest,
+    [string]$LegacyBuildBackup,
+    [string]$ElectronLegacyBuildReference,
     [switch]$NewBuildTest,
     [switch]$BuildLibraryTest,
     [switch]$BuildLibraryFiltersTest,
     [switch]$DeleteBuildTest,
     [switch]$GamePlannerTest,
     [switch]$PriceClipboardGameTest,
+    [switch]$PriceHotkeySettingsTest,
     [switch]$DiagnosticExportTest,
+    [switch]$InterfaceScaleTest,
     [switch]$SystemBuildOpenTest,
     [switch]$LiveFilterPreviewTest,
     [switch]$LiveFilterRuleDraftTest,
@@ -21,6 +25,7 @@ param(
     [switch]$LiveFilterNewPlanTest,
     [switch]$LiveFilterPlanUpdateTest,
     [switch]$LiveFilterPlanDeleteTest,
+    [switch]$LiveFilterBaseClearTest,
     [switch]$LiveFilterShareCodeTest,
     [switch]$LiveFilterShareImportTest,
     [switch]$LiveFilterZipTest,
@@ -51,6 +56,13 @@ param(
     [string]$ElectronPlannerReference,
     [switch]$CustomEquipmentBackupTest,
     [switch]$EquipmentWorkbenchTest,
+    [switch]$EquipmentWorkbenchOverviewTest,
+    [switch]$EquipmentWorkbenchAffixSearchTest,
+    [switch]$EquipmentWorkbenchMarketFolderCreateTest,
+    [switch]$EquipmentWorkbenchMarketFolderRenameTest,
+    [switch]$EquipmentWorkbenchMarketFolderDeleteTest,
+    [switch]$EquipmentWorkbenchMarketFolderMoveTest,
+    [switch]$EquipmentWorkbenchMarketFolderOrderTest,
     [switch]$EquipmentWorkbenchGridTest,
     [switch]$EquipmentWorkbenchTooltipTest,
     [switch]$EquipmentWorkbenchDetailWindowTest,
@@ -104,9 +116,11 @@ param(
     [switch]$CampaignTimerTest,
     [switch]$CampaignComparisonTest,
     [switch]$CampaignRouteStatsTest,
+    [switch]$CampaignCompletedTimeTest,
     [switch]$CampaignChapterStatsTest,
     [switch]$CampaignHistoryPagesTest,
     [switch]$StoryGuideFollowTest,
+    [switch]$StoryGuideAreaSearchTest,
     [switch]$StoryGuideBuiltinTest,
     [switch]$StoryGuideMapSelectionTest,
     [switch]$StoryGuideMapNavigationTest,
@@ -130,6 +144,7 @@ param(
     [switch]$StoryGuideMapAddTest,
     [switch]$StoryGuideMapDeleteTest,
     [switch]$StoryGuideChapterRenameTest,
+    [switch]$StoryGuideChapterIdTest,
     [switch]$StoryGuideChapterAddTest,
     [switch]$StoryGuideChapterDeleteTest,
     [switch]$StoryGuideNodeCoverTest,
@@ -179,7 +194,7 @@ param(
     [switch]$WeGameUpdateTest,
     [switch]$AgentBuildUpdatePreviewTest,
     [string]$WeGameTestData,
-    [ValidateSet('seed', 'restart', 'price-affix-bounds', 'price-item-states', 'price-trade-filters', 'price-listing-details', 'price-listing-favorite', 'price-listing-open', 'price-listing-visit', 'equipment-workbench-source', 'equipment-workbench-similar', 'find-better', 'find-better-comparison', 'find-better-pages', 'find-better-details', 'find-better-threshold', 'find-better-visit', 'find-better-open', 'find-better-favorite', 'find-better-favorite-restart', 'multi-search-save', 'multi-search-restart', 'search-folders', 'search-folders-restart', 'search-folder-rename', 'search-folder-rename-restart', 'search-folder-delete', 'search-folder-delete-restart', 'search-folder-nest', 'search-folder-nest-restart', 'search-folder-move', 'search-folder-move-restart', 'search-folder-order', 'search-folder-order-restart', 'search-card-order', 'search-card-order-restart', 'search-folder-backup', 'search-code-refresh', 'search-code-refresh-restart', 'multi-live', 'multi-live-restart', 'live-priority', 'live-priority-restart', 'live-overlay-priority', 'live-batches', 'live-batches-restart', 'live-history', 'live-history-restart', 'live-alert-sound', 'live-alert-sound-restart', 'live-visit-hideout', 'live-visit-hideout-restart', 'live', 'live-fetch-recovery', 'live-rate-status', 'clear', 'after-clear', 'favorites-search', 'favorites-folders', 'favorites-move', 'favorites-folder-backup', 'favorites-folder-rename', 'favorites-folder-delete', 'favorites-folder-move', 'favorites-folder-order', 'favorites-tags', 'favorites-tags-backup', 'favorites-note', 'favorites-note-backup', 'favorites-archive', 'favorites-archive-backup', 'favorites-delete', 'equipment-export', 'equipment-restore', 'electron-search-restore', 'nsh-search-backup', 'electron-live-restore')][string]$MarketTestPhase,
+    [ValidateSet('seed', 'restart', 'price-affix-bounds', 'price-multiline-affixes', 'price-corrupted-blood', 'price-gemini-surge', 'price-attack-physical', 'price-physical-thorns', 'price-attack-chaos', 'price-attack-fire', 'price-attack-cold', 'price-attack-lightning', 'price-local-lightning', 'price-local-cold', 'price-local-fire', 'price-local-physical', 'price-local-attack-speed', 'price-local-accuracy', 'price-local-evasion', 'price-local-flat-evasion', 'price-local-armour', 'price-local-flat-armour', 'price-local-energy-shield', 'price-local-flat-energy-shield', 'price-local-block', 'price-added-block', 'price-maximum-block', 'price-negative-maximum-block', 'price-local-poison', 'price-global-poison', 'price-flask-duration', 'price-charm-duration', 'price-belt-charm-slots', 'price-helmet-charm-slots', 'price-experience-gain', 'price-shield-mana-loss', 'price-jewel-mana-recovery', 'price-delirium-tablet', 'price-delirium-source-gate', 'price-fixed-option', 'price-legacy-amethyst', 'price-item-states', 'price-trade-filters', 'price-listing-details', 'price-listing-favorite', 'price-listing-open', 'price-listing-visit', 'price-unique-name', 'price-unique-foil', 'foil-favorite-pob', 'equipment-workbench-source', 'equipment-workbench-similar', 'find-better', 'find-better-comparison', 'find-better-pages', 'find-better-details', 'find-better-threshold', 'find-better-visit', 'find-better-open', 'find-better-favorite', 'find-better-favorite-restart', 'multi-search-save', 'multi-search-restart', 'search-folders', 'search-folders-restart', 'search-folder-rename', 'search-folder-rename-restart', 'search-folder-delete', 'search-folder-delete-restart', 'search-folder-nest', 'search-folder-nest-restart', 'search-folder-move', 'search-folder-move-restart', 'search-folder-order', 'search-folder-order-restart', 'search-card-order', 'search-card-order-restart', 'search-folder-backup', 'search-code-refresh', 'search-code-refresh-restart', 'search-manage', 'search-manage-delete', 'search-manage-deleted', 'multi-live', 'multi-live-restart', 'live-priority', 'live-priority-restart', 'live-overlay-priority', 'live-complete', 'live-complete-restart', 'live-delete', 'live-delete-restart', 'live-sync', 'live-sync-restart', 'live-batches', 'live-batches-restart', 'live-history', 'live-history-restart', 'live-alert-sound', 'live-alert-sound-restart', 'live-visit-hideout', 'live-visit-hideout-restart', 'live', 'live-fetch-recovery', 'live-rate-status', 'clear', 'after-clear', 'favorites-search', 'favorites-folders', 'favorites-move', 'favorites-folder-backup', 'favorites-folder-rename', 'favorites-folder-delete', 'favorites-folder-move', 'favorites-folder-order', 'favorites-tags', 'favorites-tags-backup', 'favorites-note', 'favorites-note-backup', 'favorites-archive', 'favorites-archive-backup', 'favorites-delete', 'equipment-export', 'equipment-restore', 'electron-search-restore', 'nsh-search-backup', 'electron-live-restore')][string]$MarketTestPhase,
     [string]$MarketTestData,
     [switch]$RequireOffline
 )
@@ -228,6 +243,8 @@ public static class PreviewSmokeWin32 {
     [DllImport("user32.dll")]
     public static extern uint GetClipboardSequenceNumber();
     [DllImport("user32.dll")]
+    public static extern IntPtr GetClipboardOwner();
+    [DllImport("user32.dll")]
     public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr hwnd);
@@ -265,6 +282,16 @@ public static class PreviewSmokeWin32 {
     public static extern bool UnregisterHotKey(IntPtr hwnd, int id);
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extraInfo);
+    [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
+    private static extern uint MapVirtualKey(uint code, uint kind);
+    public static void PressKeyChord(byte[] keys, int holdMs) {
+        foreach (byte key in keys) keybd_event(key, (byte)MapVirtualKey(key, 0), 0, UIntPtr.Zero);
+        try { System.Threading.Thread.Sleep(holdMs); }
+        finally {
+            for (int i = keys.Length - 1; i >= 0; i--)
+                keybd_event(keys[i], (byte)MapVirtualKey(keys[i], 0), 2, UIntPtr.Zero);
+        }
+    }
     public static void PressTestTab() {
         keybd_event(0x09, 0, 0, UIntPtr.Zero);
         keybd_event(0x09, 0, 2, UIntPtr.Zero);
@@ -487,7 +514,7 @@ function Dialog-Path($Path, [switch]$Folder, [switch]$Cancel, [string]$Title) {
     }
 }
 
-function Start-Preview($Log, $DataRoot = $tmp) {
+function Start-Preview($Log, $DataRoot = $tmp, [switch]$DisablePriceHotkey) {
     $original = $env:APPDATA
     $env:APPDATA = $DataRoot
     try {
@@ -496,10 +523,11 @@ function Start-Preview($Log, $DataRoot = $tmp) {
         if ($MarketTestPort) { $options.ArgumentList = @('--market-smoke', $MarketTestPort) }
         if ($CurrencyTestPort) { $options.ArgumentList = @('--currency-smoke', $CurrencyTestPort) }
         if ($PriceClipboardGameTest) { $options.ArgumentList = @('--price-hotkey', '--preserve-price-clipboard') }
+        if ($PriceHotkeySettingsTest -and !$DisablePriceHotkey) { $options.ArgumentList = @('--price-hotkey') }
         if ($PoeNinjaTestPort) { $options.ArgumentList = @('--poe-ninja-smoke', $PoeNinjaTestPort) }
         if ($WeGameTestPort) { $options.ArgumentList = @('--wegame-smoke', $WeGameTestPort) }
         if ($ReferencesTest) { $options.ArgumentList = @('--references-smoke') }
-        if ($LiveFilterRefreshTest -or $LiveFilterPlanUpdateTest -or $LiveFilterPlanDeleteTest -or $LiveFilterSoundRefreshTest -or $LiveFilterShareCodeTest -or $LiveFilterShareImportTest -or $LiveFilterZipTest) { $options.ArgumentList = @('--live-filter-refresh-smoke') }
+        if ($LiveFilterRefreshTest -or $LiveFilterPlanUpdateTest -or $LiveFilterPlanDeleteTest -or $LiveFilterBaseClearTest -or $LiveFilterSoundRefreshTest -or $LiveFilterShareCodeTest -or $LiveFilterShareImportTest -or $LiveFilterZipTest) { $options.ArgumentList = @('--live-filter-refresh-smoke') }
         if ($NeverSinkTestPort) { $options.ArgumentList = @('--live-filter-refresh-smoke', '--live-filter-neversink-smoke', $NeverSinkTestPort) }
         if ($LiveFilterProviderPort) {
             $options.ArgumentList = if ($filterProviderActive) {
@@ -538,6 +566,191 @@ function Export-SpoeFile($Path) {
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
     Assert-Offline
+    if ($PriceHotkeySettingsTest) {
+        . (Join-Path $PSScriptRoot 'smoke-price-hotkey.ps1')
+        return
+    }
+    if ($InterfaceScaleTest) {
+        . (Join-Path $PSScriptRoot 'smoke-tree-dpi.ps1')
+        $fixture = Join-Path $PSScriptRoot 'fixtures/damage-report-stormweaver.spoe'
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
+        $scalePath = Join-Path $profile 'ui-scale.v1.json'
+        $libraryPath = Join-Path $profile 'build-library.v1.json'
+        $rangePattern = [System.Windows.Automation.RangeValuePattern]::Pattern
+        function Read-UIScaleControl {
+            $slider = Wait-For 'enabled interface scale slider' {
+                $item = Find-Name 'Interface scale'
+                if ($item -and $item.Current.IsEnabled -and !$item.Current.IsOffscreen) { $item }
+            }
+            $slider.GetCurrentPattern($rangePattern)
+        }
+        function Set-UIScale([int]$Percent) {
+            while ($true) {
+                $range = Read-UIScaleControl
+                $current = $range.Current.Value
+                if ($current -eq $Percent) { return }
+                $next = $current + 5 * [Math]::Sign($Percent - $current)
+                # UIA RangeValue nudges a native NSH slider one step toward the requested value.
+                $range.SetValue($Percent)
+                Expect-Text "Interface scale: $next%"
+                if ((Read-UIScaleControl).Current.Value -ne $next) { throw 'Interface scale did not move by five percentage points' }
+            }
+        }
+        function Measure-UIScale([int]$Percent, $Reference) {
+            Expect-Text "Interface scale: $Percent%"
+            $handle = $window.Current.NativeWindowHandle
+            $client = [TreeDpiSmoke]::Client($handle)
+            $dpi = [TreeDpiSmoke]::GetDpiForWindow($handle)
+            $field = Find-Edit 'Search builds'
+            $scrolled = $field.Current.IsOffscreen
+            $scroll = @{ percent = 0 }
+            if ($scrolled) {
+                $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+                $pattern = [System.Windows.Automation.ScrollPattern]::Pattern
+                $scroller = $null
+                for ($ancestor = $walker.GetParent($field); $ancestor; $ancestor = $walker.GetParent($ancestor)) {
+                    if ($ancestor.TryGetCurrentPattern($pattern, [ref]$scroller) -and $scroller.Current.VerticallyScrollable) { break }
+                }
+                if (!$ancestor) { throw 'The build library cannot scroll to its search field' }
+            }
+            $geometry = Wait-For "scaled native geometry at $Percent%" {
+                $button = Find-Name 'App settings'
+                $field = Find-Edit 'Search builds'
+                if ($field.Current.IsOffscreen -and $scrolled -and $scroll.percent -lt 100) {
+                    $scroll.percent += 5
+                    $scroller.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $scroll.percent)
+                    return
+                }
+                if (!$button -or $button.Current.IsOffscreen -or $field.Current.IsOffscreen) { return }
+                $buttonSize = $button.Current.BoundingRectangle
+                $fieldSize = $field.Current.BoundingRectangle
+                if ($Reference) {
+                    $factor = ($Percent / 100.0) * ($dpi / $Reference.dpi)
+                    if ([Math]::Abs($buttonSize.Width - $Reference.buttonWidth * $factor) -gt 3 -or
+                        [Math]::Abs($buttonSize.Height - $Reference.buttonHeight * $factor) -gt 3 -or
+                        [Math]::Abs($fieldSize.Height - $Reference.fieldHeight * $factor) -gt 3) { return }
+                }
+                @{ percent = $Percent; hwnd = [long]$handle; dpi = $dpi; clientWidth = $client.Width; clientHeight = $client.Height;
+                    buttonWidth = $buttonSize.Width; buttonHeight = $buttonSize.Height; fieldHeight = $fieldSize.Height; scrolledToSearch = $scrolled }
+            } 8
+            if ((Read-UIScaleControl).Current.Value -ne $Percent) { throw 'Slider action and displayed scale disagree' }
+            if ($scrolled) { $scroller.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0) }
+            $geometry
+        }
+        function Stamp-UIScaleFile($Path) {
+            $file = Get-Item -LiteralPath $Path
+            @{ sha256 = (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant(); bytes = $file.Length;
+                lastWriteUtcTicks = $file.LastWriteTimeUtc.Ticks.ToString() }
+        }
+        function Close-UIScalePreview {
+            [void][PreviewSmokeWin32]::PostMessage($window.Current.NativeWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+            if (!$app.WaitForExit(15000) -or $app.ExitCode -ne 0) { throw 'Interface scale preview did not exit cleanly' }
+        }
+        function Read-TreeScaleViewport($ExpectedHost, $Previous) {
+            try { Wait-For 'painted passive tree viewport at the current interface scale' {
+                $currentRenderer = [TreeDpiSmoke]::Renderer($hwnd)
+                if ($currentRenderer -eq [IntPtr]::Zero -or [TreeDpiSmoke]::Surface($currentRenderer) -ne $ExpectedHost) { return }
+                $pixels = [TreeDpiSmoke]::Client($ExpectedHost)
+                $metric = Last-TreeDiagnostic viewport 'interface-scale.log'
+                if (!$metric -or [Math]::Abs($metric.bufferWidth - $pixels.Width) -gt 2 -or
+                    [Math]::Abs($metric.bufferHeight - $pixels.Height) -gt 2) { return }
+                if ($Previous -and $pixels.Width -eq $Previous.width -and $pixels.Height -eq $Previous.height) { return }
+                @{ rendererHwnd = $currentRenderer.ToInt64(); width = $pixels.Width; height = $pixels.Height; dpr = $metric.dpr }
+            } 8 } catch {
+                $currentRenderer = [TreeDpiSmoke]::Renderer($hwnd)
+                $hostClient = [TreeDpiSmoke]::Client($ExpectedHost)
+                Write-Host "Tree host $ExpectedHost, visible renderer $currentRenderer, host size $($hostClient.Width)x$($hostClient.Height)"
+                throw
+            }
+        }
+
+        $fixtureBefore = Stamp-UIScaleFile $fixture
+        $previousDiagnostics = $env:SUPERPOE_NSH_TREE_DPI_SMOKE
+        $env:SUPERPOE_NSH_TREE_DPI_SMOKE = '1'
+        try { $app = Start-Preview 'interface-scale.log' }
+        finally { $env:SUPERPOE_NSH_TREE_DPI_SMOKE = $previousDiagnostics }
+        $null = $app.Handle
+        $window = Find-Window $app
+        $hwnd = $window.Current.NativeWindowHandle
+        Press 'English'
+        Open-SpoeFile $fixture
+        Press 'Save build'
+        Expect-Text 'Saved to the preview library.'
+        $libraryBefore = Stamp-UIScaleFile $libraryPath
+        Press 'App settings'
+        $range = Read-UIScaleControl
+        if ($range.Current.Minimum -ne 80 -or $range.Current.Maximum -ne 150 -or $range.Current.Value -ne 100 -or
+            (Test-Path -LiteralPath $scalePath)) { throw 'Unexpected interface scale bounds, default, or startup write' }
+        $defaultGeometry = Measure-UIScale 100 $null
+        $newBuild = 'New build' + [char]0x2026
+        Press $newBuild
+        Expect-Text 'Choose a class'
+        $dialogDefault = (Find-Name 'Cancel').Current.BoundingRectangle.Height
+        Press 'Cancel'
+
+        $samples = @($defaultGeometry) + @(foreach ($percent in @(80, 150, 100)) {
+            Set-UIScale $percent
+            Measure-UIScale $percent $defaultGeometry
+            if ($percent -eq 150) {
+                $treeDpiCursor = [TreeDpiSmoke]::CursorPosition()
+                $action = Wait-For 'visible New build action' {
+                    $item = Find-Name $newBuild
+                    if ($item -and !$item.Current.IsOffscreen) { $item }
+                }
+                $button = $action.Current.BoundingRectangle
+                [PreviewSmokeWin32]::ClickToActivate($hwnd, [int]($button.X + $button.Width / 2), [int]($button.Y + $button.Height / 2))
+                Expect-Text 'Choose a class'
+                $dialogMax = (Find-Name 'Cancel').Current.BoundingRectangle.Height
+                if ([Math]::Abs($dialogMax - $dialogDefault * 1.5) -gt 3) { throw 'The in-app dialog did not scale with the main content' }
+                Press 'Cancel'
+            }
+        })
+        if ([PreviewSmokeWin32]::HasWebView($hwnd)) { throw 'Native interface scale or the dialog created a WebView' }
+
+        Press 'App settings'
+        Press 'Passive tree'
+        $renderer = Find-TreeRenderer
+        $tree = [TreeDpiSmoke]::Surface($renderer)
+        $treeBefore = Read-TreeScaleViewport $tree $null
+        Press 'App settings'
+        Set-UIScale 125
+        $samples += Measure-UIScale 125 $defaultGeometry
+        Press 'App settings'
+        $treeAfter = Read-TreeScaleViewport $tree $treeBefore
+        if ($treeAfter.dpr -ne $treeBefore.dpr) { throw 'Interface scale changed the passive tree device pixel ratio' }
+        if ($samples | Where-Object { $_.hwnd -ne $defaultGeometry.hwnd -or $_.dpi -ne $defaultGeometry.dpi -or
+            $_.clientWidth -ne $defaultGeometry.clientWidth -or $_.clientHeight -ne $defaultGeometry.clientHeight }) {
+            throw 'Changing interface scale changed the outer window size, HWND, or system DPI'
+        }
+        $stored = Get-Content -Raw -LiteralPath $scalePath | ConvertFrom-Json
+        if ($stored.uiScalePercent -ne 125) { throw 'The selected interface scale was not saved' }
+        $scaleBefore = Stamp-UIScaleFile $scalePath
+        Close-UIScalePreview
+
+        $app = Start-Preview 'interface-scale-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'App settings'
+        $cold = Measure-UIScale 125 $defaultGeometry
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Cold interface scaling created a WebView' }
+        Close-UIScalePreview
+        $scaleAfter = Stamp-UIScaleFile $scalePath
+        $libraryAfter = Stamp-UIScaleFile $libraryPath
+        $fixtureAfter = Stamp-UIScaleFile $fixture
+        foreach ($field in @('sha256', 'lastWriteUtcTicks', 'bytes')) {
+            if ($scaleBefore[$field] -cne $scaleAfter[$field] -or $libraryBefore[$field] -cne $libraryAfter[$field] -or
+                $fixtureBefore[$field] -cne $fixtureAfter[$field]) { throw "Scale browsing or cold startup changed a file ($field)" }
+        }
+        @{ runtime = 'Windows native UI'; minimum = 80; maximum = 150; step = 5; samples = $samples; cold = $cold;
+            dialog = @{ defaultButtonHeight = $dialogDefault; maxButtonHeight = $dialogMax; mouseHitAt150 = $true };
+            tree = @{ hostHwnd = $tree.ToInt64(); before = $treeBefore; after = $treeAfter };
+            preference = @{ path = $scalePath; savedPercent = $stored.uiScalePercent; beforeCold = $scaleBefore; afterCold = $scaleAfter };
+            library = @{ path = $libraryPath; before = $libraryBefore; after = $libraryAfter };
+            fixture = @{ path = $fixture; before = $fixtureBefore; after = $fixtureAfter } } |
+            ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $tmp 'interface-scale-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows native interface scale: 80%-150% in 5% steps, scaled controls and dialog, tree host reflow, cold 125%. Evidence: $tmp"
+        return
+    }
     if ($SystemBuildOpenTest) {
         if (Get-Process superpoe-nsh-preview -ErrorAction SilentlyContinue) { throw 'Close other NSH preview instances before running this single-instance test' }
         Write-Output "Windows .spoe shell-open evidence: $tmp"
@@ -770,7 +983,7 @@ console.log(Buffer.byteLength(xml))
             Write-Host 'Return to PoE2, hover an inventory item, and press Ctrl+D once. Do not submit a price search.'
             $restored = @('Game item copied. Previous clipboard restored.',
                 'Chinese item text was loaded and the clipboard restored. Review affixes or search by base.')
-            $failures = @('Ctrl+D is already in use.', 'The Windows game price-check hotkey is unavailable.',
+            $failures = @('Ctrl+D is already in use.', 'The game price-check hotkey is unavailable.',
                 'The current clipboard could not be backed up. To try Ctrl+D again, allow one replacement below.',
                 'Item loaded. Windows did not identify the clipboard writer, so the copied item remains on the clipboard.',
                 'No supported equipment text was copied.', 'Windows could not fully restore the clipboard.')
@@ -810,10 +1023,11 @@ console.log(Buffer.byteLength(xml))
     $effectEditTest = $LiveFilterBeamEditTest -or $LiveFilterIconEditTest -or $LiveFilterTextColorEditTest -or $borderOrBackgroundTest -or $LiveFilterSoundEditTest
     $soundDraftTest = $LiveFilterCustomSoundEditTest -or $LiveFilterFallbackSoundEditTest
     $dropTest = $LiveFilterDropPreviewTest -or $effectEditTest -or $LiveFilterSoundPreviewData -or $LiveFilterPresetTest -or $soundDraftTest
-    if ($LiveFilterInstallTest -or $LiveFilterDraftSaveTest -or $LiveFilterNewPlanTest -or $LiveFilterPlanUpdateTest -or $LiveFilterPlanDeleteTest -or $LiveFilterRefreshTest -or $LiveFilterProviderPort -or $dropTest -or $NeverSinkTestPort -or $LiveFilterShareCodeTest -or $LiveFilterShareImportTest -or $LiveFilterZipTest -or $LiveFilterSoundZipTest -or $LiveFilterSoundInstallTest -or $LiveFilterSoundRefreshTest) {
+    if ($LiveFilterInstallTest -or $LiveFilterDraftSaveTest -or $LiveFilterNewPlanTest -or $LiveFilterPlanUpdateTest -or $LiveFilterPlanDeleteTest -or $LiveFilterBaseClearTest -or $LiveFilterRefreshTest -or $LiveFilterProviderPort -or $dropTest -or $NeverSinkTestPort -or $LiveFilterShareCodeTest -or $LiveFilterShareImportTest -or $LiveFilterZipTest -or $LiveFilterSoundZipTest -or $LiveFilterSoundInstallTest -or $LiveFilterSoundRefreshTest) {
         $prepare = if ($LiveFilterNewPlanTest) { $null }
             elseif ($LiveFilterPlanUpdateTest) { 'prepare-plan-update' }
             elseif ($LiveFilterPlanDeleteTest) { 'prepare-plan-delete' }
+            elseif ($LiveFilterBaseClearTest) { 'prepare-base-clear' }
             elseif ($LiveFilterProviderPort) { 'prepare-provider' }
             elseif ($LiveFilterRefreshTest) { 'prepare-refresh' }
             elseif ($LiveFilterDropPreviewTest) { 'prepare-drop' }
@@ -1221,6 +1435,133 @@ console.log(Buffer.byteLength(xml))
             return
         }
         Expect-Text ('Parity prices ' + [char]0xb7 + ' Fixture League')
+        if ($LiveFilterBaseClearTest) {
+            Write-Output "Clear-base smoke evidence: $tmp"
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
+            $localPlans = Join-Path $profile 'live-filter-plans.v1.json'
+            $record = Join-Path $profile 'live-filter-installations.v1.json'
+            $temporaryBase = Join-Path $tmp 'temporary-base.filter'
+            $name = 'Local plan to clear'
+            $dot = ' ' + [char]0xb7 + ' '
+            $label = $name + $dot + 'Fixture League'
+            $clearAction = 'Clear base filter' + [char]0x2026
+            $chooseBase = 'Choose base .filter' + [char]0x2026
+            $emptyBase = 'Base filter: ' + [char]0x2014
+            $savedBase = 'Base filter: base.filter'
+            $gameFolders = @{ Global = $folder; China = (Join-Path $tmp 'china-game-fixture') }
+            [void](New-Item -ItemType Directory $gameFolders.China)
+            $targets = @{}
+            $electronPlans = @{ Global = 'Parity prices'; China = 'China quote guard' }
+            foreach ($realm in @('Global', 'China')) {
+                Press "$realm realm"
+                Press ($electronPlans[$realm] + $dot + 'Fixture League')
+                Expect-Text $savedBase
+                if (Find-Name $clearAction) { throw "An Electron plan exposed the clear-base action in $realm" }
+                Press $label
+                Expect-Text 'Saved in NSH.'
+                Press 'Generate filter preview'
+                Expect-Text '    SetFontSize 44'
+                $targets[$realm] = Join-Path $gameFolders[$realm] "$name.filter"
+                Propose-FilterInstall $gameFolders[$realm] $targets[$realm]
+                Press 'Confirm filter install'
+                Expect-Text ('Filter installed. Select it in the game' + [char]0x2019 + 's filter settings.')
+            }
+            $protectedPaths = @($record, $targets.Global, $targets.China, $temporaryBase, (Join-Path $tmp 'base.filter'),
+                (Join-Path $tmp 'SuperPoE2/live-filter/profiles.json'), (Join-Path $folder 'Installed.filter'))
+            $protectedBefore = @{}
+            foreach ($path in $protectedPaths) { $protectedBefore[$path] = Get-LiveFilterTestFingerprint $path }
+            $original = Get-LiveFilterTestFingerprint $localPlans
+
+            Press ('New filter plan' + [char]0x2026)
+            Enter-Text 'New plan name' 'Unsaved new draft'
+            Press $chooseBase
+            Dialog-Path $temporaryBase
+            Expect-Text 'Base filter: temporary-base.filter'
+            Press 'Clear base filter'
+            Expect-Text $emptyBase
+            if ((Find-Name 'Save new filter plan').Current.IsEnabled -or
+                (Find-Edit 'New plan name').GetCurrentPattern($valuePattern).Current.Value -cne 'Unsaved new draft') {
+                throw 'Clearing the new draft did not preserve its name and require a new base'
+            }
+            Press 'Cancel new filter plan'
+            if ((Get-LiveFilterTestFingerprint $localPlans) -cne $original) { throw 'Clearing a new draft wrote the plan library' }
+            Write-Output 'PASS new draft clear is local to the draft; Electron plans remain read-only in both realms'
+
+            foreach ($realm in @('Global', 'China')) {
+                Press "$realm realm"
+                Press $label
+                Expect-Text $savedBase
+                if ($realm -eq 'Global') {
+                    Press 'Edit rules'
+                    Enter-Text 'Rule name' 'Unsaved rule name after clear'
+                    Press $chooseBase
+                    Dialog-Path $temporaryBase
+                    Expect-Text 'Base filter: temporary-base.filter'
+                    Press 'Generate filter preview'
+                    Expect-Text 'Copy filter preview'
+                }
+                Press $clearAction
+                Expect-Text 'Clear the saved base filter?'
+                Expect-Text ($name + $dot + "$realm realm" + $dot + 'Fixture League')
+                Expect-Text 'Saved base: base.filter'
+                if ($realm -eq 'Global') {
+                    Press 'Cancel clearing base filter'
+                    Expect-Text 'Base filter: temporary-base.filter'
+                    Expect-Text 'Copy filter preview'
+                    if ((Get-LiveFilterTestFingerprint $localPlans) -cne $original) { throw 'Cancelling base clear touched the plan library' }
+                    Assert-LiveFilterTestFingerprints $protectedBefore
+                    Press $clearAction
+                }
+                Press 'Confirm clear base filter'
+                Expect-Text 'Saved base filter cleared.'
+                Expect-Text $emptyBase
+                if ((Find-Name $clearAction) -or (Find-Name 'Edit skipped items') -or (Find-Name 'Use saved base') -or (Find-Name 'Copy filter preview')) {
+                    throw "Controls for the old base or preview survived in $realm"
+                }
+                if ($realm -eq 'Global') {
+                    Copy-Item -LiteralPath $localPlans -Destination (Join-Path $tmp 'local-plans-after-global-clear.json')
+                    Press 'Edit rules'
+                    Expect-Text 'Unsaved rule name after clear'
+                }
+                Press 'Generate filter preview'
+                Expect-Text 'Choose a base filter first.'
+                if ($realm -eq 'Global') { Press 'Discard rule draft' }
+                Assert-LiveFilterTestFingerprints $protectedBefore
+                Write-Output "PASS $realm saved base confirmed empty; existing installations kept"
+            }
+
+            $updated = Get-LiveFilterTestFingerprint $localPlans
+            $fetchedAt = & node --import tsx native/nsh-preview/smoke-live-filter.ts base-clear-new-quotes $tmp
+            if ($LASTEXITCODE -ne 0) { throw 'Could not prepare newer quotes for the installed filters' }
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Clearing a saved filter base created a WebView' }
+            Close-FilterWindow
+            $app = Start-Preview 'live-filter-base-clear-cold.log'
+            $window = Find-Window $app
+            Press 'English'
+            Press 'Live filter'
+            foreach ($realm in @('Global', 'China')) {
+                Press "$realm realm"
+                Press $label
+                Expect-Text $emptyBase
+                if (Find-Name $clearAction) { throw "The cleared base returned on cold open in $realm" }
+                Press 'Generate filter preview'
+                Expect-Text 'Choose a base filter first.'
+            }
+            Press 'Manage installed filters'
+            Expect-Text $targets.Global
+            Expect-Text $targets.China
+            $skipped = 'Refresh skipped: The installed filter plan or base changed. Regenerate it from the plan library.'
+            $skippedCondition = New-Object System.Windows.Automation.PropertyCondition($nameProperty, $skipped)
+            [void](Wait-For 'refresh skipped for both installed filters' { $window.FindAll($descendants, $skippedCondition).Count -eq 2 })
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Reopening the filter page created a WebView' }
+            Close-FilterWindow
+            Assert-LiveFilterTestFingerprints $protectedBefore
+            if ((Get-LiveFilterTestFingerprint $localPlans) -cne $updated) { throw 'Cold reopening touched the plan library' }
+            & node --import tsx native/nsh-preview/smoke-live-filter.ts verify-base-clear $tmp
+            if ($LASTEXITCODE -ne 0) { throw 'Cleared plans or retained installations differ from the fixture' }
+            Write-Output "PASS Windows dual-realm clear base and cold reopen; both refreshes skipped newer quotes ($fetchedAt). SHA-256, size and mtime unchanged for $($protectedPaths.Count) protected files. Evidence: $tmp"
+            return
+        }
         if ($LiveFilterPlanDeleteTest) {
             $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
             $localPlans = Join-Path $profile 'live-filter-plans.v1.json'
@@ -5517,6 +5858,998 @@ console.log(Buffer.byteLength(xml))
         Write-Output "PASS Windows native equipment tooltips: mouse and Tab focus matched current equipment; directory, source and realm changes cleared hints. Evidence: $tmp"
         return
     }
+    if ($EquipmentWorkbenchOverviewTest -or $EquipmentWorkbenchAffixSearchTest) {
+        $profileRoot = Join-Path $tmp 'SuperPoE2 NSH Preview'
+        $profile = Join-Path $profileRoot 'build-library.v1.json'
+        $originalLibrary = Join-Path $profileRoot 'equipment-library'
+        $globalCard = 'Global favorites: Local build ring'
+        $chinaCard = 'China favorites: China overview ring'
+        $archivedCard = 'Custom: Legacy archived ring (archived)'
+        function Get-OverviewFingerprints {
+            $files = @(Get-Item -LiteralPath $profile)
+            if (Test-Path -LiteralPath $originalLibrary) { $files += @(Get-ChildItem -LiteralPath $originalLibrary -Recurse -File | Sort-Object FullName) }
+            foreach ($file in $files) {
+                [ordered]@{ path = $file.FullName; sha256 = (Get-FileHash -LiteralPath $file.FullName).Hash;
+                    size = $file.Length; modifiedUtcTicks = $file.LastWriteTimeUtc.Ticks }
+            }
+        }
+        function Assert-OverviewCards($MarketCard, $OtherRealm) {
+            $grid = Wait-For 'all equipment grid' { Find-Name 'All equipment grid' }
+            foreach ($label in @('Build: Local build ring', 'Custom: Local build ring', $MarketCard)) {
+                $condition = New-Object System.Windows.Automation.PropertyCondition($nameProperty, $label)
+                [void](Wait-For "visible $label in the all-equipment grid" {
+                    $card = $grid.FindFirst($descendants, $condition)
+                    if ($card -and !$card.Current.IsOffscreen) { $card }
+                })
+            }
+            if (Find-Name $OtherRealm) { throw "An opposite-realm card was visible: $OtherRealm" }
+        }
+        function Locate-OverviewCard($Label, $Origin, $Folder) {
+            Press $Label
+            Expect-Text "Source folder: $Origin"
+            Press 'Show in source folder'
+            Expect-Text $Folder
+            if (Find-Name 'All equipment overview') { throw 'Locating a card did not enter its source branch' }
+        }
+        function Assert-OverviewItemText($Name, $Text) {
+            Press 'View original text'
+            Expect-Text "Original text: $Name"
+            $panel = Wait-For 'original equipment text panel' { Find-Name 'Original equipment text' }
+            $expected = New-Object System.Windows.Automation.PropertyCondition($nameProperty, $Text)
+            [void](Wait-For "original text of the auto-selected $Name" { $panel.FindFirst($descendants, $expected) })
+        }
+        function Close-OverviewWindow {
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Browsing and locating equipment created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Equipment overview did not close cleanly' }
+        }
+
+        $fixture = if ($EquipmentWorkbenchAffixSearchTest) { 'equipment-workbench-affix-search' } else { 'equipment-workbench-overview' }
+        Write-Output "Equipment workbench smoke evidence: $tmp"
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts "$fixture-fixtures" $tmp
+        if ($LASTEXITCODE) { throw 'Could not prepare the equipment overview fixtures' }
+        $app = Start-Preview "$fixture.log"
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        $expectedCustom = if ($EquipmentWorkbenchAffixSearchTest) { 3 } else { 10 }
+        [void](Wait-For 'overview backup restored' {
+            $window.FindAll($descendants, $all) | Where-Object {
+                $_.Current.Name -like "Restored 1 builds; kept 0 existing. Equipment: restored 2;*Custom equipment: restored $expectedCustom;*"
+            } | Select-Object -First 1
+        })
+        $before = @(Get-OverviewFingerprints)
+        $state = Get-Content -LiteralPath $profile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $buildRaw = ($state.buildEquipment | Where-Object id -eq 'build-equipment-local').item.raw
+        $customRaw = ($state.customEquipment | Where-Object id -eq 'build-equipment-local').item.raw
+        $market = @($state.marketFavorites | Where-Object listingId -eq 'custom-edit-listing')
+        $globalRaw = ($market | Where-Object realm -eq 'global').item.raw
+        $chinaRaw = ($market | Where-Object realm -eq 'cn').item.raw
+        if (!$buildRaw -or $buildRaw -cne $customRaw -or $buildRaw -cne $globalRaw -or !$chinaRaw -or $chinaRaw -ceq $globalRaw) {
+            throw 'Fixture must share build/custom IDs and build/custom/global text, with distinct text for the same listing in China'
+        }
+
+        if ($EquipmentWorkbenchAffixSearchTest) {
+            $searchField = 'Search equipment by name, base type, or modifier'
+            $reference = Get-Content -LiteralPath (Join-Path $tmp 'electron-equipment-affix-search.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+            $observed = [Collections.Generic.List[object]]::new()
+            $cold = $false
+            function Assert-EquipmentSearchCase($Name, [switch]$KeepQuery) {
+                $sample = $reference | Where-Object name -CEQ $Name
+                if (!$sample) { throw "No Electron reference for $Name" }
+                if (!$KeepQuery) { Enter-Text $searchField $sample.query }
+                $expected = @($sample.labels | Sort-Object) -join "`n"
+                $actual = Wait-For "full search result set for $Name" {
+                    if ((Find-Name ('Loading equipment' + [char]0x2026)) -or (Find-Name ('Searching equipment' + [char]0x2026))) { return }
+                    if ((Find-Name 'Could not read every equipment source.') -or (Find-Name 'Could not search every equipment source.')) { throw 'Search could not read its fixture sources' }
+                    $grid = Find-Name 'All equipment grid'
+                    if (!$grid) { return }
+                    $labels = @($grid.FindAll($descendants, $all) | ForEach-Object { $_.Current.Name } |
+                        Where-Object { $_ -match '^(Build|Custom|Global favorites|China favorites): ' } | Sort-Object)
+                    if (($labels -join "`n") -cne $expected) { return }
+                    if (!$labels.Count -and !(Find-Name 'No equipment matches this search.')) { return }
+                    @{ labels = $labels }
+                }
+                if ((Find-Edit $searchField).GetCurrentPattern($valuePattern).Current.Value -cne $sample.query) { throw "Search text changed for $Name" }
+                $observed.Add(@{ name = $Name; realm = $sample.realm; query = $sample.query; labels = $actual.labels; cold = $cold })
+            }
+
+            Press 'Equipment workbench'
+            Expect-Text 'All equipment overview'
+            Assert-EquipmentSearchCase 'global-mana'
+            Press $globalCard
+            Expect-Text 'Show in source folder'
+            Press 'China realm'
+            Assert-EquipmentSearchCase 'china-mana' -KeepQuery
+            if (Find-Name 'Show in source folder') { throw 'The old-realm search selection survived the switch' }
+            Assert-EquipmentSearchCase 'china-implicit'
+            Assert-EquipmentSearchCase 'china-value'
+            Locate-OverviewCard $chinaCard 'China favorites / Trading collection / Market rings' 'Trading collection / Market rings'
+            Expect-Text 'Open source: China marketplace'
+            Assert-OverviewItemText 'China overview ring' $chinaRaw
+            Press 'All equipment'
+            Assert-EquipmentSearchCase 'china-life'
+            Assert-EquipmentSearchCase 'china-localized-implicit'
+            Assert-EquipmentSearchCase 'china-localized'
+            Press 'China favorites: Saved affix snapshot'
+            Expect-Text 'Source folder: China favorites'
+            Press 'Show in source folder'
+            Expect-Text 'Open source: China marketplace'
+            Assert-OverviewItemText 'Saved affix snapshot' 'No original PoB text is saved for this item.'
+
+            Press 'All equipment'
+            Assert-EquipmentSearchCase 'china-localized'
+            Press 'Global realm'
+            Assert-EquipmentSearchCase 'global-other-language' -KeepQuery
+            foreach ($case in @('global-other-value', 'global-header', 'global-life', 'global-note', 'global-tag', 'global-folder')) {
+                Assert-EquipmentSearchCase $case
+            }
+            Locate-OverviewCard $globalCard 'Global favorites / Trading collection / Market rings' 'Trading collection / Market rings'
+            Expect-Text 'Open source: Global marketplace'
+            Assert-OverviewItemText 'Local build ring' $globalRaw
+
+            Press 'All equipment'
+            Assert-EquipmentSearchCase 'global-implicit'
+            Locate-OverviewCard 'Build: Local build ring' 'Build / Local build collection / Original loadout' 'Local build collection / Original loadout'
+            Expect-Text 'PoB item ID: 9998'
+            Assert-OverviewItemText 'Local build ring' $buildRaw
+            Press 'All equipment'
+            Assert-EquipmentSearchCase 'global-mana'
+            Locate-OverviewCard 'Custom: Local build ring' 'Custom / Separate custom collection' 'Separate custom collection'
+            Expect-Text 'Source: Manual'
+            Assert-OverviewItemText 'Local build ring' $customRaw
+
+            Press 'All equipment'
+            Assert-EquipmentSearchCase 'global-archived-hidden'
+            Press 'Show archived equipment'
+            Assert-EquipmentSearchCase 'global-archived-shown' -KeepQuery
+            Press 'Hide archived equipment'
+            Assert-EquipmentSearchCase 'global-archived-hidden' -KeepQuery
+            Press 'Clear equipment search'
+            Assert-EquipmentSearchCase 'global-clear' -KeepQuery
+            Close-OverviewWindow
+            Write-Output 'PASS exact affix results (including a saved localized snapshot), realm switching, and five source locations in the first window'
+
+            $cold = $true
+            $app = Start-Preview 'equipment-workbench-affix-search-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            Press 'Equipment workbench'
+            Assert-EquipmentSearchCase 'global-mana'
+            Press 'China realm'
+            Assert-EquipmentSearchCase 'china-mana' -KeepQuery
+            Assert-EquipmentSearchCase 'china-localized'
+            Close-OverviewWindow
+            $after = @(Get-OverviewFingerprints)
+            if ((ConvertTo-Json -InputObject $after -Compress) -cne (ConvertTo-Json -InputObject $before -Compress)) { throw 'Searching equipment rewrote the profile or a saved listing' }
+            @{ runtime = 'Windows native UI'; electronReferenceCases = $reference.Count; observed = @($observed.ToArray());
+                currentRealmOnly = $true; oldRealmSelectionCleared = $true; localizedUnresolvedMatch = $true;
+                locations = @('build: Original loadout', 'custom: Separate custom collection', 'global: Market rings',
+                    'cn: Market rings', 'cn: unconverted favorite at root'); originalTextVerified = $true;
+                profileAndEquipmentUnchanged = $true; webViewCreated = $false; coldOpenPassed = $true;
+                fingerprintsBefore = $before; fingerprintsAfter = $after } | ConvertTo-Json -Depth 8 |
+                Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-affix-search-verification.json') -Encoding UTF8
+            Write-Output "PASS Windows dual-realm equipment affix search: $($reference.Count) Electron result sets, $($observed.Count) checks, five source locations, and unchanged files. Evidence: $tmp"
+            return
+        }
+
+        Press 'Equipment workbench'
+        Expect-Text 'All equipment overview'
+        Assert-OverviewCards $globalCard $chinaCard
+        if (Find-Name $archivedCard) { throw 'Archived equipment was visible by default' }
+        Press $globalCard
+        Expect-Text 'Show in source folder'
+        Press 'China realm'
+        Assert-OverviewCards $chinaCard $globalCard
+        if (Find-Name 'Show in source folder') { throw 'A selection from the old realm was still active' }
+        Locate-OverviewCard $chinaCard 'China favorites / Trading collection / Market rings' 'Trading collection / Market rings'
+        Expect-Text 'Open source: China marketplace'
+        Assert-OverviewItemText 'China overview ring' $chinaRaw
+
+        Press 'All equipment'
+        Assert-OverviewCards $chinaCard $globalCard
+        Press 'Global realm'
+        Assert-OverviewCards $globalCard $chinaCard
+        Locate-OverviewCard $globalCard 'Global favorites / Trading collection / Market rings' 'Trading collection / Market rings'
+        Expect-Text 'Open source: Global marketplace'
+        Assert-OverviewItemText 'Local build ring' $globalRaw
+        Write-Output 'PASS both realms show three sources together; identical listing IDs locate only their own realm and original text'
+
+        Press 'All equipment'
+        Locate-OverviewCard 'Build: Local build ring' 'Build / Local build collection / Original loadout' 'Local build collection / Original loadout'
+        Expect-Text 'PoB item ID: 9998'
+        Expect-Text 'Open source: Equipment source Stormweaver'
+        Assert-OverviewItemText 'Local build ring' $buildRaw
+
+        Press 'All equipment'
+        Locate-OverviewCard 'Custom: Local build ring' 'Custom / Separate custom collection' 'Separate custom collection'
+        Expect-Text 'Source: Manual'
+        $customGrid = Wait-For 'custom source grid' { Find-Name 'Equipment grid' }
+        $customCardCondition = New-Object System.Windows.Automation.PropertyCondition($nameProperty, 'Local build ring')
+        [void](Wait-For 'scrolled to the selected custom card' {
+            $tile = $customGrid.FindFirst($descendants, $customCardCondition)
+            if ($tile -and !$tile.Current.IsOffscreen -and $tile.Current.BoundingRectangle.Bottom -le $customGrid.Current.BoundingRectangle.Bottom + 1) { $tile }
+        })
+        Assert-OverviewItemText 'Local build ring' $customRaw
+
+        Press 'All equipment'
+        Expect-Text 'All equipment overview'
+        Press 'Show archived equipment'
+        Expect-Text 'Hide archived equipment'
+        Locate-OverviewCard $archivedCard 'Custom / Separate custom collection / Archived rings' 'Separate custom collection / Archived rings'
+        Expect-Text 'Hide archived equipment'
+        Expect-Text 'View original text'
+        Write-Output 'PASS same-name, same-ID build/custom entries locate their own folders; selected custom tile is in view and archived items locate correctly'
+        Close-OverviewWindow
+
+        $app = Start-Preview 'equipment-workbench-overview-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'Equipment workbench'
+        Expect-Text 'All equipment overview'
+        Assert-OverviewCards $globalCard $chinaCard
+        Press 'China realm'
+        Assert-OverviewCards $chinaCard $globalCard
+        if (Find-Name $archivedCard) { throw 'The overview opened with archived cards visible after restart' }
+        Close-OverviewWindow
+        $after = @(Get-OverviewFingerprints)
+        if ((ConvertTo-Json -InputObject $after -Compress) -cne (ConvertTo-Json -InputObject $before -Compress)) { throw 'Browsing or locating equipment rewrote the library' }
+        @{ runtime = 'Windows native UI'; entry = 'Equipment workbench'; overviewRealms = @('global', 'cn');
+            visibleCardsByRealm = @{ global = @('Build: Local build ring', 'Custom: Local build ring', $globalCard);
+                cn = @('Build: Local build ring', 'Custom: Local build ring', $chinaCard) };
+            located = @('Build / Local build collection / Original loadout', 'Custom / Separate custom collection',
+                'Custom / Separate custom collection / Archived rings', 'Global favorites / Trading collection / Market rings', 'China favorites / Trading collection / Market rings');
+            sharedLocalEntryId = 'build-equipment-local'; sharedListingId = 'custom-edit-listing';
+            autoSelectedExactOriginalText = $true; currentRealmOnly = $true; staleSelectionCleared = $true;
+            selectedCustomCardVisible = $true; archivedHiddenByDefault = $true; coldBrowseMatched = $true;
+            profileAndEquipmentUnchanged = $true; webViewCreated = $false; fingerprintsBefore = $before; fingerprintsAfter = $after } |
+            ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-overview-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows equipment overview: dual-realm cold reopening, five source-folder locations, and unchanged library fingerprints. Evidence: $tmp"
+        return
+    }
+    if ($EquipmentWorkbenchMarketFolderCreateTest) {
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $beforePath = Join-Path $tmp 'workbench-market-folders-before.json'
+        $globalPath = Join-Path $tmp 'workbench-market-folders-after-global.json'
+        $chinaPath = Join-Path $tmp 'workbench-market-folders-after-cn.json'
+        $globalFolder = 'Global workbench collection'
+        $chinaFolder = 'China workbench collection'
+        $globalChild = 'Global workbench rings'
+        $chinaChild = 'China workbench rings'
+        $globalCard = 'Favorite card: Local build ring'
+        $chinaCard = 'Favorite card: China overview ring'
+        function Get-WorkbenchMarketFolderStamp {
+            [ordered]@{ sha256 = (Get-FileHash -LiteralPath $profile).Hash; size = (Get-Item -LiteralPath $profile).Length;
+                modifiedUtcTicks = [IO.File]::GetLastWriteTimeUtc($profile).Ticks.ToString() }
+        }
+        function Assert-WorkbenchMarketFolderStamp($Expected, $Stage) {
+            $stamp = Get-WorkbenchMarketFolderStamp
+            if ((ConvertTo-Json $stamp -Compress) -cne (ConvertTo-Json $Expected -Compress)) { throw "$Stage rewrote the profile" }
+            $stamp
+        }
+        function New-WorkbenchMarketFolder($Name) {
+            Press 'New favorite folder'
+            Enter-Text 'Favorite folder name' $Name
+            Press 'Create favorite folder'
+            Expect-Text ('Open favorite folder: ' + $Name.Trim())
+        }
+        function Assert-WorkbenchMarketFolders($Root, $Child, $OtherRoot, $Card, $OtherCard) {
+            Expect-Text 'Open favorite folder: Trading collection'
+            if ((Find-Name "Open favorite folder: $OtherRoot") -or (Find-Name 'Up one folder')) {
+                throw "An unrelated directory was visible at the root for $Root"
+            }
+            if ($Root) {
+                Press "Open favorite folder: $Root"
+                Press "Open favorite folder: $Child"
+                Expect-Text "$Root / $Child"
+                Expect-Text 'This favorite folder is empty.'
+                Press 'Up one folder'
+                Expect-Text $Root
+                Press 'Market favorites root'
+            }
+            Press 'Open favorite folder: Trading collection'
+            Press 'Open favorite folder: Market rings'
+            Expect-Text 'Trading collection / Market rings'
+            Expect-Text $Card
+            if (Find-Name $OtherCard) { throw "Wrong-realm favorite in the original folder: $OtherCard" }
+        }
+        function Assert-WorkbenchMarketFolderWrite($BeforeFile, $AfterFile, $Realm, $RootName, $ChildName) {
+            $expected = Get-Content -LiteralPath $BeforeFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $actual = Get-Content -LiteralPath $AfterFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $parent = $actual.marketFolders.$Realm | Where-Object name -ceq $RootName
+            $child = $actual.marketFolders.$Realm | Where-Object name -ceq $ChildName
+            if (!$parent.id -or !$child.id -or $parent.id -eq $child.id -or $parent.parentId -or
+                $child.parentId -cne $parent.id -or $parent.sortOrder -ne 1 -or $child.sortOrder -ne 0) {
+                throw "Wrong persisted folder hierarchy or sibling order for $Realm"
+            }
+            $expected.marketFolders.$Realm += @($parent, $child)
+            if ((ConvertTo-Json $actual -Depth 100 -Compress) -cne (ConvertTo-Json $expected -Depth 100 -Compress)) {
+                throw "Creating folders in $Realm changed unrelated profile data"
+            }
+            @{ parent = $parent; child = $child }
+        }
+        function Close-WorkbenchMarketFolderPreview {
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'The market workbench created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Market workbench preview did not close cleanly' }
+        }
+
+        Write-Output "Market workbench folder creation smoke evidence: $tmp"
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts equipment-workbench-overview-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the dual-realm equipment fixture' }
+        $app = Start-Preview 'equipment-workbench-market-folder-create.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Equipment: restored 2; kept 0. Market folders: restored 4; kept 0. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 10; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Copy-Item -LiteralPath $profile -Destination $beforePath
+        $before = Get-WorkbenchMarketFolderStamp
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Press 'Global realm'
+        Expect-Text 'Open favorite folder: Trading collection'
+        Press 'New favorite folder'
+        Expect-Text 'Create favorite folder'
+        if ((Find-Name 'Create favorite folder').Current.IsEnabled) { throw 'A blank folder name was accepted' }
+        Enter-Text 'Favorite folder name' 'Cancelled folder'
+        Press 'Cancel folder creation'
+        Expect-Text 'New favorite folder'
+        if (Find-Name 'Open favorite folder: Cancelled folder') { throw 'The cancelled folder appeared in the library' }
+        $cancelled = Assert-WorkbenchMarketFolderStamp $before 'Cancelling folder creation'
+
+        New-WorkbenchMarketFolder "  $globalFolder  "
+        Press "Open favorite folder: $globalFolder"
+        New-WorkbenchMarketFolder $globalChild
+        Expect-Text $globalFolder
+        Press 'Market favorites root'
+        Assert-WorkbenchMarketFolders $globalFolder $globalChild $chinaFolder $globalCard $chinaCard
+        Copy-Item -LiteralPath $profile -Destination $globalPath
+        $globalFolders = Assert-WorkbenchMarketFolderWrite $beforePath $globalPath 'global' $globalFolder $globalChild
+        $globalSaved = Get-WorkbenchMarketFolderStamp
+
+        Press 'China realm'
+        Assert-WorkbenchMarketFolders '' '' $globalFolder $chinaCard $globalCard
+        [void](Assert-WorkbenchMarketFolderStamp $globalSaved 'Switching to and browsing China')
+        Press 'Market favorites root'
+        New-WorkbenchMarketFolder $chinaFolder
+        Press "Open favorite folder: $chinaFolder"
+        New-WorkbenchMarketFolder $chinaChild
+        Expect-Text $chinaFolder
+        Press 'Market favorites root'
+        Assert-WorkbenchMarketFolders $chinaFolder $chinaChild $globalFolder $chinaCard $globalCard
+        Copy-Item -LiteralPath $profile -Destination $chinaPath
+        $chinaFolders = Assert-WorkbenchMarketFolderWrite $globalPath $chinaPath 'cn' $chinaFolder $chinaChild
+        $chinaSaved = Get-WorkbenchMarketFolderStamp
+        Press 'Global realm'
+        Assert-WorkbenchMarketFolders $globalFolder $globalChild $chinaFolder $globalCard $chinaCard
+        Close-WorkbenchMarketFolderPreview
+        $afterSwitch = Assert-WorkbenchMarketFolderStamp $chinaSaved 'Switching back to Global'
+
+        $app = Start-Preview 'equipment-workbench-market-folder-create-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Press 'Global realm'
+        Assert-WorkbenchMarketFolders $globalFolder $globalChild $chinaFolder $globalCard $chinaCard
+        Press 'China realm'
+        Assert-WorkbenchMarketFolders $chinaFolder $chinaChild $globalFolder $chinaCard $globalCard
+        Close-WorkbenchMarketFolderPreview
+        $cold = Assert-WorkbenchMarketFolderStamp $chinaSaved 'Cold browsing in both realms'
+
+        @{ runtime = 'Windows native UI'; entry = 'Equipment workbench / Market favorites';
+            createdFolders = @{ global = $globalFolders; cn = $chinaFolders }; originalFavoriteFolder = 'Trading collection / Market rings';
+            favoriteMembershipsUnchanged = $true; eachRealmAddedOnlyItsOwnFolders = $true;
+            blankNameDisabled = $true; cancelDidNotWrite = $true; coldBrowseMatched = $true; webViewCreated = $false;
+            profile = @{ before = $before; cancelled = $cancelled; afterGlobal = $globalSaved; afterChina = $chinaSaved;
+                afterSwitch = $afterSwitch; cold = $cold } } | ConvertTo-Json -Depth 8 |
+            Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-market-folder-create-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows market workbench folder creation: both hierarchies and original favorite memberships survived cold start; each realm write only added its own folders. Evidence: $tmp"
+        return
+    }
+    if ($EquipmentWorkbenchMarketFolderRenameTest) {
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $beforePath = Join-Path $tmp 'workbench-market-folder-before-rename.json'
+        $savedPath = Join-Path $tmp 'workbench-market-folder-after-rename.json'
+        $oldName = 'Market rings'
+        $newName = 'Global renamed rings'
+        $globalCard = 'Favorite card: Local build ring'
+        $chinaCard = 'Favorite card: China overview ring'
+        $rename = 'Rename favorite folder'
+        $save = 'Save favorite folder name'
+        $field = 'Favorite folder name'
+        function Get-WorkbenchMarketRenameStamp {
+            $file = Get-Item -LiteralPath $profile
+            [ordered]@{ sha256 = (Get-FileHash -LiteralPath $profile).Hash; size = $file.Length;
+                modifiedUtcTicks = $file.LastWriteTimeUtc.Ticks.ToString() }
+        }
+        function Assert-WorkbenchMarketRenameStamp($Expected, $Stage) {
+            $stamp = Get-WorkbenchMarketRenameStamp
+            if ((ConvertTo-Json $stamp -Compress) -cne (ConvertTo-Json $Expected -Compress)) { throw "$Stage rewrote the profile" }
+            $stamp
+        }
+        function Open-WorkbenchRenamedFolder($Name, $AbsentName, $Card, $OtherCard) {
+            Press 'Open favorite folder: Trading collection'
+            Expect-Text "Open favorite folder: $Name"
+            if (Find-Name "Open favorite folder: $AbsentName") { throw "Unexpected folder '$AbsentName' beside '$Name'" }
+            Press "Open favorite folder: $Name"
+            Expect-Text "Trading collection / $Name"
+            Expect-Text $Card
+            if (Find-Name $OtherCard) { throw "Wrong-realm favorite in '$Name': $OtherCard" }
+        }
+        function Close-WorkbenchMarketRenamePreview {
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Renaming a workbench folder created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Market workbench preview did not close cleanly' }
+        }
+
+        Write-Output "Market workbench folder rename smoke evidence: $tmp"
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts equipment-workbench-overview-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the dual-realm equipment fixture' }
+        $app = Start-Preview 'equipment-workbench-market-folder-rename.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Equipment: restored 2; kept 0. Market folders: restored 4; kept 0. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 10; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Copy-Item -LiteralPath $profile -Destination $beforePath
+        $before = Get-WorkbenchMarketRenameStamp
+
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Press 'Global realm'
+        Expect-Text 'Open favorite folder: Trading collection'
+        if (Find-Name $rename) { throw 'The fixed marketplace root offered a rename action' }
+        Open-WorkbenchRenamedFolder $oldName $newName $globalCard $chinaCard
+        Press $globalCard
+        Expect-Text 'View original text'
+        Press $rename
+        if ((Find-Edit $field).GetCurrentPattern($valuePattern).Current.Value -cne $oldName) { throw 'The rename field did not prefill the selected folder name' }
+        Expect-Text $save
+        if ((Find-Name $save).Current.IsEnabled) { throw 'The unchanged folder name could be saved' }
+        Enter-Text $field 'Cancelled name'
+        Press 'Cancel folder rename'
+        Expect-Text $rename
+        Expect-Text "Trading collection / $oldName"
+        $cancelled = Assert-WorkbenchMarketRenameStamp $before 'Cancelling the rename'
+
+        Press $rename
+        Enter-Text $field ('x' * 121)
+        Press $save
+        Expect-Text 'Could not rename the favorite folder.'
+        Expect-Text "Trading collection / $oldName"
+        $rejected = Assert-WorkbenchMarketRenameStamp $before 'Rejecting an overlong name'
+        Enter-Text $field "  $newName  "
+        Press $save
+        Expect-Text "Trading collection / $newName"
+        Expect-Text $globalCard
+        Expect-Text 'View original text'
+        Copy-Item -LiteralPath $profile -Destination $savedPath
+        $saved = Get-WorkbenchMarketRenameStamp
+
+        $expected = Get-Content -LiteralPath $beforePath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $actual = Get-Content -LiteralPath $savedPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $folderId = 'custom-only'
+        $listingId = 'custom-edit-listing'
+        $folder = $expected.marketFolders.global | Where-Object id -ceq $folderId
+        $chinaFolder = $expected.marketFolders.cn | Where-Object id -ceq $folderId
+        if ($folder.name -cne $oldName -or $chinaFolder.name -cne $oldName -or
+            $expected.marketFolderMemberships.global.$listingId -cne $folderId -or
+            $expected.marketFolderMemberships.cn.$listingId -cne $folderId) {
+            throw 'The fixture must have the same folder and listing IDs in both realms'
+        }
+        $folder.name = $newName
+        if ((ConvertTo-Json $actual -Depth 100 -Compress) -cne (ConvertTo-Json $expected -Depth 100 -Compress)) {
+            throw 'The Global rename changed more than the selected folder name'
+        }
+        Press 'Up one folder'
+        Expect-Text "Open favorite folder: $newName"
+        if (Find-Name "Open favorite folder: $oldName") { throw 'The old name remained in the Global folder list' }
+        Press 'China realm'
+        Open-WorkbenchRenamedFolder $oldName $newName $chinaCard $globalCard
+        Close-WorkbenchMarketRenamePreview
+        $afterSwitch = Assert-WorkbenchMarketRenameStamp $saved 'Switching to and browsing China'
+
+        $app = Start-Preview 'equipment-workbench-market-folder-rename-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Press 'Global realm'
+        Open-WorkbenchRenamedFolder $newName $oldName $globalCard $chinaCard
+        Press 'China realm'
+        Open-WorkbenchRenamedFolder $oldName $newName $chinaCard $globalCard
+        Close-WorkbenchMarketRenamePreview
+        $cold = Assert-WorkbenchMarketRenameStamp $saved 'Cold browsing in both realms'
+
+        @{ runtime = 'Windows native UI'; entry = 'Equipment workbench / Market favorites'; renamedRealm = 'global';
+            sharedFolderId = $folderId; sharedListingId = $listingId; originalPath = "Trading collection / $oldName";
+            coldPaths = @{ global = "Trading collection / $newName"; cn = "Trading collection / $oldName" };
+            onlySelectedFolderNameChanged = $true; otherRealmAndMembershipsUnchanged = $true; selectedFavoritePreserved = $true;
+            fixedRootHasNoRename = $true; sameNameDisabled = $true; cancellationAndRejectionDidNotWrite = $true; webViewCreated = $false;
+            profile = @{ before = $before; cancelled = $cancelled; rejected = $rejected; saved = $saved; afterSwitch = $afterSwitch; cold = $cold }
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-market-folder-rename-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows market workbench folder rename: only the Global folder name changed; both same-ID favorites reopened in their own folders after cold start. Evidence: $tmp"
+        return
+    }
+    if ($EquipmentWorkbenchMarketFolderDeleteTest) {
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $beforePath = Join-Path $tmp 'workbench-market-folder-before-delete.json'
+        $savedPath = Join-Path $tmp 'workbench-market-folder-after-delete.json'
+        $delete = 'Delete favorite folder'
+        $confirm = 'Confirm favorite folder deletion'
+        $parent = 'Trading collection'
+        $target = 'Market rings'
+        $child = 'Saved subfolder'
+        $globalCard = 'Favorite card: Local build ring'
+        $chinaCard = 'Favorite card: China overview ring'
+        $deepCard = 'Favorite card: Nested market ring'
+        function Get-WorkbenchMarketDeleteStamp {
+            $file = Get-Item -LiteralPath $profile
+            [ordered]@{ sha256 = (Get-FileHash -LiteralPath $profile).Hash; size = $file.Length;
+                modifiedUtcTicks = $file.LastWriteTimeUtc.Ticks.ToString() }
+        }
+        function Assert-WorkbenchMarketDeleteStamp($Expected, $Stage) {
+            $stamp = Get-WorkbenchMarketDeleteStamp
+            if ((ConvertTo-Json $stamp -Compress) -cne (ConvertTo-Json $Expected -Compress)) { throw "$Stage rewrote the profile" }
+            $stamp
+        }
+        function Open-WorkbenchMarketDeleteTarget($Card) {
+            Press "Open favorite folder: $parent"
+            Press "Open favorite folder: $target"
+            Expect-Text "$parent / $target"
+            Expect-Text "Open favorite folder: $child"
+            Expect-Text $Card
+        }
+        function Assert-WorkbenchMarketDeleteChina {
+            Open-WorkbenchMarketDeleteTarget $chinaCard
+            if ((Find-Name $globalCard) -or (Find-Name $confirm)) { throw 'The other realm showed a Global favorite or pending deletion' }
+        }
+        function Assert-WorkbenchMarketPromotedContents {
+            Expect-Text $parent
+            Expect-Text $globalCard
+            Expect-Text 'Open favorite folder: Other market rings'
+            if ((Find-Name "Open favorite folder: $target") -or (Find-Name $deepCard) -or (Find-Name $chinaCard)) {
+                throw 'The parent still showed the deleted folder, or showed a deep or foreign favorite'
+            }
+            Press "Open favorite folder: $child"
+            Expect-Text "$parent / $child"
+            Press 'Open favorite folder: Deep rings'
+            Expect-Text "$parent / $child / Deep rings"
+            Expect-Text $deepCard
+            if (Find-Name $globalCard) { throw 'The direct favorite did not stay in the parent folder' }
+        }
+        function Close-WorkbenchMarketDeletePreview {
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Deleting a workbench folder created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Market workbench preview did not close cleanly' }
+        }
+
+        Write-Output "Market workbench folder deletion smoke evidence: $tmp"
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts equipment-workbench-market-folder-delete-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the dual-realm market folder deletion fixture' }
+        $app = Start-Preview 'equipment-workbench-market-folder-delete.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 10; kept 0. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 2; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Copy-Item -LiteralPath $profile -Destination $beforePath
+        $before = Get-WorkbenchMarketDeleteStamp
+
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Expect-Text "Open favorite folder: $parent"
+        if (Find-Name $delete) { throw 'The fixed marketplace root offered a delete action' }
+        Open-WorkbenchMarketDeleteTarget $globalCard
+        Press $globalCard
+        Expect-Text 'View original text'
+        Press $delete
+        Expect-Text "Delete favorite folder: $target"
+        Expect-Text 'Direct subfolders and favorites will move up one level.'
+        if (Find-Name 'Confirm equipment deletion') { throw 'Folder deletion prompted to delete the selected favorite' }
+        [void](Assert-WorkbenchMarketDeleteStamp $before 'Opening the deletion confirmation')
+        Press 'Cancel favorite folder deletion'
+        Expect-Text $delete
+        Expect-Text "$parent / $target"
+        Expect-Text $globalCard
+        $cancelled = Assert-WorkbenchMarketDeleteStamp $before 'Cancelling the deletion'
+
+        Press $delete
+        Expect-Text $confirm
+        Press 'China realm'
+        Assert-WorkbenchMarketDeleteChina
+        $switched = Assert-WorkbenchMarketDeleteStamp $before 'Switching realms with a pending deletion'
+        Press 'Global realm'
+        Open-WorkbenchMarketDeleteTarget $globalCard
+        Press $delete
+        Expect-Text "Delete favorite folder: $target"
+        Press $confirm
+        Assert-WorkbenchMarketPromotedContents
+        Copy-Item -LiteralPath $profile -Destination $savedPath
+        $saved = Get-WorkbenchMarketDeleteStamp
+
+        $expected = Get-Content -LiteralPath $beforePath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $actual = Get-Content -LiteralPath $savedPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $targetId = 'custom-only'
+        $listingId = 'custom-edit-listing'
+        $removed = $expected.marketFolders.global | Where-Object id -ceq $targetId
+        $promoted = $expected.marketFolders.global | Where-Object id -ceq 'market-child'
+        $membership = $expected.marketFolderMemberships
+        if ($removed.name -cne $target -or $promoted.parentId -cne $targetId -or $membership.global.$listingId -cne $targetId -or
+            ($expected.marketFolders.cn | Where-Object id -ceq $targetId).name -cne $target -or $membership.cn.$listingId -cne $targetId) {
+            throw 'The fixture is missing the shared folder and memberships or the direct child to promote'
+        }
+        $promoted.parentId = $removed.parentId
+        $promoted.sortOrder = 1
+        $membership.global.$listingId = $removed.parentId
+        $expected.marketFolders.global = @($expected.marketFolders.global | Where-Object id -cne $targetId)
+        if ((ConvertTo-Json $actual -Depth 100 -Compress) -cne (ConvertTo-Json $expected -Depth 100 -Compress)) {
+            throw 'The Global delete changed more than the selected folder and its direct contents'
+        }
+        Press 'China realm'
+        Assert-WorkbenchMarketDeleteChina
+        Close-WorkbenchMarketDeletePreview
+        [void](Assert-WorkbenchMarketDeleteStamp $saved 'Browsing China after deletion')
+
+        $app = Start-Preview 'equipment-workbench-market-folder-delete-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Press "Open favorite folder: $parent"
+        Assert-WorkbenchMarketPromotedContents
+        Press 'China realm'
+        Assert-WorkbenchMarketDeleteChina
+        Close-WorkbenchMarketDeletePreview
+        $cold = Assert-WorkbenchMarketDeleteStamp $saved 'Cold browsing in both realms'
+
+        @{ runtime = 'Windows native UI'; entry = 'Equipment workbench / Market favorites'; deletedRealm = 'global';
+            removedFolder = $removed; promotedFolder = $promoted; sharedListingId = $listingId;
+            coldPaths = @{ globalFavorite = $parent; globalChild = "$parent / $child";
+                globalDeepFavorite = "$parent / $child / Deep rings"; chinaFavorite = "$parent / $target" };
+            directContentsPromoted = $true; deeperMembershipUnchanged = $true; otherRealmUnchanged = $true;
+            cancelDidNotWrite = $true; realmSwitchDiscardedConfirmation = $true; fixedRootHasNoDelete = $true; webViewCreated = $false;
+            profile = @{ before = $before; cancelled = $cancelled; switched = $switched; saved = $saved; cold = $cold }
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-market-folder-delete-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows market workbench folder deletion: only the Global target was removed; direct contents were promoted and both realms reopened correctly. Evidence: $tmp"
+        return
+    }
+    if ($EquipmentWorkbenchMarketFolderMoveTest) {
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $beforePath = Join-Path $tmp 'workbench-market-folder-before-move.json'
+        $savedPath = Join-Path $tmp 'workbench-market-folder-after-move.json'
+        $move = 'Move favorite folder'
+        $confirm = 'Move folder here'
+        $parent = 'Trading collection'
+        $target = 'Market rings'
+        $destination = 'Other market rings'
+        $originalPath = "$parent / $target"
+        $destinationPath = "$parent / $destination"
+        $movedPath = "$destinationPath / $target"
+        $globalCard = 'Favorite card: Local build ring'
+        $chinaCard = 'Favorite card: China overview ring'
+        $deepCard = 'Favorite card: Nested market ring'
+        function Get-WorkbenchMarketFolderMoveStamp {
+            $file = Get-Item -LiteralPath $profile
+            [ordered]@{ sha256 = (Get-FileHash -LiteralPath $profile).Hash; size = $file.Length;
+                modifiedUtcTicks = $file.LastWriteTimeUtc.Ticks.ToString() }
+        }
+        function Assert-WorkbenchMarketFolderMoveStamp($Expected, $Stage) {
+            $stamp = Get-WorkbenchMarketFolderMoveStamp
+            if ((ConvertTo-Json $stamp -Compress) -cne (ConvertTo-Json $Expected -Compress)) { throw "$Stage rewrote the profile" }
+            $stamp
+        }
+        function Open-WorkbenchMarketMoveSource($Card) {
+            Press "Open favorite folder: $parent"
+            Press "Open favorite folder: $target"
+            Expect-Text $originalPath
+            Expect-Text 'Open favorite folder: Saved subfolder'
+            Expect-Text $Card
+        }
+        function Assert-WorkbenchMarketFolderMoveChina {
+            Open-WorkbenchMarketMoveSource $chinaCard
+            if ((Find-Name $globalCard) -or (Find-Name $confirm)) { throw 'China showed a Global favorite or a pending move' }
+        }
+        function Assert-WorkbenchMarketMoveDisabled($Location) {
+            Expect-Text $Location
+            Expect-Text $confirm
+            if ((Find-Name $confirm).Current.IsEnabled) { throw "Invalid move destination was enabled: $Location" }
+        }
+        function Select-WorkbenchMarketMoveDestination {
+            Press $move
+            Press "Open favorite folder: $destination"
+            Expect-Text $destinationPath
+            [void](Wait-For 'valid folder move destination' { (Find-Name $confirm).Current.IsEnabled })
+        }
+        function Assert-WorkbenchMarketMovedTree {
+            Expect-Text $movedPath
+            Expect-Text $globalCard
+            if ((Find-Name $deepCard) -or (Find-Name $chinaCard)) { throw 'The moved folder showed a nested or foreign favorite' }
+            Press 'Open favorite folder: Saved subfolder'
+            Press 'Open favorite folder: Deep rings'
+            Expect-Text "$movedPath / Saved subfolder / Deep rings"
+            Expect-Text $deepCard
+            if (Find-Name $globalCard) { throw 'The direct favorite left the moved folder' }
+        }
+        function Close-WorkbenchMarketFolderMovePreview {
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Moving a workbench folder created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Market workbench preview did not close cleanly' }
+        }
+
+        Write-Output "Market workbench folder move smoke evidence: $tmp"
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts equipment-workbench-market-folder-move-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the dual-realm market subtree fixture' }
+        $app = Start-Preview 'equipment-workbench-market-folder-move.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 10; kept 0. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 2; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Copy-Item -LiteralPath $profile -Destination $beforePath
+        $before = Get-WorkbenchMarketFolderMoveStamp
+
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Expect-Text "Open favorite folder: $parent"
+        if (Find-Name $move) { throw 'The fixed marketplace root offered a move action' }
+        Open-WorkbenchMarketMoveSource $globalCard
+        Press $globalCard
+        Expect-Text 'View original text'
+        Press $move
+        Expect-Text 'Choose a destination in this realm.'
+        if (Find-Name 'Move here') { throw 'The folder move prompted to move the selected favorite' }
+        Assert-WorkbenchMarketMoveDisabled $parent
+        Press "Open favorite folder: $target"
+        Assert-WorkbenchMarketMoveDisabled $originalPath
+        Press 'Open favorite folder: Saved subfolder'
+        Assert-WorkbenchMarketMoveDisabled "$originalPath / Saved subfolder"
+        Press 'Cancel favorite folder move'
+        Expect-Text $originalPath
+        Expect-Text $globalCard
+        Expect-Text 'View original text'
+        $cancelled = Assert-WorkbenchMarketFolderMoveStamp $before 'Browsing invalid destinations and cancelling'
+
+        Select-WorkbenchMarketMoveDestination
+        [void](Assert-WorkbenchMarketFolderMoveStamp $before 'Choosing a destination before confirmation')
+        Press 'China realm'
+        Assert-WorkbenchMarketFolderMoveChina
+        $switched = Assert-WorkbenchMarketFolderMoveStamp $before 'Switching realms with a pending move'
+        Press 'Global realm'
+        Open-WorkbenchMarketMoveSource $globalCard
+        Select-WorkbenchMarketMoveDestination
+        Press $confirm
+        Assert-WorkbenchMarketMovedTree
+        Copy-Item -LiteralPath $profile -Destination $savedPath
+        $saved = Get-WorkbenchMarketFolderMoveStamp
+
+        $expected = Get-Content -LiteralPath $beforePath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $actual = Get-Content -LiteralPath $savedPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $targetId = 'custom-only'
+        $listingId = 'custom-edit-listing'
+        $moving = $expected.marketFolders.global | Where-Object id -ceq $targetId
+        $chinaFolder = $expected.marketFolders.cn | Where-Object id -ceq $targetId
+        $newParent = $expected.marketFolders.global | Where-Object id -ceq 'market-sibling'
+        $originalParentId = $moving.parentId
+        $membership = $expected.marketFolderMemberships
+        if ($moving.name -cne $target -or $chinaFolder.name -cne $target -or $newParent.name -cne $destination -or
+            $originalParentId -cne 'shared-root' -or $chinaFolder.parentId -cne $originalParentId -or
+            $membership.global.$listingId -cne $targetId -or $membership.cn.$listingId -cne $targetId -or
+            $membership.global.'deep-market-listing' -cne 'market-deep') {
+            throw 'The fixture lacks the same-ID folders and favorites, or the nested favorite to move with the subtree'
+        }
+        $moving.parentId = $newParent.id
+        if ((ConvertTo-Json $actual -Depth 100 -Compress) -cne (ConvertTo-Json $expected -Depth 100 -Compress)) {
+            throw 'The Global move changed more than the selected folder parent'
+        }
+        Press 'China realm'
+        Assert-WorkbenchMarketFolderMoveChina
+        Close-WorkbenchMarketFolderMovePreview
+        [void](Assert-WorkbenchMarketFolderMoveStamp $saved 'Browsing China after the move')
+
+        $app = Start-Preview 'equipment-workbench-market-folder-move-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Press "Open favorite folder: $parent"
+        Expect-Text "Open favorite folder: $destination"
+        if (Find-Name "Open favorite folder: $target") { throw 'The moved folder returned to the original parent after restart' }
+        Press "Open favorite folder: $destination"
+        Press "Open favorite folder: $target"
+        Assert-WorkbenchMarketMovedTree
+        Press 'China realm'
+        Assert-WorkbenchMarketFolderMoveChina
+        Close-WorkbenchMarketFolderMovePreview
+        $cold = Assert-WorkbenchMarketFolderMoveStamp $saved 'Cold browsing in both realms'
+
+        @{ runtime = 'Windows native UI'; entry = 'Equipment workbench / Market favorites'; movedRealm = 'global';
+            originalPath = $originalPath; originalParentId = $originalParentId; movedFolder = $moving; sharedListingId = $listingId;
+            coldPaths = @{ globalFavorite = $movedPath; globalDeepFavorite = "$movedPath / Saved subfolder / Deep rings"; chinaFavorite = $originalPath };
+            onlySelectedParentChanged = $true; subfoldersAndFavoriteMembershipsUnchanged = $true; otherRealmUnchanged = $true;
+            unsafeDestinationsDisabled = @('current parent', 'self', 'descendant'); fixedRootHasNoMove = $true;
+            cancelDidNotWrite = $true; realmSwitchDiscardedMove = $true; webViewCreated = $false;
+            profile = @{ before = $before; cancelled = $cancelled; switched = $switched; saved = $saved; cold = $cold }
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-market-folder-move-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows market workbench folder move: only the Global folder parent changed; subtree, favorite memberships and China data survived cold start. Evidence: $tmp"
+        return
+    }
+    if ($EquipmentWorkbenchMarketFolderOrderTest) {
+        $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $beforePath = Join-Path $tmp 'workbench-market-folder-order-before.json'
+        $nestedPath = Join-Path $tmp 'workbench-market-folder-order-after-nested.json'
+        $rootPath = Join-Path $tmp 'workbench-market-folder-order-after-root.json'
+        $reorder = 'Reorder folders' + [char]0x2026
+        $save = 'Save folder order'
+        $parent = 'Trading collection'
+        $spare = 'Spare market collection'
+        $rings = 'Market rings'
+        $sibling = 'Other market rings'
+        $openParent = "Open favorite folder: $parent"
+        $openSpare = "Open favorite folder: $spare"
+        $openRings = "Open favorite folder: $rings"
+        $openSibling = "Open favorite folder: $sibling"
+        function Get-WorkbenchMarketOrderStamp {
+            $file = Get-Item -LiteralPath $profile
+            [ordered]@{ sha256 = (Get-FileHash -LiteralPath $profile).Hash; size = $file.Length;
+                modifiedUtcTicks = $file.LastWriteTimeUtc.Ticks.ToString() }
+        }
+        function Assert-WorkbenchMarketOrderStamp($Expected, $Stage) {
+            $stamp = Get-WorkbenchMarketOrderStamp
+            if ((ConvertTo-Json $stamp -Compress) -cne (ConvertTo-Json $Expected -Compress)) { throw "$Stage rewrote the profile" }
+            $stamp
+        }
+        function Assert-WorkbenchMarketFolderAbove($First, $Second) {
+            [void](Wait-For "'$First' above '$Second'" {
+                $upper = Find-Name $First
+                $lower = Find-Name $Second
+                if ($upper -and $lower -and !$upper.Current.IsOffscreen -and !$lower.Current.IsOffscreen -and
+                    $upper.Current.BoundingRectangle.Top -lt $lower.Current.BoundingRectangle.Top) { $true }
+            })
+        }
+        function Assert-WorkbenchMarketFolderOrderWrite($BeforeFile, $AfterFile, $ParentId, $FirstId, $SecondId) {
+            $expected = Get-Content -LiteralPath $BeforeFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $actual = Get-Content -LiteralPath $AfterFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $first = $expected.marketFolders.global | Where-Object id -ceq $FirstId
+            $second = $expected.marketFolders.global | Where-Object id -ceq $SecondId
+            if (!$first -or !$second -or $first.parentId -cne $ParentId -or $second.parentId -cne $ParentId -or
+                $first.sortOrder -ne 1 -or $second.sortOrder -ne 0) { throw 'The fixture must contain both siblings in their original order' }
+            $first.sortOrder = 0
+            $second.sortOrder = 1
+            if ((ConvertTo-Json $actual -Depth 100 -Compress) -cne (ConvertTo-Json $expected -Depth 100 -Compress)) {
+                throw 'The saved order changed more than the selected Global siblings'' sortOrder values'
+            }
+            @{ parentId = $ParentId; folders = @($first, $second) }
+        }
+        function Assert-WorkbenchMarketFolderOrderChina {
+            Assert-WorkbenchMarketFolderAbove $openParent $openSpare
+            Press $openParent
+            Assert-WorkbenchMarketFolderAbove $openRings $openSibling
+            Press $openRings
+            Expect-Text "$parent / $rings"
+            Expect-Text 'Favorite card: China overview ring'
+            if ((Find-Name $save) -or (Find-Name 'Favorite card: Local build ring')) { throw 'China showed the Global order draft or favorite' }
+        }
+        function Assert-WorkbenchMarketFolderOrderGlobal {
+            Assert-WorkbenchMarketFolderAbove $openSpare $openParent
+            Press $openParent
+            Assert-WorkbenchMarketFolderAbove $openSibling $openRings
+            Press $openRings
+            Expect-Text "$parent / $rings"
+            Expect-Text 'Favorite card: Local build ring'
+            if (Find-Name 'Favorite card: China overview ring') { throw 'Global showed the China favorite' }
+            Press 'Open favorite folder: Saved subfolder'
+            Press 'Open favorite folder: Deep rings'
+            Expect-Text "$parent / $rings / Saved subfolder / Deep rings"
+            Expect-Text 'Favorite card: Nested market ring'
+        }
+        function Close-WorkbenchMarketFolderOrderPreview {
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Reordering market workbench folders created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Market workbench preview did not close cleanly' }
+        }
+
+        Write-Output "Market workbench folder order smoke evidence: $tmp"
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts equipment-workbench-market-folder-order-fixtures $tmp
+        if ($LASTEXITCODE) { throw 'Could not create the dual-realm market folder order fixture' }
+        $app = Start-Preview 'equipment-workbench-market-folder-order.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Press ('Restore backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'build-equipment-local.spoe-backup')
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing. Equipment: restored 3; kept 0. Market folders: restored 12; kept 0. Build equipment: restored 1; kept 0. Build folders: restored 2; kept 0; skipped 0. Custom equipment: restored 2; kept 0. Custom folders: restored 2; kept 0; skipped 0.'
+        Copy-Item -LiteralPath $profile -Destination $beforePath
+        $before = Get-WorkbenchMarketOrderStamp
+
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Assert-WorkbenchMarketFolderAbove $openParent $openSpare
+        Press $openParent
+        Assert-WorkbenchMarketFolderAbove $openRings $openSibling
+        Press $openRings
+        Expect-Text 'Favorite card: Local build ring'
+        if (Find-Name $reorder) { throw 'A folder with only one child offered reordering' }
+        Press 'Up one folder'
+        Press $reorder
+        Expect-Text 'Reorder folders in this directory'
+        Assert-WorkbenchMarketFolderAbove "Move up: $rings" "Move up: $sibling"
+        if ((Find-Name $save).Current.IsEnabled -or (Find-Name "Move up: $rings").Current.IsEnabled -or
+            (Find-Name "Move down: $sibling").Current.IsEnabled -or (Find-Name 'Move up: Saved subfolder') -or
+            (Find-Name "Move up: $spare")) { throw 'The order draft offered an unchanged save, an out-of-bounds move or a non-sibling' }
+        Press "Move up: $sibling"
+        Assert-WorkbenchMarketFolderAbove "Move up: $sibling" "Move up: $rings"
+        $draft = Assert-WorkbenchMarketOrderStamp $before 'Editing the order draft'
+        Press 'Cancel folder order'
+        Assert-WorkbenchMarketFolderAbove $openRings $openSibling
+        $cancelled = Assert-WorkbenchMarketOrderStamp $before 'Cancelling the order draft'
+
+        Press $reorder
+        Press "Move up: $sibling"
+        Assert-WorkbenchMarketFolderAbove "Move up: $sibling" "Move up: $rings"
+        Press 'China realm'
+        Assert-WorkbenchMarketFolderOrderChina
+        $switched = Assert-WorkbenchMarketOrderStamp $before 'Switching realms with an unsaved order'
+        Press 'Global realm'
+        Press $openParent
+        Press $reorder
+        Press "Move up: $sibling"
+        Press $save
+        Expect-Text $parent
+        Assert-WorkbenchMarketFolderAbove $openSibling $openRings
+        Copy-Item -LiteralPath $profile -Destination $nestedPath
+        $nestedOrder = Assert-WorkbenchMarketFolderOrderWrite $beforePath $nestedPath 'shared-root' 'market-sibling' 'custom-only'
+        $nestedSaved = Get-WorkbenchMarketOrderStamp
+
+        Press 'Market favorites root'
+        Assert-WorkbenchMarketFolderAbove $openParent $openSpare
+        Press $reorder
+        Press "Move down: $parent"
+        Press $save
+        Assert-WorkbenchMarketFolderOrderGlobal
+        Copy-Item -LiteralPath $profile -Destination $rootPath
+        $rootOrder = Assert-WorkbenchMarketFolderOrderWrite $nestedPath $rootPath $null 'market-spare-root' 'shared-root'
+        $saved = Get-WorkbenchMarketOrderStamp
+        Press 'China realm'
+        Assert-WorkbenchMarketFolderOrderChina
+        Close-WorkbenchMarketFolderOrderPreview
+        $afterSwitch = Assert-WorkbenchMarketOrderStamp $saved 'Browsing China after both orders were saved'
+
+        $app = Start-Preview 'equipment-workbench-market-folder-order-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'Equipment workbench'
+        Press 'Market favorites'
+        Assert-WorkbenchMarketFolderOrderGlobal
+        Press 'China realm'
+        Assert-WorkbenchMarketFolderOrderChina
+        Close-WorkbenchMarketFolderOrderPreview
+        $cold = Assert-WorkbenchMarketOrderStamp $saved 'Cold browsing both folder trees'
+
+        @{ runtime = 'Windows native UI'; entry = 'Equipment workbench / Market favorites'; orderedRealm = 'global';
+            globalOrders = @{ root = $rootOrder; nested = $nestedOrder }; chinaOrdersUnchanged = $true;
+            favoriteMembershipsUnchanged = $true; onlySelectedSortOrdersChanged = $true; coldOrderVerified = $true;
+            draftAndCancelDidNotWrite = $true; realmSwitchDiscardedDraft = $true; webViewCreated = $false;
+            profile = @{ before = $before; draft = $draft; cancelled = $cancelled; discardedOnSwitch = $switched;
+                nestedSaved = $nestedSaved; saved = $saved; afterSwitch = $afterSwitch; cold = $cold }
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tmp 'equipment-workbench-market-folder-order-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows market workbench folder order: only the selected Global siblings' sortOrder values changed; both orders, memberships and China data verified cold. Evidence: $tmp"
+        return
+    }
     if ($EquipmentWorkbenchGridTest) {
         function Measure-EquipmentGrid($Labels) {
             $rects = Wait-For "fixed equipment cells for $($Labels[0])" {
@@ -8068,6 +9401,87 @@ console.log(Buffer.byteLength(xml))
         Write-Output "PASS Windows update window: $UpdateTest (running version $version)"
         return
     }
+    if ($LegacyBuildBackup -or $ElectronLegacyBuildReference) {
+        if (!$LegacyBuildBackup -or !$ElectronLegacyBuildReference) {
+            throw 'Specify both the Electron .spoe-backup and the reference .spoe exported after opening the restored build'
+        }
+        function Close-LegacyPreview {
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(15000)) { throw 'Legacy backup preview did not close' }
+            if ($app.ExitCode -ne 0) { throw "Legacy backup preview exited with code '$($app.ExitCode)'" }
+        }
+        function Restore-LegacyBackup($Path) {
+            Press ('Restore backup' + [char]0x2026)
+            Dialog-Path $Path
+        }
+        function Backup-FileFingerprint($Path) {
+            if (Test-Path -LiteralPath $Path) {
+                $file = Get-Item -LiteralPath $Path
+                [ordered]@{ sha256 = (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
+                    bytes = $file.Length; lastWriteUtcTicks = [string]$file.LastWriteTimeUtc.Ticks } | ConvertTo-Json -Compress
+            }
+        }
+        $inputBackup = (Resolve-Path -LiteralPath $LegacyBuildBackup).Path
+        $reference = (Resolve-Path -LiteralPath $ElectronLegacyBuildReference).Path
+        $libraryFile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+        $inputBefore = Backup-FileFingerprint $inputBackup
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts prepare-legacy-build-backup $tmp $inputBackup $reference
+        if ($LASTEXITCODE) { throw 'Could not verify the Electron backup fixture' }
+        $fixture = Get-Content -LiteralPath (Join-Path $tmp 'legacy-build-backup-fixture.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+
+        $app = Start-Preview 'legacy-build-backup-restore.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Press 'English'
+        Expect-Text 'Build workspace'
+        $initial = Backup-FileFingerprint $libraryFile
+        Restore-LegacyBackup $inputBackup
+        Press 'Cancel backup restore'
+        if ((Backup-FileFingerprint $libraryFile) -cne $initial -or (Find-Name $fixture.name)) {
+            throw 'Canceling the legacy restore changed the library'
+        }
+        Restore-LegacyBackup $inputBackup
+        Expect-Text 'Confirm backup restore'
+        if ((Backup-FileFingerprint $libraryFile) -cne $initial) { throw 'The draft changed the library before confirmation' }
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 1 builds; kept 0 existing.'
+        Expect-Text $fixture.name
+        Copy-Item -LiteralPath $libraryFile -Destination (Join-Path $tmp 'legacy-build-restored-library.json')
+        Write-Output "PASS legacy backup confirmed and restored: $($fixture.name)"
+        Close-LegacyPreview
+
+        $app = Start-Preview 'legacy-build-backup-cold.log'
+        $null = $app.Handle
+        $window = Find-Window $app
+        Expect-Text $fixture.name
+        Press $fixture.name
+        Expect-Text 'Saved'
+        Export-SpoeFile (Join-Path $tmp 'legacy-build-cold.spoe')
+        Press ('Export backup' + [char]0x2026)
+        Dialog-Path (Join-Path $tmp 'legacy-build-cold.spoe-backup')
+        Expect-Text 'Backup saved.'
+        $beforeRetry = Backup-FileFingerprint $libraryFile
+        Restore-LegacyBackup $inputBackup
+        Press 'Confirm backup restore'
+        Expect-Text 'Restored 0 builds; kept 1 existing.'
+        if ((Backup-FileFingerprint $libraryFile) -cne $beforeRetry) { throw 'Restoring the same legacy ID rewrote the library' }
+        Restore-LegacyBackup (Join-Path $tmp 'invalid-legacy-build-mixed.spoe-backup')
+        Expect-Text 'Backup rejected. Existing data was not changed.'
+        if ((Backup-FileFingerprint $libraryFile) -cne $beforeRetry -or (Find-Name 'Confirm backup restore') -or
+            (Find-Name 'Valid build in rejected backup')) { throw 'A mixed backup with an unavailable tree was partially restored' }
+        if ((Backup-FileFingerprint $inputBackup) -cne $inputBefore) { throw 'Restore altered the Electron file' }
+        if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Backup restore created a WebView' }
+        Close-LegacyPreview
+        [ordered]@{ canceledUnchanged = $true; beforeConfirmationUnchanged = $true; repeatedUnchanged = $true
+            rejectedBeforeConfirmationUnchanged = $true; inputUnchanged = $true; noWebView = $true
+            coldProfile = ($beforeRetry | ConvertFrom-Json) } | ConvertTo-Json -Depth 4 |
+            Set-Content -LiteralPath (Join-Path $tmp 'legacy-build-window-checks.json') -Encoding UTF8
+
+        & node --import tsx native/nsh-preview/smoke-fixtures.ts verify-legacy-build-backup $tmp $inputBackup $reference
+        if ($LASTEXITCODE) { throw 'Legacy backup XML verification failed' }
+        Write-Output "PASS Windows legacy backup restore and cold readback. Evidence: $tmp"
+        return
+    }
     if ($BackupTest) {
         function Close-BackupPreview {
             [void]$app.CloseMainWindow()
@@ -8768,8 +10182,8 @@ console.log(Buffer.byteLength(xml))
         return
     }
     $storyRewardFixture = $StoryGuideRewardsTest -or $StoryGuideSeasonRewardTest
-    $storyRouteFixture = $StoryGuideRouteOrderTest -or $StoryGuideRouteAddTest -or $StoryGuideRouteRemoveTest -or $StoryGuideSideSuccessorTest -or $StoryGuideDescriptionTest -or $StoryGuideTitleTest -or $StoryGuideHintTest -or $storyRewardFixture -or $StoryGuideBadgeTextTest -or $StoryGuideRealmNamesTest -or $StoryGuideAreaIdTest -or $StoryGuideNodeMapTest -or $StoryGuideMapRenameTest -or $StoryGuideMapImageTest -or $StoryGuideMapAddTest -or $StoryGuideMapDeleteTest -or $StoryGuideChapterRenameTest -or $StoryGuideChapterAddTest -or $StoryGuideChapterDeleteTest -or $StoryGuideNodeCoverTest -or $StoryGuideStepImageTest -or $StoryGuideStepTitleTest -or $StoryGuideStepBodyTest -or $StoryGuideStepAddTest -or $StoryGuideStepDeleteTest -or $StoryGuideImageReplaceTest -or $StoryGuideImageAddTest -or $StoryGuideImageDeleteTest -or $StoryGuideImageCaptionTest -or $StoryGuideSideNodeCreateTest -or $StoryGuideSideNodeDeleteTest -or $StoryGuideSideNodeCopyTest -or $StoryGuideMainNodeDeleteTest
-    if ($StoryGuideFollowTest -or $StoryGuideBuiltinTest -or $StoryGuideMapSelectionTest -or $StoryGuideMapNavigationTest -or $StoryGuideCoordinateEditTest -or $StoryGuideExportTest -or $storyRouteFixture) {
+    $storyRouteFixture = $StoryGuideRouteOrderTest -or $StoryGuideRouteAddTest -or $StoryGuideRouteRemoveTest -or $StoryGuideSideSuccessorTest -or $StoryGuideDescriptionTest -or $StoryGuideTitleTest -or $StoryGuideHintTest -or $storyRewardFixture -or $StoryGuideBadgeTextTest -or $StoryGuideRealmNamesTest -or $StoryGuideAreaIdTest -or $StoryGuideNodeMapTest -or $StoryGuideMapRenameTest -or $StoryGuideMapImageTest -or $StoryGuideMapAddTest -or $StoryGuideMapDeleteTest -or $StoryGuideChapterRenameTest -or $StoryGuideChapterIdTest -or $StoryGuideChapterAddTest -or $StoryGuideChapterDeleteTest -or $StoryGuideNodeCoverTest -or $StoryGuideStepImageTest -or $StoryGuideStepTitleTest -or $StoryGuideStepBodyTest -or $StoryGuideStepAddTest -or $StoryGuideStepDeleteTest -or $StoryGuideImageReplaceTest -or $StoryGuideImageAddTest -or $StoryGuideImageDeleteTest -or $StoryGuideImageCaptionTest -or $StoryGuideSideNodeCreateTest -or $StoryGuideSideNodeDeleteTest -or $StoryGuideSideNodeCopyTest -or $StoryGuideMainNodeDeleteTest
+    if ($StoryGuideFollowTest -or $StoryGuideAreaSearchTest -or $StoryGuideBuiltinTest -or $StoryGuideMapSelectionTest -or $StoryGuideMapNavigationTest -or $StoryGuideCoordinateEditTest -or $StoryGuideExportTest -or $storyRouteFixture) {
         Add-Type -AssemblyName System.Drawing
         $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
         $encoding = [Text.UTF8Encoding]::new($false)
@@ -8884,11 +10298,12 @@ console.log(Buffer.byteLength(xml))
             if ($StoryGuideImageCaptionTest) { $nodes[1].images[2].Remove('caption') }
         }
         $valleyMaps = @((Story-MapFixture 'valley' 'Valley map' 400 200))
-        if ($StoryGuideNodeMapTest -or $StoryGuideMapRenameTest -or $StoryGuideMapImageTest -or $StoryGuideMapAddTest -or $StoryGuideChapterAddTest -or $StoryGuideSideNodeCreateTest) {
+        if ($StoryGuideNodeMapTest -or $StoryGuideMapRenameTest -or $StoryGuideMapImageTest -or $StoryGuideMapAddTest -or $StoryGuideChapterAddTest -or $StoryGuideChapterIdTest -or $StoryGuideSideNodeCreateTest) {
             $fallsId = if ($StoryGuideMapAddTest) { 'map_1' } else { 'falls' }
             $valleyMaps += Story-MapFixture $fallsId 'Falls map' 180 320
             $nodes[2].mapId = $fallsId
         }
+        if ($StoryGuideChapterIdTest) { $nodes[2].areaId = 'G1_2' }
         if ($StoryGuideMapDeleteTest) {
             $valleyMaps += Story-MapFixture 'spare' 'Spare Cavern' 224 144
             $valleyMaps += Story-MapFixture 'falls' 'Falls map' 180 320
@@ -8924,8 +10339,9 @@ console.log(Buffer.byteLength(xml))
             $hillNodes += @{ id = 'hillpath'; mapId = 'hill'; title = 'Hill Path'; x = 65; y = 60; next = 'gate'; description = 'Hill side node' }
         }
         $hillChapterId = if ($StoryGuideChapterAddTest) { 'chapter_1' } else { 'hill' }
+        if ($StoryGuideChapterIdTest) { $hillChapterId = 'hill_2-pass' }
         $chapters = @(
-            @{ id = 'valley'; title = 'Valley chapter'; flowOrder = $main; nodes = $nodes;
+            [ordered]@{ id = 'valley'; title = 'Valley chapter'; flowOrder = $main; nodes = $nodes;
                 maps = $valleyMaps },
             @{ id = $hillChapterId; title = 'Hill chapter'; flowOrder = @('gate');
                 nodes = $hillNodes;
@@ -8976,6 +10392,7 @@ console.log(Buffer.byteLength(xml))
             elseif ($StoryGuideChapterDeleteTest) { 'story-chapter-delete.log' }
             elseif ($StoryGuideChapterAddTest) { 'story-chapter-add.log' }
             elseif ($StoryGuideChapterRenameTest) { 'story-chapter-rename.log' }
+            elseif ($StoryGuideChapterIdTest) { 'story-chapter-id.log' }
             elseif ($StoryGuideMapDeleteTest) { 'story-map-delete.log' }
             elseif ($StoryGuideMapAddTest) { 'story-map-add.log' }
             elseif ($StoryGuideMapImageTest) { 'story-map-image.log' }
@@ -10480,6 +11897,114 @@ console.log(Buffer.byteLength(xml))
                 onlyTitleTokenChanged = $true; file = @{ before = $before; cancelled = $cancelled; saved = $savedStamp; cold = $cold } } |
                 ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $tmp 'story-guide-chapter-rename-verification.json') -Encoding UTF8
             Write-Output "PASS Windows native story chapter rename: cancel preserved file, save changed exactly one chapter title, and cold title restored. Evidence: $tmp"
+            return
+        }
+        if ($StoryGuideChapterIdTest) {
+            $edit = 'Edit chapter ID' + [char]0x2026
+            $field = 'Chapter ID'
+            $save = 'Save chapter ID'
+            $cancel = 'Cancel chapter ID edit'
+            $oldId = 'valley'
+            $newId = 'HILL_2-pass'
+            $separator = ' ' + [char]0x00B7 + ' '
+            $times = ' ' + [char]0x00D7 + ' '
+            $fallsLabel = 'Falls map' + $separator + '180' + $times + '320'
+            $hillLabel = 'Hill map' + $separator + '160' + $times + '160'
+            $routeNames = $mainNames + @('High Overlook', 'Old Path')
+            function Expect-ValleyRiver {
+                Expect-Text 'Viewing chapter: Valley chapter'
+                Expect-Text $fallsLabel
+                Expect-Text 'River notes'
+                [void](Wait-For 'selected River Crossing marker' {
+                    $marker = Find-Name 'Map node 3: River Crossing'
+                    $selected = $null
+                    $marker -and $marker.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selected) -and $selected.Current.IsSelected
+                })
+                Expect-RouteRowOrder $routeNames
+            }
+            function Assert-CurrentChapterId($Expected) {
+                Press $edit
+                if ((Find-Edit $field).GetCurrentPattern($valuePattern).Current.Value -cne $Expected -or (Find-Name $save).Current.IsEnabled) {
+                    throw "Expected a clean draft for chapter ID '$Expected'"
+                }
+                Press $cancel
+            }
+
+            Press 'River Crossing'
+            Expect-ValleyRiver
+            Press $edit
+            if ((Find-Edit $field).GetCurrentPattern($valuePattern).Current.Value -cne $oldId -or (Find-Name $save).Current.IsEnabled) {
+                throw 'The chapter ID edit did not start with its current ID and save disabled'
+            }
+            $invalid = 'Use only letters, digits, underscores, and hyphens for the chapter ID.'
+            $rejected = foreach ($case in @(
+                @{ value = '  '; message = $invalid },
+                @{ value = 'valley.route'; message = $invalid },
+                @{ value = " $hillChapterId "; message = 'This chapter ID is already in use.' }
+            )) {
+                Enter-Text $field $case.value
+                Expect-Text $case.message
+                [void](Wait-For 'blocked chapter ID save' { !(Find-Name $save).Current.IsEnabled })
+                $case
+            }
+            Enter-Text $field 'discarded-id'
+            [void](Wait-For 'changed chapter ID can be saved' { (Find-Name $save).Current.IsEnabled })
+            Press $cancel
+            Expect-ValleyRiver
+            $cancelled = Story-Stamp $guideFile
+            if ($cancelled.sha256 -ne $before.sha256 -or $cancelled.lastWriteUtcTicks -ne $before.lastWriteUtcTicks) {
+                throw 'An invalid or cancelled chapter ID edit changed the user library'
+            }
+
+            Press $edit
+            Enter-Text $field " $newId "
+            Press $save
+            Expect-Text 'Chapter ID saved.'
+            Expect-ValleyRiver
+            $expected = $initial.Replace('"id":"valley","title":"Valley chapter"', ('"id":"' + $newId + '","title":"Valley chapter"'))
+            if ($expected -ceq $initial -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($guideFile)) -cne [Convert]::ToBase64String($encoding.GetBytes($expected))) {
+                throw 'Saving the new ID did not change only the selected chapter ID token'
+            }
+            $saved = [IO.File]::ReadAllText($guideFile) | ConvertFrom-Json
+            $savedStamp = Story-Stamp $guideFile
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Chapter ID editing created a WebView' }
+            Close-StoryPreview
+
+            $app = Start-Preview 'story-chapter-id-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            [void][PreviewSmokeWin32]::ShowWindowAsync($window.Current.NativeWindowHandle, 3)
+            Press 'Story guide'
+            Expect-Text $mapLabel
+            Expect-Text 'Trail notes'
+            Assert-CurrentChapterId $newId
+            Press 'Hill chapter'
+            Expect-Text $hillLabel
+            Expect-Text 'Other chapter'
+            Assert-CurrentChapterId $hillChapterId
+
+            $clientLog = Join-Path $tmp 'Client.txt'
+            [IO.File]::WriteAllText($clientLog, '', $encoding)
+            Press ('Choose Client.txt' + [char]0x2026)
+            Dialog-Path $clientLog
+            [void](Wait-For 'chapter ID fixture Client.txt selected' { Test-Path -LiteralPath (Join-Path $profile 'map-timer.json') })
+            [IO.File]::AppendAllText($clientLog, ('2025/04/26 19:47:52 Generating level 43 area "G1_2" with seed 23' + "`r`n"), $encoding)
+            Expect-Text ('Current game area: Valley chapter' + $separator + 'River Crossing')
+            Expect-ValleyRiver
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Cold chapter browsing or log follow created a WebView' }
+            Close-StoryPreview
+            $cold = Story-Stamp $guideFile
+            if ($cold.sha256 -ne $savedStamp.sha256 -or $cold.lastWriteUtcTicks -ne $savedStamp.lastWriteUtcTicks) {
+                throw 'Cold reading and log follow rewrote the story library'
+            }
+
+            @{ runtime = 'Windows native UI'; rejected = @($rejected); originalId = $oldId; savedId = $saved.chapters[0].id;
+                otherChapterId = $saved.chapters[1].id; maps = @($saved.chapters[0].maps.id); mainRoute = $saved.chapters[0].flowOrder;
+                routeRows = $routeNames; selectedNodeAfterSave = 'river'; selectedMapAfterSave = 'falls'; coldIdsMatched = $true;
+                followedAreaId = 'G1_2'; onlyChapterIdTokenChanged = $true; webViewCreated = $false;
+                file = @{ before = $before; cancelled = $cancelled; saved = $savedStamp; cold = $cold } } |
+                ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $tmp 'story-guide-chapter-id-verification.json') -Encoding UTF8
+            Write-Output "PASS Windows native story chapter ID: rejected invalid and duplicate IDs, changed one ID token, retained maps and route, and followed the renamed chapter after cold reopen. Evidence: $tmp"
             return
         }
         if ($StoryGuideMapRenameTest) {
@@ -12340,6 +13865,194 @@ console.log(JSON.stringify(summary));
         Write-Output "PASS Windows native built-in story guide: empty profile opens chapter, route and decoded map; imported guide wins immediately and cold. Evidence: $tmp"
         return
     }
+    if ($StoryGuideAreaSearchTest) {
+        $globalBridge = ConvertFrom-Json '"\u6c89\u6a4b\u5340"'
+        $chinaBridge = ConvertFrom-Json '"\u6c89\u6865\u533a"'
+        $route = @('trailhead', 'watch-gate') + @(3..23 | ForEach-Object { "stop-$_" }) + 'river-bridge'
+        $nodes = for ($i = 0; $i -lt $route.Count; $i++) {
+            $next = if ($i + 1 -lt $route.Count) { $route[$i + 1] } else { $null }
+            @{ id = $route[$i]; mapId = 'trail'; title = "Survey stop $($i + 1)"; description = "Stop $($i + 1) notes";
+                x = 10 + ($i % 7) * 12; y = 20 + [Math]::Floor($i / 7) * 14; next = $next }
+        }
+        $nodes[0].title = 'Trailhead'
+        $nodes[0].description = 'Trailhead guide text'
+        $nodes[1].mapId = 'vault'
+        $nodes[1].title = 'Watch Gate'
+        $nodes[1].description = 'Watch Gate guide text'
+        $nodes[-1].mapId = 'river'
+        $nodes[-1].title = 'Sunken Bridge'
+        $nodes[-1].description = 'Bridge guide text'
+        $nodes[-1].areaId = 'SearchArea_River'
+        $nodes[-1].names = @{ international = $globalBridge; chinese = $chinaBridge }
+        $nodes += @{ id = 'sealed-vault'; mapId = 'vault'; title = 'Hidden Vault'; description = 'Vault guide text';
+            x = 72; y = 68; next = 'watch-gate'; areaId = 'SearchArea_River' }
+        $firstChapter = @{ id = 'river'; title = 'River trail chapter'; flowOrder = $route; nodes = $nodes;
+            maps = @((Story-MapFixture 'trail' 'Trail map' 800 250), (Story-MapFixture 'vault' 'Vault map' 270 600),
+                (Story-MapFixture 'river' 'Bridge map' 600 360)) }
+        $secondChapter = @{ id = 'cliffs'; title = 'Cliff pass chapter'; flowOrder = @('river-bridge');
+            maps = @((Story-MapFixture 'fork' 'Fork map' 400 240)); nodes = @(@{ id = 'river-bridge'; mapId = 'fork';
+                title = 'North Fork'; description = 'North Fork guide text'; areaId = 'SearchArea_RiverNorth'; x = 45; y = 52; next = $null }) }
+        $json = @{ format = 'superpoe-story-guide-library'; schemaVersion = 1; contentVersion = 'area-search-fixture';
+            updatedAt = '2026-12-09T00:00:00Z'; chapters = @($firstChapter, $secondChapter) } | ConvertTo-Json -Depth 12 -Compress
+
+        $chinaRoot = Join-Path $tmp 'china-profile'
+        function New-StorySearchProfile($DataRoot, $Realm) {
+            $directory = Join-Path $DataRoot 'SuperPoE2 NSH Preview'
+            [void][IO.Directory]::CreateDirectory($directory)
+            $library = Join-Path $directory 'story-guide.v1.json'
+            $settings = Join-Path $directory 'build-library.v1.json'
+            [IO.File]::WriteAllText($library, $json, $encoding)
+            $config = @{ schemaVersion = 1; builds = @(); settings = @{ language = 'en'; defaultRealm = $Realm; confirmUnsavedExit = $true } }
+            [IO.File]::WriteAllText($settings, (ConvertTo-Json $config -Depth 4 -Compress), $encoding)
+            $library, $settings
+        }
+        function Get-StorySearchFileState {
+            foreach ($path in $files) {
+                $stamp = Story-Stamp $path
+                [ordered]@{ path = $path; sha256 = $stamp.sha256; lastWriteUtcTicks = $stamp.lastWriteUtcTicks.ToString();
+                    size = (Get-Item -LiteralPath $path).Length }
+            }
+        }
+        $files = @(New-StorySearchProfile $tmp 'global') + @(New-StorySearchProfile $chinaRoot 'cn')
+        $before = @(Get-StorySearchFileState)
+        $cases = [Collections.Generic.List[object]]::new()
+        $selectionItem = [System.Windows.Automation.SelectionItemPattern]::Pattern
+        $buttonCondition = New-Object System.Windows.Automation.PropertyCondition($typeProperty, [System.Windows.Automation.ControlType]::Button)
+        function Get-StorySearchRows {
+            $region = Find-Name 'Route areas'
+            if ($region) {
+                $region.FindAll($descendants, $buttonCondition) | Where-Object {
+                    !$_.Current.IsOffscreen -and $_.Current.Name -ne 'Clear area search'
+                } | Sort-Object { $_.Current.BoundingRectangle.Top }
+            }
+        }
+        function Assert-StorySearchRows($Expected) {
+            [void](Wait-For "route matches: $($Expected -join ', ')" {
+                $names = @(Get-StorySearchRows | ForEach-Object { $_.Current.Name })
+                ($names -join "`n") -ceq ($Expected -join "`n")
+            })
+        }
+        function Search-StoryAreas($Query, $Expected) {
+            Enter-Text 'Find area' $Query
+            if (!$Expected.Count) { Expect-Text 'No matching areas in this chapter.' }
+            Assert-StorySearchRows $Expected
+            $cases.Add(@{ realm = $realm; chapter = $chapter; query = $Query;
+                matches = @(Get-StorySearchRows | ForEach-Object { $_.Current.Name }) })
+        }
+        function Press-StorySearchResult($Label) {
+            $result = Wait-For "enabled result '$Label'" {
+                Get-StorySearchRows | Where-Object { $_.Current.Name -ceq $Label -and $_.Current.IsEnabled } | Select-Object -First 1
+            }
+            $result.GetCurrentPattern($invokePattern).Invoke()
+        }
+        function Test-StorySearchSelected($Button) {
+            $pattern = $null
+            $Button -and $Button.TryGetCurrentPattern($selectionItem, [ref]$pattern) -and $pattern.Current.IsSelected
+        }
+        function Assert-StorySearchLocation($Map, $Detail, $Marker, $RouteLabel) {
+            Expect-Text "Viewing chapter: $chapter"
+            Expect-Text $Map
+            Expect-Text $Detail
+            [void](Wait-For "selected marker '$Marker'" { Test-StorySearchSelected (Find-Name $Marker) })
+            if ($RouteLabel) {
+                [void](Wait-For "visible selected route row '$RouteLabel'" {
+                    $button = Get-StorySearchRows | Where-Object { $_.Current.Name -ceq $RouteLabel } | Select-Object -First 1
+                    Test-StorySearchSelected $button
+                })
+            }
+        }
+        function Assert-StorySearchCleared {
+            [void](Wait-For 'empty area search' {
+                ((Find-Edit 'Find area').GetCurrentPattern($valuePattern).Current.Value -ceq '') -and !(Find-Name 'Clear area search')
+            })
+        }
+        function Start-StorySearchWindow($Log, $DataRoot) {
+            $process = Start-Preview $Log $DataRoot
+            $null = $process.Handle
+            $process
+        }
+        function Assert-StorySearchNative {
+            Expect-Text 'No matched game area yet.'
+            if ([PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Area search created a WebView' }
+        }
+
+        Write-Output "Story guide area search smoke evidence: $tmp"
+        $dot = ' ' + [char]0x00B7 + ' '
+        $times = [string][char]0x00D7
+        $vaultMap = 'Vault map' + $dot + "270 $times 600"
+        $bridgeMap = 'Bridge map' + $dot + "600 $times 360"
+        $forkMap = 'Fork map' + $dot + "400 $times 240"
+        $duplicateId = 'sEaRcHaReA_rIvEr'
+        $realm = 'global'
+        $chapter = $firstChapter.title
+        $app = Start-StorySearchWindow 'story-guide-area-search.log' $tmp
+        $window = Find-Window $app
+        [void][PreviewSmokeWin32]::ShowWindowAsync($window.Current.NativeWindowHandle, 3)
+        Press 'Story guide'
+        Expect-Text 'Trailhead guide text'
+        Search-StoryAreas 'sUnKeN bRiDgE' @($globalBridge)
+        Expect-Text 'Trailhead guide text'
+        Search-StoryAreas $duplicateId @($globalBridge, 'Hidden Vault')
+        Press-StorySearchResult 'Hidden Vault'
+        Assert-StorySearchLocation $vaultMap 'Vault guide text' 'Map node +: Hidden Vault' 'Hidden Vault'
+        Expect-Text 'Area ID: SearchArea_River'
+        Search-StoryAreas 'sEaLeD-vAuLt' @('Hidden Vault')
+        Press 'Map node 2: Watch Gate'
+        Assert-StorySearchLocation $vaultMap 'Watch Gate guide text' 'Map node 2: Watch Gate' $null
+        Assert-StorySearchRows @('Hidden Vault')
+        Search-StoryAreas $duplicateId @($globalBridge, 'Hidden Vault')
+        Press-StorySearchResult $globalBridge
+        Assert-StorySearchLocation $bridgeMap 'Bridge guide text' "Map node 24: $globalBridge" $globalBridge
+        Press 'Clear area search'
+        Assert-StorySearchCleared
+        Assert-StorySearchLocation $bridgeMap 'Bridge guide text' "Map node 24: $globalBridge" $globalBridge
+        Search-StoryAreas $chinaBridge @()
+        Expect-Text 'Bridge guide text'
+        Press $secondChapter.title
+        $chapter = $secondChapter.title
+        Assert-StorySearchCleared
+        Search-StoryAreas $duplicateId @('North Fork')
+        Press-StorySearchResult 'North Fork'
+        Assert-StorySearchLocation $forkMap 'North Fork guide text' 'Map node 1: North Fork' 'North Fork'
+        Expect-Text 'Area ID: SearchArea_RiverNorth'
+        Assert-StorySearchNative
+        Close-StoryPreview
+
+        $chapter = $firstChapter.title
+        $app = Start-StorySearchWindow 'story-guide-area-search-cold.log' $tmp
+        $window = Find-Window $app
+        Press 'Story guide'
+        Assert-StorySearchCleared
+        Search-StoryAreas $globalBridge @($globalBridge)
+        Press-StorySearchResult $globalBridge
+        Assert-StorySearchLocation $bridgeMap 'Bridge guide text' "Map node 24: $globalBridge" $globalBridge
+        Assert-StorySearchNative
+        Close-StoryPreview
+
+        $realm = 'cn'
+        $app = Start-StorySearchWindow 'story-guide-area-search-cn.log' $chinaRoot
+        $window = Find-Window $app
+        Press 'Story guide'
+        Search-StoryAreas $globalBridge @()
+        Search-StoryAreas $chinaBridge @($chinaBridge)
+        Press-StorySearchResult $chinaBridge
+        Assert-StorySearchLocation $bridgeMap 'Bridge guide text' "Map node 24: $chinaBridge" $chinaBridge
+        Assert-StorySearchNative
+        Close-StoryPreview
+
+        $after = @(Get-StorySearchFileState)
+        if ((ConvertTo-Json $before -Depth 6 -Compress) -cne (ConvertTo-Json $after -Depth 6 -Compress)) {
+            throw 'Area search or navigation wrote to the story library or settings'
+        }
+        @{ runtime = 'Windows native UI'; cases = $cases.ToArray(); scope = 'current chapter';
+            duplicateAreaIdKeptBothNodes = $true; selectedMaps = @('Vault map', 'Bridge map', 'Fork map');
+            filteredOutMapNodeStillSelectable = $true; clearRevealedSelectedRouteRow = $true;
+            chapterChangeAndColdOpenClearedQuery = $true; noAutomaticNavigationOnSearch = $true;
+            nativeMarkerAndDetailsVerified = $true; webViewCreated = $false; filesBefore = $before; filesAfter = $after
+        } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tmp 'story-guide-area-search-verification.json') -Encoding UTF8
+        Write-Output "PASS Windows story guide area search: $($cases.Count) queries, chapter-scoped results, map and guide selection, both realm names, and unchanged files. Evidence: $tmp"
+        return
+    }
     if ($StoryGuideFollowTest) {
         [void][IO.Directory]::CreateDirectory($profile)
         $settingsFile = Join-Path $profile 'map-timer.json'
@@ -12459,7 +14172,11 @@ console.log(JSON.stringify(summary));
         return
     }
     if ($ClockTest -or $MapTimerTest -or $CampaignTimerTest -or $CampaignComparisonTest -or
-        $CampaignRouteStatsTest -or $CampaignChapterStatsTest -or $CampaignHistoryPagesTest) {
+        $CampaignRouteStatsTest -or $CampaignCompletedTimeTest -or $CampaignChapterStatsTest -or $CampaignHistoryPagesTest) {
+        if ($CampaignCompletedTimeTest) {
+            & node --import tsx native/nsh-preview/campaign-completed-time-fixture.mjs $tmp
+            if ($LASTEXITCODE -ne 0) { throw 'Could not generate the campaign completed time fixtures' }
+        }
         if ($CampaignHistoryPagesTest) {
             $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
             New-Item -ItemType Directory -Path $profile | Out-Null
@@ -12494,36 +14211,8 @@ console.log(JSON.stringify(summary));
             }
         }
         if ($CampaignChapterStatsTest) {
-            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
-            New-Item -ItemType Directory -Path $profile | Out-Null
-            $chapterStatsFiles = @{
-                native = Join-Path $profile 'campaign-timer-v1.json'
-                imported = Join-Path $profile 'campaign-history-v1.json'
-            }
-            $utf8 = [Text.UTF8Encoding]::new($false)
-            [IO.File]::WriteAllText($chapterStatsFiles.native, @'
-{"version":1,"active":{"started_at":5,"active_since":null,"current":5,"elapsed":[null,1,2,3,4,5]},"completed":[
-  {"started_at":1,"active_since":null,"current":5,"elapsed":[null,1000,2000,null,4000,0]},
-  {"started_at":2,"active_since":null,"current":5,"elapsed":[null,3001,null,900,8000,0]},
-  {"started_at":3,"active_since":null,"current":4,"elapsed":[null,0,700,1500,0,null]},
-  {"started_at":4,"active_since":null,"current":2,"elapsed":[null,5001,0,null,null,null]}
-],"show_completed":false}
-'@, $utf8)
-            [IO.File]::WriteAllText($chapterStatsFiles.imported, @'
-{"version":1,"runs":[
-  {"id":6,"status":"running","startedAt":6,"completedAt":null,"lastCheckpointAt":50,"totalElapsedMs":5,"currentSegment":"interlude","segments":[1,1,1,1,1]},
-  {"id":5,"status":"paused","startedAt":5,"completedAt":null,"lastCheckpointAt":50,"totalElapsedMs":10,"currentSegment":"interlude","segments":[2,2,2,2,2]},
-  {"id":4,"status":"completed","startedAt":4,"completedAt":10005,"lastCheckpointAt":10005,"totalElapsedMs":6500,"currentSegment":"act4","segments":[0,0,null,6500,null]},
-  {"id":3,"status":"completed","startedAt":3,"completedAt":9000,"lastCheckpointAt":9000,"totalElapsedMs":5600,"currentSegment":"interlude","segments":[4500,null,0,null,1100]},
-  {"id":2,"status":"completed","startedAt":2,"completedAt":15000,"lastCheckpointAt":15000,"totalElapsedMs":12201,"currentSegment":"interlude","segments":[1500,5501,null,2000,3200]},
-  {"id":1,"status":"completed","startedAt":1,"completedAt":10001,"lastCheckpointAt":10001,"totalElapsedMs":6400,"currentSegment":"interlude","segments":[2500,3000,0,null,900]}
-]}
-'@, $utf8)
-            $chapterStatsBefore = @{}
-            foreach ($key in $chapterStatsFiles.Keys) {
-                $path = $chapterStatsFiles[$key]
-                $chapterStatsBefore[$key] = @{ sha256 = (Get-FileHash -LiteralPath $path).Hash; lastWriteUtcTicks = [IO.File]::GetLastWriteTimeUtc($path).Ticks }
-            }
+            & node --import tsx native/nsh-preview/campaign-chapter-stats-fixture.mjs $tmp
+            if ($LASTEXITCODE -ne 0) { throw 'Could not generate the campaign chapter statistics fixtures' }
         }
         if ($CampaignRouteStatsTest) {
             $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
@@ -12562,7 +14251,7 @@ console.log(JSON.stringify(summary));
             }
         }
         $app = Start-Preview 'timer.log'
-        if ($CampaignComparisonTest -or $CampaignRouteStatsTest -or $CampaignChapterStatsTest -or $CampaignHistoryPagesTest) { $null = $app.Handle }
+        if ($CampaignComparisonTest -or $CampaignRouteStatsTest -or $CampaignCompletedTimeTest -or $CampaignChapterStatsTest -or $CampaignHistoryPagesTest) { $null = $app.Handle }
         $window = Find-Window $app
         Press 'English'
         $title = 'SuperPoE2 ' + [char]0x00B7 + ' System Clock'
@@ -12578,7 +14267,7 @@ console.log(JSON.stringify(summary));
                 Where-Object { $_ -match '^[0-9]{2}:[0-9]{2}:[0-9]{2}$' } | Select-Object -First 1
         }
         if ($CampaignTimerTest -or $CampaignComparisonTest -or $CampaignRouteStatsTest -or
-            $CampaignChapterStatsTest -or $CampaignHistoryPagesTest) {
+            $CampaignCompletedTimeTest -or $CampaignChapterStatsTest -or $CampaignHistoryPagesTest) {
             $clientLog = Join-Path $tmp 'Client.txt'
             $encoding = [Text.UTF8Encoding]::new($false)
             [IO.File]::WriteAllText($clientLog, '', $encoding)
@@ -12603,6 +14292,11 @@ console.log(JSON.stringify(summary));
                 [void][PreviewSmokeWin32]::PostMessage($window.Current.NativeWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
                 if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Campaign history preview did not exit cleanly' }
             }
+            function Stamp-CampaignStatsFile($Path) {
+                $file = Get-Item -LiteralPath $Path
+                @{ sha256 = (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant(); bytes = $file.Length;
+                    lastWriteUtcTicks = $file.LastWriteTimeUtc.Ticks.ToString() }
+            }
             function Add-Area($Id) {
                 [IO.File]::AppendAllText($clientLog, ('Generating level 45 area "' + $Id + '" with seed 123' + [Environment]::NewLine), $encoding)
             }
@@ -12610,6 +14304,81 @@ console.log(JSON.stringify(summary));
             $campaignHandle = $campaign.Current.NativeWindowHandle
             if (![PreviewSmokeWin32]::IsTopmost($campaignHandle) -or [PreviewSmokeWin32]::HasWebView($campaignHandle) -or
                 [PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Campaign window is not a native topmost panel' }
+            if ($CampaignCompletedTimeTest) {
+                $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
+                $fixtures = Join-Path $tmp 'campaign-completed-time'
+                $sqliteReference = Get-Content -Raw -LiteralPath (Join-Path $fixtures 'electron-statistics.json') | ConvertFrom-Json
+                $timeFiles = @{
+                    native = Join-Path $profile 'campaign-timer-v1.json'
+                    imported = Join-Path $profile 'campaign-history-v1.json'
+                    source = Join-Path $fixtures 'campaign.sqlite'
+                }
+                function Read-CompletedTime([long]$ExpectedMs) {
+                    $span = [TimeSpan]::FromSeconds([Math]::Floor($ExpectedMs / 1000))
+                    $label = 'Total completed time: {0:00}:{1:00}:{2:00}' -f [Math]::Floor($span.TotalHours), $span.Minutes, $span.Seconds
+                    $element = Wait-For "visible campaign total '$label'" {
+                        $item = Find-CampaignText $label
+                        if ($item -and !$item.Current.IsOffscreen) { $item }
+                    }
+                    if ([PreviewSmokeWin32]::HasWebView($campaign.Current.NativeWindowHandle) -or
+                        [PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Campaign statistics created a WebView' }
+                    $element.Current.Name
+                }
+                $before = @{ native = Stamp-CampaignStatsFile $timeFiles.native; source = Stamp-CampaignStatsFile $timeFiles.source }
+                Expect-CampaignText 'Campaign paused'
+                Press-Campaign 'Campaign history'
+                Expect-CampaignText 'Page: 1 / 2'
+                Press-Campaign 'Route stats'
+                $nativeFirst = Read-CompletedTime $sqliteReference.native.totalElapsedMs
+                Press-Campaign 'Route stats'
+                Press-Campaign 'Next page'
+                Expect-CampaignText 'Page: 2 / 2'
+                Expect-CampaignText 'Run #1'
+                Press-Campaign 'Route stats'
+                $nativeSecond = Read-CompletedTime $sqliteReference.native.totalElapsedMs
+
+                Press-Campaign 'Imported history'
+                $emptyImported = Read-CompletedTime $sqliteReference.imported.emptyTotalElapsedMs
+                if (Test-Path -LiteralPath $timeFiles.imported) { throw 'Reading an empty source created an archive' }
+                Press-Campaign ('Import campaign.sqlite' + [char]0x2026)
+                Press-Campaign 'Confirm history import'
+                Dialog-Path $timeFiles.source
+                Expect-CampaignText 'Campaign history imported.'
+                $imported = Read-CompletedTime $sqliteReference.imported.totalElapsedMs
+                $before.imported = Stamp-CampaignStatsFile $timeFiles.imported
+                Press-Campaign 'Completed runs'
+                $nativeAfterImport = Read-CompletedTime $sqliteReference.native.totalElapsedMs
+                Close-CampaignHistoryPreview
+
+                $app = Start-Preview 'campaign-completed-time-reopen.log'
+                $null = $app.Handle
+                $window = Find-Window $app
+                $pidCondition = New-Object System.Windows.Automation.PropertyCondition($pidProperty, $app.Id)
+                $campaign = Open-CampaignWindow
+                Expect-CampaignText 'Campaign paused'
+                Press-Campaign 'Campaign history'
+                Press-Campaign 'Route stats'
+                $coldNative = Read-CompletedTime $sqliteReference.native.totalElapsedMs
+                Press-Campaign 'Imported history'
+                $coldImported = Read-CompletedTime $sqliteReference.imported.totalElapsedMs
+                Close-CampaignHistoryPreview
+
+                $after = @{}
+                foreach ($key in $timeFiles.Keys) {
+                    $after[$key] = Stamp-CampaignStatsFile $timeFiles[$key]
+                    foreach ($field in $before[$key].Keys) {
+                        if ($before[$key][$field] -cne $after[$key][$field]) { throw "Campaign statistics changed $key ($field)" }
+                    }
+                }
+                if (@(Get-ChildItem -LiteralPath $fixtures -Force -Filter 'campaign.sqlite-*').Count) { throw 'SQLite sidecar created on the import source' }
+                @{ runtime = 'Windows native UI'; electron = $sqliteReference;
+                    visible = @{ nativePage1 = $nativeFirst; nativePage2 = $nativeSecond; nativeAfterImport = $nativeAfterImport;
+                        emptyImported = $emptyImported; imported = $imported; coldNative = $coldNative; coldImported = $coldImported };
+                    files = $timeFiles; before = $before; afterCold = $after; webViewCreated = $false; sqliteSidecarsCreated = $false } |
+                    ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $tmp 'campaign-completed-time-verification.json') -Encoding UTF8
+                Write-Output "PASS Windows native campaign completed time: $nativeFirst (native), $imported (imported); production SQLite parity, pagination, empty source, and cold readback. Evidence: $tmp"
+                return
+            }
             if ($CampaignHistoryPagesTest) {
                 function Read-CampaignHistoryPage($PageLabel, [int[]]$Expected) {
                     Expect-CampaignText $PageLabel
@@ -12661,7 +14430,7 @@ console.log(JSON.stringify(summary));
                 $nativeRoute = @('Full-route runs: 40', 'Best full route: 00:00:00.500', 'Average full route: 00:00:04.888')
                 foreach ($label in $nativeRoute) { Expect-CampaignText $label }
                 Press-Campaign 'Chapter stats'
-                $nativeChapter = 'Act 1: 00:00:00.100 / 00:00:00.978 / 00:00:01.000'
+                $nativeChapter = 'Act 1: 00:00:00.100 / 00:00:00.978 / 00:00:01.000 / 40'
                 Expect-CampaignText $nativeChapter
                 Press-Campaign 'Chapter stats'
                 Expect-CampaignText 'Page: 2 / 3'
@@ -12676,7 +14445,7 @@ console.log(JSON.stringify(summary));
                 $importedRoute = @('Full-route runs: 21', 'Best full route: 00:00:01.000', 'Average full route: 00:00:09.571')
                 foreach ($label in $importedRoute) { Expect-CampaignText $label }
                 Press-Campaign 'Chapter stats'
-                $importedChapter = 'Act 1: 00:00:00.200 / 00:00:01.914 / 00:00:02.000'
+                $importedChapter = 'Act 1: 00:00:00.200 / 00:00:01.914 / 00:00:02.000 / 21'
                 Expect-CampaignText $importedChapter
                 Press-Campaign 'Chapter stats'
                 Expect-CampaignText 'Page: 2 / 2'
@@ -12712,35 +14481,69 @@ console.log(JSON.stringify(summary));
                 return
             }
             if ($CampaignChapterStatsTest) {
+                $profile = Join-Path $tmp 'SuperPoE2 NSH Preview'
+                $fixtures = Join-Path $tmp 'campaign-chapter-stats'
+                $chapterReference = Get-Content -Raw -LiteralPath (Join-Path $fixtures 'electron-statistics.json') | ConvertFrom-Json
+                $chapterStatsFiles = @{
+                    native = Join-Path $profile 'campaign-timer-v1.json'
+                    imported = Join-Path $profile 'campaign-history-v1.json'
+                    source = Join-Path $fixtures 'campaign.sqlite'
+                }
+                $before = @{
+                    native = Stamp-CampaignStatsFile $chapterStatsFiles.native
+                    source = Stamp-CampaignStatsFile $chapterStatsFiles.source
+                }
+                $chapterNames = @('Act 1', 'Act 2', 'Act 3', 'Act 4', 'Interlude')
                 $dash = [string][char]0x2014
-                $nativeExpected = @('Act 1: 00:00:01.000 / 00:00:03.001 / 00:00:05.001',
-                    'Act 2: 00:00:00.700 / 00:00:01.350 / 00:00:00.700', 'Act 3: 00:00:00.900 / 00:00:01.200 / 00:00:01.500',
-                    'Act 4: 00:00:04.000 / 00:00:06.000 / 00:00:08.000', "Interlude: $dash / $dash / $dash")
-                $importedExpected = @('Act 1: 00:00:01.500 / 00:00:02.833 / 00:00:04.500',
-                    'Act 2: 00:00:03.000 / 00:00:04.251 / 00:00:05.501', "Act 3: $dash / $dash / $dash",
-                    'Act 4: 00:00:02.000 / 00:00:04.250 / 00:00:06.500', 'Interlude: 00:00:00.900 / 00:00:01.733 / 00:00:01.100')
+                function Chapter-ElapsedLabel($Ms) {
+                    if ($null -eq $Ms) { return $dash }
+                    $rounded = [Math]::Round([double]$Ms, [MidpointRounding]::AwayFromZero)
+                    $span = [TimeSpan]::FromMilliseconds($rounded)
+                    '{0:00}:{1:00}:{2:00}.{3:000}' -f [Math]::Floor($span.TotalHours), $span.Minutes, $span.Seconds, $span.Milliseconds
+                }
                 function Read-CampaignChapterStats($Expected) {
-                    Expect-CampaignText 'Chapter: Best / Average / Latest'
-                    foreach ($label in $Expected) {
+                    if ($Expected.Count -ne $chapterNames.Count) { throw 'Production SQLite did not return all five chapters' }
+                    $header = Wait-For 'chapter stats header' { Find-CampaignText 'Chapter: Best / Average / Latest / Samples' }
+                    $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
+                    $scrollPattern = [System.Windows.Automation.ScrollPattern]::Pattern
+                    $scroller = $null
+                    for ($ancestor = $walker.GetParent($header); $ancestor; $ancestor = $walker.GetParent($ancestor)) {
+                        if ($ancestor.TryGetCurrentPattern($scrollPattern, [ref]$scroller) -and $scroller.Current.VerticallyScrollable) { break }
+                    }
+                    if ($ancestor) { $scroller.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0) }
+                    for ($index = 0; $index -lt $chapterNames.Count; $index++) {
+                        $stat = $Expected[$index]
+                        $count = if ($stat.count -gt 0) { $stat.count } else { $dash }
+                        $label = '{0}: {1} / {2} / {3} / {4}' -f $chapterNames[$index], (Chapter-ElapsedLabel $stat.best),
+                            (Chapter-ElapsedLabel $stat.average), (Chapter-ElapsedLabel $stat.latest), $count
                         $visible = Wait-For "visible campaign chapter stats '$label'" {
                             $item = Find-CampaignText $label
                             if ($item -and !$item.Current.IsOffscreen) { $item }
+                            elseif ($item -and $ancestor -and $scroller.Current.VerticalScrollPercent -lt 100) {
+                                $scroller.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
+                            }
                         }
                         $visible.Current.Name
                     }
+                    if ([PreviewSmokeWin32]::HasWebView($campaign.Current.NativeWindowHandle) -or
+                        [PreviewSmokeWin32]::HasWebView($window.Current.NativeWindowHandle)) { throw 'Chapter statistics created a WebView' }
                 }
                 Press-Campaign 'Campaign history'
                 Expect-CampaignText 'Run #4'
                 Press-Campaign 'Chapter stats'
-                $nativeChapterStats = @(Read-CampaignChapterStats $nativeExpected)
-                Press-Campaign 'Imported history'
-                $importedChapterStats = @(Read-CampaignChapterStats $importedExpected)
+                $nativeChapterStats = @(Read-CampaignChapterStats $chapterReference.native.chapters)
+                Press-Campaign ('Import campaign.sqlite' + [char]0x2026)
+                Press-Campaign 'Confirm history import'
+                Dialog-Path $chapterStatsFiles.source
+                Expect-CampaignText 'Campaign history imported.'
+                $before.imported = Stamp-CampaignStatsFile $chapterStatsFiles.imported
+                $importedChapterStats = @(Read-CampaignChapterStats $chapterReference.imported.chapters)
                 Press-Campaign 'Route stats'
                 Expect-CampaignText 'Full-route runs: 0'
                 Press-Campaign 'Chapter stats'
-                [void](Read-CampaignChapterStats $importedExpected)
+                [void](Read-CampaignChapterStats $chapterReference.imported.chapters)
                 Press-Campaign 'Completed runs'
-                [void](Read-CampaignChapterStats $nativeExpected)
+                [void](Read-CampaignChapterStats $chapterReference.native.chapters)
                 Press-Campaign 'Chapter stats'
                 Expect-CampaignText 'Run #4'
                 Close-CampaignHistoryPreview
@@ -12752,23 +14555,27 @@ console.log(JSON.stringify(summary));
                 $campaign = Open-CampaignWindow
                 Press-Campaign 'Campaign history'
                 Press-Campaign 'Chapter stats'
-                $coldNativeChapterStats = @(Read-CampaignChapterStats $nativeExpected)
+                $coldNativeChapterStats = @(Read-CampaignChapterStats $chapterReference.native.chapters)
                 Press-Campaign 'Imported history'
-                $coldImportedChapterStats = @(Read-CampaignChapterStats $importedExpected)
+                $coldImportedChapterStats = @(Read-CampaignChapterStats $chapterReference.imported.chapters)
                 Close-CampaignHistoryPreview
 
+                $after = @{}
                 foreach ($key in $chapterStatsFiles.Keys) {
-                    $path = $chapterStatsFiles[$key]
-                    if ((Get-FileHash -LiteralPath $path).Hash -ne $chapterStatsBefore[$key].sha256 -or
-                        [IO.File]::GetLastWriteTimeUtc($path).Ticks -ne $chapterStatsBefore[$key].lastWriteUtcTicks) {
-                        throw "Viewing chapter stats changed $key history"
+                    $after[$key] = Stamp-CampaignStatsFile $chapterStatsFiles[$key]
+                    foreach ($field in $before[$key].Keys) {
+                        if ($before[$key][$field] -cne $after[$key][$field]) { throw "Chapter statistics changed $key ($field)" }
                     }
                 }
-                @{ runtime = 'Windows native UI'; metricOrder = @('best', 'average', 'latest'); native = $nativeChapterStats;
+                if (@(Get-ChildItem -LiteralPath $fixtures -Force -Filter 'campaign.sqlite-*').Count) { throw 'SQLite sidecar created on the import source' }
+                @{ runtime = 'Windows native UI'; metricOrder = @('best', 'average', 'latest', 'count'); native = $nativeChapterStats;
                     imported = $importedChapterStats; coldNative = $coldNativeChapterStats; coldImported = $coldImportedChapterStats;
-                    latestByRunIdVerified = $true; historyUnchanged = $true; historyFiles = $chapterStatsBefore } |
-                    ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $tmp 'campaign-chapter-stats-verification.json') -Encoding UTF8
-                Write-Output "PASS Windows native chapter stats: completed positive splits, latest eligible ID, separate sources and read-only cold reopen. Evidence: $tmp"
+                    electron = $chapterReference; files = $chapterStatsFiles; before = $before; afterCold = $after;
+                    webViewCreated = $false; sqliteSidecarsCreated = $false } |
+                    ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $tmp 'campaign-chapter-stats-verification.json') -Encoding UTF8
+                $nativeCounts = ($chapterReference.native.chapters | ForEach-Object { $_.count }) -join ', '
+                $importedCounts = ($chapterReference.imported.chapters | ForEach-Object { $_.count }) -join ', '
+                Write-Output "PASS Windows native chapter sample counts: native [$nativeCounts], imported [$importedCounts]; matched production SQLite and cold reopen. Evidence: $tmp"
                 return
             }
             if ($CampaignRouteStatsTest) {
@@ -13493,7 +15300,7 @@ console.log(JSON.stringify(summary));
                 Enter-Text 'Equipment text' ($localizedPrefix + [char]10 + $unknown)
                 Press 'Review price affixes'
                 Expect-Text 'Omitted affixes: 1'
-                Expect-Text 'No unambiguous numeric affixes were found.'
+                Expect-Text 'No unambiguous affixes were found.'
                 if (Find-Name 'Search with reviewed affixes') { throw 'Unknown modifier could be submitted' }
                 $recognized = ConvertFrom-Json '"{ \u524d\u7f00\u5c5e\u6027 \u2014 \u9b54\u529b }\n+176(165-179) \u9b54\u529b\u4e0a\u9650"'
                 $implicit = ConvertFrom-Json '"{ \u57fa\u5e95\u5c5e\u6027 }\n+17 \u9b54\u529b\u4e0a\u9650"'
@@ -13579,7 +15386,7 @@ console.log(JSON.stringify(summary));
             $app = Start-Preview 'equipment-backup-restore.log' $recovery
             $window = Find-Window $app
             Press 'English'
-            Select-EquipmentBackup 'equipment.spoe-backup'
+            Select-EquipmentBackup 'equipment-legacy-live.spoe-backup'
             Press 'Confirm backup restore'
             Expect-Text 'Restored 0 builds; kept 0 existing. Equipment: restored 2; kept 1. Market searches: restored 2; kept 0; skipped 0. Live targets: restored 1 paused; kept 1.'
             $hash = Equipment-FileHash $profile
@@ -13849,7 +15656,8 @@ console.log(JSON.stringify(summary));
             $separator = ' ' + [char]0xb7 + ' '
             function Electron-SearchLabel($Search) {
                 $code = $Search.id.Substring(0, [Math]::Min($Search.id.Length, 12))
-                return $Search.body.query.name + $separator + $Search.league + $separator + $code
+                $name = if ($Search.name) { $Search.name } else { $Search.body.query.name }
+                return $name + $separator + $Search.league + $separator + $code
             }
             function Select-ElectronSearchFolder($Search) {
                 if ($Search.folderPath) { Press "Search folder: $($Search.folderPath)" }
@@ -14270,7 +16078,7 @@ console.log(JSON.stringify(summary));
             Write-Output 'PASS Windows cold weighted favorites: both same-ID records reopened in their own realm from the equipment workbench.'
             return
         }
-        Press 'English'
+        if ($MarketTestPhase -notin @('price-unique-name', 'price-unique-foil', 'foil-favorite-pob', 'price-multiline-affixes', 'price-corrupted-blood', 'price-gemini-surge', 'price-attack-physical', 'price-physical-thorns', 'price-attack-chaos', 'price-attack-fire', 'price-attack-cold', 'price-attack-lightning', 'price-local-lightning', 'price-local-cold', 'price-local-fire', 'price-local-physical', 'price-local-attack-speed', 'price-local-accuracy', 'price-local-evasion', 'price-local-flat-evasion', 'price-local-armour', 'price-local-flat-armour', 'price-local-energy-shield', 'price-local-flat-energy-shield', 'price-local-block', 'price-added-block', 'price-maximum-block', 'price-negative-maximum-block', 'price-local-poison', 'price-global-poison', 'price-flask-duration', 'price-charm-duration', 'price-belt-charm-slots', 'price-helmet-charm-slots', 'price-experience-gain', 'price-shield-mana-loss', 'price-jewel-mana-recovery', 'price-delirium-tablet', 'price-delirium-source-gate', 'price-fixed-option', 'price-legacy-amethyst')) { Press 'English' }
         if ([PreviewSmokeWin32]::HasWebView($hwnd)) { throw 'Cold workspace unexpectedly created a WebView' }
         if ($MarketTestPhase -eq 'seed' -and (Test-Path (Join-Path $tmp "SuperPoE2 NSH Preview/market-smoke-$MarketTestPort"))) {
             throw 'Market profiles were created before opening the market workspace'
@@ -14636,6 +16444,482 @@ console.log(JSON.stringify(summary));
             } else {
                 Write-Output 'PASS Windows native Find better: PoB2 weights matched two build revisions; realm and league scoped; stale drafts blocked; no writes.'
             }
+            return
+        }
+        if ($MarketTestPhase -in @('price-multiline-affixes', 'price-corrupted-blood', 'price-gemini-surge', 'price-attack-physical', 'price-physical-thorns', 'price-attack-chaos', 'price-attack-fire', 'price-attack-cold', 'price-attack-lightning', 'price-local-lightning', 'price-local-cold', 'price-local-fire', 'price-local-physical', 'price-local-attack-speed', 'price-local-accuracy', 'price-local-evasion', 'price-local-flat-evasion', 'price-local-armour', 'price-local-flat-armour', 'price-local-energy-shield', 'price-local-flat-energy-shield', 'price-local-block', 'price-added-block', 'price-maximum-block', 'price-negative-maximum-block', 'price-local-poison', 'price-global-poison', 'price-flask-duration', 'price-charm-duration', 'price-belt-charm-slots', 'price-helmet-charm-slots', 'price-experience-gain', 'price-shield-mana-loss', 'price-jewel-mana-recovery', 'price-delirium-tablet', 'price-fixed-option', 'price-legacy-amethyst')) {
+            $reference = Get-Content -LiteralPath (Join-Path $tmp "electron-$MarketTestPhase.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+            $corruptedBlood = $MarketTestPhase -eq 'price-corrupted-blood'
+            $geminiSurge = $MarketTestPhase -eq 'price-gemini-surge'
+            $attackPhysical = $MarketTestPhase -eq 'price-attack-physical'
+            $physicalThorns = $MarketTestPhase -eq 'price-physical-thorns'
+            $attackChaos = $MarketTestPhase -eq 'price-attack-chaos'
+            $attackFire = $MarketTestPhase -eq 'price-attack-fire'
+            $attackCold = $MarketTestPhase -eq 'price-attack-cold'
+            $attackLightning = $MarketTestPhase -eq 'price-attack-lightning'
+            $addedBlock = $MarketTestPhase -eq 'price-added-block'
+            $maximumBlock = $MarketTestPhase -in @('price-maximum-block', 'price-negative-maximum-block')
+            $poisonScope = switch ($MarketTestPhase) {
+                'price-local-poison' { 'local' }
+                'price-global-poison' { 'global' }
+            }
+            $durationScope = switch ($MarketTestPhase) {
+                'price-flask-duration' { 'flask' }
+                'price-charm-duration' { 'charm' }
+            }
+            $slotScope = switch ($MarketTestPhase) {
+                'price-belt-charm-slots' { 'belt' }
+                'price-helmet-charm-slots' { 'global' }
+            }
+            $experienceGain = $MarketTestPhase -eq 'price-experience-gain'
+            $manaOnKill = $MarketTestPhase -in @('price-shield-mana-loss', 'price-jewel-mana-recovery')
+            $deliriumTablet = $MarketTestPhase -eq 'price-delirium-tablet'
+            $scopedRoll = switch ($MarketTestPhase) {
+                'price-local-attack-speed' { @{ Name = 'attack speed'; Label = 'attack speed increase'; Suffix = '%' } }
+                'price-local-accuracy' { @{ Name = 'accuracy'; Label = 'accuracy'; Suffix = '' } }
+                'price-local-evasion' { @{ Name = 'evasion'; Label = 'evasion rating increase'; Suffix = '%' } }
+                'price-local-flat-evasion' { @{ Name = 'flat evasion'; Label = 'flat evasion rating'; Suffix = '' } }
+                'price-local-armour' { @{ Name = 'armour'; Label = 'armour increase'; Suffix = '%' } }
+                'price-local-flat-armour' { @{ Name = 'flat armour'; Label = 'flat armour'; Suffix = '' } }
+                'price-local-energy-shield' { @{ Name = 'energy shield'; Label = 'energy shield increase'; Suffix = '%' } }
+                'price-local-flat-energy-shield' { @{ Name = 'flat energy shield'; Label = 'flat energy shield'; Suffix = '' } }
+                'price-local-block' { @{ Name = 'block chance'; Label = 'block chance increase'; Suffix = '%' } }
+            }
+            $localDamageType = switch ($MarketTestPhase) {
+                'price-local-lightning' { 'lightning' }
+                'price-local-cold' { 'cold' }
+                'price-local-fire' { 'fire' }
+                'price-local-physical' { 'physical' }
+            }
+            $oneLineRoll = $attackPhysical -or $physicalThorns -or $attackChaos -or $attackFire -or $attackCold -or $attackLightning -or $addedBlock -or $maximumBlock -or $localDamageType -or $scopedRoll -or $poisonScope -or $durationScope -or $slotScope -or $experienceGain -or $manaOnKill -or $deliriumTablet
+            $legacyAmethyst = $MarketTestPhase -eq 'price-legacy-amethyst'
+            $fixedOption = $legacyAmethyst -or $MarketTestPhase -eq 'price-fixed-option'
+            $reviewSteps = if ($deliriumTablet) { @('missing-base', 'missing-stat-direct', 'missing-stat', 'default', 'reviewed') }
+                elseif ($legacyAmethyst) { @('missing-option', 'ambiguous-option', 'reviewed') }
+                elseif ($fixedOption) { @('missing-option', 'reviewed') }
+                elseif ($corruptedBlood -or $geminiSurge -or $oneLineRoll) { @('missing-stat', 'default', 'reviewed') }
+                else { @('missing-stat', 'reviewed') }
+            $separator = ' ' + [char]0x00B7 + ' '
+            $numberCulture = [Globalization.CultureInfo]::InvariantCulture
+            foreach ($realm in @('global', 'cn')) {
+                $sample = $reference.$realm
+                if ($realm -eq 'cn') { Press 'China realm'; Expect-MarketRequest 'cn' }
+                Press 'Price check'
+                if (Find-Name 'Use current realm for price check') { Press 'Use current realm for price check' }
+                Enter-Text 'League ID' $sample.league
+                $rejected = @($sample.ambiguousRaw, $sample.unknownRaw)
+                if ($corruptedBlood) { $rejected += $sample.unsupportedRaw }
+                if ($fixedOption -or $geminiSurge -or $oneLineRoll) { $rejected += $sample.wrongSourceRaw }
+                if ($geminiSurge -or $localDamageType -or $poisonScope -or $durationScope -or $slotScope -or $experienceGain -or $manaOnKill) { $rejected += $sample.wrongItemRaw }
+                if ($manaOnKill -or $deliriumTablet) { $rejected += $sample.rejectedSourceRaws }
+                if ($oneLineRoll) { $rejected += $sample.duplicateRaw }
+                if ($attackFire -or $addedBlock -or $slotScope -eq 'belt') { $rejected += $sample.implicitOnlyRaw }
+                foreach ($raw in $rejected) {
+                    Enter-Text 'Equipment text' $raw
+                    Press 'Review price affixes'
+                    if ($deliriumTablet) {
+                        [void](Wait-For "unsupported tablet source in $realm" {
+                            (Find-Name 'Review price affixes').Current.IsEnabled -and (
+                                (Find-Name 'This item is not supported for base-price checks in this realm.') -or
+                                (Find-Name 'PoB could not parse this equipment text.'))
+                        })
+                    } else {
+                        Expect-Text 'Review the identified affixes before searching.'
+                        Expect-Text 'No unambiguous affixes were found.'
+                    }
+                    if (Find-Name 'Search with reviewed affixes') { throw "An ambiguous or unsupported affix offered submission in $realm" }
+                }
+
+                if ($scopedRoll) {
+                    $control = $sample.globalControl
+                    Enter-Text 'Equipment text' $control.raw
+                    Press 'Review price affixes'
+                    Expect-Text 'Omitted affixes: 0'
+                    Expect-Text ($control.line + $separator + "Current global $($scopedRoll.Label): $($control.observed)$($scopedRoll.Suffix)")
+                }
+                Enter-Text 'Equipment text' $sample.raw
+                $label = $sample.lines -join ' / '
+                $approval = Join-Path $tmp "$MarketTestPhase-$realm.ready"
+                $observed = if ($fixedOption) { 'Fixed option' }
+                    elseif ($corruptedBlood -or $deliriumTablet) { "Current duration: $($sample.observed) s" }
+                    elseif ($geminiSurge) { "Current Cold Surges: $($sample.observed)" }
+                    elseif ($attackPhysical) { "Current minimum added physical damage: $($sample.observed)" }
+                    elseif ($physicalThorns) { "Current minimum physical Thorns damage: $($sample.observed)" }
+                    elseif ($attackChaos) { "Current minimum added chaos damage: $($sample.observed)" }
+                    elseif ($attackFire) { "Current minimum added fire damage: $($sample.observed)" }
+                    elseif ($attackCold) { "Current minimum added cold damage: $($sample.observed)" }
+                    elseif ($attackLightning) { "Current minimum added lightning damage: $($sample.observed)" }
+                    elseif ($addedBlock) { "Current added block chance: $($sample.observed)%" }
+                    elseif ($maximumBlock) { "Current added maximum block chance: $($sample.observed)%" }
+                    elseif ($poisonScope) { "Current $poisonScope chance to Poison on Hit: $($sample.observed)%" }
+                    elseif ($durationScope) { "Current $durationScope duration increase: $($sample.observed)%" }
+                    elseif ($slotScope) { "Current added $slotScope charm slots: $($sample.observed)" }
+                    elseif ($experienceGain) { "Current experience gain increase: $($sample.observed)%" }
+                    elseif ($manaOnKill) { "Current Mana recovered on Kill: $($sample.observed)%" }
+                    elseif ($scopedRoll) { "Current local $($scopedRoll.Label): $($sample.observed)$($scopedRoll.Suffix)" }
+                    elseif ($localDamageType) { "Current minimum added $localDamageType damage (weapon): $($sample.observed)" }
+                    else { "Current roll: $($sample.observed)" }
+                $mixedImplicit = $attackFire -or $slotScope -eq 'belt'
+                $omitted = if ($mixedImplicit) { 1 } else { 0 }
+                foreach ($step in $reviewSteps) {
+                    if ($step -eq 'missing-stat-direct') {
+                        [IO.File]::WriteAllText($approval, $step)
+                        Press 'Check official prices'
+                        Expect-MarketRequest "$realm-$step-stats"
+                        Expect-Text 'This item is not supported for base-price checks in this realm.'
+                        Remove-Item -LiteralPath $approval
+                        continue
+                    }
+                    Press 'Review price affixes'
+                    Expect-Text 'Review the identified affixes before searching.'
+                    Expect-Text "Omitted affixes: $omitted"
+                    Expect-Text ($label + $separator + $observed)
+                    if ($mixedImplicit -and (Find-Name "Exclude $($sample.implicitLine)")) { throw "The intrinsic affix became a filter in $realm" }
+                    Press "Exclude $label"
+                    [void](Wait-For "excluding the only affix to disable Search in $realm ($step)" {
+                        $submit = Find-Name 'Search with reviewed affixes'
+                        $submit -and !$submit.Current.IsEnabled
+                    })
+                    Press "Include $label"
+                    if ($fixedOption) {
+                        if ((Find-Name ('Minimum' + $separator + $label)) -or (Find-Name ('Maximum' + $separator + $label))) {
+                            throw "A fixed option had numeric controls in $realm"
+                        }
+                    } elseif ($step -ne 'default') {
+                        Enter-Text ('Minimum' + $separator + $label) ([double]$sample.range.min).ToString($numberCulture)
+                        Enter-Text ('Maximum' + $separator + $label) ([double]$sample.range.max).ToString($numberCulture)
+                    }
+                    [IO.File]::WriteAllText($approval, $step)
+                    Press 'Search with reviewed affixes'
+                    if ($step -eq 'missing-base') {
+                        Expect-MarketRequest "$realm-$step-items"
+                        Expect-Text 'This item is not supported for base-price checks in this realm.'
+                        Remove-Item -LiteralPath $approval
+                        continue
+                    }
+                    Expect-MarketRequest "$realm-$step-stats"
+                    if ($step -in @('missing-stat', 'missing-option', 'ambiguous-option')) {
+                        Expect-Text 'This realm could not verify the selected affixes. No Search was sent.'
+                    } else {
+                        Expect-MarketRequest "$realm-$step-search"
+                        Expect-MarketRequest "$realm-$step-fetch"
+                        if ($MarketTestPhase -eq 'price-jewel-mana-recovery' -or $deliriumTablet) {
+                            Expect-Text 'Verified prices for matching base and rarity.'
+                            if (Find-Name "97 $($sample.price.currency)") { throw "A different base reached the $realm quote" }
+                        } else {
+                            Expect-Text 'Verified prices for matching unique name and base.'
+                        }
+                        Expect-Text 'Affix filters: 1'
+                        Expect-Text "$($sample.price.amount) $($sample.price.currency)"
+                    }
+                    Remove-Item -LiteralPath $approval
+                }
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Price affix preview did not close cleanly' }
+            if ($legacyAmethyst) {
+                Write-Output 'PASS Windows native Mageblood Amethyst: one fixed option per realm; unknown text, wrong source, missing code and conflicting Stats labels sent no Search.'
+            } elseif ($fixedOption) {
+                Write-Output 'PASS Windows native fixed option: one toggle without numeric bounds per realm; ambiguous, unknown, wrong-source and missing-option cases sent no Search.'
+            } elseif ($corruptedBlood) {
+                Write-Output 'PASS Windows native Corrupted Blood: 5 s and 50% shown in one row; only duration sent in both realms. Ambiguous, unknown, unsupported and missing-Stat cases sent no Search.'
+            } elseif ($geminiSurge) {
+                Write-Output 'PASS Windows native Gemini Surge: both rolls shown in one row; only Cold Surge bounds sent and verified in both realms. Wrong item/source, ambiguous text, unknown continuation and missing Stats sent no Search.'
+            } elseif ($attackPhysical) {
+                Write-Output 'PASS Windows native added attack physical damage: both endpoints shown; default and edited lower-end filters verified in both realms. Duplicate, wrong-source, unknown and missing-Stat cases sent no Search.'
+            } elseif ($physicalThorns) {
+                Write-Output 'PASS Windows native physical Thorns damage: both endpoints shown; default and edited lower-end filters verified in both realms. Duplicate, wrong-source, unknown and missing-Stat cases sent no Search.'
+            } elseif ($attackChaos) {
+                Write-Output 'PASS Windows native added attack chaos damage: both endpoints shown; default and edited lower-end filters verified in both realms. Duplicate, wrong-source, unknown and missing-Stat cases sent no Search.'
+            } elseif ($attackFire) {
+                Write-Output 'PASS Windows native added attack fire damage: the same-text implicit was omitted; default and edited explicit bounds verified in both realms. Implicit-only text and implicit-only Stats sent no Search.'
+            } elseif ($attackCold) {
+                Write-Output 'PASS Windows native added attack cold damage: both endpoints shown; default and edited lower-end filters verified in both realms. Duplicate, wrong-source, unknown and missing-Stat cases sent no Search.'
+            } elseif ($attackLightning) {
+                Write-Output 'PASS Windows native added attack lightning damage: both endpoints shown; the fixed lower roll and edited bounds matched Electron in both realms. Duplicate, wrong-source, unknown and missing-Stat cases sent no Search.'
+            } elseif ($addedBlock) {
+                Write-Output 'PASS Windows native added block chance: both realms displayed the explicit roll. Implicit-only text and Stats without the explicit ID sent no Search.'
+            } elseif ($maximumBlock) {
+                Write-Output 'PASS Windows native maximum block chance: both realms displayed the explicit roll. Enhancement text and Stats without the explicit ID sent no Search.'
+            } elseif ($poisonScope) {
+                Write-Output "PASS Windows native $poisonScope Poison chance: both realms displayed the roll. Wrong item/source and Stats without the explicit ID sent no Search."
+            } elseif ($durationScope) {
+                Write-Output "PASS Windows native $durationScope duration: both realms preserved the observed roll. Wrong item/source and Stats with only the other duration ID sent no Search."
+            } elseif ($slotScope) {
+                Write-Output "PASS Windows native $slotScope charm slots: both realms displayed only the verified explicit roll. Wrong item/source and Stats without the exact ID sent no Search."
+            } elseif ($experienceGain) {
+                Write-Output 'PASS Windows native equipment experience gain: both realms displayed the explicit roll. The rune, wrong helmet and Stats without the exact ID sent no Search.'
+            } elseif ($deliriumTablet) {
+                Write-Output 'PASS Windows native Delirium Tablet: both realms displayed seconds and matched full Search; wrong sources, absent ordinary base and absent exact Stat sent no Search.'
+            } elseif ($manaOnKill) {
+                Write-Output "PASS Windows native $MarketTestPhase`: both realms preserved the observed roll and rejected wrong item/source and Stats without the exact ID."
+            } elseif ($scopedRoll) {
+                Write-Output "PASS Windows native local $($scopedRoll.Name): equipment and control reviews showed separate local and global rolls. Stats without the local explicit ID sent no Search."
+            } elseif ($localDamageType) {
+                Write-Output "PASS Windows native local weapon $localDamageType damage: both endpoints shown; only the lower endpoint supplied the default filter. Non-weapon bases, wrong sources, and Stats without the local explicit ID sent no Search."
+            } else {
+                Write-Output 'PASS Windows native multi-line affixes: one editable roll per two-line stat in both realms; ambiguous, unrecognized and absent Stats cases sent no Search.'
+            }
+            return
+        }
+        if ($MarketTestPhase -eq 'price-delirium-source-gate') {
+            $reference = Get-Content -LiteralPath (Join-Path $tmp 'electron-price-delirium-source-gate.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($realm in @('global', 'cn')) {
+                if ($realm -eq 'cn') { Press 'China realm'; Expect-MarketRequest 'cn' }
+                Press 'Price check'
+                if (Find-Name 'Use current realm for price check') { Press 'Use current realm for price check' }
+                Enter-Text 'League ID' $reference.$realm.league
+                Enter-Text 'Equipment text' $reference.$realm.raw
+                Press 'Review price affixes'
+                Expect-Text 'Review the identified affixes before searching.'
+                Expect-Text 'Omitted affixes: 1'
+                Expect-Text 'No unambiguous affixes were found.'
+                if (Find-Name 'Search with reviewed affixes') { throw "An unbound Delirium filter offered submission in $realm" }
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Delirium source gate preview did not close cleanly' }
+            Write-Output 'PASS Windows native Delirium source gate: the same-text helmet control has no filter in either realm.'
+            return
+        }
+        if ($MarketTestPhase -eq 'foil-favorite-pob') {
+            $reference = Get-Content -LiteralPath (Join-Path $tmp 'electron-foil-favorite-pob.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+            $approval = Join-Path $tmp "$MarketTestPhase.ready"
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            $equipmentRoot = Join-Path $tmp "SuperPoE2 NSH Preview/equipment-library-smoke-$MarketTestPort"
+            $separator = ' ' + [char]0x00B7 + ' '
+            function Foil-FavoriteStamp {
+                $files = @(Get-ChildItem -LiteralPath $equipmentRoot -Recurse -Filter 'listing-*.json' -File | Select-Object -ExpandProperty FullName)
+                return ((@($profile) + $files | Sort-Object | ForEach-Object {
+                    "$_ $(Equipment-FileHash $_) $([IO.File]::GetLastWriteTimeUtc($_).Ticks)"
+                }) -join "`n")
+            }
+            foreach ($realm in @('global', 'cn')) {
+                $key = "$realm-foil"
+                $sample = $reference.$key
+                if ($realm -eq 'cn') { Press 'China realm'; Expect-MarketRequest 'cn' }
+                Press 'Price check'
+                if (Find-Name 'Use current realm for price check') { Press 'Use current realm for price check' }
+                Enter-Text 'League ID' $sample.league
+                Enter-Text 'Equipment text' $sample.raw
+                [IO.File]::WriteAllText($approval, "${key}:quote")
+                Press 'Check official prices'
+                Expect-MarketRequest "$key-quote-search"
+                Expect-MarketRequest "$key-quote-fetch"
+                Expect-Text 'Verified prices for matching unique name and base.'
+                Expect-Text "$($sample.amount) $($sample.currency)"
+                if (Find-Name "91 $($sample.currency)") { throw "The ordinary version reached the foil quote in $realm" }
+                Press 'View details #1'
+                Expect-Text ('Foil Unique' + $separator + "$($sample.amount) $($sample.currency)")
+                $beforeReject = Foil-FavoriteStamp
+                [IO.File]::WriteAllText($approval, "${key}:reject-favorite")
+                Press 'Favorite listing'
+                Expect-MarketRequest "$key-reject-favorite-recheck"
+                Expect-Text 'The official Fetch could not verify this listing.'
+                if ((Foil-FavoriteStamp) -cne $beforeReject) { throw "The recheck of the ordinary variant wrote data in $realm" }
+                [IO.File]::WriteAllText($approval, "${key}:favorite")
+                Press 'Favorite listing'
+                Expect-MarketRequest "$key-favorite-recheck"
+                Expect-Text 'Saved as a normalized PoB item.'
+                Remove-Item -LiteralPath $approval
+                Press 'Close listing details'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Foil favorite save preview did not close cleanly' }
+            $beforeCold = Foil-FavoriteStamp
+            [IO.File]::WriteAllText((Join-Path $tmp "$MarketTestPhase.cold"), 'cold')
+            $app = Start-Preview 'market-foil-favorite-pob-cold.log'
+            $null = $app.Handle
+            $window = Find-Window $app
+            $hwnd = $window.Current.NativeWindowHandle
+            Press 'Equipment workbench'
+            Press 'Market favorites'
+            foreach ($realm in @('global', 'cn')) {
+                $sample = $reference."$realm-foil"
+                Press $(if ($realm -eq 'global') { 'Global realm' } else { 'China realm' })
+                Expect-Text ('Foil Unique' + $separator + 'PoB item')
+                Press ("Favorite card: $($sample.name)" + $separator + 'Foil Unique')
+                Press 'View original text'
+                Expect-Text "Original text: $($sample.name)"
+                Expect-Text $sample.canonicalRaw
+                Press 'Close original text'
+                Press "Favorite card: $($sample.name)"
+                Press 'View original text'
+                Expect-Text ($sample.canonicalRaw.Replace('Rarity: RELIC', 'Rarity: UNIQUE'))
+                Press 'Close original text'
+            }
+            if ([PreviewSmokeWin32]::HasWebView($hwnd)) { throw 'Reading cold foil favorites created a WebView' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Cold foil favorites did not close cleanly' }
+            if ((Foil-FavoriteStamp) -cne $beforeCold) { throw 'Reading cold foil favorites rewrote the profile or equipment files' }
+            Write-Output 'PASS Windows foil favorite PoB: both realms saved and reopened RELIC beside the same-name UNIQUE; opposite-version rechecks and cold reading did not write.'
+            return
+        }
+        if ($MarketTestPhase -eq 'price-unique-foil') {
+            $reference = Get-Content -LiteralPath (Join-Path $tmp 'electron-price-unique-foil.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+            $approval = Join-Path $tmp "$MarketTestPhase.ready"
+            $equipmentRoot = Join-Path $tmp "SuperPoE2 NSH Preview/equipment-library-smoke-$MarketTestPort"
+            $separator = ' ' + [char]0x00B7 + ' '
+            foreach ($key in @('global-unique', 'global-foil', 'cn-unique', 'cn-foil')) {
+                $sample = $reference.$key
+                if ($key -eq 'cn-unique') { Press 'China realm'; Expect-MarketRequest 'cn' }
+                Press 'Price check'
+                if (Find-Name 'Use current realm for price check') { Press 'Use current realm for price check' }
+                Enter-Text 'League ID' $sample.league
+                Enter-Text 'Equipment text' $sample.raw
+                $search = 'Check official prices'
+                if ($sample.review) {
+                    Press 'Review price affixes'
+                    Expect-Text 'Review the identified affixes before searching.'
+                    Expect-Text ($sample.mod + $separator + 'Current roll: 52')
+                    $search = 'Search with reviewed affixes'
+                }
+                [IO.File]::WriteAllText($approval, "${key}:quote")
+                Press $search
+                Expect-MarketRequest "$key-quote-search"
+                Expect-MarketRequest "$key-quote-fetch"
+                Expect-Text 'Verified prices for matching unique name and base.'
+                if ($sample.review) { Expect-Text 'Affix filters: 1' }
+                $label = if ($sample.rarity -eq 'uniquefoil') { 'Foil Unique' } else { 'Unique' }
+                if ($label -eq 'Foil Unique') { Expect-Text $label }
+                elseif (Find-Name 'Foil Unique') { throw 'Foil status survived into an ordinary quote' }
+                $title = $sample.name + $separator + $sample.base
+                Expect-Text "$($sample.amount) $($sample.currency)"
+                Expect-Text "$($sample.amount + 1) $($sample.currency)"
+                if ((Find-Name 'View details #3') -or (Find-Name "91 $($sample.currency)") -or (Find-Name "92 $($sample.currency)")) {
+                    throw "A same-name opposite version or malformed listing reached $key"
+                }
+                Press 'View details #1'
+                Expect-Text $title
+                Expect-Text ($label + $separator + "$($sample.amount) $($sample.currency)")
+
+                $directory = Join-Path $equipmentRoot $sample.realm
+                $existing = @(Get-ChildItem -LiteralPath $directory -Filter 'listing-*.json' -ErrorAction SilentlyContinue).Count
+                [IO.File]::WriteAllText($approval, "${key}:reject-favorite")
+                Press 'Favorite listing'
+                Expect-MarketRequest "$key-reject-favorite-recheck"
+                Expect-Text 'The official Fetch could not verify this listing.'
+                if (@(Get-ChildItem -LiteralPath $directory -Filter 'listing-*.json' -ErrorAction SilentlyContinue).Count -ne $existing) {
+                    throw "The opposite rarity wrote a favorite for $key"
+                }
+                [IO.File]::WriteAllText($approval, "${key}:favorite")
+                Press 'Favorite listing'
+                Expect-MarketRequest "$key-favorite-recheck"
+                [void](Wait-For "verified favorite for $key" {
+                    (Find-Name 'Saved as a normalized PoB item.') -or (Find-Name 'Verified listing saved; PoB conversion is pending.')
+                })
+                [IO.File]::WriteAllText($approval, "${key}:reject-visit")
+                Press 'Visit hideout'
+                Expect-MarketRequest "$key-reject-visit-recheck"
+                Expect-Text 'The listing could not be verified. It may no longer be available.'
+
+                Press 'View details #2'
+                Expect-Text ($label + $separator + "$($sample.amount + 1) $($sample.currency)")
+                [IO.File]::WriteAllText($approval, "${key}:visit")
+                Press 'Visit hideout'
+                Expect-MarketRequest "$key-visit-recheck"
+                Expect-MarketRequest "$key-visit-hideout"
+                Expect-Text 'Hideout request sent.'
+                Remove-Item -LiteralPath $approval
+                Press 'Visit hideout'
+                Expect-Text 'Run the price check again to visit this listing.'
+                Press 'Close listing details'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Foil price preview did not close cleanly' }
+            Write-Output 'PASS Windows native foil prices: four realm/rarity cases; ordinary and foil results, favorite rechecks and hideout rechecks stayed separate.'
+            return
+        }
+        if ($MarketTestPhase -eq 'price-unique-name') {
+            $reference = Get-Content -LiteralPath (Join-Path $tmp 'electron-price-unique-name.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+            $approval = Join-Path $tmp "$MarketTestPhase.ready"
+            $separator = ' ' + [char]0x00B7 + ' '
+            $equipmentRoot = Join-Path $tmp "SuperPoE2 NSH Preview/equipment-library-smoke-$MarketTestPort"
+            function Submit-UniqueQuote($Key, $Sample, $Step) {
+                $search = 'Check official prices'
+                if ($Sample.review) {
+                    Press 'Review price affixes'
+                    Expect-Text 'Review the identified affixes before searching.'
+                    Expect-Text ($Sample.mod + $separator + 'Current roll: 52')
+                    $search = 'Search with reviewed affixes'
+                }
+                [IO.File]::WriteAllText($approval, "${Key}:$Step")
+                Press $search
+                Expect-MarketRequest "$Key-$Step-search"
+                Expect-MarketRequest "$Key-$Step-fetch"
+                Expect-Text 'Verified prices for matching unique name and base.'
+                Remove-Item -LiteralPath $approval
+            }
+            foreach ($key in @('global-en', 'global-tw', 'cn-zh')) {
+                $sample = $reference.$key
+                if ($sample.realm -eq 'cn') { Press 'China realm'; Expect-MarketRequest 'cn' }
+                Press 'Price check'
+                if (Find-Name 'Use current realm for price check') { Press 'Use current realm for price check' }
+                Enter-Text 'League ID' $sample.league
+                if ($key -ne 'global-tw') {
+                    Enter-Text 'Equipment text' $sample.wrongPairRaw
+                    [IO.File]::WriteAllText($approval, "${key}:catalog-mismatch")
+                    Press 'Check official prices'
+                    Expect-MarketRequest "$key-catalog-mismatch-leagues"
+                    Expect-MarketRequest "$key-catalog-mismatch-items"
+                    Expect-Text 'Could not verify the identified unique name and base in this realm.'
+                    Remove-Item -LiteralPath $approval
+                    Enter-Text 'Equipment text' $sample.unidentifiedRaw
+                    Press 'Check official prices'
+                    Expect-Text 'Could not verify the identified unique name and base in this realm.'
+                    if (Find-Name 'View details #1') { throw 'Unverified unique exposed listing details' }
+                }
+                Enter-Text 'Equipment text' $sample.raw
+                Submit-UniqueQuote $key $sample 'quote'
+                $title = $sample.name + $separator + $sample.base
+                Expect-Text ($title + $separator + $sample.league + $separator + '10')
+                if ($sample.review) { Expect-Text 'Affix filters: 1' }
+                if (Find-Name 'View details #2') { throw 'More than one listing passed unique identity checks' }
+                foreach ($amount in 401..409) {
+                    if (Find-Name "$amount $($sample.currency)") { throw "An unverified listing price was displayed for $key" }
+                }
+                Press 'View details #1'
+                Expect-Text $title
+                Expect-Text ('Unique' + $separator + "$($sample.amount) $($sample.currency)")
+                Expect-Text $sample.mod
+                if ($key -ne 'global-tw') {
+                    $directory = Join-Path $equipmentRoot $sample.realm
+                    [IO.File]::WriteAllText($approval, "${key}:favorite-wrong-name")
+                    Press 'Favorite listing'
+                    Expect-MarketRequest "$key-favorite-wrong-name-recheck"
+                    Expect-Text 'The official Fetch could not verify this listing.'
+                    if (@(Get-ChildItem -LiteralPath $directory -Filter 'listing-*.json' -ErrorAction SilentlyContinue).Count) {
+                        throw 'A same-base substitute wrote a favorite'
+                    }
+                    [IO.File]::WriteAllText($approval, "${key}:favorite")
+                    Press 'Favorite listing'
+                    Expect-MarketRequest "$key-favorite-recheck"
+                    [void](Wait-For 'verified unique favorite' {
+                        (Find-Name 'Saved as a normalized PoB item.') -or (Find-Name 'Verified listing saved; PoB conversion is pending.')
+                    })
+                    [IO.File]::WriteAllText($approval, "${key}:visit-wrong-name")
+                    Press 'Visit hideout'
+                    Expect-MarketRequest "$key-visit-wrong-name-recheck"
+                    Expect-Text 'The listing could not be verified. It may no longer be available.'
+                    Remove-Item -LiteralPath $approval
+                    Press 'Visit hideout'
+                    Expect-Text 'Run the price check again to visit this listing.'
+                    Press 'Close listing details'
+                    Submit-UniqueQuote $key $sample 'quote-fresh'
+                    Press 'View details #1'
+                    Expect-Text $title
+                    [IO.File]::WriteAllText($approval, "${key}:visit")
+                    Press 'Visit hideout'
+                    Expect-MarketRequest "$key-visit-recheck"
+                    Expect-MarketRequest "$key-visit-hideout"
+                    Expect-Text 'Hideout request sent.'
+                    Remove-Item -LiteralPath $approval
+                    Press 'Visit hideout'
+                    Expect-Text 'Run the price check again to visit this listing.'
+                }
+                Press 'Close listing details'
+            }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000)) { throw 'Unique price preview did not close' }
+            Write-Output 'PASS Windows native unique prices: three clipboard languages, reviewed affix, exact catalog and Fetch identity; both realms reverified favorite and sent one hideout request.'
             return
         }
         if ($MarketTestPhase -in @('price-listing-details', 'price-listing-favorite', 'price-listing-open', 'price-listing-visit')) {
@@ -15067,6 +17351,86 @@ console.log(JSON.stringify(summary));
             [void]$app.CloseMainWindow()
             if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Search card order preview did not close cleanly' }
             Write-Output "PASS Windows native saved-search card order: $MarketTestPhase; same-folder ranking and unchanged memberships and realm data."
+            return
+        }
+        if ($MarketTestPhase -in ('search-manage', 'search-manage-delete', 'search-manage-deleted')) {
+            [void][PreviewSmokeWin32]::ShowWindowAsync($window.Current.NativeWindowHandle, 3)
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            function Search-ProfileStamp {
+                (Equipment-FileHash $profile) + ':' + [IO.File]::GetLastWriteTimeUtc($profile).Ticks
+            }
+            $separator = ' ' + [char]0x00b7 + ' '
+            $ellipsis = [char]0x2026
+            $globalOld = "chosen-global${separator}Old League${separator}old-code"
+            $globalEdited = "My saved search${separator}Old League${separator}old-code"
+            $globalUpdated = "My saved search${separator}Updated League${separator}new-code"
+            $globalPeer = "Managed peer${separator}Old League${separator}peer-code"
+            $chinaOld = "chosen-cn${separator}Old League${separator}old-code"
+            $profileBefore = Search-ProfileStamp
+            $note = "First line`n  Keep indent"
+            Press 'Saved searches'
+            Press 'Search folder: Managed plans'
+            if ($MarketTestPhase -eq 'search-manage') {
+                Press "Manage search: $globalOld"
+                Enter-Text 'Saved search name' ('x' * 161)
+                if ((Find-Name 'Save search details').Current.IsEnabled) { throw 'An oversized search name can be saved' }
+                Enter-Text 'Saved search note' 'Cancelled note'
+                Press 'Cancel search editing'
+                Expect-Text $globalOld
+
+                Press "Manage search: $globalOld"
+                Press "Update from current search$ellipsis"
+                Press 'Confirm search replacement'
+                Expect-Text 'Run a search on the marketplace first, then save its results page.'
+                if ((Search-ProfileStamp) -ne $profileBefore) { throw 'Cancelled edit or invalid page wrote the profile' }
+
+                Press "Manage search: $globalOld"
+                Enter-Text 'Saved search name' 'My saved search'
+                Enter-Text 'Saved search note' $note
+                Press 'Save search details'
+                Expect-Text $globalEdited
+                Expect-Text 'First line'
+                $afterEdit = Search-ProfileStamp
+                New-Item -ItemType File -Path (Join-Path $tmp 'search-manage-capture.ready') | Out-Null
+                Press 'Reload marketplace'
+                Expect-MarketRequest 'managed-capture'
+                Expect-Text 'Managed results ready'
+                Press "Manage search: $globalEdited"
+                Press "Update from current search$ellipsis"
+                Press 'Cancel search change'
+                if ((Search-ProfileStamp) -ne $afterEdit) { throw 'Cancelled replacement wrote the profile' }
+                Press "Update from current search$ellipsis"
+                Press 'Confirm search replacement'
+                Expect-Text 'Saved search conditions updated.'
+                Expect-Text $globalUpdated
+            } elseif ($MarketTestPhase -eq 'search-manage-delete') {
+                Expect-Text $globalUpdated
+                Press "Manage search: $globalUpdated"
+                $storedNote = (Find-Edit 'Saved search note').GetCurrentPattern($valuePattern).Current.Value
+                if ($storedNote.Replace("`r`n", "`n") -cne $note) { throw 'Multiline note did not survive replacement and cold restart' }
+                Press "Delete saved search$ellipsis"
+                Press 'Cancel search change'
+                Press 'Cancel search editing'
+                Expect-Text $globalUpdated
+                if ((Search-ProfileStamp) -ne $profileBefore) { throw 'Cancelled delete or cold read wrote the profile' }
+                Press "Manage search: $globalUpdated"
+                Press "Delete saved search$ellipsis"
+                Press 'Confirm saved search deletion'
+                Expect-Text $globalPeer
+                if (Find-Name $globalUpdated) { throw 'The confirmed deletion left the managed search visible' }
+            } else {
+                Expect-Text $globalPeer
+                if ((Find-Name $globalUpdated) -or (Find-Name $globalOld) -or (Find-Name $globalEdited)) {
+                    throw 'The deleted search reappeared after cold start'
+                }
+            }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Saved searches'
+            Expect-Text $chinaOld
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Search management preview did not close cleanly' }
+            Write-Output "PASS Windows native saved-search management: $MarketTestPhase."
             return
         }
         if ($MarketTestPhase -in ('search-code-refresh', 'search-code-refresh-restart')) {
@@ -15721,10 +18085,211 @@ console.log(JSON.stringify(summary));
             Write-Output "PASS Windows native Live alert flow: $MarketTestPhase; fixture and WASAPI captures completed."
             return
         }
-        if ($MarketTestPhase -in ('live-batches', 'live-batches-restart', 'live-history', 'live-history-restart')) {
+        if ($MarketTestPhase -in ('live-sync', 'live-sync-restart')) {
+            [void][PreviewSmokeWin32]::ShowWindowAsync($window.Current.NativeWindowHandle, 3)
+            $cold = $MarketTestPhase.EndsWith('-restart')
+            $ellipsis = [char]0x2026
+            $separator = ' ' + [char]0xb7 + ' '
+            $originalLeague = 'Fixture + ' + [char]0x8D5B + [char]0x5B63
+            $sync = "Sync saved search$ellipsis"
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            function Sync-ProfileStamp {
+                (Equipment-FileHash $profile) + ':' + [IO.File]::GetLastWriteTimeUtc($profile).Ticks
+            }
+            if (!$cold) {
+                Press 'Saved searches'
+                $source = "chosen-global${separator}${originalLeague}${separator}sync-origin"
+                Expect-Text $source
+                [IO.File]::WriteAllText((Join-Path $tmp 'sync-capture.ready'), '')
+                Press 'Reload marketplace'
+                Expect-MarketRequest 'capture-search'
+                Expect-Text 'Sync source results ready'
+                Press "Manage search: $source"
+                Press "Update from current search$ellipsis"
+                Press 'Confirm search replacement'
+                Expect-Text "chosen-global${separator}Updated League${separator}replacement"
+                Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'profile-after-source-replacement.json')
+            }
+            Press 'Live monitoring'
+            if (!$cold) {
+                Select-LiveTarget 'global' 'old'
+                $original = (Find-LiveTarget 'chosen-global').Current.Name
+                $suffix = $original.Substring($original.Length - 6)
+                Expect-Text 'The saved search has new conditions.'
+                [IO.File]::WriteAllText((Join-Path $tmp 'sync-start.ready'), '')
+                Press 'Start Live'
+                Expect-MarketRequest 'old1-fetch'
+                Expect-Text ('Verified old1 sync listing' + $separator + '17 exalted')
+                $beforeSync = Sync-ProfileStamp
+                Press $sync
+                Expect-Text 'Use the updated conditions for this target?'
+                Press 'Cancel sync'
+                [void](Wait-For 'closed sync review with original target running' {
+                    !(Find-Name 'Confirm sync') -and (Find-Name 'Stop Live').Current.IsEnabled
+                })
+                if ((Sync-ProfileStamp) -ne $beforeSync) { throw 'Cancelling sync rewrote the profile' }
+
+                Press $sync
+                [IO.File]::WriteAllText((Join-Path $tmp 'sync-approval.txt'), 'reject')
+                Press 'Confirm sync'
+                Expect-MarketRequest 'old1-closed'
+                Expect-MarketRequest 'reject-search'
+                Expect-MarketRequest 'old2-socket'
+                Expect-Text 'Could not sync the saved search. Original conditions were kept.'
+                Expect-Text 'Live monitoring active'
+                if ((Sync-ProfileStamp) -ne $beforeSync -or (Find-LiveTarget 'chosen-global').Current.Name -ne $original) {
+                    throw 'Rejected replacement did not keep the original target'
+                }
+
+                Press $sync
+                [IO.File]::WriteAllText((Join-Path $tmp 'sync-approval.txt'), 'new')
+                Press 'Confirm sync'
+                Expect-MarketRequest 'old2-closed'
+                Expect-MarketRequest 'new-socket'
+                Expect-Text "Checking the new Live connection$ellipsis"
+                if ((Sync-ProfileStamp) -ne $beforeSync) { throw 'Sync committed before WebSocket authentication' }
+                [IO.File]::WriteAllText((Join-Path $tmp 'sync-new-auth.ready'), '')
+                Expect-MarketRequest 'new-fetch'
+                Expect-Text ('Verified new sync listing' + $separator + '17 exalted')
+                Expect-Text "Select Live target: second-global${separator}Updated League${separator}$suffix"
+                if (Find-Name $sync) { throw 'Synced target still asks to apply the same conditions' }
+                [IO.File]::WriteAllText((Join-Path $tmp 'sync-new-stop.ready'), '')
+                Press 'Stop Live'
+                Expect-MarketRequest 'new-closed'
+
+                $paused = (Wait-For 'separate paused target' { Find-LiveTarget 'Paused target' }).Current.Name
+                $pausedSuffix = $paused.Substring($paused.Length - 6)
+                Press $paused
+                Expect-LivePriority 'Low'
+                Press $sync
+                Press 'Confirm sync'
+                Expect-Text "Select Live target: New paused target${separator}Later League${separator}$pausedSuffix"
+            }
+            Press ((Wait-For 'synced paused target' { Find-LiveTarget 'New paused target' }).Current.Name)
+            Expect-LivePriority 'Low'
+            Select-LiveTarget 'global' 'new'
+            Expect-LivePriority 'High'
+            if (Find-Name $sync) { throw 'Same conditions remained pending after sync' }
+
+            Press 'Opportunity history'
+            foreach ($hit in @(@('old1', $originalLeague), @('new', 'Updated League'))) {
+                Press ('View opportunity: sync-' + $hit[0] + '-listing')
+                $summary = $hit[1] + $separator + "Verified $($hit[0]) sync listing" + $separator + '17 exalted'
+                [void](Wait-For "history in $($hit[1])" {
+                    $window.FindAll($descendants, $all) | Where-Object { $_.Current.Name.StartsWith($summary) } | Select-Object -First 1
+                })
+            }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Live monitoring'
+            Expect-LivePriority 'Normal'
+            Expect-Text 'The source has only a search code. Existing Live conditions were kept.'
+            if (Find-Name $sync) { throw 'Code-only source offered a sync' }
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Live sync preview did not close cleanly' }
+            Write-Output "PASS Windows native Live source sync: $MarketTestPhase."
+            return
+        }
+        if ($MarketTestPhase -in ('live-delete', 'live-delete-restart')) {
+            [void][PreviewSmokeWin32]::ShowWindowAsync($window.Current.NativeWindowHandle, 3)
+            $cold = $MarketTestPhase.EndsWith('-restart')
+            $delete = 'Delete target' + [char]0x2026
+            $separator = ' ' + [char]0xb7 + ' '
+            $profile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+            Press 'Live monitoring'
+            if (!$cold) {
+                Select-LiveTarget 'global' 'old'
+                [IO.File]::WriteAllText((Join-Path $tmp 'global-old-start.ready'), '')
+                Press 'Start Live'
+                Expect-Text 'Batch 1: 2 verified'
+                Select-LiveTarget 'global' 'new'
+                [IO.File]::WriteAllText((Join-Path $tmp 'global-new-start.ready'), '')
+                Press 'Start Live'
+                Expect-Text 'Batch 1: 12 verified'
+
+                $beforeHash = Equipment-FileHash $profile
+                $beforeMtime = [IO.File]::GetLastWriteTimeUtc($profile)
+                Select-LiveTarget 'global' 'old'
+                Expect-Text 'Batch 1: 2 verified'
+                Press $delete
+                Expect-Text 'Delete this purchase target?'
+                Expect-Text 'This stops monitoring for the selected target. Your saved search and opportunity history will be kept.'
+                Press 'Cancel target deletion'
+                [void](Wait-For 'cancelled deletion with target still active' {
+                    !(Find-Name 'Confirm delete target') -and (Find-Name 'Stop Live').Current.IsEnabled
+                })
+                Press $delete
+                Expect-Text 'Delete this purchase target?'
+                Select-LiveTarget 'global' 'new'
+                [void](Wait-For 'another target dismissed the old confirmation' { !(Find-Name 'Confirm delete target') })
+                if ((Equipment-FileHash $profile) -ne $beforeHash -or [IO.File]::GetLastWriteTimeUtc($profile) -ne $beforeMtime -or
+                    (Test-Path -LiteralPath (Join-Path $tmp 'live-delete-global-old-closed.ok'))) {
+                    throw 'Cancel or changing the selection modified the profile or stopped Live'
+                }
+
+                Select-LiveTarget 'global' 'old'
+                Expect-Text 'Batch 1: 2 verified'
+                $batchRoot = Join-Path $tmp "SuperPoE2 NSH Preview/market-search-smoke-$MarketTestPort/live-batches/global"
+                $originalBatch = Get-ChildItem -LiteralPath $batchRoot -Filter '*.json' | Where-Object {
+                    (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).batches[0].listingIds -contains 'old-only'
+                } | Select-Object -First 1
+                if (!$originalBatch) { throw 'Missing batch for the selected target' }
+                $archiveHash = Equipment-FileHash $originalBatch.FullName
+                $archiveMtime = [IO.File]::GetLastWriteTimeUtc($originalBatch.FullName)
+                Press $delete
+                [IO.File]::WriteAllText((Join-Path $tmp 'global-old-stop.ready'), '')
+                Press 'Confirm delete target'
+                Expect-MarketRequest 'global-old-closed'
+                Expect-MarketRequest 'global-new-token-fetch'
+                Expect-Text 'Batch 2: 2 verified'
+                if ((Find-LiveTarget 'chosen-global') -or !(Find-Name 'Stop Live').Current.IsEnabled -or
+                    (Equipment-FileHash $originalBatch.FullName) -ne $archiveHash -or [IO.File]::GetLastWriteTimeUtc($originalBatch.FullName) -ne $archiveMtime) {
+                    throw 'Target deletion affected the sibling or the archived batch'
+                }
+                [IO.File]::WriteAllText((Join-Path $tmp 'global-new-stop.ready'), '')
+                Press 'Stop Live'
+                Expect-MarketRequest 'global-new-closed'
+                Copy-Item -LiteralPath $profile -Destination (Join-Path $tmp 'profile-after-live-delete.json')
+                Press 'Use saved search for Live target'
+            }
+            $successor = Wait-For 'replacement from the original saved search' { Find-LiveTarget 'chosen-global' }
+            $stored = Get-Content -LiteralPath $profile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $deletedId = $stored.deletedLiveTargets.global.PSObject.Properties | Select-Object -ExpandProperty Name -First 1
+            $newId = $stored.liveTargets | Where-Object { $_.realm -eq 'global' -and $_.id } | Select-Object -ExpandProperty id -First 1
+            if (!$deletedId -or !$newId -or $deletedId -eq $newId -or !$successor.Current.Name.EndsWith($newId.Substring(0, 6))) {
+                throw 'The deleted target appeared instead of a separate replacement'
+            }
+            Press $successor.Current.Name
+            Expect-LivePriority 'Normal'
+            if (Find-Name 'Recent Live batches') { throw 'The replacement inherited the deleted target history' }
+            Select-LiveTarget 'global' 'new'
+            Expect-Text 'Batch 2: 2 verified'
+            Expect-LivePriority 'Normal'
+
+            Press 'Opportunity history'
+            Press 'View opportunity: batch-shared'
+            Expect-Text 'Matched targets: 2'
+            Expect-Text ('Target: chosen-global' + $separator + 'Batch 1')
+            Expect-Text 'Target deleted'
+            $visit = 'Attempt to visit hideout: '
+            Expect-Text ($visit + 'second-global' + $separator + 'Batch 1')
+            if (Find-Name ($visit + 'chosen-global' + $separator + 'Batch 1')) { throw 'A deleted target can still attempt a visit' }
+            Press 'China realm'
+            Expect-MarketRequest 'cn'
+            Press 'Opportunity history'
+            Expect-Text 'No recent verified opportunities in this realm.'
+            Press 'Live monitoring'
+            Expect-LivePriority 'Low'
+            [void]$app.CloseMainWindow()
+            if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Live deletion preview did not close cleanly' }
+            Write-Output "PASS Windows native Live target deletion: $MarketTestPhase; separate target and read-only history."
+            return
+        }
+        if ($MarketTestPhase -in ('live-batches', 'live-batches-restart', 'live-complete', 'live-complete-restart', 'live-history', 'live-history-restart')) {
             [void][PreviewSmokeWin32]::ShowWindowAsync($window.Current.NativeWindowHandle, 3)
             Press 'Live monitoring'
             $cold = $MarketTestPhase.EndsWith('-restart')
+            $completing = $MarketTestPhase.StartsWith('live-complete')
             Select-LiveTarget 'global' 'old'
             if (!$cold) {
                 [IO.File]::WriteAllText((Join-Path $tmp 'global-old-start.ready'), '')
@@ -15751,7 +18316,8 @@ console.log(JSON.stringify(summary));
                 $oldHash = Equipment-FileHash $oldFile.FullName
                 $oldMtime = [IO.File]::GetLastWriteTimeUtc($oldFile.FullName)
                 [IO.File]::WriteAllText((Join-Path $tmp 'global-old-stop.ready'), '')
-                Press 'Stop Live'
+                if ($completing) { Press 'Complete target' }
+                else { Press 'Stop Live' }
                 Expect-MarketRequest 'global-old-closed'
                 Select-LiveTarget 'global' 'new'
                 Expect-MarketRequest 'global-new-token-fetch'
@@ -15769,9 +18335,35 @@ console.log(JSON.stringify(summary));
             [void](Wait-For 'second batch target paused' { (Find-Name 'Start Live').Current.IsEnabled -and !(Find-Name 'Stop Live').Current.IsEnabled })
             Select-LiveTarget 'global' 'old'
             Expect-Text 'Batch 1: 2 verified'
-            [void](Wait-For 'first batch target paused' { (Find-Name 'Start Live').Current.IsEnabled -and !(Find-Name 'Stop Live').Current.IsEnabled })
             if (Find-Name 'Batch 2: 2 verified') { throw 'The stopped target inherited its sibling batch' }
-            if ($MarketTestPhase.StartsWith('live-history')) {
+            if ($completing) {
+                [void](Wait-For 'completed target with inactive controls' {
+                    (Find-Name 'Live target completed') -and !(Find-Name 'Start Live').Current.IsEnabled -and
+                    !(Find-Name 'Stop Live').Current.IsEnabled -and !(Find-Name 'Complete target').Current.IsEnabled
+                })
+                $completedName = (Find-LiveTarget 'chosen-global').Current.Name
+                $liveProfile = Join-Path $tmp 'SuperPoE2 NSH Preview/build-library.v1.json'
+                if (!$cold) {
+                    Copy-Item -LiteralPath $liveProfile -Destination (Join-Path $tmp 'profile-after-live-complete.json')
+                    Press 'Use saved search for Live target'
+                }
+                $successorId = Wait-For 'separate successor target saved' {
+                    $state = Get-Content -LiteralPath $liveProfile -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $state.liveTargets | Where-Object { $_.id } | Select-Object -ExpandProperty id -First 1
+                }
+                $successorName = $completedName.Substring(0, $completedName.Length - 6) + $successorId.Substring(0, 6)
+                Press $successorName
+                Expect-LivePriority 'Normal'
+                if (Find-Name 'Recent Live batches') { throw 'New target inherited the completed target history' }
+                if (!$cold) {
+                    $successorHash = Equipment-FileHash $liveProfile
+                    $successorMtime = [IO.File]::GetLastWriteTimeUtc($liveProfile)
+                    Press 'Use saved search for Live target'
+                }
+            } else {
+                [void](Wait-For 'first batch target paused' { (Find-Name 'Start Live').Current.IsEnabled -and !(Find-Name 'Stop Live').Current.IsEnabled })
+            }
+            if ($completing -or $MarketTestPhase.StartsWith('live-history')) {
                 Press 'Opportunity history'
                 Expect-Text 'Previously verified listings'
                 Expect-Text 'Matched targets: 2'
@@ -15794,10 +18386,22 @@ console.log(JSON.stringify(summary));
                 Expect-MarketRequest 'cn'
                 Press 'Opportunity history'
                 Expect-Text 'No recent verified opportunities in this realm.'
-                Write-Output "PASS Windows native opportunity history: $MarketTestPhase; grouped matches, original batches, and realm isolation."
+                if ($completing) {
+                    Press 'Live monitoring'
+                    Expect-LivePriority 'Low'
+                } else {
+                    Write-Output "PASS Windows native opportunity history: $MarketTestPhase; grouped matches, original batches, and realm isolation."
+                }
             }
             [void]$app.CloseMainWindow()
             if (!$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Live batch preview did not close cleanly' }
+            if ($completing) {
+                if (!$cold -and ((Equipment-FileHash $liveProfile) -ne $successorHash -or [IO.File]::GetLastWriteTimeUtc($liveProfile) -ne $successorMtime)) {
+                    throw 'Retrying successor creation rewrote the profile'
+                }
+                Write-Output "PASS Windows native Live completion: $MarketTestPhase; completed and paused controls, separate successor, retained history and China target."
+                return
+            }
             Write-Output "PASS Windows native Live batches: $MarketTestPhase; distinct batches and preserved results after stopping a sibling."
             return
         }
@@ -17883,7 +20487,10 @@ console.log(JSON.stringify(summary));
 } catch {
     if ($PriceClipboardGameTest) { Write-Output "Real-game clipboard evidence: $resultPath" }
     else {
-        if ($window) { $window.FindAll($descendants, $all) | ForEach-Object { Write-Output $_.Current.Name } }
+        if ($window -and $app -and !$app.HasExited) {
+            try { $window.FindAll($descendants, $all) | ForEach-Object { Write-Output $_.Current.Name } }
+            catch [System.Windows.Automation.ElementNotAvailableException] { }
+        }
         Get-ChildItem $tmp -Filter '*.log' | ForEach-Object { Get-Content $_.FullName }
     }
     throw

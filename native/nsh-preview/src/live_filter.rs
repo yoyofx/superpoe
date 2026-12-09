@@ -25,7 +25,7 @@ use std::{
 #[path = "filter_sound_wav.rs"]
 mod filter_sound_wav;
 
-pub const COMMANDS: [&str; 37] = [
+pub const COMMANDS: [&str; 38] = [
     "liveFilter.library",
     "liveFilter.inputs",
     "liveFilter.pickBase",
@@ -63,6 +63,7 @@ pub const COMMANDS: [&str; 37] = [
     "liveFilter.savePlanQuote",
     "liveFilter.planFileUpdatedTimes",
     "liveFilter.prepareRegenerate",
+    "liveFilter.clearBase",
 ];
 include!(concat!(env!("OUT_DIR"), "/filter-sounds.rs"));
 const MAX_LIBRARY_BYTES: u64 = 16 * 1024 * 1024;
@@ -523,6 +524,17 @@ impl Library {
         let offset = stored.checked_index(source)?;
         stored.plans.remove(offset);
         self.commit_local_plans(stored, None, true)
+    }
+
+    fn clear_base(&mut self, args: &Value) -> Result<Value, String> {
+        let (source, local) = self.selected(args)?;
+        if !local {
+            return Err("Only NSH filter plans can have their saved base cleared.".into());
+        }
+        let mut stored = read_imported_plans(&self.imported_path)?;
+        let offset = stored.checked_index(source)?;
+        let changed = stored.plans[offset].saved_base.take().is_some();
+        self.commit_local_plans(stored, Some(offset), changed)
     }
 
     fn rename_plan(&mut self, args: &Value) -> Result<Value, String> {
@@ -1335,6 +1347,13 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             .map_err(|error| error.to_string())?
             .delete_plan(&args)
     });
+    let clear_base_state = state.clone();
+    bind(host, COMMANDS[37], move |args| {
+        clear_base_state
+            .lock()
+            .map_err(|error| error.to_string())?
+            .clear_base(&args)
+    });
     let rename_state = state.clone();
     bind(host, COMMANDS[30], move |args| {
         rename_state
@@ -1928,6 +1947,55 @@ mod tests {
         assert!(library.update_draft(request).is_err());
         assert_eq!(fs::read(&library.imported_path).unwrap(), changed_on_disk);
         assert!(!library.source.exists());
+    }
+
+    #[test]
+    fn clearing_a_saved_base_checks_scope_and_only_removes_the_selected_base() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library {
+            source: dir.path().join("profiles.json"),
+            imported_path: dir.path().join("live-filter-plans.v1.json"),
+            revision: 1,
+            plans: decode_library(r#"[{"realm":"cn","leagueId":"Fixture"}]"#).unwrap(),
+            imported: Vec::new(),
+        };
+        for realm in ["cn", "global"] {
+            library.save_draft(json!({
+                "revision": library.revision, "realm": realm, "league": "Fixture", "name": "Shared name",
+                "plan": {"standalone": false, "excluded": ["Currency:wisdom"], "rules": []},
+                "base": {"name": "base.filter", "text": "Show\n"},
+            })).unwrap();
+        }
+        let path = library.imported_path.clone();
+        let initial = fs::read(&path).unwrap();
+        let revision = library.revision;
+        let mut request = json!({"index": 1, "realm": "cn", "revision": revision});
+        assert!(library.clear_base(&json!({"index": 0, "realm": "cn", "revision": revision})).is_err());
+        assert!(library.clear_base(&json!({"index": 1, "realm": "global", "revision": revision})).is_err());
+        assert_eq!(fs::read(&path).unwrap(), initial);
+
+        let mut stored = read_imported_plans(&path).unwrap();
+        stored.plans[0].plan["excluded"] = json!(["Currency:chaos"]);
+        let changed_on_disk = serde_json::to_vec(&stored).unwrap();
+        library::write_atomic(&path, &changed_on_disk).unwrap();
+        assert!(library.clear_base(&request).is_err());
+        assert_eq!(fs::read(&path).unwrap(), changed_on_disk);
+        library::write_atomic(&path, &initial).unwrap();
+
+        let mut expected: Value = serde_json::from_slice(&initial).unwrap();
+        expected["plans"][0].as_object_mut().unwrap().remove("savedBase");
+        let updated = library.clear_base(&request).unwrap();
+        assert_eq!(updated["selectedIndex"], 1);
+        assert!(updated["plans"][1]["baseName"].is_null());
+        let cleared = fs::read(&path).unwrap();
+        assert_eq!(serde_json::from_slice::<Value>(&cleared).unwrap(), expected);
+        assert!(library.clear_base(&request).is_err());
+
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        request["revision"] = updated["revision"].clone();
+        library.clear_base(&request).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), cleared);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), modified);
     }
 
     #[test]

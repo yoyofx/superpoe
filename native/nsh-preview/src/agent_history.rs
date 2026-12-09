@@ -370,7 +370,7 @@ mod trade_smoke {
                             raw[name].clone(),
                             realm,
                             league,
-                            &identity.base,
+                            &identity,
                             0,
                         );
                         json!({"state":state, "event":event})

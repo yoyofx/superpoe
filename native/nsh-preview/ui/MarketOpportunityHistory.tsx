@@ -1,19 +1,23 @@
 import { computed, List, signal, View } from 'nsh'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
-import type { LiveOpportunity, LiveState } from './MarketLivePanel'
+import type { LiveOpportunity, LiveState, LiveTargetHistory } from './MarketLivePanel'
 
-interface Hit { targetId: string; target: string; league: string; opportunity: LiveOpportunity }
+interface Hit { targetId: string; target: string; league: string; deleted: boolean; opportunity: LiveOpportunity }
 interface HistoryCard { listingId: string; hits: Hit[] }
 
 export function MarketOpportunityHistory(props: { t: Translate; state: LiveState | null; unavailable: boolean;
   onVisit: (targetId: string, opportunityId: string) => void }) {
   const { t } = props
   const selectedId = signal('')
+  const targets = () => props.state?.targets ?? []
+  const deletedTargets = () => props.state?.deletedTargets ?? []
+  const hitsFrom = (sources: LiveTargetHistory[], deleted: boolean): Hit[] => sources.flatMap(target => target.opportunities.map(opportunity => ({
+    targetId: target.id, target: target.label || target.id.slice(0, 6), league: opportunity.league ?? target.historyLeague ?? target.league,
+    deleted, opportunity,
+  })))
   const history = computed(() => {
-    const hits = (props.state?.targets ?? []).flatMap(target => target.opportunities.map(opportunity => ({
-      targetId: target.id, target: target.label || target.id.slice(0, 6), league: target.league, opportunity,
-    })))
+    const hits = [...hitsFrom(targets(), false), ...hitsFrom(deletedTargets(), true)]
     hits.sort((left, right) => right.opportunity.verifiedAt - left.opportunity.verifiedAt)
     const grouped = new Map<string, HistoryCard>()
     for (const hit of hits) {
@@ -47,7 +51,7 @@ export function MarketOpportunityHistory(props: { t: Translate; state: LiveState
   }
   return <View style={{ gap: 6 }}>
     <Caption value={t('Previously verified listings', '此前已核验的挂单', '先前已核實的刊登項目', '이전에 확인된 매물')} />
-    <If when={props.state?.targets.some(target => target.batchError)}>
+    <If when={[...targets(), ...deletedTargets()].some(target => target.batchError)}>
       <Caption value={t('Some Live records could not be loaded.', '部分监控记录无法读取。', '部分監控記錄無法讀取。', '일부 실시간 기록을 불러오지 못했습니다.')} />
     </If>
     <If when={!history().length}>
@@ -70,7 +74,8 @@ export function MarketOpportunityHistory(props: { t: Translate; state: LiveState
         {(hit: () => Hit) => <View>
           <View style={row}>
             <Caption value={hitLabel(hit())} />
-            <If when={hit().opportunity.canVisit}>
+            <If when={hit().deleted}><Caption value={t('Target deleted', '目标已删除', '目標已刪除', '삭제된 목표')} /></If>
+            <If when={!hit().deleted && hit().opportunity.canVisit}>
               <Action label={t('Attempt to visit hideout', '尝试前往藏身处', '嘗試前往藏身處', '은신처 방문 시도')}
                 accessibilityLabel={t(`Attempt to visit hideout: ${hit().target} · Batch ${hit().opportunity.sequence}`,
                   `尝试前往藏身处：${hit().target} · 批次 ${hit().opportunity.sequence}`,
@@ -78,7 +83,7 @@ export function MarketOpportunityHistory(props: { t: Translate; state: LiveState
                   `은신처 방문 시도: ${hit().target} · 배치 ${hit().opportunity.sequence}`)}
                 disabled={props.unavailable} onPress={() => props.onVisit(hit().targetId, hit().opportunity.id)} />
             </If>
-            <If when={!hit().opportunity.canVisit}><Caption value={visitLabel(hit().opportunity)} /></If>
+            <If when={!hit().opportunity.canVisit && (!hit().deleted || !!hit().opportunity.visit)}><Caption value={visitLabel(hit().opportunity)} /></If>
           </View>
           <Caption value={`${hit().league} · ${summary(hit().opportunity)} · ${new Date(hit().opportunity.verifiedAt).toLocaleString()}`} />
         </View>}

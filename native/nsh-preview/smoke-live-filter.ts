@@ -27,7 +27,8 @@ const collision = join(root, 'collision-game', 'Parity prices.filter')
 const other = join(root, 'other-game', 'Parity prices.filter')
 const installTest = mode === 'prepare-install' || mode === 'verify-install'
 const preparePlanDelete = mode === 'prepare-plan-delete'
-const prepareLocalPlan = mode === 'prepare-plan-update' || preparePlanDelete
+const prepareBaseClear = mode === 'prepare-base-clear'
+const prepareLocalPlan = mode === 'prepare-plan-update' || preparePlanDelete || prepareBaseClear
 const refreshTest = mode === 'prepare-refresh' || prepareLocalPlan || mode === 'verify-refresh' || mode.startsWith('refresh-')
 const providerTest = ['prepare-provider', 'verify-provider', 'verify-pause', 'verify-interval'].includes(mode)
 const effect = (['beam', 'icon', 'text', 'border', 'background', 'sound'] as const).find(name => mode === `prepare-${name}` || mode === `verify-${name}`)
@@ -116,6 +117,7 @@ const updatePlanName = 'Local plan to update'
 const updatePlanRuleName = 'Updated price rule'
 const updatePlanFontSize = 36
 const deletePlanName = 'Local plan to delete'
+const clearBasePlanName = 'Local plan to clear'
 const priceLeague = 'Fixture League'
 const otherLeague = 'Other Fixture'
 const legacyLeague = 'Legacy League'
@@ -272,6 +274,7 @@ async function prepare() {
   }
   put(installedPath, '# Existing installed filter\nShow\n')
   if (mode === 'prepare-zip') put(join(root, 'zip-preview-base.filter'), '# Temporary ZIP preview base\nShow\n')
+  if (prepareBaseClear) put(join(root, 'temporary-base.filter'), '# Temporary preview base\nShow\n')
   if (installTest) {
     put(collision, '# SuperPoE2 managed filter 00000000-0000-4000-8000-000000000001\nShow\n')
     put(other, '# Same name, outside the chosen folder\nShow\n')
@@ -318,13 +321,15 @@ async function prepare() {
   if (prepareLocalPlan) {
     const savedBase = { name: basename(basePath), text: readFileSync(basePath, 'utf8').replace(/^\uFEFF/, '') }
     const target = { realm: 'global', leagueId: priceLeague, planId: '00000000-0000-4000-8000-000000000010',
-      planName: preparePlanDelete ? deletePlanName : updatePlanName, plan: priced, savedBase }
+      planName: prepareBaseClear ? clearBasePlanName : preparePlanDelete ? deletePlanName : updatePlanName, plan: priced, savedBase }
     const otherRealm = { ...target, realm: 'cn', planId: '00000000-0000-4000-8000-000000000011' }
     const localPlans = [target, otherRealm]
-    if (preparePlanDelete) localPlans.push({ ...target, leagueId: otherLeague, planId: '00000000-0000-4000-8000-000000000012' })
+    if (preparePlanDelete || prepareBaseClear) localPlans.push({ ...target, leagueId: otherLeague, planId: '00000000-0000-4000-8000-000000000012' })
+    if (prepareBaseClear) localPlans.push({ ...otherRealm, leagueId: otherLeague, planId: '00000000-0000-4000-8000-000000000013' })
     const local = JSON.stringify({ schemaVersion: 1, plans: localPlans })
     put(join(nsh, 'live-filter-plans.v1.json'), local)
-    put(join(root, preparePlanDelete ? 'local-plans-before-delete.json' : 'local-plans-before-update.json'), local)
+    const initial = prepareBaseClear ? 'local-plans-before-clear.json' : preparePlanDelete ? 'local-plans-before-delete.json' : 'local-plans-before-update.json'
+    put(join(root, initial), local)
   }
 
   const fetchedAt = new Date().toISOString()
@@ -337,7 +342,8 @@ async function prepare() {
       items: [{ id: 'uncut-skill-gem-14', name: 'Uncut Skill Gem', priceExalted: 9, amount: 9, currency: 'exalted' }] } }
   put(quotePath('global'), JSON.stringify(global))
   if (refreshTest) put(join(root, 'original-quote.json'), JSON.stringify(global))
-  put(quotePath('cn'), JSON.stringify({ ...global, realm: 'cn', source: 'poecurrency', leagueId: providerTest ? priceLeague : 'Different League', gemQuotes: undefined }))
+  put(quotePath('cn'), JSON.stringify({ ...global, realm: 'cn', source: 'poecurrency',
+    leagueId: providerTest || prepareBaseClear ? priceLeague : 'Different League', gemQuotes: prepareBaseClear ? global.gemQuotes : undefined }))
   if (providerTest) put(quotePath('global', otherLeague), JSON.stringify({ ...global, leagueId: otherLeague, sourceLeague: otherLeague,
     gemQuotes: { ...global.gemQuotes!, leagueId: otherLeague } }))
 
@@ -531,7 +537,74 @@ async function changeQuote(kind: string) {
   console.log(fetchedAt)
 }
 
-if (mode === 'prepare-share') {
+if (mode === 'prepare-base-clear') {
+  await prepare()
+  const reference = join(root, 'base-clear-electron-reference')
+  const source = readFileSync(libraryPath(electron), 'utf8')
+  put(libraryPath(reference), source)
+  const results = []
+  for (const realm of ['global', 'cn'] as const) {
+    const { service } = electronFilterService(reference, realm)
+    try {
+      const { state } = await service.get(realm, priceLeague)
+      assert.equal(state.basePath, basePath)
+      const next = await service.run(realm, priceLeague, 'clear-base', undefined, state.planId)
+      assert.equal(next.basePath, undefined)
+      assert.deepEqual(next.plan, state.plan)
+      assert.equal(next.installedPath, state.installedPath)
+      await assert.rejects(service.run(realm, priceLeague, 'preview-plan', { plan: next.plan }, next.planId), /请先选择基础过滤器/)
+      results.push({ realm, league: priceLeague, removedBasePath: basePath, installedPath: next.installedPath ?? null, previewRequiresBase: true })
+    } finally { service.dispose() }
+  }
+  const expected = JSON.parse(source).plans
+  for (const row of expected) delete row.basePath
+  assert.deepEqual(JSON.parse(readFileSync(libraryPath(reference), 'utf8')).plans, expected)
+  put(join(root, 'electron-base-clear-verification.json'), JSON.stringify(results, null, 2))
+  console.log('PASS Electron clear-base in both realms removed only basePath and required a base for the next preview')
+} else if (mode === 'base-clear-new-quotes') {
+  const fetchedAt = new Date().toISOString()
+  for (const realm of ['global', 'cn'] as const) {
+    const before: CurrencyMarketSnapshot = JSON.parse(readFileSync(quotePath(realm), 'utf8'))
+    const next = { ...before, fetchedAt, expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      items: before.items.map(item => item.id === 'Currency:chaos' ? { ...item, priceExalted: 0.25 } : item) }
+    put(join(nsh, 'live-filter-quotes', `${realm}.${hash(priceLeague)}.v1.json`), JSON.stringify(next))
+  }
+  console.log(fetchedAt)
+} else if (mode === 'verify-base-clear') {
+  const before = readFileSync(join(root, 'local-plans-before-clear.json'))
+  const afterGlobal = readFileSync(join(root, 'local-plans-after-global-clear.json'))
+  const afterBoth = readFileSync(join(nsh, 'live-filter-plans.v1.json'))
+  const expected = JSON.parse(before.toString())
+  const targets = (expected.plans as { realm: MarketRealm; leagueId: string; planId: string; planName: string; savedBase?: { name: string } }[])
+    .filter(row => row.leagueId === priceLeague)
+  assert.deepEqual(targets.map(row => row.realm), ['global', 'cn'])
+  for (const [index, bytes] of [afterGlobal, afterBoth].entries()) {
+    assert.equal(targets[index].planName, clearBasePlanName)
+    assert.equal(targets[index].savedBase?.name, basename(basePath))
+    delete targets[index].savedBase
+    assert.deepEqual(JSON.parse(bytes.toString()), expected)
+  }
+  const recordPath = join(nsh, 'live-filter-installations.v1.json')
+  const { installed } = JSON.parse(readFileSync(recordPath, 'utf8'))
+  assert.equal(installed.length, 2)
+  const retained = targets.map(target => {
+    const installation = installed.find(({ source }: typeof installed[number]) => source.planId === target.planId)
+    assert.ok(installation)
+    assert.equal(installation.source.realm, target.realm)
+    assert.equal(installation.source.league, target.leagueId)
+    const file = fingerprints([installation.path])[0]
+    assert.equal(file.sha256, installation.sha256)
+    return { realm: target.realm, planId: target.planId, file, installationId: installation.id, quotedAt: installation.source.quotedAt }
+  })
+  const unchanged = files()
+  assert.deepEqual(unchanged, JSON.parse(readFileSync(join(root, 'source-fingerprints.json'), 'utf8')))
+  put(join(root, 'live-filter-base-clear-verification.json'), JSON.stringify({
+    librarySha256: { original: hash(before), afterGlobalClear: hash(afterGlobal), afterBothAndColdOpen: hash(afterBoth) },
+    plans: expected.plans.map(({ realm, leagueId, planId, savedBase }: typeof targets[number]) => ({ realm, leagueId, planId, baseName: savedBase?.name ?? null })),
+    retained, installationRecord: fingerprints([recordPath])[0], unchanged,
+  }, null, 2))
+  console.log('PASS only the two confirmed savedBase fields were removed; both same-name season peers, rules, exclusions and two installation identities were retained')
+} else if (mode === 'prepare-share') {
   await prepare()
   await prepareShareWindow()
 } else if (mode === 'prepare-share-import') {

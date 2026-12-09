@@ -1,12 +1,13 @@
 import { cleanup, computed, effect, host, Image, List, Scroll, signal, Text, untracked, View, type ViewRef } from 'nsh'
 import { Button } from 'nsh/base'
-import { createStoryNode, deleteStoryNode, findStoryArea, setStoryFlow, storyNodeName } from '@/engine/storyGuide'
+import { createStoryNode, deleteStoryNode, filterStoryNodes, findStoryArea, isValidStoryChapterId, setStoryFlow, storyNodeName } from '@/engine/storyGuide'
 import type { MarketRealm } from '@/types/market'
 import type { StoryChapter, StoryMap, StoryNode } from '@/types/storyGuide'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { ChooseClientLog } from './TimerWindow'
 import { FolderOrder } from './FolderOrder'
+import { interfacePoint } from './interfaceScale'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
@@ -93,19 +94,20 @@ function GuideMap(props: {
   function beginNodeDrag(x: number, y: number) {
     const bounds = imageBounds()
     const start = props.draft
-    if (!props.locked && bounds && start) nodeDrag = { origin: { x, y }, start, bounds }
+    if (!props.locked && bounds && start) nodeDrag = { origin: interfacePoint(x, y), start, bounds }
   }
 
   function nodeDragPoint(x: number, y: number): Point | null {
     if (!nodeDrag || props.locked || !props.draft) return null
     const { origin, start, bounds } = nodeDrag
     const frame = viewport()
+    const point = interfacePoint(x, y)
     // Stay in the visible portion of the image at the current zoom. Round to a tenth of a percent.
     return {
-      x: clamp(Math.round((start.x + (x - origin.x) / bounds.width * 100) * 10) / 10,
+      x: clamp(Math.round((start.x + (point.x - origin.x) / bounds.width * 100) * 10) / 10,
         Math.max(0, Math.ceil(-bounds.left / bounds.width * 1000) / 10),
         Math.min(100, Math.floor((frame.width - bounds.left) / bounds.width * 1000) / 10)),
-      y: clamp(Math.round((start.y + (y - origin.y) / bounds.height * 100) * 10) / 10,
+      y: clamp(Math.round((start.y + (point.y - origin.y) / bounds.height * 100) * 10) / 10,
         Math.max(0, Math.ceil(-bounds.top / bounds.height * 1000) / 10),
         Math.min(100, Math.floor((frame.height - bounds.top) / bounds.height * 1000) / 10)),
     }
@@ -136,7 +138,8 @@ function GuideMap(props: {
   }
   function panTo(x: number, y: number) {
     if (!drag || props.locked) return
-    camera.set(constrain({ zoom: drag.view.zoom, x: drag.view.x + x - drag.origin.x, y: drag.view.y + y - drag.origin.y }))
+    const point = interfacePoint(x, y)
+    camera.set(constrain({ zoom: drag.view.zoom, x: drag.view.x + point.x - drag.origin.x, y: drag.view.y + point.y - drag.origin.y }))
   }
 
   effect(() => {
@@ -207,7 +210,7 @@ function GuideMap(props: {
       onWheel={({ delta, position }) => { if (delta.y) changeZoom(-Math.sign(delta.y) * zoomStep, position) }}>
       <View style={{ width: '100%', height: '100%' }}
         panActivation={canPan() ? {} : undefined} onStartShouldSetResponder={canPan}
-        onTouchStart={event => { drag = { origin: { x: event.pageX, y: event.pageY }, view: constrain(camera()) } }}
+        onTouchStart={event => { drag = { origin: interfacePoint(event.pageX, event.pageY), view: constrain(camera()) } }}
         onResponderGrant={() => true} onResponderMove={event => panTo(event.pageX, event.pageY)}
         onResponderRelease={event => { panTo(event.pageX, event.pageY); drag = null }} onResponderTerminate={() => { drag = null }}>
         <Image src={src()} accessibilityLabel={props.title}
@@ -272,6 +275,7 @@ export function StoryGuidePage(props: {
   t: Translate; realm: MarketRealm; locked: boolean; runFileAction: (action: () => Promise<void>) => Promise<void>;
 }) {
   const { t } = props
+  const nameRealm = (): 'chinese' | 'international' => props.realm === 'cn' ? 'chinese' : 'international'
   const chapters = signal<Chapter[]>([])
   const revision = signal('')
   const draft = signal<PositionDraft | null>(null)
@@ -280,6 +284,7 @@ export function StoryGuidePage(props: {
   const successorDraft = signal<SuccessorDraft | null>(null)
   const nodeTextDraft = signal<NodeTextDraft | null>(null)
   const titleDraft = signal<StoryTitleDraft | null>(null)
+  const chapterIdDraft = signal<{ chapterId: string; value: string } | null>(null)
   const chapterAddition = signal<{ sourceChapterId: string; title: string } | null>(null)
   const mapImageDraft = signal<MapImageDraft | null>(null)
   const nodeImageDraft = signal<NodeImageDraft | null>(null)
@@ -304,6 +309,7 @@ export function StoryGuidePage(props: {
   const nodeDeletion = signal<(SideNodeTarget & { mainRoute: boolean }) | null>(null)
   const sideNodeCopy = signal<SideNodeTarget | null>(null)
   const selection = signal<{ chapterId: string; nodeId: string; mapId?: string }>({ chapterId: '', nodeId: '' })
+  const areaQuery = signal('')
   const position = signal<StoryPosition>({ revision: -1, areaId: null })
   const following = signal(true)
   const logStatus = signal('unconfigured')
@@ -320,7 +326,7 @@ export function StoryGuidePage(props: {
   const listedImageSize = signal<{ width: number; height: number } | null>(null)
   const locked = () => props.locked || loading()
   const detailEditorOpen = computed(() => routeDraft() !== null || successorDraft() !== null
-    || nodeTextDraft() !== null || titleDraft() !== null || chapterAddition() !== null || mapImageDraft() !== null
+    || nodeTextDraft() !== null || titleDraft() !== null || chapterIdDraft() !== null || chapterAddition() !== null || mapImageDraft() !== null
     || mapBrowserOpen() || nodeImageDraft() !== null || listedTextDraft() !== null || stepAddition() !== null
     || nodeNamesDraft() !== null || sideNodeDraft() !== null)
   const editing = computed(() => draft() !== null || routeMembership() !== null
@@ -337,6 +343,7 @@ export function StoryGuidePage(props: {
     const main = new Map(selected.flowOrder.map((id, index) => [id, index]))
     return selected.nodes.slice().sort((a, b) => (main.get(a.id) ?? main.size) - (main.get(b.id) ?? main.size))
   })
+  const routeNodes = computed(() => filterStoryNodes(nodes(), nameRealm(), areaQuery()))
   const node = computed(() => nodes().find(entry => entry.id === selection().nodeId))
   const steps = computed(() => (node()?.steps ?? []).map((step, index) => ({
     step, index, label: step.title ? `${index + 1}. ${step.title}` : String(index + 1),
@@ -398,7 +405,7 @@ export function StoryGuidePage(props: {
     return { chapterId: current.id, map: target }
   })
   const currentArea = computed(() => findStoryArea(chapters(), position().areaId ?? ''))
-  const nodeName = (entry: StoryNode) => storyNodeName(entry, props.realm === 'cn' ? 'chinese' : 'international')
+  const nodeName = (entry: StoryNode) => storyNodeName(entry, nameRealm())
   const successorChoices = computed(() => nodes().filter(entry => entry.id !== successorDraft()?.nodeId))
   const successorChanged = () => successorDraft()?.original !== successorDraft()?.next
   function successorName(id: string | null) {
@@ -414,8 +421,22 @@ export function StoryGuidePage(props: {
   function selectNode(chapterId: string, nodeId: string) {
     const current = untracked(selection)
     if (chapterId === current.chapterId && nodeId === current.nodeId && current.mapId === undefined) return
+    if (chapterId !== current.chapterId) areaQuery.set('')
     closeListedImage()
     selection.set({ chapterId, nodeId })
+  }
+
+  function revealRouteNode(id: string, fallbackToFirst = false) {
+    const visible = routeNodes()
+    const index = visible.findIndex(entry => entry.id === id)
+    if (index >= 0 || (fallbackToFirst && visible.length > 0)) {
+      routeList?.scrollToIndex({ index: Math.max(0, index), viewPosition: 0.5, animated: false })
+    }
+  }
+
+  function changeAreaQuery(value: string) {
+    areaQuery.set(value)
+    revealRouteNode(selection().nodeId, true)
   }
 
   function viewMap(chapterId: string, mapId: string) {
@@ -432,15 +453,14 @@ export function StoryGuidePage(props: {
   }
 
   function selectMapNode(id: string) {
-    if (locked() || confirming() || editing()) return
-    const index = nodes().findIndex(entry => entry.id === id)
-    if (index < 0) return
+    if (locked() || confirming() || editing() || !nodes().some(entry => entry.id === id)) return
     selectNode(selection().chapterId, id)
-    routeList?.scrollToIndex({ index, viewPosition: 0.5, animated: false })
+    revealRouteNode(id)
   }
 
   function showLibrary({ chapters: entries, revision: version }: StoryCatalog) {
     revision.set(version)
+    areaQuery.set('')
     closeListedImage()
     selectNode(entries[0].id, entries[0].flowOrder[0])
     chapters.set(entries)
@@ -658,6 +678,62 @@ export function StoryGuidePage(props: {
         notice.set(copy.saved)
       } catch (error) {
         if (!disposed) notice.set(copy.failed + (error instanceof Error ? error.message : String(error)))
+      }
+    })
+  }
+
+  const proposedChapterId = computed(() => chapterIdDraft()?.value.trim() ?? '')
+  const chapterIdError = computed(() => {
+    const edit = chapterIdDraft()
+    if (!edit) return ''
+    const id = proposedChapterId()
+    if (!isValidStoryChapterId(id)) return t('Use only letters, digits, underscores, and hyphens for the chapter ID.',
+      '章节 ID 只能包含英文字母、数字、下划线和短横线。', '章節 ID 只能包含英文字母、數字、底線和連字號。', '장 ID에는 영문자, 숫자, 밑줄, 하이픈만 사용할 수 있습니다.')
+    if (chapters().some(entry => entry.id === id && entry.id !== edit.chapterId)) {
+      return t('This chapter ID is already in use.', '这个章节 ID 已被其他章节使用。', '這個章節 ID 已被其他章節使用。', '이 장 ID는 이미 다른 장에서 사용 중입니다.')
+    }
+    return ''
+  })
+  const canSaveChapterId = () => {
+    const edit = chapterIdDraft()
+    return !!edit && !locked() && edit.chapterId === chapterId() && proposedChapterId() !== edit.chapterId && !chapterIdError()
+  }
+
+  function startChapterIdEdit() {
+    const id = chapterId()
+    if (!id || locked() || confirming() || editing()) return
+    notice.set('')
+    chapterIdDraft.set({ chapterId: id, value: id })
+  }
+
+  function changeChapterId(value: string) {
+    const edit = chapterIdDraft()
+    if (edit && !locked()) chapterIdDraft.set({ ...edit, value })
+  }
+
+  function saveChapterId() {
+    const edit = chapterIdDraft()
+    if (!edit || !canSaveChapterId()) return
+    const id = proposedChapterId()
+    void props.runFileAction(async () => {
+      notice.set('')
+      try {
+        const version = await host.call('storyGuide.saveChapterId', {
+          revision: revision(), chapterId: edit.chapterId, newChapterId: id,
+        }, { timeout: 0 }) as string
+        if (disposed) return
+        revision.set(version)
+        const viewed = selection()
+        chapters.set(chapters().map(entry => entry.id === edit.chapterId ? { ...entry, id } : entry))
+        if (viewed.chapterId === edit.chapterId) {
+          closeListedImage()
+          selection.set({ ...viewed, chapterId: id })
+        }
+        chapterIdDraft.set(null)
+        notice.set(t('Chapter ID saved.', '章节 ID 已保存。', '章節 ID 已儲存。', '장 ID를 저장했습니다.'))
+      } catch (error) {
+        if (!disposed) notice.set(t('Could not save the chapter ID: ', '无法保存章节 ID：', '無法儲存章節 ID：', '장 ID를 저장할 수 없습니다: ')
+          + (error instanceof Error ? error.message : String(error)))
       }
     })
   }
@@ -1227,10 +1303,7 @@ export function StoryGuidePage(props: {
         if (disposed) return
         applyRoute(chapterId, order, version)
         routeMembership.set(null)
-        if (selection().nodeId === nodeId) {
-          const index = nodes().findIndex(entry => entry.id === nodeId)
-          if (index >= 0) routeList?.scrollToIndex({ index, viewPosition: 0.5, animated: false })
-        }
+        if (selection().nodeId === nodeId) revealRouteNode(nodeId)
         notice.set(copy.saved)
       } catch (error) {
         if (!disposed) notice.set(copy.failed + (error instanceof Error ? error.message : String(error)))
@@ -1482,7 +1555,7 @@ export function StoryGuidePage(props: {
     revision.set(version)
     chapters.set(chapters().map(entry => entry.id === chapterId ? { ...entry, nodes: [...entry.nodes, added] } : entry))
     selectNode(chapterId, added.id)
-    routeList?.scrollToIndex({ index: nodes().length - 1, viewPosition: 0.5, animated: false })
+    revealRouteNode(added.id)
   }
 
   function saveSideNode() {
@@ -1594,7 +1667,7 @@ export function StoryGuidePage(props: {
         selectNode(chapterId, updated.flowOrder[0])
         chapters.set(chapters().map(entry => entry.id === chapterId ? updated : entry))
         nodeDeletion.set(null)
-        routeList?.scrollToIndex({ index: 0, animated: false })
+        revealRouteNode(updated.flowOrder[0], true)
         notice.set(copy.saved)
       } catch (error) {
         if (!disposed) notice.set(copy.failed + (error instanceof Error ? error.message : String(error)))
@@ -1777,6 +1850,8 @@ export function StoryGuidePage(props: {
             disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
           <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
             disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterRename} />
+          <Action label={t('Edit chapter ID…', '编辑章节 ID…', '編輯章節 ID…', '장 ID 편집…')}
+            disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterIdEdit} />
           <Action label={t('Delete current chapter…', '删除当前章节…', '刪除目前章節…', '현재 장 삭제…')}
             disabled={locked() || confirming() || editing() || !chapter() || chapters().length < 2} onPress={startChapterDeletion} />
           <List each={chapters()} keyExtractor={(entry: Chapter) => entry.id} estimatedItemSize={44} style={{ flex: 1 }}>
@@ -1786,9 +1861,20 @@ export function StoryGuidePage(props: {
             </View>}
           </List>
         </View>
-        <View style={{ flexBasis: 208, flexShrink: 1, minWidth: 110, gap: 6 }}>
+        <View role="group" accessibilityLabel={t('Route areas', '路线区域', '路線區域', '경로 지역')}
+          style={{ flexBasis: 208, flexShrink: 1, minWidth: 110, gap: 6 }}>
           <Caption value={t('Route', '路线', '路線', '경로')} />
-          <List ref={list => { routeList = list }} each={nodes()} keyExtractor={(entry: StoryNode) => entry.id}
+          <Field label={t('Find area', '查找区域', '查找區域', '지역 찾기')}
+            placeholder={t('Area name or ID', '区域名称或 ID', '區域名稱或 ID', '지역 이름 또는 ID')}
+            value={areaQuery()} onChange={changeAreaQuery} disabled={locked() || confirming() || editing()} />
+          <If when={areaQuery()}>
+            <Action label={t('Clear area search', '清除区域搜索', '清除區域搜尋', '지역 검색 지우기')}
+              disabled={locked() || confirming() || editing()} onPress={() => changeAreaQuery('')} />
+          </If>
+          <If when={!routeNodes().length}>
+            <Caption value={t('No matching areas in this chapter.', '本章没有匹配的区域。', '本章沒有符合的區域。', '이 장에 일치하는 지역이 없습니다.')} />
+          </If>
+          <List ref={list => { routeList = list }} each={routeNodes()} keyExtractor={(entry: StoryNode) => entry.id}
             estimatedItemSize={44} style={{ flex: 1 }}>
             {(entry: () => StoryNode) => <View style={{ paddingBottom: 4 }}>
               <Action label={nodeName(entry())} selected={selection().nodeId === entry().id} disabled={locked() || mapLoading() || editing()}
@@ -1922,6 +2008,17 @@ export function StoryGuidePage(props: {
                 <StoryMapPicker t={t} maps={chapter()?.maps ?? []} mapId={titleDraft()!.mapId ?? ''}
                   locked={locked() || titleChanged()} onSelect={chooseMapToRename} />
               </If>
+            </If>
+            <If when={chapterIdDraft()}>
+              <Field label={t('Chapter ID', '章节 ID', '章節 ID', '장 ID')}
+                value={chapterIdDraft()?.value ?? ''} onChange={changeChapterId} disabled={locked()} />
+              <If when={chapterIdError()}><Caption value={chapterIdError()} /></If>
+              <View style={row}>
+                <Action label={t('Save chapter ID', '保存章节 ID', '儲存章節 ID', '장 ID 저장')}
+                  disabled={!canSaveChapterId()} onPress={saveChapterId} />
+                <Action label={t('Cancel chapter ID edit', '取消编辑章节 ID', '取消編輯章節 ID', '장 ID 편집 취소')}
+                  disabled={locked()} onPress={() => { chapterIdDraft.set(null); notice.set('') }} />
+              </View>
             </If>
             <If when={mapImageDraft() !== null}>
               <If when={mapAddition()}>

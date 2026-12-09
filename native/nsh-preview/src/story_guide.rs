@@ -19,6 +19,8 @@ mod badge_test;
 mod chapter_add_test;
 #[cfg(test)]
 mod chapter_delete_test;
+#[cfg(test)]
+mod chapter_id_test;
 mod chapter_list_edit;
 #[cfg(test)]
 mod chapter_title_test;
@@ -284,15 +286,16 @@ fn valid_area_id(area: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
+fn valid_chapter_id(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+}
+
 impl Chapter {
     fn validate(&self) -> Result<(), String> {
-        if self.id.is_empty()
-            || !self
-                .id
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-            || self.title.trim().is_empty()
-        {
+        if !valid_chapter_id(&self.id) || self.title.trim().is_empty() {
             return Err("Invalid story chapter ID or title".into());
         }
         let mut maps = HashSet::new();
@@ -421,6 +424,8 @@ fn validated_revision(text: &str, expected: &str) -> Result<StoryLibrary, String
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RawChapter<'a> {
+    #[serde(borrow)]
+    id: &'a RawValue,
     #[serde(borrow)]
     title: &'a RawValue,
     #[serde(borrow)]
@@ -810,6 +815,7 @@ pub const SIDE_NODE_ADD_COMMAND: &str = "storyGuide.addSideNode";
 pub const SIDE_NODE_COPY_COMMAND: &str = "storyGuide.copySideNode";
 pub const SIDE_NODE_DELETE_COMMAND: &str = "storyGuide.deleteSideNode";
 pub const MAIN_NODE_DELETE_COMMAND: &str = "storyGuide.deleteMainRouteNode";
+pub const CHAPTER_ID_COMMAND: &str = "storyGuide.saveChapterId";
 pub const CHAPTER_ADD_COMMAND: &str = "storyGuide.addChapter";
 pub const CHAPTER_DELETE_COMMAND: &str = "storyGuide.deleteChapter";
 

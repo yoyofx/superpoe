@@ -2,6 +2,7 @@ import { cleanup, effect, List, signal, Text, View, type Bounds, type GestureRes
 import { Button } from 'nsh/base'
 import type { FilterPlanRule } from '@/types/filterPlan'
 import type { Translate } from './editors'
+import { interfacePoint } from './interfaceScale'
 
 const rowHeight = 36
 const visibleRows = 4
@@ -64,7 +65,7 @@ export function LiveFilterRuleList(props: {
   function beginDrag(ruleId: string, event: GestureResponderEvent) {
     if (!canUseListControls() || event.touches.length !== 1) return
     cancelDrag()
-    const start = { x: event.pageX, y: event.pageY }
+    const start = interfacePoint(event.pageX, event.pageY)
     drag = { ruleId, pointerId: event.identifier, rules: props.rules, start, pointer: start }
   }
 
@@ -116,7 +117,7 @@ export function LiveFilterRuleList(props: {
 
   function trackDrag(event: GestureResponderEvent) {
     if (!drag || drag.pointerId !== event.identifier) return
-    drag.pointer = { x: event.pageX, y: event.pageY }
+    drag.pointer = interfacePoint(event.pageX, event.pageY)
     updateMarker(drag)
   }
 

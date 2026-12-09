@@ -7,10 +7,14 @@ import { MarketAlertSound } from './MarketAlertSound'
 export interface LiveListing { id: string; name: string; amount: number; currency: string; batchId?: string | null; detectedAt?: number | null }
 export interface LiveOpportunity {
   id: string; batchId: string; sequence: number; detectedAt: number; verifiedAt: number; listing: LiveListing;
+  league?: string;
   canVisit: boolean; visit: 'pending' | 'sent' | 'unavailable' | null;
 }
 interface LiveBatch { id: string; sequence: number; detectedAt: number; listingCount: number }
 type RateLimitStatus = { source: 'search' | 'fetch'; code: 429 } | { source: 'websocket'; code: 1013 }
+type ChangedSource = { status: 'changed'; league: string; label: string; revision: string }
+type LiveSource = ChangedSource | { status: 'unavailable' | 'missing' | 'code-only' }
+type TargetSelection = { realm: MarketRealm; targetId: string; label: string }
 export interface LiveTargetState {
   id: string
   label: string
@@ -18,24 +22,33 @@ export interface LiveTargetState {
   priority: MonitorTaskPriority
   rateLimit?: RateLimitStatus | null
   league: string
+  historyLeague?: string
+  source?: LiveSource | null
+  syncing?: boolean
   rows: LiveListing[]
   batches: LiveBatch[]
   opportunities: LiveOpportunity[]
   batchError: boolean
 }
-export interface LiveState { realm: MarketRealm; targets: LiveTargetState[]; notice: string | null }
+export type LiveTargetHistory = Pick<LiveTargetState, 'id' | 'label' | 'league' | 'historyLeague' | 'opportunities' | 'batchError'>
+export interface LiveState { realm: MarketRealm; targets: LiveTargetState[]; deletedTargets: LiveTargetHistory[]; notice: string | null }
 
 const rateLimitSources = { search: 'Search HTTP', fetch: 'Fetch HTTP', websocket: 'WebSocket' }
 
 function liveLabel(phase: string | undefined, t: Translate): string {
   switch (phase) {
     case 'paused': return t('Live target paused', '购买目标已暂停', '購買目標已暫停', '구매 목표 일시 정지')
+    case 'completed': return t('Live target completed', '购买目标已完成', '購買目標已完成', '구매 목표 완료')
     case 'connecting': return t('Connecting Live…', '正在连接 Live…', '正在連線 Live…', '실시간 연결 중…')
     case 'connected': return t('Live monitoring active', '正在监控新挂单', '正在監控新刊登', '새 매물 감시 중')
     case 'reconnecting': return t('Waiting to reconnect Live…', '等待重新连接 Live…', '等待重新連線 Live…', '재연결 대기 중…')
     case 'no-saved-search': return t('Save a search in this realm first.', '请先在本区保存搜索。', '請先在本區儲存搜尋。', '현재 서버에서 검색을 먼저 저장하세요.')
     case 'target-save-failed': return t('Purchase target could not be saved.', '无法保存购买目标。', '無法儲存購買目標。', '구매 목표를 저장할 수 없습니다.')
     case 'target-priority-failed': return t('Could not update this Live target’s priority.', '无法更新此购买目标的优先级。', '無法更新此購買目標的優先順序。', '이 구매 목표의 우선순위를 갱신할 수 없습니다.')
+    case 'target-complete-failed': return t('Could not complete this Live target.', '无法将此购买目标标记为完成。', '無法將此購買目標標記為完成。', '이 구매 목표를 완료 처리할 수 없습니다.')
+    case 'target-delete-failed': return t('Could not delete this purchase target.', '无法删除此购买目标。', '無法刪除此購買目標。', '이 구매 목표를 삭제할 수 없습니다.')
+    case 'target-synced': return t('Saved search conditions updated.', '已同步源搜索条件。', '已同步來源搜尋條件。', '저장된 검색 조건과 동기화했습니다.')
+    case 'target-sync-failed': return t('Could not sync the saved search. Original conditions were kept.', '无法同步源搜索，已保留原条件。', '無法同步來源搜尋，已保留原條件。', '저장된 검색과 동기화할 수 없어 원래 조건을 유지했습니다.')
     case 'target-limit': return t('At most five Live targets can run at once.', '最多同时运行五个购买目标。', '最多同時執行五個購買目標。', '실시간 목표는 동시에 다섯 개까지 실행할 수 있습니다.')
     case 'page-unavailable': return t('Open this realm’s marketplace page before starting Live.', '请打开本区集市页再启动监控。', '請開啟本區市集頁再啟動監控。', '감시를 시작하기 전에 현재 서버 거래소를 여세요.')
     case 'auth-required': return t('Sign in to this realm before starting Live.', '请先登录本区官网账户。', '請先登入本區官網帳號。', '먼저 현재 서버에 로그인하세요.')
@@ -56,19 +69,60 @@ export function liveActive(state: LiveState | null | undefined): boolean {
 }
 
 export function MarketLivePanel(props: { t: Translate; state: LiveState | null; unavailable: boolean;
-  command: (name: string, args?: { realm: MarketRealm; targetId: string; priority?: MonitorTaskPriority }) => void; chooseSearch: () => void }) {
+  command: (name: string, args?: { realm: MarketRealm; targetId: string; priority?: MonitorTaskPriority; revision?: string }) => void; chooseSearch: () => void }) {
   const { t } = props
   const selected = signal('')
+  const deleting = signal<TargetSelection | null>(null)
+  const syncDraft = signal<(TargetSelection & { source: ChangedSource }) | null>(null)
   const targets = () => props.state?.targets ?? []
   const target = () => targets().find(item => item.id === selected()) ?? targets()[0]
   const active = () => targetActive(target())
+  const completed = () => target()?.phase === 'completed'
+  const source = () => target()?.source
+  const changedSource = () => {
+    const current = source()
+    return current?.status === 'changed' ? current : null
+  }
   const priorities = () => [
     { value: 'high', label: t('High', '高', '高', '높음') },
     { value: 'normal', label: t('Normal', '普通', '普通', '보통') },
     { value: 'low', label: t('Low', '低', '低', '낮음') },
   ] as const
   const label = (item: LiveTargetState) => `${item.label || t('Search', '搜索', '搜尋', '검색')} · ${item.league} · ${item.id.slice(0, 6)}`
-  function control(name: 'live-start' | 'live-stop') {
+  function selectTarget(id: string) {
+    selected.set(id)
+    deleting.set(null)
+    syncDraft.set(null)
+  }
+  function requestDelete() {
+    const current = target()
+    if (current && props.state && !props.unavailable) {
+      syncDraft.set(null)
+      deleting.set({ realm: props.state.realm, targetId: current.id, label: label(current) })
+    }
+  }
+  function confirmDelete() {
+    const draft = deleting()
+    if (!draft || props.unavailable || props.state?.realm !== draft.realm || target()?.id !== draft.targetId) return
+    deleting.set(null)
+    props.command('live-delete', { realm: draft.realm, targetId: draft.targetId })
+  }
+  function requestSync() {
+    const current = target(), next = changedSource()
+    if (!current || !next || !props.state || props.unavailable || current.syncing) return
+    deleting.set(null)
+    syncDraft.set({ realm: props.state.realm, targetId: current.id, label: label(current), source: next })
+  }
+  const canConfirmSync = (draft: TargetSelection & { source: ChangedSource }) => !props.unavailable
+    && props.state?.realm === draft.realm && target()?.id === draft.targetId && !target()?.syncing
+    && changedSource()?.revision === draft.source.revision
+  function confirmSync() {
+    const draft = syncDraft()
+    if (!draft || !canConfirmSync(draft)) return
+    syncDraft.set(null)
+    props.command('live-sync', { realm: draft.realm, targetId: draft.targetId, revision: draft.source.revision })
+  }
+  function control(name: 'live-start' | 'live-stop' | 'live-complete') {
     const id = target()?.id
     if (id && props.state) props.command(name, { realm: props.state.realm, targetId: id })
   }
@@ -101,7 +155,7 @@ export function MarketLivePanel(props: { t: Translate; state: LiveState | null; 
       <List each={targets()} keyExtractor={(item: LiveTargetState) => item.id} estimatedItemSize={38} style={{ height: 84 }}>
         {(item: () => LiveTargetState) => <View style={row}>
           <Action label={label(item())} accessibilityLabel={t('Select Live target', '选择购买目标', '選擇購買目標', '구매 목표 선택') + ': ' + label(item())}
-            selected={target()?.id === item().id} onPress={() => selected.set(item().id)} />
+            selected={target()?.id === item().id} onPress={() => selectTarget(item().id)} />
           <Caption value={liveLabel(item().phase, t)} />
         </View>}
       </List>
@@ -116,13 +170,61 @@ export function MarketLivePanel(props: { t: Translate; state: LiveState | null; 
     </If>
     <View style={row}>
       <Action label={t('Start Live', '开始监控', '開始監控', '감시 시작')}
-        disabled={props.unavailable || active() || !target()} onPress={() => control('live-start')} />
+        disabled={props.unavailable || active() || completed() || !target()} onPress={() => control('live-start')} />
       <Action label={t('Stop Live', '停止监控', '停止監控', '감시 중지')}
         disabled={!active()} onPress={() => control('live-stop')} />
+      <Action label={t('Complete target', '完成目标', '完成目標', '목표 완료')}
+        disabled={props.unavailable || completed() || !target()} onPress={() => control('live-complete')} />
+      <Action label={t('Delete target…', '删除目标…', '刪除目標…', '목표 삭제…')}
+        disabled={props.unavailable || !target() || !!deleting()} onPress={requestDelete} />
       <Caption value={target() ? label(target()!) : ''} />
     </View>
+    <If when={deleting()}>
+      <View style={{ gap: 5 }}>
+        <Caption value={t('Delete this purchase target?', '删除这个购买目标？', '刪除這個購買目標？', '이 구매 목표를 삭제할까요?')} />
+        <Caption value={deleting()?.label ?? ''} />
+        <Caption value={t('This stops monitoring for the selected target. Your saved search and opportunity history will be kept.',
+          '删除会停止监控该目标，并保留保存搜索和机会历史。', '刪除會停止監控該目標，並保留已儲存搜尋和機會歷史。',
+          '선택한 목표의 감시가 중지됩니다. 저장된 검색과 기회 기록은 유지됩니다.')} />
+        <View style={row}>
+          <Action label={t('Confirm delete target', '确认删除目标', '確認刪除目標', '목표 삭제 확인')}
+            disabled={props.unavailable || props.state?.realm !== deleting()?.realm || target()?.id !== deleting()?.targetId}
+            onPress={confirmDelete} />
+          <Action label={t('Cancel target deletion', '取消删除目标', '取消刪除目標', '목표 삭제 취소')}
+            onPress={() => deleting.set(null)} />
+        </View>
+      </View>
+    </If>
     <Caption value={liveLabel(target()?.phase, t)} />
     <If when={props.state?.notice}><Caption value={liveLabel(props.state?.notice ?? undefined, t)} /></If>
+    <If when={target()?.syncing}>
+      <Caption value={t('Checking the new Live connection…', '正在核验新条件的 Live 连接…', '正在核實新條件的 Live 連線…', '새 조건의 실시간 연결 확인 중…')} />
+    </If>
+    <If when={changedSource() && !target()?.syncing}>
+      <View style={row}>
+        <Caption value={t('The saved search has new conditions.', '源搜索条件已变化。', '來源搜尋條件已變更。', '저장된 검색 조건이 변경되었습니다.')} />
+        <Action label={t('Sync saved search…', '同步源搜索…', '同步來源搜尋…', '저장된 검색 동기화…')}
+          disabled={props.unavailable || !!syncDraft()} onPress={requestSync} />
+      </View>
+    </If>
+    <If when={source()?.status === 'code-only'}>
+      <Caption value={t('The source has only a search code. Existing Live conditions were kept.', '源搜索只有搜索码，已保留现有监控条件。', '來源搜尋只有搜尋碼，已保留現有監控條件。', '원본에 검색 코드만 있어 기존 감시 조건을 유지했습니다.')} />
+    </If>
+    <If when={source()?.status === 'missing' || source()?.status === 'unavailable'}>
+      <Caption value={t('The source saved search is unavailable. Existing Live conditions were kept.', '源搜索不可用，已保留现有监控条件。', '來源搜尋無法使用，已保留現有監控條件。', '원본 검색을 사용할 수 없어 기존 감시 조건을 유지했습니다.')} />
+    </If>
+    <If when={syncDraft()}>
+      <View style={{ gap: 5 }}>
+        <Caption value={t('Use the updated conditions for this target?', '用新条件更新此购买目标？', '要用新條件更新此購買目標嗎？', '이 목표에 새 조건을 적용할까요?')} />
+        <Caption value={`${syncDraft()?.label ?? ''} → ${syncDraft()?.source.label || t('Search', '搜索', '搜尋', '검색')} · ${syncDraft()?.source.league ?? ''}`} />
+        <Caption value={t('A running target reconnects. Paused or completed targets stay stopped.', '运行中的目标会重新连接，暂停或已完成的目标不会启动。', '執行中的目標會重新連線，暫停或已完成的目標不會啟動。', '실행 중인 목표는 다시 연결되며 일시 정지 또는 완료된 목표는 시작되지 않습니다.')} />
+        <View style={row}>
+          <Action label={t('Confirm sync', '确认同步', '確認同步', '동기화 확인')}
+            disabled={!syncDraft() || !canConfirmSync(syncDraft()!)} onPress={confirmSync} />
+          <Action label={t('Cancel sync', '取消同步', '取消同步', '동기화 취소')} onPress={() => syncDraft.set(null)} />
+        </View>
+      </View>
+    </If>
     <If when={rateLimitLabel()}><Caption value={rateLimitLabel()} /></If>
     <If when={target()?.batchError}>
       <Caption value={t('Could not read or save this target’s Live batches.', '无法读取或保存此目标的监控批次。', '無法讀取或儲存此目標的監控批次。', '이 목표의 실시간 배치를 읽거나 저장할 수 없습니다.')} />

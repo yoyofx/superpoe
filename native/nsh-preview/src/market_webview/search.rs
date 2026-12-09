@@ -138,20 +138,23 @@ impl Market {
         }
     }
 
-    pub(super) fn save_search(&self, core: &ICoreWebView2) {
+    pub(super) fn save_search(&self, core: &ICoreWebView2, replacement: Option<&Value>) {
         let Some((league, id)) = source_url(core).ok().and_then(|url| self.routes.page(&url))
         else {
             return self.say("no-captured-search");
         };
         let capture = self.capture.borrow();
-        let Some(search) = capture.find(self.realm, &league, &id) else {
-            return self.say("search-conditions-unavailable");
-        };
-        if self.searches.save(search, self.realm).is_err() {
-            return self.say("save-search-failed");
+        let captured = capture.find(self.realm, &league, &id);
+        match self
+            .searches
+            .save_current_page(self.realm, &league, &id, captured, replacement)
+        {
+            Ok(status) => {
+                self.list_searches();
+                self.say(status);
+            }
+            Err(status) => self.say(status),
         }
-        self.list_searches();
-        self.say("search-saved");
     }
 
     pub(super) fn list_searches(&self) {

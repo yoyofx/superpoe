@@ -189,6 +189,7 @@ local function normalizeItem(payload)
 	local modifiers = {}
 	local modifierSupport = {}
 	local displayOrder = 0
+	local includeVariantStatus = payload.includeVariantStatus == true
 	local function appendModifiers(lines, group)
 		for _, modLine in ipairs(lines or {}) do
 			local text = StripEscapes(modLine.line or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -198,6 +199,10 @@ local function normalizeItem(payload)
 				for _, tag in ipairs({ "rune", "enchant", "fractured", "crafted", "desecrated", "mutated", "corrupted" }) do
 					if modLine[tag] then table.insert(sourceTags, tag) end
 				end
+				local variantActive
+				if includeVariantStatus then
+					variantActive = item:CheckModLineVariant(modLine) and true or false
+				end
 				table.insert(modifiers, {
 					id = group .. "-" .. displayOrder,
 					displayOrder = displayOrder,
@@ -205,6 +210,7 @@ local function normalizeItem(payload)
 					sourceTags = sourceTags,
 					text = text,
 					unsupported = not supported,
+					variantActive = variantActive,
 					tradeStatIds = {},
 				})
 				table.insert(modifierSupport, {

@@ -152,7 +152,7 @@ fn restore(
         #[cfg(feature = "market")]
         let (added_targets, kept_targets, skipped_targets) = match live_backup {
             Some((backup, skipped)) => {
-                let (added, kept) = live_targets.merge(state, backup)?;
+                let (added, kept) = live_targets.merge(state, searches, backup)?;
                 (added, kept, skipped)
             }
             None => (0, 0, 0),
@@ -346,6 +346,202 @@ mod tests {
             reopened.snapshot()["marketMonitoring"],
             v2["marketMonitoring"]
         );
+    }
+
+    #[test]
+    fn completed_live_targets_and_their_successor_round_trip_with_local_conflicts_preserved() {
+        let root = tempfile::tempdir().unwrap();
+        let backup = |version, targets| {
+            json!({"builds": [], "settings": {}, "marketMonitoring": {
+                "format": "superpoe-nsh-live-targets", "schemaVersion": version, "targets": targets,
+            }})
+        };
+        let original =
+            json!({"realm":"global", "league":"Fixture", "body":{"query":{"name":"Legacy"}}});
+        let mut completed = original.clone();
+        completed["completed"] = json!(true);
+        let mut second_completion = completed.clone();
+        second_completion["id"] = json!("a".repeat(64));
+        let mut successor = original.clone();
+        successor["id"] = json!("b".repeat(64));
+        successor["priority"] = json!("high");
+        let v3 = backup(3, json!([completed, second_completion, successor]));
+        let profile = BackupProfile::open(root.path());
+        assert_eq!(profile.restore(v3.clone())["addedLiveTargets"], 3);
+
+        let reopened = BackupProfile::open(root.path());
+        assert_eq!(
+            reopened.snapshot()["marketMonitoring"],
+            v3["marketMonitoring"]
+        );
+        let path = root.path().join("build-library.v1.json");
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(reopened.restore(v3)["keptLiveTargets"], 3);
+        assert_eq!(
+            reopened.restore(backup(2, json!([original])))["keptLiveTargets"],
+            1
+        );
+        let mut different_successor = successor.clone();
+        different_successor["id"] = json!("c".repeat(64));
+        assert_eq!(
+            reopened.restore(backup(3, json!([different_successor])))["keptLiveTargets"],
+            1
+        );
+
+        let mut bad_id = completed.clone();
+        bad_id["id"] = json!("../wrong-id");
+        for invalid in [
+            backup(2, json!([completed])),
+            backup(3, json!([bad_id])),
+            backup(3, json!([successor, different_successor])),
+        ] {
+            assert!(
+                restore(
+                    invalid,
+                    &reopened.profile,
+                    &reopened.equipment,
+                    &reopened.live_targets,
+                    &reopened.searches
+                )
+                .is_err()
+            );
+        }
+        assert_eq!(fs::read(path).unwrap(), bytes);
+    }
+
+    #[test]
+    fn live_sync_backup_round_trips_the_source_and_the_original_history_league() {
+        let root = tempfile::tempdir().unwrap();
+        let original = BackupProfile::open(root.path());
+        let realm = Realm::Global;
+        let saved: crate::market_search::SavedSearch =
+            serde_json::from_value(search(realm, "Original")).unwrap();
+        original.searches.save(&saved, realm).unwrap();
+        let id = original
+            .live_targets
+            .create(realm, saved.clone())
+            .unwrap()
+            .id();
+        let next = serde_json::from_value(
+            json!({"schemaVersion":1,"realm":realm,"league":"Later League","id":"new-code",
+            "body":{"query":{"name":"Updated"}}}),
+        )
+        .unwrap();
+        let selected =
+            json!({"realm":realm,"league":saved.league,"id":saved.id,"revision":saved.revision()});
+        original
+            .searches
+            .save_current_page(
+                realm,
+                "Later League",
+                "new-code",
+                Some(&next),
+                Some(&selected),
+            )
+            .unwrap();
+        let target = original.live_targets.read(realm).unwrap().remove(0);
+        let sources = original.searches.read_collection(realm).unwrap();
+        let offer = target.source_status(Some(&sources));
+        original
+            .live_targets
+            .commit_sync(
+                &original.searches,
+                realm,
+                &id,
+                offer["revision"].as_str().unwrap(),
+            )
+            .unwrap();
+        let backup = original.snapshot();
+        assert_eq!(backup["marketMonitoring"]["schemaVersion"], 4);
+
+        let orphan_root = tempfile::tempdir().unwrap();
+        let orphan = BackupProfile::open(orphan_root.path());
+        let mut target_only = backup.clone();
+        target_only["marketSearches"] = Value::Null;
+        assert_eq!(orphan.restore(target_only)["addedLiveTargets"], 1);
+        let source = original.searches.read(realm).unwrap();
+        orphan.searches.save(&source, realm).unwrap();
+        let retained = orphan.live_targets.read(realm).unwrap().remove(0);
+        assert_eq!(retained.id(), id);
+        assert_eq!(retained.source_status(Some(&[source]))["status"], "missing");
+
+        let new_root = tempfile::tempdir().unwrap();
+        let restored = BackupProfile::open(new_root.path());
+        assert_eq!(restored.restore(backup.clone())["addedLiveTargets"], 1);
+        let cold = BackupProfile::open(new_root.path());
+        assert_eq!(
+            cold.snapshot()["marketMonitoring"],
+            backup["marketMonitoring"]
+        );
+        let target = cold.live_targets.read(realm).unwrap().remove(0);
+        assert_eq!(target.id(), id);
+        assert_eq!(target.history_league(), saved.league);
+        assert_eq!(target.league, "Later League");
+        let source = cold.searches.read(realm).unwrap();
+        let request = json!({"realm":realm,"league":source.league,"id":source.id,"revision":source.revision()});
+        cold.searches
+            .save_current_page(realm, "Only Code League", "code-only", None, Some(&request))
+            .unwrap();
+        let source = cold.searches.read(realm).unwrap();
+        let path = new_root.path().join("build-library.v1.json");
+        let before = fs::read(&path).unwrap();
+        let linked = cold.live_targets.read(realm).unwrap().remove(0);
+        assert_eq!(linked.source_status(Some(&[source]))["status"], "code-only");
+        assert!(
+            cold.live_targets
+                .commit_sync(
+                    &cold.searches,
+                    realm,
+                    &id,
+                    offer["revision"].as_str().unwrap()
+                )
+                .is_err()
+        );
+        assert_eq!(fs::read(path).unwrap(), before);
+    }
+
+    #[test]
+    fn deleting_the_last_legacy_live_target_excludes_it_from_backup_and_reserves_its_id() {
+        let root = tempfile::tempdir().unwrap();
+        let profile = BackupProfile::open(root.path());
+        let legacy = SearchStore::new(root.path().join("live-targets"));
+        let realm = Realm::Global;
+        let saved = serde_json::from_value(search(realm, "Legacy target")).unwrap();
+        legacy.save(&saved, realm).unwrap();
+        let other = serde_json::from_value(search(Realm::Cn, "Other realm")).unwrap();
+        legacy.save(&other, Realm::Cn).unwrap();
+        let china_id = profile.live_targets.read(Realm::Cn).unwrap()[0].id();
+        let id = profile.live_targets.read(realm).unwrap()[0].id();
+        let legacy_file = root.path().join("live-targets/global.json");
+        let legacy_bytes = fs::read(&legacy_file).unwrap();
+        let snapshot = profile.snapshot()["marketMonitoring"].clone();
+        assert_eq!(snapshot["targets"].as_array().unwrap().len(), 2);
+
+        profile.live_targets.delete(realm, &id).unwrap();
+        let cold = BackupProfile::open(root.path());
+        assert!(cold.live_targets.read(realm).unwrap().is_empty());
+        assert_eq!(cold.live_targets.read(Realm::Cn).unwrap()[0].id(), china_id);
+        let path = root.path().join("build-library.v1.json");
+        let deleted = fs::read(&path).unwrap();
+        cold.live_targets.delete(realm, &id).unwrap();
+        assert_eq!(
+            cold.snapshot()["marketMonitoring"]["targets"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            cold.restore(json!({"builds":[], "settings":{}, "marketMonitoring": snapshot}))["addedLiveTargets"],
+            0
+        );
+        assert_eq!(fs::read(&path).unwrap(), deleted);
+
+        let next = cold.live_targets.create(realm, saved).unwrap();
+        assert_ne!(next.id(), id);
+        assert!(!next.completed);
+        assert_eq!(cold.snapshot()["marketMonitoring"]["schemaVersion"], 4);
+        assert_eq!(fs::read(legacy_file).unwrap(), legacy_bytes);
     }
 
     #[test]

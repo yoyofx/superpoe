@@ -16,7 +16,7 @@ impl Delegate {
         state
             .live
             .borrow_mut()
-            .read_targets(&state.live_targets, state.realm);
+            .read_view(&state.live_targets, &state.searches, state.realm);
         self.emit_live();
     }
 
@@ -55,6 +55,10 @@ impl Delegate {
         let Some((generation, expression)) = started else {
             return;
         };
+        self.launch_live(view, generation, expression);
+    }
+
+    fn launch_live(&self, view: &WKWebView, generation: u32, expression: String) {
         let script = format!(
             "({}) ? 'started' : ''",
             market_live::start_script(generation, &expression)
@@ -75,63 +79,136 @@ impl Delegate {
         }
     }
 
+    pub(super) fn complete_live(&self, view: &WKWebView, args: &Value) {
+        let state = self.ivars();
+        let generation =
+            state
+                .live
+                .borrow_mut()
+                .complete_target(&state.live_targets, state.realm, args);
+        if let Some(generation) = generation {
+            let _ = self.end_live(view, generation, "completed");
+        }
+        self.read_live();
+    }
+
+    pub(super) fn delete_live(&self, view: &WKWebView, args: &Value) {
+        let state = self.ivars();
+        let ended = state
+            .live
+            .borrow_mut()
+            .delete_target(&state.live_targets, state.realm, args);
+        if let Some((generation, ended)) = ended {
+            self.stop_live_script(view, generation, &ended);
+        }
+        self.read_live();
+    }
+
+    pub(super) fn sync_live(&self, view: &WKWebView, args: &Value) {
+        let state = self.ivars();
+        let started = state.live.borrow_mut().sync_target(
+            &state.live_targets,
+            &state.searches,
+            &state.routes,
+            self.market_page(view),
+            args,
+        );
+        if let Some(next) = &started {
+            self.stop_live_script(view, next.previous.0, &next.previous.1);
+        }
+        self.read_live();
+        if let Some(next) = started {
+            self.launch_live(view, next.generation, next.expression);
+        }
+    }
+
     pub(super) fn stop_live(&self, view: &WKWebView, phase: &'static str) {
         let running = self.ivars().live.borrow().running();
         for generation in running {
-            self.end_live(view, generation, phase);
+            let _ = self.end_live(view, generation, phase);
         }
         self.emit_live();
     }
 
     fn finish_live(&self, view: &WKWebView, generation: u32, phase: &'static str) {
-        self.end_live(view, generation, phase);
+        let Some(ended) = self.end_live(view, generation, phase) else {
+            return;
+        };
         if market_live::realm_rate_limited(phase) {
             self.stop_live(view, "paused");
-        } else {
-            self.emit_live();
+            return;
         }
+        if ended.resume_previous {
+            let state = self.ivars();
+            let restarted = state.live.borrow_mut().resume_after_sync(
+                &ended.id,
+                self.market_page(view),
+                &state.routes,
+                &state.live_targets,
+            );
+            self.read_live();
+            if let Some((generation, expression)) = restarted {
+                self.launch_live(view, generation, expression);
+            }
+            return;
+        }
+        self.emit_live();
     }
 
-    fn end_live(&self, view: &WKWebView, generation: u32, phase: &'static str) {
-        let ended = self.ivars().live.borrow_mut().finish(generation, phase);
-        if let Some(ended) = ended {
-            unsafe {
-                view.evaluateJavaScript_inFrame_inContentWorld_completionHandler(
-                    &NSString::from_str(&market_live::stop_script(generation)),
-                    None,
-                    &self.live_world(&ended.id),
-                    None,
-                );
-            }
+    fn end_live(
+        &self,
+        view: &WKWebView,
+        generation: u32,
+        phase: &'static str,
+    ) -> Option<market_live::EndedSession> {
+        let ended = self.ivars().live.borrow_mut().finish(generation, phase)?;
+        self.stop_live_script(view, generation, &ended);
+        Some(ended)
+    }
+
+    fn stop_live_script(
+        &self,
+        view: &WKWebView,
+        generation: u32,
+        ended: &market_live::EndedSession,
+    ) {
+        unsafe {
+            view.evaluateJavaScript_inFrame_inContentWorld_completionHandler(
+                &NSString::from_str(&market_live::stop_script(generation)),
+                None,
+                &self.live_world(&ended.id),
+                None,
+            );
         }
     }
 
     pub(super) fn poll_live(&self, view: &WKWebView) {
         let running = self.ivars().live.borrow().running();
         for generation in running {
-            let Some(receipt) = self
+            let Some(snapshot) = self
                 .ivars()
                 .live
                 .borrow_mut()
                 .poll(generation)
-                .map(|(_, run)| run.batch_receipt)
+                .map(|(_, run)| run.snapshot_script())
             else {
                 continue;
             };
-            let script = format!(
-                "globalThis.superpoeLiveSession?.generation === {generation} ? JSON.stringify(globalThis.superpoeLiveSession.snapshot({receipt})) : ''"
-            );
+            let script = format!("JSON.stringify({snapshot})");
             self.evaluate_live(view, generation, &script, move |delegate, view, reply| {
-                let Some(value) = reply.and_then(|text| serde_json::from_str::<Value>(&text).ok())
+                let Some(value) = reply
+                    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+                    .filter(|value| !value.is_null())
                 else {
                     return delegate.finish_live(view, generation, "connection-failed");
                 };
                 let state = delegate.ivars();
-                let Some((phase, changed)) = state.live.borrow_mut().update(
+                let Some((phase, changed)) = state.live.borrow_mut().receive_snapshot(
                     generation,
                     &value,
                     state.realm,
                     &state.live_targets,
+                    &state.searches,
                 ) else {
                     return;
                 };

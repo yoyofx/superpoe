@@ -29,7 +29,7 @@ impl Delegate {
         self.ivars().routes.in_market(&page).then_some(page)
     }
 
-    pub(super) fn save_search(&self, view: &WKWebView) {
+    pub(super) fn save_search(&self, view: &WKWebView, replacement: Option<&Value>) {
         let state = self.ivars();
         let Some((page, league, id)) = self.market_page(view).and_then(|page| {
             state
@@ -39,6 +39,12 @@ impl Delegate {
         }) else {
             return self.say("no-captured-search");
         };
+        let failure = if replacement.is_some() {
+            "replace-search-failed"
+        } else {
+            "search-conditions-unavailable"
+        };
+        let replacement = replacement.cloned();
         let world = unsafe { WKContentWorld::pageWorld(self.mtm()) };
         self.evaluate_market(
             view,
@@ -46,20 +52,26 @@ impl Delegate {
             "return window.__superpoeSearchCandidates?.() ?? '[]';",
             &world,
             None,
-            "search-conditions-unavailable",
+            failure,
             2_000_000,
             move |delegate, _, data| {
                 let state = delegate.ivars();
                 let mut capture = Capture::default();
                 capture.observe_webkit(state.realm, &state.routes, &data);
-                let Some(search) = capture.find(state.realm, &league, &id) else {
-                    return Some("search-conditions-unavailable");
-                };
-                if state.searches.save(search, state.realm).is_err() {
-                    return Some("save-search-failed");
+                let captured = capture.find(state.realm, &league, &id);
+                match state.searches.save_current_page(
+                    state.realm,
+                    &league,
+                    &id,
+                    captured,
+                    replacement.as_ref(),
+                ) {
+                    Ok(status) => {
+                        delegate.list_searches();
+                        Some(status)
+                    }
+                    Err(status) => Some(status),
                 }
-                delegate.list_searches();
-                Some("search-saved")
             },
         );
     }

@@ -242,7 +242,7 @@ impl Delegate {
                 }
                 let query = value["queryId"].as_str().unwrap_or_default().to_owned();
                 let (status, event) =
-                    quote_response(value, state.realm, &league, &identity.base, affix_count);
+                    quote_response(value, state.realm, &league, &identity, affix_count);
                 if let Some(mut event) = event {
                     state.price_listings.replace(PriceListingBatch::receive(
                         query,

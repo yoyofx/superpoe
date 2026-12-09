@@ -1,7 +1,7 @@
 //! Bounded, verified Live batch references, isolated by realm and target.
 use crate::{
     library,
-    market_realm::{Realm, valid_id},
+    market_realm::{Realm, valid_id, valid_league},
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -17,7 +17,7 @@ const MAX_BATCHES: usize = 16;
 const MAX_BATCH_LISTINGS: usize = 600;
 const MAX_FILE_BYTES: u64 = 1_600_000;
 const MAX_OPPORTUNITIES: usize = 30;
-const HISTORY_AGE_MS: u64 = 24 * 60 * 60 * 1_000;
+pub(crate) const HISTORY_AGE_MS: u64 = 24 * 60 * 60 * 1_000;
 
 #[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -83,6 +83,8 @@ struct Batch {
     listing_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     query_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    league: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     opportunities: Vec<VerifiedOpportunity>,
 }
@@ -119,6 +121,14 @@ pub struct OpportunitySummary {
     listing: Listing,
     can_visit: bool,
     visit: Option<VisitState>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    league: Option<String>,
+}
+
+pub struct VisitReference {
+    pub query: String,
+    pub listing: String,
+    pub league: Option<String>,
 }
 
 #[derive(Default, PartialEq)]
@@ -205,6 +215,7 @@ impl BatchFile {
                         listing: entry.listing.clone(),
                         can_visit: batch.query_id.is_some() && entry.visit.is_none(),
                         visit: entry.visit,
+                        league: batch.league.clone(),
                     })
             })
             .collect();
@@ -230,7 +241,7 @@ impl BatchFile {
     }
 }
 
-fn now_ms() -> Result<u64, ()> {
+pub(crate) fn now_ms() -> Result<u64, ()> {
     u64::try_from(
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -298,6 +309,7 @@ impl LiveBatchStore {
                         .query_id
                         .as_deref()
                         .is_none_or(|id| valid_id(id, 8192))
+                    && batch.league.as_deref().is_none_or(valid_league)
                     && batch.opportunities.iter().all(|entry| {
                         valid_timestamp(entry.verified_at)
                             && entry.listing.valid()
@@ -320,9 +332,10 @@ impl LiveBatchStore {
         realm: Realm,
         target_id: &str,
         run_id: &str,
+        league: &str,
         update: BatchUpdate,
     ) -> Result<BatchArchive, ()> {
-        if !update.valid() {
+        if !update.valid() || !valid_league(league) {
             return Err(());
         }
         let _guard = self.writer.lock().map_err(|_| ())?;
@@ -330,7 +343,9 @@ impl LiveBatchStore {
         let now = now_ms()?;
         let id = format!("{run_id}-{}", update.sequence);
         if let Some(batch) = file.batches.iter_mut().find(|batch| batch.id == id) {
-            if batch.query_id.as_deref() != Some(update.query_id.as_str()) {
+            if batch.query_id.as_deref() != Some(update.query_id.as_str())
+                || batch.league.as_deref() != Some(league)
+            {
                 return Err(());
             }
             let seen: HashSet<_> = batch.listing_ids.iter().collect();
@@ -367,6 +382,7 @@ impl LiveBatchStore {
                 detected_at: now,
                 listing_ids: update.listing_ids,
                 query_id: Some(update.query_id),
+                league: Some(league.into()),
                 opportunities: update
                     .listings
                     .into_iter()
@@ -393,11 +409,11 @@ impl LiveBatchStore {
         realm: Realm,
         target_id: &str,
         id: &str,
-    ) -> Result<(String, String), ()> {
+    ) -> Result<VisitReference, ()> {
         let _guard = self.writer.lock().map_err(|_| ())?;
         let mut file = self.read(realm, target_id)?;
         let cutoff = now_ms()?.saturating_sub(HISTORY_AGE_MS);
-        let (query, entry) = file
+        let (query, league, entry) = file
             .batches
             .iter_mut()
             .find_map(|batch| {
@@ -406,14 +422,18 @@ impl LiveBatchStore {
                     .opportunities
                     .iter_mut()
                     .find(|entry| opportunity_id(&batch.id, &entry.listing.id) == id)?;
-                Some((query, entry))
+                Some((query, &batch.league, entry))
             })
             .ok_or(())?;
         if entry.visit.is_some() || entry.verified_at < cutoff {
             return Err(());
         }
         entry.visit = Some(VisitState::Pending);
-        let reference = (query.clone(), entry.listing.id.clone());
+        let reference = VisitReference {
+            query: query.clone(),
+            listing: entry.listing.id.clone(),
+            league: league.clone(),
+        };
         self.write(&file)?;
         Ok(reference)
     }
@@ -510,6 +530,7 @@ mod tests {
                     realm,
                     &target,
                     "run",
+                    "Fixture",
                     BatchUpdate {
                         receipt: receipt + 1,
                         sequence: 1,

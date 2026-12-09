@@ -570,6 +570,9 @@ impl NativeComponent for Pane {
             "live-read" => self.delegate.read_live(),
             "live-create" => self.delegate.create_live_target(args),
             "live-set-priority" => self.delegate.set_live_priority(args),
+            "live-complete" => self.delegate.complete_live(&self.view, args),
+            "live-delete" => self.delegate.delete_live(&self.view, args),
+            "live-sync" => self.delegate.sync_live(&self.view, args),
             "visit-live-opportunity" => self.delegate.visit_live_opportunity(&self.view, args),
             "live-start" => self.delegate.start_live(&self.view, args),
             "price-check" => self.delegate.start_price_check(&self.view, args, false),
@@ -588,7 +591,10 @@ impl NativeComponent for Pane {
             "visit-price-listing" => self.delegate.visit_price_listing(&self.view, args),
             "open-favorite-source" => self.delegate.open_favorite_source(&self.view, args),
             "list-favorites" => self.delegate.list_favorites(),
-            "save-search" => self.delegate.save_search(&self.view),
+            "save-search" => self.delegate.save_search(&self.view, None),
+            "replace-search" if !args.is_null() => {
+                self.delegate.save_search(&self.view, Some(args))
+            }
             "save-search-code" if args.is_null() => self.delegate.save_search_code(&self.view),
             "restore-search" => self.delegate.restore_search(&self.view, args, false),
             "refresh-search-code" if !args.is_null() => {

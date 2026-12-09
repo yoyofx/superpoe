@@ -198,6 +198,17 @@ impl Sidecar {
         self.execute("normalizeItem", json!({"raw": raw}))
     }
 
+    #[cfg(feature = "market")]
+    pub fn normalize_item_for_review(
+        &mut self,
+        raw: &str,
+    ) -> Result<Result<Value, String>, String> {
+        self.execute(
+            "normalizeItem",
+            json!({"raw": raw, "includeVariantStatus": true}),
+        )
+    }
+
     #[cfg(feature = "tree")]
     pub fn jewel_radius(&mut self, xml: &str) -> Result<Result<Value, String>, String> {
         self.execute("inspectJewelRadius", json!({"xml": xml}))

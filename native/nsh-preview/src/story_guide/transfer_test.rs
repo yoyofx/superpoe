@@ -133,6 +133,7 @@ impl Probe {
                 SIDE_NODE_COPY_COMMAND,
                 SIDE_NODE_DELETE_COMMAND,
                 MAIN_NODE_DELETE_COMMAND,
+                CHAPTER_ID_COMMAND,
                 CHAPTER_ADD_COMMAND,
                 CHAPTER_DELETE_COMMAND,
                 "fixture.storyImportResult",

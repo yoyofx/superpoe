@@ -12,6 +12,7 @@ use crate::{
     },
     market_realm::Realm,
     market_search::{ElectronSearchRestore, Routes, page_expression, valid_id, valid_league},
+    price_check::{PriceRarity, canonical_unique_pair, foil_pob_mods, rarity_header},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -26,13 +27,15 @@ use std::{
 
 pub const LISTING_REFS: &str = include_str!("market_listing_refs.js");
 pub const LISTING_SNAPSHOT: &str = include_str!("market_listing_snapshot.js");
+pub const ITEM_IDENTITY: &str = include_str!("market_item_identity.js");
 
 pub fn listing_expression(input: &serde_json::Value) -> String {
     let script = format!(
-        "((input, request) => {}(input, request, {}(), {}))",
+        "((input, request) => {}(input, request, {}(), {}, {}()))",
         include_str!("market_favorites.js").trim_end(),
         LISTING_REFS.trim_end(),
         LISTING_SNAPSHOT.trim_end(),
+        ITEM_IDENTITY.trim_end(),
     );
     page_expression(&script, input)
 }
@@ -77,7 +80,9 @@ pub struct FavoriteScope {
 #[derive(Clone, Serialize)]
 pub struct FavoriteItemIdentity {
     pub base: String,
-    pub rarity: &'static str,
+    pub rarity: PriceRarity,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -85,6 +90,44 @@ pub struct FavoriteItemIdentity {
 struct Price {
     amount: f64,
     currency: String,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FoilVariant {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    foil_variation: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    frame_type: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    frame_type_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    is_relic: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rarity: Option<String>,
+}
+
+impl FoilVariant {
+    fn valid(&self) -> bool {
+        let foil_label = |value: &str| {
+            ["uniquefoil", "foil", "supporterfoil"]
+                .iter()
+                .any(|label| value.eq_ignore_ascii_case(label))
+        };
+        let known_unique = |value: &str| value.eq_ignore_ascii_case("unique") || foil_label(value);
+        self.foil_variation
+            .is_none_or(|index| index <= 9_007_199_254_740_991)
+            && self
+                .frame_type
+                .is_none_or(|frame| matches!(frame, 3 | 9 | 10))
+            && self.frame_type_id.as_deref().is_none_or(known_unique)
+            && self.rarity.as_deref().is_none_or(known_unique)
+            && (self.foil_variation.is_some()
+                || matches!(self.frame_type, Some(9 | 10))
+                || self.frame_type_id.as_deref().is_some_and(foil_label)
+                || self.rarity.as_deref().is_some_and(foil_label)
+                || self.is_relic == Some(true))
+    }
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -101,9 +144,15 @@ pub struct ListingSnapshot {
     price: Option<Price>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     evidence: Option<ItemEvidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    foil: Option<FoilVariant>,
 }
 
 impl ListingSnapshot {
+    fn is_foil(&self) -> bool {
+        self.rarity == "Foil Unique"
+    }
+
     pub fn comparison_input(&self, listing: &str, league: &str) -> Option<ItemInput<'_>> {
         (self.item_league == league && self.valid(listing, league))
             .then(|| self.item_input())
@@ -111,14 +160,33 @@ impl ListingSnapshot {
     }
 
     fn item_input(&self) -> Option<ItemInput<'_>> {
+        let evidence = self.evidence.as_ref()?;
+        if self.is_foil() {
+            if !evidence.complete
+                || self.item_league.is_empty()
+                || !self.foil.as_ref().is_some_and(FoilVariant::valid)
+            {
+                return None;
+            }
+            let (name, base) = canonical_unique_pair(&self.name, &self.base_type)?;
+            return Some(ItemInput {
+                name,
+                base,
+                rarity: "RELIC",
+                item_level: self.item_level,
+                implicit: foil_pob_mods(&self.implicit_mods, "implicit")?,
+                explicit: foil_pob_mods(&self.explicit_mods, "explicit")?,
+                evidence,
+            });
+        }
         Some(ItemInput {
             name: &self.name,
             base: &self.base_type,
             rarity: &self.rarity,
             item_level: self.item_level,
-            implicit: &self.implicit_mods,
-            explicit: &self.explicit_mods,
-            evidence: self.evidence.as_ref()?,
+            implicit: self.implicit_mods.as_slice().into(),
+            explicit: self.explicit_mods.as_slice().into(),
+            evidence,
         })
     }
 
@@ -138,6 +206,10 @@ impl ListingSnapshot {
             && self.price.as_ref().is_none_or(|price| {
                 price.amount.is_finite() && price.amount >= 0.0 && safe(&price.currency)
             })
+            && self
+                .foil
+                .as_ref()
+                .is_none_or(|variant| self.is_foil() && variant.valid())
     }
 }
 
@@ -175,7 +247,13 @@ impl MarketSource {
     fn valid_in(&self, realm: Realm) -> bool {
         let item_valid = match (self.resolution.as_str(), self.item.as_ref()) {
             ("unresolved", None) => true,
-            ("normalized", Some(item)) => item.valid(),
+            ("normalized", Some(item)) => {
+                let relic_raw =
+                    rarity_header(item.raw()).is_some_and(|(_, rarity, _)| rarity == "RELIC");
+                item.valid()
+                    && self.snapshot.is_foil() == relic_raw
+                    && (!relic_raw || self.snapshot.foil.is_some())
+            }
             _ => false,
         };
         self.schema_version == 1
@@ -223,6 +301,7 @@ pub struct FavoriteSummary {
     base_type: String,
     price: Option<Price>,
     normalized: bool,
+    foil: bool,
     can_open_source: bool,
     folder_id: Option<String>,
     archived: bool,
@@ -741,6 +820,43 @@ impl EquipmentRepository {
         }))
     }
 
+    pub fn search_fields(&self, args: &Value) -> Result<Vec<Value>, String> {
+        let ids: BTreeSet<_> = args["ids"]
+            .as_array()
+            .filter(|ids| !ids.is_empty() && ids.len() <= 32)
+            .ok_or("Invalid equipment search batch")?
+            .iter()
+            .map(|id| id.as_str().filter(|id| valid_id(id, 160)).ok_or("Invalid equipment ID"))
+            .collect::<Result<_, _>>()?;
+        let state = self.profile.read()?;
+        match args["root"].as_str() {
+            Some(root @ ("custom" | "build")) if args["realm"].is_null() => {
+                Ok(local_equipment::search_fields(&state, root == "build", &ids))
+            }
+            Some("market") => {
+                let realm: Realm = serde_json::from_value(args["realm"].clone())
+                    .map_err(|_| "Invalid marketplace realm")?;
+                let tags = state.market_favorite_tags.get(realm.profile());
+                let notes = state.market_favorite_notes.get(realm.profile());
+                Ok(ids
+                    .into_iter()
+                    .filter_map(|id| {
+                        let source = self.source_from_state(&state, realm, id).ok()?;
+                        let snapshot = &source.snapshot;
+                        let modifiers: Vec<_> = snapshot.implicit_mods.iter()
+                            .chain(&snapshot.explicit_mods).collect();
+                        Some(json!({
+                            "id": id, "raw": source.item.as_ref().map(CanonicalItem::raw), "modifiers": modifiers,
+                            "tags": tags.and_then(|tags| tags.get(id)).map(Vec::as_slice).unwrap_or_default(),
+                            "note": notes.and_then(|notes| notes.get(id)).map(String::as_str).unwrap_or_default(),
+                        }))
+                    })
+                    .collect())
+            }
+            _ => Err("Invalid equipment search source".into()),
+        }
+    }
+
     pub fn save_favorite_note(&self, args: &Value) -> Result<Value, String> {
         let (realm, id) = favorite_key(args)?;
         let note = local_equipment::normalize_note(
@@ -874,6 +990,10 @@ impl EquipmentRepository {
             Some(MarketSource::read(&path, realm).map_err(|_| "favorite-write-failed")?)
         };
         if let Some(previous) = previous {
+            // A listing must not refresh into the opposite unique version even when rediscovered from the market page.
+            if previous.snapshot.is_foil() != source.snapshot.is_foil() {
+                return Err("favorite-fetch-failed");
+            }
             if candidate.is_some()
                 && candidate == previous.snapshot.item_input().and_then(|input| input.raw())
             {
@@ -1395,6 +1515,7 @@ impl EquipmentRepository {
                 explicit_mods,
                 price: None,
                 evidence: None,
+                foil: None,
             },
         )))
     }
@@ -1606,6 +1727,7 @@ impl EquipmentRepository {
         let items = sources
             .into_iter()
             .map(|source| FavoriteSummary {
+                foil: source.snapshot.is_foil(),
                 can_open_source: source.valid_result_reference(),
                 archived: archived.is_some_and(|ids| ids.contains(&source.listing_id)),
                 tags: tags
@@ -1635,6 +1757,38 @@ impl EquipmentRepository {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn equipment_search_fields_are_bounded_and_keep_listing_realms_separate() {
+        let dir = tempfile::tempdir().unwrap();
+        let profile = Arc::new(Profile::new(dir.path()));
+        let repo = EquipmentRepository::new(
+            dir.path().join("equipment"), profile.clone(), PathBuf::new(), Arc::new(Mutex::new(None)),
+        );
+        let listing = |realm, id, modifier| serde_json::from_value::<MarketSource>(json!({
+            "schemaVersion": 1, "kind": "market-favorite", "resolution": "unresolved", "realm": realm,
+            "listingId": id, "queryId": "query", "leagueId": "Fixture", "sourceUrl": "https://example.invalid/",
+            "capturedAtMs": 1, "snapshot": { "id": id, "itemLeague": "Fixture", "name": "Test Ring",
+                "baseType": "Gold Ring", "rarity": "Rare", "implicitMods": [], "explicitMods": [modifier] },
+        })).unwrap();
+        profile.update(|state| {
+            state.market_favorites = vec![listing("global", "shared", "+25 to maximum Mana"),
+                listing("cn", "shared", "+35 最大魔力"), listing("cn", "cn-only", "+20 最大生命")];
+            Ok(())
+        }).unwrap();
+        let path = dir.path().join("build-library.v1.json");
+        let before = fs::read(&path).unwrap();
+        let time = fs::metadata(&path).unwrap().modified().unwrap();
+        let global = repo.search_fields(&json!({"root":"market", "realm":"global", "ids":["shared", "cn-only"]})).unwrap();
+        assert_eq!(global, vec![json!({"id":"shared", "raw":null, "modifiers":["+25 to maximum Mana"], "tags":[], "note":""})]);
+        let cn = repo.search_fields(&json!({"root":"market", "realm":"cn", "ids":["shared"]})).unwrap();
+        assert_eq!(cn[0]["modifiers"], json!(["+35 最大魔力"]));
+        assert!(repo.search_fields(&json!({"root":"market", "ids":["shared"]})).is_err());
+        assert!(repo.search_fields(&json!({"root":"build", "realm":"cn", "ids":["shared"]})).is_err());
+        assert!(repo.search_fields(&json!({"root":"custom", "ids":vec!["shared"; 33]})).is_err());
+        assert_eq!(fs::read(&path).unwrap(), before);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), time);
+    }
 
     #[test]
     fn favorite_source_opens_only_a_saved_result_in_the_panes_realm() {
@@ -2401,6 +2555,99 @@ mod tests {
             let items = reopened.favorite_library(realm).unwrap().items;
             assert_eq!(items.len(), 1);
             assert_eq!(items[0].listing_id, "listing-id");
+        }
+    }
+
+    #[test]
+    fn foil_favorite_round_trips_as_relic_and_rejects_a_version_change() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let profile = Arc::new(Profile::new(root.path()));
+        let equipment = root.path().join("equipment");
+        let repository = EquipmentRepository::new(
+            equipment.clone(),
+            profile.clone(),
+            repo.clone(),
+            Default::default(),
+        );
+        let league = "Foil Test";
+        let id = "shared-foil-listing";
+        let unsupported_id = "unsupported-foil-listing";
+        let snapshot = |realm: Realm| {
+            let mut snapshot = json!({
+                "id": id, "itemLeague": league, "name": "The Everlasting Gaze", "baseType": "Azure Amulet", "rarity": "Foil Unique",
+                "itemLevel": 75, "implicitMods": ["26% increased Mana Regeneration Rate"],
+                "explicitMods": ["+52 to maximum Mana", "50% increased Mana Regeneration Rate", "Gain 5% of maximum Mana as Extra maximum Energy Shield"],
+                "price": null, "evidence": {"quality": null, "corrupted": true, "identified": true, "complete": true},
+                "foil": {"frameTypeId": "Unique", "foilVariation": 0},
+            });
+            if realm == Realm::Cn {
+                snapshot["name"] = json!("永恒凝望");
+                snapshot["baseType"] = json!("碧蓝项链");
+                snapshot["implicitMods"] = json!(["魔力再生率提高 27%"]);
+                snapshot["explicitMods"] = json!([
+                    "+58 魔力上限",
+                    "魔力再生率提高 50%",
+                    "获得等同魔力上限 6% 的额外能量护盾"
+                ]);
+                snapshot["foil"] = json!({"frameType": 10, "isRelic": true});
+            }
+            snapshot
+        };
+        let save = |realm: Realm, listing_id: &str, snapshot| {
+            repository.save_market_source(
+                realm,
+                league.into(),
+                ListingRef {
+                    position: Some(1),
+                    realm: realm.profile().into(),
+                    query_id: "foil-query".into(),
+                    listing_id: listing_id.into(),
+                },
+                Routes::new(realm, None)
+                    .result_url(league, "foil-query")
+                    .into(),
+                serde_json::from_value(snapshot).unwrap(),
+            )
+        };
+        for realm in [Realm::Global, Realm::Cn] {
+            let original = snapshot(realm);
+            assert_eq!(save(realm, id, original.clone()), Ok(true));
+            let path = repository.source_path(realm, id);
+            let bytes = fs::read(&path).unwrap();
+            let saved: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(saved["snapshot"], original);
+            let raw = saved["item"]["raw"].as_str().unwrap();
+            assert!(raw.starts_with("Rarity: RELIC\nThe Everlasting Gaze\nAzure Amulet\n"));
+            assert!(raw.contains(if realm == Realm::Cn {
+                "+58 to maximum Mana"
+            } else {
+                "+52 to maximum Mana"
+            }));
+            assert!(raw.ends_with("\nCorrupted"));
+            let mut ordinary = original.clone();
+            ordinary["rarity"] = json!("Unique");
+            ordinary.as_object_mut().unwrap().remove("foil");
+            assert_eq!(save(realm, id, ordinary), Err("favorite-fetch-failed"));
+            assert_eq!(fs::read(path).unwrap(), bytes);
+
+            let mut unsupported = original;
+            unsupported["id"] = json!(unsupported_id);
+            unsupported["explicitMods"][0] = json!("未收录且不可无损转换的词缀");
+            assert_eq!(save(realm, unsupported_id, unsupported), Ok(false));
+        }
+
+        let reopened = EquipmentRepository::new(equipment, profile, repo, Default::default());
+        let state = reopened.profile.read().unwrap();
+        let backup = reopened.backup(&state).unwrap().unwrap();
+        let restored = reopened
+            .prepare_restore(EquipmentRestore::Nsh(backup))
+            .unwrap();
+        assert_eq!(restored.favorites.len(), 4);
+        for realm in [Realm::Global, Realm::Cn] {
+            let draft = reopened.price_draft(realm, id).unwrap();
+            assert!(draft.text.starts_with("Rarity: RELIC\n"));
+            assert!(reopened.price_draft(realm, unsupported_id).is_none());
         }
     }
 

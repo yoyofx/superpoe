@@ -2,6 +2,19 @@ import catalog from '@price-affix-catalog'
 import { XiletradeModifierMatcher, type XiletradeCatalog } from '@/engine/xiletradeModifierMatcher'
 import type { MarketRealm } from '@/types/market'
 
+type RollUnit = 'seconds' | 'coldSurges' | 'attackPhysicalMinimum' | 'physicalThornsMinimum'
+  | 'attackChaosMinimum' | 'attackFireMinimum' | 'attackColdMinimum' | 'attackLightningMinimum'
+  | 'localLightningMinimum' | 'localColdMinimum' | 'localFireMinimum' | 'localPhysicalMinimum'
+  | 'localAttackSpeed' | 'globalAttackSpeed' | 'localAccuracy' | 'globalAccuracy'
+  | 'localEvasion' | 'globalEvasion' | 'localFlatEvasion' | 'globalFlatEvasion'
+  | 'localArmour' | 'globalArmour' | 'localFlatArmour' | 'globalFlatArmour'
+  | 'localEnergyShield' | 'globalEnergyShield' | 'localFlatEnergyShield' | 'globalFlatEnergyShield'
+  | 'localBlockChance' | 'globalBlockChance' | 'addedBlockChance' | 'maximumBlockChance'
+  | 'localPoisonChance' | 'globalPoisonChance'
+  | 'flaskDuration' | 'charmDuration'
+  | 'beltCharmSlots' | 'globalCharmSlots'
+  | 'experienceGain' | 'manaOnKill'
+
 export interface PriceAffixDraft {
   realm: MarketRealm
   league: string
@@ -10,17 +23,23 @@ export interface PriceAffixDraft {
   itemClass: string
   rarity: string
   localized: boolean
-  modifiers: Array<{ text: string; min: number | null }>
+  modifiers: Array<{ text: string; min: number | null; statId?: string; unit?: RollUnit }>
 }
 
-interface FilterChoice { index: number; id: string; text: string; observed: number; selected: boolean; min: string; max: string }
+interface FilterChoice {
+  index: number; id: string; text: string; observed: number | null; unit?: RollUnit; selected: boolean; min: string; max: string
+}
 export interface PriceAffixReview { id: number; filters: FilterChoice[]; omitted: number }
-export interface PriceAffixSelection { index: number; id: string; range: { min?: number; max?: number } }
+export interface PriceAffixSelection { index: number; id: string; range?: { min?: number; max?: number } }
 
 export function selectedPriceAffixes(filters: readonly FilterChoice[]): PriceAffixSelection[] | null {
   const selections: PriceAffixSelection[] = []
   for (const filter of filters) {
     if (!filter.selected) continue
+    if (filter.observed === null) {
+      selections.push({ id: filter.id, index: filter.index })
+      continue
+    }
     const min = filter.min.trim() ? Number(filter.min) : undefined
     const max = filter.max.trim() ? Number(filter.max) : undefined
     if ((min !== undefined && !Number.isFinite(min)) || (max !== undefined && !Number.isFinite(max))
@@ -34,6 +53,7 @@ let matcher: XiletradeModifierMatcher | undefined
 let localizedMatchers: XiletradeModifierMatcher[] | undefined
 let templates: Map<string, XiletradeCatalog['entries'][number]> | undefined
 let china: Set<string> | undefined
+const boundRollIds = new Set<string>(catalog.boundRollIds)
 
 export function reviewPriceAffixes(draft: PriceAffixDraft): PriceAffixReview {
   const english: XiletradeCatalog & { templateKeys: string[] } = catalog.english
@@ -45,13 +65,19 @@ export function reviewPriceAffixes(draft: PriceAffixDraft): PriceAffixReview {
     ? (localizedMatchers ??= chinese.map((display) => new XiletradeModifierMatcher({ display, canonical: english }, display.templateKeys)))
     : [itemMatcher]
   const candidates = draft.modifiers.flatMap((modifier, index) => {
-    if (modifier.min == null) return []
+    const observed = modifier.min
+    const choice = (id: string) => ({ id, index, text: modifier.text.replaceAll('\n', ' / '), observed,
+      unit: modifier.unit, selected: true, min: observed === null ? '' : String(observed), max: '' })
+    // Catalog-bound rolls and fixed options belong to a specific row in the current draft.
+    if (modifier.statId) return [choice(modifier.statId)]
+    if (observed === null) return []
     const matching = matchers.flatMap((matcher) => {
       const match = matcher.match(modifier.text, 'explicit', { baseType: draft.base, itemClass: draft.itemClass, rarity: draft.rarity })
       return match ? [match] : []
     })
     const id = matching[0]?.queryStatId
     if (!id || matching.some((match) => match.queryStatId !== id)) return []
+    if (boundRollIds.has(id)) return []
     if (!/^explicit\.stat_\d+$/.test(id) || (draft.realm === 'cn' && !chinaIds.has(id))) return []
     const template = byId.get(id)
     if (!template || template.option?.options?.length || template.text.split('#').length !== 2) return []
@@ -59,7 +85,7 @@ export function reviewPriceAffixes(draft: PriceAffixDraft): PriceAffixReview {
       const values = canonicalText.match(/[+-]?\d+(?:\.\d+)?/g)
       return values?.length !== 1 || Number(values[0]) !== modifier.min
     })) return []
-    return [{ id, index, text: modifier.text, observed: modifier.min, selected: true, min: String(modifier.min), max: '' }]
+    return [choice(id)]
   })
   const counts = new Map<string, number>()
   for (const filter of candidates) counts.set(filter.id, (counts.get(filter.id) ?? 0) + 1)

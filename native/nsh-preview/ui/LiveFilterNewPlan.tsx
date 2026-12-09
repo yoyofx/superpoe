@@ -1,5 +1,4 @@
 import { cleanup, computed, signal, View } from 'nsh'
-import { Dialog } from 'nsh/base'
 import { validateFilterPlan } from '@/engine/filterPlanConfig'
 import { defaultFilterPlan } from '@/engine/filterPlanDefaults'
 import type { Language } from '@/i18n/translationLoader'
@@ -7,6 +6,7 @@ import type { FilterPlan, FilterPlanItem } from '@/types/filterPlan'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
+import { InterfaceDialog as Dialog } from './interfaceScale'
 import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, pickFilterBase, readCachedFilterQuote, type FilterBaseFile, type FilterPreviewResult } from './liveFilterInputs'
 import { createLiveFilterBaseSection, LiveFilterBaseHeader } from './LiveFilterBaseHeader'
 import { LiveFilterBasePicker } from './LiveFilterBasePicker'
@@ -152,6 +152,8 @@ export function LiveFilterNewPlan(props: {
         <Action label={t('Download NeverSink base', '下载 NeverSink 底滤', '下載 NeverSink 底濾', 'NeverSink 기본 필터 다운로드')}
           disabled={props.locked || !!basePicker()} onPress={() => basePicker.set('neversink')} />
         <If when={base()}>
+          <Action label={t('Clear base filter', '清除基础过滤器', '清除基礎過濾器', '기본 필터 지우기')}
+            disabled={props.locked || !!basePicker()} onPress={() => { base.set(null); editingSkipped.set(false) }} />
           <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}
             disabled={props.locked || !!basePicker() || editingSkipped()} onPress={() => editingSkipped.set(true)} />
         </If>

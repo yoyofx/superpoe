@@ -4,6 +4,7 @@ import type { FilterPlan } from '@/types/filterPlan'
 import { Action, Caption } from './controls'
 import type { Translate } from './editors'
 import { createFilterCountdown, filterCountdownText } from './liveFilterTime'
+import { interfaceScale } from './interfaceScale'
 
 const shortcut = 'mod+\\'
 const minWidth = 280
@@ -46,7 +47,7 @@ function InspectorGrip({ inspector, t }: { inspector: LiveFilterInspectorState; 
     return true
   }
   function move(event: GestureResponderEvent) {
-    if (drag?.identifier === event.identifier) inspector.resize(drag.width + drag.x - event.pageX)
+    if (drag?.identifier === event.identifier) inspector.resize(drag.width + (drag.x - event.pageX) / interfaceScale())
   }
   function stop() { drag = null }
   function step(wider: boolean) {

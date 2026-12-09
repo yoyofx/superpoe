@@ -11,7 +11,7 @@ impl Market {
     pub(super) fn read_live(&self) {
         self.live
             .borrow_mut()
-            .read_targets(&self.live_targets, self.realm);
+            .read_view(&self.live_targets, &self.searches, self.realm);
         self.emit_live();
     }
 
@@ -29,7 +29,7 @@ impl Market {
         self.read_live();
     }
 
-    pub(super) fn pause_live(&self, core: &ICoreWebView2, args: &Value) {
+    pub(super) fn pause_live(self: &Rc<Self>, core: &ICoreWebView2, args: &Value) {
         let generation = market_live::command_id(args, self.realm)
             .and_then(|id| self.live.borrow().generation(id));
         if let Some(generation) = generation {
@@ -37,30 +37,90 @@ impl Market {
         }
     }
 
+    pub(super) fn complete_live(&self, core: &ICoreWebView2, args: &Value) {
+        let generation =
+            self.live
+                .borrow_mut()
+                .complete_target(&self.live_targets, self.realm, args);
+        if let Some(generation) = generation {
+            let _ = self.end_live(core, generation, "completed");
+        }
+        self.read_live();
+    }
+
+    pub(super) fn delete_live(&self, core: &ICoreWebView2, args: &Value) {
+        let ended = self
+            .live
+            .borrow_mut()
+            .delete_target(&self.live_targets, self.realm, args);
+        if let Some((generation, ended)) = ended {
+            Self::stop_live_script(core, generation, &ended);
+        }
+        self.read_live();
+    }
+
+    pub(super) fn sync_live(self: &Rc<Self>, core: &ICoreWebView2, args: &Value) {
+        let started = self.live.borrow_mut().sync_target(
+            &self.live_targets,
+            &self.searches,
+            &self.routes,
+            source_url(core).ok(),
+            args,
+        );
+        if let Some(next) = &started {
+            Self::stop_live_script(core, next.previous.0, &next.previous.1);
+        }
+        self.read_live();
+        if let Some(next) = started {
+            self.launch_live(core, &next.previous.1.id, next.generation, next.expression);
+        }
+    }
+
     pub(super) fn stop_live(&self, core: &ICoreWebView2, phase: &'static str) {
         let running = self.live.borrow().running();
         for generation in running {
-            self.end_live(core, generation, phase);
+            let _ = self.end_live(core, generation, phase);
         }
         self.emit_live();
     }
 
-    fn finish_live(&self, core: &ICoreWebView2, generation: u32, phase: &'static str) {
-        self.end_live(core, generation, phase);
+    fn finish_live(self: &Rc<Self>, core: &ICoreWebView2, generation: u32, phase: &'static str) {
+        let Some(ended) = self.end_live(core, generation, phase) else {
+            return;
+        };
         if market_live::realm_rate_limited(phase) {
             self.stop_live(core, "paused");
-        } else {
-            self.emit_live();
+            return;
         }
+        if ended.resume_previous {
+            let restarted = self.live.borrow_mut().resume_after_sync(
+                &ended.id,
+                source_url(core).ok(),
+                &self.routes,
+                &self.live_targets,
+            );
+            self.read_live();
+            if let Some((generation, expression)) = restarted {
+                self.launch_live(core, &ended.id, generation, expression);
+            }
+            return;
+        }
+        self.emit_live();
     }
 
-    fn end_live(&self, core: &ICoreWebView2, generation: u32, phase: &'static str) {
-        if let Some(context) = self
-            .live
-            .borrow_mut()
-            .finish(generation, phase)
-            .and_then(|ended| ended.context)
-        {
+    fn end_live(
+        &self,
+        core: &ICoreWebView2,
+        generation: u32,
+        phase: &'static str,
+    ) -> Option<market_live::EndedSession> {
+        let ended = self.live.borrow_mut().finish(generation, phase)?;
+        Self::stop_live_script(core, generation, &ended);
+        Some(ended)
+    }
+
+    fn stop_live_script(core: &ICoreWebView2, generation: u32, ended: &market_live::EndedSession) {
+        if let Some(context) = ended.context {
             let _ = devtools(
                 core,
                 "Runtime.evaluate",
@@ -87,6 +147,16 @@ impl Market {
         let Some((generation, expression)) = started else {
             return;
         };
+        self.launch_live(core, id, generation, expression);
+    }
+
+    fn launch_live(
+        self: &Rc<Self>,
+        core: &ICoreWebView2,
+        id: &str,
+        generation: u32,
+        expression: String,
+    ) {
         let world = market_live::world_name(id);
         let weak = Rc::downgrade(self);
         let view = core.clone();
@@ -166,7 +236,7 @@ impl Market {
         if !self.live_matches(core, generation) {
             return self.finish_live(core, generation, "paused");
         }
-        let (context, receipt) = {
+        let (context, expression) = {
             let mut live = self.live.borrow_mut();
             let Some((_, run)) = live.poll(generation) else {
                 return;
@@ -175,13 +245,10 @@ impl Market {
                 return;
             };
             run.evaluating = true;
-            (context, run.batch_receipt)
+            (context, run.snapshot_script())
         };
         let weak = Rc::downgrade(self);
         let view = core.clone();
-        let expression = format!(
-            "globalThis.superpoeLiveSession?.generation === {generation} ? globalThis.superpoeLiveSession.snapshot({receipt}) : null"
-        );
         if devtools(
             core,
             "Runtime.evaluate",
@@ -206,7 +273,13 @@ impl Market {
                         return;
                     };
                     run.evaluating = false;
-                    live.update(generation, &value, market.realm, &market.live_targets)
+                    live.receive_snapshot(
+                        generation,
+                        &value,
+                        market.realm,
+                        &market.live_targets,
+                        &market.searches,
+                    )
                 };
                 let Some((phase, changed)) = updated else {
                     return;

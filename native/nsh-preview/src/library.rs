@@ -150,6 +150,12 @@ pub struct ProfileState {
     #[cfg(not(feature = "market"))]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     live_targets: Vec<Value>,
+    #[cfg(feature = "market")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub deleted_live_targets: crate::live_targets::DeletedLiveTargets,
+    #[cfg(not(feature = "market"))]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    deleted_live_targets: BTreeMap<String, Value>,
 }
 
 pub struct Profile {
@@ -206,6 +212,7 @@ impl Profile {
                 build_folders: vec![],
                 custom_folders: vec![],
                 live_targets: vec![],
+                deleted_live_targets: BTreeMap::new(),
             });
         };
         let state: ProfileState = serde_json::from_str(raw)

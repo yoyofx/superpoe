@@ -1,9 +1,9 @@
 import { computed, effect, keymap, List, signal, View } from 'nsh'
-import { Dialog } from 'nsh/base'
 import { currentWindow } from 'nsh/desktop'
 import { searchFilterCommands } from '@/components/market/currency/filter/shared/commandSearch'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
+import { InterfaceDialog as Dialog } from './interfaceScale'
 
 export interface LiveFilterCommand {
   id: string;
