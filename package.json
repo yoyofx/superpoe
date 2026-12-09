@@ -20,7 +20,7 @@
     "dev:electron:main": "npm run build:electron:main && wait-on http://127.0.0.1:3000 && electron .",
     "dev:electron": "concurrently -k \"npm run dev:renderer\" \"cross-env ELECTRON_RENDERER_URL=http://127.0.0.1:3000 npm run dev:electron:main\"",
     "build:electron": "cross-env ELECTRON_BUILD=true npm run build && npm run build:electron:main",
-    "build:website": "vite build website --outDir .cache/website-dist",
+    "build:website": "vite build website --outDir .cache/website-dist --base ./",
     "dist:electron": "npm run prepare:native:lua && npm run build:electron && electron-builder",
     "icons:build": "python scripts/build_app_icons.py",
     "build": "tsc -b && vite build",
