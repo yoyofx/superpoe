@@ -6,11 +6,13 @@
 
 | 来源 | 用途与版本 |
 | --- | --- |
-| GameHelper2 | 地图雷达日常同步的主上游。地形兴趣点、进程入口特征码和副本结构参考提交 `3f1b541cb7122ab4a710529c7780a85a75b1fde7`。游戏更新后先检查这里的地形规则与读取结构变更。 [GameOffsets](https://github.com/gordin/gamehelper2/tree/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets/StaticOffsetsPatterns.cs) · [地形兴趣点规则表](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
+| GameHelper2 | 地图雷达日常同步的主上游。地形兴趣点、进程入口特征码和副本结构参考提交 `3f1b541cb7122ab4a710529c7780a85a75b1fde7`。游戏更新后可对照这里的地形规则和读取结构变更。 [GameOffsets](https://github.com/gordin/gamehelper2/tree/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets/StaticOffsetsPatterns.cs) · [地形兴趣点规则表](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
 | POE2Radar | 内置地形补充表来自提交 `a23cdb6bf8dfb59dee53008a86439f05b24e3a57`。内置文件保留上游原始内容与 MIT 声明。 [CustomLandmarks.json](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/src/POE2Radar.Core/Game/CustomLandmarks.json) · [随数据分发的 MIT 声明](../src/data/storyGuide/map-radar/LICENSE.txt) · [上游 MIT 许可](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/LICENSE) · [提交记录](https://github.com/Sikaka/POE2Radar/commits/) |
 | PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容。当前快照保存已核验的 ID、名称和来源 URL，详细描述作为剧情内容维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) · [本地区域快照](../src/data/storyGuide/area-snapshot.json) · [刷新方法](story-guide-content-maintenance-and-editor.md#快照与绑定维护) |
 
 ## 内存读取与 GameStates 特征码
+
+游戏更新时先用当前 SuperPoE2 雷达复测签名、偏移和解析，直接复用通过的部分。发现失效时，从最后一个已验证对象开始局部探测。 [客户端分析与版本适配](game-radar-client-analysis.md)
 
 Windows 版 Electron 主进程通过 `ReadProcessMemory` 只读访问游戏进程。雷达先定位一个全局入口 `GameStates` 指针槽，再沿指针链读取当前游戏状态、副本、玩家和地图界面。沿途各对象的成员都通过各自的结构偏移定位。表头指向的地形块数组连续存放，可以批量读取，地形文件名和实体组件等数据则需要继续沿指针读取。 [连接与读取](../electron/gameRadarMemory.ts#L124) · [地形表读取](../electron/gameRadarMemory.ts#L220)
 

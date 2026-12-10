@@ -56,6 +56,8 @@
 
 ## 4. 数据与后端改造（不变更 PoB 上游 Lua）
 
+- 方案保存在 Electron 用户数据目录下的 `live-filter/profiles.json`。按区服与赛季区分方案，同一区服和赛季内的方案名忽略大小写后必须唯一。
+
 - `src/types/liveFilter.ts`：`library` 扩展为跨赛季方案清单（含 `leagueId / installed / ruleCount / needsPrices / base`），新增 `filterDirectory`。
 - `liveFilterService.ts` 新操作：`set-base`、`peek-plan`、`set-settings`（库级间隔）、`scan-base-filters`、`set-filter-directory`、`clear-filter-directory`；`profiles.json` 增加可选 `filterDirectory / intervalMinutes`（向前兼容）。
 - `electron/main.ts`：`pick-filter-directory`（目录对话框）、`neversink-list` / `neversink-download`（列表带 6 小时成功缓存与内置兜底；`net.fetch` 并行从直连 / CDN / 镜像下载到 `userData/live-filter/downloads` 后 `set-base`）。
@@ -70,8 +72,10 @@
 
 ## 6. 验收
 
-- `npx vitest run src/engine/filterPlanBaseline.test.ts src/engine/filterShareCode.test.ts src/engine/filterZip.test.ts src/engine/liveFilter.test.ts src/engine/filterPlan.test.ts`
-- `npx tsc -b`、`npx tsc -p tsconfig.electron.json`。
+第 3 节的对照矩阵是实时过滤器 UI 的验收标准。
+
+- `npx.cmd vitest run src/engine/liveFilter.test.ts src/engine/filterPlan.test.ts src/engine/filterPlanBaseline.test.ts src/engine/filterPlanDefaults.test.ts src/engine/filterShareCode.test.ts src/engine/filterZip.test.ts`
+- `npx.cmd tsc -b`、`npx.cmd tsc -p tsconfig.electron.json`。
 - Electron 手工验收：方案库分组与操作、编辑器三模块、拖拽排序、物品选择器、预览三 Tab、分享码往返、ZIP 下载、游戏目录扫描、NeverSink 下载、过滤器目录设置、Ctrl+K / Ctrl+\ / Ctrl+S / Ctrl+Enter、↑↓ 切换规则、特效预设画廊、音效试听、实时掉落预览动画。
 
 ## 7. 基础过滤器特效检查（本轮补充）
