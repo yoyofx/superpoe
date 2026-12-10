@@ -2,21 +2,22 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statS
 import path from 'node:path'
 
 export type ClientLogLevel = 'INFO' | 'WARN' | 'ERROR'
+export type ClientLogChannel = 'app' | 'market'
 
 const MAX_LOG_FILE_BYTES = 5 * 1024 * 1024
 const MAX_LOG_ENTRY_BYTES = 32 * 1024
 const MAX_EXPORT_BYTES = 4 * 1024 * 1024
 const MAX_EXPORT_EVENTS = 4_000
 const RETENTION_DAYS = 14
-const LOG_FILE_PATTERN = /^app-(\d{4}-\d{2}-\d{2})(?:-\d+)?\.jsonl$/
+const LOG_FILE_PATTERN = /^(app|market)-(\d{4}-\d{2}-\d{2})(?:-\d+)?\.jsonl$/
 const SENSITIVE_KEY_PATTERN = /(?:password|cookie|authorization|poesessid|session|secret|token|raw|clipboard|xml)/i
 
 function dayKey(date = new Date()): string {
   return date.toISOString().slice(0, 10)
 }
 
-function logFileName(date = new Date(), part?: number): string {
-  return `app-${dayKey(date)}${part && part > 1 ? `-${part}` : ''}.jsonl`
+function logFileName(channel: ClientLogChannel, date = new Date(), part?: number): string {
+  return `${channel}-${dayKey(date)}${part && part > 1 ? `-${part}` : ''}.jsonl`
 }
 
 function safeString(value: string): string {
@@ -26,7 +27,10 @@ function safeString(value: string): string {
 }
 
 function sanitize(value: unknown, key = '', depth = 0): unknown {
-  if (key && SENSITIVE_KEY_PATTERN.test(key)) return '[redacted]'
+  if (key && SENSITIVE_KEY_PATTERN.test(key)) {
+    if (typeof value === 'boolean' || typeof value === 'number') return value
+    return '[redacted]'
+  }
   if (depth > 6) return '[depth-limited]'
   if (value == null || typeof value === 'boolean') return value
   if (typeof value === 'string') return safeString(value.slice(0, 4_000))
@@ -52,9 +56,11 @@ function byteLength(value: string): number {
 
 export class ClientLogger {
   readonly directory: string
+  readonly channel: ClientLogChannel
 
-  constructor(directory: string) {
+  constructor(directory: string, channel: ClientLogChannel = 'app') {
     this.directory = directory
+    this.channel = channel
     mkdirSync(directory, { recursive: true })
     this.removeExpiredFiles()
   }
@@ -84,13 +90,27 @@ export class ClientLogger {
       for (const line of lines) {
         if (!line.trim()) continue
         try {
-          events.push(JSON.parse(line))
+          const parsed = JSON.parse(line) as unknown
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new TypeError('Invalid log event')
+          events.push({
+            logChannel: file.startsWith('market-') ? 'market' : 'app',
+            ...(parsed as Record<string, unknown>),
+          })
         } catch {
-          events.push({ level: 'ERROR', module: 'logger', event: 'unparseable-line' })
+          events.push({
+            logChannel: file.startsWith('market-') ? 'market' : 'app',
+            level: 'ERROR',
+            module: 'logger',
+            event: 'unparseable-line',
+          })
         }
       }
     }
-    const recentEvents = events.slice(-MAX_EXPORT_EVENTS)
+    const recentEvents = events
+      .map((event, index) => ({ event, index, time: diagnosticEventTime(event) }))
+      .sort((left, right) => left.time - right.time || left.index - right.index)
+      .map(({ event }) => event)
+      .slice(-MAX_EXPORT_EVENTS)
     const payload = JSON.stringify({
       format: 'superpoe-diagnostic-v1',
       exportedAt: new Date().toISOString(),
@@ -133,14 +153,14 @@ export class ClientLogger {
 
   private nextFilePath(): string {
     const date = new Date()
-    const first = path.join(this.directory, logFileName(date))
+    const first = path.join(this.directory, logFileName(this.channel, date))
     try {
       if (!existsSync(first) || statSync(first).size < MAX_LOG_FILE_BYTES) return first
     } catch {
       return first
     }
     for (let part = 2; part <= 20; part += 1) {
-      const candidate = path.join(this.directory, logFileName(date, part))
+      const candidate = path.join(this.directory, logFileName(this.channel, date, part))
       try {
         if (!existsSync(candidate) || statSync(candidate).size < MAX_LOG_FILE_BYTES) return candidate
       } catch {
@@ -168,4 +188,12 @@ export class ClientLogger {
       }
     }
   }
+}
+
+function diagnosticEventTime(event: unknown): number {
+  if (!event || typeof event !== 'object') return Number.POSITIVE_INFINITY
+  const time = (event as { time?: unknown }).time
+  if (typeof time !== 'string') return Number.POSITIVE_INFINITY
+  const parsed = Date.parse(time)
+  return Number.isFinite(parsed) ? parsed : Number.POSITIVE_INFINITY
 }

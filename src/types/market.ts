@@ -7,6 +7,11 @@ export interface MarketBounds {
   height: number
 }
 
+export interface MarketBrowserResetRequest {
+  realm: MarketRealm
+  clearCredentials: boolean
+}
+
 export type MarketNavigationCommand = 'back' | 'forward' | 'reload' | 'stop' | 'home'
 
 export type MarketPageCommand = 'open-filter-drawer' | 'search' | 'clear'

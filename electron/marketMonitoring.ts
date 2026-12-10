@@ -24,6 +24,7 @@ import { MAX_ACTIVE_PURCHASE_TARGETS } from '../src/types/market.js'
 import { normalizeMarketListing } from './marketListing.js'
 import { OfficialTradeRequestError } from './officialTradeRequestError.js'
 import type { MarketViewManager } from './marketView.js'
+import type { ClientLogger } from './clientLogger.js'
 
 type ListingNormalizer = (payload: unknown, ref: MarketDomListingRef) =>
   ReturnType<typeof normalizeMarketListing> | Promise<ReturnType<typeof normalizeMarketListing>>
@@ -70,6 +71,14 @@ const PRIORITY_SCORE: Record<MonitorTaskPriority, number> = { high: 3, normal: 2
 
 function appendMonitorLog(runtime: MonitorRuntimeState, entry: Omit<MonitorLogEntry, 'id'>): void {
   runtime.logs = [...(runtime.logs || []), { ...entry, id: randomUUID() }].slice(-MAX_MONITOR_LOG_ENTRIES)
+}
+
+function logErrorDetails(error: unknown): Record<string, unknown> {
+  if (error instanceof OfficialTradeRequestError) {
+    return { name: error.name, message: error.message, status: error.status }
+  }
+  if (error instanceof Error) return { name: error.name, message: error.message }
+  return { message: String(error) }
 }
 
 function liveUrl(target: PurchaseTarget): string {
@@ -149,12 +158,18 @@ export class MarketMonitoringCoordinator {
       normalizeListing?: ListingNormalizer
     },
     legacySearches?: () => readonly SavedMarketSearch[],
+    private readonly logger?: ClientLogger,
   ) {
     this.load(legacySearches)
     this.enforceActiveTargetLimit()
   }
 
   start(): void {
+    this.logger?.info('market-monitor', 'started', {
+      targets: this.purchaseTargets.length,
+      armedTargets: this.purchaseTargets.filter((target) => target.status === 'armed').length,
+      globalPaused: this.globalPaused,
+    })
     this.syncAll()
     this.expiryTimer = setInterval(() => this.expireOld(), 15_000)
     this.expiryTimer.unref()
@@ -162,6 +177,11 @@ export class MarketMonitoringCoordinator {
   }
 
   dispose(): void {
+    this.logger?.info('market-monitor', 'stopped', {
+      targets: this.purchaseTargets.length,
+      pendingOpportunities: this.opportunities.filter((opportunity) =>
+        ['detected', 'fetching', 'actionable', 'error'].includes(opportunity.status)).length,
+    })
     if (this.burstTimer) clearTimeout(this.burstTimer)
     if (this.expiryTimer) clearInterval(this.expiryTimer)
     if (this.saveTimer) clearTimeout(this.saveTimer)
@@ -267,6 +287,11 @@ export class MarketMonitoringCoordinator {
     if (existing) {
       existing.name = input.name
       existing.search = search
+      this.logger?.info('market-monitor', 'target-updated', {
+        targetId: existing.id,
+        realm: existing.search.realm,
+        leagueId: existing.search.leagueId,
+      })
       return this.setTarget(existing.id, 'armed')
     }
     const now = new Date().toISOString()
@@ -275,6 +300,11 @@ export class MarketMonitoringCoordinator {
       search, createdAt: now, updatedAt: now, statusChangedAt: now,
     }
     this.purchaseTargets.push(target)
+    this.logger?.info('market-monitor', 'target-added', {
+      targetId: target.id,
+      realm: target.search.realm,
+      leagueId: target.search.leagueId,
+    })
     this.syncRealm(target.search.realm)
     this.scheduleSave()
     this.emitChanged()
@@ -290,6 +320,12 @@ export class MarketMonitoringCoordinator {
     target.status = status
     if (priority) target.priority = priority
     target.updatedAt = now
+    this.logger?.info('market-monitor', 'target-status-changed', {
+      targetId: target.id,
+      realm: target.search.realm,
+      status,
+      priority: target.priority,
+    })
     if (status !== 'armed') this.runtime.set(target.id, this.disabledRuntime(target.id))
     this.syncRealm(target.search.realm)
     this.scheduleSave()
@@ -312,6 +348,10 @@ export class MarketMonitoringCoordinator {
     if (!target) return false
     this.purchaseTargets = this.purchaseTargets.filter((candidate) => candidate.id !== targetId)
     this.runtime.delete(targetId)
+    this.logger?.info('market-monitor', 'target-deleted', {
+      targetId: target.id,
+      realm: target.search.realm,
+    })
     this.syncRealm(target.search.realm)
     this.scheduleSave()
     this.emitChanged()
@@ -320,6 +360,9 @@ export class MarketMonitoringCoordinator {
 
   setGlobalPaused(paused: boolean): void {
     this.globalPaused = paused
+    this.logger?.info('market-monitor', paused ? 'paused' : 'resumed', {
+      targets: this.purchaseTargets.filter((target) => target.status === 'armed').length,
+    })
     this.syncAll()
     this.scheduleSave()
     this.emitChanged()
@@ -337,6 +380,7 @@ export class MarketMonitoringCoordinator {
   }
 
   handlePreloadReady(realm: MarketRealm): void {
+    this.logger?.info('market-monitor', 'preload-ready', { realm })
     this.syncRealm(realm)
   }
 
@@ -375,6 +419,19 @@ export class MarketMonitoringCoordinator {
       || Number.isInteger(input.lastCloseCode)
       || typeof input.lastErrorCode === 'string'
     if (stateChanged) {
+      const logLevel = ['error', 'auth-required', 'invalid-search'].includes(runtime.connectionStatus) ? 'error'
+        : runtime.connectionStatus === 'reconnecting' ? 'warn' : 'info'
+      this.logger?.[logLevel]('market-monitor', 'connection-state', {
+        targetId: target.id,
+        realm,
+        connectionStatus: runtime.connectionStatus,
+        transportStatus: runtime.transportStatus,
+        authenticationStatus: runtime.authenticationStatus,
+        retryAttempt: runtime.retryAttempt,
+        retryCount: runtime.retryCount,
+        ...(runtime.lastErrorCode ? { errorCode: runtime.lastErrorCode } : {}),
+        ...(runtime.lastCloseCode == null ? {} : { closeCode: runtime.lastCloseCode }),
+      })
       appendMonitorLog(runtime, {
         at: typeof input.lastErrorAt === 'string' && Number.isFinite(Date.parse(input.lastErrorAt))
           ? input.lastErrorAt
@@ -453,6 +510,14 @@ export class MarketMonitoringCoordinator {
       listingCount,
       tokenCount,
     })
+    if (!parsed) {
+      this.logger?.warn('market-monitor', 'live-frame-parse-error', {
+        targetId: target.id,
+        realm,
+        ...(Number.isInteger(input.payloadLength) ? { payloadLength: Number(input.payloadLength) } : {}),
+        ...(typeof input.parseError === 'string' ? { parseError: input.parseError } : {}),
+      })
+    }
     this.runtime.set(target.id, runtime)
     this.emitChanged()
   }
@@ -466,6 +531,12 @@ export class MarketMonitoringCoordinator {
     const tokens = Array.isArray(input.resultTokens) ? input.resultTokens.filter((token): token is string => typeof token === 'string'
       && token.length <= 4_096 && /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}$/.test(token)).slice(0, 100) : []
     if (!ids.length && !tokens.length) return
+    this.logger?.info('market-monitor', 'live-result-received', {
+      targetId: target.id,
+      realm,
+      listingCount: ids.length,
+      tokenCount: tokens.length,
+    })
     const now = Date.now()
     this.pruneDedupe(now)
     const entry = this.burst.get(target.id) || { target, listingIds: new Set<string>(), resultTokens: new Set<string>() }
@@ -505,12 +576,22 @@ export class MarketMonitoringCoordinator {
         // a hideout. The listing is still retryable, so do not turn it into a
         // terminal validation error.
         opportunity.status = 'actionable'
+        this.logger?.warn('market-monitor', 'visit-hideout-unavailable', {
+          targetId: target.id,
+          realm: opportunity.realm,
+          listingId: opportunity.listingId,
+        })
         this.scheduleSave()
         this.emitChanged()
         return 'game-offline'
       }
       opportunity.status = 'attempted'
       opportunity.attemptedAt = new Date().toISOString()
+      this.logger?.info('market-monitor', 'visit-hideout-requested', {
+        targetId: target.id,
+        realm: opportunity.realm,
+        listingId: opportunity.listingId,
+      })
       this.scheduleSave()
       this.emitChanged()
       return 'attempted'
@@ -526,6 +607,13 @@ export class MarketMonitoringCoordinator {
       const rateLimited = status === 429
       const gone = status === 404 || status === 410
       opportunity.status = unavailable || gone ? 'unavailable' : 'error'
+      this.logger?.warn('market-monitor', 'visit-hideout-failed', {
+        targetId: target.id,
+        realm: opportunity.realm,
+        listingId: opportunity.listingId,
+        resultingStatus: opportunity.status,
+        error: logErrorDetails(error),
+      })
       this.scheduleSave()
       this.emitChanged()
       if (unavailable || gone) return 'unavailable'
@@ -565,6 +653,11 @@ export class MarketMonitoringCoordinator {
     const detectedAt = new Date().toISOString()
     const created: MarketOpportunity[] = []
     const prefetchedPayloads = new Map<string, unknown>()
+    this.logger?.info('market-monitor', 'opportunity-flush-started', {
+      targets: entries.length,
+      listingIds: entries.reduce((total, entry) => total + entry.listingIds.size, 0),
+      resultTokens: entries.reduce((total, entry) => total + entry.resultTokens.size, 0),
+    })
     for (const entry of entries) {
       const batchId = randomUUID()
       const batchOpportunityIds: string[] = []
@@ -594,10 +687,15 @@ export class MarketMonitoringCoordinator {
               ? (result as { id: string }).id : ''
             if (LIVE_ID.test(listingId)) addOpportunity(listingId, payload)
           }
-        } catch {
+        } catch (error) {
           const runtime = this.runtime.get(entry.target.id) || this.disabledRuntime(entry.target.id)
           runtime.lastErrorCode = 'live-fetch-failed'
           this.runtime.set(entry.target.id, runtime)
+          this.logger?.warn('market-monitor', 'live-result-fetch-failed', {
+            targetId: entry.target.id,
+            realm: entry.target.search.realm,
+            error: logErrorDetails(error),
+          })
         }
       }
       for (const listingId of [...entry.listingIds].slice(0, 100)) {
@@ -637,6 +735,12 @@ export class MarketMonitoringCoordinator {
           actionable.push(candidate)
         } catch (error) {
           candidate.status = 'unavailable'
+          this.logger?.warn('market-monitor', 'listing-normalization-failed', {
+            targetId: entry.target.id,
+            realm: candidate.realm,
+            listingId: candidate.listingId,
+            error: logErrorDetails(error),
+          })
           if (process.env.ELECTRON_RENDERER_URL) {
             const message = error instanceof Error ? error.message : String(error)
             console.warn(`[Market monitor] listing normalization failed realm=${candidate.realm} listing=${candidate.listingId}: ${message}`)
@@ -652,8 +756,14 @@ export class MarketMonitoringCoordinator {
         try {
           const payload = await this.manager.fetchListings(entry.target.search.realm, batch.map((candidate) => candidate.listingId), entry.target.search.searchCode)
           for (const candidate of batch) await applyPayload(candidate, payload)
-        } catch {
+        } catch (error) {
           for (const candidate of batch) candidate.status = 'error'
+          this.logger?.warn('market-monitor', 'listing-fetch-failed', {
+            targetId: entry.target.id,
+            realm: entry.target.search.realm,
+            listingCount: batch.length,
+            error: logErrorDetails(error),
+          })
         }
         this.scheduleSave()
         this.emitChanged()
@@ -665,6 +775,10 @@ export class MarketMonitoringCoordinator {
         this.callbacks.actionable(this.sortForAction(actionable))
       }
     }
+    this.logger?.info('market-monitor', 'opportunity-flush-finished', {
+      created: created.length,
+      actionable: actionable.length,
+    })
   }
 
   private sortForAction(opportunities: MarketOpportunity[]): MarketOpportunity[] {

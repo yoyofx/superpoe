@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ExternalLink, Globe2, Home, Info, Library, LoaderCircle, LogIn, RefreshCw, Square, Store } from 'lucide-react'
+import { Archive, ArrowLeft, ArrowRight, ChevronLeft, Eraser, ExternalLink, Globe2, Home, Info, Library, LoaderCircle, LogIn, RefreshCw, Square, Store } from 'lucide-react'
 import type { BuildRealm } from '@/types/tree'
 import { MAX_MONITOR_NAME_LENGTH, type LibraryTreeScope, type MarketBounds, type MarketNavigationCommand, type MarketPageCommand, type MarketPageListingSummary, type MarketViewState } from '@/types/market'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -105,19 +105,27 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
   const [monitorError, setMonitorError] = useState<string | null>(null)
   const monitorDialogRef = useRef<HTMLDialogElement>(null)
   const monitorDialogOpen = monitorName !== null
+  const [browserResetOpen, setBrowserResetOpen] = useState(false)
+  const [browserResetPending, setBrowserResetPending] = useState(false)
+  const [browserResetError, setBrowserResetError] = useState<string | null>(null)
+  const [browserResetClearCredentials, setBrowserResetClearCredentials] = useState(false)
+  const browserResetDialogRef = useRef<HTMLDialogElement>(null)
+  const browserDialogOpen = monitorDialogOpen || browserResetOpen
 
   useEffect(() => {
-    if (!monitorDialogOpen || !bridge) return
-    const dialog = monitorDialogRef.current
+    if (!browserDialogOpen || !bridge) return
+    const dialog = browserResetOpen ? browserResetDialogRef.current : monitorDialogRef.current
     dialog?.showModal()
     void bridge.setDialogOpen(true).catch((error: unknown) => {
-      setMonitorError(error instanceof Error ? error.message : String(error))
+      const message = error instanceof Error ? error.message : String(error)
+      if (browserResetOpen) setBrowserResetError(message)
+      else setMonitorError(message)
     })
     return () => {
       dialog?.close()
       void bridge.setDialogOpen(false).catch(() => {})
     }
-  }, [bridge, monitorDialogOpen])
+  }, [bridge, browserDialogOpen, browserResetOpen])
 
   const applyBounds = useCallback(async (activate: boolean) => {
     const target = hostRef.current
@@ -210,14 +218,14 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
   }, [applyBounds, bridge, lang, realm, viewSuspended])
 
   useEffect(() => {
-    if (!bridge || viewSuspended || monitorDialogOpen || state.loading || !/\/trade2\/search(?:\/|$)/.test(state.url)) return
+    if (!bridge || viewSuspended || browserDialogOpen || state.loading || !/\/trade2\/search(?:\/|$)/.test(state.url)) return
     const timer = window.setTimeout(() => {
       if (!entryFocusPendingRef.current) return
       entryFocusPendingRef.current = false
       void bridge.focusSearch()
     }, 350)
     return () => window.clearTimeout(timer)
-  }, [bridge, monitorDialogOpen, state.loading, state.url, viewSuspended])
+  }, [bridge, browserDialogOpen, state.loading, state.url, viewSuspended])
 
   useEffect(() => {
     if (!bridge || viewSuspended || !hostRef.current) return
@@ -283,6 +291,33 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
     }
   }
 
+  const openBrowserResetDialog = () => {
+    if (!bridge || browserResetOpen) return
+    setBrowserResetError(null)
+    setBrowserResetPending(false)
+    setBrowserResetClearCredentials(false)
+    setBrowserResetOpen(true)
+  }
+
+  const closeBrowserResetDialog = () => {
+    if (!browserResetPending) setBrowserResetOpen(false)
+  }
+
+  const submitBrowserReset = async () => {
+    if (!bridge || browserResetPending) return
+    setBrowserResetPending(true)
+    setBrowserResetError(null)
+    try {
+      await bridge.resetBrowserState({
+        realm: state.realm === realm ? state.realm : realm,
+        clearCredentials: browserResetClearCredentials,
+      })
+    } catch (error: unknown) {
+      setBrowserResetPending(false)
+      setBrowserResetError(error instanceof Error ? error.message : String(error))
+    }
+  }
+
   const openFilter = useCallback(() => {
     setLibraryOpen(true)
     setFilterOpen(true)
@@ -345,6 +380,14 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
       <span className={`market-realm ${realm}`}>{realmLabel}</span>
       <span className={`market-session ${state.sessionStatus}`}><i />{statusLabel}</span>
       {state.sessionStatus !== 'valid' && <button className="secondary-command market-login" disabled={!bridge} onClick={() => void bridge?.login()}><LogIn />{l('Sign in', '登录', '登入', '로그인')}</button>}
+      <button
+        type="button"
+        className="icon-command compact market-reset-state"
+        disabled={!bridge || browserDialogOpen}
+        onClick={openBrowserResetDialog}
+        title={l('Clear market browser state', '清除集市浏览器状态', '清除市集瀏覽器狀態', '거래소 브라우저 상태 지우기')}
+        aria-label={l('Clear market browser state', '清除集市浏览器状态', '清除市集瀏覽器狀態', '거래소 브라우저 상태 지우기')}
+      ><Eraser aria-hidden="true" /></button>
       <button
         type="button"
         className={`icon-command compact${legendOpen ? ' active' : ''}`}
@@ -460,6 +503,81 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
           <button className="primary" type="submit" disabled={!monitorName.trim() || addingMonitor}>
             {addingMonitor && <LoaderCircle className="market-loading-icon" />}
             {l('Confirm', '确认', '確認', '확인')}
+          </button>
+        </footer>
+      </form>
+    </dialog>}
+    {browserResetOpen && <dialog
+      ref={browserResetDialogRef}
+      className="market-monitor-dialog market-reset-dialog"
+      aria-labelledby="market-reset-title"
+      onCancel={(event) => { event.preventDefault(); closeBrowserResetDialog() }}
+    >
+      <form className="trade-helper-search-dialog" onSubmit={(event) => { event.preventDefault(); void submitBrowserReset() }}>
+        <header><strong id="market-reset-title">{l('Clear market browser state', '清除集市浏览器状态', '清除市集瀏覽器狀態', '거래소 브라우저 상태 지우기')}</strong></header>
+        <div className="trade-helper-search-dialog-body market-reset-dialog-body">
+          <fieldset className="market-reset-mode" disabled={browserResetPending}>
+            <legend>{l('Clear scope', '清除范围', '清除範圍', '지우기 범위')}</legend>
+            <label className={!browserResetClearCredentials ? 'selected' : ''}>
+              <input
+                type="radio"
+                name="market-reset-scope"
+                checked={!browserResetClearCredentials}
+                onChange={() => setBrowserResetClearCredentials(false)}
+              />
+              <span>
+                <strong>{l('Partial clear', '部分清除', '部分清除', '부분 삭제')}</strong>
+                <small>{l('Clear browser state and keep the saved encrypted login.', '清除浏览器状态，保留加密登录凭证。', '清除瀏覽器狀態，保留加密登入憑證。', '브라우저 상태만 지우고 암호화된 로그인 정보는 유지합니다.')}</small>
+              </span>
+            </label>
+            <label className={browserResetClearCredentials ? 'selected all' : 'all'}>
+              <input
+                type="radio"
+                name="market-reset-scope"
+                checked={browserResetClearCredentials}
+                onChange={() => setBrowserResetClearCredentials(true)}
+              />
+              <span>
+                <strong>{l('Full clear', '全部清除', '全部清除', '전체 삭제')}</strong>
+                <small>{l('Also remove the current realm credential. You must sign in again.', '同时删除当前区服的加密登录凭证，重启后需要重新登录。', '同時刪除目前區服的加密登入憑證，重新啟動後需要重新登入。', '현재 서버의 암호화된 로그인 정보도 삭제하며 다시 로그인해야 합니다.')}</small>
+              </span>
+            </label>
+          </fieldset>
+          <div className="market-reset-warning">
+            <Eraser aria-hidden="true" />
+            <span>{browserResetClearCredentials
+              ? l(
+                `This clears all ${realmLabel} market browser state and the encrypted login credential.`,
+                `将清除${realmLabel}集市浏览器的全部状态和加密登录凭证。`,
+                `將清除${realmLabel}市集瀏覽器的全部狀態和加密登入憑證。`,
+                `${realmLabel} 거래소 브라우저의 모든 상태와 암호화된 로그인 정보를 지웁니다.`,
+              )
+              : l(
+                `This clears the ${realmLabel} market browser cache, cookies, site storage, IndexedDB, and Cloudflare verification state.`,
+                `将清除${realmLabel}集市浏览器的缓存、Cookie、站点存储、IndexedDB 和 Cloudflare 验证状态。`,
+                `將清除${realmLabel}市集瀏覽器的快取、Cookie、網站儲存、IndexedDB 和 Cloudflare 驗證狀態。`,
+                `${realmLabel} 거래소 브라우저의 캐시, 쿠키, 사이트 저장소, IndexedDB 및 Cloudflare 확인 상태를 지웁니다.`,
+              )}</span>
+          </div>
+          <ul>
+            <li>{l('Only the current realm is cleared.', '只清除当前区服。', '只清除目前區服。', '현재 서버만 지웁니다.')}</li>
+            <li>{browserResetClearCredentials
+              ? l('The encrypted login credential is removed.', '加密登录凭证会一并删除。', '加密登入憑證會一併刪除。', '암호화된 로그인 정보도 삭제됩니다.')
+              : l('The encrypted login credential is kept.', '加密登录凭证会保留。', '加密登入憑證會保留。', '암호화된 로그인 정보는 유지됩니다.')}</li>
+            <li>{l('Saved favorites, searches, and app settings are kept.', '收藏、搜索和应用设置会保留。', '收藏、搜尋和應用程式設定會保留。', '즐겨찾기, 검색 및 앱 설정은 유지됩니다.')}</li>
+            <li>{l('The app will restart automatically after confirmation.', '确认后应用会自动重启。', '確認後應用程式會自動重新啟動。', '확인 후 앱이 자동으로 다시 시작됩니다.')}</li>
+          </ul>
+          {browserResetError && <div className="trade-helper-message error" role="alert">{browserResetError}</div>}
+        </div>
+        <footer>
+          <button type="button" onClick={closeBrowserResetDialog} disabled={browserResetPending}>{l('Cancel', '取消', '取消', '취소')}</button>
+          <button className="danger" type="submit" disabled={browserResetPending}>
+            {browserResetPending && <LoaderCircle className="market-loading-icon" />}
+            {browserResetPending
+              ? l('Clearing and restarting', '正在清除并重启', '正在清除並重新啟動', '지우고 다시 시작하는 중')
+              : browserResetClearCredentials
+                ? l('Clear everything and restart', '全部清除并重启', '全部清除並重新啟動', '모두 지우고 다시 시작')
+                : l('Clear browser state and restart', '部分清除并重启', '部分清除並重新啟動', '브라우저 상태를 지우고 다시 시작')}
           </button>
         </footer>
       </form>

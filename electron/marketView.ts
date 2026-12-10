@@ -1,4 +1,4 @@
-import { BrowserWindow, WebContentsView, shell, type Rectangle, type WebContents } from 'electron'
+import { BrowserWindow, WebContentsView, net, shell, type Rectangle, type WebContents } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { MarketDomListingRef, MarketFilterPickerState, MarketPageCommand, MarketSearchReference, MarketVisitHideoutResult, SavedSearchQuerySnapshot } from '../src/types/market.js'
@@ -72,11 +72,17 @@ const MARKET_PROFILES: Record<MarketRealm, MarketRealmProfile> = {
   },
 }
 
+export function marketBrowserPartition(realm: MarketRealm): string {
+  return MARKET_PROFILES[realm].partition
+}
+
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const marketPreloadPath = path.join(currentDir, 'marketPreload.cjs')
 const MARKET_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const TRADE_REQUEST_MAX_RETRIES = 3
 const TRADE_REQUEST_RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504])
+const MARKET_LOAD_STALL_LOG_MS = 20_000
+const MARKET_SESSION_RESTORE_TIMEOUT_MS = 5_000
 const FOCUS_MARKET_SEARCH_SCRIPT = `(() => {
   const targetSelector = '#trade .search-bar, .search-bar, [data-testid="search-bar"], .search-panel'
   let observer
@@ -151,6 +157,24 @@ function isReadOnlyTradeRequest(url: string): boolean {
   return /\/api\/trade2\/(?:search\/|fetch\/|data\/)/.test(url)
 }
 
+function isCloudflareRequestUrl(url: URL): boolean {
+  return isHttpsHost(url, 'cloudflare.com')
+}
+
+function isTrustedStoragePermission(
+  permission: string,
+  requestingUrl: string,
+  profile: MarketRealmProfile,
+): boolean {
+  if (permission !== 'storage-access' && permission !== 'top-level-storage-access') return false
+  try {
+    const url = new URL(requestingUrl)
+    return profile.isAllowedUrl(url) || isCloudflareRequestUrl(url)
+  } catch {
+    return false
+  }
+}
+
 function retryAfterMs(value: string | null): number | undefined {
   if (!value) return undefined
   const seconds = Number(value)
@@ -182,6 +206,22 @@ function errorMessage(code: number, description: string): string | undefined {
   if (code === -102) return 'The official trade site refused the connection.'
   if (code === -200 || code === -202) return 'The official trade site certificate could not be verified.'
   return description || `The official trade site failed to load (${code}).`
+}
+
+function loggableMarketUrl(value: string): string | undefined {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return `${url.origin}${url.pathname}`
+  } catch {
+    return 'invalid-url'
+  }
+}
+
+function errorDetails(error: unknown): { name: string; message: string } {
+  return error instanceof Error
+    ? { name: error.name, message: error.message }
+    : { name: 'Error', message: String(error) }
 }
 
 export class MarketViewManager {
@@ -889,28 +929,257 @@ export class MarketViewManager {
 
   private configureWebContents(contents: WebContents, profile: MarketRealmProfile): void {
     const publish = () => void this.publishStateFor(contents, profile.realm)
+    const userAgent = contents.getUserAgent()
+    let navigationStartedAt: number | undefined
+    let stallTimer: ReturnType<typeof setTimeout> | undefined
+    const clearStallTimer = () => {
+      if (stallTimer) clearTimeout(stallTimer)
+      stallTimer = undefined
+    }
+    const finishNavigationLog = (event: string, extra?: Record<string, unknown>) => {
+      clearStallTimer()
+      const durationMs = navigationStartedAt == null ? undefined : Date.now() - navigationStartedAt
+      navigationStartedAt = undefined
+      this.logger?.info('market-browser', event, {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        title: contents.getTitle(),
+        ...(durationMs == null ? {} : { durationMs }),
+        ...extra,
+      })
+    }
+    this.logger?.info('market-browser', 'user-agent', {
+      realm: profile.realm,
+      userAgent,
+      networkOnline: net.isOnline(),
+    })
+    void contents.session.resolveProxy(profile.homeUrl).then((proxy) => {
+      this.logger?.info('market-browser', 'proxy-resolved', {
+        realm: profile.realm,
+        proxy,
+      })
+    }).catch((error: unknown) => {
+      this.logger?.warn('market-browser', 'proxy-resolution-failed', {
+        realm: profile.realm,
+        error: errorDetails(error),
+      })
+    })
+    void contents.session.cookies.get({ url: profile.homeUrl }).then((cookies) => {
+      const names = cookies.map((cookie) => cookie.name)
+      this.logger?.info('market-browser', 'cookie-summary', {
+        realm: profile.realm,
+        count: cookies.length,
+        hasPoeSession: names.includes('POESESSID'),
+        hasCloudflareClearance: names.some((name) => /^(?:cf_clearance|__cf_bm)$/i.test(name)),
+      })
+    }).catch((error: unknown) => {
+      this.logger?.warn('market-browser', 'cookie-summary-failed', {
+        realm: profile.realm,
+        error: errorDetails(error),
+      })
+    })
     this.bindEscape(contents)
 
-    contents.on('did-start-loading', publish)
-    contents.on('did-stop-loading', publish)
-    contents.on('did-navigate', publish)
+    contents.on('did-start-navigation', (_event, url, isInPlace, isMainFrame) => {
+      if (!isMainFrame || isInPlace) return
+      clearStallTimer()
+      navigationStartedAt = Date.now()
+      this.logger?.info('market-browser', 'navigation-started', {
+        realm: profile.realm,
+        url: loggableMarketUrl(url),
+      })
+      stallTimer = setTimeout(() => {
+        if (contents.isDestroyed() || !contents.isLoading()) return
+        this.logger?.warn('market-browser', 'navigation-stalled', {
+          realm: profile.realm,
+          url: loggableMarketUrl(contents.getURL()),
+          title: contents.getTitle(),
+          elapsedMs: navigationStartedAt == null ? undefined : Date.now() - navigationStartedAt,
+        })
+      }, MARKET_LOAD_STALL_LOG_MS)
+    })
+    contents.on('did-start-loading', () => {
+      publish()
+      this.logger?.info('market-browser', 'loading-started', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+      })
+    })
+    contents.on('did-stop-loading', () => {
+      publish()
+      this.logger?.info('market-browser', 'loading-stopped', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        title: contents.getTitle(),
+      })
+      if (navigationStartedAt != null) finishNavigationLog('navigation-stopped')
+    })
+    contents.on('did-navigate', () => {
+      publish()
+      this.logger?.info('market-browser', 'navigation-committed', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        elapsedMs: navigationStartedAt == null ? undefined : Date.now() - navigationStartedAt,
+      })
+    })
     contents.on('did-navigate-in-page', publish)
-    contents.on('page-title-updated', publish)
-    contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
-      if (!isMainFrame) return
-      const message = errorMessage(code, description)
-      if (message) void this.publishStateFor(contents, profile.realm, message)
+    contents.on('page-title-updated', (_event, title) => {
+      publish()
+      this.logger?.info('market-browser', 'title-changed', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        title,
+      })
+      if (!/(?:just a moment|attention required|access denied)/i.test(title)) return
+      this.logger?.warn('market-browser', 'challenge-page-detected', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        title,
+      })
+    })
+    contents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+      clearStallTimer()
+      const durationMs = isMainFrame && navigationStartedAt != null ? Date.now() - navigationStartedAt : undefined
+      if (isMainFrame) navigationStartedAt = undefined
+      if (code !== -3) {
+        this.logger?.warn('market-browser', 'navigation-failed', {
+          realm: profile.realm,
+          code,
+          description,
+          url: loggableMarketUrl(url),
+          isMainFrame,
+          ...(durationMs == null ? {} : { durationMs }),
+        })
+      }
+      if (isMainFrame) {
+        const message = errorMessage(code, description)
+        if (message) void this.publishStateFor(contents, profile.realm, message)
+      }
+    })
+    contents.on('did-fail-provisional-load', (_event, code, description, url, isMainFrame) => {
+      if (code === -3) return
+      this.logger?.warn('market-browser', 'provisional-navigation-failed', {
+        realm: profile.realm,
+        code,
+        description,
+        url: loggableMarketUrl(url),
+        isMainFrame,
+      })
+    })
+    contents.on('console-message', (details, level, message, line, sourceId) => {
+      const modernDetails = details as unknown as {
+        message?: unknown
+        level?: unknown
+        lineNumber?: unknown
+        sourceId?: unknown
+      }
+      const severity = modernDetails.level
+      if (!/^(?:warning|error)$/i.test(String(severity)) && level < 2) return
+      const messageText = typeof modernDetails.message === 'string' ? modernDetails.message : message
+      const lineNumber = typeof modernDetails.lineNumber === 'number' ? modernDetails.lineNumber : line
+      const source = typeof modernDetails.sourceId === 'string' ? modernDetails.sourceId : sourceId
+      this.logger?.warn('market-browser', 'page-console', {
+        realm: profile.realm,
+        level: severity ?? level,
+        message: messageText.slice(0, 800),
+        line: lineNumber,
+        sourceUrl: loggableMarketUrl(source),
+      })
+    })
+    contents.on('did-frame-navigate', (_event, url, httpResponseCode, httpStatusText, isMainFrame) => {
+      let parsed: URL
+      try { parsed = new URL(url) } catch { return }
+      if (isMainFrame && httpResponseCode < 400) return
+      if (!profile.isAllowedUrl(parsed) && !isCloudflareRequestUrl(parsed) && httpResponseCode < 400) return
+      this.logger?.info('market-browser', 'frame-navigation', {
+        realm: profile.realm,
+        url: loggableMarketUrl(url),
+        httpResponseCode,
+        httpStatusText,
+        isMainFrame,
+      })
+    })
+    contents.on('dom-ready', () => {
+      this.logger?.info('market-browser', 'dom-ready', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        title: contents.getTitle(),
+      })
+    })
+    contents.on('did-frame-finish-load', (_event, isMainFrame) => {
+      this.logger?.info('market-browser', 'frame-finished-loading', {
+        realm: profile.realm,
+        isMainFrame,
+        url: loggableMarketUrl(contents.getURL()),
+      })
+    })
+    contents.on('render-process-gone', (_event, details) => {
+      clearStallTimer()
+      this.logger?.error('market-browser', 'render-process-gone', {
+        realm: profile.realm,
+        reason: details.reason,
+        exitCode: details.exitCode,
+      })
+    })
+    contents.on('unresponsive', () => {
+      this.logger?.warn('market-browser', 'unresponsive', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+      })
+    })
+    contents.on('responsive', () => {
+      this.logger?.info('market-browser', 'responsive', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+      })
+    })
+    contents.on('preload-error', (_event, preloadPath, error) => {
+      this.logger?.error('market-browser', 'preload-error', {
+        realm: profile.realm,
+        preloadPath,
+        error: errorDetails(error),
+      })
+    })
+    contents.on('destroyed', clearStallTimer)
+    contents.on('did-finish-load', () => {
+      this.logger?.info('market-browser', 'document-finished-loading', {
+        realm: profile.realm,
+        url: loggableMarketUrl(contents.getURL()),
+        title: contents.getTitle(),
+      })
+      if (navigationStartedAt != null) finishNavigationLog('navigation-finished')
     })
 
     const guardNavigation = (event: Electron.Event, url: string) => {
       if (parseAllowedUrl(url, profile)) return
       event.preventDefault()
+      this.logger?.warn('market-browser', 'navigation-blocked', {
+        realm: profile.realm,
+        url: loggableMarketUrl(url),
+      })
       if (/^https:/i.test(url)) void shell.openExternal(url)
     }
-    contents.on('will-navigate', (event, url) => guardNavigation(event, url))
-    contents.on('will-redirect', (event, url) => guardNavigation(event, url))
+    contents.on('will-navigate', (event, url) => {
+      this.logger?.info('market-browser', 'navigation-requested', {
+        realm: profile.realm,
+        url: loggableMarketUrl(url),
+      })
+      guardNavigation(event, url)
+    })
+    contents.on('will-redirect', (event, url) => {
+      this.logger?.info('market-browser', 'navigation-redirected', {
+        realm: profile.realm,
+        url: loggableMarketUrl(url),
+      })
+      guardNavigation(event, url)
+    })
 
     contents.setWindowOpenHandler(({ url }) => {
+      this.logger?.info('market-browser', 'popup-requested', {
+        realm: profile.realm,
+        url: loggableMarketUrl(url),
+        allowed: Boolean(parseAllowedUrl(url, profile)),
+      })
       if (!parseAllowedUrl(url, profile)) {
         if (/^https:/i.test(url)) void shell.openExternal(url)
         return { action: 'deny' }
@@ -934,19 +1203,136 @@ export class MarketViewManager {
     })
 
     contents.on('did-create-window', (childWindow) => {
-      this.bindEscape(childWindow.webContents)
-      childWindow.webContents.on('will-navigate', (event, url) => guardNavigation(event, url))
-      childWindow.webContents.on('will-redirect', (event, url) => guardNavigation(event, url))
-      childWindow.webContents.setWindowOpenHandler(({ url }) => {
-        if (parseAllowedUrl(url, profile)) return { action: 'allow' }
+      const childContents = childWindow.webContents
+      this.bindEscape(childContents)
+      this.logger?.info('market-browser', 'child-window-created', {
+        realm: profile.realm,
+        userAgent: childContents.getUserAgent(),
+      })
+      childContents.on('did-start-navigation', (_event, url, isInPlace, isMainFrame) => {
+        if (!isMainFrame || isInPlace) return
+        this.logger?.info('market-browser', 'child-navigation-started', {
+          realm: profile.realm,
+          url: loggableMarketUrl(url),
+        })
+      })
+      childContents.on('did-finish-load', () => {
+        this.logger?.info('market-browser', 'child-document-finished-loading', {
+          realm: profile.realm,
+          url: loggableMarketUrl(childContents.getURL()),
+          title: childContents.getTitle(),
+        })
+      })
+      childContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+        if (code === -3) return
+        this.logger?.warn('market-browser', 'child-navigation-failed', {
+          realm: profile.realm,
+          code,
+          description,
+          url: loggableMarketUrl(url),
+          isMainFrame,
+        })
+      })
+      childContents.on('render-process-gone', (_event, details) => {
+        this.logger?.error('market-browser', 'child-render-process-gone', {
+          realm: profile.realm,
+          reason: details.reason,
+          exitCode: details.exitCode,
+        })
+      })
+      childContents.on('unresponsive', () => {
+        this.logger?.warn('market-browser', 'child-unresponsive', {
+          realm: profile.realm,
+          url: loggableMarketUrl(childContents.getURL()),
+        })
+      })
+      childContents.on('will-navigate', (event, url) => {
+        this.logger?.info('market-browser', 'child-navigation-requested', {
+          realm: profile.realm,
+          url: loggableMarketUrl(url),
+        })
+        guardNavigation(event, url)
+      })
+      childContents.on('will-redirect', (event, url) => {
+        this.logger?.info('market-browser', 'child-navigation-redirected', {
+          realm: profile.realm,
+          url: loggableMarketUrl(url),
+        })
+        guardNavigation(event, url)
+      })
+      childContents.setWindowOpenHandler(({ url }) => {
+        const allowed = Boolean(parseAllowedUrl(url, profile))
+        this.logger?.info('market-browser', 'child-popup-requested', {
+          realm: profile.realm,
+          url: loggableMarketUrl(url),
+          allowed,
+        })
+        if (allowed) return { action: 'allow' }
         if (/^https:/i.test(url)) void shell.openExternal(url)
         return { action: 'deny' }
       })
       childWindow.on('closed', () => publish())
     })
 
-    contents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false))
+    contents.session.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => {
+      const granted = isTrustedStoragePermission(permission, requestingOrigin, profile)
+      if (permission === 'storage-access' || permission === 'top-level-storage-access') {
+        this.logger?.info('market-browser', 'permission-check', {
+          realm: profile.realm,
+          permission,
+          requestingOrigin: loggableMarketUrl(requestingOrigin),
+          granted,
+        })
+      }
+      return granted
+    })
+    contents.session.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+      const requestingUrl = typeof details?.requestingUrl === 'string' ? details.requestingUrl : contents.getURL()
+      const granted = isTrustedStoragePermission(permission, requestingUrl, profile)
+      this.logger?.info('market-browser', 'permission-request', {
+        realm: profile.realm,
+        permission,
+        requestingUrl: loggableMarketUrl(requestingUrl),
+        granted,
+      })
+      callback(granted)
+    })
     const apiOrigin = profile.realm === 'cn' ? 'https://poe.game.qq.com' : 'https://www.pathofexile.com'
+    contents.session.webRequest.onHeadersReceived({ urls: ['*://*/*'] }, (details, callback) => {
+      try {
+        const url = new URL(details.url)
+        if ((!profile.isAllowedUrl(url) && !isCloudflareRequestUrl(url)) || details.statusCode < 400) return
+        this.logger?.warn('market-browser', 'request-http-error', {
+          realm: profile.realm,
+          statusCode: details.statusCode,
+          statusLine: details.statusLine,
+          method: details.method,
+          resourceType: details.resourceType,
+          url: loggableMarketUrl(details.url),
+        })
+      } catch {
+        // Malformed request URLs still need to continue through the network layer.
+      } finally {
+        callback({})
+      }
+    })
+    contents.session.webRequest.onErrorOccurred({ urls: ['*://*/*'] }, (details) => {
+      let url: URL
+      try {
+        url = new URL(details.url)
+      } catch {
+        return
+      }
+      if ((!profile.isAllowedUrl(url) && !isCloudflareRequestUrl(url)) || details.error === 'net::ERR_ABORTED') return
+      this.logger?.warn('market-browser', 'request-network-error', {
+        realm: profile.realm,
+        error: details.error,
+        method: details.method,
+        resourceType: details.resourceType,
+        fromCache: details.fromCache,
+        url: loggableMarketUrl(details.url),
+      })
+    })
     contents.session.webRequest.onBeforeRequest({ urls: [`${apiOrigin}/api/trade2/search/poe2/*`] }, (details, callback) => {
       try {
         if (details.method !== 'POST' || details.webContentsId !== contents.id) return callback({})
@@ -977,8 +1363,19 @@ export class MarketViewManager {
   private async loadHomeIfNeeded(view: WebContentsView, profile: MarketRealmProfile): Promise<void> {
     await this.ensureSessionRestored(view.webContents, profile)
     if (!view.webContents.getURL() && !view.webContents.isLoading()) {
+      this.logger?.info('market-browser', 'home-load-requested', {
+        realm: profile.realm,
+        url: loggableMarketUrl(profile.homeUrl),
+      })
+      const startedAt = Date.now()
       await view.webContents.loadURL(profile.homeUrl).catch((error: unknown) => {
         const message = error instanceof Error ? error.message : String(error)
+        this.logger?.error('market-browser', 'load-url-failed', {
+          realm: profile.realm,
+          url: loggableMarketUrl(profile.homeUrl),
+          durationMs: Date.now() - startedAt,
+          error: errorDetails(error),
+        })
         void this.publishState(view, profile.realm, message)
       })
     }
@@ -1111,8 +1508,16 @@ export class MarketViewManager {
           this.credentialStore.remove(profile.realm)
           return 'anonymous'
         }
+        this.logger?.warn('market-browser', 'session-check-unexpected-status', {
+          realm: profile.realm,
+          status: response.status,
+        })
         return 'unknown'
-      } catch {
+      } catch (error) {
+        this.logger?.warn('market-browser', 'session-check-failed', {
+          realm: profile.realm,
+          error: errorDetails(error),
+        })
         return 'unknown'
       }
     })()
@@ -1130,10 +1535,41 @@ export class MarketViewManager {
     const existing = this.sessionRestores.get(profile.realm)
     if (existing) return existing
     const restore = (async () => {
-      const restored = await this.credentialStore.restore(profile.realm, contents.session.cookies)
+      let restored = false
+      let restoreTimer: ReturnType<typeof setTimeout> | undefined
+      try {
+        restored = await Promise.race([
+          this.credentialStore.restore(profile.realm, contents.session.cookies),
+          new Promise<boolean>((resolve) => {
+            restoreTimer = setTimeout(() => {
+              this.logger?.warn('market-browser', 'session-restore-timed-out', {
+                realm: profile.realm,
+                timeoutMs: MARKET_SESSION_RESTORE_TIMEOUT_MS,
+              })
+              resolve(false)
+            }, MARKET_SESSION_RESTORE_TIMEOUT_MS)
+          }),
+        ])
+      } catch (error) {
+        this.logger?.warn('market-browser', 'session-restore-failed', {
+          realm: profile.realm,
+          error: errorDetails(error),
+        })
+      } finally {
+        if (restoreTimer) clearTimeout(restoreTimer)
+      }
       if (restored) return
       const existingCookies = await contents.session.cookies.get({ name: 'POESESSID' }).catch(() => [])
-      for (const cookie of existingCookies) this.credentialStore.save(profile.realm, cookie)
+      for (const cookie of existingCookies) {
+        try {
+          this.credentialStore.save(profile.realm, cookie)
+        } catch (error) {
+          this.logger?.warn('market-browser', 'session-save-failed', {
+            realm: profile.realm,
+            error: errorDetails(error),
+          })
+        }
+      }
     })()
     this.sessionRestores.set(profile.realm, restore)
     return restore

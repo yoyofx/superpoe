@@ -20,7 +20,8 @@ import type { CalcApiResponse } from '../src/types/calc.js'
 import { canonicalToLegacySnapshot, normalizePobItemForLua, PobItemBridge } from './pobItemBridge.js'
 import { detectItemRawLanguage, ItemTranslationIndex, type ItemRawLanguage } from './itemTranslationIndex.js'
 import { ItemIconIndex } from './itemIconIndex.js'
-import { MarketViewManager, type MarketNavigationCommand, type MarketPageCommand, type MarketRealm } from './marketView.js'
+import { MarketViewManager, marketBrowserPartition, type MarketNavigationCommand, type MarketPageCommand, type MarketRealm } from './marketView.js'
+import { consumeMarketBrowserReset, writeMarketBrowserResetMarker } from './marketBrowserReset.js'
 import { isValidSearchCode, MAX_SEARCH_CODE_LENGTH } from './marketSearch.js'
 import { CommunityViewManager, type CommunityNavigationCommand } from './communityView.js'
 import { ReferenceViewManager, type ReferenceNavigationCommand, validateReferenceSite } from './referenceView.js'
@@ -35,7 +36,7 @@ import type {
   TradePriceCheckSearchRequest,
   PriceCheckOpenRequest, LibraryModifierGroup,
   LibraryItemSnapshot, TradeStatResolutionSnapshot, FindBetterSearchOptions, TradeXiletradeFilters,
-  PriceCheckListingView,
+  PriceCheckListingView, MarketBrowserResetRequest,
 } from '../src/types/market.js'
 import type { MarketFilterMutation } from '../src/types/marketFilter.js'
 import { OfficialTradeProvider, TradeReferenceDataCache, type CatalogSnapshot } from './tradeService.js'
@@ -312,11 +313,24 @@ app.setPath('userData', userDataPath)
 app.setName(productName)
 const authStoragePath = path.join(userDataPath, 'auth', 'session.bin')
 const clientLogger = new ClientLogger(path.join(userDataPath, 'logs'))
+const marketLogger = new ClientLogger(path.join(userDataPath, 'logs'), 'market')
 clientLogger.info('app', 'process-started', {
   rendererMode: rendererUrl ? 'development' : 'packaged',
   platform: process.platform,
   arch: process.arch,
 })
+
+let marketBrowserResetScheduled = false
+
+function consumePendingMarketBrowserReset(): void {
+  consumeMarketBrowserReset({
+    userDataPath,
+    partitionForRealm: marketBrowserPartition,
+    clearCredentialsForRealm: (realm) => tradeCredentialStore.remove(realm),
+    logger: marketLogger,
+  })
+}
+
 if (process.platform === 'win32') app.setAppUserModelId(appUserModelId)
 
 // Register before app ready so absolute paths like `/data/...` resolve under the
@@ -538,6 +552,7 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock()
 if (!hasSingleInstanceLock) {
   app.quit()
 } else {
+  consumePendingMarketBrowserReset()
   for (const filePath of collectNativeBuildPaths(process.argv.slice(1))) pendingNativeBuildPaths.push(filePath)
   app.on('second-instance', (_event, argv) => {
     const files = collectNativeBuildPaths(argv)
@@ -1064,7 +1079,7 @@ function createWindow(): BrowserWindow {
     if (!window.isDestroyed()) window.webContents.send('market:state-changed', state)
   }, tradeCredentialStore, (language) => getMarketPageTranslation(language), () => {
     if (!window.isDestroyed()) window.webContents.send('market:escape')
-  }, clientLogger, (state) => {
+  }, marketLogger, (state) => {
     if (!window.isDestroyed()) window.webContents.send('market:filter-picker-state', state)
   }, {
     itemCategories: () => getMarketItemCategoryPairs(),
@@ -1103,7 +1118,7 @@ function createWindow(): BrowserWindow {
     new TradeReferenceDataCache(path.join(userDataPath, 'trade', 'reference')),
     async (realm) => (await createMarketStatCatalog(realm)).display,
     projectTradeItemForRealm,
-    clientLogger,
+    marketLogger,
   )
   priceCheckWindowManager = new PriceCheckWindowManager(
     priceCheckPreloadPath,
@@ -1348,6 +1363,7 @@ function createWindow(): BrowserWindow {
       normalizeListing: convertMarketListing,
     },
     () => equipmentLibrary.sidebarSnapshot().searches,
+    marketLogger,
   )
   gameWindowService = new GameWindowService()
   if (process.platform === 'win32') {
@@ -2896,6 +2912,37 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireMainWindowSender(event)
     if (typeof value !== 'boolean') throw new Error('Invalid market dialog state')
     marketViewManager?.setDialogOpen(value)
+  })
+  ipcMain.handle('market:reset-browser-state', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!value || typeof value !== 'object') throw new Error('Invalid market reset request')
+    const input = value as Partial<MarketBrowserResetRequest>
+    if (input.realm !== 'cn' && input.realm !== 'global') throw new Error('Invalid market reset realm')
+    if (typeof input.clearCredentials !== 'boolean') throw new Error('Invalid market credential reset option')
+    if (marketBrowserResetScheduled) return
+    marketBrowserResetScheduled = true
+
+    try {
+      writeMarketBrowserResetMarker(userDataPath, input.realm, input.clearCredentials)
+    } catch (error) {
+      marketBrowserResetScheduled = false
+      marketLogger.error('market-browser', 'reset-marker-write-failed', {
+        realm: input.realm,
+        clearCredentials: input.clearCredentials,
+        error,
+      })
+      throw error
+    }
+
+    marketLogger.info('market-browser', 'partition-reset-scheduled', {
+      realm: input.realm,
+      clearCredentials: input.clearCredentials,
+    })
+    setTimeout(() => {
+      marketViewManager?.dispose()
+      app.relaunch()
+      app.exit(0)
+    }, 250)
   })
   ipcMain.handle('market:focus-search', (event) => {
     requireMainWindowSender(event)

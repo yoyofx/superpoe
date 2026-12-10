@@ -135,8 +135,20 @@ function isSupportedMarketHost(): boolean {
     || window.location.hostname === 'poe.game.qq.com'
 }
 
+function isCloudflareChallengePage(): boolean {
+  const title = document.title.trim().toLocaleLowerCase()
+  return /(?:just a moment|attention required|access denied|请稍候|正在进行安全验证)/i.test(title)
+    || Boolean(document.querySelector([
+      '#challenge-form',
+      '#challenge-running',
+      '.cf-browser-verification',
+      'script[src*="/cdn-cgi/challenge-platform/"]',
+      'iframe[src*="challenges.cloudflare.com"]',
+    ].join(',')))
+}
+
 function isMarketTranslationEnabled(): boolean {
-  return isSupportedMarketHost() && marketTranslationPayload.enabled
+  return isSupportedMarketHost() && !isCloudflareChallengePage() && marketTranslationPayload.enabled
 }
 
 function isOwnedElement(element: Element | null): boolean {
@@ -916,6 +928,7 @@ function translateMarketDocument(): void {
 }
 
 function scheduleMarketTranslation(force = false): void {
+  if (!isSupportedMarketHost() || isCloudflareChallengePage()) return
   const activeInput = localizedSuggestionPendingInput || localizedSuggestionInput
   if (!force && activeInput && /[\u0080-\uFFFF]/u.test(activeInput.value)) return
   if (translationTimer) clearTimeout(translationTimer)
@@ -2011,6 +2024,7 @@ function decorateCard(card: Element): void {
 }
 
 function scan(root: ParentNode = document): void {
+  if (!isSupportedMarketHost() || isCloudflareChallengePage()) return
   marketFilterPicker.schedule()
   const listingIds = new Set([
     ...buttonsByListing.keys(),
@@ -2446,6 +2460,9 @@ ipcRenderer.on('market-enhancement:set-language', (_event, value: unknown) => {
 })
 
 window.addEventListener('DOMContentLoaded', () => {
+  // Let Cloudflare own its challenge document. Market translation, list scans,
+  // and injected controls must wait for the real trade page.
+  if (!isSupportedMarketHost() || isCloudflareChallengePage()) return
   installStyle()
   scan(document)
   observeMarketRoot(document.documentElement)

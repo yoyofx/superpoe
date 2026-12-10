@@ -140,6 +140,8 @@ contextBridge.exposeInMainWorld('pob2TryOn', {
 contextBridge.exposeInMainWorld('pob2Market', {
   activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:activate', bounds),
   setDialogOpen: (open: boolean) => ipcRenderer.invoke('market:set-dialog-open', open) as Promise<void>,
+  resetBrowserState: (request: import('../src/types/market.js').MarketBrowserResetRequest) =>
+    ipcRenderer.invoke('market:reset-browser-state', request) as Promise<void>,
   deactivate: () => ipcRenderer.invoke('market:deactivate'),
   focusSearch: () => ipcRenderer.invoke('market:focus-search'),
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:set-bounds', bounds),

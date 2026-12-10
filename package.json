@@ -1,7 +1,7 @@
 {
   "name": "superpoe2",
   "private": true,
-  "version": "0.6.1",
+  "version": "0.6.2",
   "superpoe": {
     "gameVersion": "0.5.5",
     "revision": 4,

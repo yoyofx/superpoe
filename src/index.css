@@ -329,6 +329,8 @@ svg { flex: 0 0 auto; }
 .workspace-view { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #090b0c; }
 .market-workspace { position: absolute; inset: 0; display: grid; grid-template-rows: 42px auto minmax(0, 1fr); min-width: 0; min-height: 0; background: #090b0c; }
 .market-toolbar { position: relative; z-index: 2; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #464034; background: #10120f; }
+.market-reset-state { border-color: #5c403c; color: #c1877c; }
+.market-reset-state:hover:not(:disabled) { border-color: #9b5a50; background: #2b1917; color: #efaa9e; box-shadow: 0 0 10px rgba(190, 92, 78, .16); }
 .market-affix-legend { grid-row: 2; }
 .market-affix-legend:not([hidden]) {
   display: flex;
@@ -1190,6 +1192,25 @@ svg { flex: 0 0 auto; }
 .market-monitor-dialog::backdrop { background: rgba(0, 0, 0, .72); }
 .market-monitor-dialog .trade-helper-search-dialog { width: 100%; }
 .market-monitor-dialog .trade-helper-search-dialog-body input { font-size: 13px; }
+.market-reset-dialog { width: min(480px, calc(100vw - 24px)); }
+.market-reset-dialog-body { gap: 13px; }
+.market-reset-mode { min-width: 0; display: grid; gap: 7px; margin: 0; padding: 0; border: 0; }
+.market-reset-mode legend { margin-bottom: 6px; padding: 0; color: #948a78; font: 9px Arial, "Microsoft YaHei", sans-serif; }
+.market-reset-mode label { min-width: 0; display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 8px; padding: 9px; border: 1px solid #403b32; background: #0d0f0c; cursor: pointer; }
+.market-reset-mode label:hover { border-color: #74654c; background: #15150f; }
+.market-reset-mode label.selected { border-color: #756444; background: #1b1911; box-shadow: inset 2px 0 #b39154; }
+.market-reset-mode label.all.selected { border-color: #835047; background: #201310; box-shadow: inset 2px 0 #c36d5f; }
+.market-reset-mode input { width: 14px; height: 14px; margin: 2px 0 0; accent-color: #b39154; }
+.market-reset-mode label.all input { accent-color: #c36d5f; }
+.market-reset-mode label > span { min-width: 0; display: grid; gap: 3px; }
+.market-reset-mode strong { color: #d0c29f; font: 11px Arial, "Microsoft YaHei", sans-serif; }
+.market-reset-mode label.all strong { color: #e0a399; }
+.market-reset-mode small { color: #837c70; font: 9px/1.5 Arial, "Microsoft YaHei", sans-serif; }
+.market-reset-mode:disabled label { opacity: .55; cursor: default; }
+.market-reset-warning { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px; align-items: start; padding: 11px; border: 1px solid #71473f; background: #241614; color: #dfa399; font: 11px/1.55 Arial, "Microsoft YaHei", sans-serif; }
+.market-reset-warning svg { width: 18px; height: 18px; color: #df8d7f; }
+.market-reset-dialog-body ul { display: grid; gap: 6px; margin: 0; padding: 0 0 0 18px; color: #aaa396; font: 10px/1.55 Arial, "Microsoft YaHei", sans-serif; }
+.market-reset-dialog-body li::marker { color: #b98a4e; }
 .trade-helper-search-dialog { width: min(390px, 100%); max-height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; border: 1px solid #74664e; border-radius: 3px; background: #121310; box-shadow: 0 18px 46px #000; }
 .trade-helper-search-dialog > header { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px 7px 12px; border-bottom: 1px solid #3d382f; background: #181914; }
 .trade-helper-search-dialog > header div { min-width: 0; display: grid; gap: 2px; }
@@ -1210,6 +1231,8 @@ svg { flex: 0 0 auto; }
 .trade-helper-search-dialog > footer { min-height: 45px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 7px 10px; border-top: 1px solid #3d382f; background: #151612; }
 .trade-helper-search-dialog > footer button { min-height: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 10px; border: 1px solid #49453d; background: #1b1c18; color: #aaa296; cursor: pointer; font: 9px Arial, "Microsoft YaHei", sans-serif; }
 .trade-helper-search-dialog > footer button.primary { border-color: #85734f; color: #e1c68d; background: #29251c; }
+.trade-helper-search-dialog > footer button.danger { border-color: #8d5148; color: #efb0a5; background: #2a1715; }
+.trade-helper-search-dialog > footer button.danger:hover:not(:disabled) { border-color: #bc6b5e; color: #ffd0c8; background: #3a1d1a; }
 .trade-helper-search-dialog > footer button:disabled { opacity: .45; cursor: default; }
 .trade-helper-search-dialog > footer svg { width: 13px; height: 13px; }
 .trade-helper-move { min-width: 0; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: center; gap: 5px; padding: 5px; border-top: 1px solid #302e29; background: #0d0d0d; color: #a38d6d; }

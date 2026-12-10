@@ -8,6 +8,7 @@ vi.mock('electron', () => ({
 
 import { MarketViewManager } from '../../electron/marketView'
 import type { TradeCredentialStore } from '../../electron/tradeCredentialStore'
+import type { ClientLogger } from '../../electron/clientLogger'
 
 describe('MarketViewManager lifecycle', () => {
   it('can dispose after its owner window has already been destroyed', () => {
@@ -153,5 +154,82 @@ describe('MarketViewManager lifecycle', () => {
 
     expect(executeJavaScript).toHaveBeenCalledOnce()
     expect(executeJavaScript.mock.calls[0][0]).toContain('#trade .resultset')
+  })
+
+  it('continues with the existing market session when credential restore fails', async () => {
+    const cookie = { name: 'POESESSID', value: 'existing-session' }
+    const restore = vi.fn().mockRejectedValue(new Error('safe storage is unavailable'))
+    const save = vi.fn()
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      { restore, save } as unknown as TradeCredentialStore,
+      undefined,
+      undefined,
+      logger as unknown as ClientLogger,
+    )
+    const contents = {
+      session: {
+        cookies: {
+          get: vi.fn().mockResolvedValue([cookie]),
+        },
+      },
+    }
+
+    await (manager as unknown as {
+      ensureSessionRestored: (
+        value: typeof contents,
+        profile: { realm: 'global' },
+      ) => Promise<void>
+    }).ensureSessionRestored(contents, { realm: 'global' })
+
+    expect(restore).toHaveBeenCalledOnce()
+    expect(save).toHaveBeenCalledWith('global', cookie)
+    expect(logger.warn).toHaveBeenCalledWith('market-browser', 'session-restore-failed', expect.any(Object))
+  })
+
+  it('continues loading when credential restore does not finish', async () => {
+    vi.useFakeTimers()
+    const restore = vi.fn(() => new Promise<boolean>(() => {}))
+    const logger = {
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      { restore, save: vi.fn() } as unknown as TradeCredentialStore,
+      undefined,
+      undefined,
+      logger as unknown as ClientLogger,
+    )
+    const contents = {
+      session: {
+        cookies: {
+          get: vi.fn().mockResolvedValue([]),
+        },
+      },
+    }
+
+    try {
+      const pending = (manager as unknown as {
+        ensureSessionRestored: (
+          value: typeof contents,
+          profile: { realm: 'global' },
+        ) => Promise<void>
+      }).ensureSessionRestored(contents, { realm: 'global' })
+      await vi.advanceTimersByTimeAsync(5_000)
+      await expect(pending).resolves.toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(logger.warn).toHaveBeenCalledWith('market-browser', 'session-restore-timed-out', expect.any(Object))
   })
 })

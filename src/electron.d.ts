@@ -177,6 +177,7 @@ declare global {
       activate(bounds: import('@/types/market').MarketBounds): Promise<import('@/types/market').MarketViewState>
       deactivate(): Promise<void>
       setDialogOpen(open: boolean): Promise<void>
+      resetBrowserState(request: import('@/types/market').MarketBrowserResetRequest): Promise<void>
       focusSearch(): Promise<void>
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
       navigate(command: import('@/types/market').MarketNavigationCommand): Promise<void>
