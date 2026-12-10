@@ -39,6 +39,7 @@
 | `docs/pob-build-object-design.md` | PoB Build 对象模型 | `src/engine/pobBuildObject*`、`electron/pobItemBridge.ts` |
 | `docs/pob-lua-runtime.md` | Lua 运行时契约（LuaJIT sidecar / wasm fallback） | `electron/pobLuaService.ts`、`native/` |
 | `docs/resource-pipeline-standard.md` | 资源管线标准 | `scripts/`、`public/` |
+| `docs/game-update-1.0-upstream-reference.md` | PoE2 1.0 上游依赖、外部服务、素材许可证和更新顺序 | `scripts/`、`electron/gameRadar*`、`public/data/resource-manifest.json`、`.github/workflows/` |
 | `docs/equipment-library-organization-and-selection-design.md`、`docs/equipment-library-workbench-design.md` | 装备库组织/选择/工作台 | `electron/equipmentLibraryRepository.ts`、装备相关 `src/**` |
 | `docs/superpoe2-built-in-agent-design.md`、`docs/equipment-analysis-agent-spec.md` | 内置 Agent 与装备分析规格 | `electron/agent/`、`src/agent/` |
 | `docs/timer-modes-and-campaign-design.md` | 计时器模式与剧情设计 | `electron/timerWindow.ts` |

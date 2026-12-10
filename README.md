@@ -93,6 +93,8 @@ python scripts/publish_cos_release.py release $releaseVersion
 
 所有上游数据、图片、翻译和 Lua 运行时资源统一遵守 [上游资源与生成管线标准](docs/resource-pipeline-standard.md)。上游是唯一事实来源；`public/` 是可重复生成并随应用发布的运行时产物，禁止手工修补。
 
+PoE2 1.0 适配涉及的完整上游项目、运行时服务、随包素材、许可证状态和更新顺序见 [PoE2 1.0 上游依赖与外部资源维护基线](docs/game-update-1.0-upstream-reference.md)。
+
 - `upstreams/PathOfBuilding-PoE2/` 来源于 [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)，用于预处理脚本、Headless 校验和计算。
 - `upstreams/PoeCharm2/` 来源于 [Chuanhsing/PoeCharm2](https://github.com/Chuanhsing/PoeCharm2)，用于同步 Web 端翻译数据。
 - `upstreams/Xiletrade/` 来源于 [maxensas/xiletrade](https://github.com/maxensas/xiletrade)，用于装备剪贴板解析、词缀消歧和多语言 PoE2 辅助数据管线；只读取其 Git checkout，不直接修改上游文件。
