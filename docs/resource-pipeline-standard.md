@@ -258,4 +258,33 @@ npm run pipeline:all -- 0_5
 - `public/data/resource-manifest.json` 已记录上游版本、覆盖率、警告以及运行时文件的大小和 SHA-256。
 - 发布前完整性校验已集中到 manifest 生成阶段；缺失本地引用或必需资源时，管线会返回非零状态。
 
-当前仍需完成的主要架构项只有：部分生成脚本会直接写正式目录，尚未统一为“临时目录完整生成并校验成功后，再原子替换正式产物”。在此项完成前，生成失败时应检查工作区差异，不得通过手改生成文件绕过校验。
+当前仍有一项产物写入方面的架构缺口。部分生成脚本会直接写正式目录，尚未统一为“临时目录完整生成并校验成功后，再原子替换正式产物”。在此项完成前，生成失败时应检查工作区差异，不得通过手改生成文件绕过校验。
+
+### 13.1 天赋树生成与导入缺口
+
+- **版本入口**。桌面端默认加载 `0_5`，`public/data/tree-versions.json` 和内置回退列表均按 `0_5`、`0_4` 排列。`pipeline:tree` 固定生成 `0_4`，`pipeline:all` 省略版本时也使用 `0_4`。生成时按第 7 节显式传入目标版本。
+- **上游字段映射**。`gen_tree_data.py` 优先使用 PoB2 的 `tree.json`，缺失时尝试从 `tree.lua` 转换。生成器从选定字段推导坐标、节点类型、拓扑和绘制连线，可能对缺失的轨道、节点组或连线素材数据采用默认值。升级时需核查字段映射、默认值和输出是否符合第 9 节。
+- **加载校验**。`parseTreeDataResource` 主要检查必需的顶层字段和对象形状，现有测试允许空区段。仍需校验资源版本与请求版本的一致性、坐标是否有限、职业起点与节点邻接等交叉引用，以及绘制连线结构。
+- **Build Code 往返**。导入按 active `<Spec>` 和节点 ID 恢复分配，优先用内部标识解析职业。树 Store 会过滤当前资源中未知的节点 ID 和隐式职业起点，并把投影同步回 XML。现有针对性测试主要使用合成样本，真实 Build Code 的节点保留和跨版本往返仍待验证。详见[构筑对象设计](./pob-build-object-design.md)。
+- **上游基线与 manifest**。资源 manifest 记录的 PoB2 提交为 `08f8cf97fde41ffbbbc5324388801c232a5be99f`，Lua manifest 记录的是 `99bc6e107fd36ae541b349fc36a44281cb371313`。资源 manifest 中的 `0_5` 树文件条目也已与仓库文件不同步。发布时需从同一已确认的上游基线生成并校验资源。详见[1.0 发布门禁](./game-update-1.0-upstream-reference.md#15-发布门禁)。
+
+### 13.2 2026-12-11 天赋树 0_5 验证记录
+
+使用本地 PoB2 `0_5/tree.json` 显式生成临时产物。生成器报告 4,914 个节点、5,622 条绘制连线记录和 1,623 个源数据组槽位。一条弧线可能拆成多条绘制记录。`fc /b` 确认临时产物与仓库跟踪的 `public/data/tree-web-0_5.json` 逐字节一致。
+
+```powershell
+python scripts/gen_tree_data.py 0_5 upstreams/PathOfBuilding-PoE2/src/TreeData/0_5/tree.json "$env:TEMP/superpoe-tree-web-0_5.json"
+```
+
+| `data/tree-web-0_5.json` | 字节数 | SHA-256 |
+| --- | ---: | --- |
+| 仓库文件及临时重生成产物 | 6,551,284 | `85f2126c10c9c8d57ade5115a1634d238981f00df0782228215022d974605870` |
+| 资源 manifest 记录 | 6,547,889 | `256e47a9741dd974eab38dd5b18e9d3850a0befa005ace711ffa3eba5de4d865` |
+
+本次验证使用的 PoB2 目录缺少独立 Git checkout，输入对应的上游提交仍待确认。生成器根据输出位置查找连线 PNG 尺寸，找不到时使用内置尺寸。连线贴图及完整渲染仍待单独验证。
+
+```powershell
+npx.cmd vitest run src/engine/treeDataResource.test.ts src/engine/buildCode.test.ts src/store/treeStoreImport.test.ts
+```
+
+3 个测试文件共 20 项通过。真实 Build Code 的导入、编辑、保存、Lua 重算和导出仍待验证。

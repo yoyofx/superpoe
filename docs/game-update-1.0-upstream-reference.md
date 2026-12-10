@@ -464,7 +464,8 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 
 - PoB2 `src/TreeData/1_0` 存在，生成的天赋树、装备、技能和 Lua manifest 基线一致。
 - 三个资源 manifest 无 dirty 上游、无缺失必需文件、无未解释占位资源。
-- 一个真实 1.0 Build Code 可导入、编辑、保存、重算和导出。
+- 一个真实 1.0 Build Code 可导入、编辑、保存、重算和导出，并核对 active `<Spec>` 的节点分配是否完整。
+- `1_0` 树资源通过版本、坐标、交叉引用和绘制连线校验，产物大小及 SHA-256 与资源 manifest 一致。详见[现有 0_5 验证记录](./resource-pipeline-standard.md#132-2026-12-11-天赋树-0_5-验证记录)。
 - GameHelper2 特征码和结构偏移在 1.0 客户端通过实测。
 - 雷达在至少一个第一章区域、一个首领区域和一个有记录点的区域通过。
 - 两个区服官方 Trade2 和两个第三方行情源完成在线与缓存失败测试。
@@ -484,7 +485,8 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | P1 | PoeCharm2 根目录未发现许可证 | 新增翻译产物发布边界不清楚 | 补齐许可证据 |
 | P1 | Poe2Storyguide 初始导入提交未知且未发现 LICENSE | 内容与图片无法逐项回溯 | 锁定导入 commit 并建立媒体来源表 |
 | P1 | Xiletrade 多许可证与生成 JSON 的边界未记录 | 发布声明可能不完整 | 完成许可证映射并保留声明 |
-| P1 | PoB 资源 manifest 与 Lua manifest 已不同步 | 装备资源和计算可能来自不同 PoB 代际 | 重新生成并对齐同一提交 |
+| P1 | PoB 资源 manifest 与 Lua manifest 已不同步，`0_5` 树文件大小及 SHA-256 与资源 manifest 记录不同 | 天赋树、装备资源和计算的上游基线无法统一核验 | 从同一已确认的上游提交重新生成并校验资源与 Lua manifest |
+| P1 | 树资源校验较浅，导入同步可能移除当前树资源中的未知节点 ID | 格式变动或跨版本 Build Code 可能导致载入异常或丢失分配 | 补齐树资源结构与引用校验，并以真实 Build Code 验证节点分配往返 |
 | P1 | `poe2-realtime-filter`、`Poe2PriceGui` 只有本地路径 | 研究来源不可公开复核 | 补齐仓库 URL、作者和提交 |
 | P1 | 第三方 notices 与 SBOM 尚未形成发布产物 | npm、Chromium 和 LuaJIT 声明不完整 | 在打包流程生成 notices |
 | P2 | PoE2DB 内容和图片缺少逐文件授权记录 | 离线资源分发边界不清楚 | 建立来源页和授权状态清单 |
