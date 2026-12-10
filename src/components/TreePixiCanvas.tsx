@@ -29,8 +29,6 @@ import type { NodeJewels } from '@/engine/buildCode'
 import { loadItemIconIndex, resolveItemIconName, type ItemIconIndex } from '@/engine/itemIcons'
 import type { SpriteInfo } from '@/engine/spriteLoader'
 import {
-  preloadPixiConnectors,
-  preloadPixiOrbits,
   requestConnectorTexture,
   requestOrbitSegmentTexture,
   requestPixiTexture,
@@ -52,21 +50,28 @@ import type { JewelRadiusDefinition, JewelRadiusEffect, JewelRadiusSnapshot } fr
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 
-const FALLBACK_VERSION = '0_4'
 const ORBIT_SPRITE_NODE_TYPES = new Set(['Notable', 'Keystone', 'ClassStart', 'AscendClassStart'])
 const CONNECTOR_ALPHA = {
-  active: 0.82,
+  active: 0.96,
   preview: 0.72,
   normal: 0.56,
 }
 const ASCENDANCY_CONNECTOR_ALPHA = {
-  active: 0.72,
+  active: 0.88,
   preview: 0.64,
   normal: 0.46,
 }
 const PIXEL_RATIO_CAP = 3
 const HOVER_RADIUS_MULTIPLIER = 1.18
 const HIT_GRID_CELL_SIZE = 280
+const VIEWPORT_CULL_PADDING = 96
+const TEXTURE_REBUILD_DELAY_MS = 120
+const TEXTURE_CONNECTOR_MIN_ZOOM = 0.26
+const NORMAL_SIMPLIFIED_CONNECTOR_SCREEN_WIDTH = 0.75
+const ALLOCATED_SIMPLIFIED_CONNECTOR_SCREEN_WIDTH = 1.45
+const SIMPLIFIED_CONNECTOR_BATCH_QUADS = 512
+const ALLOCATED_PATH_COLOR = 0xF2CF67
+const NORMAL_CONNECTOR_COLOR = 0x747E94
 const PREVIEW_CACHE_LIMIT = 256
 const JEWEL_RADIUS_MULTIPLIER_FALLBACK = 1.2
 const JEWEL_RADIUS_ACTUAL_COLOR = 0xDCE8FF
@@ -82,6 +87,26 @@ interface NodeHit {
   radius: number
 }
 
+interface NodeCullRecord {
+  x: number
+  y: number
+  targets: Array<{ visible: boolean }>
+}
+
+interface ConnectorCullRecord {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+  target: { visible: boolean }
+}
+
+interface ConnectorQuadBatch {
+  positions: number[]
+  indices: number[]
+  quadCount: number
+}
+
 interface AttributeAllocationMenu {
   nodeId: string
   left: number
@@ -90,6 +115,34 @@ interface AttributeAllocationMenu {
 
 function hitGridKey(x: number, y: number): string {
   return `${Math.floor(x / HIT_GRID_CELL_SIZE)}:${Math.floor(y / HIT_GRID_CELL_SIZE)}`
+}
+
+function findClosestNodeInGrid(
+  hitGrid: Map<string, NodeHit[]>,
+  x: number,
+  y: number,
+  maxDistance: number,
+): NodeHit | null {
+  const minCellX = Math.floor((x - maxDistance) / HIT_GRID_CELL_SIZE)
+  const maxCellX = Math.floor((x + maxDistance) / HIT_GRID_CELL_SIZE)
+  const minCellY = Math.floor((y - maxDistance) / HIT_GRID_CELL_SIZE)
+  const maxCellY = Math.floor((y + maxDistance) / HIT_GRID_CELL_SIZE)
+  let closest: NodeHit | null = null
+  let closestDist = maxDistance
+
+  for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
+    for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
+      for (const hit of hitGrid.get(`${cellX}:${cellY}`) ?? []) {
+        const distance = Math.hypot(hit.x - x, hit.y - y)
+        if (distance < closestDist) {
+          closestDist = distance
+          closest = hit
+        }
+      }
+    }
+  }
+
+  return closest
 }
 
 function getRendererResolution(): number {
@@ -333,11 +386,31 @@ function buildScreenLineQuad(
   ]
 }
 
-function drawFallbackConnector(graphics: Graphics, points: [number, number][], active: boolean, intermediate: boolean): void {
-  const alpha = active ? 0.75 : intermediate ? 0.55 : 0.28
-  graphics.moveTo((points[0][0] + points[1][0]) / 2, (points[0][1] + points[1][1]) / 2)
-  graphics.lineTo((points[2][0] + points[3][0]) / 2, (points[2][1] + points[3][1]) / 2)
-  graphics.stroke({ color: 0x747e94, alpha, width: Math.max(0.5, Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]) * 0.5) })
+function appendConnectorQuad(batch: ConnectorQuadBatch, points: [number, number][]): void {
+  const vertexOffset = batch.positions.length / 2
+  for (const [x, y] of points) batch.positions.push(x, y)
+  batch.indices.push(
+    vertexOffset,
+    vertexOffset + 1,
+    vertexOffset + 2,
+    vertexOffset,
+    vertexOffset + 2,
+    vertexOffset + 3,
+  )
+  batch.quadCount += 1
+}
+
+function makeConnectorQuadBatchMesh(batch: ConnectorQuadBatch, tint: number, alpha: number): Mesh | null {
+  if (batch.quadCount === 0) return null
+  const geometry = new MeshGeometry({
+    positions: new Float32Array(batch.positions),
+    uvs: new Float32Array(batch.positions.length).fill(0.5),
+    indices: new Uint32Array(batch.indices),
+  })
+  const mesh = new Mesh({ geometry, texture: Texture.WHITE })
+  mesh.tint = tint
+  mesh.alpha = alpha
+  return mesh
 }
 
 function makeConnectorMesh(texture: Texture, points: [number, number][], texCoords?: number[], tint?: number): Mesh {
@@ -405,6 +478,56 @@ function updateWorldTransform(app: Application, worldLayer: Container, offsetX: 
   worldLayer.scale.set(zoom)
 }
 
+function getQuadBounds(points: [number, number][]): Pick<ConnectorCullRecord, 'minX' | 'minY' | 'maxX' | 'maxY'> {
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  return { minX, minY, maxX, maxY }
+}
+
+function updateViewportCulling(
+  app: Application,
+  nodeRecords: NodeCullRecord[],
+  connectorRecords: ConnectorCullRecord[],
+  offsetX: number,
+  offsetY: number,
+  zoom: number,
+): void {
+  const width = app.screen.width
+  const height = app.screen.height
+  const minScreenX = -VIEWPORT_CULL_PADDING
+  const maxScreenX = width + VIEWPORT_CULL_PADDING
+  const minScreenY = -VIEWPORT_CULL_PADDING
+  const maxScreenY = height + VIEWPORT_CULL_PADDING
+  const halfWidth = width / 2
+  const halfHeight = height / 2
+
+  for (const record of nodeRecords) {
+    const screenX = (record.x + offsetX) * zoom + halfWidth
+    const screenY = (record.y + offsetY) * zoom + halfHeight
+    const visible = screenX >= minScreenX && screenX <= maxScreenX && screenY >= minScreenY && screenY <= maxScreenY
+    for (const target of record.targets) target.visible = visible
+  }
+
+  const worldMinX = (minScreenX - halfWidth) / zoom - offsetX
+  const worldMaxX = (maxScreenX - halfWidth) / zoom - offsetX
+  const worldMinY = (minScreenY - halfHeight) / zoom - offsetY
+  const worldMaxY = (maxScreenY - halfHeight) / zoom - offsetY
+  for (const record of connectorRecords) {
+    record.target.visible = record.maxX >= worldMinX
+      && record.minX <= worldMaxX
+      && record.maxY >= worldMinY
+      && record.minY <= worldMaxY
+  }
+}
+
 export function TreePixiCanvas() {
   const { lang } = useTranslation()
   const hostRef = useRef<HTMLDivElement>(null)
@@ -418,13 +541,29 @@ export function TreePixiCanvas() {
   const nodeRenderCacheRef = useRef<Map<string, NodeHit> | null>(null)
   const nodeHitGridRef = useRef<Map<string, NodeHit[]> | null>(null)
   const connectorsByNodeRef = useRef<Map<string, TreeConnectorQuad[]> | null>(null)
+  const nodeCullRecordsRef = useRef<NodeCullRecord[]>([])
+  const connectorCullRecordsRef = useRef<ConnectorCullRecord[]>([])
   const previewPathCacheRef = useRef(new Map<string, Set<string>>())
   const previewCacheScopeRef = useRef('')
-  const pendingHoverPointerRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null)
+  const pendingHoverPointerRef = useRef<{
+    x: number
+    y: number
+    screenX: number
+    screenY: number
+    width: number
+    height: number
+  } | null>(null)
   const hoverFrameRef = useRef<number | null>(null)
   const hoveredNodeIdRef = useRef<string | null>(null)
   const renderTokenRef = useRef(0)
   const pendingTextureRenderRef = useRef<number | null>(null)
+  const pendingPixiRenderFrameRef = useRef<number | null>(null)
+  const pendingWheelFrameRef = useRef<number | null>(null)
+  const pendingWheelZoomRef = useRef<{
+    clientX: number
+    clientY: number
+    steps: number
+  } | null>(null)
   const isDragging = useRef(false)
   const lastPos = useRef({ x: 0, y: 0 })
   const cameraRef = useRef({ offsetX: 0, offsetY: 0, zoom: 0.2 })
@@ -505,6 +644,16 @@ export function TreePixiCanvas() {
     hoveredNodeIdRef.current = hoveredNodeId
   }, [hoveredNodeId])
 
+  const schedulePixiRender = useCallback(() => {
+    if (pendingPixiRenderFrameRef.current != null) return
+    pendingPixiRenderFrameRef.current = window.requestAnimationFrame(() => {
+      pendingPixiRenderFrameRef.current = null
+      const app = appRef.current
+      if (!app?.renderer) return
+      app.renderer.render({ container: app.stage, clear: true })
+    })
+  }, [])
+
   useEffect(() => {
     let destroyed = false
     let initialized = false
@@ -514,12 +663,14 @@ export function TreePixiCanvas() {
     const app = new Application()
 
     app.init({
-      background: '#0b0d18',
+      background: '#000000',
       antialias: true,
       autoDensity: true,
       resolution: getRendererResolution(),
       resizeTo: host,
       preference: 'webgl',
+      autoStart: false,
+      backgroundAlpha: 1,
     }).then(() => {
       initialized = true
       if (destroyed) {
@@ -550,9 +701,18 @@ export function TreePixiCanvas() {
       }
       appRef.current = null
       if (pendingTextureRenderRef.current != null) {
-        window.cancelAnimationFrame(pendingTextureRenderRef.current)
+        window.clearTimeout(pendingTextureRenderRef.current)
         pendingTextureRenderRef.current = null
       }
+      if (pendingPixiRenderFrameRef.current != null) {
+        window.cancelAnimationFrame(pendingPixiRenderFrameRef.current)
+        pendingPixiRenderFrameRef.current = null
+      }
+      if (pendingWheelFrameRef.current != null) {
+        window.cancelAnimationFrame(pendingWheelFrameRef.current)
+        pendingWheelFrameRef.current = null
+      }
+      pendingWheelZoomRef.current = null
       if (hoverFrameRef.current != null) {
         window.cancelAnimationFrame(hoverFrameRef.current)
         hoverFrameRef.current = null
@@ -570,7 +730,16 @@ export function TreePixiCanvas() {
       const worldLayer = worldLayerRef.current
       const cam = cameraRef.current
       if (worldLayer) updateWorldTransform(app, worldLayer, cam.offsetX, cam.offsetY, cam.zoom)
+      updateViewportCulling(
+        app,
+        nodeCullRecordsRef.current,
+        connectorCullRecordsRef.current,
+        cam.offsetX,
+        cam.offsetY,
+        cam.zoom,
+      )
       setResizeTick((tick) => tick + 1)
+      schedulePixiRender()
     }
 
     const resizeObserver = new ResizeObserver(syncRendererSize)
@@ -598,26 +767,20 @@ export function TreePixiCanvas() {
       window.removeEventListener('resize', syncRendererSize)
       removeMediaQueryListener?.()
     }
-  }, [pixiReady])
+  }, [pixiReady, schedulePixiRender])
 
   const requestRender = useCallback(() => {
     if (pendingTextureRenderRef.current != null) return
-    pendingTextureRenderRef.current = window.requestAnimationFrame(() => {
+    pendingTextureRenderRef.current = window.setTimeout(() => {
       pendingTextureRenderRef.current = null
       setTextureRenderTick((tick) => tick + 1)
-    })
+    }, TEXTURE_REBUILD_DELAY_MS)
   }, [])
 
   useEffect(() => {
     if (!treeData) return
     const spriteLoader = getSpriteLoader(treeVersion)
-    void Promise.allSettled([
-      spriteLoader.init(),
-      preloadPixiConnectors(treeVersion),
-      preloadPixiConnectors(FALLBACK_VERSION),
-      preloadPixiOrbits(treeVersion),
-      preloadPixiOrbits(FALLBACK_VERSION),
-    ])
+    void spriteLoader.init()
   }, [treeData, treeVersion])
 
   useEffect(() => {
@@ -653,6 +816,13 @@ export function TreePixiCanvas() {
       const previewNodeLayer = new Container()
       const interactionLayer = new Container()
       const hoverLayer = new Container()
+      const nodeCullTargets = new Map<string, Array<{ visible: boolean }>>()
+      const connectorCullRecords: ConnectorCullRecord[] = []
+      const addNodeCullTarget = (id: string, target: { visible: boolean }) => {
+        const targets = nodeCullTargets.get(id)
+        if (targets) targets.push(target)
+        else nodeCullTargets.set(id, [target])
+      }
       worldLayerRef.current = worldLayer
       jewelRadiusLayerRef.current = jewelRadiusLayer
       previewConnectorLayerRef.current = previewConnectorLayer
@@ -772,11 +942,24 @@ export function TreePixiCanvas() {
         configureSprite(sprite, sx, sy, segWidth, segHeight)
         if (!isAllocated && !isAvailable) sprite.alpha = 0.82
         orbitLayer.addChild(sprite)
+        addNodeCullTarget(id, sprite)
       }
 
       if (treeData.connectors?.length) {
-        const useTextureConnectors = true
-        const fallbackLines = new Graphics()
+        const useTextureConnectors = zoom >= TEXTURE_CONNECTOR_MIN_ZOOM
+        const simplifiedConnectorBatches: Record<'active' | 'normal', ConnectorQuadBatch> = {
+          active: { positions: [], indices: [], quadCount: 0 },
+          normal: { positions: [], indices: [], quadCount: 0 },
+        }
+        const flushSimplifiedConnectors = (state: 'active' | 'normal') => {
+          const mesh = makeConnectorQuadBatchMesh(
+            simplifiedConnectorBatches[state],
+            state === 'active' ? ALLOCATED_PATH_COLOR : NORMAL_CONNECTOR_COLOR,
+            state === 'active' ? 0.96 : 0.3,
+          )
+          if (mesh) connectorLayer.addChild(mesh)
+          simplifiedConnectorBatches[state] = { positions: [], indices: [], quadCount: 0 }
+        }
         for (const connector of treeData.connectors) {
           const node1 = treeData.nodes[connector.nodeId1]
           const node2 = treeData.nodes[connector.nodeId2]
@@ -784,6 +967,28 @@ export function TreePixiCanvas() {
           const activeConnector = isConnectorActiveForModes(connector.nodeId1, connector.nodeId2, allocatedNodes, implicitRoots, nodeWeaponSets)
           if (isPlannedConnector(connector.connectionArt) && !activeConnector) continue
           const state = activeConnector ? 'Active' : getConnectorState(false, false)
+          if (!useTextureConnectors) {
+            if (!node1 || !node2) continue
+            const connectorState = state === 'Active' ? 'active' : 'normal'
+            const batch = simplifiedConnectorBatches[connectorState]
+            const from = getRenderTreePoint(node1, selectedAscendancyProjection)
+            const to = getRenderTreePoint(node2, selectedAscendancyProjection)
+            const lineWidth = connectorState === 'active'
+              ? ALLOCATED_SIMPLIFIED_CONNECTOR_SCREEN_WIDTH
+              : NORMAL_SIMPLIFIED_CONNECTOR_SCREEN_WIDTH
+            appendConnectorQuad(
+              batch,
+              buildScreenLineQuad(
+                from,
+                to,
+                lineWidth / zoom / 2,
+              ),
+            )
+            if (batch.quadCount >= SIMPLIFIED_CONNECTOR_BATCH_QUADS) {
+              flushSimplifiedConnectors(connectorState)
+            }
+            continue
+          }
           const vert = connector.vert[state] || connector.vert.Normal
           if (!vert) continue
           const projectConnector = shouldProjectConnector(connector, selectedAscendancyProjection)
@@ -821,116 +1026,131 @@ export function TreePixiCanvas() {
             const mesh = makeConnectorMesh(texture, points, connector.texCoords, tint)
             mesh.alpha = connectorAlpha(connector.connectionArt, activeConnector, false)
             connectorLayer.addChild(mesh)
-          } else if (!useTextureConnectors) {
-            drawFallbackConnector(fallbackLines, points, state === 'Active', false)
+            connectorCullRecords.push({ ...getQuadBounds(points), target: mesh })
           }
         }
-        connectorLayer.addChild(fallbackLines)
+        if (!useTextureConnectors) {
+          flushSimplifiedConnectors('normal')
+          flushSimplifiedConnectors('active')
+        }
       }
 
       for (const [id, node] of nodeList) {
-        const [sx, sy] = nodeScreenCache.get(id)!
-        // PoB grants Sinister sockets from Voices item modifiers at runtime;
-        // they are intentionally absent from Spec.nodes. Treat only the
-        // dynamically granted sockets as allocated for their own frame and
-        // jewel overlay, without adding them to ordinary passive allocation.
-        const isDynamicSinisterSocket = isSinisterJewelSocket(node) && dynamicSinisterSocketIds.has(id)
-        const isAllocated = isEffectivelyAllocated(id, allocatedNodes, implicitRoots) || isDynamicSinisterSocket
-        const isAvailable = !isAllocated && availableNodes.has(id)
-        const r = NODE_RADIUS[node.type] ?? 6
-        const sr = r
-        const useNodeDetails = true
+          const [sx, sy] = nodeScreenCache.get(id)!
+          // PoB grants Sinister sockets from Voices item modifiers at runtime;
+          // they are intentionally absent from Spec.nodes. Treat only the
+          // dynamically granted sockets as allocated for their own frame and
+          // jewel overlay, without adding them to ordinary passive allocation.
+          const isDynamicSinisterSocket = isSinisterJewelSocket(node) && dynamicSinisterSocketIds.has(id)
+          const isAllocated = isEffectivelyAllocated(id, allocatedNodes, implicitRoots) || isDynamicSinisterSocket
+          const isAvailable = !isAllocated && availableNodes.has(id)
+          const r = NODE_RADIUS[node.type] ?? 6
+          const sr = r
+          const useNodeDetails = true
 
-        if (spriteLoader.isAvailable()) {
-          if (useNodeDetails && ['Notable', 'Keystone'].includes(node.type)) {
-            const ringUrl = `/assets/ui/${node.type === 'Keystone' ? 'small_ring.png' : 'ring.png'}`
-            const tex = requestPixiTexture(ringUrl, requestRender)
-            if (tex) {
-              const ring = new Sprite(tex)
-              const size = r * 3.5
-              configureSprite(ring, sx, sy, size, size)
-              nodeLayer.addChild(ring)
-            }
-          }
-
-          if (useNodeDetails && node.activeEffectImage) {
-            const effInfo = spriteLoader.getByIconPath(node.activeEffectImage)
-            if (effInfo) {
-              const tex = requestSpriteTexture(effInfo, requestRender)
+          if (spriteLoader.isAvailable()) {
+            if (useNodeDetails && ['Notable', 'Keystone'].includes(node.type)) {
+              const ringUrl = `/assets/ui/${node.type === 'Keystone' ? 'small_ring.png' : 'ring.png'}`
+              const tex = requestPixiTexture(ringUrl, requestRender)
               if (tex) {
-                const [effW, effH] = assetHalfSize(node.targetSize?.effect, r * 1.4, r * 1.4, zoom)
-                const eff = new Sprite(tex)
-                configureSprite(eff, sx, sy, effW * 2 / zoom, effH * 2 / zoom, isAllocated ? 1 : 0.15)
-                nodeLayer.addChild(eff)
+                const ring = new Sprite(tex)
+                const size = r * 3.5
+                configureSprite(ring, sx, sy, size, size)
+                nodeLayer.addChild(ring)
+                addNodeCullTarget(id, ring)
               }
             }
-          }
 
-          let drewSprite = false
-          const displayNode = getAttributeNodeDisplay(node, nodeAttributeSelections[id])
-          if (displayNode.icon) {
-            const iconInfo = spriteLoader.getByIconPath(displayNode.icon)
-            if (iconInfo) {
-              const tex = requestSpriteTexture(iconInfo, requestRender)
-              if (tex) {
-                const [iconW, iconH] = assetHalfSize(node.targetSize, r, r, zoom)
-                const icon = new Sprite(tex)
-                configureSprite(icon, sx, sy, iconW * 2 / zoom, iconH * 2 / zoom, !isAllocated ? 0.68 : 1)
-                nodeLayer.addChild(icon)
-                drewSprite = true
+            if (useNodeDetails && node.activeEffectImage && isAllocated) {
+              const effInfo = spriteLoader.getByIconPath(node.activeEffectImage)
+              if (effInfo) {
+                const tex = requestSpriteTexture(effInfo, requestRender)
+                if (tex) {
+                  const [effW, effH] = assetHalfSize(node.targetSize?.effect, r * 1.4, r * 1.4, zoom)
+                  const eff = new Sprite(tex)
+                  configureSprite(eff, sx, sy, effW * 2 / zoom, effH * 2 / zoom, isAllocated ? 1 : 0.15)
+                  nodeLayer.addChild(eff)
+                  addNodeCullTarget(id, eff)
+                }
               }
             }
-          }
 
-          if ((node.type === 'JewelSocket' || node.isJewelSocket) && !node.nodeOverlay) {
-            const jewelFrame = jewelSocketFrameName(isAllocated, isAvailable)
-            const tex = requestPixiTexture(`/assets/dds/${treeVersion}/backgrounds/${jewelFrame}.webp`, requestRender)
-            if (tex) {
-              const [frameW, frameH] = assetHalfSize(node.targetSize?.overlay, r * 1.2, r * 1.2, zoom)
-              const frame = new Sprite(tex)
-              configureSprite(frame, sx, sy, frameW * 2 / zoom, frameH * 2 / zoom)
-              nodeLayer.addChild(frame)
-              drewSprite = true
+            let drewSprite = false
+            const displayNode = getAttributeNodeDisplay(node, nodeAttributeSelections[id])
+            if (displayNode.icon) {
+              const iconInfo = spriteLoader.getByIconPath(displayNode.icon)
+              if (iconInfo) {
+                const tex = requestSpriteTexture(iconInfo, requestRender)
+                if (tex) {
+                  const [iconW, iconH] = assetHalfSize(node.targetSize, r, r, zoom)
+                  const icon = new Sprite(tex)
+                  configureSprite(icon, sx, sy, iconW * 2 / zoom, iconH * 2 / zoom, !isAllocated ? 0.68 : 1)
+                  nodeLayer.addChild(icon)
+                  addNodeCullTarget(id, icon)
+                  drewSprite = true
+                }
+              }
             }
-          }
 
-          const overlay = node.nodeOverlay || treeData.nodeOverlay?.[node.type]
-          const stateKey = isAllocated ? 'alloc' : (isAvailable ? 'path' : 'unalloc')
-          const frameName = overlay?.[stateKey]
-          if (useNodeDetails && frameName) {
-            const frameInfo = spriteLoader.getByName(frameName)
-            if (frameInfo) {
-              const tex = requestSpriteTexture(frameInfo, requestRender)
+            if ((node.type === 'JewelSocket' || node.isJewelSocket) && !node.nodeOverlay) {
+              const jewelFrame = jewelSocketFrameName(isAllocated, isAvailable)
+              const tex = requestPixiTexture(`/assets/dds/${treeVersion}/backgrounds/${jewelFrame}.webp`, requestRender)
               if (tex) {
                 const [frameW, frameH] = assetHalfSize(node.targetSize?.overlay, r * 1.2, r * 1.2, zoom)
                 const frame = new Sprite(tex)
-                configureSprite(frame, sx, sy, frameW * 2 / zoom, frameH * 2 / zoom, !isAllocated && ['ClassStart', 'AscendClassStart'].includes(node.type) ? 0.68 : 1)
+                configureSprite(frame, sx, sy, frameW * 2 / zoom, frameH * 2 / zoom)
                 nodeLayer.addChild(frame)
+                addNodeCullTarget(id, frame)
                 drewSprite = true
               }
             }
+
+            const overlay = node.nodeOverlay || treeData.nodeOverlay?.[node.type]
+            const stateKey = isAllocated ? 'alloc' : (isAvailable ? 'path' : 'unalloc')
+            const frameName = overlay?.[stateKey]
+            if (useNodeDetails && frameName) {
+              const frameInfo = spriteLoader.getByName(frameName)
+              if (frameInfo) {
+                const tex = requestSpriteTexture(frameInfo, requestRender)
+                if (tex) {
+                  const [frameW, frameH] = assetHalfSize(node.targetSize?.overlay, r * 1.2, r * 1.2, zoom)
+                  const frame = new Sprite(tex)
+                  configureSprite(frame, sx, sy, frameW * 2 / zoom, frameH * 2 / zoom, !isAllocated && ['ClassStart', 'AscendClassStart'].includes(node.type) ? 0.68 : 1)
+                  nodeLayer.addChild(frame)
+                  addNodeCullTarget(id, frame)
+                  drewSprite = true
+                }
+              }
+            }
+
+            if (!drewSprite) {
+              const fallback = new Graphics()
+              fallback.circle(sx, sy, sr).fill({ color: hexToNumber(isAllocated ? '#4A9EFF' : NODE_COLOR[node.type] ?? '#888') })
+              fallback.circle(sx, sy, sr).stroke({ color: 0xffffff, alpha: 0.12, width: 0.8 })
+              nodeLayer.addChild(fallback)
+              addNodeCullTarget(id, fallback)
+            }
           }
 
-          if (!drewSprite) {
-          const fallback = new Graphics()
-          fallback.circle(sx, sy, sr).fill({ color: hexToNumber(isAllocated ? '#4A9EFF' : NODE_COLOR[node.type] ?? '#888') })
-            fallback.circle(sx, sy, sr).stroke({ color: 0xffffff, alpha: 0.12, width: 0.8 })
-            nodeLayer.addChild(fallback)
+          const overlayGraphics = new Graphics()
+          if (isAllocated) {
+            overlayGraphics
+              .circle(sx, sy, sr + 2 / zoom)
+              .stroke({ color: ALLOCATED_PATH_COLOR, width: 2.4 / zoom, alpha: 0.98 })
+              .circle(sx, sy, sr + 5 / zoom)
+              .stroke({ color: ALLOCATED_PATH_COLOR, width: 1 / zoom, alpha: 0.34 })
           }
+          if (isAvailable) {
+            overlayGraphics
+              .circle(sx, sy, sr + 1)
+              .stroke({ color: 0x3AAE72, width: 2.5, alpha: 0.62 })
+          }
+          if ((node.isJewelSocket || node.type === 'JewelSocket' || node.type === 'Socket') && isAllocated && !passiveJewels[id]) {
+            overlayGraphics.circle(sx, sy, sr + 4 / zoom).stroke({ color: 0xF59E0B, width: 2 / zoom, alpha: 0.95 })
+          }
+          overlayLayer.addChild(overlayGraphics)
+          addNodeCullTarget(id, overlayGraphics)
         }
-
-        const overlayGraphics = new Graphics()
-        if (isAllocated) {
-          overlayGraphics.circle(sx, sy, sr + 1).stroke({ color: 0xA0D4FF, width: 2 })
-        }
-        if (isAvailable) {
-          overlayGraphics.circle(sx, sy, sr + 1).stroke({ color: 0x4ADE80, width: 2.5 })
-        }
-        if ((node.isJewelSocket || node.type === 'JewelSocket' || node.type === 'Socket') && isAllocated && !passiveJewels[id]) {
-          overlayGraphics.circle(sx, sy, sr + 3).stroke({ color: 0xF59E0B, width: 2.2, alpha: 0.95 })
-        }
-        overlayLayer.addChild(overlayGraphics)
-      }
 
       for (const [id, jewel] of Object.entries(passiveJewels)) {
         const node = treeData.nodes[id]
@@ -946,6 +1166,7 @@ export function TreePixiCanvas() {
           const sprite = new Sprite(itemTexture)
           configureSprite(sprite, point[0], point[1], width * 2 / zoom, height * 2 / zoom)
           jewelLayer.addChild(sprite)
+          addNodeCullTarget(id, sprite)
           continue
         }
         const spriteInfo = spriteLoader.getByName(jewelSpriteName(jewel))
@@ -955,6 +1176,7 @@ export function TreePixiCanvas() {
           const sprite = new Sprite(spriteTexture)
           configureSprite(sprite, point[0], point[1], width * 2 / zoom, height * 2 / zoom)
           jewelLayer.addChild(sprite)
+          addNodeCullTarget(id, sprite)
           continue
         }
         const gem = new Graphics()
@@ -968,6 +1190,7 @@ export function TreePixiCanvas() {
           .circle(point[0] - radius * 0.25, point[1] - radius * 0.3, Math.max(1.5, radius * 0.22))
           .fill({ color: 0xFFFFFF, alpha: 0.8 })
         jewelLayer.addChild(gem)
+        addNodeCullTarget(id, gem)
       }
       const nodeRenderCache = new Map<string, NodeHit>()
       const nodeHitGrid = new Map<string, NodeHit[]>()
@@ -982,6 +1205,14 @@ export function TreePixiCanvas() {
       }
       nodeRenderCacheRef.current = nodeRenderCache
       nodeHitGridRef.current = nodeHitGrid
+      const nodeCullRecords: NodeCullRecord[] = []
+      for (const [id, targets] of nodeCullTargets) {
+        const point = nodeScreenCache.get(id)
+        if (point) nodeCullRecords.push({ x: point[0], y: point[1], targets })
+      }
+      nodeCullRecordsRef.current = nodeCullRecords
+      connectorCullRecordsRef.current = connectorCullRecords
+      updateViewportCulling(app, nodeCullRecords, connectorCullRecords, offsetX, offsetY, zoom)
       const connectorsByNode = new Map<string, TreeConnectorQuad[]>()
       for (const connector of treeData.connectors ?? []) {
         for (const id of [connector.nodeId1, connector.nodeId2]) {
@@ -992,18 +1223,20 @@ export function TreePixiCanvas() {
       }
       connectorsByNodeRef.current = connectorsByNode
       setNodeRenderRevision((revision) => revision + 1)
+      schedulePixiRender()
     }
 
     const spriteLoader = getSpriteLoader(treeVersion)
     void spriteLoader.init().then(() => {
       if (token === renderTokenRef.current) render()
     })
-  }, [pixiReady, textureRenderTick, resizeTick, treeData, treeVersion, nodeWeaponSets, nodeAttributeSelections, passiveJewels, itemIconIndex, selectedClassId, selectedAscendancyId, allocatedNodes, availableNodes, requestRender])
+  }, [pixiReady, zoom, textureRenderTick, resizeTick, treeData, treeVersion, nodeWeaponSets, nodeAttributeSelections, passiveJewels, itemIconIndex, selectedClassId, selectedAscendancyId, allocatedNodes, availableNodes, requestRender, schedulePixiRender])
 
   useEffect(() => {
     const layer = jewelRadiusLayerRef.current
     if (!layer) return
     layer.removeChildren().forEach((child) => child.destroy({ children: true }))
+    schedulePixiRender()
     if (!pixiReady || !treeData || !jewelRadiusSnapshot?.success) return
 
     const projection = getSelectedAscendancyProjection(treeData, selectedClassId, selectedAscendancyId)
@@ -1040,6 +1273,7 @@ export function TreePixiCanvas() {
 
     layer.addChild(radiusLayer)
     layer.addChild(radiusGraphics)
+    schedulePixiRender()
   }, [
     pixiReady,
     treeData,
@@ -1051,6 +1285,7 @@ export function TreePixiCanvas() {
     jewelRadiusSnapshot,
     nodeRenderRevision,
     requestRender,
+    schedulePixiRender,
   ])
 
   useEffect(() => {
@@ -1060,6 +1295,7 @@ export function TreePixiCanvas() {
 
     connectorLayer.removeChildren().forEach((child) => child.destroy({ children: true }))
     nodeLayer.removeChildren().forEach((child) => child.destroy({ children: true }))
+    schedulePixiRender()
     if (!treeData || !treeEditMode || !previewNodeId) return
 
     if (previewCacheScopeRef.current !== previewCacheScope) {
@@ -1122,6 +1358,7 @@ export function TreePixiCanvas() {
         .stroke({ color: previewColor, width: 2.5, alpha: 0.98 })
     }
     nodeLayer.addChild(previewNodes)
+    schedulePixiRender()
   }, [
     pixiReady,
     treeData,
@@ -1134,6 +1371,7 @@ export function TreePixiCanvas() {
     allocatedNodes,
     nodeWeaponSets,
     nodeRenderRevision,
+    schedulePixiRender,
   ])
 
   useEffect(() => {
@@ -1141,6 +1379,7 @@ export function TreePixiCanvas() {
     if (!pixiReady || !interactionLayer) return
 
     interactionLayer.removeChildren().forEach((child) => child.destroy({ children: true }))
+    schedulePixiRender()
     const cache = nodeRenderCacheRef.current
     if (!cache) return
 
@@ -1167,12 +1406,14 @@ export function TreePixiCanvas() {
       }
     }
     interactionLayer.addChild(highlights)
-  }, [pixiReady, searchMatchIds, selectedNodeId, nodeRenderRevision, zoom])
+    schedulePixiRender()
+  }, [pixiReady, searchMatchIds, selectedNodeId, nodeRenderRevision, zoom, schedulePixiRender])
 
   useEffect(() => {
     const hoverLayer = hoverLayerRef.current
     if (!pixiReady || !hoverLayer) return
     hoverLayer.removeChildren().forEach((child) => child.destroy({ children: true }))
+    schedulePixiRender()
     if (!hoveredNodeId) return
     const hit = nodeRenderCacheRef.current?.get(hoveredNodeId)
     if (!hit) return
@@ -1181,20 +1422,54 @@ export function TreePixiCanvas() {
       .circle(hit.x, hit.y, hit.radius * HOVER_RADIUS_MULTIPLIER)
       .stroke({ color: 0xffffff, width: 1.6, alpha: 0.95 })
     hoverLayer.addChild(hover)
-  }, [pixiReady, hoveredNodeId])
+    schedulePixiRender()
+  }, [pixiReady, hoveredNodeId, schedulePixiRender])
 
   useEffect(() => {
     const app = appRef.current
     const worldLayer = worldLayerRef.current
     if (!pixiReady || !app || !worldLayer) return
     updateWorldTransform(app, worldLayer, offsetX, offsetY, zoom)
-  }, [pixiReady, offsetX, offsetY, zoom])
+    updateViewportCulling(
+      app,
+      nodeCullRecordsRef.current,
+      connectorCullRecordsRef.current,
+      offsetX,
+      offsetY,
+      zoom,
+    )
+    schedulePixiRender()
+  }, [pixiReady, offsetX, offsetY, zoom, schedulePixiRender])
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault()
-    const rect = hostRef.current?.getBoundingClientRect()
-    if (!rect) return
-    zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.15 : 0.87, rect.width, rect.height)
+    const pending = pendingWheelZoomRef.current
+    const step = e.deltaY < 0 ? 1 : -1
+    if (pending) {
+      pending.clientX = e.clientX
+      pending.clientY = e.clientY
+      pending.steps += step
+    } else {
+      pendingWheelZoomRef.current = {
+        clientX: e.clientX,
+        clientY: e.clientY,
+        steps: step,
+      }
+    }
+    if (pendingWheelFrameRef.current != null) return
+
+    pendingWheelFrameRef.current = window.requestAnimationFrame(() => {
+      pendingWheelFrameRef.current = null
+      const wheel = pendingWheelZoomRef.current
+      pendingWheelZoomRef.current = null
+      const rect = hostRef.current?.getBoundingClientRect()
+      if (!wheel || !rect || wheel.steps === 0) return
+
+      const factor = wheel.steps > 0
+        ? 1.15 ** wheel.steps
+        : 0.87 ** -wheel.steps
+      zoomAt(wheel.clientX - rect.left, wheel.clientY - rect.top, factor, rect.width, rect.height)
+    })
   }, [zoomAt])
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
@@ -1206,7 +1481,6 @@ export function TreePixiCanvas() {
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     const rect = hostRef.current?.getBoundingClientRect()
     if (!rect) return
-    setMousePos(e.clientX, e.clientY)
     if (isDragging.current) {
       const dx = e.clientX - lastPos.current.x
       const dy = e.clientY - lastPos.current.y
@@ -1216,60 +1490,31 @@ export function TreePixiCanvas() {
     }
     if (!treeData) return
 
-    if (treeEditMode) {
-      pendingHoverPointerRef.current = {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-        width: rect.width,
-        height: rect.height,
-      }
-      if (hoverFrameRef.current != null) return
-
-      hoverFrameRef.current = window.requestAnimationFrame(() => {
-        hoverFrameRef.current = null
-        const pointer = pendingHoverPointerRef.current
-        const hitGrid = nodeHitGridRef.current
-        if (!pointer || !hitGrid) return
-
-        const [tx, ty] = screenToTree(pointer.x, pointer.y, { offsetX, offsetY, zoom }, pointer.width, pointer.height)
-        const maxDistance = 30 / zoom
-        const minCellX = Math.floor((tx - maxDistance) / HIT_GRID_CELL_SIZE)
-        const maxCellX = Math.floor((tx + maxDistance) / HIT_GRID_CELL_SIZE)
-        const minCellY = Math.floor((ty - maxDistance) / HIT_GRID_CELL_SIZE)
-        const maxCellY = Math.floor((ty + maxDistance) / HIT_GRID_CELL_SIZE)
-        let closest: string | null = null
-        let closestDist = maxDistance
-
-        for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
-          for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
-            for (const hit of hitGrid.get(`${cellX}:${cellY}`) ?? []) {
-              const distance = Math.hypot(hit.x - tx, hit.y - ty)
-              if (distance < closestDist) {
-                closestDist = distance
-                closest = hit.id
-              }
-            }
-          }
-        }
-        if (closest !== hoveredNodeIdRef.current) setHoveredNode(closest)
-      })
-      return
+    pendingHoverPointerRef.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      screenX: e.clientX,
+      screenY: e.clientY,
+      width: rect.width,
+      height: rect.height,
     }
+    if (hoverFrameRef.current != null) return
 
-    const [tx, ty] = screenToTree(e.clientX - rect.left, e.clientY - rect.top, { offsetX, offsetY, zoom }, rect.width, rect.height)
-    const selectedAscendancyProjection = getSelectedAscendancyProjection(treeData, selectedClassId, selectedAscendancyId)
-    let closest: string | null = null
-    let closestDist = 30 / zoom
-    for (const [id, node] of Object.entries(treeData.nodes)) {
-      const [renderX, renderY] = getRenderTreePoint(node, selectedAscendancyProjection)
-      const dist = Math.hypot(renderX - tx, renderY - ty)
-      if (dist < closestDist) {
-        closestDist = dist
-        closest = id
+    hoverFrameRef.current = window.requestAnimationFrame(() => {
+      hoverFrameRef.current = null
+      const pointer = pendingHoverPointerRef.current
+      const hitGrid = nodeHitGridRef.current
+      if (!pointer || !hitGrid) return
+
+      const [tx, ty] = screenToTree(pointer.x, pointer.y, { offsetX, offsetY, zoom }, pointer.width, pointer.height)
+      const closest = findClosestNodeInGrid(hitGrid, tx, ty, 30 / zoom)?.id ?? null
+      if (closest !== hoveredNodeIdRef.current) {
+        hoveredNodeIdRef.current = closest
+        setHoveredNode(closest)
       }
-    }
-    if (closest !== hoveredNodeId) setHoveredNode(closest)
-  }, [panBy, offsetX, offsetY, zoom, treeData, treeEditMode, selectedClassId, selectedAscendancyId, hoveredNodeId, setHoveredNode, setMousePos])
+      if (closest) setMousePos(pointer.screenX, pointer.screenY)
+    })
+  }, [panBy, offsetX, offsetY, zoom, treeData, setHoveredNode, setMousePos])
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => {
     if (e.button !== 0) return

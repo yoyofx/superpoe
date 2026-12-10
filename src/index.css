@@ -4817,7 +4817,7 @@ svg { flex: 0 0 auto; }
 .market-workspace { background: #070908; }
 .currency-market-workspace,
 .monitoring-workspace { background: #080a09; }
-.passive-workspace { background: #070a0d; }
+.passive-workspace { background: #000000; }
 .skills-workspace { background: #080a09; }
 .calculation-panel,
 .calculation-state { background: #0a0c0b; }
