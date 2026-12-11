@@ -68,7 +68,6 @@ export interface UpdateCheckResult {
 const DEFAULT_REPO_OWNER = 'yoyofx'
 const DEFAULT_REPO_NAME = 'superpoe'
 const GITHUB_BASE = 'https://github.com'
-const DEFAULT_RELEASE_BASE_URL = 'https://superpoe2-1252820941.cos.ap-guangzhou.myqcloud.com'
 const DOWNLOAD_IDLE_TIMEOUT_MS = 15_000
 const CHECKSUM_MISMATCH = 'Installer SHA-512 checksum mismatch'
 
@@ -149,7 +148,7 @@ function resolveGithubRepo(): GithubRepoIdentity {
   return { owner: DEFAULT_REPO_OWNER, name: DEFAULT_REPO_NAME }
 }
 
-function getReleaseBaseUrl(): string {
+function getReleaseBaseUrl(): string | undefined {
   let bundledUrl: string | undefined
   try {
     const pkg = JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as {
@@ -157,19 +156,21 @@ function getReleaseBaseUrl(): string {
     }
     bundledUrl = pkg.superpoe?.releaseBaseUrl
   } catch {
-    // Use the default COS feed when bundled metadata is unavailable.
+    // Use GitHub Releases when no custom feed is configured.
   }
-  const value = process.env.SUPERPOE_RELEASE_BASE_URL?.trim() || bundledUrl || DEFAULT_RELEASE_BASE_URL
+  const value = process.env.SUPERPOE_RELEASE_BASE_URL?.trim() || bundledUrl?.trim()
+  if (!value) return undefined
   const url = new URL(value)
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw new Error('Invalid COS release URL')
+    throw new Error('Invalid custom release URL')
   }
   return url.href.replace(/\/+$/, '')
 }
 
-function getDevAssetUrl(fileName: string): string {
+function getGithubAssetUrl(fileName: string, tag?: string): string {
   const { owner, name } = resolveGithubRepo()
-  return `${GITHUB_BASE}/${owner}/${name}/releases/download/dev/${encodeURIComponent(fileName)}`
+  const release = tag ? `download/${encodeURIComponent(tag)}` : 'latest/download'
+  return `${GITHUB_BASE}/${owner}/${name}/releases/${release}/${encodeURIComponent(fileName)}`
 }
 
 /** Fetch through the configured proxy domains. Direct GitHub access is not
@@ -202,7 +203,7 @@ async function downloadInstaller(
   expectedSize?: number,
 ): Promise<void> {
   const routes = direct
-    ? [{ name: 'cos', url: originalUrl }]
+    ? [{ name: 'direct', url: originalUrl }]
     : getAllProxyDomains().map((name) => ({ name, url: toProxiedUrl(name, originalUrl) }))
   updateLog('download-start', { url: describeUrl(originalUrl), expectedSize, direct })
   let lastError: Error | undefined
@@ -352,11 +353,14 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
   try {
     const releaseBase = updateChannel === 'release' ? getReleaseBaseUrl() : undefined
     const manifestName = getLatestYmlFileName()
-    const url = releaseBase ? `${releaseBase}/${manifestName}` : getDevAssetUrl(manifestName)
+    const isStable = updateChannel === 'release'
+    const url = releaseBase
+      ? `${releaseBase}/${manifestName}`
+      : getGithubAssetUrl(manifestName, isStable ? undefined : 'dev')
     updateLog('check-start', { channel: updateChannel, currentVersion, url: describeUrl(url) })
-    const raw = await (releaseBase ? httpsFetch(url) : fetchWithProxyFallback(url))
+    const raw = await (isStable ? httpsFetch(url) : fetchWithProxyFallback(url))
     const yml = parseLatestYml(raw)
-    if (!yml) {
+    if (!yml || (isStable && !/^\d+\.\d+\.\d+$/.test(yml.version))) {
       return {
         status: 'error',
         channel: updateChannel,
@@ -386,7 +390,7 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
     }
     const downloadUrl = releaseBase
       ? `${releaseBase}/${encodeURIComponent(fileName)}`
-      : getDevAssetUrl(fileName)
+      : getGithubAssetUrl(fileName, isStable ? `v${yml.version}` : 'dev')
     const update: UpdateInfo = {
       version: yml.version,
       currentVersion,
@@ -411,13 +415,13 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
 async function stageInstaller({ info, sha512, releaseBase }: CheckedUpdate, onProgress: (percent: number) => void): Promise<string> {
   const tempDir = path.join(app.getPath('temp'), `superpoe-update-${info.channel}`)
   mkdirSync(tempDir, { recursive: true })
-  if (releaseBase) {
+  if (info.channel === 'release') {
     const candidatePath = path.join(tempDir, info.fileName)
     onProgress(0)
     try {
       await downloadInstaller(info.downloadUrl, candidatePath, onProgress, sha512, true, info.size)
     } catch (error) {
-      if (!(error instanceof Error) || !('statusCode' in error) || error.statusCode !== 404) throw error
+      if (!releaseBase || !(error instanceof Error) || !('statusCode' in error) || error.statusCode !== 404) throw error
       // Earlier COS releases were uploaded under their version and checksum.
       const urlHash = Buffer.from(sha512, 'base64').toString('base64url')
       const versionedUrl = `${releaseBase}/v${encodeURIComponent(info.version)}/${urlHash}/${encodeURIComponent(info.fileName)}`
@@ -449,7 +453,7 @@ async function stageInstaller({ info, sha512, releaseBase }: CheckedUpdate, onPr
     onProgress(0)
     const candidateUrl = fileName === info.fileName
       ? info.downloadUrl
-      : getDevAssetUrl(fileName)
+      : getGithubAssetUrl(fileName, 'dev')
     try {
       await downloadInstaller(candidateUrl, candidatePath, onProgress, sha512, false, info.size)
       return candidatePath

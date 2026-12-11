@@ -125,14 +125,16 @@ function expectNoInstall() {
 }
 
 describe('installer SHA-512 verification', () => {
-  it('uses the default COS feed at startup and waits for the user before launching the verified installer', async () => {
+  it('uses the default GitHub stable feed at startup and waits for the user before launching the verified installer', async () => {
     desktop.listeners.get('updater:renderer-ready')!({ reply: desktop.send })
     const check = await invoke('check') as UpdateCheckResult
     expect(check.status).toBe('available')
     await waitForState({ channel: 'release', status: 'ready', version: '0.5.8' })
-    const defaultHost = 'superpoe2-1252820941.cos.ap-guangzhou.myqcloud.com'
-    expect(manifestRequests).toEqual([expect.stringContaining(`/${defaultHost}/latest`)])
-    expect(assetPaths).toEqual([`/${defaultHost}/${installerName}`])
+    const repo = '/github.com/yoyofx/superpoe/releases'
+    const manifestName = process.platform === 'darwin' ? 'latest-mac.yml'
+      : process.platform === 'linux' ? 'latest-linux.yml' : 'latest.yml'
+    expect(manifestRequests).toEqual([`${repo}/latest/download/${manifestName}`])
+    expect(assetPaths).toEqual([`${repo}/download/v0.5.8/${installerName}`])
     expect(readFileSync(stagedFile(), 'utf8')).toBe(installer)
     expectNoInstall()
 
@@ -182,7 +184,13 @@ describe('update channel sources', () => {
   const cosHost = 'updates.example.com'
   const releaseBase = `https://${cosHost}/updates/release`
 
-  it('checks and downloads stable builds directly from COS with integrity verification', async () => {
+  it('does not download a prerelease advertised to the stable channel', async () => {
+    manifest = manifest.replace('version: 0.5.8', 'version: 0.5.8-dev.1')
+    expect(await invoke('check', 'release')).toMatchObject({ status: 'error' })
+    expect(assetAttempts).toEqual([])
+  })
+
+  it('checks and downloads stable builds directly from a configured COS feed with integrity verification', async () => {
     vi.stubEnv('SUPERPOE_RELEASE_BASE_URL', releaseBase)
     const check = await invoke('check', 'release') as UpdateCheckResult
     expect(check.update?.downloadUrl).toBe(`${releaseBase}/${installerName}`)

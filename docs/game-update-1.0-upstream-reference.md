@@ -51,7 +51,7 @@
 | B. 官方游戏与交易服务 | GGG、腾讯、WeGame 的专有客户端或在线接口 | 依赖游戏更新实测，重新核对协议和字段 |
 | C. 第三方运行时服务 | poe.ninja、poe2scout、poecurrency.top 等实时数据源 | 核对 endpoint、schema、赛季选择和缓存 |
 | D. 随包内容和素材 | 图片、音频、攻略、翻译、地图规则和设计参考 | 逐项保留来源、hash 和授权证据 |
-| E. 自有基础设施 | SuperPoE 账号、COS 更新、统计、社区和邮件 | 确认版本切换期间可用，验证更新链 |
+| E. 自有基础设施 | SuperPoE 账号、GitHub 更新、COS 迁移、统计、社区和邮件 | 确认版本切换期间可用，验证更新链 |
 | F. 研究参考 | 曾用于方案研究或 UI 对照，当前未形成运行时依赖 | 保留出处，改动代码前重新评估授权 |
 | G. 构建和运行时工具链 | Electron、Node、LuaJIT、npm 库和构建工具 | 记录版本，生成第三方 notices |
 
@@ -323,8 +323,8 @@ node scripts/story-guide-snapshot.mjs --apply
 | --- | --- | --- | --- | --- |
 | `SRC-SUPERPOE-AUTH` | SuperPoE 账号 API | `http://api.superpoe2.vip` 为当前代码默认值，可由 `VITE_SUPERPOE_AUTH_URL` 覆盖 | `src/engine/authClient.ts`、`backend/superpoe-server/` | 使用生产 HTTPS 地址构建，完成注册、登录、刷新和退出实测 |
 | `SRC-SUPERPOE-WEB` | 官网 | `http://superpoe2.vip/` 出现在桌面外链处理代码 | `electron/main.ts` | 确认 HTTPS、允许列表和页面版本 |
-| `SRC-COS-UPDATER` | 正式版更新 | `https://superpoe2-1252820941.cos.ap-guangzhou.myqcloud.com` | `electron/updater.ts`、`scripts/publish_cos_release.py` | 上传 `latest.yml`、安装包和 hash，旧版升级实测 |
-| `SRC-GITHUB-UPDATER` | 开发版更新和构建 | GitHub Release `dev` | `.github/workflows/build-dev.yml`、`electron/updater.ts` | 确认开发通道仍指向 GitHub |
+| `SRC-COS-UPDATER` | 旧客户端迁移 | `https://superpoe2-1252820941.cos.ap-guangzhou.myqcloud.com` | `scripts/publish_cos_release.py` | 同步一次迁移版，验证旧客户端升级后改走 GitHub |
+| `SRC-GITHUB-UPDATER` | 正式版与开发版更新 | GitHub 最新正式 Release、固定 `dev` Release | `.github/workflows/release.yml`、`.github/workflows/build-dev.yml`、`electron/updater.ts` | 核对两条通道的平台清单、安装包和 SHA-512 |
 | `SRC-GITHUB-PROXY` | GitHub 和过滤器的镜像 | `https://gh-proxy.com`、`https://github.boki.moe` | `electron/updater.ts`、`src/engine/neverSinkCatalog.ts` | 校验镜像内容和 hash，镜像失败不影响正式源 |
 | `SRC-BAIDU` | 百度统计 | `https://hm.baidu.com/hm.js`、`hm.gif` | `src/engine/analytics.ts`、`electron/main.ts` | 检查关闭开关、域名过滤和隐私说明 |
 | `SRC-KOOK` | 社区 | [kook.vip/CU9Bfx](https://kook.vip/CU9Bfx) | `electron/communityView.ts` | 检查外链允许列表和可用性 |
@@ -442,7 +442,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | 7 | 更新其它在线服务和基础设施 | 目标赛季在线，阶段 2 到 6 的数据格式已经可用 | 实测官方 Trade2、WeGame 转码、poe.ninja、poecurrency.top、poe2scout、NeverSink、账号 API、统计和更新通道 | 在线、缓存、断网、限流、登录失效和当前赛季发现均有结果，schema、fixture 和基础设施配置已更新 |
 | 8 | 生成并校验全量资源 | 阶段 1 到 7 的来源都已冻结 | 运行依赖检查、`--dry-run`、`pipeline:all -- 1_0`、Lua 验证和 manifest 校验 | 所有生成物可重建，无缺失引用，manifest 无 dirty 来源，覆盖率通过 |
 | 9 | 全量验收 | 阶段 1 到 8 均已完成 | 运行类型检查、单测、Lua fixture、桌面冒烟、安装版冒烟、双区服和游戏内雷达实测 | 第 15 节发布门禁全部通过，已知缺口都有负责人或明确降级 |
-| 10 | 发布与观察 | 阶段 9 完成 | 生成 notices 和校验文件，打包，验证 GitHub/COS 通道、旧版升级和 hash，发布后观察崩溃、更新和接口错误 | 正式版可安装、可升级、可回退，发布记录包含来源矩阵、截图、fixture 和已知问题 |
+| 10 | 发布与观察 | 阶段 9 完成 | 生成 notices 和校验文件，打包，验证 GitHub 两条通道、旧 COS 版迁移和 hash，发布后观察崩溃、更新和接口错误 | 正式版可安装、可升级、可回退，发布记录包含来源矩阵、截图、fixture 和已知问题 |
 
 ### 14.2 日常单项维护入口
 
@@ -474,7 +474,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 - NeverSink 列表和下载在直连、CDN、代理和本地文件四条路径可用。
 - 所有新增第三方素材都有来源、获取时间、hash 和可发布授权记录。
 - 第三方 notices 覆盖 Electron、Chromium、npm、LuaJIT 和随包游戏素材。
-- 正式版 COS 更新能够从上一发布版本升级到 1.0 适配版。
+- 正式通道能从上一发布版本通过 GitHub 升级到 1.0 适配版。旧 COS 用户按迁移流程验证覆盖升级。
 
 ## 16. 已知缺口
 

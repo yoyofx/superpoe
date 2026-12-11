@@ -51,31 +51,24 @@ electron-builder 默认把安装包写到仓库内 `release/`。可用 `package.
   - 手动 `workflow_dispatch` 默认只上传 Artifact；勾选 `create_release` 才会创建/更新 Release
   - CI 构建**未代码签名**；Windows SmartScreen / macOS Gatekeeper 可能提示
 
-### 本地发布正式版到 COS
+### 正式更新与 COS 迁移
 
-正式通道从腾讯云 COS 读取更新清单和安装包。开发通道继续使用 GitHub `dev` Release。本地上传脚本先按 SHA-512 核对安装包，再上传安装包并更新对应平台的清单。
+正式通道默认直连 GitHub Releases。它通过 `/releases/latest/download/latest.yml`（macOS 为 `latest-mac.yml`）读取最新正式版，再根据清单版本从 `v<版本号>` 的 Release 下载对应安装包。下载安装时仍校验清单中的 SHA-512。正式 Release 需要附上同一轮打包的安装包和平台清单。 [发布页](https://github.com/yoyofx/superpoe/releases)
 
-在本地终端配置以下环境变量。下载地址可使用自定义 HTTPS 域名，URL 路径需要和 COS 对象前缀对应。
+已安装的 COS 版本仍会检查它原来的 COS 地址。迁移包需要包含新的更新器，版本高于已发布的 COS 版本（当前为 `0.6.2`），并沿用应用 ID 和用户数据目录。
 
-| 变量 | 用途 |
-| --- | --- |
-| `COS_RELEASE_BASE_URL` | 公开下载地址，例如 `https://updates.example.com/updates/release`，对应 COS 的 `updates/release/` 前缀 |
-| `COS_RELEASE_BUCKET` | 包含 AppID 的桶名，例如 `superpoe-updates-1250000000` |
-| `COS_RELEASE_REGION` | 桶的地域，例如 `ap-guangzhou` |
-| `COS_SECRET_ID` | 能读取更新清单并上传该前缀对象的腾讯云凭据 ID |
-| `COS_SECRET_KEY` | 与 ID 对应的密钥 |
+1. 在 GitHub 发布迁移版本，确认正式 Release 附件和平台清单都可下载。
+2. 需要应用内迁移时，将 GitHub 上同一批安装包和清单同步到原 COS 地址一次。COS 脚本先按 SHA-512 校验并上传安装包，最后切换清单。已安装用户在应用内更新并重启后，后续正式更新走 GitHub。继续保留 COS 上的迁移包，可覆盖稍晚启动旧版本的用户。
+3. 用户也可以从 GitHub 下载迁移版并覆盖安装，沿用现有构筑和设置。这条路径的安装包流量由 GitHub 承担。
 
-Windows 示例。先安装发布脚本依赖，再用当前 `package.json` 版本打包并上传。
+复用现有 COS 发布脚本时，在终端环境设置 `COS_RELEASE_BASE_URL`（旧客户端使用的地址）、`COS_RELEASE_BUCKET`、`COS_RELEASE_REGION`、`COS_SECRET_ID` 和 `COS_SECRET_KEY`。把从 GitHub 下载的同版本安装包及清单放在同一个目录，直接上传这些产物。
 
 ```powershell
 python -m pip install cos-python-sdk-v5==1.9.46 PyYAML==6.0.3
-npm.cmd run dist:electron -- --publish never --win --x64 "-c.publish.provider=generic" "-c.publish.url=$env:COS_RELEASE_BASE_URL" "-c.extraMetadata.superpoe.releaseBaseUrl=$env:COS_RELEASE_BASE_URL"
-if ($LASTEXITCODE -ne 0) { throw "正式版打包失败" }
-$releaseVersion = node -p "require('./package.json').version"
-python scripts/publish_cos_release.py release $releaseVersion
+python scripts/publish_cos_release.py $releaseDir $releaseVersion
 ```
 
-打包参数将 COS 地址写入安装包。上传脚本根据产物目录中的 `latest.yml` 和 `latest-mac.yml` 发布各平台，可分别在 Windows 和 macOS 打包上传。每次上传请选择对应版本的产物目录。已安装的旧版本可以先手动安装带 COS 地址的正式版，后续更新就会走 COS。
+`$releaseDir` 为已下载的发布产物目录，`$releaseVersion` 为不带 `v` 的正式版本号。迁移安装包使用默认 GitHub 更新源，保留原 COS 配置仅用于上传。
 
 首次安装依赖时，Electron 会下载与当前平台对应的 Chromium runtime。若下载被网络策略阻断，需要配置可访问 Electron 发布包的网络或镜像后重新执行 `npm install`。
 

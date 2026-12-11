@@ -21,7 +21,7 @@ PoE2 `1.0` 更新的上游项目、外部服务、资源许可证和维护顺序
 - 剧情竞速：剧情路线、计时分段、历史成绩、区域记录点、地图雷达和日志区域自动跟随已接入；剧情内容和地图雷达规则可以独立维护。
 - 构筑更新：WeGame 与 poe.ninja 来源构筑支持手动更新、导入时自动更新和每 5 分钟后台检查；失败会保留当前内容并进入重试。
 - 交易：官方集市、统一装备仓库、搜索收藏、Live 购买目标、机会中心、实时过滤器和通货行情已接入交易中心。集市浏览器已提供当前区服状态清理、独立日志和加载诊断。
-- 发布与更新：`dev` 通道由 GitHub Actions 构建并滚动更新固定 Pre-release；`release` 正式通道从腾讯云 COS 读取清单和安装包。下载安装包会校验 SHA-512。
+- 发布与更新：`dev` 通道由 GitHub Actions 构建并滚动更新固定 Pre-release；`release` 正式通道默认从 GitHub 正式 Release 读取清单和安装包。旧 COS 客户端可通过过渡版本迁移。下载安装包会校验 SHA-512。
 - 后端：`server/`、Vite `/api` proxy、`dev:server`、`test:server` 仍保留为旧对照/开发路径，不是桌面产品计算的默认依赖。
 - 内置 Agent：活动构筑问答、装备分析和反馈入口已接入；PoE2 诊断规则、跨工具任务和更完整的对话验收继续推进。
 - [`docs/pob-wasm-frontend-migration-plan.md`](./pob-wasm-frontend-migration-plan.md) 已转为历史迁移记录；当前运行时契约见 [`docs/pob-lua-runtime.md`](./pob-lua-runtime.md)。

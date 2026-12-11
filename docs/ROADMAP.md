@@ -34,8 +34,8 @@ SuperPoE2 的目标不是只展示天赋树，而是形成一套可以长期维�
 | 功能 | 状态 | 当前能力 |
 | --- | --- | --- |
 | Electron 桌面壳 | 已完成 | 支持开发运行和安装包构建；renderer 保持 React、PixiJS、Web Worker 与 WASM 架构 |
-| 双通道构建与发布 | 可用，待完善 | `dev` 推送由 GitHub Actions 构建并滚动更新固定 Pre-release `releases/tag/dev`；正式版由本地发布脚本校验 SHA-512 后上传腾讯云 COS。Windows 与 macOS 安装包仍未代码签名 |
-| 应用自动更新 | 可用，待完善 | `dev` 通道读取 GitHub `latest.yml`，`release` 通道读取 COS `latest.yml`；支持可配置检查间隔、下载进度、立即重启和安装包 SHA-512 校验 |
+| 双通道构建与发布 | 可用，待完善 | `dev` 推送由 GitHub Actions 构建并滚动更新固定 Pre-release `releases/tag/dev`；正式版由 GitHub Releases 分发，原 COS 地址用于旧客户端迁移。Windows 与 macOS 安装包仍未代码签名 |
+| 应用自动更新 | 可用，待完善 | `dev` 通道读取固定 GitHub 开发版清单，`release` 通道默认直连最新正式版清单；支持可配置检查间隔、下载进度、立即重启和安装包 SHA-512 校验 |
 | 构筑中心 | 已完成 | 启动后默认进入构筑中心，支持搜索、最近打开、列表、打开和删除 |
 | 新建构筑向导 | 已完成 | 支持职业、可选升华、名称和天赋树版本三步创建 |
 | 统一导入窗口 | 已完成 | 支持 PoB Code、WeGame 分享链接和 poe.ninja 构筑。SuperPoE 原生构筑文件使用独立「打开」流程 |
@@ -188,21 +188,21 @@ Electron 文件能力 ─────────── 游戏内 BD 规划器�
 
 ### M1：双通道构建、发布与自动更新（P0）
 
-目标：建立可重复、可追踪的发布流程。开发版由 GitHub Actions 自动构建，正式版从腾讯云 COS 发布，并让两类安装包都能被应用内更新器安全识别和校验。
+目标：建立可重复、可追踪的发布流程。开发版由 GitHub Actions 自动构建，正式版从 GitHub Releases 发布，并让两类安装包都能被应用内更新器安全识别和校验。
 
 - [x] `dev` 分支推送由 GitHub Actions 构建并滚动更新固定 Pre-release Tag `dev`，包内版本使用 `x.y.z-dev.<run>.<sha>`。
 - [x] 固定 Node.js 22，使用 `npm ci`，工作流运行非长时测试、Lua runtime 校验和 Electron 打包。
 - [x] 构建 Windows x64 NSIS 与 macOS Apple Silicon DMG/ZIP，并保留 Actions Artifact。
 - [x] 复用仓库已提交的 `public/` 运行资源，CI 不拉上游、不运行资源管线。
 - [x] 开发通道上传安装包、平台清单和校验文件到固定 GitHub Pre-release。
-- [x] 正式通道由 `scripts/publish_cos_release.py` 校验安装包 SHA-512 后上传腾讯云 COS，并更新 `latest.yml` / `latest-mac.yml`。
-- [x] 应用内更新器根据通道选择远端：`dev` 读取 GitHub Pre-release，`release` 读取 COS。安装包文件名统一为 `SuperPoE2-Setup-V{version}.{ext}`。
+- [x] 正式通道通过 GitHub Release 分发安装包与 `latest.yml` / `latest-mac.yml`，原 COS 发布脚本可用于同步一次迁移版。
+- [x] 应用内更新器根据通道选择远端：`dev` 读取 GitHub Pre-release，`release` 默认读取 GitHub 最新正式版。安装包文件名统一为 `SuperPoE2-Setup-V{version}.{ext}`。
 - [x] 更新下载会校验清单中的 SHA-512，支持进度、下载失败、已是最新版本和“立即重启”状态。
-- [x] GitHub 访问失败时按内置与用户自定义代理域名回退；COS 正式通道不依赖 GitHub 代理。
+- [x] 开发通道使用内置与用户自定义 GitHub 代理，正式通道默认直连 GitHub。
 - [x] 首页展示当前版本、手动检查更新和成功后“立即重启”入口。
 - [ ] Windows Authenticode、macOS 签名/公证和自动更新签名校验仍待完善。
 
-**完成标准（当前）**：`dev` 推送可以自动形成可安装的 GitHub Pre-release；正式安装包可以由本地发布脚本安全上传到 COS；旧版本客户端可以按正式或开发通道检查、校验、下载并安装更新。未签名平台必须显示明确安全提示。
+**完成标准（当前）**：`dev` 推送可以自动形成可安装的 GitHub Pre-release；正式安装包和平台清单可以从 GitHub Release 下载；旧版本客户端可以按正式或开发通道检查、校验、下载并安装更新。未签名平台必须显示明确安全提示。
 
 ### M2：布局、工作流与构筑管理可靠化（P0）
 
@@ -360,7 +360,7 @@ Electron 文件能力 ─────────── 游戏内 BD 规划器�
 
 - 固定产品名称、应用数据目录、图标、安装器和版本信息。
 - [x] 设置页已接入语言、界面缩放、更新通道、检查间隔和自定义 GitHub 代理域名。
-- [x] 应用内自动更新支持 `release` COS / `dev` GitHub 双通道、`latest.yml` 轮询、SHA-512 校验、下载进度和立即重启。
+- [x] 应用内自动更新支持 `release` 与 `dev` 两个 GitHub Release 更新通道、`latest.yml` 轮询、SHA-512 校验、下载进度和立即重启。
 - [x] 增加 app/market 分频道日志、脱敏诊断包导出和日志目录入口。
 - 增加启动恢复、worker 崩溃恢复和资源损坏提示。
 - 建立 Windows 安装、覆盖升级、卸载保留数据和干净机器回归测试，并补充 macOS DMG/ZIP 回归。
@@ -406,7 +406,7 @@ Electron 文件能力 ─────────── 游戏内 BD 规划器�
 ## 8. 每个里程碑的共同验收要求
 
 - `npm run build` 通过。
-- `dev` 发布由 GitHub Actions 生成；正式版必须通过 COS 发布脚本上传经过 SHA-512 校验的安装包和平台清单。
+- `dev` 发布由 GitHub Actions 生成；正式版通过 GitHub Release 分发与平台清单 SHA-512 相符的安装包。
 - 非 Lua 长时测试全部通过；计算相关测试单独运行并设置明确超时。
 - Electron 开发模式与打包后的桌面应用均无新增 console error。
 - 关键流程至少覆盖一次实际界面回归，不只验证函数测试。
