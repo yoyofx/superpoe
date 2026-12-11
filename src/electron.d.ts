@@ -1,4 +1,4 @@
-import type { UpdateState } from './types/appUpdater'
+import type { DownloadTestState, UpdateChannel, UpdateState } from './types/appUpdater'
 
 export {}
 
@@ -289,6 +289,10 @@ declare global {
     pob2Updater?: {
       check(channel?: 'release' | 'dev'): Promise<UpdateCheckResult>
       install(): Promise<void>
+      testDownload(channel: UpdateChannel): Promise<void>
+      cancelDownloadTest(): Promise<void>
+      getDownloadTest(): Promise<DownloadTestState | undefined>
+      onDownloadTest(callback: (state: DownloadTestState) => void): () => void
       restartsAfterInstall: boolean
       ready(): void
       setConfig(config: { channel?: string; intervalMinutes?: number }): void

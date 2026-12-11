@@ -1,11 +1,11 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { appendFileSync, createReadStream, createWriteStream, mkdirSync, existsSync, unlinkSync, readFileSync } from 'node:fs'
+import { appendFileSync, createReadStream, createWriteStream, mkdirSync, mkdtempSync, rmSync, unlinkSync, readFileSync } from 'node:fs'
 import { get as httpsGet } from 'node:https'
 import { get as httpGet, type IncomingMessage } from 'node:http'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import type { UpdateChannel, UpdateState } from '../src/types/appUpdater.js'
+import type { DownloadTestState, UpdateChannel, UpdateState } from '../src/types/appUpdater.js'
 import { pipeline } from 'node:stream/promises'
 import { parseLatestYml, pickInstallerFileName, shouldOfferUpdate, getLatestYmlFileName } from './updateVersion.js'
 
@@ -51,7 +51,12 @@ export interface UpdateInfo {
   releaseDate: string
 }
 
-type CheckedUpdate = { info: UpdateInfo; sha512: string; releaseBase?: string }
+type CheckedUpdate = {
+  info: UpdateInfo
+  sha512: string
+  releaseBase?: string
+  githubApiInstaller?: string
+}
 
 export type UpdateCheckStatus = 'available' | 'up-to-date' | 'error'
 
@@ -68,6 +73,11 @@ export interface UpdateCheckResult {
 const DEFAULT_REPO_OWNER = 'yoyofx'
 const DEFAULT_REPO_NAME = 'superpoe'
 const GITHUB_BASE = 'https://github.com'
+const GITHUB_API_BASE = 'https://api.github.com'
+const GITHUB_METADATA_TIMEOUT_MS = 10_000
+const GITHUB_API_HEADERS = { 'User-Agent': 'SuperPoE2', Accept: 'application/vnd.github+json' }
+const GITHUB_ASSET_HEADERS = { ...GITHUB_API_HEADERS, Accept: 'application/octet-stream' }
+const STABLE_VERSION = /^\d+\.\d+\.\d+$/
 const DOWNLOAD_IDLE_TIMEOUT_MS = 15_000
 const CHECKSUM_MISMATCH = 'Installer SHA-512 checksum mismatch'
 
@@ -173,9 +183,44 @@ function getGithubAssetUrl(fileName: string, tag?: string): string {
   return `${GITHUB_BASE}/${owner}/${name}/releases/${release}/${encodeURIComponent(fileName)}`
 }
 
+type GithubRelease = {
+  tag_name: string
+  draft: boolean
+  prerelease: boolean
+  assets: { id: number; name: string }[]
+}
+
+function getGithubApiReleasesUrl(): string {
+  const { owner, name } = resolveGithubRepo()
+  return `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/releases`
+}
+
+async function fetchGithubRelease(tag?: string, signal?: AbortSignal): Promise<GithubRelease> {
+  const releasePath = tag ? `tags/${encodeURIComponent(tag)}` : 'latest'
+  const url = `${getGithubApiReleasesUrl()}/${releasePath}`
+  const release = JSON.parse(await httpsFetch(url, GITHUB_METADATA_TIMEOUT_MS, GITHUB_API_HEADERS, signal)) as GithubRelease
+  if (
+    typeof release?.tag_name !== 'string'
+    || !release.tag_name.startsWith('v')
+    || !STABLE_VERSION.test(release.tag_name.slice(1))
+    || (tag !== undefined && release.tag_name !== tag)
+    || release.draft !== false
+    || release.prerelease !== false
+    || !Array.isArray(release.assets)
+  ) {
+    throw new Error('Invalid GitHub API release metadata')
+  }
+  return release
+}
+
+function getGithubApiAssetUrl(release: GithubRelease, fileName: string): string | undefined {
+  const asset = release.assets.find((entry) => entry?.name === fileName && Number.isSafeInteger(entry.id) && entry.id > 0)
+  return asset && `${getGithubApiReleasesUrl()}/assets/${asset.id}`
+}
+
 /** Fetch through the configured proxy domains. Direct GitHub access is not
  * attempted because it is unavailable in the target network environment. */
-async function fetchWithProxyFallback(originalUrl: string): Promise<string> {
+async function fetchWithProxyFallback(originalUrl: string, timeoutMs?: number, signal?: AbortSignal): Promise<string> {
   updateLog('manifest-fetch-start', { url: describeUrl(originalUrl), direct: false })
   const proxies = getAllProxyDomains()
   let lastError: Error | undefined
@@ -183,10 +228,11 @@ async function fetchWithProxyFallback(originalUrl: string): Promise<string> {
     try {
       const proxyUrl = toProxiedUrl(proxy, originalUrl)
       updateLog('manifest-fetch-attempt', { route: proxy, url: describeUrl(proxyUrl) })
-      const result = await httpsFetch(proxyUrl)
+      const result = await httpsFetch(proxyUrl, timeoutMs, undefined, signal)
       updateLog('manifest-fetch-success', { route: proxy, bytes: Buffer.byteLength(result, 'utf8') })
       return result
     } catch (err) {
+      signal?.throwIfAborted()
       lastError = err instanceof Error ? err : new Error(String(err))
       updateLog('manifest-fetch-failed', { route: proxy, error: lastError.message })
     }
@@ -201,17 +247,19 @@ async function downloadInstaller(
   expectedSha512: string,
   direct: boolean,
   expectedSize?: number,
+  headers?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<void> {
   const routes = direct
-    ? [{ name: 'direct', url: originalUrl }]
+    ? [{ name: headers ? 'github-api' : 'direct', url: originalUrl }]
     : getAllProxyDomains().map((name) => ({ name, url: toProxiedUrl(name, originalUrl) }))
   updateLog('download-start', { url: describeUrl(originalUrl), expectedSize, direct })
   let lastError: Error | undefined
   for (const { name, url } of routes) {
     try {
       updateLog('download-attempt', { route: name, url: describeUrl(url), expectedSize })
-      await httpsDownload(url, destPath, onProgress, expectedSize)
-      await verifyInstaller(destPath, expectedSha512)
+      await httpsDownload(url, destPath, onProgress, expectedSize, headers, signal)
+      await verifyInstaller(destPath, expectedSha512, signal)
       updateLog('download-verified', { route: name })
       updateLog('download-success', { route: name, bytes: expectedSize })
       return
@@ -225,18 +273,21 @@ async function downloadInstaller(
           throw lastError
         }
       }
+      signal?.throwIfAborted()
     }
   }
   throw lastError ?? new Error(`Failed to download ${originalUrl} (no proxies configured)`)
 }
 
-async function verifyInstaller(filePath: string, expectedSha512: string): Promise<void> {
+async function verifyInstaller(filePath: string, expectedSha512: string, signal?: AbortSignal): Promise<void> {
   const hash = createHash('sha512')
-  for await (const chunk of createReadStream(filePath)) hash.update(chunk)
+  for await (const chunk of createReadStream(filePath, { signal })) hash.update(chunk)
   if (hash.digest('base64') !== expectedSha512) throw new Error(CHECKSUM_MISMATCH)
 }
 
-function httpsFetch(url: string): Promise<string> {
+function httpsFetch(url: string, timeoutMs?: number, headers?: Record<string, string>, signal?: AbortSignal): Promise<string> {
+  const timeout = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs)
+  const requestSignal = signal && timeout ? AbortSignal.any([signal, timeout]) : signal ?? timeout
   return new Promise<string>((resolve, reject) => {
     const doRequest = (requestUrl: string, redirectCount: number) => {
       if (redirectCount > 5) {
@@ -244,9 +295,14 @@ function httpsFetch(url: string): Promise<string> {
         return
       }
       const getter = requestUrl.startsWith('https://') ? httpsGet : httpGet
-      getter(requestUrl, (res: IncomingMessage) => {
+      getter(requestUrl, { signal: requestSignal, headers: redirectCount === 0 ? headers : undefined }, (res: IncomingMessage) => {
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           const nextUrl = new URL(res.headers.location, requestUrl).toString()
+          res.resume()
+          if (headers && !nextUrl.startsWith('https://')) {
+            reject(new Error('GitHub API redirected to a non-HTTPS URL'))
+            return
+          }
           updateLog('manifest-redirect', { from: describeUrl(requestUrl), to: describeUrl(nextUrl), status: res.statusCode })
           doRequest(nextUrl, redirectCount + 1)
           return
@@ -268,7 +324,14 @@ function httpsFetch(url: string): Promise<string> {
   })
 }
 
-function httpsDownload(url: string, destPath: string, onProgress: (percent: number) => void, expectedSize?: number): Promise<void> {
+function httpsDownload(
+  url: string,
+  destPath: string,
+  onProgress: (percent: number) => void,
+  expectedSize?: number,
+  headers?: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const doRequest = (requestUrl: string, redirectCount: number) => {
       if (redirectCount > 5) {
@@ -290,14 +353,18 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
         }, DOWNLOAD_IDLE_TIMEOUT_MS)
       }
       let responseReceived = false
-      requestRef = getter(requestUrl, (res: IncomingMessage) => {
+      requestRef = getter(requestUrl, { signal, headers: redirectCount === 0 ? headers : undefined }, (res: IncomingMessage) => {
         responseReceived = true
         armIdleTimer()
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           clearIdleTimer()
           const nextUrl = new URL(res.headers.location, requestUrl).toString()
-          updateLog('download-redirect', { from: describeUrl(requestUrl), to: describeUrl(nextUrl), status: res.statusCode })
           res.resume()
+          if (headers && !nextUrl.startsWith('https://')) {
+            reject(new Error('GitHub API redirected to a non-HTTPS URL'))
+            return
+          }
+          updateLog('download-redirect', { from: describeUrl(requestUrl), to: describeUrl(nextUrl), status: res.statusCode })
           doRequest(nextUrl, redirectCount + 1)
           return
         }
@@ -317,7 +384,7 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
           downloaded += chunk.length
           if (totalSize > 0) onProgress(Math.round((downloaded / totalSize) * 100))
         })
-        void pipeline(res, file).then(() => {
+        void pipeline(res, file, { signal }).then(() => {
           clearIdleTimer()
           updateLog('download-stream-finished', { url: describeUrl(requestUrl), downloaded, totalSize })
           resolve()
@@ -342,13 +409,17 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
 
 type StagedUpdate = { update: CheckedUpdate; filePath: string }
 
-function sendUpdateState(state: UpdateState): void {
+function sendUpdateState(...[event, state]: ['updater:state', UpdateState] | ['updater:download-test-state', DownloadTestState]): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.webContents.isDestroyed()) win.webContents.send('updater:state', state)
+    if (!win.webContents.isDestroyed()) win.webContents.send(event, state)
   }
 }
 
-async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheckResult & { checked?: CheckedUpdate }> {
+async function checkForUpdate(
+  updateChannel: UpdateChannel,
+  mode: 'update' | 'download-test' = 'update',
+  signal?: AbortSignal,
+): Promise<UpdateCheckResult & { checked?: CheckedUpdate }> {
   const currentVersion = app.getVersion()
   try {
     const releaseBase = updateChannel === 'release' ? getReleaseBaseUrl() : undefined
@@ -358,9 +429,25 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
       ? `${releaseBase}/${manifestName}`
       : getGithubAssetUrl(manifestName, isStable ? undefined : 'dev')
     updateLog('check-start', { channel: updateChannel, currentVersion, url: describeUrl(url) })
-    const raw = await (isStable ? httpsFetch(url) : fetchWithProxyFallback(url))
+    const timeoutMs = mode === 'download-test' ? DOWNLOAD_IDLE_TIMEOUT_MS : undefined
+    let githubRelease: GithubRelease | undefined
+    let raw: string
+    if (isStable && !releaseBase) {
+      try {
+        raw = await httpsFetch(url, GITHUB_METADATA_TIMEOUT_MS, undefined, signal)
+      } catch (error) {
+        signal?.throwIfAborted()
+        updateLog('github-api-fallback', { step: 'check', error: String(error) })
+        githubRelease = await fetchGithubRelease(undefined, signal)
+        const manifestUrl = getGithubApiAssetUrl(githubRelease, manifestName)
+        if (!manifestUrl) throw new Error(`GitHub API release is missing ${manifestName}`)
+        raw = await httpsFetch(manifestUrl, GITHUB_METADATA_TIMEOUT_MS, GITHUB_ASSET_HEADERS, signal)
+      }
+    } else {
+      raw = await (isStable ? httpsFetch(url, timeoutMs, undefined, signal) : fetchWithProxyFallback(url, timeoutMs, signal))
+    }
     const yml = parseLatestYml(raw)
-    if (!yml || (isStable && !/^\d+\.\d+\.\d+$/.test(yml.version))) {
+    if (!yml || (isStable && !STABLE_VERSION.test(yml.version))) {
       return {
         status: 'error',
         channel: updateChannel,
@@ -368,10 +455,11 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
         error: 'Failed to parse latest.yml',
       }
     }
+    if (githubRelease && githubRelease.tag_name !== `v${yml.version}`) {
+      throw new Error('GitHub API release tag does not match the update manifest version')
+    }
     // release: only newer semver; dev: any different rolling build is an update
-    const shouldUpdate = shouldOfferUpdate(updateChannel, yml.version, currentVersion)
-
-    if (!shouldUpdate) {
+    if (mode === 'update' && !shouldOfferUpdate(updateChannel, yml.version, currentVersion)) {
       return {
         status: 'up-to-date',
         channel: updateChannel,
@@ -401,8 +489,10 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
       releaseDate: yml.releaseDate || '',
     }
     updateLog('check-available', { channel: updateChannel, currentVersion, version: yml.version, fileName, size: file?.size, url: describeUrl(downloadUrl) })
-    return { status: 'available', channel: updateChannel, currentVersion, update, checked: { info: update, sha512, releaseBase } }
+    const githubApiInstaller = githubRelease && getGithubApiAssetUrl(githubRelease, fileName)
+    return { status: 'available', channel: updateChannel, currentVersion, update, checked: { info: update, sha512, releaseBase, githubApiInstaller } }
   } catch (err) {
+    signal?.throwIfAborted()
     return {
       status: 'error',
       channel: updateChannel,
@@ -412,20 +502,62 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
   }
 }
 
-async function stageInstaller({ info, sha512, releaseBase }: CheckedUpdate, onProgress: (percent: number) => void): Promise<string> {
-  const tempDir = path.join(app.getPath('temp'), `superpoe-update-${info.channel}`)
+async function downloadGithubInstaller(
+  { info, sha512, githubApiInstaller }: CheckedUpdate,
+  candidatePath: string,
+  onProgress: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const downloadDirect = () => downloadInstaller(info.downloadUrl, candidatePath, onProgress, sha512, true, info.size, undefined, signal)
+  const downloadApi = (url: string) => downloadInstaller(url, candidatePath, onProgress, sha512, true, info.size, GITHUB_ASSET_HEADERS, signal)
+  try {
+    await (githubApiInstaller ? downloadApi(githubApiInstaller) : downloadDirect())
+  } catch (firstError) {
+    signal?.throwIfAborted()
+    updateLog('github-download-fallback', { route: githubApiInstaller ? 'direct' : 'github-api', error: String(firstError) })
+    onProgress(0)
+    try {
+      if (githubApiInstaller) {
+        await downloadDirect()
+      } else {
+        // Pin the installer lookup to the version whose checksum we just read.
+        const release = await fetchGithubRelease(`v${info.version}`, signal)
+        const url = getGithubApiAssetUrl(release, info.fileName)
+        if (!url) throw new Error(`GitHub API release is missing ${info.fileName}`)
+        await downloadApi(url)
+      }
+    } catch (fallbackError) {
+      signal?.throwIfAborted()
+      updateLog('github-download-fallback-failed', { error: String(fallbackError) })
+      if (firstError instanceof Error && firstError.message === CHECKSUM_MISMATCH) throw firstError
+      throw fallbackError
+    }
+  }
+}
+
+async function stageInstaller(
+  update: CheckedUpdate,
+  onProgress: (percent: number) => void,
+  tempDir = path.join(app.getPath('temp'), `superpoe-update-${update.info.channel}`),
+  signal?: AbortSignal,
+): Promise<string> {
+  const { info, sha512, releaseBase } = update
   mkdirSync(tempDir, { recursive: true })
   if (info.channel === 'release') {
     const candidatePath = path.join(tempDir, info.fileName)
     onProgress(0)
+    if (!releaseBase) {
+      await downloadGithubInstaller(update, candidatePath, onProgress, signal)
+      return candidatePath
+    }
     try {
-      await downloadInstaller(info.downloadUrl, candidatePath, onProgress, sha512, true, info.size)
+      await downloadInstaller(info.downloadUrl, candidatePath, onProgress, sha512, true, info.size, undefined, signal)
     } catch (error) {
-      if (!releaseBase || !(error instanceof Error) || !('statusCode' in error) || error.statusCode !== 404) throw error
+      if (!(error instanceof Error) || !('statusCode' in error) || error.statusCode !== 404) throw error
       // Earlier COS releases were uploaded under their version and checksum.
       const urlHash = Buffer.from(sha512, 'base64').toString('base64url')
       const versionedUrl = `${releaseBase}/v${encodeURIComponent(info.version)}/${urlHash}/${encodeURIComponent(info.fileName)}`
-      await downloadInstaller(versionedUrl, candidatePath, onProgress, sha512, true, info.size)
+      await downloadInstaller(versionedUrl, candidatePath, onProgress, sha512, true, info.size, undefined, signal)
     }
     return candidatePath
   }
@@ -455,9 +587,10 @@ async function stageInstaller({ info, sha512, releaseBase }: CheckedUpdate, onPr
       ? info.downloadUrl
       : getGithubAssetUrl(fileName, 'dev')
     try {
-      await downloadInstaller(candidateUrl, candidatePath, onProgress, sha512, false, info.size)
+      await downloadInstaller(candidateUrl, candidatePath, onProgress, sha512, false, info.size, undefined, signal)
       return candidatePath
     } catch (error) {
+      signal?.throwIfAborted()
       if (lastError?.message !== CHECKSUM_MISMATCH) {
         lastError = error instanceof Error ? error : new Error(String(error))
       }
@@ -481,7 +614,68 @@ async function launchInstaller(filePath: string): Promise<void> {
   if (process.platform === 'win32' || process.platform === 'darwin') setTimeout(() => app.quit(), 1000)
 }
 
+function setupDownloadTest(): void {
+  let state: DownloadTestState | undefined
+  let active: AbortController | undefined
+  const publish = (next: DownloadTestState) => {
+    state = next
+    sendUpdateState('updater:download-test-state', next)
+  }
+
+  ipcMain.handle('updater:get-download-test', () => state)
+  ipcMain.handle('updater:cancel-download-test', () => {
+    if (!active || active.signal.aborted || !state) return
+    active.abort()
+    publish({ channel: state.channel, status: 'cancelling' })
+  })
+  ipcMain.handle('updater:test-download', async (_event, channel: unknown) => {
+    if (channel !== 'release' && channel !== 'dev') throw new Error('Invalid update channel')
+    if (active) return
+
+    active = new AbortController()
+    const { signal } = active
+    let step: 'check' | 'download' = 'check'
+    try {
+      publish({ channel, status: 'checking' })
+      const { checked, error } = await checkForUpdate(channel, 'download-test', signal)
+      signal.throwIfAborted()
+      if (!checked) throw new Error(error ?? 'Installer unavailable')
+
+      step = 'download'
+      const { channel: testChannel, version, fileName, size } = checked.info
+      const file = { channel: testChannel, version, fileName, size }
+      const start = Date.now()
+      publish({ ...file, status: 'downloading', percent: 0 })
+      const tempDir = mkdtempSync(path.resolve(app.getPath('temp'), 'superpoe-download-test-'))
+      try {
+        let lastPercent = 0
+        await stageInstaller(checked, (percent) => {
+          const nextPercent = Math.min(100, percent)
+          if (signal.aborted || lastPercent === nextPercent) return
+          lastPercent = nextPercent
+          publish({ ...file, status: 'downloading', percent: nextPercent })
+        }, tempDir, signal)
+      } finally {
+        rmSync(tempDir, { recursive: true, force: true })
+      }
+      signal.throwIfAborted()
+      publish({ ...file, status: 'passed', elapsedMs: Date.now() - start })
+    } catch (error) {
+      if (signal.aborted && error === signal.reason) {
+        publish({ channel, status: 'cancelled' })
+      } else {
+        const message = error instanceof Error ? error.message : String(error)
+        publish({ channel, status: 'failed', step, message })
+      }
+    } finally {
+      active = undefined
+    }
+  })
+}
+
 export function setupAutoUpdater(getChannel: () => UpdateChannel, getIntervalMinutes: () => number): void {
+  if (!app.isPackaged) setupDownloadTest()
+
   const states = new Map<UpdateChannel, UpdateState>()
   const staged = new Map<UpdateChannel, StagedUpdate>()
   const checks = new Map<UpdateChannel, Promise<UpdateCheckResult>>()
@@ -491,7 +685,7 @@ export function setupAutoUpdater(getChannel: () => UpdateChannel, getIntervalMin
 
   const publish = (state: UpdateState) => {
     states.set(state.channel, state)
-    sendUpdateState(state)
+    sendUpdateState('updater:state', state)
   }
 
   const download = async (update: CheckedUpdate) => {

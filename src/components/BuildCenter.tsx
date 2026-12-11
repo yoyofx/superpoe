@@ -76,9 +76,23 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
     <aside className="build-center-nav" aria-label={l('Build center navigation', '构筑中心导航', '構築中心導覽', '빌드 센터 탐색')}>
-      {showBrand && <div className="build-center-nav-brand">
+      {showBrand && <div className={`build-center-nav-brand${active === 'center' ? ' build-center-nav-brand-home' : ''}`}>
         <img src="/assets/ui/superpoe2-logo.png" alt="" />
-        <span><strong>{SUPERPOE_NAME}</strong><small>{SUPERPOE_VERSION_LABEL}</small></span>
+        <div className="build-center-nav-brand-info">
+          <strong>{SUPERPOE_NAME}</strong>
+          <div className="build-center-nav-brand-meta">
+            <small title={SUPERPOE_VERSION_LABEL}>{SUPERPOE_VERSION_LABEL}</small>
+            {active === 'center' && <a
+              className="build-center-nav-website"
+              href="https://superpoe2.vip"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={l('Open official website', '打开官网', '開啟官網', '공식 웹사이트 열기')}
+            >
+              superpoe2.vip <span aria-hidden="true">↗</span>
+            </a>}
+          </div>
+        </div>
       </div>}
       <nav className="build-center-nav-list">
         <button className={active === 'center' ? 'active' : ''} aria-current={active === 'center' ? 'page' : undefined} onClick={onCenter}>
