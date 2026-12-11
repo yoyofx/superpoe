@@ -2,6 +2,28 @@
 
 1.0 接入以当前 SuperPoE2 地图雷达为基线。发布当天先用现有程序验证已有签名、偏移、对象结构和解析逻辑，实测通过的部分直接复用。出现问题时，从最后一个有效对象开始，只探测失效字段或补充缺失数据。 [现有读取器](../electron/gameRadarMemory.ts)
 
+## 2026-12-12 GameHelper2 复检结果
+
+本次对照的 GameHelper2 提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`，1.0 偏移基线为其父提交 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b`。两次提交之间的雷达读取变化集中在 `Animated` 组件。
+
+房间模型扫描现在从 `Animated + 0x438` 直接读取 `ModelFileRecord`。旧版读取链为 `Animated + 0x358 -> ModelInfo + 0x18 -> ModelFileRecord`。 [GameHelper2 Animated.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/Objects/Components/Animated.cs)
+
+## 2026-12-12 PoE2 1.0 实机复测
+
+样本 `PathOfExile.exe` 大小为 85,869,400 字节，本机最后写入时间为 `2026-12-12 00:20:21`，SHA-256 为 `FD0F0DAACFA58992E8212C4B00AFD9E0418D009DF4F058934B3DF6D84BEA4842`。`Game States` 特征码可以定位游戏状态，旧版读取器随后在定位 Tab 大地图节点时返回空帧。
+
+| 基址 | 字段 | 本次实测偏移 |
+| --- | --- | --- |
+| `InGameState` | 地图界面根节点 | `+0x308` |
+| `AreaInstance` | 区域 ID 数据行 | `+0xA8` |
+| `AreaInstance` | 当前玩家指针 | `+0x610` |
+| `AreaInstance` | 活跃和休眠实体表 | `+0x750`、`+0x760` |
+| `AreaInstance` | 地形数据 | `+0x940` |
+| `AreaInstance` | 副本缓存判别字段 | `+0x120` |
+
+Tab 地图和世界地图仍分别使用子节点路径 `[6, 0]` 和 `[21, 0]`。世界地图父节点隐藏时，子节点仍可能保留可见位，读取器因此对两条路径同时检查父节点和子节点的可见位。
+
+在配偶的墓室（`G1_7`）打开 Tab 大地图，读取器生成了 4 个标记、152 条轮廓和一条包含 36 个路径点的绕障路线，开发版重启后在游戏画面中确认叠加层已显示。副本判别字段的跨副本行为和房间模型的记录点预估仍待单独回归。 [读取实现](../electron/gameRadarMemory.ts)
 ## 1.0 快速接入
 
 1. 用当前 SuperPoE2 连接 1.0 客户端，进入有已知地标、记录点和障碍的剧情副本。打开游戏大地图，检查地标、路线和轮廓，观察角色移动、地图平移和缩放时是否对齐。记录区服、客户端版本、SuperPoE2 提交和 `Client.txt` 中的区域 ID。

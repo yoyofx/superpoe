@@ -9,24 +9,23 @@ import {
   type LandmarkDetails, type LandmarkEntrance, type LandmarkFootprint, type LandmarkPosition, type TerrainLandmark,
 } from './gameRadarLandmarks.js'
 
-// Verified PoE2 layout. Sources: GameHelper2 3f1b541 (GameOffsets) and live client checks.
+// Verified PoE2 layout. Sources: GameHelper2 0e20ddc (GameOffsets) and live client checks.
 const layout = {
   currentStateEnd: 0x18,
   inGameState: 0x90,
   area: 0x290,
-  mapManager: 0x2f0,
-  areaCodeRow: 0xa0,
-  instanceHash: 0x11c,
-  player: 0x5d8,
-  awakeEntities: 0x718,
-  sleepingEntities: 0x728,
-  terrain: 0x8f8,
+  mapManager: 0x308,
+  areaCodeRow: 0xa8,
+  instanceHash: 0x120,
+  player: 0x610,
+  awakeEntities: 0x750,
+  sleepingEntities: 0x760,
+  terrain: 0x940,
   tileStride: 0x38,
   walkability: 0xd0,
   walkabilityStride: 0x130,
   renderPosition: 0x138,
-  animatedModelInfo: 0x358,
-  modelFileRecord: 0x18,
+  animatedModelFileRecord: 0x438,
   mapFlags: 0x168,
   mapShift: 0x350,
   mapZoom: 0x390,
@@ -372,8 +371,7 @@ export class GameRadarMemory {
           if (!roomModels.size) continue
           const animated = this.findComponent(entity, 'Animated')
           if (!animated) continue
-          const model = this.pointer(animated + layout.animatedModelInfo)
-          const file = this.pointer(model + layout.modelFileRecord)
+          const file = this.pointer(animated + layout.animatedModelFileRecord)
           const path = this.readWideString(file + 8)?.split('@', 1)[0].toLowerCase()
           if (!path || !roomModels.has(path)) continue
           const render = this.findComponent(entity, 'Render')
@@ -618,12 +616,17 @@ export class GameRadarMemory {
     const instance = `${area}:${instanceHash}`
     if (instance !== this.areaInstance) this.clearRouteTerrain()
     const mapManager = this.pointer(inGame + layout.mapManager)
-    const map = this.child(this.child(mapManager, 6), 0)
-    const worldMap = this.child(this.child(mapManager, 21), 0)
+    const mapParent = this.child(mapManager, 6)
+    const worldMapParent = this.child(mapManager, 21)
+    const map = this.child(mapParent, 0)
+    const worldMap = this.child(worldMapParent, 0)
     if (!map || !worldMap || this.pointer(map + 8) !== map) return emptyFrame
-    const flags = this.read(map + layout.mapFlags, 4)?.readUInt32LE()
+    const mapParentFlags = this.read(mapParent + layout.mapFlags, 4)?.readUInt32LE()
+    const mapFlags = this.read(map + layout.mapFlags, 4)?.readUInt32LE()
+    const worldParentFlags = this.read(worldMapParent + layout.mapFlags, 4)?.readUInt32LE()
     const worldFlags = this.read(worldMap + layout.mapFlags, 4)?.readUInt32LE()
-    if (flags === undefined || !(flags & visibleFlag) || worldFlags === undefined || (worldFlags & visibleFlag)) return emptyFrame
+    if (mapParentFlags === undefined || mapFlags === undefined || worldParentFlags === undefined || worldFlags === undefined) return emptyFrame
+    if (!(mapParentFlags & mapFlags & visibleFlag) || (worldParentFlags & worldFlags & visibleFlag)) return emptyFrame
     if (instance !== this.areaInstance) {
       if (performance.now() < this.retryLandmarksAfter) return emptyMapFrame
       const areaId = this.readAreaId(area)

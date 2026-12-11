@@ -64,7 +64,7 @@
 | `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | `f78fcaa3f08ad8a7193c3bff646d8925e81c3f40` | 资源 manifest `08f8cf97...`，Lua manifest `99bc6e10...` | 两个既有 manifest 已不一致。本次复检时远端仍只有 `src/TreeData/0_1` 到 `src/TreeData/0_5`，尚无 `1_0` |
 | `SRC-POECHARM` | [PoeCharm2](https://github.com/Chuanhsing/PoeCharm2) | `2e6bdc4879e89518ae92c40c95e7896cac141d55` | 资源 manifest `adc6e539...` | 当前工作区没有 `upstreams/PoeCharm2` checkout |
 | `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `59fe40c3f123481cdf6860fe7b94347550d63e94` | data manifest `7daa877c...` | 本地 `upstreams/Xiletrade` 存在并锁定在 manifest 提交 |
-| `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `3f1b541cb7122ab4a710529c7780a85a75b1fde7` | 地图雷达文档和代码引用同一提交 | 远端提交说明针对 `0.5.5g`，1.0 需要重新核对 |
+| `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` | 地图雷达文档和代码引用同一提交 | 最新主分支已包含 PoE 1.0 结构读取更新，父提交 `b28fdb7d...` 是未测试的 1.0 偏移基线 |
 | `SRC-POE2RADAR` | [POE2Radar](https://github.com/Sikaka/POE2Radar) | `a23cdb6bf8dfb59dee53008a86439f05b24e3a57` | `CustomLandmarks.json` 与 MIT 声明 | 文件可追溯到明确提交 |
 | `SRC-STORYGUIDE` | [Poe2Storyguide](https://github.com/LiazR/Poe2Storyguide) | `e9e00821fc5c75f0c6faaf950c39aaa636995043` | 初次导入提交未知 | 内置剧情库来自本地 fork，导入 provenance 不完整 |
 | `SRC-NEVERSINK` | [NeverSink-Filter-for-PoE2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | `1fc5b3ab99644388263fc991f832d9fac24a1f5d` | 运行时按 `main` 获取，没有固定提交 | 下载时另有 jsDelivr 和 GitHub 代理 |
@@ -87,6 +87,12 @@
 | 6 | Poe2Storyguide | `e9e00821...` | 与基线相同 | 剧情来源没有新提交 | 不改剧情库，保留初始导入 provenance 缺口 |
 | 其它 | NeverSink-Filter-for-PoE2 | `1fc5b3ab...` | 与基线相同 | 过滤器模板来源没有新提交 | 不更新 |
 | 其它 | LuaJIT | 运行时锁定 `a471ab78...` | `b82d612f...` | 远端已前进，但当前二进制是固定版本 | 不自动跟随，升级时单独跑 native sidecar 和 PoB 计算回归 |
+
+### 3.2 2026-12-12 GameHelper2 地图雷达复检
+
+GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`，其父提交 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 提供了 1.0 偏移更新基线。对照 `GameOffsets` 与 `Plugins/Radar` 后，地图雷达相关变化集中在 `Animated` 组件。旧版通过 `Animated + 0x358` 取得 `ModelInfo`，再从 `ModelInfo + 0x18` 取得模型文件记录。新版 `Animated + 0x438` 直接指向 `ModelFileRecord`。SuperPoE2 已更新房间模型扫描逻辑以使用新版指针。
+
+本机 1.0 客户端仍能用 `Game States` 特征码定位游戏状态。雷达已按实测调整地图界面根节点、区域 ID、玩家、实体表和地形偏移，并按父节点和子节点判断地图可见性。配偶的墓室（`G1_7`）已确认 Tab 地图能显示轮廓、兴趣点和绕障路线。`important_tgt_files.txt` 本机导入文件与上游规则表的 SHA-256 一致。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测) · [GameHelper2 提交](https://github.com/gordin/gamehelper2/commit/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6) · [1.0 偏移基线](https://github.com/gordin/gamehelper2/commit/b28fdb7d65fae93813a64a2a0962c0919aa6e13b)
 
 ## 4. A 类：构建期开源上游
 
@@ -185,7 +191,7 @@ PoE2DB 没有可固定的 Git commit，必须记录完整来源：
 | `.tdt`、`.tdtx` | 地形块、旋转和地图投影 | 地形键、网格尺寸和地图布局可能变化 |
 | 可执行文件 `.text` | `GameStates` 特征码匹配 | 特征码可能不唯一或指针槽位移变化 |
 
-来源证据使用本机游戏客户端、[GameHelper2 GameOffsets](https://github.com/gordin/gamehelper2/tree/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets) 和 [地图雷达维护文档](story-guide-map-radar-maintenance.md)。不要把游戏客户端内部文件重新分发。
+来源证据使用本机游戏客户端、[GameHelper2 GameOffsets](https://github.com/gordin/gamehelper2/tree/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets) 和 [地图雷达维护文档](story-guide-map-radar-maintenance.md)。不要把游戏客户端内部文件重新分发。
 
 ### 5.2 官方 Trade2
 
@@ -235,10 +241,10 @@ PoE2DB 没有可固定的 Git commit，必须记录完整来源：
 
 | 来源 | 当前用途 | 固定链接 | 更新风险 |
 | --- | --- | --- | --- |
-| GameHelper2 `GameStates` | 定位进程内全局入口 | [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets/StaticOffsetsPatterns.cs) | 特征码、相对指令位移、模块布局变化 |
-| GameHelper2 `AreaInstanceOffsets` | 当前区域、玩家、活跃和休眠实体表 | [AreaInstanceOffsets.cs](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/GameOffsets/Objects/States/InGameState/AreaInstanceOffsets.cs) | 指针链、数组头和对象成员偏移变化 |
-| GameHelper2 `LineWalker` | 可行走网格读法参考 | [LineWalker.cs](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/Plugins/Radar/LineWalker.cs) | `Terrain + 0xD0`、`Terrain + 0x130`、每行编码和尺寸变化 |
-| GameHelper2 地形兴趣点 | 地图出口和兴趣点 | [important_tgt_files.txt](https://github.com/gordin/gamehelper2/blob/3f1b541cb7122ab4a710529c7780a85a75b1fde7/Plugins/Radar/important_tgt_files.txt) | 区域 ID、`.tdtx` 路径、子块和旋转变化 |
+| GameHelper2 `GameStates` | 定位进程内全局入口 | [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/StaticOffsetsPatterns.cs) | 特征码、相对指令位移、模块布局变化 |
+| GameHelper2 `AreaInstanceOffsets` | 当前区域、玩家、活跃和休眠实体表 | [AreaInstanceOffsets.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/Objects/States/InGameState/AreaInstanceOffsets.cs) | 指针链、数组头和对象成员偏移变化 |
+| GameHelper2 `LineWalker` | 可行走网格读法参考 | [LineWalker.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/LineWalker.cs) | `Terrain + 0xD0`、`Terrain + 0x130`、每行编码和尺寸变化 |
+| GameHelper2 地形兴趣点 | 地图出口和兴趣点 | [important_tgt_files.txt](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/important_tgt_files.txt) | 区域 ID、`.tdtx` 路径、子块和旋转变化 |
 | POE2Radar `CustomLandmarks.json` | 补充地标 | [固定提交文件](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/src/POE2Radar.Core/Game/CustomLandmarks.json) | 上游表更新或区域路径调整 |
 | 本地游戏数据 | 区域首领、实体路径、`.tdt/.tdtx` | `Content.ggpk`、`WorldAreas.datc64`、`MonsterVarieties.datc64` | 1.0 新区域、新首领和新地形 |
 
