@@ -178,7 +178,7 @@ interface CurrencyMarketSnapshot {
 
 interface CurrencyMarketItem {
   id: string                 // source + 稳定 API id；国服无 id 时使用规范化英文名
-  name: string               // 当前 UI 首选名称
+  name: string               // 当前 UI 首选名称；国际服为英文，渲染时经 poe2CurrencyLocalization 按全局语言本地化
   englishName?: string
   iconUrl?: string
   categoryId: string

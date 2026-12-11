@@ -59,6 +59,7 @@ _G.utf8 = utf8lib
 
 local json = require("dkjson")
 local equipmentDifference = require("EquipmentDifference")
+local attributeProbeBatch = require("AttributeProbeBatch")
 local equipmentDifferenceSessions = {}
 
 local ok, loadError = pcall(dofile, join(bundlePath, "HeadlessWrapper.lua"))
@@ -107,6 +108,7 @@ if modLib and type(modLib.parseMod) == "function" and not modLib.__superpoeItemC
 		end
 		return nativeParseMod(line, ...)
 	end
+	require("ItemAffixCompatibility").install(modLib)
 	modLib.__superpoeItemCompatibility = true
 end
 
@@ -187,14 +189,19 @@ local function normalizeItem(payload)
 	local modifiers = {}
 	local modifierSupport = {}
 	local displayOrder = 0
-	local function appendModifiers(lines, group)
+	local function appendModifiers(lines, group, taggedRunes)
 		for _, modLine in ipairs(lines or {}) do
+			local clipboardRune = false
+			for _, tag in ipairs(modLine.modTags or {}) do
+				if tag == "clipboard_rune" then clipboardRune = true break end
+			end
+			if taggedRunes ~= nil and taggedRunes ~= clipboardRune then goto continue end
 			local text = StripEscapes(modLine.line or ""):gsub("^%s+", ""):gsub("%s+$", "")
 			if text ~= "" then
 				local supported = not modLine.extra and modLine.modList ~= nil and #modLine.modList > 0
 				local sourceTags = {}
 				for _, tag in ipairs({ "rune", "enchant", "fractured", "crafted", "desecrated", "mutated", "corrupted" }) do
-					if modLine[tag] then table.insert(sourceTags, tag) end
+					if modLine[tag] or (tag == "rune" and clipboardRune) then table.insert(sourceTags, tag) end
 				end
 				table.insert(modifiers, {
 					id = group .. "-" .. displayOrder,
@@ -212,10 +219,12 @@ local function normalizeItem(payload)
 				})
 				displayOrder = displayOrder + 1
 			end
+			::continue::
 		end
 	end
 	appendModifiers(item.runeModLines, "rune")
-	appendModifiers(item.enchantModLines, "enchant")
+	appendModifiers(item.enchantModLines, "rune", true)
+	appendModifiers(item.enchantModLines, "enchant", false)
 	appendModifiers(item.implicitModLines, "implicit")
 	appendModifiers(item.explicitModLines, "explicit")
 	local itemType = item.type or (item.base and item.base.type)
@@ -250,6 +259,53 @@ local function normalizeItem(payload)
 			modifiers = modifiers,
 		},
 	}
+end
+
+local marketStatForms, marketStatOptions
+local function getMarketPobData(payload)
+	local result = { forms = {}, options = {} }
+	if #payload.statHashes > 0 or #payload.optionIds > 0 then
+		if not marketStatForms then
+			marketStatForms = {}
+			for _, entry in ipairs(require("Data.StatDescriptions.stat_descriptions")) do
+				local key = tostring(HashStats(entry.stats))
+				local forms = marketStatForms[key] or {}
+				for _, form in ipairs(entry[1] or {}) do
+					if not form.gem_quality then
+						table.insert(forms, { text = form.text, limits = form.limit, rules = { unpack(form) } })
+					end
+				end
+				marketStatForms[key] = forms
+			end
+		end
+		for _, hash in ipairs(payload.statHashes) do result.forms[hash] = marketStatForms[hash] end
+		if #payload.optionIds > 0 then
+			if not marketStatOptions then
+				marketStatOptions = {}
+				for _, category in ipairs(LoadModule("Data/TradeSiteStats")) do
+					for _, entry in ipairs(category.entries) do
+						if entry.id:find("|", 1, true) then marketStatOptions[entry.id] = entry.text end
+					end
+				end
+			end
+			for _, id in ipairs(payload.optionIds) do result.options[id] = marketStatOptions[id] end
+		end
+	end
+	if payload.socketedItemRaw then
+		local item = new("Item", payload.socketedItemRaw)
+		if not item.base or item.itemSocketCount ~= #item.runes then
+			error("PoB could not read the listing's socketed equipment")
+		end
+		for _, name in ipairs(item.runes) do
+			if name ~= "None" and not data.itemMods.Runes[name] then return result end
+		end
+		-- ParseRaw only rebuilds when the input already contains rune lines.
+		-- Generate those lines from the actual augments, including Bonded effects.
+		item:UpdateRunes()
+		result.runeLines = {}
+		for _, mod in ipairs(item.runeModLines) do table.insert(result.runeLines, mod.line) end
+	end
+	return result
 end
 
 local function describeSupportGems(payload)
@@ -447,8 +503,12 @@ local function calculate(payload)
 				socketGroup.mainActiveSkillCalcs = activeSkillIndex
 				local activeEffect = activeSkills[activeSkillIndex].activeEffect
 				local source = activeEffect and activeEffect.srcInstance
+				local skillPartIndex = tonumber(payload.skillPartIndex)
+				if skillPartIndex and source and activeEffect and activeEffect.grantedEffect and (activeEffect.grantedEffect.parts or {})[skillPartIndex] then
+					source.skillPartCalcs = skillPartIndex
+				end
 				local statSetIndex = tonumber(payload.statSetIndex)
-				if statSetIndex and activeEffect and activeEffect.grantedEffect and activeEffect.grantedEffect.statSets[statSetIndex] then
+				if statSetIndex and source and activeEffect and activeEffect.grantedEffect and (activeEffect.grantedEffect.statSets or {})[statSetIndex] then
 					source.statSetCalcs = source.statSetCalcs or {}
 					source.statSetCalcs[activeEffect.grantedEffect.id] = statSetIndex
 				end
@@ -468,7 +528,7 @@ local function calculate(payload)
 		calcsTab.mainOutput = nil
 		build.buildFlag = true
 		calcsTab:BuildOutput()
-		if payload.skillGroupId or payload.calcMode or payload.activeSkillIndex or payload.statSetIndex
+		if payload.skillGroupId or payload.calcMode or payload.activeSkillIndex or payload.skillPartIndex or payload.statSetIndex
 			or payload.actor or payload.minionSkillIndex or payload.minionStatSetIndex then
 			return calcsTab.calcsEnv
 		end
@@ -567,30 +627,47 @@ local function calculate(payload)
 	end
 
 	-- The marker on each DPS name identifies its group and gem. Recover the
-	-- corresponding PoB flags so the attribute report can separate attacks,
-	-- spells, and shared modifiers on the native calculation path as well.
-	local dpsSkillTypeByKey = {}
-	local function registerDpsSkillType(groupId, activeSkill)
-		if not groupId or not activeSkill then return end
-		local activeEffect = activeSkill.activeEffect
+	-- corresponding PoB metadata so project-owned analysis can identify
+	-- attacks, spells, and the user-facing parent gem for hidden skills.
+	local dpsSkillMetadataByKey = {}
+	local function getDpsSkillMetadata(activeSkill)
+		local activeEffect = activeSkill and activeSkill.activeEffect
 		local grantedEffect = activeEffect and activeEffect.grantedEffect
+		local sourceGem = activeEffect and (activeEffect.gemData
+			or (activeEffect.srcInstance and activeEffect.srcInstance.gemData))
+		local parentGrantedEffect = sourceGem and sourceGem.grantedEffect
+		local parentSkillId = parentGrantedEffect and parentGrantedEffect.id
 		local skillId = grantedEffect and grantedEffect.id
-		if not skillId then return end
+		if parentSkillId == skillId then parentSkillId = nil end
+		local parentSkillName = sourceGem and StripEscapes(sourceGem.name or sourceGem.baseTypeName or "") or ""
+		if parentSkillName == "" then parentSkillName = nil end
 		local flags = activeEffect and (activeEffect.statSetCalcs and activeEffect.statSetCalcs.skillFlags
 			or activeEffect.statSet and activeEffect.statSet.skillFlags) or {}
-		local skillTypes = activeSkill.skillTypes or grantedEffect.skillTypes or {}
+		local skillTypes = activeSkill.skillTypes or (grantedEffect and grantedEffect.skillTypes) or {}
 		local isAttack = flags.attack or (SkillType and SkillType.Attack and skillTypes[SkillType.Attack])
 		local isSpell = flags.spell or (SkillType and SkillType.Spell and skillTypes[SkillType.Spell])
-		dpsSkillTypeByKey[tostring(groupId) .. ":" .. tostring(skillId)] = isAttack and "attack" or isSpell and "spell" or "other"
+		return {
+			skillType = isAttack and "attack" or isSpell and "spell" or "other",
+			hidden = grantedEffect and grantedEffect.hidden == true or false,
+			parentSkillId = parentSkillId,
+			parentSkillName = parentSkillName,
+		}
+	end
+	local function registerDpsSkillMetadata(groupId, activeSkill)
+		if not groupId or not activeSkill then return end
+		local metadata = getDpsSkillMetadata(activeSkill)
+		local skillId = activeSkill.activeEffect and activeSkill.activeEffect.grantedEffect and activeSkill.activeEffect.grantedEffect.id
+		if not skillId then return end
+		dpsSkillMetadataByKey[tostring(groupId) .. ":" .. tostring(skillId)] = metadata
 	end
 	for groupId, socketGroup in ipairs(dpsSocketGroups or {}) do
 		local activeSkills = socketGroup.displaySkillListCalcs or socketGroup.displaySkillList or {}
 		for _, activeSkill in ipairs(activeSkills) do
-			registerDpsSkillType(groupId, activeSkill)
+			registerDpsSkillMetadata(groupId, activeSkill)
 		end
 	end
 	for _, activeSkill in ipairs((env.player and env.player.activeSkillList) or {}) do
-		registerDpsSkillType(dpsGroupId(activeSkill), activeSkill)
+		registerDpsSkillMetadata(dpsGroupId(activeSkill), activeSkill)
 	end
 
 	local function encodeSkillDpsEntries(skillList)
@@ -603,7 +680,10 @@ local function calculate(payload)
 				groupId = markerGroupId
 				skillId = markerSkillId ~= "" and markerSkillId or nil
 			end
-			local skillType = groupId and skillId and dpsSkillTypeByKey[tostring(groupId) .. ":" .. tostring(skillId)] or "other"
+			local metadata = groupId and skillId and dpsSkillMetadataByKey[tostring(groupId) .. ":" .. tostring(skillId)] or nil
+			if displayName == "" and metadata and metadata.parentSkillName then
+				displayName = metadata.parentSkillName
+			end
 			table.insert(encoded, {
 				name = displayName,
 				dps = safeNum(skill.dps),
@@ -612,8 +692,11 @@ local function calculate(payload)
 				skillPart = skill.skillPart,
 				groupId = groupId,
 				skillId = skillId,
-				kind = (skill.trigger and skill.trigger ~= "") and "trigger" or (skill.source and "dot" or "main"),
-				skillType = skillType,
+				hidden = metadata and metadata.hidden or false,
+				parentSkillId = metadata and metadata.parentSkillId,
+				parentSkillName = metadata and metadata.parentSkillName,
+				kind = (metadata and metadata.hidden) and "trigger" or ((skill.trigger and skill.trigger ~= "") and "trigger" or (skill.source and "dot" or "main")),
+				skillType = metadata and metadata.skillType or "other",
 			})
 		end
 		return encoded
@@ -634,7 +717,6 @@ local function calculate(payload)
 		local displaySkills = socketGroup and (socketGroup.displaySkillListCalcs or socketGroup.displaySkillList) or {}
 		local activeSkillIndex = socketGroup and (socketGroup.mainActiveSkillCalcs or 1) or 1
 		local playerActiveEffect = playerMainSkill.activeEffect
-		local statSetIndex = playerActiveEffect.statSetCalcs and playerActiveEffect.statSetCalcs.index or 1
 		local function hasDamage(actorOutput)
 			return actorOutput and ((safeNum(actorOutput.TotalDPS) or 0) ~= 0
 				or (safeNum(actorOutput.AverageHit) or 0) ~= 0
@@ -651,6 +733,8 @@ local function calculate(payload)
 		local mainSkill = detailActor.mainSkill
 		local activeEffect = mainSkill.activeEffect
 		local actorOutput = detailActor.output or {}
+		local selectedSkillPartIndex = mainSkill.skillPart or (activeEffect.srcInstance and activeEffect.srcInstance.skillPartCalcs) or 1
+		local selectedStatSetIndex = activeEffect.statSetCalcs and activeEffect.statSetCalcs.index or 1
 		local details = {
 			mode = calcsTab.input.misc_buffMode,
 			actor = detailActor == minionActor and "minion" or "player",
@@ -660,13 +744,17 @@ local function calculate(payload)
 			minionName = minionActor and StripEscapes(minionActor.minionData and minionActor.minionData.name or "Minion") or nil,
 			activeSkillIndex = activeSkillIndex,
 			activeSkills = {},
-			statSetIndex = statSetIndex,
+			skillPartIndex = selectedSkillPartIndex,
+			skillParts = {},
+			statSetIndex = selectedStatSetIndex,
 			statSets = {},
 			skillType = "other",
 			damageSource = "skill",
 			damageTypes = {},
 			dpsFormula = {},
 			modifiers = {},
+			speedModifiers = {},
+			critModifiers = {},
 			skillDamage = {},
 			weaponDamage = {},
 			gains = {},
@@ -675,7 +763,12 @@ local function calculate(payload)
 			conversionTotals = {},
 			effects = { aurasAndBuffs = {}, combatBuffs = {}, cursesAndDebuffs = {} },
 			averageHit = safeNum(actorOutput.AverageHit),
+			averageDamage = safeNum(actorOutput.AverageDamage),
 			speed = safeNum(actorOutput.Speed),
+			effectiveRate = safeNum(actorOutput.HitSpeed or actorOutput.Speed),
+			hitChance = safeNum(actorOutput.HitChance),
+			dpsMultiplier = safeNum(actorOutput.DpsMultiplier),
+			quantityMultiplier = safeNum(actorOutput.QuantityMultiplier) or 1,
 			totalDps = safeNum(actorOutput.TotalDPS),
 			critChance = safeNum(actorOutput.CritChance),
 			critMultiplier = safeNum(actorOutput.CritMultiplier),
@@ -683,15 +776,26 @@ local function calculate(payload)
 		for index, skill in ipairs(displaySkills) do
 			local activeEffect = skill.activeEffect
 			local grantedEffect = activeEffect and activeEffect.grantedEffect
+			local metadata = getDpsSkillMetadata(skill)
+			local optionLabel = StripEscapes(calcsTab.calcs.getActiveSkillDisplayName(skill) or "")
+			if optionLabel == "" then
+				optionLabel = metadata.parentSkillName or (metadata.hidden and "Triggered skill" or "")
+			end
 			table.insert(details.activeSkills, {
 				index = index,
-				label = calcsTab.calcs.getActiveSkillDisplayName(skill),
+				label = optionLabel,
 				skillId = grantedEffect and grantedEffect.id,
 				trigger = skill.infoTrigger,
 				skillPart = skill.skillPartName,
+				hidden = metadata.hidden,
+				parentSkillId = metadata.parentSkillId,
+				parentSkillName = metadata.parentSkillName,
 			})
 		end
-		for index, statSet in ipairs(playerActiveEffect.grantedEffect.statSets or {}) do
+		for index, part in ipairs(activeEffect.grantedEffect.parts or {}) do
+			table.insert(details.skillParts, { index = index, label = StripEscapes(part.name or "Part " .. index) })
+		end
+		for index, statSet in ipairs(activeEffect.grantedEffect.statSets or {}) do
 			table.insert(details.statSets, { index = index, label = statSet.label })
 		end
 		if minionActor then
@@ -700,7 +804,15 @@ local function calculate(payload)
 			local source = playerActiveEffect.srcInstance
 			details.minionSkillIndex = source.skillMinionSkillCalcs or 1
 			for index, skill in ipairs(minionActor.activeSkillList or {}) do
-				table.insert(details.minionSkills, { index = index, label = StripEscapes(skill.activeEffect.grantedEffect.name) })
+				local skillStatSets = {}
+				for statSetIndex, statSet in ipairs(skill.activeEffect.grantedEffect.statSets or {}) do
+					table.insert(skillStatSets, { index = statSetIndex, label = StripEscapes(statSet.label or skill.activeEffect.grantedEffect.name or "") })
+				end
+				local skillParts = {}
+				for partIndex, part in ipairs(skill.activeEffect.grantedEffect.parts or {}) do
+					table.insert(skillParts, { index = partIndex, label = StripEscapes(part.name or "Part " .. partIndex) })
+				end
+				table.insert(details.minionSkills, { index = index, label = StripEscapes(skill.activeEffect.grantedEffect.name), statSets = skillStatSets, skillParts = skillParts })
 			end
 			local minionEffect = minionActor.mainSkill.activeEffect
 			details.minionStatSetIndex = minionEffect.statSetCalcs and minionEffect.statSetCalcs.index or 1
@@ -797,6 +909,8 @@ local function calculate(payload)
 		local weaponItem
 		local weaponHand
 		local actor = mainSkill.actor or detailActor
+		local sourceResolver = require("DamageSourceResolver")
+		local sourceTypeFor = sourceResolver.create(build, env, actor)
 		if flags.weapon1Attack and actorOutput.MainHand then
 			details.damageSource = "mainHand"
 			sourceOutput = actorOutput.MainHand
@@ -815,6 +929,9 @@ local function calculate(payload)
 			weaponHand = "offHand"
 		end
 		details.averageHit = safeNum(sourceOutput.AverageHit or actorOutput.AverageHit)
+		details.averageDamage = safeNum(sourceOutput.AverageDamage or actorOutput.AverageDamage)
+		details.effectiveRate = safeNum(actorOutput.HitSpeed or actorOutput.Speed)
+		details.hitChance = safeNum(sourceOutput.HitChance or actorOutput.HitChance)
 
 		if details.skillType == "spell" then
 			local skillData = mainSkill.skillData or {}
@@ -830,6 +947,7 @@ local function calculate(payload)
 						min = min,
 						max = max,
 						source = StripEscapes(skillName),
+						sourceType = "skill",
 						skillLevel = details.actor == "minion" and safeNum(activeEffect.level) or data.SkillLevel,
 						baseMultiplier = baseMultiplier,
 					})
@@ -848,6 +966,7 @@ local function calculate(payload)
 						min = min,
 						max = max,
 						source = StripEscapes(weaponItem and weaponItem.modSource or details.minionName or weaponHand),
+						sourceType = sourceTypeFor(weaponItem and weaponItem.modSource) or "equipment",
 					})
 				end
 			end
@@ -881,9 +1000,40 @@ local function calculate(payload)
 					stat = entry.mod.name,
 					value = safeNum(entry.value) or 0,
 					source = StripEscapes(entry.mod.source or "Unknown"),
+					sourceType = sourceTypeFor(entry.mod.source),
 				})
 			end
 		end
+		local function addCritModifiers(stat)
+			for _, bucketInfo in ipairs({ { bucket = "base", modType = "BASE" }, { bucket = "increased", modType = "INC" }, { bucket = "more", modType = "MORE" } }) do
+				for _, entry in ipairs(modList:Tabulate(bucketInfo.modType, cfg, stat)) do
+					local value = safeNum(entry.value) or 0
+					if value ~= 0 then
+						table.insert(details.critModifiers, {
+							bucket = bucketInfo.bucket,
+							stat = stat,
+							value = value,
+							source = StripEscapes(entry.mod.source or "Unknown"),
+							sourceType = sourceTypeFor(entry.mod.source),
+						})
+					end
+				end
+			end
+		end
+		addCritModifiers("CritChance")
+		addCritModifiers("CritMultiplier")
+		local function addSpeedModifiers(bucket, modType)
+			for _, entry in ipairs(modList:Tabulate(modType, cfg, "Speed")) do
+				table.insert(details.speedModifiers, {
+					bucket = bucket,
+					value = safeNum(entry.value) or 0,
+					source = StripEscapes(entry.mod.source or "Unknown"),
+					sourceType = sourceTypeFor(entry.mod.source),
+				})
+			end
+		end
+		addSpeedModifiers("increased", "INC")
+		addSpeedModifiers("more", "MORE")
 		local function addGainModifiers(fromType, toType, stat)
 			for _, entry in ipairs(modList:Tabulate("BASE", cfg, stat)) do
 				table.insert(details.gains, {
@@ -892,6 +1042,7 @@ local function calculate(payload)
 					stat = entry.mod.name,
 					value = safeNum(entry.value) or 0,
 					source = StripEscapes(entry.mod.source or "Unknown"),
+					sourceType = sourceTypeFor(entry.mod.source),
 				})
 			end
 		end
@@ -903,6 +1054,7 @@ local function calculate(payload)
 					stat = entry.mod.name,
 					value = safeNum(entry.value) or 0,
 					source = StripEscapes(entry.mod.source or "Unknown"),
+					sourceType = sourceTypeFor(entry.mod.source),
 				})
 			end
 		end
@@ -996,9 +1148,66 @@ local function calculate(payload)
 		for _, damageType in ipairs(damageTypeKeys) do
 			local title = damageType:sub(1, 1):upper() .. damageType:sub(2)
 			local names = damageNames[damageType]
+			local conversionTable = mainSkill.conversionTable or {}
+			local gainTable = mainSkill.gainTable or {}
+			local skillData = mainSkill.skillData or {}
+			local grantedEffectLevel = activeEffect.grantedEffectLevel or {}
+			local baseMultiplier = safeNum(grantedEffectLevel.baseMultiplier or skillData.baseMultiplier) or 1
+			local roundDamage = function(value)
+				return value >= 0 and math.floor(value + 0.5) or math.ceil(value - 0.5)
+			end
+			local convertedDamageFor = function(targetTitle)
+				local convertedMin, convertedMax = 0, 0
+				for _, originType in ipairs(damageTypeKeys) do
+					local originTitle = originType:sub(1, 1):upper() .. originType:sub(2)
+					local originBaseMin = safeNum(sourceOutput[originTitle .. "MinBase"]) or 0
+					local originBaseMax = safeNum(sourceOutput[originTitle .. "MaxBase"]) or 0
+					local conversion = conversionTable[originTitle] and safeNum(conversionTable[originTitle][targetTitle]) or 0
+					convertedMin = convertedMin + originBaseMin * (conversion or 0)
+					convertedMax = convertedMax + originBaseMax * (conversion or 0)
+				end
+				if convertedMin ~= 0 and convertedMax ~= 0 then
+					convertedMin = roundDamage(convertedMin)
+					convertedMax = roundDamage(convertedMax)
+				end
+				return convertedMin, convertedMax
+			end
+			local baseMin = safeNum(sourceOutput[title .. "MinBase"]) or 0
+			local baseMax = safeNum(sourceOutput[title .. "MaxBase"]) or 0
+			local flatAddedMin = safeNum(modList:Sum("BASE", cfg, title .. "Min")) or 0
+			local flatAddedMax = safeNum(modList:Sum("BASE", cfg, title .. "Max")) or 0
+			local flatAddedMultiplier = calcLib.mod(modList, cfg, "Added" .. damageType .. "Damage", "AddedDamage")
+			local baseInputMin = baseMultiplier ~= 0 and baseMin / baseMultiplier or 0
+			local baseInputMax = baseMultiplier ~= 0 and baseMax / baseMultiplier or 0
+			local baseSourceMin = baseInputMin - flatAddedMin * flatAddedMultiplier
+			local baseSourceMax = baseInputMax - flatAddedMax * flatAddedMultiplier
+			local conversionFactor = conversionTable[title] and (safeNum(conversionTable[title].mult) or 1) or 1
+			local retainedMin = baseMin * conversionFactor
+			local retainedMax = baseMax * conversionFactor
+			local conversionMin, conversionMax = convertedDamageFor(title)
+			local gainMin, gainMax = 0, 0
+			for _, fromType in ipairs(damageTypeKeys) do
+				local fromTitle = fromType:sub(1, 1):upper() .. fromType:sub(2)
+				local fromBaseMin = safeNum(sourceOutput[fromTitle .. "MinBase"]) or 0
+				local fromBaseMax = safeNum(sourceOutput[fromTitle .. "MaxBase"]) or 0
+				local fromConversion = conversionTable[fromTitle] and (safeNum(conversionTable[fromTitle].mult) or 0) or 0
+				local gain = gainTable[fromTitle] and (safeNum(gainTable[fromTitle][title]) or 0) or 0
+				if gain > 0 then
+					local convertedFromMin, convertedFromMax = convertedDamageFor(fromTitle)
+					gainMin = gainMin + (fromBaseMin * fromConversion + convertedFromMin) * gain
+					gainMax = gainMax + (fromBaseMax * fromConversion + convertedFromMax) * gain
+				end
+			end
+			local summedMin = safeNum(sourceOutput[title .. "SummedMinBase"]) or (retainedMin + conversionMin + gainMin)
+			local summedMax = safeNum(sourceOutput[title .. "SummedMaxBase"]) or (retainedMax + conversionMax + gainMax)
+			local increasedFactor = 1 + (safeNum(modList:Sum("INC", cfg, "Damage", unpack(names))) or 0) / 100
 			local more = modList:More(cfg, "Damage", unpack(names))
 			local moreMin = modList:More(cfg, "Min" .. title .. "Damage")
 			local moreMax = modList:More(cfg, "Max" .. title .. "Damage")
+			local increasedMin = roundDamage(summedMin * increasedFactor)
+			local increasedMax = roundDamage(summedMax * increasedFactor)
+			local moreStageMin = roundDamage(summedMin * increasedFactor * more * moreMin)
+			local moreStageMax = roundDamage(summedMax * increasedFactor * more * moreMax)
 			local nonCritAverage = safeNum(sourceOutput[title .. "HitAverage"])
 			local critAverage = safeNum(sourceOutput[title .. "CritAverage"])
 			local critChance = (safeNum(sourceOutput.CritChance or actorOutput.CritChance) or 0) / 100
@@ -1006,6 +1215,15 @@ local function calculate(payload)
 			if nonCritAverage ~= nil or critAverage ~= nil then
 				finalAverage = (nonCritAverage or 0) * (1 - critChance) + (critAverage or 0) * critChance
 			end
+			local normalMin = safeNum(sourceOutput[title .. "StoredHitMin"])
+			local normalMax = safeNum(sourceOutput[title .. "StoredHitMax"])
+			local normalStoredAverage = safeNum(sourceOutput[title .. "StoredHitAvg"])
+			local criticalMin = safeNum(sourceOutput[title .. "StoredCritMin"])
+			local criticalMax = safeNum(sourceOutput[title .. "StoredCritMax"])
+			local criticalStoredAverage = safeNum(sourceOutput[title .. "StoredCritAvg"])
+			local expectedStoredAverage = (normalStoredAverage ~= nil or criticalStoredAverage ~= nil)
+				and ((normalStoredAverage or 0) * (1 - critChance) + (criticalStoredAverage or 0) * critChance)
+				or nil
 			table.insert(details.damageTypes, {
 				type = damageType,
 				addedMin = safeNum(modList:Sum("BASE", cfg, title .. "Min")),
@@ -1020,6 +1238,46 @@ local function calculate(payload)
 				critAverage = critAverage,
 				finalAverage = finalAverage,
 				effectiveMultiplier = safeNum(sourceOutput[title .. "EffMult"]),
+				stages = {
+					baseMin = baseMin,
+					baseMax = baseMax,
+					baseSourceMin = baseSourceMin,
+					baseSourceMax = baseSourceMax,
+					flatAddedMin = flatAddedMin,
+					flatAddedMax = flatAddedMax,
+					flatAddedMultiplier = flatAddedMultiplier,
+					baseInputMin = baseInputMin,
+					baseInputMax = baseInputMax,
+					baseMultiplier = baseMultiplier,
+					retainedMin = retainedMin,
+					retainedMax = retainedMax,
+					conversionFactor = conversionFactor,
+					conversionMin = conversionMin,
+					conversionMax = conversionMax,
+					gainMin = gainMin,
+					gainMax = gainMax,
+					summedMin = summedMin,
+					summedMax = summedMax,
+					increasedFactor = increasedFactor,
+					increasedMin = increasedMin,
+					increasedMax = increasedMax,
+					moreFactor = more,
+					moreMinFactor = moreMin,
+					moreMaxFactor = moreMax,
+					moreStageMin = moreStageMin,
+					moreStageMax = moreStageMax,
+					normalMin = normalMin,
+					normalMax = normalMax,
+					normalAverage = normalStoredAverage,
+					criticalMin = criticalMin,
+					criticalMax = criticalMax,
+					criticalAverage = criticalStoredAverage,
+					expectedAverage = expectedStoredAverage,
+					effectiveMin = safeNum(sourceOutput[title .. "Min"]),
+					effectiveMax = safeNum(sourceOutput[title .. "Max"]),
+					effectiveAverage = finalAverage,
+					effectiveMultiplier = safeNum(sourceOutput[title .. "EffMult"]),
+				},
 				breakdown = copyLines(sourceBreakdown[title]),
 				effectiveBreakdown = copyLines(sourceBreakdown[title .. "EffMult"]),
 			})
@@ -1029,12 +1287,25 @@ local function calculate(payload)
 			addModifiers("more", damageType, "MORE", names)
 			addModifiers("more", damageType, "MORE", { "Min" .. title .. "Damage", "Max" .. title .. "Damage" })
 		end
+		local detailRate = safeNum(actorOutput.HitSpeed or actorOutput.Speed) or 0
+		local detailHitChance = safeNum(sourceOutput.HitChance or actorOutput.HitChance) or 100
+		local detailDpsMultiplier = safeNum(actorOutput.DpsMultiplier) or 1
+		local detailQuantityMultiplier = safeNum(actorOutput.QuantityMultiplier) or 1
+		for _, damageType in ipairs(details.damageTypes) do
+			if damageType.type ~= "all" and damageType.finalAverage then
+				damageType.finalDps = damageType.finalAverage * detailHitChance / 100 * detailRate * detailDpsMultiplier * detailQuantityMultiplier
+			end
+		end
 		data.SkillDetails = details
 	end
 	end
 	if payload.includeConfig then data.CalculationConfig = readConfigSnapshot(build) end
 
 	return { success = true, data = data }
+end
+
+local function calculateAttributeProbeBatch(payload)
+	return attributeProbeBatch.calculate(payload)
 end
 
 local function rankSkills(payload)
@@ -1161,7 +1432,9 @@ for line in io.lines() do
 	else
 		local handled, result = pcall(function()
 			if request.type == "normalizeItem" then return normalizeItem(request.payload) end
+			if request.type == "getMarketPobData" then return getMarketPobData(request.payload) end
 			if request.type == "calculate" then return calculate(request.payload) end
+			if request.type == "calculateAttributeProbeBatch" then return calculateAttributeProbeBatch(request.payload) end
 			if request.type == "rankSkills" then return rankSkills(request.payload) end
 			if request.type == "compareEquipment" then return compareEquipment(request.payload) end
 			if request.type == "generateTradeQuery" then return generateTradeQuery(request.payload) end

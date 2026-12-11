@@ -1,12 +1,15 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
-import { appendFileSync, createWriteStream, mkdirSync, existsSync, unlinkSync, readFileSync } from 'node:fs'
+import { appendFileSync, createReadStream, createWriteStream, mkdirSync, existsSync, unlinkSync, readFileSync } from 'node:fs'
 import { get as httpsGet } from 'node:https'
 import { get as httpGet, type IncomingMessage } from 'node:http'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { parseLatestYml, pickInstallerFileName, shouldOfferUpdate, getLatestYmlFileName, type LatestYml } from './updateVersion.js'
+import { createHash } from 'node:crypto'
+import type { UpdateChannel, UpdateState } from '../src/types/appUpdater.js'
+import { pipeline } from 'node:stream/promises'
+import { parseLatestYml, pickInstallerFileName, shouldOfferUpdate, getLatestYmlFileName } from './updateVersion.js'
 
-export type UpdateChannel = 'release' | 'dev'
+export type { UpdateChannel } from '../src/types/appUpdater.js'
 
 // Built-in GitHub proxy domains
 const BUILTIN_PROXY_DOMAINS: string[] = [
@@ -48,10 +51,7 @@ export interface UpdateInfo {
   releaseDate: string
 }
 
-export interface UpdateInstallOptions {
-  /** Use the installer's unattended/automatic mode when true. */
-  forceInstall?: boolean
-}
+type CheckedUpdate = { info: UpdateInfo; sha512: string; releaseBase?: string }
 
 export type UpdateCheckStatus = 'available' | 'up-to-date' | 'error'
 
@@ -69,6 +69,7 @@ const DEFAULT_REPO_OWNER = 'yoyofx'
 const DEFAULT_REPO_NAME = 'superpoe'
 const GITHUB_BASE = 'https://github.com'
 const DOWNLOAD_IDLE_TIMEOUT_MS = 15_000
+const CHECKSUM_MISMATCH = 'Installer SHA-512 checksum mismatch'
 
 function describeUrl(value: string): string {
   try {
@@ -147,22 +148,29 @@ function resolveGithubRepo(): GithubRepoIdentity {
   return { owner: DEFAULT_REPO_OWNER, name: DEFAULT_REPO_NAME }
 }
 
-function getLatestYmlUrl(channel: UpdateChannel): string {
-  const { owner, name } = resolveGithubRepo()
-  const manifest = getLatestYmlFileName(process.platform)
-  if (channel === 'dev') {
-    return `${GITHUB_BASE}/${owner}/${name}/releases/download/dev/${manifest}`
+function getReleaseBaseUrl(): string | undefined {
+  let bundledUrl: string | undefined
+  try {
+    const pkg = JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as {
+      superpoe?: { releaseBaseUrl?: string }
+    }
+    bundledUrl = pkg.superpoe?.releaseBaseUrl
+  } catch {
+    // Use GitHub Releases when no custom feed is configured.
   }
-  return `${GITHUB_BASE}/${owner}/${name}/releases/latest/download/${manifest}`
+  const value = process.env.SUPERPOE_RELEASE_BASE_URL?.trim() || bundledUrl?.trim()
+  if (!value) return undefined
+  const url = new URL(value)
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    throw new Error('Invalid custom release URL')
+  }
+  return url.href.replace(/\/+$/, '')
 }
 
-function getAssetDownloadUrl(channel: UpdateChannel, fileName: string, version: string): string {
+function getGithubAssetUrl(fileName: string, tag?: string): string {
   const { owner, name } = resolveGithubRepo()
-  const encodedFileName = encodeURIComponent(fileName)
-  if (channel === 'dev') {
-    return `${GITHUB_BASE}/${owner}/${name}/releases/download/dev/${encodedFileName}`
-  }
-  return `${GITHUB_BASE}/${owner}/${name}/releases/download/v${version}/${encodedFileName}`
+  const release = tag ? `download/${encodeURIComponent(tag)}` : 'latest/download'
+  return `${GITHUB_BASE}/${owner}/${name}/releases/${release}/${encodeURIComponent(fileName)}`
 }
 
 /** Fetch through the configured proxy domains. Direct GitHub access is not
@@ -186,34 +194,46 @@ async function fetchWithProxyFallback(originalUrl: string): Promise<string> {
   throw lastError ?? new Error(`Failed to fetch ${originalUrl} (no proxies configured)`)
 }
 
-/** Download through the configured proxy domains. Direct GitHub access is not
- * attempted because it is unavailable in the target network environment. */
-async function downloadWithProxyFallback(
+async function downloadInstaller(
   originalUrl: string,
   destPath: string,
   onProgress: (percent: number) => void,
+  expectedSha512: string,
+  direct: boolean,
   expectedSize?: number,
 ): Promise<void> {
-  updateLog('download-start', { route: 'proxy', url: describeUrl(originalUrl), expectedSize, direct: false })
-  const proxies = getAllProxyDomains()
+  const routes = direct
+    ? [{ name: 'direct', url: originalUrl }]
+    : getAllProxyDomains().map((name) => ({ name, url: toProxiedUrl(name, originalUrl) }))
+  updateLog('download-start', { url: describeUrl(originalUrl), expectedSize, direct })
   let lastError: Error | undefined
-  for (const proxy of proxies) {
+  for (const { name, url } of routes) {
     try {
-      // Clean up partial file before retry
-      if (existsSync(destPath)) {
-        try { unlinkSync(destPath) } catch { /* ignore */ }
-      }
-      const proxyUrl = toProxiedUrl(proxy, originalUrl)
-      updateLog('download-attempt', { route: proxy, url: describeUrl(proxyUrl), expectedSize })
-      await httpsDownload(proxyUrl, destPath, onProgress, expectedSize)
-      updateLog('download-success', { route: proxy, bytes: expectedSize })
+      updateLog('download-attempt', { route: name, url: describeUrl(url), expectedSize })
+      await httpsDownload(url, destPath, onProgress, expectedSize)
+      await verifyInstaller(destPath, expectedSha512)
+      updateLog('download-verified', { route: name })
+      updateLog('download-success', { route: name, bytes: expectedSize })
       return
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err))
-      updateLog('download-failed', { route: proxy, error: lastError.message })
+      const error = err instanceof Error ? err : new Error(String(err))
+      if (lastError?.message !== CHECKSUM_MISMATCH) lastError = error
+      updateLog('download-failed', { route: name, error: error.message })
+      try { unlinkSync(destPath) } catch (cleanupError) {
+        if ((cleanupError as NodeJS.ErrnoException).code !== 'ENOENT') {
+          updateLog('download-cleanup-failed', { error: String(cleanupError) })
+          throw lastError
+        }
+      }
     }
   }
   throw lastError ?? new Error(`Failed to download ${originalUrl} (no proxies configured)`)
+}
+
+async function verifyInstaller(filePath: string, expectedSha512: string): Promise<void> {
+  const hash = createHash('sha512')
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk)
+  if (hash.digest('base64') !== expectedSha512) throw new Error(CHECKSUM_MISMATCH)
 }
 
 function httpsFetch(url: string): Promise<string> {
@@ -269,12 +289,15 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
           requestRef?.destroy(new Error('Download stalled'))
         }, DOWNLOAD_IDLE_TIMEOUT_MS)
       }
+      let responseReceived = false
       requestRef = getter(requestUrl, (res: IncomingMessage) => {
+        responseReceived = true
         armIdleTimer()
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           clearIdleTimer()
           const nextUrl = new URL(res.headers.location, requestUrl).toString()
           updateLog('download-redirect', { from: describeUrl(requestUrl), to: describeUrl(nextUrl), status: res.statusCode })
+          res.resume()
           doRequest(nextUrl, redirectCount + 1)
           return
         }
@@ -282,7 +305,7 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
           clearIdleTimer()
           res.resume()
           updateLog('download-http-error', { url: describeUrl(requestUrl), status: res.statusCode })
-          reject(new Error(`HTTP ${res.statusCode}`))
+          reject(Object.assign(new Error(`HTTP ${res.statusCode}`), { statusCode: res.statusCode }))
           return
         }
         const contentLength = parseInt(res.headers['content-length'] || '0', 10)
@@ -294,16 +317,11 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
           downloaded += chunk.length
           if (totalSize > 0) onProgress(Math.round((downloaded / totalSize) * 100))
         })
-        res.pipe(file)
-        file.on('finish', () => {
+        void pipeline(res, file).then(() => {
           clearIdleTimer()
-          file.close()
           updateLog('download-stream-finished', { url: describeUrl(requestUrl), downloaded, totalSize })
           resolve()
-        })
-        file.on('error', (err) => { clearIdleTimer(); file.close(); reject(err) })
-        file.on('error', (err) => updateLog('download-file-error', { error: err.message }))
-        res.on('error', (error) => {
+        }, (error: unknown) => {
           clearIdleTimer()
           updateLog('download-stream-error', { error: error instanceof Error ? error.message : String(error), downloaded })
           reject(error)
@@ -311,6 +329,7 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
       })
       armIdleTimer()
       requestRef.on('error', (error) => {
+        if (responseReceived) return
         clearIdleTimer()
         reject(error)
       })
@@ -321,33 +340,27 @@ function httpsDownload(url: string, destPath: string, onProgress: (percent: numb
 
 
 
-let checkTimer: ReturnType<typeof setInterval> | undefined
-let isDownloading = false
-let updaterRendererReady = false
-let pendingUpdate: UpdateInfo | null = null
+type StagedUpdate = { update: CheckedUpdate; filePath: string }
 
-function sendToAllWindows(channel: string, ...args: unknown[]) {
+function sendUpdateState(state: UpdateState): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    win.webContents.send(channel, ...args)
+    if (!win.webContents.isDestroyed()) win.webContents.send('updater:state', state)
   }
 }
 
-function flushPendingUpdate(): void {
-  if (!updaterRendererReady || !pendingUpdate || BrowserWindow.getAllWindows().length === 0) return
-  const update = pendingUpdate
-  pendingUpdate = null
-  updateLog('update-available-dispatched', { version: update.version, channel: update.channel })
-  sendToAllWindows('updater:update-available', update)
-}
-
-async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheckResult> {
+async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheckResult & { checked?: CheckedUpdate }> {
   const currentVersion = app.getVersion()
   try {
-    const url = getLatestYmlUrl(updateChannel)
+    const releaseBase = updateChannel === 'release' ? getReleaseBaseUrl() : undefined
+    const manifestName = getLatestYmlFileName()
+    const isStable = updateChannel === 'release'
+    const url = releaseBase
+      ? `${releaseBase}/${manifestName}`
+      : getGithubAssetUrl(manifestName, isStable ? undefined : 'dev')
     updateLog('check-start', { channel: updateChannel, currentVersion, url: describeUrl(url) })
-    const raw = await fetchWithProxyFallback(url)
+    const raw = await (isStable ? httpsFetch(url) : fetchWithProxyFallback(url))
     const yml = parseLatestYml(raw)
-    if (!yml) {
+    if (!yml || (isStable && !/^\d+\.\d+\.\d+$/.test(yml.version))) {
       return {
         status: 'error',
         channel: updateChannel,
@@ -367,24 +380,28 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
     }
 
     const fileName = pickInstallerFileName(yml)
-    const downloadUrl = getAssetDownloadUrl(updateChannel, fileName, yml.version)
-    const file = yml.files.find((candidate) => candidate.url === fileName)
-    updateLog('check-available', { channel: updateChannel, currentVersion, version: yml.version, fileName, size: file?.size, url: describeUrl(downloadUrl) })
-
-    return {
-      status: 'available',
-      channel: updateChannel,
-      currentVersion,
-      update: {
-        version: yml.version,
-        currentVersion,
-        channel: updateChannel,
-        downloadUrl,
-        fileName,
-        ...(file && Number.isFinite(file.size) && file.size > 0 ? { size: file.size } : {}),
-        releaseDate: yml.releaseDate || '',
-      },
+    if (!fileName || fileName === '.' || fileName === '..' || /[\\/:]/.test(fileName)) {
+      throw new Error('Invalid installer filename in update manifest')
     }
+    const file = yml.files.find((candidate) => candidate.url === fileName)
+    const sha512 = file?.sha512 || (yml.path === fileName ? yml.sha512 : undefined)
+    if (!sha512 || !/^[A-Za-z0-9+/]{86}==$/.test(sha512) || Buffer.from(sha512, 'base64').toString('base64') !== sha512) {
+      throw new Error('Missing or invalid installer SHA-512 checksum in update manifest')
+    }
+    const downloadUrl = releaseBase
+      ? `${releaseBase}/${encodeURIComponent(fileName)}`
+      : getGithubAssetUrl(fileName, isStable ? `v${yml.version}` : 'dev')
+    const update: UpdateInfo = {
+      version: yml.version,
+      currentVersion,
+      channel: updateChannel,
+      downloadUrl,
+      fileName,
+      ...(file && Number.isFinite(file.size) && file.size > 0 ? { size: file.size } : {}),
+      releaseDate: yml.releaseDate || '',
+    }
+    updateLog('check-available', { channel: updateChannel, currentVersion, version: yml.version, fileName, size: file?.size, url: describeUrl(downloadUrl) })
+    return { status: 'available', channel: updateChannel, currentVersion, update, checked: { info: update, sha512, releaseBase } }
   } catch (err) {
     return {
       status: 'error',
@@ -395,123 +412,191 @@ async function checkForUpdate(updateChannel: UpdateChannel): Promise<UpdateCheck
   }
 }
 
-async function downloadAndInstall(info: UpdateInfo, options: UpdateInstallOptions = {}): Promise<void> {
-  if (isDownloading) return
-  isDownloading = true
-
-  try {
-    const tempDir = path.join(app.getPath('temp'), 'superpoe-update')
-    if (!existsSync(tempDir)) mkdirSync(tempDir, { recursive: true })
-    // Some older electron-builder manifests used `-Setup`, while the
-    // uploaded Windows installer uses `.Setup`. Try both names so an
-    // otherwise valid update is not blocked by a stale/mismatched manifest.
-    const fileNames: string[] = process.platform === 'win32' ? [] : [info.fileName]
-    if (process.platform === 'win32') {
-      const alternates = [
-        info.fileName.replace(/-Setup\./i, '.Setup.'),
-        info.fileName.replace(/-Setup-/i, '.Setup.'),
-        info.fileName.replace(/\s+Setup\s+/i, '.Setup.'),
-        info.fileName.replace(/\s+/g, '.'),
-      ]
-      for (const alternate of alternates) {
-        if (alternate !== info.fileName && !fileNames.includes(alternate)) fileNames.push(alternate)
-      }
-      // Recent Windows releases use `.Setup.` in the uploaded asset name.
-      // Try those normalized candidates before the stale manifest name.
-      if (!fileNames.includes(info.fileName)) fileNames.push(info.fileName)
+async function stageInstaller({ info, sha512, releaseBase }: CheckedUpdate, onProgress: (percent: number) => void): Promise<string> {
+  const tempDir = path.join(app.getPath('temp'), `superpoe-update-${info.channel}`)
+  mkdirSync(tempDir, { recursive: true })
+  if (info.channel === 'release') {
+    const candidatePath = path.join(tempDir, info.fileName)
+    onProgress(0)
+    try {
+      await downloadInstaller(info.downloadUrl, candidatePath, onProgress, sha512, true, info.size)
+    } catch (error) {
+      if (!releaseBase || !(error instanceof Error) || !('statusCode' in error) || error.statusCode !== 404) throw error
+      // Earlier COS releases were uploaded under their version and checksum.
+      const urlHash = Buffer.from(sha512, 'base64').toString('base64url')
+      const versionedUrl = `${releaseBase}/v${encodeURIComponent(info.version)}/${urlHash}/${encodeURIComponent(info.fileName)}`
+      await downloadInstaller(versionedUrl, candidatePath, onProgress, sha512, true, info.size)
     }
-
-    let destPath = ''
-    let lastError: unknown
-    for (const fileName of fileNames) {
-      const candidatePath = path.join(tempDir, fileName)
-      if (existsSync(candidatePath)) {
-        try { unlinkSync(candidatePath) } catch { /* ignore */ }
-      }
-      sendToAllWindows('updater:download-progress', 0)
-      const candidateUrl = fileName === info.fileName
-        ? info.downloadUrl
-        : getAssetDownloadUrl(info.channel, fileName, info.version)
-      try {
-        await downloadWithProxyFallback(candidateUrl, candidatePath, (percent) => {
-          sendToAllWindows('updater:download-progress', percent)
-        }, info.size)
-        destPath = candidatePath
-        break
-      } catch (error) {
-        lastError = error
-      }
-    }
-    if (!destPath) throw lastError instanceof Error ? lastError : new Error('Update download failed')
-
-    sendToAllWindows('updater:download-complete')
-
-    if (process.platform === 'win32') {
-      // Keep the default unattended update behavior, but let the user opt out
-      // from the renderer and run the normal installer UI instead.
-      const installerArgs = options?.forceInstall === false ? [] : ['/S', '--force-run']
-      spawn(destPath, installerArgs, { detached: true, stdio: 'ignore', windowsHide: false }).unref()
-      setTimeout(() => app.quit(), 1000)
-    } else if (process.platform === 'darwin') {
-      await shell.openPath(destPath)
-      setTimeout(() => app.quit(), 1000)
-    } else {
-      await shell.openPath(destPath)
-    }
-  } catch (err) {
-    sendToAllWindows('updater:download-error', err instanceof Error ? err.message : 'Download failed')
-  } finally {
-    isDownloading = false
+    return candidatePath
   }
+
+  // Some older electron-builder manifests used `-Setup`, while the
+  // uploaded Windows installer uses `.Setup`. Try both names so an
+  // otherwise valid update is not blocked by a stale/mismatched manifest.
+  const fileNames: string[] = []
+  if (process.platform === 'win32') {
+    const alternates = [
+      info.fileName.replace(/-Setup\./i, '.Setup.'),
+      info.fileName.replace(/-Setup-/i, '.Setup.'),
+      info.fileName.replace(/\s+Setup\s+/i, '.Setup.'),
+      info.fileName.replace(/\s+/g, '.'),
+    ]
+    for (const alternate of alternates) {
+      if (alternate !== info.fileName && !fileNames.includes(alternate)) fileNames.push(alternate)
+    }
+  }
+  if (!fileNames.includes(info.fileName)) fileNames.push(info.fileName)
+
+  let lastError: Error | undefined
+  for (const fileName of fileNames) {
+    const candidatePath = path.join(tempDir, fileName)
+    onProgress(0)
+    const candidateUrl = fileName === info.fileName
+      ? info.downloadUrl
+      : getGithubAssetUrl(fileName, 'dev')
+    try {
+      await downloadInstaller(candidateUrl, candidatePath, onProgress, sha512, false, info.size)
+      return candidatePath
+    } catch (error) {
+      if (lastError?.message !== CHECKSUM_MISMATCH) {
+        lastError = error instanceof Error ? error : new Error(String(error))
+      }
+    }
+  }
+  throw lastError ?? new Error('Update download failed')
+}
+
+async function launchInstaller(filePath: string): Promise<void> {
+  if (process.platform === 'win32') {
+    const installer = spawn(filePath, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: false })
+    await new Promise<void>((resolve, reject) => {
+      installer.once('spawn', resolve)
+      installer.once('error', reject)
+    })
+    installer.unref()
+  } else {
+    const error = await shell.openPath(filePath)
+    if (error) throw new Error(error)
+  }
+  if (process.platform === 'win32' || process.platform === 'darwin') setTimeout(() => app.quit(), 1000)
 }
 
 export function setupAutoUpdater(getChannel: () => UpdateChannel, getIntervalMinutes: () => number): void {
-  ipcMain.handle('updater:check', async (_event, channelOverride?: unknown) => {
-    const channel = channelOverride === 'dev' || channelOverride === 'release'
-      ? channelOverride
-      : getChannel()
-    return checkForUpdate(channel)
-  })
+  const states = new Map<UpdateChannel, UpdateState>()
+  const staged = new Map<UpdateChannel, StagedUpdate>()
+  const checks = new Map<UpdateChannel, Promise<UpdateCheckResult>>()
+  let installing = false
+  let checkTimer: ReturnType<typeof setInterval> | undefined
+  let automaticChannel: UpdateChannel | undefined
 
-  ipcMain.handle('updater:download', async (_event, info: UpdateInfo, options?: UpdateInstallOptions) => {
-    await downloadAndInstall(info, options)
-  })
+  const publish = (state: UpdateState) => {
+    states.set(state.channel, state)
+    sendUpdateState(state)
+  }
 
-  ipcMain.on('updater:restart-timer', () => {
-    startTimer()
-  })
-
-  ipcMain.on('updater:renderer-ready', () => {
-    updaterRendererReady = true
-    updateLog('renderer-ready')
-    flushPendingUpdate()
-  })
-
-  ipcMain.on('updater:set-proxy-domains', (_event, domains: string[]) => {
-    if (Array.isArray(domains)) {
-      setUserProxyDomains(domains)
-    }
-  })
-
-  ipcMain.handle('updater:get-proxy-domains', () => {
-    return { builtin: BUILTIN_PROXY_DOMAINS, user: getUserProxyDomains() }
-  })
-
-  const runCheck = async () => {
-    const result = await checkForUpdate(getChannel())
-    if (result.status === 'available' && result.update) {
-      pendingUpdate = result.update
-      flushPendingUpdate()
+  const download = async (update: CheckedUpdate) => {
+    const { channel, version } = update.info
+    staged.delete(channel)
+    const reportProgress = (percent: number) => publish({ channel, status: 'downloading', version, percent })
+    try {
+      const filePath = await stageInstaller(update, reportProgress)
+      staged.set(channel, { update, filePath })
+      publish({ channel, status: 'ready', version })
+    } catch (error) {
+      publish({ channel, status: 'error', step: 'download', message: String(error) })
     }
   }
 
-  // Initial check after 10 seconds
-  setTimeout(() => void runCheck(), 10_000)
+  const runCheck = (channel: UpdateChannel): Promise<UpdateCheckResult> => {
+    const existing = checks.get(channel)
+    if (existing) return existing
+    const currentVersion = app.getVersion()
+    const current = states.get(channel)
+    if (current?.status === 'downloading' || installing) {
+      return Promise.resolve({ status: 'available', channel, currentVersion })
+    }
+
+    const cached = staged.get(channel)
+    if (!cached) publish({ channel, status: 'checking' })
+    const check = checkForUpdate(channel).then(({ checked, ...result }) => {
+      if (installing) return result
+      if (checked) {
+        if (cached?.update.sha512 === checked.sha512 && cached.update.info.version === checked.info.version) {
+          publish({ channel, status: 'ready', version: checked.info.version })
+        } else {
+          void download(checked)
+        }
+      } else if (result.status === 'up-to-date') {
+        staged.delete(channel)
+        publish({ channel, status: 'up-to-date' })
+      } else if (!cached) {
+        publish({ channel, status: 'error', step: 'check', message: result.error })
+      }
+      return result
+    }).finally(() => checks.delete(channel))
+    checks.set(channel, check)
+    return check
+  }
+
+  ipcMain.handle('updater:check', (_event, channelOverride?: unknown) => {
+    const channel = channelOverride === 'dev' || channelOverride === 'release' ? channelOverride : getChannel()
+    return runCheck(channel)
+  })
+
+  ipcMain.handle('updater:install', async () => {
+    const channel = getChannel()
+    const pending = staged.get(channel)
+    if (installing || !pending) return
+    installing = true
+    const { version } = pending.update.info
+    publish({ channel, status: 'installing', version })
+    let verified = false
+    try {
+      await verifyInstaller(pending.filePath, pending.update.sha512)
+      verified = true
+      await launchInstaller(pending.filePath)
+      if (process.platform !== 'win32' && process.platform !== 'darwin') {
+        installing = false
+        publish({ channel, status: 'ready', version })
+      }
+    } catch (error) {
+      installing = false
+      if (!verified) staged.delete(channel)
+      if (verified) {
+        publish({ channel, status: 'ready', version, error: String(error) })
+      } else {
+        publish({ channel, status: 'error', step: 'install', message: String(error) })
+      }
+    }
+  })
+
+  const runAutomaticCheck = () => {
+    automaticChannel = getChannel()
+    void runCheck(automaticChannel)
+  }
 
   const startTimer = () => {
     clearInterval(checkTimer)
-    const ms = getIntervalMinutes() * 60 * 1000
-    checkTimer = setInterval(() => void runCheck(), ms)
+    checkTimer = setInterval(runAutomaticCheck, getIntervalMinutes() * 60 * 1000)
   }
-  startTimer()
+
+  ipcMain.on('updater:restart-timer', () => {
+    if (automaticChannel === undefined) return
+    startTimer()
+    if (automaticChannel !== getChannel()) runAutomaticCheck()
+  })
+
+  ipcMain.on('updater:renderer-ready', (event) => {
+    for (const state of states.values()) event.reply('updater:state', state)
+    if (automaticChannel !== undefined) return
+    updateLog('renderer-ready')
+    runAutomaticCheck()
+    startTimer()
+  })
+
+  ipcMain.on('updater:set-proxy-domains', (_event, domains: string[]) => {
+    if (Array.isArray(domains)) setUserProxyDomains(domains)
+  })
+
+  ipcMain.handle('updater:get-proxy-domains', () => ({ builtin: BUILTIN_PROXY_DOMAINS, user: getUserProxyDomains() }))
 }

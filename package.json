@@ -1,10 +1,12 @@
 {
   "name": "superpoe2",
   "private": true,
-  "version": "0.5.4",
+  "version": "0.6.3",
   "superpoe": {
-    "gameVersion": "0.5.0",
-    "revision": 4
+    "gameVersion": "0.5.5",
+    "revision": 4,
+    "releaseStage": "preview",
+    "previewTarget": "1.0"
   },
   "type": "module",
   "main": "dist-electron/electron/main.js",
@@ -14,11 +16,11 @@
     "dev:website": "vite website --host 127.0.0.1 --port 4173",
     "dev:server": "tsx server/index.ts",
     "dev:restart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/restart-dev.ps1",
-    "build:electron:main": "tsc -p tsconfig.electron.json && esbuild electron/marketPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/marketPreload.cjs && esbuild electron/opportunityPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/opportunityPreload.cjs && esbuild electron/priceCheck/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/priceCheckPreload.cjs && esbuild electron/findBetterPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/findBetterPreload.cjs && esbuild electron/equipmentTryOnPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/equipmentTryOnPreload.cjs",
+    "build:electron:main": "tsc -p tsconfig.electron.json && esbuild electron/marketPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/marketPreload.cjs && esbuild electron/opportunityPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/opportunityPreload.cjs && esbuild electron/priceCheck/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/priceCheckPreload.cjs && esbuild electron/findBetterPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/findBetterPreload.cjs && esbuild electron/equipmentTryOnPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/equipmentTryOnPreload.cjs && esbuild electron/timerPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/timerPreload.cjs && esbuild electron/agent/quickPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/agentQuickPreload.cjs",
     "dev:electron:main": "npm run build:electron:main && wait-on http://127.0.0.1:3000 && electron .",
     "dev:electron": "concurrently -k \"npm run dev:renderer\" \"cross-env ELECTRON_RENDERER_URL=http://127.0.0.1:3000 npm run dev:electron:main\"",
     "build:electron": "cross-env ELECTRON_BUILD=true npm run build && npm run build:electron:main",
-    "build:website": "vite build website --outDir .cache/website-dist",
+    "build:website": "vite build website --outDir .cache/website-dist --base ./",
     "dist:electron": "npm run prepare:native:lua && npm run build:electron && electron-builder",
     "icons:build": "python scripts/build_app_icons.py",
     "build": "tsc -b && vite build",
@@ -52,14 +54,17 @@
     "pipeline:rune-details": "python scripts/build_rune_details.py",
     "pipeline:item-bases": "python scripts/build_item_base_data.py",
     "pipeline:xiletrade": "node scripts/build_xiletrade_parser_catalog.mjs",
+    "pipeline:poe2-currency-localization": "node scripts/build-poe2-currency-localization.mjs",
     "pipeline:all": "node scripts/run_pipeline_all.mjs"
   },
   "build": {
     "appId": "com.yoyofx.superpoe",
     "productName": "SuperPoE2",
+    "artifactName": "SuperPoE2-Setup-V${version}.${ext}",
     "files": [
       "dist/**",
       "dist-electron/**",
+      "src/agent/core/skills/SKILL.md",
       "package.json"
     ],
     "directories": {
@@ -90,6 +95,10 @@
       {
         "from": "native/pob-lua-runner.lua",
         "to": "pob-lua-sidecar/pob-lua-runner.lua"
+      },
+      {
+        "from": "src/data/storyGuide/map-radar",
+        "to": "story-guide/map-radar"
       }
     ],
     "win": {
@@ -146,6 +155,7 @@
   "dependencies": {
     "fast-xml-parser": "^5.8.0",
     "fastify": "^5.8.5",
+    "html2canvas": "^1.4.1",
     "koffi": "^2.15.1",
     "lucide-react": "^0.468.0",
     "pako": "^2.1.0",

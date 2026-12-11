@@ -1,57 +1,44 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { AlertTriangle, ArrowDown, ArrowUp, Coins, RefreshCw, Search, X } from 'lucide-react'
 import type { CurrencyMarketItem, CurrencyMarketState, CurrencyQuoteUnit } from '@/types/currencyMarket'
-import type { BuildRealm } from '@/types/tree'
 import { useTranslation } from '@/i18n/useTranslation'
 import type { Language } from '@/i18n/translationLoader'
 import { LANGUAGE_LOCALES, formatUiDate, formatUiNumber, uiText } from '@/i18n/uiLocale'
+import { localizePoe2Category, localizePoe2ItemName } from '@/engine/poe2CurrencyLocalization'
 
-interface CurrencyMarketWorkspaceProps { realm: BuildRealm }
+interface CurrencyMarketWorkspaceProps { state?: CurrencyMarketState; loading: boolean; loadingMessage?: string; emptyMessage?: string; emptyAction?: ReactNode }
 type SortKey = 'name' | 'category' | 'price' | 'quality' | 'updated'
 
 const qualityOrder = { anomalous: 0, missing: 1, thin: 2, good: 3 }
 
-export function CurrencyMarketWorkspace({ realm }: CurrencyMarketWorkspaceProps) {
+export function CurrencyMarketWorkspace({ state, loading, loadingMessage, emptyMessage, emptyAction }: CurrencyMarketWorkspaceProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
-  const bridge = window.pob2CurrencyMarket
-  const [state, setState] = useState<CurrencyMarketState>()
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState<string>()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
-  const [quoteUnit, setQuoteUnit] = useState<CurrencyQuoteUnit>('exalted')
+  const [quoteUnit, setQuoteUnit] = useState<CurrencyQuoteUnit>('divine')
   const [sortKey, setSortKey] = useState<SortKey>('price')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc')
   const [selectedId, setSelectedId] = useState<string>()
 
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-    setError(undefined)
-    setState(undefined)
-    setSelectedId(undefined)
-    void bridge?.get().then((value) => {
-      if (!active || value.snapshot.realm !== realm) return
-      setState(value)
-      setError(value.error)
-    }).catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : String(caught)) })
-      .finally(() => { if (active) setLoading(false) })
-    const off = bridge?.onChanged((value) => {
-      if (!active || value.snapshot.realm !== realm) return
-      setState(value)
-      setError(value.error)
-      setRefreshing(false)
-    })
-    return () => { active = false; off?.() }
-  }, [bridge, realm])
+  const snapshot = state?.snapshot
+  const isGlobal = snapshot?.realm === 'global'
+  const displayName = (item: CurrencyMarketItem): string => {
+    if (!isGlobal) return item.name
+    return localizePoe2ItemName(item.name, lang) ?? item.name
+  }
+  const displaySubtitle = (item: CurrencyMarketItem): string | undefined => {
+    if (!isGlobal) return item.englishName && item.englishName !== item.name ? item.englishName : undefined
+    const localized = localizePoe2ItemName(item.name, lang)
+    return localized && localized !== item.name ? item.name : undefined
+  }
+  const displayCategory = (item: CurrencyMarketItem): string => isGlobal ? (localizePoe2Category(item.categoryId, lang) ?? item.categoryLabel) : item.categoryLabel
 
   const categories = useMemo(() => {
     const counts = new Map<string, { label: string; count: number }>()
     for (const item of state?.snapshot.items || []) {
       const current = counts.get(item.categoryId)
-      counts.set(item.categoryId, { label: item.categoryLabel, count: (current?.count || 0) + 1 })
+      counts.set(item.categoryId, { label: displayCategory(item), count: (current?.count || 0) + 1 })
     }
     return [...counts.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label, LANGUAGE_LOCALES[lang]))
   }, [lang, state])
@@ -59,11 +46,11 @@ export function CurrencyMarketWorkspace({ realm }: CurrencyMarketWorkspaceProps)
   const items = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase()
     const result = (state?.snapshot.items || []).filter((item) => category === 'all' || item.categoryId === category)
-      .filter((item) => !needle || item.name.toLocaleLowerCase().includes(needle) || item.englishName?.toLocaleLowerCase().includes(needle))
+      .filter((item) => !needle || `${displayName(item)} ${item.name} ${item.englishName ?? ''}`.toLocaleLowerCase().includes(needle))
     return result.sort((a, b) => {
       let comparison = 0
-      if (sortKey === 'name') comparison = a.name.localeCompare(b.name, LANGUAGE_LOCALES[lang])
-      else if (sortKey === 'category') comparison = a.categoryLabel.localeCompare(b.categoryLabel, LANGUAGE_LOCALES[lang])
+      if (sortKey === 'name') comparison = displayName(a).localeCompare(displayName(b), LANGUAGE_LOCALES[lang])
+      else if (sortKey === 'category') comparison = displayCategory(a).localeCompare(displayCategory(b), LANGUAGE_LOCALES[lang])
       else if (sortKey === 'quality') comparison = qualityOrder[a.quality] - qualityOrder[b.quality]
       else if (sortKey === 'updated') comparison = (a.updatedAt || state?.snapshot.fetchedAt || '').localeCompare(b.updatedAt || state?.snapshot.fetchedAt || '')
       else {
@@ -78,18 +65,6 @@ export function CurrencyMarketWorkspace({ realm }: CurrencyMarketWorkspaceProps)
   }, [category, lang, query, quoteUnit, sortDirection, sortKey, state])
 
   const selected = items.find((item) => item.id === selectedId) || items[0]
-  const refresh = async () => {
-    if (!bridge || refreshing) return
-    setRefreshing(true)
-    setError(undefined)
-    try {
-      const value = await bridge.get(true)
-      if (value.snapshot.realm === realm) setState(value)
-      setError(value.error)
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
-    } finally { setRefreshing(false); setLoading(false) }
-  }
   const changeSort = (key: SortKey) => {
     if (sortKey === key) setSortDirection((current) => current === 'asc' ? 'desc' : 'asc')
     else { setSortKey(key); setSortDirection(key === 'name' || key === 'category' ? 'asc' : 'desc') }
@@ -100,9 +75,6 @@ export function CurrencyMarketWorkspace({ realm }: CurrencyMarketWorkspaceProps)
     setSelectedId(items[Math.max(0, Math.min(items.length - 1, currentIndex + direction))].id)
   }
 
-  const snapshot = state?.snapshot
-  const realmLabel = realm === 'cn' ? l('Tencent CN', '腾讯服', '騰訊服', 'Tencent 중국') : l('Global', '国际服', '國際服', '글로벌')
-  const updatedAt = snapshot?.sourceUpdatedAt || snapshot?.fetchedAt
   return <section className="currency-market-workspace">
     <header className="currency-market-toolbar">
       <label className="currency-market-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={l('Search currency', '搜索通货名称', '搜尋通貨名稱', '화폐 검색')} />{query && <button onClick={() => setQuery('')} title={l('Clear search', '清除搜索', '清除搜尋', '검색 지우기')} aria-label={l('Clear search', '清除搜索', '清除搜尋', '검색 지우기')}><X /></button>}</label>
@@ -114,12 +86,7 @@ export function CurrencyMarketWorkspace({ realm }: CurrencyMarketWorkspaceProps)
         <button className={quoteUnit === 'exalted' ? 'active' : ''} onClick={() => setQuoteUnit('exalted')}>{l('Exalted', '崇高石', '崇高石', '엑잘티드')}</button>
         <button className={quoteUnit === 'divine' ? 'active' : ''} disabled={!snapshot?.divineInExalted} onClick={() => setQuoteUnit('divine')}>{l('Divine', '神圣石', '神聖石', '디바인')}</button>
       </div>
-      <div className={`currency-market-realm ${realm}`}>{realmLabel}</div>
-      <div className="currency-market-source"><strong>{snapshot?.sourceLabel || (realm === 'cn' ? 'poecurrency.top' : 'poe2scout.com')}</strong>{snapshot?.sourceLeague && <small>{snapshot.sourceLeague}</small>}</div>
-      <div className={`currency-market-freshness ${state?.cacheStatus || ''}`}><span>{refreshing ? l('Refreshing', '正在刷新', '正在重新整理', '새로 고치는 중') : state?.cacheStatus === 'stale' ? l('Stale cache', '缓存已过期', '快取已過期', '오래된 캐시') : state ? l('Cached', '已缓存', '已快取', '캐시됨') : l('Waiting', '等待数据', '等待資料', '대기 중')}</span><small>{updatedAt ? formatDate(updatedAt, lang) : '--'}</small></div>
-      <button className="currency-market-refresh" onClick={() => void refresh()} disabled={refreshing} title={l('Refresh currency market', '刷新通货行情', '重新整理通貨行情', '화폐 시세 새로 고침')} aria-label={l('Refresh currency market', '刷新通货行情', '重新整理通貨行情', '화폐 시세 새로 고침')}><RefreshCw className={refreshing ? 'spinning' : ''} /></button>
     </header>
-    {error && <div className="currency-market-error"><AlertTriangle /><span>{error}</span><button onClick={() => void refresh()}>{l('Retry', '重试', '重試', '다시 시도')}</button></div>}
     <div className="currency-market-layout">
       <div className="currency-market-table-wrap">
         <table className="currency-market-table">
@@ -132,12 +99,13 @@ export function CurrencyMarketWorkspace({ realm }: CurrencyMarketWorkspaceProps)
             <SortableHeader label={l('Updated', '更新时间', '更新時間', '업데이트')} column="updated" current={sortKey} direction={sortDirection} onChange={changeSort} />
           </tr></thead>
           <tbody>
+            {loading && !state && <tr className="currency-market-loading"><td colSpan={6}><span className="currency-market-loading-cell"><RefreshCw aria-hidden="true" />{loadingMessage ?? l('Loading quotes…', '正在载入行情…', '正在載入行情…', '시세 불러오는 중…')}</span></td></tr>}
             {loading && !state && Array.from({ length: 9 }, (_, index) => <tr className="currency-market-skeleton" key={index}><td colSpan={6}><i /></td></tr>)}
-            {!loading && !state && <tr><td colSpan={6}><EmptyState language={lang} error /></td></tr>}
+            {!loading && !state && <tr><td colSpan={6}><EmptyState language={lang} error={!emptyMessage} message={emptyMessage} action={emptyAction} /></td></tr>}
             {state && !items.length && <tr><td colSpan={6}><EmptyState language={lang} /></td></tr>}
             {items.map((item) => <tr key={item.id} className={selected?.id === item.id ? 'selected' : ''} tabIndex={selected?.id === item.id ? 0 : -1} onClick={() => setSelectedId(item.id)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); moveSelection(1) } else if (event.key === 'ArrowUp') { event.preventDefault(); moveSelection(-1) } }}>
-              <td><div className="currency-market-name"><CurrencyIcon item={item} /><span><strong>{item.name}</strong>{item.englishName && item.englishName !== item.name && <small>{item.englishName}</small>}</span></div></td>
-              <td className="currency-market-category">{item.categoryLabel}</td>
+              <td><div className="currency-market-name"><CurrencyIcon item={item} /><span><strong>{displayName(item)}</strong>{displaySubtitle(item) && <small>{displaySubtitle(item)}</small>}</span></div></td>
+              <td className="currency-market-category">{displayCategory(item)}</td>
               <td className="currency-market-price">{formatPrice(quoteUnit === 'divine' ? item.priceDivine : item.priceExalted, lang)} <small>{quoteUnit === 'divine' ? 'D' : 'E'}</small></td>
               <td className="currency-market-conversion">{formatPrice(quoteUnit === 'exalted' ? item.priceDivine : item.priceExalted, lang)} <small>{quoteUnit === 'exalted' ? 'D' : 'E'}</small></td>
               <td><Quality item={item} language={lang} /></td>
@@ -168,12 +136,27 @@ function Quality({ item, language }: { item: CurrencyMarketItem; language: Langu
 function CurrencyMarketDetails({ item, snapshot, quoteUnit, language }: { item?: CurrencyMarketItem; snapshot?: CurrencyMarketState['snapshot']; quoteUnit: CurrencyQuoteUnit; language: Language }) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
   if (!item) return <aside className="currency-market-details empty"><Coins /><span>{l('Select a currency for details', '选择一项通货查看行情明细', '選擇一項通貨查看行情明細', '화폐를 선택하여 시세 상세 정보 보기')}</span></aside>
+  const isGlobal = snapshot?.realm === 'global'
+  const localizedName = isGlobal ? localizePoe2ItemName(item.name, language) : undefined
+  const headerName = localizedName ?? item.name
+  const headerParts: string[] = []
+  if (isGlobal) {
+    if (localizedName && localizedName !== item.name) headerParts.push(item.name)
+  } else if (item.englishName && item.englishName !== item.name) {
+    headerParts.push(item.englishName)
+  }
+  const headerCategory = isGlobal ? (localizePoe2Category(item.categoryId, language) ?? item.categoryLabel) : item.categoryLabel
+  headerParts.push(headerCategory)
   const details = item.sourceDetails
   const primary = quoteUnit === 'divine' ? item.priceDivine : item.priceExalted
   const secondary = quoteUnit === 'divine' ? item.priceExalted : item.priceDivine
   const rawUnit = item.originalQuote?.unit.toUpperCase() || ''
+  const rawPairLabel = details.kind === 'poe2scout' ? details.pairLabel : ''
+  const pairLabel = isGlobal && rawPairLabel
+    ? rawPairLabel.split(' / ').map((side) => localizePoe2ItemName(side.trim(), language) ?? side.trim()).join(' / ')
+    : rawPairLabel
   return <aside className="currency-market-details">
-    <header><CurrencyIcon item={item} /><span><strong>{item.name}</strong><small>{item.englishName && item.englishName !== item.name ? `${item.englishName} · ` : ''}{item.categoryLabel}</small></span></header>
+    <header><CurrencyIcon item={item} /><span><strong>{headerName}</strong><small>{headerParts.join(' · ')}</small></span></header>
     <section className="currency-detail-price"><strong>{formatPrice(primary, language)} <small>{quoteUnit === 'divine' ? 'D' : 'E'}</small></strong><span>{l('Converted', '折算', '換算', '환산')} {formatPrice(secondary, language)} {quoteUnit === 'divine' ? 'E' : 'D'}</span><Quality item={item} language={language} /></section>
     {details.kind === 'poecurrency' ? <>
       <DetailGroup title={l('Current market', '当前市场', '目前市場', '현재 시장')} rows={[
@@ -195,7 +178,7 @@ function CurrencyMarketDetails({ item, snapshot, quoteUnit, language }: { item?:
       ]} />
     </> : <>
       <DetailGroup title={l('Market activity', '市场活跃度', '市場活躍度', '시장 활동')} rows={[
-        [l('Selected pair', '采用报价对', '採用報價對', '선택된 거래쌍'), details.pairLabel],
+        [l('Selected pair', '采用报价对', '採用報價對', '선택된 거래쌍'), pairLabel],
         [l('Value traded', '成交价值', '成交價值', '거래 가치'), formatNumber(details.valueTraded, language)],
         [l('Volume traded', '成交数量', '成交數量', '거래량'), formatNumber(details.volumeTraded, language)],
         [l('Stock value', '当前库存', '目前庫存', '현재 재고'), formatNumber(details.stockValue, language)],
@@ -217,8 +200,8 @@ function DetailGroup({ title, rows }: { title: string; rows: Array<[string, stri
   return <section className="currency-detail-group"><h3>{title}</h3>{rows.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</section>
 }
 
-function EmptyState({ language, error = false }: { language: Language; error?: boolean }) {
-  return <div className="currency-market-empty"><Coins /><strong>{error ? uiText(language, 'Currency market unavailable', '暂时无法读取通货行情', '暫時無法讀取通貨行情', '화폐 시세를 사용할 수 없습니다') : uiText(language, 'No matching currencies', '没有匹配的通货', '沒有符合的通貨', '일치하는 화폐가 없습니다')}</strong><small>{error ? uiText(language, 'Check the network and retry', '检查网络后重试，已有缓存不会被清除', '檢查網路後重試，現有快取不會被清除', '네트워크를 확인하고 다시 시도하세요') : uiText(language, 'Change the search or category', '调整搜索名称或分类', '調整搜尋名稱或分類', '검색어나 분류를 변경하세요')}</small></div>
+function EmptyState({ language, error = false, message, action }: { language: Language; error?: boolean; message?: string; action?: ReactNode }) {
+  return <div className="currency-market-empty"><Coins /><strong>{message ?? (error ? uiText(language, 'Currency market unavailable', '暂时无法读取通货行情', '暫時無法讀取通貨行情', '화폐 시세를 사용할 수 없습니다') : uiText(language, 'No matching currencies', '没有匹配的通货', '沒有符合的通貨', '일치하는 화폐가 없습니다'))}</strong><small>{message ? '' : error ? uiText(language, 'Check the network and retry', '检查网络后重试，已有缓存不会被清除', '檢查網路後重試，現有快取不會被清除', '네트워크를 확인하고 다시 시도하세요') : uiText(language, 'Change the search or category', '调整搜索名称或分类', '調整搜尋名稱或分類', '검색어나 분류를 변경하세요')}</small>{action}</div>
 }
 
 function formatPrice(value: number | undefined, language: Language): string {

@@ -20,6 +20,14 @@ describe('poe.ninja build import', () => {
     })
   })
 
+  it('accepts the configured Ninja mirror character link', () => {
+    expect(parsePoeNinjaCharacterUrl('https://ninja.710421059.xyz/poe2/profile/account/league/character/character')).toMatchObject({
+      account: 'account',
+      league: 'league',
+      character: 'character',
+    })
+  })
+
   it('rejects non-character or non-poe.ninja links', () => {
     expect(() => parsePoeNinjaCharacterUrl('https://poe.ninja/poe2/builds')).toThrow('PoE2 character links')
     expect(() => parsePoeNinjaCharacterUrl('https://example.com/poe2/profile/a/b/character/c')).toThrow('HTTPS poe.ninja links')
@@ -39,5 +47,26 @@ describe('poe.ninja build import', () => {
       sourceUrl: characterUrl,
     })
     expect(fetchImpl).toHaveBeenCalledOnce()
+  })
+
+  it('reads the same character page when the legacy model endpoint is gone', async () => {
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 404 }))
+    const readCharacterPage = vi.fn(async () => ' eNrt_page-export ')
+
+    await expect(requestPoeNinjaBuild(characterUrl, fetchImpl, readCharacterPage)).resolves.toEqual({
+      code: 'eNrt_page-export',
+      suggestedName: '猎魔人二阶段',
+      sourceUrl: characterUrl,
+    })
+    expect(readCharacterPage).toHaveBeenCalledExactlyOnceWith(characterUrl)
+  })
+
+  it('rejects an invalid link before loading a character page', async () => {
+    const fetchImpl = vi.fn()
+    const readCharacterPage = vi.fn()
+
+    await expect(requestPoeNinjaBuild('https://example.com/poe2/builds', fetchImpl, readCharacterPage)).rejects.toThrow('HTTPS poe.ninja links')
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(readCharacterPage).not.toHaveBeenCalled()
   })
 })

@@ -12,6 +12,10 @@ SuperPoE2 是面向 Path of Exile 2 的 Electron 桌面构筑规划工具。它�
 
 项目官网位于 [`website/`](./website/)，与桌面端独立部署。开发预览使用 `npm run dev:website`，生产构建使用 `npm run build:website`；它是纯静态页面，不需要 API、登录或数据库。
 
+SuperPoE 账号后端已在 [`backend/superpoe-server/`](./backend/superpoe-server/) 实现用户名/密码注册登录、邮箱验证码找回密码和会话管理；Electron 主窗口现在启动时要求登录，右上角提供账号状态、修改密码和退出登录。会话在桌面端使用 Electron `safeStorage` 加密保存，微信/QQ OAuth 仍未接入。密码找回邮件只发送一次性 6 位验证码，由应用内输入完成重置，注册后无需额外验证邮箱。设计边界见 [`docs/auth-provider-design.md`](./docs/auth-provider-design.md)。它与交易中心的 PoE 官方登录分离，不会影响本地构筑数据。
+
+桌面端匿名运营统计见 [`docs/analytics-privacy.md`](./docs/analytics-privacy.md)。统计默认开启，可在全局设置关闭；不会上报 PoB Code、装备内容、用户名、邮箱或令牌。
+
 产品完成度和后续里程碑见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)，当前任务看板见 [`docs/TASKS.md`](./docs/TASKS.md)。
 
 ## Electron 桌面版
@@ -47,6 +51,25 @@ electron-builder 默认把安装包写到仓库内 `release/`。可用 `package.
   - 手动 `workflow_dispatch` 默认只上传 Artifact；勾选 `create_release` 才会创建/更新 Release
   - CI 构建**未代码签名**；Windows SmartScreen / macOS Gatekeeper 可能提示
 
+### 正式更新与 COS 迁移
+
+正式通道默认直连 GitHub Releases。它通过 `/releases/latest/download/latest.yml`（macOS 为 `latest-mac.yml`）读取最新正式版，再根据清单版本从 `v<版本号>` 的 Release 下载对应安装包。下载安装时仍校验清单中的 SHA-512。正式 Release 需要附上同一轮打包的安装包和平台清单。 [发布页](https://github.com/yoyofx/superpoe/releases)
+
+已安装的 COS 版本仍会检查它原来的 COS 地址。迁移包需要包含新的更新器，版本高于已发布的 COS 版本（当前为 `0.6.2`），并沿用应用 ID 和用户数据目录。
+
+1. 在 GitHub 发布迁移版本，确认正式 Release 附件和平台清单都可下载。
+2. 需要应用内迁移时，将 GitHub 上同一批安装包和清单同步到原 COS 地址一次。COS 脚本先按 SHA-512 校验并上传安装包，最后切换清单。已安装用户在应用内更新并重启后，后续正式更新走 GitHub。继续保留 COS 上的迁移包，可覆盖稍晚启动旧版本的用户。
+3. 用户也可以从 GitHub 下载迁移版并覆盖安装，沿用现有构筑和设置。这条路径的安装包流量由 GitHub 承担。
+
+复用现有 COS 发布脚本时，在终端环境设置 `COS_RELEASE_BASE_URL`（旧客户端使用的地址）、`COS_RELEASE_BUCKET`、`COS_RELEASE_REGION`、`COS_SECRET_ID` 和 `COS_SECRET_KEY`。把从 GitHub 下载的同版本安装包及清单放在同一个目录，直接上传这些产物。
+
+```powershell
+python -m pip install cos-python-sdk-v5==1.9.46 PyYAML==6.0.3
+python scripts/publish_cos_release.py $releaseDir $releaseVersion
+```
+
+`$releaseDir` 为已下载的发布产物目录，`$releaseVersion` 为不带 `v` 的正式版本号。迁移安装包使用默认 GitHub 更新源，保留原 COS 配置仅用于上传。
+
 首次安装依赖时，Electron 会下载与当前平台对应的 Chromium runtime。若下载被网络策略阻断，需要配置可访问 Electron 发布包的网络或镜像后重新执行 `npm install`。
 
 应用入口统一为 Electron 桌面窗口。Vite 仅作为开发期间的 renderer 服务，不会自动打开浏览器，也不提供独立浏览器产品入口。
@@ -62,6 +85,8 @@ electron-builder 默认把安装包写到仓库内 `release/`。可用 `package.
 ## 数据来源
 
 所有上游数据、图片、翻译和 Lua 运行时资源统一遵守 [上游资源与生成管线标准](docs/resource-pipeline-standard.md)。上游是唯一事实来源；`public/` 是可重复生成并随应用发布的运行时产物，禁止手工修补。
+
+PoE2 1.0 适配涉及的完整上游项目、运行时服务、随包素材、许可证状态和更新顺序见 [PoE2 1.0 上游依赖与外部资源维护基线](docs/game-update-1.0-upstream-reference.md)。
 
 - `upstreams/PathOfBuilding-PoE2/` 来源于 [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)，用于预处理脚本、Headless 校验和计算。
 - `upstreams/PoeCharm2/` 来源于 [Chuanhsing/PoeCharm2](https://github.com/Chuanhsing/PoeCharm2)，用于同步 Web 端翻译数据。

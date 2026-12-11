@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BuildSource } from '@/components/BuildSource'
+import type { SavedBuild } from '@/types/tree'
 import {
   Archive,
   BarChart3,
@@ -7,10 +9,12 @@ import {
   CircleHelp,
   BellRing,
   ArrowLeft,
+  Clock3,
   FileInput,
   FileOutput,
   Files,
   Globe2,
+  Headphones,
   LockKeyhole,
   MoreVertical,
   Redo2,
@@ -37,6 +41,8 @@ import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { uiText } from '@/i18n/uiLocale'
+import { AccountStatus } from '@/components/AuthGate'
+import { AgentLauncher } from '@/agent/AgentWorkspace'
 import {
   DEFAULT_ZOOM,
   MAX_ZOOM,
@@ -51,8 +57,10 @@ interface ToolbarProps {
   activeView: WorkspaceView
   onViewChange: (view: WorkspaceView) => void
   onTradeCenter: () => void
+  onCommunity: () => void
   monitoring?: MarketMonitoringSnapshot | null
   buildName: string
+  buildSource: SavedBuild['source']
   buildSourceUrl?: string | null
   onBuildNameChange: (name: string) => void
   saveStatus: 'saved' | 'dirty' | 'saving' | 'error'
@@ -62,6 +70,7 @@ interface ToolbarProps {
   onSave: () => void
   onSaveCopy: () => void
   onSettings: () => void
+  onTimer: () => void
 }
 
 const VIEW_ICONS = {
@@ -73,7 +82,7 @@ const VIEW_ICONS = {
 
 const VIEW_ORDER: WorkspaceView[] = ['equipment', 'skills', 'passive', 'analysis']
 
-export function Toolbar({ activeView, onViewChange, onTradeCenter, monitoring, buildName, buildSourceUrl, onBuildNameChange, saveStatus, onHome, onLibrary, onImport, onSave, onSaveCopy, onSettings }: ToolbarProps) {
+export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onHome, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
   const { t, lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const zoom = useTreeStore((state) => state.zoom)
@@ -240,15 +249,18 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, monitoring, b
               <FallbackImage src={characterImageUrl || undefined} alt="" decoding="async" fallback={className.slice(0, 1)} />
             </span>
             <span className="current-build-copy">
-              <input
-                className="current-build-name"
-                value={buildName}
-                maxLength={80}
-                onChange={(event) => onBuildNameChange(event.target.value)}
-                onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
-                aria-label={l('Build name', '构筑名称', '構築名稱', '빌드 이름')}
-                title={l('Rename build', '修改构筑名称', '重新命名構築', '빌드 이름 변경')}
-              />
+              <span className="current-build-name-row">
+                <input
+                  className="current-build-name"
+                  value={buildName}
+                  maxLength={80}
+                  onChange={(event) => onBuildNameChange(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
+                  aria-label={l('Build name', '构筑名称', '構築名稱', '빌드 이름')}
+                  title={l('Rename build', '修改构筑名称', '重新命名構築', '빌드 이름 변경')}
+                />
+                <BuildSource source={buildSource} sourceUrl={buildSourceUrl} />
+              </span>
               <small>Lv.{characterLevel} · {className}{ascendancyName ? ` · ${ascendancyName}` : ''}</small>
             </span>
             <span className="character-summary-tooltip" role="tooltip">
@@ -317,7 +329,11 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, monitoring, b
             <button className="icon-command toolbar-file-more" onClick={() => toggleMenu('file')} title={l('More build file actions', '更多构筑文件操作', '更多構築檔案操作', '더 많은 빌드 파일 작업')} aria-label={l('More build file actions', '更多构筑文件操作', '更多構築檔案操作', '더 많은 빌드 파일 작업')} aria-expanded={activeMenu === 'file'}><MoreVertical /></button>
           </div>
           <GameRuntimeIndicator />
+          <button className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
+          <button className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
+          <AgentLauncher />
           <button className="icon-command" onClick={() => { setActiveMenu(null); onSettings() }} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>
+          <AccountStatus />
         </div>
       </div>
 
@@ -333,8 +349,8 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, monitoring, b
             )
           })}
           <i className="workspace-tabs-divider" aria-hidden="true" />
-          <button className={`workspace-global-entry monitoring-entry${isActivelyMonitoring ? ' is-monitoring' : ''}`} onClick={onTradeCenter} aria-label={l('Trade Center', '交易中心', '交易中心', '거래 센터')} title={l('Open global Trade Center', '打开全局交易中心', '開啟全域交易中心', '전역 거래 센터 열기')}>
-            <Store /><span>{l('Trade Center', '交易中心', '交易中心', '거래 센터')}</span>{isActivelyMonitoring && <span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span>}{monitoring && <small className="monitoring-tab-count">{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert">{pendingCount}</small>}
+          <button className={`workspace-global-entry monitoring-entry${isActivelyMonitoring ? ' is-monitoring' : ''}`} onClick={onTradeCenter} aria-label={l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')} title={l('Open Marketplace Enhancements', '打开集市增强', '開啟市集增強', '거래소 강화 열기')}>
+            <Store /><span>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</span>{isActivelyMonitoring && <span className="monitoring-tab-icon" aria-hidden="true"><BellRing /></span>}{monitoring && <small className="monitoring-tab-count">{armedCount}/{MAX_ACTIVE_PURCHASE_TARGETS}</small>}{pendingCount > 0 && <small className="monitoring-tab-alert">{pendingCount}</small>}
           </button>
           <button className="workspace-global-entry library-entry" onClick={onLibrary} aria-label={l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')} title={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')}>
             <Archive /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span>

@@ -1,4 +1,4 @@
-import type { CalcApiResponse, SkillCalculationSelection } from '@/types/calc'
+import type { AttributeProbeBatchInput, AttributeProbeBatchResponse, CalcApiResponse, SkillCalculationSelection } from '@/types/calc'
 import type { EquipmentItemSemantics } from '@/types/equipmentSemantics'
 import type { JewelRadiusSnapshot } from '@/types/jewelRadius'
 import type { EquipmentDifferenceRequest, EquipmentDifferenceResult } from '@/equipmentDifference/types'
@@ -181,6 +181,7 @@ export function installBuildHelpers(engine: LuaEngine) {
         end
         return mods, extra
       end
+      require("ItemAffixCompatibility").install(modLib)
       modLib.__browserParseModCompatible = true
     end
 
@@ -400,8 +401,12 @@ local calcOk, calcErr = pcall(function()
       socketGroup.mainActiveSkillCalcs = activeSkillIndex
       local activeEffect = activeSkills[activeSkillIndex].activeEffect
       local source = activeEffect and activeEffect.srcInstance
+      local skillPartIndex = tonumber(__pobSkillPartIndex)
+      if skillPartIndex and source and activeEffect and activeEffect.grantedEffect and (activeEffect.grantedEffect.parts or {})[skillPartIndex] then
+        source.skillPartCalcs = skillPartIndex
+      end
       local statSetIndex = tonumber(__pobStatSetIndex)
-      if statSetIndex and activeEffect and activeEffect.grantedEffect and activeEffect.grantedEffect.statSets[statSetIndex] then
+      if statSetIndex and source and activeEffect and activeEffect.grantedEffect and (activeEffect.grantedEffect.statSets or {})[statSetIndex] then
         source.statSetCalcs = source.statSetCalcs or {}
         source.statSetCalcs[activeEffect.grantedEffect.id] = statSetIndex
       end
@@ -421,7 +426,7 @@ local calcOk, calcErr = pcall(function()
   calcsTab.mainOutput = nil
   build.buildFlag = true
   calcsTab:BuildOutput()
-  if __pobSkillGroupId or __pobCalcMode or __pobActiveSkillIndex or __pobStatSetIndex
+  if __pobSkillGroupId or __pobCalcMode or __pobActiveSkillIndex or __pobSkillPartIndex or __pobStatSetIndex
     or __pobActor or __pobMinionSkillIndex or __pobMinionStatSetIndex then
     return calcsTab.calcsEnv
   end
@@ -640,19 +645,37 @@ end
 -- Full DPS rows only carry their display name.  The project-owned marker added
 -- above gives us a stable group/skill identity, so recover the PoB skill flags
 -- here without changing any upstream Lua files.
-local dpsSkillTypeByKey = {}
+local dpsSkillMetadataByKey = {}
+local function getDpsSkillMetadata(activeSkill)
+  local activeEffect = activeSkill and activeSkill.activeEffect
+  local grantedEffect = activeEffect and activeEffect.grantedEffect
+  local sourceGem = activeEffect and (activeEffect.gemData
+    or (activeEffect.srcInstance and activeEffect.srcInstance.gemData))
+  local parentGrantedEffect = sourceGem and sourceGem.grantedEffect
+  local parentSkillId = parentGrantedEffect and parentGrantedEffect.id
+  local skillId = grantedEffect and grantedEffect.id
+  if parentSkillId == skillId then parentSkillId = nil end
+  local parentSkillName = sourceGem and StripEscapes(sourceGem.name or sourceGem.baseTypeName or "") or ""
+  if parentSkillName == "" then parentSkillName = nil end
+  local flags = activeEffect and (activeEffect.statSetCalcs and activeEffect.statSetCalcs.skillFlags
+    or activeEffect.statSet and activeEffect.statSet.skillFlags) or {}
+  local skillTypes = activeSkill and (activeSkill.skillTypes or (grantedEffect and grantedEffect.skillTypes) or {}) or {}
+  local isAttack = flags.attack or (SkillType and SkillType.Attack and skillTypes[SkillType.Attack])
+  local isSpell = flags.spell or (SkillType and SkillType.Spell and skillTypes[SkillType.Spell])
+  return {
+    skillType = isAttack and "attack" or isSpell and "spell" or "other",
+    hidden = grantedEffect and grantedEffect.hidden == true or false,
+    parentSkillId = parentSkillId,
+    parentSkillName = parentSkillName,
+  }
+end
 local function registerDpsSkillType(groupId, activeSkill)
   if not groupId or not activeSkill then return end
   local activeEffect = activeSkill.activeEffect
   local grantedEffect = activeEffect and activeEffect.grantedEffect
   local skillId = grantedEffect and grantedEffect.id
   if not skillId then return end
-  local flags = activeEffect and (activeEffect.statSetCalcs and activeEffect.statSetCalcs.skillFlags
-    or activeEffect.statSet and activeEffect.statSet.skillFlags) or {}
-  local skillTypes = activeSkill.skillTypes or grantedEffect.skillTypes or {}
-  local isAttack = flags.attack or (SkillType and SkillType.Attack and skillTypes[SkillType.Attack])
-  local isSpell = flags.spell or (SkillType and SkillType.Spell and skillTypes[SkillType.Spell])
-  dpsSkillTypeByKey[tostring(groupId) .. ":" .. tostring(skillId)] = isAttack and "attack" or isSpell and "spell" or "other"
+  dpsSkillMetadataByKey[tostring(groupId) .. ":" .. tostring(skillId)] = getDpsSkillMetadata(activeSkill)
 end
 for groupId, socketGroup in ipairs(dpsSocketGroups or {}) do
   local activeSkills = socketGroup.displaySkillListCalcs or socketGroup.displaySkillList or {}
@@ -674,7 +697,10 @@ local function encodeSkillDpsEntries(skillList)
       groupId = markerGroupId
       skillId = markerSkillId ~= "" and markerSkillId or nil
     end
-    local skillType = groupId and skillId and dpsSkillTypeByKey[tostring(groupId) .. ":" .. tostring(skillId)] or "other"
+    local metadata = groupId and skillId and dpsSkillMetadataByKey[tostring(groupId) .. ":" .. tostring(skillId)] or nil
+    if displayName == "" and metadata and metadata.parentSkillName then
+      displayName = metadata.parentSkillName
+    end
     table.insert(encoded, {
       name = displayName,
       dps = safeNum(skill.dps),
@@ -683,8 +709,11 @@ local function encodeSkillDpsEntries(skillList)
       skillPart = skill.skillPart,
       groupId = groupId,
       skillId = skillId,
-      kind = (skill.trigger and skill.trigger ~= "") and "trigger" or (skill.source and "dot" or "main"),
-      skillType = skillType,
+      hidden = metadata and metadata.hidden or false,
+      parentSkillId = metadata and metadata.parentSkillId,
+      parentSkillName = metadata and metadata.parentSkillName,
+      kind = (metadata and metadata.hidden) and "trigger" or ((skill.trigger and skill.trigger ~= "") and "trigger" or (skill.source and "dot" or "main")),
+      skillType = metadata and metadata.skillType or "other",
     })
   end
   return encoded
@@ -705,7 +734,6 @@ if playerMainSkill and playerMainSkill.activeEffect then
   local displaySkills = socketGroup and (socketGroup.displaySkillListCalcs or socketGroup.displaySkillList) or {}
   local activeSkillIndex = socketGroup and (socketGroup.mainActiveSkillCalcs or 1) or 1
   local playerActiveEffect = playerMainSkill.activeEffect
-  local statSetIndex = playerActiveEffect.statSetCalcs and playerActiveEffect.statSetCalcs.index or 1
   local function hasDamage(actorOutput)
     return actorOutput and ((safeNum(actorOutput.TotalDPS) or 0) ~= 0
       or (safeNum(actorOutput.AverageHit) or 0) ~= 0
@@ -722,6 +750,8 @@ if playerMainSkill and playerMainSkill.activeEffect then
   local mainSkill = detailActor.mainSkill
   local activeEffect = mainSkill.activeEffect
   local actorOutput = detailActor.output or {}
+  local selectedSkillPartIndex = mainSkill.skillPart or (activeEffect.srcInstance and activeEffect.srcInstance.skillPartCalcs) or 1
+  local selectedStatSetIndex = activeEffect.statSetCalcs and activeEffect.statSetCalcs.index or 1
   local details = {
     mode = calcsTab.input.misc_buffMode,
     actor = detailActor == minionActor and "minion" or "player",
@@ -731,13 +761,17 @@ if playerMainSkill and playerMainSkill.activeEffect then
     minionName = minionActor and StripEscapes(minionActor.minionData and minionActor.minionData.name or "Minion") or nil,
     activeSkillIndex = activeSkillIndex,
     activeSkills = {},
-    statSetIndex = statSetIndex,
+    skillPartIndex = selectedSkillPartIndex,
+    skillParts = {},
+    statSetIndex = selectedStatSetIndex,
     statSets = {},
     skillType = "other",
     damageSource = "skill",
     damageTypes = {},
     dpsFormula = {},
     modifiers = {},
+    speedModifiers = {},
+    critModifiers = {},
     skillDamage = {},
     weaponDamage = {},
     gains = {},
@@ -746,7 +780,12 @@ if playerMainSkill and playerMainSkill.activeEffect then
     conversionTotals = {},
     effects = { aurasAndBuffs = {}, combatBuffs = {}, cursesAndDebuffs = {} },
     averageHit = safeNum(actorOutput.AverageHit),
+    averageDamage = safeNum(actorOutput.AverageDamage),
     speed = safeNum(actorOutput.Speed),
+    effectiveRate = safeNum(actorOutput.HitSpeed or actorOutput.Speed),
+    hitChance = safeNum(actorOutput.HitChance),
+    dpsMultiplier = safeNum(actorOutput.DpsMultiplier),
+    quantityMultiplier = safeNum(actorOutput.QuantityMultiplier) or 1,
     totalDps = safeNum(actorOutput.TotalDPS),
     critChance = safeNum(actorOutput.CritChance),
     critMultiplier = safeNum(actorOutput.CritMultiplier),
@@ -754,15 +793,26 @@ if playerMainSkill and playerMainSkill.activeEffect then
   for index, skill in ipairs(displaySkills) do
     local activeEffect = skill.activeEffect
     local grantedEffect = activeEffect and activeEffect.grantedEffect
+    local metadata = getDpsSkillMetadata(skill)
+    local optionLabel = StripEscapes(calcsTab.calcs.getActiveSkillDisplayName(skill) or "")
+    if optionLabel == "" then
+      optionLabel = metadata.parentSkillName or (metadata.hidden and "Triggered skill" or "")
+    end
     table.insert(details.activeSkills, {
       index = index,
-      label = calcsTab.calcs.getActiveSkillDisplayName(skill),
+      label = optionLabel,
       skillId = grantedEffect and grantedEffect.id,
       trigger = skill.infoTrigger,
       skillPart = skill.skillPartName,
+      hidden = metadata.hidden,
+      parentSkillId = metadata.parentSkillId,
+      parentSkillName = metadata.parentSkillName,
     })
   end
-  for index, statSet in ipairs(playerActiveEffect.grantedEffect.statSets or {}) do
+  for index, part in ipairs(activeEffect.grantedEffect.parts or {}) do
+    table.insert(details.skillParts, { index = index, label = StripEscapes(part.name or "Part " .. index) })
+  end
+  for index, statSet in ipairs(activeEffect.grantedEffect.statSets or {}) do
     table.insert(details.statSets, { index = index, label = statSet.label })
   end
 
@@ -772,7 +822,15 @@ if playerMainSkill and playerMainSkill.activeEffect then
     local source = playerActiveEffect.srcInstance
     details.minionSkillIndex = source.skillMinionSkillCalcs or 1
     for index, skill in ipairs(minionActor.activeSkillList or {}) do
-      table.insert(details.minionSkills, { index = index, label = StripEscapes(skill.activeEffect.grantedEffect.name) })
+      local skillStatSets = {}
+      for statSetIndex, statSet in ipairs(skill.activeEffect.grantedEffect.statSets or {}) do
+        table.insert(skillStatSets, { index = statSetIndex, label = StripEscapes(statSet.label or skill.activeEffect.grantedEffect.name or "") })
+      end
+      local skillParts = {}
+      for partIndex, part in ipairs(skill.activeEffect.grantedEffect.parts or {}) do
+        table.insert(skillParts, { index = partIndex, label = StripEscapes(part.name or "Part " .. partIndex) })
+      end
+      table.insert(details.minionSkills, { index = index, label = StripEscapes(skill.activeEffect.grantedEffect.name), statSets = skillStatSets, skillParts = skillParts })
     end
     local minionEffect = minionActor.mainSkill.activeEffect
     details.minionStatSetIndex = minionEffect.statSetCalcs and minionEffect.statSetCalcs.index or 1
@@ -869,6 +927,92 @@ if playerMainSkill and playerMainSkill.activeEffect then
   local weaponItem
   local weaponHand
   local actor = mainSkill.actor or detailActor
+  local itemSourceTypes = {}
+  local itemSourceTypesById = {}
+  local itemSourcePrefixes = {}
+  local jewelSourcePrefixes = {}
+  local jewelSourceIds = {}
+  local function registerSource(source, sourceType, isJewel)
+    if not source then return end
+    local value = tostring(source)
+    itemSourceTypes[value] = sourceType
+    local prefix = value:match("^(Item:[^:]+:)")
+    if prefix then
+      itemSourcePrefixes[prefix] = sourceType
+      if isJewel then jewelSourcePrefixes[prefix] = true end
+    end
+  end
+  local function itemSource(item)
+    if not item then return nil end
+    if item.modSource then return tostring(item.modSource) end
+    if item.id ~= nil and item.name then return "Item:" .. tostring(item.id) .. ":" .. tostring(item.name) end
+    return nil
+  end
+  local function registerItemSources(items)
+    for _, item in pairs(items or {}) do
+      if item then
+        local isJewel = item.type == "Jewel"
+          or item.jewelData ~= nil
+          or (item.base and item.base.type == "Jewel")
+          or (item.base and item.base.subType and tostring(item.base.subType):find("Jewel", 1, true) ~= nil)
+        local sourceType = isJewel and "jewel" or "equipment"
+        registerSource(itemSource(item), sourceType, isJewel)
+        if item.id ~= nil and tostring(item.id) ~= "-1" then
+          itemSourceTypesById[tostring(item.id)] = sourceType
+          if isJewel then jewelSourceIds[tostring(item.id)] = true end
+        end
+      end
+    end
+  end
+  registerItemSources(env.player and env.player.itemList)
+  registerItemSources(actor.itemList)
+  -- Passive-tree jewels are kept in ItemsTab and are not guaranteed to be
+  -- present in actor.itemList until every socket has been processed.
+  registerItemSources(build.itemsTab and build.itemsTab.items)
+  for _, itemId in pairs(build.spec.jewels or {}) do
+    local item = build.itemsTab and build.itemsTab.items and (build.itemsTab.items[itemId] or build.itemsTab.items[tonumber(itemId)])
+    registerItemSources({ item })
+  end
+  -- Radius jewel functions are applied to passive nodes with Tree:<socketId>
+  -- as their temporary source. Preserve the actual jewel ownership here so
+  -- the report does not mislabel those effects as ordinary tree modifiers.
+  local jewelRadiusSources = {}
+  for _, radiusJewel in pairs(env.radiusJewelList or {}) do
+    local radiusSource = radiusJewel.data and radiusJewel.data.modSource
+    local itemSourceValue = itemSource(radiusJewel.item)
+    if radiusSource then
+      jewelRadiusSources[radiusSource] = "jewel"
+      local prefix = tostring(radiusSource):match("^(Tree:[^:]+:?)")
+      if prefix then jewelSourcePrefixes[prefix] = true end
+    end
+    if radiusJewel.nodeId then
+      local nodeSource = "Tree:" .. tostring(radiusJewel.nodeId)
+      jewelRadiusSources[nodeSource] = "jewel"
+      jewelSourcePrefixes[nodeSource] = true
+    end
+    if itemSourceValue then registerSource(itemSourceValue, "jewel", true) end
+  end
+  local function sourceTypeFor(source)
+    if itemSourceTypes[source] then return itemSourceTypes[source] end
+    if jewelRadiusSources[source] then return jewelRadiusSources[source] end
+    if type(source) == "string" then
+      local itemId = source:match("^Item:([^:]+):")
+      if itemId and jewelSourceIds[itemId] then return "jewel" end
+      if itemId and itemSourceTypesById[itemId] then return itemSourceTypesById[itemId] end
+      for prefix, sourceType in pairs(itemSourcePrefixes) do
+        if source:sub(1, #prefix) == prefix then return sourceType end
+      end
+      for prefix in pairs(jewelSourcePrefixes) do
+        if source:sub(1, #prefix) == prefix then return "jewel" end
+      end
+      if source:match("^Tree:") then return "tree" end
+      if source:match("^Skill:") then return "skill" end
+      if source:match("^Buff:") or source:match("^Aura:") then return "buff" end
+      if source:match("^Config:") or source:match("^Enemy:") then return "config" end
+      if source:match("^Item:") then return "equipment" end
+    end
+    return nil
+  end
   if flags.weapon1Attack and actorOutput.MainHand then
     details.damageSource = "mainHand"
     sourceOutput = actorOutput.MainHand
@@ -887,6 +1031,9 @@ if playerMainSkill and playerMainSkill.activeEffect then
     weaponHand = "offHand"
   end
   details.averageHit = safeNum(sourceOutput.AverageHit or actorOutput.AverageHit)
+  details.averageDamage = safeNum(sourceOutput.AverageDamage or actorOutput.AverageDamage)
+  details.effectiveRate = safeNum(actorOutput.HitSpeed or actorOutput.Speed)
+  details.hitChance = safeNum(sourceOutput.HitChance or actorOutput.HitChance)
 
   if details.skillType == "spell" then
     local skillData = mainSkill.skillData or {}
@@ -902,6 +1049,7 @@ if playerMainSkill and playerMainSkill.activeEffect then
           min = min,
           max = max,
           source = StripEscapes(skillName),
+          sourceType = "skill",
           skillLevel = details.actor == "minion" and safeNum(activeEffect.level) or data.SkillLevel,
           baseMultiplier = baseMultiplier,
         })
@@ -920,6 +1068,7 @@ if playerMainSkill and playerMainSkill.activeEffect then
           min = min,
           max = max,
           source = StripEscapes(weaponItem and weaponItem.modSource or details.minionName or weaponHand),
+          sourceType = sourceTypeFor(weaponItem and weaponItem.modSource) or "equipment",
         })
       end
     end
@@ -953,9 +1102,41 @@ if playerMainSkill and playerMainSkill.activeEffect then
         stat = entry.mod.name,
         value = safeNum(entry.value) or 0,
         source = StripEscapes(entry.mod.source or "Unknown"),
+        sourceType = sourceTypeFor(entry.mod.source),
       })
     end
   end
+  local function addCritModifiers(stat)
+    for _, bucketInfo in ipairs({ { bucket = "base", modType = "BASE" }, { bucket = "increased", modType = "INC" }, { bucket = "more", modType = "MORE" } }) do
+      for _, entry in ipairs(modList:Tabulate(bucketInfo.modType, cfg, stat)) do
+        local value = safeNum(entry.value) or 0
+        if value ~= 0 then
+          table.insert(details.critModifiers, {
+            bucket = bucketInfo.bucket,
+            stat = stat,
+            value = value,
+            source = StripEscapes(entry.mod.source or "Unknown"),
+            sourceType = sourceTypeFor(entry.mod.source),
+          })
+        end
+      end
+    end
+  end
+  addCritModifiers("CritChance")
+  addCritModifiers("CritMultiplier")
+  local function addSpeedModifiers(bucket, modType)
+    for _, entry in ipairs(modList:Tabulate(modType, cfg, "Speed")) do
+      local source = StripEscapes(entry.mod.source or "Unknown")
+      table.insert(details.speedModifiers, {
+        bucket = bucket,
+        value = safeNum(entry.value) or 0,
+        source = source,
+        sourceType = sourceTypeFor(entry.mod.source),
+      })
+    end
+  end
+  addSpeedModifiers("increased", "INC")
+  addSpeedModifiers("more", "MORE")
   local function addGainModifiers(fromType, toType, stat)
     for _, entry in ipairs(modList:Tabulate("BASE", cfg, stat)) do
       table.insert(details.gains, {
@@ -964,6 +1145,7 @@ if playerMainSkill and playerMainSkill.activeEffect then
         stat = entry.mod.name,
         value = safeNum(entry.value) or 0,
         source = StripEscapes(entry.mod.source or "Unknown"),
+        sourceType = sourceTypeFor(entry.mod.source),
       })
     end
   end
@@ -975,6 +1157,7 @@ if playerMainSkill and playerMainSkill.activeEffect then
         stat = entry.mod.name,
         value = safeNum(entry.value) or 0,
         source = StripEscapes(entry.mod.source or "Unknown"),
+        sourceType = sourceTypeFor(entry.mod.source),
       })
     end
   end
@@ -1068,12 +1251,78 @@ if playerMainSkill and playerMainSkill.activeEffect then
   for _, damageType in ipairs(damageTypeKeys) do
     local title = damageType:sub(1, 1):upper() .. damageType:sub(2)
     local names = damageNames[damageType]
+    local conversionTable = mainSkill.conversionTable or {}
+    local gainTable = mainSkill.gainTable or {}
+    local skillData = mainSkill.skillData or {}
+    local grantedEffectLevel = activeEffect.grantedEffectLevel or {}
+    local baseMultiplier = safeNum(grantedEffectLevel.baseMultiplier or skillData.baseMultiplier) or 1
+    local roundDamage = function(value)
+      return value >= 0 and math.floor(value + 0.5) or math.ceil(value - 0.5)
+    end
+    local convertedDamageFor = function(targetTitle)
+      local convertedMin, convertedMax = 0, 0
+      for _, originType in ipairs(damageTypeKeys) do
+        local originTitle = originType:sub(1, 1):upper() .. originType:sub(2)
+        local originBaseMin = safeNum(sourceOutput[originTitle .. "MinBase"]) or 0
+        local originBaseMax = safeNum(sourceOutput[originTitle .. "MaxBase"]) or 0
+        local conversion = conversionTable[originTitle] and safeNum(conversionTable[originTitle][targetTitle]) or 0
+        convertedMin = convertedMin + originBaseMin * (conversion or 0)
+        convertedMax = convertedMax + originBaseMax * (conversion or 0)
+      end
+      if convertedMin ~= 0 and convertedMax ~= 0 then
+        convertedMin = roundDamage(convertedMin)
+        convertedMax = roundDamage(convertedMax)
+      end
+      return convertedMin, convertedMax
+    end
+    local baseMin = safeNum(sourceOutput[title .. "MinBase"]) or 0
+    local baseMax = safeNum(sourceOutput[title .. "MaxBase"]) or 0
+    local flatAddedMin = safeNum(modList:Sum("BASE", cfg, title .. "Min")) or 0
+    local flatAddedMax = safeNum(modList:Sum("BASE", cfg, title .. "Max")) or 0
+    local flatAddedMultiplier = calcLib.mod(modList, cfg, "Added" .. damageType .. "Damage", "AddedDamage")
+    local baseInputMin = baseMultiplier ~= 0 and baseMin / baseMultiplier or 0
+    local baseInputMax = baseMultiplier ~= 0 and baseMax / baseMultiplier or 0
+    local baseSourceMin = baseInputMin - flatAddedMin * flatAddedMultiplier
+    local baseSourceMax = baseInputMax - flatAddedMax * flatAddedMultiplier
+    local conversionFactor = conversionTable[title] and (safeNum(conversionTable[title].mult) or 1) or 1
+    local retainedMin = baseMin * conversionFactor
+    local retainedMax = baseMax * conversionFactor
+    local conversionMin, conversionMax = convertedDamageFor(title)
+    local gainMin, gainMax = 0, 0
+    for _, fromType in ipairs(damageTypeKeys) do
+      local fromTitle = fromType:sub(1, 1):upper() .. fromType:sub(2)
+      local fromBaseMin = safeNum(sourceOutput[fromTitle .. "MinBase"]) or 0
+      local fromBaseMax = safeNum(sourceOutput[fromTitle .. "MaxBase"]) or 0
+      local fromConversion = conversionTable[fromTitle] and (safeNum(conversionTable[fromTitle].mult) or 0) or 0
+      local gain = gainTable[fromTitle] and (safeNum(gainTable[fromTitle][title]) or 0) or 0
+      if gain > 0 then
+        local convertedFromMin, convertedFromMax = convertedDamageFor(fromTitle)
+        gainMin = gainMin + (fromBaseMin * fromConversion + convertedFromMin) * gain
+        gainMax = gainMax + (fromBaseMax * fromConversion + convertedFromMax) * gain
+      end
+    end
+    local summedMin = safeNum(sourceOutput[title .. "SummedMinBase"]) or (retainedMin + conversionMin + gainMin)
+    local summedMax = safeNum(sourceOutput[title .. "SummedMaxBase"]) or (retainedMax + conversionMax + gainMax)
+    local increasedFactor = 1 + (safeNum(modList:Sum("INC", cfg, "Damage", unpack(names))) or 0) / 100
     local more = modList:More(cfg, "Damage", unpack(names))
     local moreMin = modList:More(cfg, "Min" .. title .. "Damage")
     local moreMax = modList:More(cfg, "Max" .. title .. "Damage")
+    local increasedMin = roundDamage(summedMin * increasedFactor)
+    local increasedMax = roundDamage(summedMax * increasedFactor)
+    local moreStageMin = roundDamage(summedMin * increasedFactor * more * moreMin)
+    local moreStageMax = roundDamage(summedMax * increasedFactor * more * moreMax)
     local nonCritAverage = safeNum(sourceOutput[title .. "HitAverage"])
     local critAverage = safeNum(sourceOutput[title .. "CritAverage"])
     local critChance = (safeNum(sourceOutput.CritChance or actorOutput.CritChance) or 0) / 100
+    local normalMin = safeNum(sourceOutput[title .. "StoredHitMin"])
+    local normalMax = safeNum(sourceOutput[title .. "StoredHitMax"])
+    local normalStoredAverage = safeNum(sourceOutput[title .. "StoredHitAvg"])
+    local criticalMin = safeNum(sourceOutput[title .. "StoredCritMin"])
+    local criticalMax = safeNum(sourceOutput[title .. "StoredCritMax"])
+    local criticalStoredAverage = safeNum(sourceOutput[title .. "StoredCritAvg"])
+    local expectedStoredAverage = (normalStoredAverage ~= nil or criticalStoredAverage ~= nil)
+      and ((normalStoredAverage or 0) * (1 - critChance) + (criticalStoredAverage or 0) * critChance)
+      or nil
     local finalAverage
     if nonCritAverage ~= nil or critAverage ~= nil then
       finalAverage = (nonCritAverage or 0) * (1 - critChance) + (critAverage or 0) * critChance
@@ -1092,6 +1341,46 @@ if playerMainSkill and playerMainSkill.activeEffect then
       critAverage = critAverage,
       finalAverage = finalAverage,
       effectiveMultiplier = safeNum(sourceOutput[title .. "EffMult"]),
+      stages = {
+        baseMin = baseMin,
+        baseMax = baseMax,
+        baseSourceMin = baseSourceMin,
+        baseSourceMax = baseSourceMax,
+        flatAddedMin = flatAddedMin,
+        flatAddedMax = flatAddedMax,
+        flatAddedMultiplier = flatAddedMultiplier,
+        baseInputMin = baseInputMin,
+        baseInputMax = baseInputMax,
+        baseMultiplier = baseMultiplier,
+        retainedMin = retainedMin,
+        retainedMax = retainedMax,
+        conversionFactor = conversionFactor,
+        conversionMin = conversionMin,
+        conversionMax = conversionMax,
+        gainMin = gainMin,
+        gainMax = gainMax,
+        summedMin = summedMin,
+        summedMax = summedMax,
+        increasedFactor = increasedFactor,
+        increasedMin = increasedMin,
+        increasedMax = increasedMax,
+        moreFactor = more,
+        moreMinFactor = moreMin,
+        moreMaxFactor = moreMax,
+        moreStageMin = moreStageMin,
+        moreStageMax = moreStageMax,
+        normalMin = normalMin,
+        normalMax = normalMax,
+        normalAverage = normalStoredAverage,
+        criticalMin = criticalMin,
+        criticalMax = criticalMax,
+        criticalAverage = criticalStoredAverage,
+        expectedAverage = expectedStoredAverage,
+        effectiveMin = safeNum(sourceOutput[title .. "Min"]),
+        effectiveMax = safeNum(sourceOutput[title .. "Max"]),
+        effectiveAverage = finalAverage,
+        effectiveMultiplier = safeNum(sourceOutput[title .. "EffMult"]),
+      },
       breakdown = copyLines(sourceBreakdown[title]),
       effectiveBreakdown = copyLines(sourceBreakdown[title .. "EffMult"]),
     })
@@ -1101,6 +1390,15 @@ if playerMainSkill and playerMainSkill.activeEffect then
     addModifiers("more", damageType, "MORE", names)
     addModifiers("more", damageType, "MORE", { "Min" .. title .. "Damage", "Max" .. title .. "Damage" })
   end
+  local detailRate = safeNum(actorOutput.HitSpeed or actorOutput.Speed) or 0
+  local detailHitChance = safeNum(sourceOutput.HitChance or actorOutput.HitChance) or 100
+  local detailDpsMultiplier = safeNum(actorOutput.DpsMultiplier) or 1
+  local detailQuantityMultiplier = safeNum(actorOutput.QuantityMultiplier) or 1
+  for _, damageType in ipairs(details.damageTypes) do
+    if damageType.type ~= "all" and damageType.finalAverage then
+      damageType.finalDps = damageType.finalAverage * detailHitChance / 100 * detailRate * detailDpsMultiplier * detailQuantityMultiplier
+    end
+  end
   data.SkillDetails = details
 end
 end
@@ -1108,6 +1406,20 @@ end
 if __pobIncludeConfig then data.CalculationConfig = readConfigSnapshot() end
 
 return { success = true, data = data }
+`
+
+/**
+ * The probe batch keeps one PoB build object alive while each job still runs
+ * the normal BuildOutput path. This preserves per-attribute calculation
+ * semantics while avoiding repeated XML parsing and full result assembly.
+ */
+export const ATTRIBUTE_PROBE_BATCH_SCRIPT = `
+local json = require("dkjson")
+local payload = json.decode(__pobAttributeProbeBatchJson or "")
+if type(payload) ~= "table" then
+  return { success = false, error = "Invalid attribute probe batch payload" }
+end
+return require("AttributeProbeBatch").calculate(payload)
 `
 
 export const SKILL_RANKING_SCRIPT = `
@@ -1347,20 +1659,24 @@ local function inspectItem(raw)
   }
   for _, group in ipairs(groups) do
     for _, modLine in ipairs(group.values or {}) do
+      local modifierGroup = group.name
+      if modifierGroup == "enchant" then
+        for _, tag in ipairs(modLine.modTags or {}) do
+          if tag == "clipboard_rune" then modifierGroup = "rune" break end
+        end
+      end
       local entry = {
         text = tostring(modLine.line or modLine.extra or ""),
-        group = group.name,
-        -- Empty mod lists are PoB's "Not supported in PoB yet" lines. Keep
-        -- the original text so the UI can expose them without adding them to
-        -- the calculation.
-        parsed = not modLine.extra and modLine.modList ~= nil and #modLine.modList > 0,
+        group = modifierGroup,
+        -- PoB can handle a line as item metadata without producing numeric mods.
+        parsed = not modLine.extra,
         modifiers = {},
       }
       for _, mod in ipairs(modLine.modList or {}) do
         local key = signature(mod)
         local isGlobal = (globalCounts[key] or 0) > 0
         if isGlobal then globalCounts[key] = globalCounts[key] - 1 end
-        local serialized = serializeMod(mod, entry.text, group.name, isGlobal and "global" or "local")
+        local serialized = serializeMod(mod, entry.text, modifierGroup, isGlobal and "global" or "local")
         for _, nestedMod in ipairs(serialized) do
           table.insert(entry.modifiers, nestedMod)
         end
@@ -1651,6 +1967,7 @@ export function calculateWithLuaEngine(engine: LuaEngine, xml: string, selection
     engine.global.set('__pobCalcMode', selection.calcMode)
     engine.global.set('__pobSkillGroupId', selection.skillGroupId)
     engine.global.set('__pobActiveSkillIndex', selection.activeSkillIndex)
+    engine.global.set('__pobSkillPartIndex', selection.skillPartIndex)
     engine.global.set('__pobStatSetIndex', selection.statSetIndex)
     engine.global.set('__pobActor', selection.actor)
     engine.global.set('__pobMinionSkillIndex', selection.minionSkillIndex)
@@ -1670,6 +1987,7 @@ export function calculateWithLuaEngine(engine: LuaEngine, xml: string, selection
       engine.global.set('__pobCalcMode', undefined)
       engine.global.set('__pobSkillGroupId', undefined)
       engine.global.set('__pobActiveSkillIndex', undefined)
+      engine.global.set('__pobSkillPartIndex', undefined)
       engine.global.set('__pobStatSetIndex', undefined)
       engine.global.set('__pobActor', undefined)
       engine.global.set('__pobMinionSkillIndex', undefined)
@@ -1679,6 +1997,30 @@ export function calculateWithLuaEngine(engine: LuaEngine, xml: string, selection
       engine.global.set('__pobIncludeConfig', undefined)
     } catch {
       // Ignore cleanup errors; the next calculation will overwrite the value.
+    }
+  }
+}
+
+export function calculateAttributeProbeBatchWithLuaEngine(
+  engine: LuaEngine,
+  input: AttributeProbeBatchInput,
+): AttributeProbeBatchResponse {
+  if (!input?.xml || !Array.isArray(input.jobs)) {
+    return { success: false, error: 'Missing attribute probe batch input' }
+  }
+  try {
+    engine.global.set('__pobAttributeProbeBatchJson', JSON.stringify(input))
+    return detachLuaValue(engine.doStringSync(ATTRIBUTE_PROBE_BATCH_SCRIPT)) as AttributeProbeBatchResponse
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : String(err),
+    }
+  } finally {
+    try {
+      engine.global.set('__pobAttributeProbeBatchJson', undefined)
+    } catch {
+      // The next batch overwrites the input global.
     }
   }
 }

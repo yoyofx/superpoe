@@ -1,12 +1,14 @@
 # SuperPoE2 装备仓库整理与装备选择兼容设计
 
-> 状态：方案设计，暂不实现
+> 状态：独立装备仓库、来源隔离、同来源拖动、选择器查询与装备差异已接入。批量拖动界面及完整跨来源复制仍按后续方案评估。
 >
 > 目标：在不破坏现有装备仓库、集市、构筑装备替换和珠宝绑定功能的前提下，增加装备目录整理能力，并让所有装备选择入口复用同一套查询能力。
 >
 > 关联设计：[`equipment-library-workbench-design.md`](./equipment-library-workbench-design.md)
 
 ## 1. 设计结论
+
+当前桌面仓库由 [装备仓库工作区](../src/components/market/EquipmentLibraryWorkspace.tsx) 提供单卡拖动。一次拖动传一个条目 ID，Repository 的 `moveEquipment` 接收多个 ID，并先统一校验条目、目录和来源根。装备替换和珠宝选择复用 [装备选择器](../src/components/equipment/EquipmentLibraryPicker.tsx) 及 [过滤规则](../src/engine/equipmentLibraryQuery.ts)。试穿使用 [装备差异统计](equipment-difference-statistics-design.md#22-superpoe2-当前实现) 的只读接口。Agent 可以先接收用户选中的条目，后续接入限定目录和来源的查询。
 
 装备仓库继续作为统一的数据管理中心，但不同来源保持独立边界。
 
@@ -400,30 +402,30 @@ PoB Lua、装备解析和差异统计模块不承载仓库来源或目录移动�
 
 ## 12. 分阶段实施
 
-### Phase 1：来源校验和移动 API
+### Phase 1：来源校验和移动 API（已接入）
 
 - 新增 `moveEquipment`。
 - 限制普通 `updateMetadata` 不得跨根修改。
 - 补充 repository 测试。
 
-### Phase 2：装备仓库拖动整理
+### Phase 2：装备仓库拖动整理（单件已接入）
 
-- 完整仓库支持单件和批量拖动。
+- 当前仓库支持单件拖动。批量选择并拖动仍属于交互扩展。
 - 增加目标高亮、禁止状态、错误提示和变更广播。
 
-### Phase 3：统一查询层接入选择器
+### Phase 3：统一查询层接入选择器（已接入）
 
 - 抽出查询和场景过滤。
 - 保留 `EquipmentLibraryPicker` 现有 props 和回调。
 - 接入装备替换和珠宝绑定入口。
 
-### Phase 4：显式跨来源复制
+### Phase 4：显式跨来源复制（后续方案）
 
 - 增加复制/导入动作。
 - 在试穿、替换和绑定的持久化路径上提供来源提示。
 - 保留原始条目和来源证据。
 
-### Phase 5：装备差异统计集成
+### Phase 5：装备差异统计集成（已接入）
 
 - 所有可试穿或选择的 canonical 装备都可以复用独立差异统计模块。
 - 装备替换入口按具体装备槽位显示差异；珠宝选择不把珠宝孔节点 ID 当作普通装备槽位。

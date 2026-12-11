@@ -7,7 +7,9 @@ import type {
   FindBetterAugmentBehavior, FindBetterSearchOptions, FindBetterSortMode, FindBetterStatWeight,
   PriceCheckContextState, PriceCheckListingView, TradeListedStatus, TradePriceCheckCriteria,
 } from '@/types/market'
+import { XILETRADE_DEFAULT_LISTED_STATUS } from '@/types/market'
 import { formatUiNumber, uiText } from '@/i18n/uiLocale'
+import { localizedPrice, PRICE_CURRENCY_OPTIONS } from './priceFormatting'
 import { loadTranslations, translateGameText } from '@/i18n/translationLoader'
 import { loadAppSettings } from '@/engine/appSettings'
 import './findBetter.css'
@@ -89,30 +91,6 @@ function clampFetchPages(value: string): number {
   return Math.min(FETCH_PAGES_MAX, Math.max(FETCH_PAGES_MIN, Math.trunc(parsed)))
 }
 
-const PRICE_CURRENCY_OPTIONS: ReadonlyArray<{ id: string; aliases: readonly string[]; en: string; zhCN: string; zhTW: string; ko: string }> = [
-  { id: 'divine', aliases: ['divine', 'divine orb'], en: 'Divine Orb', zhCN: '神圣石', zhTW: '神聖石', ko: '신성한 오브' },
-  { id: 'exalted', aliases: ['exalted', 'exalted orb'], en: 'Exalted Orb', zhCN: '崇高石', zhTW: '崇高石', ko: '엑잘티드 오브' },
-  { id: 'chaos', aliases: ['chaos', 'chaos orb'], en: 'Chaos Orb', zhCN: '混沌石', zhTW: '混沌石', ko: '카오스 오브' },
-  { id: 'aug', aliases: ['aug', 'augmentation', 'orb of augmentation'], en: 'Orb of Augmentation', zhCN: '增幅石', zhTW: '增幅石', ko: '증폭의 오브' },
-  { id: 'transmute', aliases: ['transmute', 'transmutation', 'orb of transmutation'], en: 'Orb of Transmutation', zhCN: '蜕变石', zhTW: '蛻變石', ko: '변성의 오브' },
-  { id: 'regal', aliases: ['regal', 'regal orb'], en: 'Regal Orb', zhCN: '富豪石', zhTW: '富豪石', ko: '제왕의 오브' },
-  { id: 'vaal', aliases: ['vaal', 'vaal orb'], en: 'Vaal Orb', zhCN: '瓦尔宝珠', zhTW: '瓦爾寶珠', ko: '바알 오브' },
-  { id: 'annul', aliases: ['annul', 'annulment', 'orb of annulment'], en: 'Orb of Annulment', zhCN: '无效石', zhTW: '無效石', ko: '소멸의 오브' },
-  { id: 'alch', aliases: ['alch', 'alchemy', 'orb of alchemy'], en: 'Orb of Alchemy', zhCN: '点金石', zhTW: '點金石', ko: '연금술의 오브' },
-  { id: 'mirror', aliases: ['mirror', 'mirror of kalandra'], en: 'Mirror of Kalandra', zhCN: '卡兰德的魔镜', zhTW: '卡蘭德的魔鏡', ko: '칼란드라의 거울' },
-]
-
-function priceCurrencyLabel(currency: string, language: PriceCheckContextState['language']): string {
-  const normalized = currency.trim().toLocaleLowerCase().replace(/[_-]+/g, ' ')
-  const option = PRICE_CURRENCY_OPTIONS.find((candidate) => candidate.aliases.includes(normalized))
-  return option ? uiText(language, option.en, option.zhCN, option.zhTW, option.ko) : currency
-}
-
-function localizedPrice(price: PriceCheckListingView['price'], language: PriceCheckContextState['language'], l: (en: string, zh: string, tw: string, ko: string) => string): string {
-  if (!price) return l('No price', '未标价', '未標價', '가격 없음')
-  return `${formatUiNumber(price.amount, language, { maximumFractionDigits: 2 })} ${priceCurrencyLabel(price.currency, language)}`
-}
-
 const SORT_MODES: Array<{ id: FindBetterSortMode; en: string; zh: string; tip: string }> = [
   { id: 'stat-value', en: '(Highest) Stat Value', zh: '（最高）属性价值', tip: 'PoB2 本地按装备替换后的属性收益排序' },
   { id: 'stat-value-price', en: 'Stat Value / Price', zh: '属性价值 / 价格', tip: 'PoB2 用收益减去价格惩罚排序' },
@@ -172,11 +150,16 @@ function behaviorLabel(value: FindBetterAugmentBehavior, l: (en: string, zh: str
   return l('Copy Current', '复制当前', '複製目前', '현재 복사')
 }
 
+function defaultListedStatus(realm: PriceCheckContextState['realm'] | undefined): TradeListedStatus {
+  void realm
+  return XILETRADE_DEFAULT_LISTED_STATUS
+}
+
 function LegacyFindBetterApp() {
   const bridge = window.superpoePriceCheck
   const [state, setState] = useState<PriceCheckContextState | null>(null)
   const [leagueId, setLeagueId] = useState('')
-  const [listedStatus, setListedStatus] = useState<TradeListedStatus>('securable')
+  const [listedStatus, setListedStatus] = useState<TradeListedStatus>(XILETRADE_DEFAULT_LISTED_STATUS)
   const [useBaseType, setUseBaseType] = useState(false)
   const [sortBy, setSortBy] = useState<FindBetterSortMode>('stat-value')
   const [weights, setWeights] = useState<FindBetterStatWeight[]>(() => DEFAULT_WEIGHTS.map((entry) => ({ ...entry })))
@@ -240,7 +223,10 @@ function LegacyFindBetterApp() {
   useEffect(() => {
     if (!state?.draft) return
     setLeagueId(state.leagues.some((league) => league.id === state.initialLeagueId) ? state.initialLeagueId! : state.leagues[0]?.id || '')
+    setListedStatus(defaultListedStatus(state.realm))
     setUseBaseType(false)
+    setMaxPrice(state.initialPrice ? String(state.initialPrice.max) : '')
+    setMaxPriceCurrency(state.initialPrice?.currency || 'divine')
   }, [draftKey, state?.initialLeagueId, state?.realm])
 
   useEffect(() => {
@@ -335,7 +321,7 @@ function LegacyFindBetterApp() {
       <section className="fb-context-bar">
         <div><span>{l('Active build', '当前构筑', '目前構築', '현재 빌드')}</span><b>{l('PoB2 weighted search', 'PoB2 加权搜索', 'PoB2 加權搜尋', 'PoB2 가중 검색')}</b></div>
         <div><span>{l('League', '当前赛季', '目前賽季', '현재 리그')}</span><select value={leagueId} onChange={(event) => setLeagueId(event.target.value)}>{state.leagues.map((league) => <option key={league.id} value={league.id}>{translateGameText(league.text, language)}</option>)}</select></div>
-        <div><span>{l('Listed', '上架', '上架', '등록')}</span><select value={listedStatus} onChange={(event) => setListedStatus(event.target.value as TradeListedStatus)}><option value="securable">{l('Instant buyout', '一口价', '直購', '즉시 구매')}</option><option value="available">{l('Instant + in person', '一口价或当面', '直購或當面', '즉시 또는 직접 거래')}</option><option value="onlineleague">{l('Online in league', '赛季在线', '賽季在線', '리그 온라인')}</option><option value="online">{l('Online', '在线', '在線', '온라인')}</option><option value="any">{l('Any', '全部', '全部', '모두')}</option></select></div>
+        <div><span>{l('Listed', '上架', '上架', '등록')}</span><select value={listedStatus} onChange={(event) => setListedStatus(event.target.value as TradeListedStatus)}><option value="securable">{l('Instant buyout', '一口价', '直購', '즉시 구매')}</option><option value="available">{l('Instant + in person', '一口价或当面', '直購或當面', '즉시 또는 직접 거래')}</option><option value="online">{l('Online', '在线', '在線', '온라인')}</option><option value="any">{l('Any', '全部', '全部', '모두')}</option></select></div>
       </section>
       <section className="fb-workbench">
         <div className="fb-panel fb-options-panel">
@@ -364,7 +350,6 @@ function LegacyFindBetterApp() {
         </div>
       </section>
       <section className="fb-search-row"><label><ArrowUpDown /><span>{l('Sort by', '排序方式', '排序方式', '정렬 기준')}</span><select value={sortBy} onChange={(event) => setSortBy(event.target.value as FindBetterSortMode)}>{SORT_MODES.map((mode) => <option key={mode.id} value={mode.id}>{language === 'zh-rCN' ? mode.zh : mode.en}</option>)}</select></label><span className="fb-sort-tip">{SORT_MODES.find((mode) => mode.id === sortBy)?.tip}</span><button className="fb-primary" disabled={busy || !leagueId || weights.length === 0} onClick={() => void runSearch()}><Search />{busy ? l('Calculating weights...', '正在计算权重...', '正在計算權重...', '가중치 계산 중...') : l('Find a better item', '寻找更好的装备', '尋找更好的裝備', '더 나은 장비 찾기')}</button>{state.search && <button className="fb-secondary" onClick={() => void searchInTradeCenter()}><ExternalLink />{l('Open in Market', '在集市打开', '在市集開啟', '거래소에서 열기')}</button>}</section>
-      {state.captureWarnings?.length ? <div className="fb-warning"><Info /><span>{state.captureWarnings.join(' | ')}</span></div> : null}
     </>}
     {visibleError ? <div className="fb-error">{visibleError}</div> : null}
     {state?.search && <section className="fb-results">
@@ -381,7 +366,7 @@ export function FindBetterApp() {
   const bridge = window.superpoeFindBetter
   const [state, setState] = useState<PriceCheckContextState | null>(null)
   const [leagueId, setLeagueId] = useState('')
-  const [listedStatus, setListedStatus] = useState<TradeListedStatus>('securable')
+  const [listedStatus, setListedStatus] = useState<TradeListedStatus>(XILETRADE_DEFAULT_LISTED_STATUS)
   const [useBaseType, setUseBaseType] = useState(false)
   const [sortBy, setSortBy] = useState<FindBetterSortMode>('stat-value')
   const [weights, setWeights] = useState<FindBetterStatWeight[]>(() => DEFAULT_WEIGHTS.map((entry) => ({ ...entry })))
@@ -469,7 +454,10 @@ export function FindBetterApp() {
   useEffect(() => {
     if (!state?.draft) return
     setLeagueId(state.leagues.some((league) => league.id === state.initialLeagueId) ? state.initialLeagueId! : state.leagues[0]?.id || '')
+    setListedStatus(defaultListedStatus(state.realm))
     setUseBaseType(false)
+    setMaxPrice(state.initialPrice ? String(state.initialPrice.max) : '')
+    setMaxPriceCurrency(state.initialPrice?.currency || 'divine')
   }, [draftKey, state?.initialLeagueId, state?.realm])
 
   useEffect(() => {
@@ -564,6 +552,9 @@ export function FindBetterApp() {
     const stat = POWER_STATS.find((candidate) => candidate.stat === entry.stat)
     return `${stat ? localizedStat(stat, language) : entry.label} × ${entry.weightMult.toFixed(2)}`
   }).join(' · ')
+  const differenceUnavailableMessage = !differenceContext
+    ? l('Build context is unavailable for difference calculation.', '缺少构筑上下文，无法计算装备差异。', '缺少構築上下文，無法計算裝備差異。', '차이 계산에 필요한 빌드 정보가 없습니다.')
+    : l('This listing is missing candidate item data. Search again or choose another listing.', '该候选装备缺少计算所需的数据，请重新查询或选择其他装备。', '該候選裝備缺少計算所需資料，請重新查詢或選擇其他裝備。', '이 후보 아이템에 계산에 필요한 데이터가 없습니다. 다시 검색하거나 다른 아이템을 선택하세요.')
 
   return <main className="fb-dialog">
     <header className="fb-dialog-titlebar">
@@ -591,7 +582,7 @@ export function FindBetterApp() {
           <div className="fb-settings-section">
             <header><div><Search /><strong>{l('Search conditions', '查询条件', '查詢條件', '검색 조건')}</strong></div><div className="fb-settings-header-actions"><span>{l('Infrequent settings', '低频设置', '低頻設定', '낮은 빈도의 설정')}</span><button className="fb-weight-launch" onClick={() => setWeightsOpen(true)}><SlidersHorizontal />{l('Adjust weights', '调整权重', '調整權重', '가중치 조정')}<small>{weights.length}</small></button></div></header>
             {!state?.draft ? <div className="fb-empty compact">{l('Waiting for the equipped item context.', '等待已装备装备的上下文。', '等待已裝備裝備的上下文。', '장착한 아이템 정보를 기다리는 중입니다.')}</div> : <>
-              <div className="fb-context-grid"><label><span>{l('League', '当前赛季', '目前賽季', '현재 리그')}</span><select value={leagueId} onChange={(event) => setLeagueId(event.target.value)}>{state.leagues.map((league) => <option key={league.id} value={league.id}>{translateGameText(league.text, language)}</option>)}</select></label><label><span>{l('Listed', '上架', '上架', '등록')}</span><select value={listedStatus} onChange={(event) => setListedStatus(event.target.value as TradeListedStatus)}><option value="securable">{l('Instant buyout', '一口价', '直購', '즉시 구매')}</option><option value="available">{l('Instant + in person', '一口价或当面', '直購或當面', '즉시 또는 직접 거래')}</option><option value="onlineleague">{l('Online in league', '赛季在线', '賽季在線', '리그 온라인')}</option><option value="online">{l('Online', '在线', '在線', '온라인')}</option><option value="any">{l('Any', '全部', '全部', '모두')}</option></select></label></div>
+              <div className="fb-context-grid"><label><span>{l('League', '当前赛季', '目前賽季', '현재 리그')}</span><select value={leagueId} onChange={(event) => setLeagueId(event.target.value)}>{state.leagues.map((league) => <option key={league.id} value={league.id}>{translateGameText(league.text, language)}</option>)}</select></label><label><span>{l('Listed', '上架', '上架', '등록')}</span><select value={listedStatus} onChange={(event) => setListedStatus(event.target.value as TradeListedStatus)}><option value="securable">{l('Instant buyout', '一口价', '直購', '즉시 구매')}</option><option value="available">{l('Instant + in person', '一口价或当面', '直購或當面', '즉시 또는 직접 거래')}</option><option value="online">{l('Online', '在线', '在線', '온라인')}</option><option value="any">{l('Any', '全部', '全部', '모두')}</option></select></label></div>
               <div className="fb-option-grid">
                 {augmentableSlot && <label><span>{l('Rune behavior', '符文处理', '符文處理', '룬 처리')}</span><select value={runeBehavior} onChange={(event) => setRuneBehavior(event.target.value as FindBetterAugmentBehavior)}>{(['copy-current', 'keep', 'remove'] as FindBetterAugmentBehavior[]).map((value) => <option key={value} value={value}>{behaviorLabel(value, l)}</option>)}</select></label>}
                 {anointableSlot && <label><span>{l('Anoint behavior', '附魔处理', '附魔處理', '인챈트 처리')}</span><select value={anointBehavior} onChange={(event) => setAnointBehavior(event.target.value as FindBetterAugmentBehavior)}>{(['copy-current', 'keep', 'remove'] as FindBetterAugmentBehavior[]).map((value) => <option key={value} value={value}>{behaviorLabel(value, l)}</option>)}</select></label>}
@@ -610,7 +601,6 @@ export function FindBetterApp() {
           </div>
         </section>}
         {visibleError ? <div className="fb-error">{visibleError}</div> : null}
-        {state?.captureWarnings?.length ? <div className="fb-warning"><Info /><span>{state.captureWarnings.join(' | ')}</span></div> : null}
         <div className="fb-browser-grid">
           <section className="fb-results-pane">
             <header className="fb-results-header"><div><strong>{l('Candidate items', '候选装备', '候選裝備', '후보 아이템')}</strong><span>{state?.search ? l(`Fetched ${fetchedResultCount(state.search)} / ${state.search.total} results`, `已抓取 ${fetchedResultCount(state.search)} / ${state.search.total} 条结果`, `已抓取 ${fetchedResultCount(state.search)} / ${state.search.total} 筆結果`, `${fetchedResultCount(state.search)} / ${state.search.total}개 결과 가져옴`) : l('Run a search to compare items', '执行查询后比较装备', '執行查詢後比較裝備', '검색을 실행하면 장비를 비교합니다')}</span></div><small>{l('Select an item to inspect its full stats and difference.', '选择装备查看完整属性和差异。', '選擇裝備查看完整屬性和差異。', '아이템을 선택하면 전체 속성과 차이를 확인합니다.')}</small></header>
@@ -629,7 +619,7 @@ export function FindBetterApp() {
             {state?.search && <footer className="fb-results-footer"><button disabled={state.search.page <= 1 || busy} onClick={() => void bridge?.fetchPage?.(state.search!.page - 1)}><ChevronLeft /></button><span>{state.search.page} / {state.search.pageCount}</span><button disabled={state.search.page >= state.search.pageCount || busy} onClick={() => void bridge?.fetchPage?.(state.search!.page + 1)}><ChevronRight /></button></footer>}
           </section>
           <aside className="fb-detail-column">
-            {selectedListing ? <section className="fb-selected-detail"><header><div><strong>{l('Item details and difference', '装备属性与差异', '裝備屬性與差異', '아이템 속성 및 차이')}</strong><span>{selectedListing.seller.accountName || l('Unknown seller', '未知卖家', '未知賣家', '알 수 없는 판매자')} · {selectedListing.seller.status} · {selectedListing.price?.display || l('No price', '未标价', '未標價', '가격 없음')}</span></div><button onClick={() => setSelectedListingId(null)} title={l('Clear selection', '清除选择', '清除選擇', '선택 지우기')}><X /></button></header><EquipmentItemInspector view={selectedListing.item} language={language} sourceLabels={[l('Market listing', '集市商品', '市集商品', '거래소 매물')]} price={selectedListing.price?.display} showQuickNavigation footer={differenceContext && selectedListing.raw ? <EquipmentDifferenceTooltip context={differenceContext} candidate={{ raw: selectedListing.raw, source: 'market-listing', runeBehavior: comparisonRuneBehavior, anointBehavior: comparisonAnointBehavior }} language={language} sourceSlotName={state?.slotName} slotOnlyTooltips={true} /> : <div className="fb-no-difference">{l('Build context is unavailable for difference calculation.', '缺少构筑上下文，无法计算装备差异。', '缺少構築上下文，無法計算裝備差異。', '차이 계산에 필요한 빌드 정보가 없습니다.')}</div>} /></section> : <div className="fb-detail-empty"><List /><strong>{l('Select a candidate item', '选择一个候选装备', '選擇一個候選裝備', '후보 아이템을 선택하세요')}</strong><span>{l('Its full modifiers and the PoB2 difference will stay visible here while you browse.', '浏览候选装备时，完整词缀和差异会固定显示在这里。', '瀏覽候選裝備時，完整詞綴和差異會固定顯示在這裡。', '후보를 탐색하는 동안 전체 속성과 PoB2 차이가 여기에 표시됩니다.')}</span></div>}
+            {selectedListing ? <section className="fb-selected-detail"><header><div><strong>{l('Item details and difference', '装备属性与差异', '裝備屬性與差異', '아이템 속성 및 차이')}</strong><span>{selectedListing.seller.accountName || l('Unknown seller', '未知卖家', '未知賣家', '알 수 없는 판매자')} · {selectedListing.seller.status} · {selectedListing.price?.display || l('No price', '未标价', '未標價', '가격 없음')}</span></div><button onClick={() => setSelectedListingId(null)} title={l('Clear selection', '清除选择', '清除選擇', '선택 지우기')}><X /></button></header><EquipmentItemInspector view={selectedListing.item} language={language} sourceLabels={[l('Market listing', '集市商品', '市集商品', '거래소 매물')]} price={selectedListing.price?.display} showQuickNavigation footer={differenceContext && selectedListing.raw ? <EquipmentDifferenceTooltip context={differenceContext} candidate={{ raw: selectedListing.raw, source: 'market-listing', runeBehavior: comparisonRuneBehavior, anointBehavior: comparisonAnointBehavior }} language={language} sourceSlotName={state?.slotName} slotOnlyTooltips={true} /> : <div className="fb-no-difference">{differenceUnavailableMessage}</div>} /></section> : <div className="fb-detail-empty"><List /><strong>{l('Select a candidate item', '选择一个候选装备', '選擇一個候選裝備', '후보 아이템을 선택하세요')}</strong><span>{l('Its full modifiers and the PoB2 difference will stay visible here while you browse.', '浏览候选装备时，完整词缀和差异会固定显示在这里。', '瀏覽候選裝備時，完整詞綴和差異會固定顯示在這裡。', '후보를 탐색하는 동안 전체 속성과 PoB2 차이가 여기에 표시됩니다.')}</span></div>}
           </aside>
         </div>
         {weightsOpen && <div className="fb-weight-overlay" role="presentation" onMouseDown={() => setWeightsOpen(false)}>

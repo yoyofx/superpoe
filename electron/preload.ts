@@ -1,13 +1,101 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import './gameRadarPreload.js'
+import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
+import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayFeatureId } from '../src/types/gameOverlays.js'
+
+contextBridge.exposeInMainWorld('pob2GameOverlays', {
+  getToolbarActions: () => ipcRenderer.invoke('game-overlays:get-toolbar-actions') as Promise<GameOverlayClickActions | null>,
+  setToolbarAction: (id: GameOverlayFeatureId, action: GameOverlayClickAction) =>
+    ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
+  setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
+  onOpenRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('game-overlays:open-requested', handler)
+    return () => { ipcRenderer.removeListener('game-overlays:open-requested', handler) }
+  },
+})
+
+const agent: AgentBridge = {
+  getConversation: () => ipcRenderer.invoke('agent:get-conversation'),
+  ask: (request) => ipcRenderer.invoke('agent:ask', request),
+  cancel: (id) => ipcRenderer.invoke('agent:cancel', id),
+  openSource: (url) => ipcRenderer.invoke('agent:open-source', url),
+  newConversation: () => ipcRenderer.invoke('agent:new-conversation'),
+  switchConversation: (id) => ipcRenderer.invoke('agent:switch-conversation', id),
+  clearConversation: (id) => ipcRenderer.invoke('agent:clear-conversation', id),
+  getSettings: () => ipcRenderer.invoke('agent:get-settings'),
+  saveShortcut: (value) => ipcRenderer.invoke('agent:save-shortcut', value),
+  saveModel: (value) => ipcRenderer.invoke('agent:save-model', value),
+  testModel: (value) => ipcRenderer.invoke('agent:test-model', value),
+  updateContext: (value) => ipcRenderer.send('agent:update-context', value),
+  onSnapshotRequested(callback) {
+    const handler = (_event: unknown, id: string) => {
+      let build
+      try { build = callback() } catch { /* The active build may have closed. */ }
+      ipcRenderer.send('agent:snapshot', id, build)
+    }
+    ipcRenderer.on('agent:snapshot-requested', handler)
+    return () => { ipcRenderer.removeListener('agent:snapshot-requested', handler) }
+  },
+  onOpenPanel(callback) {
+    const handler = () => callback()
+    ipcRenderer.on('agent:open-panel', handler)
+    return () => { ipcRenderer.removeListener('agent:open-panel', handler) }
+  },
+  onConversation(callback) {
+    const handler = (_event: unknown, value: AgentConversation) => callback(value)
+    ipcRenderer.on('agent:conversation', handler)
+    return () => { ipcRenderer.removeListener('agent:conversation', handler) }
+  },
+}
+contextBridge.exposeInMainWorld('pob2Agent', agent)
+
+contextBridge.exposeInMainWorld('pob2StoryGuide', {
+  getCampaignStatistics: (page = 0) => ipcRenderer.invoke('story-guide:campaign-statistics', page) as Promise<import('../src/types/campaignStats.js').CampaignStatistics>,
+  getCurrentArea: () => ipcRenderer.invoke('story-guide:current-area'),
+  loadLibrary: () => ipcRenderer.invoke('story-guide:load-library') as Promise<string | null>,
+  saveLibrary: (content: string) => ipcRenderer.invoke('story-guide:save-library', content) as Promise<{ path: string }>,
+  openPackage: () => ipcRenderer.invoke('story-guide:open-package') as Promise<{ canceled: boolean; filePath?: string; content?: string }>,
+  savePackage: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('story-guide:save-package', payload) as Promise<{ canceled: boolean; filePath?: string }>,
+  onOpenRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('story-guide:open-requested', handler)
+    return () => { ipcRenderer.removeListener('story-guide:open-requested', handler) }
+  },
+  onAreaChanged: (callback: (area: import('../src/types/storyGuide.js').StoryAreaEvent) => void) => {
+    const handler = (_event: unknown, area: import('../src/types/storyGuide.js').StoryAreaEvent) => callback(area)
+    ipcRenderer.on('story-guide:area-changed', handler)
+    return () => { ipcRenderer.removeListener('story-guide:area-changed', handler) }
+  },
+})
 
 contextBridge.exposeInMainWorld('pob2Desktop', {
+  authStorage: {
+    load: () => ipcRenderer.invoke('pob2:auth-storage-load') as Promise<string | null>,
+    save: (value: string) => ipcRenderer.invoke('pob2:auth-storage-save', value) as Promise<void>,
+    clear: () => ipcRenderer.invoke('pob2:auth-storage-clear') as Promise<void>,
+  },
   getSystemLocale: () => ipcRenderer.sendSync('pob2:get-system-locale') as string,
   importWeGame: (url: string) => ipcRenderer.invoke('pob2:import-wegame', url),
   importPoeNinja: (url: string) => ipcRenderer.invoke('pob2:import-poe-ninja', url),
   openBuildFile: () => ipcRenderer.invoke('pob2:open-build-file'),
   saveBuildFileCopy: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('pob2:save-build-file-copy', payload),
+  captureAnalysisImage: (payload: { x: number; y: number; width: number; height: number; scale?: number }) => ipcRenderer.invoke('pob2:capture-analysis-image', payload),
+  saveAnalysisImage: (payload: { dataUrl: string; fileName: string }) => ipcRenderer.invoke('pob2:save-analysis-image', payload),
+  copyAnalysisImage: (dataUrl: string) => ipcRenderer.invoke('pob2:copy-analysis-image', dataUrl),
   openBackupFile: () => ipcRenderer.invoke('pob2:open-backup-file'),
   saveBackupFile: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('pob2:save-backup-file', payload),
+  exportDiagnosticLog: () => ipcRenderer.invoke('pob2:export-diagnostic-log') as Promise<{ canceled: boolean; filePath?: string }>,
+  openDiagnosticLogDirectory: () => ipcRenderer.invoke('pob2:open-diagnostic-log-directory') as Promise<void>,
+  openTimer: () => ipcRenderer.invoke('pob2:open-timer') as Promise<void>,
+  openTimerSettings: () => ipcRenderer.invoke('pob2:open-timer-settings') as Promise<void>,
+  getTimerVisibility: () => ipcRenderer.invoke('pob2:get-timer-visibility') as Promise<boolean>,
+  setTimerVisibility: (visible: boolean, mode?: 'map' | 'campaign' | 'system') => ipcRenderer.invoke('pob2:set-timer-visibility', visible, mode) as Promise<boolean>,
+  onTimerVisibilityChanged: (callback: (visible: boolean) => void) => {
+    const handler = (_event: unknown, visible: boolean) => callback(visible)
+    ipcRenderer.on('timer:visibility-changed', handler)
+    return () => { ipcRenderer.removeListener('timer:visibility-changed', handler) }
+  },
   collectBackupData: () => ipcRenderer.invoke('pob2:collect-backup-data'),
   restoreBackupData: (main: import('../src/engine/superPoeBackup.js').SuperPoeBackupMainData) => ipcRenderer.invoke('pob2:restore-backup-data', main),
   registerBuildFileAssociation: () => ipcRenderer.invoke('pob2:register-build-file-association'),
@@ -20,9 +108,12 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   installGameBuild: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('pob2:install-game-build', payload),
   setUiScale: (factor: number) => ipcRenderer.invoke('pob2:set-ui-scale', factor),
   restartAsAdministrator: () => ipcRenderer.invoke('pob2:restart-as-admin') as Promise<{ status: 'started' | 'already-elevated' | 'cancelled' | 'unsupported' }>,
-  setAppContext: (context: { defaultRealm: 'cn' | 'global'; language: 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'; priceCheckEnabled: boolean; priceCheckHotkey: string }) => ipcRenderer.invoke('pob2:set-app-context', context),
+  detectGameDirectory: (realm: 'cn' | 'global') => ipcRenderer.invoke('pob2:detect-game-directory', realm) as Promise<import('../src/types/gameDirectory.js').GameDirectoryDetectionResult>,
+  chooseGameDirectory: (realm: 'cn' | 'global', currentDirectory?: string) => ipcRenderer.invoke('pob2:choose-game-directory', { realm, currentDirectory }) as Promise<import('../src/types/gameDirectory.js').GameDirectoryDetectionResult>,
+  setAppContext: (context: { defaultRealm: 'cn' | 'global'; language: 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'; priceCheckEnabled: boolean; priceCheckHotkey: string; gameDirectory?: string }) => ipcRenderer.invoke('pob2:set-app-context', context),
   initPobLua: () => ipcRenderer.invoke('pob2:lua-init'),
   calculatePobLua: (payload: import('../src/types/calc.js').SkillCalculationSelection & { xml: string }) => ipcRenderer.invoke('pob2:lua-calculate', payload),
+  calculatePobLuaBatch: (payload: import('../src/types/calc.js').AttributeProbeBatchInput) => ipcRenderer.invoke('pob2:lua-calculate-batch', payload),
   rankPobLuaSkills: (payload: import('../src/types/calc.js').RankSkillsInput) => ipcRenderer.invoke('pob2:lua-rank-skills', payload),
   comparePobLuaEquipment: (payload: import('../src/equipmentDifference/types.js').EquipmentDifferenceRequest & { contextKey: string }) => ipcRenderer.invoke('pob2:lua-compare-equipment', payload),
   openEquipmentTryOn: (payload: import('../src/types/tryOn.js').EquipmentTryOnOpenRequest) => ipcRenderer.invoke('equipment-try-on:open', payload),
@@ -48,11 +139,24 @@ contextBridge.exposeInMainWorld('pob2TryOn', {
 
 contextBridge.exposeInMainWorld('pob2Market', {
   activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:activate', bounds),
+  setDialogOpen: (open: boolean) => ipcRenderer.invoke('market:set-dialog-open', open) as Promise<void>,
+  resetBrowserState: (request: import('../src/types/market.js').MarketBrowserResetRequest) =>
+    ipcRenderer.invoke('market:reset-browser-state', request) as Promise<void>,
   deactivate: () => ipcRenderer.invoke('market:deactivate'),
+  focusSearch: () => ipcRenderer.invoke('market:focus-search'),
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:set-bounds', bounds),
   navigate: (command: import('../src/types/market.js').MarketNavigationCommand) => ipcRenderer.invoke('market:navigate', command),
   login: () => ipcRenderer.invoke('market:login'),
   openExternal: () => ipcRenderer.invoke('market:open-external'),
+  marketPageCommand: (command: import('../src/types/market.js').MarketPageCommand) =>
+    ipcRenderer.invoke('market:page-command', command) as Promise<void>,
+  closeFilterOverlays: () => ipcRenderer.invoke('market:close-filter-overlays') as Promise<void>,
+  getFilterView: (compact = false) => ipcRenderer.invoke('market:get-filter-view', compact) as
+    Promise<import('../src/types/marketFilter.js').MarketFilterView>,
+  applyFilterMutation: (mutation: import('../src/types/marketFilter.js').MarketFilterMutation) =>
+    ipcRenderer.invoke('market:apply-filter-mutation', mutation) as Promise<import('../src/types/marketFilter.js').MarketFilterView>,
+  focusPageListing: (listingId: string) => ipcRenderer.invoke('market:focus-listing', listingId) as Promise<void>,
+  visitPageListing: (listingId: string) => ipcRenderer.invoke('market:visit-page-listing', listingId) as Promise<void>,
   getState: () => ipcRenderer.invoke('market:get-state') as Promise<import('../src/types/market.js').MarketViewState>,
   listLibrary: (filter: import('../src/types/market.js').EquipmentLibraryFilter) => ipcRenderer.invoke('market:list-library', filter) as Promise<import('../src/types/market.js').EquipmentLibraryEntry[]>,
   getSidebar: () => ipcRenderer.invoke('market:get-sidebar') as Promise<import('../src/types/market.js').EquipmentLibrarySidebarSnapshot>,
@@ -80,11 +184,11 @@ contextBridge.exposeInMainWorld('pob2Market', {
   runPriceCheck: (input: import('../src/types/market.js').TradePriceCheckSearchRequest) => ipcRenderer.invoke('market:run-price-check', input) as Promise<import('../src/types/market.js').TradeSearchResult>,
   listLeagues: (realm: import('../src/types/market.js').MarketRealm) => ipcRenderer.invoke('market:list-leagues', realm) as Promise<import('../src/types/market.js').TradeLeague[]>,
   getMonitoring: () => ipcRenderer.invoke('market:get-monitoring') as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
-  createMonitorTarget: (searchId: string, priority?: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:create-monitor-target', { searchId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
-  setMonitorTarget: (targetId: string, status: import('../src/types/market.js').MonitorTaskStatus, priority?: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-target', { searchId: targetId, status, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
-  setMonitorPriority: (targetId: string, priority: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-priority', { searchId: targetId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  copySavedSearchToMonitoring: (searchId: string) => ipcRenderer.invoke('market:copy-saved-search-to-monitoring', searchId) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  monitorCurrentSearch: (name: string) => ipcRenderer.invoke('market:monitor-current-search', name) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  setMonitorTarget: (targetId: string, status: import('../src/types/market.js').PurchaseTargetStatus) => ipcRenderer.invoke('market:set-monitor-target', { targetId, status }) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  setMonitorPriority: (targetId: string, priority: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-priority', { targetId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
   deleteMonitorTarget: (targetId: string) => ipcRenderer.invoke('market:delete-monitor-target', targetId) as Promise<boolean>,
-  refreshMonitorTarget: (targetId: string) => ipcRenderer.invoke('market:refresh-monitor-target', targetId) as Promise<import('../src/types/market.js').PurchaseTarget>,
   setMonitoringPaused: (paused: boolean) => ipcRenderer.invoke('market:set-monitor-paused', paused) as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   updateMonitorSettings: (patch: Partial<import('../src/types/market.js').MarketMonitorSettings>) => ipcRenderer.invoke('market:update-monitor-settings', patch) as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   previewMonitorSound: () => ipcRenderer.invoke('market:preview-monitor-sound') as Promise<void>,
@@ -94,6 +198,16 @@ contextBridge.exposeInMainWorld('pob2Market', {
     const handler = (_event: unknown, state: import('../src/types/market.js').MarketViewState) => callback(state)
     ipcRenderer.on('market:state-changed', handler)
     return () => { ipcRenderer.removeListener('market:state-changed', handler) }
+  },
+  onPageListings: (callback: (payload: { realm: import('../src/types/market.js').MarketRealm; listings: import('../src/types/market.js').MarketPageListingSummary[] }) => void) => {
+    const handler = (_event: unknown, payload: { realm: import('../src/types/market.js').MarketRealm; listings: import('../src/types/market.js').MarketPageListingSummary[] }) => callback(payload)
+    ipcRenderer.on('market:page-listings', handler)
+    return () => { ipcRenderer.removeListener('market:page-listings', handler) }
+  },
+  onFilterPickerState: (callback: (state: import('../src/types/market.js').MarketFilterPickerState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/market.js').MarketFilterPickerState) => callback(state)
+    ipcRenderer.on('market:filter-picker-state', handler)
+    return () => { ipcRenderer.removeListener('market:filter-picker-state', handler) }
   },
   onLibraryChanged: (callback: () => void) => {
     const handler = () => callback()
@@ -127,10 +241,63 @@ contextBridge.exposeInMainWorld('pob2Market', {
     ipcRenderer.on('market:open-trade-center', handler)
     return () => { ipcRenderer.removeListener('market:open-trade-center', handler) }
   },
+  onEscape: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('market:escape', handler)
+    return () => { ipcRenderer.removeListener('market:escape', handler) }
+  },
+})
+
+contextBridge.exposeInMainWorld('pob2Community', {
+  activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('community:activate', bounds) as Promise<import('../src/types/community.js').CommunityViewState>,
+  deactivate: () => ipcRenderer.invoke('community:deactivate') as Promise<void>,
+  setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('community:set-bounds', bounds) as Promise<void>,
+  navigate: (command: import('../src/types/community.js').CommunityNavigationCommand) => ipcRenderer.invoke('community:navigate', command) as Promise<void>,
+  openExternal: () => ipcRenderer.invoke('community:open-external') as Promise<void>,
+  reload: () => ipcRenderer.invoke('community:reload') as Promise<void>,
+  getState: () => ipcRenderer.invoke('community:get-state') as Promise<import('../src/types/community.js').CommunityViewState>,
+  onStateChanged: (callback: (state: import('../src/types/community.js').CommunityViewState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/community.js').CommunityViewState) => callback(state)
+    ipcRenderer.on('community:state-changed', handler)
+    return () => { ipcRenderer.removeListener('community:state-changed', handler) }
+  },
+  onEscape: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('community:escape', handler)
+    return () => { ipcRenderer.removeListener('community:escape', handler) }
+  },
+})
+
+contextBridge.exposeInMainWorld('pob2Reference', {
+  activate: (bounds: import('../src/types/market.js').MarketBounds, site: import('../src/types/reference.js').ReferenceSiteConfig) => ipcRenderer.invoke('reference:activate', { bounds, site }) as Promise<import('../src/types/reference.js').ReferenceViewState>,
+  deactivate: () => ipcRenderer.invoke('reference:deactivate') as Promise<void>,
+  setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('reference:set-bounds', bounds) as Promise<void>,
+  setVisible: (visible: boolean) => ipcRenderer.invoke('reference:set-visible', visible) as Promise<void>,
+  setSite: (site: import('../src/types/reference.js').ReferenceSiteConfig) => ipcRenderer.invoke('reference:set-site', site) as Promise<void>,
+  navigate: (command: import('../src/types/reference.js').ReferenceNavigationCommand) => ipcRenderer.invoke('reference:navigate', command) as Promise<void>,
+  openExternal: () => ipcRenderer.invoke('reference:open-external') as Promise<void>,
+  getState: () => ipcRenderer.invoke('reference:get-state') as Promise<import('../src/types/reference.js').ReferenceViewState>,
+  onStateChanged: (callback: (state: import('../src/types/reference.js').ReferenceViewState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/reference.js').ReferenceViewState) => callback(state)
+    ipcRenderer.on('reference:state-changed', handler)
+    return () => { ipcRenderer.removeListener('reference:state-changed', handler) }
+  },
+  onPoeNinjaImport: (callback: (event: import('../src/types/reference.js').ReferencePoeNinjaImportEvent) => void) => {
+    const handler = (_event: unknown, value: import('../src/types/reference.js').ReferencePoeNinjaImportEvent) => callback(value)
+    ipcRenderer.on('reference:poe-ninja-import', handler)
+    return () => { ipcRenderer.removeListener('reference:poe-ninja-import', handler) }
+  },
+  onEscape: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('reference:escape', handler)
+    return () => { ipcRenderer.removeListener('reference:escape', handler) }
+  },
 })
 
 contextBridge.exposeInMainWorld('pob2CurrencyMarket', {
-  get: (forceRefresh = false) => ipcRenderer.invoke('currency-market:get', forceRefresh) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketState>,
+  listLeagues: (realm: import('../src/types/market.js').MarketRealm) => ipcRenderer.invoke('currency-market:list-leagues', realm) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketLeague[]>,
+  get: (realm: import('../src/types/market.js').MarketRealm, forceRefresh = false, leagueId?: string) => ipcRenderer.invoke('currency-market:get', realm, forceRefresh, leagueId) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketState>,
+  peek: (realm: import('../src/types/market.js').MarketRealm, leagueId: string) => ipcRenderer.invoke('currency-market:peek', realm, leagueId) as Promise<import('../src/types/currencyMarket.js').CurrencyMarketState | undefined>,
   onChanged: (callback: (state: import('../src/types/currencyMarket.js').CurrencyMarketState) => void) => {
     const handler = (_event: unknown, state: import('../src/types/currencyMarket.js').CurrencyMarketState) => callback(state)
     ipcRenderer.on('currency-market:changed', handler)
@@ -138,32 +305,32 @@ contextBridge.exposeInMainWorld('pob2CurrencyMarket', {
   },
 })
 
+contextBridge.exposeInMainWorld('pob2LiveFilter', {
+  get: (realm: string, league: string) => ipcRenderer.invoke('live-filter:request', realm, league, 'get'),
+  run: (realm: string, league: string, operation: string, value: unknown, expectedId: string) => ipcRenderer.invoke('live-filter:request', realm, league, operation, value, expectedId),
+  manage: (realm: string, planId: string, operation: string, value: unknown) => ipcRenderer.invoke('live-filter:manage', realm, planId, operation, value),
+  detectDirectory: (realm: string) => ipcRenderer.invoke('live-filter:detect-directory', realm),
+  neversinkList: (force?: boolean) => ipcRenderer.invoke('live-filter:neversink-list', force === true),
+  neversinkDownload: (payload: { url: string; tag: string }) => ipcRenderer.invoke('live-filter:neversink-download', payload),
+  onChanged: (callback: (state: import('../src/types/liveFilter.js').LiveFilterState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/liveFilter.js').LiveFilterState) => callback(state)
+    ipcRenderer.on('live-filter:changed', handler)
+    return () => { ipcRenderer.removeListener('live-filter:changed', handler) }
+  },
+})
+
 contextBridge.exposeInMainWorld('pob2Updater', {
   check: (channel?: string) => ipcRenderer.invoke('updater:check', channel),
-  download: (info: unknown, options?: { forceInstall?: boolean }) => ipcRenderer.invoke('updater:download', info, options),
+  install: () => ipcRenderer.invoke('updater:install'),
+  restartsAfterInstall: process.platform === 'win32',
   ready: () => ipcRenderer.send('updater:renderer-ready'),
   setConfig: (config: { channel?: string; intervalMinutes?: number }) => ipcRenderer.send('updater:set-config', config),
   setProxyDomains: (domains: string[]) => ipcRenderer.send('updater:set-proxy-domains', domains),
   getProxyDomains: () => ipcRenderer.invoke('updater:get-proxy-domains') as Promise<{ builtin: string[]; user: string[] }>,
   restartTimer: () => ipcRenderer.send('updater:restart-timer'),
-  onUpdateAvailable: (callback: (info: unknown) => void) => {
-    const handler = (_event: unknown, info: unknown) => callback(info)
-    ipcRenderer.on('updater:update-available', handler)
-    return () => { ipcRenderer.removeListener('updater:update-available', handler) }
-  },
-  onDownloadProgress: (callback: (percent: number) => void) => {
-    const handler = (_event: unknown, percent: number) => callback(percent)
-    ipcRenderer.on('updater:download-progress', handler)
-    return () => { ipcRenderer.removeListener('updater:download-progress', handler) }
-  },
-  onDownloadComplete: (callback: () => void) => {
-    const handler = () => callback()
-    ipcRenderer.on('updater:download-complete', handler)
-    return () => { ipcRenderer.removeListener('updater:download-complete', handler) }
-  },
-  onDownloadError: (callback: (message: string) => void) => {
-    const handler = (_event: unknown, message: string) => callback(message)
-    ipcRenderer.on('updater:download-error', handler)
-    return () => { ipcRenderer.removeListener('updater:download-error', handler) }
+  onState: (callback: (state: import('../src/types/appUpdater.js').UpdateState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/appUpdater.js').UpdateState) => callback(state)
+    ipcRenderer.on('updater:state', handler)
+    return () => ipcRenderer.removeListener('updater:state', handler)
   },
 })

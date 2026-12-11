@@ -1,5 +1,5 @@
-import { decodeBuildCode, decodeCodeToXml, encodeXmlToCode, type NodeJewels } from '@/engine/buildCode'
-import { normalizePobBuildXml } from '@/engine/pobItemCompatibility'
+import { decodeBuildCode, decodeCodeToXml, encodeXmlToCode, type NodeJewels } from './buildCode.js'
+import { normalizePobBuildXml } from './pobItemCompatibility.js'
 import {
   clonePobXmlDocument,
   findPobXmlElements,
@@ -11,7 +11,7 @@ import {
   type PobXmlDocument,
   type PobXmlElement,
   getPobXmlDirectChildren,
-} from '@/engine/pobXmlAst'
+} from './pobXmlAst.js'
 
 export type PobSkillGemAttribute = string | undefined
 

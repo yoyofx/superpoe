@@ -1,9 +1,10 @@
+import { CLIPBOARD_RUNE_TAG, UNKNOWN_RUNE_SOCKET } from '../src/engine/clipboardRunes.js'
 import type {
   CanonicalItemView, ItemParseEvidence, LibraryModifierGroup, LibraryModifierTag, LibraryTextLocale,
   ParsedItemModifierEvidence,
 } from '../src/types/market.js'
 
-export const XILETRADE_UPSTREAM_COMMIT = 'c16c145f30aced5aa667456dd5f6897a2af3af3b'
+export const XILETRADE_UPSTREAM_COMMIT = '7daa877cc6f51cf4bf486bcc8ffdde4af3050a79'
 
 export interface CanonicalStatMatch {
   canonicalText: string
@@ -20,6 +21,8 @@ export interface XiletradeItemParserLanguage {
 export interface XiletradeItemParserOptions {
   strict?: boolean
   language: XiletradeItemParserLanguage
+  /** Resolves localized base types from the vendored Xiletrade base catalog. */
+  resolveBaseType?: (value: string) => string | undefined
   canonicalizeStat?: (value: string, group: LibraryModifierGroup, context?: CanonicalStatContext, nextLine?: string) => CanonicalStatMatch | undefined
   parsingRules?: XiletradeParsingRule[]
   upstreamCommit?: string
@@ -46,6 +49,8 @@ export interface XiletradeItemParseResult {
   unresolved: string[]
   evidence: ItemParseEvidence
   localized: { name: string; baseType: string }
+  /** Direct trade snapshot; ordinary price checks do not need PoB Lua. */
+  view: CanonicalItemView
 }
 
 interface ParsedModifier {
@@ -81,9 +86,21 @@ export function applyXiletradeParseEvidence(view: CanonicalItemView, evidence: I
   return view
 }
 
-const FIELD_LINE = /^(?:物品类别|物品類別|아이템 종류|稀有度|Rarity|品质|品質|Quality|物理伤害|物理傷害|Physical Damage|元素伤害|元素傷害|Elemental Damage|暴击率|暴擊率|Critical Hit Chance|每秒攻击次数|每秒攻擊次數|Attacks per Second|需求|Requirements?|插槽|Sockets?|物品等级|物品等級|Item Level|仅限|僅限|Limited to|范围|範圍|Radius|품질|소켓|요구|아이템 레벨|물리 피해|원소 피해|치명타 확률|초당 공격 횟수)\s*[：:]/iu
+const FIELD_LINE = /^(?:物品类别|物品類別|物品種類|아이템 종류|稀有度|Rarity|品质|品質|Quality|物理伤害|物理傷害|Physical Damage|元素伤害|元素傷害|Elemental Damage|暴击率|暴擊率|Critical Hit Chance|每秒攻击次数|每秒攻擊次數|Attacks per Second|需求|Requirements?|插槽|Sockets?|物品等级|物品等級|Item Level|仅限|僅限|Limited to|范围|範圍|Radius|품질|소켓|요구|아이템 레벨|물리 피해|원소 피해|치명타 확률|초당 공격 횟수)\s*[：:]/iu
 const FOOTER_LINE = /^(?:Corrupted|Twice Corrupted|Sanctified|Sanctified Item|已腐化|已污染|被腐化|双重腐化|雙重腐化|圣化|聖化|圣化物品|Split|分裂|分裂之物|引路石掉落|Waystone Drop|타락|이중 타락|분열|웨이스톤 드롭)$/iu
 const PROPERTY_LINE = /^(?:Requirements?|Sockets?|Quality|Physical Damage|Elemental Damage|Critical Hit Chance|Attacks per Second|Weapon Range|Armour|Evasion|Energy Shield|Ward|Spirit|Charm Slots|Requires)\s*:/i
+
+const CLIPBOARD_DIVIDER = /^[ \t]*-{8,}[ \t]*$/m
+
+export function looksLikeGameClipboardItem(value: string): boolean {
+  const normalized = value.replace(/\r\n?/g, '\n').trimStart()
+  if (!/^(?:稀有度|Rarity|희귀도)[ \t]*[：:]/im.test(normalized)) return false
+  // Explicit PoB metadata carries socket identities that must survive a paste.
+  if (/^(?:Implicits|Rune)[ \t]*:/im.test(normalized)) return false
+  const hasItemClass = /^(?:物品类别|物品類別|物品種類|Item Class|아이템 종류)[ \t]*[：:]/im.test(normalized)
+  const startsWithRarity = /^(?:稀有度|Rarity|희귀도)[ \t]*[：:]/i.test(normalized)
+  return hasItemClass || (startsWithRarity && CLIPBOARD_DIVIDER.test(normalized))
+}
 
 function unique<T>(values: T[]): T[] { return [...new Set(values)] }
 
@@ -202,7 +219,7 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
     .replace(/[ \t\u3000]*\(\)[ \t\u3000]*/g, '')
     .replace(/\[([^\]|]*\|)?([^\]]+)\]/g, '$2')
     .trim()
-  const separatedSections = normalized.split(/^--------+$/m)
+  const separatedSections = normalized.split(CLIPBOARD_DIVIDER)
     .map((section) => section.split('\n').map((line) => line.trim()).filter(Boolean))
     .filter((section) => section.length)
   const sections = separatedSections.length > 1
@@ -211,7 +228,7 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
   if (sections.length < 2) throw new Error('Clipboard does not contain a supported Path of Exile 2 item')
 
   const first = sections[0]
-  const itemClass = first.find((line) => /^(?:Item Class|物品类别|物品類別|아이템 종류)\s*[：:]/iu.test(line))
+  const itemClass = first.find((line) => /^(?:Item Class|物品类别|物品類別|物品種類|아이템 종류)\s*[：:]/iu.test(line))
     ?.split(/[：:]/u).slice(1).join(':').trim() || ''
   const rarityIndex = first.findIndex((line) => /^(?:Rarity|稀有度|희귀도)\s*[：:]/iu.test(line))
   const inlineNames = rarityIndex >= 0 ? first.slice(rarityIndex + 1) : []
@@ -231,7 +248,9 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
       : /magic|魔法|마법/i.test(rarityValue) ? 'MAGIC' : 'NORMAL'
   const localizedName = names[0] || ''
   const localizedBaseType = names[1] || names[0] || ''
-  const baseType = options.language.toEnglish(localizedBaseType) || (/^[\x20-\x7e]+$/.test(localizedBaseType) ? localizedBaseType : '')
+  const baseType = options.language.toEnglish(localizedBaseType)
+    || options.resolveBaseType?.(localizedBaseType)
+    || (/^[\x20-\x7e]+$/.test(localizedBaseType) ? localizedBaseType : '')
   const name = options.language.toEnglish(localizedName) || (/^[\x20-\x7e]+$/.test(localizedName) ? localizedName : '')
   if (!baseType) throw new Error(`Unsupported item base language: ${localizedBaseType}`)
   const itemContext: CanonicalStatContext = { itemClass, rarity, name, baseType }
@@ -261,8 +280,10 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
     const amount = property?.split(/[：:]/u).slice(1).join(':').match(/[-+]?\d+(?:\.\d+)?/)?.[0]
     if (amount) metadata.push(`${label}: ${amount}`)
   }
-  const socketLine = allLines.find((line) => /^(?:Sockets|插槽|소켓)\s*[：:]/iu.test(line))
-  const sockets = socketLine?.split(/[：:]/u).slice(1).join(':').match(/[SJ]/gi)?.join(' ')
+  const sockets = allLines.flatMap((line) => {
+    const field = /^(?:Sockets|插槽|소켓)\s*[：:]\s*(.*)$/iu.exec(line)
+    return field?.[1].toUpperCase().match(/\b[SJ]\b/g) || []
+  }).join(' ')
   if (sockets) metadata.push(`Sockets: ${sockets}`)
   const requirement = allLines.find((line) => /^(?:需求|Requirements?|요구)\s*[：:]/iu.test(line))
   const levelRequirement = requirement?.match(/(?:等级|等級|Level)\s*(\d+)/iu)?.[1]
@@ -275,20 +296,25 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
   let pendingMarker = ''
   const startSection = Math.max(1, sections.findIndex((section) => section.some((line) => /^(?:Item Level|物品等级|物品等級|아이템 레벨)\s*[：:]/iu.test(line))) + 1)
 
+  const bondedPrefix = /^(?:Bonded|羁绊|羈絆|결속)\s*[:：]\s*/iu
   const addModifier = (originalLines: string[], marker: string, rune: boolean, match?: CanonicalStatMatch) => {
     const cleanedLines = originalLines.map((line) => line.replace(/\s*\((?:rune|符文)\)\s*$/iu, '').trim())
     const displayText = cleanedLines.join('\n')
     const matchText = applyXiletradeParsingRules(displayText, options.parsingRules)
     const tags = sourceTags(marker, rune)
     const group = groupFor(tags)
-    const fallback = cleanedLines.length === 1
-      ? options.language.statToEnglish(matchText) || (/^[\x20-\x7e]+$/.test(matchText) ? matchText : undefined)
-      : undefined
     const resolved = match || options.canonicalizeStat?.(matchText, group, itemContext)
-    const canonicalText = resolved?.canonicalText || fallback
-    if (!canonicalText || PROPERTY_LINE.test(canonicalText)) {
-      if (!PROPERTY_LINE.test(canonicalText || '') && displayText) {
-        unresolved.push(...originalLines)
+    const bonded = rune && bondedPrefix.test(matchText)
+    const body = bonded ? matchText.replace(bondedPrefix, '') : matchText
+    const bondedMatch = bonded && !resolved ? options.canonicalizeStat?.(body, group, itemContext) : undefined
+    const fallback = cleanedLines.length === 1
+      ? options.language.statToEnglish(body) || (/^[\x20-\x7e]+$/.test(body) ? body : undefined)
+      : undefined
+    const englishRune = rune && options.language.locale === 'en' ? displayText : undefined
+    const translated = englishRune || resolved?.canonicalText || bondedMatch?.canonicalText || fallback
+    if (!translated && displayText) {
+      unresolved.push(...originalLines)
+      if (!rune) {
         unresolvedEvidence.push({
           displayOrder: parsedModifiers.length + unresolvedEvidence.length,
           group,
@@ -299,9 +325,12 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
           candidateStatIds: [],
           status: 'unresolved',
         })
+        return
       }
-      return
     }
+    const effectText = translated || displayText
+    const canonicalText = bonded && translated ? `Bonded: ${effectText.replace(bondedPrefix, '')}` : effectText
+    if (!canonicalText || PROPERTY_LINE.test(canonicalText)) return
     const order = parsedModifiers.length
     parsedModifiers.push({
       canonicalText,
@@ -379,22 +408,71 @@ export function parseXiletradeItemText(value: string, options: XiletradeItemPars
   const uniqueUnresolved = unique(unresolved)
   if (options.strict && uniqueUnresolved.length) throw new Error(`Unsupported item lines: ${uniqueUnresolved.join(' | ')}`)
 
-  const implicitCount = projected.filter((modifier) => modifier.implicit || modifier.evidence.group !== 'explicit').length
+  const implicitCount = projected.reduce((count, modifier) =>
+    count + (modifier.implicit || modifier.evidence.group !== 'explicit' ? modifier.canonicalText.split('\n').length : 0), 0)
   const raw = [`Rarity: ${rarity}`]
   if ((rarity === 'RARE' || rarity === 'UNIQUE') && name && name !== baseType) raw.push(name)
   raw.push(baseType)
   if (itemLevel) raw.push(`Item Level: ${itemLevel}`)
-  raw.push(...unique(metadata), `Implicits: ${implicitCount}`)
+  raw.push(...unique(metadata))
+  if (projected.some((modifier) => modifier.evidence.group === 'rune')) {
+    const augmentSockets = sockets.match(/\bS\b/g)?.length || 0
+    raw.push(...Array.from({ length: augmentSockets }, () => `Rune: ${UNKNOWN_RUNE_SOCKET}`))
+  }
+  raw.push(`Implicits: ${implicitCount}`)
   raw.push(...projected.map((modifier) => {
+    if (modifier.evidence.group === 'rune') {
+      // The tooltip numbers include socketed augment effect. PoB scales {rune}
+      // lines again, so store the observed numbers as fixed item enchants.
+      const tags = `{tags:${CLIPBOARD_RUNE_TAG}}{enchant}{unscalable}`
+      return modifier.canonicalText.split('\n').map((line) => tags + line).join('\n')
+    }
     const tags = modifier.evidence.sourceTags.filter((tag) => tag !== 'implicit' && tag !== 'explicit' && tag !== 'unknown')
     return `${modifier.implicit ? '{implicit}' : ''}${tags.map((tag) => `{${tag}}`).join('')}${modifier.canonicalText}`
   }))
   if (allLines.some((line) => /^(?:Twice Corrupted|双重腐化|雙重腐化|이중 타락)$/iu.test(line))) raw.push('Twice Corrupted')
   else if (allLines.some((line) => /^(?:Corrupted|已腐化|已污染|被腐化|타락)$/iu.test(line))) raw.push('Corrupted')
 
+  const itemLevelValue = itemLevel ? Number(itemLevel) : undefined
+  const qualityValue = quality ? Number(quality) : undefined
+  const corrupted = allLines.some((line) => /^(?:Twice Corrupted|雙重腐化|双重腐化|Corrupted|已腐化|已污染|被腐化|타락|이중 타락)$/iu.test(line))
+  const propertyLabels = new Set(['Armour', 'Evasion', 'Energy Shield', 'Ward', 'Spirit', 'Charm Slots'])
+  const properties = metadata.flatMap((line) => {
+    const match = line.match(/^([^:]+):\s*(.+)$/u)
+    return match && propertyLabels.has(match[1]) ? [{ key: match[1], values: [match[2]] }] : []
+  })
+  const requirements = metadata.flatMap((line) => {
+    const match = line.match(/^LevelReq:\s*(.+)$/u)
+    return match ? [{ key: 'Level', values: [match[1]] }] : []
+  })
+  const view: CanonicalItemView = {
+    rarity,
+    name,
+    baseType,
+    ...(itemLevelValue == null ? {} : { itemLevel: itemLevelValue }),
+    ...(qualityValue == null ? {} : { quality: qualityValue }),
+    ...(sockets ? { sockets } : {}),
+    ...(corrupted ? { corrupted: true } : {}),
+    identified: true,
+    itemClass: itemClass || undefined,
+    ...(properties.length ? { properties } : {}),
+    ...(requirements.length ? { requirements } : {}),
+    modifiers: projected.map((modifier) => ({
+      id: `xiletrade-${modifier.evidence.displayOrder}`,
+      displayOrder: modifier.evidence.displayOrder,
+      group: modifier.evidence.group,
+      sourceTags: modifier.evidence.sourceTags,
+      text: modifier.canonicalText,
+      localized: { [modifier.evidence.original.locale]: modifier.evidence.original.displayText },
+      tradeStatIds: unique(modifier.evidence.queryStatId ? [modifier.evidence.queryStatId] : modifier.evidence.candidateStatIds),
+      ...(modifier.evidence.currentValues[0] == null ? {} : { tradeValue: modifier.evidence.currentValues[0] }),
+    })),
+  }
+
   return {
     raw: raw.join('\n'), unresolved: uniqueUnresolved,
     localized: { name: localizedName, baseType: localizedBaseType },
+    view,
     evidence: {
       parser: 'xiletrade-compatible', schemaVersion: 1, upstreamCommit: options.upstreamCommit || XILETRADE_UPSTREAM_COMMIT,
       parsedAt: options.now?.() || new Date().toISOString(), locale: options.language.locale,

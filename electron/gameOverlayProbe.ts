@@ -1,0 +1,401 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { BrowserWindow, globalShortcut, screen, type Rectangle, type WebContents } from 'electron'
+import koffi from 'koffi'
+import { radarDocument, radarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
+import { defaultGameRadarMarkerScale, isGameRadarMarkerScale, type GameRadarConnection, type GameRadarRouteMode, type GameRadarStatus } from '../src/types/gameRadar.js'
+import type { GameWindowService } from './gameWindowService.js'
+import { GameOverlayToolbar, type GameOverlayToolbarFeature, type GameOverlayToolbarStatus } from './gameOverlayToolbar.js'
+import { GameRadarMemory, type RadarFrame } from './gameRadarMemory.js'
+
+const settingsShortcut = 'Control+Shift+F9'
+const settingsTitle = '地图雷达设置'
+const topmost = -1 // HWND_TOPMOST
+const keepFocus = 0x0210 // SWP_NOACTIVATE | SWP_NOOWNERZORDER
+const radarToolbarStatus = {
+  off: { text: '已关闭', tone: 'off' },
+  'waiting-game': { text: '等待游戏', tone: 'waiting' },
+  'waiting-focus': { text: '等待前台', tone: 'waiting' },
+  connecting: { text: '连接中', tone: 'waiting' },
+  connected: { text: '已连接', tone: 'active' },
+  failed: { text: '连接失败', tone: 'failed' },
+} satisfies Record<GameRadarStatus['phase'], GameOverlayToolbarStatus>
+
+function sameBounds(first: Rectangle | undefined, second: Rectangle): boolean {
+  return first?.x === second.x && first.y === second.y && first.width === second.width && first.height === second.height
+}
+
+export class GameOverlayProbe {
+  private window?: BrowserWindow
+  private readonly toolbar: GameOverlayToolbar
+  private settingsWindow?: BrowserWindow
+  private timer?: NodeJS.Timeout
+  private loaded = false
+  private frame = ''
+  private drawnOutline?: NonNullable<RadarFrame['outline']>['geometry']
+  private rendering = false
+  private readonly memory = new GameRadarMemory()
+  private clientBounds?: Rectangle
+  private lastClient?: { pid: number; seenAt: number }
+  private overlaysEnabled = false
+  private radarRequested = false
+  private status: GameRadarStatus = { overlaysEnabled: false, enabled: false, phase: 'off', multiRoute: true, showOutline: true, markerScale: defaultGameRadarMarkerScale, routeMode: 'walk', routeTarget: '', routeTargets: [] }
+  private readonly setWindowPos = koffi.load('user32.dll').func(
+    'bool __stdcall SetWindowPos(uintptr_t, intptr_t, int, int, int, int, uint32_t)',
+  )
+  private readonly registered: boolean
+
+  constructor(
+    private readonly game: GameWindowService,
+    private readonly onStatusChanged: (status: GameRadarStatus) => void,
+    private readonly settings: { url: string; preload: string; preferencesFile: string },
+    toolbarPreload: string,
+    toolbarSettingsFile: string,
+    extraFeatures: readonly GameOverlayToolbarFeature[],
+  ) {
+    try {
+      const saved = JSON.parse(readFileSync(settings.preferencesFile, 'utf8')) as { markerScale?: unknown } | null
+      if (isGameRadarMarkerScale(saved?.markerScale)) this.status.markerScale = saved.markerScale
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        console.warn('[Game radar] Could not read radar settings', error)
+      }
+    }
+    this.toolbar = new GameOverlayToolbar(toolbarPreload, [{
+      id: 'map-radar',
+      openSettings: () => this.openSettings(),
+      toggle: () => this.setEnabled(!this.status.enabled),
+      getStatus: () => {
+        if (this.status.phase === 'failed' && this.status.reason === 'overlay') {
+          return { text: '启动失败', tone: 'failed' }
+        }
+        if (this.status.phase === 'failed' && this.status.reason === 'game-read') {
+          return { text: '读取失败', tone: 'failed' }
+        }
+        return radarToolbarStatus[this.status.phase]
+      },
+    }, ...extraFeatures], window => this.raiseToolbar(window), toolbarSettingsFile)
+    this.registered = globalShortcut.register(settingsShortcut, () => {
+      if (this.settingsWindow) this.settingsWindow.close()
+      else this.openSettings()
+    })
+    if (!this.registered) console.warn(`[Game radar] ${settingsShortcut} is unavailable`)
+  }
+
+  dispose(): void {
+    if (this.registered) globalShortcut.unregister(settingsShortcut)
+    this.settingsWindow?.destroy()
+    this.stopOverlays()
+    this.stopRadar()
+  }
+
+  isSettingsSender(sender: WebContents): boolean {
+    return this.settingsWindow?.webContents === sender
+  }
+
+  refreshToolbar(): void {
+    this.toolbar.refresh()
+  }
+
+  isToolbarSender(sender: WebContents): boolean {
+    return this.overlaysEnabled && this.toolbar.isSender(sender) && Boolean(this.game.getForegroundClient())
+  }
+
+  getToolbarClickActions() {
+    return this.toolbar.getClickActions()
+  }
+
+  setToolbarClickAction(id: unknown, action: unknown) {
+    return this.toolbar.setClickAction(id, action)
+  }
+
+  activateToolbarFeature(id: unknown): void {
+    this.toolbar.activateFeature(id)
+  }
+
+  openSettings(): void {
+    if (this.settingsWindow) {
+      if (this.settingsWindow.isVisible()) this.settingsWindow.focus()
+      return
+    }
+    const game = this.game.getForegroundClient()
+    const display = game
+      ? screen.getDisplayMatching(screen.screenToDipRect(null, game.bounds))
+      : screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+    const area = display.workArea
+    const width = 365
+    const height = 350
+    const window = new BrowserWindow({
+      title: settingsTitle,
+      x: Math.max(area.x, area.x + area.width - width - 24),
+      y: area.y + 28,
+      width,
+      height,
+      frame: false,
+      resizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      show: false,
+      backgroundColor: '#11130e',
+      webPreferences: { preload: this.settings.preload, contextIsolation: true, nodeIntegration: false, sandbox: false },
+    })
+    this.settingsWindow = window
+    let restoreGameFocus = false
+    window.on('close', () => { restoreGameFocus = Boolean(game) && window.isFocused() })
+    window.on('closed', () => {
+      this.settingsWindow = undefined
+      if (restoreGameFocus) this.game.focusGame()
+    })
+    window.on('page-title-updated', event => event.preventDefault())
+    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    window.webContents.on('will-navigate', event => event.preventDefault())
+    window.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown' || input.key !== 'Escape') return
+      event.preventDefault()
+      window.close()
+    })
+    window.once('ready-to-show', () => window.show())
+    void window.loadURL(this.settings.url).catch(error => {
+      if (window.isDestroyed()) return
+      console.error('[Game radar] Could not load the settings window', error)
+      window.close()
+    })
+  }
+
+  getStatus(): GameRadarStatus {
+    return this.status
+  }
+
+  setOverlaysEnabled(enabled: boolean): void {
+    if (this.overlaysEnabled === enabled) return
+    this.overlaysEnabled = enabled
+    this.syncEnabled()
+  }
+
+  setEnabled(enabled: boolean): void {
+    if (!this.overlaysEnabled) throw new Error('Game overlays are turned off')
+    if (this.radarRequested === enabled) return
+    this.radarRequested = enabled
+    this.syncEnabled()
+  }
+
+  private syncEnabled(): void {
+    if (!this.overlaysEnabled || !this.radarRequested) {
+      this.stopRadar()
+      this.publish({ enabled: false, phase: 'off' })
+    }
+    if (this.overlaysEnabled) {
+      this.timer ??= setInterval(() => this.update(), 50)
+      this.update()
+    } else {
+      this.stopOverlays()
+    }
+  }
+
+  setRoute(mode: GameRadarRouteMode, target: string): void {
+    if (mode === this.status.routeMode && target === this.status.routeTarget) return
+    if (mode === 'off') this.memory.cancelRoute()
+    this.publish(this.status, { ...this.status, routeMode: mode, routeTarget: target })
+    if (this.status.enabled) this.update()
+  }
+
+  setMultiRoute(multiRoute: boolean): void {
+    if (multiRoute === this.status.multiRoute) return
+    this.publish(this.status, { ...this.status, multiRoute })
+    if (this.status.enabled) this.update()
+  }
+
+  setShowOutline(showOutline: boolean): void {
+    if (showOutline === this.status.showOutline) return
+    this.publish(this.status, { ...this.status, showOutline })
+    if (this.status.enabled) this.update()
+  }
+
+  setMarkerScale(markerScale: number): void {
+    if (markerScale === this.status.markerScale) return
+    const file = this.settings.preferencesFile
+    const temporaryFile = `${file}.tmp`
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(temporaryFile, JSON.stringify({ markerScale }), { encoding: 'utf8', flush: true })
+    renameSync(temporaryFile, file)
+    this.publish(this.status, { ...this.status, markerScale })
+  }
+
+  private publish(
+    connection: GameRadarConnection,
+    settings: Pick<GameRadarStatus, 'multiRoute' | 'routeMode' | 'routeTarget' | 'showOutline' | 'markerScale'> = this.status,
+  ): void {
+    const previous = this.status
+    const routeTargets = this.memory.routeTargets
+    const { multiRoute, routeMode, showOutline, markerScale } = settings
+    const routeTarget = routeTargets.some(option => option.id === settings.routeTarget) ? settings.routeTarget : ''
+    if (previous.overlaysEnabled === this.overlaysEnabled && previous.phase === connection.phase &&
+        previous.enabled === connection.enabled && previous.routeMode === routeMode &&
+        previous.multiRoute === multiRoute && previous.showOutline === showOutline && previous.markerScale === markerScale &&
+        previous.routeTarget === routeTarget && previous.routeTargets === routeTargets &&
+        (previous.phase !== 'failed' || connection.phase !== 'failed' || previous.reason === connection.reason)) return
+    this.status = { ...connection, overlaysEnabled: this.overlaysEnabled, multiRoute, showOutline, markerScale, routeMode, routeTarget, routeTargets }
+    this.onStatusChanged(this.status)
+    this.settingsWindow?.webContents.send('game-radar:status-changed', this.status)
+    this.toolbar.refresh()
+  }
+
+  private failOverlay(error: unknown): void {
+    console.error('[Game radar] Overlay failed', error)
+    this.radarRequested = false
+    this.stopRadar()
+    this.publish({ enabled: false, phase: 'failed', reason: 'overlay' })
+  }
+
+  private waitForForeground(): void {
+    const runtime = this.game.getState()
+    const lastClient = this.lastClient
+    const gameRunning = runtime.status === 'foreground' || runtime.status === 'background'
+    if (lastClient) {
+      const checkedAt = Date.parse(runtime.checkedAt ?? '')
+      const clientChanged = checkedAt >= lastClient.seenAt &&
+        (runtime.status === 'stopped' || (gameRunning && runtime.pid !== lastClient.pid))
+      if (!clientChanged) {
+        if (this.status.phase === 'connecting') this.publish({ enabled: true, phase: 'waiting-focus' })
+        return
+      }
+      this.memory.close()
+      this.lastClient = undefined
+    }
+    this.publish({ enabled: true, phase: gameRunning ? 'waiting-focus' : 'waiting-game' })
+  }
+
+  private stopOverlays(): void {
+    if (this.timer) clearInterval(this.timer)
+    this.timer = undefined
+    this.toolbar.close()
+  }
+
+  private stopRadar(): void {
+    this.loaded = false
+    this.frame = ''
+    this.drawnOutline = undefined
+    this.rendering = false
+    this.memory.close()
+    this.clientBounds = undefined
+    this.lastClient = undefined
+    const window = this.window
+    this.window = undefined
+    window?.destroy()
+  }
+
+  private update(): void {
+    const client = this.game.getForegroundClient()
+    let canvasRaised = false
+    if (this.radarRequested) {
+      try {
+        canvasRaised = this.updateRadar(client)
+      } catch (error) {
+        this.failOverlay(error)
+      }
+    }
+    if (client) this.toolbar.show(client.bounds, canvasRaised)
+    else this.toolbar.hide()
+  }
+
+  private updateRadar(client: ReturnType<GameWindowService['getForegroundClient']>): boolean {
+    if (!client) {
+      if (this.window?.isVisible()) this.window.hide()
+      this.waitForForeground()
+      return false
+    }
+
+    const { bounds: clientBounds, pid } = client
+    if (this.lastClient?.pid !== pid) this.publish({ enabled: true, phase: 'connecting' })
+    this.lastClient = { pid, seenAt: Date.now() }
+    const window = this.window
+    if (!window) {
+      const probe = new BrowserWindow({
+        ...screen.screenToDipRect(null, clientBounds),
+        title: radarTitle,
+        frame: false,
+        transparent: true,
+        backgroundColor: '#00000000',
+        show: false,
+        alwaysOnTop: true,
+        focusable: false,
+        skipTaskbar: true,
+        fullscreenable: false,
+        webPreferences: { sandbox: true },
+      })
+      this.window = probe
+      probe.setIgnoreMouseEvents(true)
+      void probe.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(radarDocument)}`).then(() => {
+        if (this.window !== probe) return
+        this.loaded = true
+        this.update()
+      }).catch((error: unknown) => {
+        if (this.window !== probe) return
+        this.failOverlay(error)
+      })
+      return false
+    }
+
+    if (!this.loaded) return false
+    const { width, height } = clientBounds
+    const { routeMode, routeTarget, multiRoute, showOutline } = this.status
+    const frame = this.memory.readFrame(pid, width, height, routeMode, routeTarget, multiRoute, showOutline)
+    const readStatus = this.memory.readStatus
+    if (readStatus === 'connecting' || readStatus === 'connected') {
+      this.publish({ enabled: true, phase: readStatus })
+    } else {
+      this.publish({ enabled: true, phase: 'failed', reason: readStatus })
+    }
+    if (!frame.markers.length && !frame.route && !frame.outline) {
+      if (window.isVisible()) window.hide()
+      return false
+    }
+
+    const showing = !window.isVisible()
+    if (showing) window.showInactive()
+    this.draw(window, width, height, frame)
+
+    const repositioned = showing || !sameBounds(this.clientBounds, clientBounds)
+    if (repositioned) this.positionCanvas(window, clientBounds)
+    return repositioned
+  }
+
+  private positionCanvas(window: BrowserWindow, clientBounds: Rectangle): void {
+    const { x, y, width, height } = clientBounds
+
+    // Electron bounds are integer DIPs, which can round away physical pixels at non-100% scale.
+    // Restore topmost placement after showInactive, which can reopen a click-through window lower in the Z order.
+    if (this.setWindowPos(this.nativeHandle(window), topmost, x, y, width, height, keepFocus)) this.clientBounds = clientBounds
+  }
+
+  private nativeHandle(window: BrowserWindow): number | bigint {
+    const handle = window.getNativeWindowHandle()
+    return handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()
+  }
+
+  private raiseToolbar(window: BrowserWindow): void {
+    // Raise after the canvas so Windows draws the toolbar over it, even when the game is in front.
+    const keepBounds = 0x0003 // SWP_NOMOVE | SWP_NOSIZE
+    this.setWindowPos(this.nativeHandle(window), topmost, 0, 0, 0, 0, keepFocus | keepBounds)
+  }
+
+  private draw(window: BrowserWindow, width: number, height: number, radar: RadarFrame): void {
+    if (this.rendering) return
+    const { outline, markers, route } = radar
+    const { geometry, ...outlineTransform } = outline ?? {}
+    const frame = JSON.stringify({ width, height, markers, route, outline: outline && outlineTransform, markerScale: this.status.markerScale })
+    const changedOutline = geometry !== undefined && this.drawnOutline !== geometry
+    if (frame === this.frame && !changedOutline) return
+    this.frame = frame
+    this.rendering = true
+    const updateOutline = changedOutline ? `window.setRadarOutline(${JSON.stringify(geometry)});` : ''
+    if (changedOutline) this.drawnOutline = geometry
+    void window.webContents.executeJavaScript(`${updateOutline}window.drawRadar(${frame})`).catch(error => {
+      if (this.window !== window) return
+      this.failOverlay(error)
+    }).finally(() => {
+      if (this.window === window) this.rendering = false
+    })
+  }
+}

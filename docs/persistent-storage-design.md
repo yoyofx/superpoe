@@ -43,12 +43,14 @@
 
 ### 3.1 仍在 localStorage 的业务数据
 
-| Key | 当前内容 | M2 目标 |
-| --- | --- | --- |
-| `pob2-saved-builds` | 全部命名构筑数组 | 迁移为 `builds/<id>.spoe` |
-| `pob2-imported-build` | 当前 Hash 对应的临时 PoB Code | 迁移为当前会话草稿，不再长期依赖 |
-| `superpoe-global-settings` | 默认服务器、退出确认、UI 缩放、更新通道等 | 迁移为 `settings.json` |
-| `pob2-language` | 当前 UI 语言 | 合并进 `settings.json` |
+| Key | 当前内容 |
+| --- | --- |
+| `pob2-saved-builds` | 全部命名构筑数组 |
+| `pob2-imported-build` | 当前 Hash 对应的临时 PoB Code |
+| `superpoe-global-settings` | 默认服务器、退出确认、UI 缩放、更新通道等 |
+| `pob2-language` | 当前 UI 语言 |
+
+内置 Agent 分析活动构筑时，由界面提供对应 revision 的快照，包含当前未保存编辑。已保存构筑读取和 `.spoe` 文件打开继续使用现有入口。见 [活动构筑会话](../src/engine/pobBuildSession.ts) 与 [内置 Agent 设计](superpoe2-built-in-agent-design.md)。
 
 URL Hash 仍可用于临时分享天赋状态，但不能作为可靠保存介质。
 
@@ -58,17 +60,19 @@ URL Hash 仍可用于临时分享天赋状态，但不能作为可靠保存介�
 
 | 当前路径 | 内容 | 属性 |
 | --- | --- | --- |
-| `library/equipment-library.v1.json` | 装备、目录、搜索收藏、侧栏选择 | 业务数据，需保留和继续迁移 |
+| `library/equipment-library.v2.json` | 装备、目录、搜索收藏、侧栏选择 | 当前业务数据，旧 `equipment-library.v1.json` 为兼容来源 |
 | `market/opportunities.v1.json` | 购买目标、批次、机会历史、监控设置 | 业务数据，保留独立 Repository |
 | `trade/credentials.v1.json` | 按区服加密的 `POESESSID` 快照 | 敏感数据，不进入普通备份 |
 | `trade/reference/` | 官方 Stat 等引用数据缓存 | 可删除缓存 |
 | `currency-market/` | 第三方通货行情缓存 | 可删除缓存 |
+| `timer/campaign.sqlite` | 故事开荒计时与统计 | 本地计时数据 |
+| `story-guide/library.json` | 用户编辑或导入的剧情资源库 | 用户库存在时优先加载 |
 | `Partitions/superpoe-trade-cn/` | 国服 Chromium persistent session | 敏感 Session 数据 |
 | `Partitions/superpoe-trade-global/` | 国际服 Chromium persistent session | 敏感 Session 数据 |
 
 现有仓库和机会 Repository 已使用临时文件、备份文件和重命名写入。M2 应把这套能力收敛为共享的文件存储基础，避免各 Repository 各自实现不一致的错误处理。
 
-## 4. 目标目录结构
+## 4. 历史方案的目标目录结构
 
 ```text
 %APPDATA%\SuperPoE2\

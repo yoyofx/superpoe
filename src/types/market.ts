@@ -7,7 +7,22 @@ export interface MarketBounds {
   height: number
 }
 
+export interface MarketBrowserResetRequest {
+  realm: MarketRealm
+  clearCredentials: boolean
+}
+
 export type MarketNavigationCommand = 'back' | 'forward' | 'reload' | 'stop' | 'home'
+
+export type MarketPageCommand = 'open-filter-drawer' | 'search' | 'clear'
+
+export type MarketFilterPresentation = 'drawer'
+
+export interface MarketFilterPickerState {
+  open: boolean
+  presentation: MarketFilterPresentation
+  reason?: 'opened' | 'closed' | 'unavailable'
+}
 
 export type MarketSessionStatus = 'anonymous' | 'valid' | 'unknown'
 
@@ -21,6 +36,55 @@ export interface MarketViewState {
   sessionStatus: MarketSessionStatus
   currentSearch?: MarketSearchReference
   error?: string
+}
+
+export type MarketListingAffixGroupKind = 'implicit' | 'prefix' | 'suffix' | 'other'
+
+export type MarketPageListingRarity = 'normal' | 'magic' | 'rare' | 'unique' | 'other'
+
+export interface MarketPageAffixGroup {
+  kind: MarketListingAffixGroupKind
+  values: string[]
+  tierRanks?: Array<number | null>
+}
+
+export interface MarketPageWeaponStats {
+  totalDps: number
+  physicalDps?: number
+  elementalDps?: number
+  chaosDps?: number
+}
+
+export interface MarketPageDefenseStats {
+  armour?: number
+  evasion?: number
+  energyShield?: number
+  runicWard?: number
+  block?: number
+  spirit?: number
+}
+
+export interface MarketPageListingSummary {
+  realm: MarketRealm
+  listingId: string
+  queryId?: string
+  name: string
+  baseType?: string
+  rarity?: MarketPageListingRarity
+  iconUrl?: string
+  weaponStats?: MarketPageWeaponStats
+  defenseStats?: MarketPageDefenseStats
+  price?: string
+  priceAmount?: string
+  priceCurrency?: string
+  priceIconUrl?: string
+  seller?: string
+  affixes?: string[]
+  affixGroups?: MarketPageAffixGroup[]
+  summaryStats?: string[]
+  detailLines?: string[]
+  /** Structured item snapshot from the official listing API when available. */
+  item?: CanonicalItemView
 }
 
 export type SavedSearchCaptureSource = 'official-page' | 'superpoe-query' | 'code-only'
@@ -111,6 +175,8 @@ export interface LibraryItemSnapshot {
   tradeCategory?: string
   /** Canonical PoE item class used for context-sensitive trade stat resolution. */
   itemClass?: string
+  /** Stable Xiletrade ItemClassTwo id_origin used across localized item text. */
+  itemClassOrigin?: string
   properties?: CanonicalItemDisplayStat[]
   requirements?: CanonicalItemDisplayStat[]
   modifiers: LibraryModifier[]
@@ -129,6 +195,8 @@ export interface CanonicalEquipmentItem {
   tradeCategory?: string
   /** Canonical PoE item class captured by the source adapter. */
   itemClass?: string
+  /** Stable Xiletrade ItemClassTwo id_origin captured by the source adapter. */
+  itemClassOrigin?: string
   pobVersion?: string
   gameDataVersion?: string
   /** Versioned authority used to resolve persisted trade stat IDs. */
@@ -170,6 +238,12 @@ export interface CanonicalItemModifierView {
   displayOrder: number
   group: LibraryModifierGroup
   sourceTags: LibraryModifierTag[]
+  affixKind?: 'prefix' | 'suffix'
+  tier?: {
+    name?: string
+    rank?: number
+    level?: number
+  }
   text: string
   /** True when PoB retained no parsed modifiers for this line. */
   unsupported?: boolean
@@ -198,6 +272,8 @@ export interface CanonicalItemView {
   tradeCategory?: string
   /** Canonical PoE item class used by the Xiletrade-compatible matcher. */
   itemClass?: string
+  /** Stable Xiletrade ItemClassTwo id_origin used across localized item text. */
+  itemClassOrigin?: string
   properties?: CanonicalItemDisplayStat[]
   requirements?: CanonicalItemDisplayStat[]
   /** False/undefined for legacy entries that predate support snapshots. */
@@ -293,6 +369,7 @@ export interface EquipmentLibraryFilter {
   folderId?: string | null
   query?: string
   includeArchived?: boolean
+  includeAffixTiers?: boolean
 }
 
 export interface EquipmentLibraryMetadataPatch {
@@ -391,13 +468,12 @@ export interface SavedMarketSearchPatch {
   monitorPriority?: MonitorTaskPriority
 }
 
+export const MAX_MONITOR_NAME_LENGTH = 160
+
 export type PurchaseTargetStatus = 'armed' | 'paused' | 'completed'
 
 export interface PurchaseTarget {
   id: string
-  sourceSearchId?: string
-  sourceSearchUpdatedAt?: string
-  sourceSearchChanged?: boolean
   name: string
   note?: string
   status: PurchaseTargetStatus
@@ -409,18 +485,55 @@ export interface PurchaseTarget {
 }
 
 export type MonitorConnectionStatus = 'disabled' | 'connecting' | 'connected' | 'reconnecting' | 'auth-required' | 'invalid-search' | 'error'
+export type MonitorTransportStatus = 'closed' | 'connecting' | 'open' | 'error'
+export type MonitorAuthenticationStatus = 'unknown' | 'pending' | 'authenticated' | 'rejected'
+export interface MonitorLogEntry {
+  id: string
+  at: string
+  level: 'info' | 'success' | 'warn' | 'error'
+  event: 'state' | 'frame' | 'parse-error'
+  connectionStatus?: MonitorConnectionStatus
+  transportStatus?: MonitorTransportStatus
+  authenticationStatus?: MonitorAuthenticationStatus
+  retryAttempt?: number
+  errorCode?: string
+  closeCode?: number
+  payloadLength?: number
+  parseError?: 'unsupported-frame' | 'frame-too-large' | 'invalid-json'
+  messageKeys?: string[]
+  auth?: boolean
+  count?: number
+  resultType?: 'array' | 'string' | 'object' | 'other'
+  resultLength?: number
+  listingCount?: number
+  tokenCount?: number
+}
 
 export interface MonitorRuntimeState {
   targetId: string
   /** @deprecated Transport compatibility with the injected Live client. */
   searchId: string
   connectionStatus: MonitorConnectionStatus
+  transportStatus: MonitorTransportStatus
+  authenticationStatus: MonitorAuthenticationStatus
   connectedAt?: string
   retryAttempt: number
+  retryCount: number
   nextRetryAt?: string
   lastErrorCode?: string
+  lastErrorAt?: string
+  lastCloseCode?: number
+  lastCloseReason?: string
+  lastFrameAt?: string
+  frameCount: number
+  parsedFrameCount: number
+  parseErrorCount: number
+  notificationFrameCount: number
+  notificationCount: number
+  lastNotificationAt?: string
   lastOpportunityAt?: string
   pendingOpportunityCount: number
+  logs?: MonitorLogEntry[]
 }
 
 export type OpportunityStatus = 'detected' | 'fetching' | 'actionable' | 'attempting' | 'attempted' | 'skipped' | 'unavailable' | 'expired' | 'error'
@@ -436,6 +549,8 @@ export interface MarketOpportunityItemSummary {
   sockets?: string
   corrupted?: boolean
   identified?: boolean
+  properties?: CanonicalItemDisplayStat[]
+  requirements?: CanonicalItemDisplayStat[]
   modifiers?: LibraryModifier[]
 }
 
@@ -555,7 +670,10 @@ export interface EquipmentTradeSearchRequest {
   criteria?: TradePriceCheckCriteria
 }
 
-export type TradeListedStatus = 'securable' | 'available' | 'onlineleague' | 'online' | 'any'
+export type TradeListedStatus = 'securable' | 'available' | 'online' | 'any'
+
+/** Xiletrade's first listed-status option: instant buyout. */
+export const XILETRADE_DEFAULT_LISTED_STATUS: TradeListedStatus = 'securable'
 
 export type TradePriceCheckTarget =
   | { kind: 'library'; entryId: string }
@@ -585,6 +703,13 @@ export interface TradePriceCheckDraft {
   rarity: string
   name: string
   baseType: string
+  /** Initial rarity selection produced by the Xiletrade item-state rules. */
+  xiletradeDefaultRarity?: TradeFilterRarity
+  /** Canonical Xiletrade item identity used to select its default filters. */
+  tradeCategory?: string
+  itemClass?: string
+  /** Canonical PoB text used to derive local weapon metrics in the checker. */
+  rawText?: string
   localizedName?: string
   localizedBaseType?: string
   unique: boolean
@@ -596,6 +721,67 @@ export interface TradePriceCheckModifierCriteria {
   id: string
   min?: number
   max?: number
+}
+
+export type TradeFilterBoolean = 'true' | 'false'
+export type TradeFilterRarity = 'any' | 'normal' | 'magic' | 'rare' | 'unique' | 'uniquefoil' | 'nonunique'
+export type TradeIndexedOption = '1day' | '3days' | '1week' | '2weeks'
+
+export interface TradeFilterRange {
+  min?: number
+  max?: number
+}
+
+/** Xiletrade's map-specific filters. They are only emitted for Waystones. */
+export interface TradeMapFilters {
+  itemRarity?: TradeFilterRange
+  packSize?: TradeFilterRange
+  rareMonsters?: TradeFilterRange
+  magicMonsters?: TradeFilterRange
+  bonus?: TradeFilterRange
+  revives?: TradeFilterRange
+}
+
+/**
+ * Xiletrade's regular item filters. The shape mirrors PoE Trade2's
+ * `type_filters`, `req_filters`, `equipment_filters`, `misc_filters`, and
+ * `trade_filters` objects so the renderer does not need to know API details.
+ */
+export interface TradeXiletradeFilters {
+  rarity?: TradeFilterRarity
+  itemLevel?: TradeFilterRange
+  quality?: TradeFilterRange
+  requiredLevel?: TradeFilterRange
+  map?: TradeMapFilters
+  equipment?: {
+    armour?: TradeFilterRange
+    energyShield?: TradeFilterRange
+    evasion?: TradeFilterRange
+    runicWard?: TradeFilterRange
+    damagePerSecond?: TradeFilterRange
+    elementalDps?: TradeFilterRange
+    physicalDps?: TradeFilterRange
+    runeSockets?: TradeFilterRange
+  }
+  misc?: {
+    mirrored?: TradeFilterBoolean
+    corrupted?: TradeFilterBoolean
+    twiceCorrupted?: TradeFilterBoolean
+    identified?: TradeFilterBoolean
+    fractured?: TradeFilterBoolean
+    crafted?: TradeFilterBoolean
+    mutated?: TradeFilterBoolean
+    desecrated?: TradeFilterBoolean
+    veiled?: TradeFilterBoolean
+    sanctified?: TradeFilterBoolean
+    gemLevel?: TradeFilterRange
+    gemSockets?: TradeFilterRange
+    areaLevel?: TradeFilterRange
+  }
+  trade?: {
+    price?: TradeFilterRange & { currency?: string }
+    indexed?: TradeIndexedOption
+  }
 }
 
 export type FindBetterSortMode = 'stat-value' | 'stat-value-price' | 'price' | 'weight'
@@ -632,6 +818,8 @@ export interface TradePriceCheckCriteria {
   itemLevelMin?: number
   itemLevelMax?: number
   modifiers: TradePriceCheckModifierCriteria[]
+  /** Optional Xiletrade-compatible filters beyond the source item's mods. */
+  xiletrade?: TradeXiletradeFilters
   findBetter?: FindBetterSearchOptions
 }
 
@@ -670,6 +858,7 @@ export interface PriceCheckOpenRequest {
     configOverrides?: Record<string, boolean | number | string>
   }
   initialLeagueId?: string
+  initialPrice?: { max: number; currency: string }
   /** Non-blocking diagnostics produced while importing a localized game item. */
   captureWarnings?: string[]
 }
@@ -732,6 +921,8 @@ export interface PriceCheckContextState {
   draft?: TradePriceCheckDraft
   leagues: TradeLeague[]
   initialLeagueId?: string
+  initialPrice?: PriceCheckOpenRequest['initialPrice']
+  searchedLeagueId?: string
   search?: TradeSearchResult & { contextId: string; page: number; pageCount: number }
   listings: PriceCheckListingView[]
   error?: string

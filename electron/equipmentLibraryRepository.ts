@@ -1,3 +1,4 @@
+import { hasClipboardRuneTag } from '../src/engine/clipboardRunes.js'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -24,6 +25,7 @@ import type {
   SavedMarketSearchPatch,
 } from '../src/types/market.js'
 import type { NormalizedPobItem, PobItemBridge } from './pobItemBridge.js'
+import { marketAffixToPobText, repairMarketPobRaw } from './marketPobAffix.js'
 import { createSearchQuerySnapshot, parseOfficialSearchUrl, withSearchSnapshot } from './marketSearch.js'
 
 interface EquipmentLibraryFile {
@@ -207,6 +209,7 @@ function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView {
   const consumedEvidence = new Set<number>()
   const modifiers: CanonicalItemView['modifiers'] = modifierLines.map((rawLine, index) => {
     const tags = [...rawLine.matchAll(/\{([^}:,]+)(?::[^}]*)?\}/g)].map((match) => match[1].toLowerCase())
+    if (hasClipboardRuneTag(rawLine)) tags.push('rune')
     const group = tags.includes('rune') ? 'rune' : tags.includes('enchant') ? 'enchant' : index < implicitCount ? 'implicit' : 'explicit'
     const text = rawLine.replace(/\{[^}]+\}/g, '').trim()
     const support = supportFor(group, text)
@@ -249,13 +252,14 @@ function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView {
       ...(evidence.currentValues[0] != null ? { tradeValue: evidence.currentValues[0] } : {}),
     })
   }
+  const sockets = lines.flatMap((line) => line.startsWith('Sockets:') ? [line.slice(8).trim()] : []).filter(Boolean).join(' ')
   return {
     rarity,
     name: title,
     baseType,
     ...(Number.isFinite(value('Item Level:')) ? { itemLevel: value('Item Level:') } : {}),
     ...(Number.isFinite(value('Quality:')) ? { quality: value('Quality:') } : {}),
-    ...(lines.find((line) => line.startsWith('Sockets:'))?.slice(8).trim() ? { sockets: lines.find((line) => line.startsWith('Sockets:'))!.slice(8).trim() } : {}),
+    ...(sockets ? { sockets } : {}),
     ...(properties.length ? { properties } : {}),
     ...(requirements.length ? { requirements } : {}),
     normalizationKnown: Array.isArray(item.modifierSupport),
@@ -263,6 +267,7 @@ function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView {
     identified: true,
     ...(item.tradeCategory ? { tradeCategory: item.tradeCategory } : {}),
     ...(item.itemClass ? { itemClass: item.itemClass } : {}),
+    ...(item.itemClassOrigin ? { itemClassOrigin: item.itemClassOrigin } : {}),
     modifiers,
   }
 }
@@ -283,25 +288,38 @@ function isPersistedLibraryEntry(value: unknown): value is PersistedEquipmentLib
 
 function hydrateEntry(entry: PersistedEquipmentLibraryEntry): EquipmentLibraryEntry {
   const view = deriveItemView(entry.item)
-  const displays = [...entry.sources].reverse().flatMap((source) => source.display ? [source.display] : [])
-  const iconDisplay = displays.find((display) => display.iconUrl)
-  const localizedDisplay = displays.find((display) => display.locale !== 'en' && display.locale !== 'unknown')
+  const displaySources = [...entry.sources].reverse().filter((source) => source.display)
+  const iconDisplay = displaySources.find((source) => source.display?.iconUrl)?.display
+  const localizedSource = displaySources.find((source) => source.display?.locale !== 'en' && source.display?.locale !== 'unknown')
+  const localizedDisplay = localizedSource?.display
   if (iconDisplay?.iconUrl) view.iconUrl = iconDisplay.iconUrl
   if (localizedDisplay) {
-      const localizedName = usableLocalizedText(localizedDisplay.name)
-      const localizedBaseType = usableLocalizedText(localizedDisplay.baseType)
-      if (localizedName || localizedBaseType) {
-        view.localized = {
-          [localizedDisplay.locale]: {
-            name: localizedName || view.name,
-            baseType: localizedBaseType || view.baseType,
-          },
-        }
+    const { locale } = localizedDisplay
+    const localizedName = usableLocalizedText(localizedDisplay.name)
+    const localizedBaseType = usableLocalizedText(localizedDisplay.baseType)
+    if (localizedName || localizedBaseType) {
+      view.localized = {
+        [locale]: {
+          name: localizedName || view.name,
+          baseType: localizedBaseType || view.baseType,
+        },
       }
-      localizedDisplay.modifiers?.forEach((text, index) => {
+    }
+    // Official display order can differ from PoB's rebuilt rune order.
+    // Legacy entries without per-modifier translations can use their display
+    // array when there are no rune rows to reorder.
+    const aligned = localizedSource.kind !== 'market-favorite' || !view.modifiers.some((modifier) => (
+      modifier.group === 'rune' || modifier.localized?.[locale]
+    ))
+    if (aligned && localizedDisplay.modifiers?.length === view.modifiers.length) {
+      localizedDisplay.modifiers.forEach((text, index) => {
+        const modifier = view.modifiers[index]
         const usable = usableLocalizedText(text)
-        if (view.modifiers[index] && usable) view.modifiers[index].localized = { [localizedDisplay.locale]: usable }
+        if (usable && usable !== modifier.text && !usableLocalizedText(modifier.localized?.[locale])) {
+          modifier.localized = { ...modifier.localized, [locale]: usable }
+        }
       })
+    }
   }
   return { ...entry, view }
 }
@@ -632,14 +650,20 @@ export class EquipmentLibraryRepository {
     return this.sidebarSnapshot()
   }
 
+  private findMatchingSearch(input: Pick<SavedMarketSearchRecordInput, 'realm' | 'leagueId' | 'searchCode' | 'querySnapshot'>): SavedMarketSearch | undefined {
+    const candidates = this.searches.filter((search) => search.realm === input.realm && search.leagueId === input.leagueId)
+    return candidates.find((search) => search.searchCode === input.searchCode)
+      ?? (input.querySnapshot && candidates.find((search) => search.querySnapshot?.hash === input.querySnapshot?.hash))
+  }
+
   saveSearch(input: SavedMarketSearchRecordInput): SavedMarketSearch {
     const name = normalizeText(input.name, 160) || 'Saved search'
     const note = normalizeText(input.note, MAX_NOTE)
     if (input.folderId) this.requireFolder(input.folderId, 'searches')
-    const exact = this.searches.find((search) => search.realm === input.realm
-      && search.leagueId === input.leagueId && search.searchCode === input.searchCode)
+    const match = this.findMatchingSearch(input)
+    const exact = match?.searchCode === input.searchCode ? match : undefined
     if (exact) {
-      if (input.querySnapshot && exact.querySnapshot?.hash !== input.querySnapshot.hash) {
+      if (input.querySnapshot && (exact.querySnapshot?.hash !== input.querySnapshot.hash || exact.validity !== 'valid')) {
         exact.captureSource = input.captureSource
         exact.querySnapshot = structuredClone(input.querySnapshot)
         exact.validity = 'valid'
@@ -649,8 +673,7 @@ export class EquipmentLibraryRepository {
       }
       return structuredClone(exact)
     }
-    const sameQuery = input.querySnapshot && this.searches.find((search) => search.realm === input.realm
-      && search.leagueId === input.leagueId && search.querySnapshot?.hash === input.querySnapshot?.hash)
+    const sameQuery = match
     if (sameQuery) {
       Object.assign(sameQuery, {
         leagueId: input.leagueId,
@@ -775,7 +798,15 @@ export class EquipmentLibraryRepository {
         continue
       }
       try {
-        const normalized = await bridge.normalize(candidate.item.rawText)
+        const normalized = await bridge.normalize(candidate.item.rawText, {
+          itemClass: candidate.item.itemClass,
+          itemClassOrigin: candidate.item.itemClassOrigin,
+          tradeCategory: candidate.item.tradeCategory,
+          rarity: candidate.item.rarity,
+          name: candidate.item.name,
+          baseType: candidate.item.baseType,
+          identified: candidate.item.identified,
+        })
         this.entries.push({
           ...candidate,
           schemaVersion: 3,
@@ -807,20 +838,45 @@ export class EquipmentLibraryRepository {
     let unresolved = 0
     for (let index = 0; index < this.entries.length; index += 1) {
       const entry = this.entries[index]
-      if (entry.item.tradeDataVersion === targetVersion) continue
+      const isMarketItem = entry.sources.some((source) => source.kind === 'market-favorite')
+      const statIdForText = (text: string): string | undefined => {
+        const matches = entry.view.modifiers.filter((modifier) => modifier.text === text)
+        return matches.length === 1 && matches[0].tradeStatIds.length === 1 ? matches[0].tradeStatIds[0] : undefined
+      }
+      const raw = isMarketItem ? repairMarketPobRaw(entry.item.raw, statIdForText) : entry.item.raw
+      const repaired = raw !== entry.item.raw
+      if (!repaired && entry.item.tradeDataVersion === targetVersion) continue
       try {
-        const normalized = await bridge.normalize(entry.item.raw)
+        const normalized = await bridge.normalize(raw, {
+          itemClass: entry.item.itemClass,
+          itemClassOrigin: entry.item.itemClassOrigin,
+          tradeCategory: entry.item.tradeCategory,
+          rarity: entry.view.rarity,
+          name: entry.view.name,
+          baseType: entry.view.baseType,
+          identified: entry.view.identified,
+        })
         normalized.view.iconUrl = entry.view.iconUrl
         normalized.view.localized = entry.view.localized
         normalized.view.modifiers.forEach((modifier, modifierIndex) => {
-          const localized = entry.view.modifiers[modifierIndex]?.localized
-          if (localized) modifier.localized = localized
+          const previous = entry.view.modifiers[modifierIndex]
+          if (!previous) return
+          const previousText = repaired ? marketAffixToPobText(previous.text, statIdForText(previous.text)) : previous.text
+          if (previous.group !== modifier.group || previousText !== modifier.text) return
+          modifier.localized = previous.localized
+          modifier.affixKind = previous.affixKind
+          modifier.tier = previous.tier
+          if (!modifier.tradeStatIds.length) modifier.tradeStatIds = previous.tradeStatIds
         })
-        normalized.item.modifierSnapshots = structuredClone(normalized.view.modifiers)
+        const item = {
+          ...entry.item,
+          ...normalized.item,
+          modifierSnapshots: structuredClone(normalized.view.modifiers),
+        }
         this.entries[index] = {
           ...entry,
-          fingerprint: fingerprintLibraryItem(normalized.item),
-          item: normalized.item,
+          fingerprint: fingerprintLibraryItem(item),
+          item,
           view: normalized.view,
         }
         migrated += 1
@@ -846,7 +902,15 @@ export class EquipmentLibraryRepository {
       if (!translatedName || /[\u3400-\u9fff?\ufffd]/.test(translatedName)) continue
       lines[1] = translatedName
       try {
-        const normalized = await bridge.normalize(lines.join('\n'))
+        const normalized = await bridge.normalize(lines.join('\n'), {
+          itemClass: entry.item.itemClass,
+          itemClassOrigin: entry.item.itemClassOrigin,
+          tradeCategory: entry.item.tradeCategory,
+          rarity: entry.view.rarity,
+          name: entry.view.name,
+          baseType: entry.view.baseType,
+          identified: entry.view.identified,
+        })
         const persisted = {
           ...entry,
           item: normalized.item,
@@ -874,9 +938,12 @@ export class EquipmentLibraryRepository {
       const manualSources = entry.sources.filter((source) => source.kind === 'manual')
       if (!manualSources.length) continue
       const canonicalView = deriveItemView(entry.item)
-      const name = usableLocalizedText(toChinese(canonicalView.name))
-      const baseType = usableLocalizedText(toChinese(canonicalView.baseType))
-      const modifiers = canonicalView.modifiers.map((modifier) => usableLocalizedText(statToChinese(modifier.text)) || modifier.text)
+      const original = entry.view.localized?.['zh-CN']
+      const name = usableLocalizedText(original?.name) || usableLocalizedText(toChinese(canonicalView.name))
+      const baseType = usableLocalizedText(original?.baseType) || usableLocalizedText(toChinese(canonicalView.baseType))
+      const modifiers = canonicalView.modifiers.map((modifier) => (
+        usableLocalizedText(modifier.localized?.['zh-CN']) || usableLocalizedText(statToChinese(modifier.text)) || modifier.text
+      ))
       const hasLocalizedText = !!name || !!baseType || modifiers.some((text, modifierIndex) => text !== canonicalView.modifiers[modifierIndex].text)
       const iconUrl = resolveIcon(canonicalView.rarity, canonicalView.name, canonicalView.baseType)
       let changed = false

@@ -22,9 +22,16 @@ log.txt
 _tsc*.txt
 .cache/
 
-# Committed development snapshots may contain LevelDB log files.
-!dev-data/
-!dev-data/**
+# Local development run artifacts
+/dev-*.out
+/dev-*.err
+/dev-data/*
+!/dev-data/README.md
+/release-local-*/
+
+# Local deployment secrets for the authentication database
+backend/superpoe-server/.env.mysql
+backend/superpoe-server/DEPLOYMENT-SECRETS.local.md
 
 # Python cache
 __pycache__/

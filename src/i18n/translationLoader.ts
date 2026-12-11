@@ -536,6 +536,12 @@ function translateSearchText(value: string, language: Language): string {
   return applyNumericEntry(numericDictionaries.get(language), key) || value
 }
 
+export function getLocalizedNodeSearchName(node: TreeNode, language: Language): string {
+  // Some Korean passive names rely on the full translation templates.
+  if (language === 'ko-KR') return translateText(node.name, language)
+  return translateSearchText(node.name, language)
+}
+
 export function getLocalizedSearchText(node: TreeNode, language: Language): string {
   const canCache = language === 'en' || loadedLanguages.has(language)
   const cache = canCache ? (searchTextCaches.get(language) || new WeakMap<TreeNode, string>()) : undefined

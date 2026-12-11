@@ -1,4 +1,4 @@
-const POE_NINJA_ORIGINS = new Set(['https://poe.ninja', 'https://www.poe.ninja'])
+const POE_NINJA_ORIGINS = new Set(['https://poe.ninja', 'https://www.poe.ninja', 'https://ninja.710421059.xyz'])
 const POE_NINJA_API_ORIGIN = 'https://poe.ninja'
 const FETCH_TIMEOUT_MS = 20_000
 
@@ -79,8 +79,7 @@ async function fetchWithTimeout(fetchImpl: typeof fetch, url: string): Promise<R
   }
 }
 
-export async function requestPoeNinjaBuild(value: unknown, fetchImpl: typeof fetch = fetch): Promise<PoeNinjaImportResult> {
-  const ref = parsePoeNinjaCharacterUrl(value)
+async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: string }, fetchImpl: typeof fetch): Promise<PoeNinjaImportResult> {
   const apiUrl = `${POE_NINJA_API_ORIGIN}/poe2/api/profile/characters/${encodeURIComponent(ref.account)}/${encodeURIComponent(ref.league)}/${encodeURIComponent(ref.character)}/model/0`
   const response = await fetchWithTimeout(fetchImpl, apiUrl)
   if (!response.ok) throw new PoeNinjaImportError('poe.ninja could not load this character')
@@ -100,4 +99,22 @@ export async function requestPoeNinjaBuild(value: unknown, fetchImpl: typeof fet
 
   const suggestedName = typeof model?.name === 'string' && model.name.trim() ? model.name.trim() : ref.character
   return { code, sourceUrl: ref.sourceUrl, suggestedName }
+}
+
+export async function requestPoeNinjaBuild(
+  value: unknown,
+  fetchImpl: typeof fetch = fetch,
+  readCharacterPage?: (sourceUrl: string) => Promise<string>,
+): Promise<PoeNinjaImportResult> {
+  const ref = parsePoeNinjaCharacterUrl(value)
+  try {
+    return await requestCharacterModel(ref, fetchImpl)
+  } catch (error: unknown) {
+    if (!readCharacterPage) throw error
+    const code = (await readCharacterPage(ref.sourceUrl)).trim()
+    if (code.length > 2_000_000 || !/^[A-Za-z0-9_-]+={0,2}$/.test(code)) {
+      throw new PoeNinjaImportError('The poe.ninja character page has no usable Path of Building code')
+    }
+    return { code, sourceUrl: ref.sourceUrl, suggestedName: ref.character }
+  }
 }

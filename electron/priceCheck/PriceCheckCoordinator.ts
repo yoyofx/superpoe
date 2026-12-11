@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  CanonicalItemDisplayStat, LibraryModifierGroup, LibraryModifierTag, MarketRealm, PriceCheckContextState, PriceCheckListingReference, PriceCheckListingView, PriceCheckOpenRequest,
+  CanonicalItemDisplayStat, LibraryModifierGroup, LibraryModifierTag, MarketDomListingRef, MarketRealm, PriceCheckContextState, PriceCheckListingReference, PriceCheckListingView, PriceCheckOpenRequest,
   TradePriceCheckCriteria, TradePriceCheckDraft, TradeSearchResult, LibraryItemSnapshot,
 } from '../../src/types/market.js'
-import type { MarketStatTextResolution } from '../marketListing.js'
+import { normalizeMarketListing, type NormalizedMarketListing, type MarketStatTextResolution } from '../marketListing.js'
+import type { TradeSearchListingReference } from '../tradeService.js'
 
-type SearchOutput = TradeSearchResult & { listingIds: string[] }
+type SearchOutput = TradeSearchResult & { listingIds: string[]; listingReferences?: TradeSearchListingReference[] }
 
 interface CoordinatorServices {
   context: () => { realm: MarketRealm; language: PriceCheckContextState['language'] }
@@ -21,6 +22,7 @@ interface CoordinatorServices {
     realm: MarketRealm,
   ) => Promise<PriceCheckListingView[]>
   resolveListingStatText?: (realm: MarketRealm, queryStatId: string) => Promise<MarketStatTextResolution | undefined>
+  convertListing?: (payload: unknown, ref: MarketDomListingRef) => Promise<NormalizedMarketListing>
   resolveListingItemText?: (realm: MarketRealm, value: string) => { canonicalText?: string }
   visitHideout: (realm: MarketRealm, listingId: string, searchId: string, sourceUrl: string) => Promise<{ ok: true } | { ok: false; reason: 'game-offline' }>
   changed: (state: PriceCheckContextState) => void
@@ -32,6 +34,7 @@ interface SearchContext {
   realm: MarketRealm
   search: TradeSearchResult
   ids: string[]
+  references: TradeSearchListingReference[]
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -41,6 +44,24 @@ function record(value: unknown): Record<string, unknown> {
 function text(value: unknown): string | undefined {
   const result = typeof value === 'string' ? value.replace(/<<[^>]+>>/g, '').trim() : ''
   return result || undefined
+}
+
+function sellerStatus(value: unknown): PriceCheckListingView['seller']['status'] {
+  if (value === true) return 'online'
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === 'afk') return 'afk'
+    if (normalized === 'online' || normalized === 'true') return 'online'
+    return 'offline'
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const status = text(record(value).status)?.toLowerCase()
+    if (status === 'afk') return 'afk'
+    if (status === 'offline' || status === 'false') return 'offline'
+    // The official API uses an object containing only `league` for online sellers.
+    return 'online'
+  }
+  return 'offline'
 }
 
 function displayStats(value: unknown): CanonicalItemDisplayStat[] | undefined {
@@ -114,10 +135,10 @@ function fillStatTemplate(template: string, source: string): string {
 
 async function listingView(
   value: unknown,
-  realm: MarketRealm,
-  resolveListingStatText?: CoordinatorServices['resolveListingStatText'],
-  resolveListingItemText?: CoordinatorServices['resolveListingItemText'],
+  context: SearchContext,
+  { convertListing, resolveListingStatText, resolveListingItemText }: CoordinatorServices,
 ): Promise<PriceCheckListingView | null> {
+  const { realm } = context
   const root = record(value)
   const id = text(root.id)
   const item = record(root.item)
@@ -126,12 +147,18 @@ async function listingView(
   const hashGroups = record(extended.hashes)
   const baseType = text(item.baseType) || text(item.typeLine)
   if (!id || !baseType) return null
+  const ref = { realm, listingId: id, sourceUrl: context.search.url, queryId: context.references.find((reference) => reference.listingId === id)?.queryId || context.search.searchId }
+  const payload = { result: [value] }
+  let imported: NormalizedMarketListing | undefined
+  try {
+    imported = convertListing ? await convertListing(payload, ref) : normalizeMarketListing(payload, ref)
+  } catch {
+    // The listing stays visible even when it cannot be converted for PoB.
+  }
   const price = record(listing.price)
   const amount = typeof price.amount === 'number' && Number.isFinite(price.amount) ? price.amount : undefined
   const currency = text(price.currency)
   const account = record(listing.account)
-  const online = record(account.online)
-  const statusText = text(online.status)?.toLowerCase()
   const groups = ['enchant', 'rune', 'implicit', 'explicit', 'fractured', 'crafted', 'desecrated']
   let displayOrder = 0
   const modifiers = groups.flatMap((group) => {
@@ -139,8 +166,9 @@ async function listingView(
     return values.flatMap((raw, index) => {
       const rawLine = typeof raw === 'string' ? text(raw) : text(record(raw).text) || text(record(raw).description)
       const canonicalGroup: LibraryModifierGroup = group === 'enchant' || group === 'rune' || group === 'implicit' ? group : 'explicit'
-      const indexedStatIds = hashesByIndex(hashGroups[group]).get(index) || []
-      const statIds = [...new Set([directStatId(raw), ...indexedStatIds].filter((id): id is string => Boolean(id)))]
+      const direct = directStatId(raw)
+      const statIds = direct ? [direct] : values.every((value) => typeof value === 'string')
+        ? [...new Set(hashesByIndex(hashGroups[group]).get(index) || [])] : []
       return rawLine ? [{
         id: `${group}-${index}`,
         displayOrder: displayOrder++,
@@ -155,15 +183,9 @@ async function listingView(
   // Official listing text is authoritative for display. Catalog text may
   // supply canonical English only when its localized template matches the
   // listing line; one stat ID can have multiple context-dependent templates.
-  if (resolveListingStatText) {
+  if (resolveListingStatText && !convertListing) {
     const resolvedModifiers = await Promise.all(modifiers.map(async (modifier) => {
-      const [group, indexText] = modifier.id.split('-')
-      const index = Number(indexText)
-      const rawValues = Array.isArray(item[`${group}Mods`]) ? item[`${group}Mods`] as unknown[] : []
-      const statIds = [...new Set([
-        directStatId(rawValues[index]),
-        ...(hashesByIndex(hashGroups[group]).get(index) || []),
-      ].filter((id): id is string => Boolean(id)))]
+      const statIds = modifier.tradeStatIds
       for (const queryStatId of statIds) {
         const resolved = await resolveListingStatText(realm, queryStatId)
         if (resolved) {
@@ -202,39 +224,24 @@ async function listingView(
     ...stat,
     key: resolveListingItemText?.(realm, stat.key)?.canonicalText || stat.key,
   }))
-  const rawLines = [`Rarity: ${text(item.rarity) || 'RARE'}`]
-  const canonicalName = resolvedName?.canonicalText || text(item.name)
-  const canonicalBaseType = resolvedBaseType?.canonicalText || baseType
-  if (canonicalName && canonicalName !== canonicalBaseType && ['RARE', 'UNIQUE'].includes((text(item.rarity) || '').toUpperCase())) {
-    rawLines.push(canonicalName)
-  }
-  rawLines.push(canonicalBaseType)
-  const limitedTo = typeof item.limit === 'number' && Number.isFinite(item.limit)
-    ? item.limit
-    : typeof item.limitedTo === 'number' && Number.isFinite(item.limitedTo)
-      ? item.limitedTo
-      : undefined
-  const radius = properties?.find((stat) => /^(?:radius|范围|範圍)$/i.test(stat.key))?.values[0]
-  if (limitedTo != null) rawLines.push(`Limited to: ${limitedTo}`)
-  if (radius) rawLines.push(`Radius: ${radius}`)
-  if (typeof item.ilvl === 'number' && Number.isFinite(item.ilvl)) rawLines.push(`Item Level: ${item.ilvl}`)
-  const quality = properties?.find((stat) => /quality|品质|品質/i.test(stat.key))?.values[0]
-  if (quality) rawLines.push(`Quality: ${quality}`)
-  const sockets = socketText(item.sockets)
-  if (sockets) rawLines.push(`Sockets: ${sockets}`)
-  const implicitModifiers = modifiers.filter((modifier) => ['rune', 'enchant', 'implicit'].includes(modifier.group))
-  rawLines.push(`Implicits: ${implicitModifiers.length}`)
-  for (const modifier of modifiers) {
-    const tags = (modifier.sourceTags || []).filter((tag) => ['rune', 'enchant', 'fractured', 'crafted', 'desecrated', 'mutated'].includes(tag))
-    rawLines.push(`${tags.map((tag) => `{${tag}}`).join('')}${modifier.text}`)
-  }
-  if (item.corrupted === true) rawLines.push('Corrupted')
+  const preview = imported?.item.preview
+  const listingModifiers = convertListing && preview ? preview.modifiers.map((modifier) => ({
+    id: modifier.id,
+    displayOrder: modifier.displayOrder,
+    group: modifier.group,
+    sourceTags: modifier.sourceTags,
+    affixKind: modifier.affixKind,
+    tier: modifier.tier,
+    text: modifier.englishLine || modifier.original.displayText,
+    ...(realm === 'cn' ? { localized: { 'zh-CN': modifier.original.displayText } } : {}),
+    tradeStatIds: modifier.tradeResolutions[0].candidateStatIds,
+  })) : modifiers
   return {
     id,
     ...(amount != null && currency ? { price: { amount, currency, display: `${amount} ${currency}` } } : {}),
     seller: {
       accountName: text(account.name) || text(account.lastCharacterName),
-      status: statusText === 'afk' ? 'afk' : Object.keys(online).length ? 'online' : 'offline',
+      status: sellerStatus(account.online),
     },
     item: {
       rarity: text(item.rarity) || 'UNKNOWN',
@@ -244,15 +251,15 @@ async function listingView(
       itemLevel: typeof item.ilvl === 'number' ? item.ilvl : undefined,
       corrupted: item.corrupted === true,
       identified: item.identified !== false,
-      sockets: socketText(item.sockets),
-      modifiers,
+      sockets: preview?.sockets ?? socketText(item.sockets),
+      modifiers: listingModifiers,
       properties,
       requirements,
     },
     listedAt: text(listing.indexed),
     whisper: text(listing.whisper),
     hideoutAvailable: Boolean(text(listing.hideout_token)),
-    raw: rawLines.join('\n'),
+    ...(imported ? { raw: imported.item.raw } : {}),
   }
 }
 
@@ -291,6 +298,8 @@ export class PriceCheckCoordinator {
       leagues: [],
       listings: [],
       initialLeagueId: request.initialLeagueId,
+      initialPrice: request.initialPrice && Number.isFinite(request.initialPrice.max) && request.initialPrice.max > 0
+        && ['divine', 'exalted', 'chaos'].includes(request.initialPrice.currency) ? request.initialPrice : undefined,
       ...(request.captureWarnings?.length ? { captureWarnings: [...new Set(request.captureWarnings)].slice(0, 20) } : {}),
     })
     try {
@@ -315,6 +324,7 @@ export class PriceCheckCoordinator {
     this.set({
       ...this.state,
       phase: 'searching',
+      searchedLeagueId: leagueId,
       listings: [],
       search: undefined,
       error: undefined,
@@ -325,8 +335,11 @@ export class PriceCheckCoordinator {
     try {
       const result = await this.services.search(realm, this.preparedItem, leagueId, criteria, this.state.mode, this.buildContext)
       if (generation !== this.generation) return this.snapshot()
-      const { listingIds, ...search } = result
-      this.searchContext = { id: randomUUID(), generation, realm, search, ids: listingIds }
+      const { listingIds, listingReferences, ...search } = result
+      const references = listingReferences?.length
+        ? listingReferences
+        : listingIds.map((listingId) => ({ listingId, queryId: search.searchId }))
+      this.searchContext = { id: randomUUID(), generation, realm, search, ids: references.map((reference) => reference.listingId), references }
       return this.fetchPage(1)
     } catch (error) {
       if (generation === this.generation) this.fail(error)
@@ -337,27 +350,35 @@ export class PriceCheckCoordinator {
   async fetchPage(page: number): Promise<PriceCheckContextState> {
     const context = this.searchContext
     if (!context || context.generation !== this.generation) throw new Error('Price check search has expired')
-    const pageCount = Math.max(1, Math.ceil(context.ids.length / 10))
+    const pageCount = Math.max(1, Math.ceil(context.references.length / 10))
     const safePage = Math.max(1, Math.min(Math.trunc(page), pageCount))
-    const ids = context.ids.slice((safePage - 1) * 10, safePage * 10)
+    const pageReferences = context.references.slice((safePage - 1) * 10, safePage * 10)
     this.set({ ...this.state, phase: 'fetching-page', error: undefined })
     try {
       const findBetter = this.criteria?.findBetter
       // PoB2 evaluates and sorts the complete bounded candidate batch, then
       // displays a page. Fetching only the visible page would make page two
       // independently sorted and could put a better candidate behind it.
-      const fetchIds = findBetter ? context.ids : ids
+      const fetchReferences = findBetter ? context.references : pageReferences
       const fetchedResults: unknown[] = []
-      for (let offset = 0; offset < fetchIds.length; offset += 10) {
-        const batch = fetchIds.slice(offset, offset + 10)
-        if (!batch.length) continue
-        const payload = await this.services.fetch(context.realm, batch, context.search.searchId)
-        const batchResults = Array.isArray(record(payload).result) ? record(payload).result as unknown[] : []
-        fetchedResults.push(...batchResults)
+      const groupedReferences = new Map<string, string[]>()
+      for (const reference of fetchReferences) {
+        const ids = groupedReferences.get(reference.queryId) || []
+        if (!ids.includes(reference.listingId)) ids.push(reference.listingId)
+        groupedReferences.set(reference.queryId, ids)
+      }
+      for (const [queryId, queryIds] of groupedReferences) {
+        for (let offset = 0; offset < queryIds.length; offset += 10) {
+          const batch = queryIds.slice(offset, offset + 10)
+          if (!batch.length) continue
+          const payload = await this.services.fetch(context.realm, batch, queryId)
+          const batchResults = Array.isArray(record(payload).result) ? record(payload).result as unknown[] : []
+          fetchedResults.push(...batchResults)
+        }
       }
       if (context.generation !== this.generation) return this.snapshot()
       const results = fetchedResults
-      let listings = (await Promise.all(results.map((value) => listingView(value, context.realm, this.services.resolveListingStatText, this.services.resolveListingItemText))))
+      let listings = (await Promise.all(results.map((value) => listingView(value, context, this.services))))
         .filter((value): value is PriceCheckListingView => Boolean(value))
       const criteria = this.criteria
       if (findBetter?.sortBy === 'price' && this.services.rankListings) {
@@ -422,7 +443,9 @@ export class PriceCheckCoordinator {
     if (!context || context.generation !== this.generation || !context.ids.includes(listingId)) {
       throw new Error('Price check listing has expired')
     }
-    return this.services.visitHideout(context.realm, listingId, context.search.searchId, context.search.url)
+    const reference = context.references.find((candidate) => candidate.listingId === listingId)
+    if (!reference) throw new Error('Price check listing has expired')
+    return this.services.visitHideout(context.realm, listingId, reference.queryId, context.search.url)
   }
 
   listingReference(listingId: string): PriceCheckListingReference {
@@ -434,7 +457,7 @@ export class PriceCheckCoordinator {
     return {
       realm: context.realm,
       listingId,
-      queryId: context.search.searchId,
+      queryId: context.references.find((reference) => reference.listingId === listingId)?.queryId || context.search.searchId,
       sourceUrl: context.search.url,
       ...(this.state.slotName ? { slotName: this.state.slotName } : {}),
       ...(this.state.findBetterComparison ? this.state.findBetterComparison : {}),

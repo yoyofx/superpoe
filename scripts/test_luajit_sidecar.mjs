@@ -92,16 +92,33 @@ lines.on('line', (line) => {
     child.kill()
     return
   }
+  if (message.id === 5) {
+    const entries = message.data.data
+    if (!Array.isArray(entries) || entries.length !== 3 || entries.some((entry) => !entry.success)) {
+      throw new Error(`Unexpected attribute probe batch result: ${JSON.stringify(message.data)}`)
+    }
+    const base = entries.find((entry) => entry.id === 'base')?.data
+    const life = entries.find((entry) => entry.id === 'life')?.data
+    const dpsTolerance = Math.max(0.000001, Math.abs(calculationData.FullDPS || 0) * 1e-9)
+    if (!Number.isFinite(base?.FullDPS)
+      || Math.abs(base.FullDPS - (calculationData.FullDPS || 0)) > dpsTolerance
+      || !Number.isFinite(life?.Life)
+      || life.Life <= (base?.Life || 0)) {
+      throw new Error(`Attribute probe batch did not produce isolated results: ${JSON.stringify(entries)}`)
+    }
+    return
+  }
   if (message.id === 3) {
     const minionDetails = message.data.data?.SkillDetails
     if (!minionDetails?.hasMinion || minionDetails.actor !== 'minion'
       || !Array.isArray(minionDetails.minionSkills) || minionDetails.minionSkills.length < 2
+      || minionDetails.minionSkills.some((skill) => !Array.isArray(skill.statSets))
       || !Number.isFinite(minionDetails.totalDps) || minionDetails.totalDps <= 0) {
       throw new Error(`Unexpected automatic minion calculation: ${JSON.stringify(minionDetails)}`)
     }
     clearTimeout(timeout)
     const skillCount = (xml.match(/<Skill(?:\s|>)/g) || []).length
-    child.stdin.write(`${JSON.stringify({ id: 4, type: 'calculate', payload: { xml: minionXml, skillGroupId: '1', actor: 'minion', minionSkillIndex: 2 } })}\n`)
+    child.stdin.write(`${JSON.stringify({ id: 4, type: 'calculate', payload: { xml: minionXml, skillGroupId: '1', actor: 'minion', skillPartIndex: 1, minionSkillIndex: 2 } })}\n`)
     calculationData.minionSummary = { details: minionDetails, skillCount }
     return
   }
@@ -147,6 +164,12 @@ lines.on('line', (line) => {
     throw new Error(`Missing authoritative damage transfer tables: ${JSON.stringify(skillDetails)}`)
   }
   const typedDamage = (skillDetails.damageTypes || []).filter((entry) => entry.type !== 'all' && Number.isFinite(entry.finalAverage))
+  if (typedDamage.some((entry) => !Number.isFinite(entry.stages?.baseMin)
+    || !Number.isFinite(entry.stages?.summedMin)
+    || !Number.isFinite(entry.stages?.moreStageMin)
+    || !Number.isFinite(entry.stages?.effectiveAverage))) {
+    throw new Error(`Missing authoritative damage stages: ${JSON.stringify(skillDetails.damageTypes)}`)
+  }
   if (typedDamage.length && Number.isFinite(skillDetails.averageHit)) {
     const typedAverage = typedDamage.reduce((sum, entry) => sum + entry.finalAverage, 0)
     const tolerance = Math.max(0.1, Math.abs(skillDetails.averageHit) * 1e-6)
@@ -155,6 +178,19 @@ lines.on('line', (line) => {
     }
   }
   calculationData = data
+  child.stdin.write(`${JSON.stringify({
+    id: 5,
+    type: 'calculateAttributeProbeBatch',
+    payload: {
+      code: 'native-smoke',
+      xml,
+      jobs: [
+        { id: 'base', configOverrides: {} },
+        { id: 'life', characterOnly: true, configOverrides: { customMods: '+100 to maximum Life' } },
+        { id: 'damage', calcMode: 'EFFECTIVE', configOverrides: { customMods: '+1% increased Damage' } },
+      ],
+    },
+  })}\n`)
   const groupIds = Array.from({ length: (xml.match(/<Skill(?:\s|>)/g) || []).length }, (_, index) => String(index + 1))
   child.stdin.write(`${JSON.stringify({ id: 2, type: 'rankSkills', payload: { xml, groupIds } })}\n`)
 })

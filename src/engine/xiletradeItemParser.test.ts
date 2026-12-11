@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { applyXiletradeParseEvidence, applyXiletradeParsingRules, parseXiletradeItemText } from '../../electron/xiletradeItemParser'
+import { applyXiletradeParseEvidence, applyXiletradeParsingRules, looksLikeGameClipboardItem, parseXiletradeItemText, XILETRADE_UPSTREAM_COMMIT } from '../../electron/xiletradeItemParser'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { ItemTranslationIndex } from '../../electron/itemTranslationIndex'
-import { XiletradeDataCatalog, XiletradeModifierMatcher } from '../../electron/xiletradeDataCatalog'
+import { resolveXiletradeItemQueryRouting, XiletradeDataCatalog, XiletradeModifierMatcher } from '../../electron/xiletradeDataCatalog'
 
 const language = {
   locale: 'zh-CN' as const,
@@ -14,6 +14,19 @@ const language = {
 }
 
 describe('Xiletrade-compatible game item parser', () => {
+  it('recognizes game clipboard text without Item Class and leaves PoB rune headers intact', () => {
+    const input = [
+      'Rarity: Rare', 'Onslaught Relic', 'Warmonger Bow', '--------',
+      'Sockets: S S S', '--------', 'Item Level: 81', '--------',
+      'Adds 9 to 15 Cold Damage (rune)', 'Bonded: 30% increased Freeze Buildup (rune)',
+    ].join('\r\n')
+    expect(looksLikeGameClipboardItem(input)).toBe(true)
+    const parsed = parseXiletradeItemText(input, { language: { ...language, locale: 'en' } })
+    expect(parsed.raw.match(/^Rune:.*$/gm)).toEqual(['Rune: Unknown', 'Rune: Unknown', 'Rune: Unknown'])
+    expect(parsed.raw).toContain('Bonded: 30% increased Freeze Buildup')
+    expect(looksLikeGameClipboardItem(`Item Class: Bows\n${parsed.raw}`)).toBe(false)
+  })
+
   it('resolves the real CN sceptre with the vendored Xiletrade FiltersTwo catalog', () => {
     const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
     const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))
@@ -30,6 +43,11 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.evidence.modifiers.find((modifier) => modifier.original.displayText.includes('攻击速度'))?.queryStatId)
       .toBe('explicit.stat_210067635')
     expect(result.evidence.modifiers.every((modifier) => modifier.status === 'resolved')).toBe(true)
+    expect(result.view).toMatchObject({
+      rarity: 'RARE',
+      baseType: 'Translated',
+      modifiers: expect.arrayContaining([expect.objectContaining({ tradeStatIds: ['explicit.stat_210067635'] })]),
+    })
   })
 
   it('normalizes bracket tags and reduced stats using Xiletrade matching rules', () => {
@@ -90,6 +108,166 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(catalog.resolveItemContext('en', {
       rarity: 'RARE', name: 'Hate Power', baseType: 'Runemastered Armoured Cap',
     })).toMatchObject({ tradeCategory: 'armour.helmet', flags: { weapon: false, armourPiece: true } })
+  })
+
+  it('follows Xiletrade class resources for CN-only and empty-category classes', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+
+    expect(catalog.resolveItemContext('zh-CN', { itemClass: '短杖', rarity: 'RARE' })).toMatchObject({
+      tradeCategory: 'weapon.sceptre', flags: { weapon: true, skillWeapon: true, byBase: true },
+    })
+    expect(catalog.resolveItemContext('zh-CN', { itemClass: '灵柩', rarity: 'RARE' })).toMatchObject({
+      tradeCategory: 'corpse', flags: { byBase: false, area: false },
+    })
+    expect(catalog.resolveItemContext('zh-CN', { itemClass: '禁域研究', rarity: 'RARE' })).toMatchObject({
+      tradeCategory: 'sanctum.research', flags: { area: true },
+    })
+    expect(catalog.resolveItemContext('zh-CN', { itemClass: '异界地图', rarity: 'RARE' })).toMatchObject({
+      tradeCategory: 'map.waystone', flags: { waystone: true },
+    })
+    expect(catalog.resolveItemContext('zh-CN', { itemClass: '咒符', rarity: 'RARE', tradeCategory: 'armour.helmet' })).toMatchObject({
+      tradeCategory: '', flags: { byBase: true },
+    })
+  })
+
+  it('uses ItemClassTwo origins and ItemFlag type checks for edge classes', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+
+    expect(catalog.resolveItemContext('en', { itemClass: 'Abyss Jewels', rarity: 'RARE' })).toMatchObject({
+      itemClassOrigin: 'AbyssJewel', tradeCategory: 'jewel', flags: { jewel: true, byType: false, byBase: false },
+    })
+    expect(catalog.resolveItemContext('en', { itemClass: 'Jewels', rarity: 'RARE', baseType: 'Large Cluster Jewel' })).toMatchObject({
+      itemClassOrigin: 'Jewel', tradeCategory: 'jewel.cluster', flags: { jewel: true },
+    })
+    expect(catalog.resolveItemContext('en', { itemClass: 'Expedition Logbook', rarity: 'NORMAL' })).toMatchObject({
+      itemClassOrigin: 'Expedition2Logbooks', tradeCategory: '', flags: { logbook: true, area: true, byBase: true },
+    })
+    expect(resolveXiletradeItemQueryRouting({ itemClass: 'Critical Utility Flasks', rarity: 'RARE' })).toMatchObject({
+      tradeCategory: 'flask', flask: true, byBase: true,
+    })
+
+    expect(catalog.resolveItemContext('en', { itemClass: 'Trial Coins', rarity: 'NORMAL' })).toMatchObject({
+      itemClassOrigin: 'ItemisedSanctum', tradeCategory: 'map.barya', flags: { area: true },
+    })
+    expect(catalog.resolveItemContext('en', { itemClass: 'Tablet', rarity: 'NORMAL' })).toMatchObject({
+      itemClassOrigin: 'TowerAugmentation', tradeCategory: 'map.tablet', flags: { tablet: true },
+    })
+    expect(catalog.resolveItemContext('en', { itemClass: 'Wombgifts', rarity: 'NORMAL' })).toMatchObject({
+      itemClassOrigin: 'BrequelFruit', tradeCategory: 'wombgift', flags: { wombgift: true },
+    })
+  })
+
+  it('ignores a stale category when an Xiletrade item class is available', () => {
+    expect(resolveXiletradeItemQueryRouting({
+      itemClass: 'Crossbows', tradeCategory: 'armour.helmet', rarity: 'RARE', baseType: 'Expert Crossbow',
+    })).toMatchObject({ tradeCategory: 'weapon.crossbow', weapon: true, byBase: false })
+    expect(resolveXiletradeItemQueryRouting({
+      itemClass: 'Belts', tradeCategory: 'armour.helmet', rarity: 'RARE', baseType: 'Stygian Vise',
+    })).toMatchObject({ tradeCategory: 'accessory.belt', specialBase: true, byBase: true })
+  })
+
+  it('keeps Xiletrade chart and empty-category classes out of legacy routing', () => {
+    expect(resolveXiletradeItemQueryRouting({ itemClass: 'Chart', tradeCategory: 'map' })).toMatchObject({
+      tradeCategory: 'chart', byBase: true,
+    })
+    for (const itemClass of ['Chronicle', 'Filled Coffin', 'Facetor Lens', 'Rune', 'Charged Compass', 'Incubators', 'Breachstones', 'Sanctified Relics']) {
+      expect(resolveXiletradeItemQueryRouting({ itemClass, tradeCategory: 'armour.helmet' })).toMatchObject({
+        tradeCategory: '', byBase: false,
+      })
+    }
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    expect(catalog.resolveItemContext('en', {
+      itemClass: 'Future Item Class', tradeCategory: 'armour.helmet', baseType: 'Expert Helmet', rarity: 'RARE',
+    })).toMatchObject({ tradeCategory: '' })
+  })
+
+  it('does not treat invitations as exchange currency', () => {
+    expect(resolveXiletradeItemQueryRouting({
+      itemClass: 'Currency', name: "Maven's Invitation", exchangeCurrency: true,
+    })).toMatchObject({ invitation: true, exchangeCurrency: false })
+  })
+
+  it('keeps Xiletrade currency state for currency-piece classes', () => {
+    expect(resolveXiletradeItemQueryRouting({ itemClass: 'Pieces', tradeCategory: 'armour.helmet' })).toMatchObject({
+      tradeCategory: 'currency.piece', exchangeCurrency: true,
+    })
+    expect(resolveXiletradeItemQueryRouting({ itemClass: 'Delve Stackable Socketable Currency' })).toMatchObject({
+      tradeCategory: '', exchangeCurrency: true,
+    })
+  })
+
+  it('maps generic weapon adds pseudo stats to the Xiletrade attack variant', () => {
+    const entries = [
+      { id: 'pseudo.pseudo_adds_fire_damage', text: 'Adds # to # Fire Damage', type: 'pseudo' },
+      { id: 'pseudo.pseudo_adds_fire_damage_to_attacks', text: 'Adds # to # Fire Damage with Attacks', type: 'pseudo' },
+    ]
+    const matcher = new XiletradeModifierMatcher({
+      display: { locale: 'en-US', upstreamCommit: 'test', rules: [], entries },
+      canonical: { locale: 'en-US', upstreamCommit: 'test', rules: [], entries },
+    })
+
+    expect(matcher.match('Adds 10 to 20 Fire Damage', 'explicit', { itemClass: 'Crossbows' })).toMatchObject({
+      queryStatId: 'pseudo.pseudo_adds_fire_damage_to_attacks',
+    })
+    expect(matcher.match('Adds 10 to 20 Fire Damage', 'explicit', { itemClass: 'Rings' })).toMatchObject({
+      queryStatId: 'pseudo.pseudo_adds_fire_damage',
+    })
+  })
+
+  it('uses canonical base identity when checking Xiletrade special bases', () => {
+    expect(resolveXiletradeItemQueryRouting({
+      itemClass: 'Belts', rarity: 'RARE', baseType: 'Stygian Vise',
+    })).toMatchObject({
+      specialBase: true, byBase: true,
+    })
+  })
+
+  it('resolves Traditional Chinese base names from the Xiletrade base catalog', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    expect(catalog.resolveBaseType('zh-TW', '黃金塔盾')).toBe('Goldworked Tower Shield')
+    expect(catalog.resolveBaseType('zh-TW', '響聲紋章盾')).toBe('Jingling Crest Shield')
+    expect(catalog.resolveBaseType('zh-CN', '響聲紋章盾')).toBe('Jingling Crest Shield')
+
+    const result = parseXiletradeItemText([
+      '物品類別: 盾牌', '稀有度: 稀有', '蒼空 守護', '黃金塔盾', '--------',
+      '物品等級: 84', '--------', '{ 後綴屬性 }', '火焰抗性 +20%',
+    ].join('\n'), {
+      language: { locale: 'zh-TW', toEnglish: () => undefined, statToEnglish: () => undefined },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-TW', value),
+    })
+
+    expect(result.localized.baseType).toBe('黃金塔盾')
+    expect(result.raw).toContain('Goldworked Tower Shield')
+  })
+
+  it('recognizes the Traditional Chinese 物品種類 clipboard field and canonicalizes its shield base', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-TW'))
+    const translations = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+    const raw = [
+      '物品種類: 盾', '稀有度: 傳奇', '阿杜拉之冠', '響聲紋章盾', '--------',
+      '格擋機率: 25%', '護甲值: 106 (augmented)', '能量護盾: 34 (augmented)', '--------',
+      '需求: 等級 28, 21 (augmented) 力量, 21 (augmented) 智慧', '--------',
+      '物品等級: 67', '--------', '賦予技能: 舉盾', '--------',
+      '{ 傳奇詞綴 — 護甲,能量護盾 }', '增加100(60-100)%護甲值和能量護盾',
+      '{ 傳奇詞綴 — 魔力 }', '增加39(30-50)%魔力回復率',
+      '{ 傳奇詞綴 — 能力 }', '+10(10-20)點智慧',
+      '{ 傳奇詞綴 }', '增加50(30-50)%冷卻時間恢復率',
+    ].join('\n')
+    const result = parseXiletradeItemText(raw, {
+      language: {
+        locale: 'zh-TW',
+        toEnglish: (value) => translations.toEnglish(value),
+        statToEnglish: (value) => translations.statToEnglish(value),
+      },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-TW', value),
+      canonicalizeStat: (text, group, context, nextLine) => matcher.match(text, group, context, nextLine),
+      parsingRules: catalog.get('zh-TW').rules,
+    })
+
+    expect(result.localized).toEqual({ name: '阿杜拉之冠', baseType: '響聲紋章盾' })
+    expect(result.raw).toContain('Jingling Crest Shield')
+    expect(result.raw).not.toContain('響聲紋章盾')
   })
 
   it('ports Xiletrade PoE2 unique-name disambiguation rules', () => {
@@ -274,7 +452,7 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.raw).toContain('Ward: 76')
     expect(result.evidence).toMatchObject({
       parser: 'xiletrade-compatible',
-      upstreamCommit: 'c16c145f30aced5aa667456dd5f6897a2af3af3b',
+      upstreamCommit: XILETRADE_UPSTREAM_COMMIT,
       locale: 'zh-CN',
     })
     expect(result.evidence.modifiers).toMatchObject([
@@ -353,7 +531,7 @@ describe('Xiletrade-compatible game item parser', () => {
   it('preserves repeated identical rune modifiers for socketed-item calculation', () => {
     const raw = [
       '物品类别: 法杖', '稀有度: 稀有', '仇恨 神力', '符文宏伟护腕', '--------',
-      '物品等级: 83', '--------',
+      '插槽: S S S', '--------', '物品等级: 83', '--------',
       '附加 3 - 120 闪电伤害 (rune)',
       '附加 3 - 120 闪电伤害 (rune)',
       '附加 3 - 120 闪电伤害 (rune)',
@@ -364,7 +542,8 @@ describe('Xiletrade-compatible game item parser', () => {
     })
 
     expect(result.evidence.modifiers).toHaveLength(3)
-    expect(result.raw.match(/Adds 3 to 120 Lightning Damage/g)).toHaveLength(3)
+    expect(result.raw).toContain('Sockets: S S S\nRune: Unknown\nRune: Unknown\nRune: Unknown\nImplicits: 3')
+    expect(result.raw.match(/\{tags:clipboard_rune\}\{enchant\}\{unscalable\}Adds 3 to 120 Lightning Damage/g)).toHaveLength(3)
   })
 
   it('keeps an item and its evidence when every modifier is unresolved', () => {
@@ -376,5 +555,17 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.raw).toContain('Implicits: 0')
     expect(result.unresolved).toEqual(['全新未知词缀 12%'])
     expect(result.evidence.modifiers[0]).toMatchObject({ status: 'unresolved', currentValues: [12] })
+  })
+
+  it('resolves CN waystones through CurrencyTwo stable IDs', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    expect(catalog.resolveBaseType('zh-CN', '引路石（ 16 阶）')).toBe('Waystone (Tier 16)')
+    expect(catalog.resolveItemContext('zh-CN', {
+      itemClass: '引路石', baseType: '引路石（ 16 阶）', rarity: 'RARE',
+    })).toMatchObject({
+      canonicalBaseType: 'Waystone (Tier 16)',
+      tradeCategory: 'map.waystone',
+      flags: { waystone: true },
+    })
   })
 })

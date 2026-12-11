@@ -12,14 +12,24 @@ function createStorage(initial?: string) {
 
 describe('global app settings', () => {
   it('loads defaults for empty or invalid storage', () => {
-    expect(loadAppSettings(createStorage())).toMatchObject({ confirmUnsavedExit: true, uiScalePercent: 120, updateChannel: 'dev', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: true })
-    expect(loadAppSettings(createStorage('{invalid'))).toMatchObject({ confirmUnsavedExit: true, uiScalePercent: 120, updateChannel: 'dev', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: true })
+    expect(loadAppSettings(createStorage())).toMatchObject({ confirmUnsavedExit: true, uiScalePercent: 100, updateChannel: 'release', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: true, analyticsEnabled: true })
+    expect(loadAppSettings(createStorage('{invalid'))).toMatchObject({ confirmUnsavedExit: true, uiScalePercent: 100, updateChannel: 'release', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: true, analyticsEnabled: true })
+  })
+
+  it('migrates the previous hard-coded 120% default to 100%', () => {
+    expect(loadAppSettings(createStorage(JSON.stringify({ uiScalePercent: 120 })))).toMatchObject({ uiScalePercent: 100 })
+  })
+
+  it('preserves a 120% scale selected after the migration', () => {
+    const storage = createStorage()
+    saveAppSettings({ defaultRealm: 'global', gameDirectories: { cn: '', global: '' }, confirmUnsavedExit: true, uiScalePercent: 120, updateChannel: 'release', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: true, priceCheckHotkey: 'Ctrl+D', analyticsEnabled: true }, storage)
+    expect(loadAppSettings(storage).uiScalePercent).toBe(120)
   })
 
   it('persists supported settings', () => {
     const storage = createStorage()
-    saveAppSettings({ defaultRealm: 'cn', confirmUnsavedExit: false, uiScalePercent: 125, updateChannel: 'dev', updateCheckIntervalMinutes: 30, proxyDomains: ['https://proxy.example'], priceCheckEnabled: true, priceCheckHotkey: 'Alt+D' }, storage)
-    expect(loadAppSettings(storage)).toEqual({ defaultRealm: 'cn', confirmUnsavedExit: false, uiScalePercent: 125, updateChannel: 'dev', updateCheckIntervalMinutes: 30, proxyDomains: ['https://proxy.example'], priceCheckEnabled: true, priceCheckHotkey: 'Alt+D' })
+    saveAppSettings({ defaultRealm: 'cn', gameDirectories: { cn: 'F:\\WeGameApps\\rail_apps\\poe2', global: '' }, confirmUnsavedExit: false, uiScalePercent: 125, updateChannel: 'dev', updateCheckIntervalMinutes: 30, proxyDomains: ['https://proxy.example'], priceCheckEnabled: true, priceCheckHotkey: 'Alt+D', analyticsEnabled: true }, storage)
+    expect(loadAppSettings(storage)).toEqual({ defaultRealm: 'cn', gameDirectories: { cn: 'F:\\WeGameApps\\rail_apps\\poe2', global: '' }, confirmUnsavedExit: false, uiScalePercent: 125, updateChannel: 'dev', updateCheckIntervalMinutes: 30, proxyDomains: ['https://proxy.example'], priceCheckEnabled: true, priceCheckHotkey: 'Alt+D', analyticsEnabled: true })
   })
 
   it('normalizes UI scale to supported five-percent steps', () => {
@@ -40,7 +50,7 @@ describe('global app settings', () => {
   })
 
   it('does not fail when persistent storage is unavailable', () => {
-    expect(() => saveAppSettings({ defaultRealm: 'global', confirmUnsavedExit: true, uiScalePercent: 100, updateChannel: 'release', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: false, priceCheckHotkey: 'Ctrl+D' }, {
+    expect(() => saveAppSettings({ defaultRealm: 'global', gameDirectories: { cn: '', global: '' }, confirmUnsavedExit: true, uiScalePercent: 100, updateChannel: 'release', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: false, priceCheckHotkey: 'Ctrl+D', analyticsEnabled: true }, {
       getItem: () => null,
       setItem: () => { throw new Error('storage unavailable') },
     })).not.toThrow()

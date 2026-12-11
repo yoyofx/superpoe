@@ -1,8 +1,8 @@
 # SuperPoE2 装备差异统计详细设计
 
-> 状态：方案设计，尚未开始实现
+> 状态：核心计算和装备、仓库、集市试穿入口已接入。本文保留 PoB2 参考行为，产品入口的槽位策略见 §2.2。
 >
-> 更新日期：2026-08-17
+> 实现核对日期：2026-11-23
 >
 > 目标：完整还原 PoB2 的装备差异统计语义。UI 可以适配 SuperPoE2，但候选装备的槽位判断、装备/移除行为、计算结果、差异过滤、排序和颜色含义必须与 PoB2 一致。
 
@@ -68,7 +68,16 @@ Build:AddStatComparesToTooltip()。
 - src/engine/calculationCache.ts：完整构筑结果的内存 LRU 缓存。
 - src/types/calc.ts：当前计算结果类型。
 
-当前 calculateBuild() 主要是每次根据 XML 加载构筑并执行计算；LuaJIT sidecar 只对完全相同的输入做结果缓存，尚没有独立的装备候选比较请求，也没有持久的 getMiscCalculator 比较会话。因此，直接连续调用普通构筑计算虽然可以得到数值，但不能满足 PoB2 的多槽位行为，也会重复加载和初始化构筑。
+装备差异现有独立的 `compareEquipment` 请求。宿主通过 [装备差异 API](../src/equipmentDifference/api.ts) 提交构筑快照和候选，由 [项目 Lua bridge](../lua/superpoe/EquipmentDifference.lua) 调用 PoB2 比较计算，复用已加载的比较会话。桌面优先使用 LuaJIT，引擎调用失败后按客户端现有逻辑回退 Wasmoon。
+
+| 入口 | 当前计算口径 |
+| --- | --- |
+| 已穿戴装备详情 | 传入来源槽位与构筑内物品 ID，比较移除后的变化；药剂、护符按对应启用/停用语义计算 |
+| 更换装备与仓库试穿 | 已知来源槽位时按该槽位比较。无指定槽位时由 Lua 返回当前构筑下合法的候选槽位 |
+| 集市网页试穿 | 独立窗口接收当前构筑快照和物品，按可用槽位显示差异 |
+| 找到更好 | 同一进场槽位与同一符文/涂灌处理用于候选评估和详情比较。候选权重由 PoB2 加权路径产出，展示差值取结构化差异结果 |
+
+装备自身 DPS、换装后构筑面板、前后差值和 PoB2 权重分属于四种口径。调用方应保留槽位、配置及候选处理选项。可直接复用的请求和返回值以 [类型定义](../src/equipmentDifference/types.ts) 为准。
 
 ## 3. PoB2 行为的完整定义
 
@@ -313,14 +322,15 @@ getMiscCalculator() 产生的闭包不是线程安全对象。Worker、LuaJIT si
 
 ### 5.2 Context Key
 
-建议按以下内容生成 contextKey：
+当前前端 `contextKey` 由以下内容生成。构筑和配置发生变化后将匹配不同的会话键。
 
     schemaVersion
-    PoB Lua bundle version/hash
     build XML hash
     buildRevision
     activeItemSetId
     activeWeaponSet
+    context buildItemId (if present)
+    configFingerprint
     configOverrides canonical JSON
     main skill/calculation mode if it changes the active output
 
@@ -331,10 +341,10 @@ getMiscCalculator() 产生的闭包不是线程安全对象。Worker、LuaJIT si
     contextKey
     candidate Raw hash
     candidate buildItemId (if present)
+    candidate source, runeBehavior, anointBehavior
     requested source slot
     slotOnlyTooltips
-    resolved slotName
-    operation
+    weightSpec
 
 候选结果缓存只在同一个 context 内有效。候选 Raw 发生任何变化，包括品质、腐化、附魔、Rune、显式词缀或插槽，都必须产生新 key。
 
@@ -359,10 +369,9 @@ getMiscCalculator() 产生的闭包不是线程安全对象。Worker、LuaJIT si
 
 ### 5.5 内存和生命周期
 
-- 只保留当前构筑 session，最多额外保留一个最近 session。
-- 构筑切换、Lua 运行时重启、sidecar 崩溃时全部清空。
-- 候选结果采用 LRU，建议最多 64 个槽位结果。
-- 结果返回前检查 requestGeneration，过期响应不得覆盖新 Tooltip。
+- Lua 运行时最多保留 8 个比较会话。构筑切换按上下文键隔离，运行时重启后重新建立会话。
+- 前端候选结果 LRU 上限为 64 条请求结果。每条结果可包含多个槽位。
+- 展示组件按请求生命周期处理回包。上游版本或计算契约变化时应随应用发布更新缓存版本或重建运行时。
 
 ## 6. Lua 桥接层设计
 
@@ -408,6 +417,8 @@ calcBase 和每次候选输出都可能引用正在被下次计算复用的 Lua 
 两种后端不得各自维护一套规则。可以共用相同的 Lua bridge source，或通过构建脚本把同一项目脚本嵌入 Worker 和 sidecar；只允许保留运行时适配差异。
 
 ## 7. Worker、Native 和 Electron API
+
+本节记录桥接设计。Worker、LuaJIT 和 IPC 的当前操作名及回退行为见 [PoB Lua 运行时](pob-lua-runtime.md#client-invocation-flow)。
 
 ### 7.1 Worker 操作
 
@@ -541,7 +552,9 @@ Lua 错误信息可以在开发日志中保留原始信息，但用户界面显�
 
 响应中记录 sessionReused、cacheHit 和耗时，开发环境可输出日志，生产环境只保留必要指标。
 
-## 11. 分阶段实施计划
+## 11. 历史实施计划
+
+阶段 0 至阶段 4 的核心入口已实现。以下内容保留为实施记录。复杂装备、双运行时和性能覆盖继续按 §10 验证。
 
 ### 阶段 0：契约和测试夹具
 
@@ -634,7 +647,7 @@ Lua 错误信息可以在开发日志中保留原始信息，但用户界面显�
       components/
         EquipmentDifferenceTooltip.tsx
 
-比较 session 由 Lua bridge 内部维护，BuildContextSnapshot 和 candidate adapter 在首期由宿主页面组装；当装备库或集市接入时，再按需要抽出独立 adapter 文件，不把页面依赖反向引入差异模块。
+比较 session 由 Lua bridge 内部维护。装备面板、更换装备、装备仓库、集市仓库和独立试穿窗口由各宿主组装上下文与候选，复用同一差异展示组件。找到更好的候选权重由 Electron 调用同一 Lua 比较服务。
 
 职责划分：
 
@@ -691,7 +704,7 @@ EquipmentPanel 不应包含以下代码：
 - 统计颜色和百分比推导。
 - 候选结果排序。
 
-装备库和集市页面以后接入时，只需复用同一个 EquipmentDifferenceTooltip，并分别实现 candidateAdapter。它们不需要复制一份差异计算逻辑。
+装备库、集市试穿和找到更好的详情已复用 `EquipmentDifferenceTooltip`。宿主传入实际使用的槽位、候选和构筑快照。
 
 ### 14.5 宿主上下文适配器
 
@@ -732,9 +745,9 @@ EquipmentPanel 可以从现有的 getActivePobCode、pobBuildRevision、activeSe
 | 现有功能 | 集成方式 | 是否改变原有业务逻辑 |
 | --- | --- | --- |
 | 装备面板 | 增加一个 Tooltip/详情区段组件 | 否，只增加只读展示 |
-| 装备库 | 可选接入同一组件 | 否 |
-| 集市候选 | 可选接入同一组件 | 否 |
-| PriceCheck | 只提供候选 Raw 时可复用 | 否 |
+| 装备库与更换装备 | 已接入同一组件 | 只读试穿 |
+| 集市候选与试穿窗口 | 已接入同一组件 | 只读试穿 |
+| 找到更好 | Lua 比较服务评估权重，详情组件展示差异 | 保留 PoB2 搜索及排序口径 |
 | treeStore | 只提供 BuildContextSnapshot 所需数据 | 不增加差异规则 |
 | calculationCache | 保持原职责，比较模块使用独立缓存 | 不改变原有 key |
 | PoB Lua runtime | 增加 compareEquipment RPC 和 session | 增加能力，不改变 calculateBuild 协议 |

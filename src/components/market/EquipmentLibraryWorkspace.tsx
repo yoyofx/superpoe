@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Clipboard, ClipboardPaste, FileText, PanelLeftClose, PanelLeftOpen, Plus, Search, Tags, Trash2, X } from 'lucide-react'
+import { Check, Clipboard, ClipboardPaste, FileText, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Shirt, Square, SquareCheckBig, Tags, Trash2, X } from 'lucide-react'
 import type {
   EquipmentCollectionRoot, EquipmentLibraryEntry, EquipmentLibraryFolder, EquipmentLibrarySourceKind,
   EquipmentFavoriteSource, MarketFavoriteSource, MarketRealm, TradeLeague,
@@ -19,6 +19,7 @@ import type { BuildContextSnapshot } from '@/equipmentDifference'
 
 interface EquipmentLibraryWorkspaceProps {
   realm: MarketRealm
+  agentFilter?: { root: EquipmentCollectionRoot; query: string }
 }
 
 interface TooltipPosition {
@@ -79,7 +80,7 @@ function itemBaseType(entry: EquipmentLibraryEntry, language: Language): string 
   return equipmentItemBaseType(entry.view, language)
 }
 
-export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspaceProps) {
+export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibraryWorkspaceProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const importedBuildCode = useTreeStore((state) => state.importedBuildCode)
@@ -110,6 +111,10 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   const [folders, setFolders] = useState<EquipmentLibraryFolder[]>([])
   const [view, setView] = useState<EquipmentCollectionSelection>({ kind: 'all' })
   const [query, setQuery] = useState('')
+  const [loadedQuery, setLoadedQuery] = useState<string>()
+  const latestLoad = useRef(0)
+  const [bulkSelecting, setBulkSelecting] = useState(false)
+  const [bulkIds, setBulkIds] = useState<Set<string>>(() => new Set())
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null)
   const [leagueId, setLeagueId] = useState('')
   const [tooltip, setTooltip] = useState<TooltipPosition | null>(null)
@@ -126,6 +131,14 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   const [error, setError] = useState<string | null>(null)
   const [copyPobState, setCopyPobState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [customItemRaw, setCustomItemRaw] = useState<string | null>(null)
+  useEffect(() => {
+    if (!agentFilter) return
+    setView({ kind: 'root', root: agentFilter.root })
+    setQuery(agentFilter.query)
+    setSelectedEntryId(null)
+    setBulkSelecting(false)
+    setBulkIds(new Set())
+  }, [agentFilter])
 
   useEffect(() => {
     let active = true
@@ -137,17 +150,20 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
 
   const load = useCallback(async () => {
     if (!bridge) return
+    const request = ++latestLoad.current
     try {
       const [nextEntries, sidebar] = await Promise.all([
         bridge.listLibrary({ query, sourceKind: 'all', includeArchived: false }),
         bridge.getSidebar(),
       ])
+      if (request !== latestLoad.current) return
       setEntries(nextEntries)
+      setLoadedQuery(query)
       setFolders(sidebar.folders)
       setSelectedEntryId((current) => current && nextEntries.some((entry) => entry.id === current) ? current : null)
       setError(null)
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : String(caught))
+      if (request === latestLoad.current) setError(caught instanceof Error ? caught.message : String(caught))
     }
   }, [bridge, query])
 
@@ -175,6 +191,9 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
     entries.map((entry) => [entry.id, deriveWeaponComparisonStatsFromRaw(entry.item.raw, itemBases, entry.id)]),
   ), [entries, itemBases])
   const selectedEntry = selectedEntryId ? visibleEntries.find((entry) => entry.id === selectedEntryId) : undefined
+  const visibleSelectedIds = visibleEntries.filter((entry) => bulkIds.has(entry.id)).map((entry) => entry.id)
+  const allVisibleSelected = visibleSelectedIds.length > 0 && visibleSelectedIds.length === visibleEntries.length
+  const listReady = query === loadedQuery
   const tooltipEntry = tooltip ? entries.find((entry) => entry.id === tooltip.entryId) : undefined
   const floatingEntry = floatingDetail ? entries.find((entry) => entry.id === floatingDetail.entryId) : undefined
   useEffect(() => {
@@ -222,7 +241,21 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
     }
   }
 
+  const exitBulkSelection = () => {
+    setBulkSelecting(false)
+    setBulkIds(new Set())
+  }
+
+  const startBulkSelection = () => {
+    setBulkIds(selectedEntry ? new Set([selectedEntry.id]) : new Set())
+    setSelectedEntryId(null)
+    hideTooltip()
+    setFloatingDetail(null)
+    setBulkSelecting(true)
+  }
+
   const selectDirectory = (nextView: EquipmentCollectionSelection) => {
+    exitBulkSelection()
     setView(nextView)
     setSelectedEntryId(null)
     setTooltip(null)
@@ -286,7 +319,7 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
     if (!bridge) return
     const folder = await bridge.createFolder({ scope: 'items', collectionRoot: root, name, parentId })
     await load()
-    setView({ kind: 'root', root, folderId: folder.id })
+    selectDirectory({ kind: 'root', root, folderId: folder.id })
   }
 
   const renameFolder = async (folderId: string, name: string) => {
@@ -298,7 +331,7 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   const deleteFolder = async (folder: EquipmentLibraryFolder) => {
     if (!bridge || !window.confirm(l(`Delete “${folder.name}”? Its contents will move to the parent folder.`, `删除“${folder.name}”？其中的装备和子目录将移到上级目录。`, `刪除「${folder.name}」？其中的裝備和子目錄將移至上層目錄。`, `“${folder.name}” 폴더를 삭제할까요? 내용은 상위 폴더로 이동합니다.`))) return
     await bridge.deleteFolder(folder.id)
-    setView({ kind: 'root', root: folder.collectionRoot! })
+    selectDirectory({ kind: 'root', root: folder.collectionRoot! })
     await load()
   }
 
@@ -306,6 +339,36 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
     if (!bridge || !entry) return
     if (!window.confirm(l(`Delete “${itemName(entry, lang)}”? This cannot be undone.`, `确定删除“${itemName(entry, lang)}”？此操作无法撤销。`, `確定刪除「${itemName(entry, lang)}」？此操作無法復原。`, `“${itemName(entry, lang)}” 장비를 삭제할까요? 이 작업은 취소할 수 없습니다.`))) return
     await run(() => bridge.deleteLibrary(entry.id), l('Equipment deleted', '装备已删除', '裝備已刪除', '장비 삭제됨'))
+  }
+
+  const deleteSelectedEntries = async () => {
+    if (!bridge || busy || !listReady || !visibleSelectedIds.length) return
+    const count = visibleSelectedIds.length
+    if (!window.confirm(l(
+      `Delete the ${count} selected items? This cannot be undone.`,
+      `确定删除选中的 ${count} 件装备？此操作无法撤销。`,
+      `確定刪除選取的 ${count} 件裝備？此操作無法復原。`,
+      `선택한 장비 ${count}개를 삭제할까요? 이 작업은 취소할 수 없습니다.`,
+    ))) return
+    await run(async () => {
+      const deleted = await bridge.deleteLibraries(visibleSelectedIds)
+      exitBulkSelection()
+      setNotice(l(`${deleted} items deleted`, `已删除 ${deleted} 件装备`, `已刪除 ${deleted} 件裝備`, `장비 ${deleted}개 삭제됨`))
+    })
+  }
+
+  const openTryOn = async (entry: EquipmentLibraryEntry) => {
+    const desktop = window.pob2Desktop
+    if (!desktop?.openEquipmentTryOn) {
+      setError(l('The try-on window is unavailable in this environment.', '当前环境无法打开试穿窗口。', '目前環境無法開啟試穿視窗。', '이 환경에서는 시험 착용 창을 열 수 없습니다.'))
+      return
+    }
+    setError(null)
+    try {
+      await desktop.openEquipmentTryOn({ entry, context: equipmentDifferenceContext, language: lang })
+    } catch (caught: unknown) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    }
   }
 
   const copyPobItem = async () => {
@@ -366,6 +429,16 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   }
 
   const handleCardClick = (event: ReactMouseEvent<HTMLButtonElement>, entry: EquipmentLibraryEntry) => {
+    if (bulkSelecting) {
+      if (busy || !listReady) return
+      setBulkIds((current) => {
+        const next = new Set(current)
+        if (next.has(entry.id)) next.delete(entry.id)
+        else next.add(entry.id)
+        return next
+      })
+      return
+    }
     if (event.altKey) {
       setSelectedEntryId(entry.id)
       openFloatingDetails(event, entry)
@@ -470,18 +543,20 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   }
 
   const renderCard = (entry: EquipmentLibraryEntry) => {
+    const selected = bulkSelecting ? bulkIds.has(entry.id) : selectedEntry?.id === entry.id
     return <article
-      className={`library-item-card${selectedEntry?.id === entry.id ? ' selected' : ''}${equipmentDrag?.entryIds.includes(entry.id) ? ' dragging' : ''}`}
+      className={`library-item-card${selected ? ' selected' : ''}${equipmentDrag?.entryIds.includes(entry.id) ? ' dragging' : ''}`}
       key={entry.id}
-      draggable
-      onDragStart={(event) => startEquipmentDrag(event, entry)}
+      draggable={!bulkSelecting}
+      onDragStart={bulkSelecting ? undefined : (event) => startEquipmentDrag(event, entry)}
       onDragEnd={finishEquipmentDrag}
-      onMouseEnter={(event) => showTooltip(event, entry)}
+      onMouseEnter={bulkSelecting ? undefined : (event) => showTooltip(event, entry)}
       onMouseLeave={scheduleTooltipHide}
-      onFocus={(event) => showTooltip(event, entry)}
+      onFocus={bulkSelecting ? undefined : (event) => showTooltip(event, entry)}
       onBlur={scheduleTooltipHide}
     >
-      <button className="library-item-card-main" onClick={(event) => handleCardClick(event, entry)} aria-pressed={selectedEntry?.id === entry.id}>
+      <button className="library-item-card-main" onClick={(event) => handleCardClick(event, entry)} aria-pressed={selected} disabled={bulkSelecting && (busy || !listReady)}>
+        {bulkSelecting && <span className="library-item-selection-mark" aria-hidden="true">{selected ? <SquareCheckBig /> : <Square />}</span>}
         <span className="library-item-card-icon">{entry.view.iconUrl ? <img src={entry.view.iconUrl} alt="" /> : <FileText />}</span>
         <span className="library-item-card-copy">
           <strong>{itemName(entry, lang)}</strong>
@@ -495,14 +570,41 @@ export function EquipmentLibraryWorkspace({ realm }: EquipmentLibraryWorkspacePr
   return <section className="equipment-library-workspace">
     <div className="library-workspace-commandbar">
       <div className="library-workspace-command-leading">
-        <label className="library-workspace-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={l('Search item, base, or modifier', '搜索装备名称、底材或词条', '搜尋裝備名稱、基底或詞綴', '아이템, 베이스 또는 속성 검색')} /></label>
-        <span className="library-workspace-result-count" aria-live="polite">{l(`${visibleEntries.length} items`, `${visibleEntries.length} 件`, `${visibleEntries.length} 件`, `${visibleEntries.length}개`)}</span>
+        <label className="library-workspace-search"><Search /><input value={query} onChange={(event) => { exitBulkSelection(); setQuery(event.target.value) }} placeholder={l('Search item, base, or modifier', '搜索装备名称、底材或词条', '搜尋裝備名稱、基底或詞綴', '아이템, 베이스 또는 속성 검색')} /></label>
+        <span className="library-workspace-result-count" aria-live="polite">{bulkSelecting
+          ? l(`${visibleSelectedIds.length} / ${visibleEntries.length} selected`, `已选 ${visibleSelectedIds.length} / ${visibleEntries.length}`, `已選 ${visibleSelectedIds.length} / ${visibleEntries.length}`, `${visibleSelectedIds.length} / ${visibleEntries.length} 선택됨`)
+          : l(`${visibleEntries.length} items`, `${visibleEntries.length} 件`, `${visibleEntries.length} 件`, `${visibleEntries.length}개`)}</span>
       </div>
       <div className="library-workspace-command-actions">
-        <div className="library-workspace-global-actions">
+        {!bulkSelecting && <div className="library-workspace-global-actions">
           <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setCustomItemRaw('') }} title={l('Add a custom equipment item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}><Plus /><span>{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</span></button>
+        </div>}
+        <div className="library-workspace-selection-actions library-workspace-bulk-actions">
+          {bulkSelecting ? <>
+            <button disabled={busy || !listReady || !visibleEntries.length} onClick={() => setBulkIds(allVisibleSelected ? new Set() : new Set(visibleEntries.map((entry) => entry.id)))}>
+              {allVisibleSelected ? <Square /> : <SquareCheckBig />}
+              <span>{allVisibleSelected ? l('Deselect all', '取消全选', '取消全選', '모두 선택 해제') : l('Select all shown', '全选当前列表', '全選目前列表', '표시된 장비 모두 선택')}</span>
+            </button>
+            <button className="danger" disabled={busy || !listReady || !visibleSelectedIds.length} onClick={() => void deleteSelectedEntries()}>
+              <Trash2 /><span>{l('Delete selected', '删除选中装备', '刪除選取裝備', '선택한 장비 삭제')}</span>
+            </button>
+            <button disabled={busy} onClick={exitBulkSelection}>
+              <X /><span>{l('Exit bulk selection', '退出批量选择', '退出批次選擇', '일괄 선택 종료')}</span>
+            </button>
+          </> : <button disabled={!bridge || busy || !listReady || !visibleEntries.length} onClick={startBulkSelection}>
+            <ListChecks /><span>{l('Bulk select', '批量选择', '批次選擇', '일괄 선택')}</span>
+          </button>}
         </div>
-        {selectedEntry && <div className="library-workspace-selection-actions" aria-label={l('Selected equipment actions', '已选装备操作', '已選裝備操作', '선택한 장비 작업')}>
+        {!bulkSelecting && selectedEntry && <div className="library-workspace-selection-actions" aria-label={l('Selected equipment actions', '已选装备操作', '已選裝備操作', '선택한 장비 작업')}>
+          <button
+            className="primary"
+            disabled={busy || !selectedEntry.item.raw}
+            onClick={() => void openTryOn(selectedEntry)}
+            title={l('Preview this item on the current build', '在当前构筑中试穿并查看差异', '在目前構築中試穿並查看差異', '현재 빌드에 시험 장착하고 차이를 확인')}
+          >
+            <Shirt aria-hidden="true" />
+            <span>{l('Try on', '试穿', '試穿', '시험 착용')}</span>
+          </button>
           <button
             className={copyPobState === 'error' ? 'copy-error' : ''}
             disabled={busy || !selectedEntry.item.raw}

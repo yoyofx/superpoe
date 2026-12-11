@@ -2,13 +2,28 @@
   "schemaVersion": 1,
   "name": "superpoe",
   "source": "lua/superpoe",
-  "fileCount": 2,
-  "totalBytes": 31409,
+  "fileCount": 5,
+  "totalBytes": 51381,
   "files": [
     {
+      "path": "AttributeProbeBatch.lua",
+      "hash": "0b4c0321aecd3a6dfbedb5f18b635e18419d9fabdf71a253d6e5b3521eb7fdbb",
+      "size": 11335
+    },
+    {
+      "path": "DamageSourceResolver.lua",
+      "hash": "ddf8fc8f5d67c15be1582e042879ea3df7f1081624b1fc3fc139fd4453076bf5",
+      "size": 3756
+    },
+    {
       "path": "EquipmentDifference.lua",
-      "hash": "c4bb19367b833d329ca0a3818f3eaaa5e98b8fc4222532028e718756d230ff29",
-      "size": 23344
+      "hash": "cfba49e0028350d1bc4e0cc654735adc14df6493b77f1d989d863e33e7ab7e65",
+      "size": 24056
+    },
+    {
+      "path": "ItemAffixCompatibility.lua",
+      "hash": "c8e54e7c13a4d292e4e33d6e9824764c545f78f90b8ed01b6fb00a8e94133198",
+      "size": 4169
     },
     {
       "path": "TradeQueryWeights.lua",

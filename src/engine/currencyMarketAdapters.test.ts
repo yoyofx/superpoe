@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { normalizePoecurrencySummary, normalizePoe2ScoutSnapshot, selectCurrentSoftcoreLeague } from './currencyMarketAdapters'
+import { normalizeNinjaGemQuotes, normalizePoecurrencySummary, normalizePoe2ScoutSnapshot, selectCurrentSoftcoreLeague } from './currencyMarketAdapters'
+
+const ninjaGems = () => ({
+  core: { primary: 'divine', rates: { chaos: 100, exalted: 200 }, items: [] },
+  items: [
+    { id: 'uncut-skill-gem-19', name: 'Uncut Skill Gem (Level 19)' },
+    { id: 'uncut-spirit-gem-4', name: 'Uncut Spirit Gem (Level 4)' },
+    { id: 'uncut-support-gem-3', name: 'Uncut Support Gem (Level 3)' },
+    { id: 'other-item', name: 'Something Else' },
+  ],
+  lines: [
+    { id: 'uncut-skill-gem-19', maxVolumeCurrency: 'divine', maxVolumeRate: 2, primaryValue: 0.6 },
+    { id: 'uncut-spirit-gem-4', maxVolumeCurrency: 'chaos', maxVolumeRate: 10, primaryValue: 0.25 },
+    { id: 'uncut-support-gem-3', primaryValue: 0.05 },
+    { id: 'other-item', maxVolumeRate: 1, primaryValue: 1 },
+  ],
+})
 
 describe('currency market adapters', () => {
   it('normalizes poecurrency prices and converts divine quotes to exalted', () => {
@@ -53,5 +69,25 @@ describe('currency market adapters', () => {
     const vaal = snapshot.items.find((item) => item.id === 'poe2scout:vaal')
     expect(vaal?.priceExalted).toBe(2.5)
     expect(vaal?.sourceDetails).toMatchObject({ kind: 'poe2scout', valueTraded: 20, volumeTraded: 8, stockValue: 50, highestStock: 80 })
+  })
+
+  it('extracts leveled uncut gem quotes with the current divine rate and skips unrelated lines', () => {
+    const quotes = normalizeNinjaGemQuotes(ninjaGems(), 200, '2026-08-01T08:00:00.000Z')
+    expect(quotes?.sourceLabel).toBe('poe.ninja')
+    expect(quotes?.items).toEqual([
+      { id: 'uncut-skill-gem-19', name: 'Uncut Skill Gem (Level 19)', priceExalted: 100, amount: 0.5, currency: 'divine' },
+      { id: 'uncut-spirit-gem-4', name: 'Uncut Spirit Gem (Level 4)', priceExalted: 50, amount: 0.25, currency: 'divine' },
+      { id: 'uncut-support-gem-3', name: 'Uncut Support Gem (Level 3)', priceExalted: 10, amount: 0.05, currency: 'divine' },
+    ])
+  })
+
+  it('accepts exalted-denominated popular quotes and returns nothing when the payload is unusable', () => {
+    const payload = ninjaGems()
+    payload.lines[0] = { id: 'uncut-skill-gem-19', maxVolumeCurrency: 'exalted', maxVolumeRate: 0.01, primaryValue: 0.6 }
+    const quotes = normalizeNinjaGemQuotes(payload, 200)
+    expect(quotes?.items.find((item) => item.id === 'uncut-skill-gem-19')).toMatchObject({ priceExalted: 100, currency: 'exalted' })
+    expect(normalizeNinjaGemQuotes({ ...payload, core: { primary: 'chaos' } }, 200)).toBeUndefined()
+    expect(normalizeNinjaGemQuotes({ ...payload, lines: [] }, 200)).toBeUndefined()
+    expect(normalizeNinjaGemQuotes(ninjaGems(), undefined)).toBeUndefined()
   })
 })

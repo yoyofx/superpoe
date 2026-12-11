@@ -30,6 +30,11 @@ class Win32GameWindowAdapter {
   private readonly HANDLE = koffi.pointer('HANDLE', koffi.opaque())
   private readonly HWND = koffi.alias('HWND', this.HANDLE)
   private readonly RECT = koffi.struct('RECT', { left: 'long', top: 'long', right: 'long', bottom: 'long' })
+  private readonly POINT = koffi.struct('POINT', { x: 'long', y: 'long' })
+  private readonly GetClassNameW = this.user32.func('int __stdcall GetClassNameW(HWND, _Out_ char16_t *, int)')
+  private readonly GetClientRect = this.user32.func('bool __stdcall GetClientRect(HWND, _Out_ RECT *)')
+  private readonly ClientToScreen = this.user32.func('bool __stdcall ClientToScreen(HWND, _Inout_ POINT *)')
+  private readonly IsIconic = this.user32.func('bool __stdcall IsIconic(HWND)')
   private readonly FindWindowExW = this.user32.func('HWND __stdcall FindWindowExW(HWND, HWND, const char16_t *, const char16_t *)')
   private readonly GetForegroundWindow = this.user32.func('HWND __stdcall GetForegroundWindow()')
   private readonly GetWindowThreadProcessId = this.user32.func('uint32_t __stdcall GetWindowThreadProcessId(HWND, _Out_ uint32_t *)')
@@ -42,12 +47,13 @@ class Win32GameWindowAdapter {
   private readonly QueryFullProcessImageNameW = this.kernel32.func('bool __stdcall QueryFullProcessImageNameW(HANDLE, uint32_t, _Out_ char16_t *, _Inout_ uint32_t *)')
   private readonly DwmGetWindowAttribute = this.dwmapi.func('long __stdcall DwmGetWindowAttribute(HWND, uint32_t, _Out_ RECT *, uint32_t)')
 
-  find(): NativeWindowInfo | null {
+  find(realm?: MarketRealm): NativeWindowInfo | null {
     let cursor: unknown = null
     const foreground = this.GetForegroundWindow()
     const foregroundPidOut: Array<number | null> = [null]
     if (foreground) this.GetWindowThreadProcessId(foreground, foregroundPidOut)
     let firstMatch: NativeWindowInfo | null = null
+    let firstRealmMatch: NativeWindowInfo | null = null
     for (let count = 0; count < 8; count += 1) {
       cursor = this.FindWindowExW(null, cursor, 'POEWindowClass', null)
       if (!cursor) break
@@ -68,9 +74,27 @@ class Win32GameWindowAdapter {
         foreground: foregroundPidOut[0] === pid,
       }
       if (!firstMatch) firstMatch = info
-      if (info.foreground) return info
+      if (realm && classifyGameClient(info.processPath, info.title) === realm && !firstRealmMatch) firstRealmMatch = info
+      if (info.foreground && (!realm || classifyGameClient(info.processPath, info.title) === realm)) return info
     }
-    return firstMatch
+    return realm ? firstRealmMatch : firstMatch
+  }
+
+  getForegroundClient(): { pid: number; bounds: MarketBounds } | undefined {
+    const hwnd = this.GetForegroundWindow()
+    if (!hwnd || this.IsIconic(hwnd)) return undefined
+
+    const className = Buffer.alloc(128)
+    const length = this.GetClassNameW(hwnd, className, className.length / 2)
+    if (className.toString('utf16le', 0, length * 2) !== 'POEWindowClass') return undefined
+
+    const rect = { left: 0, top: 0, right: 0, bottom: 0 }
+    const origin = { x: 0, y: 0 }
+    if (!this.GetClientRect(hwnd, rect) || !this.ClientToScreen(hwnd, origin)) return undefined
+    if (rect.right <= rect.left || rect.bottom <= rect.top) return undefined
+    const pid = [0]
+    if (!this.GetWindowThreadProcessId(hwnd, pid) || !pid[0]) return undefined
+    return { pid: pid[0], bounds: { x: origin.x, y: origin.y, width: rect.right - rect.left, height: rect.bottom - rect.top } }
   }
 
   focus(): boolean {
@@ -135,6 +159,17 @@ export class GameWindowService extends EventEmitter {
 
   focusGame(): boolean {
     return this.adapter?.focus() === true
+  }
+
+  getForegroundClient(): { pid: number; bounds: MarketBounds } | undefined {
+    return this.adapter?.getForegroundClient()
+  }
+
+  getRunningGameExecutablePath(realm?: MarketRealm): string | undefined {
+    const found = this.adapter?.find(realm)
+    if (!found?.processPath) return undefined
+    if (realm && classifyGameClient(found.processPath, found.title) !== realm) return undefined
+    return found.processPath
   }
 
   private check(): void {

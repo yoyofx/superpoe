@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { LuaFactory } from 'wasmoon'
 import { decodeBuildCode } from '@/engine/buildCode'
 import {
+  calculateAttributeProbeBatchWithLuaEngine,
   calculateWithLuaEngine,
   inspectEquipmentWithLuaEngine,
   installBuildHelpers,
@@ -106,6 +107,64 @@ describe('PoB Lua front-end runtime', () => {
       expect.objectContaining({ type: 'BASE', value: 3, scope: 'global' }),
     ]))
   }, 30000)
+
+  it('parses extra Runic Ward from maximum Life without accepting other resource lines', () => {
+    const gainWard = 'Gain 5% of maximum Life as Extra maximum Runic Ward'
+    const gainWardFromMana = 'Gain 5% of maximum Mana as Extra maximum Runic Ward'
+    const raw = [
+      'Rarity: RARE', 'Test Ring', 'Ruby Ring', 'Implicits: 1',
+      `{enchant}{rune}${gainWard}`, gainWardFromMana,
+    ].join('\n')
+
+    const result = inspectEquipmentWithLuaEngine(lua, [raw])
+
+    expect(result.errors).toEqual({})
+    expect(result.results[0]?.lines).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        text: gainWard,
+        group: 'rune',
+        parsed: true,
+        modifiers: [expect.objectContaining({
+          name: 'Ward', type: 'BASE', scope: 'global', value: 1,
+          tags: [{ type: 'PercentStat', stat: 'Life', percent: 5 }],
+        })],
+      }),
+      expect.objectContaining({ text: gainWardFromMana, parsed: false }),
+    ]))
+  })
+
+  it('activates a named Idol on its own item while leaving its Rune conditional', () => {
+    const chest = [
+      'Rarity: UNIQUE', 'Morior Invictus', 'Grand Regalia', 'Sockets: S S',
+      'Rune: Fox Idol', 'Rune: Rune of Foundations', 'Implicits: 3',
+      '{enchant}{rune}Bonded: +20 to maximum Life',
+      '{enchant}{rune}Bonded: +5% to Quality of all Skills',
+      '{enchant}{rune}Idols socketed in this item gain the benefits of their Bonded modifiers',
+    ].join('\n')
+    lua.global.set('__testBondedChest', chest)
+    try {
+      expect(lua.doStringSync(`
+        local item = new("Item", __testBondedChest)
+        local quality = item.baseModList:List(nil, "GemProperty")[1]
+        return quality and quality.value
+      `)).toBe(5)
+      expect(lua.doStringSync(`
+        local item = new("Item", __testBondedChest)
+        return item.baseModList:Sum("BASE", nil, "Life")
+      `)).toBe(0)
+      expect(lua.doStringSync(`
+        local item = new("Item", __testBondedChest)
+        item.baseModList.conditions.CanUseBondedModifiers = true
+        return item.baseModList:Sum("BASE", nil, "Life")
+      `)).toBe(20)
+      expect(lua.doStringSync(`
+        local item = new("Item", (__testBondedChest:gsub("Rune: Fox Idol", "Rune: None")))
+        return #item.baseModList:List(nil, "GemProperty")
+      `)).toBe(0)
+    } finally {
+      lua.doStringSync('__testBondedChest = nil')
+    }
+  })
 
   it('calculates local armour values without introducing decimal modifier text', () => {
     lua.global.set('__testArmourItemRaw', [
@@ -230,12 +289,48 @@ describe('PoB Lua front-end runtime', () => {
       expect(result.data?.PowerStats?.ShockChance).toBeDefined()
       expect(result.data?.PowerStats?.EffectiveLootRarityMod).toBeDefined()
       expect(result.data?.SkillLevel).toBeGreaterThan(0)
+      const typedDamage = (result.data?.SkillDetails?.damageTypes || []).filter((entry) => entry.type !== 'all' && Number.isFinite(entry.finalAverage))
+      expect(typedDamage.every((entry) => Number.isFinite(entry.stages?.baseMin)
+        && Number.isFinite(entry.stages?.summedMin)
+        && Number.isFinite(entry.stages?.moreStageMin)
+        && Number.isFinite(entry.stages?.effectiveAverage))).toBe(true)
     const virtualModifier = calculateWithLuaEngine(lua, decoded.xml, {
       configOverrides: { customMods: '+100 to maximum Life' },
     })
     expect(virtualModifier.success, virtualModifier.error).toBe(true)
     expect(virtualModifier.data?.Life).toBeGreaterThan(result.data?.Life || 0)
     expect(['attack', 'spell', 'other']).toContain(result.data?.SkillDetails?.skillType)
+
+    const batch = calculateAttributeProbeBatchWithLuaEngine(lua, {
+      code: 'stormweaver-fixture',
+      xml: decoded.xml,
+      jobs: [
+        {
+          id: 'life',
+          characterOnly: true,
+          configOverrides: { customMods: '+100 to maximum Life' },
+        },
+        {
+          id: 'damage',
+          calcMode: 'EFFECTIVE',
+          configOverrides: { customMods: '+1% increased Damage' },
+        },
+      ],
+    })
+    expect(batch.success, batch.error).toBe(true)
+    const lifeEntry = batch.data?.find((entry) => entry.id === 'life')
+    expect(lifeEntry?.success, lifeEntry?.error).toBe(true)
+    expect(lifeEntry?.data?.Life).toBeCloseTo(virtualModifier.data?.Life || 0, 8)
+    expect(lifeEntry?.data?.PowerStats?.TotalEHP).toBeDefined()
+    const damageEntry = batch.data?.find((entry) => entry.id === 'damage')
+    expect(damageEntry?.success, damageEntry?.error).toBe(true)
+    const directDamage = calculateWithLuaEngine(lua, decoded.xml, {
+      calcMode: 'EFFECTIVE',
+      configOverrides: { customMods: '+1% increased Damage' },
+    })
+    expect(damageEntry?.data?.FullDPS).toBeCloseTo(directDamage.data?.FullDPS || 0, 8)
+    expect(damageEntry?.data?.TotalDPS).toBeCloseTo(directDamage.data?.TotalDPS || 0, 8)
+
     if (result.data?.SkillDetails?.skillType === 'spell') {
       expect(result.data.SkillDetails.skillDamage?.length).toBeGreaterThan(0)
       expect(result.data.SkillDetails.weaponDamage).toEqual([])

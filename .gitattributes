@@ -1,5 +1,7 @@
 # Runtime hashes must be identical on Windows and macOS checkouts.
 public/pob-lua/** text eol=lf
+lua/superpoe/** text eol=lf
+public/superpoe-lua/** text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.json text eol=lf
@@ -8,6 +10,9 @@ public/pob-lua/** text eol=lf
 *.ts text eol=lf
 *.tsx text eol=lf
 *.py text eol=lf
+
+# The self-contained story library embeds screenshots; avoid huge line diffs.
+src/data/storyGuide/library.json -diff
 
 # Prebuilt native sidecars are committed verbatim.
 native/bin/** -text

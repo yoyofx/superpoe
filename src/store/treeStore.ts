@@ -6,7 +6,7 @@ import { create } from 'zustand'
 
 
 
-import type { BuildRealm, TreeData, SavedBuild } from '@/types/tree'
+import type { BuildRealm, TreeData, SavedBuild, SavedBuildContent } from '@/types/tree'
 import type { JewelRadiusPreview } from '@/types/jewelRadius'
 import { LANGUAGE_OPTIONS, getLocalizedSearchText, loadTranslations, type Language } from '@/i18n/translationLoader'
 import { decodeBuildCode, encodeBuildCode, getBuildActiveWeaponSet, getBuildCharacterLevel, getEncodeClassPayload } from '@/engine/buildCode'
@@ -14,7 +14,8 @@ import { calculateBuild, rankSkillsByEffectiveDps } from '@/engine/pobLuaClient'
 import { calculationCache, createCalculationCacheKeys } from '@/engine/calculationCache'
 import { clearPersistedImportedBuild, getInitialImportedBuildCode } from '@/engine/buildPersistence'
 import { createActiveBuildSession, type ActiveBuildSession } from '@/engine/pobBuildSession'
-import type { PobBuildChange, PobBuildCommand, PobTreeState } from '@/engine/pobBuildObject'
+import { PobBuildObject, type PobBuildChange, type PobBuildCommand, type PobTreeState } from '@/engine/pobBuildObject'
+import { normalizePobBuildCode } from '@/engine/pobItemCompatibility'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { getSinisterJewelSocketIds } from '@/engine/sinisterJewelSockets'
 import { DEFAULT_BUILD_REALM, inferBuildRealm } from '@/engine/buildRealm'
@@ -176,6 +177,62 @@ function defaultAttributeSelections(
   existing: NodeAttributeSelections = {},
 ): NodeAttributeSelections {
   return cleanAttributeSelections(treeData?.nodes, allocatedNodes, existing)
+}
+
+function resolveImportedAllocation(
+  tree: TreeData,
+  ids: string[],
+  weaponSets: NodeWeaponSets,
+  identifiers: Parameters<typeof resolveTreeClass>[1] & Parameters<typeof resolveTreeAscendancy>[1],
+) {
+  const classEntry = resolveTreeClass(tree, identifiers)
+  if (!classEntry) throw new Error('The imported build class could not be resolved')
+  const [selectedClassId, classData] = classEntry
+  const selectedAscendancyId = resolveTreeAscendancy(classData, identifiers)
+  const requestedAscendancy = identifiers.ascendancyInternalId || identifiers.ascendClassId
+  if (requestedAscendancy && !['0', 'nil'].includes(requestedAscendancy.toLowerCase()) && !selectedAscendancyId) {
+    throw new Error(`The imported ascendancy "${requestedAscendancy}" could not be resolved`)
+  }
+  const nodes = new Set(ids.filter((id) => {
+    const node = tree.nodes[id]
+    return node && node.type !== 'ClassStart' && node.type !== 'AscendClassStart'
+  }))
+  const allocation = recomputeAllocationState({ treeData: tree, selectedClassId, selectedAscendancyId }, nodes, weaponSets)
+  return { ...allocation, selectedClassId, selectedAscendancyId }
+}
+
+export async function prepareSavedBuildContent(code: string): Promise<SavedBuildContent> {
+  const importedBuildCode = normalizePobBuildCode(code)
+  const decoded = decodeBuildCode(importedBuildCode)
+  if (!decoded.nodes.length) throw new Error('The PoB build does not contain passive tree nodes')
+  const treeVersion = decoded.treeVersion.trim()
+  if (!/^\d+_\d+$/.test(treeVersion)) throw new Error('The imported build does not specify a supported passive tree version')
+  let tree = useTreeStore.getState().treeData
+  if (tree?.version.version !== treeVersion) {
+    const response = await fetch(`/data/tree-web-${treeVersion}.json`)
+    if (!response.ok) throw new Error(`Passive tree data ${treeVersion} is unavailable`)
+    tree = parseTreeDataResource(await response.json(), treeVersion)
+  }
+
+  const allocation = resolveImportedAllocation(tree, decoded.nodes, decoded.nodeWeaponSets, decoded)
+  const object = PobBuildObject.fromXml(decoded.xml)
+  try {
+    return {
+      treeVersion,
+      selectedClassId: allocation.selectedClassId,
+      selectedAscendancyId: allocation.selectedAscendancyId,
+      characterLevel: getBuildCharacterLevel(importedBuildCode) || 1,
+      importedBuildCode,
+      weaponSetMode: 0,
+      activeWeaponSet: getBuildActiveWeaponSet(importedBuildCode),
+      allocatedNodes: [...allocation.allocatedNodes],
+      nodeWeaponSets: allocation.nodeWeaponSets,
+      nodeAttributeSelections: defaultAttributeSelections(tree, allocation.allocatedNodes, decoded.nodeAttributeSelections),
+      masterySelections: object.getTreeState().masterySelections || {},
+    }
+  } finally {
+    object.dispose()
+  }
 }
 
 function getInitialLanguage(): Language {
@@ -848,9 +905,10 @@ interface TreeStore {
     id?: string | null,
     source?: SavedBuild['source'],
     sourceUrl?: string | null,
-    metadata?: Partial<Pick<SavedBuild, 'description' | 'tags' | 'createdAt' | 'updatedAt' | 'lastOpenedAt' | 'nativeRevision'>>,
+    metadata?: Partial<Pick<SavedBuild, 'description' | 'tags' | 'createdAt' | 'updatedAt' | 'lastOpenedAt' | 'nativeRevision' | 'autoUpdate'>>,
   ) => string
   loadBuild: (id: string) => Promise<void>
+  updateSavedBuild: (id: string, update: (build: SavedBuild) => SavedBuild) => void
   deleteBuild: (id: string) => void
 
 
@@ -1943,24 +2001,10 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
     if (!tree || tree.version.version !== targetTreeVersion) {
       throw new Error(`Passive tree data ${targetTreeVersion} is unavailable`)
     }
-    const classEntry = resolveTreeClass(tree || undefined, options)
-    if (!classEntry) throw new Error('The imported build class could not be resolved')
-    const [selectedClassId, classData] = classEntry
-    const selectedAscendancyId = resolveTreeAscendancy(classData, options)
-    const requestedAscendancy = options.ascendancyInternalId || options.ascendClassId
-    if (requestedAscendancy && !['0', 'nil'].includes(requestedAscendancy.toLowerCase()) && !selectedAscendancyId) {
-      throw new Error(`The imported ascendancy "${requestedAscendancy}" could not be resolved`)
-    }
-
-    const ctx = { treeData: tree, selectedClassId, selectedAscendancyId }
-    const next = new Set<string>()
-    for (const id of ids) {
-      const node = tree.nodes[id]
-      if (node && node.type !== 'ClassStart' && node.type !== 'AscendClassStart') next.add(id)
-    }
-    const rebuilt = recomputeAllocationState(ctx, next, importedWeaponSets)
+    const rebuilt = resolveImportedAllocation(tree, ids, importedWeaponSets, options)
+    const { selectedClassId, selectedAscendancyId } = rebuilt
     const nextAttributeSelections = defaultAttributeSelections(
-      ctx?.treeData,
+      tree,
       rebuilt.allocatedNodes,
       options.nodeAttributeSelections,
     )
@@ -3021,6 +3065,12 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
       calculationProfiles: calculationProfiles.map((profile) => ({ ...profile, values: { ...profile.values } })),
       activeCalculationProfileId,
     }
+    const existingAutoUpdate = existing?.source === build.source && existing?.sourceUrl === build.sourceUrl
+      ? existing?.autoUpdate
+      : undefined
+    build.autoUpdate = metadata?.autoUpdate
+      ? { ...metadata.autoUpdate, backup: existingAutoUpdate?.backup }
+      : existingAutoUpdate
     const updated = existing
       ? savedBuilds.map((item) => item.id === buildId ? build : item)
       : [build, ...savedBuilds]
@@ -3100,6 +3150,17 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
     // Legacy saved Codes can have the same incomplete class attributes as a
     // fresh import; keep the canonical object compatible with PoB2 exports.
     syncTreeObjectFromStore(get)
+  },
+
+  updateSavedBuild: (id, update) => {
+    const { savedBuilds } = get()
+    const build = savedBuilds.find((item) => item.id === id)
+    if (!build) return
+    const replacement = update(build)
+    if (replacement === build) return
+    const updated = savedBuilds.map((item) => item.id === id ? replacement : item)
+    localStorage.setItem('pob2-saved-builds', JSON.stringify(updated))
+    set({ savedBuilds: updated })
   },
 
   deleteBuild: (id) => {

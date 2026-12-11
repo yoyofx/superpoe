@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from 'react'
+import { gameOverlayFeatures, type GameOverlayClickActions, type GameOverlayFeatureId } from '@/types/gameOverlays'
+import { radarDocument, toolbarDocument } from './gameOverlayDocuments'
+
+const closeMessage = 'close-game-overlay-preview'
+function previewToolbar(clickActions: GameOverlayClickActions) {
+  const ids = ['map-radar', 'map-timer'] as const
+  const entries = ids.map(id => {
+    const { label, toggleLabel } = gameOverlayFeatures[id]
+    return { id, label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
+  })
+  return toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
+  const previewActions = ${JSON.stringify(clickActions)};
+  const previewEntries = ${JSON.stringify(entries)};
+  let renderPreviewEntries;
+  window.pob2OverlayToolbar = {
+    onChanged: callback => {
+      renderPreviewEntries = callback;
+      callback(previewEntries);
+    },
+    activateFeature: id => {
+      if (previewActions[id] === 'toggle') {
+        const entry = previewEntries.find(entry => entry.id === id);
+        const show = entry.tone === 'off';
+        entry.tone = show ? 'active' : 'off';
+        entry.text = show ? '测试显示' : '已隐藏';
+        renderPreviewEntries(previewEntries);
+      }
+      window.parent.postMessage({ overlayFeature: id }, '*');
+    },
+    openSettings: () => window.parent.postMessage(${JSON.stringify(closeMessage)}, '*'),
+  };
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') window.pob2OverlayToolbar.openSettings();
+  });
+</script><script>`)
+}
+
+const previewRadar = (markerScale: number) => radarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('</html>', `<script>
+  const outline = [
+    [.12, .36], [.32, .26], [.44, .32], [.44, .43], [.58, .43], [.58, .25],
+    [.72, .17], [.84, .23], [.86, .35], [.73, .40], [.73, .62], [.80, .69],
+    [.79, .80], [.63, .84], [.57, .77], [.41, .77], [.31, .69], [.31, .56],
+    [.18, .53], [.12, .45],
+  ];
+  window.setRadarOutline({ rings: [outline.flat()], radius: .02 });
+  const renderPreview = () => {
+    const width = Math.round(innerWidth * devicePixelRatio);
+    const height = Math.round(innerHeight * devicePixelRatio);
+    if (!width || !height) return;
+    const point = (x, y) => ({ x: width * x, y: height * y });
+    const exit = point(.74, .28);
+    const checkpoint = point(.27, .42);
+    window.drawRadar({
+      width, height, markerScale: ${JSON.stringify(markerScale)},
+      outline: { x: 0, y: 0, horizontal: width, vertical: height },
+      markers: [
+        { ...exit, label: '示例出口', kind: 'exit', selected: true, routeStyle: 0 },
+        { ...checkpoint, label: '示例记录点', kind: 'checkpoint', selected: false, routeStyle: 1 },
+        { ...point(.65, .73), label: '示例奖励', kind: 'reward', selected: false },
+      ],
+      route: {
+        origin: point(.5, .66),
+        paths: [
+          { style: 0, points: [point(.5, .51), point(.65, .51), point(.65, .28), exit] },
+          { style: 1, points: [point(.4, .66), point(.4, .42), checkpoint] },
+        ],
+      },
+    });
+  };
+  renderPreview();
+  window.addEventListener('resize', renderPreview);
+</script></html>`)
+
+export function GameOverlayPreview({ onClose, onError, clickActions, markerScale }: {
+  onClose: () => void
+  onError: (message: string) => void
+  clickActions: GameOverlayClickActions
+  markerScale: number
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const toolbarRef = useRef<HTMLIFrameElement>(null)
+  const [visible, setVisible] = useState<Record<GameOverlayFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true })
+  const [strip] = useState(() => localStorage.getItem('superpoe-timer-skin') === 'strip')
+  const timerUrl = new URL(location.href)
+  timerUrl.searchParams.set('surface', 'timer-preview')
+  timerUrl.hash = ''
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (!dialog.open) dialog.showModal()
+    const onPreviewMessage = (event: MessageEvent) => {
+      if (!dialog.open || event.source !== toolbarRef.current?.contentWindow) return
+      if (event.data === closeMessage) {
+        dialog.close()
+        return
+      }
+      const id: unknown = event.data?.overlayFeature
+      if (id !== 'map-radar' && id !== 'map-timer') return
+      if (clickActions[id] === 'toggle') {
+        setVisible(previous => ({ ...previous, [id]: !previous[id] }))
+        return
+      }
+      dialog.close()
+      const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : window.pob2Desktop?.openTimerSettings
+      const { label } = gameOverlayFeatures[id]
+      if (!openSettings) {
+        onError(`${label}设置需要桌面版。`)
+        return
+      }
+      onError('')
+      void openSettings().catch((error: unknown) => onError(`打开${label}设置失败：${error instanceof Error ? error.message : String(error)}`))
+    }
+    window.addEventListener('message', onPreviewMessage)
+    return () => window.removeEventListener('message', onPreviewMessage)
+  }, [clickActions, onError])
+
+  return <dialog ref={dialogRef} className="game-overlay-preview" aria-labelledby="game-overlay-preview-title" onClose={onClose}>
+    <header className="game-overlay-preview-heading">
+      <div>
+        <h2 id="game-overlay-preview-title">浮层显示测试</h2>
+        <p>示例地图 · 轮廓、路线与计时器预览</p>
+      </div>
+      <form method="dialog"><button type="submit" autoFocus>结束测试</button></form>
+    </header>
+    <div className="game-overlay-preview-scene">
+      <iframe className="game-overlay-preview-radar" title="地图雷达示例" sandbox="allow-scripts" srcDoc={previewRadar(markerScale)} hidden={!visible['map-radar']} tabIndex={-1} />
+      <iframe ref={toolbarRef} className="game-overlay-preview-toolbar" title="游戏浮层工具栏示例" sandbox="allow-scripts" srcDoc={previewToolbar(clickActions)} />
+      <iframe className={`game-overlay-preview-timer${strip ? ' is-strip' : ''}`} title="地图计时器示例" src={timerUrl.href} hidden={!visible['map-timer']} tabIndex={-1} />
+    </div>
+  </dialog>
+}

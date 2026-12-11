@@ -1,4 +1,4 @@
-import type { TreeNode } from '@/types/tree'
+import type { TreeNode } from '../types/tree.js'
 
 export type AttributeSelection = 1 | 2 | 3
 export type NodeAttributeSelections = Record<string, AttributeSelection>

@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "types": ["node", "electron"]
   },
-  "include": ["electron/**/*.ts", "src/types/market.ts", "src/types/currencyMarket.ts", "src/engine/currencyMarketAdapters.ts"],
+  "include": ["electron/**/*.ts", "src/types/pako.d.ts", "src/types/market.ts", "src/types/currencyMarket.ts", "src/engine/currencyMarketAdapters.ts"],
   "exclude": ["**/*.test.ts"]
 }

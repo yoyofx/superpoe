@@ -1,3 +1,5 @@
+import type { UpdateState } from './types/appUpdater'
+
 export {}
 
 export interface UpdateInfo {
@@ -27,6 +29,34 @@ export interface ProxyDomainsInfo {
 
 declare global {
   interface Window {
+    pob2Agent?: import('./types/agent').AgentBridge
+    pob2AgentQuick?: import('./types/agent').AgentQuickBridge
+    pob2GameOverlays?: {
+      getToolbarActions(): Promise<import('./types/gameOverlays').GameOverlayClickActions | null>
+      setToolbarAction(id: import('./types/gameOverlays').GameOverlayFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
+      setEnabled(enabled: boolean): Promise<void>
+      onOpenRequested(callback: () => void): () => void
+    }
+    pob2GameRadar?: {
+      openSettings(): Promise<void>
+      getStatus(): Promise<import('./types/gameRadar').GameRadarStatus | null>
+      setEnabled(enabled: boolean): Promise<void>
+      setMultiRoute(enabled: boolean): Promise<void>
+      setShowOutline(enabled: boolean): Promise<void>
+      setMarkerScale(scale: number): Promise<void>
+      setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
+      onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void
+    }
+    pob2StoryGuide?: {
+      getCampaignStatistics(page?: number): Promise<import('@/types/campaignStats').CampaignStatistics>
+      getCurrentArea(): Promise<import('@/types/storyGuide').StoryAreaEvent | null>
+      loadLibrary(): Promise<string | null>
+      saveLibrary(content: string): Promise<{ path: string }>
+      openPackage(): Promise<{ canceled: boolean; filePath?: string; content?: string }>
+      savePackage(payload: { content: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
+      onOpenRequested(callback: () => void): () => void
+      onAreaChanged(callback: (area: import('@/types/storyGuide').StoryAreaEvent) => void): () => void
+    }
     superpoePriceCheck?: {
       open(request: import('@/types/market').PriceCheckOpenRequest): Promise<import('@/types/market').PriceCheckContextState>
       getState?(): Promise<import('@/types/market').PriceCheckContextState>
@@ -58,13 +88,28 @@ declare global {
       onState?(callback: (state: import('@/types/market').PriceCheckContextState) => void): () => void
     }
     pob2Desktop?: {
+      authStorage?: {
+        load(): Promise<string | null>
+        save(value: string): Promise<void>
+        clear(): Promise<void>
+      }
       getSystemLocale(): string
       importWeGame(url: string): Promise<{ code: string; sourceUrl: string }>
       importPoeNinja(url: string): Promise<{ code: string; sourceUrl: string; suggestedName: string }>
       openBuildFile(): Promise<{ canceled: boolean; filePath?: string; content?: string }>
       saveBuildFileCopy(payload: { content: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
+      captureAnalysisImage?(payload: { x: number; y: number; width: number; height: number; scale?: number }): Promise<{ dataUrl: string }>
+      saveAnalysisImage?(payload: { dataUrl: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
+      copyAnalysisImage?(dataUrl: string): Promise<{ copied: boolean }>
       openBackupFile(): Promise<{ canceled: boolean; filePath?: string; content?: string }>
       saveBackupFile(payload: { content: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
+      exportDiagnosticLog(): Promise<{ canceled: boolean; filePath?: string }>
+      openDiagnosticLogDirectory(): Promise<void>
+      openTimer(): Promise<void>
+      openTimerSettings(): Promise<void>
+      getTimerVisibility(): Promise<boolean>
+      setTimerVisibility(visible: boolean, mode?: 'map' | 'campaign' | 'system'): Promise<boolean>
+      onTimerVisibilityChanged(callback: (visible: boolean) => void): () => void
       collectBackupData(): Promise<import('@/engine/superPoeBackup').SuperPoeBackupMainData>
       restoreBackupData(main: import('@/engine/superPoeBackup').SuperPoeBackupMainData): Promise<void>
       registerBuildFileAssociation(): Promise<{ registered: boolean; isDefault: boolean; settingsOpened: boolean; reason?: 'unsupported-platform' }>
@@ -73,7 +118,9 @@ declare global {
       installGameBuild(payload: { content: string; fileName: string }): Promise<{ canceled: false; filePath: string }>
       setUiScale(factor: number): Promise<number>
       restartAsAdministrator(): Promise<{ status: 'started' | 'already-elevated' | 'cancelled' | 'unsupported' }>
-      setAppContext(context: { defaultRealm: import('@/types/tree').BuildRealm; language: import('@/i18n/translationLoader').Language; priceCheckEnabled: boolean; priceCheckHotkey: string }): Promise<void>
+      detectGameDirectory(realm: import('@/types/gameDirectory').GameDirectoryRealm): Promise<import('@/types/gameDirectory').GameDirectoryDetectionResult>
+      chooseGameDirectory(realm: import('@/types/gameDirectory').GameDirectoryRealm, currentDirectory?: string): Promise<import('@/types/gameDirectory').GameDirectoryDetectionResult>
+      setAppContext(context: { defaultRealm: import('@/types/tree').BuildRealm; language: import('@/i18n/translationLoader').Language; priceCheckEnabled: boolean; priceCheckHotkey: string; gameDirectory?: string }): Promise<void>
       initPobLua(): Promise<{
         available: boolean
         backend: 'luajit' | 'wasmoon'
@@ -81,9 +128,45 @@ declare global {
         error?: string
       }>
       calculatePobLua(payload: import('@/types/calc').SkillCalculationSelection & { xml: string }): Promise<import('@/types/calc').CalcApiResponse>
+      calculatePobLuaBatch(payload: import('@/types/calc').AttributeProbeBatchInput): Promise<import('@/types/calc').AttributeProbeBatchResponse>
       rankPobLuaSkills(payload: import('@/types/calc').RankSkillsInput): Promise<import('@/types/calc').SkillDpsRankResponse>
       comparePobLuaEquipment(payload: import('@/equipmentDifference/types').EquipmentDifferenceRequest & { contextKey: string }): Promise<import('@/equipmentDifference/types').EquipmentDifferenceResult>
       openEquipmentTryOn(payload: import('@/types/tryOn').EquipmentTryOnOpenRequest): Promise<void>
+    }
+    pob2Timer?: {
+      getState(): Promise<{
+        mode: 'map' | 'campaign' | 'system'
+        state: 'idle' | 'running' | 'paused' | 'finished'
+        elapsed: number
+        gameRunning: boolean
+        opacity: number
+        mapAreaId: string | null
+        campaign: {
+          runId: number | null
+          status: 'idle' | 'running' | 'paused' | 'completed'
+          elapsed: number
+          currentSegment: 'act1' | 'act2' | 'act3' | 'act4' | 'interlude' | null
+          currentAreaId: string | null
+          segments: Array<{ key: 'act1' | 'act2' | 'act3' | 'act4' | 'interlude'; elapsed: number; status: 'current' | 'completed' | 'pending' }>
+        }
+      }>
+      setMode(mode: 'map' | 'campaign' | 'system'): Promise<void>
+      setOpacity(opacity: number): Promise<void>
+      start(): Promise<void>
+      pause(): Promise<void>
+      finish(): Promise<void>
+      reset(): Promise<void>
+      resize(size: { width: number; height: number }): Promise<void>
+      moveBy(delta: { x: number; y: number }): Promise<void>
+      close(): Promise<void>
+      minimize(): Promise<void>
+      openSettings(): Promise<void>
+      openCampaign(): Promise<void>
+      openStoryGuide(): Promise<void>
+      closeSettings(): Promise<void>
+      setSkin(skin: 'obsidian' | 'ember' | 'frost' | 'strip'): Promise<void>
+      onSkinChanged(callback: (skin: string) => void): () => void
+      onStateChanged(callback: (state: Awaited<ReturnType<NonNullable<Window['pob2Timer']>['getState']>>) => void): () => void
     }
     pob2TryOn?: {
       close(): Promise<void>
@@ -93,10 +176,19 @@ declare global {
     pob2Market?: {
       activate(bounds: import('@/types/market').MarketBounds): Promise<import('@/types/market').MarketViewState>
       deactivate(): Promise<void>
+      setDialogOpen(open: boolean): Promise<void>
+      resetBrowserState(request: import('@/types/market').MarketBrowserResetRequest): Promise<void>
+      focusSearch(): Promise<void>
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
       navigate(command: import('@/types/market').MarketNavigationCommand): Promise<void>
       login(): Promise<void>
       openExternal(): Promise<void>
+      marketPageCommand(command: import('@/types/market').MarketPageCommand): Promise<void>
+      closeFilterOverlays(): Promise<void>
+      getFilterView(compact?: boolean): Promise<import('@/types/marketFilter').MarketFilterView>
+      applyFilterMutation(mutation: import('@/types/marketFilter').MarketFilterMutation): Promise<import('@/types/marketFilter').MarketFilterView>
+      focusPageListing(listingId: string): Promise<void>
+      visitPageListing(listingId: string): Promise<void>
       getState(): Promise<import('@/types/market').MarketViewState>
       listLibrary(filter?: import('@/types/market').EquipmentLibraryFilter): Promise<import('@/types/market').EquipmentLibraryEntry[]>
       getSidebar(): Promise<import('@/types/market').EquipmentLibrarySidebarSnapshot>
@@ -124,40 +216,86 @@ declare global {
       runPriceCheck(input: import('@/types/market').TradePriceCheckSearchRequest): Promise<import('@/types/market').TradeSearchResult>
       listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/market').TradeLeague[]>
       getMonitoring(): Promise<import('@/types/market').MarketMonitoringSnapshot>
-      createMonitorTarget(searchId: string, priority?: import('@/types/market').MonitorTaskPriority): Promise<import('@/types/market').PurchaseTarget>
-      setMonitorTarget(targetId: string, status: import('@/types/market').MonitorTaskStatus, priority?: import('@/types/market').MonitorTaskPriority): Promise<import('@/types/market').PurchaseTarget>
+      copySavedSearchToMonitoring(searchId: string): Promise<import('@/types/market').PurchaseTarget>
+      monitorCurrentSearch(name: string): Promise<import('@/types/market').PurchaseTarget>
+      setMonitorTarget(targetId: string, status: import('@/types/market').PurchaseTargetStatus): Promise<import('@/types/market').PurchaseTarget>
       setMonitorPriority(targetId: string, priority: import('@/types/market').MonitorTaskPriority): Promise<import('@/types/market').PurchaseTarget>
       deleteMonitorTarget(targetId: string): Promise<boolean>
-      refreshMonitorTarget(targetId: string): Promise<import('@/types/market').PurchaseTarget>
       setMonitoringPaused(paused: boolean): Promise<import('@/types/market').MarketMonitoringSnapshot>
       updateMonitorSettings(patch: Partial<import('@/types/market').MarketMonitorSettings>): Promise<import('@/types/market').MarketMonitoringSnapshot>
       previewMonitorSound(): Promise<void>
       previewOpportunityOverlay(): Promise<void>
       attemptMonitorOpportunity(id: string): Promise<import('@/types/market').MarketOpportunityAttemptResult>
       onStateChanged(callback: (state: import('@/types/market').MarketViewState) => void): () => void
+      onPageListings(callback: (payload: { realm: import('@/types/market').MarketRealm; listings: import('@/types/market').MarketPageListingSummary[] }) => void): () => void
+      onFilterPickerState(callback: (state: import('@/types/market').MarketFilterPickerState) => void): () => void
       onLibraryChanged(callback: () => void): () => void
       onSidebarRequest(callback: (scope: import('@/types/market').LibraryTreeScope) => void): () => void
       onTryOnRequest(callback: (entry: import('@/types/market').EquipmentLibraryEntry) => void): () => void
       onMonitoringChanged(callback: (snapshot: import('@/types/market').MarketMonitoringSnapshot) => void): () => void
       onOpenMonitoring(callback: () => void): () => void
       onOpenTradeCenter(callback: () => void): () => void
+      onEscape(callback: () => void): () => void
+    }
+    pob2Community?: {
+      activate(bounds: import('@/types/market').MarketBounds): Promise<import('@/types/community').CommunityViewState>
+      deactivate(): Promise<void>
+      setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
+      navigate(command: import('@/types/community').CommunityNavigationCommand): Promise<void>
+      openExternal(): Promise<void>
+      reload(): Promise<void>
+      getState(): Promise<import('@/types/community').CommunityViewState>
+      onStateChanged(callback: (state: import('@/types/community').CommunityViewState) => void): () => void
+      onEscape(callback: () => void): () => void
+    }
+    pob2Reference?: {
+      activate(bounds: import('@/types/market').MarketBounds, site: import('@/types/reference').ReferenceSiteConfig): Promise<import('@/types/reference').ReferenceViewState>
+      deactivate(): Promise<void>
+      setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
+      setVisible(visible: boolean): Promise<void>
+      setSite(site: import('@/types/reference').ReferenceSiteConfig): Promise<void>
+      navigate(command: import('@/types/reference').ReferenceNavigationCommand): Promise<void>
+      openExternal(): Promise<void>
+      getState(): Promise<import('@/types/reference').ReferenceViewState>
+      onStateChanged(callback: (state: import('@/types/reference').ReferenceViewState) => void): () => void
+      onPoeNinjaImport(callback: (event: import('@/types/reference').ReferencePoeNinjaImportEvent) => void): () => void
+      onEscape(callback: () => void): () => void
     }
     pob2CurrencyMarket?: {
-      get(forceRefresh?: boolean): Promise<import('@/types/currencyMarket').CurrencyMarketState>
+      listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/currencyMarket').CurrencyMarketLeague[]>
+      get(realm: import('@/types/market').MarketRealm, forceRefresh?: boolean, leagueId?: string): Promise<import('@/types/currencyMarket').CurrencyMarketState>
+      peek(realm: import('@/types/market').MarketRealm, leagueId: string): Promise<import('@/types/currencyMarket').CurrencyMarketState | undefined>
       onChanged(callback: (state: import('@/types/currencyMarket').CurrencyMarketState) => void): () => void
+    }
+    pob2LiveFilter?: {
+      get(realm: import('@/types/market').MarketRealm, league: string): Promise<{ state: import('@/types/liveFilter').LiveFilterState; catalog: import('@/types/filterPlan').FilterPlanItem[] }>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'scan-base-filters', value: null | undefined, expectedId: string): Promise<import('@/types/liveFilter').ScannedBaseFilter[]>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'peek-plan', value: string, expectedId: string): Promise<import('@/types/liveFilter').LiveFilterPeekPlan>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'inspect-base', value: string | null | undefined, expectedId: string): Promise<import('@/types/filterPlan').FilterBaselineInspection>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: 'pick-base-file', value: null | undefined, expectedId: string): Promise<string | null>
+      run(realm: import('@/types/market').MarketRealm, league: string, operation: import('@/types/liveFilter').LiveFilterOperation, value: import('@/types/filterPlan').FilterPlan | { plan: import('@/types/filterPlan').FilterPlan; quoteAt?: string; basePath?: string | null } | { name: string; basePath?: string } | { planId: string; enabled: boolean } | { intervalMinutes: number; paused?: boolean } | { quoteAt?: string; allowRecentQuote?: boolean } | string | boolean | null | undefined, expectedId: string): Promise<import('@/types/liveFilter').LiveFilterState>
+      manage(realm: import('@/types/market').MarketRealm, planId: string, operation: import('@/types/liveFilter').LiveFilterOperation, value: string | boolean | { planId?: string; enabled: boolean } | undefined): Promise<import('@/types/liveFilter').LiveFilterState>
+      detectDirectory(realm: import('@/types/market').MarketRealm): Promise<import('@/types/liveFilter').LiveFilterDirectoryDetection>
+      neversinkList(force?: boolean): Promise<{
+        tag: string
+        assets: { name: string; size: number; url: string }[]
+        source?: 'github' | 'jsdelivr' | 'cache' | 'fallback'
+        stale?: boolean
+        checkedAt?: string
+      }>
+      neversinkDownload(payload: { url: string; tag: string }): Promise<{ path: string }>
+      onChanged(callback: (state: import('@/types/liveFilter').LiveFilterState) => void): () => void
     }
     pob2Updater?: {
       check(channel?: 'release' | 'dev'): Promise<UpdateCheckResult>
-      download(info: UpdateInfo, options?: { forceInstall?: boolean }): Promise<void>
+      install(): Promise<void>
+      restartsAfterInstall: boolean
       ready(): void
       setConfig(config: { channel?: string; intervalMinutes?: number }): void
       setProxyDomains(domains: string[]): void
       getProxyDomains(): Promise<ProxyDomainsInfo>
       restartTimer(): void
-      onUpdateAvailable(callback: (info: UpdateInfo) => void): () => void
-      onDownloadProgress(callback: (percent: number) => void): () => void
-      onDownloadComplete(callback: () => void): () => void
-      onDownloadError(callback: (message: string) => void): () => void
+      onState(callback: (state: UpdateState) => void): () => void
     }
   }
 }
