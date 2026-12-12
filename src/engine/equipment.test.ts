@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseEquipmentXml } from '@/engine/equipment'
+import { countEquippedItems, parseEquipmentXml } from '@/engine/equipment'
 import { getTranslations } from '@/i18n/useTranslation'
 import type { Language } from '@/i18n/translationLoader'
 
@@ -19,6 +19,20 @@ describe('equipment XML parser', () => {
     expect(result?.itemsById['7'].modifiers).toEqual([
       { text: '+16% to Chaos Resistance', tags: [], group: 'implicit' },
     ])
+  })
+
+  it('counts only occupied slots for the selected weapon set in import previews', () => {
+    const xml = `<PathOfBuilding2><Items activeItemSet="2">
+      <Item id="1">Wand</Item><Item id="2">Focus</Item><Item id="3">Staff</Item><Item id="4">Ring</Item>
+      <ItemSet id="1"/>
+      <ItemSet id="2" useSecondWeaponSet="true">
+        <Slot name="Weapon 1" itemId="1"/><Slot name="Weapon 2" itemId="2"/>
+        <Slot name="Weapon 1 Swap" itemId="3"/><Slot name="Weapon 2 Swap" itemId="0"/>
+        <Slot name="Ring 1" itemId="4"/><Slot name="Ring 2" itemId="99"/><Slot name="Ring 3" itemId="4" active="false"/>
+      </ItemSet>
+    </Items></PathOfBuilding2>`
+    expect(countEquippedItems(parseEquipmentXml(xml))).toBe(2)
+    expect(countEquippedItems(parseEquipmentXml(xml.replace('useSecondWeaponSet="true"', 'useSecondWeaponSet="false"')))).toBe(3)
   })
 
   it('returns null when the build has no items section', () => {

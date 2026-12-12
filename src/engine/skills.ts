@@ -7,6 +7,11 @@ function asArray<T>(value: T | T[] | undefined): T[] {
   return Array.isArray(value) ? value : [value]
 }
 
+export function normalizeGemValue(key: 'level' | 'quality', value: number): number {
+  const rounded = Math.round(value)
+  return key === 'level' ? Math.min(40, Math.max(1, rounded)) : Math.min(100, Math.max(0, rounded))
+}
+
 export interface BuildGem {
   name: string
   skillId: string

@@ -164,12 +164,19 @@ and native loader format differ.
 | Skill DPS ranking | `pob2:lua-rank-skills` | Wasmoon |
 | Attribute probe batch | `pob2:lua-calculate-batch` | Wasmoon |
 | Equipment difference | `pob2:lua-compare-equipment` | Wasmoon |
-| Equipment and jewel-radius inspection | Renderer worker | Wasmoon |
+| Equipment inspection | Renderer worker | Wasmoon |
+| Jewel-radius inspection | NSH Rust host → LuaJIT; Electron renderer worker | Shared PoB inspection module in Wasmoon |
 | Find Better query and candidate evaluation | Main-process `PobLuaService` | See the trade flow and its errors |
 
 The main process also exposes item normalization through `PobLuaService` to
 the item bridge. The native operations and payloads are defined in
 [the service](../electron/pobLuaService.ts) and [the runner](../native/pob-lua-runner.lua).
+
+NSH price review can request `includeVariantStatus` on `normalizeItem`. The
+runner adds `variantActive` to the view modifiers using PoB's
+`CheckModLineVariant`; the raw and modifier support data are preserved. Price
+review uses the flag to bind only active Mageblood Legacy options.
+
 Equipment comparisons use a dedicated Lua session keyed by build context.
 Attribute probes reuse one loaded build per batch. See
 [equipment differences](equipment-difference-statistics-design.md) and

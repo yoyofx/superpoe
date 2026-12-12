@@ -147,6 +147,21 @@ describe('assistant model tool calls', () => {
     expect(result).toMatchObject({ status: 'answered', sources: [{ title: article.title, url: article.url }] })
   })
 
+  it('runs percentage probes by default without comparing flat life to percent life', async () => {
+    const complete = vi.fn()
+      .mockResolvedValueOnce(toolReply('defense', 'compare_affix_investment', { dimension: 'defense' }))
+      .mockResolvedValueOnce(textReply('OK'))
+    const calculate = vi.fn().mockResolvedValue(calculationResult({ PowerStats: { Life: 2000, TotalEHP: 4000 } }))
+    const batch = vi.fn().mockResolvedValue({ success: true, data: [{ id: 'maximum-life', ...calculationResult({ PowerStats: { TotalEHP: 4015 } }) }] })
+    await runAgentLoop({
+      question: { text: 'defense', build }, language: 'en', provider: { complete }, calculate, history: [],
+      signal: new AbortController().signal, publishStage: () => {}, workflow: { realm: () => 'global', attributeProbeBatch: batch },
+    })
+    const { tested } = readToolResult(complete, 'defense')
+    expect(tested).toContainEqual(expect.objectContaining({ id: 'maximum-life', delta: expect.objectContaining({ absoluteDelta: 15 }) }))
+    expect(tested.every((row: { unit: string }) => row.unit === '%')).toBe(true)
+  })
+
   it('combines current defense, a named investment probe and sourced rules in one skill', async () => {
     const complete = vi.fn()
       .mockResolvedValueOnce(toolReply('diagnosis', AGENT_SKILLS.explainBuild, { focus: 'defense', topic: 'Deflect', probe: 'deflection' }))
@@ -318,6 +333,41 @@ describe('assistant equipment attachments', () => {
       ],
     }))
     expect(compare).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ sourceSlotName: 'Ring 2', slotOnlyTooltips: true }))
+  })
+
+  it('limits async library searches to the authorized root and ignores results after cancellation', async () => {
+    const controller = new AbortController()
+    let resolve!: (value: { items: []; count: number }) => void
+    const listEquipment = vi.fn(() => new Promise<{ items: []; count: number }>(done => { resolve = done }))
+    const complete = vi.fn()
+      .mockResolvedValueOnce(toolReply('other', 'search_equipment_library', { root: 'market', query: 'ring' }))
+      .mockResolvedValueOnce(toolReply('allowed', 'search_equipment_library', { root: 'custom', query: 'ring' }))
+    const pending = runAgentLoop({
+      question: { text: 'search' }, language: 'en', provider: { complete }, calculate: vi.fn(), history: [],
+      signal: controller.signal, publishStage: () => {}, workflow: { realm: () => 'global', libraryRoot: 'custom', listEquipment },
+    })
+    await vi.waitFor(() => expect(listEquipment).toHaveBeenCalledExactlyOnceWith('custom', 'ring'))
+    expect(readToolResult(complete, 'other')).toEqual({ error: 'source_not_authorized' })
+    controller.abort()
+    const result = await pending
+    resolve({ items: [], count: 0 })
+    expect(result.status).toBe('model-error')
+    expect(result.actions).toBeUndefined()
+    expect(complete).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps market drafts and candidate tools out of a host without those capabilities', async () => {
+    const complete = vi.fn().mockResolvedValueOnce(textReply('OK'))
+    await runAgentLoop({
+      question: { text: 'tools', build }, language: 'en', provider: { complete }, calculate: vi.fn(), history: [],
+      signal: new AbortController().signal, publishStage: () => {},
+      workflow: { realm: () => 'cn', tradeDrafts: false, equipment: { normalize: vi.fn(), compare: vi.fn() } },
+    })
+    const names = complete.mock.calls[0][0].tools.map(({ function: tool }: { function: { name: string } }) => tool.name)
+    expect(names).toContain('evaluate_equipment_removal')
+    for (const name of ['prepare_trade_query', 'prepare_build_update', 'search_equipment_library', AGENT_SKILLS.compareEquipment]) {
+      expect(names).not.toContain(name)
+    }
   })
 
   it('exposes the library comparison skill and requires current-turn IDs from the same source', async () => {

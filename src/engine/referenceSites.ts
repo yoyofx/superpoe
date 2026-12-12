@@ -1,9 +1,7 @@
 import type { ReferenceSiteConfig } from '@/types/reference'
+import defaults from './referenceSites.defaults.json'
 
-export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = [
-  { id: 'ninja', name: 'Ninja builds', url: 'https://ninja.710421059.xyz/poe2/builds', builtIn: true },
-  { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/cn/', builtIn: true },
-]
+export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = defaults
 
 const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
 const MAX_REFERENCE_SITES = 24

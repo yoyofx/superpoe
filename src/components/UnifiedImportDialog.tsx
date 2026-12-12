@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, FileCode2, Globe2, Link2, LoaderCircle, X } from 'lucide-react'
 import { decodeBuildCode } from '@/engine/buildCode'
-import { parseEquipmentXml } from '@/engine/equipment'
+import { countEquippedItems, parseEquipmentXml } from '@/engine/equipment'
+import { parseSkillsXml } from '@/engine/skills'
 import { isPoe2dbDesktopImportAvailable, requestPoe2dbImport } from '@/engine/poe2dbImport'
 import { resolveTreeAscendancy, resolveTreeClass, type AscendancyIdentifiers, type ClassIdentifiers } from '@/engine/treeClassResolution'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
@@ -66,16 +67,6 @@ async function loadPreviewTreeData(version: string, currentTreeData: TreeData | 
   }
 }
 
-function countEquipment(xml: string): number {
-  const equipment = parseEquipmentXml(xml)
-  const active = equipment?.itemSets.find((set) => set.id === equipment.activeItemSetId) || equipment?.itemSets[0]
-  return active?.slots.filter((slot) => slot.itemId && !slot.name.endsWith(' Swap')).length || 0
-}
-
-function countSkills(xml: string): number {
-  return (xml.match(/<Skill\b[^>]*enabled="true"/g) || xml.match(/<Skill\b/g) || []).length
-}
-
 export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClose, onConfirm }: UnifiedImportDialogProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
@@ -130,8 +121,8 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
       treeVersion: (data.treeVersion || '-').replace('_', '.'),
       nodeCount: data.nodes.length,
       weaponNodeCount: Object.keys(data.nodeWeaponSets).length,
-      equipmentCount: countEquipment(data.xml),
-      skillCount: countSkills(data.xml),
+      equipmentCount: countEquippedItems(parseEquipmentXml(data.xml)),
+      skillCount: parseSkillsXml(data.xml).groups.length,
       source,
       suggestedName,
     })

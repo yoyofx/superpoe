@@ -23,7 +23,7 @@ import { useTranslation } from '@/i18n/useTranslation'
 import { LANGUAGE_LOCALES, uiText, type UiMessage } from '@/i18n/uiLocale'
 import { getActiveBuildSession, useTreeStore } from '@/store/treeStore'
 import type { PassiveJewel } from '@/engine/buildCode'
-import type { EquipmentItem, EquipmentSet, EquipmentSlot } from '@/types/equipment'
+import type { EquipmentItem, EquipmentSet } from '@/types/equipment'
 import type { EquipmentItemSemantics } from '@/types/equipmentSemantics'
 import type { EquipmentLibraryEntry } from '@/types/market'
 import { EquipmentLibraryPicker } from '@/components/equipment/EquipmentLibraryPicker'
@@ -33,7 +33,9 @@ import { inspectEquipment } from '@/engine/pobLuaClient'
 import { EquipmentDifferenceTooltip } from '@/equipmentDifference/components/EquipmentDifferenceTooltip'
 import type { BuildContextSnapshot } from '@/equipmentDifference'
 import {
+  activeAffixSlots,
   fitPaperDoll,
+  getSocketSlotInfo,
   getActivePaperDollSlots,
   getPaperDollSlotsForWeaponSet,
   PAPER_DOLL_DISPLAY_HEIGHT,
@@ -214,11 +216,6 @@ function defenceAffixRank(summary: EquipmentAffixSummary): number {
   if (/lightning resistance/.test(text)) return 3 + maximumOffset
   if (/chaos resistance/.test(text)) return 4 + maximumOffset
   return 20
-}
-
-function getSocketSlotInfo(slotName: string): { parent: string; index: number } | null {
-  const match = slotName.match(/^(.+?)\s+(?:Jewel Socket|Abyssal Socket|珠宝(?:插槽|孔)|珠寶(?:插槽|孔))\s*(\d+)$/i)
-  return match ? { parent: match[1].trim(), index: Number(match[2]) } : null
 }
 
 interface JewelStripEntry {
@@ -1229,14 +1226,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   const deferredAffixInput = useDeferredValue(affixInput)
   const affixSlots = useMemo(() => {
     if (!deferredAffixInput.activeSet) return []
-    const visibleSlots = new Set(getActivePaperDollSlots(deferredAffixInput.weaponSet).map((slot) => slot.slotName))
-    const result: EquipmentSlot[] = deferredAffixInput.activeSet.slots
-      .filter((slot) => slot.active && slot.itemId && visibleSlots.has(slot.name))
-    for (const slot of deferredAffixInput.activeSet.slots) {
-      const socketSlot = getSocketSlotInfo(slot.name)
-      if (slot.active && slot.itemId && socketSlot && visibleSlots.has(socketSlot.parent)) result.push(slot)
-    }
-    return result
+    return activeAffixSlots(deferredAffixInput.activeSet, deferredAffixInput.weaponSet)
   }, [deferredAffixInput])
   const affixSummaries = useMemo(() => semanticView === 'character'
     ? []

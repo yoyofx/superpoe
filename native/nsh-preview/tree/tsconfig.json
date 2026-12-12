@@ -1,0 +1,4 @@
+{
+  "extends": "../../../tsconfig.json",
+  "include": ["canvas.tsx", "protocol.ts", "vite.config.ts", "../../../src/types/pako.d.ts"]
+}

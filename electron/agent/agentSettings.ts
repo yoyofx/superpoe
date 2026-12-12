@@ -2,6 +2,7 @@ import { globalShortcut, safeStorage } from 'electron'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { DEFAULT_AGENT_SHORTCUT, normalizeAgentShortcut } from '../../src/agent/core/shortcut.js'
+import { probeAgentModel } from '../../src/agent/core/probeModel.js'
 import { normalizeAgentModelInput } from '../../src/agent/core/modelSettingsInput.js'
 import type { AgentConnectionResult, AgentModelSettings, AgentSettings, AgentSettingsResult, AgentShortcutSettings } from '../../src/types/agent.js'
 import { createOpenAiCompatibleProvider, ModelProviderError, type ModelProvider } from './modelProvider.js'
@@ -108,7 +109,7 @@ export class AgentSettingsStore {
       if (!secureStorageAvailable()) return 'secure-storage'
       try { apiKey = safeStorage.decryptString(Buffer.from(this.stored.encryptedApiKey, 'base64')) } catch { return 'secure-storage' }
     }
-    return probeModel(value, apiKey)
+    return probeAgentModel(createOpenAiCompatibleProvider(value, apiKey), AbortSignal.timeout(15_000))
   }
 
   getModelProvider(): ModelProvider | undefined {
@@ -120,20 +121,5 @@ export class AgentSettingsStore {
       const apiKey = safeStorage.decryptString(Buffer.from(encryptedApiKey, 'base64'))
       return createOpenAiCompatibleProvider(model, apiKey)
     } catch { throw new ModelProviderError('secure-storage') }
-  }
-}
-
-async function probeModel(settings: AgentModelSettings, apiKey: string | null | undefined): Promise<AgentConnectionResult> {
-  const signal = AbortSignal.timeout(15_000)
-  try {
-    const reply = await createOpenAiCompatibleProvider(settings, apiKey).complete({
-      messages: [{ role: 'user', content: 'Use the connection_check tool now to verify the connection. Do not answer in text.' }],
-      tools: [{ type: 'function', function: { name: 'connection_check', description: 'Confirm tool calling is available.', parameters: { type: 'object', properties: {}, additionalProperties: false } } }],
-    }, signal)
-    if (reply.tool_calls?.some((call) => call.function.name === 'connection_check' && /^\{\s*\}$/.test(call.function.arguments.trim()))) return 'ok'
-    return reply.tool_calls?.length ? 'tool-calling' : 'text-only'
-  } catch (error) {
-    if (signal.aborted) return 'timeout'
-    return error instanceof ModelProviderError ? error.reason : 'network'
   }
 }

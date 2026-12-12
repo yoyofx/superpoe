@@ -103,6 +103,19 @@ export function parseEquipmentXml(xml: string): EquipmentData | null {
   }
 }
 
+/** Only occupied slots in the selected item and weapon sets contribute to the import preview. */
+export function countEquippedItems(equipment: EquipmentData | null): number {
+  if (!equipment) return 0
+  const active = equipment.itemSets.find(set => set.id === equipment.activeItemSetId) ?? equipment.itemSets[0]
+  if (!active) return 0
+  return active.slots.filter(slot => {
+    if (!slot.active || !slot.itemId || slot.itemId === '0') return false
+    if (!Object.prototype.hasOwnProperty.call(equipment.itemsById, slot.itemId)) return false
+    if (/^Weapon [12]( Swap)?$/.test(slot.name)) return slot.name.endsWith(' Swap') === active.useSecondWeaponSet
+    return true
+  }).length
+}
+
 export function parseEquipmentObject(object: PobBuildObject): EquipmentData | null {
   return parseEquipmentXml(object.toXml())
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { deflate } from 'pako'
 import { defaultFilterPlan } from './filterPlanDefaults.js'
 import { decodeFilterShareCode, encodeFilterShareCode } from './filterShareCode.js'
 
@@ -22,5 +23,11 @@ describe('filterShareCode', () => {
     expect(() => decodeFilterShareCode('POE2F!!!')).toThrow()
     expect(() => decodeFilterShareCode('XXXX')).toThrow()
     expect(() => decodeFilterShareCode('POE2F' + btoa('not json'))).toThrow()
+  })
+
+  it('rejects compressed content that expands beyond the JSON bound', () => {
+    const packed = deflate(new Uint8Array(13 * 1024 * 1024))
+    const code = `POE2F${btoa(String.fromCharCode(...packed))}`
+    expect(() => decodeFilterShareCode(code)).toThrow('分享码内容过大')
   })
 })

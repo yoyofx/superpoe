@@ -141,6 +141,9 @@ export function aggregateEquipmentSemantics(
     if (!slot.active || !item || !semantics) continue
 
     for (const line of semantics.lines) {
+      // A partial parse can turn a trigger threshold into a permanent stat. Only
+      // the bridge's complete skill-level fallback is valid without a PoB parse.
+      if (!line.parsed && !line.modifiers.some(mod => mod.name === 'SkillLevel' && mod.wrapper === 'GemProperty')) continue
       const enemyResistanceLine = /\benem(?:y|ies)\b.*\bresist/i.test(line.text)
       const modifiers = line.modifiers.filter((modifier) => (
         (enemyResistanceLine ? 'offence' : modifierView(modifier)) === view

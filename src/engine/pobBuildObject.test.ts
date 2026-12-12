@@ -17,6 +17,30 @@ function buildPath(object: PobBuildObject, elementName: string): number[] {
 }
 
 describe('PobBuildObject', () => {
+  it('edits typed inputs in the active ConfigSet without disturbing other XML', () => {
+    const object = PobBuildObject.fromXml('<PathOfBuilding2><Config activeConfigSet="2"><ConfigSet id="1"><Input name="enemyLevel" number="80"/></ConfigSet><ConfigSet id="2"><Input name="enemyLevel" string="90" future="keep"/><Future/></ConfigSet></Config></PathOfBuilding2>')
+    const edit = (name: string, value: number | boolean | undefined) => object.apply({ type: 'set-config-input', name, value })
+
+    expect(edit('enemyLevel', 85).changed).toBe(true)
+    expect(edit('enemyLevel', 85).changed).toBe(false)
+    expect(edit('conditionMoving', false).changed).toBe(true)
+    expect(object.toXml()).toContain('<ConfigSet id="1"><Input name="enemyLevel" number="80"></Input></ConfigSet>')
+    expect(object.toXml()).toContain('<Input name="enemyLevel" future="keep" number="85"></Input><Future></Future>')
+    expect(object.toXml()).toContain('<Input name="conditionMoving" boolean="false"></Input>')
+    expect(edit('conditionMoving', undefined).changed).toBe(true)
+    expect(object.toXml()).not.toContain('conditionMoving')
+  })
+
+  it('writes configuration inputs into missing and legacy sections', () => {
+    const object = PobBuildObject.fromXml(sourceXml)
+    expect(object.apply({ type: 'set-config-input', name: 'customMods', value: undefined }).changed).toBe(false)
+    object.apply({ type: 'set-config-input', name: 'customMods', value: '+10 to Life & Mana' })
+    const reloaded = PobBuildObject.fromCode(object.toCode())
+    expect(reloaded.toXml()).toContain('<Config><Input name="customMods" string="+10 to Life &amp; Mana"></Input></Config>')
+    reloaded.apply({ type: 'set-config-input', name: 'customMods', value: '+20 to Life' })
+    expect(reloaded.toXml()).toContain('string="+20 to Life"')
+  })
+
   it('keeps the original XML until an edit is applied', () => {
     const object = PobBuildObject.fromXml(sourceXml)
 

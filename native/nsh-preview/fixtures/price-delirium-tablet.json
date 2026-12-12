@@ -1,0 +1,290 @@
+{
+  "global": {
+    "locale": "en-US",
+    "league": "Global Delirium Tablet + 赛季",
+    "raw": "Item Class: Tablet\nRarity: Magic\nDelirium Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Map lasts 12(6-12) additional seconds before dissipating",
+    "name": "Delirium Tablet of Eternity",
+    "base": "Delirium Tablet",
+    "rarity": "magic",
+    "itemGroup": "map",
+    "statId": "explicit.stat_3226351972",
+    "statText": "Delirium Fog in Map lasts # additional seconds before dissipating",
+    "lines": [
+      "Delirium Fog in Map lasts 12(6-12) additional seconds before dissipating"
+    ],
+    "observed": 12,
+    "currentValues": [
+      12
+    ],
+    "unit": "seconds",
+    "range": {
+      "min": 10,
+      "max": 15
+    },
+    "defaultQuery": {
+      "query": {
+        "status": {
+          "option": "securable"
+        },
+        "type": "Delirium Tablet",
+        "stats": [
+          {
+            "type": "and",
+            "filters": [
+              {
+                "id": "explicit.stat_3226351972",
+                "value": {
+                  "min": 12
+                }
+              }
+            ]
+          }
+        ],
+        "filters": {
+          "type_filters": {
+            "disabled": false,
+            "filters": {
+              "rarity": {
+                "option": "magic"
+              },
+              "category": {
+                "option": "map.tablet"
+              }
+            }
+          },
+          "trade_filters": {
+            "disabled": false,
+            "filters": {
+              "sale_type": {
+                "option": "priced"
+              }
+            }
+          }
+        }
+      },
+      "sort": {
+        "price": "asc"
+      }
+    },
+    "query": {
+      "query": {
+        "status": {
+          "option": "securable"
+        },
+        "type": "Delirium Tablet",
+        "stats": [
+          {
+            "type": "and",
+            "filters": [
+              {
+                "id": "explicit.stat_3226351972",
+                "value": {
+                  "min": 10,
+                  "max": 15
+                }
+              }
+            ]
+          }
+        ],
+        "filters": {
+          "type_filters": {
+            "disabled": false,
+            "filters": {
+              "rarity": {
+                "option": "magic"
+              },
+              "category": {
+                "option": "map.tablet"
+              }
+            }
+          },
+          "trade_filters": {
+            "disabled": false,
+            "filters": {
+              "sale_type": {
+                "option": "priced"
+              }
+            }
+          }
+        }
+      },
+      "sort": {
+        "price": "asc"
+      }
+    },
+    "ambiguousIds": [],
+    "alternateStats": [
+      {
+        "id": "explicit.stat_1174954559",
+        "text": "Delirium Fog in Map lasts # additional seconds before dissipating",
+        "type": "explicit"
+      }
+    ],
+    "sameTextAlternatives": [
+      {
+        "id": "implicit.stat_3226351972",
+        "text": "Delirium Fog in Map lasts # additional seconds before dissipating",
+        "type": "implicit"
+      }
+    ],
+    "ambiguousRaw": "Item Class: Tablet\nRarity: Magic\nDelirium Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Map lasts 6(3-6) additional seconds before dissipating",
+    "unknownRaw": "Item Class: Tablet\nRarity: Magic\nDelirium Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Map lasts 12(6-12) additional seconds before dissipating\nAn unrecognized continuation",
+    "duplicateRaw": "Item Class: Tablet\nRarity: Magic\nDelirium Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Map lasts 12(6-12) additional seconds before dissipating\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Map lasts 12(6-12) additional seconds before dissipating",
+    "wrongSourceRaw": "Item Class: Tablet\nRarity: Magic\nDelirium Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Implicit Modifier }\nDelirium Fog in Map lasts 12(6-12) additional seconds before dissipating",
+    "rejectedSourceRaws": [
+      "Item Class: Tablet\nRarity: Magic\nRitual Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Map lasts 12(6-12) additional seconds before dissipating",
+      "Item Class: Tablet\nRarity: Magic\nDelirium Tablet of Eternity\n--------\nItem Level: 75\n--------\n{ Suffix Modifier \"of Eternity\" (Tier: 1) }\nDelirium Fog in Area lasts 12 additional seconds before dissipating",
+      "Item Class: Waystones\nRarity: Rare\nFog Crossing\nWaystone (Tier 1)\n--------\nItem Level: 75\n--------\n{ Suffix Modifier }\nDelirium Fog in Map lasts 8 additional seconds before dissipating"
+    ],
+    "wrongFetchBase": "Ritual Tablet",
+    "namedUnique": "Clear Skies",
+    "price": {
+      "amount": 7,
+      "currency": "exalted"
+    }
+  },
+  "cn": {
+    "locale": "zh-CN",
+    "league": "China Delirium Tablet + 赛季",
+    "raw": "物品类别：石板\n稀有度：魔法\n惊悸迷雾石板\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒",
+    "name": "惊悸迷雾石板",
+    "base": "惊悸迷雾石板",
+    "rarity": "magic",
+    "itemGroup": "map",
+    "statId": "explicit.stat_3226351972",
+    "statText": "地图内的惊悸迷雾在消散前额外持续 # 秒",
+    "lines": [
+      "地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒"
+    ],
+    "observed": 10,
+    "currentValues": [
+      10
+    ],
+    "unit": "seconds",
+    "range": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultQuery": {
+      "query": {
+        "status": {
+          "option": "securable"
+        },
+        "type": "惊悸迷雾石板",
+        "stats": [
+          {
+            "type": "and",
+            "filters": [
+              {
+                "id": "explicit.stat_3226351972",
+                "value": {
+                  "min": 10
+                }
+              }
+            ]
+          }
+        ],
+        "filters": {
+          "type_filters": {
+            "disabled": false,
+            "filters": {
+              "rarity": {
+                "option": "magic"
+              },
+              "category": {
+                "option": "map.tablet"
+              }
+            }
+          },
+          "trade_filters": {
+            "disabled": false,
+            "filters": {
+              "sale_type": {
+                "option": "priced"
+              }
+            }
+          }
+        }
+      },
+      "sort": {
+        "price": "asc"
+      }
+    },
+    "query": {
+      "query": {
+        "status": {
+          "option": "securable"
+        },
+        "type": "惊悸迷雾石板",
+        "stats": [
+          {
+            "type": "and",
+            "filters": [
+              {
+                "id": "explicit.stat_3226351972",
+                "value": {
+                  "min": 8,
+                  "max": 12
+                }
+              }
+            ]
+          }
+        ],
+        "filters": {
+          "type_filters": {
+            "disabled": false,
+            "filters": {
+              "rarity": {
+                "option": "magic"
+              },
+              "category": {
+                "option": "map.tablet"
+              }
+            }
+          },
+          "trade_filters": {
+            "disabled": false,
+            "filters": {
+              "sale_type": {
+                "option": "priced"
+              }
+            }
+          }
+        }
+      },
+      "sort": {
+        "price": "asc"
+      }
+    },
+    "ambiguousIds": [],
+    "alternateStats": [
+      {
+        "id": "explicit.stat_3350944114",
+        "text": "区域内惊悸迷雾的消散速度加快 #%",
+        "type": "explicit"
+      }
+    ],
+    "sameTextAlternatives": [
+      {
+        "id": "implicit.stat_3226351972",
+        "text": "地图内的惊悸迷雾在消散前额外持续 # 秒",
+        "type": "implicit"
+      }
+    ],
+    "ambiguousRaw": "物品类别：石板\n稀有度：魔法\n惊悸迷雾石板\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 6 (3-6) 秒",
+    "unknownRaw": "物品类别：石板\n稀有度：魔法\n惊悸迷雾石板\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒\n无法识别的后续行",
+    "duplicateRaw": "物品类别：石板\n稀有度：魔法\n惊悸迷雾石板\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒",
+    "wrongSourceRaw": "物品类别：石板\n稀有度：魔法\n惊悸迷雾石板\n--------\n物品等级：75\n--------\n{ 基底属性 }\n地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒",
+    "rejectedSourceRaws": [
+      "物品类别：石板\n稀有度：魔法\n驱灵仪式石板\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 10 (6-12) 秒",
+      "物品类别：石板\n稀有度：魔法\n惊悸迷雾石板\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n区域内的惊悸迷雾在消散前额外持续 10 秒",
+      "物品类别：引路石\n稀有度：稀有\n迷雾之路\n引路石（ 1 阶）\n--------\n物品等级：75\n--------\n{ 后缀属性 }\n地图内的惊悸迷雾在消散前额外持续 7 秒"
+    ],
+    "wrongFetchBase": "驱灵仪式石板",
+    "namedUnique": "万里晴空",
+    "price": {
+      "amount": 11,
+      "currency": "chaos"
+    }
+  }
+}

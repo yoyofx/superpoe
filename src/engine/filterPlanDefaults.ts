@@ -26,7 +26,7 @@ export function defaultFilterPlan(catalog?: readonly FilterPlanItem[]): FilterPl
         min: { value: 1, unit: tier.unit },
         ...(tier.max !== undefined ? { max: { value: 1, unit: tier.max as FilterPriceUnit } } : {}),
       },
-      effects: structuredClone(defaultEffects[index]),
+      effects: JSON.parse(JSON.stringify(defaultEffects[index])) as FilterEffects,
     })),
     excluded: [], standalone: false,
   }
@@ -45,7 +45,7 @@ const legacyNames = ['Exalted', 'Chaos', 'Annulment', 'Divine'] as const
 
 /** 判断一个已保存的方案是不是未被改动过的旧版默认方案（只在完全一致时返回 true）。 */
 export function isLegacyDefaultPlan(plan: FilterPlan | undefined): boolean {
-  if (!plan || plan.rules.length !== 4) return false
+  if (!plan || !Array.isArray(plan.rules) || plan.rules.length !== 4) return false
   return plan.rules.every((rule, index) =>
     rule.id === `tier-${legacyUnits[index]}` &&
     rule.name === legacyNames[index] &&

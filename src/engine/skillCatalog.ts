@@ -1,5 +1,5 @@
 import type { BuildGem } from '@/engine/skills'
-import { translateGameText, type Language } from '@/i18n/translationLoader'
+import { translateGameText, type GameAssetFetch, type Language } from '@/i18n/translationLoader'
 import type { SkillDpsEntry } from '@/types/calc'
 
 export type SkillCatalogType = 'active' | 'support' | 'granted' | 'hidden' | 'internal'
@@ -67,9 +67,9 @@ export function normalizeSkillKey(value: string): string {
     .toLowerCase()
 }
 
-export function loadSkillCatalog(): Promise<SkillCatalog | null> {
+export function loadSkillCatalog(fetchAsset: GameAssetFetch = fetch): Promise<SkillCatalog | null> {
   if (!skillCatalogPromise) {
-    skillCatalogPromise = fetch('/data/skill-catalog.json')
+    skillCatalogPromise = fetchAsset('/data/skill-catalog.json')
       .then(async (response) => response.ok ? normalizeSkillCatalog(await response.json()) : null)
       .catch(() => null)
   }

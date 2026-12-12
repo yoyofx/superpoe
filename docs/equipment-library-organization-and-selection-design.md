@@ -256,6 +256,8 @@ copyEquipmentToRoot(input: CopyEquipmentToRootInput): EquipmentLibraryEntry
 - 归档状态。
 - 当前构筑上下文。
 
+NSH「全部装备」沿用 Electron 工作台的文本匹配规则：查询去掉首尾空白、忽略大小写，在名称、底材、词缀、来源显示文本、目录名、标签和备注各自的字段内找子串。原生总览只检索当前区服的集市收藏，命中后仍按原条目和目录定位。见[Windows 双区词缀搜索对照](design/evidence/windows-equipment-workbench-affix-search-2026-12-09.json)。
+
 ### 7.2 查询上下文
 
 ```ts

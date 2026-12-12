@@ -1,4 +1,5 @@
 import type { FilterEffects, FilterPlan, FilterPlanItem, FilterPlanPreview, FilterPlanRule, FilterPriceBound, FilterPriceUnit } from '../types/filterPlan.js'
+import { FILTER_BUILTIN_SOUND_COUNT, FILTER_BUILTIN_SOUND_MAX_VOLUME } from './filterPlanConfig.js'
 
 type CompileInput = {
   plan: FilterPlan
@@ -72,7 +73,8 @@ function effects(style: FilterEffects) {
   }
   if (style.beam) lines.push(`PlayEffect ${token(style.beam.color)}${style.beam.temporary ? ' Temp' : ''}`)
   if (style.icon) lines.push(`MinimapIcon ${numberArg(style.icon.size, 0, 2)} ${token(style.icon.color)} ${token(style.icon.shape)}`)
-  const builtin = (s: { id: number; volume: number; positional?: boolean }) => `${s.positional ? 'PlayAlertSoundPositional' : 'PlayAlertSound'} ${numberArg(s.id, 1, 16)} ${numberArg(s.volume, 0, 300)}`
+  const builtin = (s: { id: number; volume: number; positional?: boolean }) =>
+    `${s.positional ? 'PlayAlertSoundPositional' : 'PlayAlertSound'} ${numberArg(s.id, 1, FILTER_BUILTIN_SOUND_COUNT)} ${numberArg(s.volume, 0, FILTER_BUILTIN_SOUND_MAX_VOLUME)}`
   if (style.sound) {
     if ('file' in style.sound) {
       if (style.sound.fallback) lines.push(builtin(style.sound.fallback))

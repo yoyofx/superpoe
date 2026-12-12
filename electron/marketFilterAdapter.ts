@@ -90,12 +90,15 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
     input.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
-  // Production Vue removes DOM component references; the official root still
-  // exposes its public instance. Resolve controls through its rendered tree.
+  // Production Vue omits per-element component references. On newer trade
+  // pages window.app is the mount element, not the public Vue instance.
   const components = new Map<Element, Record<string, any>>()
   const statRows = new Map<HTMLElement, () => Record<string, any> | undefined>()
   const groupComponents = new Map<HTMLElement, Record<string, any>>()
   const collectComponents = () => {
+    components.clear()
+    statRows.clear()
+    groupComponents.clear()
     const visited = new Set<object>()
     const visit = (node: any) => {
       if (!node || typeof node !== 'object' || visited.has(node)) return
@@ -138,9 +141,18 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       if (Array.isArray(node.children)) node.children.forEach(visit)
     }
     visit((window as any).app?.$?.subTree)
+    for (const mount of document.querySelectorAll('[data-v-app]')) {
+      if (mount.querySelector('.multiselect, .filter-group')) visit(record(mount)._vnode)
+    }
   }
   collectComponents()
   const getComponent = (element: Element): Record<string, any> => components.get(element) || record((element as any).__vue__)
+  // Vue 3 binds v-model to modelValue; an explicit null means the user cleared it.
+  const pickerValue = (vm: Record<string, any>) => {
+    if (vm.modelValue !== undefined) return vm.modelValue
+    if (vm.$props?.modelValue !== undefined) return vm.$props.modelValue
+    return vm.value ?? vm.$props?.value
+  }
   const optionRows = (vm: Record<string, any>): Array<{ option: any; group: string }> => {
     const props = record(vm.$props)
     const options = vm.options ?? props.options ?? vm.filteredOptions
@@ -170,7 +182,7 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       const ids = new Set(statGroup(vm)?.filters.map((entry: any) => entry.id) || [])
       return optionRows(vm).filter(({ option }) => ids.has(option?.id)).map(({ option }) => identity(option))
     }
-    const value = vm.value ?? vm.$props?.value
+    const value = pickerValue(vm)
     return (Array.isArray(value) ? value : value == null ? [] : [value])
       .filter((entry) => {
         if (entry && typeof entry === 'object' && !('id' in entry)) return true
@@ -320,7 +332,7 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       return controls.some((element) => {
         const vm = getComponent(element)
         if (vm.disabled || vm.$props?.disabled) return false
-        const value = vm.value ?? vm.$props?.value
+        const value = pickerValue(vm)
         return (Array.isArray(value) ? value : value == null ? [] : [value]).some((entry) => {
           const id = typeof entry === 'object' ? entry?.id : entry
           return id !== null && id !== undefined && id !== '' && id !== 'any'
@@ -365,7 +377,7 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
           unique: option?.flags?.unique === true ? true : undefined } } : {}),
         disabled: disabled || Boolean(option?.$isDisabled || option?.disabled) }]
     }) : []
-    const value = vm.value ?? vm.$props?.value
+    const value = pickerValue(vm)
     let selectionLabel = ''
     try { selectionLabel = normalize(vm.getOptionLabel?.(value)) } catch { /* empty select */ }
     selectionLabel ||= normalize(value?.text || value?.name || value?.type)
@@ -378,14 +390,14 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
         const component = getComponent(control)
         const scopeField = fieldFor(control, component)
         if (scopeField === 'items') {
-          const item = component.value ?? component.$props?.value
+          const item = pickerValue(component)
           if (typeof item?.type === 'string' && item.type) {
             statContext.item = { type: item.type, name: normalize(item.name) || undefined, unique: item.flags?.unique === true }
             try { statContext.selectionLabel = normalize(component.getOptionLabel?.(item)) } catch { /* item identity */ }
           }
         }
         if (scopeField !== 'category' && scopeField !== 'rarity') continue
-        const selected = component.value ?? component.$props?.value
+        const selected = pickerValue(component)
         itemScope[scopeField] = typeof selected?.id === 'string' ? selected.id : ''
         let selectedLabel = ''
         try { selectedLabel = normalize(component.getOptionLabel?.(selected)) } catch { /* empty */ }
@@ -726,7 +738,7 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
   }
 
   if (command.action === 'stat-group-add') {
-    const before = Array.isArray((window as any).app?.state?.stats) ? (window as any).app.state.stats.length : 0
+    const before = groupComponents.size
     let selectElement = document.querySelector<HTMLElement>('.filter-group-select')
     let openedEdit = false
     let editButton: HTMLButtonElement | null = null
@@ -755,8 +767,8 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       editButton.click()
       await nextFrame()
     }
-    const after = Array.isArray((window as any).app?.state?.stats) ? (window as any).app.state.stats.length : 0
-    return after > before
+    collectComponents()
+    return groupComponents.size > before
   }
 
   const statGroupElement = Array.from(document.querySelectorAll<HTMLElement>('.filter-group'))

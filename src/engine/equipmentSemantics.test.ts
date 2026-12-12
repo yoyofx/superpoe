@@ -47,6 +47,16 @@ describe('equipment semantic aggregation', () => {
     expect(result[0].sources).toHaveLength(2)
   })
 
+  it('does not add a partially parsed mana threshold to maximum mana', () => {
+    const partial = semantics('2000 Mana, no more than once every 2 seconds', [modifier({ name: 'Mana', value: 2000 })])
+    partial.lines[0].parsed = false
+    const result = aggregateEquipmentSemantics(slots, items, {
+      a: semantics('+123 to maximum Mana', [modifier({ name: 'Mana', value: 123 })]),
+      b: partial,
+    }, 'defence')
+    expect(result.map(entry => entry.text)).toEqual(['+123 to maximum Mana'])
+  })
+
   it('keeps attack and spell scopes separate', () => {
     const result = aggregateEquipmentSemantics(slots, items, {
       a: semantics('20% increased Attack Damage', [modifier({ name: 'Damage', type: 'INC', value: 20, flags: ['Attack'] })]),

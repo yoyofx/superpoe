@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { link, lstat, mkdir, open, readFile, readdir, rename, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { TextDecoder } from 'node:util'
-import { compileFilterPlan } from '../../src/engine/filterPlan.js'
 import { inspectBaseline } from '../../src/engine/filterPlanBaseline.js'
-import { filterPlanMarket, planNeedsPrices, validateFilterPlan } from '../../src/engine/filterPlanConfig.js'
+import { planNeedsPrices, validateFilterPlan } from '../../src/engine/filterPlanConfig.js'
 import { defaultFilterPlan, isLegacyDefaultPlan } from '../../src/engine/filterPlanDefaults.js'
+import { freezeInheritedFilterEffects, generateLiveFilterPreview, hasInheritedFilterEffects, validateLiveFilterBase } from '../../src/engine/filterPlanPreview.js'
 import type { CurrencyMarketState } from '../../src/types/currencyMarket.js'
-import type { FilterBaselineInspection, FilterPlan, FilterPlanItem, FilterPlanRule } from '../../src/types/filterPlan.js'
+import type { FilterBaselineInspection, FilterPlan, FilterPlanItem } from '../../src/types/filterPlan.js'
 import type { LiveFilterLibraryPlan, LiveFilterOperation, LiveFilterPeekPlan, LiveFilterState, ScannedBaseFilter } from '../../src/types/liveFilter.js'
 import type { MarketRealm } from '../../src/types/market.js'
 
@@ -20,13 +20,7 @@ const QUOTE_MIN_REFRESH_MS = 45 * 60_000
 const QUICK_RETRY_DELAYS_MINUTES = [2, 5]
 const MAX_BASE_BYTES = 8 * 1024 * 1024
 
-export function validateLiveFilterBase(text: string): string {
-  if (text.includes('\0') || !/^\s*(?:Show|Hide|Minimal)(?:\s|$)/im.test(text)) throw new Error('文件没有有效的过滤器区块。')
-  if (/^\s*(?:Import|CustomAlertSound(?:Optional)?)\b/im.test(text)) {
-    throw new Error('此基础过滤器含 Import 或自定义音效，生成的文件无法保证相对路径有效。请选择不依赖外部文件的版本。')
-  }
-  return text
-}
+export { validateLiveFilterBase }
 
 async function readBase(file: string) {
   if (path.extname(file).toLowerCase() !== '.filter') throw new Error('请选择 .filter 文件。')
@@ -89,8 +83,6 @@ type Deps = {
   publish: (state: LiveFilterState) => void
 }
 type Stored = Omit<LiveFilterState, 'library' | 'plan'> & { plan: FilterPlan; fileId?: string; pendingPath?: string }
-type LegacyFilterPlanRule = FilterPlanRule & { inheritFrom?: unknown }
-type LegacyFilterPlan = Omit<FilterPlan, 'rules'> & { rules: LegacyFilterPlanRule[] }
 type Profiles = { plans: Stored[]; selected: [string, string][] } & (
   | { version: 2; paused: boolean }
   | { version: 3; pausedRealms: MarketRealm[] }
@@ -427,8 +419,7 @@ export class LiveFilterService {
     realm: MarketRealm,
     baseStyles: Map<string, Promise<FilterBaselineInspection['styles'] | undefined>>,
   ): Promise<FilterPlan | undefined> {
-    const legacy = plan as LegacyFilterPlan
-    if (!Array.isArray(legacy.rules) || !legacy.rules.some((rule) => typeof rule.inheritFrom === 'string')) return undefined
+    if (!hasInheritedFilterEffects(plan)) return undefined
     let styles: FilterBaselineInspection['styles'] | undefined
     if (basePath) {
       const key = `${realm}\0${pathKey(basePath)}`
@@ -441,16 +432,7 @@ export class LiveFilterService {
       }
       styles = await request
     }
-    const rules = legacy.rules.map((rule): FilterPlanRule => {
-      if (typeof rule.inheritFrom !== 'string') return rule
-      const inherited = styles?.[rule.inheritFrom]
-      const effects = inherited && !inherited.warning && inherited.effects && Object.keys(inherited.effects).length
-        ? inherited.effects
-        : rule.effects
-      const { inheritFrom: _inheritFrom, ...rest } = rule
-      return { ...rest, effects }
-    })
-    return { ...legacy, rules }
+    return freezeInheritedFilterEffects(plan, styles)
   }
 
   private async state(realm: MarketRealm, leagueId: string) {
@@ -577,12 +559,9 @@ export class LiveFilterService {
     const needsPrices = planNeedsPrices(plan)
     // A fresh quote is optional for non-priced rules, but allows the hide safety check.
     const snapshot = needsPrices || expectedAt ? this.requireQuote(state, expectedAt, allowRecentQuote) : undefined
-    const market = filterPlanMarket(catalog, snapshot)
-    const planPreview = compileFilterPlan({ plan, catalog, base, ...market })
-    if (needsPrices && !market.prices.size) planPreview.unsafe.push('此赛季没有能安全匹配到过滤器目录的有效报价。')
-    if (planPreview.sounds.length) planPreview.unsafe.push('当前安装流程不支持复制自定义音效依赖。')
+    const generated = generateLiveFilterPreview(plan, catalog, base, snapshot)
+    const { planPreview } = generated
     if (this.stopped || this.deps.realm() !== state.realm) throw new Error('区服已切换，请在当前区服重试。')
-    const generated = { planPreview, matched: market.prices.size, quotedAt: snapshot?.fetchedAt }
     if (planPreview.unsafe.length) {
       const next = { ...state, ...generated, error: '生成结果存在安全问题，未写入文件。' }
       if (draft) return next

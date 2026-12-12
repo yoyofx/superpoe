@@ -3,6 +3,7 @@ import {
   calculateAttributeProbeBatchWithLuaEngine,
   calculateWithLuaEngine,
   compareEquipmentWithLuaEngine,
+  applyBrowserCompatibility,
   inspectEquipmentWithLuaEngine,
   inspectJewelRadiusWithLuaEngine,
   installBuildHelpers,
@@ -48,36 +49,6 @@ let operationQueue = Promise.resolve()
 const equipmentCache = new Map<string, EquipmentItemSemantics>()
 const EQUIPMENT_ANALYSIS_SCHEMA_VERSION = '4'
 const MOUNT_FETCH_CONCURRENCY = 24
-
-const TRADE_HELPERS_PATCHES: Array<[string, string]> = [
-  [
-    ':gsub("{.-} to {.-}", string.format("(%s to %s)", numberPattern, numberPattern))',
-    ':gsub("{.-} to {.-}", function()\n\t\t\t\treturn string.format("(%s to %s)", numberPattern, numberPattern)\n\t\t\tend)',
-  ],
-  [
-    '"%%%+%?(%%%-%?" .. numberPattern .. ")")',
-    'function()\n\t\t\t\t\treturn "%%%+%?(%%%-%?" .. numberPattern .. ")"\n\t\t\t\tend)',
-  ],
-]
-
-function applyBrowserCompatibility(path: string, source: string): string {
-  let patched = source
-  if (path === 'Classes/TradeHelpers.lua') {
-    for (const [original, replacement] of TRADE_HELPERS_PATCHES) {
-      if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
-      patched = patched.replace(original, replacement)
-    }
-  }
-  if (path === 'Modules/CalcOffence.lua') {
-    for (const expression of ['entry.distance', 'entry.capped', 'entry.excess']) {
-      const original = `string.len(${expression})`
-      const replacement = `string.len(tostring(${expression}))`
-      if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
-      patched = patched.split(original).join(replacement)
-    }
-  }
-  return patched
-}
 
 function assetUrl(bundle: 'pob-lua' | 'superpoe-lua', path: string): string {
   if (self.location.protocol === 'file:') {

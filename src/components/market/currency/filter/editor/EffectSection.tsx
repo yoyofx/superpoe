@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { Sparkles, Upload } from 'lucide-react'
+import { FILTER_BUILTIN_SOUND_COUNT, FILTER_BUILTIN_SOUND_MAX_VOLUME, FILTER_EFFECT_COLORS, FILTER_ICON_SHAPES } from '@/engine/filterPlanConfig'
 import type { FilterColor, FilterEffectPreset, FilterEffects, FilterPlanRule, FilterSound } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
@@ -8,8 +9,8 @@ import { SoundPreviewButton } from '../shared/SoundPreview'
 import { Button, Disclosure, Popover, SegmentedControl, Select, Switch, TextInput } from '../shared/ui'
 import { PresetGallery } from './PresetGallery'
 
-const colors = ['Red', 'Green', 'Blue', 'Brown', 'White', 'Yellow', 'Cyan', 'Grey', 'Orange', 'Pink', 'Purple']
-const shapes = ['Circle', 'Diamond', 'Hexagon', 'Square', 'Star', 'Triangle', 'Cross', 'Moon', 'Raindrop', 'Kite', 'Pentagon', 'UpsideDownHouse']
+const colors = FILTER_EFFECT_COLORS.map(color => ({ value: color, label: color }))
+const shapes = FILTER_ICON_SHAPES.map(shape => ({ value: shape, label: shape }))
 const toHex = (color: FilterColor) => `#${[color[0], color[1], color[2]].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 const toCss = (color: FilterColor | undefined) => color && `rgb(${color[0]} ${color[1]} ${color[2]} / ${(color[3] ?? 255) / 255})`
 
@@ -30,8 +31,8 @@ function ColorField({ label, color, onChange }: { label: string; color?: FilterC
 function BuiltinSound({ sound, onChange }: { sound: Extract<FilterSound, { id: number }>; onChange: (sound: Extract<FilterSound, { id: number }>) => void }) {
   const l = useFilterLabel()
   return <div className="fl-sound-controls">
-    <Select ariaLabel={l('Sound ID', '音效编号', '音效編號')} value={`${sound.id}`} options={Array.from({ length: 16 }, (_, index) => ({ value: `${index + 1}`, label: `${l('Built-in sound', '内置音效', '內建音效')} ${index + 1}` }))} onValueChange={(value) => onChange({ ...sound, id: Number(value) })} />
-    <TextInput type="number" min={0} max={300} aria-label={l('Volume', '音量', '音量')} value={sound.volume} onChange={(event) => onChange({ ...sound, volume: event.target.valueAsNumber })} />
+    <Select ariaLabel={l('Sound ID', '音效编号', '音效編號')} value={`${sound.id}`} options={Array.from({ length: FILTER_BUILTIN_SOUND_COUNT }, (_, index) => ({ value: `${index + 1}`, label: `${l('Built-in sound', '内置音效', '內建音效')} ${index + 1}` }))} onValueChange={(value) => onChange({ ...sound, id: Number(value) })} />
+    <TextInput type="number" min={0} max={FILTER_BUILTIN_SOUND_MAX_VOLUME} aria-label={l('Volume', '音量', '音量')} value={sound.volume} onChange={(event) => onChange({ ...sound, volume: event.target.valueAsNumber })} />
   </div>
 }
 
@@ -109,7 +110,7 @@ export function EffectSection({ rule }: { rule: FilterPlanRule }) {
           <div className="fl-effects-field">
             <Switch label={l('Beam', '光柱', '光柱')} checked={!!shown.beam} onCheckedChange={(checked) => change({ beam: checked ? { color: 'White' } : undefined })} />
             {shown.beam && <div className="fl-effects-row">
-              <Select ariaLabel={l('Beam color', '光柱颜色', '光柱顏色')} value={shown.beam.color} options={colors.map((color) => ({ value: color, label: color }))} onValueChange={(color) => change({ beam: { ...shown.beam!, color } })} />
+              <Select ariaLabel={l('Beam color', '光柱颜色', '光柱顏色')} value={shown.beam.color} options={colors} onValueChange={(color) => change({ beam: { ...shown.beam!, color } })} />
               <Switch label={l('Temporary', '临时光柱', '臨時光柱')} checked={!!shown.beam.temporary} onCheckedChange={(temporary) => change({ beam: { ...shown.beam!, temporary } })} />
             </div>}
           </div>
@@ -117,8 +118,8 @@ export function EffectSection({ rule }: { rule: FilterPlanRule }) {
             <Switch label={l('Minimap icon', '小地图图标', '小地圖圖示')} checked={!!shown.icon} onCheckedChange={(checked) => change({ icon: checked ? { size: 1, color: 'Yellow', shape: 'Circle' } : undefined })} />
             {shown.icon && <div className="fl-effects-row">
               <Select ariaLabel={l('Icon size', '图标大小', '圖示大小')} value={`${shown.icon.size}`} options={[0, 1, 2].map((size) => ({ value: `${size}`, label: `${size}` }))} onValueChange={(value) => change({ icon: { ...shown.icon!, size: Number(value) } })} />
-              <Select ariaLabel={l('Icon color', '图标颜色', '圖示顏色')} value={shown.icon.color} options={colors.map((color) => ({ value: color, label: color }))} onValueChange={(color) => change({ icon: { ...shown.icon!, color } })} />
-              <Select ariaLabel={l('Icon shape', '图标形状', '圖示形狀')} value={shown.icon.shape} options={shapes.map((shape) => ({ value: shape, label: shape }))} onValueChange={(shape) => change({ icon: { ...shown.icon!, shape } })} />
+              <Select ariaLabel={l('Icon color', '图标颜色', '圖示顏色')} value={shown.icon.color} options={colors} onValueChange={(color) => change({ icon: { ...shown.icon!, color } })} />
+              <Select ariaLabel={l('Icon shape', '图标形状', '圖示形狀')} value={shown.icon.shape} options={shapes} onValueChange={(shape) => change({ icon: { ...shown.icon!, shape } })} />
             </div>}
           </div>
           <div className="fl-effects-field">

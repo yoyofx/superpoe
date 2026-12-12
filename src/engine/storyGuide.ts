@@ -39,10 +39,14 @@ export function parseStoryChapter(input: string | unknown): StoryChapter {
   return structuredClone(value) as unknown as StoryChapter
 }
 
+export function isValidStoryChapterId(id: string): boolean {
+  return /^[a-zA-Z0-9_-]+$/.test(id)
+}
+
 export function validateStoryChapter(chapter: StoryChapter): StoryIssue[] {
   const issues: StoryIssue[] = []
   const add = (level: StoryIssue['level'], message: string, nodeId?: string) => issues.push({ level, message, nodeId })
-  if (!/^[a-zA-Z0-9_-]+$/.test(chapter.id)) add('error', '章节 ID 只能包含字母、数字、下划线和短横线。')
+  if (!isValidStoryChapterId(chapter.id)) add('error', '章节 ID 只能包含字母、数字、下划线和短横线。')
   if (!chapter.title.trim()) add('error', '章节标题不能为空。')
   const ids = new Set<string>()
   const mapIds = new Set<string>()
@@ -93,7 +97,7 @@ export function validateStoryChapter(chapter: StoryChapter): StoryIssue[] {
   return issues
 }
 
-export function setStoryFlow(chapter: StoryChapter, flowOrder: string[]): StoryChapter {
+export function setStoryFlow<Chapter extends Pick<StoryChapter, 'flowOrder' | 'nodes'>>(chapter: Chapter, flowOrder: string[]): Chapter {
   const positions = new Map(flowOrder.map((id, index) => [id, index]))
   return { ...chapter, flowOrder, nodes: chapter.nodes.map(node => {
     const index = positions.get(node.id)
@@ -101,24 +105,25 @@ export function setStoryFlow(chapter: StoryChapter, flowOrder: string[]): StoryC
   }) }
 }
 
-export function createStoryNode(chapter: StoryChapter, mapId: string, source?: StoryNode, point = { x: 50, y: 50 }): StoryNode {
+export function createStoryNode(chapter: Pick<StoryChapter, 'nodes'>, mapId: string, source?: StoryNode, point = { x: 50, y: 50 }): StoryNode {
   let number = 1
   while (chapter.nodes.some(node => node.id === `node_${number}`)) number++
   if (source) {
-    const copy = structuredClone(source)
+    // NSH receives story nodes as JSON and may not provide the browser clone API.
+    const copy: StoryNode = typeof structuredClone === 'function' ? structuredClone(source) : JSON.parse(JSON.stringify(source))
     delete copy.areaId
     return { ...copy, id: `node_${number}`, title: `${copy.title}（副本）`, x: Math.min(100, copy.x + 2), y: Math.min(100, copy.y + 2), next: null }
   }
   return { id: `node_${number}`, mapId, ...point, title: '新区域', description: '', next: null }
 }
 
-export function deleteStoryNode(chapter: StoryChapter, nodeId: string): StoryChapter {
+export function deleteStoryNode<Chapter extends Pick<StoryChapter, 'flowOrder' | 'nodes'>>(chapter: Chapter, nodeId: string): Chapter {
   const removed = chapter.nodes.find(node => node.id === nodeId)
   const nodes = chapter.nodes.filter(node => node.id !== nodeId).map(node => node.next === nodeId ? { ...node, next: removed?.next === nodeId || removed?.next === node.id ? null : removed?.next ?? null } : node)
   return setStoryFlow({ ...chapter, nodes }, chapter.flowOrder.filter(id => id !== nodeId))
 }
 
-export function findStoryArea(chapters: StoryChapter[], areaId: string) {
+export function findStoryArea<Chapter extends Pick<StoryChapter, 'flowOrder' | 'nodes'>>(chapters: Chapter[], areaId: string) {
   if (!areaId) return null
   for (const chapter of chapters) {
     const node = [...chapter.flowOrder.map(id => chapter.nodes.find(item => item.id === id)), ...chapter.nodes].find(item => item?.areaId === areaId)
@@ -129,6 +134,12 @@ export function findStoryArea(chapters: StoryChapter[], areaId: string) {
 
 export function storyNodeName(node: StoryNode, realm: 'international' | 'chinese') {
   return node.names?.[realm] || node.title
+}
+
+export function filterStoryNodes<Node extends StoryNode>(nodes: Node[], realm: 'international' | 'chinese', query: string): Node[] {
+  if (!query) return nodes
+  const search = query.toLowerCase()
+  return nodes.filter(node => `${storyNodeName(node, realm)} ${node.title} ${node.id} ${node.areaId ?? ''}`.toLowerCase().includes(search))
 }
 
 export function serializeStoryChapter(chapter: StoryChapter) {

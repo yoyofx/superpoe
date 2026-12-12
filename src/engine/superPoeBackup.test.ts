@@ -37,7 +37,40 @@ describe('SuperPoE backup files', () => {
     expect(parsed.data.urlHash).toBe('share-code')
     expect(parsed.data.rendererStorage['pob2-language']).toBe('zh-rCN')
     expect(parsed.data.rendererStorage).not.toHaveProperty('not-app-data')
+    expect(parsed.data.main).not.toHaveProperty('marketSearches')
     expect(parsed.payloadHash).toMatch(/^sha256:[a-f0-9]{64}$/)
+  })
+
+  it('includes the optional market search payload in the backup hash', async () => {
+    const marketSearches = { format: 'superpoe-nsh-market-searches', schemaVersion: 1,
+      snapshots: { cn: { schemaVersion: 1, realm: 'cn', league: 'Fixture', id: 'fixture', body: { query: {} } } },
+    }
+    const content = await createSuperPoeBackup({
+      main: { equipmentLibrary: null, marketMonitoring: null, marketSearches },
+      appVersion: '0.1.0-nsh', channel: 'dev', platform: 'win32',
+    })
+    expect((await parseSuperPoeBackup(content)).data.main.marketSearches).toEqual(marketSearches)
+    const envelope = JSON.parse(content)
+    envelope.data.main.marketSearches.snapshots.cn.body.query.name = 'tampered'
+    await expect(parseSuperPoeBackup(JSON.stringify(envelope))).rejects.toThrow('payload hash')
+  })
+
+  it('verifies the original hash of a backup written before market searches were exported', async () => {
+    const content = JSON.stringify({
+      format: 'superpoe-backup',
+      schemaVersion: 1,
+      writtenAt: '2026-12-02T09:23:52.172Z',
+      writtenBy: { appVersion: '0.1.0-nsh', channel: 'dev', platform: 'darwin' },
+      payloadHash: 'sha256:c7eab14705064cdc5b9ccd23aeb8dce51d8e50cb95aff3ef9cba37d9fcc87745',
+      data: {
+        rendererStorage: { 'pob2-language': 'en' },
+        urlHash: '',
+        main: { equipmentLibrary: null, marketMonitoring: null },
+      },
+    })
+    const backup = await parseSuperPoeBackup(content)
+    expect(backup.data.rendererStorage['pob2-language']).toBe('en')
+    expect(backup.data.main).not.toHaveProperty('marketSearches')
   })
 
   it('rejects a modified payload', async () => {

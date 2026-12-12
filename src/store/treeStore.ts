@@ -996,6 +996,9 @@ function normalizeCalculationProfiles(
   }
 }
 
+let treeDataRequestId = 0
+let pendingTreeData: { version: string; promise: Promise<void> } | null = null
+
 export const useTreeStore = create<TreeStore>((set, get) => ({
 
 
@@ -1228,202 +1231,68 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
 
 
 
-  loadTreeData: async () => {
-
-
-
-
-
-
-
-    const { loading, treeVersion } = get()
-
-
-
-
-
-
-
-    if (loading) return
-
-
-
-
-
-
-
-    set({ loading: true, error: null })
-
-
-
-
-
-
-
-    try {
-      await loadTranslations(get().language).catch(() => undefined)
-
-
-
-
-
-
-
-      const resp = await fetch(`/data/tree-web-${treeVersion}.json`)
-
-
-
-
-
-
-
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
-
-
-
-
-
-
-
-      const data = parseTreeDataResource(await resp.json(), treeVersion)
-      const classes = data.constants.classes || {}
-      const selectedClassExists = !!classes[get().selectedClassId]
-      const nextClassId = selectedClassExists
-        ? get().selectedClassId
-        : (Object.keys(classes)[0] || '')
-      const classData = classes[nextClassId]
-      const selectedAscExists = classData?.ascendancies?.some((asc) => (
-        asc.id === get().selectedAscendancyId || asc.name === get().selectedAscendancyId
-      ))
-      const firstAsc = classData?.ascendancies?.[0]
-      const nextAscendancyId = selectedAscExists
-        ? get().selectedAscendancyId
-        : (firstAsc?.id || firstAsc?.name || '')
-
-
-
-
-
-
-
-      const rebuilt = recomputeAllocationState(
-        { treeData: data, selectedClassId: nextClassId, selectedAscendancyId: nextAscendancyId },
-        get().allocatedNodes,
-        get().nodeWeaponSets,
-      )
-      const nextAttributeSelections = defaultAttributeSelections(data, rebuilt.allocatedNodes, get().nodeAttributeSelections)
-      set({
-        treeData: data,
-        selectedClassId: nextClassId,
-        selectedAscendancyId: nextAscendancyId,
-        loading: false,
-        allocatedNodes: rebuilt.allocatedNodes,
-        availableNodes: rebuilt.availableNodes,
-        nodeWeaponSets: rebuilt.nodeWeaponSets,
-        nodeAttributeSelections: nextAttributeSelections,
-      })
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      //                   
-
-
-
-
-
-
-
-      const c = data.constants
-
-
-
-
-
-
-
-      const cx = (c.min_x + c.max_x) / 2
-
-
-
-
-
-
-
-      const cy = (c.min_y + c.max_y) / 2
-
-
-
-
-
-
-
-      set({ offsetX: -cx, offsetY: -cy })
-
-
-
-
-
-
-
-    } catch (err: unknown) {
-
-
-
-
-
-
-
-      const msg = err instanceof Error ? err.message : String(err)
-
-
-
-
-
-
-
-      set({ error: msg, loading: false })
-
-
-
-
-
-
-
-    }
-
-
-
-
-
-
-
+  loadTreeData: () => {
+    const { treeVersion } = get()
+    if (pendingTreeData?.version === treeVersion) return pendingTreeData.promise
+    const requestId = ++treeDataRequestId
+    const promise = Promise.resolve().then(async () => {
+      set({ loading: true, error: null })
+
+      try {
+        await loadTranslations(get().language).catch(() => undefined)
+
+        const resp = await fetch(`/data/tree-web-${treeVersion}.json`)
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+
+        const data = parseTreeDataResource(await resp.json(), treeVersion)
+        if (requestId !== treeDataRequestId || get().treeVersion !== treeVersion) return
+        const classes = data.constants.classes || {}
+        const selectedClassExists = !!classes[get().selectedClassId]
+        const nextClassId = selectedClassExists
+          ? get().selectedClassId
+          : (Object.keys(classes)[0] || '')
+        const classData = classes[nextClassId]
+        const selectedAscExists = classData?.ascendancies?.some((asc) => (
+          asc.id === get().selectedAscendancyId || asc.name === get().selectedAscendancyId
+        ))
+        const firstAsc = classData?.ascendancies?.[0]
+        const nextAscendancyId = selectedAscExists
+          ? get().selectedAscendancyId
+          : (firstAsc?.id || firstAsc?.name || '')
+
+        const rebuilt = recomputeAllocationState(
+          { treeData: data, selectedClassId: nextClassId, selectedAscendancyId: nextAscendancyId },
+          get().allocatedNodes,
+          get().nodeWeaponSets,
+        )
+        const nextAttributeSelections = defaultAttributeSelections(data, rebuilt.allocatedNodes, get().nodeAttributeSelections)
+        const { min_x, max_x, min_y, max_y } = data.constants
+        set({
+          treeData: data,
+          selectedClassId: nextClassId,
+          selectedAscendancyId: nextAscendancyId,
+          loading: false,
+          allocatedNodes: rebuilt.allocatedNodes,
+          availableNodes: rebuilt.availableNodes,
+          nodeWeaponSets: rebuilt.nodeWeaponSets,
+          nodeAttributeSelections: nextAttributeSelections,
+          offsetX: -(min_x + max_x) / 2,
+          offsetY: -(min_y + max_y) / 2,
+        })
+      } catch (err: unknown) {
+        if (requestId !== treeDataRequestId || get().treeVersion !== treeVersion) return
+        const msg = err instanceof Error ? err.message : String(err)
+
+        set({ error: msg, loading: false })
+
+      }
+    }).finally(() => {
+      if (requestId === treeDataRequestId) pendingTreeData = null
+    })
+    pendingTreeData = { version: treeVersion, promise }
+    return promise
   },
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   setTreeVersion: async (version: string) => {
 
@@ -1934,7 +1803,7 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
   importAllocatedNodes: async (ids: string[], importedWeaponSets: NodeWeaponSets = {}, options = {}) => {
     const targetTreeVersion = options.treeVersion?.trim()
     if (!targetTreeVersion) throw new Error('The imported build does not specify a passive tree version')
-    if (targetTreeVersion !== get().treeVersion) {
+    if (targetTreeVersion !== get().treeVersion || get().treeData?.version.version !== targetTreeVersion) {
       set({ treeVersion: targetTreeVersion })
       await get().loadTreeData()
     }

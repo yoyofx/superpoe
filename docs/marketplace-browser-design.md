@@ -336,6 +336,9 @@ interface MarketPageAdapter {
 - 进入“集市增强”工作区时，右侧默认打开 React `MarketFilterPanel`，让用户先选择物品、条件与属性；装备列表是次级界面。
 - 右侧快捷栏“筛选”不向 webview 注入侧栏，也不修改官方 `WebContentsView` 的 bounds；由 React `MarketFilterPanel` 在快捷栏原位置独立渲染，官方集市宽度和滚动位置保持不变。
 - React 面板通过 `market:get-filter-view` 读取官方查询快照，通过 `market:apply-filter-mutation` 执行选择、取消、文本/开关/下拉、范围、属性启停与删除、属性组新增/切换/启停/删除/范围等修改。桥接只修改官方 Vue 模型与官方控件，不复制、重建或序列化整份查询。
+- Electron 与 NSH 共享 `electron/marketFilterAdapter.ts`。官网可能把 `window.app` 暴露为挂载元素，此时从包含交易控件的 `[data-v-app]` 节点读取 Vue 渲染树。选择器优先读取 `modelValue`（包括表示清空的 `null`），旧版读取 `value`。新增属性组后需重新收集组件，按实际组数确认。
+- Windows NSH 构建时复用 Electron `MarketStatPickerCatalog` 及 PoB 分级数据，运行时只筛选官网当前可选的 ID。属性分区按筛选结果计数，同一条词缀可同时出现在前缀和后缀；传奇物品区分自身属性与基底固定属性。中文检索保留官网原文和英文别名。作用域未知时显示全部；范围外条件仅在用户主动移除时清理。只为分级明确的显式词缀提供 T 级范围，点击后按 `searchMin`、`searchMax` 回填并同步官网表单。
+- Windows NSH 在进入集市或切换区服时先静默读取表单。存在可用控件且没有查价、装备来源或其他面板占用时才默认展开。手动关闭后，刷新网页或定时同步不会重新打开面板。Esc 优先从 T 级返回数值编辑、从候选返回筛选；在筛选列表按 Esc 收起面板。分区快捷按钮从第一页定位，切换分区或执行检索会展开候选。
 - 面板内部保留 `物品搜索 / 条件筛选 / 属性筛选` 三个页签。物品页提供完整物品搜索、类别/稀有度/交易状态、等级/品质/价格作用域与分页；条件页按官方 `.filter-group` 分组并提供分组内原生控件；属性页支持多属性组、与/非/如果/数量/加权操作符、组范围、单项权重、词缀前后缀分类、T 级与作用域外词缀清理。
 - 属性选择器的词缀分类标签必须自动换行并完整显示；前缀、后缀、其他词缀使用可折叠分区，并提供带数量的分区快速导航。输入搜索词或切换分类后，导航仍应定位到对应分区并在需要时自动展开。
 - 官方 DOM 中不在固定字段目录里的条件多选项（例如上架时间、出售类型、按账号折叠挂单、Ultimatum Trial Hint）统一通过 picker bridge 暴露，不能用未知字段名静默过滤掉。物品候选必须保留 `item` 元数据（类型、名称、类别与暗金属性），否则按类别/稀有度切换后作用域匹配会变成空列表。
@@ -369,6 +372,8 @@ interface MarketDomListingRef {
 3. runtime validator 将响应转换为共享 `TradeListingView`，并保留 description、`extended.hashes`、option 和结构化 mod 数据。
 4. Market Item Adapter 将 listing 转换为英文 PoB Item Raw，并执行 `new("Item", raw) -> Item:BuildRaw()` 往返校验。
 5. 转换成功后写入统一装备仓库；失败时只保存明确标记的 unresolved source，不创建伪完整装备。
+
+Windows NSH 普通收藏区分结果页路由码与 Fetch 所需的 Search ID。网页卡片和原生列表先按当前页面、区服与路由校验引用。只有近期捕获的同服、同赛季搜索精确命中 ID 或解压后的查询条件时，才将对应 Search ID 用于 Fetch；收藏的来源链接仍使用结果页路由。普通查价及「找到更好」使用各自已核验的查询 ID。
 
 不能直接信任 DOM 中的价格、卖家和词缀。页面变化时，最坏结果应是无法解析，而不是收藏错误装备。
 

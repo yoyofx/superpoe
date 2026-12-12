@@ -45,3 +45,4 @@ scripts/texconv.zip
 # Runtime sprite assets generated/copied by the resource pipeline.
 # These are committed so a fresh checkout can render the passive tree without
 # requiring local game sources or a pipeline run first.
+/docs/design/evidence

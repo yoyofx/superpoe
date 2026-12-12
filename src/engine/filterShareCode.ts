@@ -1,11 +1,11 @@
-import { deflate, inflate } from 'pako'
+import { deflate, Inflate } from 'pako'
 import { validateFilterPlan } from './filterPlanConfig.js'
 import type { FilterPlan } from '../types/filterPlan.js'
 
 const PREFIX = 'POE2F'
 const MAX_JSON_LENGTH = 4 * 1024 * 1024
 
-function toBase64(bytes: Uint8Array): string {
+export function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
   for (let index = 0; index < bytes.length; index += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000))
@@ -25,7 +25,7 @@ export function encodeFilterShareCode(name: string, plan: FilterPlan): string {
   const normalized = validateFilterPlan(plan)
   const payload = JSON.stringify({ version: 1, name: name.trim().slice(0, 80), plan: normalized })
   if (payload.length > MAX_JSON_LENGTH) throw new Error('方案内容过大，无法生成分享码。')
-  return PREFIX + toBase64(deflate(payload, { level: 9 }))
+  return PREFIX + bytesToBase64(deflate(payload, { level: 9 }))
 }
 
 export interface DecodedFilterShareCode { name: string; plan: FilterPlan }
@@ -36,10 +36,27 @@ export function decodeFilterShareCode(code: string): DecodedFilterShareCode {
   if (!text.startsWith(PREFIX)) throw new Error('不是有效的分享码（应以 POE2F 开头）。')
   const encoded = text.slice(PREFIX.length)
   if (!encoded || encoded.length > 8 * 1024 * 1024) throw new Error('分享码长度无效。')
+  const inflater = new Inflate()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  inflater.onData = (chunk) => {
+    size += chunk.length
+    // A valid UTF-8 string uses at most three bytes per UTF-16 code unit.
+    if (size > MAX_JSON_LENGTH * 3) throw new Error('分享码内容过大。')
+    chunks.push(chunk)
+  }
   let json: string
   try {
-    json = new TextDecoder('utf-8', { fatal: true }).decode(inflate(fromBase64(encoded)))
+    if (!inflater.push(fromBase64(encoded), true) || !inflater.ended || inflater.err) throw new Error('Invalid deflate data')
+    const bytes = new Uint8Array(size)
+    let offset = 0
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset)
+      offset += chunk.length
+    }
+    json = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
+    if (size > MAX_JSON_LENGTH * 3) throw new Error('分享码内容过大。')
     throw new Error('分享码无法解压，可能已损坏。')
   }
   if (json.length > MAX_JSON_LENGTH) throw new Error('分享码内容过大。')

@@ -3,7 +3,7 @@ import { BarChart3, BookOpen, ChevronLeft, ChevronRight, Copy, Edit3, FileArchiv
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { AgentLauncher } from '@/agent/AgentWorkspace'
 import { loadBundledStoryGuide, storyAreas } from '@/data/storyGuide/loadContent'
-import { createStoryNode, deleteStoryNode, findStoryArea, setStoryFlow, storyNodeName, validateStoryChapter } from '@/engine/storyGuide'
+import { createStoryNode, deleteStoryNode, filterStoryNodes, findStoryArea, isValidStoryChapterId, setStoryFlow, storyNodeName, validateStoryChapter } from '@/engine/storyGuide'
 import { makeStoryGuideLibrary, parseStoryGuideLibrary, serializeStoryGuideLibrary, STORY_GUIDE_IMAGE_MAX_BYTES } from '@/engine/storyGuidePackage'
 import { isInlineStoryImage, STORY_IMAGE_ACCEPT } from '@/engine/storyGuideAssets'
 import type { StoryAreaEvent, StoryChapter, StoryGuideLibraryPayload, StoryNode, StoryStep } from '@/types/storyGuide'
@@ -332,7 +332,7 @@ function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Pr
     finally { setExporting(false) }
   }
   const orderedNodes = [...chapter.flowOrder.map(id => chapter.nodes.find(item => item.id === id)).filter((item): item is StoryNode => Boolean(item)), ...chapter.nodes.filter(item => !chapter.flowOrder.includes(item.id))]
-  const visibleNodes = orderedNodes.filter(item => `${storyNodeName(item, realm)} ${item.title} ${item.id} ${item.areaId ?? ''}`.toLowerCase().includes(query.toLowerCase()))
+  const visibleNodes = filterStoryNodes(orderedNodes, realm, query)
   const flowIndex = node ? chapter.flowOrder.indexOf(node.id) : -1
   const liveNodeId = currentMatch?.chapter.id === chapter.id ? currentMatch.node.id : undefined
 
@@ -503,7 +503,7 @@ function ChapterEditor({ chapter, chapterIds, selectedMapId, onSelectMap, onChan
   }
   const updateChapterId = (value: string) => {
     const id = value.trim()
-    if (!/^[a-zA-Z0-9_-]+$/.test(id)) { setMessage('章节 ID 只能包含字母、数字、下划线和短横线。'); return }
+    if (!isValidStoryChapterId(id)) { setMessage('章节 ID 只能包含字母、数字、下划线和短横线。'); return }
     if (chapterIds.some(item => item !== chapter.id && item === id)) { setMessage('这个章节 ID 已经被其他章节使用。'); return }
     setMessage('')
     onChange({ ...chapter, id })

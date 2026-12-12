@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuperPoE2 · 交易会话 PoC</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.6 system-ui, 'Microsoft YaHei', sans-serif; }
+  body { background: #17191d; color: #e9edf2; margin: 1.5rem; }
+  h1 { font-size: 1.55rem; margin: 0; }
+  h2 { font-size: 1.15rem; margin: 0 0 .4rem; }
+  section { border: 1px solid #555b65; margin: 1rem 0; padding: .75rem; border-radius: .5rem; }
+  button { font: inherit; padding: .2rem .55rem; margin: .12rem; }
+  output { display: block; min-height: 1.6em; margin-top: .4rem; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>SuperPoE2 · 双区服交易会话</h1>
+  <p>只使用本 PoC 的 WebView2 数据，不导入 Electron 登录态。请在对应的官方窗口手动登录，再检查会话。</p>
+  <div id="realms"></div>
+  <p>Trade2 探针在当前区服执行一次 Search，再 Fetch 第一条有效挂单。赛季 ID 留空时，从官网赛季列表选取；仅显示状态和计数。</p>
+  <p>验证持久性：两区登录后关闭本控制台并重开程序，分别打开集市、检查会话。再清除一区，确认另一区不变。HTTP 状态不代表账号身份；请以官网登录状态复核。</p>
+</main>
+<template id="realm">
+  <section>
+    <h2></h2>
+    <button data-action="open">打开集市</button>
+    <button data-action="login">打开登录</button>
+    <button data-action="check">检查会话</button>
+    <button data-action="trade">验证 Search → Fetch</button>
+    <button data-action="clear">清除本区数据</button>
+    <label>赛季 ID <input name="league" maxlength="128" placeholder="留空自动选择"></label>
+    <output aria-live="polite">未检查</output>
+  </section>
+</template>
+<script src="app.js" defer></script>
+</html>

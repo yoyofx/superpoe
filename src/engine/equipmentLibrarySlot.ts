@@ -1,5 +1,7 @@
 import type { EquipmentLibraryEntry } from '@/types/market'
 
+type SlotEntry = Pick<EquipmentLibraryEntry, 'item' | 'view'>
+
 export type EquipmentLibrarySlotKind = 'weapon' | 'helmet' | 'gloves' | 'body' | 'boots' | 'ring' | 'amulet' | 'belt' | 'charm' | 'flask' | 'jewel'
 
 function categoryKind(category: string | undefined): EquipmentLibrarySlotKind | null {
@@ -35,12 +37,12 @@ function textKind(text: string): EquipmentLibrarySlotKind | null {
   return null
 }
 
-function entryIdentity(entry: EquipmentLibraryEntry): string {
+function entryIdentity(entry: SlotEntry): string {
   const rawIdentity = entry.item.raw.split(/\r?\n/).slice(0, 4).join(' ')
   return [entry.view.baseType, entry.view.name, rawIdentity].filter(Boolean).join(' ')
 }
 
-export function equipmentLibraryEntryKind(entry: EquipmentLibraryEntry): EquipmentLibrarySlotKind | null {
+export function equipmentLibraryEntryKind(entry: SlotEntry): EquipmentLibrarySlotKind | null {
   return categoryKind(entry.view.tradeCategory || entry.item.tradeCategory) || textKind(entryIdentity(entry))
 }
 
@@ -64,7 +66,7 @@ function slotKind(slot: string): EquipmentLibrarySlotKind | null {
   return null
 }
 
-export function fitsEquipmentLibrarySlot(entry: EquipmentLibraryEntry, slot: string | undefined): boolean {
+export function fitsEquipmentLibrarySlot(entry: SlotEntry, slot: string | undefined): boolean {
   const kind = equipmentLibraryEntryKind(entry)
   if (!slot) return kind !== 'jewel'
   const expected = slotKind(slot)

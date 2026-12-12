@@ -1,0 +1,432 @@
+{
+  "realms": {
+    "global": {
+      "flask": {
+        "base": "Gargantuan Life Flask",
+        "id": "explicit.stat_1256719186",
+        "observed": 42,
+        "advancedClipboard": {
+          "input": "Item Class: Life Flasks\nRarity: Unique\nBlood of the Warrior\nGargantuan Life Flask\n--------\nItem Level: 75\n--------\n{ Unique Modifier }\n42(25-50)% increased Duration"
+        },
+        "qualifiedReference": {
+          "input": "Item Class: Life Flasks\nRarity: Unique\nBlood of the Warrior\nGargantuan Life Flask\n--------\nItem Level: 75\n--------\n{ Unique Modifier }\n42(25-50)% increased Duration (Flask)",
+          "default": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "Blood of the Warrior",
+              "type": "Gargantuan Life Flask",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_1256719186",
+                      "value": {
+                        "min": 42
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    },
+                    "category": {
+                      "option": "flask"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          },
+          "edited": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "Blood of the Warrior",
+              "type": "Gargantuan Life Flask",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_1256719186",
+                      "value": {
+                        "min": 39.5,
+                        "max": 45.25
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    },
+                    "category": {
+                      "option": "flask"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          }
+        },
+        "controls": {
+          "enhancementHeading": {
+            "input": "Item Class: Life Flasks\nRarity: Unique\nBlood of the Warrior\nGargantuan Life Flask\n--------\nItem Level: 75\n--------\n{ Enhancement }\n42(25-50)% increased Duration (Flask)"
+          }
+        }
+      },
+      "charm": {
+        "base": "Amethyst Charm",
+        "id": "explicit.stat_2541588185",
+        "observed": 22,
+        "advancedClipboard": {
+          "input": "Item Class: Charms\nRarity: Unique\nForsaken Bangle\nAmethyst Charm\n--------\nItem Level: 75\n--------\n{ Unique Modifier }\n22(15-25)% increased Duration"
+        },
+        "qualifiedReference": {
+          "input": "Item Class: Charms\nRarity: Unique\nForsaken Bangle\nAmethyst Charm\n--------\nItem Level: 75\n--------\n{ Unique Modifier }\n22(15-25)% increased Duration (Charm)",
+          "default": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "Forsaken Bangle",
+              "type": "Amethyst Charm",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_2541588185",
+                      "value": {
+                        "min": 22
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          },
+          "edited": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "Forsaken Bangle",
+              "type": "Amethyst Charm",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_2541588185",
+                      "value": {
+                        "min": 19.5,
+                        "max": 24.75
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          }
+        },
+        "controls": {
+          "enhancementHeading": {
+            "input": "Item Class: Charms\nRarity: Unique\nForsaken Bangle\nAmethyst Charm\n--------\nItem Level: 75\n--------\n{ Enhancement }\n22(15-25)% increased Duration (Charm)"
+          }
+        }
+      }
+    },
+    "cn": {
+      "flask": {
+        "base": "恢弘生命药剂",
+        "id": "explicit.stat_1256719186",
+        "observed": 36,
+        "advancedClipboard": {
+          "input": "物品类别：生命药剂\n稀有度：传奇\n战士之血\n恢弘生命药剂\n--------\n物品等级：75\n--------\n{ 传奇属性 }\n持续时间提高 36 (25-50)%"
+        },
+        "qualifiedReference": {
+          "input": "物品类别：生命药剂\n稀有度：传奇\n战士之血\n恢弘生命药剂\n--------\n物品等级：75\n--------\n{ 传奇属性 }\n持续时间提高 36 (25-50)% (药剂)",
+          "default": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "战士之血",
+              "type": "恢弘生命药剂",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_1256719186",
+                      "value": {
+                        "min": 36
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    },
+                    "category": {
+                      "option": "flask"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          },
+          "edited": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "战士之血",
+              "type": "恢弘生命药剂",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_1256719186",
+                      "value": {
+                        "min": 33.75,
+                        "max": 40.5
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    },
+                    "category": {
+                      "option": "flask"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          }
+        },
+        "controls": {
+          "enhancementHeading": {
+            "input": "物品类别：生命药剂\n稀有度：传奇\n战士之血\n恢弘生命药剂\n--------\n物品等级：75\n--------\n{ 强化 }\n持续时间提高 36 (25-50)% (药剂)"
+          }
+        }
+      },
+      "charm": {
+        "base": "紫晶咒符",
+        "id": "explicit.stat_2541588185",
+        "observed": 18,
+        "advancedClipboard": {
+          "input": "物品类别：咒符\n稀有度：传奇\n遗弃手镯\n紫晶咒符\n--------\n物品等级：75\n--------\n{ 传奇属性 }\n持续时间提高 18 (15-25)%"
+        },
+        "qualifiedReference": {
+          "input": "物品类别：咒符\n稀有度：传奇\n遗弃手镯\n紫晶咒符\n--------\n物品等级：75\n--------\n{ 传奇属性 }\n持续时间提高 18 (15-25)% (咒符)",
+          "default": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "遗弃手镯",
+              "type": "紫晶咒符",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_2541588185",
+                      "value": {
+                        "min": 18
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          },
+          "edited": {
+            "query": {
+              "status": {
+                "option": "securable"
+              },
+              "name": "遗弃手镯",
+              "type": "紫晶咒符",
+              "stats": [
+                {
+                  "type": "and",
+                  "filters": [
+                    {
+                      "id": "explicit.stat_2541588185",
+                      "value": {
+                        "min": 16.25,
+                        "max": 21.5
+                      }
+                    }
+                  ]
+                }
+              ],
+              "filters": {
+                "type_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "rarity": {
+                      "option": "unique"
+                    }
+                  }
+                },
+                "trade_filters": {
+                  "disabled": false,
+                  "filters": {
+                    "sale_type": {
+                      "option": "priced"
+                    }
+                  }
+                }
+              }
+            },
+            "sort": {
+              "price": "asc"
+            }
+          }
+        },
+        "controls": {
+          "enhancementHeading": {
+            "input": "物品类别：咒符\n稀有度：传奇\n遗弃手镯\n紫晶咒符\n--------\n物品等级：75\n--------\n{ 强化 }\n持续时间提高 18 (15-25)% (咒符)"
+          }
+        }
+      }
+    }
+  }
+}

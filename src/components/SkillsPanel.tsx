@@ -23,7 +23,7 @@ import {
   resolveSkillCatalogName,
   type SkillCatalog,
 } from '@/engine/skillCatalog'
-import { parseSkillsCode, parseSkillsObject } from '@/engine/skills'
+import { normalizeGemValue, parseSkillsCode, parseSkillsObject } from '@/engine/skills'
 import { translateCalculationStat, translateCalculationTerm, translateCalculationText } from '@/i18n/calculationTranslations'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -79,9 +79,9 @@ function SkillGemEditor({
     setQuality(String(gem.quality))
   }, [gem.level, gem.quality])
 
-  const commitNumber = (value: string, key: 'level' | 'quality', minimum: number, maximum: number, fallback: number) => {
+  const commitNumber = (value: string, key: 'level' | 'quality', fallback: number) => {
     const parsed = Number(value)
-    const next = Number.isFinite(parsed) ? Math.min(maximum, Math.max(minimum, Math.round(parsed))) : fallback
+    const next = Number.isFinite(parsed) ? normalizeGemValue(key, parsed) : fallback
     const nextValue = String(next)
     if (key === 'level') setLevel(nextValue)
     else setQuality(nextValue)
@@ -98,7 +98,7 @@ function SkillGemEditor({
         value={level}
         aria-label={l('Gem level', '宝石等级', '寶石等級', '젬 레벨')}
         onChange={(event) => setLevel(event.target.value)}
-        onBlur={() => commitNumber(level, 'level', 1, 40, gem.level)}
+        onBlur={() => commitNumber(level, 'level', gem.level)}
         onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
       />
     </label>
@@ -110,7 +110,7 @@ function SkillGemEditor({
         value={quality}
         aria-label={l('Gem quality', '宝石品质', '寶石品質', '젬 퀄리티')}
         onChange={(event) => setQuality(event.target.value)}
-        onBlur={() => commitNumber(quality, 'quality', 0, 100, gem.quality)}
+        onBlur={() => commitNumber(quality, 'quality', gem.quality)}
         onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
       />
       <span>%</span>

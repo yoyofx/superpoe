@@ -1,0 +1,256 @@
+import { cleanup, computed, effect, keymap, List, signal, View, type ListRef } from 'nsh'
+import { currentWindow } from 'nsh/desktop'
+import type { MarketStatTier } from '@/engine/marketStatTiers'
+import { filterScope } from './marketFilterScope'
+import type { MarketFilterTab } from '@/types/marketFilter'
+import type { FilterOption, FilterRow, FilterSnapshot, StatSection } from '../market-filter-page'
+import { Action, Caption, Field, row } from './controls'
+import type { Translate } from './editors'
+
+export interface FilterReply { action: string; snapshot: FilterSnapshot }
+type Mode = 'list' | 'edit' | 'options' | 'add' | 'operator' | 'tiers'
+type Section = 'all' | StatSection
+
+export function MarketFilterPanel(props: {
+  t: Translate; chinese: boolean; locked: boolean; reply: FilterReply | null; send: (command: Record<string, unknown>) => void;
+  close: () => void
+}) {
+  const { t } = props
+  const tab = signal<MarketFilterTab>('items')
+  const mode = signal<Mode>('list')
+  const view = signal<FilterSnapshot | null>(null)
+  const choices = signal<FilterSnapshot | null>(null)
+  const active = signal<FilterRow | null>(null)
+  const term = signal('')
+  const offset = signal(0)
+  const section = signal<Section>('all')
+  const collapsed = signal(false)
+  let optionList: ListRef | undefined
+  const allStats = signal(false)
+  const scope = computed(() => filterScope(view()?.context))
+  const outside = computed(() => [...new Set((view()?.rows ?? []).flatMap(item =>
+    item.statId && scope().outside(item.statId) ? [item.statId] : []))])
+  const tiers = computed(() => scope().tiers(active()?.statId))
+  const uniqueScope = () => scope().kind === 'unique' && !allStats()
+  const sectionNames: Record<StatSection, string> = {
+    prefix: t('Prefixes', '前缀', '前綴', '접두어'), suffix: t('Suffixes', '后缀', '後綴', '접미어'),
+    other: t('Other', '其他', '其他', '기타'), unique: t('Item properties', '自身属性', '自身屬性', '고유 속성'),
+    implicit: t('Base implicits', '基底固定属性', '基底固定屬性', '기본 고정 속성'),
+  }
+  const scopeLabel = () => {
+    const current = scope()
+    if (current.kind === 'all') return t('All item stats', '全部物品词缀', '全部物品詞綴', '모든 아이템 속성')
+    const suffix = !current.ids ? t('Unknown scope · showing all', '未知范围 · 显示全部', '未知範圍 · 顯示全部', '범위 미확인 · 전체 표시')
+      : !current.complete ? t('Partial catalog', '目录不完整', '目錄不完整', '부분 목록') : ''
+    return [current.label, suffix].filter(Boolean).join(' · ')
+  }
+  const scopeToggle = () => allStats() ? t('Use item scope', '按物品筛选', '按物品篩選', '아이템 범위 적용')
+    : t('Show all stats', '查看全部词缀', '查看全部詞綴', '모든 속성 보기')
+  const min = signal('')
+  const max = signal('')
+  const value = signal('')
+  const list = () => { active.set(null); choices.set(null); mode.set('list') }
+  const changeTab = (next: MarketFilterTab) => { tab.set(next); list() }
+  function back() {
+    if (props.locked) return
+    if (mode() === 'list') return props.close()
+    if (mode() === 'tiers' || mode() === 'operator' || (mode() === 'options' && active()?.rangeToken)) {
+      mode.set('edit')
+    } else list()
+  }
+  // Native inputs do not bubble KeyDown. Scope this binding to the mounted
+  // panel and its focused window, including the option search field.
+  const window = currentWindow()
+  effect(() => {
+    if (!props.locked && window.state()?.focused) keymap.bind('escape', back, { when: 'always' })
+  })
+  const send = (action: string, extra = {}) => props.send({ action, ...extra })
+  const mutate = (action: string, extra = {}) => send(action, { token: active()?.token, ...extra })
+  effect(() => {
+    const reply = props.reply
+    if (!reply) return
+    if (reply.action === 'options') {
+      choices.set(reply.snapshot)
+      collapsed.set(false)
+      mode.set('options')
+      if (reply.snapshot.options.length) optionList?.scrollToIndex({ index: 0, animated: false })
+    } else {
+      if (reply.snapshot.context && JSON.stringify(reply.snapshot.context) !== JSON.stringify(view()?.context)) allStats.set(false)
+      view.set(reply.snapshot)
+      if (reply.action !== 'poll') list()
+    }
+  })
+  // Do not replace the target of an in-progress edit when the official page refreshes.
+  const timer = setInterval(() => {
+    if (!props.locked && mode() === 'list') send('poll')
+  }, 2600)
+  cleanup(() => clearInterval(timer))
+
+  function openOptions(start: number, part: Section = section()) {
+    const field = active()?.field
+    const picker = field === 'items' || field === 'stats' ? field : 'other'
+    offset.set(start)
+    section.set(part)
+    mutate('options', { term: term().trim(), offset: start, picker, section: part,
+      ids: picker === 'stats' && !allStats() ? scope().ids ?? null : null,
+      chinese: props.chinese })
+  }
+  function toggleScope() {
+    allStats.set(!allStats())
+    if (mode() === 'options') openOptions(0, 'all')
+  }
+  function edit(item: FilterRow) {
+    active.set(item)
+    min.set(item.min ?? '')
+    max.set(item.max ?? '')
+    value.set(item.weight ?? item.value ?? '')
+    term.set('')
+    section.set('all')
+    if (item.kind === 'toggle') return mutate('set-toggle', { checked: !item.checked })
+    if (item.kind === 'section') return mutate('group-toggle')
+    if (item.kind === 'select' || (item.kind === 'choice' && !item.rangeToken)) return openOptions(0)
+    mode.set('edit')
+  }
+  function choose(option: FilterOption) {
+    if (mode() === 'add') return send('stat-group-add', { key: option.key })
+    if (mode() === 'operator') return mutate('stat-group-operator', { key: option.key })
+    if (active()?.kind === 'select') return mutate('set-select', { value: option.key })
+    mutate(option.selected ? 'deselect' : 'select', { key: option.key })
+  }
+  const validNumber = (s: string) => !s.trim() || (/^-?\d+(\.\d+)?$/.test(s.trim()) && Number.isFinite(Number(s)))
+  const validRange = () => validNumber(min()) && validNumber(max()) && (!min().trim() || !max().trim() || Number(min()) <= Number(max()))
+  const applyRange = () => send(active()?.kind === 'group' ? 'stat-group-range' : 'set-range', {
+    token: active()?.rangeToken, textRange: { min: min().trim(), max: max().trim() },
+  })
+  const label = (item: FilterRow) => {
+    let suffix = item.value || ''
+    if (item.min || item.max) suffix += ` ${item.min || '…'}–${item.max || '…'}`
+    if (item.weight) suffix += ' × ' + item.weight
+    if (item.checked) suffix += ' ✓'
+    if (item.disabled) suffix += t(' (off)', '（停用）', '（停用）', ' (꺼짐)')
+    if (scope().outside(item.statId)) suffix += t(' (outside scope)', '（范围外）', '（範圍外）', ' (범위 밖)')
+    return item.label + (suffix ? ': ' + suffix.trim() : '')
+  }
+  const tabs = [
+    ['items', t('Item search', '物品搜索', '物品搜尋', '아이템 검색')],
+    ['conditions', t('Conditions', '条件筛选', '條件篩選', '조건 필터')],
+    ['stats', t('Stat groups', '属性筛选组', '屬性篩選組', '속성 필터 그룹')],
+  ] as const
+  const group = () => active()?.kind === 'group'
+  const canToggle = () => group() || active()?.kind === 'stat'
+  const hasValue = () => active()?.kind === 'text' || active()?.weight != null
+  const options = () => (mode() === 'options' ? choices() : view())?.options ?? []
+  const locked = () => props.locked
+  return <View style={{ gap: 6 }}>
+    <If when={mode() === 'list'} else={<View style={row}>
+      <Action label={t('Back to filters', '返回筛选', '返回篩選', '필터로 돌아가기')} disabled={locked()} onPress={back} />
+      <Caption value={active()?.label ?? t('Add stat group', '新增属性组', '新增屬性組', '속성 그룹 추가')} />
+      <If when={mode() === 'options' && active()?.field === 'stats'}>
+        <Caption value={scopeLabel()} />
+        <If when={!!scope().ids}><Action label={scopeToggle()} disabled={locked()} onPress={toggleScope} /></If>
+      </If>
+    </View>}>
+      <View style={row}>
+        {tabs.map(([key, text]) => <Action label={text} selected={tab() === key} disabled={locked()} onPress={() => changeTab(key)} />)}
+        <Action label={t('Refresh filters', '刷新筛选', '重新整理篩選', '필터 새로고침')} disabled={locked()} onPress={() => send('view')} />
+        <Action label={t('Clear filters', '清空筛选', '清除篩選', '필터 초기화')} disabled={locked() || !view()} onPress={() => send('clear')} />
+        <Action label={t('Search marketplace', '搜索集市', '搜尋市集', '거래소 검색')} disabled={locked() || !view()} onPress={() => send('search')} />
+        <If when={tab() === 'stats'}>
+          <Action label={t('Add stat group', '新增属性组', '新增屬性組', '속성 그룹 추가')} disabled={locked() || !view()?.options.length} onPress={() => mode.set('add')} />
+        </If>
+      </View>
+      <If when={tab() === 'stats'}>
+        <View style={row}>
+          <Caption value={scopeLabel()} />
+          <If when={!!scope().ids}><Action label={scopeToggle()} disabled={locked()} onPress={toggleScope} /></If>
+          <If when={outside().length > 0}>
+            <Action label={t('Remove outside stats', '移除范围外词缀', '移除範圍外詞綴', '범위 밖 속성 제거') + ` (${outside().length})`}
+              disabled={locked()} onPress={() => send('prune', { statIds: outside() })} />
+          </If>
+        </View>
+      </If>
+      <List each={view()?.rows.filter(item => item.tab === tab()) ?? []} keyExtractor={(item: FilterRow) => item.token}
+        estimatedItemSize={39} style={{ height: tab() === 'stats' ? 164 : 206 }}>
+        {(item: () => FilterRow) => <View style={row}>
+          <Action label={label(item())} selected={item().kind === 'group' || item().kind === 'section'}
+            disabled={locked() || (!!item().disabled && !['stat', 'group', 'section'].includes(item().kind))}
+            onPress={() => edit(item())} />
+        </View>}
+      </List>
+    </If>
+    <If when={mode() === 'edit'}>
+      <View style={row}>
+        <If when={active()?.kind === 'choice'}>
+          <Action label={t('Change choice', '更改选项', '變更選項', '선택 변경')} disabled={locked()} onPress={() => openOptions(0)} />
+        </If>
+        <If when={group()}>
+          <Action label={t('Change operator', '切换组运算', '切換群組運算', '그룹 연산자 변경')} disabled={locked()} onPress={() => mode.set('operator')} />
+        </If>
+        <If when={canToggle()}>
+          <Action label={active()?.disabled ? t('Enable filter', '启用筛选', '啟用篩選', '필터 활성화') : t('Disable filter', '停用筛选', '停用篩選', '필터 비활성화')}
+            disabled={locked()} onPress={() => mutate(group() ? 'stat-group-toggle' : 'stat-toggle')} />
+          <Action label={t('Remove filter', '删除筛选', '刪除篩選', '필터 삭제')} disabled={locked() || (group() && !active()?.removable)}
+            onPress={() => mutate(group() ? 'stat-group-remove' : 'stat-remove')} />
+        </If>
+      </View>
+      <If when={!!active()?.rangeToken}>
+        <View style={row}>
+          <Field label={t('Filter minimum', '筛选下限', '篩選下限', '필터 최솟값')} value={min()} onChange={min.set} disabled={locked()} />
+          <Field label={t('Filter maximum', '筛选上限', '篩選上限', '필터 최댓값')} value={max()} onChange={max.set} disabled={locked()} />
+          <Action label={t('Apply range', '应用范围', '套用範圍', '범위 적용')} disabled={locked() || !validRange()} onPress={applyRange} />
+          <If when={tiers().length > 0}>
+            <Action label={t('Choose tier range', '选择 T 级范围', '選擇 T 級範圍', 'Tier 범위 선택')}
+              disabled={locked() || !!active()?.disabled} onPress={() => mode.set('tiers')} />
+          </If>
+          <If when={!validRange()}><Caption value={t('Check the numbers and their order.', '请检查数值和上下限顺序。', '請檢查數值和上下限順序。', '숫자와 범위를 확인하세요.')} /></If>
+        </View>
+      </If>
+      <If when={hasValue()}>
+        <View style={row}>
+          <Field label={active()?.weight != null ? t('Stat weight', '词缀权重', '詞綴權重', '속성 가중치') : t('Filter text', '筛选文本', '篩選文字', '필터 텍스트')}
+            value={value()} onChange={value.set} disabled={locked()} />
+          <Action label={t('Apply value', '应用数值', '套用數值', '값 적용')} disabled={locked() || (active()?.weight != null && !validNumber(value()))}
+            onPress={() => mutate(active()?.weight != null ? 'set-weight' : 'set-text', { value: value().trim() })} />
+        </View>
+      </If>
+    </If>
+    <If when={mode() === 'tiers'}>
+      <List each={tiers()} keyExtractor={(tier: MarketStatTier) => tier.id} estimatedItemSize={39} style={{ height: 206 }}>
+        {(tier: () => MarketStatTier) => <View style={row}>
+          <Action label={`T${tier().tier} · ${tier().searchMin}–${tier().searchMax} · ${tier().text.replace(/\s*\n\s*/g, ' / ')}`}
+            disabled={locked()} onPress={() => send('set-range', { token: active()?.rangeToken,
+              textRange: { min: String(tier().searchMin), max: String(tier().searchMax) } })} />
+        </View>}
+      </List>
+    </If>
+    <If when={mode() === 'options'}>
+      <View style={row}>
+        <Field label={t('Find option', '查找选项', '尋找選項', '옵션 찾기')} value={term()} onChange={term.set} disabled={locked()} onSubmit={() => openOptions(0)} />
+        <Action label={t('Find options', '查找候选项', '尋找候選項', '옵션 검색')} disabled={locked()} onPress={() => openOptions(0)} />
+        <Action label={t('Previous options', '上一页选项', '上一頁選項', '이전 옵션')} disabled={locked() || offset() === 0} onPress={() => openOptions(offset() - 30)} />
+        <Caption value={`${offset() + (choices()?.options.length ? 1 : 0)}–${offset() + (choices()?.options.length ?? 0)} / ${choices()?.total ?? 0}`} />
+        <Action label={t('Next options', '下一页选项', '下一頁選項', '다음 옵션')} disabled={locked() || offset() + 30 >= (choices()?.total ?? 0)} onPress={() => openOptions(offset() + 30)} />
+      </View>
+      <If when={!!choices()?.counts}>
+        <View style={row}>
+          <Action label={t('All', '全部', '全部', '전체')} selected={section() === 'all'} disabled={locked()} onPress={() => openOptions(0, 'all')} />
+          {(Object.keys(sectionNames) as StatSection[]).map(part => <If when={uniqueScope() === (part === 'unique' || part === 'implicit')}>
+            <Action selected={section() === part} disabled={locked()}
+              label={`${sectionNames[part]} (${choices()?.counts?.[part] ?? 0})`} onPress={() => openOptions(0, part)} />
+          </If>)}
+          <Action label={collapsed() ? t('Expand section', '展开分区', '展開分區', '섹션 펼치기') : t('Collapse section', '折叠分区', '摺疊分區', '섹션 접기')}
+            disabled={locked()} onPress={() => collapsed.set(!collapsed())} />
+        </View>
+      </If>
+    </If>
+    <If when={(mode() === 'options' && !collapsed()) || mode() === 'add' || mode() === 'operator'}>
+      <List each={options()} ref={view => { optionList = view }} keyExtractor={(option: FilterOption, index: number) => index + ':' + option.key} estimatedItemSize={39}
+        style={{ height: mode() === 'options' && choices()?.counts ? 164 : 206 }}>
+        {(option: () => FilterOption) => <View style={row}>
+          <Action label={option().label} selected={!!option().selected} disabled={locked() || !!option().disabled || (!!option().selected && active()?.field === 'stats')}
+            onPress={() => choose(option())} />
+        </View>}
+      </List>
+    </If>
+  </View>
+}

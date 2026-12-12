@@ -35,4 +35,12 @@ describe('sinister jewel sockets', () => {
     expect(getSinisterJewelSocketIds(treeData, buildXml('Allocates 0 Sinister Jewel sockets'))).toEqual(new Set())
     expect(getSinisterJewelSocketIds(treeData, buildXml('Allocates 3 Jewel sockets'))).toEqual(new Set())
   })
+
+  it('reads a Voices socket from the active Spec only', () => {
+    const xml = buildXml('Allocates 2 Sinister Jewel sockets')
+      .replace('<Slot name="Jewel" itemId="17"/>', '')
+      .replace('<Spec nodes=""><Sockets/></Spec>', '<Spec nodes=""/><Spec nodes="5"><Sockets><Socket itemId="17" nodeId="5"/></Sockets></Spec>')
+    expect([...getSinisterJewelSocketIds(treeData, xml)]).toEqual([])
+    expect([...getSinisterJewelSocketIds(treeData, xml.replace('activeSpec="1"', 'activeSpec="2"'))]).toEqual(['62152', '26178'])
+  })
 })

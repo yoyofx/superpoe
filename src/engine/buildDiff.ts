@@ -1,7 +1,7 @@
-import { decodeBuildCode, decodeCodeToXml } from '@/engine/buildCode'
+import { decodeBuildXml, decodeCodeToXml } from '@/engine/buildCode'
 import { parseEquipmentXml } from '@/engine/equipment'
 import { parseSkillsXml, type BuildSkills } from '@/engine/skills'
-import { normalizePobBuildCode } from '@/engine/pobItemCompatibility'
+import { normalizePobBuildXml } from '@/engine/pobItemCompatibility'
 import type { EquipmentData, EquipmentItem } from '@/types/equipment'
 
 export interface BuildChangeBucket {
@@ -66,9 +66,9 @@ function compareStringSets(left: string[], right: string[]): Pick<BuildChangeBuc
   }
 }
 
-function compareTree(leftCode: string, rightCode: string): BuildChangeBucket {
-  const left = decodeBuildCode(leftCode)
-  const right = decodeBuildCode(rightCode)
+function compareTree(leftXml: string, rightXml: string): BuildChangeBucket {
+  const left = decodeBuildXml(leftXml)
+  const right = decodeBuildXml(rightXml)
   const nodeDelta = compareStringSets(left.nodes, right.nodes)
   const rightNodes = new Set(right.nodes)
   const sharedNodes = left.nodes.filter((nodeId) => rightNodes.has(nodeId))
@@ -210,8 +210,16 @@ function compareOther(leftXml: string, rightXml: string): BuildChangeBucket {
 }
 
 export function compareBuildCodes(leftCode: string, rightCode: string): BuildUpdateDiff {
-  const leftXml = decodeCodeToXml(normalizePobBuildCode(leftCode))
-  const rightXml = decodeCodeToXml(normalizePobBuildCode(rightCode))
+  const steps = compareBuildXmlSteps(decodeCodeToXml(leftCode), decodeCodeToXml(rightCode))
+  for (let next = steps.next(); ; next = steps.next()) {
+    if (next.done) return next.value
+  }
+}
+
+/** Compare by section so hosts with short JS execution budgets can yield between sections. */
+export function* compareBuildXmlSteps(leftRaw: string, rightRaw: string): Generator<void, BuildUpdateDiff> {
+  const leftXml = normalizePobBuildXml(leftRaw).xml
+  const rightXml = normalizePobBuildXml(rightRaw).xml
   const leftBuild = parseXmlAttributes(leftXml, 'Build')
   const rightBuild = parseXmlAttributes(rightXml, 'Build')
   const build = {
@@ -226,9 +234,13 @@ export function compareBuildCodes(leftCode: string, rightCode: string): BuildUpd
       'characterLevelAutoMode',
     ]),
   }
-  const tree = compareTree(leftCode, rightCode)
+  yield
+  const tree = compareTree(leftRaw, rightRaw)
+  yield
   const equipment = compareEquipment(leftXml, rightXml)
+  yield
   const skills = compareSkills(leftXml, rightXml)
+  yield
   const other = compareOther(leftXml, rightXml)
   const total = [build, tree, equipment, skills, other].reduce(
     (sum, bucket) => sum + bucket.added + bucket.removed + bucket.changed,

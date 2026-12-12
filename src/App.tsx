@@ -55,7 +55,7 @@ import type { AgentAction, AgentBuildSnapshot, AgentTask } from '@/types/agent'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
 
-const TreePixiCanvas = lazy(() => import('@/components/TreePixiCanvas').then((module) => ({ default: module.TreePixiCanvas })))
+const TreePixiCanvas = lazy(() => import('@/components/ElectronTreePixiCanvas').then((module) => ({ default: module.ElectronTreePixiCanvas })))
 const NodeTooltip = lazy(() => import('@/components/NodeTooltip').then((module) => ({ default: module.NodeTooltip })))
 const JewelSocketPanel = lazy(() => import('@/components/JewelSocketPanel').then((module) => ({ default: module.JewelSocketPanel })))
 const EquipmentPanel = lazy(() => import('@/components/EquipmentPanel').then((module) => ({ default: module.EquipmentPanel })))

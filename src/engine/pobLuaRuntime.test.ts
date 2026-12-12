@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LuaFactory } from 'wasmoon'
-import { decodeBuildCode } from '@/engine/buildCode'
+import { decodeBuildCode, encodeXmlToCode } from '@/engine/buildCode'
 import {
+  applyBrowserCompatibility,
   calculateAttributeProbeBatchWithLuaEngine,
   calculateWithLuaEngine,
   inspectEquipmentWithLuaEngine,
@@ -15,7 +16,7 @@ import {
 } from '@/engine/pobLuaRuntime'
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url))
-const fixturePath = resolve(rootDir, 'builds/0.4_风暴编织者.build')
+const fixturePath = resolve(rootDir, 'scripts/spec/fixtures/stormweaver.xml')
 const luaBundleDir = resolve(rootDir, 'public/pob-lua')
 const projectLuaBundleDir = resolve(rootDir, 'public/superpoe-lua')
 const wasmPath = resolve(rootDir, 'node_modules/wasmoon/dist/glue.wasm')
@@ -37,7 +38,7 @@ beforeAll(async () => {
     luaFactory.mountFileSync(
       luaWasm,
       `/${entry.path}`,
-      readFileSync(resolve(luaBundleDir, entry.path), 'utf8'),
+      applyBrowserCompatibility(entry.path, readFileSync(resolve(luaBundleDir, entry.path), 'utf8')),
     )
   }
   const projectManifest = JSON.parse(
@@ -152,7 +153,7 @@ describe('PoB Lua front-end runtime', () => {
       expect.objectContaining({ name: 'DamageGainAsChaos', type: 'BASE', value: 20, recipient: 'ally', wrapper: 'ExtraAura' }),
       expect.objectContaining({ name: 'LightningMin', type: 'BASE', value: 1, recipient: 'ally', wrapper: 'ExtraAura' }),
       expect.objectContaining({ name: 'LightningMax', type: 'BASE', value: 15, recipient: 'ally', wrapper: 'ExtraAura' }),
-      expect.objectContaining({ name: 'Speed', type: 'BASE', value: 12, recipient: 'player-and-allies', wrapper: 'ExtraAura' }),
+      expect.objectContaining({ name: 'Speed', type: 'INC', value: 12, recipient: 'player-and-allies', wrapper: 'ExtraAura', flags: ['Attack'] }),
     ]))
   }, 30000)
 
@@ -191,14 +192,15 @@ describe('PoB Lua front-end runtime', () => {
   }, 30000)
 
   it('calculates the Stormweaver import-code fixture', () => {
-    const code = readFileSync(fixturePath, 'utf8').trim()
+    // Exercise the same committed build and damaging Spark group as the NSH editor checks.
+    const code = encodeXmlToCode(readFileSync(fixturePath, 'utf8').replace('mainSocketGroup="1"', 'mainSocketGroup="10"'))
     const decoded = decodeBuildCode(code)
 
     const result = calculateWithLuaEngine(lua, decoded.xml)
 
     expect(result.success, result.error).toBe(true)
     expect(result.data).toBeDefined()
-    expect(result.data?.CharacterLevel).toBe(100)
+    expect(result.data?.CharacterLevel).toBe(98)
     expect(result.data?.ClassName).toBe('Sorceress')
     expect(result.data?.AscendClassName).toBe('Stormweaver')
     expect(result.data?.allocatedNodes).toBeGreaterThan(100)

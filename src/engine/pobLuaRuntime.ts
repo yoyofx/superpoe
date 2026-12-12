@@ -1,4 +1,5 @@
 import type { AttributeProbeBatchInput, AttributeProbeBatchResponse, CalcApiResponse, SkillCalculationSelection } from '@/types/calc'
+import { normalizeEquipmentSemantics } from './normalizeEquipmentSemantics'
 import type { EquipmentItemSemantics } from '@/types/equipmentSemantics'
 import type { JewelRadiusSnapshot } from '@/types/jewelRadius'
 import type { EquipmentDifferenceRequest, EquipmentDifferenceResult } from '@/equipmentDifference/types'
@@ -11,6 +12,36 @@ export interface PobLuaManifest {
   schemaVersion?: number
   name?: string
   files: Array<{ path: string; hash: string; size: number }>
+}
+
+const TRADE_HELPERS_PATCHES: Array<[string, string]> = [
+  [
+    ':gsub("{.-} to {.-}", string.format("(%s to %s)", numberPattern, numberPattern))',
+    ':gsub("{.-} to {.-}", function()\n\t\t\t\treturn string.format("(%s to %s)", numberPattern, numberPattern)\n\t\t\tend)',
+  ],
+  [
+    '"%%%+%?(%%%-%?" .. numberPattern .. ")")',
+    'function()\n\t\t\t\t\treturn "%%%+%?(%%%-%?" .. numberPattern .. ")"\n\t\t\t\tend)',
+  ],
+]
+
+export function applyBrowserCompatibility(path: string, source: string): string {
+  let patched = source
+  if (path === 'Classes/TradeHelpers.lua') {
+    for (const [original, replacement] of TRADE_HELPERS_PATCHES) {
+      if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
+      patched = patched.replace(original, replacement)
+    }
+  }
+  if (path === 'Modules/CalcOffence.lua') {
+    for (const expression of ['entry.distance', 'entry.capped', 'entry.excess']) {
+      const original = `string.len(${expression})`
+      const replacement = `string.len(tostring(${expression}))`
+      if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
+      patched = patched.split(original).join(replacement)
+    }
+  }
+  return patched
 }
 
 export function installHostCompatibility(engine: LuaEngine) {
@@ -1501,216 +1532,7 @@ export const EQUIPMENT_INSPECTION_SCRIPT = `
 local results = {}
 local errors = {}
 
-local function scalarValue(value)
-  local valueType = type(value)
-  if valueType == "number" or valueType == "string" or valueType == "boolean" then
-    return value
-  end
-  return nil
-end
-
-local function decodeFlags(value, source)
-  local decoded = {}
-  if type(value) ~= "number" then return decoded end
-  for name, flag in pairs(source or {}) do
-    if type(flag) == "number" and flag ~= 0 and not name:match("Mask$") and AND64(value, flag) == flag then
-      table.insert(decoded, name)
-    end
-  end
-  table.sort(decoded)
-  return decoded
-end
-
-local function serializeTags(mod)
-  local tags = {}
-  for _, tag in ipairs(mod) do
-    if type(tag) == "table" then
-      local serialized = {}
-      for key, value in pairs(tag) do
-        if type(key) == "string" then
-          local scalar = scalarValue(value)
-          if scalar ~= nil then serialized[key] = scalar end
-        end
-      end
-      table.insert(tags, serialized)
-    end
-  end
-  return tags
-end
-
-local function appendTags(target, source)
-  for _, tag in ipairs(source or {}) do
-    table.insert(target, tag)
-  end
-  return target
-end
-
-local function minionRecipient(mod)
-  for _, tag in ipairs(mod) do
-    if type(tag) == "table" and tag.type == "SkillType"
-      and SkillType and tag.skillType == SkillType.CreatesCompanion then
-      return "companion"
-    end
-  end
-  return "minion"
-end
-
-local function skillRecipient(keyword)
-  local normalized = tostring(keyword or ""):lower()
-  if normalized:find("companion", 1, true) then return "companion" end
-  if normalized:find("minion", 1, true) then return "minion" end
-  return "player"
-end
-
-local function skillLevelTag(value)
-  local tag = {
-    type = "SkillLevel",
-    keyword = tostring(value.keyword or "all"):lower(),
-  }
-  for key, requirement in pairs(value.gemRequirements or {}) do
-    local scalar = scalarValue(requirement)
-    if type(key) == "string" and scalar ~= nil then tag[key] = scalar end
-  end
-  return tag
-end
-
-local function signature(mod)
-  local value = scalarValue(mod.value)
-  return table.concat({
-    tostring(mod.name or ""),
-    tostring(mod.type or ""),
-    tostring(value),
-    tostring(mod.flags or 0),
-    tostring(mod.keywordFlags or 0),
-  }, "|")
-end
-
-local function serializeMod(mod, line, group, scope, recipient, wrapper, inheritedTags)
-  local name = tostring(mod.name or "Unknown")
-  local value = mod.value
-  local nested = type(value) == "table" and value.mod or nil
-  if name == "GemProperty" and type(value) == "table"
-    and value.key == "level" and type(value.value) == "number" then
-    local tags = appendTags({}, inheritedTags)
-    appendTags(tags, serializeTags(mod))
-    table.insert(tags, skillLevelTag(value))
-    return {{
-      name = "SkillLevel",
-      type = "BASE",
-      value = value.value,
-      flags = decodeFlags(mod.flags or 0, ModFlag),
-      keywordFlags = decodeFlags(mod.keywordFlags or 0, KeywordFlag),
-      tags = tags,
-      scope = scope,
-      recipient = skillRecipient(value.keyword),
-      wrapper = "GemProperty",
-      line = line,
-      group = group,
-    }}
-  end
-  if (name == "MinionModifier" or name == "ExtraAura") and type(nested) == "table" then
-    local nestedRecipient = name == "MinionModifier"
-      and minionRecipient(mod)
-      or (value.onlyAllies and "ally" or "player-and-allies")
-    local tags = appendTags({}, inheritedTags)
-    appendTags(tags, serializeTags(mod))
-    return serializeMod(nested, line, group, scope, nestedRecipient, name, tags)
-  end
-
-  local tags = appendTags({}, inheritedTags)
-  appendTags(tags, serializeTags(mod))
-  return {{
-    name = name,
-    type = tostring(mod.type or "Unknown"),
-    value = scalarValue(value),
-    flags = decodeFlags(mod.flags or 0, ModFlag),
-    keywordFlags = decodeFlags(mod.keywordFlags or 0, KeywordFlag),
-    tags = tags,
-    scope = scope,
-    recipient = recipient or "player",
-    wrapper = wrapper,
-    line = line,
-    group = group,
-  }}
-end
-
-local function inspectItem(raw)
-  local item = new("Item", raw)
-  if not item or not item.base then
-    error("PoB could not resolve the item base")
-  end
-
-  local globalCounts = {}
-  local globalList = item.modList or (item.slotModList and item.slotModList[1]) or {}
-  for _, mod in ipairs(globalList) do
-    if mod.source == item.modSource then
-      local key = signature(mod)
-      globalCounts[key] = (globalCounts[key] or 0) + 1
-    end
-  end
-
-  local lines = {}
-  local groups = {
-    { name = "enchant", values = item.enchantModLines },
-    { name = "rune", values = item.runeModLines },
-    { name = "implicit", values = item.implicitModLines },
-    { name = "explicit", values = item.explicitModLines },
-  }
-  for _, group in ipairs(groups) do
-    for _, modLine in ipairs(group.values or {}) do
-      local entry = {
-        text = tostring(modLine.line or modLine.extra or ""),
-        group = group.name,
-        -- Empty mod lists are PoB's "Not supported in PoB yet" lines. Keep
-        -- the original text so the UI can expose them without adding them to
-        -- the calculation.
-        parsed = not modLine.extra and modLine.modList ~= nil and #modLine.modList > 0,
-        modifiers = {},
-      }
-      for _, mod in ipairs(modLine.modList or {}) do
-        local key = signature(mod)
-        local isGlobal = (globalCounts[key] or 0) > 0
-        if isGlobal then globalCounts[key] = globalCounts[key] - 1 end
-        local serialized = serializeMod(mod, entry.text, group.name, isGlobal and "global" or "local")
-        for _, nestedMod in ipairs(serialized) do
-          table.insert(entry.modifiers, nestedMod)
-        end
-      end
-      local level, keyword = entry.text:match("^%+(%d+) to Level of all (.-) Skills$")
-      if level and keyword then
-        local hasSkillLevel = false
-        for _, parsedMod in ipairs(entry.modifiers) do
-          if parsedMod.name == "SkillLevel" then hasSkillLevel = true end
-        end
-        if not hasSkillLevel then
-          entry.modifiers = {}
-          table.insert(entry.modifiers, {
-            name = "SkillLevel",
-            type = "BASE",
-            value = tonumber(level),
-            flags = {},
-            keywordFlags = {},
-            tags = {{ type = "SkillLevel", keyword = keyword:lower() }},
-            scope = "global",
-            recipient = skillRecipient(keyword),
-            wrapper = "GemProperty",
-            line = entry.text,
-            group = group.name,
-          })
-        end
-      end
-      table.insert(lines, entry)
-    end
-  end
-
-  return {
-    baseType = item.baseName,
-    itemType = item.type,
-    isWeapon = item.base.weapon ~= nil,
-    isArmour = item.base.armour ~= nil,
-    lines = lines,
-  }
-end
+local inspectItem = require("EquipmentInspection")
 
 for index = 1, (__pobEquipmentItemCount or 0) do
   local raw = _G["__pobEquipmentRaw" .. index]
@@ -1726,177 +1548,11 @@ end
 return { results = results, errors = errors }
 `
 
-export const JEWEL_RADIUS_SCRIPT = `
-local xmlText = __pobBuildXml
-if type(xmlText) ~= "string" or xmlText == "" then
-  return { success = false, error = "Empty build XML" }
-end
-
-local loaded, loadError = pcall(loadBuildFromXML, xmlText, "superpoe-jewel-radius")
-if not loaded then
-  -- A failed PoB mode switch can leave a prompt message in the shared Lua
-  -- runtime. This inspection is optional and must not poison later builds.
-  if launch then launch.promptMsg = nil end
-  if mainObject then mainObject.promptMsg = nil end
-  return { success = false, error = "loadBuildFromXML failed: " .. tostring(loadError) }
-end
-
-local mo = mainObject or launch
-if mo and mo.promptMsg then
-  local prompt = tostring(mo.promptMsg)
-  mo.promptMsg = nil
-  if launch then launch.promptMsg = nil end
-  return { success = false, error = "Build load error: " .. prompt }
-end
-
-build = (launch and launch.main and launch.main.modes and launch.main.modes["BUILD"]) or build
-if not build or not build.spec then
-  return { success = false, error = "Build object unavailable after load" }
-end
-
-local runtimeData = build.data or data
-local radiusDefinitions = {}
--- These indices mirror Controlled Metamorphosis' ring variants in Data/Uniques/jewel.lua.
-local variableRadiusLabels = {
-  [5] = "Very Small Ring",
-  [6] = "Small Ring",
-  [7] = "Medium-Small Ring",
-  [8] = "Medium Ring",
-  [9] = "Medium-Large Ring",
-  [10] = "Large Ring",
-  [11] = "Very Large Ring",
-  [12] = "Massive Ring",
-}
-for index, radius in ipairs(runtimeData.jewelRadius or {}) do
-  local label = tostring(radius.label or "")
-  if label == "Variable" and variableRadiusLabels[index] then
-    label = variableRadiusLabels[index]
-  end
-  table.insert(radiusDefinitions, {
-    index = index,
-    label = label,
-    inner = tonumber(radius.inner) or 0,
-    outer = tonumber(radius.outer) or 0,
-    color = type(radius.col) == "string" and radius.col or nil,
-  })
-end
-
-local function socketCenters(item, socketNodeId)
-  local centers = {}
-  if item and item.title == "From Nothing" and item.jewelData and item.jewelData.fromNothingKeystones then
-    for keystoneName in pairs(item.jewelData.fromNothingKeystones) do
-      local keystone = build.spec.tree and build.spec.tree.keystoneMap and build.spec.tree.keystoneMap[keystoneName]
-      if keystone and keystone.id then
-        table.insert(centers, tostring(keystone.id))
-      end
-    end
-  end
-  if #centers == 0 then table.insert(centers, tostring(socketNodeId)) end
-  return centers
-end
-
-local effects = {}
-for socketNodeId, itemId in pairs(build.spec.jewels or {}) do
-  local item = build.itemsTab and build.itemsTab.items and (build.itemsTab.items[itemId] or build.itemsTab.items[tonumber(itemId)])
-  if not item and build.itemsTab and type(build.itemsTab.GetSocketAndJewelForNodeID) == "function" then
-    local ok, _, resolvedItem = pcall(function()
-      return build.itemsTab:GetSocketAndJewelForNodeID(socketNodeId)
-    end)
-    if ok then item = resolvedItem end
-  end
-  if item then
-    local radiusIndex = tonumber(item.jewelRadiusIndex)
-    local radius = radiusIndex and runtimeData.jewelRadius and runtimeData.jewelRadius[radiusIndex]
-    if radiusIndex and radius then
-      local label = tostring(item.jewelRadiusLabel or radius.label or "")
-      local kind = label == "Variable" and "variable" or "normal"
-      local visual = "standard"
-      local conqueror = nil
-      if item.title == "From Nothing" then
-        kind = "special"
-        visual = "from-nothing"
-      elseif item.jewelData and item.jewelData.conqueredBy
-        and item.jewelData.conqueredBy.conqueror
-        and item.jewelData.conqueredBy.conqueror.type then
-        kind = "special"
-        visual = "conqueror"
-        conqueror = tostring(item.jewelData.conqueredBy.conqueror.type)
-        if conqueror == "kalguur" then conqueror = "kalguuran" end
-      end
-      table.insert(effects, {
-        socketNodeId = tostring(socketNodeId),
-        itemId = tostring(itemId),
-        label = label,
-        radiusIndex = radiusIndex,
-        inner = tonumber(radius.inner),
-        outer = tonumber(radius.outer),
-        color = type(radius.col) == "string" and radius.col or nil,
-        kind = kind,
-        visual = visual,
-        conqueror = conqueror,
-        centerNodeIds = socketCenters(item, socketNodeId),
-      })
-    end
-  end
-end
-
-return {
-  success = true,
-  multiplier = tonumber(runtimeData.gameConstants and runtimeData.gameConstants["PassiveTreeJewelDistanceMultiplier"]) or 1.2,
-  definitions = radiusDefinitions,
-  effects = effects,
-}
-`
+export const JEWEL_RADIUS_SCRIPT = `return require("JewelRadius").inspect(__pobBuildXml)`
 
 interface DetachedEquipmentInspection {
   results?: unknown[]
   errors?: Record<string, string>
-}
-
-function asDetachedArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : []
-}
-
-function normalizeEquipmentSemantics(value: unknown): EquipmentItemSemantics | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const record = value as Record<string, unknown>
-  const lines = asDetachedArray(record.lines).flatMap((rawLine) => {
-    if (!rawLine || typeof rawLine !== 'object') return []
-    const line = rawLine as Record<string, unknown>
-    const group = String(line.group || 'explicit') as EquipmentItemSemantics['lines'][number]['group']
-    const text = String(line.text || '')
-    const modifiers = asDetachedArray(line.modifiers).flatMap((rawModifier) => {
-      if (!rawModifier || typeof rawModifier !== 'object') return []
-      const modifier = rawModifier as Record<string, unknown>
-      return [{
-        name: String(modifier.name || 'Unknown'),
-        type: String(modifier.type || 'Unknown'),
-        value: typeof modifier.value === 'number' || typeof modifier.value === 'string' || typeof modifier.value === 'boolean'
-          ? modifier.value
-          : null,
-        flags: asDetachedArray(modifier.flags).map(String),
-        keywordFlags: asDetachedArray(modifier.keywordFlags).map(String),
-        tags: asDetachedArray(modifier.tags).filter((tag): tag is Record<string, string | number | boolean> => Boolean(tag && typeof tag === 'object')),
-        scope: modifier.scope === 'global' ? 'global' as const : 'local' as const,
-        recipient: ['minion', 'companion', 'ally', 'player-and-allies', 'enemy'].includes(String(modifier.recipient))
-          ? String(modifier.recipient) as EquipmentItemSemantics['lines'][number]['modifiers'][number]['recipient']
-          : 'player',
-        wrapper: modifier.wrapper === 'MinionModifier' || modifier.wrapper === 'ExtraAura' || modifier.wrapper === 'GemProperty'
-          ? modifier.wrapper as EquipmentItemSemantics['lines'][number]['modifiers'][number]['wrapper']
-          : undefined,
-        line: String(modifier.line || text),
-        group,
-      }]
-    })
-    return [{ text, group, parsed: line.parsed === true, modifiers }]
-  })
-  return {
-    baseType: typeof record.baseType === 'string' ? record.baseType : undefined,
-    itemType: typeof record.itemType === 'string' ? record.itemType : undefined,
-    isWeapon: record.isWeapon === true,
-    isArmour: record.isArmour === true,
-    lines,
-  }
 }
 
 export function inspectEquipmentWithLuaEngine(engine: LuaEngine, rawItems: string[]): {

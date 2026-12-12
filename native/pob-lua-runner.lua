@@ -60,6 +60,7 @@ _G.utf8 = utf8lib
 local json = require("dkjson")
 local equipmentDifference = require("EquipmentDifference")
 local attributeProbeBatch = require("AttributeProbeBatch")
+local jewelRadius = require("JewelRadius")
 local equipmentDifferenceSessions = {}
 
 local ok, loadError = pcall(dofile, join(bundlePath, "HeadlessWrapper.lua"))
@@ -74,20 +75,24 @@ local function safeNum(value)
 	return value
 end
 
+local function normalizeItemText(body)
+	body = body:gsub(
+		"(%a+) Resistance is ([%+%-]?[%d%.]+)%%",
+		function(element, value)
+			if element == "Fire" or element == "Cold" or element == "Lightning" or element == "Chaos" then
+				return value .. "% to " .. element .. " Resistance"
+			end
+			return element .. " Resistance is " .. value .. "%"
+		end
+	)
+	body = body:gsub("([%+%-]?[%d%.]+) to maximum Runic Ward", "%1 to maximum Ward")
+	body = body:gsub("(%d+[%d%.]*)%% increased Runic Ward", "%1%% increased Ward")
+	return body
+end
+
 local function normalizeXml(xmlText)
 	return xmlText:gsub("(<Item%f[%s>][^>]*>)(.-)(</Item>)", function(open, body, close)
-		body = body:gsub(
-			"(%a+) Resistance is ([%+%-]?[%d%.]+)%%",
-			function(element, value)
-				if element == "Fire" or element == "Cold" or element == "Lightning" or element == "Chaos" then
-					return value .. "% to " .. element .. " Resistance"
-				end
-				return element .. " Resistance is " .. value .. "%"
-			end
-		)
-		body = body:gsub("([%+%-]?[%d%.]+) to maximum Runic Ward", "%1 to maximum Ward")
-		body = body:gsub("(%d+[%d%.]*)%% increased Runic Ward", "%1%% increased Ward")
-		return open .. body .. close
+		return open .. normalizeItemText(body) .. close
 	end)
 end
 
@@ -130,6 +135,25 @@ local function displayStat(key, values)
 	end
 	if #normalized == 0 then return nil end
 	return { key = key, values = normalized }
+end
+
+local function inspectEquipment(payload)
+	if not payload or type(payload.items) ~= "table" then error("Expected equipment items") end
+	local inspectItem = require("EquipmentInspection")
+	local results = {}
+	-- Keep source lines intact while parsing the same legacy modifiers as the browser worker.
+	local parse = modLib.parseMod
+	modLib.parseMod = function(line, ...)
+		local mods, extra = parse(type(line) == "string" and normalizeItemText(line) or line, ...)
+		if type(extra) == "string" and not extra:find("%S") then extra = nil end
+		return mods, extra
+	end
+	for index, raw in ipairs(payload.items) do
+		local ok, item = pcall(inspectItem, raw)
+		results[index] = ok and item or false
+	end
+	modLib.parseMod = parse
+	return { success = true, results = results }
 end
 
 local function normalizeItem(payload)
@@ -188,6 +212,7 @@ local function normalizeItem(payload)
 	local modifiers = {}
 	local modifierSupport = {}
 	local displayOrder = 0
+	local includeVariantStatus = payload.includeVariantStatus == true
 	local function appendModifiers(lines, group)
 		for _, modLine in ipairs(lines or {}) do
 			local text = StripEscapes(modLine.line or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -197,6 +222,10 @@ local function normalizeItem(payload)
 				for _, tag in ipairs({ "rune", "enchant", "fractured", "crafted", "desecrated", "mutated", "corrupted" }) do
 					if modLine[tag] then table.insert(sourceTags, tag) end
 				end
+				local variantActive
+				if includeVariantStatus then
+					variantActive = item:CheckModLineVariant(modLine) and true or false
+				end
 				table.insert(modifiers, {
 					id = group .. "-" .. displayOrder,
 					displayOrder = displayOrder,
@@ -204,6 +233,7 @@ local function normalizeItem(payload)
 					sourceTags = sourceTags,
 					text = text,
 					unsupported = not supported,
+					variantActive = variantActive,
 					tradeStatIds = {},
 				})
 				table.insert(modifierSupport, {
@@ -1376,9 +1406,14 @@ for line in io.lines() do
 		send({ success = false, error = "Invalid JSON request: " .. tostring(decodeError) })
 	else
 		local handled, result = pcall(function()
+			if request.type == "inspectEquipment" then return inspectEquipment(request.payload) end
 			if request.type == "normalizeItem" then return normalizeItem(request.payload) end
 			if request.type == "calculate" then return calculate(request.payload) end
 			if request.type == "calculateAttributeProbeBatch" then return calculateAttributeProbeBatch(request.payload) end
+			if request.type == "inspectJewelRadius" then
+				local xml = request.payload and request.payload.xml
+				return jewelRadius.inspect(type(xml) == "string" and normalizeXml(xml) or nil)
+			end
 			if request.type == "rankSkills" then return rankSkills(request.payload) end
 			if request.type == "compareEquipment" then return compareEquipment(request.payload) end
 			if request.type == "generateTradeQuery" then return generateTradeQuery(request.payload) end

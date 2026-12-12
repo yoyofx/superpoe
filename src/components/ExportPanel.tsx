@@ -5,7 +5,7 @@ import { useTreeStore } from '@/store/treeStore'
 import { useTranslation } from '@/i18n/useTranslation'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { encodeBuildCode, getEncodeClassPayload } from '@/engine/buildCode'
-import { generateGameBuildPlanner, type GameBuildPlannerExport } from '@/engine/gameBuildPlanner'
+import { generateGameBuildPlanner, hasGameBuildPlannerErrors, type GameBuildPlannerExport } from '@/engine/gameBuildPlanner'
 import { uiText } from '@/i18n/uiLocale'
 
 interface ExportPanelProps {
@@ -143,7 +143,7 @@ export function ExportPanel({ embedded = false, buildName = 'SuperPoE2 Build', s
     window.setTimeout(() => setCopied(false), 2000)
   }, [code])
 
-  const plannerHasErrors = !!planner && (planner.missingPassiveIds.length > 0 || planner.missingSkills.length > 0)
+  const plannerHasErrors = !!planner && hasGameBuildPlannerErrors(planner)
   const skippedSkillNames = planner
     ? [...new Set(planner.skippedSkills.map((item) => localizePlannerSkillName(item.name, lang)))]
     : []

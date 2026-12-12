@@ -25,6 +25,7 @@ import type {
 } from '../src/types/market.js'
 import type { NormalizedPobItem, PobItemBridge } from './pobItemBridge.js'
 import { createSearchQuerySnapshot, parseOfficialSearchUrl, withSearchSnapshot } from './marketSearch.js'
+import { deriveItemView, librarySearchValues, matchesEquipmentLibrarySearch, normalizeEquipmentLibraryQuery } from '../src/engine/equipmentLibrarySearch.js'
 
 interface EquipmentLibraryFile {
   schemaVersion: 3
@@ -82,25 +83,6 @@ const MAX_TAGS = 32
 const MAX_TAG_LENGTH = 64
 const MAX_FOLDERS = 1_000
 const MAX_SEARCHES = 5_000
-
-function librarySearchValues(entry: EquipmentLibraryEntry): string[] {
-  const localizedViewValues = Object.values(entry.view.localized || {}).flatMap((localized) => [localized.name, localized.baseType])
-  const localizedModifierValues = entry.view.modifiers.flatMap((modifier) => Object.values(modifier.localized || {}))
-  const sourceDisplayValues = entry.sources.flatMap((source) => source.display
-    ? [source.display.name, source.display.baseType, ...(source.display.modifiers || [])]
-    : [])
-  return [
-    entry.view.name,
-    entry.view.baseType,
-    ...entry.view.modifiers.map((modifier) => modifier.text),
-    ...localizedViewValues,
-    ...localizedModifierValues,
-    ...sourceDisplayValues,
-    entry.folder,
-    entry.note,
-    ...entry.tags,
-  ].filter((value): value is string => Boolean(value))
-}
 
 function normalizeText(value: string | undefined, maxLength: number): string | undefined {
   if (typeof value !== 'string') return undefined
@@ -165,109 +147,6 @@ function isCanonicalItem(value: unknown): value is CanonicalEquipmentItem {
   return !!item && item.format === 'pob2-item' && typeof item.raw === 'string' && item.raw.length > 0 && item.raw.length <= MAX_TEXT
 }
 
-function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView {
-  const lines = item.raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  const rarity = lines[0]?.replace(/^Rarity:\s*/i, '') || 'NORMAL'
-  const metadata = /^(?:Unique ID|League|Unreleased|Crafted|Prefix|Suffix|Catalyst|CatalystQuality|Cluster Jewel|Talisman Tier|Item Level|Quality|Sockets|Rune|LevelReq|Radius|Limited to|Requires Class|Implicits):/i
-  const title = lines[1] || 'Unknown item'
-  const baseType = lines[2] && !metadata.test(lines[2]) ? lines[2] : title
-  const value = (label: string) => Number(lines.find((line) => line.startsWith(label))?.slice(label.length).trim())
-  const stat = (key: string, label: string) => {
-    const raw = lines.find((line) => line.startsWith(label))?.slice(label.length).trim()
-    return raw ? { key, values: [raw] } : undefined
-  }
-  const implicitAt = lines.findIndex((line) => /^Implicits:\s*\d+/i.test(line))
-  const implicitCount = implicitAt >= 0 ? Number(lines[implicitAt].match(/\d+/)?.[0] || 0) : 0
-  const modifierLines = implicitAt >= 0 ? lines.slice(implicitAt + 1).filter((line) => !/^(?:Mirrored|Sanctified|Twice Corrupted|Corrupted)$/i.test(line)) : []
-  const supportByGroup = new Map<string, Array<{ text: string; supported: boolean }>>()
-  for (const snapshot of Array.isArray(item.modifierSupport) ? item.modifierSupport : []) {
-    const group = supportByGroup.get(snapshot.group) || []
-    group.push({ text: snapshot.text, supported: snapshot.supported })
-    supportByGroup.set(snapshot.group, group)
-  }
-  const supportCursor = new Map<string, number>()
-  const supportFor = (group: string, text: string) => {
-    const candidates = supportByGroup.get(group) || []
-    const cursor = supportCursor.get(group) || 0
-    const exactIndex = candidates.findIndex((candidate, index) => index >= cursor && candidate.text === text)
-    const index = exactIndex >= 0 ? exactIndex : cursor
-    supportCursor.set(group, index + 1)
-    return candidates[index]
-  }
-  const properties = [
-    stat('Armour', 'Armour:'),
-    stat('Evasion', 'Evasion:'),
-    stat('EnergyShield', 'Energy Shield:'),
-    stat('Ward', 'Ward:'),
-    stat('Spirit', 'Spirit:'),
-    stat('CharmSlots', 'Charm Slots:'),
-  ].filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-  const requirements = [stat('Level', 'LevelReq:')].filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-  const parserEvidence = item.parseEvidence?.modifiers || []
-  const consumedEvidence = new Set<number>()
-  const modifiers: CanonicalItemView['modifiers'] = modifierLines.map((rawLine, index) => {
-    const tags = [...rawLine.matchAll(/\{([^}:,]+)(?::[^}]*)?\}/g)].map((match) => match[1].toLowerCase())
-    const group = tags.includes('rune') ? 'rune' : tags.includes('enchant') ? 'enchant' : index < implicitCount ? 'implicit' : 'explicit'
-    const text = rawLine.replace(/\{[^}]+\}/g, '').trim()
-    const support = supportFor(group, text)
-    const evidenceIndex = parserEvidence.findIndex((candidate, candidateIndex) => (
-      !consumedEvidence.has(candidateIndex) && candidate.canonicalText === text && candidate.group === group
-    ))
-    const evidence = evidenceIndex >= 0 ? parserEvidence[evidenceIndex] : undefined
-    if (evidenceIndex >= 0) consumedEvidence.add(evidenceIndex)
-    return {
-      id: `${group}-${index}`,
-      displayOrder: index,
-      group,
-      sourceTags: evidence?.sourceTags || tags.filter((tag): tag is CanonicalItemView['modifiers'][number]['sourceTags'][number] => ['rune', 'enchant', 'implicit', 'explicit', 'fractured', 'crafted', 'desecrated', 'mutated', 'corrupted'].includes(tag)),
-      text,
-      ...(support ? { unsupported: !support.supported } : {}),
-      ...(evidence ? { localized: { [evidence.original.locale]: evidence.original.displayText } } : {}),
-      tradeStatIds: evidence?.queryStatId ? [evidence.queryStatId] : evidence?.candidateStatIds || [],
-      ...(evidence?.currentValues[0] != null ? { tradeValue: evidence.currentValues[0] } : {}),
-    }
-  })
-  if (Array.isArray(item.modifierSnapshots)) {
-    modifiers.splice(0, modifiers.length, ...structuredClone(item.modifierSnapshots))
-  }
-  for (let index = 0; index < parserEvidence.length; index += 1) {
-    if (consumedEvidence.has(index)) continue
-    const evidence = parserEvidence[index]
-    const projectedLines = evidence.canonicalText?.split('\n').map((line) => line.trim()).filter(Boolean) || []
-    if (evidence.canonicalText && modifiers.some((modifier) => (
-      modifier.text === evidence.canonicalText || projectedLines.includes(modifier.text)
-    ))) continue
-    modifiers.push({
-      id: `unsupported-${evidence.displayOrder}`,
-      displayOrder: modifiers.length,
-      group: evidence.group,
-      sourceTags: evidence.sourceTags,
-      text: evidence.canonicalText || evidence.original.displayText,
-      unsupported: true,
-      localized: { [evidence.original.locale]: evidence.original.displayText },
-      tradeStatIds: evidence.queryStatId ? [evidence.queryStatId] : evidence.candidateStatIds,
-      ...(evidence.currentValues[0] != null ? { tradeValue: evidence.currentValues[0] } : {}),
-    })
-  }
-  return {
-    rarity,
-    name: title,
-    baseType,
-    ...(Number.isFinite(value('Item Level:')) ? { itemLevel: value('Item Level:') } : {}),
-    ...(Number.isFinite(value('Quality:')) ? { quality: value('Quality:') } : {}),
-    ...(lines.find((line) => line.startsWith('Sockets:'))?.slice(8).trim() ? { sockets: lines.find((line) => line.startsWith('Sockets:'))!.slice(8).trim() } : {}),
-    ...(properties.length ? { properties } : {}),
-    ...(requirements.length ? { requirements } : {}),
-    normalizationKnown: Array.isArray(item.modifierSupport),
-    corrupted: lines.some((line) => /^(?:Twice Corrupted|Corrupted)$/i.test(line)),
-    identified: true,
-    ...(item.tradeCategory ? { tradeCategory: item.tradeCategory } : {}),
-    ...(item.itemClass ? { itemClass: item.itemClass } : {}),
-    ...(item.itemClassOrigin ? { itemClassOrigin: item.itemClassOrigin } : {}),
-    modifiers,
-  }
-}
-
 function usableLocalizedText(value: string | undefined): string | undefined {
   if (!value || /(?:\?{2,}|\uFFFD)/u.test(value)) return undefined
   return value
@@ -319,15 +198,14 @@ export class EquipmentLibraryRepository {
   }
 
   list(filter: EquipmentLibraryFilter = {}): EquipmentLibraryEntry[] {
-    const query = filter.query?.trim().toLocaleLowerCase()
+    const query = normalizeEquipmentLibraryQuery(filter.query ?? '')
     return this.entries
       .filter((entry) => filter.includeArchived || !entry.archived)
       .filter((entry) => !filter.realm || entry.sources.some((source) => 'realm' in source && source.realm === filter.realm))
       .filter((entry) => !filter.sourceKind || filter.sourceKind === 'all' || entry.sources.some((source) => source.kind === filter.sourceKind))
       .filter((entry) => !filter.collectionRoot || entry.collectionRoot === filter.collectionRoot)
       .filter((entry) => filter.folderId === undefined || entry.folderId === (filter.folderId || undefined))
-      .filter((entry) => !query || [...librarySearchValues(entry), this.folderName(entry.folderId)]
-        .some((value) => value?.toLocaleLowerCase().includes(query)))
+      .filter((entry) => !query || matchesEquipmentLibrarySearch(librarySearchValues(entry, this.folderName(entry.folderId)), query))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map((entry) => structuredClone(entry))
   }

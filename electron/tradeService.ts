@@ -6,6 +6,7 @@ import type {
   PriceCheckMode, TradePriceCheckDraft, TradeSearchResult, TradeStatResolutionSnapshot, TradeXiletradeFilters, TradeFilterRarity,
 } from '../src/types/market.js'
 import { XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
+import { isWeightedQuery, searchWeightedTrade, WEIGHTED_SEARCH_PAGE_SIZE, type TradeSearchListingReference } from '../src/engine/weightedTradeSearch.js'
 import type { MarketViewManager } from './marketView.js'
 import { OfficialTradeRequestError } from './officialTradeRequestError.js'
 import type { ClientLogger } from './clientLogger.js'
@@ -17,15 +18,10 @@ export interface CatalogSnapshot { realm: MarketRealm; fetchedAt: string; payloa
 
 interface SearchResponse { id?: unknown; total?: unknown; result?: unknown }
 
-export interface TradeSearchListingReference {
-  listingId: string
-  queryId: string
-}
+export type { TradeSearchListingReference } from '../src/engine/weightedTradeSearch.js'
 
-const WEIGHTED_SEARCH_PAGE_SIZE = 10
 const WEIGHTED_SEARCH_FETCH_PAGES_DEFAULT = 2
 const WEIGHTED_SEARCH_FETCH_PAGES_MAX = 10
-const WEIGHTED_SEARCH_MAX_RECURSION = 5
 
 const CATALOG_TTL = 24 * 60 * 60 * 1_000
 
@@ -49,71 +45,11 @@ function searchResultIds(response: SearchResponse): string[] {
     : []
 }
 
-function listingReferences(ids: string[], queryId: string | undefined, limit = ids.length): TradeSearchListingReference[] {
-  if (!queryId) return []
-  return ids.slice(0, limit).map((listingId) => ({ listingId, queryId }))
-}
-
-function uniqueListingReferences(references: TradeSearchListingReference[], limit: number): TradeSearchListingReference[] {
-  const seen = new Set<string>()
-  return references.filter((reference) => {
-    if (seen.has(reference.listingId) || seen.size >= limit) return false
-    seen.add(reference.listingId)
-    return true
-  })
-}
-
-function weightedMin(query: unknown): number | undefined {
-  const root = record(query)
-  const body = record(root.query)
-  const stats = Array.isArray(body.stats) ? body.stats : []
-  const weight = record(stats[0])
-  const value = record(weight.value)
-  return finiteValue(typeof value.min === 'number' ? value.min : undefined)
-}
-
-function setWeightedMin(query: unknown, min: number): unknown {
-  const next = structuredClone(query) as Record<string, unknown>
-  const body = record(next.query)
-  const stats = Array.isArray(body.stats) ? body.stats : []
-  const weight = record(stats[0])
-  const value = record(weight.value)
-  value.min = min
-  weight.value = value
-  stats[0] = weight
-  body.stats = stats
-  next.query = body
-  return next
-}
-
-function isWeightedQuery(query: unknown): boolean {
-  const body = record(record(query).query)
-  const stats = Array.isArray(body.stats) ? body.stats : []
-  return record(stats[0]).type === 'weight' && weightedMin(query) != null
-}
-
 function weightedFetchLimit(fetchPages: number | undefined): number {
   const pages = Number.isInteger(fetchPages) && fetchPages != null
     ? Math.min(Math.max(fetchPages, 1), WEIGHTED_SEARCH_FETCH_PAGES_MAX)
     : WEIGHTED_SEARCH_FETCH_PAGES_DEFAULT
   return pages * WEIGHTED_SEARCH_PAGE_SIZE
-}
-
-function listedWeight(value: unknown): number | undefined {
-  const item = record(record(value).item)
-  const candidates = [item.weight, item.pseudoMods, item.pseudo_mods]
-  for (const candidate of candidates) {
-    const values = Array.isArray(candidate) ? candidate : [candidate]
-    for (const entry of values) {
-      const text = typeof entry === 'string' ? entry : clean(record(entry).text || record(entry).description)
-      const match = text.match(/(?:^|\b)Sum:\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))/i)
-      if (match) {
-        const value = Number(match[1])
-        if (Number.isFinite(value)) return value
-      }
-    }
-  }
-  return undefined
 }
 
 function parseEntries(payload: unknown): CatalogEntry[] {
@@ -723,53 +659,16 @@ export class OfficialTradeProvider {
     initialQuery: unknown,
     maxFetchPerSearch: number,
   ): Promise<{ query: unknown; response: SearchResponse; listingIds: string[]; listingReferences: TradeSearchListingReference[] }> {
-    let query = structuredClone(initialQuery)
-    let previousSearch: { queryId: string; listingIds: string[] } | undefined
-    for (let attempt = 0; attempt < WEIGHTED_SEARCH_MAX_RECURSION; attempt += 1) {
+    const result = await searchWeightedTrade(initialQuery, maxFetchPerSearch, async (query) => {
       const response = record(await this.limited(() => this.manager.search(realm, leagueId, query))) as SearchResponse
       const ids = searchResultIds(response)
       const total = typeof response.total === 'number' && Number.isFinite(response.total) ? response.total : ids.length
-      const min = weightedMin(query)
-      const searchId = clean(response.id)
-      const currentReferences = listingReferences(ids, searchId, maxFetchPerSearch)
-      if (!isWeightedQuery(query) || min == null) {
-        return { query, response, listingIds: currentReferences.map((reference) => reference.listingId), listingReferences: currentReferences }
-      }
-
-      const finish = (): { query: unknown; response: SearchResponse; listingIds: string[]; listingReferences: TradeSearchListingReference[] } => {
-        const references = previousSearch && total < maxFetchPerSearch
-          ? uniqueListingReferences([
-            ...currentReferences,
-            ...listingReferences(previousSearch.listingIds, previousSearch.queryId, maxFetchPerSearch),
-          ], maxFetchPerSearch)
-          : currentReferences
-        return { query, response, listingIds: references.map((reference) => reference.listingId), listingReferences: references }
-      }
-
-      if (ids.length > 0 && total > maxFetchPerSearch && total < 10_000) return finish()
-      if (attempt === WEIGHTED_SEARCH_MAX_RECURSION - 1) return finish()
-
-      if (total < maxFetchPerSearch || ids.length === 0) {
-        // PoB2 halves the lower bound when too few listings match.
-        query = setWeightedMin(query, min / 2)
-        continue
-      }
-
-      // The API is clipped at 10,000 results. Fetch the highest-weight item
-      // from the current search and bisect between its score and the bound.
-      if (!searchId || !this.manager.fetchListings) return finish()
-      const firstBatch = ids.slice(0, WEIGHTED_SEARCH_PAGE_SIZE)
-      const fetched = record(await this.limited(() => this.manager.fetchListings(realm, firstBatch, searchId)))
-      const entries = Array.isArray(fetched.result) ? fetched.result : []
-      const highestWeight = entries.map(listedWeight).find((value): value is number => value != null)
-      if (highestWeight == null || !Number.isFinite(highestWeight)) {
-        return finish()
-      }
-      previousSearch = { queryId: searchId, listingIds: ids }
-      query = setWeightedMin(query, (highestWeight + min) / 2)
-    }
-    // The loop always returns, but keep the fallback explicit for type safety.
-    return { query, response: {}, listingIds: [], listingReferences: [] }
+      return { response, queryId: clean(response.id), ids, total }
+    }, this.manager.fetchListings ? async (searchId, ids) => {
+      const fetched = record(await this.limited(() => this.manager.fetchListings(realm, ids, searchId)))
+      return Array.isArray(fetched.result) ? fetched.result : []
+    } : undefined)
+    return { ...result, listingIds: result.listingReferences.map(reference => reference.listingId) }
   }
 
   async search(

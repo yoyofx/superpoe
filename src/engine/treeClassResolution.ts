@@ -1,6 +1,7 @@
 import type { TreeData } from '@/types/tree'
 
 type TreeClass = TreeData['constants']['classes'][string]
+export type TreeClassCatalog = Pick<TreeData['constants'], 'classes'>
 
 export interface ClassIdentifiers {
   classId?: string
@@ -13,7 +14,7 @@ export interface AscendancyIdentifiers {
 }
 
 export function resolveTreeClass(
-  treeData: TreeData | undefined,
+  treeData: { constants: TreeClassCatalog } | undefined,
   identifiers: ClassIdentifiers,
 ): [string, TreeClass] | null {
   if (!treeData) return null
