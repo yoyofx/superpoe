@@ -3,7 +3,7 @@ import { normalizeMarketText } from './marketPageTranslation.js'
 
 export interface AffixTierLabels { prefix: string; suffix: string }
 
-const AFFIX_TIER_BADGE_CLASS = 'superpoe-market-affix-tier-badge'
+export const AFFIX_TIER_BADGE_CLASS = 'superpoe-market-affix-tier-badge'
 const AFFIX_TIER_GROUP_CLASS = 'superpoe-market-affix-tier-group'
 const AFFIX_TIER_RANGE_CLASS = 'superpoe-market-affix-tier-range'
 const AFFIX_TIER_ROW_MARKER = 'data-superpoe-affix-tier-row'

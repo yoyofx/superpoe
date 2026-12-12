@@ -2,7 +2,7 @@ import { ipcRenderer, webFrame } from 'electron'
 import { captureOfficialSearch } from './marketSearchCapture.js'
 import { MarketFilterPicker } from './marketFilterPicker.js'
 import { parseLiveResult } from './marketLive.js'
-import { decorateAffixTiers, marketAffixTierStyles } from '../src/engine/marketAffixTierDisplay.js'
+import { AFFIX_TIER_BADGE_CLASS, decorateAffixTiers, marketAffixTierStyles } from '../src/engine/marketAffixTierDisplay.js'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketListingAffixGroupKind, type MarketPageAffixGroup, type MarketPageDefenseStats, type MarketPageListingRarity, type MarketPageListingSummary, type MarketPageWeaponStats } from '../src/types/market.js'
 import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
 import {
