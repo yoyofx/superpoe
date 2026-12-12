@@ -332,4 +332,20 @@ export interface SavedBuild {
   allocatedNodes: string[]
   calculationProfiles?: LocalCalculationProfile[]
   activeCalculationProfileId?: string
+  autoUpdate?: SavedBuildAutoUpdate
+}
+
+export type SavedBuildContent = Pick<SavedBuild,
+  'treeVersion' | 'selectedClassId' | 'selectedAscendancyId' | 'characterLevel' | 'importedBuildCode'
+  | 'weaponSetMode' | 'activeWeaponSet' | 'nodeWeaponSets' | 'nodeAttributeSelections' | 'masterySelections'
+  | 'allocatedNodes' | 'calculationProfiles' | 'activeCalculationProfileId'>
+
+export interface SavedBuildAutoUpdate {
+  enabled: boolean
+  sourceHash?: string
+  lastCheckedAt?: string
+  lastAppliedAt?: string
+  lastError?: string
+  pending?: SavedBuildContent
+  backup?: SavedBuildContent
 }

@@ -18,6 +18,9 @@ describe('SuperPoE2 display version', () => {
     expect(SUPERPOE_RELEASE_STAGE).toBe('preview')
     expect(SUPERPOE_PREVIEW_TARGET).toBe('1.0')
     expect(SUPERPOE_VERSION).toBe('0.5.5.4')
-    expect(SUPERPOE_VERSION_LABEL).toBe('v 1.0 Preview')
+  })
+
+  it('uses the installer package version in the application label', () => {
+    expect(SUPERPOE_VERSION_LABEL).toBe(`v${packageMetadata.version}`)
   })
 })

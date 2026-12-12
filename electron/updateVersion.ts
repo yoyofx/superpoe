@@ -131,8 +131,11 @@ export function parseLatestYml(raw: string): LatestYml | null {
     if (currentFile.url) files.push(currentFile as LatestYmlFile)
     result.files = files
 
-    // path is optional in some feeds; fall back to first file url
-    if (!result.path && files[0]?.url) result.path = files[0].url
+    // A document-level checksum applies only to the explicitly declared path.
+    if (!result.path && files[0]?.url) {
+      result.path = files[0].url
+      delete result.sha512
+    }
     if (!result.version || !result.path) return null
     return result as LatestYml
   } catch {

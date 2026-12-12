@@ -1,3 +1,4 @@
+import { hasClipboardRuneTag } from '@/engine/clipboardRunes'
 import { XMLParser } from 'fast-xml-parser'
 import { decodeCodeToXml } from '@/engine/buildCode'
 import type { PobBuildObject } from '@/engine/pobBuildObject'
@@ -38,7 +39,7 @@ function parseItem(id: string, rawValue: unknown): EquipmentItem {
   const modifiers: EquipmentModifier[] = detailLines.map((line, index) => {
     const tags = Array.from(line.matchAll(/\{([^}]+)\}/g), (match) => match[1].toLowerCase())
     let group: EquipmentModifierGroup = index < implicitCount ? 'implicit' : 'explicit'
-    if (tags.includes('rune')) group = 'rune'
+    if (tags.includes('rune') || hasClipboardRuneTag(line)) group = 'rune'
     else if (tags.includes('enchant')) group = 'enchant'
     return { text: line.replace(/\{[^}]+\}/g, '').trim(), tags, group }
   }).filter((modifier) => modifier.text)

@@ -1,5 +1,19 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import './gameRadarPreload.js'
 import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
+import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayFeatureId } from '../src/types/gameOverlays.js'
+
+contextBridge.exposeInMainWorld('pob2GameOverlays', {
+  getToolbarActions: () => ipcRenderer.invoke('game-overlays:get-toolbar-actions') as Promise<GameOverlayClickActions | null>,
+  setToolbarAction: (id: GameOverlayFeatureId, action: GameOverlayClickAction) =>
+    ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
+  setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
+  onOpenRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('game-overlays:open-requested', handler)
+    return () => { ipcRenderer.removeListener('game-overlays:open-requested', handler) }
+  },
+})
 
 const agent: AgentBridge = {
   getConversation: () => ipcRenderer.invoke('agent:get-conversation'),
@@ -74,6 +88,7 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   exportDiagnosticLog: () => ipcRenderer.invoke('pob2:export-diagnostic-log') as Promise<{ canceled: boolean; filePath?: string }>,
   openDiagnosticLogDirectory: () => ipcRenderer.invoke('pob2:open-diagnostic-log-directory') as Promise<void>,
   openTimer: () => ipcRenderer.invoke('pob2:open-timer') as Promise<void>,
+  openTimerSettings: () => ipcRenderer.invoke('pob2:open-timer-settings') as Promise<void>,
   getTimerVisibility: () => ipcRenderer.invoke('pob2:get-timer-visibility') as Promise<boolean>,
   setTimerVisibility: (visible: boolean, mode?: 'map' | 'campaign' | 'system') => ipcRenderer.invoke('pob2:set-timer-visibility', visible, mode) as Promise<boolean>,
   onTimerVisibilityChanged: (callback: (visible: boolean) => void) => {
@@ -124,6 +139,9 @@ contextBridge.exposeInMainWorld('pob2TryOn', {
 
 contextBridge.exposeInMainWorld('pob2Market', {
   activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:activate', bounds),
+  setDialogOpen: (open: boolean) => ipcRenderer.invoke('market:set-dialog-open', open) as Promise<void>,
+  resetBrowserState: (request: import('../src/types/market.js').MarketBrowserResetRequest) =>
+    ipcRenderer.invoke('market:reset-browser-state', request) as Promise<void>,
   deactivate: () => ipcRenderer.invoke('market:deactivate'),
   focusSearch: () => ipcRenderer.invoke('market:focus-search'),
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('market:set-bounds', bounds),
@@ -166,11 +184,11 @@ contextBridge.exposeInMainWorld('pob2Market', {
   runPriceCheck: (input: import('../src/types/market.js').TradePriceCheckSearchRequest) => ipcRenderer.invoke('market:run-price-check', input) as Promise<import('../src/types/market.js').TradeSearchResult>,
   listLeagues: (realm: import('../src/types/market.js').MarketRealm) => ipcRenderer.invoke('market:list-leagues', realm) as Promise<import('../src/types/market.js').TradeLeague[]>,
   getMonitoring: () => ipcRenderer.invoke('market:get-monitoring') as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
-  createMonitorTarget: (searchId: string, priority?: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:create-monitor-target', { searchId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
-  setMonitorTarget: (targetId: string, status: import('../src/types/market.js').MonitorTaskStatus, priority?: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-target', { searchId: targetId, status, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
-  setMonitorPriority: (targetId: string, priority: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-priority', { searchId: targetId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  copySavedSearchToMonitoring: (searchId: string) => ipcRenderer.invoke('market:copy-saved-search-to-monitoring', searchId) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  monitorCurrentSearch: (name: string) => ipcRenderer.invoke('market:monitor-current-search', name) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  setMonitorTarget: (targetId: string, status: import('../src/types/market.js').PurchaseTargetStatus) => ipcRenderer.invoke('market:set-monitor-target', { targetId, status }) as Promise<import('../src/types/market.js').PurchaseTarget>,
+  setMonitorPriority: (targetId: string, priority: import('../src/types/market.js').MonitorTaskPriority) => ipcRenderer.invoke('market:set-monitor-priority', { targetId, priority }) as Promise<import('../src/types/market.js').PurchaseTarget>,
   deleteMonitorTarget: (targetId: string) => ipcRenderer.invoke('market:delete-monitor-target', targetId) as Promise<boolean>,
-  refreshMonitorTarget: (targetId: string) => ipcRenderer.invoke('market:refresh-monitor-target', targetId) as Promise<import('../src/types/market.js').PurchaseTarget>,
   setMonitoringPaused: (paused: boolean) => ipcRenderer.invoke('market:set-monitor-paused', paused) as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   updateMonitorSettings: (patch: Partial<import('../src/types/market.js').MarketMonitorSettings>) => ipcRenderer.invoke('market:update-monitor-settings', patch) as Promise<import('../src/types/market.js').MarketMonitoringSnapshot>,
   previewMonitorSound: () => ipcRenderer.invoke('market:preview-monitor-sound') as Promise<void>,
@@ -303,30 +321,24 @@ contextBridge.exposeInMainWorld('pob2LiveFilter', {
 
 contextBridge.exposeInMainWorld('pob2Updater', {
   check: (channel?: string) => ipcRenderer.invoke('updater:check', channel),
-  download: (info: unknown, options?: { forceInstall?: boolean }) => ipcRenderer.invoke('updater:download', info, options),
+  install: () => ipcRenderer.invoke('updater:install'),
+  testDownload: (channel: 'release' | 'dev') => ipcRenderer.invoke('updater:test-download', channel),
+  cancelDownloadTest: () => ipcRenderer.invoke('updater:cancel-download-test'),
+  getDownloadTest: () => ipcRenderer.invoke('updater:get-download-test'),
+  onDownloadTest: (callback: (state: import('../src/types/appUpdater.js').DownloadTestState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/appUpdater.js').DownloadTestState) => callback(state)
+    ipcRenderer.on('updater:download-test-state', handler)
+    return () => ipcRenderer.removeListener('updater:download-test-state', handler)
+  },
+  restartsAfterInstall: process.platform === 'win32',
   ready: () => ipcRenderer.send('updater:renderer-ready'),
   setConfig: (config: { channel?: string; intervalMinutes?: number }) => ipcRenderer.send('updater:set-config', config),
   setProxyDomains: (domains: string[]) => ipcRenderer.send('updater:set-proxy-domains', domains),
   getProxyDomains: () => ipcRenderer.invoke('updater:get-proxy-domains') as Promise<{ builtin: string[]; user: string[] }>,
   restartTimer: () => ipcRenderer.send('updater:restart-timer'),
-  onUpdateAvailable: (callback: (info: unknown) => void) => {
-    const handler = (_event: unknown, info: unknown) => callback(info)
-    ipcRenderer.on('updater:update-available', handler)
-    return () => { ipcRenderer.removeListener('updater:update-available', handler) }
-  },
-  onDownloadProgress: (callback: (percent: number) => void) => {
-    const handler = (_event: unknown, percent: number) => callback(percent)
-    ipcRenderer.on('updater:download-progress', handler)
-    return () => { ipcRenderer.removeListener('updater:download-progress', handler) }
-  },
-  onDownloadComplete: (callback: () => void) => {
-    const handler = () => callback()
-    ipcRenderer.on('updater:download-complete', handler)
-    return () => { ipcRenderer.removeListener('updater:download-complete', handler) }
-  },
-  onDownloadError: (callback: (message: string) => void) => {
-    const handler = (_event: unknown, message: string) => callback(message)
-    ipcRenderer.on('updater:download-error', handler)
-    return () => { ipcRenderer.removeListener('updater:download-error', handler) }
+  onState: (callback: (state: import('../src/types/appUpdater.js').UpdateState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/appUpdater.js').UpdateState) => callback(state)
+    ipcRenderer.on('updater:state', handler)
+    return () => ipcRenderer.removeListener('updater:state', handler)
   },
 })

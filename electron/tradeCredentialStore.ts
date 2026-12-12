@@ -77,14 +77,15 @@ export class TradeCredentialStore {
     }
   }
 
-  remove(realm: TradeRealm): void {
+  remove(realm: TradeRealm): boolean {
     try {
       const file = this.readFile()
-      if (!file.realms[realm]) return
+      if (!file.realms[realm]) return true
       delete file.realms[realm]
       this.writeFile(file)
+      return true
     } catch {
-      // A later successful cookie update will replace the stale encrypted entry.
+      return false
     }
   }
 

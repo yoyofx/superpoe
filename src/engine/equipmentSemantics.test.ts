@@ -57,6 +57,22 @@ describe('equipment semantic aggregation', () => {
     expect(result.map(entry => entry.text)).toEqual(['+123 to maximum Mana'])
   })
 
+  it('keeps only the skill-level fallback from a fully matched but unparsed line', () => {
+    const skillLevel = modifier({
+      name: 'SkillLevel', value: 2, wrapper: 'GemProperty', tags: [{ type: 'SkillLevel', keyword: 'spell' }],
+    })
+    const fallback = semantics('+2 to Level of all Spell Skills', [skillLevel, modifier({ name: 'Mana', value: 2000 })])
+    const partial = semantics('+2 to Level of all Spell Skills while at Full Life', [skillLevel])
+    fallback.lines[0].parsed = false
+    partial.lines[0].parsed = false
+    const semanticByItem = { a: fallback, b: partial }
+
+    expect(aggregateEquipmentSemantics(slots, items, semanticByItem, 'offence')).toEqual([
+      expect.objectContaining({ semanticGroup: 'skillLevels', text: '+2 to Level of all Spell Skills' }),
+    ])
+    expect(aggregateEquipmentSemantics(slots, items, semanticByItem, 'defence')).toEqual([])
+  })
+
   it('keeps attack and spell scopes separate', () => {
     const result = aggregateEquipmentSemantics(slots, items, {
       a: semantics('20% increased Attack Damage', [modifier({ name: 'Damage', type: 'INC', value: 20, flags: ['Attack'] })]),

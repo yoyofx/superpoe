@@ -33,6 +33,7 @@ vi.mock('electron', async () => {
     isMaximized() { return false }
     isDestroyed() { return this.destroyed }
     show() { this.visible = true; this.emit('show') }
+    showInactive = vi.fn(() => this.show())
     hide() { this.visible = false; this.emit('hide') }
     minimize() { this.minimized = true; this.emit('minimize') }
     restore() { this.minimized = false; this.emit('restore') }
@@ -43,7 +44,7 @@ vi.mock('electron', async () => {
     setBackgroundColor() {}
     setOpacity() {}
     setAlwaysOnTop() {}
-    focus() {}
+    focus = vi.fn()
     moveTop() {}
     loadURL = vi.fn(async (_url: string) => {})
   }
@@ -55,6 +56,7 @@ vi.mock('electron', async () => {
 })
 
 import { BrowserWindow } from 'electron'
+import { GameOverlayToolbar, type GameOverlayToolbarFeature } from '../../electron/gameOverlayToolbar.js'
 import { TimerWindowManager } from '../../electron/timerWindow.js'
 
 const directories: string[] = []
@@ -78,6 +80,62 @@ function createManager() {
 }
 
 describe('timer visibility linkage', () => {
+  it('uses each toolbar action and restores the saved choices after restart', () => {
+    const { manager, changed } = createManager()
+    const openRadarSettings = vi.fn()
+    const toggleRadar = vi.fn()
+    const openTimerSettings = vi.fn()
+    const features: GameOverlayToolbarFeature[] = [
+      { id: 'map-radar', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: openRadarSettings, toggle: toggleRadar },
+      { id: 'map-timer', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: openTimerSettings, toggle: () => manager.toggleOverlayVisibility() },
+    ]
+    const settingsFile = path.join(directories[directories.length - 1], 'overlays', 'toolbar-settings.json')
+    const createToolbar = () => new GameOverlayToolbar('', features, vi.fn(), settingsFile)
+    const toolbar = createToolbar()
+
+    toolbar.activateFeature('map-radar')
+    toolbar.activateFeature('map-timer')
+    expect(openRadarSettings).toHaveBeenCalledOnce()
+    expect(manager.isVisible()).toBe(true)
+    expect(changed).toHaveBeenLastCalledWith(true)
+    expect(windows()[0].showInactive).toHaveBeenCalledOnce()
+    expect(windows()[0].focus).not.toHaveBeenCalled()
+    expect(openTimerSettings).not.toHaveBeenCalled()
+
+    toolbar.activateFeature('map-timer')
+    expect(manager.isVisible()).toBe(false)
+    expect(changed).toHaveBeenLastCalledWith(false)
+    toolbar.setClickAction('map-radar', 'toggle')
+    toolbar.setClickAction('map-timer', 'settings')
+    expect(() => toolbar.setClickAction('map-timer', 'unknown')).toThrow()
+    const restarted = createToolbar()
+    restarted.activateFeature('map-radar')
+    restarted.activateFeature('map-timer')
+    expect(toggleRadar).toHaveBeenCalledOnce()
+    expect(openTimerSettings).toHaveBeenCalledOnce()
+    expect(manager.isVisible()).toBe(false)
+  })
+
+  it('only hides the timer display from its toolbar icon and keeps campaign time running', () => {
+    vi.useFakeTimers()
+    const { manager } = createManager()
+    manager.setVisible(true, 'campaign')
+    const [timer] = windows()
+    const owner = timer.webContents.id
+    manager.setStoryArea('G1_town', 'act1')
+    manager.start(owner)
+    manager.openSettings(owner)
+    manager.openCampaign(owner)
+
+    manager.toggleOverlayVisibility()
+    vi.advanceTimersByTime(1000)
+    expect(timer.isVisible()).toBe(false)
+    expect(windows().slice(1).every(window => window.isVisible())).toBe(true)
+    manager.toggleOverlayVisibility()
+    expect(timer.isVisible()).toBe(true)
+    expect(manager.getState(owner)).toMatchObject({ mode: 'campaign', state: 'running', elapsed: 1000 })
+  })
+
   it.each(['map', 'system'] as const)('keeps skins separate and switches both racing entries from %s to campaign without starting time', (mode) => {
     const { manager } = createManager()
     manager.show()

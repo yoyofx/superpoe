@@ -6,8 +6,9 @@ import type { GameDirectoryDetectionResult, GameDirectoryRealm } from '@/types/g
 import { LANGUAGE_OPTIONS, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
-import { triggerManualUpdateCheck } from '@/components/UpdateDialog'
+import { triggerManualUpdateCheck } from '@/components/AppUpdateControl'
 import { AgentSettingsPane } from '@/agent/AgentSettingsPane'
+import { UpdateDownloadTest } from '@/components/UpdateDownloadTest'
 
 interface GlobalSettingsDialogProps {
   open: boolean
@@ -408,7 +409,7 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
               <button type="button" className="secondary-command" disabled={checking} onClick={async () => {
                 setChecking(true)
                 setCheckResult(null)
-                const status = await triggerManualUpdateCheck(settings.updateChannel)
+                const status = await triggerManualUpdateCheck(settings.updateChannel).catch(() => 'error' as const)
                 if (status === 'available') {
                   setCheckResult(l('Update found', '发现新版本', '發現新版本', '새 버전 발견'))
                 } else if (status === 'up-to-date') {
@@ -428,6 +429,10 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
               {checkResult && <span className="update-check-result">{checkResult}</span>}
             </div>
           </section>}
+
+          {import.meta.env.DEV && settingsTab === 'maintenance' && window.pob2Updater && (
+            <UpdateDownloadTest updater={window.pob2Updater} defaultChannel={settings.updateChannel} />
+          )}
 
           {settingsTab === 'general' && <section className="settings-section settings-about">
             <header><Info /><h3>{l('About', '关于', '關於', '정보')}</h3></header>

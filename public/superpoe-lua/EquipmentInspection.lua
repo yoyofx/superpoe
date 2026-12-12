@@ -156,20 +156,24 @@ local function inspectItem(raw)
   }
   for _, group in ipairs(groups) do
     for _, modLine in ipairs(group.values or {}) do
+      local modifierGroup = group.name
+      if modifierGroup == "enchant" then
+        for _, tag in ipairs(modLine.modTags or {}) do
+          if tag == "clipboard_rune" then modifierGroup = "rune" break end
+        end
+      end
       local entry = {
         text = tostring(modLine.line or modLine.extra or ""),
-        group = group.name,
-        -- Empty mod lists are PoB's "Not supported in PoB yet" lines. Keep
-        -- the original text so the UI can expose them without adding them to
-        -- the calculation.
-        parsed = not modLine.extra and modLine.modList ~= nil and #modLine.modList > 0,
+        group = modifierGroup,
+        -- Metadata can be fully parsed without producing numeric modifiers.
+        parsed = not modLine.extra,
         modifiers = {},
       }
       for _, mod in ipairs(modLine.modList or {}) do
         local key = signature(mod)
         local isGlobal = (globalCounts[key] or 0) > 0
         if isGlobal then globalCounts[key] = globalCounts[key] - 1 end
-        local serialized = serializeMod(mod, entry.text, group.name, isGlobal and "global" or "local")
+        local serialized = serializeMod(mod, entry.text, modifierGroup, isGlobal and "global" or "local")
         for _, nestedMod in ipairs(serialized) do
           table.insert(entry.modifiers, nestedMod)
         end
@@ -193,7 +197,7 @@ local function inspectItem(raw)
             recipient = skillRecipient(keyword),
             wrapper = "GemProperty",
             line = entry.text,
-            group = group.name,
+            group = modifierGroup,
           })
         end
       end

@@ -1,0 +1,1345 @@
+{
+  "checkpointRoomsByArea": {
+    "G1_11": [
+      {
+        "id": "crowbell",
+        "checkpoint": [
+          3261.58,
+          6536.2
+        ],
+        "models": {
+          "metadata/terrain/doodads/woods/huntinggrounds/bestiary06.ao": [
+            3086.957,
+            6217.391
+          ],
+          "metadata/terrain/doodads/woods/huntinggrounds/bestiary02.ao": [
+            3771.739,
+            6347.826
+          ],
+          "metadata/terrain/doodads/leagues/bestiary/animalbed_v01_02.ao": [
+            2923.913,
+            8228.261
+          ]
+        }
+      },
+      {
+        "id": "crowbell",
+        "checkpoint": [
+          3258.84,
+          6494.88
+        ],
+        "models": {
+          "metadata/terrain/doodads/woods/huntinggrounds/bestiary06.ao": [
+            3086.957,
+            6217.391
+          ],
+          "metadata/terrain/doodads/woods/huntinggrounds/bestiary02.ao": [
+            3771.739,
+            6347.826
+          ],
+          "metadata/terrain/doodads/leagues/bestiary/animalbed_v01_02.ao": [
+            1065.217,
+            8228.261
+          ]
+        }
+      },
+      {
+        "id": "canopy",
+        "checkpoint": [
+          1144,
+          296.5
+        ],
+        "models": {
+          "metadata/terrain/doodads/woods/clearfell/felling_torch.ao": [
+            1745.68,
+            2019.99
+          ],
+          "metadata/terrain/doodads/woods/canopy/canopy_dryingrack.ao": [
+            1880.65,
+            1977.13
+          ]
+        }
+      },
+      {
+        "id": "stone-circle",
+        "checkpoint": [
+          827.548,
+          1548.38
+        ],
+        "models": {
+          "metadata/terrain/doodads/woods/ezomyterocks/standingstone6.ao": [
+            1273.55,
+            2582.79
+          ]
+        },
+        "alignedOrigin": true
+      }
+    ]
+  },
+  "alternateAreaIds": {
+    "G4_8a": "G4_8b",
+    "G4_11_1a": "G4_11_1b"
+  },
+  "overridesByArea": {
+    "G1_2": {
+      "Metadata/Terrain/Woods/AreaTransitions/FallenTreeSlash_in.tdt": {
+        "kind": "exit",
+        "label": "泥穴"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/FallenTreeSlash_out.tdt": {
+        "kind": "exit",
+        "label": "泥穴"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/FallenTreeWoods_in.tdt": {
+        "kind": "exit",
+        "label": "泥穴"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/FallenTreeWoods_out.tdt": {
+        "kind": "exit",
+        "label": "泥穴"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_01.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_02.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_03.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_04.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_05.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_06.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/Slash/HagWitchArena_07.tdt": {
+        "kind": "reward",
+        "label": "腐败兽群的贝拉（+10% 冰霜抗性）",
+        "entityPath": "Metadata/Monsters/Hags/UrchinHagBoss"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/Clearfell_OldForest_Transition_01.tdt": {
+        "kind": "exit",
+        "label": "韧木森林"
+      }
+    },
+    "G1_3": {
+      "Metadata/Terrain/Woods/Mudburrow/Path/path_St_Spawner_v02_01.tdt": {
+        "kind": "reward",
+        "label": "前往暴噬虫"
+      }
+    },
+    "G1_4": {
+      "Metadata/Terrain/Woods/GrimTangle/areatransitions/GrimtangleTransitionDown_02.tdt": {
+        "kind": "checkpoint",
+        "label": "摄魂之树 · 记录点"
+      },
+      "Metadata/Terrain/Woods/OldForestWoods/Feature/PlantBoss_01.tdt": {
+        "kind": "reward",
+        "label": "移动荆棘 · 技能宝石",
+        "entityPath": "Metadata/Monsters/CarnivorousPlantEater/OldForest/CarnivorousPlantEaterOldForest_"
+      },
+      "Metadata/Terrain/Woods/OldForestWoods/Feature/BurnTheWitch_01.tdt": {
+        "kind": "reward",
+        "label": "阿瑞涅的小屋 · 辅助宝石 / 药剂"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/OldForestToGrimTangle_02_metatile.tdt": {
+        "kind": "exit",
+        "label": "缠绕阴林"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_oldforest.tdt": {
+        "kind": "exit",
+        "label": "赤谷"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/OldForest_Clearfell_transition_01.tdt": {
+        "kind": "exit",
+        "label": "皆伐营地"
+      }
+    },
+    "G1_5": {
+      "Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_redvale.tdt": {
+        "kind": "exit",
+        "label": "韧木森林"
+      }
+    },
+    "G1_6": {
+      "Metadata/Terrain/Woods/GrimTangle/feature/BossArena_01.tdt": {
+        "kind": "reward",
+        "label": "德鲁伊巢穴（1 级辅助宝石）",
+        "entityPath": "Metadata/Monsters/BeehiveBehemoth/FungusBehemoth"
+      },
+      "Metadata/Terrain/Woods/GrimTangle/areatransitions/GrimtangleTransitionUp_02.tdt": {
+        "kind": "exit",
+        "label": "永恒园林"
+      },
+      "Metadata/Terrain/Woods/GrimTangle/areatransitions/IntroArea.tdt": {
+        "kind": "exit",
+        "label": "韧木森林"
+      }
+    },
+    "G1_7": {
+      "Metadata/Terrain/Woods/Graveyard/Feature/mausoleum_01.tdt": {
+        "kind": "exit",
+        "label": "执政官的地宫"
+      },
+      "Metadata/Terrain/Woods/Graveyard/Feature/tomb_02.tdt": {
+        "kind": "exit",
+        "label": "伴侣寝宫"
+      },
+      "Metadata/Terrain/Woods/Graveyard/Feature/tomb_01.tdt": {
+        "kind": "exit",
+        "label": "伴侣寝宫"
+      },
+      "Metadata/Terrain/Woods/Graveyard/Feature/GraveyardArena.tdt": {
+        "kind": "reward",
+        "label": "战斗场／猎场方向"
+      },
+      "Metadata/Terrain/Woods/Graveyard/Feature/GraveyardToGrimTangle_transition_01.tdt": {
+        "kind": "exit",
+        "label": "阴森网道"
+      }
+    },
+    "G1_8": {
+      "Metadata/Terrain/Woods/GraveyardDungeons/Transitions/Transition_Mausoleum_to_Graveyard_02.tdt": {
+        "kind": "exit",
+        "label": "永恒园林"
+      },
+      "Metadata/Terrain/Woods/GraveyardDungeons/Transitions/Mausoleum_SecretEntrance_01.tdt": {
+        "kind": "reward",
+        "label": "被遗忘的财富"
+      },
+      "Metadata/Terrain/Woods/GraveyardDungeons/Feature/MausoleumBoss_ArenaFloor.tdt": {
+        "kind": "reward",
+        "label": "德莱文，永恒执政官",
+        "entityPath": "Metadata/Monsters/HusbandMonster/HusbandMonster"
+      },
+      "Metadata/Terrain/Woods/GraveyardDungeons/Transitions/Transition_Tomb_to_Graveyard_01.tdt": {
+        "kind": "reward",
+        "label": "未确认地标 2"
+      }
+    },
+    "G1_9": {
+      "Metadata/Terrain/Woods/GraveyardDungeons/Feature/TombBoss_ArenaFloor.tdt": {
+        "kind": "reward",
+        "label": "阿辛妮娅，执政官的伴侣",
+        "entityPath": "Metadata/Monsters/WifeMonster/WifeMonster"
+      },
+      "Metadata/Terrain/Woods/GraveyardDungeons/Feature/Tomb_Landmark_01.tdt": {
+        "kind": "reward",
+        "label": "森严宝库（1 级辅助宝石）"
+      }
+    },
+    "G1_11": {
+      "Metadata/Terrain/Woods/AreaTransitions/CanopyRoadTransition_01.tdt": {
+        "kind": "exit",
+        "label": "茂棘深林"
+      },
+      "Metadata/Terrain/Woods/Features_Cairns/CairnBrecon.tdt": {
+        "kind": "reward",
+        "label": "悬铃巨鸦出现点（+2 武器组天赋点）"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/Bramble_Cnr_transition_01.tdt": {
+        "kind": "reward",
+        "label": "欧甘农地或死路"
+      },
+      "Metadata/Terrain/Woods/HuntingGrounds/RitualClearing01.tdt": {
+        "kind": "reward",
+        "label": "驱灵祭坛（4 级技能宝石）"
+      },
+      "Metadata/Terrain/Woods/AreaTransitions/CliffRoad_Cnr_transition_01.tdt": {
+        "kind": "exit",
+        "label": "永恒园林"
+      },
+      "Metadata/Terrain/Woods/Features_Cairns/DolmenDeAzutan_03.tdt": {
+        "kind": "reward",
+        "label": "悬铃巨鸦战斗场（+2 武器组天赋点）",
+        "entityPath": "Metadata/Monsters/CrowBell/CrowBellBoss_"
+      },
+      "Metadata/Terrain/Woods/Features_Cairns/GrassHole_01.tdt": {
+        "kind": "reward",
+        "label": "树精法阵（辅助宝石）"
+      }
+    },
+    "G1_12": {
+      "Metadata/Terrain/Woods/Canopy/Features/CanopySpireTransition_01.tdt": {
+        "kind": "exit",
+        "label": "猎场"
+      },
+      "Metadata/Terrain/Woods/Canopy/Features/CanopyArena.tdt": {
+        "kind": "reward",
+        "label": "迷雾之王（+30 精魂、4 级精神宝石）"
+      }
+    },
+    "G1_13_1": {
+      "Metadata/Terrain/Woods/Village/RoadFields/Feature/YurtUna_01.tdt": {
+        "kind": "reward",
+        "label": "乌娜的鲁特琴（+2 武器组天赋点）"
+      },
+      "Metadata/Terrain/Woods/Village/RoadFields/Bosstile_01.tdt": {
+        "kind": "reward",
+        "label": "农田怪圈（4 级技能宝石）"
+      },
+      "Metadata/Terrain/Woods/Village/RoadFields/Feature/RoadVillage_Areatransition.tdt": {
+        "kind": "exit",
+        "label": "欧甘村庄"
+      }
+    },
+    "G1_13_2": {
+      "Metadata/Terrain/Woods/Village/Huts/VillageArena_02.tdt": {
+        "kind": "reward",
+        "label": "惩罚者刑场",
+        "entityPath": "Metadata/Monsters/GuillotineExecutioner/GuillotineExecutioner"
+      },
+      "Metadata/Terrain/Woods/Village/Blacksmith_Large.tdt": {
+        "kind": "reward",
+        "label": "蓝礼的工具（解锁分解台）"
+      },
+      "Metadata/Terrain/Woods/Village/RoadFields/Feature/RoadVillage_Areatransition_village_side.tdt": {
+        "kind": "exit",
+        "label": "欧甘农地"
+      }
+    },
+    "G1_14": {
+      "Metadata/Terrain/Woods/Manor/CourtyardFeatures/Manor_GrandEntrance_Transition_01.tdt": {
+        "kind": "exit",
+        "label": "欧甘庄园"
+      },
+      "Metadata/Terrain/Woods/Manor/CourtyardFeatures/Gallows_02.tdt": {
+        "kind": "reward",
+        "label": "惩戒绳台（1 级辅助宝石）"
+      },
+      "Metadata/Terrain/Woods/Village/Huts/VillageArena_02_courtyard_side.tdt": {
+        "kind": "exit",
+        "label": "入口"
+      }
+    },
+    "G1_15": {
+      "Metadata/Terrain/Woods/Manor/Features/Chapel_boss_01.tdt": {
+        "kind": "reward",
+        "label": "烛火雕像，活化者（+20 最大生命）",
+        "entityPath": "Metadata/Monsters/Gargoyle/GargoyleBoss/ManorGargoyleBoss"
+      },
+      "Metadata/Terrain/Woods/Manor/Interior/Features/ThickWall_StairsDown_Cc_01.tdt": {
+        "kind": "exit",
+        "label": "向下的楼梯"
+      },
+      "Metadata/Terrain/Woods/Manor/Features/ArenaTop_01.tdt": {
+        "kind": "reward",
+        "label": "狼之王座",
+        "entityPath": "Metadata/Monsters/Baron/BaronBossHumanForm"
+      },
+      "Metadata/Terrain/Woods/Manor/Interior/Features/Manor_Entrance_01.tdt": {
+        "kind": "exit",
+        "label": "庄园城壁"
+      },
+      "Metadata/Terrain/Woods/Manor/Interior/Features/ThickWall_AreaTransition_01.tdt": {
+        "kind": "exit",
+        "label": "向上的楼梯"
+      }
+    },
+    "G2_1": {
+      "Metadata/Terrain/Desert/UnwalkableDune/DunePlatform/Dune_Platform_Feature_01.tdt": {
+        "kind": "reward",
+        "label": "劫掠者悬崖"
+      }
+    },
+    "G2_2": {
+      "Metadata/Terrain/Desert/Maraketh/TraitorsPassage/TraitorsPassage_Arena_01.tdt": {
+        "kind": "reward",
+        "label": "叛徒贝尔巴拉的牢狱（巨灵币）",
+        "entityPath": "Metadata/Monsters/Balbala/Balbala"
+      },
+      "Metadata/Terrain/Desert/CavePath/Features/Thickwall_Cave_Entrance.tdt": {
+        "kind": "exit",
+        "label": "哈拉尼之门"
+      },
+      "Metadata/Terrain/Desert/CavePath/Features/cave_entrance_01.tdt": {
+        "kind": "exit",
+        "label": "阿杜拉的商队"
+      },
+      "Metadata/Terrain/Desert/CavePath/Features/Landmark_feature_01.tdt": {
+        "kind": "reward",
+        "label": "洪钟之箱（6 级技能宝石）"
+      }
+    },
+    "G2_3": {
+      "Metadata/Terrain/Desert/Gates/Features/boss_arena.tdt": {
+        "kind": "reward",
+        "label": "受侵染的塔楼"
+      },
+      "Metadata/Terrain/Desert/AreaTransitions/Ruin_PassageStair_01.tdt": {
+        "kind": "exit",
+        "label": "叛徒小径"
+      }
+    },
+    "G2_4_1": {
+      "Metadata/Terrain/Desert/BuriedCity/Features/QueenKabalaRoom_01_meta01.tdt": {
+        "kind": "reward",
+        "label": "狂蟒女王卡芭菈（+2 武器组天赋点）",
+        "entityPath": "Metadata/Monsters/SerpentClanMonster/SerpentClanCasterBoss"
+      },
+      "Metadata/Terrain/Desert/BuriedCity/Features/Keth_Stairs_RuinEntrance.tdtx:4-y:2": {
+        "kind": "exit",
+        "label": "失落之城"
+      },
+      "Metadata/Terrain/Desert/BuriedCity/Features/Keth_SinkholeTransition_01.tdt": {
+        "kind": "reward",
+        "label": "被洗劫的宝库"
+      },
+      "Metadata/Terrain/Desert/BuriedCity/Features/Keth_Stairs_RuinEntrance.tdtx:1-y:0": {
+        "kind": "reward",
+        "label": "被洗劫的宝库"
+      },
+      "Metadata/Terrain/Desert/BuriedCity/Features/Cityroof_Entrance.tdt": {
+        "kind": "exit",
+        "label": "阿杜拉的商队"
+      }
+    },
+    "G2_4_2": {
+      "Metadata/Terrain/Desert/Maraketh/Features/Thickwall_StairsDown_01.tdt": {
+        "kind": "exit",
+        "label": "掩埋的殿堂"
+      },
+      "Metadata/Terrain/Desert/Maraketh/Features/KethEntrance_01.tdt": {
+        "kind": "exit",
+        "label": "克斯"
+      }
+    },
+    "G2_4_3": {
+      "Metadata/Terrain/Desert/Maraketh/Features/Thickwall_BossTransition_01.tdt": {
+        "kind": "reward",
+        "label": "克斯之心"
+      },
+      "Metadata/Terrain/Desert/Maraketh/Floor/Floortrim_BossMedallion_01.tdt": {
+        "kind": "reward",
+        "label": "元素供品（抗性戒指）"
+      },
+      "Metadata/Terrain/Desert/Maraketh/Features/Thickwall_StairsUp_01.tdt": {
+        "kind": "exit",
+        "label": "失落之城"
+      },
+      "Metadata/Terrain/Desert/Maraketh/Floor/ThickWall_TransitionWide_St_01.tdt": {
+        "kind": "exit",
+        "label": "掩埋的殿堂"
+      },
+      "Metadata/Terrain/Desert/Maraketh/Arena/CentrePattern_01.tdt": {
+        "kind": "reward",
+        "label": "前厅"
+      },
+      "Metadata/Terrain/Desert/Maraketh/Arena/Thickwall_GoddessStatue_01.tdt": {
+        "kind": "reward",
+        "label": "水之女神"
+      }
+    },
+    "G2_5_1": {
+      "Metadata/Terrain/Desert/Badlands/Features/AreaTransition_BadlandsToPits_01.tdt": {
+        "kind": "exit",
+        "label": "遗迹深坑"
+      },
+      "Metadata/Terrain/Desert/Badlands/Features/Badlands_Entrance_01.tdt": {
+        "kind": "exit",
+        "label": "阿杜拉的商队"
+      },
+      "Metadata/Terrain/Desert/Badlands/Features/Landmark_feature_02.tdt": {
+        "kind": "reward",
+        "label": "白岩雕像（1 级辅助宝石）"
+      },
+      "Metadata/Terrain/Desert/Badlands/Features/AbyssHole.tdt": {
+        "kind": "exit",
+        "label": "暗光走廊"
+      }
+    },
+    "Abyss_Intro": {
+      "Metadata/Terrain/Gallows/Leagues/Abyss/AbyssHub/Tiles/AbyssPitFeature_01.tdt": {
+        "kind": "reward",
+        "label": "稀有怪物战斗"
+      }
+    },
+    "G2_5_2": {
+      "Metadata/Terrain/Desert/Badlands/Features/AreaTransition_BadlandsToPits_01.tdt": {
+        "kind": "exit",
+        "label": "长毛象荒原"
+      },
+      "Metadata/Terrain/Desert/Badlands/Features/MastodonArena_01.tdt": {
+        "kind": "reward",
+        "label": "黑肋深坑",
+        "entityPath": "Metadata/Monsters/MastodonBoss/MastodonBoss"
+      }
+    },
+    "G2_6": {
+      "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/titan_valley_boss_01.tdt": {
+        "kind": "reward",
+        "label": "徽章"
+      },
+      "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest01.tdt": {
+        "kind": "reward",
+        "label": "远古封印"
+      },
+      "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest02.tdt": {
+        "kind": "reward",
+        "label": "远古封印"
+      },
+      "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest03.tdt": {
+        "kind": "reward",
+        "label": "远古封印"
+      },
+      "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/GrottoExit01.tdt": {
+        "kind": "exit",
+        "label": "巨人石窟"
+      },
+      "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/CartEntrance_01.tdt": {
+        "kind": "exit",
+        "label": "阿杜拉的商队"
+      }
+    },
+    "G2_7": {
+      "Metadata/Terrain/Desert/CaveTitans/Features/Titan_Arena_01.tdt": {
+        "kind": "reward",
+        "label": "审判台",
+        "entityPath": "Metadata/Monsters/TitanBoss/TitanBoss"
+      },
+      "Metadata/Terrain/Desert/CaveTitans/Features/Staircase_Entrance_01.tdt": {
+        "kind": "exit",
+        "label": "巨人之谷"
+      }
+    },
+    "G2_8": {
+      "Metadata/Terrain/Desert/Pillars/Base/Arena/bossroom_02.tdt": {
+        "kind": "reward",
+        "label": "被遗忘的躯壳"
+      },
+      "Metadata/Terrain/Desert/Pillars/Base/PillarBase_CartTransition_01.tdt": {
+        "kind": "exit",
+        "label": "阿杜拉的商队"
+      },
+      "Metadata/Terrain/Desert/Pillars/Base/PillarBaseWide_StairsUp_01.tdt": {
+        "kind": "exit",
+        "label": "怀念之阶"
+      }
+    },
+    "G2_9_1": {
+      "Metadata/Terrain/Desert/Pillars/Upper/PillarUpper_StairsUp_01.tdt": {
+        "kind": "exit",
+        "label": "德莎尔的高塔"
+      },
+      "Metadata/Terrain/Desert/Pillars/Lower/Wide/PillarLowerWide_StairsDown_01.tdt": {
+        "kind": "exit",
+        "label": "德莎尔"
+      },
+      "Metadata/Terrain/Desert/Pillars/Lower/Pillar_TinyBalcony_feature_01.tdt": {
+        "kind": "reward",
+        "label": "易变的花瓶（1 级辅助宝石）"
+      }
+    },
+    "G2_9_2": {
+      "Metadata/Terrain/Desert/Pillars/Tops/PillarArena.tdt": {
+        "kind": "reward",
+        "label": "托古尔，污染者",
+        "entityPath": "Metadata/Monsters/GiantSnakeSkeletonBoss/GiantSkeletonSnakeBoss_"
+      },
+      "Metadata/Terrain/Desert/Pillars/Tall/PillarTall_StairsDown_01.tdt": {
+        "kind": "exit",
+        "label": "怀念之阶"
+      },
+      "Metadata/Terrain/Desert/Pillars/Tops/PillarTopWide_Shrine_01.tdt": {
+        "kind": "reward",
+        "label": "格鲁坎的姐妹（+10% 闪电抗性）"
+      }
+    },
+    "G2_10_1": {
+      "Metadata/Terrain/Desert/Quarry/Features/MiningShaftCrane.tdt": {
+        "kind": "exit",
+        "label": "莫丹矿场"
+      },
+      "Metadata/Terrain/Desert/Quarry/Features/Maraketh_Entrance_01.tdt": {
+        "kind": "exit",
+        "label": "阿杜拉的商队"
+      }
+    },
+    "G2_10_2": {
+      "Metadata/Terrain/Desert/Foundry/Features/Foundry_Bossroom_01.tdt": {
+        "kind": "reward",
+        "label": "军火库",
+        "entityPath": "Metadata/Monsters/RudjaDreadEngineer/RudjaDreadEngineer"
+      },
+      "Metadata/Terrain/Desert/Quarry/Features/MiningShaftFloor.tdt": {
+        "kind": "exit",
+        "label": "莫丹采石场"
+      }
+    },
+    "G2_12_1": {
+      "Metadata/Terrain/Desert/FarudinCarts/cart_walkway_02.tdt": {
+        "kind": "exit",
+        "label": "无畏战车之痕"
+      }
+    },
+    "G2_12_2": {
+      "Metadata/Terrain/Desert/FarudinCarts/Features/DreadnoughtArena_03.tdt": {
+        "kind": "reward",
+        "label": "法里顿王座",
+        "entityPath": "Metadata/Monsters/PerennialKingStage2/PerennialKing"
+      },
+      "Metadata/Terrain/Desert/FarudinCarts/cart_walkway_02.tdt": {
+        "kind": "exit",
+        "label": "无畏战车"
+      }
+    },
+    "G2_13": {
+      "Metadata/Terrain/Desert/KethAscendancy/Level_1/Feature/pedestal_02.tdt": {
+        "kind": "reward",
+        "label": "圣物祭坛"
+      }
+    },
+    "G3_1": {
+      "Metadata/Terrain/Jungle/SandsweptMarsh/bossman.tdt": {
+        "kind": "reward",
+        "label": "邪秽仪式（9 级）",
+        "entityPath": "Metadata/Monsters/TwigMonsters/DredgeFiendShamanBoss"
+      },
+      "Metadata/Terrain/Jungle/SandsweptMarsh/marsh_exit.tdt": {
+        "kind": "exit",
+        "label": "金字塔营地"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/SandToWater/Feature/EntranceCaravanFord_01.tdt": {
+        "kind": "reward",
+        "label": "小型营地"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/Fills/JungleGroundPuddle_04.tdt": {
+        "kind": "reward",
+        "label": "奥洛克篝火（低等工匠石）"
+      }
+    },
+    "G3_2_1": {
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_ChimeralWetlands.tdt": {
+        "kind": "exit",
+        "label": "幻缈湿地"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/Feature/Jungle_WaterwayAltar_01.tdt": {
+        "kind": "checkpoint",
+        "label": "运河机关 · 记录点"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleToWaterways_01.tdt": {
+        "kind": "exit",
+        "label": "丛林废墟"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/Bog/AreaTransition/EntranceBog_02.tdt": {
+        "kind": "exit",
+        "label": "阿扎卡泥沼"
+      },
+      "Metadata/Terrain/Jungle/AntHill/AntHollow/hollow_StSW_01.tdt": {
+        "kind": "reward",
+        "label": "幼虫巢穴"
+      },
+      "Metadata/Terrain/Jungle/AntHill/AntJungle_Edge/AntEdge_Landmark_Feature_01.tdt": {
+        "kind": "reward",
+        "label": "困厄营地（武器商人）"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/Waterway/Jungle_Waterway_Ramp_01.tdt": {
+        "kind": "exit",
+        "label": "马特兰水道"
+      }
+    },
+    "G3_2_2": {
+      "Metadata/Terrain/Jungle/JungleExterior/CvWW_01.tdt": {
+        "kind": "reward",
+        "label": "纳拉格的小屋"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/Feature/Jungle_WaterwaysLever_01.tdt": {
+        "kind": "reward",
+        "label": "运河拉杆"
+      }
+    },
+    "G3_3": {
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_SnakePit.tdt": {
+        "kind": "exit",
+        "label": "蛇毒地窟"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleToWaterways_01_reverse.tdt": {
+        "kind": "exit",
+        "label": "滋孽荒原"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_Town.tdt": {
+        "kind": "exit",
+        "label": "金字塔营地"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/RuinedThinwall/JungleDepths_Cv_FootwallEnd_01.tdt": {
+        "kind": "reward",
+        "label": "困厄营地（护甲商人）"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/RuinedThinwall/RuinedThinwall_Tri_06.tdt": {
+        "kind": "reward",
+        "label": "威猛银拳（武器组天赋点）",
+        "entityPath": "Metadata/Monsters/Quadrilla/QuadrillaBoss"
+      }
+    },
+    "G3_4": {
+      "Metadata/Terrain/Jungle/AreaTransitions/SnakePit_to_JungleDepths.tdt": {
+        "kind": "exit",
+        "label": "丛林废墟"
+      },
+      "Metadata/Terrain/Dungeon/NextFeatures/dungeon_altar_v01_01.tdt": {
+        "kind": "reward",
+        "label": "剧毒饮剂（永久加成）"
+      }
+    },
+    "G3_5": {
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/Observatory_Entrance_01.tdt": {
+        "kind": "reward",
+        "label": "致命巢穴",
+        "entityPath": "Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBoss"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/ChimeralJungle_to_ChaosTemple.tdt": {
+        "kind": "exit",
+        "label": "混沌大殿"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/ChimeralWetlands_to_JungleDepths.tdt": {
+        "kind": "exit",
+        "label": "滋孽荒原"
+      }
+    },
+    "G3_6_1": {
+      "Metadata/Terrain/Dungeon/NextFeatures/dungeon_door_thin_boss.tdt": {
+        "kind": "reward",
+        "label": "遗世的黑颚（+10% 火焰抗性）"
+      },
+      "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_02.tdt": {
+        "kind": "exit",
+        "label": "佳华尼的密殿"
+      },
+      "Metadata/Terrain/Dungeon/NextFeatures/dungeon_cave_v01_01.tdt": {
+        "kind": "exit",
+        "label": "区域通道"
+      },
+      "Metadata/Terrain/Dungeon/NextStairs/dungeon_stairs_straight_v01_01.tdt": {
+        "kind": "reward",
+        "label": "楼梯处"
+      }
+    },
+    "G3_6_2": {
+      "Metadata/Terrain/Jungle/VaalInterior/VaalGenerator/VaalGenerator.tdt": {
+        "kind": "reward",
+        "label": "动力装置"
+      },
+      "Metadata/Terrain/Dungeon/NextFeatures/VaalCorruptionAltar.tdt": {
+        "kind": "reward",
+        "label": "腐化祭坛"
+      },
+      "Metadata/Terrain/Dungeon/Machinarium/BossWall01.tdt": {
+        "kind": "reward",
+        "label": "吉柯塔尔，护核卫士",
+        "entityPath": "Metadata/Monsters/VaalBossStatue/VaalStatueBoss"
+      }
+    },
+    "G3_7": {
+      "Metadata/Terrain/Jungle/JungleExterior/Bog/Features/BurningWitchArena.tdt": {
+        "kind": "reward",
+        "label": "伊格纳杜克，沼泽老妪（+30 精魂）",
+        "entityPath": "Metadata/Monsters/IgnagdukBogWitch/IgnagdukBogWitch"
+      },
+      "Metadata/Terrain/Jungle/JungleExterior/Bog/AreaTransition/EntranceBog_01.tdt": {
+        "kind": "exit",
+        "label": "滋孽荒原"
+      }
+    },
+    "G3_8": {
+      "Metadata/Terrain/Jungle/AreaTransitions/SunkenCityPresent/jungle_pyramid_entrance_atziri_03.tdt": {
+        "kind": "exit",
+        "label": "污秽巅峰"
+      },
+      "Metadata/Terrain/Jungle/AreaTransitions/SunkenCityPresent/jungle_pyramid_entrance_vault_01.tdt": {
+        "kind": "exit",
+        "label": "熔火宝库"
+      },
+      "Metadata/Terrain/Jungle/AreaTransitions/SunkenCityPresent/SunkenCityToTown_01.tdt": {
+        "kind": "exit",
+        "label": "金字塔营地"
+      }
+    },
+    "G3_9": {
+      "Metadata/Terrain/Dungeon/TreasureVault/BossChannel_02.tdt": {
+        "kind": "reward",
+        "label": "梅克图尔，锻造大师（解锁重铸台）",
+        "entityPath": "Metadata/Monsters/VaalForgeMaster/VaalForgemaster"
+      },
+      "Metadata/Terrain/Jungle/TreasureVault/BrutalistThickwall/Brutal_Entrance_01.tdt": {
+        "kind": "exit",
+        "label": "淹没之城"
+      }
+    },
+    "G3_11": {
+      "Metadata/Terrain/Jungle/Aggorat/Features/AggoratArena_01.tdt": {
+        "kind": "reward",
+        "label": "污秽女王",
+        "entityPath": "Metadata/Monsters/QueenOfFilth/QueenofFilfthBoss_"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Outerwall/AggoratOuterArena_Present_02.tdt": {
+        "kind": "reward",
+        "label": "冒泡的休憩所"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Features/Present/AggoratToSunkenCity_Present_02.tdt": {
+        "kind": "exit",
+        "label": "淹没之城"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Features/Present/AggoratToSunkenCity_Present_01.tdt": {
+        "kind": "checkpoint",
+        "label": "记录点"
+      }
+    },
+    "G3_12": {
+      "Metadata/Terrain/Dungeon/Ziggurat/ziggurat_outerwall_end_stairsdown_02.tdt": {
+        "kind": "exit",
+        "label": "向下的楼梯"
+      },
+      "Metadata/Terrain/Dungeon/Ziggurat/ziggurat_outerwall_end_stairsup_01.tdt": {
+        "kind": "exit",
+        "label": "向上的楼梯"
+      },
+      "Metadata/Terrain/Dungeon/Ziggurat/ziggurat_outerwall_end_stairsup_02.tdt": {
+        "kind": "exit",
+        "label": "向上的楼梯"
+      },
+      "Metadata/Terrain/Dungeon/Ziggurat/ziggurat_to_sunkencity_01.tdt": {
+        "kind": "exit",
+        "label": "金字塔营地"
+      }
+    },
+    "G3_14": {
+      "Metadata/Terrain/Jungle/AreaTransitions/SunkenCity/jungle_pyramid_entrance_atziri_01_metatile.tdt": {
+        "kind": "exit",
+        "label": "阿戈拉特"
+      },
+      "Metadata/Terrain/Jungle/AreaTransitions/SunkenCity/jungle_town_lower_entrance_past_01.tdt": {
+        "kind": "reward",
+        "label": "城镇"
+      }
+    },
+    "G3_16": {
+      "Metadata/Terrain/Jungle/Aggorat/Outerwall/AggoratOuterArena_02.tdt": {
+        "kind": "reward",
+        "label": "生命的奉献（+2 武器组天赋点）"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Features/DoryanisSanctumEntrance_01.tdt": {
+        "kind": "exit",
+        "label": "暗胧殿堂"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Features/AggoratArena_Past_01.tdt": {
+        "kind": "reward",
+        "label": "雕像 1"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Features/AggoratToSunkenCity_01.tdt": {
+        "kind": "exit",
+        "label": "乌扎尔"
+      },
+      "Metadata/Terrain/Jungle/Aggorat/Features/Aggorat_AtziriAltar_01.tdt": {
+        "kind": "reward",
+        "label": "祭坛"
+      }
+    },
+    "G3_17": {
+      "Metadata/Terrain/Dungeon/DoryanisSanctum/Features/Doryani_Arena_01.tdt": {
+        "kind": "reward",
+        "label": "多里亚尼，皇家奇术师",
+        "entityPath": "Metadata/Monsters/Doryani/DoryaniInThePast/DoryaniPast"
+      },
+      "Metadata/Terrain/Jungle/AreaTransitions/DoryanisSanctumEntranceInt_01_01.tdt": {
+        "kind": "exit",
+        "label": "阿戈拉特"
+      }
+    },
+    "G4_1_1": {
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/Goblins/Features/GoblinMinesEntrance_01.tdt": {
+        "kind": "exit",
+        "label": "熔火院落"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/UnwalkableCliff/IsleOfKin/UnwalkableCliff_to_Ocean_CvSt_01.tdt": {
+        "kind": "reward",
+        "label": "任务地标"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/SulphurRockVein_01.tdt": {
+        "kind": "reward",
+        "label": "亚硫酸尖塔"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/Goblins/Features/GoblinTownArena_01.tdt": {
+        "kind": "reward",
+        "label": "亲眷族战斗场（+2 武器组天赋点）",
+        "entityPath": "Metadata/Monsters/Goblins/Beast/ArenaBeastBoss"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/RhoaCamp_02.tdt": {
+        "kind": "reward",
+        "label": "恐鸟"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/RhoaCamp_01.tdt": {
+        "kind": "reward",
+        "label": "恐鸟"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/BeastCamp_01.tdt": {
+        "kind": "reward",
+        "label": "稀有怪物（丰厚奖励）"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Volcano/FailedDelveHub_01.tdt": {
+        "kind": "reward",
+        "label": "低等工匠石"
+      }
+    },
+    "G4_1_2": {
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCaveEntrance_01.tdt": {
+        "kind": "exit",
+        "label": "亲眷岛"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCaveArena/GoblinCaveArena_01.tdt": {
+        "kind": "reward",
+        "label": "亲眷族战斗场 1",
+        "entityPath": "Metadata/Monsters/Goblins/GoblinGiantBoss/GoblinGiantBoss"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdt": {
+        "kind": "reward",
+        "label": "神龛"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCaveArena/GoblinCaveArena_02.tdt": {
+        "kind": "reward",
+        "label": "稀有怪物"
+      }
+    },
+    "G4_2_1": {
+      "Metadata/Terrain/Islands/Tiles/Island/KedgeBay/BossArena_01.tdt": {
+        "kind": "reward",
+        "label": "竞技场"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/Features/UnwalkableCliff_Transition_Up_01.tdt": {
+        "kind": "exit",
+        "label": "旅途终点"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/UnwalkableCliff/KedgeBay/UnwalkableCliff_CaveEntrance_01.tdt": {
+        "kind": "reward",
+        "label": "任务宝箱（地图碎片）"
+      }
+    },
+    "G4_2_2": {
+      "Metadata/Terrain/Islands/Tiles/Island/Features/UnwalkableCliff_Transition_Up_02.tdt": {
+        "kind": "exit",
+        "label": "落锚湾"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/JourneysEnd/JourneysEnd_ExplodingShip_02.tdt": {
+        "kind": "reward",
+        "label": "战利品（船只会爆炸）"
+      },
+      "Metadata/Terrain/Islands/Tiles/Island/JourneysEnd/BossArena_02.tdt": {
+        "kind": "reward",
+        "label": "哈特林船长",
+        "entityPath": "Metadata/Monsters/Pirates/CaptainRothBoss"
+      }
+    },
+    "G4_3_1": {
+      "Metadata/Terrain/Islands/Tiles/TropicalIsland/Features/Shark_Arena_02.tdt": {
+        "kind": "reward",
+        "label": "巨白鲨"
+      },
+      "Metadata/Terrain/Islands/Tiles/TropicalIsland/TropicalCliff/TropicalCliff_Cv_Cove_01.tdt": {
+        "kind": "exit",
+        "label": "冥曲洞窟"
+      },
+      "Metadata/Terrain/Islands/Tiles/TropicalIsland/Features/TropicalCoastCliff_CrabCave_02.tdt": {
+        "kind": "reward",
+        "label": "惊怖之蟹"
+      },
+      "Metadata/Terrain/Islands/Tiles/TropicalIsland/Features/TropicalCoastCliff_CrabCave_01.tdt": {
+        "kind": "exit",
+        "label": "冥曲洞窟"
+      }
+    },
+    "G4_3_2": {
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/SirenDonut_01.tdt": {
+        "kind": "reward",
+        "label": "葬歌之声戴娅摩菈",
+        "entityPath": "Metadata/Monsters/SirenMonster/SirenBoss"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/CoveTreasure_01.tdt": {
+        "kind": "reward",
+        "label": "嗡鸣珍珠（任务）"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/EggRoom_WW_01.tdt": {
+        "kind": "reward",
+        "label": "虫卵室"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/SirenCoveEntrance_01.tdt": {
+        "kind": "exit",
+        "label": "瓦卡帕努岛"
+      }
+    },
+    "G4_4_1": {
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/CoralSinkhole/Arena/SudokuArena_03.tdt": {
+        "kind": "reward",
+        "label": "终点致意"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/Spiral_Eighths/Sinkhole_Spiral_QuarterHeight_WalkableHalf_01.tdt": {
+        "kind": "reward",
+        "label": "亡者大厅"
+      }
+    },
+    "G4_4_2": {
+      "Metadata/Terrain/Islands/Tiles/HallsOfTheDead/CaveWall/Halls_CaveWall_Hinekora_Door_01.tdt": {
+        "kind": "reward",
+        "label": "三处试炼区"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/CoralSinkhole/Arena/YamaArena_01.tdt": {
+        "kind": "reward",
+        "label": "白之雅玛",
+        "entityPath": "Metadata/Monsters/YamaBoss/YamaBoss"
+      }
+    },
+    "G4_7": {
+      "Metadata/Terrain/Islands/Tiles/Island/ShrikeIsland/ShrikeIslandArena.tdt": {
+        "kind": "reward",
+        "label": "天空灾星",
+        "entityPath": "Metadata/Monsters/Bird2/MutantBird2NOUltimatum"
+      },
+      "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/Island/Birdnest_Cc_01.tdt": {
+        "kind": "reward",
+        "label": "地图碎片（任务）"
+      }
+    },
+    "G4_5_1": {
+      "Metadata/Terrain/Islands/Tiles/Prison/Features/dungeon_prison_entrance_down_v01_01.tdt": {
+        "kind": "exit",
+        "label": "地牢入口"
+      },
+      "Metadata/Terrain/Islands/Tiles/Prison/Features/prison_armoury_01.tdt": {
+        "kind": "reward",
+        "label": "军械库"
+      },
+      "Metadata/Terrain/Islands/Tiles/Prison/Features/dungeon_prison_chapel_01.tdt": {
+        "kind": "reward",
+        "label": "药剂增益（需钥匙）"
+      }
+    },
+    "G4_5_2": {
+      "Metadata/Terrain/Islands/Tiles/Prison/Features/LowerPrison/Maximumprison.tdt": {
+        "kind": "reward",
+        "label": "囚犯",
+        "entityPath": "Metadata/Monsters/PrisonerBoss/PrisonerBoss"
+      },
+      "Metadata/Terrain/Islands/Tiles/Prison/Features/dungeon_prison_chapel_01.tdt": {
+        "kind": "reward",
+        "label": "药剂增益（需钥匙）"
+      },
+      "Metadata/Terrain/Islands/Tiles/Prison/Features/LowerPrison/Warden_Office.tdt": {
+        "kind": "reward",
+        "label": "典狱长办公室"
+      }
+    },
+    "G4_8b": {
+      "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightArena.tdt": {
+        "kind": "reward",
+        "label": "首领",
+        "entityPath": "Metadata/Monsters/TwilightOrderSoldiers/TwilightOrderGuardBoss"
+      },
+      "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightLighthouse.tdt": {
+        "kind": "reward",
+        "label": "钟铃（通货奖励）"
+      },
+      "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdt": {
+        "kind": "reward",
+        "label": "钟铃（奖励）"
+      },
+      "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/bell_feature_01.tdt": {
+        "kind": "reward",
+        "label": "钟铃（奖励）"
+      }
+    },
+    "G4_10": {
+      "Metadata/Terrain/Islands/Tiles/TwilightIsland/DigSite/DigSiteFeature/Uncovered_Precursor_Feature_02.tdt": {
+        "kind": "reward",
+        "label": "宝箱"
+      },
+      "Metadata/Terrain/Islands/Tiles/TwilightIsland/PrecursorRuins/Arena/BossArena_Forge_PCR_01.tdt": {
+        "kind": "reward",
+        "label": "本尼迪克图斯，首席使徒",
+        "entityPath": "Metadata/Monsters/TwilightOrder/TwilightOrderExcavationOverlord/TwilightOrderOverlord"
+      }
+    },
+    "G4_11_1b": {
+      "Metadata/Terrain/Islands/Tiles/BloodFever/Features/Ngakanu/NgakanuToBloodFever_01.tdt": {
+        "kind": "exit",
+        "label": "部族之心"
+      },
+      "Metadata/Terrain/Islands/Tiles/BloodFever/Features/Ngakanu/Medicine_Lady_01.tdt": {
+        "kind": "reward",
+        "label": "药师"
+      }
+    },
+    "G4_11_2": {
+      "Metadata/Terrain/Islands/Tiles/BloodFever/Features/Whare_fill_02.tdt": {
+        "kind": "reward",
+        "label": "稀有宝箱"
+      },
+      "Metadata/Terrain/Islands/Tiles/BloodFever/Features/ArenaCombined/ArenaCombined_01.tdt": {
+        "kind": "reward",
+        "label": "塔瓦凯，图克哈玛酋长",
+        "entityPath": "Metadata/Monsters/KaruiChieftain/KaruiCaptainBoss"
+      }
+    },
+    "P1_1": {
+      "Metadata/Terrain/interlude/part1/p1_1/feature/forest_transition_01.tdt": {
+        "kind": "reward",
+        "label": "黑木林方向（两条路之一）"
+      },
+      "Metadata/Terrain/interlude/part1/p1_1/feature/monolith_transition_01.tdt": {
+        "kind": "exit",
+        "label": "瑟尔之石"
+      }
+    },
+    "P1_2": {
+      "Metadata/Terrain/interlude/part1/p1_2/feature/farmlands_transition_01.tdt": {
+        "kind": "reward",
+        "label": "焦土农田"
+      },
+      "Metadata/Terrain/Maps/UniqueMegalith/Tiles/RitualClearing02.tdt": {
+        "kind": "reward",
+        "label": "西奥拉，迷雾之刃",
+        "entityPath": "Metadata/Monsters/ReaperBoss/EzomyteReaperBoss"
+      }
+    },
+    "P1_3": {
+      "Metadata/Terrain/interlude/part1/p1_3/holten_transition_01.tdt": {
+        "kind": "exit",
+        "label": "霍尔顿"
+      }
+    },
+    "P1_4": {
+      "Metadata/Terrain/interlude/part1/p1_4/blackwood_transition_01.tdt": {
+        "kind": "exit",
+        "label": "黑木林"
+      },
+      "Metadata/Terrain/interlude/part1/p1_4/holtondocktransition.tdt": {
+        "kind": "reward",
+        "label": "摆渡人（出售符文）"
+      },
+      "Metadata/Terrain/interlude/part1/p1_4/holton_estate_transition_01.tdtx:0-y:0": {
+        "kind": "reward",
+        "label": "霍尔顿庄园"
+      },
+      "Metadata/Terrain/Interlude/Part1/P1_4/Chaple_01.tdt": {
+        "kind": "reward",
+        "label": "西格伯特和戈德温"
+      },
+      "Metadata/Terrain/Interlude/Part1/P1_4/Prison_entrance.tdt": {
+        "kind": "reward",
+        "label": "狼堡入口"
+      },
+      "Metadata/Terrain/Interlude/Part1/P1_4/Holton_Estate_Transition_01.tdtx:10-y:1": {
+        "kind": "exit",
+        "label": "霍尔顿庄园"
+      }
+    },
+    "P1_5": {
+      "Metadata/Terrain/Interlude/Part1/P1_5/Holten_Prison_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "奥斯温，恐惧典狱长",
+        "entityPath": "Metadata/Monsters/ForsakenSon/FrozenOneBoss"
+      }
+    },
+    "P1_6": {
+      "Metadata/Terrain/Maps/Derelict/Tiles/StairsUp_01.tdt": {
+        "kind": "reward",
+        "label": "通往首领的楼梯"
+      },
+      "Metadata/Terrain/Maps/Derelict/Tiles/HoltenBossStairsDown_01.tdt": {
+        "kind": "reward",
+        "label": "通往首领的楼梯"
+      }
+    },
+    "P2_1": {
+      "Metadata/Terrain/Interlude/Part2/P2_1/Dregs_Transition.tdt": {
+        "kind": "exit",
+        "label": "卡哈塔之池"
+      },
+      "Metadata/Terrain/Interlude/Part2/P2_1/Titan_Forge.tdt": {
+        "kind": "reward",
+        "label": "熔炉"
+      },
+      "Metadata/Terrain/Interlude/Part2/P2_1/Salt_Waste_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "阿克西和阿农德"
+      },
+      "Metadata/Terrain/interlude/part2/p2_1/gates_exit_transition_01.tdtx:0-y:0": {
+        "kind": "exit",
+        "label": "加莱之门"
+      },
+      "Metadata/Terrain/Interlude/Part2/P2_1/forge_entrance.tdt": {
+        "kind": "exit",
+        "label": "熔炉入口"
+      },
+      "Metadata/Terrain/Interlude/Part2/P2_1/SaltWaste_Building_Landmark_01.tdt": {
+        "kind": "reward",
+        "label": "封印"
+      },
+      "Metadata/Terrain/Interlude/Part2/P2_1/Gates_Exit_transition_01.tdtx:7-y:3": {
+        "kind": "exit",
+        "label": "加莱之门"
+      },
+      "Metadata/Terrain/Desert/Oasis/Ruins/ruinwall_Tri_01.tdt": {
+        "kind": "reward",
+        "label": "托尔比克"
+      }
+    },
+    "P2_2": {
+      "Metadata/Terrain/Interlude/Part2/P2_2/PenitentArchive_Exit.tdt": {
+        "kind": "exit",
+        "label": "出口"
+      }
+    },
+    "P2_3": {
+      "Metadata/Terrain/Interlude/Part2/P2_3/BossRoomTile.tdt": {
+        "kind": "reward",
+        "label": "埃尔扎拉，眼镜蛇领主",
+        "entityPath": "Metadata/Monsters/Pirates/CaptainSandstorm_"
+      },
+      "Metadata/Terrain/Gallows/Act4_Interlude/Part2/P2_3/Tiles/SealPillar_01.tdt": {
+        "kind": "reward",
+        "label": "两处封印（战利品）"
+      }
+    },
+    "P2_4": {
+      "Metadata/Terrain/interlude/part2/p2_4/saitwaste_entrance_transition.tdt": {
+        "kind": "exit",
+        "label": "盐荒入口"
+      }
+    },
+    "P2_5": {
+      "Metadata/Terrain/Interlude/Part2/Gates/AreaTransitions/GatesEnd_01.tdt": {
+        "kind": "reward",
+        "label": "沃纳斯（城门尽头）",
+        "entityPath": "Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBoss"
+      }
+    },
+    "P2_6": {
+      "Metadata/Terrain/Maps/SevenWaters/Tiles/Feature/Arena_Transition_01.tdt": {
+        "kind": "exit",
+        "label": "入口"
+      },
+      "Metadata/Terrain/Maps/SevenWaters/Tiles/BuildingWall/BuildingWall_X_01.tdt": {
+        "kind": "reward",
+        "label": "立柱（选择增益）"
+      }
+    },
+    "P2_7": {
+      "Metadata/Terrain/Interlude/Part2/P2_7/Qimah_bossroom.tdt": {
+        "kind": "reward",
+        "label": "阿兹马迪，法里顿王子",
+        "entityPath": "Metadata/Monsters/FaridunOlroth/FaridunOlroth_"
+      },
+      "Metadata/Terrain/Maps/SevenWaters/Tiles/BuildingWall/BuildingWall_X_01.tdt": {
+        "kind": "reward",
+        "label": "立柱（选择增益）"
+      }
+    },
+    "P3_1": {
+      "Metadata/Terrain/interlude/part3/p3_1/town_to_jungle_transition.tdt": {
+        "kind": "exit",
+        "label": "林间空地"
+      },
+      "Metadata/Terrain/Interlude/Part3/P3_1/Jungle_to_KriarVillage_Transition.tdt": {
+        "kind": "exit",
+        "label": "克里亚村"
+      }
+    },
+    "P3_2": {
+      "Metadata/Terrain/interlude/part3/p3_2/jungle_transition.tdt": {
+        "kind": "exit",
+        "label": "灰烬森林"
+      },
+      "Metadata/Terrain/Interlude/Part3/P3_2/KriarVillage_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "利萨拉，歧途长矛",
+        "entityPath": "Metadata/Monsters/VaalMonsters/ViperNapuatzi/ViperNapuatziAzmeri"
+      }
+    },
+    "P3_3": {
+      "Metadata/Terrain/Interlude/Part3/P3_3/GlacialTarn_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "拉卡，冰冻利爪",
+        "entityPath": "Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBoss"
+      },
+      "Metadata/Terrain/Maps/FrozenFalls/Tiles/Cove_01.tdt": {
+        "kind": "exit",
+        "label": "嚎叫洞穴"
+      }
+    },
+    "P3_4": {
+      "Metadata/Terrain/Interlude/Part3/P3_4/Cave_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "可憎的雪人",
+        "entityPath": "Metadata/Monsters/Quadrilla/IcyQuadrillaBoss"
+      }
+    },
+    "P3_5": {
+      "Metadata/Terrain/Interlude/Part3/P3_5/Ravine_Exit_Transition.tdt": {
+        "kind": "reward",
+        "label": "刻蚀峡谷"
+      },
+      "Metadata/Terrain/Interlude/Part3/P3_5/Medition_Ridge.tdt": {
+        "kind": "reward",
+        "label": "可选地标"
+      }
+    },
+    "P3_6": {
+      "Metadata/Terrain/Interlude/Part3/P3_6/Ravine_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "风暴血魔，守护者",
+        "entityPath": "Metadata/Monsters/BlackJawSuperunique/BlackJawLightning"
+      }
+    },
+    "P3_7": {
+      "Metadata/Terrain/Interlude/Part3/P3_7/BloodVault_Bossroom.tdt": {
+        "kind": "reward",
+        "label": "佐林和泽琳娜"
+      }
+    }
+  },
+  "localRulesByArea": {
+    "G1_13_1": {
+      "Metadata/Terrain/Woods/AreaTransitions/Cliff_Gate_transition_01.tdtx:0-y:0": {
+        "kind": "checkpoint",
+        "label": "记录点（预估）",
+        "checkpointPlacement": { "tileSize": [6, 9], "gridOffset": [8.5, -46.5] }
+      },
+      "Metadata/Terrain/Woods/Village/RoadFields/Feature/YurtUna_01.tdtx:0-y:0": {
+        "kind": "checkpoint",
+        "label": "记录点（预估）",
+        "checkpointPlacement": { "tileSize": [6, 6], "gridOffset": [25.5, 4.5] }
+      },
+      "Metadata/Terrain/Woods/Village/RoadFields/Bosstile_01.tdtx:0-y:0": {
+        "kind": "checkpoint",
+        "label": "记录点（预估）",
+        "checkpointPlacement": { "tileSize": [9, 9], "gridOffset": [233.5, 128.5] }
+      },
+      "Metadata/Terrain/Woods/Village/RoadFields/Feature/RoadVillage_Areatransition.tdtx:0-y:0": {
+        "kind": "checkpoint",
+        "label": "记录点（预估）",
+        "checkpointPlacement": { "tileSize": [15, 6], "gridOffset": [191.5, 2.5] }
+      }
+    },
+    "G2_12": {
+      "Metadata/Terrain/Desert/FarudinCarts/Features/DreadnoughtArena_03.tdtx:4-y:7": {
+        "kind": "reward",
+        "label": "法里顿王座",
+        "entityPath": "Metadata/Monsters/PerennialKingStage2/PerennialKing"
+      }
+    }
+  }
+}

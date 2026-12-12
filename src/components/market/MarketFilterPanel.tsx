@@ -3,7 +3,7 @@ import {
 } from 'react'
 import type { Ref } from 'react'
 import {
-  AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronRight, Eraser, Eye, EyeOff, LoaderCircle, Plus, Power,
+  AlertTriangle, ArrowLeft, BellRing, Check, ChevronDown, ChevronRight, Eraser, Eye, EyeOff, LoaderCircle, Plus, Power,
   Search, SlidersHorizontal, Trash2, X,
 } from 'lucide-react'
 import type { Language } from '@/i18n/translationLoader'
@@ -28,6 +28,8 @@ interface MarketFilterPanelProps {
   pageError?: string
   onClose: () => void
   onSearch: () => void
+  onMonitor: () => void
+  addingMonitor: boolean
 }
 
 type PickerTarget =
@@ -798,7 +800,7 @@ function StatRow({
   </article>
 }
 
-export function MarketFilterPanel({ realm, language, pagePending, pageError, onClose, onSearch }: MarketFilterPanelProps) {
+export function MarketFilterPanel({ realm, language, pagePending, pageError, onClose, onSearch, onMonitor, addingMonitor }: MarketFilterPanelProps) {
   const bridge = window.pob2Market
   const canRead = !pagePending && !pageError
   const [view, setView] = useState<MarketFilterView | null>(null)
@@ -814,6 +816,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   const [showAllStats, setShowAllStats] = useState(false)
   const mountedRef = useRef(true)
   const busyRef = useRef(false)
+  const pendingMutationRef = useRef<Promise<boolean> | null>(null)
   const pickerRef = useRef<PickerTarget | null>(null)
   const buyoutEnsuredRef = useRef(false)
   const itemOptionsHydrationRef = useRef(0)
@@ -893,6 +896,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
+      if (event.target instanceof Element && event.target.closest('dialog[open]')) return
       if (picker) {
         event.preventDefault()
         if (!busy) setPicker(null)
@@ -905,7 +909,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     return () => window.removeEventListener('keydown', handler, true)
   }, [busy, onClose, picker])
 
-  const mutate = useCallback(async (mutation: MarketFilterMutation): Promise<boolean> => {
+  const applyMutation = useCallback(async (mutation: MarketFilterMutation): Promise<boolean> => {
     if (!bridge || busyRef.current) return false
     busyRef.current = true
     setBusy(true)
@@ -923,6 +927,22 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     }
   }, [bridge])
 
+  const mutate = useCallback((mutation: MarketFilterMutation) => {
+    if (busyRef.current || addingMonitor) return Promise.resolve(false)
+    const pending = applyMutation(mutation)
+    pendingMutationRef.current = pending
+    return pending
+  }, [addingMonitor, applyMutation])
+
+  const monitorFilters = async () => {
+    // Commit the focused input before capturing the official search request.
+    const focused = document.activeElement
+    if (focused instanceof HTMLInputElement) focused.blur()
+    const pending = pendingMutationRef.current
+    if (pending && !await pending) return
+    if (mountedRef.current && !busyRef.current) onMonitor()
+  }
+
   const clearFilters = useCallback(async () => {
     if (!bridge || busyRef.current) return
     busyRef.current = true
@@ -939,6 +959,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
       setItemBatches(1)
       setShowAllStats(false)
       setPicker(null)
+      pendingMutationRef.current = null
     } catch (reason: unknown) {
       if (mountedRef.current) setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
@@ -1293,14 +1314,19 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
         <strong>{text(language, 'Market search enhanced', '集市搜索增强', '市集搜尋增強', '거래소 검색 강화')}</strong>
       </div>
       <div className="market-filter-panel-actions">
-        <button type="button" disabled={!canRead || !view || busy || loading || clearing} onClick={() => void clearFilters()}
+        <button type="button" disabled={!canRead || !view || busy || loading || clearing || addingMonitor} onClick={() => void clearFilters()}
           title={text(language, 'Clear all filter conditions', '清除筛选条件', '清除篩選條件', '모든 필터 조건 지우기')}>
           {clearing ? <LoaderCircle className="spinning" /> : <Eraser />}
           {text(language, 'Clear', '清除', '清除', '지우기')}
         </button>
-        <button className="primary" type="button" disabled={!canRead || !view || busy || loading} onClick={onSearch}
+        <button className="primary" type="button" disabled={!canRead || !view || busy || loading || addingMonitor} onClick={onSearch}
           title={text(language, 'Search official market', '搜索官方集市', '搜尋官方市集', '공식 거래소 검색')}>
           <Search />{text(language, 'Search', '搜索', '搜尋', '검색')}
+        </button>
+        <button className="live-monitor-button" type="button" disabled={!canRead || !view || loading || clearing || addingMonitor} onClick={() => void monitorFilters()}
+          title={text(language, 'Monitor the current search conditions', '监控当前搜索条件', '監控目前搜尋條件', '현재 검색 조건 모니터링')}>
+          {addingMonitor ? <LoaderCircle className="spinning" /> : <BellRing />}
+          {text(language, 'Live monitor', '实时监控', '即時監控', '실시간 모니터링')}
         </button>
       </div>
     </header>
@@ -1327,7 +1353,10 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     <div className="market-filter-content">
       {canRead && error && view && <div className="market-filter-inline-error" role="alert">
         <span>{error}</span>
-        <button type="button" onClick={() => setError(null)}><X /></button>
+        <button type="button" onClick={() => {
+          pendingMutationRef.current = null
+          setError(null)
+        }}><X /></button>
       </div>}
       {renderBody()}
     </div>

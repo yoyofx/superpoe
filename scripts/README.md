@@ -5,19 +5,15 @@ into web-ready assets served via Vite from `public/`.
 
 ## Quick Start
 
-```bash
-cd web
+Run from the repository root. The desktop app defaults to tree version `0_5`.
+Pass the version explicitly because `pipeline:all` without a version and the
+`pipeline:tree` shortcut use `0_4`.
 
-# Run full pipeline (tree data + orbit PNGs + connector textures)
-npm run pipeline:all
-
-# Or run individual steps:
-npm run pipeline:tree        # tree.json °˙ tree-web-0_4.json
-npm run pipeline:orbit       # Copy orbit PNG sprites
-npm run pipeline:ui          # Copy UI assets
-npm run pipeline:connectors  # DDS °˙ connector WebP
-npm run pipeline:dds         # Full DDS °˙ WebP (icons + frames + effects)
+```powershell
+npm.cmd run pipeline:all -- 0_5
 ```
+
+See the [tree generation and import audit](../docs/resource-pipeline-standard.md#131-Â§©ËµãÊ†ëÁîüÊàê‰∏éÂØºÂÖ•Áº∫Âè£) for current gaps and verification results.
 
 ## Script Reference
 
@@ -36,8 +32,7 @@ Converts `upstreams/PathOfBuilding-PoE2/src/TreeData/{version}/tree.json` into `
 **Usage:**
 ```bash
 python scripts/gen_tree_data.py              # default: 0_4
-python scripts/gen_tree_data.py 0_1          # specific version
-python scripts/gen_tree_data.py 0_5          # new game version
+python scripts/gen_tree_data.py 0_5          # explicit version
 ```
 
 ### `copy_orbit_png.py`
@@ -50,7 +45,7 @@ Notable/Keystone nodes.
 **Usage:**
 ```bash
 python scripts/copy_orbit_png.py             # default: 0_4
-python scripts/copy_orbit_png.py 0_5         # new version
+python scripts/copy_orbit_png.py 0_5         # explicit version
 ```
 
 ### `copy_ui_assets.py`
@@ -104,24 +99,11 @@ Bridge script for extracting DDS files from game installation.
 python scripts/extract_game_assets.py --game-dir <path_to_poe2>
 ```
 
-## Adding a New Game Version (e.g., 0_5)
+## Adding a New Game Version
 
-When GGG releases a new patch with updated tree data:
-
-1. Pull the latest `upstreams/PathOfBuilding-PoE2/` from the PoB2 community repo:
-   ```bash
-   git -C upstreams/PathOfBuilding-PoE2 pull
-   ```
-
-2. Run the full pipeline for the new version:
-   ```bash
-   cd web
-   python scripts/gen_tree_data.py 0_5
-   python scripts/copy_orbit_png.py 0_5
-   python scripts/dds_to_webp.py   # (will auto-detect all versions)
-   ```
-
-3. Update `web/src/store/treeStore.ts` to load the new tree-web-0_5.json
+1. Pin the PoB2 upstream commit and confirm that `src/TreeData/<version>/` contains the target tree and its assets.
+2. Run `npm.cmd run pipeline:all -- <version>` with the target version and check the generated resources and manifest against the [resource pipeline standard](../docs/resource-pipeline-standard.md).
+3. Check the version order in `public/data/tree-versions.json` and the fallback list in `src/store/treeStore.ts`. The first available version is the default.
 
 ## Dependencies
 
@@ -133,17 +115,17 @@ When GGG releases a new patch with updated tree data:
 
 ## Output Structure
 
-```
-web/public/
-©¿©§©§ data/
-©¶   ©∏©§©§ tree-web-0_4.json          # Processed tree data
-©¿©§©§ assets/
-©¶   ©¿©§©§ orbit/0_4/                 # Orbit ring PNGs
-©¶   ©¿©§©§ ui/                        # UI PNGs (ring.png, etc.)
-©¶   ©¿©§©§ connectors/0_4/            # Connector texture WebPs (90 files)
-©¶   ©∏©§©§ dds/0_4/
-©¶       ©¿©§©§ icons/                 # Node skill icons (~531 WebPs)
-©¶       ©¿©§©§ frames/                # Overlay frame sprites
-©¶       ©¿©§©§ effects/               # Active glow effects
-©¶       ©∏©§©§ backgrounds/           # Class/ascendancy art
+```text
+public/
+|-- data/
+|   `-- tree-web-<version>.json
+`-- assets/
+    |-- orbit/<version>/
+    |-- ui/
+    |-- connectors/<version>/
+    `-- dds/<version>/
+        |-- icons/
+        |-- frames/
+        |-- effects/
+        `-- backgrounds/
 ```

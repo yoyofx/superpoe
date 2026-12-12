@@ -1,4 +1,5 @@
 import type { CanonicalEquipmentItem, CanonicalItemView, EquipmentLibrarySource } from '../types/market.js'
+import { hasClipboardRuneTag } from './clipboardRunes.js'
 
 export interface EquipmentLibrarySearchDocument {
   view: CanonicalItemView
@@ -78,6 +79,7 @@ export function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView 
   const consumedEvidence = new Set<number>()
   const modifiers: CanonicalItemView['modifiers'] = modifierLines.map((rawLine, index) => {
     const tags = [...rawLine.matchAll(/\{([^}:,]+)(?::[^}]*)?\}/g)].map((match) => match[1].toLowerCase())
+    if (hasClipboardRuneTag(rawLine)) tags.push('rune')
     const group = tags.includes('rune') ? 'rune' : tags.includes('enchant') ? 'enchant' : index < implicitCount ? 'implicit' : 'explicit'
     const text = rawLine.replace(/\{[^}]+\}/g, '').trim()
     const support = supportFor(group, text)
@@ -120,13 +122,14 @@ export function deriveItemView(item: CanonicalEquipmentItem): CanonicalItemView 
       ...(evidence.currentValues[0] != null ? { tradeValue: evidence.currentValues[0] } : {}),
     })
   }
+  const sockets = lines.flatMap((line) => line.startsWith('Sockets:') ? [line.slice(8).trim()] : []).filter(Boolean).join(' ')
   return {
     rarity,
     name: title,
     baseType,
     ...(Number.isFinite(value('Item Level:')) ? { itemLevel: value('Item Level:') } : {}),
     ...(Number.isFinite(value('Quality:')) ? { quality: value('Quality:') } : {}),
-    ...(lines.find((line) => line.startsWith('Sockets:'))?.slice(8).trim() ? { sockets: lines.find((line) => line.startsWith('Sockets:'))!.slice(8).trim() } : {}),
+    ...(sockets ? { sockets } : {}),
     ...(properties.length ? { properties } : {}),
     ...(requirements.length ? { requirements } : {}),
     normalizationKnown: Array.isArray(item.modifierSupport),

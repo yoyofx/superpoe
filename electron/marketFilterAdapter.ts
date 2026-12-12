@@ -140,18 +140,36 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       }
       if (Array.isArray(node.children)) node.children.forEach(visit)
     }
-    visit((window as any).app?.$?.subTree)
-    for (const mount of document.querySelectorAll('[data-v-app]')) {
-      if (mount.querySelector('.multiselect, .filter-group')) visit(record(mount)._vnode)
+    const visitApp = (candidate: any) => {
+      visit(candidate?.$?.subTree)
+      visit(candidate?._container?._vnode)
+    }
+
+    // The trade page can expose the root Vue instance or only its mount element.
+    visitApp((window as any).app)
+    for (const mount of document.querySelectorAll<HTMLElement>('#trade, [data-v-app]')) {
+      const host = record(mount)
+      visitApp(host.__vue_app__)
+      visit(host._vnode)
+    }
+
+    // Keep this resilient if the official page renames its mount root again.
+    if (visited.size === 0) {
+      for (const host of document.querySelectorAll<HTMLElement>('*')) {
+        const vueApp = record(host).__vue_app__
+        if (vueApp) visitApp(vueApp)
+      }
     }
   }
   collectComponents()
   const getComponent = (element: Element): Record<string, any> => components.get(element) || record((element as any).__vue__)
-  // Vue 3 binds v-model to modelValue; an explicit null means the user cleared it.
-  const pickerValue = (vm: Record<string, any>) => {
-    if (vm.modelValue !== undefined) return vm.modelValue
-    if (vm.$props?.modelValue !== undefined) return vm.$props.modelValue
-    return vm.value ?? vm.$props?.value
+  const controlValues = (vm: Record<string, any>): any[] => {
+    // An explicit null in Vue 3 means the control was cleared.
+    const modelValue = vm.modelValue !== undefined ? vm.modelValue : vm.$props?.modelValue
+    const value = modelValue !== undefined
+      ? modelValue
+      : vm.value ?? vm.$props?.value ?? vm.internalValue
+    return Array.isArray(value) ? value : value == null ? [] : [value]
   }
   const optionRows = (vm: Record<string, any>): Array<{ option: any; group: string }> => {
     const props = record(vm.$props)
@@ -182,9 +200,9 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       const ids = new Set(statGroup(vm)?.filters.map((entry: any) => entry.id) || [])
       return optionRows(vm).filter(({ option }) => ids.has(option?.id)).map(({ option }) => identity(option))
     }
-    const value = pickerValue(vm)
-    return (Array.isArray(value) ? value : value == null ? [] : [value])
+    return controlValues(vm)
       .filter((entry) => {
+        if (field === 'items' && entry && typeof entry === 'object' && normalize(entry.type)) return true
         if (entry && typeof entry === 'object' && !('id' in entry)) return true
         const id = typeof entry === 'object' ? entry?.id : entry
         return id !== null && id !== undefined && id !== '' && id !== 'any'
@@ -332,8 +350,7 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
       return controls.some((element) => {
         const vm = getComponent(element)
         if (vm.disabled || vm.$props?.disabled) return false
-        const value = pickerValue(vm)
-        return (Array.isArray(value) ? value : value == null ? [] : [value]).some((entry) => {
+        return controlValues(vm).some((entry) => {
           const id = typeof entry === 'object' ? entry?.id : entry
           return id !== null && id !== undefined && id !== '' && id !== 'any'
         })
@@ -377,10 +394,12 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
           unique: option?.flags?.unique === true ? true : undefined } } : {}),
         disabled: disabled || Boolean(option?.$isDisabled || option?.disabled) }]
     }) : []
-    const value = pickerValue(vm)
+    const values = controlValues(vm)
+    const value = values[0]
     let selectionLabel = ''
     try { selectionLabel = normalize(vm.getOptionLabel?.(value)) } catch { /* empty select */ }
     selectionLabel ||= normalize(value?.text || value?.name || value?.type)
+    selectionLabel ||= normalize(vm.currentOptionLabel)
     let itemScope: OfficialItemScope | undefined
     let statContext: MarketStatContext | undefined
     if (field === 'items' || field === 'stats') {
@@ -390,14 +409,14 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
         const component = getComponent(control)
         const scopeField = fieldFor(control, component)
         if (scopeField === 'items') {
-          const item = pickerValue(component)
+          const item = controlValues(component)[0]
           if (typeof item?.type === 'string' && item.type) {
             statContext.item = { type: item.type, name: normalize(item.name) || undefined, unique: item.flags?.unique === true }
             try { statContext.selectionLabel = normalize(component.getOptionLabel?.(item)) } catch { /* item identity */ }
           }
         }
         if (scopeField !== 'category' && scopeField !== 'rarity') continue
-        const selected = pickerValue(component)
+        const selected = controlValues(component)[0]
         itemScope[scopeField] = typeof selected?.id === 'string' ? selected.id : ''
         let selectedLabel = ''
         try { selectedLabel = normalize(component.getOptionLabel?.(selected)) } catch { /* empty */ }
@@ -943,7 +962,22 @@ export async function runOfficialFilterCommand(command: OfficialFilterCommand): 
     vm.removeElement(match.option)
     if (typeof vm.$nextTick === 'function') await new Promise<void>((resolve) => vm.$nextTick(resolve))
     await nextFrame()
-    const after = snapshot(element, true)
+    let after = snapshot(element, true)
+    if (after && !after.selected.includes(command.key!)) return after
+    if (!after || vm.$props?.multiple === true) return false
+
+    // Some single-value controls ignore removeElement and need their default
+    // option selected explicitly. This also preserves the official form's
+    // normal "Any" state instead of leaving the old value active.
+    const fallback = optionRows(vm).find(({ option }) => {
+      const label = normalize(option?.text || option?.name).toLocaleLowerCase()
+      return option?.id === '' || option?.id === 'any' || label === 'any'
+    })
+    if (!fallback) return false
+    vm.select(fallback.option)
+    if (typeof vm.$nextTick === 'function') await new Promise<void>((resolve) => vm.$nextTick(resolve))
+    await nextFrame()
+    after = snapshot(element, true)
     return after && !after.selected.includes(command.key!) ? after : false
   }
   if (before.selected.includes(command.key!)) return before

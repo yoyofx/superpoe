@@ -16,11 +16,12 @@ interface ReferencePageProps {
   onLibrary: () => void
   onTradeCenter: () => void
   onStoryGuide: () => void
+  onGameOverlays: () => void
   onCommunity: () => void
   onReference: () => void
   onAbout: () => void
   onBack: () => void
-  onPoeNinjaImport: (result: ReferencePoeNinjaImportResult) => Promise<void>
+  onPoeNinjaImport: (result: ReferencePoeNinjaImportResult, autoUpdate: boolean) => Promise<void>
 }
 
 const EMPTY_STATE: ReferenceViewState = {
@@ -79,7 +80,7 @@ function displayOrigin(url: string): string {
   }
 }
 
-export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter, onStoryGuide, onCommunity, onReference, onAbout, onBack, onPoeNinjaImport }: ReferencePageProps) {
+export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter, onStoryGuide, onGameOverlays, onCommunity, onReference, onAbout, onBack, onPoeNinjaImport }: ReferencePageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -95,6 +96,7 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
   const [draftUrl, setDraftUrl] = useState('https://')
   const [formError, setFormError] = useState<string | null>(null)
   const [poeNinjaImportLoading, setPoeNinjaImportLoading] = useState(false)
+  const [importAutoUpdate, setImportAutoUpdate] = useState(false)
   const [poeNinjaImportPhase, setPoeNinjaImportPhase] = useState<'requesting' | 'importing' | null>(null)
   const [poeNinjaImportProgress, setPoeNinjaImportProgress] = useState(0)
   const [poeNinjaImportError, setPoeNinjaImportError] = useState<string | null>(null)
@@ -246,7 +248,7 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
       setPoeNinjaImportPhase('importing')
       setPoeNinjaImportProgress(72)
       setPoeNinjaImportError(null)
-      void onPoeNinjaImport(event.result).then(() => {
+      void onPoeNinjaImport(event.result, importAutoUpdate).then(() => {
         setPoeNinjaImportProgress(100)
         setPoeNinjaImportLoading(false)
         setPoeNinjaImportPhase(null)
@@ -257,7 +259,7 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
         setPoeNinjaImportError(error instanceof Error ? error.message : String(error))
       })
     })
-  }, [bridge, onPoeNinjaImport])
+  }, [bridge, importAutoUpdate, onPoeNinjaImport])
 
   useEffect(() => {
     if (!poeNinjaImportLoading) return
@@ -318,7 +320,7 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
 
   return <div className="build-center embedded-browser-page reference-page">
     <header className="embedded-browser-toolbar reference-toolbar">
-      <EmbeddedBrowserNavigation active="reference" showModuleLinks={false} onBack={() => leaveReference(onBack)} onCenter={() => leaveReference(onCenter)} onLibrary={() => leaveReference(onLibrary)} onTradeCenter={() => leaveReference(onTradeCenter)} onStoryGuide={() => leaveReference(onStoryGuide)} onCommunity={() => leaveReference(onCommunity)} onReference={onReference} onAbout={() => leaveReference(onAbout)} />
+      <EmbeddedBrowserNavigation active="reference" showModuleLinks={false} onBack={() => leaveReference(onBack)} onCenter={() => leaveReference(onCenter)} onLibrary={() => leaveReference(onLibrary)} onTradeCenter={() => leaveReference(onTradeCenter)} onStoryGuide={() => leaveReference(onStoryGuide)} onGameOverlays={() => leaveReference(onGameOverlays)} onCommunity={() => leaveReference(onCommunity)} onReference={onReference} onAbout={() => leaveReference(onAbout)} />
       <span className="reference-toolbar-divider" aria-hidden="true" />
       <div className="reference-navigation" aria-label={l('Web navigation', '网页导航', '網頁導覽', '웹 탐색')}>
         <button className="icon-command compact" disabled={!bridge || !state.canGoBack} onClick={() => navigate('back')} title={l('Back', '后退', '上一頁', '뒤로')} aria-label={l('Back', '后退', '上一頁', '뒤로')}><ChevronLeft /></button>
@@ -373,6 +375,13 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
         <small>{state.title || (state.url ? displayOrigin(state.url) : l('Persistent session', '会话会在切换页面后保留', '工作階段會在切換頁面後保留', '페이지를 전환해도 세션이 유지됩니다'))}</small>
       </span>
       <span className={`reference-session ${state.connectionStatus}`}><i />{statusLabel}</span>
+      {bridge && currentSite.id === 'ninja' && <button type="button" role="switch" className="reference-import-auto-update"
+        aria-checked={importAutoUpdate} disabled={poeNinjaImportLoading}
+        title={l('Save on import and check for updates every 5 minutes.', '导入时保存构筑，每 5 分钟检查更新。', '匯入時儲存構築，每 5 分鐘檢查更新。', '가져올 때 빌드를 저장하고 5분마다 업데이트를 확인합니다.')}
+        onClick={() => setImportAutoUpdate((enabled) => !enabled)}>
+        {l('Auto-update on import', '导入后自动更新', '匯入後自動更新', '가져온 뒤 자동 업데이트')}
+        <span className="build-sync-switch" aria-hidden="true"><span /></span>
+      </button>}
       {poeNinjaImportLoading && <span className="reference-import-status loading"><LoaderCircle /><span>{poeNinjaImportPhase === 'requesting' ? l('Reading Ninja build', '正在读取忍者网构筑', '正在讀取忍者網構築', '닌자 빌드 읽는 중') : l('Parsing build', '正在解析构筑', '正在解析構築', '빌드 분석 중')}</span></span>}
       {poeNinjaImportError && <span className="reference-import-status error" role="status"><AlertTriangle /><span title={poeNinjaImportError}>{poeNinjaImportError}</span><button type="button" className="icon-command compact" onClick={() => setPoeNinjaImportError(null)} title={l('Dismiss', '关闭提示', '關閉提示', '닫기')} aria-label={l('Dismiss', '关闭提示', '關閉提示', '닫기')}><X /></button></span>}
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')}><ExternalLink /></button>

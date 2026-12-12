@@ -74,6 +74,20 @@ marker/多行/范围值注意事项：
 验证样本和结果：
 ```
 
+### PoE2 0.5 构筑的 Warding Rune of Heart
+
+`Gain X% of maximum Life as Extra maximum Runic Ward` 保留原始文本和装备的镶嵌记录。PoB 未完整解析该行时，项目 Lua 兼容层生成 `Ward / BASE`，并用 `PercentStat` 读取构筑的最大生命。LuaJIT 和 Wasmoon 使用同一条规则。
+
+验证样本为国际服 poe.ninja 导入的 `yoyofxggg`，胸甲镶嵌了 Warding Rune of Heart。最大生命为 1,940，符文结界从 522 变为 706。保留命名符文时，PoB 可以从符文记录重建这条词缀。测试关闭效果时需要同时去掉该符文和对应的词缀文本。
+
+### 嵌入物的羁绊范围
+
+旧版 PoB 的通用解析器有时无法同时识别 `Bonded:` 和效果正文。兼容层在 PoB 完整解析正文后补上羁绊条件，并保留 Item Raw 和孔位记录。
+
+Fox Idol 在胸甲上启用同件装备的神像羁绊。兼容层按已记录的孔位名称、装备类型和目录词缀验证来源。缺少具名孔位、嵌入物类型冲突或目录不匹配时，该词缀继续遵循 PoB 的全局羁绊条件。上游 Item 类提供羁绊范围处理后，由上游接管。
+
+`yoyofxggg` 样本的 Incendiary Shot 品质从 24 提高到 29。账面生命保持 1,940，符文结界保持 706。
+
 ## 6. 相关文档
 
 - [`pob-build-object-design.md`](./pob-build-object-design.md)：对象生命周期、XML authority 和 Lua 边界。

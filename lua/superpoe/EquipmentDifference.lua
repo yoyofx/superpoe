@@ -207,6 +207,21 @@ local function weightedEvaluation(build, baseOutput, candidateOutput, weightSpec
 	return { weightedRatio = safeNumber(score) or 0, stats = stats }
 end
 
+local function selectEnchants(item, keepClipboardRunes)
+	local lines = {}
+	for _, modLine in ipairs(item.enchantModLines or {}) do
+		local clipboardRune = false
+		for _, tag in ipairs(modLine.modTags or {}) do
+			if tag == "clipboard_rune" then
+				clipboardRune = true
+				break
+			end
+		end
+		if clipboardRune == keepClipboardRunes then table.insert(lines, modLine) end
+	end
+	item.enchantModLines = lines
+end
+
 local function applyCandidateBehavior(itemsTab, item, payload, sourceSlotName)
 	local candidate = payload.candidate or {}
 	local runeBehavior = candidate.runeBehavior
@@ -216,7 +231,14 @@ local function applyCandidateBehavior(itemsTab, item, payload, sourceSlotName)
 	-- runes before anoint removal.
 	if runeBehavior == "copy-current" or anointBehavior == "copy-current" then
 		itemsTab:CopyAnointsAndAugments(item, true, true, sourceSlotName)
+		-- If PoB replaced the unknown sockets, discard their old effects.
+		local unknownSocket = false
+		for _, rune in ipairs(item.runes or {}) do
+			if rune == "Unknown" then unknownSocket = true break end
+		end
+		if not unknownSocket then selectEnchants(item, false) end
 	elseif runeBehavior == "remove" then
+		selectEnchants(item, false)
 		local validRunes = itemsTab:GetValidRunesForItem(item)
 		for runeIndex, rune in ipairs(item.runes or {}) do
 			if not itemsTab:IsSocketBoundRune(item, rune, validRunes) then
@@ -225,7 +247,7 @@ local function applyCandidateBehavior(itemsTab, item, payload, sourceSlotName)
 		end
 		item:UpdateRunes()
 	elseif anointBehavior == "remove" then
-		item.enchantModLines = {}
+		selectEnchants(item, true)
 	end
 	item:BuildAndParseRaw()
 	return item

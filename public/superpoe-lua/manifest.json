@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "name": "superpoe",
   "source": "lua/superpoe",
-  "fileCount": 6,
-  "totalBytes": 58065,
+  "fileCount": 7,
+  "totalBytes": 63031,
   "files": [
     {
       "path": "AttributeProbeBatch.lua",
@@ -17,13 +17,18 @@
     },
     {
       "path": "EquipmentDifference.lua",
-      "hash": "c21e2b09bcf9d4728a2334e3b1170bc7e82bd651d37174562a05b96f5d25f542",
-      "size": 23343
+      "hash": "cfba49e0028350d1bc4e0cc654735adc14df6493b77f1d989d863e33e7ab7e65",
+      "size": 24056
     },
     {
       "path": "EquipmentInspection.lua",
-      "hash": "37cb1d43542e5bfb404468dc51c740f78390548cf16804c6b4c9b588c3e725de",
-      "size": 6745
+      "hash": "c940bdff8416fa3d19155584c4d61db6d7145174738c75c9b2c26bf4d7f5d269",
+      "size": 6829
+    },
+    {
+      "path": "ItemAffixCompatibility.lua",
+      "hash": "c8e54e7c13a4d292e4e33d6e9824764c545f78f90b8ed01b6fb00a8e94133198",
+      "size": 4169
     },
     {
       "path": "JewelRadius.lua",

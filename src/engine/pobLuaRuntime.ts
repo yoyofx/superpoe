@@ -212,6 +212,7 @@ export function installBuildHelpers(engine: LuaEngine) {
         end
         return mods, extra
       end
+      require("ItemAffixCompatibility").install(modLib)
       modLib.__browserParseModCompatible = true
     end
 
