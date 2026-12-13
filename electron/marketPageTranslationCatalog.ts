@@ -1,3 +1,4 @@
+import { sify, tify } from 'chinese-conv'
 import type {
   XiletradeCatalog,
   XiletradeDataCatalog,
@@ -8,13 +9,15 @@ import type {
   MarketPageTranslationPayload,
   MarketTranslationPair,
 } from '../src/engine/marketPageTranslation.js'
+import { localizeOfficialItemLabel } from '../src/engine/marketOfficialSuggestions.js'
 import { marketCategoryTranslationPairs } from '../src/engine/marketCategoryTranslation.js'
 
 type ChineseLanguage = Extract<UiLanguage, 'zh-rCN' | 'zh-rTW'>
 
 export interface MarketPageTranslationOptions {
-  /** Optional project translation index used when an Xiletrade locale has no stable base entry. */
-  translateItem?: (source: string) => string | undefined
+  itemNames?: ReadonlyMap<string, string>
+  alternateItemNames?: ReadonlyMap<string, string>
+  extraItemAliases?: readonly MarketTranslationPair[]
 }
 
 const STATIC_UI_PAIRS: ReadonlyArray<readonly [source: string, zhCN: string, zhTW: string]> = [
@@ -328,37 +331,35 @@ function addCatalogItemPairs(
   target: Map<string, MarketTranslationPair>,
   canonical: XiletradeCatalog,
   localized: XiletradeCatalog,
-  options: MarketPageTranslationOptions = {},
+  projectNames?: ReadonlyMap<string, string>,
 ): void {
-  // ItemsTwo stores ordinary base/category labels in `type`; unique entries
-  // additionally expose `text` and `name`. Keep all three display surfaces in
-  // the catalog so CN data (whose BasesTwo file is intentionally sparse) is
-  // still able to translate the official trade category lists.
-  const localizedItemGroups = new Map((localized.items || []).map((group) => [group.id, group]))
+  const names = new Map<string, MarketTranslationPair>()
+  for (const [source, translated] of projectNames || []) addPair(names, source, translated)
+  const stablePairs = new Map<string, MarketTranslationPair>()
+  addStableItemPairs(stablePairs, canonical, localized)
+  for (const [source, translated] of stablePairs.values()) {
+    addPair(names, source, translated)
+    addPair(target, source, names.get(source.toLowerCase())?.[1])
+  }
+  const localize = (source: string) => names.get(source.trim().toLowerCase())?.[1] || source
+
+  // ItemsTwo rows have no stable identity. Only the group labels share IDs.
+  const localizedGroups = new Map((localized.items || []).map((group) => [group.id, group.label]))
   for (const group of canonical.items || []) {
-    const translatedGroup = localizedItemGroups.get(group.id)
-    addPair(target, group.label, translatedGroup?.label)
-    for (let index = 0; index < group.entries.length; index += 1) {
-      const source = group.entries[index]
-      const translated = translatedGroup?.entries[index]
-      const translatedType = options.translateItem?.(source.type) || translated?.type
-      const translatedName = options.translateItem?.(source.name || '') || translated?.name
-      addPair(target, source.type, translatedType)
-      addPair(target, source.name, translatedName)
-      // ItemsTwo's full unique label is the name followed by its base type.
-      // Some locale files omit that combined entry or have a different entry
-      // order, while the project item catalog has authoritative translations
-      // for both parts. Rebuild the display label from those parts first.
-      const composedText = source.name && (translatedName || translatedType)
-        ? [translatedName, translatedType].filter(Boolean).join(' ')
-        : undefined
-      const translatedText = options.translateItem?.(source.text || '')
-        || composedText
-        || translated?.text
-      addPair(target, source.text, translatedText)
+    addPair(target, group.label, localizedGroups.get(group.id))
+    for (const item of group.entries) {
+      addPair(target, item.type, localize(item.type))
+      if (item.name) addPair(target, item.name, localize(item.name))
+      if (item.text) addPair(target, item.text, localizeOfficialItemLabel(item.text, item, localize))
     }
   }
+}
 
+function addStableItemPairs(
+  target: Map<string, MarketTranslationPair>,
+  canonical: XiletradeCatalog,
+  localized: XiletradeCatalog,
+): void {
   const localizedBases = new Map((localized.bases || []).map((entry) => [entry.id, entry]))
   for (const entry of canonical.bases || []) {
     const translated = localizedBases.get(entry.id)
@@ -366,9 +367,9 @@ function addCatalogItemPairs(
     addPair(target, entry.name, translated?.name)
   }
 
-  const localizedWords = new Map((localized.words || []).map((entry) => [String(entry.id), entry]))
+  const localizedWords = new Map((localized.words || []).map((entry) => [entry.name_en, entry]))
   for (const entry of canonical.words || []) {
-    const translated = localizedWords.get(String(entry.id))
+    const translated = localizedWords.get(entry.name_en)
     addPair(target, entry.name_en, translated?.name || translated?.name_en)
     addPair(target, entry.name, translated?.name)
   }
@@ -380,14 +381,24 @@ function addCatalogItemPairs(
   }
 }
 
-function addCatalogPairs(
-  target: Map<string, MarketTranslationPair>,
-  canonical: XiletradeCatalog,
-  localized: XiletradeCatalog,
-  options: MarketPageTranslationOptions = {},
-): void {
-  addCatalogFilterPairs(target, canonical, localized)
-  addCatalogItemPairs(target, canonical, localized, options)
+function buildItemAliases(
+  itemPairs: Iterable<MarketTranslationPair>,
+  { itemNames, alternateItemNames, extraItemAliases }: MarketPageTranslationOptions,
+): MarketTranslationPair[] {
+  const aliases: MarketTranslationPair[] = []
+  const seen = new Set<string>()
+  for (const pairs of [itemPairs, itemNames || [], alternateItemNames || [], extraItemAliases || []]) {
+    for (const [source, target] of pairs) {
+      if (!/[\u3400-\u9fff]/u.test(target)) continue
+      for (const alias of [target, sify(target), tify(target)]) {
+        const key = `${source}\u0000${alias}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        aliases.push([source, alias])
+      }
+    }
+  }
+  return aliases
 }
 
 function buildUiPairs(language: ChineseLanguage, gamePairs: Map<string, MarketTranslationPair>): MarketTranslationPair[] {
@@ -419,9 +430,10 @@ export function buildMarketPageTranslation(
   const filterPairs = new Map<string, MarketTranslationPair>()
   addCatalogFilterPairs(filterPairs, canonical, localized)
   const itemPairs = new Map<string, MarketTranslationPair>()
-  addCatalogItemPairs(itemPairs, canonical, localized, options)
-  const gamePairs = new Map<string, MarketTranslationPair>()
-  addCatalogPairs(gamePairs, canonical, localized, options)
+  addCatalogItemPairs(itemPairs, canonical, localized, options.itemNames)
+  const gamePairs = new Map(filterPairs)
+  for (const [source, translated] of options.itemNames || []) addPair(gamePairs, source, translated)
+  for (const [source, translated] of itemPairs.values()) addPair(gamePairs, source, translated)
   const uiPairs = buildUiPairs(language, gamePairs)
   return {
     schemaVersion: 1,
@@ -431,6 +443,7 @@ export function buildMarketPageTranslation(
     uiPairs,
     gamePairs: [...gamePairs.values()],
     itemPairs: [...itemPairs.values()],
+    itemAliasPairs: buildItemAliases(itemPairs.values(), options),
     filterPairs: [...filterPairs.values()],
   }
 }

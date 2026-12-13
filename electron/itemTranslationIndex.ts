@@ -123,6 +123,7 @@ function parseCsvRows(text: string): string[][] {
 }
 
 export class ItemTranslationIndex {
+  private readonly itemNames = new Map<string, string>()
   private readonly cnToEnglish = new Map<string, string>()
   private readonly englishToCn = new Map<string, string>()
   private readonly cnStatToEnglish = new Map<string, string>()
@@ -142,6 +143,7 @@ export class ItemTranslationIndex {
         const english = row[0]?.trim()
         const chinese = row[1]?.trim()
         if (english && chinese && english !== chinese) {
+          if (fileName !== 'ItemsTab.csv' && !this.itemNames.has(english)) this.itemNames.set(english, chinese)
           if (!this.cnToEnglish.has(chinese)) this.cnToEnglish.set(chinese, english)
           if (!this.englishToCn.has(english)) this.englishToCn.set(english, chinese)
           // Variant stats such as "Legacy of {0}" use the short item token
@@ -166,16 +168,30 @@ export class ItemTranslationIndex {
     const supplementalPath = path.join(root, '..', '..', 'poe2db-item-localizations.json')
     if (existsSync(supplementalPath)) {
       try {
-        const supplemental = JSON.parse(readFileSync(supplementalPath, 'utf8')) as { lookup?: unknown }
+        const supplemental = JSON.parse(readFileSync(supplementalPath, 'utf8')) as { locale?: string; lookup?: unknown }
         if (supplemental.lookup && typeof supplemental.lookup === 'object' && !Array.isArray(supplemental.lookup)) {
           for (const [english, chinese] of Object.entries(supplemental.lookup)) {
             if (typeof chinese !== 'string' || !english || !chinese) continue
+            if (supplemental.locale === path.basename(root) && !this.itemNames.has(english)) this.itemNames.set(english, chinese)
             if (!this.englishToCn.has(english)) this.englishToCn.set(english, chinese)
             if (!this.cnToEnglish.has(chinese)) this.cnToEnglish.set(chinese, english)
           }
         }
       } catch {
         // Supplemental presentation data is optional.
+      }
+    }
+    const marketNamesPath = path.join(root, '..', '..', 'market-item-localizations.json')
+    if (existsSync(marketNamesPath)) {
+      try {
+        const marketNames = JSON.parse(readFileSync(marketNamesPath, 'utf8')) as {
+          lookup?: Record<string, Record<string, string>>
+        }
+        for (const [english, localized] of Object.entries(marketNames.lookup?.[path.basename(root)] || {})) {
+          if (typeof localized === 'string' && !this.itemNames.has(english)) this.itemNames.set(english, localized)
+        }
+      } catch {
+        // The market can still use the primary catalog if the supplement is unavailable.
       }
     }
     for (const fileName of STAT_FILES) {
@@ -223,6 +239,10 @@ export class ItemTranslationIndex {
     this.rareNameParts.sort((left, right) => right.chinese.length - left.chinese.length)
     this.statTemplates.sort((left, right) => right.literalLength - left.literalLength)
     this.cnStatTemplates.sort((left, right) => right.literalLength - left.literalLength)
+  }
+
+  getItemNames(): ReadonlyMap<string, string> {
+    return this.itemNames
   }
 
   /** Adds authoritative runtime translations (for example official trade options). */

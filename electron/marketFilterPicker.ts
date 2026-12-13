@@ -1,4 +1,4 @@
-import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
+import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
 import { runOfficialFilterCommand, type OfficialFilterCommand, type OfficialFilterSnapshot } from './marketFilterAdapter.js'
 import { MARKET_FILTER_PICKER_STYLE } from './marketFilterPickerStyle.js'
 import { MarketFilterDialog, type FilterPresentation } from './marketFilterDialog.js'
@@ -12,6 +12,7 @@ import type { MarketFilterPresentation, MarketFilterPickerState } from '../src/t
 interface PickerOptions {
   execute: (source: string) => Promise<unknown>
   localize: (source: string) => string
+  itemAliases: (source: string) => readonly string[]
   text: (en: string, cn: string, tw: string, ko: string) => string
   labels: () => Promise<Array<[string, string]>>
   itemData: () => Promise<{ catalog: unknown; categories: Array<[string, string]> }>
@@ -388,6 +389,7 @@ export class MarketFilterPicker {
       if (this.itemSearch?.host !== host) {
         this.itemSearch?.dispose()
         this.itemSearch = new MarketItemSearch(host, { text: this.options.text, localize: this.options.localize,
+          itemAliases: this.options.itemAliases,
           data: this.options.itemData, read: (token) => this.command({ action: 'read', token }),
           select: async (token, key) => {
             if (this.busy) return false
@@ -576,9 +578,13 @@ export class MarketFilterPicker {
       }
       this.active = state
       this.renderStatCandidateScope()
-      this.candidates = candidates.map((candidate) => ({ ...candidate, text: candidate.field === 'category'
-        ? localizeMarketCategory(candidate.value, this.options.localize(candidate.source), this.options.text)
-        : candidate.field === 'stats' ? candidate.text : this.options.localize(candidate.source) }))
+      this.candidates = candidates.map((candidate) => {
+        if (candidate.field === 'items') return { ...candidate, ...localizeOfficialItemCandidate(candidate, this.options.localize, this.options.itemAliases) }
+        if (candidate.field === 'stats') return candidate
+        const text = this.options.localize(candidate.source)
+        return { ...candidate, text: candidate.field === 'category'
+          ? localizeMarketCategory(candidate.value, text, this.options.text) : text }
+      })
       const groups = [...new Set(this.candidates.map((candidate) => candidate.group).filter(Boolean))]
       if (state.multiple && groups.length > 1) {
         const tabs = this.element('div', 'sp-market-picker-groups')

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import { MarketPageTranslator, type MarketPageTranslationPayload } from './marketPageTranslation'
 import { buildMarketPageTranslation } from '../../electron/marketPageTranslationCatalog'
 import { ItemTranslationIndex } from '../../electron/itemTranslationIndex'
 import { XiletradeDataCatalog } from '../../electron/xiletradeDataCatalog'
 import { localizeMarketCategory } from './marketCategoryTranslation'
+import { buildOfficialMarketSuggestionCatalog, enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, mergeOfficialItemCategoryPairs, type OfficialMarketCandidate } from './marketOfficialSuggestions'
 
 function payload(
   uiPairs: Array<readonly [string, string]> = [],
@@ -133,6 +135,8 @@ describe('market page display translator', () => {
 
 describe('market page translation catalog', () => {
   const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+  const itemIndex = (language: 'zh-rCN' | 'zh-rTW') =>
+    new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', language))
 
   it('only enables display translation for the two Chinese UI languages', () => {
     expect(buildMarketPageTranslation(catalog, 'en').enabled).toBe(false)
@@ -143,7 +147,7 @@ describe('market page translation catalog', () => {
 
   it('includes static UI, currency, and localized game-content pairs', () => {
     const simplified = buildMarketPageTranslation(catalog, 'zh-rCN', {
-      translateItem: (source) => source === 'Crimson Amulet' ? '赤红项链' : undefined,
+      itemNames: itemIndex('zh-rCN').getItemNames(),
     })
     const translator = new MarketPageTranslator(simplified)
 
@@ -205,13 +209,120 @@ describe('market page translation catalog', () => {
   })
 
   it('composes unique item labels from translated name and base type', () => {
-    const index = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rCN'))
-    const payload = buildMarketPageTranslation(catalog, 'zh-rCN', {
-      translateItem: (source) => index.toChinese(source),
-    })
+    const payload = buildMarketPageTranslation(catalog, 'zh-rCN', { itemNames: itemIndex('zh-rCN').getItemNames() })
     const translator = new MarketPageTranslator(payload)
 
     expect(translator.translate('The Hammer of Faith Giant Maul', true))
       .toBe('信仰之锤 伟岸巨锤')
+  })
+
+  it.each([
+    ['zh-rCN', '深渊胸甲'],
+    ['zh-rTW', '深淵胸甲'],
+  ] as const)('finds newer official base rows by their %s translation', (language, translation) => {
+    const payload = buildMarketPageTranslation(catalog, language, { itemNames: itemIndex(language).getItemNames() })
+    const translator = new MarketPageTranslator(payload)
+    const source = 'Abyssal Cuirass'
+    const official: OfficialMarketCandidate = {
+      key: 'official-abyssal-cuirass', field: 'items', source, text: source, value: null, group: 'Armour',
+      item: { type: source, category: 'armour.chest' },
+    }
+    const localize = (value: string) => translator.translate(value, true)
+    const candidate = { ...official, ...localizeOfficialItemCandidate(official, localize) }
+    expect(candidate.text).toBe(translation)
+    expect(filterOfficialMarketCandidates([candidate], translation, '', { category: 'armour.chest', rarity: '' }))
+      .toEqual([candidate])
+    expect(catalog.get('en-US').items?.some((group) => group.entries.some((item) => item.type === source))).toBe(false)
+    const live = { result: [{ entries: [{ type: source }] }] }
+    expect(buildOfficialMarketSuggestionCatalog(live, undefined, undefined, localize).itemPairs)
+      .toEqual([[source, translation]])
+  })
+
+  it('finds Utility Belt by either regional name and either script', () => {
+    const payload = buildMarketPageTranslation(catalog, 'zh-rCN', {
+      itemNames: itemIndex('zh-rCN').getItemNames(),
+      alternateItemNames: itemIndex('zh-rTW').getItemNames(),
+    })
+    const translator = new MarketPageTranslator(payload)
+    const localize = (value: string) => translator.translate(value, true)
+    const source = 'Utility Belt'
+    const official: OfficialMarketCandidate = {
+      key: 'official-utility-belt', field: 'items', source, text: source, value: null, group: 'Accessories',
+      item: { type: source, category: 'accessory.belt' },
+    }
+    const candidate = { ...official, ...localizeOfficialItemCandidate(official, localize,
+      (value) => translator.getItemSearchAliases(value)) }
+    expect(candidate.text).toBe('万用腰带')
+    for (const query of ['万用腰带', '实用腰带', '實用腰帶', 'Utility Belt']) {
+      expect(filterOfficialMarketCandidates([candidate], query).map(({ key }) => key)).toEqual([official.key])
+    }
+    expect(translator.findItemSource('實用腰帶')).toBe(source)
+    const officialPairs = [[source, '万用腰带']] as const
+    expect(translator.findMatchesInPairs('实用腰带', officialPairs, 40, 'items')).toEqual(officialPairs)
+  })
+
+  it('finds supplemented items under the official subtype in both realms', () => {
+    const reference = JSON.parse(readFileSync(path.join(process.cwd(), 'public', 'data', 'market-item-localizations.json'), 'utf8')) as {
+      lookup: Record<string, Record<string, string>>
+      categories: Record<string, Record<string, string>>
+    }
+    const pairs = mergeOfficialItemCategoryPairs([], reference.categories, reference.lookup)
+    const translator = new MarketPageTranslator(buildMarketPageTranslation(catalog, 'zh-rCN', {
+      itemNames: itemIndex('zh-rCN').getItemNames(),
+      extraItemAliases: Object.values(reference.lookup).flatMap((names) => Object.entries(names)),
+    }))
+    for (const [type, name, query, category] of [
+      ['Phantom Kris', '', '幻影短剑', 'weapon.dagger'],
+      ['幻影短剑', '', '幻影曲刃', 'weapon.dagger'],
+      ['Adorned Coat', '', '华丽外套', 'armour.chest'],
+      ['华丽外套', '', '飾裝大衣', 'armour.chest'],
+      ['Bloodstone Amulet', 'Dreadroar', '裂胆之吼', 'accessory.amulet'],
+      ['血岩项链', '裂胆之吼', '懼吼', 'accessory.amulet'],
+      ['Abyss Tablet', '', '深渊石板', 'map.tablet'],
+      ['深渊石板', '', '深渊石板', 'map.tablet'],
+    ]) {
+      const source = name ? `${name} ${type}` : type
+      const official: OfficialMarketCandidate = {
+        key: source, field: 'items', source, text: source, value: null, group: '', item: { type, name },
+      }
+      const [candidate] = enrichOfficialItemCandidates([official], undefined, pairs)
+        .map((option) => ({ ...option, ...localizeOfficialItemCandidate(option,
+          (text) => translator.translate(text, true), (label) => translator.getItemSearchAliases(label)) }))
+      expect(filterOfficialMarketCandidates([candidate], query, '', { category, rarity: '' }), source).toEqual([candidate])
+    }
+  })
+
+  it('uses compiled names for shields and foci missing from the primary catalog', () => {
+    const payload = buildMarketPageTranslation(catalog, 'zh-rCN', { itemNames: itemIndex('zh-rCN').getItemNames() })
+    const translator = new MarketPageTranslator(payload)
+    expect(translator.translate('Aegis Buckler', true)).toBe('神佑轻盾')
+    expect(translator.translate('Antler Focus', true)).toBe('鹿角法器')
+  })
+
+  it('uses only stable keys when fallback catalogs have different row orders', () => {
+    const payload = buildMarketPageTranslation(catalog, 'zh-rCN')
+    const translator = new MarketPageTranslator(payload)
+    expect(translator.translate('Accessories', true)).toBe('配饰')
+    expect(translator.translate('Pearl Ring', true)).toBe('Pearl Ring')
+  })
+
+  it('matches a new unique through its name or base while preserving the official choice', () => {
+    const source = 'Example Unique Critical Wand'
+    const official: OfficialMarketCandidate = {
+      key: 'official-unique', field: 'items', source, text: source, value: 'official-value', group: 'Weapons',
+      item: { type: 'Critical Wand', name: 'Example Unique', unique: true },
+    }
+    const itemNames = new Map([['Critical Wand', '批判法杖'], ['Example Unique', '示例暗金']])
+    const localize = (value: string) => itemNames.get(value) || value
+    const candidate = { ...official, ...localizeOfficialItemCandidate(official, localize) }
+    expect(candidate.text).toBe('示例暗金 批判法杖')
+    expect(filterOfficialMarketCandidates([candidate], '批判法杖').map(({ key, value }) => [key, value]))
+      .toEqual([['official-unique', 'official-value']])
+    const live = { result: [{ entries: [{ ...official.item, text: source }] }] }
+    expect(buildOfficialMarketSuggestionCatalog(live, undefined, undefined, localize).itemPairs)
+      .toContainEqual([source, '示例暗金 批判法杖'])
+    const nameOnly = { ...official, source: 'Example Unique' }
+    const localizedNameOnly = { ...nameOnly, ...localizeOfficialItemCandidate(nameOnly, localize) }
+    expect(filterOfficialMarketCandidates([localizedNameOnly], '批判法杖')).toEqual([localizedNameOnly])
   })
 })

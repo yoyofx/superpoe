@@ -11,6 +11,7 @@ import { createSearchQuerySnapshot, diagnoseOfficialSearchUrl, isValidSearchCode
 import type { ClientLogger } from './clientLogger.js'
 import type { UiLanguage } from './uiLocale.js'
 import { MarketPageTranslator, type MarketPageTranslationPayload } from '../src/engine/marketPageTranslation.js'
+import { localizeOfficialItemCandidate } from '../src/engine/marketOfficialSuggestions.js'
 import { resolveMarketStatScope } from '../src/engine/marketStatScope.js'
 import { resolveMarketStatTiers } from '../src/engine/marketStatTiers.js'
 import { enrichMarketStatCandidates, type MarketStatPickerData } from '../src/engine/marketStatPicker.js'
@@ -506,6 +507,7 @@ export class MarketViewManager {
     const translator = payload ? new MarketPageTranslator(payload) : undefined
     const localize = (text: string | undefined, includeGame = true) =>
       text ? translator?.translate(text, includeGame) || text : ''
+    const itemAliases = (text: string) => translator?.getItemSearchAliases(text) || []
     const localizedControlLabel = (control: MarketFilterControlView): string => {
       if (control.field === 'status') {
         return this.language === 'zh-rCN' ? '交易状态' : this.language === 'zh-rTW' ? '交易狀態'
@@ -599,10 +601,14 @@ export class MarketViewManager {
               }
             })()
           : option.item
+        const localizedItem = control.field === 'items'
+          ? localizeOfficialItemCandidate({ ...option, source: option.source || option.label }, localize, itemAliases)
+          : undefined
         return {
           ...option,
-          label: candidate?.text || (stat?.text ? stat.text : localize(option.label, true)),
+          label: localizedItem?.text || candidate?.text || stat?.text || localize(option.label),
           ...(option.source || stat?.source ? { source: option.source || stat!.source } : {}),
+          ...(localizedItem?.aliases?.length ? { aliases: localizedItem.aliases } : {}),
           ...(candidate?.aliases?.length ? { aliases: candidate.aliases } : {}),
           ...(candidate?.affixes?.length ? { affixes: candidate.affixes } : {}),
           ...(item ? { item } : {}),

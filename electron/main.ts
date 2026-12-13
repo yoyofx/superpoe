@@ -63,7 +63,7 @@ import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletrade
 import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
 import { MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
-import { buildOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
+import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
 import { getStoryGuideLibraryPath, loadStoryGuideLibrary, readStoryGuideFile, saveStoryGuideFile } from './storyGuideStore.js'
@@ -1493,6 +1493,23 @@ interface MarketStatCatalogBundle {
 
 const marketStatCatalogPromises = new Map<MarketRealm, Promise<MarketStatCatalogBundle>>()
 const marketStatResolverPromises = new Map<MarketRealm, Promise<(queryStatId: string) => MarketStatTextResolution | undefined>>()
+type MarketItemReference = {
+  lookup?: Record<string, Record<string, string>>
+  categories?: Record<string, Record<string, string>>
+}
+
+let marketItemReference: MarketItemReference | undefined
+function getMarketItemReference(): MarketItemReference {
+  if (marketItemReference) return marketItemReference
+  const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'market-item-localizations.json')
+  try {
+    marketItemReference = JSON.parse(readFileSync(file, 'utf8')) as MarketItemReference
+  } catch {
+    marketItemReference = {}
+  }
+  return marketItemReference
+}
+
 const marketPageTranslationCache = new Map<UiLanguage, ReturnType<typeof buildMarketPageTranslation>>()
 
 function getMarketPageTranslation(language: UiLanguage): ReturnType<typeof buildMarketPageTranslation> {
@@ -1502,7 +1519,11 @@ function getMarketPageTranslation(language: UiLanguage): ReturnType<typeof build
     ? getItemTranslationIndex(language)
     : undefined
   const translation = buildMarketPageTranslation(getXiletradeDataCatalog(), language, {
-    translateItem: itemTranslation ? (source) => itemTranslation.toChinese(source) : undefined,
+    itemNames: itemTranslation?.getItemNames(),
+    extraItemAliases: Object.values(getMarketItemReference().lookup || {}).flatMap((names) => Object.entries(names)),
+    alternateItemNames: itemTranslation
+      ? getItemTranslationIndex(language === 'zh-rCN' ? 'zh-rTW' : 'zh-rCN').getItemNames()
+      : undefined,
   })
   marketPageTranslationCache.set(language, translation)
   return translation
@@ -1539,8 +1560,13 @@ function getMarketItemCategoryPairs(): Array<[string, string]> {
   const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'item-bases.json')
   const data = JSON.parse(readFileSync(file, 'utf8'))
   const languages: ItemRawLanguage[] = ['zh-rCN', 'zh-rTW', 'ko-KR']
-  marketItemCategoryPairs = buildOfficialItemCategoryPairs(data.bases || {},
-    languages.map((language) => (name: string) => getItemTranslationIndex(language).toChinese(name) || name))
+  const localizers = languages.map((language) => {
+    const index = getItemTranslationIndex(language)
+    return (name: string) => index.getItemNames().get(name) || index.toChinese(name) || name
+  })
+  const reference = getMarketItemReference()
+  const basePairs = buildOfficialItemCategoryPairs(data.bases || {}, localizers)
+  marketItemCategoryPairs = mergeOfficialItemCategoryPairs(basePairs, reference.categories, reference.lookup)
   return marketItemCategoryPairs
 }
 
