@@ -13,6 +13,8 @@ const layout = {
   inGameState: 0x90,
   area: 0x290,
   mapManager: 0x308,
+  mapParent: 0x808,
+  worldMapParent: 0x7c8,
   areaCodeRow: 0xa8,
   instanceHash: 0x120,
   player: 0x610,
@@ -26,7 +28,8 @@ const layout = {
   animatedModelFileRecord: 0x438,
   mapFlags: 0x168,
   mapShift: 0x350,
-  mapZoom: 0x390,
+  mapZoom: 0x394,
+  legacyMapZoom: 0x390,
 }
 const entityNode = {
   left: 0,
@@ -63,6 +66,7 @@ export type RadarFrame = {
   outline?: { geometry: RadarOutline; x: number; y: number; horizontal: number; vertical: number }
   route?: { origin: ScreenPoint; paths: { points: ScreenPoint[]; style: number; approach?: boolean; detached?: boolean }[]; message?: string }
 }
+type MapWidgets = { map: number; mapParent: number; worldMap: number; worldMapParent: number; zoom: number }
 type RouteTerrain = { grid: WalkGrid; tiles: Buffer; tileWidth: number; multiplier: number }
 type RouteSearch = { start: GridPoint; controller: AbortController; pending: boolean; path?: GridPoint[]; cursor: number }
 const emptyFrame: RadarFrame = { mapVisible: false, markers: [] }
@@ -136,6 +140,23 @@ export class GameRadarMemory extends GameRadarConnection {
     const last = Number(vector.readBigUInt64LE(8))
     if ((index + 1) * 8 > last - first) return 0
     return this.pointer(first + index * 8)
+  }
+
+  private resolveMapWidgets(manager: number): MapWidgets | undefined {
+    const resolve = (mapParent: number, worldMapParent: number, zoomOffset: number): MapWidgets | undefined => {
+      const map = this.child(mapParent, 0)
+      const worldMap = this.child(worldMapParent, 0)
+      if (!map || !worldMap || this.pointer(map + 8) !== map || this.pointer(worldMap + 8) !== worldMap) return
+      const zoom = this.read(map + zoomOffset, 4)?.readFloatLE()
+      if (zoom === undefined || !Number.isFinite(zoom) || zoom < 0.1 || zoom > 4) return
+      return { map, mapParent, worldMap, worldMapParent, zoom }
+    }
+
+    // The UI manager exposes the panels directly. The Taiwan client places
+    // these pointers eight bytes earlier in the manager.
+    return resolve(this.pointer(manager + layout.mapParent), this.pointer(manager + layout.worldMapParent), layout.mapZoom)
+      ?? resolve(this.pointer(manager + layout.mapParent - 8), this.pointer(manager + layout.worldMapParent - 8), layout.mapZoom)
+      ?? resolve(this.child(manager, 6), this.child(manager, 21), layout.legacyMapZoom)
   }
 
   private readAreaId(area: number): string | undefined {
@@ -507,11 +528,9 @@ export class GameRadarMemory extends GameRadarConnection {
     const instance = `${area}:${instanceHash}`
     if (instance !== this.areaInstance) this.clearRouteTerrain()
     const mapManager = this.pointer(inGame + layout.mapManager)
-    const mapParent = this.child(mapManager, 6)
-    const worldMapParent = this.child(mapManager, 21)
-    const map = this.child(mapParent, 0)
-    const worldMap = this.child(worldMapParent, 0)
-    if (!map || !worldMap || this.pointer(map + 8) !== map) return emptyFrame
+    const widgets = this.resolveMapWidgets(mapManager)
+    if (!widgets) return emptyFrame
+    const { map, mapParent, worldMap, worldMapParent, zoom } = widgets
     const mapParentFlags = this.read(mapParent + layout.mapFlags, 4)?.readUInt32LE()
     const mapFlags = this.read(map + layout.mapFlags, 4)?.readUInt32LE()
     const worldParentFlags = this.read(worldMapParent + layout.mapFlags, 4)?.readUInt32LE()
@@ -569,8 +588,7 @@ export class GameRadarMemory extends GameRadarConnection {
     }
     const position = this.read(this.render + layout.renderPosition, 12)
     const shifts = this.read(map + layout.mapShift, 16)
-    const zoom = this.read(map + layout.mapZoom, 4)?.readFloatLE()
-    if (!position || !shifts || zoom === undefined || !Number.isFinite(zoom) || zoom < 0.1 || zoom > 4) return emptyMapFrame
+    if (!position || !shifts) return emptyMapFrame
     const gridX = position.readFloatLE(0) * worldToGrid
     const gridY = position.readFloatLE(4) * worldToGrid
     const elevation = position.readFloatLE(8)
