@@ -1,6 +1,4 @@
-import { app } from 'electron'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readRadarFile } from './gameRadarFiles.js'
 
 export type LandmarkDetails = { label: string; kind: 'exit' | 'reward' | 'checkpoint' }
 
@@ -66,17 +64,11 @@ function isLandmarkCatalog(value: unknown): value is LandmarkCatalog {
     Object.values(alternateAreaIds).every(areaId => typeof areaId === 'string')
 }
 
-function bundledRadarFile(filename: string): string {
-  return app.isPackaged
-    ? join(process.resourcesPath, 'story-guide', 'map-radar', filename)
-    : join(app.getAppPath(), 'src', 'data', 'storyGuide', 'map-radar', filename)
-}
-
 function loadLandmarkCatalog(): LandmarkCatalog | null {
   if (catalog !== undefined) return catalog
-  const file = bundledRadarFile('landmark-overrides.json')
+  const file = 'landmark-overrides.json'
   try {
-    const data: unknown = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+    const data: unknown = JSON.parse(readRadarFile(file).replace(/^\uFEFF/, ''))
     if (!isLandmarkCatalog(data)) throw new Error('Invalid landmark overrides format')
     catalog = data
   } catch (error) {
@@ -102,7 +94,7 @@ function terrainPathForRule(key: string): string {
 function loadTerrainRules(file: string, optional = false): Map<string, LandmarkRules> {
   const areas = new Map<string, LandmarkRules>()
   try {
-    const data: unknown = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+    const data: unknown = JSON.parse(readRadarFile(file).replace(/^\uFEFF/, ''))
     if (!isRecord(data)) throw new Error('Invalid terrain rules format')
     for (const [area, rules] of Object.entries(data)) {
       if (!isRecord(rules)) continue
@@ -184,8 +176,8 @@ export function getLandmarkRules(areaId: string): LandmarkRules | undefined {
   const data = loadLandmarkCatalog()
   const aliases = data?.alternateAreaIds
   const ruleAreaId = aliases && Object.prototype.hasOwnProperty.call(aliases, areaId) ? aliases[areaId] ?? areaId : areaId
-  bundledRules ??= loadTerrainRules(bundledRadarFile('CustomLandmarks.json'))
-  gameHelperRules ??= loadTerrainRules(join(app.getPath('userData'), 'game-overlays', 'important_tgt_files.txt'), true)
+  bundledRules ??= loadTerrainRules('CustomLandmarks.json')
+  gameHelperRules ??= loadTerrainRules('important_tgt_files.txt', true)
   const rules: Record<string, LandmarkRule | undefined> = Object.create(null)
   for (const scope of new Set(['*', 'common', ruleAreaId, areaId])) {
     const base = bundledRules.get(scope) ?? {}

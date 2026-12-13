@@ -64,6 +64,8 @@ mod market_visit;
 #[cfg(all(windows, feature = "market"))]
 mod market_webview;
 mod never_sink;
+#[cfg(all(windows, feature = "market"))]
+mod overlays;
 mod poe_ninja;
 mod preferences;
 #[cfg(windows)]
@@ -412,9 +414,17 @@ fn build_host(
                 .into_iter()
                 .map(|build| {
                     let metadata = &build["metadata"];
+                    let sync = &build["autoUpdate"];
                     json!({
                         "id": build["id"], "name": metadata["name"], "realm": metadata["realm"],
                         "fileRevision": build["fileRevision"],
+                        "source": metadata["source"], "sourceUrl": metadata["sourceUrl"],
+                        "sync": {
+                            "enabled": sync["enabled"] == true,
+                            "lastCheckedAt": sync["lastCheckedAt"], "lastAppliedAt": sync["lastAppliedAt"],
+                            "lastError": sync["lastError"],
+                            "pending": sync["pending"].is_object(), "backup": sync["backup"].is_object(),
+                        },
                         "tags": metadata["tags"], "updatedAt": metadata["updatedAt"],
                         "lastOpenedAt": metadata["lastOpenedAt"], "contentHash": build["pob"]["contentHash"],
                     })
@@ -840,7 +850,13 @@ fn build_host(
     open_url.schemes.push("https".into());
     capabilities.open_url = Some(open_url);
     let mut windows = WindowsGrant::default();
-    windows.max = Some(if cfg!(feature = "market") { 4 } else { 2 });
+    windows.max = Some(if cfg!(all(windows, feature = "market")) {
+        5
+    } else if cfg!(feature = "market") {
+        4
+    } else {
+        2
+    });
     windows.kinds = vec![WindowKind::Normal, WindowKind::Panel];
     windows.levels = vec![WindowLevel::Normal, WindowLevel::Floating];
     capabilities.windows = Some(windows);
@@ -1078,6 +1094,19 @@ fn main() -> std::process::ExitCode {
             .map(String::from),
         );
     }
+    #[cfg(windows)]
+    capabilities.host.extend([
+        "previewUpdate.testDownload".into(),
+        "previewUpdate.cancelDownloadTest".into(),
+        "previewUpdate.downloadTestStatus".into(),
+    ]);
+    #[cfg(all(windows, feature = "market"))]
+    let _overlays = {
+        capabilities
+            .host
+            .extend(["overlays.read".into(), "overlays.change".into()]);
+        overlays::start(&host, &data)
+    };
     #[cfg(feature = "market")]
     let _price_hotkey = {
         use std::sync::atomic::{AtomicBool, Ordering};

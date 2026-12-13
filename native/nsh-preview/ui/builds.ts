@@ -5,6 +5,7 @@ import { previewPlatform } from './platform'
 import { decodeCodeToXml, encodeBuildCode, encodeXmlToCode, getEncodeClassPayload } from '@/engine/buildCode'
 import { createActiveBuildSession, createActiveBuildSessionFromXml, type ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { BuildRealm, TreeData } from '@/types/tree'
+import type { SourceSync, SyncRecord } from './buildSync'
 import type { BuildSearchDetails } from './buildLibrarySearch'
 import {
   createSuperPoeBuildFile,
@@ -21,6 +22,7 @@ interface LibraryVersion {
 }
 
 export interface OpenBuild {
+  autoUpdate?: SourceSync
   savedVersion?: LibraryVersion
   session: ActiveBuildSession
   metadata: SuperPoeBuildRecord['metadata']
@@ -28,6 +30,9 @@ export interface OpenBuild {
 }
 
 export interface LibraryEntry extends LibraryVersion {
+  source?: string
+  sourceUrl?: string
+  sync?: Omit<SourceSync, 'backup' | 'pending'> & { backup: boolean; pending: boolean }
   id: string
   name: string
   lastOpenedAt: string | null
@@ -94,8 +99,9 @@ export async function fromSpoe(content: string): Promise<OpenBuild> {
   }
 }
 
-export function fromLibrary(record: SuperPoeBuildRecord & { fileRevision: number }): OpenBuild {
+export function fromLibrary(record: SyncRecord): OpenBuild {
   return {
+    autoUpdate: record.autoUpdate,
     savedVersion: savedVersion(record),
     session: createActiveBuildSession(record.id, record.pob.code),
     metadata: record.metadata,
@@ -152,7 +158,7 @@ export function importDraft(preview: ImportPreview, target: OpenBuild | null, re
   if (!target) throw new Error('No current build')
   // Keep the local identity and annotations, but the imported payload owns the source and realm.
   const { source, sourceUrl, realm } = incoming.metadata
-  return { ...target, metadata: { ...target.metadata, source, sourceUrl, realm },
+  return { ...target, autoUpdate: incoming.autoUpdate, metadata: { ...target.metadata, source, sourceUrl, realm },
     session: createActiveBuildSessionFromXml(target.session.buildId, incoming.session.object.toXml()) }
 }
 
@@ -176,5 +182,5 @@ export async function serializeBuild(build: OpenBuild, name: string, realm: Buil
   })
   if (content.length > MAX_SUPERPOE_BUILD_FILE_SIZE) throw new Error('SuperPoE build exceeds the supported size')
   const { data } = JSON.parse(content) as SuperPoeBuildEnvelope
-  return { content, record: { ...data, fileRevision } }
+  return { content, record: { ...data, fileRevision, autoUpdate: build.autoUpdate } }
 }

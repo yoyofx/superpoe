@@ -12,6 +12,47 @@ pub struct ItemEvidence {
     pub corrupted: bool,
     pub identified: bool,
     pub complete: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sockets: Option<SocketEvidence>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SocketEvidence {
+    runes: Vec<String>,
+    modifiers: Vec<String>,
+}
+
+impl SocketEvidence {
+    fn valid(&self) -> bool {
+        let safe = |line: &str| {
+            !line.is_empty()
+                && line.len() <= 500
+                && line.is_ascii()
+                && !line.starts_with("---")
+                && !line.chars().any(char::is_control)
+                && !line.contains(['{', '}'])
+        };
+        (1..=6).contains(&self.runes.len())
+            && self
+                .runes
+                .iter()
+                .all(|rune| safe(rune) && !rune.contains(':'))
+            && self.modifiers.len() <= 64
+            && self.modifiers.iter().all(|line| safe(line))
+            && (self.runes.iter().any(|name| name != "None") == !self.modifiers.is_empty())
+    }
+}
+
+fn same_lines<'a>(
+    left: impl Iterator<Item = &'a str>,
+    right: impl Iterator<Item = &'a str>,
+) -> bool {
+    let mut left: Vec<_> = left.collect();
+    let mut right: Vec<_> = right.collect();
+    left.sort_unstable();
+    right.sort_unstable();
+    left == right
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -144,7 +185,28 @@ impl ItemInput<'_> {
         if let Some(quality) = self.evidence.quality {
             lines.push(format!("Quality: {quality}"));
         }
-        lines.push(format!("Implicits: {}", self.implicit.len()));
+        let rune_modifiers = if let Some(sockets) = &self.evidence.sockets {
+            if !sockets.valid() {
+                return None;
+            }
+            lines.push(format!(
+                "Sockets: {}",
+                vec!["S"; sockets.runes.len()].join(" ")
+            ));
+            lines.extend(sockets.runes.iter().map(|name| format!("Rune: {name}")));
+            sockets.modifiers.as_slice()
+        } else {
+            &[]
+        };
+        lines.push(format!(
+            "Implicits: {}",
+            self.implicit.len() + rune_modifiers.len()
+        ));
+        lines.extend(
+            rune_modifiers
+                .iter()
+                .map(|line| format!("{{enchant}}{{rune}}{line}")),
+        );
         lines.extend(self.implicit.iter().chain(self.explicit.iter()).cloned());
         if self.evidence.corrupted {
             lines.push("Corrupted".into());
@@ -155,6 +217,26 @@ impl ItemInput<'_> {
 
     pub fn normalize(&self, raw: &str, repo: &Path, runtime: &LuaRuntime) -> Option<CanonicalItem> {
         let normalized = run_lua(repo, runtime, false, |lua| {
+            if let Some(sockets) = &self.evidence.sockets {
+                if !sockets.modifiers.is_empty() {
+                    let Some(lines) = lua.market_rune_lines(raw)? else {
+                        return Ok(Err("PoB could not resolve the socketed augments".into()));
+                    };
+                    let Some(lines) = lines.as_array() else {
+                        return Ok(Err("PoB could not resolve the socketed augments".into()));
+                    };
+                    if lines.iter().any(|line| line.as_str().is_none())
+                        || !same_lines(
+                            lines.iter().filter_map(Value::as_str),
+                            sockets.modifiers.iter().map(String::as_str),
+                        )
+                    {
+                        return Ok(Err(
+                            "PoB rune effects differ from the official listing".into()
+                        ));
+                    }
+                }
+            }
             let first = match lua.normalize_item(raw)? {
                 Ok(first) => first,
                 Err(error) => return Ok(Err(error)),
@@ -199,23 +281,50 @@ impl ItemInput<'_> {
         {
             return None;
         }
+        if let Some(sockets) = &self.evidence.sockets {
+            let expected_sockets = vec!["S"; sockets.runes.len()].join(" ");
+            let raw = reply["item"]["raw"].as_str()?;
+            let names = raw.lines().filter_map(|line| line.strip_prefix("Rune: "));
+            if !sockets.valid()
+                || view["sockets"] != expected_sockets
+                || !names.eq(sockets.runes.iter().map(String::as_str))
+            {
+                return None;
+            }
+        }
         let expected = self
             .implicit
             .iter()
             .map(|text| ("implicit", text))
             .chain(self.explicit.iter().map(|text| ("explicit", text)));
         let modifiers = &reply["item"]["modifierSupport"];
-        let count = self.implicit.len() + self.explicit.len();
+        let runes = self
+            .evidence
+            .sockets
+            .as_ref()
+            .map(|sockets| sockets.modifiers.as_slice())
+            .unwrap_or(&[]);
+        let count = runes.len() + self.implicit.len() + self.explicit.len();
         if let Some(modifiers) = modifiers.as_array() {
             if modifiers.len() != count
                 || !modifiers
                     .iter()
-                    .zip(expected)
-                    .all(|(actual, (group, text))| {
+                    .take(runes.len())
+                    .all(|actual| actual["supported"] == true && actual["group"] == "rune")
+                || !same_lines(
+                    modifiers
+                        .iter()
+                        .take(runes.len())
+                        .filter_map(|actual| actual["text"].as_str()),
+                    runes.iter().map(String::as_str),
+                )
+                || !modifiers.iter().skip(runes.len()).zip(expected).all(
+                    |(actual, (group, text))| {
                         actual["supported"] == true
                             && actual["group"] == group
                             && actual["text"] == text.as_str()
-                    })
+                    },
+                )
             {
                 return None;
             }
@@ -227,5 +336,125 @@ impl ItemInput<'_> {
             return None;
         }
         reply["item"]["raw"].as_str().filter(|raw| valid_raw(raw))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn evidence(value: Value) -> ItemEvidence {
+        serde_json::from_value(value).unwrap()
+    }
+
+    fn input(evidence: &ItemEvidence) -> ItemInput<'_> {
+        ItemInput {
+            name: "Rune Test",
+            base: "Bone Raiment",
+            rarity: "Rare",
+            item_level: Some(75),
+            implicit: Cow::Borrowed(&[]),
+            explicit: Cow::Borrowed(&[]),
+            evidence,
+        }
+    }
+
+    #[test]
+    fn socket_snapshot_is_backward_compatible_and_fail_closed() {
+        let old =
+            evidence(json!({"quality":null,"corrupted":false,"identified":true,"complete":true}));
+        assert!(!input(&old).raw().unwrap().contains("Sockets:"));
+        let empty = evidence(
+            json!({"quality":null,"corrupted":false,"identified":true,"complete":true,
+            "sockets":{"runes":["None", "None"],"modifiers":[]}}),
+        );
+        assert!(
+            input(&empty)
+                .raw()
+                .unwrap()
+                .contains("Sockets: S S\nRune: None\nRune: None\nImplicits: 0")
+        );
+        for sockets in [
+            json!({"runes": [], "modifiers": []}),
+            json!({"runes": ["Iron Rune"], "modifiers": []}),
+            json!({"runes": ["None"], "modifiers": ["+10 Life"]}),
+            json!({"runes": ["Iron Rune\nCorrupted"], "modifiers": ["+10 Life"]}),
+            json!({"runes": ["Iron Rune"], "modifiers": ["+10 Life\nCorrupted"]}),
+        ] {
+            let invalid = evidence(
+                json!({"quality":null,"corrupted":false,"identified":true,"complete":true,"sockets":sockets}),
+            );
+            assert!(input(&invalid).raw().is_none());
+        }
+    }
+
+    #[test]
+    fn pinned_pob_round_trips_socketed_items_only_when_rune_effects_match() {
+        let repo = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let runtime = Default::default();
+        let snapshot = |rune: &str, modifiers: Value| {
+            evidence(json!({
+                "quality":null,"corrupted":false,"identified":true,"complete":true,
+                "sockets":{"runes":[rune,"None"],"modifiers":modifiers}
+            }))
+        };
+        let empty = snapshot("None", json!([]));
+        let empty_item = input(&empty);
+        let normalized = empty_item
+            .normalize(&empty_item.raw().unwrap(), &repo, &runtime)
+            .unwrap();
+        assert!(
+            normalized
+                .raw()
+                .contains("Sockets: S S\nRune: None\nRune: None")
+        );
+
+        let matching = snapshot(
+            "Greater Iron Rune",
+            json!([
+                "18% increased Armour, Evasion and Energy Shield",
+                "Bonded: +20 to maximum Life",
+                "Bonded: +20 to maximum Mana"
+            ]),
+        );
+        let matching_item = input(&matching);
+        let normalized = matching_item
+            .normalize(&matching_item.raw().unwrap(), &repo, &runtime)
+            .unwrap();
+        assert!(
+            normalized
+                .raw()
+                .contains("Rune: Greater Iron Rune\nRune: None")
+        );
+        for (rune, modifiers) in [
+            (
+                "Unknown Rune",
+                json!([
+                    "18% increased Armour, Evasion and Energy Shield",
+                    "Bonded: +20 to maximum Life",
+                    "Bonded: +20 to maximum Mana"
+                ]),
+            ),
+            (
+                "Greater Iron Rune",
+                json!([
+                    "19% increased Armour, Evasion and Energy Shield",
+                    "Bonded: +20 to maximum Life",
+                    "Bonded: +20 to maximum Mana"
+                ]),
+            ),
+            (
+                "Greater Iron Rune",
+                json!(["18% increased Armour, Evasion and Energy Shield"]),
+            ),
+        ] {
+            let invalid = snapshot(rune, modifiers);
+            let item = input(&invalid);
+            assert!(
+                item.normalize(&item.raw().unwrap(), &repo, &runtime)
+                    .is_none()
+            );
+        }
     }
 }

@@ -38,7 +38,10 @@ export function BuildImportDialog(props: {
       <If when={!conflict && props.currentName}>
         <Caption value={t('Current build: ', '当前构筑：', '目前構築：', '현재 빌드: ') + props.currentName} />
       </If>
-      <Caption value={t('Imports and replacements open as drafts. Save the build to write to the library.',
+      <Caption value={incoming.autoUpdate?.enabled
+        ? t('Confirming saves the build immediately and checks its source every 5 minutes.',
+          '确认导入或替换后立即保存构筑，每 5 分钟检查一次来源。', '確認匯入或取代後立即儲存構築，每 5 分鐘檢查一次來源。', '확인하면 빌드가 즉시 저장되고 5분마다 원본을 확인합니다.')
+        : t('Imports and replacements open as drafts. Save the build to write to the library.',
         '导入或替换后先打开草稿，点击「保存构筑」才会写入构筑库。', '匯入或取代後先開啟草稿，按「儲存構築」才寫入構築庫。', '가져오기와 교체는 초안으로 열립니다. 빌드를 저장하면 보관함에 반영됩니다.')} />
       <View style={row}>
         <Action label={t('Cancel import', '取消导入', '取消匯入', '가져오기 취소')} onPress={props.cancel} disabled={props.locked}

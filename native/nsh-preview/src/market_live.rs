@@ -34,7 +34,64 @@ struct LiveSession {
     archive: BatchArchive,
     batch_error: bool,
     source_status: Value,
+    diagnostics: Option<LiveDiagnostics>,
     running: Option<RunningTarget>,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct LiveDiagnostics {
+    transport: LiveTransport,
+    authentication: LiveAuthentication,
+    frame_count: u32,
+    last_frame_at: Option<u64>,
+    events: Vec<LiveDiagnosticEvent>,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum LiveTransport {
+    Closed,
+    Connecting,
+    Open,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum LiveAuthentication {
+    Unknown,
+    Pending,
+    Authenticated,
+    Rejected,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct LiveDiagnosticEvent {
+    code: LiveDiagnosticCode,
+    at: u64,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum LiveDiagnosticCode {
+    Connecting,
+    Open,
+    Authenticated,
+    AuthRejected,
+    Reconnecting,
+    FetchComplete,
+    FetchFailed,
+    Stopped,
+}
+
+impl LiveDiagnostics {
+    fn valid(&self) -> bool {
+        const MAX_JS_INTEGER: u64 = 9_007_199_254_740_991;
+        self.events.len() <= 30
+            && self.last_frame_at.is_none_or(|at| at <= MAX_JS_INTEGER)
+            && self.events.iter().all(|event| event.at <= MAX_JS_INTEGER)
+    }
 }
 
 #[derive(Serialize)]
@@ -134,6 +191,7 @@ impl Sessions {
                 archive: BatchArchive::default(),
                 batch_error: false,
                 source_status: Value::Null,
+                diagnostics: None,
                 running: None,
             });
         }
@@ -267,6 +325,7 @@ impl Sessions {
         });
         session.rows.clear();
         session.phase = "connecting";
+        session.diagnostics = None;
         self.notice = None;
         Some(SyncLaunch {
             previous: (previous.generation, ended),
@@ -288,6 +347,7 @@ impl Sessions {
                 }).collect();
                 json!({ "id": session.id, "label": session.label, "league": session.target.league,
                 "phase": phase, "priority": session.target.priority, "rateLimit": rate_limit, "rows": rows,
+                "diagnostics": session.diagnostics,
                 "source": session.source_status, "syncing": session.running.as_ref().is_some_and(|run| run.sync_revision.is_some()),
                 "historyLeague": session.target.history_league(),
                 "batches": session.archive.batches, "opportunities": session.archive.opportunities, "batchError": session.batch_error })
@@ -338,6 +398,7 @@ impl Sessions {
         });
         session.phase = "connecting";
         session.rows.clear();
+        session.diagnostics = None;
         Some((generation, expression))
     }
 
@@ -440,6 +501,13 @@ impl Sessions {
         let mut changed = session.phase != phase || session.rows != rows;
         session.phase = phase;
         session.rows = rows;
+        if let Ok(diagnostics) =
+            serde_json::from_value::<LiveDiagnostics>(value["diagnostics"].clone())
+            && diagnostics.valid()
+        {
+            changed |= session.diagnostics.as_ref() != Some(&diagnostics);
+            session.diagnostics = Some(diagnostics);
+        }
         if !value["batch"].is_null() {
             let run = session.running.as_mut()?;
             let result = BatchUpdate::deserialize(&value["batch"])
@@ -472,6 +540,12 @@ impl Sessions {
     pub fn finish(&mut self, generation: u32, phase: &'static str) -> Option<EndedSession> {
         let session = self.session_mut(generation)?;
         let run = session.running.take()?;
+        if let Some(diagnostics) = session.diagnostics.as_mut() {
+            diagnostics.transport = LiveTransport::Closed;
+            if matches!(phase, "paused" | "completed") {
+                diagnostics.authentication = LiveAuthentication::Unknown;
+            }
+        }
         let syncing = run.sync_revision.is_some();
         let resume_previous = syncing
             && matches!(
@@ -608,6 +682,32 @@ mod tests {
     use std::sync::Arc;
 
     #[test]
+    fn connection_diagnostics_accept_only_bounded_known_events() {
+        let valid = json!({"transport":"open", "authentication":"authenticated", "frameCount":3,
+            "lastFrameAt":123, "events":[{"code":"authenticated", "at":122}]});
+        assert!(
+            serde_json::from_value::<LiveDiagnostics>(valid.clone())
+                .is_ok_and(|value| value.valid())
+        );
+        let mut secret = valid.clone();
+        secret["events"][0]["payload"] = json!("sensitive");
+        assert!(serde_json::from_value::<LiveDiagnostics>(secret).is_err());
+        let mut unknown = valid.clone();
+        unknown["events"][0]["code"] = json!("unexpected");
+        assert!(serde_json::from_value::<LiveDiagnostics>(unknown).is_err());
+        let mut too_many = valid.clone();
+        too_many["events"] = json!(vec![json!({"code":"open", "at":1}); 31]);
+        assert!(
+            serde_json::from_value::<LiveDiagnostics>(too_many).is_ok_and(|value| !value.valid())
+        );
+        let mut too_large = valid;
+        too_large["lastFrameAt"] = json!(9_007_199_254_740_992u64);
+        assert!(
+            serde_json::from_value::<LiveDiagnostics>(too_large).is_ok_and(|value| !value.valid())
+        );
+    }
+
+    #[test]
     fn explicit_sync_rolls_back_a_failed_connection_and_commits_an_authenticated_one() {
         let root = tempfile::tempdir().unwrap();
         let profile = Arc::new(Profile::new(root.path()));
@@ -639,9 +739,20 @@ mod tests {
                 "receipt":1, "sequence":1, "queryId":query, "listingIds":[listing], "listings":[row]
             }})
         };
-        sessions
-            .update(old, &snapshot("old-query", "old-listing"), realm, &store)
-            .unwrap();
+        let mut first = snapshot("old-query", "old-listing");
+        first["diagnostics"] = json!({"transport":"open", "authentication":"authenticated", "frameCount":3,
+            "lastFrameAt":123, "events":[{"code":"authenticated", "at":122}]});
+        sessions.update(old, &first, realm, &store).unwrap();
+        assert_eq!(
+            sessions.state(realm)["targets"][0]["diagnostics"],
+            first["diagnostics"]
+        );
+        first["batch"] = Value::Null;
+        first["diagnostics"]["events"][0]["payload"] = json!("sensitive");
+        sessions.update(old, &first, realm, &store).unwrap();
+        assert!(
+            sessions.state(realm)["targets"][0]["diagnostics"]["events"][0]["payload"].is_null()
+        );
         let old_opportunity = sessions.state(realm)["targets"][0]["opportunities"][0]["id"].clone();
         let batch = search_root
             .join("live-batches/global")

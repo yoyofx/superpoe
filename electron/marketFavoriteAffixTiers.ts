@@ -2,20 +2,22 @@ import type { CanonicalItemModifierView, EquipmentLibraryEntry } from '../src/ty
 import { resolveMarketStatScope, type MarketStatScopeData } from '../src/engine/marketStatScope.js'
 import { marketStatRollRange } from '../src/engine/marketStatTiers.js'
 
+type FavoriteView = Pick<EquipmentLibraryEntry, 'collectionRoot' | 'view'>
+
 function needsTier(modifier: CanonicalItemModifierView): boolean {
   return modifier.group === 'explicit' && modifier.tier?.rank == null
     && modifier.tradeStatIds.some((id) => id.startsWith('explicit.'))
     && modifier.sourceTags.every((tag) => tag === 'explicit' || tag === 'fractured')
 }
 
-export function hasMissingFavoriteAffixTiers(entry: EquipmentLibraryEntry): boolean {
+export function hasMissingFavoriteAffixTiers(entry: FavoriteView): boolean {
   return entry.collectionRoot === 'market'
     && /^(?:RARE|MAGIC)$/i.test(entry.view.rarity)
     && entry.view.modifiers.some(needsTier)
 }
 
 /** Resolve legacy snapshots for display without rewriting the saved item. */
-export function addMissingFavoriteAffixTiers(entries: EquipmentLibraryEntry[], scopes: MarketStatScopeData,
+export function addMissingFavoriteAffixTiers(entries: FavoriteView[], scopes: MarketStatScopeData,
   descriptors: ReadonlyArray<readonly [id: string, canonical: string, localized: string]>): void {
   const canonicalById = new Map(descriptors.map(([id, canonical]) => [id, canonical]))
   for (const entry of entries.filter(hasMissingFavoriteAffixTiers)) {

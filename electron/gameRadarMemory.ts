@@ -1,6 +1,4 @@
-import { readFile } from 'node:fs/promises'
-import { basename } from 'node:path'
-import koffi from 'koffi'
+import { GameRadarConnection } from './gameRadarConnection.js'
 import { gameRadarRouteLimit, type GameRadarRouteMode, type GameRadarTarget } from '../src/types/gameRadar.js'
 import { buildRadarOutline, type RadarOutline } from './gameRadarOutline.js'
 import { canWalkLine, findRadarPath, type GridPoint, type WalkGrid } from './gameRadarPath.js'
@@ -74,57 +72,7 @@ function gridDistance(a: GridPoint, b: GridPoint): number {
   return Math.hypot(a.gridX - b.gridX, a.gridY - b.gridY)
 }
 
-function gameStatesRva(image: Buffer): number | undefined {
-  if (image.length < 64 || image.toString('ascii', 0, 2) !== 'MZ') return
-  const pe = image.readUInt32LE(0x3c)
-  if (pe + 24 > image.length || image.readUInt32LE(pe) !== 0x4550) return
-  const sectionCount = image.readUInt16LE(pe + 6)
-  const firstSection = pe + 24 + image.readUInt16LE(pe + 20)
-  if (firstSection + 40 * sectionCount > image.length) return
-  for (let section = 0; section < sectionCount; section++) {
-    const entry = firstSection + section * 40
-    if (image.toString('ascii', entry, entry + 8) !== '.text\0\0\0') continue
-    const rva = image.readUInt32LE(entry + 12)
-    const size = image.readUInt32LE(entry + 16)
-    const start = image.readUInt32LE(entry + 20)
-    if (start + size > image.length) return
-    const code = image.subarray(start, start + size)
-    // RIP-relative GameStates signature published in GameHelper2 StaticOffsetsPatterns.cs.
-    const tail = Buffer.from('488bf84889442450', 'hex')
-    let slot: number | undefined
-    let end = code.indexOf(tail, 23)
-    while (end !== -1) {
-      const at = end - 23
-      if (code[at] === 0x48 && code[at + 1] === 0x39 && code[at + 2] === 0x2d &&
-          code[at + 7] === 0x0f && code[at + 8] === 0x85 && code[at + 13] === 0xb9 && code[at + 18] === 0xe8) {
-        if (slot !== undefined) return
-        slot = rva + at + 7 + code.readInt32LE(at + 3)
-      }
-      end = code.indexOf(tail, end + 1)
-    }
-    return slot
-  }
-}
-
-type RadarReadStatus = 'connecting' | 'connected' | 'process-access' | 'game-version' | 'game-read'
-
-export class GameRadarMemory {
-  private readonly kernel = koffi.load('kernel32.dll')
-  private readonly psapi = koffi.load('psapi.dll')
-  private readonly openProcess = this.kernel.func('uintptr_t __stdcall OpenProcess(uint32_t, bool, uint32_t)')
-  private readonly closeHandle = this.kernel.func('bool __stdcall CloseHandle(uintptr_t)')
-  private readonly queryImage = this.kernel.func('bool __stdcall QueryFullProcessImageNameW(uintptr_t, uint32_t, _Out_ char16_t *, _Inout_ uint32_t *)')
-  private readonly enumModules = this.psapi.func('bool __stdcall EnumProcessModules(uintptr_t, _Out_ uintptr_t *, uint32_t, _Out_ uint32_t *)')
-  private readonly readMemory = this.kernel.func('bool __stdcall ReadProcessMemory(uintptr_t, uintptr_t, _Out_ uint8_t *, size_t, _Out_ size_t *)')
-  private handle: number | bigint = 0
-  private pid?: number
-  private status: RadarReadStatus = 'connecting'
-
-  get readStatus(): RadarReadStatus {
-    return this.status
-  }
-  private slot = 0
-  private generation = 0
+export class GameRadarMemory extends GameRadarConnection {
   private areaInstance = ''
   private retryLandmarksAfter = 0
   private landmarkTerrain?: LandmarkTerrain
@@ -161,13 +109,8 @@ export class GameRadarMemory {
   private player = 0
   private render = 0
 
-  close(): void {
-    this.generation++
-    if (this.handle) this.closeHandle(this.handle)
-    this.handle = 0
-    this.pid = undefined
-    this.status = 'connecting'
-    this.slot = 0
+  override close(): void {
+    super.close()
     this.areaInstance = ''
     this.clearRouteTerrain()
     this.retryLandmarksAfter = 0
@@ -179,58 +122,6 @@ export class GameRadarMemory {
     this.refreshCheckpointsAfter = 0
     this.player = 0
     this.render = 0
-  }
-
-  private async connect(pid: number): Promise<void> {
-    this.close()
-    this.pid = pid
-    const generation = this.generation
-    try {
-      const handle = this.openProcess(0x410, false, pid) // QUERY_INFORMATION | VM_READ
-      if (!handle) {
-        this.status = 'process-access'
-        return
-      }
-      this.handle = handle
-      const fileName = Buffer.alloc(65_536)
-      const capacity = [fileName.length / 2]
-      const firstModule = Buffer.alloc(8)
-      const needed = [0]
-      if (!this.queryImage(handle, 0, fileName, capacity) ||
-          !this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
-        this.status = 'process-access'
-        return
-      }
-      const exe = fileName.toString('utf16le', 0, capacity[0] * 2)
-      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(basename(exe))) {
-        this.status = 'game-version'
-        return
-      }
-      const offset = gameStatesRva(await readFile(exe))
-      if (this.generation !== generation) return
-      if (offset === undefined) {
-        this.status = 'game-version'
-        return
-      }
-      this.slot = Number(firstModule.readBigUInt64LE()) + offset
-    } catch (error) {
-      if (this.generation === generation) {
-        this.status = 'process-access'
-        console.warn('[Game radar] Unable to initialize the game reader', error)
-      }
-    } finally {
-      if (!this.slot && this.generation === generation && this.handle) {
-        this.closeHandle(this.handle)
-        this.handle = 0
-      }
-    }
-  }
-
-  private read(address: number, size: number): Buffer | undefined {
-    if (address < 0x10000 || address >= 0x800000000000 || !this.handle) return
-    const data = Buffer.alloc(size)
-    const bytes = [0]
-    if (this.readMemory(this.handle, address, data, size, bytes) && Number(bytes[0]) === size) return data
   }
 
   private pointer(address: number): number {

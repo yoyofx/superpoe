@@ -50,10 +50,14 @@ import { createMarketOpportunities } from './MarketOpportunityWindow'
 import { ReferencePage } from './ReferencePage'
 import { StoryGuidePage } from './StoryGuidePage'
 import { TreePage } from './TreePage'
+import { createOverlays } from './GameOverlays'
+import { UpdateDownloadTest } from './UpdateDownloadTest'
 import { openTimerWindow, type TimerMode } from './TimerWindow'
 import { ConfigEditor, EquipmentEditor, SkillEditor, type FavoriteSlotSelection, type Translate } from './editors'
 import { DesktopSettings, GameIndicator } from './DesktopSettings'
 import { BuildImportDialog, type ImportChoice } from './BuildImportDialog'
+import { initialSync } from './buildSync'
+import { createBuildSync } from './autoUpdate'
 import { createLocalBuild, describeImport, importDraft, savedVersion, type ImportPreview, fromLibrary, fromPobCode, fromRemotePob, fromSpoe, serializeBuild, type LibraryEntry, type OpenBuild } from './builds'
 import { readBuildSearchDetails, type BuildSearchDetails } from './buildLibrarySearch'
 import { exportBuildBackup, readBuildBackup, type BuildBackupRestore, type BuildBackupSnapshot, type PreviewSettings } from './buildBackup'
@@ -99,7 +103,7 @@ function App() {
   const updateStatus = signal<PreviewUpdateStatus | null>(null)
   const updateInterval = signal<number | null>(null)
   const updateNotice = signal('')
-  const updateAction = signal<'check' | 'install' | 'channel' | null>(null)
+  const updateAction = signal<'check' | 'install' | 'channel' | 'test' | null>(null)
   const offeredUpdate = signal<string | null>(null)
   let updateTimer: ReturnType<typeof setTimeout> | undefined
   let updateClosed = false
@@ -129,7 +133,7 @@ function App() {
   })
   const pendingBackup = signal<BuildBackupRestore | null>(null)
   const newBuildOpen = signal(false)
-  const timerMode = signal<TimerMode>('clock')
+  const timerMode = signal<TimerMode>('map')
   const current = signal<OpenBuild | null>(null)
   const name = signal('')
   const buildRealm = signal<BuildRealm>('global')
@@ -137,6 +141,7 @@ function App() {
   const importRealmOverride = signal<BuildRealm | null>(null)
   const importRealm = () => importRealmOverride() ?? settings().defaultRealm
   const linkImportsOpen = signal(false)
+  const autoImport = signal(false)
   const ninjaUrl = signal('')
   const wegameUrl = signal('')
   const page = signal<Page>('equipment')
@@ -314,6 +319,7 @@ function App() {
   const pinEquipment = createEquipmentDetailWindow(t, reportError)
 
 
+  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode) : undefined
   function showTimer(mode: TimerMode) {
     void fileAction(async () => {
       if (timerMode() === 'campaign' && mode !== 'campaign') await host.call('campaignTimer.action', 'pause')
@@ -332,6 +338,15 @@ function App() {
     library.set(entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
     void indexBuilds(entries.filter(entry => entry.search === undefined), ++buildIndexRequest)
   }
+
+  const sync = createBuildSync({
+    entries: library, current, locked: assistantLocked, setCurrent: current.set, refresh: refreshLibrary, error: reportError,
+    async write(action) {
+      busy.set(true)
+      try { await action() } finally { busy.set(false) }
+    },
+  })
+  const activeEntry = computed(() => library().find(entry => entry.id === current()?.session.buildId))
 
   function loadClassCatalog(version: string) {
     if (!__SUPERPOE_NSH_TREE__ || !version) return Promise.resolve(undefined)
@@ -696,6 +711,7 @@ function App() {
       }
       pendingImport.set(null)
       if (current()?.session !== incoming.session) incoming.session.dispose()
+      if (choice !== 'existing' && incoming.autoUpdate?.enabled) await persistCurrent()
     })
   }
 
@@ -723,10 +739,12 @@ function App() {
       let build: OpenBuild
       try {
         build = fromRemotePob(converted.code, converted.name, source, converted.sourceUrl)
+        if (autoImport()) build.autoUpdate = await initialSync(converted.code)
       } catch {
         throw new Error(t(provider + ' returned an invalid PoB build.', provider + ' 返回了无效的 PoB 构筑。', provider + ' 傳回了無效的 PoB 構築。', provider + '에서 잘못된 PoB 빌드를 반환했습니다.'))
       }
       await previewImport(build)
+      autoImport.set(false)
     }))
   }
 
@@ -765,19 +783,24 @@ function App() {
     workspace.set('build')
   }
 
+  async function persistCurrent() {
+    const build = current()
+    if (!build) return
+    const { record } = await serializeBuild(build, name(), buildRealm())
+    await host.call('build.save', { record, expected: build.savedVersion ?? null }, { timeout: 0 })
+    current.set({ ...build, metadata: record.metadata, fileRevision: record.fileRevision, savedVersion: savedVersion(record) })
+    savedRevision.set(build.session.revision)
+    name.set(record.metadata.name)
+    await refreshLibrary()
+    message.set(t('Saved to the preview library.', '已保存到预览构筑库。', '已儲存至預覽構築庫。', '미리보기 빌드 라이브러리에 저장했습니다.'))
+  }
+
   async function save(): Promise<boolean> {
     let saved = false
     await fileAction(async () => {
-      const build = current()
-      if (!build) return
-      const { record } = await serializeBuild(build, name(), buildRealm())
-      await host.call('build.save', { record, expected: build.savedVersion ?? null }, { timeout: 0 })
-      current.set({ ...build, metadata: record.metadata, fileRevision: record.fileRevision, savedVersion: savedVersion(record) })
-      savedRevision.set(build.session.revision)
-      name.set(record.metadata.name)
+      if (!current()) return
+      await persistCurrent()
       saved = true
-      await refreshLibrary()
-      message.set(t('Saved to the preview library.', '已保存到预览构筑库。', '已儲存至預覽構築庫。', '미리보기 빌드 라이브러리에 저장했습니다.'))
     })
     return saved
   }
@@ -1136,9 +1159,12 @@ function App() {
       <Action label={t('PoE2 Assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')} selected={agentOpen()}
         onPress={() => agentOpen.set(!agentOpen())} />
       <Action label={t('App settings', '应用设置', '應用設定', '앱 설정')} selected={settingsOpen()}
-        disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => settingsOpen.set(!settingsOpen())} />
+        disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => { if (updateAction() !== 'test') settingsOpen.set(!settingsOpen()) }} />
       <Action label={t('Story guide', '剧情指引', '劇情指引', '스토리 가이드')} selected={workspace() === 'story'}
         disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => workspace.set('story')} />
+      <If when={!!openOverlays}>
+        <Action label={t('Game overlays', '游戏悬浮层', '遊戲懸浮層', '게임 오버레이')} disabled={assistantLocked()} onPress={() => openOverlays?.()} />
+      </If>
       <Action label={t('System clock', '系统时间', '系統時間', '시스템 시계')}
         disabled={busy() || !!pending()} onPress={() => showTimer('clock')} />
       <Action label={t('Map timer', '异界地图计时', '異界地圖計時', '지도 타이머')}
@@ -1216,6 +1242,10 @@ function App() {
           </If>
           <Action label={t('Check preview updates', '检查预览版更新', '檢查預覽版更新', '프리뷰 업데이트 확인')}
             disabled={!!updateAction() || busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => void checkPreviewUpdate(true)} />
+          <If when={__SUPERPOE_NSH_WINDOWS__ && updateStatus()?.channel && updateStatus()?.channels?.length}>
+            <UpdateDownloadTest t={t} channel={updateStatus()!.channel!} channels={updateStatus()!.channels!}
+              disabled={assistantLocked() || !!updateAction()} setBusy={active => updateAction.set(active ? 'test' : null)} />
+          </If>
           <If when={offeredUpdate()}>
             <Caption value={t('Update available:', '可用更新：', '可用更新：', '업데이트:') + ' ' + offeredUpdate()} />
             <Action label={t('Install update and close', '安装更新并关闭', '安裝更新並關閉', '업데이트 설치 후 닫기')}
@@ -1353,9 +1383,9 @@ function App() {
         </View>
       </View>
     </If>
-    <If when={workspace() === 'reference'}><ReferencePage t={t} locked={busy() || !!pending()} /></If>
+    <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} importLink={() => { linkImportsOpen.set(true); workspace.set('build') }} /></If>
     <If when={workspace() === 'story'}>
-      <StoryGuidePage t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
+      <StoryGuidePage openOverlays={openOverlays} t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
     </If>
     <If when={workspace() === 'currency'}><CurrencyPage t={t} realm={marketRealm()} onRealmChange={selectMarketRealm} /></If>
     <If when={workspace() === 'liveFilter'}>
@@ -1390,6 +1420,8 @@ function App() {
             <Action label={t('Import from link', '从链接导入', '從連結匯入', '링크에서 가져오기')}
               selected={linkImportsOpen()} onPress={() => linkImportsOpen.set(!linkImportsOpen())} />
             <If when={linkImportsOpen()}>
+              <Action label={t('Auto-update every 5 min', '每 5 分钟自动更新', '每 5 分鐘自動更新', '5분마다 자동 업데이트')}
+                selected={autoImport()} disabled={assistantLocked()} onPress={() => autoImport.set(!autoImport())} />
               <View style={row}>
                 <Field label={t('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}
                   value={ninjaUrl()} onChange={ninjaUrl.set} disabled={busy() || !!pending()} />
@@ -1420,8 +1452,20 @@ function App() {
                   : t('No matching builds.', '没有匹配的构筑。', '沒有符合的構築。', '일치하는 빌드가 없습니다.')} />
             </If>
           </View>}>
-          {(entry: () => LibraryEntry) => <Action label={entry().name} selected={entry().id === current()?.session.buildId}
-            onPress={() => open(entry().id)} disabled={busy() || !!pending()} />}
+          {(entry: () => LibraryEntry) => <View style={{ gap: 3, paddingBottom: 4 }}>
+            <Action label={entry().name} selected={entry().id === current()?.session.buildId}
+              onPress={() => open(entry().id)} disabled={busy() || !!pending()} />
+            <If when={entry().sourceUrl && (entry().source === 'wegame' || entry().source === 'poe-ninja')}>
+              <Caption value={(entry().source === 'wegame' ? 'WeGame' : 'poe.ninja') + (sync.checking() === entry().id ? ' · …'
+                : entry().sync?.pending ? t(' · Pending', ' · 待应用', ' · 待套用', ' · 대기 중')
+                : entry().sync?.enabled ? t(' · Auto', ' · 自动更新', ' · 自動更新', ' · 자동') : '')} />
+              <If when={sync.failure(entry())}><Caption value={sync.failure(entry()) ?? ''} color="#f6b984" /></If>
+              <If when={entry().sync?.backup && entry().id !== current()?.session.buildId}>
+                <Action label={t('Restore previous build', '还原更新前构筑', '還原更新前構築', '이전 빌드 복원')}
+                  disabled={assistantLocked()} onPress={() => sync.change(entry(), 'restore')} />
+              </If>
+            </If>
+          </View>}
         </List>
       </View>
       <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: 10, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
@@ -1496,6 +1540,18 @@ function App() {
               language={language()} locked={assistantLocked()} t={t} runFileAction={fileAction} />
           </If>
           <If when={page() === 'sourceUpdate' && remoteBuild()}>
+            <Caption value={remoteBuild()?.sourceUrl ?? ''} />
+            <If when={savedRevision() !== null && activeEntry()}>
+              <View style={row}>
+                <Action label={activeEntry()?.sync?.enabled ? t('Disable auto-update', '关闭自动更新', '關閉自動更新', '자동 업데이트 끄기')
+                  : t('Auto-update every 5 min', '每 5 分钟自动更新', '每 5 分鐘自動更新', '5분마다 자동 업데이트')}
+                  disabled={assistantLocked()} selected={!!activeEntry()?.sync?.enabled} onPress={() => sync.change(activeEntry()!, 'toggle')} />
+                <Action label={t('Close build', '关闭构筑', '關閉構築', '빌드 닫기')}
+                  disabled={assistantLocked()} onPress={() => safeTransition(() => activate(null, true))} />
+                <If when={activeEntry()?.sync?.lastCheckedAt}><Caption value={t('Checked: ', '上次检查：', '上次檢查：', '확인: ') + new Date(activeEntry()!.sync!.lastCheckedAt!).toLocaleString()} /></If>
+              </View>
+              <Caption value={t('Updates apply after closing this build. Restore the previous version from the library.', '关闭构筑后才会应用更新，可在构筑库还原上一次版本。', '關閉構築後才會套用更新，可在構築庫還原上一個版本。', '닫은 후 적용됩니다. 라이브러리에서 이전 버전을 복원할 수 있습니다.')} />
+            </If>
             <BuildSourceUpdatePage session={remoteBuild()!.session} source={remoteBuild()!.source} sourceUrl={remoteBuild()!.sourceUrl}
               previewRequest={sourcePreviewRequest()} onPreviewRequestUsed={() => sourcePreviewRequest.set(null)}
               revision={revision()} locked={assistantLocked()} t={t} apply={(session, expectedRevision, xml) => {

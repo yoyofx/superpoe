@@ -312,3 +312,143 @@ pub(super) fn preview_config(host: HostChannel, capabilities: Capabilities) -> E
     config.viewport = Size::new(Points(1100.0), Points(760.0));
     config
 }
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn source_updates_wait_for_close_and_restore_the_last_saved_build() {
+    use base64::{Engine as _, engine::general_purpose::URL_SAFE};
+    use flate2::{Compression, write::ZlibEncoder};
+    use serde_json::json;
+    use std::io::Write;
+
+    let code = |level| {
+        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        write!(encoder, r#"<PathOfBuilding2><Build level="{level}"/><Tree><Spec treeVersion="0_5" classId="0" nodes="123"/></Tree></PathOfBuilding2>"#).unwrap();
+        URL_SAFE.encode(encoder.finish().unwrap())
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let profile = Profile::new(dir.path());
+    let url = "https://poe.ninja/poe2/profile/user/test/character/test";
+    let old = json!({"code":code(85),"contentHash":"old"});
+    let date = "2026-01-01T00:00:00Z";
+    let data = json!({"schemaVersion":1,"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true},
+        "builds":[{"id":"fixture","fileRevision":1,"pob":old,"metadata":{"name":"Offline fixture","tags":[],"realm":"global",
+            "source":"poe-ninja","sourceUrl":url,"createdAt":date,"updatedAt":date,"lastOpenedAt":date}}]});
+    std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    let new_code = code(92);
+    host.handle("build.importPoeNinja", move |call| {
+        assert_eq!(call.data()["url"], url);
+        call.resolve(json!({"code":new_code}));
+    });
+    caps.host.push("build.importPoeNinja".into());
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Offline fixture");
+    page.press("Source update");
+    page.press("Auto-update every 5 min");
+    page.wait_for("queued source update", |nodes| {
+        (nodes.count_text("poe.ninja · Pending") == 1).then_some(())
+    });
+    let read = || profile.read().unwrap().builds.remove(0);
+    assert_eq!(read()["pob"], old);
+    page.press("Close build");
+    page.wait_for("applied update", |nodes| {
+        nodes.enabled("Restore previous build")
+    });
+    assert_eq!(read()["autoUpdate"]["backup"], old);
+    assert_ne!(read()["pob"], old);
+    page.press("Restore previous build");
+    page.wait_for("restored previous build", |nodes| {
+        (nodes.enabled("Restore previous build").is_none()
+            && nodes.enabled("Offline fixture").is_some())
+        .then_some(())
+    });
+    assert_eq!(read()["pob"], old);
+    assert_eq!(read()["autoUpdate"]["enabled"], true);
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn linked_import_writes_only_after_explicit_confirmation_with_auto_update() {
+    use serde_json::{Value, json};
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
+    let url = "https://poe.ninja/poe2/profile/user/test/character/test";
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("build.importPoeNinja", move |call| {
+        assert_eq!(call.data()["url"], url);
+        call.resolve(json!({"code":fixture["data"]["pob"]["code"],"suggestedName":"Linked fixture","sourceUrl":url}));
+    });
+    caps.host.push("build.importPoeNinja".into());
+    let profile = Profile::new(dir.path());
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Import from link");
+    page.press("Auto-update every 5 min");
+    let field = page.wait_for("link", |nodes| nodes.enabled("poe.ninja character link"));
+    page.control.dispatch_event(
+        field,
+        EventKind::ChangeText,
+        EventPayload::Text {
+            text: url.into(),
+            count: 1,
+        },
+    );
+    page.press("Import poe.ninja character");
+    page.wait_for("import preview", |nodes| {
+        nodes.enabled("Import as new build")
+    });
+    assert!(profile.read().unwrap().builds.is_empty());
+    page.press("Import as new build");
+    page.wait_for("library entry", |nodes| nodes.enabled("Linked fixture"));
+    let record = profile.read().unwrap().builds.remove(0);
+    assert_eq!(record["metadata"]["sourceUrl"], url);
+    assert_eq!(record["autoUpdate"]["enabled"], true);
+    assert!(record["autoUpdate"]["sourceHash"].is_string());
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
+fn overlay_preview_does_not_enable_game_access() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("overlays.read", |call| {
+        call.resolve(json!({"markerScale":105}))
+    });
+    let (tx, rx) = mpsc::channel();
+    host.handle("overlays.change", move |call| {
+        tx.send(call.data().clone()).unwrap();
+        call.resolve(json!(false));
+    });
+    caps.host
+        .extend(["overlays.read".into(), "overlays.change".into()]);
+    let mut config = preview_config(host, caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("Game overlays");
+    page.wait_for("disabled overlay panel", |nodes| {
+        nodes.enabled("Enable overlays")
+    });
+    page.press("Preview");
+    page.wait_for("sample marker", |nodes| {
+        (nodes.count_text("◆ Exit") == 1).then_some(())
+    });
+    assert!(rx.try_recv().is_err());
+    page.press("+");
+    let request = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(request["markerScale"], 110);
+    assert_eq!(request["enabled"], false);
+    assert_eq!(request["radar"], false);
+    page.wait_for("unsaved session preferences", |nodes| {
+        (nodes.count_text("Marker size 110%") == 1
+            && nodes.count_text("Applied for this session only. Could not save preferences.") == 1)
+            .then_some(())
+    });
+}

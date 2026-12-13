@@ -81,7 +81,7 @@ export async function exportBuildBackup({ builds, settings, referenceSites, equi
       const masterySelections = decoded.specs.length ? session.object.getTreeState().masterySelections : undefined
       return {
         id, name: metadata.name, description: metadata.description, tags: metadata.tags,
-        realm: metadata.realm, source: metadata.source, createdAt: metadata.createdAt,
+        realm: metadata.realm, source: metadata.source, sourceUrl: metadata.sourceUrl, createdAt: metadata.createdAt,
         updatedAt: metadata.updatedAt, lastOpenedAt: metadata.lastOpenedAt, nativeRevision: fileRevision,
         importedBuildCode: pob.code, treeVersion: decoded.treeVersion, selectedClassId: decoded.classId,
         selectedAscendancyId: decoded.ascendClassId, allocatedNodes: decoded.nodes,
@@ -162,7 +162,7 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
     const session = createActiveBuildSessionFromXml(build.id, xml)
     session.dispose()
     const content = await createSuperPoeBuildFile({ ...writer, id: build.id, name: build.name,
-      description: build.description, tags: build.tags, realm: legacy ? inferBuildRealm(build) : build.realm, source: build.source,
+      description: build.description, tags: build.tags, realm: legacy ? inferBuildRealm(build) : build.realm, source: build.source, sourceUrl: build.sourceUrl,
       createdAt: build.createdAt, updatedAt: build.updatedAt, lastOpenedAt: build.lastOpenedAt,
       code, xml, revision: build.nativeRevision })
     const envelope = JSON.parse(content) as SuperPoeBuildEnvelope

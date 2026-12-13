@@ -24,6 +24,11 @@
   let receipt = 0
   let pendingBatch = null
   let syncTrial = input.syncTrial === true
+  const diagnostics = { transport: 'closed', authentication: 'unknown', frameCount: 0, lastFrameAt: null, events: [] }
+  const event = code => {
+    diagnostics.events.push({ code, at: Date.now() })
+    if (diagnostics.events.length > 30) diagnostics.events.shift()
+  }
   const validId = (value, limit = 128) => typeof value === 'string' && value.length <= limit && /^[A-Za-z0-9_-]+$/.test(value)
   const text = (value) => typeof value === 'string' && value.length <= 160 && !/[\u0000-\u001f\u007f-\u009f]/.test(value) ? value.trim() : ''
   const matchesPage = () => location.origin === input.origin && location.pathname === input.pagePath
@@ -40,6 +45,8 @@
     if (closed) return
     closed = true
     phase = state
+    diagnostics.transport = 'closed'
+    event('stopped')
     clear()
   }
   // A history navigation may cache the document rather than destroy it.
@@ -63,7 +70,7 @@
           void fetchBatch()
         }
       }
-      return { phase, rows: [...rows.values()].reverse(), batch: pendingBatch }
+      return { phase, rows: [...rows.values()].reverse(), batch: pendingBatch, diagnostics }
     },
   }
 
@@ -128,8 +135,10 @@
         pendingBatch = { receipt: ++receipt, sequence: current.sequence, queryId,
           listingIds: verified.map(row => row.id), listings: verified.slice(-30) }
       }
+      event('fetch-complete')
     } catch (error) {
       if (closed || !matchesPage()) return
+      event('fetch-failed')
       if (error?.transport) {
         // A WebSocket close may already have scheduled the retry or established a new connection.
         if (socket === connection) retry()
@@ -153,6 +162,9 @@
     const old = socket
     socket = undefined
     if (old && old.readyState < WebSocket.CLOSING) old.close(1000, 'retry')
+    diagnostics.transport = 'closed'
+    diagnostics.authentication = 'unknown'
+    event('reconnecting')
     const delay = retryDelays[Math.min(failures, retryDelays.length - 1)]
     failures = Math.min(failures + 1, retryDelays.length - 1)
     retryAt = now + delay * (1 + Math.random() * 0.2)
@@ -179,19 +191,36 @@
       uri.protocol = uri.protocol === 'https:' ? 'wss:' : 'ws:'
       const connection = new WebSocket(uri)
       socket = connection
+      diagnostics.transport = 'connecting'
+      diagnostics.authentication = 'pending'
+      event('connecting')
       handshakeAt = performance.now() + 12000
+      connection.addEventListener('open', () => {
+        if (closed || socket !== connection) return
+        diagnostics.transport = 'open'
+        event('open')
+      })
       connection.addEventListener('message', ({ data }) => {
         if (closed || socket !== connection) return
         if (!matchesPage()) return end('paused')
+        diagnostics.transport = 'open'
+        diagnostics.frameCount = Math.min(diagnostics.frameCount + 1, 4294967295)
+        diagnostics.lastFrameAt = Date.now()
         if (typeof data !== 'string' || data.length > 1_000_000) return
         let payload
         try { payload = JSON.parse(data) } catch { return }
         if (!payload || typeof payload !== 'object') return
-        if (payload.auth === false) return end('auth-required')
+        if (payload.auth === false) {
+          diagnostics.authentication = 'rejected'
+          event('auth-rejected')
+          return end('auth-required')
+        }
         if (payload.auth === true && phase !== 'connected') {
           handshakeAt = 0
           connectedAt = performance.now()
           phase = 'connected'
+          diagnostics.authentication = 'authenticated'
+          event('authenticated')
         }
         if (phase !== 'connected') return
         const result = payload.result
@@ -206,7 +235,12 @@
       })
       connection.addEventListener('close', ({ code }) => {
         if (closed || socket !== connection) return
-        if (code === 4001 || code === 4401) end('auth-required')
+        diagnostics.transport = 'closed'
+        if (code === 4001 || code === 4401) {
+          diagnostics.authentication = 'rejected'
+          event('auth-rejected')
+          end('auth-required')
+        }
         else if (code === 1013) end('rate-limited-websocket')
         else if (code === 1008 || code === 4004) end('invalid-search')
         else retry()

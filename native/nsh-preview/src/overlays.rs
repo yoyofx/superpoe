@@ -1,0 +1,239 @@
+mod reader;
+mod surface;
+use crate::{bind, library, price_hotkey};
+use nsh_engine::HostChannel;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc,
+    thread,
+    time::{Duration, Instant},
+};
+use windows_sys::Win32::{Foundation::RECT, UI::WindowsAndMessaging::GetClientRect};
+
+#[derive(Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Settings {
+    enabled: bool,
+    radar: bool,
+    marker_scale: u16,
+    multi_route: bool,
+    show_outline: bool,
+    route_mode: String,
+    route_target: String,
+    radar_action: String,
+    timer_action: String,
+}
+impl Settings {
+    fn validate(&self) -> Result<(), String> {
+        if !(75..=150).contains(&self.marker_scale)
+            || self.marker_scale % 5 != 0
+            || self.route_target.len() > 2048
+            || !matches!(self.route_mode.as_str(), "off" | "walk")
+            || [&self.radar_action, &self.timer_action]
+                .iter()
+                .any(|v| !matches!(v.as_str(), "settings" | "toggle"))
+        {
+            return Err("Invalid game overlay settings".into());
+        }
+        Ok(())
+    }
+    fn preferences(&self) -> Value {
+        json!({"markerScale":self.marker_scale,"multiRoute":self.multi_route,"showOutline":self.show_outline,
+            "routeMode":self.route_mode,"radarAction":self.radar_action,"timerAction":self.timer_action})
+    }
+}
+
+pub struct Worker(
+    mpsc::Sender<Option<Settings>>,
+    Option<thread::JoinHandle<()>>,
+);
+impl Drop for Worker {
+    fn drop(&mut self) {
+        let _ = self.0.send(None);
+        if let Some(handle) = self.1.take() {
+            let _ = handle.join();
+        }
+    }
+}
+pub fn start(host: &HostChannel, root: &Path) -> Worker {
+    let (tx, rx) = mpsc::channel();
+    let worker = Worker(tx.clone(), {
+        let host = host.clone();
+        let root = root.to_owned();
+        Some(thread::spawn(move || run(host, root, rx)))
+    });
+    let file = root.join("game-overlays.v1.json");
+    let read = file.clone();
+    bind(host, "overlays.read", move |_| {
+        if !read.try_exists().map_err(|e| e.to_string())? {
+            return Ok(json!({}));
+        }
+        let mut value: Value = serde_json::from_str(&library::read_text(&read, 8192)?)
+            .map_err(|_| "Invalid overlay preferences")?;
+        if !value.is_object() {
+            return Err("Invalid overlay preferences".into());
+        }
+        value["enabled"] = json!(false);
+        value["radar"] = json!(false);
+        value["routeTarget"] = json!("");
+        let settings: Settings =
+            serde_json::from_value(value).map_err(|_| "Invalid overlay preferences")?;
+        settings.validate()?;
+        Ok(settings.preferences())
+    });
+    bind(host, "overlays.change", move |args| {
+        let settings: Settings =
+            serde_json::from_value(args).map_err(|_| "Invalid overlay settings")?;
+        settings.validate()?;
+        let preferences = settings.preferences().to_string();
+        tx.send(Some(settings)).map_err(|_| "Overlay unavailable")?;
+        Ok(json!(
+            library::write_atomic(&file, preferences.as_bytes()).is_ok()
+        ))
+    });
+    worker
+}
+fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
+    let mut settings = Settings::default();
+    let mut last = Value::Null;
+    let mut surface: Option<surface::Surface> = None;
+    let mut reader: Option<reader::Reader> = None;
+    let mut retry = None;
+    let mut check_clients = Instant::now();
+    loop {
+        let wait = if settings.enabled {
+            Duration::from_millis(40)
+        } else {
+            Duration::from_secs(3600)
+        };
+        match rx.recv_timeout(wait) {
+            Ok(Some(next)) => {
+                settings = next;
+                retry = None;
+            }
+            Ok(None) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+        if !settings.radar || !settings.enabled {
+            reader = None;
+        }
+        let previous = last.clone();
+        let mut publish = |phase: &str, targets: &Value| {
+            let status = json!({"phase":phase,"targets":targets});
+            if last != status {
+                let _ = host.send("overlayStatus", status.clone());
+                last = status;
+            }
+        };
+        if !settings.enabled {
+            surface = None;
+            publish("off", &json!([]));
+            continue;
+        }
+        if let Some(view) = surface.as_ref() {
+            view.pump(|action| {
+                let _ = host.send("overlayClick", json!(action));
+            });
+        }
+        let Some(game) = price_hotkey::foreground_game() else {
+            if let Some(view) = surface.as_ref() {
+                view.hide()
+            }
+            if !settings.radar {
+                publish("off", &json!([]));
+            } else if Instant::now() >= check_clients
+                || (previous["phase"] != "waiting-focus" && previous["phase"] != "waiting-game")
+            {
+                check_clients = Instant::now() + Duration::from_secs(2);
+                if price_hotkey::running_clients().is_empty() {
+                    reader = None;
+                    retry = None;
+                    publish("waiting-game", &json!([]));
+                } else {
+                    publish("waiting-focus", &previous["targets"]);
+                }
+            }
+            continue;
+        };
+        if surface.is_none() {
+            match surface::Surface::new() {
+                Ok(view) => surface = Some(view),
+                Err(error) => {
+                    publish(error, &json!([]));
+                    settings.enabled = false;
+                    continue;
+                }
+            }
+        }
+        let view = surface.as_mut().unwrap();
+        let mut frame = Value::Null;
+        if settings.radar {
+            if reader.as_ref().is_some_and(|r| r.pid != game.pid) {
+                reader = None;
+            }
+            if reader.is_none() && retry.is_none_or(|at| Instant::now() >= at) {
+                publish("connecting", &json!([]));
+                match reader::Reader::open(&game, &root) {
+                    Ok(r) => {
+                        reader = Some(r);
+                        retry = None
+                    }
+                    Err(reason) => {
+                        publish(reason, &json!([]));
+                        retry = Some(Instant::now() + Duration::from_secs(10));
+                    }
+                }
+            }
+            let mut bounds = RECT::default();
+            if let Some(engine) = reader.as_ref()
+                && unsafe { GetClientRect(game.hwnd, &mut bounds) } != 0
+            {
+                match engine.frame(
+                    bounds.right,
+                    bounds.bottom,
+                    &serde_json::to_string(&settings).unwrap(),
+                ) {
+                    Ok(value) => {
+                        frame = value;
+                        publish(
+                            frame["status"].as_str().unwrap_or("game-read"),
+                            &frame["targets"],
+                        )
+                    }
+                    Err(reason) => {
+                        publish(reason, &json!([]));
+                        reader = None;
+                        retry = Some(Instant::now() + Duration::from_secs(10));
+                    }
+                }
+            }
+        } else {
+            publish("off", &json!([]))
+        }
+        view.show(game.hwnd, &frame, settings.marker_scale as i32);
+    }
+}
+
+#[test]
+fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
+    let mut settings = Settings {
+        enabled: true,
+        radar: true,
+        route_mode: "walk".into(),
+        route_target: "id".into(),
+        marker_scale: 100,
+        radar_action: "settings".into(),
+        timer_action: "toggle".into(),
+        ..Default::default()
+    };
+    settings.validate().unwrap();
+    for key in ["enabled", "radar", "routeTarget"] {
+        assert!(settings.preferences().get(key).is_none());
+    }
+    for invalid in [0, 74, 99, 151] {
+        settings.marker_scale = invalid;
+        assert!(settings.validate().is_err())
+    }
+}

@@ -18,7 +18,7 @@ function ExternalLink(props: { label: string; url: string; disabled?: boolean })
   </Link>
 }
 
-export function ReferencePage(props: { t: Translate; locked: boolean }) {
+export function ReferencePage(props: { t: Translate; locked: boolean; importLink: () => void }) {
   const { t } = props
   const sites = signal<ReferenceSiteConfig[]>([])
   const loading = signal(true)
@@ -73,6 +73,8 @@ export function ReferencePage(props: { t: Translate; locked: boolean }) {
   return <View style={{ flex: 1, gap: 10, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
     <View style={row}>
       <Caption value={t('Reference sites open in your default browser.', '资料站会在默认浏览器打开。', '資料站會在預設瀏覽器開啟。', '참고 사이트는 기본 브라우저에서 열립니다.')} />
+      <Action label={t('Import poe.ninja link…', '导入 poe.ninja 链接…', '匯入 poe.ninja 連結…', 'poe.ninja 링크 가져오기…')}
+        disabled={busy()} onPress={props.importLink} />
       <ExternalLink label={t('Open KOOK community', '打开 KOOK 社区', '開啟 KOOK 社群', 'KOOK 커뮤니티 열기')} url={KOOK_INVITATION} disabled={busy()} />
     </View>
     <View style={row}>

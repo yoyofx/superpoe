@@ -1,5 +1,7 @@
 //! Import public PoE2 character exports through the fixed poe.ninja API.
 use crate::{bind, http, is_encoded_pob_code};
+use html5ever::{parse_document, tendril::TendrilSink};
+use markup5ever_rcdom::{NodeData, RcDom};
 use nsh_engine::HostChannel;
 use percent_encoding::percent_decode_str;
 use serde_json::{Value, json};
@@ -106,31 +108,73 @@ fn decode(segment: &str) -> Result<String, &'static str> {
     Ok(text.into_owned())
 }
 
+// Only read server-rendered export fields. Do not execute page code or open a WebView.
+fn page_code(html: &str) -> Option<String> {
+    let dom = parse_document(RcDom::default(), Default::default()).one(html);
+    let mut nodes = vec![dom.document.clone()];
+    while let Some(node) = nodes.pop() {
+        if let NodeData::Element { name, attrs, .. } = &node.data
+            && name.local.as_ref() == "input"
+            && name.ns.as_ref() == "http://www.w3.org/1999/xhtml"
+        {
+            let attrs = attrs.borrow();
+            let attr = |key: &str| {
+                attrs
+                    .iter()
+                    .find(|a| a.name.local.as_ref() == key)
+                    .map(|a| a.value.as_ref())
+            };
+            if attr("readonly").is_some()
+                && attr("aria-label").is_some_and(|label| {
+                    label.eq_ignore_ascii_case("Import code for Path of Building")
+                })
+            {
+                return attr("value")
+                    .map(str::trim)
+                    .filter(|v| v.len() <= 2_000_000 && is_encoded_pob_code(v))
+                    .map(str::to_owned);
+            }
+        }
+        nodes.extend(node.children.borrow().iter().rev().cloned());
+    }
+    None
+}
+
 fn import(args: &Value, fixture: Option<u16>) -> Result<Value, String> {
     let character = Character::parse(crate::required_string(args, "url", MAX_LINK)?)?;
     let source = character.url(false);
     if source.as_str().len() as u64 > MAX_LINK {
         return Err("The canonical poe.ninja link exceeds the supported size".into());
     }
-    let bytes = http::get_bytes(
-        HOST,
-        character.url(true).path(),
-        fixture,
-        "application/json",
-        MAX_RESPONSE,
-        Duration::from_secs(20),
-    )
-    .map_err(|_| "poe.ninja could not load this character")?;
-    let payload: Value =
-        serde_json::from_slice(&bytes).map_err(|_| "poe.ninja returned invalid character data")?;
+    let get = |url: &Url, accept: &str| {
+        http::get_bytes(
+            HOST,
+            url.path(),
+            fixture,
+            accept,
+            MAX_RESPONSE,
+            Duration::from_secs(20),
+        )
+    };
+    let payload: Value = get(&character.url(true), "application/json")
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
     let model = &payload["charModel"];
     let code = model["pathOfBuildingExport"]
         .as_str()
-        .unwrap_or_default()
-        .trim();
-    if payload["type"] != "found" || !is_encoded_pob_code(code) {
-        return Err("This poe.ninja character has no usable Path of Building code".into());
-    }
+        .map(str::trim)
+        .filter(|code| payload["type"] == "found" && is_encoded_pob_code(code))
+        .map(str::to_owned);
+    let code = match code {
+        Some(code) => code,
+        None => {
+            let page =
+                get(&source, "text/html").map_err(|_| "poe.ninja could not load this character")?;
+            page_code(std::str::from_utf8(&page).map_err(|_| "Invalid poe.ninja page")?)
+                .ok_or("No public PoB export found on poe.ninja. Import the PoB code manually.")?
+        }
+    };
     let name = model["name"]
         .as_str()
         .map(str::trim)
@@ -172,7 +216,7 @@ mod tests {
         let api = "/poe2/api/profile/characters/fixture-0001/fixture-league/";
         let server = thread::spawn(move || {
             let mut seen = Vec::new();
-            for _ in 0..3 {
+            for _ in 0..6 {
                 let (mut client, _) = fixture.accept().unwrap();
                 client
                     .set_read_timeout(Some(Duration::from_secs(5)))
@@ -189,8 +233,16 @@ mod tests {
                     let key = line.split(':').next().unwrap_or_default();
                     key.eq_ignore_ascii_case("Cookie") || key.eq_ignore_ascii_case("Authorization")
                 }));
-                if path == format!("{api}redirect/model/0") {
+                if path == format!("{api}redirect/model/0") || path == format!("{api}page/model/0")
+                {
                     write!(client, "HTTP/1.1 302 Found\r\nLocation: {api}unexpected/model/0\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+                } else if path.starts_with("/poe2/profile/") {
+                    let body = if path.ends_with("/page") {
+                        r#"<input readonly aria-label="Import Code For Path of Building" value=" eNrt-HTML_export ">"#
+                    } else {
+                        r#"<input aria-label="Import code for Path of Building" value="untrusted">"#
+                    };
+                    write!(client, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
                 } else {
                     let body = json!({"type":"found", "charModel":{"name":"Offline build", "pathOfBuildingExport":"eNrt-valid_fixture"}}).to_string();
                     let response = format!(
@@ -211,6 +263,10 @@ mod tests {
             "sourceUrl":"https://poe.ninja/poe2/profile/fixture-0001/fixture-league/character/%E7%8C%8E%E4%BA%BA"})
         );
         assert!(import(&link("redirect"), Some(port)).is_err());
+        assert_eq!(
+            import(&link("page"), Some(port)).unwrap()["code"],
+            "eNrt-HTML_export"
+        );
         assert!(
             http::get_bytes(
                 HOST,
@@ -224,8 +280,14 @@ mod tests {
         );
         assert_eq!(
             server.join().unwrap(),
-            ["%E7%8C%8E%E4%BA%BA", "redirect", "oversized"]
-                .map(|name| format!("{api}{name}/model/0"))
+            [
+                format!("{api}%E7%8C%8E%E4%BA%BA/model/0"),
+                format!("{api}redirect/model/0"),
+                "/poe2/profile/fixture-0001/fixture-league/character/redirect".into(),
+                format!("{api}page/model/0"),
+                "/poe2/profile/fixture-0001/fixture-league/character/page".into(),
+                format!("{api}oversized/model/0")
+            ]
         );
     }
 }

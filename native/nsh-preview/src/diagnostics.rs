@@ -24,6 +24,7 @@ const OPERATIONS: &[&str] = &[
     "previewUpdate.check",
     "previewUpdate.changeChannel",
     "previewUpdate.install",
+    "previewUpdate.testDownload",
     "report.image",
     "settings.change",
     "storyGuide.import",

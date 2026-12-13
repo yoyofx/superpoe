@@ -51,7 +51,8 @@ pub struct Environment {
     equipment: Arc<EquipmentRepository>,
     price_check: Arc<PriceCheck>,
     waiting: RefCell<Vec<Weak<Market>>>,
-    ready: std::cell::OnceCell<Result<ICoreWebView2Environment10>>,
+    ready: RefCell<Option<ICoreWebView2Environment10>>,
+    creating: Cell<bool>,
 }
 
 impl Environment {
@@ -71,24 +72,27 @@ impl Environment {
             price_check: Arc::new(PriceCheck::new(repo, runtime)),
             waiting: RefCell::default(),
             ready: Default::default(),
+            creating: Cell::new(false),
         }
     }
 
     fn request(self: &Rc<Self>, market: &Rc<Market>) {
+        if !market.initializing.start() {
+            return;
+        }
+        market.say("recovering");
         if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some() {
+            market.initializing.finish();
             market.say("unavailable");
             return;
         }
-        if let Some(environment) = self.ready.get() {
-            market.start(environment);
+        let cached = self.ready.borrow().clone();
+        if let Some(environment) = cached {
+            market.start(&Ok(environment));
             return;
         }
-        let waiting = {
-            let mut queue = self.waiting.borrow_mut();
-            queue.push(Rc::downgrade(market));
-            queue.len()
-        };
-        if waiting != 1 {
+        self.waiting.borrow_mut().push(Rc::downgrade(market));
+        if self.creating.replace(true) {
             return;
         }
         let environment = self.clone();
@@ -116,32 +120,34 @@ impl Environment {
     }
 
     fn finish(&self, result: Result<ICoreWebView2Environment10>) {
-        let environment = self.ready.get_or_init(|| {
-            result.and_then(|env| {
-                let mut path = PWSTR::null();
-                unsafe {
-                    env.UserDataFolder(&mut path)?;
-                }
-                let actual = PathBuf::from(take_pwstr(path));
-                if actual != self.data
-                    && !actual.canonicalize().is_ok_and(|actual| {
-                        self.data
-                            .canonicalize()
-                            .is_ok_and(|expected| actual == expected)
-                    })
-                {
-                    return Err(Error::new(E_FAIL, "WebView2 改用了另一个用户数据目录"));
-                }
-                Ok(env)
-            })
+        self.creating.set(false);
+        let environment = result.and_then(|env| {
+            let mut path = PWSTR::null();
+            unsafe {
+                env.UserDataFolder(&mut path)?;
+            }
+            let actual = PathBuf::from(take_pwstr(path));
+            if actual != self.data
+                && !actual.canonicalize().is_ok_and(|actual| {
+                    self.data
+                        .canonicalize()
+                        .is_ok_and(|expected| actual == expected)
+                })
+            {
+                return Err(Error::new(E_FAIL, "WebView2 改用了另一个用户数据目录"));
+            }
+            Ok(env)
         });
+        if let Ok(env) = &environment {
+            self.ready.replace(Some(env.clone()));
+        }
         for market in self
             .waiting
             .take()
             .into_iter()
             .filter_map(|market| market.upgrade())
         {
-            market.start(environment);
+            market.start(&environment);
         }
     }
 }
@@ -165,6 +171,7 @@ impl Pane {
         };
         let market = Rc::new(Market {
             window,
+            environment: environment.clone(),
             popup: RefCell::default(),
             context,
             realm,
@@ -172,9 +179,11 @@ impl Pane {
             busy: Cell::new(false),
             form_busy: Cell::new(false),
             document_epoch: Cell::new(0),
-            navigation_id: Cell::default(),
+            navigation: Cell::default(),
             external_evidence: smoke.map(|_| environment.data.join("external-link.txt")),
             ready: Cell::new(false),
+            initializing: AttemptFlag::default(),
+            controller_epoch: Cell::new(0),
             routes: Routes::new(realm, smoke),
             capture: RefCell::default(),
             searches: environment.searches.clone(),
@@ -239,6 +248,7 @@ impl NativeComponent for Pane {
 
 struct Market {
     window: Window,
+    environment: Rc<Environment>,
     popup: RefCell<Option<Window>>,
     context: ComponentContext,
     realm: Realm,
@@ -246,9 +256,11 @@ struct Market {
     busy: Cell<bool>,
     form_busy: Cell<bool>,
     document_epoch: Cell<u64>,
-    navigation_id: Cell<Option<u64>>,
+    navigation: Cell<navigation::NavigationState>,
     external_evidence: Option<PathBuf>,
     ready: Cell<bool>,
+    initializing: AttemptFlag,
+    controller_epoch: Cell<u64>,
     routes: Routes,
     capture: RefCell<Capture>,
     searches: Arc<SearchStore>,
@@ -266,6 +278,76 @@ struct Market {
     find_better: RefCell<crate::find_better::Paging>,
 }
 
+#[derive(Clone, Copy)]
+enum ClearMode {
+    All,
+    KeepCookies,
+}
+
+#[derive(Default)]
+struct AttemptFlag(Cell<bool>);
+
+impl AttemptFlag {
+    fn start(&self) -> bool {
+        !self.0.replace(true)
+    }
+
+    fn finish(&self) {
+        self.0.set(false);
+    }
+
+    fn in_progress(&self) -> bool {
+        self.0.get()
+    }
+}
+
+impl ClearMode {
+    fn started(self) -> &'static str {
+        match self {
+            Self::All => "clearing",
+            Self::KeepCookies => "resetting",
+        }
+    }
+
+    fn completed(self) -> &'static str {
+        match self {
+            Self::All => "cleared",
+            Self::KeepCookies => "reset-complete",
+        }
+    }
+
+    fn failed(self) -> &'static str {
+        match self {
+            Self::All => "clear-failed",
+            Self::KeepCookies => "reset-failed",
+        }
+    }
+
+    fn cookie_preserving_kinds() -> COREWEBVIEW2_BROWSING_DATA_KINDS {
+        COREWEBVIEW2_BROWSING_DATA_KINDS(
+            COREWEBVIEW2_BROWSING_DATA_KINDS_ALL_DOM_STORAGE.0
+                | COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE.0,
+        )
+    }
+}
+
+#[derive(Default)]
+struct ResetNavigation {
+    id: Option<u64>,
+}
+
+impl ResetNavigation {
+    fn started(&mut self, id: u64, uri: &str) {
+        if self.id.is_none() && uri == "about:blank" {
+            self.id = Some(id);
+        }
+    }
+
+    fn completed(&self, id: u64) -> bool {
+        self.id == Some(id)
+    }
+}
+
 impl Market {
     fn home(&self) -> String {
         match self.smoke {
@@ -275,7 +357,7 @@ impl Market {
     }
 
     fn is_busy(&self) -> bool {
-        self.busy.get() || self.form_busy.get()
+        self.busy.get() || self.form_busy.get() || self.initializing.in_progress()
     }
 
     fn set_busy(&self, busy: bool) {
@@ -299,24 +381,44 @@ impl Market {
     fn start(self: &Rc<Self>, environment: &Result<ICoreWebView2Environment10>) {
         let env = match environment {
             Ok(env) => env.clone(),
-            Err(err) => return self.error("unavailable", err),
+            Err(err) => {
+                self.initializing.finish();
+                return self.error("unavailable", err);
+            }
         };
         let Some(hwnd) = self.window.0.hwnd.get() else {
             return;
         };
         let weak = Rc::downgrade(self);
         let env_for_popup = env.clone();
+        let epoch = self.controller_epoch.get();
         let result = create_controller(&env, hwnd, self.realm, move |controller| {
             let Some(market) = weak.upgrade() else {
                 close_late(controller);
                 return;
             };
+            if market.controller_epoch.get() != epoch {
+                close_late(controller);
+                return;
+            }
             let result = controller.and_then(|controller| market.attach(controller, env_for_popup));
+            market.initializing.finish();
+            if market.controller_epoch.get() != epoch {
+                market.ready.set(false);
+                market.say("browser-failed");
+                return;
+            }
             if let Err(err) = result {
+                if let Some(controller) = market.window.0.controller.take() {
+                    close_late(Ok(controller));
+                }
                 market.error("unavailable", &err);
+            } else {
+                market.say("ready");
             }
         });
         if let Err(err) = result {
+            self.initializing.finish();
             self.error("unavailable", &err);
         }
     }
@@ -328,14 +430,19 @@ impl Market {
     ) -> Result<()> {
         self.window.0.bind(controller)?;
         let core = self.window.0.core()?;
+        self.navigation.set(navigation::NavigationState::default());
         let weak = Rc::downgrade(self);
         let listing_owner = weak.clone();
+        let epoch = self.controller_epoch.get();
         unsafe {
             configure(&core, self.realm, self.smoke)?;
             self.observe_navigation(&core)?;
             core.add_SourceChanged(
                 &SourceChangedEventHandler::create(Box::new(move |core, args| {
                     if let Some(market) = listing_owner.upgrade() {
+                        if market.controller_epoch.get() != epoch {
+                            return Ok(());
+                        }
                         if let Some(core) = core {
                             market.publish_navigation(&core);
                             market.stop_live(&core, "paused");
@@ -483,6 +590,10 @@ impl Market {
             self.find_better.borrow_mut().clear();
             return;
         }
+        if command == "recover-browser" && args.is_null() {
+            self.recover_browser();
+            return;
+        }
         if !self.ready.get() {
             return;
         }
@@ -493,6 +604,7 @@ impl Market {
             match command {
                 "live-read" => return self.read_live(),
                 "live-poll" => return self.poll_live(&core),
+                "navigation-poll" => return self.poll_navigation(&core),
                 _ => {}
             }
         }
@@ -545,7 +657,9 @@ impl Market {
                 self.reset_listing_selection();
                 unsafe { core.Reload() }
             }
-            "clear" => self.clear(&core),
+            "clear-cache" => self.clear_cache(&core),
+            "reset-browser" => self.clear(&core, ClearMode::KeepCookies),
+            "clear" => self.clear(&core, ClearMode::All),
             "save-search" => return self.save_search(&core, None),
             "save-search-code" => return self.save_search_code(&core),
             "list-searches" => return self.list_searches(),
@@ -556,7 +670,11 @@ impl Market {
         if let Err(err) = result {
             self.set_busy(false);
             self.error(
-                if command == "clear" {
+                if command == "clear-cache" {
+                    "cache-clear-failed"
+                } else if command == "reset-browser" {
+                    "reset-failed"
+                } else if command == "clear" {
                     "clear-failed"
                 } else if command == "open-external" {
                     "external-failed"
@@ -566,6 +684,30 @@ impl Market {
                 &err,
             );
         }
+    }
+
+    fn recover_browser(self: &Rc<Self>) {
+        if !self.window.0.shown.get() || self.is_busy() {
+            return;
+        }
+        self.controller_epoch
+            .set(self.controller_epoch.get().wrapping_add(1));
+        self.document_epoch
+            .set(self.document_epoch.get().wrapping_add(1));
+        self.ready.set(false);
+        if let Ok(core) = self.window.0.core() {
+            self.stop_live(&core, "paused");
+        }
+        self.capture.replace(Capture::default());
+        self.clear_price_listings();
+        self.find_better.borrow_mut().clear();
+        self.affix_draft.take();
+        self.reset_listing_selection();
+        self.popup.take();
+        if let Some(controller) = self.window.0.controller.take() {
+            close_late(Ok(controller));
+        }
+        self.environment.request(self);
     }
 
     fn run_worker(
@@ -596,76 +738,146 @@ impl Market {
             .map(|_| ())
     }
 
-    fn clear(self: &Rc<Self>, core: &ICoreWebView2) -> Result<()> {
+    fn clear_cache(self: &Rc<Self>, core: &ICoreWebView2) -> Result<()> {
+        let profile = unsafe {
+            core.cast::<ICoreWebView2_13>()?
+                .Profile()?
+                .cast::<ICoreWebView2Profile2>()?
+        };
+        self.set_busy(true);
+        self.say("cache-clearing");
+        let weak = Rc::downgrade(self);
+        let view = core.clone();
+        let epoch = self.controller_epoch.get();
+        unsafe {
+            profile.ClearBrowsingData(
+                COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
+                &ClearBrowsingDataCompletedHandler::create(Box::new(move |status| {
+                    if let Some(market) = weak.upgrade() {
+                        if market.controller_epoch.get() != epoch {
+                            return Ok(());
+                        }
+                        market.set_busy(false);
+                        match status.and_then(|()| view.Reload()) {
+                            Ok(()) => market.say("cache-cleared"),
+                            Err(err) => market.error("cache-clear-failed", &err),
+                        }
+                    }
+                    Ok(())
+                })),
+            )
+        }
+    }
+
+    fn clear(self: &Rc<Self>, core: &ICoreWebView2, mode: ClearMode) -> Result<()> {
         self.stop_live(core, "paused");
         self.capture.replace(Capture::default());
         self.popup.take();
         self.set_busy(true);
-        self.say("clearing");
+        self.say(mode.started());
         if source_url(core)? == "about:blank" {
-            return self.clear_blank(core);
+            return self.clear_blank(core, mode);
         }
-        let token = Rc::new(Cell::new(0));
-        let listener_token = token.clone();
+        let starting_token = Rc::new(Cell::new(0));
+        let completed_token = Rc::new(Cell::new(0));
+        let starting_listener = starting_token.clone();
+        let completed_listener = completed_token.clone();
+        let blank_navigation = Rc::new(RefCell::new(ResetNavigation::default()));
+        let starting_navigation = blank_navigation.clone();
+        let epoch = self.controller_epoch.get();
         let weak = Rc::downgrade(self);
         // Leave the old document before clearing so it cannot re-seed storage.
-        let mut registered = 0;
+        let mut starting_registered = 0;
+        let mut completed_registered = 0;
         unsafe {
-            core.add_NavigationCompleted(
+            core.add_NavigationStarting(
+                &NavigationStartingEventHandler::create(Box::new(move |_, args| {
+                    let Some(args) = args else { return Ok(()) };
+                    let mut uri = PWSTR::null();
+                    args.Uri(&mut uri)?;
+                    let uri = take_pwstr(uri);
+                    let mut id = 0;
+                    args.NavigationId(&mut id)?;
+                    starting_navigation.borrow_mut().started(id, &uri);
+                    Ok(())
+                })),
+                &mut starting_registered,
+            )?;
+            let registered = core.add_NavigationCompleted(
                 &NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
                     let (Some(core), Some(args), Some(market)) = (sender, args, weak.upgrade())
                     else {
                         return Ok(());
                     };
-                    let _ = core.remove_NavigationCompleted(listener_token.get());
+                    let mut id = 0;
+                    args.NavigationId(&mut id)?;
+                    if !blank_navigation.borrow().completed(id)
+                        || market.controller_epoch.get() != epoch
+                    {
+                        return Ok(());
+                    }
+                    let _ = core.remove_NavigationStarting(starting_listener.get());
+                    let _ = core.remove_NavigationCompleted(completed_listener.get());
                     let mut success = BOOL::default();
                     let result = args.IsSuccess(&mut success).and_then(|()| {
                         if !success.as_bool() || source_url(&core)? != "about:blank" {
                             return Err(missing());
                         }
-                        market.clear_blank(&core)
+                        market.clear_blank(&core, mode)
                     });
                     if let Err(err) = result {
                         market.set_busy(false);
-                        market.error("clear-failed", &err);
+                        market.error(mode.failed(), &err);
                     }
                     Ok(())
                 })),
-                &mut registered,
-            )?;
+                &mut completed_registered,
+            );
+            if let Err(error) = registered {
+                let _ = core.remove_NavigationStarting(starting_registered);
+                return Err(error);
+            }
         }
-        token.set(registered);
+        starting_token.set(starting_registered);
+        completed_token.set(completed_registered);
         let result = navigate(core, "about:blank");
         if result.is_err() {
             unsafe {
-                let _ = core.remove_NavigationCompleted(registered);
+                let _ = core.remove_NavigationStarting(starting_registered);
+                let _ = core.remove_NavigationCompleted(completed_registered);
             }
         }
         result
     }
 
-    fn clear_blank(self: &Rc<Self>, core: &ICoreWebView2) -> Result<()> {
+    fn clear_blank(self: &Rc<Self>, core: &ICoreWebView2, mode: ClearMode) -> Result<()> {
         let profile = unsafe {
             core.cast::<ICoreWebView2_13>()?
                 .Profile()?
                 .cast::<ICoreWebView2Profile2>()?
         };
         let weak = Rc::downgrade(self);
+        let epoch = self.controller_epoch.get();
+        let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |status| {
+            if let Some(market) = weak.upgrade() {
+                if market.controller_epoch.get() != epoch {
+                    return Ok(());
+                }
+                market.set_busy(false);
+                match status.and_then(|()| navigate(&market.window.0.core()?, &market.home())) {
+                    Ok(()) => market.say(mode.completed()),
+                    Err(err) => market.error(mode.failed(), &err),
+                }
+            }
+            Ok(())
+        }));
         unsafe {
-            profile.ClearBrowsingDataAll(&ClearBrowsingDataCompletedHandler::create(Box::new(
-                move |status| {
-                    if let Some(market) = weak.upgrade() {
-                        market.set_busy(false);
-                        match status
-                            .and_then(|()| navigate(&market.window.0.core()?, &market.home()))
-                        {
-                            Ok(()) => market.say("cleared"),
-                            Err(err) => market.error("clear-failed", &err),
-                        }
-                    }
-                    Ok(())
-                },
-            )))
+            match mode {
+                ClearMode::All => profile.ClearBrowsingDataAll(&handler),
+                ClearMode::KeepCookies => {
+                    profile.ClearBrowsingData(ClearMode::cookie_preserving_kinds(), &handler)
+                }
+            }
         }
     }
 }

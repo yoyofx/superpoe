@@ -27,6 +27,7 @@ declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
 type StatusCode = 'filter-updating' | 'filter-ready' | 'filter-unavailable' | 'filter-submitted' | 'filter-rejected'
   | 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'navigation-failed' | 'external-failed' | 'clearing' | 'cleared' | 'clear-failed'
+  | 'cache-clearing' | 'cache-cleared' | 'cache-clear-failed' | 'browser-failed' | 'recovering' | 'resetting' | 'reset-complete' | 'reset-failed'
   | 'no-captured-search' | 'search-saved' | 'save-search-failed' | 'no-saved-search' | 'restore-page'
   | 'saved-search-list-failed'
   | 'restoring-search' | 'restore-search-failed' | 'restore-fetch-failed' | 'restored' | 'restored-empty'
@@ -52,7 +53,7 @@ interface BrowserStatus { realm: MarketRealm; state: StatusCode; ready: boolean;
 interface ListingOption { position: number; listingId: string }
 type PriceListing = VerifiedPriceResult['listings'][number] & { position: number }
 interface FavoritePriceDraft { realm: MarketRealm; league: string; text: string }
-interface NavigationState { realm: MarketRealm; back: boolean; forward: boolean; loading: boolean; external: boolean }
+interface NavigationState { realm: MarketRealm; back: boolean; forward: boolean; loading: boolean; external: boolean; stalled?: boolean; failure?: 'load' | 'renderer' | 'unresponsive' | 'browser' | null }
 interface BrowserEvents {
   navigation: NavigationState
   status: BrowserStatus
@@ -97,10 +98,18 @@ function statusLabel(state: StatusCode | undefined, t: Translate, namedUnique = 
     case 'filter-rejected': return t('The form could not confirm this action. Refresh filters and try again.', '官网表单未确认此操作，请刷新筛选后重试。', '官網表單未確認此操作，請重新整理篩選後重試。', '공식 양식에서 확인하지 못했습니다. 필터를 새로고침하세요.')
     case 'ready': return t('Marketplace browser ready. Sign in on the official website.', '集市浏览器已就绪。请在官方网页登录。', '市集瀏覽器已就緒。請在官方網頁登入。', '거래소 브라우저가 준비되었습니다. 공식 웹사이트에서 로그인하세요.')
     case 'unavailable': return t('The marketplace browser could not start.', '无法启动集市浏览器。', '無法啟動市集瀏覽器。', '거래소 브라우저를 시작할 수 없습니다.')
+    case 'browser-failed': return t('Marketplace browser stopped. Recreate it to try again.', '集市浏览器已停止，可重新创建后重试。', '市集瀏覽器已停止，可重新建立後重試。', '거래소 브라우저가 중지되었습니다. 다시 생성해 보세요.')
+    case 'recovering': return t('Starting this realm’s browser…', '正在启动本区浏览器…', '正在啟動本區瀏覽器…', '이 서버의 브라우저를 시작하는 중…')
+    case 'resetting': return t('Resetting this realm’s site data…', '正在重置本区站点数据…', '正在重設本區網站資料…', '이 서버의 사이트 데이터를 초기화하는 중…')
+    case 'reset-complete': return t('Site data reset; returning to the marketplace.', '站点数据已重置，正在返回集市。', '網站資料已重設，正在返回市集。', '사이트 데이터를 초기화하고 거래소로 돌아갑니다.')
+    case 'reset-failed': return t('Could not confirm the reset. Please retry.', '未能确认重置完成，请重试。', '未能確認重設完成，請重試。', '초기화를 확인하지 못했습니다. 다시 시도하세요.')
     case 'popup-active': return t('Close the existing login popup first.', '请先关闭现有登录弹窗。', '請先關閉現有登入彈出視窗。', '기존 로그인 팝업을 먼저 닫으세요.')
     case 'popup-failed': return t('The login popup could not start.', '无法打开登录弹窗。', '無法開啟登入彈出視窗。', '로그인 팝업을 열 수 없습니다.')
     case 'external-failed': return t('Could not open this marketplace page in the browser.', '无法在系统浏览器打开当前集市页面。', '無法在系統瀏覽器開啟目前市集頁面。', '브라우저에서 현재 거래소 페이지를 열 수 없습니다.')
     case 'navigation-failed': return t('Could not navigate the official page.', '无法打开官方页面。', '無法開啟官方頁面。', '공식 페이지로 이동할 수 없습니다.')
+    case 'cache-clearing': return t('Clearing this realm’s disk cache…', '正在清理本区磁盘缓存…', '正在清理本區磁碟快取…', '이 서버의 디스크 캐시를 지우는 중…')
+    case 'cache-cleared': return t('Disk cache cleared; the page is reloading.', '磁盘缓存已清理，正在刷新页面。', '磁碟快取已清理，正在重新載入頁面。', '디스크 캐시를 지우고 페이지를 새로고침합니다.')
+    case 'cache-clear-failed': return t('Could not clear the disk cache or reload. Please retry.', '磁盘缓存清理或页面刷新失败，请重试。', '磁碟快取清理或頁面重新載入失敗，請重試。', '디스크 캐시 삭제 또는 새로고침에 실패했습니다. 다시 시도하세요.')
     case 'clearing': return t('Clearing this realm…', '正在清理本区…', '正在清理本區…', '이 서버의 데이터를 지우는 중…')
     case 'cleared': return t('Cleared this realm’s session.', '已清理本区会话。', '已清理本區工作階段。', '이 서버의 세션을 지웠습니다.')
     case 'clear-failed': return t('Could not clear this realm. Retry to confirm the session is cleared.', '未能确认本区已清理，请重试。', '未能確認本區已清理，請重試。', '이 서버를 지우지 못했습니다. 다시 시도하세요.')
@@ -207,6 +216,7 @@ export function MarketPage(props: {
 }) {
   const realm = () => props.realm
   const confirm = signal(false)
+  const confirmReset = signal(false)
   const legend = signal(false)
   const affixLabels = computed(() => ({
     prefix: props.t('Prefix', '前缀', '前綴', '접두'),
@@ -214,6 +224,15 @@ export function MarketPage(props: {
   }))
   const navigation = signal<Partial<Record<MarketRealm, NavigationState>>>({})
   const nav = () => navigation()[realm()]
+  const navigationFailure = () => {
+    switch (nav()?.failure) {
+      case 'load': return props.t('The page could not load. Check your connection, then reload or open the marketplace home.', '页面加载失败。请检查网络，然后刷新或返回集市主页。', '頁面載入失敗。請檢查網路，然後重新載入或返回市集首頁。', '페이지를 불러오지 못했습니다. 연결을 확인한 후 새로고침하거나 거래소 홈을 여세요.')
+      case 'renderer': return props.t('The page process exited. Recreate the browser to recover.', '页面进程已退出，可重新创建浏览器以恢复。', '頁面處理程序已結束，可重新建立瀏覽器以恢復。', '페이지 프로세스가 종료되었습니다. 브라우저를 다시 생성하세요.')
+      case 'unresponsive': return props.t('The page is not responding. Recreate the browser to recover.', '页面无响应，可重新创建浏览器以恢复。', '頁面沒有回應，可重新建立瀏覽器以恢復。', '페이지가 응답하지 않습니다. 브라우저를 다시 생성하세요.')
+      case 'browser': return props.t('The browser process exited. Recreate the browser to recover.', '浏览器进程已退出，可重新创建浏览器以恢复。', '瀏覽器處理程序已結束，可重新建立瀏覽器以恢復。', '브라우저 프로세스가 종료되었습니다. 브라우저를 다시 생성하세요.')
+      default: return nav()?.stalled ? props.t('The page is taking longer than expected. You can stop loading or reload.', '页面加载时间较长，可停止加载后刷新。', '頁面載入時間較長，可停止載入後重新載入。', '페이지 로딩이 오래 걸립니다. 중지한 후 새로고침할 수 있습니다.') : ''
+    }
+  }
   function receiveNavigation(event: NavigationState) {
     navigation.set({ ...navigation(), [event.realm]: event })
   }
@@ -270,6 +289,7 @@ export function MarketPage(props: {
   const liveCommand = (name: string, args: unknown = null) => pane()?.command(name, args)
   const realms = ['cn', 'global'] as const
   const liveTimer = setInterval(() => {
+    if (__SUPERPOE_NSH_WINDOWS__ && props.visible && !props.hidden && nav()?.loading) pane()?.command('navigation-poll', null)
     for (const key of realms) {
       if (liveActive(liveStates()[key])) panes[key]?.command('live-poll', null)
     }
@@ -391,6 +411,7 @@ export function MarketPage(props: {
   function selectRealm(next: MarketRealm) {
     if (locked() || next === realm()) return
     confirm.set(false)
+    confirmReset.set(false)
     if (panel() !== 'price' && panel() !== 'find-better') panel.set(null)
     findBetterResult.set(null)
     setPriceResult(null)
@@ -601,6 +622,14 @@ export function MarketPage(props: {
     view.command('clear', null)
   }
 
+  function resetBrowser() {
+    const view = pane()
+    if (!view || unavailable()) return
+    confirmReset.set(false)
+    setPriceResult(null)
+    view.command('reset-browser', null)
+  }
+
   const shown = (key: MarketRealm) => props.visible && realm() === key && (!props.hidden || busy())
   // Settings saves and minimization hide the child window temporarily. Keep its
   // document and history until the workspace or realm actually changes.
@@ -628,8 +657,16 @@ export function MarketPage(props: {
           <Action label={props.t('Official sign-in', '官网登录', '官網登入', '공식 로그인')} disabled={unavailable()} onPress={signIn} />
           <Action label={nav()?.loading ? props.t('Stop loading', '停止加载', '停止載入', '중지') : props.t('Reload marketplace', '刷新集市', '重新載入市集', '거래소 새로고침')}
             disabled={unavailable()} onPress={() => pane()?.command(nav()?.loading ? 'stop' : 'reload', null)} />
-          <Action label={props.t('Clear this realm…', '清理本区…', '清理本區…', '이 서버 지우기…')} disabled={unavailable()} onPress={() => confirm.set(!confirm())} />
+          <If when={__SUPERPOE_NSH_WINDOWS__}>
+            <Action label={props.t('Clear disk cache', '清理磁盘缓存', '清理磁碟快取', '디스크 캐시 지우기')} disabled={unavailable()} onPress={() => pane()?.command('clear-cache', null)} />
+            <Action label={props.t('Reset site data…', '重置站点数据…', '重設網站資料…', '사이트 데이터 초기화…')} disabled={unavailable()} onPress={() => { confirm.set(false); confirmReset.set(!confirmReset()) }} />
+          </If>
+          <Action label={props.t('Clear this realm…', '清理本区…', '清理本區…', '이 서버 지우기…')} disabled={unavailable()} onPress={() => { confirmReset.set(false); confirm.set(!confirm()) }} />
         </View>
+        <If when={!!navigationFailure()}><Caption value={navigationFailure()} /></If>
+        <If when={__SUPERPOE_NSH_WINDOWS__ && !!state() && !state()?.ready && !busy()}>
+          <Action label={props.t('Recreate browser', '重新创建浏览器', '重新建立瀏覽器', '브라우저 다시 생성')} disabled={locked()} onPress={() => pane()?.command('recover-browser', null)} />
+        </If>
         <View style={row}>
           <Action label={props.t('Advanced filters', '高级筛选', '進階篩選', '고급 필터')} selected={panel() === 'filters'} disabled={unavailable()} onPress={showFilters} />
           <Action label={props.t('Save current search', '保存当前搜索', '儲存目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={() => pane()?.command('save-search', null)} />
@@ -818,6 +855,13 @@ export function MarketPage(props: {
             <Caption value={props.t('Sign out and clear site data for this realm only?', '退出本区并清除本区站点数据？', '登出本區並清除本區網站資料？', '이 서버만 로그아웃하고 사이트 데이터를 지울까요?')} />
             <Action label={props.t('Confirm realm clear', '确认清理本区', '確認清理本區', '서버 데이터 삭제 확인')} disabled={unavailable()} onPress={clearRealm} />
             <Action label={props.t('Cancel realm clear', '取消清理', '取消清理', '삭제 취소')} onPress={() => confirm.set(false)} />
+          </View>
+        </If>
+        <If when={confirmReset()}>
+          <View style={row}>
+            <Caption value={props.t('Clear this realm’s site storage and cache while keeping cookies? Some sites may require sign-in again.', '清除本区站点存储和缓存并保留 Cookie？部分网站可能需要重新登录。', '清除本區網站儲存資料和快取並保留 Cookie？部分網站可能需要重新登入。', '이 서버의 사이트 저장소와 캐시를 지우고 쿠키는 유지할까요? 일부 사이트는 다시 로그인해야 할 수 있습니다.')} />
+            <Action label={props.t('Confirm reset', '确认重置', '確認重設', '초기화 확인')} disabled={unavailable()} onPress={resetBrowser} />
+            <Action label={props.t('Cancel reset', '取消重置', '取消重設', '초기화 취소')} onPress={() => confirmReset.set(false)} />
           </View>
         </If>
       </View>

@@ -311,6 +311,7 @@ function StoryMapPicker(props: {
 }
 
 export function StoryGuidePage(props: {
+  openOverlays?: () => void
   t: Translate; realm: MarketRealm; locked: boolean; runFileAction: (action: () => Promise<void>) => Promise<void>;
 }) {
   const { t } = props
@@ -1839,6 +1840,11 @@ export function StoryGuidePage(props: {
           ? t('Pause automatic follow', '暂停自动跟随', '暫停自動跟隨', '자동 따라가기 일시 중지')
           : t('Resume automatic follow', '恢复自动跟随', '恢復自動跟隨', '자동 따라가기 재개')}
           selected={following() && !editing()} disabled={locked() || confirming() || editing()} onPress={() => following.set(!following())} />
+        <If when={!!props.openOverlays}><Action label={t('Map radar', '地图雷达', '地圖雷達', '지도 레이더')} disabled={locked()} onPress={() => props.openOverlays?.()} /></If>
+        <Caption value={!following() ? t('Manual browsing', '手动浏览', '手動瀏覽', '수동 탐색')
+          : editing() ? t('Following paused while editing', '编辑时暂停跟随', '編輯時暫停跟隨', '편집 중 따라가기 일시 중지')
+          : currentArea() ? t('Following', '正在跟随', '正在跟隨', '따라가는 중')
+          : t('Waiting for area log', '等待游戏区域日志', '等待遊戲區域日誌', '지역 로그 대기 중')} />
         <Caption value={currentArea()
           ? t('Current game area: ', '游戏当前区域：', '遊戲目前區域：', '현재 게임 지역: ') + currentArea()!.chapter.title + ' · ' + nodeName(currentArea()!.node)
           : t('No matched game area yet.', '尚未匹配到游戏区域。', '尚未配對到遊戲區域。', '아직 일치하는 게임 지역이 없습니다.')} />

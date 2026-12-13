@@ -470,6 +470,7 @@ if (process.argv[4]) {
     return tiers.get(key)!
   })]))
   writeFileSync(process.argv[4], JSON.stringify({ bases: scopes.bases, uniques: scopes.uniques, aliases: [...aliases],
+    descriptors: entries.filter(([id]) => id.startsWith('explicit.')),
     pools, tiers: [...tiers.keys()].map(key => JSON.parse(key)) }))
   writeFileSync(process.argv[5], JSON.stringify([...categories]))
   writeFileSync(process.argv[6], JSON.stringify({ entries, affixes }))

@@ -156,9 +156,9 @@ unsafe extern "system" fn foreground_changed(
 }
 
 #[derive(PartialEq, Eq)]
-struct GameWindow {
-    hwnd: HWND,
-    pid: u32,
+pub(crate) struct GameWindow {
+    pub hwnd: HWND,
+    pub pid: u32,
 }
 
 pub(crate) fn is_poe2_path(path: &Path) -> bool {
@@ -173,6 +173,8 @@ pub(crate) fn is_poe2_path(path: &Path) -> bool {
         "pathofexile.exe"
         | "pathofexile_x64.exe"
         | "pathofexilesteam.exe"
+        | "pathofexileegs.exe"
+        | "pathofexile_x64egs.exe"
         | "pathofexile_x64steam.exe" => path.components().any(|part| {
             part.as_os_str().to_str().is_some_and(|part| {
                 matches!(
@@ -189,7 +191,7 @@ pub(crate) fn game_is_foreground() -> bool {
     foreground_game().is_some()
 }
 
-fn foreground_game() -> Option<GameWindow> {
+pub(crate) fn foreground_game() -> Option<GameWindow> {
     let hwnd = unsafe { GetForegroundWindow() };
     let (game, _) = poe2_window(hwnd)?;
     (unsafe { GetForegroundWindow() } == hwnd).then_some(game)

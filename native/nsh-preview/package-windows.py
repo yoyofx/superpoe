@@ -64,6 +64,7 @@ def create_zip(path, *, for_update=False, executable=TARGET / "release" / EXE):
         archive.writestr(prefix + "nsh-preview-package.txt", "com.yoyofx.superpoe.nshpreview\n")
         archive.write(REPO / "pob-runtime.lock.json", prefix + "resources/pob-runtime.lock.json")
         archive.write(REPO / "native/pob-lua-runner.lua", prefix + "resources/native/pob-lua-runner.lua")
+        archive.write(REPO / "src/data/storyGuide/map-radar/LICENSE.txt", prefix + "resources/src/data/storyGuide/map-radar/LICENSE.txt")
         archive.write(REPO / STORY_LIBRARY, f"{prefix}resources/{STORY_LIBRARY}")
         for name in ("native/bin/win32-x64/luajit.exe", "native/bin/win32-x64/lua51.dll"):
             binary = next(entry for entry in lock["luajit"]["binaries"] if entry["path"] == name)

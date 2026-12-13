@@ -15,12 +15,21 @@ type RateLimitStatus = { source: 'search' | 'fetch'; code: 429 } | { source: 'we
 type ChangedSource = { status: 'changed'; league: string; label: string; revision: string }
 type LiveSource = ChangedSource | { status: 'unavailable' | 'missing' | 'code-only' }
 type TargetSelection = { realm: MarketRealm; targetId: string; label: string }
+type LiveDiagnosticCode = 'connecting' | 'open' | 'authenticated' | 'auth-rejected' | 'reconnecting' | 'fetch-complete' | 'fetch-failed' | 'stopped'
+interface LiveDiagnostics {
+  transport: 'closed' | 'connecting' | 'open'
+  authentication: 'unknown' | 'pending' | 'authenticated' | 'rejected'
+  frameCount: number
+  lastFrameAt: number | null
+  events: Array<{ code: LiveDiagnosticCode; at: number }>
+}
 export interface LiveTargetState {
   id: string
   label: string
   phase: string
   priority: MonitorTaskPriority
   rateLimit?: RateLimitStatus | null
+  diagnostics?: LiveDiagnostics | null
   league: string
   historyLeague?: string
   source?: LiveSource | null
@@ -137,6 +146,28 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
     return rateLimit ? `${rateLimitSources[rateLimit.source]} ${rateLimit.code}` : ''
   }
   const soundSettings = signal(false)
+  const showDiagnostics = signal(false)
+  const diagnosticLabel = (code: LiveDiagnosticCode) => ({
+    connecting: t('Connecting', '连接中', '連線中', '연결 중'),
+    open: t('Socket open', '连接已打开', '連線已開啟', '소켓 연결됨'),
+    authenticated: t('Authenticated', '认证成功', '認證成功', '인증 성공'),
+    'auth-rejected': t('Authentication rejected', '认证被拒绝', '認證遭拒', '인증 거부됨'),
+    reconnecting: t('Reconnecting', '准备重连', '準備重新連線', '재연결 중'),
+    'fetch-complete': t('Fetch complete', '挂单读取完成', '刊登讀取完成', '매물 조회 완료'),
+    'fetch-failed': t('Fetch failed', '挂单读取失败', '刊登讀取失敗', '매물 조회 실패'),
+    stopped: t('Stopped', '已停止', '已停止', '중지됨'),
+  })[code]
+  const diagnosticsSummary = () => {
+    const diagnostics = target()?.diagnostics
+    if (!diagnostics) return t('No connection diagnostics yet.', '暂无连接诊断。', '暫無連線診斷。', '연결 진단 정보가 없습니다.')
+    const transport = { closed: t('closed', '已关闭', '已關閉', '닫힘'), connecting: t('connecting', '连接中', '連線中', '연결 중'), open: t('open', '已打开', '已開啟', '열림') }[diagnostics.transport]
+    const authentication = { unknown: t('unknown', '未知', '未知', '알 수 없음'), pending: t('pending', '等待中', '等待中', '대기 중'), authenticated: t('authenticated', '已认证', '已認證', '인증됨'), rejected: t('rejected', '被拒绝', '遭拒', '거부됨') }[diagnostics.authentication]
+    const last = diagnostics.lastFrameAt == null ? '—' : new Date(diagnostics.lastFrameAt).toLocaleTimeString()
+    return t(`Socket: ${transport} · Auth: ${authentication} · Frames: ${diagnostics.frameCount} · Last: ${last}`,
+      `连接：${transport} · 认证：${authentication} · 消息数：${diagnostics.frameCount} · 最近：${last}`,
+      `連線：${transport} · 認證：${authentication} · 訊息數：${diagnostics.frameCount} · 最近：${last}`,
+      `소켓: ${transport} · 인증: ${authentication} · 메시지: ${diagnostics.frameCount} · 최근: ${last}`)
+  }
   const batchLabel = (batch: LiveBatch) => t(
     `Batch ${batch.sequence}: ${batch.listingCount} verified`, `批次 ${batch.sequence}：已核验 ${batch.listingCount} 条`,
     `批次 ${batch.sequence}：已核實 ${batch.listingCount} 筆`, `배치 ${batch.sequence}: ${batch.listingCount}개 확인`,
@@ -196,6 +227,15 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
       </View>
     </If>
     <Caption value={liveLabel(target()?.phase, t)} />
+    <If when={target()}>
+      <Action label={t('Connection diagnostics', '连接诊断', '連線診斷', '연결 진단')}
+        selected={showDiagnostics()} onPress={() => showDiagnostics.set(!showDiagnostics())} />
+    </If>
+    <If when={showDiagnostics() && target()}>
+      <Caption value={diagnosticsSummary()} />
+      {(target()?.diagnostics?.events ?? []).slice(-4).map(event =>
+        <Caption value={`${new Date(event.at).toLocaleTimeString()} · ${diagnosticLabel(event.code)}`} />)}
+    </If>
     <If when={props.state?.notice}><Caption value={liveLabel(props.state?.notice ?? undefined, t)} /></If>
     <If when={target()?.syncing}>
       <Caption value={t('Checking the new Live connection…', '正在核验新条件的 Live 连接…', '正在核實新條件的 Live 連線…', '새 조건의 실시간 연결 확인 중…')} />

@@ -89,6 +89,12 @@ export function createEquipmentDetailWindow(t: Translate, reportError: (error: u
             <Caption value={label} />
             {modifiers.map(({ text }) => <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{text}</Text>)}
           </View>)}
+          <If when={hint()?.affixTiers?.length}>
+            <View style={detailSection}>
+              <Caption value={t('Affix tiers', '词缀等级', '詞綴等級', '접사 등급')} />
+              {(hint()?.affixTiers ?? []).map((tier) => <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{tier}</Text>)}
+            </View>
+          </If>
           <View style={detailSection}>
             <Caption value={t('Equipment sources', '装备来源', '裝備來源', '장비 출처')} />
             {(hint()?.sources ?? []).map((source) => <Caption value={source} />)}

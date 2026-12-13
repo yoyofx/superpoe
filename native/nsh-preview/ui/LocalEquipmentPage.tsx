@@ -3,6 +3,7 @@ import { Action, Caption, Field, row } from './controls'
 import type { EquipmentFavoriteSource, PobImportSource } from '@/types/market'
 import type { Translate } from './editors'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
+import { prepareCustomItem } from './customItem'
 import { BuildEquipmentTryOn } from './BuildEquipmentTryOn'
 import { FolderOrder } from './FolderOrder'
 import { EquipmentGrid } from './EquipmentGrid'
@@ -241,7 +242,8 @@ export function LocalEquipmentPage(props: {
     customError.set('')
     try {
       await write(async () => {
-        const preview = await host.call('equipment.custom.preview', { id: draft.id, raw: draft.raw }, { timeout: 0 }) as CustomEquipmentPreview
+        const item = await prepareCustomItem(draft.raw, path => host.call<string | null>('build.plannerAsset', { path }))
+        const preview = await host.call('equipment.custom.preview', { id: draft.id, ...item }, { timeout: 0 }) as CustomEquipmentPreview
         customDraft.set({ ...draft, preview })
       })
     } catch (error) {
@@ -573,7 +575,7 @@ export function LocalEquipmentPage(props: {
         : folderItems().length ? t('No unarchived equipment in this folder.', '当前目录没有未归档装备。', '目前目錄沒有未歸檔裝備。', '이 폴더에 보관되지 않은 장비가 없습니다.') : folderId()
         ? t('This folder is empty.', '此目录为空。', '此目錄為空。', '이 폴더는 비어 있습니다.')
         : scope === 'build' ? t('No equipment from builds. Restore a backup to add items.', '暂无构筑来源装备，可通过恢复备份导入。', '尚無構築來源裝備，可透過還原備份匯入。', '빌드 출처 장비가 없습니다. 백업에서 복원하세요.')
-        : t('No custom equipment. Add PoB item text or restore a backup.', '暂无自定义装备，可粘贴 PoB 装备文本新增或恢复备份。', '尚無自訂裝備，可貼上 PoB 裝備文字新增或還原備份。', '사용자 지정 장비가 없습니다. PoB 장비 문구를 추가하거나 백업에서 복원하세요.')} />
+        : t('No custom equipment. Paste game or PoB item text or restore a backup.', '暂无自定义装备，可粘贴游戏或 PoB 装备文本新增或恢复备份。', '尚無自訂裝備，可貼上遊戲或 PoB 裝備文字新增或還原備份。', '사용자 지정 장비가 없습니다. 게임 또는 PoB 장비 문구를 붙여넣거나 백업에서 복원하세요.')} />
     </If>
     <If when={!customDraft() && !orderingFolders() && (childFolders().length > 0 || gridItems().length > 0)}>
       <View style={{ height: 170, flexDirection: 'row', gap: 8 }}>
@@ -593,9 +595,9 @@ export function LocalEquipmentPage(props: {
     <If when={customDraft() !== null}>
       <Caption value={editingCustom()
         ? t('Edit the PoB item text, then preview and save your changes.', '编辑 PoB 装备文本，预览后保存更改。', '編輯 PoB 裝備文字，預覽後儲存變更。', 'PoB 장비 문구를 편집하고 미리 본 뒤 변경 사항을 저장하세요.')
-        : t('Paste PoB item text and preview it before saving to this folder.', '粘贴 PoB 装备文本，预览后保存到当前目录。', '貼上 PoB 裝備文字，預覽後儲存到目前資料夾。', 'PoB 장비 문구를 붙여넣고 미리 본 뒤 현재 폴더에 저장하세요.')} />
+        : t('Paste game or PoB item text and preview it before saving to this folder.', '粘贴游戏或 PoB 装备文本，预览后保存到当前目录。', '貼上遊戲或 PoB 裝備文字，預覽後儲存到目前資料夾。', '게임 또는 PoB 장비 문구를 붙여넣고 미리 본 뒤 현재 폴더에 저장하세요.')} />
       <View>
-        <Field label={t('PoB item text', 'PoB 装备文本', 'PoB 裝備文字', 'PoB 장비 문구')} value={customDraft()!.raw}
+        <Field label={t('Game / PoB item text', '游戏 / PoB 装备文本', '遊戲 / PoB 裝備文字', '게임 / PoB 장비 문구')} value={customDraft()!.raw}
           onChange={changeCustomText} disabled={busy()} multiline autoFocus />
       </View>
       <View style={row}>

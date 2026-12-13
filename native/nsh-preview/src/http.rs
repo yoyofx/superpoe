@@ -53,8 +53,31 @@ pub(crate) fn get(
     accept: &str,
     limit: usize,
     timeout: Duration,
-    mut receive: impl FnMut(&[u8]) -> Result<(), &'static str>,
+    receive: impl FnMut(&[u8]) -> Result<(), &'static str>,
 ) -> Result<(), &'static str> {
+    get_once(
+        host,
+        path,
+        fixture_port,
+        accept,
+        limit,
+        Instant::now() + timeout,
+        false,
+        receive,
+    )?;
+    Ok(())
+}
+
+pub(crate) fn get_once(
+    host: &str,
+    path: &str,
+    fixture_port: Option<u16>,
+    accept: &str,
+    limit: usize,
+    deadline: Instant,
+    allow_redirect: bool,
+    mut receive: impl FnMut(&[u8]) -> Result<(), &'static str>,
+) -> Result<Option<String>, &'static str> {
     let (host, port, access, flags) = match fixture_port {
         Some(port) => ("127.0.0.1", port, WINHTTP_ACCESS_TYPE_NO_PROXY, 0),
         None => (
@@ -64,7 +87,6 @@ pub(crate) fn get(
             WINHTTP_FLAG_SECURE,
         ),
     };
-    let deadline = Instant::now() + timeout;
     let session = Handle::new(unsafe {
         WinHttpOpen(
             windows_sys::w!("SuperPoE2 NSH"),
@@ -104,8 +126,10 @@ pub(crate) fn get(
         return Err("Could not configure network request");
     }
     let headers = wide(&format!("Accept: {accept}\r\n"));
-    if unsafe { WinHttpSendRequest(request.0, headers.as_ptr(), u32::MAX, ptr::null(), 0, 0, 0) }
-        == 0
+    if Instant::now() > deadline
+        || unsafe {
+            WinHttpSendRequest(request.0, headers.as_ptr(), u32::MAX, ptr::null(), 0, 0, 0)
+        } == 0
         || unsafe { WinHttpReceiveResponse(request.0, ptr::null_mut()) } == 0
     {
         return Err("Network request failed");
@@ -122,8 +146,32 @@ pub(crate) fn get(
             ptr::null_mut(),
         )
     } == 0
-        || status != 200
     {
+        return Err("Server returned an error");
+    }
+    if allow_redirect && matches!(status, 301 | 302 | 303 | 307 | 308) {
+        let mut location = [0u16; 8193];
+        let mut size = size_of_val(&location) as u32;
+        if unsafe {
+            WinHttpQueryHeaders(
+                request.0,
+                WINHTTP_QUERY_LOCATION,
+                ptr::null(),
+                location.as_mut_ptr().cast(),
+                &mut size,
+                ptr::null_mut(),
+            )
+        } == 0
+            || size as usize > 8192 * size_of::<u16>()
+            || size % 2 != 0
+        {
+            return Err("Untrusted GitHub release redirect");
+        }
+        return String::from_utf16(&location[..size as usize / size_of::<u16>()])
+            .map(Some)
+            .map_err(|_| "Untrusted GitHub release redirect");
+    }
+    if status != 200 {
         return Err("Server returned an error");
     }
     let mut received = 0;
@@ -152,5 +200,5 @@ pub(crate) fn get(
         }
         receive(&chunk[..count])?;
     }
-    Ok(())
+    Ok(None)
 }

@@ -131,6 +131,78 @@ impl FoilVariant {
 }
 
 #[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum AffixKind {
+    Prefix,
+    Suffix,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ExplicitTier {
+    index: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rank: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stat_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    kind: Option<AffixKind>,
+}
+
+fn valid_explicit_stat(id: &str) -> bool {
+    id.strip_prefix("explicit.stat_").is_some_and(|digits| {
+        (1..=20).contains(&digits.len()) && digits.bytes().all(|byte| byte.is_ascii_digit())
+    })
+}
+
+fn electron_explicit_tiers(entry: &Value, explicit_mods: &[String]) -> Vec<ExplicitTier> {
+    let Some(modifiers) = entry["view"]["modifiers"].as_array() else {
+        return Vec::new();
+    };
+    let explicit: Vec<_> = modifiers
+        .iter()
+        .filter(|modifier| modifier["group"] == "explicit")
+        .collect();
+    let mut unique = BTreeSet::new();
+    if explicit.len() != explicit_mods.len()
+        || explicit.iter().zip(explicit_mods).any(|(modifier, text)| {
+            modifier["text"].as_str() != Some(text.as_str()) || !unique.insert(text)
+        })
+    {
+        return Vec::new();
+    }
+    explicit
+        .iter()
+        .enumerate()
+        .filter_map(|(index, modifier)| {
+            let ids = modifier["tradeStatIds"].as_array()?;
+            if ids.len() != 1 {
+                return None;
+            }
+            let stat = ids[0].as_str().filter(|id| valid_explicit_stat(id))?;
+            let (rank, stat_id) = match &modifier["tier"]["rank"] {
+                Value::Null => {
+                    if modifier["sourceTags"].as_array()?.iter().any(|tag| {
+                        tag != "explicit" && tag != "fractured"
+                    }) {
+                        return None;
+                    }
+                    (None, Some(stat.to_owned()))
+                }
+                value => (Some(value.as_u64().filter(|v| (1..=99).contains(v))? as u8), None),
+            };
+            let kind = match modifier.get("affixKind") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(value)) if value == "prefix" => Some(AffixKind::Prefix),
+                Some(Value::String(value)) if value == "suffix" => Some(AffixKind::Suffix),
+                _ => return None,
+            };
+            Some(ExplicitTier { index, rank, stat_id, kind })
+        })
+        .collect()
+}
+
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListingSnapshot {
     id: String,
@@ -141,6 +213,8 @@ pub struct ListingSnapshot {
     item_level: Option<u16>,
     implicit_mods: Vec<String>,
     explicit_mods: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    explicit_tiers: Vec<ExplicitTier>,
     price: Option<Price>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     evidence: Option<ItemEvidence>,
@@ -179,13 +253,20 @@ impl ListingSnapshot {
                 evidence,
             });
         }
+        let (name, base) = if self.rarity.eq_ignore_ascii_case("unique")
+            && (!self.name.is_ascii() || !self.base_type.is_ascii())
+        {
+            canonical_unique_pair(&self.name, &self.base_type)?
+        } else {
+            (self.name.as_str(), self.base_type.as_str())
+        };
         Some(ItemInput {
-            name: &self.name,
-            base: &self.base_type,
+            name,
+            base,
             rarity: &self.rarity,
             item_level: self.item_level,
-            implicit: self.implicit_mods.as_slice().into(),
-            explicit: self.explicit_mods.as_slice().into(),
+            implicit: foil_pob_mods(&self.implicit_mods, "implicit")?,
+            explicit: foil_pob_mods(&self.explicit_mods, "explicit")?,
             evidence,
         })
     }
@@ -203,6 +284,18 @@ impl ListingSnapshot {
             && [&self.implicit_mods, &self.explicit_mods]
                 .iter()
                 .all(|mods| mods.len() <= 64 && mods.iter().all(|value| safe(value)))
+            && {
+                let mut indices = BTreeSet::new();
+                self.explicit_tiers.iter().all(|tier| {
+                    tier.index < self.explicit_mods.len()
+                        && match (tier.rank, tier.stat_id.as_deref()) {
+                            (Some(1..=99), None) => true,
+                            (None, Some(id)) => valid_explicit_stat(id),
+                            _ => false,
+                        }
+                        && indices.insert(tier.index)
+                })
+            }
             && self.price.as_ref().is_none_or(|price| {
                 price.amount.is_finite() && price.amount >= 0.0 && safe(&price.currency)
             })
@@ -815,6 +908,7 @@ impl EquipmentRepository {
             "rarity": snapshot.rarity, "itemLevel": snapshot.item_level,
             "quality": snapshot.evidence.as_ref().and_then(|item| item.quality),
             "implicitMods": snapshot.implicit_mods, "explicitMods": snapshot.explicit_mods,
+            "baseType": snapshot.base_type, "explicitTiers": snapshot.explicit_tiers,
             "price": snapshot.price, "raw": source.item.as_ref().map(CanonicalItem::raw),
             "tags": tags, "note": note,
         }))
@@ -1498,6 +1592,7 @@ impl EquipmentRepository {
                 _ => return Ok(None),
             }
         }
+        let explicit_tiers = electron_explicit_tiers(entry, &explicit_mods);
         let item = canonical_item(raw.into(), &self.repo)
             .ok_or("Could not identify the pinned PoB runtime")?;
         Ok(Some((
@@ -1513,6 +1608,7 @@ impl EquipmentRepository {
                     .and_then(|value| u16::try_from(value as u64).ok()),
                 implicit_mods,
                 explicit_mods,
+                explicit_tiers,
                 price: None,
                 evidence: None,
                 foil: None,
@@ -1757,6 +1853,90 @@ impl EquipmentRepository {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn explicit_tiers_round_trip_validate_and_electron_import_fails_closed() {
+        let legacy = json!({
+            "id":"id", "itemLeague":"Fixture", "name":"Test Ring", "baseType":"Gold Ring",
+            "rarity":"Rare", "itemLevel":75, "implicitMods":[],
+            "explicitMods":["+22 to maximum Life", "+20 to maximum Mana"], "price":null
+        });
+        let old: ListingSnapshot = serde_json::from_value(legacy.clone()).unwrap();
+        assert!(old.valid("id", "Fixture"));
+        assert_eq!(serde_json::to_value(&old).unwrap(), legacy);
+        let mut with_tier = legacy.clone();
+        with_tier["explicitTiers"] = json!([{ "index":0, "rank":6, "kind":"prefix" }]);
+        let saved: ListingSnapshot = serde_json::from_value(with_tier.clone()).unwrap();
+        assert!(saved.valid("id", "Fixture"));
+        assert_eq!(serde_json::to_value(saved).unwrap(), with_tier);
+        for invalid in [json!([{ "index":2, "rank":6 }]), json!([{ "index":0, "rank":0 }]),
+            json!([{ "index":0, "rank":100 }]), json!([{ "index":0, "rank":1 }, { "index":0, "rank":2 }])] {
+            with_tier["explicitTiers"] = invalid;
+            assert!(!serde_json::from_value::<ListingSnapshot>(with_tier.clone()).unwrap().valid("id", "Fixture"));
+        }
+        with_tier["explicitTiers"] = json!([{ "index":0, "rank":1, "kind":"enchant" }]);
+        assert!(serde_json::from_value::<ListingSnapshot>(with_tier).is_err());
+
+        let mods = vec!["+22 to maximum Life".to_string(), "+20 to maximum Mana".to_string()];
+        let mut entry = json!({ "view":{ "modifiers":[
+            { "group":"explicit", "text":mods[0], "tradeStatIds":["explicit.stat_1234"],
+              "affixKind":"prefix", "tier":{"rank":6} },
+            { "group":"explicit", "text":mods[1], "tradeStatIds":["explicit.stat_5678"],
+              "affixKind":"suffix", "tier":{"rank":2} }
+        ]}});
+        let tiers = |entry: &Value, mods: &[String]| serde_json::to_value(electron_explicit_tiers(entry, mods)).unwrap();
+        assert_eq!(tiers(&entry, &mods), json!([
+            { "index":0, "rank":6, "kind":"prefix" }, { "index":1, "rank":2, "kind":"suffix" }
+        ]));
+        assert_eq!(tiers(&entry, &[mods[1].clone(), mods[0].clone()]), json!([]));
+        let mut duplicate = entry.clone();
+        duplicate["view"]["modifiers"][1]["text"] = json!(mods[0]);
+        assert_eq!(tiers(&duplicate, &[mods[0].clone(), mods[0].clone()]), json!([]));
+        entry["view"]["modifiers"][0]["tradeStatIds"] = json!(["explicit.stat_1234", "explicit.stat_5"]);
+        assert_eq!(tiers(&entry, &mods), json!([{ "index":1, "rank":2, "kind":"suffix" }]));
+        entry["view"]["modifiers"][1]["sourceTags"] = json!(["explicit"]);
+        entry["view"]["modifiers"][1]["tier"] = Value::Null;
+        assert_eq!(tiers(&entry, &mods), json!([{ "index":1, "statId":"explicit.stat_5678", "kind":"suffix" }]));
+        entry["view"]["modifiers"][1]["sourceTags"] = json!(["crafted"]);
+        assert_eq!(tiers(&entry, &mods), json!([]));
+        entry["view"]["modifiers"][1]["tier"]["rank"] = json!(0);
+        assert_eq!(tiers(&entry, &mods), json!([]));
+    }
+
+    #[test]
+    fn explicit_tiers_survive_official_save_and_electron_replay() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let profile = Arc::new(Profile::new(root.path()));
+        let repository = EquipmentRepository::new(root.path().join("equipment"), profile, repo, Default::default());
+        let snapshot: ListingSnapshot = serde_json::from_value(json!({
+            "id":"listing-id", "itemLeague":"Fixture", "name":"Test Ring", "baseType":"Gold Ring",
+            "rarity":"Rare", "itemLevel":75, "implicitMods":[],
+            "explicitMods":["+22 to maximum Life", "+20 to maximum Mana"], "price":null,
+            "explicitTiers":[{"index":0,"rank":6,"kind":"prefix"}],
+            "evidence":{"quality":null,"corrupted":false,"identified":true,"complete":true}
+        })).unwrap();
+        let reference = ListingRef { position:Some(1), realm:"global".into(),
+            query_id:"query-id".into(), listing_id:"listing-id".into() };
+        let source = Routes::new(Realm::Global, None).result_url("Fixture", "query-id").into();
+        assert_eq!(repository.save_market_source(Realm::Global, "Fixture".into(), reference, source, snapshot), Ok(true));
+        let detail = repository.favorite_detail(&json!({"realm":"global", "listingId":"listing-id"})).unwrap();
+        assert_eq!(detail["explicitTiers"], json!([{"index":0,"rank":6,"kind":"prefix"}]));
+        let raw = detail["raw"].as_str().unwrap();
+        let normalized = replay_canonical_item(raw, &repository.repo, &repository.runtime).unwrap().unwrap();
+        let mut entry = json!({"fingerprint":fingerprint(raw), "item":{"format":"pob2-item","raw":raw},
+            "view":normalized["view"]});
+        let modifier = entry["view"]["modifiers"].as_array_mut().unwrap().iter_mut()
+            .find(|modifier| modifier["group"] == "explicit").unwrap();
+        modifier["tradeStatIds"] = json!(["explicit.stat_1234"]);
+        modifier["tier"] = json!({"rank":6});
+        modifier["affixKind"] = json!("prefix");
+        let (item, imported) = repository.electron_item(&entry).unwrap().unwrap();
+        assert_eq!(item.raw(), raw);
+        assert_eq!(serde_json::to_value(imported.explicit_tiers).unwrap(), json!([{"index":0,"rank":6,"kind":"prefix"}]));
+        entry["view"]["modifiers"][0]["text"] = json!("tampered");
+        assert!(repository.electron_item(&entry).unwrap().unwrap().1.explicit_tiers.is_empty());
+    }
 
     #[test]
     fn equipment_search_fields_are_bounded_and_keep_listing_realms_separate() {
@@ -2649,6 +2829,42 @@ mod tests {
             assert!(draft.text.starts_with("Rarity: RELIC\n"));
             assert!(reopened.price_draft(realm, unsupported_id).is_none());
         }
+    }
+
+    #[test]
+    fn localized_favorite_uses_only_unambiguous_pob_translations() {
+        let snapshot = |name: &str, base: &str, rarity: &str, explicit: Value| -> ListingSnapshot {
+            serde_json::from_value(json!({
+                "id":"localized", "itemLeague":"Fixture", "name":name, "baseType":base,
+                "rarity":rarity, "itemLevel":75, "implicitMods":[], "explicitMods":explicit,
+                "price":null, "evidence":{"quality":null,"corrupted":false,"identified":true,"complete":true}
+            })).unwrap()
+        };
+        let unique = snapshot("永恒凝望", "碧蓝项链", "Unique", json!(["+58 魔力上限"]));
+        let item = unique.item_input().unwrap();
+        let raw = item.raw().unwrap();
+        assert!(raw.starts_with("Rarity: UNIQUE\nThe Everlasting Gaze\nAzure Amulet\n"));
+        assert!(raw.contains("+58 to maximum Mana"));
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        assert!(item.normalize(&raw, &repo, &Default::default()).is_some());
+
+        let rare = snapshot("Rare Ring", "Gold Ring", "Rare", json!(["+58 魔力上限"]));
+        assert!(
+            rare.item_input()
+                .unwrap()
+                .raw()
+                .unwrap()
+                .contains("+58 to maximum Mana")
+        );
+        let unknown = snapshot(
+            "永恒凝望",
+            "碧蓝项链",
+            "Unique",
+            json!(["未收录且不可无损转换的词缀"]),
+        );
+        assert!(unknown.item_input().is_none());
+        let wrong_base = snapshot("永恒凝望", "Gold Ring", "Unique", json!(["+58 魔力上限"]));
+        assert!(wrong_base.item_input().is_none());
     }
 
     #[test]

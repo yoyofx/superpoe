@@ -26,6 +26,72 @@ for (const [fields, expected] of [
 }
 console.log('PASS offline unique identity: zero-valued foil, relic, legacy frames and contradictory metadata')
 
+const snapshotListing = (item, options = {}) => JSON.parse(JSON.stringify(runInNewContext(
+  '(' + snapshot + ')(' + JSON.stringify({ id: 'listing-id', item, listing: {} }) + ', ' + JSON.stringify(options) + ')')))
+const structured = {
+  league: 'Fixture', name: 'Test Ring', baseType: 'Gold Ring', frameType: 2,
+  implicitMods: ['+10 to Dexterity'],
+  explicitMods: [{ description: '+128 [Armour|护甲]', hash: 'stat.explicit.stat_809229260',
+    mods: [{ name: 'Test', tier: 'P6', magnitudes: [{ min: 108, max: 140 }] }] },
+  { text: '+20 to maximum Life' }, { displayText: '+10% to Fire Resistance' }],
+}
+const display = snapshotListing(structured)
+assert.deepEqual(display.explicitMods, ['+128 [Armour|护甲]', '+20 to maximum Life', '+10% to Fire Resistance'])
+assert.deepEqual(display.explicitTiers, [{ index: 0, rank: 6, kind: 'prefix' }])
+assert.equal(display.evidence.complete, true)
+assert.deepEqual(snapshotListing(structured, { canonical: true }).explicitMods,
+  ['+128 Armour', '+20 to maximum Life', '+10% to Fire Resistance'])
+const tierLine = (tier, hash = 'stat.explicit.stat_1234') => ({ description: '+22 to maximum Life', hash, mods: [{ tier }] })
+const tierSnapshot = explicitMods => snapshotListing({ ...structured, explicitMods })
+assert.deepEqual(tierSnapshot([tierLine(undefined)]).explicitTiers, [{ index: 0, statId: 'explicit.stat_1234' }])
+assert.deepEqual(tierSnapshot([{}, tierLine('S2'), tierLine('Tier 1')]).explicitTiers,
+  [{ index: 0, rank: 2, kind: 'suffix' }, { index: 1, rank: 1 }])
+for (const raw of [tierLine('P0'), tierLine('P100'), tierLine('P-1'), tierLine('P1', 'implicit.stat_123'),
+  tierLine('P1', 'stat.explicit.stat_bad'), tierLine('unknown'), { ...tierLine('P1'), mods: [] },
+  { ...tierLine('P1'), mods: [{ tier: 'P1' }, {}] },
+  { ...tierLine('P1'), mods: [{ tier: 'P1' }, { tier: 'P2' }] },
+  { ...tierLine('P1'), mods: [{ tier: 'P1' }, { tier: 'S1' }] }]) {
+  assert.equal(tierSnapshot([raw]).explicitTiers, undefined)
+}
+assert.deepEqual(tierSnapshot([{ ...tierLine('P1'), mods: [{ tier: 'P1' }, { tier: 'P1' }] }]).explicitTiers,
+  [{ index: 0, rank: 1, kind: 'prefix' }])
+assert.equal(snapshotListing({ ...structured, explicitMods: [{}] }).evidence.complete, false)
+assert.equal(snapshotListing({ ...structured, explicitMods: [{ description: 'line one\nline two' }] }).evidence.complete, false)
+assert.equal(snapshotListing({ ...structured, explicitMods: Array(65).fill('Life') }).evidence.complete, false)
+assert.equal(snapshotListing({ ...structured, socketedItems: [{ baseType: 'Starborn Onslaught' }] }).evidence.complete, true)
+for (const socketedItems of [[{ socket: 0, baseType: 'Rune' }], [{}], [null], 'invalid']) {
+  assert.equal(snapshotListing({ ...structured, socketedItems }).evidence.complete, false)
+}
+const socketed = { ...structured, sockets: [{ type: 'rune' }, { type: 'rune' }, { type: 'rune' }],
+  socketedItems: [{ socket: 2, baseType: 'Greater Iron Rune' }, { baseType: 'Starborn Onslaught' },
+    { socket: 0, baseType: 'Greater Vision Rune' }],
+  runeMods: ['18% increased Armour, Evasion and Energy Shield', { description: 'Bonded: +40 to maximum Life' }] }
+assert.deepEqual(snapshotListing(socketed).evidence.sockets, {
+  runes: ['Greater Vision Rune', 'None', 'Greater Iron Rune'],
+  modifiers: ['18% increased Armour, Evasion and Energy Shield', 'Bonded: +40 to maximum Life'],
+})
+assert.equal(snapshotListing(socketed).evidence.complete, true)
+const emptySocket = snapshotListing({ ...structured, sockets: [{ type: 'rune' }],
+  socketedItems: [{ baseType: 'Starborn Onslaught' }] })
+assert.equal(emptySocket.evidence.complete, true)
+assert.deepEqual(emptySocket.evidence.sockets, { runes: ['None'], modifiers: [] })
+for (const partial of [
+  { ...socketed, socketedItems: undefined },
+  { ...socketed, runeMods: undefined },
+  { ...socketed, sockets: [{ type: 'jewel' }] },
+  { ...socketed, sockets: [{}], socketedItems: [] },
+  { ...socketed, sockets: [{ type: 'rune', sColour: 'J' }], socketedItems: [] },
+  { ...socketed, sockets: Array(7).fill({ type: 'rune' }) },
+  { ...socketed, socketedItems: [{ socket: 0, name: 'Iron Rune' }, { socket: 0, name: 'Iron Rune' }] },
+  { ...socketed, socketedItems: [{ socket: 3, name: 'Iron Rune' }] },
+  { ...socketed, socketedItems: [{ socket: 0, name: 'Iron\nRune' }] },
+  { ...socketed, runeMods: ['18% increased Armour\n+20 Life'] },
+  { ...socketed, runeMods: [{}] },
+]) assert.equal(snapshotListing(partial).evidence.complete, false)
+assert.equal(snapshotListing({ ...structured, explicitMods: [{ description: 'line one\nline two' }],
+  frameType: 9, foilVariation: 0 }, { uniqueRarity: 'uniquefoil' }).evidence.complete, false)
+console.log('PASS offline snapshots: structured modifiers, indexed runes, empty sockets, and ambiguous socket rejection')
+
 for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['global', 'cn', 'www.pathofexile.com']]) {
   const input = { realm, origin: 'https://' + host, pagePath: '/trade2/search/poe2/Fixture/query-id', queryId: 'query-id' }
   const cards = [card({ listingId: 'listing-id', realm, queryId: 'query-id' }),
@@ -53,12 +119,36 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
   assert.equal(calls, 0)
   const favorite = { ...input, listingId: 'listing-id', fetchPrefix: '/api/trade2/fetch/' }
   assert.equal((await evaluate(favorite)).id, 'listing-id')
+  entries = [{ ...result, item: { ...item, explicitMods: [tierLine('P6')] } }]
+  const structuredFavorite = await evaluate(favorite)
+  assert.deepEqual(structuredFavorite.explicitMods, ['+22 to maximum Life'])
+  assert.deepEqual(structuredFavorite.explicitTiers, [{ index: 0, rank: 6, kind: 'prefix' }])
+  assert.equal(structuredFavorite.evidence.complete, true)
+  const findBetterInput = { origin: input.origin, pagePath: input.pagePath, realm, league: 'Fixture',
+    fetchPrefix: '/api/trade2/fetch/', maxResultBytes: 220000,
+    batches: [{ queryId: 'query-id', listingIds: ['listing-id'] }] }
+  const findBetter = runInNewContext(source('market_find_better.js'), { location, URLSearchParams, TextEncoder })
+  const listingSnapshot = runInNewContext('(' + snapshot + ')')
+  const listingDetails = runInNewContext(source('market_listing_details.js'))
+  const better = JSON.parse(JSON.stringify(await findBetter(findBetterInput, async () => ({ result: entries }), listingSnapshot, null, listingDetails)))
+  assert.equal(better.state, 'find-better-ready')
+  assert.deepEqual(better.candidates[0].snapshot.explicitMods, ['+22 to maximum Life'])
+  assert.deepEqual(better.candidates[0].snapshot.explicitTiers, structuredFavorite.explicitTiers)
+  assert.equal(better.candidates[0].snapshot.evidence.complete, true)
+  entries = [{ ...result, item: { ...item, sockets: [{ type: 'rune' }, { type: 'rune' }],
+    socketedItems: [{ socket: 1, baseType: 'Greater Iron Rune' }],
+    runeMods: ['18% increased Armour, Evasion and Energy Shield', 'Bonded: +20 to maximum Life', 'Bonded: +20 to maximum Mana'] } }]
+  const socketFavorite = await evaluate(favorite)
+  const socketBetter = JSON.parse(JSON.stringify(await findBetter(findBetterInput, async () => ({ result: entries }), listingSnapshot, null, listingDetails)))
+  assert.deepEqual(socketFavorite.evidence.sockets.runes, ['None', 'Greater Iron Rune'])
+  assert.deepEqual(socketBetter.candidates[0].snapshot.evidence.sockets, socketFavorite.evidence.sockets)
+  assert.equal(socketBetter.candidates[0].snapshot.evidence.complete, true)
   entries = [{ ...result, id: 'different-id' }]
   assert.equal(await evaluate(favorite), null)
   entries = [result, result]
   assert.equal(await evaluate(favorite), null)
-  assert.equal(calls, 3)
+  assert.equal(calls, 5)
   assert.equal(await evaluate({ ...favorite, origin: 'https://example.test' }), null)
-  assert.equal(calls, 3)
+  assert.equal(calls, 5)
   console.log('PASS offline favorite: same-realm Fetch, foreign cards/origin and mismatched listing ID rejected:', realm)
 }

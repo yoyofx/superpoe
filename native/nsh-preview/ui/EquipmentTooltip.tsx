@@ -7,6 +7,7 @@ export interface EquipmentHint {
   rarity: string
   text: string | null
   snapshot?: Pick<EquipmentItem, 'itemLevel' | 'quality' | 'modifiers'>
+  affixTiers?: string[]
   sources: string[]
   tags: string[]
   note: string
@@ -64,6 +65,11 @@ export function EquipmentTooltip(props: {
       </Text>
       <If when={details()?.text}>
         <Text style={{ color: '#e9edf3', fontSize: 12, numberOfLines: 22 }}>{details()?.text ?? ''}</Text>
+      </If>
+      <If when={details()?.affixTiers?.length}>
+        <Text style={{ color: '#b7b7ff', fontSize: 12, numberOfLines: 8 }}>
+          {t('Affix tiers', '词缀等级', '詞綴等級', '접사 등급') + '\n' + (details()?.affixTiers ?? []).join('\n')}
+        </Text>
       </If>
       <If when={metadata()}><Text style={{ color: '#b9c9da', fontSize: 12, numberOfLines: 8 }}>{metadata()}</Text></If>
       <If when={!details()}>

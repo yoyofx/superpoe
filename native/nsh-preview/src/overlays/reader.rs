@@ -1,0 +1,194 @@
+//! The bundled reader runs on its own JS runtime, without the UI's host channel.
+use crate::price_hotkey::{GameWindow, is_poe2_path};
+use rquickjs::{ArrayBuffer, Context, Ctx, Function, Object, Runtime};
+use serde_json::Value;
+use std::{
+    fs,
+    io::Read,
+    path::Path,
+    ptr,
+    time::{Duration, Instant},
+};
+use windows_sys::Win32::{
+    Foundation::{CloseHandle, HANDLE},
+    System::{
+        Diagnostics::Debug::ReadProcessMemory,
+        ProcessStatus::K32EnumProcessModules,
+        Threading::{
+            OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, QueryFullProcessImageNameW,
+        },
+    },
+};
+
+const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/radar.js"));
+struct Process(HANDLE);
+impl Drop for Process {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe {
+                CloseHandle(self.0);
+            }
+        }
+    }
+}
+impl Process {
+    fn bytes<'js>(
+        &self,
+        ctx: Ctx<'js>,
+        address: f64,
+        size: usize,
+    ) -> rquickjs::Result<Option<ArrayBuffer<'js>>> {
+        if !(65536.0..140737488355328.0).contains(&address)
+            || address.fract() != 0.0
+            || !(1..=20_000_000).contains(&size)
+        {
+            return Ok(None);
+        }
+        let mut data = vec![0u8; size];
+        let mut read = 0;
+        if unsafe {
+            ReadProcessMemory(
+                self.0,
+                address as usize as _,
+                data.as_mut_ptr().cast(),
+                size,
+                &mut read,
+            )
+        } == 0
+            || read != size
+        {
+            return Ok(None);
+        }
+        ArrayBuffer::new(ctx, data).map(Some)
+    }
+}
+
+pub struct Reader {
+    pub pid: u32,
+    context: Context,
+    runtime: Runtime,
+}
+impl Reader {
+    pub fn open(game: &GameWindow, root: &Path) -> Result<Self, &'static str> {
+        let process = Process(unsafe {
+            OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, 0, game.pid)
+        });
+        if process.0.is_null() {
+            return Err("process-access");
+        }
+        let mut name = vec![0; 32768];
+        let mut len = name.len() as u32;
+        let mut module = ptr::null_mut();
+        let mut needed = 0;
+        let size = size_of_val(&module) as u32;
+        if unsafe { QueryFullProcessImageNameW(process.0, 0, name.as_mut_ptr(), &mut len) } == 0
+            || unsafe { K32EnumProcessModules(process.0, &mut module, size, &mut needed) } == 0
+            || needed < size
+            || module.is_null()
+        {
+            return Err("process-access");
+        }
+        let exe = String::from_utf16(&name[..len as usize]).map_err(|_| "game-version")?;
+        if !is_poe2_path(Path::new(&exe)) {
+            return Err("game-version");
+        }
+        let mut image = Vec::new();
+        fs::File::open(exe)
+            .and_then(|file| file.take(256 * 1024 * 1024).read_to_end(&mut image))
+            .map_err(|_| "process-access")?;
+        let rules = crate::library::read_text(
+            &root.join("game-overlays/important_tgt_files.txt"),
+            4_000_000,
+        )
+        .unwrap_or_else(|_| "{}".to_owned());
+        Self::init(game.pid, process, module as usize, image, rules)
+    }
+    fn init(
+        pid: u32,
+        process: Process,
+        base: usize,
+        image: Vec<u8>,
+        rules: String,
+    ) -> Result<Self, &'static str> {
+        let runtime = Runtime::new().map_err(|_| "game-read")?;
+        runtime.set_memory_limit(512 * 1024 * 1024);
+        let context = Context::full(&runtime).map_err(|_| "game-read")?;
+        let offset = context
+            .with(|ctx| -> rquickjs::Result<u32> {
+                let globals = ctx.globals();
+                globals.set(
+                    "logWarning",
+                    Function::new(ctx.clone(), |msg: String| log::warn!("{msg}"))?,
+                )?;
+                globals.set("additionalRules", rules)?;
+                globals.set(
+                    "readGameBytes",
+                    Function::new(ctx.clone(), move |ctx, address, size| {
+                        process.bytes(ctx, address, size)
+                    })?,
+                )?;
+                ctx.eval::<(), _>(SCRIPT)?;
+                let radar: Object = globals.get("radar")?;
+                let locate: Function = radar.get("locate")?;
+                let offset: u32 = locate.call((ArrayBuffer::new(ctx.clone(), image)?,))?;
+                globals.set("gameSlot", (base + offset as usize) as f64)?;
+                Ok(offset)
+            })
+            .map_err(|_| "game-read")?;
+        if offset == 0 {
+            return Err("game-version");
+        }
+        runtime.run_gc();
+        Ok(Self {
+            pid,
+            context,
+            runtime,
+        })
+    }
+    pub fn frame(&self, width: i32, height: i32, settings: &str) -> Result<Value, &'static str> {
+        let data: String = self
+            .context
+            .with(|ctx| -> rquickjs::Result<String> {
+                let radar: Object = ctx.globals().get("radar")?;
+                let sample: Function = radar.get("sample")?;
+                sample.call((width, height, settings))
+            })
+            .map_err(|_| "game-read")?;
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(7)
+            && self
+                .runtime
+                .execute_pending_job()
+                .map_err(|_| "game-read")?
+        {}
+        serde_json::from_str(&data).map_err(|_| "game-read")
+    }
+}
+
+#[test]
+fn isolated_reader_rejects_incompatible_client_and_handles_missing_frames() {
+    let mut image = vec![0u8; 256];
+    image[..2].copy_from_slice(b"MZ");
+    image[60] = 64;
+    image[64..66].copy_from_slice(b"PE");
+    image[70] = 1;
+    image[88..93].copy_from_slice(b".text");
+    image[100] = 32;
+    image[104] = 128;
+    image[108] = 128;
+    let init = |data| Reader::init(1, Process(ptr::null_mut()), 0, data, "{}".into());
+    assert_eq!(init(image.clone()).err(), Some("game-version"));
+    let mut signature = [0u8; 31];
+    signature[..3].copy_from_slice(&[0x48, 0x39, 0x2d]);
+    signature[7..9].copy_from_slice(&[0x0f, 0x85]);
+    signature[13] = 0xb9;
+    signature[18] = 0xe8;
+    signature[23..].copy_from_slice(&[0x48, 0x8b, 0xf8, 0x48, 0x89, 0x44, 0x24, 0x50]);
+    image[128..159].copy_from_slice(&signature);
+    let reader = init(image.clone()).unwrap();
+    let frame = reader.frame(800, 600, "{}").unwrap();
+    assert_eq!(frame["status"], "game-read");
+    assert_eq!(frame["mapVisible"], false);
+    image[160..191].copy_from_slice(&signature);
+    assert_eq!(init(image).err(), Some("game-version"));
+}

@@ -267,6 +267,58 @@ fn item_text_lines(raw: &str) -> Vec<&str> {
     lines
 }
 
+// Lua may add base stats/requirements and reorder modifier tags. Never accept a
+// dropped line (including duplicate socket effects) or a new modifier.
+fn clipboard_round_trips(raw: &str, canonical: &str) -> bool {
+    fn lines(raw: &str) -> Vec<String> {
+        let mut rows: Vec<_> = item_text_lines(raw)
+            .into_iter()
+            .map(|mut line| {
+                let mut tags = Vec::new();
+                while line.starts_with('{')
+                    && let Some((tag, rest)) = line.split_once('}')
+                {
+                    tags.push(tag);
+                    line = rest;
+                }
+                tags.sort_unstable();
+                let mut row = String::new();
+                for tag in tags {
+                    row.push_str(tag);
+                    row.push('}');
+                }
+                row.push_str(line);
+                row
+            })
+            .collect();
+        rows.sort_unstable();
+        rows
+    }
+    let input = lines(raw);
+    let mut expected = input.iter().peekable();
+    for row in lines(canonical) {
+        if expected.peek() == Some(&&row) {
+            expected.next();
+        } else if !matches!(
+            row.split_once(": "),
+            Some((
+                "Armour"
+                    | "Evasion"
+                    | "Energy Shield"
+                    | "Ward"
+                    | "LevelReq"
+                    | "Quality"
+                    | "Sockets"
+                    | "Spirit",
+                _
+            ))
+        ) {
+            return false;
+        }
+    }
+    expected.next().is_none()
+}
+
 fn preview_custom_equipment(
     repo: &Path,
     runtime: &LuaRuntime,
@@ -278,7 +330,12 @@ fn preview_custom_equipment(
     let canonical = normalized["item"]["raw"]
         .as_str()
         .ok_or("PoB could not read the equipment text")?;
-    if item_text_lines(raw) != item_text_lines(canonical) {
+    let valid = if args["clipboard"] == true {
+        clipboard_round_trips(raw, canonical)
+    } else {
+        item_text_lines(raw) == item_text_lines(canonical)
+    };
+    if !valid {
         return Err("The equipment text did not survive PoB normalization. Check the PoB item headers and modifiers.".into());
     }
     let item = LocalEquipment::replay(id, canonical, None, vec![], repo, runtime)?
@@ -1102,7 +1159,8 @@ pub(crate) fn search_fields(
             &state.custom_equipment_notes,
         )
     };
-    items.iter()
+    items
+        .iter()
         .filter(|item| ids.contains(item.id()))
         .map(|item| {
             json!({
@@ -1588,6 +1646,22 @@ pub fn register(host: &HostChannel, profile: Arc<Profile>, repo: PathBuf, runtim
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn clipboard_preview_keeps_runes_through_lua_and_rejects_changed_modifiers() {
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let raw = "Rarity: RARE\nOnslaught Relic\nWarmonger Bow\nItem Level: 81\nSockets: S S S\nRune: Unknown\nRune: Unknown\nRune: Unknown\nImplicits: 2\n{tags:clipboard_rune}{enchant}{unscalable}Adds 9 to 15 Cold Damage\n{tags:clipboard_rune}{enchant}{unscalable}Bonded: 30% increased Freeze Buildup";
+        let args = json!({"id":"clipboard", "raw":raw, "clipboard":true});
+        let preview = preview_custom_equipment(&repo, &Default::default(), &args).unwrap();
+        let text = preview["raw"].as_str().unwrap();
+        assert_eq!(text.matches("Rune: Unknown").count(), 3);
+        assert!(text.contains("Bonded: 30% increased Freeze Buildup"));
+        assert!(!clipboard_round_trips(
+            raw,
+            &text.replacen("Rune: Unknown", "", 1)
+        ));
+        assert!(!clipboard_round_trips(raw, &text.replace("30%", "20%")));
+    }
 
     fn equipment_fixture(id: &str, raw: &str, folder_id: Option<&str>) -> LocalEquipment {
         serde_json::from_value(json!({

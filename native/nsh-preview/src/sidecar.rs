@@ -204,6 +204,17 @@ impl Sidecar {
     }
 
     #[cfg(feature = "market")]
+    pub fn market_rune_lines(&mut self, raw: &str) -> Result<Option<Value>, String> {
+        let reply = self.exchange(
+            "getMarketPobData",
+            json!({
+                "statHashes": [], "optionIds": [], "socketedItemRaw": raw
+            }),
+        )?;
+        Ok((reply["success"] == true).then(|| reply["data"]["runeLines"].clone()))
+    }
+
+    #[cfg(feature = "market")]
     pub fn normalize_item_for_review(
         &mut self,
         raw: &str,

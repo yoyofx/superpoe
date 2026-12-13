@@ -62,6 +62,7 @@ fn main() {
             "market-filter-page.ts",
             "src/market_cards.js",
             "../../electron/marketFilterAdapter.ts",
+            "../../electron/marketFavoriteAffixTiers.ts",
             "../../electron/marketStatPickerCatalog.ts",
             "../../electron/marketStatScopeCatalog.ts",
             "../../public/pob-lua/Data",
@@ -71,6 +72,7 @@ fn main() {
             "../../public/data/Translate/zh-rTW",
             "../../public/data/xiletrade",
             "../../electron/xiletradeDataCatalog.ts",
+            "../../electron/xiletradeItemParser.ts",
         ] {
             println!("cargo:rerun-if-changed={input}");
         }
@@ -122,8 +124,35 @@ fn main() {
         fs::write(&affix_catalog, "{}").unwrap();
         fs::write(&scopes, "{}").unwrap();
     }
+    if windows && market_enabled {
+        for input in [
+            "radar",
+            "../../src/types/gameRadar.ts",
+            "../../src/types/gameOverlays.ts",
+            "../../src/data/storyGuide/map-radar",
+            "../../electron/gameRadarImage.ts",
+            "../../electron/gameRadarMemory.ts",
+            "../../electron/gameRadarLandmarks.ts",
+            "../../electron/gameRadarOutline.ts",
+            "../../electron/gameRadarPath.ts",
+        ] {
+            println!("cargo:rerun-if-changed={input}");
+        }
+        let status = Command::new("node")
+            .current_dir(&app)
+            .arg("radar/build.mjs")
+            .arg(output.join("radar.js"))
+            .status()
+            .expect("start radar build");
+        assert!(status.success(), "could not build the native radar engine");
+    }
     if tree_enabled {
-        for input in ["tree", "../../public/data", "../../public/assets"] {
+        for input in [
+            "tree",
+            "../../src/components/TreePixiCanvas.tsx",
+            "../../public/data",
+            "../../public/assets",
+        ] {
             println!("cargo:rerun-if-changed={input}");
         }
         let status = Command::new("node")

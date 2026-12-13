@@ -2,6 +2,7 @@ import { cleanup, computed, host, List, signal, View } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
+import { favoriteTiers } from './marketFilterScope'
 import { FolderOrder } from './FolderOrder'
 import { EquipmentGrid } from './EquipmentGrid'
 import { EquipmentTagActions, EquipmentTagEditor } from './EquipmentTags'
@@ -20,6 +21,7 @@ interface Favorite { listingId: string; name: string; baseType: string; normaliz
 export interface FavoriteDetail {
   realm: MarketRealm; listingId: string; league: string; rarity: string; itemLevel: number | null; quality: number | null
   raw: string | null; implicitMods: string[]; explicitMods: string[]; tags: string[]; note: string; price: Favorite['price']
+  baseType: string; explicitTiers?: { index: number; rank?: number; statId?: string; kind?: 'prefix' | 'suffix' }[]
   folderId: string | null; archived: boolean
 }
 type MoveDraft = ({ kind: 'favorite'; item: Favorite } | { kind: 'folder'; folder: Folder }) & { destination: Folder[] }
@@ -53,13 +55,20 @@ export async function readMarketFavoriteHint(t: Translate, realm: MarketRealm, l
   ]
   const price = favoritePrice(item)
   if (price) sources.push(t('Saved price: ', '已保存价格：', '已儲存價格：', '저장된 가격: ') + price)
+  const affixTiers = favoriteTiers(item).flatMap(({ text, tier, affixKind: kind }) => {
+    const rank = tier?.rank
+    if (!text || rank == null || !Number.isInteger(rank) || rank < 1 || rank > 99) return []
+    const affix = kind === 'prefix' ? t('Prefix', '前缀', '前綴', '접두')
+      : kind === 'suffix' ? t('Suffix', '后缀', '後綴', '접미') : ''
+    return [text + ' · ' + (affix ? affix + ' ' : '') + 'T' + rank]
+  })
   const snapshot = [
     ...(item.itemLevel !== null ? [t('Item level: ', '物品等级：', '物品等級：', '아이템 레벨: ') + item.itemLevel] : []),
     ...(item.quality !== null ? [t('Quality: ', '品质：', '品質：', '퀄리티: ') + item.quality + '%'] : []),
     ...(item.implicitMods.length ? [t('Implicit modifiers', '固定词缀', '固定詞綴', '고정 속성'), ...item.implicitMods] : []),
     ...(item.explicitMods.length ? [t('Explicit modifiers', '显性词缀', '顯性詞綴', '명시 속성'), ...item.explicitMods] : []),
   ].join('\n')
-  return { rarity: item.rarity, text: item.raw ?? snapshot, sources, tags: item.tags, note: item.note,
+  return { rarity: item.rarity, text: item.raw ?? snapshot, sources, tags: item.tags, note: item.note, affixTiers,
     ...(item.raw === null ? { snapshot: {
       itemLevel: item.itemLevel?.toString(), quality: item.quality === null ? undefined : item.quality + '%',
       modifiers: [
