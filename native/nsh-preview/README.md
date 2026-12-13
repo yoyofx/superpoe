@@ -2,7 +2,7 @@
 
 对应[迁移方案](../../docs/design/nsh-migration-plan.md#4-实施顺序与验收)的 Windows 构筑、天赋和集市预览。窗口使用 NSH 0.7.2 原生 TSX。构筑由共享的 `ActiveBuildSession` 管理，Rust 通过 JSON Lines 使用锁定版 LuaJIT。可从工作区调试，也可用独立 ZIP 预览包运行。
 
-本轮对齐 `refs/heads/dev` 的 `64033b42..1995e90`（17 个提交）。天赋画布直接使用共享的 `TreePixiCanvas` 渲染和缩放逻辑；集市筛选直接打包 `marketFilterAdapter`（包括新版 Vue 挂载点、选择状态及清空回退）。PoB 装备差异和词缀兼容性使用共享 Lua 包。官网页面与 Electron 发布版本号不写入 NSH 预览包。
+已对齐 `refs/heads/dev` 的 `64033b42..4172700`（18 个提交）。天赋画布直接使用共享的 `TreePixiCanvas` 渲染和缩放逻辑；集市筛选直接打包 `marketFilterAdapter`（包括新版 Vue 挂载点、选择状态及清空回退）。PoB 装备差异和词缀兼容性使用共享 Lua 包。官网页面与 Electron 发布版本号不写入 NSH 预览包。
 
 ## 启动和验收
 
@@ -42,9 +42,11 @@ npx.cmd vitest run --config vitest.client.config.ts src/engine/superPoeBuildFile
 
 从主工具栏「游戏悬浮层」或「剧情指引 → 地图雷达」打开设置。「预览」只显示示意图，不连接游戏。开启总开关后可用 `Ctrl+Shift+F9` 显示或收起设置窗。游戏位于前台时显示工具栏，右键打开设置；可分别设置左键打开设置或切换雷达、计时窗。总开关关闭时停止读取和绘制、收起计时窗；同一会话重新打开时恢复此前启用的雷达和计时窗。计时状态仍由原计时器管理。
 
-总开关和雷达每次启动均默认关闭。两者都打开且游戏在前台时，独立的 Windows 工作线程只读识别到的 PoE2 客户端，复用共享的 1.0 版布局校验、地标、轮廓和寻路逻辑；不向 UI 或 WebView 暴露进程句柄。大地图打开时用鼠标穿透的原生覆盖层绘制，可切换轮廓、步行路线、多路线，选择目标并调整标记大小（75%–150%）。不支持的客户端版本不会尝试用旧布局读取。
+总开关和雷达每次启动均默认关闭。两者都打开且游戏在前台时，独立的 Windows 工作线程只读识别到的 PoE2 客户端，复用共享的 1.0 版布局校验、地标、轮廓和寻路逻辑；不向 UI 或 WebView 暴露进程句柄。大地图打开时用鼠标穿透的原生覆盖层绘制，可切换轮廓、步行路线、多路线，选择目标并调整标记大小（75%–150%）。客户端特征码未匹配或不唯一时停止读取。
 
-偏好存于预览数据目录的 `game-overlays.v1.json`，不保存启用状态或副本目标。地标数据随程序打包，可选附加规则为 `game-overlays/important_tgt_files.txt`。离线测试使用合成 PE、空帧和模拟宿主，不代表已做游戏内验收。
+偏好存于预览数据目录的 `game-overlays.v1.json`，不保存启用状态或副本目标。地标数据随程序打包，可选附加规则为 `game-overlays/important_tgt_files.txt`。
+
+NSH 构建时直接打包[共享雷达读取器](../../electron/gameRadarMemory.ts)。自 `4172700` 起，优先识别新版大地图和世界地图面板，兼容台服布局，校验失败时回退到旧版路径。`overlays::reader` 测试用合成 PE 和[模拟地图数据](tests/radar-map.js)验证打包后的 QuickJS 引擎，不代表已做游戏内验收。
 
 ## 剧情指引
 

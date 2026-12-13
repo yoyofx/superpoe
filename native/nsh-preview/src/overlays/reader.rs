@@ -165,8 +165,8 @@ impl Reader {
     }
 }
 
-#[test]
-fn isolated_reader_rejects_incompatible_client_and_handles_missing_frames() {
+#[cfg(test)]
+fn client_image() -> Vec<u8> {
     let mut image = vec![0u8; 256];
     image[..2].copy_from_slice(b"MZ");
     image[60] = 64;
@@ -176,19 +176,52 @@ fn isolated_reader_rejects_incompatible_client_and_handles_missing_frames() {
     image[100] = 32;
     image[104] = 128;
     image[108] = 128;
-    let init = |data| Reader::init(1, Process(ptr::null_mut()), 0, data, "{}".into());
-    assert_eq!(init(image.clone()).err(), Some("game-version"));
-    let mut signature = [0u8; 31];
+    let signature = &mut image[128..159];
     signature[..3].copy_from_slice(&[0x48, 0x39, 0x2d]);
     signature[7..9].copy_from_slice(&[0x0f, 0x85]);
     signature[13] = 0xb9;
     signature[18] = 0xe8;
     signature[23..].copy_from_slice(&[0x48, 0x8b, 0xf8, 0x48, 0x89, 0x44, 0x24, 0x50]);
-    image[128..159].copy_from_slice(&signature);
+    image
+}
+
+#[test]
+fn isolated_reader_rejects_incompatible_client_and_handles_missing_frames() {
+    let init = |data| Reader::init(1, Process(ptr::null_mut()), 0, data, "{}".into());
+    let mut image = client_image();
     let reader = init(image.clone()).unwrap();
     let frame = reader.frame(800, 600, "{}").unwrap();
     assert_eq!(frame["status"], "game-read");
     assert_eq!(frame["mapVisible"], false);
-    image[160..191].copy_from_slice(&signature);
+    image.copy_within(128..159, 160);
     assert_eq!(init(image).err(), Some("game-version"));
+    let mut missing = client_image();
+    missing[128..159].fill(0);
+    assert_eq!(init(missing).err(), Some("game-version"));
+}
+
+#[test]
+fn isolated_reader_detects_tab_map_across_client_layouts() {
+    let reader = Reader::init(1, Process(ptr::null_mut()), 0, client_image(), "{}".into()).unwrap();
+    reader.context.with(|ctx| {
+        ctx.eval::<(), _>(include_str!("../../tests/radar-map.js"))
+            .unwrap();
+    });
+    for (setup, visible) in [
+        ("mockMap('current')", true),
+        ("mockMap('taiwan')", true),
+        ("mockMap('legacy')", true),
+        ("mockMap('current', { worldOpen: true })", false),
+        ("mockMap('current', { parentHidden: true })", false),
+        ("mockMap('current', { canvasHidden: true })", false),
+        ("mockMap('current', { brokenWorld: true })", false),
+        ("mockMap('current', { zoom: NaN })", false),
+        ("mockMap('current', { zoom: 4.1 })", false),
+        ("mockMap('current', { zoom: 0 })", false),
+    ] {
+        reader.context.with(|ctx| ctx.eval::<(), _>(setup).unwrap());
+        let frame = reader.frame(800, 600, "{}").unwrap();
+        assert_eq!(frame["status"], "connected", "{setup}");
+        assert_eq!(frame["mapVisible"], visible, "{setup}");
+    }
 }
