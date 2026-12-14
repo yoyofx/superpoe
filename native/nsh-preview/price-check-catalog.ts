@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { parseCsvRows } from '../../src/engine/itemTranslationCsv.js'
 import { XiletradeDataCatalog } from '../../electron/xiletradeDataCatalog.js'
 import { MarketStatPickerCatalog } from '../../electron/marketStatPickerCatalog.js'
-import { buildOfficialItemCategoryPairs } from '../../src/engine/marketOfficialSuggestions.js'
+import { buildMarketItemCatalog } from './market-item-catalog.js'
 import { fileURLToPath } from 'node:url'
 import { templateKind, type XiletradeFilterEntry } from '../../src/engine/xiletradeModifierMatcher.js'
 
@@ -455,12 +455,7 @@ if (process.argv[4]) {
     else aliases.set(alias, name)
   }
   ambiguous.forEach(alias => aliases.delete(alias))
-  const bases = JSON.parse(readFileSync(new URL('../../public/data/item-bases.json', import.meta.url), 'utf8')).bases
-  const categories = new Map(buildOfficialItemCategoryPairs(bases))
-  for (const [alias, name] of Object.entries(canonical)) {
-    const category = categories.get(name)
-    if (category) categories.set(alias, category)
-  }
+  const itemCatalog = buildMarketItemCatalog(catalog, canonical)
   // Thousands of bases share the same tier records. Intern the rows once so
   // packaging does not repeat the entire PoB modifier table for every pool.
   const tiers = new Map<string, number>()
@@ -472,6 +467,6 @@ if (process.argv[4]) {
   writeFileSync(process.argv[4], JSON.stringify({ bases: scopes.bases, uniques: scopes.uniques, aliases: [...aliases],
     descriptors: entries.filter(([id]) => id.startsWith('explicit.')),
     pools, tiers: [...tiers.keys()].map(key => JSON.parse(key)) }))
-  writeFileSync(process.argv[5], JSON.stringify([...categories]))
+  writeFileSync(process.argv[5], JSON.stringify(itemCatalog))
   writeFileSync(process.argv[6], JSON.stringify({ entries, affixes }))
 }

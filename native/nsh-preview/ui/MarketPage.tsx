@@ -693,7 +693,7 @@ export function MarketPage(props: {
           </If>
         </View>
         <If when={panel() === 'filters'}>
-          <MarketFilterPanel t={props.t} chinese={props.language === 'zh-rCN'} locked={unavailable()} reply={filterReply()} send={sendFilter}
+          <MarketFilterPanel t={props.t} language={props.language} locked={unavailable()} reply={filterReply()} send={sendFilter}
             close={() => panel.set(null)} />
         </If>
         <If when={panel() === 'live'}><MarketLivePanel t={props.t} alerts={props.alerts} state={live()} unavailable={unavailable()} command={liveCommand} chooseSearch={chooseLiveSearch} /></If>

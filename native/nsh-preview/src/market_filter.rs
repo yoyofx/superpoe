@@ -119,7 +119,10 @@ fn valid_command(command: &Value) -> bool {
                     command["section"].as_str(),
                     Some("all" | "prefix" | "suffix" | "other" | "unique" | "implicit")
                 )
-                && command["chinese"].is_boolean()
+                && matches!(
+                    command["language"].as_str(),
+                    Some("en" | "zh-rCN" | "zh-rTW" | "ko-KR")
+                )
                 && fields.get("ids").is_some_and(|ids| {
                     ids.is_null() || (command["picker"] == "stats" && valid_stats(ids))
                 })
@@ -262,6 +265,13 @@ mod tests {
                 "https://www.pathofexile.com/trade2",
             )
         };
+        let mut options = json!({"action":"options", "token":"sp-items", "picker":"items",
+            "section":"all", "language":"zh-rTW", "ids":null, "term":"實用腰帶", "offset":0});
+        let items = request(options.clone(), "global").unwrap();
+        assert!(items.script.contains(r#"["Utility Belt","万用腰带","實用腰帶""#));
+        assert!(items.script.contains(r#"["深渊石板","map.tablet"]"#));
+        options["language"] = json!("unknown");
+        assert!(request(options, "global").is_none());
         let range =
             json!({"action":"set-range","token":"sp-range-a","textRange":{"min":"0","max":"2.5"}});
         assert!(request(range.clone(), "cn").is_none());

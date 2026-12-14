@@ -2,7 +2,9 @@
 
 对应[迁移方案](../../docs/design/nsh-migration-plan.md#4-实施顺序与验收)的 Windows 构筑、天赋和集市预览。窗口使用 NSH 0.7.2 原生 TSX。构筑由共享的 `ActiveBuildSession` 管理，Rust 通过 JSON Lines 使用锁定版 LuaJIT。可从工作区调试，也可用独立 ZIP 预览包运行。
 
-已对齐 `refs/heads/dev` 的 `64033b42..4172700`（18 个提交）。天赋画布直接使用共享的 `TreePixiCanvas` 渲染和缩放逻辑；集市筛选直接打包 `marketFilterAdapter`（包括新版 Vue 挂载点、选择状态及清空回退）。PoB 装备差异和词缀兼容性使用共享 Lua 包。官网页面与 Electron 发布版本号不写入 NSH 预览包。
+已对齐 `refs/heads/dev` 的 `64033b42..2a8ad65`（19 个提交）。天赋画布直接使用共享的 `TreePixiCanvas` 渲染和缩放逻辑；集市筛选直接打包 `marketFilterAdapter`（包括新版 Vue 挂载点、选择状态及清空回退）。PoB 装备差异和词缀兼容性使用共享 Lua 包。官网页面与 Electron 发布版本号不写入 NSH 预览包。
+
+集市的物品选择器可用英文、简繁中文和地区译名查找底材或传奇物品。构建时从 `market-item-localizations.json`、PoeCharm2 和 Xiletrade 生成内嵌索引，运行时只筛选当前区服官网实际提供的选项。验收时可在「腰带」分类下搜索 `Utility Belt`、`万用腰带`、`實用腰帶`，确认选中同一个官网选项，切换到其他分类后该选项不再出现。
 
 ## 启动和验收
 

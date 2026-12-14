@@ -1,6 +1,9 @@
 // Bundled as a local function in the official document. Keep the query in the site's own form.
 import { runOfficialFilterCommand, type OfficialFilterCommand } from '../../electron/marketFilterAdapter'
-import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, type OfficialMarketCandidate } from '../../src/engine/marketOfficialSuggestions'
+import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, type OfficialMarketCandidate } from '../../src/engine/marketOfficialSuggestions'
+import { MarketItemAliases, normalizeMarketText, type MarketTranslationLanguage } from '../../src/engine/marketPageTranslation'
+import { localizeMarketCategory } from '../../src/engine/marketCategoryTranslation'
+import type { MarketItemCatalog } from './market-item-catalog'
 import { enrichMarketStatCandidates, type MarketStatPickerData } from '../../src/engine/marketStatPicker'
 import type { MarketStatContext } from '../../src/engine/marketStatScope'
 import type { MarketFilterTab, MarketFilterView } from '../../src/types/marketFilter'
@@ -19,8 +22,8 @@ export interface FilterSnapshot {
 }
 
 type Options = { action: 'options'; token: string; term: string; offset: number; picker: 'stats' | 'items' | 'other'
-  section: 'all' | StatSection; ids: string[] | null; chinese: boolean }
-type Catalog = MarketStatPickerData | Array<[string, string]>
+  section: 'all' | StatSection; ids: string[] | null; language: MarketTranslationLanguage }
+type Catalog = MarketStatPickerData | MarketItemCatalog
 type Request = OfficialFilterCommand | Options
   | { action: 'search' | 'clear' | 'open' | 'poll' }
 
@@ -82,6 +85,23 @@ function inSection(candidate: OfficialMarketCandidate, section: StatSection): bo
   return !!candidate.affixes?.includes(section)
 }
 
+function localizeItems(candidates: OfficialMarketCandidate[], catalog: MarketItemCatalog, language: MarketTranslationLanguage) {
+  const names = new Map<string, string>()
+  const aliases = new MarketItemAliases()
+  const key = (value: string) => normalizeMarketText(value).toLocaleLowerCase()
+  for (const [source, cn, tw, ...extra] of catalog.names) {
+    const label = language === 'zh-rCN' ? cn : language === 'zh-rTW' ? tw : ''
+    if (label) names.set(key(source), label)
+    if (cn) aliases.add(source, cn)
+    if (tw && tw !== cn) aliases.add(source, tw)
+    for (const alias of extra) aliases.add(source, alias)
+  }
+  const localize = (value: string) => names.get(key(value)) || value
+  return enrichOfficialItemCandidates(candidates, null, catalog.categories).map(candidate => ({
+    ...candidate, ...localizeOfficialItemCandidate(candidate, localize, value => aliases.get(value)),
+  }))
+}
+
 async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapshot | null> {
   const { token, term, offset, section } = request
   const picker = await runOfficialFilterCommand({ action: 'read', token })
@@ -89,13 +109,13 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
   if (picker && typeof picker === 'object' && 'candidates' in picker) {
     let candidates = picker.candidates
     let counts: FilterSnapshot['counts']
-    if (picker.field === 'stats' && catalog && !Array.isArray(catalog)) {
+    if (picker.field === 'stats' && catalog && 'entries' in catalog) {
       const allowed = request.ids && new Set(request.ids)
       if (allowed) candidates = candidates.filter(c => allowed.has(String(c.value)))
       const enriched = enrichMarketStatCandidates(candidates, catalog, source => source)
       // Keep the official key and exact site wording searchable in either realm.
       const han = /[\u3400-\u9fff]/
-      const chinese = request.chinese || han.test(term)
+      const chinese = request.language === 'zh-rCN' || han.test(term)
       candidates = filterOfficialMarketCandidates(enriched.map(c => ({ ...c,
         text: chinese && han.test(c.text) ? c.text : c.source,
       })), term)
@@ -104,12 +124,19 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
         counts[part] = candidates.reduce((n, c) => n + Number(inSection(c, part)), 0)
       }
       if (section !== 'all') candidates = candidates.filter(c => inSection(c, section))
-    } else if (picker.field === 'items' && Array.isArray(catalog)) {
+    } else if (picker.field === 'items') {
       const scope = picker.itemScope
-      candidates = filterOfficialMarketCandidates(enrichOfficialItemCandidates(candidates, null, catalog), term, '', scope && {
+      if (catalog && 'names' in catalog) candidates = localizeItems(candidates, catalog, request.language)
+      candidates = filterOfficialMarketCandidates(candidates, term, '', scope && {
         category: scope.category === 'any' ? '' : scope.category, rarity: scope.rarity,
       })
-    } else candidates = filterOfficialMarketCandidates(candidates, term)
+    } else {
+      if (picker.field === 'category') {
+        candidates = candidates.map(c => ({ ...c, text: localizeMarketCategory(c.value, c.source,
+          (en, cn, tw) => request.language === 'zh-rCN' ? cn : request.language === 'zh-rTW' ? tw : en) }))
+      }
+      candidates = filterOfficialMarketCandidates(candidates, term)
+    }
     options = candidates.slice(offset, offset + 30).map(c => ({ key: c.key, label: c.group && c.group !== c.text ? `${c.group} · ${c.text}` : c.text,
       selected: picker.selected.includes(c.key), disabled: c.disabled }))
     return { rows: [], options, total: candidates.length, counts }

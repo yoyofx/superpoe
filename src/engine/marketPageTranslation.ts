@@ -323,6 +323,34 @@ function findLocalizedMatches(
   return result
 }
 
+export class MarketItemAliases {
+  private readonly itemAliases = new Map<string, string[]>()
+  private readonly itemAliasReverse = new Map<string, MarketTranslationPair[]>()
+
+  add(source: string, alias: string): void {
+    const key = normalizeMarketText(source).toLocaleLowerCase()
+    const aliases = this.itemAliases.get(key) || []
+    aliases.push(alias)
+    this.itemAliases.set(key, aliases)
+    addReversePair(this.itemAliasReverse, source, alias)
+  }
+
+  findSource(value: string): string | undefined {
+    const matches = this.itemAliasReverse.get(normalizeMarketText(value).toLocaleLowerCase())
+    if (matches?.length === 1) return matches[0][0]
+    return undefined
+  }
+
+  get(value: string): readonly string[] {
+    const key = normalizeMarketText(value).toLocaleLowerCase()
+    const aliases = this.itemAliases.get(key)
+    if (aliases) return aliases
+    const canonical = this.findSource(value)
+    if (!canonical) return []
+    return [canonical, ...(this.itemAliases.get(normalizeMarketText(canonical).toLocaleLowerCase()) || [])]
+  }
+}
+
 /**
  * Display-only translator used by the official trade page preload. It never
  * knows about query IDs or form values; callers decide whether game-content
@@ -341,8 +369,7 @@ export class MarketPageTranslator {
   private readonly allGamePairs: MarketTranslationPair[]
   private readonly allItemPairs: MarketTranslationPair[]
   private readonly allFilterPairs: MarketTranslationPair[]
-  private readonly itemAliases = new Map<string, string[]>()
-  private readonly itemAliasReverse = new Map<string, MarketTranslationPair[]>()
+  private readonly aliases = new MarketItemAliases()
   private readonly translationCache = new Map<string, string>()
 
   constructor(payload: MarketPageTranslationPayload) {
@@ -361,13 +388,7 @@ export class MarketPageTranslator {
     addPairs(this.gameExact, this.gameTemplates, payload.gamePairs)
     addReversePairs(this.uiReverse, this.allUiPairs)
     addReversePairs(this.gameReverse, this.allGamePairs)
-    for (const [source, alias] of payload.itemAliasPairs || []) {
-      const key = normalizeMarketText(source).toLocaleLowerCase()
-      const aliases = this.itemAliases.get(key) || []
-      aliases.push(alias)
-      this.itemAliases.set(key, aliases)
-      addReversePair(this.itemAliasReverse, source, alias)
-    }
+    for (const [source, alias] of payload.itemAliasPairs || []) this.aliases.add(source, alias)
     this.uiReverseTemplates = buildReverseTemplates(this.allUiPairs)
     this.gameReverseTemplates = buildReverseTemplates(this.allGamePairs)
   }
@@ -422,19 +443,11 @@ export class MarketPageTranslator {
   }
 
   findItemSource(value: string): string | undefined {
-    const matches = this.itemAliasReverse.get(normalizeMarketText(value).toLocaleLowerCase())
-    if (matches?.length === 1) return matches[0][0]
-    return this.findSource(value, true)
+    return this.aliases.findSource(value) ?? this.findSource(value, true)
   }
 
   getItemSearchAliases(value: string): readonly string[] {
-    const key = normalizeMarketText(value).toLocaleLowerCase()
-    const aliases = this.itemAliases.get(key)
-    if (aliases) return aliases
-    const matches = this.itemAliasReverse.get(key)
-    if (matches?.length !== 1) return []
-    const canonical = matches[0][0]
-    return [canonical, ...(this.itemAliases.get(normalizeMarketText(canonical).toLocaleLowerCase()) || [])]
+    return this.aliases.get(value)
   }
 
   /**

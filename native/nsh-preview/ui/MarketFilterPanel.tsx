@@ -1,5 +1,6 @@
 import { cleanup, computed, effect, keymap, List, signal, View, type ListRef } from 'nsh'
 import { currentWindow } from 'nsh/desktop'
+import type { Language } from '@/i18n/translationLoader'
 import type { MarketStatTier } from '@/engine/marketStatTiers'
 import { filterScope } from './marketFilterScope'
 import type { MarketFilterTab } from '@/types/marketFilter'
@@ -12,7 +13,7 @@ type Mode = 'list' | 'edit' | 'options' | 'add' | 'operator' | 'tiers'
 type Section = 'all' | StatSection
 
 export function MarketFilterPanel(props: {
-  t: Translate; chinese: boolean; locked: boolean; reply: FilterReply | null; send: (command: Record<string, unknown>) => void;
+  t: Translate; language: Language; locked: boolean; reply: FilterReply | null; send: (command: Record<string, unknown>) => void;
   close: () => void
 }) {
   const { t } = props
@@ -93,7 +94,7 @@ export function MarketFilterPanel(props: {
     section.set(part)
     mutate('options', { term: term().trim(), offset: start, picker, section: part,
       ids: picker === 'stats' && !allStats() ? scope().ids ?? null : null,
-      chinese: props.chinese })
+      language: props.language })
   }
   function toggleScope() {
     allStats.set(!allStats())

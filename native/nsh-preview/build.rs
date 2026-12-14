@@ -60,6 +60,12 @@ fn main() {
         for input in [
             "price-check-catalog.ts",
             "market-filter-page.ts",
+            "market-item-catalog.ts",
+            "../../electron/itemTranslationIndex.ts",
+            "../../electron/marketPageTranslationCatalog.ts",
+            "../../public/data/market-item-localizations.json",
+            "../../public/data/poe2db-item-localizations.json",
+            "../../public/data/Translate/ko-KR",
             "src/market_cards.js",
             "../../electron/marketFilterAdapter.ts",
             "../../electron/marketFavoriteAffixTiers.ts",
