@@ -70,6 +70,85 @@ impl ListingRef {
     }
 }
 
+// DOM text is display-only. The favorite writer receives only a ListingRef and
+// still fetches and checks the official item independently of this preview.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CardPreview {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    base_type: String,
+    #[serde(default)]
+    price: String,
+    #[serde(default)]
+    mods: Vec<String>,
+}
+
+impl CardPreview {
+    fn valid(&self) -> bool {
+        let bounded =
+            |s: &str, limit| !s.chars().any(char::is_control) && s.chars().count() <= limit;
+        [&self.name, &self.base_type, &self.price]
+            .into_iter()
+            .all(|s| bounded(s, 120))
+            && self.mods.len() <= 6
+            && self.mods.iter().all(|s| bounded(s, 160))
+    }
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct PageListing {
+    #[serde(flatten)]
+    reference: ListingRef,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    preview: Option<CardPreview>,
+}
+
+pub fn page_listings(value: Value, realm: Realm, query: &str) -> Option<Vec<PageListing>> {
+    if value.as_array()?.len() > 100 {
+        return None;
+    }
+    let mut listings: Vec<PageListing> = serde_json::from_value(value).ok()?;
+    let mut ids = HashSet::new();
+    let mut positions = HashSet::new();
+    listings.retain_mut(|item| {
+        if item.preview.as_ref().is_some_and(|preview| !preview.valid()) {
+            item.preview = None;
+        }
+        let r = &item.reference;
+        r.position.is_some()
+            && r.matches(realm, query)
+            && ids.insert(r.listing_id.clone())
+            && positions.insert(r.position)
+    });
+    Some(listings)
+}
+
+pub struct ListingSelection {
+    pub page: String,
+    pub listings: Vec<PageListing>,
+}
+
+impl ListingSelection {
+    pub fn get(&self, page: &str, realm: Realm, query: &str, key: &Value) -> Option<ListingRef> {
+        if self.page != page {
+            return None;
+        }
+        self.listings
+            .iter()
+            .map(|item| &item.reference)
+            .find(|r| {
+                r.matches(realm, query)
+                    && (key.as_str() == Some(&r.listing_id)
+                        || key
+                            .as_u64()
+                            .is_some_and(|position| r.position.map(u64::from) == Some(position)))
+            })
+            .cloned()
+    }
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FavoriteScope {
@@ -1853,6 +1932,35 @@ impl EquipmentRepository {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn shortcut_cards_keep_display_text_separate_from_verified_references() {
+        let ref1 = json!({"position":1,"listingId":"listing1","queryId":"query","realm":"global",
+            "preview":{"name":"Starlight","baseType":"Ruby","mods":["+5 to Strength"],"price":"1 divine"}});
+        let mut ref2 =
+            json!({"position":2,"listingId":"listing2","queryId":"query","realm":"global"});
+        let mut foreign = ref2.clone();
+        foreign["realm"] = json!("cn");
+        ref2["preview"] = json!({"mods":["x".repeat(161)]});
+        let listings =
+            page_listings(json!([ref1, ref1, foreign, ref2]), Realm::Global, "query").unwrap();
+        assert_eq!(listings.len(), 2);
+        assert_eq!(json!(listings)[0]["preview"]["price"], "1 divine");
+        assert!(json!(listings)[1].get("preview").is_none());
+        let selection = ListingSelection {
+            page: "page".into(),
+            listings,
+        };
+        let get = |page, key: Value| selection.get(page, Realm::Global, "query", &key);
+        assert!(get("other", json!(1)).is_none());
+        assert!(get("page", json!("removed")).is_none());
+        assert_eq!(get("page", json!(2)).unwrap().listing_id, "listing2");
+        assert!(
+            json!(get("page", json!("listing1")).unwrap())
+                .get("preview")
+                .is_none()
+        );
+    }
 
     #[test]
     fn explicit_tiers_round_trip_validate_and_electron_import_fails_closed() {

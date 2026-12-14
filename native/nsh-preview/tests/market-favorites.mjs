@@ -11,6 +11,36 @@ const requester = source('market_request.js')
 const itemIdentity = source('market_item_identity.js')
 const card = dataset => ({ dataset, getClientRects: () => [1] })
 
+function textElement(parts, { queries = {}, children = [], pseudo = false, privateNode = false } = {}) {
+  const textNodes = parts.map(part => {
+    const hidden = typeof part === 'object'
+    return {
+      parentElement: { closest: () => hidden ? {} : null },
+      get nodeValue() {
+        assert.equal(hidden, false, 'private text must not be read')
+        return part
+      },
+    }
+  })
+  return { textNodes, children, closest: () => privateNode ? {} : null,
+    querySelector: selector => queries[selector] ?? null,
+    classList: { contains: value => pseudo && value === 'item-mod--pseudo' } }
+}
+
+function displayCard(dataset, { queries = {}, mods = [], visible = true, onScroll = () => {} } = {}) {
+  return { dataset, getClientRects: () => visible ? [1] : [],
+    querySelector: selector => queries[selector] ?? null,
+    querySelectorAll: selector => selector === '.item-mod, [class*="item-mod"]' ? mods : [],
+    scrollIntoView: onScroll }
+}
+
+function treeWalker(element, type) {
+  assert.equal(type, 4)
+  assert.ok(Array.isArray(element.textNodes), 'never inspect whole-card text')
+  let index = 0
+  return { nextNode: () => element.textNodes[index++] ?? null }
+}
+
 const { matches } = runInNewContext(itemIdentity + '()')
 const unique = { name: 'The Everlasting Gaze', base: 'Azure Amulet', rarity: 'unique' }
 const foil = { ...unique, rarity: 'uniquefoil' }
@@ -110,12 +140,73 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
     assert.equal(init.redirect, 'error')
     return new Response(JSON.stringify({ result: entries }), { headers: { 'content-type': 'application/json' } })
   }
-  const document = { querySelectorAll: () => cards }
+  const document = { querySelectorAll: () => cards, createTreeWalker: treeWalker }
   async function evaluate(args) {
     const expression = favorites + '(' + JSON.stringify(args) + ', ' + requester + '(' + JSON.stringify(input.origin) + '), ' + references + '(), ' + snapshot + ', ' + itemIdentity + '())'
     return JSON.parse(JSON.stringify(await runInNewContext(expression, { location, document, fetch, URL, URLSearchParams, AbortSignal, TextDecoder })))
   }
   assert.deepEqual(await evaluate(input), [{ position: 1, realm, queryId: 'query-id', listingId: 'listing-id' }])
+  assert.equal(calls, 0)
+  const name = textElement(['  ' + 'N'.repeat(150) + '  ', { private: 'seller name' }])
+  const base = textElement(['B'.repeat(150)])
+  const amount = textElement(['12'])
+  const currency = textElement(['D'.repeat(140)])
+  const price = textElement([], { children: [amount, currency], queries: { '.currency-image': currency } })
+  const mod = value => textElement([], { queries: {
+    '[data-field^="stat."], .s.lc': textElement([value, { private: 'whisper content' }]),
+  } })
+  const mods = [mod('M'.repeat(200)), mod('M'.repeat(200)), textElement(['not a modifier'], { pseudo: true }),
+    ...Array.from({ length: 7 }, (_, index) => mod('Mod ' + index))]
+  let scrolled = 0
+  const candidate = displayCard({ listingId: 'listing-id', realm, queryId: 'query-id' }, {
+    queries: {
+      '.item-popup__header--item .item-popup__header-line:first-of-type': name,
+      '.item-popup__header--item .item-popup__header-line:nth-of-type(2)': base,
+      '.right .price [data-field="price"], .price [data-field="price"]': price,
+    }, mods, onScroll: options => { assert.equal(options.block, 'center'); scrolled++ },
+  })
+  cards[0] = candidate
+  const listing = (await evaluate(input))[0]
+  assert.deepEqual(listing.preview, { name: 'N'.repeat(120), baseType: 'B'.repeat(120),
+    price: '12 × ' + 'D'.repeat(115), mods: ['M'.repeat(160), 'Mod 0', 'Mod 1', 'Mod 2', 'Mod 3', 'Mod 4'] })
+  assert.equal(calls, 0)
+  assert.equal(await evaluate({ ...input, focusListingId: 'listing-id' }), true)
+  assert.equal(scrolled, 1)
+  assert.equal(calls, 0)
+  cards.push(displayCard({ listingId: 'listing-id', realm }, { visible: false }))
+  cards.push(displayCard({ listingId: 'listing-id', realm: foreign }))
+  cards.push(displayCard({ listingId: 'listing-id', queryId: 'wrong-query' }))
+  assert.equal(await evaluate({ ...input, focusListingId: 'listing-id' }), true)
+  assert.equal(scrolled, 2)
+  cards.push(displayCard({ listingId: 'listing-id', realm }))
+  assert.equal(await evaluate({ ...input, focusListingId: 'listing-id' }), false)
+  assert.equal(scrolled, 2)
+  cards.pop()
+  const many = Array.from({ length: 100 }, (_, index) => displayCard({ listingId: `extra-${index}`, realm }))
+  cards.push(...many, displayCard({ listingId: 'listing-id', realm }))
+  assert.equal(await evaluate({ ...input, focusListingId: 'listing-id' }), false)
+  assert.equal(scrolled, 2)
+  cards.length -= many.length + 1
+  for (const focusListingId of [null, 42, '', 'abc', 'listing-id ', 'bad/id', 'absent-id', 'x'.repeat(161)]) {
+    assert.equal(await evaluate({ ...input, focusListingId }), false)
+  }
+  assert.equal(await evaluate({ ...input, origin: 'https://example.test', focusListingId: 'listing-id' }), false)
+  assert.equal(await evaluate({ ...input, pagePath: '/different', focusListingId: 'listing-id' }), false)
+  assert.equal(calls, 0)
+  cards.length = 3
+  cards[0] = displayCard({ listingId: 'listing-id', realm }, { queries: {
+    '[data-item-name]': textElement(['seller'], { privateNode: true }),
+    '.price .value': textElement(['  ']),
+  }, mods: [mod('   ')] })
+  assert.deepEqual(await evaluate(input), [{ position: 1, realm, queryId: 'query-id', listingId: 'listing-id' }])
+  assert.equal(calls, 0)
+  cards[0] = displayCard({ listingId: 'listing-id', realm }, { queries: {
+    '.item-name .name': textElement(['Fallback Ring']),
+    '.item-name .type-line': textElement(['Gold Ring']),
+    '.right .price, .price': textElement(['Asking Price: 2 divine Fee: 1', { private: 'seller' }]),
+  }, onScroll: () => { throw new Error('scroll failed') } })
+  assert.deepEqual((await evaluate(input))[0].preview, { name: 'Fallback Ring', baseType: 'Gold Ring', price: '2 divine' })
+  assert.equal(await evaluate({ ...input, focusListingId: 'listing-id' }), false)
   assert.equal(calls, 0)
   const favorite = { ...input, listingId: 'listing-id', fetchPrefix: '/api/trade2/fetch/' }
   assert.equal((await evaluate(favorite)).id, 'listing-id')

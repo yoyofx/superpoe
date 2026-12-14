@@ -485,6 +485,22 @@ impl LiveTargetStore {
         let source = SearchSource::saved(&search);
         let mut target = LiveTarget::from_search(realm, search);
         target.source = Some(source);
+        self.insert_target(realm, target)
+    }
+
+    #[cfg(windows)]
+    pub fn create_from_filter(
+        &self,
+        realm: Realm,
+        search: SavedSearch,
+    ) -> Result<LiveTarget, String> {
+        if !search.belongs_to(realm) {
+            return Err("Live search belongs to a different realm".into());
+        }
+        self.insert_target(realm, LiveTarget::from_search(realm, search))
+    }
+
+    fn insert_target(&self, realm: Realm, mut target: LiveTarget) -> Result<LiveTarget, String> {
         target.validated_realm()?;
         self.profile.update(|state| {
             let existing = self.find(state, realm)?;

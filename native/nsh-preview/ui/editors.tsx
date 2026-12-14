@@ -1,4 +1,5 @@
-import { cleanup, computed, effect, Image, Scroll, signal, Text, View } from 'nsh'
+import { Menu } from 'nsh/desktop'
+import { Clipboard, cleanup, computed, effect, Image, Scroll, signal, Text, View } from 'nsh'
 import type { EquipmentItem } from '@/types/equipment'
 import { fitPaperDoll, getActivePaperDollSlots, PAPER_DOLL_SLOTS } from '@/engine/paperDollLayout'
 import { CharacterSummary, EquipmentAffixSummary, type EquipmentCalculation } from './EquipmentSummary'
@@ -63,6 +64,29 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
     if (props.locked || !set || !selected?.itemId || selected.itemId === '0' || !raw) return
     action?.({ equipmentSetId: set.id, itemId: selected.itemId, slotName: selected.name, raw })
   }
+  function copySlot() {
+    const text = slotRaw()
+    if (!text) return
+    void Clipboard.writeText(text).then(status => {
+      if (status === 'failed') props.reject(t('Copy failed', '复制失败', '複製失敗', '복사 실패'))
+    }, reason => props.reject(String(reason)))
+  }
+  function slotMenu(name: string) {
+    if (props.locked) return
+    slotName.set(name)
+    const selectedRevision = props.revision, object = props.object
+    const safe = (run: () => void) => () => {
+      if (!props.locked && selectedRevision === props.revision && props.object === object && slotName() === name) run()
+    }
+    const empty = !slotRaw()
+    void Menu.popup([
+      { label: t('Copy item', '复制装备', '複製裝備', '장비 복사'), disabled: empty, onSelect: safe(copySlot) },
+      { label: t('Check slot price', '槽位查价', '欄位查價', '슬롯 시세 확인'), disabled: empty || !props.onPrice, onSelect: safe(() => useSlot(props.onPrice)) },
+      { label: t('Find better', '找到更好', '找到更好', '더 좋은 장비 찾기'), disabled: empty || !props.onFindBetter, onSelect: safe(() => useSlot(props.onFindBetter)) },
+      { label: t('Favorite item', '收藏装备', '收藏裝備', '장비 저장'), disabled: empty || !props.onFavorite, onSelect: safe(() => useSlot(props.onFavorite)) },
+      { label: t('Replace from library', '从仓库更换', '從倉庫更換', '보관함에서 교체'), disabled: !props.replacement || !getActivePaperDollSlots(active()?.useSecondWeaponSet ? 2 : 1).some(entry => entry.slotName === name), onSelect: safe(() => picking.set(true)) },
+    ])
+  }
   const selected = () => equipment()?.itemsById[slot()?.itemId ?? '']
   const extraSlots = computed(() => active()?.slots.filter(entry => !PAPER_DOLL_SLOTS.some(layout => layout.slotName === entry.name)) ?? [])
   const width = signal(1100)
@@ -123,7 +147,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
             </View>
             <If when={active()} else={<Caption value={t('No equipment set in this build.', '当前构筑暂无装备方案。', '目前構築暫無裝備方案。', '장비 세트가 없습니다.')} />}>
               <View style={{ alignSelf: 'center', width: fitPaperDoll(stage().width - 24, Math.max(300, stage().height - (extraSlots().length ? 108 : 68))).width }}>
-                <PaperDoll set={active()!} items={equipment()!.itemsById} selected={slotName()} select={slotName.set} switchSet={switchSet} locked={props.locked} t={t} />
+                <PaperDoll set={active()!} items={equipment()!.itemsById} selected={slotName()} select={slotName.set} menu={slotMenu} switchSet={switchSet} locked={props.locked} t={t} />
               </View>
               <If when={extraSlots().length}>
                 <View style={{ ...row, justifyContent: 'center' }}>
@@ -153,6 +177,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
             </View>
           </If>
           <View style={row}>
+            <Action label={t('Copy item', '复制装备', '複製裝備', '장비 복사')} disabled={!slotRaw()} onPress={copySlot} />
             <If when={props.onPrice}>
               <Action label={t('Check slot price', '槽位查价', '欄位查價', '슬롯 시세 확인')}
                 disabled={props.locked || slot()?.itemId === '0' || !slotRaw()} onPress={() => useSlot(props.onPrice)} />

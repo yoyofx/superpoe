@@ -1,10 +1,9 @@
 use super::*;
-use crate::market_favorites::{FavoriteScope, ListingRef, ListingSnapshot, listing_expression};
+use crate::market_favorites::{
+    FavoriteScope, ListingRef, ListingSnapshot, listing_expression, page_listings,
+};
 
-pub(super) struct Selection {
-    page: String,
-    listings: Vec<ListingRef>,
-}
+pub(super) use crate::market_favorites::ListingSelection as Selection;
 
 impl Market {
     pub(super) fn open_favorite_source(&self, core: &ICoreWebView2, args: &Value) {
@@ -49,13 +48,9 @@ impl Market {
             expression,
             "favorite-page",
             move |market, _, value| {
-                let Ok(mut listings) = serde_json::from_value::<Vec<ListingRef>>(value) else {
+                let Some(listings) = page_listings(value, market.realm, &query) else {
                     return market.finish_market("favorite-page");
                 };
-                let mut seen = std::collections::HashSet::new();
-                listings.retain(|listing| {
-                    listing.matches(market.realm, &query) && seen.insert(listing.listing_id.clone())
-                });
                 let state = if listings.is_empty() {
                     "favorite-no-listings"
                 } else {
@@ -74,29 +69,54 @@ impl Market {
         );
     }
 
-    pub(super) fn favorite_listing(self: &Rc<Self>, core: &ICoreWebView2, index: &Value) {
-        let Some(position) = index.as_u64() else {
+    pub(super) fn focus_listing(self: &Rc<Self>, core: &ICoreWebView2, key: &Value) {
+        let Ok(page) = source_url(core) else {
             return self.say("favorite-page");
         };
+        let Some((_, query)) = self.routes.page(&page) else {
+            return self.say("favorite-page");
+        };
+        let Some(listing) = self
+            .listing_selection
+            .borrow()
+            .as_ref()
+            .and_then(|s| s.get(&page, self.realm, &query, key))
+        else {
+            return self.say("favorite-page");
+        };
+        let Some(mut input) = self.listing_input(&page, &query) else {
+            return self.say("favorite-page");
+        };
+        input["focusListingId"] = json!(listing.listing_id);
+        self.set_busy(true);
+        self.evaluate_market(
+            core,
+            page,
+            listing_expression(&input),
+            "favorite-page",
+            |market, _, value| {
+                market.finish_market(if value == true {
+                    "listing-focused"
+                } else {
+                    "favorite-page"
+                });
+            },
+        );
+    }
+
+    pub(super) fn favorite_listing(self: &Rc<Self>, core: &ICoreWebView2, index: &Value) {
         let Ok(page) = source_url(core) else {
             return self.say("favorite-page");
         };
         let Some((league, query)) = self.routes.page(&page) else {
             return self.say("favorite-page");
         };
-        let listing = self
+        let Some(listing) = self
             .listing_selection
             .borrow()
             .as_ref()
-            .filter(|selection| selection.page == page)
-            .and_then(|selection| {
-                selection
-                    .listings
-                    .iter()
-                    .find(|listing| listing.position.map(u64::from) == Some(position))
-            })
-            .cloned();
-        let Some(listing) = listing.filter(|listing| listing.matches(self.realm, &query)) else {
+            .and_then(|s| s.get(&page, self.realm, &query, index))
+        else {
             return self.say("favorite-page");
         };
         self.save_listing(core, page, league, listing, None);

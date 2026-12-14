@@ -1,9 +1,11 @@
 import { computed, List, Scroll, signal, Text, View, type JSX } from 'nsh'
 import { Checkbox } from 'nsh/base'
 import { buildFilterItemTree, ITEM_CATEGORY_LABELS, toggleFilterItems } from '@/components/market/currency/filter/shared/itemPickerCatalog'
+import { itemLabelOf } from '@/components/market/currency/filter/shared/effects'
 import type { FilterPlanItem } from '@/types/filterPlan'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
+import { LiveFilterPickerDialog } from './LiveFilterPickerDialog'
 
 interface ItemScope {
   key: string
@@ -133,12 +135,36 @@ export function LiveFilterItemPicker(props: {
   </View>
 }
 
-export function LiveFilterSkippedItemsEditor(props: {
-  ids: readonly string[]; catalog: FilterPlanItem[]; onChange: (ids: string[]) => void; onClose: () => void;
-  t: Translate; locked: boolean; guide?: JSX.Element;
+export function LiveFilterSkippedSummary(props: {
+  ids: readonly string[]; catalog: FilterPlanItem[]; onClear: () => void; t: Translate; locked: boolean;
 }) {
   const { t } = props
-  return <View style={{ flex: 1, gap: 8 }}>
+  return <View style={{ padding: 8, gap: 6, borderWidth: 1, borderColor: '#494032', backgroundColor: '#191b16' }}>
+    <View style={row}>
+      <Caption value={t('Skipped items', '跳过物品', '跳過物品', '건너뛴 아이템') + ` · ${props.ids.length}`} />
+      <If when={props.ids.length > 0}>
+        <Action label={t('Clear list', '清空名单', '清空名單', '목록 지우기')} disabled={props.locked} onPress={props.onClear} />
+      </If>
+    </View>
+    <Caption value={t('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。',
+      '名單中的物品沿用基礎篩選器的規則和特效。', '이 목록의 아이템에는 기본 필터의 규칙과 효과가 적용됩니다.')} />
+    <If when={props.ids.length > 0}>
+      <View style={{ ...row, gap: 4 }}>
+        {props.ids.slice(0, 12).map(id => <Text style={{ color: '#e2c991', fontSize: 12, paddingHorizontal: 6, paddingVertical: 3,
+          borderWidth: 1, borderColor: '#5b4e35', backgroundColor: '#262218' }}>{itemLabelOf(props.catalog, id)}</Text>)}
+        <If when={props.ids.length > 12}><Caption value={t(`${props.ids.length - 12} more`, `另有 ${props.ids.length - 12} 项`,
+          `另有 ${props.ids.length - 12} 項`, `그 외 ${props.ids.length - 12}개`)} /></If>
+      </View>
+    </If>
+  </View>
+}
+
+export function LiveFilterSkippedItemsEditor(props: {
+  ids: readonly string[]; catalog: FilterPlanItem[]; onChange: (ids: string[]) => void; onClose: () => void;
+  t: Translate; locked: boolean;
+}) {
+  const { t } = props
+  return <LiveFilterPickerDialog title={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')} onClose={props.onClose} wide>
     <View style={row}>
       <Caption value={t('Skipped items', '跳过物品', '跳過物品', '건너뛴 아이템')} />
       <Action label={t('Done editing skipped items', '完成名单编辑', '完成名單編輯', '목록 편집 완료')}
@@ -146,9 +172,8 @@ export function LiveFilterSkippedItemsEditor(props: {
     </View>
     <Caption value={t('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。',
       '名單中的物品沿用基礎篩選器的規則和特效。', '이 목록의 아이템에는 기본 필터의 규칙과 효과가 적용됩니다.')} />
-    <Scroll style={{ flex: 1 }} contentStyle={{ gap: 8 }}>
-      {props.guide}
+    <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 8 }}>
       <LiveFilterItemPicker ids={props.ids} catalog={props.catalog} onChange={props.onChange} t={t} locked={props.locked} />
     </Scroll>
-  </View>
+  </LiveFilterPickerDialog>
 }

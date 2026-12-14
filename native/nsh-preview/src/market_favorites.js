@@ -1,10 +1,23 @@
-(async (input, request, { selector, reference }, listingSnapshot, { matches: exactItem, uniqueRarity }) => {
-  if (location.origin !== input.origin || location.pathname !== input.pagePath) return null
+(async (input, request, { selector, reference, preview }, listingSnapshot, { matches: exactItem, uniqueRarity }) => {
+  const focus = Object.prototype.hasOwnProperty.call(input, 'focusListingId')
+  if (location.origin !== input.origin || location.pathname !== input.pagePath) return focus ? false : null
+  if (focus) {
+    if (typeof input.focusListingId !== 'string' || !/^[A-Za-z0-9_-]{4,160}$/.test(input.focusListingId)) return false
+    const matches = Array.from(document.querySelectorAll(selector)).filter(card => {
+      if (card.getClientRects().length === 0) return false
+      const ref = reference(card, input.realm, input.queryId)
+      return ref && ref.listingId === input.focusListingId
+    })
+    if (matches.length !== 1 || typeof matches[0].scrollIntoView !== 'function') return false
+    try { matches[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); return true } catch { return false }
+  }
   if (!input.listingId) {
     return Array.from(document.querySelectorAll(selector)).filter(card => card.getClientRects().length > 0)
       .slice(0, 100).flatMap((card, index) => {
         const ref = reference(card, input.realm, input.queryId)
-        return ref ? [{ position: index + 1, ...ref }] : []
+        if (!ref) return []
+        const display = preview(card)
+        return [{ position: index + 1, ...ref, ...(display ? { preview: display } : {}) }]
       })
   }
   try {

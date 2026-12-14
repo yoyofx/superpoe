@@ -13,7 +13,13 @@ pub(crate) fn verify_drafts(events: [Value; 3]) {
         r#"{"schemaVersion":1,"builds":[],"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true}}"#,
     ).unwrap();
     let (host, capabilities, _timer) = isolated_host(temp.path());
-    let mut page = Page::start(preview_config(host.clone(), capabilities));
+    let mut config = preview_config(host.clone(), capabilities);
+    config.environment.os = if cfg!(windows) {
+        nsh_core::platform::Os::Windows
+    } else {
+        nsh_core::platform::Os::MacOs
+    };
+    let mut page = Page::start(config);
     page.wait_for("ready English workspace", |nodes| {
         nodes.enabled("Official marketplace")
     });
@@ -39,9 +45,26 @@ pub(crate) fn verify_drafts(events: [Value; 3]) {
             page.mounted.input_value("Equipment text"),
             Some(text.as_str())
         );
-        assert!(page.mounted.desktop.iter().any(|(_, command)| {
-            matches!(command, DesktopCommand::Request(WindowRequest::Focus))
-        }));
+        if cfg!(windows) {
+            let trade = page.mounted.desktop.iter().find_map(|(id, command)| {
+            matches!(command, DesktopCommand::OpenWindow(open) if open.options.id == "market-trade").then_some(id)
+        }).expect("standalone price window");
+            let focus: Vec<_> = page
+                .mounted
+                .desktop
+                .iter()
+                .filter_map(|(id, command)| {
+                    matches!(command, DesktopCommand::Request(WindowRequest::Focus)).then_some(id)
+                })
+                .collect();
+            assert!(!focus.is_empty() && focus.iter().all(|id| *id == trade));
+            assert!(page.mounted.enabled("Return to game").is_some());
+        } else {
+            assert!(page.mounted.desktop.iter().any(|(_, command)| matches!(
+                command,
+                DesktopCommand::Request(WindowRequest::Focus)
+            )));
+        }
         host.send("priceHotkey", json!({"state":"clipboard-changed"}))
             .unwrap();
         page.wait_for("manual clipboard fallback after a change", |nodes| {

@@ -1,3 +1,4 @@
+import type { TrialContext } from './BuildEquipmentTryOn'
 import { cleanup, effect, signal, View } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, row } from './controls'
@@ -12,6 +13,8 @@ export function MarketEquipmentFavorites(props: {
   onWriting: (writing: boolean) => void
   onOpenSource: (target: MarketFavoriteSourceTarget) => void
   onFindSimilar: (draft: EquipmentSimilarDraft) => void
+  trial?: Omit<TrialContext, 'locked'>
+  onPrice?: (draft: EquipmentSimilarDraft) => void
 }) {
   const { t } = props
   const library = signal<MarketFavorites | null>(null)
@@ -48,7 +51,7 @@ export function MarketEquipmentFavorites(props: {
     </If>
     <If when={library()?.realm === props.realm}>
       <MarketFavoriteLibrary t={t} library={library()!} locked={props.locked} workbench initialListingId={props.initialListingId} onPin={props.onPin}
-        onWriting={props.onWriting} onOpenSource={props.onOpenSource} onFindSimilar={props.onFindSimilar} />
+        onWriting={props.onWriting} onOpenSource={props.onOpenSource} onFindSimilar={props.onFindSimilar} onPrice={props.onPrice} trial={props.trial} />
     </If>
   </View>
 }

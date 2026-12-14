@@ -166,6 +166,9 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
 
     enter(&mut log, "G4_UnknownFixture");
     enter(&mut log, "G1_town");
+    enter(&mut log, "G4_WorldMap");
+    enter(&mut log, "G5_town");
+    enter(&mut log, "G6_town");
     enter(&mut log, "MapSavanna");
     log.write_all(b"[LOADING SCREEN]\r\n").unwrap();
     probe.wait_for("mapTimer.read", |value| value["area"] == "MapSavanna");

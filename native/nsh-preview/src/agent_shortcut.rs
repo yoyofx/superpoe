@@ -1,4 +1,6 @@
 //! Preview settings for the assistant shortcut registered by NSH's native desktop API.
+mod placement;
+
 use crate::{bind, library};
 use nsh_core::desktop::Shortcut;
 use nsh_engine::HostChannel;
@@ -40,6 +42,7 @@ impl Settings {
 }
 
 pub fn register(host: &HostChannel, root: &Path) {
+    bind(host, "agent.shortcut.placement", placement::resolve);
     let path = root.join("agent-shortcut.v1.json");
     let reader = path.clone();
     bind(host, "agent.shortcut.read", move |_| {

@@ -45,7 +45,7 @@ function bounds(rect: PaperDollRect, width: number) {
 
 function Slot(props: {
   layout: PaperDollSlotLayout; width: number; icon?: string; set: EquipmentSet; items: Record<string, EquipmentItem>
-  selected: string; select: (name: string) => void; switchSet: (second: boolean) => void; locked: boolean; t: Translate
+  selected: string; select: (name: string) => void; menu: (name: string) => void; switchSet: (second: boolean) => void; locked: boolean; t: Translate
 }) {
   const slot = () => props.set.slots.find(entry => entry.name === props.layout.slotName)
   const item = () => props.items[slot()?.itemId ?? '']
@@ -56,6 +56,7 @@ function Slot(props: {
   const detail = () => item() ? `${label()}: ${item()!.name}${item()!.baseType && item()!.baseType !== item()!.name ? ` · ${item()!.baseType}` : ''}` : label()
   const size = () => bounds(props.layout.rect, props.width)
   return <Button accessibilityLabel={props.layout.slotName} tooltip={detail()} selected={current()}
+    onContextMenu={() => { if (!props.locked && slot()) props.menu(props.layout.slotName) }}
     disabled={props.locked || !slot()} onPress={() => {
       if (props.locked || !slot()) return
       if (inactive()) props.switchSet(props.layout.weaponSet === 2)
@@ -85,7 +86,7 @@ function Slot(props: {
 }
 
 export function PaperDoll(props: {
-  set: EquipmentSet; items: Record<string, EquipmentItem>; selected: string; select: (name: string) => void
+  set: EquipmentSet; items: Record<string, EquipmentItem>; selected: string; select: (name: string) => void; menu: (name: string) => void
   switchSet: (second: boolean) => void; locked: boolean; t: Translate
 }) {
   const width = signal(560)
@@ -106,7 +107,7 @@ export function PaperDoll(props: {
     <Image src={background} style={{ position: 'absolute', left: 0, top: -width() * PAPER_DOLL_VIEW_TOP / PAPER_DOLL_WIDTH,
       width: width(), height: width() * PAPER_DOLL_HEIGHT / PAPER_DOLL_WIDTH, objectFit: 'fill', pointerEvents: 'none' }} />
     {getPaperDollSlotsForWeaponSet(weaponSet()).map(layout => <Slot layout={layout} icon={image(ids()[layout.slotName])} width={width()} set={props.set} items={props.items}
-      selected={props.selected} select={props.select} switchSet={props.switchSet} locked={props.locked} t={props.t} />)}
+      selected={props.selected} select={props.select} menu={props.menu} switchSet={props.switchSet} locked={props.locked} t={props.t} />)}
     {PAPER_DOLL_WEAPON_SET_CONTROLS.map(control => {
       const label = () => `${props.t('Switch to weapon set', '切换到武器组', '切換至武器組', '무기 세트로 전환')} ${control.weaponSet === 1 ? 'I' : 'II'}`
       return <Button accessibilityLabel={label()} tooltip={label()} selected={weaponSet() === control.weaponSet} disabled={props.locked}

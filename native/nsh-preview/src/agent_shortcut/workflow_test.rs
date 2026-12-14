@@ -244,7 +244,7 @@ fn quick_question_uses_current_build_after_a_registration_conflict() {
     page.press("Close settings");
     page.press("Open .spoe…");
     page.wait_for("imported build workspace", |nodes| {
-        nodes.enabled("Attribute gains")
+        nodes.enabled("Analysis")
     });
     trigger(&page, rejected);
     page.flush();
@@ -253,6 +253,54 @@ fn quick_question_uses_current_build_after_a_registration_conflict() {
         0
     );
     trigger(&page, active);
+    trigger(&page, active);
+    let quick_window = page.wait_for("quick question opened once", |nodes| {
+        nodes
+            .desktop
+            .iter()
+            .find_map(|(id, command)| match command {
+                DesktopCommand::OpenWindow(open) if open.options.id == QUICK => Some(*id),
+                _ => None,
+            })
+    });
+    let initial_focuses = page.wait_for("quick question initial focus", |nodes| {
+        let count = nodes
+            .desktop
+            .iter()
+            .filter(|(id, command)| {
+                *id == quick_window
+                    && matches!(command, DesktopCommand::Request(WindowRequest::Focus))
+            })
+            .count();
+        (count > 0).then_some(count)
+    });
+    trigger(&page, active);
+    page.wait_for(
+        "repeat shortcut focuses the existing quick question",
+        |nodes| {
+            (nodes
+                .desktop
+                .iter()
+                .filter(|(id, command)| {
+                    *id == quick_window
+                        && matches!(command, DesktopCommand::Request(WindowRequest::Focus))
+                })
+                .count()
+                > initial_focuses)
+                .then_some(())
+        },
+    );
+    assert_eq!(
+        page.mounted
+            .desktop
+            .iter()
+            .filter(|(_, command)| {
+                matches!(command, DesktopCommand::OpenWindow(open) if open.options.id == QUICK)
+            })
+            .count(),
+        1,
+        "repeat shortcuts must not create or reposition another window"
+    );
     let ehp = ask_about_current_build(&mut page, &model);
     let history: Value =
         serde_json::from_slice(&fs::read(root.join("agent-history.v1.json")).unwrap()).unwrap();

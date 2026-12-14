@@ -36,7 +36,9 @@ export type TreeCanvasAction =
   | { type: 'tree.toggle' | 'tree.cycleAttribute'; nodeId: string }
   | { type: 'tree.allocateWithAttribute'; nodeId: string; selection: AttributeSelection }
   | { type: 'tree.select'; nodeId: string | null }
+  | { type: 'tree.zoom'; zoom: number }
   | { type: 'tree.undo' }
+  | { type: 'tree.redo' }
 
 export type TreeCanvasMessage = { type: 'tree.ready' } | (TreeCanvasAction & {
   sessionId: string

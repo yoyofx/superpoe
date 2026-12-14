@@ -7,6 +7,8 @@ import type { ListRef, PressEvent } from 'nsh'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import { EquipmentTooltip, type EquipmentHint, type EquipmentHintAnchor } from './EquipmentTooltip'
 import type { Translate } from './editors'
+import type { EquipmentSelectionModifiers } from './EquipmentSelection'
+import type { EquipmentDragController } from './EquipmentDrag'
 
 interface EquipmentTile {
   id: string
@@ -36,10 +38,11 @@ const gap = 8
 const scrollbarSpace = 16
 
 export function EquipmentGrid(props: {
-  t: Translate; label: string; items: EquipmentTile[]; selectedId?: string; revealId?: string; locked?: boolean
-  readHint: (id: string) => Promise<EquipmentHint>; onSelect?: (id: string) => void
+  t: Translate; label: string; items: EquipmentTile[]; selectedId?: string; selectedIds?: string[]; revealId?: string; locked?: boolean
+  readHint: (id: string) => Promise<EquipmentHint>; onSelect?: (id: string, modifiers: EquipmentSelectionModifiers) => void
   cardRole?: 'button' | 'group'
   onPin?: (target: EquipmentDetailTarget) => void
+  drag?: EquipmentDragController
 }) {
   const width = signal(0)
   const activeHint = signal<EquipmentHintAnchor | null>(null)
@@ -68,16 +71,20 @@ export function EquipmentGrid(props: {
   return <View role="group" accessibilityLabel={props.label} style={{ flex: 1, minWidth: 0 }}
     onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <List each={rows()} ref={view => list.set(view)} keyExtractor={(tiles: EquipmentTile[]) => JSON.stringify(tiles.map(({ id }) => id))}
-      estimatedItemSize={tileHeight + gap} style={{ flex: 1 }}>
+      estimatedItemSize={tileHeight + gap} style={{ flex: 1 }}
+      onStartShouldSetResponder={event => props.drag?.wants(event) ?? false}
+      onResponderGrant={() => props.drag?.grant() ?? false} onResponderReject={() => props.drag?.cancel()}
+      onResponderTerminate={() => props.drag?.cancel()} onResponderStart={event => props.drag?.start(event)}
+      onResponderMove={event => props.drag?.track(event)} onResponderRelease={event => props.drag?.release(event)}>
       {(tiles: () => EquipmentTile[]) => <View style={{ height: tileHeight + gap, flexDirection: 'row', gap }}>
         {tiles().map((tile) => {
-          const selected = () => props.selectedId === tile.id
+          const selected = () => props.selectedIds ? props.selectedIds.includes(tile.id) : props.selectedId === tile.id
           const style = () => ({
             width: Math.floor((availableWidth() + gap) / columns()) - gap, height: tileHeight,
             flexShrink: 0, paddingHorizontal: 8, paddingVertical: 9, borderWidth: 1, borderRadius: 3,
             borderColor: selected() ? '#d4b483' : '#38352f',
             backgroundImage: selected() ? 'linear-gradient(#211e18, #11100e)' : 'linear-gradient(#151613, #111111)',
-            opacity: tile.archived ? 0.72 : 1,
+            opacity: props.drag?.activeId() === tile.id ? 0.55 : tile.archived ? 0.72 : 1,
           })
           const content = () => <View style={{ gap: 4, minWidth: 0, alignItems: 'center' }}>
             <EquipmentArt name={tile.name} baseType={tile.baseType} size={82} />
@@ -96,11 +103,23 @@ export function EquipmentGrid(props: {
             if (event?.clickCount && event.modifiers.alt && !event.modifiers.altGraph) {
               activeHint.set(null)
               props.onPin?.({ id: tile.id, name: tile.name, baseType: tile.baseType, read: props.readHint })
-            } else props.onSelect?.(tile.id)
+            } else props.onSelect?.(tile.id, { toggle: !!(event?.modifiers.control || event?.modifiers.platform), range: !!event?.modifiers.shift })
           }
           return <View role={props.cardRole ?? 'button'} accessibilityLabel={tile.label ?? tile.name}
             accessibilityState={{ selected: selected(), disabled: props.locked ?? false }} focusable={!props.locked}
-            style={style()} hoverStyle={{ borderColor: '#a18a5b' }} tooltip={tooltip()} onPress={press}>{content()}</View>
+            style={style()} hoverStyle={{ borderColor: '#a18a5b' }} tooltip={tooltip()} onPress={press}>
+            {content()}
+            <If when={!!props.drag && !props.locked && !!props.drag?.enabled(tile.id)}>
+              <View role="group" accessibilityLabel={props.t('Drag equipment to a folder', '拖动装备到目录', '拖曳裝備到目錄', '장비를 폴더로 끌기') + ': ' + tile.name}
+                tooltip={props.t('Drag to a folder', '拖动到目录', '拖曳到目錄', '폴더로 끌기')}
+                class={props.drag?.activeId() === tile.id ? 'cursor-grabbing' : 'cursor-grab'}
+                onTouchStart={event => { activeHint.set(null); props.drag?.begin(tile.id, event) }}
+                style={{ position: 'absolute', top: 3, right: 3, width: 28, height: 28, borderWidth: 1, borderColor: '#65583e',
+                  borderRadius: 2, backgroundColor: '#1b1c17', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#cbb785', fontSize: 17 }}>⠿</Text>
+              </View>
+            </If>
+          </View>
         })}
       </View>}
     </List>

@@ -138,6 +138,10 @@ function ViewportDiagnostics() {
 }
 
 function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
+  const zoom = useCanvasState(current => current.zoom)
+  useEffect(() => {
+    if (snapshot === rendered) send({ type: 'tree.zoom', zoom })
+  }, [snapshot.sessionId, snapshot.revision, zoom])
   const hovered = useCanvasState((current) => current.hoveredNodeId)
   const node = useCanvasState((current) => hovered ? current.treeData?.nodes[hovered] : undefined)
   const pointer = useSyncExternalStore(subscribe, () => mouse)
@@ -234,9 +238,11 @@ port?.addEventListener('message', (event) => {
   void renderSnapshot(data)
 })
 window.addEventListener('keydown', (event) => {
-  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+  const key = event.key.toLowerCase()
+  if (key === 'z' || (key === 'y' && !event.shiftKey)) {
     event.preventDefault()
-    send({ type: 'tree.undo' })
+    send({ type: key === 'y' || event.shiftKey ? 'tree.redo' : 'tree.undo' })
   }
 })
 port?.postMessage({ type: 'tree.ready' })

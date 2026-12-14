@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, host, nativeComponent, Scroll, signal, Text, View } from 'nsh'
+import { cleanup, computed, effect, host, nativeComponent, Scroll, signal, Text, View, type JSX } from 'nsh'
 import type { PobBuildCommand } from '@/engine/pobBuildObject'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { isJewelRadiusSocket } from '@/engine/jewelRadius'
@@ -7,6 +7,8 @@ import { isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
 import { parseTreeDataResource } from '@/engine/treeDataResource'
 import { Button, Input } from 'nsh/base'
 import { Command, focusRing, Icon } from './WorkbenchShell'
+import { EquipmentReplacementPicker } from './EquipmentReplacementPicker'
+import type { MarketRealm } from '@/types/market'
 import { CharacterSummary, type EquipmentCalculation } from './EquipmentSummary'
 import { loadGameTranslations } from './plannerAsset'
 import { getAttributeNodeDisplay } from '@/engine/attributeNodes'
@@ -41,12 +43,14 @@ function limitHistory(past: string[], future: string[], keepNext = past) {
 }
 
 export function TreePage(props: EquipmentCalculation & {
-  locked: boolean
+  header: (props: { tools?: () => JSX.Element }) => JSX.Element
+  locked: boolean; realm?: MarketRealm; buildName: string
   focusNode?: { id: string }
   session: ActiveBuildSession; revision: number; language: Language; hidden: boolean;
   apply: (command: PobBuildCommand) => boolean; restore: (xml: string) => boolean; reject: (error: unknown) => void; t: Translate;
 }) {
-  const { t } = props
+  const { t, header: Header } = props
+  const zoom = signal(0.2)
   const className = (value?: string | null) => value ? translateClassName(value, props.language) : ''
   const width = signal(1000)
   const showStats = signal<boolean | null>(null)
@@ -77,6 +81,13 @@ export function TreePage(props: EquipmentCalculation & {
   const inspectedRadius = signal<{ session: ActiveBuildSession; revision: number; data: JewelRadiusSnapshot } | null>(null)
   const raw = signal('')
   const editingJewel = signal(false)
+  const binding = signal(false)
+  const collecting = signal(false)
+  const savedJewel = signal(false)
+  const jewelMessage = signal('')
+  const jewelLocked = () => props.hidden || props.locked || collecting()
+  let jewelRequest = 0
+  cleanup(() => { jewelRequest++ })
   const treeHistory = signal<TreeHistory | null>(null)
   const paint = signal<Extract<TreeCanvasMessage, { type: 'tree.rendered' }> | null>(null)
   const sync = signal(0)
@@ -159,6 +170,15 @@ export function TreePage(props: EquipmentCalculation & {
   })
 
   const socketJewel = () => snapshot()?.jewels[socket() ?? '']
+  const jewelLines = () => socketJewel()?.lines.filter(line => !/^(Unique ID|Item Level|LevelReq|Quality|Implicits):/i.test(line)).slice(0, 6) ?? []
+  effect(() => {
+    props.session; props.revision; props.realm; selection()
+    jewelRequest++
+    collecting.set(false)
+    binding.set(false)
+    savedJewel.set(false)
+    jewelMessage.set('')
+  })
   const enabledSocket = (id: string) => snapshot()?.allocatedNodes.includes(id) || snapshot()?.dynamicJewelSockets.includes(id)
   const sockets = computed(() => {
     const state = snapshot()
@@ -232,11 +252,46 @@ export function TreePage(props: EquipmentCalculation & {
   function changeJewel(text?: string) {
     const id = socket()
     const resource = loaded()
-    if (props.hidden || !id || !resource || resource.version !== version()) return
+    if (jewelLocked() || !id || !resource || resource.version !== version()) return false
     try {
       const command = jewelEdit(props.session, resource.data, id, props.revision, text)
-      if (command && applyTreeEdit(command) && text !== undefined) editingJewel.set(false)
-    } catch (error) { props.reject(error) }
+      if (!command || !applyTreeEdit(command)) return false
+      editingJewel.set(false)
+      radiusChoice.set(null)
+      radiusDrawn.set(null)
+      return true
+    } catch (error) {
+      jewelMessage.set(error instanceof Error ? error.message : String(error))
+      return false
+    }
+  }
+
+  async function saveJewel(remove: boolean) {
+    const id = socket(), session = props.session, revision = props.revision
+    if (jewelLocked() || !props.realm || !id || session.revision !== revision) return
+    const request = ++jewelRequest
+    collecting.set(true)
+    jewelMessage.set('')
+    try {
+      const jewel = session.object.getPassiveJewelRaw(id)
+      if (!jewel) throw new Error('Missing jewel')
+      const result = await host.call<{ status: string; archived: boolean }>('equipment.build.favoriteJewel', {
+        id: crypto.randomUUID(), raw: jewel.raw, source: { kind: 'pob-import', buildId: session.buildId, pobItemId: jewel.itemId },
+      }, { timeout: 0 })
+      if (request !== jewelRequest || props.session !== session || session.revision !== revision || socket() !== id) return
+      const current = session.object.getPassiveJewelRaw(id)
+      if (current?.itemId !== jewel.itemId || current.raw !== jewel.raw) return
+      if (!['saved', 'source-added', 'unchanged'].includes(result.status)) throw new Error('Jewel not saved')
+      if (result.archived) {
+        jewelMessage.set(t('This jewel is archived. Restore it before removing.', '此珠宝已归档，请先恢复收藏再取出。', '此珠寶已封存，請先還原收藏再取出。', '보관된 주얼입니다. 복원한 뒤 제거하세요.'))
+        return
+      }
+      savedJewel.set(true)
+      collecting.set(false)
+      if (remove) changeJewel()
+    } catch {
+      if (request === jewelRequest) jewelMessage.set(t('Could not save the jewel. It remains socketed.', '珠宝收藏失败，已保留镶嵌。', '珠寶收藏失敗，已保留鑲嵌。', '주얼을 저장하지 못해 장착 상태를 유지합니다.'))
+    } finally { if (request === jewelRequest) collecting.set(false) }
   }
 
   function allocateSelectedSocket() {
@@ -263,7 +318,11 @@ export function TreePage(props: EquipmentCalculation & {
     if (action.type === 'tree.rendered') { paint.set(action); return }
     if (action.type === 'tree.radiusDrawn') { radiusDrawn.set(action); return }
     if (action.type === 'tree.viewport') return
-    if (action.type === 'tree.undo') { if (editing()) restoreTreeEdit('past'); return }
+    if (action.type === 'tree.zoom') { zoom.set(action.zoom); return }
+    if (action.type === 'tree.undo' || action.type === 'tree.redo') {
+      if (editing()) restoreTreeEdit(action.type === 'tree.undo' ? 'past' : 'future')
+      return
+    }
     if (action.type === 'tree.select') {
       select(action.nodeId && resource.data.nodes[action.nodeId] ? action.nodeId : null)
       return
@@ -310,8 +369,8 @@ export function TreePage(props: EquipmentCalculation & {
     <Text style={{ color: '#ddcaa5', fontSize: 13, flexShrink: 1, numberOfLines: 1 }}>{label}</Text><Icon name="ChevronDown" size={12} />
   </Button>
   const toolbar = { ...row, paddingHorizontal: 10, paddingVertical: 6, gap: 5, backgroundColor: '#11130f', borderBottomWidth: 1, borderColor: '#423b2f' } as const
-  return <View style={{ flex: 1, minHeight: 0 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
-    <View style={toolbar}>
+  function TreeTools() {
+    return <View style={{ ...row, flexGrow: 1, flexBasis: width() >= 1620 ? 910 : '100%', paddingVertical: 3, gap: 4 }}>
       <Command compact icon="PanelLeft" label={t('Character stats', '人物属性', '人物屬性', '캐릭터 능력치')} primary={stats()}
         onPress={() => { const next = !stats(); if (next && width() < 1050) select(null); showStats.set(next) }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, width: width() < 880 ? 148 : 186,
@@ -329,26 +388,31 @@ export function TreePage(props: EquipmentCalculation & {
       {choose('spec', t('Spec ', '方案 ', '方案 ', '세트 ') + (specs()?.activeSpecIndex ?? 1))}
       {choose('class', className(player()?.displayName || player()?.name) || t('Class', '职业', '職業', '직업'))}
       {choose('ascendancy', className(ascendancy()?.displayName || ascendancy()?.name) || noAscendancy())}
-      <Command compact icon="Pencil" primary={editing()} label={t('Edit tree', '编辑天赋', '編輯天賦', '트리 편집')} onPress={() => editing.set(!editing())} />
+      <Command compact icon="Pencil" primary={editing()} label={t('Edit tree', '编辑天赋', '編輯天賦', '트리 편집')} disabled={props.hidden} onPress={() => editing.set(!editing())} />
       <View style={{ flexDirection: 'row', gap: 1 }}>
         {([0, 1, 2] as const).map(value => <Button accessibilityLabel={value === 0 ? 'All weapons' : 'Weapon ' + value}
-          selected={mode() === value} disabled={props.hidden} onPress={() => mode.set(value)} focusVisibleStyle={focusRing}
+          selected={editing() && mode() === value} disabled={props.hidden || !editing()} onPress={() => mode.set(value)} focusVisibleStyle={focusRing}
           style={{ height: 30, minWidth: 30, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
-            borderColor: mode() === value ? ['#b9954f', '#d74350', '#32c56c'][value] : '#494236',
-            backgroundColor: mode() === value ? ['#3a3020', '#a82734', '#196b3e'][value] : '#151611' }}>
-          <Text style={{ color: mode() === value ? '#fff2d7' : ['#c4b38e', '#df6670', '#55ca87'][value], fontSize: 13 }}>{value === 0 ? t('All', '通用', '通用', '공통') : value === 1 ? 'I' : 'II'}</Text>
+            borderColor: editing() && mode() === value ? ['#b9954f', '#d74350', '#32c56c'][value] : '#494236',
+            backgroundColor: editing() && mode() === value ? ['#3a3020', '#a82734', '#196b3e'][value] : '#151611' }}>
+          <Text style={{ color: editing() && mode() === value ? '#fff2d7' : ['#c4b38e', '#df6670', '#55ca87'][value], fontSize: 13 }}>{value === 0 ? t('All', '通用', '通用', '공통') : value === 1 ? 'I' : 'II'}</Text>
         </Button>)}
       </View>
       <View style={{ flexGrow: 1 }} />
       <Command compact icon="Undo2" label={t('Undo tree edit', '撤销天赋编辑', '復原天賦編輯', '패시브 편집 실행 취소')} onPress={() => restoreTreeEdit('past')} disabled={props.hidden || !history()?.past.length} />
       <Command compact icon="Redo2" label={t('Redo tree edit', '重做天赋编辑', '重做天賦編輯', '패시브 편집 다시 실행')} onPress={() => restoreTreeEdit('future')} disabled={props.hidden || !history()?.future.length} />
       <Command compact icon="ZoomOut" label={t('Zoom out', '缩小', '縮小', '축소')} onPress={() => move('out')} />
-      <Command compact icon="Crosshair" label={t('Reset view', '复位视角', '重設視角', '시점 초기화')} onPress={() => move('reset')} />
+      <View tooltip={t('Reset view', '复位视角', '重設視角', '시점 초기화')}>
+        <Command label={Math.round(zoom() * 100) + '%'} accessibilityLabel={t('Reset view', '复位视角', '重設視角', '시점 초기화')} onPress={() => move('reset')} />
+      </View>
       <Command compact icon="Maximize" label={t('Fit tree', '适配全树', '顯示全樹', '전체 트리 보기')} onPress={() => move('fit')} />
       <Command compact icon="ZoomIn" label={t('Zoom in', '放大', '放大', '확대')} onPress={() => move('in')} />
       <Command compact icon="Gem" label={t('Jewel sockets', '珠宝插槽', '珠寶插槽', '주얼 홈')} primary={jewelPicker()}
         onPress={() => { const next = !jewelPicker(); select(null); jewelPicker.set(next) }} disabled={props.hidden || !snapshot()} />
     </View>
+  }
+  return <View style={{ flex: 1, minHeight: 0 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
+    <Header tools={TreeTools} />
     <If when={picker()}>
       <Scroll style={{ maxHeight: '30%', flexShrink: 1 }} contentStyle={toolbar}>
         <If when={picker() === 'spec'}>
@@ -404,13 +468,28 @@ export function TreePage(props: EquipmentCalculation & {
                   onPress={() => { select(id); move('focus', id) }} selected={socket() === id} disabled={props.hidden} />)}
               </View>
               <If when={socket()}>
+                <Caption value={socketJewel()?.name || props.t('Empty jewel socket', '空珠宝插槽', '空珠寶插槽', '빈 주얼 홈')} />
+                <If when={socketJewel()}>
+                  <Caption color="#bba574" value={socketJewel()?.baseType ?? ''} />
+                  {jewelLines().map(line => <Caption color="#9bb0df" value={line} />)}
+                </If>
+                <If when={jewelMessage()}><Caption color="#e0b06b" value={jewelMessage()} /></If>
                 <View style={row}>
-                  <Caption value={socketJewel()?.name || props.t('Empty jewel socket', '空珠宝插槽', '空珠寶插槽', '빈 주얼 홈')} />
-                  <Action label={props.t('Remove jewel', '取出珠宝', '取出珠寶', '주얼 제거')}
-                    onPress={() => changeJewel()} disabled={props.hidden || !socketJewel()} />
+                  <If when={props.realm && enabledSocket(socket() ?? '')}>
+                    <Action label={socketJewel() ? t('Replace jewel', '替换珠宝', '替換珠寶', '주얼 교체') : t('Bind jewel', '绑定珠宝', '綁定珠寶', '주얼 장착')}
+                      disabled={jewelLocked()} selected={binding()} onPress={() => { editingJewel.set(false); binding.set(!binding()) }} />
+                  </If>
+                  <If when={props.realm && socketJewel()}>
+                    <Action label={savedJewel() ? t('Saved', '已收藏', '已收藏', '저장됨') : t('Save jewel', '收藏珠宝', '收藏珠寶', '주얼 저장')}
+                      disabled={jewelLocked() || savedJewel()} onPress={() => void saveJewel(false)} />
+                    <Action label={t('Save and unbind', '收藏并取出', '收藏並取出', '저장 후 해제')} disabled={jewelLocked()} onPress={() => void saveJewel(true)} />
+                  </If>
+                  <If when={socketJewel()}>
+                    <Action label={props.t('Remove jewel', '取出珠宝', '取出珠寶', '주얼 제거')} onPress={() => changeJewel()} disabled={jewelLocked()} />
+                  </If>
                   <If when={enabledSocket(socket() ?? '')}>
                     <Action label={props.t('Edit jewel text', '编辑珠宝文本', '編輯珠寶文字', '주얼 텍스트 편집')}
-                      disabled={props.hidden} selected={editingJewel()} onPress={() => editingJewel.set(!editingJewel())} />
+                      disabled={jewelLocked()} selected={editingJewel()} onPress={() => { binding.set(false); editingJewel.set(!editingJewel()) }} />
                   </If>
                   <If when={currentPaint()}>
                     <Caption value={(currentPaint()?.jewelDrawn
@@ -418,6 +497,10 @@ export function TreePage(props: EquipmentCalculation & {
                       : props.t('No jewel drawn on tree', '画布未绘制珠宝', '畫布未繪製珠寶', '트리에 주얼 없음')) + ' · ' + currentPaint()?.revision} />
                   </If>
                 </View>
+                <If when={binding() && props.realm && enabledSocket(socket() ?? '')}>
+                  <EquipmentReplacementPicker t={t} slot={socket()!} locked={jewelLocked()} close={() => binding.set(false)}
+                    context={{ session: props.session, name: props.buildName, realm: props.realm!, onBindJewel: changeJewel }} />
+                </If>
                 <If when={radiusEligible()}>
                   <If when={radiusData()} else={<Caption value={radiusStatus()} />}>
                     <View style={row}>
@@ -452,7 +535,7 @@ export function TreePage(props: EquipmentCalculation & {
                   <Field label={props.t('PoB jewel text', 'PoB 珠宝文本', 'PoB 珠寶文字', 'PoB 주얼 텍스트')}
                     multiline value={raw()} onChange={raw.set} disabled={props.hidden} />
                   <Action label={props.t('Insert jewel', '插入珠宝', '插入珠寶', '주얼 장착')}
-                    onPress={() => changeJewel(raw())} disabled={props.hidden || !raw().trim()} />
+                    onPress={() => changeJewel(raw())} disabled={jewelLocked() || !raw().trim()} />
                 </If>
               </If>
             </View>

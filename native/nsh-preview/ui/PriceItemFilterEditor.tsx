@@ -1,4 +1,4 @@
-import { signal, Text, View } from 'nsh'
+import { Text, View } from 'nsh'
 import type { TradeFilterRarity } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -53,15 +53,9 @@ export function PriceItemFilterEditor(props: {
 }) {
   const { t } = props
   const translate = (labels: Readonly<Parameters<Translate>>) => t(...labels)
-  const selected = signal<Key>('itemLevel')
   const change = (patch: Partial<PriceItemDraft>) => props.onChange({ ...props.draft, ...patch })
-  const current = (): Key => selected()
-  const edit = (patch: Bounds) => change({ ranges: { ...props.draft.ranges,
-    [current()]: { ...props.draft.ranges[current()], ...patch } } })
-  const label = (key: Key) => {
-    const { min, max } = props.draft.ranges[key] ?? {}
-    return translate(fields[key]) + (min?.trim() || max?.trim() ? `: ${min || '…'}–${max || '…'}` : '')
-  }
+  const edit = (key: Key, patch: Bounds) => change({ ranges: { ...props.draft.ranges,
+    [key]: { ...props.draft.ranges[key], ...patch } } })
   return <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
     <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Item filters', '物品筛选', '物品篩選', '아이템 필터')}</Text>
     <View style={row}>
@@ -75,19 +69,21 @@ export function PriceItemFilterEditor(props: {
         <Action label={translate(rarities[key])} disabled={props.locked} selected={props.draft.rarity === key} onPress={() => change({ rarity: key })} />)}
     </View>
     <Text style={{ color: '#b9ad91', fontSize: 12 }}>{t('Property ranges', '属性范围', '屬性範圍', '속성 범위')}</Text>
-    <View style={row}>
-      {(Object.keys(fields) as Key[]).map(key => <Action label={label(key)} accessibilityLabel={translate(fields[key])}
-        selected={selected() === key} disabled={props.locked} onPress={() => selected.set(key)} />)}
+    <View style={{ gap: 4 }}>
+      {(Object.keys(fields) as Key[]).map(key => <View style={{ ...row, padding: 5, borderBottomWidth: 1, borderColor: '#333329' }}>
+        <View style={{ minWidth: 108, flexGrow: 1 }}><Caption value={translate(fields[key])} /></View>
+        <View style={{ ...row, flexGrow: 2, minWidth: 190 }}>
+          <Field label={`${translate(fields[key])} · ${t('Range minimum', '范围下限', '範圍下限', '최솟값')}`}
+            placeholder={t('Min', '最小', '最小', '최소')} disabled={props.locked}
+            value={props.draft.ranges[key]?.min ?? ''} onChange={min => edit(key, { min })} />
+          <Field label={`${translate(fields[key])} · ${t('Range maximum', '范围上限', '範圍上限', '최댓값')}`}
+            placeholder={t('Max', '最大', '最大', '최대')} disabled={props.locked}
+            value={props.draft.ranges[key]?.max ?? ''} onChange={max => edit(key, { max })} />
+        </View>
+      </View>)}
     </View>
-    <View style={{ ...row, padding: 8, borderWidth: 1, borderColor: '#3d3b30', backgroundColor: '#10120f' }}>
-      <Caption value={translate(fields[current()])} />
-      <Field label={t('Range minimum', '范围下限', '範圍下限', '최솟값')} disabled={props.locked}
-        value={props.draft.ranges[current()]?.min ?? ''} onChange={min => edit({ min })} />
-      <Field label={t('Range maximum', '范围上限', '範圍上限', '최댓값')} disabled={props.locked}
-        value={props.draft.ranges[current()]?.max ?? ''} onChange={max => edit({ max })} />
-      <Action label={t('Reset item filters', '重置物品筛选', '重設物品篩選', '아이템 필터 초기화')}
-        disabled={props.locked} onPress={() => props.onChange(emptyPriceItemDraft)} />
-    </View>
+    <Action label={t('Reset item filters', '重置物品筛选', '重設物品篩選', '아이템 필터 초기화')}
+      disabled={props.locked} onPress={() => props.onChange(emptyPriceItemDraft)} />
     <If when={!props.draft.matchBase}>
       <Caption value={t('Search within the item category. Mandatory bases still apply.', '按物品类别搜索，强制匹配底材的物品除外。', '按物品類別搜尋，強制匹配基底的物品除外。', '아이템 분류로 검색합니다. 필수 베이스는 유지됩니다.')} />
     </If>

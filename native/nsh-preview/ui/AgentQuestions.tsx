@@ -3,8 +3,12 @@ import { AgentLibraryAccess, AgentReplyActions } from './AgentReplyActions'
 import type { EquipmentCollectionRoot, MarketRealm } from '@/types/market'
 import { AgentTradeEvidence } from './AgentTradeEvidence'
 import { tradeHistoryMatches, type TradeEvidence } from './agentTrade'
-import { cleanup, effect, host, Scroll, signal, View } from 'nsh'
+import { cleanup, effect, host, Scroll, signal, View, type InputRef } from 'nsh'
+import { Input } from 'nsh/base'
 import { runAgentLoop } from '@/agent/core/agentLoop'
+import { isPobBuildClipboard, isPobItemClipboard, MAX_AGENT_BUILD_CODE_LENGTH, MAX_AGENT_ITEM_LENGTH } from '@/agent/core/pobItemInput'
+import { compareAgentBuildCode, type AgentLocalComparison } from './AgentLocalComparison'
+import { compareSnapshotEquipment, snapshotEquipmentComparison } from './AgentEquipmentComparison'
 import { createPoe2dbKnowledge } from '@/agent/core/poe2dbKnowledge'
 import { buildHistoryScopeInput, modelHistory } from '@/agent/core/modelHistory'
 import { parseSkillGuide } from '@/agent/core/skills/parseSkillGuide'
@@ -16,7 +20,7 @@ import type { CalcResult } from '@/types/calc'
 import { AgentSources, AgentTranscript, historyMetricText, renderVerifiedReply, type HistoryBuild, type HistoryTurn, type HistoryView } from './AgentTranscript'
 import { createModelConnection, modelErrorText } from './AgentModelConnection'
 import { createStreamingProvider } from './agentStreamingProvider'
-import { Action, Caption, Field, row } from './controls'
+import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 
 declare const __SUPERPOE_NSH_MARKET__: boolean
@@ -61,10 +65,13 @@ export function createAgentConversation(props: {
   const modelSettings = createModelConnection()
   const turn = signal<QuestionTurn | null>(null)
   const answer = signal<Answer | null>(null)
+  const localComparison = signal<AgentLocalComparison | null>(null)
   const savedReply = signal(false)
   const opening = signal(false)
   const openFailed = signal(false)
   const root = signal<EquipmentCollectionRoot | undefined>(undefined)
+  const gameOnly = signal(false)
+  const currentBuild = () => gameOnly() ? null : props.session()
   const scope = signal(0)
   let generation = 0
   function authorize(value?: EquipmentCollectionRoot) {
@@ -112,7 +119,7 @@ export function createAgentConversation(props: {
   effect(() => {
     if (!props.visible()) return
     props.revision()
-    const build = captureBuild(props.session(), props.buildName())
+    const build = captureBuild(currentBuild(), props.buildName())
     const request = ++fingerprintRequest
     fingerprint.set(null)
     if (build) void sha256(buildHistoryScopeInput(build)).then((value) => {
@@ -139,6 +146,7 @@ export function createAgentConversation(props: {
     if (!await changeHistory(action, saved.sessionId, { targetId })) return false
     authorize(undefined)
     answer.set(null)
+    localComparison.set(null)
     turn.set(null)
     status.set('idle')
     return true
@@ -156,7 +164,7 @@ export function createAgentConversation(props: {
       status.set('invalid')
       return
     }
-    const session = props.session()
+    const session = currentBuild()
     const name = props.buildName()
     const build = captureBuild(session, name)
     if (build) build.canUpdate = props.canUpdate()
@@ -174,6 +182,7 @@ export function createAgentConversation(props: {
     accepted()
     draft.set('')
     answer.set(null)
+    localComparison.set(null)
     status.set('model')
     const failure = (reason: AgentModelFailure): Answer => ({ status: 'model-error', reason, metrics: [], sources: [] })
     try {
@@ -227,6 +236,42 @@ export function createAgentConversation(props: {
     }
   }
 
+  async function compareAttachment(items: string[], code: string, slot: string, accepted: () => void) {
+    const session = currentBuild()
+    if (!session || busy() || controller || props.disabled()) return
+    const name = props.buildName()
+    const build = captureBuild(session, name)
+    if (!build) return
+    if (code) {
+      if (items.length || code.length > MAX_AGENT_BUILD_CODE_LENGTH || !isPobBuildClipboard(code)) return
+    } else if (!items.length || items.length > 3 || items.some(item => item.length > MAX_AGENT_ITEM_LENGTH || !isPobItemClipboard(item))
+      || (items.length > 1 && !build.slots?.some(entry => entry.name === slot))) return
+    const task = new AbortController()
+    controller = task
+    usingLibrary = false
+    turn.set({ scope: scope(), realm: props.realm(), root: root(), question: code
+      ? t('Compare builds', '对比构筑', '比較構築', '빌드 비교')
+      : t('Compare equipment', '对比装备', '比較裝備', '장비 비교'), build: session, revision: build.revision, name })
+    answer.set(null)
+    localComparison.set(null)
+    savedReply.set(false)
+    status.set('pob')
+    accepted()
+    try {
+      let result: AgentLocalComparison
+      if (code) result = await compareAgentBuildCode(build, code, async request => ({
+        success: true, data: await host.call('build.calculate', request, { timeout: 0 }) as CalcResult,
+      }), task.signal)
+      else if (items.length === 1) {
+        const { compare } = snapshotEquipmentComparison(build.xml, build.revision, name)
+        result = { kind: 'items', candidates: [(await compare(items[0], task.signal)).observed] }
+      } else result = { kind: 'items', slot, candidates: await compareSnapshotEquipment(build.xml, build.revision, name, slot, items, task.signal) }
+      if (controller === task && !task.signal.aborted) { localComparison.set(result); status.set('finished') }
+    } catch {
+      if (controller === task && !task.signal.aborted) { localComparison.set({ kind: 'error', reason: 'unavailable' }); status.set('finished') }
+    } finally { if (controller === task) controller = undefined }
+  }
+
   function cancel() {
     const task = controller
     if (!task) return
@@ -251,7 +296,7 @@ export function createAgentConversation(props: {
 
   const stale = () => {
     const current = turn()
-    return current && (current.scope !== scope() || current.realm !== props.realm() || current.root !== root() || current.build !== props.session() || (current.build && current.revision !== props.revision()))
+    return current && (current.scope !== scope() || current.realm !== props.realm() || current.root !== root() || current.build !== currentBuild() || (current.build && current.revision !== props.revision()))
   }
 
   async function open(action: AgentAction) {
@@ -265,8 +310,21 @@ export function createAgentConversation(props: {
     finally { opening.set(false) }
   }
 
+  function toggleScope() {
+    if (busy() || props.disabled() || !props.session()) return
+    gameOnly.set(!gameOnly())
+    authorize(undefined)
+    answer.set(null)
+    localComparison.set(null)
+    turn.set(null)
+    savedReply.set(false)
+    status.set('idle')
+  }
+
   cleanup(cancel)
-  return { modelSettings, ensureHistory, history, loadHistory, historyError, activeTitle, untitled,
+  return { gameOnly, toggleScope, hasBuild: () => !!props.session(), buildSession: currentBuild, buildRevision: props.revision,
+    comparisonSlots: () => captureBuild(currentBuild(), props.buildName())?.slots?.map(slot => slot.name) ?? [],
+    compareAttachment, localComparison, buildName: props.buildName, modelSettings, ensureHistory, history, loadHistory, historyError, activeTitle, untitled,
     running, busy, disabled: props.disabled, status, turn, answer, stale, replyText, errorText, fingerprint,
     send, cancel, changeSession, root, authorize, realm: props.realm, savedReply, open, openFailed,
     connected: () => !modelSettings.busy() && typeof modelSettings.connection() !== 'string',
@@ -275,63 +333,89 @@ export function createAgentConversation(props: {
 
 export type AgentConversation = ReturnType<typeof createAgentConversation>
 
-export function AgentQuestions(props: { open: boolean; t: Translate; conversation: AgentConversation }) {
-  const { t, conversation } = props
-  const { history, activeTitle, untitled, busy, disabled, historyError, loadHistory, fingerprint } = conversation
-  const question = signal('')
-  const showSessions = signal(false)
-  const confirmingClear = signal(false)
-  const sessionLabel = (title: string) => t('Open conversation: ', '打开会话：', '開啟對話：', '대화 열기: ') + (title || untitled())
-  effect(() => { if (props.open) conversation.ensureHistory() })
+export function AgentScopeControl(props: { conversation: AgentConversation; t: Translate }) {
+  const { conversation, t } = props
+  return <If when={conversation.hasBuild()} else={<Caption value={t('Game question', '游戏问答', '遊戲問答', '게임 질문')} />}>
+    <Action label={conversation.gameOnly()
+      ? t('Game only ↔', '仅游戏问答 ↔', '僅遊戲問答 ↔', '게임 질문만 ↔')
+      : conversation.buildName() + ' ↔'}
+      accessibilityLabel={t('Switch question scope', '切换提问范围', '切換提問範圍', '질문 범위 전환')}
+      selected={conversation.gameOnly()} disabled={conversation.busy() || conversation.disabled()} onPress={conversation.toggleScope} />
+  </If>
+}
 
+export function AgentSessionControls(props: { t: Translate; conversation: AgentConversation; onChanged?: () => void; onBlockedChange?: (blocked: boolean) => void }) {
+  const { t, conversation } = props
+  const { history, activeTitle, untitled, busy, disabled, historyError, loadHistory } = conversation
+  const showSessions = signal(false)
+  const confirmingClear = signal<number | null>(null)
+  const setConfirmingClear = (value: number | null) => { confirmingClear.set(value); props.onBlockedChange?.(value !== null) }
+  const sessionLabel = (title: string) => t('Open conversation: ', '打开会话：', '開啟對話：', '대화 열기: ') + (title || untitled())
   async function changeSession(action: 'new' | 'switch' | 'clear', targetId?: number) {
-    confirmingClear.set(false)
+    if (action === 'clear' && confirmingClear() !== history()?.sessionId) { setConfirmingClear(null); return }
+    setConfirmingClear(null)
     if (await conversation.changeSession(action, targetId)) {
-      question.set('')
       showSessions.set(false)
+      props.onChanged?.()
     }
   }
+  return <View style={{ gap: 5 }}>
+    <View style={row}>
+      <Caption value={t('Current conversation: ', '当前会话：', '目前對話：', '현재 대화: ') + (activeTitle() || untitled())} />
+      <Action label={t('New conversation', '新建会话', '新增對話', '새 대화')} disabled={busy() || disabled() || !history()?.turns.length}
+        onPress={() => void changeSession('new')} />
+      <Action label={t('Switch conversation', '切换会话', '切換對話', '대화 전환')} disabled={busy() || disabled() || !history()}
+        selected={showSessions()} onPress={() => showSessions.set(!showSessions())} />
+      <Action label={t('Clear conversation', '清空会话', '清除對話', '대화 지우기')} disabled={busy() || disabled() || !history()?.turns.length}
+        onPress={() => setConfirmingClear(history()?.sessionId ?? null)} />
+    </View>
+    <If when={showSessions()}>
+      <Scroll style={{ height: Math.min((history()?.sessions.length ?? 0) * 44, 150) }}>
+        <View style={{ gap: 4 }}>{history()?.sessions.map(({ id, title }) =>
+          <Action label={sessionLabel(title)} selected={history()?.sessionId === id} disabled={busy() || disabled()}
+            onPress={() => void changeSession('switch', id)} />)}</View>
+      </Scroll>
+    </If>
+    <If when={confirmingClear() !== null}>
+      <View style={row}>
+        <Caption value={t('Permanently clear this conversation?', '永久清空此会话？', '永久清除此對話？', '이 대화를 영구히 지울까요?')} />
+        <Action label={t('Confirm clear', '确认清空', '確認清除', '지우기 확인')} disabled={busy() || disabled() || confirmingClear() !== history()?.sessionId} onPress={() => void changeSession('clear')} />
+        <Action label={t('Keep conversation', '保留会话', '保留對話', '대화 유지')} onPress={() => setConfirmingClear(null)} />
+      </View>
+    </If>
+    <If when={historyError()}>
+      <View style={row}>
+        <Caption value={t('Could not read or save conversation history.', '无法读取或保存会话历史。', '無法讀取或儲存對話歷史。', '대화 기록을 읽거나 저장할 수 없습니다.')} />
+        <Action label={t('Reload conversations', '重新加载会话', '重新載入對話', '대화 다시 불러오기')} disabled={busy()} onPress={() => void loadHistory()} />
+      </View>
+    </If>
+  </View>
+}
+
+export function AgentQuestions(props: { open: boolean; t: Translate; conversation: AgentConversation }) {
+  const { t, conversation } = props
+  const { history, busy, disabled, fingerprint } = conversation
+  const question = signal('')
+  const confirming = signal(false)
+  let previousSession: number | undefined
+  effect(() => {
+    if (props.open) conversation.ensureHistory()
+    const current = history()?.sessionId
+    if (previousSession !== undefined && current !== previousSession) question.set('')
+    previousSession = current
+  })
 
   return <If when={props.open}>
     <View style={{ padding: 12, gap: 12, backgroundColor: '#131512' }}>
       <Caption value={t('Completed chats are saved locally. Questions and relevant tool results, including price summaries when used, are sent to the configured model.',
         '已完成对话保存在本机。问题与相关工具结果（含用到的报价汇总）会发送给所选模型。', '已完成的對話保存在本機。問題與相關工具結果（含用到的報價摘要）會傳送至所選模型。', '완료한 대화는 기기에 저장됩니다. 질문과 관련 도구 결과(사용한 가격 요약 포함)를 지정된 모델로 보냅니다.')} />
-      <View style={row}>
-        <Caption value={t('Current conversation: ', '当前会话：', '目前對話：', '현재 대화: ') + (activeTitle() || untitled())} />
-        <Action label={t('New conversation', '新建会话', '新增對話', '새 대화')} disabled={busy() || disabled() || !history()?.turns.length}
-          onPress={() => void changeSession('new')} />
-        <Action label={t('Switch conversation', '切换会话', '切換對話', '대화 전환')} disabled={busy() || disabled() || !history()}
-          selected={showSessions()} onPress={() => showSessions.set(!showSessions())} />
-        <Action label={t('Clear conversation', '清空会话', '清除對話', '대화 지우기')} disabled={busy() || disabled() || !history()?.turns.length}
-          onPress={() => confirmingClear.set(true)} />
-      </View>
-      <If when={showSessions()}>
-        <Scroll style={{ height: Math.min((history()?.sessions.length ?? 0) * 44, 150) }}>
-          <View style={{ gap: 4 }}>{history()?.sessions.map(({ id, title }) =>
-            <Action label={sessionLabel(title)} selected={history()?.sessionId === id} disabled={busy() || disabled()}
-              onPress={() => void changeSession('switch', id)} />)}</View>
-        </Scroll>
-      </If>
-      <If when={confirmingClear()}>
-        <View style={row}>
-          <Caption value={t('Permanently clear this conversation?', '永久清空此会话？', '永久清除此對話？', '이 대화를 영구히 지울까요?')} />
-          <Action label={t('Confirm clear', '确认清空', '確認清除', '지우기 확인')} onPress={() => void changeSession('clear')} />
-          <Action label={t('Keep conversation', '保留会话', '保留對話', '대화 유지')} onPress={() => confirmingClear.set(false)} />
-        </View>
-      </If>
-      <If when={historyError()}>
-        <View style={row}>
-          <Caption value={t('Could not read or save conversation history.', '无法读取或保存会话历史。', '無法讀取或儲存對話歷史。', '대화 기록을 읽거나 저장할 수 없습니다.')} />
-          <Action label={t('Reload conversations', '重新加载会话', '重新載入對話', '대화 다시 불러오기')} disabled={busy()}
-            onPress={() => void loadHistory()} />
-        </View>
-      </If>
+      <AgentSessionControls t={t} conversation={conversation} onChanged={() => question.set('')} onBlockedChange={confirming.set} />
       <If when={__SUPERPOE_NSH_MARKET__}>
-        <AgentLibraryAccess t={t} realm={conversation.realm()} disabled={busy() || disabled()} root={conversation.root()} select={value => { if (value !== conversation.root()) conversation.authorize(value) }} />
+        <AgentLibraryAccess t={t} realm={conversation.realm()} disabled={busy() || disabled() || conversation.gameOnly()} root={conversation.root()} select={value => { if (value !== conversation.root()) conversation.authorize(value) }} />
       </If>
       <AgentReply conversation={props.conversation} t={t} />
       <AgentTranscript turns={history()?.turns ?? []} fingerprint={fingerprint()} t={t} />
-      <AgentQuestionInput conversation={props.conversation} t={t} value={question()} edit={question.set} blocked={confirmingClear()} />
+      <AgentQuestionInput conversation={props.conversation} t={t} value={question()} edit={question.set} blocked={confirming()} />
     </View>
   </If>
 }
@@ -339,17 +423,79 @@ export function AgentQuestions(props: { open: boolean; t: Translate; conversatio
 export function AgentQuestionInput(props: { conversation: AgentConversation; t: Translate; value: string; edit: (value: string) => void; blocked?: boolean; autoFocus?: boolean }) {
   const { t, conversation } = props
   const { busy, disabled, running, history, cancel, send } = conversation
-  const blocked = () => disabled() || busy() || !history() || props.blocked || !props.value.trim() || props.value.trim().length > 1200
-  const submit = () => { if (!blocked()) void send(props.value, () => props.edit('')) }
-  return <View style={row}>
-    <Field label={t('Question', '问题', '問題', '질문')} value={props.value} onChange={props.edit} onSubmit={submit} disabled={running()} autoFocus={props.autoFocus} />
-    <Action label={t('Send question', '发送问题', '傳送問題', '질문 보내기')} disabled={blocked()} onPress={submit} />
-    <If when={running()}><Action label={t('Cancel reply', '取消回复', '取消回覆', '답변 취소')} disabled={!running()} onPress={cancel} /></If>
+  const items = signal<string[]>([])
+  const code = signal('')
+  const slot = signal('')
+  const warning = signal(false)
+  let field: InputRef | undefined
+  let previousSession: number | undefined
+  let previousBuild: ActiveBuildSession | null | undefined
+  let previousRevision: number | undefined
+  effect(() => {
+    const session = history()?.sessionId
+    const build = conversation.buildSession()
+    const revision = conversation.buildRevision()
+    if (previousSession !== undefined && session !== previousSession || previousBuild !== undefined && (build !== previousBuild || revision !== previousRevision)) {
+      items.set([]); code.set(''); slot.set(''); warning.set(false)
+    }
+    previousSession = session
+    previousBuild = build
+    previousRevision = revision
+  })
+  const hasAttachment = () => !!code() || !!items().length
+  const blocked = () => disabled() || busy() || props.blocked || warning() || (hasAttachment()
+    ? !conversation.buildSession() || (items().length > 1 && !conversation.comparisonSlots().includes(slot()))
+    : !history() || !props.value.trim() || props.value.trim().length > 1200)
+  const submit = () => {
+    if (blocked()) return
+    if (hasAttachment()) void conversation.compareAttachment(items(), code(), slot(), () => { items.set([]); code.set(''); slot.set(''); warning.set(false) })
+    else void send(props.value, () => props.edit(''))
+  }
+  const handlePaste = (event: { text: string; tooLarge: readonly unknown[] }) => {
+    const value = event.text.trim()
+    if (event.tooLarge.length) { warning.set(true); return }
+    if (conversation.buildSession() && isPobBuildClipboard(value)) {
+      if (value.length > MAX_AGENT_BUILD_CODE_LENGTH) { warning.set(true); return }
+      code.set(value); items.set([]); slot.set(''); warning.set(false); return
+    }
+    if (conversation.buildSession() && isPobItemClipboard(value)) {
+      if (value.length > MAX_AGENT_ITEM_LENGTH || items().length >= 3) { warning.set(true); return }
+      code.set(''); items.set([...items(), value]); warning.set(false); return
+    }
+    field?.insertText(event.text)
+  }
+  return <View style={{ gap: 5 }}>
+    {items().map((item, index) => <View style={row}>
+      <Caption value={t('Item: ', '装备：', '裝備：', '장비: ') + (item.split(/\r?\n/)[1] || String(index + 1))} />
+      <Action label={t('Remove item', '移除装备', '移除裝備', '장비 제거')} disabled={running()} onPress={() => { items.set(items().filter((_, position) => position !== index)); warning.set(false) }} />
+    </View>)}
+    <If when={code()}><View style={row}>
+      <Caption value={t('PoB2 build to compare', '待对比的 PoB2 构筑', '待比較的 PoB2 構築', '비교할 PoB2 빌드')} />
+      <Action label={t('Remove build code', '移除分享码', '移除分享碼', '빌드 코드 제거')} disabled={running()} onPress={() => { code.set(''); warning.set(false) }} />
+    </View></If>
+    <If when={items().length > 1}>
+      <Caption value={t('Select a common comparison slot:', '请选择共同对比槽位：', '請選擇共用比較欄位：', '공통 비교 슬롯 선택:')} />
+      <View style={row}>{conversation.comparisonSlots().map(name => <Action label={name} selected={slot() === name} disabled={running()} onPress={() => slot.set(name)} />)}</View>
+    </If>
+    <If when={warning()}><View style={row}>
+      <Caption value={t('Paste up to three complete PoB items, one at a time, or a supported build code.', '请逐件粘贴最多三件完整 PoB 装备，或粘贴受支持的构筑码。', '請逐件貼上最多三件完整 PoB 裝備，或貼上支援的構築碼。', 'PoB 장비를 한 번에 하나씩 최대 세 개 붙여넣거나 지원되는 빌드 코드를 붙여넣으세요.')} />
+      <Action label={t('Dismiss', '知道了', '知道了', '닫기')} onPress={() => warning.set(false)} />
+    </View></If>
+    <If when={hasAttachment() && props.value.trim()}><Caption value={t('Comparison runs locally; the typed question remains in the input.', '对比将在本地运行；输入的问题会保留在输入框中。', '比較將在本機執行；輸入的問題會保留在輸入框中。', '비교는 로컬에서 실행되며 입력한 질문은 유지됩니다.')} /></If>
+    <View style={row}>
+      <Input ref={value => { field = value }} accessibilityLabel={t('Question', '问题', '問題', '질문')}
+        placeholder={conversation.buildSession() ? t('Ask, or paste a PoB2 item or build code', '提问，或粘贴 PoB2 装备 / 构筑码', '提問，或貼上 PoB2 裝備 / 構築碼', '질문하거나 PoB2 장비 / 빌드 코드 붙여넣기') : t('Ask about PoE2', '提问 PoE2 游戏知识', '提問 PoE2 遊戲知識', 'PoE2에 관해 질문')}
+        value={props.value} onChange={({ value }) => props.edit(value)} onSubmit={submit} autoFocus={props.autoFocus} disabled={running()}
+        pasteBehavior="report" onPaste={handlePaste} style={{ flexGrow: 1, minWidth: 90, minHeight: 34, padding: 7, borderWidth: 1, borderColor: '#514a39', borderRadius: 2, backgroundColor: '#0b0d0c', color: '#e0d5bf', fontSize: 13 }} />
+      <Action label={hasAttachment() ? t('Compare', '开始对比', '開始比較', '비교') : t('Send question', '发送问题', '傳送問題', '질문 보내기')} disabled={blocked()} onPress={submit} />
+      <If when={running()}><Action label={t('Cancel reply', '取消回复', '取消回覆', '답변 취소')} disabled={!running()} onPress={cancel} /></If>
+    </View>
   </View>
 }
 
 export function AgentReply(props: { conversation: AgentConversation; t: Translate; compact?: boolean }) {
-  const { t, conversation: { savedReply, open, openFailed, busy, disabled, turn, stale, running, status, errorText, replyText, answer } } = props
+  const { t, conversation: { savedReply, open, openFailed, busy, disabled, turn, stale, running, status, errorText, replyText, answer, localComparison } } = props
+  const localError = () => { const result = localComparison(); return result?.kind === 'error' ? result.reason : undefined }
   return <>
     <If when={turn() && !savedReply()}>
       <Caption value={t('Asked: ', '问题：', '問題：', '질문: ') + turn()?.question} />
@@ -361,6 +507,28 @@ export function AgentReply(props: { conversation: AgentConversation; t: Translat
       : t('Waiting for model reply…', '正在接收模型回复…', '正在接收模型回覆…', '모델 답변 대기 중…')} /></If>
     <If when={status() === 'cancelled'}><Caption value={t('Reply cancelled.', '已取消回复。', '已取消回覆。', '답변을 취소했습니다.')} /></If>
     <If when={errorText()}><Caption value={errorText()} /></If>
+    <If when={localComparison()}>
+      <Caption value={t('Local comparison · not saved in conversation history', '本地对比 · 不保存到会话历史', '本機比較 · 不儲存至對話歷史', '로컬 비교 · 대화 기록에 저장되지 않음')} />
+      <If when={localError()}><Caption value={localError() === 'invalid-build'
+        ? t('Invalid build code or candidate calculation failed.', '构筑码无效或候选构筑计算失败。', '構築碼無效或候選構築計算失敗。', '빌드 코드가 잘못되었거나 후보 계산에 실패했습니다.')
+        : t('PoB2 could not complete this comparison.', 'PoB2 无法完成对比。', 'PoB2 無法完成比較。', 'PoB2 비교를 완료하지 못했습니다.')} /></If>
+      {(() => {
+        const result = localComparison()
+        if (result?.kind === 'build') return <View style={{ gap: 4 }}>{result.metrics.map(metric => <Caption value={metric.key + ': ' + metric.before.toFixed(2) + ' → ' + metric.after.toFixed(2) + ' (' + (metric.delta > 0 ? '+' : '') + metric.delta.toFixed(2) + ')'} />)}</View>
+        if (result?.kind !== 'items') return null
+        return <View style={{ gap: 5 }}>{result.candidates.map((candidate, index) => <View style={{ gap: 3 }}>
+          <If when={candidate.status === 'equipment-error'}><Caption value={t('Candidate failed: ', '候选装备失败：', '候選裝備失敗：', '후보 실패: ') + (candidate.status === 'equipment-error' ? candidate.reason : '')} /></If>
+          {candidate.status === 'equipment' && <View style={{ gap: 3 }}>
+            <Caption value={(result.candidates.length > 1 ? String(index + 1) + '. ' : '') + candidate.evidence.itemName} />
+            <If when={candidate.evidence.unsupportedModifiers > 0}><Caption value={t('Unsupported modifiers: ', '未识别词缀：', '未識別詞綴：', '미지원 속성: ') + candidate.evidence.unsupportedModifiers} /></If>
+            {candidate.evidence.slots.map(entry => <View style={{ gap: 2 }}><Caption value={entry.label + (entry.replacedItem ? ' ← ' + entry.replacedItem : '')} />
+              {entry.metrics.map(metric => <Caption value={metric.key + ': ' + metric.before.toFixed(2) + ' → ' + metric.after.toFixed(2) + ' (' + (metric.delta > 0 ? '+' : '') + metric.delta.toFixed(2) + ')'} />)}
+            </View>)}
+          </View>}
+        </View>)}</View>
+      })()}
+    </If>
+
     <If when={!props.compact && answer()?.status === 'answered'}>
       <AgentReplyActions t={t} actions={answer()?.actions ?? []} comparisons={answer()?.comparisons ?? []}
         realm={turn()!.realm} root={turn()!.root} disabled={!!stale() || busy() || disabled()} open={action => void open(action)} />

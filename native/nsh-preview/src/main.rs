@@ -16,6 +16,8 @@ mod agent_shortcut;
 mod headless_preview_test;
 #[cfg(all(test, feature = "tree"))]
 mod planner_assets_test;
+#[cfg(feature = "tree")]
+mod planner_install;
 
 mod backup;
 mod build_launch;
@@ -446,6 +448,7 @@ fn build_host(
     #[cfg(target_os = "macos")]
     let currency_fixture = None;
     currency_market::bind_quotes(&host, &profile.root, currency_fixture);
+    system_clock::register_appearance(&host, &profile.root);
     reference_sites::bind_sites(&host, profile);
 
     bind(&host, "build.list", move |_| {
@@ -524,16 +527,24 @@ fn build_host(
     bind(&host, "build.export", move |args| {
         let content = required_string(&args, "content", library::MAX_BUILD_BYTES)?;
         let name = required_string(&args, "name", 350)?;
+        let (label, ext) = if args.get("format").and_then(Value::as_str) == Some("txt") {
+            if !is_encoded_pob_code(content) {
+                return Err("Invalid PoB code".into());
+            }
+            ("PoB Code", "txt")
+        } else {
+            ("SuperPoE Build", "spoe")
+        };
         let _lock = export_dialog.lock().map_err(|e| e.to_string())?;
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("SuperPoE Build", &["spoe"])
+            .add_filter(label, &[ext])
             .set_file_name(name)
             .save_file()
         else {
             return Ok(Value::Bool(false));
         };
         let path = if path.extension().is_none() {
-            path.with_extension("spoe")
+            path.with_extension(ext)
         } else {
             path
         };
@@ -564,13 +575,9 @@ fn build_host(
         let trade_repo = repo.clone();
         let trade_runtime = runtime.clone();
         bind(&host, "build.generateTradeQuery", move |args| {
-            let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
-            let slot = required_string(&args, "slotName", 200)?;
-            if slot.trim().is_empty() || slot.chars().any(char::is_control) {
-                return Err("Invalid equipment slot".into());
-            }
+            let payload = find_better::trade_query_payload(&args)?;
             let result = run_lua(&trade_repo, &trade_runtime, false, |sidecar| {
-                sidecar.generate_trade_query(json!({"xml":xml, "slotName":slot}))
+                sidecar.generate_trade_query(payload)
             })?;
             find_better::weighted_body(&result["query"])
                 .ok_or_else(|| "PoB did not generate a usable weighted query".into())
@@ -664,6 +671,7 @@ fn build_host(
         "build.probe",
         "agent.history.read",
         "agent.history.change",
+        "agent.shortcut.placement",
         "agent.shortcut.read",
         "agent.shortcut.save",
         "agent.model.stream",
@@ -734,6 +742,9 @@ fn build_host(
         .host
         .extend(campaign_history::COMMANDS.map(str::to_owned));
     system_clock::register(&host);
+    capabilities
+        .host
+        .extend(system_clock::APPEARANCE_COMMANDS.map(str::to_owned));
     capabilities.host.push(system_clock::COMMAND.into());
     #[cfg(target_os = "macos")]
     capabilities
@@ -796,6 +807,7 @@ fn build_host(
         "equipment.build.deleteItem".into(),
         "equipment.build.removeSource".into(),
         "equipment.build.favoriteSlot".into(),
+        "equipment.build.favoriteJewel".into(),
     ]);
     #[cfg(all(windows, feature = "market"))]
     capabilities
@@ -834,6 +846,8 @@ fn build_host(
         bind(&host, "build.plannerAsset", move |args| {
             read_planner_asset(&planner_data, &args)
         });
+        planner_install::register(&host);
+        capabilities.host.push("build.installPlanner".into());
         bind(&host, "build.exportPlanner", move |args| {
             let content = required_string(&args, "content", 15_000_000)?;
             let build: Value = serde_json::from_str(content).map_err(|e| e.to_string())?;
@@ -866,6 +880,13 @@ fn build_host(
             .extend(["build.plannerAsset".into(), "build.exportPlanner".into()]);
     }
     #[cfg(all(windows, feature = "market"))]
+    {
+        bind(&host, "price.returnToGame", |_| {
+            Ok(json!(price_hotkey::return_to_game()))
+        });
+        capabilities.host.push("price.returnToGame".into());
+    }
+    #[cfg(all(windows, feature = "market"))]
     bind(&host, "price.readClipboard", |_| {
         Ok(match game_clipboard::read_current_equipment() {
             Ok(item) => json!({"state":"captured", "text":item.text, "localized":item.localized}),
@@ -894,7 +915,7 @@ fn build_host(
     capabilities.open_url = Some(open_url);
     let mut windows = WindowsGrant::default();
     windows.max = Some(if cfg!(all(windows, feature = "market")) {
-        5
+        7
     } else if cfg!(feature = "market") {
         4
     } else {
@@ -933,6 +954,47 @@ fn fixture_port(flag: &str) -> Result<Option<u16>, ()> {
         .filter(|port| cfg!(debug_assertions) && *port >= 1024)
         .map(Some)
         .ok_or(())
+}
+
+fn window_profile(width: i32, height: i32) -> (i32, i32) {
+    let (w, h) = match width {
+        3000.. => (2200, 1300),
+        2200.. => (1850, 1100),
+        _ => (1600, 900),
+    };
+    ((width - 48).clamp(1024, w), (height - 48).clamp(680, h))
+}
+
+fn initial_size() -> (i32, i32) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::{
+            Foundation::RECT,
+            UI::{
+                HiDpi::GetDpiForSystem,
+                WindowsAndMessaging::{SPI_GETWORKAREA, SystemParametersInfoW},
+            },
+        };
+        let mut rect = RECT::default();
+        if unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut rect as *mut RECT).cast(), 0) }
+            != 0
+        {
+            let dpi = unsafe { GetDpiForSystem() }.max(96) as i32;
+            return window_profile(
+                (rect.right - rect.left) * 96 / dpi,
+                (rect.bottom - rect.top) * 96 / dpi,
+            );
+        }
+    }
+    (1600, 900)
+}
+
+#[test]
+fn main_window_fits_the_work_area_in_points() {
+    assert_eq!(window_profile(1366, 728), (1318, 680));
+    assert_eq!(window_profile(1920, 1040), (1600, 900));
+    assert_eq!(window_profile(2560, 1400), (1850, 1100));
+    assert_eq!(window_profile(3840, 2100), (2200, 1300));
 }
 
 fn main() -> std::process::ExitCode {
@@ -1214,7 +1276,7 @@ fn main() -> std::process::ExitCode {
     let options = AppOptions {
         app_id: ID.into(),
         title: TITLE.into(),
-        size: (1100, 760),
+        size: initial_size(),
         data_dir: Some(data.clone()),
         #[cfg(feature = "tree")]
         asset_base: Some(nsh_core::image::loader::AssetBase::Directory(

@@ -1,5 +1,6 @@
 //! Windows desktop settings. Paths come from native selection or validated discovery,
 //! never from the renderer. Machine-local directories do not travel in backups.
+mod association;
 mod detection;
 
 use crate::{bind, client_log, diagnostics, library, market_realm::Realm, price_hotkey};
@@ -22,11 +23,13 @@ use windows_sys::Win32::{
     },
 };
 
-pub const COMMANDS: [&str; 4] = [
+pub const COMMANDS: [&str; 6] = [
     "desktop.runtime",
     "desktop.directory",
     "desktop.openLogs",
     "desktop.restartAdmin",
+    "desktop.registerSpoe",
+    "desktop.openDefaultApps",
 ];
 
 fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
@@ -258,6 +261,8 @@ pub fn register(
         no_args(args)?;
         restart_admin()
     });
+    bind(host, COMMANDS[4], association::register);
+    bind(host, COMMANDS[5], association::open_default_apps);
 }
 
 #[cfg(test)]

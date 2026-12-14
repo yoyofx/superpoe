@@ -187,6 +187,18 @@ pub(crate) fn is_poe2_path(path: &Path) -> bool {
     }
 }
 
+// Only the most recent game capture may designate a window; never accept an HWND from JS.
+static RETURN_GAME: Mutex<Option<(usize, u32)>> = Mutex::new(None);
+
+pub(crate) fn return_to_game() -> bool {
+    let Some((hwnd, pid)) = RETURN_GAME.lock().ok().and_then(|mut target| target.take()) else {
+        return false;
+    };
+    let hwnd = hwnd as HWND;
+    poe2_window(hwnd).is_some_and(|(game, _)| game.pid == pid)
+        && unsafe { windows_sys::Win32::UI::WindowsAndMessaging::SetForegroundWindow(hwnd) != 0 }
+}
+
 pub(crate) fn game_is_foreground() -> bool {
     foreground_game().is_some()
 }
@@ -596,6 +608,9 @@ fn run(
                     };
                     match result {
                         Ok((item, clipboard)) => {
+                            if let Ok(mut target) = RETURN_GAME.lock() {
+                                *target = Some((game.hwnd as usize, game.pid));
+                            }
                             let _ = host.send(EVENT, json!({"state":"captured","text":item.text,"localized":item.localized,"clipboard":clipboard}));
                         }
                         Err(state) => {

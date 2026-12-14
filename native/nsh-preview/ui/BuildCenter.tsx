@@ -77,6 +77,7 @@ export function BuildCenter(props: {
   t: Translate; language: Language; locked: boolean; entries: LibraryEntry[]; filtered: LibraryEntry[]; activeId?: string; sync: BuildSync
   search: string; onSearch: (query: string) => void; version: string; versionLabel: string; filterLabel: string; canFilter: boolean
   chooseVersion: () => void; indexStatus: 'ready' | 'loading' | 'unavailable'
+  remove: (entry: LibraryEntry) => void; check: (entry: LibraryEntry) => void
   open: (id: string) => void; create: () => void; pick: () => void; importBuild: (link: boolean) => void; market: () => void
 }) {
   const { t } = props
@@ -89,7 +90,15 @@ export function BuildCenter(props: {
   const current = () => Math.min(page(), pages())
   const start = () => (current() - 1) * pageSize
   const rows = computed(() => props.filtered.slice(start(), start() + pageSize))
-  const opened = (entry: LibraryEntry) => Date.parse(entry.lastOpenedAt ?? '') || Date.parse(entry.updatedAt) || 0
+  const menu = signal('')
+  let last = { id: '', at: 0 }
+  function pressRow(id: string) {
+    if (props.locked) return
+    const at = Date.now()
+    if (last.id === id && at - last.at < 450) { last.id = ''; props.open(id) }
+    else last = { id, at }
+  }
+  const opened = (entry: LibraryEntry) => Date.parse(entry.updatedAt) || 0
   const recent = computed(() => [...props.entries].sort((a, b) => opened(b) - opened(a)).slice(0, 4))
   const create = () => <If when={__SUPERPOE_NSH_TREE__}><Command icon="Plus" primary label={t('New build', '新建构筑', '新增構築', '새 빌드')}
     disabled={props.locked} onPress={props.create} /></If>
@@ -106,7 +115,7 @@ export function BuildCenter(props: {
     <View style={{ ...line, justifyContent: 'flex-end', flexWrap: 'wrap', gap: 6, paddingVertical: 9 }}>
       <Command icon="BookOpen" label={t('Import from link', '从忍者网导入', '從忍者網匯入', '링크에서 가져오기')}
         disabled={props.locked} onPress={() => props.importBuild(true)} />
-      {importBuild()}{create()}
+      <If when={props.entries.length > 0}>{openFile()}</If>{importBuild()}{create()}
     </View>
     <If when={props.entries.length === 0}>
       <Scroll style={{ flex: 1 }} contentStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 80 }}>
@@ -135,7 +144,7 @@ export function BuildCenter(props: {
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <BuildName entry={entry} t={t} />
               <Text style={small}>{[entry.search?.className, entry.search?.ascendancyName].map(className).filter(Boolean).join(' · ') || '—'}</Text>
-              <Text style={{ ...small, color: '#888274', fontSize: 11 }}>{dateLabel(entry.lastOpenedAt || entry.updatedAt)}</Text>
+              <Text style={{ ...small, color: '#888274', fontSize: 11 }}>{dateLabel(entry.updatedAt)}</Text>
             </View>
           </Button>)}
         </View>
@@ -159,8 +168,10 @@ export function BuildCenter(props: {
               <Text style={{ ...labelStyle, width: 65 }}>{t('Passives', '天赋点数', '天賦點數', '패시브')}</Text>
               <Text style={{ ...labelStyle, width: 119 }}>{t('Modified', '修改时间', '修改時間', '수정일')}</Text>
               <View style={sourceCell}><Text style={labelStyle}>{t('Source', '来源', '來源', '출처')}</Text></View>
+              <View style={{ width: 65 }} />
             </View>
-            {rows().map(entry => <View style={{ ...line, ...divider, height: 54, paddingHorizontal: 12 }} hoverStyle={{ backgroundColor: '#1a1912' }}>
+            {rows().map(entry => <View>
+            <View onPress={() => pressRow(entry.id)} style={{ ...line, ...divider, height: 54, paddingHorizontal: 12 }} hoverStyle={{ backgroundColor: '#1a1912' }}>
               <Button accessibilityLabel={entry.name} style={nameCell} focusVisibleStyle={focusRing} disabled={props.locked} onPress={() => props.open(entry.id)}>
                 <Mark entry={entry} language={props.language} /><View style={{ flex: 1, minWidth: 0 }} tooltip={entry.name}><BuildName entry={entry} t={t} /></View>
               </Button>
@@ -178,6 +189,23 @@ export function BuildCenter(props: {
                     disabled={props.locked} onPress={() => props.sync.change(entry, 'restore')} />
                 </If>
               </View>
+              <Command label={t('More', '更多', '更多', '더 보기')} accessibilityLabel={t('More: ', '更多：', '更多：', '더 보기: ') + entry.name}
+                primary={menu() === entry.id} disabled={props.locked} onPress={() => menu.set(menu() === entry.id ? '' : entry.id)} />
+            </View>
+            <If when={menu() === entry.id}>
+              <View style={{ ...line, ...divider, padding: 8, justifyContent: 'flex-end', backgroundColor: '#191913' }}>
+                <Command label={t('Open', '打开', '開啟', '열기')} disabled={props.locked} onPress={() => props.open(entry.id)} />
+                <If when={!!entry.sourceUrl && (entry.source === 'poe-ninja' || entry.source === 'wegame')}>
+                  <Command label={entry.sync?.enabled ? t('Disable auto-update', '关闭自动更新', '關閉自動更新', '자동 업데이트 끄기') : t('Enable auto-update', '开启自动更新', '開啟自動更新', '자동 업데이트 켜기')}
+                    disabled={props.locked} onPress={() => props.sync.change(entry, 'toggle')} />
+                  <Command label={t('Check for updates', '检查更新', '檢查更新', '업데이트 확인')} disabled={props.locked} onPress={() => props.check(entry)} />
+                  <If when={entry.sync?.backup && entry.id !== props.activeId}>
+                    <Command label={t('Restore previous build', '还原更新前构筑', '還原更新前構築', '이전 빌드 복원')} disabled={props.locked} onPress={() => props.sync.change(entry, 'restore')} />
+                  </If>
+                </If>
+                <Command icon="Trash2" label={t('Delete build…', '删除构筑…', '刪除構築…', '빌드 삭제…')} disabled={props.locked} onPress={() => props.remove(entry)} />
+              </View>
+            </If>
             </View>)}
           </View>
         </Scroll>

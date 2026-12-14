@@ -29,6 +29,8 @@ export function PlannerPage(props: {
     session: ActiveBuildSession; revision: number; name: string; language: Language; sourceUrl?: string; result: GameBuildPlannerExport
   } | null>(null)
   const saved = signal(false)
+  const installed = signal('')
+  const confirmInstall = signal(false)
   const generating = signal(false)
   const expanded = signal(false)
 
@@ -44,6 +46,8 @@ export function PlannerPage(props: {
       expanded.set(false)
       draft.set(null)
       saved.set(false)
+      installed.set('')
+      confirmInstall.set(false)
       const { session, name, language, sourceUrl } = props
       const snapshot = session.object.snapshot()
       const tree = session.object.getTreeState()
@@ -73,6 +77,21 @@ export function PlannerPage(props: {
       saved.set(false)
       const payload = validateGameBuildPayload({ content: build.json, fileName: build.fileName })
       saved.set(await host.call<boolean>('build.exportPlanner', payload, { timeout: 0 }))
+    })
+  }
+
+  function install() {
+    if (!confirmInstall()) {
+      confirmInstall.set(true)
+      return
+    }
+    void props.runFileAction(async () => {
+      const build = planner()
+      if (!build || hasGameBuildPlannerErrors(build)) return
+      installed.set('')
+      const payload = validateGameBuildPayload({ content: build.json, fileName: build.fileName })
+      installed.set(await host.call<string>('build.installPlanner', payload, { timeout: 0 }))
+      confirmInstall.set(false)
     })
   }
 
@@ -139,8 +158,17 @@ export function PlannerPage(props: {
         <Command icon="RefreshCw" label={t('Generate again', '重新生成', '重新產生', '다시 생성')} onPress={generate} disabled={props.locked} />
         <Command icon="Save" primary label={t('Save .build…', '另存 .build…', '另存 .build…', '.build 저장…')} onPress={save}
           disabled={props.locked || !planner() || hasGameBuildPlannerErrors(planner()!)} />
+        <Command icon="Save" label={confirmInstall()
+          ? t('Confirm install', '确认安装', '確認安裝', '설치 확인')
+          : t('Install to game', '安装到游戏', '安裝至遊戲', '게임에 설치')}
+          onPress={install} disabled={props.locked || !planner() || hasGameBuildPlannerErrors(planner()!)} />
       </View>
+      <If when={confirmInstall()}><Caption color="#e2bc7b" value={t(
+        'Installing replaces an existing planner file with the same name.', '安装会覆盖游戏规划器中同名文件。',
+        '安裝會覆寫遊戲規劃器中的同名檔案。', '설치 시 같은 이름의 플래너 파일을 덮어씁니다.',
+      )} /></If>
       <If when={saved()}><Caption color="#94bb90" value={t('Saved Game Build Planner file.', '已保存游戏规划器文件。', '已儲存遊戲規劃器檔案。', '게임 빌드 플래너 파일을 저장했습니다.')} /></If>
+      <If when={installed()}><Caption color="#94bb90" value={t('Installed: ', '已安装：', '已安裝：', '설치됨: ') + installed()} /></If>
     </If>
   </View>
 }

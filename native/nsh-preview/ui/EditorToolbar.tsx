@@ -1,4 +1,4 @@
-import { cleanup, effect, signal, Text, View } from 'nsh'
+import { cleanup, effect, signal, Text, View, type JSX } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import type { PobBuildObject } from '@/engine/pobBuildObject'
 import { translateClassName } from '@/i18n/classNames'
@@ -7,16 +7,16 @@ import { readCharacterDetails, type BuildSearchDetails } from './buildLibrarySea
 import { Command, focusRing, Icon } from './WorkbenchShell'
 import type { Translate } from './editors'
 
-export type Page = 'equipment' | 'skills' | 'config' | 'stats' | 'damage' | 'investment' | 'tree' | 'planner' | 'sourceUpdate'
+export type Page = 'equipment' | 'skills' | 'config' | 'damage' | 'investment' | 'tree'
 const line = { flexDirection: 'row', alignItems: 'center', gap: 6 } as const
 const icons: Record<Page, string> = {
-  equipment: 'Swords', skills: 'Sparkles', tree: 'Workflow', config: 'SlidersHorizontal', stats: 'ChartNoAxesCombined',
-  damage: 'ChartPie', investment: 'TrendingUp', planner: 'NotebookText', sourceUpdate: 'RefreshCw',
+  equipment: 'Swords', skills: 'Sparkles', tree: 'Workflow', config: 'SlidersHorizontal',
+  damage: 'ChartPie', investment: 'TrendingUp',
 }
 
 export function BuildProfile(props: {
   t: Translate; language: Language; object: PobBuildObject; revision: number; loadCatalog: Parameters<typeof readCharacterDetails>[1]
-  name: string; title: string; rename: (name: string) => void; locked: boolean; home: () => void; width: number; version: string
+  onPassiveCount: (count?: number) => void; name: string; title: string; rename: (name: string) => void; locked: boolean; home: () => void; width: number; version: string
 }) {
   const { t } = props
   const className = (value?: string) => value ? translateClassName(value, props.language) : ''
@@ -25,7 +25,7 @@ export function BuildProfile(props: {
     props.revision
     let active = true
     cleanup(() => { active = false })
-    void readCharacterDetails(props.object.root, props.loadCatalog).then(data => { if (active) details.set(data) })
+    void readCharacterDetails(props.object.root, props.loadCatalog).then(data => { if (active) { details.set(data); props.onPassiveCount(data.passiveCount) } })
   })
   const description = () => {
     const data = details()
@@ -52,34 +52,59 @@ export function BuildProfile(props: {
 }
 
 export function EditorTabs(props: {
-  tabs: [Page, () => string][]; page: Page; select: (page: Page) => void; remote: boolean; t: Translate
+  tools?: () => JSX.Element; sourceUpdate: () => void; stats: () => void
+  tree: boolean; passiveCount?: number; activeCount: number; pendingCount: number; page: Page; select: (page: Page) => void; remote: boolean; t: Translate
   calculate: (restart: boolean) => void; calculating: boolean; locked: boolean; error: string; market?: () => void; library?: () => void
 }) {
   const { t } = props
+  const Tools = props.tools
   const width = signal(1100)
-  const tab = (id: Page, label: string) => <View tooltip={label}>
-    <Button accessibilityLabel={label} selected={props.page === id} onPress={() => props.select(id)}
-      style={{ ...line, height: 39, paddingHorizontal: width() >= 1200 ? 14 : 9, justifyContent: 'center' }}
-      selectedStyle={{ backgroundImage: 'linear-gradient(#151612, #30291c)' }} hoverStyle={{ backgroundColor: '#27241a' }} focusVisibleStyle={focusRing}>
-      <Icon name={icons[id]} size={15} />
-      <If when={width() >= 1030 || props.page === id}><Text style={{ fontSize: 13, color: props.page === id ? '#f0d797' : '#b8ae98' }}>{label}</Text></If>
-      <If when={props.page === id}><View style={{ position: 'absolute', bottom: 0, left: 6, right: 6, height: 2, backgroundColor: '#c6a160' }} /></If>
-    </Button>
-  </View>
-  return <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={{ ...line, flexWrap: 'wrap', gap: 2, backgroundColor: '#0e100e',
-    borderBottomWidth: 1, borderColor: '#544830', paddingHorizontal: 8, paddingBottom: 2 }}>
-    {props.tabs.map(([id, label]) => tab(id, label()))}
-    <If when={props.remote}>{tab('sourceUpdate', t('Source update', '来源更新', '來源更新', '원본 업데이트'))}</If>
-    <View style={{ flexGrow: 1 }} />
+  const skills = () => props.page === 'skills' || props.page === 'config'
+  const analysis = () => props.page === 'damage' || props.page === 'investment'
+  function tab(id: Page, label: () => string, selected = () => props.page === id) {
+    return <View tooltip={label()}>
+      <Button accessibilityLabel={label()} selected={selected()} onPress={() => props.select(id)} disabled={props.locked}
+        style={{ ...line, height: 38, paddingHorizontal: width() >= 1200 ? 14 : 9, justifyContent: 'center' }}
+        selectedStyle={{ backgroundImage: 'linear-gradient(#151612, #30291c)' }} hoverStyle={{ backgroundColor: '#27241a' }} focusVisibleStyle={focusRing}>
+        <Icon name={icons[id]} size={15} />
+        <Text style={{ fontSize: 13, color: selected() ? '#f0d797' : '#b8ae98' }}>{label()}</Text>
+        <If when={id === 'tree' && props.passiveCount !== undefined}><Text style={{ fontSize: 12, color: '#dcc285' }}>{String(props.passiveCount)}</Text></If>
+        <If when={selected()}><View style={{ position: 'absolute', bottom: 0, left: 6, right: 6, height: 2, backgroundColor: '#c6a160' }} /></If>
+      </Button>
+    </View>
+  }
+  return <View style={{ backgroundColor: '#0e100e', borderBottomWidth: 1, borderColor: '#544830', paddingHorizontal: 8, paddingBottom: 2 }}>
+    <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={{ ...line, flexWrap: 'wrap', gap: 2 }}>
+    {tab('equipment', () => t('Equipment', '装备', '裝備', '장비'))}
+    {tab('skills', () => t('Skills', '技能', '技能', '스킬'), skills)}
+    <If when={props.tree}>{tab('tree', () => t('Passive tree', '天赋', '天賦', '패시브 트리'))}</If>
+    {tab('damage', () => t('Analysis', '分析', '分析', '분석'), analysis)}
+    <View style={{ width: 1, height: 18, marginHorizontal: 5, backgroundColor: '#514633' }} />
+    <If when={props.remote}><Command compact icon="RefreshCw" label={t('Source update', '来源更新', '來源更新', '원본 업데이트')} disabled={props.locked} onPress={props.sourceUpdate} /></If>
     <If when={props.market}>
-      <Command compact icon="Store" label={t('Official marketplace', '集市增强', '市集增強', '공식 거래소')} onPress={() => props.market?.()} disabled={props.locked} />
-      <Command compact icon="Archive" label={t('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')} onPress={() => props.library?.()} disabled={props.locked} />
+      <Command compact={width() < 1080 || !!Tools} icon="Store" label={t('Official marketplace', '集市增强', '市集增強', '공식 거래소')} onPress={() => props.market?.()} disabled={props.locked} />
+      <If when={props.activeCount || props.pendingCount}>
+        <Text style={{ fontSize: 12, color: '#e7c780' }}>{t('Live', '监控', '監控', '감시') + ` ${props.activeCount} · ` + t('Pending', '待处理', '待處理', '대기') + ` ${props.pendingCount}`}</Text>
+      </If>
+      <Command compact={width() < 1080 || !!Tools} icon="Archive" label={t('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')} onPress={() => props.library?.()} disabled={props.locked} />
     </If>
-    <Command icon="Calculator" primary compact={width() < 700} label={props.calculating ? t('Calculating…', '计算中…', '計算中…', '계산 중…') : t('Calculate', '计算', '計算', '계산')}
+    <View style={{ flexGrow: 1 }} />
+    <Command compact={!!Tools} icon="ChartNoAxesCombined" label={t('Stats', '属性', '屬性', '능력치')} disabled={props.locked} onPress={props.stats} />
+    <Command icon="Calculator" primary compact={!!Tools || width() < 700} label={props.calculating ? t('Calculating…', '计算中…', '計算中…', '계산 중…') : t('Calculate', '计算', '計算', '계산')}
       disabled={props.calculating || props.locked} onPress={() => props.calculate(false)} />
     <If when={props.error}>
       <Command icon="RotateCcw" compact label={t('Restart calculation', '重启计算', '重新啟動計算', '계산 다시 시작')}
         disabled={props.calculating || props.locked} onPress={() => props.calculate(true)} />
     </If>
+    <If when={Tools}><Tools /></If>
+    </View>
+    <If when={skills()}><View style={line}>
+      {tab('skills', () => t('Skill groups', '技能组', '技能組', '스킬 그룹'))}
+      {tab('config', () => t('Configuration', '配置', '設定', '설정'))}
+    </View></If>
+    <If when={analysis()}><View style={line}>
+      {tab('damage', () => t('Damage structure', '伤害结构', '傷害結構', '피해 구조'))}
+      {tab('investment', () => t('Attribute gains', '收益分析', '收益分析', '속성 수익'))}
+    </View></If>
   </View>
 }

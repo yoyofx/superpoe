@@ -1,4 +1,4 @@
-import { cleanup, computed, Scroll, signal, View, type ScrollRef, type ViewRef } from 'nsh'
+import { cleanup, computed, effect, Scroll, signal, View, type ViewRef } from 'nsh'
 import { validateFilterPlan } from '@/engine/filterPlanConfig'
 import { defaultFilterPlan } from '@/engine/filterPlanDefaults'
 import type { Language } from '@/i18n/translationLoader'
@@ -10,13 +10,13 @@ import { InterfaceDialog as Dialog } from './interfaceScale'
 import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, pickFilterBase, readCachedFilterQuote, type FilterBaseFile, type FilterPreviewResult } from './liveFilterInputs'
 import { createLiveFilterBaseSection, LiveFilterBaseHeader } from './LiveFilterBaseHeader'
 import { LiveFilterBasePicker } from './LiveFilterBasePicker'
-import { createLiveFilterPalette, LiveFilterCommandButton, LiveFilterCommandPalette, type LiveFilterCommand } from './LiveFilterCommandPalette'
+import { createLiveFilterPalette, LiveFilterCommandButton, type LiveFilterCommand } from './LiveFilterCommandPalette'
 import { bindLiveFilterEditorShortcuts } from './LiveFilterEditorShortcuts'
 import { LiveFilterInspector, type LiveFilterInspectorState } from './LiveFilterInspector'
 import { LiveFilterPlanGuide } from './LiveFilterPlanGuide'
 import { createLiveFilterPreviewView, LiveFilterPreviewView } from './LiveFilterPreview'
 import { LiveFilterRuleEditor } from './LiveFilterRuleEditor'
-import { LiveFilterSkippedItemsEditor } from './LiveFilterItemPicker'
+import { LiveFilterSkippedItemsEditor, LiveFilterSkippedSummary } from './LiveFilterItemPicker'
 import { LiveFilterEditorStatusBar } from './LiveFilterStatusBar'
 import { NeverSinkPicker } from './NeverSinkPicker'
 
@@ -28,7 +28,7 @@ export function LiveFilterNewPlan(props: {
   copyText: (text: string, isCurrent: () => boolean) => Promise<boolean>;
   save: (name: string, league: string, plan: FilterPlan, base: FilterBaseFile) => Promise<void>;
   onCancel: () => void;
-  rulesHelpOpen: boolean; onRulesHelpChange: (open: boolean) => void;
+  onPickerChange: (open: boolean) => void; rulesHelpOpen: boolean; onRulesHelpChange: (open: boolean) => void;
 }) {
   const { t } = props
   const name = signal('')
@@ -40,13 +40,14 @@ export function LiveFilterNewPlan(props: {
   const basePicker = signal<'folder' | 'neversink' | null>(null)
   const editingSkipped = signal(false)
   const guideOpen = signal(true)
-  let editorScroll: ScrollRef | undefined
   let editorBody: ViewRef | undefined
   const confirmSave = signal(false)
   const preview = signal<FilterPreviewResult | null>(null)
   const copyResult = signal<'copied' | 'failed' | null>(null)
   const previewView = createLiveFilterPreviewView()
-  const editorReady = () => !props.locked && !basePicker() && !confirmSave() && !preview() && !props.rulesHelpOpen
+  const pickingItems = signal(false)
+  const editorReady = () => !pickingItems() && !editingSkipped() && !props.locked && !basePicker() && !confirmSave() && !preview() && !props.rulesHelpOpen
+  effect(() => { props.onPickerChange(pickingItems() || editingSkipped() || !!basePicker()) })
   const previewInputs = computed(() => {
     const selectedBase = base(), scope = { realm: props.realm, league: league().trim() }
     return editorReady() && selectedBase && scope.league ? { selectedBase, scope } : null
@@ -72,7 +73,7 @@ export function LiveFilterNewPlan(props: {
     return entries
   })
   let mounted = true
-  cleanup(() => { mounted = false })
+  cleanup(() => { mounted = false; props.onPickerChange(false) })
 
   function chooseBase() {
     void props.run(async () => {
@@ -88,13 +89,11 @@ export function LiveFilterNewPlan(props: {
 
   function closeBasePicker() {
     basePicker.set(null)
-    editorScroll?.scrollTo({ y: 0, animated: false })
   }
 
   function openBasePicker(source: 'folder' | 'neversink') {
     if (!editorReady()) return
     basePicker.set(source)
-    editorBody?.reveal({ animated: false })
   }
 
   function reviewRules() {
@@ -192,7 +191,7 @@ export function LiveFilterNewPlan(props: {
     </View>
     <View style={{ flex: 1, minHeight: 0, gap: 12, flexDirection: 'row', position: 'relative' }}
       onLayout={({ bounds }) => props.inspector.setViewportWidth(bounds.size.width)}>
-      <Scroll ref={view => { editorScroll = view }} style={{ flex: 1, minHeight: 0, minWidth: 0 }} contentStyle={{ flexGrow: 1, gap: 8 }}>
+      <Scroll style={{ flex: 1, minHeight: 0, minWidth: 0 }} contentStyle={{ flexGrow: 1, gap: 8 }}>
         <LiveFilterPlanGuide t={t} baseName={base()?.name} hasPresetRules={hasPresetRules()} ruleCount={draft().rules.length}
           expanded={guideOpen()} onToggle={() => guideOpen.set(!guideOpen())}
           enabled={editorReady()} canSave={editorReady() && canSave()}
@@ -216,6 +215,10 @@ export function LiveFilterNewPlan(props: {
             </If>
           </If>
         </View>
+        <If when={baseSection.open() && base()}>
+          <LiveFilterSkippedSummary ids={draft().excluded} catalog={props.catalog} t={t} locked={props.locked || !!basePicker()}
+            onClear={() => draft.set({ ...draft(), excluded: [] })} />
+        </If>
         <View ref={view => { editorBody = view }} style={{ flex: 1, minHeight: 400, gap: 8 }}>
           <If when={basePicker() === 'folder'}>
             <LiveFilterBasePicker t={t} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
@@ -223,16 +226,13 @@ export function LiveFilterNewPlan(props: {
           <If when={basePicker() === 'neversink'}>
             <NeverSinkPicker t={t} language={props.language} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
           </If>
-          <If when={!basePicker() && editingSkipped()}>
+          <If when={editingSkipped()}>
             <LiveFilterSkippedItemsEditor ids={draft().excluded} catalog={props.catalog} t={t} locked={props.locked}
               onChange={excluded => draft.set({ ...draft(), excluded })} onClose={() => editingSkipped.set(false)} />
-            <If when={palette.open()}><LiveFilterCommandPalette palette={palette} commands={commands()} t={t} /></If>
           </If>
-          <If when={!basePicker() && !editingSkipped()}>
-            <LiveFilterRuleEditor rules={draft().rules} catalog={props.catalog} quote={editorQuote()} base={base()?.text ?? null} t={t}
-              locked={props.locked} onChange={rules => draft.set({ ...draft(), rules })} palette={palette} commands={commands()}
-              rulesHelpOpen={props.rulesHelpOpen} onRulesHelpChange={props.onRulesHelpChange} />
-          </If>
+          <LiveFilterRuleEditor rules={draft().rules} catalog={props.catalog} quote={editorQuote()} base={base()?.text ?? null} t={t}
+            locked={props.locked} onChange={rules => draft.set({ ...draft(), rules })} palette={palette} commands={commands()}
+            onPickerChange={pickingItems.set} rulesHelpOpen={props.rulesHelpOpen} onRulesHelpChange={props.onRulesHelpChange} />
         </View>
       </Scroll>
       <If when={props.inspector.open()}>

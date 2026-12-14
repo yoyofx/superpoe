@@ -62,6 +62,7 @@ fn saves_full_attribute_gains_from_filtered_page() {
     });
     let mut page = Page::start(preview_config(host, capabilities));
     page.press("Open .spoe…");
+    page.press("Analysis");
     page.press("Attribute gains");
     page.press("Run attribute probes");
     let no_results = "No matching calculated results.";

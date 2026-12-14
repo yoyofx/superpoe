@@ -1,13 +1,11 @@
 //! Native listing selection. The isolated world returns references or a verified Fetch snapshot.
 use super::*;
-use crate::market_favorites::{FavoriteScope, ListingRef, ListingSnapshot, listing_expression};
-use std::collections::HashSet;
+use crate::market_favorites::{
+    FavoriteScope, ListingRef, ListingSnapshot, listing_expression, page_listings,
+};
 use url::Url;
 
-pub(super) struct Selection {
-    page: String,
-    listings: Vec<ListingRef>,
-}
+pub(super) use crate::market_favorites::ListingSelection as Selection;
 
 impl Delegate {
     pub(super) fn open_favorite_source(&self, view: &WKWebView, args: &Value) {
@@ -60,15 +58,12 @@ impl Delegate {
             1_000_000,
             move |delegate, _, value| {
                 let state = delegate.ivars();
-                let Ok(mut listings) = serde_json::from_str::<Vec<ListingRef>>(&value) else {
+                let Some(listings) = serde_json::from_str(&value)
+                    .ok()
+                    .and_then(|v| page_listings(v, state.realm, &query))
+                else {
                     return Some("favorite-page");
                 };
-                let mut seen = HashSet::new();
-                listings.retain(|listing| {
-                    listing.position.is_some()
-                        && listing.matches(state.realm, &query)
-                        && seen.insert(listing.listing_id.clone())
-                });
                 state.context.emit(
                     "listingOptions",
                     json!({"realm":state.realm.profile(),"options":listings}),
@@ -87,31 +82,59 @@ impl Delegate {
         );
     }
 
-    pub(super) fn favorite_listing(&self, view: &WKWebView, args: &Value) {
+    pub(super) fn focus_listing(&self, view: &WKWebView, key: &Value) {
         let state = self.ivars();
-        let Some(position) = args.as_u64() else {
+        let Some(page) = self.market_page(view) else {
             return self.say("favorite-page");
         };
+        let Some((_, query)) = state.routes.page(&page) else {
+            return self.say("favorite-page");
+        };
+        let Some(listing) = state
+            .selection
+            .borrow()
+            .as_ref()
+            .and_then(|s| s.get(&page, state.realm, &query, key))
+        else {
+            return self.say("favorite-page");
+        };
+        let mut input = self.listing_input(&page, &query);
+        input["focusListingId"] = json!(listing.listing_id);
+        let expression = listing_expression(&input);
+        let script = format!("return JSON.stringify(await ({expression}));");
+        let world = unsafe { WKContentWorld::defaultClientWorld(self.mtm()) };
+        self.evaluate_market(
+            view,
+            page,
+            &script,
+            &world,
+            None,
+            "favorite-page",
+            32,
+            |_, _, value| {
+                Some(if value == "true" {
+                    "listing-focused"
+                } else {
+                    "favorite-page"
+                })
+            },
+        );
+    }
+
+    pub(super) fn favorite_listing(&self, view: &WKWebView, args: &Value) {
+        let state = self.ivars();
         let Some(page) = self.market_page(view) else {
             return self.say("favorite-page");
         };
         let Some((league, query)) = state.routes.page(&page) else {
             return self.say("favorite-page");
         };
-        let listing = state
+        let Some(listing) = state
             .selection
             .borrow()
             .as_ref()
-            .filter(|selection| selection.page == page)
-            .and_then(|selection| {
-                selection
-                    .listings
-                    .iter()
-                    .find(|listing| listing.position.map(u64::from) == Some(position))
-            })
-            .filter(|listing| listing.matches(state.realm, &query))
-            .cloned();
-        let Some(listing) = listing else {
+            .and_then(|s| s.get(&page, state.realm, &query, args))
+        else {
             return self.say("favorite-page");
         };
         self.save_listing(view, page, league, listing, None);

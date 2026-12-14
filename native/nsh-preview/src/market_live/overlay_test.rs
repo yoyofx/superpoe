@@ -179,7 +179,9 @@ fn opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting() 
     let global_run = start_target(&mut global, &persisted, Realm::Global, &normal);
 
     let (mut page, focus, chime) = preview(root.path());
+    page.press("应用设置");
     page.press("English");
+    page.press("Done");
     page.press("Official marketplace");
     show_realm(&mut page, Realm::Global, &global);
     show_realm(&mut page, Realm::Cn, &cn);
@@ -230,7 +232,7 @@ fn opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting() 
     let panel = page.wait_for("non-activating panel", |nodes| alert_windows(nodes).next());
     page.control.set_root_size(
         panel,
-        Size::new(Points(440.0), Points(250.0)),
+        Size::new(Points(510.0), Points(442.0)),
         EdgeInsets::default(),
     );
     let first_rows = expect_rows(
@@ -265,15 +267,36 @@ fn opportunity_panel_ranks_verified_hits_and_reopens_history_without_alerting() 
     assert_eq!(alert_windows(&page.mounted).collect::<Vec<_>>(), [panel]);
     assert!(chime.try_recv().is_err());
 
+    page.press("Pause target");
+    page.wait_for("pause from queue", |nodes| {
+        nodes
+            .native_commands
+            .iter()
+            .any(|name| name.as_ref() == "live-stop")
+            .then_some(())
+    });
     cn.finish(high_run, "paused").unwrap();
     publish(&mut page, Realm::Cn, "liveState", cn.state(Realm::Cn));
     let reranked = expect_rows(
         &mut page,
         &first_rows.iter().map(String::as_str).collect::<Vec<_>>(),
     );
+    page.press("Next");
+    page.press("Complete target");
+    page.wait_for("complete from queue", |nodes| {
+        nodes
+            .native_commands
+            .iter()
+            .any(|name| name.as_ref() == "live-complete")
+            .then_some(())
+    });
+    page.press("Skip listing");
+    page.wait_for("skip one listing", |nodes| {
+        (nodes.count_text("Verified new listings: 3") == 1).then_some(())
+    });
     page.press("Dismiss opportunities");
     page.wait_for("dismissed opportunity panel", |nodes| {
-        (nodes.count_text("Verified new listings: 4") == 0).then_some(())
+        (nodes.count_text("Verified new listings: 3") == 0).then_some(())
     });
 
     let mut paths = vec![root.path().join("build-library.v1.json")];

@@ -74,6 +74,7 @@ export function createModelConnection() {
       applySaved(result)
       apiKey.set('')
       feedback.set(removeKey ? 'removed' : 'saved')
+      return true
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       feedback.set(reason === 'secure-storage' || reason === 'request-rejected' ? reason : 'storage')
@@ -96,21 +97,24 @@ export function createModelConnection() {
   return { address, editAddress, model, apiKey, busy, feedback, connection, hasSavedKey, save, test }
 }
 
-export function AgentModelConnection(props: { settings: ReturnType<typeof createModelConnection>; disabled: boolean; t: Translate }) {
+export function AgentModelConnection(props: { close: () => void; settings: ReturnType<typeof createModelConnection>; disabled: boolean; t: Translate }) {
   const { t, settings } = props
+  const remove = signal(false)
   const locked = () => props.disabled || settings.busy()
   return <View style={{ gap: 5 }}>
     <View style={row}>
-      <Field label={t('Model service URL', '模型服务地址', '模型服務網址', '모델 서비스 URL')} value={settings.address()} onChange={settings.editAddress} disabled={locked()} />
+      <Field label={t('Model service URL', '模型服务地址', '模型服務網址', '모델 서비스 URL')} value={settings.address()} onChange={value => { remove.set(false); settings.editAddress(value) }} disabled={locked()} />
       <Field label={t('Model name', '模型名', '模型名稱', '모델 이름')} value={settings.model()} onChange={settings.model.set} disabled={locked()} />
-      <Field label={t('API key (optional)', 'API Key（可选）', 'API Key（選填）', 'API 키 (선택)')} value={settings.apiKey()} onChange={settings.apiKey.set} disabled={locked()} masked />
+      <Field label={t('API key (optional)', 'API Key（可选）', 'API Key（選填）', 'API 키 (선택)')} value={settings.apiKey()} onChange={settings.apiKey.set} disabled={locked() || remove()} masked />
     </View>
     <View style={row}>
-      <Action label={t('Test model connection', '测试模型连接', '測試模型連線', '모델 연결 테스트')} disabled={locked()} onPress={() => void settings.test()} />
-        <Action label={t('Save model connection', '保存模型连接', '儲存模型連線', '모델 연결 저장')} disabled={locked()} onPress={() => void settings.save()} />
+      <Action label={t('Test model connection', '测试模型连接', '測試模型連線', '모델 연결 테스트')} disabled={locked() || remove()} onPress={() => void settings.test()} />
+      <Action label={t('Save and close', '保存并关闭', '儲存並關閉', '저장 후 닫기')} disabled={locked()} onPress={async () => {
+        if (await settings.save(remove() && settings.hasSavedKey())) props.close()
+      }} />
         <If when={settings.hasSavedKey()}>
           <Caption value={t('Protected API key is saved for this service.', '已为此服务保存受保护的 API Key。', '已為此服務儲存受保護的 API Key。', '이 서비스에 보호된 API 키가 저장되어 있습니다.')} />
-          <Action label={t('Remove saved API key', '移除已保存的 API Key', '移除已儲存的 API Key', '저장된 API 키 제거')} disabled={locked()} onPress={() => void settings.save(true)} />
+          <Action label={t('Remove API key on save', '保存时移除密钥', '儲存時移除金鑰', '저장 시 API 키 제거')} selected={remove()} disabled={locked()} onPress={() => remove.set(!remove())} />
         </If>
     </View>
     <If when={settings.feedback()}><Caption value={modelErrorText(t, settings.feedback()!)} /></If>

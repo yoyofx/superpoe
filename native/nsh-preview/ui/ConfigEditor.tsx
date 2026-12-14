@@ -8,6 +8,8 @@ import type { CalculationConfigOption, CalculationConfigValue } from '@/types/ca
 import { Action, Field, row } from './controls'
 import type { EditorProps, Translate } from './editors'
 import { focusRing } from './WorkbenchShell'
+import { editConfigSets, type ConfigSetEdit } from './ConfigEditorModel'
+import type { PobBuildObject } from '@/engine/pobBuildObject'
 
 declare const __SUPERPOE_NSH_TREE__: boolean
 
@@ -19,6 +21,22 @@ interface ConfigEntry {
   sourceTooltip?: string
   option?: CalculationConfigOption
   input?: PobXmlElement
+}
+
+const importedConfigs = new WeakMap<PobBuildObject, string>()
+
+export function importedConfig(object: PobBuildObject): string {
+  let xml = importedConfigs.get(object)
+  if (!xml) {
+    xml = object.toXml()
+    importedConfigs.set(object, xml)
+  }
+  return xml
+}
+
+function displayTitle(value: string): string {
+  const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+  return value.replace(/&(amp|lt|gt|quot|apos);/g, (_entity, name: string) => entities[name])
 }
 
 function configValue(input?: PobXmlElement): CalculationConfigValue | undefined {
@@ -121,7 +139,9 @@ function ConfigRow(props: {
   </View>
 }
 
-export function ConfigEditor(props: EditorProps & { options: CalculationConfigOption[]; reject: (error: string) => void }) {
+export function ConfigEditor(props: EditorProps & {
+  options: CalculationConfigOption[]; reject: (error: string) => void; restore?: (xml: string) => boolean
+}) {
   const { t } = props
   const config = computed(() => { props.revision; return getPobXmlDirectChildren(props.object.root, 'Config')[0] })
   const sets = computed(() => config() ? getPobXmlDirectChildren(config()!, 'ConfigSet') : [])
@@ -131,6 +151,21 @@ export function ConfigEditor(props: EditorProps & { options: CalculationConfigOp
   }
   const inputs = computed(() => active() ? getPobXmlDirectChildren(active()!, 'Input') : [])
   const search = signal('')
+  const title = signal('')
+  const deleting = signal(false)
+  importedConfig(props.object)
+  effect(() => {
+    title.set(displayTitle(active()?.attrib.title || t('Default', '默认', '預設', '기본')))
+    deleting.set(false)
+  })
+  function changeSet(edit: ConfigSetEdit) {
+    if (props.locked || !props.restore) return
+    try {
+      props.restore(editConfigSets(props.object.toXml(), importedConfig(props.object), edit))
+    } catch (error) {
+      props.reject(error instanceof Error ? error.message : String(error))
+    }
+  }
   const showAll = signal(false)
   const width = signal(1000)
   // The config pane only needs option labels, not every passive and stat
@@ -188,14 +223,29 @@ export function ConfigEditor(props: EditorProps & { options: CalculationConfigOp
       </View>
       <Text style={{ color: '#a9b2a4', fontSize: 12 }}>{t(`${entries().length} options`, `${entries().length} 项配置`, `${entries().length} 項設定`, `옵션 ${entries().length}개`)}</Text>
     </View>
-    <If when={sets().length > 0}>
       <View style={{ ...row, paddingHorizontal: 18, paddingVertical: 9, borderBottomWidth: 1, borderColor: '#30342e' }}>
         <Text style={{ color: '#a8ac9f', fontSize: 12 }}>{t('Configuration set', '配置方案', '設定方案', '설정 세트')}</Text>
-        {sets().map(set => <Action label={set.attrib.title || 'Config ' + set.attrib.id} selected={set === active()} disabled={props.locked}
+        {sets().map(set => <Action label={displayTitle(set.attrib.title || 'Config ' + set.attrib.id)} selected={set === active()} disabled={props.locked}
           onPress={() => props.apply({ type: 'set-attribute-selector', selector: { elem: 'Config' },
             name: 'activeConfigSet', value: set.attrib.id, section: 'config' })} />)}
       </View>
-    </If>
+      <View style={{ ...row, paddingHorizontal: 18, paddingVertical: 9, borderBottomWidth: 1, borderColor: '#30342e' }}>
+        <View style={{ minWidth: 180, maxWidth: 260, flexGrow: 1 }}>
+          <Field label={t('Configuration name', '方案名称', '方案名稱', '설정 이름')} value={title()} onChange={title.set}
+            disabled={props.locked || !props.restore} onSubmit={() => changeSet({ type: 'rename', title: title() })} />
+        </View>
+        <Action label={t('Rename', '重命名', '重新命名', '이름 변경')} disabled={props.locked || !props.restore}
+          onPress={() => changeSet({ type: 'rename', title: title() })} />
+        <Action label={t('New', '新建', '新增', '새로 만들기')} disabled={props.locked || !props.restore}
+          onPress={() => changeSet({ type: 'create', title: t(`Config ${sets().length + 1}`, `配置 ${sets().length + 1}`, `設定 ${sets().length + 1}`, `설정 ${sets().length + 1}`), duplicate: false })} />
+        <Action label={t('Duplicate', '复制', '複製', '복제')} disabled={props.locked || !props.restore}
+          onPress={() => changeSet({ type: 'create', title: t(`Config ${sets().length + 1}`, `配置 ${sets().length + 1}`, `設定 ${sets().length + 1}`, `설정 ${sets().length + 1}`), duplicate: true })} />
+        <Action label={deleting() ? t('Confirm delete', '确认删除', '確認刪除', '삭제 확인') : t('Delete', '删除', '刪除', '삭제')}
+          disabled={props.locked || !props.restore || sets().length <= 1} onPress={() => deleting() ? changeSet({ type: 'delete' }) : deleting.set(true)} />
+        <If when={deleting()}><Action label={t('Cancel', '取消', '取消', '취소')} onPress={() => deleting.set(false)} /></If>
+        <Action label={t('Restore imported', '恢复导入值', '恢復匯入值', '가져온 값 복원')}
+          disabled={props.locked || !props.restore} onPress={() => changeSet({ type: 'restore' })} />
+      </View>
     <View style={{ ...row, flexWrap: 'wrap', gap: 12, paddingHorizontal: 18, paddingVertical: 10,
       borderBottomWidth: 1, borderColor: '#30342e', backgroundColor: '#121613' }}>
       <View style={{ flexGrow: 1, minWidth: 180, maxWidth: 520 }}>

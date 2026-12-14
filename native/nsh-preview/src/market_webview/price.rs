@@ -5,6 +5,55 @@ use crate::price_check::{AffixDraft, PriceListingBatch, PriceRequest, quote_expr
 use crate::{market_visit::visit_status, price_hotkey::opposite_game_client};
 
 impl Market {
+    fn trade_visible(&self) -> bool {
+        self.trade_active.get() || self.window.0.shown.get()
+    }
+
+    pub(super) fn price_leagues(self: &Rc<Self>, core: &ICoreWebView2) {
+        let Some(page) = source_url(core)
+            .ok()
+            .filter(|url| self.trade_visible() && self.routes.in_market(url))
+        else {
+            return self.say("price-page");
+        };
+        let input = json!({"origin":self.routes.origin(), "path":self.routes.reference_path("leagues"), "realm":self.realm.profile()});
+        let script = crate::market_search::page_expression(
+            r#"(async (input, request) => {
+            if (location.origin !== input.origin) return []
+            const data = await request(input.path, undefined, 256000)
+            if (data.realm != null && data.realm !== 'poe2' && data.realm !== input.realm) return []
+            return Array.isArray(data.result) ? data.result.slice(0, 100).map(row => row?.id) : []
+        })"#,
+            &input,
+        );
+        self.set_busy(true);
+        self.say("price-searching");
+        self.evaluate_market(
+            core,
+            page,
+            script,
+            "price-leagues-failed",
+            |market, _, value| {
+                let ids: Vec<_> = value
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .filter(|id| crate::market_search::valid_league(id))
+                    .take(100)
+                    .collect();
+                if ids.is_empty() || !market.trade_visible() {
+                    return market.finish_market("price-leagues-failed");
+                }
+                market.context.emit(
+                    "priceLeagues",
+                    json!({"realm":market.realm.profile(), "ids":ids}),
+                );
+                market.finish_market("ready");
+            },
+        );
+    }
+
     pub(super) fn clear_price_listings(&self) {
         self.price_epoch.set(self.price_epoch.get().wrapping_add(1));
         self.price_listings.take();
@@ -56,7 +105,7 @@ impl Market {
         if opposite_game_client(self.realm) {
             return self.say("hideout-wrong-client");
         }
-        let Some(page) = source_url(core).ok().filter(|_| self.window.0.shown.get()) else {
+        let Some(page) = source_url(core).ok().filter(|_| self.trade_visible()) else {
             return self.say("find-better-hideout-stale");
         };
         let Some((expression, visit)) =
@@ -210,7 +259,7 @@ impl Market {
             expression,
             "price-page",
             move |market, _, value| {
-                if market.price_epoch.get() != epoch || !market.window.0.shown.get() {
+                if market.price_epoch.get() != epoch || !market.trade_visible() {
                     return market.finish_market("price-page");
                 }
                 let (state, event, batch) = PriceListingBatch::start(
@@ -231,7 +280,7 @@ impl Market {
     }
 
     pub(super) fn price_page(self: &Rc<Self>, core: &ICoreWebView2, args: &Value) {
-        let Some(page) = source_url(core).ok().filter(|_| self.window.0.shown.get()) else {
+        let Some(page) = source_url(core).ok().filter(|_| self.trade_visible()) else {
             return self.say("price-page");
         };
         let Some((index, script)) = self
@@ -246,7 +295,7 @@ impl Market {
         self.set_busy(true);
         self.say("price-searching");
         self.evaluate_market(core, page, script, "price-page", move |market, _, value| {
-            if market.price_epoch.get() != epoch || !market.window.0.shown.get() {
+            if market.price_epoch.get() != epoch || !market.trade_visible() {
                 return market.finish_market("price-page");
             }
             let event = market
@@ -267,7 +316,7 @@ impl Market {
         core: &ICoreWebView2,
         args: &Value,
     ) {
-        let Some(page) = source_url(core).ok().filter(|_| self.window.0.shown.get()) else {
+        let Some(page) = source_url(core).ok().filter(|_| self.trade_visible()) else {
             return self.say("find-better-favorite-stale");
         };
         let Some((listing, league)) = self
@@ -293,7 +342,7 @@ impl Market {
                 .resolve(args, self.realm, &page)?;
             Some((page, listing, scope))
         });
-        let Some((page, listing, scope)) = selection.filter(|_| self.window.0.shown.get()) else {
+        let Some((page, listing, scope)) = selection.filter(|_| self.trade_visible()) else {
             return self.say("price-favorite-stale");
         };
         self.save_listing(core, page, scope.league.clone(), listing, Some(scope));
@@ -306,7 +355,7 @@ impl Market {
                 .as_ref()?
                 .market_url(args, &self.routes, &page)
         });
-        let Some(target) = target.filter(|_| self.window.0.shown.get()) else {
+        let Some(target) = target.filter(|_| self.trade_visible()) else {
             return self.say("price-market-stale");
         };
         self.open_listing_result(core, target, "price-market-opened");
@@ -318,7 +367,7 @@ impl Market {
                 .borrow()
                 .market_url(args, &self.routes, &page)
         });
-        let Some(target) = target.filter(|_| self.window.0.shown.get()) else {
+        let Some(target) = target.filter(|_| self.trade_visible()) else {
             return self.say("find-better-market-stale");
         };
         self.open_listing_result(core, target, "find-better-market-opened");
@@ -337,7 +386,7 @@ impl Market {
         if opposite_game_client(self.realm) {
             return self.say("hideout-wrong-client");
         }
-        let Some(page) = source_url(core).ok().filter(|_| self.window.0.shown.get()) else {
+        let Some(page) = source_url(core).ok().filter(|_| self.trade_visible()) else {
             return self.say("price-hideout-stale");
         };
         let expression = self

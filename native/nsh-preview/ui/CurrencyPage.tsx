@@ -75,7 +75,7 @@ export type CurrencyResponse = Omit<MarketState, 'snapshot' | 'status'> & {
 
 export function CurrencyPage(props: {
   realm: MarketRealm
-  onRealmChange: (realm: MarketRealm) => void
+  onLeague: (value: {realm: MarketRealm; league: string} | null) => void
   t: Translate
 }) {
   const { t } = props
@@ -126,6 +126,7 @@ export function CurrencyPage(props: {
       }
       if (result.snapshot.realm !== realm) return
       const { league, leagueSlug, rows } = result.snapshot
+      props.onLeague(league ? { realm, league } : null)
       const scope = leagueSlug ?? league
       const selected = category()
       if (loadedLeague !== scope) selectedQuoteId.set(null)
@@ -341,8 +342,6 @@ export function CurrencyPage(props: {
 
   return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#0b0d0c' }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <View style={{ ...row, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#443f35', backgroundColor: '#11130f' }}>
-      <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'} onPress={() => props.onRealmChange('cn')} />
-      <Action label={t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={props.realm === 'global'} onPress={() => props.onRealmChange('global')} />
       <If when={state()}>
         <View style={{ width: wide() ? 220 : 170 }}>
           <Field label={t('Search currencies', '搜索通货', '搜尋通貨', '통화 검색')} value={search()} onChange={search.set} />

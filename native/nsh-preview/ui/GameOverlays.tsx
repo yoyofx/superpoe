@@ -1,3 +1,4 @@
+import { Slider } from 'nsh/base'
 import { cleanup, host, Scroll, signal, Text, View } from 'nsh'
 import { GlobalShortcut, Window } from 'nsh/desktop'
 import { defaultGameRadarMarkerScale, gameRadarMarkerScale, type GameRadarTarget } from '@/types/gameRadar'
@@ -101,14 +102,17 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   function open() {
     const existing = Window.get(id)
     if (existing) { existing.show(); existing.focus(); return }
-    Window.open(() => <OverlayPanel t={t} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
-      change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} />, {
+    Window.open(page, {
       id, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true,
       title: t('Game overlays', '游戏悬浮层', '遊戲懸浮層', '게임 오버레이'),
       defaultSize: { width: 560, height: 580 }, minSize: { width: 420, height: 340 }, restoreBounds: true,
     })
   }
-  return open
+  function page() {
+    return <OverlayPanel t={t} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
+      change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} />
+  }
+  return Object.assign(open, { page })
 }
 
 function OverlayPanel(props: {
@@ -129,7 +133,19 @@ function OverlayPanel(props: {
     ? t('Click: Settings ⇄','单击：设置 ⇄','按一下：設定 ⇄','클릭: 설정 ⇄') : t('Click: Toggle ⇄','单击：开关 ⇄','按一下：切換 ⇄','클릭: 전환 ⇄')}
     onPress={() => void change({ [key]: s()[key] === 'settings' ? 'toggle' : 'settings' })} />
   const preview = signal(false)
+  const previewRadar = signal(true)
+  const previewTimer = signal(true)
   const wide = signal(false)
+  function previewClick(kind: 'radar' | 'timer') {
+    const mode = kind === 'radar' ? s().radarAction : s().timerAction
+    if (mode === 'toggle') {
+      if (kind === 'radar') previewRadar.set(!previewRadar())
+      else previewTimer.set(!previewTimer())
+    } else {
+      preview.set(false)
+      if (kind === 'timer') props.showTimer('map')
+    }
+  }
   const selected = (target: GameRadarTarget) => s().routeTarget === target.id
   return <Scroll style={{ flex: 1, backgroundColor: '#11130f' }} contentStyle={{ padding: 14, gap: 12 }}
     onLayout={({ bounds }) => wide.set(bounds.size.width >= 720)}>
@@ -145,10 +161,28 @@ function OverlayPanel(props: {
         <Caption value={shortcut + (s().enabled && !props.registered() ? t(' unavailable',' 未注册',' 未註冊',' 사용 불가') : '')} />
       </View>
     </View>
-    <If when={preview()}><View style={{ padding: 14, gap: 9, borderWidth: 1, borderColor: '#504735', backgroundColor: '#18211c', alignItems: 'center' }}>
-      <Caption value={t('Radar  |  Timer','雷达  |  计时','雷達  |  計時','레이더  |  타이머')} />
-      <Text style={{ color: '#f1c77a', fontSize: 16 * s().markerScale / 100 }}>{'◆ ' + t('Exit', '出口', '出口', '출구')}</Text>
-      <If when={s().routeMode === 'walk'}><Caption value={s().multiRoute ? '╱  ·  ·  ·  ◆  ·  ·  ·  ╲' : '◆  ·  ·  ·  ╱'} color="#a7edac" /></If>
+    <If when={preview()}><View style={{ minHeight: 200, padding: 14, gap: 12, borderWidth: 1, borderColor: '#504735', backgroundColor: '#18211c' }}>
+      <View style={{ ...row, justifyContent: 'space-between' }}>
+        <Caption value={t('Overlay test · example map', '浮层显示测试 · 示例地图', '浮層顯示測試 · 範例地圖', '오버레이 테스트 · 예시 지도')} />
+        <Action label={t('End test', '结束测试', '結束測試', '테스트 종료')} onPress={() => preview.set(false)} />
+      </View>
+      <View style={row}>
+        <Action label={t('Radar', '雷达', '雷達', '레이더')} selected={previewRadar()} onPress={() => previewClick('radar')} />
+        <Action label={t('Timer', '计时', '計時', '타이머')} selected={previewTimer()} onPress={() => previewClick('timer')} />
+      </View>
+      <View style={{ ...row, flex: 1, justifyContent: 'space-around' }}>
+        <If when={previewRadar()}><View style={{ padding: 12, minWidth: 180, minHeight: 90, alignItems: 'center', justifyContent: 'center',
+          borderWidth: s().showOutline ? 1 : 0, borderColor: '#8ba28d', gap: 5 }}>
+          <Text style={{ color: '#f1c77a', fontSize: 16 * s().markerScale / 100 }}>{'◆ ' + t('Example exit', '示例出口', '範例出口', '출구 예시')}</Text>
+          <If when={s().routeMode === 'walk'}><Caption value={s().multiRoute ? '╱  ·  ·  ◆  ·  ·  ╲' : '◆  ·  ·  ·  ╱'} color="#a7edac" /></If>
+          <Text style={{ color: '#9bb8cd', fontSize: 14 * s().markerScale / 100 }}>{'◇ ' + t('Checkpoint', '记录点', '紀錄點', '체크포인트')}</Text>
+        </View></If>
+        <If when={previewTimer()}><View style={{ width: 115, height: 80, borderWidth: 2, borderColor: '#a48951', borderRadius: 40,
+          alignItems: 'center', justifyContent: 'center', backgroundColor: '#17160f' }}>
+          <Text style={{ color: '#a48951', fontSize: 11 }}>{t('Map timer', '地图计时', '地圖計時', '지도 타이머')}</Text>
+          <Text style={{ color: '#f4d999', fontSize: 20, fontWeight: '700' }}>00:03:42</Text>
+        </View></If>
+      </View>
     </View></If>
     <View style={{ flexDirection: wide() ? 'row' : 'column', alignItems: 'flex-start', gap: 12 }}>
       <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
@@ -168,6 +202,12 @@ function OverlayPanel(props: {
         </View>
         <View style={row}>
           <Caption value={t('Marker size','标记大小','標記大小','표식 크기') + ` ${s().markerScale}%`} />
+          <Slider accessibilityLabel={t('Marker size','标记大小','標記大小','표식 크기')} value={s().markerScale}
+            min={min} max={max} step={step} disabled={busy()} onChangeEnd={({ value }) => void change({ markerScale: value })}
+            style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
+            indicatorStyle={{ height: 6, backgroundColor: '#484234', borderRadius: 3 }}
+            rangeStyle={{ backgroundColor: '#b69858', borderRadius: 3 }}
+            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#ead299' }} />
           <Action label="−" disabled={busy() || s().markerScale <= min} onPress={() => void change({ markerScale: s().markerScale - step })} />
           <Action label="+" disabled={busy() || s().markerScale >= max} onPress={() => void change({ markerScale: s().markerScale + step })} />
           <Action label="100%" disabled={busy()} onPress={() => void change({ markerScale: 100 })} />

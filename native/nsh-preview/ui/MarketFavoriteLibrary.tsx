@@ -1,10 +1,14 @@
-import { cleanup, computed, host, List, signal, View } from 'nsh'
+import { BuildEquipmentTryOn, type TrialContext } from './BuildEquipmentTryOn'
+import { cleanup, computed, host, List, signal, View, type ListRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { favoriteTiers } from './marketFilterScope'
 import { FolderOrder } from './FolderOrder'
 import { EquipmentGrid } from './EquipmentGrid'
+import { createEquipmentDrag } from './EquipmentDrag'
+import { equipmentDragSelection } from './EquipmentDragModel'
+import { moveEquipmentSequentially, selectEquipment } from './EquipmentSelection'
 import { EquipmentTagActions, EquipmentTagEditor } from './EquipmentTags'
 import { EquipmentNoteAction, EquipmentNoteEditor } from './EquipmentNotes'
 import { EquipmentMoveAction, EquipmentMoveControls } from './EquipmentMove'
@@ -24,7 +28,7 @@ export interface FavoriteDetail {
   baseType: string; explicitTiers?: { index: number; rank?: number; statId?: string; kind?: 'prefix' | 'suffix' }[]
   folderId: string | null; archived: boolean
 }
-type MoveDraft = ({ kind: 'favorite'; item: Favorite } | { kind: 'folder'; folder: Folder }) & { destination: Folder[] }
+type MoveDraft = ({ kind: 'favorite'; item: Favorite; ids: string[] } | { kind: 'folder'; folder: Folder }) & { destination: Folder[] }
 type DeleteTarget = { kind: 'favorite'; item: Favorite } | { kind: 'folder'; folder: Folder }
 export interface MarketFavorites { realm: MarketRealm; folders: Folder[]; items: Favorite[] }
 export interface MarketFavoriteSourceTarget { realm: MarketRealm; listingId: string }
@@ -85,6 +89,8 @@ export function MarketFavoriteLibrary(props: {
   onFavoriteDeleted?: (realm: MarketRealm, id: string) => void
   onOpenSource?: (target: MarketFavoriteSourceTarget) => void
   onFindSimilar?: (draft: EquipmentSimilarDraft) => void
+  trial?: Omit<TrialContext, 'locked'>
+  onPrice?: (draft: EquipmentSimilarDraft) => void
   onPin?: (target: EquipmentDetailTarget) => void
   onWriting?: (writing: boolean) => void
 }) {
@@ -99,6 +105,10 @@ export function MarketFavoriteLibrary(props: {
   const movingFavorite = () => {
     const pending = move()
     return pending?.kind === 'favorite' ? pending.item : undefined
+  }
+  const movingFavoriteCount = () => {
+    const pending = move()
+    return pending?.kind === 'favorite' ? pending.ids.length : 0
   }
   const favoriteMoved = signal(false)
   const visiblePath = () => move()?.destination ?? path()
@@ -143,6 +153,7 @@ export function MarketFavoriteLibrary(props: {
       name.toLocaleLowerCase().includes(text) || baseType.toLocaleLowerCase().includes(text)) : visibleFolderItems()
   })
   const selectedId = signal<string | null>(initialPath ? initialFavorite?.listingId ?? null : null)
+  const selectedIds = signal<string[]>(initialPath && initialFavorite ? [initialFavorite.listingId] : [])
   const originalItemId = signal<string | null>(null)
   const selected = computed(() => matchingFavorites().find(({ listingId }) => listingId === selectedId()))
   const showingOriginal = () => originalItemId() !== null && originalItemId() === selected()?.listingId
@@ -156,7 +167,10 @@ export function MarketFavoriteLibrary(props: {
     selectedId.set(id)
   }
   function clearHiddenSelection() {
-    if (!selected()) selectFavorite(null)
+    const visible = new Set(matchingFavorites().map(item => item.listingId))
+    const remaining = selectedIds().filter(id => visible.has(id))
+    selectedIds.set(remaining)
+    if (!selected()) selectFavorite(remaining.at(-1) ?? null)
   }
   function toggleArchivedVisibility() {
     if (browsingLocked() || move()) return
@@ -186,7 +200,7 @@ export function MarketFavoriteLibrary(props: {
 
   const readDetail = (listingId: string) => readMarketFavoriteDetail(library.realm, listingId)
 
-  async function findSimilar() {
+  async function openEquipmentSearch(mode: 'similar' | 'price') {
     const item = selected()
     if (!item?.normalized || browsingLocked() || move()) return
     const request = ++similarRequest
@@ -195,7 +209,9 @@ export function MarketFavoriteLibrary(props: {
       const detail = await readDetail(item.listingId)
       if (request !== similarRequest || selected()?.listingId !== item.listingId || browsingLocked() || move()) return
       if (!detail.raw || !detail.league) throw new Error('Favorite search draft unavailable')
-      props.onFindSimilar?.({ realm: detail.realm, league: detail.league, text: detail.raw })
+      const draft = { realm: detail.realm, league: detail.league, text: detail.raw }
+      if (mode === 'price') props.onPrice?.(draft)
+      else props.onFindSimilar?.(draft)
     } catch {
       if (request === similarRequest) similarFailed.set(true)
     }
@@ -216,6 +232,7 @@ export function MarketFavoriteLibrary(props: {
     if (pending) move.set({ ...pending, destination: next })
     else {
       selectFavorite(null)
+      selectedIds.set([])
       path.set(next)
     }
     saveFailed.set(false)
@@ -229,7 +246,8 @@ export function MarketFavoriteLibrary(props: {
     if (browsingLocked() || move()) return
     favoriteMoved.set(false)
     saveFailed.set(false)
-    move.set({ kind: 'favorite', item, destination: path() })
+    const ids = props.workbench && selectedIds().includes(item.listingId) ? [...selectedIds()] : [item.listingId]
+    move.set({ kind: 'favorite', item, ids, destination: path() })
   }
 
   function cancelMove() {
@@ -332,7 +350,7 @@ export function MarketFavoriteLibrary(props: {
     }
   }
 
-  async function moveHere() {
+  async function moveHere(stayInSource = false) {
     const pending = move()
     if (!pending || !canMoveHere()) return
     const target = { realm: library.realm, folderId: destinationId() }
@@ -347,10 +365,27 @@ export function MarketFavoriteLibrary(props: {
         folders.set(updated)
         path.set([...pending.destination, moved])
       } else {
-        const listingId = pending.item.listingId
-        const saved = await host.call('equipment.market.moveFavorite', { realm: library.realm, listingId, target }, { timeout: 0 }) as string | null
-        items.set(items().map((item) => item.listingId === listingId ? { ...item, folderId: saved } : item))
-        path.set(pending.destination)
+        await moveEquipmentSequentially(pending.ids, listingId => host.call<string | null>('equipment.market.moveFavorite', { realm: library.realm, listingId, target }, { timeout: 0 }), (listingId, saved) => {
+          items.set(items().map((item) => item.listingId === listingId ? { ...item, folderId: saved } : item))
+          const current = move()
+          if (current?.kind === 'favorite') {
+            const remaining = current.ids.filter(id => id !== listingId)
+            selectedIds.set(remaining)
+            if (selectedId() === listingId) selectFavorite(remaining.at(-1) ?? null)
+            if (remaining.length) {
+              const next = items().find(item => item.listingId === remaining[0])
+              if (next) move.set({ ...current, item: next, ids: remaining })
+            }
+          }
+        })
+        if (stayInSource) {
+          selectedIds.set([])
+          selectFavorite(null)
+        } else {
+          path.set(pending.destination)
+          selectedIds.set(pending.ids.length === 1 ? pending.ids : [])
+          selectFavorite(pending.ids.length === 1 ? pending.ids[0] : null)
+        }
         if (props.workbench) favoriteMoved.set(true)
       }
       move.set(null)
@@ -359,6 +394,34 @@ export function MarketFavoriteLibrary(props: {
       props.onWriting?.(false)
     }
   }
+
+  let folderList: ListRef | undefined
+  const drag = createEquipmentDrag({
+    enabled: id => !!props.workbench && !browsingLocked() && !move()
+      && matchingFavorites().some(item => item.listingId === id) && (path().length > 0 || children().length > 0),
+    targetKeys: () => [
+      ...(path().length ? ['root', 'parent'] : []),
+      ...children().map(folder => 'folder:' + folder.id),
+    ],
+    targetClip: key => key.startsWith('folder:') ? folderList ?? null : undefined,
+    onDrop: (id, key) => {
+      if (!props.workbench || browsingLocked() || move()) return
+      const item = matchingFavorites().find(entry => entry.listingId === id)
+      if (!item) return
+      const targetId = key === 'root' ? null : key === 'parent' ? path().at(-2)?.id ?? null
+        : key.startsWith('folder:') ? key.slice(7) : undefined
+      if (targetId === undefined || targetId === item.folderId) return
+      const destination = equipmentFolderPath(folders(), targetId)
+      if (!destination) return
+      const ids = equipmentDragSelection(id, selectedIds(), matchingFavorites().map(entry => entry.listingId))
+      if (!ids.length) return
+      selectedIds.set(ids)
+      favoriteMoved.set(false)
+      saveFailed.set(false)
+      move.set({ kind: 'favorite', item, ids, destination })
+      void moveHere(true)
+    },
+  })
 
   function startFavoriteDeletion(item: Favorite) {
     if (browsingLocked() || move()) return
@@ -436,9 +499,10 @@ export function MarketFavoriteLibrary(props: {
     <View style={row}>
       <If when={visiblePath().length > 0}>
         <Action label={t('Market favorites root', '集市收藏根目录', '市集收藏根目錄', '거래소 즐겨찾기 루트')}
-          disabled={browsingLocked()} onPress={() => browse([])} />
+          disabled={browsingLocked()} selected={drag.hover() === 'root'} buttonRef={ref => drag.register('root', ref)} onPress={() => browse([])} />
         <Action label={t('Up one folder', '返回上一级', '回到上一層', '상위 폴더')}
-          disabled={browsingLocked()} onPress={() => browse(visiblePath().slice(0, -1))} />
+          disabled={browsingLocked()} selected={drag.hover() === 'parent'} buttonRef={ref => drag.register('parent', ref)}
+          onPress={() => browse(visiblePath().slice(0, -1))} />
         <Caption value={visiblePath().map(({ name }) => name).join(' / ')} />
       </If>
       <If when={!draft() && !move() && !deleting() && !ordering()}>
@@ -554,9 +618,10 @@ export function MarketFavoriteLibrary(props: {
     </If>
     <If when={props.workbench && movingFavorite()}>
       <Caption value={t('Choose a destination in this realm.', '选择本区服的目标目录。', '選擇本區服的目標目錄。', '현재 서버에서 대상 폴더를 선택하세요.')} />
+      <If when={movingFavoriteCount() > 1}><Caption value={t('Equipment remaining to move: ', '待移动装备：', '待移動裝備：', '이동할 장비: ') + movingFavoriteCount()} /></If>
       <EquipmentMoveControls t={t} name={favoriteName(movingFavorite()!)} canMove={canMoveHere()}
         locked={props.locked || saving()} onConfirm={() => void moveHere()} onCancel={cancelMove} />
-      <If when={saveFailed()}><Caption value={t('Could not move equipment to this folder.', '无法将装备移到此目录。', '無法將裝備移到此目錄。', '이 폴더로 장비를 이동할 수 없습니다.')} /></If>
+      <If when={saveFailed()}><Caption value={t('Move interrupted; completed items remain moved. Retry the remaining items.', '移动中断；已成功移动的装备不会回退，请重试剩余装备。', '移動中斷；已成功移動的裝備不會回退，請重試剩餘裝備。', '이동이 중단되었습니다. 이동된 장비는 유지되며 나머지를 다시 시도하세요.')} /></If>
     </If>
     <If when={move() && (!props.workbench || movingFolder())}>
       <View style={row}>
@@ -576,10 +641,12 @@ export function MarketFavoriteLibrary(props: {
       <FolderOrder t={t} folders={children()} locked={props.locked || saving()} onSave={saveFolderOrder} onCancel={() => ordering.set(false)} />
     </If>
     <If when={!ordering() && children().length > 0}>
-      <List each={children()} keyExtractor={(folder: Folder) => folder.id} estimatedItemSize={42}
+      <List each={children()} ref={view => { folderList = view }} keyExtractor={(folder: Folder) => folder.id} estimatedItemSize={42}
+        onScroll={() => drag.measure()}
         style={{ height: Math.min(children().length, 2) * 42 }}>
         {(folder: () => Folder) => <Action label={t('Open favorite folder: ', '打开收藏目录：', '開啟收藏目錄：', '즐겨찾기 폴더 열기: ') + folder().name}
-          disabled={browsingLocked()} onPress={() => browse([...visiblePath(), folder()])} />}
+          disabled={browsingLocked()} selected={drag.hover() === 'folder:' + folder().id}
+          buttonRef={ref => drag.registerDynamic(ref, () => 'folder:' + folder().id)} onPress={() => browse([...visiblePath(), folder()])} />}
       </List>
     </If>
     <If when={!ordering() && !move() && here() !== null && !children().length && !folderItems().length}>
@@ -608,14 +675,21 @@ export function MarketFavoriteLibrary(props: {
         </If>
       </If>
       <If when={props.workbench && gridItems().length > 0}>
+        <Caption value={t('Ctrl-click to select multiple; Shift-click selects a range.', '按住 Ctrl 点击多选，按住 Shift 点击选择连续范围。', '按住 Ctrl 點擊多選，按住 Shift 點擊選擇連續範圍。', 'Ctrl을 누르고 클릭해 여러 항목을, Shift를 누르고 클릭해 범위를 선택하세요.')} />
+        <If when={children().length > 0 || path().length > 0}>
+          <Caption value={t('Drag the card handle onto a folder, the root or the parent folder.', '拖动卡片右上角手柄到目录、根目录或上级目录。', '拖曳卡片右上角手柄到目錄、根目錄或上層目錄。', '카드 손잡이를 폴더, 루트 또는 상위 폴더로 끄세요.')} />
+        </If>
+        <If when={selectedIds().length > 1}><Caption value={t('Selected equipment: ', '已选择装备：', '已選擇裝備：', '선택한 장비: ') + selectedIds().length} /></If>
         <View style={{ height: selected() ? 190 : undefined, flex: selected() ? undefined : 1, minHeight: 100 }}>
           <EquipmentGrid t={t} label={t('Market favorites grid', '集市收藏网格', '市集收藏網格', '거래소 즐겨찾기 그리드')}
-            items={gridItems()} cardRole="group" selectedId={selected()?.listingId} revealId={props.initialListingId} locked={browsingLocked()}
-            readHint={(id) => readMarketFavoriteHint(t, library.realm, id)} onPin={props.onPin}
-            onSelect={(id) => {
+            items={gridItems()} cardRole="group" selectedId={selected()?.listingId} selectedIds={selectedIds()} revealId={props.initialListingId} locked={browsingLocked()}
+            readHint={(id) => readMarketFavoriteHint(t, library.realm, id)} onPin={props.onPin} drag={drag}
+            onSelect={(id, modifiers) => {
               if (browsingLocked()) return
               favoriteMoved.set(false)
-              selectFavorite(id)
+              const next = selectEquipment(matchingFavorites().map(item => item.listingId), selectedIds(), selectedId(), id, modifiers)
+              selectedIds.set(next)
+              selectFavorite(next.includes(id) ? id : next.at(-1) ?? null)
             }} />
         </View>
         <If when={selected()}>
@@ -645,7 +719,11 @@ export function MarketFavoriteLibrary(props: {
               if (!browsingLocked()) originalItemId.set(selected()?.listingId ?? null)
             }} />
             <If when={!!props.onFindSimilar}>
-              <EquipmentSimilarSearchAction t={t} locked={browsingLocked() || !selected()?.normalized} onOpen={() => void findSimilar()} />
+              <EquipmentSimilarSearchAction t={t} locked={browsingLocked() || !selected()?.normalized} onOpen={() => void openEquipmentSearch('similar')} />
+            </If>
+            <If when={!!props.onPrice}>
+              <Action label={t('Price check', '查价', '查價', '가격 확인')} disabled={browsingLocked() || !selected()?.normalized}
+                onPress={() => void openEquipmentSearch('price')} />
             </If>
             <EquipmentArchiveAction t={t} archived={selected()?.archived ?? false} locked={browsingLocked()} onToggle={() => {
               const item = selected()
@@ -656,7 +734,12 @@ export function MarketFavoriteLibrary(props: {
               if (item) startFavoriteDeletion(item)
             }} />
           </View>
-          <If when={similarFailed()}><Caption value={t('Could not read equipment for a similar search.', '无法读取用于相似搜索的装备。', '無法讀取用於相似搜尋的裝備。', '유사 검색에 사용할 장비를 읽을 수 없습니다.')} /></If>
+          <If when={props.trial && selected()?.normalized && !selected()?.archived}>
+            <BuildEquipmentTryOn t={t} raw={selected()?.listingId ?? ''} read={async id => (await readDetail(id)).raw}
+              session={props.trial!.session} revision={props.trial!.revision} buildName={props.trial!.buildName}
+              onApply={target => props.trial?.onApply(target) ?? false} locked={browsingLocked()} />
+          </If>
+          <If when={similarFailed()}><Caption value={t('Could not read equipment for market or price search.', '无法读取用于集市搜索或查价的装备。', '無法讀取用於市集搜尋或查價的裝備。', '거래소 검색 또는 가격 확인에 사용할 장비를 읽을 수 없습니다.')} /></If>
         </If>
         <If when={showingOriginal()}>
           <EquipmentOriginalText t={t} id={originalItemId() ?? ''} name={selected()?.name || selected()?.baseType || ''}

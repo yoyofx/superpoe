@@ -1,4 +1,5 @@
-import { cleanup, signal, View } from 'nsh'
+import { currentWindow, Window } from 'nsh/desktop'
+import { cleanup, Scroll, signal, View } from 'nsh'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { AgentEquipmentResult } from '@/types/agent'
 import { AgentEquipmentReport, snapshotEquipmentComparison } from './AgentEquipmentComparison'
@@ -9,11 +10,15 @@ import type { EquipmentSet } from '@/types/equipment'
 
 interface Trial { session: ActiveBuildSession; revision: number; name: string; candidate: string; itemSet?: EquipmentSet }
 
-export function BuildEquipmentTryOn(props: {
-  t: Translate; raw: string; session: ActiveBuildSession | null; revision: number; buildName: string; locked: boolean;
+export interface TrialContext {
+  session: ActiveBuildSession | null; revision: number; buildName: string; locked: boolean;
   onApply: (target: EquipmentTrialTarget) => boolean
-}) {
+}
+
+export function BuildEquipmentTryOn(props: TrialContext & { t: Translate; raw: string; read?: (key: string) => Promise<string | undefined | null> }) {
   const { t } = props
+  const windowId = 'equipment-try-on'
+  const title = () => t('Try on current build', '在当前构筑试穿', '在目前構築試穿', '현재 빌드에 착용 비교')
   const trial = signal<Trial | null>(null)
   const result = signal<AgentEquipmentResult | null>(null)
   const selectedSlot = signal('')
@@ -54,6 +59,7 @@ export function BuildEquipmentTryOn(props: {
   }
 
   function cancel() {
+    Window.get(windowId)?.close()
     controller?.abort()
     controller = undefined
     trial.set(null)
@@ -63,7 +69,10 @@ export function BuildEquipmentTryOn(props: {
     confirmation.set(null)
     applyFailed.set(false)
   }
-  cleanup(() => controller?.abort())
+  cleanup(() => {
+    controller?.abort()
+    if (trial()) Window.get(windowId)?.close()
+  })
 
   async function start() {
     const session = props.session
@@ -75,8 +84,14 @@ export function BuildEquipmentTryOn(props: {
     const candidate = props.raw
     trial.set({ session, revision: snapshot.revision, name, candidate })
     try {
+      const win = Window.open(TrialWindow, { id: windowId, title: title(), kind: 'normal', level: 'floating',
+        taskbar: false, closeOnPress: false, defaultPosition: 'center', defaultSize: { width: 680, height: 600 } })
+      win.focus()
+      const raw = props.read ? await props.read(candidate) : candidate
+      if (request.signal.aborted || stale()) return
+      if (!raw) throw new Error('Equipment unavailable')
       const { compare, itemSet } = snapshotEquipmentComparison(snapshot.xml, snapshot.revision, name)
-      const compared = await compare(candidate, request.signal)
+      const compared = await compare(raw, request.signal)
       if (!request.signal.aborted) {
         trial.set({ session, revision: snapshot.revision, name, candidate, itemSet })
         canonicalRaw.set(compared.canonicalRaw)
@@ -89,8 +104,9 @@ export function BuildEquipmentTryOn(props: {
     }
   }
 
-  return <View style={{ gap: 5 }}>
-    <If when={!trial()} else={<View style={{ gap: 5 }}>
+  function TrialWindow() {
+    cleanup(currentWindow().on('closePress', cancel))
+    return <Scroll style={{ flex: 1, backgroundColor: '#10120f' }} contentStyle={{ padding: 14, gap: 8 }}>
       <View style={row}>
         <Caption value={t('Try-on snapshot: ', '试穿快照：', '試穿快照：', '착용 비교 스냅샷: ') + trial()?.name + ' · r' + trial()?.revision} />
         <Action label={t('Cancel try-on', '取消试穿', '取消試穿', '착용 비교 취소')} onPress={cancel} />
@@ -123,11 +139,14 @@ export function BuildEquipmentTryOn(props: {
       </>}>
         <Caption value={t('The build changed. Start a new try-on.', '构筑已更改，请重新试穿。', '構築已變更，請重新試穿。', '빌드가 변경되었습니다. 착용 비교를 다시 시작하세요.')} />
       </If>
-    </View>}>
-      <View style={row}>
-        <Action label={t('Try on current build', '在当前构筑试穿', '在目前構築試穿', '현재 빌드에 착용 비교')} disabled={!props.session || props.locked} onPress={() => void start()} />
-        <If when={!props.session}><Caption value={t('Open a build to try on this item.', '打开一个构筑后可试穿此装备。', '開啟構築後可試穿此裝備。', '착용 비교하려면 빌드를 여세요.')} /></If>
-      </View>
-    </If>
+    </Scroll>
+  }
+  return <View style={row}>
+    <Action label={title()} disabled={!props.session || props.locked || !props.raw} onPress={() => {
+      if (trial() && !stale() && Window.get(windowId)) return Window.get(windowId)?.focus()
+      if (trial()) cancel()
+      void start()
+    }} />
+    <If when={!props.session}><Caption value={t('Open a build to try on this item.', '打开一个构筑后可试穿此装备。', '開啟構築後可試穿此裝備。', '착용 비교하려면 빌드를 여세요.')} /></If>
   </View>
 }

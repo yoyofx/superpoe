@@ -1,5 +1,5 @@
 import { batch, cleanup, computed, effect, host, Image, List, Scroll, signal, Text, untracked, View, type ViewRef } from 'nsh'
-import { Button } from 'nsh/base'
+import { Button, Menu, MenuItem } from 'nsh/base'
 import { createStoryNode, deleteStoryNode, filterStoryNodes, findStoryArea, isValidStoryChapterId, setStoryFlow, storyNodeName } from '@/engine/storyGuide'
 import type { MarketRealm } from '@/types/market'
 import type { StoryArea, StoryChapter, StoryMap, StoryNode } from '@/types/storyGuide'
@@ -321,9 +321,11 @@ export function StoryGuidePage(props: {
 }) {
   const { t } = props
   const editorTools = signal(false)
+  const chapterSettings = signal(false)
   const statsOpen = signal(false)
   const contentSize = signal({ width: 1000, height: 600 })
-  const nameRealm = (): 'chinese' | 'international' => props.realm === 'cn' ? 'chinese' : 'international'
+  const nameRealm = signal<'chinese' | 'international'>(props.realm === 'cn' ? 'chinese' : 'international')
+  effect(() => { nameRealm.set(props.realm === 'cn' ? 'chinese' : 'international') })
   const chapters = signal<Chapter[]>([])
   const areaChoices = signal<AreaChoice[]>([])
   const revision = signal('')
@@ -468,6 +470,7 @@ export function StoryGuidePage(props: {
   let routeList: ViewRef | undefined
 
   function selectNode(chapterId: string, nodeId: string) {
+    chapterSettings.set(false)
     const current = untracked(selection)
     if (chapterId === current.chapterId && nodeId === current.nodeId && current.mapId === undefined) return
     if (chapterId !== current.chapterId) areaQuery.set('')
@@ -489,7 +492,8 @@ export function StoryGuidePage(props: {
   }
 
   function viewMap(chapterId: string, mapId: string) {
-    following.set(false)
+    if (!editorTools()) following.set(false)
+    chapterSettings.set(editorTools())
     closeListedImage()
     selection.set({ chapterId, nodeId: '', mapId })
   }
@@ -507,16 +511,25 @@ export function StoryGuidePage(props: {
     revealRouteNode(id)
   }
 
-  function showLibrary({ chapters: entries, revision: version, areas }: StoryCatalog) {
-    // The previous chapter may not exist in the imported library. Publish both together.
+  function showLibrary({ chapters: entries, revision: version, areas }: StoryCatalog, preserveSelection = false) {
+    const viewed = untracked(selection)
+    const nextChapter = (preserveSelection && entries.find(entry => entry.id === viewed.chapterId)) || entries[0]
+    const nextNode = nextChapter.nodes.find(entry => entry.id === viewed.nodeId && preserveSelection)
+      ?? nextChapter.nodes.find(entry => entry.id === nextChapter.flowOrder[0]) ?? nextChapter.nodes[0]
+    const nextMap = preserveSelection && !viewed.nodeId && nextChapter.maps.some(entry => entry.id === viewed.mapId)
+      ? viewed.mapId : undefined
     batch(() => {
       areaChoices.set(areas)
       revision.set(version)
       areaQuery.set('')
       closeListedImage()
-      selectNode(entries[0].id, entries[0].flowOrder[0])
       chapters.set(entries)
+      selection.set(nextMap ? { chapterId: nextChapter.id, nodeId: '', mapId: nextMap }
+        : { chapterId: nextChapter.id, nodeId: nextNode.id })
     })
+    // An unchanged ID can still refer to a replaced image in the newly read library.
+    loadMapImage(chapterId(), map())
+    loadNodeCover(chapterId(), coveredNodeId())
   }
 
   function receivePosition(update: StoryPosition) {
@@ -629,12 +642,29 @@ export function StoryGuidePage(props: {
     </If>
   }
 
-  async function loadLibrary() {
+  async function loadLibrary(reload = false) {
+    if (reload && (loading() || props.locked || confirming() || editing())) return
+    if (reload) {
+      loading.set(true)
+      notice.set('')
+    }
     try {
       const entries = await host.call('storyGuide.read') as StoryCatalog
-      if (!disposed) showLibrary(entries)
+      if (!disposed) {
+        showLibrary(entries, reload)
+        if (reload) {
+          const count = entries.chapters.reduce((total, entry) => total + entry.nodes.length, 0)
+          notice.set(t(`Reloaded ${entries.chapters.length} chapters and ${count} areas.`,
+            `已重新加载 ${entries.chapters.length} 个章节，${count} 个区域。`,
+            `已重新載入 ${entries.chapters.length} 個章節，${count} 個區域。`,
+            `${entries.chapters.length}개 장과 ${count}개 지역을 다시 불러왔습니다.`))
+        }
+      }
     } catch (error) {
-      if (!disposed) notice.set(t('Could not read the story library: ', '读取剧情资源库失败：', '讀取劇情資源庫失敗：', '스토리 자료를 읽을 수 없습니다: ') + (error instanceof Error ? error.message : String(error)))
+      if (!disposed) notice.set((reload
+        ? t('Reload failed; current content was retained: ', '重新加载失败，已保留当前内容：', '重新載入失敗，已保留目前內容：', '다시 불러오지 못해 현재 내용을 유지했습니다: ')
+        : t('Could not read the story library: ', '读取剧情资源库失败：', '讀取劇情資源庫失敗：', '스토리 자료를 읽을 수 없습니다: '))
+        + (error instanceof Error ? error.message : String(error)))
     } finally {
       if (!disposed) loading.set(false)
     }
@@ -649,6 +679,9 @@ export function StoryGuidePage(props: {
         const entries = await host.call('storyGuide.import', null, { timeout: 0 }) as StoryCatalog | null
         if (disposed || !entries) return
         showLibrary(entries)
+        editorTools.set(true)
+        statsOpen.set(false)
+        chapterSettings.set(true)
         notice.set(t('Story library imported.', '剧情资源库已导入。', '劇情資源庫已匯入。', '스토리 자료를 가져왔습니다.'))
       } catch (error) {
         if (!disposed) notice.set(t('Story import failed: ', '导入剧情资源库失败：', '匯入劇情資源庫失敗：', '스토리 자료 가져오기 실패: ') + (error instanceof Error ? error.message : String(error)))
@@ -821,6 +854,7 @@ export function StoryGuidePage(props: {
         following.set(false)
         chapters.set([...chapters(), added.chapter])
         selectNode(added.chapter.id, added.chapter.flowOrder[0])
+        chapterSettings.set(true)
         chapterAddition.set(null)
         notice.set(t('Chapter added.', '章节已新增。', '章節已新增。', '장을 추가했습니다.'))
       } catch (error) {
@@ -853,6 +887,7 @@ export function StoryGuidePage(props: {
         revision.set(version)
         following.set(false)
         selectNode(adjacent.id, adjacent.flowOrder[0])
+        chapterSettings.set(true)
         chapters.set(remaining)
         chapterDeletion.set(null)
         routeList?.scrollToIndex({ index: 0, animated: false })
@@ -1760,16 +1795,31 @@ export function StoryGuidePage(props: {
         <Text style={{ color: '#8b8069', fontSize: 10 }}>SUPERPOE2 · CAMPAIGN RACING</Text>
         <Text style={{ color: '#e4d5b4', fontSize: 23, fontFamily: 'Georgia' }}>{t('Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱')}</Text>
       </View>
-      <Action label={editorTools() ? t('Return to route', '返回路线', '返回路線', '경로로 돌아가기') : t('Edit content', '编辑内容', '編輯內容', '내용 편집')}
-        selected={editorTools()} disabled={locked() || confirming() || editing() || statsOpen()} onPress={() => editorTools.set(!editorTools())} />
       <Action label={statsOpen() ? t('Return to route', '返回路线', '返回路線', '경로로 돌아가기') : t('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계')}
-        selected={statsOpen()} disabled={locked() || confirming() || editing()} onPress={() => { editorTools.set(false); statsOpen.set(!statsOpen()) }} />
+        selected={statsOpen()} disabled={locked() || confirming() || editing()} onPress={() => statsOpen.set(!statsOpen())} />
       <If when={props.openTimer}><Action label={t('Campaign timer', '计时竞速', '計時競速', '캠페인 타이머')}
         disabled={locked() || confirming() || editing()} onPress={() => props.openTimer?.()} /></If>
-      <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
-        disabled={loading() || locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
-      <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
-        disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
+      <Menu align="end" offset={4} popupStyle={{ backgroundColor: '#211f18', borderRadius: 2, padding: 4 }}
+        trigger={<Button accessibilityLabel={t('Area name version', '区域名称版本', '區域名稱版本', '지역 이름 버전')}
+          disabled={locked() || confirming() || editing()}
+          style={{ paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: '#484234', backgroundColor: '#151713' }}>
+          <Text style={{ color: '#cec4ae', fontSize: 13 }}>{nameRealm() === 'chinese'
+            ? t('China realm names ▾', '国服名称 ▾', '國服名稱 ▾', '중국 서버 이름 ▾')
+            : t('Global realm names ▾', '国际服名称 ▾', '國際服名稱 ▾', '글로벌 서버 이름 ▾')}</Text>
+        </Button>}>
+        <MenuItem style={{ paddingHorizontal: 12, paddingVertical: 7 }} hoverStyle={{ backgroundColor: '#393122' }}
+          focusVisibleStyle={{ backgroundColor: '#393122' }} onSelect={() => nameRealm.set('chinese')}>
+          <Text style={{ color: '#ffffff', fontSize: 14 }}>{t('China realm names', '国服名称', '國服名稱', '중국 서버 이름')}</Text>
+        </MenuItem>
+        <MenuItem style={{ paddingHorizontal: 12, paddingVertical: 7 }} hoverStyle={{ backgroundColor: '#393122' }}
+          focusVisibleStyle={{ backgroundColor: '#393122' }} onSelect={() => nameRealm.set('international')}>
+          <Text style={{ color: '#ffffff', fontSize: 14 }}>{t('Global realm names', '国际服名称', '國際服名稱', '글로벌 서버 이름')}</Text>
+        </MenuItem>
+      </Menu>
+      <Action label={loading() ? t('Loading…', '正在加载…', '正在載入…', '불러오는 중…') : t('Reload data', '重新加载数据', '重新載入資料', '데이터 다시 불러오기')}
+        disabled={locked() || confirming() || editing()} onPress={() => void loadLibrary(true)} />
+      <Action label={editorTools() ? t('Return to route', '返回路线', '返回路線', '경로로 돌아가기') : t('Edit content', '编辑内容', '編輯內容', '내용 편집')}
+        selected={editorTools()} disabled={locked() || confirming() || editing()} onPress={() => { statsOpen.set(false); editorTools.set(!editorTools()); chapterSettings.set(false); notice.set('') }} />
     </View>
     <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: '#16160f', borderBottomWidth: 1, borderColor: '#383329' }}>
       <ChooseClientLog t={t} locked={locked() || confirming() || editing()}
@@ -1854,6 +1904,8 @@ export function StoryGuidePage(props: {
     </If>
     <If when={!chapters().length && !loading()}>
       <Caption value={t('Choose a library.json or .spoe-story file from Electron.', '请选择 Electron 的 library.json 或 .spoe-story 文件。', '請選擇 Electron 的 library.json 或 .spoe-story 檔案。', 'Electron의 library.json 또는 .spoe-story 파일을 선택하세요.')} />
+      <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
+        disabled={locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
     </If>
     <If when={statsOpen()}><StoryGuideStatistics t={t} /></If>
     <If when={!statsOpen() && chapters().length > 0}>
@@ -1873,6 +1925,14 @@ export function StoryGuidePage(props: {
       </View>
       <If when={editorTools()}>
         <Scroll style={{ maxHeight: 130, flexShrink: 0 }} contentStyle={{ ...row, padding: 8, backgroundColor: '#181a13', borderBottomWidth: 1, borderColor: '#383329' }}>
+        <Action label={t('Add chapter…', '新增章节…', '新增章節…', '장 추가…')}
+          disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
+        <Action label={t('Delete current chapter…', '删除当前章节…', '刪除目前章節…', '현재 장 삭제…')}
+          disabled={locked() || confirming() || editing() || !chapter() || chapters().length < 2} onPress={startChapterDeletion} />
+        <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
+          disabled={locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
+        <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
+          disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
         <Action label={t('Reorder main route…', '调整主线路线…', '調整主線路線…', '주 경로 순서 바꾸기…')}
           disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2} onPress={startRouteOrder} />
         <Action label={t('Add side node…', '新增支线节点…', '新增支線節點…', '분기 노드 추가…')}
@@ -1949,20 +2009,8 @@ export function StoryGuidePage(props: {
           style={{ width: contentSize().width >= 1100 ? 205 : 165, minHeight: 0, borderRightWidth: 1, borderColor: '#383329', backgroundColor: '#101310' }}>
           <View style={{ ...row, padding: 8, gap: 4, borderBottomWidth: 1, borderColor: '#383329' }}>
             {chapters().map(entry => <Action label={entry.title} selected={selection().chapterId === entry.id} disabled={locked() || mapLoading() || editing()}
-              onPress={() => selectNode(entry.id, entry.flowOrder[0])} />)}
+              onPress={() => { selectNode(entry.id, entry.flowOrder[0]); if (editorTools()) chapterSettings.set(true) }} />)}
           </View>
-          <If when={editorTools()}>
-          <Scroll style={{ maxHeight: 130, flexShrink: 0 }} contentStyle={{ gap: 4, padding: 6 }}>
-          <Action label={t('Add chapter…', '新增章节…', '新增章節…', '장 추가…')}
-            disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
-          <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
-            disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterRename} />
-          <Action label={t('Edit chapter ID…', '编辑章节 ID…', '編輯章節 ID…', '장 ID 편집…')}
-            disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterIdEdit} />
-          <Action label={t('Delete current chapter…', '删除当前章节…', '刪除目前章節…', '현재 장 삭제…')}
-            disabled={locked() || confirming() || editing() || !chapter() || chapters().length < 2} onPress={startChapterDeletion} />
-          </Scroll>
-          </If>
           <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: '#2b2d24' }}>
             <Text style={{ color: '#c5b48e', fontSize: 12, flexGrow: 1 }}>{t('Route', '路线', '路線', '경로')}</Text>
             <Text style={{ color: '#8c877d', fontSize: 11 }}>{String(routeNodes().length)}</Text>
@@ -2009,7 +2057,32 @@ export function StoryGuidePage(props: {
         <If when={detailEditorOpen()} else={<Scroll style={{ width: contentSize().width >= 880 ? 310 : '100%', flex: contentSize().width >= 880 ? undefined : 1,
           minWidth: 0, minHeight: 0, backgroundColor: '#101310', borderLeftWidth: 1, borderColor: '#383329' }}
           contentStyle={{ gap: 10, padding: 16 }}>
-          <If when={node()}>
+          <If when={editorTools() && chapterSettings() && chapter()}>
+            <Text style={{ color: '#e5d3a7', fontSize: 20 }}>{t('Chapter and maps', '章节与地图', '章節與地圖', '장 및 지도')}</Text>
+            <Caption value={t('Chapter title: ', '章节标题：', '章節標題：', '장 제목: ') + chapter()!.title} />
+            <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
+              disabled={locked() || confirming() || editing()} onPress={startChapterRename} />
+            <Caption value={t('Chapter ID: ', '章节 ID：', '章節 ID：', '장 ID: ') + chapter()!.id} />
+            <Action label={t('Edit chapter ID…', '编辑章节 ID…', '編輯章節 ID…', '장 ID 편집…')}
+              disabled={locked() || confirming() || editing()} onPress={startChapterIdEdit} />
+            <Caption value={t('Chapter maps', '地图清单', '地圖清單', '장 지도')} />
+            {chapter()!.maps.map(entry => <Action label={entry.title} selected={map()?.id === entry.id}
+              disabled={locked() || confirming() || editing()} onPress={() => viewMap(chapter()!.id, entry.id)} />)}
+            <Action label={t('Rename map…', '重命名地图…', '重新命名地圖…', '지도 이름 바꾸기…')}
+              disabled={locked() || confirming() || editing() || !map()} onPress={() => { if (map()) chooseMapToRename(map()!.id) }} />
+            <Action label={t('Replace map image…', '替换地图图片…', '替換地圖圖片…', '지도 이미지 바꾸기…')}
+              disabled={locked() || confirming() || editing() || !map()} onPress={startMapImageEdit} />
+            <Action label={t('Add map…', '新增地图…', '新增地圖…', '지도 추가…')}
+              disabled={locked() || confirming() || editing()} onPress={startMapAddition} />
+            <Action label={t('Delete map…', '删除地图…', '刪除地圖…', '지도 삭제…')}
+              disabled={locked() || confirming() || editing() || !deletableMap()} onPress={startMapDeletion} />
+            <Action label={t('Return to node', '返回节点', '返回節點', '노드로 돌아가기')}
+              disabled={locked() || confirming() || editing()} onPress={() => {
+                const current = chapter()!
+                selectNode(current.id, selection().nodeId || current.flowOrder[0])
+              }} />
+          </If>
+          <If when={node() && !(editorTools() && chapterSettings())}>
             <Text style={{ color: '#9b8c68', fontSize: 11 }}>{chapter()!.title + ' / ' + (onMainRoute()
               ? t('Main route ', '主线 ', '主線 ', '주 경로 ') + String(chapter()!.flowOrder.indexOf(selection().nodeId) + 1)
               : t('Optional', '可选支线', '可選支線', '선택 분기'))}</Text>

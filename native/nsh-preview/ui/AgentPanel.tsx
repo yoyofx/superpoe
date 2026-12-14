@@ -7,7 +7,7 @@ import { AgentSlotTradeDraft, type AgentFindBetterDraft, type AgentPriceDraft, t
 import { parseEquipmentObject } from '@/engine/equipment'
 import type { AgentEquipmentResult } from '@/types/agent'
 import { parseSkillsXml } from '@/engine/skills'
-import { AgentQuestions, type AgentConversation } from './AgentQuestions'
+import { AgentQuestions, AgentScopeControl, type AgentConversation } from './AgentQuestions'
 import { AgentSkillReport } from './AgentSkillReport'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { CalcResult } from '@/types/calc'
@@ -137,7 +137,7 @@ export function AgentPanel(props: {
       <Command compact icon="X" label={t('Close assistant', '关闭助手', '關閉助手', '도우미 닫기')} onPress={() => { libraryForm.set(null); props.close() }} />
     </View>
     <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#3c3426' }}>
-      <Text style={{ flex: 1, color: '#b5aa93', fontSize: 12, numberOfLines: 1 }}>{props.buildName || t('Game question', '游戏问答', '遊戲問答', '게임 질문')}</Text>
+      <AgentScopeControl t={t} conversation={props.conversation} />
       <Command primary icon={props.questionsOpen ? 'Layers' : 'Sparkles'} label={toggleLabel()} onPress={props.toggleQuestions} />
     </View>
   </If>

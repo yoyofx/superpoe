@@ -1,4 +1,5 @@
 import { cleanup, effect, host, signal } from 'nsh'
+import { parseJewelCandidate } from './jewelCandidate'
 import { fitsEquipmentLibrarySlot } from '@/engine/equipmentLibrarySlot'
 import { deriveItemView, librarySearchValues } from '@/engine/equipmentLibrarySearch'
 import type { MarketRealm } from '@/types/market'
@@ -29,7 +30,9 @@ export async function readSearchIndex(source: EquipmentSearchCollection, active:
       if (!item) continue
       const { name, baseType, folderId } = item
       const view = raw ? deriveItemView({ format: 'pob2-item', raw }) : { name, baseType, rarity: '', modifiers: [] }
-      if (slotName && (!raw || !fitsEquipmentLibrarySlot({ item: { format: 'pob2-item', raw }, view }, slotName))) continue
+      if (slotName === 'Jewel Socket') {
+        if (!raw || !parseJewelCandidate(raw)) continue
+      } else if (slotName && (!raw || !fitsEquipmentLibrarySlot({ item: { format: 'pob2-item', raw }, view }, slotName))) continue
       const display = { locale: 'unknown' as const, name, baseType, modifiers }
       index.set(id, librarySearchValues({ view, sources: [{ display }], tags, note }, folderId === null ? undefined : folderNames.get(folderId)))
     }

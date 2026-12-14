@@ -2212,9 +2212,33 @@ impl Capture {
             },
         ));
     }
+    #[cfg(any(windows, test))]
+    pub fn submitted_after(
+        &self,
+        realm: Realm,
+        league: &str,
+        id: &str,
+        since: Instant,
+    ) -> Option<&SavedSearch> {
+        self.find_since(realm, league, id, Some(since))
+    }
+
     pub fn find(&self, realm: Realm, league: &str, id: &str) -> Option<&SavedSearch> {
+        self.find_since(realm, league, id, None)
+    }
+
+    fn find_since(
+        &self,
+        realm: Realm,
+        league: &str,
+        id: &str,
+        since: Option<Instant>,
+    ) -> Option<&SavedSearch> {
         let same_realm_league = self.completed.iter().rev().filter_map(|(at, item)| {
-            (at.elapsed() <= CAPTURE_AGE && item.realm == realm.profile() && item.league == league)
+            (since.is_none_or(|minimum| *at >= minimum)
+                && at.elapsed() <= CAPTURE_AGE
+                && item.realm == realm.profile()
+                && item.league == league)
                 .then_some(item)
         });
         if let Some(exact) = same_realm_league.clone().find(|item| item.id == id) {
@@ -3031,6 +3055,24 @@ mod tests {
             Realm::Cn,
         );
         let code = encode(criteria);
+        let captured_at = capture.completed.last().unwrap().0;
+        for id in [code.as_str(), "short-id"] {
+            assert!(
+                capture
+                    .submitted_after(Realm::Cn, "League", id, captured_at)
+                    .is_some()
+            );
+            assert!(
+                capture
+                    .submitted_after(
+                        Realm::Cn,
+                        "League",
+                        id,
+                        captured_at + std::time::Duration::from_millis(1)
+                    )
+                    .is_none()
+            );
+        }
         assert_eq!(
             capture.find(Realm::Cn, "League", &code).unwrap().id,
             "short-id"

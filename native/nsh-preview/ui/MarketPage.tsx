@@ -1,13 +1,18 @@
+import { currentWindow, Window } from 'nsh/desktop'
+import { Button } from 'nsh/base'
+import { interfaceScale } from './interfaceScale'
+import type { QueueCommand } from './MarketOpportunityWindow'
 import type { AffixTierLabels } from '@/engine/marketAffixTierDisplay'
 import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
 import { matchesPriceDraft, priceItemLabel, type VerifiedPriceResult } from './agentTrade'
-import { cleanup, computed, effect, List, nativeComponent, Scroll, signal, Text, View, type NativeComponentRef } from 'nsh'
+import { cleanup, computed, effect, host, List, nativeComponent, Scroll, signal, Text, View, type NativeComponentRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { reviewPriceAffixes, type PriceAffixDraft, type PriceAffixReview, type PriceAffixSelection } from './priceAffixes'
 import { PriceAffixEditor } from './PriceAffixEditor'
+import { showPriceSetup, widePriceLayout } from './PriceCheckLayout'
 import { PriceListingDetails } from './PriceListingDetails'
 import { FindBetterPanel, type FindBetterDraft, type FindBetterResult } from './FindBetterPanel'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
@@ -21,12 +26,13 @@ import { MarketFavoriteLibrary, type MarketFavorites, type MarketFavoriteSourceT
 import type { EquipmentSimilarDraft } from './EquipmentSimilarSearch'
 import { AgentPriceDraftIdentity, type AgentPriceDraft } from './AgentSlotTradeDraft'
 import { MarketFilterPanel, type FilterReply } from './MarketFilterPanel'
+import { canProbeInitialFilter, canSendOfficialFilter, isMarketShortcut, shortcutLoadCommand, type MarketPanel, type MarketShortcutTab } from './MarketShortcutModel'
 import { MarketSavedSearches, savedSearchLabel, type SavedSearchSummary, type SavedSearchLibrary } from './MarketSavedSearches'
 import { Command } from './WorkbenchShell'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
-type StatusCode = 'filter-updating' | 'filter-ready' | 'filter-unavailable' | 'filter-submitted' | 'filter-rejected'
+type StatusCode = 'filter-monitor-created' | 'filter-monitor-failed' | 'filter-updating' | 'filter-ready' | 'filter-unavailable' | 'filter-submitted' | 'filter-rejected'
   | 'ready' | 'unavailable' | 'popup-active' | 'popup-failed' | 'navigation-failed' | 'external-failed' | 'clearing' | 'cleared' | 'clear-failed'
   | 'cache-clearing' | 'cache-cleared' | 'cache-clear-failed' | 'browser-failed' | 'recovering' | 'resetting' | 'reset-complete' | 'reset-failed'
   | 'no-captured-search' | 'search-saved' | 'save-search-failed' | 'no-saved-search' | 'restore-page'
@@ -37,7 +43,7 @@ type StatusCode = 'filter-updating' | 'filter-ready' | 'filter-unavailable' | 'f
   | 'visiting-hideout' | 'hideout-sent' | 'hideout-unavailable' | 'hideout-game-offline' | 'hideout-auth-required'
   | 'hideout-rate-limited' | 'hideout-verify-failed' | 'hideout-unconfirmed' | 'hideout-selection-unavailable' | 'hideout-wrong-client'
   | 'price-hideout-stale' | 'find-better-hideout-stale'
-  | 'favorite-page' | 'reading-listings' | 'listing-options' | 'favorite-no-listings' | 'favorite-fetching'
+  | 'favorite-page' | 'reading-listings' | 'listing-options' | 'listing-focused' | 'favorite-no-listings' | 'favorite-fetching'
   | 'favorite-normalizing' | 'favorite-normalized' | 'favorite-saved' | 'favorite-fetch-failed' | 'favorite-write-failed' | 'favorite-read-failed'
   | 'favorite-source-unavailable' | 'favorite-source-opened'
   | 'price-favorite-stale' | 'find-better-favorite-stale'
@@ -51,11 +57,15 @@ type StatusCode = 'filter-updating' | 'filter-ready' | 'filter-unavailable' | 'f
   | 'find-better-searching' | 'find-better-invalid-league' | 'find-better-failed' | 'find-better-ready'
   | 'find-better-fetching-page' | 'find-better-page-failed'
 interface BrowserStatus { realm: MarketRealm; state: StatusCode; ready: boolean; busy: boolean }
-interface ListingOption { position: number; listingId: string }
+interface ListingOption {
+  position: number; listingId: string
+  preview?: { name: string; baseType: string; price: string; mods: string[] }
+}
 type PriceListing = VerifiedPriceResult['listings'][number] & { position: number }
 interface FavoritePriceDraft { realm: MarketRealm; league: string; text: string }
 interface NavigationState { realm: MarketRealm; back: boolean; forward: boolean; loading: boolean; external: boolean; stalled?: boolean; failure?: 'load' | 'renderer' | 'unresponsive' | 'browser' | null }
 interface BrowserEvents {
+  priceLeagues: { realm: MarketRealm; ids: string[] }
   navigation: NavigationState
   status: BrowserStatus
   listingOptions: { realm: MarketRealm; options: ListingOption[] }
@@ -68,10 +78,10 @@ interface BrowserEvents {
   findBetterResult: FindBetterResult
   liveState: LiveState
 }
-const events = ['status', 'navigation', 'filterView', 'listingOptions', 'favorites', 'savedSearches', 'priceResult', 'priceAffixDraft', 'favoritePriceDraft', 'findBetterResult', 'liveState'] as const
-interface BrowserProps { shown: boolean; affixLabels: AffixTierLabels }
-const China = nativeComponent<BrowserProps, BrowserEvents>('superpoe.market-cn', { props: ['shown', 'affixLabels'], events: [...events] })
-const Global = nativeComponent<BrowserProps, BrowserEvents>('superpoe.market-global', { props: ['shown', 'affixLabels'], events: [...events] })
+const events = ['priceLeagues', 'status', 'navigation', 'filterView', 'listingOptions', 'favorites', 'savedSearches', 'priceResult', 'priceAffixDraft', 'favoritePriceDraft', 'findBetterResult', 'liveState'] as const
+interface BrowserProps { tradeActive: boolean; shown: boolean; affixLabels: AffixTierLabels }
+const China = nativeComponent<BrowserProps, BrowserEvents>('superpoe.market-cn', { props: ['shown', 'tradeActive', 'affixLabels'], events: [...events] })
+const Global = nativeComponent<BrowserProps, BrowserEvents>('superpoe.market-global', { props: ['shown', 'tradeActive', 'affixLabels'], events: [...events] })
 
 function AffixLegend(props: { t: Translate }) {
   const palette = MARKET_AFFIX_TIER_PALETTE
@@ -92,6 +102,8 @@ function AffixLegend(props: { t: Translate }) {
 
 function statusLabel(state: StatusCode | undefined, t: Translate, namedUnique = false): string {
   switch (state) {
+    case 'filter-monitor-created': return t('Monitoring target created. Check its connection below.', '已添加监控目标，请查看连接状态。', '已新增監控目標，請查看連線狀態。', '감시 대상이 추가되었습니다. 연결을 확인하세요.')
+    case 'filter-monitor-failed': return t('Could not save the monitoring target.', '无法保存监控目标。', '無法儲存監控目標。', '감시 대상을 저장하지 못했습니다.')
     case 'filter-ready': return t('Official filters synced.', '官网筛选已同步。', '官網篩選已同步。', '공식 필터를 동기화했습니다.')
     case 'filter-updating': return t('Updating official filters…', '正在同步官网筛选…', '正在同步官網篩選…', '공식 필터 동기화 중…')
     case 'filter-submitted': return t('Search submitted on the marketplace.', '已在官网集市提交搜索。', '已在官網市集送出搜尋。', '거래소에서 검색을 요청했습니다.')
@@ -150,7 +162,8 @@ function statusLabel(state: StatusCode | undefined, t: Translate, namedUnique = 
     case 'restored-empty': return t('Search restored with no matching listings.', '已恢复搜索，没有匹配挂单。', '已還原搜尋，沒有符合的刊登項目。', '검색을 복원했으며 일치하는 매물이 없습니다.')
     case 'favorite-page': return t('Read listings from the current results page first.', '请先读取当前搜索结果页。', '請先讀取目前搜尋結果頁。', '먼저 현재 검색 결과 페이지를 읽으세요.')
     case 'reading-listings': return t('Reading listing references…', '正在读取挂单引用…', '正在讀取刊登參照…', '매물 참조를 읽는 중…')
-    case 'listing-options': return t('Choose a listing by its order on the results page.', '按结果页上的顺序选择挂单。', '按結果頁上的順序選擇刊登項目。', '결과 페이지 순서대로 매물을 선택하세요.')
+    case 'listing-options': return t('Select a card to locate it on the results page.', '点击挂单卡片可在官网结果页定位。', '點擊刊登卡片可在官網結果頁定位。', '카드를 선택해 결과 페이지에서 매물을 찾으세요.')
+    case 'listing-focused': return t('Listing located.', '已定位挂单。', '已定位刊登。', '매물을 찾았습니다.')
     case 'favorite-no-listings': return t('No eligible listings on this page.', '此页没有可收藏的挂单。', '此頁沒有可收藏的刊登項目。', '이 페이지에 저장할 수 있는 매물이 없습니다.')
     case 'favorite-fetching': return t('Verifying this listing with the official marketplace…', '正在通过官方集市核验挂单…', '正在透過官方市集核實刊登項目…', '공식 거래소에서 매물을 확인하는 중…')
     case 'favorite-normalizing': return t('Normalizing the verified listing with PoB…', '正在用 PoB 规范化已核验挂单…', '正在用 PoB 正規化已核實刊登…', '확인된 매물을 PoB로 정규화하는 중…')
@@ -205,8 +218,9 @@ function statusLabel(state: StatusCode | undefined, t: Translate, namedUnique = 
 
 export function MarketPage(props: {
   hidden: boolean; onBusy: (busy: boolean) => void; t: Translate; realm: MarketRealm; language: Language;
-  onRealmChange: (realm: MarketRealm) => void; capturedText: string | null; onCaptureUsed: () => void;
-  visible: boolean;
+  onRealmChange: (realm: MarketRealm) => void; capturedFromGame: boolean; capturedText: string | null; onCaptureUsed: () => void;
+  visible: boolean; minimized: boolean; trading: boolean; onTrading: (active: boolean) => void; showMarketplace: () => void
+  connectQueue: (handler: QueueCommand) => () => void
   onLiveRunning: (running: boolean) => void;
   onLiveState: (state: LiveState) => void; alerts: LiveAlerts;
   onPriceResult: (result: VerifiedPriceResult | null) => void;
@@ -215,8 +229,14 @@ export function MarketPage(props: {
   similarDraft: EquipmentSimilarDraft | null; onSimilarDraftUsed: () => void;
   agentPriceDraft: AgentPriceDraft | null; onAgentPriceDraftUsed: () => void;
 }) {
+  const fromGame = signal(false)
+  const leagues = signal<string[]>([])
   const realm = () => props.realm
   const width = signal(1100)
+  const tradeWidth = signal(980)
+  const priceSetupOpen = signal(true)
+  const priceTextOpen = signal(true)
+  const widePrice = () => widePriceLayout(__SUPERPOE_NSH_WINDOWS__, tradeWidth())
   const confirm = signal(false)
   const confirmReset = signal(false)
   const legend = signal(false)
@@ -236,18 +256,39 @@ export function MarketPage(props: {
     }
   }
   function receiveNavigation(event: NavigationState) {
+    if (event.realm === realm() && event.loading && !navigation()[event.realm]?.loading) {
+      listings.set([])
+      listingsRequested.set(false)
+    }
     navigation.set({ ...navigation(), [event.realm]: event })
   }
   const statuses = signal<Partial<Record<MarketRealm, BrowserStatus>>>({})
   const state = () => statuses()[realm()]
-  const panel = signal<'filters' | 'listings' | 'favorites' | 'searches' | 'price' | 'find-better' | 'live' | 'opportunity-history' | null>(null)
+  const panel = signal<MarketPanel>('listings')
+  const shortcutTab = signal<MarketShortcutTab>('listings')
+  const shortcutsOpen = () => isMarketShortcut(panel())
+  const initialWorkspace = () => canProbeInitialFilter(panel())
   const findBetterResult = signal<FindBetterResult | null>(null)
   let openedDraft: FindBetterDraft | null = null
   const savedSearches = signal<SavedSearchLibrary | null>(null)
+  const monitoring = () => panel() === 'live' || panel() === 'opportunity-history'
+  const monitorSubmitted = signal(false)
+  let monitorExpiry: ReturnType<typeof setTimeout> | undefined
+  cleanup(() => clearTimeout(monitorExpiry))
+  function prepareMonitor() {
+    if (unavailable()) return
+    cancelInitialFilters()
+    clearTimeout(monitorExpiry)
+    monitorSubmitted.set(true)
+    monitorExpiry = setTimeout(() => monitorSubmitted.set(false), 60000)
+    sendFilter({ action: 'search' })
+  }
   const choosingLiveSearch = signal(false)
   const liveStates = signal<Partial<Record<MarketRealm, LiveState>>>({})
   const live = () => liveStates()[realm()] ?? null
   const listings = signal<ListingOption[]>([])
+  const listingsRequested = signal(false)
+  const selectedListing = signal('')
   const favorites = signal<BrowserEvents['favorites'] | null>(null)
   const currentFavorites = computed(() => {
     const list = favorites()
@@ -286,7 +327,15 @@ export function MarketPage(props: {
   const panes: Record<MarketRealm, NativeComponentRef | null> = { cn: null, global: null }
   const pane = () => panes[realm()]
   const busy = () => state()?.busy === true
-  const locked = () => !props.visible || props.hidden || busy()
+  const active = () => props.visible || props.trading
+  const locked = () => !active() || (props.hidden && !props.trading) || busy()
+  cleanup(props.connectQueue((key, name, args) => {
+    const target = liveStates()[key]?.targets.find(entry => entry.id === args.targetId)
+    if (!target || !panes[key] || (statuses()[key]?.busy && name !== 'live-stop')) return false
+    if (name === 'visit-live-opportunity' && !target.opportunities.some(entry => entry.id === args.opportunityId && entry.canVisit)) return false
+    panes[key]!.command(name, args)
+    return true
+  }))
   const unavailable = () => locked() || !state()?.ready
   const liveCommand = (name: string, args: unknown = null) => pane()?.command(name, args)
   const realms = ['cn', 'global'] as const
@@ -305,11 +354,11 @@ export function MarketPage(props: {
       findBetterResult.set(null)
       if (panel() === 'find-better') panel.set(null)
     }
-    if (!props.visible || !draft || draft === openedDraft) return
+    if (!active() || !draft || draft === openedDraft) return
     openedDraft = draft
     clearPriceListings()
     findBetterResult.set(null)
-    panel.set('find-better')
+    showTrade('find-better')
   })
 
   const filterReply = signal<FilterReply | null>(null)
@@ -333,13 +382,13 @@ export function MarketPage(props: {
       probesLeft = next ? 20 : 0
       if (!next && panel() === 'filters') panel.set(null)
     }
-    if (panel() || props.favoriteSource || props.similarDraft || props.agentPriceDraft || props.findBetterDraft || props.capturedText !== null) {
+    if (!initialWorkspace() || props.favoriteSource || props.similarDraft || props.agentPriceDraft || props.findBetterDraft || props.capturedText !== null) {
       cancelInitialFilters()
     }
   })
   if (__SUPERPOE_NSH_WINDOWS__) {
     const probe = setInterval(() => {
-      if (!probesLeft || unavailable() || panel() || !nav()?.external) return
+      if (!probesLeft || unavailable() || !initialWorkspace() || !nav()?.external) return
       probesLeft--
       initialProbe = ++filterId
       pane()?.command('official-filter', { realm: realm(), id: initialProbe, command: { action: 'poll' } })
@@ -347,25 +396,31 @@ export function MarketPage(props: {
     cleanup(() => clearInterval(probe))
   }
   function sendFilter(command: Record<string, unknown>) {
-    if (panel() !== 'filters' || unavailable()) return
+    if (!canSendOfficialFilter(panel()) || unavailable()) return
     filterAction = String(command.action)
     pane()?.command('official-filter', { realm: realm(), id: ++filterId, command })
   }
   function receiveFilter(event: BrowserEvents['filterView']) {
     if (realm() !== event.realm || event.id !== filterId) return
     if (event.id === initialProbe) {
-      if (!panel() && !unavailable() && nav()?.external && event.snapshot.rows.length) showFilters()
+      if (initialWorkspace() && !unavailable() && nav()?.external && event.snapshot.rows.length) showFilters()
       return
     }
     if (panel() !== 'filters') return
     filterReply.set({ action: filterAction, snapshot: event.snapshot })
   }
   function showFilters() {
+    monitorSubmitted.set(false)
     cancelInitialFilters()
     if (panel() === 'price') setPriceResult(null)
     filterReply.set(null)
+    const restoreBrowser = monitoring()
+    const selectedRealm = realm()
     panel.set('filters')
-    sendFilter({ action: 'open' })
+    if (restoreBrowser) setTimeout(() => {
+      if (realm() === selectedRealm && panel() === 'filters') sendFilter({ action: 'open' })
+    }, 0)
+    else sendFilter({ action: 'open' })
   }
   function signIn() {
     cancelInitialFilters()
@@ -385,16 +440,25 @@ export function MarketPage(props: {
 
   function receive(status: BrowserStatus) {
     statuses.set({ ...statuses(), [status.realm]: status })
-    if (props.visible && status.realm === realm()) {
+    if (active() && status.realm === realm()) {
       props.onBusy(status.busy)
-      if (status.state === 'filter-submitted' && panel() === 'filters') panel.set(null)
+      if (status.state === 'favorite-page') selectedListing.set('')
+      if (status.state === 'filter-monitor-created') { monitorSubmitted.set(false); panel.set('live') }
+      if (status.state === 'filter-rejected' || status.state === 'filter-unavailable') monitorSubmitted.set(false)
+      if (status.state === 'filter-submitted') {
+        listings.set([])
+        listingsRequested.set(false)
+        if (panel() === 'filters') panel.set(shortcutTab())
+      }
       if (status.state === 'price-page-stale' && panel() === 'price') setPriceResult(null)
       if (status.state === 'price-market-opened' && panel() === 'price') {
         setPriceResult(null)
+        props.showMarketplace()
         panel.set(null)
       }
       if (status.state === 'find-better-market-opened' && panel() === 'find-better') {
         findBetterResult.set(null)
+        props.showMarketplace()
         panel.set(null)
       }
       const target = props.favoriteSource
@@ -412,22 +476,32 @@ export function MarketPage(props: {
 
   function selectRealm(next: MarketRealm) {
     if (locked() || next === realm()) return
+    monitorSubmitted.set(false)
     confirm.set(false)
     confirmReset.set(false)
-    if (panel() !== 'price' && panel() !== 'find-better') panel.set(null)
+    if (panel() !== 'price' && panel() !== 'find-better') {
+      if (shortcutsOpen() || panel() === 'filters') {
+        shortcutTab.set('listings')
+        panel.set('listings')
+      } else panel.set(null)
+    }
     findBetterResult.set(null)
     setPriceResult(null)
     affixes.set(null)
     resetPriceFilters()
     listings.set([])
+    listingsRequested.set(false)
     favorites.set(null)
     savedSearches.set(null)
     choosingLiveSearch.set(false)
+    leagues.set([])
     props.onRealmChange(next)
   }
 
   function receiveListings(event: BrowserEvents['listingOptions']) {
-    if (realm() === event.realm) listings.set(event.options)
+    if (realm() !== event.realm) return
+    selectedListing.set('')
+    listings.set(event.options)
   }
 
   function receiveFavorites(event: BrowserEvents['favorites']) {
@@ -472,12 +546,17 @@ export function MarketPage(props: {
   }
 
   function receivePrices(event: VerifiedPriceResult) {
-    if (panel() === 'price' && matchesPriceDraft(event, realm(), priceRealm(), priceLeague())) setPriceResult(event)
+    if (panel() === 'price' && matchesPriceDraft(event, realm(), priceRealm(), priceLeague())) {
+      setPriceResult(event)
+      priceSetupOpen.set(false)
+    }
   }
 
   function receivePriceAffixes(draft: PriceAffixDraft) {
     if (realm() === draft.realm && priceRealm() === draft.realm && priceLeague().trim() === draft.league && panel() === 'price') {
       affixes.set(reviewPriceAffixes(draft))
+      priceSetupOpen.set(true)
+      priceTextOpen.set(false)
     }
   }
 
@@ -488,12 +567,16 @@ export function MarketPage(props: {
 
   function openPriceDraft(draft: FavoritePriceDraft) {
     bindPriceRealm()
+    fromGame.set(false)
     priceLeague.set(draft.league)
     priceText.set(draft.text)
-    panel.set('price')
+    showTrade('price')
   }
 
   function bindPriceRealm() {
+    priceSetupOpen.set(true)
+    priceTextOpen.set(true)
+    leagues.set([])
     similarSearch.set(false)
     agentPriceSource.set(null)
     priceRealm.set(realm())
@@ -513,15 +596,16 @@ export function MarketPage(props: {
   }
 
   function showPriceCheck() {
+    fromGame.set(false)
     if (panel() !== 'price') bindPriceRealm()
-    panel.set('price')
+    showTrade('price')
   }
 
   effect(() => {
     const draft = props.similarDraft
-    if (!props.visible || props.hidden || draft?.realm !== realm()) return
+    if (!active() || props.hidden || draft?.realm !== realm()) return
     openPriceDraft(draft)
-    similarSearch.set(true)
+    similarSearch.set(draft.similar !== false)
     props.onSimilarDraftUsed()
   })
 
@@ -530,7 +614,7 @@ export function MarketPage(props: {
 
   effect(() => {
     const draft = props.agentPriceDraft
-    if (!props.visible || props.hidden || !draft) return
+    if (!active() || props.hidden || !draft) return
     if (currentAgentPrice(draft)) {
       openPriceDraft({ realm: draft.realm, league: '', text: draft.text })
       if (draft.maxPrice || draft.currency) {
@@ -544,14 +628,14 @@ export function MarketPage(props: {
 
   effect(() => {
     const source = agentPriceSource()
-    if (!source || (props.visible && panel() === 'price' && currentAgentPrice(source))) return
+    if (!source || (active() && panel() === 'price' && currentAgentPrice(source))) return
     bindPriceRealm()
     priceText.set('')
     if (panel() === 'price') panel.set(null)
   })
 
   effect(() => {
-    if (!similarSearch() || (props.visible && realm() === priceRealm() && panel() === 'price')) return
+    if (!similarSearch() || (active() && realm() === priceRealm() && panel() === 'price')) return
     bindPriceRealm()
     priceText.set('')
     if (panel() === 'price') panel.set(null)
@@ -560,9 +644,10 @@ export function MarketPage(props: {
   effect(() => {
     const text = props.capturedText
     if (text === null || locked()) return
+    fromGame.set(props.capturedFromGame)
     bindPriceRealm()
     priceText.set(text)
-    panel.set('price')
+    showTrade('price')
     props.onCaptureUsed()
   })
 
@@ -589,22 +674,44 @@ export function MarketPage(props: {
     pane()?.command('submit-price-affixes', { id: review.id, realm: priceRealm(), selections, itemStates: priceItemStates(), tradeFilters })
   }
 
-  function readListings() {
-    listings.set([])
-    panel.set('listings')
-    pane()?.command('read-listings', null)
+  function selectShortcut(next: MarketShortcutTab, refresh = true) {
+    const restoreBrowser = monitoring()
+    const selectedRealm = realm()
+    cancelInitialFilters()
+    shortcutTab.set(next)
+    panel.set(next)
+    if (!refresh) return
+    if (next === 'listings') { listings.set([]); listingsRequested.set(true) }
+    else if (next === 'favorites') favorites.set(null)
+    else savedSearches.set(null)
+    const load = () => {
+      if (realm() !== selectedRealm || panel() !== next || unavailable()) return
+      pane()?.command(shortcutLoadCommand(next), null)
+    }
+    if (restoreBrowser) setTimeout(load, 0)
+    else load()
   }
 
-  function showFavorites() {
-    favorites.set(null)
-    panel.set('favorites')
-    pane()?.command('list-favorites', null)
+  function readListings() { selectShortcut('listings') }
+  function showFavorites() { selectShortcut('favorites') }
+  function showSavedSearches() { selectShortcut('searches') }
+
+  function showShortcutPanel() {
+    const next = shortcutTab()
+    selectShortcut(next, next === 'favorites' ? currentFavorites() === null : next === 'searches' ? savedSearches() === null : false)
   }
 
-  function showSavedSearches() {
-    savedSearches.set(null)
-    panel.set('searches')
-    pane()?.command('list-searches', null)
+  function shortcutFilter(action: 'search' | 'clear') {
+    if (unavailable()) return
+    cancelInitialFilters()
+    monitorSubmitted.set(false)
+    sendFilter({ action })
+  }
+
+  function saveShortcutSearch() {
+    if (unavailable()) return
+    showSavedSearches()
+    pane()?.command('save-search', null)
   }
 
   function chooseLiveSearch() {
@@ -632,16 +739,16 @@ export function MarketPage(props: {
     view.command('reset-browser', null)
   }
 
-  const shown = (key: MarketRealm) => props.visible && realm() === key && (!props.hidden || busy())
+  const shown = (key: MarketRealm) => props.visible && !monitoring() && !props.minimized && realm() === key && (!props.hidden || busy())
   // Settings saves and minimization hide the child window temporarily. Keep its
   // document and history until the workspace or realm actually changes.
-  const retained = (key: MarketRealm) => (props.visible && realm() === key) || liveActive(liveStates()[key])
+  const retained = (key: MarketRealm) => (active() && realm() === key) || liveActive(liveStates()[key])
   const panelTitle = () => {
     switch (panel()) {
       case 'filters': return props.t('Advanced filters', '高级筛选', '進階篩選', '고급 필터')
-      case 'listings': return props.t('Current listings', '当前挂单', '目前刊登', '현재 매물')
-      case 'favorites': return props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')
-      case 'searches': return props.t('Saved searches', '已保存搜索', '已儲存搜尋', '저장된 검색')
+      case 'listings':
+      case 'favorites':
+      case 'searches': return props.t('Marketplace shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로가기')
       case 'price': return props.t('Price check', '查价', '查價', '가격 확인')
       case 'find-better': return props.t('Find better equipment', '寻找更好装备', '尋找更好裝備', '더 나은 장비 찾기')
       case 'live': return props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')
@@ -650,6 +757,251 @@ export function MarketPage(props: {
     }
   }
 
+  const isTrade = () => panel() === 'price' || panel() === 'find-better'
+  const tradeId = 'market-trade'
+  const detailId = 'price-listing-detail'
+  function ListingDetails() {
+    return <View style={{ gap: 6 }}>
+            <If when={!!selectedPrice()}>
+              <PriceListingDetails t={props.t} detail={selectedPrice()!.detail!} base={priceResult()!.base}
+                quote={selectedPrice()!.amount + ' ' + selectedPrice()!.currency} onClose={() => selectedPriceId.set(null)}
+                actions={priceResult()?.listingBatch !== undefined && selectedPrice()!.id.length >= 4 ? {
+                  locked: unavailable(), onFavorite: () => useSelectedPrice('favorite-price-listing'),
+                  onOpenMarket: () => useSelectedPrice('open-price-listing'), onVisit: () => useSelectedPrice('visit-price-listing'),
+                } : undefined} />
+            </If>
+    </View>
+  }
+  function PriceSetup() {
+    return <View style={{ gap: 6 }}>
+            <If when={__SUPERPOE_NSH_WINDOWS__ || !selectedPrice()}>
+              <View style={{ gap: 5 }}>
+                <If when={similarSearch()}><Caption value={props.t('Similar equipment search', '相似装备搜索', '相似裝備搜尋', '유사 장비 검색')} /></If>
+                <If when={agentPriceSource()?.text === priceText()}>
+                  <AgentPriceDraftIdentity draft={agentPriceSource()!} t={props.t} />
+                </If>
+                <Caption value={props.t('Direct checks use base, rarity and selected filters. Unique items also use their name.', '直接查价使用底材、稀有度和已选筛选条件；传奇还会按名称查询。', '直接查價使用基底、稀有度和已選篩選條件；傳奇也會按名稱查詢。', '직접 검색은 베이스, 희귀도와 선택한 필터를 사용합니다. 고유 아이템은 이름도 사용합니다.')} />
+                <View style={row}>
+                  <Caption value={priceRealm() === 'cn'
+                    ? props.t('Draft: China', '草稿：国服', '草稿：國服', '초안: 중국 서버')
+                    : props.t('Draft: Global', '草稿：国际服', '草稿：國際服', '초안: 글로벌 서버')} />
+                  <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); setPriceResult(null) }} disabled={unavailable()} />
+                  <If when={__SUPERPOE_NSH_WINDOWS__}>
+                    <Action label={props.t('Select league', '选择赛季', '選擇賽季', '리그 선택')} disabled={unavailable()} onPress={() => {
+                      leagues.set([]); pane()?.command('price-leagues', null)
+                    }} />
+                    {leagues().map(id => <Action label={id} selected={priceLeague() === id} disabled={unavailable()} onPress={() => {
+                      priceLeague.set(id); leagues.set([]); affixes.set(null); setPriceResult(null)
+                    }} />)}
+                  </If>
+                  <If when={priceRealm() !== realm()}>
+                    <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
+                  </If>
+                  <Action label={props.t('Check official prices', '查询官方报价', '查詢官方價格', '공식 가격 확인')}
+                    onPress={() => checkPrice('price-check')} disabled={!canPrice() || !queryFilters()} />
+                  <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
+                    onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
+                </View>
+                <If when={__SUPERPOE_NSH_WINDOWS__ && affixes() !== null}>
+                  <Action label={priceTextOpen() ? props.t('Hide equipment text', '收起装备文本', '收起裝備文字', '장비 텍스트 숨기기')
+                    : props.t('Edit equipment text', '编辑装备文本', '編輯裝備文字', '장비 텍스트 편집')}
+                    selected={priceTextOpen()} onPress={() => priceTextOpen.set(!priceTextOpen())} />
+                </If>
+                <If when={!__SUPERPOE_NSH_WINDOWS__ || affixes() === null || priceTextOpen()}>
+                  <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
+                    value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); setPriceResult(null) }}
+                    disabled={unavailable()} minHeight={affixes() ? 58 : undefined} multiline />
+                </If>
+                <If when={affixes() !== null}>
+                  <PriceAffixEditor review={affixes()!} t={props.t} locked={unavailable()} submitDisabled={!queryFilters()} onSubmit={submitAffixes}
+                    onChange={filters => affixes.update(review => review && { ...review, filters })} />
+                </If>
+                <View style={row}>
+                  <Action label={props.t('Item filters', '物品筛选', '物品篩選', '아이템 필터')}
+                    onPress={() => itemFiltersOpen.set(!itemFiltersOpen())} selected={itemFiltersOpen()} disabled={unavailable()} />
+                  <Caption value={props.t('Item filters selected: ', '已选物品筛选：', '已選物品篩選：', '선택한 아이템 필터: ') + itemFilterCount()} />
+                  <Action label={props.t('Item state filters', '装备状态筛选', '裝備狀態篩選', '아이템 상태 필터')}
+                    onPress={() => itemStatesOpen.set(!itemStatesOpen())} selected={itemStatesOpen()} disabled={unavailable()} />
+                  <Caption value={props.t('Item state filters selected: ', '已选装备状态：', '已選裝備狀態：', '선택한 상태 필터: ') + Object.keys(priceItemStates()).length} />
+                  <Action label={props.t('Price and listing time', '价格与上架时间', '價格與上架時間', '가격과 등록 기간')}
+                    onPress={() => tradeFiltersOpen.set(!tradeFiltersOpen())} selected={tradeFiltersOpen()} disabled={unavailable()} />
+                  <Caption value={props.t('Trade filters selected: ', '已选交易筛选：', '已選交易篩選：', '선택한 거래 필터: ') + Object.keys(priceTradeFilters() ?? {}).length} />
+                </View>
+                <If when={itemFiltersOpen()}>
+                  <PriceItemFilterEditor t={props.t} draft={priceItemDraft()} locked={unavailable() || priceRealm() !== realm()}
+                    onChange={draft => { priceItemDraft.set(draft); setPriceResult(null) }} />
+                </If>
+                <If when={!priceItemFilters()}>
+                  <Caption value={props.t('Enter non-negative item ranges in order.', '请输入下限不高于上限的非负物品范围。', '請輸入下限不高於上限的非負物品範圍。', '0 이상의 아이템 범위를 순서대로 입력하세요.')} />
+                </If>
+                <If when={itemStatesOpen()}>
+                  <PriceItemStateFilters t={props.t} states={priceItemStates()} locked={unavailable() || priceRealm() !== realm()}
+                    onChange={states => { priceItemStates.set(states); setPriceResult(null) }} />
+                </If>
+                <If when={tradeFiltersOpen()}>
+                  <PriceTradeFilterEditor t={props.t} draft={priceTradeDraft()} locked={unavailable() || priceRealm() !== realm()}
+                    onChange={draft => { priceTradeDraft.set(draft); setPriceResult(null) }} />
+                </If>
+                <If when={!priceTradeFilters()}>
+                  <Caption value={props.t('Enter a non-negative price range in order and a valid currency ID.', '请输入顺序正确的非负价格范围和有效货币 ID。', '請輸入順序正確的非負價格範圍和有效貨幣 ID。', '0 이상의 올바른 가격 범위와 유효한 화폐 ID를 입력하세요.')} />
+                </If>
+
+              </View>
+            </If>
+    </View>
+  }
+  function PriceResults() {
+    return <View style={{ gap: 8 }}>
+      <Text style={{ color: '#e3cc9d', fontSize: 15 }}>{props.t('Listings', '价格列表', '價格列表', '가격 목록')}</Text>
+      <If when={widePrice() && !priceResult()}>
+        <Caption value={props.t('Prices appear here after a search.', '查询后在此查看报价。', '查詢後在此查看報價。', '검색 후 여기에 가격이 표시됩니다.')} />
+      </If>
+            <If when={priceResult() !== null}>
+              <Caption value={`${priceItemLabel(priceResult()!)} · ${priceResult()?.league} · ${priceResult()?.total}`} />
+              <If when={priceResult()?.rarity === 'uniquefoil'}>
+                <Caption value={props.t('Foil Unique', '闪光传奇', '閃金傳奇', '포일 고유')} />
+              </If>
+              <If when={!!priceResult()?.affixCount}>
+                <Caption value={props.t('Affix filters', '词缀筛选数', '詞綴篩選數', '속성 필터') + ': ' + priceResult()?.affixCount} />
+              </If>
+              <If when={(priceResult()?.pageCount ?? 0) > 1 && (__SUPERPOE_NSH_WINDOWS__ || !selectedPrice())}>
+                <View style={row}>
+                  <Action label={props.t('Previous prices', '上一页报价', '上一頁報價', '이전 가격')}
+                    disabled={unavailable() || priceResult()!.page === 1} onPress={() => turnPricePage(-1)} />
+                  <Caption value={props.t('Price page ', '报价页 ', '報價頁 ', '가격 페이지 ') + priceResult()!.page + ' / ' + priceResult()!.pageCount} />
+                  <Action label={props.t('Next prices', '下一页报价', '下一頁報價', '다음 가격')}
+                    disabled={unavailable() || priceResult()!.page === priceResult()!.pageCount} onPress={() => turnPricePage(1)} />
+                  <If when={!priceResult()?.listings.length}>
+                    <Caption value={props.t('No verified prices on this page.', '本页没有可核验的报价。', '本頁沒有可核實的報價。', '이 페이지에는 확인된 가격이 없습니다.')} />
+                  </If>
+                </View>
+              </If>
+              <If when={!priceResult()?.listings.length && (priceResult()?.pageCount ?? 0) <= 1}>
+                <Caption value={props.t('No verified prices on this page.', '本页没有可核验的报价。', '本頁沒有可核實的報價。', '이 페이지에는 확인된 가격이 없습니다.')} />
+              </If>
+              <List each={priceResult()?.listings.map((item, index) => ({ ...item, position: ((priceResult()?.page ?? 1) - 1) * 10 + index + 1 })) ?? []}
+                keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={46} style={{ height: Math.min(460, Math.max(80, (priceResult()?.listings.length ?? 0) * 46)) }}>
+                {(item: () => PriceListing) => <View style={{ ...row, padding: 5, borderBottomWidth: 1, borderColor: '#333329' }}>
+                  <Text style={{ color: '#e6cb91', fontSize: 14 }}>{item().amount + ' ' + item().currency}</Text>
+                  <View style={{ flex: 1, minWidth: 100 }}>
+                    <Caption value={[item().detail?.name, item().detail?.baseType].filter(Boolean).join(' · ') || ('#' + item().position)} />
+                  </View>
+                  <If when={!!item().detail}>
+                    <Action label={props.t('View details', '查看详情', '查看詳情', '상세 보기') + ' #' + item().position}
+                      selected={selectedPriceId() === item().id} disabled={unavailable()} onPress={() => showDetails(item().id)} />
+                  </If>
+                </View>}
+              </List>
+            </If>
+            <If when={!__SUPERPOE_NSH_WINDOWS__}><ListingDetails /></If>
+    </View>
+  }
+  function TradeContent() {
+    return <View style={widePrice() && panel() === 'price' ? { flex: 1, minHeight: 0, gap: 8 } : { gap: 8 }}>
+      <If when={panel() === 'find-better' && props.findBetterDraft !== null}>
+        <FindBetterPanel t={props.t} draft={props.findBetterDraft!} session={props.session} revision={props.revision}
+          realm={realm()} locked={unavailable()} result={findBetterResult()}
+          onSearch={({ body, ...scope }) => pane()?.command('find-better-search', { body, scope })}
+          onNext={request => pane()?.command('find-better-next', request)}
+          onVisit={request => pane()?.command('find-better-visit', request)}
+          onFavorite={request => pane()?.command('find-better-favorite', request)}
+          onOpenMarket={request => pane()?.command('find-better-open', request)}
+          onClear={sourceRealm => panes[sourceRealm]?.command('clear-find-better', null)} />
+      </If>
+      <If when={panel() === 'price'}>
+        <If when={widePrice()} else={<View style={{ gap: 8 }}>
+          <If when={__SUPERPOE_NSH_WINDOWS__ && !!priceResult()}>
+            <Action label={priceSetupOpen() ? props.t('Hide search conditions', '收起搜索条件', '收起搜尋條件', '검색 조건 숨기기')
+              : props.t('Edit search conditions', '修改搜索条件', '修改搜尋條件', '검색 조건 수정')}
+              selected={priceSetupOpen()} onPress={() => priceSetupOpen.set(!priceSetupOpen())} />
+          </If>
+          <If when={showPriceSetup(__SUPERPOE_NSH_WINDOWS__, !!priceResult(), priceSetupOpen())}><PriceSetup /></If>
+          <PriceResults />
+        </View>}>
+          <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 10 }}>
+            <Scroll style={{ flex: 3, minWidth: 0, minHeight: 0 }} contentStyle={{ gap: 8, padding: 4 }}><PriceSetup /></Scroll>
+            <Scroll style={{ flex: 2, minWidth: 0, minHeight: 0, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}
+              contentStyle={{ gap: 8, padding: 9 }}><PriceResults /></Scroll>
+          </View>
+        </If>
+      </If>
+    </View>
+  }
+  function TradeWindow() {
+    const win = currentWindow()
+    effect(() => win.set({ title: 'SuperPoE2 · ' + panelTitle() }))
+    cleanup(win.on('closePress', closeTrade))
+    return <View onLayout={({ bounds }) => tradeWidth.set(bounds.size.width)} style={{ flex: 1, padding: 12, gap: 8, backgroundColor: '#10120f' }}>
+      <View style={row}>
+        <Text style={{ color: '#e3cc9d', fontSize: 16 }}>{panelTitle()}</Text>
+        <If when={panel() === 'price'}>
+          <Action label={props.t('China realm', '国服', '國服', '중국 서버')} selected={realm() === 'cn'} disabled={locked()} onPress={() => selectRealm('cn')} />
+          <Action label={props.t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={realm() === 'global'} disabled={locked()} onPress={() => selectRealm('global')} />
+        </If>
+        <Action label={props.t('Marketplace', '前往集市', '前往市集', '거래소')} onPress={props.showMarketplace} />
+        <If when={fromGame() && panel() === 'price'}>
+          <Action label={props.t('Return to game', '返回游戏', '返回遊戲', '게임으로 돌아가기')} onPress={() => {
+            void host.call('price.returnToGame').catch(() => {})
+            closeTrade()
+          }} />
+        </If>
+      </View>
+      <Caption value={statusLabel(state()?.state, props.t, !!priceResult()?.name)} />
+      <If when={panel() === 'price' && widePrice()}
+        else={<Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 4 }}><TradeContent /></Scroll>}>
+        <TradeContent />
+      </If>
+    </View>
+  }
+  function showTrade(next: 'price' | 'find-better') {
+    const changingMode = isTrade() && panel() !== next
+    panel.set(next)
+    if (!__SUPERPOE_NSH_WINDOWS__) return
+    props.onTrading(true)
+    const size = next === 'price' ? { width: 980, height: 740 } : { width: 1020, height: 740 }
+    const win = Window.get(tradeId) ?? Window.open(TradeWindow, {
+      id: tradeId, kind: 'normal', level: 'floating', taskbar: false, closeOnPress: false,
+      defaultSize: size, defaultPosition: 'center',
+    })
+    if (changingMode) win.setBounds({ size })
+    win.focus()
+  }
+  function closeTrade() {
+    if (panel() === 'price') setPriceResult(null)
+    if (isTrade()) panel.set(null)
+  }
+  function showDetails(id: string) {
+    selectedPriceId.set(id)
+    if (!__SUPERPOE_NSH_WINDOWS__) return
+    const win = Window.get(detailId) ?? Window.open(() => {
+      const detail = currentWindow()
+      cleanup(detail.on('closePress', () => selectedPriceId.set(null)))
+      return <Scroll style={{ flex: 1, backgroundColor: '#10120f' }} contentStyle={{ padding: 12 }}><ListingDetails /></Scroll>
+    }, { id: detailId, kind: 'panel', parent: tradeId, level: 'floating', closeOnPress: false,
+      title: props.t('Listing details', '挂单详情', '刊登詳情', '매물 상세'), defaultSize: { width: 470, height: 580 } })
+    win.focus()
+  }
+  function closeWindows() {
+    Window.get(detailId)?.close()
+    Window.get(tradeId)?.close()
+  }
+  cleanup(closeWindows)
+  effect(() => {
+    if (!selectedPrice() || panel() !== 'price') Window.get(detailId)?.close()
+  })
+  let hadTrade = false
+  effect(() => {
+    if (!__SUPERPOE_NSH_WINDOWS__) return
+    if (isTrade()) { hadTrade = true; return }
+    if (!hadTrade) return
+    hadTrade = false
+    closeWindows()
+    if (!props.visible) props.onBusy(false)
+    props.onTrading(false)
+  })
+  const panelPercent = signal(30)
+  let start: { id: number; x: number; percent: number } | undefined
+  const resize = (next: number) => panelPercent.set(Math.max(30, Math.min(75, Math.round(next))))
   return <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={props.visible ? { flex: 1, minHeight: 0, gap: 6, padding: 8, backgroundColor: '#0d0f0d' } : { height: 0 }}>
     <If when={props.visible}>
       <View style={{ gap: 6 }}>
@@ -672,12 +1024,23 @@ export function MarketPage(props: {
             <Action label={props.t('Open in browser', '在系统浏览器打开', '在系統瀏覽器開啟', '브라우저에서 열기')} disabled={unavailable() || !nav()?.external} onPress={() => pane()?.command('open-external', null)} />
           </If>
         </Scroll>
+        <If when={monitorSubmitted() && (!panel() || shortcutsOpen())}>
+          <View style={row}>
+            <Caption value={props.t('Verify the results before starting live monitoring.', '核对官网结果后，确认监控本次搜索。', '核對官網結果後，確認監控本次搜尋。', '실시간 감시를 시작하기 전에 검색 결과를 확인하세요.')} />
+            <Action label={props.t('Monitor these results', '监控本次搜索', '監控本次搜尋', '결과 감시')} disabled={unavailable()} onPress={() => liveCommand('monitor-filter')} />
+            <Action label={props.t('Cancel', '取消', '取消', '취소')} onPress={() => monitorSubmitted.set(false)} />
+          </View>
+        </If>
         <If when={legend()}><AffixLegend t={props.t} /></If>
         <If when={!!navigationFailure()}><Caption value={navigationFailure()} /></If>
         <If when={__SUPERPOE_NSH_WINDOWS__ && !!state() && !state()?.ready && !busy()}>
           <Action label={props.t('Recreate browser', '重新创建浏览器', '重新建立瀏覽器', '브라우저 다시 생성')} disabled={locked()} onPress={() => pane()?.command('recover-browser', null)} />
         </If>
         <Scroll horizontal style={{ flexShrink: 0 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Action label={props.t('Marketplace shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로가기')} selected={shortcutsOpen() || panel() === 'filters'} disabled={locked()} onPress={() => {
+            if (shortcutsOpen()) { cancelInitialFilters(); panel.set(null) }
+            else showShortcutPanel()
+          }} />
           <Action label={props.t('Advanced filters', '高级筛选', '進階篩選', '고급 필터')} selected={panel() === 'filters'} disabled={unavailable()} onPress={showFilters} />
           <Action label={props.t('Save current search', '保存当前搜索', '儲存目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={() => pane()?.command('save-search', null)} />
           <Action label={props.t('Restore saved search', '恢复已保存搜索', '還原已儲存搜尋', '저장한 검색 복원')} disabled={unavailable()} onPress={() => pane()?.command('restore-search', null)} />
@@ -719,28 +1082,52 @@ export function MarketPage(props: {
       </View>
     </If>
     <View style={props.visible ? { flex: 1, minHeight: 0, gap: 8, flexDirection: width() < 800 ? 'column' : 'row' } : { height: 0 }}>
-      <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-        <If when={retained('cn')}><China affixLabels={affixLabels()} shown={shown('cn')} ref={(view) => { panes.cn = view }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('cn') ? { flex: 1 } : { height: 0 }} /></If>
-        <If when={retained('global')}><Global affixLabels={affixLabels()} shown={shown('global')} ref={(view) => { panes.global = view }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('global') ? { flex: 1 } : { height: 0 }} /></If>
+      <View style={monitoring() ? { width: 0, height: 0 } : { flex: 1, minWidth: 0, minHeight: 0 }}>
+        <If when={retained('cn')}><China affixLabels={affixLabels()} shown={shown('cn')} tradeActive={props.trading && realm() === 'cn'} ref={(view) => { panes.cn = view }} onPriceLeagues={event => { if (event.realm === realm() && panel() === 'price') leagues.set(event.ids) }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('cn') ? { flex: 1 } : { height: 0 }} /></If>
+        <If when={retained('global')}><Global affixLabels={affixLabels()} shown={shown('global')} tradeActive={props.trading && realm() === 'global'} ref={(view) => { panes.global = view }} onPriceLeagues={event => { if (event.realm === realm() && panel() === 'price') leagues.set(event.ids) }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('global') ? { flex: 1 } : { height: 0 }} /></If>
       </View>
-      <If when={props.visible && panel() !== null}>
-        <View style={{ width: width() < 800 ? '100%' : Math.min(550, width() * 0.43), height: width() < 800 ? '45%' : undefined,
+      <If when={props.visible && panel() !== null && (!__SUPERPOE_NSH_WINDOWS__ || !isTrade())}>
+        <If when={!monitoring() && width() >= 800}>
+          <View role="adjustable" focusable captureKeys={['left', 'right']} accessibilityLabel={props.t('Panel width', '面板宽度', '面板寬度', '패널 너비')}
+            accessibilityValue={{ min: 30, max: 75, now: panelPercent() }} style={{ width: 10, cursor: 'col-resize', backgroundColor: '#302b20' }}
+            hoverStyle={{ backgroundColor: '#816b43' }} onKeyDown={({ key }) => { if (key === 'ArrowLeft' || key === 'ArrowRight') resize(panelPercent() + (key === 'ArrowLeft' ? 2 : -2)) }}
+            onStartShouldSetResponder={event => { start = { id: event.identifier, x: event.pageX, percent: panelPercent() }; return true }}
+            onResponderMove={event => { if (start?.id === event.identifier) resize(start.percent + 100 * (start.x - event.pageX) / interfaceScale() / width()) }}
+            onResponderRelease={() => { start = undefined }} onResponderTerminate={() => { start = undefined }} />
+        </If>
+        <View style={{ flex: monitoring() ? 1 : undefined, width: monitoring() || width() < 800 ? '100%' : width() * panelPercent() / 100, height: !monitoring() && width() < 800 ? '45%' : undefined,
           minHeight: 0, borderWidth: 1, borderColor: '#514433', backgroundColor: '#12130f' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#514433', backgroundColor: '#1d1c16' }}>
             <Text style={{ color: '#e3cc9d', fontSize: 15 }}>{panelTitle()}</Text>
-            <Command compact icon="X" label={props.t('Close listing panel', '关闭挂单面板', '關閉刊登面板', '매물 패널 닫기')} onPress={() => {
+            <Command compact icon="X" label={props.t('Close panel', '关闭面板', '關閉面板', '패널 닫기')} onPress={() => {
               if (panel() === 'price') setPriceResult(null)
-              panel.set(null)
+              if (panel() === 'filters') panel.set(shortcutTab())
+              else { cancelInitialFilters(); panel.set(null) }
             }} />
           </View>
+          <If when={shortcutsOpen()}>
+            <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#514433' }}>
+              <Action label={props.t('Marketplace', '集市', '市集', '거래소')} selected={panel() === 'listings'} disabled={unavailable()} onPress={readListings} />
+              <Action label={props.t('Equipment favorites', '装备收藏', '裝備收藏', '장비 즐겨찾기')} selected={panel() === 'favorites'} disabled={unavailable()} onPress={showFavorites} />
+              <Action label={props.t('Search favorites', '搜索收藏', '搜尋收藏', '검색 즐겨찾기')} selected={panel() === 'searches'} disabled={unavailable()} onPress={showSavedSearches} />
+            </View>
+          </If>
           <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 8, padding: 10 }}>
         <If when={panel() === 'filters'}>
-          <MarketFilterPanel t={props.t} language={props.language} locked={unavailable()} reply={filterReply()} send={sendFilter}
-            close={() => panel.set(null)} />
+          <MarketFilterPanel t={props.t} language={props.language} locked={unavailable()} reply={filterReply()} send={sendFilter} monitor={__SUPERPOE_NSH_WINDOWS__ ? prepareMonitor : undefined}
+            close={() => panel.set(shortcutTab())} />
         </If>
-        <If when={panel() === 'live'}><MarketLivePanel t={props.t} alerts={props.alerts} state={live()} unavailable={unavailable()} command={liveCommand} chooseSearch={chooseLiveSearch} /></If>
-        <If when={panel() === 'opportunity-history'}><MarketOpportunityHistory t={props.t} state={live()} unavailable={unavailable()}
-          onVisit={(targetId, opportunityId) => pane()?.command('visit-live-opportunity', { targetId, opportunityId })} /></If>
+        <If when={monitoring()}>
+          <View style={{ flexDirection: width() > 920 ? 'row' : 'column', gap: 12 }}>
+            <If when={panel() === 'live'}><View style={{ flex: width() > 920 ? 1 : undefined, minWidth: 0 }}>
+              <MarketLivePanel t={props.t} alerts={props.alerts} state={live()} unavailable={unavailable()} command={liveCommand} chooseSearch={chooseLiveSearch} />
+            </View></If>
+            <View style={{ flex: width() > 920 ? 1 : undefined, minWidth: 0 }}>
+              <MarketOpportunityHistory t={props.t} state={live()} unavailable={unavailable()}
+                onVisit={(targetId, opportunityId) => pane()?.command('visit-live-opportunity', { targetId, opportunityId })} />
+            </View>
+          </View>
+        </If>
         <If when={panel() === 'searches' && savedSearches() !== null}>
           <MarketSavedSearches t={props.t} library={savedSearches()!} locked={locked()} restoreUnavailable={unavailable()} onUpdated={receiveSavedSearches}
             onRestore={(searchRealm, { league, id }) => pane()?.command('restore-search', { realm: searchRealm, league, id })}
@@ -762,14 +1149,49 @@ export function MarketPage(props: {
             </View>}
           </List>
         </If>
-        <If when={panel() === 'listings' && listings().length > 0}>
-          <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={42} style={{ height: 128 }}>
-            {(item: () => ListingOption) => <View style={row}>
-              <Action label={props.t('Favorite listing', '收藏挂单', '收藏刊登', '매물 저장') + ' #' + item().position}
-                disabled={unavailable()} onPress={() => pane()?.command('favorite-listing', item().position)} />
-              <Caption value={item().listingId} />
-            </View>}
-          </List>
+        <If when={panel() === 'listings'}>
+          <Action label={props.t('Show enhanced filters', '显示增强筛选', '顯示增強篩選', '강화 필터 표시')} disabled={unavailable()} onPress={showFilters} />
+          <View style={row}>
+            <Action label={props.t('Search', '搜索', '搜尋', '검색')} disabled={unavailable()} onPress={() => shortcutFilter('search')} />
+            <If when={__SUPERPOE_NSH_WINDOWS__}><Action label={props.t('Live monitor', '实时监控', '即時監控', '실시간 감시')} disabled={unavailable()} onPress={prepareMonitor} /></If>
+            <Action label={props.t('Clear filters', '清空筛选', '清除篩選', '필터 초기화')} disabled={unavailable()} onPress={() => shortcutFilter('clear')} />
+            <Action label={props.t('Save current search', '收藏当前搜索', '收藏目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={saveShortcutSearch} />
+          </View>
+          <View style={row}>
+            <Text style={{ color: '#e3cc9d', fontSize: 15 }}>{props.t('Items on this page', '本页物品', '本頁物品', '이 페이지의 아이템') + ' · ' + listings().length}</Text>
+            <Action label={props.t('Refresh listings', '刷新本页物品', '重新整理本頁物品', '매물 새로고침')} disabled={unavailable()} onPress={readListings} />
+          </View>
+          <If when={!listings().length}>
+            <Caption value={state()?.state === 'reading-listings'
+              ? props.t('Reading listings…', '正在读取挂单…', '正在讀取刊登…', '매물 불러오는 중…')
+              : !listingsRequested()
+                ? props.t('Open a search result page and refresh to read its listings.', '打开搜索结果页后，刷新以读取本页挂单。', '開啟搜尋結果頁後，重新整理以讀取本頁刊登。', '검색 결과 페이지를 열고 새로고침하여 매물을 불러오세요.')
+                : props.t('No listings have been read. Check the current result page and refresh.', '尚未读取到挂单，请检查当前结果页并刷新。', '尚未讀取到刊登，請檢查目前結果頁並重新整理。', '불러온 매물이 없습니다. 결과 페이지를 확인하고 새로고침하세요.')} />
+          </If>
+          <If when={listings().length > 0}>
+            <Caption value={props.t('Refresh after the page changes. Listings are verified again when saved.', '页面变化后请刷新；收藏时会重新核验挂单。', '頁面變化後請重新整理；收藏時會再次核實刊登。', '페이지가 변경되면 새로고침하세요. 저장할 때 매물을 다시 확인합니다.')} />
+          </If>
+          <If when={listings().length > 0}>
+            <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={126} style={{ height: 360 }}>
+              {(item: () => ListingOption) => <View style={{ marginBottom: 6, padding: 7, gap: 5, backgroundColor: '#151612', borderWidth: 1,
+                borderColor: selectedListing() === item().listingId ? '#b39053' : '#38372c' }}>
+                <Button accessibilityLabel={props.t('Locate listing', '定位挂单', '定位刊登', '매물 찾기') + ' #' + item().position}
+                  disabled={unavailable()} selected={selectedListing() === item().listingId}
+                  onPress={() => { selectedListing.set(item().listingId); pane()?.command('focus-listing', item().listingId) }}
+                  style={{ gap: 4, padding: 4 }} hoverStyle={{ backgroundColor: '#27251c' }} focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#d7b46b' }}>
+                  <Text style={{ color: '#e3cc9d', fontSize: 14, numberOfLines: 2 }}>{'#' + item().position + '  ' +
+                    ([item().preview?.name, item().preview?.baseType].filter(Boolean).join(' · ') || item().listingId)}</Text>
+                  <If when={item().preview?.mods.length}>
+                    <Text style={{ color: '#95ace2', fontSize: 12 }}>{item().preview?.mods.join('\n')}</Text>
+                  </If>
+                </Button>
+                <View style={{ ...row, justifyContent: 'space-between' }}>
+                  <Text style={{ color: '#e6bf78', fontSize: 14, flex: 1, numberOfLines: 1 }}>{item().preview?.price ?? ''}</Text>
+                  <Action label={props.t('Favorite', '收藏', '收藏', '저장')} disabled={unavailable()} onPress={() => pane()?.command('favorite-listing', item().listingId)} />
+                </View>
+              </View>}
+            </List>
+          </If>
         </If>
         <If when={panel() === 'favorites' && currentFavorites() !== null}>
           <MarketFavoriteLibrary t={props.t} library={currentFavorites()!} locked={locked()} priceUnavailable={unavailable()}
@@ -778,117 +1200,7 @@ export function MarketPage(props: {
               if (__SUPERPOE_NSH_WINDOWS__ && realm() === deletedRealm) pane()?.command('favorite-deleted', listingId)
             }} />
         </If>
-        <If when={panel() === 'find-better' && props.findBetterDraft !== null}>
-          <FindBetterPanel t={props.t} draft={props.findBetterDraft!} session={props.session} revision={props.revision}
-            realm={realm()} locked={unavailable()} result={findBetterResult()}
-            onSearch={({ body, ...scope }) => pane()?.command('find-better-search', { body, scope })}
-            onNext={request => pane()?.command('find-better-next', request)}
-            onVisit={request => pane()?.command('find-better-visit', request)}
-            onFavorite={request => pane()?.command('find-better-favorite', request)}
-            onOpenMarket={request => pane()?.command('find-better-open', request)}
-            onClear={sourceRealm => panes[sourceRealm]?.command('clear-find-better', null)} />
-        </If>
-        <If when={panel() === 'price'}>
-          <View style={{ gap: 5 }}>
-            <If when={!selectedPrice()}>
-              <View style={{ gap: 5 }}>
-                <If when={similarSearch()}><Caption value={props.t('Similar equipment search', '相似装备搜索', '相似裝備搜尋', '유사 장비 검색')} /></If>
-                <If when={agentPriceSource()?.text === priceText()}>
-                  <AgentPriceDraftIdentity draft={agentPriceSource()!} t={props.t} />
-                </If>
-                <Caption value={props.t('Direct checks use base, rarity and selected filters. Unique items also use their name.', '直接查价使用底材、稀有度和已选筛选条件；传奇还会按名称查询。', '直接查價使用基底、稀有度和已選篩選條件；傳奇也會按名稱查詢。', '직접 검색은 베이스, 희귀도와 선택한 필터를 사용합니다. 고유 아이템은 이름도 사용합니다.')} />
-                <View style={row}>
-                  <Caption value={priceRealm() === 'cn'
-                    ? props.t('Draft: China', '草稿：国服', '草稿：國服', '초안: 중국 서버')
-                    : props.t('Draft: Global', '草稿：国际服', '草稿：國際服', '초안: 글로벌 서버')} />
-                  <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); setPriceResult(null) }} disabled={unavailable()} />
-                  <If when={priceRealm() !== realm()}>
-                    <Action label={props.t('Use current realm for price check', '改用当前区服查价', '改用目前區服查價', '현재 서버에서 가격 확인')} onPress={bindPriceRealm} disabled={unavailable()} />
-                  </If>
-                  <Action label={props.t('Check official prices', '查询官方报价', '查詢官方價格', '공식 가격 확인')}
-                    onPress={() => checkPrice('price-check')} disabled={!canPrice() || !queryFilters()} />
-                  <Action label={props.t('Review price affixes', '识别查价词缀', '識別查價詞綴', '가격 확인 속성 읽기')}
-                    onPress={() => checkPrice('prepare-price-affixes')} disabled={!canPrice()} />
-                </View>
-                <View style={row}>
-                  <Action label={props.t('Item filters', '物品筛选', '物品篩選', '아이템 필터')}
-                    onPress={() => itemFiltersOpen.set(!itemFiltersOpen())} selected={itemFiltersOpen()} disabled={unavailable()} />
-                  <Caption value={props.t('Item filters selected: ', '已选物品筛选：', '已選物品篩選：', '선택한 아이템 필터: ') + itemFilterCount()} />
-                  <Action label={props.t('Item state filters', '装备状态筛选', '裝備狀態篩選', '아이템 상태 필터')}
-                    onPress={() => itemStatesOpen.set(!itemStatesOpen())} selected={itemStatesOpen()} disabled={unavailable()} />
-                  <Caption value={props.t('Item state filters selected: ', '已选装备状态：', '已選裝備狀態：', '선택한 상태 필터: ') + Object.keys(priceItemStates()).length} />
-                  <Action label={props.t('Price and listing time', '价格与上架时间', '價格與上架時間', '가격과 등록 기간')}
-                    onPress={() => tradeFiltersOpen.set(!tradeFiltersOpen())} selected={tradeFiltersOpen()} disabled={unavailable()} />
-                  <Caption value={props.t('Trade filters selected: ', '已选交易筛选：', '已選交易篩選：', '선택한 거래 필터: ') + Object.keys(priceTradeFilters() ?? {}).length} />
-                </View>
-                <If when={itemFiltersOpen()}>
-                  <PriceItemFilterEditor t={props.t} draft={priceItemDraft()} locked={unavailable() || priceRealm() !== realm()}
-                    onChange={draft => { priceItemDraft.set(draft); setPriceResult(null) }} />
-                </If>
-                <If when={!priceItemFilters()}>
-                  <Caption value={props.t('Enter non-negative item ranges in order.', '请输入下限不高于上限的非负物品范围。', '請輸入下限不高於上限的非負物品範圍。', '0 이상의 아이템 범위를 순서대로 입력하세요.')} />
-                </If>
-                <If when={itemStatesOpen()}>
-                  <PriceItemStateFilters t={props.t} states={priceItemStates()} locked={unavailable() || priceRealm() !== realm()}
-                    onChange={states => { priceItemStates.set(states); setPriceResult(null) }} />
-                </If>
-                <If when={tradeFiltersOpen()}>
-                  <PriceTradeFilterEditor t={props.t} draft={priceTradeDraft()} locked={unavailable() || priceRealm() !== realm()}
-                    onChange={draft => { priceTradeDraft.set(draft); setPriceResult(null) }} />
-                </If>
-                <If when={!priceTradeFilters()}>
-                  <Caption value={props.t('Enter a non-negative price range in order and a valid currency ID.', '请输入顺序正确的非负价格范围和有效货币 ID。', '請輸入順序正確的非負價格範圍和有效貨幣 ID。', '0 이상의 올바른 가격 범위와 유효한 화폐 ID를 입력하세요.')} />
-                </If>
-                <Field label={props.t('Equipment text', '装备文本', '裝備文字', '장비 텍스트')}
-                  value={priceText()} onChange={(value) => { priceText.set(value); affixes.set(null); setPriceResult(null) }}
-                  disabled={unavailable()} minHeight={affixes() ? 58 : undefined} multiline />
-                <If when={affixes() !== null}>
-                  <PriceAffixEditor review={affixes()!} t={props.t} locked={unavailable()} submitDisabled={!queryFilters()} onSubmit={submitAffixes}
-                    onChange={filters => affixes.update(review => review && { ...review, filters })} />
-                </If>
-              </View>
-            </If>
-            <If when={!!priceResult()?.listings.length || !!priceResult()?.pageCount}>
-              <Caption value={`${priceItemLabel(priceResult()!)} · ${priceResult()?.league} · ${priceResult()?.total}`} />
-              <If when={priceResult()?.rarity === 'uniquefoil'}>
-                <Caption value={props.t('Foil Unique', '闪光传奇', '閃金傳奇', '포일 고유')} />
-              </If>
-              <If when={!!priceResult()?.affixCount}>
-                <Caption value={props.t('Affix filters', '词缀筛选数', '詞綴篩選數', '속성 필터') + ': ' + priceResult()?.affixCount} />
-              </If>
-              <If when={(priceResult()?.pageCount ?? 0) > 1 && !selectedPrice()}>
-                <View style={row}>
-                  <Action label={props.t('Previous prices', '上一页报价', '上一頁報價', '이전 가격')}
-                    disabled={unavailable() || priceResult()!.page === 1} onPress={() => turnPricePage(-1)} />
-                  <Caption value={props.t('Price page ', '报价页 ', '報價頁 ', '가격 페이지 ') + priceResult()!.page + ' / ' + priceResult()!.pageCount} />
-                  <Action label={props.t('Next prices', '下一页报价', '下一頁報價', '다음 가격')}
-                    disabled={unavailable() || priceResult()!.page === priceResult()!.pageCount} onPress={() => turnPricePage(1)} />
-                  <If when={!priceResult()?.listings.length}>
-                    <Caption value={props.t('No verified prices on this page.', '本页没有可核验的报价。', '本頁沒有可核實的報價。', '이 페이지에는 확인된 가격이 없습니다.')} />
-                  </If>
-                </View>
-              </If>
-              <List each={priceResult()?.listings.map((item, index) => ({ ...item, position: ((priceResult()?.page ?? 1) - 1) * 10 + index + 1 })) ?? []}
-                keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={36} style={{ height: 80 }}>
-                {(item: () => PriceListing) => <View style={row}>
-                  <Caption value={(item().detail?.baseType ? item().detail!.baseType + ' · ' : '') + item().amount + ' ' + item().currency} />
-                  <If when={!!item().detail}>
-                    <Action label={props.t('View details', '查看详情', '查看詳情', '상세 보기') + ' #' + item().position}
-                      selected={selectedPriceId() === item().id} disabled={unavailable()} onPress={() => selectedPriceId.set(item().id)} />
-                  </If>
-                </View>}
-              </List>
-            </If>
-            <If when={!!selectedPrice()}>
-              <PriceListingDetails t={props.t} detail={selectedPrice()!.detail!} base={priceResult()!.base}
-                quote={selectedPrice()!.amount + ' ' + selectedPrice()!.currency} onClose={() => selectedPriceId.set(null)}
-                actions={priceResult()?.listingBatch !== undefined && selectedPrice()!.id.length >= 4 ? {
-                  locked: unavailable(), onFavorite: () => useSelectedPrice('favorite-price-listing'),
-                  onOpenMarket: () => useSelectedPrice('open-price-listing'), onVisit: () => useSelectedPrice('visit-price-listing'),
-                } : undefined} />
-            </If>
-          </View>
-        </If>
+        <If when={!__SUPERPOE_NSH_WINDOWS__ && isTrade()}><TradeContent /></If>
           </Scroll>
         </View>
       </If>

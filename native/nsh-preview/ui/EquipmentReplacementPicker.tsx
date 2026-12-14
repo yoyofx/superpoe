@@ -13,7 +13,7 @@ import type { Translate } from './editors'
 type Scope = Parameters<typeof readLibrary>[0]
 type Candidate = Parameters<typeof readCandidate>[1]
 type Catalog = { scope: Scope; items: Candidate[]; index: Map<string, string[]>; folders: Awaited<ReturnType<typeof readLibrary>>['folders'] }
-type Preview = { item: Candidate; raw: string; result: AgentEquipmentResult; target?: EquipmentTrialTarget }
+type Preview = { item: Candidate; raw: string; result?: AgentEquipmentResult; target?: EquipmentTrialTarget }
 
 export interface ReplacementContext {
   session: ActiveBuildSession
@@ -22,11 +22,14 @@ export interface ReplacementContext {
   onApply: (target: EquipmentTrialTarget) => boolean
 }
 
+type JewelContext = Omit<ReplacementContext, 'onApply'> & { onBindJewel: (raw: string) => boolean }
+
 export function EquipmentReplacementPicker(props: {
-  t: Translate; context: ReplacementContext; slot: string; locked: boolean; close: () => void
+  t: Translate; context: ReplacementContext | JewelContext; slot: string; locked: boolean; close: () => void
 }) {
   const { t, slot, context } = props
   const { session, realm } = context
+  const jewel = 'onBindJewel' in context
   const revision = session.revision
   const scope = signal<Scope>('build')
   const catalog = signal<Catalog | null>(null)
@@ -76,7 +79,7 @@ export function EquipmentReplacementPicker(props: {
       if (signal.aborted) return
       const index = await readSearchIndex({ items, folders,
         scope: next === 'build' || next === 'custom' ? { root: next } : { root: 'market', realm: next },
-      }, () => !signal.aborted, slot)
+      }, () => !signal.aborted, jewel ? 'Jewel Socket' : slot)
       if (!signal.aborted) catalog.set({ scope: next, items: items.filter(item => index.has(item.id)), index, folders })
     })
   }
@@ -89,6 +92,10 @@ export function EquipmentReplacementPicker(props: {
     void run(async signal => {
       const { raw } = await readCandidate(data.scope, item)
       if (signal.aborted || !current()) return
+      if (jewel) {
+        preview.set({ item, raw })
+        return
+      }
       const { compare, itemSet } = snapshotEquipmentComparison(session.object.toXml(), revision, context.name)
       const { observed, canonicalRaw } = await compare(raw, signal, slot)
       if (signal.aborted || !current()) return
@@ -105,11 +112,12 @@ export function EquipmentReplacementPicker(props: {
   function confirm() {
     const selected = preview()
     const target = selected?.target
-    if (!selected || !target || locked() || !current()) return
+    if (!selected || (!jewel && !target) || locked() || !current()) return
     void run(async signal => {
       const { raw } = await readCandidate(scope(), selected.item)
       if (signal.aborted || !current() || props.locked) return
-      if (raw !== selected.raw || !context.onApply(target)) {
+      const applied = raw === selected.raw && (jewel ? context.onBindJewel(raw) : target && context.onApply(target))
+      if (!applied) {
         preview.set(null)
         error.set(changed())
       } else props.close()
@@ -142,10 +150,10 @@ export function EquipmentReplacementPicker(props: {
       </View>
     </If>
     <If when={preview()}>
-      <AgentEquipmentReport t={t} slot={slot} candidates={[preview()!.result]} single />
-      <If when={preview()?.target}>
+      <If when={preview()?.result}><AgentEquipmentReport t={t} slot={slot} candidates={[preview()!.result!]} single /></If>
+      <If when={jewel || preview()?.target}>
         <Caption value={t('Only the current draft changes. Save the build separately.', '只修改当前构筑草稿，请另行保存构筑。', '只修改目前構築草稿，請另行儲存。', '현재 초안만 변경됩니다. 빌드를 따로 저장하세요.')} />
-        <Action label={t('Confirm slot replacement', '确认替换槽位', '確認取代欄位', '슬롯 교체 확인')} onPress={confirm} disabled={locked()} />
+        <Action label={jewel ? t('Confirm jewel binding', '确认绑定珠宝', '確認綁定珠寶', '주얼 장착 확인') : t('Confirm slot replacement', '确认替换槽位', '確認取代欄位', '슬롯 교체 확인')} onPress={confirm} disabled={locked()} />
       </If>
       <Caption value={preview()?.raw ?? ''} />
     </If>

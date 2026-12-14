@@ -313,26 +313,111 @@ pub(super) fn preview_config(host: HostChannel, capabilities: Capabilities) -> E
     config
 }
 
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn general_settings_exposes_folders_and_cancellable_file_registration() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    caps.host.push("desktop.directory".into());
+    host.handle("desktop.directory", |call| {
+        assert_eq!(call.data()["action"], "read");
+        call.resolve(json!(null))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("App settings");
+    page.press("China folder");
+    page.press("Register .spoe opener…");
+    page.wait_for("registration requires consent", |nodes| {
+        nodes.enabled("Confirm registration")
+    });
+    page.press("Cancel");
+    page.wait_for("registration dismissed", |nodes| {
+        nodes.enabled("Register .spoe opener…")
+    });
+    page.press("Done");
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn home_update_control_preserves_an_offer_until_explicit_install() {
+    use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    caps.host
+        .extend(["previewUpdate.status".into(), "previewUpdate.check".into()]);
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("previewUpdate.status", |call| {
+        call.resolve(json!({"version":"1.0.0", "enabled":true, "channel":"dev"}))
+    });
+    host.handle("previewUpdate.readInterval", |call| call.resolve(json!(0)));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    host.handle("previewUpdate.check", move |call| {
+        let n = count.fetch_add(1, Ordering::SeqCst);
+        call.resolve(if n == 0 { json!(null) } else { json!("1.1.0") });
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Check for updates");
+    page.press("Latest version");
+    page.press("Update available 1.1.0");
+    page.wait_for("explicit install required", |nodes| {
+        nodes.enabled("Install update and close")
+    });
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}
+
 #[cfg(feature = "tree")]
 #[test]
 fn new_build_shows_localized_classes_and_ascendancies_for_current_tree() {
     let dir = tempfile::tempdir().unwrap();
     let (host, caps, _timer) = isolated_host(dir.path());
     host.handle("settings.read", |call| {
-        call.resolve(serde_json::json!({"language":"zh-rCN","defaultRealm":"cn","confirmUnsavedExit":true}))
+        call.resolve(
+            serde_json::json!({"language":"zh-rCN","defaultRealm":"cn","confirmUnsavedExit":true}),
+        )
     });
     let mut page = Page::start(preview_config(host, caps));
     page.press("新建构筑");
-    page.wait_for("1.0 and 0.5 tree versions", |nodes| {
-        nodes.enabled("1.0").and(nodes.enabled("0.5"))
-    });
     page.wait_for("1.0 classes", |nodes| {
-        nodes.enabled("暗影").and(nodes.enabled("女巫")).and(nodes.enabled("决斗者"))
+        nodes
+            .enabled("暗影")
+            .and(nodes.enabled("女巫"))
+            .and(nodes.enabled("决斗者"))
     });
     page.press("决斗者");
     page.press("下一步");
     page.wait_for("Duelist ascendancies", |nodes| {
         nodes.enabled("骑士").and(nodes.enabled("武器大师"))
+    });
+    assert!(page.mounted.enabled("下一步").is_none());
+    page.press("骑士");
+    page.press("下一步");
+    page.wait_for("1.0 and 0.5 tree versions", |nodes| {
+        nodes.enabled("1.0").and(nodes.enabled("0.5"))
+    });
+    page.press("0.5");
+    page.wait_for("incompatible class warning", |nodes| {
+        (nodes.count_text("此版本不支持所选职业或升华，请切换版本或返回重选。") == 1).then_some(())
+    });
+    page.press("上一步");
+    page.press("女巫");
+    page.press("下一步");
+    page.press("巫妖");
+    page.press("下一步");
+    page.wait_for("0.5 Witch", |nodes| {
+        (nodes.count_text("女巫 · 巫妖") == 1).then_some(())
+    });
+    page.press("1.0");
+    page.flush();
+    page.wait_for("1.0 Witch remapped", |nodes| {
+        (nodes.count_text("女巫 · 巫妖") == 1).then_some(())
     });
 }
 
@@ -369,6 +454,10 @@ fn source_updates_wait_for_close_and_restore_the_last_saved_build() {
     page.press("Offline fixture");
     page.press("Source update");
     page.press("Auto-update every 5 min");
+    page.press("Close source update");
+    page.wait_for("source preview dismissed", |nodes| {
+        nodes.enabled("Check source update").is_none().then_some(())
+    });
     page.wait_for("queued source update", |nodes| {
         (nodes.count_text("poe.ninja · Pending") == 1).then_some(())
     });
@@ -461,7 +550,7 @@ fn overlay_preview_does_not_enable_game_access() {
     });
     page.press("Preview");
     page.wait_for("sample marker", |nodes| {
-        (nodes.count_text("◆ Exit") == 1).then_some(())
+        (nodes.count_text("◆ Example exit") == 1).then_some(())
     });
     assert!(rx.try_recv().is_err());
     page.press("+");
@@ -498,6 +587,15 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
     std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
     let (host, caps, _timer) = isolated_host(dir.path());
     let mut page = Page::start(preview_config(host, caps));
+    // Indexing recreates row controls. Wait for the fixture's metadata rather
+    // than dispatching to a button from the first, unindexed mount batch.
+    page.wait_for("indexed builds", |nodes| {
+        nodes
+            .text
+            .values()
+            .any(|s| s.starts_with("Lv."))
+            .then_some(())
+    });
     let search = page.wait_for("build center", |nodes| nodes.enabled("Search builds"));
     page.press("Next page");
     page.wait_for("second page", |nodes| nodes.enabled("Build 1"));
@@ -529,6 +627,7 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
     );
     page.wait_for("edited name", |nodes| nodes.enabled("Unsaved draft"));
     page.press("Build workspace");
+    page.press("Leave editor");
     page.wait_for("return to center", |nodes| nodes.enabled("Search builds"));
     page.press("Unsaved draft");
     page.wait_for("reopen draft", |nodes| {
@@ -540,6 +639,86 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
     page.press("Discard changes");
     page.wait_for("closed", |nodes| nodes.enabled("Search builds"));
     assert!(page.mounted.enabled("Unsaved draft").is_none());
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn jewel_library_rechecks_candidate_and_only_unbinds_after_saving() {
+    use serde_json::{Value, json};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let dir = tempfile::tempdir().unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
+    let mut build = fixture["data"].clone();
+    build["fileRevision"] = json!(1);
+    build["metadata"]["name"] = json!("Editor fixture");
+    let data = json!({"schemaVersion":1,"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true},"builds":[build]});
+    std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    // The Stormweaver fixture predates the 1.0 / 0.5 package. Keep its original node IDs.
+    host.handle("tree.data", |call| {
+        assert_eq!(call.data()["version"], "0_4");
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../public/data/tree-web-0_4.json");
+        call.resolve(Value::String(std::fs::read_to_string(path).unwrap()))
+    });
+    const RAW: &str = "Rarity: RARE\nTest Stone\nRuby\nImplicits: 0\n3% increased maximum Life";
+    let item = json!({"id":"gem-1","name":"Test Stone","baseType":"Ruby","folderId":null});
+    let gem = item.clone();
+    host.handle("equipment.build.list", move |call| {
+        call.resolve(json!({"items":[gem],"folders":[]}))
+    });
+    host.handle("equipment.searchFields", |call| {
+        call.resolve(json!([{"id":"gem-1","raw":RAW,"tags":[],"note":""}]))
+    });
+    let reads = Arc::new(AtomicUsize::new(0));
+    let count = reads.clone();
+    host.handle("equipment.build.read", move |call| {
+        count.fetch_add(1, Ordering::SeqCst);
+        call.resolve(json!({"summary":item,"raw":RAW,"sources":[]}))
+    });
+    let saves = Arc::new(AtomicUsize::new(0));
+    let count = saves.clone();
+    host.handle("equipment.build.favoriteJewel", move |call| {
+        assert_eq!(call.data()["raw"], RAW);
+        assert_eq!(call.data()["source"]["kind"], "pob-import");
+        assert!(call.data()["source"]["pobItemId"].is_string());
+        let n = count.fetch_add(1, Ordering::SeqCst);
+        call.resolve(if n == 0 {
+            json!(null)
+        } else {
+            json!({"status":"saved","archived":false})
+        })
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.wait_for("indexed fixture", |nodes| {
+        nodes
+            .text
+            .values()
+            .any(|s| s.starts_with("Lv."))
+            .then_some(())
+    });
+    page.press("Editor fixture");
+    page.press("Passive tree");
+    page.press("Jewel sockets");
+    page.press("Socket 21984");
+    page.press("Bind jewel");
+    page.press("Test Stone · Ruby");
+    page.press("Confirm jewel binding");
+    page.press("Save and unbind");
+    page.wait_for("save failure leaves jewel in place", |nodes| {
+        (nodes.count_text("Could not save the jewel. It remains socketed.") == 1
+            && nodes.enabled("Remove jewel").is_some())
+        .then_some(())
+    });
+    page.press("Save and unbind");
+    page.wait_for("empty socket", |nodes| nodes.enabled("Bind jewel"));
+    page.press("Undo tree edit");
+    page.wait_for("restored jewel", |nodes| nodes.enabled("Replace jewel"));
+    page.press("Redo tree edit");
+    page.wait_for("removed jewel again", |nodes| nodes.enabled("Bind jewel"));
+    assert_eq!(reads.load(Ordering::SeqCst), 2);
+    assert_eq!(saves.load(Ordering::SeqCst), 2);
 }
 
 #[cfg(all(windows, feature = "market", feature = "tree"))]
@@ -556,7 +735,53 @@ fn build_editor_selects_equipment_and_applies_gem_changes() {
     std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
     let (host, caps, _timer) = isolated_host(dir.path());
     let mut page = Page::start(preview_config(host, caps));
+    page.wait_for("indexed editor fixture", |nodes| {
+        nodes
+            .text
+            .values()
+            .any(|s| s.starts_with("Lv."))
+            .then_some(())
+    });
     page.press("Editor fixture");
+    page.wait_for("editor ready", |nodes| {
+        nodes.enabled("More build file actions")
+    });
+    page.press("Help");
+    page.wait_for("help opened from build", |nodes| {
+        nodes.enabled("Back to editor")
+    });
+    page.press("Equipment library");
+    page.press("Back to previous page");
+    page.press("Back to editor");
+    page.press("More build file actions");
+    page.wait_for("file menu", |nodes| {
+        nodes
+            .enabled("Copy PoB Code")
+            .and(nodes.enabled("Save build copy (.spoe)…"))
+    });
+    page.press("Close menu");
+    page.press("Export");
+    page.press("Game Planner");
+    page.wait_for("planner export", |nodes| {
+        nodes.enabled("Generate planner file")
+    });
+    page.press("PoB Code");
+    page.wait_for("PoB export", |nodes| nodes.enabled("Copy code"));
+    page.press("Close export");
+    page.press("Passive tree");
+    page.wait_for("tree toolbar", |nodes| {
+        nodes
+            .enabled("Search passive tree")
+            .and(nodes.enabled("Weapon 1"))
+            .and(nodes.enabled("Reset view"))
+    });
+    page.press("Edit tree");
+    page.wait_for("view only", |nodes| {
+        nodes.enabled("Weapon 1").is_none().then_some(())
+    });
+    page.press("Edit tree");
+    page.press("Weapon 1");
+    page.press("Equipment");
     page.press("Helmet");
     page.wait_for("helmet details", |nodes| {
         (nodes.input_value("Item ID (0 = empty)") == Some("10")
@@ -570,12 +795,22 @@ fn build_editor_selects_equipment_and_applies_gem_changes() {
         nodes.enabled("Close slot").is_none().then_some(())
     });
     page.press("Stats");
-    page.wait_for("stats page", |nodes| {
-        (nodes.count_text("Stats") == 2).then_some(())
-    });
+    page.wait_for("stats dialog", |nodes| nodes.enabled("Close stats"));
+    page.press("Close stats");
+    page.wait_for("return to equipment", |nodes| nodes.enabled("Helmet"));
+    page.press("Skills");
     page.press("Configuration");
     page.wait_for("configuration", |nodes| {
         nodes.enabled("Search configuration")
+    });
+    page.press("New");
+    page.wait_for("created config", |nodes| nodes.enabled("Delete"));
+    page.press("Duplicate");
+    page.press("Restore imported");
+    page.press("Delete");
+    page.press("Confirm delete");
+    page.wait_for("retained more than one config", |nodes| {
+        nodes.enabled("Delete")
     });
     page.press("Skills");
     page.press("1 · Elemental Storm");
@@ -608,5 +843,66 @@ fn build_editor_selects_equipment_and_applies_gem_changes() {
     page.press("10 · Spark");
     page.wait_for("retained gem change", |nodes| {
         (nodes.input_value("Gem level") == Some("19")).then_some(())
+    });
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
+fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
+    use serde_json::json;
+    let root = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(root.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("currencyMarket.read", |call| {
+        call.resolve(json!({"status":"cached","snapshot":{"realm":"global", "league":"Fixture league", "rows":[], "fetchedAtMs":1}}))
+    });
+    host.handle("liveFilter.library", |call| {
+        call.resolve(json!({"revision":1,"plans":[],"selectedIndex":null}))
+    });
+    host.handle("liveFilter.scanBaseFilters", |call| {
+        call.resolve(json!({"folder":"fixture", "files":["Fixture.filter"]}))
+    });
+    host.handle("liveFilter.readScannedBase", |call| {
+        assert_eq!(call.data()["name"], "Fixture.filter");
+        call.resolve(json!({"name":"Fixture.filter", "text":"Show\n  Rarity Unique\n"}))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Currency market");
+    page.wait_for("season from quotes", |nodes| {
+        (nodes.count_text("Fixture league") > 0).then_some(())
+    });
+    page.press("Live filter");
+    page.press("New filter plan…");
+    page.wait_for("new filter plan", |nodes| nodes.enabled("New plan name"));
+    assert_eq!(
+        page.mounted.input_value("Plan league"),
+        Some("Fixture league")
+    );
+    page.press("Scan preferred filter folder");
+    page.press("Use Fixture.filter");
+    page.press("Edit skipped items");
+    page.press("Done editing skipped items");
+    page.wait_for("skip picker closed", |nodes| {
+        nodes.enabled("Edit skipped items")
+    });
+    page.press("Add rule");
+    page.wait_for("new draft rule", |nodes| {
+        (nodes.input_value("Rule name") == Some("New rule")).then_some(())
+    });
+    page.press("Choose items");
+    page.press("Apply selection");
+    page.wait_for("item picker closed", |nodes| {
+        nodes.enabled("Apply selection").is_none().then_some(())
+    });
+    page.press("Quotes");
+    page.wait_for("hidden editor disabled", |nodes| {
+        nodes.enabled("Add rule").is_none().then_some(())
+    });
+    page.press("Live filter");
+    page.wait_for("draft preserved", |nodes| {
+        (nodes.input_value("Rule name") == Some("New rule") && nodes.enabled("Add rule").is_some())
+            .then_some(())
     });
 }

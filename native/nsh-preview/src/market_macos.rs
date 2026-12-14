@@ -586,6 +586,7 @@ impl NativeComponent for Pane {
             "submit-price-affixes" => self.delegate.submit_price_affixes(&self.view, args),
             "price-draft-from-favorite" => self.delegate.price_draft_from_favorite(args),
             "read-listings" => self.delegate.read_listings(&self.view),
+            "focus-listing" => self.delegate.focus_listing(&self.view, args),
             "favorite-listing" => self.delegate.favorite_listing(&self.view, args),
             "favorite-price-listing" => self.delegate.favorite_price_listing(&self.view, args),
             "open-price-listing" => self.delegate.open_price_listing(&self.view, args),

@@ -1,3 +1,4 @@
+import { InterfaceDialog as Dialog } from './interfaceScale'
 import { cleanup, computed, effect, host, List, Scroll, signal, Sound, Text, View, type ViewRef } from 'nsh'
 import { filterRuleCommandKeywords } from '@/components/market/currency/filter/shared/commandSearch'
 import { canonicalEffects, colorLabel, describeEffects, hex, itemLabelOf, rgba, shapeLabel, stripPreset } from '@/components/market/currency/filter/shared/effects'
@@ -545,15 +546,24 @@ export function LiveFilterRuleEditor(props: {
   rules: FilterPlanRule[]; catalog: FilterPlanItem[]; quote?: CurrencyMarketSnapshot; base: string | null;
   onChange: (rules: FilterPlanRule[]) => void; t: Translate; locked: boolean;
   palette: LiveFilterPalette; commands: readonly LiveFilterCommand[];
-  rulesHelpOpen: boolean; onRulesHelpChange: (open: boolean) => void;
+  onPickerChange: (open: boolean) => void; rulesHelpOpen: boolean; onRulesHelpChange: (open: boolean) => void;
   renderGuide?: (reviewRules: () => void) => JSX.Element;
 }) {
   const { t } = props
   const primer = computed(() => rulesPrimerContent(t))
   const selected = signal('')
-  const section = signal<'matching' | 'drop' | 'appearance'>('matching')
+  const picking = signal<{ id: string; ids: string[] } | null>(null)
+  const pickLabel = () => t('Choose items', '选择物品', '選擇物品', '아이템 선택')
+  function closePicker() {
+    picking.set(null)
+    props.onPickerChange(false)
+  }
+  cleanup(() => { if (picking()) props.onPickerChange(false) })
   let rulesHelpButton: ViewRef | undefined
   let rulePrimer: ViewRef | undefined
+  let matchingSection: ViewRef | undefined
+  let dropSection: ViewRef | undefined
+  let appearanceSection: ViewRef | undefined
   cleanup(() => { if (props.rulesHelpOpen) props.onRulesHelpChange(false) })
   const rates = computed(() => filterPlanRates(props.quote))
   const rule = computed(() => props.rules.find(entry => entry.id === selected()) ?? props.rules[0])
@@ -573,7 +583,7 @@ export function LiveFilterRuleEditor(props: {
     const entries = [...props.commands]
     const rules = t('Rules', '规则', '規則', '규칙')
     if (canAddRule()) entries.push({ id: 'add-rule', label: t('Add rule', '新增规则', '新增規則', '규칙 추가'), group: rules, run: add })
-    if (rule()) entries.push({ id: 'pick', group: rules, run: () => section.set('matching'),
+    if (rule()) entries.push({ id: 'pick', group: rules, run: () => matchingSection?.reveal({ animated: false }),
       label: t('Pick items for current rule', '为当前规则选择物品', '為目前規則選擇物品', '현재 규칙의 아이템 선택') })
     const jump = t('Jump to rule', '跳转到规则', '跳至規則', '규칙으로 이동')
     for (const rule of props.rules) {
@@ -602,7 +612,6 @@ export function LiveFilterRuleEditor(props: {
     const next = createFilterRule(crypto.randomUUID(), t('New rule', '新规则', '新規則', '새 규칙'))
     props.onChange([...props.rules, next])
     selected.set(next.id)
-    section.set('matching')
   }
   function remove() {
     const at = index()
@@ -621,6 +630,29 @@ export function LiveFilterRuleEditor(props: {
     update({ [condition]: { ...current[condition], enabled: !current[condition].enabled } })
   }
   return <View style={{ flex: 1, minHeight: 0 }}>
+    <If when={picking()}>
+      <Dialog open role="dialog" accessibilityLabel={pickLabel()} animation="none" closeOnBackdropPress={false}
+        onOpenChange={({ open }) => { if (!open) closePicker() }} backdropStyle={{ backgroundColor: '#030504b8' }}
+        style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: '100%', maxWidth: 900, maxHeight: '92%', padding: 16, gap: 10, backgroundColor: '#151713', borderWidth: 1, borderColor: '#5c5138' }}>
+          <View style={row}>
+            <Caption value={pickLabel() + ' · ' + rule()?.name} />
+            <Action label={t('Apply selection', '应用选择', '套用選擇', '선택 적용')} disabled={props.locked || picking()?.id !== rule()?.id} onPress={() => {
+              const draft = picking(), current = rule()
+              if (!draft || !current || draft.id !== current.id || props.locked) return
+              const ids = draft.ids
+              update({ items: { enabled: ids.length > 0 && (current.items.enabled || current.items.ids.length === 0), ids } })
+              closePicker()
+            }} />
+            <Action label={t('Cancel', '取消', '取消', '취소')} onPress={closePicker} />
+          </View>
+          <Scroll style={{ flexShrink: 1 }}>
+            <LiveFilterItemPicker ids={picking()?.ids ?? []} catalog={props.catalog} t={t} locked={props.locked}
+              onChange={ids => { if (picking()) picking.set({ id: picking()!.id, ids }) }} />
+          </Scroll>
+        </View>
+      </Dialog>
+    </If>
     <If when={props.palette.open()}><LiveFilterCommandPalette palette={props.palette} commands={commands()} t={t} /></If>
     <LiveFilterRulesHelp t={t} open={props.rulesHelpOpen} onOpenChange={props.onRulesHelpChange}
       onDismiss={() => rulesHelpButton?.focus()} />
@@ -653,25 +685,44 @@ export function LiveFilterRuleEditor(props: {
           <Action label={t('Hide matching items', '隐藏匹配物品', '隱藏相符物品', '일치 아이템 숨기기')} selected={rule()?.hidden} onPress={() => update({ hidden: true })} disabled={props.locked} />
         </View>
         <View style={row}>
-          <Action label={t('Match conditions', '匹配条件', '符合條件', '일치 조건')} selected={section() === 'matching'} onPress={() => section.set('matching')} />
-          <Action label={t('Drop conditions', '掉落条件', '掉落條件', '드롭 조건')} selected={section() === 'drop'} onPress={() => section.set('drop')} />
-          <Action label={t('Appearance', '外观', '外觀', '외관')} selected={section() === 'appearance'} onPress={() => section.set('appearance')} />
+          <Action label={t('Match conditions', '匹配条件', '符合條件', '일치 조건')} onPress={() => matchingSection?.reveal({ animated: false })} />
+          <Action label={t('Drop conditions', '掉落条件', '掉落條件', '드롭 조건')} onPress={() => dropSection?.reveal({ animated: false })} />
+          <Action label={t('Appearance', '外观', '外觀', '외관')} onPress={() => appearanceSection?.reveal({ animated: false })} />
         </View>
-        <Scroll style={{ flex: 1, minHeight: 120 }}>
           <View style={{ gap: 8 }}>
             <View style={{ backgroundColor: '#192c40', borderRadius: 5, padding: 8, gap: 4 }}>
               <Caption value={t('What this rule does', '这条规则会做什么', '這條規則會做什麼', '이 규칙의 동작')} color="#a9d4ff" />
               <Caption value={rulePurpose(rule()!, t)} />
             </View>
-            <If when={section() === 'matching'}>
-              <LiveFilterItemPicker ids={rule()!.items.ids} catalog={props.catalog} t={t} locked={props.locked}
-                onChange={ids => {
-                  const current = rule()!.items
-                  update({ items: { enabled: ids.length > 0 && (current.enabled || current.ids.length === 0), ids } })
-                }}>
+            <View ref={view => { matchingSection = view }} style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: '#494032', backgroundColor: '#191b16' }}>
+              <Text style={{ color: '#e7d5ad', fontSize: 15, fontWeight: 600 }}>{t('Match conditions', '匹配条件', '符合條件', '일치 조건')}</Text>
+              <View style={row}>
                 <Action label={t('Item condition', '物品条件', '物品條件', '아이템 조건')} selected={conditions()?.itemOn}
                   disabled={!canToggleItems()} onPress={() => toggleCondition('items')} />
-              </LiveFilterItemPicker>
+                <Action label={pickLabel()} disabled={props.locked} onPress={() => {
+                  const current = rule()
+                  if (!current) return
+                  picking.set({ id: current.id, ids: [...current.items.ids] })
+                  props.onPickerChange(true)
+                }} />
+                <Caption value={t('Selected items: ', '已选物品：', '已選物品：', '선택한 아이템: ') + rule()!.items.ids.length} />
+                <If when={rule()!.items.ids.length > 0}>
+                  <Action label={t('Clear rule items', '清空规则物品', '清空規則物品', '규칙 아이템 지우기')}
+                    disabled={props.locked} onPress={() => update({ items: { enabled: false, ids: [] } })} />
+                </If>
+              </View>
+              <If when={rule()!.items.ids.length > 0}>
+                <View style={{ ...row, gap: 4 }}>
+                  {rule()!.items.ids.slice(0, 8).map(id => <Text style={{ color: '#e2c991', fontSize: 12,
+                    paddingHorizontal: 6, paddingVertical: 3, borderWidth: 1, borderColor: '#5b4e35', backgroundColor: '#262218' }}>
+                    {itemLabelOf(props.catalog, id)}
+                  </Text>)}
+                  <If when={rule()!.items.ids.length > 8}>
+                    <Caption value={t(`${rule()!.items.ids.length - 8} more`, `另有 ${rule()!.items.ids.length - 8} 项`,
+                      `另有 ${rule()!.items.ids.length - 8} 項`, `그 외 ${rule()!.items.ids.length - 8}개`)} />
+                  </If>
+                </View>
+              </If>
               <If when={conditions()?.itemLocked}>
                 <Caption value={t('The only enabled condition. Enable the price condition to turn this off.',
                   '当前唯一启用的条件。启用价格条件后可关闭。', '目前唯一啟用的條件。啟用價格條件後可關閉。',
@@ -701,9 +752,14 @@ export function LiveFilterRuleEditor(props: {
               <PriceBoundField label={t('Maximum price (exclusive)', '最高价格（不含）', '最高價格（不含）', '최대 가격 (제외)')}
                 applyLabel={t('Apply maximum price', '应用最高价格', '套用最高價格', '최대 가격 적용')}
                 value={rule()?.price.max} rates={rates()} change={value => setPrice('max', value)} t={t} locked={props.locked} />
-            </If>
-            <If when={section() === 'drop'}><DropConditions rule={rule()!} change={update} t={t} locked={props.locked} /></If>
-            <If when={section() === 'appearance'}>
+            </View>
+            <View ref={view => { dropSection = view }} style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: '#494032', backgroundColor: '#191b16' }}>
+              <Text style={{ color: '#e7d5ad', fontSize: 15, fontWeight: 600 }}>{t('Drop conditions', '掉落条件', '掉落條件', '드롭 조건')}</Text>
+              <Caption value={t('Optional. Filter by stack size, item level and more.', '可选。按堆叠数量、物品等级等进一步筛选。', '可選。按堆疊數量、物品等級等進一步篩選。', '선택 사항입니다. 묶음 크기, 아이템 레벨 등으로 필터링합니다.')} />
+              <DropConditions rule={rule()!} change={update} t={t} locked={props.locked} />
+            </View>
+            <View ref={view => { appearanceSection = view }} style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: '#494032', backgroundColor: '#191b16' }}>
+              <Text style={{ color: '#e7d5ad', fontSize: 15, fontWeight: 600 }}>{t('Display & effects', '显示与特效', '顯示與特效', '표시 및 효과')}</Text>
               <EffectPresets base={props.base} catalog={props.catalog} effects={rule()!.effects} apply={effects => update({ effects })} t={t} locked={props.locked} />
               <EditField label={t('Font size', '字体大小', '字型大小', '글꼴 크기')} value={rule()?.effects.fontSize?.toString() ?? ''} disabled={props.locked}
                 applyLabel={t('Apply font size', '应用字体大小', '套用字型大小', '글꼴 크기 적용')}
@@ -715,9 +771,8 @@ export function LiveFilterRuleEditor(props: {
               <ColorField field="background" rule={rule()!} change={background => update({ effects: { ...rule()!.effects, background } })} t={t} locked={props.locked} />
               <MinimapIconField icon={rule()?.effects.icon} change={icon => update({ effects: { ...rule()!.effects, icon } })} t={t} locked={props.locked} />
               <BeamField beam={rule()?.effects.beam} change={beam => update({ effects: { ...rule()!.effects, beam } })} t={t} locked={props.locked} />
-            </If>
+            </View>
           </View>
-        </Scroll>
       </If>
     </Scroll>
   </View>

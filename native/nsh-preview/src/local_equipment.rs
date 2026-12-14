@@ -533,17 +533,71 @@ fn favorite_build_slot(
     {
         return Err("Invalid equipment favorite source".into());
     }
-    let normalized = run_lua(repo, runtime, false, |lua| lua.normalize_item(raw))?;
-    let canonical = normalized["item"]["raw"]
-        .as_str()
-        .ok_or("PoB could not read the slot equipment")?;
-    // Formatting can change, but a favorite may not silently lose or rewrite item lines.
-    if item_text_lines(raw) != item_text_lines(canonical) {
-        return Err("The slot equipment text did not survive PoB normalization".into());
-    }
-    let favorite = LocalEquipment::replay(id, canonical, None, vec![source], repo, runtime)?
-        .ok_or("The slot equipment is not supported by the pinned PoB runtime")?;
+    let favorite = normalize_build_favorite(id, raw, source, repo, runtime, false)?;
     persist_slot_favorite(profile, favorite)
+}
+
+fn favorite_build_jewel(
+    profile: &Profile,
+    repo: &Path,
+    runtime: &LuaRuntime,
+    args: &Value,
+) -> Result<Value, String> {
+    let id = required_string(args, "id", 160)?;
+    let raw = required_string(args, "raw", 100_000)?;
+    let source: BuildSource = serde_json::from_value(args["source"].clone())
+        .map_err(|_| "Invalid jewel favorite source")?;
+    if !matches!(
+        &source,
+        BuildSource::PobImport { pob_item_id, .. } if pob_item_id.trim() != "0"
+    ) || !source.valid()
+    {
+        return Err("Invalid jewel favorite source".into());
+    }
+    let favorite = normalize_build_favorite(id, raw, source, repo, runtime, true)?;
+    persist_slot_favorite(profile, favorite)
+}
+
+fn normalize_build_favorite(
+    id: &str,
+    raw: &str,
+    source: BuildSource,
+    repo: &Path,
+    runtime: &LuaRuntime,
+    jewel: bool,
+) -> Result<LocalEquipment, String> {
+    let normalized = run_lua(repo, runtime, false, |lua| lua.normalize_item(raw))?;
+    if jewel && normalized["view"]["itemClass"] != "Jewel" {
+        return Err("Only PoB jewel items can be saved from a jewel socket".into());
+    }
+    let canonical = normalized["item"]["raw"].as_str().ok_or(if jewel {
+        "PoB could not read the jewel"
+    } else {
+        "PoB could not read the slot equipment"
+    })?;
+    // Imported jewel text may omit generated properties such as LevelReq.
+    // Slot favorites retain their original stricter line-for-line validation.
+    let intact = if jewel {
+        clipboard_round_trips(raw, canonical)
+    } else {
+        item_text_lines(raw) == item_text_lines(canonical)
+    };
+    if !intact {
+        return Err(if jewel {
+            "The jewel text did not survive PoB normalization"
+        } else {
+            "The slot equipment text did not survive PoB normalization"
+        }
+        .into());
+    }
+    LocalEquipment::replay(id, canonical, None, vec![source], repo, runtime)?.ok_or_else(|| {
+        if jewel {
+            "The jewel is not supported by the pinned PoB runtime"
+        } else {
+            "The slot equipment is not supported by the pinned PoB runtime"
+        }
+        .into()
+    })
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -1637,8 +1691,14 @@ pub fn register(host: &HostChannel, profile: Arc<Profile>, repo: PathBuf, runtim
     bind(host, "equipment.custom.update", move |args| {
         update_custom_equipment(&writer, &custom_repo, &custom_runtime, &args)
     });
+    let writer = profile.clone();
+    let slot_repo = repo.clone();
+    let slot_runtime = runtime.clone();
     bind(host, "equipment.build.favoriteSlot", move |args| {
-        favorite_build_slot(&profile, &repo, &runtime, &args)
+        favorite_build_slot(&writer, &slot_repo, &slot_runtime, &args)
+    });
+    bind(host, "equipment.build.favoriteJewel", move |args| {
+        favorite_build_jewel(&profile, &repo, &runtime, &args)
     });
 }
 
@@ -2762,6 +2822,138 @@ mod tests {
         assert!(remove_build_source(&profile, &remove).is_err());
         assert_eq!(fs::read(&file).unwrap(), saved);
         assert_eq!(mtime(), saved_mtime);
+    }
+
+    #[test]
+    fn jewel_favorite_requires_an_exact_nonempty_pob_import_source() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let repo = Path::new("unused-before-source-validation");
+        let runtime = LuaRuntime::default();
+        let raw = "Rarity: RARE\nMemory Eye\nSapphire";
+        for source in [
+            Value::Null,
+            json!({"kind":"manual", "buildId":"build", "pobItemId":"7"}),
+            json!({"kind":"equipment-favorite", "buildId":"build", "equipmentSetId":"2", "itemId":"7", "slotName":"Ring 1"}),
+            json!({"kind":"pob-import", "buildId":"build"}),
+            json!({"kind":"pob-import", "buildId":" ", "pobItemId":"7"}),
+            json!({"kind":"pob-import", "buildId":"build", "pobItemId":""}),
+            json!({"kind":"pob-import", "buildId":"build", "pobItemId":"0"}),
+            json!({"kind":"pob-import", "buildId":"build", "pobItemId":" 0 "}),
+            json!({"kind":"pob-import", "buildId":"build", "pobItemId":"7\n"}),
+            json!({"kind":"pob-import", "buildId":"build", "pobItemId":"7", "unexpected":true}),
+        ] {
+            let request = json!({"id":"favorite", "raw":raw, "source":source});
+            assert_eq!(
+                favorite_build_jewel(&profile, repo, &runtime, &request),
+                Err("Invalid jewel favorite source".into()),
+                "{request}"
+            );
+        }
+        let slot_request = json!({"id":"favorite", "raw":raw,
+            "source":{"kind":"pob-import", "buildId":"build", "pobItemId":"7"}});
+        assert_eq!(
+            favorite_build_slot(&profile, repo, &runtime, &slot_request),
+            Err("Invalid equipment favorite source".into())
+        );
+        assert!(!directory.path().join("build-library.v1.json").exists());
+    }
+
+    #[test]
+    fn jewel_favorite_replays_pob_identity_and_deduplicates_with_build_sources() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let runtime = LuaRuntime::default();
+        let raw = "Rarity: RARE\nMemory Eye\nSapphire\nItem Level: 75\nImplicits: 0\nRecover 2% of maximum Mana on Kill";
+        let request = |id: &str, build: &str, item: &str, raw: &str| {
+            json!({
+                "id":id, "raw":raw, "source":{"kind":"pob-import", "buildId":build, "pobItemId":item}
+            })
+        };
+        let first = request("jewel", "build", "7", raw);
+        assert_eq!(
+            favorite_build_jewel(&profile, &repo, &runtime, &first).unwrap(),
+            json!({"status":"saved", "archived":false})
+        );
+        let saved = profile.read().unwrap();
+        assert_eq!(saved.build_equipment.len(), 1);
+        assert_eq!(saved.build_equipment[0].base_type, "Sapphire");
+        assert!(saved.build_equipment[0].item.raw().contains("LevelReq: 0"));
+        assert_eq!(
+            serde_json::to_value(&saved.build_equipment[0].build_sources).unwrap(),
+            json!([{"kind":"pob-import", "buildId":"build", "pobItemId":"7"}])
+        );
+        profile
+            .update(|state| {
+                state.archived_build_equipment.insert("jewel".into());
+                Ok(())
+            })
+            .unwrap();
+        let file = directory.path().join("build-library.v1.json");
+        let before = fs::read(&file).unwrap();
+        assert_eq!(
+            favorite_build_jewel(&profile, &repo, &runtime, &first).unwrap(),
+            json!({"status":"unchanged", "archived":true})
+        );
+        assert_eq!(fs::read(&file).unwrap(), before);
+        assert_eq!(
+            favorite_build_jewel(
+                &profile,
+                &repo,
+                &runtime,
+                &request("unused", "other", "8", raw)
+            )
+            .unwrap(),
+            json!({"status":"source-added", "archived":true})
+        );
+        let saved = profile.read().unwrap();
+        assert_eq!(saved.build_equipment.len(), 1);
+        assert_eq!(saved.build_equipment[0].build_sources.len(), 2);
+        let before = fs::read(&file).unwrap();
+        let altered = raw.replace("Sapphire", "Ruby");
+        assert!(
+            favorite_build_jewel(
+                &profile,
+                &repo,
+                &runtime,
+                &request("different", "build", "7", &altered)
+            )
+            .is_err()
+        );
+        let ring = "Rarity: NORMAL\nGold Ring";
+        assert_eq!(
+            favorite_build_jewel(
+                &profile,
+                &repo,
+                &runtime,
+                &request("ring", "build", "9", ring)
+            ),
+            Err("Only PoB jewel items can be saved from a jewel socket".into())
+        );
+        let unsupported = raw.replace(
+            "Recover 2% of maximum Mana on Kill",
+            "Gain 5 Imaginary Unicorns",
+        );
+        assert!(
+            favorite_build_jewel(
+                &profile,
+                &repo,
+                &runtime,
+                &request("bad", "build", "10", &unsupported)
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read(&file).unwrap(), before);
+
+        // Allowing generated jewel properties must not weaken slot favorites.
+        let slot = json!({"id":"slot", "raw":raw, "source":{"kind":"equipment-favorite",
+            "buildId":"build", "equipmentSetId":"1", "itemId":"7", "slotName":"Ring 1"}});
+        assert_eq!(
+            favorite_build_slot(&profile, &repo, &runtime, &slot),
+            Err("The slot equipment text did not survive PoB normalization".into())
+        );
+        assert_eq!(fs::read(&file).unwrap(), before);
     }
 
     #[test]

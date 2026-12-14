@@ -1,4 +1,4 @@
-import { cleanup, computed, host, List, Scroll, signal, View } from 'nsh'
+import { cleanup, computed, host, List, Scroll, signal, View, type ListRef } from 'nsh'
 import { Action, Caption, Field, row } from './controls'
 import type { EquipmentFavoriteSource, PobImportSource } from '@/types/market'
 import type { Translate } from './editors'
@@ -7,6 +7,9 @@ import { prepareCustomItem } from './customItem'
 import { BuildEquipmentTryOn } from './BuildEquipmentTryOn'
 import { FolderOrder } from './FolderOrder'
 import { EquipmentGrid } from './EquipmentGrid'
+import { createEquipmentDrag } from './EquipmentDrag'
+import { equipmentDragSelection } from './EquipmentDragModel'
+import { moveEquipmentSequentially, selectEquipment, type EquipmentSelectionModifiers } from './EquipmentSelection'
 import { EquipmentTagActions, EquipmentTagEditor } from './EquipmentTags'
 import { EquipmentNoteAction, EquipmentNoteEditor } from './EquipmentNotes'
 import { EquipmentMoveAction, EquipmentMoveControls } from './EquipmentMove'
@@ -64,12 +67,13 @@ export async function readLocalEquipmentHint(t: Translate, scope: LocalEquipment
 export function LocalEquipmentPage(props: {
   t: Translate; locked: boolean; scope: LocalEquipmentScope; initialItemId?: string; session?: ActiveBuildSession | null; revision?: number; buildName?: string
   onOpenBuild?: (id: string) => void; onApplyTrial?: (target: EquipmentTrialTarget) => boolean; onWriting?: (writing: boolean) => void
-  onPin: (target: EquipmentDetailTarget) => void; onFindSimilar: (text: string) => void
+  onPin: (target: EquipmentDetailTarget) => void; onFindSimilar: (text: string) => void; onPrice?: (text: string) => void
 }) {
   const { t, scope } = props
   const library = signal<EquipmentLibrary>({ items: [], folders: [] })
   const path = signal<EquipmentFolder[]>([])
-  const moveDraft = signal<{ kind: 'item' | 'folder'; destination: EquipmentFolder[] } | null>(null)
+  const moveDraft = signal<{ kind: 'item' | 'folder'; destination: EquipmentFolder[]; ids?: string[] } | null>(null)
+  const selectedIds = signal<string[]>([])
   const movePath = () => moveDraft()?.destination ?? null
   const movingFolder = () => moveDraft()?.kind === 'folder' ? path().at(-1) : undefined
   const folderDraft = signal<{ mode: 'create' | 'rename'; id: string; name: string } | null>(null)
@@ -131,7 +135,8 @@ export function LocalEquipmentPage(props: {
     const draft = moveDraft()
     if (!draft || browsingLocked() || folderMoveLoops()) return false
     const folder = movingFolder()
-    const previous = draft.kind === 'folder' ? folder && (folder.parentId ?? null) : detail()?.summary.folderId
+    const previous = draft.kind === 'folder' ? folder && (folder.parentId ?? null)
+      : library().items.find(item => item.id === draft.ids?.[0])?.folderId
     return previous !== undefined && previous !== (folderId() ?? null)
   }
 
@@ -153,6 +158,7 @@ export function LocalEquipmentPage(props: {
       path.set(folderPath)
       showArchived.set(selected.summary.archived)
       detail.set(selected)
+      selectedIds.set([id])
     } catch { if (mounted) error.set(true) }
     finally { if (mounted) loading.set(false) }
   }
@@ -161,6 +167,7 @@ export function LocalEquipmentPage(props: {
   function changeSearch(value: string) {
     if (browsingLocked() || movePath()) return
     search.set(value)
+    selectedIds.set(selectedIds().filter(id => matchingItems().some(item => item.id === id)))
     const selectedId = detail()?.summary.id
     if (selectedId && !matchingItems().some(({ id }) => id === selectedId)) detail.set(null)
   }
@@ -180,6 +187,15 @@ export function LocalEquipmentPage(props: {
     finally { if (mounted) loading.set(false) }
   }
 
+  function selectGridItem(id: string, modifiers: EquipmentSelectionModifiers) {
+    if (browsingLocked() || movePath()) return
+    const next = selectEquipment(matchingItems().map(item => item.id), selectedIds(), detail()?.summary.id ?? null, id, modifiers)
+    selectedIds.set(next)
+    const focus = next.includes(id) ? id : next.at(-1)
+    if (!focus) { detail.set(null); return }
+    if (focus !== detail()?.summary.id) void open(focus)
+  }
+
   function navigate(next: EquipmentFolder[]) {
     moveStatus.set(null)
     archiveError.set(false)
@@ -191,18 +207,23 @@ export function LocalEquipmentPage(props: {
     }
     originalItemId.set(null)
     detail.set(null)
+    selectedIds.set([])
     path.set(next)
   }
 
   function cancelMove() {
     moveDraft.set(null)
     moveStatus.set(null)
+    const focus = selectedIds().at(-1)
+    if (focus && focus !== detail()?.summary.id) void open(focus)
   }
 
   function startMove(kind: 'item' | 'folder') {
     if (browsingLocked() || moveDraft()) return
     moveStatus.set(null)
-    moveDraft.set({ kind, destination: kind === 'folder' ? path().slice(0, -1) : path() })
+    const ids = kind === 'item' ? selectedIds().filter(id => matchingItems().some(item => item.id === id)) : undefined
+    if (kind === 'item' && !ids?.length) return
+    moveDraft.set({ kind, destination: kind === 'folder' ? path().slice(0, -1) : path(), ids })
   }
 
   async function write(operation: () => Promise<void>) {
@@ -266,7 +287,9 @@ export function LocalEquipmentPage(props: {
         const saved = await host.call(command, input, { timeout: 0 }) as CustomEquipmentSave
         library.set(saved.library)
         const summary = saved.detail.summary
-        detail.set(summary.folderId === destination && (!summary.archived || showArchived()) ? saved.detail : null)
+        const visible = summary.folderId === destination && (!summary.archived || showArchived())
+        detail.set(visible ? saved.detail : null)
+        selectedIds.set(visible ? [summary.id] : [])
         customDraft.set(null)
         customStatus.set(saved.status)
       })
@@ -284,6 +307,7 @@ export function LocalEquipmentPage(props: {
     if (browsingLocked() || movePath()) return
     const show = !showArchived()
     showArchived.set(show)
+    selectedIds.set(selectedIds().filter(id => matchingItems().some(item => item.id === id)))
     if (!show && detail()?.summary.archived) detail.set(null)
   }
 
@@ -298,6 +322,7 @@ export function LocalEquipmentPage(props: {
         }, { timeout: 0 }) as EquipmentSummary
         updateSummary(summary)
         detail.set(summary.archived && !showArchived() ? null : { ...selected, summary })
+        selectedIds.set(selectedIds().filter(id => matchingItems().some(item => item.id === id)))
       })
     } catch { archiveError.set(true) }
   }
@@ -403,13 +428,14 @@ export function LocalEquipmentPage(props: {
           const current = library()
           library.set({ ...current, items: current.items.filter((item) => item.id !== id) })
           detail.set(null)
+          selectedIds.set(selectedIds().filter(entry => entry !== id))
           moveStatus.set(null)
           archiveError.set(false)
         } else if (candidate.kind === 'folder') {
           const updated = await host.call('equipment.' + scope + '.deleteFolder', { id }, { timeout: 0 }) as EquipmentLibrary
           library.set(updated)
           navigate(path().slice(0, -1))
-        } else if (selected) {
+        } else {
           const sources = await host.call('equipment.build.removeSource', { id, reference: candidate.source.reference }, { timeout: 0 }) as BuildSourceDetail[]
           detail.set({ ...selected, sources })
         }
@@ -423,7 +449,7 @@ export function LocalEquipmentPage(props: {
     return candidate ? sourceBuildLabel(t, candidate.source) + ' · ' + sourceReferenceLabel(t, candidate.source.reference) : ''
   }
 
-  async function moveHere() {
+  async function moveHere(stayInSource = false) {
     const selected = detail()
     const folder = movingFolder()
     const destination = movePath()
@@ -441,17 +467,61 @@ export function LocalEquipmentPage(props: {
           detail.set(null)
           path.set([...destination, moved])
           moveStatus.set('folder-moved')
-        } else if (selected) {
-          const updated = await host.call('equipment.' + scope + '.move', { id: selected.summary.id, target }, { timeout: 0 }) as EquipmentSummary
-          updateSummary(updated)
-          detail.set({ ...selected, summary: updated })
-          path.set(destination)
+        } else {
+          const ids = [...(moveDraft()?.ids ?? [])]
+          if (!ids.length) throw new Error('No equipment remains to move')
+          await moveEquipmentSequentially(ids, id => host.call<EquipmentSummary>('equipment.' + scope + '.move', { id, target }, { timeout: 0 }), (id, updated) => {
+            updateSummary(updated)
+            const remaining = (moveDraft()?.ids ?? []).filter(entry => entry !== id)
+            const current = moveDraft()
+            if (current) moveDraft.set({ ...current, ids: remaining })
+            selectedIds.set(remaining)
+            if (selected && id === selected.summary.id) detail.set({ ...selected, summary: updated })
+          })
+          if (stayInSource) {
+            detail.set(null)
+            selectedIds.set([])
+          } else {
+            path.set(destination)
+            if (ids.length > 1) detail.set(null)
+            else selectedIds.set(ids)
+          }
           moveStatus.set('moved')
         }
         moveDraft.set(null)
       })
-    } catch { moveStatus.set('failed') }
+    } catch {
+      if (detail() && !selectedIds().includes(detail()!.summary.id)) detail.set(null)
+      moveStatus.set('failed')
+    }
   }
+
+  let folderList: ListRef | undefined
+  const drag = createEquipmentDrag({
+    enabled: id => !browsingLocked() && !moveDraft() && matchingItems().some(item => item.id === id)
+      && (path().length > 0 || childFolders().length > 0),
+    targetKeys: () => [
+      ...(path().length ? ['root', 'parent'] : []),
+      ...childFolders().map(folder => 'folder:' + folder.id),
+    ],
+    targetClip: key => key.startsWith('folder:') ? folderList ?? null : undefined,
+    onDrop: (id, key) => {
+      if (browsingLocked() || moveDraft()) return
+      const item = matchingItems().find(entry => entry.id === id)
+      if (!item) return
+      const targetId = key === 'root' ? null : key === 'parent' ? path().at(-2)?.id ?? null
+        : key.startsWith('folder:') ? key.slice(7) : undefined
+      if (targetId === undefined || targetId === (item.folderId ?? null)) return
+      const destination = equipmentFolderPath(library().folders, targetId)
+      if (!destination) return
+      const ids = equipmentDragSelection(id, selectedIds(), matchingItems().map(entry => entry.id))
+      if (!ids.length) return
+      selectedIds.set(ids)
+      moveStatus.set(null)
+      moveDraft.set({ kind: 'item', destination, ids })
+      void moveHere(true)
+    },
+  })
 
   return <View style={{ flex: 1, gap: scope === 'build' ? 6 : 10, padding: 14, backgroundColor: '#10120f', borderWidth: 1, borderColor: '#38352f', borderRadius: 3 }}>
     <View style={row}>
@@ -485,7 +555,7 @@ export function LocalEquipmentPage(props: {
     <If when={customStatus() === 'unchanged'}><Caption value={t('Custom equipment unchanged.', '自定义装备未变更。', '自訂裝備未變更。', '사용자 지정 장비가 변경되지 않았습니다.')} /></If>
     <If when={archiveError()}><Caption value={t('Could not change the archive status.', '无法更改归档状态。', '無法變更歸檔狀態。', '보관 상태를 변경할 수 없습니다.')} /></If>
     <If when={moveStatus() === 'failed'}><Caption value={movingFolder() ? t('Could not move the folder.', '无法移动目录。', '無法移動目錄。', '폴더를 이동할 수 없습니다.')
-      : t('Could not move equipment to this folder.', '无法将装备移到此目录。', '無法將裝備移到此目錄。', '이 폴더로 장비를 이동할 수 없습니다.')} /></If>
+      : t('Move interrupted; completed items remain moved. Retry the remaining items.', '移动中断；已成功移动的装备不会回退，请重试剩余装备。', '移動中斷；已成功移動的裝備不會回退，請重試剩餘裝備。', '이동이 중단되었습니다. 이동된 장비는 유지되며 나머지를 다시 시도하세요.')} /></If>
     <If when={moveStatus() === 'moved'}><Caption value={t('Equipment moved.', '装备已移动。', '裝備已移動。', '장비를 이동했습니다.')} /></If>
     <If when={moveStatus() === 'folder-moved'}><Caption value={t('Folder moved.', '目录已移动。', '目錄已移動。', '폴더를 이동했습니다.')} /></If>
     <If when={movePath()}><Caption value={movingFolder() ? t('Move folder: ', '移动目录：', '移動目錄：', '폴더 이동: ') + movingFolder()?.name
@@ -494,9 +564,11 @@ export function LocalEquipmentPage(props: {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
       <Action label={scope === 'custom' ? t('Custom equipment root', '自定义装备根目录', '自訂裝備根目錄', '사용자 지정 장비 루트')
         : t('Build equipment root', '构筑装备根目录', '構築裝備根目錄', '빌드 장비 루트')}
-        disabled={browsingLocked() || !folderId()} onPress={() => navigate([])} />
+        disabled={browsingLocked() || !folderId()} selected={drag.hover() === 'root'} buttonRef={ref => drag.register('root', ref)}
+        onPress={() => navigate([])} />
       <Action label={t('Up one folder', '返回上级目录', '返回上層目錄', '상위 폴더')}
-        disabled={browsingLocked() || !folderId()} onPress={() => navigate(visiblePath().slice(0, -1))} />
+        disabled={browsingLocked() || !folderId()} selected={drag.hover() === 'parent'} buttonRef={ref => drag.register('parent', ref)}
+        onPress={() => navigate(visiblePath().slice(0, -1))} />
       <If when={!movePath() && !folderDraft() && !deleteCandidate() && !metadataDraft() && !orderingFolders()}>
         <Action label={t('New folder…', '新建目录…', '新增目錄…', '새 폴더…')} disabled={browsingLocked()}
           onPress={() => { folderError.set(false); folderDraft.set({ mode: 'create', id: crypto.randomUUID(), name: '' }) }} />
@@ -578,17 +650,24 @@ export function LocalEquipmentPage(props: {
         : t('No custom equipment. Paste game or PoB item text or restore a backup.', '暂无自定义装备，可粘贴游戏或 PoB 装备文本新增或恢复备份。', '尚無自訂裝備，可貼上遊戲或 PoB 裝備文字新增或還原備份。', '사용자 지정 장비가 없습니다. 게임 또는 PoB 장비 문구를 붙여넣거나 백업에서 복원하세요.')} />
     </If>
     <If when={!customDraft() && !orderingFolders() && (childFolders().length > 0 || gridItems().length > 0)}>
+      <If when={!movePath() && gridItems().length > 0}><Caption value={t('Ctrl-click to select multiple; Shift-click selects a range.', '按住 Ctrl 点击多选，按住 Shift 点击选择连续范围。', '按住 Ctrl 點擊多選，按住 Shift 點擊選擇連續範圍。', 'Ctrl을 누르고 클릭해 여러 항목을, Shift를 누르고 클릭해 범위를 선택하세요.')} /></If>
+      <If when={!movePath() && gridItems().length > 0 && (childFolders().length > 0 || path().length > 0)}>
+        <Caption value={t('Drag the card handle onto a folder, the root or the parent folder.', '拖动卡片右上角手柄到目录、根目录或上级目录。', '拖曳卡片右上角手柄到目錄、根目錄或上層目錄。', '카드 손잡이를 폴더, 루트 또는 상위 폴더로 끄세요.')} />
+      </If>
+      <If when={!movePath() && selectedIds().length > 1}><Caption value={t('Selected equipment: ', '已选择装备：', '已選擇裝備：', '선택한 장비: ') + selectedIds().length} /></If>
       <View style={{ flex: detail() ? undefined : 1, height: detail() ? 190 : undefined, minHeight: 100, flexDirection: 'row', gap: 8 }}>
         <If when={childFolders().length > 0}>
-          <List each={childFolders()} keyExtractor={(folder: EquipmentFolder) => folder.id} estimatedItemSize={36}
+          <List each={childFolders()} ref={view => { folderList = view }} keyExtractor={(folder: EquipmentFolder) => folder.id} estimatedItemSize={36}
+            onScroll={() => drag.measure()}
             style={gridItems().length ? { width: 232 } : { flex: 1 }}>
             {(folder: () => EquipmentFolder) => <Action label={openFolder(folder().name)} disabled={browsingLocked()}
+              selected={drag.hover() === 'folder:' + folder().id} buttonRef={ref => drag.registerDynamic(ref, () => 'folder:' + folder().id)}
               onPress={() => navigate([...visiblePath(), folder()])} />}
           </List>
         </If>
         <If when={gridItems().length > 0}>
           <EquipmentGrid t={t} label={t('Equipment grid', '装备网格', '裝備網格', '장비 그리드')} items={gridItems()} readHint={(id) => readLocalEquipmentHint(t, scope, id)}
-            selectedId={detail()?.summary.id} revealId={props.initialItemId} locked={browsingLocked()} onSelect={(id) => void open(id)} onPin={props.onPin} />
+            selectedId={detail()?.summary.id} selectedIds={selectedIds()} revealId={props.initialItemId} locked={browsingLocked()} onSelect={selectGridItem} onPin={props.onPin} drag={drag} />
         </If>
       </View>
     </If>
@@ -627,6 +706,7 @@ export function LocalEquipmentPage(props: {
       <FolderOrder t={t} folders={childFolders()} locked={busy()} onSave={saveFolderOrder} onCancel={() => orderingFolders.set(false)} />
     </If>
     <If when={movePath()}>
+      <If when={(moveDraft()?.ids?.length ?? 0) > 1}><Caption value={t('Equipment remaining to move: ', '待移动装备：', '待移動裝備：', '이동할 장비: ') + moveDraft()!.ids!.length} /></If>
       <If when={folderMoveLoops()}><Caption value={t('A folder cannot be moved into itself or one of its subfolders.', '不能将目录移入自身或任何下级目录。', '不能將目錄移入自身或任何下層目錄。', '폴더를 자기 자신이나 하위 폴더로 이동할 수 없습니다.')} /></If>
       <EquipmentMoveControls t={t} name={moveDraft()?.kind === 'item' ? detail()?.summary.name || detail()?.summary.baseType : undefined}
         canMove={canMoveHere()} locked={busy()} onConfirm={() => void moveHere()} onCancel={cancelMove} />
@@ -655,6 +735,10 @@ export function LocalEquipmentPage(props: {
           const text = detail()?.raw
           if (text && !browsingLocked()) props.onFindSimilar(text)
         }} />
+        <If when={!!props.onPrice}>
+          <Action label={t('Price check', '查价', '查價', '가격 확인')} disabled={browsingLocked() || !detail()?.raw}
+            onPress={() => { const text = detail()?.raw; if (text && !browsingLocked()) props.onPrice?.(text) }} />
+        </If>
         <EquipmentOriginalTextAction t={t} locked={browsingLocked()} onOpen={() => {
           if (!browsingLocked()) originalItemId.set(detail()?.summary.id ?? null)
         }} />
@@ -662,7 +746,7 @@ export function LocalEquipmentPage(props: {
           onToggle={() => void toggleItemArchive()} />
         <EquipmentDeleteAction t={t} locked={browsingLocked()} onStart={startItemDeletion} />
       </View>
-      <If when={scope === 'build'}>
+      <If when={!!props.onApplyTrial}>
         <If when={!detail()?.summary.archived}>
           <BuildEquipmentTryOn t={t} raw={detail()?.raw ?? ''} session={props.session ?? null} revision={props.revision ?? 0}
             buildName={props.buildName ?? ''} locked={browsingLocked()} onApply={(target) => props.onApplyTrial?.(target) ?? false} />

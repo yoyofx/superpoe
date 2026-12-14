@@ -1,6 +1,6 @@
 import { cleanAttributeSelections, nextAttributeSelection, type NodeAttributeSelections } from '@/engine/attributeNodes'
 import { getEncodeClassPayload } from '@/engine/buildCode'
-import { parseEquipmentItemRaw } from '@/engine/equipment'
+import { parseJewelCandidate } from './jewelCandidate'
 import { allocateNode, buildAvailableAndDepends, deallocateNode, getImplicitRootIds, type AllocMode, type NodeWeaponSets } from '@/engine/passiveAllocation'
 import { resolveTreeAscendancy, resolveTreeClass } from '@/engine/treeClassResolution'
 import { getSinisterJewelSocketIds, isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
@@ -23,12 +23,8 @@ export function jewelEdit(session: ActiveBuildSession, treeData: TreeData, nodeI
   const dynamic = isSinisterJewelSocket(treeData.nodes[nodeId])
   if (dynamic ? !getSinisterJewelSocketIds(treeData, session.object.toXml()).has(nodeId) : !tree.nodes.includes(nodeId)) return null
   const text = raw.trim()
-  const item = parseEquipmentItemRaw(text)
-  // Match the pinned PoB2 Jewel bases, including their radius variants.
-  if (text.length > 32_768 || !/^Rarity:\s*(?:NORMAL|MAGIC|RARE|UNIQUE|RELIC)\s*$/i.test(text.split(/\r?\n/, 1)[0])
-    || !/^(?:(?:Time-Lost )?(?:Ruby|Emerald|Sapphire|Diamond)|Timeless Jewel)$/i.test(item.baseType)) {
-    throw new Error('Enter PoB jewel item text with a Rarity header and a supported jewel base.')
-  }
+  const item = parseJewelCandidate(text)
+  if (!item) throw new Error('Enter PoB jewel item text with a Rarity header and a supported jewel base.')
   if (dynamic && /^(?:UNIQUE|RELIC)$/i.test(item.rarity)) throw new Error('Sinister Jewel Sockets only accept non-unique jewels.')
   if (session.object.getPassiveJewelRaw(nodeId)?.raw === text) return null
   return { type: 'bind-tree-jewel-raw', nodeId, raw: text, dynamic, section: 'tree' }
@@ -112,7 +108,7 @@ export function createTreeSnapshot(session: ActiveBuildSession, sessionId: strin
 export function treeEdit(session: ActiveBuildSession, sessionId: string, treeData: TreeData,
   mode: AllocMode, action: TreeCanvasMessage, allocateSocket = false): PobTreeState | null {
   if (action.type === 'tree.ready' || action.sessionId !== sessionId || action.revision !== session.revision) return null
-  if (action.type === 'tree.undo' || action.type === 'tree.select' || action.type === 'tree.rendered' || action.type === 'tree.radiusDrawn' || action.type === 'tree.viewport') return null
+  if (action.type !== 'tree.toggle' && action.type !== 'tree.allocateWithAttribute' && action.type !== 'tree.cycleAttribute') return null
   const node = treeData.nodes[action.nodeId]
   if (!/^\d+$/.test(action.nodeId) || !node || ['OnlyImage', 'ClassStart', 'AscendClassStart'].includes(node.type)) return null
   const tree = session.object.getTreeState()

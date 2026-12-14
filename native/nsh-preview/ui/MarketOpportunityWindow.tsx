@@ -1,7 +1,7 @@
 import { cleanup, effect, host, List, signal, Text, View } from 'nsh'
 import { currentWindow, Window } from 'nsh/desktop'
 import type { MarketRealm, MonitorTaskPriority } from '@/types/market'
-import { Action, Caption } from './controls'
+import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 import { targetActive, type LiveListing, type LiveState } from './MarketLivePanel'
 import { createAlertPreferences, createChimePlayer } from './MarketAlertSound'
@@ -12,7 +12,13 @@ const seenMs = 24 * 60 * 60 * 1000
 const maxSeenPerRealm = 5000
 const maxVisible = 6
 
+export type QueueCommand = (realm: MarketRealm, name: 'live-stop' | 'live-complete' | 'visit-live-opportunity',
+  args: { realm: MarketRealm; targetId: string; opportunityId?: string }) => boolean
+
 interface TargetHit {
+  label: string
+  opportunityId?: string
+  visit?: string | null
   targetId: string
   priority: MonitorTaskPriority
   listing: LiveListing
@@ -58,6 +64,11 @@ function rankVisible(candidates: Opportunity[]) {
 }
 
 export function createMarketOpportunities(t: Translate) {
+  let send: QueueCommand | undefined
+  const selected = signal('')
+  const target = signal('')
+  const warning = signal('')
+  const counts = signal({ cn: 0, global: 0 })
   const player = createChimePlayer()
   const rows = signal<Opportunity[]>([])
   const seen = { cn: new Map<string, number>(), global: new Map<string, number>() }
@@ -80,6 +91,9 @@ export function createMarketOpportunities(t: Translate) {
     clearTimeout(previewExpiry)
     presented = []
     rows.set([])
+    selected.set('')
+    target.set('')
+    warning.set('')
     Window.get(windowId)?.close()
   }
 
@@ -88,6 +102,31 @@ export function createMarketOpportunities(t: Translate) {
     close()
   }
 
+  const current = () => rows().find(item => item.key === selected()) ?? rows()[0]
+  const hit = () => current()?.hits.find(entry => entry.targetId === target()) ?? current()?.hits[0]
+  function choose(item: Opportunity) {
+    selected.set(item.key)
+    target.set('')
+    warning.set('')
+    clearTimeout(expiry)
+  }
+  function skip() {
+    const key = current()?.key
+    presented = presented.filter(entry => entry.key !== key)
+    if (!presented.length) return close()
+    rows.set(rankVisible(presented))
+    choose(rows()[0])
+  }
+  function act(action: Parameters<QueueCommand>[1]) {
+    const item = current()
+    const match = hit()
+    if (!item || !match || (action === 'visit-live-opportunity' && !match.opportunityId)) return
+    choose(item)
+    target.set(match.targetId)
+    const sent = send?.(item.realm, action, { realm: item.realm, targetId: match.targetId,
+      ...(action === 'visit-live-opportunity' ? { opportunityId: match.opportunityId } : {}) })
+    if (!sent) warning.set(t('Target unavailable or busy.', '目标不可用或正在处理。', '目標無法使用或正在處理。', '대상을 사용할 수 없거나 처리 중입니다.'))
+  }
   function OpportunityWindow() {
     const win = currentWindow()
     effect(() => win.set({ title: title() }))
@@ -97,9 +136,9 @@ export function createMarketOpportunities(t: Translate) {
         <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Market opportunities', '集市机会', '市集機會', '거래 기회')}</Text>
         <Caption color="#b5a584" value={t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + rows().length} />
       </View>
-      <If when={!rows().length} else={<List each={rows()} keyExtractor={(item: Opportunity) => item.key} estimatedItemSize={36} style={{ flex: 1, minHeight: 0 }}>
+      <If when={!rows().length} else={<List each={rows()} keyExtractor={(item: Opportunity) => item.key} estimatedItemSize={52} style={{ flex: 1, minHeight: 0 }}>
         {(item: () => Opportunity) => <View style={{ gap: 3, paddingHorizontal: 8, paddingVertical: 6, marginBottom: 4, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#1a1b15' }}>
-          <Caption color="#e6d5b2" value={
+          <Action onPress={() => choose(item())} selected={item().key === current()?.key} label={
             (item().realm === 'cn' ? t('China', '国服', '國服', '중국') : t('Global', '国际服', '國際服', '글로벌'))
               + ' · ' + item().hits[0].listing.name + ' · ' + item().hits[0].listing.amount + ' ' + item().hits[0].listing.currency
               + (item().hits.length > 1 ? ' · ' + t(`Matched targets: ${item().hits.length}`, `命中 ${item().hits.length} 个目标`,
@@ -112,6 +151,26 @@ export function createMarketOpportunities(t: Translate) {
           <Text style={{ color: '#e6d5b2', fontSize: 14 }}>{t('Amethyst Ring · 1 exalted', '紫晶戒指 · 1 崇高石', '紫晶戒指 · 1 崇高石', '자수정 반지 · 엑잘티드 오브 1개')}</Text>
         </View>
       </If>
+      <If when={!!current()}>
+        <View style={row}>
+          <Caption value={current()?.hits[0].listing.name ?? ''} />
+          <Action label={t('Previous', '上一件', '上一件', '이전')} onPress={() => choose(rows()[(rows().indexOf(current()!) + rows().length - 1) % rows().length])} />
+          <Action label={t('Next', '下一件', '下一件', '다음')} onPress={() => choose(rows()[(rows().indexOf(current()!) + 1) % rows().length])} />
+          <Action label={t('Skip listing', '跳过挂单', '略過刊登', '매물 건너뛰기')} onPress={skip} />
+        </View>
+        <View style={row}>
+          {current()?.hits.map(entry => <Action label={entry.label} selected={entry.targetId === hit()?.targetId}
+            onPress={() => { choose(current()!); target.set(entry.targetId) }} />)}
+        </View>
+        <View style={row}>
+          <Action label={t('Visit hideout', '尝试前往藏身处', '嘗試前往藏身處', '은신처 방문')} disabled={!hit()?.opportunityId} onPress={() => act('visit-live-opportunity')} />
+          <Action label={t('Pause target', '暂停目标', '暫停目標', '목표 중지')} onPress={() => act('live-stop')} />
+          <Action label={t('Complete target', '完成目标', '完成目標', '목표 완료')} onPress={() => act('live-complete')} />
+        </View>
+        <If when={!!warning() || !!hit()?.visit}><Caption value={warning() || (hit()?.visit === 'sent'
+          ? t('Request sent', '请求已发送', '請求已送出', '요청 전송됨') : hit()?.visit === 'pending'
+          ? t('Pending confirmation', '等待确认', '等待確認', '확인 대기') : t('Unavailable', '无法核验', '無法核實', '사용 불가'))} /></If>
+      </If>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <Caption color="#9f947d" value={t('Availability may change.', '可用状态可能变化。', '可用狀態可能變化。', '이용 가능 상태는 바뀔 수 있습니다.')} />
         <Action label={t('Dismiss opportunities', '关闭机会提醒', '關閉機會提醒', '기회 알림 닫기')} onPress={dismiss} />
@@ -123,7 +182,7 @@ export function createMarketOpportunities(t: Translate) {
     if (Window.get(windowId)) return
     Window.open(() => <OpportunityWindow />, {
       id: windowId, kind: 'panel', level: 'floating', parent: 'main', title: title(),
-      defaultSize: { width: 440, height: 250 }, resizable: false, closeOnPress: false, activate: false,
+      defaultSize: { width: 510, height: 442 }, resizable: true, closeOnPress: false, activate: false,
     })
   }
 
@@ -205,10 +264,13 @@ export function createMarketOpportunities(t: Translate) {
   })
 
   function receive(state: LiveState) {
+    counts.set({ ...counts(), [state.realm]: state.targets.filter(targetActive).length })
     const current = new Map<string, TargetHit[]>()
     for (const target of state.targets.filter(targetActive)) {
       for (const listing of target.rows) {
-        const hit = { targetId: target.id, priority: target.priority, listing }
+        const record = target.opportunities.find(entry => entry.listing.id === listing.id && entry.batchId === listing.batchId)
+        const hit = { targetId: target.id, label: target.label || target.id.slice(0, 6), priority: target.priority, listing,
+          opportunityId: record?.canVisit ? record.id : undefined, visit: record?.visit }
         const matches = current.get(listing.id)
         if (matches) matches.push(hit)
         else current.set(listing.id, [hit])
@@ -251,10 +313,14 @@ export function createMarketOpportunities(t: Translate) {
     }
     lastArrival = now
     clearTimeout(expiry)
-    expiry = setTimeout(() => { if (presented.length) close() }, quietMs)
+    if (!selected()) expiry = setTimeout(() => { if (presented.length) close() }, quietMs)
     if (dismissed) return
     pending = [...pending, ...fresh]
     if (!checking && batch === undefined) batch = setTimeout(() => void showBatch(), 250)
   }
-  return { receive, preferences, preview }
+  function connect(handler: QueueCommand) {
+    send = handler
+    return () => { if (send === handler) send = undefined }
+  }
+  return { receive, preferences, preview, connect, activeCount: () => counts().cn + counts().global, pendingCount: () => rows().length }
 }

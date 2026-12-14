@@ -46,7 +46,13 @@ pub fn check_action(snapshot: &Value, action: &Value) -> ActionDisposition {
         Some("tree.select") => {
             fields.len() == 4 && (node || fields.get("nodeId") == Some(&Value::Null))
         }
-        Some("tree.undo") => fields.len() == 3,
+        Some("tree.undo" | "tree.redo") => fields.len() == 3,
+        Some("tree.zoom") => {
+            fields.len() == 4
+                && action["zoom"]
+                    .as_f64()
+                    .is_some_and(|z| (0.01..=0.5).contains(&z))
+        }
         Some("tree.viewport") => {
             snapshot["diagnoseViewport"] == true
                 && fields.len() == 11
@@ -137,6 +143,36 @@ mod tests {
             check_action(&snapshot, &command),
             ActionDisposition::Invalid
         );
+    }
+
+    #[test]
+    fn tree_toolbar_validates_zoom_and_redo() {
+        let snapshot = json!({"sessionId":"current", "revision":4});
+        let mut message =
+            json!({"type":"tree.zoom", "sessionId":"current", "revision":4, "zoom":0.2});
+        assert_eq!(
+            check_action(&snapshot, &message),
+            ActionDisposition::Current
+        );
+        for zoom in [json!(0), json!(0.51), json!("0.2")] {
+            message["zoom"] = zoom;
+            assert_eq!(
+                check_action(&snapshot, &message),
+                ActionDisposition::Invalid
+            );
+        }
+        message["type"] = json!("tree.redo");
+        assert_eq!(
+            check_action(&snapshot, &message),
+            ActionDisposition::Invalid
+        );
+        message.as_object_mut().unwrap().remove("zoom");
+        assert_eq!(
+            check_action(&snapshot, &message),
+            ActionDisposition::Current
+        );
+        message["revision"] = json!(3);
+        assert_eq!(check_action(&snapshot, &message), ActionDisposition::Stale);
     }
 
     #[test]

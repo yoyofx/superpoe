@@ -194,6 +194,10 @@ impl Market {
             return self.say("filter-rejected");
         };
         let poll = request.poll;
+        if !poll {
+            self.filter_submission
+                .set(request.search.then(std::time::Instant::now));
+        }
         let document = self.document_epoch.get();
         let editing = !matches!(
             args["command"]["action"].as_str(),

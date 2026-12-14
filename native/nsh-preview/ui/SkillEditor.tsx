@@ -1,4 +1,9 @@
-import { computed, effect, Image, Scroll, signal, Text, View } from 'nsh'
+import { DamageReport } from './DamageReport'
+import type { ActiveBuildSession } from '@/engine/pobBuildSession'
+import { getImportedCalculationMode } from '@/engine/calculationConfig'
+import type { CalcResult } from '@/types/calc'
+import type { Language } from '@/i18n/translationLoader'
+import { cleanup, computed, effect, host, Image, Scroll, signal, Text, View } from 'nsh'
 import { Button } from 'nsh/base'
 import { normalizeGemValue, parseSkillsObject } from '@/engine/skills'
 import skillRowBackground from '../../../public/assets/ui/workbench/skill-row-bg-Dx4lobaU.png'
@@ -24,9 +29,34 @@ function GemBadge(props: { src?: string; name: string; size: number; enabled?: b
   </View>
 }
 
-export function SkillEditor(props: EditorProps & { focusGroup?: { id: string } }) {
+interface SkillProps extends EditorProps {
+  focusGroup?: { id: string }; session: ActiveBuildSession; language: Language; buildName: string
+}
+
+function GroupDamage(props: { editor: SkillProps; id: string }) {
+  const { editor } = props
+  const result = signal<CalcResult | null>(null)
+  const error = signal('')
+  effect(() => {
+    const session = editor.session, revision = editor.revision, skillGroupId = props.id
+    let active = true
+    cleanup(() => { active = false })
+    result.set(null)
+    error.set('')
+    if (!skillGroupId) return
+    const { xml } = session.object.snapshot()
+    void host.call<CalcResult>('build.calculate', { xml, skillGroupId, calcMode: getImportedCalculationMode(xml) }, { timeout: 0 })
+      .then(value => { if (active && session.revision === revision) result.set(value) }, reason => { if (active) error.set(String(reason)) })
+  })
+  return <If when={!!result()} else={<Caption value={error() || editor.t('Calculating…', '计算中…', '計算中…', '계산 중…')} />}>
+    <DamageReport session={editor.session} revision={editor.revision} result={result()} locked={editor.locked} language={editor.language} t={editor.t} buildName={editor.buildName} groupId={props.id} />
+  </If>
+}
+
+export function SkillEditor(props: SkillProps) {
   const { t } = props
   const skills = computed(() => { props.revision; return parseSkillsObject(props.object) })
+  const damage = signal(false)
   const groupId = signal('')
   const gemIndex = signal(0)
   const width = signal(1000)
@@ -159,12 +189,21 @@ export function SkillEditor(props: EditorProps & { focusGroup?: { id: string } }
     </If>
     <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 6 }}>
       <Scroll style={{ width: compact() ? 168 : 220, backgroundColor: '#10120f' }}>{groupList()}</Scroll>
+      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <View style={row}>
+        <Action label={t('Overview', '概览', '概覽', '개요')} selected={!damage()} onPress={() => damage.set(false)} />
+        <Action label={t('Damage calculation', '伤害计算', '傷害計算', '피해 계산')} selected={damage()} disabled={props.locked || !selectedGroup()} onPress={() => damage.set(true)} />
+      </View>
+      <If when={damage() && !!selectedGroup()}><GroupDamage editor={props} id={selectedGroup()?.id ?? ''} /></If>
+      <If when={!damage() || !selectedGroup()}>
       <Scroll style={{ flex: 1, minWidth: 0 }} contentStyle={{ flexGrow: 1 }}>
         <View style={{ flexGrow: 1, flexDirection: stacked() ? 'column' : 'row', gap: 6 }}>
           <View style={{ flex: stacked() ? undefined : 1, minWidth: 0 }}>{stage()}</View>
           <View style={{ width: stacked() ? '100%' : compact() ? 220 : 290, backgroundColor: '#10120f' }}>{inspector()}</View>
         </View>
       </Scroll>
+      </If>
+      </View>
     </View>
   </View>
 }

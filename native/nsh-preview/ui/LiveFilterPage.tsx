@@ -1,3 +1,4 @@
+import { InterfaceDialog as Dialog } from './interfaceScale'
 import { cleanup, Clipboard, computed, effect, host, List, Scroll, signal, Text, View } from 'nsh'
 import { Button, Menu, MenuItem } from 'nsh/base'
 import { isFilterPlanDirty, planNeedsPrices, validateFilterPlan } from '@/engine/filterPlanConfig'
@@ -20,7 +21,7 @@ import { LiveFilterPlanGuide, type PlanInstallBlocker } from './LiveFilterPlanGu
 import { LiveFilterPlanRowStatus } from './LiveFilterPlanRowStatus'
 import { createLiveFilterPreviewView, LiveFilterPreviewView } from './LiveFilterPreview'
 import { LiveFilterRuleEditor } from './LiveFilterRuleEditor'
-import { LiveFilterSkippedItemsEditor } from './LiveFilterItemPicker'
+import { LiveFilterSkippedItemsEditor, LiveFilterSkippedSummary } from './LiveFilterItemPicker'
 import { LiveFilterEditorStatusBar, LiveFilterLibraryStatusBar, LiveFilterScanCountdown } from './LiveFilterStatusBar'
 import { NeverSinkPicker } from './NeverSinkPicker'
 import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, freshFilterQuote, pickFilterBase, readFilterCatalog, readFilterPlan, type FilterBaseFile, type FilterInputs, type FilterPreviewResult } from './liveFilterInputs'
@@ -46,7 +47,7 @@ type DraftEditor = 'rules' | 'skipped'
 interface Preview { revision: number; plan: PlanSummary; language: Language; rules: FilterPlan | null; result: FilterPreviewResult; fingerprint: string; priced: boolean }
 interface Installation { id: string; path: string; name: string; planKey: string | null; refreshRealm: MarketRealm | null }
 type InstalledAction = 'uninstall' | 'regenerate'
-interface Confirmation { id: string; path: string; kind: 'install' | InstalledAction; sounds: string[] }
+interface Confirmation { planKey?: string | null; id: string; path: string; kind: 'install' | InstalledAction; sounds: string[] }
 interface PendingFileChange extends Confirmation { candidate?: Preview; uninstallPlan?: PlanSummary }
 
 async function readInputs(plan: PlanSummary, revision: number, language: Language) {
@@ -59,8 +60,7 @@ async function readInputs(plan: PlanSummary, revision: number, language: Languag
 
 export function LiveFilterPage(props: {
   t: Translate; realm: MarketRealm; language: Language; locked: boolean;
-  refresh: ReturnType<typeof createLiveFilterRefresh>;
-  onRealmChange: (realm: MarketRealm) => void;
+  league?: string; refresh: ReturnType<typeof createLiveFilterRefresh>;
 }) {
   const { t } = props
   const library = signal<Library | null>(null)
@@ -74,6 +74,9 @@ export function LiveFilterPage(props: {
   const editor = signal<DraftEditor | null>(null)
   const savedGuideOpen = signal(false)
   const rulesHelpOpen = signal(false)
+  const itemPickerOpen = signal(false)
+  const previewOpen = signal(false)
+  const overlayOpen = () => rulesHelpOpen() || itemPickerOpen() || previewOpen() || editor() === 'skipped' || !!basePicker()
   const draft = signal<Preview | null>(null)
   const previewView = createLiveFilterPreviewView()
   const regenerationView = createLiveFilterPreviewView()
@@ -81,6 +84,7 @@ export function LiveFilterPage(props: {
   const managing = signal<{ plan: PlanSummary; action: InstalledAction } | { plan?: undefined; action?: undefined } | null>(null)
   const confirmation = signal<PendingFileChange | null>(null)
   const deleteCandidate = signal<PlanSummary | null>(null)
+  const removeFiles = signal(false)
   const renameCandidate = signal<PlanSummary | null>(null)
   const clearBaseCandidate = signal<PlanSummary | null>(null)
   const renameName = signal('')
@@ -128,6 +132,7 @@ export function LiveFilterPage(props: {
     }
     return groups
   })
+  const deletionFiles = computed(() => installationsByPlan().get(deleteCandidate()?.key ?? '') ?? [])
   const managedInstallations = computed(() => {
     const target = managing()?.plan
     return target ? installationsByPlan().get(target.key) ?? [] : installations() ?? []
@@ -187,8 +192,8 @@ export function LiveFilterPage(props: {
     const value = filterDraft()
     return value && value.plan === plan() ? value : null
   })
-  const editingRules = () => !pickingBase() && editor() === 'rules' && edited()
-  const palette = createLiveFilterPalette(() => !!library() && !navigationLocked() && !pickingBase() && !managing() && !rulesHelpOpen())
+  const editingRules = () => (editor() === 'rules' || editor() === 'skipped') && edited()
+  const palette = createLiveFilterPalette(() => !!library() && !navigationLocked() && !pickingBase() && !managing() && !overlayOpen())
   const editorScope = computed(() => editor() && !newPlan() && !managing() ? edited()?.plan : undefined)
   const editorQuote = createLiveFilterEditorQuote(editorScope, props.refresh.quoteRevision)
   const refreshEstimate = signal<{ realm: MarketRealm; entries: Installation[]; settings: FilterRefreshSettings; deadlines: ReadonlyMap<string, number> } | null>(null)
@@ -229,10 +234,10 @@ export function LiveFilterPage(props: {
       if (active) refreshEstimate.set(null)
     })
   })
-  const editorShortcuts = () => !!editorScope() && !navigationLocked() && !pickingBase() && !palette.open() && !rulesHelpOpen()
+  const editorShortcuts = () => !!editorScope() && !navigationLocked() && !pickingBase() && !palette.open() && !overlayOpen()
   bindLiveFilterEditorShortcuts(editorShortcuts, requestDraftSave, generate)
   const inspectorAvailable = () => !!newPlan() || (!managing() && !hasPendingAction() && !!library())
-  const inspector = createLiveFilterInspector(() => inspectorAvailable() && !palette.open() && !rulesHelpOpen())
+  const inspector = createLiveFilterInspector(() => !props.locked && inspectorAvailable() && !palette.open() && !overlayOpen())
   const showingPlanLibrary = computed(() => !!library() && !managing() && !hasPendingAction() && !editorScope())
   const rowTime = signal(Date.now())
   effect(() => {
@@ -299,6 +304,7 @@ export function LiveFilterPage(props: {
     return value && value.plan === plan() && value.revision === library()?.revision && value.language === props.language
       && value.rules === (edited()?.value ?? null) ? value.result : null
   })
+  effect(() => { if (!preview()) previewOpen.set(false) })
   const previewBlockers = computed(() => {
     const result = preview()?.planPreview
     return result ? filterWriteBlockers(result) : []
@@ -356,6 +362,7 @@ export function LiveFilterPage(props: {
   })
 
   function resetPreview() {
+    previewOpen.set(false)
     draft.set(null)
     previewView.reset()
     copied.set(false)
@@ -453,12 +460,6 @@ export function LiveFilterPage(props: {
     })
   }
 
-  function selectRealm(realm: MarketRealm) {
-    if (locked() || realm === props.realm) return
-    resetSelection()
-    props.onRealmChange(realm)
-  }
-
   function toggleLeague(realm: MarketRealm, league: string) {
     const current = collapsedLeagues()
     const next = new Set(current[realm])
@@ -528,7 +529,7 @@ export function LiveFilterPage(props: {
   }
 
   function openNewPlan() {
-    const realm = props.realm, initialLeague = plan()?.league ?? '', language = props.language
+    const realm = props.realm, initialLeague = props.league || plan()?.league || '', language = props.language
     void run(async () => {
       const catalog = await readFilterCatalog(language)
       if (mounted && props.realm === realm) newPlan.set({ realm, initialLeague, catalog })
@@ -685,6 +686,7 @@ export function LiveFilterPage(props: {
     if (!target?.local || navigationLocked() || pickingBase() || !plans().includes(target)) return
     error.set('')
     notice.set('')
+    removeFiles.set(false)
     deleteCandidate.set(target)
   }
 
@@ -692,6 +694,22 @@ export function LiveFilterPage(props: {
     const target = deleteCandidate(), current = plan(), revision = library()?.revision
     if (!target?.local || !current || !plans().includes(target) || revision === undefined) return
     void run(async () => {
+      if (removeFiles()) {
+        const entries = deletionFiles()
+        for (const entry of entries) {
+          const pending = await host.call<Confirmation>('liveFilter.prepareUninstall', { id: entry.id })
+          try {
+            if (!mounted || deleteCandidate() !== target || props.realm !== target.realm || library()?.revision !== revision) return
+            if (pending.kind !== 'uninstall' || pending.path !== entry.path || pending.planKey !== target.key) {
+              throw new Error(t('The installation changed. Select it again.', '安装记录已变化，请重新选择。', '安裝記錄已變更，請重新選取。', '설치 기록이 변경되었습니다. 다시 선택하세요.'))
+            }
+            const records = await host.call<Installation[]>('liveFilter.confirm', { id: pending.id })
+            if (!mounted) return
+            installations.set(records)
+          } finally { await cancelConfirmation(pending).catch(() => {}) }
+        }
+        if (!mounted || deleteCandidate() !== target || props.realm !== target.realm || library()?.revision !== revision) return
+      }
       const next = await host.call<Library>('liveFilter.deletePlan', { index: target.index, realm: target.realm, revision }, { timeout: 0 })
       if (!mounted) return
       if (target === current) {
@@ -731,7 +749,7 @@ export function LiveFilterPage(props: {
       const compiled = await compile(current, revision, language, rules, { picked })
       if (!mounted || plan() !== current || library()?.revision !== revision) return
       draft.set({ revision, plan: current, language, rules, ...compiled })
-      editor.set(null)
+      previewOpen.set(true)
     })
   }
 
@@ -907,7 +925,7 @@ export function LiveFilterPage(props: {
         await cancelConfirmation(pending)
         return
       }
-      if (pending.kind !== 'uninstall' || pending.path !== entry.path) {
+      if (pending.kind !== 'uninstall' || pending.path !== entry.path || (target && pending.planKey !== target.key)) {
         await cancelConfirmation(pending)
         throw new Error(t('The installation changed. Select it again.', '安装记录已变化，请重新选择。', '安裝記錄已變更，請重新選擇。', '설치 기록이 변경되었습니다. 다시 선택하세요.'))
       }
@@ -1014,6 +1032,10 @@ export function LiveFilterPage(props: {
           </If>
           <Action label={t('Generate filter preview', '生成过滤器预览', '產生過濾器預覽', '필터 미리보기 생성')} disabled={locked() || pickingBase()} onPress={generate} />
         </View>
+        <If when={baseSection.open() && canEditSkipped() && edited()}>
+          <LiveFilterSkippedSummary ids={edited()!.value.excluded} catalog={edited()!.catalog} t={t} locked={locked() || pickingBase()}
+            onClear={() => changeDraft({ excluded: [] })} />
+        </If>
       </If>
     </>
   }
@@ -1029,8 +1051,6 @@ export function LiveFilterPage(props: {
       <View style={{ ...row, padding: 8, borderWidth: 1, borderColor: '#413c30', backgroundColor: '#191a15' }}>
         <If when={!newPlan()}><LiveFilterCommandButton palette={palette} t={t} /></If>
         <If when={inspectorAvailable()}><LiveFilterInspectorToggle inspector={inspector} t={t} /></If>
-        <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'} disabled={navigationLocked()} onPress={() => selectRealm('cn')} />
-        <Action label={t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={props.realm === 'global'} disabled={navigationLocked()} onPress={() => selectRealm('global')} />
         <Action label={t('Reload filter plans', '重新读取方案', '重新讀取方案', '필터 계획 다시 읽기')} disabled={navigationLocked()} onPress={() => void run(() => readLibrary(false))} />
         <Action label={t('Open profiles.json…', '打开 profiles.json…', '開啟 profiles.json…', 'profiles.json 열기…')} disabled={navigationLocked()} onPress={() => void run(() => readLibrary(true))} />
         <Action label={t('Manage installed filters', '管理已安装过滤器', '管理已安裝過濾器', '설치된 필터 관리')}
@@ -1114,10 +1134,15 @@ export function LiveFilterPage(props: {
         <Caption value={t('Delete from NSH plan library: ', '从 NSH 方案库删除：', '從 NSH 方案庫刪除：', 'NSH 보관함에서 삭제: ') + deleteCandidate()?.name} />
         <Caption value={(deleteCandidate()?.realm === 'cn' ? t('China realm', '国服', '國服', '중국 서버')
           : t('Global realm', '国际服', '國際服', '글로벌 서버')) + ` · ${deleteCandidate()?.league}`} />
-        <Caption value={t('Only the saved plan is removed. Installed filters stay in the game folder and in Manage installed filters.',
+        <If when={deletionFiles().length > 0}>
+          <Action label={t('Also uninstall the following game files', '同时卸载以下游戏过滤器文件', '同時解除安裝以下遊戲過濾器檔案', '다음 게임 필터 파일도 제거')}
+            selected={removeFiles()} disabled={locked()} onPress={() => removeFiles.set(!removeFiles())} />
+          {deletionFiles().map(entry => <Caption value={entry.path} color={removeFiles() ? '#f2a47a' : '#ada795'} />)}
+        </If>
+        <If when={!removeFiles()}><Caption value={t('Only the saved plan is removed. Installed filters stay in the game folder and in Manage installed filters.',
           '只删除已保存的方案。已安装的过滤器保留在游戏目录中，仍可在「管理已安装过滤器」中操作。',
           '只刪除已儲存的方案。已安裝的過濾器保留在遊戲目錄中，仍可在「管理已安裝過濾器」中操作。',
-          '저장된 계획만 삭제됩니다. 설치된 필터는 게임 폴더와 설치된 필터 관리에 유지됩니다.')} />
+          '저장된 계획만 삭제됩니다. 설치된 필터는 게임 폴더와 설치된 필터 관리에 유지됩니다.')} /></If>
         <View style={row}>
           <Action label={t('Confirm plan deletion', '确认删除方案', '確認刪除方案', '계획 삭제 확인')} disabled={locked()} onPress={confirmPlanDeletion} />
           <Action label={t('Cancel plan deletion', '取消删除方案', '取消刪除方案', '계획 삭제 취소')}
@@ -1129,7 +1154,7 @@ export function LiveFilterPage(props: {
       <LiveFilterNewPlan t={t} language={props.language} realm={newPlan()!.realm} initialLeague={newPlan()!.initialLeague} catalog={newPlan()!.catalog}
         locked={locked()} inspector={inspector} quoteRevision={props.refresh.quoteRevision} run={run} copyText={copyText}
         onCancel={() => { newPlan.set(null); error.set('') }}
-        rulesHelpOpen={rulesHelpOpen()} onRulesHelpChange={rulesHelpOpen.set}
+        onPickerChange={itemPickerOpen.set} rulesHelpOpen={rulesHelpOpen()} onRulesHelpChange={rulesHelpOpen.set}
         save={(name, league, value, base) => persistDraft({ realm: newPlan()!.realm, league }, value, base, { name })} />
     </If>
     <If when={saveMode() && edited()}>
@@ -1394,14 +1419,19 @@ export function LiveFilterPage(props: {
                 quote={editorQuote()} base={editorBase()?.text ?? null}
                 onChange={rules => changeDraft({ rules })} t={t} locked={locked()} palette={palette} commands={commands()}
                 renderGuide={review => <SavedPlanGuide onReviewRules={review} />}
-                rulesHelpOpen={rulesHelpOpen()} onRulesHelpChange={rulesHelpOpen.set} />
+                onPickerChange={itemPickerOpen.set} rulesHelpOpen={rulesHelpOpen()} onRulesHelpChange={rulesHelpOpen.set} />
             </If>
-            <If when={!pickingBase() && editor() === 'skipped' && edited()}>
+            <If when={editor() === 'skipped' && edited()}>
               <LiveFilterSkippedItemsEditor ids={edited()!.value.excluded} catalog={edited()!.catalog} t={t} locked={locked()}
-                guide={<SavedPlanGuide onReviewRules={() => editDraft('rules')} />}
-                onChange={excluded => changeDraft({ excluded })} onClose={() => editor.set(null)} />
+                onChange={excluded => changeDraft({ excluded })} onClose={() => editor.set('rules')} />
             </If>
-            <If when={!pickingBase() && !editor() && preview()}>
+            <If when={previewOpen() && !props.locked && preview()}>
+              <Dialog open role="dialog" animation="none" accessibilityLabel={t('Filter preview', '过滤器预览', '過濾器預覽', '필터 미리보기')}
+                onOpenChange={({ open }) => { if (!open && !locked()) resetPreview() }} backdropStyle={{ backgroundColor: '#030504b8' }}
+                style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: '100%', maxWidth: 940, height: '88%', padding: 16, gap: 8, borderWidth: 1, borderColor: '#5c5138', backgroundColor: '#151713' }}>
+              <Action label={t('Close preview', '关闭预览', '關閉預覽', '미리보기 닫기')} disabled={locked()} onPress={resetPreview} />
+              <If when={error()}><Caption value={error()} color="#ffac98" /></If>
               <View style={row}>
                 <Caption value={t('Matched quotes: ', '匹配报价：', '匹配報價：', '일치하는 시세: ') + preview()?.matched} />
                 <Action label={t('Copy filter preview', '复制生成文本', '複製產生的文字', '생성한 필터 복사')}
@@ -1417,6 +1447,8 @@ export function LiveFilterPage(props: {
               </If>
               <If when={copied()}><Caption value={t('Filter preview copied.', '已复制过滤器预览。', '已複製過濾器預覽。', '필터 미리보기를 복사했습니다.')} /></If>
               <LiveFilterPreviewView view={previewView} preview={preview()!} blockers={previewBlockers()} league={draft()!.plan.league} t={t} />
+              </View>
+              </Dialog>
             </If>
           </If>
         </View>

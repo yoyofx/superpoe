@@ -5,6 +5,7 @@ import { NEVER_SINK_TIERS, parseNeverSinkTier } from '@/components/market/curren
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
+import { LiveFilterPickerDialog } from './LiveFilterPickerDialog'
 
 export interface NeverSinkBase { name: string; text: string }
 
@@ -78,7 +79,8 @@ export function NeverSinkPicker(props: { t: Translate; language: Language; locke
     return t('NeverSink · Built-in tiers', 'NeverSink · 内置档位', 'NeverSink · 內建檔位', 'NeverSink · 기본 등급')
   }
 
-  return <View style={{ flex: 1, gap: 8 }}>
+  return <LiveFilterPickerDialog title={t('NeverSink filter download', 'NeverSink 过滤器下载', 'NeverSink 篩選器下載', 'NeverSink 필터 다운로드')} onClose={props.onClose}>
+    <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
     <View style={row}>
       <Caption value={catalogLabel()} />
       <Action label={t('Refresh NeverSink list', '刷新 NeverSink 列表', '重新整理 NeverSink 清單', 'NeverSink 목록 새로고침')}
@@ -101,5 +103,6 @@ export function NeverSinkPicker(props: { t: Translate; language: Language; locke
         })}
       </View>
     </Scroll>
-  </View>
+    </View>
+  </LiveFilterPickerDialog>
 }

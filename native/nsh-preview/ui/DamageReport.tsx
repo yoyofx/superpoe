@@ -269,6 +269,7 @@ function formLabel(details: SkillCalculationDetails, selection: AnalysisFormSele
 }
 
 export function DamageReport(props: {
+  groupId?: string;
   result: CalcResult | null; session: ActiveBuildSession; revision: number; buildName: string; locked: boolean; language: Language; t: Translate
 }) {
   const { t } = props
@@ -290,6 +291,7 @@ export function DamageReport(props: {
     const hasFullDps = parseSkillsObject(props.session.object).groups.some(group => group.enabled && group.includeInFullDps)
     const entries = getAnalysisSkillScope(props.result, hasFullDps).entries
       .filter((entry): entry is DamageSkill => !!entry.groupId && /^[1-9][0-9]*$/.test(entry.groupId))
+      .filter(entry => !props.groupId || entry.groupId === props.groupId)
       .sort((left, right) => right.dps - left.dps)
     const unique = new Map<string, DamageSkill>()
     for (const entry of entries) {

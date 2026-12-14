@@ -72,34 +72,57 @@ pub fn now_ms() -> u64 {
         .as_millis() as u64
 }
 
-fn chapter(area: &str) -> Option<usize> {
-    static AREAS: OnceLock<HashMap<&'static str, usize>> = OnceLock::new();
-    let areas = AREAS.get_or_init(|| {
-        let data = include_str!("../../../public/pob-lua/Data/WorldAreas.lua");
-        data.split("worldAreas[\"")
-            .skip(1)
-            .filter_map(|entry| {
-                let (id, fields) = entry.split_once("\"] = {")?;
-                if fields
+fn campaign_area_index(world_areas: &str, story_snapshot: &str) -> HashMap<String, Option<usize>> {
+    let mut areas: HashMap<String, Option<usize>> = world_areas
+        .split("worldAreas[\"")
+        .skip(1)
+        .filter_map(|entry| {
+            let (id, fields) = entry.split_once("\"] = {")?;
+            let (prefix, kind) = id.split_once('_')?;
+            let segment = match prefix {
+                "G1" => 1,
+                "G2" => 2,
+                "G3" => 3,
+                "G4" => 4,
+                "P1" | "P2" | "P3" => 5,
+                _ => return None,
+            };
+            let non_story = kind.eq_ignore_ascii_case("WorldMap")
+                || fields
                     .lines()
-                    .any(|line| matches!(line.trim(), "isMap = true," | "isHideout = true,"))
-                {
-                    return None;
-                }
-                let (prefix, _) = id.split_once('_')?;
-                let segment = match prefix {
-                    "G1" => 1,
-                    "G2" => 2,
-                    "G3" => 3,
-                    "G4" => 4,
-                    "P1" | "P2" | "P3" => 5,
-                    _ => return None,
-                };
-                Some((id, segment))
-            })
-            .collect()
+                    .any(|line| matches!(line.trim(), "isMap = true," | "isHideout = true,"));
+            Some((id.to_owned(), (!non_story).then_some(segment)))
+        })
+        .collect();
+
+    // The 1.0 WorldAreas catalog no longer contains the former interlude, but
+    // the verified story snapshot still identifies its historical areas.
+    // Current catalog exclusions take precedence over this compatibility list.
+    if let Ok(snapshot) = serde_json::from_str::<Value>(story_snapshot) {
+        if let Some(entries) = snapshot.get("areas").and_then(Value::as_array) {
+            for id in entries
+                .iter()
+                .filter_map(|entry| entry.get("areaId").and_then(Value::as_str))
+                .filter(|id| {
+                    matches!(id.split_once('_'), Some(("P1" | "P2" | "P3", kind)) if !kind.eq_ignore_ascii_case("WorldMap"))
+                })
+            {
+                areas.entry(id.to_owned()).or_insert(Some(5));
+            }
+        }
+    }
+    areas
+}
+
+fn chapter(area: &str) -> Option<usize> {
+    static AREAS: OnceLock<HashMap<String, Option<usize>>> = OnceLock::new();
+    let areas = AREAS.get_or_init(|| {
+        campaign_area_index(
+            include_str!("../../../public/pob-lua/Data/WorldAreas.lua"),
+            include_str!("../../../src/data/storyGuide/area-snapshot.json"),
+        )
     });
-    areas.get(area).copied()
+    areas.get(area).copied().flatten()
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -327,6 +350,52 @@ impl CampaignTimer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn known_legacy_interlude_areas_survive_world_area_updates() {
+        for id in ["P1_Town", "P2_Town", "P3_Town", "P1_1", "P2_1", "P3_1"] {
+            assert_eq!(chapter(id), Some(5), "{id}");
+        }
+        for id in [
+            "P1_UnknownFixture",
+            "P2_4",
+            "P2_UnknownFixture",
+            "P3_UnknownFixture",
+            "G4_unknown",
+            "G1_WorldMap",
+            "G4_WorldMap",
+            "G5_town",
+            "G6_town",
+            "MapSavanna",
+        ] {
+            assert_eq!(chapter(id), None, "{id}");
+        }
+    }
+
+    #[test]
+    fn current_catalog_exclusions_override_legacy_snapshot() {
+        let world_areas = r#"
+worldAreas["P1_1"] = {
+    isMap = true,
+}
+worldAreas["P2_1"] = {
+    isHideout = true,
+}
+worldAreas["P3_1"] = {
+    isMap = false,
+    isHideout = false,
+}
+"#;
+        let snapshot = r#"{"areas":[{"areaId":"P1_1"},{"areaId":"P2_1"},
+            {"areaId":"P3_1"},{"areaId":"P1_2"},{"areaId":"P1_WorldMap"},{"areaId":"G5_town"}]}"#;
+        let areas = campaign_area_index(world_areas, snapshot);
+        assert_eq!(areas.get("P1_1"), Some(&None));
+        assert_eq!(areas.get("P2_1"), Some(&None));
+        assert_eq!(areas.get("P3_1"), Some(&Some(5)));
+        assert_eq!(areas.get("P1_2"), Some(&Some(5)));
+        assert!(!areas.contains_key("P1_WorldMap"));
+        assert!(!areas.contains_key("G5_town"));
+    }
 
     #[test]
     fn completed_runs_keep_millisecond_splits_and_exclude_current_run() -> Result<(), String> {

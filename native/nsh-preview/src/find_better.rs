@@ -18,6 +18,123 @@ const PAGE_SIZE: usize = 10;
 const MAX_LISTINGS: usize = 100;
 pub const MAX_RESULT_BYTES: usize = 220_000;
 
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Weight {
+    stat: String,
+    label: String,
+    weight_mult: f64,
+    #[serde(default)]
+    lower_is_better: bool,
+}
+
+fn default_weights() -> Vec<Weight> {
+    vec![
+        Weight {
+            stat: "FullDPS".into(),
+            label: "Full DPS".into(),
+            weight_mult: 1.0,
+            lower_is_better: false,
+        },
+        Weight {
+            stat: "TotalEHP".into(),
+            label: "Effective Hit Pool".into(),
+            weight_mult: 0.5,
+            lower_is_better: false,
+        },
+    ]
+}
+
+fn default_true() -> bool {
+    true
+}
+fn default_augment() -> String {
+    "copy-current".into()
+}
+fn default_jewel() -> String {
+    "base".into()
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SearchOptions {
+    #[serde(default = "default_weights")]
+    stat_weights: Vec<Weight>,
+    #[serde(default = "default_true")]
+    include_corrupted: bool,
+    #[serde(default = "default_true")]
+    include_mirrored: bool,
+    #[serde(default = "default_augment")]
+    rune_behavior: String,
+    #[serde(default = "default_augment")]
+    anoint_behavior: String,
+    #[serde(default = "default_jewel")]
+    jewel_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    max_price: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    max_price_currency: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    max_level: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sockets: Option<u8>,
+}
+
+fn search_options(args: &Value) -> Result<SearchOptions, String> {
+    let options: SearchOptions =
+        serde_json::from_value(args.get("options").cloned().unwrap_or_else(|| json!({})))
+            .map_err(|_| "Invalid find-better options")?;
+    let mut seen = HashSet::new();
+    if options.stat_weights.is_empty()
+        || options.stat_weights.len() > 128
+        || options.stat_weights.iter().any(|weight| {
+            weight.stat.is_empty()
+                || weight.stat.len() > 128
+                || !weight
+                    .stat
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+                || weight.label.is_empty()
+                || weight.label.chars().count() > 128
+                || weight.label.chars().any(char::is_control)
+                || !weight.weight_mult.is_finite()
+                || weight.weight_mult <= 0.0
+                || weight.weight_mult > 1.0
+                || !seen.insert(weight.stat.clone())
+        })
+        || !["copy-current", "keep", "remove"].contains(&options.rune_behavior.as_str())
+        || !["copy-current", "keep", "remove"].contains(&options.anoint_behavior.as_str())
+        || !["base", "radius"].contains(&options.jewel_type.as_str())
+        || options
+            .max_price
+            .is_some_and(|value| !value.is_finite() || value <= 0.0 || value > 1_000_000_000.0)
+        || options
+            .max_price_currency
+            .as_ref()
+            .is_some_and(|value| !valid_id(value, 64))
+        || options
+            .max_level
+            .is_some_and(|value| value == 0 || value > 100)
+        || options.sockets.is_some_and(|value| value == 0 || value > 6)
+    {
+        return Err("Invalid find-better options".into());
+    }
+    Ok(options)
+}
+
+pub fn trade_query_payload(args: &Value) -> Result<Value, String> {
+    let xml = required_string(args, "xml", library::MAX_BUILD_BYTES)?;
+    let slot = required_string(args, "slotName", 200)?;
+    if slot.trim().is_empty() || slot.chars().any(char::is_control) {
+        return Err("Invalid equipment slot".into());
+    }
+    let options = search_options(args)?;
+    let mut payload = serde_json::to_value(options).map_err(|_| "Invalid find-better options")?;
+    payload["xml"] = json!(xml);
+    payload["slotName"] = json!(slot);
+    Ok(payload)
+}
+
 pub fn weighted_body(body: &Value) -> Option<Value> {
     if body["engine"] != "new" {
         return None;
@@ -44,6 +161,12 @@ struct Scope {
     realm: String,
     league: String,
     revision: u64,
+    #[serde(rename = "fetchPages", default = "default_fetch_pages")]
+    fetch_pages: usize,
+}
+
+fn default_fetch_pages() -> usize {
+    MAX_LISTINGS / PAGE_SIZE
 }
 
 #[derive(Deserialize)]
@@ -129,6 +252,7 @@ impl Search {
         if !valid_id(&request.scope.id, 64)
             || request.scope.realm != routes.realm.profile()
             || !valid_league(&request.scope.league)
+            || !(1..=MAX_LISTINGS / PAGE_SIZE).contains(&request.scope.fetch_pages)
         {
             return None;
         }
@@ -140,7 +264,7 @@ impl Search {
         expression(&json!({
             "origin":routes.origin(), "pagePath":page_path, "realm":self.scope.realm, "league":self.scope.league,
             "leaguesPath":routes.reference_path("leagues"), "searchPath":routes.search_path(&self.scope.league),
-            "fetchPrefix":routes.fetch_prefix(), "limit":PAGE_SIZE, "maxListings":MAX_LISTINGS, "maxResultBytes":MAX_RESULT_BYTES, "body":self.body,
+            "fetchPrefix":routes.fetch_prefix(), "limit":PAGE_SIZE, "maxListings":self.scope.fetch_pages * PAGE_SIZE, "maxResultBytes":MAX_RESULT_BYTES, "body":self.body,
         }))
     }
 }
@@ -410,6 +534,7 @@ pub fn compare_candidate(
     repo: &std::path::Path,
     runtime: &LuaRuntime,
 ) -> Result<Value, String> {
+    let options = search_options(&args)?;
     let snapshot: ListingSnapshot = serde_json::from_value(args["snapshot"].take())
         .map_err(|_| "Invalid verified candidate snapshot")?;
     let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
@@ -437,8 +562,8 @@ pub fn compare_candidate(
     };
     let payload = json!({
         "context":{"xml":xml, "buildItemId":item_id}, "sourceSlotName":slot, "slotOnlyTooltips":true,
-        "candidate":{"raw":canonical.raw(), "source":"market-listing", "runeBehavior":"keep", "anointBehavior":"keep"},
-        "weightSpec":[{"stat":"FullDPS","weightMult":1.0}, {"stat":"TotalEHP","weightMult":0.5}],
+        "candidate":{"raw":canonical.raw(), "source":"market-listing", "runeBehavior":options.rune_behavior, "anointBehavior":options.anoint_behavior},
+        "weightSpec":options.stat_weights,
     });
     let result = run_lua(repo, runtime, false, |lua| lua.compare_equipment(payload))?;
     let [group] = result["groups"]
@@ -451,14 +576,12 @@ pub fn compare_candidate(
     if group["operation"] != "equip" || group["replacedItemId"] != item_id {
         return Err("PoB did not compare the original equipped item".into());
     }
-    let metrics: Vec<_> = [("FullDPS", "fullDps"), ("TotalEHP", "totalEhp")]
-        .into_iter()
-        .filter_map(|(key, sort)| {
-            group["sort"][sort].as_f64()?;
-            let stat = group["ranking"]["stats"]
-                .as_array()?
-                .iter()
-                .find(|entry| entry["stat"] == key)?;
+    let metrics: Vec<_> = group["ranking"]["stats"]
+        .as_array()
+        .ok_or("PoB did not return comparable metrics")?
+        .iter()
+        .filter_map(|stat| {
+            let key = stat["stat"].as_str()?;
             let before = stat["baseValue"].as_f64()?;
             let after = stat["candidateValue"].as_f64()?;
             Some(json!({"key":key,"before":before,"after":after,"delta":after-before}))
@@ -467,12 +590,37 @@ pub fn compare_candidate(
     if metrics.is_empty() {
         return Err("PoB did not return comparable metrics".into());
     }
-    Ok(json!({"state":"ready", "metrics":metrics}))
+    let score = group["ranking"]["weightedRatio"]
+        .as_f64()
+        .ok_or("PoB did not return a comparable weighted score")?;
+    Ok(json!({"state":"ready", "metrics":metrics, "score":score}))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn find_better_options_are_validated_and_forwarded_to_lua() {
+        let args = json!({"xml":"<PathOfBuilding/>","slotName":"Ring 1", "options":{
+            "statWeights":[{"stat":"Life","label":"Life","weightMult":0.75}],
+            "includeCorrupted":false,"includeMirrored":false,"runeBehavior":"keep",
+            "anointBehavior":"remove","jewelType":"radius","maxPrice":12.5,
+            "maxPriceCurrency":"chaos","maxLevel":70,"sockets":2
+        }});
+        let payload = trade_query_payload(&args).unwrap();
+        assert_eq!(payload["statWeights"][0]["weightMult"], 0.75);
+        assert_eq!(payload["maxPrice"], 12.5);
+        assert_eq!(payload["sockets"], 2);
+        assert_eq!(payload["includeCorrupted"], false);
+        assert_eq!(payload["runeBehavior"], "keep");
+        let mut invalid = args;
+        invalid["options"]["statWeights"][0]["weightMult"] = json!(1.1);
+        assert!(trade_query_payload(&invalid).is_err());
+        invalid["options"]["statWeights"][0]["weightMult"] = json!(0.5);
+        invalid["options"]["sockets"] = json!(7);
+        assert!(trade_query_payload(&invalid).is_err());
+    }
 
     #[test]
     fn weighted_search_keeps_engine_and_rejects_foreign_realm_or_plain_query() {
@@ -489,6 +637,20 @@ mod tests {
                 .contains("/cn/api/trade2/search/poe2/Fixture%20%2B%20%E8%B5%9B%E5%AD%A3")
         );
         assert!(Search::parse(&args, &Routes::new(Realm::Global, Some(9123))).is_none());
+        args["scope"]["fetchPages"] = json!(2);
+        args["body"]["query"]["status"] = json!({"option":"online"});
+        args["body"]["query"]["type"] = json!("Ringmail Coat");
+        let search = Search::parse(&args, &routes).unwrap();
+        assert_eq!(search.body["query"]["status"]["option"], "online");
+        assert_eq!(search.body["query"]["type"], "Ringmail Coat");
+        assert!(
+            search
+                .expression(&routes, "/start/cn")
+                .contains("\"maxListings\":20")
+        );
+        args["scope"]["fetchPages"] = json!(11);
+        assert!(Search::parse(&args, &routes).is_none());
+        args["scope"]["fetchPages"] = json!(2);
         args["body"]["query"]["stats"][0]["type"] = json!("and");
         assert!(Search::parse(&args, &routes).is_none());
     }
@@ -501,6 +663,7 @@ mod tests {
                 realm: "cn".into(),
                 league: "Fixture".into(),
                 revision: 4,
+                fetch_pages: default_fetch_pages(),
             },
             body: Value::Null,
         };
@@ -565,6 +728,7 @@ mod tests {
                 realm: "cn".into(),
                 league: "Fixture League".into(),
                 revision: 4,
+                fetch_pages: default_fetch_pages(),
             },
             body: Value::Null,
         };

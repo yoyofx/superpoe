@@ -185,6 +185,7 @@ impl Pane {
             initializing: AttemptFlag::default(),
             controller_epoch: Cell::new(0),
             routes: Routes::new(realm, smoke),
+            filter_submission: Cell::new(None),
             capture: RefCell::default(),
             searches: environment.searches.clone(),
             live_targets: environment.live_targets.clone(),
@@ -198,6 +199,7 @@ impl Pane {
             affix_draft: RefCell::default(),
             price_listings: RefCell::default(),
             price_epoch: Cell::default(),
+            trade_active: Cell::default(),
             find_better: RefCell::default(),
         });
         market.window.0.market.replace(Rc::downgrade(&market));
@@ -215,6 +217,15 @@ impl NativeComponent for Pane {
         if let ("affixLabels", Some(market), Some(labels)) = (name, &self.0, value) {
             market.set_affix_labels(labels);
         }
+        if let ("tradeActive", Some(market), Some(active)) =
+            (name, &self.0, value.and_then(Value::as_bool))
+        {
+            if market.trade_active.replace(active) && !active {
+                market.clear_price_listings();
+                market.affix_draft.take();
+                market.find_better.borrow_mut().clear();
+            }
+        }
         if let ("shown", Some(market), Some(shown)) =
             (name, &self.0, value.and_then(Value::as_bool))
         {
@@ -223,7 +234,7 @@ impl NativeComponent for Pane {
                     .document_epoch
                     .set(market.document_epoch.get().wrapping_add(1));
             }
-            if !shown {
+            if !shown && !market.trade_active.get() {
                 market.clear_price_listings();
                 market.find_better.borrow_mut().clear();
             }
@@ -262,6 +273,7 @@ struct Market {
     initializing: AttemptFlag,
     controller_epoch: Cell<u64>,
     routes: Routes,
+    filter_submission: Cell<Option<std::time::Instant>>,
     capture: RefCell<Capture>,
     searches: Arc<SearchStore>,
     live_targets: Arc<crate::live_targets::LiveTargetStore>,
@@ -275,6 +287,7 @@ struct Market {
     affix_draft: RefCell<Option<crate::price_check::AffixDraft>>,
     price_listings: RefCell<Option<crate::price_check::PriceListingBatch>>,
     price_epoch: Cell<u64>,
+    trade_active: Cell<bool>,
     find_better: RefCell<crate::find_better::Paging>,
 }
 
@@ -615,6 +628,7 @@ impl Market {
             return;
         }
         match command {
+            "monitor-filter" if args.is_null() => return self.monitor_filter(&core),
             "live-create" => return self.create_live_target(args),
             "live-set-priority" => return self.set_live_priority(args),
             "live-complete" => return self.complete_live(&core, args),
@@ -628,6 +642,7 @@ impl Market {
                 return self.restore_search(&core, args, true);
             }
             "replace-search" if !args.is_null() => return self.save_search(&core, Some(args)),
+            "focus-listing" => return self.focus_listing(&core, args),
             "favorite-listing" => return self.favorite_listing(&core, args),
             "favorite-price-listing" => return self.favorite_price_listing(&core, args),
             "open-price-listing" => return self.open_price_listing(&core, args),
@@ -635,6 +650,7 @@ impl Market {
             "open-favorite-source" => return self.open_favorite_source(&core, args),
             "favorite-deleted" => return self.reset_deleted_card(&core, args),
             "price-draft-from-favorite" => return self.price_draft_from_favorite(args),
+            "price-leagues" if args.is_null() => return self.price_leagues(&core),
             "price-page" => return self.price_page(&core, args),
             "price-check" => return self.start_price_check(&core, args, false),
             "find-better-search" => return self.find_better_search(&core, args),

@@ -15,6 +15,38 @@ impl Market {
         self.emit_live();
     }
 
+    pub(super) fn monitor_filter(self: &Rc<Self>, core: &ICoreWebView2) {
+        let Some(since) = self
+            .filter_submission
+            .get()
+            .filter(|at| at.elapsed().as_secs() < 60 && self.window.0.shown.get())
+        else {
+            return self.say("no-captured-search");
+        };
+        let Some((league, id)) = source_url(core).ok().and_then(|url| self.routes.page(&url))
+        else {
+            return self.say("no-captured-search");
+        };
+        let Some(search) = self
+            .capture
+            .borrow()
+            .submitted_after(self.realm, &league, &id, since)
+            .cloned()
+        else {
+            return self.say("no-captured-search");
+        };
+        let Ok(target) = self.live_targets.create_from_filter(self.realm, search) else {
+            return self.say("filter-monitor-failed");
+        };
+        self.filter_submission.set(None);
+        self.read_live();
+        self.start_live(
+            core,
+            &json!({"realm": self.realm.profile(), "targetId": target.id()}),
+        );
+        self.say("filter-monitor-created");
+    }
+
     pub(super) fn create_live_target(&self, args: &Value) {
         self.live
             .borrow_mut()

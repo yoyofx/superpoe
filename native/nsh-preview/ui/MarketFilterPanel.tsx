@@ -14,7 +14,7 @@ type Section = 'all' | StatSection
 
 export function MarketFilterPanel(props: {
   t: Translate; language: Language; locked: boolean; reply: FilterReply | null; send: (command: Record<string, unknown>) => void;
-  close: () => void
+  monitor?: () => void; close: () => void
 }) {
   const { t } = props
   const tab = signal<MarketFilterTab>('items')
@@ -156,6 +156,7 @@ export function MarketFilterPanel(props: {
         <Action label={t('Refresh filters', '刷新筛选', '重新整理篩選', '필터 새로고침')} disabled={locked()} onPress={() => send('view')} />
         <Action label={t('Clear filters', '清空筛选', '清除篩選', '필터 초기화')} disabled={locked() || !view()} onPress={() => send('clear')} />
         <Action label={t('Search marketplace', '搜索集市', '搜尋市集', '거래소 검색')} disabled={locked() || !view()} onPress={() => send('search')} />
+        <If when={props.monitor}><Action label={t('Search & monitor', '搜索并监控', '搜尋並監控', '검색 후 감시')} disabled={locked() || !view()} onPress={() => props.monitor?.()} /></If>
         <If when={tab() === 'stats'}>
           <Action label={t('Add stat group', '新增属性组', '新增屬性組', '속성 그룹 추가')} disabled={locked() || !view()?.options.length} onPress={() => mode.set('add')} />
         </If>

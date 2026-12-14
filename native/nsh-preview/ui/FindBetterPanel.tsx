@@ -1,9 +1,14 @@
 import { cleanup, effect, host, List, signal, Text, View } from 'nsh'
+import { parseEquipmentXml } from '@/engine/equipment'
+import { ItemTranslationCatalog, itemTranslationFiles } from '@/engine/itemTranslationCatalog'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { MarketRealm } from '@/types/market'
 import type { PriceListingDetail } from './agentTrade'
 import { Action, Caption, Field, row } from './controls'
-import { FindBetterQueryPreview, FindBetterWeights, type FindBetterQuery } from './FindBetterQueryPreview'
+import { FindBetterQueryPreview, type FindBetterQuery } from './FindBetterQueryPreview'
+import { conversionRates, defaultOptions, fetchPageCount, queryOptions, rankPage, searchBody, type CurrencySnapshot, type OptionsDraft, type QueryOptions, type SortMode } from './FindBetterOptions'
+import type { CurrencyResponse } from './CurrencyPage'
+import { FindBetterOptionsEditor } from './FindBetterOptionsEditor'
 import { PriceListingDetails } from './PriceListingDetails'
 import type { Translate } from './editors'
 import { Command } from './WorkbenchShell'
@@ -18,17 +23,17 @@ export interface FindBetterDraft {
 }
 
 interface SearchScope { id: string; realm: MarketRealm; league: string; revision: number }
-interface SearchRun { scope: SearchScope; draft: FindBetterDraft; xml: string }
+interface SearchRun { scope: SearchScope; draft: FindBetterDraft; xml: string; options: QueryOptions; fetchPages: number }
 interface Candidate { id: string; name: string; amount: number; currency: string; snapshot?: unknown; detail?: PriceListingDetail }
 interface CandidateRow { id: string; text: string; listingId?: string; hasDetail?: boolean }
 interface CandidateSelection { searchId: string; listingId: string }
-interface Metric { key: 'FullDPS' | 'TotalEHP'; before: number; after: number; delta: number }
-type Comparison = { state: 'ready'; metrics: Metric[] } | { state: 'unrepresentable' | 'failed' }
+interface Metric { key: string; before: number; after: number; delta: number }
+type Comparison = { state: 'ready'; score: number; metrics: Metric[] } | { state: 'unrepresentable' | 'failed' }
 export interface FindBetterResult extends SearchScope { total: number; page: number; pageCount: number; candidates: Candidate[] }
 
 export function FindBetterPanel(props: {
   t: Translate; draft: FindBetterDraft; session: ActiveBuildSession | null; revision: number; realm: MarketRealm;
-  locked: boolean; result: FindBetterResult | null; onSearch: (request: SearchScope & { body: unknown }) => void;
+  locked: boolean; result: FindBetterResult | null; onSearch: (request: SearchScope & { body: unknown; fetchPages: number }) => void;
   onNext: (request: { id: string; page: number }) => void; onClear: (realm: MarketRealm) => void;
   onVisit: (request: CandidateSelection) => void; onFavorite: (request: CandidateSelection) => void;
   onOpenMarket: (request: CandidateSelection) => void;
@@ -41,16 +46,24 @@ export function FindBetterPanel(props: {
   const selectedId = signal<string | null>(null)
   const comparisons = signal<Record<string, Comparison>>({})
   const weighting = signal(false)
+  const pendingPage = signal<number | null>(null)
+  const fetchFailed = signal(false)
+  const rates = signal<Record<string, number> | null>(null)
   const error = signal('')
+  const options = signal<OptionsDraft>(defaultOptions())
+  const sort = signal<SortMode>('stat-value')
   const current = () => props.session === props.draft.session && props.revision === props.draft.revision
     && (!props.draft.prepared || props.realm === props.draft.prepared.realm)
   const result = () => {
     const active = run()
-    return active && isCurrentRun(active) ? pages()[page() - 1] : undefined
+    return active && isCurrentRun(active) ? pages()[0] : undefined
   }
-  const selected = () => result()?.candidates.find(candidate => candidate.id === selectedId() && candidate.detail)
+  const selected = () => ranked().candidates.find(candidate => candidate.id === selectedId() && candidate.detail)
   let nativeRealm: MarketRealm | null = null
   let comparisonsQueue = Promise.resolve()
+  let pageTimeout: ReturnType<typeof setTimeout> | undefined
+  let rateTimeout: ReturnType<typeof setTimeout> | undefined
+  let observedBusy = false
 
   function isCurrentRun(active: SearchRun) {
     return active === run() && props.draft === active.draft && current()
@@ -64,6 +77,12 @@ export function FindBetterPanel(props: {
     pages.set([])
     showPage(1)
     comparisons.set({})
+    clearTimeout(pageTimeout)
+    clearTimeout(rateTimeout)
+    pendingPage.set(null)
+    fetchFailed.set(false)
+    rates.set(null)
+    observedBusy = false
     error.set('')
     weighting.set(false)
     comparisonsQueue = Promise.resolve()
@@ -71,6 +90,8 @@ export function FindBetterPanel(props: {
 
   effect(() => {
     props.realm; props.draft; props.session; props.revision
+    options.set(defaultOptions(props.draft.prepared?.body.query.filters.trade_filters?.filters.price))
+    sort.set('stat-value')
     league.set('')
     resetRun()
   })
@@ -84,7 +105,8 @@ export function FindBetterPanel(props: {
       || response.realm !== active.scope.realm || response.league !== active.scope.league
       || response.revision !== active.scope.revision || response.page !== loaded.length + 1) return
     pages.set([...loaded, response])
-    showPage(response.page)
+    if (pendingPage() === response.page) { clearTimeout(pageTimeout); pendingPage.set(null); observedBusy = false }
+    fetchFailed.set(false)
     comparisonsQueue = comparisonsQueue.then(() => compareCandidates(active, response))
   })
 
@@ -93,22 +115,51 @@ export function FindBetterPanel(props: {
     page.set(number)
   }
 
+  // A page is requested only once until the native response arrives or a timeout/failure is observed.
+  effect(() => {
+    const active = run()
+    const loaded = pages()
+    const pending = pendingPage()
+    const locked = props.locked
+    if (!active || !isCurrentRun(active) || !loaded.length) return
+    if (pending !== null) {
+      if (locked) observedBusy = true
+      else if (observedBusy) {
+        observedBusy = false
+        clearTimeout(pageTimeout)
+        pageTimeout = setTimeout(() => failPage(active, pending), 1000)
+      }
+      return
+    }
+    const maximum = Math.min(active.fetchPages, loaded[0].pageCount)
+    if (locked || fetchFailed() || loaded.length >= maximum) return
+    const next = loaded.length + 1
+    pendingPage.set(next)
+    observedBusy = false
+    clearTimeout(pageTimeout)
+    pageTimeout = setTimeout(() => failPage(active, next), 30_000)
+    props.onNext({ id: active.scope.id, page: next })
+  })
+
+  function failPage(active: SearchRun, number: number) {
+    if (!isCurrentRun(active) || pendingPage() !== number) return
+    fetchFailed.set(true)
+    pendingPage.set(null)
+  }
+
   function nextPage() {
-    const response = result()
-    if (props.locked || !response || response.page >= response.pageCount) return
-    if (pages().length > response.page) showPage(response.page + 1)
-    else props.onNext({ id: response.id, page: response.page + 1 })
+    if (!props.locked && page() < displayPageCount()) showPage(page() + 1)
   }
 
   function showDetails(listingId: string) {
-    if (!props.locked && result()?.candidates.some(candidate => candidate.id === listingId && candidate.detail)) {
+    if (!props.locked && visibleCandidates().some(candidate => candidate.id === listingId && candidate.detail)) {
       selectedId.set(listingId)
     }
   }
 
   function useCandidate(listingId: string, action: (request: CandidateSelection) => void) {
     const response = result()
-    if (props.locked || !response?.candidates.some(candidate => candidate.id === listingId)) return
+    if (props.locked || !response || !visibleCandidates().some(candidate => candidate.id === listingId)) return
     action({ searchId: response.id, listingId })
   }
 
@@ -120,7 +171,7 @@ export function FindBetterPanel(props: {
         try {
           comparison = await host.call('build.compareMarketCandidate', {
             xml: active.xml, slotName: active.draft.slotName, itemId: active.draft.itemId,
-            id: candidate.id, league: response.league, snapshot: candidate.snapshot,
+            id: candidate.id, league: response.league, snapshot: candidate.snapshot, options: active.options,
           }, { timeout: 0 }) as Comparison
         } catch {
           comparison = { state: 'failed' }
@@ -133,19 +184,42 @@ export function FindBetterPanel(props: {
 
   async function search() {
     const draft = props.draft
+    const draftOptions = options()
+    const requestOptions = queryOptions(draftOptions)
+    const fetchPages = fetchPageCount(draftOptions.fetchPages)
     const scope = { id: crypto.randomUUID(), realm: props.realm, league: league().trim(), revision: draft.revision }
-    if (props.locked || weighting() || !current() || !scope.league) return
+    if (props.locked || weighting() || !current() || !scope.league || !requestOptions || !fetchPages) return
     const snapshot = draft.session.object.snapshot()
     if (snapshot.revision !== scope.revision) return
-    const active = { scope, draft, xml: snapshot.xml }
+    const active = { scope, draft, xml: snapshot.xml, options: requestOptions, fetchPages }
     resetRun()
     run.set(active)
     weighting.set(true)
     try {
-      const body = draft.prepared?.body ?? await host.call('build.generateTradeQuery', { xml: snapshot.xml, slotName: draft.slotName }, { timeout: 0 })
+      const generated = await host.call('build.generateTradeQuery', { xml: snapshot.xml, slotName: draft.slotName, options: requestOptions }, { timeout: 0 })
+      let names: ReadonlyMap<string, string> = new Map()
+      if (draftOptions.useBaseType && scope.realm === 'cn') {
+        const files = itemTranslationFiles.slice(0, 9)
+        const contents = await Promise.all(files.map(file => host.call<string | null>('build.plannerAsset', { path: `/data/Translate/zh-rCN/${file}` }).catch(() => null)))
+        const dictionary = new Map(files.map((file, index) => [file, contents[index] ?? undefined]))
+        names = new ItemTranslationCatalog(file => dictionary.get(file), undefined, { locale: 'zh-CN' }).getItemNames()
+      }
+      if (!isCurrentRun(active)) return
+      const equipment = parseEquipmentXml(snapshot.xml)
+      const set = equipment?.itemSets.find(entry => entry.id === equipment.activeItemSetId)
+      const slot = set?.slots.find(entry => entry.active && entry.itemId === draft.itemId
+        && (entry.name === draft.slotName || entry.name.replace(/\s+Swap$/, '') === draft.slotName.replace(/\s+Swap$/, '')))
+      const item = slot ? equipment?.itemsById[draft.itemId] : undefined
+      const body = searchBody(generated, draftOptions.listedStatus, draftOptions.useBaseType, item, scope.realm, names)
+      if (!body) {
+        error.set(t('The equipped base type cannot be identified for this realm; search was not submitted.',
+          '无法确认当前区服的装备底材，未提交搜索。', '無法確認目前區服的裝備基底，未送出搜尋。', '이 서버의 장비 베이스를 확인할 수 없어 검색하지 않았습니다.'))
+        return
+      }
       if (isCurrentRun(active) && !props.locked) {
+        void loadRates(active)
         nativeRealm = scope.realm
-        props.onSearch({ ...scope, body })
+        props.onSearch({ ...scope, body, fetchPages })
       }
     } catch (failure) {
       if (isCurrentRun(active)) error.set(String(failure))
@@ -154,13 +228,38 @@ export function FindBetterPanel(props: {
     }
   }
 
-  const candidateRows = () => (result()?.candidates ?? []).flatMap<CandidateRow>(candidate => {
+  async function loadRates(active: SearchRun) {
+    try {
+      const result = await host.call<CurrencyResponse>('currencyMarket.read', { realm: active.scope.realm, force: false }, { timeout: 0 })
+      if (!isCurrentRun(active)) return
+      const converted = conversionRates(result.snapshot as CurrencySnapshot | null, result.status, active.scope.realm, active.scope.league)
+      rates.set(converted)
+      if (converted && result.snapshot) {
+        const remaining = Math.max(0, result.snapshot.fetchedAtMs + 600_000 - Date.now())
+        rateTimeout = setTimeout(() => { if (isCurrentRun(active)) rates.set(null) }, remaining)
+      }
+    } catch {
+      if (isCurrentRun(active)) rates.set(null)
+    }
+  }
+
+  const ranked = () => {
+    const scores: Record<string, number> = {}
+    for (const [id, comparison] of Object.entries(comparisons())) {
+      if (comparison.state === 'ready') scores[id] = comparison.score
+    }
+    return rankPage(result() ? pages().flatMap(entry => entry.candidates) : [], sort(), scores, rates())
+  }
+
+  const displayPageCount = () => Math.max(1, Math.ceil(ranked().candidates.length / 10))
+  const visibleCandidates = () => ranked().candidates.slice((page() - 1) * 10, page() * 10)
+  const candidateRows = () => visibleCandidates().flatMap<CandidateRow>(candidate => {
     const quote = { id: candidate.id, text: candidate.name + ' · ' + candidate.amount + ' ' + candidate.currency,
       listingId: candidate.id, hasDetail: !!candidate.detail }
     const comparison = comparisons()[candidate.id]
     if (comparison?.state === 'ready') return [quote, ...comparison.metrics.map(metric => ({
       id: candidate.id + ':' + metric.key,
-      text: (metric.key === 'FullDPS' ? 'Full DPS' : 'EHP') + ': ' + metric.before.toFixed(2) + ' → ' + metric.after.toFixed(2)
+      text: (metric.key === 'FullDPS' ? 'Full DPS' : metric.key === 'TotalEHP' ? 'EHP' : metric.key) + ': ' + metric.before.toFixed(2) + ' → ' + metric.after.toFixed(2)
         + ' (' + (metric.delta > 0 ? '+' : '') + metric.delta.toFixed(2) + ')',
     }))]
     const status = comparison?.state === 'unrepresentable'
@@ -176,34 +275,67 @@ export function FindBetterPanel(props: {
       <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Find better candidates', '找到更好的候选', '尋找更好的候選', '더 나은 장비 후보')}</Text>
       <Caption value={props.draft.buildName + ' · ' + props.draft.slotName + ' · '
         + t('Build revision: ', '构筑版本：', '構築版本：', '빌드 리비전: ') + props.draft.revision} />
-      <FindBetterWeights t={t} />
     </View>
     <If when={props.draft.prepared && current()}>
+      <Caption value={t('Original draft; search regenerates it with the settings below.', '原始草稿；搜索时按下方设置重新生成。', '原始草稿；搜尋時按下方設定重新產生。', '원본 초안입니다. 검색하면 아래 설정으로 다시 생성합니다.')} />
       <FindBetterQueryPreview t={t} realm={props.draft.prepared!.realm} body={props.draft.prepared!.body} />
     </If>
     <If when={!current()}><Caption value={t('The build changed. Open Find better from the equipped slot again.',
       '构筑已更改，请从装备槽位重新打开「找到更好」。', '構築已變更，請從裝備欄位重新開啟「尋找更好」。', '빌드가 바뀌었습니다. 장비 슬롯에서 다시 열어 주세요.')} /></If>
+    <FindBetterOptionsEditor t={t} draft={options()} disabled={props.locked || weighting() || !current()}
+      onChange={value => { resetRun(); options.set(value) }} />
+    <If when={!queryOptions(options())}><Caption color="#ffac98" value={t(
+      'Check weights, pages (1–10), price, currency, required level and sockets. Enable at least one weight.',
+      '请检查权重、抓取页数（1–10）、价格、货币、需求等级和孔数，至少启用一项权重。',
+      '請檢查權重、擷取頁數（1–10）、價格、貨幣、需求等級和孔數，至少啟用一項權重。',
+      '가중치, 가격, 화폐, 요구 레벨, 홈 수를 확인하고 하나 이상의 가중치를 활성화하세요.')} /></If>
     <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
       <Field label={t('Candidate league ID', '候选赛季 ID', '候選賽季 ID', '후보 리그 ID')} value={league()}
         disabled={props.locked || weighting() || !current()} onChange={value => { resetRun(); league.set(value) }} />
       <Command icon="Search" primary label={t('Search weighted candidates', '搜索加权候选', '搜尋加權候選', '가중 후보 검색')}
-        disabled={props.locked || weighting() || !current() || !league().trim()} onPress={() => void search()} />
+        disabled={props.locked || weighting() || !current() || !league().trim() || !queryOptions(options())} onPress={() => void search()} />
     </View>
     <If when={weighting()}><Caption value={t('Calculating PoB2 search weights…', '正在计算 PoB2 搜索权重…', '正在計算 PoB2 搜尋權重…', 'PoB2 검색 가중치 계산 중…')} /></If>
     <If when={!!error()}><Caption value={error()} /></If>
     <If when={!!result()}>
       <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Verified candidates: ', '已核验候选：', '已核實候選：', '확인된 후보: ')
-        + result()?.candidates.length + ' / ' + result()?.total}</Text>
-      <If when={(result()?.pageCount ?? 0) > 1}>
+        + ranked().candidates.length + ' / ' + result()?.total}</Text>
+      <Caption value={t('Fetched pages / target: ', '已抓取页数 / 目标：', '已擷取頁數 / 目標：', '가져온 페이지 / 목표: ')
+        + pages().length + ' / ' + Math.min(run()?.fetchPages ?? 1, result()?.pageCount ?? 1)
+        + t(' · Rankings include fetched candidates only.', ' · 排名仅包含已抓取候选。', ' · 排名僅包含已擷取候選。', ' · 가져온 후보만 순위에 포함됩니다.')} />
+      <If when={!!pendingPage()}><Caption value={t('Fetching another candidate page…', '正在抓取下一页候选…', '正在擷取下一頁候選…', '다음 후보 페이지를 가져오는 중…')} /></If>
+      <If when={fetchFailed()}><View style={row}><Caption color="#ffac98" value={t('Page fetch failed or timed out; ranking is partial.', '候选页抓取失败或超时；当前排名不完整。', '候選頁擷取失敗或逾時；目前排名不完整。', '페이지 가져오기에 실패하여 순위가 부분적입니다.')} />
+        <Action label={t('Retry page', '重试抓取', '重試擷取', '페이지 다시 시도')} disabled={props.locked} onPress={() => fetchFailed.set(false)} /></View></If>
+      <If when={ranked().candidates.some(candidate => !comparisons()[candidate.id])}><Caption value={t('PoB comparison is running; ranking may change.', 'PoB 复算进行中，排名可能变化。', 'PoB 複算進行中，排名可能變化。', 'PoB 비교 중이며 순위가 바뀔 수 있습니다.')} /></If>
+      <Caption value={t('Sort fetched candidates', '已抓取候选排序', '已擷取候選排序', '가져온 후보 정렬')} />
+      <View style={row}>
+        {([
+          ['stat-value', t('Stat value', '属性价值', '屬性價值', '능력치 가치')],
+          ['stat-value-price', t('Stat value / price', '属性价值 / 价格', '屬性價值 / 價格', '능력치 가치 / 가격')],
+          ['price', t('Lowest price', '最低价格', '最低價格', '최저 가격')],
+          ['weight', t('Trade weight', '交易加权', '交易加權', '거래 가중치')],
+        ] as [SortMode, string][]).map(([value, label]) => <Action label={label} selected={sort() === value} onPress={() => { sort.set(value); showPage(1) }} />)}
+      </View>
+      <If when={(sort() === 'price' || sort() === 'stat-value-price') && !ranked().missingConversion
+        && new Set(ranked().candidates.map(candidate => candidate.currency)).size > 1}>
+        <Caption value={t('Cross-currency ordering uses approximate market rates.', '跨币种排序使用行情估算汇率。', '跨幣種排序使用行情估算匯率。', '화폐 간 정렬은 대략적인 시장 환율을 사용합니다.')} />
+      </If>
+      <If when={ranked().missingConversion}><Caption color="#ffac98" value={t(
+        'A price or matching, fresh currency rate is unavailable. Falling back to non-price ordering.',
+        '价格或同区同赛季的新鲜换算数据不可用，已回退为不含价格的排序。',
+        '價格或同區同賽季的新鮮換算資料不可用，已回退為不含價格的排序。',
+        '다른 화폐의 환산 정보가 없어 가격을 제외한 순서로 표시합니다.')} /></If>
+      <If when={displayPageCount() > 1}>
         <View style={row}>
           <Action label={t('Previous candidate page', '上一页候选', '上一頁候選', '이전 후보 페이지')}
             disabled={props.locked || page() <= 1} onPress={() => showPage(page() - 1)} />
-          <Caption value={t('Candidate page ', '候选页 ', '候選頁 ', '후보 페이지 ') + page() + ' / ' + result()?.pageCount} />
+          <Caption value={t('Candidate page ', '候选页 ', '候選頁 ', '후보 페이지 ') + page() + ' / ' + displayPageCount()} />
           <Action label={t('Next candidate page', '下一页候选', '下一頁候選', '다음 후보 페이지')}
-            disabled={props.locked || page() >= (result()?.pageCount ?? 0)} onPress={nextPage} />
+            disabled={props.locked || page() >= displayPageCount()} onPress={nextPage} />
         </View>
       </If>
-      <If when={!selected()}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' }}>
+        <View style={{ minWidth: 220, flexGrow: 1, flexBasis: '45%' }}>
         <List each={candidateRows()} keyExtractor={(item: CandidateRow) => item.id} estimatedItemSize={56} style={{ height: 260 }}>
           {(item: () => CandidateRow) => <View style={{ gap: 5, padding: 8, borderBottomWidth: 1, borderColor: '#37372d', backgroundColor: item().listingId !== undefined ? '#1b1b15' : '#11130f' }}>
             <Caption color={item().listingId !== undefined ? '#e5d0a4' : '#aead9d'} value={item().text} />
@@ -227,11 +359,12 @@ export function FindBetterPanel(props: {
             </View>
           </View>}
         </List>
-      </If>
-      <If when={!!selected()}>
+        </View>
+      <If when={!!selected()}><View style={{ minWidth: 220, flexGrow: 1, flexBasis: '45%' }}>
         <PriceListingDetails t={t} detail={selected()!.detail!} base={selected()!.detail!.baseType ?? ''}
           quote={selected()!.amount + ' ' + selected()!.currency} onClose={() => selectedId.set(null)} />
-      </If>
+      </View></If>
+      </View>
     </If>
   </View>
 }

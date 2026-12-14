@@ -1,5 +1,5 @@
 import { cleanup, computed, effect, host, List, Scroll, signal, Text, View, type ViewRef } from 'nsh'
-import { currentWindow, Window } from 'nsh/desktop'
+import { currentWindow, Menu, Window } from 'nsh/desktop'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 
@@ -39,6 +39,15 @@ function SystemClock(props: { t: Translate }) {
 }
 
 export type TimerMode = 'clock' | 'map' | 'campaign'
+type TimerSkin = 'obsidian' | 'ember' | 'frost' | 'strip'
+type TimerAppearance = { skin: TimerSkin; opacity: number }
+
+const timerSkins: Record<TimerSkin, { background: string; edge: string; text: string }> = {
+  obsidian: { background: '#17160f', edge: '#a48951', text: '#f4d999' },
+  ember: { background: '#211410', edge: '#a95f3e', text: '#ffc69b' },
+  frost: { background: '#101b22', edge: '#84a6b8', text: '#d8f0ff' },
+  strip: { background: '#17160f', edge: '#a48951', text: '#f4d999' },
+}
 
 interface MapSnapshot {
   source: 'ready' | 'unconfigured' | 'unavailable'
@@ -475,36 +484,189 @@ function timerTitle(t: Translate, mode: TimerMode) {
     : t('SuperPoE2 · System Clock', 'SuperPoE2 · 系统时间', 'SuperPoE2 · 系統時間', 'SuperPoE2 · 시스템 시계')
 }
 
-function TimerWindow(props: { t: Translate; mode: () => TimerMode }) {
+function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mode: TimerMode) => void }) {
   const win = currentWindow()
   const history = signal(false)
+  const details = signal(false)
+  const settingsOpen = signal(false)
+  const appearance = signal<TimerAppearance>({ skin: 'obsidian', opacity: 100 })
+  const appearanceBusy = signal(true)
+  const appearanceError = signal('')
+  const faceTime = signal('--:--:--')
+  const faceStatus = signal('')
+  const faceCampaign = signal<CampaignSnapshot | null>(null)
+  const faceBusy = signal(false)
+  const faceError = signal('')
+  let active = true
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let resize: { x: number; y: number; width: number; height: number } | undefined
+
+  void host.call<TimerAppearance>('timerAppearance.read').then(value => {
+    if (active) appearance.set(value)
+  }).catch(reason => { if (active) appearanceError.set(String(reason)) })
+    .finally(() => { if (active) appearanceBusy.set(false) })
+
+  async function saveAppearance(patch: Partial<TimerAppearance>) {
+    if (appearanceBusy()) return
+    appearanceBusy.set(true)
+    appearanceError.set('')
+    try {
+      const saved = await host.call<TimerAppearance>('timerAppearance.save', { ...appearance(), ...patch })
+      if (active) appearance.set(saved)
+    } catch (reason) {
+      if (active) appearanceError.set(String(reason))
+    } finally {
+      if (active) appearanceBusy.set(false)
+    }
+  }
+
+  async function refreshFace() {
+    const mode = props.mode()
+    try {
+      if (mode === 'clock') {
+        const sample = await host.call<{ text: string }>('clock.read')
+        if (active && props.mode() === mode) { faceTime.set(sample.text); faceStatus.set('') }
+      } else if (mode === 'map') {
+        const sample = await host.call<MapSnapshot>('mapTimer.read')
+        if (active && props.mode() === mode) { faceTime.set(formatElapsed(sample.seconds)); faceStatus.set(sample.area ?? '') }
+      } else {
+        const sample = await host.call<CampaignSnapshot>('campaignTimer.read')
+        if (active && props.mode() === mode && !faceBusy()) {
+          faceCampaign.set(sample)
+          faceTime.set(formatElapsed(sample.seconds))
+          faceStatus.set(campaignChapters(props.t)[sample.chapter - 1]?.() ?? '')
+        }
+      }
+    } catch {
+      if (active && props.mode() === mode) { faceTime.set('--:--:--'); faceStatus.set('') }
+    }
+    if (active) timer = setTimeout(() => void refreshFace(), 350)
+  }
+  cleanup(() => { active = false; if (timer !== undefined) clearTimeout(timer) })
+  void refreshFace()
+
+  async function campaignAction(action: 'start' | 'pause' | 'resume' | 'complete' | 'reset') {
+    if (faceBusy()) return
+    faceBusy.set(true)
+    faceError.set('')
+    try {
+      const sample = await host.call<CampaignSnapshot>('campaignTimer.action', action)
+      if (active && props.mode() === 'campaign') {
+        faceCampaign.set(sample)
+        faceTime.set(formatElapsed(sample.seconds))
+        faceStatus.set(campaignChapters(props.t)[sample.chapter - 1]?.() ?? '')
+      }
+    } catch (reason) {
+      if (active) faceError.set(String(reason))
+    } finally {
+      if (active) faceBusy.set(false)
+    }
+  }
+
+  function chooseMode() {
+    void Menu.popup((['map', 'campaign', 'clock'] as TimerMode[]).map(mode => ({
+      label: timerTitle(props.t, mode).replace('SuperPoE2 · ', ''),
+      checked: props.mode() === mode,
+      disabled: !props.setMode,
+      onSelect: () => props.setMode?.(mode),
+    })))
+  }
+
+  const skinLabel = (skin: TimerSkin) => {
+    switch (skin) {
+      case 'ember': return props.t('Ember Iron', '赤炼铸铁', '赤煉鑄鐵', '불꽃 강철')
+      case 'frost': return props.t('Frost Silver', '霜银秘仪', '霜銀秘儀', '서리 은빛')
+      case 'strip': return props.t('Obsidian Rail', '黑曜横轨', '黑曜橫軌', '흑요석 바')
+      default: return props.t('Obsidian Gold', '黑曜流金', '黑曜流金', '흑요석 황금')
+    }
+  }
+  const colors = () => timerSkins[appearance().skin] ?? timerSkins.obsidian
+  const t = props.t
   effect(() => {
     const mode = props.mode()
     win.set({ title: timerTitle(props.t, mode) })
+    faceTime.set('--:--:--')
+    faceStatus.set('')
+    faceCampaign.set(null)
     if (mode !== 'campaign') history.set(false)
   })
-  return <If when={props.mode() === 'campaign'} else={
-    <If when={props.mode() === 'map'} else={<SystemClock t={props.t} />}><MapTimer t={props.t} /></If>
-  }>
-    <If when={history()} else={<CampaignTimer t={props.t} openHistory={() => history.set(true)} />}>
-      <CampaignHistory t={props.t} back={() => history.set(false)} />
+  return <View style={{ flex: 1, opacity: appearance().opacity / 100, borderWidth: 1, borderColor: colors().edge, backgroundColor: colors().background }}>
+    <View desktop={{ windowDrag: true }} style={{ ...row, flexWrap: 'nowrap', paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors().background }}>
+      <Text style={{ flex: 1, color: colors().text, fontSize: 12 }}>{timerTitle(t, props.mode()).replace('SuperPoE2 · ', '')}</Text>
+      <Action label="⋮" onPress={chooseMode} disabled={!props.setMode} />
+      <Action label="⚙" onPress={() => { settingsOpen.set(!settingsOpen()); details.set(false); history.set(false) }} />
+      <Action label="×" onPress={() => win.close()} />
+    </View>
+    <If when={settingsOpen()} else={<If when={details()} else={
+      <View style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 5 }}
+        onContextMenu={chooseMode} onPress={(event: { clickCount: number }) => { if (event.clickCount >= 2) details.set(true) }}>
+        <View style={{ width: appearance().skin === 'strip' ? '100%' : props.mode() === 'campaign' ? 118 : 160,
+          height: appearance().skin === 'strip' ? 78 : props.mode() === 'campaign' ? 118 : 160,
+          borderRadius: appearance().skin === 'strip' ? 8 : 80, borderWidth: 3, borderColor: colors().edge,
+          backgroundColor: colors().background, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <Text style={{ color: colors().edge, fontSize: 12 }}>{timerTitle(t, props.mode()).replace('SuperPoE2 · ', '')}</Text>
+          <Text style={{ color: colors().text, fontSize: 26, fontWeight: '700' }}>{faceTime()}</Text>
+          <Text style={{ color: colors().edge, fontSize: 11 }}>{faceStatus()}</Text>
+        </View>
+        <If when={props.mode() === 'campaign'} else={<Text style={{ color: colors().edge, fontSize: 11 }}>{t('Right-click: mode · Double-click: details', '右键切换模式 · 双击打开详情', '右鍵切換模式 · 雙擊開啟詳情', '우클릭: 모드 · 더블클릭: 상세')}</Text>}>
+          <View style={{ ...row, justifyContent: 'center' }}>
+            <Action label={faceCampaign()?.phase === 'running' ? t('Pause', '暂停', '暫停', '일시 정지') : faceCampaign()?.phase === 'paused' ? t('Resume', '继续', '繼續', '계속') : t('Start', '开始', '開始', '시작')}
+              disabled={faceBusy() || !faceCampaign() || faceCampaign()?.phase === 'unavailable'}
+              onPress={() => void campaignAction(faceCampaign()?.phase === 'running' ? 'pause' : faceCampaign()?.phase === 'paused' ? 'resume' : 'start')} />
+            <Action label={t('Finish', '结束', '結束', '종료')} disabled={faceBusy() || !faceCampaign()?.seconds || faceCampaign()?.phase === 'finished'} onPress={() => void campaignAction('complete')} />
+            <Action label={t('Reset', '重置', '重設', '초기화')} disabled={faceBusy() || !faceCampaign()?.seconds} onPress={() => void campaignAction('reset')} />
+          </View>
+          <If when={faceError()}><Caption value={faceError()} color="#ffb992" /></If>
+        </If>
+      </View>
+    }>
+      <If when={props.mode() === 'campaign'} else={
+        <If when={props.mode() === 'map'} else={<SystemClock t={t} />}><MapTimer t={t} /></If>
+      }>
+        <If when={history()} else={<CampaignTimer t={t} openHistory={() => history.set(true)} />}>
+          <CampaignHistory t={t} back={() => history.set(false)} />
+        </If>
+      </If>
+    </If>}>
+      <Scroll style={{ flex: 1 }} contentStyle={{ padding: 10, gap: 8 }}>
+        <Caption value={t('Timer skins', '计时器皮肤', '計時器皮膚', '타이머 스킨')} />
+        <View style={row}>{(['obsidian', 'ember', 'frost', 'strip'] as TimerSkin[]).map(skin =>
+          <Action label={skinLabel(skin)} selected={appearance().skin === skin} disabled={appearanceBusy()} onPress={() => void saveAppearance({ skin })} />)}</View>
+        <View style={row}>
+          <Caption value={t('Opacity', '不透明度', '不透明度', '불투명도') + ` ${appearance().opacity}%`} />
+          <Action label="−" disabled={appearanceBusy() || appearance().opacity <= 30} onPress={() => void saveAppearance({ opacity: appearance().opacity - 5 })} />
+          <Action label="+" disabled={appearanceBusy() || appearance().opacity >= 100} onPress={() => void saveAppearance({ opacity: appearance().opacity + 5 })} />
+        </View>
+        <If when={appearanceError()}><Caption color="#ffb992" value={appearanceError()} /></If>
+      </Scroll>
     </If>
-  </If>
+    <View style={{ ...row, justifyContent: 'space-between', paddingHorizontal: 6, paddingBottom: 4 }}>
+      <Action label={details() ? t('Back to dial', '返回表盘', '返回錶盤', '다이얼로') : t('Details', '详情', '詳情', '상세')}
+        onPress={() => { details.set(!details()); settingsOpen.set(false); history.set(false) }} />
+      <View accessibilityLabel={t('Drag to resize timer', '拖动调整计时器大小', '拖曳調整計時器大小', '드래그하여 타이머 크기 조정')}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={event => { const bounds = win.state()?.bounds; if (bounds) resize = { x: event.pageX, y: event.pageY, width: bounds.size.width, height: bounds.size.height } }}
+        onResponderMove={event => { if (resize) win.setBounds({ size: { width: Math.max(240, Math.min(800, resize.width + event.pageX - resize.x)), height: Math.max(200, Math.min(800, resize.height + event.pageY - resize.y)) } }) }}
+        onResponderRelease={() => { resize = undefined }} onResponderTerminate={() => { resize = undefined }}
+        style={{ paddingHorizontal: 10, paddingVertical: 6 }}><Text style={{ color: colors().edge, fontSize: 16 }}>◢</Text></View>
+    </View>
+  </View>
 }
 
-export function openTimerWindow(t: Translate, mode: () => TimerMode) {
+export function openTimerWindow(t: Translate, mode: () => TimerMode, setMode?: (mode: TimerMode) => void) {
   const id = 'system-clock'
   const existing = Window.get(id)
   if (existing) {
     existing.show()
     return
   }
-  Window.open(() => <TimerWindow t={t} mode={mode} />, {
+  Window.open(() => <TimerWindow t={t} mode={mode} setMode={setMode} />, {
     id, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true,
     title: timerTitle(t, mode()),
     defaultSize: { width: 385, height: 266 },
-    minSize: { width: 340, height: 244 },
+    minSize: { width: 240, height: 200 },
     restoreBounds: true,
+    transparent: true,
     activate: false,
   })
 }

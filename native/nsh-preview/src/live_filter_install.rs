@@ -53,7 +53,10 @@ impl Installation {
     }
 
     fn apply_pending(&mut self) {
-        let pending = self.pending_refresh.take().expect("verified pending filter");
+        let pending = self
+            .pending_refresh
+            .take()
+            .expect("verified pending filter");
         self.file = pending.file;
         self.sha256 = pending.sha256;
         if let Some(replacement) = pending.replacement {
@@ -67,7 +70,10 @@ impl Installation {
     fn recover_regeneration(mut self) -> Self {
         // If the filter was replaced but its record was not finalized, use the source
         // paired with the verified replacement, including transitions to/from static.
-        if self.pending_refresh.as_ref().is_some_and(|pending| pending.replacement.is_some())
+        if self
+            .pending_refresh
+            .as_ref()
+            .is_some_and(|pending| pending.replacement.is_some())
             && open_owned(&self, false).is_ok_and(|(_, _, _, pending)| pending)
         {
             self.apply_pending();
@@ -221,7 +227,10 @@ impl RefreshSource {
 
     fn valid(&self) -> bool {
         self.library.is_absolute()
-            && self.quote_library.as_ref().is_none_or(|path| path.is_absolute())
+            && self
+                .quote_library
+                .as_ref()
+                .is_none_or(|path| path.is_absolute())
             && matches!(self.realm.as_str(), "cn" | "global")
             && is_hex(&self.fingerprint, 64)
             && quote_time(&self.quoted_at).is_some()
@@ -250,10 +259,18 @@ struct RefreshWrite {
 
 impl RefreshWrite {
     fn valid_for(&self, entry: &Installation) -> bool {
-        is_hex(&self.sha256, 64) && match &self.replacement {
-            Some(source) => self.quoted_at.is_none() && source.valid() && entry.plan_key() == Some(source.key()),
-            None => entry.source.is_some() && self.quoted_at.as_deref().and_then(quote_time).is_some(),
-        }
+        is_hex(&self.sha256, 64)
+            && match &self.replacement {
+                Some(source) => {
+                    self.quoted_at.is_none()
+                        && source.valid()
+                        && entry.plan_key() == Some(source.key())
+                }
+                None => {
+                    entry.source.is_some()
+                        && self.quoted_at.as_deref().and_then(quote_time).is_some()
+                }
+            }
     }
 }
 
@@ -587,7 +604,10 @@ impl Installer {
                     })
                     || entry.plan.as_ref().is_some_and(|plan| !plan.valid())
                     || entry.source.as_ref().is_some_and(|source| !source.valid())
-                    || entry.pending_refresh.as_ref().is_some_and(|pending| !pending.valid_for(entry))
+                    || entry
+                        .pending_refresh
+                        .as_ref()
+                        .is_some_and(|pending| !pending.valid_for(entry))
             })
         {
             return Err("Invalid NSH filter installation records.".into());
@@ -670,7 +690,10 @@ impl Installer {
             .into_iter()
             .find(|entry| entry.id == id)
             .ok_or("This filter is not in the NSH installation records.")?;
-        self.prepare(RequestedAction::Uninstall(record))
+        let plan_key = record.plan_key();
+        let mut confirmation = self.prepare(RequestedAction::Uninstall(record))?;
+        confirmation["planKey"] = json!(plan_key);
+        Ok(confirmation)
     }
 
     pub fn prepare_regenerate(
@@ -681,11 +704,18 @@ impl Installer {
     ) -> Result<Value, String> {
         check_text(text)?;
         let key = input.source.key();
-        let record = self.read()?.installed.into_iter()
+        let record = self
+            .read()?
+            .installed
+            .into_iter()
             .find(|entry| entry.id == id && entry.plan_key().as_deref() == Some(key.as_str()))
             .ok_or("This installation does not belong to the selected filter plan.")?;
         open_owned(&record, false)?;
-        self.prepare(RequestedAction::Regenerate { record, text: text.into(), input })
+        self.prepare(RequestedAction::Regenerate {
+            record,
+            text: text.into(),
+            input,
+        })
     }
 
     fn prepare(&self, action: RequestedAction) -> Result<Value, String> {
@@ -719,7 +749,11 @@ impl Installer {
         Ok(Value::Null)
     }
 
-    pub fn confirm(&self, id: &str, regeneration: Option<RegenerationInput>) -> Result<Value, String> {
+    pub fn confirm(
+        &self,
+        id: &str,
+        regeneration: Option<RegenerationInput>,
+    ) -> Result<Value, String> {
         let approval = {
             let mut pending = self.pending.lock().map_err(|e| e.to_string())?;
             if !pending.as_ref().is_some_and(|entry| entry.id == id) {
@@ -749,13 +783,27 @@ impl Installer {
                 sounds,
             )?,
             RequestedAction::Uninstall(record) => self.uninstall(&mut records, record)?,
-            RequestedAction::Regenerate { record, text, input } => {
+            RequestedAction::Regenerate {
+                record,
+                text,
+                input,
+            } => {
                 if regeneration.as_ref() != Some(&input) {
-                    return Err("The filter preview changed. Generate it again before updating.".into());
+                    return Err(
+                        "The filter preview changed. Generate it again before updating.".into(),
+                    );
                 }
-                let index = records.installed.iter().position(|entry| entry == &record)
+                let index = records
+                    .installed
+                    .iter()
+                    .position(|entry| entry == &record)
                     .ok_or("The NSH installation record changed. Generate the preview again.")?;
-                self.replace_filter(&mut records, index, &text, FilterUpdate::Regenerate(input.source))?;
+                self.replace_filter(
+                    &mut records,
+                    index,
+                    &text,
+                    FilterUpdate::Regenerate(input.source),
+                )?;
             }
         }
         self.list()
@@ -917,7 +965,13 @@ impl Installer {
             .ok_or_else(|| "This filter has no automatic refresh source.".into())
     }
 
-    pub fn refresh(&self, id: &str, text: &str, source: &RefreshSource, quoted_at: &str) -> Result<Value, String> {
+    pub fn refresh(
+        &self,
+        id: &str,
+        text: &str,
+        source: &RefreshSource,
+        quoted_at: &str,
+    ) -> Result<Value, String> {
         check_text(text)?;
         let _lock = self.lock_records()?;
         let mut records = self.read()?;
@@ -926,10 +980,21 @@ impl Installer {
             .iter()
             .position(|entry| entry.id == id)
             .ok_or("This filter has no automatic refresh source.")?;
-        Ok(json!(self.replace_filter(&mut records, index, text, FilterUpdate::Quote(source, quoted_at))?))
+        Ok(json!(self.replace_filter(
+            &mut records,
+            index,
+            text,
+            FilterUpdate::Quote(source, quoted_at)
+        )?))
     }
 
-    fn replace_filter(&self, records: &mut Records, index: usize, text: &str, update: FilterUpdate<'_>) -> Result<bool, String> {
+    fn replace_filter(
+        &self,
+        records: &mut Records,
+        index: usize,
+        text: &str,
+        update: FilterUpdate<'_>,
+    ) -> Result<bool, String> {
         let entry = &mut records.installed[index];
         let (folder, original, current, using_pending) = open_owned(entry, false)?;
         let name = entry
@@ -968,8 +1033,12 @@ impl Installer {
         }
         let (quoted_at, replacement) = match update {
             FilterUpdate::Quote(expected, quoted_at) => {
-                let source = entry.source.as_ref().ok_or("This filter has no automatic refresh source.")?;
-                if source.fingerprint != expected.fingerprint || source.key() != expected.key()
+                let source = entry
+                    .source
+                    .as_ref()
+                    .ok_or("This filter has no automatic refresh source.")?;
+                if source.fingerprint != expected.fingerprint
+                    || source.key() != expected.key()
                     || source.quote_library != expected.quote_library
                 {
                     return Err("The installed filter source changed during refresh. It will be checked again.".into());
@@ -1447,7 +1516,13 @@ mod regeneration_tests {
         };
         let filename = "plan.filter";
         let confirmation = installer
-            .prepare_install(&game, filename, "Show\n", InstallSource::Static(plan.clone()), vec![])
+            .prepare_install(
+                &game,
+                filename,
+                "Show\n",
+                InstallSource::Static(plan.clone()),
+                vec![],
+            )
             .unwrap();
         let id = confirmation["id"].as_str().unwrap();
         installer.confirm(id, None).unwrap();
@@ -1495,10 +1570,22 @@ mod regeneration_tests {
         };
         let before = fs::metadata(&path).unwrap().modified().unwrap();
         let confirmation = reopened.prepare_regenerate(id, text, input()).unwrap();
-        reopened.confirm(confirmation["id"].as_str().unwrap(), Some(input())).unwrap();
+        reopened
+            .confirm(confirmation["id"].as_str().unwrap(), Some(input()))
+            .unwrap();
         assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
-        assert_eq!(open_owned(&reopened.read().unwrap().installed[0], false).unwrap().2.file, file.file);
+        assert_eq!(
+            open_owned(&reopened.read().unwrap().installed[0], false)
+                .unwrap()
+                .2
+                .file,
+            file.file
+        );
         assert!(reopened.refresh_candidates().unwrap().is_empty());
-        assert!(reopened.read().unwrap().installed[0].pending_refresh.is_none());
+        assert!(
+            reopened.read().unwrap().installed[0]
+                .pending_refresh
+                .is_none()
+        );
     }
 }

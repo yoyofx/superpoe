@@ -11,7 +11,7 @@ export type ImportChoice = 'new' | 'replace' | 'existing'
 
 export function BuildImportDialog(props: {
   t: Translate; language: Language; preview: ImportPreview; currentName?: string; locked: boolean
-  cancel: () => void; choose: (choice: ImportChoice) => void
+  input?: () => JSX.Element; cancel: () => void; choose: (choice: ImportChoice) => void
 }) {
   const { t, preview } = props
   const { incoming, conflict, character, treeVersion, nodes, weaponNodes, equipment, skills } = preview
@@ -24,11 +24,14 @@ export function BuildImportDialog(props: {
     <Text style={{ color: '#938a79', fontSize: 11 }}>{label}</Text>
     <Text style={{ color: '#d7c9aa', fontSize: 14 }}>{String(value)}</Text>
   </View>
+  const Input = props.input
   let cancelButton: ViewRef | undefined
   return <Dialog open role="dialog" accessibilityLabel={title} animation="none" closeOnBackdropPress={false}
     closeOnEscape={!props.locked} onOpenChange={({ open }) => { if (!open) props.cancel() }} onOpen={() => cancelButton?.focus()}
     backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: '100%', maxWidth: 680, maxHeight: '100%', borderWidth: 1, borderColor: '#62583f', backgroundColor: '#111310' }}>
+    <View style={{ width: '100%', maxWidth: props.input ? 1180 : 680, flexDirection: 'row', maxHeight: '100%', gap: 10 }}>
+    <If when={Input}><Scroll style={{ flex: 1, minWidth: 0 }}><Input /></Scroll></If>
+    <View style={{ flex: 1, minWidth: 0, maxHeight: '100%', borderWidth: 1, borderColor: '#62583f', backgroundColor: '#111310' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18,
         paddingVertical: 12, borderBottomWidth: 1, borderColor: '#403b30', backgroundColor: '#181914' }}>
         <View style={{ gap: 3 }}><Text style={{ color: '#8a8170', fontSize: 11 }}>{source}</Text>
@@ -82,6 +85,7 @@ export function BuildImportDialog(props: {
         <Action selected label={conflict ? t('Open as copy', '作为副本打开', '以副本開啟', '복사본으로 열기')
           : t('Import as new build', '作为新构筑导入', '作為新構築匯入', '새 빌드로 가져오기')} disabled={props.locked} onPress={() => props.choose('new')} />
       </View>
+    </View>
     </View>
   </Dialog>
 }
