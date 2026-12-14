@@ -1,20 +1,25 @@
-import { host, List, signal, Text, View } from 'nsh'
+import { host, List, Scroll, signal, Text, View } from 'nsh'
 import { Link } from 'nsh/base'
-import { createReferenceSiteId } from '@/engine/referenceSites'
+import { createReferenceSiteId, DEFAULT_REFERENCE_SITES } from '@/engine/referenceSites'
 import type { ReferenceSiteConfig } from '@/types/reference'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
-
-const KOOK_INVITATION = 'https://kook.vip/CU9Bfx'
+import { Command, focusRing, Icon, KOOK_INVITATION } from './WorkbenchShell'
 
 type Change = { action: 'save'; id: string; name: string; url: string }
   | { action: 'remove'; id: string }
   | { action: 'restoreDefaults' }
 
-function ExternalLink(props: { label: string; url: string; disabled?: boolean }) {
+function ExternalLink(props: { label: string; url: string; icon: string; disabled?: boolean; detail?: boolean }) {
   return <Link href={props.url} openWith="system" accessibilityLabel={props.label} disabled={props.disabled}
-    style={{ paddingHorizontal: 10, paddingVertical: 7, backgroundColor: '#185488', borderRadius: 5 }}>
-    <Text style={{ color: '#ffffff', fontSize: 14 }}>{props.label}</Text>
+    focusVisibleStyle={focusRing} hoverStyle={{ backgroundColor: '#262319', borderColor: '#68583b' }}
+    style={{ flex: props.detail ? 1 : undefined, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9,
+      paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' }}>
+    <Icon name={props.icon} size={16} />
+    <View style={{ gap: 3, minWidth: 0, flexShrink: 1 }}>
+      <Text style={{ color: '#dcc592', fontSize: 13, numberOfLines: 1 }}>{props.label + ' ↗'}</Text>
+      <If when={props.detail}><Text style={{ color: '#938c7d', fontSize: 11, numberOfLines: 1 }}>{props.url}</Text></If>
+    </View>
   </Link>
 }
 
@@ -70,17 +75,31 @@ export function ReferencePage(props: { t: Translate; locked: boolean; importLink
     void change({ action: 'save', id: id || createReferenceSiteId(sites()), name: name(), url: url() })
   }
 
-  return <View style={{ flex: 1, gap: 10, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
-    <View style={row}>
-      <Caption value={t('Reference sites open in your default browser.', '资料站会在默认浏览器打开。', '資料站會在預設瀏覽器開啟。', '참고 사이트는 기본 브라우저에서 열립니다.')} />
-      <Action label={t('Import poe.ninja link…', '导入 poe.ninja 链接…', '匯入 poe.ninja 連結…', 'poe.ninja 링크 가져오기…')}
+  function title(site: ReferenceSiteConfig) {
+    if (!site.builtIn || site.name !== DEFAULT_REFERENCE_SITES.find(item => item.id === site.id)?.name) return site.name
+    if (site.id === 'ninja') return t('Ninja builds', '忍者网', '忍者網', '닌자 빌드')
+    if (site.id === 'poe2db') return t('PoE2DB', '编年史', '編年史', 'PoE2DB')
+    return site.name
+  }
+  const icon = (site: ReferenceSiteConfig) => site.id === 'ninja' ? 'BookOpen' : 'Globe2'
+  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#0c0e0cf5', borderColor: '#464034', borderWidth: 1 }}>
+    <View style={{ ...row, padding: 8, backgroundColor: '#10120f', borderBottomWidth: 1, borderColor: '#464034' }}>
+      <Scroll horizontal style={{ flex: 1, minWidth: 110, height: 38 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        {sites().map(site => <ExternalLink icon={icon(site)} label={title(site)} url={site.url} disabled={busy()} />)}
+        <ExternalLink icon="Headphones" label={t('Open KOOK community', '打开 KOOK 社区', '開啟 KOOK 社群', 'KOOK 커뮤니티 열기')} url={KOOK_INVITATION} disabled={busy()} />
+      </Scroll>
+      <Command primary icon="FileInput" label={t('Import poe.ninja link…', '导入 poe.ninja 链接…', '匯入 poe.ninja 連結…', 'poe.ninja 링크 가져오기…')}
         disabled={busy()} onPress={props.importLink} />
-      <ExternalLink label={t('Open KOOK community', '打开 KOOK 社区', '開啟 KOOK 社群', 'KOOK 커뮤니티 열기')} url={KOOK_INVITATION} disabled={busy()} />
     </View>
-    <View style={row}>
-      <Action label={t('Add reference site', '添加资料站', '新增資料站', '참고 사이트 추가')}
+    <View style={{ flex: 1, minHeight: 0, width: '100%', maxWidth: 760, alignSelf: 'center', padding: 16, gap: 10 }}>
+    <View style={{ ...row, padding: 12, backgroundImage: 'linear-gradient(110deg, #251b0e, #11130f)', borderBottomWidth: 1, borderColor: '#463b28' }}>
+      <View style={{ flexGrow: 1, gap: 4 }}>
+        <Text style={{ color: '#e3cf9b', fontSize: 17 }}>{t('Reference sites', '资料站管理', '資料站管理', '참고 사이트 관리')}</Text>
+        <Text style={{ color: '#ac9b7b', fontSize: 12 }}>{t('Reference sites open in your default browser.', '资料站会在默认浏览器打开。', '資料站會在預設瀏覽器開啟。', '참고 사이트는 기본 브라우저에서 열립니다.')}</Text>
+      </View>
+      <Command primary icon="Plus" label={t('Add reference site', '添加资料站', '新增資料站', '참고 사이트 추가')}
         disabled={busy() || !available() || restoring()} onPress={() => editSite()} />
-      <Action label={t('Restore reference defaults', '恢复默认资料站', '還原預設資料站', '기본 참고 사이트 복원')}
+      <Command compact icon="RotateCcw" label={t('Restore reference defaults', '恢复默认资料站', '還原預設資料站', '기본 참고 사이트 복원')}
         disabled={busy() || !available() || restoring()} onPress={() => { edit.set(null); restoring.set(true) }} />
     </View>
     <If when={restoring()}>
@@ -105,16 +124,17 @@ export function ReferencePage(props: { t: Translate; locked: boolean; importLink
     <If when={error()}><Caption value={error()} /></If>
     <List each={sites()} keyExtractor={(site: ReferenceSiteConfig) => site.id}
       estimatedItemSize={68} style={{ flex: 1 }}>
-      {(site: () => ReferenceSiteConfig) => <View style={{ gap: 4, paddingVertical: 4 }}>
-        <View style={row}>
-          <ExternalLink label={site().name} url={site().url} disabled={busy()} />
-          <Action label={t('Edit', '编辑', '編輯', '편집') + ': ' + site().name}
+      {(site: () => ReferenceSiteConfig) => <View style={{ paddingBottom: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8, minHeight: 60,
+          borderWidth: 1, borderColor: '#36352e', backgroundColor: '#151713' }}>
+          <ExternalLink detail icon={icon(site())} label={title(site())} url={site().url} disabled={busy()} />
+          <Command compact icon="Pencil" label={t('Edit', '编辑', '編輯', '편집') + ': ' + site().name}
             disabled={busy() || restoring()} onPress={() => editSite(site())} />
-          <Action label={t('Remove', '移除', '移除', '제거') + ': ' + site().name}
+          <Command compact icon="Trash2" label={t('Remove', '移除', '移除', '제거') + ': ' + site().name}
             disabled={busy() || restoring() || sites().length === 1} onPress={() => void change({ action: 'remove', id: site().id })} />
         </View>
-        <Caption value={site().url} />
       </View>}
     </List>
+    </View>
   </View>
 }

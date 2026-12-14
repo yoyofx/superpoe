@@ -5,6 +5,7 @@ import { buildDamageFlowGraph, damageTypeLabel, expandTransferSource, formatNumb
 import type { DamageStructureReportData, SourceType } from '@/engine/damageStructure'
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, row } from './controls'
+import { Command } from './WorkbenchShell'
 import type { Translate } from './editors'
 import { interfacePoint } from './interfaceScale'
 
@@ -60,6 +61,8 @@ export function DamageFlowGraph(props: {
   const { t } = props
   const selectedId = signal('')
   const frame = signal({ width: 0, height: 0 })
+  const width = signal(0)
+  const compact = () => width() > 0 && width() < 760
   const camera = signal<Camera | null>(null)
   const graph = computed(() => buildDamageFlowGraph(props.data, props.language, props.skillLevel))
   const nodes = computed(() => new Map(graph().nodes.map(node => [node.id, node])))
@@ -121,18 +124,26 @@ export function DamageFlowGraph(props: {
     return `${transferKind(transfer.kind, t)}: ${from} → ${to} ${formatNumber(transfer.value, language, 2)}%`
   }
 
-  return <View style={{ flex: 1, gap: 6 }}>
-    <View style={row}>
-      <Text style={{ color: '#f0f5ff', fontSize: 18 }}>{t('Damage calculation flow', '伤害计算流图', '傷害計算流圖', '피해 계산 흐름')}</Text>
-      <Caption value={props.form && props.form !== props.data.skillName ? `${props.data.skillName} · ${props.form}` : props.data.skillName} />
-      <Action label="−" accessibilityLabel={t('Zoom graph out', '缩小流图', '縮小流圖', '그래프 축소')} onPress={() => zoomBy(0.8)} />
-      <Caption value={`${Math.round(view().zoom * 100)}%`} />
-      <Action label="+" accessibilityLabel={t('Zoom graph in', '放大流图', '放大流圖', '그래프 확대')} onPress={() => zoomBy(1.25)} />
-      <Action label={t('Fit graph', '适应窗口', '適應視窗', '화면에 맞추기')} onPress={() => camera.set(null)} />
-      <Action label={t('Close calculation graph', '关闭伤害计算图', '關閉傷害計算圖', '피해 계산 그래프 닫기')} onPress={props.onClose} />
+  return <View style={{ flex: 1, minHeight: 0, gap: 8 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
+    <View style={{ padding: 10, gap: 8, borderWidth: 1, borderColor: '#5e5038', borderRadius: 3, backgroundColor: '#1b1914' }}>
+      <View style={{ ...row, justifyContent: 'space-between' }}>
+        <View style={{ gap: 4, flexGrow: 1, minWidth: 0 }}>
+          <Text style={{ color: '#e9d6aa', fontSize: 18, fontWeight: '700' }}>{t('Damage calculation flow', '伤害计算流图', '傷害計算流圖', '피해 계산 흐름')}</Text>
+          <Caption value={props.form && props.form !== props.data.skillName ? `${props.data.skillName} · ${props.form}` : props.data.skillName} />
+        </View>
+        <Command label={t('Close calculation graph', '关闭伤害计算图', '關閉傷害計算圖', '피해 계산 그래프 닫기')} onPress={props.onClose} />
+      </View>
+      <View style={row}>
+        <Action label="−" accessibilityLabel={t('Zoom graph out', '缩小流图', '縮小流圖', '그래프 축소')} onPress={() => zoomBy(0.8)} />
+        <Caption value={`${Math.round(view().zoom * 100)}%`} color="#d9c28e" />
+        <Action label="+" accessibilityLabel={t('Zoom graph in', '放大流图', '放大流圖', '그래프 확대')} onPress={() => zoomBy(1.25)} />
+        <Action label={t('Fit graph', '适应窗口', '適應視窗', '화면에 맞추기')} onPress={() => camera.set(null)} />
+      </View>
     </View>
-    <View role="group" accessibilityLabel={t('Damage graph viewport', '伤害流图视口', '傷害流圖視窗', '피해 그래프 영역')}
-      style={{ flex: 1, minHeight: 168, overflow: 'hidden', backgroundColor: '#0f1720' }}
+    <View style={{ flex: 1, minHeight: 0, flexDirection: compact() ? 'column' : 'row', gap: 8 }}>
+      <View role="group" accessibilityLabel={t('Damage graph viewport', '伤害流图视口', '傷害流圖視窗', '피해 그래프 영역')}
+        style={{ flex: 1, minWidth: 0, minHeight: compact() ? 168 : 0, overflow: 'hidden', borderWidth: 1,
+          borderColor: '#4b4333', borderRadius: 3, backgroundColor: '#0d0f0d' }}
       onLayout={({ bounds }) => {
         frame.set(bounds.size)
         if (camera()) camera.set(constrain(camera()!))
@@ -153,17 +164,17 @@ export function DamageFlowGraph(props: {
           cx.fillText(model.title, 16, 40, model.width - 32)
           for (const lane of model.lanes) {
             const top = lane.y - lane.height / 2
-            cx.fillStyle = '#182431'
+            cx.fillStyle = '#171914'
             cx.fillRect(8, top, model.width - 16, lane.height)
             cx.fillStyle = lane.color
             cx.font = '15px sans-serif'
             cx.fillText(lane.label, 16, top + 24)
           }
           for (const header of model.stageHeaders) {
-            cx.fillStyle = '#202e3d'
+            cx.fillStyle = '#29251b'
             cx.fillRect(header.x, GRAPH_HEADER_TOP, header.width, GRAPH_HEADER_HEIGHT - 34)
             cx.font = '14px sans-serif'
-            cx.fillStyle = '#e6edf5'
+            cx.fillStyle = '#e4d6b9'
             cx.fillText(header.title, header.x + 8, GRAPH_HEADER_TOP + 26, header.width - 16)
             cx.font = '16px sans-serif'
             cx.fillStyle = header.color
@@ -210,15 +221,16 @@ export function DamageFlowGraph(props: {
           <Button accessibilityLabel={node.title} tooltip={`${node.title}: ${node.value}`} selected={selectedId() === node.id}
             onPress={() => select(node.id)} style={{ position: 'absolute', ...bounds(), padding: 2, justifyContent: 'center',
               alignItems: 'center', borderWidth: selectedId() === node.id ? 2 : 1, borderColor: node.color, borderRadius: 4,
-              backgroundColor: selectedId() === node.id ? '#17466d' : '#1f2b38' }}>
-            <Text style={{ color: '#f0f5ff', numberOfLines: 2, fontSize: Math.max(8, 15 * view().zoom) }}>{node.title}</Text>
+              backgroundColor: selectedId() === node.id ? '#39301f' : '#212119' }}>
+            <Text style={{ color: '#eadfc8', numberOfLines: 2, fontSize: Math.max(8, 15 * view().zoom) }}>{node.title}</Text>
             <Text style={{ color: node.color, numberOfLines: 2, fontSize: Math.max(8, 16 * view().zoom) }}>{node.value}</Text>
           </Button>
         </If>
       })}
     </View>
-    <View style={{ height: 172, gap: 4, backgroundColor: '#182431', padding: 8, borderRadius: 4 }}>
-      <Caption value={selected() ? `${t('Selected node', '选中节点', '選中節點', '선택한 노드')}: ${selected()!.title}`
+      <View style={{ width: compact() ? '100%' : 280, height: compact() ? 158 : undefined, minHeight: 0, gap: 6,
+        backgroundColor: '#171813', borderWidth: 1, borderColor: '#4b4333', padding: 10, borderRadius: 3 }}>
+      <Caption color="#dec893" value={selected() ? `${t('Selected node', '选中节点', '選中節點', '선택한 노드')}: ${selected()!.title}`
         : t('Select a node to inspect its damage and sources.', '选择节点查看伤害和来源明细。', '選擇節點查看傷害和來源明細。', '노드를 선택하여 피해와 출처를 확인하세요.')} />
       <If when={selected()}>
         <Scroll ref={view => { detailsScroll = view }} style={{ flex: 1 }}>
@@ -236,6 +248,7 @@ export function DamageFlowGraph(props: {
           </View>
         </Scroll>
       </If>
+      </View>
     </View>
   </View>
 }

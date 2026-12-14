@@ -28,7 +28,7 @@ import { refreshPlanFilterQuote } from './liveFilterQuotes'
 import type { createLiveFilterRefresh, FilterRefreshSettings } from './LiveFilterRefresh'
 
 const planMenuItemStyle = { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 4 }
-const planMenuItemActiveStyle = { backgroundColor: '#304865' }
+const planMenuItemActiveStyle = { backgroundColor: '#393122' }
 
 interface PlanSummary { index: number; key: string; realm: MarketRealm; league: string; name: string; baseName: string | null; local: boolean; standalone: boolean }
 interface Library { revision: number; plans: PlanSummary[]; selectedIndex: number | null }
@@ -66,6 +66,7 @@ export function LiveFilterPage(props: {
   const library = signal<Library | null>(null)
   const selected = signal<number | null>(null)
   const search = signal('')
+  const workspaceWidth = signal(0)
   const collapsedLeagues = signal<Record<MarketRealm, ReadonlySet<string>>>({ cn: new Set(), global: new Set() })
   const override = signal<{ plan: PlanSummary; file: FilterBaseFile } | null>(null)
   const basePicker = signal<{ plan: PlanSummary; source: 'folder' | 'neversink' } | null>(null)
@@ -1017,32 +1018,36 @@ export function LiveFilterPage(props: {
     </>
   }
 
-  return <View style={{ flex: 1, gap: 8, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
-    <Caption value={t('Filter plans · local drafts and preview', '过滤器方案 · 本地草稿与预览', '過濾器方案 · 本機草稿與預覽', '필터 계획 · 로컬 초안 및 미리보기')} />
+  return <View style={{ flex: 1, minHeight: 0, gap: 8, padding: 12, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#443d30' }}>
+    <Text style={{ color: '#e7d5ad', fontSize: 18, fontWeight: 600 }}>
+      {t('Filter plans · local drafts and preview', '过滤器方案 · 本地草稿与预览', '過濾器方案 · 本機草稿與預覽', '필터 계획 · 로컬 초안 및 미리보기')}
+    </Text>
     <If when={palette.open() && !editingRules()}>
       <LiveFilterCommandPalette palette={palette} commands={commands()} t={t} />
     </If>
-    <View style={row}>
-      <If when={!newPlan()}><LiveFilterCommandButton palette={palette} t={t} /></If>
-      <If when={inspectorAvailable()}><LiveFilterInspectorToggle inspector={inspector} t={t} /></If>
-      <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'} disabled={navigationLocked()} onPress={() => selectRealm('cn')} />
-      <Action label={t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={props.realm === 'global'} disabled={navigationLocked()} onPress={() => selectRealm('global')} />
-      <Action label={t('Reload filter plans', '重新读取方案', '重新讀取方案', '필터 계획 다시 읽기')} disabled={navigationLocked()} onPress={() => void run(() => readLibrary(false))} />
-      <Action label={t('Open profiles.json…', '打开 profiles.json…', '開啟 profiles.json…', 'profiles.json 열기…')} disabled={navigationLocked()} onPress={() => void run(() => readLibrary(true))} />
-      <Action label={t('Manage installed filters', '管理已安装过滤器', '管理已安裝過濾器', '설치된 필터 관리')}
-        disabled={navigationLocked()} selected={!!managing() && !managing()?.plan}
-        onPress={() => managing() && !managing()?.plan ? managing.set(null) : showInstalled()} />
-      <Action label={t('Filter folder settings', '过滤器目录设置', '過濾器目錄設定', '필터 폴더 설정')}
-        disabled={navigationLocked()} selected={showDirectorySettings()} onPress={toggleDirectorySettings} />
-      <If when={refreshSettings()}>
-        <Action label={t('Refresh settings', '自动刷新设置', '自動重新整理設定', '자동 새로고침 설정')}
-          selected={showRefreshSettings()} disabled={navigationLocked()} onPress={() => showRefreshSettings.set(!showRefreshSettings())} />
-        <Action label={refreshPaused()
-          ? t('Resume automatic refresh', '恢复本区自动刷新', '恢復本區自動重新整理', '이 서버의 자동 새로고침 재개')
-          : t('Pause automatic refresh', '暂停本区自动刷新', '暫停本區自動重新整理', '이 서버의 자동 새로고침 일시 중지')}
-          disabled={navigationLocked()} onPress={toggleRefreshPause} />
-      </If>
-    </View>
+    <Scroll style={{ flexShrink: 1, maxHeight: 112 }}>
+      <View style={{ ...row, padding: 8, borderWidth: 1, borderColor: '#413c30', backgroundColor: '#191a15' }}>
+        <If when={!newPlan()}><LiveFilterCommandButton palette={palette} t={t} /></If>
+        <If when={inspectorAvailable()}><LiveFilterInspectorToggle inspector={inspector} t={t} /></If>
+        <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'} disabled={navigationLocked()} onPress={() => selectRealm('cn')} />
+        <Action label={t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={props.realm === 'global'} disabled={navigationLocked()} onPress={() => selectRealm('global')} />
+        <Action label={t('Reload filter plans', '重新读取方案', '重新讀取方案', '필터 계획 다시 읽기')} disabled={navigationLocked()} onPress={() => void run(() => readLibrary(false))} />
+        <Action label={t('Open profiles.json…', '打开 profiles.json…', '開啟 profiles.json…', 'profiles.json 열기…')} disabled={navigationLocked()} onPress={() => void run(() => readLibrary(true))} />
+        <Action label={t('Manage installed filters', '管理已安装过滤器', '管理已安裝過濾器', '설치된 필터 관리')}
+          disabled={navigationLocked()} selected={!!managing() && !managing()?.plan}
+          onPress={() => managing() && !managing()?.plan ? managing.set(null) : showInstalled()} />
+        <Action label={t('Filter folder settings', '过滤器目录设置', '過濾器目錄設定', '필터 폴더 설정')}
+          disabled={navigationLocked()} selected={showDirectorySettings()} onPress={toggleDirectorySettings} />
+        <If when={refreshSettings()}>
+          <Action label={t('Refresh settings', '自动刷新设置', '自動重新整理設定', '자동 새로고침 설정')}
+            selected={showRefreshSettings()} disabled={navigationLocked()} onPress={() => showRefreshSettings.set(!showRefreshSettings())} />
+          <Action label={refreshPaused()
+            ? t('Resume automatic refresh', '恢复本区自动刷新', '恢復本區自動重新整理', '이 서버의 자동 새로고침 재개')
+            : t('Pause automatic refresh', '暂停本区自动刷新', '暫停本區自動重新整理', '이 서버의 자동 새로고침 일시 중지')}
+            disabled={navigationLocked()} onPress={toggleRefreshPause} />
+        </If>
+      </View>
+    </Scroll>
     <If when={showDirectorySettings() && !hasPendingAction()}>
       <View style={row}>
         <Caption value={t('Preferred filter folder (both realms)', '过滤器首选目录（两区共用）', '過濾器偏好目錄（兩區共用）', '기본 필터 폴더 (두 서버 공통)')} />
@@ -1219,9 +1224,13 @@ export function LiveFilterPage(props: {
       </List>
     </If>
     <If when={!managing() && !hasPendingAction() && library()}>
-      <View style={{ flex: 1, gap: 12, flexDirection: 'row', position: 'relative' }}
-        onLayout={({ bounds }) => inspector.setViewportWidth(bounds.size.width)}>
-        <View style={{ width: 260, gap: 8 }}>
+      <View style={{ flex: 1, minHeight: 0, gap: 12, flexDirection: 'row', position: 'relative' }}
+        onLayout={({ bounds }) => { workspaceWidth.set(bounds.size.width); inspector.setViewportWidth(bounds.size.width) }}>
+        <View style={{ width: workspaceWidth() > 0 && workspaceWidth() < 700 ? Math.max(120, Math.floor(workspaceWidth() * 0.34)) : 260,
+          flexShrink: 0, minHeight: 0, gap: 8, padding: 8, borderWidth: 1, borderColor: '#413c30', backgroundColor: '#171914' }}>
+          <Text style={{ color: '#d8c394', fontSize: 14, fontWeight: 600 }}>
+            {t('Plan library', '方案库', '方案庫', '계획 라이브러리')}
+          </Text>
           <Action label={t('New filter plan…', '新建过滤器方案…', '新建過濾器方案…', '새 필터 계획…')}
             disabled={locked() || pickingBase()} onPress={openNewPlan} />
           <View style={row}>
@@ -1234,12 +1243,12 @@ export function LiveFilterPage(props: {
           <If when={plans().length > 0 && matchingPlans().length === 0}>
             <Caption value={t('No matching plans', '没有匹配的方案', '沒有符合的方案', '일치하는 계획이 없습니다')} />
           </If>
-          <List each={planRows()} keyExtractor={(item: PlanLibraryRow) => item.key} estimatedItemSize={showingPlanLibrary() ? 78 : 38} style={{ flex: 1 }}>
+          <List each={planRows()} keyExtractor={(item: PlanLibraryRow) => item.key} estimatedItemSize={showingPlanLibrary() ? 78 : 38} style={{ flex: 1, minHeight: 64 }}>
             {(item: () => PlanLibraryRow) => {
               const key = () => item().plan?.key ?? ''
               const refresh = () => rowRefreshStatus().get(key())
-              return <View style={{ paddingLeft: item().plan ? 12 : 0 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+              return <View style={{ paddingLeft: item().plan ? 8 : 0, paddingBottom: 6 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 4 }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Action label={item().label} accessibilityLabel={item().accessibilityLabel} selected={plan()?.index === item().plan?.index && !!item().plan}
                       disabled={locked()} onPress={() => item().onPress()} />
@@ -1253,11 +1262,11 @@ export function LiveFilterPage(props: {
                             const target = item().plan
                             if (target) openPlanEditor(target)
                           }} />
-                        <Menu align="end" offset={4} popupStyle={{ backgroundColor: '#263b52', borderRadius: 5, padding: 4 }}
+                        <Menu align="end" offset={4} popupStyle={{ backgroundColor: '#211f18', borderRadius: 2, padding: 4 }}
                           trigger={<Button accessibilityLabel={t(`More actions for plan: ${item().label}`, `方案的更多操作：${item().label}`,
                             `方案的更多操作：${item().label}`, `계획 추가 작업: ${item().label}`)} disabled={navigationLocked() || pickingBase()}
-                            style={{ paddingHorizontal: 8, paddingVertical: 7, borderRadius: 5, backgroundColor: '#263b52' }}>
-                            <Text style={{ color: '#ffffff', fontSize: 14 }}>⋯</Text>
+                            style={{ paddingHorizontal: 8, paddingVertical: 7, borderRadius: 2, borderWidth: 1, borderColor: '#484234', backgroundColor: '#151713' }}>
+                            <Text style={{ color: '#cec4ae', fontSize: 14 }}>⋯</Text>
                           </Button>}>
                           <If when={item().plan?.local}>
                             <MenuItem style={planMenuItemStyle} hoverStyle={planMenuItemActiveStyle} focusVisibleStyle={planMenuItemActiveStyle}
@@ -1336,30 +1345,32 @@ export function LiveFilterPage(props: {
               </View>
             }}
           </List>
-          <If when={plan()}>
-            <Action label={t('Copy saved plan share code', '复制已保存方案分享码', '複製已儲存方案分享碼', '저장된 계획 공유 코드 복사')}
-              disabled={locked() || pickingBase()} onPress={() => copyPlanShareCode()} />
-            <Action label={t('Export saved plan ZIP', '导出已保存方案 ZIP', '匯出已儲存方案 ZIP', '저장된 계획 ZIP 내보내기')}
-              disabled={locked() || pickingBase()} onPress={() => exportZip()} />
-          </If>
-          <Action label={t('Import share code', '导入分享码', '匯入分享碼', '공유 코드 가져오기')}
-            disabled={locked() || pickingBase()} onPress={openShareImport} />
-          <If when={plan()?.local}>
-            <Action label={t('Rename NSH plan…', '重命名 NSH 方案…', '重新命名 NSH 方案…', 'NSH 계획 이름 변경…')}
-              disabled={locked() || pickingBase()} onPress={() => openPlanRename()} />
-            <Action label={t('Duplicate NSH plan', '复制 NSH 方案', '複製 NSH 方案', 'NSH 계획 복사')}
-              disabled={locked() || pickingBase()} onPress={() => duplicatePlan()} />
-            <Action label={t('Delete NSH plan…', '删除 NSH 方案…', '刪除 NSH 方案…', 'NSH 계획 삭제…')}
-              disabled={locked() || pickingBase()} onPress={() => openPlanDeletion()} />
-          </If>
-          <If when={edited()}>
-            <If when={edited()?.plan.local}>
-              <Action label={t('Save plan changes…', '保存方案修改…', '儲存方案修改…', '계획 변경 사항 저장…')}
-                disabled={locked() || pickingBase()} onPress={() => openDraftSave('update')} />
+          <Scroll style={{ flexShrink: 1, maxHeight: 148 }} contentStyle={{ gap: 6, paddingTop: 6 }}>
+            <If when={plan()}>
+              <Action label={t('Copy saved plan share code', '复制已保存方案分享码', '複製已儲存方案分享碼', '저장된 계획 공유 코드 복사')}
+                disabled={locked() || pickingBase()} onPress={() => copyPlanShareCode()} />
+              <Action label={t('Export saved plan ZIP', '导出已保存方案 ZIP', '匯出已儲存方案 ZIP', '저장된 계획 ZIP 내보내기')}
+                disabled={locked() || pickingBase()} onPress={() => exportZip()} />
             </If>
-            <Action label={t('Save draft as NSH plan…', '将草稿另存为 NSH 方案…', '將草稿另存為 NSH 方案…', '초안을 NSH 계획으로 저장…')}
-              disabled={locked() || pickingBase()} onPress={() => openDraftSave('copy')} />
-          </If>
+            <Action label={t('Import share code', '导入分享码', '匯入分享碼', '공유 코드 가져오기')}
+              disabled={locked() || pickingBase()} onPress={openShareImport} />
+            <If when={plan()?.local}>
+              <Action label={t('Rename NSH plan…', '重命名 NSH 方案…', '重新命名 NSH 方案…', 'NSH 계획 이름 변경…')}
+                disabled={locked() || pickingBase()} onPress={() => openPlanRename()} />
+              <Action label={t('Duplicate NSH plan', '复制 NSH 方案', '複製 NSH 方案', 'NSH 계획 복사')}
+                disabled={locked() || pickingBase()} onPress={() => duplicatePlan()} />
+              <Action label={t('Delete NSH plan…', '删除 NSH 方案…', '刪除 NSH 方案…', 'NSH 계획 삭제…')}
+                disabled={locked() || pickingBase()} onPress={() => openPlanDeletion()} />
+            </If>
+            <If when={edited()}>
+              <If when={edited()?.plan.local}>
+                <Action label={t('Save plan changes…', '保存方案修改…', '儲存方案修改…', '계획 변경 사항 저장…')}
+                  disabled={locked() || pickingBase()} onPress={() => openDraftSave('update')} />
+              </If>
+              <Action label={t('Save draft as NSH plan…', '将草稿另存为 NSH 方案…', '將草稿另存為 NSH 方案…', '초안을 NSH 계획으로 저장…')}
+                disabled={locked() || pickingBase()} onPress={() => openDraftSave('copy')} />
+            </If>
+          </Scroll>
         </View>
         <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: 8 }}>
           <If when={showingPlanLibrary() && !pickingBase() && !preview()} else={<PlanOverview />}>

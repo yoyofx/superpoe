@@ -3,6 +3,7 @@ import { currentWindow, Window } from 'nsh/desktop'
 import { parseEquipmentItemRaw } from '@/engine/equipment'
 import type { EquipmentModifierGroup } from '@/types/equipment'
 import { Action, Caption } from './controls'
+import { EquipmentArt } from './EquipmentGrid'
 import type { EquipmentHint } from './EquipmentTooltip'
 import type { Translate } from './editors'
 
@@ -17,7 +18,7 @@ const windowId = 'equipment-pinned-detail'
 const rarityColors: Record<string, string> = {
   normal: '#c8c8c8', magic: '#8888ff', rare: '#ffff77', unique: '#d9854d', relic: '#60c060',
 }
-const detailSection = { gap: 5, padding: 10, borderRadius: 5, backgroundColor: '#192536' } as const
+const detailSection = { gap: 5, padding: 10, borderRadius: 5, backgroundColor: '#181914' } as const
 
 export function createEquipmentDetailWindow(t: Translate, reportError: (error: unknown) => void) {
   const selected = signal<EquipmentDetailTarget | null>(null)
@@ -63,10 +64,11 @@ export function createEquipmentDetailWindow(t: Translate, reportError: (error: u
       })
     })
 
-    return <View style={{ flex: 1, gap: 8, padding: 12, backgroundColor: '#101822' }}>
+    return <View style={{ flex: 1, gap: 8, padding: 12, backgroundColor: '#090b09' }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 8,
-        borderWidth: 1, borderColor: rarityColors[rarity().toLowerCase()] ?? '#61738b', borderRadius: 5 }}>
-        <View style={{ flexGrow: 1, minWidth: 0, gap: 3 }}>
+        borderWidth: 1, borderColor: rarityColors[rarity().toLowerCase()] ?? '#806841', borderRadius: 5 }}>
+        <EquipmentArt name={selected()?.name ?? ''} baseType={selected()?.baseType ?? ''} size={54} />
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={{ color: rarityColors[rarity().toLowerCase()] ?? '#f2dcad', fontSize: 19, fontWeight: '600' }}>
             {selected()?.name ?? ''}
           </Text>

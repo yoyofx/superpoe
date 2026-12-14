@@ -62,11 +62,11 @@ function InspectorGrip({ inspector, t }: { inspector: LiveFilterInspectorState; 
     accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
     onAccessibilityAction={({ actionName }) => step(actionName === 'increment')}
     tooltip={label()} style={{ width: 12, flexShrink: 0, cursor: 'col-resize', alignItems: 'center' }}
-    hoverStyle={{ backgroundColor: '#304865' }} focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#65a6ef' }}
+    hoverStyle={{ backgroundColor: '#393122' }} focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#d7b46b' }}
     onStartShouldSetResponder={begin} onResponderReject={stop} onResponderTerminate={stop}
     onResponderStart={event => { if (event.touches.length !== 1) stop() }}
     onResponderMove={move} onResponderRelease={event => { move(event); stop() }}>
-    <View style={{ pointerEvents: 'none', width: 1, flex: 1, backgroundColor: '#495c75' }} />
+    <View style={{ pointerEvents: 'none', width: 1, flex: 1, backgroundColor: '#514a39' }} />
   </View>
 }
 
@@ -96,16 +96,21 @@ export function LiveFilterInspector(props: {
   const title = () => t('Plan details', '方案详情', '方案詳情', '계획 상세')
   return <View role="region" accessibilityLabel={title()} style={{
     width: inspector.width(), maxWidth: '100%', flexShrink: 0, flexDirection: 'row',
-    backgroundColor: '#141e2a', borderRadius: 6,
+    backgroundColor: '#171914', borderWidth: 1, borderColor: '#514a39',
     ...(inspector.docked() ? {} : { position: 'absolute', top: 0, right: 0, bottom: 0, zIndex: 1 }),
   }}>
     <If when={inspector.docked()}><InspectorGrip inspector={inspector} t={t} /></If>
-    <View style={{ flex: 1, minWidth: 0, gap: 8, padding: 12 }}>
-      <Text style={{ color: '#ffffff', fontWeight: 600 }}>{title()}</Text>
-      <Scroll style={{ flex: 1 }}>
+    <View style={{ flex: 1, minWidth: 0, gap: 10, padding: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderColor: '#413c30' }}>
+        <Text style={{ color: '#e7d5ad', fontSize: 15, fontWeight: 600 }}>{title()}</Text>
+        <If when={!inspector.docked()}>
+          <Action label={t('Close', '关闭', '關閉', '닫기')} accessibilityLabel={t('Close plan details', '关闭方案详情', '關閉方案詳情', '계획 상세 닫기')} onPress={inspector.toggle} />
+        </If>
+      </View>
+      <Scroll style={{ flex: 1, minHeight: 0 }}>
         <View style={{ gap: 8 }}>
           <If when={props.name !== undefined} else={<Caption value={t('No plan selected.', '未选中方案。', '未選取方案。', '선택된 계획이 없습니다.')} />}>
-            <Caption value={props.name ?? ''} />
+            <Text style={{ color: '#e7d5ad', fontSize: 16, fontWeight: 600 }}>{props.name ?? ''}</Text>
             <Caption value={t('League: ', '赛季：', '賽季：', '리그: ') + (props.league || '—')} />
             <Caption value={t('Base filter: ', '基础过滤器：', '基礎過濾器：', '기본 필터: ') + (props.baseName ?? '—')} />
             <If when={props.installation}><InstallationDetails times={props.installation!} t={t} /></If>

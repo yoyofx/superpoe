@@ -304,13 +304,36 @@ pub(super) fn isolated_host(root: &Path) -> (HostChannel, Capabilities, crate::T
 }
 
 pub(super) fn preview_config(host: HostChannel, capabilities: Capabilities) -> EngineConfig {
-    let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned());
+    let mut bundle = Bundle::source(crate::app_source());
     bundle.policy.declared = Some(capabilities);
     let mut config = EngineConfig::new(bundle);
     config.host = host;
     config.ui_sets.push(nsh_base::registry().into());
     config.viewport = Size::new(Points(1100.0), Points(760.0));
     config
+}
+
+#[cfg(feature = "tree")]
+#[test]
+fn new_build_shows_localized_classes_and_ascendancies_for_current_tree() {
+    let dir = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(serde_json::json!({"language":"zh-rCN","defaultRealm":"cn","confirmUnsavedExit":true}))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("新建构筑");
+    page.wait_for("1.0 and 0.5 tree versions", |nodes| {
+        nodes.enabled("1.0").and(nodes.enabled("0.5"))
+    });
+    page.wait_for("1.0 classes", |nodes| {
+        nodes.enabled("暗影").and(nodes.enabled("女巫")).and(nodes.enabled("决斗者"))
+    });
+    page.press("决斗者");
+    page.press("下一步");
+    page.wait_for("Duelist ascendancies", |nodes| {
+        nodes.enabled("骑士").and(nodes.enabled("武器大师"))
+    });
 }
 
 #[cfg(all(windows, feature = "market", feature = "tree"))]
@@ -450,5 +473,140 @@ fn overlay_preview_does_not_enable_game_access() {
         (nodes.count_text("Marker size 110%") == 1
             && nodes.count_text("Applied for this session only. Could not save preferences.") == 1)
             .then_some(())
+    });
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn build_center_filters_pages_and_preserves_editor_changes() {
+    use serde_json::{Value, json};
+    let dir = tempfile::tempdir().unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
+    let builds: Vec<_> = (1..=6)
+        .map(|i| {
+            let mut build = fixture["data"].clone();
+            build["id"] = json!(format!("fixture-{i}"));
+            build["fileRevision"] = json!(1);
+            build["metadata"]["name"] = json!(format!("Build {i}"));
+            build["metadata"]["updatedAt"] = json!(format!("2026-12-0{i}T00:00:00Z"));
+            build["metadata"]["lastOpenedAt"] = json!(format!("2026-12-0{i}T01:00:00Z"));
+            build
+        })
+        .collect();
+    let data = json!({"schemaVersion":1,"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true},"builds":builds});
+    std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    let mut page = Page::start(preview_config(host, caps));
+    let search = page.wait_for("build center", |nodes| nodes.enabled("Search builds"));
+    page.press("Next page");
+    page.wait_for("second page", |nodes| nodes.enabled("Build 1"));
+    page.control.dispatch_event(
+        search,
+        EventKind::ChangeText,
+        EventPayload::Text {
+            text: "Build 2".into(),
+            count: 1,
+        },
+    );
+    page.wait_for("filtered table", |nodes| {
+        (nodes.enabled("Build 1").is_none()
+            && nodes.enabled("Build 2").is_some()
+            && nodes.enabled("Previous page").is_none()
+            && nodes.enabled("Next page").is_none()
+            && nodes.count_text("Build 6") == 1)
+            .then_some(())
+    });
+    page.press("Build 2");
+    let field = page.wait_for("editor", |nodes| nodes.enabled("Build name"));
+    page.control.dispatch_event(
+        field,
+        EventKind::ChangeText,
+        EventPayload::Text {
+            text: "Unsaved draft".into(),
+            count: 1,
+        },
+    );
+    page.wait_for("edited name", |nodes| nodes.enabled("Unsaved draft"));
+    page.press("Build workspace");
+    page.wait_for("return to center", |nodes| nodes.enabled("Search builds"));
+    page.press("Unsaved draft");
+    page.wait_for("reopen draft", |nodes| {
+        (nodes.input_value("Build name") == Some("Unsaved draft")
+            && nodes.count_text("Unsaved") == 1)
+            .then_some(())
+    });
+    page.press("Close build");
+    page.press("Discard changes");
+    page.wait_for("closed", |nodes| nodes.enabled("Search builds"));
+    assert!(page.mounted.enabled("Unsaved draft").is_none());
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn build_editor_selects_equipment_and_applies_gem_changes() {
+    use serde_json::{Value, json};
+    let dir = tempfile::tempdir().unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
+    let mut build = fixture["data"].clone();
+    build["fileRevision"] = json!(1);
+    build["metadata"]["name"] = json!("Editor fixture");
+    let data = json!({"schemaVersion":1,"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true},"builds":[build]});
+    std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Editor fixture");
+    page.press("Helmet");
+    page.wait_for("helmet details", |nodes| {
+        (nodes.input_value("Item ID (0 = empty)") == Some("10")
+            && nodes
+                .input_value("PoB item text")
+                .is_some_and(|raw| raw.contains("The Vertex")))
+        .then_some(())
+    });
+    page.press("Close slot");
+    page.wait_for("closed slot", |nodes| {
+        nodes.enabled("Close slot").is_none().then_some(())
+    });
+    page.press("Stats");
+    page.wait_for("stats page", |nodes| {
+        (nodes.count_text("Stats") == 2).then_some(())
+    });
+    page.press("Configuration");
+    page.wait_for("configuration", |nodes| {
+        nodes.enabled("Search configuration")
+    });
+    page.press("Skills");
+    page.press("1 · Elemental Storm");
+    page.wait_for("first skill group", |nodes| {
+        (nodes.input_value("Gem level") == Some("20")).then_some(())
+    });
+    page.press("10 · Spark");
+    let level = page.wait_for("Spark level", |nodes| {
+        if nodes.input_value("Gem level") == Some("21") {
+            nodes.enabled("Gem level")
+        } else {
+            None
+        }
+    });
+    page.control.dispatch_event(
+        level,
+        EventKind::ChangeText,
+        EventPayload::Text {
+            text: "19".into(),
+            count: 1,
+        },
+    );
+    page.press("Apply");
+    page.wait_for("applied gem level", |nodes| {
+        (nodes.count_text("Unsaved") == 1 && nodes.enabled("Apply").is_none()).then_some(())
+    });
+    page.press("Equipment");
+    page.wait_for("equipment layout", |nodes| nodes.enabled("Equipment slots"));
+    page.press("Skills");
+    page.press("10 · Spark");
+    page.wait_for("retained gem change", |nodes| {
+        (nodes.input_value("Gem level") == Some("19")).then_some(())
     });
 }

@@ -1,7 +1,7 @@
 import type { AffixTierLabels } from '@/engine/marketAffixTierDisplay'
 import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
 import { matchesPriceDraft, priceItemLabel, type VerifiedPriceResult } from './agentTrade'
-import { cleanup, computed, effect, List, nativeComponent, signal, View, type NativeComponentRef } from 'nsh'
+import { cleanup, computed, effect, List, nativeComponent, Scroll, signal, Text, View, type NativeComponentRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, Field, row } from './controls'
@@ -22,6 +22,7 @@ import type { EquipmentSimilarDraft } from './EquipmentSimilarSearch'
 import { AgentPriceDraftIdentity, type AgentPriceDraft } from './AgentSlotTradeDraft'
 import { MarketFilterPanel, type FilterReply } from './MarketFilterPanel'
 import { MarketSavedSearches, savedSearchLabel, type SavedSearchSummary, type SavedSearchLibrary } from './MarketSavedSearches'
+import { Command } from './WorkbenchShell'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
@@ -74,7 +75,7 @@ const Global = nativeComponent<BrowserProps, BrowserEvents>('superpoe.market-glo
 
 function AffixLegend(props: { t: Translate }) {
   const palette = MARKET_AFFIX_TIER_PALETTE
-  return <View style={{ gap: 6, padding: 8, borderRadius: 5, backgroundColor: '#111b29' }}>
+  return <View style={{ gap: 6, padding: 8, borderRadius: 3, borderWidth: 1, borderColor: '#4b4030', backgroundColor: '#171712' }}>
     <View style={row}>
       {palette.map(({ color }, tier) => <View style={{ borderWidth: 1, borderColor: color, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 }}>
         <Caption color={color} value={'T' + tier + (tier === palette.length - 1 ? '+' : '')} />
@@ -215,6 +216,7 @@ export function MarketPage(props: {
   agentPriceDraft: AgentPriceDraft | null; onAgentPriceDraftUsed: () => void;
 }) {
   const realm = () => props.realm
+  const width = signal(1100)
   const confirm = signal(false)
   const confirmReset = signal(false)
   const legend = signal(false)
@@ -634,40 +636,48 @@ export function MarketPage(props: {
   // Settings saves and minimization hide the child window temporarily. Keep its
   // document and history until the workspace or realm actually changes.
   const retained = (key: MarketRealm) => (props.visible && realm() === key) || liveActive(liveStates()[key])
+  const panelTitle = () => {
+    switch (panel()) {
+      case 'filters': return props.t('Advanced filters', '高级筛选', '進階篩選', '고급 필터')
+      case 'listings': return props.t('Current listings', '当前挂单', '目前刊登', '현재 매물')
+      case 'favorites': return props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')
+      case 'searches': return props.t('Saved searches', '已保存搜索', '已儲存搜尋', '저장된 검색')
+      case 'price': return props.t('Price check', '查价', '查價', '가격 확인')
+      case 'find-better': return props.t('Find better equipment', '寻找更好装备', '尋找更好裝備', '더 나은 장비 찾기')
+      case 'live': return props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')
+      case 'opportunity-history': return props.t('Opportunity history', '机会历史', '機會歷史', '기회 기록')
+      default: return ''
+    }
+  }
 
-  return <View style={props.visible ? { flex: 1, gap: 8, padding: 12, backgroundColor: '#192536', borderRadius: 6 } : { height: 0 }}>
+  return <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={props.visible ? { flex: 1, minHeight: 0, gap: 6, padding: 8, backgroundColor: '#0d0f0d' } : { height: 0 }}>
     <If when={props.visible}>
-      <View style={{ gap: 8 }}>
-        <View style={row}>
+      <View style={{ gap: 6 }}>
+        <Scroll horizontal style={{ flexShrink: 0 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <If when={__SUPERPOE_NSH_WINDOWS__}>
+            <Command compact icon="ChevronLeft" label={props.t('Back', '后退', '上一頁', '뒤로')} disabled={unavailable() || !nav()?.back} onPress={() => pane()?.command('back', null)} />
+            <Command compact icon="ChevronRight" label={props.t('Forward', '前进', '下一頁', '앞으로')} disabled={unavailable() || !nav()?.forward} onPress={() => pane()?.command('forward', null)} />
+          </If>
+          <Command compact icon={nav()?.loading ? 'CircleStop' : 'RefreshCw'} label={nav()?.loading ? props.t('Stop loading', '停止加载', '停止載入', '중지') : props.t('Reload marketplace', '刷新集市', '重新載入市集', '거래소 새로고침')}
+            disabled={unavailable()} onPress={() => pane()?.command(nav()?.loading ? 'stop' : 'reload', null)} />
+          <Command compact icon="Store" label={props.t('Marketplace home', '集市主页', '市集首頁', '거래소 홈')} disabled={unavailable()} onPress={() => pane()?.command('home', null)} />
+          <View style={{ justifyContent: 'center', height: 32, minWidth: 164, paddingHorizontal: 10, borderWidth: 1, borderColor: '#38372c', backgroundColor: '#10120f' }}>
+            <Text style={{ color: '#b7ad97', fontSize: 12 }}>{realm() === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'}</Text>
+          </View>
           <Action label={props.t('China realm', '国服', '國服', '중국 서버')} selected={realm() === 'cn'} disabled={locked()} onPress={() => selectRealm('cn')} />
           <Action label={props.t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={realm() === 'global'} disabled={locked()} onPress={() => selectRealm('global')} />
-          <Caption value={realm() === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'} />
+          <Action label={props.t('Official sign-in', '官网登录', '官網登入', '공식 로그인')} disabled={unavailable()} onPress={signIn} />
           <Action label={props.t('Affix legend', '词缀图例', '詞綴圖例', '속성 범례')} selected={legend()} onPress={() => legend.set(!legend())} />
           <If when={__SUPERPOE_NSH_WINDOWS__}>
             <Action label={props.t('Open in browser', '在系统浏览器打开', '在系統瀏覽器開啟', '브라우저에서 열기')} disabled={unavailable() || !nav()?.external} onPress={() => pane()?.command('open-external', null)} />
           </If>
-        </View>
+        </Scroll>
         <If when={legend()}><AffixLegend t={props.t} /></If>
-        <View style={row}>
-          <If when={__SUPERPOE_NSH_WINDOWS__}>
-            <Action label={props.t('Back', '后退', '上一頁', '뒤로')} disabled={unavailable() || !nav()?.back} onPress={() => pane()?.command('back', null)} />
-            <Action label={props.t('Forward', '前进', '下一頁', '앞으로')} disabled={unavailable() || !nav()?.forward} onPress={() => pane()?.command('forward', null)} />
-          </If>
-          <Action label={props.t('Marketplace home', '集市主页', '市集首頁', '거래소 홈')} disabled={unavailable()} onPress={() => pane()?.command('home', null)} />
-          <Action label={props.t('Official sign-in', '官网登录', '官網登入', '공식 로그인')} disabled={unavailable()} onPress={signIn} />
-          <Action label={nav()?.loading ? props.t('Stop loading', '停止加载', '停止載入', '중지') : props.t('Reload marketplace', '刷新集市', '重新載入市集', '거래소 새로고침')}
-            disabled={unavailable()} onPress={() => pane()?.command(nav()?.loading ? 'stop' : 'reload', null)} />
-          <If when={__SUPERPOE_NSH_WINDOWS__}>
-            <Action label={props.t('Clear disk cache', '清理磁盘缓存', '清理磁碟快取', '디스크 캐시 지우기')} disabled={unavailable()} onPress={() => pane()?.command('clear-cache', null)} />
-            <Action label={props.t('Reset site data…', '重置站点数据…', '重設網站資料…', '사이트 데이터 초기화…')} disabled={unavailable()} onPress={() => { confirm.set(false); confirmReset.set(!confirmReset()) }} />
-          </If>
-          <Action label={props.t('Clear this realm…', '清理本区…', '清理本區…', '이 서버 지우기…')} disabled={unavailable()} onPress={() => { confirmReset.set(false); confirm.set(!confirm()) }} />
-        </View>
         <If when={!!navigationFailure()}><Caption value={navigationFailure()} /></If>
         <If when={__SUPERPOE_NSH_WINDOWS__ && !!state() && !state()?.ready && !busy()}>
           <Action label={props.t('Recreate browser', '重新创建浏览器', '重新建立瀏覽器', '브라우저 다시 생성')} disabled={locked()} onPress={() => pane()?.command('recover-browser', null)} />
         </If>
-        <View style={row}>
+        <Scroll horizontal style={{ flexShrink: 0 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Action label={props.t('Advanced filters', '高级筛选', '進階篩選', '고급 필터')} selected={panel() === 'filters'} disabled={unavailable()} onPress={showFilters} />
           <Action label={props.t('Save current search', '保存当前搜索', '儲存目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={() => pane()?.command('save-search', null)} />
           <Action label={props.t('Restore saved search', '恢复已保存搜索', '還原已儲存搜尋', '저장한 검색 복원')} disabled={unavailable()} onPress={() => pane()?.command('restore-search', null)} />
@@ -676,22 +686,54 @@ export function MarketPage(props: {
             <Action label={props.t('Save result code only', '仅保存结果页搜索码', '僅儲存結果頁搜尋碼', '결과 코드만 저장')}
               disabled={unavailable()} onPress={() => pane()?.command('save-search-code', null)} />
           </If>
-        </View>
-        <View style={row}>
-          <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} disabled={unavailable()} onPress={readListings} />
-          <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} disabled={unavailable()} onPress={showFavorites} />
-          <Action label={props.t('Price check', '查价', '查價', '가격 확인')} disabled={unavailable()} onPress={showPriceCheck} />
+          <Action label={props.t('Read current listings', '读取当前挂单', '讀取目前刊登', '현재 매물 읽기')} selected={panel() === 'listings'} disabled={unavailable()} onPress={readListings} />
+          <Action label={props.t('Equipment library', '装备仓库', '裝備庫', '장비 보관함')} selected={panel() === 'favorites'} disabled={unavailable()} onPress={showFavorites} />
+          <Action label={props.t('Price check', '查价', '查價', '가격 확인')} selected={panel() === 'price'} disabled={unavailable()} onPress={showPriceCheck} />
           <Action label={props.t('Live monitoring', '实时监控', '即時監控', '실시간 감시')}
-            disabled={unavailable()} onPress={() => { choosingLiveSearch.set(false); panel.set('live'); liveCommand('live-read') }} />
+            selected={panel() === 'live'} disabled={unavailable()} onPress={() => { choosingLiveSearch.set(false); panel.set('live'); liveCommand('live-read') }} />
           <Action label={props.t('Opportunity history', '机会历史', '機會歷史', '기회 기록')}
-            disabled={unavailable()} onPress={() => { panel.set('opportunity-history'); liveCommand('live-read') }} />
-          <If when={panel() !== null}>
-            <Action label={props.t('Close listing panel', '关闭挂单面板', '關閉刊登面板', '매물 패널 닫기')} onPress={() => {
+            selected={panel() === 'opportunity-history'} disabled={unavailable()} onPress={() => { panel.set('opportunity-history'); liveCommand('live-read') }} />
+          <If when={__SUPERPOE_NSH_WINDOWS__}>
+            <Action label={props.t('Clear disk cache', '清理磁盘缓存', '清理磁碟快取', '디스크 캐시 지우기')} disabled={unavailable()} onPress={() => pane()?.command('clear-cache', null)} />
+            <Action label={props.t('Reset site data…', '重置站点数据…', '重設網站資料…', '사이트 데이터 초기화…')} disabled={unavailable()} onPress={() => { confirm.set(false); confirmReset.set(!confirmReset()) }} />
+          </If>
+          <Action label={props.t('Clear this realm…', '清理本区…', '清理本區…', '이 서버 지우기…')} disabled={unavailable()} onPress={() => { confirmReset.set(false); confirm.set(!confirm()) }} />
+        </Scroll>
+        <Caption value={priceResult()?.category && state()?.state === 'price-ready'
+          ? props.t('Verified prices for matching items.', '已核验匹配物品的挂单报价。', '已核實符合條件的刊登價格。', '일치하는 아이템의 가격을 확인했습니다.')
+          : statusLabel(state()?.state, props.t, !!priceResult()?.name)} />
+        <If when={confirm()}>
+          <View style={row}>
+            <Caption value={props.t('Sign out and clear site data for this realm only?', '退出本区并清除本区站点数据？', '登出本區並清除本區網站資料？', '이 서버만 로그아웃하고 사이트 데이터를 지울까요?')} />
+            <Action label={props.t('Confirm realm clear', '确认清理本区', '確認清理本區', '서버 데이터 삭제 확인')} disabled={unavailable()} onPress={clearRealm} />
+            <Action label={props.t('Cancel realm clear', '取消清理', '取消清理', '삭제 취소')} onPress={() => confirm.set(false)} />
+          </View>
+        </If>
+        <If when={confirmReset()}>
+          <View style={row}>
+            <Caption value={props.t('Clear this realm’s site storage and cache while keeping cookies? Some sites may require sign-in again.', '清除本区站点存储和缓存并保留 Cookie？部分网站可能需要重新登录。', '清除本區網站儲存資料和快取並保留 Cookie？部分網站可能需要重新登入。', '이 서버의 사이트 저장소와 캐시를 지우고 쿠키는 유지할까요? 일부 사이트는 다시 로그인해야 할 수 있습니다.')} />
+            <Action label={props.t('Confirm reset', '确认重置', '確認重設', '초기화 확인')} disabled={unavailable()} onPress={resetBrowser} />
+            <Action label={props.t('Cancel reset', '取消重置', '取消重設', '초기화 취소')} onPress={() => confirmReset.set(false)} />
+          </View>
+        </If>
+      </View>
+    </If>
+    <View style={props.visible ? { flex: 1, minHeight: 0, gap: 8, flexDirection: width() < 800 ? 'column' : 'row' } : { height: 0 }}>
+      <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+        <If when={retained('cn')}><China affixLabels={affixLabels()} shown={shown('cn')} ref={(view) => { panes.cn = view }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('cn') ? { flex: 1 } : { height: 0 }} /></If>
+        <If when={retained('global')}><Global affixLabels={affixLabels()} shown={shown('global')} ref={(view) => { panes.global = view }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('global') ? { flex: 1 } : { height: 0 }} /></If>
+      </View>
+      <If when={props.visible && panel() !== null}>
+        <View style={{ width: width() < 800 ? '100%' : Math.min(550, width() * 0.43), height: width() < 800 ? '45%' : undefined,
+          minHeight: 0, borderWidth: 1, borderColor: '#514433', backgroundColor: '#12130f' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#514433', backgroundColor: '#1d1c16' }}>
+            <Text style={{ color: '#e3cc9d', fontSize: 15 }}>{panelTitle()}</Text>
+            <Command compact icon="X" label={props.t('Close listing panel', '关闭挂单面板', '關閉刊登面板', '매물 패널 닫기')} onPress={() => {
               if (panel() === 'price') setPriceResult(null)
               panel.set(null)
             }} />
-          </If>
-        </View>
+          </View>
+          <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 8, padding: 10 }}>
         <If when={panel() === 'filters'}>
           <MarketFilterPanel t={props.t} language={props.language} locked={unavailable()} reply={filterReply()} send={sendFilter}
             close={() => panel.set(null)} />
@@ -847,26 +889,9 @@ export function MarketPage(props: {
             </If>
           </View>
         </If>
-        <Caption value={priceResult()?.category && state()?.state === 'price-ready'
-          ? props.t('Verified prices for matching items.', '已核验匹配物品的挂单报价。', '已核實符合條件的刊登價格。', '일치하는 아이템의 가격을 확인했습니다.')
-          : statusLabel(state()?.state, props.t, !!priceResult()?.name)} />
-        <If when={confirm()}>
-          <View style={row}>
-            <Caption value={props.t('Sign out and clear site data for this realm only?', '退出本区并清除本区站点数据？', '登出本區並清除本區網站資料？', '이 서버만 로그아웃하고 사이트 데이터를 지울까요?')} />
-            <Action label={props.t('Confirm realm clear', '确认清理本区', '確認清理本區', '서버 데이터 삭제 확인')} disabled={unavailable()} onPress={clearRealm} />
-            <Action label={props.t('Cancel realm clear', '取消清理', '取消清理', '삭제 취소')} onPress={() => confirm.set(false)} />
-          </View>
-        </If>
-        <If when={confirmReset()}>
-          <View style={row}>
-            <Caption value={props.t('Clear this realm’s site storage and cache while keeping cookies? Some sites may require sign-in again.', '清除本区站点存储和缓存并保留 Cookie？部分网站可能需要重新登录。', '清除本區網站儲存資料和快取並保留 Cookie？部分網站可能需要重新登入。', '이 서버의 사이트 저장소와 캐시를 지우고 쿠키는 유지할까요? 일부 사이트는 다시 로그인해야 할 수 있습니다.')} />
-            <Action label={props.t('Confirm reset', '确认重置', '確認重設', '초기화 확인')} disabled={unavailable()} onPress={resetBrowser} />
-            <Action label={props.t('Cancel reset', '取消重置', '取消重設', '초기화 취소')} onPress={() => confirmReset.set(false)} />
-          </View>
-        </If>
-      </View>
-    </If>
-    <If when={retained('cn')}><China affixLabels={affixLabels()} shown={shown('cn')} ref={(view) => { panes.cn = view }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('cn') ? { flex: 1 } : { height: 0 }} /></If>
-    <If when={retained('global')}><Global affixLabels={affixLabels()} shown={shown('global')} ref={(view) => { panes.global = view }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('global') ? { flex: 1 } : { height: 0 }} /></If>
+          </Scroll>
+        </View>
+      </If>
+    </View>
   </View>
 }

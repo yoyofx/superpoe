@@ -102,15 +102,15 @@ export function PriceHotkeySettingsRow(props: { hotkey: ReturnType<typeof create
     }
   }
   const locked = () => props.locked || hotkey.busy() || !hotkey.editable()
-  return <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>
+  return <View style={{ ...row, padding: 8, backgroundColor: '#11130f' }}>
     <Caption value={t('Game price-check hotkey: ', '游戏查价热键：', '遊戲查價快捷鍵：', '게임 가격 확인 단축키: ') + hotkey.accelerator()} />
     <If when={hotkey.editable()}>
       <View role="button" ref={(view: ViewRef) => { recorder = view }}
         accessibilityLabel={t('Price-check hotkey keys: ', '查价热键组合：', '查價快捷鍵組合：', '가격 확인 키 조합: ') + hotkey.draft()}
         focusable={!locked()} accessibilityState={{ disabled: locked() }}
         onPress={() => recorder?.focus()} captureKeys={['enter', 'space']}
-        style={{ padding: 7, borderWidth: 1, borderColor: '#495c75', borderRadius: 4, backgroundColor: '#141e2a' }}
-        focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#65a6ef' }}
+        style={{ padding: 7, borderWidth: 1, borderColor: '#514a39', borderRadius: 4, backgroundColor: '#0b0d0c' }}
+        focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#d7b46b' }}
         onKeyDown={({ key: logicalKey, code, repeat, modifiers }) => {
           if (locked() || repeat || modifiers.altGraph) return
           if (code === 'Tab' && !(modifiers.control || modifiers.alt || modifiers.platform)) return

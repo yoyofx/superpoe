@@ -68,6 +68,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -75,8 +77,19 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Generate pinned Lua bundles
+        run: npm run pipeline:lua
+
+      - name: Verify pinned Lua bundles
+        run: npm run verify:lua:upstream
 
       - name: Verify runner architecture
         shell: bash
@@ -125,8 +138,6 @@ jobs:
         continue-on-error: true
         run: npm run test:ci
 
-      - name: Verify pinned PoB runtime
-        run: npm run verify:lua
       - name: Audit translation coverage
         run: npm run verify:translations -- --limit 10
 

@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from upstreams import check
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
@@ -84,6 +86,10 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
     translations = load_json(DATA / "Translate" / "translation-files.json")
     lua_manifest = load_json(PUBLIC / "pob-lua" / "manifest.json")
     project_lua_manifest = load_json(PUBLIC / "superpoe-lua" / "manifest.json")
+    if lua_manifest.get("pob", {}).get("commit") != check(POB.relative_to(ROOT).as_posix()):
+        errors.append("PoB gitlink changed: run npm run pipeline:lua")
+    if translations.get("source", {}).get("commit") != check(POECHARM.relative_to(ROOT).as_posix()):
+        errors.append("PoeCharm2 gitlink changed: run npm run pipeline:translations")
 
     visible_skills = [entry for entry in skill_catalog.get("entries", {}).values() if entry.get("userVisible")]
     skill_paths = {entry["icon"] for entry in visible_skills if entry.get("icon")}
@@ -199,7 +205,7 @@ def generated_files() -> list[dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate generated resources and build the global manifest")
-    parser.add_argument("version", nargs="?", default="0_5")
+    parser.add_argument("version", nargs="?", default="1_0")
     parser.add_argument("--validate-only", action="store_true")
     args = parser.parse_args()
 

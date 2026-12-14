@@ -5,10 +5,23 @@ edition = "2024"
 rust-version = "1.97"
 publish = false
 
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+
+[profile.release.package.brotli]
+opt-level = 3
+
+[profile.release-fast]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+
 [features]
 default = ["tree", "market"]
 tree = ["dep:webview2-com", "dep:objc2-web-kit", "dep:block2"]
-market = ["dep:webview2-com", "dep:objc2-app-kit", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript", "dep:flate2"]
+market = ["dep:webview2-com", "dep:objc2-app-kit", "dep:objc2-web-kit", "dep:block2", "objc2-web-kit/WKNavigationResponse", "objc2-web-kit/WKUIDelegate", "objc2-web-kit/WKWindowFeatures", "objc2-web-kit/WKContentWorld", "objc2-web-kit/WKUserScript"]
 
 [dependencies]
 nsh-base = { version = "=0.7.2", default-features = false }
@@ -31,7 +44,8 @@ sha2 = "0.10"
 base64 = "0.22"
 lewton = "0.10.2"
 zip = { version = "9", default-features = false }
-flate2 = { version = "1", optional = true }
+flate2 = "1"
+brotli-decompressor = "6.4"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 
 [target.'cfg(windows)'.dependencies]
@@ -56,6 +70,7 @@ objc2-web-kit = { version = "0.3.2", optional = true, default-features = false, 
 ] }
 
 [build-dependencies]
+brotli = "9.1"
 lewton = "0.10.2"
 nsh-base = { version = "=0.7.2", default-features = false }
 nsh-bundler = { version = "=0.7.2", default-features = false }

@@ -28,11 +28,13 @@ function SystemClock(props: { t: Translate }) {
   })
   void refresh()
 
-  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 3, backgroundColor: '#101822' }}>
-    <Text style={{ color: '#b9c9da', fontSize: 13 }}>
-      {props.t('Local system time', '本地系统时间', '本機系統時間', '로컬 시스템 시간')}
-    </Text>
-    <Text style={{ color: '#f0f5ff', fontSize: 37, fontWeight: '700' }}>{text()}</Text>
+  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 12, backgroundColor: '#11130f' }}>
+    <View style={{ width: '100%', alignItems: 'center', gap: 8, padding: 18, borderWidth: 1, borderColor: '#5a4c35', backgroundColor: '#1a1913' }}>
+      <Text style={{ color: '#b6a88b', fontSize: 13 }}>
+        {props.t('Local system time', '本地系统时间', '本機系統時間', '로컬 시스템 시간')}
+      </Text>
+      <Text style={{ color: '#ebd39a', fontSize: 37, fontWeight: '700' }}>{text()}</Text>
+    </View>
   </View>
 }
 
@@ -98,10 +100,12 @@ function MapTimer(props: { t: Translate }) {
     }
   }
 
-  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 4, padding: 8, backgroundColor: '#101822' }}>
-    <Caption value={phase()} />
-    <Text style={{ color: '#f0f5ff', fontSize: 32, fontWeight: '700' }}>{formatElapsed(state()?.seconds ?? 0)}</Text>
-    <Caption value={state()?.area ?? ''} />
+  return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 7, padding: 10, backgroundColor: '#11130f' }}>
+    <View style={{ width: '100%', alignItems: 'center', gap: 3, padding: 9, borderWidth: 1, borderColor: '#5a4c35', backgroundColor: '#1a1913' }}>
+      <Caption value={phase()} color="#c5ae7d" />
+      <Text style={{ color: '#ebd39a', fontSize: 32, fontWeight: '700' }}>{formatElapsed(state()?.seconds ?? 0)}</Text>
+      <If when={state()?.area}><Caption value={state()?.area ?? ''} /></If>
+    </View>
     <Caption value={status()} />
     <ChooseClientLog t={t} />
   </View>
@@ -196,14 +200,37 @@ function CampaignTimer(props: { t: Translate; openHistory: () => void }) {
       ?? t('Unknown chapter', '尚未识别章节', '尚未識別章節', '알 수 없는 장')
     return t('Current chapter', '当前章节', '目前章節', '현재 장') + ': ' + label
   }
-  return <View style={{ flex: 1, alignItems: 'center', gap: 4, padding: 8, backgroundColor: '#101822' }}>
-    <Caption value={phaseLabel()} />
-    <Text style={{ color: '#f0f5ff', fontSize: 30, fontWeight: '700' }}>{formatElapsed(snapshot()?.seconds ?? 0)}</Text>
-    <Caption value={chapter()} />
-    <View style={row}>
-      {chapters.map((name, index) => <Caption value={name() + ': ' + (snapshot()?.segments[index] == null ? '—' : formatElapsed(snapshot()!.segments[index]!))} />)}
-    </View>
-    <View style={row}>
+  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#11130f' }}>
+    <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 10, gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 3, padding: 8, borderLeftWidth: 2, borderLeftColor: '#b89a5f', backgroundColor: '#1d1c15' }}>
+          <Text style={{ color: '#aa9e86', fontSize: 11 }}>{t('Total time', '总耗时', '總耗時', '총 시간')}</Text>
+          <Text style={{ color: '#ebd39a', fontSize: 22, fontWeight: '700' }}>{formatElapsed(snapshot()?.seconds ?? 0)}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 3, padding: 8, borderLeftWidth: 2, borderLeftColor: '#66583f', backgroundColor: '#1d1c15' }}>
+          <Text style={{ color: '#aa9e86', fontSize: 11 }}>{phaseLabel()}</Text>
+          <Text style={{ color: '#ded2bb', fontSize: 13 }}>{chapter()}</Text>
+        </View>
+      </View>
+      <Text style={{ color: '#c8b58d', fontSize: 13, fontWeight: 600 }}>{t('Campaign segments', '章节分段', '章節分段', '스토리 구간')}</Text>
+      <View style={{ gap: 4 }}>
+        {chapters.map((name, index) => <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+          minHeight: 26, paddingHorizontal: 9, borderWidth: 1,
+          borderColor: snapshot()?.chapter === index + 1 ? '#806c45' : '#2c2c23',
+          backgroundColor: snapshot()?.chapter === index + 1 ? '#2b261b' : '#191a15' }}>
+          <Text style={{ color: snapshot()?.chapter === index + 1 ? '#e0c482' : '#c8bda7', fontSize: 13 }}>{name()}</Text>
+          <Text style={{ color: snapshot()?.chapter === index + 1 ? '#e0c482' : '#a69b84', fontSize: 13 }}>
+            {snapshot()?.segments[index] == null ? '—' : formatElapsed(snapshot()!.segments[index]!)}
+          </Text>
+        </View>)}
+      </View>
+      <View style={row}>
+        <ChooseClientLog t={t} />
+        <Action label={t('Campaign history', '开荒历史', '開荒歷史', '캠페인 기록')} disabled={busy()} onPress={props.openHistory} />
+      </View>
+      <If when={error() || snapshot()?.error}><Caption value={error() || snapshot()?.error || ''} color="#ffb992" /></If>
+    </Scroll>
+    <View style={{ ...row, padding: 8, borderTopWidth: 1, borderColor: '#514936', backgroundColor: '#181914' }}>
       <If when={!activeRun()}>
         <Action label={t('Start campaign', '开始开荒', '開始開荒', '캠페인 시작')} disabled={!phase() || phase() === 'unavailable' || busy()} onPress={() => void act('start')} />
       </If>
@@ -218,11 +245,6 @@ function CampaignTimer(props: { t: Translate; openHistory: () => void }) {
         <Action label={t('Reset campaign', '重置开荒', '重置開荒', '캠페인 초기화')} disabled={busy()} onPress={() => void act('reset')} />
       </If>
     </View>
-    <View style={row}>
-      <ChooseClientLog t={t} />
-      <Action label={t('Campaign history', '开荒历史', '開荒歷史', '캠페인 기록')} disabled={busy()} onPress={props.openHistory} />
-    </View>
-    <If when={error() || snapshot()?.error}><Caption value={error() || snapshot()?.error || ''} /></If>
   </View>
 }
 
@@ -346,7 +368,7 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
     }
   }
 
-  return <View style={{ flex: 1, gap: 6, padding: 8, backgroundColor: '#101822' }}>
+  return <View style={{ flex: 1, minHeight: 0, gap: 6, padding: 8, backgroundColor: '#11130f' }}>
     <View style={row}>
       <Action label={t('Back to timer', '返回计时', '返回計時', '타이머로 돌아가기')} disabled={loading()} onPress={props.back} />
       <Action label={t('Import campaign.sqlite…', '导入 campaign.sqlite…', '匯入 campaign.sqlite…', 'campaign.sqlite 가져오기…')}
@@ -409,7 +431,7 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
           </List>
           <Scroll style={{ flex: 1, minWidth: 0 }} contentStyle={{ gap: 3 }}>
             <If when={selected()}>
-              <Text style={{ fontSize: 16, color: '#f0f5ff', fontWeight: '700' }}>{statusLabel()}</Text>
+              <Text style={{ fontSize: 16, color: '#e7d5ad', fontWeight: '700' }}>{statusLabel()}</Text>
               <If when={completedRuns().length > 1}>
                 <View style={row}>
                   <Action label={t('Set baseline', '设为基准', '設為基準', '기준으로 설정')}

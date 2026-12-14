@@ -541,7 +541,7 @@ export class PobBuildObject {
         .sort(([nodeA], [nodeB]) => Number(nodeA) - Number(nodeB))
         .map(([nodeId, effectId]) => `{${nodeId},${effectId}}`)
         .join(',')
-      setAttribute('masteryEffects', masteryEffects)
+      setAttribute('masteryEffects', masteryEffects, true)
     }
 
     const upsertChild = (elem: string, attributes: Record<string, string>, shouldExist: boolean) => {

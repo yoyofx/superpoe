@@ -1,5 +1,7 @@
-# External resources (not committed, copy on setup)
-upstreams/
+# Only the two pinned Git submodules belong in the superproject.
+/upstreams/*
+!/upstreams/PathOfBuilding-PoE2/
+!/upstreams/PoeCharm2/
 Builds/
 
 # Dependencies
@@ -11,10 +13,11 @@ dist-electron/
 release/
 tsconfig.tsbuildinfo
 
-# Frontend runtime files. Everything under public/ is served by the app and
-# must be committed so fresh checkouts do not miss tree data or images.
+# Keep frontend assets except for the reproducible Lua bundles.
 !public/
 !public/**
+/public/pob-lua/
+/public/superpoe-lua/
 
 # Logs and local scratch files
 *.log

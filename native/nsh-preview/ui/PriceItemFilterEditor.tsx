@@ -1,4 +1,4 @@
-import { signal, View } from 'nsh'
+import { signal, Text, View } from 'nsh'
 import type { TradeFilterRarity } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -62,19 +62,24 @@ export function PriceItemFilterEditor(props: {
     const { min, max } = props.draft.ranges[key] ?? {}
     return translate(fields[key]) + (min?.trim() || max?.trim() ? `: ${min || '…'}–${max || '…'}` : '')
   }
-  return <View style={{ gap: 5 }}>
+  return <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
+    <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Item filters', '物品筛选', '物品篩選', '아이템 필터')}</Text>
     <View style={row}>
       <Action label={props.draft.matchBase ? t('Match base: On', '匹配底材：开', '匹配基底：開', '베이스 일치: 켜짐')
         : t('Match base: Off', '匹配底材：关', '匹配基底：關', '베이스 일치: 꺼짐')}
         selected={props.draft.matchBase} disabled={props.locked} onPress={() => change({ matchBase: !props.draft.matchBase })} />
+    </View>
+    <View style={row}>
+      <Caption color="#a99d85" value={t('Rarity', '稀有度', '稀有度', '희귀도')} />
       {(Object.keys(rarities) as Array<keyof typeof rarities>).map(key =>
         <Action label={translate(rarities[key])} disabled={props.locked} selected={props.draft.rarity === key} onPress={() => change({ rarity: key })} />)}
     </View>
+    <Text style={{ color: '#b9ad91', fontSize: 12 }}>{t('Property ranges', '属性范围', '屬性範圍', '속성 범위')}</Text>
     <View style={row}>
       {(Object.keys(fields) as Key[]).map(key => <Action label={label(key)} accessibilityLabel={translate(fields[key])}
         selected={selected() === key} disabled={props.locked} onPress={() => selected.set(key)} />)}
     </View>
-    <View style={row}>
+    <View style={{ ...row, padding: 8, borderWidth: 1, borderColor: '#3d3b30', backgroundColor: '#10120f' }}>
       <Caption value={translate(fields[current()])} />
       <Field label={t('Range minimum', '范围下限', '範圍下限', '최솟값')} disabled={props.locked}
         value={props.draft.ranges[current()]?.min ?? ''} onChange={min => edit({ min })} />

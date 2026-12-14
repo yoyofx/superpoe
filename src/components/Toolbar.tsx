@@ -34,7 +34,7 @@ import { FallbackImage } from '@/components/FallbackImage'
 import { getBuildCharacterLevel } from '@/engine/buildCode'
 import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
-import { translateGameText } from '@/i18n/translationLoader'
+import { translateClassName } from '@/i18n/classNames'
 import { useTranslation } from '@/i18n/useTranslation'
 import { buildRealmLabel } from '@/engine/buildRealm'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
@@ -170,9 +170,9 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
   const currentClass = treeData?.constants?.classes?.[selectedClassId]
   const ascendancies = currentClass?.ascendancies || []
   const currentAscendancy = ascendancies.find((asc) => (asc.id || asc.name) === selectedAscendancyId)
-  const className = currentClass ? translateGameText(currentClass.displayName || currentClass.name, lang) : 'Character'
+  const className = currentClass ? translateClassName(currentClass.displayName || currentClass.name, lang) : 'Character'
   const ascendancyName = currentAscendancy
-    ? translateGameText(currentAscendancy.displayName || currentAscendancy.name, lang)
+    ? translateClassName(currentAscendancy.displayName || currentAscendancy.name, lang)
     : ''
   const characterImageUrl = getTreeAssetUrl(
     assetIndex,
@@ -365,10 +365,10 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
               {searchQuery && <span>{searchMatchCount}</span>}
             </label>
             <select className="context-select" value={selectedClassId} onChange={(event) => selectClass(event.target.value)} aria-label={t('toolbar.class')}>
-              {classEntries.map(([id, cls]) => <option key={id} value={id}>{translateGameText(cls.displayName || cls.name, lang)}</option>)}
+              {classEntries.map(([id, cls]) => <option key={id} value={id}>{translateClassName(cls.displayName || cls.name, lang)}</option>)}
             </select>
             {ascendancies.length > 0 && <select className="context-select" value={selectedAscendancyId} onChange={(event) => selectAscendancy(event.target.value)} aria-label={t('toolbar.ascendancy')}>
-              {ascendancies.map((asc) => <option key={asc.id || asc.name} value={asc.id || asc.name}>{translateGameText(asc.displayName || asc.name, lang)}</option>)}
+              {ascendancies.map((asc) => <option key={asc.id || asc.name} value={asc.id || asc.name}>{translateClassName(asc.displayName || asc.name, lang)}</option>)}
             </select>}
             <div className="mode-control" aria-label={t('toolbar.weaponSet')}>
               <button className={treeEditMode ? 'active edit' : ''} onClick={() => setTreeEditMode(!treeEditMode)}>{t('toolbar.edit')}</button>

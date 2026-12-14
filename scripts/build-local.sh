@@ -2,9 +2,10 @@
 # One-click local setup and Electron package build for SuperPoE2 (macOS).
 # Linux is not a supported desktop packaging target.
 #
-# - Clone or fast-forward update read-only upstreams under upstreams/
+# - Initialize pinned PoB2/PoeCharm2 submodules and clone or update Xiletrade
 # - npm install
-# - Optional resource pipeline (public/ is already committed; only when refreshing upstream data)
+# - Optionally regenerate the full resource pipeline
+# - Generate the PoB and SuperPoE Lua bundles as part of packaging
 # - Build and test the pinned native LuaJIT sidecar through npm run dist:electron
 #
 # Usage:
@@ -22,18 +23,18 @@ SKIP_UPSTREAMS=0
 SKIP_INSTALL=0
 SKIP_PACKAGE=0
 WITH_PIPELINE=0
-TREE_VERSION="0_5"
+TREE_VERSION=""
 
 usage() {
   cat <<'EOF'
 Usage: ./scripts/build-local.sh [options]
 
 Options:
-  --skip-upstreams       Do not clone or update upstreams/
+  --skip-upstreams       Do not initialize or update upstreams/ (packaging still needs pinned PoB)
   --skip-install         Skip npm install
   --skip-package         Stop after deps (and optional pipeline)
   --with-pipeline        Run npm run pipeline:all -- <tree-version>
-  --tree-version <ver>   Tree version for --with-pipeline (default: 0_5)
+  --tree-version <ver>   Tree version for --with-pipeline (default: lock file)
   -h, --help             Show this help
 EOF
 }
@@ -106,13 +107,9 @@ need_cmd npm
 need_cmd node
 
 if [[ "$SKIP_UPSTREAMS" -eq 0 ]]; then
-  step "Clone / update upstreams (read-only, gitignored)"
-  ensure_upstream_repo \
-    "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git" \
-    "$ROOT/upstreams/PathOfBuilding-PoE2"
-  ensure_upstream_repo \
-    "https://github.com/Chuanhsing/PoeCharm2.git" \
-    "$ROOT/upstreams/PoeCharm2"
+  step "Initialize pinned PoB2 / PoeCharm2 submodules"
+  npm run upstream:init
+  step "Clone / update Xiletrade (read-only, gitignored)"
   ensure_upstream_repo \
     "https://github.com/maxensas/xiletrade.git" \
     "$ROOT/upstreams/Xiletrade"
@@ -132,8 +129,13 @@ if [[ "$WITH_PIPELINE" -eq 1 ]]; then
     echo "error: --with-pipeline requires upstreams. Remove --skip-upstreams." >&2
     exit 1
   fi
-  step "Resource pipeline: npm run pipeline:all -- $TREE_VERSION"
-  npm run pipeline:all -- "$TREE_VERSION"
+  if [[ -n "$TREE_VERSION" ]]; then
+    step "Resource pipeline: npm run pipeline:all -- $TREE_VERSION"
+    npm run pipeline:all -- "$TREE_VERSION"
+  else
+    step "Resource pipeline: npm run pipeline:all (locked tree version)"
+    npm run pipeline:all
+  fi
 fi
 
 clear_build_artifacts() {

@@ -1,4 +1,5 @@
-import { cleanup, computed, effect, signal, View } from 'nsh'
+import { Icon } from './WorkbenchShell'
+import { cleanup, computed, effect, signal, Text, View } from 'nsh'
 import { matchesEquipmentLibrarySearch, normalizeEquipmentLibraryQuery } from '@/engine/equipmentLibrarySearch'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
@@ -146,8 +147,12 @@ export function EquipmentOverview(props: {
       : readLocalEquipmentHint(t, location.source, location.id)
   }
 
-  return <View style={{ flex: 1, minHeight: 0, gap: 8, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
-    <Caption value={t('All equipment overview', '全部装备总览', '全部裝備總覽', '모든 장비 한눈에 보기')} />
+  return <View style={{ flex: 1, minHeight: 0, gap: 8, padding: 14, backgroundColor: '#10120f', borderWidth: 1, borderColor: '#38352f', borderRadius: 3 }}>
+    <View style={{ ...row, borderBottomWidth: 1, borderColor: '#403b31', paddingBottom: 10 }}>
+      <Icon name="Archive" size={18} />
+      <Text style={{ fontSize: 17, color: '#dfcb9d' }}>{t('All equipment overview', '全部装备总览', '全部裝備總覽', '모든 장비 한눈에 보기')}</Text>
+      <Text style={{ fontSize: 12, color: '#a49b86' }}>{String(cards().length)}</Text>
+    </View>
     <View style={row}>
       <Caption value={t('Market favorites realm:', '集市收藏区服：', '市集收藏區服：', '거래소 즐겨찾기 서버:')} />
       <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'}
@@ -170,8 +175,13 @@ export function EquipmentOverview(props: {
     <If when={searching()}><Caption value={t('Searching equipment…', '正在搜索装备…', '正在搜尋裝備…', '장비를 검색하는 중…')} /></If>
     <If when={searchFailed()}><Caption value={t('Could not search every equipment source.', '部分来源的装备无法搜索。', '部分來源的裝備無法搜尋。', '일부 출처의 장비를 검색할 수 없습니다.')} /></If>
     <If when={!loading() && !failed() && !searching() && !searchFailed() && !cards().length}>
-      <Caption value={query() ? t('No equipment matches this search.', '没有匹配搜索的装备。', '沒有符合搜尋的裝備。', '검색과 일치하는 장비가 없습니다.')
+      <View style={{ alignItems: 'center', justifyContent: 'center', gap: 12, flex: 1 }}>
+        <Icon name={query() ? 'Search' : 'Archive'} size={34} />
+        <Caption value={query() ? t('No equipment matches this search.', '没有匹配搜索的装备。', '沒有符合搜尋的裝備。', '검색과 일치하는 장비가 없습니다.')
         : t('No equipment to display.', '没有可显示的装备。', '沒有可顯示的裝備。', '표시할 장비가 없습니다.')} />
+        <If when={!query()}><Text style={{ color: '#928b7d', fontSize: 12 }}>{t('Save equipment from a build or marketplace, or paste item text in Custom items.',
+          '从构筑或集市收藏装备，或在「自定义来源」粘贴装备文本。', '從構築或市集收藏裝備，或在「自訂來源」貼上裝備文字。', '빌드나 거래소에서 장비를 저장하거나 사용자 지정 출처에 아이템 문구를 붙여 넣으세요.')}</Text></If>
+      </View>
     </If>
     <If when={selected()}>
       <View style={row}>
@@ -183,7 +193,7 @@ export function EquipmentOverview(props: {
           }} />
       </View>
     </If>
-    <EquipmentGrid t={t} label={t('All equipment grid', '全部装备网格', '全部裝備網格', '모든 장비 그리드')}
+    <If when={cards().length}><EquipmentGrid t={t} label={t('All equipment grid', '全部装备网格', '全部裝備網格', '모든 장비 그리드')}
       items={cards()} selectedId={selected()?.id} locked={props.locked} onSelect={selectedId.set}
       readHint={async id => {
         const location = cards().find(card => card.id === id)?.location
@@ -192,6 +202,6 @@ export function EquipmentOverview(props: {
       }} onPin={target => {
         const location = cards().find(card => card.id === target.id)?.location
         if (location) props.onPin({ ...target, read: () => readHint(location) })
-      }} />
+      }} /></If>
   </View>
 }

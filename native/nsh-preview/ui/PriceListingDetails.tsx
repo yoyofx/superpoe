@@ -1,7 +1,8 @@
-import { List, View } from 'nsh'
+import { List, Text, View } from 'nsh'
 import type { PriceListingDetail } from './agentTrade'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
+import { Command } from './WorkbenchShell'
 
 export function PriceListingDetails(props: {
   t: Translate; detail: PriceListingDetail; base: string; quote: string; onClose: () => void;
@@ -33,18 +34,22 @@ export function PriceListingDetails(props: {
       detail.indexedAt && t('Listed (UTC): ', '上架（UTC）：', '刊登（UTC）：', '등록 (UTC): ') + detail.indexedAt,
     ].filter((line): line is string => typeof line === 'string' && !!line).map((text, index) => ({ text, index }))
   }
-  return <View style={{ gap: 5, backgroundColor: '#141e2a', padding: 8, borderRadius: 5 }}>
-    <View style={row}>
-      <Caption value={t('Listing details', '挂单详情', '刊登詳情', '매물 상세')} />
-      <If when={!!props.actions}>
+  return <View style={{ gap: 8, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#514433', padding: 9 }}>
+    <View style={{ ...row, justifyContent: 'space-between', paddingBottom: 7, borderBottomWidth: 1, borderColor: '#403b2e' }}>
+      <Text style={{ color: '#ead5a9', fontSize: 15 }}>{t('Listing details', '挂单详情', '刊登詳情', '매물 상세')}</Text>
+      <Command compact icon="X" label={t('Close listing details', '关闭挂单详情', '關閉刊登詳情', '매물 상세 닫기')} onPress={props.onClose} />
+    </View>
+    <If when={!!props.actions}>
+      <View style={row}>
         <Action label={t('Favorite listing', '收藏挂单', '收藏刊登', '매물 저장')} disabled={props.actions!.locked} onPress={props.actions!.onFavorite} />
         <Action label={t('Open in Market', '在集市打开', '在市集開啟', '거래소에서 열기')} disabled={props.actions!.locked} onPress={props.actions!.onOpenMarket} />
         <Action label={t('Visit hideout', '前往藏身处', '前往藏身處', '은신처 방문')} disabled={props.actions!.locked} onPress={props.actions!.onVisit} />
-      </If>
-      <Action label={t('Close listing details', '关闭挂单详情', '關閉刊登詳情', '매물 상세 닫기')} onPress={props.onClose} />
-    </View>
-    <List each={lines()} keyExtractor={(line: { index: number }) => line.index.toString()} estimatedItemSize={24} style={{ height: 208 }}>
-      {(line: () => { text: string }) => <Caption value={line().text} />}
+      </View>
+    </If>
+    <List each={lines()} keyExtractor={(line: { index: number }) => line.index.toString()} estimatedItemSize={26} style={{ height: 234, backgroundColor: '#0c0e0b' }}>
+      {(line: () => { text: string; index: number }) => <View style={{ paddingHorizontal: 9, paddingVertical: 3 }}>
+        <Caption color={line().index === 0 ? '#e8d09d' : line().index === 1 ? '#cbb887' : '#c7bba3'} value={line().text} />
+      </View>}
     </List>
   </View>
 }

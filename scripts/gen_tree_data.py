@@ -17,7 +17,7 @@ Coordinate formula (from PassiveTree.lua:505-508):
 
 Usage:
   cd web
-  python scripts/gen_tree_data.py                  # default: 0_4 -> public/data/tree-web-0_4.json
+  python scripts/gen_tree_data.py                  # default: pinned PoB tree version
   python scripts/gen_tree_data.py 0_1               # 0_1 version -> public/data/tree-web-0_1.json
   python scripts/gen_tree_data.py 0_4 input.json output.json  # custom paths
 """
@@ -645,7 +645,7 @@ def generate(
         "version": {
             "version": tree_version,
             "display": tree_version,
-            "num": int(tree_version.split("_")[1]) if "_" in tree_version else 4,
+            "num": int(tree_version.replace("_", "")),
         },
         "constants": {
             "skillsPerOrbit": skills_per_orbit,
@@ -685,7 +685,7 @@ def main():
 
     args = sys.argv[1:]
     # Detect if first arg is a version string (like "0_4") or a path
-    tree_version = "0_4"
+    tree_version = json.loads((web_dir / "pob-runtime.lock.json").read_text(encoding="utf-8"))["pob"]["treeVersion"]
     actual_args = args
     if args and not any(c in args[0] for c in "/\\."):
         tree_version = args[0]

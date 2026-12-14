@@ -17,7 +17,9 @@ def poe2db_tree_version(tree_version: str) -> str:
     parts = tree_version.split("_", 1)
     if len(parts) != 2 or not all(part.isdigit() for part in parts):
         raise ValueError(f"Invalid tree version: {tree_version}")
-    return f"4.{int(parts[1])}"
+    if parts[0] == "0":
+        return f"4.{int(parts[1])}"
+    return ".".join(parts)
 
 
 def load_json(path: Path) -> dict:
@@ -33,7 +35,7 @@ def fetch_json(url: str) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("version", nargs="?", default="0_5")
+    parser.add_argument("version", nargs="?", default="1_0")
     parser.add_argument("--poe2db-version")
     args = parser.parse_args()
 

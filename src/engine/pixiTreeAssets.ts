@@ -1,7 +1,9 @@
 import { Assets, Rectangle, Texture } from 'pixi.js'
 import type { SpriteInfo } from '@/engine/spriteLoader'
 
-const FALLBACK_VERSION = '0_4'
+import { FALLBACK_TREE_VERSIONS } from '@/engine/treeDataResource'
+
+const FALLBACK_VERSION = FALLBACK_TREE_VERSIONS[1]
 
 type ConnectorState = 'normal' | 'intermediate' | 'intermediateactive'
 type ConnectorRenderState = 'Normal' | 'Intermediate' | 'Active'

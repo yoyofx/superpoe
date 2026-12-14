@@ -4,14 +4,15 @@ import { ChartNoAxesCombined } from 'lucide-react'
 import { AlertTriangle, Archive, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
 import { FallbackImage } from '@/components/FallbackImage'
-import { translateGameText, type Language } from '@/i18n/translationLoader'
+import { translateClassName } from '@/i18n/classNames'
+import type { Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { useTreeStore } from '@/store/treeStore'
-import type { SavedBuild } from '@/types/tree'
+import type { SavedBuild, TreeConstants } from '@/types/tree'
 import { buildRealmLabel } from '@/engine/buildRealm'
 import { canCheckBuildUpdate, restoreBuildBeforeAutoUpdate, setBuildAutoUpdate, type BuildAutoUpdateProgress } from '@/engine/buildAutoUpdate'
 import { getBuildCharacterLevel } from '@/engine/buildCode'
-import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
+import { getTreeAssetUrl, loadTreeAssetIndex, loadTreeClassCatalog } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
@@ -200,6 +201,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const [page, setPage] = useState(1)
   const [versionFilter, setVersionFilter] = useState('all')
   const [assetIndexes, setAssetIndexes] = useState<Record<string, SpriteIndex>>({})
+  const [classCatalogs, setClassCatalogs] = useState<Record<string, TreeConstants['classes']>>({})
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
 
   const sortedBuilds = useMemo(() => [...savedBuilds].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [savedBuilds])
@@ -207,13 +209,17 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
     const normalized = query.trim().toLowerCase()
     if (!normalized) return sortedBuilds
     return sortedBuilds.filter((build) => {
-      const cls = treeData?.constants.classes[build.selectedClassId]
+      const classes = classCatalogs[build.treeVersion]
+        || (treeData?.version.version === build.treeVersion ? treeData.constants.classes : undefined)
+      const cls = classes?.[build.selectedClassId]
       const asc = cls?.ascendancies.find((item) => (item.id || item.name) === build.selectedAscendancyId)
-      return [build.name, cls?.name, cls?.displayName, asc?.name, asc?.displayName, buildRealmLabel(build.realm, lang)]
+      return [build.name, cls?.name, cls?.displayName, asc?.name, asc?.displayName,
+        cls && translateClassName(cls.displayName || cls.name, lang),
+        asc && translateClassName(asc.displayName || asc.name, lang), buildRealmLabel(build.realm, lang)]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(normalized))
     })
-  }, [query, sortedBuilds, treeData, lang])
+  }, [query, sortedBuilds, treeData, classCatalogs, lang])
   const buildVersions = useMemo(() => [...new Set(savedBuilds.map((build) => build.treeVersion).filter(Boolean))]
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true })), [savedBuilds])
   const filteredBuilds = useMemo(() => versionFilter === 'all'
@@ -242,6 +248,22 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
       })
     return () => { active = false }
   }, [savedBuilds])
+
+  useEffect(() => {
+    const versions = [...new Set(savedBuilds.map((build) => build.treeVersion).filter(Boolean))]
+    let active = true
+    void Promise.all(versions.map(async (version) => [version, treeData?.version.version === version
+      ? treeData.constants.classes : await loadTreeClassCatalog(version)] as const))
+      .then((entries) => {
+        if (!active) return
+        const catalogs: Record<string, TreeConstants['classes']> = {}
+        for (const [version, classes] of entries) {
+          if (classes) catalogs[version] = classes
+        }
+        setClassCatalogs(catalogs)
+      })
+    return () => { active = false }
+  }, [savedBuilds, treeData])
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount)
@@ -292,11 +314,13 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   }
 
   const buildClass = (build: SavedBuild) => {
-    const cls = treeData?.constants.classes[build.selectedClassId]
+    const classes = classCatalogs[build.treeVersion]
+      || (treeData?.version.version === build.treeVersion ? treeData.constants.classes : undefined)
+    const cls = classes?.[build.selectedClassId]
     const asc = cls?.ascendancies.find((item) => (item.id || item.name) === build.selectedAscendancyId)
     return {
-      name: cls ? translateGameText(cls.displayName || cls.name, lang) : build.selectedClassId,
-      ascendancy: asc ? translateGameText(asc.displayName || asc.name, lang) : '',
+      name: cls ? translateClassName(cls.displayName || cls.name, lang) : build.selectedClassId,
+      ascendancy: asc ? translateClassName(asc.displayName || asc.name, lang) : '',
       imageUrl: getTreeAssetUrl(assetIndexes[build.treeVersion] || {}, asc?.background?.image || cls?.background?.image),
     }
   }

@@ -8,6 +8,7 @@ import type { Translate } from './editors'
 import { ChooseClientLog } from './TimerWindow'
 import { FolderOrder } from './FolderOrder'
 import { interfacePoint } from './interfaceScale'
+import { StoryGuideStatistics } from './StoryGuideStatistics'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
@@ -53,7 +54,7 @@ const centered: Camera = { zoom: minZoom, x: 0, y: 0 }
 function GuideMap(props: {
   title: string; image: string; nodes: StoryNode[]; flowOrder: string[]; selectedId: string; locked: boolean;
   draft: PositionDraft | null; onMove: (point: Point) => void;
-  nodeName: (node: StoryNode) => string; onSelect: (id: string) => void; t: Translate;
+  nodeName: (node: StoryNode) => string; onSelect: (id: string) => void; t: Translate; height: number;
 }) {
   const src = computed(() => props.image.replace(/^data:image\/[a-z]+;base64,/i, prefix => prefix.toLowerCase()))
   const decoded = signal<{ src: string; width: number; height: number } | null>(null)
@@ -194,9 +195,9 @@ function GuideMap(props: {
       top: clamp(py - height / 2, 0, Math.max(0, frame.height - height)) }
   }
 
-  return <View style={{ gap: 6 }}>
-    <View style={row}>
-      <Caption value={loadedImage() ? `${props.title} · ${loadedImage()!.width} × ${loadedImage()!.height}` : props.title} />
+  return <View style={{ flex: 1, minWidth: 0, gap: 6, backgroundColor: '#0b0e0e' }}>
+    <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#383329', backgroundColor: '#111510' }}>
+      <Text style={{ color: '#d7c392', fontSize: 14, flexGrow: 1 }}>{props.title}</Text>
       <Action label="−" accessibilityLabel={props.t('Zoom map out', '缩小地图', '縮小地圖', '지도 축소')}
         disabled={props.locked || !loadedImage() || camera().zoom === minZoom} onPress={() => changeZoom(-zoomStep)} />
       <Action label={`${camera().zoom}%`} accessibilityLabel={props.t('Reset map zoom', '重置地图缩放', '重設地圖縮放', '지도 확대 초기화') + ` (${camera().zoom}%)`}
@@ -206,7 +207,7 @@ function GuideMap(props: {
         disabled={props.locked || !loadedImage() || camera().zoom === maxZoom} onPress={() => changeZoom(zoomStep)} />
     </View>
     <View role="group" accessibilityLabel={props.t('Story map viewport', '剧情地图视口', '劇情地圖視窗', '스토리 지도 영역')}
-      style={{ height: 312, overflow: 'hidden', backgroundColor: '#101822' }}
+      style={{ height: props.height, minHeight: 220, overflow: 'hidden', backgroundColor: '#0b0e0e' }}
       onLayout={({ bounds }) => { endNodeDrag(); viewport.set(bounds.size); camera.set(constrain(camera())) }}
       onWheel={({ delta, position }) => { if (delta.y) changeZoom(-Math.sign(delta.y) * zoomStep, position) }}>
       <View style={{ width: '100%', height: '100%' }}
@@ -238,9 +239,9 @@ function GuideMap(props: {
                 disabled={props.locked || (!!props.draft && !editable())}
                 onPress={() => { if (!props.draft) props.onSelect(entry.id) }}
                 style={{ width: markerSize, height: markerSize, flexShrink: 0, borderRadius: markerSize / 2,
-                  borderWidth: 1, borderColor: '#f0d38e', alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: props.selectedId === entry.id ? '#185488' : '#202a39' }}>
-                <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>{mark}</Text>
+                  borderWidth: 1, borderColor: props.selectedId === entry.id ? '#fff0b5' : '#b89a5e', alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: props.selectedId === entry.id ? '#d6b568' : '#151912' }}>
+                <Text style={{ color: props.selectedId === entry.id ? '#211606' : '#e9d29b', fontSize: 12, fontWeight: '700' }}>{mark}</Text>
               </Button>
             })}
           </View>
@@ -250,6 +251,9 @@ function GuideMap(props: {
     <If when={failed() === src()}>
       <Caption value={props.t('Could not display the embedded map.', '无法显示内嵌地图。', '無法顯示內嵌地圖。', '포함된 지도를 표시할 수 없습니다.')} />
     </If>
+    <Text style={{ color: '#8a8473', fontSize: 11, paddingHorizontal: 10, paddingVertical: 5 }}>
+      {props.t('Drag the map · scroll to zoom · select an area', '拖动地图 · 滚轮缩放 · 点击区域查看攻略', '拖曳地圖 · 滾輪縮放 · 點擊區域查看攻略', '지도를 드래그 · 스크롤로 확대 · 지역을 선택하세요')}
+    </Text>
   </View>
 }
 
@@ -312,9 +316,13 @@ function StoryMapPicker(props: {
 
 export function StoryGuidePage(props: {
   openOverlays?: () => void
+  openTimer?: () => void
   t: Translate; realm: MarketRealm; locked: boolean; runFileAction: (action: () => Promise<void>) => Promise<void>;
 }) {
   const { t } = props
+  const editorTools = signal(false)
+  const statsOpen = signal(false)
+  const contentSize = signal({ width: 1000, height: 600 })
   const nameRealm = (): 'chinese' | 'international' => props.realm === 'cn' ? 'chinese' : 'international'
   const chapters = signal<Chapter[]>([])
   const areaChoices = signal<AreaChoice[]>([])
@@ -529,7 +537,7 @@ export function StoryGuidePage(props: {
 
   effect(() => {
     const current = currentArea()
-    if (following() && !editing() && current) selectNode(current.chapter.id, current.node.id)
+    if (following() && !editorTools() && !editing() && current) selectNode(current.chapter.id, current.node.id)
   })
 
   function loadMapImage(selectedChapter: string | undefined, selectedMap: ChapterMap | undefined) {
@@ -1745,17 +1753,30 @@ export function StoryGuidePage(props: {
     })
   }
 
-  return <View style={{ flex: 1, gap: 10, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
-    <View style={row}>
+  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#090b0c' }}>
+    <View style={{ ...row, justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 12,
+      backgroundColor: '#111311', borderBottomWidth: 1, borderColor: '#383329' }}>
+      <View style={{ gap: 3, flexGrow: 1 }}>
+        <Text style={{ color: '#8b8069', fontSize: 10 }}>SUPERPOE2 · CAMPAIGN RACING</Text>
+        <Text style={{ color: '#e4d5b4', fontSize: 23, fontFamily: 'Georgia' }}>{t('Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱')}</Text>
+      </View>
+      <Action label={editorTools() ? t('Return to route', '返回路线', '返回路線', '경로로 돌아가기') : t('Edit content', '编辑内容', '編輯內容', '내용 편집')}
+        selected={editorTools()} disabled={locked() || confirming() || editing() || statsOpen()} onPress={() => editorTools.set(!editorTools())} />
+      <Action label={statsOpen() ? t('Return to route', '返回路线', '返回路線', '경로로 돌아가기') : t('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계')}
+        selected={statsOpen()} disabled={locked() || confirming() || editing()} onPress={() => { editorTools.set(false); statsOpen.set(!statsOpen()) }} />
+      <If when={props.openTimer}><Action label={t('Campaign timer', '计时竞速', '計時競速', '캠페인 타이머')}
+        disabled={locked() || confirming() || editing()} onPress={() => props.openTimer?.()} /></If>
+      <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
+        disabled={loading() || locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
+      <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
+        disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
+    </View>
+    <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: '#16160f', borderBottomWidth: 1, borderColor: '#383329' }}>
       <ChooseClientLog t={t} locked={locked() || confirming() || editing()}
         command={__SUPERPOE_NSH_WINDOWS__ ? undefined : 'storyGuide.pickLog'} />
       <If when={!__SUPERPOE_NSH_WINDOWS__ && logStatus() === 'unavailable'}>
         <Caption value={t('Client.txt is temporarily unavailable.', '暂时无法读取 Client.txt。', '暫時無法讀取 Client.txt。', '일시적으로 Client.txt를 읽을 수 없습니다.')} />
       </If>
-      <Action label={t('Import story resources…', '导入剧情资源…', '匯入劇情資源…', '스토리 자료 가져오기…')}
-        disabled={loading() || locked() || confirming() || editing()} onPress={() => confirming.set(true)} />
-      <Action label={t('Export story library…', '导出剧情资源库…', '匯出劇情資源庫…', '스토리 자료 내보내기…')}
-        disabled={locked() || confirming() || editing() || !revision()} onPress={exportLibrary} />
       <If when={loading()}><Caption value={t('Reading story resources…', '正在读取剧情资源…', '正在讀取劇情資源…', '스토리 자료를 읽는 중…')} /></If>
       <If when={notice()}><Caption value={notice()} /></If>
     </View>
@@ -1834,20 +1855,24 @@ export function StoryGuidePage(props: {
     <If when={!chapters().length && !loading()}>
       <Caption value={t('Choose a library.json or .spoe-story file from Electron.', '请选择 Electron 的 library.json 或 .spoe-story 文件。', '請選擇 Electron 的 library.json 或 .spoe-story 檔案。', 'Electron의 library.json 또는 .spoe-story 파일을 선택하세요.')} />
     </If>
-    <If when={chapters().length > 0}>
-      <View style={row}>
+    <If when={statsOpen()}><StoryGuideStatistics t={t} /></If>
+    <If when={!statsOpen() && chapters().length > 0}>
+      <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: '#16160f', borderBottomWidth: 1, borderColor: '#383329' }}>
         <Action label={following()
           ? t('Pause automatic follow', '暂停自动跟随', '暫停自動跟隨', '자동 따라가기 일시 중지')
           : t('Resume automatic follow', '恢复自动跟随', '恢復自動跟隨', '자동 따라가기 재개')}
-          selected={following() && !editing()} disabled={locked() || confirming() || editing()} onPress={() => following.set(!following())} />
+          selected={following() && !editorTools() && !editing()} disabled={locked() || confirming() || editing() || editorTools()} onPress={() => following.set(!following())} />
         <If when={!!props.openOverlays}><Action label={t('Map radar', '地图雷达', '地圖雷達', '지도 레이더')} disabled={locked()} onPress={() => props.openOverlays?.()} /></If>
         <Caption value={!following() ? t('Manual browsing', '手动浏览', '手動瀏覽', '수동 탐색')
-          : editing() ? t('Following paused while editing', '编辑时暂停跟随', '編輯時暫停跟隨', '편집 중 따라가기 일시 중지')
+          : editorTools() || editing() ? t('Following paused while editing', '编辑时暂停跟随', '編輯時暫停跟隨', '편집 중 따라가기 일시 중지')
           : currentArea() ? t('Following', '正在跟随', '正在跟隨', '따라가는 중')
           : t('Waiting for area log', '等待游戏区域日志', '等待遊戲區域日誌', '지역 로그 대기 중')} />
         <Caption value={currentArea()
           ? t('Current game area: ', '游戏当前区域：', '遊戲目前區域：', '현재 게임 지역: ') + currentArea()!.chapter.title + ' · ' + nodeName(currentArea()!.node)
           : t('No matched game area yet.', '尚未匹配到游戏区域。', '尚未配對到遊戲區域。', '아직 일치하는 게임 지역이 없습니다.')} />
+      </View>
+      <If when={editorTools()}>
+        <Scroll style={{ maxHeight: 130, flexShrink: 0 }} contentStyle={{ ...row, padding: 8, backgroundColor: '#181a13', borderBottomWidth: 1, borderColor: '#383329' }}>
         <Action label={t('Reorder main route…', '调整主线路线…', '調整主線路線…', '주 경로 순서 바꾸기…')}
           disabled={locked() || confirming() || editing() || (chapter()?.flowOrder.length ?? 0) < 2} onPress={startRouteOrder} />
         <Action label={t('Add side node…', '新增支线节点…', '新增支線節點…', '분기 노드 추가…')}
@@ -1861,8 +1886,6 @@ export function StoryGuidePage(props: {
           disabled={locked() || confirming() || editing() || !map()} onPress={startMapImageEdit} />
         <Action label={t('Add map…', '新增地图…', '新增地圖…', '지도 추가…')}
           disabled={locked() || confirming() || editing() || !chapter()} onPress={startMapAddition} />
-        <Action label={t('Browse maps…', '浏览地图…', '瀏覽地圖…', '지도 둘러보기…')}
-          disabled={locked() || confirming() || editing() || !chapter()} onPress={() => mapBrowserOpen.set(true)} />
         <Action label={t('Delete map…', '删除地图…', '刪除地圖…', '지도 삭제…')}
           disabled={locked() || confirming() || editing() || !deletableMap()} onPress={startMapDeletion} />
         <If when={node()}>
@@ -1917,10 +1940,19 @@ export function StoryGuidePage(props: {
             disabled={locked()} onPress={() => { draft.set(null); notice.set('') }} />
           <Caption value={t('Drag the selected map marker: ', '拖动已选地图标记：', '拖曳所選地圖標記：', '선택한 지도 표시를 끄세요: ') + `${draft()!.x}%, ${draft()!.y}%`} />
         </If>
-      </View>
-      <View style={{ flex: 1, flexDirection: 'row', gap: 12 }}>
-        <View style={{ flexBasis: 176, flexShrink: 1, minWidth: 104, gap: 6 }}>
-          <Caption value={t('Chapters', '章节', '章節', '장')} />
+        </Scroll>
+      </If>
+      <View onLayout={({ bounds }) => {
+        if (bounds.size.width !== contentSize().width || bounds.size.height !== contentSize().height) contentSize.set(bounds.size)
+      }} style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
+        <View role="group" accessibilityLabel={t('Route areas', '路线区域', '路線區域', '경로 지역')}
+          style={{ width: contentSize().width >= 1100 ? 205 : 165, minHeight: 0, borderRightWidth: 1, borderColor: '#383329', backgroundColor: '#101310' }}>
+          <View style={{ ...row, padding: 8, gap: 4, borderBottomWidth: 1, borderColor: '#383329' }}>
+            {chapters().map(entry => <Action label={entry.title} selected={selection().chapterId === entry.id} disabled={locked() || mapLoading() || editing()}
+              onPress={() => selectNode(entry.id, entry.flowOrder[0])} />)}
+          </View>
+          <If when={editorTools()}>
+          <Scroll style={{ maxHeight: 130, flexShrink: 0 }} contentStyle={{ gap: 4, padding: 6 }}>
           <Action label={t('Add chapter…', '新增章节…', '新增章節…', '장 추가…')}
             disabled={locked() || confirming() || editing() || !chapter()?.maps.length} onPress={startChapterAddition} />
           <Action label={t('Rename chapter…', '重命名章节…', '重新命名章節…', '장 이름 바꾸기…')}
@@ -1929,19 +1961,17 @@ export function StoryGuidePage(props: {
             disabled={locked() || confirming() || editing() || !chapter()} onPress={startChapterIdEdit} />
           <Action label={t('Delete current chapter…', '删除当前章节…', '刪除目前章節…', '현재 장 삭제…')}
             disabled={locked() || confirming() || editing() || !chapter() || chapters().length < 2} onPress={startChapterDeletion} />
-          <List each={chapters()} keyExtractor={(entry: Chapter) => entry.id} estimatedItemSize={44} style={{ flex: 1 }}>
-            {(entry: () => Chapter) => <View style={{ paddingBottom: 4 }}>
-              <Action label={entry().title} selected={selection().chapterId === entry().id} disabled={locked() || mapLoading() || editing()}
-                onPress={() => selectNode(entry().id, entry().flowOrder[0])} />
-            </View>}
-          </List>
-        </View>
-        <View role="group" accessibilityLabel={t('Route areas', '路线区域', '路線區域', '경로 지역')}
-          style={{ flexBasis: 208, flexShrink: 1, minWidth: 110, gap: 6 }}>
-          <Caption value={t('Route', '路线', '路線', '경로')} />
+          </Scroll>
+          </If>
+          <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: '#2b2d24' }}>
+            <Text style={{ color: '#c5b48e', fontSize: 12, flexGrow: 1 }}>{t('Route', '路线', '路線', '경로')}</Text>
+            <Text style={{ color: '#8c877d', fontSize: 11 }}>{String(routeNodes().length)}</Text>
+          </View>
+          <View style={{ padding: 6 }}>
           <Field label={t('Find area', '查找区域', '查找區域', '지역 찾기')}
             placeholder={t('Area name or ID', '区域名称或 ID', '區域名稱或 ID', '지역 이름 또는 ID')}
             value={areaQuery()} onChange={changeAreaQuery} disabled={locked() || confirming() || editing()} />
+          </View>
           <If when={areaQuery()}>
             <Action label={t('Clear area search', '清除区域搜索', '清除區域搜尋', '지역 검색 지우기')}
               disabled={locked() || confirming() || editing()} onPress={() => changeAreaQuery('')} />
@@ -1951,32 +1981,46 @@ export function StoryGuidePage(props: {
           </If>
           <List ref={list => { routeList = list }} each={routeNodes()} keyExtractor={(entry: StoryNode) => entry.id}
             estimatedItemSize={44} style={{ flex: 1 }}>
-            {(entry: () => StoryNode) => <View style={{ paddingBottom: 4 }}>
+            {(entry: () => StoryNode) => <View style={{ paddingHorizontal: 6, paddingBottom: 4 }}>
               <Action label={nodeName(entry())} selected={selection().nodeId === entry().id} disabled={locked() || mapLoading() || editing()}
                 onPress={() => selectNode(selection().chapterId, entry().id)} />
             </View>}
           </List>
         </View>
-        <If when={detailEditorOpen()} else={<Scroll style={{ flex: 1, minWidth: 0 }} contentStyle={{ gap: 10, paddingRight: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, minHeight: 0, flexDirection: contentSize().width >= 880 ? 'row' : 'column' }}>
+        <View style={{ flex: 1, minWidth: 0, minHeight: 0, backgroundColor: '#0b0e0e' }}>
+          <If when={chapter()}>
+            <View style={{ ...row, paddingHorizontal: 10, paddingTop: 6 }}>
+              <Action label={t('Browse maps…', '浏览地图…', '瀏覽地圖…', '지도 둘러보기…')}
+                disabled={locked() || confirming() || editing() || !chapter()} onPress={() => mapBrowserOpen.set(true)} />
+            </View>
+          </If>
           <If when={mapLoading()}><Caption value={t('Reading embedded map…', '正在读取内嵌地图…', '正在讀取內嵌地圖…', '포함된 지도를 읽는 중…')} /></If>
           <If when={mapError()}><Caption value={mapError()} /></If>
           <If when={mapImage()}><GuideMap title={mapImage()!.title} image={mapImage()!.image} t={t}
+            height={Math.max(220, contentSize().height / (contentSize().width >= 880 ? 1 : 2) - 95)}
             nodes={mapNodes()} flowOrder={chapter()!.flowOrder} selectedId={selection().nodeId} nodeName={nodeName}
             draft={draft()} onMove={point => { if (draft()) draft.set({ nodeId: draft()!.nodeId, ...point }) }}
             locked={locked() || confirming() || (editing() && !draft())} onSelect={selectMapNode} /></If>
           <If when={mapImage() && !mapNodes().length}>
             <Caption value={t('This map has no nodes.', '此地图暂无节点。', '此地圖暫無節點。', '이 지도에는 노드가 없습니다.')} />
           </If>
+        </View>
+        <If when={detailEditorOpen()} else={<Scroll style={{ width: contentSize().width >= 880 ? 310 : '100%', flex: contentSize().width >= 880 ? undefined : 1,
+          minWidth: 0, minHeight: 0, backgroundColor: '#101310', borderLeftWidth: 1, borderColor: '#383329' }}
+          contentStyle={{ gap: 10, padding: 16 }}>
           <If when={node()}>
-            <Caption value={t('Viewing chapter: ', '浏览章节：', '瀏覽章節：', '보는 중인 장: ') + chapter()!.title} />
-            <Text style={{ color: '#ffffff', fontSize: 18, fontWeight: '700' }}>{nodeName(node()!)}</Text>
+            <Text style={{ color: '#9b8c68', fontSize: 11 }}>{chapter()!.title + ' / ' + (onMainRoute()
+              ? t('Main route ', '主线 ', '主線 ', '주 경로 ') + String(chapter()!.flowOrder.indexOf(selection().nodeId) + 1)
+              : t('Optional', '可选支线', '可選支線', '선택 분기'))}</Text>
+            <Text style={{ color: '#e5d3a7', fontFamily: 'Georgia', fontSize: 23 }}>{nodeName(node()!)}</Text>
             <If when={nodeName(node()!) !== node()!.title}>
               <Caption value={nodeTitleLabel() + ': ' + node()!.title} />
             </If>
             <If when={node()!.badge?.text}>
               <Caption value={t('Node label: ', '节点标签：', '節點標籤：', '노드 라벨: ') + node()!.badge!.text} />
             </If>
-            <If when={node()!.areaId?.trim()}>
+            <If when={editorTools() && node()!.areaId?.trim()}>
               <Caption value={t('Area ID: ', '区域 ID：', '區域 ID：', '지역 ID: ') + node()!.areaId} />
             </If>
             <If when={!onMainRoute()}>
@@ -1995,16 +2039,16 @@ export function StoryGuidePage(props: {
             <If when={nodeCoverError()}>
               <Caption value={t('Could not display the node cover.', '无法显示节点封面。', '無法顯示節點封面。', '노드 표지를 표시할 수 없습니다.')} />
             </If>
-            <If when={node()!.hint}><Caption value={node()!.hint!} /></If>
-            <If when={node()!.rewards}><Caption value={t('Rewards: ', '奖励：', '獎勵：', '보상: ') + node()!.rewards} /></If>
-            <If when={node()!.seasonReward}><Caption value={t('Season reward: ', '赛季奖励：', '賽季獎勵：', '시즌 보상: ') + node()!.seasonReward} /></If>
+            <If when={node()!.hint}><View style={{ padding: 9, backgroundColor: '#222319', borderLeftWidth: 2, borderColor: '#ac8c4f' }}><Caption value={node()!.hint!} color="#b9aa88" /></View></If>
+            <If when={node()!.rewards}><View style={{ padding: 7, backgroundColor: '#33301b' }}><Caption color="#cbbb84" value={t('Rewards: ', '奖励：', '獎勵：', '보상: ') + node()!.rewards} /></View></If>
+            <If when={node()!.seasonReward}><View style={{ padding: 7, backgroundColor: '#1b3027' }}><Caption color="#9ec5b4" value={t('Season reward: ', '赛季奖励：', '賽季獎勵：', '시즌 보상: ') + node()!.seasonReward} /></View></If>
             <View style={row}>
               <Caption value={t('Guide steps', '攻略步骤', '攻略步驟', '공략 단계')} />
-              <Action label={t('Add guide step…', '添加攻略步骤…', '新增攻略步驟…', '공략 단계 추가…')}
-                disabled={locked() || confirming() || editing()} onPress={startStepAddition} />
+              <If when={editorTools()}><Action label={t('Add guide step…', '添加攻略步骤…', '新增攻略步驟…', '공략 단계 추가…')}
+                disabled={locked() || confirming() || editing()} onPress={startStepAddition} /></If>
             </View>
             {steps().map(({ step, index, label }) => <View style={{ gap: 4 }}>
-              <Text style={{ color: '#ffffff', fontSize: 14 }}>{label}</Text>
+              <Text style={{ color: '#cdbb8e', fontSize: 14 }}>{label}</Text>
               <If when={step.body}><Caption value={step.body!} /></If>
               <View style={row}>
                 <If when={step.hasImage === true}>
@@ -2013,23 +2057,23 @@ export function StoryGuidePage(props: {
                     : t('View step image: ', '查看步骤图片：', '查看步驟圖片：', '단계 이미지 보기: ')) + label}
                     disabled={locked() || confirming() || editing()} onPress={() => toggleListedImage('step', index)} />
                 </If>
-                <Action label={t('Edit step title: ', '编辑步骤标题：', '編輯步驟標題：', '단계 제목 편집: ') + label}
+                <If when={editorTools()}><Action label={t('Edit step title: ', '编辑步骤标题：', '編輯步驟標題：', '단계 제목 편집: ') + label}
                   disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('title', index)} />
                 <Action label={t('Edit step body: ', '编辑步骤正文：', '編輯步驟正文：', '단계 본문 편집: ') + label}
                   disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('body', index)} />
                 <Action label={t('Delete guide step: ', '删除攻略步骤：', '刪除攻略步驟：', '공략 단계 삭제: ') + label}
-                  disabled={locked() || confirming() || editing()} onPress={() => startListedDeletion('step', index)} />
+                  disabled={locked() || confirming() || editing()} onPress={() => startListedDeletion('step', index)} /></If>
               </View>
               <If when={step.hasImage === true}>
                 {renderListedImage('step', index, t('Step image: ', '步骤图片：', '步驟圖片：', '단계 이미지: ') + label,
                   t(`Step ${index + 1} image: `, `步骤 ${index + 1} 图片：`, `步驟 ${index + 1} 圖片：`, `단계 ${index + 1} 이미지: `))}
               </If>
             </View>)}
-            <View style={row}>
+            <If when={guideImages().length || editorTools()}><View style={row}>
               <Caption value={t('Guide images', '攻略图片', '攻略圖片', '공략 이미지')} />
-              <Action label={t('Add guide image…', '添加攻略图片…', '新增攻略圖片…', '공략 이미지 추가…')}
-                disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(null)} />
-            </View>
+              <If when={editorTools()}><Action label={t('Add guide image…', '添加攻略图片…', '新增攻略圖片…', '공략 이미지 추가…')}
+                disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(null)} /></If>
+            </View></If>
             {guideImages().map(({ index, hasImage, label, caption }) => <View style={{ gap: 4 }}>
               <View style={row}>
                 <If when={hasImage}>
@@ -2038,19 +2082,28 @@ export function StoryGuidePage(props: {
                     : t('View guide image: ', '查看攻略图片：', '查看攻略圖片：', '공략 이미지 보기: ')) + label}
                     disabled={locked() || confirming() || editing()} onPress={() => toggleListedImage('guide', index)} />
                 </If>
-                <Action label={t('Replace guide image: ', '替换攻略图片：', '替換攻略圖片：', '공략 이미지 교체: ') + label}
+                <If when={editorTools()}><Action label={t('Replace guide image: ', '替换攻略图片：', '替換攻略圖片：', '공략 이미지 교체: ') + label}
                   disabled={locked() || confirming() || editing()} onPress={() => startGuideImageEdit(index)} />
                 <Action label={t('Edit image caption: ', '编辑图片说明：', '編輯圖片說明：', '이미지 설명 편집: ') + label}
                   disabled={locked() || confirming() || editing()} onPress={() => startListedTextEdit('caption', index)} />
                 <Action label={t('Delete guide image: ', '删除攻略图片：', '刪除攻略圖片：', '공략 이미지 삭제: ') + label}
-                  disabled={locked() || confirming() || editing()} onPress={() => startListedDeletion('guide', index)} />
+                  disabled={locked() || confirming() || editing()} onPress={() => startListedDeletion('guide', index)} /></If>
               </View>
               {renderListedImage('guide', index, t('Guide image: ', '攻略图片：', '攻略圖片：', '공략 이미지: ') + label,
                 t(`Guide image ${index + 1}: `, `攻略图片 ${index + 1}：`, `攻略圖片 ${index + 1}：`, `공략 이미지 ${index + 1}: `), caption)}
             </View>)}
+            <View style={{ ...row, justifyContent: 'space-between', paddingTop: 12, borderTopWidth: 1, borderColor: '#383329' }}>
+              <Action label={t('Previous area', '上一区域', '上一區域', '이전 지역')}
+                disabled={locked() || confirming() || editing() || chapter()!.flowOrder.indexOf(selection().nodeId) <= 0}
+                onPress={() => selectNode(chapter()!.id, chapter()!.flowOrder[chapter()!.flowOrder.indexOf(selection().nodeId) - 1])} />
+              <Action label={t('Next area', '下一区域', '下一區域', '다음 지역')}
+                disabled={locked() || confirming() || editing() || !node()!.next || !chapter()!.nodes.some(item => item.id === node()!.next)}
+                onPress={() => selectNode(chapter()!.id, node()!.next!)} />
+            </View>
           </If>
         </Scroll>}>
-          <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+          <Scroll style={{ width: contentSize().width >= 880 ? 310 : '100%', flex: contentSize().width >= 880 ? undefined : 1,
+            minWidth: 0, minHeight: 0, backgroundColor: '#101310', borderLeftWidth: 1, borderColor: '#383329' }} contentStyle={{ gap: 8, padding: 16 }}>
             <Caption value={chapter()?.title ?? ''} />
             <If when={chapterAddition()}>
               <Caption value={t(
@@ -2277,8 +2330,9 @@ export function StoryGuidePage(props: {
                   disabled={locked()} onPress={() => { sideNodeDraft.set(null); notice.set('') }} />
               </View>
             </If>
-          </View>
+          </Scroll>
         </If>
+        </View>
       </View>
     </If>
   </View>

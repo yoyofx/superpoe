@@ -173,11 +173,8 @@ enum RollUnit {
 fn base_catalog() -> &'static BaseCatalog {
     static BASES: OnceLock<BaseCatalog> = OnceLock::new();
     BASES.get_or_init(|| {
-        serde_json::from_str(include_str!(concat!(
-            env!("OUT_DIR"),
-            "/price-check-cn.json"
-        )))
-        .expect("build produced the item name maps")
+        serde_json::from_str(&embedded_text!("price-check-cn.json"))
+            .expect("build produced the item name maps")
     })
 }
 
@@ -1112,11 +1109,21 @@ fn english_modifiers(
             line.strip_prefix("Implicits: ")
                 .is_some_and(|count| count.trim().parse::<usize>().is_ok())
         });
-    let mut source = view["modifiers"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .peekable();
+    let mut ordered: Vec<_> = view["modifiers"].as_array().into_iter().flatten().collect();
+    if !declared_blocks.is_empty() {
+        // PoB 0.25 sorts advanced-copy explicits by stat order. Restore clipboard
+        // order before matching adjacent fragments against their declared block.
+        let lines: Vec<_> = raw.lines().map(str::trim).collect();
+        for group in ordered.chunk_by_mut(|a, b| plain_explicit(a) && plain_explicit(b)) {
+            if group.len() > 1 {
+                group.sort_by_cached_key(|modifier| {
+                    let first = modifier["text"].as_str()?.lines().next()?;
+                    lines.iter().position(|line| same_english_roll_line(line, first))
+                });
+            }
+        }
+    }
+    let mut source = ordered.into_iter().peekable();
     let mut modifiers = Vec::new();
     while modifiers.len() < 64
         && let Some(modifier) = source.next()

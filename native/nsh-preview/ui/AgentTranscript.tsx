@@ -42,8 +42,8 @@ export function AgentSources(props: { sources: readonly AgentKnowledgeEvidence[]
     <View style={row}>
       <Caption value={t('PoE2DB sources', '编年史来源', '編年史來源', 'PoE2DB 출처')} />
       {props.sources.map(({ title, url }) => <Link href={url} openWith="system" accessibilityLabel={label(title)}
-        style={{ padding: 6, backgroundColor: '#185488', borderRadius: 5 }}>
-        <Text style={{ color: '#ffffff' }}>{label(title)}</Text>
+        style={{ padding: 6, backgroundColor: '#302719', borderRadius: 5 }}>
+        <Text style={{ color: '#e4cb90' }}>{label(title)}</Text>
       </Link>)}
     </View>
   </If>
@@ -54,7 +54,7 @@ export function AgentTranscript(props: { turns: HistoryTurn[]; fingerprint: stri
   return <If when={props.turns.length}>
     <Scroll style={{ height: props.compact ? 124 : 175 }}>
       <View style={{ gap: 8 }}>
-        {[...props.turns].reverse().map((turn) => <View style={{ gap: 4, padding: 5 }}>
+        {[...props.turns].reverse().map((turn) => <View style={{ gap: 6, padding: 9, backgroundColor: '#1c1c16', borderLeftWidth: 2, borderColor: '#816d45' }}>
           <Caption value={t('Asked: ', '问题：', '問題：', '질문: ') + turn.question} />
           {turn.build && <Caption value={t('Question snapshot: ', '问答快照：', '問答快照：', '질문 스냅샷: ') + turn.build.name + ' · r' + turn.build.revision} />}
           {turn.build && turn.build.fingerprint !== props.fingerprint && <Caption value={t('Answer based on a previous build revision.', '答复基于上一版构筑。', '答覆基於上一版構築。', '이전 빌드 버전 기준 답변입니다.')} />}

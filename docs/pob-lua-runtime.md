@@ -7,16 +7,18 @@ when Electron is ready and does not block the first window.
 
 ## Version Contract
 
-`pob-runtime.lock.json` is the source of truth for:
+The PoB2 submodule gitlink is the authoritative upstream commit. The PoB
+commit and normalized source-tree hash in `pob-runtime.lock.json` are derived
+from that checkout when upgrading it, and verification checks they agree. The
+lock also records:
 
-- the PathOfBuilding-PoE2 repository commit and release version;
-- the normalized SHA-256 of every included upstream Lua source file;
+- the PathOfBuilding-PoE2 release version and default tree version;
 - the LuaJIT source commit used for our native binaries;
 - the sidecar protocol version.
 
-The current PoB snapshot is release 0.23.0 at commit
-`99bc6e107fd36ae541b349fc36a44281cb371313`. Its 1057 included Lua source
-files match the upstream commit after normalizing line endings.
+The current PoB snapshot is release 0.25.0 at commit
+`9a094f80853e72e5ca4a71530363dd5ea478dcb0`, with `1_0` as the default tree.
+Its 1067 pinned Lua source files match the upstream commit after normalizing line endings.
 
 PoB2 commits a prebuilt Windows `lua51.dll` but does not publish the LuaJIT
 source revision used for that DLL. We therefore cannot claim binary identity
@@ -27,11 +29,13 @@ and pin our reproducible LuaJIT build to the commit recorded in the lock file.
 
 ### Lua ownership and directory policy
 
-The repository keeps PoB's pinned Lua snapshot and SuperPoE-owned Lua in
+The repository keeps PoB's pinned submodule and SuperPoE-owned Lua source in
 separate trees. Files under `upstreams/PathOfBuilding-PoE2/` and the generated
 `public/pob-lua/` bundle are upstream/runtime inputs and must not contain
 project feature code. Project bridges live under `lua/superpoe/` and are
-generated into `public/superpoe-lua/` with an independent manifest.
+generated into `public/superpoe-lua/` with an independent manifest. Both
+generated bundle directories are Git-ignored and no longer tracked, but are
+included in application packages.
 
 ```text
 lua/superpoe/                  project-owned Lua source
@@ -46,16 +50,21 @@ keep working without copying project files into the PoB bundle or shadowing
 an upstream module.
 
 ```text
+npm run upstream:init     initialize/synchronize the recorded submodule commits
+npm run upstream:status   check submodule and lock alignment without changing them
 npm run pipeline:lua      regenerate the browser/native PoB and SuperPoE bundles
-npm run verify:lua        verify the committed bundle and native runtime hashes
+npm run verify:lua        verify the generated bundles and native runtime hashes
 npm run verify:lua:upstream also require the local PoB checkout to match the lock
 npm run native:lua        build LuaJIT for the current OS and architecture
 npm run test:native:lua   calculate the committed Stormweaver fixture
 npm run prepare:native:lua ensure a binary exists, then run the fixture
 ```
 
-`npm run dist:electron` runs `prepare:native:lua` first. A local package cannot
-be produced silently without a working sidecar. Verified Windows x64 and macOS
+After a fresh clone or branch switch, run `npm run upstream:init` and then
+`npm run pipeline:lua`; Python is required to generate the bundles. Development
+and packaging preparation also generate the bundles as needed, but never fetch
+new upstream versions. `npm run dist:electron` runs `prepare:native:lua`
+first. A local package cannot be produced silently without a working sidecar. Verified Windows x64 and macOS
 Apple Silicon binaries under `native/bin/` are committed so normal packaging
 does not require a native compiler toolchain.
 
@@ -110,7 +119,7 @@ build two independent packages:
 Each job performs this release gate:
 
 1. Verify the actual runner architecture.
-2. Verify the pinned PoB bundle and both checked-in runtime hashes.
+2. Generate and verify the pinned PoB bundle and both checked-in runtime hashes.
 3. Verify the checked-in runtime for the current platform and architecture.
 4. Run the native Stormweaver calculation fixture.
 5. Build and package Electron with only the matching platform runtime.
@@ -186,12 +195,14 @@ Development uses the same layout under the repository root (`native/bin/`,
 `native/pob-lua-runner.lua`, and `public/pob-lua/`). Packaged clients resolve
 the equivalent files relative to Electron's `process.resourcesPath`.
 
-To update PoB2, update the upstream snapshot and lock together, regenerate the
-bundle, review intended fixture changes, and commit them atomically. The bundle
-pipeline rejects a source snapshot whose normalized hash does not match the
-lock. To add or change project Lua, edit only `lua/superpoe/`, then run the same
-pipeline; `verify:lua` checks both manifests and fails if a project bridge is
-placed in `public/pob-lua/`.
+To update PoB2, explicitly run `npm run upstream:upgrade -- pob v0.25.0` (or
+another intended ref). Review the staged gitlink, the synchronized lock and
+fixture changes together. Regenerate the bundle and run the verification
+commands; do not commit the generated directories. The pipeline rejects a
+source snapshot whose normalized hash does not match the lock. To add or change
+project Lua, edit only `lua/superpoe/`, then run the same pipeline; `verify:lua`
+checks both manifests and fails if a project bridge is placed in
+`public/pob-lua/`.
 
 To update LuaJIT, change only the locked commit first, build each runtime on its
 matching pinned CI platform, run the native fixture, and commit the binaries
@@ -200,7 +211,7 @@ copy an unverified third-party binary into a release.
 
 ## Failure Behavior
 
-The committed PoB bundle remains byte-for-byte upstream source. The Wasmoon
+The generated PoB bundle retains upstream source with normalized line endings. The Wasmoon
 worker applies its `TradeHelpers.lua` Lua 5.4 compatibility replacements only
 to the in-memory source immediately before mounting it; the native sidecar
 never sees those replacements.
@@ -218,9 +229,9 @@ normalization is a separate operation used by the main-process item bridge.
 - `LuaJIT protocol mismatch`: the runner and Electron service protocol versions
   differ; update them together with `pob-runtime.lock.json`.
 - `PoB source snapshot mismatch` from `verify:lua:upstream`: the files under
-  `upstreams/` do not represent the locked PoB commit. Regular `verify:lua`
-  validates the committed bundle without requiring the local upstream checkout
-  to remain pinned.
+  `upstreams/` do not represent the locked PoB commit. Check
+  `npm run upstream:status`, synchronize with `npm run upstream:init` when safe,
+  and regenerate with `npm run pipeline:lua`.
 - Native startup failure in development: inspect the main-process line prefixed
   with `[PoB LuaJIT]`; the renderer will use Wasmoon for that session.
 - macOS execution denial: confirm the `luajit` file retained executable mode and

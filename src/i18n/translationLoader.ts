@@ -14,8 +14,9 @@ export const LANGUAGE_OPTIONS: Array<{ value: Language; label: string }> = [
 const loadedLanguages = new Set<Language>()
 const dictionaries = new Map<Language, Map<string, string>>()
 const numericDictionaries = new Map<Language, Map<string, string>>()
-const templateDictionaries = new Map<Language, TranslationTemplate[]>()
-const templateKeys = new Map<Language, Set<string>>()
+type TemplateIndex = Map<string, TranslationTemplate[]>
+const templateDictionaries = new Map<Language, TemplateIndex>()
+const ANCHOR_LENGTH = 5
 const searchTextCaches = new Map<Language, WeakMap<TreeNode, string>>()
 const translationResultCaches = new Map<Language, Map<string, string>>()
 const MAX_TRANSLATION_CACHE_ENTRIES = 20_000
@@ -29,6 +30,8 @@ interface TranslationManifest {
 
 interface TranslationTemplate {
   pattern: RegExp
+  literal: string
+  order: number
   translated: string
   placeholderCount: number
   literalLength: number
@@ -58,8 +61,7 @@ export interface LocalizedGrantedSkill {
   gemType?: string
 }
 
-function parseCsvRows(text: string): string[][] {
-  const rows: string[][] = []
+export function* parseCsvRows(text: string): Generator<string[]> {
   let row: string[] = []
   let field = ''
   let quoted = false
@@ -87,7 +89,7 @@ function parseCsvRows(text: string): string[][] {
       field = ''
     } else if (char === '\n') {
       row.push(field)
-      rows.push(row)
+      yield row
       row = []
       field = ''
     } else if (char !== '\r') {
@@ -97,10 +99,8 @@ function parseCsvRows(text: string): string[][] {
 
   if (field || row.length > 0) {
     row.push(field)
-    rows.push(row)
+    yield row
   }
-
-  return rows
 }
 
 function normalizeKey(value: string): string {
@@ -153,35 +153,35 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function compileTemplate(source: string, translated: string): TranslationTemplate | null {
+function compileTemplate(source: string, translated: string, order: number): TranslationTemplate | null {
   let pattern = '^'
   let placeholderCount = 0
-
-  for (let i = 0; i < source.length; i += 1) {
-    const rest = source.slice(i)
-    const numbered = rest.match(/^\{(\d+)\}/)
-    if (numbered) {
-      pattern += '(.+?)'
-      placeholderCount = Math.max(placeholderCount, Number(numbered[1]) + 1)
-      i += numbered[0].length - 1
-      continue
+  let start = 0
+  let literalLength = 0
+  let literal = ''
+  function appendLiteral(part: string) {
+    pattern += escapeRegExp(part)
+    literalLength += part.length
+    // Only ASCII fragments are safe to prefilter for a non-Unicode /i regex.
+    for (const fragment of part.split(/[^\x00-\x7f]+/)) {
+      if (fragment.length > literal.length) literal = fragment.toLowerCase()
     }
-
-    if (source[i] === '#') {
-      pattern += '(.+?)'
-      placeholderCount += 1
-      continue
-    }
-
-    pattern += escapeRegExp(source[i])
   }
-
+  for (const match of source.matchAll(/\{(\d+)\}|#/g)) {
+    appendLiteral(source.slice(start, match.index))
+    pattern += '(.+?)'
+    placeholderCount = match[1] === undefined ? placeholderCount + 1 : Math.max(placeholderCount, Number(match[1]) + 1)
+    start = match.index + match[0].length
+  }
   if (placeholderCount === 0) return null
+  appendLiteral(source.slice(start))
   return {
     pattern: new RegExp(`${pattern}$`, 'i'),
+    order,
+    literal,
     translated,
     placeholderCount,
-    literalLength: source.replace(/\{\d+\}|#/g, '').length,
+    literalLength,
   }
 }
 
@@ -215,23 +215,6 @@ function applyNumericEntry(dictionary: Map<string, string> | undefined, source: 
   const translatedPattern = dictionary?.get(sourcePattern.key)
   if (!translatedPattern) return null
   return translatedPattern.replace(/\{(\d+)\}/g, (_, index: string) => sourcePattern.values[Number(index)] ?? '')
-}
-
-function addTemplate(
-  language: Language,
-  templates: TranslationTemplate[],
-  source: string,
-  translated: string,
-  compiler: (source: string, translated: string) => TranslationTemplate | null,
-): void {
-  const key = `${source}\u0000${compiler.name}`
-  const keys = templateKeys.get(language) || new Set<string>()
-  templateKeys.set(language, keys)
-  if (keys.has(key)) return
-  const template = compiler(source, translated)
-  if (!template) return
-  keys.add(key)
-  templates.push(template)
 }
 
 function applyTemplate(
@@ -268,8 +251,8 @@ async function getTranslationFiles(language: Language, fetchAsset: GameAssetFetc
 
 function addTranslationEntry(
   dictionary: Map<string, string>,
-  templates: TranslationTemplate[],
-  language: Language,
+  templates: TemplateIndex,
+  templateKeys: Set<string>,
   source: string,
   translated: string,
 ): void {
@@ -286,8 +269,33 @@ function addTranslationEntry(
     [key, translated],
     [displayKey, displayTranslated],
   ] as const) {
-    addTemplate(language, templates, templateSource, templateTranslated, compileTemplate)
+    if (templateKeys.has(templateSource) || !/#|\{\d+\}/.test(templateSource)) continue
+    const template = compileTemplate(templateSource, templateTranslated, templateKeys.size)
+    if (template) {
+      templateKeys.add(templateSource)
+      const anchor = template.literal.length < ANCHOR_LENGTH ? '' : template.literal.slice(-ANCHOR_LENGTH)
+      const bucket = templates.get(anchor)
+      if (bucket) bucket.push(template)
+      else templates.set(anchor, [template])
+    }
   }
+}
+
+// Native JS cannot afford a scan of ~40k regular expressions for each item affix.
+// Every matching pattern must contain its literal anchor. Short patterns are
+// always considered, and ties across buckets retain manifest precedence.
+function matchingTemplates(index: TemplateIndex | undefined, key: string): TranslationTemplate[] {
+  if (!index?.size) return []
+  const lower = key.toLowerCase()
+  const anchors = new Set([''])
+  for (let i = 0; i <= lower.length - ANCHOR_LENGTH; i++) anchors.add(lower.slice(i, i + ANCHOR_LENGTH))
+  const candidates: TranslationTemplate[] = []
+  for (const anchor of anchors) {
+    const bucket = index.get(anchor)
+    if (!bucket) continue
+    for (const template of bucket) if (lower.includes(template.literal)) candidates.push(template)
+  }
+  return candidates.sort((a, b) => b.literalLength - a.literalLength || a.placeholderCount - b.placeholderCount || a.order - b.order)
 }
 
 function translateStructuredPrefix(value: string, language: Language, depth: number): string | null {
@@ -331,7 +339,7 @@ function translateText(value: string, language: Language, depth = 0): string {
   const numeric = applyNumericEntry(numericDictionaries.get(language), key)
   if (numeric) return remember(numeric)
 
-  const templates = templateDictionaries.get(language) || []
+  const templates = matchingTemplates(templateDictionaries.get(language), key)
   for (const template of templates) {
     const translated = applyTemplate(
       template,
@@ -421,11 +429,6 @@ export function translateJewelRadiusLabel(value: string, language: Language): st
   return target.match(JEWEL_RADIUS_SENTENCE_PATTERNS[language])?.[1]?.trim() || sourceLabel
 }
 
-function translateList(value: string[] | undefined, language: Language): string[] | undefined {
-  if (!value) return value
-  return value.map((item) => translateText(item, language))
-}
-
 function localizeGrantedSkills(stats: string[] | undefined, language: Language): LocalizedGrantedSkill[] {
   if (!stats) return []
   return stats.flatMap((stat) => {
@@ -458,40 +461,49 @@ function collectText(parts: string[], value: unknown): void {
   }
 }
 
-export async function loadTranslations(language: Language, fetchAsset: GameAssetFetch = fetch): Promise<void> {
+export type PassiveLookup = (text: string) => string
+
+export async function loadTranslations(
+  language: Language, fetchAsset: GameAssetFetch = fetch, yieldToHost?: () => Promise<void>,
+  onPassiveReady?: (lookup: PassiveLookup) => void,
+): Promise<void> {
   if (loadedLanguages.has(language)) return
   if (language === 'en') {
     loadedLanguages.add(language)
     return
   }
 
-  const dictionary = dictionaries.get(language) || new Map<string, string>()
-  dictionaries.set(language, dictionary)
-  const numericDictionary = numericDictionaries.get(language) || new Map<string, string>()
-  numericDictionaries.set(language, numericDictionary)
-  const templates = templateDictionaries.get(language) || []
-  templateDictionaries.set(language, templates)
-
+  const dictionary = new Map<string, string>()
+  const numericDictionary = new Map<string, string>()
+  const templates: TemplateIndex = new Map()
+  const templateKeys = new Set<string>()
   const translationFiles = await getTranslationFiles(language, fetchAsset)
-  const fileRows = await Promise.all(translationFiles.map(async (file) => {
+  async function read(file: string) {
     try {
       const response = await fetchAsset(`/data/Translate/${language}/${file}`)
-      if (!response.ok) return
-      return parseCsvRows(await response.text())
+      if (response.ok) return await response.text()
     } catch {
       return
     }
-  }))
+  }
 
-  // Requests run concurrently, but merging follows the source manifest order.
-  // The first matching upstream file wins when historical CSVs contain duplicates.
-  for (const rows of fileRows) {
-    if (!rows) continue
-    for (const [source, translated] of rows) {
+  // Keep manifest precedence. Native JS has a per-call time budget, so stream
+  // even the largest CSV by complete records (quoted newlines are legal).
+  const files = yieldToHost ? undefined : await Promise.all(translationFiles.map(read))
+  let start = Date.now()
+  let count = 0
+  for (const [index, file] of translationFiles.entries()) {
+    const text = files ? files[index] : await read(file)
+    if (!text) continue
+    for (const [source, translated] of parseCsvRows(text)) {
+      if (yieldToHost && ++count % 100 === 0 && Date.now() - start >= 24) {
+        await yieldToHost()
+        start = Date.now()
+      }
       if (!source || !translated) continue
       const key = normalizeKey(source)
       if (!dictionary.has(key)) {
-        addTranslationEntry(dictionary, templates, language, source, translated)
+        addTranslationEntry(dictionary, templates, templateKeys, source, translated)
       }
       const numericKey = compileNumericPattern(key)?.key
       if (numericKey && !numericDictionary.has(numericKey)) {
@@ -503,22 +515,31 @@ export async function loadTranslations(language: Language, fetchAsset: GameAsset
         addNumericEntry(numericDictionary, displayKey, normalizeDisplayTags(translated))
       }
     }
+    // The manifest puts the passive tables first. A native tree can use this
+    // immutable snapshot while the much larger item/stat tables are loading.
+    if (onPassiveReady && file === 'passiveTree.csv') {
+      const exact = new Map(dictionary)
+      const numeric = new Map(numericDictionary)
+      onPassiveReady(text => lookupSearchText(text, exact, numeric))
+    }
   }
 
-  templates.sort((a, b) => b.literalLength - a.literalLength || a.placeholderCount - b.placeholderCount)
-
+  dictionaries.set(language, dictionary)
+  numericDictionaries.set(language, numericDictionary)
+  templateDictionaries.set(language, templates)
   translationResultCaches.delete(language)
   loadedLanguages.add(language)
 }
 
-export function getLocalizedNodeDisplay(node: TreeNode, language: Language): LocalizedNodeDisplay {
+export function getLocalizedNodeDisplay(node: TreeNode, language: Language, preview?: PassiveLookup): LocalizedNodeDisplay {
+  const translate = preview ?? ((text: string) => translateText(text, language))
   return {
-    name: translateText(node.name, language),
-    stats: translateList(node.stats, language) || [],
+    name: translate(node.name),
+    stats: node.stats?.map(translate) || [],
     grantedSkills: localizeGrantedSkills(node.stats, language),
-    reminderText: translateList(node.reminderText, language),
-    flavourText: translateList(node.flavourText, language),
-    recipe: translateList(node.recipe, language),
+    reminderText: node.reminderText?.map(translate),
+    flavourText: node.flavourText?.map(translate),
+    recipe: node.recipe?.map(translate),
   }
 }
 
@@ -530,11 +551,12 @@ export function getLocalizedNodeDisplay(node: TreeNode, language: Language): Loc
  */
 function translateSearchText(value: string, language: Language): string {
   if (language === 'en') return value
+  return lookupSearchText(value, dictionaries.get(language), numericDictionaries.get(language))
+}
+
+function lookupSearchText(value: string, dictionary?: Map<string, string>, numeric?: Map<string, string>): string {
   const key = normalizeKey(value)
-  const dictionary = dictionaries.get(language)
-  const exact = dictionary?.get(key) || dictionary?.get(normalizeDisplayTags(key))
-  if (exact) return exact
-  return applyNumericEntry(numericDictionaries.get(language), key) || value
+  return dictionary?.get(key) || dictionary?.get(normalizeDisplayTags(key)) || applyNumericEntry(numeric, key) || value
 }
 
 export function getLocalizedNodeSearchName(node: TreeNode, language: Language): string {
@@ -543,8 +565,8 @@ export function getLocalizedNodeSearchName(node: TreeNode, language: Language): 
   return translateSearchText(node.name, language)
 }
 
-export function getLocalizedSearchText(node: TreeNode, language: Language): string {
-  const canCache = language === 'en' || loadedLanguages.has(language)
+export function getLocalizedSearchText(node: TreeNode, language: Language, preview?: PassiveLookup): string {
+  const canCache = !preview && (language === 'en' || loadedLanguages.has(language))
   const cache = canCache ? (searchTextCaches.get(language) || new WeakMap<TreeNode, string>()) : undefined
   if (cache && !searchTextCaches.has(language)) searchTextCaches.set(language, cache)
   const cached = cache?.get(node)
@@ -560,7 +582,7 @@ export function getLocalizedSearchText(node: TreeNode, language: Language): stri
 
   const translatedParts = language === 'en'
     ? []
-    : sourceParts.map((part) => translateSearchText(part, language))
+    : sourceParts.map(preview ?? ((part) => translateSearchText(part, language)))
   const result = [...sourceParts, ...translatedParts].join('\n').toLowerCase()
   cache?.set(node, result)
   return result
@@ -575,7 +597,6 @@ export function resetTranslationsForTest(): void {
   dictionaries.clear()
   numericDictionaries.clear()
   templateDictionaries.clear()
-  templateKeys.clear()
   searchTextCaches.clear()
   translationResultCaches.clear()
 }

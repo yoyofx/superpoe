@@ -1,10 +1,20 @@
 import { decodeCodeToXml } from '@/engine/buildCode'
-import { getPobXmlDirectChildren, parsePobXml } from '@/engine/pobXmlAst'
+import { getPobXmlDirectChildren, parsePobXml, type PobXmlElement } from '@/engine/pobXmlAst'
 import { resolveTreeAscendancy, resolveTreeClass, type TreeClassCatalog } from '@/engine/treeClassResolution'
 
 export interface BuildSearchDetails {
   version: string
   names: string[]
+  className?: string
+  ascendancyName?: string
+  level?: number
+  passiveCount?: number
+}
+
+export function matchesCharacterName(names: readonly string[], query: string, translate: (name: string) => string): boolean {
+  const needle = query.trim().toLowerCase()
+  return !needle || names.some(name => name.toLowerCase().includes(needle)
+    || translate(name).toLowerCase().includes(needle))
 }
 
 export async function readBuildSearchDetails(
@@ -19,13 +29,21 @@ export async function readBuildSearchDetails(
     // A bad legacy payload does not prevent name, realm or tag searches.
     return null
   }
+  return readCharacterDetails(root, loadClassCatalog)
+}
+
+export async function readCharacterDetails(
+  root: PobXmlElement,
+  loadClassCatalog: (version: string) => Promise<TreeClassCatalog | undefined>,
+): Promise<BuildSearchDetails> {
   const tree = getPobXmlDirectChildren(root, 'Tree')[0]
   const specs = tree ? getPobXmlDirectChildren(tree, 'Spec') : []
   const index = Number.parseInt(tree?.attrib.activeSpec ?? '1', 10) - 1
   const spec = (specs[index] ?? specs[0])?.attrib ?? {}
   // A legacy single-spec build may only have names in its Build header. With
   // several specs that header can describe a different spec than the active one.
-  const build = (specs.length <= 1 ? getPobXmlDirectChildren(root, 'Build')[0]?.attrib : undefined) ?? {}
+  const buildHeader = getPobXmlDirectChildren(root, 'Build')[0]?.attrib ?? {}
+  const build = specs.length <= 1 ? buildHeader : {}
   const version = spec.treeVersion?.length <= 16 && /^\d+_\d+$/.test(spec.treeVersion) ? spec.treeVersion : ''
   const catalog = await loadClassCatalog(version)
   const player = catalog ? resolveTreeClass({ constants: catalog }, spec)?.[1] : undefined
@@ -36,5 +54,16 @@ export async function readBuildSearchDetails(
   const ascendancyNames = ascendancy ? [ascendancy.name, ascendancy.displayName]
     : [spec.ascendClassName || (noAscendancy ? undefined : build.ascendClassName)]
   const names = [...classNames, ...ascendancyNames].filter((name): name is string => Boolean(name))
-  return { version, names }
+  const result: BuildSearchDetails = { version, names }
+  const className = [player?.displayName, player?.name, spec.className, build.className]
+    .map(value => value?.trim()).find(Boolean)
+  const ascendancyName = [ascendancy?.displayName, ascendancy?.name,
+    ...(noAscendancy ? [] : [spec.ascendClassName, build.ascendClassName])]
+    .map(value => value?.trim()).find(Boolean)
+  const level = Number(buildHeader.level)
+  if (className) result.className = className
+  if (ascendancyName) result.ascendancyName = ascendancyName
+  if (Number.isSafeInteger(level) && level > 0) result.level = level
+  if (spec.nodes !== undefined) result.passiveCount = spec.nodes.split(',').map(id => id.trim()).filter(Boolean).length
+  return result
 }

@@ -85,8 +85,8 @@ export function UpdateDownloadTest(props: {
     }
   }
 
-  return <View style={{ gap: 6, padding: 10, backgroundColor: '#111d2b', borderRadius: 5 }}>
-    <Caption value={t('Download diagnostics', '下载诊断', '下載診斷', '다운로드 진단')} color="#ffffff" />
+  return <View style={{ gap: 6, padding: 10, backgroundColor: '#1c1c15', borderRadius: 5 }}>
+    <Caption value={t('Download diagnostics', '下载诊断', '下載診斷', '다운로드 진단')} color="#e5d4ac" />
     <Caption value={t('Download and verify the signed NSH preview package without installing it. The temporary file is deleted afterwards.', '完整下载并验证 NSH 签名预览包，不会安装，测试后删除临时文件。', '完整下載並驗證 NSH 簽名預覽包，不會安裝，測試後刪除暫存檔。', '서명된 NSH 프리뷰 패키지를 설치하지 않고 검증하며 임시 파일을 삭제합니다.')} />
     <View style={row}>
       <If when={props.channels.includes('release')}><Action label={t('Test release', '测试正式通道', '測試正式頻道', '정식 채널 테스트')} selected={channel() === 'release'} disabled={running() || props.disabled} onPress={() => channel.set('release')} /></If>

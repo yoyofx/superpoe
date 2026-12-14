@@ -1,4 +1,4 @@
-import { List, signal, View } from 'nsh'
+import { List, signal, Text, View } from 'nsh'
 import type { MarketRealm, MonitorTaskPriority } from '@/types/market'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
@@ -172,8 +172,12 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
     `Batch ${batch.sequence}: ${batch.listingCount} verified`, `批次 ${batch.sequence}：已核验 ${batch.listingCount} 条`,
     `批次 ${batch.sequence}：已核實 ${batch.listingCount} 筆`, `배치 ${batch.sequence}: ${batch.listingCount}개 확인`,
   )
-  return <View style={{ gap: 5 }}>
-    <View style={row}>
+  return <View style={{ gap: 10 }}>
+    <View style={{ gap: 4 }}>
+      <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Purchase targets', '购买目标', '購買目標', '구매 목표')}</Text>
+      <Caption color="#a79a80" value={t('Monitor saved searches for newly verified listings.', '监控已保存搜索，及时发现新核验的挂单。', '監控已儲存搜尋，及時發現新核實的刊登。', '저장된 검색에서 새로 확인된 매물을 감시합니다.')} />
+    </View>
+    <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#181914' }}>
       <Action label={t('Use saved search for Live target', '用已保存搜索创建购买目标', '用已儲存搜尋建立購買目標', '저장한 검색으로 구매 목표 만들기')}
         disabled={props.unavailable} onPress={() => props.command('live-create')} />
       <Action label={t('Choose a saved search for Live', '选择已保存的搜索', '選擇已儲存搜尋', '저장된 검색 선택')}
@@ -183,32 +187,37 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
     </View>
     <If when={soundSettings()}><MarketAlertSound t={t} alerts={props.alerts} /></If>
     <If when={targets().length > 1}>
-      <List each={targets()} keyExtractor={(item: LiveTargetState) => item.id} estimatedItemSize={38} style={{ height: 84 }}>
-        {(item: () => LiveTargetState) => <View style={row}>
+      <List each={targets()} keyExtractor={(item: LiveTargetState) => item.id} estimatedItemSize={58} style={{ height: Math.min(targets().length, 3) * 58 }}>
+        {(item: () => LiveTargetState) => <View style={{ ...row, padding: 6, marginBottom: 4, borderWidth: 1, borderColor: target()?.id === item().id ? '#967846' : '#403b2e', backgroundColor: '#191a15' }}>
           <Action label={label(item())} accessibilityLabel={t('Select Live target', '选择购买目标', '選擇購買目標', '구매 목표 선택') + ': ' + label(item())}
             selected={target()?.id === item().id} onPress={() => selectTarget(item().id)} />
-          <Caption value={liveLabel(item().phase, t)} />
+          <Caption color={targetActive(item()) ? '#9fc497' : '#a79a80'} value={liveLabel(item().phase, t)} />
         </View>}
       </List>
     </If>
-    <If when={target()}>
-      <View style={row}>
-        <Caption value={t('Live target priority', '购买目标优先级', '購買目標優先順序', '구매 목표 우선순위')} />
-        {priorities().map(({ value, label }) => <Action label={label}
-          accessibilityLabel={t(`Set Live priority: ${label}`, `设置优先级：${label}`, `設定優先順序：${label}`, `우선순위 설정: ${label}`)}
-          disabled={props.unavailable || target()?.priority === value} selected={target()?.priority === value} onPress={() => setPriority(value)} />)}
+    <View style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: '#514433', backgroundColor: '#1a1b15' }}>
+      <View style={{ ...row, justifyContent: 'space-between' }}>
+        <Text style={{ color: '#dfc995', fontSize: 14 }}>{target() ? label(target()!) : t('No target selected', '未选择购买目标', '未選擇購買目標', '선택한 구매 목표가 없습니다')}</Text>
+        <Caption color={active() ? '#9fc497' : '#b7aa91'} value={liveLabel(target()?.phase, t)} />
       </View>
-    </If>
-    <View style={row}>
-      <Action label={t('Start Live', '开始监控', '開始監控', '감시 시작')}
-        disabled={props.unavailable || active() || completed() || !target()} onPress={() => control('live-start')} />
-      <Action label={t('Stop Live', '停止监控', '停止監控', '감시 중지')}
-        disabled={!active()} onPress={() => control('live-stop')} />
-      <Action label={t('Complete target', '完成目标', '完成目標', '목표 완료')}
-        disabled={props.unavailable || completed() || !target()} onPress={() => control('live-complete')} />
-      <Action label={t('Delete target…', '删除目标…', '刪除目標…', '목표 삭제…')}
-        disabled={props.unavailable || !target() || !!deleting()} onPress={requestDelete} />
-      <Caption value={target() ? label(target()!) : ''} />
+      <If when={target()}>
+        <View style={row}>
+          <Caption value={t('Live target priority', '购买目标优先级', '購買目標優先順序', '구매 목표 우선순위')} />
+          {priorities().map(({ value, label }) => <Action label={label}
+            accessibilityLabel={t(`Set Live priority: ${label}`, `设置优先级：${label}`, `設定優先順序：${label}`, `우선순위 설정: ${label}`)}
+            disabled={props.unavailable || target()?.priority === value} selected={target()?.priority === value} onPress={() => setPriority(value)} />)}
+        </View>
+      </If>
+      <View style={row}>
+        <Action label={t('Start Live', '开始监控', '開始監控', '감시 시작')}
+          disabled={props.unavailable || active() || completed() || !target()} onPress={() => control('live-start')} />
+        <Action label={t('Stop Live', '停止监控', '停止監控', '감시 중지')}
+          disabled={!active()} onPress={() => control('live-stop')} />
+        <Action label={t('Complete target', '完成目标', '完成目標', '목표 완료')}
+          disabled={props.unavailable || completed() || !target()} onPress={() => control('live-complete')} />
+        <Action label={t('Delete target…', '删除目标…', '刪除目標…', '목표 삭제…')}
+          disabled={props.unavailable || !target() || !!deleting()} onPress={requestDelete} />
+      </View>
     </View>
     <If when={deleting()}>
       <View style={{ gap: 5 }}>
@@ -226,7 +235,6 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
         </View>
       </View>
     </If>
-    <Caption value={liveLabel(target()?.phase, t)} />
     <If when={target()}>
       <Action label={t('Connection diagnostics', '连接诊断', '連線診斷', '연결 진단')}
         selected={showDiagnostics()} onPress={() => showDiagnostics.set(!showDiagnostics())} />
@@ -270,18 +278,20 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
       <Caption value={t('Could not read or save this target’s Live batches.', '无法读取或保存此目标的监控批次。', '無法讀取或儲存此目標的監控批次。', '이 목표의 실시간 배치를 읽거나 저장할 수 없습니다.')} />
     </If>
     <If when={!!target()?.batches.length}>
-      <Caption value={t('Recent Live batches', '最近监控批次', '最近監控批次', '최근 실시간 배치')} />
-      <List each={target()?.batches ?? []} keyExtractor={(batch: LiveBatch) => batch.id} estimatedItemSize={24} style={{ height: 54 }}>
-        {(batch: () => LiveBatch) => <View style={row}>
+      <Text style={{ color: '#dfc995', fontSize: 14 }}>{t('Recent Live batches', '最近监控批次', '最近監控批次', '최근 실시간 배치')}</Text>
+      <List each={target()?.batches ?? []} keyExtractor={(batch: LiveBatch) => batch.id} estimatedItemSize={38} style={{ height: 80 }}>
+        {(batch: () => LiveBatch) => <View style={{ ...row, paddingHorizontal: 8, paddingVertical: 5, borderBottomWidth: 1, borderColor: '#36362b', backgroundColor: '#181914' }}>
           <Caption value={batchLabel(batch())} />
-          <Caption value={new Date(batch().detectedAt).toLocaleTimeString()} />
+          <Caption color="#9e927c" value={new Date(batch().detectedAt).toLocaleTimeString()} />
         </View>}
       </List>
     </If>
     <If when={!!target()?.rows.length}>
-      <Caption value={t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + target()?.rows.length} />
-      <List each={target()?.rows ?? []} keyExtractor={(item: LiveListing) => item.id} estimatedItemSize={23} style={{ height: 74 }}>
-        {(item: () => LiveListing) => <Caption value={item().name + ' · ' + item().amount + ' ' + item().currency} />}
+      <Text style={{ color: '#dfc995', fontSize: 14 }}>{t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + target()?.rows.length}</Text>
+      <List each={target()?.rows ?? []} keyExtractor={(item: LiveListing) => item.id} estimatedItemSize={38} style={{ height: 118 }}>
+        {(item: () => LiveListing) => <View style={{ paddingHorizontal: 8, paddingVertical: 6, borderBottomWidth: 1, borderColor: '#36362b', backgroundColor: '#181914' }}>
+          <Caption value={item().name + ' · ' + item().amount + ' ' + item().currency} />
+        </View>}
       </List>
     </If>
   </View>

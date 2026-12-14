@@ -3,7 +3,7 @@ import { row } from './controls'
 import type { Translate } from './editors'
 import { filterCountdownText, filterElapsedText } from './liveFilterTime'
 
-const caption = { color: '#b9c9da', fontSize: 12 } as const
+const caption = { color: '#b9ad98', fontSize: 12 } as const
 
 export function LiveFilterPlanRowStatus(props: {
   planLabel: string; installed: boolean; paused: boolean; refreshing: boolean; error?: string;
@@ -12,7 +12,7 @@ export function LiveFilterPlanRowStatus(props: {
   const { t } = props
   const seconds = () => Math.ceil(((props.nextRefreshAt ?? props.now) - props.now) / 1000)
   const color = () => props.refreshing ? '#ffce83' : props.error ? '#ffac98'
-    : props.paused ? '#d4bd92' : props.installed ? '#bcebcf' : '#b9c9da'
+    : props.paused ? '#d4bd92' : props.installed ? '#bcebcf' : '#b9ad98'
   function fileLabel() {
     const at = props.fileUpdatedAt
     if (at == null) return t('Not updated yet', '尚未更新', '尚未更新', '아직 업데이트되지 않음')

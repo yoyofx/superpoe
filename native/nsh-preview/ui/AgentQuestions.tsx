@@ -14,7 +14,7 @@ import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { AgentAction, AgentBuildSnapshot, AgentContext, AgentModelFailure, AgentTaskResult } from '@/types/agent'
 import type { CalcResult } from '@/types/calc'
 import { AgentSources, AgentTranscript, historyMetricText, renderVerifiedReply, type HistoryBuild, type HistoryTurn, type HistoryView } from './AgentTranscript'
-import { AgentModelConnection, createModelConnection, modelErrorText } from './AgentModelConnection'
+import { createModelConnection, modelErrorText } from './AgentModelConnection'
 import { createStreamingProvider } from './agentStreamingProvider'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -277,7 +277,7 @@ export type AgentConversation = ReturnType<typeof createAgentConversation>
 
 export function AgentQuestions(props: { open: boolean; t: Translate; conversation: AgentConversation }) {
   const { t, conversation } = props
-  const { modelSettings, history, activeTitle, untitled, busy, disabled, historyError, loadHistory, fingerprint } = conversation
+  const { history, activeTitle, untitled, busy, disabled, historyError, loadHistory, fingerprint } = conversation
   const question = signal('')
   const showSessions = signal(false)
   const confirmingClear = signal(false)
@@ -293,7 +293,7 @@ export function AgentQuestions(props: { open: boolean; t: Translate; conversatio
   }
 
   return <If when={props.open}>
-    <View style={{ padding: 10, gap: 6, backgroundColor: '#192536', borderRadius: 6 }}>
+    <View style={{ padding: 12, gap: 12, backgroundColor: '#131512' }}>
       <Caption value={t('Completed chats are saved locally. Questions and relevant tool results, including price summaries when used, are sent to the configured model.',
         '已完成对话保存在本机。问题与相关工具结果（含用到的报价汇总）会发送给所选模型。', '已完成的對話保存在本機。問題與相關工具結果（含用到的報價摘要）會傳送至所選模型。', '완료한 대화는 기기에 저장됩니다. 질문과 관련 도구 결과(사용한 가격 요약 포함)를 지정된 모델로 보냅니다.')} />
       <View style={row}>
@@ -326,13 +326,12 @@ export function AgentQuestions(props: { open: boolean; t: Translate; conversatio
             onPress={() => void loadHistory()} />
         </View>
       </If>
-      <AgentModelConnection settings={modelSettings} disabled={busy()} t={t} />
       <If when={__SUPERPOE_NSH_MARKET__}>
         <AgentLibraryAccess t={t} realm={conversation.realm()} disabled={busy() || disabled()} root={conversation.root()} select={value => { if (value !== conversation.root()) conversation.authorize(value) }} />
       </If>
-      <AgentQuestionInput conversation={props.conversation} t={t} value={question()} edit={question.set} blocked={confirmingClear()} />
       <AgentReply conversation={props.conversation} t={t} />
       <AgentTranscript turns={history()?.turns ?? []} fingerprint={fingerprint()} t={t} />
+      <AgentQuestionInput conversation={props.conversation} t={t} value={question()} edit={question.set} blocked={confirmingClear()} />
     </View>
   </If>
 }
@@ -345,7 +344,7 @@ export function AgentQuestionInput(props: { conversation: AgentConversation; t: 
   return <View style={row}>
     <Field label={t('Question', '问题', '問題', '질문')} value={props.value} onChange={props.edit} onSubmit={submit} disabled={running()} autoFocus={props.autoFocus} />
     <Action label={t('Send question', '发送问题', '傳送問題', '질문 보내기')} disabled={blocked()} onPress={submit} />
-    <Action label={t('Cancel reply', '取消回复', '取消回覆', '답변 취소')} disabled={!running()} onPress={cancel} />
+    <If when={running()}><Action label={t('Cancel reply', '取消回复', '取消回覆', '답변 취소')} disabled={!running()} onPress={cancel} /></If>
   </View>
 }
 

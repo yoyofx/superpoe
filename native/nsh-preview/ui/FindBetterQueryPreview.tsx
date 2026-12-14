@@ -1,4 +1,4 @@
-import { Scroll, signal, View } from 'nsh'
+import { Scroll, signal, Text, View } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption } from './controls'
 import type { Translate } from './editors'
@@ -21,10 +21,10 @@ export function FindBetterQueryPreview(props: { t: Translate; body: FindBetterQu
   const price = () => props.body.query.filters.trade_filters?.filters.price
   const group = () => props.body.query.stats[0]
   const type = () => props.body.query.filters.type_filters?.filters
-  return <View style={{ gap: 4 }}>
-    <Caption value={props.realm === 'cn'
+  return <View style={{ gap: 6, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
+    <Text style={{ color: '#e3cca0', fontSize: 14 }}>{props.realm === 'cn'
       ? t('Weighted draft: China', '加权草稿：国服', '加權草稿：國服', '가중치 초안: 중국 서버')
-      : t('Weighted draft: Global', '加权草稿：国际服', '加權草稿：國際服', '가중치 초안: 글로벌 서버')} />
+      : t('Weighted draft: Global', '加权草稿：国际服', '加權草稿：國際服', '가중치 초안: 글로벌 서버')}</Text>
     <If when={price()?.max || price()?.option}>
       <Caption value={t('Price filter: ', '价格筛选：', '價格篩選：', '가격 필터: ') + (price()?.max ? '≤ ' + price()?.max : '') + ' ' + (price()?.option ?? '')} />
     </If>
@@ -42,8 +42,8 @@ export function FindBetterQueryPreview(props: { t: Translate; body: FindBetterQu
     <Action label={t('View modifier weights', '查看词缀权重', '查看詞綴權重', '속성 가중치 보기')}
       selected={showModifiers()} onPress={() => showModifiers.set(!showModifiers())} />
     <If when={showModifiers()}>
-      <Scroll style={{ height: 108 }}>
-        <View style={{ gap: 3 }}>
+      <Scroll style={{ height: 108, borderWidth: 1, borderColor: '#36362b', backgroundColor: '#0f110e' }}>
+        <View style={{ gap: 3, padding: 7 }}>
           {group().filters.map(filter => <Caption value={filter.id + ' · ' + filter.value.weight} />)}
         </View>
       </Scroll>

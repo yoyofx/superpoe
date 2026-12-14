@@ -1,0 +1,119 @@
+import { computed, Image, signal, Text, View } from 'nsh'
+import { Button } from 'nsh/base'
+import {
+  getPaperDollSlotsForWeaponSet, PAPER_DOLL_DISPLAY_HEIGHT, PAPER_DOLL_HEIGHT,
+  PAPER_DOLL_VIEW_TOP, PAPER_DOLL_WEAPON_SET_CONTROLS, PAPER_DOLL_WIDTH,
+  type PaperDollRect, type PaperDollSlotLayout,
+} from '@/engine/paperDollLayout'
+import type { EquipmentItem, EquipmentSet } from '@/types/equipment'
+import background from '../../../public/assets/ui/workbench/equip-bg-D8S81SLb.png'
+import { editorIcons, itemIconId } from './editorIcons'
+import { focusRing } from './WorkbenchShell'
+import type { Translate } from './editors'
+
+const rarityColors: Record<string, string> = {
+  NORMAL: '#d6d2c8', MAGIC: '#9eaeec', RARE: '#e7d278', UNIQUE: '#db9a62', RELIC: '#9bc58f',
+}
+
+export function slotLabel(name: string, t: Translate) {
+  const labels: Record<string, string> = {
+    'Weapon 1': t('Main hand I', '主手 I', '主手 I', '주 무기 I'),
+    'Weapon 2': t('Off hand I', '副手 I', '副手 I', '보조 무기 I'),
+    'Weapon 1 Swap': t('Main hand II', '主手 II', '主手 II', '주 무기 II'),
+    'Weapon 2 Swap': t('Off hand II', '副手 II', '副手 II', '보조 무기 II'),
+    Helmet: t('Helmet', '头盔', '頭盔', '투구'),
+    'Body Armour': t('Body armour', '护甲', '護甲', '갑옷'),
+    Gloves: t('Gloves', '手套', '手套', '장갑'),
+    Boots: t('Boots', '鞋子', '鞋子', '장화'),
+    'Ring 1': t('Ring 1', '戒指 1', '戒指 1', '반지 1'),
+    'Ring 2': t('Ring 2', '戒指 2', '戒指 2', '반지 2'),
+    Amulet: t('Amulet', '项链', '項鍊', '목걸이'),
+    Belt: t('Belt', '腰带', '腰帶', '허리띠'),
+    'Flask 1': t('Flask 1', '药剂 1', '藥劑 1', '플라스크 1'),
+    'Flask 2': t('Flask 2', '药剂 2', '藥劑 2', '플라스크 2'),
+    'Charm 1': t('Charm 1', '护符 1', '護符 1', '부적 1'),
+    'Charm 2': t('Charm 2', '护符 2', '護符 2', '부적 2'),
+    'Charm 3': t('Charm 3', '护符 3', '護符 3', '부적 3'),
+  }
+  return labels[name] ?? name
+}
+
+function bounds(rect: PaperDollRect, width: number) {
+  const scale = width / PAPER_DOLL_WIDTH
+  return { left: rect.x * scale, top: (rect.y - PAPER_DOLL_VIEW_TOP) * scale, width: rect.width * scale, height: rect.height * scale }
+}
+
+function Slot(props: {
+  layout: PaperDollSlotLayout; width: number; icon?: string; set: EquipmentSet; items: Record<string, EquipmentItem>
+  selected: string; select: (name: string) => void; switchSet: (second: boolean) => void; locked: boolean; t: Translate
+}) {
+  const slot = () => props.set.slots.find(entry => entry.name === props.layout.slotName)
+  const item = () => props.items[slot()?.itemId ?? '']
+  const current = () => props.selected === props.layout.slotName
+  const inactive = () => props.layout.weaponSet !== undefined && (props.layout.weaponSet === 2) !== props.set.useSecondWeaponSet
+  const color = () => rarityColors[item()?.rarity?.toUpperCase() ?? ''] ?? '#d6c8aa'
+  const label = () => slotLabel(props.layout.slotName, props.t)
+  const detail = () => item() ? `${label()}: ${item()!.name}${item()!.baseType && item()!.baseType !== item()!.name ? ` · ${item()!.baseType}` : ''}` : label()
+  const size = () => bounds(props.layout.rect, props.width)
+  return <Button accessibilityLabel={props.layout.slotName} tooltip={detail()} selected={current()}
+    disabled={props.locked || !slot()} onPress={() => {
+      if (props.locked || !slot()) return
+      if (inactive()) props.switchSet(props.layout.weaponSet === 2)
+      props.select(props.layout.slotName)
+    }}
+    style={{ position: 'absolute', ...size(), alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+      padding: 2, borderWidth: 1, borderColor: current() ? '#e1bf72' : '#00000000',
+      backgroundColor: current() ? '#a4812c28' : '#00000000', opacity: inactive() ? 0.65 : 1 }}
+    hoverStyle={{ backgroundColor: '#c9a75a27', borderColor: '#bca16c' }} focusVisibleStyle={focusRing}
+    disabledStyle={{ opacity: inactive() ? 0.65 : 1 }}>
+    <If when={props.icon}>
+      <Image src={props.icon!} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
+    </If>
+    <If when={!props.icon && item()}>
+      <View style={{ width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2, pointerEvents: 'none' }}>
+        <Text style={{ color: color(), fontFamily: 'Georgia', fontSize: Math.min(26, Math.max(12, size().width * 0.34)), numberOfLines: 1 }}>
+          {item()?.name?.trim().slice(0, 1) || '?'}
+        </Text>
+        <If when={size().width >= 56 && size().height >= 50}>
+          <Text style={{ color: color(), fontSize: Math.min(12, Math.max(9, size().width * 0.12)), textAlign: 'center', numberOfLines: 2 }}>
+            {item()?.name}
+          </Text>
+        </If>
+      </View>
+    </If>
+  </Button>
+}
+
+export function PaperDoll(props: {
+  set: EquipmentSet; items: Record<string, EquipmentItem>; selected: string; select: (name: string) => void
+  switchSet: (second: boolean) => void; locked: boolean; t: Translate
+}) {
+  const width = signal(560)
+  const weaponSet = () => props.set.useSecondWeaponSet ? 2 : 1
+  const ids = computed(() => {
+    const index: Record<string, string | undefined> = Object.create(null)
+    for (const { slotName } of getPaperDollSlotsForWeaponSet(weaponSet())) {
+      const itemId = props.set.slots.find(entry => entry.name === slotName)?.itemId
+      if (itemId) index[slotName] = itemIconId(props.items[itemId])
+    }
+    return index
+  })
+  const image = editorIcons(() => Object.values(ids()))
+  return <View accessibilityLabel={props.t('Equipment slots', '装备槽位', '裝備欄位', '장비 슬롯')}
+    style={{ width: '100%', maxWidth: 800, height: width() * PAPER_DOLL_DISPLAY_HEIGHT / PAPER_DOLL_WIDTH,
+      alignSelf: 'center', flexShrink: 0, overflow: 'hidden' }}
+    onLayout={({ bounds: frame }) => { if (frame.size.width > 0 && frame.size.width !== width()) width.set(frame.size.width) }}>
+    <Image src={background} style={{ position: 'absolute', left: 0, top: -width() * PAPER_DOLL_VIEW_TOP / PAPER_DOLL_WIDTH,
+      width: width(), height: width() * PAPER_DOLL_HEIGHT / PAPER_DOLL_WIDTH, objectFit: 'fill', pointerEvents: 'none' }} />
+    {getPaperDollSlotsForWeaponSet(weaponSet()).map(layout => <Slot layout={layout} icon={image(ids()[layout.slotName])} width={width()} set={props.set} items={props.items}
+      selected={props.selected} select={props.select} switchSet={props.switchSet} locked={props.locked} t={props.t} />)}
+    {PAPER_DOLL_WEAPON_SET_CONTROLS.map(control => {
+      const label = () => `${props.t('Switch to weapon set', '切换到武器组', '切換至武器組', '무기 세트로 전환')} ${control.weaponSet === 1 ? 'I' : 'II'}`
+      return <Button accessibilityLabel={label()} tooltip={label()} selected={weaponSet() === control.weaponSet} disabled={props.locked}
+        onPress={() => props.switchSet(control.weaponSet === 2)}
+        style={{ position: 'absolute', ...bounds(control.rect, width()), borderBottomWidth: weaponSet() === control.weaponSet ? 2 : 0,
+          borderColor: '#c8a867', backgroundColor: weaponSet() === control.weaponSet ? '#c4a56018' : '#00000000' }}
+        hoverStyle={{ backgroundColor: '#c4a56035' }} focusVisibleStyle={focusRing} />
+    })}
+  </View>
+}

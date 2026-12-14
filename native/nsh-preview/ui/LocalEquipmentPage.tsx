@@ -453,7 +453,7 @@ export function LocalEquipmentPage(props: {
     } catch { moveStatus.set('failed') }
   }
 
-  return <View style={{ flex: 1, gap: scope === 'build' ? 6 : 10, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
+  return <View style={{ flex: 1, gap: scope === 'build' ? 6 : 10, padding: 14, backgroundColor: '#10120f', borderWidth: 1, borderColor: '#38352f', borderRadius: 3 }}>
     <View style={row}>
       <Caption value={scope === 'custom' ? t('Custom PoB equipment', '自定义 PoB 装备', '自訂 PoB 裝備', '사용자 지정 PoB 장비')
         : t('Equipment from builds', '构筑来源装备', '構築來源裝備', '빌드 출처 장비')} />
@@ -578,7 +578,7 @@ export function LocalEquipmentPage(props: {
         : t('No custom equipment. Paste game or PoB item text or restore a backup.', '暂无自定义装备，可粘贴游戏或 PoB 装备文本新增或恢复备份。', '尚無自訂裝備，可貼上遊戲或 PoB 裝備文字新增或還原備份。', '사용자 지정 장비가 없습니다. 게임 또는 PoB 장비 문구를 붙여넣거나 백업에서 복원하세요.')} />
     </If>
     <If when={!customDraft() && !orderingFolders() && (childFolders().length > 0 || gridItems().length > 0)}>
-      <View style={{ height: 170, flexDirection: 'row', gap: 8 }}>
+      <View style={{ flex: detail() ? undefined : 1, height: detail() ? 190 : undefined, minHeight: 100, flexDirection: 'row', gap: 8 }}>
         <If when={childFolders().length > 0}>
           <List each={childFolders()} keyExtractor={(folder: EquipmentFolder) => folder.id} estimatedItemSize={36}
             style={gridItems().length ? { width: 232 } : { flex: 1 }}>

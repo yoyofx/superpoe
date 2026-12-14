@@ -7,21 +7,30 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path, PurePosixPath
+import platform
 import plistlib
 import re
 import shutil
-from runpy import run_path
 import stat
 import subprocess
-import sys
+import struct
 import tempfile
 from threading import Thread
 from zipfile import ZipFile
 
 APP = Path(__file__).resolve().parents[1]
-PACK = run_path(str(APP / "package-macos.py"))
-NAME, EXE, ID = (PACK[key] for key in ("BUNDLE_NAME", "EXECUTABLE", "BUNDLE_ID"))
+REPO = APP.parent.parent
 BUILD_NAME = "Apple Silicon smoke build"
+NAME, EXE, ID = "SuperPoE2 NSH Preview.app", "superpoe-nsh-preview", "com.yoyofx.superpoe.nshpreview"
+LUAJIT = "native/bin/darwin-arm64/luajit"
+PACK = ["cargo", "+stable", "run", "--release", "--locked", "--manifest-path", str(APP / "pack/Cargo.toml"), "--", "macos"]
+
+
+def native_arm64(path):
+    with path.open("rb") as executable:
+        magic, cpu, _, kind = struct.unpack("<IIII", executable.read(16))
+    if (magic, cpu, kind) != (0xFEEDFACF, 0x0100000C, 2):
+        raise ValueError(f"Expected an arm64 Mach-O executable: {path}")
 
 
 def digest(path):
@@ -38,11 +47,11 @@ def bundle_info(bundle):
     if document_types != [{"CFBundleTypeName": "SuperPoE Build", "CFBundleTypeExtensions": ["spoe"],
                            "CFBundleTypeRole": "Viewer", "LSHandlerRank": "Alternate"}]:
         raise RuntimeError("The preview must be an alternate .spoe viewer")
-    PACK["native_arm64"](contents / "MacOS" / EXE)
-    lua = contents / "Resources" / PACK["LUAJIT"]
-    PACK["native_arm64"](lua)
+    native_arm64(contents / "MacOS" / EXE)
+    lua = contents / "Resources" / LUAJIT
+    native_arm64(lua)
     lock = json.loads((contents / "Resources/pob-runtime.lock.json").read_bytes())
-    match = next(entry for entry in lock["luajit"]["binaries"] if entry["path"] == PACK["LUAJIT"])
+    match = next(entry for entry in lock["luajit"]["binaries"] if entry["path"] == LUAJIT)
     if digest(lua) != match["sha256"] or not os.access(lua, os.X_OK):
         raise RuntimeError("The packaged LuaJIT is not the locked executable")
     subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(bundle)], check=True)
@@ -54,9 +63,9 @@ def bundle_info(bundle):
     entry = (tree / scripts[0].lstrip("/")).read_text(encoding="utf-8")
     if "superpoeTree" not in entry or "superpoe-tree-snapshot" not in entry:
         raise RuntimeError("The packaged canvas is missing its WKWebView transport")
-    versions = json.loads((PACK["REPO"] / "public/data/tree-versions.json").read_bytes())
+    versions = json.loads((REPO / "public/data/tree-versions.json").read_bytes())
     for version in versions:
-        data = tree / "data" / f"tree-web-{version}.json"
+        data = tree / "data" / f"tree-web-{version}.json.gz"
         if not data.is_file() or not any((tree / "assets/dds" / version).rglob("*.webp")):
             raise RuntimeError(f"The packaged tree is missing data or artwork for {version}")
     print(f"PASS packaged WKWebView canvas, local policy, tree data and artwork: {', '.join(versions)}", flush=True)
@@ -150,7 +159,7 @@ def package_smoke(archive, root, server=None):
     profile = root / "home/Library/Application Support" / ID / "build-library.v1.json"
     (root / "home").mkdir()
     subprocess.run(["node", "--import", "tsx", str(APP / "tests/fixtures.ts"), "prepare", str(root), str(resources)],
-                   cwd=PACK["REPO"], check=True)
+                   cwd=REPO, check=True)
     expected = json.loads((root / "stats.json").read_bytes())["Main skill DPS"]
     print(f"PASS signed arm64 bundle and locked protocol-1 sidecar; fixture Main skill DPS {expected}", flush=True)
     if server:
@@ -210,7 +219,7 @@ def local_update(root):
         initial, candidate = root / "initial.zip", feed / "candidate.zip"
         try:
             for version, path in (("0.1.0", initial), ("0.1.1", candidate)):
-                subprocess.run([sys.executable, "-B", str(APP / "package-macos.py"), "--local-update-test", version,
+                subprocess.run([*PACK, "--local-update-test", version,
                                 "--out", str(path)], env=env, check=True)
             subprocess.run(["node", str(APP / "sign-macos-update.mjs"), "0.1.1", str(candidate), str(key), str(feed)], check=True)
         finally:
@@ -271,7 +280,7 @@ def local_update_channels(root):
                 env[f"{prefix}_PUBLIC_KEY"] = signing_key(key)
             if env["SUPERPOE_NSH_MACOS_UPDATE_PUBLIC_KEY"] == env["SUPERPOE_NSH_MACOS_UPDATE_DEV_PUBLIC_KEY"]:
                 raise RuntimeError("The feeds must use independent signing keys")
-            subprocess.run([sys.executable, "-B", str(APP / "package-macos.py"), "--local-update-test", "0.1.0",
+            subprocess.run([*PACK, "--local-update-test", "0.1.0",
                             "--out", str(archive)], env=env, check=True)
             crossed_signature.parent.mkdir()
             for version, signer, destination in ((release_version, "release", release.feed), (dev_version, "dev", dev.feed),
@@ -361,7 +370,8 @@ def main():
     args = parser.parse_args()
     if args.evidence and args.zip:
         parser.error("--evidence requires --local-update or --update-channels")
-    PACK["require_macos"]()
+    if platform.system() != "Darwin" or platform.machine() != "arm64" or int(platform.mac_ver()[0].split(".")[0]) < 14:
+        raise SystemExit("Use native arm64 Python on Apple Silicon with macOS 14 or newer.")
     root = Path(tempfile.mkdtemp(prefix="superpoe-nsh-macos-"))
     print(f"macOS smoke evidence: {root}", flush=True)
     if args.local_update:

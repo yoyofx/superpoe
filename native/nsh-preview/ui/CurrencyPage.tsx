@@ -1,7 +1,11 @@
-import { cleanup, computed, effect, host, List, Scroll, signal, View } from 'nsh'
+import { cleanup, computed, effect, host, List, Scroll, signal, Text, View, type KeyEvent, type ListRef, type ScrollEvent } from 'nsh'
+import { Button } from 'nsh/base'
+import { localizePoe2Category, localizePoe2ItemName } from '@/engine/poe2CurrencyLocalization'
+import type { Language } from '@/i18n/translationLoader'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
+import { Command, focusRing, Icon } from './WorkbenchShell'
 
 interface Quote {
   id: string
@@ -61,6 +65,7 @@ interface MarketState {
 
 interface CurrencySeason { slug: string; name: string }
 type SeasonSelection = { mode: 'auto' } | { mode: 'manual'; slug: string }
+type SortKey = 'name' | 'category' | 'price' | 'quality' | 'updated'
 export type CurrencyResponse = Omit<MarketState, 'snapshot' | 'status'> & {
   snapshot: MarketState['snapshot'] | null
   status: MarketState['status'] | 'failed'
@@ -85,15 +90,27 @@ export function CurrencyPage(props: {
   const selectedSeason = signal<string | null>(null)
   const seasonsOpen = signal(false)
   const divine = signal(false)
+  const sortKey = signal<SortKey>('price')
   const ascending = signal(false)
   const selectedQuoteId = signal<string | null>(null)
+  const detailOpen = signal(true)
+  const width = signal(1100)
+  const wide = () => width() >= 950
+  const tableWidth = () => width() - (wide() && detailOpen() && selectedQuote() ? 310 : 0)
+  const language = () => t('en', 'zh-rCN', 'zh-rTW', 'ko-KR') as Language
+  const name = (quote: Quote) => props.realm === 'global' ? localizePoe2ItemName(quote.name, language()) ?? quote.name : quote.name
+  const categoryName = (value: string) => props.realm === 'global' ? localizePoe2Category(value, language()) ?? value : value
   let request = 0
   let loadedLeague: string | null = null
+  let loadedRealm: MarketRealm | null = null
+  let list: ListRef | undefined
+  let scrollY = 0
+  let viewportHeight = 0
   cleanup(() => { request += 1 })
 
   async function load(realm: MarketRealm, force: boolean, selection?: SeasonSelection) {
     const current = ++request
-    loaded.set(null)
+    if (selection || loadedRealm !== realm) loaded.set(null)
     error.set('')
     loading.set(true)
     try {
@@ -114,6 +131,7 @@ export function CurrencyPage(props: {
       if (loadedLeague !== scope) selectedQuoteId.set(null)
       if (loadedLeague !== scope || !rows.some(quote => quote.category === selected)) category.set(null)
       loadedLeague = scope
+      loadedRealm = realm
       loaded.set({ ...result, snapshot: result.snapshot, status: result.status })
     } catch (cause) {
       if (current === request) error.set(cause instanceof Error ? cause.message : String(cause))
@@ -125,6 +143,7 @@ export function CurrencyPage(props: {
     const realm = props.realm
     category.set(null)
     selectedQuoteId.set(null)
+    detailOpen.set(true)
     categoriesOpen.set(false)
     seasonsOpen.set(false)
     void load(realm, false)
@@ -134,15 +153,24 @@ export function CurrencyPage(props: {
   const categories = computed(() => {
     const counts = new Map<string, number>()
     for (const quote of quotes()) counts.set(quote.category, (counts.get(quote.category) ?? 0) + 1)
-    return [...counts].sort(([left], [right]) => left.localeCompare(right))
+    return [...counts].sort(([left], [right]) => categoryName(left).localeCompare(categoryName(right)))
   })
   const rows = computed(() => {
     const term = search().trim().toLowerCase()
     const selected = category()
     const lowToHigh = ascending()
+    const key = sortKey()
     return quotes().filter(quote => (selected === null || quote.category === selected)
-      && (!term || [quote.name, quote.category, quote.id].some(text => text.toLowerCase().includes(term))))
+      && (!term || [name(quote), quote.name, categoryName(quote.category), quote.category, quote.id].some(text => text.toLowerCase().includes(term))))
       .sort((left, right) => {
+        if (key !== 'price') {
+          let comparison = 0
+          if (key === 'name') comparison = name(left).localeCompare(name(right))
+          else if (key === 'category') comparison = categoryName(left.category).localeCompare(categoryName(right.category))
+          else if (key === 'quality') comparison = qualityRank(left) - qualityRank(right)
+          else comparison = updatedAt(left).localeCompare(updatedAt(right))
+          return lowToHigh ? comparison : -comparison
+        }
         const a = validExaltedPrice(left)
         const b = validExaltedPrice(right)
         if (a === null) return b === null ? 0 : 1
@@ -151,9 +179,9 @@ export function CurrencyPage(props: {
         return lowToHigh ? a - b : b - a
       })
   })
-  const selectedQuote = computed(() => rows().find(quote => quote.id === selectedQuoteId()))
+  const selectedQuote = computed(() => rows().find(quote => quote.id === selectedQuoteId()) ?? rows()[0])
   effect(() => {
-    if (state() && selectedQuoteId() !== null && !selectedQuote()) selectedQuoteId.set(rows()[0]?.id ?? null)
+    if (state() && selectedQuoteId() !== null && !rows().some(quote => quote.id === selectedQuoteId())) selectedQuoteId.set(rows()[0]?.id ?? null)
   })
   const allCategories = () => t('All categories', '全部分类', '全部分類', '모든 분류')
   const automaticSeason = () => t('Automatic season', '自动选择赛季', '自動選擇賽季', '리그 자동 선택')
@@ -162,12 +190,45 @@ export function CurrencyPage(props: {
     seasonsOpen.set(false)
     category.set(null)
     selectedQuoteId.set(null)
+    detailOpen.set(true)
     categoriesOpen.set(false)
     void load('global', false, selection)
   }
   function selectCategory(value: string | null) {
     category.set(value)
     categoriesOpen.set(false)
+  }
+  function changeSort(key: SortKey) {
+    if (sortKey() === key) ascending.set(!ascending())
+    else { sortKey.set(key); ascending.set(key === 'name' || key === 'category') }
+  }
+  function moveSelection({ key, defaultPrevented }: KeyEvent) {
+    if (!defaultPrevented || (key !== 'ArrowUp' && key !== 'ArrowDown')) return
+    const index = rows().findIndex(quote => quote.id === selectedQuote()?.id)
+    const next = Math.max(0, Math.min(rows().length - 1, index + (key === 'ArrowUp' ? -1 : 1)))
+    const quote = rows()[next]
+    if (!quote) return
+    list?.focus()
+    selectedQuoteId.set(quote.id)
+    detailOpen.set(true)
+    const top = next * 48
+    if (top < scrollY) list?.scrollToIndex({ index: next, animated: false })
+    else if (top + 48 > scrollY + viewportHeight) list?.scrollToIndex({ index: next, viewPosition: 1, animated: false })
+  }
+  function qualityRank(quote: Quote) { return quote.anomalous ? 0 : validExaltedPrice(quote) === null ? 1 : 2 }
+  function quality(quote: Quote) {
+    return quote.anomalous ? t('Provider flagged', '来源标记异常', '來源標記異常', '제공처 이상 표시')
+      : validExaltedPrice(quote) === null ? t('No price', '无报价', '無報價', '가격 없음') : t('Normal', '正常', '正常', '정상')
+  }
+  function updatedAt(quote: Quote) {
+    if (quote.sourceDetails?.kind === 'cn' && quote.sourceDetails.updatedAt) return quote.sourceDetails.updatedAt
+    const time = state()?.snapshot.fetchedAtMs
+    return time ? new Date(time).toISOString() : ''
+  }
+  function updatedTime(quote: Quote) {
+    const value = updatedAt(quote)
+    const date = new Date(value.includes('T') ? value : value.replace(' ', 'T'))
+    return value && Number.isFinite(date.getTime()) ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'
   }
   const provider = () => props.realm === 'cn' ? 'poecurrency.top' : 'poe2scout'
   const status = () => {
@@ -258,88 +319,154 @@ export function CurrencyPage(props: {
       ] as const
       for (const [label, value] of activity) if (value !== null) entries.push([label, String(value)])
     }
-    return entries.map(([label, value, color]) => ({ text: `${label}: ${value}`, color }))
+    return entries.map(([label, value, color]) => ({ label, value, color }))
   }
   function fetchedAt() {
     const time = state()?.snapshot.fetchedAtMs
     return time ? new Date(time).toISOString().slice(0, 19).replace('T', ' ') + ' UTC' : ''
   }
 
-  return <View style={{ flex: 1, gap: 9, padding: 12, backgroundColor: '#192536', borderRadius: 6 }}>
-    <View style={row}>
+  function sortHeader(label: string, key: SortKey, fixedWidth?: number) {
+    const accessible = key === 'price' ? (ascending()
+      ? t('Price: low to high', '价格：从低到高', '價格：從低到高', '가격: 낮은 순')
+      : t('Price: high to low', '价格：从高到低', '價格：從高到低', '가격: 높은 순')) : label
+    return <Button accessibilityLabel={accessible} onPress={() => changeSort(key)} focusVisibleStyle={focusRing}
+      style={{ flex: fixedWidth ? undefined : 1, width: fixedWidth, minWidth: 0, paddingHorizontal: 8, height: 34, justifyContent: 'center' }}
+      hoverStyle={{ backgroundColor: '#25251e' }}>
+      <Text style={{ color: sortKey() === key ? '#cbb27c' : '#827b6d', fontSize: 11, numberOfLines: 1 }}>
+        {label + (sortKey() === key ? (ascending() ? ' ↑' : ' ↓') : '')}
+      </Text>
+    </Button>
+  }
+
+  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#0b0d0c' }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
+    <View style={{ ...row, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#443f35', backgroundColor: '#11130f' }}>
       <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'} onPress={() => props.onRealmChange('cn')} />
       <Action label={t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={props.realm === 'global'} onPress={() => props.onRealmChange('global')} />
-      <Action label={t('Refresh currency prices', '刷新通货行情', '更新通貨行情', '통화 시세 새로 고침')} disabled={loading()} onPress={() => void load(props.realm, true)} />
-      <Caption value={t('Third-party source', '第三方来源', '第三方來源', '외부 데이터 출처') + ': ' + provider()} />
-      <Caption value={state()?.snapshot.league ?? ''} />
-      <If when={props.realm === 'global'}>
-        <Action label={t('Choose currency season', '选择通货行情赛季', '選擇通貨行情賽季', '시세 리그 선택')}
-          disabled={loading() || !seasons().length} selected={seasonsOpen()} onPress={() => seasonsOpen.set(!seasonsOpen())} />
-        <Caption value={t('Season selection: ', '赛季选择：', '賽季選擇：', '리그 선택: ') + selectedSeasonName()} />
+      <If when={state()}>
+        <View style={{ width: wide() ? 220 : 170 }}>
+          <Field label={t('Search currencies', '搜索通货', '搜尋通貨', '통화 검색')} value={search()} onChange={search.set} />
+        </View>
+        <If when={search()}><Command compact icon="X" label={t('Clear search', '清除搜索', '清除搜尋', '검색 지우기')} onPress={() => search.set('')} /></If>
+        <Action label={(category() ? categoryName(category()!) : allCategories()) + ' ▾'}
+          accessibilityLabel={t('Filter by category', '按分类筛选', '按分類篩選', '분류 필터')}
+          selected={categoriesOpen()} onPress={() => categoriesOpen.set(!categoriesOpen())} />
+        <Action label={t('Exalted Orb', '崇高石', '崇高石', '엑잘티드 오브')} selected={!divine()} onPress={() => divine.set(false)} />
+        <Action label={t('Divine Orb', '神圣石', '神聖石', '신성한 오브')} selected={divine()}
+          disabled={!state()?.snapshot.divineInExalted} onPress={() => divine.set(true)} />
       </If>
+      <View style={{ flexGrow: 1 }} />
+      <If when={props.realm === 'global'}>
+        <Action label={selectedSeasonName() + ' ▾'} accessibilityLabel={t('Choose currency season', '选择通货行情赛季', '選擇通貨行情賽季', '시세 리그 선택')}
+          disabled={loading() || !seasons().length} selected={seasonsOpen()} onPress={() => seasonsOpen.set(!seasonsOpen())} />
+      </If>
+      <Command icon="RefreshCw" compact={width() < 1200} label={t('Refresh currency prices', '刷新通货行情', '更新通貨行情', '통화 시세 새로 고침')}
+        disabled={loading()} onPress={() => void load(props.realm, true)} />
     </View>
     <If when={props.realm === 'global' && seasonsOpen()}>
-      <Scroll style={{ height: 98 }}>
-        <View style={row}>
-          <Action label={automaticSeason()} selected={selectedSeason() === null} disabled={loading()} onPress={() => selectSeason({ mode: 'auto' })} />
-          {seasons().map(season => <Action label={t('Season: ', '赛季：', '賽季：', '리그: ') + season.name}
-            selected={selectedSeason() === season.slug} disabled={loading()} onPress={() => selectSeason({ mode: 'manual', slug: season.slug })} />)}
-        </View>
+      <Scroll style={{ height: 90, backgroundColor: '#171913' }} contentStyle={{ ...row, padding: 8 }}>
+        <Action label={automaticSeason()} selected={selectedSeason() === null} disabled={loading()} onPress={() => selectSeason({ mode: 'auto' })} />
+        {seasons().map(season => <Action label={t('Season: ', '赛季：', '賽季：', '리그: ') + season.name}
+          selected={selectedSeason() === season.slug} disabled={loading()} onPress={() => selectSeason({ mode: 'manual', slug: season.slug })} />)}
       </Scroll>
     </If>
-    <Caption value={status()} />
-    <If when={state()?.error}><Caption value={state()?.error ?? ''} /></If>
-    <If when={state()?.cacheWriteFailed}>
-      <Caption value={t('Prices could not be saved to the cache.', '无法保存本次行情缓存。', '無法儲存本次行情快取。', '현재 시세를 캐시에 저장할 수 없습니다.')} />
+    <If when={categoriesOpen() && state()}>
+      <Scroll style={{ height: 82, backgroundColor: '#171913' }} contentStyle={{ ...row, padding: 8 }}>
+        <Action label={`${allCategories()} (${quotes().length})`} selected={category() === null} onPress={() => selectCategory(null)} />
+        {categories().map(([value, count]) => <Action label={`${categoryName(value)} (${count})`}
+          selected={category() === value} onPress={() => selectCategory(value)} />)}
+      </Scroll>
+    </If>
+    <View style={{ ...row, minHeight: 29, paddingHorizontal: 11, paddingVertical: 4, gap: 12, borderBottomWidth: 1, borderColor: '#333129', backgroundColor: '#151713' }}>
+      <Text style={{ color: '#aea183', fontSize: 11 }}>{provider()}</Text>
+      <If when={state()?.snapshot.league}><Text style={{ color: '#8e897c', fontSize: 11 }}>{state()?.snapshot.league}</Text></If>
+      <Text style={{ color: error() || state()?.status === 'stale' ? '#d08c81' : '#8b9d81', fontSize: 11, flexGrow: 1 }}>{status()}</Text>
+      <If when={state()}><Text style={{ color: '#777269', fontSize: 10 }}>{t('Fetched', '获取时间', '取得時間', '조회 시각') + ': ' + fetchedAt()}</Text></If>
+    </View>
+    <If when={state()?.error || state()?.cacheWriteFailed}>
+      <View style={{ paddingHorizontal: 11, paddingVertical: 6, backgroundColor: '#281816', borderBottomWidth: 1, borderColor: '#70453f' }}>
+        <Caption color="#d08c81" value={state()?.error || t('Prices could not be saved to the cache.', '无法保存本次行情缓存。', '無法儲存本次行情快取。', '현재 시세를 캐시에 저장할 수 없습니다.')} />
+      </View>
+    </If>
+    <If when={!state()}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <Icon name="ChartNoAxesCombined" size={32} />
+        <Text style={{ color: '#aaa18f', fontSize: 13 }}>{loading() ? t('Loading quotes…', '正在载入行情…', '正在載入行情…', '시세 불러오는 중…') : t('Currency market unavailable', '暂时无法读取通货行情', '暫時無法讀取通貨行情', '화폐 시세를 사용할 수 없습니다')}</Text>
+        <If when={!loading()}><Command icon="RefreshCw" label={t('Retry', '重试', '重試', '다시 시도')} onPress={() => void load(props.realm, true)} /></If>
+      </View>
     </If>
     <If when={state()}>
-      <Caption value={t('Fetched', '获取时间', '取得時間', '조회 시각') + ': ' + fetchedAt()} />
-      <View style={row}>
-        <Field label={t('Search currencies', '搜索通货', '搜尋通貨', '통화 검색')} value={search()} onChange={search.set} />
-        <Action label={t('Filter by category', '按分类筛选', '按分類篩選', '분류 필터')}
-          selected={categoriesOpen()} onPress={() => categoriesOpen.set(!categoriesOpen())} />
-        <Caption value={t('Category: ', '分类：', '分類：', '분류: ') + (category() ?? allCategories())} />
-        <Action label={ascending() ? t('Price ↑', '价格 ↑', '價格 ↑', '가격 ↑') : t('Price ↓', '价格 ↓', '價格 ↓', '가격 ↓')}
-          accessibilityLabel={ascending()
-            ? t('Price: low to high', '价格：从低到高', '價格：從低到高', '가격: 낮은 순')
-            : t('Price: high to low', '价格：从高到低', '價格：從高到低', '가격: 높은 순')}
-          onPress={() => ascending.set(!ascending())} />
-        <Action label={t('Exalted Orb', '崇高石', '崇高石', '엑잘티드 오브')} selected={!divine()} onPress={() => divine.set(false)} />
-        <Action label={t('Divine Orb', '神圣石', '神聖石', '신성한 오브')} selected={divine()} disabled={!state()?.snapshot.divineInExalted} onPress={() => divine.set(true)} />
-      </View>
-      <If when={categoriesOpen()}>
-        <Scroll style={{ height: 76 }}>
-          <View style={row}>
-            <Action label={`${allCategories()} (${quotes().length})`} selected={category() === null} onPress={() => selectCategory(null)} />
-            {categories().map(([name, count]) => <Action label={`${name} (${count})`}
-              selected={category() === name} onPress={() => selectCategory(name)} />)}
+      <View style={{ flex: 1, minHeight: 0, flexDirection: wide() ? 'row' : 'column' }}>
+        <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: '#0d0f0e' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', height: 34, borderBottomWidth: 1, borderColor: '#484238', backgroundColor: '#171914' }}>
+            {sortHeader(t('Currency', '通货', '通貨', '화폐'), 'name')}
+            <If when={tableWidth() >= 550}>{sortHeader(t('Category', '分类', '分類', '분류'), 'category', 100)}</If>
+            {sortHeader(t('Current price', '当前价格', '目前價格', '현재 가격'), 'price', 112)}
+            <If when={tableWidth() >= 720}><View style={{ width: 105, paddingHorizontal: 8 }}><Text style={{ color: '#827b6d', fontSize: 11 }}>
+              {divine() ? t('In exalted', '崇高石折算', '崇高石換算', '엑잘티드 환산') : t('In divine', '神圣石折算', '神聖石換算', '디바인 환산')}
+            </Text></View></If>
+            <If when={tableWidth() >= 650}>{sortHeader(t('Status', '状态', '狀態', '상태'), 'quality', 106)}</If>
+            <If when={tableWidth() >= 850}>{sortHeader(t('Updated', '更新时间', '更新時間', '업데이트'), 'updated', 74)}</If>
           </View>
-        </Scroll>
-      </If>
-      <If when={!rows().length}>
-        <Caption value={t('No currencies match the search and category.', '没有符合搜索及分类条件的通货。', '沒有符合搜尋及分類條件的通貨。', '검색 및 분류에 맞는 통화가 없습니다.')} />
-      </If>
-      <If when={selectedQuote()}>
-        <View style={{ gap: 6, padding: 8, backgroundColor: '#141e2a', borderRadius: 5 }}>
-          <View style={row}>
-            <Caption value={t('Quote details: ', '报价详情：', '報價詳情：', '시세 상세: ') + (selectedQuote()?.name ?? '')} />
-            <Action label={t('Close quote details', '关闭报价详情', '關閉報價詳情', '시세 상세 닫기')} onPress={() => selectedQuoteId.set(null)} />
-          </View>
-          <Scroll style={{ height: 94 }}>
-            <View style={row}>
-              {detailLines(selectedQuote()).map(line => <Caption value={line.text} color={line.color} />)}
+          <If when={!rows().length}>
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Icon name="Search" size={28} />
+              <Text style={{ color: '#aaa18f', fontSize: 12 }}>{t('No currencies match the search and category.', '没有符合搜索及分类条件的通货。', '沒有符合搜尋及分類條件的通貨。', '검색 및 분류에 맞는 통화가 없습니다.')}</Text>
             </View>
-          </Scroll>
+          </If>
+          <If when={rows().length}>
+            <List each={rows()} ref={view => { list = view }} keyExtractor={(quote: Quote) => quote.id} estimatedItemSize={48}
+              accessibilityLabel={t('Currency quotes', '通货报价', '通貨報價', '화폐 시세')} focusable captureKeys={['up', 'down']}
+              onKeyDown={moveSelection} onLayout={({ bounds }) => { viewportHeight = bounds.size.height }}
+              onScroll={({ offset }: ScrollEvent) => { scrollY = offset.y }} focusVisibleStyle={focusRing} style={{ flex: 1, minHeight: 0 }}>
+              {(quote: () => Quote) => <Button accessibilityLabel={quote().name} selected={selectedQuote()?.id === quote().id && detailOpen()}
+                onPress={() => { selectedQuoteId.set(quote().id); detailOpen.set(true) }} focusVisibleStyle={focusRing}
+                style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderColor: '#292b27' }}
+                hoverStyle={{ backgroundColor: '#151713' }} selectedStyle={{ backgroundColor: '#222119', borderLeftWidth: 2, borderColor: '#b89a5f' }}>
+                <View tooltip={name(quote())} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 }}>
+                  <Icon name="Coins" size={24} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: '#d2c7af', fontSize: 12, numberOfLines: 1 }}>{name(quote())}</Text>
+                    <If when={name(quote()) !== quote().name}><Text style={{ color: '#777168', fontSize: 10, numberOfLines: 1 }}>{quote().name}</Text></If>
+                  </View>
+                </View>
+                <If when={tableWidth() >= 550}><View style={{ width: 100, paddingHorizontal: 8 }}><Text style={{ color: '#918b80', fontSize: 11, numberOfLines: 1 }}>{categoryName(quote().category)}</Text></View></If>
+                <View style={{ width: 112, paddingHorizontal: 8 }}><Text style={{ color: '#ded1ab', fontSize: 11, numberOfLines: 1 }}>{price(quote(), divine())}</Text></View>
+                <If when={tableWidth() >= 720}><View style={{ width: 105, paddingHorizontal: 8 }}><Text style={{ color: '#858076', fontSize: 10, numberOfLines: 1 }}>{price(quote(), !divine())}</Text></View></If>
+                <If when={tableWidth() >= 650}><View style={{ width: 106, paddingHorizontal: 8 }}><Text style={{ color: quote().anomalous ? '#d47a70' : validExaltedPrice(quote()) === null ? '#777168' : '#79937a', fontSize: 10, numberOfLines: 1 }}>{quality(quote())}</Text></View></If>
+                <If when={tableWidth() >= 850}><View style={{ width: 74, paddingHorizontal: 8 }}><Text style={{ color: '#777168', fontSize: 10 }}>{updatedTime(quote())}</Text></View></If>
+              </Button>}
+            </List>
+          </If>
         </View>
-      </If>
-      <List each={rows()} keyExtractor={(quote: Quote) => quote.id} estimatedItemSize={36} style={{ flex: 1 }}>
-        {(quote: () => Quote) => <View style={{ ...row, paddingVertical: 2 }}>
-          <Action label={quote().name} selected={selectedQuoteId() === quote().id} onPress={() => selectedQuoteId.set(quote().id)} />
-          <Caption value={quote().category} />
-          <Caption value={price(quote(), divine())} />
-          <If when={quote().anomalous}><Caption value={t('Provider flagged', '来源标记异常', '來源標記異常', '제공처 이상 표시')} /></If>
-        </View>}
-      </List>
+        <If when={detailOpen() && selectedQuote()}>
+          <View style={wide() ? { width: 310, minHeight: 0, borderLeftWidth: 1, borderColor: '#494237', backgroundColor: '#121410' }
+            : { height: 238, borderTopWidth: 1, borderColor: '#494237', backgroundColor: '#121410' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderBottomWidth: 1, borderColor: '#3b382f', backgroundColor: '#171915' }}>
+              <Icon name="Coins" size={32} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: '#d4c8ae', fontSize: 14, numberOfLines: 1 }}>{name(selectedQuote()!)}</Text>
+                <Text style={{ color: '#858074', fontSize: 11, numberOfLines: 1 }}>{categoryName(selectedQuote()!.category)}</Text>
+              </View>
+              <Command compact icon="X" label={t('Close quote details', '关闭报价详情', '關閉報價詳情', '시세 상세 닫기')} onPress={() => detailOpen.set(false)} />
+            </View>
+            <Scroll style={{ flex: 1, minHeight: 0 }}>
+              <View style={{ padding: 12, gap: 5, borderBottomWidth: 1, borderColor: '#302e29' }}>
+                <Text style={{ color: '#e2d3a9', fontSize: 21 }}>{price(selectedQuote()!, divine())}</Text>
+                <Text style={{ color: '#8a8478', fontSize: 11 }}>{t('Converted: ', '折算：', '換算：', '환산: ') + price(selectedQuote()!, !divine())}</Text>
+                <Text style={{ color: selectedQuote()!.anomalous ? '#d47a70' : '#79937a', fontSize: 11 }}>{quality(selectedQuote()!)}</Text>
+              </View>
+              <View style={{ padding: 12, gap: 7 }}>
+                <Text style={{ color: '#bbaa87', fontSize: 12 }}>{t('Quote details', '报价详情', '報價詳情', '시세 상세')}</Text>
+                {detailLines(selectedQuote()).map(line => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 }}>
+                  <Text style={{ flex: 1, color: '#8a8377', fontSize: 11 }}>{line.label}</Text>
+                  <Text style={{ flex: 1, color: line.color ?? '#c0b7a4', fontSize: 11, textAlign: 'right' }}>{line.value}</Text>
+                </View>)}
+              </View>
+            </Scroll>
+          </View>
+        </If>
+      </View>
     </If>
   </View>
 }

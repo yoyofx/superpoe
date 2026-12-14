@@ -51,21 +51,19 @@ fn saves_story_node_coordinates_and_rejects_stale_revision() {
     let saved = library::read_text(&user, MAX_BYTES).unwrap();
     assert_eq!(revision(&saved), saved_revision);
     assert_ne!(saved_revision, bundled_sha);
-    let newline = if before.contains("\r\n") {
-        "\r\n"
-    } else {
-        "\n"
-    };
-    let prefix =
-        format!("\"id\": \"node_1\",{newline}          \"mapId\": \"act1\",{newline}          ");
-    let original_tokens = format!("{prefix}\"x\": 14.6,{newline}          \"y\": 70.6,");
-    let changed_tokens = format!("{prefix}\"x\": 19.5,{newline}          \"y\": 73.1,");
-    let start = before
-        .find(&original_tokens)
-        .expect("expected node_1 position in the built-in guide");
-    assert!(saved[..start] == before[..start]);
-    assert!(saved[start..start + changed_tokens.len()] == changed_tokens);
-    assert!(saved[start + changed_tokens.len()..] == before[start + original_tokens.len()..]);
+    // Source and packaged libraries have different whitespace. Only the two numbers may change.
+    let node = raw_chapter(&before, 0).unwrap().nodes[0];
+    let fields: HashMap<&str, &RawValue> = serde_json::from_str(node.get()).unwrap();
+    let x = token_range(&before, fields["x"]);
+    let y = token_range(&before, fields["y"]);
+    assert_eq!((&before[x.clone()], &before[y.clone()]), ("14.6", "70.6"));
+    let mut expected = before;
+    expected.replace_range(x, "19.5");
+    expected.replace_range(y, "73.1");
+    assert!(
+        saved == expected,
+        "unexpected changes outside the coordinate tokens"
+    );
     let saved_modified = fs::metadata(&user).unwrap().modified().unwrap();
 
     let stale = save_position(&probe, &bundled_sha, 20.2, 75.0);

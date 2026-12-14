@@ -1,5 +1,11 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+macro_rules! embedded_text {
+    ($name:literal) => {
+        crate::decode_text(include_bytes!(concat!(env!("OUT_DIR"), "/", $name, ".br")))
+    };
+}
+
 mod agent_history;
 mod agent_knowledge;
 mod agent_model;
@@ -8,6 +14,8 @@ mod agent_model_settings;
 mod agent_shortcut;
 #[cfg(test)]
 mod headless_preview_test;
+#[cfg(all(test, feature = "tree"))]
+mod planner_assets_test;
 
 mod backup;
 mod build_launch;
@@ -18,6 +26,7 @@ mod currency_market;
 #[cfg(all(windows, feature = "market"))]
 mod desktop;
 mod diagnostics;
+mod editor_icons;
 #[cfg(feature = "market")]
 mod find_better;
 #[cfg(all(windows, feature = "market"))]
@@ -135,14 +144,35 @@ fn read_tree_data(directory: &Path, args: &Value) -> Result<String, String> {
     if !valid_tree_version(version) {
         return Err("Invalid passive tree version".into());
     }
-    library::read_text(
-        &directory.join(format!("tree-web-{version}.json")),
-        10_000_000,
-    )
+    read_tree_asset(directory, &format!("tree-web-{version}.json"), 10_000_000)?
+        .ok_or_else(|| format!("Missing passive tree {version}"))
+}
+
+#[cfg(feature = "tree")]
+fn read_tree_asset(directory: &Path, relative: &str, limit: u64) -> Result<Option<String>, String> {
+    if relative.ends_with(".csv") {
+        let brotli = directory.join(format!("{relative}.br"));
+        if brotli.try_exists().map_err(|e| e.to_string())? {
+            let file = std::fs::File::open(brotli).map_err(|e| e.to_string())?;
+            let decoder = brotli_decompressor::Decompressor::new(file, 32 * 1024);
+            return library::read_limited_text(decoder, limit).map(Some);
+        }
+    }
+    let compressed = directory.join(format!("{relative}.gz"));
+    if compressed.try_exists().map_err(|e| e.to_string())? {
+        let file = std::fs::File::open(compressed).map_err(|e| e.to_string())?;
+        return library::read_limited_text(flate2::read::GzDecoder::new(file), limit).map(Some);
+    }
+    let resource = directory.join(relative);
+    if !resource.try_exists().map_err(|e| e.to_string())? {
+        return Ok(None);
+    }
+    library::read_text(&resource, limit).map(Some)
 }
 
 #[cfg(feature = "tree")]
 fn read_planner_asset(directory: &Path, args: &Value) -> Result<Value, String> {
+    const MAX_ASSET_BYTES: u64 = 8_000_000;
     let path = required_string(args, "path", 256)?;
     let relative = path
         .strip_prefix("/data/")
@@ -164,11 +194,22 @@ fn read_planner_asset(directory: &Path, args: &Value) -> Result<Value, String> {
     if !allowed {
         return Err("Invalid planner asset path".into());
     }
-    let resource = directory.join(relative);
-    if !resource.try_exists().map_err(|e| e.to_string())? {
-        return Ok(Value::Null);
-    }
-    library::read_text(&resource, 8_000_000).map(Value::String)
+    Ok(read_tree_asset(directory, relative, MAX_ASSET_BYTES)?
+        .map(Value::String)
+        .unwrap_or(Value::Null))
+}
+
+fn decode_text(bytes: &[u8]) -> String {
+    use std::io::Read;
+    let mut text = String::new();
+    brotli_decompressor::Decompressor::new(bytes, 32 * 1024)
+        .read_to_string(&mut text)
+        .expect("invalid embedded NSH text");
+    text
+}
+
+fn app_source() -> String {
+    embedded_text!("app.js")
 }
 
 fn resource_root() -> std::io::Result<PathBuf> {
@@ -507,6 +548,7 @@ fn build_host(
                 .save_file()
         })
     });
+    bind(&host, "build.editorIcons", editor_icons::read);
     bind(&host, "build.calculate", move |args| {
         let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
         let payload = sidecar::calculation_payload(&args, xml)?;
@@ -617,6 +659,7 @@ fn build_host(
         "currencyMarket.read",
         "previewUpdate.readInterval",
         "previewUpdate.saveInterval",
+        "build.editorIcons",
         "build.calculate",
         "build.probe",
         "agent.history.read",
@@ -1162,7 +1205,7 @@ fn main() -> std::process::ExitCode {
         }
         worker
     };
-    let mut bundle = Bundle::source(include_str!(concat!(env!("OUT_DIR"), "/app.js")).to_owned())
+    let mut bundle = Bundle::source(app_source())
         .with_app_id(Some(ID))
         .with_main_window(Some(r#"{"closeOnPress":false}"#));
     #[cfg(target_os = "macos")]
@@ -1173,6 +1216,10 @@ fn main() -> std::process::ExitCode {
         title: TITLE.into(),
         size: (1100, 760),
         data_dir: Some(data.clone()),
+        #[cfg(feature = "tree")]
+        asset_base: Some(nsh_core::image::loader::AssetBase::Directory(
+            tree_resources(&repo).join("assets/dds"),
+        )),
         #[cfg(windows)]
         single_instance: true,
         host,

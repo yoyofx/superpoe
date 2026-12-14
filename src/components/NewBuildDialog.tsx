@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { FALLBACK_TREE_VERSIONS, loadTreeVersions, useTreeStore } from '@/store/treeStore'
-import { translateGameText } from '@/i18n/translationLoader'
+import { translateClassName } from '@/i18n/classNames'
 import { useTranslation } from '@/i18n/useTranslation'
-import type { BuildRealm } from '@/types/tree'
-import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
+import type { BuildRealm, TreeConstants } from '@/types/tree'
+import { getTreeAssetUrl, loadTreeAssetIndex, loadTreeClassCatalog } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { FallbackImage } from '@/components/FallbackImage'
 import { uiText } from '@/i18n/uiLocale'
@@ -26,42 +26,47 @@ interface NewBuildDialogProps {
 
 export function NewBuildDialog({ open, defaultRealm, onClose, onCreate }: NewBuildDialogProps) {
   const { lang } = useTranslation()
-  const treeData = useTreeStore((state) => state.treeData)
-  const currentVersion = useTreeStore((state) => state.treeVersion)
   const [step, setStep] = useState(1)
   const [classId, setClassId] = useState('')
   const [ascendancyId, setAscendancyId] = useState('')
   const [name, setName] = useState('')
-  const [treeVersion, setTreeVersion] = useState(currentVersion)
+  const [treeVersion, setTreeVersion] = useState(FALLBACK_TREE_VERSIONS[0])
   const [realm, setRealm] = useState<BuildRealm>('global')
   const [versions, setVersions] = useState(FALLBACK_TREE_VERSIONS)
   const [assetIndex, setAssetIndex] = useState<SpriteIndex>({})
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
-  const classes = useMemo(() => Object.entries(treeData?.constants.classes || {}), [treeData])
-  const selectedClass = treeData?.constants.classes[classId]
+  const [catalog, setCatalog] = useState<TreeConstants['classes']>()
+  const selectedClass = catalog?.[classId]
 
   useEffect(() => { loadTreeVersions().then(setVersions).catch(() => setVersions(FALLBACK_TREE_VERSIONS)) }, [])
   useEffect(() => {
     if (!open) return
-    let active = true
-    void loadTreeAssetIndex(currentVersion).then((index) => {
-      if (active) setAssetIndex(index)
-    })
-    return () => { active = false }
-  }, [open, currentVersion])
+    setStep(1)
+    setName('')
+    setTreeVersion(versions[0])
+    setRealm(defaultRealm)
+  }, [open, defaultRealm, versions])
+
   useEffect(() => {
     if (!open) return
-    const defaultClassId = classes[0]?.[0] || ''
-    setStep(1)
-    setClassId(defaultClassId)
+    let active = true
+    setCatalog(undefined)
+    setClassId('')
     setAscendancyId('')
-    setName('')
-    setTreeVersion(currentVersion)
-    setRealm(defaultRealm)
-  }, [open, classes, currentVersion, defaultRealm])
+    const { treeData } = useTreeStore.getState()
+    const current = treeData?.version.version === treeVersion ? treeData.constants.classes : undefined
+    void Promise.all([current ?? loadTreeClassCatalog(treeVersion), loadTreeAssetIndex(treeVersion)])
+      .then(([classes, index]) => {
+        if (!active) return
+        setAssetIndex(index)
+        setCatalog(classes ?? {})
+        setClassId(Object.keys(classes ?? {})[0] ?? '')
+      })
+    return () => { active = false }
+  }, [open, treeVersion])
 
   if (!open) return null
-  const classLabel = selectedClass ? translateGameText(selectedClass.displayName || selectedClass.name, lang) : ''
+  const classLabel = selectedClass ? translateClassName(selectedClass.displayName || selectedClass.name, lang) : ''
   const canContinue = step === 1 ? Boolean(classId) : step === 2 ? Boolean(ascendancyId) : Boolean(name.trim())
 
   return (
@@ -71,8 +76,12 @@ export function NewBuildDialog({ open, defaultRealm, onClose, onCreate }: NewBui
         <ol className="dialog-steps">{[l('Class', '职业', '職業', '클래스'), l('Ascendancy', '升华', '昇華', '전직'), l('Details', '基础信息', '基本資訊', '정보')].map((label, index) => <li key={label} className={step === index + 1 ? 'active' : step > index + 1 ? 'complete' : ''}><span>{step > index + 1 ? <Check /> : index + 1}</span>{label}</li>)}</ol>
 
         <div className="dialog-body">
-          {step === 1 && <div className="class-choice-grid">{classes.map(([id, cls]) => {
-            const label = translateGameText(cls.displayName || cls.name, lang)
+          {step === 1 && <div className="build-details-form">
+            <label><span>{l('Passive tree version', '天赋树版本', '天賦樹版本', '패시브 트리 버전')}</span><select value={treeVersion} onChange={(event) => setTreeVersion(event.target.value)}>{versions.map((version) => <option key={version} value={version}>{version.replace('_', '.')}</option>)}</select></label>
+          </div>}
+          {step === 1 && catalog && !Object.keys(catalog).length && <p role="alert">{l('Unable to load classes for this tree version.', '无法加载该版本的职业数据。', '無法載入此版本的職業資料。', '이 버전의 클래스 데이터를 불러올 수 없습니다.')}</p>}
+          {step === 1 && <div className="class-choice-grid">{Object.entries(catalog ?? {}).map(([id, cls]) => {
+            const label = translateClassName(cls.displayName || cls.name, lang)
             const imageUrl = getTreeAssetUrl(assetIndex, cls.background?.image)
             return <button key={id} className={classId === id ? 'active' : ''} onClick={() => { setClassId(id); setAscendancyId('') }}><span className="choice-art"><FallbackImage src={imageUrl || undefined} alt="" decoding="async" fallback={label.slice(0, 1)} /></span><span className="choice-copy"><strong>{label}</strong><small>{l(`${cls.ascendancies.length} ascendancies`, `${cls.ascendancies.length} 个升华`, `${cls.ascendancies.length} 個昇華`, `전직 ${cls.ascendancies.length}개`)}</small></span>{classId === id && <Check />}</button>
           })}</div>}
@@ -80,7 +89,7 @@ export function NewBuildDialog({ open, defaultRealm, onClose, onCreate }: NewBui
           {step === 2 && <div className="ascendancy-choice-list">
             {selectedClass?.ascendancies.map((asc) => {
               const id = asc.id || asc.name
-              const label = translateGameText(asc.displayName || asc.name, lang)
+              const label = translateClassName(asc.displayName || asc.name, lang)
               const imageUrl = getTreeAssetUrl(assetIndex, asc.background?.image)
               return <button key={id} className={ascendancyId === id ? 'active' : ''} onClick={() => setAscendancyId(id)}><span className="choice-art"><FallbackImage src={imageUrl || undefined} alt="" decoding="async" fallback={label.slice(0, 1)} /></span><span className="choice-copy"><strong>{label}</strong><small>{classLabel}</small></span>{ascendancyId === id && <Check />}</button>
             })}
@@ -92,7 +101,6 @@ export function NewBuildDialog({ open, defaultRealm, onClose, onCreate }: NewBui
               <button type="button" className={realm === 'cn' ? 'active cn' : ''} onClick={() => setRealm('cn')}>{l('Tencent CN', '腾讯服（国服）', '騰訊服（中國服）', 'Tencent 중국')}</button>
               <button type="button" className={realm === 'global' ? 'active global' : ''} onClick={() => setRealm('global')}>{l('Global', '国际服', '國際服', '글로벌')}</button>
             </div><small>{l('The realm is stored permanently with this build.', '区域会随构筑永久保存，创建后不再根据名称推断。', '區域會隨構築永久儲存，建立後不再依名稱推斷。', '리전은 빌드에 영구 저장되며 생성 후 이름으로 추정하지 않습니다.')}</small></fieldset>
-            <label><span>{l('Passive tree version', '天赋树版本', '天賦樹版本', '패시브 트리 버전')}</span><select value={treeVersion} onChange={(event) => setTreeVersion(event.target.value)}>{versions.map((version) => <option key={version} value={version}>{version.replace('_', '.')}</option>)}</select></label>
             <label className="check-row"><input type="checkbox" defaultChecked /><span><strong>{l('Start with an empty passive tree', '从空白天赋盘开始', '從空白天賦盤開始', '빈 패시브 트리에서 시작')}</strong><small>{l('Class and ascendancy roots do not consume passive points', '职业和升华起点不会消耗天赋点', '職業與昇華起點不會消耗天賦點', '클래스 및 전직 시작점은 패시브 포인트를 소모하지 않습니다')}</small></span></label>
           </div>}
         </div>

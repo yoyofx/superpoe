@@ -20,7 +20,7 @@ import { parseEquipmentObject } from '@/engine/equipment'
 import { getSinisterJewelSocketIds } from '@/engine/sinisterJewelSockets'
 import { DEFAULT_BUILD_REALM, inferBuildRealm } from '@/engine/buildRealm'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
-import { parseTreeDataResource } from '@/engine/treeDataResource'
+import { FALLBACK_TREE_VERSIONS, parseTreeDataResource } from '@/engine/treeDataResource'
 import { resolveTreeAscendancy, resolveTreeClass } from '@/engine/treeClassResolution'
 import {
   cleanAttributeSelections,
@@ -56,7 +56,7 @@ import { mapSystemLanguage } from '@/engine/systemLocale'
 export const MIN_ZOOM = 0.01
 export const DEFAULT_ZOOM = 0.2
 export const MAX_ZOOM = 0.5
-export const FALLBACK_TREE_VERSIONS = ['0_5', '0_4']
+export { FALLBACK_TREE_VERSIONS }
 export const DEFAULT_TREE_VERSION = FALLBACK_TREE_VERSIONS[0]
 const LANGUAGE_STORAGE_KEY = 'pob2-language'
 
@@ -91,7 +91,7 @@ export async function loadTreeVersions(): Promise<string[]> {
     .then(async (resp) => {
       if (!resp.ok) return FALLBACK_TREE_VERSIONS
       const versions = await resp.json()
-      return Array.isArray(versions) && versions.every((v) => typeof v === 'string')
+      return Array.isArray(versions) && versions.length > 0 && versions.every((v) => typeof v === 'string' && /^\d+_\d+$/.test(v))
         ? versions
         : FALLBACK_TREE_VERSIONS
     })

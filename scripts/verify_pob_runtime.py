@@ -14,7 +14,7 @@ BUNDLE_ROOT = ROOT / "public" / "pob-lua"
 PROJECT_SOURCE_ROOT = ROOT / "lua" / "superpoe"
 PROJECT_BUNDLE_ROOT = ROOT / "public" / "superpoe-lua"
 INCLUDE_DIRS = ["Classes", "Data", "Export", "Modules", "TreeData"]
-INCLUDE_FILES = ["GameVersions.lua", "HeadlessWrapper.lua", "Launch.lua"]
+INCLUDE_FILES = ["_SimpleGraphic.def.lua", "GameVersions.lua", "HeadlessWrapper.lua", "Launch.lua"]
 # Files supplied by the checked-in Lua runtime dependency. Project modules are
 # never allowed at the bundle root alongside these files.
 RUNTIME_ROOT_FILES = ["base64.lua", "dkjson.lua", "lua-profiler.lua", "sha2.lua", "socket.lua", "xml.lua"]
@@ -114,11 +114,20 @@ def main() -> None:
     args = parser.parse_args()
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
     manifest_path = BUNDLE_ROOT / "manifest.json"
+    if args.verify_upstream:
+        from upstreams import POB, check
+        check(POB)
+    if not manifest_path.is_file():
+        raise SystemExit("Missing PoB bundle; run npm run pipeline:lua")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     expected_commit = lock["pob"]["commit"]
     if manifest.get("pob", {}).get("commit") != expected_commit:
         raise SystemExit("PoB bundle manifest does not match pob-runtime.lock.json")
+
+    version = lock["pob"]["treeVersion"]
+    if manifest.get("version") != version or not (BUNDLE_ROOT / "TreeData" / version / "tree.lua").is_file():
+        raise SystemExit(f"PoB bundle is missing the pinned tree version: {version}")
 
     mismatches = []
     for entry in manifest["files"]:
@@ -140,13 +149,13 @@ def main() -> None:
     expected_source_hash = lock["pob"]["sourceTreeHash"]
     if bundle_source_hash != expected_source_hash:
         raise SystemExit(
-            "Committed PoB bundle does not match the pinned source tree: "
+            "Generated PoB bundle does not match the pinned source tree: "
             f"expected {expected_source_hash}, got {bundle_source_hash}"
         )
     expected_source_count = manifest.get("pob", {}).get("sourceFileCount")
     if expected_source_count != bundle_source_count:
         raise SystemExit(
-            f"Committed PoB source file count mismatch: expected {expected_source_count}, "
+            f"Generated PoB source file count mismatch: expected {expected_source_count}, "
             f"got {bundle_source_count}"
         )
 

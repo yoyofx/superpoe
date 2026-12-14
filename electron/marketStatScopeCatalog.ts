@@ -10,14 +10,16 @@ export async function loadMarketStatScopes(dataRoot: string, descriptors: Array<
   const read = (file: string) => readFileSync(path.join(dataRoot, file), 'utf8').replace(/^\uFEFF/, '')
   try {
     lua.doStringSync(`scopeBases = {}; scopeBaseVariants = {}; scopeMods = {}; scopeUniques = {}
-      scopeBaseSink = setmetatable({}, {__index = scopeBases, __newindex = function(_, name, base)
-        local displayName = base.name or name
-        scopeBases[displayName] = base
-        scopeBaseVariants[displayName] = scopeBaseVariants[displayName] or {}
-        table.insert(scopeBaseVariants[displayName], base)
+      scopeBaseSink = setmetatable({}, {__index = scopeBases, __newindex = function(_, id, base)
+        local name = base.name or id
+        scopeBases[name] = base
+        scopeBaseVariants[name] = scopeBaseVariants[name] or {}
+        table.insert(scopeBaseVariants[name], base)
       end})`)
     for (const file of readdirSync(path.join(dataRoot, 'Bases')).filter((name) => name.endsWith('.lua')).sort()) {
-      lua.doStringSync(`local baseFactory = (function(...)\n${read('Bases/' + file)}\nend)(scopeBaseSink)\nif type(baseFactory) == 'function' then baseFactory(scopeBaseSink) end`)
+      // PoB 0.25 returns a loader keyed by metadata ID; older chunks populate the sink directly.
+      lua.doStringSync(`local loadBases = (function(...)\n${read('Bases/' + file)}\nend)(scopeBaseSink)
+        if type(loadBases) == 'function' then loadBases(scopeBaseSink) end`)
     }
     for (const file of ['ModItem', 'ModJewel', 'ModFlask', 'ModCharm', 'ModItemExclusive']) {
       lua.doStringSync(`scopeMods[${JSON.stringify(file)}] = (function()\n${read(file + '.lua')}\nend)()`)

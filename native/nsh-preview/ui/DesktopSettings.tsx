@@ -1,4 +1,5 @@
 import { cleanup, host, signal, View, type ViewRef } from 'nsh'
+import { Icon } from './WorkbenchShell'
 import { SUPERPOE_GAME_VERSION } from '@/engine/appVersion'
 import { InterfaceDialog as Dialog } from './interfaceScale'
 import { Action, Caption, row } from './controls'
@@ -37,7 +38,13 @@ export function GameIndicator({ t }: { t: Translate }) {
       default: return t('Checking game status', '正在检测游戏状态', '正在偵測遊戲狀態', '게임 상태 확인 중')
     }
   }
-  return <Caption value={label()} color={state() === 'foreground' || state() === 'background' ? '#85dfb3' : '#aabbd1'} />
+  const running = () => state() === 'foreground' || state() === 'background'
+  return <View tooltip={label()} accessibilityLabel={label()} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: '#4d493e', backgroundColor: '#141511' }}>
+    <Icon name={state() === 'stopped' ? 'CircleStop' : 'Activity'} size={15} />
+    <View style={{ position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3,
+      backgroundColor: running() ? '#52c879' : state() === 'stopped' ? '#a35b51' : '#aa935e' }} />
+  </View>
 }
 
 export function DesktopSettings(props: {
@@ -88,10 +95,10 @@ export function DesktopSettings(props: {
   void change('read')
   return <Dialog open role="dialog" accessibilityLabel={title} animation="none" closeOnBackdropPress={false}
     closeOnEscape={!busy()} onOpenChange={({ open }) => { if (!open && !busy()) props.close() }} onOpen={() => close?.focus()}
-    backdropStyle={{ backgroundColor: '#101822aa' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: '100%', maxWidth: 710, gap: 12, padding: 16, borderRadius: 8, backgroundColor: '#192536' }}>
+    backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: '100%', maxWidth: 710, gap: 12, padding: 16, borderWidth: 1, borderColor: '#63553a', backgroundColor: '#11130f' }}>
       <View style={row}>
-        <Caption value={t('Game installation', '游戏安装目录', '遊戲安裝目錄', '게임 설치 폴더')} color="#ffffff" />
+        <Caption value={t('Game installation', '游戏安装目录', '遊戲安裝目錄', '게임 설치 폴더')} color="#e5d4ac" />
         <Action label={t('Global folder', '国际服目录', '國際服目錄', '글로벌 폴더')} selected={realm() === 'global'} disabled={locked()} onPress={() => void change('read', 'global')} />
         <Action label={t('China folder', '国服目录', '國服目錄', '중국 폴더')} selected={realm() === 'cn'} disabled={locked()} onPress={() => void change('read', 'cn')} />
       </View>
@@ -111,8 +118,8 @@ export function DesktopSettings(props: {
           disabled={locked() || !saved()?.log || saved()?.watching} onPress={() => void change('useLog')} />
       </If>
       <If when={notice()}><Caption value={notice()} color="#fed394" /></If>
-      <View style={{ gap: 6, padding: 10, backgroundColor: '#111d2b', borderRadius: 5 }}>
-        <Caption value={t('About SuperPoE2', '关于 SuperPoE2', '關於 SuperPoE2', 'SuperPoE2 정보') + ' · NSH Preview ' + props.version} color="#ffffff" />
+      <View style={{ gap: 6, padding: 10, backgroundColor: '#1c1c15', borderRadius: 5 }}>
+        <Caption value={t('About SuperPoE2', '关于 SuperPoE2', '關於 SuperPoE2', 'SuperPoE2 정보') + ' · NSH Preview ' + props.version} color="#e5d4ac" />
         <Caption value={'Windows x64 · PoE2 ' + SUPERPOE_GAME_VERSION + ' · PoB Lua Runtime'} />
         <Caption value={t('Anonymous usage reporting is off in this preview.', '此预览版不上传匿名使用统计。', '此預覽版不上傳匿名使用統計。', '이 미리보기는 익명 사용 통계를 전송하지 않습니다.')} />
       </View>

@@ -63,6 +63,7 @@ def main():
         raise SystemExit(f"missing PoB item bases: {SOURCE}")
 
     bases = {}
+    priorities = {}
     pattern = re.compile(r'itemBases\["([^"]+)"\]\s*=\s*\{')
     for path in sorted(SOURCE.glob("*.lua")):
         text = path.read_text(encoding="utf-8")
@@ -77,7 +78,14 @@ def main():
                 "charm": number_fields(block, "charm"),
                 "requirements": number_fields(block, "req"),
             }
-            bases[match.group(1)] = {key: value for key, value in entry.items() if value is not None}
+            # Match PoB's getItemBase default for bases sharing a display name.
+            base_id = match.group(1)
+            name = string_field(block, "name") or base_id
+            hidden = bool(re.search(r"\bhidden\s*=\s*true\b", block))
+            priority = (hidden, (entry["requirements"] or {}).get("level", 1), base_id)
+            if name not in priorities or priority < priorities[name]:
+                priorities[name] = priority
+                bases[name] = {key: value for key, value in entry.items() if value is not None}
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps({"bases": bases}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

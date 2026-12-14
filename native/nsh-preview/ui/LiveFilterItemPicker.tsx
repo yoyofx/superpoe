@@ -96,8 +96,8 @@ export function LiveFilterItemPicker(props: {
               indeterminate={count() > 0 && !checked()} disabled={props.locked || !scope().ids.length}
               onChange={({ checked }) => toggle(scope().ids, checked)}
               style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 4, borderWidth: 1,
-                borderColor: '#495c75', backgroundColor: count() > 0 ? '#185488' : '#141e2a' }}>
-              <Text style={{ color: '#ffffff', fontSize: 14 }}>{checked() ? '✓' : count() > 0 ? '−' : ''}</Text>
+                borderColor: count() > 0 ? '#806a3c' : '#57523f', backgroundColor: checked() ? '#2a2519' : count() > 0 ? '#191b16' : '#121310' }}>
+              <Text style={{ color: '#e0c37a', fontSize: 14 }}>{checked() ? '✓' : count() > 0 ? '−' : ''}</Text>
             </Checkbox>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Action label={`${scope().name} · ${count()}/${scope().ids.length}`}

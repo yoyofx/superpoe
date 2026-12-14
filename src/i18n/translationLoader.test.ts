@@ -106,6 +106,49 @@ afterEach(() => {
 })
 
 describe('translationLoader', () => {
+  it('streams complete CSV records in manifest order without publishing a partial dictionary', async () => {
+    const pause = vi.fn(async () => {
+      expect(isTranslationLoaded('zh-rCN')).toBe(false)
+      expect(translateGameText('Shield', 'zh-rCN')).toBe('Shield')
+    })
+    let clock = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => clock += 30)
+    const first = ['Shield,护盾', ...Array(98).fill('Mana,魔力'), '"quoted, ""text""\nline","翻译\n多行"'].join('\n')
+    await loadTranslations('zh-rCN', async path => ({
+      ok: true, json: async () => ({ 'zh-rCN': ['first.csv', 'second.csv'] }),
+      text: async () => path.endsWith('first.csv') ? first : 'Shield,第二项\nGrants #.,获得 #。',
+    }), pause)
+    expect(pause).toHaveBeenCalled()
+    expect(translateGameText('Shield', 'zh-rCN')).toBe('护盾')
+    expect(translateGameText('quoted, "text"\nline', 'zh-rCN')).toBe('翻译\n多行')
+    expect(translateGameText('Grants Mana.', 'zh-rCN')).toBe('获得 魔力。')
+  })
+
+  it('previews passive names without caching partial search results or exposing a partial planner table', async () => {
+    const preview = vi.fn((lookup: (text: string) => string) => {
+      expect(getLocalizedNodeDisplay(node, 'zh-rCN', lookup).name).toBe('能量护盾')
+      expect(getLocalizedSearchText(node, 'zh-rCN', lookup)).toContain('能量护盾')
+      expect(translateGameText(node.name, 'zh-rCN')).toBe(node.name)
+      expect(isTranslationLoaded('zh-rCN')).toBe(false)
+    })
+    await loadTranslations('zh-rCN', async path => ({
+      ok: true, json: async () => ({ 'zh-rCN': ['passiveTree.csv', 'statDescriptions.csv'] }),
+      text: async () => path.endsWith('passiveTree.csv') ? 'Energy Shield,能量护盾' : '+10 to Intelligence,+10 智慧',
+    }), async () => {}, preview)
+    expect(preview).toHaveBeenCalledOnce()
+    expect(getLocalizedSearchText(node, 'zh-rCN')).toContain('智慧')
+  })
+
+  it('keeps literal specificity and manifest order across template buckets', async () => {
+    await loadTranslations('zh-rCN', async () => ({
+      ok: true, json: async () => ({ 'zh-rCN': ['templates.csv'] }),
+      text: async () => ['# magic,后缀 #', 'Extra #,前缀 #', 'Extra # magic,完整 #', '火焰+#,短 #'].join('\n'),
+    }))
+    expect(translateGameText('EXTRA cold MAGIC', 'zh-rCN')).toBe('完整 cold')
+    expect(translateGameText('Extra magic', 'zh-rCN')).toBe('后缀 Extra')
+    expect(translateGameText('火焰+Mana', 'zh-rCN')).toBe('短 Mana')
+  })
+
   it('decodes web-rendered item entities before translation lookup', () => {
     expect(decodeDisplayEntities('Sorceress&apos;s &amp; Warrior&#39;s')).toBe("Sorceress's & Warrior's")
     expect(normalizeDisplayTags('Can Allocate Passive Skills from the Sorceress&apos;s starting point'))

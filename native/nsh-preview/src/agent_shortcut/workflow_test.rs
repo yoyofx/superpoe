@@ -189,6 +189,7 @@ fn quick_question_uses_current_build_after_a_registration_conflict() {
     let settings = root.join("agent-shortcut.v1.json");
     let (mut page, model, timer) = start(root, fixture);
     page.press("App settings");
+    page.press("PoE2 assistant");
     shown(&mut page, "Quick question shortcut: Off");
     assert!(!settings.exists());
     enter_text(&mut page, "Shortcut keys", "Shift+F8", 1);
@@ -240,7 +241,7 @@ fn quick_question_uses_current_build_after_a_registration_conflict() {
         )
     );
 
-    page.press("App settings");
+    page.press("Close settings");
     page.press("Open .spoe…");
     page.wait_for("imported build workspace", |nodes| {
         nodes.enabled("Attribute gains")
@@ -266,6 +267,7 @@ fn quick_question_uses_current_build_after_a_registration_conflict() {
     let (mut cold, _, _timer) = start(root, fixture);
     let restored = register(&mut cold, DEFAULT, true);
     cold.press("App settings");
+    cold.press("PoE2 assistant");
     shown(&mut cold, &format!("Quick question shortcut: {DEFAULT}"));
     cold.press("Disable quick question");
     released(&mut cold, restored);

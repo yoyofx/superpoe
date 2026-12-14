@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 One-click master script to regenerate all web assets from the PoB2 upstream.
-Run after git pull of upstreams/PathOfBuilding-PoE2/ to update game data.
+Run after npm run upstream:upgrade -- pob <ref> to update game data.
 
 Usage:
   python web/scripts/extract_game_assets.py              # All assets
@@ -62,7 +62,7 @@ def run_step(name, args, skip=False):
 def main():
     import argparse
     ap = argparse.ArgumentParser(description='Extract all game assets for PoB2 Web')
-    ap.add_argument('--version', default='0_4', help='Tree version (0_1, 0_4)')
+    ap.add_argument('--version', default=json.loads((WEB_DIR / 'pob-runtime.lock.json').read_text(encoding='utf-8'))['pob']['treeVersion'], help='Tree version (e.g. 1_0)')
     ap.add_argument('--skip-dds', action='store_true', help='Skip DDS pipeline (slow)')
     ap.add_argument('--skip-orbit', action='store_true', help='Skip orbit PNG copy')
     ap.add_argument('--skip-ui', action='store_true', help='Skip UI assets copy')
@@ -73,6 +73,8 @@ def main():
     args = ap.parse_args()
     
     version = args.version
+    # The 1.0 atlases and sprite keys are not compatible with 0.x assets.
+    skip_backfill = args.skip_backfill or version == '1_0'
     fallback_version = args.fallback_version
     if not fallback_version:
         manifest_path = WEB_DIR / 'public' / 'data' / 'tree-versions.json'
@@ -92,7 +94,11 @@ def main():
     steps = [
         ("Prepare Fallback Version Assets",
          ['backfill_version_assets.py', version, '--fallback-version', fallback_version],
-         args.skip_backfill),
+         skip_backfill),
+        ("Connector PNGs",
+         ['copy_orbit_png.py', '--source', str(tree_data_dir),
+          '--output', str(WEB_DIR / 'public' / 'assets' / 'connectors' / version)],
+         args.skip_orbit or version != '1_0'),
         ("Tree Data (tree-web.json)", 
          ['gen_tree_data.py', version, str(tree_data_dir / 'tree.json'),
           str(WEB_DIR / 'public' / 'data' / f'tree-web-{version}.json')],
@@ -112,9 +118,9 @@ def main():
          args.skip_dds),
         ("Backfill Missing Version Assets",
          ['backfill_version_assets.py', version, '--fallback-version', fallback_version],
-         args.skip_backfill),
+         skip_backfill),
         ("Tree Version Manifest",
-         ['update_tree_versions.py', version],
+         ['update_tree_versions.py', version, '--keep-assets'],
          args.skip_tree),
     ]
     

@@ -1,4 +1,4 @@
-import { cleanup, effect, host, List, signal, View } from 'nsh'
+import { cleanup, effect, host, List, signal, Text, View } from 'nsh'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { MarketRealm } from '@/types/market'
 import type { PriceListingDetail } from './agentTrade'
@@ -6,6 +6,7 @@ import { Action, Caption, Field, row } from './controls'
 import { FindBetterQueryPreview, FindBetterWeights, type FindBetterQuery } from './FindBetterQueryPreview'
 import { PriceListingDetails } from './PriceListingDetails'
 import type { Translate } from './editors'
+import { Command } from './WorkbenchShell'
 
 export interface FindBetterDraft {
   session: ActiveBuildSession
@@ -170,27 +171,29 @@ export function FindBetterPanel(props: {
     return [quote, { id: candidate.id + ':status', text: status }]
   })
 
-  return <View style={{ gap: 6 }}>
-    <Caption value={t('Find better candidates', '找到更好的候选', '尋找更好的候選', '더 나은 장비 후보')} />
-    <Caption value={props.draft.buildName + ' · ' + props.draft.slotName + ' · '
-      + t('Build revision: ', '构筑版本：', '構築版本：', '빌드 리비전: ') + props.draft.revision} />
-    <FindBetterWeights t={t} />
+  return <View style={{ gap: 9 }}>
+    <View style={{ gap: 5, padding: 9, borderWidth: 1, borderColor: '#514433', backgroundColor: '#1a1b15' }}>
+      <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Find better candidates', '找到更好的候选', '尋找更好的候選', '더 나은 장비 후보')}</Text>
+      <Caption value={props.draft.buildName + ' · ' + props.draft.slotName + ' · '
+        + t('Build revision: ', '构筑版本：', '構築版本：', '빌드 리비전: ') + props.draft.revision} />
+      <FindBetterWeights t={t} />
+    </View>
     <If when={props.draft.prepared && current()}>
       <FindBetterQueryPreview t={t} realm={props.draft.prepared!.realm} body={props.draft.prepared!.body} />
     </If>
     <If when={!current()}><Caption value={t('The build changed. Open Find better from the equipped slot again.',
       '构筑已更改，请从装备槽位重新打开「找到更好」。', '構築已變更，請從裝備欄位重新開啟「尋找更好」。', '빌드가 바뀌었습니다. 장비 슬롯에서 다시 열어 주세요.')} /></If>
-    <View style={row}>
+    <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
       <Field label={t('Candidate league ID', '候选赛季 ID', '候選賽季 ID', '후보 리그 ID')} value={league()}
         disabled={props.locked || weighting() || !current()} onChange={value => { resetRun(); league.set(value) }} />
-      <Action label={t('Search weighted candidates', '搜索加权候选', '搜尋加權候選', '가중 후보 검색')}
+      <Command icon="Search" primary label={t('Search weighted candidates', '搜索加权候选', '搜尋加權候選', '가중 후보 검색')}
         disabled={props.locked || weighting() || !current() || !league().trim()} onPress={() => void search()} />
     </View>
     <If when={weighting()}><Caption value={t('Calculating PoB2 search weights…', '正在计算 PoB2 搜索权重…', '正在計算 PoB2 搜尋權重…', 'PoB2 검색 가중치 계산 중…')} /></If>
     <If when={!!error()}><Caption value={error()} /></If>
     <If when={!!result()}>
-      <Caption value={t('Verified candidates: ', '已核验候选：', '已核實候選：', '확인된 후보: ')
-        + result()?.candidates.length + ' / ' + result()?.total} />
+      <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Verified candidates: ', '已核验候选：', '已核實候選：', '확인된 후보: ')
+        + result()?.candidates.length + ' / ' + result()?.total}</Text>
       <If when={(result()?.pageCount ?? 0) > 1}>
         <View style={row}>
           <Action label={t('Previous candidate page', '上一页候选', '上一頁候選', '이전 후보 페이지')}
@@ -201,25 +204,27 @@ export function FindBetterPanel(props: {
         </View>
       </If>
       <If when={!selected()}>
-        <List each={candidateRows()} keyExtractor={(item: CandidateRow) => item.id} estimatedItemSize={28} style={{ height: 210 }}>
-          {(item: () => CandidateRow) => <View style={row}>
-            <Caption value={item().text} />
-            <If when={item().hasDetail}>
-              <Action label={t('View equipment details', '查看装备详情', '查看裝備詳情', '장비 상세 보기')}
-                accessibilityLabel={t('View equipment details: ', '查看装备详情：', '查看裝備詳情：', '장비 상세 보기: ') + item().text}
-                disabled={props.locked} onPress={() => showDetails(item().listingId!)} />
-            </If>
-            <If when={item().listingId !== undefined}>
-              <Action label={t('Save to equipment library', '收藏到装备仓库', '收藏到裝備倉庫', '장비 라이브러리에 저장')}
-                accessibilityLabel={t('Save to equipment library: ', '收藏到装备仓库：', '收藏到裝備倉庫：', '장비 라이브러리에 저장: ') + item().text}
-                disabled={props.locked} onPress={() => useCandidate(item().listingId!, props.onFavorite)} />
-              <Action label={t('Open in Market', '在集市打开', '在市集開啟', '거래소에서 열기')}
-                accessibilityLabel={t('Open in Market: ', '在集市打开：', '在市集開啟：', '거래소에서 열기: ') + item().text}
-                disabled={props.locked} onPress={() => useCandidate(item().listingId!, props.onOpenMarket)} />
-              <Action label={t('Visit hideout', '前往藏身处', '前往藏身處', '은신처 방문')}
-                accessibilityLabel={t('Visit hideout: ', '前往藏身处：', '前往藏身處：', '은신처 방문: ') + item().text}
-                disabled={props.locked} onPress={() => useCandidate(item().listingId!, props.onVisit)} />
-            </If>
+        <List each={candidateRows()} keyExtractor={(item: CandidateRow) => item.id} estimatedItemSize={56} style={{ height: 260 }}>
+          {(item: () => CandidateRow) => <View style={{ gap: 5, padding: 8, borderBottomWidth: 1, borderColor: '#37372d', backgroundColor: item().listingId !== undefined ? '#1b1b15' : '#11130f' }}>
+            <Caption color={item().listingId !== undefined ? '#e5d0a4' : '#aead9d'} value={item().text} />
+            <View style={row}>
+              <If when={item().hasDetail}>
+                <Action label={t('View equipment details', '查看装备详情', '查看裝備詳情', '장비 상세 보기')}
+                  accessibilityLabel={t('View equipment details: ', '查看装备详情：', '查看裝備詳情：', '장비 상세 보기: ') + item().text}
+                  disabled={props.locked} onPress={() => showDetails(item().listingId!)} />
+              </If>
+              <If when={item().listingId !== undefined}>
+                <Action label={t('Save to equipment library', '收藏到装备仓库', '收藏到裝備倉庫', '장비 라이브러리에 저장')}
+                  accessibilityLabel={t('Save to equipment library: ', '收藏到装备仓库：', '收藏到裝備倉庫：', '장비 라이브러리에 저장: ') + item().text}
+                  disabled={props.locked} onPress={() => useCandidate(item().listingId!, props.onFavorite)} />
+                <Action label={t('Open in Market', '在集市打开', '在市集開啟', '거래소에서 열기')}
+                  accessibilityLabel={t('Open in Market: ', '在集市打开：', '在市集開啟：', '거래소에서 열기: ') + item().text}
+                  disabled={props.locked} onPress={() => useCandidate(item().listingId!, props.onOpenMarket)} />
+                <Action label={t('Visit hideout', '前往藏身处', '前往藏身處', '은신처 방문')}
+                  accessibilityLabel={t('Visit hideout: ', '前往藏身处：', '前往藏身處：', '은신처 방문: ') + item().text}
+                  disabled={props.locked} onPress={() => useCandidate(item().listingId!, props.onVisit)} />
+              </If>
+            </View>
           </View>}
         </List>
       </If>

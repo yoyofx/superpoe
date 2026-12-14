@@ -369,7 +369,7 @@ function ColorField(props: { rule: FilterPlanRule; field: 'text' | 'border' | 'b
       <Action label={labels.enabled} selected={!!color()} disabled={props.locked}
         onPress={() => props.change(color() ? undefined : [255, 255, 255, 255])} />
       <If when={color()}>
-        <View style={{ width: 24, height: 24, backgroundColor: '#192536', borderWidth: 1, borderColor: '#495c75', borderRadius: 4, overflow: 'hidden' }}>
+        <View style={{ width: 24, height: 24, backgroundColor: '#191b16', borderWidth: 1, borderColor: '#57523f', borderRadius: 4, overflow: 'hidden' }}>
           <View style={{ flex: 1, backgroundColor: rgba(color()) }} />
         </View>
         <View style={{ flexGrow: 1, minWidth: 145, gap: 4 }}>

@@ -608,7 +608,7 @@ export function MarketFavoriteLibrary(props: {
         </If>
       </If>
       <If when={props.workbench && gridItems().length > 0}>
-        <View style={{ height: 170 }}>
+        <View style={{ height: selected() ? 190 : undefined, flex: selected() ? undefined : 1, minHeight: 100 }}>
           <EquipmentGrid t={t} label={t('Market favorites grid', '集市收藏网格', '市集收藏網格', '거래소 즐겨찾기 그리드')}
             items={gridItems()} cardRole="group" selectedId={selected()?.listingId} revealId={props.initialListingId} locked={browsingLocked()}
             readHint={(id) => readMarketFavoriteHint(t, library.realm, id)} onPin={props.onPin}

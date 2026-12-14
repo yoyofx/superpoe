@@ -5,7 +5,7 @@ import type { FilterPlanRule } from '@/types/filterPlan'
 import type { Translate } from './editors'
 import { interfacePoint } from './interfaceScale'
 
-const rowHeight = 36
+const rowHeight = 52
 const visibleRows = 4
 const dragThreshold = 4
 const scrollEdge = 14
@@ -141,7 +141,7 @@ export function LiveFilterRuleList(props: {
   return <List each={props.rules} ref={view => { list = view }} keyExtractor={(item: FilterPlanRule) => item.id}
     accessibilityLabel={t('Rule order', '规则顺序', '規則順序', '규칙 순서')}
     tooltip={canUseListControls() ? t('↑ / ↓ Switch rule', '↑ / ↓ 切换规则', '↑ / ↓ 切換規則', '↑ / ↓ 규칙 전환') : undefined}
-    focusable={canUseListControls()} focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#65a6ef' }}
+    focusable={canUseListControls()} focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#d7b46b' }}
     captureKeys={canUseListControls() ? ['up', 'down'] : 'none'} onKeyDown={selectAdjacentRule}
     estimatedItemSize={rowHeight} style={{ height: Math.min(props.rules.length, visibleRows) * rowHeight }}
     onLayout={({ bounds }) => { viewportHeight = bounds.size.height; cancelDrag() }}
@@ -157,22 +157,25 @@ export function LiveFilterRuleList(props: {
       const selected = () => props.selectedId === item().id
       const source = () => marker()?.ruleId === item().id
       const target = () => !source() && props.rules[marker()?.index ?? -1]?.id === item().id
-      return <View style={{ height: rowHeight, flexDirection: 'row', gap: 4, paddingBottom: 2 }}>
+      return <View style={{ height: rowHeight, flexDirection: 'row', gap: 4, paddingBottom: 4 }}>
         <View role="group" accessibilityLabel={`${gripLabel()}: ${name()}`} tooltip={gripLabel()}
           class={canUseListControls() ? source() ? 'cursor-grabbing' : 'cursor-grab' : undefined}
           onTouchStart={event => beginDrag(item().id, event)}
-          style={{ width: 32, justifyContent: 'center', alignItems: 'center', borderRadius: 4,
-            opacity: canUseListControls() ? 1 : 0.45, backgroundColor: source() ? '#185488' : '#263b52' }}>
-          <Text style={{ color: '#ffffff', fontSize: 16 }}>⠿</Text>
+          style={{ width: 32, justifyContent: 'center', alignItems: 'center', borderRadius: 2, borderWidth: 1, borderColor: '#484234',
+            opacity: canUseListControls() ? 1 : 0.45, backgroundColor: source() ? '#3d3322' : '#1b1c17' }}>
+          <Text style={{ color: '#b8a784', fontSize: 16 }}>⠿</Text>
         </View>
         <Button accessibilityLabel={name()} accessibilityHint={`${selectHint()} ${summary()}`}
           selected={selected()} disabled={props.locked} onPress={() => props.onSelect(item().id)}
-          style={{ flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 5,
-            backgroundColor: target() ? '#5b481d' : selected() ? '#185488' : '#263b52',
+          hoverStyle={{ borderColor: '#8c7449', backgroundColor: '#29271e' }}
+          focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#d7b46b' }}
+          style={{ flex: 1, minWidth: 0, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 2, borderWidth: 1,
+            borderColor: target() || selected() ? '#a78a51' : '#484234',
+            backgroundColor: target() ? '#493a20' : selected() ? '#30291c' : '#1b1c17',
             opacity: props.locked || source() ? 0.55 : 1 }}>
           <View tooltip={summary()}>
-            <Text class="truncate" style={{ color: '#ffffff', fontSize: 14 }}>{name()}</Text>
-            <Text class="truncate" style={{ color: '#c3d3e3', fontSize: 12 }}>{summary()}</Text>
+            <Text class="truncate" style={{ color: selected() ? '#efd59a' : '#ded5c2', fontSize: 14, fontWeight: 600 }}>{name()}</Text>
+            <Text class="truncate" style={{ color: '#aa9f88', fontSize: 12 }}>{summary()}</Text>
           </View>
         </Button>
       </View>

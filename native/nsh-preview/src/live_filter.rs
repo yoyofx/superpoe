@@ -1205,14 +1205,32 @@ fn refresh_inputs(
     ))
 }
 
+fn builtin_sound(id: u64) -> Result<Vec<u8>, String> {
+    let ogg = id
+        .checked_sub(1)
+        .and_then(|index| usize::try_from(index).ok())
+        .and_then(|index| FILTER_SOUND_OGG.get(index))
+        .ok_or("Invalid built-in filter sound ID.")?;
+    filter_sound_wav::vorbis_to_wav(
+        Cursor::new(*ogg),
+        nsh_core::audio::MAX_SOUND_DURATION.as_secs() as u32,
+    )
+}
+
+fn currency_catalog(language: Language) -> Value {
+    let english = embedded_text!("currency-en-US.json");
+    let localized = match language {
+        Language::English => None,
+        Language::SimplifiedChinese => Some(embedded_text!("currency-zh-CN.json")),
+        Language::TraditionalChinese => Some(embedded_text!("currency-zh-TW.json")),
+        Language::Korean => Some(embedded_text!("currency-ko-KR.json")),
+    };
+    json!({ "english": english, "localized": localized })
+}
+
 pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixture: Option<u16>) {
     bind(host, COMMANDS[20], |args| {
-        let wav = args["id"]
-            .as_u64()
-            .and_then(|id| id.checked_sub(1))
-            .and_then(|index| usize::try_from(index).ok())
-            .and_then(|index| FILTER_SOUND_WAV.get(index))
-            .ok_or("Invalid built-in filter sound ID.")?;
+        let wav = builtin_sound(args["id"].as_u64().unwrap_or_default())?;
         Ok(Value::String(STANDARD.encode(wav)))
     });
     let sound_dialog = dialog.clone();
@@ -1522,20 +1540,7 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     bind(host, COMMANDS[3], move |args| {
         let language: Language = serde_json::from_value(args["language"].clone())
             .map_err(|_| "Invalid filter catalog language")?;
-        const ENGLISH: &str = include_str!("../../../public/data/xiletrade/en-US/CurrencyTwo.json");
-        let localized = match language {
-            Language::English => None,
-            Language::SimplifiedChinese => Some(include_str!(
-                "../../../public/data/xiletrade/zh-CN/CurrencyTwo.json"
-            )),
-            Language::TraditionalChinese => Some(include_str!(
-                "../../../public/data/xiletrade/zh-TW/CurrencyTwo.json"
-            )),
-            Language::Korean => Some(include_str!(
-                "../../../public/data/xiletrade/ko-KR/CurrencyTwo.json"
-            )),
-        };
-        Ok(json!({ "english": ENGLISH, "localized": localized }))
+        Ok(currency_catalog(language))
     });
     let list = installer.clone();
     bind(host, COMMANDS[4], move |_| list.list());
@@ -1823,6 +1828,38 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn embedded_currency_catalogs_match_their_locales() {
+        let original = |locale: &str| {
+            let file = format!("../../public/data/xiletrade/{locale}/CurrencyTwo.json");
+            fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(file)).unwrap()
+        };
+        let english = original("en-US");
+        for (language, locale) in [
+            (Language::English, None),
+            (Language::SimplifiedChinese, Some("zh-CN")),
+            (Language::TraditionalChinese, Some("zh-TW")),
+            (Language::Korean, Some("ko-KR")),
+        ] {
+            let catalog = currency_catalog(language);
+            assert!(catalog["english"] == english);
+            assert!(catalog["localized"] == json!(locale.map(original)), "{locale:?}");
+        }
+    }
+
+    #[test]
+    fn builtin_previews_match_the_original_vorbis_sounds() {
+        for id in 1..=16 {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(format!("../../public/sounds/alert-sound-{id}.ogg"));
+            let expected = filter_sound_wav::vorbis_to_wav(fs::File::open(path).unwrap(), 5).unwrap();
+            assert!(builtin_sound(id).unwrap() == expected, "sound {id}");
+        }
+        for id in [0, 17, u64::MAX] {
+            assert!(builtin_sound(id).is_err());
+        }
+    }
 
     #[test]
     fn scanned_bases_require_a_current_regular_child() {

@@ -1,4 +1,4 @@
-import { cleanup, computed, host, List, signal, View } from 'nsh'
+import { cleanup, computed, host, List, signal, Text, View } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -222,34 +222,44 @@ export function MarketSavedSearches(props: {
     if (done) closeSearchEditor()
   }
 
-  return <View style={{ gap: 6 }}>
+  return <View style={{ gap: 10 }}>
+    <View style={{ gap: 3 }}>
+      <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Saved searches', '已保存搜索', '已儲存搜尋', '저장된 검색')}</Text>
+      <Caption color="#a79a80" value={t(`${visible().length} searches in this view`, `当前视图 ${visible().length} 条搜索`, `目前檢視 ${visible().length} 筆搜尋`, `현재 보기의 검색 ${visible().length}개`)} />
+    </View>
     <If when={!moving() && !editingFolder() && !searchEdit()}>
-      <View style={row}>
-        <Field label={nameLabel} value={name()} onChange={name.set} onSubmit={create} disabled={locked()} />
-        <Action label={selectedFolder()
-          ? t('Create child search folder', '新建搜索子目录', '新增搜尋子資料夾', '검색 하위 폴더 만들기')
-          : t('Create search folder', '新建搜索目录', '新增搜尋資料夾', '검색 폴더 만들기')}
-          disabled={locked() || !name().trim()} onPress={create} />
-        <Action label={t('All searches', '所有搜索', '所有搜尋', '모든 검색')}
-          disabled={locked()} selected={folder() === undefined} onPress={() => folder.set(undefined)} />
-        <Action label={t('Unfiled searches', '未分组搜索', '未分類搜尋', '분류되지 않은 검색')}
-          disabled={locked()} selected={folder() === null} onPress={() => folder.set(null)} />
-        <If when={folder() !== undefined && visible().length > 1}>
-          <Action label={t('Reorder saved searches…', '调整搜索卡片顺序…', '調整搜尋卡片順序…', '저장한 검색 순서 바꾸기…')}
-            disabled={locked()} onPress={startCardOrder} />
-        </If>
-        <If when={children().length > 1}>
-          <Action label={t('Reorder search folders…', '调整搜索目录顺序…', '調整搜尋資料夾順序…', '검색 폴더 순서 바꾸기…')}
-            disabled={locked()} onPress={startFolderOrder} />
-        </If>
-        <If when={selectedFolder()}>
-          <Action label={t('Rename search folder', '重命名搜索目录', '重新命名搜尋資料夾', '검색 폴더 이름 바꾸기')}
-            disabled={locked()} onPress={startRename} />
-          <Action label={t('Move search folder…', '移动搜索目录…', '移動搜尋資料夾…', '검색 폴더 이동…')}
-            disabled={locked()} onPress={startFolderMove} />
-          <Action label={t('Delete search folder…', '删除搜索目录…', '刪除搜尋資料夾…', '검색 폴더 삭제…')}
-            disabled={locked()} onPress={startDelete} />
-        </If>
+      <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#181914' }}>
+        <View style={row}>
+          <Field label={nameLabel} value={name()} onChange={name.set} onSubmit={create} disabled={locked()} />
+          <Action label={selectedFolder()
+            ? t('Create child search folder', '新建搜索子目录', '新增搜尋子資料夾', '검색 하위 폴더 만들기')
+            : t('Create search folder', '新建搜索目录', '新增搜尋資料夾', '검색 폴더 만들기')}
+            disabled={locked() || !name().trim()} onPress={create} />
+        </View>
+        <View style={row}>
+          <Action label={t('All searches', '所有搜索', '所有搜尋', '모든 검색')}
+            disabled={locked()} selected={folder() === undefined} onPress={() => folder.set(undefined)} />
+          <Action label={t('Unfiled searches', '未分组搜索', '未分類搜尋', '분류되지 않은 검색')}
+            disabled={locked()} selected={folder() === null} onPress={() => folder.set(null)} />
+        </View>
+        <View style={row}>
+          <If when={folder() !== undefined && visible().length > 1}>
+            <Action label={t('Reorder saved searches…', '调整搜索卡片顺序…', '調整搜尋卡片順序…', '저장한 검색 순서 바꾸기…')}
+              disabled={locked()} onPress={startCardOrder} />
+          </If>
+          <If when={children().length > 1}>
+            <Action label={t('Reorder search folders…', '调整搜索目录顺序…', '調整搜尋資料夾順序…', '검색 폴더 순서 바꾸기…')}
+              disabled={locked()} onPress={startFolderOrder} />
+          </If>
+          <If when={selectedFolder()}>
+            <Action label={t('Rename search folder', '重命名搜索目录', '重新命名搜尋資料夾', '검색 폴더 이름 바꾸기')}
+              disabled={locked()} onPress={startRename} />
+            <Action label={t('Move search folder…', '移动搜索目录…', '移動搜尋資料夾…', '검색 폴더 이동…')}
+              disabled={locked()} onPress={startFolderMove} />
+            <Action label={t('Delete search folder…', '删除搜索目录…', '刪除搜尋資料夾…', '검색 폴더 삭제…')}
+              disabled={locked()} onPress={startDelete} />
+          </If>
+        </View>
       </View>
     </If>
     <If when={ordering()}>
@@ -347,21 +357,23 @@ export function MarketSavedSearches(props: {
       <Caption value={t('No saved searches in this view.', '此视图没有已保存搜索。', '此檢視沒有已儲存搜尋。', '이 보기에 저장된 검색이 없습니다.')} />
     </If>
     <If when={!moving() && !ordering() && !searchEdit() && visible().length}>
-      <List each={visible()} keyExtractor={searchKey} estimatedItemSize={42} style={{ height: 128 }}>
-        {(item: () => SavedSearchSummary) => <View style={row}>
+      <List each={visible()} keyExtractor={searchKey} estimatedItemSize={132} style={{ height: 260 }}>
+        {(item: () => SavedSearchSummary) => <View style={{ gap: 7, padding: 9, marginBottom: 6, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#191a15' }}>
           <Action label={savedSearchLabel(item(), t)} disabled={locked() || editingFolder() || props.restoreUnavailable} onPress={() => props.onRestore(props.library.realm, item())} />
-          <Action label={t('Move search…', '移动搜索…', '移動搜尋…', '검색 이동…')}
-            accessibilityLabel={t(`Move search: ${savedSearchLabel(item(), t)}`, `移动搜索：${savedSearchLabel(item(), t)}`, `移動搜尋：${savedSearchLabel(item(), t)}`, `검색 이동: ${savedSearchLabel(item(), t)}`)}
-            disabled={locked() || editingFolder() || !props.library.folders.length} onPress={() => { moving.set({ kind: 'search', search: item() }); error.set('') }} />
-          <Action label={t('Refresh search code', '刷新搜索码', '重新產生搜尋碼', '검색 코드 갱신')}
-            accessibilityLabel={t(`Refresh search code: ${savedSearchLabel(item(), t)}`, `刷新搜索码：${savedSearchLabel(item(), t)}`, `重新產生搜尋碼：${savedSearchLabel(item(), t)}`, `검색 코드 갱신: ${savedSearchLabel(item(), t)}`)}
-            disabled={locked() || editingFolder() || props.restoreUnavailable} onPress={() => props.onRefreshCode(props.library.realm, item())} />
-          <Action label={t('Manage search…', '管理搜索…', '管理搜尋…', '검색 관리…')}
-            accessibilityLabel={t('Manage search: ', '管理搜索：', '管理搜尋：', '검색 관리: ') + savedSearchLabel(item(), t)}
-            disabled={locked() || editingFolder()} onPress={() => openSearchEditor(item())} />
           <If when={item().note}>
-            <Caption value={item().note!.split('\n')[0].slice(0, 90)} />
+            <Caption color="#a79a80" value={item().note!.split('\n')[0].slice(0, 90)} />
           </If>
+          <View style={row}>
+            <Action label={t('Move search…', '移动搜索…', '移動搜尋…', '검색 이동…')}
+              accessibilityLabel={t(`Move search: ${savedSearchLabel(item(), t)}`, `移动搜索：${savedSearchLabel(item(), t)}`, `移動搜尋：${savedSearchLabel(item(), t)}`, `검색 이동: ${savedSearchLabel(item(), t)}`)}
+              disabled={locked() || editingFolder() || !props.library.folders.length} onPress={() => { moving.set({ kind: 'search', search: item() }); error.set('') }} />
+            <Action label={t('Refresh search code', '刷新搜索码', '重新產生搜尋碼', '검색 코드 갱신')}
+              accessibilityLabel={t(`Refresh search code: ${savedSearchLabel(item(), t)}`, `刷新搜索码：${savedSearchLabel(item(), t)}`, `重新產生搜尋碼：${savedSearchLabel(item(), t)}`, `검색 코드 갱신: ${savedSearchLabel(item(), t)}`)}
+              disabled={locked() || editingFolder() || props.restoreUnavailable} onPress={() => props.onRefreshCode(props.library.realm, item())} />
+            <Action label={t('Manage search…', '管理搜索…', '管理搜尋…', '검색 관리…')}
+              accessibilityLabel={t('Manage search: ', '管理搜索：', '管理搜尋：', '검색 관리: ') + savedSearchLabel(item(), t)}
+              disabled={locked() || editingFolder()} onPress={() => openSearchEditor(item())} />
+          </View>
         </View>}
       </List>
     </If>

@@ -18,6 +18,17 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   const busy = signal(true)
   const error = signal('')
   const phase = signal('off')
+  const accessFailure = signal('')
+  const accessHints: Partial<Record<string, () => string>> = {
+    'game-elevated': () => t('The game is running as administrator, but NSH is not. In Desktop & about, choose Restart as administrator, or run the game and launcher normally.', '游戏以管理员身份运行，NSH 权限不足。请在「桌面与关于」选择「以管理员身份重启」，或以普通权限启动游戏和启动器。', '遊戲以系統管理員身分執行，NSH 權限不足。請在「桌面與關於」選擇「以系統管理員身分重新啟動」，或以一般權限啟動遊戲和啟動器。', '게임만 관리자 권한으로 실행 중입니다. 데스크톱 및 정보에서 관리자 권한으로 다시 시작하거나 게임과 런처를 일반 권한으로 실행하세요.'),
+    'process-denied': () => t('Windows denied access. Try Restart as administrator in Desktop & about.', 'Windows 拒绝访问。请尝试在「桌面与关于」选择「以管理员身份重启」。', 'Windows 拒絕存取。請嘗試在「桌面與關於」選擇「以系統管理員身分重新啟動」。', 'Windows에서 액세스를 거부했습니다. 데스크톱 및 정보에서 관리자 권한으로 다시 시작해 보세요.'),
+    'process-blocked': () => t('Windows denied access even though NSH is running as administrator.', 'NSH 已有管理员权限，但 Windows 仍拒绝访问。', 'NSH 已有系統管理員權限，但 Windows 仍拒絕存取。', 'NSH가 관리자 권한으로 실행 중이지만 Windows에서 액세스를 거부했습니다.'),
+    'process-access': () => t('Could not open the game process. Check that the game is still running.', '无法打开游戏进程，请确认游戏仍在运行。', '無法開啟遊戲程序，請確認遊戲仍在執行。', '게임 프로세스를 열 수 없습니다. 게임이 실행 중인지 확인하세요.'),
+    'game-path': () => t('Could not determine the game executable path.', '无法获取游戏程序路径。', '無法取得遊戲程式路徑。', '게임 실행 파일 경로를 확인할 수 없습니다.'),
+    'game-module': () => t('Could not locate the main game module. Wait for the game to finish loading.', '无法定位游戏主模块，请等待游戏加载完成。', '無法定位遊戲主模組，請等待遊戲載入完成。', '게임의 기본 모듈을 찾을 수 없습니다. 로딩이 끝날 때까지 기다리세요.'),
+    'game-file': () => t('Could not read the game executable. Check the game installation.', '无法读取游戏可执行文件，请检查游戏安装是否完整。', '無法讀取遊戲執行檔，請檢查遊戲安裝是否完整。', '게임 실행 파일을 읽을 수 없습니다. 게임 설치 상태를 확인하세요.'),
+  }
+  const accessHint = () => accessHints[accessFailure()]?.() ?? ''
   const targets = signal<GameRadarTarget[]>([])
   const registered = signal(false)
   let closed = false
@@ -76,7 +87,10 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   cleanup(host.on('overlayClick', value => click(String(value))))
   cleanup(host.on('overlayStatus', value => {
     const data = value as { phase: string; targets: GameRadarTarget[] | null }
-    phase.set(data.phase)
+    const hint = accessHints[data.phase]
+    phase.set(hint ? 'process-access' : data.phase)
+    // Opening the panel moves focus away from the game; keep the last failure visible.
+    if (data.phase !== 'waiting-focus' && data.phase !== 'connecting') accessFailure.set(hint ? data.phase : '')
     targets.set(data.targets ?? [])
     if (data.phase === 'overlay') {
       settings.set({ ...settings(), enabled: false, radar: false })
@@ -87,7 +101,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   function open() {
     const existing = Window.get(id)
     if (existing) { existing.show(); existing.focus(); return }
-    Window.open(() => <OverlayPanel t={t} settings={settings} busy={busy} error={error} phase={phase} targets={targets}
+    Window.open(() => <OverlayPanel t={t} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
       change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} />, {
       id, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true,
       title: t('Game overlays', '游戏悬浮层', '遊戲懸浮層', '게임 오버레이'),
@@ -98,7 +112,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
 }
 
 function OverlayPanel(props: {
-  t: Translate; settings: () => typeof defaults; busy: () => boolean; error: () => string; phase: () => string
+  t: Translate; settings: () => typeof defaults; busy: () => boolean; error: () => string; phase: () => string; accessHint: () => string
   targets: () => GameRadarTarget[]; change: (patch: Partial<typeof defaults>) => Promise<void>; registered: () => boolean
   showTimer: (mode: TimerMode) => void; toggleTimer: () => void
 }) {
@@ -106,7 +120,7 @@ function OverlayPanel(props: {
   const phases: Record<string, string> = {
     off: t('Off', '已关闭', '已關閉', '꺼짐'), 'waiting-game': t('Waiting for game', '等待游戏启动', '等待遊戲啟動', '게임 대기 중'),
     'waiting-focus': t('Waiting for focus', '等待游戏前台', '等待遊戲前景', '게임 포커스 대기 중'), connecting: t('Connecting…','连接中…','連線中…','연결 중…'),
-    connected: t('Connected', '已连接', '已連線', '연결됨'), 'process-access': t('Access denied', '无法访问游戏进程', '無法存取遊戲程序', '접근 거부'),
+    connected: t('Connected', '已连接', '已連線', '연결됨'), 'process-access': t('Connection failed', '连接失败', '連線失敗', '연결 실패'),
     'game-version': t('Unsupported client', '客户端版本不匹配', '用戶端版本不符', '지원하지 않는 클라이언트'),
     'game-read': t('Read failed', '读取失败', '讀取失敗', '읽기 실패'), overlay: t('Overlay failed', '浮层不可用', '浮層不可用', '오버레이 오류'),
   }
@@ -115,52 +129,67 @@ function OverlayPanel(props: {
     ? t('Click: Settings ⇄','单击：设置 ⇄','按一下：設定 ⇄','클릭: 설정 ⇄') : t('Click: Toggle ⇄','单击：开关 ⇄','按一下：切換 ⇄','클릭: 전환 ⇄')}
     onPress={() => void change({ [key]: s()[key] === 'settings' ? 'toggle' : 'settings' })} />
   const preview = signal(false)
+  const wide = signal(false)
   const selected = (target: GameRadarTarget) => s().routeTarget === target.id
-  return <Scroll style={{ flex: 1, padding: 14, gap: 10, backgroundColor: '#101822' }}>
-    <View style={row}>
-      <Action label={s().enabled ? t('Disable overlays','关闭悬浮层','關閉懸浮層','오버레이 끄기') : t('Enable overlays','开启悬浮层','開啟懸浮層','오버레이 켜기')}
-        selected={s().enabled} disabled={busy()} onPress={() => void change({ enabled: !s().enabled })} />
-      <Action label={t('Preview','预览','預覽','미리보기')} selected={preview()} onPress={() => preview.set(!preview())} />
-      <Caption value={shortcut + (s().enabled && !props.registered() ? t(' unavailable',' 未注册',' 未註冊',' 사용 불가') : '')} />
+  return <Scroll style={{ flex: 1, backgroundColor: '#11130f' }} contentStyle={{ padding: 14, gap: 12 }}
+    onLayout={({ bounds }) => wide.set(bounds.size.width >= 720)}>
+    <View style={{ gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderColor: '#504735' }}>
+      <Text style={{ color: '#e7d5ad', fontSize: 19, fontWeight: 600 }}>{t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}</Text>
+      <Caption value={t('Manage in-game overlays', '管理游戏内辅助显示', '管理遊戲內輔助顯示', '게임 내 오버레이 관리')} />
+      <Caption value={t('Only visible over foreground PoE2. Right-click the toolbar for settings.', '仅在 PoE2 前台显示。右键工具栏打开设置。','只在 PoE2 前景顯示。右鍵工具列開啟設定。','PoE2가 전면일 때만 표시됩니다. 우클릭하여 설정합니다.')} />
+      <Caption color="#d6ac79" value={t('Some overlays read the game process; enable with care.', '部分浮层会读取游戏进程，请慎重开启。', '部分浮層會讀取遊戲程序，請慎重開啟。', '일부 오버레이는 게임 프로세스를 읽으므로 주의해서 켜세요.')} />
+      <View style={row}>
+        <Action label={s().enabled ? t('Disable overlays','关闭悬浮层','關閉懸浮層','오버레이 끄기') : t('Enable overlays','开启悬浮层','開啟懸浮層','오버레이 켜기')}
+          selected={s().enabled} disabled={busy()} onPress={() => void change({ enabled: !s().enabled })} />
+        <Action label={t('Preview','预览','預覽','미리보기')} selected={preview()} onPress={() => preview.set(!preview())} />
+        <Caption value={shortcut + (s().enabled && !props.registered() ? t(' unavailable',' 未注册',' 未註冊',' 사용 불가') : '')} />
+      </View>
     </View>
-    <Caption value={t('Only visible over foreground PoE2. Right-click the toolbar for settings.', '仅在 PoE2 前台显示。右键工具栏打开设置。','只在 PoE2 前景顯示。右鍵工具列開啟設定。','PoE2가 전면일 때만 표시됩니다. 우클릭하여 설정합니다.')} />
-    <If when={preview()}><View style={{ padding: 14, gap: 9, backgroundColor: '#243348', alignItems: 'center' }}>
+    <If when={preview()}><View style={{ padding: 14, gap: 9, borderWidth: 1, borderColor: '#504735', backgroundColor: '#18211c', alignItems: 'center' }}>
       <Caption value={t('Radar  |  Timer','雷达  |  计时','雷達  |  計時','레이더  |  타이머')} />
       <Text style={{ color: '#f1c77a', fontSize: 16 * s().markerScale / 100 }}>{'◆ ' + t('Exit', '出口', '出口', '출구')}</Text>
       <If when={s().routeMode === 'walk'}><Caption value={s().multiRoute ? '╱  ·  ·  ·  ◆  ·  ·  ·  ╲' : '◆  ·  ·  ·  ╱'} color="#a7edac" /></If>
     </View></If>
-    <View style={{ gap: 9, padding: 12, backgroundColor: '#192536' }}>
-      <View style={row}>
-        <Action label={t('Map radar','地图雷达','地圖雷達','지도 레이더')} disabled={!s().enabled || busy()} selected={s().enabled && s().radar} onPress={() => void change({ radar: !s().radar })} />
-        <Caption value={phases[(s().enabled && s().radar) || props.phase() === 'overlay' ? props.phase() : 'off']} />
-        {action('radarAction')}
+    <View style={{ flexDirection: wide() ? 'row' : 'column', alignItems: 'flex-start', gap: 12 }}>
+      <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
+        borderWidth: 1, borderColor: '#514936', borderTopColor: '#877044', backgroundColor: '#191a13' }}>
+        <Text style={{ color: '#e4d2aa', fontSize: 16, fontWeight: 600 }}>{t('Map radar', '地图雷达', '地圖雷達', '지도 레이더')}</Text>
+        <View style={row}>
+          <Action label={t('Map radar','地图雷达','地圖雷達','지도 레이더')} disabled={!s().enabled || busy()} selected={s().enabled && s().radar} onPress={() => void change({ radar: !s().radar })} />
+          <Caption value={phases[(s().enabled && s().radar) || props.phase() === 'overlay' ? props.phase() : 'off']} />
+          {action('radarAction')}
+        </View>
+        <If when={!!props.accessHint()}><Caption color="#ffb992" value={props.accessHint()} /></If>
+        <Caption value={t('Reads the game client only when radar is on. Open the in-game map to see markers.', '仅开启雷达后只读游戏客户端。打开游戏大地图查看地标。','只在開啟雷達後讀取遊戲用戶端。打開大地圖查看地標。','레이더가 켜진 경우에만 게임을 읽습니다. 지도를 열어 표식을 확인하세요.')} />
+        <View style={row}>
+          <Action label={t('Outline','轮廓','輪廓','윤곽')} selected={s().showOutline} disabled={busy()} onPress={() => void change({ showOutline: !s().showOutline })} />
+          <Action label={t('Walk route','步行路线','步行路線','도보 경로')} selected={s().routeMode === 'walk'} disabled={busy()} onPress={() => void change({ routeMode: s().routeMode === 'walk' ? 'off' : 'walk' })} />
+          <Action label={t('Multiple routes','多路线','多路線','여러 경로')} selected={s().multiRoute} disabled={busy() || s().routeMode === 'off'} onPress={() => void change({ multiRoute: !s().multiRoute })} />
+        </View>
+        <View style={row}>
+          <Caption value={t('Marker size','标记大小','標記大小','표식 크기') + ` ${s().markerScale}%`} />
+          <Action label="−" disabled={busy() || s().markerScale <= min} onPress={() => void change({ markerScale: s().markerScale - step })} />
+          <Action label="+" disabled={busy() || s().markerScale >= max} onPress={() => void change({ markerScale: s().markerScale + step })} />
+          <Action label="100%" disabled={busy()} onPress={() => void change({ markerScale: 100 })} />
+        </View>
+        <If when={s().routeMode === 'walk'}><View style={row}>
+          <Action label={t('Auto target','自动选择目标','自動選擇目標','자동 목표')} selected={!props.targets().some(selected)} disabled={busy()} onPress={() => void change({ routeTarget: '' })} />
+          {props.targets().map(target => <Action label={target.label + (target.estimated ? ' ≈' : '')} selected={selected(target)} disabled={busy()} onPress={() => void change({ routeTarget: target.id })} />)}
+        </View></If>
       </View>
-      <Caption value={t('Reads the game client only when radar is on. Open the in-game map to see markers.', '仅开启雷达后只读游戏客户端。打开游戏大地图查看地标。','只在開啟雷達後讀取遊戲用戶端。打開大地圖查看地標。','레이더가 켜진 경우에만 게임을 읽습니다. 지도를 열어 표식을 확인하세요.')} />
-      <View style={row}>
-        <Action label={t('Outline','轮廓','輪廓','윤곽')} selected={s().showOutline} disabled={busy()} onPress={() => void change({ showOutline: !s().showOutline })} />
-        <Action label={t('Walk route','步行路线','步行路線','도보 경로')} selected={s().routeMode === 'walk'} disabled={busy()} onPress={() => void change({ routeMode: s().routeMode === 'walk' ? 'off' : 'walk' })} />
-        <Action label={t('Multiple routes','多路线','多路線','여러 경로')} selected={s().multiRoute} disabled={busy() || s().routeMode === 'off'} onPress={() => void change({ multiRoute: !s().multiRoute })} />
-      </View>
-      <View style={row}>
-        <Caption value={t('Marker size','标记大小','標記大小','표식 크기') + ` ${s().markerScale}%`} />
-        <Action label="−" disabled={busy() || s().markerScale <= min} onPress={() => void change({ markerScale: s().markerScale - step })} />
-        <Action label="+" disabled={busy() || s().markerScale >= max} onPress={() => void change({ markerScale: s().markerScale + step })} />
-        <Action label="100%" disabled={busy()} onPress={() => void change({ markerScale: 100 })} />
-      </View>
-      <If when={s().routeMode === 'walk'}><View style={row}>
-        <Action label={t('Auto target','自动选择目标','自動選擇目標','자동 목표')} selected={!props.targets().some(selected)} disabled={busy()} onPress={() => void change({ routeTarget: '' })} />
-        {props.targets().map(target => <Action label={target.label + (target.estimated ? ' ≈' : '')} selected={selected(target)} disabled={busy()} onPress={() => void change({ routeTarget: target.id })} />)}
-      </View></If>
-    </View>
-    <View style={{ gap: 8, padding: 12, backgroundColor: '#192536' }}>
-      <View style={row}>
-        <Action label={t('Show / hide timer','显示 / 隐藏计时窗','顯示 / 隱藏計時窗','타이머 표시 / 숨기기')} disabled={!s().enabled} onPress={props.toggleTimer} />
-        {action('timerAction')}
-      </View>
-      <View style={row}>
-        <Action label={t('Map','异界地图','異界地圖','지도')} onPress={() => props.showTimer('map')} />
-        <Action label={t('Campaign','故事开荒','故事開荒','캠페인')} onPress={() => props.showTimer('campaign')} />
-        <Action label={t('Clock','系统时间','系統時間','시계')} onPress={() => props.showTimer('clock')} />
+      <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
+        borderWidth: 1, borderColor: '#514936', borderTopColor: '#877044', backgroundColor: '#191a13' }}>
+        <Text style={{ color: '#e4d2aa', fontSize: 16, fontWeight: 600 }}>{t('Map timer', '地图计时器', '地圖計時器', '지도 타이머')}</Text>
+        <Caption value={t('Show the timer or open a timer mode.', '显示计时窗或打开计时模式。', '顯示計時視窗或開啟計時模式。', '타이머를 표시하거나 타이머 모드를 엽니다.')} />
+        <View style={row}>
+          <Action label={t('Show / hide timer','显示 / 隐藏计时窗','顯示 / 隱藏計時窗','타이머 표시 / 숨기기')} disabled={!s().enabled} onPress={props.toggleTimer} />
+          {action('timerAction')}
+        </View>
+        <View style={row}>
+          <Action label={t('Map','异界地图','異界地圖','지도')} onPress={() => props.showTimer('map')} />
+          <Action label={t('Campaign','故事开荒','故事開荒','캠페인')} onPress={() => props.showTimer('campaign')} />
+          <Action label={t('Clock','系统时间','系統時間','시계')} onPress={() => props.showTimer('clock')} />
+        </View>
       </View>
     </View>
     <If when={props.error()}><Caption color="#ffb992" value={props.error()} /></If>

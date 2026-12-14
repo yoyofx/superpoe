@@ -1,14 +1,26 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 // Pixi's CSP-compatible renderer systems avoid runtime code generation.
 import 'pixi.js/unsafe-eval'
+import { Assets } from 'pixi.js'
 import { TreePixiCanvas, type TreePixiCanvasState } from '@/components/TreePixiCanvas'
+import { NodeTooltipView } from '@/components/NodeTooltipView'
+import { loadTranslations } from '@/i18n/translationLoader'
 import { parseTreeDataResource } from '@/engine/treeDataResource'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
 import type { TreeData } from '@/types/tree'
 import type { JewelRadiusPreview } from '@/types/jewelRadius'
 import type { TreeCanvasAction, TreeCanvasMessage, TreeRenderSnapshot } from './protocol'
+import { fetchTreeTranslation } from './translations'
 import './canvas.css'
+
+let texturesReady: Promise<void> | undefined
+function registerTextures() {
+  return texturesReady ??= fetch('/data/texture-aliases.json').then(async (response) => {
+    if (!response.ok) throw new Error('Could not load tree texture aliases')
+    Assets.add(await response.json())
+  }).catch((error: unknown) => { texturesReady = undefined; throw error })
+}
 
 interface WebViewPort {
   postMessage(message: TreeCanvasMessage): void
@@ -35,9 +47,10 @@ const treeResources = new Map<string, Promise<TreeData>>()
 function loadTree(version: string): Promise<TreeData> {
   let resource = treeResources.get(version)
   if (!resource) {
-    resource = fetch('/data/tree-web-' + version + '.json').then(async (response) => {
-      if (!response.ok) throw new Error('Could not load passive tree ' + version)
-      return parseTreeDataResource(await response.json(), version)
+    resource = fetch('/data/tree-web-' + version + '.json.gz').then(async (response) => {
+      if (!response.ok || !response.body) throw new Error('Could not load passive tree ' + version)
+      const data = response.body.pipeThrough(new DecompressionStream('gzip'))
+      return parseTreeDataResource(await new Response(data).json(), version)
     }).catch((error: unknown) => { treeResources.delete(version); throw error })
     treeResources.set(version, resource)
   }
@@ -55,6 +68,7 @@ function update(next: Partial<TreePixiCanvasState>) {
   for (const listener of listeners) listener()
 }
 
+let mouse = { x: 0, y: 0 }
 let state: TreePixiCanvasState = {
   treeData: null, treeVersion: '', selectedClassId: '', selectedAscendancyId: '',
   offsetX: 0, offsetY: 0, zoom: 0.2, hoveredNodeId: null, selectedNodeId: null,
@@ -68,7 +82,7 @@ let state: TreePixiCanvasState = {
     update({ selectedNodeId })
     send({ type: 'tree.select', nodeId: selectedNodeId })
   },
-  setMousePos: () => {},
+  setMousePos: (x, y) => { mouse = { x, y }; for (const listener of listeners) listener() },
   panBy: (dx, dy) => update({ offsetX: state.offsetX + dx, offsetY: state.offsetY + dy }),
   zoomAt: (cx, cy, factor, width = window.innerWidth, height = window.innerHeight) => {
     const oldZoom = state.zoom
@@ -125,7 +139,14 @@ function ViewportDiagnostics() {
 
 function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
   const hovered = useCanvasState((current) => current.hoveredNodeId)
-  const node = useCanvasState((current) => hovered ? current.treeData?.nodes[hovered] : null)
+  const node = useCanvasState((current) => hovered ? current.treeData?.nodes[hovered] : undefined)
+  const pointer = useSyncExternalStore(subscribe, () => mouse)
+  const [, redrawTooltip] = useState(0)
+  useEffect(() => {
+    let active = true
+    void loadTranslations(snapshot.language, fetchTreeTranslation).then(() => { if (active) redrawTooltip(n => n + 1) })
+    return () => { active = false }
+  }, [snapshot.language])
   const acknowledged = useRef<TreeRenderSnapshot | null>(null)
   const radiusAcknowledged = useRef<TreeRenderSnapshot | null>(null)
   const acknowledge = useCallback((ids: ReadonlySet<string>, projectedAscendancy: string | null, allocation?: { count: number; nodeIds: string[] }) => {
@@ -144,9 +165,8 @@ function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
     {snapshot.diagnoseViewport && <ViewportDiagnostics />}
     <TreePixiCanvas getCanvasState={getCanvasState} useCanvasState={useCanvasState} lang={snapshot.language} diagnoseAllocations={snapshot.diagnoseViewport}
       onTreeDrawn={acknowledge} onRadiusPreviewDrawn={acknowledgeRadius} />
-    {node && <aside className="pointer-events-none absolute bottom-4 left-4 rounded border border-[#806b4a] bg-[#100f0c] p-2">
-      <strong>{node.name}</strong>
-    </aside>}
+    <NodeTooltipView node={node} selection={snapshot.nodeAttributeSelections[hovered ?? '']} language={snapshot.language}
+      mouseX={pointer.x} mouseY={pointer.y} socketedJewel={snapshot.jewels[hovered ?? '']} />
   </main>
 }
 
@@ -154,13 +174,26 @@ async function renderSnapshot(snapshot: TreeRenderSnapshot) {
   if (pending?.sessionId === snapshot.sessionId && pending.revision > snapshot.revision) return
   pending = snapshot
   try {
-    const treeData = await loadTree(snapshot.treeVersion)
+    const [treeData] = await Promise.all([loadTree(snapshot.treeVersion), registerTextures()])
     if (snapshot !== pending) return
-    const changedTree = rendered?.treeVersion !== snapshot.treeVersion || rendered.sessionId !== snapshot.sessionId
-    if (changedTree) {
+    const changedTree = rendered?.treeVersion !== snapshot.treeVersion || rendered.sessionId !== snapshot.sessionId || rendered.classId !== snapshot.classId
+    const camera = snapshot.camera?.serial !== rendered?.camera?.serial ? snapshot.camera : undefined
+    if (changedTree || camera?.type === 'reset') {
       const startId = treeData.constants.classes[snapshot.classId]?.startNodeId
       const start = startId ? treeData.nodes[startId] : undefined
       update({ selectedNodeId: null, hoveredNodeId: null, zoom: 0.2, offsetX: -(start?.x ?? 0), offsetY: -(start?.y ?? 0) })
+    }
+    if (camera?.type === 'fit') {
+      const { min_x, max_x, min_y, max_y } = treeData.constants
+      const fit = 0.94 * Math.min(innerWidth / (max_x - min_x), innerHeight / (max_y - min_y))
+      if (Number.isFinite(fit) && fit > 0) update({ zoom: Math.max(0.01, Math.min(0.5, fit)),
+        offsetX: -(min_x + max_x) / 2, offsetY: -(min_y + max_y) / 2 })
+    } else if (camera?.type === 'in' || camera?.type === 'out') {
+      state.zoomAt(innerWidth / 2, innerHeight / 2, camera.type === 'in' ? 1.3 : 1 / 1.3)
+    } else if (camera?.type === 'focus' && camera.nodeId && treeData.nodes[camera.nodeId]) {
+      const projection = getSelectedAscendancyProjection(treeData, snapshot.classId, snapshot.ascendancyId)
+      const [x, y] = getRenderTreePoint(treeData.nodes[camera.nodeId], projection)
+      update({ offsetX: -x, offsetY: -y, zoom: Math.max(state.zoom, 0.2) })
     }
     const preview = snapshot.jewelRadiusPreview
     if (preview && (changedTree || preview.nodeId !== rendered?.jewelRadiusPreview?.nodeId

@@ -1,4 +1,4 @@
-import { View } from 'nsh'
+import { Text, View } from 'nsh'
 import type { TradeFilterBoolean, TradeXiletradeFilters } from '@/types/market'
 import type { Translate } from './editors'
 import { Action, Caption, row } from './controls'
@@ -37,10 +37,11 @@ export function PriceItemStateFilters(props: {
     props.onChange(states)
   }
 
-  return <View style={{ gap: 6 }}>
+  return <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
+    <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Item states', '装备状态', '裝備狀態', '아이템 상태')}</Text>
     <View style={row}>
-      {keys.map(key => <View style={{ ...row, minWidth: 310, flexGrow: 1 }}>
-        <View style={{ minWidth: 108, flexGrow: 1 }}><Caption value={t(...labels[key])} /></View>
+      {keys.map(key => <View style={{ ...row, minWidth: 240, flexGrow: 1, paddingVertical: 3, borderBottomWidth: 1, borderColor: '#333329' }}>
+        <View style={{ minWidth: 88, flexGrow: 1 }}><Caption value={t(...labels[key])} /></View>
         {options.map(({ value, label }) => <Action label={label()} accessibilityLabel={`${t(...labels[key])} · ${label()}`}
           onPress={() => change(key, value)} disabled={props.locked} selected={props.states[key] === value} />)}
       </View>)}

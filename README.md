@@ -26,6 +26,7 @@ SuperPoE 账号后端已在 [`backend/superpoe-server/`](./backend/superpoe-serv
 
 ```powershell
 npm install
+npm run upstream:init
 npm run dev
 ```
 
@@ -37,7 +38,7 @@ npm run dist:electron
 
 electron-builder 默认把安装包写到仓库内 `release/`。可用 `package.json` 的 `build.directories.output` 或命令行参数覆盖。
 
-从零准备上游并打包可用一键脚本：`.\scripts\build-local.ps1`（Windows）或 `./scripts/build-local.sh`（macOS/Linux）。说明见下方「初始化上游仓库」。
+从零准备上游和打包的步骤见下方「初始化上游仓库」。
 
 ### GitHub Actions 自动构建
 
@@ -95,56 +96,45 @@ PoE2 1.0 适配涉及的完整上游项目、运行时服务、随包素材、�
 
 ### 初始化上游仓库
 
-三个上游仓库都位于 `upstreams/` 下，均为本地只读 Git checkout，不随本项目提交（非 submodule，`.gitignore` 忽略）。
+PoB2 和 PoeCharm2 是 Git submodule，主仓库通过 gitlink 固定各自的提交；上游源码本身不会复制进主仓库。`upstreams/Xiletrade/` 仍是被忽略的独立只读 Git checkout，仅在刷新相关资源时需要。
 
-**一键克隆/更新上游并打本地 Electron 包**（推荐）：
-
-```powershell
-# Windows (PowerShell)
-.\scripts\build-local.ps1
-```
+首次初始化可使用以下命令；子模块按主仓库索引中的 gitlink 检出，不会自动追踪上游最新版本。切换 SuperPoE2 分支后也应重新执行 `upstream:init`，以同步子模块到该分支记录的版本。
 
 ```bash
-# macOS / Linux
-./scripts/build-local.sh
-```
-
-默认流程：`git clone` 或 `git pull --ff-only` 三个上游 → `npm install` → `npm run dist:electron`。安装包产物在仓库内 `release/`。Vite 前端产物在 `dist/`，Electron main 在 `dist-electron/`。
-
-| 场景 | Windows | macOS / Linux |
-| --- | --- | --- |
-| 只打安装包，不碰上游 | `.\scripts\build-local.ps1 -SkipUpstreams` | `./scripts/build-local.sh --skip-upstreams` |
-| 只准备环境，不打包 | `.\scripts\build-local.ps1 -SkipPackage` | `./scripts/build-local.sh --skip-package` |
-| 更新上游后重跑资源管线再打包 | `.\scripts\build-local.ps1 -WithPipeline -TreeVersion 0_5` | `./scripts/build-local.sh --with-pipeline --tree-version 0_5` |
-
-纯手动初始化也可以：
-
-```bash
-git clone https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git upstreams/PathOfBuilding-PoE2
-git clone https://github.com/Chuanhsing/PoeCharm2.git upstreams/PoeCharm2
+npm run upstream:init
+npm run upstream:status
+npm run pipeline:lua
+# 仅在需要 Xiletrade 数据管线时：
 git clone https://github.com/maxensas/xiletrade.git upstreams/Xiletrade
 ```
 
-更新上游数据后，重新生成 Web 端数据和资源：
+显式升级上游后，审查 gitlink 和锁文件变更，重新生成相应资源：
 
 ```bash
-git -C upstreams/PathOfBuilding-PoE2 pull
-git -C upstreams/PoeCharm2 pull
-git -C upstreams/Xiletrade pull
-npm run pipeline:all -- 0_5
+npm run upstream:upgrade -- pob v0.25.0
+npm run upstream:upgrade -- poecharm main
+npm run pipeline:all -- 1_0
 ```
 
-不要在上游目录内修改源码、CSV 或 JSON；需要更新时在各自仓库中执行 `git pull --ff-only`，再运行相应 pipeline。`public/` 下的生成运行资产必须提交。新机器若只运行现有前端，可不拉 `upstreams/`（`public/` 已提交）。
+升级命令会暂存指定子模块的新 gitlink；升级 PoB2 同时更新 `pob-runtime.lock.json` 中与上游提交相关的字段。普通启动和构建不自动拉取最新版本。不要直接修改上游源码或翻译，也不要手工修补生成物。`public/pob-lua/` 和 `public/superpoe-lua/` 是被 Git 忽略的构建产物，不再提交；其他 `public/` 运行资产仍按原规则提交。
+
+本地一键安装和打包可使用 `.\scripts\build-local.ps1`（Windows）或 `./scripts/build-local.sh`（macOS）。脚本同步固定子模块，并克隆或快进更新独立的 Xiletrade checkout，然后安装依赖并打包；不需要操作上游时可使用 `-SkipUpstreams` / `--skip-upstreams`，但仍须提前准备 PoB 子模块。
+
+| 场景 | Windows | macOS |
+| --- | --- | --- |
+| 只准备环境，不打包 | `.\scripts\build-local.ps1 -SkipPackage` | `./scripts/build-local.sh --skip-package` |
+| 重跑完整资源管线再打包（默认读取锁定树版本） | `.\scripts\build-local.ps1 -WithPipeline` | `./scripts/build-local.sh --with-pipeline` |
 
 ## 常用命令
 
 ```bash
 npm install
+npm run upstream:init
 npm run dev
 npm run build
 ```
 
-新机器如果只是运行现有前端，不需要先跑资源管线：`public/` 下的运行时数据和贴图已经随仓库提交。只有更新 `upstreams/`、生成新版本天赋树数据或重新生成贴图时，才需要安装下面的资源管线依赖。
+首次开发或构建需初始化子模块，并确保 `python` 命令指向 Python 3.10+，以生成 Lua bundle；`npm run dev` 和打包准备会检查并生成所需 bundle。运行时数据和贴图仍随仓库提交，无须为日常开发运行完整资源管线。只有更新资源或生成新版本天赋树、贴图时，才需要安装下面的其余资源管线依赖。
 
 Windows / PowerShell 初始化资源管线依赖：
 
@@ -182,7 +172,7 @@ $env:LUAJIT_PATH="C:\Users\<user>\AppData\Local\Programs\LuaJIT\bin\luajit.exe"
 
 ```powershell
 npm run pipeline:check
-npm run pipeline:all -- 0_5
+npm run pipeline:all -- 1_0
 ```
 
 如果 Tree Data 阶段失败，优先检查 `luajit` 是否可执行、`upstreams/PathOfBuilding-PoE2/runtime/lua/dkjson.lua` 是否存在，以及 `upstreams/PathOfBuilding-PoE2/src/TreeData/{version}/tree.lua` 是否存在。旧版 DDS/BC7 资源解码需要 `texconv.exe`；本仓库已包含 `scripts/texconv.exe`，新版 `0_5+` 的 WebP atlas 管线通常不依赖它。
@@ -203,7 +193,7 @@ npm run pipeline:skills
 npm run pipeline:skill-catalog
 npm run pipeline:rune-details
 npm run pipeline:item-bases
-npm run pipeline:manifest -- 0_5
+npm run pipeline:manifest -- 1_0
 npm run pipeline:check
 npm run pipeline:all
 ```
@@ -214,19 +204,19 @@ npm run pipeline:all
 
 天赋规划器使用的字符串 ID 与 PoB 数字节点 ID 不同。`npm run pipeline:planner -- 0_5` 会从 PoE2DB 天赋树数据生成 `public/data/build-planner-passives-0_5.json`，并验证所有可分配节点均已映射。`pipeline:all` 已包含这一步，未来生成新天赋版本时无需手工维护节点映射；映射不完整会直接终止资源流水线。
 
-`npm run pipeline:lua` 会从 `upstreams/PathOfBuilding-PoE2/src` 和 `upstreams/PathOfBuilding-PoE2/runtime/lua` 生成只包含上游内容的 `public/pob-lua/`，并从 `lua/superpoe/` 生成独立的 `public/superpoe-lua/`。两个目录都供浏览器计算 worker 和原生 sidecar 使用，但项目桥接代码不会再混入 PoB 上游包。如果上游 PoB2 Lua 文件更新，重新运行该命令即可刷新运行时 bundle。
+`npm run pipeline:lua` 会从 `upstreams/PathOfBuilding-PoE2/src` 和 `upstreams/PathOfBuilding-PoE2/runtime/lua` 生成只包含上游内容的 `public/pob-lua/`，并从 `lua/superpoe/` 生成独立的 `public/superpoe-lua/`。两个被忽略的目录都供浏览器计算 worker 和原生 sidecar 使用，但项目桥接代码不会再混入 PoB 上游包。如果上游 PoB2 Lua 文件更新，重新运行该命令即可刷新运行时 bundle；发布包中仍包含这两个目录。
 
-全量更新指定天赋树版本时，使用 `pipeline:all` 并在 `--` 后传版本号。例如未来上游出现 `0_5` 后：
+全量更新指定天赋树版本时，使用 `pipeline:all` 并在 `--` 后传版本号。例如生成 `1_0`：
 
 ```bash
-npm run pipeline:all -- 0_5
+npm run pipeline:all -- 1_0
 ```
 
-该命令会生成 `public/data/tree-web-0_5.json`，复制/生成对应版本资源，并更新 `public/data/tree-versions.json`。它也会联网刷新 PoE2DB 的物品和技能离线资源，生成统一技能目录、Lua bundle 和全局资源 manifest，最后执行引用与覆盖率校验。前端版本下拉读取 tree manifest；资源管线只保留最新两个版本，生成 `0_6` 后会自动清理 `0_4` 及更早版本的 `tree-web` 数据、DDS、orbit 和 connector 运行资产。
+该命令会生成 `public/data/tree-web-1_0.json`，复制/生成对应版本资源，并更新 `public/data/tree-versions.json`。它也会联网刷新 PoE2DB 的物品和技能离线资源，生成统一技能目录、Lua bundle 和全局资源 manifest，最后执行引用与覆盖率校验。前端版本下拉读取 tree manifest；资源管线只保留最新两个版本，生成 `0_6` 后会自动清理 `0_4` 及更早版本的 `tree-web` 数据、DDS、orbit 和 connector 运行资产。
 
-普通的 `npm run build` 和桌面应用运行不会联网抓取资源。只有主动执行 `pipeline:items`、`pipeline:skills` 或 `pipeline:all` 时才会访问 PoE2DB；生成后的本地资源需要随仓库提交。
+普通的 `npm run build` 和桌面应用运行不会联网抓取资源。只有主动执行 `pipeline:items`、`pipeline:skills` 或 `pipeline:all` 时才会访问 PoE2DB；除两个 Lua bundle 外，生成后的本地资源按原规则提交。
 
-不传版本号时默认处理 `0_4`：
+不传版本号时使用 `pob-runtime.lock.json` 的 `pob.treeVersion`（当前为 `1_0`）：
 
 ```bash
 npm run pipeline:all
@@ -235,7 +225,7 @@ npm run pipeline:all
 只查看将要执行的步骤，不实际生成资源：
 
 ```bash
-npm run pipeline:all -- 0_5 --dry-run
+npm run pipeline:all -- 1_0 --dry-run
 ```
 
 测试和检查：
@@ -251,32 +241,32 @@ npm run test:lua
 - `src/`：React UI、Zustand store、PixiJS 天赋树渲染、贴图和连接线渲染工具；旧 Canvas 组件保留为 fallback/对照实现。
 - `server/`：Fastify API，用于开发期校验和旧 LuaJIT 计算对照；前端正常导入/导出不依赖它。
 - `scripts/`：Python/Lua 预处理脚本和测试辅助脚本。
-- `upstreams/PathOfBuilding-PoE2/`：PoB2 本地只读上游源码目录。
-- `upstreams/PoeCharm2/`：PoeCharm2 本地只读翻译上游目录。
+- `upstreams/PathOfBuilding-PoE2/`：固定版本的 PoB2 子模块。
+- `upstreams/PoeCharm2/`：固定版本的 PoeCharm2 翻译子模块。
 - `upstreams/Xiletrade/`：Xiletrade 本地只读解析和数据上游目录。
 - `lua/superpoe/`：SuperPoE 自有 Lua 桥接代码；不得放入 PoB 上游目录。
 - `public/assets/`：复制或生成出来的运行时美术资源，浏览器会直接从这里加载。
 - `public/data/`：生成后的 Web 天赋树数据和翻译数据。
-- `public/pob-lua/`：只包含锁定 PoB2 上游和 Lua runtime 的前端 Lua 资源包。
-- `public/superpoe-lua/`：只包含项目自有 Lua 的前端资源包。
+- `public/pob-lua/`：生成的 PoB2 上游及 Lua runtime 资源包，不纳入 Git。
+- `public/superpoe-lua/`：生成的项目 Lua 资源包，不纳入 Git。
 - `docs/`：研究记录、渲染分析和任务历史。
 
 ## 说明
 
 Web 天赋树渲染使用从 PoB2 上游数据生成出来的中间数据，不直接修改 `upstreams/PathOfBuilding-PoE2/` 文件。游戏或 PoB2 上游数据更新后，应重新运行对应 pipeline，而不是手改生成后的 JSON 或贴图产物。
 
-`public/assets/dds/`、`public/assets/connectors/`、`public/assets/orbit/` 和 `public/assets/ui/` 是前端运行时资源，需要随仓库提交。这样新机器只要拉取仓库、安装依赖并启动前端，就能看到天赋节点、边框、背景、连线和 tooltip 资源；不需要为了正常显示先准备 `upstreams/` 或运行资源生成 pipeline。`upstreams/` 只在更新上游数据或重新生成资源时需要。
+`public/assets/dds/`、`public/assets/connectors/`、`public/assets/orbit/` 和 `public/assets/ui/` 是前端运行时资源，需要随仓库提交；日常显示无需重新生成这些图片。Lua 计算 bundle 则在初始化 PoB 子模块后生成，开发及构建准备需要可用的 PoB 子模块和 Python。
 
 ## PoeCharm2 翻译上游
 
-PoeCharm2 与 PoB2 一样，作为 `upstreams/` 下的本地只读上游维护；不要直接修改其 CSV，也不要在 `public/data/Translate/` 中手工补充翻译。当前同步简体中文、繁体中文和韩文三个目录：
+PoeCharm2 与 PoB2 一样，作为 `upstreams/` 下的固定版本子模块维护；不要直接修改其 CSV，也不要在 `public/data/Translate/` 中手工补充翻译。当前同步简体中文、繁体中文和韩文三个目录：
 
 ```powershell
-git clone https://github.com/Chuanhsing/PoeCharm2.git upstreams/PoeCharm2
+npm run upstream:init
 npm run pipeline:translations
 ```
 
-`upstreams/PoeCharm2/` 已被 Git 忽略，运行时只提交同步生成的 `public/data/Translate/` 和 `translation-files.json`。同步脚本会完整镜像 PoeCharm2 的 `Data/Translate/zh-rCN`、`zh-rTW`、`ko-KR`，并生成固定顺序的 manifest；天赋专用 CSV 优先于通用或历史 CSV，重复英文词条不会因网络请求完成顺序而随机覆盖。
+主仓库记录 PoeCharm2 子模块 gitlink，翻译运行时数据提交同步生成的 `public/data/Translate/` 和 `translation-files.json`。同步脚本会完整镜像 PoeCharm2 的 `Data/Translate/zh-rCN`、`zh-rTW`、`ko-KR`，并生成固定顺序的 manifest；天赋专用 CSV 优先于通用或历史 CSV，重复英文词条不会因网络请求完成顺序而随机覆盖。
 
 ## 物品图标上游
 
@@ -294,21 +284,19 @@ npm run pipeline:items
 
 装备授予技能的英文名称和描述以 PoB 技能 ID 为主键，`pipeline:skills` 会从 PoE2DB 的 `cn/tw/kr` 页面同步对应的简中、繁中和韩文名称与描述。生成数据写入 `skill-icons.json`、`skill-catalog.json` 和 `rune-details.json`，装备孔位 tooltip 优先显示当前语言的结构化描述；缺失时依次回退 PoeCharm2 通用翻译和 PoB 英文原文。首次同步会联网请求，后续运行复用 `.cache/poe2db/skill-localizations/`。
 
-`npm run pipeline:manifest -- 0_5` 会生成 `public/data/resource-manifest.json`，记录 PoB/PoeCharm2 上游提交、资源覆盖统计、警告以及每个运行时文件的大小和 SHA-256。该文件既是发布审计结果，也是全量管线的最终完整性门禁。
+`npm run pipeline:manifest -- 1_0` 会生成 `public/data/resource-manifest.json`，记录 PoB/PoeCharm2 上游提交、资源覆盖统计、警告以及每个运行时文件的大小和 SHA-256。该文件既是发布审计结果，也是全量管线的最终完整性门禁。
 
 PoB 中的 `Energy Blade` 是隐藏的技能生成武器，PoE2DB 没有独立物品图；三种 `Shrine Sceptre (Purity ...)` 也只是同一底材的技能变体。索引会分别回退到对应的一手剑/双手剑和 `Shrine Sceptre` 图标。
 
 PoeCharm2 更新翻译后，执行：
 
 ```powershell
-cd upstreams/PoeCharm2
-git pull
-cd ../..
+npm run upstream:upgrade -- poecharm main
 npm run pipeline:translations
 npm run test:server
 npm run build
 ```
 
-`npm run pipeline:all -- 0_5` 也会先同步翻译上游，再生成指定版本的 PoB2 天赋树和资源。
+`npm run pipeline:all -- 1_0` 也会先同步翻译上游，再生成指定版本的 PoB2 天赋树和资源。
 
 前端会优先按当前树版本加载 `public/assets/dds/{version}`、`public/assets/orbit/{version}` 和 `public/assets/connectors/{version}`。如果新版本资源尚未完整生成，会回退到 `0_4` 资源或 Canvas fallback 绘制；这个回退只影响贴图视觉，不会改变 `tree-web-{version}.json` 中的节点、坐标、连线关系和天赋数据。

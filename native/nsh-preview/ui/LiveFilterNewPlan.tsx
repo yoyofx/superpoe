@@ -143,9 +143,9 @@ export function LiveFilterNewPlan(props: {
   return <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
     <If when={confirmSave()}>
       <Dialog open role="alertdialog" accessibilityLabel={saveTitle()} animation="none" closeOnBackdropPress={false}
-        onOpenChange={({ open }) => { if (!open) confirmSave.set(false) }} backdropStyle={{ backgroundColor: '#101822aa' }}
+        onOpenChange={({ open }) => { if (!open) confirmSave.set(false) }} backdropStyle={{ backgroundColor: '#030504b8' }}
         style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 480, padding: 16, gap: 8, borderRadius: 6, backgroundColor: '#192536' }}>
+        <View style={{ width: '100%', maxWidth: 480, padding: 16, gap: 8, borderRadius: 6, borderWidth: 1, borderColor: '#5c5138', backgroundColor: '#151713' }}>
           <Caption value={saveTitle()} />
           <Caption value={`${name().trim()} · ${league().trim()}`} />
           <View style={row}>
@@ -159,9 +159,9 @@ export function LiveFilterNewPlan(props: {
     </If>
     <If when={preview()}>
       <Dialog open role="dialog" accessibilityLabel={previewTitle()} animation="none"
-        onOpenChange={({ open }) => { if (!open) preview.set(null) }} backdropStyle={{ backgroundColor: '#101822aa' }}
+        onOpenChange={({ open }) => { if (!open) preview.set(null) }} backdropStyle={{ backgroundColor: '#030504b8' }}
         style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 780, height: '85%', padding: 16, gap: 8, borderRadius: 6, backgroundColor: '#192536' }}>
+        <View style={{ width: '100%', maxWidth: 780, height: '85%', padding: 16, gap: 8, borderRadius: 6, borderWidth: 1, borderColor: '#5c5138', backgroundColor: '#151713' }}>
           <View style={row}>
             <Caption value={previewTitle()} />
             <Action label={t('Copy filter preview', '复制生成文本', '複製產生的文字', '생성한 필터 복사')}

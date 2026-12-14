@@ -109,7 +109,7 @@ Windows 真窗口脚本在国服、国际服分别从模拟官网表单创建搜
 | E01 装备页 · 开发版已验 | 对照 Electron [槽位操作](../../src/components/EquipmentPanel.tsx#L1592)和[角色汇总](../../src/components/EquipmentPanel.tsx#L483)。NSH [普通查价](../../native/nsh-preview/ui/App.tsx#L989)使用构筑区服；[三来源选择器](../../native/nsh-preview/ui/EquipmentReplacementPicker.tsx#L25)按目标槽位试穿并确认。新增[角色与词缀汇总](../../native/nsh-preview/ui/EquipmentSummary.tsx#L17)。 | 直接查价与加权搜索独立。确认替换时复核会话、版本、装备配置和候选原文，显式保存才写库。`0.1.9` 安装版已验。 |
 | M03 集市导航 · 开发版已验 | 对照 [Electron](../../src/components/market/MarketPanel.tsx#L291)，[NSH 工具栏](../../native/nsh-preview/ui/MarketPage.tsx#L616)接入 WebView2 历史、停止、图例及系统浏览器。两端复用[结果词缀徽章与范围](../../src/engine/marketAffixTierDisplay.ts#L16)。 | [宿主](../../native/nsh-preview/src/market_webview/navigation.rs#L74)直接读取当前地址，只外开本区官方集市。真实站点和系统浏览器交接待验。 |
 | S01 剧情录入 · 开发版已验 | 对照 [Electron 区域候选](../../src/components/story/StoryGuidePage.tsx#L725)，NSH [区域选择器](../../native/nsh-preview/ui/StoryGuidePage.tsx#L256)使用同一份[双服快照](../../src/data/storyGuide/area-snapshot.json)，支持 ID 或双服名称搜索，也可在[名称编辑器](../../native/nsh-preview/ui/StoryGuidePage.tsx#L2250)一键填入。 | 点选仅带入 ID；按需选择双服名称，[保存](../../native/nsh-preview/src/story_guide/node_area_edit.rs#L65)时精确匹配 ID 并检查库版本，一次写入。手填与清空功能保留。 |
-| D01 热键启停 · 开发版已验 | 对照 [Electron 设置](../../src/components/GlobalSettingsDialog.tsx#L203)，Windows [设置页](../../native/nsh-preview/ui/PriceHotkey.tsx#L131)支持启用、改键、关闭，[普通启动](../../native/nsh-preview/src/main.rs#L1084)恢复用户选择。首次启动或[旧配置](../../native/nsh-preview/src/price_hotkey_settings.rs#L155)默认关闭。 | [保存前检查占用](../../native/nsh-preview/src/price_hotkey.rs#L399)，持续注册仅限游戏前台。关闭时释放热键、前台事件监听和定时器。`--price-hotkey` 仍可临时启用。见[操作说明](../../native/nsh-preview/README.md#L1521)。 |
+| D01 热键启停 · 开发版已验 | 对照 [Electron 设置](../../src/components/GlobalSettingsDialog.tsx#L203)，Windows [设置页](../../native/nsh-preview/ui/PriceHotkey.tsx#L131)支持启用、改键、关闭，[普通启动](../../native/nsh-preview/src/main.rs#L1084)恢复用户选择。首次启动或[旧配置](../../native/nsh-preview/src/price_hotkey_settings.rs#L155)默认关闭。 | [保存前检查占用](../../native/nsh-preview/src/price_hotkey.rs#L399)，持续注册仅限游戏前台。关闭时释放热键、前台事件监听和定时器。`--price-hotkey` 仍可临时启用。见[操作说明](../../native/nsh-preview/REFERENCE.md#原生查价预览)。 |
 | D02 桌面集成 · 开发版已验，真实 UAC 待验 | 对照 Electron [游戏目录](../../src/components/GlobalSettingsDialog.tsx#L315)、[运行指示](../../src/components/BuildCenter.tsx#L248)和[关于页](../../src/components/AboutPage.tsx#L37)，NSH 提供[游戏状态](../../native/nsh-preview/ui/DesktopSettings.tsx#L20)、[双服目录、日志跟随与关于](../../native/nsh-preview/ui/DesktopSettings.tsx#L43)、[日志目录](../../native/nsh-preview/src/desktop.rs#L52)及[管理员重启](../../native/nsh-preview/src/desktop.rs#L73)。 | 独立预览版[不接入匿名上报](../analytics-privacy.md#L3)，展示实际状态。清除安装目录不删除游戏文件或改变现有日志跟随。真实游戏、UAC 与默认文件关联按发行范围另验。 |
 
 #### 第六批 · B03 构筑导入与冲突（Windows 开发版已验）
@@ -142,7 +142,7 @@ Windows 真窗口脚本在国服、国际服分别从模拟官网表单创建搜
 
 [目录检测](../../native/nsh-preview/src/desktop/detection.rs#L198)依次检查同服游戏窗口、已知卸载项、国际服 Steam 库与常见固定磁盘路径，支持手动选择。真窗口测试验证模拟客户端停止、前后台切换、国际服自动检测、国服手选、跨服拒绝、过期文件及双服冷开。显式切换 `Client.txt` 后，剧情从新追加的日志定位到 `G4_1_1`。已核对资源管理器实际打开的目录及本机脱敏快照。
 
-管理员重启使用当前可执行文件与 Windows 授权对话框。本轮仅模拟取消，并用普通权限的第二个进程验证旧实例退出后的交接。真实 UAC 同意／取消和已提升状态随安装候选复验。另验诊断导出、地图计时器、剧情跟随和热键冲突。见[使用说明](../../native/nsh-preview/README.md#L881)与[开发版收据](evidence/windows-dev-desktop-integration-2026-12-12.json)。
+管理员重启使用当前可执行文件与 Windows 授权对话框。本轮仅模拟取消，并用普通权限的第二个进程验证旧实例退出后的交接。真实 UAC 同意／取消和已提升状态随安装候选复验。另验诊断导出、地图计时器、剧情跟随和热键冲突。见[使用说明](../../native/nsh-preview/REFERENCE.md#桌面与关于)与[开发版收据](evidence/windows-dev-desktop-integration-2026-12-12.json)。
 
 ## 12 条工作流的验收去向
 

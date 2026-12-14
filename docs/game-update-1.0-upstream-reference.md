@@ -24,14 +24,14 @@
 
 ### 1.2 版本固定
 
-- Git 来源必须记录仓库 URL、提交 SHA、分支或 tag，以及工作区是否 dirty。
+- Git 来源必须记录仓库 URL、提交 SHA、分支或 tag，以及工作区是否 dirty。PoB2、PoeCharm2 使用子模块 gitlink 作为固定版本，PoB Lua 锁文件记录对应的派生校验信息。
 - 网页和 API 来源没有 Git 提交时，必须记录完整 URL、访问时间、响应或生成文件 SHA-256。
 - 运行时服务必须记录 endpoint、区服、协议、当前 schema 版本、缓存策略和失败回退。
 - 随包素材必须记录来源 URL、获取时间、原始文件名、本地文件和授权状态。
 
 ### 1.3 生成物边界
 
-`public/`、`src/data/storyGuide/map-radar/CustomLandmarks.json`、原生 LuaJIT 二进制和打包资源属于可发布产物。正常更新应修改上游 checkout、生成脚本或版本锁文件，然后重新生成。直接手改生成物会造成 manifest、许可证和来源记录不一致。
+`public/`、`src/data/storyGuide/map-radar/CustomLandmarks.json`、原生 LuaJIT 二进制和打包资源属于可发布产物。`public/pob-lua/` 和 `public/superpoe-lua/` 已停止 Git 跟踪，由固定上游与自有源码在开发和打包准备阶段生成；其余运行时资源仍按原规则提交。正常更新应显式更新上游 gitlink、生成脚本或版本锁文件，然后重新生成。直接手改生成物会造成 manifest、许可证和来源记录不一致。
 
 ### 1.4 更新冻结
 
@@ -57,7 +57,7 @@
 
 ## 3. 当前版本快照
 
-“远端 HEAD”是 2026-12-10 复检时探测到的公开分支头部。“当前锁定”是仓库文件或构建配置实际使用的版本。两者相同才能说明源码、运行时和 manifest 处于同一代数据。
+下表保留 2026-12-10 复检时探测到的公开分支头部及当时的锁定值，不代表当前子模块版本。最新本地版本以 gitlink、`npm run upstream:status`、锁文件及生成 manifest 为准。源码、运行时和资源 manifest 指向相同提交才能说明它们处于同一代数据。
 
 | 来源 ID | 项目 | 远端 HEAD 或访问状态 | 当前锁定 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -71,7 +71,7 @@
 | `SRC-LUAJIT` | [LuaJIT](https://github.com/LuaJIT/LuaJIT) | `b82d612fe6d4d9901e63cb9fb9d7ddd201b03180` | `a471ab78c7b670b4f92dae111fc3c96fb824c768` | 运行时由 [`pob-runtime.lock.json`](../pob-runtime.lock.json) 固定，升级前必须重跑原生 sidecar 和 PoB 计算回归 |
 | `SRC-POE2DB` | [PoE2DB](https://poe2db.tw/) | 无 Git 提交 | 以生成时间和文件 hash 审计 | 数据会随网页变化，不把网页当作稳定 API |
 
-当前 `package.json` 的 `superpoe.gameVersion` 是 `0.5.5`，`previewTarget` 是 `1.0`。PoB2 尚未发布 `1_0` 天赋树时不能提前宣称资源管线已完成 1.0 适配。
+**2026-12-14 构筑范围更新**：PoB2 `v0.25.0`（`9a094f80853e72e5ca4a71530363dd5ea478dcb0`）已提供 `1_0`。本次同步了构筑天赋树、规划器映射、职业与升华显示、底材及 Lua 计算运行时。下方较早日期的复检结果保留为历史记录。这不表示其他模块已通过 1.0 发布门禁，`package.json` 的 `superpoe.gameVersion` 仍为 `0.5.5`。
 
 ### 3.1 2026-12-10 上游复检结果
 
@@ -100,8 +100,8 @@ GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`�
 
 | 来源 ID | 用途 | 许可证状态 | 本地入口 | 生成或运行时产物 | 网络 |
 | --- | --- | --- | --- | --- | --- |
-| `SRC-POB2` | 天赋树、职业、升华、装备、宝石、技能、词缀、区域数据、Lua 计算和天赋盘美术 | [LICENSE.md](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/0ed218c5477844352ee8b1465ae895a64245a6e1/LICENSE.md)，MIT 风格 | `upstreams/PathOfBuilding-PoE2/`、`scripts/build_pob_lua_bundle.py`、`scripts/gen_tree_data.py` | `public/pob-lua/`、`public/data/tree-web-*.json`、装备和技能 catalog、DDS、orbit、connector | 构建时只读 Git checkout，应用运行不联网 |
-| `SRC-POECHARM` | 简中、繁中、韩文通用翻译 | 未在根目录发现 LICENSE，发布前复核 | `upstreams/PoeCharm2/Data/Translate/`、`scripts/sync_poecharm_translations.py` | `public/data/Translate/`、`public/data/translation-files.json` | 构建时只读 Git checkout |
+| `SRC-POB2` | 天赋树、职业、升华、装备、宝石、技能、词缀、区域数据、Lua 计算和天赋盘美术 | [LICENSE.md](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/0ed218c5477844352ee8b1465ae895a64245a6e1/LICENSE.md)，MIT 风格 | `upstreams/PathOfBuilding-PoE2/`、`scripts/build_pob_lua_bundle.py`、`scripts/gen_tree_data.py` | `public/pob-lua/`、`public/data/tree-web-*.json`、装备和技能 catalog、DDS、orbit、connector | 构建时只读固定子模块，应用运行不联网 |
+| `SRC-POECHARM` | 简中、繁中、韩文通用翻译 | 未在根目录发现 LICENSE，发布前复核 | `upstreams/PoeCharm2/Data/Translate/`、`scripts/sync_poecharm_translations.py` | `public/data/Translate/`、`public/data/translation-files.json` | 构建时只读固定子模块 |
 | `SRC-XILETRADE` | 装备剪贴板解析、词缀消歧、交易 statId 和四语言查询目录 | [许可证目录](https://github.com/maxensas/xiletrade/tree/7daa877cc6f51cf4bf486bcc8ffdde4af3050a79/licenses)。仓库内含 GPLv3、LGPLv3 和 JSON MIT 文件，具体复制边界发布前复核 | `upstreams/Xiletrade/src/Xiletrade.Library/Data/Lang/`、`scripts/build_xiletrade_parser_catalog.mjs` | `public/data/xiletrade/`、`src/engine/poe2CurrencyLocalization.ts` | 构建时只读 Git checkout |
 | `SRC-POE2DB` | 缺失图片、用户可见描述、区域名称、规划器节点映射、WeGame 构筑转换、Agent 机制知识 | 未发现可对应源码仓库的开源许可证声明，网页内容和图片分发前复核 | 多个 `scripts/*poe2db*`、`scripts/story-guide-snapshot.mjs`、`electron/poe2dbClient.ts`、`electron/agent/poe2dbKnowledge.ts` | 本地图片、技能和镶嵌物详情、区域快照、规划器映射 | 资源管线运行时抓取，资源展示读取本地。构筑转换和 Agent 知识会实时请求 |
 | `SRC-GAMEHELPER2` | GameStates 特征码、对象结构、实体表、可行走网格和地形兴趣点 | 未在根目录发现 LICENSE，当前只作为结构与规则参考 | `docs/story-guide-map-radar-maintenance.md`、`electron/gameRadarMemory.ts`、`electron/gameRadarLandmarks.ts` | 运行时内存读取常量和地图雷达规则 | 应用运行不联网 |
@@ -125,11 +125,11 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 
 1.0 动作：
 
-1. 获取 PoB2 新提交，确认 `src/TreeData/1_0` 已出现。
+1. 用 `npm run upstream:upgrade -- pob v0.25.0` 或明确选定的其他 ref 升级 PoB2 子模块，确认 `src/TreeData/1_0` 已出现，并审查 gitlink 与锁文件。
 2. 检查职业、升华、装备、技能和词缀 schema 是否新增字段。
 3. 重新生成 JSON、Lua bundle、美术资源和 manifest。
 4. 用一个真实 1.0 Build Code 验证导入、天赋、装备、技能和计算。
-5. 更新 `public/data/resource-manifest.json` 和 `public/pob-lua/manifest.json`，两者必须指向同一 PoB 基线。
+5. 更新 `public/data/resource-manifest.json` 并重新生成 `public/pob-lua/manifest.json`，两者必须指向同一 PoB 基线；只提交前者和源码、锁文件及 gitlink。
 
 ### 4.3 PoeCharm2
 
@@ -137,7 +137,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 
 1.0 动作：
 
-1. 重新检出 PoeCharm2 并通过 `npm.cmd run pipeline:translations` 同步。
+1. 如需升级，运行 `npm.cmd run upstream:upgrade -- poecharm main` 或明确指定的其他 ref，再通过 `npm.cmd run pipeline:translations` 同步。
 2. 运行 `npm.cmd run verify:translations -- --limit 10`。
 3. 对照新增职业、升华、技能、装备和区域检查翻译覆盖率。
 4. 保留上游 commit 和 `translation-files.json` 中的逐文件 hash。
@@ -402,7 +402,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | 翻译 | `python scripts/sync_poecharm_translations.py` | 三语言 manifest 和 hash 更新 |
 | Xiletrade | `node scripts/build_xiletrade_parser_catalog.mjs` | 四语言目录和 commit 更新 |
 | Lua bundle | `python scripts/build_pob_lua_bundle.py` | `public/pob-lua/manifest.json` 指向目标 PoB |
-| PoB runtime | `npm.cmd run verify:lua` | bundle、源文件和 hash 一致 |
+| PoB runtime | `npm.cmd run upstream:status`、`npm.cmd run verify:lua:upstream` | 子模块 gitlink、锁文件、bundle、源文件和 hash 一致 |
 | 原生 sidecar | `node scripts/ensure_luajit_sidecar.mjs`、`npm.cmd run test:native:lua` | 二进制 hash 和固定构筑计算通过 |
 | 资源 manifest | `python scripts/build_resource_manifest.py 1_0` | 无缺失本地引用和必需资源 |
 | Renderer 类型 | `npx.cmd tsc -b` | 无类型错误 |
@@ -440,7 +440,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | --- | --- | --- | --- | --- |
 | 0 | 扫描上游更新 | 开始一轮游戏或应用维护 | 建立适配分支，记录区服、游戏版本、客户端 hash 和应用版本。逐项检查 GameHelper2、POE2Radar、PoB2、PoeCharm2、PoE2DB、Xiletrade、Poe2Storyguide 和其它运行时服务的当前值与远端值 | 形成变更矩阵，记录每个来源是否变化、目标提交或访问时间，以及当前 manifest、dirty 状态和回归样本 |
 | 1 | 更新地图雷达 | 阶段 0 显示 GameHelper2、POE2Radar 或游戏客户端发生变化 | 先用当前 SuperPoE2 雷达做功能复测，复用通过的读取和解析。失效部分按第 7.3 节链接的快速接入流程定位和局部探测。根据规则变化同步 GameHelper2、POE2Radar 表和本地覆盖 | 第 7.3 节全部实测通过，特征码、偏移、地形、实体、路线、轮廓和 DPI 均有记录 |
-| 2 | 更新 PoB2 计算引擎和天赋树 | 阶段 0 显示 PoB2 发生变化，且已有目标版本数据 | 更新 PoB2 checkout，确认 `src/TreeData/1_0`，检查职业、升华、装备、宝石、技能、词缀、WorldAreas、Lua runtime，并重建天赋树与 PoB Lua bundle | PoB 稳定 ID 可导入，真实 Build Code 可计算，资源 manifest 与 Lua manifest 对齐同一 PoB 提交 |
+| 2 | 更新 PoB2 计算引擎和天赋树 | 阶段 0 显示 PoB2 发生变化，且已有目标版本数据 | 显式升级 PoB2 子模块和锁文件，确认 `src/TreeData/1_0`，检查职业、升华、装备、宝石、技能、词缀、WorldAreas、Lua runtime，并重建天赋树与 PoB Lua bundle | PoB 稳定 ID 可导入，真实 Build Code 可计算，资源 manifest 与 Lua manifest 对齐同一 PoB 提交 |
 | 3 | 更新 PoeCharm2 翻译 | 阶段 0 显示 PoeCharm2 发生变化，阶段 2 的英文名称和稳定 ID 已确认 | 同步 `zh-rCN`、`zh-rTW`、`ko-KR`，检查新增词条覆盖和英文回退 | 翻译不改变 PoB 主键、关系或计算输入，翻译覆盖率报告已保存 |
 | 4 | 更新 PoE2DB 补充数据 | 阶段 0 显示 PoE2DB 内容变化，或阶段 2、3 发现缺失项 | 刷新物品和技能图标、技能本地化、镶嵌物详情、规划器映射、区域资料和其它补充资源 | PoE2DB 只补 PoB 缺失字段，来源 URL、语言、生成时间和产物 hash 完整 |
 | 5 | 更新 Xiletrade 查询解析 | 阶段 0 显示 Xiletrade 发生变化，游戏内物品文本和 Trade2 Stats 可取得 | 更新 `*Two`、`ParsingRules` 和 `ItemClassTwo`，重建四语言目录与通货本地化表 | 四语言装备文本 fixture、statId 解析和官方 Trade2 查询全部通过 |

@@ -32,7 +32,7 @@ export function MarketEquipmentFavorites(props: {
 
   effect(() => { void load(props.realm) })
 
-  return <View style={{ flex: 1, gap: 8, padding: 14, backgroundColor: '#192536', borderRadius: 6 }}>
+  return <View style={{ flex: 1, gap: 8, padding: 14, backgroundColor: '#10120f', borderWidth: 1, borderColor: '#38352f', borderRadius: 3 }}>
     <View style={row}>
       <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'}
         disabled={props.locked} onPress={() => props.onRealmChange('cn')} />

@@ -30,7 +30,7 @@ export function EquipmentOriginalText(props: {
   effect(() => { void load(props.id) })
 
   return <View role="group" accessibilityLabel={t('Original equipment text', '装备原始文本', '裝備原始文字', '장비 원문')}
-    style={{ flex: 1, minHeight: 0, padding: 8, gap: 4, backgroundColor: '#172333', borderRadius: 5 }}>
+    style={{ flex: 1, minHeight: 0, padding: 8, gap: 4, backgroundColor: '#151713', borderRadius: 5 }}>
     <View style={row}>
       <Caption value={t('Original text: ', '原始文本：', '原始文字：', '원문: ') + props.name} />
       <Action label={t('Close original text', '关闭原始文本', '關閉原始文字', '원문 닫기')} onPress={props.onClose} />

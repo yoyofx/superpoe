@@ -109,7 +109,7 @@ describe('PoB Lua front-end runtime', () => {
     ]))
   }, 30000)
 
-  it('parses extra Runic Ward from maximum Life without accepting other resource lines', () => {
+  it('distinguishes maximum Life and Mana as sources of extra Runic Ward', () => {
     const gainWard = 'Gain 5% of maximum Life as Extra maximum Runic Ward'
     const gainWardFromMana = 'Gain 5% of maximum Mana as Extra maximum Runic Ward'
     const raw = [
@@ -126,11 +126,13 @@ describe('PoB Lua front-end runtime', () => {
         group: 'rune',
         parsed: true,
         modifiers: [expect.objectContaining({
-          name: 'Ward', type: 'BASE', scope: 'global', value: 1,
-          tags: [{ type: 'PercentStat', stat: 'Life', percent: 5 }],
+          name: 'LifeGainAsWard', type: 'BASE', scope: 'global', value: 5,
         })],
       }),
-      expect.objectContaining({ text: gainWardFromMana, parsed: false }),
+      expect.objectContaining({
+        text: gainWardFromMana, parsed: true,
+        modifiers: [expect.objectContaining({ name: 'ManaGainAsWard', type: 'BASE', value: 5 })],
+      }),
     ]))
   })
 
@@ -144,24 +146,20 @@ describe('PoB Lua front-end runtime', () => {
     ].join('\n')
     lua.global.set('__testBondedChest', chest)
     try {
-      expect(lua.doStringSync(`
-        local item = new("Item", __testBondedChest)
-        local quality = item.baseModList:List(nil, "GemProperty")[1]
+      const activeMods = (bonded: boolean, removeIdol = false) => `
+        local raw = __testBondedChest
+        if ${removeIdol} then raw = raw:gsub("Rune: Fox Idol", "Rune: None") end
+        local item = new("Item"):Item(raw)
+        local active = new("ModList"):ModList()
+        active:AddList(item:GetActiveModListForSlotNum(nil, ${bonded}))
+      `
+      expect(lua.doStringSync(`${activeMods(false)}
+        local quality = active:List(nil, "GemProperty")[1]
         return quality and quality.value
       `)).toBe(5)
-      expect(lua.doStringSync(`
-        local item = new("Item", __testBondedChest)
-        return item.baseModList:Sum("BASE", nil, "Life")
-      `)).toBe(0)
-      expect(lua.doStringSync(`
-        local item = new("Item", __testBondedChest)
-        item.baseModList.conditions.CanUseBondedModifiers = true
-        return item.baseModList:Sum("BASE", nil, "Life")
-      `)).toBe(20)
-      expect(lua.doStringSync(`
-        local item = new("Item", (__testBondedChest:gsub("Rune: Fox Idol", "Rune: None")))
-        return #item.baseModList:List(nil, "GemProperty")
-      `)).toBe(0)
+      expect(lua.doStringSync(`${activeMods(false)} return active:Sum("BASE", nil, "Life")`)).toBe(0)
+      expect(lua.doStringSync(`${activeMods(true)} return active:Sum("BASE", nil, "Life")`)).toBe(20)
+      expect(lua.doStringSync(`${activeMods(false, true)} return #active:List(nil, "GemProperty")`)).toBe(0)
     } finally {
       lua.doStringSync('__testBondedChest = nil')
     }
@@ -181,7 +179,7 @@ describe('PoB Lua front-end runtime', () => {
     ].join('\n'))
 
     const evasion = lua.doStringSync(`
-      local item = new("Item", __testArmourItemRaw)
+      local item = new("Item"):Item(__testArmourItemRaw)
       return item.armourData and item.armourData.Evasion
     `)
 
@@ -281,7 +279,7 @@ describe('PoB Lua front-end runtime', () => {
     expect(result.data?.ChaosResistTotal).toBeDefined()
       expect(result.data?.PowerStats?.FullDPS).toBeDefined()
       expect(result.data?.PowerStats?.TotalEHP).toBeDefined()
-      expect(result.data?.PowerStats?.EnergyShieldLeechRate).toBeDefined()
+      expect(result.data?.PowerStats?.EnergyShieldLeechRateTotal).toBeDefined()
       expect(result.data?.PowerStats?.MeleeAvoidChance).toBeDefined()
       expect(result.data?.PowerStats?.SpellAvoidChance).toBeDefined()
       expect(result.data?.PowerStats?.ProjectileAvoidChance).toBeDefined()

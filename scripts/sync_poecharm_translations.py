@@ -6,6 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from upstreams import POECHARM, check
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = ROOT / "upstreams" / "PoeCharm2"
@@ -70,11 +72,13 @@ def main() -> None:
     args = parser.parse_args()
 
     source = args.source.resolve()
+    if source == DEFAULT_SOURCE:
+        check(POECHARM)
     translate_root = source / "Data" / "Translate"
     if not translate_root.is_dir():
         raise SystemExit(
             f"PoeCharm2 translations were not found at {translate_root}. "
-            "Clone the upstream repository into upstreams/PoeCharm2/ or pass --source."
+            "Run npm run upstream:init or pass --source."
         )
 
     languages: dict[str, list[str]] = {}

@@ -19,7 +19,7 @@ function QuickQuestion(props: {
   const question = signal('')
   cleanup(win.on('close', props.closed))
   const recent = () => conversation.history()?.turns.slice(-1) ?? []
-  return <View style={{ flex: 1, padding: 10, gap: 5, backgroundColor: '#192536' }}>
+  return <View style={{ flex: 1, padding: 10, gap: 5, backgroundColor: '#131512', borderWidth: 1, borderColor: '#665439' }}>
     <Caption value={t('Current conversation: ', '当前会话：', '目前對話：', '현재 대화: ') + (conversation.activeTitle() || conversation.untitled())} />
     <Caption value={props.buildName()
       ? t('Current build: ', '当前构筑：', '目前構築：', '현재 빌드: ') + props.buildName()

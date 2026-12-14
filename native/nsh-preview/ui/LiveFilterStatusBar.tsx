@@ -7,7 +7,7 @@ import type { FilterRefreshSettings, FilterScanState } from './LiveFilterRefresh
 import { createFilterCountdown, filterCountdownText } from './liveFilterTime'
 
 const bar = { ...row, flexShrink: 0, marginTop: 'auto', minHeight: 32, paddingHorizontal: 10, paddingVertical: 6,
-  borderTopWidth: 1, borderColor: '#495c75', backgroundColor: '#141e2a' } as const
+  borderTopWidth: 1, borderColor: '#484234', backgroundColor: '#171914' } as const
 
 export function LiveFilterScanCountdown(props: { nextAt: number; t: Translate }) {
   const seconds = createFilterCountdown(() => props.nextAt, () => performance.now())

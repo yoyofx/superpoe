@@ -114,6 +114,42 @@ if modLib and type(modLib.parseMod) == "function" and not modLib.__superpoeItemC
 		return nativeParseMod(line, ...)
 	end
 	require("ItemAffixCompatibility").install(modLib)
+	local itemClass = common.classes.Item
+	if itemClass and itemClass.GetActiveModListForSlotNum and not itemClass.__superpoeClipboardBonded then
+		local buildModList = itemClass.BuildModList
+		itemClass.BuildModList = function(item, ...)
+			local hasUnknownRune = false
+			for _, rune in ipairs(item.runes or {}) do
+				if rune == "Unknown" then hasUnknownRune = true break end
+			end
+			if hasUnknownRune and item.enchantModLines and item.runeModLines then
+				local index = 1
+				while index <= #item.enchantModLines do
+					local line = item.enchantModLines[index]
+					local clipboardRune = false
+					for _, tag in ipairs(line.modTags or {}) do
+						if tag == "clipboard_rune" then clipboardRune = true break end
+					end
+					local body = type(line.line) == "string" and line.line:match("^Bonded: ([^\r\n]+)$")
+					local mods, extra
+					if clipboardRune and line.unscalable and body and not body:find("%(%-?[%d%.]+%-%-?[%d%.]+%)") then
+						mods, extra = modLib.parseMod(body)
+					end
+					if mods and #mods > 0 and not extra then
+						-- Anonymous clipboard augments have no known type. Keep the
+						-- original enchant tags, but let PoB gate their Bonded stats.
+						line.modList, line.extra, line.bonded = mods, nil, true
+						table.remove(item.enchantModLines, index)
+						table.insert(item.runeModLines, line)
+					else
+						index = index + 1
+					end
+				end
+			end
+			return buildModList(item, ...)
+		end
+		itemClass.__superpoeClipboardBonded = true
+	end
 	modLib.__superpoeItemCompatibility = true
 end
 
@@ -162,7 +198,7 @@ local function normalizeItem(payload)
 	if type(raw) ~= "string" or raw == "" then
 		return { success = false, error = "Empty PoB item input" }
 	end
-	local okItem, itemOrError = pcall(function() return new("Item", raw) end)
+	local okItem, itemOrError = pcall(function() return new("Item"):Item(raw) end)
 	if not okItem then
 		return { success = false, error = "PoB Item parse failed: " .. tostring(itemOrError) }
 	end
@@ -322,7 +358,7 @@ local function getMarketPobData(payload)
 		end
 	end
 	if payload.socketedItemRaw then
-		local item = new("Item", payload.socketedItemRaw)
+		local item = new("Item"):Item(payload.socketedItemRaw)
 		if not item.base or item.itemSocketCount ~= #item.runes then
 			error("PoB could not read the listing's socketed equipment")
 		end

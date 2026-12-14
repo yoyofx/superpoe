@@ -13,12 +13,12 @@ export function LiveFilterRulesHelp(props: { t: Translate; open: boolean; onOpen
   return <Dialog open={props.open} role="dialog" accessibilityLabel={help().title} animation="none" closeOnEscape closeOnBackdropPress
     onOpen={() => { if (window.state()?.focused) closeButton?.focus() }}
     onClose={() => { if (window.state()?.focused) props.onDismiss() }}
-    onOpenChange={({ open }) => props.onOpenChange(open)} backdropStyle={{ backgroundColor: '#101822aa' }}
+    onOpenChange={({ open }) => props.onOpenChange(open)} backdropStyle={{ backgroundColor: '#030504b8' }}
     style={{ padding: 16, alignItems: 'center', justifyContent: 'center' }}>
     <View style={{ width: '100%', maxWidth: 620, height: '86%', maxHeight: 420, padding: 16, gap: 12,
-      borderRadius: 6, backgroundColor: '#192536' }}>
+      borderRadius: 6, borderWidth: 1, borderColor: '#5c5138', backgroundColor: '#151713' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Text style={{ flex: 1, color: '#ffffff', fontSize: 17 }}>{help().title}</Text>
+        <Text style={{ flex: 1, color: '#e0cf9f', fontSize: 17 }}>{help().title}</Text>
         <Action label={t('Close', '关闭', '關閉', '닫기')}
           accessibilityLabel={t('Close rules help', '关闭规则说明', '關閉規則說明', '규칙 도움말 닫기')}
           buttonRef={button => { closeButton = button }} onPress={() => props.onOpenChange(false)} />

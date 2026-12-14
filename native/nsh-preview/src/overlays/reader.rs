@@ -4,23 +4,60 @@ use rquickjs::{ArrayBuffer, Context, Ctx, Function, Object, Runtime};
 use serde_json::Value;
 use std::{
     fs,
-    io::Read,
+    io::{self, Read},
     path::Path,
     ptr,
     time::{Duration, Instant},
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE},
+    Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
     System::{
         Diagnostics::Debug::ReadProcessMemory,
         ProcessStatus::K32EnumProcessModules,
         Threading::{
-            OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, QueryFullProcessImageNameW,
+            OpenProcess, OpenProcessToken, PROCESS_QUERY_INFORMATION,
+            PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_VM_READ, QueryFullProcessImageNameW,
         },
     },
 };
 
 const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/radar.js"));
+
+fn process_elevated(pid: u32) -> Option<bool> {
+    let process = Process(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) });
+    let mut token = ptr::null_mut();
+    if process.0.is_null() || unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) } == 0 {
+        return None;
+    }
+    let mut elevation = TOKEN_ELEVATION::default();
+    let size = size_of_val(&elevation) as u32;
+    let mut returned = 0;
+    let ok = unsafe {
+        let ok = GetTokenInformation(
+            token,
+            TokenElevation,
+            ptr::from_mut(&mut elevation).cast(),
+            size,
+            &mut returned,
+        );
+        CloseHandle(token);
+        ok
+    };
+    (ok != 0 && returned == size).then_some(elevation.TokenIsElevated != 0)
+}
+
+fn access_failure(error: io::Error, stage: &'static str, game_pid: Option<u32>) -> &'static str {
+    if error.kind() != io::ErrorKind::PermissionDenied {
+        return stage;
+    }
+    match process_elevated(std::process::id()) {
+        Some(true) => "process-blocked",
+        Some(false) if game_pid.and_then(process_elevated) == Some(true) => "game-elevated",
+        _ => "process-denied",
+    }
+}
+
 struct Process(HANDLE);
 impl Drop for Process {
     fn drop(&mut self) {
@@ -74,19 +111,33 @@ impl Reader {
             OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, 0, game.pid)
         });
         if process.0.is_null() {
-            return Err("process-access");
+            return Err(access_failure(
+                io::Error::last_os_error(),
+                "process-access",
+                Some(game.pid),
+            ));
         }
         let mut name = vec![0; 32768];
         let mut len = name.len() as u32;
         let mut module = ptr::null_mut();
         let mut needed = 0;
         let size = size_of_val(&module) as u32;
-        if unsafe { QueryFullProcessImageNameW(process.0, 0, name.as_mut_ptr(), &mut len) } == 0
-            || unsafe { K32EnumProcessModules(process.0, &mut module, size, &mut needed) } == 0
-            || needed < size
-            || module.is_null()
-        {
-            return Err("process-access");
+        if unsafe { QueryFullProcessImageNameW(process.0, 0, name.as_mut_ptr(), &mut len) } == 0 {
+            return Err(access_failure(
+                io::Error::last_os_error(),
+                "game-path",
+                None,
+            ));
+        }
+        if unsafe { K32EnumProcessModules(process.0, &mut module, size, &mut needed) } == 0 {
+            return Err(access_failure(
+                io::Error::last_os_error(),
+                "game-module",
+                None,
+            ));
+        }
+        if needed < size || module.is_null() {
+            return Err("game-module");
         }
         let exe = String::from_utf16(&name[..len as usize]).map_err(|_| "game-version")?;
         if !is_poe2_path(Path::new(&exe)) {
@@ -95,7 +146,7 @@ impl Reader {
         let mut image = Vec::new();
         fs::File::open(exe)
             .and_then(|file| file.take(256 * 1024 * 1024).read_to_end(&mut image))
-            .map_err(|_| "process-access")?;
+            .map_err(|error| access_failure(error, "game-file", None))?;
         let rules = crate::library::read_text(
             &root.join("game-overlays/important_tgt_files.txt"),
             4_000_000,
@@ -224,4 +275,24 @@ fn isolated_reader_detects_tab_map_across_client_layouts() {
         assert_eq!(frame["status"], "connected", "{setup}");
         assert_eq!(frame["mapVisible"], visible, "{setup}");
     }
+}
+
+#[test]
+fn access_failures_distinguish_permission_errors_without_writing_logs() {
+    let data = tempfile::tempdir().unwrap();
+    let game = GameWindow {
+        hwnd: ptr::null_mut(),
+        pid: 0,
+    };
+    assert_eq!(
+        Reader::open(&game, data.path()).err(),
+        Some("process-access")
+    );
+    assert!(!data.path().join("logs").exists());
+    assert_eq!(
+        access_failure(io::ErrorKind::NotFound.into(), "game-file", None),
+        "game-file"
+    );
+    let denied = access_failure(io::Error::from_raw_os_error(5), "process-access", Some(0));
+    assert!(matches!(denied, "process-denied" | "process-blocked"));
 }

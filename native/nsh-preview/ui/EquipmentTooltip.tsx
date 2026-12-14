@@ -58,22 +58,22 @@ export function EquipmentTooltip(props: {
 
   return <Tooltip open={isOpen()} placement="bottom" disabled={props.locked} onOpenChange={({ open }) => props.onOpenChange(anchor, open)}>
     <View role="group" accessibilityLabel={label()} style={{ width: 420, padding: 10, gap: 5,
-      borderWidth: 1, borderColor: '#61738b', borderRadius: 6, backgroundColor: '#172130' }}>
+      borderWidth: 1, borderColor: '#806841', borderRadius: 6, backgroundColor: '#10120f' }}>
       <Text style={{ color: '#f2dcad', fontSize: 15, fontWeight: '600', numberOfLines: 2 }}>{props.name}</Text>
-      <Text style={{ color: '#b9c9da', fontSize: 12, numberOfLines: 1 }}>
+      <Text style={{ color: '#b7ac98', fontSize: 12, numberOfLines: 1 }}>
         {props.baseType}{details()?.rarity ? ' · ' + details()!.rarity : ''}
       </Text>
       <If when={details()?.text}>
-        <Text style={{ color: '#e9edf3', fontSize: 12, numberOfLines: 22 }}>{details()?.text ?? ''}</Text>
+        <Text style={{ color: '#d3ccb9', fontSize: 12, numberOfLines: 22 }}>{details()?.text ?? ''}</Text>
       </If>
       <If when={details()?.affixTiers?.length}>
         <Text style={{ color: '#b7b7ff', fontSize: 12, numberOfLines: 8 }}>
           {t('Affix tiers', '词缀等级', '詞綴等級', '접사 등급') + '\n' + (details()?.affixTiers ?? []).join('\n')}
         </Text>
       </If>
-      <If when={metadata()}><Text style={{ color: '#b9c9da', fontSize: 12, numberOfLines: 8 }}>{metadata()}</Text></If>
+      <If when={metadata()}><Text style={{ color: '#b7ac98', fontSize: 12, numberOfLines: 8 }}>{metadata()}</Text></If>
       <If when={!details()}>
-        <Text style={{ color: '#b9c9da', fontSize: 12 }}>{failed()
+        <Text style={{ color: '#b7ac98', fontSize: 12 }}>{failed()
           ? t('Could not read equipment details.', '无法读取装备详情。', '無法讀取裝備詳情。', '장비 상세 정보를 읽을 수 없습니다.')
           : t('Loading equipment details…', '正在读取装备详情…', '正在讀取裝備詳情…', '장비 상세 정보를 읽는 중…')}</Text>
       </If>

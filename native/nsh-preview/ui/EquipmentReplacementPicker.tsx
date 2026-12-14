@@ -116,7 +116,7 @@ export function EquipmentReplacementPicker(props: {
     })
   }
 
-  return <View style={{ gap: 8, backgroundColor: '#101d2d', padding: 10, borderRadius: 6 }}>
+  return <View style={{ gap: 8, backgroundColor: '#191a14', padding: 10, borderRadius: 6 }}>
     <View style={row}>
       <Caption value={t('Replace in ', '替换目标：', '取代目標：', '교체 대상: ') + context.name + ' · ' + slot} />
       <Action label={t('Cancel replacement', '取消替换', '取消取代', '교체 취소')} onPress={props.close} />

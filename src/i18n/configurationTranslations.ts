@@ -8,6 +8,12 @@ interface ConfigurationTranslationOverride {
 }
 
 const ZH_CN_OVERRIDES: Record<string, ConfigurationTranslationOverride> = {
+  arcLightningInfused: { label: '是否具有闪电灌注？' },
+  risingTempestLightning: { label: '近期是否使用过闪电技能？' },
+  risingTempestCold: { label: '近期是否使用过冰霜技能？' },
+  risingTempestFire: { label: '近期是否使用过火焰技能？' },
+  configResonanceCount: { label: '共鸣总数：' },
+  cooldownMode: { label: '冷却时间计算模式：', choices: { 'string:BASE': '基础' } },
   warcryMode: { label: '强化攻击计算模式：' },
   whirlwindStages: { label: '旋风阶段数：' },
   whirlwindBuffCold: { label: '旋风已获得冰霜元素：' },
@@ -34,36 +40,37 @@ export function cleanConfigurationTranslation(value: string): string {
     .trim()
 }
 
-function localizeQuestLabel(value: string, language: Language): string | null {
+function localizeQuestLabel(value: string, language: Language, translate: typeof translateGameText): string | null {
   if (language !== 'zh-rCN') return null
   const match = value.match(/^(Act|Interlude) (\d+):\s*(.+)$/)
   if (!match) return null
   const [, type, number, location] = match
   const prefix = type === 'Act' ? `第 ${number} 章` : `间章 ${number}`
-  return `${prefix}：${cleanConfigurationTranslation(translateGameText(location, language))}`
+  return `${prefix}：${cleanConfigurationTranslation(translate(location, language))}`
 }
 
-export function translateConfigurationText(value: string | undefined, language: Language): string | undefined {
+export function translateConfigurationText(value: string | undefined, language: Language, translate = translateGameText): string | undefined {
   if (value == null || language === 'en') return value
-  const questLabel = localizeQuestLabel(value, language)
+  const questLabel = localizeQuestLabel(value, language, translate)
   if (questLabel) return questLabel
-  return cleanConfigurationTranslation(translateGameText(value, language))
+  return cleanConfigurationTranslation(translate(value, language))
 }
 
 export function localizeCalculationConfigOption(
   option: CalculationConfigOption,
   language: Language,
+  translate = translateGameText,
 ): CalculationConfigOption {
   if (language === 'en') return option
   const override = OVERRIDES[language]?.[option.key]
   return {
     ...option,
-    label: override?.label || translateConfigurationText(option.label, language) || option.label,
-    tooltip: override?.tooltip || translateConfigurationText(option.tooltip, language),
+    label: override?.label || translateConfigurationText(option.label, language, translate) || option.label,
+    tooltip: override?.tooltip || translateConfigurationText(option.tooltip, language, translate),
     choices: option.choices?.map((choice) => ({
       ...choice,
       label: override?.choices?.[choiceKey(choice.value)]
-        || translateConfigurationText(choice.label, language)
+        || translateConfigurationText(choice.label, language, translate)
         || choice.label,
     })),
   }

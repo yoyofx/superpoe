@@ -6,7 +6,7 @@
 
 核心原则：**上游是唯一事实来源，`public/` 是可重复生成并随应用发布的运行时产物。**
 
-更新资源时应更新上游 checkout 并重新运行管线。正常的上游内容更新不应要求手工修改 `public/`，也不应要求修改前端业务代码。
+PoB2 和 PoeCharm2 由子模块 gitlink 固定版本，Xiletrade 保持独立只读 checkout。显式更新上游后重新运行管线；正常的上游内容更新不应要求手工修改 `public/`，也不应要求修改前端业务代码。
 
 跨模块的上游项目、运行时服务、随包素材、许可证缺口和 1.0 更新顺序统一登记在 [PoE2 1.0 上游依赖与外部资源维护基线](game-update-1.0-upstream-reference.md)。
 
@@ -104,15 +104,15 @@ WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携�
 
 其中，`scripts/build_skill_catalog.py`、`scripts/build_rune_details.py` 和 `scripts/build-poe2-currency-localization.mjs` 是合并步骤：前两者以 PoB2 定义为主，再附加 PoE2DB 的图标或本地化字段；后者把 Xiletrade 目录压成渲染层使用的紧凑翻译表。`public/data/resource-manifest.json` 记录生成时间、上游提交、统计、警告以及每个本地文件的 hash；PoE2DB 没有可固定的 Git commit，因此以访问地址、生成时间和生成产物 hash 作为版本审计依据。
 
-管线访问 PoE2DB 的网络范围仅限资源刷新阶段：普通 `npm run build`、Electron 启动和所有用户运行时页面均只读取已提交的 `public/` 文件。`.cache/poe2db/` 只用于生成阶段缓存，不能作为运行时资源目录，也不得提交到仓库。
+管线访问 PoE2DB 的网络范围仅限资源刷新阶段：普通 `npm run build`、Electron 启动和所有用户运行时页面只读取本地 `public/` 文件。Lua bundle 由本地已固定上游生成，其余运行资源按原规则提交。`.cache/poe2db/` 只用于生成阶段缓存，不能作为运行时资源目录，也不得提交到仓库。
 
 ## 4. 不可变边界
 
-- `upstreams/` 下的仓库视为只读 checkout，不在 SuperPoE2 中直接修改。
-- `upstreams/` 不提交到 SuperPoE2 仓库。
+- `upstreams/` 下的源码视为只读，不在 SuperPoE2 中直接修改；PoB2 和 PoeCharm2 以 gitlink 记录版本，Xiletrade 为忽略的独立 checkout。
+- 切换主仓库分支后运行 `npm run upstream:init` 同步子模块；仅使用显式升级命令更改 gitlink，不在日常构建时拉取最新上游。
 - `public/` 下由管线生成的 JSON、图片和 Lua bundle 禁止人工修补。
 - 修复缺图、缺字段或错误映射时，应修改解析器、转换器或校验器，然后重新生成。
-- 生成产物必须提交，保证发行版和新机器不需要上游仓库、Python、LuaJIT 或联网即可运行。
+- `public/pob-lua/`、`public/superpoe-lua/` 是不再跟踪的生成目录，开发和打包准备阶段从固定源码生成；其他运行时数据和图片仍按原规则提交。发行包仍包含生成结果，终端用户无需上游仓库、Python 或联网即可使用这些本地资源。
 
 ## 5. 统一数据模型
 
@@ -167,7 +167,7 @@ WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携�
 全量入口统一为：
 
 ```powershell
-npm run pipeline:all -- 0_5
+npm run pipeline:all -- 1_0
 ```
 
 最终的 `pipeline:all` 必须按确定顺序完成：
@@ -224,10 +224,10 @@ npm run pipeline:all -- 0_5
 
 ## 11. Git 与发布
 
-- 提交管线代码、schema、测试、manifest 和全部运行时生成产物。
-- 不提交 `upstreams/`、`.cache/`、临时下载文件和用户构筑。
+- 提交管线代码、schema、测试、PoB2/PoeCharm2 gitlink、锁文件及应跟踪的运行时产物；不要提交两个生成的 Lua bundle。
+- 不提交上游源码文件、独立 Xiletrade checkout、`.cache/`、临时下载文件和用户构筑。
 - 资源更新提交应说明上游 commit、目标版本、覆盖率和 fallback 变化。
-- CI/发行工作流使用仓库中已提交的生成产物，不在普通应用构建阶段临时联网抓取资源。
+- CI/发行工作流检出固定子模块并生成 Lua bundle，其余运行资源使用仓库中已提交的产物；普通构建不联网抓取 PoE2DB 或追踪最新上游版本。
 
 ## 12. 运行时降级边界
 
@@ -250,8 +250,8 @@ npm run pipeline:all -- 0_5
 
 当前实现中，以下部分已经符合：
 
-- 三个 `upstreams` 仓库按本地只读 checkout 管理并被 Git 忽略。
-- `public/` 运行资源随仓库提交，桌面应用运行不要求资源管线依赖。
+- PoB2 和 PoeCharm2 以子模块 gitlink 固定版本，Xiletrade 是被忽略的本地只读 checkout。
+- Lua bundle 在开发和打包准备时生成，其余 `public/` 运行资源随仓库提交；发行包运行不要求资源管线依赖。
 - PoE2DB 图片下载到本地，技能和物品显示不使用运行时热链。
 - 天赋树、翻译、装备底材、技能图标和 Lua bundle 均已有独立生成步骤。
 - `pipeline:all` 已编排翻译、镶嵌物、装备底材、UI、天赋树、物品、技能、Lua bundle 和最终校验阶段。
@@ -263,11 +263,11 @@ npm run pipeline:all -- 0_5
 
 ### 13.1 天赋树生成与导入缺口
 
-- **版本入口**。桌面端默认加载 `0_5`，`public/data/tree-versions.json` 和内置回退列表均按 `0_5`、`0_4` 排列。`pipeline:tree` 固定生成 `0_4`，`pipeline:all` 省略版本时也使用 `0_4`。生成时按第 7 节显式传入目标版本。
+- **版本入口**。`pipeline:tree` 和 `pipeline:all` 默认读取 `pob-runtime.lock.json` 的 `pob.treeVersion`，也可显式传入版本。当前新建构筑按 `public/data/tree-versions.json` 提供 `1_0`、`0_5`，保留磁盘上的历史测试数据。1.0 使用上游图集，不从 0.5 回填；全量流程在树和贴图生成后用 Rust `atlas_portraits` 生成职业与升华头像。
 - **上游字段映射**。`gen_tree_data.py` 优先使用 PoB2 的 `tree.json`，缺失时尝试从 `tree.lua` 转换。生成器从选定字段推导坐标、节点类型、拓扑和绘制连线，可能对缺失的轨道、节点组或连线素材数据采用默认值。升级时需核查字段映射、默认值和输出是否符合第 9 节。
 - **加载校验**。`parseTreeDataResource` 主要检查必需的顶层字段和对象形状，现有测试允许空区段。仍需校验资源版本与请求版本的一致性、坐标是否有限、职业起点与节点邻接等交叉引用，以及绘制连线结构。
 - **Build Code 往返**。导入按 active `<Spec>` 和节点 ID 恢复分配，优先用内部标识解析职业。树 Store 会过滤当前资源中未知的节点 ID 和隐式职业起点，并把投影同步回 XML。现有针对性测试主要使用合成样本，真实 Build Code 的节点保留和跨版本往返仍待验证。详见[构筑对象设计](./pob-build-object-design.md)。
-- **上游基线与 manifest**。资源 manifest 记录的 PoB2 提交为 `08f8cf97fde41ffbbbc5324388801c232a5be99f`，Lua manifest 记录的是 `99bc6e107fd36ae541b349fc36a44281cb371313`。资源 manifest 中的 `0_5` 树文件条目也已与仓库文件不同步。发布时需从同一已确认的上游基线生成并校验资源。详见[1.0 发布门禁](./game-update-1.0-upstream-reference.md#15-发布门禁)。
+- **上游基线与 manifest**。1.0 天赋树与 Lua bundle 对齐至 PoB2 `v0.25.0`（`9a094f80853e72e5ca4a71530363dd5ea478dcb0`）。更新后用 `python scripts/verify_pob_runtime.py --verify-upstream` 校验锁文件、上游源码与随包运行时，重新生成资源清单。其余发布要求见 [1.0 发布门禁](./game-update-1.0-upstream-reference.md#15-发布门禁)。
 
 ### 13.2 2026-12-11 天赋树 0_5 验证记录
 

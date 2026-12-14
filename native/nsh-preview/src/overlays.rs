@@ -237,3 +237,45 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
         assert!(settings.validate().is_err())
     }
 }
+
+#[test]
+fn radar_permission_hint_survives_focus_change_until_reconnected() {
+    use crate::headless_preview_test::{Page, isolated_host, preview_config};
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("overlays.read", |call| {
+        call.resolve(json!({"enabled":true,"radar":true}))
+    });
+    caps.host
+        .extend(["overlays.read".into(), "overlays.change".into()]);
+    let mut config = preview_config(host.clone(), caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("Game overlays");
+    page.wait_for("overlay panel", |nodes| nodes.enabled("Disable overlays"));
+    let status = |phase: &str| {
+        let _ = host.send("overlayStatus", json!({"phase":phase,"targets":[]}));
+    };
+    let denied = "Windows denied access. Try Restart as administrator in Desktop & about.";
+    let mismatch = "The game is running as administrator, but NSH is not. In Desktop & about, choose Restart as administrator, or run the game and launcher normally.";
+    status("process-denied");
+    page.wait_for("access denied", |nodes| {
+        (nodes.count_text(denied) == 1).then_some(())
+    });
+    status("game-elevated");
+    page.wait_for("elevation mismatch", |nodes| {
+        (nodes.count_text(mismatch) == 1).then_some(())
+    });
+    status("waiting-focus");
+    page.wait_for("hint while unfocused", |nodes| {
+        (nodes.count_text("Waiting for focus") == 1 && nodes.count_text(mismatch) == 1)
+            .then_some(())
+    });
+    status("connected");
+    page.wait_for("cleared permission hint", |nodes| {
+        (nodes.count_text("Connected") == 1 && nodes.count_text(mismatch) == 0).then_some(())
+    });
+}

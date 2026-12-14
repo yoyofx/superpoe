@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 from pathlib import Path
+
+from upstreams import POB, check
+from verify_pob_runtime import iter_source_files, source_tree_hash
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,20 +16,6 @@ DEFAULT_RUNTIME = ROOT / "upstreams" / "PathOfBuilding-PoE2" / "runtime" / "lua"
 DEFAULT_OUT = ROOT / "public" / "pob-lua"
 DEFAULT_PROJECT_SOURCE = ROOT / "lua" / "superpoe"
 DEFAULT_PROJECT_OUT = ROOT / "public" / "superpoe-lua"
-
-INCLUDE_DIRS = [
-    "Classes",
-    "Data",
-    "Export",
-    "Modules",
-    "TreeData",
-]
-
-INCLUDE_FILES = [
-    "GameVersions.lua",
-    "HeadlessWrapper.lua",
-    "Launch.lua",
-]
 
 BROWSER_SOURCE_PATCHES = {
     "Classes/TradeHelpers.lua": [
@@ -55,31 +43,25 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def iter_lua_files(source: Path) -> list[Path]:
-    files: list[Path] = []
-    for name in INCLUDE_FILES:
-        path = source / name
-        if path.exists():
-            files.append(path)
-    for dirname in INCLUDE_DIRS:
-        directory = source / dirname
-        if not directory.exists():
-            continue
-        files.extend(sorted(directory.rglob("*.lua")))
-    return sorted(set(files), key=lambda p: p.relative_to(source).as_posix().lower())
-
-
 def iter_runtime_files(runtime: Path) -> list[Path]:
-    if not runtime.exists():
-        return []
+    if not (runtime / "dkjson.lua").is_file():
+        raise SystemExit(f"Missing PoB Lua runtime: {runtime}")
     return sorted(runtime.rglob("*.lua"), key=lambda p: p.relative_to(runtime).as_posix().lower())
+
+
+def write_if_changed(path: Path, text: str) -> None:
+    data = text.encode("utf-8")
+    if not path.is_file() or path.read_bytes() != data:
+        path.write_bytes(data)
 
 
 def copy_file(src: Path, dst: Path, label: str) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if not dst.exists() or sha256(src) != sha256(dst):
+    # Produce identical runtime bytes from Windows and Unix checkouts.
+    data = src.read_bytes().replace(b"\r\n", b"\n")
+    if not dst.exists() or data != dst.read_bytes():
         try:
-            shutil.copy2(src, dst)
+            dst.write_bytes(data)
         except OSError as error:
             raise SystemExit(f"Failed to copy {label}: {error}") from error
 
@@ -97,18 +79,25 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
 
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    source_count, actual_source_hash = source_tree_hash(source)
+    expected_source_hash = lock["pob"]["sourceTreeHash"]
+    if actual_source_hash != expected_source_hash:
+        raise SystemExit(
+            "PoB source does not match the pinned commit: "
+            f"expected {expected_source_hash}, got {actual_source_hash}"
+        )
+
     runtime_manifest = out / "manifest.xml"
-    runtime_manifest.write_text(
+    write_if_changed(
+        runtime_manifest,
         f'<PoBVersion><Version number="{lock["pob"]["version"]}"/></PoBVersion>\n',
-        encoding="utf-8",
-        newline="\n",
     )
     entries = [{
         "path": "manifest.xml",
         "hash": sha256(runtime_manifest),
         "size": runtime_manifest.stat().st_size,
     }]
-    for src in iter_lua_files(source):
+    for src in iter_source_files(source):
         rel = src.relative_to(source).as_posix()
         dst = out / rel
         copy_file(src, dst, f"Lua source {rel}")
@@ -127,18 +116,8 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
             "size": dst.stat().st_size,
         })
     remove_stale_lua(out, {entry["path"] for entry in entries})
-    from verify_pob_runtime import source_tree_hash
-
-    source_count, actual_source_hash = source_tree_hash(source)
-    expected_source_hash = lock["pob"]["sourceTreeHash"]
-    if actual_source_hash != expected_source_hash:
-        raise SystemExit(
-            "PoB source does not match the pinned commit: "
-            f"expected {expected_source_hash}, got {actual_source_hash}"
-        )
-
     manifest = {
-        "version": "0_5",
+        "version": lock["pob"]["treeVersion"],
         "pob": {
             "repository": lock["pob"]["repository"],
             "commit": lock["pob"]["commit"],
@@ -153,10 +132,7 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
         "totalBytes": sum(entry["size"] for entry in entries),
         "files": sorted(entries, key=lambda entry: entry["path"].lower()),
     }
-    (out / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_if_changed(out / "manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return manifest
 
 
@@ -184,10 +160,7 @@ def copy_project_bundle(source: Path, out: Path) -> dict:
         "totalBytes": sum(entry["size"] for entry in entries),
         "files": entries,
     }
-    (out / "manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_if_changed(out / "manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return manifest
 
 
@@ -200,6 +173,8 @@ def main() -> None:
     parser.add_argument("--project-out", type=Path, default=DEFAULT_PROJECT_OUT)
     args = parser.parse_args()
 
+    if args.source.resolve() == DEFAULT_SOURCE or args.runtime.resolve() == DEFAULT_RUNTIME:
+        check(POB)
     manifest = copy_bundle(args.source, args.runtime, args.out)
     project_manifest = copy_project_bundle(args.project_source, args.project_out)
     print(

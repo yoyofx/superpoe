@@ -95,7 +95,7 @@ function TradeQueryWeights.generate(build, payload)
 	if isRadiusJewel then
 		testItemRaw = "Rarity: RARE\nStat Tester\nTime-Lost Sapphire\nRadius: Small\nImplicits: 0"
 	end
-	local testItem = new("Item", testItemRaw)
+	local testItem = new("Item"):Item(testItemRaw)
 	local calcFunc, baseOutput = build.calcsTab:GetMiscCalculator()
 	if not calcFunc or not baseOutput then
 		return { success = false, error = "Build calculation output is unavailable" }
@@ -103,7 +103,7 @@ function TradeQueryWeights.generate(build, payload)
 
 	local weights = statWeights(payload)
 	local baseItemOutput = calcFunc({ repSlotName = slot.slotName, repItem = testItem })
-	local generator = new("TradeQueryGenerator", { itemsTab = build.itemsTab })
+	local generator = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = build.itemsTab })
 	local baseStatValue = generator.WeightedRatioOutputs(baseOutput, baseItemOutput, weights) * 1000
 	local options = {
 		statWeights = weights,

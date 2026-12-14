@@ -2,6 +2,7 @@
 use crate::market_realm::Realm;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::sync::LazyLock;
 
 pub const MAX_REPLY: usize = 512_000;
 const ADAPTER: &str = include_str!(concat!(env!("OUT_DIR"), "/market-filter.js"));
@@ -181,13 +182,13 @@ impl FilterRequest {
             return None;
         }
         // Only send the relevant public lookup table on explicit picker requests.
+        static STATS: LazyLock<String> =
+            LazyLock::new(|| embedded_text!("market-stat-labels.json"));
+        static ITEMS: LazyLock<String> =
+            LazyLock::new(|| embedded_text!("market-item-categories.json"));
         let catalog = match (options, command["picker"].as_str()) {
-            (true, Some("stats")) => {
-                include_str!(concat!(env!("OUT_DIR"), "/market-stat-labels.json"))
-            }
-            (true, Some("items")) => {
-                include_str!(concat!(env!("OUT_DIR"), "/market-item-categories.json"))
-            }
+            (true, Some("stats")) => STATS.as_str(),
+            (true, Some("items")) => ITEMS.as_str(),
             _ => "null",
         };
         let script = format!(
@@ -256,6 +257,26 @@ impl FilterRequest {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn embedded_picker_catalogs_match_the_generated_json() {
+        for (picker, file) in [
+            ("stats", "market-stat-labels.json"),
+            ("items", "market-item-categories.json"),
+        ] {
+            let command = json!({"action":"options", "token":"sp-test", "picker":picker,
+                "section":"all", "language":"zh-rCN", "ids":null, "term":"", "offset":0});
+            let request = FilterRequest::new(
+                &json!({"realm":"global", "id":1, "command":command}),
+                Realm::Global,
+                "https://www.pathofexile.com/trade2",
+            )
+            .unwrap();
+            let catalog =
+                std::fs::read_to_string(std::path::Path::new(env!("OUT_DIR")).join(file)).unwrap();
+            assert!(request.script.contains(&catalog), "wrong {picker} catalog");
+        }
+    }
+
     #[test]
     fn official_filter_bridge_rejects_cross_realm_commands_and_unexpected_page_data() {
         let request = |command, realm| {

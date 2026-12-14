@@ -7,15 +7,18 @@ function GuideStep(props: {
   number: number; title: string; description: string; wide: boolean; active?: boolean; badge?: string; children?: JSX.Element;
 }) {
   return <View style={{ flexGrow: 1, flexBasis: props.wide ? '23%' : '46%', minWidth: 0, padding: 8, gap: 5,
-    borderRadius: 4, backgroundColor: props.active ? '#234052' : '#142438' }}>
+    borderRadius: 3, borderWidth: 1, borderColor: props.active ? '#3c6270' : '#263b44',
+    backgroundColor: props.active ? '#15242b' : '#0f171b' }}>
     <View style={{ ...row, gap: 5 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 4, backgroundColor: '#263e55', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#a9d4ff', fontSize: 13 }}>{props.number}</Text>
+      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1,
+        borderColor: props.active ? '#4d8fa7' : '#3c5661', backgroundColor: props.active ? '#173440' : '#121d22',
+        alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: props.active ? '#9bdcf0' : '#7f929a', fontSize: 13 }}>{props.number}</Text>
       </View>
-      <Text style={{ color: '#e0efff', fontSize: 14, fontWeight: 600 }}>{props.title}</Text>
+      <Text style={{ color: props.active ? '#d3ebf2' : '#b9d2db', fontSize: 14, fontWeight: 600 }}>{props.title}</Text>
       <If when={props.badge}><Text style={{ color: '#aedfcc', fontSize: 12 }}>{props.badge}</Text></If>
     </View>
-    <Text style={{ color: '#c3d3e3', fontSize: 13 }}>{props.description}</Text>
+    <Text style={{ color: '#91a7b0', fontSize: 13 }}>{props.description}</Text>
     {props.children}
   </View>
 }
@@ -63,12 +66,19 @@ export function LiveFilterPlanGuide(props: {
   }
 
   return <View onLayout={({ bounds }) => wide.set(bounds.size.width > 1120)}
-    style={{ padding: 9, gap: 7, borderRadius: 5, borderLeftWidth: 3, borderLeftColor: '#5590bd', backgroundColor: '#192c40' }}>
-    <View style={{ ...row, justifyContent: 'space-between' }}>
-      <Text style={{ flexShrink: 1, color: '#a9d4ff', fontSize: 16, fontWeight: 600 }}>{intro().title}</Text>
+    style={{ padding: 9, gap: 7, borderRadius: 4, borderWidth: 1, borderColor: '#2b424c',
+      borderLeftWidth: 3, borderLeftColor: '#5d9fb6', backgroundColor: '#0f171b' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 8, backgroundColor: '#121d22' }}>
+      <View style={{ width: 26, height: 26, flexShrink: 0, borderWidth: 1, borderColor: '#3b6270', borderRadius: 3,
+        backgroundColor: '#11242c', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#8acadd', fontSize: 15 }}>✦</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={{ color: '#c9e4ed', fontSize: 16, fontWeight: 600 }}>{intro().title}</Text>
+        <Text style={{ color: '#91a7b0', fontSize: 13 }}>{intro().description}</Text>
+      </View>
       <Action label={props.expanded ? guide().collapse : guide().expand} onPress={props.onToggle} />
     </View>
-    <Text style={{ color: '#c3d3e3', fontSize: 13 }}>{intro().description}</Text>
     <If when={props.expanded}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         <GuideStep number={1} title={guide().base.title} wide={wide()} active={!baseReady()}
@@ -77,7 +87,7 @@ export function LiveFilterPlanGuide(props: {
             <Action label="NeverSink" onPress={props.onNeverSink} disabled={!props.enabled} />
             <Action label={guide().base.scan} onPress={props.onScan} disabled={!props.enabled} />
           </View>}>
-            <Text style={{ color: '#dbe9f7', fontSize: 13 }}>{props.standalone
+            <Text style={{ color: '#a6c7d2', fontSize: 13 }}>{props.standalone
               ? t('Custom rules only', '仅自定义规则', '僅自訂規則', '사용자 규칙만') : props.baseName}</Text>
           </If>
         </GuideStep>
@@ -92,7 +102,7 @@ export function LiveFilterPlanGuide(props: {
             <View style={row}><Action label={props.saved ? guide().saved.saveChanges : t('Save plan', '保存方案', '儲存方案', '계획 저장')}
               onPress={props.onSave} /></View>
           </If>
-          <If when={!props.canSave && !props.saved}><Text style={{ color: '#b9c9da', fontSize: 12 }}>{t(
+          <If when={!props.canSave && !props.saved}><Text style={{ color: '#748992', fontSize: 12 }}>{t(
             'Enter the name and league and choose a base filter to save.', '填写方案名称、赛季并选择底滤后即可保存。',
             '填寫方案名稱、賽季並選擇底濾後即可儲存。', '이름과 리그를 입력하고 기본 필터를 선택하면 저장할 수 있습니다.',
           )}</Text></If>
@@ -121,7 +131,7 @@ export function LiveFilterPlanGuide(props: {
           </If>
         </GuideStep>
       </View>
-      <Text style={{ color: '#b9c9da', fontSize: 12 }}>{t(
+      <Text style={{ color: '#748992', fontSize: 12 }}>{t(
         'Select the installed filter once in the game. Installed price tiers update when automatic refresh is enabled for the realm.',
         '安装后还需在游戏内选中一次同名过滤器。本区启用自动刷新后，已安装的价格档方案会随行情更新。',
         '安裝後還需在遊戲內選取一次同名篩選器。本區啟用自動重新整理後，已安裝的價格檔方案會隨行情更新。',

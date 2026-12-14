@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createActiveBuildSessionFromXml } from '@/engine/pobBuildSession'
 import { parseTreeDataResource } from '@/engine/treeDataResource'
-import { ascendancyEdit, createTreeSnapshot, isJewelSocket, jewelEdit, treeEdit } from '../../native/nsh-preview/ui/treeEdits'
+import { ascendancyEdit, classEdit, createTreeSnapshot, isJewelSocket, jewelEdit, treeEdit } from '../../native/nsh-preview/ui/treeEdits'
 
 describe('NSH passive tree edits', () => {
   it('rejects stale and cross-session canvas actions without changing the canonical XML', () => {
@@ -47,6 +47,31 @@ describe('NSH passive tree edits', () => {
     expect(jewelEdit(session, data, socket, revision)).toBeNull()
     expect(jewelEdit(session, data, socket, session.revision, raw)).toBeNull()
     expect(createTreeSnapshot(session, 'view', data, 'en', 0, '', socket).jewels[socket].name).toBe('Test Jewel')
+  })
+
+  it('resets only the current spec on class change and supports exact undo', () => {
+    const xml = readFileSync('scripts/spec/fixtures/stormweaver.xml', 'utf8')
+      .replace(/masteryEffects="[^"]*"/, '').replace('<Spec ', '<Spec masteryEffects="{123,456}" ')
+      .replace('</Tree>', '<Spec classId="6" treeVersion="0_4" nodes="40721,65413"/></Tree>')
+    const session = createActiveBuildSessionFromXml('fixture', xml)
+    const original = session.object.toXml()
+    const specs = session.object.getTreeSpecStates()
+    const data = parseTreeDataResource(JSON.parse(readFileSync('public/data/tree-web-0_4.json', 'utf8')), '0_4')
+    const id = Object.keys(data.constants.classes).find(key => data.constants.classes[key].name === 'Ranger')!
+    const revision = session.revision
+    expect(classEdit(session, data, 'missing', revision)).toBeNull()
+    expect(session.apply(classEdit(session, data, id, revision)!).changed).toBe(true)
+    expect(classEdit(session, data, '6', revision)).toBeNull()
+    expect(classEdit(session, data, id, session.revision)).toBeNull()
+    const tree = session.object.getTreeState()
+    expect(tree.className).toBe('Ranger')
+    expect(tree.nodes).toContain(data.constants.classes[id].startNodeId)
+    expect(tree.nodes.length).toBeLessThanOrEqual(2)
+    expect(Object.keys(tree.masterySelections ?? {})).toHaveLength(0)
+    expect(Object.keys(tree.jewelSockets ?? {})).toHaveLength(0)
+    expect(session.object.getTreeSpecStates().specs[1]).toEqual(specs.specs[1])
+    session.restoreXml(original)
+    expect(session.object.toXml()).toEqual(original)
   })
 
   it('switches only the active Spec, with a canonical class id and no leftover old ascendancy allocations', () => {

@@ -26,7 +26,42 @@ const TRADE_HELPERS_PATCHES: Array<[string, string]> = [
 ]
 
 export function applyBrowserCompatibility(path: string, source: string): string {
+  // PoB's LuaJIT supports compound assignments; browser Lua 5.4 does not.
+  // The pinned sources use only simple lvalues and single-line expressions.
   let patched = source
+  if (/^(Classes|Modules|Export\/Scripts)\//.test(path)) {
+    patched = patched.replace(
+      /(^[ \t]*|\bthen |\bdo )([\w.]+(?:\[\w+\])?) (\+|-|\.\.)= ([^\r\n]+?)(?= elseif | end\s*$|\r?$)/gm,
+      '$1$2 = $2 $3 ($4)',
+    )
+  }
+  // Optional indexing in these files only reads a table field or a plain index.
+  if (['Classes/Item.lua', 'Classes/GemTooltip.lua', 'Classes/PassiveTreeView.lua',
+    'Modules/BuildExportPoE2.lua', 'Modules/ModParser.lua'].includes(path)) {
+    patched = patched.replace(/([\w.]+(?:\[\w+\])?)\?\.(\w+(?:\.\w+)*|\[\w+(?:\[\w+\])?\])/g,
+      (_, base: string, key: string) => `(${base} and ${base}${key.startsWith('[') ? '' : '.'}${key})`)
+  }
+  // These loops use LuaJIT's continue. Put the label at the loop's own
+  // closing end, not at the end of a nested conditional or the outer loop.
+  const loops = path === 'Classes/Item.lua' ? [
+    'for modId, modData in pairs(self.affixes) do',
+    'for _, modMagnitudeMod in ipairs(self.modMagnitudeMods) do',
+    'for _, mod in ipairs(mods or {}) do',
+  ] : path === 'Modules/BuildExportPoE2.lua' ? ['for _, group in ipairs(skillSet.socketGroupList) do'] : []
+  for (const [i, loop] of loops.entries()) {
+    const start = patched.indexOf(loop)
+    const indent = patched.slice(patched.lastIndexOf('\n', start), start)
+    const end = patched.indexOf(indent + 'end', start)
+    const body = patched.slice(start, end)
+    if (start < 0 || end < 0 || !/\bcontinue\b/.test(body)) throw new Error('Unexpected PoB loop: ' + loop)
+    const label = 'next_iteration_' + i
+    patched = patched.slice(0, start) + body.replace(/\bcontinue\b/, 'goto ' + label)
+      + indent + '\t::' + label + '::' + patched.slice(end)
+  }
+  if (path === 'HeadlessWrapper.lua') {
+    // The browser has no stdin to acknowledge PoB startup failures.
+    patched = patched.replace('io.read("*l")', 'error(__mainObject__.promptMsg)')
+  }
   if (path === 'Classes/TradeHelpers.lua') {
     for (const [original, replacement] of TRADE_HELPERS_PATCHES) {
       if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
@@ -34,6 +69,8 @@ export function applyBrowserCompatibility(path: string, source: string): string 
     }
   }
   if (path === 'Modules/CalcOffence.lua') {
+    patched = patched.replace('|_, key| -> skillCfg.skillCond[key] or cfg.skillCond[key]',
+      'function(_, key) return skillCfg.skillCond[key] or cfg.skillCond[key] end')
     for (const expression of ['entry.distance', 'entry.capped', 'entry.excess']) {
       const original = `string.len(${expression})`
       const replacement = `string.len(tostring(${expression}))`

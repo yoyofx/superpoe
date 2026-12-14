@@ -1,4 +1,4 @@
-import { cleanup, effect, host, List, signal, View } from 'nsh'
+import { cleanup, effect, host, List, signal, Text, View } from 'nsh'
 import { currentWindow, Window } from 'nsh/desktop'
 import type { MarketRealm, MonitorTaskPriority } from '@/types/market'
 import { Action, Caption } from './controls'
@@ -92,20 +92,30 @@ export function createMarketOpportunities(t: Translate) {
     const win = currentWindow()
     effect(() => win.set({ title: title() }))
     win.on('closePress', dismiss)
-    return <View style={{ flex: 1, backgroundColor: '#101822', gap: 6, padding: 12 }}>
-      <If when={!rows().length} else={<Caption value={t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + rows().length} />}>
-        <Caption value={t('Overlay preview · Sample listing', '浮窗预览 · 示例挂单', '浮窗預覽 · 範例刊登', '오버레이 미리보기 · 예시 매물')} />
-        <Caption value={t('Amethyst Ring · 1 exalted', '紫晶戒指 · 1 崇高石', '紫晶戒指 · 1 崇高石', '자수정 반지 · 엑잘티드 오브 1개')} />
+    return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#10110d', borderWidth: 1, borderColor: '#665438', gap: 8, padding: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 7, borderBottomWidth: 1, borderColor: '#514433' }}>
+        <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Market opportunities', '集市机会', '市集機會', '거래 기회')}</Text>
+        <Caption color="#b5a584" value={t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + rows().length} />
+      </View>
+      <If when={!rows().length} else={<List each={rows()} keyExtractor={(item: Opportunity) => item.key} estimatedItemSize={36} style={{ flex: 1, minHeight: 0 }}>
+        {(item: () => Opportunity) => <View style={{ gap: 3, paddingHorizontal: 8, paddingVertical: 6, marginBottom: 4, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#1a1b15' }}>
+          <Caption color="#e6d5b2" value={
+            (item().realm === 'cn' ? t('China', '国服', '國服', '중국') : t('Global', '国际服', '國際服', '글로벌'))
+              + ' · ' + item().hits[0].listing.name + ' · ' + item().hits[0].listing.amount + ' ' + item().hits[0].listing.currency
+              + (item().hits.length > 1 ? ' · ' + t(`Matched targets: ${item().hits.length}`, `命中 ${item().hits.length} 个目标`,
+                `命中 ${item().hits.length} 個目標`, `일치한 목표: ${item().hits.length}개`) : '')
+          } />
+        </View>}
+      </List>}>
+        <View style={{ flex: 1, gap: 6, padding: 10, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#1a1b15' }}>
+          <Caption color="#b9ad91" value={t('Overlay preview · Sample listing', '浮窗预览 · 示例挂单', '浮窗預覽 · 範例刊登', '오버레이 미리보기 · 예시 매물')} />
+          <Text style={{ color: '#e6d5b2', fontSize: 14 }}>{t('Amethyst Ring · 1 exalted', '紫晶戒指 · 1 崇高石', '紫晶戒指 · 1 崇高石', '자수정 반지 · 엑잘티드 오브 1개')}</Text>
+        </View>
       </If>
-      <List each={rows()} keyExtractor={(item: Opportunity) => item.key} estimatedItemSize={24} style={{ flex: 1 }}>
-        {(item: () => Opportunity) => <Caption value={
-          (item().realm === 'cn' ? t('China', '国服', '國服', '중국') : t('Global', '国际服', '國際服', '글로벌'))
-            + ' · ' + item().hits[0].listing.name + ' · ' + item().hits[0].listing.amount + ' ' + item().hits[0].listing.currency
-            + (item().hits.length > 1 ? ' · ' + t(`Matched targets: ${item().hits.length}`, `命中 ${item().hits.length} 个目标`,
-              `命中 ${item().hits.length} 個目標`, `일치한 목표: ${item().hits.length}개`) : '')
-        } />}
-      </List>
-      <Action label={t('Dismiss opportunities', '关闭机会提醒', '關閉機會提醒', '기회 알림 닫기')} onPress={dismiss} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <Caption color="#9f947d" value={t('Availability may change.', '可用状态可能变化。', '可用狀態可能變化。', '이용 가능 상태는 바뀔 수 있습니다.')} />
+        <Action label={t('Dismiss opportunities', '关闭机会提醒', '關閉機會提醒', '기회 알림 닫기')} onPress={dismiss} />
+      </View>
     </View>
   }
 

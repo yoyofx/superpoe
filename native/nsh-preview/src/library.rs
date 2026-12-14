@@ -28,9 +28,15 @@ pub type MarketFolders =
 pub type MarketFolderMemberships = BTreeMap<String, BTreeMap<String, String>>;
 
 pub fn read_text(path: &Path, limit: u64) -> Result<String, String> {
+    let file = fs::File::open(path).map_err(|error| error.to_string())?;
+    read_limited_text(file, limit)
+}
+
+pub fn read_limited_text(reader: impl Read, limit: u64) -> Result<String, String> {
     let mut bytes = Vec::new();
-    fs::File::open(path)
-        .and_then(|file| file.take(limit + 1).read_to_end(&mut bytes))
+    reader
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
         .map_err(|error| error.to_string())?;
     if bytes.len() as u64 > limit {
         return Err("File exceeds the supported size".into());

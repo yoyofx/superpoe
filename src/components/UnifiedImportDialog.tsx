@@ -5,7 +5,8 @@ import { countEquippedItems, parseEquipmentXml } from '@/engine/equipment'
 import { parseSkillsXml } from '@/engine/skills'
 import { isPoe2dbDesktopImportAvailable, requestPoe2dbImport } from '@/engine/poe2dbImport'
 import { resolveTreeAscendancy, resolveTreeClass, type AscendancyIdentifiers, type ClassIdentifiers } from '@/engine/treeClassResolution'
-import { translateGameText, type Language } from '@/i18n/translationLoader'
+import { translateClassName } from '@/i18n/classNames'
+import type { Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import { useTreeStore } from '@/store/treeStore'
@@ -50,7 +51,7 @@ interface UnifiedImportDialogProps {
 const previewTreeCache = new Map<string, Promise<TreeData>>()
 
 async function loadPreviewTreeData(version: string, currentTreeData: TreeData | null, language: Language): Promise<TreeData> {
-  if (!version || !/^0_\d+$/.test(version)) throw new Error(uiText(language, 'The imported build has an invalid passive tree version', '导入构筑的天赋树版本无效', '匯入構築的天賦樹版本無效', '가져온 빌드의 패시브 트리 버전이 올바르지 않습니다'))
+  if (!version || version.length > 16 || !/^\d+_\d+$/.test(version)) throw new Error(uiText(language, 'The imported build has an invalid passive tree version', '导入构筑的天赋树版本无效', '匯入構築的天賦樹版本無效', '가져온 빌드의 패시브 트리 버전이 올바르지 않습니다'))
   if (currentTreeData?.version.version === version) return currentTreeData
   let pending = previewTreeCache.get(version)
   if (!pending) {
@@ -112,8 +113,8 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
     const resolvedAscendancyId = resolveTreeAscendancy(cls, ascendancyIds)
     const asc = cls?.ascendancies.find((item) => (item.id || item.name) === resolvedAscendancyId)
     return {
-      className: cls ? translateGameText(cls.displayName || cls.name, lang) : classIds.classInternalId || classIds.classId || '-',
-      ascendancyName: asc ? translateGameText(asc.displayName || asc.name, lang) : ascendancyIds.ascendancyInternalId || ascendancyIds.ascendClassId || l('None', '未选择', '未選擇', '선택 안 함'),
+      className: cls ? translateClassName(cls.displayName || cls.name, lang) : classIds.classInternalId || classIds.classId || '-',
+      ascendancyName: asc ? translateClassName(asc.displayName || asc.name, lang) : ascendancyIds.ascendancyInternalId || ascendancyIds.ascendClassId || l('None', '未选择', '未選擇', '선택 안 함'),
     }
   }
 

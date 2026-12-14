@@ -87,7 +87,7 @@ export function AgentShortcutSettingsRow(props: { shortcut: ReturnType<typeof cr
       default: return ''
     }
   }
-  return <View style={{ ...row, padding: 8, backgroundColor: '#192536' }}>
+  return <View style={{ ...row, padding: 8, backgroundColor: '#11130f' }}>
     <Caption value={t('Quick question shortcut: ', '快捷提问：', '快捷提問：', '빠른 질문 단축키: ') + (registered() ?? (
       settings().enabled ? settings().accelerator + ' · ' + t('Check registration', '请检查注册状态', '請檢查註冊狀態', '등록 상태 확인') : t('Off', '关闭', '關閉', '꺼짐')))} />
     <Field label={t('Shortcut keys', '快捷键组合', '快捷鍵組合', '단축키 조합')} value={draft()} onChange={draft.set} disabled={busy()}

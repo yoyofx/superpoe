@@ -1,7 +1,8 @@
-import { computed, List, View } from 'nsh'
+import { computed, List, Text, View } from 'nsh'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { selectedPriceAffixes, type PriceAffixReview, type PriceAffixSelection } from './priceAffixes'
+import { Command } from './WorkbenchShell'
 
 type Choice = PriceAffixReview['filters'][number]
 
@@ -61,31 +62,38 @@ export function PriceAffixEditor(props: {
   function update(id: string, patch: Partial<Pick<Choice, 'selected' | 'min' | 'max'>>) {
     props.onChange(props.review.filters.map(filter => filter.id === id ? { ...filter, ...patch } : filter))
   }
-  return <View style={{ gap: 5 }}>
-    <Caption value={t('Omitted affixes', '未加入的词缀', '未加入的詞綴', '제외된 속성') + ': ' + props.review.omitted} />
+  return <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
+    <View style={{ ...row, justifyContent: 'space-between' }}>
+      <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Review affixes', '确认词缀', '確認詞綴', '속성 확인')}</Text>
+      <Caption color="#a99d85" value={t('Omitted affixes', '未加入的词缀', '未加入的詞綴', '제외된 속성') + ': ' + props.review.omitted} />
+    </View>
     <If when={props.review.filters.length > 0}
       else={<Caption value={t('No unambiguous affixes were found.', '没有可明确匹配的词缀。', '沒有可明確匹配的詞綴。', '명확하게 일치하는 속성이 없습니다.')} />}>
-      <List each={props.review.filters} keyExtractor={(filter: Choice) => filter.id} estimatedItemSize={47}
-        style={{ height: Math.min(47 * props.review.filters.length, 194) }}>
-        {(filter: () => Choice) => <View style={row}>
-          <Action label={filter().selected ? t('Included', '已选', '已選', '포함됨') : t('Excluded', '未选', '未選', '제외됨')}
-            accessibilityLabel={`${filter().selected ? t('Exclude', '取消选择', '取消選取', '제외') : t('Include', '选择', '選取', '포함')} ${filter().text}`}
-            selected={filter().selected} disabled={props.locked} onPress={() => update(filter().id, { selected: !filter().selected })} />
-          <View style={{ flex: 2 }}>
-            <Caption value={`${filter().text} · ${observedLabel(filter())}`} />
+      <List each={props.review.filters} keyExtractor={(filter: Choice) => filter.id} estimatedItemSize={104}
+        style={{ height: Math.min(104 * props.review.filters.length, 280) }}>
+        {(filter: () => Choice) => <View style={{ gap: 6, padding: 8, marginBottom: 5, borderWidth: 1, borderColor: filter().selected ? '#786642' : '#3d3b30', backgroundColor: '#10120f' }}>
+          <View style={row}>
+            <Action label={filter().selected ? t('Included', '已选', '已選', '포함됨') : t('Excluded', '未选', '未選', '제외됨')}
+              accessibilityLabel={`${filter().selected ? t('Exclude', '取消选择', '取消選取', '제외') : t('Include', '选择', '選取', '포함')} ${filter().text}`}
+              selected={filter().selected} disabled={props.locked} onPress={() => update(filter().id, { selected: !filter().selected })} />
+            <View style={{ flex: 1, minWidth: 100 }}>
+              <Caption value={`${filter().text} · ${observedLabel(filter())}`} />
+            </View>
           </View>
           <If when={filter().observed !== null}>
-            <Field label={`${minLabel()} · ${filter().text}`} placeholder={minLabel()} value={filter().min}
-              disabled={props.locked || !filter().selected} onChange={min => update(filter().id, { min })} />
-            <Field label={`${maxLabel()} · ${filter().text}`} placeholder={maxLabel()} value={filter().max}
-              disabled={props.locked || !filter().selected} onChange={max => update(filter().id, { max })} />
+            <View style={row}>
+              <Field label={`${minLabel()} · ${filter().text}`} placeholder={minLabel()} value={filter().min}
+                disabled={props.locked || !filter().selected} onChange={min => update(filter().id, { min })} />
+              <Field label={`${maxLabel()} · ${filter().text}`} placeholder={maxLabel()} value={filter().max}
+                disabled={props.locked || !filter().selected} onChange={max => update(filter().id, { max })} />
+            </View>
           </If>
         </View>}
       </List>
       <If when={selections() === null}>
         <Caption value={t('Use valid numbers with minimum no greater than maximum.', '请输入有效数值，且最小值不能大于最大值。', '請輸入有效數值，且最小值不可大於最大值。', '유효한 숫자를 입력하고 최솟값을 최댓값 이하로 설정하세요.')} />
       </If>
-      <Action label={t('Search with reviewed affixes', '按已确认词缀查询', '按已確認詞綴查詢', '확인한 속성으로 검색')}
+      <Command icon="Search" primary label={t('Search with reviewed affixes', '按已确认词缀查询', '按已確認詞綴查詢', '확인한 속성으로 검색')}
         disabled={props.locked || props.submitDisabled || !selections()?.length} onPress={() => {
           const chosen = selections()
           if (chosen?.length) props.onSubmit(chosen)

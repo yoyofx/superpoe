@@ -23,6 +23,7 @@ export interface TreeRenderSnapshot {
   jewelRadiusData?: JewelRadiusSnapshot
   jewelRadiusPreview?: JewelRadiusPreview
   searchMatchIds: string[]
+  camera?: { serial: number; type: 'fit' | 'reset' | 'in' | 'out' | 'focus'; nodeId?: string }
   editEnabled: boolean
   diagnoseViewport?: boolean
 }

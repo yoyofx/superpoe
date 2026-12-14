@@ -47,6 +47,7 @@ def main() -> None:
         type=Path,
     )
     parser.add_argument("--keep", type=int, default=2, help="Number of newest generated tree versions to retain")
+    parser.add_argument("--keep-assets", action="store_true", help="Retain older on-disk fixtures outside the runtime manifest")
     parser.add_argument("--dry-run", action="store_true", help="Report retained and removed versions without writing files")
     args = parser.parse_args()
     if args.keep < 1:
@@ -72,7 +73,7 @@ def main() -> None:
     retained_versions = unique_versions[:args.keep]
     removed_versions = unique_versions[args.keep:]
     root = output.resolve().parents[2]
-    removed_paths = prune_version_assets(root, removed_versions, args.dry_run)
+    removed_paths = [] if args.keep_assets else prune_version_assets(root, removed_versions, args.dry_run)
     if args.dry_run:
         print(f"Would retain: {', '.join(retained_versions)}")
         print(f"Would remove: {', '.join(str(path) for path in removed_paths) or 'nothing'}")

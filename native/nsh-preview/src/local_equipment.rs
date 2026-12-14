@@ -1647,10 +1647,12 @@ mod tests {
     use super::*;
     use std::fs;
 
+    const CLIPBOARD_BONDED_ITEM: &str = "Rarity: RARE\nOnslaught Relic\nWarmonger Bow\nItem Level: 81\nSockets: S S S\nRune: Unknown\nRune: Unknown\nRune: Unknown\nImplicits: 2\n{tags:clipboard_rune}{enchant}{unscalable}Adds 9 to 15 Cold Damage\n{tags:clipboard_rune}{enchant}{unscalable}Bonded: 30% increased Freeze Buildup";
+
     #[test]
     fn clipboard_preview_keeps_runes_through_lua_and_rejects_changed_modifiers() {
         let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let raw = "Rarity: RARE\nOnslaught Relic\nWarmonger Bow\nItem Level: 81\nSockets: S S S\nRune: Unknown\nRune: Unknown\nRune: Unknown\nImplicits: 2\n{tags:clipboard_rune}{enchant}{unscalable}Adds 9 to 15 Cold Damage\n{tags:clipboard_rune}{enchant}{unscalable}Bonded: 30% increased Freeze Buildup";
+        let raw = CLIPBOARD_BONDED_ITEM;
         let args = json!({"id":"clipboard", "raw":raw, "clipboard":true});
         let preview = preview_custom_equipment(&repo, &Default::default(), &args).unwrap();
         let text = preview["raw"].as_str().unwrap();
@@ -1661,6 +1663,40 @@ mod tests {
             &text.replacen("Rune: Unknown", "", 1)
         ));
         assert!(!clipboard_round_trips(raw, &text.replace("30%", "20%")));
+    }
+
+    #[test]
+    fn clipboard_preview_replays_multiple_bonded_modifiers_and_rejects_untrusted_ones() {
+        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let preview = |raw: &str| {
+            preview_custom_equipment(
+                &repo,
+                &Default::default(),
+                &json!({"id":"clipboard", "raw":raw, "clipboard":true}),
+            )
+        };
+        let multiple = format!(
+            "{}\n{{tags:clipboard_rune}}{{enchant}}{{unscalable}}Bonded: 20% increased Cold Damage",
+            CLIPBOARD_BONDED_ITEM.replace("Implicits: 2", "Implicits: 3")
+        );
+        let replayed = preview(&multiple).unwrap();
+        let text = replayed["raw"].as_str().unwrap();
+        assert!(text.contains("Bonded: 30% increased Freeze Buildup"));
+        assert!(text.contains("Bonded: 20% increased Cold Damage"));
+        assert!(clipboard_round_trips(&multiple, text));
+
+        let unknown = CLIPBOARD_BONDED_ITEM.replace(
+            "30% increased Freeze Buildup",
+            "30% increased Imaginary Unicorn Power",
+        );
+        assert!(preview(&unknown).is_err());
+        let untagged = CLIPBOARD_BONDED_ITEM.replace(
+            "{tags:clipboard_rune}{enchant}{unscalable}Bonded:",
+            "{enchant}{unscalable}Bonded:",
+        );
+        assert!(preview(&untagged).is_err());
+        let no_unknown_rune = CLIPBOARD_BONDED_ITEM.replace("Rune: Unknown", "Rune: None");
+        assert!(preview(&no_unknown_rune).is_err());
     }
 
     fn equipment_fixture(id: &str, raw: &str, folder_id: Option<&str>) -> LocalEquipment {

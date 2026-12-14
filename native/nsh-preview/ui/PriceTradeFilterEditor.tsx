@@ -1,4 +1,4 @@
-import { View } from 'nsh'
+import { Text, View } from 'nsh'
 import type { TradeIndexedOption, TradeXiletradeFilters } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -36,7 +36,8 @@ export function PriceTradeFilterEditor(props: {
   ] as const
   const change = (patch: Partial<PriceTradeFilterDraft>) => props.onChange({ ...props.draft, ...patch })
 
-  return <View style={{ gap: 6 }}>
+  return <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
+    <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Price and listing time', '价格与上架时间', '價格與上架時間', '가격 및 등록 기간')}</Text>
     <View style={row}>
       <Field label={t('Minimum price', '最低价格', '最低價格', '최소 가격')} value={props.draft.min}
         disabled={props.locked} onChange={min => change({ min })} />

@@ -6,7 +6,7 @@ import { resolveTreeAscendancy, resolveTreeClass } from '@/engine/treeClassResol
 import { getSinisterJewelSocketIds, isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { PobBuildCommand, PobTreeState } from '@/engine/pobBuildObject'
-import type { Language } from '@/i18n/translationLoader'
+import { getLocalizedSearchText, type Language, type PassiveLookup } from '@/i18n/translationLoader'
 import type { TreeData, TreeNode } from '@/types/tree'
 import type { TreeCanvasMessage, TreeRenderSnapshot } from '../tree/protocol'
 
@@ -49,6 +49,23 @@ export function projectPassiveTree(treeData: TreeData, tree: PobTreeState) {
   return { context, allocated, weapon, attributes }
 }
 
+export function classEdit(session: ActiveBuildSession, treeData: TreeData, classId: string, revision: number): PobBuildCommand | null {
+  if (session.revision !== revision) return null
+  const tree = session.object.getTreeState()
+  const cls = treeData.constants.classes[classId]
+  if (tree.treeVersion !== treeData.version.version || !cls?.startNodeId || !treeData.nodes[cls.startNodeId]
+    || resolveTreeClass(treeData, tree)?.[0] === classId) return null
+  const first = cls.ascendancies[0]
+  const selectedAscendancyId = first?.id || first?.name || ''
+  const ids = getEncodeClassPayload(treeData, classId, selectedAscendancyId)
+  const roots = getImplicitRootIds({ treeData, selectedClassId: classId, selectedAscendancyId })
+  return { type: 'replace-tree-state', section: 'tree', state: {
+    ...tree, ...ids, ascendClassId: ids.ascendClassId || '0', ascendancyName: ids.ascendancyName || 'None',
+    nodes: [...roots], secondaryAscendClassId: '0', weaponSet1Nodes: [], weaponSet2Nodes: [],
+    attributeOverride: {}, masterySelections: {}, jewelSockets: {},
+  } }
+}
+
 export function ascendancyEdit(session: ActiveBuildSession, treeData: TreeData, ascendancyId: string, revision: number): PobBuildCommand | null {
   if (session.revision !== revision) return null
   const tree = session.object.getTreeState()
@@ -69,20 +86,24 @@ export function ascendancyEdit(session: ActiveBuildSession, treeData: TreeData, 
     ascendancyName: ids.ascendancyName || 'None', removeNodes, startNodes, section: 'tree' }
 }
 
+export function searchTreeNodes(treeData: TreeData, language: Language, query: string, preview?: PassiveLookup) {
+  const needle = query.trim().toLowerCase()
+  return needle ? Object.entries(treeData.nodes).filter(([, node]) => node.type !== 'OnlyImage'
+    && getLocalizedSearchText(node, language, preview).includes(needle)).map(([id]) => id) : []
+}
+
 export function createTreeSnapshot(session: ActiveBuildSession, sessionId: string, treeData: TreeData,
   language: Language, weaponSetMode: AllocMode, query: string, selectedNodeId: string | null = null): TreeRenderSnapshot {
   const tree = session.object.getTreeState()
   const { context, allocated, weapon, attributes } = projectPassiveTree(treeData, tree)
   const { availableNodes } = buildAvailableAndDepends(context, allocated, weapon)
-  const needle = query.trim().toLowerCase()
   return {
     type: 'tree.snapshot', sessionId, revision: session.revision, treeVersion: tree.treeVersion,
     language, classId: context.selectedClassId, ascendancyId: context.selectedAscendancyId,
     allocatedNodes: tree.nodes, availableNodes: [...availableNodes], weaponSetMode,
     nodeWeaponSets: weapon, nodeAttributeSelections: attributes, jewels: session.object.getPassiveJewelItems(), selectedNodeId,
     dynamicJewelSockets: [...getSinisterJewelSocketIds(treeData, session.object.toXml())],
-    searchMatchIds: needle ? Object.entries(treeData.nodes).filter(([, node]) => node.type !== 'OnlyImage'
-      && [node.name, ...node.stats || []].join(' ').toLowerCase().includes(needle)).map(([id]) => id) : [],
+    searchMatchIds: searchTreeNodes(treeData, language, query),
     editEnabled: true,
   }
 }

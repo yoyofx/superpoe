@@ -1,5 +1,7 @@
 import type { TreeData } from '@/types/tree'
 
+export const FALLBACK_TREE_VERSIONS = ['1_0', '0_5']
+
 export function parseTreeDataResource(value: unknown, version: string): TreeData {
   if (!value || typeof value !== 'object') {
     throw new Error(`Passive tree data ${version} is invalid`)

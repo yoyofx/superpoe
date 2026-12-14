@@ -7,9 +7,14 @@ on:
       - 'native/nsh-preview/**'
       - 'native/bin/darwin-arm64/**'
       - 'native/pob-lua-runner.lua'
-      - 'public/pob-lua/**'
-      - 'public/superpoe-lua/**'
+      - '.gitmodules'
+      - 'upstreams/PathOfBuilding-PoE2'
+      - 'upstreams/PoeCharm2'
+      - 'lua/superpoe/**'
       - 'pob-runtime.lock.json'
+      - 'scripts/upstreams.py'
+      - 'scripts/build_pob_lua_bundle.py'
+      - 'scripts/verify_pob_runtime.py'
       - 'scripts/spec/fixtures/stormweaver.xml'
       - 'src/**'
       - 'package.json'
@@ -37,6 +42,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: actions/setup-node@v4
         with:
@@ -58,6 +65,12 @@ jobs:
           echo "LIBCLANG_PATH=$(dirname "$clang")/../lib" >> "$GITHUB_ENV"
 
       - run: npm ci
+
+      - name: Generate pinned Lua bundles
+        run: npm run pipeline:lua
+
+      - name: Verify pinned Lua bundles
+        run: npm run verify:lua:upstream
 
       - name: Verify native damage report PNG without AppKit windows
         env:
@@ -226,9 +239,12 @@ jobs:
 
       - name: Build and verify the packaged sidecar
         run: |
+          cargo +stable test --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml
           archive="$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip"
-          python3 -B native/nsh-preview/package-macos.py --out "$archive"
+          cargo +stable run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- macos --out "$archive"
           python3 -B native/nsh-preview/tests/macos.py --zip "$archive"
+          node --import tsx native/nsh-preview/tests/tree-resources.mjs
+          cargo +stable run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- verify "$archive"
 
       - name: Verify packaged story resources and Client.txt follow without windows
         env:
@@ -241,7 +257,6 @@ jobs:
           mkdir -p "$SUPERPOE_STORY_REPLAY_RESOURCES/$(dirname "$library")"
           unzip -p "$RUNNER_TEMP/superpoe-nsh-preview-macos-arm64.zip" \
             "SuperPoE2 NSH Preview.app/Contents/Resources/$library" > "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
-          cmp "$library" "$SUPERPOE_STORY_REPLAY_RESOURCES/$library"
           cargo +stable test --release --locked --target aarch64-apple-darwin \
             --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
             -- --ignored --exact story_guide::read_test::reads_packaged_story_through_readonly_host --nocapture

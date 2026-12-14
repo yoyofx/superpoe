@@ -1,3 +1,5 @@
+import { FALLBACK_TREE_VERSIONS } from './treeDataResource'
+
 /**
  * Sprite Loader for DDS-generated WebP assets.
  * Loads sprite-index.json and provides asset lookup by name.
@@ -22,7 +24,7 @@ class SpriteLoader {
   private readonly version: string;
   private readonly fallbackVersion: string;
 
-  constructor(version: string = '0_4', fallbackVersion: string = '0_4') {
+  constructor(version: string = FALLBACK_TREE_VERSIONS[0], fallbackVersion: string = FALLBACK_TREE_VERSIONS[1]) {
     this.version = version;
     this.fallbackVersion = fallbackVersion;
   }
@@ -136,7 +138,7 @@ class SpriteLoader {
 const loaderCache = new Map<string, SpriteLoader>();
 
 export function getSpriteLoader(version: string): SpriteLoader {
-  const key = version || '0_4';
+  const key = version || FALLBACK_TREE_VERSIONS[0];
   let loader = loaderCache.get(key);
   if (!loader) {
     loader = new SpriteLoader(key);
@@ -146,4 +148,4 @@ export function getSpriteLoader(version: string): SpriteLoader {
 }
 
 // Backward-compatible default loader for older call sites.
-export const spriteLoader = getSpriteLoader('0_4');
+export const spriteLoader = getSpriteLoader(FALLBACK_TREE_VERSIONS[0]);

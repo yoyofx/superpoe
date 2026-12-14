@@ -1,4 +1,5 @@
-import { cleanup, effect, host, signal, View } from 'nsh'
+import { cleanup, effect, host, Scroll, signal, Text, View } from 'nsh'
+import { Command, Icon } from './WorkbenchShell'
 import { inspectBuildHealth, inspectCurrentSkill } from '@/agent/core/tools/buildSummary'
 import { AgentEquipmentForm, AgentEquipmentReport, compareSnapshotEquipment, type AgentCandidateOrigin } from './AgentEquipmentComparison'
 import { AgentEquipmentLibrary } from './AgentEquipmentLibrary'
@@ -30,7 +31,7 @@ const value = (n: number | null | undefined, unit = '') =>
   typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) + unit : '—'
 
 export function AgentPanel(props: {
-  open: boolean; session: ActiveBuildSession | null; revision: number; buildName: string; locked: boolean
+  sideBySide: boolean; settings: () => void; open: boolean; session: ActiveBuildSession | null; revision: number; buildName: string; locked: boolean
   tradeRealm: AgentSlotTradeContext['realm']; openPriceCheck: (draft: AgentPriceDraft) => void; openFindBetter: (draft: AgentFindBetterDraft) => void
   canPreviewUpdate: boolean; openUpdatePreview: () => void
   t: Translate; conversation: AgentConversation; questionsOpen: boolean; toggleQuestions: () => void; close: () => void; openEquipment: () => void; openSkills: (groupId?: string) => void
@@ -123,9 +124,26 @@ export function AgentPanel(props: {
     }
   }
 
-  return <>
+  const toggleLabel = () => props.questionsOpen ? t('Offline tasks', '离线任务', '離線任務', '오프라인 작업')
+    : t('Ask the model', '向模型提问', '向模型提問', '모델에게 질문')
+  return <View style={props.open ? { width: props.sideBySide ? '24%' : '100%', height: props.sideBySide ? '100%' : '40%',
+    maxWidth: props.sideBySide ? 396 : undefined, borderLeftWidth: props.sideBySide ? 1 : 0, borderTopWidth: props.sideBySide ? 0 : 1,
+    borderColor: '#3c3426', backgroundColor: '#131512', flexShrink: 0 } : { width: 0, height: 0 }}>
   <If when={props.open}>
-    <View style={{ gap: 5, padding: 10, backgroundColor: '#192536', borderRadius: 6 }}>
+    <View style={{ ...row, paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: '#3c3426' }}>
+      <Icon name="Bot" size={20} />
+      <Text style={{ flex: 1, fontSize: 15, color: '#e6dcc6' }}>{t('PoE2 Assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')}</Text>
+      <Command compact icon="Settings" label={t('Assistant settings', '助手设置', '助手設定', '도우미 설정')} onPress={props.settings} />
+      <Command compact icon="X" label={t('Close assistant', '关闭助手', '關閉助手', '도우미 닫기')} onPress={() => { libraryForm.set(null); props.close() }} />
+    </View>
+    <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#3c3426' }}>
+      <Text style={{ flex: 1, color: '#b5aa93', fontSize: 12, numberOfLines: 1 }}>{props.buildName || t('Game question', '游戏问答', '遊戲問答', '게임 질문')}</Text>
+      <Command primary icon={props.questionsOpen ? 'Layers' : 'Sparkles'} label={toggleLabel()} onPress={props.toggleQuestions} />
+    </View>
+  </If>
+  <Scroll style={{ flex: 1, minHeight: 0 }}>
+  <If when={props.open && !props.questionsOpen}>
+    <View style={{ gap: 10, padding: 12 }}>
       <View style={row}>
         <Caption value={t('PoE2 Assistant · offline tasks', 'PoE2 助手 · 离线任务', 'PoE2 助手 · 離線任務', 'PoE2 도우미 · 오프라인 작업')} />
         <Action label={t('Run build health check', '运行构筑体检', '執行構築體檢', '빌드 점검 실행')}
@@ -151,10 +169,6 @@ export function AgentPanel(props: {
         </If>
         <Action label={t('Open build update preview', '打开构筑更新预览', '開啟構築更新預覽', '빌드 업데이트 미리보기 열기')}
           disabled={!props.canPreviewUpdate || props.locked || running()} onPress={props.openUpdatePreview} />
-        <Action label={t('Ask the model', '向模型提问', '向模型提問', '모델에게 질문')}
-          selected={props.questionsOpen} onPress={props.toggleQuestions} />
-        <Action label={t('Close assistant', '关闭助手', '關閉助手', '도우미 닫기')}
-          onPress={() => { libraryForm.set(null); props.close() }} />
       </View>
       <Caption value={props.session
         ? t('Current build: ', '当前构筑：', '目前構築：', '현재 빌드: ') + props.buildName
@@ -211,5 +225,6 @@ export function AgentPanel(props: {
     </View>
   </If>
   <AgentQuestions open={props.open && props.questionsOpen} t={t} conversation={props.conversation} />
-  </>
+  </Scroll>
+  </View>
 }

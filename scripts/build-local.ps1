@@ -4,14 +4,15 @@
   One-click local setup and Electron package build for SuperPoE2 (Windows).
 
 .DESCRIPTION
-  - Clone or fast-forward update read-only upstreams under upstreams/
+  - Initialize pinned PoB2/PoeCharm2 submodules and clone or update Xiletrade
   - npm install
-  - Optional resource pipeline (public/ is already committed; only needed when refreshing upstream data)
+  - Optionally regenerate the full resource pipeline
+  - Generate the PoB and SuperPoE Lua bundles as part of packaging
   - Build and test the pinned native LuaJIT sidecar
   - npm run dist:electron  (local installer / package)
 
 .PARAMETER SkipUpstreams
-  Do not clone or update upstreams/ (frontend package only).
+  Do not initialize or update upstreams/; packaging still needs the pinned PoB checkout.
 
 .PARAMETER SkipInstall
   Skip npm install.
@@ -23,7 +24,7 @@
   After updating upstreams, run npm run pipeline:all -- <TreeVersion>.
 
 .PARAMETER TreeVersion
-  Tree version for WithPipeline. Default: 0_5.
+  Tree version for WithPipeline. Defaults to the version in pob-runtime.lock.json.
 
 .EXAMPLE
   .\scripts\build-local.ps1
@@ -40,7 +41,7 @@ param(
   [switch]$SkipInstall,
   [switch]$SkipPackage,
   [switch]$WithPipeline,
-  [string]$TreeVersion = "0_5"
+  [string]$TreeVersion = ""
 )
 
 Set-StrictMode -Version Latest
@@ -121,13 +122,10 @@ Assert-Command npm
 Assert-Command node
 
 if (-not $SkipUpstreams) {
-  Write-Step "Clone / update upstreams (read-only, gitignored)"
-  Ensure-UpstreamRepo `
-    -Url "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git" `
-    -Path (Join-Path $Root "upstreams\PathOfBuilding-PoE2")
-  Ensure-UpstreamRepo `
-    -Url "https://github.com/Chuanhsing/PoeCharm2.git" `
-    -Path (Join-Path $Root "upstreams\PoeCharm2")
+  Write-Step "Initialize pinned PoB2 / PoeCharm2 submodules"
+  npm.cmd run upstream:init
+  if ($LASTEXITCODE -ne 0) { throw "upstream:init failed" }
+  Write-Step "Clone / update Xiletrade (read-only, gitignored)"
   Ensure-UpstreamRepo `
     -Url "https://github.com/maxensas/xiletrade.git" `
     -Path (Join-Path $Root "upstreams\Xiletrade")
@@ -137,7 +135,7 @@ if (-not $SkipUpstreams) {
 
 if (-not $SkipInstall) {
   Write-Step "npm install"
-  npm install
+  npm.cmd install
   if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
 } else {
   Write-Step "Skipping npm install (-SkipInstall)"
@@ -147,9 +145,13 @@ if ($WithPipeline) {
   if ($SkipUpstreams) {
     throw "-WithPipeline requires upstreams. Remove -SkipUpstreams."
   }
-  Write-Step "Resource pipeline: npm run pipeline:all -- $TreeVersion"
+  Write-Step "Resource pipeline: npm run pipeline:all $(if ($TreeVersion) { "-- $TreeVersion" } else { '(locked tree version)' })"
   # pipeline:check is recommended but not hard-required here; surface failures clearly.
-  npm run pipeline:all -- $TreeVersion
+  if ($TreeVersion) {
+    npm.cmd run pipeline:all -- $TreeVersion
+  } else {
+    npm.cmd run pipeline:all
+  }
   if ($LASTEXITCODE -ne 0) { throw "pipeline:all failed" }
 }
 
@@ -157,7 +159,7 @@ if (-not $SkipPackage) {
   Write-Step "Clear previous package artifacts"
   Clear-BuildArtifacts
   Write-Step "Build local Electron package (npm run dist:electron)"
-  npm run dist:electron
+  npm.cmd run dist:electron
   if ($LASTEXITCODE -ne 0) { throw "dist:electron failed" }
   Write-Host ""
   Write-Host "Done. Installer artifacts under release/ (or directories.output / electron-builder --config). Renderer dist/, main dist-electron/." -ForegroundColor Green

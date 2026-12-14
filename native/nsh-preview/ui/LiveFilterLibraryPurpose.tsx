@@ -6,25 +6,38 @@ export function LiveFilterLibraryPurpose({ t }: { t: Translate }) {
   const purpose = computed(() => libraryPurposeContent(t))
   const wide = signal(false)
 
-  return <View onLayout={({ bounds }) => wide.set(bounds.size.width >= 880)}
-    style={{ padding: 10, gap: 6, borderRadius: 5, borderLeftWidth: 3, borderLeftColor: '#5590bd', backgroundColor: '#192c40' }}>
-    <Text style={{ color: '#a9d4ff', fontSize: 13, fontWeight: 600 }}>{purpose().label}</Text>
-    <Text style={{ color: '#e0efff', fontSize: 16, fontWeight: 600 }}>{purpose().title}</Text>
-    <Text style={{ color: '#c3d3e3', fontSize: 13 }}>{purpose().description}</Text>
+  return <View onLayout={({ bounds }) => wide.set(bounds.size.width >= 660)}
+    style={{ padding: 12, gap: 10, borderRadius: 4, borderWidth: 1, borderColor: '#2b424c',
+      borderLeftWidth: 3, borderLeftColor: '#5d9fb6', backgroundColor: '#0f171b' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+      <View style={{ width: 29, height: 29, flexShrink: 0, borderWidth: 1, borderColor: '#355661', borderRadius: 3,
+        backgroundColor: '#12242b', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#8acadd', fontSize: 16 }}>✦</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={{ color: '#7fafc0', fontSize: 12, fontWeight: 600 }}>{purpose().label}</Text>
+        <Text style={{ color: '#c9e4ed', fontSize: 16, fontWeight: 600 }}>{purpose().title}</Text>
+        <Text style={{ color: '#91a7b0', fontSize: 13 }}>{purpose().description}</Text>
+      </View>
+    </View>
     <View style={{ flexDirection: wide() ? 'row' : 'column', gap: 6 }}>
       {purpose().steps.map(({ title, description }, index) => <View
-        style={{ flex: wide() ? 1 : undefined, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-          padding: 7, borderRadius: 4, backgroundColor: '#142438' }}>
-        <View style={{ width: 22, height: 22, borderRadius: 4, backgroundColor: '#263e55', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#a9d4ff', fontSize: 13 }}>{index + 1}</Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={{ color: '#dbe9f7', fontSize: 13, fontWeight: 600 }}>{title}</Text>
-          <Text style={{ color: '#b9c9da', fontSize: 12 }}>{description}</Text>
+        style={{ flex: wide() ? 1 : undefined, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <If when={wide() && index > 0}><Text style={{ color: '#476c7c', fontSize: 13 }}>→</Text></If>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8,
+          padding: 7, borderWidth: 1, borderColor: '#253a43', borderRadius: 3, backgroundColor: '#121d22' }}>
+          <View style={{ width: 23, height: 23, flexShrink: 0, borderWidth: 1, borderColor: '#36545f', borderRadius: 3,
+            backgroundColor: '#14262e', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: '#8acadd', fontSize: 14 }}>{['↻', '≡', '✓'][index]}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={{ color: '#bed8e1', fontSize: 13, fontWeight: 600 }}>{title}</Text>
+            <Text style={{ color: '#748992', fontSize: 12 }}>{description}</Text>
+          </View>
         </View>
       </View>)}
     </View>
-    <Text style={{ color: '#b9c9da', fontSize: 12 }}>{t(
+    <Text style={{ color: '#748992', fontSize: 12 }}>{t(
       'In NSH, auto refresh applies to installed plans that use price tiers, when enabled for the realm.',
       '在 NSH 中，本区启用自动刷新后，已安装且使用价格档的方案才会随行情更新。',
       '在 NSH 中，本區啟用自動重新整理後，已安裝且使用價格檔的方案才會隨行情更新。',

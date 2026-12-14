@@ -1,4 +1,8 @@
-import { computed, effect, List, signal, Text, View } from 'nsh'
+import { computed, effect, Image, List, signal, Text, View } from 'nsh'
+import lookup from '@editor-icons'
+import { resolveItemIconName } from '@/engine/itemIcons'
+import { editorIcons } from './editorIcons'
+import { Icon } from './WorkbenchShell'
 import type { ListRef, PressEvent } from 'nsh'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import { EquipmentTooltip, type EquipmentHint, type EquipmentHintAnchor } from './EquipmentTooltip'
@@ -14,8 +18,20 @@ interface EquipmentTile {
   archived?: boolean
 }
 
-const tileWidth = 168
-const tileHeight = 78
+const itemIndex = { lookup: lookup.equipment }
+
+export function EquipmentArt(props: { name: string; baseType: string; size: number }) {
+  const id = computed(() => resolveItemIconName(props.name, itemIndex) ?? resolveItemIconName(props.baseType, itemIndex))
+  const image = editorIcons(() => [id()])
+  return <View style={{ width: props.size, height: props.size, flexShrink: 0, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: '#4a4539', backgroundImage: 'linear-gradient(145deg, #22221e, #0e0f0d)' }}>
+    <If when={image(id())}><Image src={image(id())!} style={{ width: props.size - 10, height: props.size - 10, objectFit: 'contain' }} /></If>
+    <If when={!image(id())}><Icon name="Swords" size={24} /></If>
+  </View>
+}
+
+const tileWidth = 152
+const tileHeight = 180
 const gap = 8
 const scrollbarSpace = 16
 
@@ -57,17 +73,17 @@ export function EquipmentGrid(props: {
         {tiles().map((tile) => {
           const selected = () => props.selectedId === tile.id
           const style = () => ({
-            width: width() ? Math.min(tileWidth, availableWidth()) : tileWidth, height: tileHeight,
-            flexShrink: 0, alignItems: 'stretch' as const, justifyContent: 'flex-start' as const,
-            paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderRadius: 5,
-            borderColor: selected() ? '#87bbf0' : '#455a70',
-            backgroundColor: selected() ? '#185488' : '#263b52', opacity: tile.archived ? 0.72 : 1,
+            width: Math.floor((availableWidth() + gap) / columns()) - gap, height: tileHeight,
+            flexShrink: 0, paddingHorizontal: 8, paddingVertical: 9, borderWidth: 1, borderRadius: 3,
+            borderColor: selected() ? '#d4b483' : '#38352f',
+            backgroundImage: selected() ? 'linear-gradient(#211e18, #11100e)' : 'linear-gradient(#151613, #111111)',
+            opacity: tile.archived ? 0.72 : 1,
           })
-          const content = () => <View style={{ gap: 1, minWidth: 0 }}>
-            <Text style={{ color: '#ffffff', fontSize: 14, fontWeight: '600', numberOfLines: 1 }}>{tile.name}</Text>
-            {tile.baseType !== tile.name && <Text style={{ color: '#b9c9da', fontSize: 12, numberOfLines: 1 }}>{tile.baseType}</Text>}
-            {tile.status && <Text style={{ color: '#b9c9da', fontSize: 11, numberOfLines: 1 }}>{tile.status}</Text>}
-            {tile.price && <Text style={{ color: '#d6bd89', fontSize: 11, numberOfLines: 1 }}>{tile.price}</Text>}
+          const content = () => <View style={{ gap: 4, minWidth: 0, alignItems: 'center' }}>
+            <EquipmentArt name={tile.name} baseType={tile.baseType} size={82} />
+            <Text style={{ color: '#d4c4a4', fontSize: 13, textAlign: 'center', numberOfLines: 2 }}>{tile.name}</Text>
+            {tile.baseType !== tile.name && <Text style={{ color: '#938a78', fontSize: 11, numberOfLines: 1 }}>{tile.baseType}</Text>}
+            <Text style={{ color: '#b89c62', fontSize: 11, numberOfLines: 1 }}>{[tile.status, tile.price].filter(Boolean).join(' · ')}</Text>
           </View>
           const tooltip = () => <EquipmentTooltip t={props.t} id={tile.id} name={tile.name} baseType={tile.baseType}
             locked={props.locked} activeAnchor={activeHint()} read={props.readHint}
@@ -84,7 +100,7 @@ export function EquipmentGrid(props: {
           }
           return <View role={props.cardRole ?? 'button'} accessibilityLabel={tile.label ?? tile.name}
             accessibilityState={{ selected: selected(), disabled: props.locked ?? false }} focusable={!props.locked}
-            style={style()} tooltip={tooltip()} onPress={press}>{content()}</View>
+            style={style()} hoverStyle={{ borderColor: '#a18a5b' }} tooltip={tooltip()} onPress={press}>{content()}</View>
         })}
       </View>}
     </List>

@@ -64,9 +64,9 @@ export function LiveFilterCommandPalette(props: { palette: LiveFilterPalette; co
 
   return <Dialog open role="dialog" accessibilityLabel={title(t)} animation="none"
     onOpenChange={({ open }) => { if (!open) props.palette.close() }}
-    backdropStyle={{ backgroundColor: '#101822aa' }}
+    backdropStyle={{ backgroundColor: '#030504b8' }}
     style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: 520, maxWidth: '100%', height: '70%', maxHeight: 460, padding: 14, gap: 8, backgroundColor: '#192536', borderRadius: 6 }}>
+    <View style={{ width: 520, maxWidth: '100%', height: '70%', maxHeight: 460, padding: 14, gap: 8, backgroundColor: '#161814', borderWidth: 1, borderColor: '#5c5138', borderRadius: 6 }}>
       <View style={row}>
         <Caption value={`${title(t)} · ${keymap.label(shortcut)}`} />
         <Action label={t('Close', '关闭', '關閉', '닫기')}

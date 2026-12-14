@@ -1,0 +1,6 @@
+[submodule "upstreams/PathOfBuilding-PoE2"]
+	path = upstreams/PathOfBuilding-PoE2
+	url = https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git
+[submodule "upstreams/PoeCharm2"]
+	path = upstreams/PoeCharm2
+	url = https://github.com/Chuanhsing/PoeCharm2.git
