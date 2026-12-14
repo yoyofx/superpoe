@@ -24,6 +24,7 @@ export const MARKET_CATEGORY_TRANSLATIONS: ReadonlyArray<readonly [id: string | 
   ['weapon.wand', 'Wand', '法杖', '法杖', 'Wands'],
   ['weapon.sceptre', 'Sceptre', '短杖', '權杖', 'Sceptres'],
   ['weapon.staff', 'Staff', '长杖', '長杖', 'Staves'],
+  ['weapon.trap', 'Trap', '陷阱', '陷阱', 'Traps'],
   ['weapon.rod', 'Fishing Rod', '鱼竿', '釣竿', 'Fishing Rods'],
   ['armour', 'Any Armour', '任意护甲', '任意護甲'],
   ['armour.helmet', 'Helmet', '头盔', '頭盔', 'Helmets'],

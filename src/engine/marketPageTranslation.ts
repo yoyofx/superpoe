@@ -13,6 +13,8 @@ export interface MarketPageTranslationPayload {
   gamePairs: MarketTranslationPair[]
   /** Candidates shown by the official item-name/base-type selector. */
   itemPairs?: MarketTranslationPair[]
+  /** Searchable item names in either Chinese locale, keyed by canonical English. */
+  itemAliasPairs?: MarketTranslationPair[]
   /** Candidates shown by the official stat/modifier selector. */
   filterPairs?: MarketTranslationPair[]
 }
@@ -283,6 +285,7 @@ function findLocalizedMatches(
   value: string,
   pairs: readonly MarketTranslationPair[],
   limit: number,
+  itemAliases?: (source: string) => readonly string[],
 ): MarketTranslationPair[] {
   if (!value || !/[\u0080-\uFFFF]/.test(value)) return []
   const normalized = normalizeMarketText(value).toLocaleLowerCase()
@@ -291,11 +294,17 @@ function findLocalizedMatches(
   const seen = new Set<string>()
   const result: MarketTranslationPair[] = []
   const candidates = pairs
-    .map((pair, index) => ({
-      pair,
-      index,
-      score: scoreLocalizedMatch(value, pair[1]),
-    }))
+    .map((pair, index) => {
+      const [source, label] = pair
+      let score = scoreLocalizedMatch(value, label)
+      for (const alias of itemAliases?.(source) || []) {
+        if (alias === label) continue
+        const match = scoreLocalizedMatch(value, alias)
+        if (match && (!score || match.kind < score.kind
+          || (match.kind === score.kind && match.gap < score.gap))) score = match
+      }
+      return { pair, index, score }
+    })
     .filter((candidate): candidate is { pair: MarketTranslationPair; index: number; score: LocalizedMatchScore } => Boolean(candidate.score))
     .sort((left, right) => {
       return left.score.kind - right.score.kind
@@ -332,6 +341,8 @@ export class MarketPageTranslator {
   private readonly allGamePairs: MarketTranslationPair[]
   private readonly allItemPairs: MarketTranslationPair[]
   private readonly allFilterPairs: MarketTranslationPair[]
+  private readonly itemAliases = new Map<string, string[]>()
+  private readonly itemAliasReverse = new Map<string, MarketTranslationPair[]>()
   private readonly translationCache = new Map<string, string>()
 
   constructor(payload: MarketPageTranslationPayload) {
@@ -350,6 +361,13 @@ export class MarketPageTranslator {
     addPairs(this.gameExact, this.gameTemplates, payload.gamePairs)
     addReversePairs(this.uiReverse, this.allUiPairs)
     addReversePairs(this.gameReverse, this.allGamePairs)
+    for (const [source, alias] of payload.itemAliasPairs || []) {
+      const key = normalizeMarketText(source).toLocaleLowerCase()
+      const aliases = this.itemAliases.get(key) || []
+      aliases.push(alias)
+      this.itemAliases.set(key, aliases)
+      addReversePair(this.itemAliasReverse, source, alias)
+    }
     this.uiReverseTemplates = buildReverseTemplates(this.allUiPairs)
     this.gameReverseTemplates = buildReverseTemplates(this.allGamePairs)
   }
@@ -403,6 +421,22 @@ export class MarketPageTranslator {
     return template?.[0]
   }
 
+  findItemSource(value: string): string | undefined {
+    const matches = this.itemAliasReverse.get(normalizeMarketText(value).toLocaleLowerCase())
+    if (matches?.length === 1) return matches[0][0]
+    return this.findSource(value, true)
+  }
+
+  getItemSearchAliases(value: string): readonly string[] {
+    const key = normalizeMarketText(value).toLocaleLowerCase()
+    const aliases = this.itemAliases.get(key)
+    if (aliases) return aliases
+    const matches = this.itemAliasReverse.get(key)
+    if (matches?.length !== 1) return []
+    const canonical = matches[0][0]
+    return [canonical, ...(this.itemAliases.get(normalizeMarketText(canonical).toLocaleLowerCase()) || [])]
+  }
+
   /**
    * Returns localized candidates for a filter query. Exact matches are first;
    * substring matches make partial Chinese item/stat searches useful without
@@ -420,7 +454,8 @@ export class MarketPageTranslator {
     const sourcePairs = !includeGame ? this.allUiPairs
       : scope === 'all' ? [...this.allUiPairs, ...scopedGamePairs]
         : scopedGamePairs
-    return findLocalizedMatches(value, sourcePairs, limit)
+    return findLocalizedMatches(value, sourcePairs, limit,
+      scope === 'items' ? (source) => this.getItemSearchAliases(source) : undefined)
   }
 
   /**
@@ -432,8 +467,10 @@ export class MarketPageTranslator {
     value: string,
     pairs: readonly MarketTranslationPair[],
     limit = 40,
+    scope?: 'items',
   ): MarketTranslationPair[] {
-    return findLocalizedMatches(value, pairs, limit)
+    return findLocalizedMatches(value, pairs, limit,
+      scope === 'items' ? (source) => this.getItemSearchAliases(source) : undefined)
   }
 
   getSuggestionPairs(scope: 'items' | 'filters'): MarketTranslationPair[] {

@@ -108,16 +108,16 @@ const trackedFilterInputs = new Set<HTMLInputElement>()
 const marketFilterPicker = new MarketFilterPicker({
   execute: (source) => webFrame.executeJavaScript(source),
   localize: (source) => marketPageTranslator.translate(source, true),
+  itemAliases: (source) => marketPageTranslator.getItemSearchAliases(source),
   text: l,
   statData: () => ipcRenderer.invoke('market-filter-picker:stats', language),
   beforeOpen: () => removeLocalizedSuggestionPanel(),
   modalState: (open, presentation, reason) => ipcRenderer.send('market-filter-picker:state', { open, presentation, reason }),
   itemData: async () => {
     const [catalog, categories] = await Promise.all([
-      getOfficialSuggestionData('items'), ipcRenderer.invoke('market-filter-picker:item-categories'),
+      getOfficialSuggestionData('items'), ipcRenderer.invoke('market-filter-picker:item-categories').catch(() => []),
     ])
-    if (!catalog || !Array.isArray(categories)) throw new Error('Item catalog unavailable')
-    return { catalog, categories }
+    return { catalog, categories: Array.isArray(categories) ? categories : [] }
   },
   labels: async () => {
     const data = await getOfficialSuggestionData('filters') as { result?: Array<{ filters?: Array<{ id?: string; text?: string; label?: string }> }> } | undefined
@@ -264,7 +264,9 @@ async function loadOfficialSuggestionCatalog(
     kind === 'stats' ? data : undefined,
     localizeOfficialSuggestion,
     200,
-    (localized) => marketPageTranslator.findSource(localized, true),
+    (localized) => kind === 'items'
+      ? marketPageTranslator.findItemSource(localized)
+      : marketPageTranslator.findSource(localized, true),
   )
 }
 
@@ -624,7 +626,7 @@ async function showLocalizedSuggestionPanel(input: HTMLInputElement, value: stri
     return
   }
   const pairs = catalog ? officialSuggestionPairsForInput(input, catalog) : []
-  const candidates = marketPageTranslator.findMatchesInPairs(value, pairs, 40)
+  const candidates = marketPageTranslator.findMatchesInPairs(value, pairs, 40, dataKind === 'items' ? dataKind : undefined)
   if (!candidates.length) {
     removeLocalizedSuggestionPanel()
     return

@@ -92,6 +92,7 @@ function statLineVariants(value: string): string[] {
 export const itemTranslationFiles = [...ITEM_FILES, ...STAT_FILES, ...NODE_NAME_FILES, ...RARE_NAME_FILES]
 
 export class ItemTranslationCatalog {
+  private readonly itemNames = new Map<string, string>()
   private readonly cnToEnglish = new Map<string, string>()
   private readonly englishToCn = new Map<string, string>()
   private readonly cnStatToEnglish = new Map<string, string>()
@@ -100,7 +101,8 @@ export class ItemTranslationCatalog {
   private readonly cnStatTemplates: ReverseTemplate[] = []
   private readonly rareNameParts: Array<{ chinese: string; english: string }> = []
 
-  constructor(read: (file: string) => string | undefined, supplementalJson?: string) {
+  constructor(read: (file: string) => string | undefined, supplementalJson?: string,
+    items?: { locale: string; marketNames?: Record<string, string> }) {
     for (const fileName of ITEM_FILES) {
       const content = read(fileName)
       if (!content) continue
@@ -108,6 +110,7 @@ export class ItemTranslationCatalog {
         const english = row[0]?.trim()
         const chinese = row[1]?.trim()
         if (english && chinese && english !== chinese) {
+          if (items && fileName !== 'ItemsTab.csv' && !this.itemNames.has(english)) this.itemNames.set(english, chinese)
           if (!this.cnToEnglish.has(chinese)) this.cnToEnglish.set(chinese, english)
           if (!this.englishToCn.has(english)) this.englishToCn.set(english, chinese)
           // Variant stats such as "Legacy of {0}" use the short item token
@@ -131,10 +134,11 @@ export class ItemTranslationCatalog {
     }
     if (supplementalJson) {
       try {
-        const supplemental = JSON.parse(supplementalJson) as { lookup?: unknown }
+        const supplemental = JSON.parse(supplementalJson) as { locale?: string; lookup?: unknown }
         if (supplemental.lookup && typeof supplemental.lookup === 'object' && !Array.isArray(supplemental.lookup)) {
           for (const [english, chinese] of Object.entries(supplemental.lookup)) {
             if (typeof chinese !== 'string' || !english || !chinese) continue
+            if (items && supplemental.locale === items.locale && !this.itemNames.has(english)) this.itemNames.set(english, chinese)
             if (!this.englishToCn.has(english)) this.englishToCn.set(english, chinese)
             if (!this.cnToEnglish.has(chinese)) this.cnToEnglish.set(chinese, english)
           }
@@ -142,6 +146,9 @@ export class ItemTranslationCatalog {
       } catch {
         // Supplemental presentation data is optional.
       }
+    }
+    for (const [english, localized] of Object.entries(items?.marketNames || {})) {
+      if (typeof localized === 'string' && !this.itemNames.has(english)) this.itemNames.set(english, localized)
     }
     for (const fileName of STAT_FILES) {
       const content = read(fileName)
@@ -188,6 +195,10 @@ export class ItemTranslationCatalog {
     this.rareNameParts.sort((left, right) => right.chinese.length - left.chinese.length)
     this.statTemplates.sort((left, right) => right.literalLength - left.literalLength)
     this.cnStatTemplates.sort((left, right) => right.literalLength - left.literalLength)
+  }
+
+  getItemNames(): ReadonlyMap<string, string> {
+    return this.itemNames
   }
 
   /** Adds authoritative runtime translations (for example official trade options). */

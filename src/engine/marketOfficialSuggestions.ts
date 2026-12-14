@@ -24,7 +24,7 @@ const BASE_CATEGORIES: Record<string, string> = {
   'Two Hand Mace': 'weapon.twomace', 'One Hand Sword': 'weapon.onesword', 'Two Hand Sword': 'weapon.twosword',
   Bow: 'weapon.bow', Crossbow: 'weapon.crossbow', Claw: 'weapon.claw', Dagger: 'weapon.dagger',
   Flail: 'weapon.flail', Spear: 'weapon.spear', Sceptre: 'weapon.sceptre', Staff: 'weapon.staff',
-  Wand: 'weapon.wand', 'Fishing Rod': 'weapon.rod', Talisman: 'weapon.talisman',
+  Wand: 'weapon.wand', Trap: 'weapon.trap', 'Fishing Rod': 'weapon.rod', Talisman: 'weapon.talisman',
   Charm: 'flask.charm', Jewel: 'jewel', Flask: 'flask',
 }
 
@@ -32,11 +32,32 @@ export function buildOfficialItemCategoryPairs(bases: Record<string, { type?: st
   localizers: Array<(text: string) => string> = []): Array<[string, string]> {
   return Object.entries(bases).flatMap(([name, base]) => {
     const category = base.type === 'Staff' && base.subType === 'Warstaff' ? 'weapon.warstaff'
+      : base.type === 'Shield' && name.endsWith(' Buckler') ? 'armour.buckler'
       : base.type === 'Flask' && ['Life', 'Mana'].includes(base.subType || '') ? `flask.${base.subType!.toLowerCase()}`
       : BASE_CATEGORIES[base.type || '']
     return category ? [name, ...localizers.map((localize) => localize(name))]
       .filter(Boolean).map((label): [string, string] => [label, category]) : []
   })
+}
+
+export function mergeOfficialItemCategoryPairs(
+  bases: Array<[string, string]>,
+  categories: Record<string, Record<string, string>> = {},
+  names: Record<string, Record<string, string>> = {},
+): Array<[string, string]> {
+  const pairs = new Map(bases)
+  const add = (label: string, category: string) => {
+    const existing = pairs.get(label)
+    if (!existing || category.startsWith(`${existing}.`)) pairs.set(label, category)
+  }
+  for (const [name, category] of Object.entries(categories.en || {})) {
+    add(name, category)
+    for (const localized of Object.values(names)) {
+      if (localized[name]) add(localized[name], pairs.get(name) || category)
+    }
+  }
+  for (const [label, category] of Object.entries(categories['zh-rCN'] || {})) add(label, category)
+  return [...pairs]
 }
 
 /** Enrich actual selectable rows; catalog entries never create extra options. */
@@ -65,6 +86,33 @@ export function enrichOfficialItemCandidates(candidates: readonly OfficialMarket
   })
 }
 
+export function localizeOfficialItemLabel(source: string, item: OfficialMarketCandidate['item'],
+  localize: (value: string) => string): string {
+  const text = localize(source)
+  if (text !== source || !item?.name || !item.type) return text
+  const fullName = normalizeMarketText(`${item.name} ${item.type}`)
+  return normalizeMarketText(source) === fullName
+    ? `${localize(item.name)} ${localize(item.type)}`
+    : text
+}
+
+export function localizeOfficialItemCandidate(candidate: Pick<OfficialMarketCandidate, 'source' | 'item' | 'aliases'>,
+  localize: (value: string) => string,
+  itemAliases?: (value: string) => readonly string[]): Pick<OfficialMarketCandidate, 'text' | 'aliases'> {
+  const { source, item } = candidate
+  const text = localizeOfficialItemLabel(source, item, localize)
+  const aliases = new Set([...(candidate.aliases || []), ...(itemAliases?.(source) || [])])
+  for (const value of [item?.name, item?.type]) {
+    if (!value) continue
+    aliases.add(value)
+    aliases.add(localize(value))
+    for (const alias of itemAliases?.(value) || []) aliases.add(alias)
+  }
+  aliases.delete(source)
+  aliases.delete(text)
+  return { text, aliases: [...aliases] }
+}
+
 export function officialItemCandidateRarity(candidate: OfficialMarketCandidate, scope?: OfficialItemScope): string {
   if (candidate.item?.unique) return 'unique'
   return candidate.item?.equipment && ['normal', 'magic', 'rare'].includes(scope?.rarity || '') ? scope!.rarity : 'base'
@@ -76,12 +124,14 @@ function itemMatchesScope(candidate: OfficialMarketCandidate, scope?: OfficialIt
   if (scope.category) {
     const category = item?.category || ''
     const families: Record<string, string[]> = {
-      'weapon.onemelee': ['claw', 'dagger', 'onesword', 'oneaxe', 'onemace', 'spear', 'flail'],
-      'weapon.twomelee': ['twosword', 'twoaxe', 'twomace', 'warstaff', 'talisman'],
-      'weapon.ranged': ['bow', 'crossbow'], 'weapon.caster': ['wand', 'sceptre', 'staff'],
+      'weapon.onemelee': ['weapon.claw', 'weapon.dagger', 'weapon.onesword', 'weapon.oneaxe', 'weapon.onemace', 'weapon.spear', 'weapon.flail'],
+      'weapon.twomelee': ['weapon.twosword', 'weapon.twoaxe', 'weapon.twomace', 'weapon.warstaff', 'weapon.talisman'],
+      'weapon.ranged': ['weapon.bow', 'weapon.crossbow'],
+      'weapon.caster': ['weapon.wand', 'weapon.sceptre', 'weapon.staff'],
+      'currency.socketable': ['currency.rune', 'currency.soulcore', 'currency.idol'],
     }
     if (!(category === scope.category || category.startsWith(scope.category + '.')
-      || families[scope.category]?.some((suffix) => category === `weapon.${suffix}`))) return false
+      || families[scope.category]?.includes(category))) return false
   }
   if (['unique', 'uniquefoil'].includes(scope.rarity)) return item?.unique === true
   if (scope.rarity === 'nonunique') return item?.unique !== true
@@ -185,6 +235,18 @@ function addPair(
   target.push([sourceText, targetText])
 }
 
+function addOfficialItemPairs(
+  target: MarketTranslationPair[], raw: unknown, localize: LocalizeOfficialText,
+  seen: Set<string>, resolveSource?: ResolveOfficialSource,
+): void {
+  const item = asRecord(raw)
+  const type = stringValue(item?.type) || ''
+  const name = stringValue(item?.name)
+  addPair(target, type, localize, seen, resolveSource)
+  addPair(target, item?.text, (source) => localizeOfficialItemLabel(source, { type, name }, localize), seen, resolveSource)
+  addPair(target, name, localize, seen, resolveSource)
+}
+
 function optionPairs(
   option: unknown,
   localize: LocalizeOfficialText,
@@ -210,10 +272,7 @@ export function buildOfficialMarketSuggestionCatalog(
   for (const group of resultGroups(itemsData)) {
     const entries = Array.isArray(group.entries) ? group.entries : []
     for (const entry of entries) {
-      const item = asRecord(entry)
-      addPair(itemPairs, item?.type, localize, seenItems, resolveSource)
-      addPair(itemPairs, item?.text, localize, seenItems, resolveSource)
-      addPair(itemPairs, item?.name, localize, seenItems, resolveSource)
+      addOfficialItemPairs(itemPairs, entry, localize, seenItems, resolveSource)
     }
   }
 
@@ -270,10 +329,7 @@ export async function buildOfficialMarketSuggestionCatalogAsync(
   for (const group of resultGroups(itemsData)) {
     const entries = Array.isArray(group.entries) ? group.entries : []
     for (const entry of entries) {
-      const item = asRecord(entry)
-      addPair(itemPairs, item?.type, localize, seenItems, resolveSource)
-      addPair(itemPairs, item?.text, localize, seenItems, resolveSource)
-      addPair(itemPairs, item?.name, localize, seenItems, resolveSource)
+      addOfficialItemPairs(itemPairs, entry, localize, seenItems, resolveSource)
       await checkpoint()
     }
   }

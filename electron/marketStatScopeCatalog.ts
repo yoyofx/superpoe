@@ -11,12 +11,13 @@ export async function loadMarketStatScopes(dataRoot: string, descriptors: Array<
   try {
     lua.doStringSync(`scopeBases = {}; scopeBaseVariants = {}; scopeMods = {}; scopeUniques = {}
       scopeBaseSink = setmetatable({}, {__index = scopeBases, __newindex = function(_, name, base)
-        scopeBases[name] = base
-        scopeBaseVariants[name] = scopeBaseVariants[name] or {}
-        table.insert(scopeBaseVariants[name], base)
+        local displayName = base.name or name
+        scopeBases[displayName] = base
+        scopeBaseVariants[displayName] = scopeBaseVariants[displayName] or {}
+        table.insert(scopeBaseVariants[displayName], base)
       end})`)
     for (const file of readdirSync(path.join(dataRoot, 'Bases')).filter((name) => name.endsWith('.lua')).sort()) {
-      lua.doStringSync(`(function(...)\n${read('Bases/' + file)}\nend)(scopeBaseSink)`)
+      lua.doStringSync(`local baseFactory = (function(...)\n${read('Bases/' + file)}\nend)(scopeBaseSink)\nif type(baseFactory) == 'function' then baseFactory(scopeBaseSink) end`)
     }
     for (const file of ['ModItem', 'ModJewel', 'ModFlask', 'ModCharm', 'ModItemExclusive']) {
       lua.doStringSync(`scopeMods[${JSON.stringify(file)}] = (function()\n${read(file + '.lua')}\nend)()`)
