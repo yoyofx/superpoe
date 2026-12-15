@@ -93,7 +93,7 @@ describe('Xiletrade-compatible game item parser', () => {
       itemClass: 'Helmet', rarity: 'UNIQUE', name: 'The Unborn Lich', baseType: 'Ravenous Staff',
     })?.queryStatId).toBe('explicit.stat_2704225257')
     expect(matcher.match('+112 to Spirit', 'explicit', {
-      itemClass: 'Helmet', rarity: 'RARE', name: 'Hate Power', baseType: 'Runemastered Armoured Cap',
+      itemClass: 'Helmet', rarity: 'RARE', name: 'Hate Power', baseType: 'Runemastered Plumed Cap',
     })?.queryStatId).toBe('explicit.stat_3981240776')
     expect(matcher.match('25% increased Attack Speed', 'explicit', {
       itemClass: 'Quarterstaff', rarity: 'RARE', name: 'Empyrean Cry', baseType: 'Sinister Quarterstaff',
@@ -106,7 +106,7 @@ describe('Xiletrade-compatible game item parser', () => {
       rarity: 'RARE', name: 'Empyrean Cry', baseType: 'Sinister Quarterstaff',
     })).toMatchObject({ tradeCategory: 'weapon.warstaff', flags: { weapon: true, armourPiece: false } })
     expect(catalog.resolveItemContext('en', {
-      rarity: 'RARE', name: 'Hate Power', baseType: 'Runemastered Armoured Cap',
+      rarity: 'RARE', name: 'Hate Power', baseType: 'Runemastered Plumed Cap',
     })).toMatchObject({ tradeCategory: 'armour.helmet', flags: { weapon: false, armourPiece: true } })
   })
 
@@ -227,6 +227,8 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(catalog.resolveBaseType('zh-TW', '黃金塔盾')).toBe('Goldworked Tower Shield')
     expect(catalog.resolveBaseType('zh-TW', '響聲紋章盾')).toBe('Jingling Crest Shield')
     expect(catalog.resolveBaseType('zh-CN', '響聲紋章盾')).toBe('Jingling Crest Shield')
+    expect(catalog.resolveBaseType('zh-TW', '聖域之劍')).toBe('Sanctuary Sword')
+    expect(catalog.resolveBaseType('zh-TW', '殘毀手套')).toBe('Destroyer Mitts')
 
     const result = parseXiletradeItemText([
       '物品類別: 盾牌', '稀有度: 稀有', '蒼空 守護', '黃金塔盾', '--------',
@@ -268,6 +270,27 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.localized).toEqual({ name: '阿杜拉之冠', baseType: '響聲紋章盾' })
     expect(result.raw).toContain('Jingling Crest Shield')
     expect(result.raw).not.toContain('響聲紋章盾')
+  })
+
+  it('canonicalizes 0.26 Traditional Chinese base names supplied by the market item reference', () => {
+    const translations = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+    const language = {
+      locale: 'zh-TW' as const,
+      toEnglish: (value: string) => translations.toEnglish(value),
+      statToEnglish: (value: string) => translations.statToEnglish(value),
+    }
+    for (const [localizedBase, canonicalBase] of [
+      ['聖域之劍', 'Sanctuary Sword'],
+      ['殘毀手套', 'Destroyer Mitts'],
+    ] as const) {
+      const result = parseXiletradeItemText([
+        '物品種類: 裝備', '稀有度: 稀有', '風暴之刃', localizedBase, '--------',
+        '物品等級: 80',
+      ].join('\n'), { language })
+
+      expect(result.view.baseType).toBe(canonicalBase)
+      expect(result.raw).toContain(canonicalBase)
+    }
   })
 
   it('ports Xiletrade PoE2 unique-name disambiguation rules', () => {

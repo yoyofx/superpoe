@@ -4,7 +4,7 @@ import type {
   ParsedItemModifierEvidence,
 } from '../src/types/market.js'
 
-export const XILETRADE_UPSTREAM_COMMIT = '7daa877cc6f51cf4bf486bcc8ffdde4af3050a79'
+export const XILETRADE_UPSTREAM_COMMIT = '567db52d78b9c193b39b35c3ad485b59de30e79f'
 
 export interface CanonicalStatMatch {
   canonicalText: string

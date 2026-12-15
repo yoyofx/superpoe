@@ -187,8 +187,18 @@ export class ItemTranslationIndex {
         const marketNames = JSON.parse(readFileSync(marketNamesPath, 'utf8')) as {
           lookup?: Record<string, Record<string, string>>
         }
+        const reverseByLocalized = new Map<string, string | null>()
         for (const [english, localized] of Object.entries(marketNames.lookup?.[path.basename(root)] || {})) {
-          if (typeof localized === 'string' && !this.itemNames.has(english)) this.itemNames.set(english, localized)
+          if (typeof localized !== 'string' || !english || !localized) continue
+          if (!this.itemNames.has(english)) this.itemNames.set(english, localized)
+          const previous = reverseByLocalized.get(localized)
+          if (previous === undefined) reverseByLocalized.set(localized, english)
+          else if (previous !== english) reverseByLocalized.set(localized, null)
+        }
+        for (const [localized, english] of reverseByLocalized) {
+          if (!english) continue
+          if (!this.cnToEnglish.has(localized)) this.cnToEnglish.set(localized, english)
+          if (!this.englishToCn.has(english)) this.englishToCn.set(english, localized)
         }
       } catch {
         // The market can still use the primary catalog if the supplement is unavailable.

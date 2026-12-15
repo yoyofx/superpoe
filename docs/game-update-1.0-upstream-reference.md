@@ -3,7 +3,7 @@
 | 字段 | 值 |
 | --- | --- |
 | 状态 | 维护基线 |
-| 审阅日期 | 2026-12-10（全量），2026-12-11（PoB2 专项） |
+| 审阅日期 | 2026-12-10（全量），2026-12-11（PoB2 专项），2026-12-16（Xiletrade 专项） |
 | 应用基线 | SuperPoE2 `0.6.1`，提交 `5312998` |
 | 目标游戏版本 | Path of Exile 2 `1.0` |
 | 适用范围 | 本仓库当前引用的数据、代码、服务、图片、音频、内容、发布设施和工具链 |
@@ -57,13 +57,13 @@
 
 ## 3. 当前版本快照
 
-“远端 HEAD”记录各来源最近一次复检探测到的公开分支头部。PoB2 复检日期为 2026-12-11，其余来源为 2026-12-10。“当前锁定”是仓库文件或构建配置实际使用的版本。核对随包数据是否来自同一 PoB 基线时，以版本锁和两份 manifest 的具体提交为准。
+“远端 HEAD”记录各来源最近一次复检探测到的公开分支头部。PoB2 复检日期为 2026-12-11，Xiletrade 为 2026-12-16，其余来源为 2026-12-10。“当前锁定”是仓库文件或构建配置实际使用的版本。核对随包数据是否来自同一 PoB 基线时，以版本锁和两份 manifest 的具体提交为准。
 
 | 来源 ID | 项目 | 远端 HEAD 或访问状态 | 当前锁定 | 备注 |
 | --- | --- | --- | --- | --- |
 | `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | `dev` · `be5bcfba7b14af90c173611fb17697f449adebf3` | 资源 manifest `08f8cf97...`，Lua manifest `99bc6e10...` | `dev` 已加入 `src/TreeData/1_0`。现有 manifest 基线仍有差异，详见[专项复检](#32-2026-12-11-pob2-10-专项复检) |
 | `SRC-POECHARM` | [PoeCharm2](https://github.com/Chuanhsing/PoeCharm2) | `2e6bdc4879e89518ae92c40c95e7896cac141d55` | 资源 manifest `adc6e539...` | 当前工作区没有 `upstreams/PoeCharm2` checkout |
-| `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `59fe40c3f123481cdf6860fe7b94347550d63e94` | data manifest `7daa877c...` | 本地 `upstreams/Xiletrade` 存在并锁定在 manifest 提交 |
+| `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `567db52d78b9c193b39b35c3ad485b59de30e79f` | data manifest `567db52d...` | 当前无本地 checkout；四语言目录按该提交归档同步并记录逐文件 SHA-256 |
 | `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` | 结构读取参考此提交，规则表固定在 `4f3cd486d9e036170405fcbe2bff791f83e41fcd` | 父提交 `b28fdb7d...` 是未测试的 1.0 偏移基线 |
 | `SRC-POE2RADAR` | [POE2Radar](https://github.com/Sikaka/POE2Radar) | `a23cdb6bf8dfb59dee53008a86439f05b24e3a57` | 旧版地形补充表与 MIT 声明 | 现版地标规则已统一使用 GameHelper2 |
 | `SRC-STORYGUIDE` | [Poe2Storyguide](https://github.com/LiazR/Poe2Storyguide) | `e9e00821fc5c75f0c6faaf950c39aaa636995043` | 初次导入提交未知 | 内置剧情库来自本地 fork，导入 provenance 不完整 |
@@ -107,6 +107,13 @@
 GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`，其父提交 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 提供了 1.0 偏移更新基线。对照 `GameOffsets` 与 `Plugins/Radar` 后，地图雷达相关变化集中在 `Animated` 组件。旧版通过 `Animated + 0x358` 取得 `ModelInfo`，再从 `ModelInfo + 0x18` 取得模型文件记录。新版 `Animated + 0x438` 直接指向 `ModelFileRecord`。SuperPoE2 已更新房间模型扫描逻辑以使用新版指针。
 
 本机 1.0 客户端仍能用 `Game States` 特征码定位游戏状态。雷达已按实测调整地图界面根节点、区域 ID、玩家、实体表和地形偏移，并按父节点和子节点判断地图可见性。配偶的墓室（`G1_7`）已确认 Tab 地图能显示轮廓、兴趣点和绕障路线。`important_tgt_files.txt` 本机导入文件与上游规则表的 SHA-256 一致。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测) · [GameHelper2 提交](https://github.com/gordin/gamehelper2/commit/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6) · [1.0 偏移基线](https://github.com/gordin/gamehelper2/commit/b28fdb7d65fae93813a64a2a0962c0919aa6e13b)
+
+### 3.4 2026-12-16 Xiletrade 数据复检
+
+Xiletrade `master` 最新提交为 `567db52d78b9c193b39b35c3ad485b59de30e79f`（2026-12-11，合并 PoE2 1.0 过滤器更新），已同步 `FiltersTwo`、`ItemsTwo`、`CurrencyTwo`、`BasesTwo`、`ModsTwo`、`WordsTwo`、`ParsingRules` 和 `ItemClassTwo` 四语言数据。`public/data/xiletrade/manifest.json` 记录该提交与逐文件 SHA-256，通货本地化表已按新的 `CurrencyTwo` 重建。
+
+本轮数据变化包括英文 `ParsingRules`、装备/词缀/通货目录更新，以及 128 条底材显示名调整（例如 `Armoured Cap` 改为 `Plumed Cap`）。繁中 `BasesTwo` 已包含此前查价报错的 `聖域之劍` 与 `殘毀手套`，对应英文底材分别为 `Sanctuary Sword` 和 `Destroyer Mitts`。上游 `ItemsTwo` 的部分符炼传奇条目仍保留旧底材名；随包目录保留上游原文，分类和底材解析以 `BasesTwo` 与 PoB 基线为准。
+
 ## 4. A 类：构建期开源上游
 
 ### 4.1 主来源登记
@@ -115,7 +122,7 @@ GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`�
 | --- | --- | --- | --- | --- | --- |
 | `SRC-POB2` | 天赋树、职业、升华、装备、宝石、技能、词缀、区域数据、Lua 计算和天赋盘美术 | [LICENSE.md](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/0ed218c5477844352ee8b1465ae895a64245a6e1/LICENSE.md)，MIT 风格 | `upstreams/PathOfBuilding-PoE2/`、`scripts/build_pob_lua_bundle.py`、`scripts/gen_tree_data.py` | `public/pob-lua/`、`public/data/tree-web-*.json`、装备和技能 catalog、DDS、orbit、connector | 构建时只读 Git checkout，应用运行不联网 |
 | `SRC-POECHARM` | 简中、繁中、韩文通用翻译 | 未在根目录发现 LICENSE，发布前复核 | `upstreams/PoeCharm2/Data/Translate/`、`scripts/sync_poecharm_translations.py` | `public/data/Translate/`、`public/data/translation-files.json` | 构建时只读 Git checkout |
-| `SRC-XILETRADE` | 装备剪贴板解析、词缀消歧、交易 statId 和四语言查询目录 | [许可证目录](https://github.com/maxensas/xiletrade/tree/7daa877cc6f51cf4bf486bcc8ffdde4af3050a79/licenses)。仓库内含 GPLv3、LGPLv3 和 JSON MIT 文件，具体复制边界发布前复核 | `upstreams/Xiletrade/src/Xiletrade.Library/Data/Lang/`、`scripts/build_xiletrade_parser_catalog.mjs` | `public/data/xiletrade/`、`src/engine/poe2CurrencyLocalization.ts` | 构建时只读 Git checkout |
+| `SRC-XILETRADE` | 装备剪贴板解析、词缀消歧、交易 statId 和四语言查询目录 | [许可证目录](https://github.com/maxensas/xiletrade/tree/567db52d78b9c193b39b35c3ad485b59de30e79f/licenses)。仓库内含 GPLv3、LGPLv3 和 JSON MIT 文件，具体复制边界发布前复核 | `upstreams/Xiletrade/src/Xiletrade.Library/Data/Lang/`、`scripts/build_xiletrade_parser_catalog.mjs` | `public/data/xiletrade/`、`src/engine/poe2CurrencyLocalization.ts` | 构建时只读 Git checkout |
 | `SRC-POE2DB` | 缺失图片、用户可见描述、区域名称、规划器节点映射、WeGame 构筑转换、Agent 机制知识 | 未发现可对应源码仓库的开源许可证声明，网页内容和图片分发前复核 | 多个 `scripts/*poe2db*`、`scripts/story-guide-snapshot.mjs`、`electron/poe2dbClient.ts`、`electron/agent/poe2dbKnowledge.ts` | 本地图片、技能和镶嵌物详情、区域快照、规划器映射 | 资源管线运行时抓取，资源展示读取本地。构筑转换和 Agent 知识会实时请求 |
 | `SRC-GAMEHELPER2` | GameStates 特征码、对象结构、实体表、可行走网格和地形兴趣点 | 未在根目录发现 LICENSE，应用从上游下载固定版本规则 | `docs/story-guide-map-radar-maintenance.md`、`electron/gameRadarMemory.ts`、`electron/gameRadarRuleSource.ts` | 运行时读取结构和原始地标规则 | 有有效缓存时可离线开启雷达 |
 | `SRC-STORYGUIDE` | 章节、地图、节点、奖励、攻略图片和媒体 | 未在根目录发现 LICENSE，发布前复核 | `src/data/storyGuide/library.json`、参考 fork `yoyofx/Poe2Storyguide` | 剧情竞速内置资源库 | 应用运行读取本地 |
@@ -170,6 +177,8 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 ### 4.4 Xiletrade
 
 当前只读取 `src/Xiletrade.Library/Data/Lang/` 下的 `FiltersTwo`、`ItemsTwo`、`CurrencyTwo`、`BasesTwo`、`ModsTwo`、`WordsTwo`、`ParsingRules` 和 `ItemClassTwo`。
+
+当前随包目录基线为 Xiletrade `567db52d78b9c193b39b35c3ad485b59de30e79f`；上游更新后按以下顺序重建。
 
 1.0 动作：
 
