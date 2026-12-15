@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent, type Rectangle } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { gameRadarRouteModes, isGameRadarMarkerScale, type GameRadarRouteMode } from '../src/types/gameRadar.js'
+import { gameRadarIconLayers } from '../src/types/gameRadarIcons.js'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -2306,6 +2307,15 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (typeof enabled !== 'boolean') throw new Error('Invalid game radar outline state')
     if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
     gameOverlayProbe.setShowOutline(enabled)
+  })
+  ipcMain.handle('game-radar:set-icon-layer', (event, layer: unknown, enabled: unknown) => {
+    requireGameRadarSender(event)
+    const match = gameRadarIconLayers.find(option => option === layer)
+    if (!match || typeof enabled !== 'boolean') {
+      throw new Error('Invalid game radar icon layer')
+    }
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setIconLayer(match, enabled)
   })
   ipcMain.handle('game-radar:set-marker-scale', (event, scale: unknown) => {
     requireGameRadarSender(event)

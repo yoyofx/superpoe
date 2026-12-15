@@ -46,6 +46,7 @@ declare global {
       setEnabled(enabled: boolean): Promise<void>
       setMultiRoute(enabled: boolean): Promise<void>
       setShowOutline(enabled: boolean): Promise<void>
+      setIconLayer(layer: import('./types/gameRadarIcons').GameRadarIconLayer, enabled: boolean): Promise<void>
       setMarkerScale(scale: number): Promise<void>
       setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
       onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void

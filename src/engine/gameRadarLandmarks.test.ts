@@ -1,63 +1,94 @@
-import { mkdirSync, mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  getLandmarkRules, indexLandmarkFootprints, matchLandmarkEntrances, selectLandmarkAnchors, terrainGridOffset,
+  getDynamicLandmarkRules, getLandmarkRules, getTerrainMechanicRule, indexLandmarkFootprints, matchLandmarkEntrances,
+  normalizeLandmarkTerrainPath, prepareLandmarkRules,
   type LandmarkEntrance, type TerrainLandmark,
 } from '../../electron/gameRadarLandmarks.js'
 
-let userData: string
+const { loadRuleSource } = vi.hoisted(() => ({ loadRuleSource: vi.fn() }))
 
-vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => userData },
-}))
+vi.mock('../../electron/gameRadarRuleSource.js', () => ({ loadGameHelperRuleSource: loadRuleSource }))
+vi.mock('electron', () => ({ app: { isPackaged: false, getAppPath: () => process.cwd() } }))
 
-const transitionKey = 'metadata/terrain/example/areatransitions/bridge.tdt/2/1'
+const bridge = 'Metadata/Terrain/Example/AreaTransitions/Bridge.tdtx:2-y:1'
+const bridgeKey = 'metadata/terrain/example/areatransitions/bridge.tdt/2/1'
+const aliases = 'entity:Metadata/Monsters/Example/Reward|Metadata/Chests/Example/Reward'
+const boss = 'Metadata/Terrain/Maps/Bluff/Tiles/Feature/Beacon_01.tdtx:0-y:0'
+const stairs = 'Metadata/Terrain/Maps/SwampTower/Tiles/CentrePillar_02.tdtx:1-y:5'
 
-beforeAll(() => {
-  userData = mkdtempSync(join(tmpdir(), 'superpoe-radar-rules-'))
-  const directory = join(userData, 'game-overlays')
-  mkdirSync(directory)
-  writeFileSync(join(directory, 'important_tgt_files.txt'), '\uFEFF' + JSON.stringify({
-    '*': {
-      'Metadata/Terrain/Example/AreaTransitions/Bridge.tdtx:2-y:1': 'Global label',
-      'Metadata/Terrain/Example/Reward.tdtx:0-y:0': 'Global reward',
-    },
-    common: {
-      'Metadata/Terrain/Example/AreaTransitions/Bridge.tdtx:2-y:1': 'Common label',
-    },
-    TestArea: {
-      'Metadata\\Terrain\\Example\\AreaTransitions\\BRIDGE.TDTX:2-y:1': 'Local bridge',
-      'Metadata/Terrain/Example/OtherReward.tdtxx:1-y:0': 'Other reward',
-      'Metadata/Terrain/Example/Invalid.tdtx:256-y:0': 'Invalid terrain',
-      'Metadata/Monsters/Lever': 'Lever',
+beforeAll(async () => {
+  const important = {
+    common: { [bridge]: 'Common label', 'minimap:CommonIcon': 'Common icon' },
+    G4_8a: {
+      [bridge]: 'Area label',
+      [aliases]: 'Alias reward',
+      'minimap:G4_3_1_WhaleCarcass': 'Bloated Whale Carcass',
+      'Metadata/Monsters/Example/Lever': 'Lever',
     },
     G1_4: {
       'Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_oldforest.tdtx:3-y:4': 'The Red Vale',
     },
-    G4_3_1: {
-      'Metadata/Terrain/Islands/Tiles/TropicalIsland/Features/Shark_Arena_02.tdtx:2-y:3': 'Updated shark',
-      'Metadata/Terrain/Example/shark_arena_02.tdtx:2-y:3': 'Another template',
-    },
-  }))
+    G3_8: { 'minimap:G3_8_ParasiteRare': "Parasite's Lair" },
+  }
+  const files = { important_tgt_files: important, boss_arena_tgt_files: { [boss]: 'Boss' }, stairs_tgt_files: { [stairs]: 'Stairs' } }
+  loadRuleSource.mockImplementation(async (source: keyof typeof files) => Buffer.from('\uFEFF' + JSON.stringify(files[source])))
+  await prepareLandmarkRules()
 })
 
-afterAll(() => {
-  const directory = join(userData, 'game-overlays')
-  unlinkSync(join(directory, 'important_tgt_files.txt'))
-  rmdirSync(directory)
-  rmdirSync(userData)
+it('keeps area and common terrain rules independent', () => {
+  expect(getLandmarkRules('G4_8a').flatMap(group => group.get(bridgeKey) ?? [])).toEqual([
+    { kind: 'exit', label: 'Area label', ruleId: `G4_8a|${bridge}` },
+    { kind: 'exit', label: 'Common label', ruleId: `common|${bridge}` },
+  ])
+  expect(getLandmarkRules('G4_8b').flatMap(group => group.get(bridgeKey) ?? []).map(rule => rule.label)).toEqual(['Common label'])
 })
 
-it('imports terrain rules into an area without built-in rules and applies the most specific rule', () => {
-  const rules = getLandmarkRules('TestArea') ?? {}
-  expect(Object.fromEntries(Object.entries(rules).filter(([key]) => key.startsWith('metadata/terrain/example/')))).toEqual({
-    [transitionKey]: { kind: 'exit', label: 'Local bridge' },
-    'metadata/terrain/example/reward.tdt/0/0': { kind: 'reward', label: 'Global reward' },
-    'metadata/terrain/example/otherreward.tdt/1/0': { kind: 'reward', label: 'Other reward' },
-  })
-  expect(getLandmarkRules('AnotherArea')?.[transitionKey]).toEqual({ kind: 'exit', label: 'Common label' })
+it('applies the two flat upstream tables in areas outside the campaign rules', () => {
+  const rules = getLandmarkRules('EndgameExample')
+  const lookup = (key: string) => rules.flatMap(group => group.get(key) ?? [])
+  expect(lookup('metadata/terrain/maps/bluff/tiles/feature/beacon_01.tdt/0/0')).toEqual([
+    { kind: 'boss', label: '首领房', ruleId: `boss_arena_tgt_files|${boss}` },
+  ])
+  expect(lookup('metadata/terrain/maps/swamptower/tiles/centrepillar_02.tdt/1/5')).toEqual([
+    { kind: 'stairs', label: '楼梯', ruleId: `stairs_tgt_files|${stairs}` },
+  ])
+})
+
+it('uses the verified Willow arena only in the Willow area', () => {
+  const key = 'metadata/terrain/maps/willow/tiles/arena_flat2.tdt/4/4'
+  expect(getLandmarkRules('MapWillow').flatMap(group => group.get(key) ?? [])).toMatchObject([
+    { kind: 'boss', label: '首领房' },
+  ])
+  expect(getLandmarkRules('MapRazedFields').some(group => group.has(key))).toBe(false)
+})
+
+it('matches the waygate and campaign runestone terrain only at the upstream subtile', () => {
+  const temple = normalizeLandmarkTerrainPath('Metadata/Terrain/Leagues/Incursion/Tiles/Features/Waygates/WaygateDevice_01.tdtx')
+  const runestone = normalizeLandmarkTerrainPath('Metadata/Terrain/Leagues/Expedition/Tiles/CampaignRunes/Runestone_01.tdtx')
+  expect(getTerrainMechanicRule(temple, 1, 1)?.kind).toBe('temple')
+  expect(getTerrainMechanicRule(runestone, 1, 1)?.kind).toBe('runestone')
+  expect(getTerrainMechanicRule(temple, 1, 2)).toBeUndefined()
+  expect(getTerrainMechanicRule(runestone.replace('campaignrunes', 'features'), 1, 1)).toBeUndefined()
+})
+
+it('uses current-area entity alternatives and exact minimap icon states', () => {
+  const rules = getDynamicLandmarkRules('G4_8a')
+  for (const path of ['metadata/monsters/example/reward', 'metadata/chests/example/reward']) {
+    expect(rules.entityPaths.get(path)).toEqual({ kind: 'reward', label: 'Alias reward', ruleId: `G4_8a|${aliases}` })
+  }
+  expect(rules.entityPaths.has('metadata/monsters/example/lever')).toBe(false)
+  expect([...rules.minimapIcons.keys()]).toEqual(['G4_3_1_WhaleCarcassActive', 'G4_3_1_WhaleCarcassInactive'])
+  expect(rules.minimapIcons.get('G4_3_1_WhaleCarcassInactive')?.label).toBe('膨胀的鲸鱼尸体')
+  expect(getDynamicLandmarkRules('G4_8b').entityPaths.size).toBe(0)
+  expect(getDynamicLandmarkRules('G4_8b').minimapIcons.size).toBe(0)
+  expect(getDynamicLandmarkRules('G3_8').minimapIcons.get('G3_8_ParasiteRareActive')?.label).toBe('寄生虫巢穴')
+})
+
+it('translates the upstream name at the updated subtile', () => {
+  const [area] = getLandmarkRules('G1_4')
+  const terrain = 'metadata/terrain/woods/areatransitions/redvale_transition_02_oldforest.tdt'
+  expect(area.has(`${terrain}/2/4`)).toBe(false)
+  expect(area.get(`${terrain}/3/4`)?.[0]?.label).toBe('赤谷')
 })
 
 const reward: TerrainLandmark = { kind: 'reward', label: '竞技场', tileIndex: 0, gridX: 0, gridY: 0, height: 0 }
@@ -87,60 +118,5 @@ describe('terrain landmark placement', () => {
 
   it('keeps an estimate when there are multiple doors of the same type on one footprint', () => {
     expect(match([arenaDoor, { ...arenaDoor, gridX: 7 }, exitDoor])).toEqual(new Map([[exit, exitDoor]]))
-  })
-
-  it('uses the configured boss only when its entity type and arena both match', () => {
-    const entityPath = 'metadata/monsters/example/boss'
-    const bossLandmark = { ...reward, entityPath }
-    const boss: LandmarkEntrance = { ...arenaDoor, kind: 'boss', entityPath }
-    const unrelated = { ...boss, entityPath: 'metadata/monsters/example/summon' }
-    const misplaced = { ...boss, gridX: 101 }
-    const resolve = (entities: LandmarkEntrance[]) =>
-      matchLandmarkEntrances([bossLandmark], entities, footprints, 6, 23, 250)
-    expect(resolve([unrelated, misplaced]).size).toBe(0)
-    expect(resolve([arenaDoor, unrelated, misplaced])).toEqual(new Map([[bossLandmark, arenaDoor]]))
-    expect(resolve([arenaDoor, unrelated, misplaced, boss])).toEqual(new Map([[bossLandmark, boss]]))
-    expect(resolve([boss, arenaDoor])).toEqual(new Map([[bossLandmark, boss]]))
-    expect(resolve([boss, { ...boss, gridX: 7 }, arenaDoor])).toEqual(new Map([[bossLandmark, arenaDoor]]))
-  })
-
-  it('follows a changed upstream subtile and keeps overrides tied to the full terrain path', () => {
-    const rules = getLandmarkRules('G4_3_1')
-    const shark = 'metadata/terrain/islands/tiles/tropicalisland/features/shark_arena_02.tdt'
-    expect(rules?.[`${shark}/2/3`]).toEqual({ kind: 'reward', label: '巨白鲨', refinesOrigin: true })
-    expect(rules?.[`${shark}/0/0`]).toEqual({ kind: 'reward', label: '巨白鲨' })
-    expect(rules?.['metadata/terrain/example/shark_arena_02.tdt/2/3']).toEqual({
-      kind: 'reward', label: 'Another template',
-    })
-  })
-
-  it('replaces a non-origin subtile when the upstream moves it', () => {
-    const rules = getLandmarkRules('G1_4')
-    const terrain = 'metadata/terrain/woods/areatransitions/redvale_transition_02_oldforest.tdt'
-    expect(rules?.[`${terrain}/2/4`]).toBeUndefined()
-    expect(rules?.[`${terrain}/3/4`]).toEqual({ kind: 'exit', label: '赤谷' })
-  })
-
-  it('loads the bundled upstream table independently of the optional import and attaches boss metadata', () => {
-    const rules = getLandmarkRules('G4_3_2')
-    expect(rules?.['metadata/terrain/islands/tiles/coraldungeon/features/sirendonut_01.tdt/0/0']).toEqual({
-      kind: 'reward', label: '葬歌之声戴娅摩菈', entityPath: 'Metadata/Monsters/SirenMonster/SirenBoss',
-    })
-  })
-
-  it('replaces the origin only in the placement where the finer subtile was found', () => {
-    const preferred = { ...reward, tileIndex: 1, gridX: 23, refinesOrigin: true } as const
-    const otherPlacement = { ...reward, tileIndex: 3, gridX: 69 }
-    const selected = selectLandmarkAnchors([reward, preferred, otherPlacement], footprints)
-    expect(selected).toEqual([preferred, otherPlacement])
-    expect(matchLandmarkEntrances(selected, [arenaDoor], footprints, 6, 23, 250)).toEqual(new Map([[preferred, arenaDoor]]))
-    expect(selectLandmarkAnchors([reward, otherPlacement], footprints)).toEqual([reward, otherPlacement])
-  })
-
-  it('loads existing game-template checkpoint positions', () => {
-    const checkpoint = Object.values(getLandmarkRules('G1_13_1') ?? {}).find(rule => rule?.checkpointPlacement)
-    const placement = checkpoint?.checkpointPlacement
-    if (!placement) throw new Error('Missing checkpoint placement')
-    expect(terrainGridOffset(placement, 0, 23)).toEqual(placement.gridOffset)
   })
 })

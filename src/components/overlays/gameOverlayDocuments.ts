@@ -1,5 +1,7 @@
 import { defaultGameRadarMarkerScale } from '../../types/gameRadar.js'
 
+import { gameRadarIconStyles } from '../../types/gameRadarIcons.js'
+
 export const radarTitle = 'SuperPoE2 Map Radar'
 export const radarDocument = `<!doctype html>
 <html lang="zh-CN">
@@ -13,7 +15,8 @@ export const radarDocument = `<!doctype html>
 <script>
   const canvas = document.querySelector('canvas');
   const ctx = canvas.getContext('2d');
-  const colors = { exit: '#f1c77a', checkpoint: '#92e4da', reward: '#e7c3e7' };
+  const colors = { exit: '#f1c77a', checkpoint: '#92e4da', reward: '#e7c3e7', boss: '#ffa479', stairs: '#bfd5e7', temple: '#fb8d90', runestone: '#b0c8ff' };
+  const iconStyles = ${JSON.stringify(gameRadarIconStyles)};
   const routeColors = [
     '#a7edac', '#80d8ff', '#ffcb70', '#f3aacf',
     '#c5b0ff', '#ff8b7d', '#68e5d0', '#f2f0ad',
@@ -42,7 +45,7 @@ export const radarDocument = `<!doctype html>
     }
     outlinePath = path;
   };
-  window.drawRadar = ({ width, height, markers, route, outline, markerScale = ${defaultGameRadarMarkerScale} }) => {
+  window.drawRadar = ({ width, height, markers, icons = [], route, outline, markerScale = ${defaultGameRadarMarkerScale} }) => {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     ctx.clearRect(0, 0, width, height);
@@ -89,11 +92,31 @@ export const radarDocument = `<!doctype html>
     }
     ctx.restore();
     const markerUnit = unit * markerScale / 100;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '700 ' + 11 * markerUnit + 'px Microsoft YaHei UI, sans-serif';
+    for (const { x, y, kind } of icons) {
+      const style = iconStyles[kind];
+      if (!style) continue;
+      const radius = style.radius * markerUnit;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = style.symbol ? 'rgba(21, 19, 16, .92)' : style.color;
+      ctx.fill();
+      ctx.strokeStyle = style.symbol ? style.color : 'rgba(21, 19, 16, .82)';
+      ctx.lineWidth = markerUnit;
+      ctx.stroke();
+      if (style.symbol) {
+        ctx.fillStyle = style.color;
+        ctx.fillText(style.symbol, x, y);
+      }
+    }
+    ctx.restore();
     const labelHeight = 28 * markerUnit;
     const labelPadding = 8 * markerUnit;
     const labelGap = 15 * markerUnit;
     ctx.font = '700 ' + 17 * markerUnit + 'px Microsoft YaHei UI, sans-serif';
-    for (const { x, y, label, kind, selected, routeStyle } of markers) {
+    for (const { x, y, label, kind, selected, routeStyle, edgeDirection } of markers) {
       const routeColor = routeColors[routeStyle];
       const color = colors[kind];
       const radius = (selected ? 7 : 6) * markerUnit;
@@ -105,7 +128,16 @@ export const radarDocument = `<!doctype html>
         ctx.stroke();
       }
       ctx.beginPath();
-      if (kind === 'exit') {
+      if (kind === 'boss') {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(edgeDirection ?? -Math.PI / 2);
+        ctx.moveTo(radius, 0);
+        ctx.lineTo(-radius, radius);
+        ctx.lineTo(-radius, -radius);
+        ctx.closePath();
+        ctx.restore();
+      } else if (kind === 'exit') {
         ctx.moveTo(x, y - radius);
         ctx.lineTo(x + radius, y);
         ctx.lineTo(x, y + radius);
@@ -114,7 +146,7 @@ export const radarDocument = `<!doctype html>
       } else {
         ctx.arc(x, y, radius, 0, 2 * Math.PI);
       }
-      ctx.fillStyle = '#181712';
+      ctx.fillStyle = edgeDirection === undefined ? '#181712' : color;
       ctx.fill();
       ctx.strokeStyle = color;
       ctx.lineWidth = 2 * markerUnit;

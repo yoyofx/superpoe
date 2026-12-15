@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileText, Radar, Settings2, X } from 'lucide-react'
 import { gameRadarMarkerScale, gameRadarRouteLimit, type GameRadarFailure, type GameRadarRouteMode, type GameRadarStatus, type GameRadarTarget } from '@/types/gameRadar'
+import type { GameRadarIconLayer } from '@/types/gameRadarIcons'
 import '../story/storyGuide.css'
+
+const radarIconLayers = [
+  { layer: 'entities', label: '实时实体图标', detail: '怪物稀有度、玩家、NPC、宝箱和神龛' },
+  { layer: 'mechanics', label: '玩法专用图标', detail: '裂隙、探险、神庙传送门等' },
+  { layer: 'boss', label: '首领位置', detail: '显示异界首领房，可选为寻路目标' },
+] as const
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
 
@@ -20,9 +27,9 @@ const radarFailureText = {
   overlay: ['覆盖层启动失败', '可以重新开启地图雷达重试。'],
 } satisfies Record<GameRadarFailure, [string, string]>
 
-const radarTargetKind = { exit: '出口', reward: '奖励', checkpoint: '记录点' } satisfies Record<GameRadarTarget['kind'], string>
+const radarTargetPrefix: Partial<Record<GameRadarTarget['kind'], string>> = { exit: '出口 · ', reward: '奖励 · ' }
 
-export function useGameRadarStatus(onError: (message: string) => void) {
+export function useGameRadarStatus(onError?: (message: string) => void) {
   const radar = window.pob2GameRadar
   const [status, setStatus] = useState<GameRadarStatus | null | undefined>(radar ? undefined : null)
 
@@ -39,7 +46,7 @@ export function useGameRadarStatus(onError: (message: string) => void) {
     }).catch(error => {
       if (active && !receivedChange) {
         setStatus(null)
-        onError(`读取地图雷达状态失败：${errorText(error)}`)
+        onError?.(`读取地图雷达状态失败：${errorText(error)}`)
       }
     })
     return () => { active = false; unsubscribe() }
@@ -114,6 +121,19 @@ export function GameRadarControl({ status, onError, floating = false, toolbarCon
       await radar.setMultiRoute(!status.multiRoute)
     } catch (error) {
       onError(`切换多路线失败：${errorText(error)}`)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const toggleIconLayer = async (layer: GameRadarIconLayer) => {
+    if (!radar || !status) return
+    onError('')
+    setPending(true)
+    try {
+      await radar.setIconLayer(layer, !status.iconLayers[layer])
+    } catch (error) {
+      onError(`切换雷达图标失败：${errorText(error)}`)
     } finally {
       setPending(false)
     }
@@ -200,9 +220,9 @@ export function GameRadarControl({ status, onError, floating = false, toolbarCon
         目标
         <select value={status.routeTarget} disabled={pending || !status.routeTargets.length}
           onChange={event => void setRoute(status.routeMode, event.target.value)}>
-          <option value="">{status.routeTargets.length ? '自动（优先最近出口）' : '请切回游戏打开大地图'}</option>
+          <option value="">{status.routeTargets.length ? '自动（优先出口，其次首领房）' : '请切回游戏打开大地图'}</option>
           {status.routeTargets.map(target => <option key={target.id} value={target.id}>
-            {target.kind === 'checkpoint' ? target.label : `${radarTargetKind[target.kind]} · ${target.label}${target.estimated ? '（预估）' : ''}`}
+            {`${radarTargetPrefix[target.kind] ?? ''}${target.label}${target.estimated ? '（预估）' : ''}`}
           </option>)}
         </select>
       </label>}
@@ -224,6 +244,15 @@ export function GameRadarControl({ status, onError, floating = false, toolbarCon
           <span className="sg-control-track" aria-hidden="true" />{status.showOutline ? '已开启' : '已关闭'}
         </button>
       </div>
+      {radarIconLayers.map(({ layer, label, detail }) => <div className="sg-radar-multi-route" key={layer}>
+        <span id={`sg-radar-${layer}`}>{label}</span>
+        <small id={`sg-radar-${layer}-detail`}>{detail}</small>
+        <button type="button" role="switch" aria-labelledby={`sg-radar-${layer}`} aria-describedby={`sg-radar-${layer}-detail`}
+          aria-checked={status.iconLayers[layer]} className="sg-control-switch"
+          disabled={pending || !status.overlaysEnabled} onClick={() => void toggleIconLayer(layer)}>
+          <span className="sg-control-track" aria-hidden="true" />{status.iconLayers[layer] ? '已开启' : '已关闭'}
+        </button>
+      </div>)}
     </>}
   </section>
 }

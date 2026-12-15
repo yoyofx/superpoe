@@ -31,7 +31,7 @@
 
 ### 1.3 生成物边界
 
-`public/`、`src/data/storyGuide/map-radar/CustomLandmarks.json`、原生 LuaJIT 二进制和打包资源属于可发布产物。正常更新应修改上游 checkout、生成脚本或版本锁文件，然后重新生成。直接手改生成物会造成 manifest、许可证和来源记录不一致。
+`public/`、原生 LuaJIT 二进制和打包资源属于可发布产物。正常更新应修改上游 checkout、生成脚本或版本锁文件，然后重新生成。直接手改生成物会造成 manifest、许可证和来源记录不一致。
 
 ### 1.4 更新冻结
 
@@ -64,8 +64,8 @@
 | `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | `dev` · `be5bcfba7b14af90c173611fb17697f449adebf3` | 资源 manifest `08f8cf97...`，Lua manifest `99bc6e10...` | `dev` 已加入 `src/TreeData/1_0`。现有 manifest 基线仍有差异，详见[专项复检](#32-2026-12-11-pob2-10-专项复检) |
 | `SRC-POECHARM` | [PoeCharm2](https://github.com/Chuanhsing/PoeCharm2) | `2e6bdc4879e89518ae92c40c95e7896cac141d55` | 资源 manifest `adc6e539...` | 当前工作区没有 `upstreams/PoeCharm2` checkout |
 | `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `59fe40c3f123481cdf6860fe7b94347550d63e94` | data manifest `7daa877c...` | 本地 `upstreams/Xiletrade` 存在并锁定在 manifest 提交 |
-| `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` | 地图雷达文档和代码引用同一提交 | 最新主分支已包含 PoE 1.0 结构读取更新，父提交 `b28fdb7d...` 是未测试的 1.0 偏移基线 |
-| `SRC-POE2RADAR` | [POE2Radar](https://github.com/Sikaka/POE2Radar) | `a23cdb6bf8dfb59dee53008a86439f05b24e3a57` | `CustomLandmarks.json` 与 MIT 声明 | 文件可追溯到明确提交 |
+| `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` | 结构读取参考此提交，规则表固定在 `4f3cd486d9e036170405fcbe2bff791f83e41fcd` | 父提交 `b28fdb7d...` 是未测试的 1.0 偏移基线 |
+| `SRC-POE2RADAR` | [POE2Radar](https://github.com/Sikaka/POE2Radar) | `a23cdb6bf8dfb59dee53008a86439f05b24e3a57` | 旧版地形补充表与 MIT 声明 | 现版地标规则已统一使用 GameHelper2 |
 | `SRC-STORYGUIDE` | [Poe2Storyguide](https://github.com/LiazR/Poe2Storyguide) | `e9e00821fc5c75f0c6faaf950c39aaa636995043` | 初次导入提交未知 | 内置剧情库来自本地 fork，导入 provenance 不完整 |
 | `SRC-NEVERSINK` | [NeverSink-Filter-for-PoE2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | `1fc5b3ab99644388263fc991f832d9fac24a1f5d` | 运行时按 `main` 获取，没有固定提交 | 下载时另有 jsDelivr 和 GitHub 代理 |
 | `SRC-LUAJIT` | [LuaJIT](https://github.com/LuaJIT/LuaJIT) | `b82d612fe6d4d9901e63cb9fb9d7ddd201b03180` | `a471ab78c7b670b4f92dae111fc3c96fb824c768` | 运行时由 [`pob-runtime.lock.json`](../pob-runtime.lock.json) 固定，升级前必须重跑原生 sidecar 和 PoB 计算回归 |
@@ -117,8 +117,7 @@ GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`�
 | `SRC-POECHARM` | 简中、繁中、韩文通用翻译 | 未在根目录发现 LICENSE，发布前复核 | `upstreams/PoeCharm2/Data/Translate/`、`scripts/sync_poecharm_translations.py` | `public/data/Translate/`、`public/data/translation-files.json` | 构建时只读 Git checkout |
 | `SRC-XILETRADE` | 装备剪贴板解析、词缀消歧、交易 statId 和四语言查询目录 | [许可证目录](https://github.com/maxensas/xiletrade/tree/7daa877cc6f51cf4bf486bcc8ffdde4af3050a79/licenses)。仓库内含 GPLv3、LGPLv3 和 JSON MIT 文件，具体复制边界发布前复核 | `upstreams/Xiletrade/src/Xiletrade.Library/Data/Lang/`、`scripts/build_xiletrade_parser_catalog.mjs` | `public/data/xiletrade/`、`src/engine/poe2CurrencyLocalization.ts` | 构建时只读 Git checkout |
 | `SRC-POE2DB` | 缺失图片、用户可见描述、区域名称、规划器节点映射、WeGame 构筑转换、Agent 机制知识 | 未发现可对应源码仓库的开源许可证声明，网页内容和图片分发前复核 | 多个 `scripts/*poe2db*`、`scripts/story-guide-snapshot.mjs`、`electron/poe2dbClient.ts`、`electron/agent/poe2dbKnowledge.ts` | 本地图片、技能和镶嵌物详情、区域快照、规划器映射 | 资源管线运行时抓取，资源展示读取本地。构筑转换和 Agent 知识会实时请求 |
-| `SRC-GAMEHELPER2` | GameStates 特征码、对象结构、实体表、可行走网格和地形兴趣点 | 未在根目录发现 LICENSE，当前只作为结构与规则参考 | `docs/story-guide-map-radar-maintenance.md`、`electron/gameRadarMemory.ts`、`electron/gameRadarLandmarks.ts` | 运行时内存读取常量和地图雷达规则 | 应用运行不联网 |
-| `SRC-POE2RADAR` | 地形补充表 | [MIT](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/LICENSE)，随数据保留 [LICENSE.txt](../src/data/storyGuide/map-radar/LICENSE.txt) | `src/data/storyGuide/map-radar/CustomLandmarks.json` | 地图雷达补充地标 | 应用运行不联网 |
+| `SRC-GAMEHELPER2` | GameStates 特征码、对象结构、实体表、可行走网格和地形兴趣点 | 未在根目录发现 LICENSE，应用从上游下载固定版本规则 | `docs/story-guide-map-radar-maintenance.md`、`electron/gameRadarMemory.ts`、`electron/gameRadarRuleSource.ts` | 运行时读取结构和原始地标规则 | 有有效缓存时可离线开启雷达 |
 | `SRC-STORYGUIDE` | 章节、地图、节点、奖励、攻略图片和媒体 | 未在根目录发现 LICENSE，发布前复核 | `src/data/storyGuide/library.json`、参考 fork `yoyofx/Poe2Storyguide` | 剧情竞速内置资源库 | 应用运行读取本地 |
 | `SRC-NEVERSINK` | 实时过滤器模板下载 | [MIT](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2/blob/1fc5b3ab99644388263fc991f832d9fac24a1f5d/LICENSE) | `src/engine/neverSinkCatalog.ts`、`electron/currencyMarket/liveFilterService.ts` | 用户下载的 `.filter` 文件 | 运行时联网 |
 
@@ -280,8 +279,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 | GameHelper2 `GameStates` | 定位进程内全局入口 | [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/StaticOffsetsPatterns.cs) | 特征码、相对指令位移、模块布局变化 |
 | GameHelper2 `AreaInstanceOffsets` | 当前区域、玩家、活跃和休眠实体表 | [AreaInstanceOffsets.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/Objects/States/InGameState/AreaInstanceOffsets.cs) | 指针链、数组头和对象成员偏移变化 |
 | GameHelper2 `LineWalker` | 可行走网格读法参考 | [LineWalker.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/LineWalker.cs) | `Terrain + 0xD0`、`Terrain + 0x130`、每行编码和尺寸变化 |
-| GameHelper2 地形兴趣点 | 地图出口和兴趣点 | [important_tgt_files.txt](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/important_tgt_files.txt) | 区域 ID、`.tdtx` 路径、子块和旋转变化 |
-| POE2Radar `CustomLandmarks.json` | 补充地标 | [固定提交文件](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/src/POE2Radar.Core/Game/CustomLandmarks.json) | 上游表更新或区域路径调整 |
+| GameHelper2 地形兴趣点 | 地图出口和兴趣点 | [important_tgt_files.txt](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar/important_tgt_files.txt) | 区域 ID、地形子块、实体路径和小地图图标 |
 | 本地游戏数据 | 区域首领、实体路径、`.tdt/.tdtx` | `Content.ggpk`、`WorldAreas.datc64`、`MonsterVarieties.datc64` | 1.0 新区域、新首领和新地形 |
 
 ### 7.2 当前读取链
@@ -294,7 +292,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 | 副本 | 区域 ID、地形表、活跃和休眠实体 | `Terrain` 表、实体数组 | 切图卡住、记录点缺失 |
 | 地图投影 | 玩家坐标、地图平移、缩放、旋转 | `Render` 和地图状态 | 标记整体偏移或缩放错误 |
 | 可行走网格 | `Terrain + 0xD0`、`Terrain + 0x130` | 绕障路线和轮廓 | 网格为空、行宽错误、路线穿墙 |
-| 地标 | GameHelper2、POE2Radar、本地覆盖 | `gameRadarLandmarks.ts` | 上下游子块不一致、出口实体未加载 |
+| 地标 | GameHelper2 `important_tgt_files.txt` | `gameRadarLandmarks.ts` | 区域或地形未匹配、实体未加载 |
 
 ### 7.3 1.0 实测门禁
 
@@ -452,7 +450,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 
 以下顺序是 SuperPoE2 对 PoE2 游戏更新的默认业务优先级。研究和分支开发可以提前进行，来源冻结、生成物替换、合并和发布按此顺序执行。每次开始维护时先检查各上游是否发布新版本，没有变化的上游记录“无需重建”后进入下一项。
 
-地图雷达可在新客户端到手后优先适配内存读取链，地形规则可按 GameHelper2、POE2Radar 和本地实测的变更同步。PoB2 决定装备、技能、词缀、天赋和计算的稳定语义，PoeCharm2、PoE2DB 和 Xiletrade 在它之后配套更新。
+地图雷达可在新客户端到手后优先适配内存读取链，地标规则随 GameHelper2 同步，译名随上游标签更新。PoB2 决定装备、技能、词缀、天赋和计算的稳定语义，PoeCharm2、PoE2DB 和 Xiletrade 在它之后配套更新。
 
 核心依赖关系：
 
@@ -474,8 +472,8 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 
 | 顺序 | 阶段 | 进入条件 | 本阶段工作 | 完成门槛 |
 | --- | --- | --- | --- | --- |
-| 0 | 扫描上游更新 | 开始一轮游戏或应用维护 | 建立适配分支，记录区服、游戏版本、客户端 hash 和应用版本。逐项检查 GameHelper2、POE2Radar、PoB2、PoeCharm2、PoE2DB、Xiletrade、Poe2Storyguide 和其它运行时服务的当前值与远端值 | 形成变更矩阵，记录每个来源是否变化、目标提交或访问时间，以及当前 manifest、dirty 状态和回归样本 |
-| 1 | 更新地图雷达 | 阶段 0 显示 GameHelper2、POE2Radar 或游戏客户端发生变化 | 先用当前 SuperPoE2 雷达做功能复测，复用通过的读取和解析。失效部分按第 7.3 节链接的快速接入流程定位和局部探测。根据规则变化同步 GameHelper2、POE2Radar 表和本地覆盖 | 第 7.3 节全部实测通过，特征码、偏移、地形、实体、路线、轮廓和 DPI 均有记录 |
+| 0 | 扫描上游更新 | 开始一轮游戏或应用维护 | 建立适配分支，记录区服、游戏版本、客户端 hash 和应用版本。逐项检查 GameHelper2、PoB2、PoeCharm2、PoE2DB、Xiletrade、Poe2Storyguide 和其它运行时服务的当前值与远端值 | 形成变更矩阵，记录每个来源是否变化、目标提交或访问时间，以及当前 manifest、dirty 状态和回归样本 |
+| 1 | 更新地图雷达 | 阶段 0 显示 GameHelper2 或游戏客户端发生变化 | 先用当前 SuperPoE2 雷达做功能复测，复用通过的读取和解析。失效部分按第 7.3 节链接的快速接入流程定位和局部探测。同步 GameHelper2 规则及新增标签的中文译名 | 第 7.3 节全部实测通过，特征码、偏移、地形、实体、路线、轮廓和 DPI 均有记录 |
 | 2 | 更新 PoB2 计算引擎和天赋树 | 阶段 0 确认目标版本数据和 PoB2 提交 | 按第 4.2 节适配树版本与分配、装备和珠宝、技能目录、区域数据、Lua bridge 和生成脚本 | 真实 1.0 构筑往返与 `0_5` 回归通过，资源 manifest 与 Lua manifest 对齐同一 PoB 提交 |
 | 3 | 更新 PoeCharm2 翻译 | 阶段 0 显示 PoeCharm2 发生变化，阶段 2 的英文名称和稳定 ID 已确认 | 同步 `zh-rCN`、`zh-rTW`、`ko-KR`，检查新增词条覆盖和英文回退 | 翻译不改变 PoB 主键、关系或计算输入，翻译覆盖率报告已保存 |
 | 4 | 更新 PoE2DB 补充数据 | 阶段 0 显示 PoE2DB 内容变化，或阶段 2、3 发现缺失项 | 刷新物品和技能图标、技能本地化、镶嵌物详情、规划器映射、区域资料和其它补充资源 | PoE2DB 只补 PoB 缺失字段，来源 URL、语言、生成时间和产物 hash 完整 |
