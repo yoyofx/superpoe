@@ -211,6 +211,11 @@ svg { flex: 0 0 auto; }
 .icon-command:hover:not(:disabled) { border-color: #a38d6d; color: #f0d0a0; background: #27231d; }
 .icon-command:disabled { color: #4f4d48; cursor: default; }
 .icon-command.compact { width: 28px; height: 28px; }
+.superpoe-app .toolbar-game-overlays-button[aria-pressed='true']:not(:disabled) {
+  color: #b0e9ba;
+  background: #172b20;
+  border-color: #5d9b6d;
+}
 .primary-command { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border-color: #a38d6d; background: linear-gradient(#3a3022, #201a13); color: #e6c98f; cursor: pointer; white-space: nowrap; }
 .primary-command svg { width: 14px; height: 14px; }
 .primary-command:hover:not(:disabled) { background: #2e2819; border-color: #a28a53; }
@@ -2109,7 +2114,7 @@ svg { flex: 0 0 auto; }
 @media (max-width: 740px) {
   .center-app-bar { grid-template-columns: 170px 1fr; }
   .center-actions { display: flex; right: 10px; }
-  .center-actions > :not(.account-status):not(.toolbar-community-button) { display: none; }
+  .center-actions > :not(.account-status, .toolbar-community-button, .toolbar-game-overlays-button, .save-notice) { display: none; }
   .center-command-row p { display: none; }
   .recent-builds { grid-template-columns: 1fr; }
   .class-choice-grid { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
@@ -2358,7 +2363,6 @@ svg { flex: 0 0 auto; }
 .community-browser-error .secondary-command { margin-top: 3px; }
 .reference-page { height: 100%; min-width: 0; min-height: 0; }
 .reference-toolbar { position: relative; z-index: 2; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 0 9px; border-bottom: 1px solid #464034; background: rgba(16, 18, 15, .98); }
-.reference-toolbar-divider { width: 1px; height: 18px; flex: 0 0 auto; background: #3e3b32; }
 .reference-site-tabs { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
 .reference-site-tab { height: 28px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid transparent; background: transparent; color: #827a6d; font-size: 10px; cursor: pointer; transition: color .16s ease, border-color .16s ease, background-color .16s ease; }
 .reference-site-tab svg { width: 13px; height: 13px; }
@@ -2491,8 +2495,6 @@ svg { flex: 0 0 auto; }
   pointer-events: none;
 }
 .embedded-browser-content { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.embedded-browser-app-navigation { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; height: 100%; }
-.embedded-browser-back,
 .embedded-browser-module-link {
   position: relative;
   height: 32px;
@@ -2512,13 +2514,8 @@ svg { flex: 0 0 auto; }
   box-shadow: none;
   transition: color .16s ease, border-color .16s ease, background-color .16s ease;
 }
-.embedded-browser-back svg { width: 15px; height: 15px; color: #b49760; }
-.embedded-browser-back:hover:not(:disabled),
 .embedded-browser-module-link:hover:not(:disabled) { border-color: #5b503b; background: rgba(55, 45, 27, .48); color: #ead69d; }
-.embedded-browser-back:focus-visible,
 .embedded-browser-module-link:focus-visible { outline: 2px solid #a98a52; outline-offset: 1px; }
-.embedded-browser-nav-divider { width: 1px; height: 22px; flex: 0 0 auto; background: #3c382e; }
-.embedded-browser-app-name { max-width: 82px; overflow: hidden; color: #d2bf91; font: 500 12px/1 Georgia, 'Microsoft YaHei', serif; text-overflow: ellipsis; white-space: nowrap; }
 .embedded-browser-module-links { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .embedded-browser-module-links::-webkit-scrollbar { display: none; }
 .embedded-browser-module-link svg { width: 14px; height: 14px; color: #a58a59; }
@@ -2528,22 +2525,17 @@ svg { flex: 0 0 auto; }
 .embedded-browser-toolbar > .reference-navigation { flex: 0 0 auto; }
 .embedded-browser-toolbar > .community-location,
 .embedded-browser-toolbar > .reference-location { min-width: 80px; }
-.embedded-browser-toolbar > .account-status { margin-left: auto; }
 .embedded-browser-toolbar > .icon-command { flex: 0 0 auto; }
 .embedded-browser-page .community-browser-host,
 .embedded-browser-page .reference-browser-host { width: 100%; height: 100%; }
 @media (max-width: 1100px) {
-  .embedded-browser-app-name { display: none; }
-  .embedded-browser-nav-divider { display: none; }
   .embedded-browser-module-link { padding-inline: 6px; }
 }
 @media (max-width: 820px) {
   .embedded-browser-toolbar { gap: 5px; padding-inline: 6px; }
-  .embedded-browser-app-navigation { gap: 3px; }
   .embedded-browser-module-link { padding-inline: 6px; }
   .embedded-browser-module-link span { display: none; }
   .embedded-browser-module-link { width: 30px; padding-inline: 0; }
-  .embedded-browser-back { padding-inline: 6px; }
   .embedded-browser-toolbar > .community-location,
   .embedded-browser-toolbar > .reference-location { min-width: 30px; }
   .community-location > span,
@@ -2551,14 +2543,11 @@ svg { flex: 0 0 auto; }
 }
 @media (max-width: 620px) {
   .embedded-browser-toolbar { gap: 3px; padding-inline: 4px; }
-  .embedded-browser-back { width: 30px; padding: 0; }
-  .embedded-browser-back span { display: none; }
   .embedded-browser-toolbar > .community-navigation,
   .embedded-browser-toolbar > .reference-navigation { gap: 0; }
   .embedded-browser-toolbar > .icon-command.compact { width: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .embedded-browser-back,
   .embedded-browser-module-link { transition: none; }
 }
 .toolbar-community-button { color: #c6a75e; animation: toolbar-community-pulse 2.6s ease-in-out infinite; }
@@ -4281,6 +4270,7 @@ svg { flex: 0 0 auto; }
 .equipment-picker-layout { min-height: 0; }
 .equipment-picker-layout .library-workspace-directory { min-height: 0; }
 .equipment-picker-layout .library-workspace-grid-pane { min-height: 0; }
+.equipment-picker-backdrop .library-item-tooltip { pointer-events: none; }
 .equipment-picker-backdrop .equipment-tree-row { width: 100%; min-width: 0; border-color: transparent; background: transparent; box-shadow: none; }
 .equipment-picker-backdrop .equipment-tree-all-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; width: 100%; }
 .equipment-picker-backdrop .equipment-tree-row > button,
@@ -4948,9 +4938,11 @@ svg { flex: 0 0 auto; }
 }
 
 /* Workbench pages with a single command bar do not reserve a tab row. */
-.superpoe-app:is(.library-screen, .game-overlays-screen) {
+.superpoe-app.workbench-page-screen {
   grid-template-rows: 52px minmax(0, 1fr);
 }
+.workbench-page-screen > :is(.build-center, .story-guide) { grid-row: 2; }
+.workbench-page-screen > :is(.about-page, .currency-market-page) { --center-bar-height: 0px; }
 .workbench-page-header {
   height: 52px;
 }

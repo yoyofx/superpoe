@@ -442,6 +442,11 @@ let mainWindow: BrowserWindow | null = null
 let marketViewManager: MarketViewManager | null = null
 let communityViewManager: CommunityViewManager | null = null
 let referenceViewManager: ReferenceViewManager | null = null
+
+function importPoeNinjaBuild(url: unknown) {
+  return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage,
+    (sourceUrl) => referenceViewManager?.readOpenPoeNinjaCharacter(sourceUrl) ?? Promise.resolve(''))
+}
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
 let gameOverlayProbe: GameOverlayProbe | null = null
@@ -1099,7 +1104,7 @@ function createWindow(): BrowserWindow {
   }, (sourceUrl) => {
     if (window.isDestroyed()) return
     window.webContents.send('reference:poe-ninja-import', { status: 'loading', sourceUrl } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
-    void requestPoeNinjaBuild(sourceUrl, fetch, readPoeNinjaCharacterPage).then((result) => {
+    void importPoeNinjaBuild(sourceUrl).then((result) => {
       referenceViewManager?.resetPoeNinjaImportButton()
       if (!window.isDestroyed()) window.webContents.send('reference:poe-ninja-import', { status: 'success', result } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
     }).catch((error: unknown) => {
@@ -2235,7 +2240,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('pob2:import-poe-ninja', async (event, url: unknown) => {
     requireMainWindowSender(event)
-    return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage)
+    return importPoeNinjaBuild(url)
   })
   ipcMain.handle('pob2:open-build-file', async (event) => {
     const window = requireMainWindowSender(event)
@@ -2246,6 +2251,23 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     })
     if (result.canceled || !result.filePaths[0]) return { canceled: true }
     return readNativeBuildFile(result.filePaths[0])
+  })
+  ipcMain.handle('game-radar:open-diagnostics', event => {
+    requireGameRadarSender(event)
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.openDiagnostics()
+  })
+  ipcMain.handle('game-radar:get-diagnostics', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isDiagnosticsSender(event.sender)) {
+      throw new Error('Unauthorized radar diagnostics request')
+    }
+    return gameOverlayProbe.getDiagnostics()
+  })
+  ipcMain.handle('game-radar:copy-diagnostics', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isDiagnosticsSender(event.sender)) {
+      throw new Error('Unauthorized radar diagnostics request')
+    }
+    clipboard.writeText(JSON.stringify(gameOverlayProbe.getDiagnostics(), null, 2))
   })
   ipcMain.handle('game-radar:get-status', event => {
     requireGameRadarSender(event)

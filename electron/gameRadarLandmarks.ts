@@ -25,6 +25,7 @@ type LandmarkCatalog = {
 let catalog: LandmarkCatalog | null | undefined
 let bundledRules: Map<string, LandmarkRules> | undefined
 let gameHelperRules: Map<string, LandmarkRules> | undefined
+let packagedGameHelperRules: Map<string, LandmarkRules> | undefined
 
 export function normalizeLandmarkTerrainPath(path: string): string {
   return path.replace(/\\/g, '/').toLowerCase().replace(/\.tdtx$/, '.tdt')
@@ -186,10 +187,11 @@ export function getLandmarkRules(areaId: string): LandmarkRules | undefined {
   const ruleAreaId = aliases && Object.prototype.hasOwnProperty.call(aliases, areaId) ? aliases[areaId] ?? areaId : areaId
   bundledRules ??= loadTerrainRules(bundledRadarFile('CustomLandmarks.json'))
   gameHelperRules ??= loadTerrainRules(join(app.getPath('userData'), 'game-overlays', 'important_tgt_files.txt'), true)
+  packagedGameHelperRules ??= loadTerrainRules(bundledRadarFile('important_tgt_files.txt'), true)
   const rules: Record<string, LandmarkRule | undefined> = Object.create(null)
   for (const scope of new Set(['*', 'common', ruleAreaId, areaId])) {
     const base = bundledRules.get(scope) ?? {}
-    const imported = gameHelperRules.get(scope) ?? {}
+    const imported = gameHelperRules.get(scope) ?? packagedGameHelperRules.get(scope) ?? {}
     const baseKeys = Object.keys(base)
     const importedKeys = Object.keys(imported)
     const importedCounts = new Map<string, number>()

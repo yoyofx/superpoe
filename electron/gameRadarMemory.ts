@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import koffi from 'koffi'
+import type { GameRadarDiagnostics, RadarLogData } from './gameRadarDiagnostics.js'
 import { gameRadarRouteLimit, type GameRadarRouteMode, type GameRadarTarget } from '../src/types/gameRadar.js'
 import { buildRadarOutline, type RadarOutline } from './gameRadarOutline.js'
 import { canWalkLine, findRadarPath, type GridPoint, type WalkGrid } from './gameRadarPath.js'
@@ -145,6 +146,17 @@ export class GameRadarMemory {
   private readonly searches = new Map<string, RouteSearch>()
   private activeSearch?: RouteSearch
 
+  private diagnosticAreaInstance = ''
+  private diagnosticTargetCount = -1
+  private diagnosticRouteReady = false
+
+  constructor(private readonly diagnostics?: GameRadarDiagnostics) {}
+
+  private skipFrame(event: string, frame = emptyFrame, data?: RadarLogData, level: 'info' | 'warn' = 'info'): RadarFrame {
+    this.diagnostics?.stage(event, data, level)
+    return frame
+  }
+
   get routeTargets(): GameRadarTarget[] {
     return this.targetOptions
   }
@@ -172,6 +184,10 @@ export class GameRadarMemory {
     this.pid = undefined
     this.status = 'connecting'
     this.slot = 0
+    this.diagnosticAreaInstance = ''
+    this.diagnosticTargetCount = -1
+    this.diagnosticRouteReady = false
+    this.diagnostics?.resetStage()
     this.areaInstance = ''
     this.clearRouteTerrain()
     this.retryLandmarksAfter = 0
@@ -200,18 +216,25 @@ export class GameRadarMemory {
       const capacity = [fileName.length / 2]
       const firstModule = Buffer.alloc(8)
       const needed = [0]
-      if (!this.queryImage(handle, 0, fileName, capacity) ||
-          !this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
+      if (!this.queryImage(handle, 0, fileName, capacity)) {
         this.status = 'process-access'
         return
       }
       const exe = fileName.toString('utf16le', 0, capacity[0] * 2)
-      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(basename(exe))) {
+      const processName = basename(exe)
+      this.diagnostics?.setProcessName(pid, processName)
+      if (!this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
+        this.status = 'process-access'
+        return
+      }
+      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(processName)) {
         this.status = 'game-version'
         return
       }
-      const offset = gameStatesRva(await readFile(exe))
+      const [image, identity] = await Promise.all([readFile(exe), this.diagnostics ? stat(exe).catch(() => undefined) : undefined])
+      const offset = gameStatesRva(image)
       if (this.generation !== generation) return
+      this.diagnostics?.record('client-build', { pid, processName, bytes: image.length, modifiedAt: identity?.mtime.toISOString() })
       if (offset === undefined) {
         this.status = 'game-version'
         return
@@ -628,33 +651,44 @@ export class GameRadarMemory {
     const inGame = this.pointer(states + layout.inGameState)
     if (!inGame || this.pointer(this.pointer(states + layout.currentStateEnd) - 0x10) !== inGame) {
       this.cancelRoute()
-      return emptyFrame
+      return this.skipFrame('waiting-for-area')
     }
     const area = this.pointer(inGame + layout.area)
-    if (!area) return emptyFrame
+    if (!area) return this.skipFrame('area-unavailable', emptyFrame, undefined, 'warn')
     const instanceHash = this.read(area + layout.instanceHash, 4)?.readUInt32LE()
-    if (instanceHash === undefined) return emptyFrame
+    if (instanceHash === undefined) return this.skipFrame('area-unavailable', emptyFrame, undefined, 'warn')
     const instance = `${area}:${instanceHash}`
+    if (this.diagnostics && this.diagnosticAreaInstance !== instance) {
+      this.diagnosticAreaInstance = instance
+      this.diagnosticTargetCount = -1
+      this.diagnosticRouteReady = false
+      this.diagnostics.resetStage()
+      this.diagnostics.record('area-changed', { areaId: this.readAreaId(area) })
+    }
     if (instance !== this.areaInstance) this.clearRouteTerrain()
     const mapManager = this.pointer(inGame + layout.mapManager)
     const widgets = this.resolveMapWidgets(mapManager)
-    if (!widgets) return emptyFrame
+    if (!widgets) return this.skipFrame('map-widget-unavailable', emptyFrame, undefined, 'warn')
     const { map, mapParent, worldMap, worldMapParent, zoom } = widgets
     const mapParentFlags = this.read(mapParent + layout.mapFlags, 4)?.readUInt32LE()
     const mapFlags = this.read(map + layout.mapFlags, 4)?.readUInt32LE()
     const worldParentFlags = this.read(worldMapParent + layout.mapFlags, 4)?.readUInt32LE()
     const worldFlags = this.read(worldMap + layout.mapFlags, 4)?.readUInt32LE()
-    if (mapParentFlags === undefined || mapFlags === undefined || worldParentFlags === undefined || worldFlags === undefined) return emptyFrame
-    if (!(mapParentFlags & mapFlags & visibleFlag) || (worldParentFlags & worldFlags & visibleFlag)) return emptyFrame
+    if (mapParentFlags === undefined || mapFlags === undefined || worldParentFlags === undefined || worldFlags === undefined) {
+      return this.skipFrame('map-visibility-unavailable', emptyFrame, undefined, 'warn')
+    }
+    if (worldParentFlags & worldFlags & visibleFlag) return this.skipFrame('world-map-open')
+    if (!(mapParentFlags & visibleFlag)) return this.skipFrame('map-closed')
+    if (!(mapFlags & visibleFlag)) return this.skipFrame('map-canvas-hidden', emptyFrame, undefined, 'warn')
     if (instance !== this.areaInstance) {
       if (performance.now() < this.retryLandmarksAfter) return emptyMapFrame
       const areaId = this.readAreaId(area)
-      if (!areaId) return emptyMapFrame
+      if (!areaId) return this.skipFrame('area-id-unavailable', emptyMapFrame, undefined, 'warn')
       const rules = getLandmarkRules(areaId)
       const landmarkTerrain = rules ? this.readLandmarks(area, rules) : undefined
       if (rules && !landmarkTerrain) {
         this.retryLandmarksAfter = performance.now() + 500
-        return emptyMapFrame
+        return this.skipFrame('landmark-terrain-unavailable', emptyMapFrame, { areaId }, 'warn')
       }
       if (this.pointer(inGame + layout.area) !== area ||
           this.read(area + layout.instanceHash, 4)?.readUInt32LE() !== instanceHash) return emptyMapFrame
@@ -683,27 +717,35 @@ export class GameRadarMemory {
       for (const [id, entrance] of entities.entrances) this.entrances.set(id, entrance)
       this.refreshCheckpointsAfter = now + checkpointRefreshMs
       this.updateTargets()
+      if (this.diagnostics && this.diagnosticTargetCount !== this.targetOptions.length) {
+        this.diagnosticTargetCount = this.targetOptions.length
+        this.diagnostics.record('targets-loaded', { targets: this.targetOptions.length })
+      }
     }
     if (!this.targets.length && !showOutline) {
       this.cancelRoute()
-      return emptyMapFrame
+      return this.skipFrame('no-drawable-content', emptyMapFrame)
     }
 
     const player = this.pointer(area + layout.player)
-    if (!player) return emptyMapFrame
+    if (!player) return this.skipFrame('player-unavailable', emptyMapFrame, undefined, 'warn')
     if (player !== this.player || !this.render) {
       this.player = player
       this.render = this.findComponent(player, 'Render')
     }
     const position = this.read(this.render + layout.renderPosition, 12)
     const shifts = this.read(map + layout.mapShift, 16)
-    if (!position || !shifts) return emptyMapFrame
+    if (!position || !shifts) {
+      return this.skipFrame('projection-unavailable', emptyMapFrame, { playerPosition: Boolean(position), mapShift: Boolean(shifts), zoom }, 'warn')
+    }
     const gridX = position.readFloatLE(0) * worldToGrid
     const gridY = position.readFloatLE(4) * worldToGrid
     const elevation = position.readFloatLE(8)
     const centerX = width / 2 + shifts.readFloatLE(0) + shifts.readFloatLE(8)
     const centerY = height / 2 + shifts.readFloatLE(4) + shifts.readFloatLE(12)
-    if (![gridX, gridY, elevation, centerX, centerY].every(Number.isFinite) || gridX <= 0 || gridY <= 0) return emptyMapFrame
+    if (![gridX, gridY, elevation, centerX, centerY].every(Number.isFinite) || gridX <= 0 || gridY <= 0) {
+      return this.skipFrame('projection-unavailable', emptyMapFrame, { zoom }, 'warn')
+    }
     const projection = Math.hypot(2560, 1600) * (height / 1600) * zoom * 0.187812 / 240
     const horizontal = projection * Math.cos(mapInclination)
     const vertical = projection * Math.sin(mapInclination)
@@ -737,7 +779,11 @@ export class GameRadarMemory {
       routeStyle: routeStyles.get(id),
       ...project(point, landmarkHeight),
     })).filter(marker => marker.x >= 0 && marker.x < width && marker.y >= 0 && marker.y < height)
-    if (!routeTargets.length && !showOutline) return { mapVisible: true, markers: drawMarkers() }
+    if (!routeTargets.length && !showOutline) {
+      const markers = drawMarkers()
+      this.diagnostics?.stage('frame-ready', { markers: markers.length, outline: false, paths: 0 })
+      return { mapVisible: true, markers }
+    }
     const origin = project(start, elevation)
 
     if (!this.terrain && now >= this.retryTerrainAfter) {
@@ -749,6 +795,7 @@ export class GameRadarMemory {
     }
     const terrain = this.terrain
     if (!terrain) {
+      this.diagnostics?.stage('walkability-unavailable', undefined, 'warn')
       return { mapVisible: true, markers: drawMarkers(), route: { origin, paths: [], message: '暂时无法读取可行走地形' } }
     }
     const { tileWidth, tiles, multiplier } = terrain
@@ -782,6 +829,12 @@ export class GameRadarMemory {
       paths.push({ points, style, approach: result.approach, detached: result.detached })
       if (multiRoute) routeStyles.set(target.id, style)
     }
-    return { mapVisible: true, markers: drawMarkers(), outline, route: routeTargets.length ? { origin, paths, message } : undefined }
+    const markers = drawMarkers()
+    this.diagnostics?.stage('frame-ready', { markers: markers.length, outline: Boolean(outline), paths: paths.length })
+    if (this.diagnostics && paths.length && !this.diagnosticRouteReady) {
+      this.diagnosticRouteReady = true
+      this.diagnostics.record('route-ready', { paths: paths.length })
+    }
+    return { mapVisible: true, markers, outline, route: routeTargets.length ? { origin, paths, message } : undefined }
   }
 }

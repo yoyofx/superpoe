@@ -14,7 +14,7 @@ BUNDLE_ROOT = ROOT / "public" / "pob-lua"
 PROJECT_SOURCE_ROOT = ROOT / "lua" / "superpoe"
 PROJECT_BUNDLE_ROOT = ROOT / "public" / "superpoe-lua"
 INCLUDE_DIRS = ["Classes", "Data", "Export", "Modules", "TreeData"]
-INCLUDE_FILES = ["GameVersions.lua", "HeadlessWrapper.lua", "Launch.lua"]
+INCLUDE_FILES = ["GameVersions.lua", "HeadlessWrapper.lua", "Launch.lua", "_SimpleGraphic.def.lua"]
 # Files supplied by the checked-in Lua runtime dependency. Project modules are
 # never allowed at the bundle root alongside these files.
 RUNTIME_ROOT_FILES = ["base64.lua", "dkjson.lua", "lua-profiler.lua", "sha2.lua", "socket.lua", "xml.lua"]

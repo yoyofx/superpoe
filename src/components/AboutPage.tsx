@@ -1,12 +1,12 @@
-import { Headphones, Info } from 'lucide-react'
 import { BuildCenterNav } from '@/components/BuildCenter'
+import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { SUPERPOE_GAME_VERSION, SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
-import { AccountStatus } from '@/components/AuthGate'
-import { AgentLauncher } from '@/agent/AgentWorkspace'
 
 interface AboutPageProps {
+  onBack: () => void
+  onSettings: () => void
   onCenter: () => void
   onLibrary: () => void
   onTradeCenter: () => void
@@ -17,19 +17,14 @@ interface AboutPageProps {
   onReference: () => void
 }
 
-export function AboutPage({ onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onReference }: AboutPageProps) {
+export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onReference }: AboutPageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
-    <div className="build-center about-page">
-      <BuildCenterNav active="about" onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={() => {}} />
-      <header className="center-app-bar about-page-header">
-        <div className="center-actions about-page-actions"><button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button><AgentLauncher /><AccountStatus /></div>
-        <div className="build-center-page-heading">
-          <Info aria-hidden="true" />
-          <div><span>{l('APPLICATION', '应用信息', '應用程式資訊', '애플리케이션')}</span><h1>{l('About', '关于', '關於', '정보')}</h1></div>
-        </div>
-      </header>
+    <>
+      <WorkbenchPageHeader title={l('About', '关于', '關於', '정보')} onBack={onBack} onSettings={onSettings} onCommunity={onCommunity} />
+      <div className="build-center about-page">
+        <BuildCenterNav active="about" showBrand={false} onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={() => {}} />
       <main className="build-center-content about-page-content">
         <section className="about-summary">
           <img src="/assets/ui/superpoe2-logo.png" alt="" />
@@ -41,6 +36,7 @@ export function AboutPage({ onCenter, onLibrary, onTradeCenter, onCurrencyMarket
           <div><dt>{l('Calculation engine', '计算引擎', '計算引擎', '계산 엔진')}</dt><dd>PoB Lua Runtime</dd></div>
         </dl>
       </main>
-    </div>
+      </div>
+    </>
   )
 }

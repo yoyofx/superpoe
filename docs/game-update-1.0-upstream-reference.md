@@ -3,7 +3,7 @@
 | 字段 | 值 |
 | --- | --- |
 | 状态 | 维护基线 |
-| 审阅日期 | 2026-12-10 |
+| 审阅日期 | 2026-12-10（全量），2026-12-11（PoB2 专项） |
 | 应用基线 | SuperPoE2 `0.6.1`，提交 `5312998` |
 | 目标游戏版本 | Path of Exile 2 `1.0` |
 | 适用范围 | 本仓库当前引用的数据、代码、服务、图片、音频、内容、发布设施和工具链 |
@@ -57,11 +57,11 @@
 
 ## 3. 当前版本快照
 
-“远端 HEAD”是 2026-12-10 复检时探测到的公开分支头部。“当前锁定”是仓库文件或构建配置实际使用的版本。两者相同才能说明源码、运行时和 manifest 处于同一代数据。
+“远端 HEAD”记录各来源最近一次复检探测到的公开分支头部。PoB2 复检日期为 2026-12-11，其余来源为 2026-12-10。“当前锁定”是仓库文件或构建配置实际使用的版本。核对随包数据是否来自同一 PoB 基线时，以版本锁和两份 manifest 的具体提交为准。
 
 | 来源 ID | 项目 | 远端 HEAD 或访问状态 | 当前锁定 | 备注 |
 | --- | --- | --- | --- | --- |
-| `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | `f78fcaa3f08ad8a7193c3bff646d8925e81c3f40` | 资源 manifest `08f8cf97...`，Lua manifest `99bc6e10...` | 两个既有 manifest 已不一致。本次复检时远端仍只有 `src/TreeData/0_1` 到 `src/TreeData/0_5`，尚无 `1_0` |
+| `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | `dev` · `be5bcfba7b14af90c173611fb17697f449adebf3` | 资源 manifest `08f8cf97...`，Lua manifest `99bc6e10...` | `dev` 已加入 `src/TreeData/1_0`。现有 manifest 基线仍有差异，详见[专项复检](#32-2026-12-11-pob2-10-专项复检) |
 | `SRC-POECHARM` | [PoeCharm2](https://github.com/Chuanhsing/PoeCharm2) | `2e6bdc4879e89518ae92c40c95e7896cac141d55` | 资源 manifest `adc6e539...` | 当前工作区没有 `upstreams/PoeCharm2` checkout |
 | `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `59fe40c3f123481cdf6860fe7b94347550d63e94` | data manifest `7daa877c...` | 本地 `upstreams/Xiletrade` 存在并锁定在 manifest 提交 |
 | `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` | 地图雷达文档和代码引用同一提交 | 最新主分支已包含 PoE 1.0 结构读取更新，父提交 `b28fdb7d...` 是未测试的 1.0 偏移基线 |
@@ -71,7 +71,7 @@
 | `SRC-LUAJIT` | [LuaJIT](https://github.com/LuaJIT/LuaJIT) | `b82d612fe6d4d9901e63cb9fb9d7ddd201b03180` | `a471ab78c7b670b4f92dae111fc3c96fb824c768` | 运行时由 [`pob-runtime.lock.json`](../pob-runtime.lock.json) 固定，升级前必须重跑原生 sidecar 和 PoB 计算回归 |
 | `SRC-POE2DB` | [PoE2DB](https://poe2db.tw/) | 无 Git 提交 | 以生成时间和文件 hash 审计 | 数据会随网页变化，不把网页当作稳定 API |
 
-当前 `package.json` 的 `superpoe.gameVersion` 是 `0.5.5`，`previewTarget` 是 `1.0`。PoB2 尚未发布 `1_0` 天赋树时不能提前宣称资源管线已完成 1.0 适配。
+专项复检时，SuperPoE2 `0.6.3` 的 `package.json` 仍将 `superpoe.gameVersion` 标为 `0.5.5`，`previewTarget` 为 `1.0`。桌面端默认树仍为 `0_5`。
 
 ### 3.1 2026-12-10 上游复检结果
 
@@ -79,7 +79,7 @@
 
 | 优先级 | 来源 | 上次基线 | 本次远端 | 复检结论 | 当前动作 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | GameHelper2、POE2Radar | `3f1b541c...`、`a23cdb6b...` | 与基线相同 | 地图雷达开源来源没有新提交 | 不重建规则，等 1.0 客户端后用真实进程复测特征码、偏移、地形和实体 |
+| 1 | GameHelper2、POE2Radar | `3f1b541c...`、`a23cdb6b...` | GameHelper2 `0e20ddc...`，POE2Radar `a23cdb6b...` | GameHelper2 将 `Animated` 模型文件指针移到 `+0x438`。本机 1.0 客户端实测还发现地图界面与 `AreaInstance` 的读取偏移变化 | 已在配偶的墓室（`G1_7`）验证 Tab 地图轮廓、兴趣点和绕障路线 |
 | 2 | PathOfBuilding-PoE2 | `0ed218c5...` | `f78fcaa3...` | 新增两笔提交，包含吸血计算、词缀解析、计算明细和宝石颜色回退 | 更新审计 checkout。远端仍无 `src/TreeData/1_0`，只能先做计算回归，不能生成 1.0 天赋树 |
 | 3 | PoeCharm2 | `2e6bdc48...` | 与基线相同 | 翻译来源没有新提交 | 等待 PoB2 1.0 英文名称稳定后再同步 |
 | 4 | PoE2DB | 本地规划器映射 `4.5` | 规划器数据 `4.5` 返回 HTTP 200，SHA-256 `4e311fbb...` | 网页没有 Git commit，当前只确认 `4.5` 接口可用，尚未发现 `1.0` 规划器数据 | 保留接口和 hash 证据，1.0 规划器地址出现后重跑映射与资源抓取 |
@@ -88,12 +88,25 @@
 | 其它 | NeverSink-Filter-for-PoE2 | `1fc5b3ab...` | 与基线相同 | 过滤器模板来源没有新提交 | 不更新 |
 | 其它 | LuaJIT | 运行时锁定 `a471ab78...` | `b82d612f...` | 远端已前进，但当前二进制是固定版本 | 不自动跟随，升级时单独跑 native sidecar 和 PoB 计算回归 |
 
-### 3.2 2026-12-12 GameHelper2 地图雷达复检
+### 3.2 2026-12-11 PoB2 1.0 专项复检
+
+此次更新固定在 PoB2 `0.25.0` 的 `9a094f80853e72e5ca4a71530363dd5ea478dcb0`。SuperPoE2 的运行时锁、Lua bundle 和 1.0 天赋树以同一提交为基线。资源 manifest 会在全量生成完成后重新记录。[上游提交](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/commit/9a094f80853e72e5ca4a71530363dd5ea478dcb0) · [运行时锁](../pob-runtime.lock.json)
+
+| 范围 | 复检发现 |
+| --- | --- |
+| 天赋树与美术 | `1_0` 有 5,422 个节点、2,046 个有效组、10 个职业和 27 个升华，`0_5` 对应为 4,914、1,609、8、23。新增 Duelist（Master at Arms、Knight）和 Shadow（Assassin、Infiltrator）。随树加入职业和升华背景、节点图框、orbit 和 connector 图。 |
+| 连线与分配 | 上游导出器改为从节点自身读取弧线，Lua 出口仍生成 `{id, orbit}`。`1_0` 有 213 个 `unlockConstraint`，其中 16 个位于 Oracle 规则之外。上游在点击分配、寻路和移除节点时使用这些约束。`isFreeAllocate` 和 `isSwitchable` 节点也分别从 3 增至 10、从 78 增至 169。 |
+| 计算与运行时 | #2699 随树补了两个新职业的徒手基础值。从随包基线到 `dev` 的累计差异还涉及进攻、防御、触发和武器组计算，包含盾牌格挡、暴击精度、魔力消耗效率取整、Runic Ward 等改动。`HeadlessWrapper.lua`、`Launch.lua` 和运行时 XML 模块也有变化。 |
+| 装备与宝珠 | 底材 Lua 表以 `Metadata/Items/...` 为键，行内 `name` 为显示名，同名可对应多条记录。`Bases`、`Uniques`、装备与宝珠词缀、物品解析和永恒珠宝数据均有改动。 |
+| 技能、区域与导出 | `Gems.lua`、技能属性映射、主动与辅助技能、召唤物数据、技能素材及 `WorldAreas.lua` 有变化。上游新增游戏内规划器 `.build` 导出，节点导出使用 `stringId`，而 1.0 树的 `stringId` 取自可重名的节点显示名。 |
+
+本地已同步 PoB2 `0.25.0` 的 Lua bundle，并生成 `1_0` Web 天赋树和 PoE2DB 规划器映射，各包含 5,422 个节点。发布前使用真实构筑回归装备解析、技能显示和计算。
+
+### 3.3 2026-12-12 GameHelper2 地图雷达复检
 
 GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`，其父提交 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 提供了 1.0 偏移更新基线。对照 `GameOffsets` 与 `Plugins/Radar` 后，地图雷达相关变化集中在 `Animated` 组件。旧版通过 `Animated + 0x358` 取得 `ModelInfo`，再从 `ModelInfo + 0x18` 取得模型文件记录。新版 `Animated + 0x438` 直接指向 `ModelFileRecord`。SuperPoE2 已更新房间模型扫描逻辑以使用新版指针。
 
 本机 1.0 客户端仍能用 `Game States` 特征码定位游戏状态。雷达已按实测调整地图界面根节点、区域 ID、玩家、实体表和地形偏移，并按父节点和子节点判断地图可见性。配偶的墓室（`G1_7`）已确认 Tab 地图能显示轮廓、兴趣点和绕障路线。`important_tgt_files.txt` 本机导入文件与上游规则表的 SHA-256 一致。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测) · [GameHelper2 提交](https://github.com/gordin/gamehelper2/commit/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6) · [1.0 偏移基线](https://github.com/gordin/gamehelper2/commit/b28fdb7d65fae93813a64a2a0962c0919aa6e13b)
-
 ## 4. A 类：构建期开源上游
 
 ### 4.1 主来源登记
@@ -123,17 +136,29 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 | `src/`、`runtime/lua/` | `scripts/build_pob_lua_bundle.py` | `public/pob-lua/` |
 | 内置 DDS、orbit、connector 和 UI 资源 | `scripts/copy_ui_assets.py`、`scripts/copy_orbit_png.py`、`scripts/dds_to_webp.py` | `public/assets/` |
 
-1.0 动作：
+#### 4.2.1 SuperPoE2 适配清单
 
-1. 获取 PoB2 新提交，确认 `src/TreeData/1_0` 已出现。
-2. 检查职业、升华、装备、技能和词缀 schema 是否新增字段。
-3. 重新生成 JSON、Lua bundle、美术资源和 manifest。
-4. 用一个真实 1.0 Build Code 验证导入、天赋、装备、技能和计算。
-5. 更新 `public/data/resource-manifest.json` 和 `public/pob-lua/manifest.json`，两者必须指向同一 PoB 基线。
+| 范围 | 当前差异 | 适配工作 |
+| --- | --- | --- |
+| Web 天赋树 | 生成器导出 `{id, orbit}` 连线，以及 `unlockConstraint`、`isFreeAllocate`、`isSwitchable`、`isMultipleChoiceVariant` 和 `isGrantedPassive` 等字段。 | 核对分配、寻路和取消分配是否符合 1.0 的节点约束。 [生成脚本](../scripts/gen_tree_data.py) · [分配逻辑](../src/engine/passiveAllocation.ts) |
+| 版本切换与导入 | 默认使用 `1_0`，同时保留 `0_5`。 | 按构筑记录的树版本加载，验证职业、升华、节点映射和武器组。 [树状态](../src/store/treeStore.ts) · [职业解析](../src/engine/treeClassResolution.ts) |
+| Lua 运行时 | 运行时锁固定到 PoB2 `0.25.0` 的 `9a094f80853e72e5ca4a71530363dd5ea478dcb0`。 | 用 LuaJIT fixture 校验计算结果，并验证装备解析和 Web Worker 回退。 [打包脚本](../scripts/build_pob_lua_bundle.py) · [Lua bridge](../src/engine/pobLuaRuntime.ts) |
+| 装备、珠宝和词缀 | 底材生成器取 Lua 表的键，客户端目录按显示名查找。装备检查和比较、珠宝绑定与范围预览均使用 PoB 数据。 | 从行内 `name` 建立显示名索引，保留底材 Metadata 身份并处理同名记录。随 Lua bundle 同步底材、传奇、词缀及永恒珠宝数据，回归 Item Raw/XML、装备比较、珠宝绑定和范围计算。[底材脚本](../scripts/build_item_base_data.py) · [底材查找](../src/engine/itemBaseData.ts) · [珠宝面板](../src/components/JewelSocketPanel.tsx) |
+| 技能目录、图标与区域 | 技能目录和图标索引单独从 PoB2 数据生成。剧情区域快照读取随包 `WorldAreas.lua`。 | 重新生成技能目录和图标索引，核对技能与辅助宝石 ID、插槽和计算。区域数据变更后按剧情管线刷新快照，核对区域 ID、章节和名称。[技能目录](../scripts/build_skill_catalog.py) · [图标同步](../scripts/sync_poe2db_item_icons.py) · [区域快照](../scripts/story-guide-snapshot.mjs) |
+| 游戏规划器映射 | PoE2DB 当前 1.0 数据地址为 `data/passive-skill-tree/1.0/data_us.json`。映射脚本已为 `1_0` 固定到该来源，并保留 `--poe2db-version` 覆盖能力。 | 继续核对可分配节点覆盖与真实规划器导出，逐项验证节点 ID 对应关系。[映射脚本](../scripts/sync_build_planner_passives.py) |
+| 资源来源 | Lua manifest 与资源 manifest 均记录 PoB2 `0.25.0` 的同一提交。 | 重新生成资源后，核对上游 checkout、运行时锁和两份 manifest 记录的提交。 |
+
+#### 4.2.2 构筑回归
+
+- 用真实 1.0 Build Code 验证导入、编辑、保存、重算、导出和重新导入。核对 active `<Spec>` 的职业、升华、节点和武器组分配，并覆盖有解锁约束的节点、装备和范围珠宝。
+- 用已有 `0_5` 构筑验证按原树版本加载，检查节点分配、装备、技能和重算结果。对存在上游修正的结果，记录同一构筑在 PoB2 中的预期变化。
+- 在桌面端核对新职业及升华的背景、普通与升华连线、节点图框和珠宝范围。完成第 15 节的资源与发布校验。
 
 ### 4.3 PoeCharm2
 
 当前生成物来源于 `Data/Translate/{zh-rCN,zh-rTW,ko-KR}`。翻译只影响显示和搜索，不能成为持久化主键。
+
+1.0 新增的 29 条可见词缀已在项目译表补齐简中、繁中、韩文。PoB 的内部 `DNT Obliterated #233763` 条目保留原文。165 份上游 CSV 的 Git blob 均与 PoeCharm2 翻译提交 `adc6e5391dea73fb3b7780bfe9570348525f6b67` 一致。使用该提交的源压缩包时，可运行 `npm.cmd run pipeline:translations -- --source-commit adc6e5391dea73fb3b7780bfe9570348525f6b67` 记录来源。 [词缀补充译表](../src/data/translations/pob-stat-supplements.csv) · [上游翻译提交](https://github.com/Chuanhsing/PoeCharm2/commit/adc6e5391dea73fb3b7780bfe9570348525f6b67)
 
 1.0 动作：
 
@@ -156,26 +181,37 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 5. 更新 `public/data/xiletrade/manifest.json` 的 commit 和全部输入文件 hash。
 6. 复核发布 JSON 所适用的许可证边界。
 
-### 4.5 PoE2DB
+### 4.5 PoE2DB 流亡编年史
 
-PoE2DB 没有可固定的 Git commit，必须记录完整来源：
+离线资源刷新读取 `https://poe2db.tw` 的目录和详情页，图片从 `https://cdn.poe2db.tw/image/` 下载。PoB2 提供稳定 ID 和计算语义，编年史补充展示字段和规划器映射。网页来源按 URL、语言、抓取时间和产物 hash 追踪。
 
-| 用途 | 来源 | 本地入口 | 审计证据 |
+#### 4.5.1 离线抓取页面与用途
+
+| 内容 | 抓取页面 | 提取字段与项目用途 | 抓取入口和本地产物 |
 | --- | --- | --- | --- |
-| 物品和技能图 | `https://cdn.poe2db.tw/image/` 以及对应目录页 | `scripts/sync_poe2db_item_icons.py` | `public/data/resource-manifest.json` 的生成时间与本地 hash |
-| 技能本地化 | `https://poe2db.tw/{cn,tw,kr}/{entity}` | `scripts/build_skill_catalog.py` | 来源 URL、语言和生成产物 hash |
-| 镶嵌物详情 | `https://poe2db.tw/{cn,tw}/{Rune,Idol,Soul_Core,Congealed_Mist}` | `scripts/build_rune_details.py` | 来源 URL 和本地 hash |
-| 规划器节点映射 | `https://poe2db.tw/data/passive-skill-tree/{version}/data_us.json` | `scripts/sync_build_planner_passives.py` | 目标版本、抓取时间和产物 hash |
-| 区域快照 | `https://poe2db.tw/{cn,tw}/{area}` | `scripts/story-guide-snapshot.mjs` | `src/data/storyGuide/area-snapshot.json` 的 `source` |
-| WeGame 构筑转换 | `https://poe2db.tw/api/requestShareCode` | `electron/poe2dbClient.ts` | 请求时间、成功状态和脱敏 fixture |
-| Agent 知识检索 | `https://poe2db.tw/{locale}/{topic}`、PoE2DB 搜索索引 | `electron/agent/poe2dbKnowledge.ts` | 请求 URL、缓存时间和原文证据 |
+| 装备、珠宝、药剂和护符图标 | `/us/Unique_item`、`/us/Jewels`、`/us/Flasks`、`/us/Charms` 等 33 个英文分类页。缺图条目补查 `/us/{物品slug}` | 从分类页取名称、页面 slug 和图片地址，详情页补 `og:image`。图标用于工作台装备、珠宝槽、药剂和护符展示 | [图标抓取脚本](../scripts/sync_poe2db_item_icons.py) · [物品图标索引与完整分类清单](../public/data/item-icons.json)。图片写入 `public/assets/items/poe2db/` |
+| 技能、辅助宝石和装备授予技能 | `/us/Skill_Gems`、`/us/Support_Gems`，以及 `/cn/{技能slug}`、`/tw/{技能slug}`、`/kr/{技能slug}`。编年史补充条目也查 `/us/{技能slug}` | 从目录和条目取得图标，从详情页取 `og:title` 和 `og:description`。与 PoB 技能数据合并，用于技能面板和提示框 | [图标与本地化抓取](../scripts/sync_poe2db_item_icons.py) · [技能目录生成](../scripts/build_skill_catalog.py) · [技能图标与来源索引](../public/data/skill-icons.json) · [技能目录](../public/data/skill-catalog.json)。图片写入 `public/assets/skills/poe2db/` |
+| 符文、灵魂核心、神像和凝结迷雾 | `/cn/`、`/tw/` 下的 `Rune`、`Soul_Core`、`Idol`、`Congealed_Mist`，共 8 个固定页面 | 取简繁中文名称和条目 slug，用于镶嵌槽与装备详情。效果和数值取自 PoB 数据 | [镶嵌物详情脚本](../scripts/build_rune_details.py) · [镶嵌物详情索引](../public/data/rune-details.json) |
+| 天赋规划器节点映射 | `/data/passive-skill-tree/{version}/data_us.json`。现有 `0_4` 取 `4.4`，`0_5` 取 `4.5` | 读取 `nodes` 中的 `skill` 和 `id`，建立 PoB 数字节点 ID 到规划器字符串 ID 的映射，供游戏规划器构筑转换 | [映射脚本](../scripts/sync_build_planner_passives.py) · [0.4 映射](../public/data/build-planner-passives-0_4.json) · [0.5 映射](../public/data/build-planner-passives-0_5.json) |
+| 剧情区域名称 | `/cn/{区域slug}`、`/tw/{区域slug}`，例如 `The_Riverbank`、`The_Grelwood`、`Ogham_Manor`。快照来源也记录了简繁中文的 `Act_1` 至 `Act_4` 章节索引页 | 以 PoB `WorldAreas.lua` 的区域 ID 为底表，按 ID 匹配区域页标题，保存简繁名称和来源 URL，供剧情向导显示 | [区域快照脚本](../scripts/story-guide-snapshot.mjs) · [当前快照与完整来源清单](../src/data/storyGuide/area-snapshot.json) |
 
-1.0 动作：
+#### 4.5.2 应用运行时请求
 
-1. 用 `npm.cmd run pipeline:all -- 1_0` 刷新离线资源。
-2. 对新增实体确认 PoE2DB 没有覆盖 PoB 稳定 ID 或计算字段。
-3. 抽查新增区域、技能、装备和镶嵌物的简中、繁中、英文页面。
-4. 保存失败页面清单。网络失败后保留旧记录不能被视为本轮刷新成功。
+| 用途 | 请求页面与读取内容 | 本地入口 |
+| --- | --- | --- |
+| WeGame 构筑导入 | 请求 `/api/requestShareCode` 获取 `/cn/qq_build?name=...` 页面链接，从页面的 `#pobCode` 读取 PoB Code | [构筑转换](../electron/poe2dbClient.ts) |
+| Agent 知识检索 | 查询 `/{locale}/{topic}` 机制页，例如 `Armour`、`Evasion`、`Block`、`Energy_Shield`。实体搜索从 `/{locale}/` 找到 CDN 的 `poedb_header.<hash>.js` 和 `autocomplete_<locale>.<hash>.json`，再按需读取匹配条目摘要 | [编年史知识检索](../electron/agent/poe2dbKnowledge.ts) |
+
+#### 4.5.3 1.0 刷新与验证
+
+**2026-12-12 资源复检。** 以 PoB2 `0.25.0` 为底表，刷新编年史的 33 个物品分类页与技能、辅助宝石目录。物品图标 1,608 个，覆盖 1,773 种 PoB 底材。技能图标索引 993 个，历史构筑可通过旧别名访问已下载图片。可见技能 1,151 条均有图标，1,146 条有英文说明，简中、繁中、韩文各有 1,148 条本地化说明。技能本轮补充新条目与缺失译文，来源地址相同的已有译文继续使用。49 次技能详情请求缺少可用元数据；其中可见技能仍有 5 条缺少英文说明。 [物品图标](../public/data/item-icons.json) · [技能图标](../public/data/skill-icons.json) · [资源 manifest](../public/data/resource-manifest.json)
+
+刷新符文、灵魂核心、神像与凝结迷雾的八个简繁目录。详情索引共 486 条，均有简繁名称。PoB 的 305 种镶嵌物均有本地图标。`Legacy of Mjolner` 对应编年史的 [Legacy of Mjölner](https://poe2db.tw/us/Legacy_of_Mj%C3%B6lner)，简繁名称与图标取自该条目。第五、六章目录与详情页分别核实了 18 和 8 条简繁区域记录，加入剧情区域快照。前四章继续按原有绑定核验，取不到匹配标题的条目保留上次记录。 [镶嵌物详情](../public/data/rune-details.json) · [区域快照](../src/data/storyGuide/area-snapshot.json) · [第五章](https://poe2db.tw/cn/Act_5) · [第六章](https://poe2db.tw/cn/Act_6)
+
+1. `npm.cmd run pipeline:planner` 使用 `data/passive-skill-tree/1.0/data_us.json` 生成 5,422 条映射，覆盖 4,955 / 4,955 个可分配节点。本次来源 JSON 的 SHA-256 为 `8334ac622cbcf7e7fdb3e3f029fadc71a9e555d47e6971bdda9fe796ca5d35fb`。 [1.0 映射](../public/data/build-planner-passives-1_0.json)
+2. 对新增实体确认 PoE2DB 只补充预期的展示和映射字段，稳定 ID 和计算字段仍取自 PoB。
+3. 按页面清单抽查新增区域、技能、装备和镶嵌物，覆盖对应来源使用的简中、繁中、韩文和英文。按第 8 节更新剧情区域快照。
+4. 记录抓取时间、来源 URL、语言、失败页面和产物 hash。对回退到旧记录的条目标注刷新失败。运行时接口回归记录请求时间、状态和脱敏样本。
 5. 对图片和说明的分发授权单独复核。
 
 ## 5. B 类：官方游戏与交易服务
@@ -398,7 +434,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | 依赖检查 | `npm.cmd run pipeline:check` | Python、LuaJIT、上游目录和工具均可执行 |
 | 全量资源 | `npm.cmd run pipeline:all -- 1_0` | manifest 更新、覆盖率通过、文件 hash 完整 |
 | 天赋树 | `python scripts/gen_tree_data.py 1_0` | `public/data/tree-web-1_0.json` 可解析 |
-| 规划器映射 | `python scripts/sync_build_planner_passives.py` | 全部可分配节点有映射 |
+| 规划器映射 | `python scripts/sync_build_planner_passives.py 1_0 --poe2db-version <已核实的版本>` | 已确认来源版本，全部可分配节点有映射 |
 | 翻译 | `python scripts/sync_poecharm_translations.py` | 三语言 manifest 和 hash 更新 |
 | Xiletrade | `node scripts/build_xiletrade_parser_catalog.mjs` | 四语言目录和 commit 更新 |
 | Lua bundle | `python scripts/build_pob_lua_bundle.py` | `public/pob-lua/manifest.json` 指向目标 PoB |
@@ -410,7 +446,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | 测试 | `npm.cmd run test:ci` | 当前平台测试结果保存到发布记录 |
 | 发布前差异 | `git diff --check` | 无尾随空白和补丁错误 |
 
-`pipeline:all` 的版本参数只有在 PoB2 已提供对应 `src/TreeData/1_0` 后才能执行。上游尚未发布时，命令应作为待执行步骤保留，不能通过复制 `0_5` 数据伪装成 1.0。
+`pipeline:all -- 1_0` 用于正式重建。PoB2 已提供对应树，执行前还需完成第 4.2 节的生成器与运行时适配，并让全量管线使用已核实的 1.0 规划器数据版本。
 
 ## 14. 统一维护顺序
 
@@ -440,7 +476,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | --- | --- | --- | --- | --- |
 | 0 | 扫描上游更新 | 开始一轮游戏或应用维护 | 建立适配分支，记录区服、游戏版本、客户端 hash 和应用版本。逐项检查 GameHelper2、POE2Radar、PoB2、PoeCharm2、PoE2DB、Xiletrade、Poe2Storyguide 和其它运行时服务的当前值与远端值 | 形成变更矩阵，记录每个来源是否变化、目标提交或访问时间，以及当前 manifest、dirty 状态和回归样本 |
 | 1 | 更新地图雷达 | 阶段 0 显示 GameHelper2、POE2Radar 或游戏客户端发生变化 | 先用当前 SuperPoE2 雷达做功能复测，复用通过的读取和解析。失效部分按第 7.3 节链接的快速接入流程定位和局部探测。根据规则变化同步 GameHelper2、POE2Radar 表和本地覆盖 | 第 7.3 节全部实测通过，特征码、偏移、地形、实体、路线、轮廓和 DPI 均有记录 |
-| 2 | 更新 PoB2 计算引擎和天赋树 | 阶段 0 显示 PoB2 发生变化，且已有目标版本数据 | 更新 PoB2 checkout，确认 `src/TreeData/1_0`，检查职业、升华、装备、宝石、技能、词缀、WorldAreas、Lua runtime，并重建天赋树与 PoB Lua bundle | PoB 稳定 ID 可导入，真实 Build Code 可计算，资源 manifest 与 Lua manifest 对齐同一 PoB 提交 |
+| 2 | 更新 PoB2 计算引擎和天赋树 | 阶段 0 确认目标版本数据和 PoB2 提交 | 按第 4.2 节适配树版本与分配、装备和珠宝、技能目录、区域数据、Lua bridge 和生成脚本 | 真实 1.0 构筑往返与 `0_5` 回归通过，资源 manifest 与 Lua manifest 对齐同一 PoB 提交 |
 | 3 | 更新 PoeCharm2 翻译 | 阶段 0 显示 PoeCharm2 发生变化，阶段 2 的英文名称和稳定 ID 已确认 | 同步 `zh-rCN`、`zh-rTW`、`ko-KR`，检查新增词条覆盖和英文回退 | 翻译不改变 PoB 主键、关系或计算输入，翻译覆盖率报告已保存 |
 | 4 | 更新 PoE2DB 补充数据 | 阶段 0 显示 PoE2DB 内容变化，或阶段 2、3 发现缺失项 | 刷新物品和技能图标、技能本地化、镶嵌物详情、规划器映射、区域资料和其它补充资源 | PoE2DB 只补 PoB 缺失字段，来源 URL、语言、生成时间和产物 hash 完整 |
 | 5 | 更新 Xiletrade 查询解析 | 阶段 0 显示 Xiletrade 发生变化，游戏内物品文本和 Trade2 Stats 可取得 | 更新 `*Two`、`ParsingRules` 和 `ItemClassTwo`，重建四语言目录与通货本地化表 | 四语言装备文本 fixture、statId 解析和官方 Trade2 查询全部通过 |
@@ -472,7 +508,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 
 - PoB2 `src/TreeData/1_0` 存在，生成的天赋树、装备、技能和 Lua manifest 基线一致。
 - 三个资源 manifest 无 dirty 上游、无缺失必需文件、无未解释占位资源。
-- 一个真实 1.0 Build Code 可导入、编辑、保存、重算和导出，并核对 active `<Spec>` 的节点分配是否完整。
+- 一个真实 1.0 Build Code 可导入、编辑、保存、重算、导出并重新导入，active `<Spec>` 的节点和武器组分配完整。已保存的 `0_5` 构筑通过第 4.2.2 节回归。
 - `1_0` 树资源通过版本、坐标、交叉引用和绘制连线校验，产物大小及 SHA-256 与资源 manifest 一致。详见[现有 0_5 验证记录](./resource-pipeline-standard.md#132-2026-12-11-天赋树-0_5-验证记录)。
 - SuperPoE2 使用的入口特征码和结构偏移在 1.0 客户端通过实测。
 - 雷达在至少一个第一章区域、一个首领区域和一个有记录点的区域通过。
@@ -486,7 +522,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 
 | 优先级 | 缺口 | 影响 | 关闭条件 |
 | --- | --- | --- | --- |
-| P0 | PoB2 本次复检时仍无 `src/TreeData/1_0` | 无法完成 1.0 数据管线 | 上游发布后重新审计并生成 |
+| P0 | PoB2 `dev` 已有 `1_0`，SuperPoE2 的树与目录生成、Lua 版本切换、规划器来源及构筑回归待完成 | 尚未具备切换应用默认树和发布 1.0 支持的条件 | 完成第 4.2 节适配及第 15 节相关验收 |
 | P0 | GameHelper2 根目录未发现许可证 | 直接复制代码存在授权风险 | 取得明确授权或保持 clean-room 实现 |
 | P0 | WeGame 素材被复制到 `public/`，但来源 README 称未接入运行时 | 发布素材授权边界不清楚 | 逐文件确认授权或替换 |
 | P0 | 16 个提醒音效缺少独立来源和许可证 | 无法完成素材 provenance | 补来源或替换为自制音效 |
@@ -497,6 +533,7 @@ Python 资源管线依赖记录在 [`requirements.txt`](../requirements.txt)。W
 | P1 | 树资源校验较浅，导入同步可能移除当前树资源中的未知节点 ID | 格式变动或跨版本 Build Code 可能导致载入异常或丢失分配 | 补齐树资源结构与引用校验，并以真实 Build Code 验证节点分配往返 |
 | P1 | `poe2-realtime-filter`、`Poe2PriceGui` 只有本地路径 | 研究来源不可公开复核 | 补齐仓库 URL、作者和提交 |
 | P1 | 第三方 notices 与 SBOM 尚未形成发布产物 | npm、Chromium 和 LuaJIT 声明不完整 | 在打包流程生成 notices |
+| P1 | 编年史技能详情存在缺失 | 资源 manifest 记录了 5 条可见技能缺少英文说明 | 上游补充详情后重新同步，核对第 4.5.3 节 |
 | P2 | PoE2DB 内容和图片缺少逐文件授权记录 | 离线资源分发边界不清楚 | 建立来源页和授权状态清单 |
 
 ## 17. 更新记录模板

@@ -1,8 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { GameRadarRouteMode, GameRadarStatus } from '../src/types/gameRadar.js'
+import type { GameRadarLog, GameRadarRouteMode, GameRadarStatus } from '../src/types/gameRadar.js'
 
 contextBridge.exposeInMainWorld('pob2GameRadar', {
   getStatus: () => ipcRenderer.invoke('game-radar:get-status') as Promise<GameRadarStatus | null>,
+  openDiagnostics: () => ipcRenderer.invoke('game-radar:open-diagnostics') as Promise<void>,
+  getDiagnostics: () => ipcRenderer.invoke('game-radar:get-diagnostics') as Promise<GameRadarLog>,
+  copyDiagnostics: () => ipcRenderer.invoke('game-radar:copy-diagnostics') as Promise<void>,
   openSettings: () => ipcRenderer.invoke('game-radar:open-settings') as Promise<void>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-radar:set-enabled', enabled) as Promise<void>,
   setShowOutline: (enabled: boolean) => ipcRenderer.invoke('game-radar:set-show-outline', enabled) as Promise<void>,

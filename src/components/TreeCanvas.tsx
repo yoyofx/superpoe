@@ -927,8 +927,9 @@ export function TreeCanvas() {
 
 
       const allocMode = getNodeAllocMode(id, nodeWeaponSets)
+      const weaponSetColor = allocMode === 1 || allocMode === 2 ? WEAPON_SET_COLORS[allocMode] : undefined
 
-      const color = isAllocated ? '#4A9EFF' : (NODE_COLOR[node.type] ?? '#888')
+      const color = isAllocated ? (weaponSetColor ?? '#4A9EFF') : (NODE_COLOR[node.type] ?? '#888')
 
       const baseColor = color
       const useNodeDetails = zoom >= NODE_DETAIL_MIN_ZOOM
@@ -1065,7 +1066,7 @@ export function TreeCanvas() {
 
         ctx.arc(sx, sy, sr + 1 * zoom, 0, Math.PI * 2)
 
-        ctx.strokeStyle = '#A0D4FF'
+        ctx.strokeStyle = weaponSetColor ?? '#A0D4FF'
 
         ctx.lineWidth = 2 * zoom
 

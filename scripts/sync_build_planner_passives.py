@@ -14,6 +14,8 @@ DATA_DIR = ROOT / "public" / "data"
 
 
 def poe2db_tree_version(tree_version: str) -> str:
+    if tree_version == "1_0":
+        return "1.0"
     parts = tree_version.split("_", 1)
     if len(parts) != 2 or not all(part.isdigit() for part in parts):
         raise ValueError(f"Invalid tree version: {tree_version}")

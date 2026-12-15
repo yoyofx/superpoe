@@ -17,6 +17,7 @@ import { createActiveBuildSession, type ActiveBuildSession } from '@/engine/pobB
 import { PobBuildObject, type PobBuildChange, type PobBuildCommand, type PobTreeState } from '@/engine/pobBuildObject'
 import { normalizePobBuildCode } from '@/engine/pobItemCompatibility'
 import { parseEquipmentObject } from '@/engine/equipment'
+import { equipmentSlotNamesEqual } from '@/engine/equipmentSlot'
 import { getSinisterJewelSocketIds } from '@/engine/sinisterJewelSockets'
 import { DEFAULT_BUILD_REALM, inferBuildRealm } from '@/engine/buildRealm'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
@@ -56,7 +57,7 @@ import { mapSystemLanguage } from '@/engine/systemLocale'
 export const MIN_ZOOM = 0.01
 export const DEFAULT_ZOOM = 0.2
 export const MAX_ZOOM = 0.5
-export const FALLBACK_TREE_VERSIONS = ['0_5', '0_4']
+export const FALLBACK_TREE_VERSIONS = ['1_0', '0_5']
 export const DEFAULT_TREE_VERSION = FALLBACK_TREE_VERSIONS[0]
 const LANGUAGE_STORAGE_KEY = 'pob2-language'
 
@@ -2204,7 +2205,7 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
     if (!change?.changed) return null
     const session = getActiveBuildSession()
     const equipment = session ? parseEquipmentObject(session.object) : null
-    return equipment?.itemSets.find((itemSet) => itemSet.id === itemSetId)?.slots.find((slot) => slot.name === slotName)?.itemId || null
+    return equipment?.itemSets.find((itemSet) => itemSet.id === itemSetId)?.slots.find((slot) => equipmentSlotNamesEqual(slot.name, slotName))?.itemId || null
   },
 
   replaceEquipmentItemRaw: (itemId, raw) => {

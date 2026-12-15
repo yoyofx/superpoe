@@ -62,7 +62,7 @@ def run_step(name, args, skip=False):
 def main():
     import argparse
     ap = argparse.ArgumentParser(description='Extract all game assets for PoB2 Web')
-    ap.add_argument('--version', default='0_4', help='Tree version (0_1, 0_4)')
+    ap.add_argument('--version', default='1_0', help='Tree version (1_0, 0_5)')
     ap.add_argument('--skip-dds', action='store_true', help='Skip DDS pipeline (slow)')
     ap.add_argument('--skip-orbit', action='store_true', help='Skip orbit PNG copy')
     ap.add_argument('--skip-ui', action='store_true', help='Skip UI assets copy')
@@ -81,7 +81,7 @@ def main():
             fallback_version = next((item for item in existing_versions if isinstance(item, str) and item != version), None)
         except (OSError, json.JSONDecodeError):
             fallback_version = None
-    fallback_version = fallback_version or '0_4'
+    fallback_version = fallback_version or '0_5'
     tree_data_dir = SOURCES_DIR / 'TreeData' / version
     
     if not tree_data_dir.exists() and not args.dry_run:

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Radar, Settings2, X } from 'lucide-react'
+import { FileText, Radar, Settings2, X } from 'lucide-react'
 import { gameRadarMarkerScale, gameRadarRouteLimit, type GameRadarFailure, type GameRadarRouteMode, type GameRadarStatus, type GameRadarTarget } from '@/types/gameRadar'
 import '../story/storyGuide.css'
 
@@ -137,6 +137,11 @@ export function GameRadarControl({ status, onError, floating = false, toolbarCon
     void radar?.openSettings().catch(error => onError(`打开地图雷达设置失败：${errorText(error)}`))
   }
 
+  const openDiagnostics = () => {
+    onError('')
+    void radar?.openDiagnostics().catch(error => onError(`打开地图雷达日志失败：${errorText(error)}`))
+  }
+
   const [label, detail] = !status
     ? [status === null ? '地图雷达不可用' : '正在读取雷达状态…']
     : !status.overlaysEnabled
@@ -165,10 +170,15 @@ export function GameRadarControl({ status, onError, floating = false, toolbarCon
         <strong>{label}</strong>
         {detail && <span>{detail}</span>}
       </div>
-      {!floating && <button type="button" className="sg-radar-settings-button" title="打开地图雷达设置（Ctrl+Shift+F9）"
-        aria-keyshortcuts="Control+Shift+F9" onClick={openSettings} disabled={!status}>
-        <Settings2 size={14} aria-hidden="true" />设置
-      </button>}
+      <div className="sg-radar-actions">
+        <button type="button" title="打开地图雷达日志" onClick={openDiagnostics} disabled={!status}>
+          <FileText size={14} aria-hidden="true" />日志
+        </button>
+        {!floating && <button type="button" title="打开地图雷达设置（Ctrl+Shift+F9）"
+          aria-keyshortcuts="Control+Shift+F9" onClick={openSettings} disabled={!status}>
+          <Settings2 size={14} aria-hidden="true" />设置
+        </button>}
+      </div>
     </div>
     {floating && status && <>
       <div className="sg-radar-option sg-radar-scale" title="同时调整点位标记和文字大小">

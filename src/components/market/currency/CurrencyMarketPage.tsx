@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { Coins, Filter, RefreshCw } from 'lucide-react'
 import { BuildCenterNav } from '@/components/BuildCenter'
+import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { LANGUAGE_OPTIONS } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
@@ -10,13 +11,17 @@ import { CurrencyMarketWorkspace } from './CurrencyMarketWorkspace'
 import { FilterShell } from './filter/Shell'
 
 type Tab = 'quotes' | 'filter'
-type Props = Omit<ComponentProps<typeof BuildCenterNav>, 'active'> & { realm: MarketRealm }
+type Props = Omit<ComponentProps<typeof BuildCenterNav>, 'active' | 'showBrand'> & {
+  realm: MarketRealm
+  onBack: () => void
+  onSettings: () => void
+}
 type LeagueCatalog = { realm: MarketRealm } & (
   | { status: 'loaded'; leagues: CurrencyMarketLeague[] }
   | { status: 'failed'; error: string }
 )
 
-export function CurrencyMarketPage({ realm, ...nav }: Props) {
+export function CurrencyMarketPage({ realm, onBack, onSettings, ...nav }: Props) {
   const { lang } = useTranslation()
   const l = (en: string, cn: string, tw: string, ko: string) => uiText(lang, en, cn, tw, ko)
   const [tab, setTab] = useState<Tab>('quotes')
@@ -86,11 +91,11 @@ export function CurrencyMarketPage({ realm, ...nav }: Props) {
   </>
 
   return (
-    <div className="build-center currency-market-page">
-      <BuildCenterNav {...nav} active="currency" />
-      <header className="center-app-bar">
-        <div className="build-center-page-heading"><Coins aria-hidden="true" /><div><span>POE2 · {realm === 'cn' ? 'CN' : 'GLOBAL'}</span><h1>{l('Currency market', '通货行情', '通貨行情', '통화 시세')}</h1></div></div>
-      </header>
+    <>
+      <WorkbenchPageHeader title={l('Currency market', '通货行情', '通貨行情', '화폐 시세')}
+        onBack={onBack} onSettings={onSettings} onCommunity={nav.onCommunity} />
+      <div className="build-center currency-market-page">
+        <BuildCenterNav {...nav} active="currency" showBrand={false} />
       <main className="build-center-content currency-market-content">
         {marketBridge
           ? <SharedQuotes
@@ -109,7 +114,8 @@ export function CurrencyMarketPage({ realm, ...nav }: Props) {
             </div>
           </>}
       </main>
-    </div>
+      </div>
+    </>
   )
 }
 

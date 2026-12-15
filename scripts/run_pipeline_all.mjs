@@ -50,7 +50,7 @@ run('Game Build Planner passive ids', 'python', ['scripts/sync_build_planner_pas
 run('Item and skill images', 'python', ['scripts/sync_poe2db_item_icons.py'])
 run('Canonical skill catalog', 'python', ['scripts/build_skill_catalog.py'])
 run('Rune and socket details', 'python', ['scripts/build_rune_details.py'])
-run('PoB Lua bundle', 'python', ['scripts/build_pob_lua_bundle.py'])
+run('PoB Lua bundle', 'python', ['scripts/build_pob_lua_bundle.py', '--tree-version', version])
 run('Xiletrade parser rules', 'node', ['scripts/build_xiletrade_parser_catalog.mjs'])
 run('PoE2 currency localization', 'node', ['scripts/build-poe2-currency-localization.mjs'])
 run('Support gem effects', 'node', ['scripts/build_support_effects.mjs'])

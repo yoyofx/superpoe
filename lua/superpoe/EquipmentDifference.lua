@@ -177,7 +177,7 @@ local function weightedEvaluation(build, baseOutput, candidateOutput, weightSpec
 	end
 	if #weights == 0 then return nil end
 
-	local generator = new("TradeQueryGenerator", { itemsTab = build.itemsTab })
+	local generator = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = build.itemsTab })
 	local score = generator.WeightedRatioOutputs(baseOutput, candidateOutput, weights)
 	local stats = {}
 	local function ratioFor(statTable)
@@ -463,9 +463,9 @@ local function addNormalItemComparisons(session, payload, item)
 		local output
 		local replacementItem
 		if itemIsCurrent(item, selItem, payload.candidate and payload.candidate.buildItemId) then
-			replacementItem = new("Item", "Rarity: NORMAL\n" .. (selItem.baseName or "Gloves") .. "\nItem Level: 1\nImplicits: 0")
+			replacementItem = new("Item"):Item("Rarity: NORMAL\n" .. (selItem.baseName or "Gloves") .. "\nItem Level: 1\nImplicits: 0")
 		else
-			local cloned = new("Item", item:BuildRaw())
+			local cloned = new("Item"):Item(item:BuildRaw())
 			replacementItem = applyCandidateBehavior(itemsTab, cloned, payload, sourceSlotName)
 		end
 		local calculated, result = pcall(function()
@@ -593,7 +593,7 @@ function EquipmentDifference.compare(payload, sessions)
 	if type(itemRaw) ~= "string" or itemRaw == "" then
 		return { success = false, error = { code = "invalid-item", message = "Empty candidate item" } }
 	end
-	local parsed, itemOrError = pcall(function() return new("Item", itemRaw) end)
+	local parsed, itemOrError = pcall(function() return new("Item"):Item(itemRaw) end)
 	if not parsed or not itemOrError or not itemOrError.base then
 		return { success = false, error = { code = "invalid-item", message = "PoB item parse failed: " .. tostring(itemOrError) } }
 	end

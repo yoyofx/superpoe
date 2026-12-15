@@ -9,6 +9,7 @@ import {
   type EquipmentAffixSummary,
 } from '@/engine/equipmentAffixes'
 import { parseEquipmentCode, parseEquipmentObject } from '@/engine/equipment'
+import { equipmentSlotNamesEqual, normalizeEquipmentSlotName } from '@/engine/equipmentSlot'
 import { aggregateEquipmentSemantics, type EquipmentSemanticView } from '@/engine/equipmentSemantics'
 import { deriveItemDisplayRequirements, deriveItemDisplayStats, deriveWeaponComparisonStats } from '@/engine/itemDisplayStats'
 import { loadItemBaseData, resolveItemBaseData, type ItemBaseData } from '@/engine/itemBaseData'
@@ -1221,8 +1222,8 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
     void calculateCharacter()
   }, [semanticView, activePobCode, pobBuildRevision, activeSet?.id, weaponSet, calcLoading, calculateCharacter])
 
-  const activeSlotNames = new Set(getActivePaperDollSlots(weaponSet).map((slot) => slot.slotName))
-  const equipped = activeSet?.slots.filter((slot) => activeSlotNames.has(slot.name) && slot.itemId) || []
+  const activeSlotNames = new Set(getActivePaperDollSlots(weaponSet).map((slot) => normalizeEquipmentSlotName(slot.slotName)))
+  const equipped = activeSet?.slots.filter((slot) => activeSlotNames.has(normalizeEquipmentSlotName(slot.name)) && slot.itemId) || []
   const affixInput = useMemo(() => ({
     activeSet,
     weaponSet,
@@ -1231,12 +1232,12 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   const deferredAffixInput = useDeferredValue(affixInput)
   const affixSlots = useMemo(() => {
     if (!deferredAffixInput.activeSet) return []
-    const visibleSlots = new Set(getActivePaperDollSlots(deferredAffixInput.weaponSet).map((slot) => slot.slotName))
+    const visibleSlots = new Set(getActivePaperDollSlots(deferredAffixInput.weaponSet).map((slot) => normalizeEquipmentSlotName(slot.slotName)))
     const result: EquipmentSlot[] = deferredAffixInput.activeSet.slots
-      .filter((slot) => slot.active && slot.itemId && visibleSlots.has(slot.name))
+      .filter((slot) => slot.active && slot.itemId && visibleSlots.has(normalizeEquipmentSlotName(slot.name)))
     for (const slot of deferredAffixInput.activeSet.slots) {
       const socketSlot = getSocketSlotInfo(slot.name)
-      if (slot.active && slot.itemId && socketSlot && visibleSlots.has(socketSlot.parent)) result.push(slot)
+      if (slot.active && slot.itemId && socketSlot && visibleSlots.has(normalizeEquipmentSlotName(socketSlot.parent))) result.push(slot)
     }
     return result
   }, [deferredAffixInput])
@@ -1261,23 +1262,24 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
     return groups
   }, [affixSummaries, semanticView])
   const isVisibleSelectionSlot = (slotName: string) => {
-    if (activeSlotNames.has(slotName)) return true
+    if (activeSlotNames.has(normalizeEquipmentSlotName(slotName))) return true
     const socket = getSocketSlotInfo(slotName)
-    return Boolean(socket && activeSlotNames.has(socket.parent))
+    return Boolean(socket && activeSlotNames.has(normalizeEquipmentSlotName(socket.parent)))
   }
   const firstItem = equipped.map((slot) => equipment?.itemsById[slot.itemId]).find(Boolean)
   // Do not reuse a selected id from a previous build/set. Item ids are local
   // to a PoB document, so the same id can refer to a completely different
   // item after loading another build.
   const selected = selectedId && activeSet?.slots.some((slot) =>
-    slot.itemId === selectedId && slot.active && isVisibleSelectionSlot(slot.name),
+    slot.itemId === selectedId && isVisibleSelectionSlot(slot.name),
   )
     ? equipment?.itemsById[selectedId]
     : firstItem
   const selectedSlotName = selected
-    ? activeSet?.slots.find((slot) => slot.itemId === selected.id && slot.name === selectedSlotNameHint && isVisibleSelectionSlot(slot.name))?.name
+    ? activeSet?.slots.find((slot) => slot.itemId === selected.id && selectedSlotNameHint && equipmentSlotNamesEqual(slot.name, selectedSlotNameHint) && isVisibleSelectionSlot(slot.name))?.name
       || activeSet?.slots.find((slot) => slot.itemId === selected.id && isVisibleSelectionSlot(slot.name))?.name
     : undefined
+  const selectedPaperDollSlot = selectedSlotName ? getSocketSlotInfo(selectedSlotName)?.parent ?? selectedSlotName : undefined
   // The replacement picker compares against the concrete equipped item that
   // opened it. Keep this identity in the comparison context so a build/set
   // change cannot silently show a difference for a different item in the
@@ -1289,7 +1291,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   const handledAgentFocus = useRef<typeof agentFocus>(undefined)
   useEffect(() => {
     if (!agentFocus?.slotName || handledAgentFocus.current === agentFocus) return
-    const slot = activeSet?.slots.find(({ name, active }) => name === agentFocus.slotName && active)
+    const slot = activeSet?.slots.find(({ name }) => equipmentSlotNamesEqual(name, agentFocus.slotName))
     if (!slot?.itemId || !equipment?.itemsById[slot.itemId]) return
     handledAgentFocus.current = agentFocus
     setSelectedId(slot.itemId)
@@ -1368,8 +1370,12 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   const replaceSelectedSlot = useCallback((entry: EquipmentLibraryEntry) => {
     if (!activeSet || !selectedSlotName || !entry.item.raw) return
     try {
-      const replacementId = replaceEquipmentSlotWithRaw(activeSet.id, selectedSlotName, entry.item.raw)
-      setSelectedId(replacementId)
+      const replacementSlotName = selectedSlotName
+      const replacementId = replaceEquipmentSlotWithRaw(activeSet.id, replacementSlotName, entry.item.raw)
+      if (replacementId) {
+        setSelectedId(replacementId)
+        setSelectedSlotNameHint(replacementSlotName)
+      }
       setReplacementOpen(false)
     } catch (reason) {
       console.error('Failed to replace equipment slot', reason)
@@ -1393,14 +1399,14 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   }, [])
 
   const itemForSlot = (slotName: string) => {
-    const slot = activeSet?.slots.find((entry) => entry.name === slotName)
+    const slot = activeSet?.slots.find((entry) => equipmentSlotNamesEqual(entry.name, slotName))
     return slot ? equipment?.itemsById[slot.itemId] : undefined
   }
 
   const socketedItemsForSlot = (slotName: string) => activeSet?.slots
     .map((slot) => {
       const socketSlot = getSocketSlotInfo(slot.name)
-      return socketSlot && socketSlot.parent.toLowerCase() === slotName.toLowerCase()
+      return socketSlot && equipmentSlotNamesEqual(socketSlot.parent, slotName)
         ? { order: socketSlot.index, item: equipment?.itemsById[slot.itemId] }
         : null
     })
@@ -1424,14 +1430,14 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
       }
     })
 
-    const visibleParentNames = new Set(getActivePaperDollSlots(weaponSet).map((slot) => slot.slotName.toLowerCase()))
+    const visibleParentNames = new Set(getActivePaperDollSlots(weaponSet).map((slot) => normalizeEquipmentSlotName(slot.slotName)))
     const equipmentEntries = activeSet.slots.flatMap((slot) => {
-      if (!slot.active || !slot.itemId) return []
+      if (!slot.itemId) return []
       const socket = getSocketSlotInfo(slot.name)
-      if (!socket || !visibleParentNames.has(socket.parent.toLowerCase())) return []
+      if (!socket || !visibleParentNames.has(normalizeEquipmentSlotName(socket.parent))) return []
       const item = equipment.itemsById[slot.itemId]
       if (!item) return []
-      const parentSlot = activeSet.slots.find((candidate) => candidate.name.toLowerCase() === socket.parent.toLowerCase())
+      const parentSlot = activeSet.slots.find((candidate) => equipmentSlotNamesEqual(candidate.name, socket.parent))
       const parentItem = parentSlot ? equipment.itemsById[parentSlot.itemId] : undefined
       const parentName = parentItem
         ? translateItemName(parentItem.name, parentItem.rarity, lang)
@@ -1571,7 +1577,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
                 itemIconIndex={itemIconIndex}
                 runeDetails={runeDetails}
                 socketedItems={socketedItems}
-                selected={item?.id === selected?.id || socketedItems.some((socketedItem) => socketedItem.id === selected?.id)}
+                selected={selectedPaperDollSlot !== undefined && equipmentSlotNamesEqual(slot.slotName, selectedPaperDollSlot)}
                 activeWeaponSet={weaponSet}
                 onSelect={() => {
                   if (slot.weaponSet) setWeaponSet(slot.weaponSet)

@@ -148,9 +148,16 @@ export interface TreeNodeTargetSize extends TreeAssetSize {
 
 export interface TreeNodeOption {
   id?: number | string
+  effectId?: number | string
   name: string
   icon: string
   stats: string[]
+  ascendancyName?: string
+}
+
+export interface TreeUnlockConstraint {
+  ascendancy?: string
+  nodes: string[]
 }
 
 
@@ -223,6 +230,14 @@ export interface TreeNode {
   isMultipleChoice?: boolean
 
   isMultipleChoiceOption?: boolean
+
+  isMultipleChoiceVariant?: boolean
+
+  isFreeAllocate?: boolean
+
+  isGrantedPassive?: boolean
+
+  unlockConstraint?: TreeUnlockConstraint
 
   isJewelSocket?: boolean
   aliasPassiveSocket?: string

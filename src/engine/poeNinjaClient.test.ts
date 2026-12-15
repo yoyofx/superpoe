@@ -49,6 +49,22 @@ describe('poe.ninja build import', () => {
     expect(fetchImpl).toHaveBeenCalledOnce()
   })
 
+  it('uses the export from the open character page before making network requests', async () => {
+    const url = `${characterUrl}?timemachine=hour-6#equipment`
+    const fetchImpl = vi.fn()
+    const readCharacterPage = vi.fn()
+    const readOpenCharacterPage = vi.fn(async () => ' eNrt_open-export ')
+
+    await expect(requestPoeNinjaBuild(url, fetchImpl, readCharacterPage, readOpenCharacterPage)).resolves.toEqual({
+      code: 'eNrt_open-export',
+      suggestedName: '猎魔人二阶段',
+      sourceUrl: url,
+    })
+    expect(readOpenCharacterPage).toHaveBeenCalledExactlyOnceWith(url)
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(readCharacterPage).not.toHaveBeenCalled()
+  })
+
   it('reads the same character page when the legacy model endpoint is gone', async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 404 }))
     const readCharacterPage = vi.fn(async () => ' eNrt_page-export ')

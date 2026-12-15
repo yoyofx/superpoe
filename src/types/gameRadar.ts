@@ -26,3 +26,9 @@ export type GameRadarStatus = GameRadarConnection & {
   routeTarget: string
   routeTargets: GameRadarTarget[]
 }
+
+export type GameRadarLogEntry = { time: string; level: 'INFO' | 'WARN' | 'ERROR'; event: string; data?: unknown }
+export type GameRadarLog = {
+  process?: { pid: number; name?: string }
+  entries: readonly GameRadarLogEntry[]
+}

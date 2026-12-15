@@ -1,12 +1,13 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { BrowserWindow, globalShortcut, screen, type Rectangle, type WebContents } from 'electron'
+import { app, BrowserWindow, globalShortcut, screen, type Rectangle, type WebContents } from 'electron'
 import koffi from 'koffi'
 import { radarDocument, radarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
 import { defaultGameRadarMarkerScale, isGameRadarMarkerScale, type GameRadarConnection, type GameRadarRouteMode, type GameRadarStatus } from '../src/types/gameRadar.js'
 import type { GameWindowService } from './gameWindowService.js'
 import { GameOverlayToolbar, type GameOverlayToolbarFeature, type GameOverlayToolbarStatus } from './gameOverlayToolbar.js'
 import { GameRadarMemory, type RadarFrame } from './gameRadarMemory.js'
+import { GameRadarDiagnostics } from './gameRadarDiagnostics.js'
 
 const settingsShortcut = 'Control+Shift+F9'
 const settingsTitle = '地图雷达设置'
@@ -29,12 +30,16 @@ export class GameOverlayProbe {
   private window?: BrowserWindow
   private readonly toolbar: GameOverlayToolbar
   private settingsWindow?: BrowserWindow
+  private diagnosticsWindow?: BrowserWindow
   private timer?: NodeJS.Timeout
   private loaded = false
   private frame = ''
   private drawnOutline?: NonNullable<RadarFrame['outline']>['geometry']
   private rendering = false
-  private readonly memory = new GameRadarMemory()
+  private readonly diagnostics = new GameRadarDiagnostics(app.getVersion())
+  private readonly memory = new GameRadarMemory(this.diagnostics)
+  private previousForeground?: boolean
+  private hasDrawn = false
   private clientBounds?: Rectangle
   private lastClient?: { pid: number; seenAt: number }
   private overlaysEnabled = false
@@ -85,12 +90,51 @@ export class GameOverlayProbe {
   dispose(): void {
     if (this.registered) globalShortcut.unregister(settingsShortcut)
     this.settingsWindow?.destroy()
+    this.diagnosticsWindow?.destroy()
     this.stopOverlays()
     this.stopRadar()
   }
 
   isSettingsSender(sender: WebContents): boolean {
     return this.settingsWindow?.webContents === sender
+  }
+
+  isDiagnosticsSender(sender: WebContents): boolean {
+    return this.diagnosticsWindow?.webContents === sender
+  }
+
+  getDiagnostics() {
+    return this.diagnostics.getLog()
+  }
+
+  openDiagnostics(): void {
+    if (this.diagnosticsWindow) {
+      this.diagnosticsWindow.show()
+      return
+    }
+    const url = new URL(this.settings.url)
+    url.searchParams.set('surface', 'game-radar-diagnostics')
+    const window = new BrowserWindow({
+      title: '地图雷达日志',
+      width: 760,
+      height: 520,
+      minWidth: 480,
+      minHeight: 330,
+      show: false,
+      backgroundColor: '#11130e',
+      webPreferences: { preload: this.settings.preload, contextIsolation: true, nodeIntegration: false, sandbox: false },
+    })
+    this.diagnosticsWindow = window
+    window.on('closed', () => { this.diagnosticsWindow = undefined })
+    window.on('page-title-updated', event => event.preventDefault())
+    window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    window.webContents.on('will-navigate', event => event.preventDefault())
+    window.once('ready-to-show', () => window.show())
+    void window.loadURL(url.href).catch(error => {
+      if (window.isDestroyed()) return
+      console.error('[Game radar] Could not load the diagnostics window', error)
+      window.destroy()
+    })
   }
 
   refreshToolbar(): void {
@@ -170,6 +214,10 @@ export class GameOverlayProbe {
   setOverlaysEnabled(enabled: boolean): void {
     if (this.overlaysEnabled === enabled) return
     this.overlaysEnabled = enabled
+    if (this.radarRequested) {
+      if (enabled) this.diagnostics.beginSession()
+      this.diagnostics.record(enabled ? 'overlays-enabled' : 'overlays-disabled')
+    }
     this.syncEnabled()
   }
 
@@ -177,6 +225,8 @@ export class GameOverlayProbe {
     if (!this.overlaysEnabled) throw new Error('Game overlays are turned off')
     if (this.radarRequested === enabled) return
     this.radarRequested = enabled
+    if (enabled) this.diagnostics.beginSession()
+    this.diagnostics.record(enabled ? 'radar-enabled' : 'radar-disabled')
     this.syncEnabled()
   }
 
@@ -235,6 +285,10 @@ export class GameOverlayProbe {
         previous.multiRoute === multiRoute && previous.showOutline === showOutline && previous.markerScale === markerScale &&
         previous.routeTarget === routeTarget && previous.routeTargets === routeTargets &&
         (previous.phase !== 'failed' || connection.phase !== 'failed' || previous.reason === connection.reason)) return
+    if (previous.phase !== connection.phase || (previous.phase === 'failed' && connection.phase === 'failed' && previous.reason !== connection.reason)) {
+      const failure = connection.phase === 'failed' ? connection.reason : undefined
+      this.diagnostics.record(failure ?? connection.phase, undefined, failure ? 'error' : 'info')
+    }
     this.status = { ...connection, overlaysEnabled: this.overlaysEnabled, multiRoute, showOutline, markerScale, routeMode, routeTarget, routeTargets }
     this.onStatusChanged(this.status)
     this.settingsWindow?.webContents.send('game-radar:status-changed', this.status)
@@ -277,6 +331,8 @@ export class GameOverlayProbe {
     this.frame = ''
     this.drawnOutline = undefined
     this.rendering = false
+    this.hasDrawn = false
+    this.previousForeground = undefined
     this.memory.close()
     this.clientBounds = undefined
     this.lastClient = undefined
@@ -301,13 +357,27 @@ export class GameOverlayProbe {
 
   private updateRadar(client: ReturnType<GameWindowService['getForegroundClient']>): boolean {
     if (!client) {
+      if (this.previousForeground) this.diagnostics.record('focus-lost')
+      this.previousForeground = false
       if (this.window?.isVisible()) this.window.hide()
       this.waitForForeground()
       return false
     }
 
     const { bounds: clientBounds, pid } = client
-    if (this.lastClient?.pid !== pid) this.publish({ enabled: true, phase: 'connecting' })
+    if (this.lastClient?.pid !== pid) {
+      this.hasDrawn = false
+      this.frame = ''
+      const runtime = this.game.getState()
+      const processName = (runtime.status === 'foreground' || runtime.status === 'background') && runtime.pid === pid
+        ? runtime.processName
+        : undefined
+      this.diagnostics.detectProcess(pid, processName)
+      this.publish({ enabled: true, phase: 'connecting' })
+    } else if (!this.previousForeground) {
+      this.diagnostics.record('focus-restored')
+    }
+    this.previousForeground = true
     this.lastClient = { pid, seenAt: Date.now() }
     const window = this.window
     if (!window) {
@@ -389,9 +459,14 @@ export class GameOverlayProbe {
     if (frame === this.frame && !changedOutline) return
     this.frame = frame
     this.rendering = true
+    const pid = this.lastClient?.pid
     const updateOutline = changedOutline ? `window.setRadarOutline(${JSON.stringify(geometry)});` : ''
     if (changedOutline) this.drawnOutline = geometry
-    void window.webContents.executeJavaScript(`${updateOutline}window.drawRadar(${frame})`).catch(error => {
+    void window.webContents.executeJavaScript(`${updateOutline}window.drawRadar(${frame})`).then(() => {
+      if (this.window !== window || this.lastClient?.pid !== pid || !window.isVisible() || this.hasDrawn) return
+      this.hasDrawn = true
+      this.diagnostics.record('drawn', { markers: markers.length, outline: Boolean(outline), paths: route?.paths.length ?? 0 })
+    }).catch(error => {
       if (this.window !== window) return
       this.failOverlay(error)
     }).finally(() => {

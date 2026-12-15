@@ -1636,7 +1636,8 @@ local function serializeMod(mod, line, group, scope, recipient, wrapper, inherit
 end
 
 local function inspectItem(raw)
-  local item = new("Item", raw)
+  local item = new("Item")
+  item:ParseRaw(raw)
   if not item or not item.base then
     error("PoB could not resolve the item base")
   end

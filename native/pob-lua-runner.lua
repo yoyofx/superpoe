@@ -138,7 +138,11 @@ local function normalizeItem(payload)
 	if type(raw) ~= "string" or raw == "" then
 		return { success = false, error = "Empty PoB item input" }
 	end
-	local okItem, itemOrError = pcall(function() return new("Item", raw) end)
+	local okItem, itemOrError = pcall(function()
+		local item = new("Item")
+		item:ParseRaw(raw)
+		return item
+	end)
 	if not okItem then
 		return { success = false, error = "PoB Item parse failed: " .. tostring(itemOrError) }
 	end
@@ -292,7 +296,8 @@ local function getMarketPobData(payload)
 		end
 	end
 	if payload.socketedItemRaw then
-		local item = new("Item", payload.socketedItemRaw)
+		local item = new("Item")
+		item:ParseRaw(payload.socketedItemRaw)
 		if not item.base or item.itemSocketCount ~= #item.runes then
 			error("PoB could not read the listing's socketed equipment")
 		end

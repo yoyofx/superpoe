@@ -6,7 +6,7 @@
 
 | 来源 | 用途与版本 |
 | --- | --- |
-| GameHelper2 | 地图雷达日常同步的主上游。地形兴趣点、进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`。游戏更新后可对照这里的地形规则和读取结构变更。 [GameOffsets](https://github.com/gordin/gamehelper2/tree/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/StaticOffsetsPatterns.cs) · [地形兴趣点规则表](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
+| GameHelper2 | 地图雷达日常同步的主上游。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`。游戏更新后可对照这里的地形规则和读取结构变更。 [GameOffsets](https://github.com/gordin/gamehelper2/tree/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/StaticOffsetsPatterns.cs) · [地形兴趣点规则表](https://github.com/gordin/gamehelper2/blob/cec81cfd87177ec1b20b7735836f69f17929d565/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
 | POE2Radar | 内置地形补充表来自提交 `a23cdb6bf8dfb59dee53008a86439f05b24e3a57`。内置文件保留上游原始内容与 MIT 声明。 [CustomLandmarks.json](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/src/POE2Radar.Core/Game/CustomLandmarks.json) · [随数据分发的 MIT 声明](../src/data/storyGuide/map-radar/LICENSE.txt) · [上游 MIT 许可](https://github.com/Sikaka/POE2Radar/blob/a23cdb6bf8dfb59dee53008a86439f05b24e3a57/LICENSE) · [提交记录](https://github.com/Sikaka/POE2Radar/commits/) |
 | PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容。当前快照保存已核验的 ID、名称和来源 URL，详细描述作为剧情内容维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) · [本地区域快照](../src/data/storyGuide/area-snapshot.json) · [刷新方法](story-guide-content-maintenance-and-editor.md#快照与绑定维护) |
 
@@ -64,7 +64,9 @@ PoE2DB 的区域页面是剧情内容和地标标签的补充来源。以 [葛�
 
 ### 同步主上游 GameHelper2
 
-把上游 `Plugins/Radar/important_tgt_files.txt` 放到 `%APPDATA%\SuperPoE2\game-overlays\important_tgt_files.txt`，然后重启应用。使用 `SUPERPOE_USER_DATA` 启动开发版时，文件放在该目录的 `game-overlays` 下。GameHelper2 规则表由本机导入，安装包内置 POE2Radar 的 `CustomLandmarks.json` 及本地覆盖配置。 [上游规则表](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/important_tgt_files.txt) · [加载与合并](../electron/gameRadarLandmarks.ts)
+2026-12-12 本机规则已同步 GameHelper2 提交 `cec81cfd87177ec1b20b7735836f69f17929d565`，新增第 5 章 17 个区域的 68 个地标，以及第 6 章 7 个区域的 25 个地标。导入文件的 SHA-256 为 `F226B8D860BE5BAFA9D05845FE1619C92FE664F5A27565F2801C6C3D86E0CA4B`。 [上游地标提交](https://github.com/gordin/gamehelper2/commit/cec81cfd87177ec1b20b7735836f69f17929d565)
+
+把上游 `Plugins/Radar/important_tgt_files.txt` 放到 `%APPDATA%\SuperPoE2\game-overlays\important_tgt_files.txt`，然后重启应用。使用 `SUPERPOE_USER_DATA` 启动开发版时，文件放在该目录的 `game-overlays` 下。GameHelper2 规则表由本机导入，安装包内置 POE2Radar 的 `CustomLandmarks.json` 及本地覆盖配置。 [上游规则表](https://github.com/gordin/gamehelper2/blob/cec81cfd87177ec1b20b7735836f69f17929d565/Plugins/Radar/important_tgt_files.txt) · [加载与合并](../electron/gameRadarLandmarks.ts)
 
 雷达按 `*`、`common`、别名对应区域、当前区域的顺序读取规则。每个范围内，GameHelper2 的条目优先决定对应完整路径的子块，POE2Radar 补充其余路径。两表对同一地形各有一个子块，且 POE2Radar 的子块是 `0/0` 时，保留这个原点作为当前副本未命中新子块时的预估。雷达随后应用本地覆盖。上游新增地标初次显示时使用原文，其出口类型按地形路径里的 `AreaTransition` 命名推断。实体条目由解析器跳过。
 
@@ -94,6 +96,12 @@ PoE2DB 的区域页面是剧情内容和地标标签的补充来源。以 [葛�
 绕障或地图轮廓首次使用时读取并缓存副本数据。`Terrain + 0xD0` 存放可行走网格向量，`Terrain + 0x130` 存放每行字节数。每字节的低、高 4 位分别对应偶数、奇数 X，值 `0` 表示阻挡。实际行数是地形块高度 × 23。寻路点用地形块高度投影，切图或断开时清除缓存。更新游戏后，如果地标可绘制而绕障模式提示无法读取地形，优先核对这两个字段及数组尺寸。 [网格读取与投影](../electron/gameRadarMemory.ts) · [GameHelper2 网格判定](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/LineWalker.cs#L18-L44)
 
 「游戏浮层」页面的「测试显示」用示例地图预览工具栏、地图轮廓、雷达标记、绕障路线和计时器。可在游戏关闭时打开，计时器从示例时间开始。点击预览工具栏上的状态图标可切换对应示例的显示，或按卡片所选操作结束预览并打开设置。
+
+## 雷达诊断日志
+
+在「游戏浮层 → 地图雷达」卡片或浮动设置窗点击「日志」，可以查看并复制本次连接最近 200 条记录。开启雷达后切回游戏复现问题，关注游戏进程名、PID、客户端文件信息、区域 ID、Tab 大地图可见状态、目标数和绘制结果。游戏进程已连接时，地图控件读不到、地图画布被识别为隐藏、投影参数异常都会单独记录。
+
+日志仅存在内存中。关闭雷达后仍可复制上一份记录，重新开启雷达或连接到另一游戏进程时开始记录新一份。退出 SuperPoE2 后记录清空。
 
 ## 游戏更新后的维护流程
 

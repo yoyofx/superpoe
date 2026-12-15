@@ -17,7 +17,7 @@ Coordinate formula (from PassiveTree.lua:505-508):
 
 Usage:
   cd web
-  python scripts/gen_tree_data.py                  # default: 0_4 -> public/data/tree-web-0_4.json
+  python scripts/gen_tree_data.py                  # default: 1_0 -> public/data/tree-web-1_0.json
   python scripts/gen_tree_data.py 0_1               # 0_1 version -> public/data/tree-web-0_1.json
   python scripts/gen_tree_data.py 0_4 input.json output.json  # custom paths
 """
@@ -391,7 +391,7 @@ def build_in_edges(nodes: dict) -> dict[str, list[str]]:
 def generate(
     input_path: str,
     output_path: str,
-    tree_version: str = "0_4",
+    tree_version: str = "1_0",
 ) -> dict:
     """Main generation function, returns generated data for verification"""
     input_path_obj = Path(input_path)
@@ -533,11 +533,15 @@ def generate(
                 if not isinstance(opt, dict):
                     continue
                 normalized_options[opt_key] = {
-                    "id": opt.get("id"),
+                    "id": opt.get("id", opt.get("effectId")),
                     "name": opt.get("name", ""),
                     "icon": opt.get("icon", ""),
                     "stats": opt.get("stats", []),
                 }
+                if opt.get("effectId") is not None:
+                    normalized_options[opt_key]["effectId"] = opt["effectId"]
+                if opt.get("ascendancyName"):
+                    normalized_options[opt_key]["ascendancyName"] = opt["ascendancyName"]
             if normalized_options:
                 node_data["options"] = normalized_options
 
@@ -566,10 +570,21 @@ def generate(
             "ks", "not", "isKeystone", "isNotable",
             "isJewelSocket", "isMastery",
             "isAscendancyStart", "isMultipleChoice", "isMultipleChoiceOption",
-            "isAttribute",
+            "isMultipleChoiceVariant", "isFreeAllocate", "isSwitchable",
+            "isAttribute", "isGrantedPassive",
         ]:
             if node.get(key):
                 node_data[key] = True
+
+        unlock_constraint = node.get("unlockConstraint")
+        if isinstance(unlock_constraint, dict):
+            normalized_constraint: dict[str, Any] = {}
+            if unlock_constraint.get("ascendancy"):
+                normalized_constraint["ascendancy"] = unlock_constraint["ascendancy"]
+            if isinstance(unlock_constraint.get("nodes"), list):
+                normalized_constraint["nodes"] = [str(value) for value in unlock_constraint["nodes"]]
+            if normalized_constraint:
+                node_data["unlockConstraint"] = normalized_constraint
 
         # Keep PoB's dynamic passive-socket metadata.  Voices/Sinister
         # sockets are granted by item modifiers at runtime and therefore do
@@ -684,8 +699,8 @@ def main():
     web_dir = Path(__file__).resolve().parent.parent
 
     args = sys.argv[1:]
-    # Detect if first arg is a version string (like "0_4") or a path
-    tree_version = "0_4"
+    # Detect if first arg is a version string (like "1_0") or a path
+    tree_version = "1_0"
     actual_args = args
     if args and not any(c in args[0] for c in "/\\."):
         tree_version = args[0]

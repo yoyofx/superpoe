@@ -29,7 +29,7 @@ const ITEM_FILES = [
   'Gems_data.txt.csv',
   'ItemsTab.csv',
 ]
-const STAT_FILES = ['statDescriptions.csv', 'Query_Mod.csv']
+const STAT_FILES = ['statDescriptions.csv', 'Query_Mod.csv', 'superpoe-statDescriptions.csv']
 const NODE_NAME_FILES = ['tree_dn.csv']
 const RARE_NAME_FILES = ['stats_words_suffix.csv', 'stats_words_prefix.csv']
 interface ReverseTemplate {
@@ -198,8 +198,8 @@ export class ItemTranslationIndex {
       const filePath = path.join(root, fileName)
       if (!existsSync(filePath)) continue
       for (const row of parseCsvRows(readFileSync(filePath, 'utf8'))) {
-        const english = row[0]?.trim()
-        const chinese = row[1]?.trim()
+        const english = row[0]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
+        const chinese = row[1]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
         if (!english || !chinese || english === chinese) continue
         const template = reverseTemplate(english, chinese)
         if (template) {
@@ -241,11 +241,11 @@ export class ItemTranslationIndex {
     this.cnStatTemplates.sort((left, right) => right.literalLength - left.literalLength)
   }
 
+  /** Adds authoritative runtime translations (for example official trade options). */
   getItemNames(): ReadonlyMap<string, string> {
     return this.itemNames
   }
 
-  /** Adds authoritative runtime translations (for example official trade options). */
   registerStatTranslation(source: string, translated: string): void {
     const from = source.trim()
     const to = translated.trim()

@@ -3,8 +3,8 @@
 -- Dexterity support gems
 -- Skill data (c) Grinding Gear Games
 --
-local skills, mod, flag, skill = ...
-
+			return function(skills, mod, flag, skill)
+---@cast mod SkillModFunction
 skills["SupportAdhesiveGrenadesPlayer"] = {
 	name = "Adhesive Grenades I",
 	description = "Supports Grenade Skills. Grenades from Supported Skills do not bounce, instead halting movement where they intially land, but doing lower damage when they detonate.",
@@ -2312,7 +2312,7 @@ skills["SupportFrenziedRipostePlayer"] = {
 }
 skills["SupportFrozenSpitePlayer"] = {
 	name = "Frozen Spite",
-	description = "Supports Attack Skills, causing them to create Ice Fragments on killing Frozen Enemies. Cannot Support Totem Skills and does not modify Skills used by Minions.",
+	description = "Supports Skills that Hit enemies, causing them to create Ice Fragments on killing Frozen Enemies. Cannot Support Totem Skills and does not modify Skills used by Minions.",
 	color = 2,
 	support = true,
 	requireSkillTypes = { SkillType.Attack, },
@@ -2358,10 +2358,20 @@ skills["TriggeredSupportFrozenSpiteIceFragmentPlayer"] = {
 			label = "Ice Fragments",
 			incrementalEffectiveness = 0.054999999701977,
 			statDescriptionScope = "triggered_support_frozen_spite_ice_fragment",
+			statMap = {
+				["support_frozen_spite_%_enemy_maximum_life_dealt_as_cold_damage"] = {
+					skill("corpseExplosionLifeMultiplier", nil),
+					div = 100,
+				},
+			},
 			baseFlags = {
 				hit = true,
 				area = true,
 				projectile = true,
+			},
+			baseMods = {
+				skill("explodeCorpse", true),
+				skill("corpseExplosionDamageType", "Cold"),
 			},
 			constantStats = {
 				{ "triggered_by_frozen_spite_support_%", 100 },
@@ -2661,8 +2671,7 @@ skills["SupportInnervatePlayer"] = {
 					mod("DamageGainAsLightning", "BASE", nil, 0, 0, { type = "Condition", var = "KilledShockedLast3Seconds" }, { type = "GlobalEffect", effectType = "Buff", effectName = "Innervate" }),
 				},
 				["support_innervate_buff_base_duration_ms"] = {
-					mod("Duration", "BASE", nil, 0, 0, { type = "Condition", var = "KilledShockedLast3Seconds" }, { type = "GlobalEffect", effectType = "Buff" }),
-					div = 1000,
+					-- Display Only
 				},
 			},
 			baseFlags = {
@@ -5892,4 +5901,4 @@ skills["SupportWindowOfOpportunityPlayerTwo"] = {
 			},
 		},
 	}
-}
+}			end

@@ -38,6 +38,9 @@ declare global {
       onOpenRequested(callback: () => void): () => void
     }
     pob2GameRadar?: {
+      openDiagnostics(): Promise<void>
+      getDiagnostics(): Promise<import('./types/gameRadar').GameRadarLog>
+      copyDiagnostics(): Promise<void>
       openSettings(): Promise<void>
       getStatus(): Promise<import('./types/gameRadar').GameRadarStatus | null>
       setEnabled(enabled: boolean): Promise<void>
