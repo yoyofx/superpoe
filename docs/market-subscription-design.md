@@ -347,7 +347,7 @@ wss://www.pathofexile.com/api/trade2/live/poe2/{league}/{searchCode}
 - 路径必须匹配 `/trade2/search/poe2/{league}/{searchCode}`。
 - search code 仅允许安全字符且限制长度。
 - league decode 后限制长度并拒绝路径/查询分隔符。
-- Live realm 固定为 `poe2`，renderer 不能覆盖 host、realm 或 URL。
+- 主进程按服务器选择 Live 路径，renderer 不能覆盖 host、realm 或 URL。
 
 ### 7.2 会话复用
 
@@ -361,7 +361,7 @@ WebSocket 在官方集市 `WebContents` 的隔离 market preload 中建立，复
 
 - 暂停、完成或删除目标：主动关闭，不重连。
 - URL 无效：`invalid-search`，不无限重试。
-- 会话无效：`auth-required`，等待登录状态变化。
+- 握手返回 HTTP 401 或收到鉴权拒绝的关闭码时，标记为 `auth-required` 并停止自动重连。官方页面恢复实时搜索后，可暂停并恢复目标来重试。
 - 睡眠、离线和网络恢复：Coordinator 统一 resync，不能创建并行重复连接。
 
 ## 8. 突发机会处理

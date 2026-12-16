@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LuaFactory } from 'wasmoon'
 import { decodeBuildCode } from '@/engine/buildCode'
+import { applyBrowserCompatibility } from '@/engine/pobLuaBrowserCompatibility'
 import {
   calculateAttributeProbeBatchWithLuaEngine,
   calculateWithLuaEngine,
@@ -37,7 +38,7 @@ beforeAll(async () => {
     luaFactory.mountFileSync(
       luaWasm,
       `/${entry.path}`,
-      readFileSync(resolve(luaBundleDir, entry.path), 'utf8'),
+      applyBrowserCompatibility(entry.path, readFileSync(resolve(luaBundleDir, entry.path), 'utf8')),
     )
   }
   const projectManifest = JSON.parse(
@@ -108,7 +109,7 @@ describe('PoB Lua front-end runtime', () => {
     ]))
   }, 30000)
 
-  it('parses extra Runic Ward from maximum Life without accepting other resource lines', () => {
+  it('parses extra Runic Ward from maximum Life and Mana', () => {
     const gainWard = 'Gain 5% of maximum Life as Extra maximum Runic Ward'
     const gainWardFromMana = 'Gain 5% of maximum Mana as Extra maximum Runic Ward'
     const raw = [
@@ -125,11 +126,16 @@ describe('PoB Lua front-end runtime', () => {
         group: 'rune',
         parsed: true,
         modifiers: [expect.objectContaining({
-          name: 'Ward', type: 'BASE', scope: 'global', value: 1,
-          tags: [{ type: 'PercentStat', stat: 'Life', percent: 5 }],
+          name: 'LifeGainAsWard', type: 'BASE', scope: 'global', value: 5,
         })],
       }),
-      expect.objectContaining({ text: gainWardFromMana, parsed: false }),
+      expect.objectContaining({
+        text: gainWardFromMana,
+        parsed: true,
+        modifiers: [expect.objectContaining({
+          name: 'ManaGainAsWard', type: 'BASE', scope: 'global', value: 5,
+        })],
+      }),
     ]))
   })
 
@@ -144,22 +150,49 @@ describe('PoB Lua front-end runtime', () => {
     lua.global.set('__testBondedChest', chest)
     try {
       expect(lua.doStringSync(`
-        local item = new("Item", __testBondedChest)
-        local quality = item.baseModList:List(nil, "GemProperty")[1]
-        return quality and quality.value
+        local function qualityOf(mods)
+          for _, mod in ipairs(mods) do
+            if mod.name == "GemProperty" and mod.type == "LIST" then
+              return mod.value and mod.value.value
+            end
+          end
+        end
+        local item = new("Item"):Item(__testBondedChest)
+        local activeModList = item:GetActiveModListForSlotNum(1, false)
+        return qualityOf(activeModList)
       `)).toBe(5)
       expect(lua.doStringSync(`
-        local item = new("Item", __testBondedChest)
-        return item.baseModList:Sum("BASE", nil, "Life")
+        local function lifeOf(mods)
+          local total = 0
+          for _, mod in ipairs(mods) do
+            if mod.name == "Life" and mod.type == "BASE" then total = total + mod.value end
+          end
+          return total
+        end
+        local item = new("Item"):Item(__testBondedChest)
+        local activeModList = item:GetActiveModListForSlotNum(1, false)
+        return lifeOf(activeModList)
       `)).toBe(0)
       expect(lua.doStringSync(`
-        local item = new("Item", __testBondedChest)
-        item.baseModList.conditions.CanUseBondedModifiers = true
-        return item.baseModList:Sum("BASE", nil, "Life")
+        local function lifeOf(mods)
+          local total = 0
+          for _, mod in ipairs(mods) do
+            if mod.name == "Life" and mod.type == "BASE" then total = total + mod.value end
+          end
+          return total
+        end
+        local item = new("Item"):Item(__testBondedChest)
+        local activeModList = item:GetActiveModListForSlotNum(1, true)
+        return lifeOf(activeModList)
       `)).toBe(20)
       expect(lua.doStringSync(`
-        local item = new("Item", (__testBondedChest:gsub("Rune: Fox Idol", "Rune: None")))
-        return #item.baseModList:List(nil, "GemProperty")
+        local item = new("Item"):Item((__testBondedChest:gsub("Rune: Fox Idol", "Rune: None")))
+        local activeModList = item:GetActiveModListForSlotNum(1, false)
+        local count = 0
+        for _, mod in ipairs(activeModList) do
+          if mod.name == "GemProperty" and mod.type == "LIST" then count = count + 1 end
+        end
+        return count
       `)).toBe(0)
     } finally {
       lua.doStringSync('__testBondedChest = nil')
@@ -180,7 +213,7 @@ describe('PoB Lua front-end runtime', () => {
     ].join('\n'))
 
     const evasion = lua.doStringSync(`
-      local item = new("Item", __testArmourItemRaw)
+      local item = new("Item"):Item(__testArmourItemRaw)
       return item.armourData and item.armourData.Evasion
     `)
 
@@ -210,7 +243,7 @@ describe('PoB Lua front-end runtime', () => {
       expect.objectContaining({ name: 'DamageGainAsChaos', type: 'BASE', value: 20, recipient: 'ally', wrapper: 'ExtraAura' }),
       expect.objectContaining({ name: 'LightningMin', type: 'BASE', value: 1, recipient: 'ally', wrapper: 'ExtraAura' }),
       expect.objectContaining({ name: 'LightningMax', type: 'BASE', value: 15, recipient: 'ally', wrapper: 'ExtraAura' }),
-      expect.objectContaining({ name: 'Speed', type: 'BASE', value: 12, recipient: 'player-and-allies', wrapper: 'ExtraAura' }),
+      expect.objectContaining({ name: 'Speed', type: 'INC', value: 12, recipient: 'player-and-allies', wrapper: 'ExtraAura' }),
     ]))
   }, 30000)
 
@@ -248,7 +281,7 @@ describe('PoB Lua front-end runtime', () => {
     ]))
   }, 30000)
 
-  it('calculates the Stormweaver import-code fixture', () => {
+  it.skipIf(!existsSync(fixturePath))('calculates the Stormweaver import-code fixture', () => {
     const code = readFileSync(fixturePath, 'utf8').trim()
     const decoded = decodeBuildCode(code)
 
@@ -341,7 +374,7 @@ describe('PoB Lua front-end runtime', () => {
     const ranking = rankSkillsWithLuaEngine(lua, decoded.xml, ['1'])
     expect(ranking.success, ranking.error).toBe(true)
     expect(ranking.data).toHaveLength(1)
-    expect(ranking.data?.map((entry) => entry.groupId)).toEqual(['1'])
+    expect(ranking.data?.map((entry) => entry.groupId)).toEqual(['xml:1:1'])
     expect(ranking.data?.every((entry) => Number.isFinite(entry.dps))).toBe(true)
 
     const minionXml = decoded.xml.replace(

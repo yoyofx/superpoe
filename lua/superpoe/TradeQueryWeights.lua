@@ -95,7 +95,7 @@ function TradeQueryWeights.generate(build, payload)
 	if isRadiusJewel then
 		testItemRaw = "Rarity: RARE\nStat Tester\nTime-Lost Sapphire\nRadius: Small\nImplicits: 0"
 	end
-	local testItem = new("Item", testItemRaw)
+	local testItem = new("Item"):Item(testItemRaw)
 	local calcFunc, baseOutput = build.calcsTab:GetMiscCalculator()
 	if not calcFunc or not baseOutput then
 		return { success = false, error = "Build calculation output is unavailable" }
@@ -103,7 +103,7 @@ function TradeQueryWeights.generate(build, payload)
 
 	local weights = statWeights(payload)
 	local baseItemOutput = calcFunc({ repSlotName = slot.slotName, repItem = testItem })
-	local generator = new("TradeQueryGenerator", { itemsTab = build.itemsTab })
+	local generator = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = build.itemsTab })
 	local baseStatValue = generator.WeightedRatioOutputs(baseOutput, baseItemOutput, weights) * 1000
 	local options = {
 		statWeights = weights,
@@ -169,13 +169,21 @@ function TradeQueryWeights.generate(build, payload)
 		return { success = false, error = "Weighted query generation failed: " .. tostring(finishError) }
 	end
 	if capturedError then return { success = false, error = capturedError } end
-	if type(capturedQuery) ~= "string" or capturedQuery == "" then
+	local rawQuery, decodeError
+	if type(capturedQuery) == "table" then
+		rawQuery = capturedQuery
+	elseif type(capturedQuery) == "string" and capturedQuery ~= "" then
+		rawQuery, decodeError = dkjson.decode(capturedQuery)
+		if not rawQuery then
+			return { success = false, error = "Weighted query JSON is invalid: " .. tostring(decodeError) }
+		end
+	else
 		return { success = false, error = "Weighted query generation returned no query" }
 	end
-	local query, decodeError = dkjson.decode(capturedQuery)
-	if not query then
-		return { success = false, error = "Weighted query JSON is invalid: " .. tostring(decodeError) }
-	end
+	-- PoB2 0.25 delivered a full request body ({ query = ..., sort = ... });
+	-- 0.26 delivers the query root directly ({ filters, status, stats }).
+	-- Normalize both to the POST body shape expected by the trade provider.
+	local query = type(rawQuery.query) == "table" and rawQuery or { query = rawQuery }
 	-- PoB2 always fetches the weighted candidate set first. Price, Stat Value,
 	-- and Stat Value / Price are local post-sort modes; sorting the official
 	-- request by price here would change the candidate set.

@@ -54,8 +54,13 @@ export function captureOfficialSearch(selector: string): Promise<OfficialSearchC
       claim()
       const body = init?.body === undefined && request ? request.clone().text() : Promise.resolve(init?.body)
       const pending = originalFetch.call(window, input, init)
-      void Promise.all([pending, body]).then(async ([response, query]) => {
-        accept(league, query, response.status, response.ok ? await response.clone().json() : null)
+      // Clone as soon as fetch resolves, before the page can consume the response.
+      const capturedResponse = pending.then(async (response) => ({
+        status: response.status,
+        payload: response.ok ? await response.clone().json() : null,
+      }))
+      void Promise.all([capturedResponse, body]).then(([response, query]) => {
+        accept(league, query, response.status, response.payload)
       }).catch(fail)
       return pending
     }

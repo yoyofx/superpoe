@@ -417,6 +417,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/FixationOfYix.webp"
     },
     {
+      "slug": "Hinekoras_Will",
+      "name": "",
+      "iconName": "HinekorasFarsight",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Amulets/Uniques/HinekorasFarsight.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/HinekorasFarsight.webp"
+    },
+    {
       "slug": "Hinekoras_Sight",
       "name": "",
       "iconName": "HinekorasSight",
@@ -479,6 +486,13 @@
         "Nighthowl"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Nighthowl.webp"
+    },
+    {
+      "slug": "Reins_of_the_Lord",
+      "name": "",
+      "iconName": "ReinsOfTheLord",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Amulets/Uniques/ReinsOfTheLord.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/ReinsOfTheLord.webp"
     },
     {
       "slug": "Revered_Resin",
@@ -6427,6 +6441,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Belts/Demibelt1.webp"
     },
     {
+      "slug": "Belmunds_Bandolier",
+      "name": "",
+      "iconName": "BelmundsBandolier",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/BelmundsBandolier.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Belts/Uniques/BelmundsBandolier.webp"
+    },
+    {
       "slug": "Birthright_Buckle",
       "name": "",
       "iconName": "BirthrightBuckle",
@@ -10419,6 +10440,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/BloodOfTheKarui.webp"
     },
     {
+      "slug": "Cradle_of_Blood",
+      "name": "",
+      "iconName": "CradleOfBlood",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Flasks/Uniques/CradleOfBlood.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/CradleOfBlood.webp"
+    },
+    {
       "slug": "Laviangas_Spirits",
       "name": "",
       "iconName": "LaviangasSpirit",
@@ -10705,6 +10733,13 @@
         "ApostatesHeart"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ApostatesHeart.webp"
+    },
+    {
+      "slug": "Pale_Sovereigns_Demand",
+      "name": "",
+      "iconName": "ConquerorsDemand",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp"
     },
     {
       "slug": "Grand_Spectrum",
@@ -14640,6 +14675,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp"
     },
     {
+      "slug": "Bluetongue",
+      "name": "",
+      "iconName": "Bluetongue",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Bluetongue.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Bluetongue.webp"
+    },
+    {
       "slug": "Benevolence",
       "name": "",
       "iconName": "ChayulasSword",
@@ -14958,6 +15000,13 @@
         "SacredFlame"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/SacredFlame.webp"
+    },
+    {
+      "slug": "The_Sands_of_Time",
+      "name": "",
+      "iconName": "TheSandsOfTime",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/TheSandsOfTime.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/TheSandsOfTime.webp"
     },
     {
       "slug": "Clay_Trap",
@@ -15837,6 +15886,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/DoubleVision.webp"
     },
     {
+      "slug": "Ancestral_Arbalest",
+      "name": "",
+      "iconName": "IronCommander",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.webp"
+    },
+    {
       "slug": "Mist_Whisper",
       "name": "",
       "iconName": "MistWhisper",
@@ -15879,6 +15935,13 @@
         "TheRedemption"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheRedemption.webp"
+    },
+    {
+      "slug": "Penance",
+      "name": "",
+      "iconName": "VampiricCrossbow",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.webp"
     },
     {
       "slug": "Fishing_Rod",
@@ -17012,6 +17075,13 @@
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Hiltless.webp"
     },
     {
+      "slug": "Makoto",
+      "name": "",
+      "iconName": "Makoto",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp"
+    },
+    {
       "slug": "Oros_Sacrifice",
       "name": "",
       "iconName": "OrosSacrifice",
@@ -17021,6 +17091,13 @@
         "OrosSacrifice"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/OrosSacrifice.webp"
+    },
+    {
+      "slug": "Sable_Edge",
+      "name": "",
+      "iconName": "ReachOfNight",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp",
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp"
     },
     {
       "slug": "Shiversting",
@@ -17984,6 +18061,8 @@
     "fellflight": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Fellflight.webp",
     "fireflower": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Fireflower.webp",
     "fixationofyix": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/FixationOfYix.webp",
+    "hinekorasfarsight": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/HinekorasFarsight.webp",
+    "hinekoraswill": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/HinekorasFarsight.webp",
     "hinekorassight": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/HinekorasSight.webp",
     "idolofuldurn": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/IdolOfUldurn.webp",
     "igniferis": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Igniferis.webp",
@@ -17991,6 +18070,7 @@
     "eventidepetals": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Nattblom.webp",
     "nattblom": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Nattblom.webp",
     "nighthowl": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/Nighthowl.webp",
+    "reinsofthelord": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/ReinsOfTheLord.webp",
     "reveredresin": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/ReveredResin.webp",
     "rondeloffragility": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/RondelOfFragility.webp",
     "stoneoflazhwar": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/StoneOfLazhwar.webp",
@@ -19543,6 +19623,7 @@
     "stalkingbelt": "/assets/items/poe2db/Art/2DItems/Belts/Basetypes/StalkingBelt.webp",
     "demibelt1": "/assets/items/poe2db/Art/2DItems/Belts/Demibelt1.webp",
     "goldenobi": "/assets/items/poe2db/Art/2DItems/Belts/Demibelt1.webp",
+    "belmundsbandolier": "/assets/items/poe2db/Art/2DItems/Belts/Uniques/BelmundsBandolier.webp",
     "birthrightbuckle": "/assets/items/poe2db/Art/2DItems/Belts/Uniques/BirthrightBuckle.webp",
     "byrnabas": "/assets/items/poe2db/Art/2DItems/Belts/Uniques/Byrnabas.webp",
     "catoninetails": "/assets/items/poe2db/Art/2DItems/Belts/Uniques/CatONineTails.webp",
@@ -20405,6 +20486,7 @@
     "ultimatemanaflask": "/assets/items/poe2db/Art/2DItems/Flasks/Basetypes/FlaskMana09.webp",
     "bloodofthekarui": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/BloodOfTheKarui.webp",
     "bloodofthewarrior": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/BloodOfTheKarui.webp",
+    "cradleofblood": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/CradleOfBlood.webp",
     "laviangasspirit": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/LaviangasSpirit.webp",
     "laviangasspirits": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/LaviangasSpirit.webp",
     "meltingmaelstrom": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/MeltingMaelstrom.webp",
@@ -20456,6 +20538,8 @@
     "trialmasterjewel": "/assets/items/poe2db/Art/2DItems/Jewels/TrialmasterJewel.webp",
     "apostatesheart": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ApostatesHeart.webp",
     "heartofthewell": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ApostatesHeart.webp",
+    "conquerorsdemand": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp",
+    "palesovereignsdemand": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp",
     "grandspectrum": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/GrandSpectrum_Emerald.webp",
     "grandspectrumemerald": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/GrandSpectrum_Emerald.webp",
     "grandspectrumruby": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/GrandSpectrum_Ruby.webp",
@@ -21299,6 +21383,7 @@
     "demigodsauthority": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/DemigodsAuthority.webp",
     "energyblade": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp",
     "onehandswordstormblade": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp",
+    "bluetongue": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Bluetongue.webp",
     "benevolence": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/ChayulasSword.webp",
     "chayulassword": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/ChayulasSword.webp",
     "greentusk": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Greentusk.webp",
@@ -21351,6 +21436,7 @@
     "packleader": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/Packleader.webp",
     "sylvanseffigy": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/Packleader.webp",
     "sacredflame": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/SacredFlame.webp",
+    "thesandsoftime": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/TheSandsOfTime.webp",
     "claytrap": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Traps/Trap01.webp",
     "trap01": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Traps/Trap01.webp",
     "clampingtrap": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Traps/Trap02.webp",
@@ -21541,12 +21627,16 @@
     "handcannon": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/HandCannon.webp",
     "trarthancannon": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/HandCannon.webp",
     "doublevision": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/DoubleVision.webp",
+    "ancestralarbalest": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.webp",
+    "ironcommander": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.webp",
     "mistwhisper": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/MistWhisper.webp",
     "rampartraptor": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/RampartRaptor.webp",
     "thegranddesign": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheGrandDesign.webp",
     "thelastlament": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheGrandDesign.webp",
     "redemption": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheRedemption.webp",
     "theredemption": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/TheRedemption.webp",
+    "penance": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.webp",
+    "vampiriccrossbow": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.webp",
     "fishingrod": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/FishingRods/FishingRod1.webp",
     "fishingrod1": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/FishingRods/FishingRod1.webp",
     "ashenstaff": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Staves/Basetypes/Staff01.webp",
@@ -21779,7 +21869,10 @@
     "agnar": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Agnar.webp",
     "edgeofconfluence": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/EdgeOfConfluence.webp",
     "hiltless": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Hiltless.webp",
+    "makoto": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp",
     "orossacrifice": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/OrosSacrifice.webp",
+    "reachofnight": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp",
+    "sableedge": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp",
     "shiversting": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Shiversting.webp",
     "akosanswer": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/AkosAnswer.webp",
     "collapsinghorizon": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/WarStaves/Uniques/CollapsingHorizon.webp",
@@ -22016,5 +22109,5 @@
     "Shrine Sceptre (Purity of Lighting)": "Shrine Sceptre",
     "Guiding Palm": "Shrine Sceptre"
   },
-  "contentHash": "99c228861076d7b663b18782305219607b08b00783d79e174aef7722425a5b72"
+  "contentHash": "c7efd922983c676823ffa232f7f796e6ec4fce2610b1d486beb0797a0c13e047"
 }

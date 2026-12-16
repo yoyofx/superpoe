@@ -2,6 +2,7 @@ import { ipcRenderer, webFrame } from 'electron'
 import { captureOfficialSearch } from './marketSearchCapture.js'
 import { MarketFilterPicker } from './marketFilterPicker.js'
 import { parseLiveResult } from './marketLive.js'
+import { marketLiveEndpoint } from '../src/engine/marketLiveEndpoint.js'
 import { MARKET_AFFIX_TIER_PALETTE } from '../src/engine/marketAffixTierPalette.js'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketListingAffixGroupKind, type MarketPageAffixGroup, type MarketPageDefenseStats, type MarketPageListingRarity, type MarketPageListingSummary, type MarketPageWeaponStats } from '../src/types/market.js'
 import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
@@ -1022,9 +1023,9 @@ function sendMonitorFrame(
 function validLiveUrl(config: MonitorConfig): boolean {
   try {
     const url = new URL(config.liveUrl)
-    const host = config.realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
-    return url.protocol === 'wss:' && url.hostname === host
-      && new RegExp(`^/api/trade2/live/poe2/[^/]+/[A-Za-z0-9_-]{1,${MAX_LIVE_SEARCH_CODE_LENGTH}}$`).test(url.pathname)
+    const endpoint = new URL(marketLiveEndpoint(config.realm))
+    return url.origin === endpoint.origin && !url.username && !url.password && !url.search && !url.hash
+      && new RegExp(`^${endpoint.pathname}/[^/]+/[A-Za-z0-9_-]{1,${MAX_LIVE_SEARCH_CODE_LENGTH}}$`).test(url.pathname)
   } catch {
     return false
   }
@@ -1075,12 +1076,14 @@ function connectLive(connection: LiveConnection): void {
   }
   connection.socket = socket
   socket.addEventListener('open', () => {
+    if (connection.socket !== socket) return
     connection.retryAttempt = 0
     connection.transportStatus = 'open'
     connection.authenticationStatus = 'pending'
     sendMonitorState(connection, 'connecting')
   })
   socket.addEventListener('message', (event) => {
+    if (connection.socket !== socket) return
     const receivedAt = new Date().toISOString()
     if (typeof event.data !== 'string' || event.data.length > 1_000_000) {
       sendMonitorFrame(connection, {
@@ -1143,12 +1146,13 @@ function connectLive(connection: LiveConnection): void {
     } catch { /* Keep diagnostic telemetry separate from result handling. */ }
   })
   socket.addEventListener('error', () => {
+    if (connection.socket !== socket) return
     connection.transportStatus = 'error'
     sendMonitorState(connection, 'error', { lastErrorCode: 'websocket-error', lastErrorAt: new Date().toISOString() })
   })
   socket.addEventListener('close', (event) => {
-    if (connection.socket === socket) connection.socket = undefined
-    if (connection.stopped) return
+    if (connection.socket !== socket || connection.stopped) return
+    connection.socket = undefined
     connection.transportStatus = 'closed'
     connection.authenticationStatus = event.code === 4001 || event.code === 4401 ? 'rejected' : 'unknown'
     const closeDetails = { lastCloseCode: event.code, lastCloseReason: event.reason.slice(0, 120) }
@@ -1168,6 +1172,22 @@ function connectLive(connection: LiveConnection): void {
     scheduleReconnect(connection)
   })
 }
+
+ipcRenderer.on('market-monitor:handshake-unauthorized', (_event, liveUrl: unknown) => {
+  for (const connection of liveConnections.values()) {
+    if (connection.stopped || connection.config.liveUrl !== liveUrl) continue
+    if (connection.transportStatus === 'open' || (!connection.socket && !connection.retryTimer)) continue
+    connection.stopped = true
+    if (connection.retryTimer) clearTimeout(connection.retryTimer)
+    connection.retryTimer = undefined
+    const socket = connection.socket
+    connection.socket = undefined
+    socket?.close()
+    connection.transportStatus = 'closed'
+    connection.authenticationStatus = 'rejected'
+    sendMonitorState(connection, 'auth-required', { lastErrorCode: 'http-401', lastErrorAt: new Date().toISOString() })
+  }
+})
 
 ipcRenderer.on('market-monitor:sync', (_event, value: unknown) => {
   const configs = Array.isArray(value) ? value.filter((entry): entry is MonitorConfig => {

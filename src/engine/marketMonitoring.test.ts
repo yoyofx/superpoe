@@ -55,6 +55,9 @@ describe('MarketMonitoringCoordinator', () => {
     coordinator.start()
     const target = coordinator.monitorSearch(search)
     coordinator.setTarget(target.id, 'armed', 'high')
+    expect(manager.sendMonitorSync).toHaveBeenLastCalledWith('global', [{
+      searchId: target.id, realm: 'global', liveUrl: 'wss://www.pathofexile.com/api/trade2/live/poe2/Test/query-1',
+    }])
     coordinator.handleLiveResult('global', { searchId: target.id, listingIds: ['listing-1', 'listing-1'] })
     coordinator.handleLiveResult('global', { searchId: target.id, listingIds: ['listing-1'] })
     await vi.advanceTimersByTimeAsync(300)

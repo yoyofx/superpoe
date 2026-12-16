@@ -54,6 +54,7 @@ const timeout = setTimeout(() => {
 
 let ready = false
 let calculationData
+let rankingGroupIds = []
 let validRankedSkillCount = 0
 lines.on('line', (line) => {
   const message = JSON.parse(line)
@@ -75,9 +76,8 @@ lines.on('line', (line) => {
   }
   if (message.id === 2) {
     const ranked = message.data.data
-    const skillCount = (xml.match(/<Skill(?:\s|>)/g) || []).length
-    if (!Array.isArray(ranked) || ranked.length !== skillCount
-      || ranked.some((entry, index) => entry.groupId !== String(index + 1) || !Number.isFinite(entry.dps))) {
+    if (!Array.isArray(ranked) || ranked.length !== rankingGroupIds.length
+      || ranked.some((entry, index) => entry.groupId !== rankingGroupIds[index] || !Number.isFinite(entry.dps))) {
       throw new Error(`Unexpected skill ranking result: ${JSON.stringify(ranked)}`)
     }
     validRankedSkillCount = ranked.filter((entry) => entry.valid).length
@@ -118,6 +118,7 @@ lines.on('line', (line) => {
     }
     clearTimeout(timeout)
     const skillCount = (xml.match(/<Skill(?:\s|>)/g) || []).length
+    rankingGroupIds = calculationData.SkillGroups?.groups?.map((group) => group.id) || []
     child.stdin.write(`${JSON.stringify({ id: 4, type: 'calculate', payload: { xml: minionXml, skillGroupId: '1', actor: 'minion', skillPartIndex: 1, minionSkillIndex: 2 } })}\n`)
     calculationData.minionSummary = { details: minionDetails, skillCount }
     return
@@ -136,7 +137,7 @@ lines.on('line', (line) => {
   }
   if (message.id !== 1) throw new Error(`Unexpected sidecar response: ${line}`)
   const data = message.data.data
-  if (!buildCodePath && (data.CharacterLevel !== 98 || data.ClassName !== 'Sorceress' || data.AscendClassName !== 'Stormweaver')) {
+  if (!buildCodePath && !buildXmlPath && (data.CharacterLevel !== 98 || data.ClassName !== 'Sorceress' || data.AscendClassName !== 'Stormweaver')) {
     throw new Error(`Unexpected PoB result: ${JSON.stringify(data)}`)
   }
   if (!(data.allocatedNodes > 0) || !(data.Mana > 0)) {
@@ -191,8 +192,9 @@ lines.on('line', (line) => {
       ],
     },
   })}\n`)
-  const groupIds = Array.from({ length: (xml.match(/<Skill(?:\s|>)/g) || []).length }, (_, index) => String(index + 1))
-  child.stdin.write(`${JSON.stringify({ id: 2, type: 'rankSkills', payload: { xml, groupIds } })}\n`)
+  rankingGroupIds = data.SkillGroups?.groups?.map((group) => group.id)
+    || Array.from({ length: (xml.match(/<Skill(?:\s|>)/g) || []).length }, (_, index) => `xml:1:${index + 1}`)
+  child.stdin.write(`${JSON.stringify({ id: 2, type: 'rankSkills', payload: { xml, groupIds: rankingGroupIds } })}\n`)
 })
 
 child.once('error', (error) => {

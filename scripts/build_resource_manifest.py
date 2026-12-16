@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -82,7 +83,24 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
     tree_versions = load_json(DATA / "tree-versions.json")
     translations = load_json(DATA / "Translate" / "translation-files.json")
     lua_manifest = load_json(PUBLIC / "pob-lua" / "manifest.json")
+    unique_catalog = load_json(DATA / "poe2db-unique-catalog.json")
     project_lua_manifest = load_json(PUBLIC / "superpoe-lua" / "manifest.json")
+
+    if unique_catalog.get("schemaVersion") != 1 or unique_catalog.get("pob") != lua_manifest.get("pob"):
+        errors.append("unique catalog: unsupported schema or stale PoB bundle provenance")
+    unique_sources = unique_catalog.get("sources", {})
+    for locale in ("us", "cn"):
+        source = unique_sources.get(locale, {})
+        if source.get("url") != f"https://poe2db.tw/{locale}/Unique_item" or not re.fullmatch(
+            r"[0-9a-f]{64}", source.get("sha256", "")
+        ):
+            errors.append(f"unique catalog: invalid {locale} source metadata")
+    unique_entries = unique_catalog.get("entries", [])
+    unique_ids = {entry.get("id") for entry in unique_entries}
+    if None in unique_ids or len(unique_ids) != len(unique_entries):
+        errors.append("unique catalog: missing or duplicate entry IDs")
+    if any(not entry.get("en") or not entry.get("zhCN") for entry in unique_entries):
+        errors.append("unique catalog: missing English or Simplified Chinese item data")
 
     visible_skills = [entry for entry in skill_catalog.get("entries", {}).values() if entry.get("userVisible")]
     skill_paths = {entry["icon"] for entry in visible_skills if entry.get("icon")}
@@ -166,6 +184,10 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
         "treeVersions": versions,
         "buildPlannerPassives": planner_passive_counts,
         "itemIcons": len(item_icons.get("items", [])),
+        "poe2dbUniqueCatalog": {
+            "entries": len(unique_entries),
+            "importable": sum(bool(entry.get("pobRaw")) for entry in unique_entries),
+        },
         "itemBases": len(item_bases.get("bases", {})),
         "runeDetails": len(rune_details.get("lookup", {})),
         "itemGrantedSkillDescriptions": {
@@ -224,6 +246,7 @@ def main() -> None:
             "poe2db": {
                 "site": "https://poe2db.tw/",
                 "runtimeDependency": False,
+                "uniqueCatalog": load_json(DATA / "poe2db-unique-catalog.json")["sources"],
             },
         },
         **report,

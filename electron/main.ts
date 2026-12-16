@@ -314,8 +314,18 @@ app.setPath('userData', userDataPath)
 app.setName(productName)
 const authStoragePath = path.join(userDataPath, 'auth', 'session.bin')
 const clientLogger = new ClientLogger(path.join(userDataPath, 'logs'))
+let isQuitting = false
+
+// Record fatal main process errors without changing how Electron handles them.
+process.on('uncaughtExceptionMonitor', (error, origin) => {
+  clientLogger.error('app', 'uncaught-exception', { pid: process.pid, origin, error })
+})
+process.on('exit', (code) => {
+  clientLogger.info('app', 'process-exit', { pid: process.pid, code })
+})
 const marketLogger = new ClientLogger(path.join(userDataPath, 'logs'), 'market')
 clientLogger.info('app', 'process-started', {
+  pid: process.pid,
   rendererMode: rendererUrl ? 'development' : 'packaged',
   platform: process.platform,
   arch: process.arch,
@@ -556,6 +566,7 @@ function flushPendingNativeBuildFiles(): void {
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock()
 if (!hasSingleInstanceLock) {
+  clientLogger.info('app', 'single-instance-lock-unavailable', { pid: process.pid })
   app.quit()
 } else {
   consumePendingMarketBrowserReset()
@@ -1050,6 +1061,22 @@ function createWindow(): BrowserWindow {
   // Create the taskbar button only after its AppUserModelID and ICO metadata
   // are set; otherwise Windows keeps Electron's default Atom icon.
   window.show()
+
+  window.on('close', () => {
+    clientLogger.info('app', 'main-window-close-requested', { pid: process.pid, isQuitting })
+  })
+  window.on('closed', () => {
+    clientLogger.info('app', 'main-window-closed', { pid: process.pid })
+  })
+  window.webContents.on('render-process-gone', (_event, details) => {
+    clientLogger.error('app', 'main-render-process-gone', { pid: process.pid, ...details })
+  })
+  window.webContents.on('unresponsive', () => {
+    clientLogger.warn('app', 'main-renderer-unresponsive')
+  })
+  window.webContents.on('responsive', () => {
+    clientLogger.info('app', 'main-renderer-responsive')
+  })
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
@@ -4376,12 +4403,22 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
 })
 
 app.on('window-all-closed', () => {
+  clientLogger.info('app', 'window-all-closed', { platform: process.platform })
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('will-quit', () => globalShortcut.unregisterAll())
+app.on('will-quit', () => {
+  clientLogger.info('app', 'will-quit')
+  globalShortcut.unregisterAll()
+})
+
+app.on('quit', (_event, exitCode) => {
+  clientLogger.info('app', 'quit', { pid: process.pid, exitCode })
+})
 
 app.on('before-quit', () => {
+  isQuitting = true
+  clientLogger.info('app', 'before-quit')
   disposeTimerServices()
   liveFilterService?.dispose()
   communityViewManager?.dispose()

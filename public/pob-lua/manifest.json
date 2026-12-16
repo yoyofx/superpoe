@@ -2,18 +2,18 @@
   "version": "1_0",
   "pob": {
     "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git",
-    "commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
-    "version": "0.25.0",
-    "sourceTreeHash": "ceeec601a56f473c4fcf6f9aa4e1cd0d19627f57429e409256ef7cfcfd18d69c",
-    "sourceFileCount": 1067
+    "commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
+    "version": "0.26.0",
+    "sourceTreeHash": "9c32b3a37d42fa68b138cd9ac88c5e6e4fb4628e0e9eaf58b4341b09eebc17ca",
+    "sourceFileCount": 1342
   },
   "source": "upstreams/PathOfBuilding-PoE2/src",
   "runtime": "upstreams/PathOfBuilding-PoE2/runtime/lua",
   "browserPatches": [
     "Classes/TradeHelpers.lua"
   ],
-  "fileCount": 1080,
-  "totalBytes": 44156923,
+  "fileCount": 1355,
+  "totalBytes": 48918706,
   "files": [
     {
       "path": "_SimpleGraphic.def.lua",
@@ -47,8 +47,8 @@
     },
     {
       "path": "Classes/CalcBreakdownControl.lua",
-      "hash": "63eab8c963b2286304a5e74c9ae3b303964514896b86ca4fe68a463d2b63ee6c",
-      "size": 28609
+      "hash": "025cc79b14c94eef1acff8c051837b42667fcbba08a31a5056b296d04899c631",
+      "size": 28792
     },
     {
       "path": "Classes/CalcSectionControl.lua",
@@ -57,8 +57,8 @@
     },
     {
       "path": "Classes/CalcsTab.lua",
-      "hash": "7ed47d687debc1cb01655a2d1e8bab37573256da33cbd30cbac5b05f7cd99bfa",
-      "size": 31251
+      "hash": "06fb572c801a660053bf5d60f05ba01fd6816f8a9322d597c435654182b1f472",
+      "size": 31301
     },
     {
       "path": "Classes/CheckBoxControl.lua",
@@ -87,8 +87,8 @@
     },
     {
       "path": "Classes/CompareTab.lua",
-      "hash": "81dc344a0369bc9b4150927d03cbcf7fefe9a29686af184dc5b0165968642aba",
-      "size": 202024
+      "hash": "4ccf6504aa2619674e5517e68cf337ee263b51572f44d97ece12399044818c4e",
+      "size": 202719
     },
     {
       "path": "Classes/ConfigSetListControl.lua",
@@ -102,8 +102,8 @@
     },
     {
       "path": "Classes/ConfigTab.lua",
-      "hash": "9c44b095932d4b748b7f336e37ec6624225cc1c5b4c1aa61957d7f11e38c2887",
-      "size": 52591
+      "hash": "3b9a096b38801641422428f12076323448c468239e979e9e5a15dbcff3ca47e2",
+      "size": 52797
     },
     {
       "path": "Classes/Control.lua",
@@ -157,13 +157,13 @@
     },
     {
       "path": "Classes/ImportTab.lua",
-      "hash": "912ce9e4a6ef0b67ab32ff69fe0118d16510570816e6aa65f3e4018c785bbbc7",
-      "size": 69102
+      "hash": "3321519dbea45fce75b49ed208361a2993e70ec57176e411db0367d563cc3b7f",
+      "size": 72078
     },
     {
       "path": "Classes/Item.lua",
-      "hash": "6d818d3ed4bbfb0d487e7465bb3ee5076124f54524cd0f7f0b935815186c63cc",
-      "size": 119446
+      "hash": "7683c8e283b621d995bc1adbf756ce59d44c235df18f4e0343c9904bbf213994",
+      "size": 121880
     },
     {
       "path": "Classes/ItemDBControl.lua",
@@ -192,8 +192,8 @@
     },
     {
       "path": "Classes/ItemsTab.lua",
-      "hash": "8f7080ef02fc4796af0694a9c998037b8003d3d75a83fa09174bbc4b3da5321c",
-      "size": 184510
+      "hash": "e9db257964c756357689546ee3f690c79a171d633b05230f3251db71a0698a02",
+      "size": 184773
     },
     {
       "path": "Classes/LabelControl.lua",
@@ -217,13 +217,13 @@
     },
     {
       "path": "Classes/ModDB.lua",
-      "hash": "1417e208c10466395d67a52ec9f3f52719ec16e50760ef06760fb22207a1eab6",
-      "size": 17768
+      "hash": "3d563fd1691fd19a83225c947ee4177c397a26d14a3a50ede714ba73dc5d1a20",
+      "size": 17798
     },
     {
       "path": "Classes/ModList.lua",
-      "hash": "9b08f983bc8c3c44e5c3096cbc4c75d6b9007f052cd4a78cff960925a5d0fe0d",
-      "size": 14406
+      "hash": "259732fcaba5c1aabee2cb00ead1ac49c0ea7f569061ce4addf32d88dba3af3c",
+      "size": 14436
     },
     {
       "path": "Classes/ModStore.lua",
@@ -252,8 +252,8 @@
     },
     {
       "path": "Classes/PassiveSpec.lua",
-      "hash": "70dd79a86d09b0ba25080b57c4d3657dbf006a6a2f40a4b5e611b92e2434ad63",
-      "size": 104726
+      "hash": "8538e84bd54b06edc5d7d14105f9b06cbb5d3dccd1180668c1d9c995c5be048c",
+      "size": 106861
     },
     {
       "path": "Classes/PassiveSpecListControl.lua",
@@ -262,13 +262,13 @@
     },
     {
       "path": "Classes/PassiveTree.lua",
-      "hash": "b103041ae4d08589b49ff4244c9496561125391a0601ba01a925880bd22214a1",
-      "size": 32063
+      "hash": "3a96dd6ea345ba27cbe728010eb93609639f9befd66bec72e9b44363f5bbdb9f",
+      "size": 32530
     },
     {
       "path": "Classes/PassiveTreeView.lua",
-      "hash": "09591931f8691014f7322e4e5392a726ebfc9bdb45b5c3859babf2d88f250dc2",
-      "size": 86838
+      "hash": "8224119adda1851b3b3f33a53e0deec88643235fbfbffe9bc9585d96d29d6276",
+      "size": 87590
     },
     {
       "path": "Classes/PathControl.lua",
@@ -347,8 +347,8 @@
     },
     {
       "path": "Classes/SkillsTab.lua",
-      "hash": "075e35e7639888162c69b860d8063b2236d66b71e7a249075e8a2dfbb0ef7141",
-      "size": 81082
+      "hash": "5e389745ec863da504f84bf261e6fd37e6a65a7609827330cba60ff92120634b",
+      "size": 81735
     },
     {
       "path": "Classes/SliderControl.lua",
@@ -382,8 +382,8 @@
     },
     {
       "path": "Classes/TradeHelpers.lua",
-      "hash": "6f06c285f311f0f14ce17ccec14af3e63323732d1dcdecc5b760886262adfafe",
-      "size": 23992
+      "hash": "b07f28592f38acff6908ed433a3862fe273f15cb2417d79468d3c1bc1614f8e9",
+      "size": 24045
     },
     {
       "path": "Classes/TradeQuery.lua",
@@ -392,8 +392,8 @@
     },
     {
       "path": "Classes/TradeQueryGenerator.lua",
-      "hash": "6da87fb2dda5231e86eddd2d419f2ad0bda143c547d151076363e11710c894d5",
-      "size": 58951
+      "hash": "563ca8f3c33697acb8a438594ccaefc929c486fbb94836b074216892858da764",
+      "size": 59492
     },
     {
       "path": "Classes/TradeQueryRateLimiter.lua",
@@ -412,8 +412,8 @@
     },
     {
       "path": "Classes/TreeTab.lua",
-      "hash": "59194cacebb35b5dfceeb223a163831f3a09f93655c1b2eccf7ebe694637a10f",
-      "size": 108067
+      "hash": "b240ac8bd1fe5450a55e1730dcf69986b07a2a3ea28a2a5169de68a6e6bd787d",
+      "size": 108187
     },
     {
       "path": "Classes/UndoHandler.lua",
@@ -427,33 +427,33 @@
     },
     {
       "path": "Data/Bases/amulet.lua",
-      "hash": "2ea3ac3f7a8ea9e3c2b2ee28c1a178100603363cee691d93e3707f7f1e48566a",
-      "size": 10894
+      "hash": "70697fed93e9b6ac8b030613fc6edf79e4f686062416eb735507f621f2a102ac",
+      "size": 11717
     },
     {
       "path": "Data/Bases/axe.lua",
-      "hash": "41c3fa0f25961bfffe869b660b536225590d10d40506a1c91b605786ed26a926",
-      "size": 12299
+      "hash": "067495c8eb372fefbbe797d25aee63cdb4d39865e8c81e801263be304269d66f",
+      "size": 12539
     },
     {
       "path": "Data/Bases/belt.lua",
-      "hash": "5b000c6e53e5fcfec186e7c8d2105261e10b3682650c5097579be1da0b20e58e",
-      "size": 7765
+      "hash": "c2067b175363330c04f9f5685165a54fa3d34ce6665b7c145e66134438a620a6",
+      "size": 8214
     },
     {
       "path": "Data/Bases/body.lua",
-      "hash": "ba94af9bd79b56200c069f6de11b21673e927e4aecd17a6e9f821d803a3cf109",
-      "size": 170556
+      "hash": "6410daf8521745908ea79a75cc94a334cc4d1ca2eae14f6f2f2c130dc2fe8cb6",
+      "size": 173504
     },
     {
       "path": "Data/Bases/boots.lua",
-      "hash": "1584d0fe50437f6b50a49a3d911639c9956d7ac4ce0ff6912c38abc3c61ec290",
-      "size": 75618
+      "hash": "293d9629d6d12153679872d24ff5b5a34a46301c4d5ba1e40ba79651e8e341c5",
+      "size": 76760
     },
     {
       "path": "Data/Bases/bow.lua",
-      "hash": "91a1fea2faf09b26455c80d86611481da4718b78ef552d2902f59da7910e7d10",
-      "size": 16532
+      "hash": "17f0e7357d55515142f371b0f9f1951b17d7f3fbc9dba8d9f49216dc5d477ab9",
+      "size": 18149
     },
     {
       "path": "Data/Bases/claw.lua",
@@ -461,44 +461,49 @@
       "size": 5735
     },
     {
+      "path": "Data/Bases/coin.lua",
+      "hash": "dca9c599976f5bcc4559e798962f0bada82b8403ab25f4170425ebdf56aee02c",
+      "size": 494
+    },
+    {
       "path": "Data/Bases/crossbow.lua",
-      "hash": "4b72fd7c0b64fb5047cd050363daf5d468db2abc0884bac02eea8cb7864d1e07",
-      "size": 17924
+      "hash": "5903f1b7400cb467776b94e212819eaa0c4d89e27aa4dd18da172526ad8dece2",
+      "size": 21271
     },
     {
       "path": "Data/Bases/dagger.lua",
-      "hash": "b8d1589b3ebb00bf86658f6486bd33fc4d9b8fb0cb3f15489b0ed4608713e79f",
-      "size": 6518
+      "hash": "619a9b9a7db58d49c06c655eec2d957007878e917e0a457c613b8ed2774d7382",
+      "size": 12356
     },
     {
       "path": "Data/Bases/fishing.lua",
-      "hash": "f8af9e470ac4a28835592c176841235fc98c858bdaac2a252271cd43cc8f31d6",
-      "size": 516
+      "hash": "e4f744e3233b9445f86808060b8450185609be3e3f18cf885f7378c1fc5ceb71",
+      "size": 515
     },
     {
       "path": "Data/Bases/flail.lua",
-      "hash": "875d25959ef8fe65586b16a550b0e5bc73217d219746790adb7322a73ccf5c06",
-      "size": 5856
+      "hash": "ec3ed36857b3169ec938ffba69c1cab5ba6b541a32be22ac62cd1489625c59fe",
+      "size": 5976
     },
     {
       "path": "Data/Bases/flask.lua",
-      "hash": "a8cdfecf22142b1b8f08738ced1a3bec14d944f067dd2d305b4e476a399f315f",
-      "size": 10846
+      "hash": "b518820f7a6023452405db48c948905827634c1483d4d01135da725831079968",
+      "size": 11201
     },
     {
       "path": "Data/Bases/focus.lua",
-      "hash": "62177250d4f51bf85bc863a564d79e8d61dcc4f7ec6c21d8c2d50b7f3e74f774",
-      "size": 17917
+      "hash": "c122792d5d2370d86ea8c043e36af4539f2a238237a7dde1b3d2697ae6954d94",
+      "size": 18048
     },
     {
       "path": "Data/Bases/gloves.lua",
-      "hash": "d0cbaf13e924e33b1c91df29897220d6ad158ba1780c3e26752d23364b10bc70",
-      "size": 79820
+      "hash": "478910013a974747018530fd8b19511021806884c07b682448a26ba86ff99606",
+      "size": 81513
     },
     {
       "path": "Data/Bases/helmet.lua",
-      "hash": "7bbac2c01b9f076abc913eab83c1fdeb9bbcdf4cfa95d0f42406283fc2db4ddb",
-      "size": 104587
+      "hash": "075c3e9496c039707f6c80757f19dc625aa6975e83d9397d41c67d6d58f381fc",
+      "size": 105422
     },
     {
       "path": "Data/Bases/incursionlimb.lua",
@@ -512,13 +517,13 @@
     },
     {
       "path": "Data/Bases/mace.lua",
-      "hash": "92b0c1987ac7d744b1035e5b749406ccedc231767f5ded32e3a05600935a19d1",
-      "size": 43909
+      "hash": "018460ccf2786d6db87573916d9a3e5af2c61868808fdd54bc83222b05b09f4f",
+      "size": 45048
     },
     {
       "path": "Data/Bases/quiver.lua",
-      "hash": "8b34f47a22e037a504ced88eb1d83beb753c0159eed472175ede92dba394fce5",
-      "size": 3147
+      "hash": "f20e11f03b0e3a48bf9f5a47af830f9cb0599633454432b9c95c11dc73a57daa",
+      "size": 3110
     },
     {
       "path": "Data/Bases/ring.lua",
@@ -527,43 +532,43 @@
     },
     {
       "path": "Data/Bases/sceptre.lua",
-      "hash": "1e0fb87dc4a020bed8ebbfeb273b2abbeb1c34d1534765dfb323ebd13fa8400b",
-      "size": 5621
+      "hash": "dd16f8ceed5cc0b7eaa164caeef5c2298dee1d6ddecc4da769c0e16b88ed0340",
+      "size": 6013
     },
     {
       "path": "Data/Bases/shield.lua",
-      "hash": "8fa30f3e6a1c30fb05b9b90d56fbfa9978434fee455ed57c254b0c48e4a1ed9e",
-      "size": 100225
+      "hash": "616c54d2a8d37813ff658cfd28f2e0380f0e444497d7c4b7ec30027d52c0fb3e",
+      "size": 102088
     },
     {
       "path": "Data/Bases/spear.lua",
-      "hash": "7cccb8d31b28874f62e7103802146472cfd219692d7420857ccfb9c1ad68f034",
-      "size": 19266
+      "hash": "36f5364b813cb0e10f411e99f7577079a3fe9c2e4d9a656e137174e5bbd9b791",
+      "size": 20623
     },
     {
       "path": "Data/Bases/staff.lua",
-      "hash": "cd8e44b69079d014da1542a99e186c4951f3eb2feb5188c0204474bcee643cd3",
-      "size": 26743
+      "hash": "a73f7109d2edac1c1c05554eedf5d2c268458b66dcfcf53fedcc28e77513106b",
+      "size": 28465
     },
     {
       "path": "Data/Bases/sword.lua",
-      "hash": "972ad4079780389da2238f38c1c8684ac63a373c95b98ae18469a63384b869df",
-      "size": 14383
+      "hash": "5f043194e1ada741376ce90aa562db0b61c001fc151b12e46a5b30a8989dd745",
+      "size": 34067
     },
     {
       "path": "Data/Bases/talisman.lua",
-      "hash": "b174e594f0592acd184947653a2b25ea7a5c00b7d85e4c4296b4f4213de303d9",
-      "size": 15918
+      "hash": "a51280a9cbae096c5881c7dd84dcd1def8cef62819413128ece193b4818f671b",
+      "size": 16023
     },
     {
       "path": "Data/Bases/traptool.lua",
-      "hash": "26c833be00130dc5f36bdc639f98e148e823a472053f8f0d7435481184d0f887",
-      "size": 3156
+      "hash": "aab1903b1cadb409d1b301cfa7827cac398d1e7140ac98fe0f91ccda8d98079e",
+      "size": 11885
     },
     {
       "path": "Data/Bases/wand.lua",
-      "hash": "7e126708a76a20c2fa28293d6a6041a02f56ca0938c57ccfa62f582a63683f0a",
-      "size": 7065
+      "hash": "6de0dd9862cfc2b40713f29a62b78902f65b99f4e639a81e4ad1668ae6803e8e",
+      "size": 7538
     },
     {
       "path": "Data/Bosses.lua",
@@ -577,8 +582,13 @@
     },
     {
       "path": "Data/CharacterMeleeSkills.lua",
-      "hash": "bd66419f579cacc41e63354674e1e703a3ebb590ecc47620a2db6355e6c5a697",
-      "size": 3713
+      "hash": "1ad8b4fdfbaa1d85e9e9c40f13a5fe63459de7afd14cbef936e6e3b8b5647d1a",
+      "size": 4193
+    },
+    {
+      "path": "Data/CharacterSkillDisplayMods.lua",
+      "hash": "fc90d81366726cf7f54e955ac8532dd2d28ffa06d1726e1d9cb30ea41c732157",
+      "size": 1200
     },
     {
       "path": "Data/ClusterJewels.lua",
@@ -592,28 +602,28 @@
     },
     {
       "path": "Data/CurrencyNames.lua",
-      "hash": "e79896f1a6bb7c132036742ccbab35d42b00b31e2f8f97136014856fe5b2a8a6",
-      "size": 37279
+      "hash": "87b83d80ea1288559d018d541a128e92ad569be62b5e7f98d72f51ce7b106117",
+      "size": 38833
     },
     {
       "path": "Data/Essence.lua",
-      "hash": "950219488fed20cc3ca1bad17953f577c4361c6b65e371ce9ae3f9cbbae95f74",
-      "size": 40743
+      "hash": "12304613a391f6c63db2fed0cf6fe2ba7d2cf35c9b877af46a31d05f53fb2138",
+      "size": 43751
     },
     {
       "path": "Data/FlavourText.lua",
-      "hash": "37d36cbeebacef4f4f5c26b9b1141d228b7635b765d415f729eac2e4371236f2",
-      "size": 88479
+      "hash": "3e15f348425692646f7ec1868cabe0eec8ad64ac44a732cecb516d752d06fc74",
+      "size": 112225
     },
     {
       "path": "Data/Gems.lua",
-      "hash": "28649ca509d1356fc44be7c020611c09bd189e385e6908955ae92d8855cf5ff6",
-      "size": 516362
+      "hash": "d9c7d090de75bb19af9b77a2aaf2ad89e5de6c36653a6e8fac894710013b702b",
+      "size": 685089
     },
     {
       "path": "Data/Global.lua",
-      "hash": "bf094f459ca595dc444f38fccc9a8905155b246f60857559554f072f3cd47592",
-      "size": 18788
+      "hash": "2f7ddcc5f568cde796e9719ed6e5dfb125555510cb8600bd3e14c52806ba2795",
+      "size": 20106
     },
     {
       "path": "Data/InventorySlots.lua",
@@ -622,58 +632,63 @@
     },
     {
       "path": "Data/LiquidEmotions.lua",
-      "hash": "2f8783e2f3d26fabc2a58c9533ffe96461ae0343ab6b3a2037249c68d00da7a8",
-      "size": 9772
+      "hash": "9998d1fb27d97b6763948699adc8209a8643e193375d3ffb984b0535d73dfe55",
+      "size": 9690
     },
     {
       "path": "Data/Minions.lua",
-      "hash": "72affce24ddc25729037d25a2364902b1c47a91c1902adce64f909dcea1bc89d",
-      "size": 46761
+      "hash": "e7179200509d57cc16bcea700ac8ded80514daff740293ef079d901045ab74d3",
+      "size": 46143
     },
     {
       "path": "Data/Misc.lua",
-      "hash": "e266ea56818849427eb7c0fef5a1224b7545dc41e1dc07289b67b230d3c1c3dd",
-      "size": 24628
+      "hash": "def98979b468675900a4a1c1fd0f9fb2198cae590a7430c47d4996ff15e608d4",
+      "size": 30942
+    },
+    {
+      "path": "Data/ModAssassinCoin.lua",
+      "hash": "7f6217141697305e65efbbfcee9d56e77e3b7cfe395fb91ac8795b17e3733f1d",
+      "size": 119127
     },
     {
       "path": "Data/ModCache.lua",
-      "hash": "130115abf1e6cdf997ae2bc96f09a826179daf5c3d25ef4870b429ca81280745",
-      "size": 1604977
+      "hash": "74fd18333dfd813787a959eff40078fc125de2ef90ab0e55e452d60fd263e6de",
+      "size": 1764069
     },
     {
       "path": "Data/ModCharm.lua",
-      "hash": "ef31de790278940ab584f83c52a64091f2af8824715da84f07c6754fe2bc9d8d",
-      "size": 17196
+      "hash": "213f80819df3280457650402066ace0d28fdb90d84ebdceaf2f2336466abd381",
+      "size": 17319
     },
     {
       "path": "Data/ModCorrupted.lua",
-      "hash": "50549cb0cbe722e28b337b30e4918e14ddf14bd4aa5da5d064984b1ba8f99351",
-      "size": 47655
+      "hash": "3f0e386a8bd24a1be86457931fc9af2ff81aa138a7aa55fb13f652c26105a851",
+      "size": 47713
     },
     {
       "path": "Data/ModFlask.lua",
-      "hash": "d50d074c1b7e0a57c164b7c49add1670d90ba806a25d946467e4ca7af9feb350",
-      "size": 30350
+      "hash": "6f23ef529d22f6087d7e9530162edff6ac8f3ad803a12bc61d42d485a4bff9f1",
+      "size": 30500
     },
     {
       "path": "Data/ModIncursionLimb.lua",
-      "hash": "a0d51bb464e1204e4930d3513b740be02fe9ab1d93716f571eeabb32ed22bfe9",
-      "size": 3659
+      "hash": "1db95af27d44deff1407b020d77837bafa159245fff69a6a00947ac6e7ce69fa",
+      "size": 102
     },
     {
       "path": "Data/ModItem.lua",
-      "hash": "774257f577f8cee8ac59d7848df4bc7a109d266a615eb97c2a2c08ecb6b47cf4",
-      "size": 1063226
+      "hash": "c21c529e34511027bf31c2adee1752eee8ab4b3eb0a1608ee575084031bce72c",
+      "size": 1118485
     },
     {
       "path": "Data/ModItemExclusive.lua",
-      "hash": "5a036d7f2a033e3073be25ded4a7aece45bf80046d477dd23b300285511d1d12",
-      "size": 1865663
+      "hash": "fed18bb7ae27c347b484bdbabdb4cf0b784b63bcb5eda47dee88b05596a21753",
+      "size": 2183764
     },
     {
       "path": "Data/ModJewel.lua",
-      "hash": "44285abc35fa4c32b2b0ba169570c99b01fd97136d1a801462b9b1398db82e80",
-      "size": 150371
+      "hash": "a2f20e13664212bb60129c8d5e8c4383dc2e2084049697a38dffb6a6cb0f8764",
+      "size": 159273
     },
     {
       "path": "Data/ModMap.lua",
@@ -682,28 +697,28 @@
     },
     {
       "path": "Data/ModRunes.lua",
-      "hash": "d3dac48143209d7d9a02a8c03bd86f21604a0961a8ced49290d6a1d243f8223a",
-      "size": 305620
+      "hash": "fe76a92022c678e75fd1f66ebab123e4d3530e7e6149979aa4fb9779be2ad20d",
+      "size": 335913
     },
     {
       "path": "Data/ModScalability.lua",
-      "hash": "c0e4edaf1ea37c7bec331747f6a3bd91f21e32d302e4214a4512c790a58b1db9",
-      "size": 1347986
+      "hash": "929915e143361b630e0f870b8ad21b5b8c9110f69d73b7822e3ce076ed317be3",
+      "size": 1420220
     },
     {
       "path": "Data/ModVeiled.lua",
-      "hash": "95234097bcb70946ad451fbdb80b93cff3bd4a57abfdf29052305905fd32a632",
-      "size": 185512
+      "hash": "fbab1e30265373263e646f993c65ebd5e221dc51140add5291ea6b8e69309ded",
+      "size": 209417
     },
     {
       "path": "Data/Pantheons.lua",
-      "hash": "1cd4b882d3d2f5abc610cd6e8c14b28fc6662d1a29e32d750b951a6238b9122d",
-      "size": 9047
+      "hash": "8b53c3a7a7c0295ba3deabf9e4c897ff8b19011bc973ecbba7a1b250c0acafb2",
+      "size": 8889
     },
     {
       "path": "Data/QueryMods.lua",
-      "hash": "4dcfd15f75ace883b09e945492a34333e3ff497eddc848fb9061d42459318b6f",
-      "size": 704327
+      "hash": "5ab83c80046bec685ea3e0f0772b4186336737440a7039fbe4af3c191f67a2ef",
+      "size": 842925
     },
     {
       "path": "Data/QuestRewards.lua",
@@ -712,73 +727,78 @@
     },
     {
       "path": "Data/Rares.lua",
-      "hash": "f58e0032acadc05a40ed5bdc8339a46031a6e03c0c79390688df9480f1eef927",
+      "hash": "fb6a633160c58b339b507296f53147d7d97d44c1504e4bfbac20d7d9bc342763",
       "size": 25196
     },
     {
+      "path": "Data/RenamedBases_1_0.lua",
+      "hash": "e11b9bf51f8d0f78d0a472f5b92c6da8aef94cc75c55df6322769b18998646a9",
+      "size": 2292
+    },
+    {
       "path": "Data/Skills/act_dex.lua",
-      "hash": "4da51913bf22066af7be1a7a0ce5d3763adae18b5c5e0ff23ef1630da67762b6",
-      "size": 703567
+      "hash": "dc44a042b5979f89d3c7fc791000324af0cbb4578d2c45d34e334b3f509559e1",
+      "size": 748320
     },
     {
       "path": "Data/Skills/act_int.lua",
-      "hash": "b5542825318d7863bb5569c1f383ecc9f3aab47de1f439e15d0f69cb7e705355",
-      "size": 1468943
+      "hash": "3b56617bca91bb4b656bd8db25e9ed1bdd53cc8828cf2c8cfe214b06b0f5c666",
+      "size": 1958482
     },
     {
       "path": "Data/Skills/act_str.lua",
-      "hash": "5d64ffa435c3e94624cd33a0d514d97e1d02c0106cfc12693180447433462a68",
-      "size": 1260958
+      "hash": "038f31f8e3b7d2d8506d742900a4aa62391d48116c259bd154703efb5f18b1ee",
+      "size": 1700326
     },
     {
       "path": "Data/Skills/minion.lua",
-      "hash": "386de3f9a701fe5b4162b18de11069198a29de18e0ddb7b0ee3d740e09719146",
-      "size": 103938
+      "hash": "cb506cc85bb26364f7d44bec522ace7dfe2e82d1bdb02340fd8468dffbf61ccd",
+      "size": 136846
     },
     {
       "path": "Data/Skills/other.lua",
-      "hash": "5af3c9dec27fc6bddb7c06b5a82e52c25014238302be5913797df372de0db9d7",
-      "size": 1172402
+      "hash": "7df28949cdf4112ee7bcb9089d80b242e2d122007c1eb571ba799806a82ad6a6",
+      "size": 2344223
     },
     {
       "path": "Data/Skills/SkillAssets.lua",
-      "hash": "84f2fa7a0d4f009a3637ea40f7b8132ffbed9ef2d58b4beffea302425cfbf46f",
-      "size": 44085
+      "hash": "58e79627a34efaf062bc7bdebb86367d4a921d926e9b90f6ba367badd76a8192",
+      "size": 53804
     },
     {
       "path": "Data/Skills/spectre.lua",
-      "hash": "df1a23436d828317cb07ac69be5fb9124889f2f3107aa19e177fca24b44bfcc0",
-      "size": 315564
+      "hash": "1fe29d11a5339c4a1ee13289794fe04fcf0ac078697efd7672b356f48498dbb3",
+      "size": 314090
     },
     {
       "path": "Data/Skills/sup_dex.lua",
-      "hash": "ee983fbbc1ca3a6fbb641eaaaec9692d33dd30111044c0e9f82510af2a91cf7c",
-      "size": 194839
+      "hash": "e91ac18bc49973a7016b47465c8ace1cb7ecac362fb45cacc02cd21aa1992652",
+      "size": 280102
     },
     {
       "path": "Data/Skills/sup_int.lua",
-      "hash": "5f24cac637549e13b6d67d9f692753fb94638f0bf0e37abb1ac34f98bf6a0f39",
-      "size": 374293
+      "hash": "231e91fe586468f39b30bb25901595c695d301944286d2217a4d4b59dc963200",
+      "size": 509559
     },
     {
       "path": "Data/Skills/sup_str.lua",
-      "hash": "02f01358216789d1c415d3dc94da6c9cb11d635995b0954d9d5829222840fda6",
-      "size": 277107
+      "hash": "8705d533b66f3e7d11015322e6944ed857563ede114ab46cb3718083586098ce",
+      "size": 401017
     },
     {
       "path": "Data/SkillStatMap.lua",
-      "hash": "7de9bd7efff45ffd6d07d34372253f27b9e68793c61df3f767ac8e48a2effadf",
-      "size": 115711
+      "hash": "a3555d30979130e2b7243e93d2942a94ef2ca1d5b75200a609cba6ec4561d585",
+      "size": 118202
     },
     {
       "path": "Data/Spectres.lua",
-      "hash": "a282bad820a7a651d1a5bce145a55f4e2c6ef843f3c0408cd60d4bc5ffa7b911",
-      "size": 736203
+      "hash": "60dbf6517f8845868090d148e38ea3f858c8a1e368a7230c6cae4cb6b906c89d",
+      "size": 726064
     },
     {
       "path": "Data/StatDescriptions/active_skill_gem_stat_descriptions.lua",
-      "hash": "deb6ad6a695d56f0c689fd96b9962885f158d8289f64cfd4b205904ce0f0fb49",
-      "size": 130040
+      "hash": "0e4fd534eb58064eaaa2f395b13586cd1ed6e8686d2a36c12b951574a64adbb8",
+      "size": 123535
     },
     {
       "path": "Data/StatDescriptions/advanced_mod_stat_descriptions.lua",
@@ -787,18 +807,18 @@
     },
     {
       "path": "Data/StatDescriptions/gem_stat_descriptions.lua",
-      "hash": "5ceb429bd5e5eb206bf379949a15f479b9bd38ff291cae9ca280ac6c6e239e8e",
-      "size": 595033
+      "hash": "4e54e18b0a62ce871edae193b60278f16ffd2adbf598a0e6b88535b2ccc180d8",
+      "size": 649860
     },
     {
       "path": "Data/StatDescriptions/meta_gem_stat_descriptions.lua",
-      "hash": "4ccd3ca871c15c390ac8751d55e132a94f765add7f07dafd31a9cd39c93bbed3",
-      "size": 12225
+      "hash": "befc5260bdcdac24e8a9d965880113e49ab7d456ed65558fc62606c2bfa44b5c",
+      "size": 17237
     },
     {
       "path": "Data/StatDescriptions/monster_stat_descriptions.lua",
-      "hash": "226216cbd159ebd032e482cebb7044ac2050ad48036b5295b870fa1f9f102a80",
-      "size": 8843
+      "hash": "b3ae285ee63da92d2f2ddafc36681aba3e31cad881dc0c0576976c1f579b3602",
+      "size": 8845
     },
     {
       "path": "Data/StatDescriptions/passive_skill_aura_stat_descriptions.lua",
@@ -807,13 +827,13 @@
     },
     {
       "path": "Data/StatDescriptions/passive_skill_stat_descriptions.lua",
-      "hash": "6805f7829c8a78fa4030d16f16ad5ce6374a9cb18ca7d365f3939cc36850fe59",
-      "size": 72435
+      "hash": "fcb30bc82e3634e247749e9c29ef114a2384330dff30e04bccce553e1b9bab9c",
+      "size": 103244
     },
     {
       "path": "Data/StatDescriptions/skill_stat_descriptions.lua",
-      "hash": "e0f67449bb0b445e393bef84f0cd3030500e373eb197d6f23c4e9e65bab400d6",
-      "size": 706914
+      "hash": "cd66f2578db74059b513208b4229dafdcce3dce86d5c02161362872337d9ab55",
+      "size": 733933
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/abyssal_living_bomb.lua",
@@ -827,8 +847,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/acidic_concoction.lua",
-      "hash": "7a81510cc0e3eaca783889bbf530de3b6d4358d3d1226897926609b1c17abd43",
-      "size": 2587
+      "hash": "9fb274bd0b88e7d8dae2e74072a6d337dce4c533443d41cb680140de755bd589",
+      "size": 2534
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/add_buff_to_target.lua",
@@ -857,8 +877,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/align_fate.lua",
-      "hash": "26b200a9502e767b520822e54ad03f7e99ab47e2742b445a517e31de998ffa98",
-      "size": 1942
+      "hash": "0f7eb04b6481254d15ef1c98c1c0ef3ea41130b29bc92691da81645c7f6e19c4",
+      "size": 2065
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ancestral_cry_projectile.lua",
@@ -884,6 +904,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ancestral_warrior_totem.lua",
       "hash": "706a1d14eaf8cc86ea17691f0aac674d12881638c45e87b8d9d7213e548c006a",
       "size": 673
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/anchor_drop.lua",
+      "hash": "581b87f8e400a5bf039aa95ec462ef7f26dfe82ad1c32abb7c59b4ffa2197ccc",
+      "size": 1582
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ancient_gifts.lua",
@@ -936,6 +961,16 @@
       "size": 828
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/arcane_parry.lua",
+      "hash": "eb300cfd4fecfb65390d73102bb35c02b58c256ac95a20bcf3d38f012a4ecf94",
+      "size": 1723
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/arcane_parry_explosion.lua",
+      "hash": "52dd75a9e9abdf9fc87599100b1dde784af1b6e7cda6dbbb300f6e83068d394e",
+      "size": 2008
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/archmage.lua",
       "hash": "d96d43c9234056b635c383aeb63a6f602818075ab7a4a8974c59f36440ba971a",
       "size": 1352
@@ -951,13 +986,23 @@
       "size": 3468
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/arctic_tomb.lua",
+      "hash": "7f30e94fbc02f938ec2309f201e1abfb4d4dc84bef7b5d950ff704fc9143ef38",
+      "size": 1523
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/armour_breaker.lua",
-      "hash": "7ad97570ba73c4d7ad1632486976b4d5574bc634caec5c05e249429034cfbb81",
-      "size": 610
+      "hash": "a52b214de5d652b611916913f91a328d9e65be0d42530bd748d75b9ee88d6f11",
+      "size": 550
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/armour_explosion.lua",
       "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/armour_implosion.lua",
+      "hash": "fad97b5975edeea7e95df870fbc0d71ab7a0a5c31c6efad35563204405b836ce",
       "size": 770
     },
     {
@@ -966,9 +1011,19 @@
       "size": 649
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/arohongui_blood_moon.lua",
+      "hash": "9ba3391341e78683cea32bf6873d0af4f682a83a623b0c96f042c213ff5648eb",
+      "size": 2834
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/artillery_ballista_projectile.lua",
       "hash": "3bde7e85fa8d093d669723bd4ea0621ca9ce67ba666c53366cd9acdd5e89b0b6",
       "size": 820
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/assassins_mark.lua",
+      "hash": "2d379080f44e791ff447ca884985b71dfffcde4dbff58200c0e93ae22a2e28fe",
+      "size": 2696
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/attrition.lua",
@@ -1012,8 +1067,13 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ball_lightning_statset_2.lua",
-      "hash": "235f1ddcc6e28aa9ba8cc9fa8d30e764de913ae90c82aca5c9cbe92f0c39ae65",
-      "size": 2450
+      "hash": "5d34daa566dfb6ab53e2f3899df7fe974115fd06295c97ce1a34a40bb50e07ca",
+      "size": 2486
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ballistic_flesh_chunks.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ballistic_ice_projectile.lua",
@@ -1024,6 +1084,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/barkskin.lua",
       "hash": "249932b77bce6469c6e7f19d8534b63b1e0d9444779029addbb75e71100766c6",
       "size": 1085
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bastion_of_light.lua",
+      "hash": "720e0ea3dadad71c10a23b619a1f8f52cd359ff7677d5de63061757853ce1fd4",
+      "size": 2024
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/batwing_brume.lua",
+      "hash": "034f5e7925d8163b59f73589de827cff7da51d4c248ff4c3062534b70c1f0d04",
+      "size": 3192
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bear_fury_of_the_mountain.lua",
@@ -1039,6 +1109,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bear_slam.lua",
       "hash": "a5152807e8fb39a2fc4a9744d22f5cd1bd657e1d204996d03a1ec3e571d75c55",
       "size": 2007
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/beetle_swarm.lua",
+      "hash": "0c205996dc229ea326634aa5f0c1192d609b23ef51b2d13bf37c9c7fe8b9578d",
+      "size": 2552
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/berserk.lua",
@@ -1076,6 +1151,51 @@
       "size": 354
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_conduit.lua",
+      "hash": "da081960af5f8370729a1696ed1eaece83621d67f176723cb1b35048c72dd5ca",
+      "size": 1488
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_plunge_statset_0.lua",
+      "hash": "4b04eb1dfb45625f293b016c506c7417c03b91237542ae25a18fb106e5b52831",
+      "size": 1872
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_plunge_statset_1.lua",
+      "hash": "d9ff2a361c1c803fccf4a77e38900155bbae2d2a5e96e7328d6db648d0ee23f3",
+      "size": 15911
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_plunge_statset_2.lua",
+      "hash": "3b9b2269f6550e142b02be25cb40839c5a12244bf3fb7ed41f20420f69ec5169",
+      "size": 2143
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_plunge_statset_3.lua",
+      "hash": "23fdaba0872df491372bbb3105be9141709e408127620bd20d3ee86e3f2e2e52",
+      "size": 1734
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_plunge_statset_4.lua",
+      "hash": "990032d7e783d40f0c492f68b5d2310cd1f506e413897d4bd4f253bf49b69d4e",
+      "size": 1938
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_vortex_statset_0.lua",
+      "hash": "cb45baa75e40f87a212ffe3fe005a7de365fb106db5e742c68a641963f55e6f6",
+      "size": 1122
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_vortex_statset_1.lua",
+      "hash": "bac49f53eed176cb4b15481676ac86acb66afb3a9c29edaa16aeb868e34a70a0",
+      "size": 3719
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blade_vortex_statset_2.lua",
+      "hash": "1fc0055f578aaed9b0f827e3222e1ffc1ea538a20396249559dbe0a1f1c49370",
+      "size": 1903
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blazing_cluster_statset_0.lua",
       "hash": "f5f5803baeddde49e64dc29e24f00116f0871dfb5821f046e881621c25613a44",
       "size": 1580
@@ -1091,19 +1211,49 @@
       "size": 250
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blazing_vortex_statset_0.lua",
+      "hash": "393932e624b4e89317678d3774154532b5e3394e8a19858ac7b0d0de66fb3435",
+      "size": 906
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blazing_vortex_statset_1.lua",
+      "hash": "d34a5d3a981798839aaddf5abd95301aeb0878a6a2ad2c503c7ee7b3b24313c1",
+      "size": 3849
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bleeding_concoction.lua",
       "hash": "0ced5b1082811203cb6f8983d12fb99e2b385c47fdd6e60d1eeef6d7637101fa",
       "size": 1166
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blessing_of_lunaris.lua",
+      "hash": "1e46e39c7392085e9a1ff1d3cd36af106ef885989225e0a5296a1b2caa9c8cdf",
+      "size": 2020
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blight.lua",
+      "hash": "e8fa98b2d2045679597bc1d616cd4bf8e4a0f7068001be861848ea70bd78d53a",
+      "size": 1975
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blood_boil.lua",
-      "hash": "be186611bda6a26c216dbc7f05b6b354066c5fe17bbaa5ffbdd8eed91446dfa2",
-      "size": 2447
+      "hash": "0f26530302cf4d9d0377f796b9cb9afa720c50d917c79999807e22a39d644af2",
+      "size": 2895
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blood_harvest_reservation.lua",
+      "hash": "e68d7a7166ffe9424bb0ede2a1f20419fe10e48b52f70309607b33b1dc551c94",
+      "size": 1464
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blood_hunt.lua",
       "hash": "7661eff68c8dc6883afd110ffb6308976a42e064fca3302e03ddadbae0e80317",
       "size": 2617
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/blood_sacrifice.lua",
+      "hash": "b2560054ad5254dba81aae03de0649a08273251a94707d66cca3dd6bf2be71e2",
+      "size": 1213
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bloodhounds_mark.lua",
@@ -1114,6 +1264,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bloodhounds_mark_explosion.lua",
       "hash": "8c85689983b12c9c8847e9b78d63a72e540e6c16bd263f0368ea18fa750b855b",
       "size": 1438
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bloodrage_onuse.lua",
+      "hash": "b153419a2f4cc826e62a3254b64caabdbc8c4219fa6969325d4cb7298b20cb1d",
+      "size": 515
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bloodstalker.lua",
+      "hash": "0bb83659ecd422e3731be57406fb5f6a34af9f34f39c372b77df6002eecd28f2",
+      "size": 3022
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bombadier_destructive_link.lua",
@@ -1137,8 +1297,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bone_offering.lua",
-      "hash": "8bf6ab485d22ca436d321c14ad8ddb267fd4cde81415dc6dcd356d2f2219c7ea",
-      "size": 1611
+      "hash": "3e35f561cb3e92b8758a8a4c2f2a5b82b97a7d7cd85197ca21ab854ef017f91b",
+      "size": 3117
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bone_spike_statset_0.lua",
@@ -1152,8 +1312,18 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/boneshatter.lua",
-      "hash": "4fd67a4474507a5cc474c1ab84951180d027f7a43709604fe50748eda464bf60",
-      "size": 1479
+      "hash": "599daa1173a58507c4f8aedf3a6188e79b44cbd1a6cf996880a3f5ab67fe80b8",
+      "size": 4410
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bonespear_field_statset_0.lua",
+      "hash": "c66570bb3bde78caddbeb19c399faa8c95635054d18539b7f38cb22c236e951c",
+      "size": 2187
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bonespear_field_statset_1.lua",
+      "hash": "60c82dea69b80492ca81ef385aac2cefd811aa123cf0d7efc54ef2c3ccb53ad4",
+      "size": 1748
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bonestorm_statset_0.lua",
@@ -1176,9 +1346,29 @@
       "size": 3183
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/brinerot_conduit_arcing_lightning.lua",
+      "hash": "6969dd878cf340fa2b0b25cd28fd956562542f083978b3db4901acb43c518480",
+      "size": 711
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/brinerot_conduit_living_lightning.lua",
+      "hash": "2c8bbb7315f7e11e672ab556e3428803d47d4ab8b3759cb8b9d8a5cea9bb4579",
+      "size": 1421
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/brinerot_conduit_living_lightning_zap_attack.lua",
+      "hash": "6969dd878cf340fa2b0b25cd28fd956562542f083978b3db4901acb43c518480",
+      "size": 711
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/brute_warcry.lua",
-      "hash": "7af8ee15846b5ebc6160e72e462ffe50ca2db545209c54f447c41344e3e2ad2a",
+      "hash": "b3d84a30dac2f6562a4bac93b30874ee6c3706fae67b271b6b81a5e8bce4263d",
       "size": 1894
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/bunkerbuster.lua",
+      "hash": "51d90ae3bb1ab123093c74f410c02c351b2c46428cfa35040104d9e126379f46",
+      "size": 2302
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/burning_runes.lua",
@@ -1216,6 +1406,21 @@
       "size": 1215
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/byrnabas.lua",
+      "hash": "f7186bd5767f7287afbaf6fc1f4de40c717210821b6ab5a9879d92b646db8987",
+      "size": 953
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/byrnabas_tornado.lua",
+      "hash": "7753b733a814a92fd12593c5320912514b9e8ddae5c7610e17cc7629297c4fc9",
+      "size": 2392
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/candlemakers_incinerate_player_statset_0.lua",
+      "hash": "ff048e6c5b3d1177f9e911764c47ba66da5ee94ccf7c297d13962ceb11b470db",
+      "size": 3689
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cast_fire_spell_on_hit.lua",
       "hash": "da54a1029becbbb040c22a034a2afb5334be1a1df7fb185a948c6f78cd447ccf",
       "size": 837
@@ -1244,6 +1449,41 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channel_stampede_statset_2.lua",
       "hash": "869ac5d82e659194067243f081e343769a5eecad0e06bde864077d34f7c7a504",
       "size": 689
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_bloodied_blade_statset_0.lua",
+      "hash": "ffaf5cd035fe5751b3f0cafc38b7270ef631743eb59dea1c5b5bcf641fd4b807",
+      "size": 1074
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_bloodied_blade_statset_1.lua",
+      "hash": "b3cfab0a41af0685bed2681c69a45331a8ba0e838c94b7127ec195be8acc55f9",
+      "size": 3068
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_bloodied_blade_statset_2.lua",
+      "hash": "cbe16e6b4fba8646c9e77085660b28a65458518e9594c9d308f90321fd766ec2",
+      "size": 978
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_sand_scour_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_sand_scour_statset_1.lua",
+      "hash": "aec3cdcf322f1db36ccefc0eaaa3c958eb21867a69c5f446ba6b110d0399bd94",
+      "size": 1808
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_sand_scour_statset_2.lua",
+      "hash": "c16a45c110c6feb0931272a7eab94fd6b64844bd92865cccb7f629a957ffe28a",
+      "size": 762
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_sand_scour_statset_3.lua",
+      "hash": "e5d3f472978cdf7cf16ba6470f0ef811a788124d446a559439933ac6f04d41f0",
+      "size": 1806
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/channelled_slam_statset_0.lua",
@@ -1291,19 +1531,39 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charge_detonator_pulse.lua",
+      "hash": "8676915c344a7363f45dc4f740459eb44fdd2427c353f9dfa15ed3ca8e687757",
+      "size": 2321
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charge_mastery.lua",
       "hash": "ce4f6a7ed439ff3cbc6e3f7e2bf4bc9c6017131fc5186bf5b84fe69069ac21c3",
       "size": 2149
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charge_regulation.lua",
-      "hash": "057edc1f9f2099c50f002af212110083605375863ed7b5fcc4a8b42b3a8f5a3a",
-      "size": 2731
+      "hash": "8ec391166cb2c75f56db6301cf3b1fa531cabeccddd39af3c1fca4ee049067c9",
+      "size": 3237
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charged_slash_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charged_slash_statset_1.lua",
+      "hash": "ed354bd4eff44567bad6a8000a9a1845827e8b0e54602eb3eb5fe24e31f89da7",
+      "size": 248
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charged_slash_statset_2.lua",
+      "hash": "ed354bd4eff44567bad6a8000a9a1845827e8b0e54602eb3eb5fe24e31f89da7",
+      "size": 248
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charged_staff.lua",
-      "hash": "e552aa153520f2f3eac27cec4a1e9e1d374374e61711dd57977d48801d9ecd58",
-      "size": 1081
+      "hash": "0d01545f48408643ab64119e04b1708184f6dc69bd7fa13b6dbfbe09f9530103",
+      "size": 1234
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/charged_staff_shockwave.lua",
@@ -1316,6 +1576,21 @@
       "size": 1058
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/chargedflame.lua",
+      "hash": "aa469f958a8398ac85814269e3efe5f5dcb514944240a7c09fcc76810e479b0c",
+      "size": 1484
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/chayulas_grasp_statset_0.lua",
+      "hash": "369f83dff78197e7f5a9b644fd52157a7e0c681ee1287f13af1484fa35c45198",
+      "size": 1199
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/chayulas_grasp_statset_1.lua",
+      "hash": "28892768b2b19fdee76fa5bea6ad23541959c2ba8563defd4cda0cc15c64e5c4",
+      "size": 1613
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/chilling_aura.lua",
       "hash": "5c9b410a72634e6208d54fab73b7f530cbbae3c09943b1bb9f2e478572d99fe7",
       "size": 545
@@ -1326,6 +1601,26 @@
       "size": 2657
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cloak_of_darkness.lua",
+      "hash": "308180ed67b9cb5238cee253500df71358c712f423fa9ab9a9583f3780dea0df",
+      "size": 990
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/clone_siege_of_sands_dash.lua",
+      "hash": "b6cf4798ca082e0facc8deafe57c23a3e49657c05214d011b3a90e732a5d9912",
+      "size": 1179
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/clone_siege_of_time_dash.lua",
+      "hash": "074a00f81e4dce6de11839a0f09a877a65da7d2cc3ccca51c6882aef6f06e524",
+      "size": 1705
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cloud_of_vipers.lua",
+      "hash": "0321af841044cad7b10e6b1f90d4108af3d595e8c7523b07645d3476ec761432",
+      "size": 2148
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cluster_grenade.lua",
       "hash": "b282eb08b637043f7d8c498652ece143fc0069bf6664a8440ba07b3f7712e421",
       "size": 2314
@@ -1334,6 +1629,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cluster_grenade_mini.lua",
       "hash": "15a571be4df4e043a9052f3bc7cc08a22dd8a65fdda6e36c8da946e630d7f93a",
       "size": 2064
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cluster_trap.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cobra_lash.lua",
+      "hash": "405d203c5258344503293e07ecb5a0b37629fa85dc8319437567c56742a53fe1",
+      "size": 861
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cold_resist_aura.lua",
@@ -1361,6 +1666,21 @@
       "size": 949
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/concussive_trap_statset_0.lua",
+      "hash": "7544312867f7dcf1d820dc954b5b32c90ecb900d5b77e1594bbbcddd5bacec23",
+      "size": 1504
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/concussive_trap_statset_1.lua",
+      "hash": "e2637296df78e61ce69229d035baf3059e1d62bec6758f9ccbad3d283bec9efe",
+      "size": 898
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/concussive_trap_statset_2.lua",
+      "hash": "17ab3151806502d87d4c665588a03e38e087f649ac1a098bbfe6ddbba7305199",
+      "size": 1574
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/conductive_runes_statset_0.lua",
       "hash": "48881fa5aa04518e4a386a0fc337f8fd97c8fac14b4f2887ebf3069102f97932",
       "size": 3935
@@ -1386,6 +1706,11 @@
       "size": 1370
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/contingency_plan.lua",
+      "hash": "ebf8695840640c6d6085cdf8bfd5f8f8cb339dd504ed4961392d3e9f85c67598",
+      "size": 1988
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/convalescence_active.lua",
       "hash": "bb6de98d6fc4ae4d2c4b81d997339be94779abde4065668d9c122b4cb8a81803",
       "size": 1685
@@ -1397,18 +1722,33 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/corpse_beetles.lua",
-      "hash": "7133764c446ba3a625ad27b2c0ce8f5f0457702d2aecd0a4e4f805fd87febcdd",
-      "size": 1618
+      "hash": "a021ce2ec31dfd0b56e1d65b4de78cb2f03aa01f0293f8b77064489496c89f7c",
+      "size": 2004
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/corpse_cloud_statset_0.lua",
-      "hash": "a15515d3fda85fffcddee0568282644160f1d7a77ab07041d18bd3afbaf12105",
-      "size": 2340
+      "hash": "50c467dd9ad9f49911efd02999684d32eea2695aebd6e3e5df0146ce955dd15d",
+      "size": 2354
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/corpse_cloud_statset_1.lua",
       "hash": "3939d7be9282d54397634f646534499bed975b21b59e97d4d64d6a5faa8798d5",
       "size": 399
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/covenant_of_beidat.lua",
+      "hash": "46e18ab7724b33cadd455835f6d02f935dc96c9a444c59a94f954ac76b9f91e9",
+      "size": 2866
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/covenant_of_ghorr.lua",
+      "hash": "0778907547c80b2c390a070ed031254fc8345ae1f356d3116ce33e28936c1190",
+      "size": 3684
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/covenant_of_ktash.lua",
+      "hash": "cc1e374d88d8ac12c54650cdae810d3fa01690044f8c4f1842653f375309a01c",
+      "size": 3049
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/crackling_palm_statset_0.lua",
@@ -1436,14 +1776,19 @@
       "size": 970
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/create_shadow_illusion.lua",
+      "hash": "9cd4b53db8917e8aad9ea12cf8f08616192cf5eaef07d4f940072888519d5da6",
+      "size": 1864
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/create_void_illusion.lua",
-      "hash": "280cd2877b55c650e3e51c808e2330bcdb963ee0d49cf61a2d5cb693629e8f0b",
-      "size": 2088
+      "hash": "9cd4b53db8917e8aad9ea12cf8f08616192cf5eaef07d4f940072888519d5da6",
+      "size": 1864
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/crushing_earth.lua",
-      "hash": "ea38af5e602d5a35487f80e137deb9bf5ee55c42334c53293a8b35be1725d2e0",
-      "size": 764
+      "hash": "0c5bd1d77538ddfb2dc557940cdbc037f60435cf22efe94a061f97af066ffba1",
+      "size": 2608
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/crushing_fear_statset_0.lua",
@@ -1454,6 +1799,66 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/crushing_fear_statset_1.lua",
       "hash": "633bfef86d9529ed12eb6809e8c6a614b2601c498e1729020199738e9bce3459",
       "size": 1496
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_ezomyte.lua",
+      "hash": "4732ccc921bbd9f47fc6bfde6048230f76f3f4ba096378ea982b18969ab41a03",
+      "size": 408
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_kalguur.lua",
+      "hash": "72006af303c03eb7a166048d0175999ba175428fa210957f9f61efa7fd34d73d",
+      "size": 1251
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_kalguur_rune_statset_0.lua",
+      "hash": "b948bc8f4487b8a6deed4d411fdd5b511ba274ae3ac5a8c356af6b62cdb2043c",
+      "size": 2980
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_kalguur_rune_statset_1.lua",
+      "hash": "48cb6103f89eb97d4611d70079f6dd3c3acfba3f4f7641af9a6374228ab07675",
+      "size": 2696
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_karui.lua",
+      "hash": "58eff06fdf98f1d1289c7cdbbfe1fce509b407b08c6582c8249f81f57119206c",
+      "size": 3824
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_maraketh.lua",
+      "hash": "4acdeb0d3348c59ca529eb502c1519a836e7d6d10a8a8cb8770015c9b32eeabe",
+      "size": 5088
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cultural_banner_vaal.lua",
+      "hash": "1952dc75b60c66a572966f495c0b0d677cbd20654a67431ec5bb55f45e2455da",
+      "size": 3693
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/curtain_call.lua",
+      "hash": "fecbd5b3bc8bf83b5511b17b0a4a6d8dcbf21983c9ed0d5a9d51c5f2d9776ed9",
+      "size": 555
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cyclone_statset_0.lua",
+      "hash": "258b47ca755833938630cf46c25c7631dcab60c48bddc4526e016472ac257cdd",
+      "size": 1770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cyclone_statset_1.lua",
+      "hash": "1a4a168fbdca11996889c58d92f5ae844604f7a310cafec303e1b2a8a9256f98",
+      "size": 3585
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/cyclone_statset_2.lua",
+      "hash": "cf3e4f10cb2945870ef3383c1d01c78985b12c17c817e65c8cc814f44d8ed33b",
+      "size": 2143
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/dancing_mirages.lua",
+      "hash": "f62a384ba8916fc0d4d982be183905c9b06d88ebdd68fa6618e742b8ee8369a1",
+      "size": 945
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/dangerous_resolve.lua",
@@ -1486,6 +1891,26 @@
       "size": 772
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/dash_parry_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/dash_parry_statset_1.lua",
+      "hash": "e3c4794c192b1ec287df8bd6a0544d668a585abe28760cebac0a7d14d9531ff9",
+      "size": 1780
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/death_blast_statset_0.lua",
+      "hash": "55656312a95b09cfece0c65f579161c5132f8b9101d45d8a3a61dc8f6ecd691f",
+      "size": 226
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/death_blast_statset_1.lua",
+      "hash": "8cce2a5fde4e71278c4977263db3e67163a806c9a49983b1b4b56dceffe53d61",
+      "size": 801
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/death_from_above.lua",
       "hash": "524f342ea36727ec82f603bb128283445e72e916a326b7e865beca6f5fba1bfc",
       "size": 2104
@@ -1502,8 +1927,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/demon_form.lua",
-      "hash": "986e8bd2f8f9952674b26f8447c85eec14bb9a66a1364abeabc23285464c77bd",
-      "size": 2028
+      "hash": "e325b5e882f469893c85d61667bbbe73f5e9a53aff1f9df47d06001935adf3ea",
+      "size": 2026
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/demon_transformation.lua",
@@ -1542,8 +1967,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/disengage.lua",
-      "hash": "c34aaed9ede08081ac25a3467c8bf96763724d89ac84b15e2b0e3b19ff6a1284",
-      "size": 1292
+      "hash": "53c3a5c72655f168ab75f3bf15c6f5cdcb3ab9a732affa1a6b2aaff6133aca6d",
+      "size": 1386
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/djinn_bubble.lua",
@@ -1646,6 +2071,11 @@
       "size": 1513
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/dominate.lua",
+      "hash": "7584bc77461adf8377aabc9402c7be6dd78d84169d0cb3978720033478f1571b",
+      "size": 2072
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/doom_blast.lua",
       "hash": "826d34a1c6be21c3b032cb7d5d461dabd2bc99e6f67e333de367aec05481bc93",
       "size": 762
@@ -1661,9 +2091,14 @@
       "size": 3873
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/duplicity.lua",
+      "hash": "679defa691c871c827cf13dc3c2f088c70eac814056b88676c264524ee282270",
+      "size": 711
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/earthquake_statset_0.lua",
-      "hash": "9353658eede40d45bcb2966bc69455250819d4947e020ddd65c5abecc3cae7f8",
-      "size": 3036
+      "hash": "53a2d250936df42c5adae3a71c73a77ac2382fcb357dc376aabb77269ffd85e4",
+      "size": 3050
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/earthquake_statset_1.lua",
@@ -1671,9 +2106,14 @@
       "size": 772
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/earthrend.lua",
+      "hash": "5260d1f8025fca08bfc5f1e853f82598f5c94e4e064e590dccc3b110c0020a39",
+      "size": 402
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/earthshatter_statset_0.lua",
-      "hash": "e1279e8e7be1743c2fc6aeb48dca0b9b8c115b53973caef149fae66f1ebcc04b",
-      "size": 2170
+      "hash": "1000c293d3a76ce42c65dd92411262cc19c232acf9fa8361f115a6f6e7bd9d20",
+      "size": 2224
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/earthshatter_statset_1.lua",
@@ -1681,9 +2121,19 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/echoing_strikes.lua",
+      "hash": "f3cb8ce595d6cef0a5a3c3ac0fd79934deb2d39cc1108b05fcf446db84c94b3d",
+      "size": 2785
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/electrocuting_arrow.lua",
-      "hash": "ea2279247d9a8a41d2e32ec80bd9403f368e61bd382d9c75c86498394e66c01b",
+      "hash": "e51a54f7c70cbd0ca5f4a1aa66dc84f7470902a039d78154112d1fe660fd5604",
       "size": 2828
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/electrocution_trap.lua",
+      "hash": "826d34a1c6be21c3b032cb7d5d461dabd2bc99e6f67e333de367aec05481bc93",
+      "size": 762
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/elemental_conflux.lua",
@@ -1717,8 +2167,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/elemental_siphon.lua",
-      "hash": "89ada8b168ad2cab091e8a5b011e9c7f955a738d8859a133046ef811a596b053",
-      "size": 848
+      "hash": "81a5e3f7a762b4b6fb75ec565cd310432dd75370b489ac563be3673a1586126e",
+      "size": 766
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/elemental_storm.lua",
@@ -1801,6 +2251,11 @@
       "size": 754
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/empowered_medallion.lua",
+      "hash": "6f8fb4264d78d64d9311f89374c58b19acbc566e336b5619b8928debd7cfe0c6",
+      "size": 954
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/encase_in_jade.lua",
       "hash": "c3630195f42287d11b19de962fbc908d4e2089fb3f50b13839aa390857599c56",
       "size": 740
@@ -1814,6 +2269,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/enfeeble.lua",
       "hash": "7a63a7a7e597cbec75ab10731e6112a13030939bdc9c06e9852b7e628f8348a5",
       "size": 2615
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/engage.lua",
+      "hash": "15281346641c3a91c1ea7d521e580351b7a049858b355dbebc488af3488dcd5c",
+      "size": 1476
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/engulfed_in_darkness.lua",
+      "hash": "95e6c6982a9f99d52f06ce7d58dfeb824fd87df9674fbc4aad5ab9a2b58cda2d",
+      "size": 2258
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/entangle_statset_0.lua",
@@ -1841,6 +2306,26 @@
       "size": 488
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/eternal_screams.lua",
+      "hash": "4e846bdfde3d45fc0f2229a3dc791d6040f9724516277e2e5529040b2b36c05d",
+      "size": 708
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ethereal_knives_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ethereal_knives_statset_1.lua",
+      "hash": "994114c829020260377a9bfe9e7b8d136c203431279f6d0441c09a906c98ba19",
+      "size": 838
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/eviscerate.lua",
+      "hash": "2517a6b58841e60a4df942042ae959d217e7981ce87863b26f83ce1eb4607012",
+      "size": 5678
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/exploding_poison_toad.lua",
       "hash": "9de7f11c850b1f6cec591a9bbc09fb65056d03f517d0a12882f3522dc79bd925",
       "size": 1665
@@ -1857,8 +2342,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/explosive_shot.lua",
-      "hash": "db8bee253407f2d102ac855fa7e1fa27a2ab50aaecf2d9b649094d36be1e3a07",
-      "size": 860
+      "hash": "431da2d67824f01bb3e26d45c0f4d317aa550bf4f7bb453a604d74bf4c422671",
+      "size": 1855
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/explosive_spear_statset_0.lua",
@@ -1872,7 +2357,7 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/explosive_spear_statset_2.lua",
-      "hash": "b61464326acad1da23c66288443a2d466c8d8aa31f8b90250bdc3517b697004a",
+      "hash": "3d0bff7c31ac7250982e94ef872ec8faa96a2d5dbead5ec47be63078ca54a0fc",
       "size": 3936
     },
     {
@@ -1902,8 +2387,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/exsanguinate.lua",
-      "hash": "17b7430b0d929e68fb508b18050b8e11cead6c0f7a43bf8a9fb9b39d3d609605",
-      "size": 742
+      "hash": "952e5a0eb8001d8efa0f94c4d57eeb54fcae5375e7fe5521329ebd63992f7ef2",
+      "size": 2391
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/extract_elements_statset_0.lua",
@@ -1932,13 +2417,28 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/falling_thunder.lua",
-      "hash": "69a3c6e1e1cc9d9cd7e6635c250f05d9b03917cfcebc4216b259e99ff428ab58",
-      "size": 2139
+      "hash": "ecadb4da7bce3a542c3c469cbb43ff2660d3ee0c4c05164b67d0745f152b8a0c",
+      "size": 2612
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fangs_of_agnar_statset_0.lua",
+      "hash": "aa17f7b9c89520ca64d4919b7c152eadba5cf7fe29413ed168194350ebee1b03",
+      "size": 1004
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fangs_of_agnar_statset_1.lua",
+      "hash": "f7b72362c8b79fc112ed9aabd3ed2ff8238cd9636508126a32c0d365f279b91e",
+      "size": 2367
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fangs_of_agnar_statset_2.lua",
+      "hash": "8cd98cb2b4bc2d1f2a4459413a3b6e3f7d012c178a4a5a653f099db8319c3e17",
+      "size": 750
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fangs_of_frost.lua",
-      "hash": "a7f931c1ac58659cad05c0e4d438682058d2787da7de75464548a5537e006445",
-      "size": 810
+      "hash": "b3e969b39be98df59d9f2244ceb3e51fef0e1eaee78ca7f663c22c0cf1d2c2d4",
+      "size": 904
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/feast_of_flesh.lua",
@@ -1947,8 +2447,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ferocious_roar.lua",
-      "hash": "1438b0d1c90729a52e68a1785b7d3370a8ca638d0c99e9a0aaf1625578fec043",
-      "size": 1465
+      "hash": "c130d0436e4912684ae461c685c7641804ec5de28c5aae9bdf9a8c55e134ba91",
+      "size": 1739
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fire_mortar.lua",
@@ -1981,6 +2481,11 @@
       "size": 2038
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fire_trap.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fire_weakness.lua",
       "hash": "e14c49a86f669c961874f917480065841d3287177a5177b7301faba8a485f8a9",
       "size": 1821
@@ -1997,8 +2502,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/firestorm_statset_0.lua",
-      "hash": "68188291f3b95f1da113783c42cd45a4fed0f5b66c1c3080e3cde84e0e3194a7",
-      "size": 5412
+      "hash": "6cdcc9c0be7184e8d9b83565808fc7d319e6710436a11803f4a6b9e9b124dac5",
+      "size": 5416
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/firestorm_statset_1.lua",
@@ -2016,9 +2521,19 @@
       "size": 4128
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/flame_effigy_projectile.lua",
+      "hash": "bc598ee2a53bd94c0c97d1b226cd2256cb328eb67ee8a1753a655e695b490fd2",
+      "size": 1339
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/flame_wall.lua",
       "hash": "eeee83b495c00702b447cd8128cad2624f62f41dc9216bf0198803f0e7084688",
       "size": 4619
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/flamewalker.lua",
+      "hash": "55d98725dc5e4c1f3b929e6a67aed397f2c84b0d35a23f82c25534ec66733e04",
+      "size": 2481
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/flammability.lua",
@@ -2049,6 +2564,21 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/forge_hammer_statset_2.lua",
       "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
       "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/forge_of_the_redblade.lua",
+      "hash": "92f88f489fc8ba10f3c8606ffd1d230bb4307e88a716529a4f52d4fb6d3fc146",
+      "size": 3371
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/forge_of_the_redblade_eruption.lua",
+      "hash": "d305b6565919a0b0f4d70ff456325ba0987587b1ec2b11ebc6b5eaf04d83dfd8",
+      "size": 1026
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/forge_of_the_redblade_flare.lua",
+      "hash": "d493ab2cf05854bc962297df5ccadb3eea47aad1b3b232223d5114c7effc3798",
+      "size": 1020
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fortifying_cry.lua",
@@ -2094,6 +2624,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/freezing_salvo.lua",
       "hash": "ea38af5e602d5a35487f80e137deb9bf5ee55c42334c53293a8b35be1725d2e0",
       "size": 764
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/freezing_trap.lua",
+      "hash": "be87a9784ca4c2e6ded76ae89553c782a0ad03415a6a3054afa90b80770d9287",
+      "size": 1517
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/freezing_word.lua",
@@ -2152,8 +2687,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/frozen_locus_statset_0.lua",
-      "hash": "b5b002a07187a4c4ee8fff49f2d08fd57a1eb0c56f3fe75845306023ab734300",
-      "size": 1760
+      "hash": "14bf6cc0864a6b3e8de7d1f6c56558c28d4570f5a1931cdb6fe022a0432d1b8e",
+      "size": 2022
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/frozen_locus_statset_1.lua",
@@ -2172,13 +2707,13 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fungal_terrain_statset_0.lua",
-      "hash": "6208cb981f28954568f17aacdc22bc24f3ff6c0223c8e8a8e134593ae9e8e888",
-      "size": 1164
+      "hash": "51c079b35381f413b609c1252e4cf5ceb733dd319180d4701360f121a78d04ff",
+      "size": 1251
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/fungal_terrain_statset_1.lua",
-      "hash": "6932ac3a3ff59b04faa4549fc87974ff00d3eda34c86bf44b48b780075698f82",
-      "size": 1018
+      "hash": "17398d052b8040a1b0249c6629beed0f71d530feddf20555ff766f4fe6d32e66",
+      "size": 2854
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/furious_slam.lua",
@@ -2201,6 +2736,11 @@
       "size": 3036
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/galvanic_rounds.lua",
+      "hash": "89edc1d474d833f9da03e97e05f175026d1e33c909b26dd79425d482b184734e",
+      "size": 1113
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/galvanic_shards.lua",
       "hash": "caf0b4f2c3fb5f2cc885afe23d2aa44c04979309a863ad4074cce12b15c81e6b",
       "size": 1215
@@ -2212,8 +2752,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/gas_arrow_statset_1.lua",
-      "hash": "abb473bfc5b88f97e941ade2f8cdddb02ae24faef91835cf3db2cd0fcde526c3",
-      "size": 2232
+      "hash": "fa274a745fd90ae22927554c425a8e94d12e164335ec14645e98dba52a5dab74",
+      "size": 2246
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/gas_arrow_statset_2.lua",
@@ -2271,6 +2811,11 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/geyser.lua",
+      "hash": "9115534227799dd912318c349b4df0839f8821435f110ef915e9d14f5c44ef0a",
+      "size": 1370
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ghost_dance.lua",
       "hash": "f812b4a964e62170441eb34fcc5ed50d8a7bde45292e07fe0c98f901237d2842",
       "size": 2103
@@ -2301,9 +2846,29 @@
       "size": 1479
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/gladiators_prowess_statset_0.lua",
+      "hash": "81e818515c0e9689afdf0e76b42402b706976f6d6445099d813e3a122f12436a",
+      "size": 230
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/gladiators_prowess_statset_1.lua",
+      "hash": "c6da3d7151ba6fef0e12bb37133882a6ed4259af84780a262fbd954405399d8c",
+      "size": 978
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/gladiators_prowess_statset_2.lua",
+      "hash": "9f2c9fdadc02707c1f64cf8b67df184426e0e6c0bfc08e32829860d079dc243c",
+      "size": 2016
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/grave_command.lua",
       "hash": "bd8eee4d2f3162796240be2c8ea2f9570c7cf43ea6abc9a171bd81e823124d36",
       "size": 1717
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/graven_stakes.lua",
+      "hash": "c042b2e35a3c180ff61cbbacadb45ff262ab8845db05bc7f0fac90c961fa3f7d",
+      "size": 2333
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/greater_fireball.lua",
@@ -2311,9 +2876,14 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/grim_bargain.lua",
+      "hash": "41bcf272c139069d4c36df90ebb16726de6a064eb32faa8f5075b59929ee98d5",
+      "size": 1957
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/grim_feast.lua",
-      "hash": "bea6daabf93efe219c8cd3bc11128a65c460339bed7d8d5bf8510c5f50ae30f9",
-      "size": 655
+      "hash": "793ab80dc5d8cd91bf367f60e2022bd63a556cd523af71e099a559b848410774",
+      "size": 802
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/grim_pillars_statset_0.lua",
@@ -2326,9 +2896,29 @@
       "size": 1326
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/guillotine_drop.lua",
+      "hash": "7f69d135efcebe7d6ed7c147d95d56a885b0ebdd094f2f1f89ab6da3f47a069b",
+      "size": 2345
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/haemorrhage_statset_0.lua",
+      "hash": "d29095eb34af305141e1750c542bbd91b5c31f4f1cac3e6ea97f2fbf6d297475",
+      "size": 848
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/haemorrhage_statset_1.lua",
+      "hash": "d29095eb34af305141e1750c542bbd91b5c31f4f1cac3e6ea97f2fbf6d297475",
+      "size": 848
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/haemorrhage_statset_2.lua",
+      "hash": "f9743ebaf3f3c3594b35c5086d840285bb262510f048bba1fed88d8621739bb7",
+      "size": 856
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hailstorm_rounds.lua",
-      "hash": "62a9f9ca5cf95bf71adbbca515f8f8241a588cd3afcc7ff20c7c4b25e24df4b9",
-      "size": 1428
+      "hash": "ed4bf047a6164e7c8304030fe0d42a746a826a1ad1ea42a4c99e07bedb5d4627",
+      "size": 1856
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hailstorm_rounds_ammo.lua",
@@ -2337,8 +2927,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hammer_of_ngamahu_statset_0.lua",
-      "hash": "e431f0bb741b4397ca8a85e02e0c07a4c9986f10bfe425ae17e0fd20e2dc5b2d",
-      "size": 1518
+      "hash": "189ea3bf995febf62bc9eb502478fea8b0fc5b8e78892e2b668ca51b26921964",
+      "size": 1901
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hammer_of_ngamahu_statset_1.lua",
@@ -2347,13 +2937,13 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hammer_of_ngamahu_statset_2.lua",
-      "hash": "c0a210c0defaff6b1efcf8d9f522a2814fbe56cc8d3b97f50cd40468da9bda27",
-      "size": 2081
+      "hash": "18e459daf3cf96d90024d35e639f0aab2c756c5c69f430688e6189626a718921",
+      "size": 2602
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hammer_of_the_gods.lua",
-      "hash": "c0a210c0defaff6b1efcf8d9f522a2814fbe56cc8d3b97f50cd40468da9bda27",
-      "size": 2081
+      "hash": "390d84605352ad9abd16c7d858ef5e9aaeb7083ccde4d75ee552c359644a06d4",
+      "size": 2497
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hand_of_chayula.lua",
@@ -2387,13 +2977,23 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_ash.lua",
-      "hash": "bb9ba2b6c0377fc659f0bde210d4650ee25649ce9e7c529353d89eeb33c7ae1a",
-      "size": 2550
+      "hash": "9ae29ce33e260039f03e7ac317a1efedfb3820d4776051b6dd49301a23285a48",
+      "size": 2206
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_blood.lua",
       "hash": "5a80877aed1ee0c40102754713904f4aaffcb84e457ea424d344200c6851e967",
       "size": 2171
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_chayula.lua",
+      "hash": "e4780120196d5166e644f64ae29e82d27a5b9d47159e72f0b9744ed4da897284",
+      "size": 2859
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_chayula_active.lua",
+      "hash": "264071957d71610de3b9ff706e6485d994df03f36cd9471ebac0c1c9da2b9793",
+      "size": 826
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_ice.lua",
@@ -2402,8 +3002,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_plague.lua",
-      "hash": "d1a5a12e3c2694b1523ec187d2d1d351acce7e169edc9ff214161838677c32e8",
-      "size": 839
+      "hash": "1192dd9eda9b16647667947309d3254feced1bb217c8f02a3f81251f874453c4",
+      "size": 843
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/herald_of_thunder_statset_0.lua",
@@ -2417,13 +3017,13 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hexblast.lua",
-      "hash": "ae37fe741c15a30a1e70fadf202197d7924d06db3567e1d5f3e592df53de1edc",
-      "size": 1529
+      "hash": "1883d791c1eb1b65b3c6c745b0072f7f865968449d8d98a7fc43b2020166f0b7",
+      "size": 2213
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/high_velocity_rounds.lua",
-      "hash": "d64782ef79a0a14e6627048cb3e48b0dc05ec9881faf879f432e8bbc0a3f71c7",
-      "size": 1777
+      "hash": "62c0cef85da87d0c2308a88724a70b65597c29c38cd0aa1259d9d33e147cad87",
+      "size": 1655
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/his_foul_emergence.lua",
@@ -2437,13 +3037,13 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hollow_focus.lua",
-      "hash": "9a07779d14873b77cd2f9d48006be83f9f8b19905de548696169f6bf726ce2a8",
-      "size": 3584
+      "hash": "f8538c2f4c6831ffdb360523d55c38ad0e18bfe708b62bab2fd5830613e1ebbe",
+      "size": 4386
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hollow_form.lua",
-      "hash": "45c21e7513f6ff0f27d40b72612f1179e10f99c6b983d6421139cd65d3fb8ee2",
-      "size": 1507
+      "hash": "9a4efbd8840127ac02e9226836c47b6cc642e076d64040de8dbf7f4b27339951",
+      "size": 1784
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hollow_resonance.lua",
@@ -2456,6 +3056,21 @@
       "size": 2625
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/holyflame_link.lua",
+      "hash": "d387f8c0134cacaaa8652b2383a2d5313334fd0ab660b41ce4ebe65134871188",
+      "size": 1425
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/honourbound_blade_empowerment.lua",
+      "hash": "235f6ca85827d5158ca5578969ea01df85b09c1c8fa0417520aa14507dd31516",
+      "size": 1246
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/honourbound_blade_shockwave.lua",
+      "hash": "c53dbb066b4be7c587ea35e5bd2999b091a078725a155137bb8286d4efe6abfb",
+      "size": 635
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hunters_mark.lua",
       "hash": "d6493750aacc92edd02d927bb70935a5232a1ceea7ee712c2237342715025c82",
       "size": 1617
@@ -2464,6 +3079,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hunters_mark_explosion.lua",
       "hash": "8c85689983b12c9c8847e9b78d63a72e540e6c16bd263f0368ea18fa750b855b",
       "size": 1438
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hurricane.lua",
+      "hash": "d12afa4ea20ba4a1eff58260d3589dfea37508b53a3df4dd1fb773d6d47b55fb",
+      "size": 3139
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/hypothermia.lua",
@@ -2502,8 +3122,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ice_fragments.lua",
-      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
-      "size": 770
+      "hash": "e36dfdae61e6f67b882f2f03f36dc7d48cae7e9c7947e6786343b05f79110108",
+      "size": 1103
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ice_nova.lua",
@@ -2527,8 +3147,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ice_shards.lua",
-      "hash": "9518af61a9b969857dfb1a776a2aab5cf192be96a1ccec29b051b0633394c27f",
-      "size": 3303
+      "hash": "754c23afe9301fee8b2f3bb44a3010f6285bdff5e15adc2fac8cd2b000a6871c",
+      "size": 3907
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ice_shot.lua",
@@ -2556,6 +3176,11 @@
       "size": 664
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/idle_hands.lua",
+      "hash": "eb5684d8644b3c7061dfe782ef7e01d304c880450f4c7e66d4c5aece9bad4ac0",
+      "size": 2553
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/igneous_shield.lua",
       "hash": "12f30a1e22add4f618b040f3f5106ddedd4bc570582e3c8a03ee4ea3f4043aad",
       "size": 2015
@@ -2566,14 +3191,19 @@
       "size": 774
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/imbued_attacks.lua",
+      "hash": "18176728c2561e6f8d5f5425215d42e7f6760b6a0a6f27c4927867b156daee7a",
+      "size": 1735
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/impurity.lua",
       "hash": "e69a664959acdc953462f0395c4570a5ed6f231e9824952fdeee98d69c886436",
       "size": 599
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/incendiary_shot.lua",
-      "hash": "cb2d602336590eb51641f2b4ab2a6ddec3f1267274529b99dd8a41f123fd8e66",
-      "size": 1753
+      "hash": "dee37f4fef905bbca25ce8254d5db43686f0532ce412fa1f3a29167f96da6dc0",
+      "size": 2268
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/incinerate_player_statset_0.lua",
@@ -2601,9 +3231,24 @@
       "size": 866
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/infernal_hound_explode.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/infernal_step.lua",
+      "hash": "edbe31c9de41d9583d816d215bd4b08c94f47940633f26093f1fb8fea57d1350",
+      "size": 2834
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/infusing_strike.lua",
       "hash": "89ada8b168ad2cab091e8a5b011e9c7f955a738d8859a133046ef811a596b053",
       "size": 848
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/intimidate.lua",
+      "hash": "cc60609f1b928ddafc65f2bc4805d6d4ab3466626dad8be113d23fc75a1d2a35",
+      "size": 1420
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/into_the_breach.lua",
@@ -2611,9 +3256,24 @@
       "size": 1451
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/into_the_shadows.lua",
+      "hash": "049a89113e3df9d8b7e93ad9533b37abc5cf55ea2acc48d8906387c27e28faee",
+      "size": 1269
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/jagged_edge.lua",
+      "hash": "4d07bffb30441a6a3583db129749a39038e4ff64964614c0d7f21ff328c32042",
+      "size": 1512
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/killing_palm.lua",
-      "hash": "e428ee67fa6025fed29499a0f2310e73aeb72b7ea7e440418aadb8509145aa2e",
-      "size": 2953
+      "hash": "87e6cff613bb610b6f1c6026344e895a79238ab9af0de2bb6d9dd4b4d9954b8f",
+      "size": 3031
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/kinetic_overload.lua",
+      "hash": "1ba9fb6a024015b097ba4ac281dae856d2a27380f5c6a6c3745ccbd223d2ed3a",
+      "size": 1284
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/knockback_wave.lua",
@@ -2626,14 +3286,34 @@
       "size": 1438
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/leech_bearer.lua",
+      "hash": "1221503d9aba485e1403aec36de9fb56287036c78053f25973e439f3e271e91a",
+      "size": 1574
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/leech_bearer_active.lua",
+      "hash": "0b3398bc1de6ab99bd569554c5d5291c52a2c139fdf87abf8d0f41996f368e01",
+      "size": 1546
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/leylines.lua",
-      "hash": "0e6aaa043d129efd3af25319f8a193bf72aaa20a184e0d3de6e11ad6768e869c",
-      "size": 1983
+      "hash": "0de6a5aeb6f37fbbe000ef4e99a791842a7b18eb64199c2aa9a9d3194d62a038",
+      "size": 1965
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/life_remnants.lua",
       "hash": "4e784d26cc863ce2477511b20ef39892d12fa5194dabe5c9be3e0bd090ef53db",
       "size": 2078
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/lightless_stalker.lua",
+      "hash": "d63c38b02aa8860dfab7e6549da5db660ed69f9263e1059f9216c584dbc50581",
+      "size": 992
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/lightless_stalker_eye_summon.lua",
+      "hash": "e798eb076f9de8dce33b3104b61a7f300c2b8d3089a3664f135f64a29a9f1b98",
+      "size": 1194
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/lightning_arrow_statset_0.lua",
@@ -2712,8 +3392,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/magma_barrier.lua",
-      "hash": "12f30a1e22add4f618b040f3f5106ddedd4bc570582e3c8a03ee4ea3f4043aad",
-      "size": 2015
+      "hash": "9221c140e738ed372c5c96c759ba293df53b3cfa4ed8d163ec5b8fc9f2cc0dca",
+      "size": 1743
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/magma_barrier_explosion.lua",
@@ -2736,6 +3416,16 @@
       "size": 1373
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/maligaros_perfection_statset_0.lua",
+      "hash": "a3cbe98bc113c34ab178563287c2fd2e08b0c52cf23059959624d6cf4d1f924b",
+      "size": 1398
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/maligaros_perfection_statset_1.lua",
+      "hash": "e0a94b90e36ee784fbf84a05ba22d50c17313feb85d237e8dd89fe8355bb817c",
+      "size": 1938
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mana_drain.lua",
       "hash": "973e10bc502dcfb1bd04514e7065f5dd89e8605deae75e4089ca4b1413aae4ba",
       "size": 609
@@ -2747,8 +3437,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mana_tempest.lua",
-      "hash": "7261ae2a5ce0b72afaae9fbedb4fd05ef3afb216a7630c47cc167758368f72ff",
-      "size": 2447
+      "hash": "c13426c9ab2b29fba65ec70f8ad4248d8946b978047ecdbd809da45d6b76815d",
+      "size": 2836
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/manifest_rune.lua",
@@ -2757,8 +3447,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mantra_of_destruction.lua",
-      "hash": "ad980f70fa0d828b63d68dd7acf1ad50baf8b14c2899f800ae4e998842b9e252",
-      "size": 1600
+      "hash": "7626f796976f0634089572185fecfed81d8c7ab0e6080f6f911e8713dafc3953",
+      "size": 1844
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/meta_arcane_archery.lua",
@@ -2812,8 +3502,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mirror_of_refraction.lua",
-      "hash": "29c60ea39fad1340195d4f1cd83cd975c859c1d9a3345e56aff296768cc6612b",
-      "size": 3104
+      "hash": "4781460fe96df45a6ce2da6f19a89e0d4c0a94d09255ff7e885d6e260070c85c",
+      "size": 3398
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mist_raven_dive_bomb.lua",
@@ -2822,8 +3512,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/molten_blast_statset_0.lua",
-      "hash": "08bfc36956edc971a311f356d8b0d0e6c22951a824bdf79bd36ca5305eb0cf6a",
-      "size": 1416
+      "hash": "1e4ea09161736a5976cc4e29efba930f0c204c86a4d9f668e8e204d1a9e7f7e6",
+      "size": 2005
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/molten_blast_statset_1.lua",
@@ -2841,9 +3531,39 @@
       "size": 2221
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/molten_forge_fall.lua",
+      "hash": "29783c55746c50b0a6c0448db2fea0281e6e7f12659f008d73ff75f940e4ccd4",
+      "size": 1866
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/molten_forge_statset_0.lua",
+      "hash": "6b5bc26c3c338bb6459a15d1d0eddf5342f30b4d4c8541fefaf43575f2644df4",
+      "size": 2048
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/molten_forge_statset_1.lua",
+      "hash": "b235b8c5082ea4ddc10236e03167e495c8e3a950e5ec12a3abb98ce5df5ca220",
+      "size": 2219
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/moment_of_vulnerability.lua",
       "hash": "753719ec3b66782288c8d694a5d7c2a443c08b72b5a3aafbecb52c349de70868",
       "size": 1839
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mounted_charge_statset_0.lua",
+      "hash": "1542403ba625e08c99263a3bf6de8727616217635f074b17a75be5fd353137c2",
+      "size": 1515
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mounted_charge_statset_1.lua",
+      "hash": "ac075e5cb368de8c9ece5feb8db48ddc333e9fd4d36d672f8d10934147728606",
+      "size": 2314
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/mounted_charge_statset_2.lua",
+      "hash": "164eefac5867cc8e37b99e3b1237eeb4c300446a2e1ae3b90a76e1d81e1dc674",
+      "size": 4151
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/multistab_spear.lua",
@@ -2867,8 +3587,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/new_sunder_statset_0.lua",
-      "hash": "8b943d311585f174f1d15651d4d532892fe13c4a7b0c9cbe4d9a474b5f68780a",
-      "size": 1908
+      "hash": "199cda5a1fe1fdaa704a6fab4a313154c7e1ab9243b8cd9b62523b337e05646f",
+      "size": 1886
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/new_sunder_statset_1.lua",
@@ -2886,6 +3606,21 @@
       "size": 235
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/nightmare.lua",
+      "hash": "4bcadb0873cedb40435b14c68a5e7029ebf774a568542294795f8be5423ff2a5",
+      "size": 752
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/null_trap.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/oaksworn_flame.lua",
+      "hash": "96cda0e086154a30bf02125233f5606ff1f0352e2cc418256681bcf8e095ac3c",
+      "size": 1978
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/oil_barrage_statset_0.lua",
       "hash": "7cd7d72f934fdd9ac645227b471879ad58a39418ce385c1cf463aa54a0ca81e6",
       "size": 1872
@@ -2897,8 +3632,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/oil_barrage_statset_2.lua",
-      "hash": "059ff3c9ef90e5b9c1126195e35541659d7253394ebb98e8334df34019496df2",
-      "size": 2117
+      "hash": "6e1454371f96dcc19296862f9b10dcdefb5dc4b1e466c931ccb54aef51df8f2c",
+      "size": 2394
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/oil_grenade.lua",
@@ -2942,8 +3677,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/overwhelming_presence.lua",
-      "hash": "58f689eaa87cf4c56d6abc863809f369306e4dddbe0a2ae581ae7db353d56eeb",
-      "size": 1570
+      "hash": "4823f581cf82bed6193a18d805d2d22179905b3f294a1a27d97ce059fc0e92a4",
+      "size": 1602
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/overwhelming_pressure.lua",
@@ -2977,13 +3712,103 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/parry.lua",
-      "hash": "e4f8f9887e4bdb78642c0138a6ff362a923c7c0b94feeb88429dc4cd7232d10c",
-      "size": 3847
+      "hash": "d6410b56038d6ab714faff97358419718a67e849c72a7d3f3fad509e10af3632",
+      "size": 1131
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/parry_sword.lua",
+      "hash": "009481b89e72740c3317582cae7fb2e233dcc4e8c92cb74c590c8a6a5f71d5de",
+      "size": 2593
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/parts_scavenger.lua",
+      "hash": "25853b8073a062be2b1926147378ce0cd67cb046d0b0b20dbab00b1f3ae69c83",
+      "size": 1994
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perfect_crime.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perfect_draw_statset_0.lua",
+      "hash": "b6cf4798ca082e0facc8deafe57c23a3e49657c05214d011b3a90e732a5d9912",
+      "size": 1179
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perfect_draw_statset_1.lua",
+      "hash": "b6cf4798ca082e0facc8deafe57c23a3e49657c05214d011b3a90e732a5d9912",
+      "size": 1179
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perfect_squall_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perfect_squall_statset_1.lua",
+      "hash": "462caeba9d13427f621ba77ca3ec8f49df0eabde4ea0b425cc62c12d5c36aac9",
+      "size": 2407
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perfect_squall_statset_2.lua",
+      "hash": "118498e159b536958929cf196ba197803246cda8da38c93af4b44a5b225c1fe0",
+      "size": 3782
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perforate_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perforate_statset_1.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perforate_statset_2.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perforate_statset_3.lua",
+      "hash": "86f4938ac0afc09d11e5e7d353122d1f7894d906ab6086b9223ef080823f7d73",
+      "size": 1766
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perforate_statset_4.lua",
+      "hash": "bb6cb40992fbd4f3cb22a66447b7c1ae6203c2d285f221409fb25fd9f45277f1",
+      "size": 1592
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/perforate_statset_5.lua",
+      "hash": "0722282ed59824f65a186ef4967703db8ac9dddcc67c351af3162687e86131e2",
+      "size": 2304
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/permafrost_bolts.lua",
       "hash": "818a9a903c8d95d403fe5d2cfad4035f121b4ca9b77912701557f8bf3fc4a963",
       "size": 1512
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/pestilent_volley_statset_0.lua",
+      "hash": "92ea001d141bf5aa1d43cc4df7e9fe15029ff716752883a6621d1fe4a17ae208",
+      "size": 2815
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/pestilent_volley_statset_1.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/pestilent_volley_statset_2.lua",
+      "hash": "41bebe18871f309503211e87af53d0b92195cf5ab01a2bca1f6d97bf7b5af521",
+      "size": 1048
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/pestilent_volley_statset_3.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/phantasmal_arrow.lua",
@@ -2992,8 +3817,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/pinnacle_of_power.lua",
-      "hash": "1cfa3f7f23161f7013afcb7c617e675a1ebebcf6037c613c991ccc9263f22303",
-      "size": 1362
+      "hash": "b92c7cca3903339ce9661899c465ff80fdd40a7a4eab495df25e9acc4526a611",
+      "size": 2006
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/plague_bearer_nova.lua",
@@ -3011,9 +3836,89 @@
       "size": 860
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_1hsword_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_1hsword_statset_1.lua",
+      "hash": "766d443e0a00615eb3ed4e8de21052a762ba440bf715527282244ac4dcc0e991",
+      "size": 254
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_1hsword_statset_2.lua",
+      "hash": "586817b857fdcecf8ac8409862f629d91d5aa1d503474d56b824fb3087d0792b",
+      "size": 878
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_1hsword_statset_3.lua",
+      "hash": "c5cea456b80b343b2dbffb7a073365190ee6d43f281a7995c84b36b5702751ba",
+      "size": 1480
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_2hsword_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_2hsword_statset_1.lua",
+      "hash": "766d443e0a00615eb3ed4e8de21052a762ba440bf715527282244ac4dcc0e991",
+      "size": 254
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_2hsword_statset_2.lua",
+      "hash": "586817b857fdcecf8ac8409862f629d91d5aa1d503474d56b824fb3087d0792b",
+      "size": 878
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_2hsword_statset_3.lua",
+      "hash": "c5cea456b80b343b2dbffb7a073365190ee6d43f281a7995c84b36b5702751ba",
+      "size": 1480
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_grenade_launcher.lua",
       "hash": "971c483778c2ee508f6e271d26ca296dba845b05a9b86d1f544cf77ed1be521d",
       "size": 1372
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_shield_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_shield_statset_1.lua",
+      "hash": "766d443e0a00615eb3ed4e8de21052a762ba440bf715527282244ac4dcc0e991",
+      "size": 254
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_shield_statset_2.lua",
+      "hash": "586817b857fdcecf8ac8409862f629d91d5aa1d503474d56b824fb3087d0792b",
+      "size": 878
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_shield_statset_3.lua",
+      "hash": "c5cea456b80b343b2dbffb7a073365190ee6d43f281a7995c84b36b5702751ba",
+      "size": 1480
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_sword_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_sword_statset_1.lua",
+      "hash": "766d443e0a00615eb3ed4e8de21052a762ba440bf715527282244ac4dcc0e991",
+      "size": 254
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_sword_statset_2.lua",
+      "hash": "586817b857fdcecf8ac8409862f629d91d5aa1d503474d56b824fb3087d0792b",
+      "size": 878
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_melee_sword_sword_statset_3.lua",
+      "hash": "c5cea456b80b343b2dbffb7a073365190ee6d43f281a7995c84b36b5702751ba",
+      "size": 1480
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_ranged_spear.lua",
@@ -3021,9 +3926,34 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_readied_slash_statset_0.lua",
+      "hash": "0a94733d9c4152697d90f1ded4bad8d7c2218f24586bade21400f97b12e236f0",
+      "size": 2468
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_readied_slash_statset_1.lua",
+      "hash": "25dd3f1840d38e51de2080382ce7bc814963392aa35524f316fb5b462e51b9ac",
+      "size": 1422
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/player_readied_slash_statset_2.lua",
+      "hash": "e5d3f472978cdf7cf16ba6470f0ef811a788124d446a559439933ac6f04d41f0",
+      "size": 1806
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_burst_arrow.lua",
       "hash": "b706b14f62c471f438806071f44553838f6e3fcd6cb0adf3a22bfb040547b407",
       "size": 1355
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_coating.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_spore_support.lua",
+      "hash": "7f5e3a5188b83e155b72d3d30113daa4997a7eee3ece07f8172a14240da80315",
+      "size": 3286
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_spore_support_statset_0.lua",
@@ -3034,6 +3964,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_spore_support_statset_1.lua",
       "hash": "24334cb261e6184d2d8387b74c55bfaeae01ab1d35bdb84e95876e8f24eb8919",
       "size": 2033
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_trap.lua",
+      "hash": "df1e569e98628fca16ea9daadeafbb09427ab6b9eeb7896275b63a7ee7f05d2b",
+      "size": 1594
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poison_vine_arrow_statset_0.lua",
@@ -3064,6 +3999,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/poisonous_concoction.lua",
       "hash": "7a81510cc0e3eaca783889bbf530de3b6d4358d3d1226897926609b1c17abd43",
       "size": 2587
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/power_leylines.lua",
+      "hash": "d58e6c6452dbacf4e6a1e4bb8149539f3fbc250101e1401b508d76ca5f7197ea",
+      "size": 1680
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/power_offering.lua",
@@ -3121,14 +4061,24 @@
       "size": 619
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/pyromantic_pact.lua",
+      "hash": "5de2fb18b220a0ee96004cf2c9516398e5b31d542a78ddd83b033dbd6cb24f72",
+      "size": 1656
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/quarterstaff_frost_burst.lua",
       "hash": "a0903c92849971995ab0ac8cc367a36c6cbbc448d191b905a2ef2a1dba417fe5",
       "size": 834
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/queens_procession_reservation.lua",
-      "hash": "5ac378cc5f214d46cda3326de148a6f5c7aa03f0f4fa2ce98f46c21132224cc2",
+      "hash": "06e471f2f479ad831595282d674cca4913735c6be9c25533f88af7c2dcefa410",
       "size": 3277
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/radiance.lua",
+      "hash": "e13ef2f6cbf6cc06f9bd2183a57b633281e89cac5cfe559c0d89be59a1d89050",
+      "size": 1518
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/raging_spirits.lua",
@@ -3151,6 +4101,16 @@
       "size": 764
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/rain_of_steel.lua",
+      "hash": "b52e2d3174dab67db4bc06b3b85ea6b7a8998b279b546caa202fe73f6d284fe2",
+      "size": 2987
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/raise_husk.lua",
+      "hash": "070bb2f39365cec587b3cde01f6d60b29d63a4c5e8e980c5cc8111dbcba5c83f",
+      "size": 1306
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/raise_zombie.lua",
       "hash": "74e80830e8cd98c68e347880e04f27eff6b518140efab4428d01d94a2230de27",
       "size": 2554
@@ -3162,12 +4122,12 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/rapid_assault.lua",
-      "hash": "3550cb92affc7a2301b84c4e82b46824985097e0711e997ede3e59953277e8d4",
-      "size": 1820
+      "hash": "ca8b04054f50611eb48804ab867be07fb23b5ce18f13868afda3a965e8c95e9b",
+      "size": 1961
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/rapid_shot.lua",
-      "hash": "c396be6caf3d16693f3a70f288b1c8940993494dc5bb5810eaea0ad59b81f276",
+      "hash": "738034faee176ad8d9b5bb01421cf69271cfb393a73935e6f1cb0592ecf3efb4",
       "size": 682
     },
     {
@@ -3202,8 +4162,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/ravenous_swarm.lua",
-      "hash": "4b371651a97f1b9def774978a95782137aad375dd75940cf8bded14ec435076f",
-      "size": 2828
+      "hash": "39435a0be5d462122b1d20ee75a3dccdf81a8dc8e994cfe967758ef06b691f0d",
+      "size": 2471
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/reap.lua",
@@ -3211,14 +4171,34 @@
       "size": 1243
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/redblade_forge_eruption_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/redblade_forge_flare_statset_0.lua",
+      "hash": "d6d7fe86e493c9eb97fcb739fb008e47a40ebf1a8f2e98119eba6f11632da5a5",
+      "size": 136
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/redirection.lua",
+      "hash": "a6d602ea84e149ea296660d7f4d540c6c2b8620ad8fdbec6684f0ee4a8a93b8a",
+      "size": 735
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/refutation.lua",
-      "hash": "174093ec388c758ceae81656936458ba2ddbdf0302906e1dfe8f354ff9abd5e4",
-      "size": 4107
+      "hash": "aa5a5049e345847109a8ce1ff756f97aecdb07ccd1a3d4d52cd6e54fbabdfc9b",
+      "size": 2854
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/release_darts.lua",
+      "hash": "58b59859c8b8f0204a694a3853a7c7c4de172bfe85cc230b82395951d6afe673",
+      "size": 1064
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/remnants_of_kalguur.lua",
-      "hash": "3f9e6e32f59244d30d4f3619b59863d653e1811ee623d4cb83ac2e9b9e0c9294",
-      "size": 2609
+      "hash": "a016d412c8c5d2a03c99925937721fb9d41f18866687462359a8df24e4194c47",
+      "size": 4316
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/remote_spear_mine_statset_0.lua",
@@ -3239,6 +4219,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/rend.lua",
       "hash": "8f78db0857efc8e060d596b090f3fa74fbcc11eff11c78b114e24fa26e13880d",
       "size": 1600
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/rending_dash.lua",
+      "hash": "6973a7c9b3bb2dd7ab30c2cb5b52c1b48f1dd7aae0bd091625d821df9f292010",
+      "size": 1355
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/repulsion.lua",
@@ -3327,8 +4312,18 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sacrifice.lua",
-      "hash": "19c237ebe46b1defe5d38b630277f962ecb55d8944e744643dd373aa5f4d8d77",
+      "hash": "7f1033355f1b97ef86261b1b20563b4d8dd9b8652c11605d89e1507aa3ed7f45",
       "size": 630
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sandblast_statset_0.lua",
+      "hash": "c196be9756f54853096086a5e5490bc13b01b647a6c314f9929f3c8adeebfc30",
+      "size": 2860
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sandblast_statset_1.lua",
+      "hash": "4d109589123b0eb65dca5641ef87fe2820cd3dcd548be7ac35f9b21f29cb5b2f",
+      "size": 3672
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sandstorm_swipe.lua",
@@ -3366,9 +4361,34 @@
       "size": 1873
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/seething_metal.lua",
+      "hash": "3c527874f926758db8f762850f8836944f24d01c9a5d5a083083f8d2986ed274",
+      "size": 3570
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/seething_metal_projectile.lua",
+      "hash": "d7d8e233d785d07ceb21cd24225e3ecacb61e766a235468198bdc25b379aa395",
+      "size": 1287
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/seismic_cry.lua",
       "hash": "e0cb2dbd5a40d17c65bd8f4df4529fa9e5dc16fa176a95620e9a4054f78931d2",
       "size": 1990
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/self_sacrifice.lua",
+      "hash": "bcbb0e7c017f438e61859ec36db7a061b43d9d04dd1a50f3230870d1d2186f45",
+      "size": 983
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/serpent_bearer.lua",
+      "hash": "de8067cae74941b35273f908ae22d94bf8715e76bf0376b8bea8f61a5742a6a8",
+      "size": 953
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/serpent_bearer_nova.lua",
+      "hash": "e46287cb7894708a5356b71a4fa5c135d680913939faec6999aa38931cbd6835",
+      "size": 1117
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/serpent_spear_statset_0.lua",
@@ -3391,8 +4411,13 @@
       "size": 1638
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shard_of_winter.lua",
+      "hash": "671b07c0753cb7b7d16c7194c85564c75b4816b9c242a6e730916a05e04bd1c9",
+      "size": 2213
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shard_scavenger.lua",
-      "hash": "6a109de000e18fc0133a27f620827675cf68b4c6ba0925f919c3371743a85b83",
+      "hash": "d11999c8c5725ac2ea97bc09050a5c5df4f18bf12ec184b919b36586ea838e42",
       "size": 1638
     },
     {
@@ -3402,8 +4427,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shattering_concoction.lua",
-      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
-      "size": 770
+      "hash": "0c5550e95846fd79c65b421be5c24cc955349c6770841baa91a18f304c7745ba",
+      "size": 1146
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shattering_palm.lua",
@@ -3427,8 +4452,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shield_block.lua",
-      "hash": "3807ad39b1436e810c79b0ae58aa6152dd6fe7ea00dc84faac2b4918fd693b21",
-      "size": 2804
+      "hash": "03274098c63f568e853adb3dc98cd1493bd1e2777a2c4d416631cfae03879869",
+      "size": 2041
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shield_drum.lua",
@@ -3436,9 +4461,14 @@
       "size": 866
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shield_throw.lua",
+      "hash": "48f4a972067ca099e5339eab3c0d0a49b0ca313a4f08bb8b65c706a1769c3444",
+      "size": 5843
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shield_wall.lua",
-      "hash": "3e094fe9d825273f5f6daee71f3fa7f93d93648efcc3f5814ece5d680fd4af40",
-      "size": 3076
+      "hash": "c4f4d97d0f29ae7b0269cb44e669047820f3f6227c41a4e581c55b32ed0ffbe2",
+      "size": 3100
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shielding_cry.lua",
@@ -3451,6 +4481,11 @@
       "size": 1455
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shock_and_awe.lua",
+      "hash": "180c3eb53bd8dc4a4ec1ca3594eedf180d561c199db3556f5abc99f65c59d408",
+      "size": 1676
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shock_grenade.lua",
       "hash": "5354f80631b50a4b8a05d64b967cc0d52429ef43587bf1a9f8f6c1b551710346",
       "size": 3072
@@ -3459,6 +4494,11 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shockburst_rounds.lua",
       "hash": "5659578c0d958473eb5534314fc582648020d37f09c9e218cc70f9ecf442ac35",
       "size": 986
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shockburst_shards.lua",
+      "hash": "c553c7f4f791d4b26d29854d2df21e9fb2deee9a4f9c7c24e3bdf8cafddef864",
+      "size": 1632
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shockchain_arrow_statset_0.lua",
@@ -3476,9 +4516,19 @@
       "size": 1852
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shrapnel_trap.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shred.lua",
-      "hash": "29f73885cf807a883dc382d17b71821d59c21df90def0a4b670c1491cf2d3d07",
-      "size": 561
+      "hash": "93d6479f9decf7aede78f0b1e86037e1bf4dcfb4dd63fc5befb3185c20fdd9fa",
+      "size": 534
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/shroud.lua",
+      "hash": "af321cfe7fcee219e0fdd05f7671ddd1025fb996004c74f5b2055c5aecd81869",
+      "size": 3000
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/siege_cascade.lua",
@@ -3511,14 +4561,29 @@
       "size": 912
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/siege_of_sands.lua",
+      "hash": "6f1969a844d2eaa90b29aae9dd68836727b15c5a31adcb2c71915e2248bb28b7",
+      "size": 3440
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/siege_of_time.lua",
+      "hash": "7d26926205379897be538535e17d2c78bd6541c748577a0b536efc52330e6cb6",
+      "size": 4423
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/siege_of_time_freeze.lua",
+      "hash": "4d279eaae2c9558258dae0ae85a836b353eeda68e29a773632d57bde84c1a33d",
+      "size": 1781
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sigil_of_life.lua",
-      "hash": "9d1c1230ae04d2172349b9cca3edcd6bcbee3985dfe35fc9654074447ab931c0",
-      "size": 3358
+      "hash": "8120c0505adc2cdc759783a3c5b6997897aec38d127e03ee7b591a07c2be8890",
+      "size": 3731
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sigil_of_power.lua",
-      "hash": "6047fd27cb964e103c1b31db30e646c457d6d7e9da7197bb88dd274f41bcf469",
-      "size": 2657
+      "hash": "b42cfe9f9284dbcf41cb8ec532b7dcde89b1649beb3a2cb0b93cb829e9fd9f9a",
+      "size": 3020
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/siphoning_strike.lua",
@@ -3526,9 +4591,29 @@
       "size": 1058
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sirens_scales.lua",
+      "hash": "c46072311b9dbc395eabc9f710ec63d3a3147fe12819060669b8929fc5448bc1",
+      "size": 919
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/skewer.lua",
+      "hash": "6c81ae87efa10b904b07b9748147a0a1661ce0de72880f689a6da8d93c8f8695",
+      "size": 781
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/skyfall.lua",
-      "hash": "0efc3302e73d0ed80068b10c9c5e9b5b49e47d7fcfb6ceedcf147577a7170154",
-      "size": 1825
+      "hash": "e95d3547f0bf7ca81fe7f79796c611bfa87c594a0faa88ce23e2e31a738bf04a",
+      "size": 1524
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/slicing_winds.lua",
+      "hash": "1952e2976f33f708e4daf2564a03ea96ccc3d539e45ab58091506c3ab9b0aa0e",
+      "size": 1522
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/slicing_winds_shockwave.lua",
+      "hash": "cc1a6b7c593a9930f3f9c5f0559024244358ea87b92eea4353a881ce28e86788",
+      "size": 760
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/smash_to_smithereens.lua",
@@ -3542,8 +4627,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/snipe_statset_0.lua",
-      "hash": "7f21b5b92a21d53b39d0b8eee80bf6d150e072fd368d814d1b389674be1c332c",
-      "size": 1133
+      "hash": "5b697b88383f03a7c3b2878a1d9931db65dafa8d91d8cab69a63cde79183467b",
+      "size": 838
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/snipe_statset_1.lua",
@@ -3567,8 +4652,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sniper_gas_shot_statset_1.lua",
-      "hash": "af0ed42c60a7f5abf5f3a5d8709a3dd42a664ac7e5784e564b5c53430394ca7f",
-      "size": 1623
+      "hash": "e1a1a99b14f6cd14b7aca81acc0a876c84caa5be127f954bb3ae40a4fb024e52",
+      "size": 1637
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sniper_gas_shot_statset_2.lua",
@@ -3577,8 +4662,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/snipers_mark.lua",
-      "hash": "77de375ba7e612d39d72dc29bd587a6ca621626a962e539699c45f8d2587624a",
-      "size": 1236
+      "hash": "5ed0d5a6de2e7c05833c556ca1e3c430169f1b47ebe16d15af239a234662ab02",
+      "size": 1582
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/solar_orb_statset_0.lua",
@@ -3606,9 +4691,14 @@
       "size": 1362
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/solerais_spite_orb.lua",
+      "hash": "eb70d995c8b600e3251bba3ea9c26af220e5d76d31e7459b93c29772e867bedd",
+      "size": 1364
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sorcery_ward.lua",
-      "hash": "68896425bbc163293047c96a9a42cd377c5545b71ed416767d0c7061e21e0b61",
-      "size": 1256
+      "hash": "311f2510cca1b4e02820f0c5ab54338c806dc6f1ac85436a44c16f52c4093c9c",
+      "size": 1254
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/soul_offering.lua",
@@ -3617,8 +4707,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/soulrend.lua",
-      "hash": "17b7430b0d929e68fb508b18050b8e11cead6c0f7a43bf8a9fb9b39d3d609605",
-      "size": 742
+      "hash": "37f31413e754e7c9bd17678c65ccea0319af68de39413e55aa303ce661d7d231",
+      "size": 1055
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/spark.lua",
@@ -3647,8 +4737,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/spear_of_solaris_statset_0.lua",
-      "hash": "ea38af5e602d5a35487f80e137deb9bf5ee55c42334c53293a8b35be1725d2e0",
-      "size": 764
+      "hash": "d2b791bcc34065c7858bac83c556b2018c58439fb9947a1a2364856ac0807315",
+      "size": 1504
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/spear_of_solaris_statset_1.lua",
@@ -3716,24 +4806,44 @@
       "size": 1525
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/spirit_of_the_fox.lua",
+      "hash": "e18dfce97888e1576fbf4c6d4b575891249bacc47df0d12a942ae93a7ea4f9e6",
+      "size": 1483
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/spirits_of_solerai.lua",
+      "hash": "d11d963b7904038310ee1478db81324048e5678685305ca8abc22cb61072710f",
+      "size": 1855
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/spirits_of_solerai_spell.lua",
+      "hash": "d3bc267202b98b6366b1b395c68acce50f125764ecd29007e0fae5ac93205342",
+      "size": 760
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/squire_companion.lua",
+      "hash": "f530dcad1c2f2829fa7d9a2987ad1215f82c917c778a97b071c35cfc19ddde6b",
+      "size": 3310
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/staggering_palm.lua",
-      "hash": "eea819294b5389a89ee505b0846b8807f2d2f4efc532508fc310ebc8d00a07b1",
-      "size": 1277
+      "hash": "3471e9ad61c19e5a39b6b411bad160f5e146607bcf33456216670d695ec5efd6",
+      "size": 1503
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stampede_statset_0.lua",
-      "hash": "deb2ae2ec6df826b78051bf104727e8a87ab24a3e7a190a88c16f02083a5eb89",
-      "size": 802
+      "hash": "ecd9ef8feffb605ba28a2a8d6b1e9b3e12e950c9340f0f8ee53e7b6193a4cc73",
+      "size": 908
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stampede_statset_1.lua",
-      "hash": "ea38af5e602d5a35487f80e137deb9bf5ee55c42334c53293a8b35be1725d2e0",
-      "size": 764
+      "hash": "797d8d2d90cb1e0e0a0e95229d613c7a715f70cf49b9c33cc23b68f71d49b0f8",
+      "size": 870
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stampede_statset_2.lua",
-      "hash": "869ac5d82e659194067243f081e343769a5eecad0e06bde864077d34f7c7a504",
-      "size": 689
+      "hash": "7db5e2c93c17e4ee389a0dce5d4888038583102532301aaf9577573fd8b34762",
+      "size": 795
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/starborn_onslaught_statset_0.lua",
@@ -3749,6 +4859,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stomping_ground_shockwave.lua",
       "hash": "7f64e9ad8a6b47a5710d655ccf3f6968c6f4b41ecf6dc3be999582b2b4976447",
       "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stone_ward.lua",
+      "hash": "77461c186dc66fa4665cbaa689bfa79829fec12836e61a80c100077a19e703db",
+      "size": 667
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stone_ward_active.lua",
+      "hash": "541573b5d2afb8e6910550403a86bb9f58cb9eba8b2907ad7fc6eae3909c0c26",
+      "size": 1000
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/storm_lance_statset_0.lua",
@@ -3791,6 +4911,26 @@
       "size": 1852
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stormhunt.lua",
+      "hash": "b3fedd41797921436d41265df8047acf94fffcdfcdc541271ef9d4aec76c6122",
+      "size": 407
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/stormshroud.lua",
+      "hash": "a67a85f5ebed6c4437994dd13cb90dc32d11691c99e893b1e5c9715fe8409a79",
+      "size": 4855
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/sulphite_grenade.lua",
+      "hash": "80be2323c1d99df7c1de9d708fcb88f4730a9f4593e55194ac8c180fb6fd2f5d",
+      "size": 3637
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/summon_demon_magus.lua",
+      "hash": "5bbc1cd162e765604712b4850e08f08bcdc38f47a26bd6c1850bf1d4153c654d",
+      "size": 2467
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/summon_fire_djinn.lua",
       "hash": "b465fba3e6c2282050c1b0c6b26acbbbe6ec098c984f9c2092586676051bff33",
       "size": 864
@@ -3827,8 +4967,18 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/summon_spiraling_conspiracy.lua",
-      "hash": "fdf194408ea65329b03ac43832347b984e5c6f2ee1f89dc8ecc68a8ab3001fc2",
-      "size": 1834
+      "hash": "58158f6f41cd31a387d4c817a5e2828c597fab3cd5942bc0867ee2b9c9664ddb",
+      "size": 2091
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/summon_spirit_of_ngamahu.lua",
+      "hash": "0530a8b350b5b58ef166636b6d4fb7be9711f47da69eaea7a590365cb798ef7f",
+      "size": 2012
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/summon_spirit_of_ngamahu_spell.lua",
+      "hash": "d3bc267202b98b6366b1b395c68acce50f125764ecd29007e0fae5ac93205342",
+      "size": 760
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/summon_water_djinn.lua",
@@ -3837,13 +4987,18 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/supercharged_slam_statset_0.lua",
-      "hash": "c2cef6e04a189ba2be4af5a5d6b92722af9426c60cacd74b9840cc62f763786f",
-      "size": 2199
+      "hash": "e5610c9dd08fd8625c0ab0bed4b025c0500fa3dabfcfc1983dc9f3c6e59a2a30",
+      "size": 2472
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/supercharged_slam_statset_1.lua",
       "hash": "68da63ecd5cf69f7c56136ae11a70d0b351e258ebd71aad6898a0f9cb3b6b411",
       "size": 1915
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/suspend_in_time.lua",
+      "hash": "5a77e6063fdd65988028d1d478504b8e69f3d6f5803920e236f14740d50677c1",
+      "size": 3240
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/synchronisation_of_pain.lua",
@@ -3859,6 +5014,31 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tangmazu_mad_flight.lua",
       "hash": "a03356c00b50c6b3fda63c193a9f2af04644ce6a19b5b6a6cc9f4f0d1aa4661c",
       "size": 2909
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tasalios_charge_statset_0.lua",
+      "hash": "ba4058b00240ebbda6fe6aa866648ad3f25ffce6643afa0572760548ebb6ae65",
+      "size": 252
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tasalios_charge_statset_1.lua",
+      "hash": "e7e42b6f5973d31a6d045ed04c40788d99e367738731562f14ada835c3f033ae",
+      "size": 1089
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tasalios_charge_statset_2.lua",
+      "hash": "7d3869b03d982760cfda426fae447ca38c378048df30f4985a3ab65f835bc11c",
+      "size": 2399
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tear_through_reality_statset_0.lua",
+      "hash": "b6cf4798ca082e0facc8deafe57c23a3e49657c05214d011b3a90e732a5d9912",
+      "size": 1179
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tear_through_reality_statset_1.lua",
+      "hash": "f41e485568a6ff41454a9c6533e105450933038d0fb92ed4f149a234635ccc12",
+      "size": 1360
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/teleport_ball.lua",
@@ -3884,6 +5064,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tempest_bell_statset_2.lua",
       "hash": "700eb8e50c60a811a4c45b156e92cd8515e441959f0e21dbe28663b5bf370ea9",
       "size": 1339
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tempest_of_the_mutewind.lua",
+      "hash": "d417eaefdc9a4a6d85026194fb7a3a4bbc363e2dcf0486f732c3c77d4bdfa191",
+      "size": 1422
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/tempest_of_the_mutewind_snowball.lua",
+      "hash": "b123da812434f68081074a2245967714f1eedcd06c0260157045946d18b12269",
+      "size": 1028
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/temporal_chains.lua",
@@ -3912,8 +5102,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/the_stars_answer.lua",
-      "hash": "4d4a08417133402b866279c713b950ce0eb5adaaa32be41418f2855877dc7f2e",
-      "size": 3257
+      "hash": "4215d413ad5b91df1fab1970416ce27fced1fb4f51e28e7c63c37b41a8ee0659",
+      "size": 3250
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/the_stars_answer_comet.lua",
@@ -3922,8 +5112,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/thrashing_vines.lua",
-      "hash": "218f9798aacc7e195b360a5daa87318f2f1f8181e07ad9a667f71faa13e71219",
-      "size": 4232
+      "hash": "8128159158f8597554a47adaeb1fda8562fa06cafab13959a16ef5a5f06e2a61",
+      "size": 4683
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/throw_flask_bleed.lua",
@@ -3967,8 +5157,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/thunderstorm.lua",
-      "hash": "55919d843ffbc9b1bfd1992ef03ebb98c90f4a7227dcc26647e7e79d966e8ede",
-      "size": 5534
+      "hash": "7f9c56f3b9b19e0f30527b0da278190a74f1e9f6a81169897a0eb79ef30e7135",
+      "size": 4926
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/time_freeze.lua",
@@ -4011,6 +5201,16 @@
       "size": 866
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_domain.lua",
+      "hash": "430fd72ddadd8d8c2f655fc9b86868d0cbb0767de07dde46b8ab65c4951c2b46",
+      "size": 4134
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_domain_pustule.lua",
+      "hash": "499f2485dda482b18c8a5d87f5c030579e50c3bb6b6a71aa709459ecd6a21e0c",
+      "size": 4203
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_domain_statset_0.lua",
       "hash": "437e487a9ab9b3ec1627c78e5782bd138c5dd3a615a7b7bde8fa09c881e8c7a7",
       "size": 4196
@@ -4027,8 +5227,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_grenade_statset_1.lua",
-      "hash": "85c8733a09ee6f7607201ce4165e7b5190137ac76a066906433fd9b43de4a1e4",
-      "size": 1596
+      "hash": "49b52d8e01f9840548eb6f8029c841776b07a44b94f3409953aaa4094e17a48d",
+      "size": 1610
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_grenade_statset_2.lua",
@@ -4037,18 +5237,33 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_growth_statset_0.lua",
-      "hash": "269e0959dcc144cedda66e9b84b6c54523059e7e05508c9c859657d586c0b06d",
-      "size": 2471
+      "hash": "9c502b5920636a74347f550794c1d7b0d8036e9ecd1ab6af2dc54047e4805503",
+      "size": 1993
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/toxic_growth_statset_1.lua",
-      "hash": "28b8b8033967a2320dd3fa32465ee49dcd08fa37dd3f8cd0640127434ab5fea2",
-      "size": 1374
+      "hash": "3c490fdcd3f16a35f2b2b9034b7eb0f88ac6679270f22dc2c18e9f03575c3041",
+      "size": 3229
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/transience.lua",
+      "hash": "86b9e2f2733eb5644469aef06ba6ee66d63fd7e1208e62a3937dc4684dab1eed",
+      "size": 1011
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/transmutation_reservation.lua",
       "hash": "25af693c5d9d517c93ed1f7d86ff7f18d812d2d62177b05de62eb82ff89a4be3",
       "size": 412
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/trap_lightning_beam.lua",
+      "hash": "8280dd05d53b3e5233c66ce41d2295bd6cbfb9b2dcc8384c9ae1e3ce8109291d",
+      "size": 780
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/trap_throw.lua",
+      "hash": "a07004221d93daa0a37bc1c980484952022693d65b5d14b0888edca7f3a227fc",
+      "size": 235
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/trick_shot.lua",
@@ -4066,9 +5281,39 @@
       "size": 1270
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_arctic_tomb.lua",
+      "hash": "e744537e27240b621e45fe9fdc43c8f737ee9f661211eb86de946d60bdd785a8",
+      "size": 1929
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_battershout_explosion.lua",
       "hash": "ad81a9dac180a02418468952659c0e3b5476fe4b9a1f241989419e8667321632",
       "size": 1591
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_blade_pillar_statset_0.lua",
+      "hash": "119f3a6d5c344f402918497b1bdff3ccbf731247d79bfa9ed2fa79965d0d4251",
+      "size": 3007
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_blade_pillar_statset_1.lua",
+      "hash": "2cf9cea9f4284b67f53239a20baa26d6274e191c34cdca249474c7889aac18b7",
+      "size": 1777
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_blood_moon_crystal.lua",
+      "hash": "61f8525f7ade8bd27ecd0d31c49b0e630aa916ae23b041c5b88f0c47555467f6",
+      "size": 1943
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_blood_nova_statset_0.lua",
+      "hash": "318296882a25ccc8516b0b6e1ae198bee31f06170ad885a647fef023094f0a7a",
+      "size": 768
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_blood_nova_statset_1.lua",
+      "hash": "409748ea542b0a564e32084d6fda7098852ee28b18444b8109039ced2b6914cf",
+      "size": 775
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_bone_shrapnel.lua",
@@ -4076,9 +5321,14 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_bone_spire.lua",
+      "hash": "6fde73d0642a1b0dd102e08f12072c107cdf904d468ab7411208dfaac760c983",
+      "size": 637
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_briar_patch.lua",
-      "hash": "3b3115ec45a3dd6ac7fcfdebd14a91e0a2e072427a386177c5675ea24bd2f999",
-      "size": 1830
+      "hash": "2e5df4d8a6f5be8b35fc4539575ad416549c569d04afadf86193836e728ca8e7",
+      "size": 2163
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_caltrops.lua",
@@ -4102,8 +5352,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_corrupting_cry.lua",
-      "hash": "1311191818aff53a4388caed999f686b335d06f9e0e0fffeb5a5c82cf3984ec0",
-      "size": 1631
+      "hash": "3c5b7fe4fb0026ae7758920130a7d4c45de5ad8556f9621745c265d1db0aa9f9",
+      "size": 2649
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_creeping_chill.lua",
@@ -4122,8 +5372,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_decaying_hex.lua",
-      "hash": "fd69344e17d205efe928290de2b8b9a30245fbc6a575123593972c2d0f14b18f",
-      "size": 1273
+      "hash": "67399703f7b6530c740cdb3c42769160adee40d526619832e762b4feefa17775",
+      "size": 1260
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_detonate_dead_on_landing.lua",
@@ -4134,6 +5384,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_elemental_discharge.lua",
       "hash": "2df6d473bf023c0c800a7a8f2cf8d13aba2c2ad4f42865e4ec2b37cac2366cf2",
       "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_empowered_fire_explosion.lua",
+      "hash": "10c4a96a8589473e2f898b97fc40d593d824a12203e71b7141b8d5ae6ae72684",
+      "size": 866
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_empowered_moonbeam.lua",
+      "hash": "ebe6b858a246af6d996957b81172bbb3d04455b651cf1f66e7ca7e08ae88e987",
+      "size": 2363
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_empowered_spark_statset_0.lua",
@@ -4147,8 +5407,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_explosive_growth.lua",
-      "hash": "13f1cb1d1ededf47d499a1fdffdc9daab9c807acb87a9cab5702f389598d7811",
-      "size": 1291
+      "hash": "45d19786ac2afa537b26cc50f5cd1beeb778164218bc8ff0cce2f56915afa8bf",
+      "size": 2141
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_fan_the_flames.lua",
@@ -4162,8 +5422,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_fissure_on_landing.lua",
-      "hash": "ab9561faeb9c9614d912588e49c522e1d58b56c19aef1a34b66adff11ff50566",
-      "size": 1757
+      "hash": "609785ea577b09c276e23d2ac627bc9d0c0f990bff09b31750f5857dd39a136a",
+      "size": 2138
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_fist_of_kalguur.lua",
@@ -4192,23 +5452,38 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_haemocrystals.lua",
-      "hash": "56e2da35e3c985247e6cde97310fe66d8aa6e935c05ac2fbad4a5e7787d2114b",
-      "size": 2508
+      "hash": "2f031d8709d23a39f0e7029c0a1510a93b1b8976ffced231398558a695686a5c",
+      "size": 2510
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_hatching_elementals.lua",
-      "hash": "45d8c156548c99c3bdc06d6279d07e72744c4efd7403917593c3b4f808ff7137",
-      "size": 1795
+      "hash": "119f56c6dd43d543d19960e0a704933c27666c61ff26e3e42327e12611cf8468",
+      "size": 1498
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_impaling_blade.lua",
+      "hash": "5544226e28c5d0940ce58d8ef5e81460d5ef1fe2001d4467c87c9d8e78afb4dc",
+      "size": 762
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_intimidate_shockwave.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_lightning_burst.lua",
+      "hash": "2cb317f61831c743e1c171f289a0b5086bf4c2a8faa882132b331d8c2899f7ae",
+      "size": 964
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_lightning_detonate_dead.lua",
-      "hash": "88d9cc5f1475295405ff7e760e98de3808b8a2d24193a13ef7a3ed4fab6b94ca",
-      "size": 1052
+      "hash": "1cdce16819ceec032231abfedba4b80f81738e2421fed1e8199b8d6289744c3d",
+      "size": 1279
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_living_lightning.lua",
-      "hash": "3044ec4d39e11cbea7f1db704e821cc862277decc791421a4bf1d7270f1ee7f6",
-      "size": 3125
+      "hash": "03038279227113fd8c838d75b3b1e01cf266377eea40c9bd30885dd4cec8fa7c",
+      "size": 2358
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_mana_flare.lua",
@@ -4222,13 +5497,18 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_molten_shower.lua",
-      "hash": "5c12090dbac0920a0a6fdc73588b03835e6116b0d478149526df8ad95e07ba2d",
-      "size": 1037
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_morrigans_insight.lua",
       "hash": "41cda2ad5086a91b6d14a3af9c2571aef8e600fa221075509dc658d37832a2b6",
       "size": 1388
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_mountains_wake.lua",
+      "hash": "ea38af5e602d5a35487f80e137deb9bf5ee55c42334c53293a8b35be1725d2e0",
+      "size": 764
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_paquates_pact.lua",
@@ -4237,13 +5517,28 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_pillar_of_flame.lua",
-      "hash": "25ad6233ff1955b7d98550251e8638c0bb5c8358e56358e8866eb6c73a8c0c52",
-      "size": 1530
+      "hash": "accdeeb9daf0dd8e80966b7fb96bc6fce2d8778f09a20fae3b61cb42cc07cd16",
+      "size": 1562
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_sand_disk.lua",
+      "hash": "fc8002548d521a8f99100b425978d03913e155bf0c9db469485a485ab9cc6438",
+      "size": 1191
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_seviras_wrath_beam.lua",
+      "hash": "548a42d5682304baec72be167959275d13d8ae45a6b9b007861eb7243c4f066e",
+      "size": 2387
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_shocking_rift.lua",
       "hash": "430ed55518e7549fc6e9823bd805780ba414b267575be340657e7ecee9d53f61",
       "size": 3636
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_slow_reprieve.lua",
+      "hash": "47f4a39a6f02157e8c68bce1453167b76c937426f3caffc9377ec73027831d97",
+      "size": 1459
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_spiked_gauntlets.lua",
@@ -4266,9 +5561,24 @@
       "size": 770
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_thunderous_impact.lua",
+      "hash": "b685761cdbdddab71afbe11145dd4b33dfcb57ef13f00812a82d632747f5a667",
+      "size": 2937
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_titanic_arrows.lua",
       "hash": "ea38af5e602d5a35487f80e137deb9bf5ee55c42334c53293a8b35be1725d2e0",
       "size": 764
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_viper_strike_nova.lua",
+      "hash": "e908714bac4a887686f8a9b394fb7f135dd1e283ab0985e5e61af4038a81ca6d",
+      "size": 770
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_volatile_shades_explosion.lua",
+      "hash": "fc5de6fa641a4a3df980463b6532d822c9827137b4ec06b6fe4c9c75f3fafa64",
+      "size": 1042
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_volcanic_eruption.lua",
@@ -4276,14 +5586,19 @@
       "size": 1481
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_wasting_hex.lua",
+      "hash": "6ed81227be6d8c161c718371b55bca181f0c2cc0a40550ef11358bea04827743",
+      "size": 1265
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_wind_dancer.lua",
-      "hash": "26476fbfb6d3b6c74f3de580e7a3413637b5e93c6f5fad0a38acc45ef56f2531",
-      "size": 2640
+      "hash": "cd94faecf1fd746f8f4bf83c7e828256f3ffeca42647a76f823f6e5d6f9a8095",
+      "size": 2670
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triggered_winnowing_flame_pillars.lua",
-      "hash": "25f198a797f2729e6ae464ff79489d20886b2a9d2aa08b2caca376d3c06d13a3",
-      "size": 1410
+      "hash": "3f58eea0e05ddfd5f1664985a4b67466ad1cca15627cd57d505e82bffc17a523",
+      "size": 1442
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/triskelion_cascade.lua",
@@ -4292,8 +5607,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/twister.lua",
-      "hash": "f61293ec9e993375e30347695eb698dc37177b2a43f8a393ecc967dcedb97eb3",
-      "size": 3523
+      "hash": "8443480a005cd1be1f91eb4be3f4e954d5ba7879fea150ec629c3524c31d0424",
+      "size": 2926
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/unbound_avatar.lua",
@@ -4302,8 +5617,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/unearth.lua",
-      "hash": "8abd19dc35891900a4bf1fdef6da34be92ee169f4cd065a19cbebc835dbb69ea",
-      "size": 3124
+      "hash": "3a3a0ba665e8bcb08109f3f9a2cdde363045ff570fb533a57522ab1d622811a4",
+      "size": 3410
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/unleash.lua",
@@ -4342,8 +5657,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/vile_disruption.lua",
-      "hash": "72fcbc0a40c3fb8793c95840a56a9892243946037eebea80b197e87f07f0e5b0",
-      "size": 1376
+      "hash": "3ad3e954d259fc5e9179d4351d7b287affee6ec3208c4745e2128c81c3b07d7b",
+      "size": 1274
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/vine_arrow_statset_0.lua",
@@ -4354,6 +5669,16 @@
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/vine_arrow_statset_1.lua",
       "hash": "84071db67f278a46b235f00235b1b1ba951f433b591e6ba9ea2ff00cc3c9b290",
       "size": 2930
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/vipers_bite.lua",
+      "hash": "da069a537f1c2b2b91e53e093d5c8a0247787cafcb314530443cb9d74a65aef8",
+      "size": 2014
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/viridis_wrath.lua",
+      "hash": "1e521732ec7a7a2ca541f7ee9967794c4e147ff34e0e469496115d9634d14763",
+      "size": 1990
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/virtuous_barrier.lua",
@@ -4461,9 +5786,24 @@
       "size": 1118
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/warmth.lua",
+      "hash": "3f8dd5eda8569f0fcf87c74152b8286f25399851401e2d8a36e151187472daa3",
+      "size": 2097
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wave_of_frost.lua",
       "hash": "a0903c92849971995ab0ac8cc367a36c6cbbc448d191b905a2ef2a1dba417fe5",
       "size": 834
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/weaponmaster_triggered_blade_pillar_statset_0.lua",
+      "hash": "17e19efb1d70c9dd5f44d5a10ebf9d1dea64be08176b8f128fbb2710178d8268",
+      "size": 3581
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/weaponmaster_triggered_blade_pillar_statset_1.lua",
+      "hash": "2cf9cea9f4284b67f53239a20baa26d6274e191c34cdca249474c7889aac18b7",
+      "size": 1777
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/whirling_slash.lua",
@@ -4476,14 +5816,24 @@
       "size": 2992
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/whispers_of_the_damned.lua",
+      "hash": "57a65c8f47a2b741ff725c1db79f938120d8166bf95ef07a5872ef44ba83ce73",
+      "size": 3519
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wind_blade_attack.lua",
+      "hash": "4ce7d4191e99a16e68c45440289d8ca2471bb71b84e893a0d28a8ca4c3bb20ce",
+      "size": 1205
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wind_blast.lua",
       "hash": "da51e51bc30c8d393a01dec9912ca301e628e48a8e80a829a10facee96ebe569",
       "size": 1082
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wind_dancer.lua",
-      "hash": "78a813db34512f311a1b6baf2276c8085c3e3c64527b6ebd422b5a2ea7017ef4",
-      "size": 1421
+      "hash": "8651eadf93f8bc3b5ae23e7838b828a35903bd00dc75522fba26c4062bc393a9",
+      "size": 1403
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wind_palm.lua",
@@ -4537,8 +5887,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wolf_cross_slash.lua",
-      "hash": "97b2bae13f163e6cc085e8595c1e5614a6a2d8ecfdbb419923131065fb064453",
-      "size": 2162
+      "hash": "9cecb501e05bda765a92b995c5eab85708d49b989457c957c5ea81147ba7c72f",
+      "size": 2158
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wolf_cross_slash_mark.lua",
@@ -4571,6 +5921,21 @@
       "size": 860
     },
     {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/worldcutter_statset_0.lua",
+      "hash": "1e764df882a2031f8a069828c75b3adcbe05fbafbf9d2f835532654d756b4efb",
+      "size": 2279
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/worldcutter_statset_1.lua",
+      "hash": "418cd53fdfe8e13e2e3bbe6ad4bac43b18cfce1bd13e2992db4d95915f3f902b",
+      "size": 754
+    },
+    {
+      "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/worldcutter_statset_2.lua",
+      "hash": "dc0fa7879b0ad546fce138d868cad7dd966e641ada0bc0ac4eb333858061aa32",
+      "size": 1275
+    },
+    {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/wrath_aura.lua",
       "hash": "bcdf73896c80d7fb03b171b6b43a6350c43584e71f65642e818d30ea737f5054",
       "size": 1170
@@ -4587,8 +5952,8 @@
     },
     {
       "path": "Data/StatDescriptions/stat_descriptions.lua",
-      "hash": "51ca4503c1c4b1b8b8bde2f75b68a859f33c7663b9ccdbb89d2b77db5589af6c",
-      "size": 4104684
+      "hash": "8b7f8153c5a62ab415156e9d3baa06f858e46e012d4fb946571845b645ec36cf",
+      "size": 4335885
     },
     {
       "path": "Data/StatDescriptions/utility_flask_buff_stat_descriptions.lua",
@@ -4597,8 +5962,8 @@
     },
     {
       "path": "Data/TimelessJewelData/LegionPassives.lua",
-      "hash": "1a6846fee9e041374fe90494c491765ee7a6c5927efbe698e2563e9414b666bd",
-      "size": 247862
+      "hash": "34f21ea667ec7d7a9de59a658263020fb51882ff538e61fba50ce3df97ed693a",
+      "size": 247956
     },
     {
       "path": "Data/TimelessJewelData/LegionTradeIds.lua",
@@ -4612,13 +5977,13 @@
     },
     {
       "path": "Data/TradeSiteStats.lua",
-      "hash": "aaa6a77e28138a6df6e4747d394c28675499656e41eef023f2db42f483100172",
-      "size": 1151733
+      "hash": "e332b70a2c707c60bc67f34993861dae4f9978638801c7043ad623da89af4f00",
+      "size": 1298778
     },
     {
       "path": "Data/Uniques/amulet.lua",
-      "hash": "556ac5e21582457e9f02ace34a50af1cdf6d6d0132a3f62e9ce1f06965d8298a",
-      "size": 9770
+      "hash": "9bd2295000b14de081d1e732343c77e8ae8c02eee195ecf518e159478c812c3f",
+      "size": 9761
     },
     {
       "path": "Data/Uniques/axe.lua",
@@ -4627,23 +5992,23 @@
     },
     {
       "path": "Data/Uniques/belt.lua",
-      "hash": "4f1050dc4a7ac721e4cf0035574f00cc079c96dd2b14a1c3517f06c18464db5c",
-      "size": 8494
+      "hash": "8a020f1deeb2b6cca5541d7f09da5f7fc3e4ace624c05587e21dfb7f070fd7f1",
+      "size": 8506
     },
     {
       "path": "Data/Uniques/body.lua",
-      "hash": "4d0aa11d0d0f0970177ab094e71ab10a82b98ab98bf1cb26a101fa6402d62913",
-      "size": 27652
+      "hash": "0b730b296646a21a89e3815c9a66c538865bad1c8c4b03813a1eba2cd0ea96d1",
+      "size": 27775
     },
     {
       "path": "Data/Uniques/boots.lua",
-      "hash": "8983b511ebf73f5fcbd30abd52a44077c33ecadc903729294c266227e6527035",
-      "size": 8097
+      "hash": "7278dbdc7673ed30a533b6940b1624f6ecd6b801392e26cee0f696caf36f6f9b",
+      "size": 8092
     },
     {
       "path": "Data/Uniques/bow.lua",
-      "hash": "bb971a14babb972ac8bbde6494caa881716935b344876a409eaf7ca5b5474c83",
-      "size": 3716
+      "hash": "dec585c92631da99f86396de659b568584849b1ef8924d4b48214699ab4ac02e",
+      "size": 3838
     },
     {
       "path": "Data/Uniques/claw.lua",
@@ -4651,9 +6016,14 @@
       "size": 66
     },
     {
+      "path": "Data/Uniques/coin.lua",
+      "hash": "8a6dfc7c469a64f91d7c3cd06a9ecddd0af709b39e5c7b7ea25af866a53f9288",
+      "size": 69
+    },
+    {
       "path": "Data/Uniques/crossbow.lua",
-      "hash": "81a39754058fbfceeb88c3ebd72b8848fe389e3d752885e49de4ee06781459bb",
-      "size": 1813
+      "hash": "bf3733d431bd0162ce821b9d078a85cb9787b0064facd79a9b59d6f4f3282373",
+      "size": 1931
     },
     {
       "path": "Data/Uniques/dagger.lua",
@@ -4672,23 +6042,23 @@
     },
     {
       "path": "Data/Uniques/flask.lua",
-      "hash": "44e60ec02046da8d983f64f5eee6ea491198740508c9aa92768a487a890156c0",
-      "size": 5350
+      "hash": "bf2ebe8192066c443c47220ffcba7d19c233df6501b8627df0eb0fac2c2a8399",
+      "size": 5366
     },
     {
       "path": "Data/Uniques/focus.lua",
-      "hash": "9d351ce29e479ca474914af833f84fff74717d8e68387595c73c56d98999a860",
-      "size": 2667
+      "hash": "b2a8fc1aff225a5cbfd8191864f1abcaeff9fb5df511bf48004cb99eb6d9b160",
+      "size": 2691
     },
     {
       "path": "Data/Uniques/gloves.lua",
-      "hash": "6c08f57e13bf4a4e0cfb930b89de31f31626eb69defac348b282a06bac94a3ed",
-      "size": 11963
+      "hash": "32fc44ffaeed5e81f19818e5045fa877a492d882ca6613bda441aba8bac722b6",
+      "size": 11978
     },
     {
       "path": "Data/Uniques/helmet.lua",
-      "hash": "eb069d4441184a296c5db8d2a947bc7c575251a39d8ed9affde542f12261aff3",
-      "size": 16778
+      "hash": "82b32a10ef936adee960987610531e0867b1ab0bd5527674342fec7a249801ea",
+      "size": 16775
     },
     {
       "path": "Data/Uniques/incursionlimb.lua",
@@ -4697,33 +6067,33 @@
     },
     {
       "path": "Data/Uniques/jewel.lua",
-      "hash": "184d761ca21e0a11a74947f54b53ba1bf1c0e2ebc24dba2714ca1f5bf280e7e4",
-      "size": 3937
+      "hash": "1c0639d2fa842aba895c85b0de076ceda66a4aa5957d2957354a07dc02fea4a2",
+      "size": 3938
     },
     {
       "path": "Data/Uniques/mace.lua",
-      "hash": "51098c2b12f911ab67d6fae1ca5acd08c6f4c89bce064ec4a3186fea93e8d993",
-      "size": 8607
+      "hash": "291db1571d5a3aff1eb6a983d39526a397086291fa05423a5b38e2f9db265e6c",
+      "size": 8915
     },
     {
       "path": "Data/Uniques/quiver.lua",
-      "hash": "b2cac7a008da6e821d974927f0185872a2b0f7eaaf41e6e650a934182a574146",
-      "size": 3119
+      "hash": "546ab6f1a255c4396ca1e8d047cf77eb61df7fa23d050def83040d66ee288aac",
+      "size": 3148
     },
     {
       "path": "Data/Uniques/ring.lua",
-      "hash": "6aa15bbe4e79d78d2f0b17f4494eeeb033c13a536bbf943ac2a30828e553ef41",
-      "size": 14736
+      "hash": "ae3ab76d63ada4fd33025f0179343095b85232e46cc4db5aa4dbfbc5b4e47ca8",
+      "size": 14756
     },
     {
       "path": "Data/Uniques/sceptre.lua",
-      "hash": "c08e6fa99cdc943fa0698c599ff016e17f9fbb12bd7e4e9c8bc903aba30ec387",
+      "hash": "1c87c462cb6371be598dff5137e6c97e36c95f5aa8cc075c61d002255855a369",
       "size": 4190
     },
     {
       "path": "Data/Uniques/shield.lua",
-      "hash": "b7e2e3718bc2b7745e06150173bf19b641a9a7b619bbda3fb97a0d62d1ee59d0",
-      "size": 12599
+      "hash": "16273c09ad9d48f484668afd8f09e0adffcb13234d57f20f943a80428661753b",
+      "size": 12511
     },
     {
       "path": "Data/Uniques/soulcore.lua",
@@ -4732,8 +6102,8 @@
     },
     {
       "path": "Data/Uniques/spear.lua",
-      "hash": "db246334741bc140b87ed24a9d2a2831b32184e22f714ec15cbda27a832da731",
-      "size": 4006
+      "hash": "faa2fd717072c6a194cf1a213a67ab78ec78f1d537a7f16915cf1de778bfe262",
+      "size": 4115
     },
     {
       "path": "Data/Uniques/Special/Generated.lua",
@@ -4752,8 +6122,8 @@
     },
     {
       "path": "Data/Uniques/staff.lua",
-      "hash": "8f6ba2a96ee877ae8fb73634a9f9c3b7351063657e25387cbdbf0b3bd0d52289",
-      "size": 8012
+      "hash": "4907141c733813e01d0dd74e8aea06a7f4a42daa65521438cedad519cc8ddb16",
+      "size": 8142
     },
     {
       "path": "Data/Uniques/sword.lua",
@@ -4762,8 +6132,8 @@
     },
     {
       "path": "Data/Uniques/talisman.lua",
-      "hash": "3812457fd3fcaafad5020ab1afb6ff1c5788485e1da22db1e658775f04bd46c1",
-      "size": 2059
+      "hash": "6ede303b3b3df3766ab30e4fb0857b5c7487e45b7992c17574df996b6db272b9",
+      "size": 2056
     },
     {
       "path": "Data/Uniques/tincture.lua",
@@ -4777,18 +6147,18 @@
     },
     {
       "path": "Data/Uniques/wand.lua",
-      "hash": "2c6ee5ceaaa726c7aa8791a03cad4442e056fa572c1b7ea5793caef56554f9bc",
-      "size": 2591
+      "hash": "21dab9fea748bf3ba6c29b45de9dd51fd3db5a32987e7e385b728d44ea472cbb",
+      "size": 2581
     },
     {
       "path": "Data/VerisiumCrafts.lua",
-      "hash": "3a81cc39058dcb4839802800c8c177c586b40be53386c42372b2775d0c164909",
-      "size": 112776
+      "hash": "51316c68ca2848cde863f44f808aefd82ec7d4b549cdb40fb989cf5a526a03a6",
+      "size": 126698
     },
     {
       "path": "Data/WorldAreas.lua",
-      "hash": "694049e29b1e19f48edaa97bf8fb0c099d6a99e617a3fdfbd9f855951761f7d2",
-      "size": 147885
+      "hash": "3450c9cf69cc9208f2c02d543af076a9aabaa562c8fbd5c74fc89c8d9cff50a6",
+      "size": 180796
     },
     {
       "path": "dkjson.lua",
@@ -4817,8 +6187,8 @@
     },
     {
       "path": "Export/Classes/GGPKData.lua",
-      "hash": "37b018c7967a21d542e69462f62c8469cb385645a87e32ffb54bab4591e42e72",
-      "size": 16329
+      "hash": "8fa9fca62b20926d2f10cf17fd3c380fad10fbfdf55b6adfffa99014f4726827",
+      "size": 16633
     },
     {
       "path": "Export/Classes/GGPKSourceListControl.lua",
@@ -4842,13 +6212,13 @@
     },
     {
       "path": "Export/Launch.lua",
-      "hash": "0796e26b05b72b4d2ef4a6eca556b5f92ed5f23379d2321cfa2d6e898cb1e338",
-      "size": 4889
+      "hash": "38a8655d99ae20eaa02e177fed15d93353cbb6f057ec4137e0adae437aec47de",
+      "size": 5177
     },
     {
       "path": "Export/Main.lua",
-      "hash": "c6f934e3c2fef7f8776e7de8b079d51b2e0989fab4970db111b49adf5ddaf27f",
-      "size": 27403
+      "hash": "2740b0720dc8829041a2b6f140dd5620655b593fb1bc0a90556aeb35f19909c2",
+      "size": 27625
     },
     {
       "path": "Export/passives.lua",
@@ -4862,8 +6232,8 @@
     },
     {
       "path": "Export/Scripts/bases.lua",
-      "hash": "881b910157c10e9583763e9d30e219db18169eb8e6d4f00409ce49f859ae9946",
-      "size": 17965
+      "hash": "f65ecc8fbb0a1f13471234f90cb22c20c6d0ee40dcb11300a06babafe58e9517",
+      "size": 18913
     },
     {
       "path": "Export/Scripts/bossData.lua",
@@ -4882,8 +6252,8 @@
     },
     {
       "path": "Export/Scripts/enums.lua",
-      "hash": "f15b74253126066d582bf79731380aa660e1967e9122d020d3a98bea6a790f8a",
-      "size": 2379
+      "hash": "06df20dd7757d0d27b1ec6eab0659b5fe096190401d3005e9b9d51bddd7bbcf6",
+      "size": 2438
     },
     {
       "path": "Export/Scripts/essence.lua",
@@ -4912,8 +6282,8 @@
     },
     {
       "path": "Export/Scripts/mods.lua",
-      "hash": "49900be24d9b3dea1cef4dc87acba3af9342cb33ccdb140e9944ec34f2f64742",
-      "size": 8815
+      "hash": "2fde915af124db1fc6b94c4d8bb9ec458b3e253b806bba2922414ae852cc6a0f",
+      "size": 9025
     },
     {
       "path": "Export/Scripts/modScalability.lua",
@@ -4932,8 +6302,8 @@
     },
     {
       "path": "Export/Scripts/passivetree_ggg.lua",
-      "hash": "b34f6de8cbe7665ad6ba75f5da54647bded7cb66e9183e3ce88abf9c7be1a6a8",
-      "size": 29594
+      "hash": "9786e97d1f4b9478f8a0d382c6e64a0e608a0151e897075f3ad05eb7ff611537",
+      "size": 30791
     },
     {
       "path": "Export/Scripts/ScriptResources/AssetSheets.lua",
@@ -4957,18 +6327,18 @@
     },
     {
       "path": "Export/Scripts/skillGemList.lua",
-      "hash": "80cff75a0646b363d5d1cec2c916f497715eb2d6665b950bf58bf55e8f60cd05",
-      "size": 6777
+      "hash": "32eea0455ba81d93275dded1697d410ce9e1da21636b5bd620d6479eb1fffbbf",
+      "size": 7727
     },
     {
       "path": "Export/Scripts/skills.lua",
-      "hash": "c3cdb3b5b9e1fa620ca034a64f35d42863af07af7a1628d5acbef1b99fca3417",
-      "size": 37334
+      "hash": "6571776ff27c34d48af8e2376747849665442fa5e724bbab1f33efd66dac535a",
+      "size": 37916
     },
     {
       "path": "Export/Scripts/soulcores.lua",
-      "hash": "9ea98f5782ae5af0f90dfb2133b8e74d05d837a266128e5c5a69b06f50a47671",
-      "size": 8135
+      "hash": "23ebe8916d54cac380a39ed3b6dbd02372ae648b4cf8bb0a6ac2a5b39f5696df",
+      "size": 8334
     },
     {
       "path": "Export/Scripts/spectreList.lua",
@@ -4987,8 +6357,8 @@
     },
     {
       "path": "Export/Scripts/uModsToText.lua",
-      "hash": "3d35a4eb25b9f5c6e8255d9d46e0a6ca580f01818105f39ce2492cac631de7f8",
-      "size": 9896
+      "hash": "e26b69f3c324c1a77f0a67ffaac84def8c15a319264fb25c9de3e1b710d4630f",
+      "size": 9905
     },
     {
       "path": "Export/Scripts/worldAreas.lua",
@@ -4997,8 +6367,8 @@
     },
     {
       "path": "Export/spec.lua",
-      "hash": "4df9f94a1acc8fa8f4e505db7fc8a281e3e2f1b35a2d969e4f99ef1880d5ed4b",
-      "size": 834973
+      "hash": "c30b309c88499f5c83e86d38fb1b8f009e19d1e63152484ce4cbf95723bc6bcd",
+      "size": 839049
     },
     {
       "path": "Export/statdesc.lua",
@@ -5032,13 +6402,13 @@
     },
     {
       "path": "Export/Uniques/body.lua",
-      "hash": "f70541cc79585c420951fcfe7bd8a6e1ab8b74bf71d4435a918f9a101fc998f0",
-      "size": 22796
+      "hash": "0c2a628a7fdf1df7a488a2698be918bf704afeb1791c138e376e5eb9401ca5f9",
+      "size": 22798
     },
     {
       "path": "Export/Uniques/boots.lua",
-      "hash": "53711ee1cbcec21541d8e9af505fb401c04f3c2392be8c5cfa3c8d9d8e98a900",
-      "size": 7060
+      "hash": "00d9f1215d5d3f8fb5bc02d4bec7ec6783bfc0aa291c94a53d179f30771c0142",
+      "size": 7059
     },
     {
       "path": "Export/Uniques/bow.lua",
@@ -5049,6 +6419,11 @@
       "path": "Export/Uniques/claw.lua",
       "hash": "c08587a82e8e51e4a9b720a2d490a8111c19e4f6ec1c0070c1e614597cf0ef06",
       "size": 66
+    },
+    {
+      "path": "Export/Uniques/coin.lua",
+      "hash": "8a6dfc7c469a64f91d7c3cd06a9ecddd0af709b39e5c7b7ea25af866a53f9288",
+      "size": 69
     },
     {
       "path": "Export/Uniques/crossbow.lua",
@@ -5087,8 +6462,8 @@
     },
     {
       "path": "Export/Uniques/helmet.lua",
-      "hash": "432e38c2e44e056fdb5668c41c39478c0627898db2a981b15afc835d1f7cdc1d",
-      "size": 14265
+      "hash": "240359692526f022c7735b1943ff393264c44e3e2a9bcff303aadada3b31341d",
+      "size": 14263
     },
     {
       "path": "Export/Uniques/incursionlimb.lua",
@@ -5137,8 +6512,8 @@
     },
     {
       "path": "Export/Uniques/staff.lua",
-      "hash": "d84fd491f929e55223c9d1c0f57996c26ecfeb8ed187fa9ba5b79886f8413ebf",
-      "size": 5921
+      "hash": "e7cb34030dffa68220762520473a4fbc547729d7a027fc5b58805166f33310b0",
+      "size": 5923
     },
     {
       "path": "Export/Uniques/sword.lua",
@@ -5172,8 +6547,8 @@
     },
     {
       "path": "Launch.lua",
-      "hash": "0a1d12a562cc1371eb881d941503962e19128a69d73839c604a0c3a97f816611",
-      "size": 12034
+      "hash": "e0244408bdf6b3bb33f0e3c9e3822df48a3cd08a70c48966b22be3a759ad37cd",
+      "size": 12322
     },
     {
       "path": "lua-profiler.lua",
@@ -5182,7 +6557,7 @@
     },
     {
       "path": "manifest.xml",
-      "hash": "8286066528413429249987acc173a02431d8caa1f9606e4ab3df476d3e9e2261",
+      "hash": "ce7aef0962143321183e10402d27c6084b8161f3f0564d4c19d01b010ee3712e",
       "size": 52
     },
     {
@@ -5192,8 +6567,8 @@
     },
     {
       "path": "Modules/BuildDisplayStats.lua",
-      "hash": "8226709ef70dc99a2923411579bfef93d50b2e03a5fd34689fd82d09e0eddf6b",
-      "size": 40449
+      "hash": "da0a729151bfbf94bcc05b9612ca9d10c69861cb673b4ebebde36ae4c6668c0a",
+      "size": 41018
     },
     {
       "path": "Modules/BuildExportPoE2.lua",
@@ -5217,8 +6592,8 @@
     },
     {
       "path": "Modules/CalcActiveSkill.lua",
-      "hash": "db6b98459f980a9519bd3ba31b50b9f13741e2586df95ae4e0f45c543962b734",
-      "size": 52157
+      "hash": "6fbbb67e87f84b497f70211530335f1e576d4b8865d30de01bd1f8d4d8abfee1",
+      "size": 53196
     },
     {
       "path": "Modules/CalcBase.lua",
@@ -5232,8 +6607,8 @@
     },
     {
       "path": "Modules/CalcDefence.lua",
-      "hash": "31f0cf89359265222d6d73f5c68c8e4f03871051ec7cb1848746b8b15f97f695",
-      "size": 238936
+      "hash": "b636397f2f2e5d03130240bf18df2c420b618cd914f5f9fb5024e51f1f38b6f6",
+      "size": 239484
     },
     {
       "path": "Modules/CalcFormat.lua",
@@ -5242,13 +6617,13 @@
     },
     {
       "path": "Modules/CalcOffence.lua",
-      "hash": "490d80a0060d19a78c8ac667dd501881170ebb4275e9716bbcb79c6c1db5401d",
-      "size": 379858
+      "hash": "5b18008c04098b77008700dd4f2be1270922209df944200b8a8661b3bf84a30a",
+      "size": 382531
     },
     {
       "path": "Modules/CalcPerform.lua",
-      "hash": "df674f92f10daf1d20496e2f747a2fdb6afa18dedd0b17f6173c3c902949fca9",
-      "size": 185259
+      "hash": "fd691bf2e5de73a1ee2bcc01031c438ae6bc946f4e1a028458c832555bbf5efd",
+      "size": 192443
     },
     {
       "path": "Modules/Calcs.lua",
@@ -5257,13 +6632,13 @@
     },
     {
       "path": "Modules/CalcSections.lua",
-      "hash": "43e50ea313d1ea4e4c6cce6c6190e6997e6c94d196ed35f56566e666fc6b7ec4",
-      "size": 209115
+      "hash": "c062c412ea8b93742db37b1c26d5c27573a2251bf38c65c7dcd0f087086d94e3",
+      "size": 210138
     },
     {
       "path": "Modules/CalcSetup.lua",
-      "hash": "94be2416991ab63502e9f34da606521971e0e939077206e2f835f758ec4c98b3",
-      "size": 118288
+      "hash": "725d5acde42bba832c5c4ae8e6a59caeb51195a5bb8a96ce0e0a638e5492b1c9",
+      "size": 122027
     },
     {
       "path": "Modules/CalcTools.lua",
@@ -5272,13 +6647,13 @@
     },
     {
       "path": "Modules/CalcTriggers.lua",
-      "hash": "f944f27d16ba91424c19e4b8a6d781600856e01087d63a0ffa06eff5a05216cd",
-      "size": 50379
+      "hash": "788c600eba42dc13cc662c5b64ab6265da3822aed6b139eaecd72efeed47a1c6",
+      "size": 50961
     },
     {
       "path": "Modules/Common.lua",
-      "hash": "6bed04167fa4242d908348a923b164320b773dc791da92d9fee4822649129cf2",
-      "size": 32867
+      "hash": "7d37149da0764860004984236d99b9e877a10ae7ff141eeb575883afa6815cad",
+      "size": 32580
     },
     {
       "path": "Modules/ConfigModBrowser.lua",
@@ -5287,13 +6662,13 @@
     },
     {
       "path": "Modules/ConfigOptions.lua",
-      "hash": "0f76d3ffee851a26df7c9a94e124fec0e48215da5d66f6301d930e786b64a58d",
-      "size": 238677
+      "hash": "f5a4cbd1f9a6077369bc429977efbda37f22e9a063275a0128fcd425c280c502",
+      "size": 240849
     },
     {
       "path": "Modules/Data.lua",
-      "hash": "a171c0d23311dd73dbf52a50f26042f7b437c30587afdf4065baed793984decb",
-      "size": 44110
+      "hash": "7f49fba3ad9b3a3806dcfa1e1a18fb5b6febf5c84a68dad15566fa3d4989403c",
+      "size": 45465
     },
     {
       "path": "Modules/DataLegionLookUpTableHelper.lua",
@@ -5307,8 +6682,8 @@
     },
     {
       "path": "Modules/ItemTools.lua",
-      "hash": "6e30b80696b360e82ed7ec09e553e4be22ed4c04ae729fa2621fae71be01f853",
-      "size": 18892
+      "hash": "013407e2e214189721889a01e5c796f80994700121578a8e7ab04ba9b2f135fe",
+      "size": 22633
     },
     {
       "path": "Modules/Main.lua",
@@ -5317,18 +6692,18 @@
     },
     {
       "path": "Modules/ModParser.lua",
-      "hash": "645d67d35a1499defa4190f456504960a38f126c873833e496ba643859b75c01",
-      "size": 676985
+      "hash": "9d395b67772f768dab1134f709b5139142c6d0293fda785743db93cb001c6858",
+      "size": 682895
     },
     {
       "path": "Modules/ModTools.lua",
-      "hash": "1ebd614ca55c052cb0be6dd0d16c8b9a944540a47ad50eca607c21d8913e1246",
-      "size": 9130
+      "hash": "c94f3363c7c1c6d71f191222dd95e251e5652700db2f57b5d56ba53d71fe8836",
+      "size": 9750
     },
     {
       "path": "Modules/StatDescriber.lua",
-      "hash": "f7698f0127a32f38fe03272f6b88416238a154b668a79aabc1f9114687dedc3e",
-      "size": 11843
+      "hash": "4ab322a555a7746cc68b78ba5561877c5dd116ccf7749c6b27d5b1c9f89897bb",
+      "size": 11961
     },
     {
       "path": "Modules/Utils.lua",
@@ -5402,8 +6777,8 @@
     },
     {
       "path": "TreeData/1_0/tree.lua",
-      "hash": "3017489c8093dc6be46ceaf4b7ee2b5140bc638721550c6b2f72e98f4893d6f0",
-      "size": 2800245
+      "hash": "95be1a7d40147d3c8fab7ebed05458d4340882ba8b81c246952d1b03e603b135",
+      "size": 2787048
     },
     {
       "path": "TreeData/legion/tree-legion.lua",
