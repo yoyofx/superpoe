@@ -471,9 +471,9 @@ export class GameOverlayProbe {
 
   private draw(window: BrowserWindow, width: number, height: number, radar: RadarFrame): void {
     if (this.rendering) return
-    const { outline, markers, icons, route } = radar
+    const { viewport, outline, markers, icons, route } = radar
     const { geometry, ...outlineTransform } = outline ?? {}
-    const frame = JSON.stringify({ width, height, markers, icons, route, outline: outline && outlineTransform, markerScale: this.status.markerScale })
+    const frame = JSON.stringify({ width, height, viewport, markers, icons, route, outline: outline && outlineTransform, markerScale: this.status.markerScale })
     const changedOutline = geometry !== undefined && this.drawnOutline !== geometry
     if (frame === this.frame && !changedOutline) return
     this.frame = frame

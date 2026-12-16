@@ -30,6 +30,33 @@ function Get-ProcessSnapshot {
       Where-Object { $_.ProcessId -gt 0 })
 }
 
+function Get-ListeningProcessIds {
+  param([Parameter(Mandatory = $true)][int]$ListenPort)
+
+  $owners = New-Object 'System.Collections.Generic.HashSet[int]'
+  foreach ($connection in @(Get-NetTCPConnection -ErrorAction SilentlyContinue)) {
+    $isListener = [int]$connection.RemotePort -eq 0 -or $connection.State -eq 'Listen'
+    if (([int]$connection.LocalPort -eq $ListenPort) -and ([int]$connection.OwningProcess -gt 0) -and $isListener) {
+      [void]$owners.Add([int]$connection.OwningProcess)
+    }
+  }
+  try {
+    foreach ($line in @(& netstat.exe -ano -p tcp 2>$null)) {
+      $parts = $line.Trim() -split '\s+'
+      if ($parts.Count -lt 5) { continue }
+      if ($parts[1] -notmatch "[:.]$ListenPort$") { continue }
+      if ($parts[2] -notmatch '[:.]0$' -and $parts[3] -ne 'LISTENING') { continue }
+      $owner = 0
+      if ([int]::TryParse($parts[4], [ref]$owner) -and $owner -gt 0) {
+        [void]$owners.Add($owner)
+      }
+    }
+  } catch {
+    Write-Host "Could not query netstat: $($_.Exception.Message)" -ForegroundColor Yellow
+  }
+  @($owners)
+}
+
 function Test-DevCommand {
   param([string]$CommandLine)
 
@@ -85,7 +112,8 @@ function Get-DevProcessIds {
     $commandLine = [string]$process.CommandLine
     $isElectron = $process.Name -match '^(electron)(\.exe)?$'
     $isMainProcess = $commandLine -notmatch '--type='
-    if ($isElectron -and $isMainProcess -and $commandLine -match $rootPattern) {
+    $isVite = ($process.Name -match '^(node)(\.exe)?$') -and ($commandLine -match $rootPattern) -and ($commandLine -match 'vite[\\/]bin[\\/]vite\.js')
+    if (($isElectron -and $isMainProcess -and $commandLine -match $rootPattern) -or $isVite) {
       [void]$roots.Add([int]$process.ProcessId)
     }
   }
@@ -132,8 +160,7 @@ function Get-ProcessDepth {
 function Stop-DevProcesses {
   param([int]$ListenPort)
 
-  $connections = @(Get-NetTCPConnection -LocalPort $ListenPort -State Listen -ErrorAction SilentlyContinue)
-  $portOwners = @($connections | ForEach-Object { [int]$_.OwningProcess } | Select-Object -Unique)
+  $portOwners = @(Get-ListeningProcessIds -ListenPort $ListenPort)
   $snapshot = Get-ProcessSnapshot
   $processIds = @(Get-DevProcessIds -Snapshot $snapshot -PortOwners $portOwners -RootPath $Root)
 
@@ -153,6 +180,7 @@ function Stop-DevProcesses {
     } -Descending)
 
   foreach ($processId in $orderedIds) {
+    if (-not (Get-Process -Id ([int]$processId) -ErrorAction SilentlyContinue)) { continue }
     try {
       Stop-Process -Id ([int]$processId) -Force -ErrorAction Stop
       Write-Host "Stopped process $processId"
@@ -168,7 +196,7 @@ Stop-DevProcesses -ListenPort $Port
 
 $deadline = (Get-Date).AddSeconds($WaitSeconds)
 do {
-  $stillListening = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+  $stillListening = @(Get-ListeningProcessIds -ListenPort $Port)
   if ($stillListening.Count -eq 0) { break }
   Start-Sleep -Milliseconds 250
 } while ((Get-Date) -lt $deadline)

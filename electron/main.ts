@@ -2036,6 +2036,7 @@ function parseGameClipboardItem(value: string, options: GameClipboardParseOption
       statToEnglish: (text) => translations.statToEnglish(text),
     },
     resolveBaseType: (text) => getXiletradeDataCatalog().resolveBaseType(locale, text),
+    resolveBaseTypeFromName: (text) => getXiletradeDataCatalog().resolveBaseType(locale, text, { allowContains: true }),
     canonicalizeStat: options.canonicalizeStat
       ? (text, group, itemClass, nextLine) => options.canonicalizeStat?.(text, group, itemClass, nextLine)
       : createStatCanonicalizer(language),

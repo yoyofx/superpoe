@@ -163,3 +163,128 @@ describe('map radar landmark lifecycle', () => {
     expect(frame('', true).markers.find(marker => marker.kind === 'boss')?.edgeDirection).toBeUndefined()
   })
 })
+
+function uiElementBuffer(address: number, values: {
+  parent: number
+  relativeX: number
+  relativeY: number
+  flags?: number
+  modifierX?: number
+  modifierY?: number
+  scaleIndex?: number
+  localScaleMultiplier?: number
+  sizeWidth: number
+  sizeHeight: number
+}) {
+  const buffer = Buffer.alloc(0x280)
+  buffer.writeBigUInt64LE(BigInt(address), 0x08)
+  buffer.writeBigUInt64LE(BigInt(values.parent), 0xb8)
+  buffer.writeFloatLE(values.relativeX, 0x100)
+  buffer.writeFloatLE(values.relativeY, 0x104)
+  buffer.writeFloatLE(values.modifierX ?? 0, 0x108)
+  buffer.writeFloatLE(values.modifierY ?? 0, 0x10c)
+  buffer.writeFloatLE(values.localScaleMultiplier ?? 1, 0x118)
+  buffer.writeUInt32LE(values.flags ?? 0, 0x168)
+  buffer.writeUInt8(values.scaleIndex ?? 3, 0x172)
+  buffer.writeFloatLE(values.sizeWidth, 0x270)
+  buffer.writeFloatLE(values.sizeHeight, 0x274)
+  return buffer
+}
+
+describe('map radar minimap geometry', () => {
+  it('resolves minimap position and size through the UI parent chain and game cull', () => {
+    const radar = new GameRadarMemory()
+    const moduleBase = 0x400000
+    const cullAddress = moduleBase + 0x10
+    const root = 0x500000
+    const mapParent = 0x510000
+    const miniMap = 0x520000
+    const cull = Buffer.alloc(4)
+    cull.writeInt32LE(80, 0)
+    const buffers = new Map<number, Buffer>([
+      [cullAddress, cull],
+      [root, uiElementBuffer(root, { parent: 0, relativeX: 0, relativeY: 0, sizeWidth: 2560, sizeHeight: 1600 })],
+      [mapParent, uiElementBuffer(mapParent, {
+        parent: root, relativeX: 0, relativeY: 0, modifierX: 10, modifierY: -20, sizeWidth: 2560, sizeHeight: 1600,
+      })],
+      [miniMap, uiElementBuffer(miniMap, {
+        parent: mapParent, relativeX: 2268, relativeY: 64, flags: 0x400, sizeWidth: 260, sizeHeight: 180,
+      })],
+    ])
+    radar['moduleBase'] = moduleBase
+    radar['cullRva'] = 0x10
+    radar['read'] = (address, length) => buffers.get(address) ?? Buffer.alloc(length)
+
+    expect(radar['readMinimapGeometry'](mapParent, miniMap, 1600, 900, 100)).toEqual(expect.objectContaining({
+      x: (2268 + 10) * ((1600 - 160) / 2560) + 80,
+      y: (64 - 20) * (900 / 1600),
+      width: 260 * ((1600 - 160) / 2560),
+      height: 180 * (900 / 1600),
+    }))
+  })
+})
+
+describe('map radar minimap frame', () => {
+  it('draws on the minimap when the large map is hidden and clips outside targets', () => {
+    const radar = new GameRadarMemory()
+    const states = 0x1000, inGame = 0x2000, area = 0x3000, stateEnd = 0x4000
+    const map = 0x5000, miniMap = 0x6000, mapParent = 0x7000, worldMap = 0x8000, worldMapParent = 0x9000
+    const render = 0xa000, player = 0xb000
+    let largeVisible = false
+    const pointers = new Map([
+      [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
+      [inGame + 0x290, area], [area + 0x610, player],
+    ])
+    radar['pid'] = 1
+    radar['slot'] = 0xc000
+    radar['pointer'] = address => pointers.get(address) ?? 0
+    radar['read'] = (address, length) => {
+      const buffer = Buffer.alloc(length)
+      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === area + 0x120) buffer.writeUInt32LE(1)
+      if (address === mapParent + 0x168) buffer.writeUInt32LE(0x800)
+      if (address === map + 0x168) buffer.writeUInt32LE(largeVisible ? 0x800 : 0)
+      if (address === miniMap + 0x168) buffer.writeUInt32LE(0x800)
+      if (address === miniMap + 0x350) {
+        buffer.writeFloatLE(0, 0)
+        buffer.writeFloatLE(0, 4)
+        buffer.writeFloatLE(10, 8)
+        buffer.writeFloatLE(-20, 12)
+      }
+      if (address === render + 0x138) {
+        buffer.writeFloatLE(20 * 250 / 23, 0)
+        buffer.writeFloatLE(20 * 250 / 23, 4)
+      }
+      return buffer
+    }
+    radar['readAreaId'] = () => 'RadarMinimapTest'
+    radar['resolveMapWidgets'] = () => ({
+      map, miniMap, mapParent, worldMap, worldMapParent, zoom: 1, miniMapZoom: 1,
+    })
+    radar['readMinimapGeometry'] = () => ({
+      mapParent, miniMap, clientWidth: 1600, clientHeight: 900, x: 1200, y: 40, width: 300, height: 200, cachedAt: 0,
+    })
+    radar['findComponent'] = () => render
+    const landmarks: TerrainLandmark[] = [
+      { label: 'Lantern', kind: 'reward', gridX: 20, gridY: 20, height: 0, tileIndex: 0 },
+      { label: 'Far reward', kind: 'reward', gridX: 10000, gridY: 10000, height: 0, tileIndex: 1 },
+    ]
+    radar['readLandmarks'] = () => ({ landmarks, footprints: new Map(), width: 1 })
+    radar['readLandmarkEntities'] = () => ({
+      checkpoints: [], entrances: new Map(), dynamicLandmarks: new Map(),
+      suppliesChests: new Map(), openedSuppliesChests: new Set(),
+    })
+    radar['readRouteTerrain'] = () => undefined
+    const layers = { entities: false, mechanics: false, boss: false }
+
+    const frame = radar.readFrame(1, 1600, 900, 'off', '', false, false, layers)
+    expect(frame.mapVisible).toBe(true)
+    expect(frame.viewport).toEqual({ x: 1200, y: 40, width: 300, height: 200, kind: 'minimap' })
+    expect(frame.markers).toContainEqual(expect.objectContaining({ label: 'Lantern', x: 1355, y: 120 }))
+    expect(frame.markers.some(marker => marker.label === 'Far reward')).toBe(false)
+
+    largeVisible = true
+    const large = radar.readFrame(1, 1600, 900, 'off', '', false, false, layers)
+    expect(large.viewport).toEqual({ x: 0, y: 0, width: 1600, height: 900, kind: 'large' })
+  })
+})

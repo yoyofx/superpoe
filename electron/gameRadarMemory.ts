@@ -69,6 +69,23 @@ const terrainApproachRadius = 8 * tileToGrid
 const worldToGrid = tileToGrid / tileToWorld
 const terrainHeightScale = -7.8125
 const mapInclination = 38.7 * Math.PI / 180
+const baseResolution = { width: 2560, height: 1600 }
+const largeMapScaleBaseline = 0.187812
+const miniMapScaleBaseline = 0.748
+const miniMapXBias = -5
+const uiElement = {
+  self: 0x08,
+  children: 0x10,
+  parent: 0xb8,
+  relativePosition: 0x100,
+  positionModifier: 0x108,
+  localScaleMultiplier: 0x118,
+  flags: 0x168,
+  scaleIndex: 0x172,
+  unscaledSize: 0x270,
+  size: 0x280,
+}
+const shouldModifyPositionFlag = 0x400
 
 type Landmark = LandmarkDetails & LandmarkPosition & {
   estimated?: boolean
@@ -87,12 +104,53 @@ type RadarEntityIcon = LandmarkPosition & { kind: GameRadarIconKind }
 type RadarEntityDetails = { path: string; components: Map<string, number> }
 export type RadarFrame = {
   mapVisible: boolean
+  viewport?: RadarViewport
   markers: RadarMarker[]
   icons: (ScreenPoint & { kind: GameRadarIconKind })[]
   outline?: { geometry: RadarOutline; x: number; y: number; horizontal: number; vertical: number }
   route?: { origin: ScreenPoint; paths: { points: ScreenPoint[]; style: number; approach?: boolean; detached?: boolean }[]; message?: string }
 }
-type MapWidgets = { map: number; mapParent: number; worldMap: number; worldMapParent: number; zoom: number }
+export type RadarViewport = {
+  x: number
+  y: number
+  width: number
+  height: number
+  kind: 'large' | 'minimap'
+}
+type MapWidgets = {
+  map: number
+  mapParent: number
+  worldMap: number
+  worldMapParent: number
+  zoom: number
+  miniMap?: number
+  miniMapZoom?: number
+}
+type MiniMapGeometry = {
+  mapParent: number
+  miniMap: number
+  clientWidth: number
+  clientHeight: number
+  x: number
+  y: number
+  width: number
+  height: number
+  cachedAt: number
+}
+type UiElementInfo = {
+  address: number
+  parent: number
+  flags: number
+  scaleIndex: number
+  localScaleMultiplier: number
+  relativeX: number
+  relativeY: number
+  modifierX: number
+  modifierY: number
+  sizeWidth: number
+  sizeHeight: number
+}
+type MapSurface = { kind: 'large' | 'minimap'; map: number; zoom: number }
 type RouteTerrain = { grid: WalkGrid; tiles: Buffer; tileWidth: number; multiplier: number }
 type RouteSearch = { start: GridPoint; controller: AbortController; pending: boolean; path?: GridPoint[]; cursor: number }
 const emptyFrame: RadarFrame = { mapVisible: false, markers: [], icons: [] }
@@ -102,7 +160,7 @@ function gridDistance(a: GridPoint, b: GridPoint): number {
   return Math.hypot(a.gridX - b.gridX, a.gridY - b.gridY)
 }
 
-function gameStatesRva(image: Buffer): number | undefined {
+function textSection(image: Buffer): { code: Buffer; rva: number } | undefined {
   if (image.length < 64 || image.toString('ascii', 0, 2) !== 'MZ') return
   const pe = image.readUInt32LE(0x3c)
   if (pe + 24 > image.length || image.readUInt32LE(pe) !== 0x4550) return
@@ -116,22 +174,44 @@ function gameStatesRva(image: Buffer): number | undefined {
     const size = image.readUInt32LE(entry + 16)
     const start = image.readUInt32LE(entry + 20)
     if (start + size > image.length) return
-    const code = image.subarray(start, start + size)
-    // RIP-relative GameStates signature published in GameHelper2 StaticOffsetsPatterns.cs.
-    const tail = Buffer.from('488bf84889442450', 'hex')
-    let slot: number | undefined
-    let end = code.indexOf(tail, 23)
-    while (end !== -1) {
-      const at = end - 23
-      if (code[at] === 0x48 && code[at + 1] === 0x39 && code[at + 2] === 0x2d &&
-          code[at + 7] === 0x0f && code[at + 8] === 0x85 && code[at + 13] === 0xb9 && code[at + 18] === 0xe8) {
-        if (slot !== undefined) return
-        slot = rva + at + 7 + code.readInt32LE(at + 3)
-      }
-      end = code.indexOf(tail, end + 1)
-    }
-    return slot
+    return { code: image.subarray(start, start + size), rva }
   }
+}
+
+function gameStatesRva(image: Buffer): number | undefined {
+  const section = textSection(image)
+  if (!section) return
+  const { code, rva } = section
+  // RIP-relative GameStates signature published in GameHelper2 StaticOffsetsPatterns.cs.
+  const tail = Buffer.from('488bf84889442450', 'hex')
+  let slot: number | undefined
+  let end = code.indexOf(tail, 23)
+  while (end !== -1) {
+    const at = end - 23
+    if (code[at] === 0x48 && code[at + 1] === 0x39 && code[at + 2] === 0x2d &&
+        code[at + 7] === 0x0f && code[at + 8] === 0x85 && code[at + 13] === 0xb9 && code[at + 18] === 0xe8) {
+      if (slot !== undefined) return
+      slot = rva + at + 7 + code.readInt32LE(at + 3)
+    }
+    end = code.indexOf(tail, end + 1)
+  }
+  return slot
+}
+
+function gameCullRva(image: Buffer): number | undefined {
+  const section = textSection(image)
+  if (!section) return
+  const { code, rva } = section
+  // GameHelper2 GameCullSizeFallback: the RIP-relative operand holds the black-bar width.
+  const prefix = Buffer.from('488d557f2b05', 'hex')
+  let address: number | undefined
+  let at = code.indexOf(prefix)
+  while (at !== -1) {
+    if (address !== undefined) return
+    address = rva + at + 10 + code.readInt32LE(at + 6)
+    at = code.indexOf(prefix, at + 1)
+  }
+  return address
 }
 
 type RadarReadStatus = 'connecting' | 'connected' | 'process-access' | 'game-version' | 'game-read'
@@ -179,6 +259,9 @@ export class GameRadarMemory {
   private retryTerrainAfter = 0
   private readonly searches = new Map<string, RouteSearch>()
   private activeSearch?: RouteSearch
+  private moduleBase = 0
+  private cullRva?: number
+  private minimapGeometry?: MiniMapGeometry
 
   private diagnosticAreaInstance = ''
   private diagnosticTargetCount = -1
@@ -228,6 +311,9 @@ export class GameRadarMemory {
     this.pid = undefined
     this.status = 'connecting'
     this.slot = 0
+    this.moduleBase = 0
+    this.cullRva = undefined
+    this.minimapGeometry = undefined
     this.diagnosticAreaInstance = ''
     this.diagnosticTargetCount = -1
     this.diagnosticRouteReady = false
@@ -281,7 +367,9 @@ export class GameRadarMemory {
         this.status = 'game-version'
         return
       }
-      this.slot = Number(firstModule.readBigUInt64LE()) + offset
+      this.moduleBase = Number(firstModule.readBigUInt64LE())
+      this.cullRva = gameCullRva(image)
+      this.slot = this.moduleBase + offset
     } catch (error) {
       if (this.generation === generation) {
         this.status = 'process-access'
@@ -323,7 +411,14 @@ export class GameRadarMemory {
       if (!map || !worldMap || this.pointer(map + 8) !== map || this.pointer(worldMap + 8) !== worldMap) return
       const zoom = this.read(map + zoomOffset, 4)?.readFloatLE()
       if (zoom === undefined || !Number.isFinite(zoom) || zoom < 0.1 || zoom > 4) return
-      return { map, mapParent, worldMap, worldMapParent, zoom }
+      const rawMiniMap = this.child(mapParent, 1)
+      const miniMapZoom = rawMiniMap && this.pointer(rawMiniMap + 8) === rawMiniMap
+        ? this.read(rawMiniMap + zoomOffset, 4)?.readFloatLE()
+        : undefined
+      const miniMap = miniMapZoom !== undefined && Number.isFinite(miniMapZoom) && miniMapZoom >= 0.1 && miniMapZoom <= 4
+        ? rawMiniMap
+        : 0
+      return { map, miniMap, mapParent, worldMap, worldMapParent, zoom, miniMapZoom: miniMap ? miniMapZoom : 0 }
     }
 
     // The UI manager exposes the panels directly. The Taiwan client places
@@ -331,6 +426,102 @@ export class GameRadarMemory {
     return resolve(this.pointer(manager + layout.mapParent), this.pointer(manager + layout.worldMapParent), layout.mapZoom)
       ?? resolve(this.pointer(manager + layout.mapParent - 8), this.pointer(manager + layout.worldMapParent - 8), layout.mapZoom)
       ?? resolve(this.child(manager, 6), this.child(manager, 21), layout.legacyMapZoom)
+  }
+
+  private readUiElement(address: number): UiElementInfo | undefined {
+    const data = this.read(address, uiElement.size)
+    if (!data) return
+    const self = Number(data.readBigUInt64LE(uiElement.self))
+    if (self && self !== address) return
+    const info: UiElementInfo = {
+      address,
+      parent: Number(data.readBigUInt64LE(uiElement.parent)),
+      flags: data.readUInt32LE(uiElement.flags),
+      scaleIndex: data.readUInt8(uiElement.scaleIndex),
+      localScaleMultiplier: data.readFloatLE(uiElement.localScaleMultiplier),
+      relativeX: data.readFloatLE(uiElement.relativePosition),
+      relativeY: data.readFloatLE(uiElement.relativePosition + 4),
+      modifierX: data.readFloatLE(uiElement.positionModifier),
+      modifierY: data.readFloatLE(uiElement.positionModifier + 4),
+      sizeWidth: data.readFloatLE(uiElement.unscaledSize),
+      sizeHeight: data.readFloatLE(uiElement.unscaledSize + 4),
+    }
+    if (![
+      info.localScaleMultiplier, info.relativeX, info.relativeY, info.modifierX, info.modifierY,
+      info.sizeWidth, info.sizeHeight,
+    ].every(Number.isFinite) || info.localScaleMultiplier <= 0) return
+    return info
+  }
+
+  private uiScale(scaleIndex: number, multiplier: number, width: number, height: number, cull: number): ScreenPoint | undefined {
+    const widthScale = (width - cull * 2) / baseResolution.width
+    const heightScale = height / baseResolution.height
+    if (![widthScale, heightScale, multiplier].every(value => Number.isFinite(value) && value > 0)) return
+    if (scaleIndex === 1) return { x: multiplier * widthScale, y: multiplier * widthScale }
+    if (scaleIndex === 2) return { x: multiplier * heightScale, y: multiplier * heightScale }
+    if (scaleIndex === 3) return { x: multiplier * widthScale, y: multiplier * heightScale }
+    return { x: multiplier, y: multiplier }
+  }
+
+  private readGameCull(clientWidth: number): number {
+    if (!this.moduleBase || this.cullRva === undefined) return 0
+    const cull = this.read(this.moduleBase + this.cullRva, 4)?.readInt32LE()
+    return cull !== undefined && cull >= 0 && cull < clientWidth / 2 ? cull : 0
+  }
+
+  private readMinimapGeometry(mapParent: number, miniMap: number, clientWidth: number, clientHeight: number, now: number): MiniMapGeometry | undefined {
+    const cached = this.minimapGeometry
+    if (cached && cached.mapParent === mapParent && cached.miniMap === miniMap &&
+        cached.clientWidth === clientWidth && cached.clientHeight === clientHeight &&
+        now - cached.cachedAt < 1000) return cached
+
+    const cull = this.readGameCull(clientWidth)
+    const chain: UiElementInfo[] = []
+    const visited = new Set<number>()
+    let current = miniMap
+    while (current && chain.length < 64) {
+      if (visited.has(current)) return
+      visited.add(current)
+      const info = this.readUiElement(current)
+      if (!info) return
+      chain.push(info)
+      current = info.parent
+    }
+    if (!chain.length) return
+    const root = chain[chain.length - 1]
+    let positionX = root.relativeX
+    let positionY = root.relativeY
+    for (let index = chain.length - 2; index >= 0; index--) {
+      const child = chain[index]
+      const parent = chain[index + 1]
+      if (child.flags & shouldModifyPositionFlag) {
+        positionX += parent.modifierX
+        positionY += parent.modifierY
+      }
+      if (parent.scaleIndex === child.scaleIndex && parent.localScaleMultiplier === child.localScaleMultiplier) {
+        positionX += child.relativeX
+        positionY += child.relativeY
+        continue
+      }
+      const parentScale = this.uiScale(parent.scaleIndex, parent.localScaleMultiplier, clientWidth, clientHeight, cull)
+      const childScale = this.uiScale(child.scaleIndex, child.localScaleMultiplier, clientWidth, clientHeight, cull)
+      if (!parentScale || !childScale) return
+      positionX = positionX * parentScale.x / childScale.x + child.relativeX
+      positionY = positionY * parentScale.y / childScale.y + child.relativeY
+    }
+    const target = chain[0]
+    const targetScale = this.uiScale(target.scaleIndex, target.localScaleMultiplier, clientWidth, clientHeight, cull)
+    if (!targetScale) return
+    const x = positionX * targetScale.x + cull
+    const y = positionY * targetScale.y
+    const width = target.sizeWidth * targetScale.x
+    const height = target.sizeHeight * targetScale.y
+    if (![x, y, width, height].every(Number.isFinite) || width < 32 || height < 32 ||
+        width > clientWidth || height > clientHeight ||
+        x + width <= 0 || y + height <= 0 || x >= clientWidth || y >= clientHeight) return
+    const geometry = { mapParent, miniMap, clientWidth, clientHeight, x, y, width, height, cachedAt: now }
+    this.minimapGeometry = geometry
+    return geometry
   }
 
   private readAreaId(area: number): string | undefined {
@@ -863,8 +1054,9 @@ export class GameRadarMemory {
     const widgets = this.resolveMapWidgets(mapManager)
     let mapStage = 'map-widget-unavailable'
     let mapStageLevel: 'info' | 'warn' = 'warn'
+    let surface: MapSurface | undefined
     if (widgets) {
-      const { map, mapParent, worldMap, worldMapParent } = widgets
+      const { map, mapParent, worldMap, worldMapParent, miniMap = 0, miniMapZoom = 0 } = widgets
       const mapParentFlags = this.read(mapParent + layout.mapFlags, 4)?.readUInt32LE()
       const mapFlags = this.read(map + layout.mapFlags, 4)?.readUInt32LE()
       const worldParentFlags = this.read(worldMapParent + layout.mapFlags, 4)?.readUInt32LE()
@@ -877,10 +1069,19 @@ export class GameRadarMemory {
       } else if (!(mapParentFlags & visibleFlag)) {
         mapStage = 'map-closed'
         mapStageLevel = 'info'
-      } else if (!(mapFlags & visibleFlag)) {
-        mapStage = 'map-canvas-hidden'
-      } else {
+      } else if (mapFlags & visibleFlag) {
         mapStage = ''
+        surface = { kind: 'large', map, zoom: widgets.zoom }
+      } else {
+        const miniMapFlags = miniMap ? this.read(miniMap + layout.mapFlags, 4)?.readUInt32LE() : undefined
+        if (miniMap && miniMapFlags === undefined) {
+          mapStage = 'map-visibility-unavailable'
+        } else if (miniMap && (miniMapFlags! & visibleFlag) && miniMapZoom >= 0.1 && miniMapZoom <= 4) {
+          mapStage = ''
+          surface = { kind: 'minimap', map: miniMap, zoom: miniMapZoom }
+        } else {
+          mapStage = 'map-canvas-hidden'
+        }
       }
     }
     const iconLayerMask = Number(iconLayers.entities) | (Number(iconLayers.mechanics) << 1)
@@ -972,16 +1173,38 @@ export class GameRadarMemory {
     }
     const start = { gridX, gridY }
     this.recordReachedTargets(start)
-    if (mapStage || !widgets) return this.skipFrame(mapStage, emptyFrame, undefined, mapStageLevel)
-    const { map, zoom } = widgets
-    const shifts = this.read(map + layout.mapShift, 16)
-    if (!shifts) return this.skipFrame('projection-unavailable', emptyMapFrame, { playerPosition: true, mapShift: false, zoom }, 'warn')
-    const centerX = width / 2 + shifts.readFloatLE(0) + shifts.readFloatLE(8)
-    const centerY = height / 2 + shifts.readFloatLE(4) + shifts.readFloatLE(12)
-    if (![centerX, centerY].every(Number.isFinite)) return this.skipFrame('projection-unavailable', emptyMapFrame, { zoom }, 'warn')
-    const projection = Math.hypot(2560, 1600) * (height / 1600) * zoom * 0.187812 / 240
-    const horizontal = projection * Math.cos(mapInclination)
-    const vertical = projection * Math.sin(mapInclination)
+    if (mapStage || !widgets || !surface) return this.skipFrame(mapStage, emptyFrame, undefined, mapStageLevel)
+    const shifts = this.read(surface.map + layout.mapShift, 16)
+    if (!shifts) return this.skipFrame('projection-unavailable', emptyMapFrame, { playerPosition: true, mapShift: false, zoom: surface.zoom, map: surface.kind }, 'warn')
+    let centerX: number
+    let centerY: number
+    let horizontal: number
+    let vertical: number
+    let viewport: RadarViewport
+    if (surface.kind === 'large') {
+      centerX = width / 2 + shifts.readFloatLE(0) + shifts.readFloatLE(8)
+      centerY = height / 2 + shifts.readFloatLE(4) + shifts.readFloatLE(12)
+      const projection = Math.hypot(baseResolution.width, baseResolution.height) * (height / baseResolution.height) * surface.zoom * largeMapScaleBaseline / 240
+      horizontal = projection * Math.cos(mapInclination)
+      vertical = projection * Math.sin(mapInclination)
+      viewport = { x: 0, y: 0, width, height, kind: 'large' }
+    } else {
+      const geometry = this.readMinimapGeometry(widgets.mapParent, surface.map, width, height, now)
+      if (!geometry) return this.skipFrame('minimap-geometry-unavailable', emptyFrame, { map: 'minimap', zoom: surface.zoom }, 'warn')
+      centerX = geometry.x + geometry.width / 2 + shifts.readFloatLE(8) + shifts.readFloatLE(0) + miniMapXBias
+      centerY = geometry.y + geometry.height / 2 + shifts.readFloatLE(12) + shifts.readFloatLE(4)
+      const projection = Math.hypot(baseResolution.width, baseResolution.height) * (geometry.height / baseResolution.height) * surface.zoom * miniMapScaleBaseline / 240
+      horizontal = projection * Math.cos(mapInclination)
+      vertical = projection * Math.sin(mapInclination)
+      viewport = { x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height, kind: 'minimap' }
+    }
+    if (![centerX, centerY, horizontal, vertical].every(Number.isFinite)) {
+      return this.skipFrame('projection-unavailable', emptyMapFrame, { zoom: surface.zoom, map: surface.kind }, 'warn')
+    }
+    const viewLeft = viewport.x
+    const viewTop = viewport.y
+    const viewRight = viewport.x + viewport.width
+    const viewBottom = viewport.y + viewport.height
     const project = (point: GridPoint, pointHeight: number): ScreenPoint => {
       const dx = point.gridX - gridX
       const dy = point.gridY - gridY
@@ -999,7 +1222,7 @@ export class GameRadarMemory {
       this.refreshIconsAfter = performance.now() + iconRefreshMs
     }
     const icons = this.entityIcons.map(icon => ({ kind: icon.kind, ...project(icon, icon.height) }))
-      .filter(icon => icon.x >= 0 && icon.x < width && icon.y >= 0 && icon.y < height)
+      .filter(icon => icon.x >= viewLeft && icon.x < viewRight && icon.y >= viewTop && icon.y < viewBottom)
     const routeTargets: RouteTarget[] = []
     if (routeMode !== 'off' && this.targets.length) {
       const nearest = this.targets.filter(candidate => !this.reachedTargets.has(candidate.id))
@@ -1027,9 +1250,9 @@ export class GameRadarMemory {
           selected: id === (routeTarget || routeTargets[0]?.id),
           routeStyle: routeStyles.get(id),
         }
-        if (x >= 0 && x < width && y >= 0 && y < height) {
+        if (x >= viewLeft && x < viewRight && y >= viewTop && y < viewBottom) {
           markers.push(marker)
-        } else if (kind === 'boss' && Number.isFinite(x) && Number.isFinite(y)) {
+        } else if (surface.kind === 'large' && kind === 'boss' && Number.isFinite(x) && Number.isFinite(y)) {
           const halfWidth = width / 2
           const halfHeight = height / 2
           const dx = x - halfWidth
@@ -1043,8 +1266,8 @@ export class GameRadarMemory {
     }
     if (!routeTargets.length && !showOutline) {
       const markers = drawMarkers()
-      this.diagnostics?.stage('frame-ready', { markers: markers.length, outline: false, paths: 0 })
-      return { mapVisible: true, icons, markers }
+      this.diagnostics?.stage('frame-ready', { map: surface.kind, markers: markers.length, outline: false, paths: 0 })
+      return { mapVisible: true, viewport, icons, markers }
     }
     const origin = project(start, elevation)
 
@@ -1058,7 +1281,7 @@ export class GameRadarMemory {
     const terrain = this.terrain
     if (!terrain) {
       this.diagnostics?.stage('walkability-unavailable', undefined, 'warn')
-      return { mapVisible: true, icons, markers: drawMarkers(), route: { origin, paths: [], message: '暂时无法读取可行走地形' } }
+      return { mapVisible: true, viewport, icons, markers: drawMarkers(), route: { origin, paths: [], message: '暂时无法读取可行走地形' } }
     }
     const { tileWidth, tiles, multiplier } = terrain
     const heightAt = (x: number, y: number) => {
@@ -1092,11 +1315,11 @@ export class GameRadarMemory {
       if (multiRoute) routeStyles.set(target.id, style)
     }
     const markers = drawMarkers()
-    this.diagnostics?.stage('frame-ready', { markers: markers.length, outline: Boolean(outline), paths: paths.length })
+    this.diagnostics?.stage('frame-ready', { map: surface.kind, markers: markers.length, outline: Boolean(outline), paths: paths.length })
     if (this.diagnostics && paths.length && !this.diagnosticRouteReady) {
       this.diagnosticRouteReady = true
       this.diagnostics.record('route-ready', { paths: paths.length })
     }
-    return { mapVisible: true, icons, markers, outline, route: routeTargets.length ? { origin, paths, message } : undefined }
+    return { mapVisible: true, viewport, icons, markers, outline, route: routeTargets.length ? { origin, paths, message } : undefined }
   }
 }

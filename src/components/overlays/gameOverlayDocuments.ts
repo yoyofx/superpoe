@@ -45,11 +45,18 @@ export const radarDocument = `<!doctype html>
     }
     outlinePath = path;
   };
-  window.drawRadar = ({ width, height, markers, icons = [], route, outline, markerScale = ${defaultGameRadarMarkerScale} }) => {
+  window.drawRadar = ({ width, height, viewport, markers, icons = [], route, outline, markerScale = ${defaultGameRadarMarkerScale} }) => {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     ctx.clearRect(0, 0, width, height);
     const unit = window.devicePixelRatio || 1;
+    const view = viewport && viewport.width > 0 && viewport.height > 0
+      ? viewport
+      : { x: 0, y: 0, width, height };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(view.x, view.y, view.width, view.height);
+    ctx.clip();
     if (outline && outlinePath) {
       ctx.save();
       ctx.setTransform(outline.horizontal, 0, 0, outline.vertical, outline.x, outline.y);
@@ -152,11 +159,11 @@ export const radarDocument = `<!doctype html>
       ctx.lineWidth = 2 * markerUnit;
       ctx.stroke();
 
-      const labelWidth = Math.min(width, Math.ceil(ctx.measureText(label).width) + 2 * labelPadding);
+      const labelWidth = Math.min(view.width, Math.ceil(ctx.measureText(label).width) + 2 * labelPadding);
       const right = x + labelGap;
-      const preferredX = right + labelWidth <= width ? right : x - labelGap - labelWidth;
-      const labelX = Math.max(0, Math.min(width - labelWidth, preferredX));
-      const labelY = Math.max(0, Math.min(height - labelHeight, y - labelHeight / 2));
+      const preferredX = right + labelWidth <= view.x + view.width ? right : x - labelGap - labelWidth;
+      const labelX = Math.max(view.x, Math.min(view.x + view.width - labelWidth, preferredX));
+      const labelY = Math.max(view.y, Math.min(view.y + view.height - labelHeight, y - labelHeight / 2));
       ctx.fillStyle = 'rgba(19, 19, 16, .92)';
       ctx.fillRect(labelX, labelY, labelWidth, labelHeight);
       ctx.fillStyle = color;
@@ -167,13 +174,14 @@ export const radarDocument = `<!doctype html>
       ctx.font = '600 ' + 13 * unit + 'px Microsoft YaHei UI, sans-serif';
       const { origin } = route;
       const messageWidth = ctx.measureText(route.message).width + 14 * unit;
-      const x = Math.max(0, Math.min(width - messageWidth, origin.x - messageWidth / 2));
-      const y = Math.max(0, Math.min(height - 22 * unit, origin.y + 18 * unit));
+      const x = Math.max(view.x, Math.min(view.x + view.width - messageWidth, origin.x - messageWidth / 2));
+      const y = Math.max(view.y, Math.min(view.y + view.height - 22 * unit, origin.y + 18 * unit));
       ctx.fillStyle = 'rgba(19, 19, 16, .86)';
       ctx.fillRect(x, y, messageWidth, 22 * unit);
       ctx.fillStyle = '#f1dfb3';
       ctx.fillText(route.message, x + 7 * unit, y + 11 * unit);
     }
+    ctx.restore();
   };
 </script>
 </html>`

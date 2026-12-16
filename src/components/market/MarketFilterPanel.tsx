@@ -754,30 +754,29 @@ function StatRow({
   onWeight: (token: string, value: string) => void
   onTier: (stat: MarketFilterSelectedStatView, min: string, max: string) => void
 }) {
+  const metaLabel = [
+    stat.groupType ? stat.groupType.toUpperCase() : '',
+    stat.outsideScope ? text(language, 'May not apply to this item', '可能不适用于当前物品', '可能不適用於目前物品', '현재 아이템에 적용되지 않을 수 있음') : '',
+  ].filter(Boolean).join(' · ')
   return <article className={`market-filter-stat-row${stat.disabled ? ' disabled' : ''}${stat.outsideScope ? ' outside' : ''}`}>
-    <div className="market-filter-stat-heading">
-      <span>
-        <strong>{stat.label}</strong>
-        <small>{[
-          stat.groupType ? stat.groupType.toUpperCase() : '',
-          stat.outsideScope ? text(language, 'May not apply to this item', '可能不适用于当前物品', '可能不適用於目前物品', '현재 아이템에 적용되지 않을 수 있음') : '',
-        ].filter(Boolean).join(' · ')}</small>
-      </span>
-      <span className="market-filter-stat-row-actions">
-        <button className="market-filter-icon-button" type="button" disabled={busy}
-          title={stat.disabled
-            ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
-            : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')}
-          aria-label={stat.disabled
-            ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
-            : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')}
-          aria-pressed={!stat.disabled} onClick={onToggle}><Power /></button>
-        <button className="market-filter-icon-button danger" type="button" disabled={busy}
-          title={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
-          aria-label={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
-          onClick={onRemove}><Trash2 /></button>
-      </span>
+    <div className="market-filter-stat-copy">
+      <strong>{stat.label}</strong>
+      {metaLabel && <small>{metaLabel}</small>}
     </div>
+    <span className="market-filter-stat-row-actions">
+      <button className="market-filter-icon-button" type="button" disabled={busy}
+        title={stat.disabled
+          ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
+          : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')}
+        aria-label={stat.disabled
+          ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
+          : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')}
+        aria-pressed={!stat.disabled} onClick={onToggle}><Power /></button>
+      <button className="market-filter-icon-button danger" type="button" disabled={busy}
+        title={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
+        aria-label={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
+        onClick={onRemove}><Trash2 /></button>
+    </span>
     <div className="market-filter-stat-controls">
       <RangeInputs range={stat.range} busy={busy} language={language}
         onCommit={(min, max) => onRange(stat.range.token, min, max)} />

@@ -921,13 +921,14 @@ export class XiletradeDataCatalog {
   }
 
   /** Resolves a localized base name through the stable Xiletrade base ID. */
-  resolveBaseType(locale: LibraryTextLocale, value: string): string | undefined {
+  resolveBaseType(locale: LibraryTextLocale, value: string, options: { allowContains?: boolean } = {}): string | undefined {
     const normalized = normalizedKey(value)
     if (!normalized) return undefined
     const preferred = locale in localeMap ? localeMap[locale as LibraryTextLocale] : locale as XiletradeLocale
     const locales: XiletradeLocale[] = [preferred, 'zh-CN', 'zh-TW', 'ko-KR', 'en-US']
     const canonicalBases = this.get('en-US').bases || []
-    for (const candidateLocale of [...new Set(locales)]) {
+    const candidateLocales = [...new Set(locales)]
+    for (const candidateLocale of candidateLocales) {
       const displayBases = this.get(candidateLocale).bases || []
       const displayBase = displayBases.find((entry) => (
         normalizedKey(entry.name) === normalized || normalizedKey(entry.name_en) === normalized
@@ -938,10 +939,26 @@ export class XiletradeDataCatalog {
     // ItemsTwo has no stable ID for ordinary bases and localized files can
     // have different ordering. Never translate a base by array position.
     const canonicalCurrencies = this.get('en-US').currencies || []
-    for (const candidateLocale of [...new Set(locales)]) {
+    for (const candidateLocale of candidateLocales) {
       const currency = findCurrency(this.get(candidateLocale).currencies, value)
       if (!currency) continue
       return canonicalCurrencies.find((entry) => entry.id === currency.id)?.text || currency.text
+    }
+    if (options.allowContains) {
+      const canonicalById = new Map(canonicalBases.map((entry) => [entry.id, entry]))
+      for (const candidateLocale of candidateLocales) {
+        const displayBases = this.get(candidateLocale).bases || []
+        let match: XiletradeBaseEntry | undefined
+        let matchLength = 0
+        for (const entry of displayBases) {
+          if (!entry.name || /^Gems/u.test(entry.id)) continue
+          const candidate = normalizedKey(entry.name)
+          if (!candidate || entry.name.length <= matchLength || !normalized.includes(candidate)) continue
+          match = entry
+          matchLength = entry.name.length
+        }
+        if (match) return canonicalById.get(match.id)?.name_en || match.name_en
+      }
     }
     return undefined
   }
