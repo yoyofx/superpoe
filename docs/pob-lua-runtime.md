@@ -14,8 +14,8 @@ when Electron is ready and does not block the first window.
 - the LuaJIT source commit used for our native binaries;
 - the sidecar protocol version.
 
-The current PoB snapshot is release 0.23.0 at commit
-`99bc6e107fd36ae541b349fc36a44281cb371313`. Its 1057 included Lua source
+The current PoB snapshot is release 0.25.0 at commit
+`9a094f80853e72e5ca4a71530363dd5ea478dcb0`. Its 1067 included Lua source
 files match the upstream commit after normalizing line endings.
 
 PoB2 commits a prebuilt Windows `lua51.dll` but does not publish the LuaJIT

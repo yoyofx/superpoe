@@ -79,6 +79,10 @@ async function fetchWithTimeout(fetchImpl: typeof fetch, url: string): Promise<R
   }
 }
 
+function isPoeBuildCode(code: string): boolean {
+  return code.length <= 2_000_000 && /^[A-Za-z0-9_-]+={0,2}$/.test(code)
+}
+
 async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: string }, fetchImpl: typeof fetch): Promise<PoeNinjaImportResult> {
   const apiUrl = `${POE_NINJA_API_ORIGIN}/poe2/api/profile/characters/${encodeURIComponent(ref.account)}/${encodeURIComponent(ref.league)}/${encodeURIComponent(ref.character)}/model/0`
   const response = await fetchWithTimeout(fetchImpl, apiUrl)
@@ -93,7 +97,7 @@ async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: st
 
   const model = payload.type === 'found' ? payload.charModel : undefined
   const code = typeof model?.pathOfBuildingExport === 'string' ? model.pathOfBuildingExport.trim() : ''
-  if (!/^[A-Za-z0-9_-]+={0,2}$/.test(code)) {
+  if (!isPoeBuildCode(code)) {
     throw new PoeNinjaImportError('This poe.ninja character has no usable Path of Building code')
   }
 
@@ -105,14 +109,19 @@ export async function requestPoeNinjaBuild(
   value: unknown,
   fetchImpl: typeof fetch = fetch,
   readCharacterPage?: (sourceUrl: string) => Promise<string>,
+  readOpenCharacterPage?: (sourceUrl: string) => Promise<string>,
 ): Promise<PoeNinjaImportResult> {
   const ref = parsePoeNinjaCharacterUrl(value)
+  const openPageCode = (await readOpenCharacterPage?.(ref.sourceUrl))?.trim()
+  if (openPageCode && isPoeBuildCode(openPageCode)) {
+    return { code: openPageCode, sourceUrl: ref.sourceUrl, suggestedName: ref.character }
+  }
   try {
     return await requestCharacterModel(ref, fetchImpl)
   } catch (error: unknown) {
     if (!readCharacterPage) throw error
     const code = (await readCharacterPage(ref.sourceUrl)).trim()
-    if (code.length > 2_000_000 || !/^[A-Za-z0-9_-]+={0,2}$/.test(code)) {
+    if (!isPoeBuildCode(code)) {
       throw new PoeNinjaImportError('The poe.ninja character page has no usable Path of Building code')
     }
     return { code, sourceUrl: ref.sourceUrl, suggestedName: ref.character }

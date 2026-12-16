@@ -1,4 +1,4 @@
-import type { UpdateState } from './types/appUpdater'
+import type { DownloadTestState, UpdateChannel, UpdateState } from './types/appUpdater'
 
 export {}
 
@@ -38,11 +38,15 @@ declare global {
       onOpenRequested(callback: () => void): () => void
     }
     pob2GameRadar?: {
+      openDiagnostics(): Promise<void>
+      getDiagnostics(): Promise<import('./types/gameRadar').GameRadarLog>
+      copyDiagnostics(): Promise<void>
       openSettings(): Promise<void>
       getStatus(): Promise<import('./types/gameRadar').GameRadarStatus | null>
       setEnabled(enabled: boolean): Promise<void>
       setMultiRoute(enabled: boolean): Promise<void>
       setShowOutline(enabled: boolean): Promise<void>
+      setIconLayer(layer: import('./types/gameRadarIcons').GameRadarIconLayer, enabled: boolean): Promise<void>
       setMarkerScale(scale: number): Promise<void>
       setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
       onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void
@@ -289,6 +293,10 @@ declare global {
     pob2Updater?: {
       check(channel?: 'release' | 'dev'): Promise<UpdateCheckResult>
       install(): Promise<void>
+      testDownload(channel: UpdateChannel): Promise<void>
+      cancelDownloadTest(): Promise<void>
+      getDownloadTest(): Promise<DownloadTestState | undefined>
+      onDownloadTest(callback: (state: DownloadTestState) => void): () => void
       restartsAfterInstall: boolean
       ready(): void
       setConfig(config: { channel?: string; intervalMinutes?: number }): void

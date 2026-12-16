@@ -157,6 +157,11 @@ export function EquipmentLibraryPicker({ mode, title, subtitle, currentSlot, dif
     setTooltip({ entryId: entry.id, left, top })
   }
 
+  const handleEntryClick = (entry: EquipmentLibraryEntry) => {
+    hideTooltip()
+    setSelectedId((current) => current === entry.id ? null : entry.id)
+  }
+
   const tooltipEntry = tooltip ? entries.find((entry) => entry.id === tooltip.entryId) : undefined
   const comparisonSlotName = differenceSlotName || (mode === 'equipment' ? currentSlot : undefined)
   const renderCard = (entry: EquipmentLibraryEntry) => <article
@@ -165,7 +170,7 @@ export function EquipmentLibraryPicker({ mode, title, subtitle, currentSlot, dif
     onMouseEnter={(event) => showTooltip(event, entry)}
     onMouseLeave={scheduleTooltipHide}
   >
-    <button type="button" className="library-item-card-main" onClick={() => setSelectedId((current) => current === entry.id ? null : entry.id)} aria-pressed={selectedId === entry.id}>
+    <button type="button" className="library-item-card-main" onClick={() => handleEntryClick(entry)} aria-pressed={selectedId === entry.id}>
       <span className="library-item-card-icon">{entry.view.iconUrl ? <img src={entry.view.iconUrl} alt="" /> : <FileText />}</span>
       <span className="library-item-card-copy"><strong>{equipmentItemName(entry.view, lang)}</strong><small>{equipmentItemBaseType(entry.view, lang)}</small><em>{entry.sources.map((source) => source.kind).join(' / ')}</em></span>
     </button>

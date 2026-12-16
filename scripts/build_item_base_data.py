@@ -58,26 +58,42 @@ def number_fields(block: str, section: str):
     return values or None
 
 
+def iter_item_bases(source: Path):
+    pattern = re.compile(r'itemBases\["([^"]+)"\]\s*=\s*\{')
+    for path in sorted(source.glob("*.lua")):
+        text = path.read_text(encoding="utf-8")
+        for match in pattern.finditer(text):
+            base_id = match.group(1)
+            block = balanced_table(text, match.end() - 1)
+            name = string_field(block, "name") if base_id.startswith("Metadata/") else base_id
+            if name:
+                yield base_id, name, block
+
+
 def main():
     if not SOURCE.is_dir():
         raise SystemExit(f"missing PoB item bases: {SOURCE}")
 
     bases = {}
-    pattern = re.compile(r'itemBases\["([^"]+)"\]\s*=\s*\{')
-    for path in sorted(SOURCE.glob("*.lua")):
-        text = path.read_text(encoding="utf-8")
-        for match in pattern.finditer(text):
-            block = balanced_table(text, match.end() - 1)
-            entry = {
-                "type": string_field(block, "type"),
-                "subType": string_field(block, "subType"),
-                "weapon": number_fields(block, "weapon"),
-                "armour": number_fields(block, "armour"),
-                "flask": number_fields(block, "flask"),
-                "charm": number_fields(block, "charm"),
-                "requirements": number_fields(block, "req"),
-            }
-            bases[match.group(1)] = {key: value for key, value in entry.items() if value is not None}
+    default_priority = {}
+    for base_id, name, block in iter_item_bases(SOURCE):
+        requirements = number_fields(block, "req")
+        # Match PoB2's default for records that share a display name.
+        hidden = bool(re.search(r"^\s*hidden\s*=\s*true\b", block, re.M))
+        priority = (hidden, (requirements or {}).get("level", 1), base_id)
+        if name in default_priority and default_priority[name] <= priority:
+            continue
+        default_priority[name] = priority
+        entry = {
+            "type": string_field(block, "type"),
+            "subType": string_field(block, "subType"),
+            "weapon": number_fields(block, "weapon"),
+            "armour": number_fields(block, "armour"),
+            "flask": number_fields(block, "flask"),
+            "charm": number_fields(block, "charm"),
+            "requirements": requirements,
+        }
+        bases[name] = {key: value for key, value in entry.items() if value is not None}
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps({"bases": bases}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

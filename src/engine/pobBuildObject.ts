@@ -1,5 +1,6 @@
 import { decodeBuildCode, decodeCodeToXml, encodeXmlToCode, type NodeJewels } from './buildCode.js'
 import { normalizePobBuildXml } from './pobItemCompatibility.js'
+import { equipmentSlotNamesEqual } from './equipmentSlot.js'
 import {
   clonePobXmlDocument,
   findPobXmlElements,
@@ -360,7 +361,7 @@ export class PobBuildObject {
     const itemSets = getPobXmlDirectChildren(items[0], 'ItemSet').filter((entry) => entry.attrib.id === itemSetId)
     if (itemSets.length !== 1) throw new Error(`ItemSet "${itemSetId}" matched ${itemSets.length} elements; expected exactly one`)
     const itemSet = itemSets[0]
-    const slots = getPobXmlDirectChildren(itemSet, 'Slot').filter((entry) => entry.attrib.name === slotName)
+    const slots = getPobXmlDirectChildren(itemSet, 'Slot').filter((entry) => equipmentSlotNamesEqual(entry.attrib.name || '', slotName))
     if (slots.length !== 1) throw new Error(`ItemSet "${itemSetId}" contains ${slots.length} slots named "${slotName}"; expected exactly one`)
     const slot = slots[0]
     if (slot.attrib.itemId === itemId) return false
@@ -378,7 +379,7 @@ export class PobBuildObject {
     const itemSets = getPobXmlDirectChildren(items, 'ItemSet').filter((entry) => entry.attrib.id === itemSetId)
     if (itemSets.length !== 1) throw new Error(`ItemSet "${itemSetId}" matched ${itemSets.length} elements; expected exactly one`)
     const itemSet = itemSets[0]
-    const slots = getPobXmlDirectChildren(itemSet, 'Slot').filter((entry) => entry.attrib.name === slotName)
+    const slots = getPobXmlDirectChildren(itemSet, 'Slot').filter((entry) => equipmentSlotNamesEqual(entry.attrib.name || '', slotName))
     if (slots.length !== 1) throw new Error(`ItemSet "${itemSetId}" contains ${slots.length} slots named "${slotName}"; expected exactly one`)
 
     const itemNodes = getPobXmlDirectChildren(items, 'Item')

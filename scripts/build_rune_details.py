@@ -5,8 +5,10 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
+
+from sync_poe2db_item_icons import MetaParser, SOCKETABLE_PAGE_SLUGS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +93,20 @@ def load_localized_names() -> dict[str, dict[str, str]]:
                     localized.setdefault(key, {})[language] = name
             except (OSError, TimeoutError) as error:
                 print(f"[warning] Unable to refresh {language} names from {url}: {error}", file=sys.stderr)
+    for name, slug in SOCKETABLE_PAGE_SLUGS.items():
+        names = localized.setdefault(normalize(name), {})
+        for language, locale in (("zh-rCN", "cn"), ("zh-rTW", "tw")):
+            url = f"https://poe2db.tw/{locale}/{quote(slug)}"
+            try:
+                request = Request(url, headers={"User-Agent": "SuperPoE rune detail pipeline/1.0"})
+                with urlopen(request, timeout=12) as response:
+                    parser = MetaParser()
+                    parser.feed(response.read().decode("utf-8", errors="replace"))
+                title = parser.values.get("og:title", "")
+                if any(ord(char) > 127 for char in title):
+                    names[language] = title
+            except (OSError, TimeoutError) as error:
+                print(f"[warning] Unable to refresh {language} name from {url}: {error}", file=sys.stderr)
     return localized
 
 

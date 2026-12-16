@@ -58,6 +58,7 @@ const previewRadar = (markerScale: number) => radarDocument.replace('<style>', '
         { ...exit, label: '示例出口', kind: 'exit', selected: true, routeStyle: 0 },
         { ...checkpoint, label: '示例记录点', kind: 'checkpoint', selected: false, routeStyle: 1 },
         { ...point(.65, .73), label: '示例奖励', kind: 'reward', selected: false },
+        { ...point(.21, .55), label: '首领房', kind: 'boss', selected: false },
       ],
       route: {
         origin: point(.5, .66),

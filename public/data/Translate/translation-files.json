@@ -5,6 +5,7 @@
     "commit": "adc6e5391dea73fb3b7780bfe9570348525f6b67",
     "path": "Data/Translate"
   },
+  "supplementalStats": "src/data/translations/pob-stat-supplements.csv",
   "languages": {
     "zh-rCN": [
       "tree_dn.csv",
@@ -72,7 +73,8 @@
       "Uniques.txt.csv",
       "Unsorted.csv",
       "unused.csv",
-      "Z.csv"
+      "Z.csv",
+      "superpoe-statDescriptions.csv"
     ],
     "zh-rTW": [
       "tree_dn.csv",
@@ -93,7 +95,8 @@
       "stats_words_prefix.csv",
       "stats_words_suffix.csv",
       "Uniques.txt.csv",
-      "Z.csv"
+      "Z.csv",
+      "superpoe-statDescriptions.csv"
     ],
     "ko-KR": [
       "tree_dn.csv",
@@ -175,7 +178,8 @@
       "탐광.csv",
       "한손검.csv",
       "한손도끼.csv",
-      "한손철퇴.csv"
+      "한손철퇴.csv",
+      "superpoe-statDescriptions.csv"
     ]
   }
 }

@@ -322,6 +322,14 @@ contextBridge.exposeInMainWorld('pob2LiveFilter', {
 contextBridge.exposeInMainWorld('pob2Updater', {
   check: (channel?: string) => ipcRenderer.invoke('updater:check', channel),
   install: () => ipcRenderer.invoke('updater:install'),
+  testDownload: (channel: 'release' | 'dev') => ipcRenderer.invoke('updater:test-download', channel),
+  cancelDownloadTest: () => ipcRenderer.invoke('updater:cancel-download-test'),
+  getDownloadTest: () => ipcRenderer.invoke('updater:get-download-test'),
+  onDownloadTest: (callback: (state: import('../src/types/appUpdater.js').DownloadTestState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/appUpdater.js').DownloadTestState) => callback(state)
+    ipcRenderer.on('updater:download-test-state', handler)
+    return () => ipcRenderer.removeListener('updater:download-test-state', handler)
+  },
   restartsAfterInstall: process.platform === 'win32',
   ready: () => ipcRenderer.send('updater:renderer-ready'),
   setConfig: (config: { channel?: string; intervalMinutes?: number }) => ipcRenderer.send('updater:set-config', config),

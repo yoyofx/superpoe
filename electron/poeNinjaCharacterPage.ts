@@ -1,4 +1,4 @@
-import { BrowserWindow, session } from 'electron'
+import { BrowserWindow, session, type WebContents } from 'electron'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parsePoeNinjaCharacterUrl, PoeNinjaImportError } from './poeNinjaClient.js'
 
@@ -6,8 +6,20 @@ const EXPORT_TIMEOUT_MS = 35_000
 
 const READ_EXPORT = `document.querySelector('input[readonly][aria-label="Import code for Path of Building" i]')?.value.trim() || ''`
 
+export async function readPoeNinjaExport(contents: WebContents): Promise<string> {
+  if (contents.isDestroyed()) return ''
+  const frame = contents.mainFrame
+  const url = frame.url
+  // The export can be ready while unrelated resources are still loading.
+  const code = await frame.executeJavaScript(READ_EXPORT).catch(() => null)
+  return typeof code === 'string' && !contents.isDestroyed() && contents.mainFrame === frame && frame.url === url ? code : ''
+}
+
 export async function readPoeNinjaCharacterPage(sourceUrl: string): Promise<string> {
   const character = parsePoeNinjaCharacterUrl(sourceUrl)
+  const pageUrl = new URL(character.sourceUrl)
+  pageUrl.pathname = pageUrl.pathname.replace(/\/passive-tree\/?$/, '')
+  pageUrl.hash = ''
   const matchesCharacter = (url: string) => {
     try {
       const candidate = parsePoeNinjaCharacterUrl(url)
@@ -40,15 +52,15 @@ export async function readPoeNinjaCharacterPage(sourceUrl: string): Promise<stri
 
   const read = async () => {
     let failedLoad: unknown
-    void contents.loadURL(character.sourceUrl).catch((error: unknown) => {
+    void contents.loadURL(pageUrl.href).catch((error: unknown) => {
       // Verification can replace the initial document with the character page.
       if (!(error instanceof Error && 'code' in error && error.code === 'ERR_ABORTED')) failedLoad = error
     })
     while (!contents.isDestroyed()) {
       if (failedLoad) throw failedLoad
-      if (!contents.isLoadingMainFrame() && matchesCharacter(contents.getURL())) {
-        const code: unknown = await contents.executeJavaScriptInIsolatedWorld(1004, [{ code: READ_EXPORT }]).catch(() => null)
-        if (typeof code === 'string' && code && matchesCharacter(contents.getURL())) return code
+      if (matchesCharacter(contents.getURL())) {
+        const code = await readPoeNinjaExport(contents)
+        if (code) return code
       }
       await delay(250)
     }
@@ -58,7 +70,7 @@ export async function readPoeNinjaCharacterPage(sourceUrl: string): Promise<stri
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => reject(new PoeNinjaImportError('The poe.ninja character page did not provide a Path of Building code in time', 504)), EXPORT_TIMEOUT_MS)
+      timer = setTimeout(() => reject(new PoeNinjaImportError('poe.ninja did not provide a build code in time. Open the character in Reference, complete any site verification, then use the import button on that page.', 504)), EXPORT_TIMEOUT_MS)
     })
     return await Promise.race([read(), timeout])
   } finally {

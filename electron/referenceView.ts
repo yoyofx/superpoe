@@ -1,4 +1,5 @@
 import { BrowserWindow, WebContentsView, shell, type Rectangle, type WebContents } from 'electron'
+import { readPoeNinjaExport } from './poeNinjaCharacterPage.js'
 
 import type { ReferenceNavigationCommand, ReferencePoeNinjaImportEvent, ReferenceSiteConfig, ReferenceViewState } from '../src/types/reference.js'
 
@@ -237,7 +238,7 @@ export class ReferenceViewManager {
       publish()
     })
     contents.on('did-stop-loading', publish)
-    contents.on('did-stop-loading', () => void this.injectPoeNinjaImportButton(contents))
+    contents.on('dom-ready', () => void this.injectPoeNinjaImportButton(contents))
     contents.on('did-navigate', () => {
       publish()
       void this.injectPoeNinjaImportButton(contents)
@@ -293,16 +294,24 @@ export class ReferenceViewManager {
   private async injectPoeNinjaImportButton(contents: WebContents): Promise<void> {
     if (this.site.id !== 'ninja' || contents.isDestroyed() || contents.getURL() === '') return
     try {
-      await contents.executeJavaScript(POE_NINJA_IMPORT_SCRIPT, true)
+      await contents.mainFrame.executeJavaScript(POE_NINJA_IMPORT_SCRIPT, true)
     } catch {
       // Pages can be destroyed between navigation events and script execution.
     }
   }
 
+  async readOpenPoeNinjaCharacter(sourceUrl: string): Promise<string> {
+    const contents = this.view?.webContents
+    if (this.site.id !== 'ninja' || !contents || contents.isDestroyed()) return ''
+    // Hashes point to sections of the same build. The query can select a different snapshot.
+    if (contents.getURL().split('#')[0] !== sourceUrl.split('#')[0]) return ''
+    return readPoeNinjaExport(contents)
+  }
+
   resetPoeNinjaImportButton(): void {
     const contents = this.view?.webContents
     if (this.site.id !== 'ninja' || !contents || contents.isDestroyed()) return
-    void contents.executeJavaScript(POE_NINJA_IMPORT_RESET_SCRIPT, true)
+    void contents.mainFrame.executeJavaScript(POE_NINJA_IMPORT_RESET_SCRIPT, true)
       .then(() => this.injectPoeNinjaImportButton(contents))
       .catch(() => {
         // The embedded page may have been closed while the import completed.

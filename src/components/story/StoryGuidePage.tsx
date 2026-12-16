@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { ArrowLeft, BarChart3, BookOpen, ChevronLeft, ChevronRight, Copy, Edit3, FileArchive, ImagePlus, LocateFixed, Map, PackageOpen, Plus, RefreshCw, Save, Search, Timer, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { BarChart3, ChevronLeft, ChevronRight, Copy, Edit3, FileArchive, ImagePlus, LocateFixed, Map, PackageOpen, Plus, RefreshCw, Save, Search, Timer, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { BuildCenterNav } from '@/components/BuildCenter'
-import { AgentLauncher } from '@/agent/AgentWorkspace'
+import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
+import { uiText } from '@/i18n/uiLocale'
+import { useTranslation } from '@/i18n/useTranslation'
 import { loadBundledStoryGuide, storyAreas } from '@/data/storyGuide/loadContent'
 import { createStoryNode, deleteStoryNode, findStoryArea, setStoryFlow, storyNodeName, validateStoryChapter } from '@/engine/storyGuide'
 import { makeStoryGuideLibrary, parseStoryGuideLibrary, serializeStoryGuideLibrary, STORY_GUIDE_IMAGE_MAX_BYTES } from '@/engine/storyGuidePackage'
@@ -13,6 +15,7 @@ import './storyGuide.css'
 interface Props {
   realm: 'international' | 'chinese'
   onBack: () => void
+  onSettings: () => void
   onCenter: () => void
   onLibrary: () => void
   onTradeCenter: () => void
@@ -50,20 +53,8 @@ function writeResources(library: StoryGuideLibraryPayload) {
   return write
 }
 
-function StoryGuideHeader({ onBack, children }: { onBack: () => void; children?: ReactNode }) {
-  return (
-    <header className="sg-header">
-      <div className="sg-heading">
-        <button type="button" onClick={onBack} title="返回上一页"><ArrowLeft size={16} aria-hidden="true" />返回</button>
-        <BookOpen size={23} aria-hidden="true" />
-        <div><small>SUPERPOE2 · CAMPAIGN RACING</small><h1>剧情竞速</h1></div>
-      </div>
-      {children}
-    </header>
-  )
-}
-
-export function StoryGuidePage(props: Props) {
+export function StoryGuidePage({ onBack, onSettings, ...props }: Props) {
+  const { lang } = useTranslation()
   const [initial, setInitial] = useState(() => sessionDrafts ? { chapters: sessionDrafts, contentVersion: sessionContentVersion } : null)
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -79,20 +70,22 @@ export function StoryGuidePage(props: Props) {
     }).catch(error => { if (active) setLoadError(errorText(error)) })
     return () => { active = false }
   }, [initial, attempt])
-  if (initial) return <StoryGuideWorkspace {...props} initial={initial} />
-  return <div className="story-guide">
-    <BuildCenterNav active="story" {...props} />
-    <main className="sg-workspace">
-      <StoryGuideHeader onBack={props.onBack} />
-      <div className="sg-notice" role="status">
-        <span>{loadError ? `读取剧情资源失败：${loadError}` : '正在加载剧情资源…'}</span>
-        {loadError && <button aria-label="重新加载数据" title="重新加载数据" onClick={() => { setLoadError(''); setAttempt(value => value + 1) }}><RefreshCw size={15} /></button>}
-      </div>
-    </main>
-  </div>
+  return <>
+    <WorkbenchPageHeader title={uiText(lang, 'Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱')}
+      onBack={onBack} onSettings={onSettings} onCommunity={props.onCommunity} />
+    {initial ? <StoryGuideWorkspace {...props} initial={initial} /> : <div className="story-guide">
+      <BuildCenterNav active="story" showBrand={false} {...props} />
+      <main className="sg-workspace">
+        <div className="sg-notice" role="status">
+          <span>{loadError ? `读取剧情资源失败：${loadError}` : '正在加载剧情资源…'}</span>
+          {loadError && <button aria-label="重新加载数据" title="重新加载数据" onClick={() => { setLoadError(''); setAttempt(value => value + 1) }}><RefreshCw size={15} /></button>}
+        </div>
+      </main>
+    </div>}
+  </>
 }
 
-function StoryGuideWorkspace({ realm: initialRealm, initial, onBack, ...navigation }: Props & { initial: Pick<StoryGuideLibraryPayload, 'chapters' | 'contentVersion'> }) {
+function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Omit<Props, 'onBack' | 'onSettings'> & { initial: Pick<StoryGuideLibraryPayload, 'chapters' | 'contentVersion'> }) {
   const [chapters, setChapters] = useState(initial.chapters)
   const [contentVersion, setContentVersion] = useState(initial.contentVersion)
   const [chapterId, setChapterId] = useState(chapters[0].id)
@@ -390,18 +383,17 @@ function StoryGuideWorkspace({ realm: initialRealm, initial, onBack, ...navigati
   }
 
   return <div className={`story-guide${editing ? ' is-editing' : ''}`}>
-    <BuildCenterNav active="story" {...navigation} />
+    <BuildCenterNav active="story" showBrand={false} {...navigation} />
     <main className="sg-workspace">
-      <StoryGuideHeader onBack={onBack}>
+      <header className="sg-header">
         <div className="sg-header-actions">
-          <AgentLauncher />
           <button className={statsOpen ? 'active' : ''} aria-pressed={statsOpen} onClick={() => setStatsOpen(value => !value)}><BarChart3 size={15} />{statsOpen ? '返回路线' : '竞速统计'}</button>
           <button type="button" role="switch" aria-label="计时竞速" aria-checked={timerVisible === true} className={timerVisible ? 'active' : ''} disabled={!window.pob2Desktop || timerVisible === null || timerPending} title={window.pob2Desktop ? '显示或隐藏计时竞速窗口，计时会继续运行' : '计时竞速仅在桌面版中可用'} onClick={() => void toggleTimer()}><Timer size={15} />{timerPending ? '正在切换…' : timerVisible === null ? '计时竞速' : timerVisible ? '计时竞速：显示' : '计时竞速：隐藏'}</button>
           <select aria-label="区域名称版本" value={realm} onChange={event => setRealm(event.target.value as typeof realm)}><option value="chinese">国服名称</option><option value="international">国际服名称</option></select>
           <button disabled={resourcesBusy || saving || exporting} onClick={() => void reloadData()}><RefreshCw size={15} className={reloading ? 'sg-reloading' : undefined} />{reloading ? '正在加载…' : '重新加载数据'}</button>
           <button disabled={resourcesBusy} className={editing ? 'active' : ''} onClick={() => { setStatsOpen(false); setEditing(!editing); setEditorTarget('node'); setNotice('') }}><Edit3 size={15} />{editing ? '返回路线' : '编辑内容'}</button>
         </div>
-      </StoryGuideHeader>
+      </header>
       <div className="sg-controls">
         <section className="sg-control" aria-labelledby="sg-follow-title">
           <div className="sg-control-heading">

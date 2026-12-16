@@ -56,15 +56,13 @@
         "body armour": {
           "type": "SoulCore",
           "stats": [
-            "Gain additional Ailment Threshold equal to 15% of maximum Energy Shield",
-            "Gain additional Stun Threshold equal to 15% of maximum Energy Shield"
+            "40% increased Energy Shield from Equipped Focus"
           ]
         },
         "focus": {
           "type": "SoulCore",
           "stats": [
-            "Gain additional Ailment Threshold equal to 15% of maximum Energy Shield",
-            "Gain additional Stun Threshold equal to 15% of maximum Energy Shield"
+            "30% increased Energy Shield from Equipped Body Armour"
           ]
         }
       },
@@ -110,8 +108,8 @@
         "boots": {
           "type": "SoulCore",
           "stats": [
-            "15% increased Curse Duration",
-            "15% increased Poison Duration"
+            "20% increased Curse Duration",
+            "20% increased Poison Duration"
           ]
         }
       },
@@ -207,13 +205,13 @@
         "boots": {
           "type": "SoulCore",
           "stats": [
-            "12% increased speed of Recoup Effects"
+            "15% increased speed of Recoup Effects"
           ]
         },
         "helmet": {
           "type": "SoulCore",
           "stats": [
-            "8% of Damage taken Recouped as Life"
+            "10% of Damage taken Recouped as Life"
           ]
         }
       },
@@ -243,7 +241,7 @@
         "bow": {
           "type": "SoulCore",
           "stats": [
-            "20% increased Projectile Speed"
+            "Projectiles have 20% chance to Chain an additional time from terrain"
           ]
         }
       },
@@ -294,19 +292,383 @@
         "zh-rTW": "賽匹卡托的支配靈魂核心"
       }
     },
+    "jiquanissoulcoreofautomation": {
+      "name": "Jiquani's Soul Core of Automation",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Totem Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Totem Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的自动灵核",
+        "zh-rTW": "吉卡尼的自動化靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofmalediction": {
+      "name": "Jiquani's Soul Core of Malediction",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Curse Skills"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Curse Skills"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的诅咒灵核",
+        "zh-rTW": "吉卡尼的惡語靈魂核心"
+      }
+    },
+    "jiquanissoulcoreoftargeting": {
+      "name": "Jiquani's Soul Core of Targeting",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Mark Skills"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Mark Skills"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的瞄准灵核",
+        "zh-rTW": "吉卡尼的索敵靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofrallying": {
+      "name": "Jiquani's Soul Core of Rallying",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Warcry Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Warcry Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的集结灵核",
+        "zh-rTW": "吉卡尼的號召靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofradiance": {
+      "name": "Jiquani's Soul Core of Radiance",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Herald Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Herald Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的辐照灵核",
+        "zh-rTW": "吉卡尼的輝耀靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofsevering": {
+      "name": "Jiquani's Soul Core of Severing",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Strike Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Strike Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的切断灵核",
+        "zh-rTW": "吉卡尼的斷切靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofrippling": {
+      "name": "Jiquani's Soul Core of Rippling",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Nova Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Nova Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的涟漪灵核",
+        "zh-rTW": "吉卡尼的漣漪靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofquaking": {
+      "name": "Jiquani's Soul Core of Quaking",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Slam Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Slam Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的震颤灵核",
+        "zh-rTW": "吉卡尼的震顫靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofmunitions": {
+      "name": "Jiquani's Soul Core of Munitions",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Grenade Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Grenade Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的弹药灵核",
+        "zh-rTW": "吉卡尼的彈藥靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofsnares": {
+      "name": "Jiquani's Soul Core of Snares",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Hazard Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Hazard Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的陷阱灵核",
+        "zh-rTW": "吉卡尼的陷阱靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofabundance": {
+      "name": "Jiquani's Soul Core of Abundance",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Plant Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Plant Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的丰饶灵核",
+        "zh-rTW": "吉卡尼的豐饒靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofsqualls": {
+      "name": "Jiquani's Soul Core of Squalls",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Wind Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Wind Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的暴风灵核",
+        "zh-rTW": "吉卡尼的狂風靈魂核心"
+      }
+    },
+    "jiquanissoulcoreofthundering": {
+      "name": "Jiquani's Soul Core of Thundering",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Storm Skill Gems"
+          ]
+        },
+        "caster": {
+          "type": "SoulCore",
+          "stats": [
+            "+1 to Level of all Storm Skill Gems"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "佳华尼的雷鸣灵核",
+        "zh-rTW": "吉卡尼的雷鳴靈魂核心"
+      }
+    },
+    "atzirissoulcoreofdevotion": {
+      "name": "Atziri's Soul Core of Devotion",
+      "variants": {
+        "helmet": {
+          "type": "SoulCore",
+          "stats": [
+            "1% increased Spirit for each Corrupted Item Equipped",
+            "Corrupting will always result in change"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "阿兹里的奉献灵核",
+        "zh-rTW": "阿茲里的奉獻靈魂核心"
+      }
+    },
+    "atzirissoulcoreofvitality": {
+      "name": "Atziri's Soul Core of Vitality",
+      "variants": {
+        "body armour": {
+          "type": "SoulCore",
+          "stats": [
+            "1% increased Maximum Life for each Corrupted Item Equipped",
+            "Corrupting will always result in change"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "阿兹里的活力灵核",
+        "zh-rTW": "阿茲里的活力靈魂核心"
+      }
+    },
+    "atzirissoulcoreofalacrity": {
+      "name": "Atziri's Soul Core of Alacrity",
+      "variants": {
+        "gloves": {
+          "type": "SoulCore",
+          "stats": [
+            "1% increased Skill Speed for each Corrupted Item Equipped",
+            "Corrupting will always result in change"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "阿兹里的敏捷灵核",
+        "zh-rTW": "阿茲里的敏捷靈魂核心"
+      }
+    },
+    "atzirissoulcoreofinoculation": {
+      "name": "Atziri's Soul Core of Inoculation",
+      "variants": {
+        "boots": {
+          "type": "SoulCore",
+          "stats": [
+            "+2% to Chaos Resistance for each Corrupted Item Equipped",
+            "Corrupting will always result in change"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "阿兹里的免疫灵核",
+        "zh-rTW": "阿茲里的免疫靈魂核心"
+      }
+    },
+    "soulcoreofvizoma": {
+      "name": "Soul Core of Vizoma",
+      "variants": {
+        "weapon": {
+          "type": "SoulCore",
+          "stats": [
+            "+150 to Accuracy Rating"
+          ]
+        },
+        "wand": {
+          "type": "SoulCore",
+          "stats": [
+            "30% increased Critical Hit Chance for Spells"
+          ]
+        },
+        "staff": {
+          "type": "SoulCore",
+          "stats": [
+            "30% increased Critical Hit Chance for Spells"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "维佐马的灵核",
+        "zh-rTW": "威索瑪靈魂核心"
+      }
+    },
     "soulcoreoftacati": {
       "name": "Soul Core of Tacati",
       "variants": {
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "15% chance to Poison on Hit with this weapon"
+            "25% increased Magnitude of Poison you inflict"
           ]
         },
         "armour": {
           "type": "SoulCore",
           "stats": [
-            "+11% to Chaos Resistance"
+            "+13% to Chaos Resistance"
           ]
         }
       },
@@ -321,13 +683,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "15% chance to cause Bleeding on Hit"
+            "40% increased Magnitude of Bleeding you inflict"
           ]
         },
         "helmet": {
           "type": "SoulCore",
           "stats": [
-            "20% increased Charm Charges gained"
+            "25% increased Pin duration"
           ]
         }
       },
@@ -342,13 +704,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "Recover 2% of maximum Life on Kill"
+            "Recover 5% of maximum Life on Kill"
           ]
         },
         "body armour": {
           "type": "SoulCore",
           "stats": [
-            "3% increased maximum Life"
+            "5% increased maximum Life"
           ]
         }
       },
@@ -363,13 +725,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "Recover 2% of maximum Mana on Kill"
+            "Recover 4% of maximum Mana on Kill"
           ]
         },
         "helmet": {
           "type": "SoulCore",
           "stats": [
-            "3% increased maximum Mana"
+            "5% increased maximum Mana"
           ]
         }
       },
@@ -384,13 +746,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "30% increased Elemental Damage with Attacks"
+            "40% increased Elemental Damage with Attacks"
           ]
         },
         "armour": {
           "type": "SoulCore",
           "stats": [
-            "+5% to all Elemental Resistances"
+            "+6% to all Elemental Resistances"
           ]
         }
       },
@@ -405,13 +767,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "30% increased Flammability Magnitude"
+            "40% increased Ignite Magnitude"
           ]
         },
         "gloves": {
           "type": "SoulCore",
           "stats": [
-            "+1% to Maximum Fire Resistance"
+            "+2% to Maximum Fire Resistance"
           ]
         }
       },
@@ -426,13 +788,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "30% increased Freeze Buildup"
+            "60% increased Freeze Buildup"
           ]
         },
         "helmet": {
           "type": "SoulCore",
           "stats": [
-            "+1% to Maximum Cold Resistance"
+            "+2% to Maximum Cold Resistance"
           ]
         }
       },
@@ -447,13 +809,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "30% increased chance to Shock"
+            "25% increased Magnitude of Shock you inflict"
           ]
         },
         "boots": {
           "type": "SoulCore",
           "stats": [
-            "+1% to Maximum Lightning Resistance"
+            "+2% to Maximum Lightning Resistance"
           ]
         }
       },
@@ -489,13 +851,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "Attacks with this Weapon Penetrate 15% Elemental Resistances"
+            "Attacks with this Weapon Penetrate 25% Elemental Resistances"
           ]
         },
         "boots": {
           "type": "SoulCore",
           "stats": [
-            "25% increased Elemental Ailment Threshold"
+            "25% reduced Effect of Non-Damaging Ailments on you"
           ]
         }
       },
@@ -537,19 +899,19 @@
         "body armour": {
           "type": "SoulCore",
           "stats": [
-            "Hits against you have 20% reduced Critical Damage Bonus"
+            "Hits against you have 50% reduced Critical Damage Bonus"
           ]
         },
         "shield": {
           "type": "SoulCore",
           "stats": [
-            "Hits against you have 20% reduced Critical Damage Bonus"
+            "Hits against you have 50% reduced Critical Damage Bonus"
           ]
         },
         "buckler": {
           "type": "SoulCore",
           "stats": [
-            "Hits against you have 20% reduced Critical Damage Bonus"
+            "Hits against you have 50% reduced Critical Damage Bonus"
           ]
         }
       },
@@ -564,13 +926,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "Convert 20% of Requirements to Strength"
+            "Convert 40% of Requirements to Strength"
           ]
         },
         "armour": {
           "type": "SoulCore",
           "stats": [
-            "Convert 20% of Requirements to Strength"
+            "Convert 40% of Requirements to Strength"
           ]
         }
       },
@@ -585,13 +947,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "Convert 20% of Requirements to Dexterity"
+            "Convert 40% of Requirements to Dexterity"
           ]
         },
         "armour": {
           "type": "SoulCore",
           "stats": [
-            "Convert 20% of Requirements to Dexterity"
+            "Convert 40% of Requirements to Dexterity"
           ]
         }
       },
@@ -606,13 +968,13 @@
         "weapon": {
           "type": "SoulCore",
           "stats": [
-            "Convert 20% of Requirements to Intelligence"
+            "Convert 40% of Requirements to Intelligence"
           ]
         },
         "armour": {
           "type": "SoulCore",
           "stats": [
-            "Convert 20% of Requirements to Intelligence"
+            "Convert 40% of Requirements to Intelligence"
           ]
         }
       },
@@ -682,7 +1044,7 @@
         "helmet": {
           "type": "SoulCore",
           "stats": [
-            "+1 to maximum Mana per 2 Item Energy Shield on Equipped Helmet"
+            "+1 to maximum Mana per 3 Item Armour on Equipped Helmet"
           ]
         },
         "gloves": {
@@ -754,6 +1116,10 @@
             "Other Modifiers to Movement Speed except for Sprinting do not apply"
           ]
         }
+      },
+      "localizedNames": {
+        "zh-rCN": "埃曼纳姆的凝视",
+        "zh-rTW": "阿姆那姆的邪眼"
       }
     },
     "kurgalsgaze": {
@@ -777,6 +1143,10 @@
             "15% increased Mana Cost Efficiency if you haven't Dodge Rolled Recently"
           ]
         }
+      },
+      "localizedNames": {
+        "zh-rCN": "古加尔的凝视",
+        "zh-rTW": "柯戈的邪眼"
       }
     },
     "tecrodsgaze": {
@@ -800,6 +1170,10 @@
             "10% increased Movement Speed when on Low Life"
           ]
         }
+      },
+      "localizedNames": {
+        "zh-rCN": "特克罗的凝视",
+        "zh-rTW": "特克羅德的邪眼"
       }
     },
     "ulamansgaze": {
@@ -823,6 +1197,10 @@
             "Prevent +3% of Damage from Deflected Hits"
           ]
         }
+      },
+      "localizedNames": {
+        "zh-rCN": "乌拉曼的凝视",
+        "zh-rTW": "烏拉曼的邪眼"
       }
     },
     "desertrune": {
@@ -831,30 +1209,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 7 to 11 Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Adds 7 to 11 Fire Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 8% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 8% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+14% to Fire Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+14% to Fire Resistance"
           ]
         }
       },
@@ -869,30 +1242,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 6 to 10 Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Adds 6 to 10 Cold Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 8% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 8% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+14% to Cold Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+14% to Cold Resistance"
           ]
         }
       },
@@ -907,30 +1275,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 1 to 20 Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Adds 1 to 20 Lightning Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 8% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 8% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+14% to Lightning Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+14% to Lightning Resistance"
           ]
         }
       },
@@ -945,30 +1308,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "16% increased Physical Damage",
-            "Bonded: 20% increased effect of Fully Broken Armour"
+            "16% increased Physical Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "25% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "25% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "25% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "25% increased Spell Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "16% increased Armour, Evasion and Energy Shield",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "16% increased Armour, Evasion and Energy Shield"
           ]
         }
       },
@@ -983,30 +1341,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 4% of Physical Damage as Life",
-            "Bonded: 5% increased maximum Life"
+            "Leeches 4% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+40 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+40 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+40 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+40 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+45 to maximum Life",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+45 to maximum Life"
           ]
         }
       },
@@ -1021,30 +1374,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 3% of Physical Damage as Mana",
-            "Bonded: 5% increased maximum Mana"
+            "Leeches 3% of Physical Damage as Mana"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+60 to maximum Mana"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+60 to maximum Mana"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+30 to maximum Mana",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+30 to maximum Mana"
           ]
         }
       },
@@ -1059,30 +1407,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 25 Life per enemy killed",
-            "Bonded: Regenerate 0.4% of maximum Life per second"
+            "Gain 25 Life per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "8% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "8% increased Energy Shield Recharge Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "8% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "8% increased Energy Shield Recharge Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "Regenerate 0.4% of maximum Life per second",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "Regenerate 0.4% of maximum Life per second"
           ]
         }
       },
@@ -1097,30 +1440,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 20 Mana per enemy killed",
-            "Bonded: 12% of Skill Mana Costs Converted to Life Costs"
+            "Gain 20 Mana per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "25% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "25% increased Mana Regeneration Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "25% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "25% increased Mana Regeneration Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "15% increased Mana Regeneration Rate",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "15% increased Mana Regeneration Rate"
           ]
         }
       },
@@ -1135,30 +1473,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Causes 30% increased Stun Buildup",
-            "Bonded: 40% increased Damage against Immobilised Enemies"
+            "Causes 30% increased Stun Buildup"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 12% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 12% of maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 12% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 12% of maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+75 to Stun Threshold",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+75 to Stun Threshold"
           ]
         }
       },
@@ -1173,30 +1506,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "+90 to Accuracy Rating",
-            "Bonded: Attacks have +1% to Critical Hit Chance"
+            "+90 to Accuracy Rating"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "20% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "20% increased Critical Hit Chance for Spells"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "20% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "20% increased Critical Hit Chance for Spells"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "12% increased Life and Mana Recovery from Flasks",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "12% increased Life and Mana Recovery from Flasks"
           ]
         }
       },
@@ -1211,30 +1539,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 4 to 6 Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Adds 4 to 6 Fire Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 6% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 6% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+10% to Fire Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+10% to Fire Resistance"
           ]
         }
       },
@@ -1249,30 +1572,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 3 to 5 Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Adds 3 to 5 Cold Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 6% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 6% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+10% to Cold Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+10% to Cold Resistance"
           ]
         }
       },
@@ -1287,30 +1605,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 1 to 10 Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Adds 1 to 10 Lightning Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 6% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 6% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+10% to Lightning Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+10% to Lightning Resistance"
           ]
         }
       },
@@ -1325,30 +1638,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "14% increased Physical Damage",
-            "Bonded: 20% increased effect of Fully Broken Armour"
+            "14% increased Physical Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "20% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "20% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "20% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "20% increased Spell Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "14% increased Armour, Evasion and Energy Shield",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "14% increased Armour, Evasion and Energy Shield"
           ]
         }
       },
@@ -1363,30 +1671,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 3% of Physical Damage as Life",
-            "Bonded: 5% increased maximum Life"
+            "Leeches 3% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+30 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+30 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+30 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+30 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+30 to maximum Life",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+30 to maximum Life"
           ]
         }
       },
@@ -1401,30 +1704,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 2% of Physical Damage as Mana",
-            "Bonded: 5% increased maximum Mana"
+            "Leeches 2% of Physical Damage as Mana"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+45 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+45 to maximum Mana"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+45 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+45 to maximum Mana"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+20 to maximum Mana",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+20 to maximum Mana"
           ]
         }
       },
@@ -1439,30 +1737,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 15 Life per enemy killed",
-            "Bonded: Regenerate 0.4% of maximum Life per second"
+            "Gain 15 Life per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "6% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "6% increased Energy Shield Recharge Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "6% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "6% increased Energy Shield Recharge Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "Regenerate 0.35% of maximum Life per second",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "Regenerate 0.35% of maximum Life per second"
           ]
         }
       },
@@ -1477,30 +1770,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 10 Mana per enemy killed",
-            "Bonded: 12% of Skill Mana Costs Converted to Life Costs"
+            "Gain 10 Mana per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "20% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "20% increased Mana Regeneration Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "20% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "20% increased Mana Regeneration Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "12% increased Mana Regeneration Rate",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "12% increased Mana Regeneration Rate"
           ]
         }
       },
@@ -1515,30 +1803,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Causes 20% increased Stun Buildup",
-            "Bonded: 40% increased Damage against Immobilised Enemies"
+            "Causes 20% increased Stun Buildup"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 10% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 10% of maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 10% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 10% of maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+50 to Stun Threshold",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+50 to Stun Threshold"
           ]
         }
       },
@@ -1553,30 +1836,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "+60 to Accuracy Rating",
-            "Bonded: Attacks have +1% to Critical Hit Chance"
+            "+60 to Accuracy Rating"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "16% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "16% increased Critical Hit Chance for Spells"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "16% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "16% increased Critical Hit Chance for Spells"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "8% increased Life and Mana Recovery from Flasks",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "8% increased Life and Mana Recovery from Flasks"
           ]
         }
       },
@@ -1591,30 +1869,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 13 to 16 Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Adds 13 to 16 Fire Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 10% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 10% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+18% to Fire Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+18% to Fire Resistance"
           ]
         }
       },
@@ -1629,30 +1902,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 9 to 15 Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Adds 9 to 15 Cold Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 10% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 10% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+18% to Cold Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+18% to Cold Resistance"
           ]
         }
       },
@@ -1667,30 +1935,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 1 to 30 Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Adds 1 to 30 Lightning Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 10% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 10% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+18% to Lightning Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+18% to Lightning Resistance"
           ]
         }
       },
@@ -1705,30 +1968,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "18% increased Physical Damage",
-            "Bonded: 20% increased effect of Fully Broken Armour"
+            "18% increased Physical Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "30% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "30% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "30% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "30% increased Spell Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "18% increased Armour, Evasion and Energy Shield",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "18% increased Armour, Evasion and Energy Shield"
           ]
         }
       },
@@ -1743,30 +2001,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 5% of Physical Damage as Life",
-            "Bonded: 5% increased maximum Life"
+            "Leeches 5% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+50 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+50 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+50 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+50 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Life",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+60 to maximum Life"
           ]
         }
       },
@@ -1781,30 +2034,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 4% of Physical Damage as Mana",
-            "Bonded: 5% increased maximum Mana"
+            "Leeches 4% of Physical Damage as Mana"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+75 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+75 to maximum Mana"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+75 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+75 to maximum Mana"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+40 to maximum Mana",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+40 to maximum Mana"
           ]
         }
       },
@@ -1819,30 +2067,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 35 Life per enemy killed",
-            "Bonded: Regenerate 0.4% of maximum Life per second"
+            "Gain 35 Life per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "10% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "10% increased Energy Shield Recharge Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "10% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "10% increased Energy Shield Recharge Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "Regenerate 0.45% of maximum Life per second",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "Regenerate 0.45% of maximum Life per second"
           ]
         }
       },
@@ -1857,30 +2100,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 30 Mana per enemy killed",
-            "Bonded: 12% of Skill Mana Costs Converted to Life Costs"
+            "Gain 30 Mana per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "30% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "30% increased Mana Regeneration Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "30% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "30% increased Mana Regeneration Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "18% increased Mana Regeneration Rate",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "18% increased Mana Regeneration Rate"
           ]
         }
       },
@@ -1895,30 +2133,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Causes 40% increased Stun Buildup",
-            "Bonded: 40% increased Damage against Immobilised Enemies"
+            "Causes 40% increased Stun Buildup"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 14% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 14% of maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 14% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 14% of maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+100 to Stun Threshold",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+100 to Stun Threshold"
           ]
         }
       },
@@ -1933,30 +2166,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "+120 to Accuracy Rating",
-            "Bonded: Attacks have +1% to Critical Hit Chance"
+            "+120 to Accuracy Rating"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "24% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "24% increased Critical Hit Chance for Spells"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "24% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "24% increased Critical Hit Chance for Spells"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "16% increased Life and Mana Recovery from Flasks",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "16% increased Life and Mana Recovery from Flasks"
           ]
         }
       },
@@ -1971,30 +2199,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 17 to 20 Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Adds 17 to 20 Fire Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 12% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Fire Damage",
-            "Bonded: 30% increased Ignite Magnitude"
+            "Gain 12% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+22% to Fire Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+22% to Fire Resistance"
           ]
         }
       },
@@ -2009,30 +2232,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 16 to 20 Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Adds 16 to 20 Cold Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 12% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Cold Damage",
-            "Bonded: 30% increased Freeze Buildup"
+            "Gain 12% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+22% to Cold Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+22% to Cold Resistance"
           ]
         }
       },
@@ -2047,30 +2265,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 1 to 40 Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Adds 1 to 40 Lightning Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 12% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Lightning Damage",
-            "Bonded: 30% increased Magnitude of Shock you inflict"
+            "Gain 12% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+22% to Lightning Resistance",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+22% to Lightning Resistance"
           ]
         }
       },
@@ -2085,30 +2298,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "20% increased Physical Damage",
-            "Bonded: 20% increased effect of Fully Broken Armour"
+            "20% increased Physical Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "35% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "35% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "35% increased Spell Damage",
-            "Bonded: Break Armour on Critical Hit with Spells equal to 12% of Physical Damage dealt"
+            "35% increased Spell Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "20% increased Armour, Evasion and Energy Shield",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "20% increased Armour, Evasion and Energy Shield"
           ]
         }
       },
@@ -2123,30 +2331,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 6% of Physical Damage as Life",
-            "Bonded: 5% increased maximum Life"
+            "Leeches 6% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+60 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Energy Shield",
-            "Bonded: 5% increased maximum Life"
+            "+60 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+75 to maximum Life",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+75 to maximum Life"
           ]
         }
       },
@@ -2161,30 +2364,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 5% of Physical Damage as Mana",
-            "Bonded: 5% increased maximum Mana"
+            "Leeches 5% of Physical Damage as Mana"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+90 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+90 to maximum Mana"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+90 to maximum Mana",
-            "Bonded: 5% increased maximum Mana"
+            "+90 to maximum Mana"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+50 to maximum Mana",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+50 to maximum Mana"
           ]
         }
       },
@@ -2199,30 +2397,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 45 Life per enemy killed",
-            "Bonded: Regenerate 0.4% of maximum Life per second"
+            "Gain 45 Life per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "12% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "12% increased Energy Shield Recharge Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "12% increased Energy Shield Recharge Rate",
-            "Bonded: 8% of Damage taken Recouped as Life"
+            "12% increased Energy Shield Recharge Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "Regenerate 0.5% of maximum Life per second",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "Regenerate 0.5% of maximum Life per second"
           ]
         }
       },
@@ -2237,30 +2430,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 40 Mana per enemy killed",
-            "Bonded: 12% of Skill Mana Costs Converted to Life Costs"
+            "Gain 40 Mana per enemy killed"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "35% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "35% increased Mana Regeneration Rate"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "35% increased Mana Regeneration Rate",
-            "Bonded: 16% increased Mana Cost Efficiency"
+            "35% increased Mana Regeneration Rate"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "21% increased Mana Regeneration Rate",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "21% increased Mana Regeneration Rate"
           ]
         }
       },
@@ -2275,30 +2463,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Causes 50% increased Stun Buildup",
-            "Bonded: 40% increased Damage against Immobilised Enemies"
+            "Causes 50% increased Stun Buildup"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 16% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 16% of maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 16% of maximum Energy Shield",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Gain additional Stun Threshold equal to 16% of maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+125 to Stun Threshold",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+125 to Stun Threshold"
           ]
         }
       },
@@ -2313,30 +2496,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "+150 to Accuracy Rating",
-            "Bonded: Attacks have +1% to Critical Hit Chance"
+            "+150 to Accuracy Rating"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "28% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "28% increased Critical Hit Chance for Spells"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "28% increased Critical Hit Chance for Spells",
-            "Bonded: 25% increased Critical Damage Bonus"
+            "28% increased Critical Hit Chance for Spells"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "20% increased Life and Mana Recovery from Flasks",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "20% increased Life and Mana Recovery from Flasks"
           ]
         }
       },
@@ -2365,6 +2543,14 @@
           "stats": [
             "+6 to Strength"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2392,6 +2578,14 @@
           "stats": [
             "+9 to Strength"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2419,6 +2613,14 @@
           "stats": [
             "+12 to Strength"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2446,6 +2648,14 @@
           "stats": [
             "+15 to Strength"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2473,6 +2683,14 @@
           "stats": [
             "+6 to Dexterity"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2500,6 +2718,14 @@
           "stats": [
             "+9 to Dexterity"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2527,6 +2753,14 @@
           "stats": [
             "+12 to Dexterity"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2554,6 +2788,14 @@
           "stats": [
             "+15 to Dexterity"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2581,6 +2823,14 @@
           "stats": [
             "+6 to Intelligence"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2608,6 +2858,14 @@
           "stats": [
             "+9 to Intelligence"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2635,6 +2893,14 @@
           "stats": [
             "+12 to Intelligence"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2662,6 +2928,14 @@
           "stats": [
             "+15 to Intelligence"
           ]
+        },
+        "wand": {
+          "type": "Rune",
+          "stats": []
+        },
+        "staff": {
+          "type": "Rune",
+          "stats": []
         }
       },
       "localizedNames": {
@@ -2738,15 +3012,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Minions gain 10% of their Physical Damage as Extra Lightning Damage",
-            "Bonded: Minions deal 20% increased Damage"
+            "Minions gain 10% of their Physical Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "Minions take 10% of Physical Damage as Lightning Damage",
-            "Bonded: Minions have +10% to all Elemental Resistances"
+            "Minions take 10% of Physical Damage as Lightning Damage"
           ]
         }
       },
@@ -2761,15 +3033,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Meta Skills gain 10% increased Energy",
-            "Bonded: Invocated Spells have 25% chance to consume half as much Energy"
+            "Meta Skills gain 10% increased Energy"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "1 to 100 Lightning Thorns damage",
-            "Bonded: 15% increased Thorns damage"
+            "1 to 100 Lightning Thorns damage"
           ]
         }
       },
@@ -2784,15 +3054,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "8% increased Skill Speed",
-            "Bonded: 15% increased Reservation Efficiency of Herald Skills"
+            "8% increased Skill Speed"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "Debuffs on you expire 8% faster",
-            "Bonded: 15% increased Elemental Ailment Threshold"
+            "Debuffs on you expire 8% faster"
           ]
         }
       },
@@ -2807,15 +3075,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Attacks with this Weapon have 10% chance to inflict Exposure",
-            "Bonded: 20% increased Exposure Effect"
+            "Attacks with this Weapon have 10% chance to inflict Exposure"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "10% reduced effect of Shock on you",
-            "Bonded: 10% reduced Shock duration on you"
+            "10% reduced effect of Shock on you"
           ]
         }
       },
@@ -2830,15 +3096,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "+1 to Level of all Spell Skills",
-            "Bonded: Archon recovery period expires 30% faster"
+            "+1 to Level of all Spell Skills"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+1 to Level of all Spell Skills",
-            "Bonded: Archon recovery period expires 30% faster"
+            "+1 to Level of all Spell Skills"
           ]
         }
       },
@@ -2853,24 +3117,19 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 5% of Damage as Extra Damage of all Elements",
-            "Bonded: 8% chance to gain an additional random Charge when you gain a Charge"
+            "Gain 5% of Damage as Extra Damage of all Elements"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 5% of Damage as Extra Damage of all Elements",
-            "Bonded: 12% chance when collecting an Elemental Infusion to gain an",
-            "Bonded: additional Elemental Infusion of the same type"
+            "Gain 5% of Damage as Extra Damage of all Elements"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 5% of Damage as Extra Damage of all Elements",
-            "Bonded: 12% chance when collecting an Elemental Infusion to gain an",
-            "Bonded: additional Elemental Infusion of the same type"
+            "Gain 5% of Damage as Extra Damage of all Elements"
           ]
         }
       },
@@ -2885,22 +3144,19 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain 13% of Damage as Extra Chaos Damage",
-            "Bonded: Gain 8% of Damage as Extra Physical Damage"
+            "Gain 13% of Damage as Extra Chaos Damage"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 13% of Damage as Extra Chaos Damage",
-            "Bonded: Gain 8% of Damage as Extra Physical Damage"
+            "Gain 13% of Damage as Extra Chaos Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 13% of Damage as Extra Chaos Damage",
-            "Bonded: Gain 8% of Damage as Extra Physical Damage"
+            "Gain 13% of Damage as Extra Chaos Damage"
           ]
         }
       },
@@ -2915,8 +3171,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "8% increased Deflection Rating while moving",
-            "Bonded: Prevent +3% of Damage from Deflected Hits"
+            "8% increased Deflection Rating while moving"
           ]
         }
       },
@@ -2931,8 +3186,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "5% increased Movement Speed",
-            "Bonded: 10% increased Cooldown Recovery Rate"
+            "5% increased Movement Speed"
           ]
         }
       },
@@ -2947,8 +3201,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "50% reduced effect of Curses on you",
-            "Bonded: 8% increased Curse Magnitudes"
+            "50% reduced effect of Curses on you"
           ]
         }
       },
@@ -2963,8 +3216,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "2% increased Experience gain",
-            "Bonded: +10% to all Elemental Resistances"
+            "2% increased Experience gain"
           ]
         }
       },
@@ -2979,8 +3231,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "25% increased Exposure Effect",
-            "Bonded: 15% increased Magnitude of Non-Damaging Ailments you inflict"
+            "25% increased Exposure Effect"
           ]
         }
       },
@@ -2995,8 +3246,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "50% increased Attack Damage against Rare or Unique Enemies",
-            "Bonded: +1 to Level of all Attack Skills"
+            "50% increased Attack Damage against Rare or Unique Enemies"
           ]
         }
       },
@@ -3011,9 +3261,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "30% increased Energy Shield Recharge Rate",
-            "Bonded: Gain additional Ailment Threshold equal to 50% of maximum Energy Shield",
-            "Bonded: Gain additional Stun Threshold equal to 50% of maximum Energy Shield"
+            "30% increased Energy Shield Recharge Rate"
           ]
         }
       },
@@ -3028,8 +3276,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "20% increased Magnitude of Damaging Ailments you inflict",
-            "Bonded: 15% increased Duration of Damaging Ailments on Enemies"
+            "20% increased Magnitude of Damaging Ailments you inflict"
           ]
         }
       },
@@ -3044,8 +3291,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "30% increased Magnitude of Non-Damaging Ailments you inflict",
-            "Bonded: 15% increased Duration of Elemental Ailments on Enemies"
+            "30% increased Magnitude of Non-Damaging Ailments you inflict"
           ]
         }
       },
@@ -3060,8 +3306,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "8% increased Cast Speed",
-            "Bonded: 20% increased Mana Cost Efficiency while on Low Mana"
+            "8% increased Cast Speed"
           ]
         }
       },
@@ -3076,8 +3321,7 @@
         "bow": {
           "type": "Rune",
           "stats": [
-            "Bow Attacks fire an additional Arrow",
-            "Bonded: 20% increased Projectile Speed"
+            "Bow Attacks fire an additional Arrow"
           ]
         }
       },
@@ -3092,15 +3336,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "25% chance for Spell Skills to fire 2 additional Projectiles",
-            "Bonded: Every Rage also grants 1% increased Spell Damage"
+            "25% chance for Spell Skills to fire 2 additional Projectiles"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "25% chance for Spell Skills to fire 2 additional Projectiles",
-            "Bonded: Every Rage also grants 1% increased Spell Damage"
+            "25% chance for Spell Skills to fire 2 additional Projectiles"
           ]
         }
       },
@@ -3115,8 +3357,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "20% increased Withered Magnitude",
-            "Bonded: +7% to Chaos Resistance"
+            "20% increased Withered Magnitude"
           ]
         }
       },
@@ -3131,8 +3372,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 23 to 34 Fire Damage to Attacks against Ignited Enemies",
-            "Bonded: +2% to Maximum Fire Resistance"
+            "Adds 23 to 34 Fire Damage to Attacks against Ignited Enemies"
           ]
         }
       },
@@ -3147,8 +3387,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 19 to 28 Cold Damage against Chilled Enemies",
-            "Bonded: +2% to Maximum Cold Resistance"
+            "Adds 19 to 28 Cold Damage against Chilled Enemies"
           ]
         }
       },
@@ -3163,8 +3402,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Adds 1 to 60 Lightning Damage against Shocked Enemies",
-            "Bonded: +2% to Maximum Lightning Resistance"
+            "Adds 1 to 60 Lightning Damage against Shocked Enemies"
           ]
         }
       },
@@ -3179,8 +3417,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Adds 5 to 12 Physical Damage to Attacks",
-            "Bonded: Fissure Skills have +2 to Limit"
+            "Adds 5 to 12 Physical Damage to Attacks"
           ]
         }
       },
@@ -3195,8 +3432,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "15% of Damage is taken from Mana before Life",
-            "Bonded: 8% of Maximum Life Converted to Energy Shield"
+            "15% of Damage is taken from Mana before Life"
           ]
         }
       },
@@ -3238,8 +3474,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "+15 to maximum Runic Ward",
-            "Bonded: 15% increased Global Armour, Evasion and Energy Shield"
+            "+15 to maximum Runic Ward"
           ]
         }
       },
@@ -3254,8 +3489,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "+20 to maximum Runic Ward",
-            "Bonded: 15% increased Global Armour, Evasion and Energy Shield"
+            "+20 to maximum Runic Ward"
           ]
         }
       },
@@ -3270,8 +3504,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "+25 to maximum Runic Ward",
-            "Bonded: 15% increased Global Armour, Evasion and Energy Shield"
+            "+25 to maximum Runic Ward"
           ]
         }
       },
@@ -3286,8 +3519,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "+30 to maximum Runic Ward",
-            "Bonded: 15% increased Global Armour, Evasion and Energy Shield"
+            "+30 to maximum Runic Ward"
           ]
         }
       },
@@ -3302,8 +3534,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "8% increased Runic Ward Regeneration Rate",
-            "Bonded: Regenerate 10 Runic Ward per second"
+            "8% increased Runic Ward Regeneration Rate"
           ]
         }
       },
@@ -3318,8 +3549,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "12% increased Runic Ward Regeneration Rate",
-            "Bonded: Regenerate 15 Runic Ward per second"
+            "12% increased Runic Ward Regeneration Rate"
           ]
         }
       },
@@ -3334,8 +3564,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "16% increased Runic Ward Regeneration Rate",
-            "Bonded: Regenerate 20 Runic Ward per second"
+            "16% increased Runic Ward Regeneration Rate"
           ]
         }
       },
@@ -3350,8 +3579,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "20% increased Runic Ward Regeneration Rate",
-            "Bonded: Regenerate 25 Runic Ward per second"
+            "20% increased Runic Ward Regeneration Rate"
           ]
         }
       },
@@ -3366,8 +3594,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "20% increased Runic Ward",
-            "Bonded: Gain 2% of maximum Life as Extra maximum Runic Ward"
+            "20% increased Runic Ward"
           ]
         }
       },
@@ -3382,8 +3609,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "Every 4 seconds, gain Guard equal to 20% of maximum Runic Ward for 2 seconds",
-            "Bonded: 8% increased Guard gained"
+            "Every 4 seconds, gain Guard equal to 20% of maximum Runic Ward for 2 seconds"
           ]
         }
       },
@@ -3398,8 +3624,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Attacks Break Armour equal to 15% of maximum Runic Ward",
-            "Bonded: Break 10% increased Armour"
+            "Attacks Break Armour equal to 15% of maximum Runic Ward"
           ]
         }
       },
@@ -3414,20 +3639,18 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward",
-            "Bonded: 12% increased Elemental Damage"
+            "Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward",
-            "Bonded: 12% increased Elemental Damage"
+            "Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward"
           ]
         }
       },
       "localizedNames": {
-        "zh-rCN": "迫急之结界符文",
+        "zh-rCN": "绝望之结界符文",
         "zh-rTW": "絕望保護符文"
       }
     },
@@ -3437,8 +3660,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "1% increased Energy Shield Recharge Rate per 30 maximum Runic Ward",
-            "Bonded: Regenerate 1% of maximum Energy Shield per second"
+            "1% increased Energy Shield Recharge Rate per 30 maximum Runic Ward"
           ]
         }
       },
@@ -3453,8 +3675,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "25% increased Armour and Evasion Rating while on Low Runic Ward",
-            "Bonded: 20% increased Armour and Evasion Rating when on Low Life"
+            "25% increased Armour and Evasion Rating while on Low Runic Ward"
           ]
         }
       },
@@ -3469,15 +3690,13 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "+4 to Stun Threshold per 10 maximum Runic Ward",
-            "Bonded: 15% increased Stun buildup while Shapeshifted"
+            "+4 to Stun Threshold per 10 maximum Runic Ward"
           ]
         },
         "buckler": {
           "type": "Rune",
           "stats": [
-            "+4 to Stun Threshold per 10 maximum Runic Ward",
-            "Bonded: 15% increased Stun buildup while Shapeshifted"
+            "+4 to Stun Threshold per 10 maximum Runic Ward"
           ]
         }
       },
@@ -3492,8 +3711,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "+3 to Deflection Rating per 10 maximum Runic Ward",
-            "Bonded: Prevent +1% of Damage from Deflected Hits"
+            "+3 to Deflection Rating per 10 maximum Runic Ward"
           ]
         }
       },
@@ -3508,8 +3726,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "Gain 5% of maximum Life as Extra maximum Runic Ward",
-            "Bonded: 1% more Runic Ward Regeneration rate per 2% of maximum Runic Ward lost from Hits Recently, up to 100% more"
+            "Gain 5% of maximum Life as Extra maximum Runic Ward"
           ]
         }
       },
@@ -3524,8 +3741,7 @@
         "armour": {
           "type": "Rune",
           "stats": [
-            "15% Life Recovery from Flasks also applies to Runic Ward",
-            "Bonded: 15% increased Life Recovery from Flasks"
+            "15% Life Recovery from Flasks also applies to Runic Ward"
           ]
         }
       },
@@ -3540,8 +3756,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage",
-            "Bonded: 10% reduced Runic Ward Cost Efficiency"
+            "Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage"
           ]
         }
       },
@@ -3556,8 +3771,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Gain maximum Runic Ward equal to 15% of this Weapon's maximum damage",
-            "Bonded: 5% increased Attack Speed while missing Runic Ward"
+            "Gain maximum Runic Ward equal to 15% of this Weapon's maximum damage"
           ]
         }
       },
@@ -3573,8 +3787,7 @@
           "type": "Rune",
           "stats": [
             "All damage taken bypasses Runic Ward",
-            "Runic Ward Regeneration Rate is doubled",
-            "Bonded: 12% increased maximum Runic Ward"
+            "Runic Ward Regeneration Rate is doubled"
           ]
         }
       },
@@ -3590,8 +3803,7 @@
           "type": "Rune",
           "stats": [
             "40% less Mana Regeneration Rate",
-            "Mana Recovery from Regeneration is also applied to Runic Ward",
-            "Bonded: 20% increased Runic Ward Regeneration Rate if you've dealt a Critical Hit Recently"
+            "Mana Recovery from Regeneration is also applied to Runic Ward"
           ]
         }
       },
@@ -3606,8 +3818,7 @@
         "sceptre": {
           "type": "Rune",
           "stats": [
-            "Recover 3% of maximum Runic Ward when one of your Reviving Minions is Killed",
-            "Bonded: Recover 3% of maximum Life when one of your Minions is Revived"
+            "Recover 3% of maximum Runic Ward when one of your Reviving Minions is Killed"
           ]
         }
       },
@@ -3622,9 +3833,7 @@
         "sceptre": {
           "type": "Rune",
           "stats": [
-            "Minions in your Presence have Onslaught while you are on Low Runic Ward",
-            "Bonded: Damage of Enemies Hitting you is Unlucky if",
-            "Bonded: your Runic Ward has been damaged Recently"
+            "Minions in your Presence have Onslaught while you are on Low Runic Ward"
           ]
         }
       },
@@ -3640,8 +3849,7 @@
           "type": "Rune",
           "stats": [
             "Gain 15% of maximum Life as Extra maximum Runic Ward",
-            "15% less maximum Life",
-            "Bonded: +1% to all Maximum Elemental Resistances while on full Runic Ward"
+            "15% less maximum Life"
           ]
         }
       },
@@ -3656,15 +3864,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers",
-            "Bonded: 25% increased Fire Damage"
+            "Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers",
-            "Bonded: 25% increased Fire Damage"
+            "Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers"
           ]
         }
       },
@@ -3679,15 +3885,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers",
-            "Bonded: 25% increased Cold Damage"
+            "When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers",
-            "Bonded: 25% increased Cold Damage"
+            "When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers"
           ]
         }
       },
@@ -3702,15 +3906,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers",
-            "Bonded: 25% increased Lightning Damage"
+            "Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers",
-            "Bonded: 25% increased Lightning Damage"
+            "Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers"
           ]
         }
       },
@@ -3725,15 +3927,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers",
-            "Bonded: 25% increased Chaos Damage"
+            "Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers",
-            "Bonded: 25% increased Chaos Damage"
+            "Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers"
           ]
         }
       },
@@ -3748,8 +3948,7 @@
         "bow": {
           "type": "Rune",
           "stats": [
-            "+50% Surpassing chance to fire an additional Arrow",
-            "Bonded: 30% increased Projectile Speed"
+            "+50% Surpassing chance to fire an additional Arrow"
           ]
         }
       },
@@ -3764,8 +3963,7 @@
         "buckler": {
           "type": "Rune",
           "stats": [
-            "30% increased Parried Debuff Magnitude",
-            "Bonded: 15% increased Block chance"
+            "30% increased Parried Debuff Magnitude"
           ]
         }
       },
@@ -3780,8 +3978,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "10% chance for Slam Skills you use yourself to cause an additional Aftershock",
-            "Bonded: 15% increased Area of Effect for Attacks"
+            "10% chance for Slam Skills you use yourself to cause an additional Aftershock"
           ]
         }
       },
@@ -3796,8 +3993,7 @@
         "one hand mace": {
           "type": "Rune",
           "stats": [
-            "40% increased effect of Fully Broken Armour",
-            "Bonded: Break 50% increased Armour"
+            "40% increased effect of Fully Broken Armour"
           ]
         }
       },
@@ -3812,8 +4008,7 @@
         "spear": {
           "type": "Rune",
           "stats": [
-            "30% chance when you gain a Charge to gain an additional Charge",
-            "Bonded: 30% increased Endurance, Frenzy and Power Charge Duration"
+            "30% chance when you gain a Charge to gain an additional Charge"
           ]
         }
       },
@@ -3828,8 +4023,7 @@
         "quarterstaff": {
           "type": "Rune",
           "stats": [
-            "50% increased Immobilisation buildup",
-            "Bonded: 30% increased Damage against Immobilised Enemies"
+            "50% increased Immobilisation buildup"
           ]
         }
       },
@@ -3844,8 +4038,7 @@
         "staff": {
           "type": "Rune",
           "stats": [
-            "30% chance to create an additional Remnant",
-            "Bonded: +1 to maximum number of Elemental Infusions"
+            "30% chance to create an additional Remnant"
           ]
         }
       },
@@ -3860,8 +4053,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "25% increased Withered Magnitude",
-            "Bonded: 15% chance that when Volatility on you explodes, you regain an equivalent amount of Volatility"
+            "25% increased Withered Magnitude"
           ]
         }
       },
@@ -3876,8 +4068,7 @@
         "focus": {
           "type": "Rune",
           "stats": [
-            "40% increased Area of Effect of Curses",
-            "Bonded: 15% faster Curse Activation"
+            "40% increased Area of Effect of Curses"
           ]
         }
       },
@@ -3892,8 +4083,7 @@
         "sceptre": {
           "type": "Rune",
           "stats": [
-            "Minions have 8% increased Attack and Cast Speed",
-            "Bonded: Minions have 10% increased Movement Speed"
+            "Minions have 8% increased Attack and Cast Speed"
           ]
         }
       },
@@ -3908,8 +4098,7 @@
         "talisman": {
           "type": "Rune",
           "stats": [
-            "Gain 2 Druidic Prowess when you Heavy Stun a Rare or Unique Enemy",
-            "Bonded: 40% increased Stun Buildup"
+            "Gain 2 Druidic Prowess when you Heavy Stun a Rare or Unique Enemy"
           ]
         }
       },
@@ -3924,8 +4113,7 @@
         "crossbow": {
           "type": "Rune",
           "stats": [
-            "Grenades have 10% chance to activate a second time",
-            "Bonded: 40% increased Crossbow Reload Speed"
+            "Grenades have 10% chance to activate a second time"
           ]
         }
       },
@@ -3940,8 +4128,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "8% increased Attack Speed if you have Blocked Recently",
-            "Bonded: +3% to maximum Block chance"
+            "8% increased Attack Speed if you have Blocked Recently"
           ]
         }
       },
@@ -3956,29 +4143,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "+80 to maximum Life",
-            "Bonded: 15% increased amount of Life Leeched"
+            "+80 to maximum Life"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "+80 to maximum Life",
-            "Bonded: 15% increased amount of Life Leeched"
+            "+80 to maximum Life"
           ]
         },
         "shield": {
           "type": "Rune",
           "stats": [
-            "Recover 15 Life when you Block",
-            "Bonded: 5% increased maximum Life"
+            "Recover 15 Life when you Block"
           ]
         },
         "buckler": {
           "type": "Rune",
           "stats": [
-            "Recover 15 Life when you Block",
-            "Bonded: 5% increased maximum Life"
+            "Recover 15 Life when you Block"
           ]
         }
       },
@@ -3993,15 +4176,13 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "8% increased Movement Speed while Sprinting",
-            "Bonded: 50% increased Stun Recovery"
+            "8% increased Movement Speed while Sprinting"
           ]
         },
         "sceptre": {
           "type": "Rune",
           "stats": [
-            "Companions deal 30% increased Damage",
-            "Bonded: 8% increased Mana Recovery rate while your Companion is in your Presence"
+            "Companions deal 30% increased Damage"
           ]
         }
       },
@@ -4016,22 +4197,19 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Flasks gain 0.2 charges per Second",
-            "Bonded: Charms gain 0.25 charges per Second"
+            "Flasks gain 0.2 charges per Second"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Flasks gain 0.2 charges per Second",
-            "Bonded: Charms gain 0.25 charges per Second"
+            "Flasks gain 0.2 charges per Second"
           ]
         },
         "boots": {
           "type": "Rune",
           "stats": [
-            "+0.3 metres to Dodge Roll distance",
-            "Bonded: 30% increased Armour if you haven't Dodge Rolled Recently"
+            "+0.3 metres to Dodge Roll distance"
           ]
         }
       },
@@ -4046,8 +4224,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "50% chance to build an additional Combo on Hit",
-            "Bonded: 5% increased Attack Speed"
+            "50% chance to build an additional Combo on Hit"
           ]
         },
         "one hand mace": {
@@ -4056,7 +4233,7 @@
             "Rolls only the minimum or maximum Damage value for Physical Damage"
           ]
         },
-        "warstaff": {
+        "quarterstaff": {
           "type": "Rune",
           "stats": [
             "Rolls only the minimum or maximum Damage value for Physical Damage"
@@ -4074,15 +4251,13 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "50% increased Glory generation",
-            "Bonded: Banner Skills have 20% increased Aura Magnitudes"
+            "50% increased Glory generation"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Archon recovery period expires 30% faster",
-            "Bonded: 30% increased Archon Buff duration"
+            "Archon recovery period expires 30% faster"
           ]
         }
       },
@@ -4098,30 +4273,25 @@
           "type": "Rune",
           "stats": [
             "Gain 3 Life per Enemy Hit with Attacks",
-            "Gain 1 Mana per Enemy Hit with Attacks",
-            "Bonded: +30 to maximum Life",
-            "Bonded: +30 to maximum Mana"
+            "Gain 1 Mana per Enemy Hit with Attacks"
           ]
         },
         "crossbow": {
           "type": "Rune",
           "stats": [
-            "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32",
-            "Bonded: 30% increased Freeze Buildup"
+            "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32"
           ]
         },
         "bow": {
           "type": "Rune",
           "stats": [
-            "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32",
-            "Bonded: 30% increased Freeze Buildup"
+            "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32"
           ]
         },
         "spear": {
           "type": "Rune",
           "stats": [
-            "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32",
-            "Bonded: 30% increased Freeze Buildup"
+            "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32"
           ]
         }
       },
@@ -4138,9 +4308,7 @@
           "stats": [
             "+30 to Armour",
             "+30 to Evasion Rating",
-            "+10 to maximum Energy Shield",
-            "Bonded: +20 to maximum Life",
-            "Bonded: +20 to maximum Mana"
+            "+10 to maximum Energy Shield"
           ]
         }
       },
@@ -4172,8 +4340,7 @@
           "type": "Rune",
           "stats": [
             "+50 to Spirit",
-            "-1 to Spirit per 2 Levels",
-            "Bonded: 5% increased Spirit Reservation Efficiency"
+            "-1 to Spirit per 2 Levels"
           ]
         }
       },
@@ -4189,15 +4356,13 @@
           "type": "Rune",
           "stats": [
             "200% increased Critical Hit Chance",
-            "You have no Critical Damage Bonus",
-            "Bonded: Hits against you have 25% reduced Critical Damage Bonus"
+            "You have no Critical Damage Bonus"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "50% increased Spell Damage while your Companion is in your Presence",
-            "Bonded: 8% increased Mana Recovery rate while your Companion is in your Presence"
+            "50% increased Spell Damage while your Companion is in your Presence"
           ]
         }
       },
@@ -4212,24 +4377,21 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Remnants you create have 15% increased effect",
-            "Bonded: Recover 3% of Maximum Mana when you collect a Remnant"
+            "Remnants you create have 15% increased effect"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
             "Remnants you create have 25% reduced effect",
-            "Remnants can be collected from 50% further away",
-            "Bonded: 20% increased Exposure Effect"
+            "Remnants can be collected from 50% further away"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
             "Remnants you create have 25% reduced effect",
-            "Remnants can be collected from 50% further away",
-            "Bonded: 20% increased Exposure Effect"
+            "Remnants can be collected from 50% further away"
           ]
         }
       },
@@ -4245,24 +4407,21 @@
           "type": "Rune",
           "stats": [
             "Adds 13 to 16 Fire Damage",
-            "15% of Skill Mana Costs Converted to Life Costs",
-            "Bonded: 30% increased Ignite Magnitude"
+            "15% of Skill Mana Costs Converted to Life Costs"
           ]
         },
         "two hand mace": {
           "type": "Rune",
           "stats": [
             "Adds 13 to 16 Fire Damage",
-            "15% of Skill Mana Costs Converted to Life Costs",
-            "Bonded: 30% increased Ignite Magnitude"
+            "15% of Skill Mana Costs Converted to Life Costs"
           ]
         },
         "talisman": {
           "type": "Rune",
           "stats": [
             "Adds 13 to 16 Fire Damage",
-            "15% of Skill Mana Costs Converted to Life Costs",
-            "Bonded: 30% increased Ignite Magnitude"
+            "15% of Skill Mana Costs Converted to Life Costs"
           ]
         }
       },
@@ -4274,7 +4433,7 @@
     "runeofconfrontation": {
       "name": "Rune of Confrontation",
       "variants": {
-        "warstaff": {
+        "quarterstaff": {
           "type": "Rune",
           "stats": [
             "Gain 4 Rage on Melee Hit",
@@ -4369,8 +4528,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "Can roll Chronomancy modifiers",
-            "Bonded: 10% increased Cooldown Recovery Rate"
+            "Can roll Chronomancy modifiers"
           ]
         }
       },
@@ -4385,8 +4543,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Can roll Marksman modifiers",
-            "Bonded: 20% increased Projectile Damage"
+            "Can roll Marksman modifiers"
           ]
         }
       },
@@ -4401,8 +4558,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Can roll Berserking modifiers",
-            "Bonded: Gain 2 Rage on Melee Hit"
+            "Can roll Berserking modifiers"
           ]
         }
       },
@@ -4417,15 +4573,13 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Can roll Destruction modifiers",
-            "Bonded: +5% to all Elemental Resistances"
+            "Can roll Destruction modifiers"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Can roll Destruction modifiers",
-            "Bonded: +5% to all Elemental Resistances"
+            "Can roll Destruction modifiers"
           ]
         }
       },
@@ -4440,9 +4594,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "Can roll Soul modifiers",
-            "Bonded: 3% increased maximum Life",
-            "Bonded: 3% increased maximum Mana"
+            "Can roll Soul modifiers"
           ]
         }
       },
@@ -4457,8 +4609,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Can roll Decay modifiers",
-            "Bonded: 25% reduced Effect of Non-Damaging Ailments on you"
+            "Can roll Decay modifiers"
           ]
         }
       },
@@ -4500,8 +4651,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "250% of Melee Physical Damage taken reflected to Attacker",
-            "Bonded: Regenerate 3% of maximum Life per second while Surrounded"
+            "250% of Melee Physical Damage taken reflected to Attacker"
           ]
         }
       },
@@ -4516,8 +4666,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "+50% of Armour also applies to Elemental Damage",
-            "Bonded: +15% to all Elemental Resistances"
+            "+50% of Armour also applies to Elemental Damage"
           ]
         }
       },
@@ -4527,14 +4676,13 @@
       }
     },
     "legacyofedyrnstusks": {
-      "name": "Legacy of Edyrns Tusks",
+      "name": "Legacy of Edyrn's Tusks",
       "variants": {
         "body armour": {
           "type": "Rune",
           "stats": [
             "50% chance to inflict Bleeding on Hit",
-            "50% reduced Slowing Potency of Debuffs on You",
-            "Bonded: 35% increased Thorns damage"
+            "50% reduced Slowing Potency of Debuffs on You"
           ]
         }
       },
@@ -4549,14 +4697,13 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "Recover 5% of maximum Life for each Endurance Charge consumed",
-            "Bonded: +30 to maximum Life"
+            "Recover 5% of maximum Life for each Endurance Charge consumed"
           ]
         }
       },
       "localizedNames": {
         "zh-rCN": "皇家卫甲之遗产",
-        "zh-rTW": "傳承．王衛"
+        "zh-rTW": "傳承．皇家衛甲"
       }
     },
     "legacyofbristleboar": {
@@ -4566,8 +4713,7 @@
           "type": "Rune",
           "stats": [
             "Gain 5 Rage when Hit by an Enemy",
-            "Gain 10 Rage when Critically Hit by an Enemy",
-            "Bonded: +3 to Maximum Rage"
+            "Gain 10 Rage when Critically Hit by an Enemy"
           ]
         }
       },
@@ -4583,8 +4729,7 @@
           "type": "Rune",
           "stats": [
             "10% increased Movement Speed when on Full Life",
-            "100% increased Evasion Rating when on Full Life",
-            "Bonded: 20% increased Evasion Rating"
+            "100% increased Evasion Rating when on Full Life"
           ]
         }
       },
@@ -4600,8 +4745,7 @@
           "type": "Rune",
           "stats": [
             "Cannot be Ignited",
-            "-10 Physical Damage taken from Attack Hits",
-            "Bonded: +35% to Fire Resistance"
+            "-10 Physical Damage taken from Attack Hits"
           ]
         }
       },
@@ -4616,8 +4760,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "Gain Deflection Rating equal to 30% of Evasion Rating",
-            "Bonded: 35% increased Flask Mana Recovery rate"
+            "Gain Deflection Rating equal to 30% of Evasion Rating"
           ]
         }
       },
@@ -4632,8 +4775,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "25% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half",
-            "Bonded: 20% increased Armour while Shapeshifted"
+            "25% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half"
           ]
         }
       },
@@ -4649,8 +4791,7 @@
           "type": "Rune",
           "stats": [
             "Gain 1 Rage on Melee Hit",
-            "Every Rage also grants 1% increased Armour",
-            "Bonded: +3 to Maximum Rage"
+            "Every Rage also grants 1% increased Armour"
           ]
         }
       },
@@ -4666,8 +4807,7 @@
           "type": "Rune",
           "stats": [
             "Gain 1 Rage on Melee Hit",
-            "Every Rage also grants 1% increased Stun Threshold",
-            "Bonded: Every five Rage also grants you 1% increased Movement Speed"
+            "Every Rage also grants 1% increased Stun Threshold"
           ]
         }
       },
@@ -4683,8 +4823,7 @@
           "type": "Rune",
           "stats": [
             "15% increased Area of Effect",
-            "Unwavering Stance",
-            "Bonded: 50% reduced Slowing Potency of Debuffs on You"
+            "Unwavering Stance"
           ]
         }
       },
@@ -4699,8 +4838,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Warcries Explode Corpses dealing 10% of their Life as Physical Damage",
-            "Bonded: Warcry Skills have 20% increased Area of Effect"
+            "Warcries Explode Corpses dealing 10% of their Life as Physical Damage"
           ]
         }
       },
@@ -4716,8 +4854,7 @@
           "type": "Rune",
           "stats": [
             "Charms gain 1 charge per Second",
-            "+1 Charm Slot",
-            "Bonded: Charms gain 0.5 charges per Second"
+            "+1 Charm Slot"
           ]
         }
       },
@@ -4733,8 +4870,7 @@
           "type": "Rune",
           "stats": [
             "100% increased Global Evasion Rating when on Low Life",
-            "5% of Damage from Hits is taken from your Damageable Companion's Life before you",
-            "Bonded: 5% of Damage from Hits is taken from your Damageable Companion's Life before you"
+            "5% of Damage from Hits is taken from your Damageable Companion's Life before you"
           ]
         }
       },
@@ -4749,8 +4885,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Pain Attunement",
-            "Bonded: 17 to 26 Physical Thorns damage"
+            "Pain Attunement"
           ]
         }
       },
@@ -4765,8 +4900,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "+50 to all Attributes",
-            "Bonded: +1 Maximum Life per Level"
+            "+50 to all Attributes"
           ]
         }
       },
@@ -4788,10 +4922,7 @@
             "10% increased Critical Hit Chance",
             "+5 to all Attributes",
             "+5% to all Elemental Resistances",
-            "3 Life Regeneration per second",
-            "Bonded: +20 to Armour",
-            "Bonded: +20 to Evasion Rating",
-            "Bonded: +20 to maximum Energy Shield"
+            "3 Life Regeneration per second"
           ]
         }
       },
@@ -4806,8 +4937,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Aggravate Bleeding on targets you Critically Hit with Attacks",
-            "Bonded: 20% increased Critical Hit Chance"
+            "Aggravate Bleeding on targets you Critically Hit with Attacks"
           ]
         }
       },
@@ -4822,8 +4952,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Deal 4% increased Damage with Hits to Rare or Unique Enemies for each second they've ever been in your Presence, up to a maximum of 200%",
-            "Bonded: 20% increased Presence Area of Effect"
+            "Deal 4% increased Damage with Hits to Rare or Unique Enemies for each second they've ever been in your Presence, up to a maximum of 200%"
           ]
         }
       },
@@ -4838,8 +4967,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Base Critical Hit Chance for Attacks with Weapons is 7%",
-            "Bonded: 15% increased Critical Damage Bonus"
+            "Base Critical Hit Chance for Attacks with Weapons is 7%"
           ]
         }
       },
@@ -4855,8 +4983,7 @@
           "type": "Rune",
           "stats": [
             "40% increased Fire Damage",
-            "Flammability Magnitude is doubled",
-            "Bonded: 20% increased Ignite Duration on Enemies"
+            "Flammability Magnitude is doubled"
           ]
         }
       },
@@ -4871,8 +4998,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Culling Strike",
-            "Bonded: Gain 30 Life per enemy killed"
+            "Culling Strike"
           ]
         }
       },
@@ -4887,8 +5013,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "+10% to Block chance",
-            "Bonded: 10% reduced Damage taken from Projectile Hits"
+            "+10% to Block chance"
           ]
         }
       },
@@ -4903,8 +5028,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "Deal 10% of Overkill damage to enemies within 2 metres of the enemy killed",
-            "Bonded: 15% increased Global Physical Damage"
+            "Deal 10% of Overkill damage to enemies within 2 metres of the enemy killed"
           ]
         }
       },
@@ -4919,8 +5043,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "+15% to Thorns Critical Hit Chance",
-            "Bonded: 15% increased Thorns Critical Damage Bonus"
+            "+15% to Thorns Critical Hit Chance"
           ]
         }
       },
@@ -4935,8 +5058,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "Physical Damage is Pinning",
-            "Bonded: +20 to Dexterity"
+            "Physical Damage is Pinning"
           ]
         }
       },
@@ -4951,8 +5073,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "Your speed is unaffected by Slows",
-            "Bonded: 5% increased Movement Speed"
+            "Your speed is unaffected by Slows"
           ]
         }
       },
@@ -4967,8 +5088,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "Iron Reflexes",
-            "Bonded: 25% increased Elemental Ailment Threshold"
+            "Iron Reflexes"
           ]
         }
       },
@@ -4983,9 +5103,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "200% increased Stun Recovery",
-            "Bonded: 40% reduced Chill Duration on you",
-            "Bonded: 40% reduced Freeze Duration on you"
+            "200% increased Stun Recovery"
           ]
         }
       },
@@ -5000,8 +5118,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "Double Stun Threshold while Shield is Raised",
-            "Bonded: 15% increased Stun Threshold"
+            "Double Stun Threshold while Shield is Raised"
           ]
         }
       },
@@ -5016,8 +5133,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "Intimidate Enemies on Block for 8 seconds",
-            "Bonded: +25 to Strength"
+            "Intimidate Enemies on Block for 8 seconds"
           ]
         }
       },
@@ -5032,8 +5148,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "Gain 1% of damage as Fire damage per 2% Chance to Block",
-            "Bonded: +30% to Chaos Resistance"
+            "Gain 1% of damage as Fire damage per 2% Chance to Block"
           ]
         }
       },
@@ -5048,8 +5163,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "30% of damage Blocked is Recouped as Mana",
-            "Bonded: 20% of damage Blocked is Recouped as Mana"
+            "30% of damage Blocked is Recouped as Mana"
           ]
         }
       },
@@ -5064,8 +5178,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "50% increased Life Regeneration rate",
-            "Bonded: 50 Life Regeneration per second"
+            "50% increased Life Regeneration rate"
           ]
         }
       },
@@ -5080,8 +5193,7 @@
         "buckler": {
           "type": "Rune",
           "stats": [
-            "50% increased Parried Debuff Magnitude",
-            "Bonded: 50% increased Parry Damage"
+            "50% increased Parried Debuff Magnitude"
           ]
         }
       },
@@ -5096,8 +5208,7 @@
         "buckler": {
           "type": "Rune",
           "stats": [
-            "Curse Enemies with Enfeeble on Block",
-            "Bonded: 100% increased Block chance against Projectiles"
+            "Curse Enemies with Enfeeble on Block"
           ]
         }
       },
@@ -5112,8 +5223,7 @@
         "one hand mace": {
           "type": "Rune",
           "stats": [
-            "Causes Double Stun Buildup",
-            "Bonded: Adds 14 to 20 Physical Damage"
+            "Causes Double Stun Buildup"
           ]
         }
       },
@@ -5128,8 +5238,7 @@
         "one hand mace": {
           "type": "Rune",
           "stats": [
-            "Increases and Reductions to Minion Attack Speed also affect you",
-            "Bonded: +1 to Level of all Minion Skills"
+            "Increases and Reductions to Minion Attack Speed also affect you"
           ]
         }
       },
@@ -5145,10 +5254,13 @@
           "type": "Rune",
           "stats": [
             "+200 Intelligence Requirement",
-            "+3 to Level of all Lightning Skills",
-            "Bonded: +1 to Level of all Lightning Skills"
+            "+3 to Level of all Lightning Skills"
           ]
         }
+      },
+      "localizedNames": {
+        "zh-rCN": "沉默之雷之遗产",
+        "zh-rTW": "傳承．沉默之雷"
       }
     },
     "legacyoftwistedempyrean": {
@@ -5157,8 +5269,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "Attacks with this Weapon have Added Cold Damage equal to 6% to 10% of maximum Mana",
-            "Bonded: 15% of Damage is taken from Mana before Life"
+            "Attacks with this Weapon have Added Cold Damage equal to 6% to 10% of maximum Mana"
           ]
         }
       },
@@ -5174,8 +5285,7 @@
           "type": "Rune",
           "stats": [
             "+5% to Critical Hit Chance",
-            "Maim on Critical Hit",
-            "Bonded: 25% increased Attack Damage against Maimed Enemies"
+            "Maim on Critical Hit"
           ]
         }
       },
@@ -5190,8 +5300,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "25% chance for Slam Skills you use yourself to cause an additional Aftershock",
-            "Bonded: 15% chance for Slam Skills you use yourself to cause an additional Aftershock"
+            "25% chance for Slam Skills you use yourself to cause an additional Aftershock"
           ]
         }
       },
@@ -5206,8 +5315,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "All damage with this Weapon causes Electrocution buildup",
-            "Bonded: Damage Penetrates 10% Lightning Resistance"
+            "All damage with this Weapon causes Electrocution buildup"
           ]
         }
       },
@@ -5222,8 +5330,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "+2 to Level of all Spell Skills",
-            "Bonded: Leeches 1% of maximum Life when you Cast a Spell"
+            "+2 to Level of all Spell Skills"
           ]
         }
       },
@@ -5238,8 +5345,7 @@
         "quarterstaff": {
           "type": "Rune",
           "stats": [
-            "Gain 250 Guard for 0.5 seconds per Combo expended when using Skills",
-            "Bonded: Gain Finality for 0.2 seconds per Combo expended when using Skills"
+            "Gain 250 Guard for 0.5 seconds per Combo expended when using Skills"
           ]
         }
       },
@@ -5254,8 +5360,7 @@
         "spear": {
           "type": "Rune",
           "stats": [
-            "Strikes deal Splash Damage",
-            "Bonded: Knocks Enemies Back on Hit"
+            "Strikes deal Splash Damage"
           ]
         }
       },
@@ -5271,8 +5376,7 @@
           "type": "Rune",
           "stats": [
             "Adds 23 to 34 Fire damage to Attacks",
-            "100% increased Flammability Magnitude",
-            "Bonded: +2% to Maximum Fire Resistance"
+            "100% increased Flammability Magnitude"
           ]
         }
       },
@@ -5287,8 +5391,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "+1 to Maximum Power Charges",
-            "Bonded: +65 to maximum Mana"
+            "+1 to Maximum Power Charges"
           ]
         }
       },
@@ -5303,8 +5406,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "+3 to Level of all Curse Skills",
-            "Bonded: 35% increased Mana Regeneration Rate"
+            "+3 to Level of all Curse Skills"
           ]
         }
       },
@@ -5319,8 +5421,7 @@
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 30% of Physical Damage as Extra Fire Damage",
-            "Bonded: Triggered Spells deal 20% increased Spell Damage"
+            "Gain 30% of Physical Damage as Extra Fire Damage"
           ]
         }
       },
@@ -5336,8 +5437,7 @@
           "type": "Rune",
           "stats": [
             "Adds 4 to 8 Physical Damage",
-            "Causes Bleeding on Hit",
-            "Bonded: 10% increased Magnitude of Bleeding you inflict"
+            "Causes Bleeding on Hit"
           ]
         }
       },
@@ -5353,8 +5453,7 @@
           "type": "Rune",
           "stats": [
             "50% increased Attack Speed",
-            "20% less Attack Damage",
-            "Bonded: 70% increased Arrow Speed"
+            "20% less Attack Damage"
           ]
         }
       },
@@ -5369,8 +5468,7 @@
         "bow": {
           "type": "Rune",
           "stats": [
-            "Hits with this weapon have 1 to 3 Added Physical Damage per 1% Block Chance",
-            "Bonded: 3% increased Block chance per 100 total Item Armour on Equipped Armour Items"
+            "Hits with this weapon have 1 to 3 Added Physical Damage per 1% Block Chance"
           ]
         }
       },
@@ -5385,8 +5483,7 @@
         "talisman": {
           "type": "Rune",
           "stats": [
-            "Gain 1 Druidic Prowess for every 20 total Rage spent",
-            "Bonded: Enemies in your Presence are Hindered"
+            "Gain 1 Druidic Prowess for every 20 total Rage spent"
           ]
         }
       },
@@ -5401,8 +5498,7 @@
         "talisman": {
           "type": "Rune",
           "stats": [
-            "Every 5 Rage also grants 5% of Damage taken Recouped as Life",
-            "Bonded: Attacks have 20% chance to cause Bleeding"
+            "Every 5 Rage also grants 5% of Damage taken Recouped as Life"
           ]
         }
       },
@@ -5418,8 +5514,7 @@
           "type": "Rune",
           "stats": [
             "Chance to Block Damage is Lucky",
-            "You take 20% of damage from Blocked Hits",
-            "Bonded: +50 to maximum Runic Ward"
+            "You take 20% of damage from Blocked Hits"
           ]
         }
       },
@@ -5436,14 +5531,13 @@
           "stats": [
             "Alternating every 5 seconds:",
             "Take 20% less Damage from Hits",
-            "Take 20% less Damage over time",
-            "Bonded: 25% increased Mana Regeneration Rate"
+            "Take 20% less Damage over time"
           ]
         }
       },
       "localizedNames": {
         "zh-rCN": "弧光守护者之遗产",
-        "zh-rTW": "傳承．電弧守護者"
+        "zh-rTW": "傳承．弧之守護者"
       }
     },
     "legacyofolrovasara": {
@@ -5453,8 +5547,7 @@
           "type": "Rune",
           "stats": [
             "On Hitting an enemy, gains maximum added Lightning damage equal to",
-            "the enemy's Power for 20 seconds, up to a total of 120",
-            "Bonded: 15% increased Attack Speed"
+            "the enemy's Power for 20 seconds, up to a total of 120"
           ]
         }
       },
@@ -5469,8 +5562,7 @@
         "shield": {
           "type": "Rune",
           "stats": [
-            "Off-hand Hits inflict Runefather's Challenge",
-            "Bonded: +45% to Cold Resistance"
+            "Off-hand Hits inflict Runefather's Challenge"
           ]
         }
       },
@@ -5485,8 +5577,7 @@
         "one hand mace": {
           "type": "Rune",
           "stats": [
-            "Maximum Quality is 40%",
-            "Bonded: Skills which Empower an Attack have 20% chance to not count that Attack"
+            "Maximum Quality is 40%"
           ]
         }
       },
@@ -5501,8 +5592,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "75% increased effect of Socketed Runes",
-            "Bonded: +100 to maximum Mana"
+            "75% increased effect of Socketed Runes"
           ]
         }
       },
@@ -5517,8 +5607,7 @@
         "gloves": {
           "type": "Rune",
           "stats": [
-            "+1 to Armour per Strength",
-            "Bonded: 1% increased Damage per 15 Strength"
+            "+1 to Armour per Strength"
           ]
         }
       },
@@ -5533,23 +5622,20 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "+1 to maximum Life per 8 Armour on Equipped Helmet",
-            "Bonded: +20 to Spirit"
+            "+1 to maximum Life per 8 Armour on Equipped Helmet"
           ]
         },
         "body armour": {
           "type": "Rune",
           "stats": [
             "Gain Maximum Energy Shield equal to 50% of total",
-            "Strength Requirements of Equipped Armour Items",
-            "Bonded: +20 to Strength"
+            "Strength Requirements of Equipped Armour Items"
           ]
         },
         "boots": {
           "type": "Rune",
           "stats": [
-            "Hits against you have no Critical Damage Bonus while on Consecrated Ground",
-            "Bonded: 20% increased Effect of Consecrated Ground you create"
+            "Hits against you have no Critical Damage Bonus while on Consecrated Ground"
           ]
         }
       },
@@ -5564,23 +5650,20 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "15% of Chaos Damage from Hits taken as a Damage of a random Element",
-            "Bonded: +13% to Chaos Resistance"
+            "15% of Chaos Damage from Hits taken as Damage of a random Element"
           ]
         },
         "gloves": {
           "type": "Rune",
           "stats": [
             "Gain 1% of Damage as Extra Damage of a random Element per",
-            "Rune Socketed in Equipped Items",
-            "Bonded: 20% increased Elemental Damage"
+            "Rune Socketed in Equipped Items"
           ]
         },
         "boots": {
           "type": "Rune",
           "stats": [
-            "50% increased Runic Ward Regeneration Rate while Sprinting",
-            "Bonded: 15% increased Runic Ward Cost Efficiency"
+            "50% increased Runic Ward Regeneration Rate while Sprinting"
           ]
         }
       },
@@ -5595,22 +5678,19 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Gain 1 Endurance Charge on reaching Low Life, only once every 2 seconds",
-            "Bonded: 40% increased Endurance Charge Duration"
+            "Gain 1 Endurance Charge on reaching Low Life, only once every 2 seconds"
           ]
         },
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Banners also grant 2% of Life Regenerated per second to affected targets",
-            "Bonded: Regenerate 0.5% of maximum Life per second"
+            "Banners also grant 2% of Life Regenerated per second to affected targets"
           ]
         },
         "boots": {
           "type": "Rune",
           "stats": [
-            "When you stop Sprinting, gain Guard equal to 4% of maximum Life per second spent Sprinting, up to a maximum of 20%, for 4 seconds",
-            "Bonded: 20% increased Guard gained"
+            "When you stop Sprinting, gain Guard equal to 4% of maximum Life per second spent Sprinting, up to a maximum of 20%, for 4 seconds"
           ]
         }
       },
@@ -5625,22 +5705,19 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Targets that are Blinded, Maimed, and Bleeding cannot Evade your Hits",
-            "Bonded: 30% increased Immobilisation buildup"
+            "Targets that are Blinded, Maimed, and Bleeding cannot Evade your Hits"
           ]
         },
         "gloves": {
           "type": "Rune",
           "stats": [
-            "Regenerate 5% of maximum Life per Second if you have used a Command Skill Recently",
-            "Bonded: 20% increased Life Regeneration rate"
+            "Regenerate 5% of maximum Life per Second if you have used a Command Skill Recently"
           ]
         },
         "body armour": {
           "type": "Rune",
           "stats": [
-            "Thorns Damage is Lucky against targets with Fully Broken Armour",
-            "Bonded: 30% increased Thorns damage"
+            "Thorns Damage is Lucky against targets with Fully Broken Armour"
           ]
         }
       },
@@ -5655,15 +5732,13 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "8% increased Attack Speed",
-            "Bonded: 20% reduced Slowing Potency of Debuffs on You"
+            "8% increased Attack Speed"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence have 8% increased Movement Speed",
-            "Bonded: 4% increased Movement Speed"
+            "Allies in your Presence have 8% increased Movement Speed"
           ]
         }
       },
@@ -5679,15 +5754,13 @@
           "type": "Idol",
           "stats": [
             "25% reduced Poison Duration",
-            "Targets can be affected by +1 of your Poisons at the same time",
-            "Bonded: Gain 13% of Physical Damage as extra Chaos Damage"
+            "Targets can be affected by +1 of your Poisons at the same time"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence deal 13 to 27 added Attack Chaos Damage",
-            "Bonded: 15% increased Withered Magnitude"
+            "Allies in your Presence deal 13 to 27 added Attack Chaos Damage"
           ]
         }
       },
@@ -5702,15 +5775,13 @@
         "boots": {
           "type": "Idol",
           "stats": [
-            "50% increased total Power counted by Warcries",
-            "Bonded: 30% increased Glory generation"
+            "50% increased total Power counted by Warcries"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "15% increased Damage per each different Companion in your Presence",
-            "Bonded: 15% increased Reservation Efficiency of Companion Skills"
+            "15% increased Damage per each different Companion in your Presence"
           ]
         }
       },
@@ -5725,15 +5796,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "15% increased Cost Efficiency",
-            "Bonded: Meta Skills have 15% increased Reservation Efficiency"
+            "15% increased Cost Efficiency"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "15% increased Mana Recovery rate while your Companion is in your Presence",
-            "Bonded: 8% increased Life Recovery Rate while your Companion is in your Presence"
+            "15% increased Mana Recovery rate while your Companion is in your Presence"
           ]
         }
       },
@@ -5748,14 +5817,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "Enemies you Curse take 6% increased Damage",
-            "Bonded: 20% increased Area of Effect of Curses"
+            "Enemies you Curse take 6% increased Damage"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Bonded: 20% faster Curse Activation"
+            "20% increased Curse Duration"
           ]
         }
       },
@@ -5770,21 +5838,19 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "+1 Charm Slot",
-            "Bonded: Storm Skills have +1 to Limit"
+            "+1 Charm Slot"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Flasks gain 0.2 charges per Second",
-            "Bonded: 20% increased Life and Mana Recovery from Flasks"
+            "Flasks gain 0.2 charges per Second"
           ]
         }
       },
       "localizedNames": {
         "zh-rCN": "玛萨留斯之雕像",
-        "zh-rTW": "馬薩里斯魔偶"
+        "zh-rTW": "瑪薩里歐斯魔偶"
       }
     },
     "idolofralakesh": {
@@ -5793,15 +5859,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "8% increased Reservation Efficiency of Minion Skills",
-            "Bonded: Minions Revive 8% faster"
+            "8% increased Reservation Efficiency of Minion Skills"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "40% increased Armour, Evasion and Energy Shield while your Companion is in your Presence",
-            "Bonded: Companions have 25% increased maximum Life"
+            "40% increased Armour, Evasion and Energy Shield while your Companion is in your Presence"
           ]
         }
       },
@@ -5816,15 +5880,13 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "8% increased Curse Magnitudes",
-            "Bonded: Remnants you create have 15% increased effect"
+            "8% increased Curse Magnitudes"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence have 10% increased Attack Speed",
-            "Bonded: 10% increased Skill Speed while Shapeshifted"
+            "Allies in your Presence have 10% increased Attack Speed"
           ]
         }
       },
@@ -5839,15 +5901,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "Minions have 15% increased maximum Life",
-            "Bonded: Remnants can be collected from 30% further away"
+            "Minions have 15% increased maximum Life"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence deal 40% increased Damage",
-            "Bonded: 40% increased Damage while Shapeshifted"
+            "Allies in your Presence deal 40% increased Damage"
           ]
         }
       },
@@ -5862,15 +5922,13 @@
         "focus": {
           "type": "Idol",
           "stats": [
-            "12% increased Cooldown Recovery Rate",
-            "Bonded: 20% increased effect of Archon Buffs on you"
+            "12% increased Cooldown Recovery Rate"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence have 10% increased Cast Speed",
-            "Bonded: 10% increased Skill Speed while Shapeshifted"
+            "Allies in your Presence have 10% increased Cast Speed"
           ]
         }
       },
@@ -5885,15 +5943,13 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "25% increased Accuracy Rating",
-            "Bonded: 30% increased Charm Charges gained"
+            "25% increased Accuracy Rating"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence have 14% increased Critical Hit Chance",
-            "Bonded: 25% increased Critical Hit Chance while Shapeshifted"
+            "Allies in your Presence have 14% increased Critical Hit Chance"
           ]
         }
       },
@@ -5908,15 +5964,13 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "15% increased Magnitude of Bleeding you inflict",
-            "Bonded: 25% reduced Magnitude of Bleeding on You"
+            "15% increased Magnitude of Bleeding you inflict"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence have 20% increased Critical Damage Bonus",
-            "Bonded: 25% increased Critical Hit Chance while Shapeshifted"
+            "Allies in your Presence have 20% increased Critical Damage Bonus"
           ]
         }
       },
@@ -5931,15 +5985,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "Projectiles have 15% chance to Fork",
-            "Bonded: Projectiles have 25% chance for an additional Projectile when Forking"
+            "Projectiles have 15% chance to Fork"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence deal 1 to 40 added Attack Lightning Damage",
-            "Bonded: 40% increased Attack Damage while Shapeshifted"
+            "Allies in your Presence deal 1 to 40 added Attack Lightning Damage"
           ]
         }
       },
@@ -5954,15 +6006,13 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "Gain 1 Rage on Melee Hit",
-            "Bonded: 25% increased Warcry Cooldown Recovery Rate"
+            "Gain 1 Rage on Melee Hit"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence Regenerate 0.5% of your Maximum Life per second",
-            "Bonded: 25% increased Life Regeneration rate while Shapeshifted"
+            "Allies in your Presence Regenerate 0.5% of your Maximum Life per second"
           ]
         }
       },
@@ -5977,15 +6027,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "10% increased Area of Effect",
-            "Bonded: 12% increased Reservation Efficiency of Companion Skills"
+            "10% increased Area of Effect"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence deal 12 to 18 added Attack Physical Damage",
-            "Bonded: 40% increased Attack Damage while Shapeshifted"
+            "Allies in your Presence deal 12 to 18 added Attack Physical Damage"
           ]
         }
       },
@@ -6000,22 +6048,19 @@
         "shield": {
           "type": "Idol",
           "stats": [
-            "15% increased Block chance",
-            "Bonded: 15% chance for Damage of Enemies Hitting you to be Unlucky"
+            "15% increased Block chance"
           ]
         },
         "buckler": {
           "type": "Idol",
           "stats": [
-            "15% increased Block chance",
-            "Bonded: 15% chance for Damage of Enemies Hitting you to be Unlucky"
+            "15% increased Block chance"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence have +12% to all Elemental Resistances",
-            "Bonded: +20% of Armour also applies to Elemental Damage while Shapeshifted"
+            "Allies in your Presence have +12% to all Elemental Resistances"
           ]
         }
       },
@@ -6030,15 +6075,13 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "12% increased Rarity of Items found",
-            "Bonded: 10% increased Quantity of Gold Dropped by Slain Enemies"
+            "12% increased Rarity of Items found"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "15% increased Spirit",
-            "Bonded: Minions have 30% increased Cooldown Recovery Rate for Command Skills"
+            "15% increased Spirit"
           ]
         }
       },
@@ -6053,15 +6096,13 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "Idols socketed in this item gain the benefits of their Bonded modifiers",
-            "Bonded: +5% to Quality of all Skills"
+            "Idols socketed in this item gain the benefits of their Bonded modifiers"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "50% increased Presence Area of Effect",
-            "Bonded: Minions have 30% increased Area of Effect"
+            "50% increased Presence Area of Effect"
           ]
         }
       },
@@ -6076,22 +6117,19 @@
         "shield": {
           "type": "Idol",
           "stats": [
-            "+25% of Armour also applies to Elemental Damage",
-            "Bonded: 12% increased Damage for each type of Elemental Ailment on Enemy"
+            "+25% of Armour also applies to Elemental Damage"
           ]
         },
         "buckler": {
           "type": "Idol",
           "stats": [
-            "Gain Deflection Rating equal to 20% of Evasion Rating",
-            "Bonded: 12% increased Damage for each type of Elemental Ailment on Enemy"
+            "Gain Deflection Rating equal to 20% of Evasion Rating"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Companions deal 10% more Damage for each different type of dead Companion you have",
-            "Bonded: Recover 3% of maximum Life when one of your Minions is Revived"
+            "Companions deal 10% more Damage for each different type of dead Companion you have"
           ]
         }
       },
@@ -6106,15 +6144,13 @@
         "boots": {
           "type": "Idol",
           "stats": [
-            "30% increased Skill Effect Duration with Plant Skills",
-            "Bonded: Plants have a 25% chance to immediately Overgrow when they enter your Presence for the first time"
+            "30% increased Skill Effect Duration with Plant Skills"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Plants have a 25% chance to immediately Overgrow when they enter your Presence for the first time",
-            "Bonded: 30% increased Skill Effect Duration with Plant Skills"
+            "Plants have a 25% chance to immediately Overgrow when they enter your Presence for the first time"
           ]
         }
       },
@@ -6129,15 +6165,13 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "Skills have 10% chance to not remove Charges but still count as consuming them",
-            "Bonded: 15% chance for Charms you use to not consume Charges"
+            "Skills have 10% chance to not remove Charges but still count as consuming them"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Allies in your Presence share Charges with you",
-            "Bonded: 25% increased Endurance, Frenzy and Power Charge Duration"
+            "Allies in your Presence share Charges with you"
           ]
         }
       },
@@ -6152,15 +6186,13 @@
         "boots": {
           "type": "Idol",
           "stats": [
-            "15% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
-            "Bonded: +1 to Maximum Endurance Charges"
+            "15% chance when you gain an Endurance Charge to gain an additional Endurance Charge"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "When you generate an Endurance Charge, Allies in your Presence generate that Charge instead",
-            "Bonded: 40% increased Armour if you've consumed an Endurance Charge Recently"
+            "If you would gain an Endurance Charge, Allies in your Presence gain that Charge instead"
           ]
         }
       },
@@ -6175,15 +6207,13 @@
         "helmet": {
           "type": "Idol",
           "stats": [
-            "15% chance when you gain a Power Charge to gain an additional Power Charge",
-            "Bonded: +1 to Maximum Power Charges"
+            "15% chance when you gain a Power Charge to gain an additional Power Charge"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "When you generate a Power Charge, Allies in your Presence generate that Charge instead",
-            "Bonded: 40% increased maximum Energy Shield if you've consumed a Power Charge Recently"
+            "If you would gain a Power Charge, Allies in your Presence gain that Charge instead"
           ]
         }
       },
@@ -6198,15 +6228,13 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "15% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
-            "Bonded: +1 to Maximum Frenzy Charges"
+            "15% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "When you generate a Frenzy Charge, Allies in your Presence generate that Charge instead",
-            "Bonded: 40% increased Evasion Rating if you've consumed a Frenzy Charge Recently"
+            "If you would gain a Frenzy Charge, Allies in your Presence gain that Charge instead"
           ]
         }
       },
@@ -6221,21 +6249,17 @@
         "shield": {
           "type": "Idol",
           "stats": [
-            "15% increased Block chance while your Companion is in your Presence",
-            "Bonded: +3% to maximum Block chance"
+            "15% increased Block chance while your Companion is in your Presence"
           ]
         },
         "buckler": {
           "type": "Idol",
-          "stats": [
-            "Bonded: 30% increased Parry Range"
-          ]
+          "stats": []
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Companions in your Presence gain 1 Rage on hit",
-            "Bonded: Companions have 30% increased Area of Effect"
+            "Companions in your Presence gain 1 Rage on hit"
           ]
         }
       },
@@ -6251,18 +6275,14 @@
           "type": "Idol",
           "stats": [
             "-20% to all Elemental Resistances",
-            "Gain 20% of Damage as Extra Damage of a random Element",
-            "Bonded: -20% to Chaos Resistance",
-            "Bonded: Gain 20% of Damage as Extra Chaos Damage"
+            "Gain 20% of Damage as Extra Damage of a random Element"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
             "Companions in your Presence have -20% to all Elemental Resistances",
-            "Companions in your Presence Gain 20% of Damage as Extra Damage of a random Element",
-            "Bonded: Allies in your Presence Gain 20% of Damage as Extra Chaos Damage",
-            "Bonded: Companions in your Presence have -20% to Chaos Resistance"
+            "Companions in your Presence Gain 20% of Damage as Extra Damage of a random Element"
           ]
         }
       },
@@ -6278,18 +6298,14 @@
           "type": "Idol",
           "stats": [
             "25% reduced Spirit",
-            "Meta Skills gain 40% increased Energy",
-            "Bonded: Invocated skills have 25% increased Maximum Energy",
-            "Bonded: Meta Skills have 25% reduced Reservation Efficiency"
+            "Meta Skills gain 40% increased Energy"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
             "40% reduced Presence Area of Effect",
-            "Aura Skills have 25% increased Magnitudes",
-            "Bonded: Allies in your Presence Regenerate 3% of your Maximum Life per second",
-            "Bonded: 25% reduced Life Regeneration rate"
+            "Aura Skills have 25% increased Magnitudes"
           ]
         }
       },
@@ -6305,18 +6321,14 @@
           "type": "Idol",
           "stats": [
             "30% reduced maximum Mana",
-            "Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana",
-            "Bonded: 30% reduced Mana Cost Efficiency",
-            "Bonded: 12% increased Skill Speed while on Low Mana"
+            "Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
             "30% reduced Mana Cost Efficiency of Command Skills",
-            "Minions deal 60% increased Damage with Command Skills",
-            "Bonded: 25% reduced Reservation Efficiency of Minion Skills",
-            "Bonded: Temporary Minion Skills have +2 to Limit of Minions summoned"
+            "Minions deal 60% increased Damage with Command Skills"
           ]
         }
       },
@@ -6331,15 +6343,13 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "+10% of Armour also applies to Chaos Damage",
-            "Bonded: +8% to Chaos Resistance"
+            "+10% of Armour also applies to Chaos Damage"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Minions have +20% to Chaos Resistance",
-            "Bonded: Minions have 20% additional Physical Damage Reduction"
+            "Minions have +20% to Chaos Resistance"
           ]
         }
       },
@@ -6354,15 +6364,13 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "10% increased Deflection Rating",
-            "Bonded: +12% to Cold Resistance"
+            "10% increased Deflection Rating"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Companions have 12% increased Attack Speed",
-            "Bonded: 8% increased Attack Speed while your Companion is in your Presence"
+            "Companions have 12% increased Attack Speed"
           ]
         }
       },
@@ -6377,21 +6385,128 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "5% of Damage taken bypasses Energy Shield",
-            "Bonded: +12% to Lightning Resistance"
+            "5% of Damage taken bypasses Energy Shield"
           ]
         },
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Companions have 25% increased maximum Life",
-            "Bonded: 25% increased Damage while your Companion is in your Presence"
+            "Companions have 25% increased maximum Life"
           ]
         }
       },
       "localizedNames": {
         "zh-rCN": "白鼬雕像",
         "zh-rTW": "白鼬魔偶"
+      }
+    },
+    "carvedcunning": {
+      "name": "Carved Cunning",
+      "variants": {
+        "helmet": {
+          "type": "Idol",
+          "stats": [
+            "Enemies which are on Full Life cannot Evade your Hits"
+          ]
+        },
+        "body armour": {
+          "type": "Idol",
+          "stats": [
+            "Prevent +5% of Damage from Deflected Hits if you've",
+            "Deflected no Hits Recently"
+          ]
+        },
+        "boots": {
+          "type": "Idol",
+          "stats": [
+            "Gain Onslaught for 4 seconds when your Marks Activate"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "雕琢诡诈",
+        "zh-rTW": "雕紋狡詰"
+      }
+    },
+    "carvedmajesty": {
+      "name": "Carved Majesty",
+      "variants": {
+        "body armour": {
+          "type": "Idol",
+          "stats": [
+            "+3 to Spirit per Idol socketed in your Equipment"
+          ]
+        },
+        "gloves": {
+          "type": "Idol",
+          "stats": [
+            "Companions gain Onslaught for 4 seconds on Hitting your Marked targets"
+          ]
+        },
+        "boots": {
+          "type": "Idol",
+          "stats": [
+            "1% increased Movement Speed while Sprinting per Persistent Minion"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "雕琢威严",
+        "zh-rTW": "雕紋威嚴"
+      }
+    },
+    "carvedmischief": {
+      "name": "Carved Mischief",
+      "variants": {
+        "helmet": {
+          "type": "Idol",
+          "stats": [
+            "Gain Guard equal to 10% of maximum Life for 4 seconds on taking Savage Hit"
+          ]
+        },
+        "gloves": {
+          "type": "Idol",
+          "stats": [
+            "+5% to maximum Block chance if you've Blocked with a raised Shield Recently"
+          ]
+        },
+        "body armour": {
+          "type": "Idol",
+          "stats": [
+            "200% increased Stun Threshold if you've been Stunned Recently"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "雕琢祸心",
+        "zh-rTW": "雕紋惡戲"
+      }
+    },
+    "carvedtenacity": {
+      "name": "Carved Tenacity",
+      "variants": {
+        "helmet": {
+          "type": "Idol",
+          "stats": [
+            "Enemies have no Critical Damage Bonus for 4 seconds after you Blind them"
+          ]
+        },
+        "gloves": {
+          "type": "Idol",
+          "stats": [
+            "Enemies you Critically Hit get 100% reduced Life Regeneration Rate for 4 seconds"
+          ]
+        },
+        "boots": {
+          "type": "Idol",
+          "stats": [
+            "Your speed is Unaffected by Slows while Sprinting"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "雕琢坚韧",
+        "zh-rTW": "雕紋堅韌"
       }
     },
     "raventouchedshard": {
@@ -6496,7 +6611,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, killing Shocked enemies with a non-Herald Attack Hit will cause subsequent Attack Hits to release lightning bolts which deals Attack damage to all surrounding enemies."
+            "While active, killing Shocked enemies with a non-Herald Attack Hit will cause subsequent Attack Hits to release lightning bolts which dealAttack damage to all surrounding enemies."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8145,14 +8260,14 @@
             "Activate to summon Reviving Skeletal Warriors."
           ],
           "localizedStats": {
+            "ko-KR": [
+              "활성화 시 부활 능력이 있는 해골 전사를 소환합니다."
+            ],
             "zh-rCN": [
               "激活以召唤可复活的魔侍武士。"
             ],
             "zh-rTW": [
               "啟動以召喚復甦的骷髏戰士。"
-            ],
-            "ko-KR": [
-              "활성화 시 부활 능력이 있는 해골 전사를 소환합니다."
             ]
           }
         }
@@ -9411,7 +9526,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Physical Attack damage in an area. The thrown flask Consumes Poison on Hit to cause an acidic burst. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack"
+            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Physical Attack damage in an area. The thrown flask Consumes Poison on Hit to cause an acidic burst. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9546,7 +9661,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, summons short-lived Azmerian Swarms when you kill enemies affected by Elemental Ailments or hit Rare or Unique enemies affected by Elemental Ailments. The swarms are untargetable Minions that pursue nearby enemies to Attack them and infict Faerie Fire on Hit."
+            "While active, summons short-lived Azmerian Swarms when you kill enemies affected by Elemental Ailments or hit Rare or Unique enemies affected by Elemental Ailments. The swarms are untargetable Minions that pursue nearby enemies to Attack them and inflict Faerie Fire on Hit."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9600,7 +9715,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Physical Attack damage in an area and Aggravating Bleeding on Enemies hit. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack"
+            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Physical Attack damage in an area and Aggravating Bleeding on Enemies hit. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9654,7 +9769,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "This skill creates a toad that jumps around briefly, then explodes the toad, dealing Attack damage in an area and inflicting Poison.  Damage you deal with skill is not based on your Weapon"
+            "This skill creates a toad that jumps around briefly, the toad then explodes, dealing Attack damage in an area and inflicting Poison.  Damage you deal with this skill is not based on your Weapon."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9924,7 +10039,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Fire Attack damage in an area. Additional smaller flasks are thrown at nearby Ignited Enemies. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack"
+            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Fire Attack damage in an area. Additional smaller flasks are thrown at nearby Ignited Enemies. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9951,7 +10066,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Lightning Attack damage in an area with high chance to Shock. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack"
+            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Lightning Attack damage in an area with high chance to Shock. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -10759,7 +10874,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Cold Attack damage in an area and inflicting Exposure. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack"
+            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Cold Attack damage in an area and inflicting Exposure. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -11021,6 +11136,32 @@
         "zh-rCN": "时空裂隙",
         "zh-rTW": "時空裂隙",
         "ko-KR": "시간의 균열"
+      }
+    },
+    "thestarsanswer": {
+      "name": "The Stars Answer",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Leash the stars themselves by leveraging your vast magical power, repeatedly Triggering Starfall targeting an enemy in an area around you, or a random location in that area if no enemies can be targeted."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "利用你浩瀚的魔法力量牵引星辰本身，在你周围区域内反复触发星陨，若区域内无敌人可锁定，则改为随机位置。"
+            ],
+            "zh-rTW": [
+              "憑藉你強大的魔法力量駕馭群星，令維里西姆彗星從天空中墜落至你周圍。較大的彗星定期墜落，在短暫時間內留下冰冷地面。"
+            ],
+            "ko-KR": [
+              "방대한 마력을 이용해 별들을 속박하여 주변 범위 내의 적을 대상으로, 또는 대상으로 지정할 수 있는 적이 없을 경우 해당 범위 내의 무작위 지점에 반복적으로 별내림을 발동시킵니다."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "群星召唤",
+        "zh-rTW": "群星回應"
       }
     },
     "timefreeze": {

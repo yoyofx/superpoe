@@ -8,6 +8,7 @@ import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import { triggerManualUpdateCheck } from '@/components/AppUpdateControl'
 import { AgentSettingsPane } from '@/agent/AgentSettingsPane'
+import { UpdateDownloadTest } from '@/components/UpdateDownloadTest'
 
 interface GlobalSettingsDialogProps {
   open: boolean
@@ -428,6 +429,10 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
               {checkResult && <span className="update-check-result">{checkResult}</span>}
             </div>
           </section>}
+
+          {import.meta.env.DEV && settingsTab === 'maintenance' && window.pob2Updater && (
+            <UpdateDownloadTest updater={window.pob2Updater} defaultChannel={settings.updateChannel} />
+          )}
 
           {settingsTab === 'general' && <section className="settings-section settings-about">
             <header><Info /><h3>{l('About', '关于', '關於', '정보')}</h3></header>

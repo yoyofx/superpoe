@@ -3,8 +3,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
+import re
 from pathlib import Path
+
+from verify_pob_runtime import normalized_bytes, source_tree_hash
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +29,7 @@ INCLUDE_FILES = [
     "GameVersions.lua",
     "HeadlessWrapper.lua",
     "Launch.lua",
+    "_SimpleGraphic.def.lua",
 ]
 
 BROWSER_SOURCE_PATCHES = {
@@ -75,11 +78,13 @@ def iter_runtime_files(runtime: Path) -> list[Path]:
     return sorted(runtime.rglob("*.lua"), key=lambda p: p.relative_to(runtime).as_posix().lower())
 
 
-def copy_file(src: Path, dst: Path, label: str) -> None:
+def copy_lua_file(src: Path, dst: Path, label: str) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if not dst.exists() or sha256(src) != sha256(dst):
+    contents = normalized_bytes(src)
+    # Git checks out the bundled Lua files with LF on every platform.
+    if not dst.exists() or dst.read_bytes() != contents:
         try:
-            shutil.copy2(src, dst)
+            dst.write_bytes(contents)
         except OSError as error:
             raise SystemExit(f"Failed to copy {label}: {error}") from error
 
@@ -91,12 +96,44 @@ def remove_stale_lua(out: Path, expected_paths: set[str]) -> None:
             path.unlink()
 
 
-def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
+def resolve_tree_version(source: Path, requested: str | None) -> str:
+    """Use the same latest tree version that the pinned PoB source uses."""
+    if requested:
+        return requested
+
+    game_versions = source / "GameVersions.lua"
+    if game_versions.is_file():
+        text = game_versions.read_text(encoding="utf-8")
+        match = re.search(r"treeVersionList\s*=\s*\{(.*?)\}", text, re.DOTALL)
+        if match:
+            versions = re.findall(r"[\"']([^\"']+)[\"']", match.group(1))
+            if versions:
+                return versions[-1]
+
+    tree_versions = sorted(
+        path.name
+        for path in (source / "TreeData").iterdir()
+        if path.is_dir() and re.fullmatch(r"\d+_\d+", path.name)
+    ) if (source / "TreeData").is_dir() else []
+    if tree_versions:
+        return tree_versions[-1]
+    raise SystemExit("Unable to determine the latest PoB tree version")
+
+
+def copy_bundle(source: Path, runtime: Path, out: Path, tree_version: str | None) -> dict:
     if not source.exists():
         raise SystemExit(f"Missing source directory: {source}")
     out.mkdir(parents=True, exist_ok=True)
 
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    source_count, actual_source_hash = source_tree_hash(source)
+    expected_source_hash = lock["pob"]["sourceTreeHash"]
+    if actual_source_hash != expected_source_hash:
+        raise SystemExit(
+            "PoB source does not match the pinned commit: "
+            f"expected {expected_source_hash}, got {actual_source_hash}"
+        )
+
     runtime_manifest = out / "manifest.xml"
     runtime_manifest.write_text(
         f'<PoBVersion><Version number="{lock["pob"]["version"]}"/></PoBVersion>\n',
@@ -111,7 +148,7 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
     for src in iter_lua_files(source):
         rel = src.relative_to(source).as_posix()
         dst = out / rel
-        copy_file(src, dst, f"Lua source {rel}")
+        copy_lua_file(src, dst, f"Lua source {rel}")
         entries.append({
             "path": rel,
             "hash": sha256(dst),
@@ -120,25 +157,15 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
     for src in iter_runtime_files(runtime):
         rel = src.relative_to(runtime).as_posix()
         dst = out / rel
-        copy_file(src, dst, f"Lua runtime {rel}")
+        copy_lua_file(src, dst, f"Lua runtime {rel}")
         entries.append({
             "path": rel,
             "hash": sha256(dst),
             "size": dst.stat().st_size,
         })
     remove_stale_lua(out, {entry["path"] for entry in entries})
-    from verify_pob_runtime import source_tree_hash
-
-    source_count, actual_source_hash = source_tree_hash(source)
-    expected_source_hash = lock["pob"]["sourceTreeHash"]
-    if actual_source_hash != expected_source_hash:
-        raise SystemExit(
-            "PoB source does not match the pinned commit: "
-            f"expected {expected_source_hash}, got {actual_source_hash}"
-        )
-
     manifest = {
-        "version": "0_5",
+        "version": resolve_tree_version(source, tree_version),
         "pob": {
             "repository": lock["pob"]["repository"],
             "commit": lock["pob"]["commit"],
@@ -156,6 +183,7 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
     (out / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return manifest
 
@@ -169,7 +197,7 @@ def copy_project_bundle(source: Path, out: Path) -> dict:
     for src in sorted(source.rglob("*.lua"), key=lambda p: p.relative_to(source).as_posix().lower()):
         rel = src.relative_to(source).as_posix()
         dst = out / rel
-        copy_file(src, dst, f"project Lua source {rel}")
+        copy_lua_file(src, dst, f"project Lua source {rel}")
         entries.append({
             "path": rel,
             "hash": sha256(dst),
@@ -187,6 +215,7 @@ def copy_project_bundle(source: Path, out: Path) -> dict:
     (out / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return manifest
 
@@ -198,9 +227,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--project-source", type=Path, default=DEFAULT_PROJECT_SOURCE)
     parser.add_argument("--project-out", type=Path, default=DEFAULT_PROJECT_OUT)
+    parser.add_argument("--tree-version", help="Tree version recorded in the PoB bundle manifest")
     args = parser.parse_args()
 
-    manifest = copy_bundle(args.source, args.runtime, args.out)
+    manifest = copy_bundle(args.source, args.runtime, args.out, args.tree_version)
     project_manifest = copy_project_bundle(args.project_source, args.project_out)
     print(
         f"PoB Lua bundle: {manifest['fileCount']} files, "

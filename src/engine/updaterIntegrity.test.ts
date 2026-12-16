@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
-import { createServer, type IncomingMessage } from 'node:http'
+import { createServer, type IncomingMessage, type RequestOptions } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +21,7 @@ const desktop = vi.hoisted(() => ({
 }))
 
 vi.mock('electron', () => ({
-  app: { getVersion: () => '0.5.7', getAppPath: () => desktop.directory, getPath: () => desktop.directory, quit: desktop.quit },
+  app: { isPackaged: false, getVersion: () => '0.5.7', getAppPath: () => desktop.directory, getPath: () => desktop.directory, quit: desktop.quit },
   BrowserWindow: { getAllWindows: () => [{ webContents: { send: desktop.send, isDestroyed: () => false } }] },
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => Promise<unknown>) => desktop.handlers.set(channel, handler),
@@ -33,9 +33,10 @@ vi.mock('node:child_process', () => ({ spawn: desktop.spawn }))
 vi.mock('node:https', async () => {
   const { get } = await import('node:http')
   return {
-    get(url: string, callback: (response: IncomingMessage) => void) {
+    get(url: string, options: RequestOptions | ((response: IncomingMessage) => void), callback?: (response: IncomingMessage) => void) {
       const proxy = new URL(url)
-      return get(`${desktop.origin}/${proxy.hostname}${proxy.pathname}`, callback)
+      const address = `${desktop.origin}/${proxy.hostname}${proxy.pathname}`
+      return typeof options === 'function' ? get(address, options) : get(address, options, callback)
     },
   }
 })
@@ -45,6 +46,10 @@ const installerName = installerNames[process.platform] ?? 'Fixture.AppImage'
 const installer = 'approved installer'
 const damaged = 'damaged installer'
 const sha512 = createHash('sha512').update(installer).digest('base64')
+const manifestName = process.platform === 'darwin' ? 'latest-mac.yml' : process.platform === 'linux' ? 'latest-linux.yml' : 'latest.yml'
+const apiReleasesPath = '/api.github.com/repos/yoyofx/superpoe/releases'
+const githubManifestPath = `/github.com/yoyofx/superpoe/releases/latest/download/${manifestName}`
+const githubInstallerPath = `/github.com/yoyofx/superpoe/releases/download/v0.5.8/${installerName}`
 let server: ReturnType<typeof createServer>
 let manifest: string
 let secondaryBody: string
@@ -52,6 +57,11 @@ let assetAttempts: string[]
 let manifestRequests: string[]
 let missingAssetPath: string | undefined
 let assetPaths: string[]
+let apiReleaseTag: string | undefined
+let apiRequests: { path: string; accept?: string }[]
+let hangDirectManifest: boolean
+let holdDirectInstaller: boolean
+let partialInstallerClosed: boolean
 
 function invoke(channel: string, ...args: unknown[]) {
   return desktop.handlers.get(`updater:${channel}`)!(null, ...args)
@@ -72,11 +82,36 @@ beforeEach(async () => {
   assetPaths = []
   missingAssetPath = undefined
   manifestRequests = []
+  apiRequests = []
+  apiReleaseTag = undefined
+  hangDirectManifest = false
+  holdDirectInstaller = false
+  partialInstallerClosed = false
   server = createServer((request, response) => {
     const url = request.url ?? ''
-    if (url.endsWith('.yml')) {
+    if (url.startsWith(apiReleasesPath) || url === '/release-assets.githubusercontent.com/installer') {
+      apiRequests.push({ path: url, accept: request.headers.accept })
+      if (!apiReleaseTag) {
+        response.writeHead(404).end()
+      } else if (url === `${apiReleasesPath}/latest` || url === `${apiReleasesPath}/tags/${apiReleaseTag}`) {
+        response.end(JSON.stringify({
+          tag_name: apiReleaseTag,
+          draft: false,
+          prerelease: false,
+          assets: [{ name: manifestName, id: 101 }, { name: installerName, id: 102 }],
+        }))
+      } else if (url === `${apiReleasesPath}/assets/101` && request.headers.accept === 'application/octet-stream') {
+        response.end(manifest)
+      } else if (url === `${apiReleasesPath}/assets/102` && request.headers.accept === 'application/octet-stream') {
+        response.writeHead(302, { location: 'https://release-assets.githubusercontent.com/installer' }).end()
+      } else if (url === '/release-assets.githubusercontent.com/installer') {
+        response.end(secondaryBody)
+      } else {
+        response.writeHead(404).end()
+      }
+    } else if (url.endsWith('.yml')) {
       manifestRequests.push(url)
-      response.end(manifest)
+      if (url !== githubManifestPath || !hangDirectManifest) response.end(manifest)
     } else {
       const proxy = url.split('/')[1]
       assetAttempts.push(proxy)
@@ -84,6 +119,10 @@ beforeEach(async () => {
       if (url === missingAssetPath) {
         response.statusCode = 404
         response.end()
+      } else if (holdDirectInstaller && url === githubInstallerPath) {
+        response.on('close', () => { partialInstallerClosed = true })
+        response.writeHead(200, { 'Content-Length': Buffer.byteLength(installer) })
+        response.write(installer.slice(0, 4))
       } else {
         response.end(proxy === 'github.boki.moe' ? damaged : secondaryBody)
       }
@@ -131,8 +170,6 @@ describe('installer SHA-512 verification', () => {
     expect(check.status).toBe('available')
     await waitForState({ channel: 'release', status: 'ready', version: '0.5.8' })
     const repo = '/github.com/yoyofx/superpoe/releases'
-    const manifestName = process.platform === 'darwin' ? 'latest-mac.yml'
-      : process.platform === 'linux' ? 'latest-linux.yml' : 'latest.yml'
     expect(manifestRequests).toEqual([`${repo}/latest/download/${manifestName}`])
     expect(assetPaths).toEqual([`${repo}/download/v0.5.8/${installerName}`])
     expect(readFileSync(stagedFile(), 'utf8')).toBe(installer)
@@ -229,6 +266,123 @@ describe('update channel sources', () => {
     await waitForState({ channel: 'dev', status: 'ready' })
     expect(assetAttempts).toEqual(['github.boki.moe', 'gh-proxy.com'])
     await invoke('install')
+    expectNoInstall()
+  })
+})
+
+describe('GitHub API fallback for stable updates', () => {
+  it('uses the API for both assets after the direct update check times out', async () => {
+    apiReleaseTag = 'v0.5.8'
+    hangDirectManifest = true
+    const timeout = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(timeout.signal)
+
+    const check = invoke('check')
+    await vi.waitFor(() => expect(manifestRequests).toEqual([githubManifestPath]))
+    timeout.abort()
+
+    expect(await check).toMatchObject({ status: 'available' })
+    await waitForState({ status: 'ready' })
+    expect(apiRequests).toEqual([
+      { path: `${apiReleasesPath}/latest`, accept: 'application/vnd.github+json' },
+      { path: `${apiReleasesPath}/assets/101`, accept: 'application/octet-stream' },
+      { path: `${apiReleasesPath}/assets/102`, accept: 'application/octet-stream' },
+      { path: '/release-assets.githubusercontent.com/installer', accept: undefined },
+    ])
+    expect(assetPaths).toEqual([])
+    expect(readFileSync(stagedFile(), 'utf8')).toBe(installer)
+    expectNoInstall()
+  })
+
+  it('uses the API for the checked version when the direct installer is unavailable', async () => {
+    apiReleaseTag = 'v0.5.8'
+    missingAssetPath = githubInstallerPath
+
+    expect(await invoke('check')).toMatchObject({ status: 'available' })
+    await waitForState({ status: 'ready' })
+    expect(manifestRequests).toEqual([githubManifestPath])
+    expect(assetPaths).toEqual([githubInstallerPath])
+    expect(apiRequests.map((request) => request.path)).toEqual([
+      `${apiReleasesPath}/tags/v0.5.8`, `${apiReleasesPath}/assets/102`, '/release-assets.githubusercontent.com/installer',
+    ])
+    expect(readFileSync(stagedFile(), 'utf8')).toBe(installer)
+  })
+
+  it('rejects an API installer whose SHA-512 differs from the direct manifest', async () => {
+    apiReleaseTag = 'v0.5.8'
+    missingAssetPath = githubInstallerPath
+    secondaryBody = damaged
+
+    await invoke('check')
+    await waitForState({ status: 'error', step: 'download', message: expect.stringContaining('SHA-512') })
+    expect(readdirSync(join(desktop.directory, 'superpoe-update-release'))).toEqual([])
+    await invoke('install')
+    expectNoInstall()
+  })
+})
+
+describe('developer download test', () => {
+  const getTestState = () => invoke('get-download-test')
+  const testDirectories = () => readdirSync(desktop.directory).filter(name => name.startsWith('superpoe-download-test-'))
+
+  it('downloads the installed version only on request without staging it for installation', async () => {
+    manifest = manifest.replace('version: 0.5.8', 'version: 0.5.7')
+    expect(await invoke('check')).toMatchObject({ status: 'up-to-date' })
+    expect(assetAttempts).toEqual([])
+    desktop.send.mockClear()
+
+    await Promise.all([invoke('test-download', 'release'), invoke('test-download', 'release')])
+    expect(await getTestState()).toMatchObject({ status: 'passed', version: '0.5.7', fileName: installerName })
+    expect(assetPaths).toEqual([`/github.com/yoyofx/superpoe/releases/download/v0.5.7/${installerName}`])
+    expect(desktop.send.mock.calls.every(([event]) => event === 'updater:download-test-state')).toBe(true)
+    expect(testDirectories()).toEqual([])
+    await invoke('install')
+    expectNoInstall()
+  })
+
+  it('cancels a pending manifest request without trying the backup route', async () => {
+    hangDirectManifest = true
+    const test = invoke('test-download', 'release')
+    await vi.waitFor(() => expect(manifestRequests).toEqual([githubManifestPath]))
+
+    await invoke('cancel-download-test')
+    await test
+
+    expect(await getTestState()).toMatchObject({ status: 'cancelled', channel: 'release' })
+    expect(apiRequests).toEqual([])
+    expect(assetPaths).toEqual([])
+    expect(testDirectories()).toEqual([])
+  })
+
+  it('closes a partial download, clears its files, and lets the next test run', async () => {
+    holdDirectInstaller = true
+    const test = invoke('test-download', 'release')
+    await vi.waitFor(async () => expect(await getTestState()).toMatchObject({ status: 'downloading', percent: 22 }))
+    expect(testDirectories()).toHaveLength(1)
+
+    await invoke('cancel-download-test')
+    await test
+
+    expect(await getTestState()).toMatchObject({ status: 'cancelled', channel: 'release' })
+    await vi.waitFor(() => expect(partialInstallerClosed).toBe(true))
+    expect(testDirectories()).toEqual([])
+    expect(apiRequests).toEqual([])
+    expectNoInstall()
+
+    holdDirectInstaller = false
+    await invoke('test-download', 'release')
+    expect(await getTestState()).toMatchObject({ status: 'passed', channel: 'release' })
+  })
+
+  it('keeps the staged update intact when the test download fails verification', async () => {
+    await invoke('check')
+    await waitForState({ status: 'ready' })
+    secondaryBody = damaged
+
+    await invoke('test-download', 'release')
+    expect(await getTestState()).toMatchObject({ status: 'failed', step: 'download', message: expect.stringContaining('SHA-512') })
+    expect(readFileSync(stagedFile(), 'utf8')).toBe(installer)
+    expect(testDirectories()).toEqual([])
     expectNoInstall()
   })
 })

@@ -1044,6 +1044,8 @@ export function TreePixiCanvas() {
           const isDynamicSinisterSocket = isSinisterJewelSocket(node) && dynamicSinisterSocketIds.has(id)
           const isAllocated = isEffectivelyAllocated(id, allocatedNodes, implicitRoots) || isDynamicSinisterSocket
           const isAvailable = !isAllocated && availableNodes.has(id)
+          const allocMode = getNodeAllocMode(id, nodeWeaponSets)
+          const weaponSetColor = allocMode === 1 || allocMode === 2 ? WEAPON_SET_COLORS[allocMode] : undefined
           const r = NODE_RADIUS[node.type] ?? 6
           const sr = r
           const useNodeDetails = true
@@ -1125,7 +1127,7 @@ export function TreePixiCanvas() {
 
             if (!drewSprite) {
               const fallback = new Graphics()
-              fallback.circle(sx, sy, sr).fill({ color: hexToNumber(isAllocated ? '#4A9EFF' : NODE_COLOR[node.type] ?? '#888') })
+              fallback.circle(sx, sy, sr).fill({ color: hexToNumber(isAllocated ? (weaponSetColor ?? '#4A9EFF') : NODE_COLOR[node.type] ?? '#888') })
               fallback.circle(sx, sy, sr).stroke({ color: 0xffffff, alpha: 0.12, width: 0.8 })
               nodeLayer.addChild(fallback)
               addNodeCullTarget(id, fallback)
@@ -1136,9 +1138,9 @@ export function TreePixiCanvas() {
           if (isAllocated) {
             overlayGraphics
               .circle(sx, sy, sr + 2 / zoom)
-              .stroke({ color: ALLOCATED_PATH_COLOR, width: 2.4 / zoom, alpha: 0.98 })
+              .stroke({ color: weaponSetColor ? hexToNumber(weaponSetColor) : ALLOCATED_PATH_COLOR, width: 2.4 / zoom, alpha: 0.98 })
               .circle(sx, sy, sr + 5 / zoom)
-              .stroke({ color: ALLOCATED_PATH_COLOR, width: 1 / zoom, alpha: 0.34 })
+              .stroke({ color: weaponSetColor ? hexToNumber(weaponSetColor) : ALLOCATED_PATH_COLOR, width: 1 / zoom, alpha: 0.34 })
           }
           if (isAvailable) {
             overlayGraphics

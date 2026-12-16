@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Globe2, House, LoaderCircle, Pencil, Plus, RefreshCw, RotateCcw, Settings2, Trash2, X } from 'lucide-react'
 
-import { AccountStatus } from '@/components/AuthGate'
-import { AgentLauncher } from '@/agent/AgentWorkspace'
-import { EmbeddedBrowserNavigation } from '@/components/EmbeddedBrowserNavigation'
+import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { createReferenceSiteId, DEFAULT_REFERENCE_SITES, isValidReferenceSiteUrl, loadReferenceSites, normalizeReferenceSite, REFERENCE_SITE_LIMITS, saveReferenceSites } from '@/engine/referenceSites'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -12,14 +10,9 @@ import type { ReferenceNavigationCommand, ReferencePoeNinjaImportResult, Referen
 
 interface ReferencePageProps {
   initialSite: ReferenceSiteId
-  onCenter: () => void
-  onLibrary: () => void
-  onTradeCenter: () => void
-  onStoryGuide: () => void
-  onGameOverlays: () => void
+  suspended: boolean
+  onSettings: () => void
   onCommunity: () => void
-  onReference: () => void
-  onAbout: () => void
   onBack: () => void
   onPoeNinjaImport: (result: ReferencePoeNinjaImportResult, autoUpdate: boolean) => Promise<void>
 }
@@ -80,7 +73,7 @@ function displayOrigin(url: string): string {
   }
 }
 
-export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter, onStoryGuide, onGameOverlays, onCommunity, onReference, onAbout, onBack, onPoeNinjaImport }: ReferencePageProps) {
+export function ReferencePage({ initialSite, suspended, onSettings, onCommunity, onBack, onPoeNinjaImport }: ReferencePageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -271,10 +264,10 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
 
   useEffect(() => {
     if (!bridge) return
-    void bridge.setVisible(!managerOpen).catch((error: unknown) => {
+    void bridge.setVisible(!managerOpen && !suspended).catch((error: unknown) => {
       setBridgeError(error instanceof Error ? error.message : String(error))
     })
-  }, [bridge, managerOpen])
+  }, [bridge, managerOpen, suspended])
 
   useEffect(() => {
     if (!bridge || !hostRef.current) return
@@ -318,10 +311,11 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
   const CurrentIcon = siteIcon(currentSite)
   const currentLabel = siteLabel(currentSite, l)
 
-  return <div className="build-center embedded-browser-page reference-page">
+  return <>
+    <WorkbenchPageHeader title={l('Reference', '资料参考', '資料參考', '참고 자료')}
+      onBack={() => leaveReference(onBack)} onSettings={onSettings} onCommunity={() => leaveReference(onCommunity)} />
+    <div className="build-center embedded-browser-page reference-page">
     <header className="embedded-browser-toolbar reference-toolbar">
-      <EmbeddedBrowserNavigation active="reference" showModuleLinks={false} onBack={() => leaveReference(onBack)} onCenter={() => leaveReference(onCenter)} onLibrary={() => leaveReference(onLibrary)} onTradeCenter={() => leaveReference(onTradeCenter)} onStoryGuide={() => leaveReference(onStoryGuide)} onGameOverlays={() => leaveReference(onGameOverlays)} onCommunity={() => leaveReference(onCommunity)} onReference={onReference} onAbout={() => leaveReference(onAbout)} />
-      <span className="reference-toolbar-divider" aria-hidden="true" />
       <div className="reference-navigation" aria-label={l('Web navigation', '网页导航', '網頁導覽', '웹 탐색')}>
         <button className="icon-command compact" disabled={!bridge || !state.canGoBack} onClick={() => navigate('back')} title={l('Back', '后退', '上一頁', '뒤로')} aria-label={l('Back', '后退', '上一頁', '뒤로')}><ChevronLeft /></button>
         <button className="icon-command compact" disabled={!bridge || !state.canGoForward} onClick={() => navigate('forward')} title={l('Forward', '前进', '下一頁', '앞으로')} aria-label={l('Forward', '前进', '下一頁', '앞으로')}><ChevronRight /></button>
@@ -385,8 +379,6 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
       {poeNinjaImportLoading && <span className="reference-import-status loading"><LoaderCircle /><span>{poeNinjaImportPhase === 'requesting' ? l('Reading Ninja build', '正在读取忍者网构筑', '正在讀取忍者網構築', '닌자 빌드 읽는 중') : l('Parsing build', '正在解析构筑', '正在解析構築', '빌드 분석 중')}</span></span>}
       {poeNinjaImportError && <span className="reference-import-status error" role="status"><AlertTriangle /><span title={poeNinjaImportError}>{poeNinjaImportError}</span><button type="button" className="icon-command compact" onClick={() => setPoeNinjaImportError(null)} title={l('Dismiss', '关闭提示', '關閉提示', '닫기')} aria-label={l('Dismiss', '关闭提示', '關閉提示', '닫기')}><X /></button></span>}
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')}><ExternalLink /></button>
-      <AgentLauncher />
-      <AccountStatus />
       {poeNinjaImportLoading && <div className="reference-import-progress" role="progressbar" aria-label={l('Ninja build import progress', '忍者网构筑导入进度', '忍者網構築匯入進度', '닌자 빌드 가져오기 진행률')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={poeNinjaImportProgress}><span style={{ width: `${poeNinjaImportProgress}%` }} /></div>}
     </header>
     <main className="embedded-browser-content" aria-label={l('Reference websites', '资料参考网站', '資料參考網站', '참고 웹사이트')}>
@@ -395,5 +387,6 @@ export function ReferencePage({ initialSite, onCenter, onLibrary, onTradeCenter,
         {bridgeError && <div className="reference-browser-fallback reference-browser-error"><strong>{l('Reference page unavailable', '资料页面暂时不可用', '資料頁面暫時無法使用', '참고 페이지를 사용할 수 없습니다')}</strong><span>{bridgeError}</span><button className="secondary-command" onClick={() => void applyBounds(true)}><RefreshCw />{l('Try again', '重试', '重試', '다시 시도')}</button></div>}
       </div>
     </main>
-  </div>
+    </div>
+  </>
 }

@@ -241,7 +241,6 @@ local defaultMaxWidth = 1500
 local sheets = {
 	newSheet("skills",  defaultMaxWidth, 100),
 	newSheet("skills-disabled", defaultMaxWidth, 60),
-	newSheet("background", defaultMaxWidth, 100),
 	newSheet("group-background", defaultMaxWidth, 100),
 	newSheet("mastery-active-effect", defaultMaxWidth, 100),
 	newSheet("ascendancy-background", defaultMaxWidth, 100),
@@ -253,14 +252,13 @@ local sheets = {
 local sheetLocations = {
 	["skills"] = 1,
 	["skills-disabled"] = 2,
-	["background"] = 3,
-	["group-background"] = 4,
-	["mastery-active-effect"] = 5,
-	["ascendancy-background"] = 6,
-	["oils"] = 7,
-	["lines"] = 8,
-	["jewel-sockets"] = 9,
-	["legion"] = 10,
+	["group-background"] = 3,
+	["mastery-active-effect"] = 4,
+	["ascendancy-background"] = 5,
+	["oils"] = 6,
+	["lines"] = 7,
+	["jewel-sockets"] = 8,
+	["legion"] = 9,
 }
 local connectionArtToDecompose = {
 	Character = true,
@@ -306,17 +304,6 @@ end
 local function getSheet(sheetLocation)
 	return sheets[sheetLocations[sheetLocation]]
 end
-
--- Looking for Background2
---printf("Extracting Background2...")
-local bg2 = uiImages["art/2dart/uiimages/common/background2"]
-if not bg2 then
-	printf("Background2 not found")
-	goto final
-end
-
--- for support we needs to _out.dds when .dds
-addToSheet(getSheet("background"), bg2.path, "background", commonMetadata("Background2"))
 
 -- add Group Background base ond UIArt from PassiveTree\
 --printf("Getting Background Group...")
@@ -624,15 +611,18 @@ end
 
 -- for now we are hardcoding attributes id
 local base_attributes = {
-	[26297] = {}, -- str
-	[14927] = {}, -- dex
-	[57022] = {}  --int
+	{id=26297}, -- str
+	{id=14927}, -- dex
+	{id=57022}, --int
+	{id=46793, unlockedBy = {46454}}, -- Damage
+	{id=44242, unlockedBy = {46454}}, -- Defences
+	{id=5375, unlockedBy = {46454}}, -- Cost efficiency
 }
 
-for id, _ in pairs(base_attributes) do
-	local base = dat("passiveskills"):GetRow("PassiveSkillNodeId", id)
+for _, attrInfo in ipairs(base_attributes) do
+	local base = dat("passiveskills"):GetRow("PassiveSkillNodeId", attrInfo.id)
 	if base == nil then
-		printf("Base attribute " .. id .. " not found")
+		printf("Base attribute " .. attrInfo.id .. " not found")
 		goto continue
 	end
 
@@ -641,11 +631,10 @@ for id, _ in pairs(base_attributes) do
 		goto continue
 	end
 
-	local attribute = {
-		["name"] = base.Name,
-		["icon"] = base.Icon,
-		["stats"] = {},
-	}
+	local attribute = attrInfo
+	attribute["name"] = base.Name
+	attribute["icon"] = base.Icon
+	attribute["stats"] = {}
 
 	-- Stats
 	if base.Stats ~= nil then
@@ -660,7 +649,6 @@ for id, _ in pairs(base_attributes) do
 	end
 
 	addToSheet(getSheet("skills"), base.Icon, "normalActive", commonMetadata(nil))
-	base_attributes[id] = attribute
 	:: continue ::
 end
 
@@ -703,6 +691,9 @@ for i, group in ipairs(psg.groups) do
 			end
 			--printf("Passive skill " .. passiveRow.Name .. "(id: " .. passiveRow.Id .. ") found")
 			node["name"] = escapeGGGString(passiveRow.Name)
+			-- PassiveSkills.Id (e.g. "projectiles18", "AscendancyMercenary2Notable5"); needed to
+			-- to emit valid IDs in PoE2 .build (BuildPlanner) files.
+			node["stringId"] = passiveRow.Id
 			node["icon"] = passiveRow.Icon
 			if passiveRow.FlavourText ~= "" then
 				node["flavourText"] = passiveRow.FlavourText:gsub('\r',''):gsub('\n','\\n')
@@ -868,12 +859,13 @@ for i, group in ipairs(psg.groups) do
 			if passiveRow.Attribute == true then
 				node["options"] = {}
 				node["isAttribute"] = true
-				for attId, value in pairs(base_attributes) do
+				for _, attrInfo in ipairs(base_attributes) do
 					table.insert(node["options"], {
-						["id"] = attId,
-						["name"] = base_attributes[attId].name,
-						["icon"] = base_attributes[attId].icon,
-						["stats"] = base_attributes[attId].stats,
+						["id"] = attrInfo.id,
+						["name"] = attrInfo.name,
+						["icon"] = attrInfo.icon,
+						["stats"] = attrInfo.stats,
+						["unlockedBy"] = attrInfo.unlockedBy,
 					})
 				end
 			end

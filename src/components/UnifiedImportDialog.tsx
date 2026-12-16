@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, FileCode2, Globe2, Link2, LoaderCircle, X } from 'lucide-react'
 import { decodeBuildCode } from '@/engine/buildCode'
 import { parseEquipmentXml } from '@/engine/equipment'
@@ -49,7 +49,7 @@ interface UnifiedImportDialogProps {
 const previewTreeCache = new Map<string, Promise<TreeData>>()
 
 async function loadPreviewTreeData(version: string, currentTreeData: TreeData | null, language: Language): Promise<TreeData> {
-  if (!version || !/^0_\d+$/.test(version)) throw new Error(uiText(language, 'The imported build has an invalid passive tree version', '导入构筑的天赋树版本无效', '匯入構築的天賦樹版本無效', '가져온 빌드의 패시브 트리 버전이 올바르지 않습니다'))
+  if (!version || !/^\d+_\d+$/.test(version)) throw new Error(uiText(language, 'The imported build has an invalid passive tree version', '导入构筑的天赋树版本无效', '匯入構築的天賦樹版本無效', '가져온 빌드의 패시브 트리 버전이 올바르지 않습니다'))
   if (currentTreeData?.version.version === version) return currentTreeData
   let pending = previewTreeCache.get(version)
   if (!pending) {

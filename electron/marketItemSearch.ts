@@ -1,10 +1,11 @@
-import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
+import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
 import type { OfficialFilterSnapshot } from './marketFilterAdapter.js'
 import { localizeMarketCategory } from '../src/engine/marketCategoryTranslation.js'
 
 interface ItemSearchOptions {
   text: (en: string, cn: string, tw: string, ko: string) => string
   localize: (source: string) => string
+  itemAliases: (source: string) => readonly string[]
   data: () => Promise<{ catalog: unknown; categories: Array<[string, string]> }>
   read: (token: string) => Promise<OfficialFilterSnapshot | false>
   select: (token: string, key: string) => Promise<OfficialFilterSnapshot | false>
@@ -128,7 +129,7 @@ export class MarketItemSearch {
       this.state = state
       this.signature = this.signatureFor(state)
       this.candidates = enrichOfficialItemCandidates(state.candidates, data.catalog, data.categories)
-        .map((candidate) => ({ ...candidate, text: this.options.localize(candidate.source) }))
+        .map((candidate) => ({ ...candidate, ...localizeOfficialItemCandidate(candidate, this.options.localize, this.options.itemAliases) }))
       this.ready = true
     } catch {
       if (request !== this.request || !this.host.isConnected) return

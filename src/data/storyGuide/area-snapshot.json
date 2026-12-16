@@ -1,75 +1,241 @@
 {
-  "fetchedAt": "2026-11-16T12:23:57.407Z",
+  "fetchedAt": "2026-12-12T11:46:25.380Z",
   "sources": [
+    "https://poe2db.tw/cn/Abandoned_Prison",
     "https://poe2db.tw/cn/Act_1",
     "https://poe2db.tw/cn/Act_2",
     "https://poe2db.tw/cn/Act_3",
     "https://poe2db.tw/cn/Act_4",
+    "https://poe2db.tw/cn/Act_5",
+    "https://poe2db.tw/cn/Act_6",
+    "https://poe2db.tw/cn/Aggorat",
+    "https://poe2db.tw/cn/All_That_Remains",
+    "https://poe2db.tw/cn/Apex_of_Filth",
+    "https://poe2db.tw/cn/Arastas",
+    "https://poe2db.tw/cn/Asalas_Dream",
     "https://poe2db.tw/cn/Ashen_Forest",
+    "https://poe2db.tw/cn/Blighted_Crypt",
+    "https://poe2db.tw/cn/Buried_Shrines",
+    "https://poe2db.tw/cn/Cemetery_of_the_Eternals",
+    "https://poe2db.tw/cn/Chimeral_Wetlands",
+    "https://poe2db.tw/cn/Clearfell",
+    "https://poe2db.tw/cn/Clearfell_Encampment",
+    "https://poe2db.tw/cn/Corrupted_Expanse",
+    "https://poe2db.tw/cn/Cradle_of_the_Nine",
+    "https://poe2db.tw/cn/Den_of_Pleasure",
+    "https://poe2db.tw/cn/Deshar",
+    "https://poe2db.tw/cn/Domain_of_the_Beast",
+    "https://poe2db.tw/cn/Doryanis_Dream",
     "https://poe2db.tw/cn/Dreadnought",
+    "https://poe2db.tw/cn/Estate_of_the_High_Templar",
     "https://poe2db.tw/cn/Etched_Ravine",
+    "https://poe2db.tw/cn/Eternal_Pantheon",
+    "https://poe2db.tw/cn/Eye_of_Hinekora",
+    "https://poe2db.tw/cn/Fallen_Estates",
+    "https://poe2db.tw/cn/Freythorn",
+    "https://poe2db.tw/cn/Gardens_of_Cecilia",
     "https://poe2db.tw/cn/Glacial_Tarn",
+    "https://poe2db.tw/cn/Halls_of_the_Dead",
     "https://poe2db.tw/cn/Heart_of_the_Tribe",
     "https://poe2db.tw/cn/Holten",
     "https://poe2db.tw/cn/Holten_Estate",
     "https://poe2db.tw/cn/Howling_Caves",
+    "https://poe2db.tw/cn/Hunting_Grounds",
+    "https://poe2db.tw/cn/Infested_Barrens",
+    "https://poe2db.tw/cn/Isle_of_Kin",
     "https://poe2db.tw/cn/Jiquanis_Machinarium",
     "https://poe2db.tw/cn/Jiquanis_Sanctum",
     "https://poe2db.tw/cn/Journeys_End",
+    "https://poe2db.tw/cn/Jungle_Ruins",
+    "https://poe2db.tw/cn/Kedge_Bay",
+    "https://poe2db.tw/cn/Keth",
+    "https://poe2db.tw/cn/Kingsmarch",
     "https://poe2db.tw/cn/Kriar_Peaks",
     "https://poe2db.tw/cn/Kriar_Village",
     "https://poe2db.tw/cn/Lightless_Passage",
+    "https://poe2db.tw/cn/Mastodon_Badlands",
+    "https://poe2db.tw/cn/Mawdun_Mine",
+    "https://poe2db.tw/cn/Nexus_of_Nightmare",
+    "https://poe2db.tw/cn/Ngakanu",
+    "https://poe2db.tw/cn/Noble_Terraces",
+    "https://poe2db.tw/cn/Ogham_Farmlands",
+    "https://poe2db.tw/cn/Ogham_Manor",
+    "https://poe2db.tw/cn/Ogham_Village",
+    "https://poe2db.tw/cn/Orianas_Dream",
+    "https://poe2db.tw/cn/Oriath_Harbour",
+    "https://poe2db.tw/cn/Path_of_Mourning",
+    "https://poe2db.tw/cn/Plaza_of_Patrons",
     "https://poe2db.tw/cn/Pools_of_Khatal",
     "https://poe2db.tw/cn/Qimah",
     "https://poe2db.tw/cn/Qimah_Reservoir",
+    "https://poe2db.tw/cn/Sandswept_Marsh",
     "https://poe2db.tw/cn/Scorched_Farmlands",
     "https://poe2db.tw/cn/Sel_Khari_Sanctuary_",
+    "https://poe2db.tw/cn/Shrike_Island",
+    "https://poe2db.tw/cn/Singing_Caverns",
+    "https://poe2db.tw/cn/Slums_of_Theopolis",
+    "https://poe2db.tw/cn/Solitary_Confinement",
+    "https://poe2db.tw/cn/Square_of_the_Saviour",
     "https://poe2db.tw/cn/Stones_of_Serle",
+    "https://poe2db.tw/cn/Tavakais_Dream",
+    "https://poe2db.tw/cn/Temple_of_Kopec",
+    "https://poe2db.tw/cn/The_Ardura_Caravan",
+    "https://poe2db.tw/cn/The_Azak_Bog",
+    "https://poe2db.tw/cn/The_Black_Chambers",
     "https://poe2db.tw/cn/The_Blackwood",
+    "https://poe2db.tw/cn/The_Bone_Pits",
+    "https://poe2db.tw/cn/The_Cisterns",
     "https://poe2db.tw/cn/The_Cuachic_Vault",
     "https://poe2db.tw/cn/The_Dreadnoughts_Wake",
+    "https://poe2db.tw/cn/The_Drowned_City",
+    "https://poe2db.tw/cn/The_Excavation",
     "https://poe2db.tw/cn/The_Galai_Gates",
     "https://poe2db.tw/cn/The_Glade",
+    "https://poe2db.tw/cn/The_Grand_Arena",
+    "https://poe2db.tw/cn/The_Grelwood",
+    "https://poe2db.tw/cn/The_Grim_Tangle",
+    "https://poe2db.tw/cn/The_Halani_Gates",
+    "https://poe2db.tw/cn/The_Hallowed_Tombs",
+    "https://poe2db.tw/cn/The_Hideaway",
     "https://poe2db.tw/cn/The_Khari_Bazaar",
     "https://poe2db.tw/cn/The_Khari_Crossing",
+    "https://poe2db.tw/cn/The_Lost_City",
+    "https://poe2db.tw/cn/The_Manor_Ramparts",
+    "https://poe2db.tw/cn/The_Matlan_Waterways",
+    "https://poe2db.tw/cn/The_Molten_Vault",
+    "https://poe2db.tw/cn/The_Procession_Hall",
+    "https://poe2db.tw/cn/The_Red_Vale",
     "https://poe2db.tw/cn/The_Refuge",
+    "https://poe2db.tw/cn/The_Riverbank",
+    "https://poe2db.tw/cn/The_Spires_of_Deshar",
+    "https://poe2db.tw/cn/The_Temple_of_Chaos",
+    "https://poe2db.tw/cn/The_Undercroft",
     "https://poe2db.tw/cn/The_Well_of_Souls",
     "https://poe2db.tw/cn/Traitors_Passage",
+    "https://poe2db.tw/cn/Trial_of_the_Ancestors",
+    "https://poe2db.tw/cn/Utzaal",
+    "https://poe2db.tw/cn/Valley_of_the_Titans",
+    "https://poe2db.tw/cn/Vastiri_Outskirts",
+    "https://poe2db.tw/cn/Volcanic_Warrens",
+    "https://poe2db.tw/cn/Whakapanu_Island",
     "https://poe2db.tw/cn/Wolvenhold",
+    "https://poe2db.tw/cn/Ziggurat_Encampment",
+    "https://poe2db.tw/tw/Abandoned_Prison",
     "https://poe2db.tw/tw/Act_1",
     "https://poe2db.tw/tw/Act_2",
     "https://poe2db.tw/tw/Act_3",
     "https://poe2db.tw/tw/Act_4",
+    "https://poe2db.tw/tw/Act_5",
+    "https://poe2db.tw/tw/Act_6",
+    "https://poe2db.tw/tw/Aggorat",
+    "https://poe2db.tw/tw/All_That_Remains",
+    "https://poe2db.tw/tw/Apex_of_Filth",
+    "https://poe2db.tw/tw/Arastas",
+    "https://poe2db.tw/tw/Asalas_Dream",
     "https://poe2db.tw/tw/Ashen_Forest",
+    "https://poe2db.tw/tw/Blighted_Crypt",
+    "https://poe2db.tw/tw/Buried_Shrines",
+    "https://poe2db.tw/tw/Cemetery_of_the_Eternals",
+    "https://poe2db.tw/tw/Chimeral_Wetlands",
+    "https://poe2db.tw/tw/Clearfell",
+    "https://poe2db.tw/tw/Clearfell_Encampment",
+    "https://poe2db.tw/tw/Corrupted_Expanse",
+    "https://poe2db.tw/tw/Cradle_of_the_Nine",
+    "https://poe2db.tw/tw/Den_of_Pleasure",
+    "https://poe2db.tw/tw/Deshar",
+    "https://poe2db.tw/tw/Domain_of_the_Beast",
+    "https://poe2db.tw/tw/Doryanis_Dream",
     "https://poe2db.tw/tw/Dreadnought",
+    "https://poe2db.tw/tw/Estate_of_the_High_Templar",
     "https://poe2db.tw/tw/Etched_Ravine",
+    "https://poe2db.tw/tw/Eternal_Pantheon",
+    "https://poe2db.tw/tw/Eye_of_Hinekora",
+    "https://poe2db.tw/tw/Fallen_Estates",
+    "https://poe2db.tw/tw/Gardens_of_Cecilia",
     "https://poe2db.tw/tw/Glacial_Tarn",
+    "https://poe2db.tw/tw/Halls_of_the_Dead",
     "https://poe2db.tw/tw/Heart_of_the_Tribe",
     "https://poe2db.tw/tw/Holten",
     "https://poe2db.tw/tw/Holten_Estate",
     "https://poe2db.tw/tw/Howling_Caves",
+    "https://poe2db.tw/tw/Hunting_Grounds",
+    "https://poe2db.tw/tw/Infested_Barrens",
+    "https://poe2db.tw/tw/Isle_of_Kin",
     "https://poe2db.tw/tw/Jiquanis_Machinarium",
     "https://poe2db.tw/tw/Jiquanis_Sanctum",
     "https://poe2db.tw/tw/Journeys_End",
+    "https://poe2db.tw/tw/Jungle_Ruins",
+    "https://poe2db.tw/tw/Kedge_Bay",
+    "https://poe2db.tw/tw/Keth",
+    "https://poe2db.tw/tw/Kingsmarch",
     "https://poe2db.tw/tw/Kriar_Peaks",
     "https://poe2db.tw/tw/Kriar_Village",
     "https://poe2db.tw/tw/Lightless_Passage",
+    "https://poe2db.tw/tw/Mastodon_Badlands",
+    "https://poe2db.tw/tw/Mawdun_Mine",
+    "https://poe2db.tw/tw/Nexus_of_Nightmare",
+    "https://poe2db.tw/tw/Ngakanu",
+    "https://poe2db.tw/tw/Noble_Terraces",
+    "https://poe2db.tw/tw/Ogham_Farmlands",
+    "https://poe2db.tw/tw/Ogham_Manor",
+    "https://poe2db.tw/tw/Ogham_Village",
+    "https://poe2db.tw/tw/Orianas_Dream",
+    "https://poe2db.tw/tw/Oriath_Harbour",
+    "https://poe2db.tw/tw/Path_of_Mourning",
+    "https://poe2db.tw/tw/Plaza_of_Patrons",
     "https://poe2db.tw/tw/Pools_of_Khatal",
     "https://poe2db.tw/tw/Qimah",
     "https://poe2db.tw/tw/Qimah_Reservoir",
+    "https://poe2db.tw/tw/Sandswept_Marsh",
     "https://poe2db.tw/tw/Scorched_Farmlands",
     "https://poe2db.tw/tw/Sel_Khari_Sanctuary_",
+    "https://poe2db.tw/tw/Shrike_Island",
+    "https://poe2db.tw/tw/Singing_Caverns",
+    "https://poe2db.tw/tw/Slums_of_Theopolis",
+    "https://poe2db.tw/tw/Solitary_Confinement",
+    "https://poe2db.tw/tw/Square_of_the_Saviour",
     "https://poe2db.tw/tw/Stones_of_Serle",
+    "https://poe2db.tw/tw/Tavakais_Dream",
+    "https://poe2db.tw/tw/Temple_of_Kopec",
+    "https://poe2db.tw/tw/The_Ardura_Caravan",
+    "https://poe2db.tw/tw/The_Azak_Bog",
+    "https://poe2db.tw/tw/The_Black_Chambers",
     "https://poe2db.tw/tw/The_Blackwood",
+    "https://poe2db.tw/tw/The_Bone_Pits",
+    "https://poe2db.tw/tw/The_Cisterns",
     "https://poe2db.tw/tw/The_Cuachic_Vault",
     "https://poe2db.tw/tw/The_Dreadnoughts_Wake",
+    "https://poe2db.tw/tw/The_Drowned_City",
+    "https://poe2db.tw/tw/The_Excavation",
     "https://poe2db.tw/tw/The_Galai_Gates",
     "https://poe2db.tw/tw/The_Glade",
+    "https://poe2db.tw/tw/The_Grand_Arena",
+    "https://poe2db.tw/tw/The_Grelwood",
+    "https://poe2db.tw/tw/The_Grim_Tangle",
+    "https://poe2db.tw/tw/The_Halani_Gates",
+    "https://poe2db.tw/tw/The_Hallowed_Tombs",
+    "https://poe2db.tw/tw/The_Hideaway",
     "https://poe2db.tw/tw/The_Khari_Bazaar",
     "https://poe2db.tw/tw/The_Khari_Crossing",
+    "https://poe2db.tw/tw/The_Lost_City",
+    "https://poe2db.tw/tw/The_Manor_Ramparts",
+    "https://poe2db.tw/tw/The_Matlan_Waterways",
+    "https://poe2db.tw/tw/The_Molten_Vault",
+    "https://poe2db.tw/tw/The_Procession_Hall",
+    "https://poe2db.tw/tw/The_Red_Vale",
     "https://poe2db.tw/tw/The_Refuge",
+    "https://poe2db.tw/tw/The_Riverbank",
+    "https://poe2db.tw/tw/The_Spires_of_Deshar",
+    "https://poe2db.tw/tw/The_Temple_of_Chaos",
+    "https://poe2db.tw/tw/The_Undercroft",
     "https://poe2db.tw/tw/The_Well_of_Souls",
     "https://poe2db.tw/tw/Traitors_Passage",
+    "https://poe2db.tw/tw/Trial_of_the_Ancestors",
+    "https://poe2db.tw/tw/Utzaal",
+    "https://poe2db.tw/tw/Valley_of_the_Titans",
+    "https://poe2db.tw/tw/Vastiri_Outskirts",
+    "https://poe2db.tw/tw/Volcanic_Warrens",
+    "https://poe2db.tw/tw/Whakapanu_Island",
     "https://poe2db.tw/tw/Wolvenhold"
   ],
   "areas": [
@@ -92,16 +258,16 @@
     {
       "areaId": "G1_1",
       "names": {
-        "international": "河岸",
-        "chinese": "污流河畔"
+        "chinese": "污流河畔",
+        "international": "河岸"
       },
       "source": "https://poe2db.tw/cn/The_Riverbank"
     },
     {
       "areaId": "G1_11",
       "names": {
-        "international": "獵場",
-        "chinese": "猎场"
+        "chinese": "猎场",
+        "international": "獵場"
       },
       "source": "https://poe2db.tw/cn/Hunting_Grounds"
     },
@@ -116,40 +282,40 @@
     {
       "areaId": "G1_13_1",
       "names": {
-        "international": "奧格姆農地",
-        "chinese": "欧甘农地"
+        "chinese": "欧甘农地",
+        "international": "奧格姆農地"
       },
       "source": "https://poe2db.tw/cn/Ogham_Farmlands"
     },
     {
       "areaId": "G1_13_2",
       "names": {
-        "international": "奧格姆村",
-        "chinese": "欧甘村庄"
+        "chinese": "欧甘村庄",
+        "international": "奧格姆村"
       },
       "source": "https://poe2db.tw/cn/Ogham_Village"
     },
     {
       "areaId": "G1_14",
       "names": {
-        "international": "宅第壁壘",
-        "chinese": "庄园城壁"
+        "chinese": "庄园城壁",
+        "international": "宅第壁壘"
       },
       "source": "https://poe2db.tw/cn/The_Manor_Ramparts"
     },
     {
       "areaId": "G1_15",
       "names": {
-        "international": "奧格姆宅第",
-        "chinese": "欧甘庄园"
+        "chinese": "欧甘庄园",
+        "international": "奧格姆宅第"
       },
       "source": "https://poe2db.tw/cn/Ogham_Manor"
     },
     {
       "areaId": "G1_2",
       "names": {
-        "international": "皆伐",
-        "chinese": "克里费尔"
+        "chinese": "克里费尔",
+        "international": "皆伐"
       },
       "source": "https://poe2db.tw/cn/Clearfell"
     },
@@ -164,32 +330,32 @@
     {
       "areaId": "G1_4",
       "names": {
-        "international": "葛瑞爾林",
-        "chinese": "韧木森林"
+        "chinese": "韧木森林",
+        "international": "葛瑞爾林"
       },
       "source": "https://poe2db.tw/cn/The_Grelwood"
     },
     {
       "areaId": "G1_5",
       "names": {
-        "international": "赤谷",
-        "chinese": "红谷"
+        "chinese": "红谷",
+        "international": "赤谷"
       },
       "source": "https://poe2db.tw/cn/The_Red_Vale"
     },
     {
       "areaId": "G1_6",
       "names": {
-        "international": "纏縛陰林",
-        "chinese": "阴森网道"
+        "chinese": "阴森网道",
+        "international": "纏縛陰林"
       },
       "source": "https://poe2db.tw/cn/The_Grim_Tangle"
     },
     {
       "areaId": "G1_7",
       "names": {
-        "international": "不朽帝國之墓",
-        "chinese": "永恒园林"
+        "chinese": "永恒园林",
+        "international": "不朽帝國之墓"
       },
       "source": "https://poe2db.tw/cn/Cemetery_of_the_Eternals"
     },
@@ -212,16 +378,16 @@
     {
       "areaId": "G1_town",
       "names": {
-        "international": "皆伐營地",
-        "chinese": "克里费尔营地"
+        "chinese": "克里费尔营地",
+        "international": "皆伐營地"
       },
       "source": "https://poe2db.tw/cn/Clearfell_Encampment"
     },
     {
       "areaId": "G2_1",
       "names": {
-        "international": "瓦斯提里郊區",
-        "chinese": "瓦斯提里外沿"
+        "chinese": "瓦斯提里外沿",
+        "international": "瓦斯提里郊區"
       },
       "source": "https://poe2db.tw/cn/Vastiri_Outskirts"
     },
@@ -236,8 +402,8 @@
     {
       "areaId": "G2_10_2",
       "names": {
-        "international": "莫頓礦坑",
-        "chinese": "莫丹矿场"
+        "chinese": "莫丹矿场",
+        "international": "莫頓礦坑"
       },
       "source": "https://poe2db.tw/cn/Mawdun_Mine"
     },
@@ -276,56 +442,56 @@
     {
       "areaId": "G2_3",
       "names": {
-        "international": "哈拉妮關口",
-        "chinese": "哈拉尼之门"
+        "chinese": "哈拉尼之门",
+        "international": "哈拉妮關口"
       },
       "source": "https://poe2db.tw/cn/The_Halani_Gates"
     },
     {
       "areaId": "G2_4_1",
       "names": {
-        "international": "凱斯城",
-        "chinese": "克斯"
+        "chinese": "克斯",
+        "international": "凱斯城"
       },
       "source": "https://poe2db.tw/cn/Keth"
     },
     {
       "areaId": "G2_4_2",
       "names": {
-        "international": "失落之城",
-        "chinese": "失落之城"
+        "chinese": "失落之城",
+        "international": "失落之城"
       },
       "source": "https://poe2db.tw/cn/The_Lost_City"
     },
     {
       "areaId": "G2_4_3",
       "names": {
-        "international": "掩埋神殿",
-        "chinese": "掩埋的殿堂"
+        "chinese": "掩埋的殿堂",
+        "international": "掩埋神殿"
       },
       "source": "https://poe2db.tw/cn/Buried_Shrines"
     },
     {
       "areaId": "G2_5_1",
       "names": {
-        "international": "乳齒象惡地",
-        "chinese": "长毛象荒原"
+        "chinese": "长毛象荒原",
+        "international": "乳齒象惡地"
       },
       "source": "https://poe2db.tw/cn/Mastodon_Badlands"
     },
     {
       "areaId": "G2_5_2",
       "names": {
-        "international": "骨坑",
-        "chinese": "遗迹深坑"
+        "chinese": "遗迹深坑",
+        "international": "骨坑"
       },
       "source": "https://poe2db.tw/cn/The_Bone_Pits"
     },
     {
       "areaId": "G2_6",
       "names": {
-        "international": "泰坦之谷",
-        "chinese": "巨人之谷"
+        "chinese": "巨人之谷",
+        "international": "泰坦之谷"
       },
       "source": "https://poe2db.tw/cn/Valley_of_the_Titans"
     },
@@ -340,112 +506,112 @@
     {
       "areaId": "G2_8",
       "names": {
-        "international": "戴斯哈",
-        "chinese": "德莎尔"
+        "chinese": "德莎尔",
+        "international": "戴斯哈"
       },
       "source": "https://poe2db.tw/cn/Deshar"
     },
     {
       "areaId": "G2_9_1",
       "names": {
-        "international": "悼念之路",
-        "chinese": "怀念之阶"
+        "chinese": "怀念之阶",
+        "international": "悼念之路"
       },
       "source": "https://poe2db.tw/cn/Path_of_Mourning"
     },
     {
       "areaId": "G2_9_2",
       "names": {
-        "international": "戴斯哈尖塔",
-        "chinese": "德莎尔的高塔"
+        "chinese": "德莎尔的高塔",
+        "international": "戴斯哈尖塔"
       },
       "source": "https://poe2db.tw/cn/The_Spires_of_Deshar"
     },
     {
       "areaId": "G2_town",
       "names": {
-        "international": "阿杜拉車隊",
-        "chinese": "阿杜拉的商队"
+        "chinese": "阿杜拉的商队",
+        "international": "阿杜拉車隊"
       },
       "source": "https://poe2db.tw/cn/The_Ardura_Caravan"
     },
     {
       "areaId": "G3_1",
       "names": {
-        "international": "風沙沼澤",
-        "chinese": "飞沙沼泽"
+        "chinese": "飞沙沼泽",
+        "international": "風沙沼澤"
       },
       "source": "https://poe2db.tw/cn/Sandswept_Marsh"
     },
     {
       "areaId": "G3_10_Airlock",
       "names": {
-        "international": "混沌神殿",
-        "chinese": "混沌大殿"
+        "chinese": "混沌大殿",
+        "international": "混沌神殿"
       },
       "source": "https://poe2db.tw/cn/The_Temple_of_Chaos"
     },
     {
       "areaId": "G3_11",
       "names": {
-        "international": "污垢頂峰",
-        "chinese": "污秽巅峰"
+        "chinese": "污秽巅峰",
+        "international": "污垢頂峰"
       },
       "source": "https://poe2db.tw/cn/Apex_of_Filth"
     },
     {
       "areaId": "G3_12",
       "names": {
-        "international": "科佩克神殿",
-        "chinese": "科佩克之殿"
+        "chinese": "科佩克之殿",
+        "international": "科佩克神殿"
       },
       "source": "https://poe2db.tw/cn/Temple_of_Kopec"
     },
     {
       "areaId": "G3_14",
       "names": {
-        "international": "奧札爾",
-        "chinese": "乌扎尔"
+        "chinese": "乌扎尔",
+        "international": "奧札爾"
       },
       "source": "https://poe2db.tw/cn/Utzaal"
     },
     {
       "areaId": "G3_16",
       "names": {
-        "international": "阿戈拉",
-        "chinese": "阿戈拉特"
+        "chinese": "阿戈拉特",
+        "international": "阿戈拉"
       },
       "source": "https://poe2db.tw/cn/Aggorat"
     },
     {
       "areaId": "G3_17",
       "names": {
-        "international": "漆黑密室",
-        "chinese": "暗胧殿堂"
+        "chinese": "暗胧殿堂",
+        "international": "漆黑密室"
       },
       "source": "https://poe2db.tw/cn/The_Black_Chambers"
     },
     {
       "areaId": "G3_2_1",
       "names": {
-        "international": "感染荒地",
-        "chinese": "滋孽荒原"
+        "chinese": "滋孽荒原",
+        "international": "感染荒地"
       },
       "source": "https://poe2db.tw/cn/Infested_Barrens"
     },
     {
       "areaId": "G3_2_2",
       "names": {
-        "international": "瑪特蘭水道",
-        "chinese": "马特兰水道"
+        "chinese": "马特兰水道",
+        "international": "瑪特蘭水道"
       },
       "source": "https://poe2db.tw/cn/The_Matlan_Waterways"
     },
     {
       "areaId": "G3_3",
       "names": {
-        "international": "叢林遺跡",
-        "chinese": "丛林废墟"
+        "chinese": "丛林废墟",
+        "international": "叢林遺跡"
       },
       "source": "https://poe2db.tw/cn/Jungle_Ruins"
     },
@@ -460,8 +626,8 @@
     {
       "areaId": "G3_5",
       "names": {
-        "international": "龍蜥濕地",
-        "chinese": "幻缈湿地"
+        "chinese": "幻缈湿地",
+        "international": "龍蜥濕地"
       },
       "source": "https://poe2db.tw/cn/Chimeral_Wetlands"
     },
@@ -484,24 +650,24 @@
     {
       "areaId": "G3_7",
       "names": {
-        "international": "阿札克泥沼",
-        "chinese": "阿扎卡泥沼"
+        "chinese": "阿扎卡泥沼",
+        "international": "阿札克泥沼"
       },
       "source": "https://poe2db.tw/cn/The_Azak_Bog"
     },
     {
       "areaId": "G3_8",
       "names": {
-        "international": "淹沒之城",
-        "chinese": "淹没之城"
+        "chinese": "淹没之城",
+        "international": "淹沒之城"
       },
       "source": "https://poe2db.tw/cn/The_Drowned_City"
     },
     {
       "areaId": "G3_9",
       "names": {
-        "international": "熔岩寶庫",
-        "chinese": "熔火宝库"
+        "chinese": "熔火宝库",
+        "international": "熔岩寶庫"
       },
       "source": "https://poe2db.tw/cn/The_Molten_Vault"
     },
@@ -516,32 +682,32 @@
     {
       "areaId": "G4_1_1",
       "names": {
-        "international": "金氏島",
-        "chinese": "亲眷岛"
+        "chinese": "亲眷岛",
+        "international": "金氏島"
       },
       "source": "https://poe2db.tw/cn/Isle_of_Kin"
     },
     {
       "areaId": "G4_1_2",
       "names": {
-        "international": "火山迷窟",
-        "chinese": "熔火院落"
+        "chinese": "熔火院落",
+        "international": "火山迷窟"
       },
       "source": "https://poe2db.tw/cn/Volcanic_Warrens"
     },
     {
       "areaId": "G4_10",
       "names": {
-        "international": "挖掘",
-        "chinese": "挖掘场"
+        "chinese": "挖掘场",
+        "international": "挖掘"
       },
       "source": "https://poe2db.tw/cn/The_Excavation"
     },
     {
       "areaId": "G4_11_1a",
       "names": {
-        "international": "尼加卡努",
-        "chinese": "纳卡努"
+        "chinese": "纳卡努",
+        "international": "尼加卡努"
       },
       "source": "https://poe2db.tw/cn/Ngakanu"
     },
@@ -556,8 +722,8 @@
     {
       "areaId": "G4_2_1",
       "names": {
-        "international": "凱吉灣",
-        "chinese": "落锚湾"
+        "chinese": "落锚湾",
+        "international": "凱吉灣"
       },
       "source": "https://poe2db.tw/cn/Kedge_Bay"
     },
@@ -572,80 +738,80 @@
     {
       "areaId": "G4_3_1",
       "names": {
-        "international": "瓦卡帕努島",
-        "chinese": "瓦卡帕努岛"
+        "chinese": "瓦卡帕努岛",
+        "international": "瓦卡帕努島"
       },
       "source": "https://poe2db.tw/cn/Whakapanu_Island"
     },
     {
       "areaId": "G4_3_2",
       "names": {
-        "international": "吟謠洞窟",
-        "chinese": "冥曲洞窟"
+        "chinese": "冥曲洞窟",
+        "international": "吟謠洞窟"
       },
       "source": "https://poe2db.tw/cn/Singing_Caverns"
     },
     {
       "areaId": "G4_4_1",
       "names": {
-        "international": "悉妮蔻拉之眼",
-        "chinese": "辛格拉之眼"
+        "chinese": "辛格拉之眼",
+        "international": "悉妮蔻拉之眼"
       },
       "source": "https://poe2db.tw/cn/Eye_of_Hinekora"
     },
     {
       "areaId": "G4_4_2",
       "names": {
-        "international": "亡者之殿",
-        "chinese": "亡者之境"
+        "chinese": "亡者之境",
+        "international": "亡者之殿"
       },
       "source": "https://poe2db.tw/cn/Halls_of_the_Dead"
     },
     {
       "areaId": "G4_4_3",
       "names": {
-        "international": "祖靈的試煉",
-        "chinese": "命运试炼"
+        "chinese": "命运试炼",
+        "international": "祖靈的試煉"
       },
       "source": "https://poe2db.tw/cn/Trial_of_the_Ancestors"
     },
     {
       "areaId": "G4_5_1",
       "names": {
-        "international": "廢棄監獄",
-        "chinese": "废弃监牢"
+        "chinese": "废弃监牢",
+        "international": "廢棄監獄"
       },
       "source": "https://poe2db.tw/cn/Abandoned_Prison"
     },
     {
       "areaId": "G4_5_2",
       "names": {
-        "international": "單獨禁閉室",
-        "chinese": "遗世监禁"
+        "chinese": "遗世监禁",
+        "international": "單獨禁閉室"
       },
       "source": "https://poe2db.tw/cn/Solitary_Confinement"
     },
     {
       "areaId": "G4_7",
       "names": {
-        "international": "伯勞鳥之島",
-        "chinese": "百舌岛"
+        "chinese": "百舌岛",
+        "international": "伯勞鳥之島"
       },
       "source": "https://poe2db.tw/cn/Shrike_Island"
     },
     {
       "areaId": "G4_8a",
       "names": {
-        "international": "阿拉塔斯",
-        "chinese": "阿拉斯塔"
+        "chinese": "阿拉斯塔",
+        "international": "阿拉塔斯"
       },
       "source": "https://poe2db.tw/cn/Arastas"
     },
     {
       "areaId": "G4_town",
       "names": {
-        "international": "金司馬區",
-        "chinese": "君锋镇"
+        "chinese": "君锋镇",
+        "international": "金司馬區"
       },
       "source": "https://poe2db.tw/cn/Kingsmarch"
     },
@@ -824,6 +990,214 @@
         "international": "林間空地"
       },
       "source": "https://poe2db.tw/cn/The_Glade"
+    },
+    {
+      "areaId": "G5_8_2",
+      "names": {
+        "chinese": "菌潮地穴",
+        "international": "凋落陵墓"
+      },
+      "source": "https://poe2db.tw/cn/Blighted_Crypt"
+    },
+    {
+      "areaId": "G5_13",
+      "names": {
+        "chinese": "九子摇篮",
+        "international": "九之搖籃"
+      },
+      "source": "https://poe2db.tw/cn/Cradle_of_the_Nine"
+    },
+    {
+      "areaId": "G5_4",
+      "names": {
+        "chinese": "极乐之巢",
+        "international": "逸樂之窟"
+      },
+      "source": "https://poe2db.tw/cn/Den_of_Pleasure"
+    },
+    {
+      "areaId": "G5_11",
+      "names": {
+        "chinese": "神主庄园",
+        "international": "高階聖堂莊園"
+      },
+      "source": "https://poe2db.tw/cn/Estate_of_the_High_Templar"
+    },
+    {
+      "areaId": "G5_7",
+      "names": {
+        "chinese": "永恒神殿",
+        "international": "永恆眾神殿"
+      },
+      "source": "https://poe2db.tw/cn/Eternal_Pantheon"
+    },
+    {
+      "areaId": "G5_10",
+      "names": {
+        "chinese": "堕落庄园",
+        "international": "墮落莊園"
+      },
+      "source": "https://poe2db.tw/cn/Fallen_Estates"
+    },
+    {
+      "areaId": "G5_9",
+      "names": {
+        "chinese": "塞西莉亚花园",
+        "international": "塞西莉亞的花園"
+      },
+      "source": "https://poe2db.tw/cn/Gardens_of_Cecilia"
+    },
+    {
+      "areaId": "G5_15",
+      "names": {
+        "chinese": "贵族阳台",
+        "international": "貴族露臺"
+      },
+      "source": "https://poe2db.tw/cn/Noble_Terraces"
+    },
+    {
+      "areaId": "G5_1",
+      "names": {
+        "chinese": "奥瑞亚港口",
+        "international": "奧瑞亞港口"
+      },
+      "source": "https://poe2db.tw/cn/Oriath_Harbour"
+    },
+    {
+      "areaId": "G5_5",
+      "names": {
+        "chinese": "庇护者广场",
+        "international": "守護神廣場"
+      },
+      "source": "https://poe2db.tw/cn/Plaza_of_Patrons"
+    },
+    {
+      "areaId": "G5_2",
+      "names": {
+        "chinese": "费欧普洛斯贫民窟",
+        "international": "費歐普羅斯貧民窟"
+      },
+      "source": "https://poe2db.tw/cn/Slums_of_Theopolis"
+    },
+    {
+      "areaId": "G5_16",
+      "names": {
+        "chinese": "救世主广场",
+        "international": "救贖者廣場"
+      },
+      "source": "https://poe2db.tw/cn/Square_of_the_Saviour"
+    },
+    {
+      "areaId": "G5_3_1",
+      "names": {
+        "chinese": "储水区",
+        "international": "蓄水池"
+      },
+      "source": "https://poe2db.tw/cn/The_Cisterns"
+    },
+    {
+      "areaId": "G5_6",
+      "names": {
+        "chinese": "大竞技场",
+        "international": "衛士角鬥場"
+      },
+      "source": "https://poe2db.tw/cn/The_Grand_Arena"
+    },
+    {
+      "areaId": "G5_8_1",
+      "names": {
+        "chinese": "圣洁墓所",
+        "international": "神聖陵墓"
+      },
+      "source": "https://poe2db.tw/cn/The_Hallowed_Tombs"
+    },
+    {
+      "areaId": "G5_town",
+      "names": {
+        "chinese": "隐秘居所",
+        "international": "藏匿處"
+      },
+      "source": "https://poe2db.tw/cn/The_Hideaway"
+    },
+    {
+      "areaId": "G5_14",
+      "names": {
+        "chinese": "仪仗大厅",
+        "international": "附身大殿"
+      },
+      "source": "https://poe2db.tw/cn/The_Procession_Hall"
+    },
+    {
+      "areaId": "G5_12",
+      "names": {
+        "chinese": "地下墓室",
+        "international": "地窖迴廊"
+      },
+      "source": "https://poe2db.tw/cn/The_Undercroft"
+    },
+    {
+      "areaId": "G6_town",
+      "names": {
+        "chinese": "仅存之物",
+        "international": "留存之境"
+      },
+      "source": "https://poe2db.tw/cn/All_That_Remains"
+    },
+    {
+      "areaId": "G6_2",
+      "names": {
+        "chinese": "艾萨拉之梦",
+        "international": "阿薩拉之夢"
+      },
+      "source": "https://poe2db.tw/cn/Asalas_Dream"
+    },
+    {
+      "areaId": "G6_1",
+      "names": {
+        "chinese": "腐化荒原",
+        "international": "腐化疆域"
+      },
+      "source": "https://poe2db.tw/cn/Corrupted_Expanse"
+    },
+    {
+      "areaId": "G6_6_1",
+      "names": {
+        "chinese": "邪兽领域",
+        "international": "巨獸領域"
+      },
+      "source": "https://poe2db.tw/cn/Domain_of_the_Beast"
+    },
+    {
+      "areaId": "G6_3",
+      "names": {
+        "chinese": "多里亚尼之梦",
+        "international": "多里亞尼之夢"
+      },
+      "source": "https://poe2db.tw/cn/Doryanis_Dream"
+    },
+    {
+      "areaId": "G6_6_2",
+      "names": {
+        "chinese": "梦魇枢纽",
+        "international": "夢魘核心"
+      },
+      "source": "https://poe2db.tw/cn/Nexus_of_Nightmare"
+    },
+    {
+      "areaId": "G6_5",
+      "names": {
+        "chinese": "奥莉安娜之梦",
+        "international": "歐莉雅娜之夢"
+      },
+      "source": "https://poe2db.tw/cn/Orianas_Dream"
+    },
+    {
+      "areaId": "G6_4",
+      "names": {
+        "chinese": "塔瓦凯之梦",
+        "international": "塔瓦凱之夢"
+      },
+      "source": "https://poe2db.tw/cn/Tavakais_Dream"
     }
   ]
 }

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, ExternalLink, Globe2, Headphones, House, LoaderCircle, RefreshCw } from 'lucide-react'
 
-import { AccountStatus } from '@/components/AuthGate'
-import { AgentLauncher } from '@/agent/AgentWorkspace'
+import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { EmbeddedBrowserNavigation } from '@/components/EmbeddedBrowserNavigation'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -10,12 +9,14 @@ import type { CommunityNavigationCommand, CommunityViewState } from '@/types/com
 import type { MarketBounds } from '@/types/market'
 
 interface CommunityPageProps {
+  suspended: boolean
+  onSettings: () => void
   onCenter: () => void
   onLibrary: () => void
   onTradeCenter: () => void
   onStoryGuide: () => void
   onGameOverlays: () => void
-  onCommunity: () => void
+  onCurrencyMarket: () => void
   onReference: () => void
   onAbout: () => void
   onBack: () => void
@@ -49,7 +50,7 @@ function displayOrigin(url: string): string {
   }
 }
 
-export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide, onGameOverlays, onCommunity, onReference, onAbout, onBack }: CommunityPageProps) {
+export function CommunityPage({ suspended, onSettings, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onReference, onAbout, onBack }: CommunityPageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -59,7 +60,7 @@ export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide
   const bridge = window.pob2Community
 
   const applyBounds = useCallback(async (activate: boolean) => {
-    if (!bridge || !hostRef.current) return
+    if (!bridge || suspended || !hostRef.current) return
     const bounds = getBounds(hostRef.current)
     if (!bounds) return
     try {
@@ -73,7 +74,7 @@ export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide
     } catch (error: unknown) {
       setBridgeError(error instanceof Error ? error.message : String(error))
     }
-  }, [bridge])
+  }, [bridge, suspended])
 
   useEffect(() => {
     if (!bridge) return
@@ -125,9 +126,12 @@ export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide
         ? l('Connection error', '连接失败', '連線失敗', '연결 오류')
         : l('Not connected', '未连接', '未連線', '연결 안 됨')
 
-  return <div className="build-center embedded-browser-page community-page">
+  return <>
+    <WorkbenchPageHeader title={l('Voice community', '语音社区', '語音社群', '음성 커뮤니티')}
+      onBack={() => leaveCommunity(onBack)} onSettings={onSettings} />
+    <div className="build-center embedded-browser-page community-page">
     <header className="embedded-browser-toolbar community-toolbar">
-      <EmbeddedBrowserNavigation active="community" onBack={() => leaveCommunity(onBack)} onCenter={() => leaveCommunity(onCenter)} onLibrary={() => leaveCommunity(onLibrary)} onTradeCenter={() => leaveCommunity(onTradeCenter)} onStoryGuide={() => leaveCommunity(onStoryGuide)} onGameOverlays={() => leaveCommunity(onGameOverlays)} onCommunity={onCommunity} onReference={() => leaveCommunity(onReference)} onAbout={() => leaveCommunity(onAbout)} />
+      <EmbeddedBrowserNavigation active="community" onCurrencyMarket={() => leaveCommunity(onCurrencyMarket)} onCenter={() => leaveCommunity(onCenter)} onLibrary={() => leaveCommunity(onLibrary)} onTradeCenter={() => leaveCommunity(onTradeCenter)} onStoryGuide={() => leaveCommunity(onStoryGuide)} onGameOverlays={() => leaveCommunity(onGameOverlays)} onCommunity={() => {}} onReference={() => leaveCommunity(onReference)} onAbout={() => leaveCommunity(onAbout)} />
       <span className="community-toolbar-divider" aria-hidden="true" />
       <div className="community-navigation" aria-label={l('Web navigation', '网页导航', '網頁導覽', '웹 탐색')}>
         <button className="icon-command compact" disabled={!bridge || !state.canGoBack} onClick={() => navigate('back')} title={l('Back', '后退', '上一頁', '뒤로')} aria-label={l('Back', '后退', '上一頁', '뒤로')}><ChevronLeft /></button>
@@ -142,8 +146,6 @@ export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide
       </div>
       <span className={`community-session ${state.connectionStatus}`}><i />{statusLabel}</span>
       <button className="icon-command compact" disabled={!bridge || !state.url} onClick={() => void bridge?.openExternal()} title={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')} aria-label={l('Open in browser', '在浏览器中打开', '在瀏覽器中開啟', '브라우저에서 열기')}><ExternalLink /></button>
-      <AgentLauncher />
-      <AccountStatus />
     </header>
     <main className="embedded-browser-content" aria-label={l('KOOK voice community', 'KOOK 语音社区', 'KOOK 語音社群', 'KOOK 음성 커뮤니티')}>
       <div className="community-browser-host" ref={hostRef}>
@@ -151,5 +153,6 @@ export function CommunityPage({ onCenter, onLibrary, onTradeCenter, onStoryGuide
         {bridgeError && <div className="community-browser-fallback community-browser-error"><strong>{l('Community view unavailable', '语音社区暂时不可用', '語音社群暫時無法使用', '커뮤니티를 사용할 수 없습니다')}</strong><span>{bridgeError}</span><button className="secondary-command" onClick={() => void applyBounds(true)}><RefreshCw />{l('Try again', '重试', '重試', '다시 시도')}</button></div>}
       </div>
     </main>
-  </div>
+    </div>
+  </>
 }

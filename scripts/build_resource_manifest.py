@@ -14,7 +14,6 @@ PUBLIC = ROOT / "public"
 DATA = PUBLIC / "data"
 OUTPUT = DATA / "resource-manifest.json"
 POB = ROOT / "upstreams" / "PathOfBuilding-PoE2"
-POECHARM = ROOT / "upstreams" / "PoeCharm2"
 
 
 def load_json(path: Path) -> Any:
@@ -199,7 +198,7 @@ def generated_files() -> list[dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate generated resources and build the global manifest")
-    parser.add_argument("version", nargs="?", default="0_5")
+    parser.add_argument("version", nargs="?", default="1_0")
     parser.add_argument("--validate-only", action="store_true")
     args = parser.parse_args()
 
@@ -221,7 +220,7 @@ def main() -> None:
         "dataVersion": args.version,
         "sources": {
             "pathOfBuilding": upstream_info(POB),
-            "poeCharm": upstream_info(POECHARM),
+            "poeCharm": load_json(DATA / "Translate" / "translation-files.json")["source"],
             "poe2db": {
                 "site": "https://poe2db.tw/",
                 "runtimeDependency": False,

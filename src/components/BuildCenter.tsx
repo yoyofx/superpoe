@@ -15,6 +15,7 @@ import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
+import { GameOverlaysCommand } from '@/components/overlays/GameOverlaysCommand'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { formatUiDate, uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
@@ -76,9 +77,23 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
     <aside className="build-center-nav" aria-label={l('Build center navigation', '构筑中心导航', '構築中心導覽', '빌드 센터 탐색')}>
-      {showBrand && <div className="build-center-nav-brand">
+      {showBrand && <div className={`build-center-nav-brand${active === 'center' ? ' build-center-nav-brand-home' : ''}`}>
         <img src="/assets/ui/superpoe2-logo.png" alt="" />
-        <span><strong>{SUPERPOE_NAME}</strong><small>{SUPERPOE_VERSION_LABEL}</small></span>
+        <div className="build-center-nav-brand-info">
+          <strong>{SUPERPOE_NAME}</strong>
+          <div className="build-center-nav-brand-meta">
+            <small title={SUPERPOE_VERSION_LABEL}>{SUPERPOE_VERSION_LABEL}</small>
+            {active === 'center' && <a
+              className="build-center-nav-website"
+              href="https://superpoe2.vip"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={l('Open official website', '打开官网', '開啟官網', '공식 웹사이트 열기')}
+            >
+              superpoe2.vip <span aria-hidden="true">↗</span>
+            </a>}
+          </div>
+        </div>
       </div>}
       <nav className="build-center-nav-list">
         <button className={active === 'center' ? 'active' : ''} aria-current={active === 'center' ? 'page' : undefined} onClick={onCenter}>
@@ -299,6 +314,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
         <div className="center-actions">
           <AgentLauncher />
           <GameRuntimeIndicator />
+          <GameOverlaysCommand />
           <button type="button" className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
           <button type="button" className="icon-command" onClick={onSettings} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>

@@ -29,7 +29,7 @@ const ITEM_FILES = [
   'Gems_data.txt.csv',
   'ItemsTab.csv',
 ]
-const STAT_FILES = ['statDescriptions.csv', 'Query_Mod.csv']
+const STAT_FILES = ['statDescriptions.csv', 'Query_Mod.csv', 'superpoe-statDescriptions.csv']
 const NODE_NAME_FILES = ['tree_dn.csv']
 const RARE_NAME_FILES = ['stats_words_suffix.csv', 'stats_words_prefix.csv']
 interface ReverseTemplate {
@@ -123,6 +123,7 @@ function parseCsvRows(text: string): string[][] {
 }
 
 export class ItemTranslationIndex {
+  private readonly itemNames = new Map<string, string>()
   private readonly cnToEnglish = new Map<string, string>()
   private readonly englishToCn = new Map<string, string>()
   private readonly cnStatToEnglish = new Map<string, string>()
@@ -142,6 +143,7 @@ export class ItemTranslationIndex {
         const english = row[0]?.trim()
         const chinese = row[1]?.trim()
         if (english && chinese && english !== chinese) {
+          if (fileName !== 'ItemsTab.csv' && !this.itemNames.has(english)) this.itemNames.set(english, chinese)
           if (!this.cnToEnglish.has(chinese)) this.cnToEnglish.set(chinese, english)
           if (!this.englishToCn.has(english)) this.englishToCn.set(english, chinese)
           // Variant stats such as "Legacy of {0}" use the short item token
@@ -166,10 +168,11 @@ export class ItemTranslationIndex {
     const supplementalPath = path.join(root, '..', '..', 'poe2db-item-localizations.json')
     if (existsSync(supplementalPath)) {
       try {
-        const supplemental = JSON.parse(readFileSync(supplementalPath, 'utf8')) as { lookup?: unknown }
+        const supplemental = JSON.parse(readFileSync(supplementalPath, 'utf8')) as { locale?: string; lookup?: unknown }
         if (supplemental.lookup && typeof supplemental.lookup === 'object' && !Array.isArray(supplemental.lookup)) {
           for (const [english, chinese] of Object.entries(supplemental.lookup)) {
             if (typeof chinese !== 'string' || !english || !chinese) continue
+            if (supplemental.locale === path.basename(root) && !this.itemNames.has(english)) this.itemNames.set(english, chinese)
             if (!this.englishToCn.has(english)) this.englishToCn.set(english, chinese)
             if (!this.cnToEnglish.has(chinese)) this.cnToEnglish.set(chinese, english)
           }
@@ -178,12 +181,35 @@ export class ItemTranslationIndex {
         // Supplemental presentation data is optional.
       }
     }
+    const marketNamesPath = path.join(root, '..', '..', 'market-item-localizations.json')
+    if (existsSync(marketNamesPath)) {
+      try {
+        const marketNames = JSON.parse(readFileSync(marketNamesPath, 'utf8')) as {
+          lookup?: Record<string, Record<string, string>>
+        }
+        const reverseByLocalized = new Map<string, string | null>()
+        for (const [english, localized] of Object.entries(marketNames.lookup?.[path.basename(root)] || {})) {
+          if (typeof localized !== 'string' || !english || !localized) continue
+          if (!this.itemNames.has(english)) this.itemNames.set(english, localized)
+          const previous = reverseByLocalized.get(localized)
+          if (previous === undefined) reverseByLocalized.set(localized, english)
+          else if (previous !== english) reverseByLocalized.set(localized, null)
+        }
+        for (const [localized, english] of reverseByLocalized) {
+          if (!english) continue
+          if (!this.cnToEnglish.has(localized)) this.cnToEnglish.set(localized, english)
+          if (!this.englishToCn.has(english)) this.englishToCn.set(english, localized)
+        }
+      } catch {
+        // The market can still use the primary catalog if the supplement is unavailable.
+      }
+    }
     for (const fileName of STAT_FILES) {
       const filePath = path.join(root, fileName)
       if (!existsSync(filePath)) continue
       for (const row of parseCsvRows(readFileSync(filePath, 'utf8'))) {
-        const english = row[0]?.trim()
-        const chinese = row[1]?.trim()
+        const english = row[0]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
+        const chinese = row[1]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
         if (!english || !chinese || english === chinese) continue
         const template = reverseTemplate(english, chinese)
         if (template) {
@@ -226,6 +252,10 @@ export class ItemTranslationIndex {
   }
 
   /** Adds authoritative runtime translations (for example official trade options). */
+  getItemNames(): ReadonlyMap<string, string> {
+    return this.itemNames
+  }
+
   registerStatTranslation(source: string, translated: string): void {
     const from = source.trim()
     const to = translated.trim()

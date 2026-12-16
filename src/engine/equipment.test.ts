@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { parseEquipmentXml } from '@/engine/equipment'
+import { equipmentSlotNamesEqual, normalizeEquipmentSlotName } from '@/engine/equipmentSlot'
 import { getTranslations } from '@/i18n/useTranslation'
 import type { Language } from '@/i18n/translationLoader'
 
 describe('equipment XML parser', () => {
+  it('normalizes equipment slot names without merging weapon swap slots', () => {
+    expect(normalizeEquipmentSlotName('  Body   Armour ')).toBe('body armour')
+    expect(equipmentSlotNamesEqual(' helmet ', 'HELMET')).toBe(true)
+    expect(equipmentSlotNamesEqual('Weapon 1', ' weapon   1 ')).toBe(true)
+    expect(equipmentSlotNamesEqual('Weapon 1', 'Weapon 1 Swap')).toBe(false)
+    expect(equipmentSlotNamesEqual('Weapon 2 Swap', 'weapon 2')).toBe(false)
+  })
+
+  it('keeps ordinary 1.0 equipment slots linked to their item ids', () => {
+    const result = parseEquipmentXml(`<PathOfBuilding2><Items>
+      <Item id="helmet-1">Rarity: UNIQUE\nCrown of Test\nIron Crown</Item>
+      <ItemSet id="1"><Slot name="  helmet  " itemId="helmet-1"/></ItemSet>
+    </Items></PathOfBuilding2>`)
+
+    const helmetSlot = result?.itemSets[0].slots.find((slot) => equipmentSlotNamesEqual(slot.name, 'Helmet'))
+    expect(helmetSlot?.itemId).toBe('helmet-1')
+  })
+
   it('maps items to the active item set', () => {
     const result = parseEquipmentXml(`<PathOfBuilding2><Items activeItemSet="2">
       <Item id="7">Rarity: UNIQUE\nThe Vertex\nTribal Mask\nItem Level: 83\nLevelReq: 50\nQuality: +20%\nImplicits: 1\n+16% to Chaos Resistance</Item>

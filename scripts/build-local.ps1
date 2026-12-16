@@ -23,7 +23,7 @@
   After updating upstreams, run npm run pipeline:all -- <TreeVersion>.
 
 .PARAMETER TreeVersion
-  Tree version for WithPipeline. Default: 0_5.
+  Tree version for WithPipeline. Default: 1_0.
 
 .EXAMPLE
   .\scripts\build-local.ps1
@@ -32,7 +32,7 @@
   .\scripts\build-local.ps1 -SkipUpstreams
 
 .EXAMPLE
-  .\scripts\build-local.ps1 -WithPipeline -TreeVersion 0_5
+  .\scripts\build-local.ps1 -WithPipeline -TreeVersion 1_0
 #>
 [CmdletBinding()]
 param(
@@ -40,7 +40,7 @@ param(
   [switch]$SkipInstall,
   [switch]$SkipPackage,
   [switch]$WithPipeline,
-  [string]$TreeVersion = "0_5"
+  [string]$TreeVersion = "1_0"
 )
 
 Set-StrictMode -Version Latest

@@ -153,6 +153,9 @@ function escapeRegExp(value: string): string {
 }
 
 function compileTemplate(source: string, translated: string): TranslationTemplate | null {
+  const signedInteger = /\{(\d+):\+d\}/g
+  source = source.replace(signedInteger, '{$1}')
+  translated = translated.replace(signedInteger, '{$1}')
   let pattern = '^'
   let placeholderCount = 0
 

@@ -53,7 +53,7 @@ electron-builder 默认把安装包写到仓库内 `release/`。可用 `package.
 
 ### 正式更新与 COS 迁移
 
-正式通道默认直连 GitHub Releases。它通过 `/releases/latest/download/latest.yml`（macOS 为 `latest-mac.yml`）读取最新正式版，再根据清单版本从 `v<版本号>` 的 Release 下载对应安装包。下载安装时仍校验清单中的 SHA-512。正式 Release 需要附上同一轮打包的安装包和平台清单。 [发布页](https://github.com/yoyofx/superpoe/releases)
+正式通道默认直连 GitHub Releases。它通过 `/releases/latest/download/latest.yml`（macOS 为 `latest-mac.yml`）读取最新正式版，再根据清单版本从 `v<版本号>` 的 Release 下载对应安装包。直连检查超时或请求失败时改用 GitHub REST API 查找最新正式版清单。直连下载失败时，按清单版本和文件名通过 API 获取同一安装包。安装包通过 SHA-512 校验后才可安装。正式 Release 需要附上同一轮打包的安装包和平台清单。 [发布页](https://github.com/yoyofx/superpoe/releases)
 
 已安装的 COS 版本仍会检查它原来的 COS 地址。迁移包需要包含新的更新器，版本高于已发布的 COS 版本（当前为 `0.6.2`），并沿用应用 ID 和用户数据目录。
 

@@ -1,3 +1,5 @@
+import type { GameRadarIconLayers } from './gameRadarIcons.js'
+
 export type GameRadarFailure = 'process-access' | 'game-version' | 'game-read' | 'overlay'
 export const gameRadarRouteModes = ['off', 'walk'] as const
 export type GameRadarRouteMode = typeof gameRadarRouteModes[number]
@@ -9,7 +11,7 @@ export function isGameRadarMarkerScale(value: unknown): value is number {
   const { min, max, step } = gameRadarMarkerScale
   return typeof value === 'number' && value >= min && value <= max && (value - min) % step === 0
 }
-export type GameRadarTarget = { id: string; label: string; kind: 'exit' | 'reward' | 'checkpoint'; estimated?: boolean }
+export type GameRadarTarget = { id: string; label: string; kind: 'exit' | 'reward' | 'checkpoint' | 'boss' | 'stairs' | 'temple' | 'runestone'; estimated?: boolean }
 
 export type GameRadarConnection =
   | { enabled: false; phase: 'off' }
@@ -21,8 +23,15 @@ export type GameRadarStatus = GameRadarConnection & {
   overlaysEnabled: boolean
   multiRoute: boolean
   showOutline: boolean
+  iconLayers: GameRadarIconLayers
   markerScale: number
   routeMode: GameRadarRouteMode
   routeTarget: string
   routeTargets: GameRadarTarget[]
+}
+
+export type GameRadarLogEntry = { time: string; level: 'INFO' | 'WARN' | 'ERROR'; event: string; data?: unknown }
+export type GameRadarLog = {
+  process?: { pid: number; name?: string }
+  entries: readonly GameRadarLogEntry[]
 }

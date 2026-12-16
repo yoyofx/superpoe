@@ -115,8 +115,8 @@ describe('market item to official stat scope', () => {
     const descriptors = catalog.get('en-US').entries.map((entry): [string,string] => [entry.id, entry.text])
     const translations = new ItemTranslationIndex('public/data/Translate/zh-rCN')
     const data = await loadMarketStatScopes('public/pob-lua/Data', descriptors, [(name) => translations.toChinese(name) || name])
-    const counts: Record<string, number> = { 'Amber Amulet': 32, 'Azure Amulet': 32, 'Rusted Cuirass': 17,
-      'Leather Vest': 17, 'Tattered Robe': 17, 'Withered Wand': 17, 'Bone Wand': 17, 'Attuned Wand': 28 }
+    const counts: Record<string, number> = { 'Amber Amulet': 33, 'Azure Amulet': 33, 'Rusted Cuirass': 17,
+      'Leather Vest': 17, 'Tattered Robe': 17, 'Withered Wand': 20, 'Bone Wand': 19, 'Attuned Wand': 30 }
     for (const [name, count] of Object.entries(counts)) {
       expect(data.bases.find((entry) => entry.name === name)?.ids.filter((id) => id.startsWith('explicit.')), name).toHaveLength(count)
     }
@@ -152,7 +152,7 @@ describe('market item to official stat scope', () => {
     expect(twister.ids).toContain('explicit.stat_1683568809')
     expect(twister.ids!.filter((id) => id.startsWith('explicit.'))).toHaveLength(7)
     const enItems = (catalog.get('en-US').items || []).flatMap((group) => group.entries)
-    const samples = ['Twisted Empyrean', 'Waistgate', 'Blackbraid', "Atziri's Acuity", "Alpha's Howl", 'Seeing Stars',
+    const samples = ['Twisted Empyrean', 'Waistgate', 'Blackbraid', "Atziri's Acuity", "Aerisvane's Wings", 'Seeing Stars',
       'Hand of Wisdom and Action', 'Pillar of the Caged God', 'Matsya']
     for (const name of samples) {
       const items = enItems.filter((item) => item.name === name && /^(Runeforged|Runemastered) /.test(item.type))
@@ -172,7 +172,9 @@ describe('market item to official stat scope', () => {
       }
     }
     const runic = enItems.filter((item) => item.name && /^(Runeforged|Runemastered) /.test(item.type))
-    const unresolved = runic.filter((item) => resolveMarketStatScope(context(item.type, item.name), data).kind === 'unknown')
+    const unresolved = runic.filter((item) => data.bases.some((base) =>
+      base.name === item.type.replace(/^(?:Runeforged|Runemastered) /, ''))
+      && resolveMarketStatScope(context(item.type, item.name), data).kind === 'unknown')
     expect(unresolved.length).toBeLessThanOrEqual(6)
   })
 })

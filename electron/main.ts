@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent, type Rectangle } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { gameRadarRouteModes, isGameRadarMarkerScale, type GameRadarRouteMode } from '../src/types/gameRadar.js'
+import { gameRadarIconLayers } from '../src/types/gameRadarIcons.js'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
@@ -63,7 +64,7 @@ import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletrade
 import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
 import { MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
-import { buildOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
+import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
 import { getStoryGuideLibraryPath, loadStoryGuideLibrary, readStoryGuideFile, saveStoryGuideFile } from './storyGuideStore.js'
@@ -442,6 +443,11 @@ let mainWindow: BrowserWindow | null = null
 let marketViewManager: MarketViewManager | null = null
 let communityViewManager: CommunityViewManager | null = null
 let referenceViewManager: ReferenceViewManager | null = null
+
+function importPoeNinjaBuild(url: unknown) {
+  return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage,
+    (sourceUrl) => referenceViewManager?.readOpenPoeNinjaCharacter(sourceUrl) ?? Promise.resolve(''))
+}
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
 let gameOverlayProbe: GameOverlayProbe | null = null
@@ -1099,7 +1105,7 @@ function createWindow(): BrowserWindow {
   }, (sourceUrl) => {
     if (window.isDestroyed()) return
     window.webContents.send('reference:poe-ninja-import', { status: 'loading', sourceUrl } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
-    void requestPoeNinjaBuild(sourceUrl, fetch, readPoeNinjaCharacterPage).then((result) => {
+    void importPoeNinjaBuild(sourceUrl).then((result) => {
       referenceViewManager?.resetPoeNinjaImportButton()
       if (!window.isDestroyed()) window.webContents.send('reference:poe-ninja-import', { status: 'success', result } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
     }).catch((error: unknown) => {
@@ -1493,6 +1499,23 @@ interface MarketStatCatalogBundle {
 
 const marketStatCatalogPromises = new Map<MarketRealm, Promise<MarketStatCatalogBundle>>()
 const marketStatResolverPromises = new Map<MarketRealm, Promise<(queryStatId: string) => MarketStatTextResolution | undefined>>()
+type MarketItemReference = {
+  lookup?: Record<string, Record<string, string>>
+  categories?: Record<string, Record<string, string>>
+}
+
+let marketItemReference: MarketItemReference | undefined
+function getMarketItemReference(): MarketItemReference {
+  if (marketItemReference) return marketItemReference
+  const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'market-item-localizations.json')
+  try {
+    marketItemReference = JSON.parse(readFileSync(file, 'utf8')) as MarketItemReference
+  } catch {
+    marketItemReference = {}
+  }
+  return marketItemReference
+}
+
 const marketPageTranslationCache = new Map<UiLanguage, ReturnType<typeof buildMarketPageTranslation>>()
 
 function getMarketPageTranslation(language: UiLanguage): ReturnType<typeof buildMarketPageTranslation> {
@@ -1502,7 +1525,11 @@ function getMarketPageTranslation(language: UiLanguage): ReturnType<typeof build
     ? getItemTranslationIndex(language)
     : undefined
   const translation = buildMarketPageTranslation(getXiletradeDataCatalog(), language, {
-    translateItem: itemTranslation ? (source) => itemTranslation.toChinese(source) : undefined,
+    itemNames: itemTranslation?.getItemNames(),
+    extraItemAliases: Object.values(getMarketItemReference().lookup || {}).flatMap((names) => Object.entries(names)),
+    alternateItemNames: itemTranslation
+      ? getItemTranslationIndex(language === 'zh-rCN' ? 'zh-rTW' : 'zh-rCN').getItemNames()
+      : undefined,
   })
   marketPageTranslationCache.set(language, translation)
   return translation
@@ -1539,8 +1566,13 @@ function getMarketItemCategoryPairs(): Array<[string, string]> {
   const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'item-bases.json')
   const data = JSON.parse(readFileSync(file, 'utf8'))
   const languages: ItemRawLanguage[] = ['zh-rCN', 'zh-rTW', 'ko-KR']
-  marketItemCategoryPairs = buildOfficialItemCategoryPairs(data.bases || {},
-    languages.map((language) => (name: string) => getItemTranslationIndex(language).toChinese(name) || name))
+  const localizers = languages.map((language) => {
+    const index = getItemTranslationIndex(language)
+    return (name: string) => index.getItemNames().get(name) || index.toChinese(name) || name
+  })
+  const reference = getMarketItemReference()
+  const basePairs = buildOfficialItemCategoryPairs(data.bases || {}, localizers)
+  marketItemCategoryPairs = mergeOfficialItemCategoryPairs(basePairs, reference.categories, reference.lookup)
   return marketItemCategoryPairs
 }
 
@@ -2209,7 +2241,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('pob2:import-poe-ninja', async (event, url: unknown) => {
     requireMainWindowSender(event)
-    return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage)
+    return importPoeNinjaBuild(url)
   })
   ipcMain.handle('pob2:open-build-file', async (event) => {
     const window = requireMainWindowSender(event)
@@ -2220,6 +2252,23 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     })
     if (result.canceled || !result.filePaths[0]) return { canceled: true }
     return readNativeBuildFile(result.filePaths[0])
+  })
+  ipcMain.handle('game-radar:open-diagnostics', event => {
+    requireGameRadarSender(event)
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.openDiagnostics()
+  })
+  ipcMain.handle('game-radar:get-diagnostics', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isDiagnosticsSender(event.sender)) {
+      throw new Error('Unauthorized radar diagnostics request')
+    }
+    return gameOverlayProbe.getDiagnostics()
+  })
+  ipcMain.handle('game-radar:copy-diagnostics', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isDiagnosticsSender(event.sender)) {
+      throw new Error('Unauthorized radar diagnostics request')
+    }
+    clipboard.writeText(JSON.stringify(gameOverlayProbe.getDiagnostics(), null, 2))
   })
   ipcMain.handle('game-radar:get-status', event => {
     requireGameRadarSender(event)
@@ -2258,6 +2307,15 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (typeof enabled !== 'boolean') throw new Error('Invalid game radar outline state')
     if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
     gameOverlayProbe.setShowOutline(enabled)
+  })
+  ipcMain.handle('game-radar:set-icon-layer', (event, layer: unknown, enabled: unknown) => {
+    requireGameRadarSender(event)
+    const match = gameRadarIconLayers.find(option => option === layer)
+    if (!match || typeof enabled !== 'boolean') {
+      throw new Error('Invalid game radar icon layer')
+    }
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setIconLayer(match, enabled)
   })
   ipcMain.handle('game-radar:set-marker-scale', (event, scale: unknown) => {
     requireGameRadarSender(event)
