@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, Headphones, Settings } from 'lucide-react'
+import { ArrowLeft, Headphones, PanelTopOpen, Settings } from 'lucide-react'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
 import { GameOverlaysCommand } from '@/components/overlays/GameOverlaysCommand'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
@@ -18,12 +18,14 @@ interface WorkbenchPageHeaderProps {
   onBack: () => void
   onSettings: () => void
   onCommunity?: () => void
+  onRestoreWindowFrame?: () => void
 }
 
-export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, children, className, onBack, onSettings, onCommunity }: WorkbenchPageHeaderProps) {
+export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, children, className, onBack, onSettings, onCommunity, onRestoreWindowFrame }: WorkbenchPageHeaderProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const back = backLabel ?? l('Back to previous page', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')
+  const restoreWindowFrame = l('Restore window frame', '恢复窗口边框', '恢復視窗邊框', '창 테두리 복원')
   return (
     <header className={['workbench-header', !children && 'workbench-page-header', className].filter(Boolean).join(' ')}>
       <div className="app-command-bar">
@@ -36,6 +38,7 @@ export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, child
           <span><strong role="heading" aria-level={1}>{title}</strong>{subtitle && <small>{subtitle}</small>}</span>
         </div>
         <div className="command-actions">
+          {onRestoreWindowFrame && <button type="button" className="secondary-command window-frame-restore-command" onClick={onRestoreWindowFrame} title={restoreWindowFrame} aria-label={restoreWindowFrame}><PanelTopOpen /><span>{restoreWindowFrame}</span></button>}
           {actions}
           <GameRuntimeIndicator />
           <GameOverlaysCommand />

@@ -5,6 +5,7 @@ import type {
 } from '../../src/types/market.js'
 import { normalizeMarketListing, type NormalizedMarketListing, type MarketStatTextResolution } from '../marketListing.js'
 import type { TradeSearchListingReference } from '../tradeService.js'
+import { priceCheckErrorCode } from '../../src/engine/priceCheckCaptureError.js'
 
 type SearchOutput = TradeSearchResult & { listingIds: string[]; listingReferences?: TradeSearchListingReference[] }
 
@@ -328,6 +329,7 @@ export class PriceCheckCoordinator {
       listings: [],
       search: undefined,
       error: undefined,
+      errorCode: undefined,
       ...(criteria.findBetter
         ? { findBetterComparison: { runeBehavior: criteria.findBetter.runeBehavior, anointBehavior: criteria.findBetter.anointBehavior } }
         : { findBetterComparison: undefined }),
@@ -353,7 +355,7 @@ export class PriceCheckCoordinator {
     const pageCount = Math.max(1, Math.ceil(context.references.length / 10))
     const safePage = Math.max(1, Math.min(Math.trunc(page), pageCount))
     const pageReferences = context.references.slice((safePage - 1) * 10, safePage * 10)
-    this.set({ ...this.state, phase: 'fetching-page', error: undefined })
+    this.set({ ...this.state, phase: 'fetching-page', error: undefined, errorCode: undefined })
     try {
       const findBetter = this.criteria?.findBetter
       // PoB2 evaluates and sorts the complete bounded candidate batch, then
@@ -483,6 +485,7 @@ export class PriceCheckCoordinator {
     this.criteria = undefined
     this.searchContext = undefined
     const context = this.services.context()
+    const code = priceCheckErrorCode(error)
     this.set({
       generation: this.generation,
       ...context,
@@ -491,12 +494,18 @@ export class PriceCheckCoordinator {
       leagues: [],
       listings: [],
       error: error instanceof Error ? error.message : String(error),
+      ...(code ? { errorCode: code } : {}),
     })
     return this.snapshot()
   }
 
   private fail(error: unknown): void {
-    this.set({ ...this.state, phase: 'error', error: error instanceof Error ? error.message : String(error) })
+    this.set({
+      ...this.state,
+      phase: 'error',
+      error: error instanceof Error ? error.message : String(error),
+      errorCode: priceCheckErrorCode(error),
+    })
   }
 
   private set(state: PriceCheckContextState): void {

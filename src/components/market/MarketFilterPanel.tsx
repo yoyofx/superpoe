@@ -4,7 +4,7 @@ import {
 import type { Ref } from 'react'
 import {
   AlertTriangle, ArrowLeft, BellRing, Check, ChevronDown, ChevronRight, Eraser, Eye, EyeOff, LoaderCircle, Plus, Power,
-  Search, SlidersHorizontal, Trash2, X,
+  Search, SlidersHorizontal, SquarePen, Trash2, X,
 } from 'lucide-react'
 import type { Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
@@ -129,12 +129,14 @@ function controlIsActive(control: MarketFilterControlView): boolean {
 }
 
 function RangeInputs({
-  range, busy, language, compact = false, onCommit,
+  range, busy, language, compact = false, boxes = false, disabled = false, onCommit,
 }: {
   range: MarketFilterRangeView
   busy: boolean
   language: Language
   compact?: boolean
+  boxes?: boolean
+  disabled?: boolean
   onCommit: (min: string, max: string) => void
 }) {
   const [min, setMin] = useState(range.min)
@@ -147,13 +149,13 @@ function RangeInputs({
     if (min === range.min && max === range.max) return
     onCommit(min, max)
   }
-  return <span className={`market-filter-range${compact ? ' compact' : ''}`}>
+  return <span className={`market-filter-range${compact ? ' compact' : ''}${boxes ? ' boxes' : ''}`}>
     <input
       type="text"
       inputMode="decimal"
       value={min}
       placeholder={text(language, 'MIN', '最小', '最小', '최소')}
-      disabled={busy || range.disabled}
+      disabled={busy || disabled || range.disabled}
       aria-label={text(language, 'Minimum', '最小值', '最小值', '최솟값')}
       onChange={(event) => setMin(event.target.value)}
       onBlur={commit}
@@ -163,13 +165,13 @@ function RangeInputs({
         event.currentTarget.blur()
       }}
     />
-    <span>—</span>
+    {!boxes && <span>—</span>}
     <input
       type="text"
       inputMode="decimal"
       value={max}
       placeholder={text(language, 'MAX', '最大', '最大', '최대')}
-      disabled={busy || range.disabled}
+      disabled={busy || disabled || range.disabled}
       aria-label={text(language, 'Maximum', '最大值', '最大值', '최댓값')}
       onChange={(event) => setMax(event.target.value)}
       onBlur={commit}
@@ -276,11 +278,12 @@ function NativeSelect({
 }
 
 function StatWeightInput({
-  weight, busy, language, onCommit,
+  weight, busy, language, disabled = false, onCommit,
 }: {
   weight: MarketFilterWeightView
   busy: boolean
   language: Language
+  disabled?: boolean
   onCommit: (value: string) => void
 }) {
   const [value, setValue] = useState(weight.value)
@@ -294,7 +297,7 @@ function StatWeightInput({
       type="text"
       inputMode="decimal"
       value={value}
-      disabled={busy || weight.disabled}
+      disabled={busy || disabled || weight.disabled}
       placeholder="1"
       aria-label={text(language, 'Stat weight', '词缀权重', '詞綴權重', '속성 가중치')}
       onChange={(event) => setValue(event.target.value)}
@@ -743,10 +746,11 @@ function ConditionGroup({
 }
 
 function StatRow({
-  stat, busy, language, onRemove, onToggle, onRange, onWeight, onTier,
+  stat, busy, groupDisabled, language, onRemove, onToggle, onRange, onWeight, onTier,
 }: {
   stat: MarketFilterSelectedStatView
   busy: boolean
+  groupDisabled?: boolean
   language: Language
   onRemove: () => void
   onToggle: () => void
@@ -754,48 +758,55 @@ function StatRow({
   onWeight: (token: string, value: string) => void
   onTier: (stat: MarketFilterSelectedStatView, min: string, max: string) => void
 }) {
-  const metaLabel = [
+  const disabled = Boolean(stat.disabled || groupDisabled)
+  const toggleLabel = stat.disabled
+    ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
+    : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')
+  const rowTitle = [
     stat.groupType ? stat.groupType.toUpperCase() : '',
-    stat.outsideScope ? text(language, 'May not apply to this item', '可能不适用于当前物品', '可能不適用於目前物品', '현재 아이템에 적용되지 않을 수 있음') : '',
+    stat.outsideScope
+      ? text(language, 'May not apply to this item', '可能不适用于当前物品', '可能不適用於目前物品', '현재 아이템에 적용되지 않을 수 있음')
+      : '',
   ].filter(Boolean).join(' · ')
-  return <article className={`market-filter-stat-row${stat.disabled ? ' disabled' : ''}${stat.outsideScope ? ' outside' : ''}`}>
+  return <article className={`market-filter-stat-row${disabled ? ' disabled' : ''}${stat.outsideScope ? ' outside' : ''}`} title={rowTitle || undefined}>
+    <label className="market-filter-stat-check" title={toggleLabel}>
+      <input
+        type="checkbox"
+        checked={!stat.disabled}
+        disabled={busy || groupDisabled}
+        aria-label={toggleLabel}
+        onChange={onToggle}
+      />
+      <span aria-hidden="true" />
+    </label>
     <div className="market-filter-stat-copy">
       <strong>{stat.label}</strong>
-      {metaLabel && <small>{metaLabel}</small>}
     </div>
-    <span className="market-filter-stat-row-actions">
-      <button className="market-filter-icon-button" type="button" disabled={busy}
-        title={stat.disabled
-          ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
-          : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')}
-        aria-label={stat.disabled
-          ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
-          : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')}
-        aria-pressed={!stat.disabled} onClick={onToggle}><Power /></button>
-      <button className="market-filter-icon-button danger" type="button" disabled={busy}
-        title={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
-        aria-label={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
-        onClick={onRemove}><Trash2 /></button>
-    </span>
     <div className="market-filter-stat-controls">
-      <RangeInputs range={stat.range} busy={busy} language={language}
+      <RangeInputs range={stat.range} busy={busy} boxes disabled={disabled} language={language}
         onCommit={(min, max) => onRange(stat.range.token, min, max)} />
-      {stat.weight && <StatWeightInput weight={stat.weight} busy={busy} language={language}
+      {stat.weight && <StatWeightInput weight={stat.weight} busy={busy} disabled={disabled} language={language}
         onCommit={(value) => onWeight(stat.weight!.token, value)} />}
       {stat.tiers?.length ? <select
+        className="market-filter-stat-tier"
         value=""
-        disabled={busy || stat.disabled}
+        disabled={busy || disabled}
         onChange={(event) => {
           const tier = stat.tiers?.find((candidate) => candidate.id === event.target.value)
           if (tier) onTier(stat, tier.min, tier.max)
           event.currentTarget.value = ''
         }}
+        title={text(language, 'Choose tier range', '选择 T 级范围', '選擇 T 級範圍', 'Tier 범위 선택')}
         aria-label={text(language, 'Choose tier range', '选择 T 级范围', '選擇 T 級範圍', 'Tier 범위 선택')}
       >
-        <option value="">{text(language, 'Choose T tier…', '选择 T 级…', '選擇 T 級…', 'Tier 선택…')}</option>
+        <option value="">{text(language, 'Tier', 'T 级', 'T 級', 'Tier')}</option>
         {stat.tiers.map((tier) => <option key={tier.id} value={tier.id}>{tier.label}</option>)}
       </select> : null}
     </div>
+    <button className="market-filter-stat-icon-button danger" type="button" disabled={busy}
+      title={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
+      aria-label={text(language, 'Remove stat', '删除词缀', '刪除詞綴', '속성 삭제')}
+      onClick={onRemove}><X /></button>
   </article>
 }
 
@@ -803,7 +814,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   const bridge = window.pob2Market
   const canRead = !pagePending && !pageError
   const [view, setView] = useState<MarketFilterView | null>(null)
-  const [tab, setTab] = useState<MarketFilterTab>('items')
+  const [tab, setTab] = useState<MarketFilterTab>('stats')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [clearing, setClearing] = useState(false)
@@ -812,6 +823,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   const [itemQuery, setItemQuery] = useState('')
   const [itemBatches, setItemBatches] = useState(1)
   const [collapsedGroups, setCollapsedGroups] = useState<Map<string, boolean>>(new Map())
+  const [editingStatGroup, setEditingStatGroup] = useState<string | null>(null)
   const [showAllStats, setShowAllStats] = useState(false)
   const mountedRef = useRef(true)
   const busyRef = useRef(false)
@@ -957,6 +969,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
       setItemQuery('')
       setItemBatches(1)
       setShowAllStats(false)
+      setEditingStatGroup(null)
       setPicker(null)
       pendingMutationRef.current = null
     } catch (reason: unknown) {
@@ -1176,112 +1189,108 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
 
   const renderStats = () => {
     if (!view) return null
-    const scopeHint = !view.statScope?.ids
-      ? view.statScope?.kind === 'unknown'
-        ? text(language, 'This item is not matched yet. All stats are available.', '暂未匹配此物品，当前显示全部词缀。', '暫未配對此物品，目前顯示全部詞綴。', '이 아이템은 아직 일치하지 않습니다. 모든 속성을 사용할 수 있습니다.')
-        : ''
-      : !view.statScope.complete
-        ? text(language, 'Some properties are not matched. View all stats for additional options.', '部分属性尚未匹配，可查看全部词缀补充。', '部分屬性尚未配對，可查看全部詞綴補充。', '일부 속성이 아직 일치하지 않습니다. 모든 속성에서 확인하세요.')
-        : ''
+    const groups = view.statGroups
     return <>
-      <section className="market-filter-scope">
-        <div className="market-filter-scope-heading">
-          <div>
-            <strong>{view.statScopeLabel || text(language, 'All item stats', '全部物品词缀', '全部物品詞綴', '모든 아이템 속성')}</strong>
-            {view.statScope?.ids && <small>{showAllStats
-              ? text(language, 'Showing every official stat.', '当前显示官方全部词缀。', '目前顯示官方全部詞綴。', '공식 전체 속성을 표시합니다.')
-              : text(language, 'Showing stats that match the selected item or category.', '当前显示与已选物品或类别匹配的词缀。', '目前顯示與已選物品或類別匹配的詞綴。', '선택한 아이템 또는 유형에 맞는 속성을 표시합니다.')}</small>}
-          </div>
-          {view.statScope?.ids && <button type="button" disabled={busy} onClick={() => setShowAllStats((value) => !value)}>
-            {showAllStats ? <EyeOff /> : <Eye />}
-            {showAllStats
-              ? text(language, 'Related only', '仅看相关词缀', '僅看相關詞綴', '관련 속성만')
-              : text(language, 'View all stats', '查看全部词缀', '查看全部詞綴', '모든 속성 보기')}
-          </button>}
-        </div>
-        {scopeHint && <p>{scopeHint}</p>}
-        {outsideStats.length > 0 && <div className="market-filter-scope-warning">
-          <AlertTriangle />
-          <span>{text(language, `${outsideStats.length} selected stats may not apply to this item.`,
-            `${outsideStats.length} 项已选条件可能不适用于当前物品。`,
-            `${outsideStats.length} 項已選條件可能不適用於目前物品。`,
-            `${outsideStats.length}개 선택한 속성이 현재 아이템에 적용되지 않을 수 있습니다.`)}</span>
-          <button type="button" disabled={busy} onClick={() => void mutate({
-            action: 'prune-stats',
-            statIds: [...new Set(outsideStats.map((stat) => stat.id))],
-          })}>{text(language, 'Clear these conditions', '清理这些条件', '清理這些條件', '해당 조건 제거')}</button>
-        </div>}
-      </section>
-      <div className="market-filter-section-heading">
-        <h3>{text(language, 'Stat filter groups', '属性筛选组', '屬性篩選組', '속성 필터 그룹')} <small>{view.counts.stats}</small></h3>
-        <button className="market-filter-add-button" type="button" disabled={busy || !view.statGroupOptions.length}
-          onClick={() => setPicker({ kind: 'stat-group-add' })}>
-          <Plus />{text(language, 'Add group', '新增属性组', '新增屬性組', '그룹 추가')}
-        </button>
-      </div>
-      {view.statGroups.map((group) => {
-        const stats = selectedStats.filter((stat) => stat.groupToken === group.token)
-        const addControl = addControlForGroup(group)
-        const operatorOptions = statGroupOptions.length ? statGroupOptions : [{ ...view.statGroupOptions[0], value: group.type, label: group.type }]
-        const collapsed = groupIsCollapsed(group.token, group.collapsed)
-        return <section className={`market-filter-stat-group${group.disabled ? ' disabled' : ''}`} key={group.token}>
-          <header className="market-filter-stat-group-header">
-            <button className="market-filter-stat-group-collapse" type="button"
-              aria-expanded={!collapsed} onClick={() => setGroupCollapsed(group.token, !collapsed)}>
-              {collapsed ? <ChevronRight /> : <ChevronDown />}
-              <span className="market-filter-stat-group-title">
-                <strong title={group.tip}>{group.label}</strong>
-                <small>{stats.length} {text(language, 'stats', '项词缀', '項詞綴', '개 속성')}</small>
-              </span>
-            </button>
-            <div className="market-filter-stat-group-actions">
-              <select value={group.type} disabled={busy} aria-label={text(language, 'Stat group operator', '属性组操作符', '屬性組操作符', '속성 그룹 연산자')}
-                onChange={(event) => {
-                  const option = operatorOptions.find((candidate) => String(candidate.value) === event.target.value)
-                  if (option) void mutate({ action: 'stat-group-operator', token: group.token, key: option.key })
-                }}>
-                {operatorOptions.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.label}</option>)}
-                {!operatorOptions.some((option) => String(option.value) === group.type)
-                  ? <option value={group.type}>{group.type}</option> : null}
-              </select>
-              {addControl && <button type="button" disabled={busy || addControl.disabled}
-                title={text(language, 'Add stat to this group', '向该组添加词缀', '向該組新增詞綴', '이 그룹에 속성 추가')}
-                onClick={() => openPicker(addControl)}><Plus /></button>}
-              <button type="button" disabled={busy} aria-pressed={!group.disabled}
-                title={text(language, 'Enable or disable this group', '启用或禁用该属性组', '啟用或停用該屬性組', '이 속성 그룹 사용 또는 사용 안 함')}
-                onClick={() => void mutate({ action: 'stat-group-toggle', token: group.token })}><Power /></button>
-              {group.removable && <button type="button" disabled={busy}
-                title={text(language, 'Remove this stat group', '删除该属性组', '刪除該屬性組', '이 속성 그룹 삭제')}
-                onClick={() => void mutate({ action: 'stat-group-remove', token: group.token })}><Trash2 /></button>}
-            </div>
-          </header>
-          {!collapsed && group.hasRange && <div className="market-filter-stat-group-range">
-            <span>{text(language, 'Group range', '组范围', '組範圍', '그룹 범위')}</span>
-            <RangeInputs
-              range={{ token: group.token, min: group.min, max: group.max, disabled: group.disabled }}
-              busy={busy}
-              language={language}
-              onCommit={(min, max) => void mutate({ action: 'stat-group-range', token: group.token, min, max })}
-            />
-          </div>}
-          {!collapsed && <div className="market-filter-stat-list">
-            {stats.length ? stats.map((stat) => <StatRow key={stat.token} stat={stat} busy={busy} language={language}
-              onRemove={() => void mutate({ action: 'stat-remove', token: stat.token })}
-              onToggle={() => void mutate({ action: 'stat-toggle', token: stat.token })}
-              onRange={setRange}
-              onWeight={(token, value) => void mutate({ action: 'set-weight', token, value })}
-              onTier={(target, min, max) => setRange(target.range.token, min, max)} />)
-              : <div className="market-filter-stat-group-empty">
-                {text(language, 'No stats in this group. Use + to add one.', '该组暂无词缀，点 + 添加。', '該組暫無詞綴，點 + 新增。', '이 그룹에 속성이 없습니다. +로 추가하세요.')}
-              </div>}
-          </div>}
-        </section>
-      })}
-      {!view.statGroups.length && <div className="market-filter-empty">
+      {outsideStats.length > 0 && <div className="market-filter-scope-warning">
+        <AlertTriangle />
+        <span>{text(language, `${outsideStats.length} selected stats may not apply to this item.`,
+          `${outsideStats.length} 项已选条件可能不适用于当前物品。`,
+          `${outsideStats.length} 項已選條件可能不適用於目前物品。`,
+          `${outsideStats.length}개 선택한 속성이 현재 아이템에 적용되지 않을 수 있습니다.`)}</span>
+        <button type="button" disabled={busy} onClick={() => void mutate({
+          action: 'prune-stats',
+          statIds: [...new Set(outsideStats.map((stat) => stat.id))],
+        })}>{text(language, 'Clear these conditions', '清理这些条件', '清理這些條件', '해당 조건 제거')}</button>
+      </div>}
+      {groups.length > 0 ? <div className="market-filter-stat-groups">
+        {groups.map((group) => {
+          const stats = selectedStats.filter((stat) => stat.groupToken === group.token)
+          const addControl = addControlForGroup(group)
+          const operatorOptions = statGroupOptions.some((option) => String(option.value) === String(group.type))
+            ? statGroupOptions
+            : [...statGroupOptions, { key: group.type, value: group.type, label: group.type }]
+          const editing = editingStatGroup === group.token
+          const groupDisabled = Boolean(group.disabled)
+          return <section className={`market-filter-stat-group${groupDisabled ? ' disabled' : ''}`} key={group.token}>
+            <header className="market-filter-stat-group-header">
+              <label className="market-filter-stat-check" title={groupDisabled
+                ? text(language, 'Enable this stat group', '启用该属性组', '啟用該屬性組', '이 속성 그룹 사용')
+                : text(language, 'Disable this stat group', '停用该属性组', '停用該屬性組', '이 속성 그룹 사용 안 함')}>
+                <input
+                  type="checkbox"
+                  checked={!groupDisabled}
+                  disabled={busy}
+                  aria-label={groupDisabled
+                    ? text(language, 'Enable this stat group', '启用该属性组', '啟用該屬性組', '이 속성 그룹 사용')
+                    : text(language, 'Disable this stat group', '停用该属性组', '停用該屬性組', '이 속성 그룹 사용 안 함')}
+                  onChange={() => void mutate({ action: 'stat-group-toggle', token: group.token })}
+                />
+                <span aria-hidden="true" />
+              </label>
+              <strong className="market-filter-stat-group-title" title={group.tip}>{group.label}</strong>
+              <button className="market-filter-stat-icon-button" type="button" disabled={busy}
+                aria-expanded={editing}
+                title={text(language, 'Edit stat group', '编辑属性组', '編輯屬性組', '속성 그룹 편집')}
+                aria-label={text(language, 'Edit stat group', '编辑属性组', '編輯屬性組', '속성 그룹 편집')}
+                onClick={() => setEditingStatGroup(editing ? null : group.token)}><SquarePen /></button>
+              {group.removable && <button className="market-filter-stat-icon-button danger" type="button" disabled={busy}
+                title={text(language, 'Remove stat group', '删除属性组', '刪除屬性組', '속성 그룹 삭제')}
+                aria-label={text(language, 'Remove stat group', '删除属性组', '刪除屬性組', '속성 그룹 삭제')}
+                onClick={() => void mutate({ action: 'stat-group-remove', token: group.token })}><X /></button>}
+            </header>
+            {editing && <div className="market-filter-stat-group-editor">
+              <label>
+                <span>{text(language, 'Group type', '分组类型', '分組類型', '그룹 유형')}</span>
+                <select value={group.type} disabled={busy}
+                  onChange={(event) => {
+                    const option = operatorOptions.find((candidate) => String(candidate.value) === event.target.value)
+                    if (option) void mutate({ action: 'stat-group-operator', token: group.token, key: option.key })
+                    setEditingStatGroup(null)
+                  }}>
+                  {operatorOptions.map((option) => <option key={`${String(option.value)}-${option.key}`} value={String(option.value)}>{option.label}</option>)}
+                </select>
+              </label>
+            </div>}
+            {group.hasRange && <div className="market-filter-stat-group-range">
+              <span>{text(language, 'Group range', '组范围', '組範圍', '그룹 범위')}</span>
+              <RangeInputs
+                range={{ token: group.token, min: group.min, max: group.max, disabled: groupDisabled }}
+                busy={busy}
+                boxes
+                disabled={groupDisabled}
+                language={language}
+                onCommit={(min, max) => void mutate({ action: 'stat-group-range', token: group.token, min, max })}
+              />
+            </div>}
+            {stats.length > 0 && <div className="market-filter-stat-list">
+              {stats.map((stat) => <StatRow key={stat.token} stat={stat} busy={busy} groupDisabled={groupDisabled} language={language}
+                onRemove={() => void mutate({ action: 'stat-remove', token: stat.token })}
+                onToggle={() => void mutate({ action: 'stat-toggle', token: stat.token })}
+                onRange={setRange}
+                onWeight={(token, value) => void mutate({ action: 'set-weight', token, value })}
+                onTier={(target, min, max) => setRange(target.range.token, min, max)} />)}
+            </div>}
+            {addControl && <button className="market-filter-stat-add-row" type="button"
+              disabled={busy || groupDisabled || Boolean(addControl.disabled)}
+              onClick={() => openPicker(addControl)}>
+              <span><Plus />{text(language, 'Add Stat Filter', '添加属性筛选', '新增屬性篩選', '속성 필터 추가')}</span>
+              <ChevronDown />
+            </button>}
+          </section>
+        })}
+      </div> : <div className="market-filter-empty market-filter-stat-empty">
         <SlidersHorizontal />
         <strong>{text(language, 'No stat groups', '暂无属性组', '暫無屬性組', '속성 그룹 없음')}</strong>
         <span>{text(language, 'Add a group to start filtering by stats.', '新增属性组后即可按词缀筛选。', '新增屬性組後即可依詞綴篩選。', '그룹을 추가해 속성으로 필터링하세요.')}</span>
       </div>}
+      <div className="market-filter-stat-group-add-row">
+        <button className="market-filter-stat-add-row market-filter-stat-add-group" type="button"
+          disabled={busy || !view.statGroupOptions.length}
+          onClick={() => setPicker({ kind: 'stat-group-add' })}>
+          <span><Plus />{text(language, 'Add Stat Group', '新增属性组', '新增屬性組', '속성 그룹 추가')}</span>
+          <ChevronDown />
+        </button>
+      </div>
     </>
   }
 
@@ -1342,6 +1351,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
         className={tab === id ? 'active' : ''}
         onClick={() => {
           setTab(id)
+          setEditingStatGroup(null)
           setPicker(null)
         }}
       >

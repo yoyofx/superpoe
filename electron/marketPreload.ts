@@ -2,6 +2,7 @@ import { ipcRenderer, webFrame } from 'electron'
 import { captureOfficialSearch } from './marketSearchCapture.js'
 import { MarketFilterPicker } from './marketFilterPicker.js'
 import { parseLiveResult } from './marketLive.js'
+import superpoe2MarketLogoDataUrl from '../website/assets/superpoe2-icon.webp'
 import { marketLiveEndpoint } from '../src/engine/marketLiveEndpoint.js'
 import { MARKET_AFFIX_TIER_PALETTE } from '../src/engine/marketAffixTierPalette.js'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketListingAffixGroupKind, type MarketPageAffixGroup, type MarketPageDefenseStats, type MarketPageListingRarity, type MarketPageListingSummary, type MarketPageWeaponStats } from '../src/types/market.js'
@@ -2126,6 +2127,16 @@ function installStyle(): void {
       background-clip: padding-box !important;
     }
     *::-webkit-scrollbar-thumb:hover { background-color: #8f7b58 !important; }
+    .logo a {
+      background-image: url("${superpoe2MarketLogoDataUrl}") !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      background-size: contain !important;
+    }
+    .logo a img {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
     .${BILINGUAL_SOURCE_CLASS} {
       display: inline !important;
       margin-left: 6px !important;

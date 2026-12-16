@@ -22,8 +22,9 @@ interface MarketShellProps {
   onLibrary: () => void
   onSettings: () => void
   onCommunity: () => void
+  onRestoreWindowFrame?: () => void
 }
-export function MarketShell({ realm, suspended, view, onViewChange, monitoring, backTarget, buildName, onBack, onLibrary, onSettings, onCommunity }: MarketShellProps) {
+export function MarketShell({ realm, suspended, view, onViewChange, monitoring, backTarget, buildName, onBack, onLibrary, onSettings, onCommunity, onRestoreWindowFrame }: MarketShellProps) {
   const { lang } = useTranslation()
   const [createdMonitorId, setCreatedMonitorId] = useState<string>()
   const openCreatedMonitor = (id: string) => {
@@ -56,6 +57,7 @@ export function MarketShell({ realm, suspended, view, onViewChange, monitoring, 
       title={l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}
       subtitle={l('Market, library, and live monitoring', '集市、装备仓库与实时监控', '市集、裝備倉庫與即時監控', '거래소, 장비 라이브러리 및 실시간 모니터링')}
       backLabel={backLabel} onBack={onBack} onSettings={onSettings} onCommunity={onCommunity}
+      onRestoreWindowFrame={onRestoreWindowFrame}
       actions={<button className="secondary-command toolbar-library-command" onClick={onLibrary} title={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')} aria-label={l('Open equipment library', '打开装备仓库', '開啟裝備倉庫', '장비 라이브러리 열기')}><Archive /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span></button>}
     >
       <div className="workspace-tabs-bar">

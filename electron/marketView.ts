@@ -253,6 +253,7 @@ export class MarketViewManager {
     private readonly logger?: ClientLogger,
     private readonly emitFilterPickerState: (state: MarketFilterPickerState) => void = () => {},
     private readonly filterCatalogProvider?: MarketFilterCatalogProvider,
+    private readonly handleWindowEscape?: () => boolean,
   ) {
     window.on('minimize', () => this.detach())
     window.on('restore', () => {
@@ -1456,9 +1457,13 @@ export class MarketViewManager {
       filterPickerOpen = false
     })
     contents.on('before-input-event', (event, input) => {
-      if (filterPickerOpen) return
       if (input.type !== 'keyDown' || input.isAutoRepeat || (input.key !== 'Escape' && input.code !== 'Escape')) return
       if (input.alt || input.control || input.meta || input.shift) return
+      if (this.handleWindowEscape?.()) {
+        event.preventDefault()
+        return
+      }
+      if (filterPickerOpen) return
       if (this.handleEscape()) event.preventDefault()
     })
   }

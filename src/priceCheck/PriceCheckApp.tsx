@@ -7,6 +7,7 @@ import { loadTranslations, normalizeDisplayTags, translateGameText } from '@/i18
 import { loadAppSettings } from '@/engine/appSettings'
 import { deriveWeaponComparisonStatsFromRaw } from '@/engine/itemDisplayStats'
 import { loadItemBaseData, type ItemBaseData } from '@/engine/itemBaseData'
+import { classifyPriceCheckCaptureError } from '@/engine/priceCheckCaptureError'
 import { EquipmentWeaponStats } from '@/components/equipment/EquipmentWeaponStats'
 import { localizedPrice } from './priceFormatting'
 import './priceCheck.css'
@@ -266,7 +267,8 @@ export function PriceCheckApp() {
 
   const selectedCount = useMemo(() => Object.values(modifiers).filter((value) => value.selected).length, [modifiers])
   const busy = state?.phase === 'parsing' || state?.phase === 'searching' || state?.phase === 'fetching-page'
-  const captureError = Boolean(state?.error && /did not copy an item|running as administrator/i.test(state.error))
+  const captureDiagnostic = classifyPriceCheckCaptureError(state?.error, state?.errorCode)
+  const captureError = captureDiagnostic.capture
   const referenceError = state?.error ? searchReferenceErrorCopy(state.error, l) : undefined
   const [elevating, setElevating] = useState(false)
   const [elevationMessage, setElevationMessage] = useState<string | null>(null)
@@ -439,11 +441,11 @@ export function PriceCheckApp() {
     </>}
     {state?.error && <div className={`pc-error${captureError ? ' pc-guided-error' : referenceError ? ' pc-diagnostic-error' : ''}`}>
       {captureError ? <>
-        <strong>{/running as administrator/i.test(state.error) ? l('Permission mismatch', '权限不匹配', '權限不相符', '권한 불일치') : l('Item capture failed', '装备复制失败', '裝備複製失敗', '아이템 복사 실패')}</strong>
-        <p>{/running as administrator/i.test(state.error)
+        <strong>{captureDiagnostic.permissionMismatch ? l('Permission mismatch', '权限不匹配', '權限不相符', '권한 불일치') : l('Item capture failed', '装备复制失败', '裝備複製失敗', '아이템 복사 실패')}</strong>
+        <p>{captureDiagnostic.permissionMismatch
           ? l('Path of Exile 2 is running as administrator. Restart SuperPoE with the same permission, then try again.', 'Path of Exile 2 正以管理员权限运行，请先让 SuperPoE 以相同权限重启，再重试。', 'Path of Exile 2 正以管理員權限執行，請先讓 SuperPoE 以相同權限重新啟動，再重試。', 'Path of Exile 2가 관리자 권한으로 실행 중입니다. SuperPoE를 같은 권한으로 다시 시작한 뒤 다시 시도하세요.')
-          : l('Keep Path of Exile 2 focused, hover an item, and press the price-check hotkey again. If the game runs as administrator, restart SuperPoE with matching permissions.', '请保持 Path of Exile 2 在前台，将鼠标悬停在装备上并再次按查价热键。如果游戏以管理员权限运行，请让 SuperPoE 以相同权限重启。', '請保持 Path of Exile 2 在前景，將滑鼠停在裝備上並再次按查價熱鍵。如果遊戲以管理員權限執行，請讓 SuperPoE 以相同權限重新啟動。', 'Path of Exile 2를 전면에 두고 아이템 위에 마우스를 올린 뒤 가격 확인 단축키를 다시 누르세요. 게임이 관리자 권한으로 실행 중이면 SuperPoE도 같은 권한으로 다시 시작하세요.')}</p>
-        <div className="pc-error-actions"><button type="button" onClick={() => void restartAsAdministrator()} disabled={elevating || !bridge?.restartAsAdministrator}><ShieldCheck />{elevating ? l('Restarting...', '重启中...', '重新啟動中...', '다시 시작 중...') : l('Restart as administrator', '以管理员身份重启', '以管理員身份重新啟動', '관리자 권한으로 다시 시작')}</button>{elevationMessage && <small>{elevationMessage}</small>}</div>
+          : l('Path of Exile 2 did not return the hovered item. Keep the game focused, hover the item, and press the price-check hotkey again.', 'Path of Exile 2 没有返回当前悬停的装备。请保持游戏在前台，将鼠标悬停在装备上后再次按查价热键。', 'Path of Exile 2 沒有傳回目前游標停留的裝備。請保持遊戲在前景，將滑鼠停在裝備上後再次按查價熱鍵。', 'Path of Exile 2가 마우스를 올린 아이템을 복사하지 않았습니다. 게임을 전면에 두고 아이템 위에 마우스를 올린 뒤 가격 확인 단축키를 다시 누르세요.')}</p>
+        {captureDiagnostic.permissionMismatch && <div className="pc-error-actions"><button type="button" onClick={() => void restartAsAdministrator()} disabled={elevating || !bridge?.restartAsAdministrator}><ShieldCheck />{elevating ? l('Restarting...', '重启中...', '重新啟動中...', '다시 시작 중...') : l('Restart as administrator', '以管理员身份重启', '以管理員身份重新啟動', '관리자 권한으로 다시 시작')}</button>{elevationMessage && <small>{elevationMessage}</small>}</div>}
       </> : referenceError ? <>
         <strong>{referenceError.title}</strong>
         <p>{referenceError.message}</p>

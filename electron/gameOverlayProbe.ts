@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import { app, BrowserWindow, globalShortcut, screen, type Rectangle, type WebContents } from 'electron'
 import koffi from 'koffi'
 import { radarDocument, radarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
-import { defaultGameRadarMarkerScale, isGameRadarMarkerScale, type GameRadarConnection, type GameRadarRouteMode, type GameRadarStatus } from '../src/types/gameRadar.js'
+import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity, isGameRadarMarkerScale, isGameRadarOutlineOpacity, type GameRadarConnection, type GameRadarRouteMode, type GameRadarStatus } from '../src/types/gameRadar.js'
 import { defaultGameRadarIconLayers, gameRadarIconLayers, type GameRadarIconLayer } from '../src/types/gameRadarIcons.js'
 import type { GameWindowService } from './gameWindowService.js'
 import { GameOverlayToolbar, type GameOverlayToolbarFeature, type GameOverlayToolbarStatus } from './gameOverlayToolbar.js'
@@ -44,9 +44,9 @@ export class GameOverlayProbe {
   private hasDrawn = false
   private clientBounds?: Rectangle
   private lastClient?: { pid: number; seenAt: number }
-  private overlaysEnabled = false
+  private overlaysEnabled = true
   private radarRequested = false
-  private status: GameRadarStatus = { overlaysEnabled: false, enabled: false, phase: 'off', multiRoute: true, showOutline: true, iconLayers: { ...defaultGameRadarIconLayers }, markerScale: defaultGameRadarMarkerScale, routeMode: 'walk', routeTarget: '', routeTargets: [] }
+  private status: GameRadarStatus = { overlaysEnabled: true, enabled: false, phase: 'off', multiRoute: true, showOutline: true, outlineOpacity: defaultGameRadarOutlineOpacity, iconLayers: { ...defaultGameRadarIconLayers }, markerScale: defaultGameRadarMarkerScale, routeMode: 'walk', routeTarget: '', routeTargets: [] }
   private readonly setWindowPos = koffi.load('user32.dll').func(
     'bool __stdcall SetWindowPos(uintptr_t, intptr_t, int, int, int, int, uint32_t)',
   )
@@ -61,8 +61,10 @@ export class GameOverlayProbe {
     extraFeatures: readonly GameOverlayToolbarFeature[],
   ) {
     try {
-      const saved = JSON.parse(readFileSync(settings.preferencesFile, 'utf8')) as { markerScale?: unknown; iconLayers?: Partial<Record<GameRadarIconLayer, unknown>> } | null
+      const saved = JSON.parse(readFileSync(settings.preferencesFile, 'utf8')) as { overlaysEnabled?: unknown; markerScale?: unknown; outlineOpacity?: unknown; iconLayers?: Partial<Record<GameRadarIconLayer, unknown>> } | null
+      if (typeof saved?.overlaysEnabled === 'boolean') this.overlaysEnabled = saved.overlaysEnabled
       if (isGameRadarMarkerScale(saved?.markerScale)) this.status.markerScale = saved.markerScale
+      if (isGameRadarOutlineOpacity(saved?.outlineOpacity)) this.status.outlineOpacity = saved.outlineOpacity
       for (const layer of gameRadarIconLayers) {
         const enabled = saved?.iconLayers?.[layer]
         if (typeof enabled === 'boolean') this.status.iconLayers[layer] = enabled
@@ -72,6 +74,7 @@ export class GameOverlayProbe {
         console.warn('[Game radar] Could not read radar settings', error)
       }
     }
+    this.status.overlaysEnabled = this.overlaysEnabled
     this.toolbar = new GameOverlayToolbar(toolbarPreload, [{
       id: 'map-radar',
       openSettings: () => this.openSettings(),
@@ -91,6 +94,7 @@ export class GameOverlayProbe {
       else this.openSettings()
     })
     if (!this.registered) console.warn(`[Game radar] ${settingsShortcut} is unavailable`)
+    this.syncEnabled()
   }
 
   dispose(): void {
@@ -163,6 +167,14 @@ export class GameOverlayProbe {
     this.toolbar.activateFeature(id)
   }
 
+  moveToolbar(dx: unknown, dy: unknown): void {
+    this.toolbar.moveBy(dx, dy)
+  }
+
+  finishToolbarMove(): void {
+    this.toolbar.finishMove()
+  }
+
   openSettings(): void {
     if (this.settingsWindow) {
       if (this.settingsWindow.isVisible()) this.settingsWindow.focus()
@@ -219,7 +231,14 @@ export class GameOverlayProbe {
 
   setOverlaysEnabled(enabled: boolean): void {
     if (this.overlaysEnabled === enabled) return
+    const previous = this.overlaysEnabled
     this.overlaysEnabled = enabled
+    try {
+      this.writePreferences({ ...this.status, overlaysEnabled: enabled })
+    } catch (error) {
+      this.overlaysEnabled = previous
+      throw error
+    }
     if (this.radarRequested) {
       if (enabled) this.diagnostics.beginSession()
       this.diagnostics.record(enabled ? 'overlays-enabled' : 'overlays-disabled')
@@ -275,6 +294,11 @@ export class GameOverlayProbe {
     this.savePreferences({ ...this.status, markerScale })
   }
 
+  setOutlineOpacity(outlineOpacity: number): void {
+    if (outlineOpacity === this.status.outlineOpacity) return
+    this.savePreferences({ ...this.status, outlineOpacity })
+  }
+
   setIconLayer(layer: GameRadarIconLayer, enabled: boolean): void {
     if (enabled === this.status.iconLayers[layer]) return
     this.savePreferences({ ...this.status, iconLayers: { ...this.status.iconLayers, [layer]: enabled } })
@@ -282,33 +306,37 @@ export class GameOverlayProbe {
   }
 
   private savePreferences(settings: GameRadarStatus): void {
-    const { markerScale, iconLayers } = settings
+    this.writePreferences(settings)
+    this.publish(this.status, settings)
+  }
+
+  private writePreferences(settings: GameRadarStatus): void {
+    const { overlaysEnabled, markerScale, outlineOpacity, iconLayers } = settings
     const file = this.settings.preferencesFile
     const temporaryFile = `${file}.tmp`
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(temporaryFile, JSON.stringify({ markerScale, iconLayers }), { encoding: 'utf8', flush: true })
+    writeFileSync(temporaryFile, JSON.stringify({ overlaysEnabled, markerScale, outlineOpacity, iconLayers }), { encoding: 'utf8', flush: true })
     renameSync(temporaryFile, file)
-    this.publish(this.status, settings)
   }
 
   private publish(
     connection: GameRadarConnection,
-    settings: Pick<GameRadarStatus, 'multiRoute' | 'routeMode' | 'routeTarget' | 'showOutline' | 'markerScale' | 'iconLayers'> = this.status,
+    settings: Pick<GameRadarStatus, 'multiRoute' | 'routeMode' | 'routeTarget' | 'showOutline' | 'outlineOpacity' | 'markerScale' | 'iconLayers'> = this.status,
   ): void {
     const previous = this.status
     const routeTargets = this.memory.routeTargets
-    const { multiRoute, routeMode, showOutline, markerScale, iconLayers } = settings
+    const { multiRoute, routeMode, showOutline, outlineOpacity, markerScale, iconLayers } = settings
     const routeTarget = routeTargets.some(option => option.id === settings.routeTarget) ? settings.routeTarget : ''
     if (previous.overlaysEnabled === this.overlaysEnabled && previous.phase === connection.phase &&
         previous.enabled === connection.enabled && previous.routeMode === routeMode &&
-        previous.multiRoute === multiRoute && previous.showOutline === showOutline && previous.markerScale === markerScale &&
+        previous.multiRoute === multiRoute && previous.showOutline === showOutline && previous.outlineOpacity === outlineOpacity && previous.markerScale === markerScale &&
         previous.iconLayers === iconLayers && previous.routeTarget === routeTarget && previous.routeTargets === routeTargets &&
         (previous.phase !== 'failed' || connection.phase !== 'failed' || previous.reason === connection.reason)) return
     if (previous.phase !== connection.phase || (previous.phase === 'failed' && connection.phase === 'failed' && previous.reason !== connection.reason)) {
       const failure = connection.phase === 'failed' ? connection.reason : undefined
       this.diagnostics.record(failure ?? connection.phase, undefined, failure ? 'error' : 'info')
     }
-    this.status = { ...connection, overlaysEnabled: this.overlaysEnabled, multiRoute, showOutline, markerScale, iconLayers, routeMode, routeTarget, routeTargets }
+    this.status = { ...connection, overlaysEnabled: this.overlaysEnabled, multiRoute, showOutline, outlineOpacity, markerScale, iconLayers, routeMode, routeTarget, routeTargets }
     this.onStatusChanged(this.status)
     this.settingsWindow?.webContents.send('game-radar:status-changed', this.status)
     this.toolbar.refresh()
@@ -473,7 +501,7 @@ export class GameOverlayProbe {
     if (this.rendering) return
     const { viewport, outline, markers, icons, route } = radar
     const { geometry, ...outlineTransform } = outline ?? {}
-    const frame = JSON.stringify({ width, height, viewport, markers, icons, route, outline: outline && outlineTransform, markerScale: this.status.markerScale })
+    const frame = JSON.stringify({ width, height, viewport, markers, icons, route, outline: outline && outlineTransform, markerScale: this.status.markerScale, outlineOpacity: this.status.outlineOpacity })
     const changedOutline = geometry !== undefined && this.drawnOutline !== geometry
     if (frame === this.frame && !changedOutline) return
     this.frame = frame

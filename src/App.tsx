@@ -95,6 +95,30 @@ function AuthenticatedWorkspace() {
       return { screen: next, history: [...current.history, current.screen], hasOpenBuild: next === 'editor' || current.hasOpenBuild }
     })
   }, [])
+  const [windowBorderless, setWindowBorderless] = useState(false)
+  const updateWindowBorderless = useCallback(async (borderless: boolean) => {
+    const bridge = window.pob2Desktop
+    if (!bridge?.setWindowBorderless) return
+    try {
+      setWindowBorderless(await bridge.setWindowBorderless(borderless))
+    } catch (error) {
+      console.warn('[Window] Could not change borderless mode', error)
+    }
+  }, [])
+  const restoreWindowFrame = useCallback(() => { void updateWindowBorderless(false) }, [updateWindowBorderless])
+  useEffect(() => {
+    const bridge = window.pob2Desktop
+    if (!bridge?.getWindowBorderless) return
+    let active = true
+    void bridge.getWindowBorderless().then(value => {
+      if (active) setWindowBorderless(value)
+    }).catch(() => {})
+    const stop = bridge.onWindowBorderlessChanged(value => setWindowBorderless(value))
+    return () => { active = false; stop() }
+  }, [])
+  useEffect(() => {
+    if (windowBorderless && screen !== 'trade') void updateWindowBorderless(false)
+  }, [screen, updateWindowBorderless, windowBorderless])
   const goBack = useCallback(() => {
     setNavigation(current => {
       const previous = current.history[current.history.length - 1] ?? 'center'
@@ -338,13 +362,14 @@ function AuthenticatedWorkspace() {
   useEffect(() => {
     const bridge = window.pob2Market
     if (!bridge?.onOpenTradeCenter) return
-    return bridge.onOpenTradeCenter(() => {
+    return bridge.onOpenTradeCenter(options => {
       requestLogin(() => {
         setMarketWorkspace('market')
         setScreen('trade')
+        if (options?.borderless) void updateWindowBorderless(true)
       })
     })
-  }, [requestLogin, setScreen])
+  }, [requestLogin, setScreen, updateWindowBorderless])
 
   useEffect(() => {
     if (screen !== 'trade' || marketWorkspace !== 'market') {
@@ -1089,7 +1114,7 @@ function AuthenticatedWorkspace() {
 
   return (
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
-    <div className={`superpoe-app${screen !== 'center' && screen !== 'editor' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
+    <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'editor' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
         ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
         : screen === 'currency'
@@ -1107,7 +1132,7 @@ function AuthenticatedWorkspace() {
         : screen === 'community'
           ? <CommunityPage suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} />
         : screen === 'trade'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} backTarget={history[history.length - 1]} buildName={buildName} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} /></Suspense>
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} backTarget={history[history.length - 1]} buildName={buildName} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
           : <>
       <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onHome={requestHome} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
       <main className="workspace-view">

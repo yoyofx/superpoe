@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, net, powerMonitor, protocol, safeStorage, screen, session, shell, type IpcMainEvent, type IpcMainInvokeEvent, type Rectangle } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
-import { gameRadarRouteModes, isGameRadarMarkerScale, type GameRadarRouteMode } from '../src/types/gameRadar.js'
+import { gameRadarRouteModes, isGameRadarMarkerScale, isGameRadarOutlineOpacity, type GameRadarRouteMode } from '../src/types/gameRadar.js'
 import { gameRadarIconLayers } from '../src/types/gameRadarIcons.js'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
@@ -57,6 +57,8 @@ import { PriceCheckWindowManager } from './priceCheck/PriceCheckWindowManager.js
 import { FindBetterWindowManager } from './findBetterWindow.js'
 import { EquipmentTryOnWindowManager } from './equipmentTryOnWindow.js'
 import { TimerWindowManager } from './timerWindow.js'
+import { MainWindowFrameController } from './mainWindowFrame.js'
+import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
 import { detectGameDirectory, inspectGameDirectory } from './gameDirectoryService.js'
 import { GameClipboardService, processIsElevated } from './priceCheck/GameClipboardService.js'
@@ -450,9 +452,33 @@ function registerBaiduTongjiRequestHeaders(): void {
 }
 
 let mainWindow: BrowserWindow | null = null
+let mainWindowFrame: MainWindowFrameController | null = null
 let marketViewManager: MarketViewManager | null = null
 let communityViewManager: CommunityViewManager | null = null
 let referenceViewManager: ReferenceViewManager | null = null
+
+function setMainWindowBorderless(window: BrowserWindow, borderless: boolean): boolean {
+  if (!mainWindowFrame) throw new Error('Main window frame is unavailable')
+  const applied = mainWindowFrame.setBorderless(borderless)
+  if (applied && borderless) window.setAlwaysOnTop(true, 'screen-saver')
+  else window.setAlwaysOnTop(false)
+  if (!window.isDestroyed()) window.webContents.send('pob2:window-borderless-changed', applied)
+  return applied
+}
+
+function minimizeBorderlessWindow(window: BrowserWindow): boolean {
+  if (!mainWindowFrame?.isBorderless) return false
+  try {
+    setMainWindowBorderless(window, false)
+  } catch (error) {
+    console.warn('[Window] Could not restore the main window frame', error)
+  }
+  if (!window.isDestroyed()) window.minimize()
+  setTimeout(() => {
+    gameWindowService?.focusGame()
+  }, 80)
+  return true
+}
 
 function importPoeNinjaBuild(url: unknown) {
   return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage,
@@ -473,6 +499,7 @@ let timerWindowManager: TimerWindowManager | null = null
 let gameLogTimerController: GameLogTimerController | null = null
 let storyGuideArea: { areaId: string; enteredAt: number } | null = null
 let priceCheckHotkey = ''
+let priceCheckCaptureInFlight = false
 let defaultRealm: MarketRealm = 'global'
 let uiLanguage: UiLanguage = 'en'
 const pendingNativeBuildPaths: string[] = []
@@ -500,10 +527,31 @@ function registerPriceCheckHotkey(enabled: boolean, requestedHotkey: string): { 
   const accelerator = requestedHotkey.trim().replace(/^Ctrl\+/i, 'CommandOrControl+')
   if (!accelerator || accelerator.length > 64) return { registered: false, error: 'Invalid price check hotkey' }
   const registered = globalShortcut.register(accelerator, () => {
+    if (priceCheckCaptureInFlight) return
+    if (!priceCheckCoordinator || !priceCheckWindowManager) {
+      priceCheckWindowManager?.show()
+      priceCheckCoordinator?.reportError(new Error('Price checker is unavailable'))
+      return
+    }
+    const coordinator = priceCheckCoordinator
+    const windowManager = priceCheckWindowManager
+    priceCheckCaptureInFlight = true
     void (async () => {
+      let clipboardText: string
       try {
-        if (!priceCheckCoordinator || !priceCheckWindowManager) throw new Error('Price checker is unavailable')
-        const clipboardText = await new GameClipboardService(() => gameWindowService).copyItem()
+        // Hide the previous result first so it cannot keep focus or cover the
+        // game while the new Ctrl+C capture is sent.
+        windowManager.hide(false)
+        clipboardText = await new GameClipboardService(() => gameWindowService).copyItem()
+      } catch (error) {
+        windowManager.show()
+        coordinator.reportError(error)
+        console.error('[PriceCheck] game capture failed', error)
+        return
+      } finally {
+        priceCheckCaptureInFlight = false
+      }
+      try {
         // All clipboard entry points use the vendored Xiletrade catalog. The
         // official service is contacted only after the query is constructed.
         const clipboardLanguage = detectItemRawLanguage(clipboardText)
@@ -515,8 +563,8 @@ function registerPriceCheckHotkey(enabled: boolean, requestedHotkey: string): { 
         }
         await createMarketStatTextResolver(defaultRealm)
         const parsed = parseGameClipboardItem(clipboardText, { canonicalizeStat })
-        priceCheckWindowManager.show()
-        await priceCheckCoordinator.open({
+        windowManager.show()
+        await coordinator.open({
           // Keep the original clipboard payload as the coordinator source.
           // prepare/search can then rebuild the same evidence-rich projection
           // instead of losing localized text and stat IDs after the first pass.
@@ -524,9 +572,9 @@ function registerPriceCheckHotkey(enabled: boolean, requestedHotkey: string): { 
           ...(parsed.unresolved.length ? { captureWarnings: parsed.unresolved } : {}),
         })
       } catch (error) {
-        priceCheckWindowManager?.show()
-        priceCheckCoordinator?.reportError(error)
-        console.error('[PriceCheck] game capture failed', error)
+        windowManager.show()
+        coordinator.reportError(error)
+        console.error('[PriceCheck] price check failed', error)
       }
     })()
   })
@@ -1010,6 +1058,27 @@ function getMainWindowSize(): { width: number; height: number; minWidth: number;
   }
 }
 
+function showMarketEnhancementWindow(window: BrowserWindow): void {
+  if (window.isMinimized()) window.restore()
+  if (window.isFullScreen()) window.setFullScreen(false)
+  if (window.isMaximized()) window.unmaximize()
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  const bounds = marketEnhancementWindowBounds(display.bounds)
+  const [minWidth, minHeight] = window.getMinimumSize()
+  const nextMinWidth = Math.min(minWidth, bounds.width)
+  const nextMinHeight = Math.min(minHeight, bounds.height)
+  if (nextMinWidth !== minWidth || nextMinHeight !== minHeight) {
+    window.setMinimumSize(nextMinWidth, nextMinHeight)
+  }
+  window.setBounds(bounds)
+  window.setAlwaysOnTop(true, 'screen-saver')
+  window.show()
+  window.focus()
+  window.moveTop()
+  window.setAlwaysOnTop(true, 'screen-saver')
+  window.webContents.send('market:open-trade-center', { borderless: true })
+}
+
 function createWindow(): BrowserWindow {
   const windowSize = getMainWindowSize()
   const iconPath = getAppIconPath()
@@ -1099,9 +1168,23 @@ function createWindow(): BrowserWindow {
   })
   window.webContents.once('did-finish-load', flushPendingNativeBuildFiles)
   mainWindow = window
+  mainWindowFrame = new MainWindowFrameController(window)
+  window.on('blur', () => {
+    if (window.isDestroyed()) return
+    if (!mainWindowFrame?.isBorderless) {
+      window.setAlwaysOnTop(false)
+      return
+    }
+    try {
+      setMainWindowBorderless(window, false)
+    } catch (error) {
+      console.warn('[Window] Could not restore the main window frame on blur', error)
+    }
+  })
   window.on('closed', () => {
     disposeTimerServices()
     if (mainWindow === window) {
+      mainWindowFrame = null
       mainWindow = null
       agentQuickWindow.close()
       agentQuickWindow.updateContext({ language: uiLanguage })
@@ -1117,7 +1200,7 @@ function createWindow(): BrowserWindow {
   }, {
     itemCategories: () => getMarketItemCategoryPairs(),
     statData: (language) => getFilterStatData(language),
-  })
+  }, () => minimizeBorderlessWindow(window))
   communityViewManager?.dispose()
   communityViewManager = new CommunityViewManager(window, (state) => {
     if (!window.isDestroyed()) window.webContents.send('community:state-changed', state)
@@ -1144,6 +1227,10 @@ function createWindow(): BrowserWindow {
   window.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat || (input.key !== 'Escape' && input.code !== 'Escape')) return
     if (input.alt || input.control || input.meta || input.shift) return
+    if (minimizeBorderlessWindow(window)) {
+      event.preventDefault()
+      return
+    }
     if (communityViewManager?.handleEscape() || referenceViewManager?.handleEscape() || marketViewManager?.handleEscape()) event.preventDefault()
   })
   tradeProvider = new OfficialTradeProvider(
@@ -1427,8 +1514,16 @@ function createWindow(): BrowserWindow {
         getStatus: () => timerWindowManager?.isVisible()
           ? { text: '显示中', tone: 'active' }
           : { text: '已隐藏', tone: 'off' },
+      }, {
+        id: 'market-enhancement',
+        activate: () => {
+          const target = mainWindow
+          if (!target || target.isDestroyed()) throw new Error('Main window is unavailable')
+          showMarketEnhancementWindow(target)
+        },
       }],
     )
+    timerWindowManager?.setOverlayPaused(!gameOverlayProbe.getStatus().overlaysEnabled)
   }
   gameWindowService.on('changed', (state) => {
     marketMonitoring?.setGameState(state)
@@ -2351,6 +2446,12 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
     gameOverlayProbe.setMarkerScale(scale)
   })
+  ipcMain.handle('game-radar:set-outline-opacity', (event, opacity: unknown) => {
+    requireGameRadarSender(event)
+    if (!isGameRadarOutlineOpacity(opacity)) throw new Error('Invalid game radar outline opacity')
+    if (!gameOverlayProbe) throw new Error('Game radar is unavailable')
+    gameOverlayProbe.setOutlineOpacity(opacity)
+  })
   ipcMain.handle('game-radar:open-settings', event => {
     requireMainWindowSender(event)
     gameOverlayProbe?.openSettings()
@@ -2381,6 +2482,16 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     window.focus()
     window.moveTop()
     window.webContents.send('game-overlays:open-requested')
+  })
+  ipcMain.on('game-overlays:move-toolbar', (event, dx: unknown, dy: unknown) => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) return
+    gameOverlayProbe.moveToolbar(dx, dy)
+  })
+  ipcMain.handle('game-overlays:finish-toolbar-move', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {
+      throw new Error('Unauthorized game overlay toolbar request')
+    }
+    gameOverlayProbe.finishToolbarMove()
   })
   ipcMain.handle('story-guide:current-area', (event) => {
     requireMainWindowSender(event)
@@ -2681,6 +2792,15 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     }
     event.sender.setZoomFactor(value)
     return event.sender.getZoomFactor()
+  })
+  ipcMain.handle('pob2:get-window-borderless', event => {
+    requireMainWindowSender(event)
+    return mainWindowFrame?.isBorderless ?? false
+  })
+  ipcMain.handle('pob2:set-window-borderless', (event, value: unknown) => {
+    const window = requireMainWindowSender(event)
+    if (typeof value !== 'boolean') throw new Error('Invalid window borderless state')
+    return setMainWindowBorderless(window, value)
   })
   ipcMain.handle('equipment-try-on:open', (event, value: unknown) => {
     const parent = requireMainWindowSender(event)
