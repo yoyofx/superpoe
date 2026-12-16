@@ -460,6 +460,20 @@ function collectText(parts: string[], value: unknown): void {
   }
 }
 
+async function loadPoe2DbItemNames(language: Language): Promise<Record<string, unknown>> {
+  if (language !== 'zh-rCN') return {}
+  try {
+    const response = await fetch('/data/poe2db-item-localizations.json')
+    if (!response.ok) return {}
+    const data = await response.json()
+    return data?.locale === language && data.lookup && typeof data.lookup === 'object'
+      ? data.lookup
+      : {}
+  } catch {
+    return {}
+  }
+}
+
 export async function loadTranslations(language: Language): Promise<void> {
   if (loadedLanguages.has(language)) return
   if (language === 'en') {
@@ -474,6 +488,7 @@ export async function loadTranslations(language: Language): Promise<void> {
   const templates = templateDictionaries.get(language) || []
   templateDictionaries.set(language, templates)
 
+  const itemNames = loadPoe2DbItemNames(language)
   const translationFiles = await getTranslationFiles(language)
   const fileRows = await Promise.all(translationFiles.map(async (file) => {
     try {
@@ -504,6 +519,13 @@ export async function loadTranslations(language: Language): Promise<void> {
       if (displayNumericKey && !numericDictionary.has(displayNumericKey)) {
         addNumericEntry(numericDictionary, displayKey, normalizeDisplayTags(translated))
       }
+    }
+  }
+
+  for (const [source, translated] of Object.entries(await itemNames)) {
+    const key = normalizeKey(source)
+    if (key && typeof translated === 'string' && translated && !dictionary.has(key)) {
+      dictionary.set(key, translated)
     }
   }
 

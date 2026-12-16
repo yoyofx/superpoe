@@ -72,6 +72,8 @@ export interface CalcResult {
   /** All enabled runtime skills with a positive DPS contribution. */
   AllSkillDPS?: SkillDpsEntry[]
   SkillDetails?: SkillCalculationDetails
+  /** Runtime skill groups after PoB's own load and normalization passes. */
+  SkillGroups?: RuntimeSkillGroupsSnapshot
   CalculationConfig?: CalculationConfigSnapshot
 }
 
@@ -83,7 +85,12 @@ export interface SkillDpsEntry {
   count: number
   trigger?: string
   skillPart?: string
+  /** Stable runtime skill-group id returned by SkillGroups. */
   groupId?: string
+  /** Numeric index in PoB's loaded socketGroupList. */
+  runtimeGroupIndex?: number
+  /** One-based option index inside the runtime skill group. */
+  activeSkillIndex?: number
   skillId?: string
   /** True when PoB created this row from an internal/triggered skill form. */
   hidden?: boolean
@@ -93,6 +100,47 @@ export interface SkillDpsEntry {
   kind?: 'main' | 'trigger' | 'minion' | 'mirage' | 'dot' | 'other'
   /** PoB skill flags normalized for project-owned analysis surfaces. */
   skillType?: 'attack' | 'spell' | 'other'
+}
+
+export interface RuntimeSkillGem {
+  name: string
+  skillId: string
+  gemId: string
+  variantId: string
+  level: number
+  quality: number
+  enabled: boolean
+  fromItem?: boolean
+  fromTree?: boolean
+}
+
+export interface RuntimeSkillGroup {
+  /** Stable identifier across reloads of the same build snapshot. */
+  id: string
+  runtimeIndex?: number
+  /** One-based position among the active SkillSet's XML Skill nodes. */
+  xmlIndex?: number
+  skillSetId?: string
+  editable: boolean
+  /** Zero-based gem indices whose runtime row still maps to the XML group. */
+  editableGemIndexes: number[]
+  xmlGemCount: number
+  enabled: boolean
+  includeInFullDps: boolean
+  source?: string
+  slot?: string
+  label?: string
+  weaponSets: number[]
+  gems: RuntimeSkillGem[]
+  activeSkills: SkillCalculationOption[]
+  mainActiveSkill?: number
+  mainActiveSkillCalcs?: number
+}
+
+export interface RuntimeSkillGroupsSnapshot {
+  activeSkillSetId: string
+  mainGroupId?: string
+  groups: RuntimeSkillGroup[]
 }
 
 export interface SkillCalculationSelection {
@@ -115,6 +163,7 @@ export type SkillCalculationActorSelection = 'auto' | SkillCalculationActor
 
 export interface SkillDpsRankEntry {
   groupId: string
+  runtimeGroupIndex?: number
   dps: number
   valid: boolean
   error?: string
@@ -176,6 +225,7 @@ export interface SkillCalculationOption {
   hidden?: boolean
   parentSkillId?: string
   parentSkillName?: string
+  skillType?: 'attack' | 'spell' | 'other'
   /** Stat sets exposed by this option (used for each minion skill). */
   statSets?: SkillCalculationOption[]
   /** Multipart skill parts exposed by this option. */
@@ -363,6 +413,8 @@ export interface SkillCalculationDetails {
   playerHasDamage: boolean
   minionHasDamage: boolean
   minionName?: string
+  groupId?: string
+  runtimeGroupIndex?: number
   activeSkillIndex: number
   activeSkills: SkillCalculationOption[]
   skillPartIndex: number

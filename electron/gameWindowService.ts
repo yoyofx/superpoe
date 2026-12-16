@@ -100,8 +100,9 @@ class Win32GameWindowAdapter {
   focus(): boolean {
     const window = this.find()
     if (!window) return false
-    // SW_RESTORE also brings a minimized client back before assigning focus.
-    this.ShowWindow(window.hwnd, 9)
+    // Only restore minimized clients. Calling SW_RESTORE on a maximized game
+    // would unmaximize it every time the price checker brings the game forward.
+    if (this.IsIconic(window.hwnd)) this.ShowWindow(window.hwnd, 9)
     return Boolean(this.SetForegroundWindow(window.hwnd))
   }
 

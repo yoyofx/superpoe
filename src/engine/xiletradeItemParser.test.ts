@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyXiletradeParseEvidence, applyXiletradeParsingRules, looksLikeGameClipboardItem, parseXiletradeItemText, XILETRADE_UPSTREAM_COMMIT } from '../../electron/xiletradeItemParser'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { ItemTranslationIndex } from '../../electron/itemTranslationIndex'
+import { detectItemRawLanguage, ItemTranslationIndex } from '../../electron/itemTranslationIndex'
 import { resolveXiletradeItemQueryRouting, XiletradeDataCatalog, XiletradeModifierMatcher } from '../../electron/xiletradeDataCatalog'
 
 const language = {
@@ -270,6 +270,155 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(result.localized).toEqual({ name: '阿杜拉之冠', baseType: '響聲紋章盾' })
     expect(result.raw).toContain('Jingling Crest Shield')
     expect(result.raw).not.toContain('響聲紋章盾')
+  })
+
+  it('keeps a compact Traditional Chinese unique header anchored to its actual base type', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-TW'))
+    const translations = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+    const raw = [
+      '物品種類: 腰帶', '稀有度: 傳奇', '測試護符腰帶', '金羽腰帶', '有1(1-2)個護符欄位',
+      '物品等級: 80', '{ 傳奇詞綴 }', '有1(1-2)個護符欄位',
+    ].join('\n')
+    const result = parseXiletradeItemText(raw, {
+      language: {
+        locale: 'zh-TW',
+        toEnglish: (value) => translations.toEnglish(value),
+        statToEnglish: (value) => translations.statToEnglish(value),
+      },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-TW', value),
+      canonicalizeStat: (text, group, context, nextLine) => matcher.match(text, group, context, nextLine),
+      parsingRules: catalog.get('zh-TW').rules,
+    })
+
+    expect(result.localized.baseType).toBe('金羽腰帶')
+    expect(result.raw).toContain('Golden Obi')
+    expect(result.raw).not.toContain('Unsupported item base language')
+    expect(result.evidence.modifiers.find((modifier) => modifier.original.displayText.includes('護符欄位'))?.queryStatId)
+      .toBe('explicit.stat_1416292992')
+  })
+
+  it('resolves magic display names by their longest embedded base type', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const translations = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+    const cases = [
+      ['殘暴撕裂長杖', 'Rending Staff'],
+      ['堅鋼金羽腰帶', 'Golden Obi'],
+    ] as const
+
+    expect(catalog.resolveBaseType('zh-TW', cases[0][0])).toBeUndefined()
+    expect(catalog.resolveBaseType('en', 'Cruel Rending Staff', { allowContains: true })).toBe('Rending Staff')
+    for (const [displayName, canonicalBase] of cases) {
+      const raw = ['物品種類: 裝備', '稀有度: 魔法', displayName, '物品等級: 80'].join('\n')
+      const result = parseXiletradeItemText(raw, {
+        language: {
+          locale: 'zh-TW',
+          toEnglish: (value) => translations.toEnglish(value),
+          statToEnglish: (value) => translations.statToEnglish(value),
+        },
+        resolveBaseType: (value) => catalog.resolveBaseType('zh-TW', value),
+        resolveBaseTypeFromName: (value) => catalog.resolveBaseType('zh-TW', value, { allowContains: true }),
+        parsingRules: catalog.get('zh-TW').rules,
+      })
+
+      expect(result.raw).toContain(canonicalBase)
+    }
+  })
+
+  it('matches Xiletrade qualifier removal and longest-base parsing for normal and magic items', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const english = parseXiletradeItemText([
+      'Item Class: Helmets', 'Rarity: Normal', 'Superior Plumed Cap', '--------',
+      'Item Level: 80', '--------', '{ Explicit Modifier }', '+10 to Strength',
+    ].join('\n'), {
+      language: { locale: 'en', toEnglish: () => undefined, statToEnglish: () => undefined },
+      resolveBaseType: (value) => catalog.resolveBaseType('en', value),
+    })
+    expect(english.view.baseType).toBe('Plumed Cap')
+    expect(english.localized.baseType).toBe('Plumed Cap')
+
+    const chinese = [
+      '物品类别: 头盔', '稀 有 度: 一般', '精良的羽毛便帽', '闪避值: 115', '物品等级: 80',
+      '{ 基底属性 }', '护甲值提高 10%',
+    ].join('\n')
+    expect(looksLikeGameClipboardItem(chinese)).toBe(true)
+    expect(detectItemRawLanguage(chinese)).toBe('zh-rCN')
+    const parsedChinese = parseXiletradeItemText(chinese, {
+      language: { locale: 'zh-CN', toEnglish: () => undefined, statToEnglish: () => undefined },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-CN', value),
+    })
+    expect(parsedChinese.view.baseType).toBe('Plumed Cap')
+    expect(parsedChinese.localized.baseType).toBe('羽毛便帽')
+
+    expect(catalog.resolveBaseType('zh-TW', '殘暴符煉撕裂手套', { allowContains: true }))
+      .toBe('Runemastered Torn Gloves')
+  })
+
+  it('keeps rare and unique bases exact and preserves unknown bases like Xiletrade', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const raw = [
+      '物品種類: 長杖', '稀有度: 稀有', '測試長杖', '未知撕裂長杖', '物品等級: 80',
+      '{ 後綴屬性 }', '火焰抗性 +20%',
+    ].join('\n')
+    const result = parseXiletradeItemText(raw, {
+      language: { locale: 'zh-TW', toEnglish: () => undefined, statToEnglish: () => undefined },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-TW', value),
+      resolveBaseTypeFromName: (value) => catalog.resolveBaseType('zh-TW', value, { allowContains: true }),
+    })
+
+    expect(result.view.baseType).toBe('未知撕裂長杖')
+    expect(result.localized.baseType).toBe('未知撕裂長杖')
+  })
+
+  it('stops header parsing before localized property fields', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const translations = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+    const raw = [
+      '物品類別: 長杖', '稀有度: 魔法', '--------',
+      '殘暴撕裂長杖', '--------',
+      '物理傷害: 10-20', '閃避值: 115', '--------',
+      '物品等級: 80',
+    ].join('\n')
+    const result = parseXiletradeItemText(raw, {
+      language: {
+        locale: 'zh-TW',
+        toEnglish: (value) => translations.toEnglish(value),
+        statToEnglish: (value) => translations.statToEnglish(value),
+      },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-TW', value),
+      resolveBaseTypeFromName: (value) => catalog.resolveBaseType('zh-TW', value, { allowContains: true }),
+      parsingRules: catalog.get('zh-TW').rules,
+    })
+
+    expect(result.raw).toContain('Rending Staff')
+    expect(result.localized.baseType).toBe('殘暴撕裂長杖')
+  })
+
+  it('keeps committed CN fixture identities when clipboard separators are omitted', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    const translations = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rCN'))
+    const parse = (text: string) => parseXiletradeItemText(text, {
+      language: {
+        locale: 'zh-CN',
+        toEnglish: (value) => translations.toEnglish(value),
+        statToEnglish: (value) => translations.statToEnglish(value),
+      },
+      resolveBaseType: (value) => catalog.resolveBaseType('zh-CN', value),
+      resolveBaseTypeFromName: (value) => catalog.resolveBaseType('zh-CN', value, { allowContains: true }),
+      parsingRules: catalog.get('zh-CN').rules,
+    })
+
+    for (const file of ['01-rare-sceptre.txt', '03-unique-ring.txt', '04-corrupted-rare-boots.txt']) {
+      const raw = readFileSync(path.join(process.cwd(), 'docs', 'price-check-fixtures', 'zh-CN', file), 'utf8')
+      const compact = raw.replace(/^[ \t]*-{8,}[ \t]*\r?\n?/gm, '')
+      expect(compact, file).not.toMatch(/^[ \t]*-{8,}[ \t]*$/m)
+      const original = parse(raw)
+      const omitted = parse(compact)
+      expect(omitted.view.baseType, file).toBe(original.view.baseType)
+      expect(omitted.view.name, file).toBe(original.view.name)
+      expect(omitted.view.rarity, file).toBe(original.view.rarity)
+      expect(omitted.view.baseType, file).not.toBe('')
+    }
   })
 
   it('canonicalizes 0.26 Traditional Chinese base names supplied by the market item reference', () => {

@@ -1,0 +1,4612 @@
+{
+  "schemaVersion": 1,
+  "pob": {
+    "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git",
+    "commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
+    "version": "0.25.0",
+    "sourceTreeHash": "ceeec601a56f473c4fcf6f9aa4e1cd0d19627f57429e409256ef7cfcfd18d69c",
+    "sourceFileCount": 1067
+  },
+  "sources": {
+    "us": {
+      "url": "https://poe2db.tw/us/Unique_item",
+      "sha256": "13f92bd4f1e12a15899bd2d2f65cfff12c0b00e5ca4bd3837aef7fb6d62b9478"
+    },
+    "cn": {
+      "url": "https://poe2db.tw/cn/Unique_item",
+      "sha256": "67afcb254609759da758e89552f9225f909a44d6c0004764fcdd00791fcab125"
+    }
+  },
+  "entries": [
+    {
+      "id": "Abyssus:0",
+      "slug": "Abyssus",
+      "en": {
+        "name": "Abyssus",
+        "base": "Goliath Greathelm",
+        "requirements": [
+          "Requires: Level 58, 82 Str"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(200—300)% increased Armour",
+            "(30—40)% increased Critical Hit Chance",
+            "+(10—20) to all Attributes",
+            "Every Rage also grants 1 to 3 Added Physical Damage to Melee Attacks",
+            "Every Rage also grants 1% increased physical Damage Taken",
+            "Every Rage also grants 1 Life gained per enemy killed",
+            "Extra gore"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "深渊之唤",
+        "base": "歌利亚巨盔",
+        "requirements": [
+          "需求： 等级 58, 82 力量"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲提高 (200—300)%",
+            "暴击率提高 (30—40)%",
+            "+(10—20) 全属性",
+            "每点怒火还会为近战攻击附加 1 到 3 点物理伤害",
+            "每点怒火还会使受到的物理伤害提高 1%",
+            "每击败一个敌人，每点怒火还会使你获得 1 点生命",
+            "更明显打击效果"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Aegis_Aurora:0",
+      "slug": "Aegis_Aurora",
+      "en": {
+        "name": "Aegis Aurora",
+        "base": "Deified Crest Shield",
+        "requirements": [
+          "Requires: Level 61, 48 Str, 48 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Raise Shield"
+          ],
+          "explicit": [
+            "(200—300)% increased Armour and Energy Shield",
+            "+5% to Maximum Cold Resistance",
+            "+(15—25)% to all Elemental Resistances",
+            "Recover Energy Shield equal to 2% of Armour over 4 seconds when you Block"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "幻芒圣盾",
+        "base": "神尊纹章盾",
+        "requirements": [
+          "需求： 等级 61, 48 力量, 48 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 架盾"
+          ],
+          "explicit": [
+            "护甲与能量护盾提高 (200—300)%",
+            "+5% 冰霜抗性上限",
+            "所有元素抗性 +(15—25)%",
+            "格挡时，在 4 秒内回复等同于护甲 2% 的能量护盾"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Agnar:0",
+      "slug": "Agnar",
+      "en": {
+        "name": "Agnar",
+        "base": "Vampiric Longsword",
+        "requirements": [
+          "Requires: Level 9, 14 Str, 11 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 3 Fangs of Agnar",
+            "Leeches (8—12)% of Physical Damage as Life"
+          ],
+          "explicit": [
+            "Hits with this Weapon have (2—4) to (5—7) Added Cold Damage per Player Level",
+            "+(5—8)% to Critical Hit Chance",
+            "+(10—20)% to Critical Damage Bonus",
+            "Hits with this Weapon Penetrate 50% Cold Resistance against Frozen Enemies",
+            "(50—100)% increased Immobilisation Buildup",
+            "Life Leech recovers based on your Cold damage as well as Physical damage"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "阿格纳",
+        "base": "吸血长剑",
+        "requirements": [
+          "需求： 等级 9, 14 力量, 11 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 3 阿格纳之牙",
+            "物理伤害的 (8—12)% 转化为生命偷取"
+          ],
+          "explicit": [
+            "使用该武器击中时，每有一级玩家等级，附加 (2—4) - (5—7) 的冰霜伤害",
+            "暴击几率 +(5—8)%",
+            "+(10—20)% 暴击伤害加成",
+            "使用该武器击中时穿透被冻结敌人 50% 的冰霜抗性",
+            "不可移动积蓄提高 (50—100)%",
+            "生命偷取回复量由你的冰霜伤害和物理伤害决定"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Akos_Answer:0",
+      "slug": "Akos_Answer",
+      "en": {
+        "name": "Ako's Answer",
+        "base": "Barrier Quarterstaff",
+        "requirements": [
+          "Requires: Level 37, 52 Dex, 22 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "+(12—18)% to Block chance"
+          ],
+          "explicit": [
+            "(130—180)% increased Physical Damage",
+            "50% increased Stun Buildup",
+            "+(1—3) to Level of all Melee Skills",
+            "Strike skills which create Bells are Ancestrally Boosted",
+            "Skills which create Bells have +2 to Limit",
+            "Bells you create are Immune to Elemental Ailments",
+            "Hits with this weapon do not count towards the number of Hits Bells take to destroy"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "阿科的答案",
+        "base": "护身节杖",
+        "requirements": [
+          "需求： 等级 37, 52 敏捷, 22 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "格挡几率 +(12—18)%"
+          ],
+          "explicit": [
+            "物理伤害提高 (130—180)%",
+            "晕眩积蓄值提高 50%",
+            "所有近战技能等级 +(1—3)",
+            "生成钟的打击技能获得先祖加持",
+            "+2 生成钟的技能上限",
+            "你生成的钟免疫元素异常状态",
+            "使用该武器造成的击中不会计入摧毁钟所需的击中次数"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Alphas_Howl:0",
+      "slug": "Alphas_Howl",
+      "en": {
+        "name": "Alpha's Howl",
+        "base": "Plumed Cap",
+        "requirements": [
+          "Requires: Level 61, 86 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 14 Werewolf Pack"
+          ],
+          "explicit": [
+            "(80—100)% increased Evasion Rating",
+            "+60 to Spirit",
+            "+(50—75)% to Cold Resistance",
+            "Presence Radius is doubled",
+            "Packleader",
+            "can have unlimited pack companions [1]",
+            "pack companion damage +% final per parent melee attack [6]",
+            "pack companion damage +% final per parent melee attack max [30]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "极地之眼",
+        "base": "羽饰便帽",
+        "requirements": [
+          "需求： 等级 61, 86 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 14 狼人兽群"
+          ],
+          "explicit": [
+            "闪避值提高 (80—100)%",
+            "+60 精魂",
+            "冰霜抗性 +(50—75)%",
+            "在场范围翻倍",
+            "怪物群首领",
+            "can have unlimited pack companions [1]",
+            "pack companion damage +% final per parent melee attack [6]",
+            "pack companion damage +% final per parent melee attack max [30]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Ancestral_Arbalest:0",
+      "slug": "Ancestral_Arbalest",
+      "en": {
+        "name": "Ancestral Arbalest",
+        "base": "Piercing Crossbow",
+        "requirements": [
+          "Requires: Level 50, 49 Str, 49 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Bolts Pierce 1 additional targets"
+          ],
+          "explicit": [
+            "(75—110)% increased Physical Damage",
+            "+(30—50) to Spirit",
+            "(25—50)% increased Totem Life",
+            "Hits with this weapon have (1—2) to (3—4) Added Physical Damage per 10 Spirit",
+            "100% increased Reservation Efficiency of Totem Skills",
+            "Place up to your Totem Limit when placing a Ballista Totem",
+            "Ancestral Bond",
+            "totem art variation from ancestral commander unique [10]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "先祖劲弩",
+        "base": "穿刺战弩",
+        "requirements": [
+          "需求： 等级 50, 49 力量, 49 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "弩箭穿透 1 个额外目标"
+          ],
+          "explicit": [
+            "物理伤害提高 (75—110)%",
+            "+(30—50) 精魂",
+            "图腾的生命提高 (25—50)%",
+            "使用该武器击中时，每有 10 点精魂，附加 (1—2) 到 (3—4) 点物理伤害",
+            "图腾技能的保留效能提高 100%",
+            "放置弩炮图腾时，可一次放至你的图腾上限。",
+            "先祖魂约",
+            "totem art variation from ancestral commander unique [10]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Ashcaller:0",
+      "slug": "Ashcaller",
+      "en": {
+        "name": "Ashcaller",
+        "base": "Searing Wand",
+        "requirements": [
+          "Requires: Level 45, 80 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Burning Effigy",
+            "Grants Skill: Level 11 Spirit of Ngamahu"
+          ],
+          "explicit": [
+            "Gain 50% of Damage as Extra Fire Damage",
+            "(49—59)% more Spell Fire Damage",
+            "The next (2—3) Fire Spells you cast after gaining a Fire Infusion are Ancestrally Boosted",
+            "Ancestral Boost has (15—25)% increased effect on your skills per summoned Spirit of Ngamahu",
+            "+1 to maximum Fire Infusions"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "灰烬行者",
+        "base": "灼热法杖",
+        "requirements": [
+          "需求： 等级 45, 80 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 燃烧雕塑",
+            "获得技能: 等级 11 努葛玛呼之灵"
+          ],
+          "explicit": [
+            "获得等同于50%伤害的额外火焰伤害",
+            "法术火焰伤害总增 (49—59)%",
+            "获得火焰灌注后，你施放的下 (2—3) 个火焰法术会获得先祖加持",
+            "每有一个召唤出的努葛玛呼之魂，先祖加持使你的技能效果提高 (15—25)%",
+            "火焰灌注上限 +1"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Beetlebite:0",
+      "slug": "Beetlebite",
+      "en": {
+        "name": "Beetlebite",
+        "base": "Threaded Shoes",
+        "requirements": [
+          "Requires: Level 16, 14 Dex, 14 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 5 Beetle Swarm"
+          ],
+          "explicit": [
+            "(15—20)% increased Movement Speed",
+            "(60—120)% increased Evasion and Energy Shield",
+            "Adds (5—7) to (10—14) Physical Damage to Attacks",
+            "Aggravate Bleeding on Enemies when they Enter your Presence",
+            "50% chance to Knock Back Bleeding Enemies with Hits"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "甲虫之口",
+        "base": "线缝便鞋",
+        "requirements": [
+          "需求： 等级 16, 14 敏捷, 14 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 5 硬壳虫群"
+          ],
+          "explicit": [
+            "移动速度提高 (15—20)%",
+            "闪避与能量护盾提高 (60—120)%",
+            "攻击附加 (5—7) - (10—14) 物理伤害",
+            "敌人进入在场范围时使流血效果变为恶性",
+            "击中时有 50% 的几率击退流血的敌人"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Belmunds_Bandolier:0",
+      "slug": "Belmunds_Bandolier",
+      "en": {
+        "name": "Belmund's Bandolier",
+        "base": "Loaded Belt",
+        "requirements": [
+          "Requires: Level 65"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Has (1—3) Charm Slots",
+            "Grenade Skills have +1 Cooldown Uses",
+            "Ammunition Skills load (100—150)% increased number of Bolts"
+          ],
+          "explicit": [
+            "+(15—25) to Strength and Dexterity",
+            "+(200—300) to Armour and Evasion Rating",
+            "25% chance when you Reload an empty clip for that Crossbow skill to not expend Ammunition for 4 seconds",
+            "(50—75)% increased Crossbow Reload speed"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "贝尔蒙德的弹药带",
+        "base": "满载腰带",
+        "requirements": [
+          "需求： 等级 65"
+        ],
+        "modifiers": {
+          "implicit": [
+            "具有 (1—3) 个咒符位",
+            "榴弹技能拥有 +1 次冷却使用次数",
+            "弹药技能装填的弩箭数量提高 (100—150)%"
+          ],
+          "explicit": [
+            "+(15—25) 力量和敏捷",
+            "护甲与闪避值 +(200—300)",
+            "为该战弩技能装填空弹匣时，有 25% 的几率不消耗弹药，持续 4 秒",
+            "战弩装填速度提高 (50—75)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Belmunds_Bane:0",
+      "slug": "Belmunds_Bane",
+      "en": {
+        "name": "Belmund's Bane",
+        "base": "Winged Dagger",
+        "requirements": [
+          "Requires: Level 61, 69 Dex, 49 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 14 Batwing Brume",
+            "Projectile Attacks Chain an additional time"
+          ],
+          "explicit": [
+            "(200—300)% increased Physical Damage",
+            "+(5—7.5)% to Critical Hit Chance",
+            "Hits with this Weapon Impale 5 times",
+            "Extracting Impales causes you to recover 1% of Extracted damage as life over 4 seconds",
+            "Targets you have Extracted Impale from cannot ever recover life"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "贝尔蒙德之厄",
+        "base": "翼形匕首",
+        "requirements": [
+          "需求： 等级 61, 69 敏捷, 49 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 14 蝠翼迷雾",
+            "投射物攻击额外连锁一次"
+          ],
+          "explicit": [
+            "物理伤害提高 (200—300)%",
+            "暴击几率 +(5—7.5)%",
+            "使用此武器击中时穿刺 5 次",
+            "提取穿刺时，你在 4 秒内提取的伤害的 1% 将回复为生命",
+            "被你提取穿刺的目标无法回复生命"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Benevolence:0",
+      "slug": "Benevolence",
+      "en": {
+        "name": "Benevolence",
+        "base": "Commander Sword",
+        "requirements": [
+          "Requires: Level 54, 44 Str, 62 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Parry",
+            "Grants Skill: Level 13 Tear Through Reality",
+            "Rallies for (10—12)% of Weapon Damage"
+          ],
+          "explicit": [
+            "+(10—15)% to Critical Hit Chance",
+            "Adds (73—157) to (271—367) Chaos damage",
+            "(200—300)% increased Magnitude of Ignite inflicted with this weapon",
+            "Chaos Incarnate",
+            "play makoto chaos slash effects on strikes [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "仁善之心",
+        "base": "统帅利剑",
+        "requirements": [
+          "需求： 等级 54, 44 力量, 62 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 招架",
+            "获得技能: 等级 13 撕裂现实",
+            "获得相当于武器伤害 (10—12)% 的奋威"
+          ],
+          "explicit": [
+            "暴击几率 +(10—15)%",
+            "该装备附加 (73—157) - (271—367) 基础混沌伤害",
+            "使用该武器造成的点燃强度提高 (200—300)%",
+            "混沌化身",
+            "play makoto chaos slash effects on strikes [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Bluetongue:0",
+      "slug": "Bluetongue",
+      "en": {
+        "name": "Bluetongue",
+        "base": "Shortsword",
+        "requirements": [
+          "Requires: Level 1"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Parry"
+          ],
+          "explicit": [
+            "Adds (6—8) to (10—12) Physical Damage",
+            "+10% to Critical Hit Chance",
+            "10% increased Attack Speed",
+            "Insufficient Mana doesn't prevent your Sword Skills",
+            "100% increased Damage while on Low Mana",
+            "bluetongue sword glows blue [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "幽蓝毒舌",
+        "base": "短剑",
+        "requirements": [
+          "需求： 等级 1"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 招架"
+          ],
+          "explicit": [
+            "附加 (6—8) - (10—12) 物理伤害",
+            "暴击几率 +10%",
+            "攻击速度提高 10%",
+            "魔力不足不会阻止你使用剑类技能",
+            "伤害在低魔时提高 100%",
+            "bluetongue sword glows blue [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Bonemeld:0",
+      "slug": "Bonemeld",
+      "en": {
+        "name": "Bonemeld",
+        "base": "Gold Amulet",
+        "requirements": [
+          "Requires: Level 45"
+        ],
+        "modifiers": {
+          "implicit": [
+            "(12—20)% increased Rarity of Items found"
+          ],
+          "explicit": [
+            "+(1—2) to Level of all Minion Skills",
+            "+(10—15) to all Attributes",
+            "+1% Chance to Block per Undead Minion",
+            "Minions Revive (30—50)% slower",
+            "+50 to Armour per Undead Minion"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "熔骨",
+        "base": "帝金项链",
+        "requirements": [
+          "需求： 等级 45"
+        ],
+        "modifiers": {
+          "implicit": [
+            "物品稀有度提高 (12—20)%"
+          ],
+          "explicit": [
+            "所有召唤生物技能等级 +(1—2)",
+            "+(10—15) 全属性",
+            "每有一个亡灵召唤生物，格挡几率 +1%",
+            "召唤生物的复活速度减慢 (30—50)%",
+            "每有一个亡灵召唤生物，护甲 +50"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Caged_Mammoth:0",
+      "slug": "Caged_Mammoth",
+      "en": {
+        "name": "Caged Mammoth",
+        "base": "Titan Mitts",
+        "requirements": [
+          "Requires: Level 54, 67 Str"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(80—110)% increased Armour",
+            "Adds 10 to 15 Physical Damage to Attacks",
+            "Aftershocks of Slam skills have (10—20)% chance to create Jagged Ground",
+            "(20—30)% increased Glory generation",
+            "Melee Skills have (25—75)% reduced Detonation Time",
+            "10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "笼中猛犸",
+        "base": "泰坦护手",
+        "requirements": [
+          "需求： 等级 54, 67 力量"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲提高 (80—110)%",
+            "攻击附加 10 - 15 物理伤害",
+            "猛击技能的余震有 (10—20)% 的几率产生崎岖之地",
+            "荣耀产生速度提高 (20—30)%",
+            "近战技能的引爆时间降低 (25—75)%",
+            "你亲自使用的猛击技能有 10% 的溢出几率造成一次余震"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Clear_Skies:0",
+      "slug": "Clear_Skies",
+      "en": {
+        "name": "Clear Skies",
+        "base": "Delirium Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds a Mirror of Delirium to a Map",
+            "10 uses remaining"
+          ],
+          "explicit": [
+            "Delirium Fog in your Maps never dissipates",
+            "Delirium Fog in Map applies (-10—10)% reduced Deliriousness to Players"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "万里晴空",
+        "base": "惊悸迷雾石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加惊悸迷雾之镜",
+            "剩余次数：10"
+          ],
+          "explicit": [
+            "你地图中的惊悸迷雾永不消散",
+            "地图中的惊悸迷雾使玩家的亢奋度降低 (-10—10)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Collapsing_Horizon:0",
+      "slug": "Collapsing_Horizon",
+      "en": {
+        "name": "Collapsing Horizon",
+        "base": "Aeonic Quarterstaff",
+        "requirements": [
+          "Requires: Level 61, 84 Dex, 34 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "You can apply an additional Curse"
+          ],
+          "explicit": [
+            "+(3—6)% to Critical Hit Chance",
+            "+(2—4) to Level of all Elemental Skills",
+            "100% increased Elemental Damage",
+            "Trigger skills refund half of Energy spent"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "崩塌视界",
+        "base": "亘古节杖",
+        "requirements": [
+          "需求： 等级 61, 84 敏捷, 34 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "你能施加一个额外诅咒"
+          ],
+          "explicit": [
+            "暴击几率 +(3—6)%",
+            "所有元素技能等级 +(2—4)",
+            "元素伤害提高 100%",
+            "触发技能有 100% 的几率返还消耗能量的一半"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Cradle_of_Blood:0",
+      "slug": "Cradle_of_Blood",
+      "en": {
+        "name": "Cradle of Blood",
+        "base": "Anemic Flask",
+        "requirements": [
+          "Requires: Level 60"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "No Mana Recovery",
+            "Gains (2—5) Charges when you use a skill per 1% of maximum Life in that Skill's Upfront Cost",
+            "(200—400)% increased maximum Charges",
+            "Requires no charge to use",
+            "Consumes all charges when used to grant Bloodwell for (8—12) seconds"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "血色摇篮",
+        "base": "贫血药剂",
+        "requirements": [
+          "需求： 等级 60"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "无法回复魔力",
+            "使用技能时，该技能的预支花费每占生命上限 1%，获得 (2—5) 个能量球",
+            "能量球上限提高 (200—400)%",
+            "使用时无需能量球",
+            "使用时消耗全部能量球，获得血井，持续 (8—12) 秒"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Cruel_Hegemony:0",
+      "slug": "Cruel_Hegemony",
+      "en": {
+        "name": "Cruel Hegemony",
+        "base": "Overseer Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Empowers the Map Boss of a Map",
+            "10 uses remaining"
+          ],
+          "explicit": [
+            "Map Bosses have 1 additional Modifiers"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "残酷霸权",
+        "base": "霸主石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "强化一张地图中的地图首领",
+            "剩余次数：10"
+          ],
+          "explicit": [
+            "地图首领额外具有 1 个词缀"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Daressos_Defiance:0",
+      "slug": "Daressos_Defiance",
+      "en": {
+        "name": "Daresso's Defiance",
+        "base": "Gladiator Armour",
+        "requirements": [
+          "Requires: Level 58, 51 Str, 51 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Generate 1 Glory when Hit by an Enemy"
+          ],
+          "explicit": [
+            "(120—160)% increased Armour and Evasion",
+            "+(10—20) to Strength and Dexterity",
+            "Gain 1 Daresso's Dance whenever you Consume a Frenzy Charge",
+            "Lose 1 Daresso's Dance when you take damage from a Hit",
+            "+5% of Armour also applies to Elemental Damage per 5% Chance to Deflect that Hit"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "德瑞索的卫衣",
+        "base": "角斗士护甲",
+        "requirements": [
+          "需求： 等级 58, 51 力量, 51 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "被敌人击中时产生 1 点荣耀"
+          ],
+          "explicit": [
+            "护甲与闪避提高 (120—160)%",
+            "+(10—20) 力量和敏捷",
+            "每当你消耗一个狂怒球，获得 1 点德瑞索之舞",
+            "受到击中的伤害时，失去 1 点德瑞索之舞",
+            "每有 5% 的几率偏转该击中，+5% 的护甲同样作用于元素伤害"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Deaths_Hand:0",
+      "slug": "Deaths_Hand",
+      "en": {
+        "name": "Death's Hand",
+        "base": "Clasped Sceptre",
+        "requirements": [
+          "Requires: Level 36, 65 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Heart of Ice"
+          ],
+          "explicit": [
+            "(30—50)% increased Spirit",
+            "Minions have (15—30)% reduced maximum Life",
+            "Gain Unholy Might for 10 seconds when your Minions Revive",
+            "Your Minions Gain Unholy Might for 10 seconds when they Revive",
+            "Minions Revive (15—25)% faster",
+            "All Damage dealt by Minions Contributes to Freeze Buildup"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "死神之手",
+        "base": "握扣权杖",
+        "requirements": [
+          "需求： 等级 36, 65 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 冰雪之心"
+          ],
+          "explicit": [
+            "该装备精魂提高 (30—50)%",
+            "召唤生物的生命上限降低 (15—30)%",
+            "你的召唤生物复活时，获得不洁之力，持续 10 秒",
+            "你的召唤生物复活时，会获得不洁之力，持续 10 秒",
+            "召唤生物的复活速度加快 (15—25)%",
+            "召唤生物造成的所有伤害都会作用于冻结积蓄值"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Dreadroar:0",
+      "slug": "Dreadroar",
+      "en": {
+        "name": "Dreadroar",
+        "base": "Bloodstone Amulet",
+        "requirements": [
+          "Requires: Level 42"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 11 Maul",
+            "+(30—40) to maximum Life"
+          ],
+          "explicit": [
+            "Adds (8—13) to (17—22) Physical Damage to Attacks",
+            "(30—40)% increased Armour",
+            "+(60—80) to maximum Life",
+            "(30—40)% increased Stun Buildup",
+            "Lose all Rage when you use a Warcry to empower 1 additional Attack per 15 Rage Lost",
+            "Recover 1% of maximum Life per maximum Rage over 4 seconds when you Warcry while at maximum Rage",
+            "Feral"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "裂胆之吼",
+        "base": "血岩项链",
+        "requirements": [
+          "需求： 等级 42"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 11 重殴",
+            "+(30—40) 生命上限"
+          ],
+          "explicit": [
+            "攻击附加 (8—13) - (17—22) 物理伤害",
+            "护甲提高 (30—40)%",
+            "+(60—80) 生命上限",
+            "晕眩积蓄值提高 (30—40)%",
+            "使用战吼时失去全部怒火，每失去 15 点怒火，额外强化 1 次攻击",
+            "处于怒火上限并使用战吼时，每有一点怒火上限，在 4 秒内回复 1% 生命上限",
+            "狂野"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Dreamers_Benediction:0",
+      "slug": "Dreamers_Benediction",
+      "en": {
+        "name": "Dreamer's Benediction",
+        "base": "Spiral Wraps",
+        "requirements": [
+          "Requires: Level 55, 48 Dex, 48 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 13 Chayula's Grasp"
+          ],
+          "explicit": [
+            "+(40—70) to Evasion Rating",
+            "+(60—100) to maximum Energy Shield",
+            "100% increased Attribute Requirements",
+            "(10—15)% increased Cast Speed",
+            "(40—60)% increased Mana Cost Efficiency of Curses",
+            "Curse Skills have (30—50)% increased Skill Effect Duration"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "幻梦者的赐福",
+        "base": "螺旋裹手",
+        "requirements": [
+          "需求： 等级 55, 48 敏捷, 48 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 13 夏乌拉之握"
+          ],
+          "explicit": [
+            "+(40—70) 点闪避值",
+            "+(60—100) 能量护盾上限",
+            "属性需求提高 100%",
+            "施法速度提高 (10—15)%",
+            "诅咒的魔力消耗效能提高 (40—60)%",
+            "诅咒技能的技能效果持续时间延长 (30—50)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Duskblight:0",
+      "slug": "Duskblight",
+      "en": {
+        "name": "Duskblight",
+        "base": "Bold Sabatons",
+        "requirements": [
+          "Requires: Level 61, 45 Str, 45 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 14 Impurity"
+          ],
+          "explicit": [
+            "(20—25)% increased Movement Speed",
+            "(120—150)% increased Armour and Evasion",
+            "(20—30)% increased Light Radius",
+            "+(40—50)% of Armour also applies to Chaos Damage",
+            "(40—50)% of Evasion Rating also grants Chaos Damage reduction",
+            "Grants Skill: Impurity"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "幽暗凋零",
+        "base": "光鲜战靴",
+        "requirements": [
+          "需求： 等级 61, 45 力量, 45 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 14 不净"
+          ],
+          "explicit": [
+            "移动速度提高 (20—25)%",
+            "护甲与闪避提高 (120—150)%",
+            "照亮范围提高 (20—30)%",
+            "+(40—50)% 的护甲同样作用于混沌伤害",
+            "闪避值的 (40—50)% 同样提供混沌伤害减免",
+            "获得技能：不净"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Edge_of_Confluence:0",
+      "slug": "Edge_of_Confluence",
+      "en": {
+        "name": "Edge of Confluence",
+        "base": "Arced Blade",
+        "requirements": [
+          "Requires: Level 27, 33 Str, 24 Dex"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(80—120)% increased Physical Damage",
+            "(10—20)% increased Attack Speed",
+            "Hits from your Sand Disks inflict 1 Wind Blades",
+            "Hits which inflict Wind Blades on Unique targets inflict +1 Wind Blades",
+            "Gain Sand-Ingrained after inflicting a total of 50 Wind Blades"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "汇流之锋",
+        "base": "弧刃长剑",
+        "requirements": [
+          "需求： 等级 27, 33 力量, 24 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "物理伤害提高 (80—120)%",
+            "攻击速度提高 (10—20)%",
+            "你的沙盘击中时会施加 1 层疾风刃",
+            "击中传奇目标并施加风刃时会施加 +1 层风刃",
+            "总共施加 50 层风刃后获得沙袭"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Elysium:0",
+      "slug": "Elysium",
+      "en": {
+        "name": "Elysium",
+        "base": "Sickle Sword",
+        "requirements": [
+          "Requires: Level 27, 24 Str, 33 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Parry",
+            "Grants Skill: Level 8 Siege of Sands",
+            "25% increased Melee Strike Range with this weapon"
+          ],
+          "explicit": [
+            "Adds (26—32) to (40—48) Physical Damage",
+            "+(200—300) to Accuracy Rating",
+            "(10—15)% increased Attack Speed",
+            "(20—30)% increased Area of Effect",
+            "Gain Sand-Ingrained after using a Skill from Ready Stance",
+            "Breaks (100—150) Armour on Hit"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "极乐世界",
+        "base": "镰刃剑",
+        "requirements": [
+          "需求： 等级 27, 24 力量, 33 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 招架",
+            "获得技能: 等级 8 沙之围城",
+            "此武器的近战打击范围提高 25%"
+          ],
+          "explicit": [
+            "附加 (26—32) - (40—48) 物理伤害",
+            "+(200—300) 命中值",
+            "攻击速度提高 (10—15)%",
+            "效果区域提高 (20—30)%",
+            "在准备姿态下使用技能后，获得沙袭",
+            "击中时粉碎敌人 (100—150) 点护甲"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Ervigs_Cane:0",
+      "slug": "Ervigs_Cane",
+      "en": {
+        "name": "Ervig's Cane",
+        "base": "Druidic Staff",
+        "requirements": [
+          "Requires: Level 11, 23 Int, Str 20"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Crushing Earth",
+            "Grants Skill: Level 4 Fungal Terrain"
+          ],
+          "explicit": [
+            "+20 Strength Requirement",
+            "(49—61)% more Spell Physical Damage",
+            "(70—100)% increased Stun Buildup",
+            "(5—10)% increased Cast Speed",
+            "(10—20)% increased Area of Effect",
+            "Cannot be Light Stunned while Channeling",
+            "Enemies you Heavy Stun are permanently Crushed",
+            "Enemies you Hinder are Dazed"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "厄维格之杖",
+        "base": "德鲁伊长杖",
+        "requirements": [
+          "需求： 等级 11, 23 智慧, 力量 20"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 撕裂大地",
+            "获得技能: 等级 4 真菌地带"
+          ],
+          "explicit": [
+            "+20 力量需求",
+            "法术物理伤害总增 (49—61)%",
+            "晕眩积蓄值提高 (70—100)%",
+            "施法速度提高 (5—10)%",
+            "效果区域提高 (10—20)%",
+            "吟唱时无法被轻度晕眩",
+            "被你重度晕眩的敌人永久被碾压",
+            "被你缓速的敌人陷入恍惚"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Fellflight:0",
+      "slug": "Fellflight",
+      "en": {
+        "name": "Fellflight",
+        "base": "Stellar Amulet",
+        "requirements": [
+          "Requires: Level 42"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 11 Rend",
+            "+(5—7) to all Attributes"
+          ],
+          "explicit": [
+            "Adds (5—8) to (11—15) Fire damage to Attacks",
+            "Adds 1 to (17—21) Lightning damage to Attacks",
+            "(30—40)% increased Flammability Magnitude",
+            "(20—30)% increased chance to Shock",
+            "Gain a Power Charge every 3 seconds while Sprinting",
+            "Gain 2 Rage per second while Sprinting",
+            "Feral"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "凶影掠空",
+        "base": "星辉项链",
+        "requirements": [
+          "需求： 等级 42"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 11 龙爪撕裂",
+            "+(5—7) 全属性"
+          ],
+          "explicit": [
+            "攻击附加 (5—8) - (11—15) 基础火焰伤害",
+            "攻击附加 1 - (17—21) 基础闪电伤害",
+            "易燃强度提高 (30—40)%",
+            "感电几率提高 (20—30)%",
+            "冲刺时每 3 秒获得一个暴击球",
+            "冲刺时每秒获得 2 点怒火",
+            "狂野"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Fidelio:0",
+      "slug": "Fidelio",
+      "en": {
+        "name": "Fidelio",
+        "base": "Shaded Mask",
+        "requirements": [
+          "Requires: Level 54, 42 Dex, 42 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 13 Curtain Call"
+          ],
+          "explicit": [
+            "(100—120)% increased Evasion and Energy Shield",
+            "+(10—20) to Dexterity and Intelligence",
+            "Chance to Deflect Hits is Lucky if Stealth has broken Recently",
+            "Surprise enemies in your Presence when you break Stealth",
+            "Trigger Curtain Call when your Marks Activate",
+            "spotlight marked targets and self while not in stealth [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "费德里奥",
+        "base": "影蔽之面",
+        "requirements": [
+          "需求： 等级 54, 42 敏捷, 42 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 13 华丽谢幕"
+          ],
+          "explicit": [
+            "闪避与能量护盾提高 (100—120)%",
+            "+(10—20) 敏捷和智慧",
+            "若近期打破过潜行状态，受到偏转击中的几率为幸运",
+            "打破潜行状态时，使在场的敌人惊愕",
+            "你的印记激活时，触发谢幕",
+            "spotlight marked targets and self while not in stealth [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Freedom_of_Faith:0",
+      "slug": "Freedom_of_Faith",
+      "en": {
+        "name": "Freedom of Faith",
+        "base": "Ritual Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds Ritual Altars to a Map",
+            "10 uses remaining"
+          ],
+          "explicit": [
+            "Favours at Ritual Altars in Area costs (10—15)% increased Tribute",
+            "Can Reroll Favours at Ritual Altars in your Maps twice as many times"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "信念的自由",
+        "base": "驱灵仪式石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加驱灵祭坛",
+            "剩余次数：10"
+          ],
+          "explicit": [
+            "区域内的驱灵祭坛恩典消耗的贡品提高 (10—15)%",
+            "你地图中的驱灵祭坛可以重置恩典的次数变为两倍"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Grasp_of_Undeath:0",
+      "slug": "Grasp_of_Undeath",
+      "en": {
+        "name": "Grasp of Undeath",
+        "base": "Galvanic Wand",
+        "requirements": [
+          "Requires: Level 25, 46 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Mana Drain",
+            "Grants Skill: Level 7 Raise Husk"
+          ],
+          "explicit": [
+            "+2 to Level of all Spell Skills",
+            "15% increased Cast Speed",
+            "Minions have 50% reduced maximum Life",
+            "Spells you cast remove 100% of your maximum Life from a nearby",
+            "Minion to deal (40—60)% more Damage",
+            "Trigger Raise Husk if a Minion is killed this way"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "不死之握",
+        "base": "电流法杖",
+        "requirements": [
+          "需求： 等级 25, 46 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 魔力吸取",
+            "获得技能: 等级 7 躯壳复苏"
+          ],
+          "explicit": [
+            "所有法术技能等级 +2",
+            "施法速度提高 15%",
+            "召唤生物的生命上限降低 50%",
+            "你施放的法术会从附近的召唤生物身上",
+            "移除 100% 的生命上限，使法术造成的伤害总增 (40—60)%",
+            "若以此方式击败召唤生物，触发复苏躯壳"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Greentusk:0",
+      "slug": "Greentusk",
+      "en": {
+        "name": "Greentusk",
+        "base": "Sanctuary Sword",
+        "requirements": [
+          "Requires: Level 10, 11 Str, 15 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Parry",
+            "Parried Debuff lasts for an additional +1 second"
+          ],
+          "explicit": [
+            "Adds (8—12) to (14—20) Physical Damage",
+            "(10—15)% increased Attack Speed",
+            "+(10—20) to Dexterity",
+            "Engage applies Parried on Hit while in Off-hand",
+            "Hits do not remove the Parried Debuff while in your Main Hand",
+            "All Hits count as Consuming the Parried Debuff while in your Main Hand"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "翠绿獠牙",
+        "base": "庇护之剑",
+        "requirements": [
+          "需求： 等级 10, 11 力量, 15 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 招架",
+            "被招架减益额外持续 +1 秒"
+          ],
+          "explicit": [
+            "附加 (8—12) - (14—20) 物理伤害",
+            "攻击速度提高 (10—15)%",
+            "+(10—20) 敏捷",
+            "副手装备时，迅猛突刺击中时会施加被招架",
+            "主手装备时，击中时不会移除被招架减益",
+            "主手装备时，所有击中均视作消耗了被招架减益"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Hand_of_Weeping_Black:0",
+      "slug": "Hand_of_Weeping_Black",
+      "en": {
+        "name": "Hand of Weeping Black",
+        "base": "Rattling Sceptre",
+        "requirements": [
+          "Requires: Level 26"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Skeletal Warrior"
+          ],
+          "explicit": [
+            "Has No Spirit",
+            "Allies in your Presence deal (6—10) to (12—17) added Attack Physical Damage",
+            "Raise Zombie does not Consume a Corpse or Power Charge",
+            "Take Physical Damage equal to 20% of your maximum Life plus maximum Energy Shield when you Raise a Zombie",
+            "Raised Zombies are always empowered",
+            "Raised Zombies have infinite Duration"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "漆黑鸣泣之手",
+        "base": "罪孽权杖",
+        "requirements": [
+          "需求： 等级 26"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 魔侍武士"
+          ],
+          "explicit": [
+            "没有可用精魂",
+            "在场的友军附加 (6—10) - (12—17) 攻击物理伤害",
+            "魔卫复苏不会消耗灵柩或暴击球",
+            "复苏魔卫时，受到等同于你生命上限与能量护盾上限之和 20% 的物理伤害",
+            "复苏的魔卫必定被强化",
+            "复苏的魔卫拥有无限持续时间"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Hand_of_Wisdom_and_Action:0",
+      "slug": "Hand_of_Wisdom_and_Action",
+      "en": {
+        "name": "Hand of Wisdom and Action",
+        "base": "Spiral Wraps",
+        "requirements": [
+          "Requires: Level 33, 24 Dex, 24 Int"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "+(15—25) to Dexterity",
+            "+(15—25) to Intelligence",
+            "1% increased Attack Speed per 20 Dexterity",
+            "Adds 1 to 10 Lightning Damage to Attacks per 20 Intelligence"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "智行之手",
+        "base": "螺旋裹手",
+        "requirements": [
+          "需求： 等级 33, 24 敏捷, 24 智慧"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "+(15—25) 敏捷",
+            "+(15—25) 智慧",
+            "每 20 敏捷使攻击速度提高 1%",
+            "每 20 智慧使攻击的附加 1 - 10 闪电伤害"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nHand of Wisdom and Action\nSpiral Wraps\nEvasion: 43\nEnergy Shield: 15\nQuality: 0\nLevelReq: 33\nImplicits: 0\n{range:0.5}+(15-25) to Dexterity\n{range:0.5}+(15-25) to Intelligence\n1% increased Attack Speed per 20 Dexterity\nAdds 1 to 10 Lightning Damage to Attacks per 20 Intelligence"
+    },
+    {
+      "id": "Hiltless:0",
+      "slug": "Hiltless",
+      "en": {
+        "name": "Hiltless",
+        "base": "Arced Blade",
+        "requirements": [
+          "Requires: Level 27, 33 Str, 24 Dex"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(90—130)% increased Physical Damage",
+            "(8—12)% increased Attack Speed",
+            "You are Blood-Soaked",
+            "Attacks that consume Blood-Soaked deal 3 to 6 Added Physical",
+            "Damage per 10 Blood Loss on you",
+            "Take Physical Damage equal to 8% of your maximum Life when you use an Attack",
+            "Physical damage taken this way causes Blood Loss"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "无击",
+        "base": "弧刃长剑",
+        "requirements": [
+          "需求： 等级 27, 33 力量, 24 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "物理伤害提高 (90—130)%",
+            "攻击速度提高 (8—12)%",
+            "你处于浸血状态",
+            "你每有 10 点失血，消耗浸血的攻击",
+            "附加 3 到 6 点物理伤害",
+            "你使用攻击时，受到等同于你生命上限 8% 的物理伤害",
+            "以此方式受到的物理伤害会造成失血"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Hinekoras_Will:0",
+      "slug": "Hinekoras_Will",
+      "en": {
+        "name": "Hinekora's Will",
+        "base": "Stellar Amulet",
+        "requirements": [
+          "Requires: Level 44"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 11 Future-Past",
+            "+(5—7) to all Attributes"
+          ],
+          "explicit": [
+            "+1 to Level of all Spell Skills",
+            "(20—30)% of Damage taken Recouped as Life",
+            "(20—30)% of Damage taken Recouped as Mana",
+            "Skills have 33% chance to not expend their Cooldowns when used",
+            "33% chance for Recouped Life or Mana to have 1000% increased Recoup Speed"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "辛格拉的旨意",
+        "base": "星辉项链",
+        "requirements": [
+          "需求： 等级 44"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 11 未来的过去",
+            "+(5—7) 全属性"
+          ],
+          "explicit": [
+            "所有法术技能等级 +1",
+            "将所受伤害的(20—30)%吸纳为生命",
+            "将所受伤害的(20—30)%吸纳为魔力",
+            "使用技能时有 33% 的几率不消耗冷却次数",
+            "有 33% 的几率使吸纳的生命或魔力的吸纳速度提高 1000%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Horns_of_Brynden:0",
+      "slug": "Horns_of_Brynden",
+      "en": {
+        "name": "Horns of Brynden",
+        "base": "Rusted Greathelm",
+        "requirements": [
+          "Requires: Level 50"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "+20 to Armour",
+            "(5—15)% increased Rarity of Items found",
+            "+(20—30) to Strength",
+            "Every Rage also grants 1% increased Armour",
+            "Gain 1 Rage on Melee Hit"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "柏安登的犄角",
+        "base": "锈蚀巨盔",
+        "requirements": [
+          "需求： 等级 50"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "+20 护甲",
+            "物品稀有度提高 (5—15)%",
+            "+(20—30) 力量",
+            "每一点怒火还会使护甲提高 1%",
+            "近战击中时获得 1 怒火"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Hyrris_Ire:0",
+      "slug": "Hyrris_Ire",
+      "en": {
+        "name": "Hyrri's Ire",
+        "base": "Adorned Coat",
+        "requirements": [
+          "Requires: Level 73, 121 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "You are Immune to Bleeding"
+          ],
+          "explicit": [
+            "(100—150)% increased Evasion Rating",
+            "Gain (10—20)% of Damage as Extra Cold Damage",
+            "+(30—40) to Dexterity",
+            "25% increased Freeze Duration on Enemies",
+            "Evasion Rating is doubled if you have not been Hit Recently"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "西里的战衣",
+        "base": "华丽外套",
+        "requirements": [
+          "需求： 等级 73, 121 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "免疫流血"
+          ],
+          "explicit": [
+            "闪避值提高 (100—150)%",
+            "获得等同于(10—20)%伤害的额外冰霜伤害",
+            "+(30—40) 敏捷",
+            "敌人被冻结的持续时间延长 25%",
+            "若你近期没有被击中，闪避值翻倍"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Irongrasp:0",
+      "slug": "Irongrasp",
+      "en": {
+        "name": "Irongrasp",
+        "base": "Knight Armour",
+        "requirements": [
+          "Requires: Level 45, 41 Str, 41 Dex"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(100—150)% increased Armour and Evasion",
+            "+100 to Strength",
+            "+(100—150) to Stun Threshold",
+            "Iron Grip",
+            "Iron Will"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "铁腕",
+        "base": "骑士护甲",
+        "requirements": [
+          "需求： 等级 45, 41 力量, 41 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲与闪避提高 (100—150)%",
+            "+100 力量",
+            "+(100—150) 晕眩阈值",
+            "钢铁之握",
+            "钢铁意志"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nIrongrasp\nKnight Armour\nArmour: 439\nEvasion: 396\nQuality: 0\nLevelReq: 45\nImplicits: 0\n{range:0.5}(100-150)% increased Armour and Evasion\n+100 to Strength\n{range:0.5}+(100-150) to Stun Threshold\nIron Grip\nIron Will"
+    },
+    {
+      "id": "Kaoms_Roots:0",
+      "slug": "Kaoms_Roots",
+      "en": {
+        "name": "Kaom's Roots",
+        "base": "Monument Greaves",
+        "requirements": [
+          "Requires: Level 54, 72 Str"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 13 Mountain's Wake"
+          ],
+          "explicit": [
+            "+(200—350) to maximum Life",
+            "Cannot be Knocked Back",
+            "Cannot be Light Stunned",
+            "Your speed is unaffected by Slows",
+            "Gain 1 Crushing Pressure every 0.25 seconds while stationary, up to a maximum of 15",
+            "Consume 1 Crushing Pressure to Trigger Mountain's Wake every 0.2 seconds while moving"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "冈姆的稳重之靴",
+        "base": "典范胫甲",
+        "requirements": [
+          "需求： 等级 54, 72 力量"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 13 山岳之醒"
+          ],
+          "explicit": [
+            "+(200—350) 生命上限",
+            "无法被击退",
+            "无法被轻度晕眩",
+            "你的速度不受减速效果影响",
+            "静止时每 0.25 秒获得 1 层碾迫，最多 15 层",
+            "移动时每 0.2 秒消耗 1 层碾迫并触发山岳醒觉"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Killjoy:0",
+      "slug": "Killjoy",
+      "en": {
+        "name": "Killjoy",
+        "base": "Buckled Wraps",
+        "requirements": [
+          "Requires: Level 45, 32 Dex, 32 Int"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(70—100)% increased Evasion and Energy Shield",
+            "+(60—90) to maximum Life",
+            "(20—30)% increased Critical Damage Bonus",
+            "Flasks do not recover Life",
+            "On-Kill Effects happen twice"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "败兴灾星",
+        "base": "扣带裹手",
+        "requirements": [
+          "需求： 等级 45, 32 敏捷, 32 智慧"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "闪避与能量护盾提高 (70—100)%",
+            "+(60—90) 生命上限",
+            "暴击伤害加成提高 (20—30)%",
+            "药剂无法回复生命",
+            "击败效果生效两次"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Makoto:0",
+      "slug": "Makoto",
+      "en": {
+        "name": "Makoto",
+        "base": "Cursed Blade",
+        "requirements": [
+          "Requires: Level 65, 79 Str, 57 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 15 Perfect Draw",
+            "(10—20)% increased Parried Debuff Magnitude"
+          ],
+          "explicit": [
+            "(300—350)% increased Physical Damage",
+            "(13—23)% increased Attack Speed",
+            "Take 100 Chaos Damage per second per Entropic Wasting while not on Low Life",
+            "Gain 1 Entropic Wasting every 1 seconds if you haven't Perfectly Timed a Skill Recently",
+            "Lose all Entropic Wasting when you Perfectly Time a Skill",
+            "Sword Skills Convert 73% of Physical Damage to Chaos Damage",
+            "local sheath displays as if one handed [1]",
+            "play makoto chaos slash effects on strikes [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "诚之刃",
+        "base": "诅咒之刃",
+        "requirements": [
+          "需求： 等级 65, 79 力量, 57 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 15 完美引弓",
+            "被招架减益状态强度提高 (10—20)%"
+          ],
+          "explicit": [
+            "物理伤害提高 (300—350)%",
+            "攻击速度提高 (13—23)%",
+            "未处于低血时，每层熵能耗散每秒受到 100 点混沌伤害",
+            "若你近期未以完美时机使用技能，每 1 秒获得 1 层熵能耗散",
+            "你以完美时机使用技能时，失去全部熵能耗散",
+            "剑技能将 73% 的物理伤害转化为混沌伤害",
+            "local sheath displays as if one handed [1]",
+            "play makoto chaos slash effects on strikes [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Mastered_Domain:0",
+      "slug": "Mastered_Domain",
+      "en": {
+        "name": "Mastered Domain",
+        "base": "Irradiated Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds Irradiated to a Map",
+            "1 uses remaining"
+          ],
+          "explicit": [
+            "Map also counts as a Water Map"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "疆域主宰",
+        "base": "能量辐照石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加能量辐照",
+            "剩余次数：1"
+          ],
+          "explicit": [
+            "地图也视为水域地图"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Midnight_Braid:0",
+      "slug": "Midnight_Braid",
+      "en": {
+        "name": "Midnight Braid",
+        "base": "Linen Belt",
+        "requirements": [
+          "Requires: Level 1"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Has (1—3) Charm Slots",
+            "(30—40)% increased Mana Recovery from Flasks"
+          ],
+          "explicit": [
+            "+(30—50) to maximum Mana",
+            "+(10—15)% to all Elemental Resistances",
+            "50% of Damage taken Recouped as Mana",
+            "Gain Arcane Surge when you use a Mana Flask"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "午夜穗带",
+        "base": "亚麻腰带",
+        "requirements": [
+          "需求： 等级 1"
+        ],
+        "modifiers": {
+          "implicit": [
+            "具有 (1—3) 个咒符位",
+            "药剂的魔力回复提高 (30—40)%"
+          ],
+          "explicit": [
+            "+(30—50) 魔力上限",
+            "所有元素抗性 +(10—15)%",
+            "将所受伤害的50%吸纳为魔力",
+            "使用魔力药剂时获得秘术增强"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Molten_Tenet:0",
+      "slug": "Molten_Tenet",
+      "en": {
+        "name": "Molten Tenet",
+        "base": "Plate Belt",
+        "requirements": [
+          "Requires: Level 24"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Has (1—3) Charm Slots",
+            "+(140—180) to Armour"
+          ],
+          "explicit": [
+            "Gain 10% of Physical Damage as Extra Fire Damage",
+            "+(10—20) to Strength",
+            "+(25—50)% to Fire Resistance",
+            "+(25—50)% of Armour also applies to Fire Damage",
+            "Enemies in your Presence Gain 10% of their Physical Damage as Extra Fire Damage",
+            "10% of Fire Damage prevented Recouped as Life"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "熔火信条",
+        "base": "嵌板腰带",
+        "requirements": [
+          "需求： 等级 24"
+        ],
+        "modifiers": {
+          "implicit": [
+            "具有 (1—3) 个咒符位",
+            "+(140—180) 护甲"
+          ],
+          "explicit": [
+            "获得等同于10%物理伤害的额外火焰伤害",
+            "+(10—20) 力量",
+            "火焰抗性 +(25—50)%",
+            "+(25—50)% 的护甲同样作用于火焰伤害",
+            "在场的敌人获得等同于物理伤害 10% 的额外火焰伤害",
+            "将避免的火焰伤害的 10% 吸纳为生命"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Nebuloch:0",
+      "slug": "Nebuloch",
+      "en": {
+        "name": "Nebuloch",
+        "base": "Execratus Hammer",
+        "requirements": [
+          "Requires: Level 57, 101 Str"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Gain 1 Reckoning when Hit by an Enemy"
+          ],
+          "explicit": [
+            "Adds (39—48) to (69—79) Physical Damage",
+            "+(20—30)% to Critical Damage Bonus",
+            "Adds (25—36) to (44—55) Chaos damage",
+            "(40—75)% increased Critical Hit Chance",
+            "Damaging Attacks which do not already consume Endurance Charges consume an Endurance Charges if able to Gain 150% of damage as Chaos damage",
+            "Take 100 Chaos damage per second per Endurance Charge"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "尼布洛克",
+        "base": "秽咒之锤",
+        "requirements": [
+          "需求： 等级 57, 101 力量"
+        ],
+        "modifiers": {
+          "implicit": [
+            "被敌人击中时获得 1 层清算"
+          ],
+          "explicit": [
+            "附加 (39—48) - (69—79) 物理伤害",
+            "+(20—30)% 暴击伤害加成",
+            "该装备附加 (25—36) - (44—55) 基础混沌伤害",
+            "暴击率提高 (40—75)%",
+            "若可能，还未消耗耐力球的伤害性攻击消耗一个耐力球，且获得等同于 150% 伤害的混沌伤害",
+            "每个耐力球每秒受到 100 点混沌伤害"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Nightfall:0",
+      "slug": "Nightfall",
+      "en": {
+        "name": "Nightfall",
+        "base": "Glacial Fortress",
+        "requirements": [
+          "Requires: Level 70, 249 Str"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Raise Shield",
+            "Grants Skill: Level 16 Soaring Midnight"
+          ],
+          "explicit": [
+            "+150 Strength Requirement",
+            "(10—20)% increased Block chance",
+            "(350—450)% increased Armour",
+            "+(30—40)% to Cold Resistance",
+            "(10—20)% of Fire damage taken as Cold damage",
+            "(10—20)% of Lightning damage taken as Cold damage"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "夜临",
+        "base": "冰川要塞",
+        "requirements": [
+          "需求： 等级 70, 249 力量"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 架盾",
+            "获得技能: 等级 16 午夜翱翔"
+          ],
+          "explicit": [
+            "+150 力量需求",
+            "格挡几率提高 (10—20)%",
+            "护甲提高 (350—450)%",
+            "冰霜抗性 +(30—40)%",
+            "受到的火焰伤害的 (10—20)% 转化为冰霜伤害",
+            "受到的闪电伤害的 (10—20)% 转化为冰霜伤害"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nNightfall\nGlacial Fortress\nArmour: 1115\nQuality: 0\nLevelReq: 70\nImplicits: 2\nGrants Skill: Raise Shield\nGrants Skill: Level 16 Soaring Midnight\n+150 Strength Requirement\n{range:0.5}(10-20)% increased Block chance\n{range:0.5}(350-450)% increased Armour\n{range:0.5}+(30-40)% to Cold Resistance\n{range:0.5}(10-20)% of Fire damage taken as Cold damage\n{range:0.5}(10-20)% of Lightning damage taken as Cold damage"
+    },
+    {
+      "id": "Nighthowl:0",
+      "slug": "Nighthowl",
+      "en": {
+        "name": "Nighthowl",
+        "base": "Lunar Amulet",
+        "requirements": [
+          "Requires: Level 42"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 11 Shred",
+            "+(20—30) to maximum Energy Shield"
+          ],
+          "explicit": [
+            "Adds (8—13) to (19—25) Cold damage to Attacks",
+            "+(40—60) to maximum Life",
+            "+(30—42)% to Cold Resistance",
+            "Hits that Freeze targets always inflict Bleeding",
+            "Every Rage also Grants 2% increased Freeze Buildup",
+            "10% increased Movement Speed while Sprinting",
+            "Feral"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "月夜长啸",
+        "base": "月影项链",
+        "requirements": [
+          "需求： 等级 42"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 11 狼爪撕裂",
+            "+(20—30) 能量护盾上限"
+          ],
+          "explicit": [
+            "攻击附加 (8—13) - (19—25) 基础冰霜伤害",
+            "+(40—60) 生命上限",
+            "冰霜抗性 +(30—42)%",
+            "冻结目标的击中必定施加流血",
+            "每点怒火同样使冻结积蓄值提高 2%",
+            "奔跑时移动速度提高 10%",
+            "狂野"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Nightwalker:0",
+      "slug": "Nightwalker",
+      "en": {
+        "name": "Nightwalker",
+        "base": "Frayed Shoes",
+        "requirements": [
+          "Requires: Level 5, 7 Dex, 7 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 2 Shadowstep"
+          ],
+          "explicit": [
+            "10% increased Movement Speed",
+            "+(20—30) to Evasion Rating",
+            "+(15—25) to maximum Energy Shield",
+            "(20—30)% increased Damage with Ambushing Skills",
+            "10% increased Movement Speed while in Stealth",
+            "unique shadowstep [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "循影步",
+        "base": "磨损便鞋",
+        "requirements": [
+          "需求： 等级 5, 7 敏捷, 7 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 2 暗影步"
+          ],
+          "explicit": [
+            "移动速度提高 10%",
+            "+(20—30) 点闪避值",
+            "+(15—25) 能量护盾上限",
+            "伏击技能的伤害提高 (20—30)%",
+            "潜行时移动速度提高 10%",
+            "unique shadowstep [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Oaksworn:0",
+      "slug": "Oaksworn",
+      "en": {
+        "name": "Oaksworn",
+        "base": "Sigil Crest Shield",
+        "requirements": [
+          "Requires: Level 7, 8 Str, 8 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Raise Shield"
+          ],
+          "explicit": [
+            "(20—30)% increased Block chance",
+            "(80—120)% increased Armour and Energy Shield",
+            "+(17—23)% to Chaos Resistance",
+            "50% increased Life Regeneration rate"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "橡木盟誓",
+        "base": "魔印纹章盾",
+        "requirements": [
+          "需求： 等级 7, 8 力量, 8 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 架盾"
+          ],
+          "explicit": [
+            "格挡几率提高 (20—30)%",
+            "护甲与能量护盾提高 (80—120)%",
+            "混沌抗性 +(17—23)%",
+            "生命再生率提高 50%"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nOaksworn\nSigil Crest Shield\nArmour: 40\nEnergy Shield: 18\nQuality: 0\nLevelReq: 7\nImplicits: 1\nGrants Skill: Raise Shield\n{range:0.5}(20-30)% increased Block chance\n{range:0.5}(80-120)% increased Armour and Energy Shield\n{range:0.5}+(17-23)% to Chaos Resistance\n50% increased Life Regeneration rate"
+    },
+    {
+      "id": "Oros_Sacrifice:0",
+      "slug": "Oros_Sacrifice",
+      "en": {
+        "name": "Oro's Sacrifice",
+        "base": "Twilight Longsword",
+        "requirements": [
+          "Requires: Level 54, 62 Str, 44 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 13 Infernal Step",
+            "Bejewelled"
+          ],
+          "explicit": [
+            "No Physical Damage",
+            "Adds (234—268) to (332—410) Fire Damage",
+            "(14—22)% increased Attack Speed",
+            "Hits with this Weapon always Ignite targets that are on Full Life",
+            "Gain 12% of Damage as Extra Fire Damage per Sacrificial Flame",
+            "Gain 1 Frenzy Charge every 1 second while at maximum Sacrificial Flame",
+            "unique oros sacrifice frenzy art variation [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "欧罗的贡品",
+        "base": "暮光长剑",
+        "requirements": [
+          "需求： 等级 54, 62 力量, 44 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 13 地狱阔步",
+            "镶嵌宝石"
+          ],
+          "explicit": [
+            "没有物理伤害",
+            "附加 (234—268) - (332—410) 火焰伤害",
+            "攻击速度提高 (14—22)%",
+            "使用该武器击中时必定点燃满血目标",
+            "每有一层奉献之焰，获得等同于伤害 12% 的额外火焰伤害",
+            "奉献之焰达到上限时，每 1 秒获得 1 个狂怒球",
+            "unique oros sacrifice frenzy art variation [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Pale_Sovereigns_Demand:0",
+      "slug": "Pale_Sovereigns_Demand",
+      "en": {
+        "name": "Pale Sovereign's Demand",
+        "base": "Diamond",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Grants a random Lesser Affinity",
+            "Grants a random Moderate Affinity",
+            "Grants (0-1) random Greater Affinity"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "苍白王谕",
+        "base": "宝钻",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Grants a random Lesser Affinity",
+            "Grants a random Moderate Affinity",
+            "Grants (0-1) random Greater Affinity"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Penance:0",
+      "slug": "Penance",
+      "en": {
+        "name": "Penance",
+        "base": "Conscripted Instrument",
+        "requirements": [
+          "Requires: Level 65, 89 Str, 89 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Graven Stakes"
+          ],
+          "explicit": [
+            "(250—300)% increased Physical Damage",
+            "(30—50)% increased Projectile Speed",
+            "(20—30)% reduced Attack Speed",
+            "You can apply +(10—15) Maximum Impales on targets",
+            "Inactive Ammunition Skills Overload a bolt every second",
+            "Enemies killed with this Weapon explode, dealing 1% of their maximum Life as Physical Damage per Impale on them to targets within 2 metres"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "悔恨",
+        "base": "征召之器",
+        "requirements": [
+          "需求： 等级 65, 89 力量, 89 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 刻纹尖桩"
+          ],
+          "explicit": [
+            "物理伤害提高 (250—300)%",
+            "投射物速度提高 (30—50)%",
+            "攻击速度降低 (20—30)%",
+            "你可以对目标施加的穿刺上限 +(10—15)",
+            "未激活的弹药技能每秒超载一支弩箭",
+            "被此武器击败的敌人会爆炸，并且该敌人身上每有一层穿刺，对 2 米范围内的目标造成等同于其生命上限 1% 的物理伤害"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Pillar_of_the_Caged_God:0",
+      "slug": "Pillar_of_the_Caged_God",
+      "en": {
+        "name": "Pillar of the Caged God",
+        "base": "Long Quarterstaff",
+        "requirements": [
+          "Requires: Level 4, 9 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "16% increased Melee Strike Range with this weapon"
+          ],
+          "explicit": [
+            "1% increased Area of Effect for Attacks per 10 Intelligence",
+            "1% increased Attack Speed per 10 Dexterity",
+            "10% increased Weapon Damage per 10 Strength"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "囚神杵",
+        "base": "长柄节杖",
+        "requirements": [
+          "需求： 等级 4, 9 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "此武器的近战打击范围提高 16%"
+          ],
+          "explicit": [
+            "每 10 智慧使攻击效果范围提高 1%",
+            "每 10 敏捷使攻击速度提高 1%",
+            "每 10 力量使武器伤害提高 10%"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nPillar of the Caged God\nLong Quarterstaff\nQuality: 0\nLevelReq: 4\nImplicits: 1\n16% increased Melee Strike Range with this weapon\n1% increased Area of Effect for Attacks per 10 Intelligence\n1% increased Attack Speed per 10 Dexterity\n10% increased Weapon Damage per 10 Strength"
+    },
+    {
+      "id": "Pledge_of_Absolution:0",
+      "slug": "Pledge_of_Absolution",
+      "en": {
+        "name": "Pledge of Absolution",
+        "base": "Burnished Gauntlets",
+        "requirements": [
+          "Requires: Level 54, 37 Str, 37 Dex"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(80—120)% increased Armour and Evasion",
+            "(8—14)% increased Attack Speed",
+            "Gain Deflection Rating equal to 100% of Missing Armour",
+            "(80—100)% increased Armour Break Duration",
+            "Break your Armour equal to 1% of Physical Damage you deal with Hits",
+            "You have Divine Strikes while your Armour is Fully Broken",
+            "Hits against you Break Armour equal to (40—60)% of Physical Damage"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "净罪誓约",
+        "base": "冷芒手甲",
+        "requirements": [
+          "需求： 等级 54, 37 力量, 37 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲与闪避提高 (80—120)%",
+            "攻击速度提高 (8—14)%",
+            "获得等同于 100% 损失护甲的偏转值",
+            "护甲破损持续时间延长 (80—100)%",
+            "你的护甲粉碎时，粉碎量等同于你击中造成的物理伤害的 1%",
+            "你的护甲被完全粉碎时，获得至圣打击",
+            "对你造成的击中会粉碎护甲，粉碎量等同于物理伤害的 (40—60)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Pragmatism:0",
+      "slug": "Pragmatism",
+      "en": {
+        "name": "Pragmatism",
+        "base": "Maji Platemail",
+        "requirements": [
+          "Requires: Level 65, 67 Str, 67 Dex"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(200—260)% increased Armour and Evasion",
+            "+(10—20)% to all Elemental Resistances",
+            "+17% to Chaos Resistance",
+            "+(1—3) Charm Slots",
+            "Charms cannot be Used",
+            "Grants Wildwood Empowerment Bonuses based on your Charms"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "独断专行",
+        "base": "众神板甲",
+        "requirements": [
+          "需求： 等级 65, 67 力量, 67 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲与闪避提高 (200—260)%",
+            "所有元素抗性 +(10—20)%",
+            "混沌抗性 +17%",
+            "咒符栏 +(1—3)",
+            "无法使用咒符",
+            "根据你的咒符获得荒林强化加成"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Prism_Guardian:0",
+      "slug": "Prism_Guardian",
+      "en": {
+        "name": "Prism Guardian",
+        "base": "Intricate Crest Shield",
+        "requirements": [
+          "Requires: Level 65, 50 Str, 50 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Raise Shield"
+          ],
+          "explicit": [
+            "(150—200)% increased Armour and Energy Shield",
+            "+50 to Spirit",
+            "+(20—30) to Dexterity",
+            "+(10—20)% to all Elemental Resistances",
+            "1% increased Spirit Reservation Efficiency of Buff Skills per 100 Maximum Life"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "元素的庇护",
+        "base": "精巧纹章盾",
+        "requirements": [
+          "需求： 等级 65, 50 力量, 50 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 架盾"
+          ],
+          "explicit": [
+            "护甲与能量护盾提高 (150—200)%",
+            "+50 精魂",
+            "+(20—30) 敏捷",
+            "所有元素抗性 +(10—20)%",
+            "每 100 点生命上限使增益技能的精魂保留效能提高 1%"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nPrism Guardian\nIntricate Crest Shield\nArmour: 308\nEnergy Shield: 85\nQuality: 0\nLevelReq: 65\nImplicits: 1\nGrants Skill: Raise Shield\n{range:0.5}(150-200)% increased Armour and Energy Shield\n+50 to Spirit\n{range:0.5}+(20-30) to Dexterity\n{range:0.5}+(10-20)% to all Elemental Resistances\n1% increased Spirit Reservation Efficiency of Buff Skills per 100 Maximum Life"
+    },
+    {
+      "id": "Redbeak:0",
+      "slug": "Redbeak",
+      "en": {
+        "name": "Redbeak",
+        "base": "Shortsword",
+        "requirements": [
+          "Requires: Level 1"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Parry"
+          ],
+          "explicit": [
+            "Adds (13—16) to (21—24) Physical Damage",
+            "+5% to Critical Hit Chance",
+            "10% increased Attack Speed",
+            "You count as on Low Life if you reached Low Life in the past 20 seconds",
+            "100% increased Damage while on Low Life",
+            "redbeak sword glows red [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "赤红短刃",
+        "base": "短剑",
+        "requirements": [
+          "需求： 等级 1"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 招架"
+          ],
+          "explicit": [
+            "附加 (13—16) - (21—24) 物理伤害",
+            "暴击几率 +5%",
+            "攻击速度提高 10%",
+            "若你在过去 20 秒内曾达到低血，则仍被视为处于低血",
+            "伤害在低血时提高 100%",
+            "redbeak sword glows red [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Reins_of_the_Lord:0",
+      "slug": "Reins_of_the_Lord",
+      "en": {
+        "name": "Reins of the Lord",
+        "base": "Scarlet Pendant",
+        "requirements": [
+          "Requires: Level 60"
+        ],
+        "modifiers": {
+          "implicit": [
+            "(15—25)% of Skill Mana Costs Converted to Life Costs"
+          ],
+          "explicit": [
+            "(25—50)% increased Armour",
+            "+(175—225) to maximum Life",
+            "(20—30)% increased Magnitude of Bleeding you inflict",
+            "Losing Life causes you to gain that much Corrupted Blood",
+            "(25—100)% reduced additional Life Loss from Corrupted Blood",
+            "When Corrupted Blood reaches half your maximum Life, remove it to gain Petrified Blood"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "君王之缰",
+        "base": "猩红坠饰",
+        "requirements": [
+          "需求： 等级 60"
+        ],
+        "modifiers": {
+          "implicit": [
+            "技能的魔力消耗的 (15—25)% 转化为生命消耗"
+          ],
+          "explicit": [
+            "护甲提高 (25—50)%",
+            "+(175—225) 生命上限",
+            "你造成的流血强度提高 (20—30)%",
+            "损失生命时，你会获得等量的腐化之血",
+            "腐化之血造成的额外生命损失降低 (25—100)%",
+            "当腐化之血达到你生命上限的一半时，可将其移除并获得赤血凝结"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Riptide:0",
+      "slug": "Riptide",
+      "en": {
+        "name": "Riptide",
+        "base": "Seaglass Spear",
+        "requirements": [
+          "Requires: Level 65, 29 Str, 71 Dex, 50 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Spear Throw",
+            "Grants Skill: Level 15 Tasalio's Charge",
+            "Strikes are Ancestrally Boosted, no more than once every 6 seconds"
+          ],
+          "explicit": [
+            "Adds (118—138) to (212—242) Cold Damage",
+            "Gain (15—25)% of Damage as Extra Cold Damage against Frozen targets",
+            "+(5—7)% to Critical Hit Chance",
+            "+(20—30) to Dexterity",
+            "(200—300)% increased Freeze Buildup inflicted on Parried targets"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "激流猎手",
+        "base": "海琉长矛",
+        "requirements": [
+          "需求： 等级 65, 29 力量, 71 敏捷, 50 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 战矛飞掷",
+            "获得技能: 等级 15 塔萨里奥之冲刺",
+            "打击获得先祖加持，每 6 秒最多获得一次"
+          ],
+          "explicit": [
+            "附加 (118—138) - (212—242) 冰霜伤害",
+            "敌人被冻结时，获得等同于伤害 (15—25)% 的额外冰霜伤害",
+            "暴击几率 +(5—7)%",
+            "+(20—30) 敏捷",
+            "对被招架目标施加的冻结积蓄提高 (200—300)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Sable_Edge:0",
+      "slug": "Sable_Edge",
+      "en": {
+        "name": "Sable Edge",
+        "base": "Covetous Blade",
+        "requirements": [
+          "Requires: Level 65, 84 Str, 59 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 15 Feasting Blade",
+            "Leeches (15—20)% of Physical Damage as Life"
+          ],
+          "explicit": [
+            "(250—350)% increased Physical Damage",
+            "+(2—3) to Level of all Melee Skills",
+            "+(20—30) to Strength and Dexterity",
+            "Bleeding you inflict deals damage 100% faster",
+            "25% increased Attack Speed while Leeching",
+            "Life Leech effects are not removed when Unreserved Life is Filled"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "玄锋",
+        "base": "贪欲之刃",
+        "requirements": [
+          "需求： 等级 65, 84 力量, 59 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 15 噬血之刃",
+            "物理伤害的 (15—20)% 转化为生命偷取"
+          ],
+          "explicit": [
+            "物理伤害提高 (250—350)%",
+            "所有近战技能等级 +(2—3)",
+            "+(20—30) 力量和敏捷",
+            "你造成的流血伤害生效速度加快 100%",
+            "生命偷取时攻击速度提高 25%",
+            "未保留的生命全满时不移除生命偷取效果"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Screamcatcher:0",
+      "slug": "Screamcatcher",
+      "en": {
+        "name": "Screamcatcher",
+        "base": "Roaring Staff",
+        "requirements": [
+          "Requires: Level 49, 87 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Unleash",
+            "Grants Skill: Level 12 Eternal Screams"
+          ],
+          "explicit": [
+            "(83—97)% more Spell Damage",
+            "+30 to Intelligence",
+            "+3 to Level of all Physical Spell Skills",
+            "Debuffs you inflict have (20—30)% increased Slow Magnitude",
+            "Deal no Elemental Damage",
+            "Enemies Pinned by you are Pacified",
+            "50% increased Pin Buildup",
+            "Trigger Eternal Screams when you Pin a target"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "囚啸之杖",
+        "base": "咆哮长杖",
+        "requirements": [
+          "需求： 等级 49, 87 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 释出",
+            "获得技能: 等级 12 无尽尖啸"
+          ],
+          "explicit": [
+            "法术伤害总增 (83—97)%",
+            "+30 智慧",
+            "所有物理法术技能等级 +3",
+            "你造成的减益的减速强度提高 (20—30)%",
+            "无法造成元素伤害",
+            "被你定身的敌人获得平静",
+            "定身积蓄值提高 50%",
+            "你定身目标时，触发永恒尖啸"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Season_of_the_Hunt:0",
+      "slug": "Season_of_the_Hunt",
+      "en": {
+        "name": "Season of the Hunt",
+        "base": "Overseer Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Empowers the Map Boss of a Map",
+            "10 uses remaining"
+          ],
+          "explicit": [
+            "Map Bosses are Hunted by Azmeri Spirits"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "狩猎时节",
+        "base": "霸主石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "强化一张地图中的地图首领",
+            "剩余次数：10"
+          ],
+          "explicit": [
+            "地图首领被阿兹莫里之灵追猎"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Seeing_Stars:0",
+      "slug": "Seeing_Stars",
+      "en": {
+        "name": "Seeing Stars",
+        "base": "Marching Mace",
+        "requirements": [
+          "Requires: Level 54, 96 Str"
+        ],
+        "modifiers": {
+          "implicit": [
+            "(20—25)% Surpassing chance for Empowered Slams to cause an Aftershock"
+          ],
+          "explicit": [
+            "Adds (24—31) to (36—46) Cold Damage",
+            "Adds (1—5) to (66—90) Lightning Damage",
+            "(10—20)% increased Attack Speed",
+            "Energy Generation is doubled"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "迷星之锤",
+        "base": "行军之锤",
+        "requirements": [
+          "需求： 等级 54, 96 力量"
+        ],
+        "modifiers": {
+          "implicit": [
+            "强化猛击有 (20—25)% 的溢出几率造成一次余震"
+          ],
+          "explicit": [
+            "附加 (24—31) - (36—46) 冰霜伤害",
+            "附加 (1—5) - (66—90) 闪电伤害",
+            "攻击速度提高 (10—20)%",
+            "产生的能量翻倍"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Seskes_Spoon:0",
+      "slug": "Seskes_Spoon",
+      "en": {
+        "name": "Seske's Spoon",
+        "base": "Crone Knife",
+        "requirements": [
+          "Requires: Level 5, 9 Dex, 8 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "local weapon implicit hidden % base damage is cold [25]"
+          ],
+          "explicit": [
+            "Adds (6—9) to (11—16) Physical Damage",
+            "+8% to Critical Hit Chance",
+            "100% increased Critical Hit chance with Ambushing Skills",
+            "Hits Daze enemies that are on full life",
+            "Recover (22—33) Mana when you Kill an Enemy with a Critical Hit"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "塞丝克的汤匙",
+        "base": "巫妪小刀",
+        "requirements": [
+          "需求： 等级 5, 9 敏捷, 8 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "local weapon implicit hidden % base damage is cold [25]"
+          ],
+          "explicit": [
+            "附加 (6—9) - (11—16) 物理伤害",
+            "暴击几率 +8%",
+            "伏击技能的暴击率提高 100%",
+            "击中满血的敌人会使其恍惚",
+            "使用暴击击败敌人时，回复 (22—33) 点魔力"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Seven-League_Step:0",
+      "slug": "Seven-League_Step",
+      "en": {
+        "name": "Seven-League Step",
+        "base": "Featherweight Boots",
+        "requirements": [
+          "Requires: Level 1"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "40% increased Movement Speed"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "神行靴",
+        "base": "轻羽长靴",
+        "requirements": [
+          "需求： 等级 1"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "移动速度提高 40%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Shattered_Moon:0",
+      "slug": "Shattered_Moon",
+      "en": {
+        "name": "Shattered Moon",
+        "base": "Frigid Wand",
+        "requirements": [
+          "Requires: Level 45, 80 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Arohongui's Bloodmoon",
+            "Grants Skill: Level 11 Bloodmoon Crystals"
+          ],
+          "explicit": [
+            "Trigger Blood Moon Crystals on Hitting a Bleeding and Frozen target",
+            "(51—63)% more Spell Cold Damage",
+            "(25—50)% chance to inflict Bleeding on Critical Hit with Spells",
+            "Cold Damage also Contributes to Bleeding Magnitude",
+            "Aggravate Bleeding on targets you Freeze"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "裂月",
+        "base": "严寒法杖",
+        "requirements": [
+          "需求： 等级 45, 80 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 亚欧红古的血月",
+            "获得技能: 等级 11 血月晶体"
+          ],
+          "explicit": [
+            "击中同时流血和冻结的目标时，触发血月水晶",
+            "法术冰霜伤害总增 (51—63)%",
+            "法术暴击击中时有 (25—50)% 的几率施加流血",
+            "冰霜伤害也作用于流血强度",
+            "使你冻结的目标身上的流血效果变为恶性"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Shiversting:0",
+      "slug": "Shiversting",
+      "en": {
+        "name": "Shiversting",
+        "base": "Bastard Sword",
+        "requirements": [
+          "Requires: Level 5, 9 Str, 8 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 2 Arctic Cyclone"
+          ],
+          "explicit": [
+            "(60—90)% increased Physical Damage",
+            "Adds (15—20) to (30—40) Cold Damage",
+            "Leeches (8—10)% of Physical Damage as Mana",
+            "50% increased Freeze Buildup",
+            "Cannot be Frozen"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "寒光剑",
+        "base": "步兵巨剑",
+        "requirements": [
+          "需求： 等级 5, 9 力量, 8 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 2 极寒旋风斩"
+          ],
+          "explicit": [
+            "物理伤害提高 (60—90)%",
+            "附加 (15—20) - (30—40) 冰霜伤害",
+            "物理伤害的 (8—10)% 转化为魔力偷取",
+            "冻结积蓄值提高 50%",
+            "无法被冻结"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Siegebreaker:0",
+      "slug": "Siegebreaker",
+      "en": {
+        "name": "Siegebreaker",
+        "base": "Ornate Belt",
+        "requirements": [
+          "Requires: Level 50"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 12 Bunkerbuster",
+            "Has (1—3) Charm Slots",
+            "(10—15)% reduced Charm Charges used"
+          ],
+          "explicit": [
+            "+(60—100) to maximum Life",
+            "+(20—30) to Strength",
+            "Minions have (20—30)% increased maximum Life",
+            "Minions Regenerate (1—2)% of maximum Life per second",
+            "-1.5 seconds to Minion Revival timer when you cast Bunkerbuster"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "突围者",
+        "base": "华丽腰带",
+        "requirements": [
+          "需求： 等级 50"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 12 地堡克星",
+            "具有 (1—3) 个咒符位",
+            "使用的咒符充能降低 (10—15)%"
+          ],
+          "explicit": [
+            "+(60—100) 生命上限",
+            "+(20—30) 力量",
+            "召唤生物的生命上限提高 (20—30)%",
+            "召唤生物每秒回复 (1—2)% 生命",
+            "施放堡垒粉碎者时，召唤生物复活计时器 -1.5 秒"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Silks_of_Veneration:0",
+      "slug": "Silks_of_Veneration",
+      "en": {
+        "name": "Silks of Veneration",
+        "base": "Arcane Raiment",
+        "requirements": [
+          "Requires: Level 67, 121 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "+1 to maximum number of Elemental Infusions"
+          ],
+          "explicit": [
+            "(150—200)% increased Energy Shield",
+            "+(30—50) to Spirit",
+            "+(20—30) to Intelligence",
+            "(30—50)% increased Energy Shield Recharge Rate",
+            "Current Energy Shield also grants Elemental Damage reduction"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "敬奉之绸",
+        "base": "秘法之衣",
+        "requirements": [
+          "需求： 等级 67, 121 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "元素灌注数量上限 +1"
+          ],
+          "explicit": [
+            "能量护盾提高 (150—200)%",
+            "+(30—50) 精魂",
+            "+(20—30) 智慧",
+            "能量护盾充能率提高 (30—50)%",
+            "当前能量护盾也会提供元素伤害减免"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Solerais_Radiance:0",
+      "slug": "Solerais_Radiance",
+      "en": {
+        "name": "Solerai's Radiance",
+        "base": "Plate Belt",
+        "requirements": [
+          "Requires: Level 45"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 11 Blazing Glare",
+            "Has (1—3) Charm Slots",
+            "+(140—180) to Armour"
+          ],
+          "explicit": [
+            "+(30—50)% to Fire Resistance",
+            "(10—20)% increased Light Radius",
+            "Ignites you inflict on Blinded targets deal Damage (80—100)% faster",
+            "Targets Blinded by you cannot inflict Damaging Ailments"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "索瑞的辉光",
+        "base": "嵌板腰带",
+        "requirements": [
+          "需求： 等级 45"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 11 炽燃怒视",
+            "具有 (1—3) 个咒符位",
+            "+(140—180) 护甲"
+          ],
+          "explicit": [
+            "火焰抗性 +(30—50)%",
+            "照亮范围提高 (10—20)%",
+            "你对被致盲的目标施加的点燃造成伤害的速度提高 (80—100)%",
+            "被你致盲的目标无法施加伤害性异常状态"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Sorrowshroud:0",
+      "slug": "Sorrowshroud",
+      "en": {
+        "name": "Sorrowshroud",
+        "base": "Ascetic Garb",
+        "requirements": [
+          "Requires: Level 51, 45 Dex, 45 Int"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(180—240)% increased Evasion and Energy Shield",
+            "+(20—30) to Dexterity",
+            "(30—50)% increased Critical Hit chance with Ambushing Skills",
+            "Shades cannot be damaged by enemies while you have no Equipped Helmet",
+            "Shade duration is infinite"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "哀痛裹纱",
+        "base": "苦修束衣",
+        "requirements": [
+          "需求： 等级 51, 45 敏捷, 45 智慧"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "闪避与能量护盾提高 (180—240)%",
+            "+(20—30) 敏捷",
+            "伏击技能的暴击率提高 (30—50)%",
+            "当你没有已装备的头盔时，[shade|幽影]不会受到敌人伤害",
+            "[shade|幽影]持续时间为无限"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Spinehail:0",
+      "slug": "Spinehail",
+      "en": {
+        "name": "Spinehail",
+        "base": "Penetrating Quiver",
+        "requirements": [
+          "Requires: Level 55"
+        ],
+        "modifiers": {
+          "implicit": [
+            "+100% Surpassing chance to Pierce a target"
+          ],
+          "explicit": [
+            "Minions Revive (60—80)% faster",
+            "(40—60)% increased Reservation Efficiency of Minion Skills",
+            "Bow Attacks Sacrifice a random Reviving Minion to fire (2—3) additional Arrows",
+            "Bow Attacks that Sacrifice a Minion are Pinning",
+            "Bow Attacks that Sacrifice a Minion Gain (30—40)% of Damage as Extra Physical Damage"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "棘刺冰雹",
+        "base": "穿射箭袋",
+        "requirements": [
+          "需求： 等级 55"
+        ],
+        "modifiers": {
+          "implicit": [
+            "100% 的几率穿透一个敌人"
+          ],
+          "explicit": [
+            "召唤生物的复活速度加快 (60—80)%",
+            "召唤生物技能的保留效能提高 (40—60)%",
+            "弓类攻击献祭一个随机的可复活召唤生物，并额外发射 (2—3) 支箭矢",
+            "献祭召唤生物的弓类攻击会定身敌人",
+            "献祭召唤生物的弓类攻击获得等同于 (30—40)% 伤害的额外物理伤害"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Stalwart_Ode:0",
+      "slug": "Stalwart_Ode",
+      "en": {
+        "name": "Stalwart Ode",
+        "base": "Laminate Buckler",
+        "requirements": [
+          "Requires: Level 45, 64 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Parry"
+          ],
+          "explicit": [
+            "+(80—120) to maximum Energy Shield",
+            "(80—120)% increased Evasion Rating",
+            "+(10—15)% to all Elemental Resistances",
+            "Prevent +(5—10)% of Damage from Deflected Hits while you have a Magic Barrier",
+            "Gain 1 Magic Barrier when you inflict Parried"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "坚毅颂歌",
+        "base": "合板轻盾",
+        "requirements": [
+          "需求： 等级 45, 64 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 招架"
+          ],
+          "explicit": [
+            "+(80—120) 能量护盾上限",
+            "闪避值提高 (80—120)%",
+            "所有元素抗性 +(10—15)%",
+            "当你有魔法屏障时，抵挡 +(5—10)% 的偏转击中伤害",
+            "施加被招架时获得 1 层魔法屏障"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Biting_Gale:0",
+      "slug": "The_Biting_Gale",
+      "en": {
+        "name": "The Biting Gale",
+        "base": "Full Plate",
+        "requirements": [
+          "Requires: Level 33, 54 Str"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(70—100)% increased Armour",
+            "+(60—80) to maximum Life",
+            "+(10—15)% to all Elemental Resistances",
+            "Deflect all Hits you take while you have Endurance Charges",
+            "-10% to amount of Damage Prevented by Deflection",
+            "Lose 1 Endurance Charge when you take Damage from a Deflected Hit",
+            "unique kingsguard endurance art variation [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "刺骨狂风",
+        "base": "连身铠甲",
+        "requirements": [
+          "需求： 等级 33, 54 力量"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲提高 (70—100)%",
+            "+(60—80) 生命上限",
+            "所有元素抗性 +(10—15)%",
+            "拥有耐力球时偏转所受的全部击中",
+            "偏转阻挡的伤害-10%",
+            "受到偏转击中伤害时失去 1 个耐力球",
+            "unique kingsguard endurance art variation [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Burden_of_Leadership:0",
+      "slug": "The_Burden_of_Leadership",
+      "en": {
+        "name": "The Burden of Leadership",
+        "base": "Tapestry Relic",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Zarokh, the Temporal drops Sekhema's Resolve",
+            "Rooms are unknown on the Trial Map",
+            "This item is destroyed when applied to a Trial"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "领袖的重负",
+        "base": "挂毯遗物",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "扎洛卡，时空之灵会掉落丝克玛的决心",
+            "试炼地图上的房间变为未知",
+            "对试炼使用时摧毁该物品"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Celestial_Brace:0",
+      "slug": "The_Celestial_Brace",
+      "en": {
+        "name": "The Celestial Brace",
+        "base": "Destroyer Mitts",
+        "requirements": [
+          "Requires: Level 61, 76 Str"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(140—200)% increased Armour",
+            "Adds (12—16) to (24—30) Physical Damage to Attacks",
+            "(10—15)% increased Block chance",
+            "Gain Fortified when you Block a Hit while your Shield is Raised",
+            "Your Armour cannot be Broken"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "天界拥怀",
+        "base": "毁灭护手",
+        "requirements": [
+          "需求： 等级 61, 76 力量"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲提高 (140—200)%",
+            "攻击附加 (12—16) - (24—30) 物理伤害",
+            "格挡几率提高 (10—15)%",
+            "举起盾牌时，格挡击中会使你获得护体",
+            "你的护甲无法被粉碎"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Changing_Seasons:0",
+      "slug": "The_Changing_Seasons",
+      "en": {
+        "name": "The Changing Seasons",
+        "base": "Seal Relic",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Zarokh, the Temporal drops Sandstorm Visage",
+            "Cannot restore Honour",
+            "This item is destroyed when applied to a Trial"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "季节变迁",
+        "base": "封印遗物",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "扎洛卡，时空之灵会掉落禁域面容",
+            "无法恢复荣誉",
+            "对试炼使用时摧毁该物品"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Desperate_Alliance:0",
+      "slug": "The_Desperate_Alliance",
+      "en": {
+        "name": "The Desperate Alliance",
+        "base": "Vase Relic",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Zarokh, the Temporal drops Against the Darkness",
+            "Zarokh, the Temporal deals 100% more Damage",
+            "Zarokh, the Temporal takes 75% less Damage",
+            "This item is destroyed when applied to a Trial"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "绝境同盟",
+        "base": "花瓶遗物",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "扎洛卡，时空之灵会掉落抗衡黑暗",
+            "扎洛卡，时空之灵造成的伤害总增 100%",
+            "扎洛卡，时空之灵受到的伤害总降 75%",
+            "对试炼使用时摧毁该物品"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Flame_of_Hope:0",
+      "slug": "The_Flame_of_Hope",
+      "en": {
+        "name": "The Flame of Hope",
+        "base": "Tribal Bow",
+        "requirements": [
+          "Requires: Level 50, 89 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 12 Blazing Vortex",
+            "Targets can be affected by +1 of your Poisons at the same time"
+          ],
+          "explicit": [
+            "Adds (152—195) to (449—517) Fire Damage",
+            "(13—18)% increased Attack Speed",
+            "Ignites inflicted with this Weapon Spread to other",
+            "Enemies that stay within 2 metres for 0.5 seconds",
+            "Modifiers which make Ignite deal damage faster also affect how quickly it Spreads",
+            "Ignites you inflict deal Damage (50—100)% faster",
+            "Avatar of Fire",
+            "visual flaming arrows [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "希望之火",
+        "base": "部族弓",
+        "requirements": [
+          "需求： 等级 50, 89 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 12 炽焰漩涡",
+            "目标可以同时受到你造成的 +1 个中毒效果影响"
+          ],
+          "explicit": [
+            "附加 (152—195) - (449—517) 火焰伤害",
+            "攻击速度提高 (13—18)%",
+            "使用该战斗武器施加的点燃会扩散至",
+            "在 2 米范围内停留 0.5 秒的其他敌人身上",
+            "修正点燃并使其造成伤害速度更快的词缀同样影响其扩散速度",
+            "你造成的点燃的伤害生效速度加快 (50—100)%",
+            "火之化身",
+            "visual flaming arrows [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Grand_Project:0",
+      "slug": "The_Grand_Project",
+      "en": {
+        "name": "The Grand Project",
+        "base": "Irradiated Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds Irradiated to a Map",
+            "1 uses remaining"
+          ],
+          "explicit": [
+            "Can only be applied to Precursor Tower Maps",
+            "Completing the Tower makes all nearby Maps accessible"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "宏伟计划",
+        "base": "能量辐照石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加能量辐照",
+            "剩余次数：1"
+          ],
+          "explicit": [
+            "只能应用于先驱高塔地图",
+            "完成高塔后解锁所有附近的地图"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Hallowed_Monarch:0",
+      "slug": "The_Hallowed_Monarch",
+      "en": {
+        "name": "The Hallowed Monarch",
+        "base": "Lavish Crown",
+        "requirements": [
+          "Requires: Level 54, 42 Str, 42 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 13 Holyflame Link"
+          ],
+          "explicit": [
+            "(150—200)% increased Armour and Energy Shield",
+            "+(10—15) to all Attributes",
+            "+(10—15)% to all Elemental Resistances",
+            "50% increased Light Radius",
+            "On Killing a Rare monster, a random Linked Minion gains its Modifiers for 60 seconds"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "圣洁君临",
+        "base": "奢华王冠",
+        "requirements": [
+          "需求： 等级 54, 42 力量, 42 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 13 圣焰羁绊"
+          ],
+          "explicit": [
+            "护甲与能量护盾提高 (150—200)%",
+            "+(10—15) 全属性",
+            "所有元素抗性 +(10—15)%",
+            "照亮范围提高 50%",
+            "击败稀有怪物时，一个随机受到羁绊的召唤生物获得其词缀，持续 60 秒"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Honoured_Dead:0",
+      "slug": "The_Honoured_Dead",
+      "en": {
+        "name": "The Honoured Dead",
+        "base": "Closed Helm",
+        "requirements": [
+          "Requires: Level 45, 36 Str, 36 Dex"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "10% increased Movement Speed",
+            "(100—150)% increased Armour and Evasion",
+            "+(115—155) to maximum Life",
+            "+(11—17)% to Chaos Resistance",
+            "Targets you Fully Armour Break count as on Full Life",
+            "Critical Hits Break (500—750) Armour",
+            "banished knight armour break art variation [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "以死为荣",
+        "base": "封闭之盔",
+        "requirements": [
+          "需求： 等级 45, 36 力量, 36 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "移动速度提高 10%",
+            "护甲与闪避提高 (100—150)%",
+            "+(115—155) 生命上限",
+            "混沌抗性 +(11—17)%",
+            "被你完全粉碎护甲的目标视作满血",
+            "暴击击中会粉碎 (500—750) 点护甲",
+            "banished knight armour break art variation [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Last_Flame:0",
+      "slug": "The_Last_Flame",
+      "en": {
+        "name": "The Last Flame",
+        "base": "Incense Relic",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Zarokh, the Temporal drops Temporalis",
+            "Damage taken cannot be Absorbed",
+            "Maximum Honour is 1",
+            "Cannot be used with Trials below level 80",
+            "This item is destroyed when applied to a Trial"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "终末之火",
+        "base": "熏香遗物",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "扎洛卡，时空之灵会掉落时空之肌",
+            "受到的伤害无法被吸收",
+            "荣誉上限为 1",
+            "无法在等级低于 80 的试炼中使用",
+            "对试炼使用时摧毁该物品"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Leviathan:0",
+      "slug": "The_Leviathan",
+      "en": {
+        "name": "The Leviathan",
+        "base": "Chieftain Cuirass",
+        "requirements": [
+          "Requires: Level 50, 80 Str"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(150—300)% increased Armour",
+            "+30 to Spirit",
+            "+(35—50)% to Fire and Cold Resistances",
+            "Gain 1 Leviathan Scale every 4 seconds",
+            "Gain 3 Leviathan Scales for each Endurance Charge you consume",
+            "You have no Lightning Resistance"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "海怪",
+        "base": "酋长胸甲",
+        "requirements": [
+          "需求： 等级 50, 80 力量"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲提高 (150—300)%",
+            "+30 精魂",
+            "+(35—50)% 火焰与冰霜抗性",
+            "每 4 秒获得 1 层利维坦之铠",
+            "每消耗一个耐力球获得 3 层利维坦之铠",
+            "你没有闪电抗性"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Masters_Reach:0",
+      "slug": "The_Masters_Reach",
+      "en": {
+        "name": "The Master's Reach",
+        "base": "Tethering Bands",
+        "requirements": [
+          "Requires: Level 65, 55 Str, 55 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 15 Untether"
+          ],
+          "explicit": [
+            "(200—300)% increased Armour and Energy Shield",
+            "+(75—125) to maximum Life",
+            "+(15—25) to Intelligence",
+            "Reveal Weaknesses against Rare and Unique enemies",
+            "Eat a Soul when you Hit an enemy with an Open Weakness",
+            "(80—100)% of damage taken from enemies with an Open Weakness Recouped as Life",
+            "unique reveal weakness art variation [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "主宰之握",
+        "base": "锁魂束带",
+        "requirements": [
+          "需求： 等级 65, 55 力量, 55 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 15 深渊心爆"
+          ],
+          "explicit": [
+            "护甲与能量护盾提高 (200—300)%",
+            "+(75—125) 生命上限",
+            "+(15—25) 智慧",
+            "对稀有和传奇敌人揭示弱点",
+            "击中带有弱点暴露的敌人时，吞噬一个灵魂",
+            "将所受来自带有弱点暴露敌人 (80—100)% 的伤害吸纳为生命",
+            "unique reveal weakness art variation [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Peacemakers_Draught:0",
+      "slug": "The_Peacemakers_Draught",
+      "en": {
+        "name": "The Peacemaker's Draught",
+        "base": "Amphora Relic",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "Zarokh, the Temporal drops 1 additional Baryas",
+            "Your Armour, Evasion and Energy Shield are zero",
+            "This item is destroyed when applied to a Trial"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "求和者的饮剂",
+        "base": "土罐遗物",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "扎洛卡，时空之灵额外掉落 1 个巴雅",
+            "你的护甲，闪避与能量护盾为 0",
+            "对试炼使用时摧毁该物品"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Sands_of_Time:0",
+      "slug": "The_Sands_of_Time",
+      "en": {
+        "name": "The Sands of Time",
+        "base": "Chronal Sceptre",
+        "requirements": [
+          "Requires: Level 58, 102 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Transience",
+            "Grants Skill: Level 14 Suspend in Time"
+          ],
+          "explicit": [
+            "70% reduced Spirit",
+            "(4—6)% increased Cast Speed for each different Non-Instant Spell you've Cast Recently",
+            "(3—4)% increased Mana Regeneration Rate per 10 Reserved Spirit",
+            "10% increased Spell Damage per 10 Unreserved Spirit",
+            "Trigger Suspend in Time on casting a Spell"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "时之沙",
+        "base": "时序权杖",
+        "requirements": [
+          "需求： 等级 58, 102 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 刹那",
+            "获得技能: 等级 14 时空凝滞"
+          ],
+          "explicit": [
+            "该装备精魂降低 70%",
+            "近期每施放一个不同的非瞬发法术，施法速度提高 (4—6)%",
+            "每有 10 点已保留的精魂，魔力再生速度提高 (3—4)%",
+            "每有 10 点未保留的精魂，法术伤害提高 10%",
+            "施放法术时，触发时空凝滞"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Surrender:0",
+      "slug": "The_Surrender",
+      "en": {
+        "name": "The Surrender",
+        "base": "Vaal Tower Shield",
+        "requirements": [
+          "Requires: Level 75, 107 Str"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Raise Shield"
+          ],
+          "explicit": [
+            "(40—60)% increased Block chance",
+            "(150—200)% increased Armour",
+            "+(150—200) to Stun Threshold",
+            "Recover 4% of maximum Life when you Block"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "降伏",
+        "base": "瓦尔塔盾",
+        "requirements": [
+          "需求： 等级 75, 107 力量"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 架盾"
+          ],
+          "explicit": [
+            "格挡几率提高 (40—60)%",
+            "护甲提高 (150—200)%",
+            "+(150—200) 晕眩阈值",
+            "格挡时回复生命上限的 4%"
+          ],
+          "mutated": []
+        }
+      },
+      "pobRaw": "Rarity: UNIQUE\nThe Surrender\nVaal Tower Shield\nArmour: 671\nQuality: 0\nLevelReq: 75\nImplicits: 1\nGrants Skill: Raise Shield\n{range:0.5}(40-60)% increased Block chance\n{range:0.5}(150-200)% increased Armour\n{range:0.5}+(150-200) to Stun Threshold\nRecover 4% of maximum Life when you Block"
+    },
+    {
+      "id": "The_Thaumic_Draw:0",
+      "slug": "The_Thaumic_Draw",
+      "en": {
+        "name": "The Thaumic Draw",
+        "base": "Volant Quiver",
+        "requirements": [
+          "Requires: Level 60"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 14 Archmage",
+            "Grants Skill: Level 14 Mana Tempest",
+            "(20—30)% increased Arrow Speed"
+          ],
+          "explicit": [
+            "+(150—250) to maximum Mana",
+            "(10—16)% increased Attack Speed",
+            "Leeches (8—10)% of Physical Damage as Mana",
+            "(80—100)% increased Mana Recovery from Flasks",
+            "Benefits granted by Archmage also apply to Attacks",
+            "Mana Leech recovers based on Lightning Damage as well as Physical Damage",
+            "Benefits granted by Mana Tempest also apply to Attacks"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "奇术引弦",
+        "base": "飞矢箭袋",
+        "requirements": [
+          "需求： 等级 60"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 14 大法师",
+            "获得技能: 等级 14 魔力风暴",
+            "箭矢速度提高 (20—30)%"
+          ],
+          "explicit": [
+            "+(150—250) 魔力上限",
+            "攻击速度提高 (10—16)%",
+            "物理伤害的 (8—10)% 转化为魔力偷取",
+            "药剂的魔力回复提高 (80—100)%",
+            "大法师提供的加成同样作用于攻击",
+            "魔力偷取回复量由闪电伤害和物理伤害决定",
+            "魔力风暴提供的加成同样作用于攻击"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Wanderer:0",
+      "slug": "The_Wanderer",
+      "en": {
+        "name": "The Wanderer",
+        "base": "Leather Vest",
+        "requirements": [
+          "Requires: Level 1"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "20% increased Experience gain",
+            "1% reduced Experience gained per 5 Player levels",
+            "Ignore all Movement Penalties from Armour",
+            "You cannot increase the Rarity of Items found",
+            "+(100—150) to Ailment Threshold",
+            "Wayfarer"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "游荡者",
+        "base": "皮革背心",
+        "requirements": [
+          "需求： 等级 1"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "获得的经验值提高 20%",
+            "每有 5 级玩家等级，获得的经验值降低 1%",
+            "无视护甲所带来的移动速度降低效果",
+            "你无法提高物品稀有度",
+            "异常状态阈值 +(100—150)",
+            "远行者"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "The_Watcher_in_the_Dark:0",
+      "slug": "The_Watcher_in_the_Dark",
+      "en": {
+        "name": "The Watcher in the Dark",
+        "base": "Rotwood Oar",
+        "requirements": [
+          "Requires: Level 65, 114 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Abyssal Pact",
+            "Grants Skill: Level 15 Lightless Stalker"
+          ],
+          "explicit": [
+            "+(100—150) to Spirit",
+            "+1 to Level of all Minion Skills",
+            "(10—20)% reduced Cast Speed",
+            "Minions deal (80—120)% increased Damage",
+            "Minions explode on death, dealing (8—12)% of their maximum",
+            "life as Physical Damage to enemies within 2 metres"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "黑暗守望者",
+        "base": "朽木长桨",
+        "requirements": [
+          "需求： 等级 65, 114 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 深渊契约",
+            "获得技能: 等级 15 暗光潜行者"
+          ],
+          "explicit": [
+            "+(100—150) 精魂",
+            "所有召唤生物技能等级 +1",
+            "施法速度降低 (10—20)%",
+            "召唤生物的伤害提高 (80—120)%",
+            "召唤生物死亡时爆炸，并对 2 米范围内的敌人造成等同于生命上限 (8—12)% 的物理伤害"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Thunderstep:0",
+      "slug": "Thunderstep",
+      "en": {
+        "name": "Thunderstep",
+        "base": "Studded Boots",
+        "requirements": [
+          "Requires: Level 28, 39 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 8 Thunderous Impact"
+          ],
+          "explicit": [
+            "(15—25)% increased Movement Speed",
+            "(80—100)% increased Evasion Rating",
+            "+(3—5)% to Maximum Lightning Resistance",
+            "+(30—50)% to Lightning Resistance",
+            "Skills which leap into the air Trigger Thunderous Impact when you land"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "雷鸣步伐",
+        "base": "镶钉长靴",
+        "requirements": [
+          "需求： 等级 28, 39 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 8 雷霆冲击"
+          ],
+          "explicit": [
+            "移动速度提高 (15—25)%",
+            "闪避值提高 (80—100)%",
+            "+(3—5)%闪电抗性上限",
+            "闪电抗性 +(30—50)%",
+            "会跳跃的技能在落地时触发雷鸣冲击"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Torchoak_Step:0",
+      "slug": "Torchoak_Step",
+      "en": {
+        "name": "Torchoak Step",
+        "base": "Reefsteel Greaves",
+        "requirements": [
+          "Requires: Level 45, 60 Str"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(15—20)% increased Movement Speed",
+            "(60—80)% increased Armour",
+            "+(15—25)% to Fire Resistance",
+            "(20—30)% increased Totem Placement speed",
+            "Totems gain Fire Thorns damage equal to (80—100)% of their maximum Life",
+            "Your Totems Ignite Enemies within a radius of 2 metres as though dealing Base Fire Damage equal to (160—200)% of their maximum Life"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "火柳胫甲",
+        "base": "卷钢胫甲",
+        "requirements": [
+          "需求： 等级 45, 60 力量"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "移动速度提高 (15—20)%",
+            "护甲提高 (60—80)%",
+            "火焰抗性 +(15—25)%",
+            "你的图腾放置速度提高 (20—30)%",
+            "图腾获得等同于其生命上限 (80—100)% 的火焰荆棘伤害",
+            "你的图腾会点燃 2 米范围内的敌人，视作造成等同于其生命上限 (160—200)% 的基础火焰伤害"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Umbilicus_Immortalis:0",
+      "slug": "Umbilicus_Immortalis",
+      "en": {
+        "name": "Umbilicus Immortalis",
+        "base": "Rawhide Belt",
+        "requirements": [
+          "Requires: Level 24"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Has (1—3) Charm Slots",
+            "(30—40)% increased Life Recovery from Flasks"
+          ],
+          "explicit": [
+            "+(20—30) to Intelligence",
+            "Minions have (20—30)% increased maximum Life",
+            "Your Life Flask also applies to your Minions",
+            "Life Flasks gain 0.5 charges per Second",
+            "Undead Minions cannot be killed",
+            "Undead Minions deal 5% less damage per 5% of maximum Life they have missing"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "不朽系命",
+        "base": "生皮腰带",
+        "requirements": [
+          "需求： 等级 24"
+        ],
+        "modifiers": {
+          "implicit": [
+            "具有 (1—3) 个咒符位",
+            "药剂的生命回复提高 (30—40)%"
+          ],
+          "explicit": [
+            "+(20—30) 智慧",
+            "召唤生物的生命上限提高 (20—30)%",
+            "你的生命药剂同样作用于你的召唤生物",
+            "生命药剂每秒获得 0.5 次充能",
+            "亡灵召唤生物无法被击败",
+            "亡灵召唤生物每损失 5% 生命上限，造成的伤害总降 5%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Unforeseen_Consequences:0",
+      "slug": "Unforeseen_Consequences",
+      "en": {
+        "name": "Unforeseen Consequences",
+        "base": "Abyss Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds Abysses to a Map",
+            "1 uses remaining"
+          ],
+          "explicit": [
+            "Map contains (14—18) additional Abysses",
+            "Map is overrun by the Abyssal",
+            "map abyss tower augment quantity +% final from overrun unique tablet [-75]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "无常因果",
+        "base": "深渊石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加深渊",
+            "剩余次数：1"
+          ],
+          "explicit": [
+            "地图额外包含 (14—18) 个深渊",
+            "地图被深渊侵占",
+            "map abyss tower augment quantity +% final from overrun unique tablet [-75]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Vile_Communion:0",
+      "slug": "Vile_Communion",
+      "en": {
+        "name": "Vile Communion",
+        "base": "Lapis Amulet",
+        "requirements": [
+          "Requires: Level 53"
+        ],
+        "modifiers": {
+          "implicit": [
+            "+(10—15) to Intelligence"
+          ],
+          "explicit": [
+            "+1 to Level of all Chaos Spell Skills",
+            "Mana Flasks gain 0.5 charges per Second",
+            "When you cast a Spell, set a Mana Flask with greater than 50% of maximum Charges remaining to 50%",
+            "That Spell deals 2% more Chaos Damage over Time per Flask Charge removed this way",
+            "Consume all Power Charges every 8 seconds to cause Mana Flasks to gain 20 Flask Charges per Power Charge Consumed",
+            "feast of entropy surge [1]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "邪血圣餐",
+        "base": "海玉项链",
+        "requirements": [
+          "需求： 等级 53"
+        ],
+        "modifiers": {
+          "implicit": [
+            "+(10—15) 智慧"
+          ],
+          "explicit": [
+            "所有混沌法术技能等级 +1",
+            "魔力药剂每秒获得 0.5 次充能",
+            "你施放法术时，将剩余充能超过 50% 的魔力药剂的充能设为 50%",
+            "以此方式每移除一点药剂充能，该法术造成的混沌持续伤害总增 2%",
+            "每 8 秒消耗所有暴击球，每消耗一个暴击球，魔力药剂获得 20 点药剂充能",
+            "feast of entropy surge [1]"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Vipers_Pledge:0",
+      "slug": "Vipers_Pledge",
+      "en": {
+        "name": "Viper's Pledge",
+        "base": "Bloodletting Dagger",
+        "requirements": [
+          "Requires: Level 39, 46 Dex, 33 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 10 Blood Sacrifice",
+            "Ambushing Hits with this Weapon inflict Corrupted Blood on",
+            "Hit equal to (21—37)% of Damage dealt"
+          ],
+          "explicit": [
+            "(120—140)% increased Physical Damage",
+            "(30—60)% increased Presence Area of Effect",
+            "+(3—6)% to Critical Hit Chance",
+            "Regenerate 0.33 Life per second per 10 Corrupted Blood removed by your Hits Recently",
+            "50% chance to inflict Bleeding on Hit",
+            "Projectiles from Dagger Skills can Chain from any number of Bleeding targets"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "毒蛇之誓",
+        "base": "放血匕首",
+        "requirements": [
+          "需求： 等级 39, 46 敏捷, 33 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 10 鲜血献祭",
+            "伏击使用此武器击中会在击中时",
+            "施加等同于所造成伤害 (21—37)% 的腐化之血"
+          ],
+          "explicit": [
+            "物理伤害提高 (120—140)%",
+            "在场范围提高 (30—60)%",
+            "暴击几率 +(3—6)%",
+            "近期你的击中每移除 10 点腐化之血，每秒回复 0.33 点生命",
+            "击中有 50% 的几率造成流血",
+            "匕首技能的投射物可从任意数量的流血目标处连锁"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Vis_Mortis:0",
+      "slug": "Vis_Mortis",
+      "en": {
+        "name": "Vis Mortis",
+        "base": "Scholar's Raiment",
+        "requirements": [
+          "Requires: Level 58, 92 Int"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(70—100)% increased Energy Shield",
+            "+(70—100) to maximum Mana",
+            "Minions have 50% reduced maximum Life",
+            "Minions have Unholy Might"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "兀鸣",
+        "base": "学者法衣",
+        "requirements": [
+          "需求： 等级 58, 92 智慧"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "能量护盾提高 (70—100)%",
+            "+(70—100) 魔力上限",
+            "召唤生物的生命上限降低 50%",
+            "召唤生物获得不洁之力"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Visions_of_Paradise:0",
+      "slug": "Visions_of_Paradise",
+      "en": {
+        "name": "Visions of Paradise",
+        "base": "Irradiated Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds Irradiated to a Map",
+            "1 uses remaining"
+          ],
+          "explicit": [
+            "If Map was not previously Irradiated, completing Map adds Irradiation instead"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "乐园幻象",
+        "base": "能量辐照石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加能量辐照",
+            "剩余次数：1"
+          ],
+          "explicit": [
+            "若地图之前未受能量辐照，完成地图时改为增加能量辐照"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Volls_Protector:0",
+      "slug": "Volls_Protector",
+      "en": {
+        "name": "Voll's Protector",
+        "base": "Plated Vestments",
+        "requirements": [
+          "Requires: Level 59, 52 Str, 52 Int"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "(150—200)% increased Armour and Energy Shield",
+            "25% reduced maximum Mana",
+            "+(13—17)% to Chaos Resistance",
+            "25% chance to gain a Power Charge on Critical Hit"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "福尔的战铠",
+        "base": "嵌板长衣",
+        "requirements": [
+          "需求： 等级 59, 52 力量, 52 智慧"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "护甲与能量护盾提高 (150—200)%",
+            "魔力上限降低 25%",
+            "混沌抗性 +(13—17)%",
+            "暴击时有 25% 的几率获得暴击球"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Vow_of_Naoma:0",
+      "slug": "Vow_of_Naoma",
+      "en": {
+        "name": "Vow of Naoma",
+        "base": "Wayfarer Jacket",
+        "requirements": [
+          "Requires: Level 28, 26 Dex, 26 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 8 Dancing Mirages"
+          ],
+          "explicit": [
+            "(150—200)% increased Evasion and Energy Shield",
+            "+(20—30)% to Lightning Resistance",
+            "20% less Damage taken if you have not been Hit Recently",
+            "100% increased Evasion Rating if you have been Hit Recently"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "娜奥玛之誓",
+        "base": "远行者外衣",
+        "requirements": [
+          "需求： 等级 28, 26 敏捷, 26 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 8 蜃景之舞"
+          ],
+          "explicit": [
+            "闪避与能量护盾提高 (150—200)%",
+            "闪电抗性 +(20—30)%",
+            "若你近期内未被击中，则受到的伤害总降 20%",
+            "若你近期内被击中，则闪避值提高 100%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Windripper:0",
+      "slug": "Windripper",
+      "en": {
+        "name": "Windripper",
+        "base": "Greatbow",
+        "requirements": [
+          "Requires: Level 58, 66 Str, 66 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 14 Perfect Squall",
+            "+20% to Maximum Quality",
+            "50% reduced Projectile Range"
+          ],
+          "explicit": [
+            "(80—120)% increased Physical Damage",
+            "Gain (20—30)% of Damage as Extra Lightning Damage",
+            "Gain (20—30)% of Damage as Extra Cold Damage",
+            "(12—18)% increased Attack Speed",
+            "Hits with this weapon Penetrate infinite Lightning Resistance of Shocked monsters",
+            "Hits with this weapon Penetrate infinite Cold Resistance of Chilled monsters",
+            "(30—50)% increased Magnitude of Non-Damaging Ailments you inflict"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "裂风",
+        "base": "巨弓",
+        "requirements": [
+          "需求： 等级 58, 66 力量, 66 敏捷"
+        ],
+        "modifiers": {
+          "implicit": [
+            "获得技能: 等级 14 完美风暴",
+            "品质上限 +20%",
+            "投射物射程降低 50%"
+          ],
+          "explicit": [
+            "物理伤害提高 (80—120)%",
+            "获得等同于(20—30)%伤害的额外闪电伤害",
+            "获得等同于(20—30)%伤害的额外冰霜伤害",
+            "攻击速度提高 (12—18)%",
+            "使用该武器击中时无限穿透感电怪物的闪电抗性",
+            "使用该武器击中时无限穿透冰缓怪物的冰霜抗性",
+            "你造成的非伤害性异常状态强度提高 (30—50)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Winters_Bite:0",
+      "slug": "Winters_Bite",
+      "en": {
+        "name": "Winter's Bite",
+        "base": "Glass Shank",
+        "requirements": [
+          "Requires: Level 1"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "No Physical Damage",
+            "Adds (8—10) to (15—18) Cold Damage",
+            "Hits with this Weapon Impale Frozen Enemies 5 times",
+            "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
+            "Freezes targets with Opening Blows",
+            "(40—50)% less Freeze Duration on Enemies"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "寒冬噬咬",
+        "base": "玻璃利片",
+        "requirements": [
+          "需求： 等级 1"
+        ],
+        "modifiers": {
+          "implicit": [],
+          "explicit": [
+            "没有物理伤害",
+            "附加 (8—10) - (15—18) 冰霜伤害",
+            "使用此武器击中时会穿刺冻结的敌人 5 次",
+            "计算穿刺强度时，将冰霜伤害视作物理伤害",
+            "起手重击会冻结目标",
+            "敌人被冻结的持续时间总降 (40—50)%"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Wraeclast_Besieged:0",
+      "slug": "Wraeclast_Besieged",
+      "en": {
+        "name": "Wraeclast Besieged",
+        "base": "Breach Tablet",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "Adds an Otherworldy Breach to a Map",
+            "10 uses remaining"
+          ],
+          "explicit": [
+            "Breach Hives in Map have (2—5) additional waves of Hiveborn Monsters",
+            "Breaches in Map have (-10—20)% reduced Pack Size",
+            "Unstable Breaches in Map take 120 additional seconds to collapse after timer is filled",
+            "Unstable Breaches in Map spawn (2—5) additional Rare Monsters when Stabilised"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "围困瓦尔克拉斯",
+        "base": "裂隙石板",
+        "requirements": [],
+        "modifiers": {
+          "implicit": [
+            "为一张地图增加异界裂隙",
+            "剩余次数：10"
+          ],
+          "explicit": [
+            "地图中的裂隙巢穴拥有 (2—5) 个额外的裂隙虫群怪物波次",
+            "地图裂隙中的怪物群落规模降低 (-10—20)%",
+            "地图中的不稳定裂隙在计时器填满后，会额外延迟 120 秒塌缩",
+            "地图中的不稳定裂隙在稳定时会生成 (2—5) 个额外的稀有怪物"
+          ],
+          "mutated": []
+        }
+      }
+    },
+    {
+      "id": "Zerphis_Serape:0",
+      "slug": "Zerphis_Serape",
+      "en": {
+        "name": "Zerphi's Serape",
+        "base": "Reckoner Jacket",
+        "requirements": [
+          "Requires: Level 61, 62 Dex, 62 Int"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Gain 1 Tailwind when you enter Stealth"
+          ],
+          "explicit": [
+            "(210—270)% increased Evasion and Energy Shield",
+            "Lose 1% of maximum Life per second while you have a Soul",
+            "Life Regeneration can Overflow Maximum Life",
+            "(0—50)% less Life Regeneration Rate",
+            "(2—4)% increased Life Regeneration rate per Soul",
+            "Soul Eater"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": {
+        "name": "泽佛伊的毛披肩",
+        "base": "清算外衣",
+        "requirements": [
+          "需求： 等级 61, 62 敏捷, 62 智慧"
+        ],
+        "modifiers": {
+          "implicit": [
+            "进入潜行状态时获得 1 层提速尾流"
+          ],
+          "explicit": [
+            "闪避与能量护盾提高 (210—270)%",
+            "当你有灵魂时，每秒失去生命上限的 1%",
+            "生命再生可以溢出生命上限",
+            "生命再生速度总降 (0—50)%",
+            "每点灵魂使生命再生速度提高 (2—4)%",
+            "噬魂者"
+          ],
+          "mutated": []
+        }
+      }
+    }
+  ]
+}

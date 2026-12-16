@@ -2587,7 +2587,7 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
 
 
 
-    if (calcLoading || allocatedNodes.size === 0) return
+    if (allocatedNodes.size === 0) return
 
 
 

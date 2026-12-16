@@ -4,6 +4,7 @@ import {
   Moon, PanelTop, Play, Radio, ShieldCheck, SlidersHorizontal, Trash2, TriangleAlert, Volume2,
 } from 'lucide-react'
 import { useTranslation } from '@/i18n/useTranslation'
+import { marketLiveUrl } from '@/engine/marketLiveEndpoint'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { formatUiDate, uiText, type UiMessage } from '@/i18n/uiLocale'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot, type MarketOpportunity, type MarketSoundId, type MonitorLogEntry, type PurchaseTarget } from '@/types/market'
@@ -54,7 +55,7 @@ export function MonitoringWorkspace({ initialTargetId }: { initialTargetId?: str
   const selectedMonitorTarget = snapshot.purchaseTargets.find((target) => target.id === selectedTargetId)
   const selectedRuntime = selectedMonitorTarget ? runtime.get(selectedMonitorTarget.id) : undefined
   const selectedWssUrl = selectedMonitorTarget
-    ? `wss://${selectedMonitorTarget.search.realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'}/api/trade2/live/poe2/${encodeURIComponent(selectedMonitorTarget.search.leagueId)}/${encodeURIComponent(selectedMonitorTarget.search.searchCode)}`
+    ? marketLiveUrl(selectedMonitorTarget.search)
     : undefined
   const authenticated = armedTargets.filter((target) => isAuthenticated(runtime.get(target.id))).length
   const connectionErrors = armedTargets.filter((target) => hasConnectionError(runtime.get(target.id))).length
@@ -201,8 +202,7 @@ function WssTargetStatus({ target, runtime, language, onCopy }: { target: Purcha
   const logContainer = useRef<HTMLDivElement>(null)
   const logs = runtime?.logs || []
   const latestLogId = logs[logs.length - 1]?.id
-  const host = target.search.realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
-  const url = `wss://${host}/api/trade2/live/poe2/${encodeURIComponent(target.search.leagueId)}/${encodeURIComponent(target.search.searchCode)}`
+  const url = marketLiveUrl(target.search)
   const tone = runtimeTone(runtime, target.status)
   useEffect(() => {
     const container = logContainer.current
@@ -333,8 +333,9 @@ function runtimeLabel(runtime: MarketMonitoringSnapshot['targets'][number] | und
   if (targetStatus === 'completed') return l('Completed', '已完成', '已完成', '완료됨')
   if (targetStatus === 'paused') return l('Paused', '已暂停', '已暫停', '일시 중지됨')
   if (!runtime) return l('State not synced', '状态同步中', '狀態同步中', '상태 동기화 중')
-  if (runtime.transportStatus === 'error' || runtime.connectionStatus === 'error') return l('Protocol error', '协议错误', '協定錯誤', '프로토콜 오류')
+  if (runtime.lastErrorCode === 'http-401') return l('Trade site denied access (401)', '官方交易站拒绝授权（401）', '官方交易站拒絕授權（401）', '공식 거래소 인증 거부 (401)')
   if (runtime.connectionStatus === 'auth-required' || runtime.authenticationStatus === 'rejected') return l('Authentication rejected', '鉴权失败', '驗證失敗', '인증 거부됨')
+  if (runtime.transportStatus === 'error' || runtime.connectionStatus === 'error') return l('Protocol error', '协议错误', '協定錯誤', '프로토콜 오류')
   if (runtime.connectionStatus === 'invalid-search') return l('Invalid search', '搜索无效', '搜尋無效', '검색 오류')
   if (runtime.lastErrorCode && ['connecting', 'reconnecting'].includes(runtime.connectionStatus)) return l('Connection error · retrying', '连接出错 · 正在重连', '連線錯誤 · 正在重連', '연결 오류 · 재연결 중')
   if (runtime.connectionStatus === 'reconnecting' && runtime.transportStatus === 'closed') return l('Waiting to reconnect', '连接已关闭，等待重连', '連線已關閉，等待重連', '재연결 대기 중')

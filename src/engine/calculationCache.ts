@@ -1,6 +1,6 @@
 import type { CalcResult, SkillCalculationMode, SkillCalculationSelection } from '@/types/calc'
 
-const CACHE_VERSION = 'calc-v2'
+const CACHE_VERSION = 'calc-v3'
 const MAX_ENTRIES = 32
 
 export interface CalculationCacheKeyInput {

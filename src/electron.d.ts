@@ -33,7 +33,7 @@ declare global {
     pob2AgentQuick?: import('./types/agent').AgentQuickBridge
     pob2GameOverlays?: {
       getToolbarActions(): Promise<import('./types/gameOverlays').GameOverlayClickActions | null>
-      setToolbarAction(id: import('./types/gameOverlays').GameOverlayFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
+      setToolbarAction(id: import('./types/gameOverlays').GameOverlayClickFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
       setEnabled(enabled: boolean): Promise<void>
       onOpenRequested(callback: () => void): () => void
     }
@@ -48,6 +48,7 @@ declare global {
       setShowOutline(enabled: boolean): Promise<void>
       setIconLayer(layer: import('./types/gameRadarIcons').GameRadarIconLayer, enabled: boolean): Promise<void>
       setMarkerScale(scale: number): Promise<void>
+      setOutlineOpacity(opacity: number): Promise<void>
       setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
       onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void
     }
@@ -121,6 +122,9 @@ declare global {
       saveGameBuild(payload: { content: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
       installGameBuild(payload: { content: string; fileName: string }): Promise<{ canceled: false; filePath: string }>
       setUiScale(factor: number): Promise<number>
+      getWindowBorderless(): Promise<boolean>
+      setWindowBorderless(borderless: boolean): Promise<boolean>
+      onWindowBorderlessChanged(callback: (borderless: boolean) => void): () => void
       restartAsAdministrator(): Promise<{ status: 'started' | 'already-elevated' | 'cancelled' | 'unsupported' }>
       detectGameDirectory(realm: import('@/types/gameDirectory').GameDirectoryRealm): Promise<import('@/types/gameDirectory').GameDirectoryDetectionResult>
       chooseGameDirectory(realm: import('@/types/gameDirectory').GameDirectoryRealm, currentDirectory?: string): Promise<import('@/types/gameDirectory').GameDirectoryDetectionResult>
@@ -238,7 +242,7 @@ declare global {
       onTryOnRequest(callback: (entry: import('@/types/market').EquipmentLibraryEntry) => void): () => void
       onMonitoringChanged(callback: (snapshot: import('@/types/market').MarketMonitoringSnapshot) => void): () => void
       onOpenMonitoring(callback: () => void): () => void
-      onOpenTradeCenter(callback: () => void): () => void
+      onOpenTradeCenter(callback: (options?: { borderless?: boolean }) => void): () => void
       onEscape(callback: () => void): () => void
     }
     pob2Community?: {

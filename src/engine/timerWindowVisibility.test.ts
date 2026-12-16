@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -50,7 +50,10 @@ vi.mock('electron', async () => {
   }
   return {
     BrowserWindow: MockWindow,
-    screen: { getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
+    screen: {
+      getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+      screenToDipRect: (_window: unknown, rect: { x: number; y: number; width: number; height: number }) => rect,
+    },
     shell: { openExternal: vi.fn() },
   }
 })
@@ -80,6 +83,62 @@ function createManager() {
 }
 
 describe('timer visibility linkage', () => {
+  it('moves the game overlay toolbar, clamps it to the game client and restores its position', async () => {
+    const features: GameOverlayToolbarFeature[] = [
+      { id: 'map-radar', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
+      { id: 'map-timer', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
+    ]
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-toolbar-position-'))
+    directories.push(directory)
+    const settingsFile = path.join(directory, 'toolbar-settings.json')
+    const client = { x: 100, y: 50, width: 800, height: 600 }
+    const createToolbar = () => new GameOverlayToolbar('', features, vi.fn(), settingsFile)
+    const toolbar = createToolbar()
+
+    toolbar.show(client, false)
+    await Promise.resolve()
+    await Promise.resolve()
+    toolbar.show(client, false)
+    const window = windows()[0]
+    expect(window.getBounds()).toMatchObject({ x: 425, y: 54, width: 150, height: 50 })
+
+    toolbar.moveBy(200, 100)
+    expect(window.getBounds()).toMatchObject({ x: 625, y: 154, width: 150, height: 50 })
+    toolbar.finishMove()
+
+    const resized = { x: 40, y: 20, width: 600, height: 400 }
+    toolbar.show(resized, false)
+    expect(window.getBounds()).toMatchObject({ x: 490, y: 124, width: 150, height: 50 })
+    toolbar.moveBy(1_000, 1_000)
+    expect(window.getBounds()).toMatchObject({ x: 490, y: 370, width: 150, height: 50 })
+    toolbar.finishMove()
+
+    const restarted = createToolbar()
+    restarted.show(resized, false)
+    await Promise.resolve()
+    await Promise.resolve()
+    restarted.show(resized, false)
+    expect(windows()[windows().length - 1].getBounds()).toMatchObject({ x: 490, y: 370, width: 150, height: 50 })
+  })
+
+  it('keeps legacy toolbar click actions when saving a new position', () => {
+    const features: GameOverlayToolbarFeature[] = [
+      { id: 'map-radar', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
+      { id: 'map-timer', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
+    ]
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-toolbar-settings-'))
+    directories.push(directory)
+    const settingsFile = path.join(directory, 'toolbar-settings.json')
+    writeFileSync(settingsFile, JSON.stringify({ 'map-radar': 'toggle', 'map-timer': 'settings' }))
+
+    const toolbar = new GameOverlayToolbar('', features, vi.fn(), settingsFile)
+    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'toggle', 'map-timer': 'settings' })
+    toolbar.setClickAction('map-radar', 'settings')
+    expect(JSON.parse(readFileSync(settingsFile, 'utf8'))).toEqual({
+      clickActions: { 'map-radar': 'settings', 'map-timer': 'settings' },
+    })
+  })
+
   it('uses each toolbar action and restores the saved choices after restart', () => {
     const { manager, changed } = createManager()
     const openRadarSettings = vi.fn()
@@ -114,6 +173,36 @@ describe('timer visibility linkage', () => {
     expect(toggleRadar).toHaveBeenCalledOnce()
     expect(openTimerSettings).toHaveBeenCalledOnce()
     expect(manager.isVisible()).toBe(false)
+  })
+
+  it('runs the market enhancement launcher without exposing click-action settings', async () => {
+    const openMarket = vi.fn()
+    const toggleRadar = vi.fn()
+    const features: GameOverlayToolbarFeature[] = [
+      { id: 'map-radar', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: toggleRadar },
+      { id: 'map-timer', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
+      { id: 'market-enhancement', activate: openMarket },
+    ]
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-toolbar-market-'))
+    directories.push(directory)
+    const toolbar = new GameOverlayToolbar('', features, vi.fn(), path.join(directory, 'toolbar-settings.json'))
+
+    toolbar.activateFeature('market-enhancement')
+    expect(openMarket).toHaveBeenCalledOnce()
+    expect(toggleRadar).not.toHaveBeenCalled()
+    expect(() => toolbar.setClickAction('market-enhancement', 'toggle')).toThrow()
+    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'settings', 'map-timer': 'toggle' })
+
+    const client = { x: 100, y: 50, width: 800, height: 600 }
+    toolbar.show(client, false)
+    await Promise.resolve()
+    await Promise.resolve()
+    toolbar.show(client, false)
+    const window = windows()[0]
+    expect(window.getBounds()).toMatchObject({ width: 179, height: 50 })
+    expect(window.webContents.send).toHaveBeenCalledWith('game-overlays:toolbar-changed', expect.arrayContaining([
+      expect.objectContaining({ id: 'market-enhancement', kind: 'action', label: '集市增强', actionLabel: '打开集市增强' }),
+    ]))
   })
 
   it('only hides the timer display from its toolbar icon and keeps campaign time running', () => {

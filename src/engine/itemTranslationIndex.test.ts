@@ -77,4 +77,11 @@ describe('CN item translation index', () => {
     expect(traditional.statToEnglish('鑲嵌的符文增加200%效果')).toBe('200% increased effect of Socketed Runes')
     expect(korean.statToEnglish('장착된 룬의 효과 200% 증가')).toBe('200% increased effect of Socketed Runes')
   })
+
+  it('resolves new 0.26 base types from the market item reference in Traditional Chinese', () => {
+    const traditional = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+
+    expect(traditional.toEnglish('聖域之劍')).toBe('Sanctuary Sword')
+    expect(traditional.toEnglish('殘毀手套')).toBe('Destroyer Mitts')
+  })
 })
