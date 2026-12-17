@@ -157,6 +157,21 @@ describe('Xiletrade-compatible game item parser', () => {
     })
   })
 
+  it('classifies tower shields and targes through their stable base classes', () => {
+    const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
+    for (const [baseType, itemClassOrigin, itemClass] of [
+      ['Braced Tower Shield', 'TowerShield', 'Tower Shields'],
+      ['Hardwood Targe', 'Targe', 'Targes'],
+    ] as const) {
+      expect(catalog.resolveItemContext('en', { baseType, rarity: 'UNIQUE' })).toMatchObject({
+        itemClassOrigin, tradeCategory: 'armour.shield', flags: { shield: true, armourPiece: true },
+      })
+      expect(resolveXiletradeItemQueryRouting({ itemClass })).toMatchObject({
+        tradeCategory: 'armour.shield', shield: true, armourPiece: true,
+      })
+    }
+  })
+
   it('ignores a stale category when an Xiletrade item class is available', () => {
     expect(resolveXiletradeItemQueryRouting({
       itemClass: 'Crossbows', tradeCategory: 'armour.helmet', rarity: 'RARE', baseType: 'Expert Crossbow',

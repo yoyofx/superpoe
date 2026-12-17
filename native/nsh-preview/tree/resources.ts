@@ -2,14 +2,17 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import legacyVersions from './legacy-versions.json'
 
 export function planTreeResources(publicRoot: string) {
-  const versions: string[] = JSON.parse(readFileSync(resolve(publicRoot, 'data/tree-versions.json'), 'utf8'))
-  if (!versions.length || !versions.every((version) => /^\d+_\d+$/.test(version))) throw new Error('Invalid tree resource versions')
+  const active: string[] = JSON.parse(readFileSync(resolve(publicRoot, 'data/tree-versions.json'), 'utf8'))
+  // Keep current textures canonical even when a legacy tree shares their bytes.
+  const versions = [...new Set([...active.sort(), ...legacyVersions])]
+  if (!active.length || !versions.every((version) => /^\d+_\d+$/.test(version))) throw new Error('Invalid tree resource versions')
   const files = [
     ...['normal', 'notable', 'keystone', 'ascendancy', 'jewel'].flatMap(kind =>
       ['left', 'middle', 'right'].map(side => `assets/ui/${kind}passiveheader${side}.png`)),
-    'data/item-icons.json', 'data/skill-catalog.json',
+    'data/item-icons.json', 'data/skill-catalog.json', 'data/poe2db-item-localizations.json',
     ...['ring.png', 'small_ring.png', 'ShadedInnerRing.png', 'ShadedOuterRing.png'].map((file) => 'assets/ui/' + file),
   ]
   // Only sprite-index can address atlases; icons and backgrounds also have direct URLs.
@@ -24,7 +27,7 @@ export function planTreeResources(publicRoot: string) {
       .filter((path) => statSync(resolve(publicRoot, path)).isFile()).sort()
   }
   files.push(...list('data/Translate'), ...list('assets/items/poe2db/Art/2DItems/Jewels'))
-  for (const version of versions.sort()) {
+  for (const version of versions) {
     files.push(`data/tree-web-${version}.json`, `data/build-planner-passives-${version}.json`)
     for (const kind of ['dds', 'connectors', 'orbit']) {
       for (const path of list(`assets/${kind}/${version}`)) {

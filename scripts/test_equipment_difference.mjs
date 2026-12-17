@@ -63,6 +63,7 @@ const child = spawn(executable, [runner, bundle, projectBundle], {
 })
 const lines = createInterface({ input: child.stdout })
 let stderr = ''
+let flaskComparison
 child.stderr.on('data', (chunk) => { stderr += String(chunk) })
 const timeout = setTimeout(() => {
   child.kill()
@@ -139,7 +140,6 @@ lines.on('line', (line) => {
     return
   }
   if (message.id === 3) {
-    clearTimeout(timeout)
     if (!message.success || !message.data?.success || !Array.isArray(message.data.groups) || message.data.groups.length !== 1) {
       child.kill()
       throw new Error(`flask comparison failed: ${JSON.stringify(message)}\n${stderr}`)
@@ -148,17 +148,42 @@ lines.on('line', (line) => {
       child.kill()
       throw new Error(`unexpected flask operation: ${JSON.stringify(message.data.groups[0])}`)
     }
+    const toggle = message.data.groups[0]
+    if (toggle.slotName !== 'Flask 2' || toggle.toggledItemId !== '3') {
+      child.kill()
+      throw new Error(`unverified equipped flask: ${JSON.stringify(toggle)}`)
+    }
+    flaskComparison = message.data
+    child.stdin.write(`${JSON.stringify({
+      id: 4,
+      type: 'compareEquipment',
+      payload: {
+        contextKey: 'equipment-difference-smoke',
+        context: { xml, buildRevision: 1, activeItemSetId: '1', activeWeaponSet: 1, buildItemId: '3' },
+        sourceSlotName: 'Flask 1',
+        slotOnlyTooltips: true,
+        candidate: { raw: flaskCandidate, buildItemId: '3', source: 'equipment-slot' },
+      },
+    })}\n`)
+    return
+  }
+  if (message.id === 4) {
+    clearTimeout(timeout)
+    if (!message.success || message.data?.success !== false || message.data.error?.code !== 'stale-context' || message.data.groups) {
+      child.kill()
+      throw new Error(`stale flask slot was not rejected: ${JSON.stringify(message)}\n${stderr}`)
+    }
     console.log(JSON.stringify({
       equip: { operation: 'equip', slotName: sourceSlotName },
       remove: { operation: 'remove', slotName: sourceSlotName },
-      flask: { operation: message.data.groups[0].operation, slotName: message.data.groups[0].slotName },
-      performance: message.data.performance,
+      flask: { operation: flaskComparison.groups[0].operation, slotName: flaskComparison.groups[0].slotName },
+      staleSlot: { slotName: 'Flask 1', error: message.data.error.code },
+      performance: flaskComparison.performance,
     }, null, 2))
     child.kill()
     return
   }
   if (message.id !== 2) return
-  clearTimeout(timeout)
   if (!message.success || !message.data?.success) {
     child.kill()
     throw new Error(`equipment removal comparison failed: ${JSON.stringify(message)}\n${stderr}`)
@@ -196,7 +221,9 @@ lines.on('line', (line) => {
     type: 'compareEquipment',
     payload: {
       contextKey: 'equipment-difference-smoke',
-      context: { xml, buildRevision: 1, activeItemSetId: '1', activeWeaponSet: 1 },
+      context: { xml, buildRevision: 1, activeItemSetId: '1', activeWeaponSet: 1, buildItemId: '3' },
+      sourceSlotName: 'Flask 2',
+      slotOnlyTooltips: true,
       candidate: { raw: flaskCandidate, buildItemId: '3', source: 'equipment-slot' },
     },
   })}\n`)

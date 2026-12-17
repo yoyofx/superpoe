@@ -1,4 +1,4 @@
-import { cleanup, computed, host, Scroll, signal, Text, View, type ViewRef } from 'nsh'
+import { cleanup, computed, effect, host, Scroll, signal, Text, View, type ViewRef } from 'nsh'
 import { Button } from 'nsh/base'
 import { currentWindow } from 'nsh/desktop'
 import { analysisSkillDamage, findAnalysisSkill, getAnalysisFormSelections, getAnalysisSkillScope, type AnalysisFormSelection } from '@/engine/attributeAnalysis'
@@ -290,7 +290,7 @@ export function DamageReport(props: {
     if (!props.result) return []
     const hasFullDps = parseSkillsObject(props.session.object).groups.some(group => group.enabled && group.includeInFullDps)
     const entries = getAnalysisSkillScope(props.result, hasFullDps).entries
-      .filter((entry): entry is DamageSkill => !!entry.groupId && /^[1-9][0-9]*$/.test(entry.groupId))
+      .filter((entry): entry is DamageSkill => !!entry.groupId)
       .filter(entry => !props.groupId || entry.groupId === props.groupId)
       .sort((left, right) => right.dps - left.dps)
     const unique = new Map<string, DamageSkill>()
@@ -364,6 +364,14 @@ export function DamageReport(props: {
       if (matches(id, target)) inspection.set({ ...target, error: error instanceof Error ? error.message : String(error) })
     }
   }
+
+  // The analysis workspace follows the highest scoped DPS contribution. The
+  // skill editor already calculated the group the user explicitly selected.
+  effect(() => {
+    if (props.groupId || props.locked || current()) return
+    const first = choices()[0]
+    if (first) void inspectSkill(first)
+  })
 
   async function inspectForm(formIndex: number, selection: AnalysisFormSelection) {
     const previous = current()
@@ -444,7 +452,7 @@ export function DamageReport(props: {
                 <If when={choices().length > 0}>
                   <Caption value={t('Damage skill', '伤害技能', '傷害技能', '피해 스킬')} color="#d6bf8c" />
                   <View style={row}>
-                    {choices().map(entry => <Action label={`${entry.name} (${t('group', '技能组', '技能組', '그룹')} ${entry.groupId})`}
+                    {choices().map(entry => <Action label={`${entry.name} (${t('group', '技能组', '技能組', '그룹')} ${entry.runtimeGroupIndex ?? entry.groupId})`}
                       selected={selectedKey() === skillKey(entry)}
                       disabled={props.locked} onPress={() => void inspectSkill(entry)} />)}
                   </View>

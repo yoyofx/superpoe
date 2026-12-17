@@ -15,6 +15,7 @@ let requests = []
 let wrongListing = false
 let listingScope = {}
 let itemFields = {}
+let hideoutToken = 'private-hideout-token'
 let statAvailability = 'present'
 const fetch = async (url, init) => {
   assert.equal(url.origin, origin)
@@ -41,7 +42,7 @@ const fetch = async (url, init) => {
     assert.equal(url.searchParams.get('query'), 'quote-query')
     payload = { result: [{ id: wrongListing ? 'foreign-listing' : listingId, ...listingScope,
       item: { baseType: base, frameType: 2, league, ...itemFields },
-      listing: { price: { amount, currency: 'exalted' }, account: { name: 'private fixture' }, whisper: 'private fixture' } }] }
+      listing: { price: { amount, currency: 'exalted' }, account: { name: 'FixtureSeller#1234', online: { status: 'afk' }, token: 'private-account-token' }, whisper: 'private-whisper', hideout_token: hideoutToken } }] }
   }
   return new Response(JSON.stringify(payload), { headers: { 'content-type': 'application/json' } })
 }
@@ -50,10 +51,17 @@ async function evaluate() {
   return JSON.parse(JSON.stringify(await runInNewContext(expression, { location, fetch, URL, URLSearchParams, AbortSignal, TextDecoder })))
 }
 const quote = await evaluate()
-assert.deepEqual(quote, { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted' }] } })
+assert.deepEqual(quote, { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted', hideoutAvailable: true,
+  detail: { name: '', rarity: 'rare', seller: 'FixtureSeller#1234', online: true, sellerStatus: 'afk', properties: [], requirements: [], modifiers: [] } }] } })
+assert.doesNotMatch(JSON.stringify(quote), /private-account-token|private-whisper|private-hideout-token/)
 assert.deepEqual(requests, [['GET', '/api/trade2/data/leagues'], ['GET', '/api/trade2/data/items'],
   ...(statId ? [['GET', '/api/trade2/data/stats']] : []),
   ['POST', '/api/trade2/search/poe2/' + encodeURIComponent(league)], ['GET', '/api/trade2/fetch/' + listingId]])
+for (const token of [undefined, '', 'bad token', 'a'.repeat(8193)]) {
+  hideoutToken = token
+  assert.equal((await evaluate()).result.listings[0].hideoutAvailable, false)
+}
+hideoutToken = 'private-hideout-token'
 wrongListing = true
 assert.deepEqual(await evaluate(), { state: 'price-fetch-failed' })
 wrongListing = false
@@ -63,11 +71,11 @@ listingScope = {}
 itemFields = { league: 'Another league', name: 'Wrong league detail' }
 assert.deepEqual(await evaluate(), { state: 'price-fetch-failed' })
 itemFields = { league: undefined, name: 'Unconfirmed detail' }
-assert.deepEqual(await evaluate(), quote)
+assert.deepEqual(await evaluate(), { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted', hideoutAvailable: false }] } })
 itemFields = { name: '<<item>> Fixture Loop', ilvl: 75, explicitMods: ['[Mana|魔力] +20'] }
 const detailedQuote = await evaluate()
-assert.deepEqual(detailedQuote, { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted',
-  detail: { name: 'Fixture Loop', rarity: 'rare', itemLevel: 75, properties: [], requirements: [],
+assert.deepEqual(detailedQuote, { state: 'price-ready', queryId: 'quote-query', result: { total: 1, listings: [{ id: listingId, amount, currency: 'exalted', hideoutAvailable: true,
+  detail: { name: 'Fixture Loop', rarity: 'rare', itemLevel: 75, seller: 'FixtureSeller#1234', online: true, sellerStatus: 'afk', properties: [], requirements: [],
     modifiers: [{ kind: 'explicit', lines: [realm === 'cn' ? '魔力 +20' : 'Mana +20'] }] } }] } })
 if (statId) {
   for (const availability of ['other-realm', 'option']) {

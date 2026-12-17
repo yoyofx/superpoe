@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from upstreams import check
+from verify_pob_runtime import verify_pob_provenance
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,7 @@ PUBLIC = ROOT / "public"
 DATA = PUBLIC / "data"
 OUTPUT = DATA / "resource-manifest.json"
 POB = ROOT / "upstreams" / "PathOfBuilding-PoE2"
+POECHARM = ROOT / "upstreams" / "PoeCharm2"
 
 
 def load_json(path: Path) -> Any:
@@ -84,8 +86,7 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
     item_bases = load_json(DATA / "item-bases.json")
     tree_versions = load_json(DATA / "tree-versions.json")
     translations = load_json(DATA / "Translate" / "translation-files.json")
-    lua_manifest = load_json(PUBLIC / "pob-lua" / "manifest.json")
-    unique_catalog = load_json(DATA / "poe2db-unique-catalog.json")
+    _, lua_manifest, unique_catalog = verify_pob_provenance()
     project_lua_manifest = load_json(PUBLIC / "superpoe-lua" / "manifest.json")
     if lua_manifest.get("pob", {}).get("commit") != check(POB.relative_to(ROOT).as_posix()):
         errors.append("PoB gitlink changed: run npm run pipeline:lua")

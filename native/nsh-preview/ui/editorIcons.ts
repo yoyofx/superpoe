@@ -1,14 +1,17 @@
 import { cleanup, effect, host, signal } from 'nsh'
 import lookup from '@editor-icons'
-import { resolveItemIcon } from '@/engine/itemIcons'
+import { resolveItemIcon, resolveItemIconName } from '@/engine/itemIcons'
 import { resolveSkillIcon } from '@/engine/skillIcons'
 import type { BuildGem } from '@/engine/skills'
 import type { EquipmentItem } from '@/types/equipment'
+import type { EquipmentSocketContent } from './equipmentDetailData'
 
 const equipment = { lookup: { ...lookup.skills, ...lookup.equipment } }
 const skills = { lookup: lookup.skills }
 
 export const itemIconId = (item?: EquipmentItem) => item && resolveItemIcon(item, equipment)
+export const socketIconId = (content: EquipmentSocketContent) => content.item
+  ? itemIconId(content.item) : content.name ? resolveItemIconName(content.name, equipment) : undefined
 export const gemIconId = (gem?: BuildGem) => gem && resolveSkillIcon(gem, skills)
 
 // Scope the decoded URLs to the mounted panel. Editing a gem or switching a

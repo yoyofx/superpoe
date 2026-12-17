@@ -2,8 +2,9 @@
 //! never from the renderer. Machine-local directories do not travel in backups.
 mod association;
 mod detection;
+mod launch;
 
-use crate::{bind, client_log, diagnostics, library, market_realm::Realm, price_hotkey};
+use crate::{bind, client_log, diagnostics, library, market_realm::Realm};
 use nsh_engine::HostChannel;
 use serde_json::{Value, json};
 use std::{
@@ -23,13 +24,14 @@ use windows_sys::Win32::{
     },
 };
 
-pub const COMMANDS: [&str; 6] = [
+pub const COMMANDS: [&str; 7] = [
     "desktop.runtime",
     "desktop.directory",
     "desktop.openLogs",
     "desktop.restartAdmin",
     "desktop.registerSpoe",
     "desktop.openDefaultApps",
+    "desktop.launchGlobal",
 ];
 
 fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
@@ -150,28 +152,35 @@ enum Action {
     UseLog,
 }
 
+fn directory_file(data: &Path, realm: Realm) -> PathBuf {
+    data.join(format!("game-directory-{}.v1.json", realm.profile()))
+}
+
+fn read_folder(file: &Path) -> Result<Option<PathBuf>, String> {
+    if !file.exists() {
+        return Ok(None);
+    }
+    let raw = library::read_text(file, 128 * 1024).map_err(|_| "desktop-settings")?;
+    serde_json::from_str(&raw).map_err(|_| "desktop-settings".into())
+}
+
+fn save_folder(file: &Path, folder: Option<&Path>) -> Result<(), String> {
+    let bytes = serde_json::to_vec(&folder).map_err(|_| "desktop-settings")?;
+    library::write_atomic(file, &bytes).map_err(|_| "desktop-settings".into())
+}
+
 fn directory(
     data: &Path,
     request: Request,
     select_log: &impl Fn(PathBuf) -> Result<(), String>,
 ) -> Result<Value, String> {
     let realm = request.realm;
-    let file = data.join(format!("game-directory-{}.v1.json", realm.profile()));
-    let mut folder: Option<PathBuf> = if file.exists() {
-        // An explicit new selection can repair a malformed preference. A read
-        // or log switch must never silently change a damaged configuration.
-        match library::read_text(&file, 128 * 1024)
-            .ok()
-            .and_then(|raw| serde_json::from_str(&raw).ok())
-        {
-            Some(value) => value,
-            None if matches!(request.action, Action::Read | Action::UseLog) => {
-                return Err("desktop-settings".into());
-            }
-            None => None,
-        }
-    } else {
-        None
+    let file = directory_file(data, realm);
+    // Only explicit changes may repair a malformed preference.
+    let mut folder = match read_folder(&file) {
+        Ok(folder) => folder,
+        Err(error) if matches!(request.action, Action::Read | Action::UseLog) => return Err(error),
+        Err(_) => None,
     };
     let mut source = "saved";
     let mut changed = false;
@@ -205,8 +214,7 @@ fn directory(
         }
     }
     if changed {
-        let bytes = serde_json::to_vec(&folder).map_err(|_| "desktop-settings")?;
-        library::write_atomic(&file, &bytes).map_err(|_| "desktop-settings")?;
+        save_folder(&file, folder.as_deref())?;
     }
     let valid = folder
         .as_deref()
@@ -230,21 +238,38 @@ fn directory(
 pub fn register(
     host: &HostChannel,
     data: &Path,
+    settings: Arc<library::Profile>,
     dialog: Arc<Mutex<()>>,
     select_log: impl Fn(PathBuf) -> Result<(), String> + Send + Sync + 'static,
 ) {
-    bind(host, COMMANDS[0], |args| {
-        no_args(args)?;
-        let clients = price_hotkey::running_clients();
+    let launcher = Arc::new(Mutex::new(launch::Launcher::default()));
+    let runtime = launcher.clone();
+    bind(host, COMMANDS[0], move |args| {
+        let realm = serde_json::from_value(args).map_err(|_| "Invalid game realm")?;
         Ok(json!(
-            if clients.iter().any(|(_, foreground)| *foreground) {
-                "foreground"
-            } else if clients.is_empty() {
-                "stopped"
-            } else {
-                "background"
-            }
+            runtime
+                .lock()
+                .map_err(|_| "desktop-runtime")?
+                .status(realm, false)
         ))
+    });
+    let profile = data.to_owned();
+    let directory_lock = dialog.clone();
+    bind(host, COMMANDS[6], move |args| {
+        no_args(args)?;
+        let _lock = directory_lock
+            .lock()
+            .map_err(|_| "File dialog unavailable")?;
+        let prefs = crate::preferences::read(&settings, &settings.read()?)?;
+        if !matches!(
+            prefs.default_realm,
+            crate::preferences::DefaultRealm::Global
+        ) || smoke()
+        {
+            return Err("desktop-launch-unavailable".into());
+        }
+        let mut launcher = launcher.lock().map_err(|_| "desktop-launch-failed")?;
+        Ok(json!(launcher.start(&profile, prefs.language)?))
     });
     let profile = data.to_owned();
     bind(host, COMMANDS[1], move |args| {

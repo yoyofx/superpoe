@@ -73,7 +73,7 @@ pub fn verify(exe: &[u8], lite: bool) -> Result<()> {
     let temp = tempfile::tempdir()?;
     let status = std::process::Command::new("node")
         .current_dir(crate::app())
-        .arg("shell-assets.mjs")
+        .args(["--import", "tsx", "shell-assets.mjs"])
         .arg(temp.path().join("shell-assets.json"))
         .status()?;
     ensure!(status.success(), "could not regenerate editor icon sources");

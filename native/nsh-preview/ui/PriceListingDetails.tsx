@@ -1,12 +1,12 @@
 import { List, Text, View } from 'nsh'
-import type { PriceListingDetail } from './agentTrade'
+import { listingSeller, listingTime, type PriceListingDetail } from './agentTrade'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 import { Command } from './WorkbenchShell'
 
 export function PriceListingDetails(props: {
   t: Translate; detail: PriceListingDetail; base: string; quote: string; onClose: () => void;
-  actions?: { onFavorite: () => void; onOpenMarket: () => void; onVisit: () => void; locked: boolean };
+  actions?: { onFavorite: () => void; onOpenMarket: () => void; onVisit: () => void; locked: boolean; canVisit: boolean };
 }) {
   const { t } = props
   const lines = () => {
@@ -24,6 +24,7 @@ export function PriceListingDetails(props: {
     return [
       [detail.name, detail.baseType ?? props.base].filter(Boolean).join(' · '),
       detail.rarity ? rarity[detail.rarity] + ' · ' + props.quote : props.quote,
+      listingSeller(t, detail),
       detail.itemLevel !== undefined && t('Item level: ', '物品等级：', '物品等級：', '아이템 레벨: ') + detail.itemLevel,
       detail.socketCount !== undefined && t('Sockets: ', '插槽：', '插槽：', '홈: ') + detail.socketCount,
       detail.identified === false && t('Unidentified', '未鉴定', '未鑑定', '미확인'),
@@ -31,7 +32,7 @@ export function PriceListingDetails(props: {
       ...detail.properties,
       ...(detail.requirements.length ? [t('Requirements', '需求', '需求', '요구사항'), ...detail.requirements] : []),
       ...detail.modifiers.flatMap(group => [groups[group.kind], ...group.lines]),
-      detail.indexedAt && t('Listed (UTC): ', '上架（UTC）：', '刊登（UTC）：', '등록 (UTC): ') + detail.indexedAt,
+      listingTime(t, detail.indexedAt),
     ].filter((line): line is string => typeof line === 'string' && !!line).map((text, index) => ({ text, index }))
   }
   return <View style={{ gap: 8, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#514433', padding: 9 }}>
@@ -43,7 +44,7 @@ export function PriceListingDetails(props: {
       <View style={row}>
         <Action label={t('Favorite listing', '收藏挂单', '收藏刊登', '매물 저장')} disabled={props.actions!.locked} onPress={props.actions!.onFavorite} />
         <Action label={t('Open in Market', '在集市打开', '在市集開啟', '거래소에서 열기')} disabled={props.actions!.locked} onPress={props.actions!.onOpenMarket} />
-        <Action label={t('Visit hideout', '前往藏身处', '前往藏身處', '은신처 방문')} disabled={props.actions!.locked} onPress={props.actions!.onVisit} />
+        <Action label={t('Visit hideout', '前往藏身处', '前往藏身處', '은신처 방문')} disabled={props.actions!.locked || !props.actions!.canVisit} onPress={props.actions!.onVisit} />
       </View>
     </If>
     <List each={lines()} keyExtractor={(line: { index: number }) => line.index.toString()} estimatedItemSize={26} style={{ height: 234, backgroundColor: '#0c0e0b' }}>

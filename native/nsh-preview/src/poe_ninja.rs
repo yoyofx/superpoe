@@ -164,7 +164,9 @@ fn import(args: &Value, fixture: Option<u16>) -> Result<Value, String> {
     let code = model["pathOfBuildingExport"]
         .as_str()
         .map(str::trim)
-        .filter(|code| payload["type"] == "found" && is_encoded_pob_code(code))
+        .filter(|code| {
+            payload["type"] == "found" && code.len() <= 2_000_000 && is_encoded_pob_code(code)
+        })
         .map(str::to_owned);
     let code = match code {
         Some(code) => code,

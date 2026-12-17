@@ -23,13 +23,13 @@ export function Caption(props: { value: string; color?: string }) {
 
 export function Field(props: {
   label: string; value: string; onChange: (value: string) => void; onSubmit?: () => void; placeholder?: string;
-  multiline?: boolean; minHeight?: number; disabled?: boolean; masked?: boolean; autoFocus?: boolean;
+  multiline?: boolean; minHeight?: number; maxHeight?: number; disabled?: boolean; masked?: boolean; autoFocus?: boolean;
   onKeyDown?: (event: { code: string; repeat: boolean; modifiers: { control: boolean; alt: boolean; shift: boolean; platform: boolean; altGraph: boolean } }) => void;
 }) {
   return <Input accessibilityLabel={props.label} placeholder={props.placeholder ?? props.label} value={props.value}
     onChange={({ value }) => props.onChange(value)} onSubmit={props.onSubmit} multiline={props.multiline} masked={props.masked}
     autoFocus={props.autoFocus} onKeyDown={props.onKeyDown}
-    disabled={props.disabled} style={{ flexGrow: 1, minWidth: 90, minHeight: props.minHeight ?? (props.multiline ? 124 : 34),
+    disabled={props.disabled} style={{ flexGrow: 1, minWidth: 90, maxHeight: props.maxHeight, minHeight: props.minHeight ?? (props.multiline ? 124 : 34),
       padding: 7, borderWidth: 1, borderColor: '#514a39', borderRadius: 2,
       backgroundColor: '#0b0d0c', color: '#e0d5bf', fontSize: 13 }} />
 }

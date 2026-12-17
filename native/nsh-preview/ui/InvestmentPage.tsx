@@ -1,4 +1,4 @@
-import { cleanup, computed, host, List, signal, Text, View } from 'nsh'
+import { cleanup, computed, effect, host, List, signal, Text, View } from 'nsh'
 import { firstProbeDelta, getMetricDefinition, getPowerStatValue, rankInvestmentSeries, type ProbeSeriesResult } from '@/engine/attributeAnalysis'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { Action, Caption, Field, row } from './controls'
@@ -102,6 +102,10 @@ export function InvestmentPage(props: { session: ActiveBuildSession; revision: n
       if (id === generation) active.set(null)
     }
   }
+
+  effect(() => {
+    if (!props.locked && !calculating() && !current() && !same(error())) void calculate()
+  })
 
   return <View style={{ flex: 1, minHeight: 0, gap: 9 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <View style={{ padding: 12, gap: 5, borderWidth: 1, borderColor: '#6f5d3a', borderRadius: 3, backgroundColor: '#1b1914' }}>

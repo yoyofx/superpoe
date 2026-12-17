@@ -11,6 +11,44 @@ const requester = source('market_request.js')
 const itemIdentity = source('market_item_identity.js')
 const card = dataset => ({ dataset, getClientRects: () => [1] })
 
+// Seller identity is projected only into transient, league-confirmed listing details.
+const listingDetailsFactory = runInNewContext(source('market_listing_details.js'))
+for (const realm of ['cn', 'global']) {
+  const { detail, canVisit } = listingDetailsFactory(realm, 'Fixture')
+  const item = { league: 'Fixture' }
+  assert.equal(canVisit(item, { hideout_token: 'fixture-secret-ABC_012+/=' }), true)
+  for (const token of [undefined, null, '', '  ', 'bad token', 'x'.repeat(8193), 123, {}]) {
+    assert.equal(canVisit(item, { hideout_token: token }), false)
+  }
+  assert.equal(canVisit({}, { hideout_token: 'fixture-secret' }), false)
+  assert.equal(canVisit({ league: 'Other' }, { hideout_token: 'fixture-secret' }), false)
+  const projected = account => JSON.parse(JSON.stringify(detail(item, { account, whisper: 'private-whisper' }, 'rare')))
+  for (const [online, status, isOnline] of [
+    [true, 'online', true], [' ONLINE ', 'online', true], ['true', 'online', true],
+    ['afk', 'afk', true], [{ status: 'AFK' }, 'afk', true], [{ league: 'Fixture' }, 'online', true],
+    [false, 'offline', false], [null, 'offline', false], [undefined, 'offline', false],
+    ['other', 'offline', false], [[], 'offline', false], [{ status: 'offline' }, 'offline', false],
+    [{ status: 'false' }, 'offline', false],
+  ]) {
+    const result = projected({ name: 'FixtureSeller#1234', online, token: 'private-account-token' })
+    assert.equal(result.seller, 'FixtureSeller#1234')
+    assert.equal(result.online, isOnline)
+    assert.equal(result.sellerStatus, status)
+    assert.doesNotMatch(JSON.stringify(result), /private-whisper|private-account-token/)
+  }
+  assert.equal(projected({ name: '  ', lastCharacterName: 'CharacterName' }).seller, 'CharacterName')
+  assert.equal(projected({ name: 'A\u0000ccount\u007fName' }).seller, 'AccountName')
+  assert.equal(projected({ name: 'A'.repeat(241) }).seller, 'A'.repeat(240))
+  assert.equal(projected({ name: 'A'.repeat(239) + '😀' }).seller, 'A'.repeat(239))
+  assert.equal(projected({ name: 'A'.repeat(501), lastCharacterName: 'Fallback' }).seller, 'Fallback')
+  assert.equal(projected({ name: {}, lastCharacterName: [] }).seller, undefined)
+  assert.equal(detail(item, { account: [] }, 'rare'), undefined)
+  assert.equal(detail(item, { account: null }, 'rare'), undefined)
+  assert.equal(detail({ league: 'Other' }, { account: { name: 'FixtureSeller#1234' } }, 'rare'), undefined)
+  assert.equal(detail({}, { account: { name: 'FixtureSeller#1234' } }, 'rare'), undefined)
+}
+console.log('PASS offline listing seller: status variants, sanitization, league and privacy')
+
 function textElement(parts, { queries = {}, children = [], pseudo = false, privateNode = false } = {}) {
   const textNodes = parts.map(part => {
     const hidden = typeof part === 'object'
@@ -129,7 +167,8 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
   const location = new URL(input.pagePath, input.origin)
   let calls = 0
   const item = { league: 'Fixture', name: 'Offline Ring', baseType: 'Gold Ring', frameType: 2 }
-  const result = { id: 'listing-id', item, listing: { price: { amount: 2, currency: 'divine' } } }
+  const result = { id: 'listing-id', item, listing: { price: { amount: 2, currency: 'divine' },
+    account: { name: 'FixtureSeller#1234', online: { status: 'afk' }, token: 'private-account-token' }, whisper: 'private-whisper' } }
   let entries = [result]
   const fetch = async (url, init) => {
     ++calls
@@ -215,6 +254,7 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
   assert.deepEqual(structuredFavorite.explicitMods, ['+22 to maximum Life'])
   assert.deepEqual(structuredFavorite.explicitTiers, [{ index: 0, rank: 6, kind: 'prefix' }])
   assert.equal(structuredFavorite.evidence.complete, true)
+  assert.doesNotMatch(JSON.stringify(structuredFavorite), /FixtureSeller#1234|private-account-token|private-whisper/)
   const findBetterInput = { origin: input.origin, pagePath: input.pagePath, realm, league: 'Fixture',
     fetchPrefix: '/api/trade2/fetch/', maxResultBytes: 220000,
     batches: [{ queryId: 'query-id', listingIds: ['listing-id'] }] }
@@ -226,6 +266,21 @@ for (const [realm, foreign, host] of [['cn', 'global', 'poe.game.qq.com'], ['glo
   assert.deepEqual(better.candidates[0].snapshot.explicitMods, ['+22 to maximum Life'])
   assert.deepEqual(better.candidates[0].snapshot.explicitTiers, structuredFavorite.explicitTiers)
   assert.equal(better.candidates[0].snapshot.evidence.complete, true)
+  assert.equal(better.candidates[0].detail.seller, 'FixtureSeller#1234')
+  assert.equal(better.candidates[0].detail.online, true)
+  assert.equal(better.candidates[0].detail.sellerStatus, 'afk')
+  assert.doesNotMatch(JSON.stringify(better.candidates[0].snapshot), /FixtureSeller#1234|private-account-token|private-whisper/)
+  assert.doesNotMatch(JSON.stringify(better), /private-account-token|private-whisper/)
+  const noDetail = JSON.parse(JSON.stringify(await findBetter({ ...findBetterInput, maxResultBytes: 0 },
+    async () => ({ result: entries }), listingSnapshot, null, listingDetails)))
+  assert.equal(noDetail.candidates[0].detail, undefined)
+  assert.doesNotMatch(JSON.stringify(noDetail), /FixtureSeller#1234|private-account-token|private-whisper/)
+  const wrongLeague = JSON.parse(JSON.stringify(await findBetter(findBetterInput,
+    async () => ({ result: [{ ...result, item: { ...item, league: 'Other' } }] }), listingSnapshot, null, listingDetails)))
+  assert.deepEqual(wrongLeague.candidates, [])
+  const wrongRealm = JSON.parse(JSON.stringify(await findBetter(findBetterInput,
+    async () => ({ result: [{ ...result, realm: foreign }] }), listingSnapshot, null, listingDetails)))
+  assert.deepEqual(wrongRealm.candidates, [])
   entries = [{ ...result, item: { ...item, sockets: [{ type: 'rune' }, { type: 'rune' }],
     socketedItems: [{ socket: 1, baseType: 'Greater Iron Rune' }],
     runeMods: ['18% increased Armour, Evasion and Energy Shield', 'Bonded: +20 to maximum Life', 'Bonded: +20 to maximum Mana'] } }]

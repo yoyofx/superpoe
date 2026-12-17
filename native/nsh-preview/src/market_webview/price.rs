@@ -229,6 +229,10 @@ impl Market {
         let Some((draft, criteria)) = confirmed else {
             return self.say("price-affixes-invalid");
         };
+        self.clear_price_listings();
+        let (next, event) = draft.renew();
+        self.affix_draft.replace(Some(next));
+        self.context.emit("priceAffixDraft", event);
         self.set_busy(true);
         self.search_price(draft.page, draft.league, draft.identity, criteria);
     }

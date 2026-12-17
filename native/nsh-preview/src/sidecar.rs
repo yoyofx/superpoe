@@ -28,10 +28,7 @@ pub fn calculation_payload(args: &Value, xml: &str) -> Result<Value, String> {
         }
     }
     if let Some(group) = args.get("skillGroupId") {
-        let valid = group.as_str().is_some_and(|id| {
-            id.bytes().all(|byte| byte.is_ascii_digit())
-                && id.parse::<u32>().is_ok_and(|index| index > 0)
-        });
+        let valid = group.as_str().is_some_and(valid_skill_group_id);
         if !valid || args["characterOnly"] == true {
             return Err("Invalid calculation skillGroupId".into());
         }
@@ -67,11 +64,66 @@ pub fn calculation_payload(args: &Value, xml: &str) -> Result<Value, String> {
     Ok(payload)
 }
 
+fn valid_skill_group_id(value: &str) -> bool {
+    fn positive_integer(value: &str) -> bool {
+        !value.is_empty()
+            && value.bytes().all(|byte| byte.is_ascii_digit())
+            && value.parse::<u32>().is_ok_and(|index| index > 0)
+    }
+    if positive_integer(value) {
+        return true;
+    }
+    let parts: Vec<_> = value.split(':').collect();
+    match parts.as_slice() {
+        ["xml", set, index] => positive_integer(set) && positive_integer(index),
+        ["gen", hash, ordinal] => {
+            hash.len() == 16
+                && hash
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+                && positive_integer(ordinal)
+        }
+        _ => false,
+    }
+}
+
 fn valid_mode(value: &Value) -> bool {
     matches!(
         value.as_str(),
         Some("UNBUFFED" | "BUFFED" | "COMBAT" | "EFFECTIVE")
     )
+}
+
+#[cfg(test)]
+#[test]
+fn accepts_only_canonical_skill_group_identifiers() {
+    for id in ["1", "xml:1:3", "gen:001122aabbccddee:2"] {
+        let payload = calculation_payload(&json!({"skillGroupId": id}), "<build/>").unwrap();
+        assert_eq!(payload["skillGroupId"], id);
+    }
+    for id in [
+        "",
+        "0",
+        "-1",
+        "xml:0:1",
+        "xml:1:0",
+        "xml:1:2:3",
+        "gen:abc:1",
+        "gen:001122aabbccddee:0",
+        "1\n",
+    ] {
+        assert!(
+            calculation_payload(&json!({"skillGroupId": id}), "<build/>").is_err(),
+            "{id}"
+        );
+    }
+    assert!(
+        calculation_payload(
+            &json!({"skillGroupId":"xml:1:1","characterOnly":true}),
+            "<build/>"
+        )
+        .is_err()
+    );
 }
 
 pub fn probe_payload(args: &Value, xml: &str) -> Result<Value, String> {

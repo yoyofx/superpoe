@@ -160,7 +160,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 - 用已有 `0_5` 构筑验证按原树版本加载，检查节点分配、装备、技能和重算结果。对存在上游修正的结果，记录同一构筑在 PoB2 中的预期变化。
 - 在桌面端核对新职业及升华的背景、普通与升华连线、节点图框和珠宝范围。完成第 15 节的资源与发布校验。
 
-1. 用 `npm run upstream:upgrade -- pob v0.25.0` 或明确选定的其他 ref 升级 PoB2 子模块，确认 `src/TreeData/1_0` 已出现，并审查 gitlink 与锁文件。
+1. 用 `npm run upstream:upgrade -- pob v0.26.0` 或明确选定的其他 ref 升级 PoB2 子模块，确认 `src/TreeData/1_0` 已出现，并审查 gitlink 与锁文件。
 2. 检查职业、升华、装备、技能和词缀 schema 是否新增字段。
 3. 重新生成 JSON、Lua bundle、美术资源和 manifest。
 4. 用一个真实 1.0 Build Code 验证导入、天赋、装备、技能和计算。

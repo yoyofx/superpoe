@@ -13,6 +13,8 @@ mod agent_model;
 mod agent_model_settings;
 mod agent_shortcut;
 #[cfg(test)]
+mod equipment_comparison_test;
+#[cfg(test)]
 mod headless_preview_test;
 #[cfg(all(test, feature = "tree"))]
 mod planner_assets_test;
@@ -180,7 +182,8 @@ fn read_planner_asset(directory: &Path, args: &Value) -> Result<Value, String> {
         .strip_prefix("/data/")
         .ok_or("Invalid planner asset path")?;
     let allowed = match relative.split('/').collect::<Vec<_>>().as_slice() {
-        ["skill-catalog.json"] | ["Translate", "translation-files.json"] => true,
+        ["skill-catalog.json" | "poe2db-item-localizations.json"]
+        | ["Translate", "translation-files.json"] => true,
         [file] => file
             .strip_prefix("build-planner-passives-")
             .and_then(|name| name.strip_suffix(".json"))
@@ -281,6 +284,72 @@ fn required_string<'a>(value: &'a Value, key: &str, max: u64) -> Result<&'a str,
         .as_str()
         .filter(|text| !text.is_empty() && text.len() as u64 <= max)
         .ok_or_else(|| format!("Invalid {key}"))
+}
+
+fn equipment_comparison_payload(args: &Value) -> Result<(Value, Option<String>), String> {
+    let xml = required_string(args, "xml", library::MAX_BUILD_BYTES)?;
+    let raw = required_string(args, "raw", 100_000)?;
+    let mut payload = json!({"context":{"xml":xml}, "candidate":{"raw":raw,"source":"custom",
+        "runeBehavior":"keep","anointBehavior":"keep"}});
+    if args.get("slotName").is_some() {
+        let slot = required_string(args, "slotName", 200)?;
+        if slot.chars().any(char::is_control) {
+            return Err("Invalid equipment slot".into());
+        }
+        payload["sourceSlotName"] = json!(slot);
+        payload["slotOnlyTooltips"] = json!(true);
+    }
+    let Some(_) = args.get("buildItemId") else {
+        return Ok((payload, None));
+    };
+    let id = required_string(args, "buildItemId", 16)?;
+    let valid = id.parse::<u64>().ok().filter(|number| {
+        *number > 0 && *number <= 9_007_199_254_740_991 && number.to_string() == id
+    });
+    if valid.is_none() || payload.get("sourceSlotName").is_none() {
+        return Err("Invalid equipped item identity".into());
+    }
+    payload["context"]["buildItemId"] = json!(id);
+    payload["candidate"]["buildItemId"] = json!(id);
+    payload["candidate"]["source"] = json!("equipment-slot");
+    Ok((payload, Some(id.to_owned())))
+}
+
+fn finish_equipment_comparison(mut result: Value, id: Option<&str>, slot: Option<&str>) -> Value {
+    let Some(id) = id else { return result };
+    let group = result["groups"]
+        .as_array()
+        .filter(|groups| groups.len() == 1)
+        .and_then(|groups| groups.first());
+    // Require proof from the loaded PoB slot, not just the requested identity.
+    let verified = result["success"] == true
+        && group.is_some_and(|group| {
+            let actual_id = match group["operation"].as_str() {
+                Some("remove") => group["replacedItemId"].as_str(),
+                Some("toggle-on" | "toggle-off") => group["toggledItemId"].as_str(),
+                _ => None,
+            };
+            actual_id == Some(id)
+                && group["slotName"]
+                    .as_str()
+                    .zip(slot)
+                    .is_some_and(|(actual, expected)| {
+                        actual
+                            .split_whitespace()
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                            .eq_ignore_ascii_case(
+                                &expected.split_whitespace().collect::<Vec<_>>().join(" "),
+                            )
+                    })
+        });
+    if let Some(object) = result.as_object_mut() {
+        object.remove("comparedItemId");
+        if verified {
+            object.insert("comparedItemId".into(), json!(id));
+        }
+    }
+    result
 }
 
 fn is_encoded_pob_code(code: &str) -> bool {
@@ -441,7 +510,13 @@ fn build_host(
         story_location,
     );
     #[cfg(all(windows, feature = "market"))]
-    desktop::register(&host, data, import_dialog.clone(), timer.log_selector());
+    desktop::register(
+        &host,
+        data,
+        profile.clone(),
+        import_dialog.clone(),
+        timer.log_selector(),
+    );
     preferences::bind_preferences(&host, profile.clone());
     preferences::bind_ui_scale(&host, &profile.root);
     preferences::bind_update_interval(&host, &profile.root);
@@ -616,22 +691,16 @@ fn build_host(
     let comparison_repo = repo.clone();
     let comparison_runtime = runtime.clone();
     bind(&host, "build.compareEquipment", move |args| {
-        let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
-        let raw = required_string(&args, "raw", 100_000)?;
         // The build's serialized item set, weapon set and calculation configuration are authoritative.
-        let mut payload = json!({"context":{"xml":xml}, "candidate":{"raw":raw,"source":"custom",
-            "runeBehavior":"keep","anointBehavior":"keep"}});
-        if args.get("slotName").is_some() {
-            let slot = required_string(&args, "slotName", 200)?;
-            if slot.chars().any(char::is_control) {
-                return Err("Invalid equipment slot".into());
-            }
-            payload["sourceSlotName"] = json!(slot);
-            payload["slotOnlyTooltips"] = json!(true);
-        }
-        run_lua(&comparison_repo, &comparison_runtime, false, |sidecar| {
+        let (payload, compared_id) = equipment_comparison_payload(&args)?;
+        let result = run_lua(&comparison_repo, &comparison_runtime, false, |sidecar| {
             sidecar.compare_equipment(payload)
-        })
+        })?;
+        Ok(finish_equipment_comparison(
+            result,
+            compared_id.as_deref(),
+            args["slotName"].as_str(),
+        ))
     });
     bind(&host, "build.probe", move |args| {
         let xml = required_string(&args, "xml", library::MAX_BUILD_BYTES)?;
@@ -664,6 +733,7 @@ fn build_host(
         "settings.readUiScale",
         "settings.saveUiScale",
         "currencyMarket.read",
+        "currencyMarket.icon",
         "previewUpdate.readInterval",
         "previewUpdate.saveInterval",
         "build.editorIcons",
@@ -1207,9 +1277,11 @@ fn main() -> std::process::ExitCode {
     ]);
     #[cfg(all(windows, feature = "market"))]
     let _overlays = {
-        capabilities
-            .host
-            .extend(["overlays.read".into(), "overlays.change".into()]);
+        capabilities.host.extend([
+            "overlays.read".into(),
+            "overlays.change".into(),
+            "overlays.timerVisible".into(),
+        ]);
         overlays::start(&host, &data)
     };
     #[cfg(feature = "market")]

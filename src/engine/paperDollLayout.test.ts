@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  activeAffixSlots,
   fitPaperDoll,
   getActivePaperDollSlots,
   getPaperDollSlotsForWeaponSet,
@@ -11,8 +12,26 @@ import {
   PAPER_DOLL_VIEW_TOP,
   PAPER_DOLL_WIDTH,
 } from '@/engine/paperDollLayout'
+import type { EquipmentSet } from '@/types/equipment'
 
 describe('paper doll layout', () => {
+  it('normalizes active slot and socket names without mixing weapon sets', () => {
+    const set: EquipmentSet = {
+      id: '1', title: '', useSecondWeaponSet: false,
+      slots: [
+        { name: ' helmet ', itemId: '1', active: true },
+        { name: '  BODY   ARMOUR Jewel   Socket 1  ', itemId: '2', active: true },
+        { name: 'weapon  1', itemId: '3', active: true },
+        { name: 'Weapon 1 Swap', itemId: '4', active: true },
+        { name: ' Weapon 1 Swap Jewel Socket 1 ', itemId: '5', active: true },
+        { name: 'Ring 1', itemId: '0', active: true },
+        { name: 'Ring 2', itemId: '6', active: false },
+      ],
+    }
+    expect(activeAffixSlots(set, 1).map(slot => slot.itemId)).toEqual(['1', '3', '2'])
+    expect(activeAffixSlots(set, 2).map(slot => slot.itemId)).toEqual(['1', '4', '2', '5'])
+  })
+
   it('keeps the native artboard ratio when width or height constrains it', () => {
     for (const [width, height] of [[900, 900], [600, 400], [400, 900]]) {
       const fitted = fitPaperDoll(width, height)

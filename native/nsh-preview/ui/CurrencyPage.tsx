@@ -1,4 +1,5 @@
 import { cleanup, computed, effect, host, List, Scroll, signal, Text, View, type KeyEvent, type ListRef, type ScrollEvent } from 'nsh'
+import { CurrencyArt } from './CurrencyArt'
 import { Button } from 'nsh/base'
 import { localizePoe2Category, localizePoe2ItemName } from '@/engine/poe2CurrencyLocalization'
 import type { Language } from '@/i18n/translationLoader'
@@ -89,7 +90,9 @@ export function CurrencyPage(props: {
   const seasons = signal<CurrencySeason[]>([])
   const selectedSeason = signal<string | null>(null)
   const seasonsOpen = signal(false)
-  const divine = signal(false)
+  const preferDivine = signal(true)
+  const hasRate = () => (state()?.snapshot.divineInExalted ?? 0) > 0
+  const divine = () => preferDivine() && hasRate()
   const sortKey = signal<SortKey>('price')
   const ascending = signal(false)
   const selectedQuoteId = signal<string | null>(null)
@@ -350,9 +353,9 @@ export function CurrencyPage(props: {
         <Action label={(category() ? categoryName(category()!) : allCategories()) + ' ▾'}
           accessibilityLabel={t('Filter by category', '按分类筛选', '按分類篩選', '분류 필터')}
           selected={categoriesOpen()} onPress={() => categoriesOpen.set(!categoriesOpen())} />
-        <Action label={t('Exalted Orb', '崇高石', '崇高石', '엑잘티드 오브')} selected={!divine()} onPress={() => divine.set(false)} />
+        <Action label={t('Exalted Orb', '崇高石', '崇高石', '엑잘티드 오브')} selected={!divine()} onPress={() => preferDivine.set(false)} />
         <Action label={t('Divine Orb', '神圣石', '神聖石', '신성한 오브')} selected={divine()}
-          disabled={!state()?.snapshot.divineInExalted} onPress={() => divine.set(true)} />
+          disabled={!hasRate()} onPress={() => preferDivine.set(true)} />
       </If>
       <View style={{ flexGrow: 1 }} />
       <If when={props.realm === 'global'}>
@@ -423,7 +426,7 @@ export function CurrencyPage(props: {
                 style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderColor: '#292b27' }}
                 hoverStyle={{ backgroundColor: '#151713' }} selectedStyle={{ backgroundColor: '#222119', borderLeftWidth: 2, borderColor: '#b89a5f' }}>
                 <View tooltip={name(quote())} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 }}>
-                  <Icon name="Coins" size={24} />
+                  <CurrencyArt id={quote().id} name={quote().name} size={32} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: '#d2c7af', fontSize: 12, numberOfLines: 1 }}>{name(quote())}</Text>
                     <If when={name(quote()) !== quote().name}><Text style={{ color: '#777168', fontSize: 10, numberOfLines: 1 }}>{quote().name}</Text></If>
@@ -442,7 +445,7 @@ export function CurrencyPage(props: {
           <View style={wide() ? { width: 310, minHeight: 0, borderLeftWidth: 1, borderColor: '#494237', backgroundColor: '#121410' }
             : { height: 238, borderTopWidth: 1, borderColor: '#494237', backgroundColor: '#121410' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderBottomWidth: 1, borderColor: '#3b382f', backgroundColor: '#171915' }}>
-              <Icon name="Coins" size={32} />
+              <CurrencyArt id={selectedQuote()!.id} name={selectedQuote()!.name} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: '#d4c8ae', fontSize: 14, numberOfLines: 1 }}>{name(selectedQuote()!)}</Text>
                 <Text style={{ color: '#858074', fontSize: 11, numberOfLines: 1 }}>{categoryName(selectedQuote()!.category)}</Text>

@@ -2,6 +2,10 @@ import { cleanup, computed, effect, host, List, Scroll, signal, Text, View, type
 import { currentWindow, Menu, Window } from 'nsh/desktop'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
+import { formatMapFaceElapsed, isLegacyTimerPanelSize, mapFaceDefaultSize, mapFaceDiameter, resizeMapFace, timerPanelDefaultSize, type TimerFaceSize } from './timerMapFace'
+
+declare const __SUPERPOE_NSH_WINDOWS__: boolean
+declare const __SUPERPOE_NSH_MARKET__: boolean
 
 function SystemClock(props: { t: Translate }) {
   const text = signal('--:--:--')
@@ -486,6 +490,19 @@ function timerTitle(t: Translate, mode: TimerMode) {
 
 function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mode: TimerMode) => void }) {
   const win = currentWindow()
+  if (__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__) {
+    let visible: boolean | undefined
+    const updateVisibility = (next: boolean) => {
+      if (visible === next) return
+      visible = next
+      void host.call('overlays.timerVisible', next).catch(() => {})
+    }
+    effect(() => {
+      const state = win.state()
+      if (state) updateVisibility(state.visible)
+    })
+    cleanup(() => updateVisibility(false))
+  }
   const history = signal(false)
   const details = signal(false)
   const settingsOpen = signal(false)
@@ -528,7 +545,12 @@ function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mo
         if (active && props.mode() === mode) { faceTime.set(sample.text); faceStatus.set('') }
       } else if (mode === 'map') {
         const sample = await host.call<MapSnapshot>('mapTimer.read')
-        if (active && props.mode() === mode) { faceTime.set(formatElapsed(sample.seconds)); faceStatus.set(sample.area ?? '') }
+        if (active && props.mode() === mode) {
+          faceTime.set(formatMapFaceElapsed(sample.seconds))
+          faceStatus.set(sample.phase === 'running' ? props.t('RUNNING', '计时中', '計時中', '진행 중')
+            : sample.phase === 'finished' ? props.t('RECORDED', '已记录', '已記錄', '기록됨')
+              : props.t('READY', '准备开始', '準備開始', '시작 준비'))
+        }
       } else {
         const sample = await host.call<CampaignSnapshot>('campaignTimer.read')
         if (active && props.mode() === mode && !faceBusy()) {
@@ -564,12 +586,21 @@ function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mo
   }
 
   function chooseMode() {
-    void Menu.popup((['map', 'campaign', 'clock'] as TimerMode[]).map(mode => ({
-      label: timerTitle(props.t, mode).replace('SuperPoE2 · ', ''),
-      checked: props.mode() === mode,
-      disabled: !props.setMode,
-      onSelect: () => props.setMode?.(mode),
-    })))
+    void Menu.popup([
+      ...(['map', 'campaign', 'clock'] as TimerMode[]).map(mode => ({
+        label: timerTitle(props.t, mode).replace('SuperPoE2 · ', ''),
+        checked: props.mode() === mode,
+        disabled: !props.setMode,
+        onSelect: () => props.setMode?.(mode),
+      })),
+      { label: props.t('Details', '详情', '詳情', '상세'), onSelect: () => { details.set(true); settingsOpen.set(false); history.set(false) } },
+      { label: props.t('Timer settings', '计时器设置', '計時器設定', '타이머 설정'), onSelect: () => { settingsOpen.set(true); details.set(false); history.set(false) } },
+      ...(compactMap() ? [
+        { label: props.t('Smaller dial', '缩小表盘', '縮小錶盤', '다이얼 축소'), onSelect: () => changeFaceSize(-20) },
+        { label: props.t('Larger dial', '放大表盘', '放大錶盤', '다이얼 확대'), onSelect: () => changeFaceSize(20) },
+      ] : []),
+      { label: props.t('Close timer', '关闭计时器', '關閉計時器', '타이머 닫기'), onSelect: () => win.close() },
+    ])
   }
 
   const skinLabel = (skin: TimerSkin) => {
@@ -582,6 +613,38 @@ function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mo
   }
   const colors = () => timerSkins[appearance().skin] ?? timerSkins.obsidian
   const t = props.t
+  const compactMap = () => props.mode() === 'map' && !details() && !settingsOpen()
+  const faceSize = () => win.state()?.bounds.size ?? mapFaceDefaultSize
+  const faceDiameter = () => mapFaceDiameter(faceSize())
+  function changeFaceSize(delta: number) {
+    win.setBounds({ size: resizeMapFace(faceSize(), delta) })
+  }
+  let wasCompact: boolean | undefined
+  let compactSize: TimerFaceSize = mapFaceDefaultSize
+  let panelSize: TimerFaceSize = timerPanelDefaultSize
+  effect(() => {
+    const nextCompact = compactMap()
+    const bounds = win.state()?.bounds
+    if (!bounds) return
+    if (wasCompact === undefined) {
+      wasCompact = nextCompact
+      win.set({ minSize: nextCompact ? { width: 128, height: 128 } : { width: 240, height: 200 } })
+      if (nextCompact && isLegacyTimerPanelSize(bounds.size)) {
+        panelSize = bounds.size
+        win.setBounds({ size: compactSize })
+      } else if (!nextCompact && bounds.size.width <= mapFaceDefaultSize.width && bounds.size.height <= mapFaceDefaultSize.height) {
+        compactSize = bounds.size
+        win.setBounds({ size: panelSize })
+      }
+      return
+    }
+    if (wasCompact === nextCompact) return
+    if (wasCompact) compactSize = bounds.size
+    else panelSize = bounds.size
+    wasCompact = nextCompact
+    win.set({ minSize: nextCompact ? { width: 128, height: 128 } : { width: 240, height: 200 } })
+    win.setBounds({ size: nextCompact ? compactSize : panelSize })
+  })
   effect(() => {
     const mode = props.mode()
     win.set({ title: timerTitle(props.t, mode) })
@@ -590,7 +653,9 @@ function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mo
     faceCampaign.set(null)
     if (mode !== 'campaign') history.set(false)
   })
-  return <View style={{ flex: 1, opacity: appearance().opacity / 100, borderWidth: 1, borderColor: colors().edge, backgroundColor: colors().background }}>
+  return <View style={{ flex: 1, opacity: appearance().opacity / 100, borderWidth: compactMap() ? 0 : 1,
+    borderColor: colors().edge, backgroundColor: compactMap() ? '#00000000' : colors().background }}>
+    <If when={compactMap()} else={<View style={{ flex: 1 }}>
     <View desktop={{ windowDrag: true }} style={{ ...row, flexWrap: 'nowrap', paddingHorizontal: 8, paddingVertical: 4, backgroundColor: colors().background }}>
       <Text style={{ flex: 1, color: colors().text, fontSize: 12 }}>{timerTitle(t, props.mode()).replace('SuperPoE2 · ', '')}</Text>
       <Action label="⋮" onPress={chooseMode} disabled={!props.setMode} />
@@ -650,6 +715,24 @@ function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mo
         onResponderRelease={() => { resize = undefined }} onResponderTerminate={() => { resize = undefined }}
         style={{ paddingHorizontal: 10, paddingVertical: 6 }}><Text style={{ color: colors().edge, fontSize: 16 }}>◢</Text></View>
     </View>
+    </View>}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View desktop={{ windowDrag: true }} style={{ width: faceDiameter(),
+          height: appearance().skin === 'strip' ? Math.max(48, faceDiameter() * 0.55) : faceDiameter(),
+          borderRadius: faceDiameter() / 2, borderWidth: 3, borderColor: colors().edge,
+          backgroundColor: colors().background, alignItems: 'center', justifyContent: 'center' }}>
+          <View desktop={{ windowDrag: false }} accessibilityLabel={t('Right-click to switch mode. Double-click to open details.',
+            '右键切换模式，双击打开详情。', '右鍵切換模式，雙擊開啟詳情。', '오른쪽 클릭으로 모드 전환, 두 번 클릭으로 상세 열기')}
+            onContextMenu={chooseMode} onPress={(event: { clickCount: number }) => { if (event.clickCount >= 2) details.set(true) }}
+            style={{ width: '82%', height: '82%', borderRadius: faceDiameter() / 2, borderWidth: 1, borderColor: colors().edge,
+              alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+            <Text style={{ color: colors().edge, fontSize: 9 }}>{t('MAP', '异界地图', '異界地圖', '지도')}</Text>
+            <Text style={{ color: colors().text, fontSize: Math.min(26, Math.max(12, faceDiameter() * (faceTime().length > 5 ? 0.15 : 0.2))), fontWeight: '700' }}>{faceTime()}</Text>
+            <Text style={{ color: colors().edge, fontSize: 9 }}>{faceStatus()}</Text>
+          </View>
+        </View>
+      </View>
+    </If>
   </View>
 }
 
@@ -663,8 +746,8 @@ export function openTimerWindow(t: Translate, mode: () => TimerMode, setMode?: (
   Window.open(() => <TimerWindow t={t} mode={mode} setMode={setMode} />, {
     id, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true,
     title: timerTitle(t, mode()),
-    defaultSize: { width: 385, height: 266 },
-    minSize: { width: 240, height: 200 },
+    defaultSize: mode() === 'map' ? mapFaceDefaultSize : timerPanelDefaultSize,
+    minSize: mode() === 'map' ? { width: 128, height: 128 } : { width: 240, height: 200 },
     restoreBounds: true,
     transparent: true,
     activate: false,

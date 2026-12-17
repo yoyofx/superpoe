@@ -1,6 +1,7 @@
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity } from '../../types/gameRadar.js'
 
 import { gameRadarIconStyles } from '../../types/gameRadarIcons.js'
+import { toolbarFeatureIcons, toolbarSettingsIcon } from './toolbarIcons.js'
 import { superpoe2ToolbarLogoDataUrl } from './superpoe2ToolbarLogo.js'
 
 export const radarTitle = 'SuperPoE2 Map Radar'
@@ -318,18 +319,11 @@ export const toolbarDocument = `<!doctype html>
   <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="SuperPoE2 · 按住拖动工具栏">
   <div class="features"></div>
   <button class="toolbar-settings" type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">
-    <svg class="toolbar-settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
+    ${toolbarSettingsIcon}
   </button>
 </div>
 <script>
-  const featureIcons = {
-    'map-radar': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M12 12V2.8a9.2 9.2 0 0 1 7.54 3.92Z" fill="currentColor" fill-opacity=".24"/><path d="M12 12l7.54-5.28" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.45" fill="currentColor"/><circle cx="8.7" cy="15.2" r="1.35" fill="currentColor" opacity=".82"/><circle cx="14.7" cy="16.1" r="1.1" fill="currentColor" opacity=".6"/></svg>',
-    'map-timer': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="6.2" stroke="currentColor" stroke-width="1" opacity=".28"/><path d="M12 3.5v1.3M20.5 12h-1.3M12 20.5v-1.3M3.5 12h1.3" stroke="currentColor" stroke-width="1.2" opacity=".65"/><path d="M12 12L8.2 9.8" stroke="currentColor" stroke-width="1.8"/><path d="M12 12l5-2.9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
-    'market-enhancement': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.4 5.9 4.8h12.2l1.7 4.6" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.4h17l-1.3 2.5a2.2 2.2 0 0 1-3.9.1 2.2 2.2 0 0 1-3.9 0 2.2 2.2 0 0 1-3.9-.1Z" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 12v7.4h13.6V12" stroke="currentColor" stroke-width="1.6"/><path d="M9 19.4v-4.1h6v4.1" stroke="currentColor" stroke-width="1.6"/><path d="M8.4 6.6h7.2" stroke="currentColor" stroke-width="1.1" opacity=".55"/></svg>',
-  };
+  const featureIcons = ${JSON.stringify(toolbarFeatureIcons)};
   const toolbar = document.querySelector('.toolbar');
   let drag = null;
   const finishDrag = event => {

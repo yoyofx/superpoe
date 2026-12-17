@@ -289,7 +289,11 @@ mod tests {
         let mut options = json!({"action":"options", "token":"sp-items", "picker":"items",
             "section":"all", "language":"zh-rTW", "ids":null, "term":"實用腰帶", "offset":0});
         let items = request(options.clone(), "global").unwrap();
-        assert!(items.script.contains(r#"["Utility Belt","万用腰带","實用腰帶""#));
+        assert!(
+            items
+                .script
+                .contains(r#"["Utility Belt","万用腰带","實用腰帶""#)
+        );
         assert!(items.script.contains(r#"["深渊石板","map.tablet"]"#));
         options["language"] = json!("unknown");
         assert!(request(options, "global").is_none());

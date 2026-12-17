@@ -311,7 +311,11 @@ pub fn capture(
         thread::sleep(Duration::from_millis(25));
     }
     let Some(observed_sequence) = ownerless_sequence else {
-        return Err("no-equipment-text");
+        return Err(if unsafe { GetClipboardSequenceNumber() } == sequence {
+            "copy-timeout"
+        } else {
+            "clipboard-busy"
+        });
     };
     // Ctrl+D authorizes filling a draft from a fresh game-shaped clipboard
     // update, but only a verified game owner authorizes writing back.

@@ -3,7 +3,6 @@ import {
   calculateAttributeProbeBatchWithLuaEngine,
   calculateWithLuaEngine,
   compareEquipmentWithLuaEngine,
-  applyBrowserCompatibility,
   inspectEquipmentWithLuaEngine,
   inspectJewelRadiusWithLuaEngine,
   installBuildHelpers,

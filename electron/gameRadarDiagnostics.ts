@@ -34,6 +34,10 @@ export class GameRadarDiagnostics {
     return { process: this.process, entries: this.entries.slice() }
   }
 
+  drainEntries(): GameRadarLogEntry[] | undefined {
+    return this.entries.length ? this.entries.splice(0) : undefined
+  }
+
   record(event: string, data?: RadarLogData, level: RadarLogLevel = 'info'): void {
     this.entries.push({ time: new Date().toISOString(), level: levels[level], event, data })
     if (this.entries.length > logLimit) this.entries.shift()

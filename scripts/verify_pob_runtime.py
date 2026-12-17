@@ -4,11 +4,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "pob-runtime.lock.json"
+UNIQUE_CATALOG = ROOT / "public" / "data" / "poe2db-unique-catalog.json"
 SOURCE_ROOT = ROOT / "upstreams" / "PathOfBuilding-PoE2" / "src"
 BUNDLE_ROOT = ROOT / "public" / "pob-lua"
 PROJECT_SOURCE_ROOT = ROOT / "lua" / "superpoe"
@@ -18,6 +20,34 @@ INCLUDE_FILES = ["_SimpleGraphic.def.lua", "GameVersions.lua", "HeadlessWrapper.
 # Files supplied by the checked-in Lua runtime dependency. Project modules are
 # never allowed at the bundle root alongside these files.
 RUNTIME_ROOT_FILES = ["base64.lua", "dkjson.lua", "lua-profiler.lua", "sha2.lua", "socket.lua", "xml.lua"]
+
+
+def verify_pob_provenance() -> tuple[dict, dict, dict]:
+    """Read the lock, generated Lua manifest and checked-in catalog without fetching anything."""
+    def read(path: Path, remedy: str, pinned: dict | None = None) -> dict:
+        name = path.relative_to(ROOT).as_posix()
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"{name}: {error}; {remedy}") from error
+        pob = document.get("pob") if isinstance(document, dict) else None
+        for field, pattern in (
+            ("commit", r"[0-9a-f]{40}"), ("sourceTreeHash", r"[0-9a-f]{64}"), ("version", r"\S+"),
+        ):
+            value = pob.get(field) if isinstance(pob, dict) else None
+            if not isinstance(value, str) or not re.fullmatch(pattern, value):
+                raise SystemExit(f"{name}: missing or invalid pob.{field}; {remedy}")
+            if pinned is not None and value != pinned[field]:
+                raise SystemExit(
+                    f"{name}: pob.{field} differs from {LOCK_PATH.name}: "
+                    f"expected {pinned[field]}, got {value}; {remedy}"
+                )
+        return document
+
+    lock = read(LOCK_PATH, "check the lock or run npm run upstream:upgrade")
+    manifest = read(BUNDLE_ROOT / "manifest.json", "run npm run pipeline:lua", lock["pob"])
+    catalog = read(UNIQUE_CATALOG, "run python scripts/build_poe2db_unique_catalog.py", lock["pob"])
+    return lock, manifest, catalog
 
 
 def normalized_bytes(path: Path) -> bytes:
@@ -106,24 +136,26 @@ def verify_project_bundle(verify_source: bool) -> tuple[int, str | None]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--provenance-only",
+        action="store_true",
+        help="only compare the PoB lock, Lua manifest and PoE2DB unique catalog metadata",
+    )
+    mode.add_argument(
         "--verify-upstream",
         action="store_true",
         help="also require the local PoB checkout to match the pinned bundle source",
     )
     args = parser.parse_args()
-    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-    manifest_path = BUNDLE_ROOT / "manifest.json"
+    lock, manifest, _ = verify_pob_provenance()
+    expected_commit = lock["pob"]["commit"]
+    print(f"PoB lock, Lua manifest and unique catalog agree: {lock['pob']['version']} ({expected_commit})")
+    if args.provenance_only:
+        return
     if args.verify_upstream:
         from upstreams import POB, check
         check(POB)
-    if not manifest_path.is_file():
-        raise SystemExit("Missing PoB bundle; run npm run pipeline:lua")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-
-    expected_commit = lock["pob"]["commit"]
-    if manifest.get("pob", {}).get("commit") != expected_commit:
-        raise SystemExit("PoB bundle manifest does not match pob-runtime.lock.json")
 
     version = lock["pob"]["treeVersion"]
     if manifest.get("version") != version or not (BUNDLE_ROOT / "TreeData" / version / "tree.lua").is_file():

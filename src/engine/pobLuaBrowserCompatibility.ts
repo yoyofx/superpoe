@@ -565,6 +565,10 @@ function rewriteContinueStatements(source: string): string {
 
 export function applyBrowserCompatibility(path: string, source: string): string {
   let patched = source
+  if (path === 'HeadlessWrapper.lua') {
+    // Preserve the startup error because the browser has no interactive stdin.
+    patched = patched.replace('io.read("*l")', 'error(__mainObject__.promptMsg)')
+  }
   if (path === 'Classes/TradeHelpers.lua') {
     for (const [original, replacement] of TRADE_HELPERS_PATCHES) {
       if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)

@@ -12,6 +12,7 @@ on:
       - 'upstreams/PoeCharm2'
       - 'lua/superpoe/**'
       - 'pob-runtime.lock.json'
+      - 'public/data/poe2db-unique-catalog.json'
       - 'scripts/upstreams.py'
       - 'scripts/build_pob_lua_bundle.py'
       - 'scripts/verify_pob_runtime.py'

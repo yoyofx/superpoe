@@ -1,4 +1,5 @@
 import type { EquipmentSet } from '@/types/equipment'
+import { normalizeEquipmentSlotName } from '@/engine/equipmentSlot'
 
 export const PAPER_DOLL_WIDTH = 1548
 export const PAPER_DOLL_HEIGHT = 1200
@@ -93,17 +94,17 @@ export function getActivePaperDollSlots(weaponSet: 1 | 2): readonly PaperDollSlo
 }
 
 export function getSocketSlotInfo(slotName: string): { parent: string; index: number } | null {
-  const match = slotName.match(/^(.+?)\s+(?:Jewel Socket|Abyssal Socket|珠宝(?:插槽|孔)|珠寶(?:插槽|孔))\s*(\d+)$/i)
+  const match = slotName.trim().replace(/\s+/g, ' ').match(/^(.+?)\s+(?:Jewel Socket|Abyssal Socket|珠宝(?:插槽|孔)|珠寶(?:插槽|孔))\s*(\d+)$/i)
   return match ? { parent: match[1].trim(), index: Number(match[2]) } : null
 }
 
 export function activeAffixSlots(set: EquipmentSet, weaponSet: 1 | 2) {
-  const visible = new Set(getActivePaperDollSlots(weaponSet).map(slot => slot.slotName))
+  const visible = new Set(getActivePaperDollSlots(weaponSet).map(slot => normalizeEquipmentSlotName(slot.slotName)))
   const occupied = set.slots.filter(slot => slot.active && slot.itemId && slot.itemId !== '0')
-  const slots = occupied.filter(slot => visible.has(slot.name))
+  const slots = occupied.filter(slot => visible.has(normalizeEquipmentSlotName(slot.name)))
   for (const slot of occupied) {
     const socket = getSocketSlotInfo(slot.name)
-    if (socket && visible.has(socket.parent)) slots.push(slot)
+    if (socket && visible.has(normalizeEquipmentSlotName(socket.parent))) slots.push(slot)
   }
   return slots
 }

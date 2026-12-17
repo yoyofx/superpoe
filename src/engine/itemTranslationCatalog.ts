@@ -7,8 +7,9 @@ export function detectItemRawLanguage(value: string): ItemRawLanguage {
   const text = value.replace(/\r\n/g, '\n')
   if (/^\s*Rarity\s*:/im.test(text)) return 'en'
   if (/[\uAC00-\uD7AF]/u.test(text)) return 'ko-KR'
-  if (/(?:物品類別|物品種類|物品等級|傳奇|品質\s*[：:]|獲得技能|屬性需求|攻擊速度|閃電傷害)/u.test(text)) return 'zh-rTW'
-  if (/(?:物品类别|物品等级|传奇|品质\s*[：:]|获得技能|属性需求|攻击速度|闪电伤害)/u.test(text)) return 'zh-rCN'
+  if (/(?:物品\s*類\s*別|物品\s*種\s*類|物品\s*等\s*級|傳奇|品質\s*[：:]|獲得技能|屬性需求|攻擊速度|閃電傷害)/u.test(text)) return 'zh-rTW'
+  if (/(?:物品\s*类\s*别|物品\s*等\s*级|传奇|品质\s*[：:]|获得技能|属性需求|攻击速度|闪电伤害)/u.test(text)) return 'zh-rCN'
+  if (/稀\s*有\s*度/u.test(text)) return 'zh-rCN'
   return 'en'
 }
 
@@ -27,7 +28,7 @@ const ITEM_FILES = [
   'Gems_data.txt.csv',
   'ItemsTab.csv',
 ]
-const STAT_FILES = ['statDescriptions.csv', 'Query_Mod.csv']
+const STAT_FILES = ['statDescriptions.csv', 'Query_Mod.csv', 'superpoe-statDescriptions.csv']
 const NODE_NAME_FILES = ['tree_dn.csv']
 const RARE_NAME_FILES = ['stats_words_suffix.csv', 'stats_words_prefix.csv']
 interface ReverseTemplate {
@@ -147,15 +148,25 @@ export class ItemTranslationCatalog {
         // Supplemental presentation data is optional.
       }
     }
+    const reverseByLocalized = new Map<string, string | null>()
     for (const [english, localized] of Object.entries(items?.marketNames || {})) {
-      if (typeof localized === 'string' && !this.itemNames.has(english)) this.itemNames.set(english, localized)
+      if (typeof localized !== 'string' || !english || !localized) continue
+      if (!this.itemNames.has(english)) this.itemNames.set(english, localized)
+      const previous = reverseByLocalized.get(localized)
+      if (previous === undefined) reverseByLocalized.set(localized, english)
+      else if (previous !== english) reverseByLocalized.set(localized, null)
+    }
+    for (const [localized, english] of reverseByLocalized) {
+      if (!english) continue
+      if (!this.cnToEnglish.has(localized)) this.cnToEnglish.set(localized, english)
+      if (!this.englishToCn.has(english)) this.englishToCn.set(english, localized)
     }
     for (const fileName of STAT_FILES) {
       const content = read(fileName)
       if (!content) continue
       for (const row of parseCsvRows(content)) {
-        const english = row[0]?.trim()
-        const chinese = row[1]?.trim()
+        const english = row[0]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
+        const chinese = row[1]?.trim().replace(/\{(\d+):\+d\}/g, '{$1}')
         if (!english || !chinese || english === chinese) continue
         const template = reverseTemplate(english, chinese)
         if (template) {

@@ -1,4 +1,7 @@
+mod toolbar;
+use super::Settings;
 use serde_json::Value;
+use std::path::Path;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
@@ -50,24 +53,16 @@ impl Drop for Window {
     }
 }
 impl Window {
-    fn create(label: Option<&str>) -> Result<Self, &'static str> {
-        let mut style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        let class = if label.is_some() {
-            windows_sys::w!("BUTTON")
-        } else {
-            style |= WS_EX_LAYERED | WS_EX_TRANSPARENT;
-            windows_sys::w!("STATIC")
-        };
-        let wide: Vec<_> = label
-            .unwrap_or("SuperPoE2 Map Radar")
-            .encode_utf16()
-            .chain([0])
-            .collect();
+    fn radar_layer() -> Result<Self, &'static str> {
         let hwnd = unsafe {
             CreateWindowExW(
-                style,
-                class,
-                wide.as_ptr(),
+                WS_EX_TOPMOST
+                    | WS_EX_TOOLWINDOW
+                    | WS_EX_NOACTIVATE
+                    | WS_EX_LAYERED
+                    | WS_EX_TRANSPARENT,
+                windows_sys::w!("STATIC"),
+                windows_sys::w!("SuperPoE2 Map Radar"),
                 WS_POPUP,
                 0,
                 0,
@@ -83,9 +78,7 @@ impl Window {
             return Err("overlay");
         }
         let window = Self(hwnd);
-        if label.is_none()
-            && unsafe { SetLayeredWindowAttributes(hwnd, KEY, 255, LWA_COLORKEY) } == 0
-        {
+        if unsafe { SetLayeredWindowAttributes(hwnd, KEY, 255, LWA_COLORKEY) } == 0 {
             return Err("overlay");
         }
         Ok(window)
@@ -111,47 +104,37 @@ impl Window {
 }
 pub struct Surface {
     canvas: Window,
-    radar: Window,
-    timer: Window,
+    terrain: Window,
+    toolbar: toolbar::Toolbar,
     rings: Vec<Vec<f64>>,
 }
 impl Surface {
-    pub fn new() -> Result<Self, &'static str> {
+    pub fn new(root: &Path) -> Result<Self, &'static str> {
         Ok(Self {
-            canvas: Window::create(None)?,
-            radar: Window::create(Some("雷达"))?,
-            timer: Window::create(Some("计时"))?,
+            canvas: Window::radar_layer()?,
+            terrain: Window::radar_layer()?,
+            toolbar: toolbar::Toolbar::new(root)?,
             rings: vec![],
         })
     }
-    pub fn pump(&self, mut click: impl FnMut(&str)) {
-        unsafe {
-            let mut msg = MSG::default();
-            while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
-                if msg.message == WM_LBUTTONUP || msg.message == WM_RBUTTONUP {
-                    let mut r = RECT::default();
-                    GetWindowRect(msg.hwnd, &mut r);
-                    if PtInRect(&r, msg.pt) != 0 {
-                        if msg.message == WM_RBUTTONUP {
-                            click("settings");
-                        } else if msg.hwnd == self.radar.0 {
-                            click("radar");
-                        } else if msg.hwnd == self.timer.0 {
-                            click("timer");
-                        }
-                    }
-                }
-                TranslateMessage(&msg);
-                DispatchMessageW(&msg);
-            }
-        }
+    pub fn pump(&mut self, click: impl FnMut(&str)) {
+        self.toolbar.pump(click);
     }
-    pub fn hide(&self) {
+    pub fn hide(&mut self) {
         self.canvas.hide();
-        self.radar.hide();
-        self.timer.hide();
+        self.terrain.hide();
+        self.toolbar.hide();
     }
-    pub fn show(&mut self, game: HWND, frame: &Value, scale: i32) {
+    pub fn show(
+        &mut self,
+        game: HWND,
+        frame: &Value,
+        settings: &Settings,
+        phase: &str,
+        timer_visible: bool,
+    ) {
+        let scale = i32::from(settings.marker_scale);
+        let opacity = settings.outline_opacity;
         let mut pos = POINT::default();
         let mut size = RECT::default();
         if unsafe {
@@ -163,29 +146,50 @@ impl Surface {
             return;
         }
         let (w, h) = (size.right, size.bottom);
-        if w < 160 || h < 100 {
+        if w < 220 || h < 100 {
             self.hide();
             return;
         }
         if frame["mapVisible"] == true {
-            self.canvas.show(pos.x, pos.y, w, h);
             if let Some(rings) = frame["outline"]["geometry"]["rings"].as_array() {
                 self.rings = rings
                     .iter()
                     .filter_map(|r| r.as_array().map(|a| a.iter().map(number).collect()))
                     .collect();
             }
-            self.paint(size, frame, scale);
+            if frame["outline"].is_object() {
+                let alpha = (u16::from(opacity) * 255 / 100) as u8;
+                unsafe {
+                    SetLayeredWindowAttributes(
+                        self.terrain.0,
+                        KEY,
+                        alpha,
+                        LWA_COLORKEY | LWA_ALPHA,
+                    );
+                }
+                self.terrain.show(pos.x, pos.y, w, h);
+                self.paint(size, frame, scale, true);
+            } else {
+                self.terrain.hide();
+            }
+            self.canvas.show(pos.x, pos.y, w, h);
+            self.paint(size, frame, scale, false);
         } else {
+            self.terrain.hide();
             self.canvas.hide();
         }
-        self.radar.show(pos.x + w / 2 - 64, pos.y + 6, 62, 28);
-        self.timer.show(pos.x + w / 2 + 2, pos.y + 6, 62, 28);
+        self.toolbar
+            .show(game, pos, size, settings, phase, timer_visible);
     }
-    fn paint(&self, bounds: RECT, frame: &Value, scale: i32) {
+    fn paint(&self, bounds: RECT, frame: &Value, scale: i32, terrain: bool) {
+        let hwnd = if terrain {
+            self.terrain.0
+        } else {
+            self.canvas.0
+        };
         let (w, h) = (bounds.right, bounds.bottom);
         unsafe {
-            let dest = GetDC(self.canvas.0);
+            let dest = GetDC(hwnd);
             if dest.is_null() {
                 return;
             }
@@ -196,8 +200,21 @@ impl Surface {
                 let brush = CreateSolidBrush(KEY);
                 FillRect(dc, &bounds, brush);
                 DeleteObject(brush);
-                let outline = &frame["outline"];
-                if outline.is_object() {
+                let viewport = &frame["viewport"];
+                let (left, top, right, bottom) = if viewport["kind"] == "minimap" {
+                    let (x, y) = (number(&viewport["x"]), number(&viewport["y"]));
+                    (
+                        x.round() as i32,
+                        y.round() as i32,
+                        (x + number(&viewport["width"])).round() as i32,
+                        (y + number(&viewport["height"])).round() as i32,
+                    )
+                } else {
+                    (0, 0, w, h)
+                };
+                IntersectClipRect(dc, left, top, right, bottom);
+                if terrain {
+                    let outline = &frame["outline"];
                     let (x, y, sx, sy) = (
                         number(&outline["x"]),
                         number(&outline["y"]),
@@ -217,81 +234,115 @@ impl Surface {
                         }
                         line(dc, &points, 0x978472, 1);
                     }
-                }
-                let route = &frame["route"];
-                if let Some(paths) = route["paths"].as_array() {
-                    for path in paths {
-                        let mut points = vec![];
-                        if path["detached"] != true {
-                            points.push(point(&route["origin"]))
-                        }
-                        if let Some(list) = path["points"].as_array() {
-                            points.extend(list.iter().map(point))
-                        }
-                        line(dc, &points, color(&path["style"]), 3);
-                    }
-                }
-                let font = CreateFontW(
-                    -16 * scale / 100,
-                    0,
-                    0,
-                    0,
-                    600,
-                    0,
-                    0,
-                    0,
-                    DEFAULT_CHARSET as u32,
-                    0,
-                    0,
-                    0,
-                    0,
-                    windows_sys::w!("Microsoft YaHei UI"),
-                );
-                let old_font = SelectObject(dc, font);
-                SetBkColor(dc, 0x261d16);
-                if let Some(markers) = frame["markers"].as_array() {
-                    for marker in markers {
-                        let p = point(marker);
-                        let tint = if marker["routeStyle"].is_number() {
-                            color(&marker["routeStyle"])
-                        } else {
-                            match marker["kind"].as_str() {
-                                Some("exit") => 0x7ac7f1,
-                                Some("checkpoint") => 0xdae492,
-                                _ => 0xe7c3e7,
+                } else {
+                    let route = &frame["route"];
+                    if let Some(paths) = route["paths"].as_array() {
+                        for path in paths {
+                            let mut points = vec![];
+                            if path["detached"] != true {
+                                points.push(point(&route["origin"]))
                             }
-                        };
-                        let mark = if marker["selected"] == true {
-                            "◆"
-                        } else {
-                            "●"
-                        };
-                        let label =
-                            format!("{mark} {}", marker["label"].as_str().unwrap_or_default());
-                        let mut extent = Default::default();
-                        let wide: Vec<_> = label.encode_utf16().collect();
-                        GetTextExtentPoint32W(dc, wide.as_ptr(), wide.len() as i32, &mut extent);
-                        text(
-                            dc,
-                            (p.x - 8).clamp(0, (w - extent.cx).max(0)),
-                            (p.y - extent.cy / 2).clamp(0, (h - extent.cy).max(0)),
-                            &label,
-                            tint,
-                        );
+                            if let Some(list) = path["points"].as_array() {
+                                points.extend(list.iter().map(point))
+                            }
+                            line(dc, &points, color(&path["style"]), 3);
+                        }
                     }
+                    let font = CreateFontW(
+                        -16 * scale / 100,
+                        0,
+                        0,
+                        0,
+                        600,
+                        0,
+                        0,
+                        0,
+                        DEFAULT_CHARSET as u32,
+                        0,
+                        0,
+                        0,
+                        0,
+                        windows_sys::w!("Microsoft YaHei UI"),
+                    );
+                    let old_font = SelectObject(dc, font);
+                    SetBkColor(dc, 0x261d16);
+                    if let Some(icons) = frame["icons"].as_array() {
+                        let old_brush = SelectObject(dc, GetStockObject(DC_BRUSH));
+                        let old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+                        for icon in icons {
+                            let p = point(icon);
+                            let rgb = icon["color"]
+                                .as_str()
+                                .and_then(|s| s.strip_prefix('#'))
+                                .and_then(|s| u32::from_str_radix(s, 16).ok())
+                                .unwrap_or(0xffffff);
+                            let tint = rgb.swap_bytes() >> 8;
+                            let symbol = icon["symbol"].as_str().unwrap_or("");
+                            let r = (number(&icon["radius"]) * scale as f64 / 100.0).round() as i32;
+                            if symbol.is_empty() {
+                                SetDCBrushColor(dc, tint);
+                                Ellipse(dc, p.x - r, p.y - r, p.x + r + 1, p.y + r + 1);
+                            } else {
+                                text(dc, p.x - r, p.y - r, symbol, tint);
+                            }
+                        }
+                        SelectObject(dc, old_pen);
+                        SelectObject(dc, old_brush);
+                    }
+                    if let Some(markers) = frame["markers"].as_array() {
+                        for marker in markers {
+                            let p = point(marker);
+                            let tint = if marker["routeStyle"].is_number() {
+                                color(&marker["routeStyle"])
+                            } else {
+                                match marker["kind"].as_str() {
+                                    Some("exit") => 0x7ac7f1,
+                                    Some("checkpoint") => 0xdae492,
+                                    _ => 0xe7c3e7,
+                                }
+                            };
+                            let mark = if let Some(angle) = marker["edgeDirection"].as_f64() {
+                                let index = (angle / std::f64::consts::FRAC_PI_4).round() as i32;
+                                ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"]
+                                    [index.rem_euclid(8) as usize]
+                            } else if marker["selected"] == true {
+                                "◆"
+                            } else {
+                                "●"
+                            };
+                            let label =
+                                format!("{mark} {}", marker["label"].as_str().unwrap_or_default());
+                            let mut extent = Default::default();
+                            let wide: Vec<_> = label.encode_utf16().collect();
+                            GetTextExtentPoint32W(
+                                dc,
+                                wide.as_ptr(),
+                                wide.len() as i32,
+                                &mut extent,
+                            );
+                            text(
+                                dc,
+                                (p.x - 8).clamp(left, (right - extent.cx).max(left)),
+                                (p.y - extent.cy / 2).clamp(top, (bottom - extent.cy).max(top)),
+                                &label,
+                                tint,
+                            );
+                        }
+                    }
+                    if let Some(message) = route["message"].as_str() {
+                        let p = point(&route["origin"]);
+                        text(dc, p.x, p.y + 18, message, 0xffffff)
+                    }
+                    SelectObject(dc, old_font);
+                    DeleteObject(font);
                 }
-                if let Some(message) = route["message"].as_str() {
-                    let p = point(&route["origin"]);
-                    text(dc, p.x, p.y + 18, message, 0xffffff)
-                }
-                SelectObject(dc, old_font);
-                DeleteObject(font);
+                SelectClipRgn(dc, null_mut());
                 BitBlt(dest, 0, 0, w, h, dc, 0, 0, SRCCOPY);
                 SelectObject(dc, old);
             }
             DeleteObject(bitmap);
             DeleteDC(dc);
-            ReleaseDC(self.canvas.0, dest);
+            ReleaseDC(hwnd, dest);
         }
     }
 }

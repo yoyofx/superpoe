@@ -23,6 +23,14 @@ pub(crate) fn verify_drafts(events: [Value; 3]) {
     page.wait_for("ready English workspace", |nodes| {
         nodes.enabled("Official marketplace")
     });
+    if cfg!(windows) {
+        for state in ["permission-mismatch", "copy-timeout"] {
+            host.send("priceHotkey", json!({"state":state})).unwrap();
+            page.wait_for("manual fallback after capture failure", |nodes| {
+                nodes.enabled("Load item from current clipboard")
+            });
+        }
+    }
     for (i, event) in events.into_iter().enumerate() {
         let text = event["text"].as_str().unwrap().to_owned();
         let component = if i == 0 {
@@ -91,4 +99,102 @@ fn price_hotkey_events_fill_the_current_realms_draft_without_submitting() {
         json!({"state":"captured", "text":item.text, "localized":item.localized, "clipboard":"kept"})
     });
     verify_drafts(events);
+}
+
+#[cfg(windows)]
+#[test]
+fn revised_affix_search_retains_choices_and_replaces_the_listing_batch() {
+    use nsh_core::{EventKind, EventPayload};
+    let temp = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(temp.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let mut config = preview_config(host.clone(), caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.wait_for("workspace", |nodes| nodes.enabled("Official marketplace"));
+    host.send(
+        "priceHotkey",
+        json!({"state":"captured", "text":ENGLISH, "localized":false, "clipboard":"kept"}),
+    )
+    .unwrap();
+    page.publish_global_market(
+        "status",
+        json!({"realm":"global", "state":"ready", "ready":true, "busy":false}),
+    );
+    page.press("Select league");
+    page.flush();
+    assert!(page.mounted.last_native_args.contains_key("price-leagues"));
+    page.publish_global_market(
+        "priceLeagues",
+        json!({"realm":"cn", "ids":["Foreign league"]}),
+    );
+    assert!(page.mounted.enabled("Foreign league").is_none());
+    page.publish_global_market(
+        "priceLeagues",
+        json!({"realm":"global", "ids":["Fixture league"]}),
+    );
+    page.press("Fixture league");
+    page.press("Review price affixes");
+    page.flush();
+    page.publish_global_market(
+        "priceAffixDraft",
+        json!({
+            "id":11,"realm":"global","league":"Fixture league","base":"Amethyst Ring","itemClass":"Rings",
+            "rarity":"rare","localized":false,"modifiers":[
+                {"text":"Mana","statId":"explicit.stat_1050105434","min":33},
+                {"text":"Life","statId":"explicit.stat_3299347043","min":42}
+            ]
+        }),
+    );
+    page.press("Exclude Life");
+    let submit = "Search with reviewed affixes";
+    page.press(submit);
+    page.flush();
+    let command = "submit-price-affixes";
+    assert_eq!(page.mounted.last_native_args[command]["id"], 11);
+    page.publish_global_market(
+        "priceAffixDraft",
+        json!({"realm":"global", "league":"Fixture league", "previousId":11, "id":12}),
+    );
+    page.publish_global_market(
+        "priceAffixDraft",
+        json!({"realm":"global", "league":"Fixture league", "previousId":11, "id":13}),
+    );
+    page.publish_global_market(
+        "priceResult",
+        json!({
+            "realm":"global","league":"Fixture league","total":1,"base":"Amethyst Ring","affixCount":1,"listingBatch":3,
+            "listings":[{"id":"item-1","amount":2,"currency":"exalted","hideoutAvailable":false,
+                "detail":{"name":"Ring","seller":"Fixture","sellerStatus":"afk","properties":[],"requirements":[],"modifiers":[]}}]
+        }),
+    );
+    assert_eq!(page.mounted.count_text("Seller: Fixture · Away"), 1);
+    assert_eq!(page.mounted.count_text("Unknown time"), 1);
+    assert!(page.mounted.enabled("Visit hideout: #1").is_none());
+    if page.mounted.enabled("Edit search conditions").is_some() {
+        page.press("Edit search conditions");
+        page.flush();
+    }
+    assert!(page.mounted.enabled("Include Life").is_some());
+    let field = page.mounted.enabled("Minimum · Mana").unwrap();
+    page.control.dispatch_event(
+        field,
+        EventKind::ChangeText,
+        EventPayload::Text {
+            text: "12".into(),
+            count: 1,
+        },
+    );
+    page.flush();
+    assert!(page.mounted.enabled("View details #1").is_none());
+    page.press(submit);
+    page.flush();
+    let updated = &page.mounted.last_native_args[command];
+    assert_eq!(updated["id"], 12);
+    assert_eq!(
+        updated["selections"],
+        json!([{"index":0, "id":"explicit.stat_1050105434", "range":{"min":12}}])
+    );
 }

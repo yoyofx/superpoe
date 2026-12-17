@@ -23,7 +23,8 @@ class UpstreamTest(unittest.TestCase):
                                       env={**os.environ, 'GIT_ALLOW_PROTOCOL': 'file'})
                 if error:
                     self.assertNotEqual(proc.returncode, 0)
-                    self.assertIn(error, proc.stderr)
+                    for expected in (error,) if isinstance(error, str) else error:
+                        self.assertIn(expected, proc.stderr)
                 else:
                     self.assertEqual(proc.returncode, 0, proc.stderr)
                 return proc.stdout.strip()
@@ -75,8 +76,55 @@ class UpstreamTest(unittest.TestCase):
             self.assertEqual((pinned['commit'], pinned['treeVersion']), (new, '1_0'))
             (app / 'lua/superpoe').mkdir(parents=True)
             (app / 'lua/superpoe/Test.lua').write_bytes(b'return 1\r\n')
+            catalog = app / 'public/data/poe2db-unique-catalog.json'
+            catalog.parent.mkdir(parents=True)
+            catalog.write_text(json.dumps({'schemaVersion': 1, 'pob': {
+                'commit': old, 'sourceTreeHash': '0' * 64, 'version': '0_5',
+            }}))
             run(sys.executable, 'scripts/build_pob_lua_bundle.py')
+            for options in ((), ('--verify-upstream',), ('--provenance-only',)):
+                run(sys.executable, 'scripts/verify_pob_runtime.py', *options,
+                    error=('poe2db-unique-catalog.json', 'commit', 'build_poe2db_unique_catalog.py'))
+            manifest = app / 'public/pob-lua/manifest.json'
+            catalog.write_text(json.dumps({'schemaVersion': 1, 'pob': json.loads(manifest.read_text())['pob']}))
+            run(sys.executable, 'scripts/verify_pob_runtime.py')
             run(sys.executable, 'scripts/verify_pob_runtime.py', '--verify-upstream')
+            run(sys.executable, 'scripts/verify_pob_runtime.py', '--provenance-only')
+            files = (lock, manifest, catalog)
+            documents = {path: json.loads(path.read_text()) for path in files}
+            fields = (('commit', 'g' * 40, 'c' * 40),
+                      ('sourceTreeHash', 'short', 'c' * 64), ('version', '', '0.25.0'))
+            for path in files:
+                with self.subTest(file=path.name, scenario='missing file'):
+                    path.unlink()
+                    run(sys.executable, 'scripts/verify_pob_runtime.py', '--provenance-only', error=path.name)
+                with self.subTest(file=path.name, scenario='invalid JSON'):
+                    path.write_text('{')
+                    run(sys.executable, 'scripts/verify_pob_runtime.py', '--provenance-only', error=path.name)
+                path.write_text(json.dumps(documents[path]))
+                for field, invalid, _ in fields:
+                    for value in (None, invalid):
+                        with self.subTest(file=path.name, field=field, value=value):
+                            pob = dict(documents[path]['pob'])
+                            if value is None:
+                                del pob[field]
+                            else:
+                                pob[field] = value
+                            path.write_text(json.dumps({**documents[path], 'pob': pob}))
+                            run(sys.executable, 'scripts/verify_pob_runtime.py', '--provenance-only',
+                                error=(path.name, field))
+                    path.write_text(json.dumps(documents[path]))
+            for field, _, stale in fields:
+                for outdated in ((catalog,), (manifest, catalog)):
+                    with self.subTest(field=field, outdated=outdated):
+                        for path in outdated:
+                            pob = {**documents[path]['pob'], field: stale}
+                            path.write_text(json.dumps({**documents[path], 'pob': pob}))
+                        run(sys.executable, 'scripts/verify_pob_runtime.py', '--provenance-only',
+                            error=(outdated[0].name, field))
+                        for path in outdated:
+                            path.write_text(json.dumps(documents[path]))
+            run(sys.executable, 'scripts/verify_pob_runtime.py', '--provenance-only')
             self.assertEqual((app / 'public/superpoe-lua/Test.lua').read_bytes(), b'return 1\n')
             self.assertEqual((app / 'public/pob-lua/dkjson.lua').read_bytes(), b'return {}\n')
             manage('upgrade', 'poecharm', new)

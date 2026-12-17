@@ -2,7 +2,7 @@
   if (location.origin !== input.origin || location.pathname !== input.pagePath) return { state: 'price-page' }
   const sameScope = value => (value?.realm == null || value.realm === 'poe2' || value.realm === input.realm)
     && (value?.league == null || value.league === input.league)
-  const { detail: listingDetail } = listingDetails(input.realm, input.league)
+  const { detail: listingDetail, canVisit } = listingDetails(input.realm, input.league)
 
   let stage = 'price-leagues-failed'
   try {
@@ -94,7 +94,7 @@
       if (rarity.startsWith('unique') && (!item.name || item.identified === false || !unique)) return []
       const price = row.listing?.price
       if (!Number.isFinite(price?.amount) || price.amount < 0 || typeof price.currency !== 'string' || !/^[A-Za-z0-9_-]{1,32}$/.test(price.currency)) return []
-      const quote = { id, amount: price.amount, currency: price.currency }
+      const quote = { id, amount: price.amount, currency: price.currency, hideoutAvailable: canVisit(item, row.listing) }
       const detail = listingDetail(item, row.listing, rarity)
       if (detail) {
         if (identity.name) detail.name = identity.name

@@ -205,6 +205,10 @@ impl Delegate {
         let Some((draft, criteria)) = confirmed else {
             return self.say("price-affixes-invalid");
         };
+        self.clear_price_listings();
+        let (next, event) = draft.renew();
+        state.affix_draft.replace(Some(next));
+        state.context.emit("priceAffixDraft", event);
         self.search_price(view, draft.page, draft.league, draft.identity, criteria);
     }
 

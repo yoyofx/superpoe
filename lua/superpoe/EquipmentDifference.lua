@@ -522,6 +522,17 @@ local function addToggleComparison(session, payload, item, kind)
 	local candidateId = payload.candidate and payload.candidate.buildItemId
 	local currentItem = candidateId and build.itemsTab.items[tonumber(candidateId)] or nil
 	local toggleItem = currentItem or item
+	-- A toggle targets a specific equipped flask/charm, not the primary slot of its base.
+	local verifiedSlot
+	local expectedId = payload.context and payload.context.buildItemId
+	if payload.slotOnlyTooltips and payload.sourceSlotName and expectedId and candidateId then
+		local slot = build.itemsTab.slots[payload.sourceSlotName]
+		if not currentItem or not slot or tostring(slot.selItemId) ~= tostring(expectedId)
+			or tostring(currentItem.id) ~= tostring(expectedId) then
+			return nil, { code = "stale-context", message = "The requested slot no longer contains the selected item" }
+		end
+		verifiedSlot = payload.sourceSlotName
+	end
 	local toggle = kind == "flask" and { toggleFlask = toggleItem } or { toggleCharm = toggleItem }
 	local calculated, output = pcall(function() return session.calcFunc(toggle) end)
 	if not calculated or not output then
@@ -535,8 +546,9 @@ local function addToggleComparison(session, payload, item, kind)
 		and build.calcsTab.mainEnv
 		and build.calcsTab.mainEnv.charms
 		and build.calcsTab.mainEnv.charms[toggleItem]
-	local slotName = toggleItem:GetPrimarySlot()
+	local slotName = verifiedSlot or toggleItem:GetPrimarySlot()
 	return {{
+		toggledItemId = verifiedSlot and tostring(toggleItem.id) or nil,
 		slotName = slotName,
 		slotLabel = slotName,
 		operation = active and "toggle-off" or "toggle-on",

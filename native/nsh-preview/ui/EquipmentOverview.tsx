@@ -9,7 +9,7 @@ import { EquipmentGrid } from './EquipmentGrid'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import { equipmentFolderPath, type EquipmentLocation, type LocalEquipmentScope } from './equipmentLocation'
 import { createEquipmentSearchIndex, type EquipmentSearchCollection } from './equipmentSearch'
-import { readLocalEquipmentHint, readLocalEquipmentLibrary, type EquipmentLibrary } from './LocalEquipmentPage'
+import { CustomEquipmentActions, readLocalEquipmentHint, readLocalEquipmentLibrary, type EquipmentLibrary } from './LocalEquipmentPage'
 import { favoritePrice, readMarketFavoriteHint, readMarketFavorites, type MarketFavorites } from './MarketFavoriteLibrary'
 
 interface OverviewCard {
@@ -20,6 +20,7 @@ interface OverviewCard {
 export function EquipmentOverview(props: {
   initialSearch?: { root: EquipmentLocation['source']; query: string }
   t: Translate; locked: boolean; realm: MarketRealm; onRealmChange: (realm: MarketRealm) => void
+  onCustom: (action: 'add' | 'catalog') => void
   onLocate: (location: EquipmentLocation) => void; onPin: (target: EquipmentDetailTarget) => void
 }) {
   const { t } = props
@@ -152,6 +153,7 @@ export function EquipmentOverview(props: {
       <Icon name="Archive" size={18} />
       <Text style={{ fontSize: 17, color: '#dfcb9d' }}>{t('All equipment overview', '全部装备总览', '全部裝備總覽', '모든 장비 한눈에 보기')}</Text>
       <Text style={{ fontSize: 12, color: '#a49b86' }}>{String(cards().length)}</Text>
+      <CustomEquipmentActions t={t} disabled={props.locked} onChoose={props.onCustom} />
     </View>
     <View style={row}>
       <Caption value={t('Market favorites realm:', '集市收藏区服：', '市集收藏區服：', '거래소 즐겨찾기 서버:')} />

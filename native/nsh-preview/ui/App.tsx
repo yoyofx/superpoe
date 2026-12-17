@@ -43,6 +43,7 @@ import { closeAgentQuickWindow, openAgentQuickWindow } from './AgentQuickWindow'
 import { AgentShortcutSettingsRow, createAgentShortcut } from './AgentShortcut'
 import { PriceHotkeySettingsRow, createPriceHotkey } from './PriceHotkey'
 import { DamageReport } from './DamageReport'
+import { getImportedCalculationMode } from '@/engine/calculationConfig'
 import { CurrencyPage } from './CurrencyPage'
 import { LiveFilterPage } from './LiveFilterPage'
 import { createLiveFilterRefresh } from './LiveFilterRefresh'
@@ -64,7 +65,7 @@ import { UpdateDownloadTest } from './UpdateDownloadTest'
 import { openTimerWindow, type TimerMode } from './TimerWindow'
 import { ConfigEditor, importedConfig } from './ConfigEditor'
 import { EquipmentEditor, type FavoriteSlotSelection, type Translate } from './editors'
-import { DesktopSettings, GameIndicator } from './DesktopSettings'
+import { createGameLaunch, DesktopSettings, GameIndicator } from './DesktopSettings'
 import { BuildImportDialog, type ImportChoice } from './BuildImportDialog'
 import { initialSync } from './buildSync'
 import { createBuildSync } from './autoUpdate'
@@ -105,11 +106,12 @@ function App() {
   const desktopBusy = signal(false)
   const settingsLocked = () => desktopBusy() || !!pendingBackup() || updateAction() === 'test'
   const closeSettings = () => { if (!settingsLocked()) settingsOpen.set(false) }
-  const desktopOpen = signal(false)
+  const desktopOpen = signal<false | 'settings' | 'launch'>(false)
   const savingUiScale = signal(false)
   const agentOpen = signal(false)
   const agentQuestionsOpen = signal(true)
   const quickQuestionOpen = signal(false)
+  const customEntry = signal<'add' | 'catalog' | undefined>(undefined)
   const agentSearch = signal<Extract<AgentAction, { kind: 'library' }> | undefined>(undefined)
   const agentNodeFocus = signal<{ id: string } | undefined>(undefined)
   const agentSlotFocus = signal<{ id: string } | undefined>(undefined)
@@ -278,6 +280,8 @@ function App() {
   let request = 0
 
   const t: Translate = (en, cn, tw, ko) => uiText(language(), en, cn, tw, ko)
+  const indicatorRealm = () => atCenter() ? settings().defaultRealm : null
+  const gameLaunch = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createGameLaunch(t, indicatorRealm) : null
   const buildVersions = computed(() => [...new Set(library().map(entry => entry.search?.version).filter((version): version is string => !!version))]
     .sort((a, b) => b.localeCompare(a, undefined, { numeric: true })))
   const allVersionsLabel = () => t('All versions', '全部版本', '全部版本', '모든 버전')
@@ -389,7 +393,7 @@ function App() {
   const pinEquipment = createEquipmentDetailWindow(t, reportError)
 
 
-  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode) : undefined
+  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode, showMarketplace) : undefined
   const OverlaysPage = openOverlays?.page
   function showTimer(mode: TimerMode) {
     void fileAction(async () => {
@@ -438,7 +442,14 @@ function App() {
         if (request !== buildIndexRequest) return
         if (!batch.length) throw new Error('Empty build index response')
         const indexed = new Map<string, { search: BuildSearchDetails | null; contentHash: string | null }>()
+        // Cached class lookups resolve in the same JS turn. Yield between expensive XML parses.
+        let sliceStart = Date.now()
         for (const { id, code, contentHash } of batch) {
+          if (Date.now() - sliceStart >= 50) {
+            await new Promise<void>(resolve => setTimeout(resolve, 0))
+            if (request !== buildIndexRequest) return
+            sliceStart = Date.now()
+          }
           const search = await readBuildSearchDetails(code, loadClassCatalog)
           if (request !== buildIndexRequest) return
           indexed.set(id, { search, contentHash })
@@ -533,7 +544,7 @@ function App() {
   }
 
   function reportClipboardFailure(state: string, key = priceHotkeyName()) {
-    clipboardFallback.set(['clipboard-owner-unknown', 'clipboard-changed', 'clipboard-unsaved', 'hotkey-permission'].includes(state)
+    clipboardFallback.set(['clipboard-owner-unknown', 'clipboard-changed', 'clipboard-unsaved', 'hotkey-permission', 'permission-mismatch', 'copy-timeout', 'copy-not-sent'].includes(state)
       || (!__SUPERPOE_NSH_WINDOWS__ && state === 'hotkey-unavailable'))
     const text: Record<string, string> = {
       'clipboard-unsaved': __SUPERPOE_NSH_WINDOWS__
@@ -546,6 +557,8 @@ function App() {
         ? t('After Ctrl+C, the clipboard writer was not the foreground game. The new contents were kept.', '发送复制键后，剪贴板写入方不是前台游戏进程，已保留新内容。', '傳送複製鍵後，剪貼簿寫入方不是前景遊戲程序，已保留新內容。', 'Ctrl+C 전송 후 클립보드 작성자가 앞의 게임 프로세스가 아니어서 새 내용이 유지되었습니다.')
         : t('The foreground game or clipboard changed. The current clipboard was kept.', '前台游戏或剪贴板发生变化，已保留当前剪贴板。', '前景遊戲或剪貼簿已變更，目前內容已保留。', '앞에 있는 게임이나 클립보드가 변경되었습니다. 현재 클립보드를 유지했습니다.'),
       'clipboard-restore-failed': t('Windows could not fully restore the clipboard.', 'Windows 未能完整恢复剪贴板。', 'Windows 未能完整還原剪貼簿。', 'Windows가 클립보드를 완전히 복원하지 못했습니다.'),
+      'permission-mismatch': t('PoE2 is running as administrator. Run the game and launcher normally, or restart NSH as administrator in Desktop & about.', 'PoE2 正以管理员身份运行。请以普通权限启动游戏和启动器，或在「桌面与关于」中以管理员身份重启 NSH。', 'PoE2 正以系統管理員身分執行。請以一般權限啟動遊戲和啟動器，或在「桌面與關於」中以系統管理員身分重新啟動 NSH。', 'PoE2가 관리자 권한으로 실행 중입니다. 게임과 런처를 일반 권한으로 실행하거나 데스크톱 및 정보에서 NSH를 관리자 권한으로 다시 시작하세요.'),
+      'copy-timeout': t(`PoE2 did not copy an item. Hover over equipment and press ${key} again.`, `游戏未复制物品。请将鼠标悬停在装备上，再按 ${key}。`, `遊戲未複製物品。請將滑鼠停在裝備上，再按 ${key}。`, `아이템이 복사되지 않았습니다. 장비에 마우스를 올리고 ${key}를 다시 누르세요.`),
       'copy-not-sent': t('Could not send the copy key to the foreground PoE2 window.', '未能向前台 PoE2 窗口发送复制键。', '未能向前景 PoE2 視窗傳送複製鍵。', '앞에 있는 PoE2 창에 복사 키를 보내지 못했습니다.'),
       'no-equipment-text': t('No supported equipment text was copied.', '没有复制到受支持的装备文本。', '沒有複製到受支援的裝備文字。', '지원되는 장비 텍스트가 복사되지 않았습니다.'),
       'hotkey-unavailable': t('The game price-check hotkey is unavailable.', '游戏内查价热键不可用。', '遊戲內查價熱鍵無法使用。', '게임에서 가격 확인 단축키를 사용할 수 없습니다.'),
@@ -1097,6 +1110,7 @@ function App() {
   }
 
   function openEquipmentLibrary(destination: EquipmentLocation | EquipmentLocation['source'] | 'all', search?: Extract<AgentAction, { kind: 'library' }>) {
+    customEntry.set(undefined)
     agentSearch.set(search)
     equipmentLocation.set(typeof destination === 'string' ? null : destination)
     if (typeof destination !== 'string' && destination.source === 'market') equipmentRealmOverride.set(destination.realm)
@@ -1207,7 +1221,7 @@ function App() {
     calcError.set('')
     result.set(null)
     try {
-      const stats = await host.call('build.calculate', { xml: snapshot.xml, restart }, { timeout: 0 }) as CalcResult
+      const stats = await host.call('build.calculate', { xml: snapshot.xml, restart, calcMode: getImportedCalculationMode(snapshot.xml) }, { timeout: 0 }) as CalcResult
       if (matches()) {
         result.set(stats)
         configOptions.set((stats.CalculationConfig?.options || []).map(({ value: _value, ...option }) => option))
@@ -1219,6 +1233,15 @@ function App() {
     }
   }
 
+  const hasPassives = computed(() => {
+    revision()
+    try { return !!object()?.getTreeState().nodes.length } catch { return false }
+  })
+  effect(() => {
+    if (editing() && page() === 'damage' && hasPassives() && !busy() && !pending() && !calculating() && !result() && !calcError()) {
+      void calculate()
+    }
+  })
   const saveLabel = () => t('Save build', '保存构筑', '儲存構築', '빌드 저장')
   const unsavedLabel = () => t('This build has unsaved changes.', '当前构筑有未保存的更改。', '目前構築有未儲存的變更。', '저장하지 않은 변경 사항이 있습니다.')
   const deleteLabel = () => t('Delete build?', '删除构筑？', '刪除構築？', '빌드를 삭제할까요?')
@@ -1236,7 +1259,7 @@ function App() {
     else visitWorkspace(next)
   }
   const leaveOpen = signal(false)
-  const modal = () => statsOpen() || sourceOpen() || fileMenuOpen() || leaveOpen() || !!exportCode() || newBuildOpen() || settingsOpen() || desktopOpen() || !!importMode()
+  const modal = () => statsOpen() || sourceOpen() || fileMenuOpen() || leaveOpen() || !!exportCode() || newBuildOpen() || settingsOpen() || !!desktopOpen() || !!importMode()
   const backToCenter = () => {
     if (dirty() && settings().confirmUnsavedExit) leaveOpen.set(true)
     else navigate('center')
@@ -1275,7 +1298,7 @@ function App() {
             <Command icon="FolderOpen" label={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')} disabled={assistantLocked()} onPress={importFile} />
           </View>
           <If when={importMode() === 'code'}>
-            <View style={row}><Field label="PoB Code" value={code()} onChange={code.set} multiline minHeight={92} disabled={assistantLocked()} /></View>
+            <View style={row}><Field label="PoB Code" value={code()} onChange={code.set} multiline minHeight={92} maxHeight={144} disabled={assistantLocked()} /></View>
             <Command label={importRealm() === 'cn'
               ? t('PoB realm: China ⇄', 'PoB 导入区服：国服 ⇄', 'PoB 匯入區服：國服 ⇄', 'PoB 서버: 중국 ⇄')
               : t('PoB realm: Global ⇄', 'PoB 导入区服：国际服 ⇄', 'PoB 匯入區服：國際服 ⇄', 'PoB 서버: 글로벌 ⇄')}
@@ -1330,7 +1353,9 @@ function App() {
           accessibilityLabel={buildRealm() === 'cn' ? t('Build realm: China ⇄', '构筑区服：国服 ⇄', '構築區服：國服 ⇄', '빌드 서버: 중국 ⇄')
             : t('Build realm: Global ⇄', '构筑区服：国际服 ⇄', '構築區服：國際服 ⇄', '빌드 서버: 글로벌 ⇄')}
           disabled={assistantLocked()} onPress={switchBuildRealm} />
-        <Text style={{ color: dirty() ? '#e8b75d' : '#89ac86', fontSize: 11 }}>{dirty() ? t('Unsaved', '未保存', '未儲存', '저장 안 됨') : t('Saved', '已保存', '已儲存', '저장됨')}</Text>
+        <Text style={{ color: dirty() ? '#e8b75d' : '#89ac86', fontSize: 11 }}>{!dirty()
+          ? t('Saved', '已保存', '已儲存', '저장됨') : current()?.savedVersion
+            ? t('Modified', '已修改', '已修改', '수정됨') : t('Unsaved draft', '未保存草稿', '未儲存草稿', '저장 안 된 초안')}</Text>
         <Command icon="Save" primary={dirty()} compact={viewportWidth() < 1180} label={saveLabel()} onPress={() => void save()}
           disabled={assistantLocked() || !dirty() || !name().trim()} />
         <Command icon="FileOutput" label={t('Export', '导出', '匯出', '내보내기')} disabled={assistantLocked()} onPress={() => {
@@ -1360,7 +1385,14 @@ function App() {
           primary={!!offeredUpdate()} disabled={assistantLocked() || !!updateAction()} onPress={openUpdates} />
       </If>
       <If when={!editing()}><AssistantButton /></If>
-      {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && <GameIndicator t={t} />}
+      {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && <GameIndicator t={t} realm={indicatorRealm()} game={gameLaunch!}
+        locked={assistantLocked() || modal() || !!updateAction() || savingUiScale()} report={message.set}
+        configure={() => desktopOpen.set('launch')} />}
+      {openOverlays && <Command compact icon="Layers" primary={openOverlays.enabled()}
+        label={openOverlays.enabled() ? t('Turn off game overlays', '关闭游戏浮层', '關閉遊戲浮層', '게임 오버레이 끄기')
+          : t('Turn on game overlays', '开启游戏浮层', '開啟遊戲浮層', '게임 오버레이 켜기')}
+        disabled={openOverlays.busy() || assistantLocked() || modal() || !!updateAction() || savingUiScale()}
+        onPress={() => void openOverlays.toggle(message.set)} />}
       <Command compact icon="Timer" label={t('Timer', '计时器', '計時器', '타이머')} disabled={busy() || !!pending()}
         onPress={() => showTimer(timerMode())} />
       <If when={atCenter() || editing()}>
@@ -1415,7 +1447,7 @@ function App() {
                   onPress={() => changeSettings({ confirmUnsavedExit: !settings().confirmUnsavedExit })} />
               </SettingsSection>
               <If when={__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__}>
-                <DesktopSettings embedded t={t} realm={settings().defaultRealm} version={updateStatus()?.version ?? ''}
+                <DesktopSettings embedded t={t} game={gameLaunch!} realm={settings().defaultRealm} version={updateStatus()?.version ?? ''}
                   locked={assistantLocked() || !!updateAction() || savingUiScale()} onBusyChange={desktopBusy.set}
                   close={closeSettings} restart={restartAsAdmin} />
               </If>
@@ -1435,6 +1467,11 @@ function App() {
                 <Action label={t('Restore backup…', '恢复备份…', '還原備份…', '백업 복원…')}
                   onPress={chooseBackup} disabled={busy() || !!pending() || !!pendingBackup()} />
               </SettingsSection>
+              <SettingsSection icon="Info" title={t('Privacy', '隐私', '隱私', '개인정보')}>
+                <Caption value={t('NSH Preview does not send anonymous usage statistics. Diagnostic exports stay on this device.',
+                  'NSH 预览版不上传匿名使用统计，导出的诊断日志仅保存在本机。', 'NSH 預覽版不上傳匿名使用統計，匯出的診斷記錄僅儲存在本機。',
+                  'NSH 프리뷰는 익명 사용 통계를 전송하지 않습니다. 내보낸 진단 로그는 이 기기에만 저장됩니다.')} />
+              </SettingsSection>
               <SettingsSection icon="NotebookText" title={t('Logs & diagnostics', '日志与诊断', '記錄與診斷', '로그 및 진단')}>
                 <Action label={t('Export diagnostic log', '导出诊断日志', '匯出診斷記錄', '진단 로그 내보내기')}
                   disabled={busy() || marketBusy() || !!pending() || !!pendingBackup()} onPress={() => void fileAction(async () => {
@@ -1449,7 +1486,7 @@ function App() {
                       message.set(t('Diagnostic log: ', '诊断日志：', '診斷日誌：', '진단 로그: ') + folder + '\\latest.json')
                     } catch { message.set(t('Cannot open log folder.', '无法打开日志目录。', '無法開啟日誌目錄。', '로그 폴더를 열 수 없습니다.')) }
                   })} />
-                  <Action label={t('Desktop & about', '桌面与关于', '桌面與關於', '데스크톱 및 정보')} disabled={assistantLocked() || !!updateAction() || savingUiScale()} onPress={() => desktopOpen.set(true)} />
+                  <Action label={t('Desktop & about', '桌面与关于', '桌面與關於', '데스크톱 및 정보')} disabled={assistantLocked() || !!updateAction() || savingUiScale()} onPress={() => desktopOpen.set('settings')} />
                 </If>
               </SettingsSection>
               <SettingsSection icon="RefreshCw" title={t('Auto update', '自动更新', '自動更新', '자동 업데이트')}>
@@ -1511,7 +1548,7 @@ function App() {
       </Dialog>
     </If>
     <If when={desktopOpen()}>
-      <DesktopSettings t={t} realm={settings().defaultRealm} version={updateStatus()?.version ?? ''}
+      <DesktopSettings t={t} game={gameLaunch!} forLaunch={desktopOpen() === 'launch'} realm={settings().defaultRealm} version={updateStatus()?.version ?? ''}
         locked={assistantLocked() || !!updateAction() || savingUiScale()} close={() => desktopOpen.set(false)} restart={restartAsAdmin} />
     </If>
     <If when={fileMenuOpen() && editing()}>
@@ -1705,6 +1742,7 @@ function App() {
         <View style={{ flex: 1, minWidth: 0 }}>
           <If when={equipmentSource() === 'all'}>
             <EquipmentOverview initialSearch={agentSearch()} t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm}
+              onCustom={action => { openEquipmentLibrary('custom'); customEntry.set(action) }}
               locked={assistantLocked()} onLocate={openEquipmentLibrary} onPin={pinEquipment} />
           </If>
           <If when={equipmentSource() === 'build'}>
@@ -1713,7 +1751,7 @@ function App() {
               onWriting={busy.set} onPin={pinEquipment} onPrice={openLocalPrice} onFindSimilar={openLocalSimilarSearch} />
           </If>
           <If when={equipmentSource() === 'custom'}>
-            <LocalEquipmentPage scope="custom" t={t} locked={assistantLocked()} initialItemId={equipmentLocation()?.id}
+            <LocalEquipmentPage scope="custom" initialAction={customEntry()} onActionHandled={() => customEntry.set(undefined)} t={t} locked={assistantLocked()} initialItemId={equipmentLocation()?.id}
               session={current()?.session ?? null} revision={revision()} buildName={name()} onApplyTrial={applyTrial}
               onWriting={busy.set} onPin={pinEquipment} onPrice={openLocalPrice} onFindSimilar={openLocalSimilarSearch} />
           </If>
@@ -1790,9 +1828,16 @@ function App() {
               </View>
             </Dialog>
           </If>
-          <If when={page() === 'damage'}><DamageReport result={result()} session={current()!.session} revision={revision()}
+          <If when={(page() === 'damage' || page() === 'investment') && !hasPassives()}>
+            <View style={{ padding: 30, alignItems: 'center' }}>
+              <Caption value={t('Allocate passives or import a build with an active passive tree to start analysis.',
+                '请先分配天赋，或导入已分配天赋的构筑，再开始分析。', '請先配置天賦，或匯入已配置天賦的構築，再開始分析。',
+                '패시브를 할당하거나 활성 패시브 트리가 있는 빌드를 가져오면 분석을 시작할 수 있습니다.')} />
+            </View>
+          </If>
+          <If when={page() === 'damage' && hasPassives()}><DamageReport result={result()} session={current()!.session} revision={revision()}
             buildName={name()} locked={busy() || !!pending() || calculating()} language={language()} t={t} /></If>
-          <If when={page() === 'investment'}>
+          <If when={page() === 'investment' && hasPassives()}>
             <InvestmentPage session={current()!.session} revision={revision()} buildName={name()} locked={busy() || !!pending()} t={t} />
           </If>
           <If when={__SUPERPOE_NSH_TREE__ && page() === 'tree'}>

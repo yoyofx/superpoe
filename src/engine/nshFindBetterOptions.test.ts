@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conversionRates, defaultOptions, fetchPageCount, parseWeights, queryOptions, rankPage, searchBody } from '../../native/nsh-preview/ui/FindBetterOptions'
+import { conversionRates, defaultOptions, fetchPageCount, parseWeights, queryOptions, rankPage, searchBody, selectedLeague } from '../../native/nsh-preview/ui/FindBetterOptions'
 import { parseEquipmentItemRaw } from './equipment'
 
 describe('find better options', () => {
@@ -17,12 +17,29 @@ describe('find better options', () => {
       ] })
   })
 
-  it('rejects malformed numbers, disabled weights and a currency without a price', () => {
+  it('defaults to divine without adding a currency filter when no price is supplied', () => {
+    expect(defaultOptions().maxPriceCurrency).toBe('divine')
+    expect(defaultOptions({ max: 5, option: '' }).maxPriceCurrency).toBe('')
+    expect(defaultOptions({ max: 5 }).maxPriceCurrency).toBe('')
+    expect(defaultOptions({ max: 5, option: 'chaos' }).maxPriceCurrency).toBe('chaos')
+    expect(queryOptions(defaultOptions())).not.toHaveProperty('maxPriceCurrency')
+    expect(queryOptions({ ...defaultOptions(), maxPrice: '5' })).toMatchObject({ maxPrice: 5, maxPriceCurrency: 'divine' })
+    expect(queryOptions({ ...defaultOptions(), maxPrice: '5', maxPriceCurrency: '' })).not.toHaveProperty('maxPriceCurrency')
+  })
+
+  it('preserves a chosen league or defaults to the first received league', () => {
+    expect(selectedLeague('', [])).toBe('')
+    expect(selectedLeague('', ['League A', 'League B'])).toBe('League A')
+    expect(selectedLeague(' League B ', ['League A', 'League B'], true)).toBe('League B')
+    expect(selectedLeague('', ['League A', 'League B'], true)).toBe('')
+  })
+
+  it('rejects malformed numbers, disabled weights and invalid currency identifiers', () => {
     expect(parseWeights({ FullDPS: '0' })).toBeNull()
     expect(parseWeights({ FullDPS: 'NaN' })).toBeNull()
     expect(parseWeights({ FullDPS: '1.1' })).toBeNull()
     expect(queryOptions({ ...defaultOptions(), sockets: '2.5' })).toBeNull()
-    expect(queryOptions({ ...defaultOptions(), maxPriceCurrency: 'chaos' })).toBeNull()
+    expect(queryOptions({ ...defaultOptions(), maxPriceCurrency: 'invalid id' })).toBeNull()
     expect(queryOptions({ ...defaultOptions(), maxPrice: '-1' })).toBeNull()
   })
 

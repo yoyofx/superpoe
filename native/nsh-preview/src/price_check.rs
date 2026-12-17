@@ -190,12 +190,30 @@ pub(crate) fn rarity_header(text: &str) -> Option<(usize, &str, bool)> {
             if value.is_empty() {
                 return None;
             }
-            match label.trim() {
-                "Rarity" => Some((index, value, false)),
-                "稀有度" => Some((index, value, true)),
-                _ => None,
+            if label.trim() == "Rarity" {
+                Some((index, value, false))
+            } else if label
+                .chars()
+                .filter(|ch| !ch.is_whitespace())
+                .eq("稀有度".chars())
+            {
+                Some((index, value, true))
+            } else {
+                None
             }
         })
+}
+
+pub(crate) fn is_item_class_label(label: &str) -> bool {
+    label.trim() == "Item Class"
+        || matches!(
+            label
+                .chars()
+                .filter(|ch| !ch.is_whitespace())
+                .collect::<String>()
+                .as_str(),
+            "物品类别" | "物品類別" | "物品種類" | "物品种类"
+        )
 }
 
 #[derive(Deserialize)]
@@ -424,6 +442,7 @@ pub struct PriceCheck {
     runtime: LuaRuntime,
 }
 
+#[derive(Clone)]
 pub struct PriceIdentity {
     pub base: String,
     pub rarity: PriceRarity,
@@ -434,7 +453,7 @@ pub struct PriceIdentity {
     localized: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct PriceModifier {
     pub text: String,
     pub min: Option<f64>,
@@ -632,6 +651,19 @@ impl AffixDraft {
     pub fn review(&self) -> Value {
         json!({"realm":self.realm.profile(), "league":self.league, "id":self.id, "base":self.identity.canonical_base,
             "itemClass":self.identity.item_class, "rarity":self.identity.rarity, "localized":self.identity.localized, "modifiers":self.identity.modifiers})
+    }
+
+    // Keep the parsed item for the next explicit search without accepting a replay of this ID.
+    pub fn renew(&self) -> (Self, Value) {
+        let next = Self::new(
+            self.realm,
+            self.page.clone(),
+            self.league.clone(),
+            self.identity.clone(),
+        );
+        let event = json!({"realm": self.realm.profile(), "league": self.league,
+            "previousId": self.id, "id": next.id});
+        (next, event)
     }
 
     pub fn confirm(
@@ -1118,7 +1150,9 @@ fn english_modifiers(
             if group.len() > 1 {
                 group.sort_by_cached_key(|modifier| {
                     let first = modifier["text"].as_str()?.lines().next()?;
-                    lines.iter().position(|line| same_english_roll_line(line, first))
+                    lines
+                        .iter()
+                        .position(|line| same_english_roll_line(line, first))
                 });
             }
         }
@@ -1287,10 +1321,8 @@ impl PriceCheck {
                 header
                     .split_once([':', '：'])
                     .is_some_and(|(label, value)| {
-                        matches!(
-                            label.trim(),
-                            "Item Class" | "物品类别" | "物品類別" | "物品種類" | "物品种类"
-                        ) && matches!(value.trim(), "Tablet" | "Tablets" | "石板" | "碑牌")
+                        is_item_class_label(label)
+                            && matches!(value.trim(), "Tablet" | "Tablets" | "石板" | "碑牌")
                     })
             })
         {
@@ -1625,7 +1657,7 @@ fn localized_identity(
     realm: Realm,
 ) -> Result<PriceIdentity, &'static str> {
     let rarity = match rarity {
-        "普通" => PriceRarity::Normal,
+        "普通" | "一般" => PriceRarity::Normal,
         "魔法" => PriceRarity::Magic,
         "稀有" => PriceRarity::Rare,
         "传奇" | "傳奇" => {
@@ -1648,19 +1680,32 @@ fn localized_identity(
         .into_iter()
         .find_map(|line| {
             let (key, value) = line.split_once([':', '：'])?;
-            matches!(key, "物品类别" | "物品類別" | "物品種類").then(|| value.trim().to_owned())
+            is_item_class_label(key).then(|| value.trim().to_owned())
         })
         .unwrap_or_default();
     lines.next(); // Rarity header.
     let mut lines = lines
         .filter(|line| !line.is_empty() && !(rarity.is_named_unique() && foil_marker(line)))
         .peekable();
+    lines.next_if(|line| line.starts_with("--------"));
     let mut names = Vec::new();
-    while let Some(line) = lines.next_if(|line| !localized_section_boundary(line)) {
-        names.push(line);
-        if names.len() > 2 {
-            return Err("price-invalid-item");
+    let name_count = if rarity == PriceRarity::Normal { 1 } else { 2 };
+    while names.len() < name_count {
+        let Some(line) = lines.next_if(|line| {
+            !localized_section_boundary(line)
+                && !line
+                    .split_once([':', '：'])
+                    .is_some_and(|(key, _)| key.chars().count() <= 80)
+        }) else {
+            break;
+        };
+        if ["你无法使用", "您无法使用", "你無法使用"]
+            .iter()
+            .any(|prefix| line.starts_with(prefix))
+        {
+            continue;
         }
+        names.push(line);
     }
     let base = match (rarity, names.as_slice()) {
         (PriceRarity::Unique | PriceRarity::UniqueFoil, [title, base]) if title != base => *base,
@@ -1671,9 +1716,13 @@ fn localized_identity(
         (PriceRarity::Magic | PriceRarity::Rare, [_, base]) => *base,
         _ => return Err("price-invalid-item"),
     };
-    let canonical_base = base_catalog()
-        .canonical
-        .get(base)
+    let without_quality = base.replace("精良的", "").replace("卓越", "");
+    let lookup = if rarity == PriceRarity::Normal {
+        without_quality.trim()
+    } else {
+        base
+    };
+    let canonical_base = resolve_localized_base(lookup, rarity == PriceRarity::Magic)
         .ok_or("price-unsupported-item")?;
     let unique_names = if rarity.is_named_unique() {
         if lines
@@ -1709,6 +1758,32 @@ fn localized_identity(
             realm,
         ),
     })
+}
+
+fn resolve_localized_base(name: &str, allow_contains: bool) -> Option<&'static String> {
+    let catalog = &base_catalog().canonical;
+    if let Some(exact) = catalog.get(name) {
+        return Some(exact);
+    }
+    if !allow_contains {
+        return None;
+    }
+    let mut best = None;
+    let mut length = 0;
+    let mut ambiguous = false;
+    for (alias, canonical) in catalog {
+        if alias.chars().count() < 2 || !name.contains(alias) {
+            continue;
+        }
+        if alias.len() > length {
+            best = Some(canonical);
+            length = alias.len();
+            ambiguous = false;
+        } else if alias.len() == length && best.is_some_and(|previous| previous != canonical) {
+            ambiguous = true;
+        }
+    }
+    if ambiguous { None } else { best }
 }
 
 fn localized_section_boundary(line: &str) -> bool {
@@ -1931,6 +2006,12 @@ pub struct PriceListing {
     pub id: String,
     pub amount: f64,
     pub currency: String,
+    #[serde(
+        default,
+        rename = "hideoutAvailable",
+        skip_serializing_if = "Option::is_none"
+    )]
+    hideout_available: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     detail: Option<PriceListingDetail>,
 }
@@ -1949,6 +2030,12 @@ pub struct PriceListingDetail {
     socket_count: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     indexed_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    seller: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    online: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    seller_status: Option<SellerStatus>,
     #[serde(skip_serializing_if = "Option::is_none")]
     corrupted: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1956,6 +2043,14 @@ pub struct PriceListingDetail {
     properties: Vec<String>,
     requirements: Vec<String>,
     modifiers: Vec<PriceListingModGroup>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum SellerStatus {
+    Online,
+    Afk,
+    Offline,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -2003,6 +2098,15 @@ impl PriceListingDetail {
         };
         safe(&self.name)
             && self.base_type.as_deref().is_none_or(safe)
+            && self
+                .seller
+                .as_deref()
+                .is_none_or(|name| !name.trim().is_empty() && safe(name))
+            && match (self.online, self.seller_status) {
+                (Some(online), Some(status)) => online == (status != SellerStatus::Offline),
+                (None, None) => true,
+                _ => false,
+            }
             && self.socket_count.is_none_or(|count| count <= 12)
             && self.indexed_at.as_deref().is_none_or(|date| {
                 date.len() <= 40 && chrono::DateTime::parse_from_rfc3339(date).is_ok()
@@ -2496,6 +2600,91 @@ impl PriceListingBatch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn price_listing_hideout_availability_is_boolean_and_optional() {
+        let mut value = json!({"id":"item-1", "amount":1, "currency":"chaos"});
+        let legacy: PriceListing = serde_json::from_value(value.clone()).unwrap();
+        assert!(
+            serde_json::to_value(legacy)
+                .unwrap()
+                .get("hideoutAvailable")
+                .is_none()
+        );
+        for available in [true, false] {
+            value["hideoutAvailable"] = json!(available);
+            let listing: PriceListing = serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(
+                serde_json::to_value(listing).unwrap()["hideoutAvailable"],
+                available
+            );
+        }
+        value["hideoutAvailable"] = json!("true");
+        assert!(serde_json::from_value::<PriceListing>(value).is_err());
+    }
+
+    #[test]
+    fn listing_seller_details_validate_status_and_preserve_legacy_quotes() {
+        let base =
+            json!({"name":"", "rarity":"rare", "properties":[], "requirements":[], "modifiers":[]});
+        let legacy: PriceListingDetail = serde_json::from_value(base.clone()).unwrap();
+        assert!(legacy.valid());
+        let legacy_json = serde_json::to_value(legacy).unwrap();
+        for key in ["seller", "online", "sellerStatus"] {
+            assert!(legacy_json.get(key).is_none());
+        }
+
+        for (status, online) in [("online", true), ("afk", true), ("offline", false)] {
+            let mut value = base.clone();
+            value["seller"] = json!("FixtureSeller#1234");
+            value["online"] = json!(online);
+            value["sellerStatus"] = json!(status);
+            let detail: PriceListingDetail = serde_json::from_value(value.clone()).unwrap();
+            assert!(detail.valid());
+            let encoded = serde_json::to_value(detail).unwrap();
+            assert_eq!(encoded["seller"], value["seller"]);
+            assert_eq!(encoded["online"], value["online"]);
+            assert_eq!(encoded["sellerStatus"], value["sellerStatus"]);
+            value["online"] = json!(!online);
+            assert!(
+                !serde_json::from_value::<PriceListingDetail>(value)
+                    .unwrap()
+                    .valid()
+            );
+        }
+
+        for name in [
+            "".to_string(),
+            "   ".to_string(),
+            "bad\u{0}name".to_string(),
+            "x".repeat(241),
+            "😀".repeat(121),
+        ] {
+            let mut value = base.clone();
+            value["seller"] = json!(name);
+            assert!(
+                !serde_json::from_value::<PriceListingDetail>(value)
+                    .unwrap()
+                    .valid()
+            );
+        }
+        let mut value = base.clone();
+        value["online"] = json!(true);
+        assert!(
+            !serde_json::from_value::<PriceListingDetail>(value.clone())
+                .unwrap()
+                .valid()
+        );
+        value["sellerStatus"] = json!("unknown");
+        assert!(serde_json::from_value::<PriceListingDetail>(value).is_err());
+        let mut value = base;
+        value["sellerStatus"] = json!("afk");
+        assert!(
+            !serde_json::from_value::<PriceListingDetail>(value)
+                .unwrap()
+                .valid()
+        );
+    }
 
     #[test]
     fn named_unique_uses_realm_aliases_and_rejects_an_unverified_result_identity() {
@@ -5491,6 +5680,87 @@ mod tests {
     }
 
     #[test]
+    fn localized_clipboard_resolves_qualified_normal_and_magic_bases() {
+        let parser = PriceCheck::new(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+            Default::default(),
+        );
+        for (text, realm, base, canonical) in [
+            (
+                "物品 类 别: 戒指\n稀 有 度: 一般\n精良的金光戒指\n闪避值: 115\n物品等级: 80\n{ 前缀属性 }\n+176(165-179) 魔力上限",
+                Realm::Cn,
+                "金光戒指",
+                "Gold Ring",
+            ),
+            (
+                "物品类别: 头盔\n稀 有 度: 一般\n精良的羽毛便帽\n闪避值: 115\n物品等级: 80",
+                Realm::Cn,
+                "羽毛便帽",
+                "Plumed Cap",
+            ),
+            (
+                "物品類別: 長杖\n稀有度: 魔法\n--------\n殘暴撕裂長杖\n--------\n物理傷害: 10-20\n物品等級: 80",
+                Realm::Global,
+                "Rending Staff",
+                "Rending Staff",
+            ),
+            (
+                "物品類別: 手套\n稀有度: 魔法\n殘暴符煉撕裂手套\n--------\n物品等級: 80",
+                Realm::Global,
+                "Runemastered Torn Gloves",
+                "Runemastered Torn Gloves",
+            ),
+            (
+                "物品種類: 單手劍\n稀有度: 魔法\n殘暴聖域之劍\n--------\n物品等級: 80",
+                Realm::Global,
+                "Sanctuary Sword",
+                "Sanctuary Sword",
+            ),
+            (
+                "物品类别: 戒指\n稀有度: 稀有\n风暴之环\n金光戒指\n物品等级: 80\n{ 前缀属性 }\n获得技能: 架盾",
+                Realm::Cn,
+                "金光戒指",
+                "Gold Ring",
+            ),
+        ] {
+            let item = parser.parse_item(text, realm).unwrap();
+            assert_eq!(item.base, base, "{text}");
+            assert_eq!(item.canonical_base, canonical, "{text}");
+            if text.contains("获得技能: 架盾") {
+                assert!(
+                    item.modifiers
+                        .iter()
+                        .any(|modifier| modifier.text == "获得技能: 架盾")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn localized_rare_and_unique_bases_never_use_substring_matching() {
+        let parser = PriceCheck::new(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+            Default::default(),
+        );
+        for rarity in ["稀有", "傳奇"] {
+            for base in ["未知撕裂長杖", "不存在的底材"] {
+                let text = format!(
+                    "物品種類: 長杖\n稀有度: {rarity}\n測試長杖\n{base}\n--------\n物品等級: 80"
+                );
+                assert_eq!(
+                    parser.parse_item(&text, Realm::Global).err(),
+                    Some("price-unsupported-item")
+                );
+            }
+        }
+        let ambiguous = "物品类别: 戒指\n稀有度: 魔法\n金光戒指紫晶戒指\n--------\n物品等级: 80";
+        assert_eq!(
+            parser.parse_item(ambiguous, Realm::Global).err(),
+            Some("price-unsupported-item")
+        );
+    }
+
+    #[test]
     fn localized_advanced_clipboard_uses_only_plain_single_explicit_rolls() {
         let text = "物品类别：戒指\n稀有度：稀有\n风暴之环\n金光戒指\n物品等级：75\n+3 魔力上限\n{ 前缀属性 }\n+176(165-179) 魔力上限\n{ 后缀属性 }\n+99(1-2) 魔力上限\n{ 后缀属性（破碎） }\n+20 魔力上限\n{ 後綴屬性 }\n+5最大魔力\n+3最大生命";
         let (header, rarity, _) = rarity_header(text).unwrap();
@@ -5599,7 +5869,7 @@ mod tests {
         assert_eq!(
             event,
             json!({"realm":"cn", "league":LEAGUE,"base":"金光戒指","affixCount":1,"total":3,
-            "listings":[{"id":"verified","amount":31.0,"currency":"chaos"}]})
+            "listings":[{"id":"verified","amount":31.0,"currency":"chaos","hideoutAvailable":false}]})
         );
         let evidence = json!({ "platform":format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
             "ui":"not exercised", "transport":"loopback HTTP marketplace", "realm":event["realm"], "league":LEAGUE,
@@ -5678,8 +5948,8 @@ mod tests {
                     event,
                     json!({"realm":realm.profile(), "league":league, "base":base,
                     "affixCount":affix_count, "total":1, "listings":[{
-                        "id":listing_id, "amount":amount as f64, "currency":"exalted",
-                        "detail":{"name":"Fixture Loop", "rarity":"rare", "itemLevel":75, "properties":[], "requirements":[],
+                        "id":listing_id, "amount":amount as f64, "currency":"exalted", "hideoutAvailable":true,
+                        "detail":{"name":"Fixture Loop", "rarity":"rare", "itemLevel":75, "seller":"FixtureSeller#1234", "online":true, "sellerStatus":"afk", "properties":[], "requirements":[],
                             "modifiers":[{"kind":"explicit", "lines":[if realm == Realm::Cn { "魔力 +20" } else { "Mana +20" }]}]}
                     }]})
                 );
@@ -5794,6 +6064,19 @@ mod tests {
                 .confirm(&args, realm, &page)
                 .expect("valid current review");
             fixture(&draft.identity, &criteria, Some(stat));
+            let (next, event) = draft.renew();
+            assert_eq!(event["previousId"], args["id"]);
+            assert_ne!(event["id"], args["id"]);
+            assert!(next.confirm(&args, realm, &page).is_none());
+            let (next, event) = draft.renew();
+            let mut edited = args;
+            edited["id"] = event["id"].clone();
+            edited["selections"][0]["range"] = json!({"min": 12, "max": 25});
+            let (_, updated) = next.confirm(&edited, realm, &page).unwrap();
+            assert_eq!(
+                serde_json::to_value(updated.stats).unwrap()[0]["value"],
+                json!({"min":12.0,"max":25.0})
+            );
         }
     }
 

@@ -240,6 +240,12 @@ struct Candidate {
     name: String,
     amount: f64,
     currency: String,
+    #[serde(
+        default,
+        rename = "hideoutAvailable",
+        skip_serializing_if = "Option::is_none"
+    )]
+    hideout_available: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     snapshot: Option<ListingSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -593,12 +599,39 @@ pub fn compare_candidate(
     let score = group["ranking"]["weightedRatio"]
         .as_f64()
         .ok_or("PoB did not return a comparable weighted score")?;
-    Ok(json!({"state":"ready", "metrics":metrics, "score":score}))
+    Ok(json!({
+        "state": "ready", "metrics": metrics, "score": score,
+        "changedStats": group["changedStats"].as_array().map(Vec::as_slice).unwrap_or_default(),
+        "weaponDps": group["sort"]["weaponDps"].as_f64(),
+        "fullDps": group["sort"]["fullDps"].as_f64(),
+    }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn candidate_hideout_availability_is_boolean_and_optional() {
+        let mut value = json!({"id":"item-1", "name":"Ring", "amount":1, "currency":"chaos"});
+        let legacy: Candidate = serde_json::from_value(value.clone()).unwrap();
+        assert!(
+            serde_json::to_value(legacy)
+                .unwrap()
+                .get("hideoutAvailable")
+                .is_none()
+        );
+        for available in [true, false] {
+            value["hideoutAvailable"] = json!(available);
+            let candidate: Candidate = serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(
+                serde_json::to_value(candidate).unwrap()["hideoutAvailable"],
+                available
+            );
+        }
+        value["hideoutAvailable"] = json!("true");
+        assert!(serde_json::from_value::<Candidate>(value).is_err());
+    }
 
     #[test]
     fn find_better_options_are_validated_and_forwarded_to_lua() {

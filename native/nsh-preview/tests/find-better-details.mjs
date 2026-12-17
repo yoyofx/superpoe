@@ -14,6 +14,9 @@ const other = realm === 'cn' ? 'global' : 'cn'
 const ids = [...new Set(fixture.searchListingIds)]
 const api = '/api/trade2'
 const page = step === 'first' ? scoped.firstPage : scoped.secondPage
+for (const row of page.result) {
+  if (row.id === 'candidate-shared' || row.id === 'candidate-second') row.listing.hideout_token = 'private-hideout-token'
+}
 const fetchPage = {
   kind: step === 'first' ? 'fetch-page-one' : 'fetch-page-two',
   method: 'GET',
@@ -52,4 +55,5 @@ const location = new URL('/trade2', step === 'foreign' ? `https://${hosts[other]
 const value = await runInNewContext(expression, { location, fetch, URL, URLSearchParams, AbortSignal, TextDecoder, TextEncoder, structuredClone })
 if (fixtureError) throw fixtureError
 assert.deepEqual(requests, expected.map(request => request.kind))
+assert.doesNotMatch(JSON.stringify(value), /private-hideout-token/)
 process.stdout.write(JSON.stringify({ value, requests }))

@@ -22,8 +22,12 @@ export interface OptionsDraft {
 
 export function defaultOptions(price?: { max?: number; option?: string }): OptionsDraft {
   return { weights: { FullDPS: '1', TotalEHP: '0.5' }, fetchPages: '2', listedStatus: 'securable', useBaseType: false, maxPrice: price?.max?.toString() ?? '',
-    maxPriceCurrency: price?.option ?? '', maxLevel: '', sockets: '', includeCorrupted: true,
+    maxPriceCurrency: price?.option ?? (price?.max !== undefined ? '' : 'divine'), maxLevel: '', sockets: '', includeCorrupted: true,
     includeMirrored: true, runeBehavior: 'copy-current', anointBehavior: 'copy-current', jewelType: 'base' }
+}
+
+export function selectedLeague(value: string, leagues: readonly string[], edited = false): string {
+  return edited ? value.trim() : leagues[0] || ''
 }
 
 export const WEIGHT_STATS: WeightEntry[] = [
@@ -103,10 +107,10 @@ export function queryOptions(draft: OptionsDraft): QueryOptions | null {
   const sockets = optionalPositive(draft.sockets, 6, true)
   const currency = draft.maxPriceCurrency.trim()
   if (!statWeights || !fetchPageCount(draft.fetchPages) || maxPrice === null || maxLevel === null || sockets === null
-    || (currency && (!maxPrice || !/^[A-Za-z0-9_-]{1,64}$/.test(currency)))) return null
+    || (currency && !/^[A-Za-z0-9_-]{1,64}$/.test(currency))) return null
   return { statWeights, includeCorrupted: draft.includeCorrupted, includeMirrored: draft.includeMirrored,
     runeBehavior: draft.runeBehavior, anointBehavior: draft.anointBehavior, jewelType: draft.jewelType,
-    ...(maxPrice ? { maxPrice } : {}), ...(currency ? { maxPriceCurrency: currency } : {}),
+    ...(maxPrice ? { maxPrice } : {}), ...(maxPrice && currency ? { maxPriceCurrency: currency } : {}),
     ...(maxLevel ? { maxLevel } : {}), ...(sockets ? { sockets } : {}) }
 }
 

@@ -1,9 +1,11 @@
-import { cleanup, computed, host, List, Scroll, signal, View, type ListRef } from 'nsh'
+import { cleanup, computed, effect, host, List, Scroll, signal, View, type ListRef } from 'nsh'
 import { Action, Caption, Field, row } from './controls'
 import type { EquipmentFavoriteSource, PobImportSource } from '@/types/market'
 import type { Translate } from './editors'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { prepareCustomItem } from './customItem'
+import { UniqueCatalogDialog } from './UniqueCatalogDialog'
+import { saveVerifiedUniqueEntry, uniqueCatalogEntries, uniquePobRaw } from './uniqueCatalog'
 import { BuildEquipmentTryOn } from './BuildEquipmentTryOn'
 import { FolderOrder } from './FolderOrder'
 import { EquipmentGrid } from './EquipmentGrid'
@@ -64,7 +66,18 @@ export async function readLocalEquipmentHint(t: Translate, scope: LocalEquipment
   return { rarity: item.summary.rarity, text: item.raw, sources, tags: item.tags, note: item.note }
 }
 
+export function CustomEquipmentActions(props: { t: Translate; disabled: boolean; onChoose: (action: 'add' | 'catalog') => void }) {
+  const { t } = props
+  return <View style={row}>
+    <Action label={t('Add custom equipment…', '新增自定义装备…', '新增自訂裝備…', '사용자 지정 장비 추가…')}
+      disabled={props.disabled} onPress={() => props.onChoose('add')} />
+    <Action label={t('Unique catalog…', '暗金补录…', '暗金補錄…', '고유 장비 자료…')}
+      disabled={props.disabled} onPress={() => props.onChoose('catalog')} />
+  </View>
+}
+
 export function LocalEquipmentPage(props: {
+  initialAction?: 'add' | 'catalog'; onActionHandled?: () => void
   t: Translate; locked: boolean; scope: LocalEquipmentScope; initialItemId?: string; session?: ActiveBuildSession | null; revision?: number; buildName?: string
   onOpenBuild?: (id: string) => void; onApplyTrial?: (target: EquipmentTrialTarget) => boolean; onWriting?: (writing: boolean) => void
   onPin: (target: EquipmentDetailTarget) => void; onFindSimilar: (text: string) => void; onPrice?: (text: string) => void
@@ -119,13 +132,15 @@ export function LocalEquipmentPage(props: {
   const editingCustom = () => !!customDraft()?.expectedFingerprint
   const customStatus = signal<CustomEquipmentSave['status'] | null>(null)
   const customError = signal('')
+  const uniqueCatalogOpen = signal(false)
+  const uniqueCatalogError = signal('')
   const metadataDraft = signal<{ kind: 'tags' | 'note'; text: string } | null>(null)
   const metadataError = signal(false)
   const loading = signal(true)
   const error = signal(false)
   const moveStatus = signal<'moved' | 'folder-moved' | 'failed' | null>(null)
   const busy = () => loading() || props.locked
-  const browsingLocked = () => busy() || !!folderDraft() || !!deleteCandidate() || !!metadataDraft() || !!customDraft() || orderingFolders()
+  const browsingLocked = () => busy() || !!folderDraft() || !!deleteCandidate() || !!metadataDraft() || !!customDraft() || orderingFolders() || uniqueCatalogOpen()
   const canRemoveSource = () => scope === 'build' && (detail()?.sources.length ?? 0) > 1
   const folderMoveLoops = () => {
     const folder = movingFolder()
@@ -163,6 +178,16 @@ export function LocalEquipmentPage(props: {
     finally { if (mounted) loading.set(false) }
   }
   void load()
+  function chooseCustom(action: 'add' | 'catalog') {
+    if (action === 'catalog') startUniqueCatalog()
+    else startCustomEquipment()
+  }
+  effect(() => {
+    const action = props.initialAction
+    if (!action || scope !== 'custom' || browsingLocked()) return
+    props.onActionHandled?.()
+    if (!error()) chooseCustom(action)
+  })
 
   function changeSearch(value: string) {
     if (browsingLocked() || movePath()) return
@@ -240,6 +265,42 @@ export function LocalEquipmentPage(props: {
     customError.set('')
     customStatus.set(null)
     customDraft.set({ id: crypto.randomUUID(), raw: '', preview: null })
+  }
+
+  function startUniqueCatalog() {
+    if (scope !== 'custom' || browsingLocked() || movePath()) return
+    uniqueCatalogError.set('')
+    customStatus.set(null)
+    uniqueCatalogOpen.set(true)
+  }
+
+  async function addUniqueEquipment(id: string) {
+    if (scope !== 'custom' || !uniqueCatalogOpen() || busy()) return
+    const entry = uniqueCatalogEntries.find(item => item.id === id)
+    const raw = entry && uniquePobRaw(entry)
+    if (!entry || !raw) return
+    const destination = folderId() ?? null
+    const itemId = crypto.randomUUID()
+    uniqueCatalogError.set('')
+    try {
+      await write(async () => {
+        const saved = await saveVerifiedUniqueEntry(entry,
+          raw => host.call<CustomEquipmentPreview>('equipment.custom.preview', { id: itemId, raw }, { timeout: 0 }),
+          raw => host.call<CustomEquipmentSave>('equipment.custom.save', {
+            id: itemId, raw, target: { root: 'custom', folderId: destination },
+          }, { timeout: 0 }))
+        library.set(saved.library)
+        const summary = saved.detail.summary
+        const visible = summary.folderId === destination && (!summary.archived || showArchived())
+        detail.set(visible ? saved.detail : null)
+        selectedIds.set(visible ? [summary.id] : [])
+        customStatus.set(saved.status)
+        uniqueCatalogOpen.set(false)
+      })
+    } catch (error) {
+      uniqueCatalogError.set(t('Could not import equipment: ', '无法导入装备：', '無法匯入裝備：', '장비를 가져올 수 없습니다: ')
+        + (error instanceof Error ? error.message : String(error)))
+    }
   }
 
   function startCustomEdit() {
@@ -528,8 +589,7 @@ export function LocalEquipmentPage(props: {
       <Caption value={scope === 'custom' ? t('Custom PoB equipment', '自定义 PoB 装备', '自訂 PoB 裝備', '사용자 지정 PoB 장비')
         : t('Equipment from builds', '构筑来源装备', '構築來源裝備', '빌드 출처 장비')} />
       <If when={scope === 'custom' && !movePath()}>
-        <Action label={t('Add custom equipment…', '新增自定义装备…', '新增自訂裝備…', '사용자 지정 장비 추가…')}
-          disabled={browsingLocked()} onPress={startCustomEquipment} />
+        <CustomEquipmentActions t={t} disabled={browsingLocked()} onChoose={chooseCustom} />
       </If>
       <If when={scope === 'build' && !movePath()}>
         <Field label={t('Search this folder by name or base type', '按名称或底材搜索当前目录', '依名稱或底材搜尋目前目錄', '이 폴더에서 이름 또는 베이스 유형으로 검색')}
@@ -670,6 +730,10 @@ export function LocalEquipmentPage(props: {
             selectedId={detail()?.summary.id} selectedIds={selectedIds()} revealId={props.initialItemId} locked={browsingLocked()} onSelect={selectGridItem} onPin={props.onPin} drag={drag} />
         </If>
       </View>
+    </If>
+    <If when={uniqueCatalogOpen()}>
+      <UniqueCatalogDialog t={t} locked={busy()} error={uniqueCatalogError()} onClose={() => uniqueCatalogOpen.set(false)}
+        onSelect={() => uniqueCatalogError.set('')} onAdd={id => void addUniqueEquipment(id)} />
     </If>
     <If when={customDraft() !== null}>
       <Caption value={editingCustom()

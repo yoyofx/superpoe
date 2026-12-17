@@ -1,5 +1,6 @@
 //! Read-only third-party currency quotes scoped to the realm and verified league.
 mod http;
+mod icons;
 
 use crate::{bind, library};
 use nsh_engine::HostChannel;
@@ -152,6 +153,9 @@ impl Snapshot {
 }
 
 pub fn bind_quotes(host: &HostChannel, data: &Path, fixture_port: Option<u16>) {
+    bind(host, "currencyMarket.icon", move |args| {
+        icons::read(args, fixture_port)
+    });
     let directory = data.join("currency-market-v1");
     let locks = [Mutex::new(()), Mutex::new(())];
     bind(host, "currencyMarket.read", move |args| {

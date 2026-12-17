@@ -4,7 +4,7 @@ import { interfaceScale } from './interfaceScale'
 import type { QueueCommand } from './MarketOpportunityWindow'
 import type { AffixTierLabels } from '@/engine/marketAffixTierDisplay'
 import { MARKET_AFFIX_TIER_PALETTE } from '@/engine/marketAffixTierPalette'
-import { matchesPriceDraft, priceItemLabel, type VerifiedPriceResult } from './agentTrade'
+import { listingSeller, listingTime, matchesPriceDraft, priceItemLabel, priceResultForAgent, type VerifiedPriceResult } from './agentTrade'
 import { cleanup, computed, effect, host, List, nativeComponent, Scroll, signal, Text, View, type NativeComponentRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import type { Language } from '@/i18n/translationLoader'
@@ -73,7 +73,7 @@ interface BrowserEvents {
   filterView: { realm: MarketRealm; id: number; snapshot: FilterReply['snapshot'] }
   savedSearches: SavedSearchLibrary
   priceResult: VerifiedPriceResult
-  priceAffixDraft: PriceAffixDraft
+  priceAffixDraft: PriceAffixDraft | (Pick<PriceAffixDraft, 'realm' | 'league' | 'id'> & { previousId: number })
   favoritePriceDraft: FavoritePriceDraft
   findBetterResult: FindBetterResult
   liveState: LiveState
@@ -231,6 +231,7 @@ export function MarketPage(props: {
 }) {
   const fromGame = signal(false)
   const leagues = signal<string[]>([])
+  let leagueRequest: { realm: MarketRealm; panel: 'price' | 'find-better'; draft: FindBetterDraft | null } | null = null
   const realm = () => props.realm
   const width = signal(1100)
   const tradeWidth = signal(980)
@@ -326,6 +327,20 @@ export function MarketPage(props: {
   }
   const panes: Record<MarketRealm, NativeComponentRef | null> = { cn: null, global: null }
   const pane = () => panes[realm()]
+  function requestLeagues(owner: 'price' | 'find-better') {
+    if (unavailable() || panel() !== owner || !pane()) return
+    leagues.set([])
+    leagueRequest = { realm: realm(), panel: owner, draft: owner === 'find-better' ? props.findBetterDraft : null }
+    pane()?.command('price-leagues', null)
+  }
+
+  function receivePriceLeagues(event: BrowserEvents['priceLeagues']) {
+    const request = leagueRequest
+    if (!request || event.realm !== request.realm || request.realm !== realm() || request.panel !== panel()
+      || (request.panel === 'find-better' && request.draft !== props.findBetterDraft)) return
+    leagueRequest = null
+    leagues.set(event.ids)
+  }
   const busy = () => state()?.busy === true
   const active = () => props.visible || props.trading
   const locked = () => !active() || (props.hidden && !props.trading) || busy()
@@ -356,6 +371,8 @@ export function MarketPage(props: {
     }
     if (!active() || !draft || draft === openedDraft) return
     openedDraft = draft
+    leagueRequest = null
+    leagues.set([])
     clearPriceListings()
     findBetterResult.set(null)
     showTrade('find-better')
@@ -450,6 +467,7 @@ export function MarketPage(props: {
         listingsRequested.set(false)
         if (panel() === 'filters') panel.set(shortcutTab())
       }
+      if (status.state === 'price-affixes-invalid' && panel() === 'price') affixes.set(null)
       if (status.state === 'price-page-stale' && panel() === 'price') setPriceResult(null)
       if (status.state === 'price-market-opened' && panel() === 'price') {
         setPriceResult(null)
@@ -495,6 +513,7 @@ export function MarketPage(props: {
     savedSearches.set(null)
     choosingLiveSearch.set(false)
     leagues.set([])
+    leagueRequest = null
     props.onRealmChange(next)
   }
 
@@ -522,7 +541,7 @@ export function MarketPage(props: {
     if (result === null) clearPriceListings()
     selectedPriceId.set(null)
     priceResult.set(result)
-    props.onPriceResult(result)
+    props.onPriceResult(result ? priceResultForAgent(result) : null)
   }
 
   function clearPriceListings() {
@@ -530,11 +549,19 @@ export function MarketPage(props: {
     panes[key]?.command('clear-price-listings', null)
   }
 
+  function usePriceListing(id: string, command: 'favorite-price-listing' | 'open-price-listing' | 'visit-price-listing') {
+    const result = priceResult()
+    const listing = result?.listings.find(item => item.id === id)
+    const batch = result?.listingBatch
+    if (!result || !listing || batch === undefined || unavailable() || panel() !== 'price'
+      || !matchesPriceDraft(result, realm(), priceRealm(), priceLeague())
+      || (command === 'visit-price-listing' && listing.hideoutAvailable !== true)) return
+    pane()?.command(command, { batch, id: listing.id })
+  }
+
   function useSelectedPrice(command: 'favorite-price-listing' | 'open-price-listing' | 'visit-price-listing') {
     const listing = selectedPrice()
-    const batch = priceResult()?.listingBatch
-    if (!listing || batch === undefined || unavailable() || panel() !== 'price') return
-    pane()?.command(command, { batch, id: listing.id })
+    if (listing) usePriceListing(listing.id, command)
   }
 
   function turnPricePage(delta: number) {
@@ -552,8 +579,12 @@ export function MarketPage(props: {
     }
   }
 
-  function receivePriceAffixes(draft: PriceAffixDraft) {
+  function receivePriceAffixes(draft: BrowserEvents['priceAffixDraft']) {
     if (realm() === draft.realm && priceRealm() === draft.realm && priceLeague().trim() === draft.league && panel() === 'price') {
+      if ('previousId' in draft) {
+        affixes.update(review => review?.id === draft.previousId ? { ...review, id: draft.id } : review)
+        return
+      }
       affixes.set(reviewPriceAffixes(draft))
       priceSetupOpen.set(true)
       priceTextOpen.set(false)
@@ -670,7 +701,7 @@ export function MarketPage(props: {
     const review = affixes()
     const tradeFilters = queryFilters()
     if (!review || !canPrice() || priceRealm() !== realm() || !selections.length || !tradeFilters) return
-    affixes.set(null)
+    setPriceResult(null)
     pane()?.command('submit-price-affixes', { id: review.id, realm: priceRealm(), selections, itemStates: priceItemStates(), tradeFilters })
   }
 
@@ -766,7 +797,8 @@ export function MarketPage(props: {
               <PriceListingDetails t={props.t} detail={selectedPrice()!.detail!} base={priceResult()!.base}
                 quote={selectedPrice()!.amount + ' ' + selectedPrice()!.currency} onClose={() => selectedPriceId.set(null)}
                 actions={priceResult()?.listingBatch !== undefined && selectedPrice()!.id.length >= 4 ? {
-                  locked: unavailable(), onFavorite: () => useSelectedPrice('favorite-price-listing'),
+                  locked: unavailable(), canVisit: selectedPrice()!.hideoutAvailable === true,
+                  onFavorite: () => useSelectedPrice('favorite-price-listing'),
                   onOpenMarket: () => useSelectedPrice('open-price-listing'), onVisit: () => useSelectedPrice('visit-price-listing'),
                 } : undefined} />
             </If>
@@ -787,9 +819,7 @@ export function MarketPage(props: {
                     : props.t('Draft: Global', '草稿：国际服', '草稿：國際服', '초안: 글로벌 서버')} />
                   <Field label={props.t('League ID', '赛季 ID', '賽季 ID', '리그 ID')} value={priceLeague()} onChange={(value) => { priceLeague.set(value); affixes.set(null); setPriceResult(null) }} disabled={unavailable()} />
                   <If when={__SUPERPOE_NSH_WINDOWS__}>
-                    <Action label={props.t('Select league', '选择赛季', '選擇賽季', '리그 선택')} disabled={unavailable()} onPress={() => {
-                      leagues.set([]); pane()?.command('price-leagues', null)
-                    }} />
+                    <Action label={props.t('Select league', '选择赛季', '選擇賽季', '리그 선택')} disabled={unavailable()} onPress={() => requestLeagues('price')} />
                     {leagues().map(id => <Action label={id} selected={priceLeague() === id} disabled={unavailable()} onPress={() => {
                       priceLeague.set(id); leagues.set([]); affixes.set(null); setPriceResult(null)
                     }} />)}
@@ -814,7 +844,7 @@ export function MarketPage(props: {
                 </If>
                 <If when={affixes() !== null}>
                   <PriceAffixEditor review={affixes()!} t={props.t} locked={unavailable()} submitDisabled={!queryFilters()} onSubmit={submitAffixes}
-                    onChange={filters => affixes.update(review => review && { ...review, filters })} />
+                    onChange={filters => { affixes.update(review => review && { ...review, filters }); if (priceResult()) setPriceResult(null) }} />
                 </If>
                 <View style={row}>
                   <Action label={props.t('Item filters', '物品筛选', '物品篩選', '아이템 필터')}
@@ -880,16 +910,22 @@ export function MarketPage(props: {
                 <Caption value={props.t('No verified prices on this page.', '本页没有可核验的报价。', '本頁沒有可核實的報價。', '이 페이지에는 확인된 가격이 없습니다.')} />
               </If>
               <List each={priceResult()?.listings.map((item, index) => ({ ...item, position: ((priceResult()?.page ?? 1) - 1) * 10 + index + 1 })) ?? []}
-                keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={46} style={{ height: Math.min(460, Math.max(80, (priceResult()?.listings.length ?? 0) * 46)) }}>
+                keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={74} style={{ height: Math.min(460, Math.max(80, (priceResult()?.listings.length ?? 0) * 74)) }}>
                 {(item: () => PriceListing) => <View style={{ ...row, padding: 5, borderBottomWidth: 1, borderColor: '#333329' }}>
                   <Text style={{ color: '#e6cb91', fontSize: 14 }}>{item().amount + ' ' + item().currency}</Text>
                   <View style={{ flex: 1, minWidth: 100 }}>
                     <Caption value={[item().detail?.name, item().detail?.baseType].filter(Boolean).join(' · ') || ('#' + item().position)} />
+                    <Text style={{ color: '#c8bb9f', fontSize: 11 }}>{listingSeller(props.t, item().detail)}</Text>
+                    <Text style={{ color: '#a69b84', fontSize: 11 }}>{listingTime(props.t, item().detail?.indexedAt)}</Text>
                   </View>
                   <If when={!!item().detail}>
                     <Action label={props.t('View details', '查看详情', '查看詳情', '상세 보기') + ' #' + item().position}
                       selected={selectedPriceId() === item().id} disabled={unavailable()} onPress={() => showDetails(item().id)} />
                   </If>
+                  <Action label={props.t('Hideout', '藏身处', '藏身處', '은신처')}
+                    accessibilityLabel={props.t('Visit hideout: ', '前往藏身处：', '前往藏身處：', '은신처 방문: ') + '#' + item().position}
+                    disabled={unavailable() || !item().hideoutAvailable || priceResult()?.listingBatch === undefined}
+                    onPress={() => usePriceListing(item().id, 'visit-price-listing')} />
                 </View>}
               </List>
             </If>
@@ -901,6 +937,7 @@ export function MarketPage(props: {
       <If when={panel() === 'find-better' && props.findBetterDraft !== null}>
         <FindBetterPanel t={props.t} draft={props.findBetterDraft!} session={props.session} revision={props.revision}
           realm={realm()} locked={unavailable()} result={findBetterResult()}
+          leagues={leagues()} onLoadLeagues={() => requestLeagues('find-better')}
           onSearch={({ body, ...scope }) => pane()?.command('find-better-search', { body, scope })}
           onNext={request => pane()?.command('find-better-next', request)}
           onVisit={request => pane()?.command('find-better-visit', request)}
@@ -955,6 +992,7 @@ export function MarketPage(props: {
   }
   function showTrade(next: 'price' | 'find-better') {
     const changingMode = isTrade() && panel() !== next
+    if (panel() !== next) { leagueRequest = null; leagues.set([]) }
     panel.set(next)
     if (!__SUPERPOE_NSH_WINDOWS__) return
     props.onTrading(true)
@@ -967,6 +1005,8 @@ export function MarketPage(props: {
     win.focus()
   }
   function closeTrade() {
+    leagueRequest = null
+    leagues.set([])
     if (panel() === 'price') setPriceResult(null)
     if (isTrade()) panel.set(null)
   }
@@ -1083,8 +1123,8 @@ export function MarketPage(props: {
     </If>
     <View style={props.visible ? { flex: 1, minHeight: 0, gap: 8, flexDirection: width() < 800 ? 'column' : 'row' } : { height: 0 }}>
       <View style={monitoring() ? { width: 0, height: 0 } : { flex: 1, minWidth: 0, minHeight: 0 }}>
-        <If when={retained('cn')}><China affixLabels={affixLabels()} shown={shown('cn')} tradeActive={props.trading && realm() === 'cn'} ref={(view) => { panes.cn = view }} onPriceLeagues={event => { if (event.realm === realm() && panel() === 'price') leagues.set(event.ids) }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('cn') ? { flex: 1 } : { height: 0 }} /></If>
-        <If when={retained('global')}><Global affixLabels={affixLabels()} shown={shown('global')} tradeActive={props.trading && realm() === 'global'} ref={(view) => { panes.global = view }} onPriceLeagues={event => { if (event.realm === realm() && panel() === 'price') leagues.set(event.ids) }} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('global') ? { flex: 1 } : { height: 0 }} /></If>
+        <If when={retained('cn')}><China affixLabels={affixLabels()} shown={shown('cn')} tradeActive={props.trading && realm() === 'cn'} ref={(view) => { panes.cn = view }} onPriceLeagues={receivePriceLeagues} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('cn') ? { flex: 1 } : { height: 0 }} /></If>
+        <If when={retained('global')}><Global affixLabels={affixLabels()} shown={shown('global')} tradeActive={props.trading && realm() === 'global'} ref={(view) => { panes.global = view }} onPriceLeagues={receivePriceLeagues} onNavigation={receiveNavigation} onStatus={receive} onFilterView={receiveFilter} onListingOptions={receiveListings} onFavorites={receiveFavorites} onSavedSearches={receiveSavedSearches} onPriceResult={receivePrices} onPriceAffixDraft={receivePriceAffixes} onFavoritePriceDraft={receiveFavoritePriceDraft} onFindBetterResult={receiveFindBetter} onLiveState={receiveLive} style={shown('global') ? { flex: 1 } : { height: 0 }} /></If>
       </View>
       <If when={props.visible && panel() !== null && (!__SUPERPOE_NSH_WINDOWS__ || !isTrade())}>
         <If when={!monitoring() && width() >= 800}>

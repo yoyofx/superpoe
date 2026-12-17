@@ -1,3 +1,4 @@
+import logo from '../../../website/assets/superpoe2-icon.webp'
 import { decorateAffixTiers, marketAffixTierStyles } from '../../../src/engine/marketAffixTierDisplay'
 
 export function install(config, { selector, reference }, affixLabels) {
@@ -7,7 +8,15 @@ export function install(config, { selector, reference }, affixLabels) {
   const submit = globalThis.superpoeMarketCard
   if (typeof submit !== 'function' || typeof globalThis.superpoeMarketCardStatus === 'function') return
   const style = document.createElement('style')
-  style.textContent = marketAffixTierStyles
+  style.textContent = marketAffixTierStyles + `
+    .logo a {
+      background-image: url("${logo}") !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      background-size: contain !important;
+    }
+    .logo a img { opacity: 0 !important; pointer-events: none !important; }
+  `
   document.head.append(style)
   globalThis.superpoeMarketAffixLabels = labels => {
     affixLabels = labels

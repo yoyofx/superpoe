@@ -1,5 +1,5 @@
 //! The bundled reader runs on its own JS runtime, without the UI's host channel.
-use crate::price_hotkey::{GameWindow, is_poe2_path};
+use crate::price_hotkey::{GameWindow, is_poe2_path, process_elevated};
 use rquickjs::{ArrayBuffer, Context, Ctx, Function, Object, Runtime};
 use serde_json::Value;
 use std::{
@@ -11,41 +11,16 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE},
-    Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
     System::{
         Diagnostics::Debug::ReadProcessMemory,
         ProcessStatus::K32EnumProcessModules,
         Threading::{
-            OpenProcess, OpenProcessToken, PROCESS_QUERY_INFORMATION,
-            PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_VM_READ, QueryFullProcessImageNameW,
+            OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, QueryFullProcessImageNameW,
         },
     },
 };
 
 const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/radar.js"));
-
-fn process_elevated(pid: u32) -> Option<bool> {
-    let process = Process(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) });
-    let mut token = ptr::null_mut();
-    if process.0.is_null() || unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) } == 0 {
-        return None;
-    }
-    let mut elevation = TOKEN_ELEVATION::default();
-    let size = size_of_val(&elevation) as u32;
-    let mut returned = 0;
-    let ok = unsafe {
-        let ok = GetTokenInformation(
-            token,
-            TokenElevation,
-            ptr::from_mut(&mut elevation).cast(),
-            size,
-            &mut returned,
-        );
-        CloseHandle(token);
-        ok
-    };
-    (ok != 0 && returned == size).then_some(elevation.TokenIsElevated != 0)
-}
 
 fn access_failure(error: io::Error, stage: &'static str, game_pid: Option<u32>) -> &'static str {
     if error.kind() != io::ErrorKind::PermissionDenied {
@@ -104,6 +79,7 @@ pub struct Reader {
     pub pid: u32,
     context: Context,
     runtime: Runtime,
+    rules: std::sync::mpsc::Receiver<(String, String)>,
 }
 impl Reader {
     pub fn open(game: &GameWindow, root: &Path) -> Result<Self, &'static str> {
@@ -147,20 +123,11 @@ impl Reader {
         fs::File::open(exe)
             .and_then(|file| file.take(256 * 1024 * 1024).read_to_end(&mut image))
             .map_err(|error| access_failure(error, "game-file", None))?;
-        let rules = crate::library::read_text(
-            &root.join("game-overlays/important_tgt_files.txt"),
-            4_000_000,
-        )
-        .unwrap_or_else(|_| "{}".to_owned());
-        Self::init(game.pid, process, module as usize, image, rules)
+        let mut reader = Self::init(game.pid, process, module as usize, image)?;
+        reader.rules = super::rules::load(root.join("game-overlays"));
+        Ok(reader)
     }
-    fn init(
-        pid: u32,
-        process: Process,
-        base: usize,
-        image: Vec<u8>,
-        rules: String,
-    ) -> Result<Self, &'static str> {
+    fn init(pid: u32, process: Process, base: usize, image: Vec<u8>) -> Result<Self, &'static str> {
         let runtime = Runtime::new().map_err(|_| "game-read")?;
         runtime.set_memory_limit(512 * 1024 * 1024);
         let context = Context::full(&runtime).map_err(|_| "game-read")?;
@@ -171,7 +138,7 @@ impl Reader {
                     "logWarning",
                     Function::new(ctx.clone(), |msg: String| log::warn!("{msg}"))?,
                 )?;
-                globals.set("additionalRules", rules)?;
+                globals.set("moduleBase", base as f64)?;
                 globals.set(
                     "readGameBytes",
                     Function::new(ctx.clone(), move |ctx, address, size| {
@@ -194,6 +161,7 @@ impl Reader {
             pid,
             context,
             runtime,
+            rules: std::sync::mpsc::channel().1,
         })
     }
     pub fn frame(&self, width: i32, height: i32, settings: &str) -> Result<Value, &'static str> {
@@ -201,6 +169,10 @@ impl Reader {
             .context
             .with(|ctx| -> rquickjs::Result<String> {
                 let radar: Object = ctx.globals().get("radar")?;
+                for (source, contents) in self.rules.try_iter() {
+                    let supply: Function = radar.get("supplyRules")?;
+                    supply.call::<_, ()>((source, contents))?;
+                }
                 let sample: Function = radar.get("sample")?;
                 sample.call((width, height, settings))
             })
@@ -238,11 +210,13 @@ fn client_image() -> Vec<u8> {
 
 #[test]
 fn isolated_reader_rejects_incompatible_client_and_handles_missing_frames() {
-    let init = |data| Reader::init(1, Process(ptr::null_mut()), 0, data, "{}".into());
+    let init = |data| Reader::init(1, Process(ptr::null_mut()), 0, data);
     let mut image = client_image();
     let reader = init(image.clone()).unwrap();
     let frame = reader.frame(800, 600, "{}").unwrap();
     assert_eq!(frame["status"], "game-read");
+    assert_eq!(frame["log"][0]["event"], "started");
+    assert!(reader.frame(800, 600, "{}").unwrap()["log"].is_null());
     assert_eq!(frame["mapVisible"], false);
     image.copy_within(128..159, 160);
     assert_eq!(init(image).err(), Some("game-version"));
@@ -253,7 +227,7 @@ fn isolated_reader_rejects_incompatible_client_and_handles_missing_frames() {
 
 #[test]
 fn isolated_reader_detects_tab_map_across_client_layouts() {
-    let reader = Reader::init(1, Process(ptr::null_mut()), 0, client_image(), "{}".into()).unwrap();
+    let reader = Reader::init(1, Process(ptr::null_mut()), 0, client_image()).unwrap();
     reader.context.with(|ctx| {
         ctx.eval::<(), _>(include_str!("../../tests/radar-map.js"))
             .unwrap();
@@ -265,6 +239,26 @@ fn isolated_reader_detects_tab_map_across_client_layouts() {
         ("mockMap('current', { worldOpen: true })", false),
         ("mockMap('current', { parentHidden: true })", false),
         ("mockMap('current', { canvasHidden: true })", false),
+        (
+            "mockMap('current', { canvasHidden: true, miniZoom: 1 })",
+            true,
+        ),
+        (
+            "mockMap('taiwan', { canvasHidden: true, miniZoom: 1 })",
+            true,
+        ),
+        (
+            "mockMap('legacy', { canvasHidden: true, miniZoom: 1 })",
+            true,
+        ),
+        (
+            "mockMap('current', { canvasHidden: true, miniZoom: NaN })",
+            false,
+        ),
+        (
+            "mockMap('current', { canvasHidden: true, miniZoom: 1, worldOpen: true })",
+            false,
+        ),
         ("mockMap('current', { brokenWorld: true })", false),
         ("mockMap('current', { zoom: NaN })", false),
         ("mockMap('current', { zoom: 4.1 })", false),

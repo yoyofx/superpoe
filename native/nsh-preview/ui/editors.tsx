@@ -1,9 +1,11 @@
 import { Menu } from 'nsh/desktop'
 import { Clipboard, cleanup, computed, effect, Image, Scroll, signal, Text, View } from 'nsh'
 import type { EquipmentItem } from '@/types/equipment'
+import { equipmentSlotNamesEqual } from '@/engine/equipmentSlot'
 import { fitPaperDoll, getActivePaperDollSlots, PAPER_DOLL_SLOTS } from '@/engine/paperDollLayout'
 import { CharacterSummary, EquipmentAffixSummary, type EquipmentCalculation } from './EquipmentSummary'
 import { EquipmentReplacementPicker, type ReplacementContext } from './EquipmentReplacementPicker'
+import { EquipmentDetails } from './EquipmentDetails'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { Command } from './WorkbenchShell'
 import { PaperDoll, slotLabel } from './PaperDoll'
@@ -46,7 +48,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
     props.object; props.revision; props.replacement?.realm; slotName(); view()
     picking.set(false)
   })
-  const slot = () => active()?.slots.find((entry) => entry.name === slotName())
+  const slot = () => active()?.slots.find((entry) => equipmentSlotNamesEqual(entry.name, slotName()))
   const slotRaw = () => { props.revision; return props.object.getItemRaw(slot()?.itemId || '') }
   const selectSet = (itemSetId: string, useSecondWeaponSet: boolean) => {
     props.apply({ type: 'set-equipment-selection', itemSetId, useSecondWeaponSet, section: 'items' })
@@ -84,11 +86,11 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
       { label: t('Check slot price', '槽位查价', '欄位查價', '슬롯 시세 확인'), disabled: empty || !props.onPrice, onSelect: safe(() => useSlot(props.onPrice)) },
       { label: t('Find better', '找到更好', '找到更好', '더 좋은 장비 찾기'), disabled: empty || !props.onFindBetter, onSelect: safe(() => useSlot(props.onFindBetter)) },
       { label: t('Favorite item', '收藏装备', '收藏裝備', '장비 저장'), disabled: empty || !props.onFavorite, onSelect: safe(() => useSlot(props.onFavorite)) },
-      { label: t('Replace from library', '从仓库更换', '從倉庫更換', '보관함에서 교체'), disabled: !props.replacement || !getActivePaperDollSlots(active()?.useSecondWeaponSet ? 2 : 1).some(entry => entry.slotName === name), onSelect: safe(() => picking.set(true)) },
+      { label: t('Replace from library', '从仓库更换', '從倉庫更換', '보관함에서 교체'), disabled: !props.replacement || !getActivePaperDollSlots(active()?.useSecondWeaponSet ? 2 : 1).some(entry => equipmentSlotNamesEqual(entry.slotName, name)), onSelect: safe(() => picking.set(true)) },
     ])
   }
   const selected = () => equipment()?.itemsById[slot()?.itemId ?? '']
-  const extraSlots = computed(() => active()?.slots.filter(entry => !PAPER_DOLL_SLOTS.some(layout => layout.slotName === entry.name)) ?? [])
+  const extraSlots = computed(() => active()?.slots.filter(entry => !PAPER_DOLL_SLOTS.some(layout => equipmentSlotNamesEqual(layout.slotName, entry.name))) ?? [])
   const width = signal(1100)
   const stage = signal({ width: 700, height: 480 })
   const showSummary = signal(false)
@@ -169,12 +171,8 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
         </View>
         <Scroll style={{ flex: 1 }}><View style={{ gap: 12, padding: 12 }}>
           <If when={selected()} else={<Caption value={t('Empty slot', '空槽位', '空欄位', '빈 슬롯')} />}>
-            <View style={{ gap: 5, padding: 11, backgroundColor: '#171712', borderWidth: 1, borderColor: '#494231' }}>
-              <Text style={{ color: '#edcd87', fontSize: 17 }}>{selected()?.name}</Text>
-              <Text style={{ color: '#c2b59a', fontSize: 12 }}>{[selected()?.rarity, selected()?.baseType,
-                selected()?.itemLevel && 'iLv. ' + selected()?.itemLevel, selected()?.quality && t('Quality ', '品质 ', '品質 ', '퀄리티 ') + selected()?.quality].filter(Boolean).join(' · ')}</Text>
-              {(selected()?.modifiers ?? []).map(mod => <Text style={{ fontSize: 13, color: mod.group === 'implicit' ? '#9fc4be' : '#a7afe0' }}>{mod.text}</Text>)}
-            </View>
+            <EquipmentDetails item={selected()!} set={active()!} items={equipment()!.itemsById} slotName={slotName()}
+              object={props.object} revision={props.revision} t={t} />
           </If>
           <View style={row}>
             <Action label={t('Copy item', '复制装备', '複製裝備', '장비 복사')} disabled={!slotRaw()} onPress={copySlot} />
@@ -182,7 +180,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
               <Action label={t('Check slot price', '槽位查价', '欄位查價', '슬롯 시세 확인')}
                 disabled={props.locked || slot()?.itemId === '0' || !slotRaw()} onPress={() => useSlot(props.onPrice)} />
             </If>
-            <If when={props.replacement && active() && getActivePaperDollSlots(active()?.useSecondWeaponSet ? 2 : 1).some(entry => entry.slotName === slotName())}>
+            <If when={props.replacement && active() && getActivePaperDollSlots(active()?.useSecondWeaponSet ? 2 : 1).some(entry => equipmentSlotNamesEqual(entry.slotName, slotName()))}>
               <Action label={t('Choose replacement', '选择替换装备', '選擇替代裝備', '교체 장비 선택')} disabled={props.locked || picking()} onPress={() => picking.set(true)} />
             </If>
             <If when={props.onFavorite}>

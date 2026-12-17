@@ -22,8 +22,10 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, ERROR_HOTKEY_ALREADY_REGISTERED, GetLastError, HWND},
+    Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
     System::Threading::{
-        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+        OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+        QueryFullProcessImageNameW,
     },
     UI::{
         Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
@@ -161,6 +163,36 @@ pub(crate) struct GameWindow {
     pub pid: u32,
 }
 
+pub(crate) fn process_elevated(pid: u32) -> Option<bool> {
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process.is_null() {
+        return None;
+    }
+    let mut token = ptr::null_mut();
+    let opened = unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) };
+    unsafe {
+        CloseHandle(process);
+    }
+    if opened == 0 {
+        return None;
+    }
+    let mut elevation = TOKEN_ELEVATION::default();
+    let size = size_of_val(&elevation) as u32;
+    let mut returned = 0;
+    let ok = unsafe {
+        let ok = GetTokenInformation(
+            token,
+            TokenElevation,
+            ptr::from_mut(&mut elevation).cast(),
+            size,
+            &mut returned,
+        );
+        CloseHandle(token);
+        ok
+    };
+    (ok != 0 && returned == size).then_some(elevation.TokenIsElevated != 0)
+}
+
 pub(crate) fn is_poe2_path(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
         return false;
@@ -256,11 +288,19 @@ pub(crate) fn known_client_realm(path: &Path) -> Option<crate::market_realm::Rea
 
 #[cfg(feature = "market")]
 pub(crate) fn running_clients() -> Vec<(PathBuf, bool)> {
+    game_windows()
+        .into_iter()
+        .map(|(_, path, foreground)| (path, foreground))
+        .collect()
+}
+
+#[cfg(feature = "market")]
+pub(crate) fn game_windows() -> Vec<(GameWindow, PathBuf, bool)> {
     use windows_sys::Win32::{Foundation::LPARAM, UI::WindowsAndMessaging::EnumWindows};
     unsafe extern "system" fn inspect(hwnd: HWND, context: LPARAM) -> i32 {
-        if let Some((_, path)) = poe2_window(hwnd) {
-            let clients = unsafe { &mut *(context as *mut Vec<(PathBuf, bool)>) };
-            clients.push((path, unsafe { GetForegroundWindow() } == hwnd));
+        if let Some((game, path)) = poe2_window(hwnd) {
+            let clients = unsafe { &mut *(context as *mut Vec<(GameWindow, PathBuf, bool)>) };
+            clients.push((game, path, unsafe { GetForegroundWindow() } == hwnd));
         }
         1
     }
@@ -269,6 +309,22 @@ pub(crate) fn running_clients() -> Vec<(PathBuf, bool)> {
         clients.clear();
     }
     clients
+}
+
+#[cfg(feature = "market")]
+pub(crate) fn focus_game_window(game: &GameWindow) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindowAsync,
+    };
+    if !poe2_window(game.hwnd).is_some_and(|(current, _)| &current == game) {
+        return false;
+    }
+    unsafe {
+        if IsIconic(game.hwnd) != 0 {
+            ShowWindowAsync(game.hwnd, SW_RESTORE);
+        }
+        SetForegroundWindow(game.hwnd) != 0
+    }
 }
 
 #[cfg(feature = "market")]
@@ -588,7 +644,11 @@ fn run(
                         .is_some_and(|key| key.matches(&msg)) =>
             {
                 if let Some(game) = foreground_game() {
-                    let result = if wait_for_copy_keys(&game, state.settings.shortcut) {
+                    let result = if process_elevated(game.pid) == Some(true)
+                        && process_elevated(std::process::id()) == Some(false)
+                    {
+                        Err("permission-mismatch")
+                    } else if wait_for_copy_keys(&game, state.settings.shortcut) {
                         let mode = match preserve_clipboard {
                             None => ClipboardMode::Replace,
                             Some(allowed) if allowed.swap(false, Ordering::Relaxed) => {

@@ -1,4 +1,5 @@
 mod reader;
+mod rules;
 mod surface;
 use crate::{bind, library, price_hotkey};
 use nsh_engine::HostChannel;
@@ -12,6 +13,26 @@ use std::{
 };
 use windows_sys::Win32::{Foundation::RECT, UI::WindowsAndMessaging::GetClientRect};
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IconLayers {
+    entities: bool,
+    mechanics: bool,
+    boss: bool,
+}
+impl Default for IconLayers {
+    fn default() -> Self {
+        Self {
+            entities: false,
+            mechanics: true,
+            boss: true,
+        }
+    }
+}
+fn default_opacity() -> u8 {
+    35
+}
+
 #[derive(Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Settings {
@@ -20,6 +41,10 @@ struct Settings {
     marker_scale: u16,
     multi_route: bool,
     show_outline: bool,
+    #[serde(default = "default_opacity")]
+    outline_opacity: u8,
+    #[serde(default)]
+    icon_layers: IconLayers,
     route_mode: String,
     route_target: String,
     radar_action: String,
@@ -29,6 +54,8 @@ impl Settings {
     fn validate(&self) -> Result<(), String> {
         if !(75..=150).contains(&self.marker_scale)
             || self.marker_scale % 5 != 0
+            || !(5..=100).contains(&self.outline_opacity)
+            || self.outline_opacity % 5 != 0
             || self.route_target.len() > 2048
             || !matches!(self.route_mode.as_str(), "off" | "walk")
             || [&self.radar_action, &self.timer_action]
@@ -41,17 +68,21 @@ impl Settings {
     }
     fn preferences(&self) -> Value {
         json!({"markerScale":self.marker_scale,"multiRoute":self.multi_route,"showOutline":self.show_outline,
+            "outlineOpacity":self.outline_opacity,"iconLayers":self.icon_layers,
             "routeMode":self.route_mode,"radarAction":self.radar_action,"timerAction":self.timer_action})
     }
 }
 
-pub struct Worker(
-    mpsc::Sender<Option<Settings>>,
-    Option<thread::JoinHandle<()>>,
-);
+enum Command {
+    Change(Settings),
+    TimerVisible(bool),
+    Stop,
+}
+
+pub struct Worker(mpsc::Sender<Command>, Option<thread::JoinHandle<()>>);
 impl Drop for Worker {
     fn drop(&mut self) {
-        let _ = self.0.send(None);
+        let _ = self.0.send(Command::Stop);
         if let Some(handle) = self.1.take() {
             let _ = handle.join();
         }
@@ -83,20 +114,32 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
         settings.validate()?;
         Ok(settings.preferences())
     });
+    // Preserve the order of window lifecycle notifications, even on a quick reopen.
+    let timer = tx.clone();
+    host.handle("overlays.timerVisible", move |call| {
+        if let Some(visible) = call.data().as_bool() {
+            let _ = timer.send(Command::TimerVisible(visible));
+            call.resolve(Value::Null);
+        } else {
+            call.reject("Invalid timer visibility".to_string());
+        }
+    });
     bind(host, "overlays.change", move |args| {
         let settings: Settings =
             serde_json::from_value(args).map_err(|_| "Invalid overlay settings")?;
         settings.validate()?;
         let preferences = settings.preferences().to_string();
-        tx.send(Some(settings)).map_err(|_| "Overlay unavailable")?;
+        tx.send(Command::Change(settings))
+            .map_err(|_| "Overlay unavailable")?;
         Ok(json!(
             library::write_atomic(&file, preferences.as_bytes()).is_ok()
         ))
     });
     worker
 }
-fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
+fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
     let mut settings = Settings::default();
+    let mut timer_visible = false;
     let mut last = Value::Null;
     let mut surface: Option<surface::Surface> = None;
     let mut reader: Option<reader::Reader> = None;
@@ -109,11 +152,12 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
             Duration::from_secs(3600)
         };
         match rx.recv_timeout(wait) {
-            Ok(Some(next)) => {
+            Ok(Command::Change(next)) => {
                 settings = next;
                 retry = None;
             }
-            Ok(None) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Ok(Command::TimerVisible(visible)) => timer_visible = visible,
+            Ok(Command::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
         if !settings.radar || !settings.enabled {
@@ -132,13 +176,13 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
             publish("off", &json!([]));
             continue;
         }
-        if let Some(view) = surface.as_ref() {
+        if let Some(view) = surface.as_mut() {
             view.pump(|action| {
                 let _ = host.send("overlayClick", json!(action));
             });
         }
         let Some(game) = price_hotkey::foreground_game() else {
-            if let Some(view) = surface.as_ref() {
+            if let Some(view) = surface.as_mut() {
                 view.hide()
             }
             if !settings.radar {
@@ -158,7 +202,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
             continue;
         };
         if surface.is_none() {
-            match surface::Surface::new() {
+            match surface::Surface::new(&root) {
                 Ok(view) => surface = Some(view),
                 Err(error) => {
                     publish(error, &json!([]));
@@ -175,6 +219,13 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
             }
             if reader.is_none() && retry.is_none_or(|at| Instant::now() >= at) {
                 publish("connecting", &json!([]));
+                view.show(
+                    game.hwnd,
+                    &Value::Null,
+                    &settings,
+                    "connecting",
+                    timer_visible,
+                );
                 match reader::Reader::open(&game, &root) {
                     Ok(r) => {
                         reader = Some(r);
@@ -197,6 +248,9 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
                 ) {
                     Ok(value) => {
                         frame = value;
+                        if frame["log"].is_array() {
+                            let _ = host.send("radarLog", frame["log"].take());
+                        }
                         publish(
                             frame["status"].as_str().unwrap_or("game-read"),
                             &frame["targets"],
@@ -212,7 +266,13 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Option<Settings>>) {
         } else {
             publish("off", &json!([]))
         }
-        view.show(game.hwnd, &frame, settings.marker_scale as i32);
+        view.show(
+            game.hwnd,
+            &frame,
+            &settings,
+            last["phase"].as_str().unwrap_or("off"),
+            timer_visible,
+        );
     }
 }
 
@@ -224,6 +284,7 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
         route_mode: "walk".into(),
         route_target: "id".into(),
         marker_scale: 100,
+        outline_opacity: default_opacity(),
         radar_action: "settings".into(),
         timer_action: "toggle".into(),
         ..Default::default()
@@ -232,6 +293,16 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
     for key in ["enabled", "radar", "routeTarget"] {
         assert!(settings.preferences().get(key).is_none());
     }
+    let mut old = serde_json::to_value(&settings).unwrap();
+    old.as_object_mut().unwrap().remove("outlineOpacity");
+    old.as_object_mut().unwrap().remove("iconLayers");
+    let restored: Settings = serde_json::from_value(old).unwrap();
+    assert_eq!(settings.preferences(), restored.preferences());
+    for invalid in [0, 4, 36, 101] {
+        settings.outline_opacity = invalid;
+        assert!(settings.validate().is_err());
+    }
+    settings.outline_opacity = 35;
     for invalid in [0, 74, 99, 151] {
         settings.marker_scale = invalid;
         assert!(settings.validate().is_err())
@@ -277,5 +348,39 @@ fn radar_permission_hint_survives_focus_change_until_reconnected() {
     status("connected");
     page.wait_for("cleared permission hint", |nodes| {
         (nodes.count_text("Connected") == 1 && nodes.count_text(mismatch) == 0).then_some(())
+    });
+}
+
+#[test]
+fn preview_toolbar_toggles_examples_and_returns_to_settings() {
+    use crate::headless_preview_test::{Page, isolated_host, preview_config};
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("overlays.read", |call| {
+        call.resolve(json!({"radarAction":"toggle"}))
+    });
+    caps.host.push("overlays.read".into());
+    let mut config = preview_config(host, caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("Game overlays");
+    page.press("Preview");
+    page.wait_for("example timer", |nodes| {
+        (nodes.count_text("00:03:42") == 1).then_some(())
+    });
+    page.press("Timer preview");
+    page.wait_for("timer off", |nodes| {
+        (!nodes.text_in_order().any(|s| s == "00:03:42")).then_some(())
+    });
+    page.press("Radar");
+    page.wait_for("radar off", |nodes| {
+        (!nodes.text_in_order().any(|s| s == "◆ Example exit")).then_some(())
+    });
+    page.press("Overlay settings");
+    page.wait_for("end preview", |nodes| {
+        (!nodes.text_in_order().any(|s| s == "End test")).then_some(())
     });
 }

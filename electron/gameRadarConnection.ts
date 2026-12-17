@@ -1,7 +1,8 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import koffi from 'koffi'
-import { gameStatesRva } from './gameRadarImage.js'
+import type { GameRadarDiagnostics } from './gameRadarDiagnostics.js'
+import { gameStatesRva, gameCullRva } from './gameRadarImage.js'
 
 type RadarReadStatus = 'connecting' | 'connected' | 'process-access' | 'game-version' | 'game-read'
 
@@ -21,7 +22,12 @@ export class GameRadarConnection {
     return this.status
   }
   protected slot = 0
+  protected moduleBase = 0
+  protected cullRva?: number
   private generation = 0
+
+  constructor(protected readonly diagnostics?: GameRadarDiagnostics) {}
+
   close(): void {
     this.generation++
     if (this.handle) this.closeHandle(this.handle)
@@ -29,6 +35,8 @@ export class GameRadarConnection {
     this.pid = undefined
     this.status = 'connecting'
     this.slot = 0
+    this.moduleBase = 0
+    this.cullRva = undefined
   }
 
   protected async connect(pid: number): Promise<void> {
@@ -46,23 +54,32 @@ export class GameRadarConnection {
       const capacity = [fileName.length / 2]
       const firstModule = Buffer.alloc(8)
       const needed = [0]
-      if (!this.queryImage(handle, 0, fileName, capacity) ||
-          !this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
+      if (!this.queryImage(handle, 0, fileName, capacity)) {
         this.status = 'process-access'
         return
       }
       const exe = fileName.toString('utf16le', 0, capacity[0] * 2)
-      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(basename(exe))) {
+      const processName = basename(exe)
+      this.diagnostics?.setProcessName(pid, processName)
+      if (!this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
+        this.status = 'process-access'
+        return
+      }
+      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(processName)) {
         this.status = 'game-version'
         return
       }
-      const offset = gameStatesRva(await readFile(exe))
+      const [image, identity] = await Promise.all([readFile(exe), this.diagnostics ? stat(exe).catch(() => undefined) : undefined])
+      const offset = gameStatesRva(image)
       if (this.generation !== generation) return
+      this.diagnostics?.record('client-build', { pid, processName, bytes: image.length, modifiedAt: identity?.mtime.toISOString() })
       if (offset === undefined) {
         this.status = 'game-version'
         return
       }
-      this.slot = Number(firstModule.readBigUInt64LE()) + offset
+      this.moduleBase = Number(firstModule.readBigUInt64LE())
+      this.cullRva = gameCullRva(image)
+      this.slot = this.moduleBase + offset
     } catch (error) {
       if (this.generation === generation) {
         this.status = 'process-access'

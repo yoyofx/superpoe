@@ -1,12 +1,13 @@
-import { cleanup, host, Scroll, signal, View, type ViewRef } from 'nsh'
-import { Icon } from './WorkbenchShell'
+import { cleanup, effect, host, Scroll, signal, untracked, View, type ViewRef } from 'nsh'
+import { Button } from 'nsh/base'
+import { Command, focusRing, Icon } from './WorkbenchShell'
 import { SUPERPOE_GAME_VERSION } from '@/engine/appVersion'
 import { InterfaceDialog as Dialog } from './interfaceScale'
 import { Action, Caption, row } from './controls'
 import { SettingsSection } from './SettingsLayout'
 import type { Translate } from './editors'
 
-type Runtime = 'foreground' | 'background' | 'stopped' | 'unknown'
+type Runtime = 'foreground' | 'background' | 'starting' | 'stopped' | 'unknown'
 type Realm = 'cn' | 'global'
 type Operation = 'read' | 'detect' | 'choose' | 'clear' | 'useLog'
 interface Installation {
@@ -19,38 +20,90 @@ interface Installation {
   elevated: boolean
 }
 
-export function GameIndicator({ t }: { t: Translate }) {
+export function createGameLaunch(t: Translate, realm: () => Realm | null) {
   const state = signal<Runtime>('unknown')
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let active = true
-  async function refresh() {
-    const next = await host.call<Runtime>('desktop.runtime').catch(() => 'unknown' as const)
-    if (!active) return
-    if (state() !== next) state.set(next)
-    timer = setTimeout(() => void refresh(), 2000)
-  }
-  cleanup(() => { active = false; if (timer) clearTimeout(timer) })
-  void refresh()
-  const label = () => {
-    switch (state()) {
-      case 'foreground': return t('Game running · Foreground', '游戏运行中 · 前台', '遊戲執行中 · 前景', '게임 실행 중 · 포그라운드')
-      case 'background': return t('Game running · Background', '游戏运行中 · 后台', '遊戲執行中 · 背景', '게임 실행 중 · 백그라운드')
-      case 'stopped': return t('Game not running', '游戏未运行', '遊戲未執行', '게임 실행 안 함')
-      default: return t('Checking game status', '正在检测游戏状态', '正在偵測遊戲狀態', '게임 상태 확인 중')
+  let generation = 0
+  let launching = false
+  effect(() => {
+    const selected = realm()
+    let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    async function refresh() {
+      const request = generation
+      const next = await host.call<Runtime>('desktop.runtime', selected).catch(() => 'unknown' as const)
+      if (!active) return
+      if (!launching && request === generation) state.set(next)
+      timer = setTimeout(() => void refresh(), 2000)
     }
+    cleanup(() => { active = false; if (timer) clearTimeout(timer) })
+    void refresh()
+  })
+  async function launch() {
+    if (launching || state() === 'starting') return
+    launching = true
+    generation++
+    state.set('starting')
+    try {
+      const result = await host.call<Runtime>('desktop.launchGlobal', null, { timeout: 0 })
+      state.set(result)
+      const text = result === 'starting'
+        ? t('Global game launched', '已启动国际服（繁体中文界面）', '已啟動國際服（繁體中文介面）', '글로벌 게임을 실행했습니다')
+        : t('Game is already running', '游戏已在运行', '遊戲已在執行', '게임이 이미 실행 중입니다')
+      return { text, missing: false }
+    } catch (reason) {
+      state.set('unknown')
+      const code = reason instanceof Error ? reason.message : String(reason)
+      const missing = code === 'desktop-not-found' || code === 'desktop-settings'
+      const text = missing
+        ? t('Game directory not found. Choose the global game folder.', '未找到游戏目录，请选择国际服游戏目录。', '找不到遊戲目錄，請選擇國際服遊戲目錄。', '게임 폴더를 찾지 못했습니다. 글로벌 게임 폴더를 선택하세요.')
+        : t('Could not launch PoE2. Check the global game folder and permissions.', '无法启动 PoE2，请检查国际服目录和运行权限。', '無法啟動 PoE2，請檢查國際服目錄和執行權限。', 'PoE2를 실행할 수 없습니다. 글로벌 게임 폴더와 실행 권한을 확인하세요.')
+      return { text, missing }
+    } finally { generation++; launching = false }
   }
+  return { state, launch }
+}
+
+type GameLaunch = ReturnType<typeof createGameLaunch>
+
+export function GameIndicator(props: { t: Translate; realm: Realm | null; game: GameLaunch; locked: boolean; configure: () => void; report: (text: string) => void }) {
+  const { t, game } = props
+  const state = game.state
+  const launchable = () => props.realm === 'global'
   const running = () => state() === 'foreground' || state() === 'background'
-  return <View tooltip={label()} accessibilityLabel={label()} style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#4d493e', backgroundColor: '#141511' }}>
-    <Icon name={state() === 'stopped' ? 'CircleStop' : 'Activity'} size={15} />
-    <View style={{ position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3,
-      backgroundColor: running() ? '#52c879' : state() === 'stopped' ? '#a35b51' : '#aa935e' }} />
+  async function launch() {
+    if (props.locked || !launchable()) return
+    const result = await game.launch()
+    if (result?.missing) props.configure()
+    else if (result) props.report(result.text)
+  }
+  const label = () => {
+    if (running()) {
+      const detail = state() === 'foreground'
+        ? t('Game running · Foreground', '游戏运行中 · 前台', '遊戲執行中 · 前景', '게임 실행 중 · 포그라운드')
+        : t('Game running · Background', '游戏运行中 · 后台', '遊戲執行中 · 背景', '게임 실행 중 · 백그라운드')
+      return launchable() ? detail + ' · ' + t('Click to focus the game', '点击切回游戏', '點擊切回遊戲', '클릭하여 게임으로 전환') : detail
+    }
+    if (state() === 'starting') return t('Starting the global client…', '正在启动国际服…', '正在啟動國際服…', '글로벌 클라이언트 실행 중…')
+    if (launchable()) return t('Launch the Global client', '快捷启动国际服，自动使用繁体中文界面（--language zh-TW）', '快捷啟動國際服，自動使用繁體中文介面（--language zh-TW）', '글로벌 게임 실행')
+    if (props.realm === 'cn') return t('Tencent CN only shows running status', '腾讯服仅显示运行状态', '騰訊服僅顯示執行狀態', '텐센트 서버는 실행 상태만 표시합니다')
+    return state() === 'unknown' ? t('Checking game status', '正在检测游戏状态', '正在偵測遊戲狀態', '게임 상태 확인 중')
+      : t('Game not running', '游戏未运行', '遊戲未執行', '게임 실행 안 됨')
+  }
+  return <View tooltip={label()}>
+    <Button accessibilityLabel={label()} disabled={props.locked || !launchable() || state() === 'starting'} onPress={() => void launch()}
+      style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 3,
+        borderWidth: 1, borderColor: '#494438', backgroundImage: 'linear-gradient(#22231f, #121412)' }}
+      hoverStyle={{ borderColor: '#b89a5f', backgroundImage: 'linear-gradient(#393327, #211e17)' }} focusVisibleStyle={focusRing}>
+      <Icon name={state() === 'starting' ? 'LoaderCircle' : state() !== 'stopped' ? 'Activity' : launchable() ? 'Play' : 'CircleStop'} size={16} />
+      <View style={{ position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3,
+        borderWidth: 1, borderColor: '#151612', backgroundColor: running() ? '#52c879' : state() === 'stopped' ? '#a35b51' : '#aa935e' }} />
+    </Button>
   </View>
 }
 
 export function DesktopSettings(props: {
-  t: Translate; realm: Realm; version: string; locked: boolean
-  close: () => void; restart: () => void; embedded?: boolean; onBusyChange?: (busy: boolean) => void
+  t: Translate; realm: Realm; game: GameLaunch; version: string; locked: boolean
+  close: () => void; restart: () => void; embedded?: boolean; forLaunch?: boolean; onBusyChange?: (busy: boolean) => void
 }) {
   const { t } = props
   const title = t('Desktop & about', '桌面与关于', '桌面與關於', '데스크톱 및 정보')
@@ -75,7 +128,7 @@ export function DesktopSettings(props: {
     saved: t('Saved folder', '已保存目录', '已儲存目錄', '저장된 폴더'),
   })[key]
   async function change(action: Operation, next = realm()) {
-    if (locked()) return
+    if (busy() || (props.locked && action !== 'read')) return
     setBusy(true)
     notice.set('')
     noticeSection.set('directory')
@@ -126,11 +179,27 @@ export function DesktopSettings(props: {
       if (!disposed) notice.set(t('Could not open Windows Default apps. Open it manually in Settings.', '无法打开 Windows 默认应用，请在系统设置中手动打开。', '無法開啟 Windows 預設應用程式，請在系統設定中手動開啟。', 'Windows 기본 앱을 열 수 없습니다. 설정에서 직접 여세요.'))
     } finally { if (!disposed) setBusy(false) }
   }
-  void change('read')
+  async function launch() {
+    if (locked() || props.realm !== 'global' || realm() !== 'global') return
+    setBusy(true)
+    const result = await props.game.launch()
+    if (disposed) return
+    setBusy(false)
+    if (!result) return
+    await change('read')
+    if (!disposed) notice.set(result.text)
+  }
+  effect(() => {
+    const selected = props.realm
+    untracked(() => void change('read', selected))
+  })
   function Content() {
     return <View>
       <SettingsSection icon="FolderOpen" title={t('Game directory', '游戏目录', '遊戲目錄', '게임 폴더')}>
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+          <If when={props.forLaunch && realm() === 'global' && !saved()?.valid}>
+            <Caption color="#fed394" value={t('Select the global PoE2 folder to enable quick launch.', '请先检测或选择国际服游戏目录，以启用快捷启动。', '請先偵測或選擇國際服遊戲目錄，以啟用快捷啟動。', '빠른 실행을 위해 글로벌 PoE2 폴더를 검색하거나 선택하세요.')} />
+          </If>
           <View style={row}>
             <Action label={t('Global folder', '国际服目录', '國際服目錄', '글로벌 폴더')} selected={realm() === 'global'} disabled={locked()} onPress={() => void change('read', 'global')} />
             <Action label={t('China folder', '国服目录', '國服目錄', '중국 폴더')} selected={realm() === 'cn'} disabled={locked()} onPress={() => void change('read', 'cn')} />
@@ -138,6 +207,11 @@ export function DesktopSettings(props: {
           <Caption value={saved()?.folder ? source(saved()!.source) + ': ' + saved()!.folder
             : t('No game folder selected', '未设置游戏目录', '未設定遊戲目錄', '선택한 게임 폴더 없음')} />
           <View style={row}>
+            <If when={props.realm === 'global' && realm() === 'global'}>
+              <Command icon={props.game.state() === 'starting' ? 'LoaderCircle' : 'Play'}
+                label={props.game.state() === 'starting' ? t('Launching...', '启动中...', '啟動中...', '실행 중...') : t('Launch Global game', '启动国际服', '啟動國際服', '글로벌 게임 실행')}
+                disabled={locked() || props.game.state() === 'starting'} onPress={() => void launch()} />
+            </If>
             <Action label={t('Detect game folder', '自动检测游戏目录', '自動偵測遊戲目錄', '게임 폴더 자동 검색')} disabled={locked()} onPress={() => void change('detect')} />
             <Action label={t('Choose game folder…', '选择游戏目录…', '選擇遊戲目錄…', '게임 폴더 선택…')} disabled={locked()} onPress={() => void change('choose')} />
             <Action label={t('Refresh folder', '刷新目录', '重新整理目錄', '폴더 새로 고침')} disabled={locked()} onPress={() => void change('read')} />

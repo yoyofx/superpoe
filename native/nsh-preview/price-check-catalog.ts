@@ -39,13 +39,9 @@ for (const locale of ['zh-rCN', 'zh-rTW']) {
     if (locale === 'zh-rCN') addName(uniqueChineseNames, english, chinese)
   }
 }
-// The CSV still gives these Fire Quiver aliases obsolete English names.
-candidates.get('火灵箭袋')?.delete('Fire Arrow Quiver')
-candidates.get('火焰箭袋')?.delete('Cured Quiver')
-// Blunt Arrow Quiver is the old English name for the printed Chinese base.
-candidates.get('钝矢箭袋')?.delete('Blunt Arrow Quiver')
 // Use the verified ItemsTwo base names where the translation CSV is missing an alias.
 for (const [english, simplified, traditional] of [
+  ['Plumed Cap', '羽毛便帽', '羽毛便帽'],
   ['Iron Buckler', '锻铁轻盾', '鍛鐵輕盾'],
   ['Runemastered Iron Buckler', '符文师匠锻铁轻盾', '符煉鍛鐵輕盾'],
   ['Braced Tower Shield', '加固塔盾', '加固塔盾'],
@@ -78,19 +74,34 @@ for (const baseType of armourBases) {
 const consumableBases = new Set(items?.find(group => group.id === 'flask')?.entries.map(({ type }) => type))
 const flaskBases: string[] = []
 const charmBases = new Set<string>()
-const consumableNamesById = new Map<string, string>()
 // ItemsTwo groups flasks and charms together; ItemClassTwo labels charm bases as UtilityFlask.
 for (const { id, name_en: name } of bases ?? []) {
   if (!consumableBases.has(name)) continue
   if (/^Flasks\/FourCharm\d+$/u.test(id)) charmBases.add(name)
   else if (/^Flasks\/FourFlask(?:Life|Mana)\d+$/u.test(id)) flaskBases.push(name)
   else continue
-  consumableNamesById.set(id, name)
 }
-for (const { id, name } of catalog.get('zh-TW').bases ?? []) {
-  const english = consumableNamesById.get(id)
-  if (english && name) addName(candidates, name, english)
+// Only pair localized names through a unique upstream base ID, never list position.
+const equipmentNamesById = new Map<string, Set<string>>()
+for (const { id, name_en } of bases ?? []) {
+  // ItemsTwo omits some ordinary bases; BasesTwo is authoritative for base IDs.
+  if (/^(?:Weapons|Armours|Amulets|Rings|Belts|Flasks|Jewels|Quivers)\//u.test(id)) {
+    addName(equipmentNamesById, id, name_en)
+  }
 }
+for (const locale of ['zh-CN', 'zh-TW'] as const) {
+  for (const { id, name } of catalog.get(locale).bases ?? []) {
+    const names = equipmentNamesById.get(id)
+    if (!name || names?.size !== 1) continue
+    const english = [...names][0]
+    addName(candidates, name, english)
+    if (locale === 'zh-CN' && name !== english && !china.has(english)) china.set(english, name)
+  }
+}
+// The CSV still gives these verified aliases obsolete English names.
+candidates.get('火灵箭袋')?.delete('Fire Arrow Quiver')
+candidates.get('火焰箭袋')?.delete('Cured Quiver')
+candidates.get('钝矢箭袋')?.delete('Blunt Arrow Quiver')
 const canonical = Object.fromEntries([...candidates].flatMap(([name, matches]) => matches.size === 1 ? [[name, [...matches][0]]] : []))
 const uniqueGlobal = new Map<string, string>()
 for (const [alias, names] of uniqueEnglishNames) {

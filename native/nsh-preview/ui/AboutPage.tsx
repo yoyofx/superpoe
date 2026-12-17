@@ -1,5 +1,5 @@
 import { Scroll, Text, View } from 'nsh'
-import { SUPERPOE_GAME_VERSION, SUPERPOE_NAME } from '@/engine/appVersion'
+import { POB_RUNTIME_VERSION, SUPERPOE_GAME_VERSION, SUPERPOE_NAME } from '@/engine/appVersion'
 import type { Translate } from './editors'
 import { Icon } from './WorkbenchShell'
 
@@ -28,7 +28,7 @@ export function AboutPage(props: { t: Translate; version: string }) {
       </View>
       {detail(t('Application version', '应用版本', '應用程式版本', '애플리케이션 버전'), 'NSH ' + props.version)}
       {detail(t('Game version', '游戏版本', '遊戲版本', '게임 버전'), 'PoE2 ' + SUPERPOE_GAME_VERSION)}
-      {detail(t('Calculation engine', '计算引擎', '計算引擎', '계산 엔진'), 'PoB Lua Runtime')}
+      {detail(t('Calculation engine', '计算引擎', '計算引擎', '계산 엔진'), 'PoB Lua Runtime ' + POB_RUNTIME_VERSION)}
     </View>
   </Scroll>
 }

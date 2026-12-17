@@ -22,7 +22,7 @@ const EXECUTABLES: [&str; 8] = [
     "PathOfExile_x64Steam.exe",
 ];
 
-fn realm_hint(path: &Path) -> Option<Realm> {
+pub(super) fn realm_hint(path: &Path) -> Option<Realm> {
     price_hotkey::known_client_realm(path).or_else(|| {
         let path = path.to_string_lossy().to_ascii_lowercase();
         if ["wegame", "rail_apps", "腾讯", "流放之路"]
@@ -38,14 +38,22 @@ fn realm_hint(path: &Path) -> Option<Realm> {
     })
 }
 
-pub(super) fn valid(folder: &Path, realm: Realm) -> bool {
-    folder.is_absolute()
-        && EXECUTABLES.iter().any(|name| {
-            let exe = folder.join(name);
-            price_hotkey::is_poe2_path(&exe)
-                && realm_hint(&exe).is_none_or(|hint| hint == realm)
+pub(super) fn executable(folder: &Path, realm: Realm) -> Option<PathBuf> {
+    if !folder.is_absolute() {
+        return None;
+    }
+    EXECUTABLES
+        .iter()
+        .map(|name| folder.join(name))
+        .find(|exe| {
+            price_hotkey::is_poe2_path(exe)
+                && realm_hint(exe).is_none_or(|hint| hint == realm)
                 && exe.is_file()
         })
+}
+
+pub(super) fn valid(folder: &Path, realm: Realm) -> bool {
+    executable(folder, realm).is_some()
 }
 
 pub(super) fn inspect(folder: &Path, realm: Realm) -> Option<PathBuf> {
@@ -137,7 +145,7 @@ fn steam_folders(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn find_local(realm: Realm) -> Option<(PathBuf, &'static str)> {
+pub(super) fn find_local(realm: Realm) -> Option<(PathBuf, &'static str)> {
     if let Some(dir) = registry_install(realm) {
         return Some((dir, "registry"));
     }

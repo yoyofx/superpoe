@@ -193,7 +193,6 @@ pub fn pack(
     for name in [
         "pob-runtime.lock.json",
         "native/pob-lua-runner.lua",
-        "src/data/storyGuide/map-radar/LICENSE.txt",
     ] {
         emit(name, &fs::read(repo().join(name))?)?;
     }

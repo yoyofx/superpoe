@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
+import { toolbarAssets } from './toolbar-assets.mjs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
@@ -7,7 +8,7 @@ import {
   Layers, Headphones, Coins, Info, Settings, Clock3, Bot, FileInput, Plus, FolderOpen,
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
   Swords, Sparkles, Workflow, SlidersHorizontal, ChartPie, TrendingUp, RefreshCw, Calculator,
-  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
+  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
 } from 'lucide-react'
 
 const outputPath = process.argv[2]
@@ -43,11 +44,11 @@ const icons = {
   Layers, Headphones, Coins, Info, Settings, Clock3, Bot, FileInput, Plus, FolderOpen,
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
   Swords, Sparkles, Workflow, SlidersHorizontal, ChartPie, TrendingUp, RefreshCw, Calculator,
-  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
+  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
 }
 // NSH's compact desktop runtime omits SVG decoding. Rasterize once at build time.
 await initWasm(readFileSync(new URL(import.meta.resolve('@resvg/resvg-wasm/index_bg.wasm'))))
-const assets = { logo }
+const assets = { logo, ...toolbarAssets(outputPath) }
 for (const [name, Icon] of Object.entries(icons)) {
   const svg = renderToStaticMarkup(createElement(Icon, { size: 24, color: '#c2ab7d', strokeWidth: 1.8 }))
   const renderer = new Resvg(svg, { fitTo: { mode: 'width', value: 48 } })
@@ -99,7 +100,9 @@ try {
 }
 const portraitPath = path => /^assets\/dds\/\d+_\d+\/backgrounds\/Classes[A-Za-z0-9_-]+\.webp$/.test(path)
 const portraits = Object.create(null)
-for (const version of JSON.parse(readFileSync(new URL('data/tree-versions.json', publicRoot), 'utf8'))) {
+const currentVersions = JSON.parse(readFileSync(new URL('data/tree-versions.json', publicRoot), 'utf8'))
+const legacyVersions = JSON.parse(readFileSync(new URL('./tree/legacy-versions.json', import.meta.url), 'utf8'))
+for (const version of new Set([...currentVersions, ...legacyVersions])) {
   if (!/^\d+_\d+$/.test(version)) throw new Error('Invalid portrait version')
   const tree = JSON.parse(readFileSync(new URL(`data/tree-web-${version}.json`, publicRoot), 'utf8'))
   const index = JSON.parse(readFileSync(new URL(`assets/dds/${version}/sprite-index.json`, publicRoot), 'utf8'))

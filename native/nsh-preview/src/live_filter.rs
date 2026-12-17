@@ -90,8 +90,7 @@ struct RefreshTiming {
 
 impl RefreshTiming {
     fn for_runtime(fixture: Option<u16>, scan_smoke: bool) -> Self {
-        if fixture.is_some()
-            && !std::env::args().any(|arg| arg == "--live-filter-wall-clock-smoke")
+        if fixture.is_some() && !std::env::args().any(|arg| arg == "--live-filter-wall-clock-smoke")
         {
             return Self {
                 scan_ms: if scan_smoke { 3200 } else { 500 },
@@ -387,34 +386,65 @@ impl Library {
     }
 
     fn path(&self, local: bool) -> &Path {
-        if local { &self.imported_path } else { &self.source }
+        if local {
+            &self.imported_path
+        } else {
+            &self.source
+        }
     }
 
-    fn install_source(&self, plan: &Plan, local: bool, priced: Option<(String, &str)>) -> InstallSource {
+    fn install_source(
+        &self,
+        plan: &Plan,
+        local: bool,
+        priced: Option<(String, &str)>,
+    ) -> InstallSource {
         let library = self.path(local).to_owned();
         let realm = plan.realm.clone();
         let league = plan.league_id.clone();
         let plan_id = plan.plan_id.clone();
         if let Some((fingerprint, quoted_at)) = priced {
             InstallSource::Priced(RefreshSource {
-                library, realm, league, plan_id, fingerprint, quoted_at: quoted_at.into(),
+                library,
+                realm,
+                league,
+                plan_id,
+                fingerprint,
+                quoted_at: quoted_at.into(),
                 quote_library: local.then(|| self.source.clone()),
                 applied_at_ms: None,
             })
         } else {
-            InstallSource::Static(InstalledPlan { library, realm, league, plan_id })
+            InstallSource::Static(InstalledPlan {
+                library,
+                realm,
+                league,
+                plan_id,
+            })
         }
     }
 
-    fn regeneration_input(&self, quotes: &Quotes, args: &Value) -> Result<RegenerationInput, String> {
+    fn regeneration_input(
+        &self,
+        quotes: &Quotes,
+        args: &Value,
+    ) -> Result<RegenerationInput, String> {
         const STALE: &str = "The filter preview changed. Generate it again before updating.";
         let (selected, local) = self.selected(args)?;
         if args["league"].as_str() != Some(&selected.league_id) {
             return Err(STALE.into());
         }
-        let saved = read_saved_plan(self.path(local), local, &selected.realm, &selected.league_id, &selected.plan_id)?;
+        let saved = read_saved_plan(
+            self.path(local),
+            local,
+            &selected.realm,
+            &selected.league_id,
+            &selected.plan_id,
+        )?;
         if saved != *selected {
-            return Err("The saved filter plan changed. Reload the filter plans and try again.".into());
+            return Err(
+                "The saved filter plan changed. Reload the filter plans and try again.".into(),
+            );
         }
         let input = inputs(&saved, None, local);
         let fingerprint = input["fingerprint"].as_str().unwrap();
@@ -424,14 +454,21 @@ impl Library {
             return Err(STALE.into());
         }
         let quoted_at = args["quotedAt"].as_str();
-        let quote_key = quoted_at.map(|time| {
-            let quote = fresh_preview_quote(quotes, &self.source, &saved.realm, &saved.league_id)
-                .filter(|quote| quote["fetchedAt"].as_str() == Some(time))
-                .ok_or(STALE)?;
-            Ok::<_, &str>(digest(quote.to_string().as_bytes()))
-        }).transpose()?;
+        let quote_key = quoted_at
+            .map(|time| {
+                let quote =
+                    fresh_preview_quote(quotes, &self.source, &saved.realm, &saved.league_id)
+                        .filter(|quote| quote["fetchedAt"].as_str() == Some(time))
+                        .ok_or(STALE)?;
+                Ok::<_, &str>(digest(quote.to_string().as_bytes()))
+            })
+            .transpose()?;
         Ok(RegenerationInput {
-            source: self.install_source(&saved, local, quoted_at.map(|time| (fingerprint.into(), time))),
+            source: self.install_source(
+                &saved,
+                local,
+                quoted_at.map(|time| (fingerprint.into(), time)),
+            ),
             fingerprint: fingerprint.into(),
             quote_key,
             revision: self.revision,
@@ -628,7 +665,10 @@ impl Library {
             &hex[16..20],
             &hex[20..]
         );
-        stored.plans.push(Plan { plan_id, ..candidate });
+        stored.plans.push(Plan {
+            plan_id,
+            ..candidate
+        });
         self.commit_local_plans(stored, Some(selected_offset), true)
     }
 
@@ -1162,13 +1202,20 @@ fn fresh_preview_quote(
     .map(|(_, quote)| quote)
 }
 
-fn read_saved_plan(path: &Path, local: bool, realm: &str, league: &str, plan_id: &str) -> Result<Plan, String> {
+fn read_saved_plan(
+    path: &Path,
+    local: bool,
+    realm: &str,
+    league: &str,
+    plan_id: &str,
+) -> Result<Plan, String> {
     let plans = if local {
         read_imported_plans(path)?.plans
     } else {
         decode_library(&read_file(path, MAX_LIBRARY_BYTES)?)?
     };
-    plans.into_iter()
+    plans
+        .into_iter()
         .find(|plan| plan.realm == realm && plan.league_id == league && plan.plan_id == plan_id)
         .ok_or_else(|| "The installed filter plan is no longer in its source library.".into())
 }
@@ -1192,12 +1239,19 @@ fn refresh_inputs(
         return Err("No recent quote for the installed filter's realm and league.".into());
     }
     let local = source.quote_library.is_some();
-    let plan = read_saved_plan(&source.library, local, &source.realm, &source.league, &source.plan_id)?;
+    let plan = read_saved_plan(
+        &source.library,
+        local,
+        &source.realm,
+        &source.league,
+        &source.plan_id,
+    )?;
     let quote_key = digest(quote.to_string().as_bytes());
     let input = inputs(&plan, Some(quote), local);
     if input["fingerprint"].as_str() != Some(&source.fingerprint) {
         return Err(
-            "The installed filter plan or base changed. Regenerate it from the plan library.".into(),
+            "The installed filter plan or base changed. Regenerate it from the plan library."
+                .into(),
         );
     }
     Ok(Some(
@@ -1550,7 +1604,9 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
         let keys = {
             let library = detail_library.lock().map_err(|error| error.to_string())?;
             let realm = required_string(&args, "realm", 6)?;
-            let indices = args["indices"].as_array().ok_or("Invalid filter plan indices.")?;
+            let indices = args["indices"]
+                .as_array()
+                .ok_or("Invalid filter plan indices.")?;
             const STALE: &str = "The filter library selection changed; reopen the library.";
             if args["revision"].as_u64() != Some(library.revision)
                 || indices.len() > library.plans.len() + library.imported.len()
@@ -1559,12 +1615,18 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
             }
             let mut keys = HashSet::with_capacity(indices.len());
             for index in indices {
-                let (plan, local) = index.as_u64()
+                let (plan, local) = index
+                    .as_u64()
                     .and_then(|index| usize::try_from(index).ok())
                     .and_then(|index| library.plan_at(index))
                     .filter(|(plan, _)| plan.realm == realm)
                     .ok_or(STALE)?;
-                keys.insert(plan_key(library.path(local), &plan.realm, &plan.league_id, &plan.plan_id));
+                keys.insert(plan_key(
+                    library.path(local),
+                    &plan.realm,
+                    &plan.league_id,
+                    &plan.plan_id,
+                ));
             }
             keys
         };
@@ -1577,8 +1639,12 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     let regenerate_quotes = quotes.clone();
     bind(host, COMMANDS[36], move |args| {
         let id = required_string(&args, "id", 32)?;
-        let text = args["text"].as_str().ok_or("Invalid filter preview text.")?;
-        let library = regenerate_library.lock().map_err(|error| error.to_string())?;
+        let text = args["text"]
+            .as_str()
+            .ok_or("Invalid filter preview text.")?;
+        let library = regenerate_library
+            .lock()
+            .map_err(|error| error.to_string())?;
         let input = library.regeneration_input(&regenerate_quotes, &args)?;
         regenerate.prepare_regenerate(id, text, input)
     });
@@ -1635,7 +1701,9 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     let confirm_quotes = quotes.clone();
     let confirm_settings = refresh_settings.clone();
     bind(host, COMMANDS[7], move |args| {
-        let id = args["id"].as_str().ok_or("Invalid filter confirmation ID.")?;
+        let id = args["id"]
+            .as_str()
+            .ok_or("Invalid filter confirmation ID.")?;
         let regeneration = &args["regeneration"];
         if regeneration.is_null() {
             return confirm.confirm(id, None);
@@ -1681,7 +1749,9 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
                 if source.realm != realm {
                     continue;
                 }
-                let cached = latest_quote(&schedule_quotes, &source).ok().map(|(time, _)| time);
+                let cached = latest_quote(&schedule_quotes, &source)
+                    .ok()
+                    .map(|(time, _)| time);
                 let applied = quote_time(&source.quoted_at);
                 items.push(json!({
                     "id": id, "realm": source.realm, "league": source.league, "lastQuote": cached.max(applied),
@@ -1690,7 +1760,9 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
                 }));
             }
         }
-        Ok(json!({"candidates": items, "pullInterval": pull_interval, "interval": interval_ms, "quoteReuseMs": QUOTE_REUSE_MS}))
+        Ok(
+            json!({"candidates": items, "pullInterval": pull_interval, "interval": interval_ms, "quoteReuseMs": QUOTE_REUSE_MS}),
+        )
     });
     let read_refresh = installer.clone();
     let refresh_quotes = quotes.clone();
@@ -1844,7 +1916,10 @@ mod tests {
         ] {
             let catalog = currency_catalog(language);
             assert!(catalog["english"] == english);
-            assert!(catalog["localized"] == json!(locale.map(original)), "{locale:?}");
+            assert!(
+                catalog["localized"] == json!(locale.map(original)),
+                "{locale:?}"
+            );
         }
     }
 
@@ -1853,7 +1928,8 @@ mod tests {
         for id in 1..=16 {
             let path = Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join(format!("../../public/sounds/alert-sound-{id}.ogg"));
-            let expected = filter_sound_wav::vorbis_to_wav(fs::File::open(path).unwrap(), 5).unwrap();
+            let expected =
+                filter_sound_wav::vorbis_to_wav(fs::File::open(path).unwrap(), 5).unwrap();
             assert!(builtin_sound(id).unwrap() == expected, "sound {id}");
         }
         for id in [0, 17, u64::MAX] {
@@ -2007,8 +2083,16 @@ mod tests {
         let initial = fs::read(&path).unwrap();
         let revision = library.revision;
         let mut request = json!({"index": 1, "realm": "cn", "revision": revision});
-        assert!(library.clear_base(&json!({"index": 0, "realm": "cn", "revision": revision})).is_err());
-        assert!(library.clear_base(&json!({"index": 1, "realm": "global", "revision": revision})).is_err());
+        assert!(
+            library
+                .clear_base(&json!({"index": 0, "realm": "cn", "revision": revision}))
+                .is_err()
+        );
+        assert!(
+            library
+                .clear_base(&json!({"index": 1, "realm": "global", "revision": revision}))
+                .is_err()
+        );
         assert_eq!(fs::read(&path).unwrap(), initial);
 
         let mut stored = read_imported_plans(&path).unwrap();
@@ -2020,7 +2104,10 @@ mod tests {
         library::write_atomic(&path, &initial).unwrap();
 
         let mut expected: Value = serde_json::from_slice(&initial).unwrap();
-        expected["plans"][0].as_object_mut().unwrap().remove("savedBase");
+        expected["plans"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("savedBase");
         let updated = library.clear_base(&request).unwrap();
         assert_eq!(updated["selectedIndex"], 1);
         assert!(updated["plans"][1]["baseName"].is_null());
@@ -2105,7 +2192,8 @@ mod tests {
                 plan: json!({"standalone": false, "excluded": ["Currency:chaos"], "rules": []}),
             })
             .unwrap();
-        let mut request = json!({"index": 0, "realm": "global", "revision": saved["revision"], "language": "en"});
+        let mut request =
+            json!({"index": 0, "realm": "global", "revision": saved["revision"], "language": "en"});
         assert!(library.duplicate_plan(&request).is_err());
         request["realm"] = json!("cn");
         let first = library.duplicate_plan(&request).unwrap();

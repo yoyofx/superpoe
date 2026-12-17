@@ -104,7 +104,8 @@ def upgrade(path: str, ref: str) -> None:
         raise
     print(f'{path}: staged {commit}.')
     if path == POB:
-        print('Run npm run pipeline:lua and commit pob-runtime.lock.json alongside the gitlink.')
+        print('Run npm run pipeline:lua, then python scripts/build_poe2db_unique_catalog.py.')
+        print('Review and commit pob-runtime.lock.json and public/data/poe2db-unique-catalog.json alongside the gitlink.')
     else:
         print('Run npm run pipeline:translations and review the changes before committing.')
 

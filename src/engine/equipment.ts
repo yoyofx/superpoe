@@ -1,4 +1,5 @@
 import { hasClipboardRuneTag } from '@/engine/clipboardRunes'
+import { normalizeEquipmentSlotName } from '@/engine/equipmentSlot'
 import { XMLParser } from 'fast-xml-parser'
 import { decodeCodeToXml } from '@/engine/buildCode'
 import type { PobBuildObject } from '@/engine/pobBuildObject'
@@ -112,7 +113,8 @@ export function countEquippedItems(equipment: EquipmentData | null): number {
   return active.slots.filter(slot => {
     if (!slot.active || !slot.itemId || slot.itemId === '0') return false
     if (!Object.prototype.hasOwnProperty.call(equipment.itemsById, slot.itemId)) return false
-    if (/^Weapon [12]( Swap)?$/.test(slot.name)) return slot.name.endsWith(' Swap') === active.useSecondWeaponSet
+    const slotName = normalizeEquipmentSlotName(slot.name)
+    if (/^weapon [12]( swap)?$/.test(slotName)) return slotName.endsWith(' swap') === active.useSecondWeaponSet
     return true
   }).length
 }

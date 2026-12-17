@@ -113,7 +113,11 @@ pub fn page_listings(value: Value, realm: Realm, query: &str) -> Option<Vec<Page
     let mut ids = HashSet::new();
     let mut positions = HashSet::new();
     listings.retain_mut(|item| {
-        if item.preview.as_ref().is_some_and(|preview| !preview.valid()) {
+        if item
+            .preview
+            .as_ref()
+            .is_some_and(|preview| !preview.valid())
+        {
             item.preview = None;
         }
         let r = &item.reference;
@@ -261,14 +265,19 @@ fn electron_explicit_tiers(entry: &Value, explicit_mods: &[String]) -> Vec<Expli
             let stat = ids[0].as_str().filter(|id| valid_explicit_stat(id))?;
             let (rank, stat_id) = match &modifier["tier"]["rank"] {
                 Value::Null => {
-                    if modifier["sourceTags"].as_array()?.iter().any(|tag| {
-                        tag != "explicit" && tag != "fractured"
-                    }) {
+                    if modifier["sourceTags"]
+                        .as_array()?
+                        .iter()
+                        .any(|tag| tag != "explicit" && tag != "fractured")
+                    {
                         return None;
                     }
                     (None, Some(stat.to_owned()))
                 }
-                value => (Some(value.as_u64().filter(|v| (1..=99).contains(v))? as u8), None),
+                value => (
+                    Some(value.as_u64().filter(|v| (1..=99).contains(v))? as u8),
+                    None,
+                ),
             };
             let kind = match modifier.get("affixKind") {
                 None | Some(Value::Null) => None,
@@ -276,7 +285,12 @@ fn electron_explicit_tiers(entry: &Value, explicit_mods: &[String]) -> Vec<Expli
                 Some(Value::String(value)) if value == "suffix" => Some(AffixKind::Suffix),
                 _ => return None,
             };
-            Some(ExplicitTier { index, rank, stat_id, kind })
+            Some(ExplicitTier {
+                index,
+                rank,
+                stat_id,
+                kind,
+            })
         })
         .collect()
 }
@@ -999,13 +1013,17 @@ impl EquipmentRepository {
             .filter(|ids| !ids.is_empty() && ids.len() <= 32)
             .ok_or("Invalid equipment search batch")?
             .iter()
-            .map(|id| id.as_str().filter(|id| valid_id(id, 160)).ok_or("Invalid equipment ID"))
+            .map(|id| {
+                id.as_str()
+                    .filter(|id| valid_id(id, 160))
+                    .ok_or("Invalid equipment ID")
+            })
             .collect::<Result<_, _>>()?;
         let state = self.profile.read()?;
         match args["root"].as_str() {
-            Some(root @ ("custom" | "build")) if args["realm"].is_null() => {
-                Ok(local_equipment::search_fields(&state, root == "build", &ids))
-            }
+            Some(root @ ("custom" | "build")) if args["realm"].is_null() => Ok(
+                local_equipment::search_fields(&state, root == "build", &ids),
+            ),
             Some("market") => {
                 let realm: Realm = serde_json::from_value(args["realm"].clone())
                     .map_err(|_| "Invalid marketplace realm")?;
@@ -1977,34 +1995,63 @@ mod tests {
         let saved: ListingSnapshot = serde_json::from_value(with_tier.clone()).unwrap();
         assert!(saved.valid("id", "Fixture"));
         assert_eq!(serde_json::to_value(saved).unwrap(), with_tier);
-        for invalid in [json!([{ "index":2, "rank":6 }]), json!([{ "index":0, "rank":0 }]),
-            json!([{ "index":0, "rank":100 }]), json!([{ "index":0, "rank":1 }, { "index":0, "rank":2 }])] {
+        for invalid in [
+            json!([{ "index":2, "rank":6 }]),
+            json!([{ "index":0, "rank":0 }]),
+            json!([{ "index":0, "rank":100 }]),
+            json!([{ "index":0, "rank":1 }, { "index":0, "rank":2 }]),
+        ] {
             with_tier["explicitTiers"] = invalid;
-            assert!(!serde_json::from_value::<ListingSnapshot>(with_tier.clone()).unwrap().valid("id", "Fixture"));
+            assert!(
+                !serde_json::from_value::<ListingSnapshot>(with_tier.clone())
+                    .unwrap()
+                    .valid("id", "Fixture")
+            );
         }
         with_tier["explicitTiers"] = json!([{ "index":0, "rank":1, "kind":"enchant" }]);
         assert!(serde_json::from_value::<ListingSnapshot>(with_tier).is_err());
 
-        let mods = vec!["+22 to maximum Life".to_string(), "+20 to maximum Mana".to_string()];
+        let mods = vec![
+            "+22 to maximum Life".to_string(),
+            "+20 to maximum Mana".to_string(),
+        ];
         let mut entry = json!({ "view":{ "modifiers":[
             { "group":"explicit", "text":mods[0], "tradeStatIds":["explicit.stat_1234"],
               "affixKind":"prefix", "tier":{"rank":6} },
             { "group":"explicit", "text":mods[1], "tradeStatIds":["explicit.stat_5678"],
               "affixKind":"suffix", "tier":{"rank":2} }
         ]}});
-        let tiers = |entry: &Value, mods: &[String]| serde_json::to_value(electron_explicit_tiers(entry, mods)).unwrap();
-        assert_eq!(tiers(&entry, &mods), json!([
-            { "index":0, "rank":6, "kind":"prefix" }, { "index":1, "rank":2, "kind":"suffix" }
-        ]));
-        assert_eq!(tiers(&entry, &[mods[1].clone(), mods[0].clone()]), json!([]));
+        let tiers = |entry: &Value, mods: &[String]| {
+            serde_json::to_value(electron_explicit_tiers(entry, mods)).unwrap()
+        };
+        assert_eq!(
+            tiers(&entry, &mods),
+            json!([
+                { "index":0, "rank":6, "kind":"prefix" }, { "index":1, "rank":2, "kind":"suffix" }
+            ])
+        );
+        assert_eq!(
+            tiers(&entry, &[mods[1].clone(), mods[0].clone()]),
+            json!([])
+        );
         let mut duplicate = entry.clone();
         duplicate["view"]["modifiers"][1]["text"] = json!(mods[0]);
-        assert_eq!(tiers(&duplicate, &[mods[0].clone(), mods[0].clone()]), json!([]));
-        entry["view"]["modifiers"][0]["tradeStatIds"] = json!(["explicit.stat_1234", "explicit.stat_5"]);
-        assert_eq!(tiers(&entry, &mods), json!([{ "index":1, "rank":2, "kind":"suffix" }]));
+        assert_eq!(
+            tiers(&duplicate, &[mods[0].clone(), mods[0].clone()]),
+            json!([])
+        );
+        entry["view"]["modifiers"][0]["tradeStatIds"] =
+            json!(["explicit.stat_1234", "explicit.stat_5"]);
+        assert_eq!(
+            tiers(&entry, &mods),
+            json!([{ "index":1, "rank":2, "kind":"suffix" }])
+        );
         entry["view"]["modifiers"][1]["sourceTags"] = json!(["explicit"]);
         entry["view"]["modifiers"][1]["tier"] = Value::Null;
-        assert_eq!(tiers(&entry, &mods), json!([{ "index":1, "statId":"explicit.stat_5678", "kind":"suffix" }]));
+        assert_eq!(
+            tiers(&entry, &mods),
+            json!([{ "index":1, "statId":"explicit.stat_5678", "kind":"suffix" }])
+        );
         entry["view"]["modifiers"][1]["sourceTags"] = json!(["crafted"]);
         assert_eq!(tiers(&entry, &mods), json!([]));
         entry["view"]["modifiers"][1]["tier"]["rank"] = json!(0);
@@ -2016,34 +2063,77 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let profile = Arc::new(Profile::new(root.path()));
-        let repository = EquipmentRepository::new(root.path().join("equipment"), profile, repo, Default::default());
+        let repository = EquipmentRepository::new(
+            root.path().join("equipment"),
+            profile,
+            repo,
+            Default::default(),
+        );
         let snapshot: ListingSnapshot = serde_json::from_value(json!({
             "id":"listing-id", "itemLeague":"Fixture", "name":"Test Ring", "baseType":"Gold Ring",
             "rarity":"Rare", "itemLevel":75, "implicitMods":[],
             "explicitMods":["+22 to maximum Life", "+20 to maximum Mana"], "price":null,
             "explicitTiers":[{"index":0,"rank":6,"kind":"prefix"}],
             "evidence":{"quality":null,"corrupted":false,"identified":true,"complete":true}
-        })).unwrap();
-        let reference = ListingRef { position:Some(1), realm:"global".into(),
-            query_id:"query-id".into(), listing_id:"listing-id".into() };
-        let source = Routes::new(Realm::Global, None).result_url("Fixture", "query-id").into();
-        assert_eq!(repository.save_market_source(Realm::Global, "Fixture".into(), reference, source, snapshot), Ok(true));
-        let detail = repository.favorite_detail(&json!({"realm":"global", "listingId":"listing-id"})).unwrap();
-        assert_eq!(detail["explicitTiers"], json!([{"index":0,"rank":6,"kind":"prefix"}]));
+        }))
+        .unwrap();
+        let reference = ListingRef {
+            position: Some(1),
+            realm: "global".into(),
+            query_id: "query-id".into(),
+            listing_id: "listing-id".into(),
+        };
+        let source = Routes::new(Realm::Global, None)
+            .result_url("Fixture", "query-id")
+            .into();
+        assert_eq!(
+            repository.save_market_source(
+                Realm::Global,
+                "Fixture".into(),
+                reference,
+                source,
+                snapshot
+            ),
+            Ok(true)
+        );
+        let detail = repository
+            .favorite_detail(&json!({"realm":"global", "listingId":"listing-id"}))
+            .unwrap();
+        assert_eq!(
+            detail["explicitTiers"],
+            json!([{"index":0,"rank":6,"kind":"prefix"}])
+        );
         let raw = detail["raw"].as_str().unwrap();
-        let normalized = replay_canonical_item(raw, &repository.repo, &repository.runtime).unwrap().unwrap();
+        let normalized = replay_canonical_item(raw, &repository.repo, &repository.runtime)
+            .unwrap()
+            .unwrap();
         let mut entry = json!({"fingerprint":fingerprint(raw), "item":{"format":"pob2-item","raw":raw},
             "view":normalized["view"]});
-        let modifier = entry["view"]["modifiers"].as_array_mut().unwrap().iter_mut()
-            .find(|modifier| modifier["group"] == "explicit").unwrap();
+        let modifier = entry["view"]["modifiers"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|modifier| modifier["group"] == "explicit")
+            .unwrap();
         modifier["tradeStatIds"] = json!(["explicit.stat_1234"]);
         modifier["tier"] = json!({"rank":6});
         modifier["affixKind"] = json!("prefix");
         let (item, imported) = repository.electron_item(&entry).unwrap().unwrap();
         assert_eq!(item.raw(), raw);
-        assert_eq!(serde_json::to_value(imported.explicit_tiers).unwrap(), json!([{"index":0,"rank":6,"kind":"prefix"}]));
+        assert_eq!(
+            serde_json::to_value(imported.explicit_tiers).unwrap(),
+            json!([{"index":0,"rank":6,"kind":"prefix"}])
+        );
         entry["view"]["modifiers"][0]["text"] = json!("tampered");
-        assert!(repository.electron_item(&entry).unwrap().unwrap().1.explicit_tiers.is_empty());
+        assert!(
+            repository
+                .electron_item(&entry)
+                .unwrap()
+                .unwrap()
+                .1
+                .explicit_tiers
+                .is_empty()
+        );
     }
 
     #[test]
@@ -2051,29 +2141,57 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let profile = Arc::new(Profile::new(dir.path()));
         let repo = EquipmentRepository::new(
-            dir.path().join("equipment"), profile.clone(), PathBuf::new(), Arc::new(Mutex::new(None)),
+            dir.path().join("equipment"),
+            profile.clone(),
+            PathBuf::new(),
+            Arc::new(Mutex::new(None)),
         );
-        let listing = |realm, id, modifier| serde_json::from_value::<MarketSource>(json!({
+        let listing = |realm, id, modifier| {
+            serde_json::from_value::<MarketSource>(json!({
             "schemaVersion": 1, "kind": "market-favorite", "resolution": "unresolved", "realm": realm,
             "listingId": id, "queryId": "query", "leagueId": "Fixture", "sourceUrl": "https://example.invalid/",
             "capturedAtMs": 1, "snapshot": { "id": id, "itemLeague": "Fixture", "name": "Test Ring",
                 "baseType": "Gold Ring", "rarity": "Rare", "implicitMods": [], "explicitMods": [modifier] },
-        })).unwrap();
-        profile.update(|state| {
-            state.market_favorites = vec![listing("global", "shared", "+25 to maximum Mana"),
-                listing("cn", "shared", "+35 最大魔力"), listing("cn", "cn-only", "+20 最大生命")];
-            Ok(())
-        }).unwrap();
+        })).unwrap()
+        };
+        profile
+            .update(|state| {
+                state.market_favorites = vec![
+                    listing("global", "shared", "+25 to maximum Mana"),
+                    listing("cn", "shared", "+35 最大魔力"),
+                    listing("cn", "cn-only", "+20 最大生命"),
+                ];
+                Ok(())
+            })
+            .unwrap();
         let path = dir.path().join("build-library.v1.json");
         let before = fs::read(&path).unwrap();
         let time = fs::metadata(&path).unwrap().modified().unwrap();
-        let global = repo.search_fields(&json!({"root":"market", "realm":"global", "ids":["shared", "cn-only"]})).unwrap();
-        assert_eq!(global, vec![json!({"id":"shared", "raw":null, "modifiers":["+25 to maximum Mana"], "tags":[], "note":""})]);
-        let cn = repo.search_fields(&json!({"root":"market", "realm":"cn", "ids":["shared"]})).unwrap();
+        let global = repo
+            .search_fields(&json!({"root":"market", "realm":"global", "ids":["shared", "cn-only"]}))
+            .unwrap();
+        assert_eq!(
+            global,
+            vec![
+                json!({"id":"shared", "raw":null, "modifiers":["+25 to maximum Mana"], "tags":[], "note":""})
+            ]
+        );
+        let cn = repo
+            .search_fields(&json!({"root":"market", "realm":"cn", "ids":["shared"]}))
+            .unwrap();
         assert_eq!(cn[0]["modifiers"], json!(["+35 最大魔力"]));
-        assert!(repo.search_fields(&json!({"root":"market", "ids":["shared"]})).is_err());
-        assert!(repo.search_fields(&json!({"root":"build", "realm":"cn", "ids":["shared"]})).is_err());
-        assert!(repo.search_fields(&json!({"root":"custom", "ids":vec!["shared"; 33]})).is_err());
+        assert!(
+            repo.search_fields(&json!({"root":"market", "ids":["shared"]}))
+                .is_err()
+        );
+        assert!(
+            repo.search_fields(&json!({"root":"build", "realm":"cn", "ids":["shared"]}))
+                .is_err()
+        );
+        assert!(
+            repo.search_fields(&json!({"root":"custom", "ids":vec!["shared"; 33]}))
+                .is_err()
+        );
         assert_eq!(fs::read(&path).unwrap(), before);
         assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), time);
     }

@@ -24,7 +24,7 @@
     "build:website": "vite build website --outDir .cache/website-dist --base ./",
     "dist:electron": "npm run prepare:native:lua && npm run build:electron && electron-builder",
     "icons:build": "python scripts/build_app_icons.py",
-    "prebuild": "npm run pipeline:lua",
+    "prebuild": "npm run pipeline:lua && python scripts/verify_pob_runtime.py --provenance-only",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test:server": "vitest run",

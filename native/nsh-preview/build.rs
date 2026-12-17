@@ -69,6 +69,12 @@ fn main() {
         .status()
         .expect("Python 3.10+ is required to prepare the Lua bundles");
     assert!(status.success(), "could not prepare the pinned Lua bundles");
+    let status = Command::new(python)
+        .current_dir(&repo)
+        .args(["scripts/verify_pob_runtime.py", "--provenance-only"])
+        .status()
+        .expect("could not check PoB resource provenance");
+    assert!(status.success(), "PoB resource provenance check failed");
     embed_filter_sounds(&repo, &output);
     for locale in ["en-US", "zh-CN", "zh-TW", "ko-KR"] {
         let path = format!("../../public/data/xiletrade/{locale}/CurrencyTwo.json");
@@ -79,12 +85,17 @@ fn main() {
     for input in [
         "ui",
         "shell-assets.mjs",
+        "toolbar-assets.mjs",
+        "../../src/components/overlays/toolbarIcons.ts",
+        "../../src/components/overlays/superpoe2ToolbarLogo.ts",
         "../../build/icon.ico",
         "../../public/assets/ui",
         "../../public/assets/items",
         "../../public/assets/skills",
         "../../public/data/item-icons.json",
+        "../../public/data/item-bases.json",
         "../../public/data/skill-catalog.json",
+        "../../public/data/poe2db-unique-catalog.json",
         "../../src/engine",
         "../../src/components/market/currency/filter/shared",
         "../../src/agent/core",
@@ -122,11 +133,11 @@ fn main() {
             "../../public/data/poe2db-item-localizations.json",
             "../../public/data/Translate/ko-KR",
             "src/market_cards.js",
+            "../../website/assets/superpoe2-icon.webp",
             "../../electron/marketFilterAdapter.ts",
             "../../electron/marketFavoriteAffixTiers.ts",
             "../../electron/marketStatPickerCatalog.ts",
             "../../electron/marketStatScopeCatalog.ts",
-            "../../public/data/item-bases.json",
             "../../public/data/Translate/zh-rCN",
             "../../public/data/Translate/zh-rTW",
             "../../public/data/xiletrade",
@@ -181,7 +192,13 @@ fn main() {
         ] {
             let status = esbuild_command()
                 .current_dir(&repo)
-                .args([entry, "--bundle", "--format=iife", "--log-level=warning"])
+                .args([
+                    entry,
+                    "--bundle",
+                    "--format=iife",
+                    "--loader:.webp=dataurl",
+                    "--log-level=warning",
+                ])
                 .arg(format!("--global-name={name}"))
                 .arg(format!("--outfile={}", output.join(file).display()))
                 .status()
@@ -199,6 +216,9 @@ fn main() {
             "../../src/types/gameOverlays.ts",
             "../../src/data/storyGuide/map-radar",
             "../../electron/gameRadarImage.ts",
+            "../../electron/gameRadarDiagnostics.ts",
+            "../../electron/gameRadarEntities.ts",
+            "../../src/types/gameRadarIcons.ts",
             "../../electron/gameRadarMemory.ts",
             "../../electron/gameRadarLandmarks.ts",
             "../../electron/gameRadarOutline.ts",
@@ -242,7 +262,7 @@ fn main() {
     let shell_assets = output.join("shell-assets.json");
     let status = Command::new("node")
         .current_dir(&app)
-        .arg("shell-assets.mjs")
+        .args(["--import", "tsx", "shell-assets.mjs"])
         .arg(&shell_assets)
         .status()
         .expect("could not start shell asset generation");

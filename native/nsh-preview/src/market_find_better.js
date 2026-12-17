@@ -55,6 +55,7 @@
         if (row) orderedRows.push(row)
       }
     }
+    const { text, detail: listingDetail, canVisit } = listingDetails(input.realm, input.league)
     const verified = orderedRows.flatMap(row => {
       const price = row.listing?.price
       if (!Number.isFinite(price?.amount) || price.amount < 0 || typeof price.currency !== 'string' || !/^[A-Za-z0-9_-]{1,32}$/.test(price.currency)) return []
@@ -65,11 +66,10 @@
       const snapshot = listingSnapshot(row, { canonical: true })
       // Cap each projection; an oversized item can still be shown as a quote.
       const bounded = JSON.stringify(snapshot).length * 3 <= 16_000
-      return [{ row, candidate: { id: row.id, name: label, amount: price.amount, currency: price.currency,
+      return [{ row, candidate: { id: row.id, name: label, amount: price.amount, currency: price.currency, hideoutAvailable: canVisit(row.item, row.listing),
         snapshot: bounded ? snapshot : undefined } }]
     })
     const result = { state: 'find-better-ready', searchScope, candidates: verified.map(({ candidate }) => candidate) }
-    const { text, detail: listingDetail } = listingDetails(input.realm, input.league)
     const encoder = new TextEncoder()
     const bytes = value => encoder.encode(JSON.stringify(value)).length
     // Keep the original quote and PoB snapshot budget; details use only the space left in the reply.

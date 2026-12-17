@@ -6,8 +6,12 @@ import {
   type PaperDollRect, type PaperDollSlotLayout,
 } from '@/engine/paperDollLayout'
 import type { EquipmentItem, EquipmentSet } from '@/types/equipment'
+import { equipmentSlotNamesEqual } from '@/engine/equipmentSlot'
+import { UNKNOWN_RUNE_SOCKET } from '@/engine/clipboardRunes'
 import background from '../../../public/assets/ui/workbench/equip-bg-D8S81SLb.png'
-import { editorIcons, itemIconId } from './editorIcons'
+import socketBackground from '../../../public/assets/ui/workbench/rune-bg-BxzydIwX.png'
+import { editorIcons, itemIconId, socketIconId } from './editorIcons'
+import { compactSocketLayout, equipmentSocketContents, type EquipmentSocketContent } from './equipmentDetailData'
 import { focusRing } from './WorkbenchShell'
 import type { Translate } from './editors'
 
@@ -45,16 +49,18 @@ function bounds(rect: PaperDollRect, width: number) {
 
 function Slot(props: {
   layout: PaperDollSlotLayout; width: number; icon?: string; set: EquipmentSet; items: Record<string, EquipmentItem>
+  sockets: EquipmentSocketContent[]; socketImage: (id?: string) => string | undefined
   selected: string; select: (name: string) => void; menu: (name: string) => void; switchSet: (second: boolean) => void; locked: boolean; t: Translate
 }) {
-  const slot = () => props.set.slots.find(entry => entry.name === props.layout.slotName)
+  const slot = () => props.set.slots.find(entry => equipmentSlotNamesEqual(entry.name, props.layout.slotName))
   const item = () => props.items[slot()?.itemId ?? '']
-  const current = () => props.selected === props.layout.slotName
+  const current = () => equipmentSlotNamesEqual(props.selected, props.layout.slotName)
   const inactive = () => props.layout.weaponSet !== undefined && (props.layout.weaponSet === 2) !== props.set.useSecondWeaponSet
   const color = () => rarityColors[item()?.rarity?.toUpperCase() ?? ''] ?? '#d6c8aa'
   const label = () => slotLabel(props.layout.slotName, props.t)
   const detail = () => item() ? `${label()}: ${item()!.name}${item()!.baseType && item()!.baseType !== item()!.name ? ` · ${item()!.baseType}` : ''}` : label()
   const size = () => bounds(props.layout.rect, props.width)
+  const sockets = computed(() => compactSocketLayout(props.sockets, size().width - 4, size().height - 4, props.width / PAPER_DOLL_WIDTH))
   return <Button accessibilityLabel={props.layout.slotName} tooltip={detail()} selected={current()}
     onContextMenu={() => { if (!props.locked && slot()) props.menu(props.layout.slotName) }}
     disabled={props.locked || !slot()} onPress={() => {
@@ -82,6 +88,25 @@ function Slot(props: {
         </If>
       </View>
     </If>
+    <If when={sockets().rows.length}>
+      <View style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%',
+        alignItems: 'center', justifyContent: 'center', gap: sockets().gap, pointerEvents: 'none' }}>
+        {sockets().rows.map(row => <View style={{ flexDirection: 'row', justifyContent: 'center', gap: sockets().gap, pointerEvents: 'none' }}>
+          {row.map(content => <View style={{ width: sockets().size, height: sockets().size, borderRadius: sockets().size / 2,
+            overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#16130d', pointerEvents: 'none' }}>
+            <Image src={socketBackground} style={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
+            <If when={props.socketImage(socketIconId(content))}>
+              <Image src={props.socketImage(socketIconId(content))!} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
+            </If>
+            <If when={!props.socketImage(socketIconId(content)) && content.name}>
+              <Text style={{ color: '#d2b879', fontSize: Math.max(7, sockets().size * 0.35), pointerEvents: 'none' }}>
+                {content.item ? 'J' : content.name === UNKNOWN_RUNE_SOCKET ? '?' : 'R'}
+              </Text>
+            </If>
+          </View>)}
+        </View>)}
+      </View>
+    </If>
   </Button>
 }
 
@@ -94,12 +119,21 @@ export function PaperDoll(props: {
   const ids = computed(() => {
     const index: Record<string, string | undefined> = Object.create(null)
     for (const { slotName } of getPaperDollSlotsForWeaponSet(weaponSet())) {
-      const itemId = props.set.slots.find(entry => entry.name === slotName)?.itemId
+      const itemId = props.set.slots.find(entry => equipmentSlotNamesEqual(entry.name, slotName))?.itemId
       if (itemId) index[slotName] = itemIconId(props.items[itemId])
     }
     return index
   })
-  const image = editorIcons(() => Object.values(ids()))
+  const socketContents = computed(() => {
+    const index: Record<string, EquipmentSocketContent[]> = Object.create(null)
+    for (const { slotName } of getPaperDollSlotsForWeaponSet(weaponSet())) {
+      const itemId = props.set.slots.find(entry => equipmentSlotNamesEqual(entry.name, slotName))?.itemId
+      const item = itemId && props.items[itemId]
+      if (item) index[slotName] = equipmentSocketContents(item, props.set, props.items, slotName)
+    }
+    return index
+  })
+  const image = editorIcons(() => [...Object.values(ids()), ...Object.values(socketContents()).flatMap(contents => contents.map(socketIconId))])
   return <View accessibilityLabel={props.t('Equipment slots', '装备槽位', '裝備欄位', '장비 슬롯')}
     style={{ width: '100%', maxWidth: 800, height: width() * PAPER_DOLL_DISPLAY_HEIGHT / PAPER_DOLL_WIDTH,
       alignSelf: 'center', flexShrink: 0, overflow: 'hidden' }}
@@ -107,6 +141,7 @@ export function PaperDoll(props: {
     <Image src={background} style={{ position: 'absolute', left: 0, top: -width() * PAPER_DOLL_VIEW_TOP / PAPER_DOLL_WIDTH,
       width: width(), height: width() * PAPER_DOLL_HEIGHT / PAPER_DOLL_WIDTH, objectFit: 'fill', pointerEvents: 'none' }} />
     {getPaperDollSlotsForWeaponSet(weaponSet()).map(layout => <Slot layout={layout} icon={image(ids()[layout.slotName])} width={width()} set={props.set} items={props.items}
+      sockets={socketContents()[layout.slotName] ?? []} socketImage={image}
       selected={props.selected} select={props.select} menu={props.menu} switchSet={props.switchSet} locked={props.locked} t={props.t} />)}
     {PAPER_DOLL_WEAPON_SET_CONTROLS.map(control => {
       const label = () => `${props.t('Switch to weapon set', '切换到武器组', '切換至武器組', '무기 세트로 전환')} ${control.weaponSet === 1 ? 'I' : 'II'}`

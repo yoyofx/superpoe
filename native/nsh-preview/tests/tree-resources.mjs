@@ -34,7 +34,11 @@ try {
   globalThis.DecompressionStream = OriginalStream
 }
 
-const versions = JSON.parse(readFileSync(new URL('data/tree-versions.json', source)))
+const active = JSON.parse(readFileSync(new URL('data/tree-versions.json', source)))
+const legacy = JSON.parse(readFileSync(new URL('../tree/legacy-versions.json', import.meta.url)))
+const versions = new Set([...active, ...legacy])
+assert.ok(versions.has('0_4'), 'Stormweaver fixture needs the original 0.4 tree')
+assert.ok(!active.includes('0_4'), 'Legacy trees must not be offered for new builds')
 const aliases = JSON.parse(readFileSync(new URL('data/texture-aliases.json', output)))
 const icons = 'data/item-icons.json'
 assert.deepEqual(Object.entries(JSON.parse(readFileSync(new URL(icons, output))).lookup),

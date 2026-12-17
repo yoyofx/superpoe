@@ -1,4 +1,5 @@
 import { Scroll, signal, View } from 'nsh'
+import { PRICE_CURRENCY_OPTIONS } from '@/priceCheck/priceFormatting'
 import type { TradeListedStatus } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -10,8 +11,14 @@ export function FindBetterOptionsEditor(props: {
   const { t } = props
   const expanded = signal(false)
   const weightsOpen = signal(false)
+  const currenciesOpen = signal(false)
   const patch = (change: Partial<OptionsDraft>) => props.onChange({ ...props.draft, ...change })
-  const field = (key: 'maxPrice' | 'maxPriceCurrency' | 'maxLevel' | 'sockets' | 'fetchPages', label: string) =>
+  const currencyLabel = () => {
+    if (!props.draft.maxPriceCurrency) return t('Equivalent', '等价', '等價', '등가')
+    const item = PRICE_CURRENCY_OPTIONS.find(option => option.id === props.draft.maxPriceCurrency)
+    return item ? t(item.en, item.zhCN, item.zhTW, item.ko) : props.draft.maxPriceCurrency
+  }
+  const field = (key: 'maxPrice' | 'maxLevel' | 'sockets' | 'fetchPages', label: string) =>
     <View style={{ gap: 3, minWidth: 130, flexGrow: 1 }}><Caption value={label} />
       <Field label={label} value={props.draft[key]} disabled={props.disabled} onChange={value => patch({ [key]: value })} />
     </View>
@@ -27,8 +34,16 @@ export function FindBetterOptionsEditor(props: {
   return <View style={{ gap: 7, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
     <View style={row}>
       {field('maxPrice', t('Maximum price', '最高价格', '最高價格', '최대 가격'))}
-      {field('maxPriceCurrency', t('Currency ID (optional)', '货币 ID（可空）', '貨幣 ID（可空）', '화폐 ID (선택)'))}
+      <Action label={t('Currency: ', '货币：', '貨幣：', '화폐: ') + currencyLabel() + ' ▾'}
+        disabled={props.disabled} selected={currenciesOpen()} onPress={() => currenciesOpen.set(!currenciesOpen())} />
     </View>
+    <If when={currenciesOpen()}><View style={row}>
+      <Action label={t('Equivalent', '等价', '等價', '등가')} selected={!props.draft.maxPriceCurrency}
+        disabled={props.disabled} onPress={() => { patch({ maxPriceCurrency: '' }); currenciesOpen.set(false) }} />
+      {PRICE_CURRENCY_OPTIONS.map(option => <Action label={t(option.en, option.zhCN, option.zhTW, option.ko)}
+        selected={props.draft.maxPriceCurrency === option.id} disabled={props.disabled}
+        onPress={() => { patch({ maxPriceCurrency: option.id }); currenciesOpen.set(false) }} />)}
+    </View></If>
     <View style={row}>
       {field('fetchPages', t('Pages to fetch (1–10)', '抓取页数（1–10）', '擷取頁數（1–10）', '가져올 페이지 (1–10)'))}
       <Action label={t('Match equipped base type', '匹配当前装备底材', '符合目前裝備基底', '장착 장비 베이스 일치')}

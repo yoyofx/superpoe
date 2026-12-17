@@ -62,6 +62,7 @@ impl Bounds {
             && height <= 1_000_000.0
     }
 
+    #[cfg(any(target_os = "macos", test))]
     fn contains(self, point: Point) -> bool {
         point.x >= self.origin.x
             && point.x < self.origin.x + self.size.width

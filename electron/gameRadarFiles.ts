@@ -9,8 +9,5 @@ function bundledRadarFile(filename: string): string {
 }
 
 export function readRadarFile(filename: string): string {
-  const path = filename === 'important_tgt_files.txt'
-    ? join(app.getPath('userData'), 'game-overlays', filename)
-    : bundledRadarFile(filename)
-  return readFileSync(path, 'utf8')
+  return readFileSync(bundledRadarFile(filename), 'utf8')
 }

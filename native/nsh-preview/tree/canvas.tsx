@@ -183,9 +183,9 @@ async function renderSnapshot(snapshot: TreeRenderSnapshot) {
     const changedTree = rendered?.treeVersion !== snapshot.treeVersion || rendered.sessionId !== snapshot.sessionId || rendered.classId !== snapshot.classId
     const camera = snapshot.camera?.serial !== rendered?.camera?.serial ? snapshot.camera : undefined
     if (changedTree || camera?.type === 'reset') {
-      const startId = treeData.constants.classes[snapshot.classId]?.startNodeId
-      const start = startId ? treeData.nodes[startId] : undefined
-      update({ selectedNodeId: null, hoveredNodeId: null, zoom: 0.2, offsetX: -(start?.x ?? 0), offsetY: -(start?.y ?? 0) })
+      const { min_x, max_x, min_y, max_y } = treeData.constants
+      update({ selectedNodeId: null, hoveredNodeId: null, zoom: 0.2,
+        offsetX: -(min_x + max_x) / 2, offsetY: -(min_y + max_y) / 2 })
     }
     if (camera?.type === 'fit') {
       const { min_x, max_x, min_y, max_y } = treeData.constants

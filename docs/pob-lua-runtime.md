@@ -50,6 +50,12 @@ Lua's module search path, so existing `require("EquipmentDifference")` calls
 keep working without copying project files into the PoB bundle or shadowing
 an upstream module.
 
+For an equipped flask or charm, NSH supplies the source slot and the same
+`buildItemId` in both `context` and `candidate` with `slotOnlyTooltips`.
+`EquipmentDifference` checks the active slot before calculating the toggle.
+A mismatch returns `stale-context`; a verified toggle returns `toggledItemId`.
+Run `npm run test:native:equipment-difference` to exercise both paths.
+
 ```text
 npm run upstream:init     initialize/synchronize the recorded submodule commits
 npm run upstream:status   check submodule and lock alignment without changing them
@@ -198,8 +204,9 @@ the equivalent files relative to Electron's `process.resourcesPath`.
 
 To update PoB2, explicitly run `npm run upstream:upgrade -- pob v0.25.0` (or
 another intended ref). Review the staged gitlink, the synchronized lock and
-fixture changes together. Regenerate the bundle and run the verification
-commands; do not commit the generated directories. The pipeline rejects a
+fixture changes together. Regenerate the bundle, then [refresh the checked-in
+unique catalog](resource-pipeline-standard.md#pob-与暗金补录目录的版本校验) before
+running verification. Do not commit the generated Lua directories. The pipeline rejects a
 source snapshot whose normalized hash does not match the lock. To add or change
 project Lua, edit only `lua/superpoe/`, then run the same pipeline; `verify:lua`
 checks both manifests and fails if a project bridge is placed in

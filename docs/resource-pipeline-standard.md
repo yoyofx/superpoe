@@ -47,7 +47,7 @@ PoB2 和 PoeCharm2 由子模块 gitlink 固定版本，Xiletrade 保持独立只
 
 PoE2DB 是缺失图片和缺失用户可见说明的补充上游。管线可以下载其公开资源并保存为本地生成产物，但应用运行时不得依赖 PoE2DB 热链。
 
-暗金补录目录对照随包 PoB 的暗金预设，按英文装备名和底材组合查找缺项，并匹配同一张装备卡的简体中文资料。目录保留等级需求、各组词缀和数值范围。只有通过当前 PoB 运行时往返校验的条目才生成可加入仓库的装备文本。
+暗金补录目录对照随包 PoB 的暗金预设，按英文装备名和底材组合查找缺项，并匹配同一张装备卡的简体中文资料。无法唯一匹配时保留英文卡片，`zhCN` 设为 `null`，在资源清单中记录警告。目录保留等级需求、各组词缀和数值范围。只有通过当前 PoB 运行时往返校验的条目才生成可加入仓库的装备文本。
 
 PoE2DB 数据与 PoB 冲突时：
 
@@ -189,6 +189,20 @@ npm run pipeline:all -- 1_0
 
 `--dry-run` 不得写入正式目录。任一必需阶段失败时，管线必须返回非零状态，并保留上一套可用产物。
 
+### PoB 与暗金补录目录的版本校验
+
+NSH 的 Cargo 构建、`npm run build`、`verify:lua`、`verify:lua:upstream` 和 `pipeline:manifest` 都会核对 `pob-runtime.lock.json`、`public/pob-lua/manifest.json` 和 `public/data/poe2db-unique-catalog.json` 的 `pob.commit`、`pob.sourceTreeHash`、`pob.version`。缺失、格式错误或与锁文件不一致时停止构建。只检查这三份本地元数据可运行 `python scripts/verify_pob_runtime.py --provenance-only`。
+
+升级 PoB 后按以下顺序刷新。`pipeline:lua` 本身不要求旧目录通过校验；日常构建不会联网刷新暗金目录。
+
+```powershell
+npm.cmd run pipeline:lua
+python scripts/build_poe2db_unique_catalog.py --page-cache .cache/poe2db-sync
+npm.cmd run verify:lua:upstream
+```
+
+离线缓存需包含 `us_Unique_item` 和 `cn_Unique_item`。若没有缓存或需要刷新网页，去掉 `--page-cache .cache/poe2db-sync`。审查生成的补录目录后随锁文件和 gitlink 一起提交，不要只改版本字段。
+
 ## 8. Manifest 标准
 
 全局 manifest 应至少记录：
@@ -267,7 +281,7 @@ npm run pipeline:all -- 1_0
 
 ### 13.1 天赋树生成与导入缺口
 
-- **版本入口**。`pipeline:tree` 和 `pipeline:all` 默认读取 `pob-runtime.lock.json` 的 `pob.treeVersion`，也可显式传入版本。当前新建构筑按 `public/data/tree-versions.json` 提供 `1_0`、`0_5`，保留磁盘上的历史测试数据。1.0 使用上游图集，不从 0.5 回填；全量流程在树和贴图生成后用 Rust `atlas_portraits` 生成职业与升华头像。
+- **版本入口**。`pipeline:tree` 和 `pipeline:all` 默认读取 `pob-runtime.lock.json` 的 `pob.treeVersion`，也可显式传入版本。当前新建构筑按 `public/data/tree-versions.json` 提供 `1_0`、`0_5`，保留磁盘上的历史测试数据。NSH 另从 `native/nsh-preview/tree/legacy-versions.json` 收集旧构筑所需的版本（当前为 `0_4`），只扩展可读资源，不扩展新建选项。1.0 使用上游图集，不从 0.5 回填；全量流程在树和贴图生成后用 Rust `atlas_portraits` 生成职业与升华头像。
 - **上游字段映射**。`gen_tree_data.py` 优先使用 PoB2 的 `tree.json`，缺失时尝试从 `tree.lua` 转换。生成器从选定字段推导坐标、节点类型、拓扑和绘制连线，可能对缺失的轨道、节点组或连线素材数据采用默认值。升级时需核查字段映射、默认值和输出是否符合第 9 节。
 - **加载校验**。`parseTreeDataResource` 主要检查必需的顶层字段和对象形状，现有测试允许空区段。仍需校验资源版本与请求版本的一致性、坐标是否有限、职业起点与节点邻接等交叉引用，以及绘制连线结构。
 - **Build Code 往返**。导入按 active `<Spec>` 和节点 ID 恢复分配，优先用内部标识解析职业。树 Store 会过滤当前资源中未知的节点 ID 和隐式职业起点，并把投影同步回 XML。现有针对性测试主要使用合成样本，真实 Build Code 的节点保留和跨版本往返仍待验证。详见[构筑对象设计](./pob-build-object-design.md)。

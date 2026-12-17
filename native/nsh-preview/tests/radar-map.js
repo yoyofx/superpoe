@@ -1,5 +1,5 @@
 // Loaded only by the isolated QuickJS reader test, in place of the Windows byte source.
-function mockMap(layout, { zoom = 1, worldOpen, parentHidden, canvasHidden, brokenWorld } = {}) {
+function mockMap(layout, { zoom = 1, worldOpen, parentHidden, canvasHidden, miniZoom, brokenWorld } = {}) {
   const data = new DataView(new ArrayBuffer(0x10000))
   globalThis.readGameBytes = (address, size) => data.buffer.slice(address, address + size)
   const pointer = (at, value) => data.setBigUint64(at, BigInt(value), true)
@@ -35,6 +35,13 @@ function mockMap(layout, { zoom = 1, worldOpen, parentHidden, canvasHidden, brok
   data.setFloat32(oldCanvas + 0x390, 1, true)
 
   child(tabParent, 0, tab)
+  if (miniZoom !== undefined) {
+    const mini = 0xb000
+    child(tabParent, 1, mini)
+    pointer(mini + 8, mini)
+    data.setFloat32(mini + (layout === 'legacy' ? 0x390 : 0x394), miniZoom, true)
+    flags(mini, true)
+  }
   child(worldParent, 0, world)
   pointer(tab + 8, tab)
   pointer(world + 8, brokenWorld ? 0 : world)

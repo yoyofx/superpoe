@@ -49,6 +49,10 @@ fn check_detail(candidate: &Value, realm: Realm, id: &str, label: &str, rarity: 
     };
     let name = format!("{profile} weighted {label}");
     assert_eq!(candidate["id"], id);
+    assert_eq!(
+        candidate["hideoutAvailable"],
+        json!(id != "candidate-missing-1")
+    );
     assert_eq!(candidate["name"], format!("{name} · {base}"));
     assert_eq!(candidate["currency"], currency);
     assert_eq!(
