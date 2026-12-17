@@ -43,6 +43,9 @@ interface BuildCenterProps {
   monitoring?: MarketMonitoringSnapshot | null
   onSettings: () => void
   onTimer: () => void
+  gameRealm: 'cn' | 'global'
+  gameLaunching: boolean
+  onLaunchGame: () => void
 }
 
 export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'story' | 'currency' | 'game-overlays'
@@ -191,7 +194,7 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
   )
 }
 
-export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer }: BuildCenterProps) {
+export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
   const savedBuilds = useTreeStore((state) => state.savedBuilds)
@@ -337,7 +340,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
         <div className="center-update-slot" ref={updateControlRef} />
         <div className="center-actions">
           <AgentLauncher />
-          <GameRuntimeIndicator />
+          <GameRuntimeIndicator realm={gameRealm} launching={gameLaunching} onLaunch={gameRealm === 'global' ? onLaunchGame : undefined} />
           <GameOverlaysCommand />
           <button type="button" className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>

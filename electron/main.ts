@@ -61,6 +61,8 @@ import { MainWindowFrameController } from './mainWindowFrame.js'
 import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
 import { detectGameDirectory, inspectGameDirectory } from './gameDirectoryService.js'
+import { launchGameClient } from './gameLaunchService.js'
+import type { GameLaunchResult } from '../src/types/gameDirectory.js'
 import { GameClipboardService, processIsElevated } from './priceCheck/GameClipboardService.js'
 import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
 import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
@@ -2821,6 +2823,33 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
       realm: value,
       status: result.status,
       source: result.source || 'none',
+    })
+    return result
+  })
+  ipcMain.handle('pob2:launch-game', async (event, value: unknown): Promise<GameLaunchResult> => {
+    requireMainWindowSender(event)
+    if (!value || typeof value !== 'object') throw new Error('Invalid game launch request')
+    const input = value as { realm?: unknown; directory?: unknown; language?: unknown }
+    const realm = input.realm
+    if (realm !== 'global') throw new Error('Quick launch is available only for the global client')
+    if (!isUiLanguage(input.language)) throw new Error('Invalid game launch language')
+    const directory = typeof input.directory === 'string' && input.directory.trim()
+      ? input.directory.trim().slice(0, 4_096)
+      : undefined
+    const runningPath = gameWindowService?.getRunningGameExecutablePath(realm)
+    if (runningPath) {
+      gameWindowService?.focusGame()
+      return { realm, status: 'running', executablePath: runningPath }
+    }
+    const result = await launchGameClient({
+      directory,
+      language: input.language,
+      runningExecutablePath: runningPath,
+    })
+    clientLogger.info('game', 'quick-launch', {
+      realm,
+      status: result.status,
+      language: result.languageArgument || 'default',
     })
     return result
   })

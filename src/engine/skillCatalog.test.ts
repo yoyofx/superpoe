@@ -47,7 +47,7 @@ describe('canonical skill catalog', () => {
 
   it('contains upstream descriptions without inventing missing text', () => {
     expect(resolveSkillCatalogName('Spear Throw', catalog)?.description).toContain('Hurl your Spear')
-    expect(resolveSkillCatalogName('Feeding Frenzy II', catalog)?.description).toBeFalsy()
+    expect(resolveSkillCatalogName('Bloodbarrier', catalog)?.description).toBeFalsy()
   })
 
   it('contains precomputed support-gem effect lines', () => {

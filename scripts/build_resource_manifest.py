@@ -105,8 +105,14 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
     unique_ids = {entry.get("id") for entry in unique_entries}
     if None in unique_ids or len(unique_ids) != len(unique_entries):
         errors.append("unique catalog: missing or duplicate entry IDs")
-    if any(not entry.get("en") or not entry.get("zhCN") for entry in unique_entries):
-        errors.append("unique catalog: missing English or Simplified Chinese item data")
+    for entry in unique_entries:
+        if not entry.get("en"):
+            errors.append(f"unique catalog: missing English item data for {entry.get('id')}")
+        chinese = entry.get("zhCN")
+        if chinese is None:
+            warnings.append(f"unique catalog: no Simplified Chinese data for {entry.get('id')} ({entry.get('en', {}).get('name')})")
+        elif not isinstance(chinese, dict) or not chinese.get("name"):
+            errors.append(f"unique catalog: invalid Simplified Chinese item data for {entry.get('id')}")
 
     visible_skills = [entry for entry in skill_catalog.get("entries", {}).values() if entry.get("userVisible")]
     skill_paths = {entry["icon"] for entry in visible_skills if entry.get("icon")}

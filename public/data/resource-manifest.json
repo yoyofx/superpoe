@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T01:41:46.584335+00:00",
+  "generatedAt": "2026-12-17T03:47:41.294408+00:00",
   "dataVersion": "1_0",
   "sources": {
     "pathOfBuilding": {
@@ -19,11 +19,11 @@
       "uniqueCatalog": {
         "us": {
           "url": "https://poe2db.tw/us/Unique_item",
-          "sha256": "4279eba20ae1c0158444e78dd0157cd14a799fe8581bec39fb134817e6ec6421"
+          "sha256": "b773bcabc15bb64fda34b60bd86f32baf85d862bd781812c8966e6a25c6730df"
         },
         "cn": {
           "url": "https://poe2db.tw/cn/Unique_item",
-          "sha256": "e1799e648b989dcc16a8a4475b2dc946e4abd2dc22c63061acce9743f339a40a"
+          "sha256": "119db8eb67839e0fbf1e6a4862e62ec3a6386d9d56f2f7246068dde0ba19ebd9"
         }
       }
     }
@@ -37,36 +37,36 @@
       "1_0": 5422,
       "0_5": 4914
     },
-    "itemIcons": 1619,
+    "itemIcons": 1621,
     "poe2dbUniqueCatalog": {
-      "entries": 100,
+      "entries": 101,
       "importable": 11
     },
-    "itemBases": 1773,
-    "runeDetails": 486,
+    "itemBases": 1842,
+    "runeDetails": 616,
     "itemGrantedSkillDescriptions": {
-      "total": 181,
-      "zh-rCN": 181,
-      "zh-rTW": 181,
-      "ko-KR": 181
+      "total": 298,
+      "zh-rCN": 298,
+      "zh-rTW": 298,
+      "ko-KR": 298
     },
-    "skillIcons": 993,
+    "skillIcons": 1080,
     "skills": {
-      "entries": 1622,
-      "userVisible": 1151,
-      "userVisibleWithIcon": 1151,
-      "userVisibleWithDescription": 1146,
-      "active": 400,
-      "support": 658,
-      "granted": 93,
-      "iconFallbacks": 0,
+      "entries": 1865,
+      "userVisible": 1268,
+      "userVisibleWithIcon": 1268,
+      "userVisibleWithDescription": 1261,
+      "active": 504,
+      "support": 672,
+      "granted": 92,
+      "iconFallbacks": 3,
       "localizedDescriptions": {
-        "zh-rCN": 1148,
-        "zh-rTW": 1148,
-        "ko-KR": 1148
+        "zh-rCN": 1261,
+        "zh-rTW": 1260,
+        "ko-KR": 1261
       },
-      "supportWithEffects": 590,
-      "supportQualityVariants": 60
+      "supportWithEffects": 685,
+      "supportQualityVariants": 116
     },
     "translationLanguages": {
       "zh-rCN": 67,
@@ -77,14 +77,17 @@
     "projectLuaFiles": 8
   },
   "warnings": [
+    "unique catalog: no Simplified Chinese data for Echo_of_Kalandra:0 (Echo of Kalandra)",
     "skill: no upstream description for BloodbarrierPlayer (Bloodbarrier)",
-    "skill: no upstream description for IceFragmentsPlayer (Ice Fragments)",
+    "skill: no upstream description for CommandSquireLeapSlamPlayer (Rapid Reposition)",
+    "skill: no upstream description for CommandSquireShieldWallPlayer (Bolstered Bulwark)",
+    "skill: no upstream description for CommandSquireWarcryPlayer (Fervent Cry)",
+    "skill: no upstream description for Poe2DB:Catharsis (Catharsis)",
     "skill: no upstream description for Poe2DB:Chance_to_Freeze (Chance to Freeze)",
-    "skill: no upstream description for Poe2DB:Darktongues_Reproach (Darktongue's Reproach)",
-    "skill: no upstream description for SupportFeedingFrenzyPlayerTwo (Feeding Frenzy II)"
+    "skill: no upstream description for TriggeredMountainsWakePlayer (Mountain's Wake)"
   ],
-  "fileCount": 7627,
-  "totalBytes": 332002461,
+  "fileCount": 7742,
+  "totalBytes": 333356503,
   "files": [
     {
       "path": "assets/connectors/0_4/Character_orbit_intermediate0.png",
@@ -18227,6 +18230,11 @@
       "hash": "0bf4ecad2798baccc864afb3cc3a3ce1ff323c965781fe6d97e74305eaee90ef"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp",
+      "size": 5336,
+      "hash": "03e923901a886b6eb157cd43a5dd756bb7f8a64446f485d08d6d256513b84640"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp",
       "size": 7722,
       "hash": "4adc250e2d204541d20ab7f312b71d0377258e73a6c26e81a48cd5fdaa7a2612"
@@ -22932,6 +22940,11 @@
       "hash": "f9e44c1aaca5a419f877695b2685e6735adf142cef998b6be796bb8e275ced29"
     },
     {
+      "path": "assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.webp",
+      "size": 17634,
+      "hash": "13f2fc515d4120486c72372e44cdc884215653fbddf46fbbc44051959974a55e"
+    },
+    {
       "path": "assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp",
       "size": 18598,
       "hash": "e384bc4bbbe52f73fd4aa32d5467271f8ebeffc9fbdf1d837e326385efe3edc9"
@@ -24407,9 +24420,39 @@
       "hash": "d9d03cffffde251ae86d302ebf4aea11f5e9a9e68076d9646e9ee9b37a94c9ca"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/BuffIcons/Beetlebite.webp",
+      "size": 1328,
+      "hash": "e567cceac9c9b31e6e5b6b20e05666b232cfbffec7e789b1f9fa0c0dbb95e4fb"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/BuffIcons/BelmundsBane.webp",
+      "size": 1312,
+      "hash": "c22d161b67190b1205b6b48bd123efc728899e633c98c63c69a065466c9888f7"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/BuffIcons/consecrated.webp",
       "size": 1736,
       "hash": "88ec51a261e037f81e94a4ec3ae6d0907b82ffb9f732873df2baad02cf35f795"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/BuffIcons/DuelistReadyStanceBuff.webp",
+      "size": 1528,
+      "hash": "975a48a3b16a49484147998e97525416949fa2fe77ea2dc88fedf0452d23d683"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/BuffIcons/EngulfedinDarknessDebuff.webp",
+      "size": 1378,
+      "hash": "0388326e8cc4be72801d591e9dbc8716c4314ebe3f1eedcebc207ee4ce19c71b"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/abyssallivingbomb.webp",
+      "size": 2814,
+      "hash": "0d23728d733311c5a7cd3c832e8802c7be53c30442d735b57e29f37352f03ce7"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/abyssdeathpactskill.webp",
+      "size": 2640,
+      "hash": "7bc22d2a94ae6de4c169d19dfb1cf99b9be1080ca0802bc5cdd28f98b3384740"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/BloodChannel.webp",
@@ -24420,6 +24463,16 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/BloodTendrilsSkill.webp",
       "size": 2758,
       "hash": "f8173d57b9ef7817ae4469969f5770cc4fe86d1be5371822a41c0cbf71a562af"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/DancingMiragesSkill.webp",
+      "size": 3288,
+      "hash": "4d3c10aa98f9b3a19f19bba577e43447cb3842888698ff4c7f04fd4e71857234"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/darktempest.webp",
+      "size": 3646,
+      "hash": "259d77c825608696b200a6e40928e1a64af91a86508c5cc249eb1a9c06ef0dd5"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/Despair.webp",
@@ -24437,14 +24490,49 @@
       "hash": "3abbafa6bb7679ca0c573cee235d76c3a946af6036742c7f0d1af22f893782ce"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/FlameLink.webp",
+      "size": 3028,
+      "hash": "7d104b7eb599e62ee21ddb3675708e03565907c3d439e6422730c3556d3ecc9f"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/gravecommand.webp",
+      "size": 3776,
+      "hash": "31c79ae77e56315fc608b502f17483a3c72997ce96de232a07b751f799861359"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/iconbasicattack.webp",
       "size": 1588,
       "hash": "137792291870e2bdafb172d54f60e6d93c96f52186ff18f800e03a0a26370fd2"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/knighthonourablecombatantskill.webp",
+      "size": 2796,
+      "hash": "e8884bbccc0291a32e6876937be0ea4bf9b0f47f33ade097a70525840c380da1"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/projectileweakness.webp",
       "size": 2344,
       "hash": "6069f6591ba48467569835aca5bf1858986042ad4f5585583c0056446f9fec61"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/rangerbrewconcoctionpoisonskill.webp",
+      "size": 3858,
+      "hash": "1443c69cd136d619e7b12fb5373b9017a4d831cca7e9de0ca468a9e22f0ca54b"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/ritualistqueeninthemistsskill.webp",
+      "size": 3242,
+      "hash": "9311ad8cffe6fb0544cb8bbc77fe6625c9256ac21aa355ec2c34ffffda52f76f"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/smithofkitavatriggerfireballsskillicon.webp",
+      "size": 3562,
+      "hash": "e35e9c441e40efae7c372312089a8531df6e88aa6bcf7669c5ada2c24f5703d7"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/spellcastingminionsupport.webp",
+      "size": 2348,
+      "hash": "6d565aa1644124d2560fdcb56bee1f619a87304d5987d0a88dca11db106d1df5"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/4K/temporalchains.webp",
@@ -24487,14 +24575,29 @@
       "hash": "728e132902e49963a677632f414f024063877fcdafa6286318dedc3e26ba1b5f"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AgnarSkill.webp",
+      "size": 2156,
+      "hash": "aee548044a0f6cca9aa63b9d2a6e2c41c5482a5ebb97f72a8ec795746314b80c"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AlchemistsBoonSkill.webp",
       "size": 1860,
       "hash": "d72582f913299380c9a84a23b01a9008103ea6dd198ea2730b3a17c334cc4e7d"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AlphasHowlSkill.webp",
+      "size": 1822,
+      "hash": "6fba8fafdff24505c55954848e53d45665f5a5bd4707e0eb8e2dadddd59cab05"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AmazonElementalInfusionSkillIcon.webp",
       "size": 2040,
       "hash": "469c42cb6cec95583a5ce9bc664928982490a7992cddef5a8f8346bd8fb008e6"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AnchorDrop.webp",
+      "size": 2090,
+      "hash": "06e920284d02d411f7014a10601bb120449571bffd8642d20b344e3c6de2c857"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AnvilofFaithSkill.webp",
@@ -24505,6 +24608,21 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ArchmageSkill.webp",
       "size": 1988,
       "hash": "ec7cc80772e2ff2f75a961914632a2ac3ba2d9fcee6151caf12dbfd71ff9d626"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ArcticTombSkill.webp",
+      "size": 1950,
+      "hash": "470ec8d159ab4eb1e802e49858ca124a13c6e8f9b366cf5951a14ae598494589"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ArohonguisBloodMoon.webp",
+      "size": 2060,
+      "hash": "d3f04ada83b9cd4d2874c5d6a82db2a9c85c854f02a3558e6a0d6a0d30f3958d"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AshcallerAncestralSpirits.webp",
+      "size": 1728,
+      "hash": "ba64146777abd91806931e587f3125e9264e7ec0e9a40f4423a14bf81e0e35c8"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AssassinBloodstalkerSkill.webp",
@@ -24520,6 +24638,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AssassinMarkedForDeathSkill.webp",
       "size": 2360,
       "hash": "baa17dc2266b93ff09f40def752d160e03717a373f62c8d8539b28adc1516e28"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AtmohuasLie.webp",
+      "size": 1678,
+      "hash": "37ccb8a905691df1c89fce2307968f95900c57bc9706c9b62755b7e476bcb517"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/AttritionSkill.webp",
@@ -24547,6 +24670,16 @@
       "hash": "0f9905c7e3aa86af5bf473755b12db382f7bae7fcef13270d983fbf875350042"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BirthofFury.webp",
+      "size": 1954,
+      "hash": "b7c0c0dc0dc33f4438c73576d3c2df8514f286024c84a6da24c44a326fd0a975"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BladesoftheBlackguardTriggeredSkill.webp",
+      "size": 2020,
+      "hash": "e9cf61f0de1fd62a1da2558bb8f59e5de7a22f2d47bce048fdbce08b41f62d6a"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BloodChannel.webp",
       "size": 1426,
       "hash": "40894a72e4463747e2e525e9e34aef612884443c351c9bac36e1296099272dcc"
@@ -24562,9 +24695,34 @@
       "hash": "635c0f0e63e0aeba63cd3b00182547d49f3279053afe5ca0228a790ba25b80d2"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BloodMoonCrystals.webp",
+      "size": 1930,
+      "hash": "6c29e5eda7d1330e10c02abf6ce8d54111b7f6a3421b0c4c58d602b1736e1d3e"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BloodNovaSkillIcon.webp",
+      "size": 1844,
+      "hash": "2281918a04824449dd76887108d3da1fa2d542f1524595640b066721005516a4"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BloodoftheArenaReservation.webp",
+      "size": 1944,
+      "hash": "53cf735bfa986dec57a367791a169273e0105bd615ffe218dadbbd7e8cc1c18c"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BloodTendrilsSkill.webp",
       "size": 1644,
       "hash": "a042f6a88422edf79c54f1d231bf43f24acd3bae6591dc8c1d71f7ba6d9e5802"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BlueflameBracers.webp",
+      "size": 1540,
+      "hash": "cb54207ae5fb213ae025953799a4d6697b73be8cf9966e53d71b3614a04b9438"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BlueflameBracersChargedflame.webp",
+      "size": 1918,
+      "hash": "11e5183b9247610a52d1d8cfb3e136dfd0d041fb38d1cefdadb042cfcb106678"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BoneBlastWeaponSkill.webp",
@@ -24707,6 +24865,11 @@
       "hash": "1e1b05c51aaa73eabbb5df9ddc04f99f015e574d52792fee1bb8acc459716173"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BuriedBladeSkillIcon.webp",
+      "size": 1752,
+      "hash": "a081027cbae1b26cafb17f99f32f2b32b7055ea996c7b8cf68750367608e70ab"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/BurstShotIncendiary.webp",
       "size": 2028,
       "hash": "2c952cfe32c3a46f5d8fe3e6c32b768ef5d985fe2049cfa0940c5c1ac76498d6"
@@ -24730,6 +24893,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/CaltropsOnDodgeSkillIcon.webp",
       "size": 1734,
       "hash": "52f3a221c8eb8feb03eaa57ca8a2dc2b4ec3a5e988a0c8a50ec37df9ecca78da"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/CandlemakerIncinerate.webp",
+      "size": 1462,
+      "hash": "b7a44bd11898f742ed4cdeb315b6ed830c9272c818fe5e9c00d08a0a394336f5"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/CastLightningSpellOnHitSkill.webp",
@@ -24832,9 +25000,34 @@
       "hash": "5b2f7d8521cd9c3760d52dbd4767b90fe407446ea7e7de293c106407d9bc657c"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ConduitofBrinerot.webp",
+      "size": 1754,
+      "hash": "f597284b849331a9bd2677312a48097b2280f4c3355c62be5414ad43fb7e4162"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ConquerorsBloodPools.webp",
+      "size": 2068,
+      "hash": "58ecd945d26df40c64dc38035b6501b3dff76d67af1cd87f5b02a617e178b2e9"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ConvalescenceSkillIcon.webp",
       "size": 1782,
       "hash": "9e0822347ceb1e50cf588849a70d3473d88dc7d976b368d37ba9c89accb2cc38"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ConvenantofBeidat.webp",
+      "size": 1986,
+      "hash": "ddc9f0748e8f75c9896c8f34b2769eb72d32ebcee19d0d093a0ef961d91c274f"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ConvenantofGhorr.webp",
+      "size": 2050,
+      "hash": "1340a38374f5dc0cc5862432fe43286a82d699d4e49abca9ecef7614e3614fae"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ConvenantofKtash.webp",
+      "size": 2098,
+      "hash": "955db669ef771a7e4daa0e2bfe2724113e4731fdaa0f4cf38b6a72a9fb83418a"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/CraterSkillIcon.webp",
@@ -24847,9 +25040,19 @@
       "hash": "791770a1d6747b2a2e4fba4345ea0059f1ad040dc06dfbea85451c678ec4913b"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DancingMiragesSkill.webp",
+      "size": 1952,
+      "hash": "f74b28a4bb83496d964f1ff79ad84fdb3c87bf61a6d3d4bd2bb32786a8e875c1"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DeadeyeMarkMetagemSkill.webp",
       "size": 1800,
       "hash": "4553a5395ee593bd984de7a9b5b848e7e57053252d3d6480e8e79dad3d2d397e"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DeadRinger.webp",
+      "size": 1078,
+      "hash": "03c4df2527c313cbf403fcec4103a6479987f83b3c145c802b5981391fdc669c"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DeathPactSkill.webp",
@@ -24865,6 +25068,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DefianceBannerSkill.webp",
       "size": 1722,
       "hash": "2474a171c2792ce1dc0cc7b6e286ba523999ef41c8d9cb13526e0aff36780a9c"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Depthcharge.webp",
+      "size": 1940,
+      "hash": "7435a50964c1a01796c0886666fc487e6857e8a85eaaa34b24f88be8100e9467"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Despair.webp",
@@ -25152,6 +25360,11 @@
       "hash": "90b06bb43a12ce7caa0f0dbe732d26c28829a5c155af441d27eec5b8d6d7d957"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DuelistShieldThrowCharge.webp",
+      "size": 1170,
+      "hash": "6f447e27a7463c1c0ed907499fbadcf4c8a8b0ecd9b711d46c5791293874e21a"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/DuelistShockedGroundSwordCall.webp",
       "size": 1984,
       "hash": "5bd719a5a64e22f1498645bf7df4de549ed816cdc060dc14aa6b287054d9c57b"
@@ -25202,6 +25415,11 @@
       "hash": "6301c90d2e4b80fe84508878a357df3103dedd5c4c15363a97f8fa488ec63419"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/EmpoweredMedallion.webp",
+      "size": 1476,
+      "hash": "beb9c801c703564b3154783b14c9490e6b5e2815ddb5adb3a1c0d03fdf7777b3"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/EnervatingNovaWeaponSkill.webp",
       "size": 2152,
       "hash": "067679a8ffe4af9aa829c31acfb1cf6237a884694def44d47527c70caae62a81"
@@ -25215,6 +25433,16 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ErvigsRuinBoulderToss.webp",
       "size": 2172,
       "hash": "111e2c56b0726c9ca826dc443f464db4d34d976c54ea6a1f4ecb3f25c3b30f3c"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ErvigsRuinMushrooms.webp",
+      "size": 1932,
+      "hash": "860887ae6689da0b3574deb5d2e6f124121afc592700849e28a61f741e06d664"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/EverlastingGaze.webp",
+      "size": 1558,
+      "hash": "0e564b031869e866e9f722144114742932c848eaab024b2618b222402a3dd664"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ExpeditionAnimusExhange.webp",
@@ -25342,9 +25570,19 @@
       "hash": "8c7d46b817e5aba25a795d7609c07418e73f7745ca68816911f64f8a246a5bfc"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FallenFormation.webp",
+      "size": 1872,
+      "hash": "9631fc39baa2a543c167b94ef70d8bee460c17a1b357e15419226e53613098cf"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FangsofFrostSkillIcon.webp",
       "size": 1316,
       "hash": "b1e19d2bbea1be70d45e81535bbef7545c7f9228c382dfc13d23f34946b2413a"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FidelioSkill.webp",
+      "size": 1634,
+      "hash": "c90a3f0e7d64547b109600f6bec21a9d8bc7e37f549a998cecd0b08cc1ba3684"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FireballSkillStaff.webp",
@@ -25362,6 +25600,16 @@
       "hash": "7ada563b1b475a7166851cebd93bf1bbef0da0008c5efee09e38db56c4445baf"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FlameLink.webp",
+      "size": 1862,
+      "hash": "cf20068d199a1f5eabc883ffd8a03aea857d81bb4bfbfb0e45afd9f3e5e8b6f2"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FlameOakswornSkill.webp",
+      "size": 2220,
+      "hash": "5643f7e6f71fdc590f22b2d0ba3fc004fcaacf93cb6d55d9106296fff41eea37"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Flammability.webp",
       "size": 1424,
       "hash": "4b57af586391bd0255a5f4674a6a26fcff0791d071bd934dc0215d17bf7ac5fa"
@@ -25370,6 +25618,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FlashbangGrenade.webp",
       "size": 1846,
       "hash": "31405ad84593a301b88a2da9a3e6247eb71f2bfc4c39234f22d9bc9b73fb2a08"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FleshChunksSkillicon.webp",
+      "size": 1174,
+      "hash": "e8e153a4113aba5df42f56b2aa5ddcf3b6b3ddfdc48ee177e183ce1e9ea2bf0e"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/FluttermothSkillIcon.webp",
@@ -25422,9 +25675,24 @@
       "hash": "e58fd5ea44ccebd7451aca11f6f85626c286d41cc1afc7c8b7bed340a59e970c"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Geyser.webp",
+      "size": 1478,
+      "hash": "b3e7eadc55b4007d8fc12a1f326b7bb198162bfae7f8e0135258f0da1bc09b60"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/GhostfuseArrow.webp",
       "size": 1420,
       "hash": "6d50c15f5e51f5886fdeb37b526595cb599bb9a06d69e784337a73424d787ecb"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/GloomForm.webp",
+      "size": 1846,
+      "hash": "fb64ba3d70aac581fed9278467244fd93615b73054acd6a42b189c98270c69e0"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/GraveCommand.webp",
+      "size": 2218,
+      "hash": "f5a7c6ef1e8e11f6382a3f953ba60c8fc47103273dd6823369774c6e7529b31b"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/GrenadeBallistaSkillIcon.webp",
@@ -25432,9 +25700,24 @@
       "hash": "709f7b7cd8a829740293a4c61d3fa3419e5a9ae5d14929a3ea580bfa722272a6"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/GuillotineDrop.webp",
+      "size": 1474,
+      "hash": "203d27f5c594a5ffc44f7170fccf38b513538330398fa994128bbb916450f577"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Hammerhead.webp",
+      "size": 2110,
+      "hash": "6a9c6facd16cf7d93da191ddebde8c1ea3f6846054d5cc3a26f3868f689e56a0"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/HandoftheClanSkill.webp",
       "size": 1882,
       "hash": "38d50f5d4164bbded0051379c2c9eb097a0c82781b89c59873354ce36f79a936"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/HandoftheLords.webp",
+      "size": 1474,
+      "hash": "0eee31fde2d2c9fc6bcefa5052ba8057b1d7dc973c4677e741469e0fc8f5970a"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/HarvesterSkill.webp",
@@ -25567,6 +25850,11 @@
       "hash": "80093dc446e3f5251e75f5a043c9a787638590b1aed00b2d6f9701604c5da6c5"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/IceFragmentsSkillIcon.webp",
+      "size": 1804,
+      "hash": "e532c3fc3d4ad285be396a33026a5763b788ffa8fd1f23fc9bba07eaf8efb748"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/IceStormSkillStaff.webp",
       "size": 2118,
       "hash": "fb5e4f8739d1050f85a8623791acddc2dc08c242fc492b17ed55c4b2089021cc"
@@ -25587,9 +25875,29 @@
       "hash": "2391b69fb066446a0ceaea288b3414a4494f4c3fc85bd2e720809e4f2496d51d"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/IdleHands.webp",
+      "size": 1942,
+      "hash": "2c79d48d60cad554b19240295c2814b8563197b2da305670f5c4ef4e801f7e99"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Igniferis.webp",
+      "size": 2374,
+      "hash": "6569a6d0b6484db5a7e80f53804055024ec38c2202ff14528b1e435d5d51cf98"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ImpaleSkillIcon.webp",
       "size": 1428,
       "hash": "9cc32f6097d3fb3463b180c6f68fae802f412b91dbb72db513f67700757092c9"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ImpalingBlade.webp",
+      "size": 1604,
+      "hash": "2e1ae8e9276b93a365fb9867ee601eca6a51a205283cedda216bba562ac32108"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/InflitratorIzarosPrototypeSkill.webp",
+      "size": 1630,
+      "hash": "8231dac003b46d253f70c05b751b488d5bcf9201f5922f0102438b29adf0232b"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/InflitratorPerfectCrimeSkill.webp",
@@ -25602,6 +25910,11 @@
       "hash": "b6c53c14bccc21f33ba718272dcf731ad16d72f35e770bfdbcfd46b183ec1c1b"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/InflitratorVerisiumSentry.webp",
+      "size": 2138,
+      "hash": "ac2c0139755fd45ac4f8cf5e3519e93a9ca9a9f98a4945aade6894bc727891d1"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/InspiringCry.webp",
       "size": 1700,
       "hash": "5414eaa5da42768efb7c68ce14a304b53375d87fd688f948d8b350bf3e91347a"
@@ -25612,9 +25925,49 @@
       "hash": "4e01e2a4c9be7bf1febfae3b77a64291773d34d9c29aa1ceb9dae6f02c745b58"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/IterExsilium.webp",
+      "size": 1648,
+      "hash": "9ea65c5948ba3d2a3a04bd6b4535fce0da73ad6da60b868406d6b7cc916f05c4"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KaomsBootsSkill.webp",
+      "size": 2044,
+      "hash": "8d38b496ae3f6561bcfa362e4af527036e711515be5013954241a154a3d7bed1"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KeeperoftheFlameTeleport.webp",
       "size": 1330,
       "hash": "f5561765f0bab9f6d64923a1536a2b5c072b74b3bf068d3e7f379d4850e8b2d9"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KeepersOblation.webp",
+      "size": 1880,
+      "hash": "941e72428d3cc6e72a8e3ca396c2fa569ad4aacc3651c280e84d71af6cea0767"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KnightBannerEzomyteSkill.webp",
+      "size": 1696,
+      "hash": "9320cb8545ca0b0f390a1f7a1a6d5fbc444e0f241d13d5f48db1aea570334148"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KnightBannerKalguurSkill.webp",
+      "size": 1694,
+      "hash": "f52e977661efc802fe84bc939be683e7f8b3b5b270cc441f5c86d305759e03fc"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KnightBannerKaruiSkill.webp",
+      "size": 1716,
+      "hash": "f40a37ace548449c91eb6954233be1bdd3e7a988c0ae880fe3363c676da9cea0"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KnightBannerMarakethSkill.webp",
+      "size": 1664,
+      "hash": "9fb2f510dba9b09bac3775196736323597e2f4b060f2a043231456dfbfe03261"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KnightBannerVaalSkill.webp",
+      "size": 1658,
+      "hash": "1702c736403eb626b1f20bb68afd55cc9ac759e2464ae2a16a7339d4090baaaa"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/KnightChariotChargeSkill.webp",
@@ -25640,6 +25993,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/LightningStormSkill.webp",
       "size": 1910,
       "hash": "e235e49679abeb49a43314084517fd40b165e259ac7f94dadd6afe7f45cd548f"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/LiguriumTalisman.webp",
+      "size": 1950,
+      "hash": "111b859a979b4a38fb7dea1cfd6fde8973ba4f569eb2c634b7cd17455d005cb2"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/LingeringMirageSkill.webp",
@@ -25867,6 +26225,11 @@
       "hash": "bc80e780598af0c189e40f019f88f14049ab21f05da2519863e2e4345f93258f"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/MoonbeamSkillIcon.webp",
+      "size": 1598,
+      "hash": "6a966f94913fdb8da739121b09d8de53e6ab3f429d79fbb71e517980f9ef107a"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Murkmaw.webp",
       "size": 1578,
       "hash": "295644cc401d1a79d6d1cf827d9118361b9a55b3cf5414006b034116c9a475e7"
@@ -25887,6 +26250,11 @@
       "hash": "1db34c19e58586c21b5f017fce0b37047e2cbff79ee17425217b1b7dea6593e5"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/OrosSacrifice.webp",
+      "size": 1666,
+      "hash": "623fb739fdb53f8536bbf0181d20d56710b536461a359f7049e753948f327bf1"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/OverwhelmingPressureSkill.webp",
       "size": 1436,
       "hash": "b6dcaaf901b0b740d7ee65d1997db522380c975cf0c367bf3d885c2b81f7b223"
@@ -25900,6 +26268,16 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/passives/MaceNotable2.webp",
       "size": 3706,
       "hash": "20f6e9a8c196e7165e62667e3090d576c315768bb341bdfb5bda901b98b3cd0c"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Penance.webp",
+      "size": 1508,
+      "hash": "c28f0b6b39676d3c41c76c41dc85c560a7d7cf05023e701a0b439e75e1551064"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/PerfectDraw.webp",
+      "size": 2046,
+      "hash": "5dcc8b143cd13a9cf43ffd635e919ddeed7cbf8f64248b7a45cc1297eaf0e54c"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/PowerShot.webp",
@@ -25930,6 +26308,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/PowerSiphonWeaponSkill.webp",
       "size": 1348,
       "hash": "b1a384f0d451687d17c6a6c58158dec48b41f225f30f343711a9cd2b148676af"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/PowertreadLeyline.webp",
+      "size": 2276,
+      "hash": "4bf2ce2965af38abc3413fdb5b58c88d4ab2588dc675ff920d7dac64a9fd7549"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/PrimalistBloodBoilsSkillIcon.webp",
@@ -25980,6 +26363,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/QuarterstaffDefaultSkill.webp",
       "size": 1312,
       "hash": "1f1d82e71a7d5578c052d39dd0151b612965158c3a5afeed3081b59a60d8a499"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/RadiantGrief.webp",
+      "size": 1768,
+      "hash": "347fddadd1537f91bac41f6bbd186d7a4e3c4b7a1a26e323a044b7f21a89909d"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/RainOfSpores.webp",
@@ -26157,9 +26545,19 @@
       "hash": "f5841f65be574d0f6002b8b54a5fdc43b2b9fcc04613e2c5153ed8e81a3b9db7"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ReachofNight.webp",
+      "size": 1468,
+      "hash": "61135f70f577decf625313cda74575a99a550b7fdc63d73b35b8d3abc576fce8"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ReapWeaponSkill.webp",
       "size": 1406,
       "hash": "92db27201e5c8549e49e47013211beb7bb5f349238ad9081db194956d856ab76"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/RedbladeForgeSkill.webp",
+      "size": 2248,
+      "hash": "267a4d5b956998488dfdeb3d18d93931a50a47b9959aec7cea35d9f4b2dab127"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/RequiemChargeSkillCrossbow.webp",
@@ -26175,6 +26573,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/RitualistQueenInTheMistsSkill.webp",
       "size": 1978,
       "hash": "6e2d244a929109458eef4b16bdd2ce5b990f3ffac330ad1b8ae24d87e6e87220"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/RodofEnervation.webp",
+      "size": 1104,
+      "hash": "ab89d306518b2977ac850c1c94f7e894f866e930faccd9a954b9884291c60329"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Rolldodge.webp",
@@ -26202,9 +26605,19 @@
       "hash": "55a42bf31b91789c912f5f6a6336c1754f1dc98b3b4c05adc63784dc76ed70a2"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SandEncrustedReservationSkill.webp",
+      "size": 1572,
+      "hash": "2d8c59881ab3188cef1843c522f363939a15edaff6c4eb836c23e8f29968987b"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ScatteringCalamity.webp",
       "size": 1690,
       "hash": "f8d9d55c1a5c1473325343eab0b517082eaf58a92f677b6fbf2aabf26fade7df"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Screamcatcher.webp",
+      "size": 1904,
+      "hash": "e0d53a2c045b9a6093b53f88ca8b70883a332555444084123f06fa8c1b521cd0"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ScreamingDevastation.webp",
@@ -26225,6 +26638,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SerlesMasterwork.webp",
       "size": 2092,
       "hash": "fe4a8a29377a2e1255330abc31052db4cee2cf338c22bdc252499c7cbd3c9c24"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SerpentBearerSkill.webp",
+      "size": 2016,
+      "hash": "3a41ebcf1f1e8f6d4d94f571608ae07347799755200eccbb354c6f4b45fb496e"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ShadowAssault.webp",
@@ -26357,6 +26775,11 @@
       "hash": "1b50523987ab812068acd26e4c49fa72d6c94da9fe7633fbdd909b7a574a8313"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ShadowstepSkill.webp",
+      "size": 1816,
+      "hash": "90593b6d41be54196c8b2a8c3ff54b1d71526367400c3cc3e23c07de7d4e28ba"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ShadowTrapConduitSkill.webp",
       "size": 1890,
       "hash": "f4d03a4ba2e27f3a9b192361735d33eb7bdfd302db8c50d45d4d6541dee36c5a"
@@ -26422,6 +26845,11 @@
       "hash": "b3f2c8dec855da51cd97d148abdca5c61f10234eede8920de80a2c2e0f8f2021"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Shiversting.webp",
+      "size": 2148,
+      "hash": "149969e9b8265985ea1f7673d7d76c66d73f3971d2fe952c9b31cea9bad90647"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ShockGrenade.webp",
       "size": 2200,
       "hash": "423104b012b777e2a51c2a02bfdb60b7d1f4f1a316495871bc84be15d846840f"
@@ -26430,6 +26858,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ShockingMarkSkill.webp",
       "size": 1872,
       "hash": "7a3aa2ae0a8265355a9b99229906fc2bde79a0443605e37e8eb4bf8f9cab913f"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Siegebreaker.webp",
+      "size": 2140,
+      "hash": "93b7199c9ae2d8f8fb9136e218bd19171a07dc2b6a5d0b8df1b9491ed7c51f59"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SiegeCascadePermafrost.webp",
@@ -26457,6 +26890,16 @@
       "hash": "d60b1fe536e8634d21abdc7984c1a3c4e99fa3143a4b5ef5a3461f46e454f480"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SirensScales.webp",
+      "size": 2432,
+      "hash": "4eb39e6292dd6ab06fb24448530830fd4d35cbc88b98cca4bfbbb65b5c7a3b32"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SkitteringStoneSkillIcon.webp",
+      "size": 1360,
+      "hash": "be4172c63f4b5a561e10bd7a23371bd04a74468cbff5ff374ccd3ecf2913816d"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SmithOfKitavaCreateWeaponSkillIcon.webp",
       "size": 1554,
       "hash": "a7fe6695dbeeb852b185364cea0e4a433099af858d237f5ad5f0d434a697f301"
@@ -26475,6 +26918,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SolarisSpearSkillIcon.webp",
       "size": 1820,
       "hash": "012fafa06385fbf15b35a6f41ddc2f71d144340d01177a76dc39fd8c1e61f3ca"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SoleraisRadiance.webp",
+      "size": 2110,
+      "hash": "858631a95e29d69ebac5b24488ddc628cb1b428368280fccc985f9449fe39ffb"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressArc.webp",
@@ -26532,9 +26980,19 @@
       "hash": "2bf7e93729f2fa15282a2dea9b6f3a5f50ec30eff4cfe7a437a8c4e1f5515932"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressFireDjinnEmberSlash.webp",
+      "size": 1978,
+      "hash": "f6b7e605c21eb08e97cf796b2c9635d9b315f53672a2e4f01c976fc0b615ff99"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressFireDjinnFlameRunes.webp",
       "size": 2632,
       "hash": "03c5e18f0be2796cea10c13a7182f1845e8048c816ca8461ba8068a65120b16d"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressFireDjinnMeteoricSlam.webp",
+      "size": 2476,
+      "hash": "8409b816355801e1c25c2c6f9aa5b74f4b53546098f1695926d6fb0d78ef5573"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressFlameblast.webp",
@@ -26607,6 +27065,11 @@
       "hash": "219db24427086498b3fabe41093adb4d081b1844460feadab3010b42a849d43b"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressSandDjinnExplosiveTeleport.webp",
+      "size": 2462,
+      "hash": "74a4a57870cf159fc0b1cb5da3aa6a112187dbff791b113a91d694079e210adb"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressSolarOrb.webp",
       "size": 1746,
       "hash": "4d8639ec5a262aa778e5d79e1cdd0b0945fe0894e2130e32019d12909f4c6de3"
@@ -26652,6 +27115,21 @@
       "hash": "2c308bcb288551875a76ac3014bf1b895923a0f282dbe194ecfa1d26e781f283"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressWaterDjinnChiilldedGroundBurst.webp",
+      "size": 2438,
+      "hash": "f83f27168da59db6f3206e30021b4c22e85ef9ad27b3d62a56aa0b258153a5c4"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressWaterDjinnCommandOasis.webp",
+      "size": 2116,
+      "hash": "82e1a09266eac5df35346b3e544a0a30687e9da9c6d3211dc4d9daf7ee3eb8d8"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SorceressWaterDjinnESRechargeCommand.webp",
+      "size": 2070,
+      "hash": "a195089cf7ce4378967d49ec8412f3dfd9feda40fc8306c20dc41edbf8f128ae"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Soulrend.webp",
       "size": 1226,
       "hash": "ac00c29c5579a371fa239a5faa9fcb75b9d8f40f2f97f9b1bb5997c1c62b8007"
@@ -26690,6 +27168,21 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/StandardBolts.webp",
       "size": 1024,
       "hash": "b420f9f27a78952cb14658480db14c6ae8ad9113baba6d0ce5096e41f47c5cb4"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/StoneWard.webp",
+      "size": 2154,
+      "hash": "b31f8142b8f56ace0f20076510e28d824e0086f5d4bde289f943cced79c3a8f9"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/StormCasterCold.webp",
+      "size": 1288,
+      "hash": "08df8e998d55fb4f74bdbba53dd07d61d5a48db04dc3b3779307c5a51a22f3b3"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/StormCasterLightning.webp",
+      "size": 1458,
+      "hash": "cf86e732cfde1c01c358788658c74f1b235709e0d7e7302da9678c54803ecac6"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/SummonKeeperoftheFlameMonk.webp",
@@ -28832,6 +29325,11 @@
       "hash": "04d5cc0eb9c767b4d09aa61eba11f08e3f3a96fe8158c03866a707ef78b475f6"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TempestoftheMutewind.webp",
+      "size": 2032,
+      "hash": "c0dfc4ba74b254dc85ed3b8c73e0ce3791d3fd50c4b3745db4fe3cb0762b0593"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/temporalchains.webp",
       "size": 1270,
       "hash": "b30c962cd78bcd5a10cf68c2fbf3430fbddef5544bcfc511b16e860dbb4a9b43"
@@ -28852,9 +29350,24 @@
       "hash": "ae94ddb7cfeaaeb3f55a9ef437b3f1dfa076a9cb2f134c7af2c0055565fcff97"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TheCelestialBrace.webp",
+      "size": 2332,
+      "hash": "d987f54572fcb472e9df6e99d3e0f1f8a877d25797e0e426ffec4fe727fea4d5"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TheFlameofHope.webp",
+      "size": 1610,
+      "hash": "880c022a108fa49be4f6acd4589c51fd93f11c1c32f5711e331d33b3c0d0483a"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TheHollowMaskSkill.webp",
       "size": 2192,
       "hash": "a760f10297d48685ff7719fc5b4f7dabbdfffee0a70232572de5bd42323782e2"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TheInfinitePursuit.webp",
+      "size": 1768,
+      "hash": "326c1768fd2d4584870abf85c4d4d257fe3cfe7e2bf37d1addfc9ea3fa51b5ec"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ThePackLeaderBaseMinionSkill.webp",
@@ -28872,6 +29385,16 @@
       "hash": "c469232e0d411add4576e05e7b657cefce8487afdd440a78e447b72995408508"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TheRiver.webp",
+      "size": 1408,
+      "hash": "d84b4153e28b6f60de42b45bfdd930dda5eae8cb3e449966c103e526d5749354"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TheSandsofTime.webp",
+      "size": 1536,
+      "hash": "d28be034e0da754d309a50600fa49ccf8cf10734100e96eea47dbeb4c84ada4f"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ThunderfistUniqueSkill.webp",
       "size": 2082,
       "hash": "078038b3a9035d8a03d5939ff2d9b4cee8fa0c4b4cd02620daedc0d4df8afc84"
@@ -28880,6 +29403,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ThunderousLeapSkillIcon.webp",
       "size": 2234,
       "hash": "0f8872c84675728f1cb91966f9c9be09ebd1cc452d161bd8f4d64c5d47d7e35f"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/ThunderstepSkill.webp",
+      "size": 2004,
+      "hash": "e11a9e753876d9630722ce7c24c14eed3e2ee69121c47c225765dfce94e4b965"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/TimeOfNeedSkill.webp",
@@ -28967,6 +29495,11 @@
       "hash": "a411eb7d3f3a26b7bd90f5c1ac0c105f0691ba51b82dd2fbb60cc2e6c8172cd9"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WarpedHorizonSkill.webp",
+      "size": 2248,
+      "hash": "b4172213b77e435d661a03a2ece8d07d3d48171732b9084a8677cf4c5b513e1b"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WarriorAncestralCry.webp",
       "size": 2346,
       "hash": "c79790d55bc76364c166e16a18289ff11d3ed18390e0b702ebd7d93fd6869bca"
@@ -28980,6 +29513,16 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WarriorShieldingCry.webp",
       "size": 2240,
       "hash": "aedb9ce3706d9590aafd2c142a3c1469375735f68f05235c517737c4a8debdff"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WatcherintheDark1.webp",
+      "size": 1870,
+      "hash": "75a8a738424c7d5e57b235374367c3431bd56ec32074d3aedd2ca2b9ad45384d"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WatcherintheDark2.webp",
+      "size": 1392,
+      "hash": "db84a1398f6bfbe5eca29c26b123d9c44df881adebddb209b94eccadb373b23f"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WeaponFeastofFlesh.webp",
@@ -29000,6 +29543,11 @@
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WildspeakerVividStagsSkill.webp",
       "size": 1628,
       "hash": "91a3502f9e2f650e799d6c2297299fd198202ac2017cb59eec5746a22a8a2a68"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/Windripper.webp",
+      "size": 1646,
+      "hash": "eb797666cf1e27d0b8cbfc04e683a996be753d5671bfea06d090a466a0ddb281"
     },
     {
       "path": "assets/skills/poe2db/Art/2DArt/SkillIcons/WindSerpentsFurySkillIcon.webp",
@@ -29192,14 +29740,39 @@
       "hash": "0e3353e30aead5670770a5fc0e9ccd5eb29f9f91a9fe01a9405eadad4a9dab47"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp",
+      "size": 5336,
+      "hash": "03e923901a886b6eb157cd43a5dd756bb7f8a64446f485d08d6d256513b84640"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BlankBlueSupportGem.webp",
       "size": 3592,
       "hash": "1af5dd43c17e22627f38657be9416c5bbf46e9a5671a4a001d5097cbc7f22693"
     },
     {
+      "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BlankGreenSupportGem.webp",
+      "size": 3320,
+      "hash": "4a9c56239285f4ef301f86487e2b791aa01304cdbe85cf24a1722dbab64752bd"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BlankRedSupportGem.webp",
+      "size": 3254,
+      "hash": "4373e16d643d936942e7cf0413ad4f5ee0cc1bfbedfaf104121a3c44336aea23"
+    },
+    {
       "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BuffedHeraldSupportGem.webp",
       "size": 4632,
       "hash": "ef5255a1453b026d4b98558a1bd1a8f1b8f09e206267bc69cbbfc4989f43f0aa"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/DeadlyCurrentSupportGem.webp",
+      "size": 4612,
+      "hash": "69d4940bf627cfd5948ee5c04bf3d80606f0dce762244fc9eecb6603a98cdea4"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/EmpoweredSparksSupportGem.webp",
+      "size": 4480,
+      "hash": "33734ad620a223b0d71f879990e51323a60bb267b1c309825a33c6365e75a8bf"
     },
     {
       "path": "assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/EnervationSupportGem.webp",
@@ -29710,6 +30283,11 @@
       "path": "assets/skills/poe2db/Art/2DItems/Gems/Support/UnleashSupport.webp",
       "size": 2732,
       "hash": "f56e3d8b001849b7e263074221a15bdb4c538b31a835727a4e7a59efc196e5f7"
+    },
+    {
+      "path": "assets/skills/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.webp",
+      "size": 17634,
+      "hash": "13f2fc515d4120486c72372e44cdc884215653fbddf46fbbc44051959974a55e"
     },
     {
       "path": "assets/ui/ascendancypassiveheaderleft.png",
@@ -30248,13 +30826,13 @@
     },
     {
       "path": "data/item-bases.json",
-      "size": 268643,
-      "hash": "39c493d7c713a9ece4e07c3419a083213491ad789e3a4cb8feb863abe2648f47"
+      "size": 284050,
+      "hash": "4e3d4f048732610e9131c164ee444725e6a90273dc825cd48ed2473de10bff63"
     },
     {
       "path": "data/item-icons.json",
-      "size": 1056238,
-      "hash": "6317496da0072c9a57f0d6fe9e3fe31817197748f64c9d8770c375137295b39f"
+      "size": 1058410,
+      "hash": "63c5932ffc34e7e9398cf9239c6d8c0e8de29d4460783e79bbbeb8d8698eaf50"
     },
     {
       "path": "data/market-item-localizations.json",
@@ -30268,23 +30846,23 @@
     },
     {
       "path": "data/poe2db-unique-catalog.json",
-      "size": 142078,
-      "hash": "2faf701a9c6205f207ecef68037bd9aa37ba83cac08171298810a7125d86d922"
+      "size": 143265,
+      "hash": "0701c90a45e2884692ae54dde02ce43862975be006cbadca692052b3acb66037"
     },
     {
       "path": "data/rune-details.json",
-      "size": 398593,
-      "hash": "001c3572a5c8272220f3a14e0f46b0cc7341cb7a809c1059b28eda846dfa4b03"
+      "size": 579135,
+      "hash": "cb2b4bca9fc639cf6d2b795963d71a13b2e3689a149ecc9d2b601bf302f9519f"
     },
     {
       "path": "data/skill-catalog.json",
-      "size": 3476814,
-      "hash": "609d2d0b17e8cf1dda37e4e3e5e00ca5149d83e30a5c36a11ec534809609062c"
+      "size": 4117602,
+      "hash": "60f11bdf4c6146592d42b4fa3a9845d98d53c6168f82dd7d3b5cf5f058dcdbc2"
     },
     {
       "path": "data/skill-icons.json",
-      "size": 2320901,
-      "hash": "a1ea6b39d95b11d8a7ef4c312b350577494bba3548344c912e02277a20cd1a1c"
+      "size": 2563517,
+      "hash": "aef863101fb8578e6e370cafad83639fe10778fac1eb412a39b63e842ae3bf8c"
     },
     {
       "path": "data/Translate/ko-KR/3.23_고난리그_고유.csv",

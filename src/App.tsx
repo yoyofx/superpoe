@@ -179,6 +179,7 @@ function AuthenticatedWorkspace() {
     }
   }, [])
   const [settingsOpen, setSettingsOpen] = useState<boolean | 'agent'>(false)
+  const [gameLaunching, setGameLaunching] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupNotice, setBackupNotice] = useState<string | null>(null)
   const [diagnosticBusy, setDiagnosticBusy] = useState(false)
@@ -970,6 +971,51 @@ function AuthenticatedWorkspace() {
     configureAnalytics(settings.analyticsEnabled)
   }, [])
 
+  const handleLaunchGame = useCallback(async () => {
+    const bridge = window.pob2Desktop
+    if (!bridge?.launchGame) {
+      setSaveNotice({ type: 'error', message: l('Quick launch is available only in the desktop app.', '快捷启动仅在桌面版可用', '快捷啟動僅限桌面版使用', '빠른 실행은 데스크톱 앱에서만 사용할 수 있습니다.') })
+      return
+    }
+    if (gameLaunching || appSettings.defaultRealm !== 'global') return
+    const realm = 'global' as const
+    setGameLaunching(true)
+    try {
+      const result = await bridge.launchGame({
+        realm,
+        directory: appSettings.gameDirectories[realm] || undefined,
+        language: lang,
+      })
+      if (result.directory && result.directory !== appSettings.gameDirectories[realm]) {
+        handleSettingsChange({
+          ...appSettings,
+          gameDirectories: { ...appSettings.gameDirectories, [realm]: result.directory },
+        })
+      }
+      if (result.status === 'started') {
+        setSaveNotice({
+          type: 'success',
+          message: result.languageArgument === 'zh-TW'
+            ? l('Global game launched with Traditional Chinese UI', '已启动国际服（繁体中文界面）', '已啟動國際服（繁體中文介面）', '중국어(번체) UI로 글로벌 게임을 실행했습니다')
+            : l('Global game launched', '已启动国际服', '已啟動國際服', '글로벌 게임을 실행했습니다'),
+        })
+      } else if (result.status === 'running') {
+        setSaveNotice({ type: 'success', message: l('Game is already running', '游戏已在运行', '遊戲已在執行', '게임이 이미 실행 중입니다') })
+      } else if (result.status === 'not-found') {
+        setSaveNotice({ type: 'error', message: l('Game directory not found. Choose it in Global Settings.', '未找到游戏目录，请在全局设置中配置', '找不到遊戲目錄，請在全域設定中設定', '게임 폴더를 찾지 못했습니다. 전역 설정에서 선택하세요.') })
+      } else if (result.status === 'unsupported') {
+        setSaveNotice({ type: 'error', message: l('Quick launch is supported on Windows only', '快捷启动目前仅支持 Windows', '快捷啟動目前僅支援 Windows', '빠른 실행은 Windows에서만 지원됩니다') })
+      } else {
+        setSaveNotice({ type: 'error', message: `${l('Unable to launch the game', '启动游戏失败', '啟動遊戲失敗', '게임을 실행하지 못했습니다')}${result.error ? `: ${result.error}` : ''}` })
+      }
+    } catch (error) {
+      console.error('[Game] quick launch failed', error)
+      setSaveNotice({ type: 'error', message: l('Unable to launch the game', '启动游戏失败', '啟動遊戲失敗', '게임을 실행하지 못했습니다') })
+    } finally {
+      setGameLaunching(false)
+    }
+  }, [appSettings, gameLaunching, handleSettingsChange, l, lang])
+
   const requestHome = useCallback(() => {
     if (saveStatus === 'dirty' && appSettings.confirmUnsavedExit) setLeaveConfirmOpen(true)
     else setScreen('center')
@@ -1116,7 +1162,7 @@ function AuthenticatedWorkspace() {
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'editor' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
         : screen === 'currency'
           ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'story'
@@ -1158,6 +1204,8 @@ function AuthenticatedWorkspace() {
         settings={appSettings}
         onChange={handleSettingsChange}
         onClose={() => setSettingsOpen(false)}
+        gameLaunching={gameLaunching}
+        onLaunchGame={() => void handleLaunchGame()}
         backupBusy={backupBusy}
         backupNotice={backupNotice}
         onBackupExport={() => void handleBackupExport()}
