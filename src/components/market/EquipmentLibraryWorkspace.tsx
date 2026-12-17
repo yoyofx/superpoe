@@ -20,7 +20,9 @@ import type { BuildContextSnapshot } from '@/equipmentDifference'
 
 interface EquipmentLibraryWorkspaceProps {
   realm: MarketRealm
+  hasOpenBuild?: boolean
   agentFilter?: { root: EquipmentCollectionRoot; query: string }
+  toolbarHost?: HTMLElement | null
 }
 
 interface TooltipPosition {
@@ -81,7 +83,7 @@ function itemBaseType(entry: EquipmentLibraryEntry, language: Language): string 
   return equipmentItemBaseType(entry.view, language)
 }
 
-export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibraryWorkspaceProps) {
+export function EquipmentLibraryWorkspace({ realm, hasOpenBuild = false, agentFilter, toolbarHost }: EquipmentLibraryWorkspaceProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const importedBuildCode = useTreeStore((state) => state.importedBuildCode)
@@ -97,7 +99,7 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
     return profile?.values && Object.keys(profile.values).length ? { ...profile.values } : undefined
   }, [activeCalculationProfileId, calculationProfiles])
   const equipmentDifferenceContext = useMemo<BuildContextSnapshot | null>(() => {
-    if (!activePobXml || !activeEquipment?.activeItemSetId) return null
+    if (!hasOpenBuild || !activePobXml || !activeEquipment?.activeItemSetId) return null
     return {
       xml: activePobXml,
       buildRevision: pobBuildRevision,
@@ -105,7 +107,7 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
       activeWeaponSet,
       ...(activeCalculationOverrides ? { configOverrides: activeCalculationOverrides } : {}),
     }
-  }, [activeCalculationOverrides, activeEquipment?.activeItemSetId, activePobXml, activeWeaponSet, pobBuildRevision])
+  }, [activeCalculationOverrides, activeEquipment?.activeItemSetId, activePobXml, activeWeaponSet, hasOpenBuild, pobBuildRevision])
   const bridge = window.pob2Market
   const [entries, setEntries] = useState<EquipmentLibraryEntry[]>([])
   const [itemBases, setItemBases] = useState<Record<string, ItemBaseData>>({})
@@ -523,6 +525,7 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
       note={entry.note}
       weaponStats={weaponStatsByEntryId.get(entry.id) || []}
       showQuickNavigation={Boolean(equipmentDifferenceContext && entry.item.raw)}
+      showSectionHeadings={floating}
       footer={equipmentDifferenceContext && entry.item.raw ? <EquipmentDifferenceTooltip
         context={equipmentDifferenceContext}
         candidate={{
@@ -570,60 +573,62 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
     </article>
   }
 
-  return <section className="equipment-library-workspace">
-    <div className="library-workspace-commandbar">
-      <div className="library-workspace-command-leading">
-        <label className="library-workspace-search"><Search /><input value={query} onChange={(event) => { exitBulkSelection(); setQuery(event.target.value) }} placeholder={l('Search item, base, or modifier', '搜索装备名称、底材或词条', '搜尋裝備名稱、基底或詞綴', '아이템, 베이스 또는 속성 검색')} /></label>
-        <span className="library-workspace-result-count" aria-live="polite">{bulkSelecting
-          ? l(`${visibleSelectedIds.length} / ${visibleEntries.length} selected`, `已选 ${visibleSelectedIds.length} / ${visibleEntries.length}`, `已選 ${visibleSelectedIds.length} / ${visibleEntries.length}`, `${visibleSelectedIds.length} / ${visibleEntries.length} 선택됨`)
-          : l(`${visibleEntries.length} items`, `${visibleEntries.length} 件`, `${visibleEntries.length} 件`, `${visibleEntries.length}개`)}</span>
-      </div>
-      <div className="library-workspace-command-actions">
-        {!bulkSelecting && <div className="library-workspace-global-actions">
-          <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setUniqueCatalogOpen(true) }}><Tags /><span>{l('Unique catalog', '暗金补录', '暗金補錄', '고유 장비 도감')}</span></button>
-          <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setCustomItemRaw('') }} title={l('Add a custom equipment item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}><Plus /><span>{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</span></button>
-        </div>}
-        <div className="library-workspace-selection-actions library-workspace-bulk-actions">
-          {bulkSelecting ? <>
-            <button disabled={busy || !listReady || !visibleEntries.length} onClick={() => setBulkIds(allVisibleSelected ? new Set() : new Set(visibleEntries.map((entry) => entry.id)))}>
-              {allVisibleSelected ? <Square /> : <SquareCheckBig />}
-              <span>{allVisibleSelected ? l('Deselect all', '取消全选', '取消全選', '모두 선택 해제') : l('Select all shown', '全选当前列表', '全選目前列表', '표시된 장비 모두 선택')}</span>
-            </button>
-            <button className="danger" disabled={busy || !listReady || !visibleSelectedIds.length} onClick={() => void deleteSelectedEntries()}>
-              <Trash2 /><span>{l('Delete selected', '删除选中装备', '刪除選取裝備', '선택한 장비 삭제')}</span>
-            </button>
-            <button disabled={busy} onClick={exitBulkSelection}>
-              <X /><span>{l('Exit bulk selection', '退出批量选择', '退出批次選擇', '일괄 선택 종료')}</span>
-            </button>
-          </> : <button disabled={!bridge || busy || !listReady || !visibleEntries.length} onClick={startBulkSelection}>
-            <ListChecks /><span>{l('Bulk select', '批量选择', '批次選擇', '일괄 선택')}</span>
-          </button>}
-        </div>
-        {!bulkSelecting && selectedEntry && <div className="library-workspace-selection-actions" aria-label={l('Selected equipment actions', '已选装备操作', '已選裝備操作', '선택한 장비 작업')}>
-          <button
-            className="primary"
-            disabled={busy || !selectedEntry.item.raw}
-            onClick={() => void openTryOn(selectedEntry)}
-            title={l('Preview this item on the current build', '在当前构筑中试穿并查看差异', '在目前構築中試穿並查看差異', '현재 빌드에 시험 장착하고 차이를 확인')}
-          >
-            <Shirt aria-hidden="true" />
-            <span>{l('Try on', '试穿', '試穿', '시험 착용')}</span>
-          </button>
-          <button
-            className={copyPobState === 'error' ? 'copy-error' : ''}
-            disabled={busy || !selectedEntry.item.raw}
-            onClick={() => void copyPobItem()}
-            title={!selectedEntry.item.raw ? l('No PoB item text is available', '此装备没有可复制的 PoB 词条', '此裝備沒有可複製的 PoB 詞綴', '복사할 PoB 아이템 텍스트가 없습니다') : l('Copy PoB item', '复制 PoB 词条', '複製 PoB 詞綴', 'PoB 아이템 복사')}
-            aria-live="polite"
-          >
-            {copyPobState === 'copied' ? <Check /> : <Clipboard />}
-            <span>{copyPobState === 'copied' ? l('Copied', '已复制', '已複製', '복사됨') : copyPobState === 'error' ? l('Copy failed', '复制失败', '複製失敗', '복사 실패') : l('Copy PoB item', '复制 PoB 词条', '複製 PoB 詞綴', 'PoB 아이템 복사')}</span>
-          </button>
-          <button className="primary" disabled={busy || !leagueId} onClick={() => { void window.superpoePriceCheck?.open({ source: { kind: 'library', entryId: selectedEntry.id }, initialLeagueId: marketSource(selectedEntry)?.leagueId || leagueId }) }} title={l('Configure price check', '选择词条并查价', '選擇詞綴並查價', '속성을 선택하고 가격 확인')}><Search /><span>{l('Price check', '查价', '查價', '가격 확인')}</span></button>
-          <button className="danger" disabled={busy} onClick={() => void deleteEntry()} title={l('Delete equipment', '删除装备', '刪除裝備', '장비 삭제')}><Trash2 /></button>
-        </div>}
-      </div>
+  const commandbar = <div className="library-workspace-commandbar">
+    <div className="library-workspace-command-leading">
+      <label className="library-workspace-search"><Search /><input value={query} onChange={(event) => { exitBulkSelection(); setQuery(event.target.value) }} placeholder={l('Search item, base, or modifier', '搜索装备名称、底材或词条', '搜尋裝備名稱、基底或詞綴', '아이템, 베이스 또는 속성 검색')} /></label>
+      <span className="library-workspace-result-count" aria-live="polite">{bulkSelecting
+        ? l(`${visibleSelectedIds.length} / ${visibleEntries.length} selected`, `已选 ${visibleSelectedIds.length} / ${visibleEntries.length}`, `已選 ${visibleSelectedIds.length} / ${visibleEntries.length}`, `${visibleSelectedIds.length} / ${visibleEntries.length} 선택됨`)
+        : l(`${visibleEntries.length} items`, `${visibleEntries.length} 件`, `${visibleEntries.length} 件`, `${visibleEntries.length}개`)}</span>
     </div>
+    <div className="library-workspace-command-actions">
+      {!bulkSelecting && <div className="library-workspace-global-actions">
+        <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setUniqueCatalogOpen(true) }} title={l('Search the local unique catalog', '搜索本地暗金目录并补录', '搜尋本地暗金目錄並補錄', '로컬 고유 장비 도감 검색')}><Tags /><span>{l('Unique catalog', '暗金补录', '暗金補錄', '고유 장비 도감')}</span></button>
+        <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setCustomItemRaw('') }} title={l('Add a custom equipment item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}><Plus /><span>{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</span></button>
+      </div>}
+      <div className="library-workspace-selection-actions library-workspace-bulk-actions">
+        {bulkSelecting ? <>
+          <button disabled={busy || !listReady || !visibleEntries.length} onClick={() => setBulkIds(allVisibleSelected ? new Set() : new Set(visibleEntries.map((entry) => entry.id)))} title={allVisibleSelected ? l('Deselect all', '取消全选', '取消全選', '모두 선택 해제') : l('Select all shown', '全选当前列表', '全選目前列表', '표시된 장비 모두 선택')}>
+            {allVisibleSelected ? <Square /> : <SquareCheckBig />}
+            <span>{allVisibleSelected ? l('Deselect all', '取消全选', '取消全選', '모두 선택 해제') : l('Select all shown', '全选当前列表', '全選目前列表', '표시된 장비 모두 선택')}</span>
+          </button>
+          <button className="danger" disabled={busy || !listReady || !visibleSelectedIds.length} onClick={() => void deleteSelectedEntries()} title={l('Delete selected', '删除选中装备', '刪除選取裝備', '선택한 장비 삭제')}>
+            <Trash2 /><span>{l('Delete selected', '删除选中装备', '刪除選取裝備', '선택한 장비 삭제')}</span>
+          </button>
+          <button disabled={busy} onClick={exitBulkSelection} title={l('Exit bulk selection', '退出批量选择', '退出批次選擇', '일괄 선택 종료')}>
+            <X /><span>{l('Exit bulk selection', '退出批量选择', '退出批次選擇', '일괄 선택 종료')}</span>
+          </button>
+        </> : <button disabled={!bridge || busy || !listReady || !visibleEntries.length} onClick={startBulkSelection} title={l('Bulk select', '批量选择', '批次選擇', '일괄 선택')}>
+          <ListChecks /><span>{l('Bulk select', '批量选择', '批次選擇', '일괄 선택')}</span>
+        </button>}
+      </div>
+      {!bulkSelecting && selectedEntry && <div className="library-workspace-selection-actions" aria-label={l('Selected equipment actions', '已选装备操作', '已選裝備操作', '선택한 장비 작업')}>
+        <button
+          className="primary"
+          disabled={busy || !selectedEntry.item.raw}
+          onClick={() => void openTryOn(selectedEntry)}
+          title={l('Preview this item on the current build', '在当前构筑中试穿并查看差异', '在目前構築中試穿並查看差異', '현재 빌드에 시험 장착하고 차이를 확인')}
+        >
+          <Shirt aria-hidden="true" />
+          <span>{l('Try on', '试穿', '試穿', '시험 착용')}</span>
+        </button>
+        <button
+          className={copyPobState === 'error' ? 'copy-error' : ''}
+          disabled={busy || !selectedEntry.item.raw}
+          onClick={() => void copyPobItem()}
+          title={!selectedEntry.item.raw ? l('No PoB item text is available', '此装备没有可复制的 PoB 词条', '此裝備沒有可複製的 PoB 詞綴', '복사할 PoB 아이템 텍스트가 없습니다') : l('Copy PoB item', '复制 PoB 词条', '複製 PoB 詞綴', 'PoB 아이템 복사')}
+          aria-live="polite"
+        >
+          {copyPobState === 'copied' ? <Check /> : <Clipboard />}
+          <span>{copyPobState === 'copied' ? l('Copied', '已复制', '已複製', '복사됨') : copyPobState === 'error' ? l('Copy failed', '复制失败', '複製失敗', '복사 실패') : l('Copy PoB item', '复制 PoB 词条', '複製 PoB 詞綴', 'PoB 아이템 복사')}</span>
+        </button>
+        <button className="primary" disabled={busy || !leagueId} onClick={() => { void window.superpoePriceCheck?.open({ source: { kind: 'library', entryId: selectedEntry.id }, initialLeagueId: marketSource(selectedEntry)?.leagueId || leagueId }) }} title={l('Configure price check', '选择词条并查价', '選擇詞綴並查價', '속성을 선택하고 가격 확인')}><Search /><span>{l('Price check', '查价', '查價', '가격 확인')}</span></button>
+        <button className="danger" disabled={busy} onClick={() => void deleteEntry()} title={l('Delete equipment', '删除装备', '刪除裝備', '장비 삭제')}><Trash2 /></button>
+      </div>}
+    </div>
+  </div>
+
+  return <section className={`equipment-library-workspace${toolbarHost ? ' has-inline-toolbar' : ''}`}>
+    {toolbarHost ? createPortal(commandbar, toolbarHost) : commandbar}
     <div className={`library-workspace-layout${directoryCollapsed ? ' directory-collapsed' : ''}`} style={{ '--library-directory-width': `${directoryCollapsed ? 42 : directoryWidth}px` } as CSSProperties}>
       <aside className="library-workspace-directory">
         <header>
@@ -686,9 +691,15 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
       {renderItemInspector(floatingEntry, true)}
     </div>, document.body)}
     {uniqueCatalogOpen && <Poe2dbUniqueCatalogDialog lang={lang} busy={busy} error={error} onClose={() => setUniqueCatalogOpen(false)} onAdd={bridge ? createCustomItem : undefined} />}
-    {customItemRaw != null && createPortal(<div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCustomItemRaw(null) }}>
+    {customItemRaw != null && createPortal(<div className="modal-backdrop library-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCustomItemRaw(null) }}>
       <section className="workflow-dialog custom-item-dialog" role="dialog" aria-modal="true" aria-labelledby="custom-item-title">
-        <header className="dialog-header"><div><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><h2 id="custom-item-title">{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</h2></div><button className="icon-command" disabled={busy} onClick={() => setCustomItemRaw(null)} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button></header>
+        <header className="dialog-header">
+          <div className="library-dialog-heading">
+            <span className="library-dialog-mark" aria-hidden="true"><ClipboardPaste /></span>
+            <div><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><h2 id="custom-item-title">{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</h2></div>
+          </div>
+          <button className="icon-command" disabled={busy} onClick={() => setCustomItemRaw(null)} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
+        </header>
         <div className="dialog-body custom-item-dialog-body"><label><span>{l('PoB item text or in-game copied item', 'PoB 装备文本或游戏内复制的装备信息', 'PoB 裝備文字或遊戲內複製的裝備資訊', 'PoB 장비 텍스트 또는 게임에서 복사한 장비 정보')}</span><textarea autoFocus spellCheck={false} value={customItemRaw} onChange={(event) => setCustomItemRaw(event.target.value)} placeholder={'Rarity: RARE\nItem Name\nBase Type\n...'} /></label>{error && <div className="library-workspace-error">{error}</div>}</div>
         <footer className="dialog-footer"><button className="secondary-command" disabled={busy} onClick={() => setCustomItemRaw(null)}>{l('Cancel', '取消', '取消', '취소')}</button><span /><button className="primary-command" disabled={busy || !customItemRaw.trim()} onClick={() => void createCustomItem(customItemRaw)}><ClipboardPaste />{l('Parse and add', '解析并添加', '解析並新增', '분석 및 추가')}</button></footer>
       </section>

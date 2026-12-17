@@ -13,6 +13,7 @@ interface WorkbenchPageHeaderProps {
   subtitle?: string
   backLabel?: string
   actions?: ReactNode
+  inlineContent?: ReactNode
   children?: ReactNode
   className?: string
   onBack: () => void
@@ -21,13 +22,13 @@ interface WorkbenchPageHeaderProps {
   onRestoreWindowFrame?: () => void
 }
 
-export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, children, className, onBack, onSettings, onCommunity, onRestoreWindowFrame }: WorkbenchPageHeaderProps) {
+export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, inlineContent, children, className, onBack, onSettings, onCommunity, onRestoreWindowFrame }: WorkbenchPageHeaderProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const back = backLabel ?? l('Back to previous page', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')
   const restoreWindowFrame = l('Restore window frame', '恢复窗口边框', '恢復視窗邊框', '창 테두리 복원')
   return (
-    <header className={['workbench-header', !children && 'workbench-page-header', className].filter(Boolean).join(' ')}>
+    <header className={['workbench-header', !children && 'workbench-page-header', inlineContent && 'has-inline-content', className].filter(Boolean).join(' ')}>
       <div className="app-command-bar">
         <div className="app-brand" aria-label={SUPERPOE_NAME}>
           <img className="app-brand-logo" src="/assets/ui/superpoe2-logo.png" alt="" />
@@ -37,6 +38,7 @@ export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, child
           <button type="button" className="icon-command compact" onClick={onBack} title={back} aria-label={back}><ArrowLeft /></button>
           <span><strong role="heading" aria-level={1}>{title}</strong>{subtitle && <small>{subtitle}</small>}</span>
         </div>
+        {inlineContent}
         <div className="command-actions">
           {onRestoreWindowFrame && <button type="button" className="secondary-command window-frame-restore-command" onClick={onRestoreWindowFrame} title={restoreWindowFrame} aria-label={restoreWindowFrame}><PanelTopOpen /><span>{restoreWindowFrame}</span></button>}
           {actions}

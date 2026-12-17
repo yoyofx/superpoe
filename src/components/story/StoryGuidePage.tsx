@@ -393,24 +393,25 @@ function StoryGuideWorkspace({ realm: initialRealm, initial, ...navigation }: Om
           <button disabled={resourcesBusy || saving || exporting} onClick={() => void reloadData()}><RefreshCw size={15} className={reloading ? 'sg-reloading' : undefined} />{reloading ? '正在加载…' : '重新加载数据'}</button>
           <button disabled={resourcesBusy} className={editing ? 'active' : ''} onClick={() => { setStatsOpen(false); setEditing(!editing); setEditorTarget('node'); setNotice('') }}><Edit3 size={15} />{editing ? '返回路线' : '编辑内容'}</button>
         </div>
+        <div className="sg-controls">
+          <section className="sg-control" aria-labelledby="sg-follow-title">
+            <div className="sg-control-heading">
+              <h2 id="sg-follow-title"><LocateFixed size={19} aria-hidden="true" />自动跟随</h2>
+              <button type="button" role="switch" aria-labelledby="sg-follow-title" aria-checked={following}
+                aria-describedby="sg-follow-description sg-follow-status" className="sg-control-switch"
+                disabled={editing} onClick={() => setFollowing(value => !value)}>
+                <span className="sg-control-track" aria-hidden="true" />{following ? '已开启' : '已关闭'}
+              </button>
+            </div>
+            <p id="sg-follow-description" className="sg-control-description" title="切换游戏区域时，攻略自动跳到对应路线节点。">切换游戏区域时，攻略自动跳到对应路线节点。</p>
+            <div id="sg-follow-status" className="sg-control-status" data-phase={activelyFollowing ? 'following' : undefined} role="status"
+              title={currentMatch ? `${followStatus} · 最近识别区域 · ${storyNodeName(currentMatch.node, realm)}` : followStatus}>
+              <strong>{followStatus}</strong>
+              {currentMatch && <span>最近识别区域 · {storyNodeName(currentMatch.node, realm)}</span>}
+            </div>
+          </section>
+        </div>
       </header>
-      <div className="sg-controls">
-        <section className="sg-control" aria-labelledby="sg-follow-title">
-          <div className="sg-control-heading">
-            <h2 id="sg-follow-title"><LocateFixed size={19} aria-hidden="true" />自动跟随</h2>
-            <button type="button" role="switch" aria-labelledby="sg-follow-title" aria-checked={following}
-              aria-describedby="sg-follow-description sg-follow-status" className="sg-control-switch"
-              disabled={editing} onClick={() => setFollowing(value => !value)}>
-              <span className="sg-control-track" aria-hidden="true" />{following ? '已开启' : '已关闭'}
-            </button>
-          </div>
-          <p id="sg-follow-description" className="sg-control-description">切换游戏区域时，攻略自动跳到对应路线节点。</p>
-          <div id="sg-follow-status" className="sg-control-status" data-phase={activelyFollowing ? 'following' : undefined} role="status">
-            <strong>{followStatus}</strong>
-            {currentMatch && <span>最近识别区域 · {storyNodeName(currentMatch.node, realm)}</span>}
-          </div>
-        </section>
-      </div>
       {editing && !statsOpen && <div className="sg-editor-toolbar" ref={element => element?.toggleAttribute('inert', resourcesBusy)}>
         <button onClick={addChapter}><Plus size={14} />添加章节</button>
         <button className="sg-danger-button" disabled={chapters.length <= 1} onClick={deleteChapter} title={chapters.length <= 1 ? '至少保留一个章节' : '删除当前章节'}><Trash2 size={14} />删除章节</button>

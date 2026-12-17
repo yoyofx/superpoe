@@ -9,6 +9,7 @@ SuperPoE2 是面向 Path of Exile 2 的 Electron 桌面构筑规划工具。它�
 - 展示装备基底面板、词缀来源、角色攻防汇总、武器 DPS，以及技能/辅助宝石的 DPS 和计算详情。
 - 使用本地 PoB2 Lua 运行时计算；桌面版优先使用常驻 LuaJIT sidecar，失败时回退到 Web Worker + Wasmoon。
 - 在交易中心内浏览官方集市、管理统一装备仓库、保存搜索、监控 Live 挂单并显示机会提醒。
+- 支持从构筑中心或全局设置一键快捷启动国际服客户端；中文界面会自动传入 `--language zh-TW`，并复用自动检测或手动配置的游戏目录。
 
 项目官网位于 [`website/`](./website/)，与桌面端独立部署。开发预览使用 `npm run dev:website`，生产构建使用 `npm run build:website`；它是纯静态页面，不需要 API、登录或数据库。
 
@@ -16,7 +17,7 @@ SuperPoE 账号后端已在 [`backend/superpoe-server/`](./backend/superpoe-serv
 
 桌面端匿名运营统计见 [`docs/analytics-privacy.md`](./docs/analytics-privacy.md)。统计默认开启，可在全局设置关闭；不会上报 PoB Code、装备内容、用户名、邮箱或令牌。
 
-产品完成度和后续里程碑见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)，当前任务看板见 [`docs/TASKS.md`](./docs/TASKS.md)。
+产品完成度和后续里程碑见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)，当前任务看板见 [`docs/TASKS.md`](./docs/TASKS.md)。界面视觉规范见 [`docs/design/superpoe-ui-design-spec.md`](./docs/design/superpoe-ui-design-spec.md)，页面级圆角浮岛规范见 [`docs/design/floating-toolbar-design-language.md`](./docs/design/floating-toolbar-design-language.md)。
 
 ## Electron 桌面版
 

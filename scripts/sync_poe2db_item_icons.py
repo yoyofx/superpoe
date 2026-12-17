@@ -172,6 +172,59 @@ class MetaParser(HTMLParser):
             self.values[key.lower()] = value.strip()
 
 
+class SkillPageParser(HTMLParser):
+    VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.name = ""
+        self.description = ""
+        self._name_parts: list[str] = []
+        self._description_parts: list[str] = []
+        self._name_depth = 0
+        self._description_depth = 0
+        self._name_done = False
+        self._description_done = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        classes = set((attributes.get("class") or "").split())
+        if self._name_depth:
+            if tag not in self.VOID_TAGS:
+                self._name_depth += 1
+        elif tag == "span" and "lc" in classes and not self._name_done:
+            self._name_depth = 1
+        if self._description_depth:
+            if tag == "br":
+                self._description_parts.append("\n")
+            elif tag not in self.VOID_TAGS:
+                self._description_depth += 1
+        elif tag == "div" and "secDescrText" in classes and not self._description_done:
+            self._description_depth = 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self._description_depth and tag == "br":
+            self._description_parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self._name_depth and not self._name_done:
+            self._name_parts.append(data)
+        if self._description_depth and not self._description_done:
+            self._description_parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._name_depth:
+            self._name_depth -= 1
+            if self._name_depth == 0:
+                self._name_done = True
+                self.name = " ".join("".join(self._name_parts).split())
+        if self._description_depth:
+            self._description_depth -= 1
+            if self._description_depth == 0:
+                self._description_done = True
+                self.description = " ".join("".join(self._description_parts).split())
+
+
 def catalog_records(category: str) -> list[dict[str, str]]:
     parser = CatalogParser()
     parser.feed(fetch(urljoin(SITE_ROOT, category)).decode("utf-8", errors="replace"))
@@ -362,10 +415,16 @@ def fetch_skill_localization(language: str, locale: str, name: str, slug: str) -
     cached = read_cached_localization(language, name)
     url = f"https://poe2db.tw/{locale}/{slug}"
     try:
+        page = fetch(url).decode("utf-8", errors="replace")
         parser = MetaParser()
-        parser.feed(fetch(url).decode("utf-8", errors="replace"))
+        parser.feed(page)
         localized_name = html.unescape(parser.values.get("og:title", "")).strip()
         description = html.unescape(parser.values.get("og:description", "")).strip()
+        if not localized_name or not description or description.startswith("path of exile is simply"):
+            fallback = SkillPageParser()
+            fallback.feed(page)
+            localized_name = localized_name or fallback.name
+            description = description or fallback.description
         if not localized_name or not description or description.startswith("path of exile is simply"):
             raise RuntimeError("localized skill metadata is unavailable")
     except (HTTPError, URLError, TimeoutError, OSError, RuntimeError):

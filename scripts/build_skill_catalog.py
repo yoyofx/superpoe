@@ -15,6 +15,11 @@ SKILLS_ROOT = POB_DATA / "Skills"
 SKILL_ICON_INDEX = ROOT / "public" / "data" / "skill-icons.json"
 ITEM_ICON_INDEX = ROOT / "public" / "data" / "item-icons.json"
 OUTPUT = ROOT / "public" / "data" / "skill-catalog.json"
+GENERIC_SUPPORT_ICON_BY_COLOR = {
+    1: "/assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BlankRedSupportGem.webp",
+    2: "/assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BlankGreenSupportGem.webp",
+    3: "/assets/skills/poe2db/Art/2DItems/Gems/New/NewSupport/BlankBlueSupportGem.webp",
+}
 
 
 def normalize(value: str) -> str:
@@ -357,6 +362,13 @@ def build_catalog() -> dict[str, Any]:
         if entry["userVisible"] and not entry.get("icon") and family in family_icons:
             entry["icon"], entry["iconFallbackFrom"] = family_icons[family]
             entry["iconSource"] = "family-fallback"
+    for entry in entries.values():
+        if not entry["userVisible"] or entry.get("icon") or entry.get("type") != "support":
+            continue
+        fallback = GENERIC_SUPPORT_ICON_BY_COLOR.get(entry.get("color"))
+        if fallback and (ROOT / "public" / fallback.lstrip("/")).is_file():
+            entry["icon"] = fallback
+            entry["iconSource"] = "generic-fallback"
 
     lookup: dict[str, str] = {}
     for skill_id, entry in entries.items():
@@ -383,7 +395,7 @@ def build_catalog() -> dict[str, Any]:
         "active": sum(entry["type"] == "active" for entry in visible),
         "support": sum(entry["type"] == "support" for entry in visible),
         "granted": sum(entry["type"] == "granted" for entry in visible),
-        "iconFallbacks": sum(entry.get("iconSource") == "family-fallback" for entry in visible),
+        "iconFallbacks": sum(entry.get("iconSource") in ("family-fallback", "generic-fallback") for entry in visible),
         "localizedDescriptions": {
             language: sum(bool(entry.get("localizedDescriptions", {}).get(language)) for entry in visible)
             for language in ("zh-rCN", "zh-rTW", "ko-KR")

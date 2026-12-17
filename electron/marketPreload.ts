@@ -17,6 +17,7 @@ import {
   buildOfficialMarketSuggestionCatalogAsync,
   type OfficialMarketSuggestionCatalog,
 } from '../src/engine/marketOfficialSuggestions.js'
+import { parseOfficialCacheValue } from '../src/engine/officialTradeCache.js'
 
 let language: UiLanguage = 'en'
 const l = (en: string, zhCN: string, zhTW: string, koKR: string) => desktopText(language, en, zhCN, zhTW, koKR)
@@ -196,31 +197,10 @@ const OFFICIAL_TRADE_DATA_PATHS = {
   stats: '/api/trade2/data/stats',
 } as const
 
-function parseOfficialCacheValue(value: string | null): unknown {
-  if (!value) return undefined
-  let parsed: unknown = value
-  for (let attempt = 0; attempt < 4 && typeof parsed === 'string'; attempt += 1) {
-    try { parsed = JSON.parse(parsed) } catch { return undefined }
-  }
-  const record = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-    ? parsed as Record<string, unknown>
-    : undefined
-  const expires = record?.expires
-  if (typeof expires === 'number' && expires > 0) {
-    const now = expires > 1_000_000_000_000 ? Date.now() : Math.floor(Date.now() / 60_000)
-    if (expires <= now) return undefined
-  }
-  const cachedValue = record?.value
-  if (typeof cachedValue === 'string') {
-    try { return JSON.parse(cachedValue) } catch { return undefined }
-  }
-  const result = cachedValue ?? parsed
-  return result == null ? undefined : result
-}
-
 function readOfficialCache(key: string): unknown {
   try {
-    return parseOfficialCacheValue(window.localStorage?.getItem(key) || null)
+    const storage = window.localStorage
+    return parseOfficialCacheValue(storage?.getItem(key), storage?.getItem(`${key}-cacheexpiration`))
   } catch {
     return undefined
   }

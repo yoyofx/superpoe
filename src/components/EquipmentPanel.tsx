@@ -881,6 +881,13 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
           <h2>{translateItemName(item.name, item.rarity, lang)}</h2>
           {item.name !== item.baseType && <p>{translateItemText(item.baseType)}</p>}
         </div>
+        <button
+          type="button"
+          className="equipment-inspector-close"
+          onClick={onClose}
+          title={t('equipment.closeDetails')}
+          aria-label={t('equipment.closeDetails')}
+        ><X /></button>
       </header>
 
       <div className="equipment-inspector-actions" role="toolbar" aria-label={l('Item actions', '装备功能', '裝備功能', '아이템 작업')}>
@@ -947,13 +954,6 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
           {copyState === 'copied' ? <Check /> : <Clipboard />}
           <span>{t(copyState === 'copied' ? 'equipment.copiedPob' : copyState === 'error' ? 'equipment.copyPobFailed' : 'equipment.copyPob')}</span>
         </button>
-        <button
-          type="button"
-          className="equipment-inspector-close"
-          onClick={onClose}
-          title={t('equipment.closeDetails')}
-          aria-label={t('equipment.closeDetails')}
-        ><X /></button>
       </div>
 
       <div className="inspector-scroll" ref={scrollRef}>

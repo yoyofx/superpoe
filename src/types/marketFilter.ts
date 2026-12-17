@@ -13,6 +13,7 @@ export interface MarketFilterOptionView {
   key: string
   value: string | number | null
   label: string
+  description?: string
   source?: string
   group?: string
   disabled?: boolean
@@ -120,6 +121,7 @@ export interface MarketFilterSelectedStatView {
   token: string
   id: string
   label: string
+  description?: string
   total: number
   min: string
   max: string

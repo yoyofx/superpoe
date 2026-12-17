@@ -106,6 +106,7 @@ export function validateFilterPlan(value: unknown): FilterPlan {
       id: text(rule.id, `${path}.id`), name: text(rule.name, `${path}.name`),
       enabled: bool(rule.enabled, `${path}.enabled`), hidden: bool(rule.hidden, `${path}.hidden`),
       items: { enabled: bool(items.enabled, `${path}.items.enabled`), ids: ids(items.ids, `${path}.items.ids`) },
+      ...(rule.syncItemsWithCatalog === true ? { syncItemsWithCatalog: true } : {}),
       price: { enabled: bool(price.enabled, `${path}.price.enabled`), min, max }, drop,
       ...(rarity ? { rarity: { enabled: bool(rarity.enabled, `${path}.rarity.enabled`), value: oneOf<FilterRarity>(rarity.value, rarities, `${path}.rarity.value`) } } : {}),
       effects: effects(rule.effects, `${path}.effects`),

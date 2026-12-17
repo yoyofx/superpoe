@@ -13,3 +13,20 @@ export interface GameDirectoryDetectionResult {
   executablePath?: string
   source?: GameDirectoryDetectionSource
 }
+
+export type GameLaunchLanguage = 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'
+
+export interface GameLaunchRequest {
+  realm: 'global'
+  directory?: string
+  language: GameLaunchLanguage
+}
+
+export interface GameLaunchResult {
+  realm: 'global'
+  status: 'started' | 'running' | 'not-found' | 'unsupported' | 'failed'
+  directory?: string
+  executablePath?: string
+  languageArgument?: string
+  error?: string
+}
