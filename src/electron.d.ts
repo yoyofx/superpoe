@@ -128,6 +128,7 @@ declare global {
       restartAsAdministrator(): Promise<{ status: 'started' | 'already-elevated' | 'cancelled' | 'unsupported' }>
       detectGameDirectory(realm: import('@/types/gameDirectory').GameDirectoryRealm): Promise<import('@/types/gameDirectory').GameDirectoryDetectionResult>
       chooseGameDirectory(realm: import('@/types/gameDirectory').GameDirectoryRealm, currentDirectory?: string): Promise<import('@/types/gameDirectory').GameDirectoryDetectionResult>
+      launchGame(request: import('@/types/gameDirectory').GameLaunchRequest): Promise<import('@/types/gameDirectory').GameLaunchResult>
       setAppContext(context: { defaultRealm: import('@/types/tree').BuildRealm; language: import('@/i18n/translationLoader').Language; priceCheckEnabled: boolean; priceCheckHotkey: string; gameDirectory?: string }): Promise<void>
       initPobLua(): Promise<{
         available: boolean

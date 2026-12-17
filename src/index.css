@@ -1989,7 +1989,9 @@ svg { flex: 0 0 auto; }
 .save-state.error { color: #c76b66; }
 .save-state.error i { background: #e6424f; }
 .save-notice { position: fixed; z-index: 180; top: 102px; right: 16px; min-width: 210px; min-height: 42px; display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid #4e4a40; background: #151713; color: #c8c0b0; box-shadow: 0 10px 28px rgba(0, 0, 0, .5); font-size: 11px; animation: save-notice-in .16s ease-out; }
-.global-game-status { position: relative; width: 32px; height: 32px; flex: 0 0 auto; display: inline-grid; place-items: center; border: 1px solid #4d493e; border-radius: 0; background: var(--control); color: #8e887d; cursor: help; outline: 0; transition: color .16s ease, border-color .16s ease, background-color .16s ease; }
+.global-game-status { position: relative; width: 32px; height: 32px; flex: 0 0 auto; display: inline-grid; place-items: center; padding: 0; border: 1px solid #4d493e; border-radius: 0; background: var(--control); color: #8e887d; font: inherit; appearance: none; -webkit-appearance: none; cursor: help; outline: 0; transition: color .16s ease, border-color .16s ease, background-color .16s ease; }
+.global-game-status.launchable { cursor: pointer; }
+.global-game-status.launchable:disabled { cursor: default; opacity: .72; }
 .global-game-status:hover, .global-game-status:focus-visible { border-color: #776b52; background: #1a1b16; }
 .global-game-status::after { content: attr(data-tooltip); position: absolute; z-index: 200; top: calc(100% + 8px); right: 0; width: max-content; max-width: 260px; padding: 7px 9px; border: 1px solid #5c513c; background: #0d100e; color: #d0c6b4; box-shadow: 0 8px 20px rgba(0, 0, 0, .62); font-size: 10px; line-height: 1.35; white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-3px); transition: opacity .12s ease, transform .12s ease, visibility .12s ease; }
 .global-game-status:hover::after, .global-game-status:focus-visible::after { opacity: 1; visibility: visible; transform: translateY(0); }

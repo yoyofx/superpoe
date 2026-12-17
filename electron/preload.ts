@@ -117,6 +117,7 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   restartAsAdministrator: () => ipcRenderer.invoke('pob2:restart-as-admin') as Promise<{ status: 'started' | 'already-elevated' | 'cancelled' | 'unsupported' }>,
   detectGameDirectory: (realm: 'cn' | 'global') => ipcRenderer.invoke('pob2:detect-game-directory', realm) as Promise<import('../src/types/gameDirectory.js').GameDirectoryDetectionResult>,
   chooseGameDirectory: (realm: 'cn' | 'global', currentDirectory?: string) => ipcRenderer.invoke('pob2:choose-game-directory', { realm, currentDirectory }) as Promise<import('../src/types/gameDirectory.js').GameDirectoryDetectionResult>,
+  launchGame: (request: import('../src/types/gameDirectory.js').GameLaunchRequest) => ipcRenderer.invoke('pob2:launch-game', request) as Promise<import('../src/types/gameDirectory.js').GameLaunchResult>,
   setAppContext: (context: { defaultRealm: 'cn' | 'global'; language: 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'; priceCheckEnabled: boolean; priceCheckHotkey: string; gameDirectory?: string }) => ipcRenderer.invoke('pob2:set-app-context', context),
   initPobLua: () => ipcRenderer.invoke('pob2:lua-init'),
   calculatePobLua: (payload: import('../src/types/calc.js').SkillCalculationSelection & { xml: string }) => ipcRenderer.invoke('pob2:lua-calculate', payload),
