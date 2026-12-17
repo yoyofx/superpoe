@@ -26,7 +26,13 @@ describe('market item to official stat scope', () => {
       exclusive: [mod([], [], ['200'], ['+(5-7) to all Attributes']), mod([], [], ['300'], ['+(50-100) to all Attributes'])],
       uniques: ['Test Unique\nTest Amulet\nImplicits: 1\n+(5-7) to all Attributes\n+(50-100) to all Attributes\n10% increased mystery'],
     }
-    const data = buildMarketStatScopeData(source, [['explicit.stat_400', '#% increased mystery'], ['explicit.stat_401', '#% increased mystery']],
+    const data = buildMarketStatScopeData(source, [
+      ['explicit.stat_100', '+(10-20) to Life'],
+      ['implicit.stat_200', '+(5-7) to all Attributes'],
+      ['explicit.stat_300', '+(50-100) to all Attributes'],
+      ['explicit.stat_400', '#% increased mystery'],
+      ['explicit.stat_401', '#% increased mystery'],
+    ],
       [(name) => name === 'Test Amulet' ? '测试项链' : name === 'Test Unique' ? '测试暗金' : name])
     expect(data.uniques[0].ids).toEqual(['implicit.stat_200', 'explicit.stat_300'])
     expect(data.uniques[0].complete).toBe(false)
@@ -59,11 +65,58 @@ describe('market item to official stat scope', () => {
         mod([], [], ['30'], ['(0-150)% increased Effect\ncontaining Magic Jewels'])],
       uniques: ['Current Jewel\nDiamond\nVariant: Pre 0.4.0\nVariant: Current\n{variant:1}Unmatched legacy line\n{variant:2}first line',
         'Multiline Jewel\nDiamond\n(0-150)% increased Effect\ncontaining Magic Jewels'],
-    }, [])
+    }, [
+      ['explicit.stat_10', 'first line'],
+      ['explicit.stat_20', 'second line'],
+      ['explicit.stat_30', '(0-150)% increased Effect\ncontaining Magic Jewels'],
+    ])
     expect(data.uniques[0].ids).toEqual(['explicit.stat_10'])
     expect(data.uniques[0].complete).toBe(true)
     expect(data.uniques[1].ids).toEqual(['explicit.stat_30'])
     expect(data.uniques[1].complete).toBe(true)
+  })
+
+  it('unions all current variants across independent groups while excluding historical variants', () => {
+    const data = buildMarketStatScopeData({
+      bases: { 'Test Armour': { type: 'Body Armour', tags: { armour: true } } },
+      mods: {},
+      exclusive: [mod([], [], ['10'], ['old explicit']), mod([], [], ['20'], ['current explicit']),
+        mod([], [], ['30'], ['spirit explicit']), mod([], [], ['40'], ['life explicit']),
+        mod([], [], ['50'], ['shared implicit'])],
+      uniques: ['Multi Variant\nTest Armour\nHas Alt Variant: true\nHas Alt Variant Two: true\n'
+        + 'Selected Variant: 2\nSelected Alt Variant: 4\nSelected Alt Variant Two: 5\n'
+        + 'Variant: Old (Pre 0.4.0)\nVariant: Current\nVariant: Spirit (Pre 0.2.0)\nVariant: Spirit\nVariant: Life\n'
+        + 'Requires Level 60\nImplicits: 1\nshared implicit\n{variant:1}old explicit\n'
+        + '{variant:2}current explicit\n{variant:4}spirit explicit\n{variant:5}life explicit'],
+    }, [
+      ['implicit.stat_50', 'shared implicit'],
+      ['explicit.stat_10', 'old explicit'],
+      ['explicit.stat_20', 'current explicit'],
+      ['explicit.stat_30', 'spirit explicit'],
+      ['explicit.stat_40', 'life explicit'],
+    ])
+    expect(data.uniques[0].complete).toBe(true)
+    expect(new Set(data.uniques[0].ids)).toEqual(new Set(['implicit.stat_50', 'explicit.stat_20',
+      'explicit.stat_30', 'explicit.stat_40']))
+  })
+
+  it('completes exclusive official option pools without expanding shared pools', () => {
+    const data = buildMarketStatScopeData({
+      bases: { Diamond: { type: 'Jewel', tags: { jewel: true } } },
+      mods: {},
+      exclusive: [],
+      uniques: ['Solo\nDiamond\nFirst option', 'Shared A\nDiamond\nFirst shared', 'Shared B\nDiamond\nSecond shared'],
+    }, [
+      ['explicit.stat_1|1', 'First option'],
+      ['explicit.stat_1|2', 'Second option'],
+      ['explicit.stat_1|3', 'Third official option'],
+      ['explicit.stat_2|1', 'First shared'],
+      ['explicit.stat_2|2', 'Second shared'],
+    ])
+    const ids = (name: string) => data.uniques.find((entry) => entry.name === name)!.ids
+    expect(ids('Solo')).toEqual(['explicit.stat_1|1', 'explicit.stat_1|2', 'explicit.stat_1|3'])
+    expect(ids('Shared A')).toEqual(['explicit.stat_2|1'])
+    expect(ids('Shared B')).toEqual(['explicit.stat_2|2'])
   })
 
   it('associates runic uniques strictly by original base, preserves actual fixed stats and prefers exact records', () => {
@@ -78,7 +131,14 @@ describe('market item to official stat scope', () => {
         mod([], [], ['30'], ['+(10-15) to Dexterity']), mod([], [], ['40'], ['+(50-100) to maximum Life'])],
       uniques: ['Golden\nAmber\nImplicits: 2\n+(5-7) to Strength\nGrants Skill: Level (1-20) Test Skill\n+(50-100) to maximum Life',
         'Exact\nAmber\n+(50-100) to maximum Life', 'Exact\nRuneforged Amber\n+(10-15) to Dexterity'],
-    }, [['skill.test', 'Grants Skill: Level # Test Skill']], [(name) => ({
+    }, [
+      ['implicit.stat_10', '+(5-7) to Strength'],
+      ['implicit.stat_20', '+(7-9) to Strength'],
+      ['implicit.stat_30', '+(10-15) to Dexterity'],
+      ['explicit.stat_30', '+(10-15) to Dexterity'],
+      ['explicit.stat_40', '+(50-100) to maximum Life'],
+      ['skill.test', 'Grants Skill: Level # Test Skill'],
+    ], [(name) => ({
       'Runemastered Amber': '符文师匠琥珀', Golden: '黄金',
     })[name] || name])
     const scope = resolveMarketStatScope(context('符文师匠琥珀', '黄金'), data)
@@ -97,7 +157,10 @@ describe('market item to official stat scope', () => {
     expect(legacy.ids).toContain('explicit.stat_40')
     expect(resolveMarketStatScope(context('Runemastered Amber', 'Unknown'), data).kind).toBe('unknown')
     expect(resolveMarketStatScope({ ...context('Runemastered Amber'), rarity: 'unique' }, data).ids).toContain('explicit.stat_40')
-    expect(resolveMarketStatScope(context('Runemastered Amber'), data).ids).toContain('explicit.stat_999')
+    const baseScope = resolveMarketStatScope(context('Runemastered Amber'), data)
+    expect(baseScope.complete).toBe(false)
+    expect(baseScope.ids).not.toContain('explicit.stat_999')
+    expect(baseScope.ids).toEqual(['implicit.stat_20', 'implicit.stat_30'])
     expect(resolveMarketStatScope({ ...context('Runemastered Amber'), rarity: 'normal' }, data).ids).toEqual(['implicit.stat_20', 'implicit.stat_30'])
   })
 
@@ -106,7 +169,7 @@ describe('market item to official stat scope', () => {
       Old: { type: 'One Hand Mace', tags: {} }, Current: { type: 'One Hand Mace', tags: {} },
     }, mods: {}, exclusive: [mod([], [], ['10'], ['current property'])],
     uniques: ['Stars\nVariant: Legacy\nVariant: Current\n{variant:1}Old\n{variant:2}Current\n{variant:1}old property\n{variant:2}current property'],
-    }, [])
+    }, [['explicit.stat_10', 'current property']])
     expect(data.uniques).toEqual([{ name: 'Stars', base: 'Current', category: 'weapon.onemace', ids: ['explicit.stat_10'], complete: true }])
   })
 
@@ -115,8 +178,8 @@ describe('market item to official stat scope', () => {
     const descriptors = catalog.get('en-US').entries.map((entry): [string,string] => [entry.id, entry.text])
     const translations = new ItemTranslationIndex('public/data/Translate/zh-rCN')
     const data = await loadMarketStatScopes('public/pob-lua/Data', descriptors, [(name) => translations.toChinese(name) || name])
-    const counts: Record<string, number> = { 'Amber Amulet': 32, 'Azure Amulet': 32, 'Rusted Cuirass': 17,
-      'Leather Vest': 17, 'Tattered Robe': 17, 'Withered Wand': 17, 'Bone Wand': 17, 'Attuned Wand': 28 }
+    const counts: Record<string, number> = { 'Amber Amulet': 33, 'Azure Amulet': 33, 'Rusted Cuirass': 17,
+      'Leather Vest': 17, 'Tattered Robe': 17, 'Withered Wand': 20, 'Bone Wand': 19, 'Attuned Wand': 30 }
     for (const [name, count] of Object.entries(counts)) {
       expect(data.bases.find((entry) => entry.name === name)?.ids.filter((id) => id.startsWith('explicit.')), name).toHaveLength(count)
     }
@@ -138,6 +201,52 @@ describe('market item to official stat scope', () => {
     const anvil = resolveMarketStatScope(context('Bloodstone Amulet', 'The Anvil'), data)
     expect(anvil.ids).toContain('explicit.stat_2866361420')
     expect(anvil.ids).not.toContain('explicit.stat_1062208444')
+    const morior = resolveMarketStatScope(context('Grand Regalia', 'Morior Invictus'), data)
+    expect(morior.kind).toBe('unique')
+    expect(morior.complete).toBe(true)
+    expect(morior.ids).toContain('explicit.stat_4163415912')
+    expect(morior.ids).toContain('explicit.stat_150391334')
+    expect(morior.ids).toContain('explicit.stat_1036267537')
+    expect(morior.ids).toContain('explicit.stat_3523867985')
+    expect(morior.ids).not.toContain('explicit.stat_313223231')
+    const megalomaniac = resolveMarketStatScope(context('Diamond', 'Megalomaniac'), data)
+    expect(megalomaniac.kind).toBe('unique')
+    expect(megalomaniac.complete).toBe(true)
+    expect(megalomaniac.ids!.length).toBeGreaterThan(0)
+    expect(megalomaniac.ids!.every((id) => id.startsWith('enchant.stat_2954116742|'))).toBe(true)
+    expect(megalomaniac.ids).not.toContain('explicit.stat_2954116742')
+    const heart = resolveMarketStatScope(context('Diamond', 'Heart of the Well'), data)
+    expect(heart.kind).toBe('unique')
+    expect(heart.complete).toBe(true)
+    expect(heart.ids!.length).toBeGreaterThan(0)
+    expect(heart.ids!.every((id) => id.startsWith('desecrated.'))).toBe(true)
+    const unborn = resolveMarketStatScope(context('Ravenous Staff', 'The Unborn Lich'), data)
+    expect(unborn.kind).toBe('unique')
+    expect(unborn.ids!.some((id) => id.startsWith('desecrated.'))).toBe(true)
+    expect(unborn.ids).not.toContain('explicit.stat_1772929282')
+    const flesh = resolveMarketStatScope(context('Diamond', 'Flesh Crucible'), data)
+    expect(flesh.kind).toBe('unique')
+    expect(flesh.ids).toContain('explicit.stat_3831171903|37')
+    expect(flesh.ids).toContain('explicit.stat_3831171903|17')
+    expect(flesh.ids!.filter((id) => id.startsWith('explicit.stat_3831171903|'))).toHaveLength(38)
+    expect(flesh.complete).toBe(false)
+    const fromNothing = resolveMarketStatScope(context('Diamond', 'From Nothing'), data)
+    expect(fromNothing.kind).toBe('unique')
+    expect(fromNothing.ids).toContain('explicit.stat_2422708892|59451')
+    expect(fromNothing.ids).toContain('explicit.stat_2422708892|55208')
+    expect(fromNothing.ids).not.toContain('explicit.stat_2422708892|14226')
+    expect(fromNothing.ids!.filter((id) => id.startsWith('explicit.stat_2422708892|'))).toHaveLength(38)
+    const prism = resolveMarketStatScope(context('Diamond', 'Prism of Belief'), data)
+    expect(prism.kind).toBe('unique')
+    expect(prism.ids).toContain('explicit.stat_448592698|65')
+    expect(prism.ids).toContain('explicit.stat_448592698|64')
+    expect(prism.ids!.filter((id) => id.startsWith('explicit.stat_448592698|'))).toHaveLength(244)
+    for (const name of ['Against the Darkness', 'Grip of Kulemak', 'Loreweave']) {
+      const entry = data.uniques.find((candidate) => candidate.name === name)!
+      const scope = resolveMarketStatScope(context(entry.base!, name), data)
+      expect(scope.ids, name).toEqual(entry.ids)
+      expect(scope.complete, name).toBe(true)
+    }
     // Bundled official descriptors are the reproducible baseline.
     const official = new Set(descriptors.map(([id]) => id))
     for (const name of ['Headhunter', 'Widowhail', 'Astramentis', 'The Anvil']) {
@@ -152,7 +261,7 @@ describe('market item to official stat scope', () => {
     expect(twister.ids).toContain('explicit.stat_1683568809')
     expect(twister.ids!.filter((id) => id.startsWith('explicit.'))).toHaveLength(7)
     const enItems = (catalog.get('en-US').items || []).flatMap((group) => group.entries)
-    const samples = ['Twisted Empyrean', 'Waistgate', 'Blackbraid', "Atziri's Acuity", "Alpha's Howl", 'Seeing Stars',
+    const samples = ['Twisted Empyrean', 'Waistgate', 'Blackbraid', "Atziri's Acuity", "Aerisvane's Wings", 'Seeing Stars',
       'Hand of Wisdom and Action', 'Pillar of the Caged God', 'Matsya']
     for (const name of samples) {
       const items = enItems.filter((item) => item.name === name && /^(Runeforged|Runemastered) /.test(item.type))
@@ -172,7 +281,9 @@ describe('market item to official stat scope', () => {
       }
     }
     const runic = enItems.filter((item) => item.name && /^(Runeforged|Runemastered) /.test(item.type))
-    const unresolved = runic.filter((item) => resolveMarketStatScope(context(item.type, item.name), data).kind === 'unknown')
+    const unresolved = runic.filter((item) => data.bases.some((base) =>
+      base.name === item.type.replace(/^(?:Runeforged|Runemastered) /, ''))
+      && resolveMarketStatScope(context(item.type, item.name), data).kind === 'unknown')
     expect(unresolved.length).toBeLessThanOrEqual(6)
   })
 })

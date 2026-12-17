@@ -2,6 +2,7 @@ local compatibility = {}
 
 local bondedCondition = "CanUseBondedModifiers"
 local idolUnlockLine = "Idols socketed in this item gain the benefits of their Bonded modifiers"
+local otherIdolUnlockLine = "Other Idols socketed in this item gain the benefits of their Bonded modifiers"
 
 -- Use the declared socket names and the current base's augment catalog. If
 -- two kinds of augment contribute the same line, its scope is ambiguous.
@@ -88,10 +89,10 @@ function compatibility.install(modLib)
 					modLib.createMod("Ward", "BASE", 1, { type = "PercentStat", stat = "Life", percent = percent }),
 				}, nil
 			end
+			if line == idolUnlockLine or line == otherIdolUnlockLine then
+				return { modLib.createMod("SocketedIdolsUseBondedModifiers", "FLAG", true) }, nil
+			end
 			if useBondedCompatibility then
-				if line == idolUnlockLine then
-					return { modLib.createMod("SocketedIdolsUseBondedModifiers", "FLAG", true) }, nil
-				end
 				local body = line:match("^Bonded: ([^\r\n]+)$")
 				if body then
 					local bodyMods, bodyExtra = parseMod(body, ...)

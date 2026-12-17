@@ -33,7 +33,7 @@
   .\scripts\build-local.ps1 -SkipUpstreams
 
 .EXAMPLE
-  .\scripts\build-local.ps1 -WithPipeline -TreeVersion 0_5
+  .\scripts\build-local.ps1 -WithPipeline -TreeVersion 1_0
 #>
 [CmdletBinding()]
 param(

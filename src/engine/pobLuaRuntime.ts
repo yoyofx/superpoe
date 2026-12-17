@@ -14,76 +14,16 @@ export interface PobLuaManifest {
   files: Array<{ path: string; hash: string; size: number }>
 }
 
-const TRADE_HELPERS_PATCHES: Array<[string, string]> = [
-  [
-    ':gsub("{.-} to {.-}", string.format("(%s to %s)", numberPattern, numberPattern))',
-    ':gsub("{.-} to {.-}", function()\n\t\t\t\treturn string.format("(%s to %s)", numberPattern, numberPattern)\n\t\t\tend)',
-  ],
-  [
-    '"%%%+%?(%%%-%?" .. numberPattern .. ")")',
-    'function()\n\t\t\t\t\treturn "%%%+%?(%%%-%?" .. numberPattern .. ")"\n\t\t\t\tend)',
-  ],
-]
-
-export function applyBrowserCompatibility(path: string, source: string): string {
-  // PoB's LuaJIT supports compound assignments; browser Lua 5.4 does not.
-  // The pinned sources use only simple lvalues and single-line expressions.
-  let patched = source
-  if (/^(Classes|Modules|Export\/Scripts)\//.test(path)) {
-    patched = patched.replace(
-      /(^[ \t]*|\bthen |\bdo )([\w.]+(?:\[\w+\])?) (\+|-|\.\.)= ([^\r\n]+?)(?= elseif | end\s*$|\r?$)/gm,
-      '$1$2 = $2 $3 ($4)',
-    )
-  }
-  // Optional indexing in these files only reads a table field or a plain index.
-  if (['Classes/Item.lua', 'Classes/GemTooltip.lua', 'Classes/PassiveTreeView.lua',
-    'Modules/BuildExportPoE2.lua', 'Modules/ModParser.lua'].includes(path)) {
-    patched = patched.replace(/([\w.]+(?:\[\w+\])?)\?\.(\w+(?:\.\w+)*|\[\w+(?:\[\w+\])?\])/g,
-      (_, base: string, key: string) => `(${base} and ${base}${key.startsWith('[') ? '' : '.'}${key})`)
-  }
-  // These loops use LuaJIT's continue. Put the label at the loop's own
-  // closing end, not at the end of a nested conditional or the outer loop.
-  const loops = path === 'Classes/Item.lua' ? [
-    'for modId, modData in pairs(self.affixes) do',
-    'for _, modMagnitudeMod in ipairs(self.modMagnitudeMods) do',
-    'for _, mod in ipairs(mods or {}) do',
-  ] : path === 'Modules/BuildExportPoE2.lua' ? ['for _, group in ipairs(skillSet.socketGroupList) do'] : []
-  for (const [i, loop] of loops.entries()) {
-    const start = patched.indexOf(loop)
-    const indent = patched.slice(patched.lastIndexOf('\n', start), start)
-    const end = patched.indexOf(indent + 'end', start)
-    const body = patched.slice(start, end)
-    if (start < 0 || end < 0 || !/\bcontinue\b/.test(body)) throw new Error('Unexpected PoB loop: ' + loop)
-    const label = 'next_iteration_' + i
-    patched = patched.slice(0, start) + body.replace(/\bcontinue\b/, 'goto ' + label)
-      + indent + '\t::' + label + '::' + patched.slice(end)
-  }
-  if (path === 'HeadlessWrapper.lua') {
-    // The browser has no stdin to acknowledge PoB startup failures.
-    patched = patched.replace('io.read("*l")', 'error(__mainObject__.promptMsg)')
-  }
-  if (path === 'Classes/TradeHelpers.lua') {
-    for (const [original, replacement] of TRADE_HELPERS_PATCHES) {
-      if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
-      patched = patched.replace(original, replacement)
-    }
-  }
-  if (path === 'Modules/CalcOffence.lua') {
-    patched = patched.replace('|_, key| -> skillCfg.skillCond[key] or cfg.skillCond[key]',
-      'function(_, key) return skillCfg.skillCond[key] or cfg.skillCond[key] end')
-    for (const expression of ['entry.distance', 'entry.capped', 'entry.excess']) {
-      const original = `string.len(${expression})`
-      const replacement = `string.len(tostring(${expression}))`
-      if (!patched.includes(original)) throw new Error(`Browser compatibility patch no longer matches: ${path}`)
-      patched = patched.split(original).join(replacement)
-    }
-  }
-  return patched
-}
+export { applyBrowserCompatibility } from './pobLuaBrowserCompatibility'
 
 export function installHostCompatibility(engine: LuaEngine) {
   engine.doStringSync(`
     arg = arg or {}
+    if io then
+      io.read = function()
+        error("PoB headless startup failed; promptMsg was set during initialization")
+      end
+    end
     unpack = table.unpack or unpack
     loadstring = loadstring or load
     math.atan2 = math.atan2 or math.atan
@@ -312,6 +252,8 @@ export function installBuildHelpers(engine: LuaEngine) {
         end
       end
     end
+
+    require("SkillGroupRuntime").install()
   `)
 }
 
@@ -397,18 +339,9 @@ if mo and mo.promptMsg then
 end
 
 local calcsModule = build.calcsTab and build.calcsTab.calcs
+local skillGroupRuntime = require("SkillGroupRuntime")
 local dpsSocketGroups = build.skillsTab and build.skillsTab.socketGroupList or {}
 local dpsDisplayNameOriginal
-local dpsMarkerPrefix = "@@SUPERPOE_DPS:"
-local dpsMarkerSuffix = "@@"
-local function dpsGroupId(activeSkill)
-  local socketGroup = activeSkill and activeSkill.socketGroup
-  if not socketGroup then return nil end
-  for index, candidate in ipairs(dpsSocketGroups) do
-    if candidate == socketGroup then return tostring(index) end
-  end
-  return nil
-end
 local function restoreDpsDisplayName()
   if dpsDisplayNameOriginal and calcsModule then
     calcsModule.getActiveSkillDisplayName = dpsDisplayNameOriginal
@@ -419,14 +352,12 @@ if not characterOnly and calcsModule and calcsModule.getActiveSkillDisplayName t
   dpsDisplayNameOriginal = calcsModule.getActiveSkillDisplayName
   calcsModule.getActiveSkillDisplayName = function(activeSkill)
     local name = dpsDisplayNameOriginal(activeSkill)
-    local groupId = dpsGroupId(activeSkill)
-    if not groupId then return name end
-    local activeEffect = activeSkill and activeSkill.activeEffect
-    local grantedEffect = activeEffect and activeEffect.grantedEffect
-    local skillId = grantedEffect and grantedEffect.id or ""
-    return name .. dpsMarkerPrefix .. groupId .. ":" .. skillId .. dpsMarkerSuffix
+    return skillGroupRuntime.markActiveSkillName(build, activeSkill, name)
   end
 end
+local requestedGroupId = __pobSkillGroupId ~= nil and tostring(__pobSkillGroupId) or nil
+if requestedGroupId == "" then requestedGroupId = nil end
+local requestedGroup
 
 local calcOk, calcErr = pcall(function()
   local calcsTab = build.calcsTab
@@ -459,7 +390,16 @@ local calcOk, calcErr = pcall(function()
   elseif not validModes[calcsTab.input.misc_buffMode] then
     calcsTab.input.misc_buffMode = "EFFECTIVE"
   end
-  calcsTab.input.skill_number = tonumber(__pobSkillGroupId) or build.mainSocketGroup or 1
+  if requestedGroupId then
+    local resolvedIndex, resolvedGroup = skillGroupRuntime.resolveGroup(build, requestedGroupId)
+    if not resolvedGroup then
+      error("Skill group not found: " .. tostring(requestedGroupId))
+    end
+    calcsTab.input.skill_number = resolvedIndex
+    requestedGroup = resolvedGroup
+  else
+    calcsTab.input.skill_number = tonumber(build.mainSocketGroup) or 1
+  end
 
   local socketGroup = build.skillsTab and build.skillsTab.socketGroupList[calcsTab.input.skill_number]
   if socketGroup then
@@ -494,6 +434,31 @@ local calcOk, calcErr = pcall(function()
   calcsTab.mainOutput = nil
   build.buildFlag = true
   calcsTab:BuildOutput()
+  if requestedGroupId then
+    local activeSkills = requestedGroup.displaySkillListCalcs or requestedGroup.displaySkillList
+    if not activeSkills or #activeSkills == 0 then
+      error("Skill group has no calculated active skills: " .. tostring(requestedGroupId))
+    end
+    local selectedIndex = tonumber(__pobActiveSkillIndex) or tonumber(requestedGroup.mainActiveSkillCalcs) or 1
+    local expectedSkill = activeSkills[selectedIndex]
+    if not expectedSkill then
+      error("Active skill option " .. tostring(selectedIndex) .. " was not found in skill group " .. tostring(requestedGroupId))
+    end
+    local calculatedMainSkill = calcsTab.calcsEnv and calcsTab.calcsEnv.player and calcsTab.calcsEnv.player.mainSkill
+    if not calculatedMainSkill or calculatedMainSkill.socketGroup ~= requestedGroup then
+      error("Calculated active skill did not match requested skill group")
+    end
+    if tonumber(requestedGroup.mainActiveSkillCalcs) ~= selectedIndex then
+      error("Active skill option " .. tostring(selectedIndex) .. " did not match the calculated skill")
+    end
+    local expectedId = expectedSkill.activeEffect and expectedSkill.activeEffect.grantedEffect
+      and expectedSkill.activeEffect.grantedEffect.id
+    local actualId = calculatedMainSkill.activeEffect and calculatedMainSkill.activeEffect.grantedEffect
+      and calculatedMainSkill.activeEffect.grantedEffect.id
+    if expectedId ~= actualId then
+      error("Calculated active skill did not match requested option")
+    end
+  end
   if __pobSkillGroupId or __pobCalcMode or __pobActiveSkillIndex or __pobSkillPartIndex or __pobStatSetIndex
     or __pobActor or __pobMinionSkillIndex or __pobMinionStatSetIndex then
     return calcsTab.calcsEnv
@@ -710,62 +675,43 @@ local function readConfigSnapshot()
   return snapshot
 end
 
--- Full DPS rows only carry their display name.  The project-owned marker added
--- above gives us a stable group/skill identity, so recover the PoB skill flags
--- here without changing any upstream Lua files.
 local dpsSkillMetadataByKey = {}
 local function getDpsSkillMetadata(activeSkill)
-  local activeEffect = activeSkill and activeSkill.activeEffect
-  local grantedEffect = activeEffect and activeEffect.grantedEffect
-  local sourceGem = activeEffect and (activeEffect.gemData
-    or (activeEffect.srcInstance and activeEffect.srcInstance.gemData))
-  local parentGrantedEffect = sourceGem and sourceGem.grantedEffect
-  local parentSkillId = parentGrantedEffect and parentGrantedEffect.id
-  local skillId = grantedEffect and grantedEffect.id
-  if parentSkillId == skillId then parentSkillId = nil end
-  local parentSkillName = sourceGem and StripEscapes(sourceGem.name or sourceGem.baseTypeName or "") or ""
-  if parentSkillName == "" then parentSkillName = nil end
-  local flags = activeEffect and (activeEffect.statSetCalcs and activeEffect.statSetCalcs.skillFlags
-    or activeEffect.statSet and activeEffect.statSet.skillFlags) or {}
-  local skillTypes = activeSkill and (activeSkill.skillTypes or (grantedEffect and grantedEffect.skillTypes) or {}) or {}
-  local isAttack = flags.attack or (SkillType and SkillType.Attack and skillTypes[SkillType.Attack])
-  local isSpell = flags.spell or (SkillType and SkillType.Spell and skillTypes[SkillType.Spell])
-  return {
-    skillType = isAttack and "attack" or isSpell and "spell" or "other",
-    hidden = grantedEffect and grantedEffect.hidden == true or false,
-    parentSkillId = parentSkillId,
-    parentSkillName = parentSkillName,
-  }
+  return skillGroupRuntime.activeSkillMetadata(activeSkill)
 end
-local function registerDpsSkillType(groupId, activeSkill)
-  if not groupId or not activeSkill then return end
-  local activeEffect = activeSkill.activeEffect
-  local grantedEffect = activeEffect and activeEffect.grantedEffect
-  local skillId = grantedEffect and grantedEffect.id
-  if not skillId then return end
-  dpsSkillMetadataByKey[tostring(groupId) .. ":" .. tostring(skillId)] = getDpsSkillMetadata(activeSkill)
+local function registerDpsSkillType(activeSkill)
+  if not activeSkill then return end
+  local key = skillGroupRuntime.activeSkillKey(build, activeSkill)
+  if not key then return end
+  local metadata = getDpsSkillMetadata(activeSkill)
+  if not metadata or not metadata.skillId then return end
+  dpsSkillMetadataByKey[key] = metadata
 end
-for groupId, socketGroup in ipairs(dpsSocketGroups or {}) do
+for _, socketGroup in ipairs(dpsSocketGroups or {}) do
   local activeSkills = socketGroup.displaySkillListCalcs or socketGroup.displaySkillList or {}
   for _, activeSkill in ipairs(activeSkills) do
-    registerDpsSkillType(groupId, activeSkill)
+    registerDpsSkillType(activeSkill)
   end
 end
 for _, activeSkill in ipairs((env.player and env.player.activeSkillList) or {}) do
-  registerDpsSkillType(dpsGroupId(activeSkill), activeSkill)
+  registerDpsSkillType(activeSkill)
 end
 
 local function encodeSkillDpsEntries(skillList)
   local encoded = {}
   for _, skill in ipairs(skillList or {}) do
-    local displayName, groupId, skillId = tostring(skill.name or ""), nil, nil
-    local plainName, markerGroupId, markerSkillId = displayName:match("^(.-)@@SUPERPOE_DPS:([^:]+):(.-)@@$")
-    if plainName then
-      displayName = plainName
-      groupId = markerGroupId
-      skillId = markerSkillId ~= "" and markerSkillId or nil
+    local parsed = skillGroupRuntime.parseDpsMarker(skill.name)
+    local displayName = parsed.name or ""
+    local groupId = parsed.groupId
+    local activeSkillIndex = parsed.activeSkillIndex
+    local skillId = parsed.skillId
+    local key = groupId and (groupId
+      .. "|" .. tostring(activeSkillIndex or "")
+      .. "|" .. tostring(skillId or "")) or nil
+    local metadata = key and dpsSkillMetadataByKey[key] or nil
+    if not metadata and groupId and skillId then
+      metadata = dpsSkillMetadataByKey[groupId .. "|" .. tostring(activeSkillIndex or "") .. "|" .. skillId]
     end
-    local metadata = groupId and skillId and dpsSkillMetadataByKey[tostring(groupId) .. ":" .. tostring(skillId)] or nil
     if displayName == "" and metadata and metadata.parentSkillName then
       displayName = metadata.parentSkillName
     end
@@ -776,7 +722,9 @@ local function encodeSkillDpsEntries(skillList)
       trigger = skill.trigger,
       skillPart = skill.skillPart,
       groupId = groupId,
-      skillId = skillId,
+      runtimeGroupIndex = groupId and skillGroupRuntime.findGroupIndexById(build, groupId) or nil,
+      activeSkillIndex = activeSkillIndex,
+      skillId = skillId or (metadata and metadata.skillId) or nil,
       hidden = metadata and metadata.hidden or false,
       parentSkillId = metadata and metadata.parentSkillId,
       parentSkillName = metadata and metadata.parentSkillName,
@@ -788,6 +736,7 @@ local function encodeSkillDpsEntries(skillList)
 end
 
 if not characterOnly then
+  data.SkillGroups = skillGroupRuntime.snapshot(build)
   data.FullSkillDPS = encodeSkillDpsEntries(fullSkillDpsOutput)
   data.AllSkillDPS = encodeSkillDpsEntries(allSkillDpsOutput)
   -- Keep the old field useful for existing stat panels and older callers.
@@ -858,6 +807,8 @@ if playerMainSkill and playerMainSkill.activeEffect then
     critChance = safeNum(actorOutput.CritChance),
     critMultiplier = safeNum(actorOutput.CritMultiplier),
   }
+  details.groupId = socketGroup and skillGroupRuntime.ensureGroupId(build.skillsTab, socketGroup) or nil
+  details.runtimeGroupIndex = tonumber(calcsTab.input.skill_number)
   for index, skill in ipairs(displaySkills) do
     local activeEffect = skill.activeEffect
     local grantedEffect = activeEffect and activeEffect.grantedEffect
@@ -869,12 +820,13 @@ if playerMainSkill and playerMainSkill.activeEffect then
     table.insert(details.activeSkills, {
       index = index,
       label = optionLabel,
-      skillId = grantedEffect and grantedEffect.id,
+      skillId = metadata.skillId or (grantedEffect and grantedEffect.id),
       trigger = skill.infoTrigger,
       skillPart = skill.skillPartName,
       hidden = metadata.hidden,
       parentSkillId = metadata.parentSkillId,
       parentSkillName = metadata.parentSkillName,
+      skillType = metadata.skillType,
     })
   end
   for index, part in ipairs(activeEffect.grantedEffect.parts or {}) do
@@ -1532,34 +1484,58 @@ end
 
 local groupIds = require("dkjson").decode(__pobSkillGroupIdsJson or "[]") or {}
 local calcsTab = build.calcsTab
+local skillGroupRuntime = require("SkillGroupRuntime")
 calcsTab.input.misc_buffMode = "EFFECTIVE"
 local entries = {}
 
 for _, groupId in ipairs(groupIds) do
-  local calculated, result = pcall(function()
-    calcsTab.input.skill_number = tonumber(groupId)
-    if GlobalCache and GlobalCache.cachedData then wipeGlobalCache() end
-    calcsTab.mainEnv = nil
-    calcsTab.mainOutput = nil
-    build.buildFlag = true
-    calcsTab:BuildOutput()
-    local env = calcsTab.calcsEnv
-    local output = env and env.player and env.player.output
-    local dps = output and output.TotalDPS
-    if type(dps) ~= "number" or dps ~= dps or dps == math.huge or dps == -math.huge then
-      return nil
-    end
-    return dps
-  end)
-  if calculated and result ~= nil then
-    table.insert(entries, { groupId = tostring(groupId), dps = result, valid = true })
-  else
+  local resolvedIndex, resolvedGroup = skillGroupRuntime.resolveGroup(build, groupId)
+  if not resolvedGroup then
     table.insert(entries, {
       groupId = tostring(groupId),
       dps = 0,
       valid = false,
-      error = calculated and "No effective DPS output" or tostring(result),
+      error = "Skill group not found",
     })
+  else
+    local canonicalGroupId = skillGroupRuntime.ensureGroupId(build.skillsTab, resolvedGroup) or tostring(groupId)
+    local calculated, result = pcall(function()
+      calcsTab.input.skill_number = resolvedIndex
+      if GlobalCache and GlobalCache.cachedData then wipeGlobalCache() end
+      calcsTab.mainEnv = nil
+      calcsTab.mainOutput = nil
+      build.buildFlag = true
+      calcsTab:BuildOutput()
+      local calculatedMainSkill = calcsTab.calcsEnv and calcsTab.calcsEnv.player
+        and calcsTab.calcsEnv.player.mainSkill
+      if calculatedMainSkill and calculatedMainSkill.socketGroup
+        and calculatedMainSkill.socketGroup ~= resolvedGroup then
+        error("Calculated active skill did not match requested skill group")
+      end
+      local env = calcsTab.calcsEnv
+      local output = env and env.player and env.player.output
+      local dps = output and output.TotalDPS
+      if type(dps) ~= "number" or dps ~= dps or dps == math.huge or dps == -math.huge then
+        return nil
+      end
+      return dps
+    end)
+    if calculated and result ~= nil then
+      table.insert(entries, {
+        groupId = canonicalGroupId,
+        runtimeGroupIndex = resolvedIndex,
+        dps = result,
+        valid = true,
+      })
+    else
+      table.insert(entries, {
+        groupId = canonicalGroupId,
+        runtimeGroupIndex = resolvedIndex,
+        dps = 0,
+        valid = false,
+        error = calculated and "No effective DPS output" or tostring(result),
+      })
+    end
   end
 end
 

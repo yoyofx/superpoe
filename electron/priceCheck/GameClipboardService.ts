@@ -2,6 +2,7 @@ import { clipboard } from 'electron'
 import { randomUUID } from 'node:crypto'
 import koffi from 'koffi'
 import type { GameWindowService } from '../gameWindowService.js'
+import { PriceCheckCaptureError } from '../../src/engine/priceCheckCaptureError.js'
 
 function delay(ms: number): Promise<void> { return new Promise((resolve) => setTimeout(resolve, ms)) }
 
@@ -43,9 +44,14 @@ export class GameClipboardService {
   constructor(private readonly game: () => GameWindowService | null) {}
 
   async copyItem(): Promise<string> {
-    if (process.platform !== 'win32') throw new Error('Game clipboard capture is only supported on Windows')
-    const state = this.game()?.getState()
-    if (!state || state.status === 'stopped') throw new Error('Path of Exile 2 is not running')
+    if (process.platform !== 'win32') {
+      throw new PriceCheckCaptureError('capture-unsupported', 'Game clipboard capture is only supported on Windows')
+    }
+    const game = this.game()
+    const state = game?.getState()
+    if (!state || state.status === 'stopped') {
+      throw new PriceCheckCaptureError('game-not-running', 'Path of Exile 2 is not running')
+    }
     // Do not hard-fail on the cached foreground flag. The game-window poller
     // runs independently of this hotkey and can be one tick behind during a
     // price-check window hide/focus transition. The actual Ctrl+C result below
@@ -54,9 +60,16 @@ export class GameClipboardService {
       const gameElevated = processIsElevated(state.pid)
       const appElevated = processIsElevated(process.pid)
       if (gameElevated === true && appElevated === false) {
-        throw new Error('Path of Exile 2 is running as administrator. Restart SuperPoE as administrator to use the price checker.')
+        throw new PriceCheckCaptureError(
+          'permission-mismatch',
+          'Path of Exile 2 is running as administrator. Restart SuperPoE as administrator to use the price checker.',
+        )
       }
     }
+    // A visible result window or another foreground app can still own focus.
+    // Bring the game forward before injecting Ctrl+C, otherwise the copy goes
+    // to the wrong window and looks like an intermittent permission failure.
+    if (game?.focusGame() === true) await delay(60)
     // Use a unique sentinel instead of relying on clipboard.clear(). Some game
     // clients publish the copied item asynchronously and Electron can otherwise
     // briefly return the previous clipboard owner while the copy is in flight.
@@ -87,18 +100,30 @@ export class GameClipboardService {
     try {
       await sendCopy()
     } catch (error) {
-      throw new Error(`Could not send Ctrl+C to the game: ${error instanceof Error ? error.message : String(error)}`)
+      if (error instanceof PriceCheckCaptureError) throw error
+      throw new PriceCheckCaptureError(
+        'copy-send-failed',
+        `Could not send Ctrl+C to the game: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
     // Busy maps and elevated clients can take more than half a second to answer
     // Ctrl+C. Keep polling for up to two seconds while rejecting our sentinel.
     for (let attempt = 0; attempt < 40; attempt += 1) {
       await delay(50)
-      const value = clipboard.readText().trim()
+      let value = ''
+      try {
+        value = clipboard.readText().trim()
+      } catch {
+        continue
+      }
       if (value && value !== sentinel) return value
       // A second native key sequence helps when the first one lands during a
       // render/input transition in borderless or elevated game clients.
-      if (attempt === 12) await sendCopy()
+      if (attempt === 8 || attempt === 20 || attempt === 32) await sendCopy()
     }
-    throw new Error('The game did not copy an item. Keep Path of Exile 2 focused, hover an item, and press the price-check hotkey again. If the game is running as administrator, restart SuperPoE as administrator too.')
+    throw new PriceCheckCaptureError(
+      'copy-timeout',
+      'The game did not copy an item. Keep Path of Exile 2 focused, hover an item, and press the price-check hotkey again.',
+    )
   }
 }

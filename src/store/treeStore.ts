@@ -17,6 +17,7 @@ import { createActiveBuildSession, type ActiveBuildSession } from '@/engine/pobB
 import { PobBuildObject, type PobBuildChange, type PobBuildCommand, type PobTreeState } from '@/engine/pobBuildObject'
 import { normalizePobBuildCode } from '@/engine/pobItemCompatibility'
 import { parseEquipmentObject } from '@/engine/equipment'
+import { equipmentSlotNamesEqual } from '@/engine/equipmentSlot'
 import { getSinisterJewelSocketIds } from '@/engine/sinisterJewelSockets'
 import { DEFAULT_BUILD_REALM, inferBuildRealm } from '@/engine/buildRealm'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
@@ -2073,7 +2074,7 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
     if (!change?.changed) return null
     const session = getActiveBuildSession()
     const equipment = session ? parseEquipmentObject(session.object) : null
-    return equipment?.itemSets.find((itemSet) => itemSet.id === itemSetId)?.slots.find((slot) => slot.name === slotName)?.itemId || null
+    return equipment?.itemSets.find((itemSet) => itemSet.id === itemSetId)?.slots.find((slot) => equipmentSlotNamesEqual(slot.name, slotName))?.itemId || null
   },
 
   replaceEquipmentItemRaw: (itemId, raw) => {
@@ -2455,7 +2456,7 @@ export const useTreeStore = create<TreeStore>((set, get) => ({
 
 
 
-    if (calcLoading || allocatedNodes.size === 0) return
+    if (allocatedNodes.size === 0) return
 
 
 

@@ -16,6 +16,7 @@ import { getTreeAssetUrl, loadTreeAssetIndex, loadTreeClassCatalog } from '@/eng
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
+import { GameOverlaysCommand } from '@/components/overlays/GameOverlaysCommand'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { formatUiDate, uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
@@ -337,6 +338,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
         <div className="center-actions">
           <AgentLauncher />
           <GameRuntimeIndicator />
+          <GameOverlaysCommand />
           <button type="button" className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
           <button type="button" className="icon-command" onClick={onSettings} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>

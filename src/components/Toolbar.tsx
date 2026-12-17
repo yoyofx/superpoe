@@ -39,6 +39,7 @@ import { useTranslation } from '@/i18n/useTranslation'
 import { buildRealmLabel } from '@/engine/buildRealm'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
+import { GameOverlaysCommand } from '@/components/overlays/GameOverlaysCommand'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/types/market'
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
@@ -82,10 +83,50 @@ const VIEW_ICONS = {
 
 const VIEW_ORDER: WorkspaceView[] = ['equipment', 'skills', 'passive', 'analysis']
 
+function TreeZoomControls() {
+  const { t } = useTranslation()
+  const zoom = useTreeStore((state) => state.zoom)
+  const treeData = useTreeStore((state) => state.treeData)
+  const setZoom = useTreeStore((state) => state.setZoom)
+
+  const handleZoomFit = useCallback(() => {
+    if (!treeData) return
+    const constants = treeData.constants
+    const treeWidth = constants.max_x - constants.min_x
+    const treeHeight = constants.max_y - constants.min_y
+    const viewportWidth = Math.max(1, window.innerWidth - 520)
+    const viewportHeight = Math.max(1, window.innerHeight - 94)
+    const fitZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(viewportWidth / treeWidth, viewportHeight / treeHeight) * 0.94))
+    useTreeStore.setState({
+      zoom: fitZoom,
+      offsetX: -(constants.min_x + constants.max_x) / 2,
+      offsetY: -(constants.min_y + constants.max_y) / 2,
+    })
+  }, [treeData])
+
+  const resetZoom = useCallback(() => {
+    if (!treeData) return
+    const constants = treeData.constants
+    useTreeStore.setState({
+      zoom: DEFAULT_ZOOM,
+      offsetX: -(constants.min_x + constants.max_x) / 2,
+      offsetY: -(constants.min_y + constants.max_y) / 2,
+    })
+  }, [treeData])
+
+  return (
+    <div className="zoom-control">
+      <button onClick={() => setZoom(Math.max(MIN_ZOOM, zoom / 1.3))} title={t('toolbar.zoomOut')} aria-label={t('toolbar.zoomOut')}><ZoomOut /></button>
+      <button onClick={resetZoom} title={t('toolbar.zoomReset')}>{Math.round(zoom * 100)}%</button>
+      <button onClick={handleZoomFit} title={t('toolbar.zoomFit')}>{t('toolbar.fit')}</button>
+      <button onClick={() => setZoom(Math.min(MAX_ZOOM, zoom * 1.3))} title={t('toolbar.zoomIn')} aria-label={t('toolbar.zoomIn')}><ZoomIn /></button>
+    </div>
+  )
+}
+
 export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onHome, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
   const { t, lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
-  const zoom = useTreeStore((state) => state.zoom)
   const treeVersion = useTreeStore((state) => state.treeVersion)
   const selectedClassId = useTreeStore((state) => state.selectedClassId)
   const selectedAscendancyId = useTreeStore((state) => state.selectedAscendancyId)
@@ -100,7 +141,6 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
   const buildRealm = useTreeStore((state) => state.buildRealm)
   const pobBuildRevision = useTreeStore((state) => state.pobBuildRevision)
   const getActivePobCode = useTreeStore((state) => state.getActivePobCode)
-  const setZoom = useTreeStore((state) => state.setZoom)
   const setBuildRealm = useTreeStore((state) => state.setBuildRealm)
   const selectClass = useTreeStore((state) => state.selectClass)
   const selectAscendancy = useTreeStore((state) => state.selectAscendancy)
@@ -201,31 +241,6 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
     saving: l('Saving build', '正在保存构筑', '正在儲存構築', '빌드 저장 중'),
     error: l('Save failed; click to retry', '保存失败，点击重试', '儲存失敗，點擊重試', '저장 실패, 클릭하여 재시도'),
   }
-
-  const handleZoomFit = useCallback(() => {
-    if (!treeData) return
-    const constants = treeData.constants
-    const treeWidth = constants.max_x - constants.min_x
-    const treeHeight = constants.max_y - constants.min_y
-    const viewportWidth = Math.max(1, window.innerWidth - 520)
-    const viewportHeight = Math.max(1, window.innerHeight - 94)
-    const fitZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(viewportWidth / treeWidth, viewportHeight / treeHeight) * 0.94))
-    useTreeStore.setState({
-      zoom: fitZoom,
-      offsetX: -(constants.min_x + constants.max_x) / 2,
-      offsetY: -(constants.min_y + constants.max_y) / 2,
-    })
-  }, [treeData])
-
-  const resetZoom = useCallback(() => {
-    if (!treeData) return
-    const constants = treeData.constants
-    useTreeStore.setState({
-      zoom: DEFAULT_ZOOM,
-      offsetX: -(constants.min_x + constants.max_x) / 2,
-      offsetY: -(constants.min_y + constants.max_y) / 2,
-    })
-  }, [treeData])
 
   const toggleMenu = (menu: Exclude<ToolbarMenu, null>) => {
     setActiveMenu((current) => current === menu ? null : menu)
@@ -329,6 +344,7 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
             <button className="icon-command toolbar-file-more" onClick={() => toggleMenu('file')} title={l('More build file actions', '更多构筑文件操作', '更多構築檔案操作', '더 많은 빌드 파일 작업')} aria-label={l('More build file actions', '更多构筑文件操作', '更多構築檔案操作', '더 많은 빌드 파일 작업')} aria-expanded={activeMenu === 'file'}><MoreVertical /></button>
           </div>
           <GameRuntimeIndicator />
+          <GameOverlaysCommand />
           <button className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
           <button className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
           <AgentLauncher />
@@ -378,12 +394,7 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
             </div>
             <button className="icon-command compact" disabled={!undoStack.length} onClick={undo} title={l('Undo', '撤销', '復原', '실행 취소')} aria-label={l('Undo', '撤销', '復原', '실행 취소')}><Undo2 /></button>
             <button className="icon-command compact" disabled={!redoStack.length} onClick={redo} title={l('Redo', '重做', '重做', '다시 실행')} aria-label={l('Redo', '重做', '重做', '다시 실행')}><Redo2 /></button>
-            <div className="zoom-control">
-              <button onClick={() => setZoom(Math.max(MIN_ZOOM, zoom / 1.3))} title={t('toolbar.zoomOut')} aria-label={t('toolbar.zoomOut')}><ZoomOut /></button>
-              <button onClick={resetZoom} title={t('toolbar.zoomReset')}>{Math.round(zoom * 100)}%</button>
-              <button onClick={handleZoomFit} title={t('toolbar.zoomFit')}>{t('toolbar.fit')}</button>
-              <button onClick={() => setZoom(Math.min(MAX_ZOOM, zoom * 1.3))} title={t('toolbar.zoomIn')} aria-label={t('toolbar.zoomIn')}><ZoomIn /></button>
-            </div>
+            <TreeZoomControls />
           </>}
 
           <span className="toolbar-spacer" />

@@ -11,6 +11,7 @@ import {
   rankSkillsWithLuaEngine,
   type PobLuaManifest,
 } from '@/engine/pobLuaRuntime'
+import { applyBrowserCompatibility } from '@/engine/pobLuaBrowserCompatibility'
 import type {
   EquipmentInspectionItem,
   EquipmentInspectionResult,

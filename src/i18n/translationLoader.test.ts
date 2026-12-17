@@ -196,6 +196,32 @@ describe('translationLoader', () => {
     expect(getLocalizedSearchText(node, 'zh-rCN')).toContain('感电几率提高 15%')
   })
 
+  it('loads the supplemental stat templates in every bundled language', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      try {
+        const text = readFileSync(resolve(process.cwd(), `public${url}`), 'utf8')
+        return { ok: true, json: async () => JSON.parse(text), text: async () => text }
+      } catch {
+        return { ok: false, status: 404 }
+      }
+    }))
+
+    for (const language of ['zh-rCN', 'zh-rTW', 'ko-KR'] as const) {
+      await loadTranslations(language)
+      const csv = readFileSync(resolve(process.cwd(), `public/data/Translate/${language}/superpoe-statDescriptions.csv`), 'utf8')
+      for (const [template] of parseCsvRows(csv)) {
+        if (!template) continue
+        const line = template.replace('{0:+d}', '+7').replace('{0}', '7')
+        const translated = translateGameText(line, language)
+        expect(translated, `${language} ${template}`).not.toBe(line)
+        if (template.includes('{0')) expect(translated, `${language} ${template}`).toContain('7')
+      }
+    }
+    expect(translateGameText('+3 to Level of all Grenade Skill Gems', 'zh-rCN')).toBe('所有榴弹技能宝石等级 +3')
+    expect(translateGameText('-2% to Chaos Resistance for each Corrupted Item Equipped', 'zh-rCN')).toBe('每装备一件腐化物品，混沌抗性 -2%')
+    expect(translateGameText('Gain 4% of damage as Fire damage per 2% Chance to Block', 'zh-rCN')).toBe('每 2% 格挡几率获得相当于伤害 4% 的火焰伤害')
+  }, 15000)
+
   it('derives variable jewel radius labels from translated stat descriptions', async () => {
     const labels = [
       ['Very Small Ring', '极小环形范围'],

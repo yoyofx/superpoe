@@ -16,9 +16,10 @@ lock also records:
 - the LuaJIT source commit used for our native binaries;
 - the sidecar protocol version.
 
-The current PoB snapshot is release 0.25.0 at commit
-`9a094f80853e72e5ca4a71530363dd5ea478dcb0`, with `1_0` as the default tree.
-Its 1067 pinned Lua source files match the upstream commit after normalizing line endings.
+The current PoB snapshot is release 0.26.0 at commit
+`3d6df1a6600976d50131baa5698e606f31e51db5`, with `1_0` as the default tree. Its 1342 included Lua source
+files match the upstream commit after normalizing line endings; the generated
+runtime bundle contains 1355 files.
 
 PoB2 commits a prebuilt Windows `lua51.dll` but does not publish the LuaJIT
 source revision used for that DLL. We therefore cannot claim binary identity

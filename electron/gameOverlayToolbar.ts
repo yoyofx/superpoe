@@ -1,27 +1,46 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { BrowserWindow, screen, type Rectangle, type WebContents } from 'electron'
-import { toolbarDocument, toolbarGlowInset, toolbarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
-import { defaultGameOverlayClickActions, gameOverlayFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayFeatureId } from '../src/types/gameOverlays.js'
+import { toolbarBaseWidth, toolbarDocument, toolbarGlowInset, toolbarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
+import { defaultGameOverlayClickActions, gameOverlayActionFeatures, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayActionFeatureId, type GameOverlayClickActions, type GameOverlayClickFeatureId } from '../src/types/gameOverlays.js'
+
+type GameOverlayToolbarPosition = { x: number; y: number }
+
+function isGameOverlayToolbarPosition(value: unknown): value is GameOverlayToolbarPosition {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { x, y } = value as { x?: unknown; y?: unknown }
+  return typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y)
+}
 
 export type GameOverlayToolbarStatus = {
   text: string
   tone: 'off' | 'waiting' | 'active' | 'failed'
 }
 
-export type GameOverlayToolbarEntry = GameOverlayToolbarStatus & { id: GameOverlayFeatureId; label: string; actionLabel: string }
+export type GameOverlayToolbarEntry =
+  | (GameOverlayToolbarStatus & { id: GameOverlayClickFeatureId; kind: 'status'; label: string; actionLabel: string })
+  | { id: GameOverlayActionFeatureId; kind: 'action'; label: string; actionLabel: string }
 
-export type GameOverlayToolbarFeature = Pick<GameOverlayToolbarEntry, 'id'> & {
-  getStatus: () => GameOverlayToolbarStatus
-  openSettings: () => void
-  toggle: () => void
-}
+export type GameOverlayToolbarFeature =
+  | {
+      id: GameOverlayClickFeatureId
+      getStatus: () => GameOverlayToolbarStatus
+      openSettings: () => void
+      toggle: () => void
+    }
+  | {
+      id: GameOverlayActionFeatureId
+      activate: () => void
+    }
 
 export class GameOverlayToolbar {
   private surface?: { window: BrowserWindow; loaded: boolean; bounds?: Rectangle }
+  private client?: { bounds: Rectangle; width: number; height: number }
   private lastEntries = ''
   private loadFailed = false
   private clickActions = { ...defaultGameOverlayClickActions }
+  private position?: GameOverlayToolbarPosition
+  private persistTimer?: NodeJS.Timeout
 
   constructor(
     private readonly preload: string,
@@ -30,10 +49,21 @@ export class GameOverlayToolbar {
     private readonly settingsFile: string,
   ) {
     try {
-      const saved = JSON.parse(readFileSync(settingsFile, 'utf8')) as Partial<GameOverlayClickActions> | null
-      for (const { id } of features) {
-        const action = saved?.[id]
-        if (isGameOverlayClickAction(action)) this.clickActions[id] = action
+      const saved: unknown = JSON.parse(readFileSync(settingsFile, 'utf8'))
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        const record = saved as Record<string, unknown>
+        const savedActions = 'clickActions' in record ? record.clickActions : record
+        if (savedActions && typeof savedActions === 'object' && !Array.isArray(savedActions)) {
+          const actions = savedActions as Record<string, unknown>
+          for (const feature of features) {
+            if (!('toggle' in feature)) continue
+            const action = actions[feature.id]
+            if (isGameOverlayClickAction(action)) this.clickActions[feature.id] = action
+          }
+        }
+        if (isGameOverlayToolbarPosition(record.position)) {
+          this.position = { x: record.position.x, y: record.position.y }
+        }
       }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
@@ -52,20 +82,43 @@ export class GameOverlayToolbar {
 
   setClickAction(id: unknown, action: unknown): GameOverlayClickActions {
     const feature = this.features.find(entry => entry.id === id)
-    if (!feature || !isGameOverlayClickAction(action)) throw new Error('Invalid toolbar click action')
+    if (!feature || !('toggle' in feature) || !isGameOverlayClickAction(action)) throw new Error('Invalid toolbar click action')
     const next = { ...this.clickActions, [feature.id]: action }
-    const temporaryFile = `${this.settingsFile}.tmp`
-    mkdirSync(dirname(this.settingsFile), { recursive: true })
-    writeFileSync(temporaryFile, JSON.stringify(next), { encoding: 'utf8', flush: true })
-    renameSync(temporaryFile, this.settingsFile)
+    this.writeSettings(next)
+    this.cancelScheduledWrite()
     this.clickActions = next
     this.refresh()
     return this.getClickActions()
   }
 
+  moveBy(dx: unknown, dy: unknown): void {
+    if (typeof dx !== 'number' || !Number.isFinite(dx) || typeof dy !== 'number' || !Number.isFinite(dy)) return
+    const target = this.client
+    const surface = this.surface
+    if (!target || !surface) return
+    const current = this.resolvePosition(target.bounds, target.width, target.height)
+    const next = this.clampPosition({ x: current.x + dx, y: current.y + dy }, target.bounds, target.width, target.height)
+    if (next.x === current.x && next.y === current.y) return
+    this.position = next
+    const bounds = this.boundsFor(target.bounds, target.width, target.height, next)
+    if (surface.bounds?.x !== bounds.x || surface.bounds.y !== bounds.y) {
+      surface.window.setBounds(bounds)
+      surface.bounds = bounds
+    }
+    this.scheduleSettingsWrite()
+  }
+
+  finishMove(): void {
+    this.flushSettingsWrite()
+  }
+
   activateFeature(id: unknown): void {
     const feature = this.features.find(entry => entry.id === id)
     if (!feature) throw new Error('Unknown game overlay feature')
+    if ('activate' in feature) {
+      feature.activate()
+      return
+    }
     if (this.clickActions[feature.id] === 'settings') feature.openSettings()
     else feature.toggle()
   }
@@ -73,11 +126,18 @@ export class GameOverlayToolbar {
   refresh(): void {
     const surface = this.surface
     if (!surface?.loaded) return
-    const entries: GameOverlayToolbarEntry[] = this.features.map(({ id, getStatus }) => {
-      const { label, toggleLabel } = gameOverlayFeatures[id]
+    const entries = this.features.map((feature): GameOverlayToolbarEntry => {
+      if ('activate' in feature) {
+        const { label, actionLabel } = gameOverlayActionFeatures[feature.id]
+        return { id: feature.id, kind: 'action', label, actionLabel }
+      }
+      const { label, toggleLabel } = gameOverlayClickFeatures[feature.id]
       return {
-        id, label, ...getStatus(),
-        actionLabel: this.clickActions[id] === 'settings' ? `打开${label}设置` : toggleLabel,
+        id: feature.id,
+        kind: 'status',
+        label,
+        ...feature.getStatus(),
+        actionLabel: this.clickActions[feature.id] === 'settings' ? `打开${label}设置` : toggleLabel,
       }
     })
     const serialized = JSON.stringify(entries)
@@ -87,11 +147,20 @@ export class GameOverlayToolbar {
   }
 
   hide(): void {
+    this.client = undefined
     const window = this.surface?.window
     if (window?.isVisible()) window.hide()
   }
 
   close(): void {
+    if (this.persistTimer) {
+      try {
+        this.flushSettingsWrite()
+      } catch (error) {
+        console.warn('[Game overlays] Could not save toolbar position', error)
+      }
+    }
+    this.client = undefined
     const surface = this.surface
     this.surface = undefined
     this.lastEntries = ''
@@ -102,18 +171,15 @@ export class GameOverlayToolbar {
   show(clientBounds: Rectangle, canvasRaised: boolean): void {
     if (this.loadFailed) return
     const client = screen.screenToDipRect(null, clientBounds)
-    const width = Math.min(client.width, 48 + 29 * this.features.length + toolbarGlowInset * 2)
+    const width = Math.min(client.width, toolbarBaseWidth + 29 * this.features.length + toolbarGlowInset * 2)
     const height = 34 + toolbarGlowInset * 2
     if (width < 76 || client.height < height) {
       this.hide()
       return
     }
-    const bounds = {
-      x: client.x + Math.floor((client.width - width) / 2),
-      y: client.y + Math.min(12 - toolbarGlowInset, client.height - height),
-      width,
-      height,
-    }
+    this.client = { bounds: client, width, height }
+    const position = this.resolvePosition(client, width, height)
+    const bounds = this.boundsFor(client, width, height, position)
     const surface = this.surface
     if (!surface) {
       try {
@@ -167,6 +233,66 @@ export class GameOverlayToolbar {
       if (this.surface !== surface) return
       this.fail(error)
     })
+  }
+
+  private resolvePosition(client: Rectangle, width: number, height: number): GameOverlayToolbarPosition {
+    const position = this.position ?? {
+      x: Math.floor((client.width - width) / 2),
+      y: Math.min(12 - toolbarGlowInset, client.height - height),
+    }
+    return this.clampPosition(position, client, width, height)
+  }
+
+  private clampPosition(position: GameOverlayToolbarPosition, client: Rectangle, width: number, height: number): GameOverlayToolbarPosition {
+    return {
+      x: Math.max(0, Math.min(position.x, client.width - width)),
+      y: Math.max(0, Math.min(position.y, client.height - height)),
+    }
+  }
+
+  private boundsFor(client: Rectangle, width: number, height: number, position: GameOverlayToolbarPosition): Rectangle {
+    return {
+      x: client.x + Math.round(position.x),
+      y: client.y + Math.round(position.y),
+      width,
+      height,
+    }
+  }
+
+  private scheduleSettingsWrite(): void {
+    this.cancelScheduledWrite()
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = undefined
+      try {
+        this.writeSettings()
+      } catch (error) {
+        console.warn('[Game overlays] Could not save toolbar position', error)
+      }
+    }, 120)
+    this.persistTimer.unref()
+  }
+
+  private cancelScheduledWrite(): void {
+    if (!this.persistTimer) return
+    clearTimeout(this.persistTimer)
+    this.persistTimer = undefined
+  }
+
+  private flushSettingsWrite(): void {
+    if (!this.persistTimer) return
+    this.cancelScheduledWrite()
+    this.writeSettings()
+  }
+
+  private writeSettings(clickActions = this.clickActions): void {
+    const settings: { clickActions: GameOverlayClickActions; position?: GameOverlayToolbarPosition } = {
+      clickActions,
+      ...(this.position ? { position: { x: Math.round(this.position.x), y: Math.round(this.position.y) } } : {}),
+    }
+    const temporaryFile = `${this.settingsFile}.tmp`
+    mkdirSync(dirname(this.settingsFile), { recursive: true })
+    writeFileSync(temporaryFile, JSON.stringify(settings), { encoding: 'utf8', flush: true })
+    renameSync(temporaryFile, this.settingsFile)
   }
 
   private fail(error: unknown): void {

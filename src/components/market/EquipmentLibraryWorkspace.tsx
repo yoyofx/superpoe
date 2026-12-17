@@ -9,6 +9,7 @@ import { useTranslation } from '@/i18n/useTranslation'
 import type { Language } from '@/i18n/translationLoader'
 import { uiText, type UiMessage } from '@/i18n/uiLocale'
 import { EquipmentItemInspector, equipmentItemBaseType, equipmentItemName } from '@/components/equipment/EquipmentItemInspector'
+import { Poe2dbUniqueCatalogDialog } from './Poe2dbUniqueCatalogDialog'
 import { EquipmentCollectionTree, type EquipmentCollectionSelection } from '@/components/equipment/EquipmentCollectionTree'
 import { parseEquipmentXml } from '@/engine/equipment'
 import { deriveWeaponComparisonStatsFromRaw } from '@/engine/itemDisplayStats'
@@ -131,6 +132,7 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
   const [error, setError] = useState<string | null>(null)
   const [copyPobState, setCopyPobState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [customItemRaw, setCustomItemRaw] = useState<string | null>(null)
+  const [uniqueCatalogOpen, setUniqueCatalogOpen] = useState(false)
   useEffect(() => {
     if (!agentFilter) return
     setView({ kind: 'root', root: agentFilter.root })
@@ -384,15 +386,16 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
     }
   }
 
-  const createCustomItem = async () => {
-    if (!bridge || !customItemRaw?.trim()) return
+  const createCustomItem = async (raw: string) => {
+    if (!bridge || busy || !raw.trim()) return
     setBusy(true)
     setNotice(null)
     setError(null)
     try {
       const folderId = view.kind === 'root' && view.root === 'custom' ? view.folderId : undefined
-      const entry = await bridge.saveEquipmentItem({ raw: customItemRaw.trim(), collectionRoot: 'custom', folderId, source: { kind: 'manual' } })
+      const entry = await bridge.saveEquipmentItem({ raw: raw.trim(), collectionRoot: 'custom', folderId, source: { kind: 'manual' } })
       setCustomItemRaw(null)
+      setUniqueCatalogOpen(false)
       setView({ kind: 'root', root: 'custom', folderId })
       await load()
       setSelectedEntryId(entry.id)
@@ -577,6 +580,7 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
       </div>
       <div className="library-workspace-command-actions">
         {!bulkSelecting && <div className="library-workspace-global-actions">
+          <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setUniqueCatalogOpen(true) }}><Tags /><span>{l('Unique catalog', '暗金补录', '暗金補錄', '고유 장비 도감')}</span></button>
           <button className="library-workspace-add-custom" disabled={busy} onClick={() => { setError(null); setCustomItemRaw('') }} title={l('Add a custom equipment item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}><Plus /><span>{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</span></button>
         </div>}
         <div className="library-workspace-selection-actions library-workspace-bulk-actions">
@@ -681,11 +685,12 @@ export function EquipmentLibraryWorkspace({ realm, agentFilter }: EquipmentLibra
     {floatingDetail && floatingEntry && createPortal(<div className="library-item-floating equipment-inspector equipment-inspector-floating" style={{ left: floatingDetail.left, top: floatingDetail.top }}>
       {renderItemInspector(floatingEntry, true)}
     </div>, document.body)}
+    {uniqueCatalogOpen && <Poe2dbUniqueCatalogDialog lang={lang} busy={busy} error={error} onClose={() => setUniqueCatalogOpen(false)} onAdd={bridge ? createCustomItem : undefined} />}
     {customItemRaw != null && createPortal(<div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setCustomItemRaw(null) }}>
       <section className="workflow-dialog custom-item-dialog" role="dialog" aria-modal="true" aria-labelledby="custom-item-title">
         <header className="dialog-header"><div><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><h2 id="custom-item-title">{l('Add custom item', '添加自定义装备', '新增自訂裝備', '사용자 지정 장비 추가')}</h2></div><button className="icon-command" disabled={busy} onClick={() => setCustomItemRaw(null)} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button></header>
         <div className="dialog-body custom-item-dialog-body"><label><span>{l('PoB item text or in-game copied item', 'PoB 装备文本或游戏内复制的装备信息', 'PoB 裝備文字或遊戲內複製的裝備資訊', 'PoB 장비 텍스트 또는 게임에서 복사한 장비 정보')}</span><textarea autoFocus spellCheck={false} value={customItemRaw} onChange={(event) => setCustomItemRaw(event.target.value)} placeholder={'Rarity: RARE\nItem Name\nBase Type\n...'} /></label>{error && <div className="library-workspace-error">{error}</div>}</div>
-        <footer className="dialog-footer"><button className="secondary-command" disabled={busy} onClick={() => setCustomItemRaw(null)}>{l('Cancel', '取消', '取消', '취소')}</button><span /><button className="primary-command" disabled={busy || !customItemRaw.trim()} onClick={() => void createCustomItem()}><ClipboardPaste />{l('Parse and add', '解析并添加', '解析並新增', '분석 및 추가')}</button></footer>
+        <footer className="dialog-footer"><button className="secondary-command" disabled={busy} onClick={() => setCustomItemRaw(null)}>{l('Cancel', '取消', '取消', '취소')}</button><span /><button className="primary-command" disabled={busy || !customItemRaw.trim()} onClick={() => void createCustomItem(customItemRaw)}><ClipboardPaste />{l('Parse and add', '解析并添加', '解析並新增', '분석 및 추가')}</button></footer>
       </section>
     </div>, document.body)}
   </section>

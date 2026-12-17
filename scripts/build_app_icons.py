@@ -1,5 +1,7 @@
 from pathlib import Path
 from collections import deque
+import base64
+import io
 
 from PIL import Image
 
@@ -10,6 +12,7 @@ BUILD_DIR = ROOT / "build"
 PNG_OUTPUT = BUILD_DIR / "icon.png"
 ICO_OUTPUT = BUILD_DIR / "icon.ico"
 UI_OUTPUT = ROOT / "public" / "assets" / "ui" / "superpoe2-logo.png"
+TOOLBAR_LOGO_OUTPUT = ROOT / "src" / "components" / "overlays" / "superpoe2ToolbarLogo.ts"
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 CHECKERBOARD_LUMA_THRESHOLD = 215
 CHECKERBOARD_CHROMA_THRESHOLD = 14
@@ -77,9 +80,19 @@ def main() -> None:
     image.save(ICO_OUTPUT, format="ICO", sizes=[(size, size) for size in ICO_SIZES])
     ui_logo = image.resize((128, 128), Image.Resampling.LANCZOS)
     ui_logo.save(UI_OUTPUT, format="PNG", optimize=True)
+    toolbar_logo = image.resize((32, 32), Image.Resampling.LANCZOS)
+    toolbar_buffer = io.BytesIO()
+    toolbar_logo.save(toolbar_buffer, format="PNG", optimize=True)
+    toolbar_logo_data = base64.b64encode(toolbar_buffer.getvalue()).decode("ascii")
+    TOOLBAR_LOGO_OUTPUT.write_text(
+        "// Generated from public/assets/ui/superpoe2-logo.png by scripts/build_app_icons.py.\n"
+        f"export const superpoe2ToolbarLogoDataUrl = 'data:image/png;base64,{toolbar_logo_data}'\n",
+        encoding="utf-8",
+    )
     print(f"[ok] {PNG_OUTPUT.relative_to(ROOT)}")
     print(f"[ok] {ICO_OUTPUT.relative_to(ROOT)} ({len(ICO_SIZES)} sizes)")
     print(f"[ok] {UI_OUTPUT.relative_to(ROOT)}")
+    print(f"[ok] {TOOLBAR_LOGO_OUTPUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

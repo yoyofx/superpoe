@@ -1,4 +1,7 @@
-import { defaultGameRadarMarkerScale } from '../../types/gameRadar.js'
+import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity } from '../../types/gameRadar.js'
+
+import { gameRadarIconStyles } from '../../types/gameRadarIcons.js'
+import { superpoe2ToolbarLogoDataUrl } from './superpoe2ToolbarLogo.js'
 
 export const radarTitle = 'SuperPoE2 Map Radar'
 export const radarDocument = `<!doctype html>
@@ -13,7 +16,8 @@ export const radarDocument = `<!doctype html>
 <script>
   const canvas = document.querySelector('canvas');
   const ctx = canvas.getContext('2d');
-  const colors = { exit: '#f1c77a', checkpoint: '#92e4da', reward: '#e7c3e7' };
+  const colors = { exit: '#f1c77a', checkpoint: '#92e4da', reward: '#e7c3e7', boss: '#ffa479', stairs: '#bfd5e7', temple: '#fb8d90', runestone: '#b0c8ff' };
+  const iconStyles = ${JSON.stringify(gameRadarIconStyles)};
   const routeColors = [
     '#a7edac', '#80d8ff', '#ffcb70', '#f3aacf',
     '#c5b0ff', '#ff8b7d', '#68e5d0', '#f2f0ad',
@@ -42,17 +46,25 @@ export const radarDocument = `<!doctype html>
     }
     outlinePath = path;
   };
-  window.drawRadar = ({ width, height, markers, route, outline, markerScale = ${defaultGameRadarMarkerScale} }) => {
+  window.drawRadar = ({ width, height, viewport, markers, icons = [], route, outline, markerScale = ${defaultGameRadarMarkerScale}, outlineOpacity = ${defaultGameRadarOutlineOpacity} }) => {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     ctx.clearRect(0, 0, width, height);
     const unit = window.devicePixelRatio || 1;
+    const view = viewport && viewport.width > 0 && viewport.height > 0
+      ? viewport
+      : { x: 0, y: 0, width, height };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(view.x, view.y, view.width, view.height);
+    ctx.clip();
     if (outline && outlinePath) {
       ctx.save();
       ctx.setTransform(outline.horizontal, 0, 0, outline.vertical, outline.x, outline.y);
       ctx.lineCap = 'round';
       ctx.lineWidth = 1.2 * unit / outline.horizontal;
-      ctx.strokeStyle = 'rgba(184, 184, 184, .35)';
+      ctx.globalAlpha = Math.max(0, Math.min(1, outlineOpacity / 100));
+      ctx.strokeStyle = '#b8b8b8';
       ctx.stroke(outlinePath);
       ctx.restore();
     }
@@ -89,11 +101,31 @@ export const radarDocument = `<!doctype html>
     }
     ctx.restore();
     const markerUnit = unit * markerScale / 100;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '700 ' + 11 * markerUnit + 'px Microsoft YaHei UI, sans-serif';
+    for (const { x, y, kind } of icons) {
+      const style = iconStyles[kind];
+      if (!style) continue;
+      const radius = style.radius * markerUnit;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      ctx.fillStyle = style.symbol ? 'rgba(21, 19, 16, .92)' : style.color;
+      ctx.fill();
+      ctx.strokeStyle = style.symbol ? style.color : 'rgba(21, 19, 16, .82)';
+      ctx.lineWidth = markerUnit;
+      ctx.stroke();
+      if (style.symbol) {
+        ctx.fillStyle = style.color;
+        ctx.fillText(style.symbol, x, y);
+      }
+    }
+    ctx.restore();
     const labelHeight = 28 * markerUnit;
     const labelPadding = 8 * markerUnit;
     const labelGap = 15 * markerUnit;
     ctx.font = '700 ' + 17 * markerUnit + 'px Microsoft YaHei UI, sans-serif';
-    for (const { x, y, label, kind, selected, routeStyle } of markers) {
+    for (const { x, y, label, kind, selected, routeStyle, edgeDirection } of markers) {
       const routeColor = routeColors[routeStyle];
       const color = colors[kind];
       const radius = (selected ? 7 : 6) * markerUnit;
@@ -105,7 +137,16 @@ export const radarDocument = `<!doctype html>
         ctx.stroke();
       }
       ctx.beginPath();
-      if (kind === 'exit') {
+      if (kind === 'boss') {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(edgeDirection ?? -Math.PI / 2);
+        ctx.moveTo(radius, 0);
+        ctx.lineTo(-radius, radius);
+        ctx.lineTo(-radius, -radius);
+        ctx.closePath();
+        ctx.restore();
+      } else if (kind === 'exit') {
         ctx.moveTo(x, y - radius);
         ctx.lineTo(x + radius, y);
         ctx.lineTo(x, y + radius);
@@ -114,17 +155,17 @@ export const radarDocument = `<!doctype html>
       } else {
         ctx.arc(x, y, radius, 0, 2 * Math.PI);
       }
-      ctx.fillStyle = '#181712';
+      ctx.fillStyle = edgeDirection === undefined ? '#181712' : color;
       ctx.fill();
       ctx.strokeStyle = color;
       ctx.lineWidth = 2 * markerUnit;
       ctx.stroke();
 
-      const labelWidth = Math.min(width, Math.ceil(ctx.measureText(label).width) + 2 * labelPadding);
+      const labelWidth = Math.min(view.width, Math.ceil(ctx.measureText(label).width) + 2 * labelPadding);
       const right = x + labelGap;
-      const preferredX = right + labelWidth <= width ? right : x - labelGap - labelWidth;
-      const labelX = Math.max(0, Math.min(width - labelWidth, preferredX));
-      const labelY = Math.max(0, Math.min(height - labelHeight, y - labelHeight / 2));
+      const preferredX = right + labelWidth <= view.x + view.width ? right : x - labelGap - labelWidth;
+      const labelX = Math.max(view.x, Math.min(view.x + view.width - labelWidth, preferredX));
+      const labelY = Math.max(view.y, Math.min(view.y + view.height - labelHeight, y - labelHeight / 2));
       ctx.fillStyle = 'rgba(19, 19, 16, .92)';
       ctx.fillRect(labelX, labelY, labelWidth, labelHeight);
       ctx.fillStyle = color;
@@ -135,23 +176,25 @@ export const radarDocument = `<!doctype html>
       ctx.font = '600 ' + 13 * unit + 'px Microsoft YaHei UI, sans-serif';
       const { origin } = route;
       const messageWidth = ctx.measureText(route.message).width + 14 * unit;
-      const x = Math.max(0, Math.min(width - messageWidth, origin.x - messageWidth / 2));
-      const y = Math.max(0, Math.min(height - 22 * unit, origin.y + 18 * unit));
+      const x = Math.max(view.x, Math.min(view.x + view.width - messageWidth, origin.x - messageWidth / 2));
+      const y = Math.max(view.y, Math.min(view.y + view.height - 22 * unit, origin.y + 18 * unit));
       ctx.fillStyle = 'rgba(19, 19, 16, .86)';
       ctx.fillRect(x, y, messageWidth, 22 * unit);
       ctx.fillStyle = '#f1dfb3';
       ctx.fillText(route.message, x + 7 * unit, y + 11 * unit);
     }
+    ctx.restore();
   };
 </script>
 </html>`
 
 export const toolbarTitle = 'SuperPoE2 游戏浮层工具栏'
 export const toolbarGlowInset = 8
+export const toolbarBaseWidth = 76
 export const toolbarDocument = `<!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>${toolbarTitle}</title>
 <style>
   * { box-sizing: border-box; }
@@ -161,118 +204,162 @@ export const toolbarDocument = `<!doctype html>
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     height: 100%;
-    border: 1px solid #65996d;
-    border-radius: 4px;
+    border: 1px solid #58745c;
+    border-radius: 6px;
     padding: 3px 5px;
-    background: #1a1a13;
+    background: linear-gradient(180deg, #24261d 0%, #171911 100%);
     color: #ead29b;
     font: 12px 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
     white-space: nowrap;
+    cursor: grab;
+    user-select: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), inset 0 -1px 0 rgba(0, 0, 0, .45);
+  }
+  .toolbar-logo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    display: block;
+    object-fit: contain;
+    border-radius: 5px;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .9)) saturate(1.08);
+    cursor: inherit;
+    user-select: none;
+  }
+  .toolbar.is-dragging, .toolbar.is-dragging .toolbar-logo, .toolbar.is-dragging .feature, .toolbar.is-dragging .toolbar-settings {
+    cursor: grabbing;
   }
   .toolbar::after {
     content: '';
     position: absolute;
     inset: -1px;
-    border: 1px solid #9ae9ab;
+    border: 1px solid rgba(143, 207, 152, .72);
     border-radius: inherit;
-    box-shadow: 0 0 7px 1px #6fe78d;
+    box-shadow: 0 0 9px 1px rgba(111, 231, 141, .34), inset 0 0 6px rgba(111, 231, 141, .08);
     pointer-events: none;
-    animation: toolbar-glow 2.8s ease-in-out infinite alternate;
+    animation: toolbar-glow 3.2s ease-in-out infinite alternate;
   }
-  @keyframes toolbar-glow { from { opacity: .32; } to { opacity: .78; } }
-  @media (prefers-reduced-motion: reduce) { .toolbar::after { animation: none; opacity: .54; } }
+  @keyframes toolbar-glow { from { opacity: .26; } to { opacity: .58; } }
+  @media (prefers-reduced-motion: reduce) { .toolbar::after { animation: none; opacity: .44; } }
   .features { display: flex; gap: 3px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .feature {
     position: relative;
     flex: 0 0 26px;
-    height: 24px;
+    height: 26px;
     display: grid;
     place-items: center;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 3px;
+    border-radius: 5px;
     background: transparent;
-    color: #b9b0a3;
+    color: #b8ab91;
     cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease, filter .12s ease, transform .08s ease;
   }
-  .feature:hover, .feature:focus-visible {
-    border-color: #88754f;
-    background: #302719;
-  }
-  .feature:active { background: #42331d; }
   .feature[data-tone='waiting'] { color: #e6c47d; }
-  .feature[data-tone='active'] { color: #9cdbb4; }
-  .feature[data-tone='failed'] { color: #eeab96; }
+  .feature[data-tone='active'] { color: #9cdbb4; background: rgba(86, 174, 116, .08); }
+  .feature[data-tone='failed'] { color: #eeab96; background: rgba(208, 99, 75, .10); }
+  .feature[data-kind='action'] { color: #d9c387; background: rgba(196, 166, 99, .06); }
+  .feature:hover, .feature:focus-visible {
+    border-color: #806b46;
+    background: rgba(80, 63, 36, .58);
+    filter: brightness(1.12);
+  }
+  .feature:active { background: #42331d; transform: translateY(1px); }
   .feature::after {
     content: '';
     position: absolute;
     right: 2px;
     bottom: 2px;
-    width: 7px;
-    height: 7px;
-    border: 1px solid #1a1a13;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  .feature-icon {
-    position: relative;
-    width: 15px;
-    height: 15px;
-    border: 1px solid currentColor;
-    border-radius: 3px;
-  }
-  .feature[data-feature='map-radar'] .feature-icon { border-radius: 50%; }
-  .feature[data-feature='map-radar'] .feature-icon::before {
-    content: '';
-    position: absolute;
-    inset: 3px;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-  }
-  .feature[data-feature='map-radar'] .feature-icon::after {
-    content: '';
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    width: 8px;
-    height: 1px;
-    background: currentColor;
-    transform: rotate(-45deg);
-    transform-origin: left;
-  }
-  .feature[data-feature='map-timer'] .feature-icon { border-radius: 50%; }
-  .feature[data-feature='map-timer'] .feature-icon::before {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 6px;
-    width: 4px;
+    width: 5px;
     height: 5px;
-    border-left: 1px solid currentColor;
-    border-bottom: 1px solid currentColor;
+    border: 1px solid #1a1c14;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 3px currentColor;
+  }
+  .feature[data-kind='action']::after { display: none; }
+  .feature[data-tone='off']::after { opacity: .72; box-shadow: none; }
+  .feature-icon {
+    width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .feature-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45));
   }
   .toolbar-settings {
     flex: none;
-    height: 24px;
+    height: 26px;
     width: 28px;
+    display: grid;
+    place-items: center;
     padding: 0;
-    border: 1px solid #88754f;
-    border-radius: 3px;
-    background: #302719;
-    color: #f0deb7;
-    font: 16px/1 'Segoe UI Symbol', sans-serif;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: #d8c290;
     cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .08s ease;
   }
-  .toolbar-settings:hover, .toolbar-settings:focus-visible { border-color: #d4b681; background: #42331d; }
-  .toolbar-settings:active { background: #524023; }
+  .toolbar-settings-icon { width: 16px; height: 16px; display: block; }
+  .toolbar-settings:hover, .toolbar-settings:focus-visible { border-color: #806b46; background: rgba(80, 63, 36, .58); color: #f2dfb2; }
+  .toolbar-settings:active { background: #42331d; transform: translateY(1px); }
 </style>
 <div class="toolbar" role="group" aria-label="游戏浮层工具栏">
+  <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="SuperPoE2 · 按住拖动工具栏">
   <div class="features"></div>
-  <button class="toolbar-settings" type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">⚙︎</button>
+  <button class="toolbar-settings" type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">
+    <svg class="toolbar-settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  </button>
 </div>
 <script>
+  const featureIcons = {
+    'map-radar': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M12 12V2.8a9.2 9.2 0 0 1 7.54 3.92Z" fill="currentColor" fill-opacity=".24"/><path d="M12 12l7.54-5.28" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.45" fill="currentColor"/><circle cx="8.7" cy="15.2" r="1.35" fill="currentColor" opacity=".82"/><circle cx="14.7" cy="16.1" r="1.1" fill="currentColor" opacity=".6"/></svg>',
+    'map-timer': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="6.2" stroke="currentColor" stroke-width="1" opacity=".28"/><path d="M12 3.5v1.3M20.5 12h-1.3M12 20.5v-1.3M3.5 12h1.3" stroke="currentColor" stroke-width="1.2" opacity=".65"/><path d="M12 12L8.2 9.8" stroke="currentColor" stroke-width="1.8"/><path d="M12 12l5-2.9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    'market-enhancement': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.4 5.9 4.8h12.2l1.7 4.6" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.4h17l-1.3 2.5a2.2 2.2 0 0 1-3.9.1 2.2 2.2 0 0 1-3.9 0 2.2 2.2 0 0 1-3.9-.1Z" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 12v7.4h13.6V12" stroke="currentColor" stroke-width="1.6"/><path d="M9 19.4v-4.1h6v4.1" stroke="currentColor" stroke-width="1.6"/><path d="M8.4 6.6h7.2" stroke="currentColor" stroke-width="1.1" opacity=".55"/></svg>',
+  };
+  const toolbar = document.querySelector('.toolbar');
+  let drag = null;
+  const finishDrag = event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const pointerId = drag.pointerId;
+    drag = null;
+    toolbar.classList.remove('is-dragging');
+    if (toolbar.hasPointerCapture(pointerId)) toolbar.releasePointerCapture(pointerId);
+    const finish = window.pob2OverlayToolbar.finishMove?.();
+    if (finish) finish.catch(error => console.error(error));
+  };
+  toolbar.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return;
+    drag = { pointerId: event.pointerId, x: event.screenX, y: event.screenY };
+    toolbar.setPointerCapture(event.pointerId);
+    toolbar.classList.add('is-dragging');
+    event.preventDefault();
+  });
+  toolbar.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = event.screenX - drag.x;
+    const dy = event.screenY - drag.y;
+    if (!dx && !dy) return;
+    drag.x = event.screenX;
+    drag.y = event.screenY;
+    window.pob2OverlayToolbar.moveBy?.(dx, dy);
+  });
+  toolbar.addEventListener('pointerup', finishDrag);
+  toolbar.addEventListener('pointercancel', finishDrag);
+  toolbar.addEventListener('lostpointercapture', finishDrag);
   const features = document.querySelector('.features');
   features.addEventListener('wheel', event => {
     if (features.scrollWidth <= features.clientWidth || !event.deltaY) return;
@@ -285,10 +372,13 @@ export const toolbarDocument = `<!doctype html>
       feature.type = 'button';
       feature.className = 'feature';
       feature.dataset.feature = entry.id;
-      feature.dataset.tone = entry.tone;
-      const title = entry.label + ' · ' + entry.text + ' · ' + entry.actionLabel;
+      feature.dataset.kind = entry.kind;
+      if (entry.kind === 'status') feature.dataset.tone = entry.tone;
+      const title = entry.kind === 'action'
+        ? entry.label + ' · ' + entry.actionLabel
+        : entry.label + ' · ' + entry.text + ' · ' + entry.actionLabel;
       feature.title = title;
-      feature.setAttribute('aria-label', entry.actionLabel + ' · ' + entry.text);
+      feature.setAttribute('aria-label', entry.kind === 'action' ? entry.actionLabel : entry.actionLabel + ' · ' + entry.text);
       feature.addEventListener('click', async () => {
         feature.title = title;
         try {
@@ -301,6 +391,7 @@ export const toolbarDocument = `<!doctype html>
       const icon = document.createElement('span');
       icon.className = 'feature-icon';
       icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = featureIcons[entry.id] || '';
       feature.append(icon);
       return feature;
     }));

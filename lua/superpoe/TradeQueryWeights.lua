@@ -169,13 +169,21 @@ function TradeQueryWeights.generate(build, payload)
 		return { success = false, error = "Weighted query generation failed: " .. tostring(finishError) }
 	end
 	if capturedError then return { success = false, error = capturedError } end
-	if type(capturedQuery) ~= "string" or capturedQuery == "" then
+	local rawQuery, decodeError
+	if type(capturedQuery) == "table" then
+		rawQuery = capturedQuery
+	elseif type(capturedQuery) == "string" and capturedQuery ~= "" then
+		rawQuery, decodeError = dkjson.decode(capturedQuery)
+		if not rawQuery then
+			return { success = false, error = "Weighted query JSON is invalid: " .. tostring(decodeError) }
+		end
+	else
 		return { success = false, error = "Weighted query generation returned no query" }
 	end
-	local query, decodeError = dkjson.decode(capturedQuery)
-	if not query then
-		return { success = false, error = "Weighted query JSON is invalid: " .. tostring(decodeError) }
-	end
+	-- PoB2 0.25 delivered a full request body ({ query = ..., sort = ... });
+	-- 0.26 delivers the query root directly ({ filters, status, stats }).
+	-- Normalize both to the POST body shape expected by the trade provider.
+	local query = type(rawQuery.query) == "table" and rawQuery or { query = rawQuery }
 	-- PoB2 always fetches the weighted candidate set first. Price, Stat Value,
 	-- and Stat Value / Price are local post-sort modes; sorting the official
 	-- request by price here would change the candidate set.

@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { gameOverlayFeatures, type GameOverlayClickActions, type GameOverlayFeatureId } from '@/types/gameOverlays'
+import { defaultGameRadarOutlineOpacity } from '@/types/gameRadar'
+import { gameOverlayActionFeatures, gameOverlayClickFeatures, type GameOverlayClickActions, type GameOverlayClickFeatureId } from '@/types/gameOverlays'
 import { radarDocument, toolbarDocument } from './gameOverlayDocuments'
 
 const closeMessage = 'close-game-overlay-preview'
 function previewToolbar(clickActions: GameOverlayClickActions) {
   const ids = ['map-radar', 'map-timer'] as const
-  const entries = ids.map(id => {
-    const { label, toggleLabel } = gameOverlayFeatures[id]
-    return { id, label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
-  })
+  const entries = [
+    ...ids.map(id => {
+      const { label, toggleLabel } = gameOverlayClickFeatures[id]
+      return { id, kind: 'status', label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
+    }),
+    { id: 'market-enhancement', kind: 'action', ...gameOverlayActionFeatures['market-enhancement'] },
+  ]
   return toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
   const previewActions = ${JSON.stringify(clickActions)};
   const previewEntries = ${JSON.stringify(entries)};
@@ -19,8 +23,12 @@ function previewToolbar(clickActions: GameOverlayClickActions) {
       callback(previewEntries);
     },
     activateFeature: id => {
+      const entry = previewEntries.find(item => item.id === id);
+      if (entry?.kind === 'action') {
+        window.parent.postMessage({ overlayFeature: id }, '*');
+        return;
+      }
       if (previewActions[id] === 'toggle') {
-        const entry = previewEntries.find(entry => entry.id === id);
         const show = entry.tone === 'off';
         entry.tone = show ? 'active' : 'off';
         entry.text = show ? '测试显示' : '已隐藏';
@@ -36,7 +44,7 @@ function previewToolbar(clickActions: GameOverlayClickActions) {
 </script><script>`)
 }
 
-const previewRadar = (markerScale: number) => radarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('</html>', `<script>
+const previewRadar = (markerScale: number, outlineOpacity: number) => radarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('</html>', `<script>
   const outline = [
     [.12, .36], [.32, .26], [.44, .32], [.44, .43], [.58, .43], [.58, .25],
     [.72, .17], [.84, .23], [.86, .35], [.73, .40], [.73, .62], [.80, .69],
@@ -52,12 +60,13 @@ const previewRadar = (markerScale: number) => radarDocument.replace('<style>', '
     const exit = point(.74, .28);
     const checkpoint = point(.27, .42);
     window.drawRadar({
-      width, height, markerScale: ${JSON.stringify(markerScale)},
+      width, height, markerScale: ${JSON.stringify(markerScale)}, outlineOpacity: ${JSON.stringify(outlineOpacity)},
       outline: { x: 0, y: 0, horizontal: width, vertical: height },
       markers: [
         { ...exit, label: '示例出口', kind: 'exit', selected: true, routeStyle: 0 },
         { ...checkpoint, label: '示例记录点', kind: 'checkpoint', selected: false, routeStyle: 1 },
         { ...point(.65, .73), label: '示例奖励', kind: 'reward', selected: false },
+        { ...point(.21, .55), label: '首领房', kind: 'boss', selected: false },
       ],
       route: {
         origin: point(.5, .66),
@@ -72,15 +81,17 @@ const previewRadar = (markerScale: number) => radarDocument.replace('<style>', '
   window.addEventListener('resize', renderPreview);
 </script></html>`)
 
-export function GameOverlayPreview({ onClose, onError, clickActions, markerScale }: {
+export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, clickActions, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
   onClose: () => void
   onError: (message: string) => void
+  onOpenMarketEnhancement: () => void
   clickActions: GameOverlayClickActions
   markerScale: number
+  outlineOpacity?: number
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const toolbarRef = useRef<HTMLIFrameElement>(null)
-  const [visible, setVisible] = useState<Record<GameOverlayFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true })
+  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true })
   const [strip] = useState(() => localStorage.getItem('superpoe-timer-skin') === 'strip')
   const timerUrl = new URL(location.href)
   timerUrl.searchParams.set('surface', 'timer-preview')
@@ -97,6 +108,11 @@ export function GameOverlayPreview({ onClose, onError, clickActions, markerScale
         return
       }
       const id: unknown = event.data?.overlayFeature
+      if (id === 'market-enhancement') {
+        dialog.close()
+        onOpenMarketEnhancement()
+        return
+      }
       if (id !== 'map-radar' && id !== 'map-timer') return
       if (clickActions[id] === 'toggle') {
         setVisible(previous => ({ ...previous, [id]: !previous[id] }))
@@ -104,7 +120,7 @@ export function GameOverlayPreview({ onClose, onError, clickActions, markerScale
       }
       dialog.close()
       const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : window.pob2Desktop?.openTimerSettings
-      const { label } = gameOverlayFeatures[id]
+      const { label } = gameOverlayClickFeatures[id]
       if (!openSettings) {
         onError(`${label}设置需要桌面版。`)
         return
@@ -114,7 +130,7 @@ export function GameOverlayPreview({ onClose, onError, clickActions, markerScale
     }
     window.addEventListener('message', onPreviewMessage)
     return () => window.removeEventListener('message', onPreviewMessage)
-  }, [clickActions, onError])
+  }, [clickActions, onError, onOpenMarketEnhancement])
 
   return <dialog ref={dialogRef} className="game-overlay-preview" aria-labelledby="game-overlay-preview-title" onClose={onClose}>
     <header className="game-overlay-preview-heading">
@@ -125,7 +141,7 @@ export function GameOverlayPreview({ onClose, onError, clickActions, markerScale
       <form method="dialog"><button type="submit" autoFocus>结束测试</button></form>
     </header>
     <div className="game-overlay-preview-scene">
-      <iframe className="game-overlay-preview-radar" title="地图雷达示例" sandbox="allow-scripts" srcDoc={previewRadar(markerScale)} hidden={!visible['map-radar']} tabIndex={-1} />
+      <iframe className="game-overlay-preview-radar" title="地图雷达示例" sandbox="allow-scripts" srcDoc={previewRadar(markerScale, outlineOpacity)} hidden={!visible['map-radar']} tabIndex={-1} />
       <iframe ref={toolbarRef} className="game-overlay-preview-toolbar" title="游戏浮层工具栏示例" sandbox="allow-scripts" srcDoc={previewToolbar(clickActions)} />
       <iframe className={`game-overlay-preview-timer${strip ? ' is-strip' : ''}`} title="地图计时器示例" src={timerUrl.href} hidden={!visible['map-timer']} tabIndex={-1} />
     </div>

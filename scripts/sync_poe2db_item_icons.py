@@ -17,6 +17,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
+from build_item_base_data import iter_item_bases
+
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = ROOT / "public" / "assets" / "items" / "poe2db"
@@ -36,6 +38,14 @@ CDN_ROOT = "https://cdn.poe2db.tw/image/"
 USER_AGENT = "SuperPoE item asset pipeline/1.0 (offline asset sync)"
 SKILL_CATALOGUES = ("Skill_Gems", "Support_Gems")
 SKILL_LOCALES = {"zh-rCN": "cn", "zh-rTW": "tw", "ko-KR": "kr"}
+# PoB names and the matching PoE2DB entity URLs for socketables that need detail pages.
+SOCKETABLE_PAGE_SLUGS = {
+    "Amanamu's Gaze": "Amanamus_Gaze",
+    "Kurgal's Gaze": "Kurgals_Gaze",
+    "Tecrod's Gaze": "Tecrods_Gaze",
+    "Ulaman's Gaze": "Ulamans_Gaze",
+    "Legacy of Mjolner": "Legacy_of_Mj\u00f6lner",
+}
 
 # Equipment and related build items. Each catalog exposes both unique items and
 # base items, which lets normal/rare PoB items fall back to their base icon.
@@ -210,13 +220,7 @@ def gem_catalog_records(category: str) -> list[dict[str, str]]:
 
 
 def pob_base_names() -> list[str]:
-    if not POB_BASES_ROOT.is_dir():
-        return []
-    names: set[str] = set()
-    for path in POB_BASES_ROOT.glob("*.lua"):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        names.update(re.findall(r'itemBases\["([^"]+)"\]\s*=', text))
-    return sorted(names)
+    return sorted({name for _, name, _ in iter_item_bases(POB_BASES_ROOT)})
 
 
 def pob_unique_names() -> list[str]:
@@ -455,7 +459,7 @@ def sync_skill_localizations(
 
 
 def detail_record(name: str) -> dict[str, str] | None:
-    slug = quote(name.replace(" ", "_"), safe="_'-")
+    slug = quote(SOCKETABLE_PAGE_SLUGS.get(name, name.replace(" ", "_")), safe="_'-")
     page = fetch(urljoin(SITE_ROOT, slug)).decode("utf-8", errors="replace")
     image_match = re.search(r'<meta property="og:image" content="([^"]+)"', page, re.I)
     if not image_match:
@@ -627,6 +631,12 @@ def sync_skill_icons(args: argparse.Namespace) -> None:
             for alias in extra_aliases:
                 lookup.setdefault(alias, path)
 
+    # Keep local icons for skills dropped from the live catalogues that are
+    # still referenced by older PoB builds. Current aliases take priority.
+    if SKILL_INDEX_PATH.is_file():
+        previous = json.loads(SKILL_INDEX_PATH.read_text(encoding="utf-8"))
+        retain_local_icon_aliases(lookup, previous.get("lookup", {}))
+
     localizations = sync_skill_localizations(args, catalogue_records)
     manifest = {
         "schemaVersion": 1,
@@ -634,7 +644,7 @@ def sync_skill_icons(args: argparse.Namespace) -> None:
         "items": items,
         "lookup": lookup,
         "localizations": localizations,
-        "contentHash": hashlib.sha256("\n".join(local_by_source).encode()).hexdigest(),
+        "contentHash": hashlib.sha256("\n".join(sorted(local_by_source)).encode()).hexdigest(),
     }
     if not args.dry_run:
         SKILL_INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -644,6 +654,12 @@ def sync_skill_icons(args: argparse.Namespace) -> None:
         print("[warning] Failed skill downloads:", file=sys.stderr)
         print("\n".join(failed[:20]), file=sys.stderr)
         raise SystemExit(1)
+
+
+def retain_local_icon_aliases(lookup: dict[str, str], previous_lookup: dict[str, str]) -> None:
+    for alias, path in previous_lookup.items():
+        if alias not in lookup and (ROOT / "public" / path.lstrip("/")).is_file():
+            lookup[alias] = path
 
 
 def aliases(record: dict[str, str]) -> list[str]:
@@ -700,16 +716,21 @@ def main() -> None:
     categories = tuple(args.category) if args.category else CATEGORIES
     fallback_aliases = dict(FALLBACK_BASE_TYPES)
     existing_categories: list[str] = []
+    previous_lookup: dict[str, str] = {}
     records_by_source: dict[str, dict[str, str]] = {}
     if args.append and INDEX_PATH.is_file():
         existing = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+        previous_lookup = existing.get("lookup", {})
+        if args.skip_pob_uniques:
+            fallback_aliases.update(existing.get("fallbackBaseTypes", {}))
         existing_categories = [value for value in existing.get("categories", []) if isinstance(value, str)]
         for record in existing.get("items", []):
             if isinstance(record, dict) and isinstance(record.get("source"), str):
                 restored = {
                     key: str(record.get(key, "")) for key in ("slug", "name", "iconName", "source")
                 }
-                restored["aliases"] = [str(value) for value in record.get("aliases", []) if isinstance(value, str)]
+                if "aliases" in record:
+                    restored["aliases"] = [value for value in record["aliases"] if isinstance(value, str)]
                 records_by_source[record["source"]] = restored
     failed_catalogues: list[str] = []
     if not args.skip_catalogues:
@@ -856,6 +877,7 @@ def main() -> None:
         fallback_path = lookup.get(normalize(fallback))
         if fallback_path:
             lookup.setdefault(normalize(alias), fallback_path)
+    retain_local_icon_aliases(lookup, previous_lookup)
 
     manifest = {
         "schemaVersion": 1,
@@ -864,7 +886,7 @@ def main() -> None:
         "items": items,
         "lookup": lookup,
         "fallbackBaseTypes": fallback_aliases,
-        "contentHash": hashlib.sha256("\n".join(local_by_source).encode()).hexdigest(),
+        "contentHash": hashlib.sha256("\n".join(sorted(local_by_source)).encode()).hexdigest(),
     }
     if not args.dry_run:
         INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)

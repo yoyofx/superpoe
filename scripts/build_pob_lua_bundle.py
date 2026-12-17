@@ -73,7 +73,7 @@ def remove_stale_lua(out: Path, expected_paths: set[str]) -> None:
             path.unlink()
 
 
-def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
+def copy_bundle(source: Path, runtime: Path, out: Path, tree_version: str | None = None) -> dict:
     if not source.exists():
         raise SystemExit(f"Missing source directory: {source}")
     out.mkdir(parents=True, exist_ok=True)
@@ -117,7 +117,7 @@ def copy_bundle(source: Path, runtime: Path, out: Path) -> dict:
         })
     remove_stale_lua(out, {entry["path"] for entry in entries})
     manifest = {
-        "version": lock["pob"]["treeVersion"],
+        "version": tree_version or lock["pob"]["treeVersion"],
         "pob": {
             "repository": lock["pob"]["repository"],
             "commit": lock["pob"]["commit"],
@@ -171,11 +171,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--project-source", type=Path, default=DEFAULT_PROJECT_SOURCE)
     parser.add_argument("--project-out", type=Path, default=DEFAULT_PROJECT_OUT)
+    parser.add_argument("--tree-version", help="Override the pinned tree version for this bundle")
     args = parser.parse_args()
 
     if args.source.resolve() == DEFAULT_SOURCE or args.runtime.resolve() == DEFAULT_RUNTIME:
         check(POB)
-    manifest = copy_bundle(args.source, args.runtime, args.out)
+    manifest = copy_bundle(args.source, args.runtime, args.out, args.tree_version)
     project_manifest = copy_project_bundle(args.project_source, args.project_out)
     print(
         f"PoB Lua bundle: {manifest['fileCount']} files, "

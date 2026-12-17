@@ -29,7 +29,16 @@ import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { formatUiNumber, uiText, type UiMessage } from '@/i18n/uiLocale'
 import { getActiveBuildSession, useTreeStore } from '@/store/treeStore'
-import type { CalcResult, SkillCalculationDetails, SkillCalculationMode, SkillDpsEntry, SkillLevelReference } from '@/types/calc'
+import type {
+  CalcResult,
+  RuntimeSkillGem,
+  RuntimeSkillGroup,
+  RuntimeSkillGroupsSnapshot,
+  SkillCalculationDetails,
+  SkillCalculationMode,
+  SkillDpsEntry,
+  SkillLevelReference,
+} from '@/types/calc'
 
 const SKILL_PANEL_WIDTH = 1540
 const SKILL_PANEL_HEIGHT = 1200
@@ -66,7 +75,7 @@ function SkillGemEditor({
   language,
   onChange,
 }: {
-  gem: NonNullable<ReturnType<typeof parseSkillsObject>['groups']>[number]['gems'][number]
+  gem: RuntimeSkillGem
   language: Language
   onChange: (attributes: Record<string, string>) => void
 }) {
@@ -182,6 +191,10 @@ function getDpsSkillNameCandidates(entry: SkillDpsEntry): string[] {
 }
 
 function findActiveSkillOptionIndex(details: SkillCalculationDetails, entry: SkillDpsEntry): number | undefined {
+  if (entry.activeSkillIndex != null) {
+    const directMatch = details.activeSkills.find((option) => option.index === entry.activeSkillIndex)
+    if (directMatch) return directMatch.index
+  }
   const exactMatch = entry.skillId && details.activeSkills.find((option) => option.skillId === entry.skillId)
   if (exactMatch) return exactMatch.index
   const parentMatch = entry.parentSkillId && details.activeSkills.find((option) => option.skillId === entry.parentSkillId)
@@ -231,7 +244,7 @@ function SkillDpsDrawer({
   fullEntries: SkillDpsEntry[]
   allEntries: SkillDpsEntry[]
   fullDps?: number
-  groups: ReturnType<typeof parseSkillsObject>['groups']
+  groups: RuntimeSkillGroup[]
   catalog: SkillCatalog | null
   language: Language
   loading: boolean
@@ -246,7 +259,7 @@ function SkillDpsDrawer({
   const normalizeEntries = (entries: SkillDpsEntry[], includeSynthetic: boolean): NormalizedSkillDpsEntry[] => entries
     .map((entry, index) => ({
       ...entry,
-      rowKey: [entry.groupId || '', entry.skillId || '', entry.name, entry.trigger || '', entry.skillPart || '', index].join('|'),
+      rowKey: [entry.groupId || '', entry.activeSkillIndex ?? '', entry.skillId || '', entry.name, entry.trigger || '', entry.skillPart || '', index].join('|'),
       totalDps: (entry.dps || 0) * (entry.count || 1),
     }))
     .filter((entry) => (includeSynthetic || !isSyntheticDpsEntry(entry.name)) && entry.totalDps > 0)
@@ -266,18 +279,20 @@ function SkillDpsDrawer({
       || (entry.parentSkillId && gem.skillId === entry.parentSkillId)
       || entryCandidates.some((candidate) => skillNamesMatch(gem.name, candidate)),
     )
-    const scoredGroups = groups.map((item, index) => {
-      let score = 0
-      if (item.gems.some(matchesEntry)) score += 20
-      if (entry.trigger && item.gems.some((gem) => skillMetadataMatches(entry.trigger, gem.name))) score += 100
-      if (entry.skillPart && item.gems.some((gem) => skillMetadataMatches(entry.skillPart, gem.name))) score += 10
-      return { item, index, score }
-    })
-    const group = entry.groupId
+    const exactGroup = entry.groupId
       ? groups.find((item) => item.id === entry.groupId)
-      : scoredGroups
+      : undefined
+    const group = exactGroup ?? (!entry.groupId
+      ? groups.map((item, index) => {
+        let score = 0
+        if (item.gems.some(matchesEntry)) score += 20
+        if (entry.trigger && item.gems.some((gem) => skillMetadataMatches(entry.trigger, gem.name))) score += 100
+        if (entry.skillPart && item.gems.some((gem) => skillMetadataMatches(entry.skillPart, gem.name))) score += 10
+        return { item, index, score }
+      })
         .filter((candidate) => candidate.score > 0)
         .sort((left, right) => right.score - left.score || left.index - right.index)[0]?.item
+      : undefined)
     const groupGem = group?.gems[0]
     const matchingGem = group?.gems.find(matchesEntry)
     const gemLike = {
@@ -312,22 +327,22 @@ function SkillDpsDrawer({
             ? 'DOT'
             : ''
     const source = entry.trigger || entry.skillPart || ''
-    const selectionEntry = group?.id && entry.groupId !== group.id
-      ? { ...entry, groupId: group.id }
-      : entry
-    const toggleEnabled = Boolean(group?.id)
+    const selectionGroupId = entry.groupId || group?.id
+    const selectionEntry = entry
+    const canSelect = Boolean(selectionGroupId && group?.id === selectionGroupId && group.activeSkills.length > 0)
+    const toggleEnabled = Boolean(group?.editable)
     const handleSelect = () => {
       setExpandedKey((current) => current === entryKey ? null : entryKey)
-      if (group?.id) onSelectEntry(selectionEntry, group.id)
+      if (canSelect && selectionGroupId) onSelectEntry(selectionEntry, selectionGroupId)
     }
     return <article
       key={entryKey}
       className={`skill-dps-entry${expanded ? ' expanded' : ''}${group?.id === selectedGroupId ? ' related' : ''}${section === 'full' ? ' full' : ''}`}
-      role={group?.id ? 'button' : undefined}
-      tabIndex={group?.id ? 0 : -1}
+      role={canSelect ? 'button' : undefined}
+      tabIndex={canSelect ? 0 : -1}
       onClick={handleSelect}
       onKeyDown={(event) => {
-        if (!group?.id || (event.key !== 'Enter' && event.key !== ' ')) return
+        if (!canSelect || (event.key !== 'Enter' && event.key !== ' ')) return
         event.preventDefault()
         handleSelect()
       }}
@@ -1356,8 +1371,13 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
     entry: SkillDpsEntry
   } | null>(null)
   const [skillDpsSnapshot, setSkillDpsSnapshot] = useState<SkillDpsSnapshot | null>(null)
+  const [runtimeSkillGroupsSnapshot, setRuntimeSkillGroupsSnapshot] = useState<{
+    contextKey: string
+    snapshot: RuntimeSkillGroupsSnapshot
+  } | null>(null)
   const dpsSnapshotContextRef = useRef('')
   const activePobCode = useMemo(() => getActivePobCode() || '', [getActivePobCode, pobBuildRevision])
+  const runtimeGroupContextKey = `${pobBuildRevision}:${weaponSet}`
 
   useEffect(() => {
     let mounted = true
@@ -1380,10 +1400,28 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
       ? parseSkillsObject(session.object)
       : parseSkillsCode(activePobCode)
     : { activeSkillSetId: '', skillSets: [], activeGroupId: '', groups: [] }, [activePobCode, pobBuildRevision, session])
-  const orderedGroups = skills.groups
+  useEffect(() => {
+    if (!calcResult?.SkillGroups) return
+    setRuntimeSkillGroupsSnapshot({
+      contextKey: runtimeGroupContextKey,
+      snapshot: calcResult.SkillGroups,
+    })
+  }, [calcResult?.SkillGroups, runtimeGroupContextKey])
+  const stableRuntimeSkillGroups = runtimeSkillGroupsSnapshot?.contextKey === runtimeGroupContextKey
+    ? runtimeSkillGroupsSnapshot.snapshot
+    : null
+  const activeRuntimeSkillGroups = calcResult?.SkillGroups ?? stableRuntimeSkillGroups
+  const orderedGroups = useMemo(() => {
+    const groups = activeRuntimeSkillGroups?.groups?.length
+      ? activeRuntimeSkillGroups.groups
+      : skills.groups
+    const nonEmptyGroups = groups.filter((group) => group.gems.length > 0)
+    return nonEmptyGroups.length > 0 ? nonEmptyGroups : groups
+  }, [activeRuntimeSkillGroups, skills.groups])
+  const activeGroupId = activeRuntimeSkillGroups?.mainGroupId || skills.activeGroupId
   const handledAgentFocus = useRef<typeof agentFocus>(undefined)
   useEffect(() => {
-    if (!agentFocus?.groupId || handledAgentFocus.current === agentFocus || !skills.groups.some(({ id }) => id === agentFocus.groupId)) return
+    if (!agentFocus?.groupId || handledAgentFocus.current === agentFocus || !orderedGroups.some(({ id }) => id === agentFocus.groupId)) return
     handledAgentFocus.current = agentFocus
     setSelectedId(agentFocus.groupId)
     setInspectorOpen(true)
@@ -1391,7 +1429,7 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
     setSkillCalculationSelection({ groupId: agentFocus.groupId })
     if (agentFocus.skillId) setPendingDpsSelection({ groupId: agentFocus.groupId, entry: { name: '', skillId: agentFocus.skillId, dps: 0, count: 1 } })
     else setPendingDpsSelection(null)
-  }, [agentFocus, skills.groups])
+  }, [agentFocus, orderedGroups])
 
   useEffect(() => {
     if (!activePobCode) {
@@ -1402,12 +1440,12 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
       ? getImportedCalculationModeFromObject(session.object)
       : getImportedCalculationModeFromCode(activePobCode))
   }, [activePobCode, pobBuildRevision, session])
-  const selected = skills.groups.find((group) => group.id === selectedId)
-    || skills.groups.find((group) => group.id === skills.activeGroupId)
-    || skills.groups[0]
+  const selected = orderedGroups.find((group) => group.id === selectedId)
+    || orderedGroups.find((group) => group.id === activeGroupId)
+    || orderedGroups[0]
   useEffect(() => {
     setSkillEditMode(false)
-  }, [activePobCode, selected?.id])
+  }, [activePobCode, selected?.id, selected?.editable])
   const { hostRef, size: panelSize } = useSkillPanelSize(Boolean(selected))
   const activeSkillIndex = selected && skillCalculationSelection.groupId === selected.id
     ? skillCalculationSelection.activeSkillIndex
@@ -1446,7 +1484,7 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
     const allEntries = calcResult?.AllSkillDPS ?? calcResult?.SkillDPS
     const fullEntries = calcResult?.FullSkillDPS ?? (Array.isArray(calcResult?.SkillDPS)
       ? calcResult.SkillDPS.filter((entry) => Boolean(
-        entry.groupId && skills.groups.find((group) => group.id === entry.groupId)?.includeInFullDps,
+        entry.groupId && orderedGroups.find((group) => group.id === entry.groupId)?.includeInFullDps,
       ))
       : undefined)
     if (calcLoading || !Array.isArray(allEntries) || !Array.isArray(fullEntries) || dpsSnapshotContextRef.current === dpsContextKey) return
@@ -1456,10 +1494,10 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
       fullDps: calcResult?.FullDPS,
     })
     dpsSnapshotContextRef.current = dpsContextKey
-  }, [calcLoading, calcResult, dpsContextKey, skills.groups])
+  }, [calcLoading, calcResult, dpsContextKey, orderedGroups])
 
   useEffect(() => {
-    if (!selected || !activePobCode || calcLoading || lastCalculationKey.current === calculationKey) return
+    if (!selected || !activePobCode || lastCalculationKey.current === calculationKey) return
     lastCalculationKey.current = calculationKey
     void runCalculation({
       weaponSet,
@@ -1470,9 +1508,14 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
       minionSkillIndex,
       minionStatSetIndex,
     })
-  }, [selected?.id, activePobCode, pobBuildRevision, weaponSet, calcMode, activeSkillIndex, statSetIndex, minionSkillIndex, minionStatSetIndex, calcLoading, calculationKey, runCalculation])
+  }, [selected?.id, activePobCode, pobBuildRevision, weaponSet, calcMode, activeSkillIndex, statSetIndex, minionSkillIndex, minionStatSetIndex, calculationKey, runCalculation])
 
-  const selectedCalculation = !calcLoading && lastCalculationKey.current === calculationKey ? calcResult : null
+  const selectedCalculation = !calcLoading
+    && lastCalculationKey.current === calculationKey
+    && calcResult
+    && (!calcResult.SkillDetails?.groupId || calcResult.SkillDetails.groupId === selected?.id)
+    ? calcResult
+    : null
   const calculationDetails = selectedCalculation?.SkillDetails
 
   useEffect(() => {
@@ -1501,12 +1544,16 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
     detail: ReturnType<typeof resolveSkillCatalogEntry>,
   ) => setTooltip({ gem, detail, x: event.clientX, y: event.clientY })
 
-  const selectedSkillIndex = selected ? Math.max(0, Number(selected.id) - 1) : 0
+  const selectedSkillIndex = selected?.editable && selected.xmlIndex != null
+    ? selected.xmlIndex - 1
+    : null
   const updateSelectedGem = (gemIndex: number, attributes: Record<string, string>) => {
-    updateSkillGem(skills.activeSkillSetId, selectedSkillIndex, gemIndex, attributes)
+    if (!selected || selectedSkillIndex == null || !selected.editableGemIndexes.includes(gemIndex)) return
+    updateSkillGem(selected.skillSetId || skills.activeSkillSetId, selectedSkillIndex, gemIndex, attributes)
   }
   const updateSelectedGroup = (attributes: Record<string, string>) => {
-    updateSkillGroup(skills.activeSkillSetId, selectedSkillIndex, attributes)
+    if (!selected || selectedSkillIndex == null) return
+    updateSkillGroup(selected.skillSetId || skills.activeSkillSetId, selectedSkillIndex, attributes)
   }
 
   if (!selected) {
@@ -1523,7 +1570,7 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
         fullEntries={skillDpsSnapshot?.fullEntries || []}
         allEntries={skillDpsSnapshot?.allEntries || []}
         fullDps={skillDpsSnapshot?.fullDps}
-        groups={skills.groups}
+        groups={orderedGroups}
         catalog={catalog}
         language={lang}
         loading={calcLoading}
@@ -1534,15 +1581,15 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
           setInspectorOpen(true)
           setInspectorPage('calculation')
           setPendingDpsSelection({ groupId, entry })
-          setSkillCalculationSelection((current) => ({
-            ...current,
+          setSkillCalculationSelection({
             groupId,
-            activeSkillIndex: undefined,
-          }))
+            activeSkillIndex: entry.activeSkillIndex,
+          })
         }}
         onToggleGroup={(groupId, include) => {
-          const groupIndex = skills.groups.findIndex((group) => group.id === groupId)
-          if (groupIndex >= 0) updateSkillGroup(skills.activeSkillSetId, groupIndex, { includeInFullDPS: String(include) })
+          const group = orderedGroups.find((item) => item.id === groupId)
+          if (!group?.editable || group.xmlIndex == null) return
+          updateSkillGroup(group.skillSetId || skills.activeSkillSetId, group.xmlIndex - 1, { includeInFullDPS: String(include) })
         }}
         onClose={() => setDpsDrawerOpen(false)}
       />
@@ -1582,7 +1629,7 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
           <span>{l('Skill groups', '技能组', '技能組', '스킬 그룹')}</span>
         </div>
         <div className="skill-groups-header-meta">
-          <strong>{skills.groups.length}</strong>
+          <strong>{orderedGroups.length}</strong>
           {!inspectorOpen && <button
             type="button"
             className="skill-inspector-toggle"
@@ -1615,12 +1662,16 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
           aria-pressed={group.id === selected.id}
           onClick={() => {
             setSelectedId(group.id)
+            setPendingDpsSelection(null)
+            setSkillCalculationSelection({ groupId: group.id })
             setInspectorOpen(true)
           }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault()
               setSelectedId(group.id)
+              setPendingDpsSelection(null)
+              setSkillCalculationSelection({ groupId: group.id })
               setInspectorOpen(true)
             }
           }}
@@ -1685,12 +1736,17 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
           type="button"
           className="skill-edit-toggle"
           onClick={() => setSkillEditMode((value) => !value)}
-          title={skillEditMode
-            ? l('Finish skill editing', '完成技能编辑', '完成技能編輯', '스킬 편집 완료')
-            : l('Edit skill setup', '编辑技能配置', '編輯技能配置', '스킬 설정 편집')}
-          aria-label={skillEditMode
-            ? l('Finish skill editing', '完成技能编辑', '完成技能編輯', '스킬 편집 완료')
-            : l('Edit skill setup', '编辑技能配置', '編輯技能配置', '스킬 설정 편집')}
+          disabled={!selected.editable}
+          title={!selected.editable
+            ? l('Runtime-generated skill groups are read-only', '运行时生成的技能组只读', '執行時產生的技能組唯讀', '런타임 생성 스킬 그룹은 읽기 전용입니다')
+            : skillEditMode
+              ? l('Finish skill editing', '完成技能编辑', '完成技能編輯', '스킬 편집 완료')
+              : l('Edit skill setup', '编辑技能配置', '編輯技能配置', '스킬 설정 편집')}
+          aria-label={!selected.editable
+            ? l('Runtime-generated skill groups are read-only', '运行时生成的技能组只读', '執行時產生的技能組唯讀', '런타임 생성 스킬 그룹은 읽기 전용입니다')
+            : skillEditMode
+              ? l('Finish skill editing', '完成技能编辑', '完成技能編輯', '스킬 편집 완료')
+              : l('Edit skill setup', '编辑技能配置', '編輯技能配置', '스킬 설정 편집')}
         >{skillEditMode ? <Check /> : <Pencil />}</button>
         <button
           type="button"
@@ -1761,7 +1817,7 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
           {!!tags.length && <div className="skill-tags">
             {tags.map((tag) => <span key={tag}>{tag}</span>)}
           </div>}
-          {skillEditMode && <div className="skill-group-settings">
+          {skillEditMode && selected.editable && <div className="skill-group-settings">
             <label>
               <input
                 type="checkbox"
@@ -1780,14 +1836,16 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
             </label>
             <button
               type="button"
-              className={skills.activeGroupId === selected.id ? 'active' : ''}
-              onClick={() => setMainSocketGroup(selected.id)}
-              disabled={skills.activeGroupId === selected.id}
-            >{skills.activeGroupId === selected.id
+              className={activeGroupId === selected.id ? 'active' : ''}
+              onClick={() => {
+                if (selected.xmlIndex != null) setMainSocketGroup(String(selected.xmlIndex))
+              }}
+              disabled={activeGroupId === selected.id || selected.xmlIndex == null}
+            >{activeGroupId === selected.id
               ? l('Main skill group', '当前主技能组', '目前主技能組', '주 스킬 그룹')
               : l('Set as main skill', '设为主技能', '設為主技能', '주 스킬로 설정')}</button>
           </div>}
-          {skillEditMode && <section className="skill-gem-settings">
+          {skillEditMode && selected.editable && selected.editableGemIndexes.includes(0) && <section className="skill-gem-settings">
             <h3>{l('Skill gem settings', '技能宝石设置', '技能寶石設定', '스킬 젬 설정')}</h3>
             <SkillGemEditor
               gem={mainGem}
@@ -1823,7 +1881,7 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
                   {effectLines.map((line) => <li key={line}>{line}</li>)}
                 </ul>}
               </div>
-              {skillEditMode
+              {skillEditMode && selected.editable && selected.editableGemIndexes.includes(index + 1)
                 ? <SkillGemEditor
                     gem={gem}
                     language={lang}

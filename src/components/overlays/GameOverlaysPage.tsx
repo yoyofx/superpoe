@@ -3,9 +3,10 @@ import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
-import { defaultGameOverlayClickActions, gameOverlayFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayFeatureId } from '@/types/gameOverlays'
-import { defaultGameRadarMarkerScale } from '@/types/gameRadar'
-import { GameRadarControl, useGameRadarStatus } from './GameRadarControl'
+import { defaultGameOverlayClickActions, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayClickFeatureId } from '@/types/gameOverlays'
+import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity } from '@/types/gameRadar'
+import { GameRadarControl } from './GameRadarControl'
+import { useGameOverlaysSwitch } from './GameOverlaysCommand'
 import { GameOverlayPreview } from './GameOverlayPreview'
 import { MapTimerCard } from './MapTimerCard'
 import './gameOverlays.css'
@@ -18,13 +19,11 @@ type Props = Omit<ComponentProps<typeof BuildCenterNav>, 'active' | 'showBrand'>
 export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
   const { lang } = useTranslation()
   const [notice, setNotice] = useState('')
-  const [pending, setPending] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [toolbarActions, setToolbarActions] = useState<GameOverlayClickActions | null>(null)
   const [savingToolbarAction, setSavingToolbarAction] = useState(false)
-  const status = useGameRadarStatus(setNotice)
+  const { status, enabled, disabled, toggle } = useGameOverlaysSwitch(setNotice)
   const bridge = window.pob2GameOverlays
-  const enabled = status?.overlaysEnabled ?? false
 
   useEffect(() => {
     if (!bridge) return
@@ -37,7 +36,7 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
     return () => { active = false }
   }, [bridge])
 
-  const saveToolbarAction = async (id: GameOverlayFeatureId, action: string) => {
+  const saveToolbarAction = async (id: GameOverlayClickFeatureId, action: string) => {
     if (!bridge || !toolbarActions || savingToolbarAction || !isGameOverlayClickAction(action)) return
     setNotice('')
     setSavingToolbarAction(true)
@@ -51,27 +50,14 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
   }
 
   const clickActions = toolbarActions ?? defaultGameOverlayClickActions
-  const toolbarControl = (id: GameOverlayFeatureId) => <label className="game-overlay-toolbar-action">
+  const toolbarControl = (id: GameOverlayClickFeatureId) => <label className="game-overlay-toolbar-action">
     <span>工具栏点击</span>
-    <select aria-label={`${gameOverlayFeatures[id].label}工具栏点击操作`} value={clickActions[id]}
+    <select aria-label={`${gameOverlayClickFeatures[id].label}工具栏点击操作`} value={clickActions[id]}
       disabled={!toolbarActions || savingToolbarAction} onChange={event => void saveToolbarAction(id, event.target.value)}>
       <option value="settings">打开设置</option>
-      <option value="toggle">{gameOverlayFeatures[id].toggleLabel}</option>
+      <option value="toggle">{gameOverlayClickFeatures[id].toggleLabel}</option>
     </select>
   </label>
-
-  const toggleOverlays = async () => {
-    if (!bridge || !status) return
-    setNotice('')
-    setPending(true)
-    try {
-      await bridge.setEnabled(!enabled)
-    } catch (error) {
-      setNotice(`切换游戏浮层失败：${error instanceof Error ? error.message : String(error)}`)
-    } finally {
-      setPending(false)
-    }
-  }
 
   return <>
     <WorkbenchPageHeader
@@ -84,7 +70,7 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
       <main className="build-center-content game-overlays-content">
         <header className="game-overlays-header">
           <div className="game-overlays-intro">
-            <p id="game-overlays-description">开启后，游戏顶部的状态图标会执行卡片中选定的操作，点击齿轮可返回此页。关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
+            <p id="game-overlays-description">开启后，游戏顶部的工具栏会显示状态图标和集市增强入口。点击状态图标会执行卡片中选定的操作，点击集市增强可直接打开对应工作区，点击齿轮可返回此页。程序启动时会自动开启总开关，手动关闭后会记住选择；关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
             <p className="sg-radar-warning">部分浮层会读取游戏进程，请慎重开启。</p>
           </div>
           <div className="game-overlays-actions">
@@ -92,8 +78,8 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
             <div className="game-overlays-master">
               <span id="game-overlays-master-label">浮层总开关</span>
               <button type="button" role="switch" className="sg-control-switch" aria-labelledby="game-overlays-master-label"
-                aria-describedby="game-overlays-description" aria-checked={enabled} disabled={pending || !bridge || !status}
-                onClick={() => void toggleOverlays()}>
+                aria-describedby="game-overlays-description" aria-checked={enabled} disabled={disabled}
+                onClick={() => void toggle()}>
                 <span className="sg-control-track" aria-hidden="true" />{enabled ? '已开启' : '已关闭'}
               </button>
             </div>
@@ -107,7 +93,9 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
         </div>
       </main>
       {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions}
-        markerScale={status?.markerScale ?? defaultGameRadarMarkerScale} />}
+        onOpenMarketEnhancement={nav.onTradeCenter}
+        markerScale={status?.markerScale ?? defaultGameRadarMarkerScale}
+        outlineOpacity={status?.outlineOpacity ?? defaultGameRadarOutlineOpacity} />}
     </div>
   </>
 }

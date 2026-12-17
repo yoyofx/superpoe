@@ -350,7 +350,7 @@ export function getEncodeClassPayload(
 }
 
 export function encodeBuildCode(input: EncodeBuildCodeInput): EncodeBuildCodeResult {
-  const treeVersion = input.treeVersion || '0_4'
+  const treeVersion = input.treeVersion || '1_0'
   const nodeStr = input.nodes.join(',')
   const ws1 = weaponSetNodes(input.nodes, input.nodeWeaponSets, 1)
   const ws2 = weaponSetNodes(input.nodes, input.nodeWeaponSets, 2)

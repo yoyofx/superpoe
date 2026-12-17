@@ -17,6 +17,7 @@ import { resolveMarketStatTiers } from '../src/engine/marketStatTiers.js'
 import { enrichMarketStatCandidates, type MarketStatPickerData } from '../src/engine/marketStatPicker.js'
 import { runOfficialFilterCommand, type OfficialFilterCommand } from './marketFilterAdapter.js'
 import type { OfficialSearchCapture } from './marketSearchCapture.js'
+import { marketLiveEndpoint } from '../src/engine/marketLiveEndpoint.js'
 
 export type MarketRealm = 'cn' | 'global'
 export type MarketNavigationCommand = 'back' | 'forward' | 'reload' | 'stop' | 'home'
@@ -252,6 +253,7 @@ export class MarketViewManager {
     private readonly logger?: ClientLogger,
     private readonly emitFilterPickerState: (state: MarketFilterPickerState) => void = () => {},
     private readonly filterCatalogProvider?: MarketFilterCatalogProvider,
+    private readonly handleWindowEscape?: () => boolean,
   ) {
     window.on('minimize', () => this.detach())
     window.on('restore', () => {
@@ -1304,8 +1306,15 @@ export class MarketViewManager {
       callback(granted)
     })
     const apiOrigin = profile.realm === 'cn' ? 'https://poe.game.qq.com' : 'https://www.pathofexile.com'
-    contents.session.webRequest.onHeadersReceived({ urls: ['*://*/*'] }, (details, callback) => {
+    const liveEndpoint = marketLiveEndpoint(profile.realm)
+    contents.session.webRequest.onHeadersReceived({ urls: ['*://*/*', `${liveEndpoint}/*`] }, (details, callback) => {
       try {
+        if (details.resourceType === 'webSocket' && details.url.startsWith(`${liveEndpoint}/`)) {
+          if (details.statusCode === 401 && details.webContentsId === contents.id && !contents.isDestroyed()) {
+            contents.send('market-monitor:handshake-unauthorized', details.url)
+          }
+          return
+        }
         const url = new URL(details.url)
         if ((!profile.isAllowedUrl(url) && !isCloudflareRequestUrl(url)) || details.statusCode < 400) return
         this.logger?.warn('market-browser', 'request-http-error', {
@@ -1448,9 +1457,13 @@ export class MarketViewManager {
       filterPickerOpen = false
     })
     contents.on('before-input-event', (event, input) => {
-      if (filterPickerOpen) return
       if (input.type !== 'keyDown' || input.isAutoRepeat || (input.key !== 'Escape' && input.code !== 'Escape')) return
       if (input.alt || input.control || input.meta || input.shift) return
+      if (this.handleWindowEscape?.()) {
+        event.preventDefault()
+        return
+      }
+      if (filterPickerOpen) return
       if (this.handleEscape()) event.preventDefault()
     })
   }

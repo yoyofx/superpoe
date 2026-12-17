@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Check, FileCode2, Globe2, Link2, LoaderCircle, X } from 'lucide-react'
 import { decodeBuildCode } from '@/engine/buildCode'
 import { countEquippedItems, parseEquipmentXml } from '@/engine/equipment'

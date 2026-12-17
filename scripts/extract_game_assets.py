@@ -83,7 +83,7 @@ def main():
             fallback_version = next((item for item in existing_versions if isinstance(item, str) and item != version), None)
         except (OSError, json.JSONDecodeError):
             fallback_version = None
-    fallback_version = fallback_version or '0_4'
+    fallback_version = fallback_version or '0_5'
     tree_data_dir = SOURCES_DIR / 'TreeData' / version
     
     if not tree_data_dir.exists() and not args.dry_run:

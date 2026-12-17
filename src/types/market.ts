@@ -907,6 +907,13 @@ export interface PriceCheckListingReference {
   candidateRaw?: string
 }
 
+export type PriceCheckCaptureErrorCode =
+  | 'capture-unsupported'
+  | 'game-not-running'
+  | 'permission-mismatch'
+  | 'copy-send-failed'
+  | 'copy-timeout'
+
 export interface PriceCheckContextState {
   generation: number
   realm: MarketRealm
@@ -926,6 +933,7 @@ export interface PriceCheckContextState {
   search?: TradeSearchResult & { contextId: string; page: number; pageCount: number }
   listings: PriceCheckListingView[]
   error?: string
+  errorCode?: PriceCheckCaptureErrorCode
   /** Localized item lines that were not safe to translate into PoB syntax. */
   captureWarnings?: string[]
 }

@@ -16,6 +16,15 @@ describe('CN item translation index', () => {
     expect(index.statToChinese('Grants Skill: Level 20 Cast on Block')).toBe('获得技能: 20 级格挡时施放')
   })
 
+  it('round-trips signed supplemental modifiers from the item translation files', () => {
+    const index = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rCN'))
+    const english = '-2% to Chaos Resistance for each Corrupted Item Equipped'
+    const chinese = '每装备一件腐化物品，混沌抗性 -2%'
+
+    expect(index.statToChinese(english)).toBe(chinese)
+    expect(index.statToEnglish(chinese)).toBe(english)
+  })
+
   it('reconstructs a PoB English rare name from localized word parts', () => {
     const index = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rCN'))
 
@@ -67,5 +76,12 @@ describe('CN item translation index', () => {
 
     expect(traditional.statToEnglish('鑲嵌的符文增加200%效果')).toBe('200% increased effect of Socketed Runes')
     expect(korean.statToEnglish('장착된 룬의 효과 200% 증가')).toBe('200% increased effect of Socketed Runes')
+  })
+
+  it('resolves new 0.26 base types from the market item reference in Traditional Chinese', () => {
+    const traditional = new ItemTranslationIndex(path.join(process.cwd(), 'public', 'data', 'Translate', 'zh-rTW'))
+
+    expect(traditional.toEnglish('聖域之劍')).toBe('Sanctuary Sword')
+    expect(traditional.toEnglish('殘毀手套')).toBe('Destroyer Mitts')
   })
 })

@@ -1,5 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { marketLiveUrl } from '../src/engine/marketLiveEndpoint.js'
 import { createHash, randomUUID } from 'node:crypto'
 import type {
   GameRuntimeState,
@@ -79,11 +80,6 @@ function logErrorDetails(error: unknown): Record<string, unknown> {
   }
   if (error instanceof Error) return { name: error.name, message: error.message }
   return { message: String(error) }
-}
-
-function liveUrl(target: PurchaseTarget): string {
-  const host = target.search.realm === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'
-  return `wss://${host}/api/trade2/live/poe2/${encodeURIComponent(target.search.leagueId)}/${encodeURIComponent(target.search.searchCode)}`
 }
 
 function isOpportunity(value: unknown): value is MarketOpportunity {
@@ -631,7 +627,7 @@ export class MarketMonitoringCoordinator {
     const configs = this.globalPaused ? [] : this.purchaseTargets
       .filter((target) => target.search.realm === realm && target.status === 'armed')
       .slice(0, MAX_ACTIVE_PURCHASE_TARGETS)
-      .map((target) => ({ searchId: target.id, realm, liveUrl: liveUrl(target) }))
+      .map((target) => ({ searchId: target.id, realm, liveUrl: marketLiveUrl(target.search) }))
     if (configs.length) this.manager.ensureMonitoringView(realm)
     this.manager.sendMonitorSync(realm, configs)
     const active = new Set(configs.map((config) => config.searchId))

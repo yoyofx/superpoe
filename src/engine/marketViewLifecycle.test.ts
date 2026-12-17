@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { EventEmitter } from 'node:events'
 
 vi.mock('electron', () => ({
   BrowserWindow: class {},
@@ -63,6 +64,43 @@ describe('MarketViewManager lifecycle', () => {
 
     expect(removeChildView).toHaveBeenCalledWith(view)
     expect(addChildView).not.toHaveBeenCalled()
+  })
+
+  it('lets the borderless window handle Escape before closing the market view', () => {
+    const handleWindowEscape = vi.fn(() => true)
+    const emitEscape = vi.fn()
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      {} as TradeCredentialStore,
+      undefined,
+      emitEscape,
+      undefined,
+      undefined,
+      undefined,
+      handleWindowEscape,
+    )
+    const contents = Object.assign(new EventEmitter(), {
+      mainFrame: {},
+      getURL: () => 'https://www.pathofexile.com/trade2',
+    })
+    ;(manager as unknown as { bindEscape: (contents: unknown) => void }).bindEscape(contents)
+    const event = { preventDefault: vi.fn() }
+
+    contents.emit('before-input-event', event, {
+      type: 'keyDown',
+      key: 'Escape',
+      code: 'Escape',
+      alt: false,
+      control: false,
+      meta: false,
+      shift: false,
+      isAutoRepeat: false,
+    })
+
+    expect(handleWindowEscape).toHaveBeenCalledOnce()
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(emitEscape).not.toHaveBeenCalled()
   })
 
   it('focuses the official market search controls when entering the workspace', () => {

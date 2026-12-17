@@ -154,6 +154,9 @@ function escapeRegExp(value: string): string {
 }
 
 function compileTemplate(source: string, translated: string, order: number): TranslationTemplate | null {
+  const signedInteger = /\{(\d+):\+d\}/g
+  source = source.replace(signedInteger, '{$1}')
+  translated = translated.replace(signedInteger, '{$1}')
   let pattern = '^'
   let placeholderCount = 0
   let start = 0
@@ -269,7 +272,7 @@ function addTranslationEntry(
     [key, translated],
     [displayKey, displayTranslated],
   ] as const) {
-    if (templateKeys.has(templateSource) || !/#|\{\d+\}/.test(templateSource)) continue
+    if (templateKeys.has(templateSource) || !/#|\{\d+(?::\+d)?\}/.test(templateSource)) continue
     const template = compileTemplate(templateSource, templateTranslated, templateKeys.size)
     if (template) {
       templateKeys.add(templateSource)
@@ -461,6 +464,20 @@ function collectText(parts: string[], value: unknown): void {
   }
 }
 
+async function loadPoe2DbItemNames(language: Language, fetchAsset: GameAssetFetch): Promise<Record<string, unknown>> {
+  if (language !== 'zh-rCN') return {}
+  try {
+    const response = await fetchAsset('/data/poe2db-item-localizations.json')
+    if (!response.ok) return {}
+    const data = await response.json()
+    return data?.locale === language && data.lookup && typeof data.lookup === 'object'
+      ? data.lookup
+      : {}
+  } catch {
+    return {}
+  }
+}
+
 export type PassiveLookup = (text: string) => string
 
 export async function loadTranslations(
@@ -521,6 +538,13 @@ export async function loadTranslations(
       const exact = new Map(dictionary)
       const numeric = new Map(numericDictionary)
       onPassiveReady(text => lookupSearchText(text, exact, numeric))
+    }
+  }
+
+  for (const [source, translated] of Object.entries(await loadPoe2DbItemNames(language, fetchAsset))) {
+    const key = normalizeKey(source)
+    if (key && typeof translated === 'string' && translated && !dictionary.has(key)) {
+      dictionary.set(key, translated)
     }
   }
 

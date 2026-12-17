@@ -259,6 +259,18 @@ describe('PoB Lua front-end runtime', () => {
     expect(result.data?.CharacterLevel).toBe(98)
     expect(result.data?.ClassName).toBe('Sorceress')
     expect(result.data?.AscendClassName).toBe('Stormweaver')
+    const snapshot = result.data?.SkillGroups
+    const selectedGroupId = result.data?.SkillDetails?.groupId
+    expect(snapshot?.activeSkillSetId).toBe('1')
+    expect(snapshot?.groups.length).toBeGreaterThan(0)
+    expect(selectedGroupId).toMatch(/^(?:xml:[0-9]+:[0-9]+|gen:[a-f0-9]{16}:[0-9]+)$/)
+    expect(snapshot?.groups.some((group) => group.id === selectedGroupId)).toBe(true)
+    const stableSelection = calculateWithLuaEngine(lua, decoded.xml, { skillGroupId: selectedGroupId })
+    expect(stableSelection.success, stableSelection.error).toBe(true)
+    expect(stableSelection.data?.SkillDetails?.groupId).toBe(selectedGroupId)
+    const missingSelection = calculateWithLuaEngine(lua, decoded.xml, { skillGroupId: 'xml:1:9999' })
+    expect(missingSelection.success).toBe(false)
+    expect(missingSelection.error).toContain('Skill group not found')
     expect(result.data?.allocatedNodes).toBeGreaterThan(100)
     expect(result.data?.Str).toBeGreaterThan(70)
     expect(result.data?.Dex).toBeGreaterThan(70)
@@ -341,7 +353,7 @@ describe('PoB Lua front-end runtime', () => {
     const ranking = rankSkillsWithLuaEngine(lua, decoded.xml, ['1'])
     expect(ranking.success, ranking.error).toBe(true)
     expect(ranking.data).toHaveLength(1)
-    expect(ranking.data?.map((entry) => entry.groupId)).toEqual(['1'])
+    expect(ranking.data?.map((entry) => entry.groupId)).toEqual(['xml:1:1'])
     expect(ranking.data?.every((entry) => Number.isFinite(entry.dps))).toBe(true)
 
     const minionXml = decoded.xml.replace(

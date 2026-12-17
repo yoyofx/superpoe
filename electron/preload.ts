@@ -1,11 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import './gameRadarPreload.js'
 import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
-import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayFeatureId } from '../src/types/gameOverlays.js'
+import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayClickFeatureId } from '../src/types/gameOverlays.js'
 
 contextBridge.exposeInMainWorld('pob2GameOverlays', {
   getToolbarActions: () => ipcRenderer.invoke('game-overlays:get-toolbar-actions') as Promise<GameOverlayClickActions | null>,
-  setToolbarAction: (id: GameOverlayFeatureId, action: GameOverlayClickAction) =>
+  setToolbarAction: (id: GameOverlayClickFeatureId, action: GameOverlayClickAction) =>
     ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
   onOpenRequested: (callback: () => void) => {
@@ -107,6 +107,13 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   saveGameBuild: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('pob2:save-game-build', payload),
   installGameBuild: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('pob2:install-game-build', payload),
   setUiScale: (factor: number) => ipcRenderer.invoke('pob2:set-ui-scale', factor),
+  getWindowBorderless: () => ipcRenderer.invoke('pob2:get-window-borderless') as Promise<boolean>,
+  setWindowBorderless: (borderless: boolean) => ipcRenderer.invoke('pob2:set-window-borderless', borderless) as Promise<boolean>,
+  onWindowBorderlessChanged: (callback: (borderless: boolean) => void) => {
+    const handler = (_event: unknown, borderless: boolean) => callback(borderless)
+    ipcRenderer.on('pob2:window-borderless-changed', handler)
+    return () => { ipcRenderer.removeListener('pob2:window-borderless-changed', handler) }
+  },
   restartAsAdministrator: () => ipcRenderer.invoke('pob2:restart-as-admin') as Promise<{ status: 'started' | 'already-elevated' | 'cancelled' | 'unsupported' }>,
   detectGameDirectory: (realm: 'cn' | 'global') => ipcRenderer.invoke('pob2:detect-game-directory', realm) as Promise<import('../src/types/gameDirectory.js').GameDirectoryDetectionResult>,
   chooseGameDirectory: (realm: 'cn' | 'global', currentDirectory?: string) => ipcRenderer.invoke('pob2:choose-game-directory', { realm, currentDirectory }) as Promise<import('../src/types/gameDirectory.js').GameDirectoryDetectionResult>,
@@ -236,8 +243,8 @@ contextBridge.exposeInMainWorld('pob2Market', {
     ipcRenderer.on('market:open-monitoring', handler)
     return () => { ipcRenderer.removeListener('market:open-monitoring', handler) }
   },
-  onOpenTradeCenter: (callback: () => void) => {
-    const handler = () => callback()
+  onOpenTradeCenter: (callback: (options?: { borderless?: boolean }) => void) => {
+    const handler = (_event: unknown, options?: { borderless?: boolean }) => callback(options)
     ipcRenderer.on('market:open-trade-center', handler)
     return () => { ipcRenderer.removeListener('market:open-trade-center', handler) }
   },

@@ -47,6 +47,8 @@ PoB2 和 PoeCharm2 由子模块 gitlink 固定版本，Xiletrade 保持独立只
 
 PoE2DB 是缺失图片和缺失用户可见说明的补充上游。管线可以下载其公开资源并保存为本地生成产物，但应用运行时不得依赖 PoE2DB 热链。
 
+暗金补录目录对照随包 PoB 的暗金预设，按英文装备名和底材组合查找缺项，并匹配同一张装备卡的简体中文资料。目录保留等级需求、各组词缀和数值范围。只有通过当前 PoB 运行时往返校验的条目才生成可加入仓库的装备文本。
+
 PoE2DB 数据与 PoB 冲突时：
 
 1. ID、分类、关系和计算字段以 PoB 为准。
@@ -96,6 +98,7 @@ WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携�
 | Xiletrade Library `FiltersTwo/ItemsTwo/CurrencyTwo/BasesTwo/ModsTwo/WordsTwo/ParsingRules` | `scripts/build_xiletrade_parser_catalog.mjs` | 四语言装备剪贴板解析、词缀模板、statId 和查询投影 | `public/data/xiletrade/` | 装备仓库查价、快捷键查价和游戏文本自定义装备共享 |
 | `public/data/xiletrade/` 四语言 `CurrencyTwo.json` | `scripts/build-poe2-currency-localization.mjs` | 通货与交易物品名的简中/繁中/韩文对照表（合并步骤） | `src/engine/poe2CurrencyLocalization.ts` | 国际服行情列表与详情按全局语言显示名称与分类 |
 | PoE2DB 物品/技能公开目录页 | `scripts/sync_poe2db_item_icons.py` | 装备、珠宝、药剂、咒符、技能和辅助宝石的图片 URL；部分用户可见名称/描述 | `public/assets/items/poe2db/`、`public/assets/skills/poe2db/`、`public/data/item-icons.json`、`public/data/skill-icons.json` | 本地图片和缺失用户描述的补充；运行时不请求网站 |
+| PoE2DB 英文和简体中文 `Unique_item` 目录、随包 PoB 暗金预设 | `scripts/build_poe2db_unique_catalog.py` | PoB 缺失的暗金名称、底材、需求和中英文词缀 | `public/data/poe2db-unique-catalog.json` | 装备仓库离线查阅。通过 PoB 校验的装备可加入仓库 |
 | PoE2DB `cn/tw/kr` 实体页 | `scripts/sync_poe2db_item_icons.py`、`scripts/build_skill_catalog.py` | 装备授予技能及技能/宝石的本地化名称和描述 | `public/data/skill-icons.json`、`public/data/skill-catalog.json`、`public/data/rune-details.json` | 当前语言的结构化 tooltip；按 PoB `skillId` 关联 |
 | 国服与国际服 `/api/trade2/data/items`、PoE2DB 英文及简繁物品页、PoB 宝石目录、Xiletrade `BasesTwo` 和 `ItemClassTwo` | `python scripts/build_market_item_localizations.py` | 按物品页面路径补充简繁名称，结合目录和稳定物品类补齐两服可用的集市类别 ID | `public/data/market-item-localizations.json` | 显示优先采用 PoeCharm2，搜索也识别其他已核对的译名。候选由目标区服的官方界面提供 |
 | PoE2DB Rune/Soul Core/Idol/Congealed Mist 页面 | `scripts/build_rune_details.py` | 镶嵌物名称的简体、繁体本地化 | `public/data/rune-details.json` | 镶嵌物槽位和装备详情显示 |
@@ -157,8 +160,9 @@ WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携�
 ### 6.3 翻译
 
 1. PoeCharm2 对应语言和领域文件。
-2. 项目自身的 UI 文案。
-3. 未命中时显示 PoB 英文原文。
+2. 项目的词缀补充译表 `src/data/translations/pob-stat-supplements.csv`。同步脚本检查原文和译文的占位符，再生成三种语言的 CSV 并加入翻译清单。
+3. 项目自身的 UI 文案。
+4. 未命中时显示 PoB 英文原文。
 
 不得为了提高表面翻译率而在生成产物中人工写入译文。
 
@@ -176,7 +180,7 @@ npm run pipeline:all -- 1_0
 2. 记录上游 commit、工作区状态和目标游戏数据版本。
 3. 生成天赋树、职业、升华、装备、技能、翻译和 Lua bundle。
 4. 转换 PoB 本地图集和 UI 素材。
-5. 从 PoE2DB 补齐缺失图片或描述。
+5. 从 PoE2DB 补齐缺失图片或描述。生成 PoB Lua bundle 后，再刷新暗金补录目录。
 6. 执行引用、覆盖率、版本和文件完整性校验。
 7. 生成全局资源 manifest 和覆盖率报告。
 8. 所有阶段成功后，原子替换正式生成目录。
