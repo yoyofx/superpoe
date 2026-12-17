@@ -177,7 +177,7 @@ export function EquipmentLibraryPicker({ mode, title, subtitle, currentSlot, dif
   </article>
 
   return createPortal(<div className="equipment-picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="equipment-library-picker" role="dialog" aria-modal="true" aria-labelledby="equipment-library-picker-title">
+    <section className="equipment-library-picker library-screen" role="dialog" aria-modal="true" aria-labelledby="equipment-library-picker-title">
       <div className="library-workspace-toolbar">
         <div><Gem aria-hidden="true" /><span><strong id="equipment-library-picker-title">{title[lang]}</strong><small>{subtitle?.[lang] || (currentSlot ? `${l('Current slot', '当前槽位', '目前插槽', '현재 슬롯')}: ${currentSlot}` : l('Select from the shared equipment library', '从公共装备仓库中选择', '從公共裝備倉庫中選擇', '공용 장비 보관함에서 선택'))}</small></span></div>
         <div><button type="button" onClick={onClose} title={l('Close', '关闭', '關閉', '닫기')} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button></div>

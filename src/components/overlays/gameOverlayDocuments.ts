@@ -204,6 +204,7 @@ export const toolbarDocument = `<!doctype html>
     position: relative;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     height: 100%;
     border: 1px solid #58745c;
@@ -219,9 +220,10 @@ export const toolbarDocument = `<!doctype html>
   }
   .toolbar-logo {
     flex: none;
-    width: 24px;
+    width: 30px;
     height: 24px;
     display: block;
+    padding: 0 3px;
     object-fit: contain;
     border-radius: 5px;
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .9)) saturate(1.08);
@@ -299,7 +301,7 @@ export const toolbarDocument = `<!doctype html>
   .toolbar-settings {
     flex: none;
     height: 26px;
-    width: 28px;
+    width: 24px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -310,7 +312,7 @@ export const toolbarDocument = `<!doctype html>
     cursor: pointer;
     transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .08s ease;
   }
-  .toolbar-settings-icon { width: 16px; height: 16px; display: block; }
+  .toolbar-settings-icon { width: 18px; height: 18px; display: block; }
   .toolbar-settings:hover, .toolbar-settings:focus-visible { border-color: #806b46; background: rgba(80, 63, 36, .58); color: #f2dfb2; }
   .toolbar-settings:active { background: #42331d; transform: translateY(1px); }
 </style>

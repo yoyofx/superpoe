@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ArchiveRestore, Download, FileCog, FolderOpen, Globe2, Info, Keyboard, Languages, LoaderCircle, MonitorCog, Play, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Upload, X } from 'lucide-react'
+import { Activity, ArchiveRestore, Download, FileCog, FolderOpen, Globe2, Info, Keyboard, Languages, LoaderCircle, MonitorCog, Play, RefreshCw, ScrollText, Settings, ShieldAlert, ShieldCheck, Upload, X } from 'lucide-react'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { MAX_UI_SCALE_PERCENT, MIN_UI_SCALE_PERCENT, UI_SCALE_STEP_PERCENT, type AppSettings, type UpdateChannel } from '@/engine/appSettings'
 import type { GameDirectoryDetectionResult, GameDirectoryRealm } from '@/types/gameDirectory'
@@ -163,7 +163,10 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
     <div className="modal-backdrop global-settings-backdrop" role="presentation">
       <section className="workflow-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="global-settings-title">
         <header className="dialog-header">
-          <div><span>{l('Application preferences', '应用配置', '應用程式偏好設定', '애플리케이션 설정')}</span><h2 id="global-settings-title">{l('Global settings', '全局设置', '全域設定', '전역 설정')}</h2></div>
+          <div className="settings-dialog-heading">
+            <span className="settings-dialog-mark" aria-hidden="true"><Settings /></span>
+            <div><span>{l('Application preferences', '应用配置', '應用程式偏好設定', '애플리케이션 설정')}</span><h2 id="global-settings-title">{l('Global settings', '全局设置', '全域設定', '전역 설정')}</h2></div>
+          </div>
           <button className="icon-command" onClick={onClose} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
         </header>
 

@@ -17,7 +17,7 @@ SuperPoE 账号后端已在 [`backend/superpoe-server/`](./backend/superpoe-serv
 
 桌面端匿名运营统计见 [`docs/analytics-privacy.md`](./docs/analytics-privacy.md)。统计默认开启，可在全局设置关闭；不会上报 PoB Code、装备内容、用户名、邮箱或令牌。
 
-产品完成度和后续里程碑见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)，当前任务看板见 [`docs/TASKS.md`](./docs/TASKS.md)。
+产品完成度和后续里程碑见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)，当前任务看板见 [`docs/TASKS.md`](./docs/TASKS.md)。界面视觉规范见 [`docs/design/superpoe-ui-design-spec.md`](./docs/design/superpoe-ui-design-spec.md)，页面级圆角浮岛规范见 [`docs/design/floating-toolbar-design-language.md`](./docs/design/floating-toolbar-design-language.md)。
 
 ## Electron 桌面版
 

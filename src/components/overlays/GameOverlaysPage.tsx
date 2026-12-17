@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentProps } from 'react'
+import { Layers, MonitorPlay } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
@@ -69,12 +70,25 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
       <BuildCenterNav {...nav} active="game-overlays" showBrand={false} />
       <main className="build-center-content game-overlays-content">
         <header className="game-overlays-header">
-          <div className="game-overlays-intro">
-            <p id="game-overlays-description">开启后，游戏顶部的工具栏会显示状态图标和集市增强入口。点击状态图标会执行卡片中选定的操作，点击集市增强可直接打开对应工作区，点击齿轮可返回此页。程序启动时会自动开启总开关，手动关闭后会记住选择；关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
-            <p className="sg-radar-warning">部分浮层会读取游戏进程，请慎重开启。</p>
+          <div className="game-overlays-hero">
+            <span className="game-overlays-hero-mark" aria-hidden="true">
+              <Layers />
+            </span>
+            <div className="game-overlays-intro">
+              <div className="game-overlays-hero-title">
+                <h2>顶部悬浮工具栏</h2>
+                <span className={`game-overlays-state${enabled ? ' active' : ''}`}>
+                  <i aria-hidden="true" />{enabled ? '运行中' : '已暂停'}
+                </span>
+              </div>
+              <p id="game-overlays-description">开启后，游戏顶部的工具栏会显示状态图标和集市增强入口。点击状态图标会执行卡片中选定的操作，点击集市增强可直接打开对应工作区，点击齿轮可返回此页。程序启动时会自动开启总开关，手动关闭后会记住选择；关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
+              <p className="sg-radar-warning">部分浮层会读取游戏进程，请慎重开启。</p>
+            </div>
           </div>
           <div className="game-overlays-actions">
-            <button type="button" onClick={() => setPreviewOpen(true)}>测试显示</button>
+            <button type="button" className="game-overlays-preview-button" onClick={() => setPreviewOpen(true)}>
+              <MonitorPlay size={15} aria-hidden="true" />测试显示
+            </button>
             <div className="game-overlays-master">
               <span id="game-overlays-master-label">浮层总开关</span>
               <button type="button" role="switch" className="sg-control-switch" aria-labelledby="game-overlays-master-label"

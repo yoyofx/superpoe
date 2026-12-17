@@ -63,7 +63,7 @@ interface BuildCenterNavProps {
   onAbout: () => void
 }
 
-const BUILDS_PER_PAGE = 5
+const BUILDS_PER_PAGE = 8
 const ROW_MENU_WIDTH = 150
 const ROW_MENU_UPDATE_WIDTH = 240
 const ROW_MENU_HEIGHT = 64
@@ -100,7 +100,7 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
       </div>}
       <nav className="build-center-nav-list">
         <button className={active === 'center' ? 'active' : ''} aria-current={active === 'center' ? 'page' : undefined} onClick={onCenter}>
-          <span className="build-center-nav-main"><LayoutDashboard aria-hidden="true" /><span>{l('Build center', '构筑中心', '構築中心', '빌드 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Manage builds, open recent builds, and enter the build workspace.', '管理构筑、打开最近构筑并进入构筑编辑工作区', '管理構築、開啟最近構築並進入構築編輯工作區', '빌드를 관리하고 최근 빌드를 열어 빌드 작업 공간으로 이동합니다.')}</span></span>
+          <span className="build-center-nav-main"><LayoutDashboard aria-hidden="true" /><span>{l('Build center', '构筑中心', '構築中心', '빌드 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Manage local builds, search and filter them, and enter the build workspace.', '管理本地构筑、搜索筛选构筑，并进入构筑编辑工作区', '管理本機構築、搜尋篩選構築，並進入構築編輯工作區', '로컬 빌드를 관리하고 검색·필터링하며 빌드 작업 공간으로 이동합니다.')}</span></span>
         </button>
         <button className={active === 'library' ? 'active' : ''} aria-current={active === 'library' ? 'page' : undefined} onClick={onLibrary}>
           <span className="build-center-nav-main"><Archive aria-hidden="true" /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Organize market favorites, PoB imports, and custom items.', '集中管理市场收藏、PoB 导入和自定义装备', '集中管理市集收藏、PoB 匯入與自訂裝備', '거래소 즐겨찾기, PoB 가져오기 및 사용자 지정 장비를 관리합니다.')}</span></span>
@@ -123,6 +123,7 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
             <span className="build-center-nav-tooltip" role="tooltip">{l('Configure and preview the in-game map radar and map timer.', '设置并预览游戏内的地图雷达和地图计时器', '設定並預覽遊戲內的地圖雷達和地圖計時器', '게임 내 지도 레이더와 지도 타이머를 설정하고 미리 봅니다.')}</span>
           </span>
         </button>
+        <div className="build-center-nav-divider" role="separator" aria-hidden="true" />
         <button className={[active === 'community' ? 'active' : '', 'community-nav-entry'].filter(Boolean).join(' ')} aria-current={active === 'community' ? 'page' : undefined} onClick={onCommunity}>
           <span className="build-center-nav-main"><Headphones aria-hidden="true" /><span>{l('Voice community', '语音社区', '語音社群', '음성 커뮤니티')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Join the KOOK voice community without leaving SuperPoE.', '在不离开 SuperPoE 的情况下加入 KOOK 语音社区', '不離開 SuperPoE 即可加入 KOOK 語音社群', 'SuperPoE를 떠나지 않고 KOOK 음성 커뮤니티에 참여합니다.')}</span></span>
         </button>
@@ -223,7 +224,6 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const filteredBuilds = useMemo(() => versionFilter === 'all'
     ? builds
     : builds.filter((build) => build.treeVersion === versionFilter), [builds, versionFilter])
-  const recentBuilds = sortedBuilds.slice(0, 4)
   const pageCount = Math.max(1, Math.ceil(filteredBuilds.length / BUILDS_PER_PAGE))
   const currentPage = Math.min(page, pageCount)
   const pageStart = (currentPage - 1) * BUILDS_PER_PAGE
@@ -310,10 +310,22 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const isActivelyMonitoring = armedCount > 0 && !monitoring?.globalPaused
 
   return (
-    <div className="build-center">
+    <div className="build-center build-center-home">
       <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
       <header className="center-app-bar">
-        <div className="center-update-slot" ref={updateControlRef} />
+        <div className="center-hero">
+          <span className="center-hero-mark" aria-hidden="true">
+            <LayoutDashboard />
+          </span>
+          <div className="center-hero-copy">
+            <div className="center-hero-title">
+              <h1>{l('Build center', '构筑中心', '構築中心', '빌드 센터')}</h1>
+              <span className={`center-hero-count${savedBuilds.length ? '' : ' quiet'}`}><i aria-hidden="true" />{l(`${savedBuilds.length} builds`, `${savedBuilds.length} 个构筑`, `${savedBuilds.length} 個構築`, `빌드 ${savedBuilds.length}개`)}</span>
+              <div className="center-update-slot" ref={updateControlRef} />
+            </div>
+            <p>{l('Manage local builds, search and filter them, and enter the build workspace.', '管理本地构筑、搜索筛选构筑，并进入构筑编辑工作区', '管理本機構築、搜尋篩選構築，並進入構築編輯工作區', '로컬 빌드를 관리하고 검색·필터링하며 빌드 작업 공간으로 이동합니다.')}</p>
+          </div>
+        </div>
         <div className="center-actions">
           <AgentLauncher />
           <GameRuntimeIndicator realm={gameRealm} launching={gameLaunching} onLaunch={gameRealm === 'global' ? onLaunchGame : undefined} />
@@ -332,25 +344,38 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
       <main className="build-center-content">
         {savedBuilds.length === 0 ? (
           <section className="center-empty-state">
-            <span className="empty-build-mark">S</span>
+            <span className="empty-build-mark" aria-hidden="true"><img src="/assets/ui/superpoe2-logo.png" alt="" /></span>
             <h2>{l('No local builds yet', '还没有本地构筑', '尚無本機構築', '로컬 빌드가 없습니다')}</h2>
-            <div><button className="primary-command" onClick={onCreate}><Plus />{l('New build', '新建构筑', '新增構築', '새 빌드')}</button><button className="secondary-command" onClick={onOpenFile}><FolderOpen />{l('Open build', '打开构筑', '開啟構築', '빌드 열기')}</button><button className="secondary-command" onClick={onImport}><FileInput />{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</button><button className="secondary-command" onClick={onTradeCenter}><Store />{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</button></div>
-          </section>
-        ) : <>
-          <section className="recent-builds-section" id="recent-builds-section">
-            <div className="center-section-title"><h2>{l('Recently opened', '最近打开', '最近開啟', '최근 열어본 빌드')}</h2><span>{recentBuilds.length}</span></div>
-            <div className="recent-builds">
-              {recentBuilds.map((build) => {
-                const info = buildClass(build)
-                return <button key={build.id} onClick={() => onOpen(build)}>
-                  <span className="recent-class-mark">{info.name.slice(0, 1)}</span>
-                  <span><strong>{build.name}<em className={`realm-tag ${build.realm}`}>{buildRealmLabel(build.realm, lang)}</em></strong><small>{info.name}{info.ascendancy ? ` · ${info.ascendancy}` : ''}</small></span>
-                  <time><Clock3 />{formatUpdatedAt(build.updatedAt, lang)}</time>
-                </button>
-              })}
+            <p className="center-empty-description">{l('Start from scratch, import a PoB code, or grab a popular build from poe.ninja.', '从零新建构筑、导入 PoB 代码，或从忍者网抓取现成构筑开始。', '從零新增構築、匯入 PoB 代碼，或從忍者網取得現成構築開始。', '처음부터 빌드를 만들거나 PoB 코드를 가져오거나 poe.ninja에서 인기 빌드를 불러와 시작하세요.')}</p>
+            <div className="center-empty-starters">
+              <button type="button" className="center-empty-starter primary-starter" onClick={onCreate}>
+                <span className="center-empty-starter-icon" aria-hidden="true"><Plus /></span>
+                <span className="center-empty-starter-copy">
+                  <strong>{l('New build', '新建构筑', '新增構築', '새 빌드')}</strong>
+                  <small>{l('Configure passives and equipment from scratch.', '从零开始配置天赋与装备', '從零開始配置天賦與裝備', '처음부터 패시브와 장비를 구성합니다.')}</small>
+                </span>
+              </button>
+              <button type="button" className="center-empty-starter" onClick={onImport}>
+                <span className="center-empty-starter-icon" aria-hidden="true"><FileInput /></span>
+                <span className="center-empty-starter-copy">
+                  <strong>{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</strong>
+                  <small>{l('Paste a PoB code or open a local build file.', '粘贴 PoB 代码或打开本地构筑文件', '貼上 PoB 代碼或開啟本機構築檔案', 'PoB 코드를 붙여넣거나 로컬 빌드 파일을 엽니다.')}</small>
+                </span>
+              </button>
+              <button type="button" className="center-empty-starter" onClick={onImportFromNinja}>
+                <span className="center-empty-starter-icon" aria-hidden="true"><BookOpen /></span>
+                <span className="center-empty-starter-copy">
+                  <strong>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</strong>
+                  <small>{l('Load a popular build directly from poe.ninja.', '直接从忍者网获取热门构筑', '直接從忍者網取得熱門構築', 'poe.ninja에서 인기 빌드를 바로 불러옵니다.')}</small>
+                </span>
+              </button>
+            </div>
+            <div className="center-empty-links">
+              <button type="button" className="center-empty-link" onClick={onOpenFile}><FolderOpen />{l('Open build file', '打开构筑文件', '開啟構築檔案', '빌드 파일 열기')}</button>
+              <button type="button" className="center-empty-link" onClick={onTradeCenter}><Store />{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</button>
             </div>
           </section>
-
+        ) : (
           <section className="build-table-section" id="build-table-section">
             <div className="center-section-title"><h2>{l('My builds', '我的构筑', '我的構築', '내 빌드')}</h2><span>{filteredBuilds.length}</span><label className="build-list-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={l('Search builds, classes, or ascendancies', '搜索构筑、职业或升华', '搜尋構築、職業或昇華', '빌드, 클래스 또는 전직 검색')} /></label><label className="build-version-filter"><ListFilter /><select value={versionFilter} onChange={(event) => setVersionFilter(event.target.value)} aria-label={l('Filter builds by version', '按版本筛选构筑', '依版本篩選構築', '버전별 빌드 필터')}><option value="all">{l('All versions', '全部版本', '所有版本', '모든 버전')}</option>{buildVersions.map((version) => <option key={version} value={version}>{version.replace('_', '.')}</option>)}</select></label></div>
             <div className="build-table-wrap">
@@ -388,7 +413,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
               </footer>
             </div>
           </section>
-        </>}
+        )}
       </main>
       {rowMenu && (() => {
         const build = savedBuilds.find((item) => item.id === rowMenu.buildId)
@@ -401,7 +426,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
           catch (error) { onAutoUpdateError(error instanceof Error ? error.message : String(error)) }
         }
         return createPortal(
-          <div className={`row-menu${supportsAutoUpdate ? ' row-menu-build-sync' : ''}`} style={{ left: rowMenu.left, top: rowMenu.top }} role="menu">
+          <div className={`row-menu row-menu-build${supportsAutoUpdate ? ' row-menu-build-sync' : ''}`} style={{ left: rowMenu.left, top: rowMenu.top }} role="menu">
             <button role="menuitem" onClick={() => { setRowMenu(null); onOpen(build) }}>{l('Open', '打开', '開啟', '열기')}</button>
             {supportsAutoUpdate && (
               <div className="build-sync-menu-control" role="presentation">
@@ -429,7 +454,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
       })()}
       {deleteTarget && createPortal(
         <div className="modal-backdrop" role="presentation">
-          <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-build-title">
+          <section className="confirm-dialog build-delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-build-title">
             <AlertTriangle />
             <h2 id="delete-build-title">{l('Delete build?', '删除构筑？', '刪除構築？', '빌드를 삭제할까요?')}</h2>
             <p>{l(`Delete "${deleteTarget.name}"? This action cannot be undone.`, `确定要删除“${deleteTarget.name}”吗？此操作不能撤销。`, `確定要刪除「${deleteTarget.name}」嗎？此操作無法復原。`, `“${deleteTarget.name}” 빌드를 삭제할까요? 이 작업은 취소할 수 없습니다.`)}</p>
