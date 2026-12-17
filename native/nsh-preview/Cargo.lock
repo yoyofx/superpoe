@@ -4102,6 +4102,7 @@ dependencies = [
  "brotli-decompressor",
  "chrono",
  "dispatch2",
+ "find-msvc-tools",
  "flate2",
  "getrandom 0.4.3",
  "html5ever",

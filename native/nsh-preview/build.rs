@@ -108,6 +108,23 @@ fn main() {
     }
     let tsx = output.join("App.jsx");
     let windows = env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows";
+    #[cfg(windows)]
+    if windows && env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rerun-if-changed=app.rc");
+        let resource = output.join("app.res");
+        let status = find_msvc_tools::find(&env::var("TARGET").unwrap(), "rc.exe")
+            .unwrap_or_else(|| Command::new("rc.exe"))
+            .args(["/nologo", "/fo"])
+            .arg(&resource)
+            .arg("app.rc")
+            .status()
+            .expect("Windows SDK rc.exe is required to embed the application icon");
+        assert!(
+            status.success(),
+            "could not compile the Windows application icon"
+        );
+        println!("cargo:rustc-link-arg={}", resource.display());
+    }
     let tree_enabled = env::var_os("CARGO_FEATURE_TREE").is_some();
     let market_enabled = env::var_os("CARGO_FEATURE_MARKET").is_some();
     let esbuild = repo.join("node_modules/esbuild/bin/esbuild");

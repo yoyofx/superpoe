@@ -1,0 +1,2 @@
+// NSH loads icon group 1 for its Windows window class.
+1 ICON "../../build/icon.ico"

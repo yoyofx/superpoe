@@ -76,5 +76,8 @@ lewton = "0.10.2"
 nsh-base = { version = "=0.7.2", default-features = false }
 nsh-bundler = { version = "=0.7.2", default-features = false }
 
+[target.'cfg(windows)'.build-dependencies]
+find-msvc-tools = "0.1.16"
+
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Security", "Win32_System_StationsAndDesktops"] }

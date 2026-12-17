@@ -58,7 +58,9 @@ $base = "$target\lite"
 
 ## 环境准备
 
-Windows x64 需要 Node.js、Python 3.10+、Rust 1.97+、Visual Studio C++ 构建工具和 libclang。天赋树和集市需要 WebView2 Runtime。
+Windows x64 需要 Node.js、Python 3.10+、Rust 1.97+、Visual Studio C++ 构建工具（含 Windows SDK）和 libclang。天赋树和集市需要 WebView2 Runtime。
+
+MSVC 构建时使用 Windows SDK 的 `rc.exe`，将与 Electron 共用的 [build/icon.ico](../../build/icon.ico) 嵌入 EXE 的 1 号图标组。NSH 窗口、任务栏和开始菜单快捷方式使用该图标，无需另附 ICO 文件。
 
 ```powershell
 rustup toolchain install stable-x86_64-pc-windows-msvc

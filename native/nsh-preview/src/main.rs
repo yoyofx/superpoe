@@ -1067,6 +1067,19 @@ fn main_window_fits_the_work_area_in_points() {
     assert_eq!(window_profile(3840, 2100), (2200, 1300));
 }
 
+#[cfg(all(windows, target_env = "msvc"))]
+#[test]
+fn windows_taskbar_icon_loads_from_nsh_resource_one() {
+    use windows_sys::Win32::{
+        System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::LoadIconW,
+    };
+
+    // Match the lookup used by nsh-platform-windows when it registers NshWindow.
+    let module = unsafe { GetModuleHandleW(std::ptr::null()) };
+    assert!(!module.is_null());
+    assert!(!unsafe { LoadIconW(module, 1 as _) }.is_null());
+}
+
 fn main() -> std::process::ExitCode {
     #[cfg(all(target_os = "macos", feature = "market"))]
     if std::env::args_os()
