@@ -906,6 +906,17 @@ svg { flex: 0 0 auto; }
 .trade-helper-market-listing-affix-line { min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px; align-items: start; padding: 2px 0; }
 .trade-helper-market-listing-affix-label { justify-self: start; min-width: 0; padding: 1px 5px; border: 1px solid #675438; border-radius: 2px; background: rgba(128, 100, 52, .14); color: #d3b276; font: 9px/1.4 Arial, "Microsoft YaHei", sans-serif; white-space: nowrap; }
 .trade-helper-market-listing-affix-text { min-width: 0; color: #c9c1b1; font: 11px/1.4 Arial, "Microsoft YaHei", sans-serif; overflow-wrap: anywhere; }
+.trade-helper-market-listing-affix-copy { min-width: 0; display: grid; gap: 1px; }
+.trade-helper-market-listing-affix-description {
+  display: block;
+  margin-top: 1px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(128, 109, 71, .32);
+  color: #9aa7b4;
+  font: 10.5px/1.45 Arial, "Microsoft YaHei", sans-serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .trade-helper-market-listing-affix-values > span + span::before { content: ' · '; color: #66583e; }
 .affix-group-implicit .trade-helper-market-listing-affix-label { border-color: #6f9bbd; color: #9db9e4; }
 .affix-group-implicit .trade-helper-market-listing-affix-text { color: #b9d8ee; }
@@ -7781,6 +7792,32 @@ svg { flex: 0 0 auto; }
   font: 9px Arial, "Microsoft YaHei", sans-serif;
 }
 .market-filter-picker-more:hover:not(:disabled) { border-color: #8f7447; color: #dfc58a; }
+.market-filter-picker > header > button.market-filter-picker-return {
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  min-width: max-content;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 13px;
+  border: 1px solid #b18d4d;
+  background: linear-gradient(180deg, #4a3b21, #322817);
+  box-shadow: 0 0 0 1px rgba(214, 172, 86, .12), 0 0 14px rgba(193, 147, 64, .16);
+  color: #f6dfa5;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.market-filter-picker > header > button.market-filter-picker-return:hover:not(:disabled) {
+  border-color: #d0ab61;
+  background: linear-gradient(180deg, #574526, #3a2e1a);
+  color: #ffedbe;
+}
+.market-filter-picker > header > button.market-filter-picker-return:disabled { cursor: default; opacity: .62; }
+.market-filter-picker > header > button.market-filter-picker-return svg { width: 13px; height: 13px; }
 
 /* The filter panel carries dense query controls, so it uses a larger type
    scale and stronger contrast than the surrounding shortcut lists. */
@@ -7804,6 +7841,19 @@ svg { flex: 0 0 auto; }
 .market-filter-add-button { min-height: 30px; font-size: 11.5px; }
 .market-filter-stat-copy strong { color: #ded7c9; font-size: 13px; font-weight: 600; line-height: 1.5; }
 .market-filter-stat-copy small { color: #a69d8f; font-size: 10px; line-height: 1.4; }
+.market-filter-stat-copy small.market-filter-stat-description {
+  display: block;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #a69d8f;
+  font-size: 10.5px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .market-filter-stat-controls select { height: 30px; font-size: 11.5px; }
 .market-filter-loading,
 .market-filter-empty,
@@ -7821,6 +7871,14 @@ svg { flex: 0 0 auto; }
 .market-filter-picker-option { color: #cdc3b1; }
 .market-filter-picker-option strong { font-size: 12.5px; font-weight: 600; }
 .market-filter-picker-option small { color: #968d7f; font-size: 10.5px; }
+.market-filter-picker-option small.market-filter-picker-description {
+  color: #b3a995;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.market-filter-picker-option.selected small.market-filter-picker-description { color: #c9b37f; }
 .market-filter-picker-empty { font-size: 11.5px; }
 .market-filter-group-nav button { height: 27px; font-size: 11px; }
 .market-filter-group-nav small { font-size: 10px; }
@@ -7899,6 +7957,8 @@ svg { flex: 0 0 auto; }
   .market-filter-scope-warning button { grid-column: 2; justify-self: start; }
   .market-filter-picker-backdrop { padding: 5px; }
   .market-filter-picker > header { padding: 8px; }
+  .market-filter-picker > header { flex-wrap: wrap; }
+  .market-filter-picker > header > button.market-filter-picker-return { width: 100%; }
 }
 
 /* Live monitoring uses layered iron, stone and restrained brass surfaces. */

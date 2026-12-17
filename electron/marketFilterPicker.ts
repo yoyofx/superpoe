@@ -654,6 +654,9 @@ export class MarketFilterPicker {
       card.disabled = Boolean(candidate.disabled) || this.busy || (this.active!.multiple && selected)
       card.setAttribute('aria-pressed', String(selected))
       card.appendChild(this.element('strong', '', candidate.text))
+      if (candidate.description) {
+        card.appendChild(this.element('small', 'sp-market-picker-description', candidate.description))
+      }
       let itemDetail = ''
       if (candidate.item) {
         const rarity = officialItemCandidateRarity(candidate, this.active?.itemScope)

@@ -431,6 +431,8 @@ export const MARKET_FILTER_PICKER_STYLE = `
   .sp-market-picker-scope { color: #c4b99f; font-size: 12px; margin-top: 10px; }
   :is(.sp-market-picker-option, .sp-market-item-option) small { color: #aaa39a; font-size: 11px; white-space: normal; }
   :is(.sp-market-picker-option, .sp-market-item-option)[aria-pressed="true"] small { color: #d0a85d; }
+  .sp-market-picker-option small.sp-market-picker-description { color: #c7bead; font-size: 12px; line-height: 1.45; white-space: pre-line; }
+  .sp-market-picker-option[aria-pressed="true"] small.sp-market-picker-description { color: #d8c18e; }
   .sp-market-picker-option[aria-pressed="true"]:disabled { opacity: 1; }
   .sp-market-picker-more, .sp-market-item-more { display: block; width: 100%; margin-top: 14px !important; }
   .sp-market-picker-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;

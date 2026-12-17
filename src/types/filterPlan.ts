@@ -55,6 +55,7 @@ export interface FilterPlanRule {
   enabled: boolean
   hidden: boolean
   items: { enabled: boolean; ids: string[] }
+  syncItemsWithCatalog?: boolean
   price: { enabled: boolean; min?: FilterPriceBound; max?: FilterPriceBound }
   drop: Partial<Record<FilterDropKey, FilterDropCondition>>
   rarity?: { enabled: boolean; value: FilterRarity }

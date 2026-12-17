@@ -80,6 +80,15 @@ Xiletrade 是装备剪贴板结构解析、词缀消歧和多语言 PoE2 查询�
 - 升级上游后需再运行 `npm run pipeline:poe2-currency-localization`，重新生成渲染层翻译表 `src/engine/poe2CurrencyLocalization.ts`。
 - `/data/leagues`、Search 与 Fetch 仍由目标区服官方接口实时提供。
 
+项目共享的客户端底材名册为 `public/data/client-base-item-types.json`，按游戏版本保存完整的 `BaseItemTypes` 名称。
+PoB2 生成的 `public/data/item-bases.json` 只提供装备底材的属性与需求；完整名册还覆盖通货、符文、碎片和远征物等。
+当前它同时用于校验装备底材和过滤 Xiletrade 目录里当前客户端已移除的交易物品名，不替换 Xiletrade 的解析或翻译数据。
+更新方式：准备客户端 `BaseItemTypes.jsonl`（`us/BaseItemTypes.jsonl`）或其 `BaseItemTypes.datc64`，运行：
+
+```powershell
+npm run pipeline:client-base-item-types -- <BaseItemTypes.jsonl 或客户端目录> --version 1.0
+```
+
 ### 3.5 WeGame
 
 WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携带的精确图片 URL 仅可用于该构筑的即时显示或进入离线缓存，不得反向覆盖全局装备、技能或翻译目录。
@@ -96,9 +105,12 @@ WeGame 是构筑导入来源，不是全局资源事实来源。导入结果携�
 | PoB2 `Data/Gems.lua`、`Data/Skills/*.lua` | `scripts/build_skill_catalog.py`、`scripts/build_rune_details.py` | 技能、辅助宝石、装备授予技能的 ID、标签、描述和计算相关定义 | `public/data/skill-catalog.json`、`public/data/rune-details.json` | 技能面板、宝石 tooltip 和装备授予技能显示；不使用 PoE2DB 覆盖计算语义 |
 | PoeCharm2 `Data/Translate/{zh-rCN,zh-rTW,ko-KR}` | `scripts/sync_poecharm_translations.py` / `npm run pipeline:translations` | 通用界面和游戏词条翻译 | `public/data/Translate/`、`public/data/translation-files.json` | 当前语言的显示与搜索回退 |
 | Xiletrade Library `FiltersTwo/ItemsTwo/CurrencyTwo/BasesTwo/ModsTwo/WordsTwo/ParsingRules` | `scripts/build_xiletrade_parser_catalog.mjs` | 四语言装备剪贴板解析、词缀模板、statId 和查询投影 | `public/data/xiletrade/` | 装备仓库查价、快捷键查价和游戏文本自定义装备共享 |
+| 客户端 `BaseItemTypes`（`BaseItemTypes.jsonl` 或 `BaseItemTypes.datc64`） | `scripts/build_client_base_item_types.py` / `npm run pipeline:client-base-item-types` | 按游戏版本保存项目共享的完整底材名称，校验装备底材和过滤器可写入的 `BaseType` | `public/data/client-base-item-types.json` | 过滤 Xiletrade 目录中当前客户端已移除的交易物品名，避免 `.filter` 无法载入；同时校验 PoB2 装备底材 |
 | `public/data/xiletrade/` 四语言 `CurrencyTwo.json` | `scripts/build-poe2-currency-localization.mjs` | 通货与交易物品名的简中/繁中/韩文对照表（合并步骤） | `src/engine/poe2CurrencyLocalization.ts` | 国际服行情列表与详情按全局语言显示名称与分类 |
 | PoE2DB 物品/技能公开目录页 | `scripts/sync_poe2db_item_icons.py` | 装备、珠宝、药剂、咒符、技能和辅助宝石的图片 URL；部分用户可见名称/描述 | `public/assets/items/poe2db/`、`public/assets/skills/poe2db/`、`public/data/item-icons.json`、`public/data/skill-icons.json` | 本地图片和缺失用户描述的补充；运行时不请求网站 |
 | PoE2DB 英文和简体中文 `Unique_item` 目录、随包 PoB 暗金预设 | `scripts/build_poe2db_unique_catalog.py` | PoB 缺失的暗金名称、底材、需求和中英文词缀 | `public/data/poe2db-unique-catalog.json` | 装备仓库离线查阅。通过 PoB 校验的装备可加入仓库 |
+| PoE2DB `us/cn/tw/kr` 的 `Affinity_Modifier`、`Mages_Legacy` 页面 | `scripts/build_poe2db_named_modifiers.py` | 官方交易词缀目录只有名称、没有效果说明的名称型词缀（亲和、法师遗产） | `public/data/poe2db-named-modifiers.json` | 集市增强属性选择器展示描述并支持按效果搜索；查询仍使用官方 stat ID |
+| PoB2 `TreeData/{version}/tree.lua`、`public/data/tree-web-{version}.json`、PoECharm2 被动翻译 | `scripts/build_pob_passive_modifiers.ts` / `npm run pipeline:passive-modifiers` | 为 `Allocates`（涂油/附魔）与「无根之源」范围关键天赋生成简繁韩被动名称、别名和效果索引 | `public/data/poe2-passive-modifiers.json` | 集市增强物品列表、属性筛选和已选词缀行直接展示被动效果；不改变官方查询 ID |
 | PoE2DB `cn/tw/kr` 实体页 | `scripts/sync_poe2db_item_icons.py`、`scripts/build_skill_catalog.py` | 装备授予技能及技能/宝石的本地化名称和描述 | `public/data/skill-icons.json`、`public/data/skill-catalog.json`、`public/data/rune-details.json` | 当前语言的结构化 tooltip；按 PoB `skillId` 关联 |
 | 国服与国际服 `/api/trade2/data/items`、PoE2DB 英文及简繁物品页、PoB 宝石目录、Xiletrade `BasesTwo` 和 `ItemClassTwo` | `python scripts/build_market_item_localizations.py` | 按物品页面路径补充简繁名称，结合目录和稳定物品类补齐两服可用的集市类别 ID | `public/data/market-item-localizations.json` | 显示优先采用 PoeCharm2，搜索也识别其他已核对的译名。候选由目标区服的官方界面提供 |
 | PoE2DB Rune/Soul Core/Idol/Congealed Mist 页面 | `scripts/build_rune_details.py` | 镶嵌物名称的简体、繁体本地化 | `public/data/rune-details.json` | 镶嵌物槽位和装备详情显示 |

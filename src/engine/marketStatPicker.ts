@@ -1,4 +1,5 @@
 import type { OfficialMarketCandidate } from './marketOfficialSuggestions.js'
+import { findMarketNamedStatDescription } from './marketNamedStats.js'
 import type { MarketStatScopeData } from './marketStatScope.js'
 
 export type MarketStatAffix = 'prefix' | 'suffix'
@@ -7,6 +8,8 @@ export interface MarketStatPickerData {
   /** Official ID, canonical English text, localized text. */
   entries: Array<[string, string, string]>
   affixes: Array<[string, MarketStatAffix[]]>
+  /** Localized descriptions for name-only official stats (Affinity, Mage's Legacy, …). */
+  named?: Record<string, string>
   scopes?: MarketStatScopeData
   scopeError?: boolean
 }
@@ -41,7 +44,11 @@ export function enrichMarketStatCandidates(candidates: readonly OfficialMarketCa
     // Implicits, runes and pseudo totals do not acquire a generation type just
     // because they share a hash/text with an explicit affix.
     const hash = id.match(/^(?:explicit|fractured|crafted|desecrated)\.stat_(\d+)$/)?.[1]
-    return { ...candidate, text: label?.text || localize(candidate.source),
+    const text = label?.text || localize(candidate.source)
+    const description = findMarketNamedStatDescription(data.named,
+      [id, label?.source, label?.text, candidate.source, candidate.text, text, localize(candidate.source)])
+    return { ...candidate, text,
+      ...(description ? { description } : {}),
       aliases: label ? [label.source, label.text] : [], affixes: hash ? affixes.get(hash) || [] : [] }
   })
 }

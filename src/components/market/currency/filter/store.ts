@@ -237,7 +237,18 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
           return { state: merged }
         })
       })
-      const stop = () => { alive += 1; off() }
+      const offMarket = window.pob2CurrencyMarket?.onChanged(() => {
+        if (token !== alive) return
+        void bridge.get(scope.realm, scope.leagueId).then(({ state, catalog }) => {
+          if (token !== alive) return
+          set((current) => {
+            if (!current.state) return { catalog }
+            const samePlan = state.planId === current.state.planId
+            return { catalog, state: samePlan ? state : { ...current.state, library: state.library } }
+          })
+        }).catch(() => {})
+      })
+      const stop = () => { alive += 1; off(); offMarket?.() }
       set({ dispose: stop })
     },
 
@@ -536,7 +547,12 @@ export const useLiveFilterStore = create<LiveFilterStoreState>()((set, get) => {
     updateRule(ruleId, patch) {
       set((current) => {
         if (!current.draft) return current
-        return { draft: { ...current.draft, rules: current.draft.rules.map((rule) => rule.id === ruleId ? { ...rule, ...patch } : rule) } }
+        return { draft: { ...current.draft, rules: current.draft.rules.map((rule) => {
+          if (rule.id !== ruleId) return rule
+          if (!patch.items) return { ...rule, ...patch }
+          const { syncItemsWithCatalog: _syncItemsWithCatalog, ...manual } = rule
+          return { ...manual, ...patch }
+        }) } }
       })
     },
 

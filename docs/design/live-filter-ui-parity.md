@@ -104,15 +104,26 @@
 
 ## 9. 目录统一与物品选择器对齐（本轮补充）
 
-### 数据口径：目录唯一来源为 Xiletrade
+### 数据口径：Xiletrade 提供目录，客户端 BaseItemTypes 决定可编译底材
 
-- 方案目录不再与参考项目 `item-catalog.json` 融合或打补丁，完全以 `public/data/xiletrade/*/CurrencyTwo.json` 为准：
-  白名单从 6 组扩到 11 组（Currency / Fragments / Verisium / Runes / Expedition / Vaal / Delirium / Breach / Ritual / Abyss / Essences），
-  未切割宝石仍由逐级展开逻辑生成；Waystones、LineageSupportGems 不属于通货过滤器，不纳入。
-- 目录条目从 455 条增至 619 条（去 sep），跨组同名重复为 0，现有 BaseType 唯一性检查不会误删条目。
-- 与参考项目目录的集合差异（多 109 条、少 28 条）由 Xiletrade 上游版本决定，随 manifest 更新演进，不做补丁融合。
-  少掉的 28 条多为官方交易站不收录的掉落物（Gold、钥匙、Alchemy Shard、部分灵魂核心/Idol、Flux Level 1 等），
-  不影响「按价格分档」场景；若要为这类物品单独做显示规则，需要另定数据来源，不在本方案内。
+- 方案目录以 `public/data/xiletrade/*/CurrencyTwo.json` 提供名称、图标和分组：
+  纳入所有交易所分类（含 LineageSupportGems 血脉辅助宝石），由客户端 `BaseItemTypes` 决定最终可编译条目；
+  未切割宝石仍由逐级展开逻辑生成，引路石（Waystones）和空分组不纳入。
+- PoB2 `skill-catalog.json` 中 `type=support` 且带 `lineage` 标签或图标位于 `/Lineage/` 的辅助宝石会按英文名合并进血脉分类，
+  补齐 Xiletrade 尚未收录的新血脉宝石；中文、繁中、韩文名与本地图标同时来自 PoB 技能目录。
+- 当前有效行情快照中尚未出现在静态目录、但客户端能识别的报价物品会自动补入目录（例如 1.0「征服者」赛季的新通货）；
+  它们会按报价分类归入通货、维金、仪式等分组，并在国服简中界面保留中文名和报价图标。
+  行情刷新后实时过滤器会重新读取目录，默认四档的“跟随过滤目录”规则随之同步；没有报价或客户端不认识的名称不会加入。
+- 每条英文名还必须存在于项目共享的 `public/data/client-base-item-types.json` 记录的当前客户端 `BaseItemTypes` 中；
+  运行时会自动剔除交易站仍收录、但当前游戏过滤器已不认识的旧物品名。该文件按游戏版本保存，
+  由 `npm run pipeline:client-base-item-types` 从客户端底材表生成，不能靠针对单个物品打补丁。
+  它不是过滤器专用表：PoB2 生成的 `public/data/item-bases.json` 只覆盖装备详情，完整客户端名册同时覆盖通货、符文、
+  碎片等所有物品名，项目资源校验也会用它核对装备底材。
+- 四档默认规则的物品选择标记为“跟随过滤目录”：加载方案时移除失效 ID，并按当前目录同步新增物品；
+  用户手动改过物品选择后即解除跟随，只清理失效 ID，不会覆盖自定义名单。
+- 上游对照项目 `graydovee/poe2-realtime-filter` 同样按 `0.5.5` / `1.0.0` 分开维护目录，并用客户端
+  `BaseItemTypes` 校验物品。PoE2 1.0 移除了 `Rune of Acrobatics` 等旧底材；如果直接把交易站当前目录
+  全部编译进 `.filter`，游戏会在第一条未知 `BaseType` 处停止载入整个过滤器。
 
 ### 目录字段扩展
 
@@ -121,7 +132,7 @@
     空文本 sep 不开启新分组。
   - `localSubgroup`：按界面语言文件中相同位置的 sep 行对齐翻译；缺失时 UI 回退英文标签。
   - `icon`：交易站物品图标路径（相对 pathofexile.com），用于物品卡片缩略图，加载失败回退占位图标。
-- 括号条目（Thaumaturgic Flux (Level 2–20)）不再被丢弃：参考项目客户端数据证实这些名字就是真实 BaseType，
+- 括号条目（Thaumaturgic Flux (Level 2–20)）不再被丢弃：只要名称存在于当前客户端底材表，
   编译时原样输出 `BaseType == "Thaumaturgic Flux (Level N)"`。
 
 ### 物品选择器 UI

@@ -14,6 +14,7 @@ const loadedLanguages = new Set<Language>()
 const dictionaries = new Map<Language, Map<string, string>>()
 const numericDictionaries = new Map<Language, Map<string, string>>()
 const templateDictionaries = new Map<Language, TranslationTemplate[]>()
+const templateIndexDictionaries = new Map<Language, TranslationTemplateIndex>()
 const templateKeys = new Map<Language, Set<string>>()
 const searchTextCaches = new Map<Language, WeakMap<TreeNode, string>>()
 const translationResultCaches = new Map<Language, Map<string, string>>()
@@ -31,6 +32,13 @@ interface TranslationTemplate {
   translated: string
   placeholderCount: number
   literalLength: number
+  words: string[]
+  order: number
+}
+
+interface TranslationTemplateIndex {
+  byAnchorWord: Map<string, TranslationTemplate[]>
+  fallback: TranslationTemplate[]
 }
 
 interface NumericPattern {
@@ -179,11 +187,15 @@ function compileTemplate(source: string, translated: string): TranslationTemplat
   }
 
   if (placeholderCount === 0) return null
+  const words = [...new Set((source.replace(/\{\d+\}|#/g, ' ').match(/[A-Za-z][A-Za-z0-9_]{2,}/g) || [])
+    .map((word) => word.toLowerCase()))]
   return {
     pattern: new RegExp(`${pattern}$`, 'i'),
     translated,
     placeholderCount,
     literalLength: source.replace(/\{\d+\}|#/g, '').length,
+    words,
+    order: 0,
   }
 }
 
@@ -249,6 +261,46 @@ function applyTemplate(
   return template.translated
     .replace(/\{(\d+)\}/g, (_, index: string) => values[Number(index)] ?? '')
     .replace(/#/g, () => values[nextHash++] ?? '')
+}
+
+function buildTemplateIndex(templates: TranslationTemplate[]): TranslationTemplateIndex {
+  const frequencies = new Map<string, number>()
+  for (const template of templates) {
+    for (const word of template.words) frequencies.set(word, (frequencies.get(word) || 0) + 1)
+  }
+  const byAnchorWord = new Map<string, TranslationTemplate[]>()
+  const fallback: TranslationTemplate[] = []
+  for (const [order, template] of templates.entries()) {
+    template.order = order
+    if (!template.words.length) {
+      fallback.push(template)
+      continue
+    }
+    const anchor = template.words.reduce((best, word) => {
+      const frequency = frequencies.get(word) || 0
+      const bestFrequency = frequencies.get(best) || 0
+      return frequency < bestFrequency || (frequency === bestFrequency && word < best) ? word : best
+    })
+    const bucket = byAnchorWord.get(anchor) || []
+    bucket.push(template)
+    byAnchorWord.set(anchor, bucket)
+  }
+  return { byAnchorWord, fallback }
+}
+
+function templateCandidates(language: Language, templates: TranslationTemplate[], key: string): TranslationTemplate[] {
+  let index = templateIndexDictionaries.get(language)
+  if (!index) {
+    index = buildTemplateIndex(templates)
+    templateIndexDictionaries.set(language, index)
+  }
+  const words = (key.match(/[A-Za-z][A-Za-z0-9_]{2,}/g) || []).map((word) => word.toLowerCase())
+  if (!words.length) return templates
+  const candidates = new Set<TranslationTemplate>(index.fallback)
+  for (const word of words) {
+    for (const template of index.byAnchorWord.get(word) || []) candidates.add(template)
+  }
+  return [...candidates].sort((left, right) => left.order - right.order)
 }
 
 async function getTranslationFiles(language: Language): Promise<string[]> {
@@ -334,7 +386,7 @@ function translateText(value: string, language: Language, depth = 0): string {
   if (numeric) return remember(numeric)
 
   const templates = templateDictionaries.get(language) || []
-  for (const template of templates) {
+  for (const template of templateCandidates(language, templates, key)) {
     const translated = applyTemplate(
       template,
       key,
@@ -599,6 +651,7 @@ export function resetTranslationsForTest(): void {
   dictionaries.clear()
   numericDictionaries.clear()
   templateDictionaries.clear()
+  templateIndexDictionaries.clear()
   templateKeys.clear()
   searchTextCaches.clear()
   translationResultCaches.clear()

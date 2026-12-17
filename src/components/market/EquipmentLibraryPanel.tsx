@@ -17,6 +17,10 @@ import { EquipmentCollectionTree, type EquipmentCollectionSelection } from '@/co
 import { parseEquipmentXml } from '@/engine/equipment'
 import { deriveWeaponComparisonStatsFromRaw } from '@/engine/itemDisplayStats'
 import { loadItemBaseData, type ItemBaseData } from '@/engine/itemBaseData'
+import { findMarketNamedStatDescription, type Poe2dbNamedModifiersCatalog } from '@/engine/marketNamedStats'
+import { loadMarketNamedModifiersCatalog, marketNamedStatDescriptionsForLanguage } from '@/engine/marketNamedStatsClient'
+import { findMarketPassiveStatDescription, type PoE2PassiveModifiersCatalog } from '@/engine/marketPassiveStats'
+import { loadMarketPassiveModifiersCatalog, marketPassiveStatLocale } from '@/engine/marketPassiveStatsClient'
 import { useTreeStore } from '@/store/treeStore'
 import type { BuildContextSnapshot } from '@/equipmentDifference'
 
@@ -230,6 +234,8 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
   const bridge = window.pob2Market
   const [entries, setEntries] = useState<EquipmentLibraryEntry[]>([])
   const [itemBases, setItemBases] = useState<Record<string, ItemBaseData>>({})
+  const [namedModifierCatalog, setNamedModifierCatalog] = useState<Poe2dbNamedModifiersCatalog>()
+  const [passiveModifierCatalog, setPassiveModifierCatalog] = useState<PoE2PassiveModifiersCatalog>()
   const [sidebar, setSidebar] = useState<EquipmentLibrarySidebarSnapshot>(EMPTY_SIDEBAR)
   const [query, setQuery] = useState('')
   const [itemSelection, setItemSelection] = useState<EquipmentCollectionSelection>({ kind: 'root', root: 'market' })
@@ -263,6 +269,24 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
     }).catch(() => {})
     return () => { active = false }
   }, [])
+  useEffect(() => {
+    let active = true
+    void loadMarketNamedModifiersCatalog().then((catalog) => {
+      if (active) setNamedModifierCatalog(catalog)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    let active = true
+    void loadMarketPassiveModifiersCatalog().then((catalog) => {
+      if (active) setPassiveModifierCatalog(catalog)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  const namedStatDescriptions = useMemo(
+    () => marketNamedStatDescriptionsForLanguage(namedModifierCatalog, language),
+    [language, namedModifierCatalog],
+  )
 
   const load = useCallback(async () => {
     if (!bridge) return
@@ -841,9 +865,17 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
                         '--affix-tier-border': tierPalette.border,
                         '--affix-tier-glow': tierPalette.glow,
                       } as CSSProperties : undefined
+                      const namedDescription = findMarketNamedStatDescription(namedStatDescriptions, [affix])
+                      const passiveDescription = namedDescription
+                        ? undefined
+                        : findMarketPassiveStatDescription(passiveModifierCatalog, marketPassiveStatLocale(language), [affix])
+                      const description = namedDescription || passiveDescription
                       return <span className={`trade-helper-market-listing-affix-line${tierPalette ? ' has-tier' : ''}`} style={tierStyle} key={`${index}:${affix}`}>
                         <span className="trade-helper-market-listing-affix-label">{marketListingAffixLabel(group.kind, language)}{tierRank != null && ` T${tierRank}`}</span>
-                        <span className="trade-helper-market-listing-affix-text">{affix}</span>
+                        <span className="trade-helper-market-listing-affix-copy">
+                          <span className="trade-helper-market-listing-affix-text">{affix}</span>
+                          {description && <span className="trade-helper-market-listing-affix-description">{description}</span>}
+                        </span>
                       </span>
                     })}
                   </div>)}

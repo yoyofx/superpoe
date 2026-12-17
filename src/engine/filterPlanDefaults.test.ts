@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterEffects, FilterPlan, FilterPlanItem, FilterPriceUnit } from '../types/filterPlan.js'
-import { defaultFilterPlan, isLegacyDefaultPlan } from './filterPlanDefaults.js'
+import { validateFilterPlan } from './filterPlanConfig.js'
+import { defaultFilterPlan, isLegacyDefaultPlan, syncFilterPlanCatalog } from './filterPlanDefaults.js'
 
 const items: FilterPlanItem[] = [
   { id: 'Currency:exalted', category: 'Currency', name: 'Exalted Orb' },
@@ -34,6 +35,42 @@ describe('default live filter plan', () => {
     expect(plan.rules).toHaveLength(4)
     expect(plan.rules[0].items.enabled).toBe(false)
     expect(plan.rules[0].items.ids).toEqual([])
+  })
+
+  it('removes stale IDs from untouched default tiers and tracks later catalog changes', () => {
+    const plan = defaultFilterPlan(items)
+    const withStale = {
+      ...plan,
+      rules: plan.rules.map(({ syncItemsWithCatalog: _marker, ...rule }) => ({
+        ...rule,
+        items: { ...rule.items, ids: [...rule.items.ids, 'Runes:rune-of-acrobatics'] },
+      })),
+    }
+    const synced = syncFilterPlanCatalog(validateFilterPlan(withStale), items)
+    for (const rule of synced.rules) {
+      expect(rule.items.ids).toEqual(['Currency:exalted', 'Currency:chaos', 'Fragments:emblem'])
+      expect(rule.syncItemsWithCatalog).toBe(true)
+    }
+
+    const expandedCatalog = [...items, { id: 'Currency:mirror', category: 'Currency', name: 'Mirror of Kalandra' }]
+    const expanded = syncFilterPlanCatalog(synced, expandedCatalog)
+    expect(expanded.rules.every((rule) => rule.items.ids.includes('Currency:mirror'))).toBe(true)
+  })
+
+  it('only prunes stale IDs from custom item selections', () => {
+    const plan = defaultFilterPlan(items)
+    const custom = {
+      ...plan,
+      rules: plan.rules.map((rule, index) => {
+        if (index !== 0) return rule
+        const { syncItemsWithCatalog: _marker, ...customRule } = rule
+        return { ...customRule, items: { enabled: true, ids: ['Currency:exalted', 'Runes:rune-of-acrobatics'] } }
+      }),
+    }
+    const synced = syncFilterPlanCatalog(custom, items)
+    expect(synced.rules[0].items.ids).toEqual(['Currency:exalted'])
+    expect(synced.rules[0].syncItemsWithCatalog).toBeUndefined()
+    expect(synced.rules[1].items.ids).toEqual(['Currency:exalted', 'Currency:chaos', 'Fragments:emblem'])
   })
 
   it('recognizes the untouched legacy default plan for migration', () => {

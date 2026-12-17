@@ -15,6 +15,7 @@ import { localizeOfficialItemCandidate } from '../src/engine/marketOfficialSugge
 import { resolveMarketStatScope } from '../src/engine/marketStatScope.js'
 import { resolveMarketStatTiers } from '../src/engine/marketStatTiers.js'
 import { enrichMarketStatCandidates, type MarketStatPickerData } from '../src/engine/marketStatPicker.js'
+import { findMarketNamedStatDescription } from '../src/engine/marketNamedStats.js'
 import { runOfficialFilterCommand, type OfficialFilterCommand } from './marketFilterAdapter.js'
 import type { OfficialSearchCapture } from './marketSearchCapture.js'
 import { marketLiveEndpoint } from '../src/engine/marketLiveEndpoint.js'
@@ -385,10 +386,19 @@ export class MarketViewManager {
     if (url && parseAllowedUrl(url, MARKET_PROFILES[this.activeRealm])) void shell.openExternal(url)
   }
 
-  sendPageCommand(command: MarketPageCommand): void {
-    if (!this.activeView || this.activeView.webContents.isDestroyed()) return
-    if (command === 'open-filter-drawer') this.activeView.webContents.focus()
-    this.activeView.webContents.send('market-page:command', command)
+  sendPageCommand(command: MarketPageCommand): Promise<void> {
+    if (command === 'open-filter-drawer') {
+      if (!this.activeView || this.activeView.webContents.isDestroyed()) return Promise.resolve()
+      this.activeView.webContents.focus()
+      this.activeView.webContents.send('market-page:command', command)
+      return Promise.resolve()
+    }
+    // Search/clear must observe every queued filter mutation on the official
+    // page instead of racing the renderer's last edit.
+    return this.enqueueFilterOperation(async () => {
+      if (!this.activeView || this.activeView.webContents.isDestroyed()) return
+      this.activeView.webContents.send('market-page:command', command)
+    })
   }
 
   closeFilterOverlays(): void {
@@ -613,6 +623,7 @@ export class MarketViewManager {
           ...(localizedItem?.aliases?.length ? { aliases: localizedItem.aliases } : {}),
           ...(candidate?.aliases?.length ? { aliases: candidate.aliases } : {}),
           ...(candidate?.affixes?.length ? { affixes: candidate.affixes } : {}),
+          ...(candidate?.description ? { description: candidate.description } : {}),
           ...(item ? { item } : {}),
           ...(control.field === 'items' && item?.categoryLabel
             ? { group: localize(item.categoryLabel, false) }
@@ -629,6 +640,12 @@ export class MarketViewManager {
     })
     const selectedStats = view.selectedStats.map((stat) => {
       const outsideScope = Boolean(scope.ids && !scope.ids.includes(stat.id))
+      const statLabel = statLabels.get(stat.id)
+      const localizedLabel = statLabel?.text
+        ? localize(statLabel.text)
+        : localize(stat.label)
+      const description = findMarketNamedStatDescription(statData?.named,
+        [stat.id, statLabel?.source, statLabel?.text, stat.label, localizedLabel, localize(stat.label)])
       const tiers = resolveMarketStatTiers(localizedContext, scope, statData?.scopes, stat.id)
         .map((tier) => ({
           id: tier.id,
@@ -638,9 +655,8 @@ export class MarketViewManager {
         }))
       return {
         ...stat,
-        label: statLabels.get(stat.id)?.text
-          ? localize(statLabels.get(stat.id)!.text)
-          : localize(stat.label),
+        label: localizedLabel,
+        ...(description ? { description } : {}),
         ...(stat.group ? { group: localize(stat.group, false) } : {}),
         ...(outsideScope ? { outsideScope: true } : {}),
         ...(tiers.length ? { tiers } : {}),

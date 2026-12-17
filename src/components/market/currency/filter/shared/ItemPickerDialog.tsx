@@ -22,6 +22,7 @@ const CATEGORY_LABELS: Record<string, [string, string, string]> = {
   Ritual: ['Ritual', '祭坛', '祭壇'],
   Abyss: ['Abyss', '深渊', '深淵'],
   Essences: ['Essences', '精华', '精華'],
+  LineageSupportGems: ['Lineage Support Gems', '血脉辅助宝石', '血脈輔助寶石'],
   UncutGems: ['Uncut Gems', '未切割宝石', '未切割寶石'],
 }
 
@@ -62,7 +63,12 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
       if (!byCategory.has(item.category)) byCategory.set(item.category, [])
       byCategory.get(item.category)!.push(item)
     }
-    return [...FILTER_CATEGORY_ORDER, 'UncutGems'].filter((key) => byCategory.has(key)).map((key) => {
+    const ordered: readonly string[] = [...FILTER_CATEGORY_ORDER, 'UncutGems']
+    const categories = [
+      ...ordered.filter((key) => byCategory.has(key)),
+      ...[...byCategory.keys()].filter((key) => !ordered.includes(key)).sort(),
+    ]
+    return categories.map((key) => {
       const entries = byCategory.get(key)!
       const subgroups = [...new Set(entries.map((entry) => entry.subgroup).filter((name): name is string => Boolean(name)))]
       return {
@@ -206,10 +212,12 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
           {visible.slice(0, 800).map((item) => {
             const checked = selected.has(item.id)
             const showImage = item.icon && !failedImages.has(item.id)
+            const iconSrc = item.icon?.startsWith('http') || item.icon?.startsWith('/assets/')
+              ? item.icon : item.icon ? `https://www.pathofexile.com${item.icon}` : undefined
             return <button key={item.id} type="button" role="listitem" aria-pressed={checked} className={checked ? 'fl-picker-card-on' : ''} onClick={() => toggle(item)}>
               <span className="fl-picker-icon" aria-hidden="true">
-                {showImage
-                  ? <img src={`https://www.pathofexile.com${item.icon}`} alt="" loading="lazy" onError={() => setFailedImages((current) => new Set(current).add(item.id))} />
+                {showImage && iconSrc
+                  ? <img src={iconSrc} alt="" loading="lazy" onError={() => setFailedImages((current) => new Set(current).add(item.id))} />
                   : <Coins />}
               </span>
               <span className="fl-picker-card-copy">

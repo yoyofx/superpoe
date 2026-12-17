@@ -49,6 +49,7 @@ function optionCandidate(option: MarketFilterOptionView, field: string): Officia
     value: option.value,
     source: option.source || option.label,
     text: option.label,
+    ...(option.description ? { description: option.description } : {}),
     group: option.group || '',
     ...(option.aliases?.length ? { aliases: option.aliases } : {}),
     ...(option.affixes?.length ? { affixes: option.affixes } : {}),
@@ -484,6 +485,7 @@ function PickerDialog({
   )
   const byKey = useMemo(() => new Map(sourceOptions.map((option) => [option.key, option])), [sourceOptions])
   const selected = new Set(control?.selected || [])
+  const selectedCount = control?.selected.length || 0
   const uniqueScope = field === 'stats' && view.statScope?.kind === 'unique' && !showAllStats
   const sections = field === 'stats' && !target.kind.startsWith('stat-group')
     ? (uniqueScope ? [
@@ -539,6 +541,7 @@ function PickerDialog({
     const option = byKey.get(candidate.key)
     if (!option) return null
     const isSelected = selected.has(option.key)
+    const description = candidate.description
     const rarity = field === 'items' ? officialItemCandidateRarity(candidate, itemScope(view)) : ''
     const detail = [
       option.item ? [option.item.type, option.item.categoryLabel].filter(Boolean).join(' · ') : '',
@@ -568,12 +571,14 @@ function PickerDialog({
     >
       <span>
         <strong>{option.label}</strong>
+        {description && <small className="market-filter-picker-description">{description}</small>}
         {detail && <small>{detail}</small>}
       </span>
       {isSelected && <Check />}
     </button>
   }
   const showScope = field === 'stats'
+  const returnLabel = text(language, 'Back to filters', '返回筛选', '返回篩選', '필터로 돌아가기')
   return <div className="market-filter-picker-backdrop" onMouseDown={(event) => {
     if (event.target === event.currentTarget && !busy) onClose()
   }}>
@@ -587,10 +592,15 @@ function PickerDialog({
                 '與、非、如果、數量和加權組都直接復用官方查詢模型。',
                 'AND, NOT, IF, COUNT 및 가중 그룹은 공식 검색 모델을 그대로 사용합니다.')
             : control?.multiple
-              ? text(language, 'Added stats stay active until removed from the group.', '已添加词缀会保持启用，直到从组内移除。', '已新增詞綴會保持啟用，直到從組內移除。', '추가한 속성은 그룹에서 제거할 때까지 유지됩니다.')
+              ? text(language, 'Added stats stay active. Use the top-right button to return to filters.', '词缀会保持启用；选完后点右上角“返回筛选”继续设置。', '詞綴會保持啟用；選完後點右上角「返回篩選」繼續設定。', '추가한 속성은 유지됩니다. 선택 후 오른쪽 위의 필터로 돌아가기를 누르세요.')
               : text(language, 'Pick one option. Changes apply immediately.', '选择一个选项，修改立即生效。', '選擇一個選項，修改立即生效。', '옵션을 선택하면 즉시 적용됩니다.')}</small>
         </div>
-        <button type="button" disabled={busy} onClick={onClose} aria-label={text(language, 'Close', '关闭', '關閉', '닫기')}><X /></button>
+        <button className="market-filter-picker-return" type="button" disabled={busy} onClick={onClose} title={returnLabel} aria-label={returnLabel}>
+          {busy ? <LoaderCircle className="spinning" /> : <ArrowLeft />}
+          <span>{selectedCount > 0
+            ? text(language, `${returnLabel} (${selectedCount})`, `${returnLabel}（${selectedCount}）`, `${returnLabel}（${selectedCount}）`, `${returnLabel} (${selectedCount})`)
+            : returnLabel}</span>
+        </button>
       </header>
       <label className="market-filter-picker-search">
         <Search />
@@ -762,11 +772,13 @@ function StatRow({
   const toggleLabel = stat.disabled
     ? text(language, 'Enable this stat', '启用该词缀', '啟用該詞綴', '이 속성 사용')
     : text(language, 'Disable this stat', '禁用该词缀', '停用該詞綴', '이 속성 사용 안 함')
+  const description = stat.description || ''
   const rowTitle = [
     stat.groupType ? stat.groupType.toUpperCase() : '',
     stat.outsideScope
       ? text(language, 'May not apply to this item', '可能不适用于当前物品', '可能不適用於目前物品', '현재 아이템에 적용되지 않을 수 있음')
       : '',
+    description,
   ].filter(Boolean).join(' · ')
   return <article className={`market-filter-stat-row${disabled ? ' disabled' : ''}${stat.outsideScope ? ' outside' : ''}`} title={rowTitle || undefined}>
     <label className="market-filter-stat-check" title={toggleLabel}>
@@ -781,6 +793,7 @@ function StatRow({
     </label>
     <div className="market-filter-stat-copy">
       <strong>{stat.label}</strong>
+      {description && <small className="market-filter-stat-description">{description}</small>}
     </div>
     <div className="market-filter-stat-controls">
       <RangeInputs range={stat.range} busy={busy} boxes disabled={disabled} language={language}
@@ -817,6 +830,7 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
   const [tab, setTab] = useState<MarketFilterTab>('stats')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [searching, setSearching] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [picker, setPicker] = useState<PickerTarget | null>(null)
@@ -942,25 +956,52 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     if (busyRef.current || addingMonitor) return Promise.resolve(false)
     const pending = applyMutation(mutation)
     pendingMutationRef.current = pending
+    void pending.finally(() => {
+      if (pendingMutationRef.current === pending) pendingMutationRef.current = null
+    })
     return pending
   }, [addingMonitor, applyMutation])
 
-  const monitorFilters = async () => {
-    // Commit the focused input before capturing the official search request.
+  const commitFocusedInput = () => {
     const focused = document.activeElement
     if (focused instanceof HTMLInputElement) focused.blur()
+  }
+
+  const waitForPendingMutation = async (): Promise<boolean> => {
+    // Commit the focused input first, then wait until the official form has
+    // applied the change before issuing another page-wide command.
+    commitFocusedInput()
     const pending = pendingMutationRef.current
-    if (pending && !await pending) return
+    return pending ? await pending : true
+  }
+
+  const searchFilters = async () => {
+    if (!bridge || !view || loading || clearing || addingMonitor || searching) return
+    setSearching(true)
+    try {
+      if (!await waitForPendingMutation()) return
+      if (mountedRef.current && !busyRef.current) onSearch()
+    } finally {
+      if (mountedRef.current) setSearching(false)
+    }
+  }
+
+  const monitorFilters = async () => {
+    if (!bridge || !view || loading || clearing || addingMonitor || searching) return
+    if (!await waitForPendingMutation()) return
     if (mountedRef.current && !busyRef.current) onMonitor()
   }
 
   const clearFilters = useCallback(async () => {
-    if (!bridge || busyRef.current) return
-    busyRef.current = true
+    if (!bridge || clearing || searching) return
     setClearing(true)
-    setBusy(true)
     setError(null)
+    let locked = false
     try {
+      if (!await waitForPendingMutation()) return
+      busyRef.current = true
+      setBusy(true)
+      locked = true
       await bridge.marketPageCommand('clear')
       await new Promise((resolve) => window.setTimeout(resolve, 180))
       const next = await bridge.getFilterView()
@@ -975,13 +1016,13 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
     } catch (reason: unknown) {
       if (mountedRef.current) setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
-      busyRef.current = false
+      if (locked) busyRef.current = false
       if (mountedRef.current) {
+        if (locked) setBusy(false)
         setClearing(false)
-        setBusy(false)
       }
     }
-  }, [bridge])
+  }, [bridge, clearing, searching])
 
   const controls = view?.controls || []
   const itemControl = controls.find((control): control is MarketFilterChoiceControlView =>
@@ -1322,16 +1363,16 @@ export function MarketFilterPanel({ realm, language, pagePending, pageError, onC
         <strong>{text(language, 'Market search enhanced', '集市搜索增强', '市集搜尋增強', '거래소 검색 강화')}</strong>
       </div>
       <div className="market-filter-panel-actions">
-        <button type="button" disabled={!canRead || !view || busy || loading || clearing || addingMonitor} onClick={() => void clearFilters()}
+        <button type="button" disabled={!canRead || !view || loading || clearing || searching || addingMonitor} onClick={() => void clearFilters()}
           title={text(language, 'Clear all filter conditions', '清除筛选条件', '清除篩選條件', '모든 필터 조건 지우기')}>
           {clearing ? <LoaderCircle className="spinning" /> : <Eraser />}
           {text(language, 'Clear', '清除', '清除', '지우기')}
         </button>
-        <button className="primary" type="button" disabled={!canRead || !view || busy || loading || addingMonitor} onClick={onSearch}
+        <button className="primary" type="button" disabled={!canRead || !view || loading || clearing || searching || addingMonitor} onClick={() => void searchFilters()}
           title={text(language, 'Search official market', '搜索官方集市', '搜尋官方市集', '공식 거래소 검색')}>
-          <Search />{text(language, 'Search', '搜索', '搜尋', '검색')}
+          {searching ? <LoaderCircle className="spinning" /> : <Search />}{text(language, 'Search', '搜索', '搜尋', '검색')}
         </button>
-        <button className="live-monitor-button" type="button" disabled={!canRead || !view || loading || clearing || addingMonitor} onClick={() => void monitorFilters()}
+        <button className="live-monitor-button" type="button" disabled={!canRead || !view || loading || clearing || searching || addingMonitor} onClick={() => void monitorFilters()}
           title={text(language, 'Monitor the current search conditions', '监控当前搜索条件', '監控目前搜尋條件', '현재 검색 조건 모니터링')}>
           {addingMonitor ? <LoaderCircle className="spinning" /> : <BellRing />}
           {text(language, 'Live monitor', '实时监控', '即時監控', '실시간 모니터링')}

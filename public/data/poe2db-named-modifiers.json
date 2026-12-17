@@ -1,0 +1,1820 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T09:17:16.516023+00:00",
+  "sources": {
+    "affinity": {
+      "en": {
+        "url": "https://poe2db.tw/us/Affinity_Modifier",
+        "sha256": "6c700acd697d230c55696606aa6aadd548916c2dd295034f1b4baa6e0878e136"
+      },
+      "zh-CN": {
+        "url": "https://poe2db.tw/cn/Affinity_Modifier",
+        "sha256": "0886b4314fc3745cb688390a69f59c0f76707ac6141f0a40bd24d895d4fd6b89"
+      },
+      "zh-TW": {
+        "url": "https://poe2db.tw/tw/Affinity_Modifier",
+        "sha256": "ec1c7e27ba4a4b7f2bd1cf74332d62cf9d58ab17a629580b4a3b50ea2212061f"
+      },
+      "ko-KR": {
+        "url": "https://poe2db.tw/kr/Affinity_Modifier",
+        "sha256": "8367aedac2a75f8b61b52e23b7ae7a7d8dcf0e1fb112d5247711c2c91e613a79"
+      }
+    },
+    "mages-legacy": {
+      "en": {
+        "url": "https://poe2db.tw/us/Mages_Legacy",
+        "sha256": "1a27ba9f2f451398ab05c036d895e6a22e1838df8968bdc615579e07d2e0563c"
+      },
+      "zh-CN": {
+        "url": "https://poe2db.tw/cn/Mages_Legacy",
+        "sha256": "cd674fefe71e3b6e53e287dcdcc9ab173a658eb3c695f998e75b49dc71880021"
+      },
+      "zh-TW": {
+        "url": "https://poe2db.tw/tw/Mages_Legacy",
+        "sha256": "0a94f840810743634ba8e10afcb74dd8c96ae6394ba933bc973eb722ebb9e91e"
+      },
+      "ko-KR": {
+        "url": "https://poe2db.tw/kr/Mages_Legacy",
+        "sha256": "f156d7b117cd372c90bc4aee84fd5c969a7c708224fb4844dfc8628552db808b"
+      }
+    }
+  },
+  "entries": {
+    "Greater Aegis Affinity": {
+      "family": "affinity",
+      "source": "Greater Aegis Affinity",
+      "names": {
+        "en": "Greater Aegis Affinity",
+        "zh-CN": "Greater Aegis Affinity",
+        "zh-TW": "Greater Aegis Affinity",
+        "ko-KR": "Greater Aegis Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Energy Shield\n1: 15% of Elemental Damage taken Recouped as Energy Shield\n2: +100 to maximum Energy Shield\n3: 20% increased Energy Shield Recharge Rate\n4: 16% faster start of Energy Shield Recharge\n5: -0.3 seconds to Energy Shield Recharge delay if all Equipped Armour Items grant Energy Shield\n6: 70% increased Energy Shield from Equipped Body Armour\n7: 3% increased Energy Shield Recharge Rate per 5% missing Energy Shield",
+        "zh-CN": "Tag: 能量护盾\n1: 将所受元素伤害的 15% 吸纳为能量护盾\n2: +100 能量护盾上限\n3: 能量护盾充能率提高 20%\n4: 能量护盾充能时间提前 16%\n5: 若所有已装备护甲物品都提供能量护盾，能量护盾充能延迟 -0.3 秒\n6: 装备身体护甲的能量护盾提高 70%\n7: 每损失 5% 能量护盾，能量护盾充能率提高 3%",
+        "zh-TW": "Tag: 能量護盾\n1: 承受元素傷害的15%補償為能量護盾\n2: +100最大能量護盾\n3: 增加20%能量護盾充能率\n4: 能量護盾開始充能速度加快16%\n5: 若所有已裝備的護甲物品皆提供能量護盾，則-0.3秒能量護盾充能延遲\n6: 增加70%已裝備身體護甲的能量護盾\n7: 每失去 5% 能量護盾，即增加 3% 能量護盾充能率",
+        "ko-KR": "Tag: 에너지 보호막\n1: 받은 원소 피해의 15%를 에너지 보호막으로 회생\n2: 에너지 보호막 최대치 +100\n3: 에너지 보호막 재충전 속도 20% 증가\n4: 에너지 보호막 재충전 시작 속도 16% 가속\n5: 장착한 방어구 아이템이 모두 에너지 보호막을 부여하는 경우 에너지 보호막 재충전 지연 -0.3초\n6: 장착한 갑옷으로 얻는 에너지 보호막 70% 증가\n7: 잃은 에너지 보호막 5%당 에너지 보호막 재충전 속도 3% 증가"
+      }
+    },
+    "Greater Agility Affinity": {
+      "family": "affinity",
+      "source": "Greater Agility Affinity",
+      "names": {
+        "en": "Greater Agility Affinity",
+        "zh-CN": "Greater Agility Affinity",
+        "zh-TW": "Greater Agility Affinity",
+        "ko-KR": "Greater Agility Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Speed\n1: 15% reduced Slowing Potency of Debuffs on You\n2: Debuffs on you expire 20% faster\n3: 4% increased Movement Speed\n4: Buffs on you expire 10% slower\n5: Ignore all Movement Penalties from Armour\n6: 6% increased Skill Speed\n7: When you stop Sprinting, gain Onslaught for 4 seconds if you were Sprinting for at least 4 seconds",
+        "zh-CN": "Tag: 速度\n1: 你受到的异常状态的减速强度提高 15%\n2: 你身上的减益消失速度加快 20%\n3: 移动速度提高 4%\n4: 你受到的增益消减速度加快 20%\n5: 无视护甲所带来的移动速度降低效果\n6: 技能速度提高 6%\n7: 停止冲刺时，若此前已持续冲刺至少 4 秒，则获得持续 4 秒的猛攻",
+        "zh-TW": "Tag: 速度\n1: 減少15%你身上的減益效果緩速程度\n2: 你身上的減益效果加快20%失效\n3: 增加4%移動速度\n4: 你身上的增益效果減緩10%失效\n5: 無視穿著護甲所帶來的護甲移動懲罰\n6: 增加6%技能速度\n7: 當你停止衝刺時，若你衝刺了至少4秒，則獲得猛攻，持續4秒",
+        "ko-KR": "Tag: 속도\n1: 디버프의 감속 효력 15% 증가\n2: 플레이어에게 적용되는 디버프가 20% 더 빠르게 만료됨\n3: 이동 속도 4% 증가\n4: 플레이어에게 적용되는 버프가 20% 더 빠르게 만료됨\n5: 방어구의 모든 이동 페널티 무시\n6: 스킬 속도 6% 증가\n7: 4초 이상 달리던 도중 달리기를 중단하면 4초 동안 맹공 획득"
+      }
+    },
+    "Greater Anima Affinity": {
+      "family": "affinity",
+      "source": "Greater Anima Affinity",
+      "names": {
+        "en": "Greater Anima Affinity",
+        "zh-CN": "Greater Anima Affinity",
+        "zh-TW": "Greater Anima Affinity",
+        "ko-KR": "Greater Anima Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Mana\n1: +60 to maximum Mana\n2: 20% of Damage taken Recouped as Mana\n3: 12% of Damage is taken from Mana before Life\n4: 3% increased Mana Regeneration Rate per 10% missing Mana\n5: 6% increased maximum Mana\n6: 20% increased Mana Recovery rate\n7: Gain Arcane Surge for 8 seconds after spending a total of 100% of your maximum Mana",
+        "zh-CN": "Tag: 魔力\n1: +60 魔力上限\n2: 将所受伤害的20%吸纳为魔力\n3: 12% 的伤害优先从魔力扣除\n4: 每损失 10% 魔力，魔力再生速度提高 3%\n5: 魔力上限提高 6%\n6: 魔力回复率提高 20%\n7: 总共消耗魔力上限 100% 的魔力后，获得秘术增强，持续 8 秒",
+        "zh-TW": "Tag: 魔力\n1: +60最大魔力\n2: 承受的20%傷害補償為魔力\n3: 生命值所受的12%傷害由魔力扣除\n4: 每失去10%魔力，增加3%魔力回復率\n5: 增加6%最大魔力\n6: 增加20%魔力恢復率\n7: 總共花費100%自身最大魔力後，獲得持續 8 秒的秘能波動",
+        "ko-KR": "Tag: 마나\n1: 마나 최대치 +60\n2: 받은 피해의 20%를 마나로 회생\n3: 받는 피해의 12%를 생명력 대신 마나로 소모\n4: 상실한 마나 10%당 마나 재생 속도 3% 증가\n5: 최대 마나 6% 증가\n6: 마나 회복 속도 20% 증가\n7: 마나 최대치의 총 100%에 해당하는 마나 소모 후 8초 동안 비전 쇄도 획득"
+      }
+    },
+    "Greater Arcana Affinity": {
+      "family": "affinity",
+      "source": "Greater Arcana Affinity",
+      "names": {
+        "en": "Greater Arcana Affinity",
+        "zh-CN": "Greater Arcana Affinity",
+        "zh-TW": "Greater Arcana Affinity",
+        "ko-KR": "Greater Arcana Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Caster\n1: 16% increased Spell Damage\n2: 16% increased Cost Efficiency of Spells\n3: 8% increased Cast Speed\n4: 16% increased Skill Effect Duration\n5: 4% increased Cast Speed for each different Spell you've Cast in the last eight seconds\n6: Every 7 seconds the next Spell you cast yourself ignores upfront Costs\n7: +1 to Level of all Spell Skills",
+        "zh-CN": "Tag: 施法\n1: 法术伤害提高 16%\n2: 法术的消耗效能提高 16%\n3: 施法速度提高 8%\n4: 技能效果持续时间延长 16%\n5: 过去 8 秒内每施放一个不同的法术，施法速度提高 4%\n6: 每 7 秒你施放的下一个法术可忽略初始消耗\n7: 所有法术技能等级 +1",
+        "zh-TW": "Tag: 法術\n1: 增加16%法術傷害\n2: 增加16%法術的消耗效用\n3: 增加8%施法速度\n4: 增加16%技能效果持續時間\n5: 過去8秒內施放的每種法術使你增加4%施法速度\n6: 你每7秒由自身施放的下一個法術會無視前期消耗\n7: +1全部法術技能等級",
+        "ko-KR": "Tag: 시전\n1: 주문 피해 16% 증가\n2: 주문의 소모 효율 16% 증가\n3: 시전 속도 8% 증가\n4: 스킬 효과 지속시간 16% 증가\n5: 최근 8초 내에 시전한 각기 다른 주문 하나당 시전 속도 4% 증가\n6: 7초마다 다음에 시전하는 주문이 초기 비용 무시\n7: 모든 주문 스킬 레벨 +1"
+      }
+    },
+    "Greater Assault Affinity": {
+      "family": "affinity",
+      "source": "Greater Assault Affinity",
+      "names": {
+        "en": "Greater Assault Affinity",
+        "zh-CN": "Greater Assault Affinity",
+        "zh-TW": "Greater Assault Affinity",
+        "ko-KR": "Greater Assault Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: 16% increased Attack Damage\n2: 16% increased Cost Efficiency of Attacks\n3: 20% increased Accuracy Rating\n4: 12% increased Area of Effect for Attacks\n5: 1% increased Attack per Attack used Recently, up to a maximum of 12%\n6: Cannot be Light Stunned while Attacking\n7: +1 to Level of all Attack Skills",
+        "zh-CN": "Tag: 攻击\n1: 攻击伤害提高 16%\n2: 攻击的消耗效能提高 16%\n3: 命中值提高 20%\n4: 攻击技能的效果区域提高 12%\n5: 近期每使用一次攻击，攻击速度提高 1%，上限为 12%\n6: 攻击时无法被轻度晕眩\n7: 所有攻击技能等级 +1",
+        "zh-TW": "Tag: 攻擊\n1: 增加16%攻擊傷害\n2: 增加16%攻擊消耗效用\n3: 增加20%命中值\n4: 攻擊增加12%範圍效果\n5: 近期每使用一次攻擊，增加1%攻擊速度，最高12%\n6: 攻擊期間無法被輕微暈眩\n7: +1全部攻擊技能等級",
+        "ko-KR": "Tag: 공격\n1: 공격 피해 16% 증가\n2: 공격의 소모 효율 16% 증가\n3: 일반 정확도 20% 증가\n4: 공격 효과 범위 12% 증가\n5: 최근 4초 이내 사용한 공격 1회당 공격 1%씩, 최대 12% 증가\n6: 공격 중에 약한 기절에 당하지 않음\n7: 모든 공격 스킬 레벨 +1"
+      }
+    },
+    "Greater Bewitchment Affinity": {
+      "family": "affinity",
+      "source": "Greater Bewitchment Affinity",
+      "names": {
+        "en": "Greater Bewitchment Affinity",
+        "zh-CN": "Greater Bewitchment Affinity",
+        "zh-TW": "Greater Bewitchment Affinity",
+        "ko-KR": "Greater Bewitchment Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Curse\n1: 15% increased Mana Cost Efficiency of Curses\n2: 35% reduced effect of Curses on you\n3: 12% increased Curse Magnitudes\n4: Corpses of enemies you Curse are Destroyed on kill\n5: 18% increased Area of Effect of Curses\n6: Curses have no Activation Delay while you are on Low Mana\n7: +1 to Level of all Curse Skills",
+        "zh-CN": "Tag: 诅咒\n1: 诅咒的魔力消耗效能提高 15%\n2: 你受到的诅咒效果降低 35%\n3: 诅咒强度提高 12%\n4: 你诅咒的敌人被击败时，其灵柩会被摧毁\n5: 诅咒的效果范围提高 18%\n6: 处于低魔时，诅咒没有激活延迟\n7: 所有诅咒技能等级 +1",
+        "zh-TW": "Tag: 詛咒\n1: 增加15%詛咒的魔力消耗效用\n2: 減少35%你身上的詛咒效果\n3: 增加12%詛咒幅度\n4: 你詛咒的敵人被擊殺時屍體會被摧毀\n5: 增加18%詛咒範圍效果\n6: 當你貧魔時，詛咒沒有啟動延遲\n7: +1全部詛咒技能等級",
+        "ko-KR": "Tag: 저주\n1: 저주의 마나 소모 효율 15% 증가\n2: 플레이어에게 적용되는 저주 효과 35% 감소\n3: 저주 강도 12% 증가\n4: 플레이어가 저주한 적 처치 시 시신이 폭발\n5: 저주의 효과 범위 18% 증가\n6: 낮은 마나 상태일 때 저주의 활성화 지연시간 없음\n7: 모든 저주 스킬 레벨 +1"
+      }
+    },
+    "Greater Defiance Affinity": {
+      "family": "affinity",
+      "source": "Greater Defiance Affinity",
+      "names": {
+        "en": "Greater Defiance Affinity",
+        "zh-CN": "Greater Defiance Affinity",
+        "zh-TW": "Greater Defiance Affinity",
+        "ko-KR": "Greater Defiance Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Resistance\n1: +12% to all Elemental Resistances\n2: 20% increased Elemental Ailment Threshold\n3: +1% to all maximum Resistances\n4: 30% reduced duration of Ailments on you\n5: Your Elemental Resistances cannot be lowered by Curses\n6: 33% increased Elemental Resistances\n7: 5% of Physical Damage from Hits taken as Damage of a Random Element",
+        "zh-CN": "Tag: 抗性\n1: 所有元素抗性 +12%\n2: 元素异常状态阈值提高 20%\n3: +1% 全部抗性上限\n4: 你处于异常状态的时间降低30%\n5: 你的元素抗性无法被诅咒降低\n6: 元素抗性提高 33%\n7: 受到击中物理伤害的 5% 转化为随机元素伤害",
+        "zh-TW": "Tag: 抗性\n1: +12%全元素抗性\n2: 增加20%元素異常狀態門檻\n3: +1%最大全部抗性\n4: 減少30%你身上的異常狀態持續時間\n5: 你的元素抗性無法被詛咒降低\n6: 增加33%元素抗性\n7: 承受的5%擊中物理傷害視為1種隨機元素傷害",
+        "ko-KR": "Tag: 저항\n1: 모든 원소 저항 +12%\n2: 원소 상태 이상 한계치 20% 증가\n3: 모든 저항 최대치 +1%\n4: 플레이어에게 적용되는 상태 이상 지속시간 30% 감소\n5: 플레이어의 원소 저항이 저주로 낮아지지 않음\n6: 원소 저항 33% 증가\n7: 피격 시 물리 피해의 5%를 무작위 원소 피해로 받음"
+      }
+    },
+    "Greater Elusion Affinity": {
+      "family": "affinity",
+      "source": "Greater Elusion Affinity",
+      "names": {
+        "en": "Greater Elusion Affinity",
+        "zh-CN": "Greater Elusion Affinity",
+        "zh-TW": "Greater Elusion Affinity",
+        "ko-KR": "Greater Elusion Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Evasion\n1: 30% increased Blind Effect\n2: +200 to Evasion Rating\n3: 10% increased Deflection Rating\n4: Prevent +2% of Damage from Deflected Hits\n5: 5% increased Movement Speed if all Equipped Armour Items grant Evasion Rating\n6: 50% increased Evasion Rating from Equipped Body Armour\n7: +400 to Evasion Rating if you've Deflected a Hit Recently",
+        "zh-CN": "Tag: 闪避\n1: 致盲效果提高 30%\n2: +200 点闪避值\n3: 偏转值提高 10%\n4: 阻挡+2%受到的偏转击中伤害\n5: 若所有已装备护甲物品都提供闪避值，移动速度提高 5%\n6: 来自你身体护甲的闪避值提高 50%\n7: 若近期曾偏转过一次击中，闪避值 +400",
+        "zh-TW": "Tag: 閃避\n1: 增加30%致盲效果\n2: +200閃避值\n3: 增加10%偏斜值\n4: 抵禦偏斜擊中的+2%傷害\n5: 若你所有裝備的護甲物品都賦予閃避值，增加5%移動速度\n6: 來自已裝備身體護甲的閃避值增加50%\n7: 若你近期偏斜了一次擊中，+400閃避值",
+        "ko-KR": "Tag: 회피\n1: 실명 효과 30% 증가\n2: 회피 +200\n3: 튕겨내기 평점 10% 증가\n4: 튕겨낸 명중의 피해 중 방지하는 피해 +2%\n5: 모든 장착한 방어구 아이템이 회피를 부여할 경우 이동 속도 5% 증가\n6: 갑옷이 제공하는 회피 50% 증가\n7: 최근 4초 이내 명중을 [Deflected|튕겨낸] 경우 회피 +400"
+      }
+    },
+    "Greater Entropy Affinity": {
+      "family": "affinity",
+      "source": "Greater Entropy Affinity",
+      "names": {
+        "en": "Greater Entropy Affinity",
+        "zh-CN": "Greater Entropy Affinity",
+        "zh-TW": "Greater Entropy Affinity",
+        "ko-KR": "Greater Entropy Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Chaos\n1: 11% increased Withered Magnitude\n2: +17% to Chaos Resistance\n3: +1% to Maximum Chaos Resistance\n4: Gain 11% of Damage as Extra Chaos Damage\n5: 37% increased Decay inflicted\n6: Chaos Resistance of Enemies in your Presence is 0\n7: +1 to Level of all Chaos Skills",
+        "zh-CN": "Tag: 混沌\n1: 死亡凋零强度提高 11%\n2: 混沌抗性 +17%\n3: +1% 混沌抗性上限\n4: 获得等同于11%伤害的额外混沌伤害\n5: 施加的腐蚀提高 37%\n6: 你在场范围内敌人的混沌抗性为 0\n7: 所有混沌技能等级 +1",
+        "zh-TW": "Tag: 混沌\n1: 增加11%凋零幅度\n2: +17%混沌抗性\n3: +1%最大混沌抗性\n4: 獲得等同於傷害11%的額外混沌傷害\n5: 增加37%施加的腐蝕\n6: 你存在範圍內的敵人混沌[Resistance|抗性]為0\n7: +1全部混沌技能等級",
+        "ko-KR": "Tag: 카오스\n1: 위축 강도 11% 증가\n2: 카오스 저항 +17%\n3: 카오스 저항 최대치 +1%\n4: 피해의 11%를 추가 카오스 피해로 획득\n5: 유발하는 부패 37% 증가\n6: 접근해 있는 적들의 카오스 [Resistance|저항] 0\n7: 모든 카오스 스킬 레벨 +1"
+      }
+    },
+    "Greater Fulmination Affinity": {
+      "family": "affinity",
+      "source": "Greater Fulmination Affinity",
+      "names": {
+        "en": "Greater Fulmination Affinity",
+        "zh-CN": "Greater Fulmination Affinity",
+        "zh-TW": "Greater Fulmination Affinity",
+        "ko-KR": "Greater Fulmination Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Lightning\n1: +20% to Lightning Resistance\n2: 33% reduced effect of Shock on you\n3: +1% to Maximum Lightning Resistance\n4: Gain 10% of Damage as Extra Lightning Damage\n5: Hits Ignore enemy Lightning Resistance\n6: Lightning Damage is Lucky against Electrocuted targets\n7: +1 to Level of all Lightning Skills",
+        "zh-CN": "Tag: 闪电\n1: 闪电抗性 +20%\n2: 你受到的感电效果降低 33%\n3: +1%闪电抗性上限\n4: 获得等同于10%伤害的额外闪电伤害\n5: 击中无视敌人的闪电抗性\n6: 对被触电的目标造成的闪电伤害为幸运\n7: 所有闪电技能等级 +1",
+        "zh-TW": "Tag: 閃電\n1: +20%閃電抗性\n2: 減少33%你身上的感電效果\n3: +1%最大閃電抗性\n4: 獲得等同於傷害10%的額外閃電傷害\n5: 擊中會無視敵人的閃電抗性\n6: 對觸電目標的閃電傷害很幸運\n7: +1全部閃電技能等級",
+        "ko-KR": "Tag: 번개\n1: 번개 저항 +20%\n2: 플레이어에게 적용되는 감전 효과 33% 감소\n3: 번개 저항 최대치 +1%\n4: 피해의 10%를 추가 번개 피해로 획득\n5: 명중 시 적 번개 저항을 무시\n6: 전기 처형된 대상에 대한 번개 피해에 행운 적용\n7: 모든 번개 스킬 레벨 +1"
+      }
+    },
+    "Greater Glacial Affinity": {
+      "family": "affinity",
+      "source": "Greater Glacial Affinity",
+      "names": {
+        "en": "Greater Glacial Affinity",
+        "zh-CN": "Greater Glacial Affinity",
+        "zh-TW": "Greater Glacial Affinity",
+        "ko-KR": "Greater Glacial Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Cold\n1: +20% to Cold Resistance\n2: 33% reduced Freeze Duration on you\n3: +1% to Maximum Cold Resistance\n4: Gain 10% of Damage as Extra Cold Damage\n5: Hits Ignore enemy Cold Resistance\n6: Enemies Frozen by you take 12% increased Damage\n7: +1 to Level of all Cold Skills",
+        "zh-CN": "Tag: 冰霜\n1: 冰霜抗性 +20%\n2: 你被冻结的持续时间缩短 33%\n3: +1% 冰霜抗性上限\n4: 获得等同于10%伤害的额外冰霜伤害\n5: 击中无视敌人的冰霜抗性\n6: 被你冻结的敌人受到的伤害提高 12%\n7: 所有冰霜技能等级 +1",
+        "zh-TW": "Tag: 冰冷\n1: +20%冰冷抗性\n2: 減少33%你身上的冰凍持續時間\n3: +1%最大冰冷抗性\n4: 獲得等同於傷害10%的額外冰冷傷害\n5: 擊中會無視敵人的冰冷抗性\n6: 增加12%被你冰凍的敵人所受到的傷害\n7: +1全部冰冷技能等級",
+        "ko-KR": "Tag: 냉기\n1: 냉기 저항 +20%\n2: 플레이어에게 적용되는 동결 지속시간 33% 감소\n3: 냉기 저항 최대치 +1%\n4: 피해의 10%를 추가 냉기 피해로 획득\n5: 명중 시 적 냉기 저항을 무시\n6: 플레이어가 동결시킨 적이 받는 피해 12% 증가\n7: 모든 냉기 스킬 레벨 +1"
+      }
+    },
+    "Greater Impact Affinity": {
+      "family": "affinity",
+      "source": "Greater Impact Affinity",
+      "names": {
+        "en": "Greater Impact Affinity",
+        "zh-CN": "Greater Impact Affinity",
+        "zh-TW": "Greater Impact Affinity",
+        "ko-KR": "Greater Impact Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: 50% reduced Duration of Bleeding on You\n2: 40% increased Stun Buildup\n3: 20% increased Physical Damage\n4: Gain 10% of Damage as Extra Physical Damage\n5: Hits have 20% chance to ignore Enemy Monster Physical Damage Reduction\n6: 30% increased Stun Threshold\n7: +1 to Level of all Physical Skills",
+        "zh-CN": "Tag: 物理\n1: 受到流血的持续时间延长 50%\n2: 晕眩积蓄值提高 40%\n3: 物理伤害提高 20%\n4: 获得等同于10%伤害的额外物理伤害\n5: 击中有 20% 的几率忽略敌方怪物的物理伤害减免\n6: 晕眩阈值提高 30%\n7: 所有物理技能等级 +1",
+        "zh-TW": "Tag: 物理\n1: 減少50%你身上的流血持續時間\n2: 增加40%暈眩累積\n3: 增加20%物理傷害\n4: 獲得等同於傷害10%的額外物理傷害\n5: 擊中有20%機率無視敵人的物理傷害減免\n6: 增加30%暈眩門檻\n7: +1全部物理技能等級",
+        "ko-KR": "Tag: 물리\n1: 플레이어에게 적용되는 출혈 지속시간 50% 증가\n2: 기절 축적 40% 증가\n3: 물리 피해 20% 증가\n4: 피해의 10%를 추가 물리 피해로 획득\n5: 명중 시 20%의 확률로 적 몬스터 물리 피해 감소를 무시\n6: 기절 한계치 30% 증가\n7: 모든 물리 스킬 레벨 +1"
+      }
+    },
+    "Greater Influence Affinity": {
+      "family": "affinity",
+      "source": "Greater Influence Affinity",
+      "names": {
+        "en": "Greater Influence Affinity",
+        "zh-CN": "Greater Influence Affinity",
+        "zh-TW": "Greater Influence Affinity",
+        "ko-KR": "Greater Influence Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Aura\n1: Allies in your Presence have 50% reduced duration of Ailments on them\n2: 20% increased Presence Area of Effect\n3: Allies in your Presence have 50% increased Stun and Ailment Threshold\n4: 8% increased Reservation Efficiency of Aura Skills\n5: Allies in your Presence have +2% to maximum Elemental Resistances\n6: Aura Skills have 16% increased Magnitudes\n7: +1 to Level of all Aura Skills",
+        "zh-CN": "Tag: 光环\n1: 在场友军身上的异常状态持续时间降低 50%\n2: 在场范围提高 20%\n3: 在场友军的晕眩和异常状态阈值提高 50%\n4: 光环技能的保留效能提高 8%\n5: 在场友军的元素抗性上限 +2%\n6: 光环技能的强度提高 16%\n7: +1 所有光环技能等级",
+        "zh-TW": "Tag: 光環\n1: 你存在範圍內的友方會減少50%異常狀態作用於其的持續時間\n2: 增加20%存在範圍的範圍效果\n3: 你存在範圍內的友方會增加50%暈眩和異常狀態門檻\n4: 增加8%光環技能的保留效用\n5: 你存在範圍內的友方擁有+2%最大[Elemental|元素][Resistance|抗性]\n6: 光環技能增加16%幅度\n7: +1全部光環技能等級",
+        "ko-KR": "Tag: 오라\n1: 접근해 있는 동료들에게 걸린 상태 이상의 지속시간 50% 감소\n2: 접근 효과 범위 20% 증가\n3: 접근해 있는 동료들의 기절 및 상태 이상 한계치 50% 증가\n4: 오라 스킬의 점유 효율 8% 증가\n5: 접근해 있는 동료들의 원소 저항 최대치 +2%\n6: 오라 스킬의 강도 16% 증가\n7: 모든 오라 스킬 레벨 +1"
+      }
+    },
+    "Greater Leadership Affinity": {
+      "family": "affinity",
+      "source": "Greater Leadership Affinity",
+      "names": {
+        "en": "Greater Leadership Affinity",
+        "zh-CN": "Greater Leadership Affinity",
+        "zh-TW": "Greater Leadership Affinity",
+        "ko-KR": "Greater Leadership Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Minion\n1: Minions have +20% to all Elemental Resistances\n2: Minions have 16% increased maximum Life\n3: Minions deal 18% increased Damage\n4: Minions Revive 12% faster\n5: Minions don't die until 4 seconds after their Life is reduced to 0\n6: 6% increased Reservation Efficiency of Minion Skills\n7: Your Minions are Gigantic",
+        "zh-CN": "Tag: 召唤生物\n1: 召唤生物有 +20% 元素抗性\n2: 召唤生物的生命上限提高 16%\n3: 召唤生物的伤害提高 18%\n4: 召唤生物的复活速度加快 12%\n5: 召唤生物在生命降至 0 后的 4 秒内不会死亡\n6: 召唤生物技能的保留效能提高 6%\n7: 你的召唤生物为庞然大物",
+        "zh-TW": "Tag: 召喚物\n1: 召喚物+20%全部元素抗性\n2: 召喚物增加16%最大生命\n3: 增加18%召喚物造成的傷害\n4: 召喚物的復甦速度加快12%\n5: 召喚物在生命歸零後的4秒內不會死亡\n6: 召喚物技能增加6%保留效用\n7: 你的召喚物為極大狀態",
+        "ko-KR": "Tag: 소환수\n1: 소환수 모든 원소 저항 +20%\n2: 소환수 최대 생명력 16% 증가\n3: 소환수가 주는 피해 18% 증가\n4: 소환수의 부활 속도 12% 가속\n5: 소환수가 생명력이 0이 되고 4초 후까지 죽지 않음\n6: 소환수 스킬의 점유 효율 6% 증가\n7: 소환수가 방대함"
+      }
+    },
+    "Greater Menace Affinity": {
+      "family": "affinity",
+      "source": "Greater Menace Affinity",
+      "names": {
+        "en": "Greater Menace Affinity",
+        "zh-CN": "Greater Menace Affinity",
+        "zh-TW": "Greater Menace Affinity",
+        "ko-KR": "Greater Menace Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Critical\n1: Hits against you have 25% reduced Critical Damage Bonus\n2: 12% increased Critical Hit Chance\n3: 20% increased Accuracy Rating\n4: 12% increased Critical Damage Bonus\n5: 1% increased Critical Damage Bonus per 333 Accuracy Rating\n6: +2% to Critical Hit Chance\n7: Critical Strikes have Culling Strike",
+        "zh-CN": "Tag: 暴击\n1: 对你的击中的暴击伤害加成降低 25%\n2: 暴击率提高 12%\n3: 命中值提高 20%\n4: 暴击伤害加成提高 12%\n5: 每有 333 点命中值，暴击伤害加成提高 1%\n6: 暴击几率 +2%\n7: 暴击具有终结效果",
+        "zh-TW": "Tag: 暴擊\n1: 對你的擊中減少25%暴擊傷害加成\n2: 增加12%暴擊率\n3: 增加20%命中值\n4: 增加12%暴擊傷害加成\n5: 每333命中值即增加1%暴擊傷害加成\n6: +2%暴擊率\n7: 暴擊打擊具有撲殺",
+        "ko-KR": "Tag: 치명타\n1: 플레이어에 대한 명중의 치명타 피해 보너스 25% 감소\n2: 치명타 명중 확률 12% 증가\n3: 일반 정확도 20% 증가\n4: 치명타 피해 보너스 12% 증가\n5: 정확도 333당 치명타 피해 보너스 1% 증가\n6: 치명타 확률 +2%\n7: 치명타 시 마무리 타격 가능"
+      }
+    },
+    "Greater Molten Affinity": {
+      "family": "affinity",
+      "source": "Greater Molten Affinity",
+      "names": {
+        "en": "Greater Molten Affinity",
+        "zh-CN": "Greater Molten Affinity",
+        "zh-TW": "Greater Molten Affinity",
+        "ko-KR": "Greater Molten Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Fire\n1: +20% to Fire Resistance\n2: 33% reduced Magnitude of Ignite on you\n3: +1% to Maximum Fire Resistance\n4: Gain 10% of Damage as Extra Fire Damage\n5: Hits Ignore enemy Fire Resistance\n6: Fire Skills Cover Enemies in Ash for 4 seconds on Hit\n7: +1 to Level of all Fire Skills",
+        "zh-CN": "Tag: 火焰\n1: 火焰抗性 +20%\n2: 你受到的点燃强度降低 33%\n3: +1% 火焰抗性上限\n4: 获得等同于10%伤害的额外火焰伤害\n5: 被辅助技能的击中无视敌人的火焰抗性\n6: 火焰技能击中敌人时，施加灰烬缠身，持续 4 秒\n7: 所有火焰技能等级 +1",
+        "zh-TW": "Tag: 火焰\n1: +20%火焰抗性\n2: 減少33%你身上的點燃效果\n3: +1%最大火焰抗性\n4: 獲得等同於傷害10%的額外火焰傷害\n5: Hits Ignore enemy Fire Resistance\n6: 火焰技能會於擊中時敵人餘燼纏身，持續4秒\n7: 所有火焰技能的等級+1",
+        "ko-KR": "Tag: 화염\n1: 화염 저항 +20%\n2: 플레이어에게 적용되는 점화의 효과 33% 감소\n3: 화염 저항 최대치 +1%\n4: 피해의 10%를 추가 화염 피해로 획득\n5: 보조 대상 스킬 명중 시 적의 화염 저항을 무시\n6: 화염 스킬 명중 시 4초 동안 적을 재로 덮음\n7: 모든 화염 스킬 레벨 +1"
+      }
+    },
+    "Greater Resilience Affinity": {
+      "family": "affinity",
+      "source": "Greater Resilience Affinity",
+      "names": {
+        "en": "Greater Resilience Affinity",
+        "zh-CN": "Greater Resilience Affinity",
+        "zh-TW": "Greater Resilience Affinity",
+        "ko-KR": "Greater Resilience Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Armour\n1: +20% of Armour also applies to Chaos Damage\n2: +200 to Armour\n3: Ignore all Movement Penalties from Armour\n4: +300 to Stun Threshold\n5: 20% of Armour also applies to Elemental Damage for each of your Elemental Resistances which is below 50%\n6: 50% increased Armour from Equipped Body Armour\n7: Gain 6% of the total Armour on your Equipped Items as Guard for 8 seconds every 8 seconds",
+        "zh-CN": "Tag: 护甲\n1: +20% 的护甲同样作用于混沌伤害\n2: +200 护甲\n3: 无视护甲所带来的移动速度降低效果\n4: +300 晕眩阈值\n5: 你每有一种[Elemental|元素]抗性低于 50%，护甲的 20% 也作用于元素伤害\n6: 装备身体护甲的护甲提高 50%\n7: 每 8 秒，获得等同于你已装备物品总护甲 6% 的防卫，持续 8 秒",
+        "zh-TW": "Tag: 護甲\n1: +20%的護甲值也會套用至混沌傷害\n2: +200護甲值\n3: 無視穿著護甲所帶來的護甲移動懲罰\n4: 暈眩門檻+300\n5: 你每有一項[Elemental|元素]抗性低於50%，便會使 20% 的護甲同時套用至元素傷害\n6: 來自已裝備身體護甲的護甲值增加50%\n7: 每8秒，獲得等同於你所有裝備物品6%護甲的守護，持續8秒",
+        "ko-KR": "Tag: 방어도\n1: 방어도의 +20%가 카오스 피해에도 적용\n2: 방어도 +200\n3: 방어구의 모든 이동 페널티 무시\n4: 기절 한계치 +300\n5: 50% 미만의 [Elemental|원소] 저항 하나당 방어도의 20%가 원소 피해에도 적용\n6: 장착한 갑옷으로 얻는 방어도 50% 증가\n7: 8초마다 플레이어가 장착한 아이템의 총 방어도의 6%를 8초 동안 가호로 획득"
+      }
+    },
+    "Greater Vitae Affinity": {
+      "family": "affinity",
+      "source": "Greater Vitae Affinity",
+      "names": {
+        "en": "Greater Vitae Affinity",
+        "zh-CN": "Greater Vitae Affinity",
+        "zh-TW": "Greater Vitae Affinity",
+        "ko-KR": "Greater Vitae Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Life\n1: +60 to maximum Life\n2: 12% of Damage taken Recouped as Life\n3: Regenerate 1% of maximum Life per second\n4: 3% increased Life Recovery rate per 5% missing Unreserved Life\n5: 6% increased maximum Life\n6: 2% chance to Recover all Life when you Kill an Enemy\n7: Recover 100% of your maximum Life on reaching Low Life, no more than once every 30 seconds",
+        "zh-CN": "Tag: 生命\n1: +60 生命上限\n2: 将所受伤害的12%吸纳为生命\n3: 生命每秒再生 1%\n4: 每失去 5% 未保留生命，生命回复速度提高 3%\n5: 生命上限提高 6%\n6: 当你消灭敌人时有 2% 的几率恢复全部生命\n7: 进入低血时，回复最大生命值的 100%，每 30 秒最多触发一次",
+        "zh-TW": "Tag: 生命\n1: +60最大生命\n2: 承受的12%傷害補償為生命\n3: 每秒回復1%生命\n4: 每損失5%未保留生命，增加3%生命回復率\n5: 增加6%最大生命\n6: 當你擊殺敵人時，有2%機率恢復全部生命\n7: 當你達到貧血時，回復100%最大生命，每 30 秒最多一次",
+        "ko-KR": "Tag: 생명력\n1: 생명력 최대치 +60\n2: 받은 피해의 12%를 생명력으로 회생\n3: 1초마다 생명력의 1% 재생\n4: 상실한 점유되지 않은 생명력의 5%당 생명력 회복 속도 3% 증가\n5: 최대 생명력 6% 증가\n6: 적 처치 시 2%의 확률로 모든 생명력 회복\n7: 낮은 생명력 상태가 되면 생명력 최대치의 100% 회복, 30초마다 최대 1번 발동"
+      }
+    },
+    "Greater Wasting Affinity": {
+      "family": "affinity",
+      "source": "Greater Wasting Affinity",
+      "names": {
+        "en": "Greater Wasting Affinity",
+        "zh-CN": "Greater Wasting Affinity",
+        "zh-TW": "Greater Wasting Affinity",
+        "ko-KR": "Greater Wasting Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Ailment\n1: 18% reduced duration of Ailments on you\n2: Damaging Ailments deal damage 10% faster\n3: 12% increased Duration of Damaging Ailments on Enemies\n4: 20% increased chance to inflict Ailments against Rare or Unique Enemies\n5: 33% increased Magnitude of Damaging Ailments you inflict with Opening Blows\n6: Remove all Damaging Ailments when you reach Low Life\n7: 33% increased Magnitude of Damaging Ailments you inflict on targets which are on Low Life",
+        "zh-CN": "Tag: 异常状态\n1: 你处于异常状态的时间降低18%\n2: 伤害型异常状态生效速度加快 10%\n3: 敌人受到伤害性异常状态的持续时间延长 12%\n4: 对稀有或传奇敌人造成异常状态的几率提高 20%\n5: 你以起手打击施加的伤害性异常状态的强度提高 33%\n6: 进入低血时，移除所有伤害性异常状态\n7: 你对低血目标施加的伤害性异常状态的强度提高 33%",
+        "zh-TW": "Tag: 異常狀態\n1: 減少18%你身上的異常狀態持續時間\n2: 傷害型異常狀態造成傷害加速10%\n3: 增加12%敵人身上的傷害型異常狀態持續時間\n4: 增加20%對稀有或傳奇敵人造成異常狀態的機率\n5: 增加33%你以起手打擊施加的傷害型異常狀態幅度\n6: 當你達到貧血時，移除所有傷害型異常狀態\n7: 增加33%你於貧血時施加於目標的傷害型異常狀態幅度",
+        "ko-KR": "Tag: 상태 이상\n1: 플레이어에게 적용되는 상태 이상 지속시간 18% 감소\n2: 피해를 주는 상태 이상의 피해 10%만큼 가속\n3: 적에게 적용되는 피해를 주는 상태 이상의 지속시간 12% 증가\n4: 희귀 또는 고유 적에게 상태 이상을 유발할 확률 20% 증가\n5: 플레이어가 최초 일격으로 유발하는 피해를 주는 상태 이상의 강도 33% 증가\n6: 낮은 생명력 상태가 되면 피해를 주는 상태 이상 모두 제거\n7: 플레이어가 낮은 생명력 상태인 대상에게 유발하는 피해를 주는 상태 이상의 강도 33% 증가"
+      }
+    },
+    "Lesser Aegis Affinity": {
+      "family": "affinity",
+      "source": "Lesser Aegis Affinity",
+      "names": {
+        "en": "Lesser Aegis Affinity",
+        "zh-CN": "Lesser Aegis Affinity",
+        "zh-TW": "Lesser Aegis Affinity",
+        "ko-KR": "Lesser Aegis Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Energy Shield\n1: 12% increased maximum Energy Shield\n2: +50 to maximum Energy Shield\n3: 8% faster start of Energy Shield Recharge",
+        "zh-CN": "Tag: 能量护盾\n1: 能量护盾上限提高 12%\n2: +50 能量护盾上限\n3: 能量护盾充能时间提前 8%",
+        "zh-TW": "Tag: 能量護盾\n1: 增加12%最大能量護盾\n2: +50最大能量護盾\n3: 能量護盾開始充能速度加快8%",
+        "ko-KR": "Tag: 에너지 보호막\n1: 에너지 보호막 최대치 12% 증가\n2: 에너지 보호막 최대치 +50\n3: 에너지 보호막 재충전 시작 속도 8% 가속"
+      }
+    },
+    "Lesser Agility Affinity": {
+      "family": "affinity",
+      "source": "Lesser Agility Affinity",
+      "names": {
+        "en": "Lesser Agility Affinity",
+        "zh-CN": "Lesser Agility Affinity",
+        "zh-TW": "Lesser Agility Affinity",
+        "ko-KR": "Lesser Agility Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Speed\n1: 4% increased Skill Speed\n2: 2% increased Movement Speed\n3: 8% increased Cooldown Recovery Rate",
+        "zh-CN": "Tag: 速度\n1: 技能速度提高 4%\n2: 移动速度提高 2%\n3: 冷却回复速度提高 8%",
+        "zh-TW": "Tag: 速度\n1: 增加4%技能速度\n2: 增加2%移動速度\n3: 增加8%冷卻時間恢復率",
+        "ko-KR": "Tag: 속도\n1: 스킬 속도 4% 증가\n2: 이동 속도 2% 증가\n3: 재사용 대기시간 회복 속도 8% 증가"
+      }
+    },
+    "Lesser Anima Affinity": {
+      "family": "affinity",
+      "source": "Lesser Anima Affinity",
+      "names": {
+        "en": "Lesser Anima Affinity",
+        "zh-CN": "Lesser Anima Affinity",
+        "zh-TW": "Lesser Anima Affinity",
+        "ko-KR": "Lesser Anima Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Mana\n1: +30 to maximum Mana\n2: 8% of Damage taken Recouped as Mana\n3: 20% increased Mana Regeneration Rate",
+        "zh-CN": "Tag: 魔力\n1: +30 魔力上限\n2: 将所受伤害的8%吸纳为魔力\n3: 魔力再生率提高 20%",
+        "zh-TW": "Tag: 魔力\n1: +30最大魔力\n2: 承受的8%傷害補償為魔力\n3: 增加20%魔力回復率",
+        "ko-KR": "Tag: 마나\n1: 마나 최대치 +30\n2: 받은 피해의 8%를 마나로 회생\n3: 마나 재생 속도 20% 증가"
+      }
+    },
+    "Lesser Arcana Affinity": {
+      "family": "affinity",
+      "source": "Lesser Arcana Affinity",
+      "names": {
+        "en": "Lesser Arcana Affinity",
+        "zh-CN": "Lesser Arcana Affinity",
+        "zh-TW": "Lesser Arcana Affinity",
+        "ko-KR": "Lesser Arcana Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Caster\n1: 2% increased Cast Speed\n2: 8% increased Spell Damage\n3: 8% increased Cost Efficiency of Spells",
+        "zh-CN": "Tag: 施法\n1: 施法速度提高 2%\n2: 法术伤害提高 8%\n3: 法术的消耗效能提高 8%",
+        "zh-TW": "Tag: 法術\n1: 增加2%施法速度\n2: 增加8%法術傷害\n3: 增加8%法術的消耗效用",
+        "ko-KR": "Tag: 시전\n1: 시전 속도 2% 증가\n2: 주문 피해 8% 증가\n3: 주문의 소모 효율 8% 증가"
+      }
+    },
+    "Lesser Assault Affinity": {
+      "family": "affinity",
+      "source": "Lesser Assault Affinity",
+      "names": {
+        "en": "Lesser Assault Affinity",
+        "zh-CN": "Lesser Assault Affinity",
+        "zh-TW": "Lesser Assault Affinity",
+        "ko-KR": "Lesser Assault Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: 8% increased Attack Damage\n2: 2% increased Attack Speed\n3: 8% increased Cost Efficiency of Attacks",
+        "zh-CN": "Tag: 攻击\n1: 攻击伤害提高 8%\n2: 攻击速度提高 2%\n3: 攻击的消耗效能提高 8%",
+        "zh-TW": "Tag: 攻擊\n1: 增加8%攻擊傷害\n2: 增加2%攻擊速度\n3: 增加8%攻擊消耗效用",
+        "ko-KR": "Tag: 공격\n1: 공격 피해 8% 증가\n2: 공격 속도 2% 증가\n3: 공격의 소모 효율 8% 증가"
+      }
+    },
+    "Lesser Bewitchment Affinity": {
+      "family": "affinity",
+      "source": "Lesser Bewitchment Affinity",
+      "names": {
+        "en": "Lesser Bewitchment Affinity",
+        "zh-CN": "Lesser Bewitchment Affinity",
+        "zh-TW": "Lesser Bewitchment Affinity",
+        "ko-KR": "Lesser Bewitchment Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Curse\n1: 25% reduced effect of Curses on you\n2: 8% faster Curse Activation\n3: 10% increased Area of Effect of Curses",
+        "zh-CN": "Tag: 诅咒\n1: 你受到的诅咒效果降低 25%\n2: 诅咒激活速度加快 8%\n3: 诅咒的效果范围提高 10%",
+        "zh-TW": "Tag: 詛咒\n1: 減少25%你身上的詛咒效果\n2: 詛咒啟動速度加快8%\n3: 增加10%詛咒範圍效果",
+        "ko-KR": "Tag: 저주\n1: 플레이어에게 적용되는 저주 효과 25% 감소\n2: 저주 활성화 속도 8% 가속\n3: 저주의 효과 범위 10% 증가"
+      }
+    },
+    "Lesser Defiance Affinity": {
+      "family": "affinity",
+      "source": "Lesser Defiance Affinity",
+      "names": {
+        "en": "Lesser Defiance Affinity",
+        "zh-CN": "Lesser Defiance Affinity",
+        "zh-TW": "Lesser Defiance Affinity",
+        "ko-KR": "Lesser Defiance Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Resistance\n1: +8% to all Elemental Resistances\n2: 14% increased Elemental Ailment Threshold\n3: +11% to Chaos Resistance",
+        "zh-CN": "Tag: 抗性\n1: 所有元素抗性 +8%\n2: 元素异常状态阈值提高 14%\n3: 混沌抗性 +11%",
+        "zh-TW": "Tag: 抗性\n1: +8%全元素抗性\n2: 增加14%元素異常狀態門檻\n3: +11%混沌抗性",
+        "ko-KR": "Tag: 저항\n1: 모든 원소 저항 +8%\n2: 원소 상태 이상 한계치 14% 증가\n3: 카오스 저항 +11%"
+      }
+    },
+    "Lesser Elusion Affinity": {
+      "family": "affinity",
+      "source": "Lesser Elusion Affinity",
+      "names": {
+        "en": "Lesser Elusion Affinity",
+        "zh-CN": "Lesser Elusion Affinity",
+        "zh-TW": "Lesser Elusion Affinity",
+        "ko-KR": "Lesser Elusion Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Evasion\n1: 12% increased Evasion Rating\n2: +100 to Evasion Rating\n3: Gain Deflection Rating equal to 12% of Evasion Rating",
+        "zh-CN": "Tag: 闪避\n1: 闪避值提高 12%\n2: +100 点闪避值\n3: 获得相当于闪避值 12% 的偏转值",
+        "zh-TW": "Tag: 閃避\n1: 增加12%閃避值\n2: +100閃避值\n3: 獲得等同12%閃避值的偏斜值",
+        "ko-KR": "Tag: 회피\n1: 회피 12% 증가\n2: 회피 +100\n3: 회피의 12%와 동일한 튕겨내기 평점 획득"
+      }
+    },
+    "Lesser Entropy Affinity": {
+      "family": "affinity",
+      "source": "Lesser Entropy Affinity",
+      "names": {
+        "en": "Lesser Entropy Affinity",
+        "zh-CN": "Lesser Entropy Affinity",
+        "zh-TW": "Lesser Entropy Affinity",
+        "ko-KR": "Lesser Entropy Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Chaos\n1: +11% to Chaos Resistance\n2: +1% to Maximum Chaos Resistance\n3: 5% of Physical Damage from Hits taken as Chaos Damage",
+        "zh-CN": "Tag: 混沌\n1: 混沌抗性 +11%\n2: +1% 混沌抗性上限\n3: 受到击中物理伤害的 5% 转化为混沌伤害",
+        "zh-TW": "Tag: 混沌\n1: +11%混沌抗性\n2: +1%最大混沌抗性\n3: 承受5%的擊中物理傷害視為混沌傷害",
+        "ko-KR": "Tag: 카오스\n1: 카오스 저항 +11%\n2: 카오스 저항 최대치 +1%\n3: 피격 시 물리 피해의 5%를 카오스 피해로 받음"
+      }
+    },
+    "Lesser Fulmination Affinity": {
+      "family": "affinity",
+      "source": "Lesser Fulmination Affinity",
+      "names": {
+        "en": "Lesser Fulmination Affinity",
+        "zh-CN": "Lesser Fulmination Affinity",
+        "zh-TW": "Lesser Fulmination Affinity",
+        "ko-KR": "Lesser Fulmination Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Lightning\n1: 10% increased Lightning Damage\n2: +12% to Lightning Resistance\n3: +1% to Maximum Lightning Resistance",
+        "zh-CN": "Tag: 闪电\n1: 闪电伤害提高 10%\n2: 闪电抗性 +12%\n3: +1%闪电抗性上限",
+        "zh-TW": "Tag: 閃電\n1: 增加10%閃電傷害\n2: +12%閃電抗性\n3: +1%最大閃電抗性",
+        "ko-KR": "Tag: 번개\n1: 번개 피해 10% 증가\n2: 번개 저항 +12%\n3: 번개 저항 최대치 +1%"
+      }
+    },
+    "Lesser Glacial Affinity": {
+      "family": "affinity",
+      "source": "Lesser Glacial Affinity",
+      "names": {
+        "en": "Lesser Glacial Affinity",
+        "zh-CN": "Lesser Glacial Affinity",
+        "zh-TW": "Lesser Glacial Affinity",
+        "ko-KR": "Lesser Glacial Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Cold\n1: 10% increased Cold Damage\n2: +12% to Cold Resistance\n3: +1% to Maximum Cold Resistance",
+        "zh-CN": "Tag: 冰霜\n1: 冰霜伤害提高 10%\n2: 冰霜抗性 +12%\n3: +1% 冰霜抗性上限",
+        "zh-TW": "Tag: 冰冷\n1: 增加10%冰冷傷害\n2: +12%冰冷抗性\n3: +1%最大冰冷抗性",
+        "ko-KR": "Tag: 냉기\n1: 냉기 피해 10% 증가\n2: 냉기 저항 +12%\n3: 냉기 저항 최대치 +1%"
+      }
+    },
+    "Lesser Impact Affinity": {
+      "family": "affinity",
+      "source": "Lesser Impact Affinity",
+      "names": {
+        "en": "Lesser Impact Affinity",
+        "zh-CN": "Lesser Impact Affinity",
+        "zh-TW": "Lesser Impact Affinity",
+        "ko-KR": "Lesser Impact Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: 12% increased Physical Damage\n2: 20% increased Stun Buildup\n3: Opening Blows Crush targets",
+        "zh-CN": "Tag: 物理\n1: 物理伤害提高 12%\n2: 晕眩积蓄值提高 20%\n3: 起手打击会碾压目标",
+        "zh-TW": "Tag: 物理\n1: 增加12%物理傷害\n2: 增加20%暈眩累積\n3: 起手打擊會壓碎目標",
+        "ko-KR": "Tag: 물리\n1: 물리 피해 12% 증가\n2: 기절 축적 20% 증가\n3: 최초 일격이 대상 타쇄"
+      }
+    },
+    "Lesser Influence Affinity": {
+      "family": "affinity",
+      "source": "Lesser Influence Affinity",
+      "names": {
+        "en": "Lesser Influence Affinity",
+        "zh-CN": "Lesser Influence Affinity",
+        "zh-TW": "Lesser Influence Affinity",
+        "ko-KR": "Lesser Influence Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Aura\n1: 12% increased Presence Area of Effect\n2: 4% increased Reservation Efficiency of Aura Skills\n3: Aura Skills have 8% increased Magnitudes",
+        "zh-CN": "Tag: 光环\n1: 在场范围提高 12%\n2: 光环技能的保留效能提高 4%\n3: 光环技能的强度提高 8%",
+        "zh-TW": "Tag: 光環\n1: 增加12%存在範圍的範圍效果\n2: 增加4%光環技能的保留效用\n3: 光環技能增加8%幅度",
+        "ko-KR": "Tag: 오라\n1: 접근 효과 범위 12% 증가\n2: 오라 스킬의 점유 효율 4% 증가\n3: 오라 스킬의 강도 8% 증가"
+      }
+    },
+    "Lesser Leadership Affinity": {
+      "family": "affinity",
+      "source": "Lesser Leadership Affinity",
+      "names": {
+        "en": "Lesser Leadership Affinity",
+        "zh-CN": "Lesser Leadership Affinity",
+        "zh-TW": "Lesser Leadership Affinity",
+        "ko-KR": "Lesser Leadership Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Minion\n1: Minions have +12% to all Elemental Resistances\n2: Minions deal 12% increased Damage\n3: Minions Revive 8% faster",
+        "zh-CN": "Tag: 召唤生物\n1: 召唤生物有 +12% 元素抗性\n2: 召唤生物的伤害提高 12%\n3: 召唤生物的复活速度加快 8%",
+        "zh-TW": "Tag: 召喚物\n1: 召喚物+12%全部元素抗性\n2: 增加12%召喚物造成的傷害\n3: 召喚物的復甦速度加快8%",
+        "ko-KR": "Tag: 소환수\n1: 소환수 모든 원소 저항 +12%\n2: 소환수가 주는 피해 12% 증가\n3: 소환수의 부활 속도 8% 가속"
+      }
+    },
+    "Lesser Menace Affinity": {
+      "family": "affinity",
+      "source": "Lesser Menace Affinity",
+      "names": {
+        "en": "Lesser Menace Affinity",
+        "zh-CN": "Lesser Menace Affinity",
+        "zh-TW": "Lesser Menace Affinity",
+        "ko-KR": "Lesser Menace Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Critical\n1: 10% increased Critical Damage Bonus\n2: Hits against you have 15% reduced Critical Damage Bonus\n3: 8% increased Critical Hit Chance",
+        "zh-CN": "Tag: 暴击\n1: 暴击伤害加成提高 10%\n2: 对你的击中的暴击伤害加成降低 15%\n3: 暴击率提高 8%",
+        "zh-TW": "Tag: 暴擊\n1: 增加10%暴擊傷害加成\n2: 對你的擊中減少15%暴擊傷害加成\n3: 增加8%暴擊率",
+        "ko-KR": "Tag: 치명타\n1: 치명타 피해 보너스 10% 증가\n2: 플레이어에 대한 명중의 치명타 피해 보너스 15% 감소\n3: 치명타 명중 확률 8% 증가"
+      }
+    },
+    "Lesser Molten Affinity": {
+      "family": "affinity",
+      "source": "Lesser Molten Affinity",
+      "names": {
+        "en": "Lesser Molten Affinity",
+        "zh-CN": "Lesser Molten Affinity",
+        "zh-TW": "Lesser Molten Affinity",
+        "ko-KR": "Lesser Molten Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Fire\n1: 10% increased Fire Damage\n2: +12% to Fire Resistance\n3: +1% to Maximum Fire Resistance",
+        "zh-CN": "Tag: 火焰\n1: 火焰伤害提高 10%\n2: 火焰抗性 +12%\n3: +1% 火焰抗性上限",
+        "zh-TW": "Tag: 火焰\n1: 增加10%火焰傷害\n2: +12%火焰抗性\n3: +1%最大火焰抗性",
+        "ko-KR": "Tag: 화염\n1: 화염 피해 10% 증가\n2: 화염 저항 +12%\n3: 화염 저항 최대치 +1%"
+      }
+    },
+    "Lesser Resilience Affinity": {
+      "family": "affinity",
+      "source": "Lesser Resilience Affinity",
+      "names": {
+        "en": "Lesser Resilience Affinity",
+        "zh-CN": "Lesser Resilience Affinity",
+        "zh-TW": "Lesser Resilience Affinity",
+        "ko-KR": "Lesser Resilience Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Armour\n1: 12% increased Armour\n2: +100 to Armour\n3: 2% of Physical Damage prevented Recouped as Life",
+        "zh-CN": "Tag: 护甲\n1: 护甲提高 12%\n2: +100 护甲\n3: 阻挡的物理伤害的 2% 吸纳为生命",
+        "zh-TW": "Tag: 護甲\n1: 增加12%護甲值\n2: +100護甲值\n3: 抵禦物理傷害時，其2%補償為生命",
+        "ko-KR": "Tag: 방어도\n1: 방어도 12% 증가\n2: 방어도 +100\n3: 방지한 물리 피해의 2%를 생명력으로 회생"
+      }
+    },
+    "Lesser Vitae Affinity": {
+      "family": "affinity",
+      "source": "Lesser Vitae Affinity",
+      "names": {
+        "en": "Lesser Vitae Affinity",
+        "zh-CN": "Lesser Vitae Affinity",
+        "zh-TW": "Lesser Vitae Affinity",
+        "ko-KR": "Lesser Vitae Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Life\n1: +30 to maximum Life\n2: 8% of Damage taken Recouped as Life\n3: Regenerate 0.2% of maximum Life per second",
+        "zh-CN": "Tag: 生命\n1: +30 生命上限\n2: 将所受伤害的8%吸纳为生命\n3: 生命每秒再生 0.2%",
+        "zh-TW": "Tag: 生命\n1: +30最大生命\n2: 承受的8%傷害補償為生命\n3: 每秒回復0.2%生命",
+        "ko-KR": "Tag: 생명력\n1: 생명력 최대치 +30\n2: 받은 피해의 8%를 생명력으로 회생\n3: 1초마다 생명력의 0.2% 재생"
+      }
+    },
+    "Lesser Wasting Affinity": {
+      "family": "affinity",
+      "source": "Lesser Wasting Affinity",
+      "names": {
+        "en": "Lesser Wasting Affinity",
+        "zh-CN": "Lesser Wasting Affinity",
+        "zh-TW": "Lesser Wasting Affinity",
+        "ko-KR": "Lesser Wasting Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Ailment\n1: 12% increased Duration of Damaging Ailments on Enemies\n2: 8% increased chance to inflict Ailments\n3: Damaging Ailments deal damage 6% faster",
+        "zh-CN": "Tag: 异常状态\n1: 敌人受到伤害性异常状态的持续时间延长 12%\n2: 造成异常状态的几率提高 8%\n3: 伤害型异常状态生效速度加快 6%",
+        "zh-TW": "Tag: 異常狀態\n1: 增加12%敵人身上的傷害型異常狀態持續時間\n2: 增加8%造成異常狀態的機率\n3: 傷害型異常狀態造成傷害加速6%",
+        "ko-KR": "Tag: 상태 이상\n1: 적에게 적용되는 피해를 주는 상태 이상의 지속시간 12% 증가\n2: 상태 이상 유발 확률 8% 증가\n3: 피해를 주는 상태 이상의 피해 6%만큼 가속"
+      }
+    },
+    "Moderate Adjuration Affinity": {
+      "family": "affinity",
+      "source": "Moderate Adjuration Affinity",
+      "names": {
+        "en": "Moderate Adjuration Affinity",
+        "zh-CN": "Moderate Adjuration Affinity",
+        "zh-TW": "Moderate Adjuration Affinity",
+        "ko-KR": "Moderate Adjuration Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Minion\n1: Minions deal 20% increased Damage with Command Skills\n2: 20% increased Duration of each Puppet Master stack\n3: 35% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill\n4: Minions deal 12% increased Damage with Command Skills\n5: +1 maximum stacks of Puppet Master",
+        "zh-CN": "Tag: 召唤生物\n1: 召唤生物使用命令技能造成的伤害提高 20%\n2: 每层傀儡大师的持续时间延长 20%\n3: 使用命令技能时，有 35% 的溢出几率获得一层傀儡大师\n4: 召唤生物使用命令技能造成的伤害提高 12%\n5: +1 傀儡大师层数上限",
+        "zh-TW": "Tag: 召喚物\n1: 增加20%召喚物的號令技能造成的傷害\n2: 增加20%每個傀儡大師層數的持續時間\n3: 每當你使用號令技能時，有35%滿溢機率獲得一層傀儡大師\n4: 增加12%召喚物的號令技能造成的傷害\n5: +1最大魁儡大師層數",
+        "ko-KR": "Tag: 소환수\n1: 소환수가 명령 스킬로 주는 피해 20% 증가\n2: 각 인형사 중첩의 지속시간 20% 증가\n3: 명령 스킬을 사용할 때마다 35%의 초과 확률로 인형사 중첩 획득\n4: 소환수가 명령 스킬로 주는 피해 12% 증가\n5: 인형사 최대 중첩 +1"
+      }
+    },
+    "Moderate Aegis Affinity": {
+      "family": "affinity",
+      "source": "Moderate Aegis Affinity",
+      "names": {
+        "en": "Moderate Aegis Affinity",
+        "zh-CN": "Moderate Aegis Affinity",
+        "zh-TW": "Moderate Aegis Affinity",
+        "ko-KR": "Moderate Aegis Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Energy Shield\n1: 12% faster start of Energy Shield Recharge\n2: 16% increased maximum Energy Shield\n3: Add 20% of maximum Energy Shield to your Ailment Threshold\n4: Add 20% of maximum Energy Shield to your Stun Threshold\n5: 10% of Physical Damage taken Recouped as Energy Shield",
+        "zh-CN": "Tag: 能量护盾\n1: 能量护盾充能时间提前 12%\n2: 能量护盾上限提高 16%\n3: 最大能量护盾的 20% 加入你的异常状态阈值\n4: 最大能量护盾的 20% 加入你的晕眩阈值\n5: 受到的物理伤害的 10% 被吸纳为能量护盾",
+        "zh-TW": "Tag: 能量護盾\n1: 能量護盾開始充能速度加快12%\n2: 增加16%最大能量護盾\n3: 增加等同於你20%最大能量護盾的異常狀態門檻\n4: 增加等同於你20%最大能量護盾的暈眩門檻\n5: 承受的的10%物理傷害會補償為能量護盾",
+        "ko-KR": "Tag: 에너지 보호막\n1: 에너지 보호막 재충전 시작 속도 12% 가속\n2: 에너지 보호막 최대치 16% 증가\n3: 에너지 보호막 최대치의 20%를 상태 이상 한계치에 추가\n4: 에너지 보호막 최대치의 20%를 기절 한계치에 추가\n5: 받은 물리 피해의 10%를 에너지 보호막으로 회생"
+      }
+    },
+    "Moderate Agility Affinity": {
+      "family": "affinity",
+      "source": "Moderate Agility Affinity",
+      "names": {
+        "en": "Moderate Agility Affinity",
+        "zh-CN": "Moderate Agility Affinity",
+        "zh-TW": "Moderate Agility Affinity",
+        "ko-KR": "Moderate Agility Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Speed\n1: 3% increased Movement Speed\n2: Buffs on you expire 5% slower\n3: Remove a random Ailment when you start Sprinting\n4: 8% increased Movement Speed while Sprinting\n5: Cannot be Heavy Stunned while Sprinting if you've been Hit Recently",
+        "zh-CN": "Tag: 速度\n1: 移动速度提高 3%\n2: 你受到的增益消减速度加快 10%\n3: 开始冲刺时，随机移除一个异常状态\n4: 奔跑时移动速度提高 8%\n5: 若你近期被击中过，冲刺时无法被重度晕眩",
+        "zh-TW": "Tag: 速度\n1: 增加3%移動速度\n2: 你身上的增益效果減緩5%失效\n3: 當你開始衝刺時，隨機移除一個異常狀態\n4: 衝刺時增加8%移動速度\n5: 若你近期受到擊中，則衝刺期間無法被沉重暈眩",
+        "ko-KR": "Tag: 속도\n1: 이동 속도 3% 증가\n2: 플레이어에게 적용되는 버프가 10% 더 빠르게 만료됨\n3: 달리기 시작할 때 무작위 상태 이상 제거\n4: 달리는 동안 이동 속도 8% 증가\n5: 최근 4초 이내 명중당한 경우 달리는 동안 강력 기절하지 않음"
+      }
+    },
+    "Moderate Alacrity Affinity": {
+      "family": "affinity",
+      "source": "Moderate Alacrity Affinity",
+      "names": {
+        "en": "Moderate Alacrity Affinity",
+        "zh-CN": "Moderate Alacrity Affinity",
+        "zh-TW": "Moderate Alacrity Affinity",
+        "ko-KR": "Moderate Alacrity Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Speed\n1: 3% increased Movement Speed\n2: 10% reduced Slowing Potency of Debuffs on You\n3: 10% increased Cooldown Recovery Rate\n4: 5% increased Cooldown Recovery Rate per different Skill with a Cooldown you've used Recently\n5: 10% increased Damage with Hits per different Skill on Cooldown",
+        "zh-CN": "Tag: 速度\n1: 移动速度提高 3%\n2: 你受到的异常状态的减速强度提高 10%\n3: 冷却回复速度提高 10%\n4: 近期每使用一种拥有冷却的不同技能，冷却回复速度提高 5%\n5: 每有一种不同的技能处于冷却中，击中造成的伤害提高 10%",
+        "zh-TW": "Tag: 速度\n1: 增加3%移動速度\n2: 減少10%你身上的減益效果緩速程度\n3: 增加10%冷卻時間恢復率\n4: 近期每使用一個不同的有冷卻時間的技能，增加5%冷卻時間恢復率\n5: 每有一個不同的技能處於冷卻中，增加10%擊中傷害",
+        "ko-KR": "Tag: 속도\n1: 이동 속도 3% 증가\n2: 디버프의 감속 효력 10% 증가\n3: 재사용 대기시간 회복 속도 10% 증가\n4: 최근 4초 이내 사용한 재사용 대기시간이 있는 스킬 가짓수당 재사용 대기시간 회복 속도 5% 증가\n5: 재사용 대기 중인 스킬 가짓수당 명중으로 주는 피해 10% 증가"
+      }
+    },
+    "Moderate Anemia Affinity": {
+      "family": "affinity",
+      "source": "Moderate Anemia Affinity",
+      "names": {
+        "en": "Moderate Anemia Affinity",
+        "zh-CN": "Moderate Anemia Affinity",
+        "zh-TW": "Moderate Anemia Affinity",
+        "ko-KR": "Moderate Anemia Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Ailment\n1: Bleeding you inflict deals damage 8% faster\n2: 12% increased Bleeding Duration\n3: 8% increased Magnitude of Bleeding you inflict\n4: 12% reduced duration of Ailments on you\n5: 20% chance to Aggravate Bleeding on targets you Hit with Attacks",
+        "zh-CN": "Tag: 异常状态\n1: 你造成的流血伤害生效速度加快 8%\n2: 流血持续时间延长 12%\n3: 你造成的流血强度提高 8%\n4: 你处于异常状态的时间降低12%\n5: 攻击击中有 20% 的几率使目标身上的流血效果变为恶性",
+        "zh-TW": "Tag: 異常狀態\n1: 你造成的流血傷害加速8%\n2: 增加12%流血持續時間\n3: 增加8%你所施加之流血的幅度\n4: 減少12%你身上的異常狀態持續時間\n5: 你的攻擊擊中時，有20%機率加劇目標身上的流血",
+        "ko-KR": "Tag: 상태 이상\n1: 플레이어가 유발한 출혈이 피해 8% 가속\n2: 출혈 지속시간 12% 증가\n3: 플레이어가 유발하는 출혈의 강도 8% 증가\n4: 플레이어에게 적용되는 상태 이상 지속시간 12% 감소\n5: 플레이어가 공격으로 명중하는 대상의 출혈이 20%의 확률로 가중됨"
+      }
+    },
+    "Moderate Anima Affinity": {
+      "family": "affinity",
+      "source": "Moderate Anima Affinity",
+      "names": {
+        "en": "Moderate Anima Affinity",
+        "zh-CN": "Moderate Anima Affinity",
+        "zh-TW": "Moderate Anima Affinity",
+        "ko-KR": "Moderate Anima Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Mana\n1: 12% increased Mana Cost Efficiency\n2: 4% increased maximum Mana\n3: 8% of Damage is taken from Mana before Life\n4: 8% increased Mana Recovery rate\n5: You count as on Full Mana while you are on Low Mana",
+        "zh-CN": "Tag: 魔力\n1: 魔力消耗效能提高 12%\n2: 魔力上限提高 4%\n3: 8% 的伤害优先从魔力扣除\n4: 魔力回复率提高 8%\n5: 你处于低魔时，视作满魔",
+        "zh-TW": "Tag: 魔力\n1: 增加12%魔力消耗效用\n2: 增加4%最大魔力\n3: 生命值所受的8%傷害由魔力扣除\n4: 增加8%魔力恢復率\n5: 你貧魔時視為滿魔力",
+        "ko-KR": "Tag: 마나\n1: 마나 소모 효율 12% 증가\n2: 최대 마나 4% 증가\n3: 받는 피해의 8%를 생명력 대신 마나로 소모\n4: 마나 회복 속도 8% 증가\n5: 플레이어가 낮은 마나 상태일 때 최대 마나 상태로 간주됨"
+      }
+    },
+    "Moderate Arctic Affinity": {
+      "family": "affinity",
+      "source": "Moderate Arctic Affinity",
+      "names": {
+        "en": "Moderate Arctic Affinity",
+        "zh-CN": "Moderate Arctic Affinity",
+        "zh-TW": "Moderate Arctic Affinity",
+        "ko-KR": "Moderate Arctic Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Cold\n1: +1% to Maximum Cold Resistance\n2: 20% reduced Effect of Chill on you\n3: 20% increased Chill Duration on Enemies\n4: 30% increased Magnitude of Chill you inflict\n5: Enemies permanently take 2% increased Damage for each second they've ever been Chilled by you, up to a maximum of 10%",
+        "zh-CN": "Tag: 冰霜\n1: +1% 冰霜抗性上限\n2: 你受到的冰缓效果降低 20%\n3: 敌人被冰缓的持续时间延长 20%\n4: 你造成的冰缓强度提高 30%\n5: 敌人每受一秒你造成的冰缓影响，其受到的伤害永久提高 2%，上限为 10%",
+        "zh-TW": "Tag: 冰冷\n1: +1%最大冰冷抗性\n2: 減少20%你所承受的冰緩效果\n3: 增加20%敵人身上的冰緩持續時間\n4: 增加30%你所施加之冰緩的幅度\n5: 敵人根據被你冰緩的秒數，永久增加承受2%傷害，最多10%",
+        "ko-KR": "Tag: 냉기\n1: 냉기 저항 최대치 +1%\n2: 플레이어에게 적용되는 냉각 효과 20% 감소\n3: 적에게 적용되는 냉각 지속시간 20% 증가\n4: 플레이어가 유발하는 냉각의 강도 30% 증가\n5: 적이 플레이어에 의해 냉각된 시간 1초당 받는 피해가 영구적으로 2% 증가, 최대 10%"
+      }
+    },
+    "Moderate Bastion Affinity": {
+      "family": "affinity",
+      "source": "Moderate Bastion Affinity",
+      "names": {
+        "en": "Moderate Bastion Affinity",
+        "zh-CN": "Moderate Bastion Affinity",
+        "zh-TW": "Moderate Bastion Affinity",
+        "ko-KR": "Moderate Bastion Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: 15% increased Block chance\n2: Your Heavy Stun buildup empties 25% faster\n3: 4% increased Attack Speed\n4: +1% to maximum Block chance\n5: 30% increased Attack Damage if you've Blocked a Hit with a Blocking Skill Recently",
+        "zh-CN": "Tag: 攻击\n1: 格挡几率提高 15%\n2: 你的重度晕眩积蓄清空速度加快 25%\n3: 攻击速度提高 4%\n4: +1% 格挡几率上限\n5: 若你近期使用格挡技能格挡过一次击中，攻击伤害提高 30%",
+        "zh-TW": "Tag: 攻擊\n1: 增加15%格擋機率\n2: 你的沉重暈眩累積消退速度加快25%\n3: 增加4%攻擊速度\n4: +1%至最大格擋機率\n5: 若你近期以格擋技能格擋了一次擊中，增加30%攻擊傷害",
+        "ko-KR": "Tag: 공격\n1: 막기 확률 15% 증가\n2: 강력 기절 축적이 떨어지는 속도 25% 가속\n3: 공격 속도 4% 증가\n4: 최대 막기 확률 +1%\n5: 최근 4초 이내 막기 스킬로 명중을 막아낸 경우 공격 피해 30% 증가"
+      }
+    },
+    "Moderate Berserk Affinity": {
+      "family": "affinity",
+      "source": "Moderate Berserk Affinity",
+      "names": {
+        "en": "Moderate Berserk Affinity",
+        "zh-CN": "Moderate Berserk Affinity",
+        "zh-TW": "Moderate Berserk Affinity",
+        "ko-KR": "Moderate Berserk Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: Gain 5 Rage when Hit by an Enemy\n2: Gain 2 Rage on Hit\n3: 6% chance that if you would gain Rage on Hit, you instead gain up to your maximum Rage\n4: +3 to Maximum Rage\n5: 6% increased Skill Speed while at maximum Rage",
+        "zh-CN": "Tag: 攻击\n1: 被敌人击中时获得 5 点怒火\n2: 击中时获得 2 点怒火\n3: 击中获得怒火时，有 6% 的几率改为获得达到层数上限的怒火\n4: +3 怒火上限\n5: 处于怒火上限时，技能速度提高 6%",
+        "zh-TW": "Tag: 攻擊\n1: 遭敵人擊中時，獲得5層盛怒\n2: 擊中時獲得2層盛怒\n3: 擊中時有6%機率不會獲得盛怒，而是獲得最大盛怒\n4: +3層最大盛怒\n5: 盛怒全滿時增加6%技能速度",
+        "ko-KR": "Tag: 공격\n1: 적에게 명중당하면 격노 5 획득\n2: 명중 시 격노 2 획득\n3: 명중으로 격노 획득 시 6%의 확률로 격노 최대치 획득\n4: 격노 최대치 +3\n5: 격노가 최대치일 때 스킬 속도 6% 증가"
+      }
+    },
+    "Moderate Bewitchment Affinity": {
+      "family": "affinity",
+      "source": "Moderate Bewitchment Affinity",
+      "names": {
+        "en": "Moderate Bewitchment Affinity",
+        "zh-CN": "Moderate Bewitchment Affinity",
+        "zh-TW": "Moderate Bewitchment Affinity",
+        "ko-KR": "Moderate Bewitchment Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Curse\n1: 12% increased Mana Cost Efficiency of Curses\n2: Curse Skills have 12% increased Cast Speed\n3: Enemies you Curse have -5% to all Resistances\n4: 12% increased Curse Magnitudes\n5: You can apply an additional Curse",
+        "zh-CN": "Tag: 诅咒\n1: 诅咒的魔力消耗效能提高 12%\n2: 诅咒技能的施法速度提高 12%\n3: 受到你诅咒的敌人所有抗性 -5%\n4: 诅咒强度提高 12%\n5: 你能施加一个额外诅咒",
+        "zh-TW": "Tag: 詛咒\n1: 增加12%詛咒的魔力消耗效用\n2: 增加12%詛咒技能的施法速度\n3: 被你詛咒的敵人有-5%全部抗性\n4: 增加12%詛咒幅度\n5: 你可以施加1個額外的詛咒",
+        "ko-KR": "Tag: 저주\n1: 저주의 마나 소모 효율 12% 증가\n2: 저주 스킬의 시전 속도 12% 증가\n3: 플레이어가 저주하는 적의 모든 저항 -5%\n4: 저주 강도 12% 증가\n5: 추가 저주 1개 적용 가능"
+      }
+    },
+    "Moderate Boast Affinity": {
+      "family": "affinity",
+      "source": "Moderate Boast Affinity",
+      "names": {
+        "en": "Moderate Boast Affinity",
+        "zh-CN": "Moderate Boast Affinity",
+        "zh-TW": "Moderate Boast Affinity",
+        "ko-KR": "Moderate Boast Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: Empowered Attacks deal 20% increased Damage\n2: 12% increased total Power counted by Warcries\n3: Warcries Empower 1 additional Attacks\n4: Warcry Skills have 20% increased Area of Effect\n5: Empowered Attacks Gain 8% of Damage as Extra Physical Damage",
+        "zh-CN": "Tag: 攻击\n1: 强化攻击造成的伤害提高 20%\n2: 战吼计入的总威力值提高 12%\n3: 战吼额外被强化 1 次攻击\n4: 战吼技能的效果范围提高 20%\n5: 被强化攻击获得等同于 8% 伤害的额外物理伤害",
+        "zh-TW": "Tag: 攻擊\n1: 增加20%強化攻擊造成的傷害\n2: 增加12%戰吼計算的總強度\n3: 戰吼賦能額外1次攻擊\n4: 戰吼技能增加20%範圍效果\n5: 賦能攻擊會獲得等同於8%傷害的額外物理傷害",
+        "ko-KR": "Tag: 공격\n1: 강화된 공격이 주는 피해 20% 증가\n2: 함성이 적용된 총 위세 12% 증가\n3: 함성이 공격 1회 추가로 강화\n4: 함성 스킬의 효과 범위 20% 증가\n5: 강화된 공격이 피해의 8%를 추가 물리 피해로 획득"
+      }
+    },
+    "Moderate Bond Affinity": {
+      "family": "affinity",
+      "source": "Moderate Bond Affinity",
+      "names": {
+        "en": "Moderate Bond Affinity",
+        "zh-CN": "Moderate Bond Affinity",
+        "zh-TW": "Moderate Bond Affinity",
+        "ko-KR": "Moderate Bond Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Minion\n1: Companions have 5% increased Movement Speed\n2: Companions have +22% to all Elemental Resistances\n3: Companions have 30% increased maximum Life\n4: 18% increased Reservation Efficiency of Companion Skills\n5: Recover 15% of your maximum Life over 4 seconds when a Companion Revives",
+        "zh-CN": "Tag: 召唤生物\n1: 伙伴的移动速度提高 5%\n2: 伙伴的所有元素抗性 +22%\n3: 伙伴的生命上限提高 30%\n4: 伙伴技能的保留效能提高 18%\n5: 你的伙伴复活时，在 4 秒内回复 15% 生命上限",
+        "zh-TW": "Tag: 召喚物\n1: 增加5%盟友移動速度\n2: 盟友具有+22%全元素抗性\n3: 增加30%盟友的最大生命\n4: 盟友技能增加18%保留效用\n5: 當你的盟友復活時，在4秒內恢復你最大生命的15%",
+        "ko-KR": "Tag: 소환수\n1: 반려수의 이동 속도 5% 증가\n2: 반려수의 모든 원소 저항 +22%\n3: 반려수의 최대 생명력 30% 증가\n4: 반려수 스킬의 점유 효율 18% 증가\n5: 반려수 부활 시 4초에 걸쳐 플레이어의 생명력 최대치의 15% 회복"
+      }
+    },
+    "Moderate Charged Affinity": {
+      "family": "affinity",
+      "source": "Moderate Charged Affinity",
+      "names": {
+        "en": "Moderate Charged Affinity",
+        "zh-CN": "Moderate Charged Affinity",
+        "zh-TW": "Moderate Charged Affinity",
+        "ko-KR": "Moderate Charged Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Lightning\n1: +1% to Maximum Lightning Resistance\n2: 20% reduced effect of Shock on you\n3: 20% increased Elemental Infusion duration\n4: 12% increased Lightning Damage\n5: +1 to maximum Lightning Infusions",
+        "zh-CN": "Tag: 闪电\n1: +1%闪电抗性上限\n2: 你受到的感电效果降低 20%\n3: 元素灌注持续时间延长 20%\n4: 闪电伤害提高 12%\n5: 闪电灌注上限 +1",
+        "zh-TW": "Tag: 閃電\n1: +1%最大閃電抗性\n2: 減少20%你身上的感電效果\n3: 增加20%元素灌注持續時間\n4: 增加12%閃電傷害\n5: +1最大閃電灌注",
+        "ko-KR": "Tag: 번개\n1: 번개 저항 최대치 +1%\n2: 플레이어에게 적용되는 감전 효과 20% 감소\n3: 원소 주입 지속시간 20% 증가\n4: 번개 피해 12% 증가\n5: 최대 [Infusion|번개 주입] +1"
+      }
+    },
+    "Moderate Conduction Affinity": {
+      "family": "affinity",
+      "source": "Moderate Conduction Affinity",
+      "names": {
+        "en": "Moderate Conduction Affinity",
+        "zh-CN": "Moderate Conduction Affinity",
+        "zh-TW": "Moderate Conduction Affinity",
+        "ko-KR": "Moderate Conduction Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Resistance\n1: +15% to Lightning Resistance\n2: +1% to Maximum Lightning Resistance\n3: 30% reduced effect of Shock on you\n4: 16% increased Elemental Ailment Threshold\n5: 5% of Fire and Cold Damage taken as Lightning",
+        "zh-CN": "Tag: 抗性\n1: 闪电抗性 +15%\n2: +1%闪电抗性上限\n3: 你受到的感电效果降低 30%\n4: 元素异常状态阈值提高 16%\n5: 受到的火焰和冰霜伤害的 5% 转化为闪电伤害",
+        "zh-TW": "Tag: 抗性\n1: +15%閃電抗性\n2: +1%最大閃電抗性\n3: 減少30%你身上的感電效果\n4: 增加16%元素異常狀態門檻\n5: 承受5%的火焰和冰冷傷害為閃電",
+        "ko-KR": "Tag: 저항\n1: 번개 저항 +15%\n2: 번개 저항 최대치 +1%\n3: 플레이어에게 적용되는 감전 효과 30% 감소\n4: 원소 상태 이상 한계치 16% 증가\n5: 화염 및 냉기 피해의 5%를 번개 피해로 받음"
+      }
+    },
+    "Moderate Crushing Affinity": {
+      "family": "affinity",
+      "source": "Moderate Crushing Affinity",
+      "names": {
+        "en": "Moderate Crushing Affinity",
+        "zh-CN": "Moderate Crushing Affinity",
+        "zh-TW": "Moderate Crushing Affinity",
+        "ko-KR": "Moderate Crushing Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: Break 30% increased Armour\n2: 12% increased Physical Damage\n3: 30% increased Stun Buildup\n4: 20% increased effect of Fully Broken Armour\n5: Break 33% of Armour on Heavy Stunning an Enemy",
+        "zh-CN": "Tag: 物理\n1: 粉碎的护甲提高 30%\n2: 物理伤害提高 12%\n3: 晕眩积蓄值提高 30%\n4: 护甲完全破损效果提高 20%\n5: 重度晕眩一名敌人会粉碎 33% 的护甲",
+        "zh-TW": "Tag: 物理\n1: 增加30%護甲值破壞\n2: 增加12%物理傷害\n3: 增加30%暈眩累積\n4: 增加20%完全破甲的效果\n5: 對一個敵人造成沉重暈眩時，破壞其33%護甲值",
+        "ko-KR": "Tag: 물리\n1: 파괴되는 방어구 30% 증가\n2: 물리 피해 12% 증가\n3: 기절 축적 30% 증가\n4: 완전히 파괴된 방어구의 효과 20% 증가\n5: 적 강력 기절 시 방어구의 33% 파괴"
+      }
+    },
+    "Moderate Dispersion Affinity": {
+      "family": "affinity",
+      "source": "Moderate Dispersion Affinity",
+      "names": {
+        "en": "Moderate Dispersion Affinity",
+        "zh-CN": "Moderate Dispersion Affinity",
+        "zh-TW": "Moderate Dispersion Affinity",
+        "ko-KR": "Moderate Dispersion Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Resistance\n1: +15% to Fire Resistance\n2: +1% to Maximum Fire Resistance\n3: 30% reduced Magnitude of Ignite on you\n4: 16% increased Elemental Ailment Threshold\n5: 5% of Cold and Lightning Damage taken as Fire",
+        "zh-CN": "Tag: 抗性\n1: 火焰抗性 +15%\n2: +1% 火焰抗性上限\n3: 你受到的点燃强度降低 30%\n4: 元素异常状态阈值提高 16%\n5: 受到的冰霜和闪电伤害的 5% 转化为火焰伤害",
+        "zh-TW": "Tag: 抗性\n1: +15%火焰抗性\n2: +1%最大火焰抗性\n3: 減少30%你身上的點燃效果\n4: 增加16%元素異常狀態門檻\n5: 承受5%的冰冷和閃電傷害為火焰",
+        "ko-KR": "Tag: 저항\n1: 화염 저항 +15%\n2: 화염 저항 최대치 +1%\n3: 플레이어에게 적용되는 점화의 효과 30% 감소\n4: 원소 상태 이상 한계치 16% 증가\n5: 냉기 및 번개 피해의 5%를 화염 피해로 받음"
+      }
+    },
+    "Moderate Elusion Affinity": {
+      "family": "affinity",
+      "source": "Moderate Elusion Affinity",
+      "names": {
+        "en": "Moderate Elusion Affinity",
+        "zh-CN": "Moderate Elusion Affinity",
+        "zh-TW": "Moderate Elusion Affinity",
+        "ko-KR": "Moderate Elusion Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Evasion\n1: Gain Deflection Rating equal to 16% of Evasion Rating\n2: 16% increased Evasion Rating\n3: Prevent +1% of Damage from Deflected Hits\n4: 30% increased Evasion Rating from Equipped Body Armour\n5: Recover 2% of the total Evasion Rating on your Equipped Items as Life over 4 seconds when you Deflect a Hit",
+        "zh-CN": "Tag: 闪避\n1: 获得相当于闪避值 16% 的偏转值\n2: 闪避值提高 16%\n3: 阻挡+1%受到的偏转击中伤害\n4: 来自你身体护甲的闪避值提高 30%\n5: 你偏转击中时，在 4 秒内将已装备物品总闪避值的 2% 回复为生命",
+        "zh-TW": "Tag: 閃避\n1: 獲得等同16%閃避值的偏斜值\n2: 增加16%閃避值\n3: 抵禦偏斜擊中的+1%傷害\n4: 來自已裝備身體護甲的閃避值增加30%\n5: 當你偏斜一次擊中時，在4秒內恢復等同於你裝備物品2%閃避值的生命",
+        "ko-KR": "Tag: 회피\n1: 회피의 16%와 동일한 튕겨내기 평점 획득\n2: 회피 16% 증가\n3: 튕겨낸 명중의 피해 중 방지하는 피해 +1%\n4: 갑옷이 제공하는 회피 30% 증가\n5: 명중을 튕겨낼 시 장착한 아이템의 총 회피의 2%를 4초에 걸쳐 생명력으로 회복"
+      }
+    },
+    "Moderate Enhancement Affinity": {
+      "family": "affinity",
+      "source": "Moderate Enhancement Affinity",
+      "names": {
+        "en": "Moderate Enhancement Affinity",
+        "zh-CN": "Moderate Enhancement Affinity",
+        "zh-TW": "Moderate Enhancement Affinity",
+        "ko-KR": "Moderate Enhancement Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: 14% increased Attack Damage\n2: +0.1 metres to Melee Strike Range\n3: 4% increased Attack Speed\n4: +0.2 metres to Melee Strike Range\n5: Strikes deal Splash Damage",
+        "zh-CN": "Tag: 攻击\n1: 攻击伤害提高 14%\n2: +0.1 米近战打击范围\n3: 攻击速度提高 4%\n4: +0.2 米近战打击范围\n5: 打击造成溅射伤害",
+        "zh-TW": "Tag: 攻擊\n1: 增加14%攻擊傷害\n2: +0.1公尺近戰打擊範圍\n3: 增加4%攻擊速度\n4: +0.2公尺近戰打擊範圍\n5: 打擊造成擴散傷害",
+        "ko-KR": "Tag: 공격\n1: 공격 피해 14% 증가\n2: 근접 타격 범위 +0.1미터\n3: 공격 속도 4% 증가\n4: 근접 타격 범위 +0.2미터\n5: 타격이 방사 피해를 줌"
+      }
+    },
+    "Moderate Entropy Affinity": {
+      "family": "affinity",
+      "source": "Moderate Entropy Affinity",
+      "names": {
+        "en": "Moderate Entropy Affinity",
+        "zh-CN": "Moderate Entropy Affinity",
+        "zh-TW": "Moderate Entropy Affinity",
+        "ko-KR": "Moderate Entropy Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Chaos\n1: +1% to Maximum Chaos Resistance\n2: +13% to Chaos Resistance\n3: 23% increased Decay inflicted\n4: 11% increased Withered Magnitude\n5: Withered you inflict has infinite Duration",
+        "zh-CN": "Tag: 混沌\n1: +1% 混沌抗性上限\n2: 混沌抗性 +13%\n3: 施加的腐蚀提高 23%\n4: 死亡凋零强度提高 11%\n5: 你施加的死亡凋零具有无限持续时间",
+        "zh-TW": "Tag: 混沌\n1: +1%最大混沌抗性\n2: +13%混沌抗性\n3: 增加23%施加的腐蝕\n4: 增加11%凋零幅度\n5: 你造成的凋零有無限的持續時間",
+        "ko-KR": "Tag: 카오스\n1: 카오스 저항 최대치 +1%\n2: 카오스 저항 +13%\n3: 유발하는 부패 23% 증가\n4: 위축 강도 11% 증가\n5: 플레이어가 유발한 위축이 무한한 지속시간 보유"
+      }
+    },
+    "Moderate Flow Affinity": {
+      "family": "affinity",
+      "source": "Moderate Flow Affinity",
+      "names": {
+        "en": "Moderate Flow Affinity",
+        "zh-CN": "Moderate Flow Affinity",
+        "zh-TW": "Moderate Flow Affinity",
+        "ko-KR": "Moderate Flow Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: Skills lose Combo 20% slower\n2: 20% Chance to build an additional Combo on Hit\n3: 4% increased Attack Speed\n4: Skills deal 4% increased Damage per Combo consumed\n5: Recover 1% of maximum Life over 4 seconds per Combo expended for skill use",
+        "zh-CN": "Tag: 攻击\n1: 技能失去连击的速度提高 20%\n2: 击中时有 20% 的几率额外积累一次连击\n3: 攻击速度提高 4%\n4: 每消耗一个连击，技能伤害提高 4%\n5: 使用技能时每消耗一点连击，在 4 秒内回复 1% 生命上限",
+        "zh-TW": "Tag: 攻擊\n1: 技能失去連擊的速度減緩20%\n2: 擊中時有20%機率額外累積一個連擊\n3: 增加4%攻擊速度\n4: 技能每消耗1連擊，即增加4%造成的傷害\n5: 技能每1消耗的連擊都會使你在4秒內恢復1%最大生命",
+        "ko-KR": "Tag: 공격\n1: 스킬의 연계 상실 속도 20% 가속\n2: 명중 시 20% 확률로 추가 연계 1 축적\n3: 공격 속도 4% 증가\n4: 스킬이 소모한 연계 하나당 주는 피해 4% 증가\n5: 스킬 사용으로 소모한 연계 하나당 생명력 최대치의 1%를 4초에 걸쳐 회복"
+      }
+    },
+    "Moderate Fulmination Affinity": {
+      "family": "affinity",
+      "source": "Moderate Fulmination Affinity",
+      "names": {
+        "en": "Moderate Fulmination Affinity",
+        "zh-CN": "Moderate Fulmination Affinity",
+        "zh-TW": "Moderate Fulmination Affinity",
+        "ko-KR": "Moderate Fulmination Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Lightning\n1: +1% to Maximum Lightning Resistance\n2: 20% reduced effect of Shock on you\n3: 5% increased Attack and Cast Speed with Lightning Skills\n4: 12% increased Lightning Damage\n5: +5 to Evasion Rating per 50 Lightning Damage taken from Hits Recently",
+        "zh-CN": "Tag: 闪电\n1: +1%闪电抗性上限\n2: 你受到的感电效果降低 20%\n3: 闪电技能的攻击和施法速度提高 5%\n4: 闪电伤害提高 12%\n5: 近期每受到过 50 点击中闪电伤害，闪避值 +5",
+        "zh-TW": "Tag: 閃電\n1: +1%最大閃電抗性\n2: 減少20%你身上的感電效果\n3: 閃電技能增加5%攻擊和施法速度\n4: 增加12%閃電傷害\n5: 近期每承受 50 點來自擊中的閃電傷害，+5閃避值",
+        "ko-KR": "Tag: 번개\n1: 번개 저항 최대치 +1%\n2: 플레이어에게 적용되는 감전 효과 20% 감소\n3: 번개 스킬의 공격 및 시전 속도 5% 증가\n4: 번개 피해 12% 증가\n5: 최근 4초 이내 명중으로 받은 번개 피해 50당 회피 +5"
+      }
+    },
+    "Moderate Gelid Affinity": {
+      "family": "affinity",
+      "source": "Moderate Gelid Affinity",
+      "names": {
+        "en": "Moderate Gelid Affinity",
+        "zh-CN": "Moderate Gelid Affinity",
+        "zh-TW": "Moderate Gelid Affinity",
+        "ko-KR": "Moderate Gelid Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Cold\n1: +1% to Maximum Cold Resistance\n2: 20% reduced Freeze Duration on you\n3: 20% increased Elemental Infusion duration\n4: 12% increased Cold Damage\n5: +1 to maximum Cold Infusions",
+        "zh-CN": "Tag: 冰霜\n1: +1% 冰霜抗性上限\n2: 你被冻结的持续时间缩短 20%\n3: 元素灌注持续时间延长 20%\n4: 冰霜伤害提高 12%\n5: 冰霜灌注上限 +1",
+        "zh-TW": "Tag: 冰冷\n1: +1%最大冰冷抗性\n2: 減少20%你身上的冰凍持續時間\n3: 增加20%元素灌注持續時間\n4: 增加12%冰冷傷害\n5: +1最大冰冷灌注",
+        "ko-KR": "Tag: 냉기\n1: 냉기 저항 최대치 +1%\n2: 플레이어에게 적용되는 동결 지속시간 20% 감소\n3: 원소 주입 지속시간 20% 증가\n4: 냉기 피해 12% 증가\n5: 최대 [Infusion|냉기 주입] +1"
+      }
+    },
+    "Moderate Glacial Affinity": {
+      "family": "affinity",
+      "source": "Moderate Glacial Affinity",
+      "names": {
+        "en": "Moderate Glacial Affinity",
+        "zh-CN": "Moderate Glacial Affinity",
+        "zh-TW": "Moderate Glacial Affinity",
+        "ko-KR": "Moderate Glacial Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Cold\n1: +1% to Maximum Cold Resistance\n2: 20% reduced Freeze Duration on you\n3: 20% increased Freeze Buildup\n4: 12% increased Freeze Duration on Enemies\n5: Recover 1% of maximum Mana per second if you've Frozen a target in the past 8 seconds",
+        "zh-CN": "Tag: 冰霜\n1: +1% 冰霜抗性上限\n2: 你被冻结的持续时间缩短 20%\n3: 冻结积蓄值提高 20%\n4: 敌人被冻结的持续时间延长 12%\n5: 若过去 8 秒内你冻结过目标，每秒回复 1% 魔力上限",
+        "zh-TW": "Tag: 冰冷\n1: +1%最大冰冷抗性\n2: 減少20%你身上的冰凍持續時間\n3: 增加20%冰凍累積\n4: 增加12%敵人身上的冰凍持續時間\n5: 若你在過去8秒內使一名目標冰凍，每秒恢復1%最大魔力",
+        "ko-KR": "Tag: 냉기\n1: 냉기 저항 최대치 +1%\n2: 플레이어에게 적용되는 동결 지속시간 20% 감소\n3: 동결 축적 20% 증가\n4: 적에게 적용되는 동결 지속시간 12% 증가\n5: 지난 8초 이내에 대상을 동결시킨 경우 1초마다 마나 최대치의 1% 회복"
+      }
+    },
+    "Moderate Horde Affinity": {
+      "family": "affinity",
+      "source": "Moderate Horde Affinity",
+      "names": {
+        "en": "Moderate Horde Affinity",
+        "zh-CN": "Moderate Horde Affinity",
+        "zh-TW": "Moderate Horde Affinity",
+        "ko-KR": "Moderate Horde Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Minion\n1: 20% increased Minion Duration\n2: Minions have 12% increased Movement Speed\n3: Temporary Minion Skills have +1 to Limit of Minions summoned\n4: Minions deal 20% increased Damage\n5: Temporary Minion Skills have +2 to Limit of Minions summoned",
+        "zh-CN": "Tag: 召唤生物\n1: 召唤生物持续时间延长 20%\n2: 召唤生物的移动速度提高 12%\n3: 临时召唤生物技能的召唤生物上限 +1\n4: 召唤生物的伤害提高 20%\n5: 临时召唤生物技能的召唤生物上限 +2",
+        "zh-TW": "Tag: 召喚物\n1: 增加20%召喚物持續時間\n2: 增加12%召喚物移動速度\n3: 暫時召喚物技能具有 +1 召出召喚物上限\n4: 增加20%召喚物造成的傷害\n5: 暫時召喚物技能具有 +2 召出召喚物上限",
+        "ko-KR": "Tag: 소환수\n1: 소환수 지속시간 20% 증가\n2: 소환수 이동 속도 12% 증가\n3: 소환한 소환수의 일시적 소환수 스킬 제한 +1\n4: 소환수가 주는 피해 20% 증가\n5: 소환한 소환수의 일시적 소환수 스킬 제한 +2"
+      }
+    },
+    "Moderate Hunger Affinity": {
+      "family": "affinity",
+      "source": "Moderate Hunger Affinity",
+      "names": {
+        "en": "Moderate Hunger Affinity",
+        "zh-CN": "Moderate Hunger Affinity",
+        "zh-TW": "Moderate Hunger Affinity",
+        "ko-KR": "Moderate Hunger Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Life\n1: 33% increased amount of Life Leeched\n2: 4% increased maximum Life\n3: Recover 2% of maximum Life on Kill\n4: 30% increased Damage while Leeching Life\n5: Leech Life 12% faster",
+        "zh-CN": "Tag: 生命\n1: 生命偷取量提高 33%\n2: 生命上限提高 4%\n3: 生命在击败敌人时恢复 2%\n4: 偷取生命时伤害提高 30%\n5: 生命偷取速度加快 12%",
+        "zh-TW": "Tag: 生命\n1: 增加33%生命偷取量\n2: 增加4%最大生命\n3: 擊殺時恢復2%生命\n4: 偷取生命時，增加30%傷害\n5: 加快12%生命偷取速度",
+        "ko-KR": "Tag: 생명력\n1: 생명력 흡수량 33% 증가\n2: 최대 생명력 4% 증가\n3: 처치 시 생명력의 2% 회복\n4: 생명력을 흡수하는 동안 피해 30% 증가\n5: 생명력 흡수 속도 12% 가속"
+      }
+    },
+    "Moderate Idolatry Affinity": {
+      "family": "affinity",
+      "source": "Moderate Idolatry Affinity",
+      "names": {
+        "en": "Moderate Idolatry Affinity",
+        "zh-CN": "Moderate Idolatry Affinity",
+        "zh-TW": "Moderate Idolatry Affinity",
+        "ko-KR": "Moderate Idolatry Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Caster\n1: 12% increased Cost Efficiency of Spells\n2: Spells Cast by Totems have 6% increased Cast Speed\n3: 6% increased Cast Speed while you have a Totem\n4: 12% increased Spell Damage while you have a Totem\n5: +1 to maximum number of Summoned Totems which cast Spells",
+        "zh-CN": "Tag: 施法\n1: 法术的消耗效能提高 12%\n2: 图腾所使用法术的施法速度提高 6%\n3: 当你有图腾存在时，施法速度提高 6%\n4: 当你有图腾存在时，法术伤害提高 12%\n5: +1 施放法术的召唤图腾数量上限",
+        "zh-TW": "Tag: 法術\n1: 增加12%法術的消耗效用\n2: 增加6%圖騰施放法術的施法速度\n3: 當你擁有圖騰時，增加6%施放速度\n4: 當你擁有圖騰時，增加12%法術傷害\n5: +1個已召喚施放法術的圖騰上限",
+        "ko-KR": "Tag: 시전\n1: 주문의 소모 효율 12% 증가\n2: 토템의 주문 시전 속도 6% 증가\n3: 자신에게 토템이 있는 동안 시전 속도 6% 증가\n4: 토템이 있는 동안 주문 피해 12% 증가\n5: 주문을 시전하는 소환 가능한 토템 최대치 +1"
+      }
+    },
+    "Moderate Infernal Affinity": {
+      "family": "affinity",
+      "source": "Moderate Infernal Affinity",
+      "names": {
+        "en": "Moderate Infernal Affinity",
+        "zh-CN": "Moderate Infernal Affinity",
+        "zh-TW": "Moderate Infernal Affinity",
+        "ko-KR": "Moderate Infernal Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Fire\n1: +1% to Maximum Fire Resistance\n2: 20% reduced Magnitude of Ignite on you\n3: 20% increased Elemental Infusion duration\n4: 12% increased Fire Damage\n5: +1 to maximum Fire Infusions",
+        "zh-CN": "Tag: 火焰\n1: +1% 火焰抗性上限\n2: 你受到的点燃强度降低 20%\n3: 元素灌注持续时间延长 20%\n4: 火焰伤害提高 12%\n5: 火焰灌注上限 +1",
+        "zh-TW": "Tag: 火焰\n1: +1%最大火焰抗性\n2: 減少20%你身上的點燃效果\n3: 增加20%元素灌注持續時間\n4: 增加12%火焰傷害\n5: +1最大火焰灌注",
+        "ko-KR": "Tag: 화염\n1: 화염 저항 최대치 +1%\n2: 플레이어에게 적용되는 점화의 효과 20% 감소\n3: 원소 주입 지속시간 20% 증가\n4: 화염 피해 12% 증가\n5: 최대 [Infusion|화염 주입] +1"
+      }
+    },
+    "Moderate Influence Affinity": {
+      "family": "affinity",
+      "source": "Moderate Influence Affinity",
+      "names": {
+        "en": "Moderate Influence Affinity",
+        "zh-CN": "Moderate Influence Affinity",
+        "zh-TW": "Moderate Influence Affinity",
+        "ko-KR": "Moderate Influence Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Aura\n1: 6% increased Reservation Efficiency of Aura Skills\n2: Aura Skills have 12% increased Magnitudes\n3: Allies in your Presence have +11% to Chaos Resistance\n4: 16% increased Presence Area of Effect\n5: Allies in your Presence have +12% to all Elemental Resistances",
+        "zh-CN": "Tag: 光环\n1: 光环技能的保留效能提高 6%\n2: 光环技能的强度提高 12%\n3: 在场友军的混沌抗性 +11%\n4: 在场范围提高 16%\n5: 在场的友军的所有元素抗性 +12%",
+        "zh-TW": "Tag: 光環\n1: 增加6%光環技能的保留效用\n2: 光環技能增加12%幅度\n3: 你存在範圍內的友方擁有+11%混沌抗性\n4: 增加16%存在範圍的範圍效果\n5: +12%處於你存在範圍中的友方全元素抗性",
+        "ko-KR": "Tag: 오라\n1: 오라 스킬의 점유 효율 6% 증가\n2: 오라 스킬의 강도 12% 증가\n3: 접근해 있는 동료들의 카오스 저항 +11%\n4: 접근 효과 범위 16% 증가\n5: 접근해 있는 동료들의 모든 원소 저항 +12%"
+      }
+    },
+    "Moderate Initiative Affinity": {
+      "family": "affinity",
+      "source": "Moderate Initiative Affinity",
+      "names": {
+        "en": "Moderate Initiative Affinity",
+        "zh-CN": "Moderate Initiative Affinity",
+        "zh-TW": "Moderate Initiative Affinity",
+        "ko-KR": "Moderate Initiative Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Critical\n1: Opening Blows have 15% increased Critical Damage Bonus\n2: Hits against you have 20% reduced Critical Damage Bonus\n3: Opening Blows have 12% increased Critical Hit Chance\n4: 15% increased Critical Damage Bonus\n5: Opening Blows have +2% to Critical Hit Chance",
+        "zh-CN": "Tag: 暴击\n1: 起手重击的暴击伤害加成提高 15%\n2: 对你的击中的暴击伤害加成降低 20%\n3: 起手重击的暴击率提高 12%\n4: 暴击伤害加成提高 15%\n5: 起手打击的暴击率 +2%",
+        "zh-TW": "Tag: 暴擊\n1: 增加15%起手打擊的暴擊傷害加成\n2: 對你的擊中減少20%暴擊傷害加成\n3: 起手打擊增加12%暴擊率\n4: 增加15%暴擊傷害加成\n5: 增加+2%起手打擊的暴擊率",
+        "ko-KR": "Tag: 치명타\n1: 최초 타격의 치명타 피해 보너스 15% 증가\n2: 플레이어에 대한 명중의 치명타 피해 보너스 20% 감소\n3: 최초 일격의 치명타 명중 확률 12% 증가\n4: 치명타 피해 보너스 15% 증가\n5: 최초 일격의 치명타 명중 확률 +2%"
+      }
+    },
+    "Moderate Insulation Affinity": {
+      "family": "affinity",
+      "source": "Moderate Insulation Affinity",
+      "names": {
+        "en": "Moderate Insulation Affinity",
+        "zh-CN": "Moderate Insulation Affinity",
+        "zh-TW": "Moderate Insulation Affinity",
+        "ko-KR": "Moderate Insulation Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Resistance\n1: +15% to Cold Resistance\n2: +1% to Maximum Cold Resistance\n3: 30% reduced Effect of Chill on you\n4: 16% increased Elemental Ailment Threshold\n5: 5% of Fire and Lightning Damage taken as Cold",
+        "zh-CN": "Tag: 抗性\n1: 冰霜抗性 +15%\n2: +1% 冰霜抗性上限\n3: 你受到的冰缓效果降低 30%\n4: 元素异常状态阈值提高 16%\n5: 受到的火焰和闪电伤害的 5% 转化为冰霜伤害",
+        "zh-TW": "Tag: 抗性\n1: +15%冰冷抗性\n2: +1%最大冰冷抗性\n3: 減少30%你所承受的冰緩效果\n4: 增加16%元素異常狀態門檻\n5: 承受5%的火焰和閃電傷害為冰冷",
+        "ko-KR": "Tag: 저항\n1: 냉기 저항 +15%\n2: 냉기 저항 최대치 +1%\n3: 플레이어에게 적용되는 냉각 효과 30% 감소\n4: 원소 상태 이상 한계치 16% 증가\n5: 화염 및 번개 피해의 5%를 냉기 피해로 받음"
+      }
+    },
+    "Moderate Lancing Affinity": {
+      "family": "affinity",
+      "source": "Moderate Lancing Affinity",
+      "names": {
+        "en": "Moderate Lancing Affinity",
+        "zh-CN": "Moderate Lancing Affinity",
+        "zh-TW": "Moderate Lancing Affinity",
+        "ko-KR": "Moderate Lancing Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: Maim targets you Extract Impale from for 4 seconds\n2: 12% increased Physical Damage\n3: 12% increased Impale Magnitude\n4: You can apply +3 Maximum Impales on targets\n5: 50% Surpassing chance to extract an additional Impale",
+        "zh-CN": "Tag: 物理\n1: 从目标身上提取穿刺时，使其瘫痪，持续 秒\n2: 物理伤害提高 12%\n3: 穿刺强度提高 12%\n4: 你可以对目标施加的穿刺上限 +3\n5: 有 50% 溢出几率额外提取一层穿刺",
+        "zh-TW": "Tag: 物理\n1: 癱瘓你抽取穿刺的目標，持續4秒\n2: 增加12%物理傷害\n3: 增加12%穿刺幅度\n4: +3你可以在目標身上施加的最大穿刺數量\n5: 50%滿溢機率穿刺可以被額外抽取一次",
+        "ko-KR": "Tag: 물리\n1: 플레이어가 꿰뚫기를 추출하는 대상을 초 동안 힘줄 절단\n2: 물리 피해 12% 증가\n3: 꿰뚫기 강도 12% 증가\n4: 대상에게 적용할 수 있는 꿰뚫기 최대 횟수 +3\n5: 50%의 초과 확률로 추가 꿰뚫기 1개 추출"
+      }
+    },
+    "Moderate Leadership Affinity": {
+      "family": "affinity",
+      "source": "Moderate Leadership Affinity",
+      "names": {
+        "en": "Moderate Leadership Affinity",
+        "zh-CN": "Moderate Leadership Affinity",
+        "zh-TW": "Moderate Leadership Affinity",
+        "ko-KR": "Moderate Leadership Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Minion\n1: Minions have 12% increased maximum Life\n2: Minions have 15% additional Physical Damage Reduction\n3: Minions Regenerate 1% of maximum Life per second\n4: Minions have +11% to Chaos Resistance\n5: 12% increased Reservation Efficiency of Minion Skills",
+        "zh-CN": "Tag: 召唤生物\n1: 召唤生物的生命上限提高 12%\n2: 召唤生物有 15% 额外物理伤害减免\n3: 召唤生物每秒回复 0.1% 生命\n4: 召唤生物有 +11% 混沌抗性\n5: 召唤生物技能的保留效能提高 12%",
+        "zh-TW": "Tag: 召喚物\n1: 召喚物增加12%最大生命\n2: 召喚物有15%額外物理傷害減免\n3: 召喚物每秒回復1%最大生命\n4: 召喚物+11%混沌抗性\n5: 召喚物技能增加12%保留效用",
+        "ko-KR": "Tag: 소환수\n1: 소환수 최대 생명력 12% 증가\n2: 소환수가 받는 물리 피해 15% 추가 감소\n3: 소환수가 1초마다 생명력의 0.1% 재생\n4: 소환수의 카오스 저항 +11%\n5: 소환수 스킬의 점유 효율 12% 증가"
+      }
+    },
+    "Moderate Liturgy Affinity": {
+      "family": "affinity",
+      "source": "Moderate Liturgy Affinity",
+      "names": {
+        "en": "Moderate Liturgy Affinity",
+        "zh-CN": "Moderate Liturgy Affinity",
+        "zh-TW": "Moderate Liturgy Affinity",
+        "ko-KR": "Moderate Liturgy Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Curse\n1: 12% increased Mana Cost Efficiency of Curses\n2: 12% increased Area of Effect of Curses\n3: Curse Skills have +1 to Limit\n4: 12% increased Curse Magnitudes\n5: You have Arcane Surge while on Cursed Ground",
+        "zh-CN": "Tag: 诅咒\n1: 诅咒的魔力消耗效能提高 12%\n2: 诅咒的效果范围提高 12%\n3: 诅咒技能的上限 +1\n4: 诅咒强度提高 12%\n5: 处于诅咒之地上时获得秘术增强",
+        "zh-TW": "Tag: 詛咒\n1: 增加12%詛咒的魔力消耗效用\n2: 增加12%詛咒範圍效果\n3: 詛咒技能擁有+1上限\n4: 增加12%詛咒幅度\n5: 當你站在詛咒地面上時，獲得秘能波動",
+        "ko-KR": "Tag: 저주\n1: 저주의 마나 소모 효율 12% 증가\n2: 저주의 효과 범위 12% 증가\n3: 저주 스킬의 제한 +1\n4: 저주 강도 12% 증가\n5: 저주받은 지대 위에 있는 동안 비전 쇄도 상태"
+      }
+    },
+    "Moderate Marksman Affinity": {
+      "family": "affinity",
+      "source": "Moderate Marksman Affinity",
+      "names": {
+        "en": "Moderate Marksman Affinity",
+        "zh-CN": "Moderate Marksman Affinity",
+        "zh-TW": "Moderate Marksman Affinity",
+        "ko-KR": "Moderate Marksman Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Critical\n1: 15% increased Effect of your Mark Skills\n2: Hits against you have 20% reduced Critical Damage Bonus\n3: 15% increased Critical Damage Bonus\n4: +1% to Critical Hit Chance against Marked enemies\n5: Your Marked targets take 7% increased Damage from Critical Hits",
+        "zh-CN": "Tag: 暴击\n1: 你的印记技能效果提高 15%\n2: 对你的击中的暴击伤害加成降低 20%\n3: 暴击伤害加成提高 15%\n4: 对被标记的敌人造成的暴击率 +1%\n5: 你的标记目标受到的暴击伤害提高 7%",
+        "zh-TW": "Tag: 暴擊\n1: 增加15%你的印記技能效果\n2: 對你的擊中減少20%暴擊傷害加成\n3: 增加15%暴擊傷害加成\n4: +1%對已標記敵人的暴擊率\n5: 你已標記的目標增加7%暴擊承受傷害",
+        "ko-KR": "Tag: 치명타\n1: 플레이어의 징표 스킬의 효과 15% 증가\n2: 플레이어에 대한 명중의 치명타 피해 보너스 20% 감소\n3: 치명타 피해 보너스 15% 증가\n4: 징표가 찍힌 적에 대한 치명타 명중 확률 +1%\n5: 징표가 찍힌 대상이 치명타 명중으로 받는 피해 7% 증가"
+      }
+    },
+    "Moderate Molten Affinity": {
+      "family": "affinity",
+      "source": "Moderate Molten Affinity",
+      "names": {
+        "en": "Moderate Molten Affinity",
+        "zh-CN": "Moderate Molten Affinity",
+        "zh-TW": "Moderate Molten Affinity",
+        "ko-KR": "Moderate Molten Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Fire\n1: +1% to Maximum Fire Resistance\n2: 20% reduced Magnitude of Ignite on you\n3: 5% increased Attack and Cast Speed with Fire Skills\n4: 12% increased Fire Damage\n5: 1% of Fire Damage prevented Recouped as Life",
+        "zh-CN": "Tag: 火焰\n1: +1% 火焰抗性上限\n2: 你受到的点燃强度降低 20%\n3: 火焰技能的攻击和施法速度提高 5%\n4: 火焰伤害提高 12%\n5: 将避免的火焰伤害的 1% 吸纳为生命",
+        "zh-TW": "Tag: 火焰\n1: +1%最大火焰抗性\n2: 減少20%你身上的點燃效果\n3: 火焰技能增加5%攻擊和施法速度\n4: 增加12%火焰傷害\n5: 被避免的1%火焰傷害會補償為生命",
+        "ko-KR": "Tag: 화염\n1: 화염 저항 최대치 +1%\n2: 플레이어에게 적용되는 점화의 효과 20% 감소\n3: 화염 스킬의 공격 및 시전 속도 5% 증가\n4: 화염 피해 12% 증가\n5: 방지하는 화염 피해의 1%를 생명력으로 회생"
+      }
+    },
+    "Moderate Monument Affinity": {
+      "family": "affinity",
+      "source": "Moderate Monument Affinity",
+      "names": {
+        "en": "Moderate Monument Affinity",
+        "zh-CN": "Moderate Monument Affinity",
+        "zh-TW": "Moderate Monument Affinity",
+        "ko-KR": "Moderate Monument Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Attack\n1: 12% increased Cost Efficiency of Attacks\n2: Attacks used by Totems have 6% increased Attack Speed\n3: 6% increased Attack Speed while you have a Totem\n4: 12% increased Attack Damage while you have a Totem\n5: +1 to maximum number of Summoned Totems which use Attacks",
+        "zh-CN": "Tag: 攻击\n1: 攻击的消耗效能提高 12%\n2: 图腾所使用攻击的攻击速度提高 6%\n3: 当你有图腾存在时，攻击速度提高 6%\n4: 当你有图腾存在时，攻击伤害提高 12%\n5: +1 使用攻击的召唤图腾数量上限",
+        "zh-TW": "Tag: 攻擊\n1: 增加12%攻擊消耗效用\n2: 增加6%圖騰使用攻擊的攻擊速度\n3: 當你擁有圖騰時，增加6%攻擊速度\n4: 當你擁有圖騰時，增加12%攻擊傷害\n5: +1個已召喚使用攻擊的圖騰上限",
+        "ko-KR": "Tag: 공격\n1: 공격의 소모 효율 12% 증가\n2: 토템의 공격 속도 6% 증가\n3: 토템이 있는 동안 공격 속도 6% 증가\n4: 토템이 있는 동안 공격 피해 12% 증가\n5: 공격을 사용하는 소환 가능한 토템 최대치 +1"
+      }
+    },
+    "Moderate Morale Affinity": {
+      "family": "affinity",
+      "source": "Moderate Morale Affinity",
+      "names": {
+        "en": "Moderate Morale Affinity",
+        "zh-CN": "Moderate Morale Affinity",
+        "zh-TW": "Moderate Morale Affinity",
+        "ko-KR": "Moderate Morale Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Aura\n1: 6% increased Reservation Efficiency of Aura Skills\n2: Aura Skills have 12% increased Magnitudes\n3: 50% increased Mana Regeneration Rate while an Ally is in your Presence\n4: 16% increased Presence Area of Effect\n5: Allies in your Presence have 50% increased Mana Regeneration Rate",
+        "zh-CN": "Tag: 光环\n1: 光环技能的保留效能提高 6%\n2: 光环技能的强度提高 12%\n3: 在场有友军时，魔力再生速度提高 50%\n4: 在场范围提高 16%\n5: 在场友军的魔力再生速度提高 50%",
+        "zh-TW": "Tag: 光環\n1: 增加6%光環技能的保留效用\n2: 光環技能增加12%幅度\n3: 當你的存在範圍內有一名友方時，增加50%魔力回復率\n4: 增加16%存在範圍的範圍效果\n5: 你存在範圍內的友方會增加50%魔力回復率",
+        "ko-KR": "Tag: 오라\n1: 오라 스킬의 점유 효율 6% 증가\n2: 오라 스킬의 강도 12% 증가\n3: 동료가 접근해 있는 동안 마나 재생 속도 50% 증가\n4: 접근 효과 범위 16% 증가\n5: 접근해 있는 동료들의 마나 재생 속도 50% 증가"
+      }
+    },
+    "Moderate Order Affinity": {
+      "family": "affinity",
+      "source": "Moderate Order Affinity",
+      "names": {
+        "en": "Moderate Order Affinity",
+        "zh-CN": "Moderate Order Affinity",
+        "zh-TW": "Moderate Order Affinity",
+        "ko-KR": "Moderate Order Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Resistance\n1: +13% to Chaos Resistance\n2: +1% to Maximum Chaos Resistance\n3: 30% reduced effect of Withered on you\n4: 16% increased Elemental Ailment Threshold\n5: 5% of Chaos Damage from Hits taken as Damage of a random Element",
+        "zh-CN": "Tag: 抗性\n1: 混沌抗性 +13%\n2: +1% 混沌抗性上限\n3: 你受到的死亡凋零效果降低 30%\n4: 元素异常状态阈值提高 16%\n5: 受到混沌击中伤害的 5% 转化为一种随机元素伤害",
+        "zh-TW": "Tag: 抗性\n1: +13%混沌抗性\n2: +1%最大混沌抗性\n3: 減少30%你身上的凋零效果\n4: 增加16%元素異常狀態門檻\n5: 承受擊中5%的混沌傷害會改為承受一種隨機元素傷害",
+        "ko-KR": "Tag: 저항\n1: 카오스 저항 +13%\n2: 카오스 저항 최대치 +1%\n3: 플레이어에게 적용되는 위축 효과 30% 감소\n4: 원소 상태 이상 한계치 16% 증가\n5: 명중당했을 때 받는 카오스 피해의 5%를 무작위 원소 피해로 받음"
+      }
+    },
+    "Moderate Osteomancy Affinity": {
+      "family": "affinity",
+      "source": "Moderate Osteomancy Affinity",
+      "names": {
+        "en": "Moderate Osteomancy Affinity",
+        "zh-CN": "Moderate Osteomancy Affinity",
+        "zh-TW": "Moderate Osteomancy Affinity",
+        "ko-KR": "Moderate Osteomancy Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: 10% increased Defiler Magnitude\n2: 12% increased Physical Damage\n3: 12% increased Damage with Bone Skills\n4: +2 to maximum Defiler\n5: 10% chance to gain 1 Defiler when you Hit a Rare or Unique target with a Bone Skill",
+        "zh-CN": "Tag: 物理\n1: 污染的强度提高 10%\n2: 物理伤害提高 12%\n3: [Bone|骸骨]技能的伤害提高 12%\n4: 污染上限 +2\n5: 用[Bone|骸骨技能]击中稀有或传奇目标时，有 10% 的几率获得 1 层污染",
+        "zh-TW": "Tag: 物理\n1: 增加10%褻瀆者幅度\n2: 增加12%物理傷害\n3: 增加12%[Bone|骸骨]技能的傷害\n4: +2最大褻瀆者\n5: 當你以[Bone|骸骨]技能擊中一名稀有或傳奇目標時，有10%機率獲得1層褻瀆者",
+        "ko-KR": "Tag: 물리\n1: 모독자 강도 10% 증가\n2: 물리 피해 12% 증가\n3: [Bone|뼈] 스킬의 피해 12% 증가\n4: 모독자 최대치 +2\n5: [Bone|뼈 스킬]로 희귀 또는 고유 적을 명중하면 10% 확률로 모독자 1 획득"
+      }
+    },
+    "Moderate Principle Affinity": {
+      "family": "affinity",
+      "source": "Moderate Principle Affinity",
+      "names": {
+        "en": "Moderate Principle Affinity",
+        "zh-CN": "Moderate Principle Affinity",
+        "zh-TW": "Moderate Principle Affinity",
+        "ko-KR": "Moderate Principle Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Caster\n1: Meta Skills gain 12% increased Energy\n2: Invocation Spells have 12% increased Critical Damage Bonus\n3: Invocated Spells have 20% chance to consume half as much Energy\n4: Invocated Spells deal 12% increased Damage\n5: Invocated skills have 20% increased Maximum Energy",
+        "zh-CN": "Tag: 施法\n1: 非凡技能获得的能量提高 12%\n2: 祈求法术的暴击伤害加成提高 12%\n3: 祈唤法术有 20% 的几率消耗一半能量\n4: 祈唤法术伤害提高 12%\n5: 祈唤技能的能量上限提高 20%",
+        "zh-TW": "Tag: 法術\n1: 增加12%主要技能獲得能量\n2: 祈願法術增加12%暴擊傷害加成\n3: 祈願法術有20%機率消耗一半的能量\n4: 祈願法術增加12%造成的傷害\n5: 增加20%祈願技能的最大能量",
+        "ko-KR": "Tag: 시전\n1: 메타 스킬의 에너지 획득 12% 증가\n2: 기원형 주문의 치명타 피해 보너스 12% 증가\n3: 기원 주문이 20% 확률로 절반의 에너지 소모\n4: 기원 주문으로 주는 피해 12% 증가\n5: 기원 스킬의 에너지 최대치 20% 증가"
+      }
+    },
+    "Moderate Reaper Affinity": {
+      "family": "affinity",
+      "source": "Moderate Reaper Affinity",
+      "names": {
+        "en": "Moderate Reaper Affinity",
+        "zh-CN": "Moderate Reaper Affinity",
+        "zh-TW": "Moderate Reaper Affinity",
+        "ko-KR": "Moderate Reaper Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Critical\n1: 15% increased Critical Damage Bonus if you have Culled an Enemy Recently\n2: Hits against you have 20% reduced Critical Damage Bonus\n3: 15% increased Critical Hit Chance if you have Culled an Enemy Recently\n4: 12% increased Culling Strike Threshold\n5: 1% increased Critical Damage Bonus per 5% increased Culling Strike Threshold",
+        "zh-CN": "Tag: 暴击\n1: 若你近期曾终结敌人，暴击伤害加成提高 15%\n2: 对你的击中的暴击伤害加成降低 20%\n3: 若你近期曾终结敌人，暴击率提高 15%\n4: 终结阈值提高 12%\n5: 每有 5% 的终结阈值提高，暴击伤害加成提高 1%",
+        "zh-TW": "Tag: 暴擊\n1: 若你近期有撲殺一名敵人，增加15%暴擊傷害加成\n2: 對你的擊中減少20%暴擊傷害加成\n3: 若你近期撲殺了一名敵人，增加15%暴擊率\n4: 增加12%撲殺門檻\n5: 每5%已增加的撲殺門檻，即增加1%暴擊傷害加成",
+        "ko-KR": "Tag: 치명타\n1: 최근 4초 이내 적을 마무리 타격한 경우 치명타 피해 보너스 15% 증가\n2: 플레이어에 대한 명중의 치명타 피해 보너스 20% 감소\n3: 최근 4초 이내 마무리 타격한 경우 치명타 명중 확률 15% 증가\n4: 마무리 타격 한계치 12% 증가\n5: 증가한 마무리 타격 한계치 5%당 치명타 피해 보너스 1% 증가"
+      }
+    },
+    "Moderate Resilience Affinity": {
+      "family": "affinity",
+      "source": "Moderate Resilience Affinity",
+      "names": {
+        "en": "Moderate Resilience Affinity",
+        "zh-CN": "Moderate Resilience Affinity",
+        "zh-TW": "Moderate Resilience Affinity",
+        "ko-KR": "Moderate Resilience Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Armour\n1: +12% of Armour also applies to Elemental Damage\n2: 16% increased Armour\n3: 30% increased Stun Threshold\n4: 30% increased Armour from Equipped Body Armour\n5: Defend with 150% of Armour while on Low Life",
+        "zh-CN": "Tag: 护甲\n1: +12% 的护甲同样作用于元素伤害\n2: 护甲提高 16%\n3: 晕眩阈值提高 30%\n4: 装备身体护甲的护甲提高 30%\n5: 处于低血时，以 150% 的护甲进行防御",
+        "zh-TW": "Tag: 護甲\n1: +12%的護甲值也會套用至元素傷害\n2: 增加16%護甲值\n3: 增加30%暈眩門檻\n4: 來自已裝備身體護甲的護甲值增加30%\n5: 貧血時以150%的護甲防禦",
+        "ko-KR": "Tag: 방어도\n1: 방어도의 +12%가 원소 피해에도 적용\n2: 방어도 16% 증가\n3: 기절 한계치 30% 증가\n4: 장착한 갑옷으로 얻는 방어도 30% 증가\n5: 낮은 생명력 상태일 때 방어도의 150%로 방어"
+      }
+    },
+    "Moderate Root Affinity": {
+      "family": "affinity",
+      "source": "Moderate Root Affinity",
+      "names": {
+        "en": "Moderate Root Affinity",
+        "zh-CN": "Moderate Root Affinity",
+        "zh-TW": "Moderate Root Affinity",
+        "ko-KR": "Moderate Root Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: 12% increased Skill Effect Duration for Plant Skills\n2: 12% increased Physical Damage\n3: 12% increased Damage with Plant Skills\n4: Plants have a 12% chance to immediately Overgrow\n5: Physical Damage with Plant Skills is Pinning",
+        "zh-CN": "Tag: 物理\n1: 植物技能的效果持续时间延长 12%\n2: 物理伤害提高 12%\n3: 植物技能的伤害提高 12%\n4: 植物有 12% 的几率立即蔓生\n5: 植物技能的物理伤害会定身敌人",
+        "zh-TW": "Tag: 物理\n1: 增加12%植物技能的持續時間\n2: 增加12%物理傷害\n3: 植物技能增加12%傷害\n4: 植物有12%機率立即過度生長\n5: 植物技能的物理傷害會釘身",
+        "ko-KR": "Tag: 물리\n1: 식물 스킬의 스킬 효과 지속시간 12% 증가\n2: 물리 피해 12% 증가\n3: 식물 스킬의 피해 12% 증가\n4: 식물이 12% 확률로 즉시 과성장\n5: 식물 스킬로 주는 물리 피해가 고정 유발"
+      }
+    },
+    "Moderate Ruination Affinity": {
+      "family": "affinity",
+      "source": "Moderate Ruination Affinity",
+      "names": {
+        "en": "Moderate Ruination Affinity",
+        "zh-CN": "Moderate Ruination Affinity",
+        "zh-TW": "Moderate Ruination Affinity",
+        "ko-KR": "Moderate Ruination Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Curse\n1: 15% faster Curse Activation\n2: Curse Skills have 12% increased Cast Speed\n3: 20% less Curse Duration\n4: 12% increased Curse Magnitudes\n5: Recover 1% of your maximum Mana per second if you inflicted a Curse Recently",
+        "zh-CN": "Tag: 诅咒\n1: 诅咒激活速度加快 15%\n2: 诅咒技能的施法速度提高 12%\n3: 诅咒的持续时间总降 20%\n4: 诅咒强度提高 12%\n5: 若你近期施加过诅咒，每秒回复 1% 魔力上限",
+        "zh-TW": "Tag: 詛咒\n1: 詛咒啟動速度加快15%\n2: 增加12%詛咒技能的施法速度\n3: 20%更少詛咒持續時間\n4: 增加12%詛咒幅度\n5: 若你近期施加了一個詛咒，每秒恢復你1%的最大魔力",
+        "ko-KR": "Tag: 저주\n1: 저주 활성화 속도 15% 가속\n2: 저주 스킬의 시전 속도 12% 증가\n3: 저주 지속시간 20% 감폭\n4: 저주 강도 12% 증가\n5: 최근 4초 이내 저주를 유발한 경우 1초마다 마나 최대치의 1% 회복"
+      }
+    },
+    "Moderate Sanguimancy Affinity": {
+      "family": "affinity",
+      "source": "Moderate Sanguimancy Affinity",
+      "names": {
+        "en": "Moderate Sanguimancy Affinity",
+        "zh-CN": "Moderate Sanguimancy Affinity",
+        "zh-TW": "Moderate Sanguimancy Affinity",
+        "ko-KR": "Moderate Sanguimancy Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Life\n1: 25% of Spell Mana Cost Converted to Life Cost\n2: 4% increased maximum Life\n3: 10% of Damage taken Recouped as Life\n4: 25% increased Life Regeneration rate\n5: 20% increased Life Cost Efficiency",
+        "zh-CN": "Tag: 生命\n1: 法术魔力消耗的 25% 转化为生命消耗\n2: 生命上限提高 4%\n3: 将所受伤害的10%吸纳为生命\n4: 生命再生率提高 25%\n5: 生命消耗效能提高 20%",
+        "zh-TW": "Tag: 生命\n1: 25%法術魔力消耗轉換為生命消耗\n2: 增加4%最大生命\n3: 承受的10%傷害補償為生命\n4: 增加25%生命回復率\n5: 增加20%生命消耗效用",
+        "ko-KR": "Tag: 생명력\n1: 주문의 마나 소모의 25%가 생명력 소모로 전환\n2: 최대 생명력 4% 증가\n3: 받은 피해의 10%를 생명력으로 회생\n4: 생명력 재생 속도 25% 증가\n5: 생명력 소모 효율 20% 증가"
+      }
+    },
+    "Moderate Satiety Affinity": {
+      "family": "affinity",
+      "source": "Moderate Satiety Affinity",
+      "names": {
+        "en": "Moderate Satiety Affinity",
+        "zh-CN": "Moderate Satiety Affinity",
+        "zh-TW": "Moderate Satiety Affinity",
+        "ko-KR": "Moderate Satiety Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Mana\n1: 33% increased amount of Mana Leeched\n2: 4% increased maximum Mana\n3: Recover 2% of maximum Mana on Kill\n4: 30% increased Damage while Leeching Mana\n5: Leech Mana 12% faster",
+        "zh-CN": "Tag: 魔力\n1: 魔力偷取量提高 33%\n2: 魔力上限提高 4%\n3: 魔力在击败敌人时恢复 2%\n4: 偷取魔力时伤害提高 30%\n5: 魔力偷取速度加快 12%",
+        "zh-TW": "Tag: 魔力\n1: 增加33%魔力偷取量\n2: 增加4%最大魔力\n3: 擊殺時恢復2%魔力\n4: 偷取魔力時，增加30%傷害\n5: 加快12%魔力偷取速度",
+        "ko-KR": "Tag: 마나\n1: 마나 흡수량 33% 증가\n2: 최대 마나 4% 증가\n3: 처치 시 마나의 2% 회복\n4: 마나를 흡수하는 동안 피해 30% 증가\n5: 마나 흡수 속도 12% 가속"
+      }
+    },
+    "Moderate Scorching Affinity": {
+      "family": "affinity",
+      "source": "Moderate Scorching Affinity",
+      "names": {
+        "en": "Moderate Scorching Affinity",
+        "zh-CN": "Moderate Scorching Affinity",
+        "zh-TW": "Moderate Scorching Affinity",
+        "ko-KR": "Moderate Scorching Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Fire\n1: +1% to Maximum Fire Resistance\n2: 20% reduced Magnitude of Ignite on you\n3: Ignites you inflict deal Damage 12% faster\n4: 12% increased Ignite Duration on Enemies\n5: Enemies Ignited by you have -5% to Fire Resistance",
+        "zh-CN": "Tag: 火焰\n1: +1% 火焰抗性上限\n2: 你受到的点燃强度降低 20%\n3: 你造成的点燃的伤害生效速度加快 12%\n4: 敌人被点燃的持续时间延长 12%\n5: 被你点燃的敌人 -5% 火焰抗性",
+        "zh-TW": "Tag: 火焰\n1: +1%最大火焰抗性\n2: 減少20%你身上的點燃效果\n3: 加快12%你造成的點燃造成傷害的速度\n4: 增加12%敵人點燃持續時間\n5: 被你點燃的敵人-5%火焰抗性",
+        "ko-KR": "Tag: 화염\n1: 화염 저항 최대치 +1%\n2: 플레이어에게 적용되는 점화의 효과 20% 감소\n3: 플레이어가 유발한 점화가 피해 12% 가속\n4: 적에게 적용되는 점화 지속시간 12% 증가\n5: 플레이어에 의해 점화된 적의 화염 저항 -5%"
+      }
+    },
+    "Moderate Siege Affinity": {
+      "family": "affinity",
+      "source": "Moderate Siege Affinity",
+      "names": {
+        "en": "Moderate Siege Affinity",
+        "zh-CN": "Moderate Siege Affinity",
+        "zh-TW": "Moderate Siege Affinity",
+        "ko-KR": "Moderate Siege Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Caster\n1: Spell Skills have 12% increased Area of Effect\n2: 4% increased Cast Speed\n3: Area Skills have 20% chance to Knock Enemies Back on Hit\n4: 12% increased Spell Area Damage\n5: Spells have 30% increased Area of Effect if you haven't Cast a Spell Recently",
+        "zh-CN": "Tag: 施法\n1: 法术技能的效果区域提高 12%\n2: 施法速度提高 4%\n3: 范围技能击中时，有 20% 的几率击退敌人\n4: 法术范围伤害提高 12%\n5: 若你近期未施放过法术，法术的效果区域提高 30%",
+        "zh-TW": "Tag: 法術\n1: 法術技能增加12%範圍效果\n2: 增加4%施法速度\n3: 範圍技能擊中敵人時有20%機率擊退敵人\n4: 增加12%法術範圍傷害\n5: 若你近期沒有施放法術，增加30%法術範圍效果",
+        "ko-KR": "Tag: 시전\n1: 주문 스킬의 효과 범위 12% 증가\n2: 시전 속도 4% 증가\n3: 범위 스킬 명중 시 20%의 확률로 적을 밀어냄\n4: 주문 범위 피해 12% 증가\n5: 최근 4초 이내 주문을 시전하지 않은 경우 주문의 효과 범위 30% 증가"
+      }
+    },
+    "Moderate Skulking Affinity": {
+      "family": "affinity",
+      "source": "Moderate Skulking Affinity",
+      "names": {
+        "en": "Moderate Skulking Affinity",
+        "zh-CN": "Moderate Skulking Affinity",
+        "zh-TW": "Moderate Skulking Affinity",
+        "ko-KR": "Moderate Skulking Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Critical\n1: 15% increased Critical Damage Bonus with Ambushing Skills\n2: Hits against you have 20% reduced Critical Damage Bonus\n3: 15% increased Critical Hit chance with Ambushing Skills\n4: 12% increased Critical Damage Bonus\n5: +2% to Critical Hit chance with Ambushing Skills",
+        "zh-CN": "Tag: 暴击\n1: 伏击技能的暴击伤害加成提高 15%\n2: 对你的击中的暴击伤害加成降低 20%\n3: 伏击技能的暴击率提高 15%\n4: 暴击伤害加成提高 12%\n5: 伏击技能的暴击率 +2%",
+        "zh-TW": "Tag: 暴擊\n1: 伏擊技能增加15%暴擊傷害加成\n2: 對你的擊中減少20%暴擊傷害加成\n3: 伏擊技能增加15%暴擊率\n4: 增加12%暴擊傷害加成\n5: +2%伏擊技能的暴擊率",
+        "ko-KR": "Tag: 치명타\n1: 매복 스킬의 치명타 피해 보너스 15% 증가\n2: 플레이어에 대한 명중의 치명타 피해 보너스 20% 감소\n3: 매복 스킬의 치명타 명중 확률 15% 증가\n4: 치명타 피해 보너스 12% 증가\n5: 매복 스킬의 치명타 명중 확률 +2%"
+      }
+    },
+    "Moderate Slinger Affinity": {
+      "family": "affinity",
+      "source": "Moderate Slinger Affinity",
+      "names": {
+        "en": "Moderate Slinger Affinity",
+        "zh-CN": "Moderate Slinger Affinity",
+        "zh-TW": "Moderate Slinger Affinity",
+        "ko-KR": "Moderate Slinger Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Caster\n1: 15% increased Projectile Speed for Spell Skills\n2: 4% increased Cast Speed\n3: 15% chance for Spell Skills to fire 2 additional Projectiles\n4: 12% increased Spell Damage\n5: Projectiles from Spells Chain +1 times",
+        "zh-CN": "Tag: 施法\n1: 法术技能的投射物速度提高 15%\n2: 施法速度提高 4%\n3: 法术技能有 15% 的几率发射 2 个额外投射物\n4: 法术伤害提高 12%\n5: 法术的投射物会额外连锁 1 次",
+        "zh-TW": "Tag: 法術\n1: 增加15%法術技能的投射物速度\n2: 增加4%施法速度\n3: 法術技能有15%機率發射額外2個投射物\n4: 增加12%法術傷害\n5: 來自法術的投射物額外+1連鎖",
+        "ko-KR": "Tag: 시전\n1: 주문 스킬의 투사체 속도 15% 증가\n2: 시전 속도 4% 증가\n3: 주문 스킬이 15%의 확률로 투사체 2개 추가 발사\n4: 주문 피해 12% 증가\n5: 주문의 투사체 연쇄 +1회"
+      }
+    },
+    "Moderate Static Affinity": {
+      "family": "affinity",
+      "source": "Moderate Static Affinity",
+      "names": {
+        "en": "Moderate Static Affinity",
+        "zh-CN": "Moderate Static Affinity",
+        "zh-TW": "Moderate Static Affinity",
+        "ko-KR": "Moderate Static Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Lightning\n1: +1% to Maximum Lightning Resistance\n2: 20% reduced effect of Shock on you\n3: 20% increased chance to Shock\n4: 20% increased Magnitude of Shock you inflict\n5: Enemies you Shock are Blinded for 4 seconds",
+        "zh-CN": "Tag: 闪电\n1: +1%闪电抗性上限\n2: 你受到的感电效果降低 20%\n3: 感电几率提高 20%\n4: 你造成的感电强度提高 20%\n5: 被你感电的敌人被致盲 4 秒",
+        "zh-TW": "Tag: 閃電\n1: +1%最大閃電抗性\n2: 減少20%你身上的感電效果\n3: 增加20%感電機率\n4: 增加20%你所施加之感電的幅度\n5: 被你感電的敵人會被致盲，持續4秒",
+        "ko-KR": "Tag: 번개\n1: 번개 저항 최대치 +1%\n2: 플레이어에게 적용되는 감전 효과 20% 감소\n3: 감전 확률 20% 증가\n4: 플레이어가 유발하는 감전의 강도 20% 증가\n5: 플레이어가 감전시키는 적이 4초 동안 실명"
+      }
+    },
+    "Moderate Subdual Affinity": {
+      "family": "affinity",
+      "source": "Moderate Subdual Affinity",
+      "names": {
+        "en": "Moderate Subdual Affinity",
+        "zh-CN": "Moderate Subdual Affinity",
+        "zh-TW": "Moderate Subdual Affinity",
+        "ko-KR": "Moderate Subdual Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: Enemies are Maimed for 4 seconds after becoming Unpinned\n2: 12% increased Physical Damage\n3: 33% increased Pin Buildup\n4: 12% increased Pin Duration\n5: Damage with Critical Hits against Pinned targets is Lucky",
+        "zh-CN": "Tag: 物理\n1: 敌人解除定身后受到 4 秒瘫痪\n2: 物理伤害提高 12%\n3: 定身积蓄值提高 33%\n4: 定身持续时间提高 12%\n5: 对被定身目标的暴击击中伤害为幸运",
+        "zh-TW": "Tag: 物理\n1: 敵人釘身結束時會癱瘓4秒\n2: 增加12%物理傷害\n3: 增加33%釘身累積\n4: 增加12%釘身持續時間\n5: 對被釘身目標的暴擊傷害很幸運",
+        "ko-KR": "Tag: 물리\n1: 적의 고정이 해제되고 4초 후에 적이 힘줄 절단 상태가 됨\n2: 물리 피해 12% 증가\n3: 고정 축적 33% 증가\n4: 고정 지속시간 12% 증가\n5: 고정된 대상에 대한 치명타 명중 피해에 행운 적용"
+      }
+    },
+    "Moderate Thirst Affinity": {
+      "family": "affinity",
+      "source": "Moderate Thirst Affinity",
+      "names": {
+        "en": "Moderate Thirst Affinity",
+        "zh-CN": "Moderate Thirst Affinity",
+        "zh-TW": "Moderate Thirst Affinity",
+        "ko-KR": "Moderate Thirst Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Life\n1: 20% increased Life Recovery from Flasks\n2: 4% increased maximum Life\n3: 33% increased Life Flask Charges gained\n4: 25% increased Life Regeneration rate\n5: Life Flasks gain 1 charges per Second",
+        "zh-CN": "Tag: 生命\n1: 药剂的生命回复提高 20%\n2: 生命上限提高 4%\n3: 获得的生命药剂充能提高 33%\n4: 生命再生率提高 25%\n5: 生命药剂每秒获得 1 次充能",
+        "zh-TW": "Tag: 生命\n1: 增加20%藥劑的生命恢復\n2: 增加4%最大生命\n3: 增加33%生命藥劑充能獲取\n4: 增加25%生命回復率\n5: 生命藥劑每秒獲得1充能",
+        "ko-KR": "Tag: 생명력\n1: 플라스크로 회복하는 생명력 20% 증가\n2: 최대 생명력 4% 증가\n3: 생명력 플라스크 충전량 33% 증가\n4: 생명력 재생 속도 25% 증가\n5: 생명력 플라스크가 1초마다 충전 1 획득"
+      }
+    },
+    "Moderate Tumble Affinity": {
+      "family": "affinity",
+      "source": "Moderate Tumble Affinity",
+      "names": {
+        "en": "Moderate Tumble Affinity",
+        "zh-CN": "Moderate Tumble Affinity",
+        "zh-TW": "Moderate Tumble Affinity",
+        "ko-KR": "Moderate Tumble Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Speed\n1: 3% increased Movement Speed\n2: 12% faster Dodge Roll if you haven't Dodge Rolled Recently\n3: Remove a random Ailment when you Dodge Roll if you haven't Dodge Rolled Recently\n4: +1 metre to Dodge Roll distance if you haven't Dodge Rolled Recently\n5: Your speed is unaffected by Slows while Dodge Rolling",
+        "zh-CN": "Tag: 速度\n1: 移动速度提高 3%\n2: 若你近期未闪避翻滚，闪避翻滚速度提高 12%\n3: 若你近期未闪避翻滚，则在闪避翻滚时随机移除一个异常状态\n4: 若你近期未进行闪避翻滚，闪避翻滚距离 +1 米\n5: 闪避翻滚时，你的速度不受减速影响",
+        "zh-TW": "Tag: 速度\n1: 增加3%移動速度\n2: 若你近期沒有閃避翻滾，你的翻滾會加速12%\n3: 若你近期沒有閃避翻滾，閃避翻滾時隨機移除一個異常狀態\n4: 若你近期沒有使用過閃避翻滾，閃避翻滾距離+1公尺\n5: 你閃避翻滾時的速度不受緩速影響",
+        "ko-KR": "Tag: 속도\n1: 이동 속도 3% 증가\n2: 최근 4초 이내 회피 구르기를 사용하지 않은 경우 회피 구르기 속도 12% 가속\n3: 최근 4초 이내 회피 구르기를 사용하지 않은 경우 회피 구르기 시 무작위 상태 이상 제거\n4: 최근 4초 이내 회피 구르기를 사용하지 않은 경우 회피 구르기 거리 +1미터\n5: 회피 구르기 후 플레이어의 속도가 감속의 영향을 받지 않음"
+      }
+    },
+    "Moderate Vigour Affinity": {
+      "family": "affinity",
+      "source": "Moderate Vigour Affinity",
+      "names": {
+        "en": "Moderate Vigour Affinity",
+        "zh-CN": "Moderate Vigour Affinity",
+        "zh-TW": "Moderate Vigour Affinity",
+        "ko-KR": "Moderate Vigour Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Aura\n1: 6% increased Reservation Efficiency of Aura Skills\n2: Aura Skills have 12% increased Magnitudes\n3: Regenerate 1% of maximum Life per second while an Ally is in your Presence\n4: 16% increased Presence Area of Effect\n5: Allies in your Presence Regenerate 1% of their Maximum Life per second",
+        "zh-CN": "Tag: 光环\n1: 光环技能的保留效能提高 6%\n2: 光环技能的强度提高 12%\n3: 在场有友军时，每秒再生 1% 生命上限\n4: 在场范围提高 16%\n5: 在场的友军每秒再生生命上限 1% 的生命",
+        "zh-TW": "Tag: 光環\n1: 增加6%光環技能的保留效用\n2: 光環技能增加12%幅度\n3: 當你的存在範圍有一名友方時，每秒回復1%最大生命\n4: 增加16%存在範圍的範圍效果\n5: 處於你的存在範圍中的友方每秒回復1%最大生命",
+        "ko-KR": "Tag: 오라\n1: 오라 스킬의 점유 효율 6% 증가\n2: 오라 스킬의 강도 12% 증가\n3: 동료가 접근해 있는 동안 1초마다 생명력 최대치의 1% 재생\n4: 접근 효과 범위 16% 증가\n5: 접근해 있는 동료들이 1초마다 플레이어의 최대 생명력의 1% 재생"
+      }
+    },
+    "Moderate Virulence Affinity": {
+      "family": "affinity",
+      "source": "Moderate Virulence Affinity",
+      "names": {
+        "en": "Moderate Virulence Affinity",
+        "zh-CN": "Moderate Virulence Affinity",
+        "zh-TW": "Moderate Virulence Affinity",
+        "ko-KR": "Moderate Virulence Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Ailment\n1: 20% chance to Poison on Hit\n2: 12% increased Poison Duration\n3: 8% increased Magnitude of Poison you inflict\n4: 12% reduced duration of Ailments on you\n5: Targets can be affected by +1 of your Poisons at the same time",
+        "zh-CN": "Tag: 异常状态\n1: 击中时有 20% 的几率使目标中毒\n2: 中毒持续时间延长 12%\n3: 你造成的中毒强度提高 8%\n4: 你处于异常状态的时间降低12%\n5: 目标可以同时受到你造成的 +1 个中毒效果影响",
+        "zh-TW": "Tag: 異常狀態\n1: 擊中時有20%機率造成中毒\n2: 增加12%中毒持續時間\n3: 增加8%你所施加之中毒的幅度\n4: 減少12%你身上的異常狀態持續時間\n5: 目標可同時受到你的+1個中毒影響",
+        "ko-KR": "Tag: 상태 이상\n1: 명중 시 20%의 확률로 중독 유발\n2: 중독 지속시간 12% 증가\n3: 플레이어가 유발하는 중독의 강도 8% 증가\n4: 플레이어에게 적용되는 상태 이상 지속시간 12% 감소\n5: 대상이 동시에 영향을 받을 수 있는 플레이어의 중독 효과 개수 +1"
+      }
+    },
+    "Moderate Viscera Affinity": {
+      "family": "affinity",
+      "source": "Moderate Viscera Affinity",
+      "names": {
+        "en": "Moderate Viscera Affinity",
+        "zh-CN": "Moderate Viscera Affinity",
+        "zh-TW": "Moderate Viscera Affinity",
+        "ko-KR": "Moderate Viscera Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Physical\n1: 25% chance for Attacks to Maim on Hit against Bleeding Enemies\n2: 12% increased Physical Damage\n3: 12% increased Magnitude of Bleeding you inflict\n4: Bleeding you inflict deals damage 12% faster\n5: Bleeding you inflict on Low Life targets is Aggravated",
+        "zh-CN": "Tag: 物理\n1: 攻击击中流血的敌人有 25% 的几率造成瘫痪\n2: 物理伤害提高 12%\n3: 你造成的流血强度提高 12%\n4: 你造成的流血伤害生效速度加快 12%\n5: 你对低血目标施加的流血为恶性",
+        "zh-TW": "Tag: 物理\n1: 攻擊擊中流血的敵人時，有25%的機率造成癱瘓\n2: 增加12%物理傷害\n3: 增加12%你所施加之流血的幅度\n4: 你造成的流血傷害加速12%\n5: 你施加於貧血目標的流血會被加劇",
+        "ko-KR": "Tag: 물리\n1: 출혈 중인 적에게 공격 명중 시 25%의 확률로 힘줄 절단 유발\n2: 물리 피해 12% 증가\n3: 플레이어가 유발하는 출혈의 강도 12% 증가\n4: 플레이어가 유발한 출혈이 피해 12% 가속\n5: 플레이어가 낮은 생명력 상태인 대상에게 유발하는 출혈이 가중됨"
+      }
+    },
+    "Moderate Vitae Affinity": {
+      "family": "affinity",
+      "source": "Moderate Vitae Affinity",
+      "names": {
+        "en": "Moderate Vitae Affinity",
+        "zh-CN": "Moderate Vitae Affinity",
+        "zh-TW": "Moderate Vitae Affinity",
+        "ko-KR": "Moderate Vitae Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Life\n1: Regenerate 0.5% of maximum Life per second\n2: 4% increased maximum Life\n3: 10% of Damage taken Recouped as Life\n4: 25% increased Life Regeneration rate\n5: You count as on Full Life while you are on Low Life",
+        "zh-CN": "Tag: 生命\n1: 生命每秒再生 0.5%\n2: 生命上限提高 4%\n3: 将所受伤害的10%吸纳为生命\n4: 生命再生率提高 25%\n5: 你处于低血时，视作满血",
+        "zh-TW": "Tag: 生命\n1: 每秒回復0.5%生命\n2: 增加4%最大生命\n3: 承受的10%傷害補償為生命\n4: 增加25%生命回復率\n5: 你貧血時視為滿血",
+        "ko-KR": "Tag: 생명력\n1: 1초마다 생명력의 0.5% 재생\n2: 최대 생명력 4% 증가\n3: 받은 피해의 10%를 생명력으로 회생\n4: 생명력 재생 속도 25% 증가\n5: 플레이어가 낮은 생명력 상태일 때 최대 생명력 상태로 간주됨"
+      }
+    },
+    "Moderate Welling Affinity": {
+      "family": "affinity",
+      "source": "Moderate Welling Affinity",
+      "names": {
+        "en": "Moderate Welling Affinity",
+        "zh-CN": "Moderate Welling Affinity",
+        "zh-TW": "Moderate Welling Affinity",
+        "ko-KR": "Moderate Welling Affinity"
+      },
+      "descriptions": {
+        "en": "Tag: Mana\n1: 20% increased Mana Recovery from Flasks\n2: 4% increased maximum Mana\n3: 33% increased Mana Flask Charges gained\n4: 30% increased Mana Regeneration Rate\n5: Mana Flasks gain 1 charges per Second",
+        "zh-CN": "Tag: 魔力\n1: 药剂的魔力回复提高 20%\n2: 魔力上限提高 4%\n3: 获得的魔力药剂充能提高 33%\n4: 魔力再生率提高 30%\n5: 魔力药剂每秒获得 1 次充能",
+        "zh-TW": "Tag: 魔力\n1: 增加20%藥劑的魔力恢復\n2: 增加4%最大魔力\n3: 增加33%魔力藥劑充能獲取\n4: 增加30%魔力回復率\n5: 魔力藥劑每秒獲得1充能",
+        "ko-KR": "Tag: 마나\n1: 플라스크로 얻는 마나 회복 20% 증가\n2: 최대 마나 4% 증가\n3: 마나 플라스크 충전량 33% 증가\n4: 마나 재생 속도 30% 증가\n5: 마나 플라스크가 1초마다 충전 1 획득"
+      }
+    },
+    "Legacy of Amethyst": {
+      "family": "mages-legacy",
+      "source": "Legacy of Amethyst",
+      "names": {
+        "en": "Legacy of Amethyst",
+        "zh-CN": "紫晶遗产",
+        "zh-TW": "紫晶之遺",
+        "ko-KR": "자수정의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Amethyst is a Mage's Legacy which grants +45% to Chaos Resistance.",
+        "zh-CN": "紫晶遗产是一种法师的遗产，提供 45%的混沌 抗性提高。",
+        "zh-TW": "紫晶之遺是一種會賦予+45%混沌抗性的魔遺。",
+        "ko-KR": "자수정의 유산은 카오스 저항을 +45% 부여하는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Basalt": {
+      "family": "mages-legacy",
+      "source": "Legacy of Basalt",
+      "names": {
+        "en": "Legacy of Basalt",
+        "zh-CN": "玄武岩遗产",
+        "zh-TW": "堅岩之遺",
+        "ko-KR": "현무암의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Basalt is a Mage's Legacy which grants 150% increased Armour.",
+        "zh-CN": "玄武岩遗产是一种法师的遗产，提供 150%护甲提高。",
+        "zh-TW": "堅岩之遺是一種會增加150%護甲的魔遺。",
+        "ko-KR": "현무암의 유산은 방어도를 150% 증가시키는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Bismuth": {
+      "family": "mages-legacy",
+      "source": "Legacy of Bismuth",
+      "names": {
+        "en": "Legacy of Bismuth",
+        "zh-CN": "灰岩遗产",
+        "zh-TW": "灰岩之遺",
+        "ko-KR": "비스무트의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Bismuth is a Mage's Legacy which grants +45% to all Elemental Resistances.",
+        "zh-CN": "灰岩遗产是一种法师的遗产，提供 45%全部元素 抗性提高。",
+        "zh-TW": "灰岩之遺是一種會賦予+45%全元素抗性的魔遺。",
+        "ko-KR": "비스무트의 유산은 모든 원소 저항을 +45% 부여하는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Diamond": {
+      "family": "mages-legacy",
+      "source": "Legacy of Diamond",
+      "names": {
+        "en": "Legacy of Diamond",
+        "zh-CN": "钻石遗产",
+        "zh-TW": "寶鑽之遺",
+        "ko-KR": "다이아몬드의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Diamond is a Mage's Legacy which grants 75% increased Critical Hit Chance.",
+        "zh-CN": "钻石遗产是一种法师的遗产，提供 75%暴击几率提高。",
+        "zh-TW": "寶鑽之遺是一種會增加75%暴擊率的魔遺。",
+        "ko-KR": "다이아몬드의 유산은 치명타 명중 확률을 75% 증가시키는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Gold": {
+      "family": "mages-legacy",
+      "source": "Legacy of Gold",
+      "names": {
+        "en": "Legacy of Gold",
+        "zh-CN": "黄金遗产",
+        "zh-TW": "黃金之遺",
+        "ko-KR": "금의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Gold is a Mage's Legacy which grants 45% increased Rarity of Items found.",
+        "zh-CN": "黄金遗产是一种法师的遗产，提供 45%物品稀有度提高。",
+        "zh-TW": "黃金之遺是一種會增加45%找到物品稀有度的魔遺。",
+        "ko-KR": "금의 유산은 발견하는 아이템의 희귀도를 45% 증가시키는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Granite": {
+      "family": "mages-legacy",
+      "source": "Legacy of Granite",
+      "names": {
+        "en": "Legacy of Granite",
+        "zh-CN": "坚岩遗产",
+        "zh-TW": "石化之遺",
+        "ko-KR": "화강암의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Granite is a Mage's Legacy which grants +2000 to Armour.",
+        "zh-CN": "坚岩遗产是一种法师的遗产，提供 2000 护甲提高。",
+        "zh-TW": "石化之遺是一種會+2000找到護甲的魔遺。",
+        "ko-KR": "화강암의 유산은 방어도를 +2000 부여하는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Jade": {
+      "family": "mages-legacy",
+      "source": "Legacy of Jade",
+      "names": {
+        "en": "Legacy of Jade",
+        "zh-CN": "青玉遗产",
+        "zh-TW": "翠玉之遺",
+        "ko-KR": "비취의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Jade is a Mage's Legacy which grants +2000 to Evasion Rating.",
+        "zh-CN": "青玉遗产是一种法师的遗产，提供 2000 闪避值提高。",
+        "zh-TW": "翠玉之遺是一種會+2000找到閃避的魔遺。",
+        "ko-KR": "비취의 유산은 [Evasioon|회피]를 +2000 부여하는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Quicksilver": {
+      "family": "mages-legacy",
+      "source": "Legacy of Quicksilver",
+      "names": {
+        "en": "Legacy of Quicksilver",
+        "zh-CN": "水银遗产",
+        "zh-TW": "水銀之遺",
+        "ko-KR": "수은의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Quicksilver is a Mage's Legacy which grants 30% increased Movement Speed.",
+        "zh-CN": "水银遗产是一种法师的遗产，提供 30%移动速度提高。",
+        "zh-TW": "水銀之遺是一種會增加30%移動速度的魔遺。",
+        "ko-KR": "수은의 유산은 이동 속도를 30% 증가시키는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Ruby": {
+      "family": "mages-legacy",
+      "source": "Legacy of Ruby",
+      "names": {
+        "en": "Legacy of Ruby",
+        "zh-CN": "红玉遗产",
+        "zh-TW": "紅玉之遺",
+        "ko-KR": "루비의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Ruby is a Mage's Legacy which grants +60% to Fire Resistance and +5% to Maximum Fire Resistance.",
+        "zh-CN": "红玉遗产是一种法师的遗产，提供 60%火焰抗性提高和 5%火焰抗性上限提高。",
+        "zh-TW": "紅玉之遺是一種會+60%火焰抗性和+5%最大火焰抗性的魔遺。",
+        "ko-KR": "루비의 유산은 화염 저항 +60%, 화염 저항 최대치 +5%를 부여하는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Sapphire": {
+      "family": "mages-legacy",
+      "source": "Legacy of Sapphire",
+      "names": {
+        "en": "Legacy of Sapphire",
+        "zh-CN": "蓝玉遗产",
+        "zh-TW": "藍玉之遺",
+        "ko-KR": "사파이어의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Sapphire is a Mage's Legacy which grants +60% to Cold Resistance and +5% to Maximum Cold Resistance.",
+        "zh-CN": "蓝玉遗产是一种法师的遗产，提供 60%冰霜抗性提高和 5%冰霜抗性上限提高。",
+        "zh-TW": "藍玉之遺是一種會+60%冰冷抗性和+5%最大冰冷抗性的魔遺。",
+        "ko-KR": "사파이어의 유산은 냉기 저항 +60%, 냉기 저항 최대치 +5%를 부여하는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Silver": {
+      "family": "mages-legacy",
+      "source": "Legacy of Silver",
+      "names": {
+        "en": "Legacy of Silver",
+        "zh-CN": "白银遗产",
+        "zh-TW": "真銀之遺",
+        "ko-KR": "은의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Silver is a Mage's Legacy which grants 30% increased Skill Speed.",
+        "zh-CN": "白银遗产是一种法师的遗产，提供 30%技能速度提高。",
+        "zh-TW": "真銀之遺是一種會增加30%技能速度的魔遺。",
+        "ko-KR": "은의 유산은 스킬 속도를 30% 증가시키는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Stibnite": {
+      "family": "mages-legacy",
+      "source": "Legacy of Stibnite",
+      "names": {
+        "en": "Legacy of Stibnite",
+        "zh-CN": "黑锑遗产",
+        "zh-TW": "迷霧之遺",
+        "ko-KR": "휘안석의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Stibnite is a Mage's Legacy which grants 150% increased Evasion Rating.",
+        "zh-CN": "黑锑遗产是一种法师的遗产，提供 150%闪避值提高。",
+        "zh-TW": "迷霧之遺為一種會增加150%閃避值的魔遺。",
+        "ko-KR": "휘안석의 유산은 회피를 150% 증가시키는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Sulphur": {
+      "family": "mages-legacy",
+      "source": "Legacy of Sulphur",
+      "names": {
+        "en": "Legacy of Sulphur",
+        "zh-CN": "硫磺遗产",
+        "zh-TW": "硫磺之遺",
+        "ko-KR": "유황의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Sulphur is a Mage's Legacy which grants 60% increased Damage, and makes the area within 2.5 metres of you Consecrated Ground while you're stationary.",
+        "zh-CN": "硫磺遗产是一种法师的遗产，提供 60%伤害提高，并且在你静止时，你周围 2.5 米内的区域变为奉献地面。",
+        "zh-TW": "硫磺之遺是一種會增加60%傷害、且使你於靜止狀態時在你周圍2.5公尺成為奉獻地面的魔遺。",
+        "ko-KR": "유황의 유산은 피해를 60% 증가시키고 정지 상태일 때 2.5미터 내의 영역을 신성화 지대로 만드는 마법사의 유산입니다."
+      }
+    },
+    "Legacy of Topaz": {
+      "family": "mages-legacy",
+      "source": "Legacy of Topaz",
+      "names": {
+        "en": "Legacy of Topaz",
+        "zh-CN": "黄玉遗产",
+        "zh-TW": "黃玉之遺",
+        "ko-KR": "토파즈의 유산"
+      },
+      "descriptions": {
+        "en": "Legacy of Topaz is a Mage's Legacy which grants +60% to Lightning Resistance and +5% to Maximum Lightning Resistance.",
+        "zh-CN": "黄玉遗产是一种法师的遗产，提供 60%闪电抗性提高和 5%闪电抗性上限提高。",
+        "zh-TW": "黃玉之遺是一種會+60%閃電抗性和+5%最大閃電抗性的魔遺。",
+        "ko-KR": "토파즈의 유산은 번개 저항 +60%, 번개 저항 최대치 +5%를 부여하는 마법사의 유산입니다."
+      }
+    }
+  }
+}

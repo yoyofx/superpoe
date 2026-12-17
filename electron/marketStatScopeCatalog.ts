@@ -2,12 +2,13 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { LuaFactory } from 'wasmoon'
 import { buildMarketStatScopeData, type MarketStatScopeData, type PobScopeSource } from '../src/engine/marketStatScope.js'
+import { buildSupplementalUniqueLines } from '../src/engine/marketUniqueSupplement.js'
 
 interface TradeStatGroup { entries?: Array<{ id?: string; text?: string }> }
 
 /** Evaluate trusted, bundled PoB data as Lua rather than guessing its table syntax. */
 export async function loadMarketStatScopes(dataRoot: string, descriptors: Array<[string, string]>,
-  localizers: Array<(name: string) => string> = []): Promise<MarketStatScopeData> {
+  localizers: Array<(name: string) => string> = [], uniqueCatalogFile?: string): Promise<MarketStatScopeData> {
   const lua = await new LuaFactory().createEngine({ functionTimeout: 15000 })
   const read = (file: string) => readFileSync(path.join(dataRoot, file), 'utf8').replace(/^\uFEFF/, '')
   const pobRoot = path.resolve(dataRoot, '..')
@@ -176,9 +177,21 @@ export async function loadMarketStatScopes(dataRoot: string, descriptors: Array<
       tradeStats?: TradeStatGroup[]
       treeNameAliases?: Record<string, string>
     }
+    const supplementalCatalog = uniqueCatalogFile || path.resolve(dataRoot, '../../data/poe2db-unique-catalog.json')
+    let supplementalUniques: string[] = []
+    if (existsSync(supplementalCatalog)) {
+      try {
+        supplementalUniques = buildSupplementalUniqueLines(
+          JSON.parse(readFileSync(supplementalCatalog, 'utf8').replace(/^\uFEFF/, '')),
+          parsed.uniques.map((unique) => unique.split(/\r?\n/, 1)[0]),
+        )
+      } catch {
+        // A missing or older supplemental catalog must not disable PoB scopes.
+      }
+    }
     const source: PobScopeSource = {
       bases: parsed.bases, baseVariants: parsed.baseVariants, mods: parsed.mods,
-      exclusive: parsed.exclusive, uniques: parsed.uniques,
+      exclusive: parsed.exclusive, uniques: [...parsed.uniques, ...supplementalUniques],
     }
     const tradeDescriptors = (parsed.tradeStats || []).flatMap((group) =>
       (group.entries || []).flatMap((entry) => entry.id && entry.text ? [[entry.id, entry.text] as [string, string]] : []))

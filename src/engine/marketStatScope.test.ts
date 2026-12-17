@@ -119,6 +119,30 @@ describe('market item to official stat scope', () => {
     expect(ids('Shared B')).toEqual(['explicit.stat_2|2'])
   })
 
+  it('maps randomly granted option pools to every matching official option', () => {
+    const data = buildMarketStatScopeData({
+      bases: { Diamond: { type: 'Jewel', tags: { jewel: true } } },
+      mods: {},
+      exclusive: [],
+      uniques: ['Pale Test\nDiamond\n'
+        + 'Grants a random Lesser Affinity\n'
+        + 'Grants a random Moderate Affinity\n'
+        + 'Grants (0-1) random Greater Affinity'],
+    }, [
+      ['explicit.stat_1|1', 'Grants Lesser Menace Affinity'],
+      ['explicit.stat_1|2', 'Grants Lesser Aegis Affinity'],
+      ['explicit.stat_2|1', 'Grants Moderate Horde Affinity'],
+      ['explicit.stat_2|2', 'Grants Moderate Molten Affinity'],
+      ['explicit.stat_3|1', 'Grants Greater Arcana Affinity'],
+      ['explicit.stat_3|2', 'Grants Greater Glacial Affinity'],
+    ])
+    expect(data.uniques[0].complete).toBe(true)
+    expect(new Set(data.uniques[0].ids)).toEqual(new Set([
+      'explicit.stat_1|1', 'explicit.stat_1|2', 'explicit.stat_2|1', 'explicit.stat_2|2',
+      'explicit.stat_3|1', 'explicit.stat_3|2',
+    ]))
+  })
+
   it('associates runic uniques strictly by original base, preserves actual fixed stats and prefers exact records', () => {
     const base = { type: 'Amulet', tags: { amulet: true } }
     const rune = { ...base, tags: { amulet: true, runeforged: true }, implicit: '+(7-9) to Strength' }
@@ -171,6 +195,21 @@ describe('market item to official stat scope', () => {
     uniques: ['Stars\nVariant: Legacy\nVariant: Current\n{variant:1}Old\n{variant:2}Current\n{variant:1}old property\n{variant:2}current property'],
     }, [['explicit.stat_10', 'current property']])
     expect(data.uniques).toEqual([{ name: 'Stars', base: 'Current', category: 'weapon.onemace', ids: ['explicit.stat_10'], complete: true }])
+  })
+
+  it('supplements PoB 0.26 with missing 1.0 uniques from the bundled PoE2DB catalog', async () => {
+    const data = await loadMarketStatScopes('public/pob-lua/Data', [
+      ['explicit.stat_1867001943|12', 'Grants Lesser Menace Affinity'],
+      ['explicit.stat_3850797892|1', 'Grants Moderate Molten Affinity'],
+      ['explicit.stat_2541588780|1', 'Grants Greater Molten Affinity'],
+    ], [], 'public/data/poe2db-unique-catalog.json')
+    const scope = resolveMarketStatScope(context('Diamond', "Pale Sovereign's Demand"), data)
+    expect(scope.kind).toBe('unique')
+    expect(scope.complete).toBe(true)
+    expect(scope.ids).toHaveLength(97)
+    expect(scope.ids).toContain('explicit.stat_1867001943|12')
+    expect(scope.ids).toContain('explicit.stat_3850797892|1')
+    expect(scope.ids).toContain('explicit.stat_2541588780|1')
   })
 
   it('evaluates production PoB data and reproduces the researched base/unique mappings', async () => {
@@ -230,6 +269,11 @@ describe('market item to official stat scope', () => {
     expect(flesh.ids).toContain('explicit.stat_3831171903|17')
     expect(flesh.ids!.filter((id) => id.startsWith('explicit.stat_3831171903|'))).toHaveLength(38)
     expect(flesh.complete).toBe(false)
+    const pale = resolveMarketStatScope(context('Diamond', "Pale Sovereign's Demand"), data)
+    expect(pale.kind).toBe('unique')
+    expect(pale.complete).toBe(true)
+    expect(pale.ids).toHaveLength(97)
+    expect(pale.ids).toContain('explicit.stat_1867001943|12')
     const fromNothing = resolveMarketStatScope(context('Diamond', 'From Nothing'), data)
     expect(fromNothing.kind).toBe('unique')
     expect(fromNothing.ids).toContain('explicit.stat_2422708892|59451')
