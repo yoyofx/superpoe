@@ -421,6 +421,10 @@
       "name": "",
       "iconName": "HinekorasFarsight",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Amulets/Uniques/HinekorasFarsight.webp",
+      "aliases": [
+        "Hinekoras Will",
+        "HinekorasFarsight"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/HinekorasFarsight.webp"
     },
     {
@@ -492,6 +496,10 @@
       "name": "",
       "iconName": "ReinsOfTheLord",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Amulets/Uniques/ReinsOfTheLord.webp",
+      "aliases": [
+        "Reins of the Lord",
+        "ReinsOfTheLord"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Amulets/Uniques/ReinsOfTheLord.webp"
     },
     {
@@ -1006,7 +1014,8 @@
       "aliases": [
         "Runeforged Reckoner Jacket",
         "BodyDexInt11",
-        "Runemastered Torment Jacket"
+        "Runemastered Torment Jacket",
+        "Reckoner Jacket"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Armours/BodyArmours/Basetypes/BodyDexInt11.webp"
     },
@@ -1639,7 +1648,8 @@
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr14.webp",
       "aliases": [
         "Runeforged Conqueror Plate",
-        "BodyStr14"
+        "BodyStr14",
+        "Conqueror Plate"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Armours/BodyArmours/Basetypes/BodyStr14.webp"
     },
@@ -3054,7 +3064,8 @@
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsInt07.webp",
       "aliases": [
         "Runeforged Studded Sandals",
-        "BootsInt07"
+        "BootsInt07",
+        "Studded Sandals"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Armours/Boots/Basetypes/BootsInt07.webp"
     },
@@ -3065,7 +3076,8 @@
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Armours/Boots/Basetypes/BootsInt08.webp",
       "aliases": [
         "Runeforged Elaborate Sandals",
-        "BootsInt08"
+        "BootsInt08",
+        "Elaborate Sandals"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Armours/Boots/Basetypes/BootsInt08.webp"
     },
@@ -6445,6 +6457,10 @@
       "name": "",
       "iconName": "BelmundsBandolier",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/BelmundsBandolier.webp",
+      "aliases": [
+        "Belmunds Bandolier",
+        "BelmundsBandolier"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Belts/Uniques/BelmundsBandolier.webp"
     },
     {
@@ -7088,6 +7104,17 @@
         "RefinedCrimsonIron"
       ],
       "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.webp"
+    },
+    {
+      "slug": "Sanguar_Resin",
+      "name": "",
+      "iconName": "SanguarResin",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp",
+      "aliases": [
+        "Sanguar Resin",
+        "SanguarResin"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp"
     },
     {
       "slug": "Glassblowers_Bauble",
@@ -10444,6 +10471,10 @@
       "name": "",
       "iconName": "CradleOfBlood",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Flasks/Uniques/CradleOfBlood.webp",
+      "aliases": [
+        "Cradle of Blood",
+        "CradleOfBlood"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Flasks/Uniques/CradleOfBlood.webp"
     },
     {
@@ -10569,7 +10600,10 @@
       "name": "",
       "iconName": "DeliriumJewel",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/DeliriumJewel.webp",
-      "aliases": [],
+      "aliases": [
+        "Megalomaniac",
+        "DeliriumJewel"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Jewels/DeliriumJewel.webp"
     },
     {
@@ -10610,7 +10644,10 @@
       "name": "",
       "iconName": "RitualJewel",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/RitualJewel.webp",
-      "aliases": [],
+      "aliases": [
+        "From Nothing",
+        "RitualJewel"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Jewels/RitualJewel.webp"
     },
     {
@@ -10739,6 +10776,10 @@
       "name": "",
       "iconName": "ConquerorsDemand",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp",
+      "aliases": [
+        "Pale Sovereigns Demand",
+        "ConquerorsDemand"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp"
     },
     {
@@ -14679,6 +14720,9 @@
       "name": "",
       "iconName": "Bluetongue",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Bluetongue.webp",
+      "aliases": [
+        "Bluetongue"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/Uniques/Bluetongue.webp"
     },
     {
@@ -15006,6 +15050,10 @@
       "name": "",
       "iconName": "TheSandsOfTime",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/TheSandsOfTime.webp",
+      "aliases": [
+        "The Sands of Time",
+        "TheSandsOfTime"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/OneHandWeapons/Scepters/Uniques/TheSandsOfTime.webp"
     },
     {
@@ -15890,6 +15938,10 @@
       "name": "",
       "iconName": "IronCommander",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.webp",
+      "aliases": [
+        "Ancestral Arbalest",
+        "IronCommander"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/IronCommander.webp"
     },
     {
@@ -15941,6 +15993,10 @@
       "name": "",
       "iconName": "VampiricCrossbow",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.webp",
+      "aliases": [
+        "Penance",
+        "VampiricCrossbow"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/Crossbows/Uniques/VampiricCrossbow.webp"
     },
     {
@@ -17075,10 +17131,24 @@
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Hiltless.webp"
     },
     {
+      "slug": "Echo_of_Kalandra",
+      "name": "",
+      "iconName": "IterExsilium",
+      "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.webp",
+      "aliases": [
+        "Echo of Kalandra",
+        "IterExsilium"
+      ],
+      "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.webp"
+    },
+    {
       "slug": "Makoto",
       "name": "",
       "iconName": "Makoto",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp",
+      "aliases": [
+        "Makoto"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp"
     },
     {
@@ -17097,6 +17167,10 @@
       "name": "",
       "iconName": "ReachOfNight",
       "source": "https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp",
+      "aliases": [
+        "Sable Edge",
+        "ReachOfNight"
+      ],
       "path": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp"
     },
     {
@@ -19703,6 +19777,7 @@
     "rawbloodstone": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RawBloodstone.webp",
     "refinedcrimsoniron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.webp",
     "sanguineiron": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.webp",
+    "sanguarresin": "/assets/items/poe2db/Art/2DItems/Currency/ConquerorsofWraeclast/SanguarResin.webp",
     "currencyflaskquality": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp",
     "glassblowersbauble": "/assets/items/poe2db/Art/2DItems/Currency/CurrencyFlaskQuality.webp",
     "deliriumendgamesocketable": "/assets/items/poe2db/Art/2DItems/Currency/Delirium/DeliriumEndgameSocketable.webp",
@@ -21869,6 +21944,8 @@
     "agnar": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Agnar.webp",
     "edgeofconfluence": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/EdgeOfConfluence.webp",
     "hiltless": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Hiltless.webp",
+    "echoofkalandra": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.webp",
+    "iterexsilium": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/IterExsilium.webp",
     "makoto": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/Makoto.webp",
     "orossacrifice": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/OrosSacrifice.webp",
     "reachofnight": "/assets/items/poe2db/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Unique/ReachOfNight.webp",
@@ -22109,5 +22186,5 @@
     "Shrine Sceptre (Purity of Lighting)": "Shrine Sceptre",
     "Guiding Palm": "Shrine Sceptre"
   },
-  "contentHash": "c7efd922983c676823ffa232f7f796e6ec4fce2610b1d486beb0797a0c13e047"
+  "contentHash": "bd8bfd5befec81313b2b0101a1408c5198266c03e7fca3869d73bcd790227fa1"
 }

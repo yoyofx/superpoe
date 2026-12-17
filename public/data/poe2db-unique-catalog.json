@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "pob": {
     "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git",
-    "commit": "9a094f80853e72e5ca4a71530363dd5ea478dcb0",
-    "version": "0.25.0",
-    "sourceTreeHash": "ceeec601a56f473c4fcf6f9aa4e1cd0d19627f57429e409256ef7cfcfd18d69c",
-    "sourceFileCount": 1067
+    "commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
+    "version": "0.26.0",
+    "sourceTreeHash": "9c32b3a37d42fa68b138cd9ac88c5e6e4fb4628e0e9eaf58b4341b09eebc17ca",
+    "sourceFileCount": 1342
   },
   "sources": {
     "us": {
       "url": "https://poe2db.tw/us/Unique_item",
-      "sha256": "13f92bd4f1e12a15899bd2d2f65cfff12c0b00e5ca4bd3837aef7fb6d62b9478"
+      "sha256": "b773bcabc15bb64fda34b60bd86f32baf85d862bd781812c8966e6a25c6730df"
     },
     "cn": {
       "url": "https://poe2db.tw/cn/Unique_item",
-      "sha256": "67afcb254609759da758e89552f9225f909a44d6c0004764fcdd00791fcab125"
+      "sha256": "119db8eb67839e0fbf1e6a4862e62ec3a6386d9d56f2f7246068dde0ba19ebd9"
     }
   },
   "entries": [
@@ -167,8 +167,8 @@
           ],
           "explicit": [
             "(130—180)% increased Physical Damage",
-            "50% increased Stun Buildup",
             "+(1—3) to Level of all Melee Skills",
+            "50% increased Stun Buildup",
             "Strike skills which create Bells are Ancestrally Boosted",
             "Skills which create Bells have +2 to Limit",
             "Bells you create are Immune to Elemental Ailments",
@@ -195,56 +195,6 @@
             "+2 生成钟的技能上限",
             "你生成的钟免疫元素异常状态",
             "使用该武器造成的击中不会计入摧毁钟所需的击中次数"
-          ],
-          "mutated": []
-        }
-      }
-    },
-    {
-      "id": "Alphas_Howl:0",
-      "slug": "Alphas_Howl",
-      "en": {
-        "name": "Alpha's Howl",
-        "base": "Plumed Cap",
-        "requirements": [
-          "Requires: Level 61, 86 Dex"
-        ],
-        "modifiers": {
-          "implicit": [
-            "Grants Skill: Level 14 Werewolf Pack"
-          ],
-          "explicit": [
-            "(80—100)% increased Evasion Rating",
-            "+60 to Spirit",
-            "+(50—75)% to Cold Resistance",
-            "Presence Radius is doubled",
-            "Packleader",
-            "can have unlimited pack companions [1]",
-            "pack companion damage +% final per parent melee attack [6]",
-            "pack companion damage +% final per parent melee attack max [30]"
-          ],
-          "mutated": []
-        }
-      },
-      "zhCN": {
-        "name": "极地之眼",
-        "base": "羽饰便帽",
-        "requirements": [
-          "需求： 等级 61, 86 敏捷"
-        ],
-        "modifiers": {
-          "implicit": [
-            "获得技能: 等级 14 狼人兽群"
-          ],
-          "explicit": [
-            "闪避值提高 (80—100)%",
-            "+60 精魂",
-            "冰霜抗性 +(50—75)%",
-            "在场范围翻倍",
-            "怪物群首领",
-            "can have unlimited pack companions [1]",
-            "pack companion damage +% final per parent melee attack [6]",
-            "pack companion damage +% final per parent melee attack max [30]"
           ],
           "mutated": []
         }
@@ -593,7 +543,7 @@
             "+(1—2) to Level of all Minion Skills",
             "+(10—15) to all Attributes",
             "+1% Chance to Block per Undead Minion",
-            "Minions Revive (30—50)% slower",
+            "Minions Revive (50—30)% slower",
             "+50 to Armour per Undead Minion"
           ],
           "mutated": []
@@ -636,7 +586,7 @@
             "Adds 10 to 15 Physical Damage to Attacks",
             "Aftershocks of Slam skills have (10—20)% chance to create Jagged Ground",
             "(20—30)% increased Glory generation",
-            "Melee Skills have (25—75)% reduced Detonation Time",
+            "Melee Skills have (75—25)% reduced Detonation Time",
             "10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
           ],
           "mutated": []
@@ -676,7 +626,7 @@
           ],
           "explicit": [
             "Delirium Fog in your Maps never dissipates",
-            "Delirium Fog in Map applies (-10—10)% reduced Deliriousness to Players"
+            "Delirium Fog in Map applies (10—-10)% reduced Deliriousness to Players"
           ],
           "mutated": []
         }
@@ -693,48 +643,6 @@
           "explicit": [
             "你地图中的惊悸迷雾永不消散",
             "地图中的惊悸迷雾使玩家的亢奋度降低 (-10—10)%"
-          ],
-          "mutated": []
-        }
-      }
-    },
-    {
-      "id": "Collapsing_Horizon:0",
-      "slug": "Collapsing_Horizon",
-      "en": {
-        "name": "Collapsing Horizon",
-        "base": "Aeonic Quarterstaff",
-        "requirements": [
-          "Requires: Level 61, 84 Dex, 34 Int"
-        ],
-        "modifiers": {
-          "implicit": [
-            "You can apply an additional Curse"
-          ],
-          "explicit": [
-            "+(3—6)% to Critical Hit Chance",
-            "+(2—4) to Level of all Elemental Skills",
-            "100% increased Elemental Damage",
-            "Trigger skills refund half of Energy spent"
-          ],
-          "mutated": []
-        }
-      },
-      "zhCN": {
-        "name": "崩塌视界",
-        "base": "亘古节杖",
-        "requirements": [
-          "需求： 等级 61, 84 敏捷, 34 智慧"
-        ],
-        "modifiers": {
-          "implicit": [
-            "你能施加一个额外诅咒"
-          ],
-          "explicit": [
-            "暴击几率 +(3—6)%",
-            "所有元素技能等级 +(2—4)",
-            "元素伤害提高 100%",
-            "触发技能有 100% 的几率返还消耗能量的一半"
           ],
           "mutated": []
         }
@@ -873,11 +781,11 @@
           ],
           "explicit": [
             "(30—50)% increased Spirit",
-            "Minions have (15—30)% reduced maximum Life",
+            "Minions have (30—15)% reduced maximum Life",
             "Gain Unholy Might for 10 seconds when your Minions Revive",
             "Your Minions Gain Unholy Might for 10 seconds when they Revive",
-            "Minions Revive (15—25)% faster",
-            "All Damage dealt by Minions Contributes to Freeze Buildup"
+            "All Damage dealt by Minions Contributes to Freeze Buildup",
+            "Minions Revive (15—25)% faster"
           ],
           "mutated": []
         }
@@ -1047,6 +955,38 @@
       }
     },
     {
+      "id": "Echo_of_Kalandra:0",
+      "slug": "Echo_of_Kalandra",
+      "en": {
+        "name": "Echo of Kalandra",
+        "base": "Primordial Blade",
+        "requirements": [
+          "Requires: Level 90, 84 Str, 84 Dex"
+        ],
+        "modifiers": {
+          "implicit": [
+            "Grants Skill: Level 20 Reflection",
+            "Bejewelled"
+          ],
+          "explicit": [
+            "(150—200)% increased Physical Damage",
+            "Gain 10% of Physical Damage as Extra Fire Damage per Ruby Socketed",
+            "Gain 10% of Physical Damage as Extra Lightning Damage per Emerald Socketed",
+            "Gain 10% of Physical Damage as Extra Cold Damage per Sapphire Socketed",
+            "Gain 10% of Physical Damage as each Damage Types per Diamond Socketed",
+            "(10—15)% increased Rarity of Items found",
+            "15% increased Attack Speed",
+            "+(5—10) to Level of all Sword Skill Gems",
+            "+(10—15) to all Attributes",
+            "Can only be wielded in the Main Hand",
+            "local level requirement override [90]"
+          ],
+          "mutated": []
+        }
+      },
+      "zhCN": null
+    },
+    {
       "id": "Edge_of_Confluence:0",
       "slug": "Edge_of_Confluence",
       "en": {
@@ -1153,8 +1093,8 @@
           "explicit": [
             "+20 Strength Requirement",
             "(49—61)% more Spell Physical Damage",
-            "(70—100)% increased Stun Buildup",
             "(5—10)% increased Cast Speed",
+            "(70—100)% increased Stun Buildup",
             "(10—20)% increased Area of Effect",
             "Cannot be Light Stunned while Channeling",
             "Enemies you Heavy Stun are permanently Crushed",
@@ -1626,50 +1566,6 @@
             "+(20—30) 力量",
             "每一点怒火还会使护甲提高 1%",
             "近战击中时获得 1 怒火"
-          ],
-          "mutated": []
-        }
-      }
-    },
-    {
-      "id": "Hyrris_Ire:0",
-      "slug": "Hyrris_Ire",
-      "en": {
-        "name": "Hyrri's Ire",
-        "base": "Adorned Coat",
-        "requirements": [
-          "Requires: Level 73, 121 Dex"
-        ],
-        "modifiers": {
-          "implicit": [
-            "You are Immune to Bleeding"
-          ],
-          "explicit": [
-            "(100—150)% increased Evasion Rating",
-            "Gain (10—20)% of Damage as Extra Cold Damage",
-            "+(30—40) to Dexterity",
-            "25% increased Freeze Duration on Enemies",
-            "Evasion Rating is doubled if you have not been Hit Recently"
-          ],
-          "mutated": []
-        }
-      },
-      "zhCN": {
-        "name": "西里的战衣",
-        "base": "华丽外套",
-        "requirements": [
-          "需求： 等级 73, 121 敏捷"
-        ],
-        "modifiers": {
-          "implicit": [
-            "免疫流血"
-          ],
-          "explicit": [
-            "闪避值提高 (100—150)%",
-            "获得等同于(10—20)%伤害的额外冰霜伤害",
-            "+(30—40) 敏捷",
-            "敌人被冻结的持续时间延长 25%",
-            "若你近期没有被击中，闪避值翻倍"
           ],
           "mutated": []
         }
@@ -2312,7 +2208,7 @@
           "explicit": [
             "(250—300)% increased Physical Damage",
             "(30—50)% increased Projectile Speed",
-            "(20—30)% reduced Attack Speed",
+            "(30—20)% reduced Attack Speed",
             "You can apply +(10—15) Maximum Impales on targets",
             "Inactive Ammunition Skills Overload a bolt every second",
             "Enemies killed with this Weapon explode, dealing 1% of their maximum Life as Physical Damage per Impale on them to targets within 2 metres"
@@ -2578,7 +2474,7 @@
             "+(175—225) to maximum Life",
             "(20—30)% increased Magnitude of Bleeding you inflict",
             "Losing Life causes you to gain that much Corrupted Blood",
-            "(25—100)% reduced additional Life Loss from Corrupted Blood",
+            "(100—25)% reduced additional Life Loss from Corrupted Blood",
             "When Corrupted Blood reaches half your maximum Life, remove it to gain Petrified Blood"
           ],
           "mutated": []
@@ -2700,7 +2596,8 @@
           ],
           "mutated": []
         }
-      }
+      },
+      "pobRaw": "Rarity: UNIQUE\nSable Edge\nCovetous Blade\nQuality: 0\nLevelReq: 65\nImplicits: 2\nGrants Skill: Level 15 Feasting Blade\n{range:0.5}Leeches (15-20)% of Physical Damage as Life\n{range:0.5}(250-350)% increased Physical Damage\n{range:0.5}+(2-3) to Level of all Melee Skills\n{range:0.5}+(20-30) to Strength and Dexterity\nBleeding you inflict deals damage 100% faster\n25% increased Attack Speed while Leeching\nLife Leech effects are not removed when Unreserved Life is Filled"
     },
     {
       "id": "Screamcatcher:0",
@@ -2904,7 +2801,8 @@
           ],
           "mutated": []
         }
-      }
+      },
+      "pobRaw": "Rarity: UNIQUE\nSeven-League Step\nFeatherweight Boots\nQuality: 0\nLevelReq: 1\nImplicits: 0\n40% increased Movement Speed"
     },
     {
       "id": "Shattered_Moon:0",
@@ -2994,7 +2892,8 @@
           ],
           "mutated": []
         }
-      }
+      },
+      "pobRaw": "Rarity: UNIQUE\nShiversting\nBastard Sword\nQuality: 0\nLevelReq: 5\nImplicits: 1\nGrants Skill: Level 2 Arctic Cyclone\n{range:0.5}(60-90)% increased Physical Damage\n{range:0.5}Adds (15-20) to (30-40) Cold Damage\n{range:0.5}Leeches (8-10)% of Physical Damage as Mana\n50% increased Freeze Buildup\nCannot be Frozen"
     },
     {
       "id": "Siegebreaker:0",
@@ -3009,7 +2908,7 @@
           "implicit": [
             "Grants Skill: Level 12 Bunkerbuster",
             "Has (1—3) Charm Slots",
-            "(10—15)% reduced Charm Charges used"
+            "(15—10)% reduced Charm Charges used"
           ],
           "explicit": [
             "+(60—100) to maximum Life",
@@ -3931,11 +3830,11 @@
         "modifiers": {
           "implicit": [],
           "explicit": [
+            "+(100—150) to Ailment Threshold",
             "20% increased Experience gain",
             "1% reduced Experience gained per 5 Player levels",
             "Ignore all Movement Penalties from Armour",
             "You cannot increase the Rarity of Items found",
-            "+(100—150) to Ailment Threshold",
             "Wayfarer"
           ],
           "mutated": []
@@ -3978,7 +3877,7 @@
           "explicit": [
             "+(100—150) to Spirit",
             "+1 to Level of all Minion Skills",
-            "(10—20)% reduced Cast Speed",
+            "(20—10)% reduced Cast Speed",
             "Minions deal (80—120)% increased Damage",
             "Minions explode on death, dealing (8—12)% of their maximum",
             "life as Physical Damage to enemies within 2 metres"
@@ -4003,50 +3902,6 @@
             "施法速度降低 (10—20)%",
             "召唤生物的伤害提高 (80—120)%",
             "召唤生物死亡时爆炸，并对 2 米范围内的敌人造成等同于生命上限 (8—12)% 的物理伤害"
-          ],
-          "mutated": []
-        }
-      }
-    },
-    {
-      "id": "Thunderstep:0",
-      "slug": "Thunderstep",
-      "en": {
-        "name": "Thunderstep",
-        "base": "Studded Boots",
-        "requirements": [
-          "Requires: Level 28, 39 Dex"
-        ],
-        "modifiers": {
-          "implicit": [
-            "Grants Skill: Level 8 Thunderous Impact"
-          ],
-          "explicit": [
-            "(15—25)% increased Movement Speed",
-            "(80—100)% increased Evasion Rating",
-            "+(3—5)% to Maximum Lightning Resistance",
-            "+(30—50)% to Lightning Resistance",
-            "Skills which leap into the air Trigger Thunderous Impact when you land"
-          ],
-          "mutated": []
-        }
-      },
-      "zhCN": {
-        "name": "雷鸣步伐",
-        "base": "镶钉长靴",
-        "requirements": [
-          "需求： 等级 28, 39 敏捷"
-        ],
-        "modifiers": {
-          "implicit": [
-            "获得技能: 等级 8 雷霆冲击"
-          ],
-          "explicit": [
-            "移动速度提高 (15—25)%",
-            "闪避值提高 (80—100)%",
-            "+(3—5)%闪电抗性上限",
-            "闪电抗性 +(30—50)%",
-            "会跳跃的技能在落地时触发雷鸣冲击"
           ],
           "mutated": []
         }
@@ -4243,9 +4098,9 @@
           ],
           "explicit": [
             "(120—140)% increased Physical Damage",
-            "(30—60)% increased Presence Area of Effect",
             "+(3—6)% to Critical Hit Chance",
             "Regenerate 0.33 Life per second per 10 Corrupted Blood removed by your Hits Recently",
+            "(30—60)% increased Presence Area of Effect",
             "50% chance to inflict Bleeding on Hit",
             "Projectiles from Dagger Skills can Chain from any number of Bleeding targets"
           ],
@@ -4271,44 +4126,6 @@
             "近期你的击中每移除 10 点腐化之血，每秒回复 0.33 点生命",
             "击中有 50% 的几率造成流血",
             "匕首技能的投射物可从任意数量的流血目标处连锁"
-          ],
-          "mutated": []
-        }
-      }
-    },
-    {
-      "id": "Vis_Mortis:0",
-      "slug": "Vis_Mortis",
-      "en": {
-        "name": "Vis Mortis",
-        "base": "Scholar's Raiment",
-        "requirements": [
-          "Requires: Level 58, 92 Int"
-        ],
-        "modifiers": {
-          "implicit": [],
-          "explicit": [
-            "(70—100)% increased Energy Shield",
-            "+(70—100) to maximum Mana",
-            "Minions have 50% reduced maximum Life",
-            "Minions have Unholy Might"
-          ],
-          "mutated": []
-        }
-      },
-      "zhCN": {
-        "name": "兀鸣",
-        "base": "学者法衣",
-        "requirements": [
-          "需求： 等级 58, 92 智慧"
-        ],
-        "modifiers": {
-          "implicit": [],
-          "explicit": [
-            "能量护盾提高 (70—100)%",
-            "+(70—100) 魔力上限",
-            "召唤生物的生命上限降低 50%",
-            "召唤生物获得不洁之力"
           ],
           "mutated": []
         }
@@ -4426,7 +4243,8 @@
           ],
           "mutated": []
         }
-      }
+      },
+      "pobRaw": "Rarity: UNIQUE\nVow of Naoma\nWayfarer Jacket\nEvasion: 314\nEnergy Shield: 113\nQuality: 0\nLevelReq: 28\nImplicits: 1\nGrants Skill: Level 8 Dancing Mirages\n{range:0.5}(150-200)% increased Evasion and Energy Shield\n{range:0.5}+(20-30)% to Lightning Resistance\n20% less Damage taken if you have not been Hit Recently\n100% increased Evasion Rating if you have been Hit Recently"
     },
     {
       "id": "Windripper:0",
@@ -4497,7 +4315,7 @@
             "Hits with this Weapon Impale Frozen Enemies 5 times",
             "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
             "Freezes targets with Opening Blows",
-            "(40—50)% less Freeze Duration on Enemies"
+            "(50—40)% less Freeze Duration on Enemies"
           ],
           "mutated": []
         }
@@ -4536,7 +4354,7 @@
           ],
           "explicit": [
             "Breach Hives in Map have (2—5) additional waves of Hiveborn Monsters",
-            "Breaches in Map have (-10—20)% reduced Pack Size",
+            "Breaches in Map have (20—-10)% reduced Pack Size",
             "Unstable Breaches in Map take 120 additional seconds to collapse after timer is filled",
             "Unstable Breaches in Map spawn (2—5) additional Rare Monsters when Stabilised"
           ],
@@ -4579,7 +4397,7 @@
             "(210—270)% increased Evasion and Energy Shield",
             "Lose 1% of maximum Life per second while you have a Soul",
             "Life Regeneration can Overflow Maximum Life",
-            "(0—50)% less Life Regeneration Rate",
+            "(50—0)% less Life Regeneration Rate",
             "(2—4)% increased Life Regeneration rate per Soul",
             "Soul Eater"
           ],
