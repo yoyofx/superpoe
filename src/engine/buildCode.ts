@@ -262,8 +262,19 @@ export function getBuildActiveWeaponSet(code?: string | null): 1 | 2 {
     const itemSets = Array.isArray(items.ItemSet) ? items.ItemSet : items.ItemSet ? [items.ItemSet] : []
     const activeId = String(items.activeItemSet ?? (itemSets[0] as Record<string, unknown> | undefined)?.id ?? '')
     const activeSet = itemSets.find((entry) => String((entry as Record<string, unknown>).id ?? '') === activeId) as Record<string, unknown> | undefined
-    const useSecond = activeSet?.useSecondWeaponSet ?? items.useSecondWeaponSet
-    return String(useSecond) === 'true' ? 2 : 1
+    const definedWeaponSet = (entry: Record<string, unknown> | undefined): 1 | 2 | null => {
+      if (!entry) return null
+      const numeric = Number(entry.weaponSet)
+      if (numeric === 1) return 1
+      if (numeric === 2) return 2
+      if (entry.useSecondWeaponSet != null) return String(entry.useSecondWeaponSet) === 'true' ? 2 : 1
+      return null
+    }
+    const activeWeaponSet = definedWeaponSet(activeSet)
+    if (activeWeaponSet) return activeWeaponSet
+    const itemsWeaponSet = definedWeaponSet(items)
+    if (itemsWeaponSet) return itemsWeaponSet
+    return 1
   } catch {
     return 1
   }
@@ -291,17 +302,20 @@ export function setBuildEquipmentSelection(
 
   let matchedItemSet = false
   const selectedWeaponSet = String(useSecondWeaponSet)
+  const selectedWeaponSetNumber = useSecondWeaponSet ? '2' : '1'
   const withItemSet = xml.replace(/<ItemSet\b[^>]*>/gi, (tag) => {
     const id = tag.match(/\bid\s*=\s*(["'])(.*?)\1/i)?.[2]
     if (id !== selectedItemSetId) return tag
     matchedItemSet = true
-    return upsertTagAttribute(tag, 'useSecondWeaponSet', selectedWeaponSet)
+    const withLegacyFlag = upsertTagAttribute(tag, 'useSecondWeaponSet', selectedWeaponSet)
+    return upsertTagAttribute(withLegacyFlag, 'weaponSet', selectedWeaponSetNumber)
   })
   if (!matchedItemSet) return xml
 
   return withItemSet.replace(/<Items\b[^>]*>/i, (tag) => {
     const active = upsertTagAttribute(tag, 'activeItemSet', selectedItemSetId)
-    return upsertTagAttribute(active, 'useSecondWeaponSet', selectedWeaponSet)
+    const withLegacyFlag = upsertTagAttribute(active, 'useSecondWeaponSet', selectedWeaponSet)
+    return upsertTagAttribute(withLegacyFlag, 'weaponSet', selectedWeaponSetNumber)
   })
 }
 

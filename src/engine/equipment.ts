@@ -9,6 +9,12 @@ function asArray<T>(value: T | T[] | undefined): T[] {
   return Array.isArray(value) ? value : [value]
 }
 
+function parseWeaponSet(node: Record<string, unknown>): 1 | 2 | 3 {
+  const numeric = Number(node.weaponSet)
+  if (numeric === 1 || numeric === 2 || numeric === 3) return numeric
+  return String(node.useSecondWeaponSet) === 'true' ? 2 : 1
+}
+
 function parseItem(id: string, rawValue: unknown): EquipmentItem {
   const raw = String(rawValue ?? '').trim()
   const lines = raw.split(/\r?\n/).reduce<string[]>((result, line) => {
@@ -86,16 +92,20 @@ export function parseEquipmentXml(xml: string): EquipmentData | null {
     if (id) itemsById[id] = parseItem(id, node['#text'])
   }
 
-  const itemSets: EquipmentSet[] = asArray<Record<string, unknown>>(itemsNode.ItemSet).map((node, index) => ({
-    id: String(node.id ?? index + 1),
-    title: String(node.title ?? `Set ${index + 1}`),
-    useSecondWeaponSet: String(node.useSecondWeaponSet) === 'true',
-    slots: asArray(node.Slot as Record<string, unknown> | Record<string, unknown>[] | undefined).map((slot) => ({
-      name: String(slot.name ?? ''),
-      itemId: String(slot.itemId ?? ''),
-      active: slot.active == null || String(slot.active) === 'true',
-    })).filter((slot) => slot.name),
-  }))
+  const itemSets: EquipmentSet[] = asArray<Record<string, unknown>>(itemsNode.ItemSet).map((node, index) => {
+    const weaponSet = parseWeaponSet(node)
+    return {
+      id: String(node.id ?? index + 1),
+      title: String(node.title ?? `Set ${index + 1}`),
+      weaponSet,
+      useSecondWeaponSet: weaponSet === 2,
+      slots: asArray(node.Slot as Record<string, unknown> | Record<string, unknown>[] | undefined).map((slot) => ({
+        name: String(slot.name ?? ''),
+        itemId: String(slot.itemId ?? ''),
+        active: slot.active == null || String(slot.active) === 'true',
+      })).filter((slot) => slot.name),
+    }
+  })
 
   return {
     itemsById,

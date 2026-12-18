@@ -72,6 +72,23 @@ local function installLocalIdolBonding(itemClass)
 	end
 end
 
+local function installFlaskSlotCompatibility()
+	local itemsTabClass = common and common.classes and common.classes.ItemsTab
+	if not itemsTabClass or itemsTabClass.superpoeFlaskSlotCompatibilityInstalled then return end
+	local isItemValidForSlot = itemsTabClass.IsItemValidForSlot
+	if type(isItemValidForSlot) ~= "function" then return end
+
+	itemsTabClass.IsItemValidForSlot = function(self, item, slotName, ...)
+		if isItemValidForSlot(self, item, slotName, ...) then return true end
+		if type(item) ~= "table" or item.type ~= "Flask" or not item.base then return false end
+		local subType = item.base.subType
+		if slotName == "Flask 1" and subType == "Life" then return true end
+		if slotName == "Flask 2" and subType == "Mana" then return true end
+		return false
+	end
+	itemsTabClass.superpoeFlaskSlotCompatibilityInstalled = true
+end
+
 function compatibility.install(modLib)
 	if modLib.superpoeItemAffixCompatibilityInstalled then return end
 	if not common.classes.Item then LoadModule("Classes/Item") end
@@ -79,6 +96,7 @@ function compatibility.install(modLib)
 	-- Newer PoB versions handle bonded rune and idol scope in their item class.
 	local useBondedCompatibility = itemClass and not itemClass.GetActiveModListForSlotNum
 	if useBondedCompatibility then installLocalIdolBonding(itemClass) end
+	installFlaskSlotCompatibility()
 	local parseMod = modLib.parseMod
 	modLib.parseMod = function(line, ...)
 		local mods, extra = parseMod(line, ...)

@@ -129,6 +129,16 @@ describe('equipment XML parser', () => {
     ])
   })
 
+  it('prefers the PoB weaponSet number over the legacy useSecondWeaponSet flag', () => {
+    const result = parseEquipmentXml(`<PathOfBuilding2><Items activeItemSet="1" weaponSet="1" useSecondWeaponSet="false">
+      <ItemSet id="1" weaponSet="2" useSecondWeaponSet="false"/>
+      <ItemSet id="2" weaponSet="1" useSecondWeaponSet="true"/>
+    </Items></PathOfBuilding2>`)
+
+    expect(result?.itemSets[0]).toMatchObject({ weaponSet: 2, useSecondWeaponSet: true })
+    expect(result?.itemSets[1]).toMatchObject({ weaponSet: 1, useSecondWeaponSet: false })
+  })
+
   it('defines equipment UI strings in every supported language', () => {
     const languages: Language[] = ['en', 'zh-rCN', 'zh-rTW', 'ko-KR']
     const requiredKeys = [

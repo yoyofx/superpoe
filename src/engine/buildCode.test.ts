@@ -108,9 +108,9 @@ describe('front-end build code encode/decode', () => {
 
     const selected = setBuildEquipmentSelection(xml, '2', true)
 
-    expect(selected).toContain('<Items activeItemSet="2" useSecondWeaponSet="true">')
+    expect(selected).toContain('<Items activeItemSet="2" useSecondWeaponSet="true" weaponSet="2">')
     expect(selected).toContain('<ItemSet id="1" useSecondWeaponSet="false">')
-    expect(selected).toContain('<ItemSet id="2" title="Swap" useSecondWeaponSet="true">')
+    expect(selected).toContain('<ItemSet id="2" title="Swap" useSecondWeaponSet="true" weaponSet="2">')
     expect(selected).toContain('<Item id="1">Rarity: NORMAL\nTest Item</Item>')
   })
 
@@ -124,8 +124,16 @@ describe('front-end build code encode/decode', () => {
     expect(getBuildActiveWeaponSet('invalid')).toBe(1)
   })
 
+  it('gives the PoB weaponSet number priority when reading the active set', () => {
+    const xml = `<PathOfBuilding2><Items activeItemSet="1" weaponSet="1">
+      <ItemSet id="1" weaponSet="2" useSecondWeaponSet="false"/>
+    </Items></PathOfBuilding2>`
+
+    expect(getBuildActiveWeaponSet(encodeXml(xml))).toBe(2)
+  })
+
   it('falls back to the weapon set selected on Items', () => {
-    const xml = '<PathOfBuilding2><Items useSecondWeaponSet="true"/></PathOfBuilding2>'
+    const xml = '<PathOfBuilding2><Items weaponSet="2" useSecondWeaponSet="false"/></PathOfBuilding2>'
 
     expect(getBuildActiveWeaponSet(encodeXml(xml))).toBe(2)
   })
@@ -148,8 +156,8 @@ describe('front-end build code encode/decode', () => {
       useSecondWeaponSet: true,
     })
 
-    expect(encoded.xml).toContain('<Items activeItemSet="1" useSecondWeaponSet="true">')
-    expect(encoded.xml).toContain('<ItemSet id="1" useSecondWeaponSet="true"/>')
+    expect(encoded.xml).toContain('<Items activeItemSet="1" useSecondWeaponSet="true" weaponSet="2">')
+    expect(encoded.xml).toContain('<ItemSet id="1" useSecondWeaponSet="true" weaponSet="2"/>')
     expect(decodeBuildCode(encoded.code).xml).toBe(encoded.xml)
   })
 
@@ -173,9 +181,9 @@ describe('front-end build code encode/decode', () => {
       useSecondWeaponSet: true,
     })
 
-    expect(encoded.xml).toContain('<Items activeItemSet="2" useSecondWeaponSet="true">')
+    expect(encoded.xml).toContain('<Items activeItemSet="2" useSecondWeaponSet="true" weaponSet="2">')
     expect(encoded.xml).toContain('<ItemSet id="1" useSecondWeaponSet="false"><Slot name="Weapon 1" itemId="10"/></ItemSet>')
-    expect(encoded.xml).toContain('<ItemSet id="2" title="Boss" useSecondWeaponSet="true"><Slot name="Weapon 1" itemId="20"/></ItemSet>')
+    expect(encoded.xml).toContain('<ItemSet id="2" title="Boss" useSecondWeaponSet="true" weaponSet="2"><Slot name="Weapon 1" itemId="20"/></ItemSet>')
     expect(encoded.xml).toContain('<Config activeConfigSet="2">')
     expect(encoded.xml).toContain('<ConfigSet id="1" title="Mapping"><Input name="conditionMoving" boolean="false"/></ConfigSet>')
     expect(encoded.xml).toContain('<ConfigSet id="2" title="Boss"><Input name="conditionMoving" boolean="true"/><Placeholder name="enemyLevel" number="82"/></ConfigSet>')

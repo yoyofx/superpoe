@@ -3,7 +3,7 @@
   "name": "superpoe",
   "source": "lua/superpoe",
   "fileCount": 6,
-  "totalBytes": 68715,
+  "totalBytes": 69796,
   "files": [
     {
       "path": "AttributeProbeBatch.lua",
@@ -17,13 +17,13 @@
     },
     {
       "path": "EquipmentDifference.lua",
-      "hash": "341b007ef8693124c982f33aa957161c9407a88e3f3fa4c44cd0ecbfa582adb1",
-      "size": 24091
+      "hash": "ed2d2d2cc96cd85706a05078ea4a1abfd9b6b5faa289ab269454b9e0a48afe3a",
+      "size": 24302
     },
     {
       "path": "ItemAffixCompatibility.lua",
-      "hash": "1c7a4b4807e0d7ff524cab124f3dcd81055dafe4ac0c71d5e2d502de153ab397",
-      "size": 4305
+      "hash": "89eefbf628921bb27161019ba5252ff038e64853e58264c945816850e2495791",
+      "size": 5175
     },
     {
       "path": "SkillGroupRuntime.lua",
