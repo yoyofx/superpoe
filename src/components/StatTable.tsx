@@ -27,7 +27,7 @@ export function StatTable({ page = false }: { page?: boolean }) {
   })
   const containerClass = page
     ? 'calculation-panel'
-    : 'fixed bottom-4 right-4 z-30 min-w-[240px] max-w-[300px] max-h-[70vh] overflow-y-auto rounded border border-[#454137] bg-[#111311]/95 shadow-xl'
+    : 'fixed bottom-4 right-4 z-30 min-w-[240px] max-w-[300px] max-h-[70vh] overflow-y-auto rounded border border-[#1c1c1c] bg-[#060606]/95 shadow-xl'
 
   const toggle = useCallback((sec: SectionKey) => {
     setOpenSections((prev) => ({ ...prev, [sec]: !prev[sec] }))

@@ -223,25 +223,25 @@ export function JewelSocketPanel() {
 
   if (!isSocket || !selectedNodeId) return null
   return (
-    <aside className="fixed bottom-4 right-4 z-40 w-[min(390px,calc(100vw-32px))] border border-[#806b4a] bg-[#090a09]/95 text-[#d7d2c5] shadow-2xl backdrop-blur-sm" aria-label={l('Jewel socket', '珠宝插槽', '珠寶插槽', '주얼 슬롯')}>
-      <header className="flex items-center gap-2 border-b border-[#40382d] bg-[#151612] px-3 py-2">
+    <aside className="fixed bottom-4 right-4 z-40 w-[min(390px,calc(100vw-32px))] border border-[#1f1f1f] bg-[#060606]/95 text-[#e5e5e5] shadow-2xl backdrop-blur-sm" aria-label={l('Jewel socket', '珠宝插槽', '珠寶插槽', '주얼 슬롯')}>
+      <header className="flex items-center gap-2 border-b border-[#181818] bg-[#0b0b0b] px-3 py-2">
         <Gem className="h-4 w-4 text-[#c87ada]" />
-        <strong className="min-w-0 flex-1 truncate text-[13px] text-[#f4e6b8]">{l('Jewel socket', '珠宝插槽', '珠寶插槽', '주얼 슬롯')} · {selectedNodeId}</strong>
-        <button type="button" className="grid h-6 w-6 place-items-center text-[#8e8779] hover:text-[#f0d69b]" onClick={closePanel} aria-label={l('Close', '关闭', '關閉', '닫기')}><X className="h-4 w-4" /></button>
+        <strong className="min-w-0 flex-1 truncate text-[13px] text-[#f3f3f3]">{l('Jewel socket', '珠宝插槽', '珠寶插槽', '주얼 슬롯')} · {selectedNodeId}</strong>
+        <button type="button" className="grid h-6 w-6 place-items-center text-[#8f8f8f] hover:text-[#f3f3f3]" onClick={closePanel} aria-label={l('Close', '关闭', '關閉', '닫기')}><X className="h-4 w-4" /></button>
       </header>
       <div className="space-y-2 px-3 py-3 text-[12px]">
-        {!allocated ? <p className="text-[#c28b55]">{l('Allocate this socket before binding a jewel.', '请先分配这个珠宝孔，再绑定珠宝。', '請先分配這個珠寶孔，再鑲嵌珠寶。', '주얼을 장착하기 전에 슬롯을 할당하세요.')}</p> : socketedJewel ? (
-          <div className="border border-[#493d2f] bg-[#11130f] px-2.5 py-2">
-            <strong className="block text-[#f0d69b]">{translateEquipmentItemName(socketedJewel.name, socketedJewel.rarity, language)}</strong>
+        {!allocated ? <p className="text-[#d2a16c]">{l('Allocate this socket before binding a jewel.', '请先分配这个珠宝孔，再绑定珠宝。', '請先分配這個珠寶孔，再鑲嵌珠寶。', '주얼을 장착하기 전에 슬롯을 할당하세요.')}</p> : socketedJewel ? (
+          <div className="border border-[#1a1a1a] bg-[#070707] px-2.5 py-2">
+            <strong className="block text-[#f3f3f3]">{translateEquipmentItemName(socketedJewel.name, socketedJewel.rarity, language)}</strong>
             {socketedJewel.baseType && <small className="block text-[#8fb0d8]">{translateGameText(socketedJewel.baseType, language)}</small>}
-            {currentLines.length > 0 && <div className="mt-1 space-y-0.5 text-[#c8c4ba]">{currentLines.map((line, index) => <div key={`${line}-${index}`}>{translateGameText(line, language)}</div>)}</div>}
+            {currentLines.length > 0 && <div className="mt-1 space-y-0.5 text-[#c1c1c1]">{currentLines.map((line, index) => <div key={`${line}-${index}`}>{translateGameText(line, language)}</div>)}</div>}
           </div>
-        ) : <p className="text-[#c28b55]">{l('This allocated socket has no jewel.', '这个已分配的孔还没有绑定珠宝。', '這個已分配的插槽尚未鑲嵌珠寶。', '할당된 슬롯에 주얼이 없습니다.')}</p>}
-        {radiusDefinitions.length > 0 && <div ref={radiusPickerRef} className="relative grid gap-1 text-[11px] text-[#aaa294]">
+        ) : <p className="text-[#d2a16c]">{l('This allocated socket has no jewel.', '这个已分配的孔还没有绑定珠宝。', '這個已分配的插槽尚未鑲嵌珠寶。', '할당된 슬롯에 주얼이 없습니다.')}</p>}
+        {radiusDefinitions.length > 0 && <div ref={radiusPickerRef} className="relative grid gap-1 text-[11px] text-[#929292]">
           <span>{l('Reference range', '参考范围', '參考範圍', '참조 범위')}</span>
           <button
             type="button"
-            className="flex h-7 min-w-0 items-center gap-2 border border-[#4d463a] bg-[#0b0d0b] px-2 text-left text-[11px] text-[#d0c7b6] outline-none hover:border-[#806b4a]"
+            className="flex h-7 min-w-0 items-center gap-2 border border-[#1f1f1f] bg-[#060606] px-2 text-left text-[11px] text-[#dcdcdc] outline-none hover:border-[#777777]"
             aria-haspopup="listbox"
             aria-expanded={radiusMenuOpen}
             onClick={() => {
@@ -250,19 +250,19 @@ export function JewelSocketPanel() {
             }}
           >
             <span className="min-w-0 flex-1 truncate">{activeRadiusDefinition ? radiusLabel(activeRadiusDefinition.label, language) : l('Hidden', '不显示', '不顯示', '숨김')}</span>
-            <ChevronDown className={`h-3.5 w-3.5 flex-none text-[#8f8066] transition-transform${radiusMenuOpen ? ' rotate-180' : ''}`} />
+            <ChevronDown className={`h-3.5 w-3.5 flex-none text-[#919191] transition-transform${radiusMenuOpen ? ' rotate-180' : ''}`} />
           </button>
           {radiusMenuOpen && <div
             role="listbox"
             aria-label={l('Reference range', '参考范围', '參考範圍', '참조 범위')}
-            className="absolute bottom-full left-0 right-0 z-30 mb-1 max-h-56 overflow-y-auto border border-[#66563d] bg-[#0d100d] py-1 shadow-xl"
+            className="absolute bottom-full left-0 right-0 z-30 mb-1 max-h-56 overflow-y-auto border border-[#212121] bg-[#060606] py-1 shadow-xl"
             onMouseLeave={restoreRadiusSelection}
           >
             <button
               type="button"
               role="option"
               aria-selected={radiusSelection == null}
-              className={`flex w-full items-center px-2 py-1.5 text-left text-[11px] hover:bg-[#29251c]${activeRadiusIndex == null || activeRadiusIndex === 0 ? ' bg-[#242017] text-[#f0d69b]' : ' text-[#aaa294]'}`}
+              className={`flex w-full items-center px-2 py-1.5 text-left text-[11px] hover:bg-[#111111]${activeRadiusIndex == null || activeRadiusIndex === 0 ? ' bg-[#131313] text-[#f3f3f3]' : ' text-[#a1a1a1]'}`}
               onMouseEnter={() => hoverRadiusSelection(null)}
               onFocus={() => hoverRadiusSelection(null)}
               onClick={() => commitRadiusSelection(null)}
@@ -275,7 +275,7 @@ export function JewelSocketPanel() {
                 type="button"
                 role="option"
                 aria-selected={radiusSelection === definition.index}
-                className={`flex w-full items-center px-2 py-1.5 text-left text-[11px] hover:bg-[#29251c]${activeRadiusIndex === definition.index ? ' bg-[#242017] text-[#f0d69b]' : ' text-[#aaa294]'}`}
+                className={`flex w-full items-center px-2 py-1.5 text-left text-[11px] hover:bg-[#111111]${activeRadiusIndex === definition.index ? ' bg-[#131313] text-[#f3f3f3]' : ' text-[#a1a1a1]'}`}
                 onMouseEnter={() => hoverRadiusSelection(definition.index)}
                 onFocus={() => hoverRadiusSelection(definition.index)}
                 onClick={() => commitRadiusSelection(definition.index)}
@@ -287,13 +287,13 @@ export function JewelSocketPanel() {
         </div>}
         {error && <p className="text-[#d58b82]">{error}</p>}
         {allocated && <div className="flex flex-wrap gap-2">
-          <button type="button" className="inline-flex items-center gap-1.5 border border-[#806b4a] bg-[#2a2418] px-2.5 py-1.5 text-[#f0d69b] hover:bg-[#3a2e1c] disabled:opacity-50" disabled={busy} onClick={() => setOpen(true)}>
+          <button type="button" className="inline-flex items-center gap-1.5 border border-[#555555] bg-[#191919] px-2.5 py-1.5 text-[#f3f3f3] hover:bg-[#202020] disabled:opacity-50" disabled={busy} onClick={() => setOpen(true)}>
             {socketedJewel ? <Replace className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
             {socketedJewel ? l('Replace jewel', '替换珠宝', '替換珠寶', '주얼 교체') : l('Bind jewel', '绑定珠宝', '綁定珠寶', '주얼 장착')}
           </button>
           {socketedJewel && <>
-            <button type="button" className="inline-flex items-center gap-1.5 border border-[#685447] bg-[#211b17] px-2.5 py-1.5 text-[#e0b991] hover:bg-[#30231c] disabled:opacity-50" disabled={busy || collecting || saved} onClick={() => void saveJewel(false)}><Bookmark className="h-3.5 w-3.5" />{saved ? l('Saved', '已收藏', '已收藏', '저장됨') : collecting ? l('Saving…', '收藏中…', '收藏中…', '저장 중…') : l('Save jewel', '收藏珠宝', '收藏珠寶', '주얼 저장')}</button>
-            <button type="button" className="inline-flex items-center gap-1.5 border border-[#685447] bg-[#211b17] px-2.5 py-1.5 text-[#e0b991] hover:bg-[#30231c] disabled:opacity-50" disabled={busy || collecting} onClick={() => void saveJewel(true)}><BookmarkPlus className="h-3.5 w-3.5" />{collecting ? l('Saving…', '收藏中…', '收藏中…', '저장 중…') : l('Save and unbind', '收藏并解除', '收藏並解除', '저장 후 해제')}</button>
+            <button type="button" className="inline-flex items-center gap-1.5 border border-[#282828] bg-[#101010] px-2.5 py-1.5 text-[#d9d9d9] hover:bg-[#171717] disabled:opacity-50" disabled={busy || collecting || saved} onClick={() => void saveJewel(false)}><Bookmark className="h-3.5 w-3.5" />{saved ? l('Saved', '已收藏', '已收藏', '저장됨') : collecting ? l('Saving…', '收藏中…', '收藏中…', '저장 중…') : l('Save jewel', '收藏珠宝', '收藏珠寶', '주얼 저장')}</button>
+            <button type="button" className="inline-flex items-center gap-1.5 border border-[#282828] bg-[#101010] px-2.5 py-1.5 text-[#d9d9d9] hover:bg-[#171717] disabled:opacity-50" disabled={busy || collecting} onClick={() => void saveJewel(true)}><BookmarkPlus className="h-3.5 w-3.5" />{collecting ? l('Saving…', '收藏中…', '收藏中…', '저장 중…') : l('Save and unbind', '收藏并解除', '收藏並解除', '저장 후 해제')}</button>
             <button type="button" className="inline-flex items-center gap-1.5 border border-[#59413b] bg-[#211615] px-2.5 py-1.5 text-[#d59a8e] hover:bg-[#321d1b] disabled:opacity-50" disabled={busy || collecting} onClick={() => { unbindTreeJewel(selectedNodeId); hideRadiusPreview(); setOpen(false) }}><Unlink className="h-3.5 w-3.5" />{l('Unbind', '解除绑定', '解除綁定', '장착 해제')}</button>
           </>}
         </div>}

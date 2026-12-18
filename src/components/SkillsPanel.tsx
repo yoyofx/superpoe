@@ -476,7 +476,7 @@ function SkillLevelReferencePanel({
     .filter((type): type is SpecificDamageType => type !== 'all')
     .filter((type) => levels.some((entry) => entry.statSets.find((set) => set.index === statSetIndex)?.damageRanges?.some((range) => range.type === type)))
   const damageColors: Record<SpecificDamageType, string> = {
-    physical: '#a8a49a',
+    physical: '#b4b6ba',
     lightning: '#7779d5',
     cold: '#5d9cba',
     fire: '#b65f48',
@@ -1606,37 +1606,46 @@ export function SkillsPanel({ agentFocus }: { agentFocus?: { groupId?: string; s
       </button>}
     <div className="skill-groups-stage">
       <header>
-        <div className="skill-groups-header-actions">
-          {skills.skillSets.length > 1 && <select
-            className="skill-set-select"
-            value={skills.activeSkillSetId}
-            onChange={(event) => setActiveSkillSet(event.target.value)}
-            aria-label={l('Skill set', '技能组方案', '技能組方案', '스킬 세트')}
-            title={l('Active skill set', '当前技能组方案', '目前技能組方案', '활성 스킬 세트')}
-          >
-            {skills.skillSets.map((skillSet) => <option key={skillSet.id} value={skillSet.id}>{skillSet.title}</option>)}
-          </select>}
-          <label>{l('Weapon set', '武器组', '武器組', '무기 세트')}</label>
-          <div className="skill-weapon-set-control" role="group" aria-label={l('Weapon set', '武器组', '武器組', '무기 세트')}>
-            {([1, 2] as const).map((value) => <button
-              key={value}
-              type="button"
-              className={weaponSet === value ? 'active' : ''}
-              aria-pressed={weaponSet === value}
-              onClick={() => setWeaponSet(value)}
-            >{value === 1 ? 'I' : 'II'}</button>)}
+        <div className="skill-groups-heading">
+          <span className="skill-groups-heading-mark" aria-hidden="true"><Sparkles /></span>
+          <div>
+            <strong>{l('Skill links', '技能连接', '技能連結', '스킬 연결')}</strong>
+            <small>{l('Select a group to inspect supports and calculation details', '选择技能组查看辅助宝石与伤害明细', '選擇技能組查看輔助寶石與傷害明細', '스킬 그룹을 선택해 보조 젬과 계산 상세를 확인하세요')}</small>
           </div>
-          <span>{l('Skill groups', '技能组', '技能組', '스킬 그룹')}</span>
         </div>
-        <div className="skill-groups-header-meta">
-          <strong>{orderedGroups.length}</strong>
-          {!inspectorOpen && <button
-            type="button"
-            className="skill-inspector-toggle"
-            onClick={() => setInspectorOpen(true)}
-            title={l('Open skill details', '打开技能详情', '開啟技能詳情', '스킬 상세 정보 열기')}
-            aria-label={l('Open skill details', '打开技能详情', '開啟技能詳情', '스킬 상세 정보 열기')}
-          ><PanelRightOpen /></button>}
+        <div className="skill-groups-header-controls">
+          <div className="skill-groups-header-actions">
+            {skills.skillSets.length > 1 && <select
+              className="skill-set-select"
+              value={skills.activeSkillSetId}
+              onChange={(event) => setActiveSkillSet(event.target.value)}
+              aria-label={l('Skill set', '技能组方案', '技能組方案', '스킬 세트')}
+              title={l('Active skill set', '当前技能组方案', '目前技能組方案', '활성 스킬 세트')}
+            >
+              {skills.skillSets.map((skillSet) => <option key={skillSet.id} value={skillSet.id}>{skillSet.title}</option>)}
+            </select>}
+            <label>{l('Weapon set', '武器组', '武器組', '무기 세트')}</label>
+            <div className="skill-weapon-set-control" role="group" aria-label={l('Weapon set', '武器组', '武器組', '무기 세트')}>
+              {([1, 2] as const).map((value) => <button
+                key={value}
+                type="button"
+                className={weaponSet === value ? 'active' : ''}
+                aria-pressed={weaponSet === value}
+                onClick={() => setWeaponSet(value)}
+              >{value === 1 ? 'I' : 'II'}</button>)}
+            </div>
+            <span>{l('Skill groups', '技能组', '技能組', '스킬 그룹')}</span>
+          </div>
+          <div className="skill-groups-header-meta">
+            <strong>{orderedGroups.length}</strong>
+            {!inspectorOpen && <button
+              type="button"
+              className="skill-inspector-toggle"
+              onClick={() => setInspectorOpen(true)}
+              title={l('Open skill details', '打开技能详情', '開啟技能詳情', '스킬 상세 정보 열기')}
+              aria-label={l('Open skill details', '打开技能详情', '開啟技能詳情', '스킬 상세 정보 열기')}
+            ><PanelRightOpen /></button>}
+          </div>
         </div>
       </header>
       <div className="skill-panel-host" ref={hostRef}>

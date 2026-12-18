@@ -1104,7 +1104,7 @@ function createWindow(): BrowserWindow {
     minHeight: windowSize.minHeight,
     center: true,
     show: false,
-    backgroundColor: '#090b0c',
+    backgroundColor: '#040404',
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

@@ -142,7 +142,7 @@ export class CommunityViewManager {
         webSecurity: true,
       },
     })
-    view.setBackgroundColor('#090b0c')
+    view.setBackgroundColor('#040404')
     this.configureWebContents(view.webContents)
     this.view = view
     return view

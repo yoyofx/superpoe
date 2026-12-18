@@ -126,7 +126,7 @@ const NODE_COLOR: Record<string, string> = {
 
 
 
-const HOVER_GLOW = 'rgba(255,255,200,0.4)'
+const HOVER_GLOW = 'rgba(237,237,237,0.35)'
 
 const CONNECTOR_TEXTURE_MIN_ZOOM = 0.1
 
@@ -528,7 +528,7 @@ export function TreeCanvas() {
 
     ctx.clearRect(0, 0, W, H)
 
-    ctx.fillStyle = '#080811'
+    ctx.fillStyle = '#050505'
 
     ctx.fillRect(0, 0, W, H)
 
@@ -768,7 +768,7 @@ export function TreeCanvas() {
       if (!useTextureConnectors) {
         ctx.save()
         ctx.globalAlpha = 0.45
-        ctx.strokeStyle = 'rgba(116, 126, 148, 0.55)'
+        ctx.strokeStyle = 'rgba(95, 95, 95, 0.62)'
         ctx.lineWidth = Math.max(0.5, zoom * 2.5)
         ctx.setLineDash([])
       }
@@ -929,7 +929,7 @@ export function TreeCanvas() {
       const allocMode = getNodeAllocMode(id, nodeWeaponSets)
       const weaponSetColor = allocMode === 1 || allocMode === 2 ? WEAPON_SET_COLORS[allocMode] : undefined
 
-      const color = isAllocated ? (weaponSetColor ?? '#4A9EFF') : (NODE_COLOR[node.type] ?? '#888')
+      const color = isAllocated ? (weaponSetColor ?? '#BDBDBD') : (NODE_COLOR[node.type] ?? '#888')
 
       const baseColor = color
       const useNodeDetails = zoom >= NODE_DETAIL_MIN_ZOOM
@@ -1021,7 +1021,7 @@ export function TreeCanvas() {
       } else {
         // Fallback: pure-code circles
         if (isAllocated) {
-          ctx.shadowColor = '#4A9EFF'
+          ctx.shadowColor = '#969696'
           ctx.shadowBlur = 12 * zoom
         } else if (isHovered || isSelected) {
           ctx.shadowColor = HOVER_GLOW
@@ -1066,7 +1066,7 @@ export function TreeCanvas() {
 
         ctx.arc(sx, sy, sr + 1 * zoom, 0, Math.PI * 2)
 
-        ctx.strokeStyle = weaponSetColor ?? '#A0D4FF'
+        ctx.strokeStyle = weaponSetColor ?? '#BDBDBD'
 
         ctx.lineWidth = 2 * zoom
 
@@ -1098,7 +1098,7 @@ export function TreeCanvas() {
 
         ctx.arc(sx, sy, sr + 1.5 * zoom, 0, Math.PI * 2)
 
-        ctx.strokeStyle = '#FFD700'
+        ctx.strokeStyle = '#E9E9E9'
 
         ctx.lineWidth = 2.5 * zoom
 
@@ -1110,7 +1110,7 @@ export function TreeCanvas() {
 
         ctx.arc(sx, sy, sr + 1 * zoom, 0, Math.PI * 2)
 
-        ctx.strokeStyle = '#60A5FA'
+        ctx.strokeStyle = '#989898'
 
         ctx.lineWidth = 2 * zoom
 

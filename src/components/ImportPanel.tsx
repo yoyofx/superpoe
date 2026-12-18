@@ -104,8 +104,8 @@ export function ImportPanel({ embedded = false }: ImportPanelProps) {
 
 
   const panelClass = embedded
-    ? 'w-[420px] bg-[#0d0d1a]/95 backdrop-blur rounded-lg border border-gray-700 p-4 shadow-xl'
-    : 'absolute bottom-4 right-4 z-20 bg-[#0d0d1a]/90 backdrop-blur rounded-lg border border-gray-700 p-4 w-96 shadow-xl'
+    ? 'w-[420px] bg-[#070707]/95 backdrop-blur rounded-lg border border-[#1c1c1c] p-4 shadow-xl'
+    : 'absolute bottom-4 right-4 z-20 bg-[#070707]/90 backdrop-blur rounded-lg border border-[#1c1c1c] p-4 w-96 shadow-xl'
 
   return (
 
@@ -151,7 +151,7 @@ export function ImportPanel({ embedded = false }: ImportPanelProps) {
 
         rows={3}
 
-        className="w-full bg-[#1a1a2e] border border-gray-600 rounded px-3 py-2 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 resize-none font-mono"
+        className="w-full bg-[#060606] border border-[#1f1f1f] rounded px-3 py-2 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-[#989898] resize-none font-mono"
 
       />
 
@@ -165,7 +165,7 @@ export function ImportPanel({ embedded = false }: ImportPanelProps) {
 
           disabled={loading || !code.trim()}
 
-          className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white text-sm rounded transition-colors"
+          className="px-4 py-1.5 border border-[#4e4e4e] bg-[#191919] hover:bg-[#212121] disabled:border-[#181818] disabled:bg-[#0c0c0c] disabled:text-[#6a6a6a] text-[#f3f3f3] text-sm rounded transition-colors"
 
         >
 

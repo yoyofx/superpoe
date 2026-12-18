@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type Ref } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartNoAxesCombined } from 'lucide-react'
 import { AlertTriangle, Archive, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
-import { FallbackImage } from '@/components/FallbackImage'
+import { TreeAssetImage } from '@/components/TreeAssetImage'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { useTreeStore } from '@/store/treeStore'
@@ -11,7 +11,7 @@ import type { SavedBuild } from '@/types/tree'
 import { buildRealmLabel } from '@/engine/buildRealm'
 import { canCheckBuildUpdate, restoreBuildBeforeAutoUpdate, setBuildAutoUpdate, type BuildAutoUpdateProgress } from '@/engine/buildAutoUpdate'
 import { getBuildCharacterLevel } from '@/engine/buildCode'
-import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
+import { getTreeAssetSprite, loadTreeAssetIndex, type TreeAssetSprite } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
@@ -68,6 +68,27 @@ const ROW_MENU_WIDTH = 150
 const ROW_MENU_UPDATE_WIDTH = 240
 const ROW_MENU_HEIGHT = 64
 const ROW_MENU_UPDATE_HEIGHT = 165
+
+function findBuildAssetSprite(
+  indexes: Record<string, SpriteIndex>,
+  assetName: string | undefined,
+  preferredVersions: Array<string | undefined>,
+): TreeAssetSprite | null {
+  const visited = new Set<SpriteIndex>()
+  for (const version of preferredVersions) {
+    const index = version ? indexes[version] : undefined
+    if (!index || visited.has(index)) continue
+    visited.add(index)
+    const sprite = getTreeAssetSprite(index, assetName)
+    if (sprite) return sprite
+  }
+  for (const index of Object.values(indexes)) {
+    if (visited.has(index)) continue
+    const sprite = getTreeAssetSprite(index, assetName)
+    if (sprite) return sprite
+  }
+  return null
+}
 
 interface RowMenuState {
   buildId: string
@@ -197,6 +218,7 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
 export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
+  const treeVersion = useTreeStore((state) => state.treeVersion)
   const savedBuilds = useTreeStore((state) => state.savedBuilds)
   const deleteBuild = useTreeStore((state) => state.deleteBuild)
   const [query, setQuery] = useState('')
@@ -238,14 +260,14 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   }, [buildVersions, versionFilter])
 
   useEffect(() => {
-    const versions = [...new Set(savedBuilds.map((build) => build.treeVersion).filter(Boolean))]
+    const versions = [...new Set([treeVersion, ...savedBuilds.map((build) => build.treeVersion)].filter(Boolean))]
     let active = true
     void Promise.all(versions.map(async (version) => [version, await loadTreeAssetIndex(version)] as const))
       .then((entries) => {
         if (active) setAssetIndexes(Object.fromEntries(entries))
       })
     return () => { active = false }
-  }, [savedBuilds])
+  }, [savedBuilds, treeVersion])
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount)
@@ -298,11 +320,18 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const buildClass = (build: SavedBuild) => {
     const cls = treeData?.constants.classes[build.selectedClassId]
     const asc = cls?.ascendancies.find((item) => (item.id || item.name) === build.selectedAscendancyId)
+    const imageName = asc?.background?.image || cls?.background?.image
     return {
       name: cls ? translateGameText(cls.displayName || cls.name, lang) : build.selectedClassId,
       ascendancy: asc ? translateGameText(asc.displayName || asc.name, lang) : '',
-      imageUrl: getTreeAssetUrl(assetIndexes[build.treeVersion] || {}, asc?.background?.image || cls?.background?.image),
+      imageSprite: findBuildAssetSprite(assetIndexes, imageName, [treeVersion, build.treeVersion]),
     }
+  }
+
+  const openBuildFromRow = (event: MouseEvent<HTMLTableRowElement>, build: SavedBuild) => {
+    const target = event.target
+    if (!(target instanceof Element) || target.closest('button, a, input, select, textarea, label, [role="dialog"], [data-build-row-ignore]')) return
+    onOpen(build)
   }
 
   const armedCount = monitoring?.purchaseTargets.filter((target) => target.status === 'armed').length || 0
@@ -385,8 +414,8 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
                   <tbody>{pagedBuilds.map((build) => {
                     const info = buildClass(build)
                     const characterLevel = build.characterLevel || getBuildCharacterLevel(build.importedBuildCode) || 1
-                    return <tr key={build.id} onDoubleClick={() => onOpen(build)}>
-                      <td><button className="build-name-cell" onClick={() => onOpen(build)}><span><FallbackImage src={info.imageUrl || undefined} alt="" decoding="async" fallback={info.name.slice(0, 1)} /></span><strong>{build.name}</strong><em className={`realm-tag ${build.realm}`}>{buildRealmLabel(build.realm, lang)}</em></button></td>
+                    return <tr key={build.id} onClick={(event) => openBuildFromRow(event, build)}>
+                      <td><div className="build-name-cell"><span><TreeAssetImage sprite={info.imageSprite} alt="" decoding="async" fallback={info.name.slice(0, 1)} /></span><strong>{build.name}</strong><em className={`realm-tag ${build.realm}`}>{buildRealmLabel(build.realm, lang)}</em></div></td>
                       <td><strong>Lv.{characterLevel} · {info.name}</strong><small>{info.ascendancy || l('No ascendancy', '未选择升华', '未選擇昇華', '전직 선택 안 함')}</small></td>
                       <td>{build.treeVersion.replace('_', '.')}</td>
                       <td>{build.allocatedNodes.length}</td>

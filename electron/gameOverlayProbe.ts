@@ -131,7 +131,7 @@ export class GameOverlayProbe {
       minWidth: 480,
       minHeight: 330,
       show: false,
-      backgroundColor: '#11130e',
+      backgroundColor: '#060606',
       webPreferences: { preload: this.settings.preload, contextIsolation: true, nodeIntegration: false, sandbox: false },
     })
     this.diagnosticsWindow = window
@@ -199,7 +199,7 @@ export class GameOverlayProbe {
       skipTaskbar: true,
       alwaysOnTop: true,
       show: false,
-      backgroundColor: '#11130e',
+      backgroundColor: '#060606',
       webPreferences: { preload: this.settings.preload, contextIsolation: true, nodeIntegration: false, sandbox: false },
     })
     this.settingsWindow = window

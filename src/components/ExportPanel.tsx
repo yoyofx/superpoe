@@ -180,8 +180,8 @@ export function ExportPanel({ embedded = false, buildName = 'SuperPoE2 Build', s
   }, [lang, planner, plannerHasErrors])
 
   const panelClass = embedded
-    ? 'w-full min-w-0 max-h-[calc(100vh-72px)] overflow-y-auto bg-[#0d0d1a]/95 backdrop-blur rounded border border-gray-700 p-3 shadow-xl'
-    : 'absolute bottom-4 left-4 z-20 w-[min(420px,calc(100vw-32px))] max-h-[calc(100vh-32px)] overflow-y-auto bg-[#0d0d1a]/90 backdrop-blur rounded border border-gray-700 p-3 shadow-xl'
+    ? 'w-full min-w-0 max-h-[calc(100vh-72px)] overflow-y-auto bg-[#070707]/95 backdrop-blur rounded border border-[#1c1c1c] p-3 shadow-xl'
+    : 'absolute bottom-4 left-4 z-20 w-[min(420px,calc(100vw-32px))] max-h-[calc(100vh-32px)] overflow-y-auto bg-[#070707]/90 backdrop-blur rounded border border-[#1c1c1c] p-3 shadow-xl'
 
   return <div className={panelClass}>
     <div className="mb-3 flex items-center justify-between">
@@ -212,7 +212,7 @@ export function ExportPanel({ embedded = false, buildName = 'SuperPoE2 Build', s
     </div>
 
     {mode === 'pob' && (code ? <div className="space-y-2">
-      <textarea readOnly value={code} rows={2} className="w-full resize-none break-all rounded border border-gray-600 bg-[#1a1a2e] px-2 py-1.5 font-mono text-xs text-gray-300" />
+      <textarea readOnly value={code} rows={2} className="w-full resize-none break-all rounded border border-[#1f1f1f] bg-[#060606] px-2 py-1.5 font-mono text-xs text-gray-300" />
       <div className="flex gap-2">
         <button onClick={() => void handleCopy()} className="primary-command flex-1">{copied ? <Check /> : <Clipboard />}{copied ? t('export.copied') : t('export.copy')}</button>
         <button onClick={() => browserDownload(code, 'pob2-build-code.txt')} className="secondary-command"><Download />{t('export.download')}</button>
@@ -229,14 +229,14 @@ export function ExportPanel({ embedded = false, buildName = 'SuperPoE2 Build', s
       {!planner ? <button onClick={() => void handlePlannerGenerate()} disabled={loading || !treeData} className="primary-command w-full">
         {loading && <LoaderCircle className="animate-spin" />}{loading ? l('Generating...', '正在生成...', '正在產生...', '생성 중...') : l('Generate planner file', '生成规划器文件', '產生規劃器檔案', '플래너 파일 생성')}
       </button> : <>
-        <div className="grid grid-cols-5 gap-px border border-[#403c32] bg-[#403c32] text-center text-[11px]">
+        <div className="grid grid-cols-5 gap-px border border-[#181818] bg-[#181818] text-center text-[11px]">
           {[
             [l('Passives', '天赋', '天賦', '패시브'), planner.stats.passives],
             [l('Weapon', '武器组', '武器組', '무기 세트'), planner.stats.weaponSetPassives],
             [l('Skills', '技能', '技能', '스킬'), planner.stats.skills],
             [l('Supports', '辅助', '輔助', '보조'), planner.stats.supports],
             [l('Items', '装备提示', '裝備提示', '아이템'), planner.stats.inventorySlots],
-          ].map(([label, value]) => <div key={label} className="bg-[#141612] px-1 py-2"><strong className="block text-sm text-[#d8c78e]">{value}</strong><span className="text-gray-500">{label}</span></div>)}
+          ].map(([label, value]) => <div key={label} className="bg-[#070707] px-1 py-2"><strong className="block text-sm text-[#eaeaea]">{value}</strong><span className="text-gray-500">{label}</span></div>)}
         </div>
         {plannerHasErrors && <div className="border border-red-900/80 bg-red-950/30 p-2 text-xs leading-5 text-red-300">
           {!!planner.missingPassiveIds.length && <p>{l('Unmapped passives: ', `无法映射 ${planner.missingPassiveIds.length} 个天赋节点：`, `無法對應 ${planner.missingPassiveIds.length} 個天賦節點：`, `매핑되지 않은 패시브 ${planner.missingPassiveIds.length}개: `)}{planner.missingPassiveIds.slice(0, 8).join(', ')}</p>}

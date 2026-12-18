@@ -2080,33 +2080,24 @@ function installStyle(): void {
   const style = document.createElement('style')
   style.id = 'superpoe-market-style'
   style.textContent = `
-    @keyframes superpoe-market-gold-flow {
-      0% { background-position: 0 0, 0% 50%; }
-      50% { background-position: 0 0, 100% 50%; }
-      100% { background-position: 0 0, 200% 50%; }
-    }
-    @keyframes superpoe-market-gold-glow {
-      0%, 100% { box-shadow: 0 0 0 1px rgba(255, 224, 151, .12), 0 0 12px rgba(201, 163, 89, .22), 0 10px 28px rgba(0,0,0,.82), inset 0 1px rgba(255, 237, 184, .13); }
-      50% { box-shadow: 0 0 0 1px rgba(255, 224, 151, .24), 0 0 24px rgba(201, 163, 89, .42), 0 12px 32px rgba(0,0,0,.86), inset 0 1px rgba(255, 237, 184, .22); }
-    }
     @keyframes superpoe-market-page-focus {
-      0%, 100% { box-shadow: inset 0 0 0 1px rgba(224, 190, 111, .2); }
-      35% { box-shadow: inset 0 0 0 2px rgba(255, 219, 135, .92), 0 0 26px rgba(207, 163, 70, .46); }
+      0%, 100% { box-shadow: inset 0 0 0 1px rgba(180, 180, 180, .16); }
+      35% { box-shadow: inset 0 0 0 2px rgba(243, 243, 243, .86), 0 0 26px rgba(180, 180, 180, .26); }
     }
     :root {
-      scrollbar-color: #62563f #111310 !important;
+      scrollbar-color: #232323 #060606 !important;
       scrollbar-width: thin !important;
     }
     *::-webkit-scrollbar { width: 9px !important; height: 9px !important; }
-    *::-webkit-scrollbar-track { background: #111310 !important; }
-    *::-webkit-scrollbar-corner { background: #111310 !important; }
+    *::-webkit-scrollbar-track { background: #060606 !important; }
+    *::-webkit-scrollbar-corner { background: #060606 !important; }
     *::-webkit-scrollbar-thumb {
-      border: 2px solid #111310 !important;
+      border: 2px solid #060606 !important;
       border-radius: 2px !important;
-      background: #62563f !important;
+      background: #232323 !important;
       background-clip: padding-box !important;
     }
-    *::-webkit-scrollbar-thumb:hover { background-color: #8f7b58 !important; }
+    *::-webkit-scrollbar-thumb:hover { background-color: #5e5e5e !important; }
     .logo a {
       background-image: url("${superpoe2MarketLogoDataUrl}") !important;
       background-position: center !important;
@@ -2120,7 +2111,7 @@ function installStyle(): void {
     .${BILINGUAL_SOURCE_CLASS} {
       display: inline !important;
       margin-left: 6px !important;
-      color: #8f887b !important;
+      color: #a4a4a4 !important;
       font-size: .92em !important;
       font-style: normal !important;
       opacity: .9 !important;
@@ -2134,22 +2125,17 @@ function installStyle(): void {
       overflow-y: auto !important;
       overflow-x: hidden !important;
       padding: 0 !important;
-      border: 1px solid transparent !important;
+      border: 1px solid #494949 !important;
       border-radius: 4px !important;
-      background: linear-gradient(180deg, rgba(17, 18, 16, .99), rgba(4, 5, 5, .99)) padding-box, linear-gradient(110deg, rgba(104, 79, 38, .9), rgba(255, 224, 151, .98), rgba(147, 108, 48, .92), rgba(255, 241, 187, .96), rgba(104, 79, 38, .9)) border-box !important;
-      background-size: 100% 100%, 240% 100% !important;
-      animation: superpoe-market-gold-flow 5.5s linear infinite, superpoe-market-gold-glow 3.6s ease-in-out infinite !important;
+      background: linear-gradient(180deg, #101010, #040404) !important;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, .88), inset 0 1px rgba(249, 249, 249, .09) !important;
     }
     input.${LOCALIZED_FILTER_INPUT_ACTIVE_CLASS} {
-      border-color: transparent !important;
-      background-color: #15120c !important;
-      color: #f0d39b !important;
-      background-image: linear-gradient(#15120c, #15120c), linear-gradient(110deg, rgba(104, 79, 38, .9), rgba(255, 224, 151, .98), rgba(147, 108, 48, .92), rgba(255, 241, 187, .96), rgba(104, 79, 38, .9)) !important;
-      background-origin: padding-box, border-box !important;
-      background-clip: padding-box, border-box !important;
-      background-size: 100% 100%, 240% 100% !important;
-      animation: superpoe-market-gold-flow 5.5s linear infinite, superpoe-market-gold-glow 3.6s ease-in-out infinite !important;
-      transition: background-color .18s ease !important;
+      border-color: #6b6b6b !important;
+      background: #090909 !important;
+      color: #f3f3f3 !important;
+      box-shadow: 0 0 0 2px rgba(180, 180, 180, .13), inset 0 1px rgba(249, 249, 249, .08) !important;
+      transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease !important;
     }
     .${LOCALIZED_SUGGESTION_CLASS} .multiselect__content {
       display: block !important;
@@ -2172,9 +2158,9 @@ function installStyle(): void {
       overflow-wrap: anywhere !important;
       padding: 8px 12px !important;
       border: 0 !important;
-      border-bottom: 1px solid rgba(173, 137, 70, .2) !important;
-      background: linear-gradient(180deg, rgba(28, 29, 27, .98), rgba(7, 8, 8, .98)) !important;
-      color: #d7c08d !important;
+      border-bottom: 1px solid rgba(195, 195, 195, .10) !important;
+      background: linear-gradient(180deg, #101010, #060606) !important;
+      color: #c5c5c5 !important;
       font: 14px/1.35 Arial, sans-serif !important;
       text-align: left !important;
       cursor: pointer !important;
@@ -2185,9 +2171,9 @@ function installStyle(): void {
     .${LOCALIZED_SUGGESTION_CLASS} .${LOCALIZED_SUGGESTION_ROW_CLASS}:focus-visible,
     .${LOCALIZED_SUGGESTION_CLASS} .multiselect__option--highlight {
       outline: 0 !important;
-      background: linear-gradient(90deg, rgba(86, 64, 31, .7), rgba(18, 17, 13, .98) 58%, rgba(5, 6, 6, .98)) !important;
-      color: #ffe0a1 !important;
-      box-shadow: inset 3px 0 #d0a85d, inset 0 1px rgba(255, 227, 163, .1), 0 0 12px rgba(201, 163, 89, .14) !important;
+      background: linear-gradient(90deg, rgba(38, 38, 38, .98), rgba(12, 12, 12, .98) 58%, rgba(4, 4, 4, .98)) !important;
+      color: #f3f3f3 !important;
+      box-shadow: inset 3px 0 #b4b4b4, inset 0 1px rgba(255, 255, 255, .07) !important;
     }
     html.${OFFICIAL_SELECTION_COMMITTING_CLASS} .multiselect__content-wrapper:not(.${LOCALIZED_SUGGESTION_CLASS}),
     html.${OFFICIAL_SELECTION_COMMITTING_CLASS} [role="listbox"]:not(.${LOCALIZED_SUGGESTION_CLASS}),
@@ -2197,7 +2183,7 @@ function installStyle(): void {
     }
     .superpoe-market-localized-source {
       margin-left: 6px !important;
-      color: #aaa39a !important;
+      color: #a4a4a4 !important;
       font-size: .9em !important;
     }
     .superpoe-market-page-focus {
@@ -2217,7 +2203,7 @@ function installStyle(): void {
       right: 0 !important;
       bottom: 0 !important;
       height: 1px !important;
-      background: linear-gradient(90deg, transparent, rgba(190, 164, 111, .2) 10%, rgba(190, 164, 111, .2) 90%, transparent) !important;
+      background: linear-gradient(90deg, transparent, rgba(195, 195, 195, .13) 10%, rgba(195, 195, 195, .13) 90%, transparent) !important;
       pointer-events: none !important;
     }
     .item-mod > .lc.l.pr[data-superpoe-affix-tier],
@@ -2333,10 +2319,10 @@ function installStyle(): void {
       min-width: 32px !important;
       margin: 4px 7px 4px 2px !important;
       padding: 0 !important;
-      border: 1px solid #666 !important;
+      border: 1px solid #484848 !important;
       border-radius: 4px !important;
-      background: linear-gradient(135deg, #222, #111) !important;
-      color: #888 !important;
+      background: linear-gradient(135deg, #141414, #070707) !important;
+      color: #a4a4a4 !important;
       font: 20px/30px Arial, sans-serif !important;
       text-align: center !important;
       cursor: pointer !important;
@@ -2345,12 +2331,12 @@ function installStyle(): void {
       z-index: 20 !important;
       transition: transform .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease !important;
     }
-    .${BUTTON_CLASS}:hover, .${TRY_ON_BUTTON_CLASS}:hover, .${COPY_POB_BUTTON_CLASS}:hover { border-color: #f0d0a0 !important; color: #d4b483 !important; transform: scale(1.05); box-shadow: 0 0 10px rgba(212,180,131,.4) !important; z-index: 2147483647 !important; }
-    .${BUTTON_CLASS}[data-state="active"] { color: #d4b483 !important; border-color: #d4b483 !important; background: linear-gradient(135deg, #332a1b, #1a1a1a) !important; text-shadow: 0 0 8px rgba(255,215,0,.6) !important; }
-    .${BUTTON_CLASS}[data-state="pending"], .${TRY_ON_BUTTON_CLASS}[data-state="pending"], .${COPY_POB_BUTTON_CLASS}[data-state="pending"] { cursor: wait !important; color: #aaa !important; }
+    .${BUTTON_CLASS}:hover, .${TRY_ON_BUTTON_CLASS}:hover, .${COPY_POB_BUTTON_CLASS}:hover { border-color: #b4b4b4 !important; color: #f3f3f3 !important; transform: scale(1.05); box-shadow: 0 0 0 1px rgba(195,195,195,.16), 0 4px 12px rgba(0,0,0,.5) !important; z-index: 2147483647 !important; }
+    .${BUTTON_CLASS}[data-state="active"] { color: #f3f3f3 !important; border-color: #b4b4b4 !important; background: linear-gradient(135deg, #262626, #121212) !important; box-shadow: inset 0 1px rgba(255,255,255,.10), 0 0 0 1px rgba(195,195,195,.16) !important; }
+    .${BUTTON_CLASS}[data-state="pending"], .${TRY_ON_BUTTON_CLASS}[data-state="pending"], .${COPY_POB_BUTTON_CLASS}[data-state="pending"] { cursor: wait !important; color: #b1b1b1 !important; }
     .${BUTTON_CLASS}[data-state="error"], .${TRY_ON_BUTTON_CLASS}[data-state="error"], .${COPY_POB_BUTTON_CLASS}[data-state="error"] { color: #d88678 !important; border-color: #9b5047 !important; }
     .${COPY_POB_BUTTON_CLASS}[data-state="copied"] { color: #86c49a !important; border-color: #6a9d76 !important; }
-    .${BUTTON_CLASS}::after, .${TRY_ON_BUTTON_CLASS}::after, .${COPY_POB_BUTTON_CLASS}::after { content: attr(data-tooltip); position: absolute; right: 0; bottom: 125%; width: max-content; max-width: 260px; padding: 7px 10px; border: 1px solid #a38d6d; border-left: 3px solid #d4b483; border-radius: 4px; background: #0f0f0f; color: #d4b483; font: 600 12px/1.35 Arial, sans-serif; white-space: normal; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease; box-shadow: 0 5px 20px rgba(0,0,0,.8); }
+    .${BUTTON_CLASS}::after, .${TRY_ON_BUTTON_CLASS}::after, .${COPY_POB_BUTTON_CLASS}::after { content: attr(data-tooltip); position: absolute; right: 0; bottom: 125%; width: max-content; max-width: 260px; padding: 7px 10px; border: 1px solid #5b5b5b; border-left: 3px solid #b4b4b4; border-radius: 4px; background: #070707; color: #ebebeb; font: 600 12px/1.35 Arial, sans-serif; white-space: normal; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease; box-shadow: 0 5px 20px rgba(0,0,0,.8); }
     .${BUTTON_CLASS}:hover::after, .${TRY_ON_BUTTON_CLASS}:hover::after, .${COPY_POB_BUTTON_CLASS}:hover::after { opacity: 1; visibility: visible; transform: translateY(0); }
   `
   document.head.appendChild(style)

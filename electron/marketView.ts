@@ -925,7 +925,7 @@ export class MarketViewManager {
         webSecurity: true,
       },
     })
-    view.setBackgroundColor('#090b0c')
+    view.setBackgroundColor('#040404')
     this.configureWebContents(view.webContents, profile)
     view.webContents.on('did-finish-load', () => {
       this.consumePendingSearchFocus(view.webContents)

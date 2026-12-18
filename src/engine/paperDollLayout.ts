@@ -59,12 +59,13 @@ export function getPaperDollSlotsForWeaponSet(activeWeaponSet: 1 | 2): readonly 
   ]
 }
 
-// Both weapon frames repeat the native I/II tabs. Each pair controls the same active weapon set.
+// Both weapon columns keep a compact I/II switch above the active weapon cards.
+// Coordinates stay on the same 1548 x 1068 display artboard as the slot tiles.
 export const PAPER_DOLL_WEAPON_SET_CONTROLS: readonly PaperDollWeaponSetControl[] = [
-  { side: 'left', weaponSet: 1, rect: { x: 241, y: 63, width: 63, height: 45 } },
-  { side: 'left', weaponSet: 2, rect: { x: 316, y: 63, width: 63, height: 45 } },
-  { side: 'right', weaponSet: 1, rect: { x: 1183, y: 63, width: 63, height: 45 } },
-  { side: 'right', weaponSet: 2, rect: { x: 1259, y: 63, width: 63, height: 45 } },
+  { side: 'left', weaponSet: 1, rect: { x: 250, y: 38, width: 58, height: 30 } },
+  { side: 'left', weaponSet: 2, rect: { x: 314, y: 38, width: 58, height: 30 } },
+  { side: 'right', weaponSet: 1, rect: { x: 1193, y: 38, width: 58, height: 30 } },
+  { side: 'right', weaponSet: 2, rect: { x: 1257, y: 38, width: 58, height: 30 } },
 ]
 
 export interface PaperDollSize {

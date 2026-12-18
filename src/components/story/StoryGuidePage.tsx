@@ -701,7 +701,7 @@ function StoryMapStage({ chapter, mapId, selectedId, liveId, realm, editing, deb
     }
   }} onPointerUp={event => finishDrag(event)} onPointerCancel={event => finishDrag(event, true)} onLostPointerCapture={event => finishDrag(event, true)}><div className={`sg-map-frame${editing ? ' sg-coordinate-grid' : ''}`} ref={frame} style={{ width: `${zoom * 100}%` }}>
     <img className="sg-map-image" src={storyAssetUrl(map.image)} alt={map.title} draggable={false} onLoad={locateSelected} />
-    <svg className="sg-route-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="sg-route-arrow" viewBox="0 0 10 10" refX="17" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d2b578" /></marker></defs>{chapter.flowOrder.slice(0, -1).map((id, index) => {
+    <svg className="sg-route-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="sg-route-arrow" viewBox="0 0 10 10" refX="17" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c8c8c8" /></marker></defs>{chapter.flowOrder.slice(0, -1).map((id, index) => {
       const a = nodes.find(node => node.id === id)
       const b = nodes.find(node => node.id === chapter.flowOrder[index + 1])
       if (!a || !b) return null

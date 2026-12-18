@@ -33,8 +33,8 @@ export function Poe2dbImportPanel({ embedded = false }: Poe2dbImportPanelProps) 
   }
 
   const panelClass = embedded
-    ? 'w-[420px] bg-[#0d0d1a]/95 backdrop-blur rounded-lg border border-gray-700 p-4 shadow-xl'
-    : 'absolute bottom-4 right-4 z-20 w-96 bg-[#0d0d1a]/90 backdrop-blur rounded-lg border border-gray-700 p-4 shadow-xl'
+    ? 'w-[420px] bg-[#070707]/95 backdrop-blur rounded-lg border border-[#1c1c1c] p-4 shadow-xl'
+    : 'absolute bottom-4 right-4 z-20 w-96 bg-[#070707]/90 backdrop-blur rounded-lg border border-[#1c1c1c] p-4 shadow-xl'
 
   return (
     <div className={panelClass}>
@@ -50,21 +50,21 @@ export function Poe2dbImportPanel({ embedded = false }: Poe2dbImportPanelProps) 
           if (event.key === 'Enter') void handleImport()
         }}
         placeholder={t('poe2dbImport.placeholder')}
-        className="w-full rounded border border-gray-600 bg-[#1a1a2e] px-3 py-2 text-sm text-gray-200 placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+        className="w-full rounded border border-[#1f1f1f] bg-[#060606] px-3 py-2 text-sm text-gray-200 placeholder-gray-500 focus:border-[#989898] focus:outline-none"
       />
       <p className="mt-2 text-[11px] leading-relaxed text-gray-500">{t('poe2dbImport.notice')}</p>
       <div className="mt-3 flex items-center justify-between gap-3">
         <button
           onClick={() => void handleImport()}
           disabled={loading || !shareUrl.trim()}
-          className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white transition-colors hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500"
+          className="rounded border border-[#4e4e4e] bg-[#191919] px-4 py-1.5 text-sm text-[#f3f3f3] transition-colors hover:bg-[#212121] disabled:border-[#181818] disabled:bg-[#0c0c0c] disabled:text-[#6a6a6a]"
         >
           {loading ? t('poe2dbImport.loading') : t('poe2dbImport.button')}
         </button>
         {result && <span className="text-xs text-green-400">{t('poe2dbImport.loaded', { count: result.nodeCount })}</span>}
       </div>
       {result && (
-        <a className="mt-3 block truncate text-xs text-blue-400 hover:text-blue-300" href={result.sourceUrl} target="_blank" rel="noreferrer">
+        <a className="mt-3 block truncate text-xs text-[#b3b3b3] hover:text-[#e5e5e5]" href={result.sourceUrl} target="_blank" rel="noreferrer">
           {t('poe2dbImport.source')}
         </a>
       )}

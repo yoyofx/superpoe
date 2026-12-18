@@ -5,8 +5,8 @@
   min-height: 0;
   padding: 20px;
   gap: 12px;
-  background: #11130e;
-  color: #e8ddc4;
+  background: #040404;
+  color: #e3e3e3;
 }
 .game-radar-log-header {
   display: flex;
@@ -14,8 +14,8 @@
   align-items: flex-start;
   gap: 12px;
 }
-.game-radar-log-header h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; color: #e2c38a; }
-.game-radar-log-header p { margin: 4px 0 0; color: #a99e87; font-size: 12px; }
+.game-radar-log-header h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; color: #d6d6d6; }
+.game-radar-log-header p { margin: 4px 0 0; color: #a5a5a5; font-size: 12px; }
 .game-radar-log-header button {
   display: inline-flex;
   align-items: center;
@@ -23,15 +23,15 @@
   flex: none;
   min-height: 32px;
   padding: 4px 10px;
-  border: 1px solid #625139;
+  border: 1px solid #262626;
   border-radius: 4px;
-  background: #292217;
-  color: #e5c68b;
+  background: #0d0d0d;
+  color: #d9d9d9;
   font-size: 13px;
 }
-.game-radar-log-header button:hover:not(:disabled) { background: #3b3020; }
+.game-radar-log-header button:hover:not(:disabled) { background: #141414; }
 .game-radar-log-header button:disabled { opacity: .5; }
-.game-radar-log :focus-visible { outline: 2px solid #d9b775; outline-offset: 2px; }
+.game-radar-log :focus-visible { outline: 2px solid #cccccc; outline-offset: 2px; }
 .game-radar-log-list {
   flex: 1;
   min-height: 0;
@@ -39,25 +39,87 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #393429;
+  border: 1px solid #191919;
   border-radius: 4px;
-  background: #171912;
+  background: #070707;
 }
 .game-radar-log-list li {
-  --event-color: #a6b995;
+  --event-color: #b5b5b5;
   display: grid;
   grid-template-columns: 108px 28px minmax(0, 1fr);
   gap: 12px;
   padding: 8px 10px;
   border-left: 2px solid var(--event-color);
-  border-bottom: 1px solid #302c22;
+  border-bottom: 1px solid #161616;
   font-size: 13px;
 }
-.game-radar-log-list li[data-level='WARN'] { --event-color: #e0b76d; }
-.game-radar-log-list li[data-level='ERROR'] { --event-color: #ec947b; }
-.game-radar-log-list time { color: #b3a792; font-family: Consolas, monospace; font-size: 12px; }
+.game-radar-log-list li[data-level='WARN'] { --event-color: #e0b66d; }
+.game-radar-log-list li[data-level='ERROR'] { --event-color: #ec837b; }
+.game-radar-log-list time { color: #aeaeae; font-family: Consolas, monospace; font-size: 12px; }
 .game-radar-log-level { color: var(--event-color); font-size: 12px; }
 .game-radar-log-list strong { font-weight: 500; }
-.game-radar-log-list p { margin: 2px 0 0; color: #b3a792; overflow-wrap: anywhere; font-size: 12px; }
-.game-radar-log-state { margin: 0; padding: 12px; border: 1px solid #393429; color: #b3a792; }
-.game-radar-log-footer { display: flex; justify-content: space-between; gap: 10px; color: #a99e87; font-size: 12px; }
+.game-radar-log-list p { margin: 2px 0 0; color: #aeaeae; overflow-wrap: anywhere; font-size: 12px; }
+.game-radar-log-state { margin: 0; padding: 12px; border: 1px solid #191919; color: #aeaeae; }
+.game-radar-log-footer { display: flex; justify-content: space-between; gap: 10px; color: #a5a5a5; font-size: 12px; }
+
+/* Neutral graphite hierarchy for the diagnostics window. */
+.game-radar-log {
+  background: linear-gradient(180deg, #060606 0%, #020202 100%);
+  color: #eaeaea;
+}
+.game-radar-log-header {
+  padding: 12px 14px;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #131313 0%, #0b0b0b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .065),
+    0 10px 24px rgba(0, 0, 0, .34);
+}
+.game-radar-log-header button {
+  border-color: #494949;
+  background: linear-gradient(180deg, #1b1b1b 0%, #0e0e0e 100%);
+  color: #e7e7e7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.game-radar-log-header button:hover:not(:disabled) {
+  border-color: #7b7b7b;
+  background: linear-gradient(180deg, #232323 0%, #151515 100%);
+}
+.game-radar-log-list {
+  border-color: #262626;
+  border-radius: 12px;
+  background: #010101;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, .62),
+    inset 0 1px 0 rgba(255, 255, 255, .045);
+}
+.game-radar-log-list li {
+  border-bottom-color: #1b1b1b;
+  background: #060606;
+}
+.game-radar-log-list li:nth-child(even) {
+  background: #090909;
+}
+.game-radar-log-list li:hover {
+  background: #101010;
+}
+.game-radar-log-list strong {
+  color: #ececec;
+}
+.game-radar-log-list p,
+.game-radar-log-list time {
+  color: #b7b7b7;
+}
+.game-radar-log-state {
+  border-color: #272727;
+  border-radius: 10px;
+  background: #0b0b0b;
+  color: #c0c0c0;
+}
+.game-radar-log-footer {
+  color: #b0b0b0;
+}
+.game-radar-log :focus-visible {
+  outline-color: #b4b4b4;
+}

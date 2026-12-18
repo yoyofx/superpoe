@@ -64,7 +64,7 @@ export class EquipmentTryOnWindowManager {
       movable: true,
       fullscreenable: false,
       autoHideMenuBar: true,
-      backgroundColor: '#111310',
+      backgroundColor: '#060606',
       icon: this.icon,
       webPreferences: {
         preload: this.preload,

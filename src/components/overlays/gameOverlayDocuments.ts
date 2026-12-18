@@ -81,7 +81,7 @@ export const radarDocument = `<!doctype html>
       for (const point of points) ctx.lineTo(point.x, point.y);
       ctx.lineDashOffset = -style * 4 * unit;
       ctx.lineWidth = 4 * unit;
-      ctx.strokeStyle = 'rgba(18, 16, 11, .25)';
+      ctx.strokeStyle = 'rgba(4, 4, 4, .42)';
       ctx.globalAlpha = 1;
       ctx.stroke();
       ctx.lineWidth = 2.2 * unit;
@@ -110,9 +110,9 @@ export const radarDocument = `<!doctype html>
       const radius = style.radius * markerUnit;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, 2 * Math.PI);
-      ctx.fillStyle = style.symbol ? 'rgba(21, 19, 16, .92)' : style.color;
+      ctx.fillStyle = style.symbol ? 'rgba(6, 6, 6, .92)' : style.color;
       ctx.fill();
-      ctx.strokeStyle = style.symbol ? style.color : 'rgba(21, 19, 16, .82)';
+      ctx.strokeStyle = style.symbol ? style.color : 'rgba(6, 6, 6, .82)';
       ctx.lineWidth = markerUnit;
       ctx.stroke();
       if (style.symbol) {
@@ -132,7 +132,7 @@ export const radarDocument = `<!doctype html>
       if (selected || routeColor) {
         ctx.beginPath();
         ctx.arc(x, y, 11 * markerUnit, 0, 2 * Math.PI);
-        ctx.strokeStyle = routeColor ?? '#f7eed4';
+        ctx.strokeStyle = routeColor ?? '#e5e5e5';
         ctx.lineWidth = 2 * markerUnit;
         ctx.stroke();
       }
@@ -155,7 +155,7 @@ export const radarDocument = `<!doctype html>
       } else {
         ctx.arc(x, y, radius, 0, 2 * Math.PI);
       }
-      ctx.fillStyle = edgeDirection === undefined ? '#181712' : color;
+      ctx.fillStyle = edgeDirection === undefined ? '#060606' : color;
       ctx.fill();
       ctx.strokeStyle = color;
       ctx.lineWidth = 2 * markerUnit;
@@ -166,7 +166,7 @@ export const radarDocument = `<!doctype html>
       const preferredX = right + labelWidth <= view.x + view.width ? right : x - labelGap - labelWidth;
       const labelX = Math.max(view.x, Math.min(view.x + view.width - labelWidth, preferredX));
       const labelY = Math.max(view.y, Math.min(view.y + view.height - labelHeight, y - labelHeight / 2));
-      ctx.fillStyle = 'rgba(19, 19, 16, .92)';
+      ctx.fillStyle = 'rgba(6, 6, 6, .92)';
       ctx.fillRect(labelX, labelY, labelWidth, labelHeight);
       ctx.fillStyle = color;
       ctx.fillRect(labelX, labelY + 4 * markerUnit, 2 * markerUnit, labelHeight - 8 * markerUnit);
@@ -178,9 +178,9 @@ export const radarDocument = `<!doctype html>
       const messageWidth = ctx.measureText(route.message).width + 14 * unit;
       const x = Math.max(view.x, Math.min(view.x + view.width - messageWidth, origin.x - messageWidth / 2));
       const y = Math.max(view.y, Math.min(view.y + view.height - 22 * unit, origin.y + 18 * unit));
-      ctx.fillStyle = 'rgba(19, 19, 16, .86)';
+      ctx.fillStyle = 'rgba(6, 6, 6, .86)';
       ctx.fillRect(x, y, messageWidth, 22 * unit);
-      ctx.fillStyle = '#f1dfb3';
+      ctx.fillStyle = '#eaeaea';
       ctx.fillText(route.message, x + 7 * unit, y + 11 * unit);
     }
     ctx.restore();
@@ -207,16 +207,16 @@ export const toolbarDocument = `<!doctype html>
     justify-content: center;
     gap: 5px;
     height: 100%;
-    border: 1px solid #58745c;
+    border: 1px solid #494949;
     border-radius: 6px;
     padding: 3px 5px;
-    background: linear-gradient(180deg, #24261d 0%, #171911 100%);
-    color: #ead29b;
+    background: linear-gradient(180deg, #131313 0%, #080808 100%);
+    color: #e8e8e8;
     font: 12px 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
     white-space: nowrap;
     cursor: grab;
     user-select: none;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), inset 0 -1px 0 rgba(0, 0, 0, .45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 -1px 0 rgba(0, 0, 0, .56), 0 5px 16px rgba(0, 0, 0, .48);
   }
   .toolbar-logo {
     flex: none;
@@ -237,9 +237,9 @@ export const toolbarDocument = `<!doctype html>
     content: '';
     position: absolute;
     inset: -1px;
-    border: 1px solid rgba(143, 207, 152, .72);
+    border: 1px solid rgba(195, 195, 195, .48);
     border-radius: inherit;
-    box-shadow: 0 0 9px 1px rgba(111, 231, 141, .34), inset 0 0 6px rgba(111, 231, 141, .08);
+    box-shadow: 0 0 9px 1px rgba(195, 195, 195, .18), inset 0 0 6px rgba(195, 195, 195, .06);
     pointer-events: none;
     animation: toolbar-glow 3.2s ease-in-out infinite alternate;
   }
@@ -256,20 +256,20 @@ export const toolbarDocument = `<!doctype html>
     border: 1px solid transparent;
     border-radius: 5px;
     background: transparent;
-    color: #b8ab91;
+    color: #bebebe;
     cursor: pointer;
     transition: background-color .12s ease, border-color .12s ease, filter .12s ease, transform .08s ease;
   }
   .feature[data-tone='waiting'] { color: #e6c47d; }
   .feature[data-tone='active'] { color: #9cdbb4; background: rgba(86, 174, 116, .08); }
   .feature[data-tone='failed'] { color: #eeab96; background: rgba(208, 99, 75, .10); }
-  .feature[data-kind='action'] { color: #d9c387; background: rgba(196, 166, 99, .06); }
+  .feature[data-kind='action'] { color: #e6e6e6; background: rgba(195, 195, 195, .065); }
   .feature:hover, .feature:focus-visible {
-    border-color: #806b46;
-    background: rgba(80, 63, 36, .58);
+    border-color: #6c6c6c;
+    background: rgba(29, 29, 29, .88);
     filter: brightness(1.12);
   }
-  .feature:active { background: #42331d; transform: translateY(1px); }
+  .feature:active { background: #0e0e0e; transform: translateY(1px); }
   .feature::after {
     content: '';
     position: absolute;
@@ -277,7 +277,7 @@ export const toolbarDocument = `<!doctype html>
     bottom: 2px;
     width: 5px;
     height: 5px;
-    border: 1px solid #1a1c14;
+    border: 1px solid #040404;
     border-radius: 50%;
     background: currentColor;
     box-shadow: 0 0 3px currentColor;
@@ -308,13 +308,13 @@ export const toolbarDocument = `<!doctype html>
     border: 1px solid transparent;
     border-radius: 5px;
     background: transparent;
-    color: #d8c290;
+    color: #dddddd;
     cursor: pointer;
     transition: background-color .12s ease, border-color .12s ease, color .12s ease, transform .08s ease;
   }
   .toolbar-settings-icon { width: 18px; height: 18px; display: block; }
-  .toolbar-settings:hover, .toolbar-settings:focus-visible { border-color: #806b46; background: rgba(80, 63, 36, .58); color: #f2dfb2; }
-  .toolbar-settings:active { background: #42331d; transform: translateY(1px); }
+  .toolbar-settings:hover, .toolbar-settings:focus-visible { border-color: #6c6c6c; background: rgba(29, 29, 29, .88); color: #f8f8f8; }
+  .toolbar-settings:active { background: #0e0e0e; transform: translateY(1px); }
 </style>
 <div class="toolbar" role="group" aria-label="游戏浮层工具栏">
   <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="SuperPoE2 · 按住拖动工具栏">
