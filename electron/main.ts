@@ -49,6 +49,7 @@ import { MarketMonitoringCoordinator } from './marketMonitoring.js'
 import { OpportunityOverlayController } from './opportunityOverlay.js'
 import { CurrencyMarketService } from './currencyMarket/currencyMarketService.js'
 import { LiveFilterService } from './currencyMarket/liveFilterService.js'
+import { currentFilterBaseTypes, lineageSupportEntries, supplementCatalogFromMarket, supplementLineageSupports, type FilterCatalogLocale, type LineageSupportCatalogEntry } from '../src/engine/filterCatalogSupplement.js'
 import { buildFilterPlanCatalog } from '../src/engine/liveFilter.js'
 import { downloadNeverSinkFilter, loadNeverSinkCatalog, normalizeNeverSinkCatalog, type NeverSinkCatalog, type NeverSinkFetch } from '../src/engine/neverSinkCatalog.js'
 import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
@@ -1084,7 +1085,7 @@ function createWindow(): BrowserWindow {
     minHeight: windowSize.minHeight,
     center: true,
     show: false,
-    backgroundColor: '#090b0c',
+    backgroundColor: '#040404',
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -1426,23 +1427,39 @@ function createWindow(): BrowserWindow {
     () => uiLanguage,
   )
   const quotes = currencyMarketService
+  const clientBaseItemTypesPath = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'client-base-item-types.json')
+  const allowedFilterBaseTypes = new Set(currentFilterBaseTypes(JSON.parse(readFileSync(clientBaseItemTypesPath, 'utf8').replace(/^\uFEFF/, ''))))
+  const lineageSupportCatalog: LineageSupportCatalogEntry[] = (() => {
+    try {
+      const skillCatalogPath = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'skill-catalog.json')
+      return lineageSupportEntries(JSON.parse(readFileSync(skillCatalogPath, 'utf8').replace(/^\uFEFF/, '')))
+    } catch (cause) {
+      console.warn('[Live filter] Failed to load lineage support catalog:', cause)
+      return []
+    }
+  })()
   const catalogCache = new Map<string, ReturnType<typeof buildFilterPlanCatalog>>()
+  const catalogForLocale = (catalogLocale: FilterCatalogLocale) => {
+    const cached = catalogCache.get(catalogLocale)
+    if (cached) return cached
+    const locale = catalogLocale === 'zh-rCN' ? 'zh-CN' : catalogLocale === 'zh-rTW' ? 'zh-TW' : catalogLocale === 'ko-KR' ? 'ko-KR' : 'en-US'
+    const root = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'xiletrade')
+    const read = (name: string) => JSON.parse(readFileSync(path.join(root, name, 'CurrencyTwo.json'), 'utf8').replace(/^\uFEFF/, ''))
+    const english = read('en-US')
+    const base = buildFilterPlanCatalog(english, locale === 'en-US' ? english : read(locale), allowedFilterBaseTypes)
+    const items = supplementLineageSupports(base, lineageSupportCatalog, allowedFilterBaseTypes, catalogLocale)
+    catalogCache.set(catalogLocale, items)
+    return items
+  }
   liveFilterService = new LiveFilterService({
     dataDir: path.join(userDataPath, 'live-filter'),
     gameDir: () => path.dirname(getGameBuildPlannerDirectory()),
     realm: () => defaultRealm,
     peekQuote: (realm, league) => quotes.peek(realm, league),
     refreshQuote: (realm, league) => quotes.get(realm, true, league),
-    catalog: () => {
-      const locale = uiLanguage === 'zh-rCN' ? 'zh-CN' : uiLanguage === 'zh-rTW' ? 'zh-TW' : uiLanguage === 'ko-KR' ? 'ko-KR' : 'en-US'
-      const cached = catalogCache.get(locale)
-      if (cached) return cached
-      const root = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'xiletrade')
-      const read = (name: string) => JSON.parse(readFileSync(path.join(root, name, 'CurrencyTwo.json'), 'utf8').replace(/^\uFEFF/, ''))
-      const english = read('en-US')
-      const items = buildFilterPlanCatalog(english, locale === 'en-US' ? english : read(locale))
-      catalogCache.set(locale, items)
-      return items
+    catalog: (realm, leagueId) => {
+      const base = catalogForLocale(uiLanguage)
+      return supplementCatalogFromMarket(base, quotes.peek(realm, leagueId)?.snapshot, allowedFilterBaseTypes, uiLanguage)
     },
     publish: (state) => { if (!window.isDestroyed()) window.webContents.send('live-filter:changed', state) },
   })
@@ -1659,9 +1676,13 @@ function getMarketItemCategoryPairs(): Array<[string, string]> {
 }
 
 function getFilterStatData(language: UiLanguage) {
+  const dataRoot = path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'public'), 'pob-lua', 'Data')
   marketStatPickerCatalog ??= new MarketStatPickerCatalog(getXiletradeDataCatalog(),
-    path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'public'), 'pob-lua', 'Data'),
-    (['zh-rCN', 'zh-rTW', 'ko-KR'] as const).map((locale) => (name: string) => getItemTranslationIndex(locale).toChinese(name) || name))
+    dataRoot,
+    (['zh-rCN', 'zh-rTW', 'ko-KR'] as const).map((locale) => (name: string) => getItemTranslationIndex(locale).toChinese(name) || name),
+    path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2db-unique-catalog.json'),
+    path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2db-named-modifiers.json'),
+    path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2-passive-modifiers.json'))
   return marketStatPickerCatalog.getWithScopes(language)
 }
 
@@ -3165,7 +3186,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (value !== 'open-filter-drawer' && value !== 'search' && value !== 'clear') {
       throw new Error('Invalid market page command')
     }
-    marketViewManager?.sendPageCommand(value as MarketPageCommand)
+    return marketViewManager?.sendPageCommand(value as MarketPageCommand)
   })
   ipcMain.handle('market:close-filter-overlays', (event) => {
     requireMainWindowSender(event)

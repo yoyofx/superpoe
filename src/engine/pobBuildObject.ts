@@ -350,13 +350,18 @@ export class PobBuildObject {
     if (itemSets.length !== 1) throw new Error(`ItemSet "${itemSetId}" matched ${itemSets.length} elements; expected exactly one`)
     const itemSet = itemSets[0]
     const value = String(useSecondWeaponSet)
+    const weaponSet = useSecondWeaponSet ? '2' : '1'
     const changed = items[0].attrib.activeItemSet !== itemSetId
       || items[0].attrib.useSecondWeaponSet !== value
+      || items[0].attrib.weaponSet !== weaponSet
       || itemSet.attrib.useSecondWeaponSet !== value
+      || itemSet.attrib.weaponSet !== weaponSet
     if (!changed) return false
     items[0].attrib.activeItemSet = itemSetId
     items[0].attrib.useSecondWeaponSet = value
+    items[0].attrib.weaponSet = weaponSet
     itemSet.attrib.useSecondWeaponSet = value
+    itemSet.attrib.weaponSet = weaponSet
     return true
   }
 

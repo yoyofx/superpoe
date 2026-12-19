@@ -20,7 +20,7 @@ export class AgentQuickWindow {
     const window = new BrowserWindow({
       x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.round((area.height - height) * 0.22),
       width, height, title: 'PoE2 助手', show: false, frame: false, resizable: false, skipTaskbar: true,
-      alwaysOnTop: true, fullscreenable: false, backgroundColor: '#131512',
+      alwaysOnTop: true, fullscreenable: false, backgroundColor: '#060606',
       webPreferences: { preload: this.preload, sandbox: true, nodeIntegration: false, contextIsolation: true },
     })
     this.window = window

@@ -1160,7 +1160,7 @@ function AuthenticatedWorkspace() {
 
   return (
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
-    <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'editor' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
+    <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'editor' ? ' build-editor-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
         ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
         : screen === 'currency'
@@ -1174,7 +1174,7 @@ function AuthenticatedWorkspace() {
         : screen === 'about'
           ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference('ninja')} />
         : screen === 'library'
-          ? <EquipmentLibraryPage realm={appSettings.defaultRealm} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); goBack() }} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
+          ? <EquipmentLibraryPage realm={appSettings.defaultRealm} hasOpenBuild={hasOpenBuild} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); goBack() }} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'community'
           ? <CommunityPage suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} />
         : screen === 'trade'

@@ -2,6 +2,23 @@
 
 1.0 接入以当前 SuperPoE2 地图雷达为基线。发布当天先用现有程序验证已有签名、偏移、对象结构和解析逻辑，实测通过的部分直接复用。出现问题时，从最后一个有效对象开始，只探测失效字段或补充缺失数据。 [现有读取器](../electron/gameRadarMemory.ts)
 
+## 2026-12-19 PoE2 1.0.0c 客户端复检
+
+本轮样本 `PathOfExile.exe` 大小为 85,924,696 字节，最后写入时间为 `2026-12-18 16:37:23`，SHA-256 为 `E2631A38D0F60BF6B09A65322FE89832E179E72BC1446BE235A2BED27292CB8E`。磁盘 `.text` 段的 `Game States` 模式唯一命中，据此算出的指针槽 RVA 为 `0x4C1E368`；`GameCullSizeFallback` 计算出的 RVA 为 `0x4BCA2C0`，与固定版本扫描代码兼容。
+
+运行中的客户端位于 `HideoutDivine`，客户端区域为 2560×1440，黑边宽度为 0。只读复检确认：
+
+| 项目 | 本次读值 |
+| --- | --- |
+| 区域实例判别字段 | `AreaInstance + 0x120` 可读 |
+| 地形尺寸 | 78×78 个地形块，对应 1794×1794 网格，每行 897 字节 |
+| 地形高度乘数 | `1` |
+| 大地图与小地图缩放值 | 均为 `0.5` |
+| 大地图 UI 缩放 | `scaleIndex = 2`，`localScaleMultiplier = 1` |
+| 大地图中心 | 父链与窗口缩放后的元素位置为 `(1279.8, 720)`，窗口中心为 `(1280, 720)` |
+
+从该客户端副本捕获的可行走网格回放全分辨率轮廓生成，得到 42 个闭合环、2952 个顶点，本地耗时约 58 ms。该样本验证了当前客户端的入口特征码、区域实例字段、地形尺寸、地图缩放和大地图 UI 位置读取；剧情章节的实机视觉对齐与跨 DPI 回归仍需在对应地图打开大地图确认。 [读取实现](../electron/gameRadarMemory.ts) · [轮廓提取](../electron/gameRadarOutline.ts)
+
 ## 2026-12-13 大地图入口复测
 
 更新后的 `PathOfExile.exe` 大小为 85,875,544 字节。旧版 `[6, 0]` 路径仍读到一个有效 UI 对象，触发「大地图容器已显示，画布仍被识别为隐藏」。本次验证了地图管理器直接提供的 Tab 大地图和世界地图父节点指针，分别位于 `+0x808` 和 `+0x7C8`。两个父节点各取第一个子节点，仍同时检查父节点和画布的可见位。Tab 大地图缩放改读画布 `+0x394`，地图平移字段仍在 `+0x350`。 [GameHelper2 地图入口](https://github.com/gordin/gamehelper2/blob/4f6dac4538eb0ebeca77973434ee2033fcffff14/GameOffsets/Objects/States/InGameState/ImportantUiElementsOffsets.cs) · [读取实现](../electron/gameRadarMemory.ts)

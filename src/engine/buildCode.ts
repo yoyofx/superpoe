@@ -267,6 +267,12 @@ function replaceTreeXml(baseXml: string, treeXml: string): string {
   return baseXml.replace(/<\/PathOfBuilding2>\s*$/i, `${treeXml}\n</PathOfBuilding2>`)
 }
 
+export function parseWeaponSet(node: Record<string, unknown>): 1 | 2 | 3 {
+  const numeric = Number(node.weaponSet)
+  if (numeric === 1 || numeric === 2 || numeric === 3) return numeric
+  return String(node.useSecondWeaponSet) === 'true' ? 2 : 1
+}
+
 export function getBuildActiveWeaponSet(code?: string | null): 1 | 2 {
   if (!code) return 1
   try {
@@ -279,8 +285,9 @@ export function getBuildActiveWeaponSet(code?: string | null): 1 | 2 {
     const itemSets = Array.isArray(items.ItemSet) ? items.ItemSet : items.ItemSet ? [items.ItemSet] : []
     const activeId = String(items.activeItemSet ?? (itemSets[0] as Record<string, unknown> | undefined)?.id ?? '')
     const activeSet = itemSets.find((entry) => String((entry as Record<string, unknown>).id ?? '') === activeId) as Record<string, unknown> | undefined
-    const useSecond = activeSet?.useSecondWeaponSet ?? items.useSecondWeaponSet
-    return String(useSecond) === 'true' ? 2 : 1
+    // PoB reads Items attributes only for the legacy layout without ItemSet children.
+    if (itemSets.length && !activeSet) return 1
+    return parseWeaponSet(activeSet ?? items) === 2 ? 2 : 1
   } catch {
     return 1
   }
@@ -308,17 +315,20 @@ export function setBuildEquipmentSelection(
 
   let matchedItemSet = false
   const selectedWeaponSet = String(useSecondWeaponSet)
+  const selectedWeaponSetNumber = useSecondWeaponSet ? '2' : '1'
   const withItemSet = xml.replace(/<ItemSet\b[^>]*>/gi, (tag) => {
     const id = tag.match(/\bid\s*=\s*(["'])(.*?)\1/i)?.[2]
     if (id !== selectedItemSetId) return tag
     matchedItemSet = true
-    return upsertTagAttribute(tag, 'useSecondWeaponSet', selectedWeaponSet)
+    const withLegacyFlag = upsertTagAttribute(tag, 'useSecondWeaponSet', selectedWeaponSet)
+    return upsertTagAttribute(withLegacyFlag, 'weaponSet', selectedWeaponSetNumber)
   })
   if (!matchedItemSet) return xml
 
   return withItemSet.replace(/<Items\b[^>]*>/i, (tag) => {
     const active = upsertTagAttribute(tag, 'activeItemSet', selectedItemSetId)
-    return upsertTagAttribute(active, 'useSecondWeaponSet', selectedWeaponSet)
+    const withLegacyFlag = upsertTagAttribute(active, 'useSecondWeaponSet', selectedWeaponSet)
+    return upsertTagAttribute(withLegacyFlag, 'weaponSet', selectedWeaponSetNumber)
   })
 }
 

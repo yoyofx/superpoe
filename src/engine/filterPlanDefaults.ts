@@ -21,6 +21,7 @@ export function defaultFilterPlan(catalog?: readonly FilterPlanItem[]): FilterPl
     rules: tiers.map((tier, index) => ({
       ...createFilterRule(tier.id, tier.name),
       items: { enabled: selected.length > 0, ids: [...selected] },
+      syncItemsWithCatalog: true,
       price: {
         enabled: true,
         min: { value: 1, unit: tier.unit },
@@ -30,6 +31,58 @@ export function defaultFilterPlan(catalog?: readonly FilterPlanItem[]): FilterPl
     })),
     excluded: [], standalone: false,
   }
+}
+
+function sameIds(left: readonly string[], right: readonly string[]) {
+  return left.length === right.length && left.every((id, index) => id === right[index])
+}
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+  if (value && typeof value === 'object') {
+    return `{${Object.entries(value)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, entry]) => `${JSON.stringify(key)}:${stableJson(entry)}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
+function isUntouchedDefaultRule(rule: FilterPlanRule, index: number, catalog: readonly FilterPlanItem[]) {
+  const expected = defaultFilterPlan(catalog).rules[index]
+  if (!expected || !rule.items.enabled || !rule.items.ids.length) return false
+  return stableJson({ ...rule, items: undefined, syncItemsWithCatalog: undefined })
+    === stableJson({ ...expected, items: undefined, syncItemsWithCatalog: undefined })
+}
+
+/** 同步默认规则与当前过滤目录；用户手动改过的物品选择只会清理失效 ID，不会重新扩成全目录。 */
+export function syncFilterPlanCatalog(plan: FilterPlan, catalog: readonly FilterPlanItem[]): FilterPlan {
+  const catalogIds = new Set(catalog.map((item) => item.id))
+  const defaultIds = (catalog ?? [])
+    .filter((item) => item.gemLevel === undefined && !item.ambiguous && !item.members)
+    .map((item) => item.id)
+  let changed = false
+  const rules = plan.rules.map((rule, index) => {
+    if (rule.syncItemsWithCatalog) {
+      if (!defaultIds.length || (rule.items.enabled && sameIds(rule.items.ids, defaultIds))) return rule
+      changed = true
+      return { ...rule, items: { enabled: defaultIds.length > 0, ids: [...defaultIds] } }
+    }
+    const validIds = catalogIds.size ? rule.items.ids.filter((id) => catalogIds.has(id)) : rule.items.ids
+    const pruned = validIds.length !== rule.items.ids.length
+    const migrated = catalogIds.size > 0 && sameIds(validIds, defaultIds) && isUntouchedDefaultRule(rule, index, catalog)
+    if (!pruned && !migrated) return rule
+    changed = true
+    return {
+      ...rule,
+      items: { enabled: (validIds.length > 0 && rule.items.enabled) || migrated, ids: validIds },
+      ...(migrated ? { syncItemsWithCatalog: true } : {}),
+    }
+  })
+  const excluded = catalogIds.size ? plan.excluded.filter((id) => catalogIds.has(id)) : plan.excluded
+  if (excluded.length !== plan.excluded.length) changed = true
+  return changed ? { ...plan, rules, excluded } : plan
 }
 
 /** 旧版默认方案的四个固定特效（英文规则名、无物品选择、写死样式）。用于识别并升级存量默认方案。 */

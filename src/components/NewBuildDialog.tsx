@@ -4,9 +4,9 @@ import { FALLBACK_TREE_VERSIONS, loadTreeVersions, useTreeStore } from '@/store/
 import { translateClassName } from '@/i18n/classNames'
 import { useTranslation } from '@/i18n/useTranslation'
 import type { BuildRealm, TreeConstants } from '@/types/tree'
-import { getTreeAssetUrl, loadTreeAssetIndex, loadTreeClassCatalog } from '@/engine/treeAssetIndex'
+import { getTreeAssetSprite, loadTreeAssetIndex, loadTreeClassCatalog } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
-import { FallbackImage } from '@/components/FallbackImage'
+import { TreeAssetImage } from '@/components/TreeAssetImage'
 import { uiText } from '@/i18n/uiLocale'
 
 export interface NewBuildInput {
@@ -82,16 +82,16 @@ export function NewBuildDialog({ open, defaultRealm, onClose, onCreate }: NewBui
           {step === 1 && catalog && !Object.keys(catalog).length && <p role="alert">{l('Unable to load classes for this tree version.', '无法加载该版本的职业数据。', '無法載入此版本的職業資料。', '이 버전의 클래스 데이터를 불러올 수 없습니다.')}</p>}
           {step === 1 && <div className="class-choice-grid">{Object.entries(catalog ?? {}).map(([id, cls]) => {
             const label = translateClassName(cls.displayName || cls.name, lang)
-            const imageUrl = getTreeAssetUrl(assetIndex, cls.background?.image)
-            return <button key={id} className={classId === id ? 'active' : ''} onClick={() => { setClassId(id); setAscendancyId('') }}><span className="choice-art"><FallbackImage src={imageUrl || undefined} alt="" decoding="async" fallback={label.slice(0, 1)} /></span><span className="choice-copy"><strong>{label}</strong><small>{l(`${cls.ascendancies.length} ascendancies`, `${cls.ascendancies.length} 个升华`, `${cls.ascendancies.length} 個昇華`, `전직 ${cls.ascendancies.length}개`)}</small></span>{classId === id && <Check />}</button>
+            const imageSprite = getTreeAssetSprite(assetIndex, cls.background?.image)
+            return <button key={id} className={classId === id ? 'active' : ''} onClick={() => { setClassId(id); setAscendancyId('') }}><span className="choice-art"><TreeAssetImage sprite={imageSprite} alt="" decoding="async" fallback={label.slice(0, 1)} /></span><span className="choice-copy"><strong>{label}</strong><small>{l(`${cls.ascendancies.length} ascendancies`, `${cls.ascendancies.length} 个升华`, `${cls.ascendancies.length} 個昇華`, `전직 ${cls.ascendancies.length}개`)}</small></span>{classId === id && <Check />}</button>
           })}</div>}
 
           {step === 2 && <div className="ascendancy-choice-list">
             {selectedClass?.ascendancies.map((asc) => {
               const id = asc.id || asc.name
               const label = translateClassName(asc.displayName || asc.name, lang)
-              const imageUrl = getTreeAssetUrl(assetIndex, asc.background?.image)
-              return <button key={id} className={ascendancyId === id ? 'active' : ''} onClick={() => setAscendancyId(id)}><span className="choice-art"><FallbackImage src={imageUrl || undefined} alt="" decoding="async" fallback={label.slice(0, 1)} /></span><span className="choice-copy"><strong>{label}</strong><small>{classLabel}</small></span>{ascendancyId === id && <Check />}</button>
+              const imageSprite = getTreeAssetSprite(assetIndex, asc.background?.image)
+              return <button key={id} className={ascendancyId === id ? 'active' : ''} onClick={() => setAscendancyId(id)}><span className="choice-art"><TreeAssetImage sprite={imageSprite} alt="" decoding="async" fallback={label.slice(0, 1)} /></span><span className="choice-copy"><strong>{label}</strong><small>{classLabel}</small></span>{ascendancyId === id && <Check />}</button>
             })}
           </div>}
 

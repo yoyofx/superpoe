@@ -30,9 +30,9 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { ExportPanel } from '@/components/ExportPanel'
-import { FallbackImage } from '@/components/FallbackImage'
+import { TreeAssetImage } from '@/components/TreeAssetImage'
 import { getBuildCharacterLevel } from '@/engine/buildCode'
-import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
+import { getTreeAssetSprite, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { translateClassName } from '@/i18n/classNames'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -214,7 +214,7 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
   const ascendancyName = currentAscendancy
     ? translateClassName(currentAscendancy.displayName || currentAscendancy.name, lang)
     : ''
-  const characterImageUrl = getTreeAssetUrl(
+  const characterImageSprite = getTreeAssetSprite(
     assetIndex,
     currentAscendancy?.background?.image || currentClass?.background?.image,
   )
@@ -261,7 +261,7 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
           <button className="icon-command compact back-command" onClick={onHome} title={l('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')} aria-label={l('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')}><ArrowLeft /></button>
           <span className="current-build-profile">
             <span className="class-emblem">
-              <FallbackImage src={characterImageUrl || undefined} alt="" decoding="async" fallback={className.slice(0, 1)} />
+              <TreeAssetImage sprite={characterImageSprite} alt="" decoding="async" fallback={className.slice(0, 1)} />
             </span>
             <span className="current-build-copy">
               <span className="current-build-name-row">

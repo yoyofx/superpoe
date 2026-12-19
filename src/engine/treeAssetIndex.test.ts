@@ -1,11 +1,23 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getTreeAssetUrl, loadTreeClassCatalog } from '@/engine/treeAssetIndex'
+import { getTreeAssetSprite, getTreeAssetUrl, loadTreeClassCatalog } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import type { TreeData } from '@/types/tree'
 
 describe('getTreeAssetUrl', () => {
+  it('crops shared sheets but never crops an already extracted class portrait twice', () => {
+    const file = 'assets/dds/1_0/atlases/background-druid.webp'
+    const index = {
+      left: { file, x: 0, y: 0, w: 100, h: 100 },
+      'classDruid:Class2': { file, x: 100, y: 0, w: 100, h: 100 },
+    }
+    expect(getTreeAssetSprite(index, 'left')).toMatchObject({ cropped: true, sheetWidth: 200 })
+    expect(getTreeAssetSprite(index, 'classDruid:Class2')).toMatchObject({
+      src: '/assets/dds/1_0/backgrounds/ClassesDruidClass2.webp', cropped: false, x: 0, sheetWidth: 100,
+    })
+  })
+
   it('resolves 1.0 class and ascendancy atlas entries to extracted portraits', () => {
     const index: SpriteIndex = {
       'classDruid:Class0': { file: 'assets/dds/1_0/atlases/background-druid.webp', w: 1500, h: 1500 },

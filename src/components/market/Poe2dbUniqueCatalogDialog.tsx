@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, Search, Tags, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import type { Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
+import { loadItemIconIndex, resolveItemIconName, type ItemIconIndex } from '@/engine/itemIcons'
 
 const groups = ['implicit', 'explicit', 'mutated'] as const
 
@@ -34,8 +35,25 @@ function searchText(entry: UniqueEntry): string {
     : []).join('\n').normalize('NFKC').toLowerCase()
 }
 
+function itemIconFor(entry: UniqueEntry, iconIndex: ItemIconIndex | null): string | undefined {
+  const names = [entry.en.name, entry.en.base]
+  if (entry.zhCN) names.push(entry.zhCN.name, entry.zhCN.base)
+  for (const name of names) {
+    const icon = resolveItemIconName(name, iconIndex)
+    if (icon) return icon
+  }
+  return undefined
+}
+
+function UniqueArtwork({ src }: { src?: string }) {
+  const [failedSrc, setFailedSrc] = useState<string>()
+  if (!src || failedSrc === src) return <Tags aria-hidden="true" />
+  return <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailedSrc(src)} />
+}
+
 export function Poe2dbUniqueCatalogDialog({ lang, busy, error, onClose, onAdd }: Props) {
   const [entries, setEntries] = useState<UniqueEntry[] | null>(null)
+  const [iconIndex, setIconIndex] = useState<ItemIconIndex | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string>()
@@ -58,10 +76,19 @@ export function Poe2dbUniqueCatalogDialog({ lang, busy, error, onClose, onAdd }:
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadItemIconIndex().then((index) => {
+      if (!controller.signal.aborted) setIconIndex(index)
+    })
+    return () => controller.abort()
+  }, [])
+
   const index = useMemo(() => (entries ?? []).map((entry) => ({ entry, text: searchText(entry) })), [entries])
   const words = query.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches = index.filter(({ text }) => words.every((word) => text.includes(word))).map(({ entry }) => entry)
   const selected = matches.find((entry) => entry.id === selectedId) ?? matches[0]
+  const selectedIcon = selected ? itemIconFor(selected, iconIndex) : undefined
   const display = (entry: UniqueEntry) => (locale === 'zhCN' ? entry.zhCN : null) ?? entry.en
   const card = selected ? display(selected) : null
   const labels = {
@@ -73,14 +100,17 @@ export function Poe2dbUniqueCatalogDialog({ lang, busy, error, onClose, onAdd }:
   const raw = selected?.pobRaw
 
   return createPortal(
-    <div className="modal-backdrop" onMouseDown={(event) => {
+    <div className="modal-backdrop library-dialog-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !busy) onClose()
     }} onKeyDown={(event) => {
       if (event.key === 'Escape' && !busy) onClose()
     }}>
       <section className="workflow-dialog poe2db-unique-dialog" role="dialog" aria-modal="true" aria-labelledby="poe2db-unique-title">
         <header className="dialog-header">
-          <div><span>PoE2DB</span><h2 id="poe2db-unique-title">{l('Unique catalog', '暗金补录', '暗金補錄', '고유 장비 자료')}</h2></div>
+          <div className="library-dialog-heading">
+            <span className="library-dialog-mark" aria-hidden="true"><Tags /></span>
+            <div><span>PoE2DB</span><h2 id="poe2db-unique-title">{l('Unique catalog', '暗金补录', '暗金補錄', '고유 장비 자료')}</h2></div>
+          </div>
           <button className="icon-command" disabled={busy} onClick={onClose} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
         </header>
         <div className="poe2db-unique-tools">
@@ -94,14 +124,20 @@ export function Poe2dbUniqueCatalogDialog({ lang, busy, error, onClose, onAdd }:
             <div className="poe2db-unique-results" aria-label={l('Results', '搜索结果', '搜尋結果', '검색 결과')}>
               {matches.map((entry) => {
                 const label = display(entry)
-                return <button key={entry.id} type="button" aria-pressed={entry.id === selected?.id} onClick={() => setSelectedId(entry.id)}><strong>{label.name}</strong><span>{label.base}</span></button>
+                return <button key={entry.id} type="button" aria-pressed={entry.id === selected?.id} onClick={() => setSelectedId(entry.id)}>
+                  <span className="poe2db-unique-result-icon" aria-hidden="true"><UniqueArtwork src={itemIconFor(entry, iconIndex)} /></span>
+                  <span className="poe2db-unique-result-copy"><strong>{label.name}</strong><span>{label.base}</span></span>
+                </button>
               })}
             </div>
             <div className="poe2db-unique-details" key={selected?.id}>
-              <h3>{card.name}</h3><p className="poe2db-unique-base">{card.base}</p>
+              <div className="poe2db-unique-details-head">
+                <span className="poe2db-unique-detail-icon" aria-hidden="true"><UniqueArtwork src={selectedIcon} /></span>
+                <div className="poe2db-unique-detail-heading"><h3>{card.name}</h3><p className="poe2db-unique-base">{card.base}</p></div>
+              </div>
               {card.requirements.map((line, index) => <p key={index}>{line}</p>)}
               {groups.map((group) => card.modifiers[group].length > 0 && (
-                <section key={group}><h4>{labels[group]}</h4><ul>{card.modifiers[group].map((line, index) => <li key={index}>{line}</li>)}</ul></section>
+                <section key={group} className={`poe2db-unique-group poe2db-unique-group-${group}`}><h4>{labels[group]}</h4><ul>{card.modifiers[group].map((line, index) => <li key={index}>{line}</li>)}</ul></section>
               ))}
             </div>
           </div>

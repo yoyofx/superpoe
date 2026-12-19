@@ -148,7 +148,7 @@ export class PriceCheckWindowManager {
     const window = new BrowserWindow({
       ...clampBounds(saved), minWidth: 460, minHeight: 520, frame: false, resizable: true, movable: true,
       fullscreenable: false, hasShadow: true, transparent: false,
-      show: false, skipTaskbar: true, alwaysOnTop: this.alwaysOnTop, backgroundColor: '#0b0d0c', icon: this.icon,
+      show: false, skipTaskbar: true, alwaysOnTop: this.alwaysOnTop, backgroundColor: '#060606', icon: this.icon,
       webPreferences: { preload: this.preload, contextIsolation: true, nodeIntegration: false, sandbox: true },
     })
     window.setAlwaysOnTop(this.alwaysOnTop, 'screen-saver')

@@ -13,6 +13,7 @@ export const ITEM_CATEGORY_LABELS: Record<string, [string, string, string, strin
   Ritual: ['Ritual', '祭坛', '祭壇', '의식'],
   Abyss: ['Abyss', '深渊', '深淵', '심연'],
   Essences: ['Essences', '精华', '精華', '에센스'],
+  LineageSupportGems: ['Lineage Support Gems', '血脉辅助宝石', '血脈輔助寶石', '계승자 보조 젬'],
   UncutGems: ['Uncut Gems', '未切割宝石', '未切割寶石', '미가공 젬'],
 }
 
@@ -24,7 +25,9 @@ export function buildFilterItemTree(catalog: readonly FilterPlanItem[]): FilterI
     if (!byCategory.has(item.category)) byCategory.set(item.category, [])
     byCategory.get(item.category)!.push(item)
   }
-  return [...FILTER_CATEGORY_ORDER, 'UncutGems'].filter(key => byCategory.has(key)).map(key => {
+  const ordered: readonly string[] = [...FILTER_CATEGORY_ORDER, 'UncutGems']
+  const categories = [...ordered.filter(key => byCategory.has(key)), ...[...byCategory.keys()].filter(key => !ordered.includes(key)).sort()]
+  return categories.map(key => {
     const entries = byCategory.get(key)!
     const subgroups = [...new Set(entries.map(entry => entry.subgroup).filter((name): name is string => Boolean(name)))]
     return {

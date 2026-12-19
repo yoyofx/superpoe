@@ -53,7 +53,7 @@ export function NodeTooltipView({ node, selection, language, mouseX, mouseY, soc
 
   return (
     <div
-      className="fixed z-50 pointer-events-none text-[#d7d2c5] shadow-2xl"
+      className="fixed z-50 pointer-events-none text-[#e5e5e5] shadow-2xl"
       style={{ left: pos.left, top: pos.top, width: WIDTH }}
     >
       <div className={`relative flex items-center overflow-hidden ${headerArtFailed ? 'node-tooltip-header-fallback' : ''}`} style={{ height: HEADER_H }}>
@@ -65,7 +65,7 @@ export function NodeTooltipView({ node, selection, language, mouseX, mouseY, soc
           onError={() => setHeaderArtFailed(true)}
         />}
         <div
-          className="flex min-w-0 flex-1 items-center justify-center bg-repeat-x px-2 text-center font-serif text-[15px] font-semibold leading-tight text-[#f4e6b8]"
+          className="flex min-w-0 flex-1 items-center justify-center bg-repeat-x px-2 text-center font-serif text-[15px] font-semibold leading-tight text-[#f2f2f2]"
           style={{
             height: HEADER_H,
             backgroundImage: headerArtFailed ? undefined : `url(/assets/ui/${prefix}middle.png)`,
@@ -83,40 +83,40 @@ export function NodeTooltipView({ node, selection, language, mouseX, mouseY, soc
         />}
       </div>
 
-      <div className="border-x border-b border-[#6a5540] bg-[#070707]/95 px-4 py-3 font-serif text-[13px] leading-snug">
+      <div className="border-x border-b border-[#212121] bg-[#060606]/95 px-4 py-3 font-serif text-[13px] leading-snug">
         {localizedNode.stats?.length ? (
-          <div className="space-y-1 text-[#c8c4ba]">
+          <div className="space-y-1 text-[#cacaca]">
             {localizedNode.stats.map((stat, i) => <div key={i}>{stat}</div>)}
           </div>
         ) : null}
 
         {grantedSkills.length > 0 ? (
-          <div className="mt-3 space-y-2 border-t border-[#3e3429] pt-2">
+          <div className="mt-3 space-y-2 border-t border-[#191919] pt-2">
             {grantedSkills.map((skill, i) => (
               <div key={`${skill.name}-${i}`} className="space-y-1">
-                <div className="text-[13px] font-semibold text-[#f4e6b8]">{skill.name}</div>
+                <div className="text-[13px] font-semibold text-[#f2f2f2]">{skill.name}</div>
                 {(skill.gemType || skill.tags || skill.weaponRequirements) && (
                   <div className="text-[11px] leading-snug text-[#8fb0d8]">
                     {[skill.gemType, skill.tags, skill.weaponRequirements].filter(Boolean).join(' / ')}
                   </div>
                 )}
-                <div className="text-[12px] leading-snug text-[#b9b2a4]">{skill.description}</div>
+                <div className="text-[12px] leading-snug text-[#b9b9b9]">{skill.description}</div>
               </div>
             ))}
           </div>
         ) : null}
 
         {flavourLines.length > 0 ? (
-          <div className="mt-3 border-t border-[#3e3429] pt-2 text-[#9b8f7d] italic">
+          <div className="mt-3 border-t border-[#191919] pt-2 text-[#898989] italic">
             {flavourLines.map((line, i) => <div key={i}>{line}</div>)}
           </div>
         ) : null}
 
         {socketedJewel ? (
-          <div className="mt-3 border-t border-[#3e3429] pt-2">
-            <div className="text-[13px] font-semibold text-[#f4e6b8]">{translateJewelText(socketedJewel.name)}</div>
+          <div className="mt-3 border-t border-[#191919] pt-2">
+            <div className="text-[13px] font-semibold text-[#f2f2f2]">{translateJewelText(socketedJewel.name)}</div>
             {socketedJewel.baseType && <div className="text-[11px] text-[#8fb0d8]">{translateJewelText(socketedJewel.baseType)}</div>}
-            <div className="mt-1 space-y-1 text-[#c8c4ba]">
+            <div className="mt-1 space-y-1 text-[#cacaca]">
               {jewelLines.slice(0, 8).map((line, index) => <div key={`${line}-${index}`}>{translateJewelText(line)}</div>)}
             </div>
           </div>

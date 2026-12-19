@@ -34,6 +34,7 @@ export interface EquipmentSlot {
 export interface EquipmentSet {
   id: string
   title: string
+  weaponSet: 1 | 2 | 3
   useSecondWeaponSet: boolean
   slots: EquipmentSlot[]
 }

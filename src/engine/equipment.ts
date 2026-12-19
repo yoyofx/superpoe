@@ -1,7 +1,7 @@
 import { hasClipboardRuneTag } from '@/engine/clipboardRunes'
 import { normalizeEquipmentSlotName } from '@/engine/equipmentSlot'
 import { XMLParser } from 'fast-xml-parser'
-import { decodeCodeToXml } from '@/engine/buildCode'
+import { decodeCodeToXml, parseWeaponSet } from '@/engine/buildCode'
 import type { PobBuildObject } from '@/engine/pobBuildObject'
 import type { EquipmentData, EquipmentItem, EquipmentModifier, EquipmentModifierGroup, EquipmentSet } from '@/types/equipment'
 
@@ -87,16 +87,20 @@ export function parseEquipmentXml(xml: string): EquipmentData | null {
     if (id) itemsById[id] = parseItem(id, node['#text'])
   }
 
-  const itemSets: EquipmentSet[] = asArray<Record<string, unknown>>(itemsNode.ItemSet).map((node, index) => ({
-    id: String(node.id ?? index + 1),
-    title: String(node.title ?? `Set ${index + 1}`),
-    useSecondWeaponSet: String(node.useSecondWeaponSet) === 'true',
-    slots: asArray(node.Slot as Record<string, unknown> | Record<string, unknown>[] | undefined).map((slot) => ({
-      name: String(slot.name ?? ''),
-      itemId: String(slot.itemId ?? ''),
-      active: slot.active == null || String(slot.active) === 'true',
-    })).filter((slot) => slot.name),
-  }))
+  const itemSets: EquipmentSet[] = asArray<Record<string, unknown>>(itemsNode.ItemSet).map((node, index) => {
+    const weaponSet = parseWeaponSet(node)
+    return {
+      id: String(node.id ?? index + 1),
+      title: String(node.title ?? `Set ${index + 1}`),
+      weaponSet,
+      useSecondWeaponSet: weaponSet === 2,
+      slots: asArray(node.Slot as Record<string, unknown> | Record<string, unknown>[] | undefined).map((slot) => ({
+        name: String(slot.name ?? ''),
+        itemId: String(slot.itemId ?? ''),
+        active: slot.active == null || String(slot.active) === 'true',
+      })).filter((slot) => slot.name),
+    }
+  })
 
   return {
     itemsById,

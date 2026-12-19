@@ -161,10 +161,12 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
           {visible.slice(0, 800).map((item) => {
             const checked = selected.has(item.id)
             const showImage = item.icon && !failedImages.has(item.id)
+            const iconSrc = item.icon?.startsWith('http') || item.icon?.startsWith('/assets/')
+              ? item.icon : item.icon ? `https://www.pathofexile.com${item.icon}` : undefined
             return <button key={item.id} type="button" role="listitem" aria-pressed={checked} className={checked ? 'fl-picker-card-on' : ''} onClick={() => toggle(item)}>
               <span className="fl-picker-icon" aria-hidden="true">
-                {showImage
-                  ? <img src={`https://www.pathofexile.com${item.icon}`} alt="" loading="lazy" onError={() => setFailedImages((current) => new Set(current).add(item.id))} />
+                {showImage && iconSrc
+                  ? <img src={iconSrc} alt="" loading="lazy" onError={() => setFailedImages((current) => new Set(current).add(item.id))} />
                   : <Coins />}
               </span>
               <span className="fl-picker-card-copy">

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:47:41.294408+00:00",
+  "generatedAt": "2026-12-19T18:06:35.404053+00:00",
   "dataVersion": "1_0",
   "sources": {
     "pathOfBuilding": {
@@ -12,6 +12,11 @@
       "repository": "https://github.com/Chuanhsing/PoeCharm2.git",
       "commit": "adc6e5391dea73fb3b7780bfe9570348525f6b67",
       "path": "Data/Translate"
+    },
+    "clientBaseItemTypes": {
+      "capturedAt": "2026-12-17",
+      "source": "Path of Exile 2 client BaseItemTypes",
+      "count": 5015
     },
     "poe2db": {
       "site": "https://poe2db.tw/",
@@ -25,6 +30,49 @@
           "url": "https://poe2db.tw/cn/Unique_item",
           "sha256": "119db8eb67839e0fbf1e6a4862e62ec3a6386d9d56f2f7246068dde0ba19ebd9"
         }
+      },
+      "namedModifiers": {
+        "affinity": {
+          "en": {
+            "url": "https://poe2db.tw/us/Affinity_Modifier",
+            "sha256": "6c700acd697d230c55696606aa6aadd548916c2dd295034f1b4baa6e0878e136"
+          },
+          "zh-CN": {
+            "url": "https://poe2db.tw/cn/Affinity_Modifier",
+            "sha256": "0886b4314fc3745cb688390a69f59c0f76707ac6141f0a40bd24d895d4fd6b89"
+          },
+          "zh-TW": {
+            "url": "https://poe2db.tw/tw/Affinity_Modifier",
+            "sha256": "ec1c7e27ba4a4b7f2bd1cf74332d62cf9d58ab17a629580b4a3b50ea2212061f"
+          },
+          "ko-KR": {
+            "url": "https://poe2db.tw/kr/Affinity_Modifier",
+            "sha256": "8367aedac2a75f8b61b52e23b7ae7a7d8dcf0e1fb112d5247711c2c91e613a79"
+          }
+        },
+        "mages-legacy": {
+          "en": {
+            "url": "https://poe2db.tw/us/Mages_Legacy",
+            "sha256": "1a27ba9f2f451398ab05c036d895e6a22e1838df8968bdc615579e07d2e0563c"
+          },
+          "zh-CN": {
+            "url": "https://poe2db.tw/cn/Mages_Legacy",
+            "sha256": "cd674fefe71e3b6e53e287dcdcc9ab173a658eb3c695f998e75b49dc71880021"
+          },
+          "zh-TW": {
+            "url": "https://poe2db.tw/tw/Mages_Legacy",
+            "sha256": "0a94f840810743634ba8e10afcb74dd8c96ae6394ba933bc973eb722ebb9e91e"
+          },
+          "ko-KR": {
+            "url": "https://poe2db.tw/kr/Mages_Legacy",
+            "sha256": "f156d7b117cd372c90bc4aee84fd5c969a7c708224fb4844dfc8628552db808b"
+          }
+        }
+      },
+      "passiveModifiers": {
+        "path": "data/tree-web-1_0.json",
+        "sha256": "969e839c2a556a6f7e6d1f98f4dc0d69848ea3c32efc0a7efa848ff3f95cf1ec",
+        "upstream": "PathOfBuilding-PoE2 TreeData"
       }
     }
   },
@@ -42,7 +90,19 @@
       "entries": 101,
       "importable": 11
     },
+    "poe2dbNamedModifiers": {
+      "entries": 111
+    },
+    "pobPassiveModifiers": {
+      "treeVersion": "1_0",
+      "entries": 1347,
+      "ambiguousNamesSkipped": 4
+    },
     "itemBases": 1842,
+    "clientBaseItemTypes": {
+      "current": "1.0",
+      "count": 5015
+    },
     "runeDetails": 616,
     "itemGrantedSkillDescriptions": {
       "total": 298,
@@ -86,8 +146,8 @@
     "skill: no upstream description for Poe2DB:Chance_to_Freeze (Chance to Freeze)",
     "skill: no upstream description for TriggeredMountainsWakePlayer (Mountain's Wake)"
   ],
-  "fileCount": 7742,
-  "totalBytes": 333356503,
+  "fileCount": 7745,
+  "totalBytes": 334715148,
   "files": [
     {
       "path": "assets/connectors/0_4/Character_orbit_intermediate0.png",
@@ -30825,6 +30885,11 @@
       "hash": "f106a477025f5da1ea7b6dc16f514a40901b3fc4c0689de0d3f540fe069bb084"
     },
     {
+      "path": "data/client-base-item-types.json",
+      "size": 151457,
+      "hash": "ea3c7e57f5a604b203fcb4676cbb70be1b2a1d948398e8a931a6dd6d915d5366"
+    },
+    {
       "path": "data/item-bases.json",
       "size": 284050,
       "hash": "4e3d4f048732610e9131c164ee444725e6a90273dc825cd48ed2473de10bff63"
@@ -30840,9 +30905,19 @@
       "hash": "c2cc5295c69090e16ff6df5742ae7e83eba815d5d45d2eb1948c049ec75d15f8"
     },
     {
+      "path": "data/poe2-passive-modifiers.json",
+      "size": 1061666,
+      "hash": "f2faf01ee3fc47809de0bbc9a0b148409ea1897151154fd57aca528b2ec905b1"
+    },
+    {
       "path": "data/poe2db-item-localizations.json",
       "size": 1972,
       "hash": "eda23cff155869b17cb7e91d28cfaff50603b1e971dacbeb008ddafb8c069f1b"
+    },
+    {
+      "path": "data/poe2db-named-modifiers.json",
+      "size": 143723,
+      "hash": "418b60c2108f61a1323cf4a57ffc7558cb2aab89964536d228b886d205d94665"
     },
     {
       "path": "data/poe2db-unique-catalog.json",
@@ -38766,8 +38841,8 @@
     },
     {
       "path": "superpoe-lua/EquipmentDifference.lua",
-      "size": 24091,
-      "hash": "341b007ef8693124c982f33aa957161c9407a88e3f3fa4c44cd0ecbfa582adb1"
+      "size": 25020,
+      "hash": "51f33c3d3406166d6980471a3dd71678c51fcbc052a4c55bc2dda126dfde9fb1"
     },
     {
       "path": "superpoe-lua/EquipmentInspection.lua",
@@ -38776,8 +38851,8 @@
     },
     {
       "path": "superpoe-lua/ItemAffixCompatibility.lua",
-      "size": 4305,
-      "hash": "1c7a4b4807e0d7ff524cab124f3dcd81055dafe4ac0c71d5e2d502de153ab397"
+      "size": 5175,
+      "hash": "89eefbf628921bb27161019ba5252ff038e64853e58264c945816850e2495791"
     },
     {
       "path": "superpoe-lua/JewelRadius.lua",
@@ -38787,7 +38862,7 @@
     {
       "path": "superpoe-lua/manifest.json",
       "size": 1368,
-      "hash": "dfe6a60d5d634cd3c2c3ac97aae9921a97f873c984f395f7a3557312caf43cbd"
+      "hash": "9142401cf0a613397af99ea1df25e79a5a2f06107444e0c4e6ea6a36a6527082"
     },
     {
       "path": "superpoe-lua/SkillGroupRuntime.lua",

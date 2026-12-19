@@ -64,7 +64,7 @@
 | `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | `dev` · `be5bcfba7b14af90c173611fb17697f449adebf3` | 资源 manifest `08f8cf97...`，Lua manifest `99bc6e10...` | `dev` 已加入 `src/TreeData/1_0`。现有 manifest 基线仍有差异，详见[专项复检](#32-2026-12-11-pob2-10-专项复检) |
 | `SRC-POECHARM` | [PoeCharm2](https://github.com/Chuanhsing/PoeCharm2) | `2e6bdc4879e89518ae92c40c95e7896cac141d55` | 资源 manifest `adc6e539...` | 当前工作区没有 `upstreams/PoeCharm2` checkout |
 | `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `567db52d78b9c193b39b35c3ad485b59de30e79f` | data manifest `567db52d...` | 当前无本地 checkout；四语言目录按该提交归档同步并记录逐文件 SHA-256 |
-| `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` | 结构读取参考此提交，规则表固定在 `4f3cd486d9e036170405fcbe2bff791f83e41fcd` | 父提交 `b28fdb7d...` 是未测试的 1.0 偏移基线 |
+| `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `main` `63e0d7a3e5cce5c11e04c06f581a6a037f8d8637`，v3.0.9 `3619874fdaf1011dee0d3fa8e577a89a242d303b` | 结构读取参考 `0e20ddc...` 和本机 1.0 实测，规则表固定在 v3.0.9 `3619874...` | v3.0.9 的雷达差异为 `G2_8` 新增巧匠石立柱兴趣点 |
 | `SRC-POE2RADAR` | [POE2Radar](https://github.com/Sikaka/POE2Radar) | `a23cdb6bf8dfb59dee53008a86439f05b24e3a57` | 旧版地形补充表与 MIT 声明 | 现版地标规则已统一使用 GameHelper2 |
 | `SRC-STORYGUIDE` | [Poe2Storyguide](https://github.com/LiazR/Poe2Storyguide) | `e9e00821fc5c75f0c6faaf950c39aaa636995043` | 初次导入提交未知 | 内置剧情库来自本地 fork，导入 provenance 不完整 |
 | `SRC-NEVERSINK` | [NeverSink-Filter-for-PoE2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) | `1fc5b3ab99644388263fc991f832d9fac24a1f5d` | 运行时按 `main` 获取，没有固定提交 | 下载时另有 jsDelivr 和 GitHub 代理 |
@@ -107,6 +107,10 @@
 GameHelper2 主分支最新提交为 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`，其父提交 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 提供了 1.0 偏移更新基线。对照 `GameOffsets` 与 `Plugins/Radar` 后，地图雷达相关变化集中在 `Animated` 组件。旧版通过 `Animated + 0x358` 取得 `ModelInfo`，再从 `ModelInfo + 0x18` 取得模型文件记录。新版 `Animated + 0x438` 直接指向 `ModelFileRecord`。SuperPoE2 已更新房间模型扫描逻辑以使用新版指针。
 
 本机 1.0 客户端仍能用 `Game States` 特征码定位游戏状态。雷达已按实测调整地图界面根节点、区域 ID、玩家、实体表和地形偏移，并按父节点和子节点判断地图可见性。配偶的墓室（`G1_7`）已确认 Tab 地图能显示轮廓、兴趣点和绕障路线。`important_tgt_files.txt` 本机导入文件与上游规则表的 SHA-256 一致。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测) · [GameHelper2 提交](https://github.com/gordin/gamehelper2/commit/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6) · [1.0 偏移基线](https://github.com/gordin/gamehelper2/commit/b28fdb7d65fae93813a64a2a0962c0919aa6e13b)
+
+#### 2026-12-19 复检
+
+上游 `main` 仍为 `63e0d7a3e5cce5c11e04c06f581a6a037f8d8637`，v3.0.9 位于 `release/gamehelper-3.0.9` 分支和标签 `3619874fdaf1011dee0d3fa8e577a89a242d303b`。v3.0.6 到 v3.0.9 的 `Plugins/Radar` 只新增 `important_tgt_files.txt` 的 `G2_8` 巧匠石立柱条目，其余雷达实现和另外两份规则表一致。SuperPoE2 已同步该版本；本机 `2026-12-18` 客户端特征码静态命中，并在运行中的 `HideoutDivine` 区域完成只读地图控件与地形回放复检。 [客户端复检](game-radar-client-analysis.md#2026-12-19-poe2-100c-客户端复检)
 
 ### 3.4 2026-12-16 Xiletrade 数据复检
 
@@ -294,7 +298,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 | GameHelper2 `GameStates` | 定位进程内全局入口 | [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/StaticOffsetsPatterns.cs) | 特征码、相对指令位移、模块布局变化 |
 | GameHelper2 `AreaInstanceOffsets` | 当前区域、玩家、活跃和休眠实体表 | [AreaInstanceOffsets.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/GameOffsets/Objects/States/InGameState/AreaInstanceOffsets.cs) | 指针链、数组头和对象成员偏移变化 |
 | GameHelper2 `LineWalker` | 可行走网格读法参考 | [LineWalker.cs](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/LineWalker.cs) | `Terrain + 0xD0`、`Terrain + 0x130`、每行编码和尺寸变化 |
-| GameHelper2 地形兴趣点 | 地图出口和兴趣点 | [important_tgt_files.txt](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar/important_tgt_files.txt) | 区域 ID、地形子块、实体路径和小地图图标 |
+| GameHelper2 地形兴趣点 | 地图出口和兴趣点 | [important_tgt_files.txt](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/important_tgt_files.txt) | 区域 ID、地形子块、实体路径和小地图图标 |
 | 本地游戏数据 | 区域首领、实体路径、`.tdt/.tdtx` | `Content.ggpk`、`WorldAreas.datc64`、`MonsterVarieties.datc64` | 1.0 新区域、新首领和新地形 |
 
 ### 7.2 当前读取链

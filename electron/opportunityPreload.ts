@@ -127,7 +127,7 @@ window.addEventListener('DOMContentLoaded', () => {
     .meta { font-size: 11px; }
     .foot button { font-size: 11px; }
     .head-actions { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
-    .head-actions button[data-action="open-app"] { width: auto; padding: 0 8px; color: #d6bd83; font-size: 11px; }
+    .head-actions button[data-action="open-app"] { width: auto; padding: 0 8px; color: #e6e6e6; font-size: 11px; }
   `
   document.head.append(readableOverlayStyle)
   const head = document.querySelector<HTMLElement>('.head')

@@ -19,6 +19,7 @@ DATA = PUBLIC / "data"
 OUTPUT = DATA / "resource-manifest.json"
 POB = ROOT / "upstreams" / "PathOfBuilding-PoE2"
 POECHARM = ROOT / "upstreams" / "PoeCharm2"
+GENERATED_EQUIPMENT_BASES = frozenset({"Energy Blade One Handed", "Energy Blade Two Handed"})
 
 
 def load_json(path: Path) -> Any:
@@ -84,9 +85,12 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
     skill_icons = load_json(DATA / "skill-icons.json")
     rune_details = load_json(DATA / "rune-details.json")
     item_bases = load_json(DATA / "item-bases.json")
+    client_base_item_types = load_json(DATA / "client-base-item-types.json")
     tree_versions = load_json(DATA / "tree-versions.json")
     translations = load_json(DATA / "Translate" / "translation-files.json")
     _, lua_manifest, unique_catalog = verify_pob_provenance()
+    named_modifiers = load_json(DATA / "poe2db-named-modifiers.json")
+    passive_modifiers = load_json(DATA / "poe2-passive-modifiers.json")
     project_lua_manifest = load_json(PUBLIC / "superpoe-lua" / "manifest.json")
     if lua_manifest.get("pob", {}).get("commit") != check(POB.relative_to(ROOT).as_posix()):
         errors.append("PoB gitlink changed: run npm run pipeline:lua")
@@ -95,6 +99,21 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
 
     if unique_catalog.get("schemaVersion") != 1 or unique_catalog.get("pob") != lua_manifest.get("pob"):
         errors.append("unique catalog: unsupported schema or stale PoB bundle provenance")
+    client_versions = client_base_item_types.get("versions", {})
+    client_current = client_base_item_types.get("current")
+    client_current_data = client_versions.get(client_current, {}) if isinstance(client_versions, dict) else {}
+    client_current_names = client_current_data.get("baseTypes") if isinstance(client_current_data, dict) else None
+    if client_base_item_types.get("schemaVersion") != 1 or not isinstance(client_versions, dict) or client_current not in client_versions:
+        errors.append("client base item types: unsupported schema or missing current version")
+    elif not isinstance(client_current_names, list) or not client_current_names:
+        errors.append("client base item types: current version has no BaseType entries")
+    elif isinstance(item_bases.get("bases"), dict):
+        allowed_bases = set(client_current_names)
+        unknown_bases = sorted(
+            name for name in item_bases["bases"] if name not in allowed_bases and name not in GENERATED_EQUIPMENT_BASES
+        )
+        if unknown_bases:
+            errors.append(f"item bases: names absent from client BaseItemTypes: {', '.join(unknown_bases[:20])}")
     unique_sources = unique_catalog.get("sources", {})
     for locale in ("us", "cn"):
         source = unique_sources.get(locale, {})
@@ -114,6 +133,46 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
             warnings.append(f"unique catalog: no Simplified Chinese data for {entry.get('id')} ({entry.get('en', {}).get('name')})")
         elif not isinstance(chinese, dict) or not chinese.get("name"):
             errors.append(f"unique catalog: invalid Simplified Chinese item data for {entry.get('id')}")
+
+    named_entries = named_modifiers.get("entries")
+    if named_modifiers.get("schemaVersion") != 1 or not isinstance(named_entries, dict) or not named_entries:
+        errors.append("named modifiers: unsupported schema or empty entries")
+    else:
+        named_families: dict[str, int] = {}
+        for key, entry in named_entries.items():
+            if not isinstance(entry, dict) or not entry.get("source") or not entry.get("family"):
+                errors.append(f"named modifiers: invalid entry metadata for {key}")
+                continue
+            family = str(entry["family"])
+            named_families[family] = named_families.get(family, 0) + 1
+            descriptions = entry.get("descriptions")
+            if not isinstance(descriptions, dict) or not descriptions.get("en"):
+                errors.append(f"named modifiers: missing English description for {key}")
+            elif not descriptions.get("zh-CN"):
+                warnings.append(f"named modifiers: no Simplified Chinese description for {key}")
+        for family in ("affinity", "mages-legacy"):
+            if not named_families.get(family):
+                errors.append(f"named modifiers: missing {family} family")
+
+    passive_entries = passive_modifiers.get("entries")
+    if passive_modifiers.get("schemaVersion") != 1 or not isinstance(passive_entries, list) or not passive_entries:
+        errors.append("passive modifiers: unsupported schema or empty entries")
+    else:
+        if passive_modifiers.get("treeVersion") != version:
+            errors.append(f"passive modifiers: version mismatch (expected {version})")
+        if passive_modifiers.get("source", {}).get("sha256") != sha256(DATA / f"tree-web-{version}.json"):
+            errors.append("passive modifiers: tree changed, regenerate with scripts/build_pob_passive_modifiers.ts")
+        invalid_passives = 0
+        for entry in passive_entries:
+            stats = entry.get("stats") if isinstance(entry, dict) else None
+            has_stats = isinstance(stats, list) or isinstance(stats, dict) and isinstance(stats.get("en"), list)
+            if not isinstance(entry, dict) or not entry.get("id") or not isinstance(entry.get("name"), dict) \
+                    or not entry["name"].get("en") or not has_stats or not (
+                        stats.get("en") if isinstance(stats, dict) else stats
+                    ):
+                invalid_passives += 1
+        if invalid_passives:
+            errors.append(f"passive modifiers: {invalid_passives} invalid entries")
 
     visible_skills = [entry for entry in skill_catalog.get("entries", {}).values() if entry.get("userVisible")]
     skill_paths = {entry["icon"] for entry in visible_skills if entry.get("icon")}
@@ -201,7 +260,19 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
             "entries": len(unique_entries),
             "importable": sum(bool(entry.get("pobRaw")) for entry in unique_entries),
         },
+        "poe2dbNamedModifiers": {
+            "entries": len(named_entries) if isinstance(named_entries, dict) else 0,
+        },
+        "pobPassiveModifiers": {
+            "treeVersion": passive_modifiers.get("treeVersion"),
+            "entries": len(passive_entries) if isinstance(passive_entries, list) else 0,
+            "ambiguousNamesSkipped": passive_modifiers.get("ambiguousNameCount", 0),
+        },
         "itemBases": len(item_bases.get("bases", {})),
+        "clientBaseItemTypes": {
+            "current": client_current,
+            "count": len(client_current_names) if isinstance(client_current_names, list) else 0,
+        },
         "runeDetails": len(rune_details.get("lookup", {})),
         "itemGrantedSkillDescriptions": {
             "total": len(granted_skill_details),
@@ -249,6 +320,9 @@ def main() -> None:
         return
 
     files = generated_files()
+    client_base_item_types = load_json(DATA / "client-base-item-types.json")
+    client_current = client_base_item_types.get("current")
+    client_current_data = client_base_item_types.get("versions", {}).get(client_current, {})
     manifest = {
         "schemaVersion": 1,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -256,10 +330,17 @@ def main() -> None:
         "sources": {
             "pathOfBuilding": upstream_info(POB),
             "poeCharm": load_json(DATA / "Translate" / "translation-files.json")["source"],
+            "clientBaseItemTypes": {
+                "capturedAt": client_current_data.get("capturedAt") if isinstance(client_current_data, dict) else None,
+                "source": client_current_data.get("source") if isinstance(client_current_data, dict) else None,
+                "count": client_current_data.get("count") if isinstance(client_current_data, dict) else None,
+            },
             "poe2db": {
                 "site": "https://poe2db.tw/",
                 "runtimeDependency": False,
                 "uniqueCatalog": load_json(DATA / "poe2db-unique-catalog.json")["sources"],
+                "namedModifiers": load_json(DATA / "poe2db-named-modifiers.json")["sources"],
+                "passiveModifiers": load_json(DATA / "poe2-passive-modifiers.json").get("source", {}),
             },
         },
         **report,

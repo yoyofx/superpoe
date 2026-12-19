@@ -23,8 +23,8 @@ function generatePortraits() {
   else run('Class portraits', 'cargo', args)
 }
 
-function planned(name, commandArgs) {
-  console.log(`[PLAN] ${name}: python ${commandArgs.join(' ')}`)
+function planned(name, commandArgs, command = 'python') {
+  console.log(`[PLAN] ${name}: ${command} ${commandArgs.join(' ')}`)
 }
 
 run('Pinned submodules', 'python', ['scripts/upstreams.py', 'status'])
@@ -46,6 +46,8 @@ if (dryRun) {
   planned('Rune and socket details', ['scripts/build_rune_details.py'])
   planned('PoB Lua bundle', ['scripts/build_pob_lua_bundle.py'])
   planned('PoE2DB unique catalog', ['scripts/build_poe2db_unique_catalog.py'])
+  planned('PoE2DB named modifiers', ['scripts/build_poe2db_named_modifiers.py'])
+  planned('PoB passive modifier descriptions', ['scripts/build_pob_passive_modifiers.ts', version], 'tsx')
   console.log('[PLAN] Xiletrade parser rules: node scripts/build_xiletrade_parser_catalog.mjs')
   console.log('[PLAN] PoE2 currency localization: node scripts/build-poe2-currency-localization.mjs')
   console.log('[PLAN] Support gem effects: node scripts/build_support_effects.mjs')
@@ -68,6 +70,8 @@ run('Canonical skill catalog', 'python', ['scripts/build_skill_catalog.py'])
 run('Rune and socket details', 'python', ['scripts/build_rune_details.py'])
 run('PoB Lua bundle', 'python', ['scripts/build_pob_lua_bundle.py', '--tree-version', version])
 run('PoE2DB unique catalog', 'python', ['scripts/build_poe2db_unique_catalog.py'])
+run('PoE2DB named modifiers', 'python', ['scripts/build_poe2db_named_modifiers.py'])
+run('PoB passive modifier descriptions', 'tsx', ['scripts/build_pob_passive_modifiers.ts', version])
 run('Xiletrade parser rules', 'node', ['scripts/build_xiletrade_parser_catalog.mjs'])
 run('PoE2 currency localization', 'node', ['scripts/build-poe2-currency-localization.mjs'])
 run('Support gem effects', 'node', ['scripts/build_support_effects.mjs'])

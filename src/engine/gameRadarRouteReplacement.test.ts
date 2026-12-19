@@ -98,6 +98,9 @@ describe('map radar landmark lifecycle', () => {
     }
     radar['readAreaId'] = () => 'RadarLifecycleTest'
     radar['resolveMapWidgets'] = () => ({ map, mapParent, worldMap, worldMapParent, zoom: 1 })
+    radar['readUiElementGeometry'] = () => ({
+      clientWidth: 1600, clientHeight: 900, x: 800, y: 450, width: 0, height: 0, cachedAt: 0,
+    })
     radar['findComponent'] = () => render
     radar['readLandmarks'] = () => ({ landmarks: terrainLandmarks, footprints: new Map(), width: 1 })
     radar['readRouteTerrain'] = () => undefined
@@ -264,6 +267,9 @@ describe('map radar minimap frame', () => {
     radar['readMinimapGeometry'] = () => ({
       mapParent, miniMap, clientWidth: 1600, clientHeight: 900, x: 1200, y: 40, width: 300, height: 200, cachedAt: 0,
     })
+    radar['readUiElementGeometry'] = () => ({
+      clientWidth: 1600, clientHeight: 900, x: 800, y: 450, width: 0, height: 0, cachedAt: 0,
+    })
     radar['findComponent'] = () => render
     const landmarks: TerrainLandmark[] = [
       { label: 'Lantern', kind: 'reward', gridX: 20, gridY: 20, height: 0, tileIndex: 0 },
@@ -286,5 +292,63 @@ describe('map radar minimap frame', () => {
     largeVisible = true
     const large = radar.readFrame(1, 1600, 900, 'off', '', false, false, layers)
     expect(large.viewport).toEqual({ x: 0, y: 0, width: 1600, height: 900, kind: 'large' })
+  })
+
+  it('uses the scaled large-map UI center and reapplies its zoom to projected markers', () => {
+    const radar = new GameRadarMemory()
+    const states = 0x1000, inGame = 0x2000, area = 0x3000, stateEnd = 0x4000
+    const map = 0x5000, mapParent = 0x7000, worldMap = 0x8000, worldMapParent = 0x9000
+    const render = 0xa000, player = 0xb000
+    const pointers = new Map([
+      [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
+      [inGame + 0x290, area], [area + 0x610, player],
+    ])
+    let zoom = 0.5
+    radar['pid'] = 1
+    radar['slot'] = 0xc000
+    radar['pointer'] = address => pointers.get(address) ?? 0
+    radar['read'] = (address, length) => {
+      const buffer = Buffer.alloc(length)
+      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === area + 0x120) buffer.writeUInt32LE(1)
+      if (address === mapParent + 0x168 || address === map + 0x168) buffer.writeUInt32LE(0x800)
+      if (address === render + 0x138) {
+        buffer.writeFloatLE(20 * 250 / 23, 0)
+        buffer.writeFloatLE(20 * 250 / 23, 4)
+      }
+      return buffer
+    }
+    radar['readAreaId'] = () => 'RadarLargeMapProjectionTest'
+    radar['resolveMapWidgets'] = () => ({ map, mapParent, worldMap, worldMapParent, zoom })
+    radar['readUiElementGeometry'] = () => ({
+      clientWidth: 1600, clientHeight: 900, x: 810.5, y: 465.25, width: 0, height: 0, cachedAt: 0,
+    })
+    radar['findComponent'] = () => render
+    radar['readLandmarks'] = () => ({
+      landmarks: [{ label: 'Exit', kind: 'exit', gridX: 43, gridY: 20, height: 0, tileIndex: 0 }],
+      footprints: new Map(),
+      width: 1,
+    })
+    radar['readLandmarkEntities'] = () => ({
+      checkpoints: [], entrances: new Map(), dynamicLandmarks: new Map(),
+      suppliesChests: new Map(), openedSuppliesChests: new Set(),
+    })
+    radar['readRouteTerrain'] = () => undefined
+    const layers = { entities: false, mechanics: false, boss: false }
+    const project = () => {
+      const frame = radar.readFrame(1, 1600, 900, 'off', '', false, false, layers)
+      return frame.markers.find(marker => marker.label === 'Exit')!
+    }
+    const diagonal = Math.hypot(2560, 1600)
+    const expected = (currentZoom: number) => {
+      const projection = diagonal * (900 / 1600) * currentZoom * 0.187812 / 240
+      const horizontal = projection * Math.cos(38.7 * Math.PI / 180)
+      const vertical = projection * Math.sin(38.7 * Math.PI / 180)
+      return { x: Math.round(810.5 + 0.6 + 23 * horizontal), y: Math.round(465.25 + 0.3 - 23 * vertical) }
+    }
+
+    expect(project()).toMatchObject(expected(0.5))
+    zoom = 1.5
+    expect(project()).toMatchObject(expected(1.5))
   })
 })

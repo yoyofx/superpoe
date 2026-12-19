@@ -116,8 +116,8 @@ describe('PobBuildObject', () => {
       useSecondWeaponSet: true,
       section: 'items',
     })).toEqual({ changed: true, revision: 1, sections: ['items'] })
-    expect(object.toXml()).toContain('<Items activeItemSet="2" useSecondWeaponSet="true">')
-    expect(object.toXml()).toContain('<ItemSet id="2" title="Swap" custom="keep" useSecondWeaponSet="true">')
+    expect(object.toXml()).toContain('<Items activeItemSet="2" useSecondWeaponSet="true" weaponSet="2">')
+    expect(object.toXml()).toContain('<ItemSet id="2" title="Swap" custom="keep" useSecondWeaponSet="true" weaponSet="2">')
 
     object.apply({ type: 'set-equipment-slot', itemSetId: '2', slotName: 'Weapon 1', itemId: '2', section: 'items' })
     object.apply({ type: 'replace-item-raw', itemId: '2', raw: 'Rarity: UNIQUE\nNew Wand\nQuality: 20%', section: 'items' })

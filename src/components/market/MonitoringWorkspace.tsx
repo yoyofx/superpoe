@@ -84,43 +84,47 @@ export function MonitoringWorkspace({ initialTargetId }: { initialTargetId?: str
         '監聽你設定的市集條件，儘早發現符合的新掛單，助你撿漏；查看價格與狀態後，由你決定是否前往藏身處。',
         '설정한 거래소 조건을 계속 추적해 새 매물을 빠르게 찾아 득템 기회를 잡으세요. 가격과 상태를 확인한 뒤 은신처 방문 여부를 직접 결정할 수 있습니다.',
       )}</span></div>
-      <div className="monitoring-toolbar-right">
-        <div className="monitoring-overview">
-          <div className="monitor-overview-stat"><ShieldCheck /><span><strong>{authenticated}<i>/{armed}</i></strong><small>{l('Authenticated', '鉴权通过', '驗證通過', '인증 완료')}</small></span></div>
-          <div className="monitor-overview-stat"><Activity /><span><strong>{frameCount}</strong><small>{l('Frames received', '已收协议消息', '已收協定訊息', '수신 프레임')}</small></span></div>
-          <div className={`monitor-overview-stat${connectionErrors ? ' has-error' : ''}`}><TriangleAlert /><span><strong>{connectionErrors}</strong><small>{l('Connection errors', '连接错误', '連線錯誤', '연결 오류')}</small></span></div>
+      <div className="monitoring-overview" aria-label={l('Monitoring overview', '监控概览', '監控概覽', '모니터링 개요')}>
+        <div className="monitor-overview-stat"><ShieldCheck /><span><strong>{authenticated}<i>/{armed}</i></strong><small>{l('Authenticated', '鉴权通过', '驗證通過', '인증 완료')}</small></span></div>
+        <div className="monitor-overview-stat"><Activity /><span><strong>{frameCount}</strong><small>{l('Frames received', '已收协议消息', '已收協定訊息', '수신 프레임')}</small></span></div>
+        <div className={`monitor-overview-stat${connectionErrors ? ' has-error' : ''}`}><TriangleAlert /><span><strong>{connectionErrors}</strong><small>{l('Connection errors', '连接错误', '連線錯誤', '연결 오류')}</small></span></div>
+      </div>
+      <div className="monitoring-reminder-controls" role="group" aria-label={l('Reminder controls', '提醒设置', '提醒設定', '알림 설정')}>
+        <div className="monitoring-reminder-row">
+          <label className="monitoring-inline-toggle" title={l('Game overlay', '游戏内浮窗', '遊戲內浮窗', '게임 오버레이')}><input type="checkbox" checked={snapshot.settings.overlayEnabled} onChange={() => void bridge?.updateMonitorSettings({ overlayEnabled: !snapshot.settings.overlayEnabled })} /><span><BellRing />{l('Overlay', '浮窗', '浮窗', '오버레이')}</span></label>
+          <label className="monitoring-inline-toggle" title={l('Do not disturb', '勿扰模式', '勿擾模式', '방해 금지')}><input type="checkbox" checked={snapshot.settings.doNotDisturb} onChange={() => void bridge?.updateMonitorSettings({ doNotDisturb: !snapshot.settings.doNotDisturb })} /><span><Moon />{l('DND', '勿扰', '勿擾', '방해 금지')}</span></label>
+          <label className="monitoring-inline-sound"><span>{l('Sound', '提示音', '提示音', '알림음')}</span><select value={snapshot.settings.soundId} onChange={(event) => void bridge?.updateMonitorSettings({ soundId: event.target.value as MarketSoundId })}>{soundOptions.map((option) => <option key={option.id} value={option.id}>{option.label[lang]}</option>)}</select></label>
         </div>
-        <div className="monitoring-reminder-controls">
-          <div className="monitoring-reminder-row">
-            <label className="monitoring-inline-toggle" title={l('Game overlay', '游戏内浮窗', '遊戲內浮窗', '게임 오버레이')}><input type="checkbox" checked={snapshot.settings.overlayEnabled} onChange={() => void bridge?.updateMonitorSettings({ overlayEnabled: !snapshot.settings.overlayEnabled })} /><span><BellRing />{l('Overlay', '浮窗', '浮窗', '오버레이')}</span></label>
-            <label className="monitoring-inline-toggle" title={l('Do not disturb', '勿扰模式', '勿擾模式', '방해 금지')}><input type="checkbox" checked={snapshot.settings.doNotDisturb} onChange={() => void bridge?.updateMonitorSettings({ doNotDisturb: !snapshot.settings.doNotDisturb })} /><span><Moon />{l('DND', '勿扰', '勿擾', '방해 금지')}</span></label>
-            <label className="monitoring-inline-sound"><span>{l('Sound', '提示音', '提示音', '알림음')}</span><select value={snapshot.settings.soundId} onChange={(event) => void bridge?.updateMonitorSettings({ soundId: event.target.value as MarketSoundId })}>{soundOptions.map((option) => <option key={option.id} value={option.id}>{option.label[lang]}</option>)}</select></label>
-          </div>
-          <div className="monitoring-reminder-row">
-            <div className="monitoring-inline-volume"><button className={snapshot.settings.soundEnabled ? 'active' : ''} aria-pressed={snapshot.settings.soundEnabled} aria-label={snapshot.settings.soundEnabled ? l('Disable sound', '关闭提示音', '關閉提示音', '알림음 끄기') : l('Enable sound', '开启提示音', '開啟提示音', '알림음 켜기')} onClick={() => void bridge?.updateMonitorSettings({ soundEnabled: !snapshot.settings.soundEnabled })}><Volume2 /></button><input aria-label={l('Sound volume', '提示音量', '提示音量', '알림음 볼륨')} type="range" min="0" max="1" step="0.05" value={snapshot.settings.soundVolume} onChange={(event) => void bridge?.updateMonitorSettings({ soundVolume: Number(event.target.value) })} /><button onClick={() => void bridge?.previewMonitorSound()} title={l('Preview sound', '试听提示音', '試聽提示音', '알림음 미리 듣기')} aria-label={l('Preview sound', '试听提示音', '試聽提示音', '알림음 미리 듣기')}><Play /></button></div>
-            <button className="monitoring-overlay-preview" onClick={() => void previewOverlay()} title={l('Preview the in-game overlay', '预览游戏内浮窗', '預覽遊戲內浮窗', '게임 오버레이 미리 보기')} aria-label={l('Preview overlay', '预览浮窗', '預覽浮窗', '오버레이 미리 보기')}><PanelTop /></button>
-          </div>
+        <div className="monitoring-reminder-row">
+          <div className="monitoring-inline-volume"><button className={snapshot.settings.soundEnabled ? 'active' : ''} aria-pressed={snapshot.settings.soundEnabled} aria-label={snapshot.settings.soundEnabled ? l('Disable sound', '关闭提示音', '關閉提示音', '알림음 끄기') : l('Enable sound', '开启提示音', '開啟提示音', '알림음 켜기')} onClick={() => void bridge?.updateMonitorSettings({ soundEnabled: !snapshot.settings.soundEnabled })}><Volume2 /></button><input aria-label={l('Sound volume', '提示音量', '提示音量', '알림음 볼륨')} type="range" min="0" max="1" step="0.05" value={snapshot.settings.soundVolume} onChange={(event) => void bridge?.updateMonitorSettings({ soundVolume: Number(event.target.value) })} /><button onClick={() => void bridge?.previewMonitorSound()} title={l('Preview sound', '试听提示音', '試聽提示音', '알림음 미리 듣기')} aria-label={l('Preview sound', '试听提示音', '試聽提示音', '알림음 미리 듣기')}><Play /></button></div>
+          <button className="monitoring-overlay-preview" onClick={() => void previewOverlay()} title={l('Preview the in-game overlay', '预览游戏内浮窗', '預覽遊戲內浮窗', '게임 오버레이 미리 보기')} aria-label={l('Preview overlay', '预览浮窗', '預覽浮窗', '오버레이 미리 보기')}><PanelTop /><span>{l('Preview overlay', '预览浮窗', '預覽浮窗', '오버레이 미리 보기')}</span></button>
         </div>
       </div>
     </header>
     {message && <div className="monitoring-notice" role="status">{message}</div>}
     <section className={`monitoring-wss-panel${wssActive ? ' has-active' : ''}${displayedFrameCount > 0 ? ' has-frames' : ''}${selectedMonitorTarget ? ' has-selected-target' : ''}${wssHasError ? ' has-error' : wssVerified ? ' is-verified' : ''}`}>
       <div className="wss-overview">
-        <span className="wss-panel-mark"><Radio /></span>
-        <span className="wss-panel-heading"><strong>{l('WSS subscription', 'WSS 订阅链路', 'WSS 訂閱鏈路', 'WSS 구독')}</strong><small>{selectedMonitorTarget ? selectedMonitorTarget.name : l('Live state from each WebSocket connection', '状态来自各监控项的实时 WebSocket 事件', '狀態來自各監控項的即時 WebSocket 事件', '각 WebSocket 연결의 실시간 상태')}</small></span>
-        <span className={`wss-summary-state${selectedRuntime ? ` ${runtimeTone(selectedRuntime, selectedMonitorTarget!.status)}` : ''}`}>{selectedMonitorTarget
-          ? runtimeLabel(selectedRuntime, selectedMonitorTarget.status, lang)
-          : connectionErrors
-          ? l(`${connectionErrors} connection errors`, `${connectionErrors} 项连接错误`, `${connectionErrors} 項連線錯誤`, `연결 오류 ${connectionErrors}개`)
-          : armed === 0 ? l('No active subscriptions', '没有启用中的订阅', '沒有啟用中的訂閱', '활성 구독 없음')
-            : l(`${authenticated}/${armed} authenticated`, `${authenticated}/${armed} 项鉴权通过`, `${authenticated}/${armed} 項驗證通過`, `${authenticated}/${armed} 인증 완료`)}</span>
-        {selectedRuntime && selectedMonitorTarget && <span className="wss-selected-meta">{transportLabel(selectedRuntime, selectedMonitorTarget.status, lang)} · {authenticationLabel(selectedRuntime, selectedMonitorTarget.status, lang)}</span>}
-        <span className="wss-summary-frames"><Activity />{displayedFrameCount}<small>{l('frames', '条消息', '則訊息', '프레임')}</small></span>
-        <span className="wss-summary-last">{displayedLastFrameAt ? `${l('Last frame', '最近收帧', '最近收幀', '마지막 프레임')} ${formatUiDate(displayedLastFrameAt, lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : l('No frames received yet', '尚未收到协议消息', '尚未收到協定訊息', '아직 프레임을 받지 못함')}</span>
-        {selectedMonitorTarget && selectedWssUrl && <button className="wss-copy-address" onClick={async () => {
-          try { await navigator.clipboard.writeText(selectedWssUrl); setMessage(l('WSS address copied', 'WSS 地址已复制', 'WSS 位址已複製', 'WSS 주소 복사됨')) }
-          catch { setMessage(l('Could not copy WSS address', '无法复制 WSS 地址', '無法複製 WSS 位址', 'WSS 주소를 복사할 수 없음')) }
-        }} title={l('Copy WSS address', '复制 WSS 地址', '複製 WSS 位址', 'WSS 주소 복사')} aria-label={l('Copy WSS address', '复制 WSS 地址', '複製 WSS 位址', 'WSS 주소 복사')}><Copy /></button>}
+        <div className="wss-overview-identity">
+          <span className="wss-panel-mark"><Radio /></span>
+          <span className="wss-panel-heading"><strong>{l('WSS subscription', 'WSS 订阅链路', 'WSS 訂閱鏈路', 'WSS 구독')}</strong><small>{selectedMonitorTarget ? selectedMonitorTarget.name : l('Live state from each WebSocket connection', '状态来自各监控项的实时 WebSocket 事件', '狀態來自各監控項的即時 WebSocket 事件', '각 WebSocket 연결의 실시간 상태')}</small></span>
+        </div>
+        <div className="wss-overview-state">
+          <span className={`wss-summary-state${selectedRuntime ? ` ${runtimeTone(selectedRuntime, selectedMonitorTarget!.status)}` : ''}`}>{selectedMonitorTarget
+            ? runtimeLabel(selectedRuntime, selectedMonitorTarget.status, lang)
+            : connectionErrors
+            ? l(`${connectionErrors} connection errors`, `${connectionErrors} 项连接错误`, `${connectionErrors} 項連線錯誤`, `연결 오류 ${connectionErrors}개`)
+            : armed === 0 ? l('No active subscriptions', '没有启用中的订阅', '沒有啟用中的訂閱', '활성 구독 없음')
+              : l(`${authenticated}/${armed} authenticated`, `${authenticated}/${armed} 项鉴权通过`, `${authenticated}/${armed} 項驗證通過`, `${authenticated}/${armed} 인증 완료`)}</span>
+          {selectedRuntime && selectedMonitorTarget && <span className="wss-selected-meta">{transportLabel(selectedRuntime, selectedMonitorTarget.status, lang)} · {authenticationLabel(selectedRuntime, selectedMonitorTarget.status, lang)}</span>}
+        </div>
+        <div className="wss-overview-telemetry">
+          <span className="wss-summary-frames"><Activity />{displayedFrameCount}<small>{l('frames', '条消息', '則訊息', '프레임')}</small></span>
+          <span className="wss-summary-last">{displayedLastFrameAt ? `${l('Last frame', '最近收帧', '最近收幀', '마지막 프레임')} ${formatUiDate(displayedLastFrameAt, lang, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : l('No frames received yet', '尚未收到协议消息', '尚未收到協定訊息', '아직 프레임을 받지 못함')}</span>
+          {selectedMonitorTarget && selectedWssUrl && <button className="wss-copy-address" onClick={async () => {
+            try { await navigator.clipboard.writeText(selectedWssUrl); setMessage(l('WSS address copied', 'WSS 地址已复制', 'WSS 位址已複製', 'WSS 주소 복사됨')) }
+            catch { setMessage(l('Could not copy WSS address', '无法复制 WSS 地址', '無法複製 WSS 位址', 'WSS 주소를 복사할 수 없음')) }
+          }} title={l('Copy WSS address', '复制 WSS 地址', '複製 WSS 位址', 'WSS 주소 복사')} aria-label={l('Copy WSS address', '复制 WSS 地址', '複製 WSS 位址', 'WSS 주소 복사')}><Copy /></button>}
+        </div>
       </div>
     </section>
     <div className="monitoring-layout">
@@ -133,8 +137,10 @@ export function MonitoringWorkspace({ initialTargetId }: { initialTargetId?: str
             <span className="target-pane-active-count">{l(`${armed}/${MAX_ACTIVE_PURCHASE_TARGETS} active`, `${armed}/${MAX_ACTIVE_PURCHASE_TARGETS} 启用`, `${armed}/${MAX_ACTIVE_PURCHASE_TARGETS} 啟用`, `${armed}/${MAX_ACTIVE_PURCHASE_TARGETS} 활성`)}</span>
           </button>
         </header>
-        {snapshot.purchaseTargets.map((target) => <TargetRow key={target.id} target={target} runtime={runtime.get(target.id)} pending={runtime.get(target.id)?.pendingOpportunityCount || 0} selected={selectedTargetId === target.id} language={lang} onSelect={() => setSelectedTargetId(target.id)} onRun={run} />)}
-        {!snapshot.purchaseTargets.length && <p>{l('Add a search from the market to begin monitoring.', '从集市添加搜索条件以开始监控。', '從市集新增搜尋條件以開始監控。', '거래소에서 검색을 추가해 모니터링을 시작하세요.')}</p>}
+        <div className="target-pane-list">
+          {snapshot.purchaseTargets.map((target) => <TargetRow key={target.id} target={target} runtime={runtime.get(target.id)} pending={runtime.get(target.id)?.pendingOpportunityCount || 0} selected={selectedTargetId === target.id} language={lang} onSelect={() => setSelectedTargetId(target.id)} onRun={run} />)}
+          {!snapshot.purchaseTargets.length && <div className="target-pane-empty"><BellRing /><p>{l('Add a search from the market to begin monitoring.', '从集市添加搜索条件以开始监控。', '從市集新增搜尋條件以開始監控。', '거래소에서 검색을 추가해 모니터링을 시작하세요.')}</p></div>}
+        </div>
       </aside>
       <section className="opportunity-center">
         <header><span><strong>{l('Recent opportunities', '最新机会', '最新機會', '최근 기회')}</strong><small>{l('New listings from your live searches', '来自实时搜索的新挂单', '來自即時搜尋的新掛單', '실시간 검색의 새 매물')}</small></span><em>{opportunities.length}</em></header>
@@ -184,16 +190,18 @@ function WssAllTargetsLog({ runtimeTargets, purchaseTargets, language }: { runti
     const container = logContainer.current
     if (container) container.scrollTop = container.scrollHeight
   }, [latestLogId])
-  return <div className="wss-terminal-log" ref={logContainer} role="log" aria-live="polite" aria-relevant="additions">
-    {!purchaseTargets.length
-      ? <div className="wss-terminal-log-empty">{l('SYSTEM: No monitoring targets configured.', '系统：尚未添加监控项。', '系統：尚未新增監控項。', 'SYSTEM: 모니터링 항목이 없습니다.')}</div>
-      : !logs.length
-        ? <div className="wss-terminal-log-empty">{l('SYSTEM: Waiting for WebSocket events...', '系统：等待 WebSocket 事件…', '系統：等待 WebSocket 事件…', 'SYSTEM: WebSocket 이벤트 대기 중...')}</div>
-        : logs.map(({ targetId, entry }) => <div className={`wss-terminal-log-line ${entry.level}`} key={`${targetId}:${entry.id}`}>
-          <time>{formatUiDate(entry.at, language, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
-          <span>{entry.level.toUpperCase()}</span>
-          <code>[{targetNames.get(targetId) || targetId.slice(0, 8)}] {formatMonitorLog(entry)}</code>
-        </div>)}
+  return <div className="wss-all-targets">
+    <div className={`wss-terminal-log${logs.length ? '' : ' is-empty'}`} ref={logContainer} role="log" aria-live="polite" aria-relevant="additions">
+      {!purchaseTargets.length
+        ? <div className="wss-terminal-log-empty">{l('SYSTEM: No monitoring targets configured.', '系统：尚未添加监控项。', '系統：尚未新增監控項。', 'SYSTEM: 모니터링 항목이 없습니다.')}</div>
+        : !logs.length
+          ? <div className="wss-terminal-log-empty">{l('SYSTEM: Waiting for WebSocket events...', '系统：等待 WebSocket 事件…', '系統：等待 WebSocket 事件…', 'SYSTEM: WebSocket 이벤트 대기 중...')}</div>
+          : logs.map(({ targetId, entry }) => <div className={`wss-terminal-log-line ${entry.level}`} key={`${targetId}:${entry.id}`}>
+            <time>{formatUiDate(entry.at, language, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
+            <span>{entry.level.toUpperCase()}</span>
+            <code>[{targetNames.get(targetId) || targetId.slice(0, 8)}] {formatMonitorLog(entry)}</code>
+          </div>)}
+    </div>
   </div>
 }
 
@@ -211,7 +219,7 @@ function WssTargetStatus({ target, runtime, language, onCopy }: { target: Purcha
   return <article className={`wss-target-card ${tone}`}>
     <header><span className="wss-target-title"><strong><span className="wss-terminal-key">{l('TARGET', '目标', '目標', '대상')}:</span> {target.name}</strong><small><span className="wss-terminal-key">{l('LEAGUE', '赛季', '賽季', '리그')}:</span> {target.search.realm === 'cn' ? l('China realm', '国服', '國服', '중국 서버') : 'Global'} · {target.search.leagueId}</small></span><span className="wss-state-label"><span className="wss-terminal-key">{l('STATE', '状态', '狀態', '상태')}:</span> {runtimeLabel(runtime, target.status, language)}</span></header>
     <div className="wss-endpoint"><small className="wss-endpoint-label">{l('Endpoint', '订阅地址', '訂閱位址', '엔드포인트')}</small><code title={url}>{url}</code><button onClick={() => onCopy(url)} title={l('Copy WSS address', '复制 WSS 地址', '複製 WSS 位址', 'WSS 주소 복사')} aria-label={l('Copy WSS address', '复制 WSS 地址', '複製 WSS 位址', 'WSS 주소 복사')}><Copy /></button></div>
-    <div className="wss-terminal-log" ref={logContainer} role="log" aria-live="polite" aria-relevant="additions">
+    <div className={`wss-terminal-log${logs.length ? '' : ' is-empty'}`} ref={logContainer} role="log" aria-live="polite" aria-relevant="additions">
       {!logs.length && <div className="wss-terminal-log-empty">{l('Waiting for WebSocket events...', '等待 WebSocket 事件…', '等待 WebSocket 事件…', 'WebSocket 이벤트 대기 중...')}</div>}
       {logs.map((entry) => <div className={`wss-terminal-log-line ${entry.level}`} key={entry.id}>
         <time>{formatUiDate(entry.at, language, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>

@@ -17,7 +17,7 @@ import type { EquipmentSet } from '@/types/equipment'
 describe('paper doll layout', () => {
   it('normalizes active slot and socket names without mixing weapon sets', () => {
     const set: EquipmentSet = {
-      id: '1', title: '', useSecondWeaponSet: false,
+      id: '1', title: '', weaponSet: 1, useSecondWeaponSet: false,
       slots: [
         { name: ' helmet ', itemId: '1', active: true },
         { name: '  BODY   ARMOUR Jewel   Socket 1  ', itemId: '2', active: true },

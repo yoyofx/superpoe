@@ -75,6 +75,22 @@ describe('PoB Lua front-end runtime', () => {
     expect(lua.doStringSync('return tostring(90.25)')).toBe('90.25')
   })
 
+  it('accepts unique mana flask bases in Flask 2 by their Mana subtype', () => {
+    lua.global.set('__testAnemicFlaskRaw', ['Rarity: UNIQUE', 'Cradle of Blood', 'Anemic Flask', 'Implicits: 0'].join('\n'))
+    try {
+      expect(lua.doStringSync(`
+        local item = new("Item"):Item(__testAnemicFlaskRaw)
+        return build.itemsTab:IsItemValidForSlot(item, "Flask 2")
+      `)).toBe(true)
+      expect(lua.doStringSync(`
+        local item = new("Item"):Item(__testAnemicFlaskRaw)
+        return build.itemsTab:IsItemValidForSlot(item, "Flask 1")
+      `)).toBe(false)
+    } finally {
+      lua.doStringSync('__testAnemicFlaskRaw = nil')
+    }
+  })
+
   it('parses equipment semantics and distinguishes local modifiers', () => {
     const ring = [
       'Rarity: RARE',
