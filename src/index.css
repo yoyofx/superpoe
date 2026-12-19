@@ -21152,10 +21152,10 @@ body,
   min-height: 72px;
   aspect-ratio: auto;
   flex: 0 0 auto;
-  display: flex;
+  display: grid;
+  grid-template-columns: 50px minmax(120px, 204px) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+  column-gap: 12px;
   box-sizing: border-box;
   padding: 10px 14px 10px 16px;
   overflow: hidden;
@@ -21211,14 +21211,11 @@ body,
   opacity: .55;
 }
 .skills-workspace .skill-row-intro {
-  width: auto;
-  min-width: 0;
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: contents;
 }
 .skills-workspace .skill-row-main-icon {
+  grid-column: 1;
+  grid-row: 1;
   width: 50px;
   height: 50px;
   aspect-ratio: auto;
@@ -21245,11 +21242,13 @@ body,
   color: #b7b7b7;
 }
 .skills-workspace .skill-group-copy {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   justify-content: center;
+  align-self: center;
 }
 .skills-workspace .skill-group-copy strong {
   color: #e1e1e1;
@@ -21263,14 +21262,16 @@ body,
   font-size: 10px;
 }
 .skills-workspace .skill-row-gems {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: start;
   width: auto;
-  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
-  padding-left: 16px;
-  border-left: 1px solid #1e1e1e;
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
 }
 .skills-workspace .skill-row-primary-placeholder {
   content: none;
@@ -21769,7 +21770,7 @@ body,
   }
   .skills-workspace .skill-row-gems {
     gap: 4px;
-    padding-left: 8px;
+    padding-left: 0;
   }
   .skills-workspace .skill-row-support-slot {
     width: 30px;
@@ -21777,7 +21778,8 @@ body,
   }
   .skills-workspace .skill-group-row {
     min-height: 66px;
-    gap: 8px;
+    grid-template-columns: 42px minmax(88px, 128px) auto;
+    column-gap: 10px;
     padding-inline: 10px 8px;
   }
   .skills-workspace .skill-row-main-icon {
