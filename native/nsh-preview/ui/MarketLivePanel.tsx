@@ -177,7 +177,7 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
       <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Purchase targets', '购买目标', '購買目標', '구매 목표')}</Text>
       <Caption color="#a79a80" value={t('Monitor saved searches for newly verified listings.', '监控已保存搜索，及时发现新核验的挂单。', '監控已儲存搜尋，及時發現新核實的刊登。', '저장된 검색에서 새로 확인된 매물을 감시합니다.')} />
     </View>
-    <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#181914' }}>
+    <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#333333', backgroundColor: '#161616' }}>
       <Action label={t('Use saved search for Live target', '用已保存搜索创建购买目标', '用已儲存搜尋建立購買目標', '저장한 검색으로 구매 목표 만들기')}
         disabled={props.unavailable} onPress={() => props.command('live-create')} />
       <Action label={t('Choose a saved search for Live', '选择已保存的搜索', '選擇已儲存搜尋', '저장된 검색 선택')}
@@ -188,14 +188,14 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
     <If when={soundSettings()}><MarketAlertSound t={t} alerts={props.alerts} /></If>
     <If when={targets().length > 1}>
       <List each={targets()} keyExtractor={(item: LiveTargetState) => item.id} estimatedItemSize={58} style={{ height: Math.min(targets().length, 3) * 58 }}>
-        {(item: () => LiveTargetState) => <View style={{ ...row, padding: 6, marginBottom: 4, borderWidth: 1, borderColor: target()?.id === item().id ? '#967846' : '#403b2e', backgroundColor: '#191a15' }}>
+        {(item: () => LiveTargetState) => <View style={{ ...row, padding: 6, marginBottom: 4, borderWidth: 1, borderColor: target()?.id === item().id ? '#967846' : '#333333', backgroundColor: '#191a15' }}>
           <Action label={label(item())} accessibilityLabel={t('Select Live target', '选择购买目标', '選擇購買目標', '구매 목표 선택') + ': ' + label(item())}
             selected={target()?.id === item().id} onPress={() => selectTarget(item().id)} />
           <Caption color={targetActive(item()) ? '#9fc497' : '#a79a80'} value={liveLabel(item().phase, t)} />
         </View>}
       </List>
     </If>
-    <View style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: '#514433', backgroundColor: '#1a1b15' }}>
+    <View style={{ gap: 8, padding: 10, borderWidth: 1, borderColor: '#333333', backgroundColor: '#1a1b15' }}>
       <View style={{ ...row, justifyContent: 'space-between' }}>
         <Text style={{ color: '#dfc995', fontSize: 14 }}>{target() ? label(target()!) : t('No target selected', '未选择购买目标', '未選擇購買目標', '선택한 구매 목표가 없습니다')}</Text>
         <Caption color={active() ? '#9fc497' : '#b7aa91'} value={liveLabel(target()?.phase, t)} />
@@ -280,7 +280,7 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
     <If when={!!target()?.batches.length}>
       <Text style={{ color: '#dfc995', fontSize: 14 }}>{t('Recent Live batches', '最近监控批次', '最近監控批次', '최근 실시간 배치')}</Text>
       <List each={target()?.batches ?? []} keyExtractor={(batch: LiveBatch) => batch.id} estimatedItemSize={38} style={{ height: 80 }}>
-        {(batch: () => LiveBatch) => <View style={{ ...row, paddingHorizontal: 8, paddingVertical: 5, borderBottomWidth: 1, borderColor: '#36362b', backgroundColor: '#181914' }}>
+        {(batch: () => LiveBatch) => <View style={{ ...row, paddingHorizontal: 8, paddingVertical: 5, borderBottomWidth: 1, borderColor: '#36362b', backgroundColor: '#161616' }}>
           <Caption value={batchLabel(batch())} />
           <Caption color="#9e927c" value={new Date(batch().detectedAt).toLocaleTimeString()} />
         </View>}
@@ -289,7 +289,7 @@ export function MarketLivePanel(props: { t: Translate; alerts: LiveAlerts; state
     <If when={!!target()?.rows.length}>
       <Text style={{ color: '#dfc995', fontSize: 14 }}>{t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + target()?.rows.length}</Text>
       <List each={target()?.rows ?? []} keyExtractor={(item: LiveListing) => item.id} estimatedItemSize={38} style={{ height: 118 }}>
-        {(item: () => LiveListing) => <View style={{ paddingHorizontal: 8, paddingVertical: 6, borderBottomWidth: 1, borderColor: '#36362b', backgroundColor: '#181914' }}>
+        {(item: () => LiveListing) => <View style={{ paddingHorizontal: 8, paddingVertical: 6, borderBottomWidth: 1, borderColor: '#36362b', backgroundColor: '#161616' }}>
           <Caption value={item().name + ' · ' + item().amount + ' ' + item().currency} />
         </View>}
       </List>

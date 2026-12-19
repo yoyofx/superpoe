@@ -14,7 +14,7 @@ export interface FilterRow {
   rangeToken?: string; min?: string; max?: string; weight?: string; removable?: boolean; checked?: boolean
   statId?: string
 }
-export interface FilterOption { key: string; label: string; selected?: boolean; disabled?: boolean }
+export interface FilterOption { key: string; label: string; description?: string; selected?: boolean; disabled?: boolean }
 export type StatSection = 'prefix' | 'suffix' | 'other' | 'unique' | 'implicit'
 export interface FilterSnapshot {
   rows: FilterRow[]; options: FilterOption[]; total: number; context?: MarketStatContext
@@ -23,7 +23,7 @@ export interface FilterSnapshot {
 
 type Options = { action: 'options'; token: string; term: string; offset: number; picker: 'stats' | 'items' | 'other'
   section: 'all' | StatSection; ids: string[] | null; language: MarketTranslationLanguage }
-type Catalog = MarketStatPickerData | MarketItemCatalog
+type Catalog = (MarketStatPickerData & { namedByLanguage?: Partial<Record<MarketTranslationLanguage, Record<string, string>>> }) | MarketItemCatalog
 type Request = OfficialFilterCommand | Options
   | { action: 'search' | 'clear' | 'open' | 'poll' }
 
@@ -112,7 +112,8 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
     if (picker.field === 'stats' && catalog && 'entries' in catalog) {
       const allowed = request.ids && new Set(request.ids)
       if (allowed) candidates = candidates.filter(c => allowed.has(String(c.value)))
-      const enriched = enrichMarketStatCandidates(candidates, catalog, source => source)
+      const enriched = enrichMarketStatCandidates(candidates,
+        { ...catalog, named: catalog.namedByLanguage?.[request.language] ?? catalog.named }, source => source)
       // Keep the official key and exact site wording searchable in either realm.
       const han = /[\u3400-\u9fff]/
       const chinese = request.language === 'zh-rCN' || han.test(term)
@@ -138,7 +139,7 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
       candidates = filterOfficialMarketCandidates(candidates, term)
     }
     options = candidates.slice(offset, offset + 30).map(c => ({ key: c.key, label: c.group && c.group !== c.text ? `${c.group} · ${c.text}` : c.text,
-      selected: picker.selected.includes(c.key), disabled: c.disabled }))
+      ...(c.description ? { description: c.description } : {}), selected: picker.selected.includes(c.key), disabled: c.disabled }))
     return { rows: [], options, total: candidates.length, counts }
   } else {
     const view = await runOfficialFilterCommand({ action: 'view', compact: true })

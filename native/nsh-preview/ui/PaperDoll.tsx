@@ -1,18 +1,17 @@
 import { computed, Image, signal, Text, View } from 'nsh'
 import { Button } from 'nsh/base'
 import {
-  getPaperDollSlotsForWeaponSet, PAPER_DOLL_DISPLAY_HEIGHT, PAPER_DOLL_HEIGHT,
+  getPaperDollSlotsForWeaponSet, PAPER_DOLL_DISPLAY_HEIGHT,
   PAPER_DOLL_VIEW_TOP, PAPER_DOLL_WEAPON_SET_CONTROLS, PAPER_DOLL_WIDTH,
   type PaperDollRect, type PaperDollSlotLayout,
 } from '@/engine/paperDollLayout'
 import type { EquipmentItem, EquipmentSet } from '@/types/equipment'
 import { equipmentSlotNamesEqual } from '@/engine/equipmentSlot'
 import { UNKNOWN_RUNE_SOCKET } from '@/engine/clipboardRunes'
-import background from '../../../public/assets/ui/workbench/equip-bg-D8S81SLb.png'
 import socketBackground from '../../../public/assets/ui/workbench/rune-bg-BxzydIwX.png'
 import { editorIcons, itemIconId, socketIconId } from './editorIcons'
 import { compactSocketLayout, equipmentSocketContents, type EquipmentSocketContent } from './equipmentDetailData'
-import { focusRing } from './WorkbenchShell'
+import { focusRing, Icon } from './WorkbenchShell'
 import type { Translate } from './editors'
 
 const rarityColors: Record<string, string> = {
@@ -42,6 +41,11 @@ export function slotLabel(name: string, t: Translate) {
   return labels[name] ?? name
 }
 
+const slotIcons: Record<string, string> = {
+  Weapon: 'Sword', Ring: 'CircleDot', Flask: 'FlaskConical', Charm: 'Sparkles', Helmet: 'Crown',
+  'Body Armour': 'Shirt', Gloves: 'Hand', Boots: 'Footprints', Belt: 'RectangleHorizontal', Amulet: 'Gem',
+}
+
 function bounds(rect: PaperDollRect, width: number) {
   const scale = width / PAPER_DOLL_WIDTH
   return { left: rect.x * scale, top: (rect.y - PAPER_DOLL_VIEW_TOP) * scale, width: rect.width * scale, height: rect.height * scale }
@@ -60,6 +64,7 @@ function Slot(props: {
   const label = () => slotLabel(props.layout.slotName, props.t)
   const detail = () => item() ? `${label()}: ${item()!.name}${item()!.baseType && item()!.baseType !== item()!.name ? ` · ${item()!.baseType}` : ''}` : label()
   const size = () => bounds(props.layout.rect, props.width)
+  const glyph = () => slotIcons[props.layout.slotName.replace(/ \d.*$/, '')] ?? 'CircleDot'
   const sockets = computed(() => compactSocketLayout(props.sockets, size().width - 4, size().height - 4, props.width / PAPER_DOLL_WIDTH))
   return <Button accessibilityLabel={props.layout.slotName} tooltip={detail()} selected={current()}
     onContextMenu={() => { if (!props.locked && slot()) props.menu(props.layout.slotName) }}
@@ -69,10 +74,15 @@ function Slot(props: {
       props.select(props.layout.slotName)
     }}
     style={{ position: 'absolute', ...size(), alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-      padding: 2, borderWidth: 1, borderColor: current() ? '#e1bf72' : '#00000000',
-      backgroundColor: current() ? '#a4812c28' : '#00000000', opacity: inactive() ? 0.65 : 1 }}
-    hoverStyle={{ backgroundColor: '#c9a75a27', borderColor: '#bca16c' }} focusVisibleStyle={focusRing}
+      padding: 2, borderRadius: 9, borderWidth: 1, borderColor: current() ? '#e1e1e1' : item() ? color() : '#383838',
+      backgroundColor: current() ? '#272727' : '#141414', opacity: inactive() ? 0.65 : 1 }}
+    hoverStyle={{ backgroundColor: '#202020', borderColor: '#aaaaaa' }} focusVisibleStyle={focusRing}
     disabledStyle={{ opacity: inactive() ? 0.65 : 1 }}>
+    <If when={!item()}>
+      <View style={{ opacity: 0.55, pointerEvents: 'none' }}>
+        <Icon name={glyph()} size={Math.min(30, size().width * 0.4, size().height * 0.4)} />
+      </View>
+    </If>
     <If when={props.icon}>
       <Image src={props.icon!} style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />
     </If>
@@ -87,6 +97,10 @@ function Slot(props: {
           </Text>
         </If>
       </View>
+    </If>
+    <If when={size().width >= 45 && size().height >= 50}>
+      <Text style={{ position: 'absolute', bottom: 2, maxWidth: '100%', paddingHorizontal: 3, borderRadius: 4,
+        backgroundColor: '#000000bb', color: '#cccccc', fontSize: 10, numberOfLines: 1, pointerEvents: 'none' }}>{label()}</Text>
     </If>
     <If when={sockets().rows.length}>
       <View style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%',
@@ -138,8 +152,6 @@ export function PaperDoll(props: {
     style={{ width: '100%', maxWidth: 800, height: width() * PAPER_DOLL_DISPLAY_HEIGHT / PAPER_DOLL_WIDTH,
       alignSelf: 'center', flexShrink: 0, overflow: 'hidden' }}
     onLayout={({ bounds: frame }) => { if (frame.size.width > 0 && frame.size.width !== width()) width.set(frame.size.width) }}>
-    <Image src={background} style={{ position: 'absolute', left: 0, top: -width() * PAPER_DOLL_VIEW_TOP / PAPER_DOLL_WIDTH,
-      width: width(), height: width() * PAPER_DOLL_HEIGHT / PAPER_DOLL_WIDTH, objectFit: 'fill', pointerEvents: 'none' }} />
     {getPaperDollSlotsForWeaponSet(weaponSet()).map(layout => <Slot layout={layout} icon={image(ids()[layout.slotName])} width={width()} set={props.set} items={props.items}
       sockets={socketContents()[layout.slotName] ?? []} socketImage={image}
       selected={props.selected} select={props.select} menu={props.menu} switchSet={props.switchSet} locked={props.locked} t={props.t} />)}
@@ -147,9 +159,11 @@ export function PaperDoll(props: {
       const label = () => `${props.t('Switch to weapon set', '切换到武器组', '切換至武器組', '무기 세트로 전환')} ${control.weaponSet === 1 ? 'I' : 'II'}`
       return <Button accessibilityLabel={label()} tooltip={label()} selected={weaponSet() === control.weaponSet} disabled={props.locked}
         onPress={() => props.switchSet(control.weaponSet === 2)}
-        style={{ position: 'absolute', ...bounds(control.rect, width()), borderBottomWidth: weaponSet() === control.weaponSet ? 2 : 0,
-          borderColor: '#c8a867', backgroundColor: weaponSet() === control.weaponSet ? '#c4a56018' : '#00000000' }}
-        hoverStyle={{ backgroundColor: '#c4a56035' }} focusVisibleStyle={focusRing} />
+        style={{ position: 'absolute', ...bounds(control.rect, width()), borderRadius: 6,
+          alignItems: 'center', justifyContent: 'center', backgroundColor: weaponSet() === control.weaponSet ? '#454545' : '#191919' }}
+        hoverStyle={{ backgroundColor: '#555555' }} focusVisibleStyle={focusRing}>
+        <Text style={{ color: '#f1f1f1', fontSize: Math.min(12, width() * 24 / PAPER_DOLL_WIDTH) }}>{control.weaponSet === 1 ? 'I' : 'II'}</Text>
+      </Button>
     })}
   </View>
 }

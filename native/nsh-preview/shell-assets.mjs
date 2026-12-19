@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
+import { currentFilterBaseTypes, lineageSupportEntries } from '../../src/engine/filterCatalogSupplement.ts'
 import { toolbarAssets } from './toolbar-assets.mjs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -7,6 +8,7 @@ import {
   LayoutDashboard, Archive, Store, ChartNoAxesCombined, ListFilter, BookOpen,
   Layers, Headphones, Coins, Info, Settings, Clock3, Bot, FileInput, Plus, FolderOpen,
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
+  Sword, CircleDot, FlaskConical, Crown, Shirt, Hand, Footprints, RectangleHorizontal,
   Swords, Sparkles, Workflow, SlidersHorizontal, ChartPie, TrendingUp, RefreshCw, Calculator,
   NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
 } from 'lucide-react'
@@ -43,6 +45,7 @@ const icons = {
   LayoutDashboard, Archive, Store, ChartNoAxesCombined, ListFilter, BookOpen,
   Layers, Headphones, Coins, Info, Settings, Clock3, Bot, FileInput, Plus, FolderOpen,
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
+  Sword, CircleDot, FlaskConical, Crown, Shirt, Hand, Footprints, RectangleHorizontal,
   Swords, Sparkles, Workflow, SlidersHorizontal, ChartPie, TrendingUp, RefreshCw, Calculator,
   NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
 }
@@ -50,7 +53,7 @@ const icons = {
 await initWasm(readFileSync(new URL(import.meta.resolve('@resvg/resvg-wasm/index_bg.wasm'))))
 const assets = { logo, ...toolbarAssets(outputPath) }
 for (const [name, Icon] of Object.entries(icons)) {
-  const svg = renderToStaticMarkup(createElement(Icon, { size: 24, color: '#c2ab7d', strokeWidth: 1.8 }))
+  const svg = renderToStaticMarkup(createElement(Icon, { size: 24, color: '#d2d2d2', strokeWidth: 1.8 }))
   const renderer = new Resvg(svg, { fitTo: { mode: 'width', value: 48 } })
   const image = renderer.render()
   assets[name] = `data:image/png;base64,${Buffer.from(image.asPng()).toString('base64')}`
@@ -63,6 +66,10 @@ writeFileSync(outputPath, JSON.stringify(assets))
 // IDs go through the TSX compiler; native code serves the visible icons by ID.
 const publicRoot = new URL('../../public/', import.meta.url)
 const catalog = JSON.parse(readFileSync(new URL('data/skill-catalog.json', publicRoot), 'utf8'))
+const bases = JSON.parse(readFileSync(new URL('data/client-base-item-types.json', publicRoot), 'utf8').replace(/^\uFEFF/, ''))
+writeFileSync(`${outputPath}.filter.json`, JSON.stringify({
+  baseTypes: currentFilterBaseTypes(bases), lineage: lineageSupportEntries(catalog),
+}))
 const items = JSON.parse(readFileSync(new URL('data/item-icons.json', publicRoot), 'utf8'))
 const ids = new Map()
 const images = []

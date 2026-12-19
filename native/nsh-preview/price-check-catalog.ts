@@ -479,5 +479,7 @@ if (process.argv[4]) {
     descriptors: entries.filter(([id]) => id.startsWith('explicit.')),
     pools, tiers: [...tiers.keys()].map(key => JSON.parse(key)) }))
   writeFileSync(process.argv[5], JSON.stringify(itemCatalog))
-  writeFileSync(process.argv[6], JSON.stringify({ entries, affixes }))
+  const namedByLanguage = Object.fromEntries((['en', 'zh-rCN', 'zh-rTW', 'ko-KR'] as const)
+    .map(language => [language, stats.get(language).named || {}]))
+  writeFileSync(process.argv[6], JSON.stringify({ entries, affixes, namedByLanguage }))
 }

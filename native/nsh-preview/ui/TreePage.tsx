@@ -365,16 +365,16 @@ export function TreePage(props: EquipmentCalculation & {
     disabled={props.hidden || !snapshot()} focusVisibleStyle={focusRing} hoverStyle={{ borderColor: '#af9053' }}
     onPress={() => { pendingClass.set(null); picker.set(picker() === key ? null : key) }}
     style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, height: 30, maxWidth: 148,
-      borderWidth: 1, borderColor: picker() === key ? '#b99650' : '#454137', backgroundColor: '#10120f' }}>
+      borderWidth: 1, borderColor: picker() === key ? '#b99650' : '#333333', backgroundColor: '#101010' }}>
     <Text style={{ color: '#ddcaa5', fontSize: 13, flexShrink: 1, numberOfLines: 1 }}>{label}</Text><Icon name="ChevronDown" size={12} />
   </Button>
-  const toolbar = { ...row, paddingHorizontal: 10, paddingVertical: 6, gap: 5, backgroundColor: '#11130f', borderBottomWidth: 1, borderColor: '#423b2f' } as const
+  const toolbar = { ...row, paddingHorizontal: 10, paddingVertical: 6, gap: 5, backgroundColor: '#101010', borderBottomWidth: 1, borderColor: '#423b2f' } as const
   function TreeTools() {
     return <View style={{ ...row, flexGrow: 1, flexBasis: width() >= 1620 ? 910 : '100%', paddingVertical: 3, gap: 4 }}>
       <Command compact icon="PanelLeft" label={t('Character stats', '人物属性', '人物屬性', '캐릭터 능력치')} primary={stats()}
         onPress={() => { const next = !stats(); if (next && width() < 1050) select(null); showStats.set(next) }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, width: width() < 880 ? 148 : 186,
-        borderWidth: 1, borderColor: '#454137', backgroundColor: '#10120f', height: 30 }}>
+        borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010', height: 30 }}>
         <Icon name="Search" size={14} />
         <Input accessibilityLabel={searchLabel()} placeholder={searchLabel()} value={query()} onChange={({ value }) => query.set(value)}
           onSubmit={nextMatch} disabled={props.hidden} style={{ flex: 1, minWidth: 0, fontSize: 13, color: '#e9d9b8' }} />
@@ -394,7 +394,7 @@ export function TreePage(props: EquipmentCalculation & {
           selected={editing() && mode() === value} disabled={props.hidden || !editing()} onPress={() => mode.set(value)} focusVisibleStyle={focusRing}
           style={{ height: 30, minWidth: 30, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
             borderColor: editing() && mode() === value ? ['#b9954f', '#d74350', '#32c56c'][value] : '#494236',
-            backgroundColor: editing() && mode() === value ? ['#3a3020', '#a82734', '#196b3e'][value] : '#151611' }}>
+            backgroundColor: editing() && mode() === value ? ['#3a3020', '#a82734', '#196b3e'][value] : '#161616' }}>
           <Text style={{ color: editing() && mode() === value ? '#fff2d7' : ['#c4b38e', '#df6670', '#55ca87'][value], fontSize: 13 }}>{value === 0 ? t('All', '通用', '通用', '공통') : value === 1 ? 'I' : 'II'}</Text>
         </Button>)}
       </View>
@@ -445,7 +445,7 @@ export function TreePage(props: EquipmentCalculation & {
       </Scroll>
     </If>
     <View style={{ flexDirection: 'row', flex: 1, minHeight: 0 }}>
-      <If when={stats()}><Scroll style={{ width: Math.min(256, width() * 0.4), backgroundColor: '#0e100e', borderRightWidth: 1, borderColor: '#433c2e' }}>
+      <If when={stats()}><Scroll style={{ width: Math.min(256, width() * 0.4), backgroundColor: '#0a0a0a', borderRightWidth: 1, borderColor: '#333333' }}>
         <CharacterSummary t={t} locked={props.locked} result={props.result} calculating={props.calculating} calculate={props.calculate} />
       </Scroll></If>
       <If when={snapshot() && !props.hidden} else={<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Caption value={status()} /></View>}>
@@ -544,7 +544,7 @@ export function TreePage(props: EquipmentCalculation & {
       </If>
     </View>
     <If when={snapshot()}>
-      <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: '#10120f', borderTopWidth: 1, borderColor: '#393528' }}>
+      <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: '#101010', borderTopWidth: 1, borderColor: '#393528' }}>
         <Text style={{ color: '#cdb783', fontSize: 12 }}>{t('Passives: ', '已分配天赋：', '已分配天賦：', '패시브: ') + snapshot()?.allocatedNodes.length}</Text>
         <Text style={{ color: '#928972', fontSize: 12 }}>{className(currentPaint()?.projectedAscendancy) || noAscendancy()}</Text>
         <View style={{ flexGrow: 1 }} />

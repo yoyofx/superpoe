@@ -14,6 +14,7 @@ import type { CurrencyMarketSnapshot } from '@/types/currencyMarket'
 import type { FilterColor, FilterDropKey, FilterDropOperator, FilterEffects, FilterPlanItem, FilterPlanRule, FilterPriceBound, FilterRarity, FilterSound } from '@/types/filterPlan'
 import { Action, Caption, EditField, Field, row } from './controls'
 import type { Translate } from './editors'
+import { updateNativeFilterRule } from './liveFilterCatalog'
 import { LiveFilterCommandPalette, type LiveFilterCommand, type LiveFilterPalette } from './LiveFilterCommandPalette'
 import { LiveFilterDropPreview } from './LiveFilterDropPreview'
 import { LiveFilterItemPicker } from './LiveFilterItemPicker'
@@ -594,7 +595,7 @@ export function LiveFilterRuleEditor(props: {
   })
   function update(patch: Partial<FilterPlanRule>) {
     const id = rule()?.id
-    props.onChange(props.rules.map(entry => entry.id === id ? { ...entry, ...patch } : entry))
+    props.onChange(props.rules.map(entry => entry.id === id ? updateNativeFilterRule(entry, patch) : entry))
   }
   function move(id: string | undefined, to: number) {
     const from = props.rules.findIndex(entry => entry.id === id)

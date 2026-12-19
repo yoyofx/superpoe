@@ -26,6 +26,7 @@ import { MarketFavoriteLibrary, type MarketFavorites, type MarketFavoriteSourceT
 import type { EquipmentSimilarDraft } from './EquipmentSimilarSearch'
 import { AgentPriceDraftIdentity, type AgentPriceDraft } from './AgentSlotTradeDraft'
 import { MarketFilterPanel, type FilterReply } from './MarketFilterPanel'
+import { marketModifierDescription } from './marketModifierDescription'
 import { canProbeInitialFilter, canSendOfficialFilter, isMarketShortcut, shortcutLoadCommand, type MarketPanel, type MarketShortcutTab } from './MarketShortcutModel'
 import { MarketSavedSearches, savedSearchLabel, type SavedSearchSummary, type SavedSearchLibrary } from './MarketSavedSearches'
 import { Command } from './WorkbenchShell'
@@ -85,7 +86,7 @@ const Global = nativeComponent<BrowserProps, BrowserEvents>('superpoe.market-glo
 
 function AffixLegend(props: { t: Translate }) {
   const palette = MARKET_AFFIX_TIER_PALETTE
-  return <View style={{ gap: 6, padding: 8, borderRadius: 3, borderWidth: 1, borderColor: '#4b4030', backgroundColor: '#171712' }}>
+  return <View style={{ gap: 6, padding: 8, borderRadius: 3, borderWidth: 1, borderColor: '#333333', backgroundColor: '#161616' }}>
     <View style={row}>
       {palette.map(({ color }, tier) => <View style={{ borderWidth: 1, borderColor: color, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 }}>
         <Caption color={color} value={'T' + tier + (tier === palette.length - 1 ? '+' : '')} />
@@ -794,7 +795,7 @@ export function MarketPage(props: {
   function ListingDetails() {
     return <View style={{ gap: 6 }}>
             <If when={!!selectedPrice()}>
-              <PriceListingDetails t={props.t} detail={selectedPrice()!.detail!} base={priceResult()!.base}
+              <PriceListingDetails t={props.t} language={props.language} detail={selectedPrice()!.detail!} base={priceResult()!.base}
                 quote={selectedPrice()!.amount + ' ' + selectedPrice()!.currency} onClose={() => selectedPriceId.set(null)}
                 actions={priceResult()?.listingBatch !== undefined && selectedPrice()!.id.length >= 4 ? {
                   locked: unavailable(), canVisit: selectedPrice()!.hideoutAvailable === true,
@@ -911,7 +912,7 @@ export function MarketPage(props: {
               </If>
               <List each={priceResult()?.listings.map((item, index) => ({ ...item, position: ((priceResult()?.page ?? 1) - 1) * 10 + index + 1 })) ?? []}
                 keyExtractor={(item: PriceListing) => item.id} estimatedItemSize={74} style={{ height: Math.min(460, Math.max(80, (priceResult()?.listings.length ?? 0) * 74)) }}>
-                {(item: () => PriceListing) => <View style={{ ...row, padding: 5, borderBottomWidth: 1, borderColor: '#333329' }}>
+                {(item: () => PriceListing) => <View style={{ ...row, padding: 5, borderBottomWidth: 1, borderColor: '#262626' }}>
                   <Text style={{ color: '#e6cb91', fontSize: 14 }}>{item().amount + ' ' + item().currency}</Text>
                   <View style={{ flex: 1, minWidth: 100 }}>
                     <Caption value={[item().detail?.name, item().detail?.baseType].filter(Boolean).join(' · ') || ('#' + item().position)} />
@@ -957,7 +958,7 @@ export function MarketPage(props: {
         </View>}>
           <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 10 }}>
             <Scroll style={{ flex: 3, minWidth: 0, minHeight: 0 }} contentStyle={{ gap: 8, padding: 4 }}><PriceSetup /></Scroll>
-            <Scroll style={{ flex: 2, minWidth: 0, minHeight: 0, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}
+            <Scroll style={{ flex: 2, minWidth: 0, minHeight: 0, borderWidth: 1, borderColor: '#333333', backgroundColor: '#161616' }}
               contentStyle={{ gap: 8, padding: 9 }}><PriceResults /></Scroll>
           </View>
         </If>
@@ -968,7 +969,7 @@ export function MarketPage(props: {
     const win = currentWindow()
     effect(() => win.set({ title: 'SuperPoE2 · ' + panelTitle() }))
     cleanup(win.on('closePress', closeTrade))
-    return <View onLayout={({ bounds }) => tradeWidth.set(bounds.size.width)} style={{ flex: 1, padding: 12, gap: 8, backgroundColor: '#10120f' }}>
+    return <View onLayout={({ bounds }) => tradeWidth.set(bounds.size.width)} style={{ flex: 1, padding: 12, gap: 8, backgroundColor: '#101010' }}>
       <View style={row}>
         <Text style={{ color: '#e3cc9d', fontSize: 16 }}>{panelTitle()}</Text>
         <If when={panel() === 'price'}>
@@ -1016,7 +1017,7 @@ export function MarketPage(props: {
     const win = Window.get(detailId) ?? Window.open(() => {
       const detail = currentWindow()
       cleanup(detail.on('closePress', () => selectedPriceId.set(null)))
-      return <Scroll style={{ flex: 1, backgroundColor: '#10120f' }} contentStyle={{ padding: 12 }}><ListingDetails /></Scroll>
+      return <Scroll style={{ flex: 1, backgroundColor: '#101010' }} contentStyle={{ padding: 12 }}><ListingDetails /></Scroll>
     }, { id: detailId, kind: 'panel', parent: tradeId, level: 'floating', closeOnPress: false,
       title: props.t('Listing details', '挂单详情', '刊登詳情', '매물 상세'), defaultSize: { width: 470, height: 580 } })
     win.focus()
@@ -1042,7 +1043,7 @@ export function MarketPage(props: {
   const panelPercent = signal(30)
   let start: { id: number; x: number; percent: number } | undefined
   const resize = (next: number) => panelPercent.set(Math.max(30, Math.min(75, Math.round(next))))
-  return <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={props.visible ? { flex: 1, minHeight: 0, gap: 6, padding: 8, backgroundColor: '#0d0f0d' } : { height: 0 }}>
+  return <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={props.visible ? { flex: 1, minHeight: 0, gap: 6, padding: 8, backgroundColor: '#0a0a0a' } : { height: 0 }}>
     <If when={props.visible}>
       <View style={{ gap: 6 }}>
         <Scroll horizontal style={{ flexShrink: 0 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -1053,7 +1054,7 @@ export function MarketPage(props: {
           <Command compact icon={nav()?.loading ? 'CircleStop' : 'RefreshCw'} label={nav()?.loading ? props.t('Stop loading', '停止加载', '停止載入', '중지') : props.t('Reload marketplace', '刷新集市', '重新載入市集', '거래소 새로고침')}
             disabled={unavailable()} onPress={() => pane()?.command(nav()?.loading ? 'stop' : 'reload', null)} />
           <Command compact icon="Store" label={props.t('Marketplace home', '集市主页', '市集首頁', '거래소 홈')} disabled={unavailable()} onPress={() => pane()?.command('home', null)} />
-          <View style={{ justifyContent: 'center', height: 32, minWidth: 164, paddingHorizontal: 10, borderWidth: 1, borderColor: '#38372c', backgroundColor: '#10120f' }}>
+          <View style={{ justifyContent: 'center', height: 32, minWidth: 164, paddingHorizontal: 10, borderWidth: 1, borderColor: '#262626', backgroundColor: '#101010' }}>
             <Text style={{ color: '#b7ad97', fontSize: 12 }}>{realm() === 'cn' ? 'poe.game.qq.com' : 'www.pathofexile.com'}</Text>
           </View>
           <Action label={props.t('China realm', '国服', '國服', '중국 서버')} selected={realm() === 'cn'} disabled={locked()} onPress={() => selectRealm('cn')} />
@@ -1129,15 +1130,15 @@ export function MarketPage(props: {
       <If when={props.visible && panel() !== null && (!__SUPERPOE_NSH_WINDOWS__ || !isTrade())}>
         <If when={!monitoring() && width() >= 800}>
           <View role="adjustable" focusable captureKeys={['left', 'right']} accessibilityLabel={props.t('Panel width', '面板宽度', '面板寬度', '패널 너비')}
-            accessibilityValue={{ min: 30, max: 75, now: panelPercent() }} style={{ width: 10, cursor: 'col-resize', backgroundColor: '#302b20' }}
-            hoverStyle={{ backgroundColor: '#816b43' }} onKeyDown={({ key }) => { if (key === 'ArrowLeft' || key === 'ArrowRight') resize(panelPercent() + (key === 'ArrowLeft' ? 2 : -2)) }}
+            accessibilityValue={{ min: 30, max: 75, now: panelPercent() }} style={{ width: 10, cursor: 'col-resize', backgroundColor: '#202020' }}
+            hoverStyle={{ backgroundColor: '#626262' }} onKeyDown={({ key }) => { if (key === 'ArrowLeft' || key === 'ArrowRight') resize(panelPercent() + (key === 'ArrowLeft' ? 2 : -2)) }}
             onStartShouldSetResponder={event => { start = { id: event.identifier, x: event.pageX, percent: panelPercent() }; return true }}
             onResponderMove={event => { if (start?.id === event.identifier) resize(start.percent + 100 * (start.x - event.pageX) / interfaceScale() / width()) }}
             onResponderRelease={() => { start = undefined }} onResponderTerminate={() => { start = undefined }} />
         </If>
         <View style={{ flex: monitoring() ? 1 : undefined, width: monitoring() || width() < 800 ? '100%' : width() * panelPercent() / 100, height: !monitoring() && width() < 800 ? '45%' : undefined,
-          minHeight: 0, borderWidth: 1, borderColor: '#514433', backgroundColor: '#12130f' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#514433', backgroundColor: '#1d1c16' }}>
+          minHeight: 0, borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#333333', backgroundColor: '#202020' }}>
             <Text style={{ color: '#e3cc9d', fontSize: 15 }}>{panelTitle()}</Text>
             <Command compact icon="X" label={props.t('Close panel', '关闭面板', '關閉面板', '패널 닫기')} onPress={() => {
               if (panel() === 'price') setPriceResult(null)
@@ -1146,7 +1147,7 @@ export function MarketPage(props: {
             }} />
           </View>
           <If when={shortcutsOpen()}>
-            <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#514433' }}>
+            <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#333333' }}>
               <Action label={props.t('Marketplace', '集市', '市集', '거래소')} selected={panel() === 'listings'} disabled={unavailable()} onPress={readListings} />
               <Action label={props.t('Equipment favorites', '装备收藏', '裝備收藏', '장비 즐겨찾기')} selected={panel() === 'favorites'} disabled={unavailable()} onPress={showFavorites} />
               <Action label={props.t('Search favorites', '搜索收藏', '搜尋收藏', '검색 즐겨찾기')} selected={panel() === 'searches'} disabled={unavailable()} onPress={showSavedSearches} />
@@ -1213,17 +1214,21 @@ export function MarketPage(props: {
           </If>
           <If when={listings().length > 0}>
             <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={126} style={{ height: 360 }}>
-              {(item: () => ListingOption) => <View style={{ marginBottom: 6, padding: 7, gap: 5, backgroundColor: '#151612', borderWidth: 1,
-                borderColor: selectedListing() === item().listingId ? '#b39053' : '#38372c' }}>
+              {(item: () => ListingOption) => <View style={{ marginBottom: 6, padding: 7, gap: 5, backgroundColor: '#161616', borderWidth: 1,
+                borderRadius: 12, borderColor: selectedListing() === item().listingId ? '#909090' : '#262626' }}>
                 <Button accessibilityLabel={props.t('Locate listing', '定位挂单', '定位刊登', '매물 찾기') + ' #' + item().position}
                   disabled={unavailable()} selected={selectedListing() === item().listingId}
                   onPress={() => { selectedListing.set(item().listingId); pane()?.command('focus-listing', item().listingId) }}
-                  style={{ gap: 4, padding: 4 }} hoverStyle={{ backgroundColor: '#27251c' }} focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#d7b46b' }}>
-                  <Text style={{ color: '#e3cc9d', fontSize: 14, numberOfLines: 2 }}>{'#' + item().position + '  ' +
+                  style={{ gap: 4, padding: 4 }} hoverStyle={{ backgroundColor: '#202020' }} focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#f1f1f1' }}>
+                  <Text style={{ color: '#f1f1f1', fontSize: 14, numberOfLines: 2 }}>{'#' + item().position + '  ' +
                     ([item().preview?.name, item().preview?.baseType].filter(Boolean).join(' · ') || item().listingId)}</Text>
-                  <If when={item().preview?.mods.length}>
-                    <Text style={{ color: '#95ace2', fontSize: 12 }}>{item().preview?.mods.join('\n')}</Text>
-                  </If>
+                  {(item().preview?.mods ?? []).map(mod => {
+                    const description = () => marketModifierDescription(props.language, mod)
+                    return <View style={{ gap: 2 }}>
+                      <Text style={{ color: '#95ace2', fontSize: 12 }}>{mod}</Text>
+                      <If when={description()}><Text style={{ color: '#bababa', fontSize: 12 }}>{description()}</Text></If>
+                    </View>
+                  })}
                 </Button>
                 <View style={{ ...row, justifyContent: 'space-between' }}>
                   <Text style={{ color: '#e6bf78', fontSize: 14, flex: 1, numberOfLines: 1 }}>{item().preview?.price ?? ''}</Text>

@@ -43,7 +43,6 @@ export function createLiveFilterRefresh() {
   const quotesChanged = () => quoteRevision.set(quoteRevision() + 1)
   let closed = false
   let pendingSettings = Promise.resolve()
-  let catalog: Awaited<ReturnType<typeof readFilterCatalog>> | undefined
   cleanup(() => { closed = true })
 
   function realmScan(realm: MarketRealm) {
@@ -174,7 +173,7 @@ export function createLiveFilterRefresh() {
       onApply()
       const { input, realm, league, quoteKey } = source
       if (!isCurrencyMarketSnapshot(input.quote, realm) || input.quote.leagueId !== league) throw new Error('Invalid quote for this realm and league.')
-      catalog ??= await readFilterCatalog('en')
+      const catalog = await readFilterCatalog('en', input.quote)
       const plan = readFilterPlan(input, catalog)
       const quote = input.quote as FilterCurrencySnapshot
       if (quote.gemQuotesUnavailable && plan.rules.some(rule => rule.enabled && rule.price.enabled && (rule.price.min || rule.price.max)

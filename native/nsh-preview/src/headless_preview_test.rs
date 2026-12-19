@@ -594,7 +594,8 @@ fn source_updates_wait_for_close_and_restore_the_last_saved_build() {
     let read = || profile.read().unwrap().builds.remove(0);
     assert_eq!(read()["pob"], old);
     page.press("Close build");
-    page.wait_for("applied update", |nodes| {
+    page.wait_for("applied and indexed update", |nodes| {
+        nodes.text.values().find(|s| s.starts_with("Lv.92"))?;
         nodes.enabled("Restore previous build")
     });
     assert_eq!(read()["autoUpdate"]["backup"], old);
@@ -810,7 +811,7 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
     let dir = tempfile::tempdir().unwrap();
     let fixture: Value =
         serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
-    let builds: Vec<_> = (1..=6)
+    let builds: Vec<_> = (1..=9)
         .map(|i| {
             let mut build = fixture["data"].clone();
             build["id"] = json!(format!("fixture-{i}"));
@@ -835,6 +836,12 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
             .then_some(())
     });
     let search = page.wait_for("build center", |nodes| nodes.enabled("Search builds"));
+    assert_eq!(page.mounted.count_text("Build 9"), 1);
+    assert!(page.mounted.enabled("Build 2").is_some());
+    assert!(page.mounted.enabled("Build 1").is_none());
+    page.press("More: Build 9");
+    page.wait_for("row actions", |nodes| nodes.enabled("Delete build…"));
+    page.press("More: Build 9");
     page.press("Next page");
     page.wait_for("second page", |nodes| nodes.enabled("Build 1"));
     page.control.dispatch_event(
@@ -850,7 +857,7 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
             && nodes.enabled("Build 2").is_some()
             && nodes.enabled("Previous page").is_none()
             && nodes.enabled("Next page").is_none()
-            && nodes.count_text("Build 6") == 1)
+            && nodes.count_text("Build 9") == 0)
             .then_some(())
     });
     page.press("Build 2");

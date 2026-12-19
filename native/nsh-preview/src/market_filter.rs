@@ -79,6 +79,7 @@ struct Row {
 struct Choice {
     key: String,
     label: String,
+    description: Option<String>,
     disabled: Option<bool>,
     selected: Option<bool>,
 }
@@ -222,10 +223,14 @@ impl FilterRequest {
                 .context
                 .as_ref()
                 .is_some_and(|c| serde_json::to_vec(c).map_or(true, |bytes| bytes.len() > 8192))
-            || snapshot
-                .options
-                .iter()
-                .any(|option| option.key.len() > 4096 || option.label.len() > 2048)
+            || snapshot.options.iter().any(|option| {
+                option.key.len() > 4096
+                    || option.label.len() > 2048
+                    || option
+                        .description
+                        .as_ref()
+                        .is_some_and(|description| description.len() > 4096)
+            })
             || snapshot.rows.iter().any(|row| {
                 !matches!(row.tab.as_str(), "items" | "conditions" | "stats")
                     || !matches!(
@@ -323,6 +328,16 @@ mod tests {
         assert!(
             read.event(json!({"rows":[],"options":[{"label":"OK","key":"a"}],"total":1}))
                 .is_some()
+        );
+        assert!(
+            read.event(json!({"rows":[],"options":[{"label":"OK","key":"a",
+            "description":"Critical damage"}],"total":1}))
+                .is_some()
+        );
+        assert!(
+            read.event(json!({"rows":[],"options":[{"label":"OK","key":"a",
+            "description":"x".repeat(4097)}],"total":1}))
+                .is_none()
         );
     }
 }

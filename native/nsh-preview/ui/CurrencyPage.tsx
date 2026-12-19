@@ -336,15 +336,15 @@ export function CurrencyPage(props: {
       : t('Price: high to low', '价格：从高到低', '價格：從高到低', '가격: 높은 순')) : label
     return <Button accessibilityLabel={accessible} onPress={() => changeSort(key)} focusVisibleStyle={focusRing}
       style={{ flex: fixedWidth ? undefined : 1, width: fixedWidth, minWidth: 0, paddingHorizontal: 8, height: 34, justifyContent: 'center' }}
-      hoverStyle={{ backgroundColor: '#25251e' }}>
+      hoverStyle={{ backgroundColor: '#202020' }}>
       <Text style={{ color: sortKey() === key ? '#cbb27c' : '#827b6d', fontSize: 11, numberOfLines: 1 }}>
         {label + (sortKey() === key ? (ascending() ? ' ↑' : ' ↓') : '')}
       </Text>
     </Button>
   }
 
-  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#0b0d0c' }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
-    <View style={{ ...row, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#443f35', backgroundColor: '#11130f' }}>
+  return <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', borderWidth: 1, borderRadius: 18, borderColor: '#262626', backgroundColor: '#0b0b0b' }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
+    <View style={{ ...row, gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
       <If when={state()}>
         <View style={{ width: wide() ? 220 : 170 }}>
           <Field label={t('Search currencies', '搜索通货', '搜尋通貨', '통화 검색')} value={search()} onChange={search.set} />
@@ -366,20 +366,20 @@ export function CurrencyPage(props: {
         disabled={loading()} onPress={() => void load(props.realm, true)} />
     </View>
     <If when={props.realm === 'global' && seasonsOpen()}>
-      <Scroll style={{ height: 90, backgroundColor: '#171913' }} contentStyle={{ ...row, padding: 8 }}>
+      <Scroll style={{ height: 90, backgroundColor: '#161616' }} contentStyle={{ ...row, padding: 8 }}>
         <Action label={automaticSeason()} selected={selectedSeason() === null} disabled={loading()} onPress={() => selectSeason({ mode: 'auto' })} />
         {seasons().map(season => <Action label={t('Season: ', '赛季：', '賽季：', '리그: ') + season.name}
           selected={selectedSeason() === season.slug} disabled={loading()} onPress={() => selectSeason({ mode: 'manual', slug: season.slug })} />)}
       </Scroll>
     </If>
     <If when={categoriesOpen() && state()}>
-      <Scroll style={{ height: 82, backgroundColor: '#171913' }} contentStyle={{ ...row, padding: 8 }}>
+      <Scroll style={{ height: 82, backgroundColor: '#161616' }} contentStyle={{ ...row, padding: 8 }}>
         <Action label={`${allCategories()} (${quotes().length})`} selected={category() === null} onPress={() => selectCategory(null)} />
         {categories().map(([value, count]) => <Action label={`${categoryName(value)} (${count})`}
           selected={category() === value} onPress={() => selectCategory(value)} />)}
       </Scroll>
     </If>
-    <View style={{ ...row, minHeight: 29, paddingHorizontal: 11, paddingVertical: 4, gap: 12, borderBottomWidth: 1, borderColor: '#333129', backgroundColor: '#151713' }}>
+    <View style={{ ...row, minHeight: 29, paddingHorizontal: 11, paddingVertical: 4, gap: 12, borderBottomWidth: 1, borderColor: '#262626', backgroundColor: '#161616' }}>
       <Text style={{ color: '#aea183', fontSize: 11 }}>{provider()}</Text>
       <If when={state()?.snapshot.league}><Text style={{ color: '#8e897c', fontSize: 11 }}>{state()?.snapshot.league}</Text></If>
       <Text style={{ color: error() || state()?.status === 'stale' ? '#d08c81' : '#8b9d81', fontSize: 11, flexGrow: 1 }}>{status()}</Text>
@@ -399,8 +399,8 @@ export function CurrencyPage(props: {
     </If>
     <If when={state()}>
       <View style={{ flex: 1, minHeight: 0, flexDirection: wide() ? 'row' : 'column' }}>
-        <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: '#0d0f0e' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', height: 34, borderBottomWidth: 1, borderColor: '#484238', backgroundColor: '#171914' }}>
+        <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: '#0a0a0a' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', height: 34, borderBottomWidth: 1, borderColor: '#333333', backgroundColor: '#161616' }}>
             {sortHeader(t('Currency', '通货', '通貨', '화폐'), 'name')}
             <If when={tableWidth() >= 550}>{sortHeader(t('Category', '分类', '分類', '분류'), 'category', 100)}</If>
             {sortHeader(t('Current price', '当前价格', '目前價格', '현재 가격'), 'price', 112)}
@@ -424,7 +424,7 @@ export function CurrencyPage(props: {
               {(quote: () => Quote) => <Button accessibilityLabel={quote().name} selected={selectedQuote()?.id === quote().id && detailOpen()}
                 onPress={() => { selectedQuoteId.set(quote().id); detailOpen.set(true) }} focusVisibleStyle={focusRing}
                 style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderBottomWidth: 1, borderColor: '#292b27' }}
-                hoverStyle={{ backgroundColor: '#151713' }} selectedStyle={{ backgroundColor: '#222119', borderLeftWidth: 2, borderColor: '#b89a5f' }}>
+                hoverStyle={{ backgroundColor: '#161616' }} selectedStyle={{ backgroundColor: '#202020', borderLeftWidth: 2, borderColor: '#909090' }}>
                 <View tooltip={name(quote())} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 }}>
                   <CurrencyArt id={quote().id} name={quote().name} size={32} />
                   <View style={{ flex: 1, minWidth: 0 }}>
@@ -442,9 +442,9 @@ export function CurrencyPage(props: {
           </If>
         </View>
         <If when={detailOpen() && selectedQuote()}>
-          <View style={wide() ? { width: 310, minHeight: 0, borderLeftWidth: 1, borderColor: '#494237', backgroundColor: '#121410' }
-            : { height: 238, borderTopWidth: 1, borderColor: '#494237', backgroundColor: '#121410' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderBottomWidth: 1, borderColor: '#3b382f', backgroundColor: '#171915' }}>
+          <View style={wide() ? { width: 310, minHeight: 0, borderLeftWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }
+            : { height: 238, borderTopWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, padding: 10, borderBottomWidth: 1, borderColor: '#262626', backgroundColor: '#161616' }}>
               <CurrencyArt id={selectedQuote()!.id} name={selectedQuote()!.name} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: '#d4c8ae', fontSize: 14, numberOfLines: 1 }}>{name(selectedQuote()!)}</Text>

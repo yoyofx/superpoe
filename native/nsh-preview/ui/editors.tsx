@@ -1,5 +1,5 @@
 import { Menu } from 'nsh/desktop'
-import { Clipboard, cleanup, computed, effect, Image, Scroll, signal, Text, View } from 'nsh'
+import { Clipboard, cleanup, computed, effect, Scroll, signal, Text, View } from 'nsh'
 import type { EquipmentItem } from '@/types/equipment'
 import { equipmentSlotNamesEqual } from '@/engine/equipmentSlot'
 import { fitPaperDoll, getActivePaperDollSlots, PAPER_DOLL_SLOTS } from '@/engine/paperDollLayout'
@@ -9,7 +9,6 @@ import { EquipmentDetails } from './EquipmentDetails'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { Command } from './WorkbenchShell'
 import { PaperDoll, slotLabel } from './PaperDoll'
-import background from '../../../public/assets/ui/workbench/page-bg-21pjpjtV.jpg'
 import type { PobBuildCommand, PobBuildObject } from '@/engine/pobBuildObject'
 import { Action, Caption, EditField, row } from './controls'
 
@@ -109,14 +108,13 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
     cleanup(() => clearTimeout(timer))
   })
   const header = { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, minHeight: 46,
-    borderBottomWidth: 1, borderColor: '#433c2e', backgroundColor: '#10120fde' } as const
-  const title = { flex: 1, minWidth: 0, fontSize: 15, color: '#e6d3a1', numberOfLines: 1 } as const
+    borderBottomWidth: 1, borderColor: '#262626', backgroundColor: '#101010' } as const
+  const title = { flex: 1, minWidth: 0, fontSize: 15, color: '#f1f1f1', numberOfLines: 1 } as const
   const characterLabel = () => t('Character stats', '角色属性', '角色屬性', '캐릭터 능력치')
-  return <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', backgroundColor: '#080a0a', overflow: 'hidden' }}
+  return <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', backgroundColor: '#070707', overflow: 'hidden' }}
     onLayout={({ bounds }) => width.set(bounds.size.width)}>
-    <Image src={background} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.16, objectFit: 'cover', pointerEvents: 'none' }} />
     <If when={!stacked() || showSummary()}>
-      <View style={{ width: stacked() ? '100%' : 260, borderRightWidth: 1, borderColor: '#433c2e', backgroundColor: '#0e100e' }}>
+      <View style={{ width: stacked() ? '100%' : 260, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#262626', backgroundColor: '#0d0d0d' }}>
         <View style={header}>
           <Action label={t('Character', '人物', '人物', '캐릭터')} accessibilityLabel={characterLabel()} selected={view() === 'character'} onPress={() => view.set('character')} />
           <Action label={t('Offence', '进攻', '攻擊', '공격')} accessibilityLabel={t('Offence affixes', '进攻词缀', '攻擊詞綴', '공격 속성')} selected={view() === 'offence'} onPress={() => view.set('offence')} />
@@ -136,7 +134,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
           <If when={stacked()}><Command compact icon="ChartNoAxesCombined" label={characterLabel()} onPress={() => showSummary.set(true)} /></If>
           <Text style={title}>{t('Equipment', '装备', '裝備', '장비')}</Text>
           <If when={active()}>
-            <Text style={{ color: '#ac9e7e', fontSize: 12 }}>{t('Weapon set', '武器组', '武器組', '무기 세트')}</Text>
+            <Text style={{ color: '#bababa', fontSize: 12 }}>{t('Weapon set', '武器组', '武器組', '무기 세트')}</Text>
             <Action label="I" accessibilityLabel="Weapon set I" selected={!active()?.useSecondWeaponSet} disabled={props.locked} onPress={() => switchSet(false)} />
             <Action label="II" accessibilityLabel="Weapon set II" selected={active()?.useSecondWeaponSet} disabled={props.locked} onPress={() => switchSet(true)} />
           </If>
@@ -164,7 +162,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
     </If>
     <If when={slot() && (!stacked() || !showSummary())}>
       <View style={{ ...(overlay() ? { position: 'absolute', top: 0, bottom: 0, right: 0 } : {}), width: Math.min(width(), overlay() ? 390 : Math.min(400, width() * 0.33)),
-        borderLeftWidth: 1, borderColor: '#59492d', backgroundColor: '#0e100e' }}>
+        borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#262626', backgroundColor: '#0d0d0d' }}>
         <View style={header}>
           <Text style={title}>{slotLabel(slotName(), t)}</Text>
           <Command compact icon="X" label={t('Close slot', '关闭槽位', '關閉欄位', '슬롯 닫기')} onPress={() => slotName.set('')} />
@@ -203,7 +201,7 @@ export function EquipmentEditor(props: EditorProps & EquipmentCalculation & {
               value={slotRaw() || ''} multiline disabled={props.locked}
               applyLabel={props.t('Replace slot item', '替换栏位装备', '替換欄位裝備', '슬롯 아이템 교체')}
               apply={(raw) => props.apply({ type: 'replace-equipment-slot-raw', itemSetId: active()!.id, slotName: slotName(), raw, section: 'items' })} />
-            <Text style={{ color: '#918772', fontSize: 12 }}>{Object.values<EquipmentItem>(equipment()?.itemsById || {}).map(item => item.id + ': ' + item.name).join(' · ')}</Text>
+            <Text style={{ color: '#aaaaaa', fontSize: 12 }}>{Object.values<EquipmentItem>(equipment()?.itemsById || {}).map(item => item.id + ': ' + item.name).join(' · ')}</Text>
           </If>
         </View></Scroll>
       </View>

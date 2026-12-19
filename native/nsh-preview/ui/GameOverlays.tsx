@@ -5,6 +5,7 @@ import assets from '@shell-assets'
 import { defaultGameRadarIconLayers, gameRadarIconLayers } from '@/types/gameRadarIcons'
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity, gameRadarOutlineOpacity, gameRadarMarkerScale, type GameRadarLogEntry, type GameRadarTarget } from '@/types/gameRadar'
 import { defaultGameOverlayClickActions } from '@/types/gameOverlays'
+import { panel } from './WorkbenchShell'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 import type { TimerMode } from './TimerWindow'
@@ -22,7 +23,7 @@ function ToolbarPreviewButton(props: { label: string; image: string; left: numbe
   return <Button accessibilityLabel={props.label} tooltip={props.label} selected={props.selected} onPress={props.onPress}
     style={{ position: 'absolute', left: props.left, top: 11, width: 28, height: 28, padding: 0,
       alignItems: 'center', justifyContent: 'center', borderRadius: 5, backgroundColor: '#00000000' }}
-    hoverStyle={{ backgroundColor: '#503f2494' }} focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#d7b46b' }}>
+    hoverStyle={{ backgroundColor: '#503f2494' }} focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#f1f1f1' }}>
     <Image src={props.image} style={{ width: 28, height: 28, objectFit: 'contain', pointerEvents: 'none' }} />
   </Button>
 }
@@ -177,10 +178,10 @@ function OverlayPanel(props: {
     }
   }
   const selected = (target: GameRadarTarget) => s().routeTarget === target.id
-  return <Scroll style={{ flex: 1, backgroundColor: '#11130f' }} contentStyle={{ padding: 14, gap: 12 }}
+  return <Scroll style={{ flex: 1 }} contentStyle={{ padding: 14, gap: 12 }}
     onLayout={({ bounds }) => wide.set(bounds.size.width >= 720)}>
-    <View style={{ gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderColor: '#504735' }}>
-      <Text style={{ color: '#e7d5ad', fontSize: 19, fontWeight: 600 }}>{t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}</Text>
+    <View style={{ ...panel, gap: 10, padding: 14 }}>
+      <Text style={{ color: '#f1f1f1', fontSize: 19, fontWeight: 600 }}>{t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}</Text>
       <Caption value={t('Manage in-game overlays', '管理游戏内辅助显示', '管理遊戲內輔助顯示', '게임 내 오버레이 관리')} />
       <Caption value={t('Visible only over foreground PoE2. Drag the logo or empty space to save its position; use the gear or right-click for settings.', '仅在 PoE2 前台显示。拖动 Logo 或空白处可记住位置；点击齿轮或右键打开设置。','只在 PoE2 前景顯示。拖曳 Logo 或空白處可記住位置；點選齒輪或按右鍵開啟設定。','PoE2가 전면일 때만 표시됩니다. 로고나 빈 공간을 끌어 위치를 저장하고 톱니바퀴나 우클릭으로 설정을 엽니다.')} />
       <Caption color="#d6ac79" value={t('Some overlays read the game process; enable with care.', '部分浮层会读取游戏进程，请慎重开启。', '部分浮層會讀取遊戲程序，請慎重開啟。', '일부 오버레이는 게임 프로세스를 읽으므로 주의해서 켜세요.')} />
@@ -191,7 +192,7 @@ function OverlayPanel(props: {
         <Caption value={shortcut + (s().enabled && !props.registered() ? t(' unavailable',' 未注册',' 未註冊',' 사용 불가') : '')} />
       </View>
     </View>
-    <If when={preview()}><View style={{ minHeight: 200, padding: 14, gap: 12, borderWidth: 1, borderColor: '#504735', backgroundColor: '#18211c' }}>
+    <If when={preview()}><View style={{ ...panel, minHeight: 200, padding: 14, gap: 12 }}>
       <View style={{ ...row, justifyContent: 'space-between' }}>
         <Caption value={t('Overlay test · example map', '浮层显示测试 · 示例地图', '浮層顯示測試 · 範例地圖', '오버레이 테스트 · 예시 지도')} />
         <Action label={t('End test', '结束测试', '結束測試', '테스트 종료')} onPress={() => preview.set(false)} />
@@ -224,8 +225,8 @@ function OverlayPanel(props: {
     </View></If>
     <View style={{ flexDirection: wide() ? 'row' : 'column', alignItems: 'flex-start', gap: 12 }}>
       <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
-        borderWidth: 1, borderColor: '#514936', borderTopColor: '#877044', backgroundColor: '#191a13' }}>
-        <Text style={{ color: '#e4d2aa', fontSize: 16, fontWeight: 600 }}>{t('Map radar', '地图雷达', '地圖雷達', '지도 레이더')}</Text>
+        ...panel }}>
+        <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{t('Map radar', '地图雷达', '地圖雷達', '지도 레이더')}</Text>
         <View style={row}>
           <Action label={t('Map radar','地图雷达','地圖雷達','지도 레이더')} disabled={!s().enabled || busy()} selected={s().enabled && s().radar} onPress={() => void change({ radar: !s().radar })} />
           <Caption value={phases[(s().enabled && s().radar) || props.phase() === 'overlay' ? props.phase() : 'off']} />
@@ -248,9 +249,9 @@ function OverlayPanel(props: {
             min={gameRadarOutlineOpacity.min} max={gameRadarOutlineOpacity.max} step={gameRadarOutlineOpacity.step}
             disabled={busy()} onChangeEnd={({ value }) => void change({ outlineOpacity: value })}
             style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
-            indicatorStyle={{ height: 6, backgroundColor: '#484234', borderRadius: 3 }}
-            rangeStyle={{ backgroundColor: '#b69858', borderRadius: 3 }}
-            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#ead299' }} />
+            indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
+            rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
+            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
           <Action label={`${defaultGameRadarOutlineOpacity}%`} disabled={busy()} onPress={() => void change({ outlineOpacity: defaultGameRadarOutlineOpacity })} />
         </View></If>
         <View style={row}>
@@ -258,9 +259,9 @@ function OverlayPanel(props: {
           <Slider accessibilityLabel={t('Marker size','标记大小','標記大小','표식 크기')} value={s().markerScale}
             min={min} max={max} step={step} disabled={busy()} onChangeEnd={({ value }) => void change({ markerScale: value })}
             style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
-            indicatorStyle={{ height: 6, backgroundColor: '#484234', borderRadius: 3 }}
-            rangeStyle={{ backgroundColor: '#b69858', borderRadius: 3 }}
-            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#ead299' }} />
+            indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
+            rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
+            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
           <Action label="−" disabled={busy() || s().markerScale <= min} onPress={() => void change({ markerScale: s().markerScale - step })} />
           <Action label="+" disabled={busy() || s().markerScale >= max} onPress={() => void change({ markerScale: s().markerScale + step })} />
           <Action label="100%" disabled={busy()} onPress={() => void change({ markerScale: 100 })} />
@@ -278,8 +279,8 @@ function OverlayPanel(props: {
         </View></If>
       </View>
       <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
-        borderWidth: 1, borderColor: '#514936', borderTopColor: '#877044', backgroundColor: '#191a13' }}>
-        <Text style={{ color: '#e4d2aa', fontSize: 16, fontWeight: 600 }}>{t('Map timer', '地图计时器', '地圖計時器', '지도 타이머')}</Text>
+        ...panel }}>
+        <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{t('Map timer', '地图计时器', '地圖計時器', '지도 타이머')}</Text>
         <Caption value={t('Show the timer or open a timer mode.', '显示计时窗或打开计时模式。', '顯示計時視窗或開啟計時模式。', '타이머를 표시하거나 타이머 모드를 엽니다.')} />
         <View style={row}>
           <Action label={t('Show / hide timer','显示 / 隐藏计时窗','顯示 / 隱藏計時窗','타이머 표시 / 숨기기')} disabled={!s().enabled} onPress={props.toggleTimer} />

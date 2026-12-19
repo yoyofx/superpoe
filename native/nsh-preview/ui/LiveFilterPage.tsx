@@ -51,10 +51,8 @@ interface Confirmation { planKey?: string | null; id: string; path: string; kind
 interface PendingFileChange extends Confirmation { candidate?: Preview; uninstallPlan?: PlanSummary }
 
 async function readInputs(plan: PlanSummary, revision: number, language: Language) {
-  const [input, catalog] = await Promise.all([
-    host.call<FilterInputs>('liveFilter.inputs', { index: plan.index, realm: plan.realm, revision }),
-    readFilterCatalog(language),
-  ])
+  const input = await host.call<FilterInputs>('liveFilter.inputs', { index: plan.index, realm: plan.realm, revision })
+  const catalog = await readFilterCatalog(language, freshFilterQuote(input.quote, plan.realm, plan.league))
   return { input, catalog }
 }
 

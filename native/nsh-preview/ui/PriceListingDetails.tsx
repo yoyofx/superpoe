@@ -1,11 +1,13 @@
 import { List, Text, View } from 'nsh'
+import type { Language } from '@/i18n/translationLoader'
 import { listingSeller, listingTime, type PriceListingDetail } from './agentTrade'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
+import { marketModifierDescription } from './marketModifierDescription'
 import { Command } from './WorkbenchShell'
 
 export function PriceListingDetails(props: {
-  t: Translate; detail: PriceListingDetail; base: string; quote: string; onClose: () => void;
+  t: Translate; language: Language; detail: PriceListingDetail; base: string; quote: string; onClose: () => void;
   actions?: { onFavorite: () => void; onOpenMarket: () => void; onVisit: () => void; locked: boolean; canVisit: boolean };
 }) {
   const { t } = props
@@ -31,12 +33,13 @@ export function PriceListingDetails(props: {
       detail.corrupted === true && t('Corrupted', '已腐化', '已汙染', '타락'),
       ...detail.properties,
       ...(detail.requirements.length ? [t('Requirements', '需求', '需求', '요구사항'), ...detail.requirements] : []),
-      ...detail.modifiers.flatMap(group => [groups[group.kind], ...group.lines]),
+      ...detail.modifiers.flatMap(group => [groups[group.kind], ...group.lines.flatMap(text =>
+        [text, marketModifierDescription(props.language, text)])]),
       listingTime(t, detail.indexedAt),
     ].filter((line): line is string => typeof line === 'string' && !!line).map((text, index) => ({ text, index }))
   }
-  return <View style={{ gap: 8, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#514433', padding: 9 }}>
-    <View style={{ ...row, justifyContent: 'space-between', paddingBottom: 7, borderBottomWidth: 1, borderColor: '#403b2e' }}>
+  return <View style={{ gap: 8, backgroundColor: '#101010', borderWidth: 1, borderColor: '#333333', padding: 9 }}>
+    <View style={{ ...row, justifyContent: 'space-between', paddingBottom: 7, borderBottomWidth: 1, borderColor: '#333333' }}>
       <Text style={{ color: '#ead5a9', fontSize: 15 }}>{t('Listing details', '挂单详情', '刊登詳情', '매물 상세')}</Text>
       <Command compact icon="X" label={t('Close listing details', '关闭挂单详情', '關閉刊登詳情', '매물 상세 닫기')} onPress={props.onClose} />
     </View>
@@ -49,7 +52,7 @@ export function PriceListingDetails(props: {
     </If>
     <List each={lines()} keyExtractor={(line: { index: number }) => line.index.toString()} estimatedItemSize={26} style={{ height: 234, backgroundColor: '#0c0e0b' }}>
       {(line: () => { text: string; index: number }) => <View style={{ paddingHorizontal: 9, paddingVertical: 3 }}>
-        <Caption color={line().index === 0 ? '#e8d09d' : line().index === 1 ? '#cbb887' : '#c7bba3'} value={line().text} />
+        <Caption color={line().index === 0 ? '#e8d09d' : line().index === 1 ? '#cbb887' : '#d2d2d2'} value={line().text} />
       </View>}
     </List>
   </View>

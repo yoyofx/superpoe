@@ -12,7 +12,7 @@ type Change = { action: 'save'; id: string; name: string; url: string }
 
 function ExternalLink(props: { label: string; url: string; icon: string; disabled?: boolean; detail?: boolean }) {
   return <Link href={props.url} openWith="system" accessibilityLabel={props.label} disabled={props.disabled}
-    focusVisibleStyle={focusRing} hoverStyle={{ backgroundColor: '#262319', borderColor: '#68583b' }}
+    focusVisibleStyle={focusRing} hoverStyle={{ backgroundColor: '#202020', borderColor: '#626262' }}
     style={{ flex: props.detail ? 1 : undefined, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9,
       paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' }}>
     <Icon name={props.icon} size={16} />
@@ -82,8 +82,8 @@ export function ReferencePage(props: { t: Translate; locked: boolean; importLink
     return site.name
   }
   const icon = (site: ReferenceSiteConfig) => site.id === 'ninja' ? 'BookOpen' : 'Globe2'
-  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#0c0e0cf5', borderColor: '#464034', borderWidth: 1 }}>
-    <View style={{ ...row, padding: 8, backgroundColor: '#10120f', borderBottomWidth: 1, borderColor: '#464034' }}>
+  return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#0c0c0c', borderColor: '#262626', borderWidth: 1, borderRadius: 18, overflow: 'hidden' }}>
+    <View style={{ ...row, padding: 8, backgroundColor: '#101010', borderBottomWidth: 1, borderColor: '#333333' }}>
       <Scroll horizontal style={{ flex: 1, minWidth: 110, height: 38 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         {sites().map(site => <ExternalLink icon={icon(site)} label={title(site)} url={site.url} disabled={busy()} />)}
         <ExternalLink icon="Headphones" label={t('Open KOOK community', '打开 KOOK 社区', '開啟 KOOK 社群', 'KOOK 커뮤니티 열기')} url={KOOK_INVITATION} disabled={busy()} />
@@ -92,7 +92,7 @@ export function ReferencePage(props: { t: Translate; locked: boolean; importLink
         disabled={busy()} onPress={props.importLink} />
     </View>
     <View style={{ flex: 1, minHeight: 0, width: '100%', maxWidth: 760, alignSelf: 'center', padding: 16, gap: 10 }}>
-    <View style={{ ...row, padding: 12, backgroundImage: 'linear-gradient(110deg, #251b0e, #11130f)', borderBottomWidth: 1, borderColor: '#463b28' }}>
+    <View style={{ ...row, padding: 12, borderRadius: 12, backgroundImage: 'linear-gradient(110deg, #202020, #101010)', borderBottomWidth: 1, borderColor: '#333333' }}>
       <View style={{ flexGrow: 1, gap: 4 }}>
         <Text style={{ color: '#e3cf9b', fontSize: 17 }}>{t('Reference sites', '资料站管理', '資料站管理', '참고 사이트 관리')}</Text>
         <Text style={{ color: '#ac9b7b', fontSize: 12 }}>{t('Reference sites open in your default browser.', '资料站会在默认浏览器打开。', '資料站會在預設瀏覽器開啟。', '참고 사이트는 기본 브라우저에서 열립니다.')}</Text>
@@ -126,7 +126,7 @@ export function ReferencePage(props: { t: Translate; locked: boolean; importLink
       estimatedItemSize={68} style={{ flex: 1 }}>
       {(site: () => ReferenceSiteConfig) => <View style={{ paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8, minHeight: 60,
-          borderWidth: 1, borderColor: '#36352e', backgroundColor: '#151713' }}>
+          borderWidth: 1, borderColor: '#262626', backgroundColor: '#161616' }}>
           <ExternalLink detail icon={icon(site())} label={title(site())} url={site().url} disabled={busy()} />
           <Command compact icon="Pencil" label={t('Edit', '编辑', '編輯', '편집') + ': ' + site().name}
             disabled={busy() || restoring()} onPress={() => editSite(site())} />

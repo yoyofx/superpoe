@@ -26,7 +26,7 @@ export function EquipmentArt(props: { name: string; baseType: string; size: numb
   const id = computed(() => resolveItemIconName(props.name, itemIndex) ?? resolveItemIconName(props.baseType, itemIndex))
   const image = editorIcons(() => [id()])
   return <View style={{ width: props.size, height: props.size, flexShrink: 0, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#4a4539', backgroundImage: 'linear-gradient(145deg, #22221e, #0e0f0d)' }}>
+    borderRadius: 8, borderWidth: 1, borderColor: '#333333', backgroundImage: 'linear-gradient(145deg, #202020, #0a0a0a)' }}>
     <If when={image(id())}><Image src={image(id())!} style={{ width: props.size - 10, height: props.size - 10, objectFit: 'contain' }} /></If>
     <If when={!image(id())}><Icon name="Swords" size={24} /></If>
   </View>
@@ -81,16 +81,16 @@ export function EquipmentGrid(props: {
           const selected = () => props.selectedIds ? props.selectedIds.includes(tile.id) : props.selectedId === tile.id
           const style = () => ({
             width: Math.floor((availableWidth() + gap) / columns()) - gap, height: tileHeight,
-            flexShrink: 0, paddingHorizontal: 8, paddingVertical: 9, borderWidth: 1, borderRadius: 3,
-            borderColor: selected() ? '#d4b483' : '#38352f',
-            backgroundImage: selected() ? 'linear-gradient(#211e18, #11100e)' : 'linear-gradient(#151613, #111111)',
+            flexShrink: 0, paddingHorizontal: 8, paddingVertical: 9, borderWidth: 1, borderRadius: 12,
+            borderColor: selected() ? '#d2d2d2' : '#262626',
+            backgroundImage: selected() ? 'linear-gradient(#202020, #101010)' : 'linear-gradient(#161616, #111111)',
             opacity: props.drag?.activeId() === tile.id ? 0.55 : tile.archived ? 0.72 : 1,
           })
           const content = () => <View style={{ gap: 4, minWidth: 0, alignItems: 'center' }}>
             <EquipmentArt name={tile.name} baseType={tile.baseType} size={82} />
-            <Text style={{ color: '#d4c4a4', fontSize: 13, textAlign: 'center', numberOfLines: 2 }}>{tile.name}</Text>
-            {tile.baseType !== tile.name && <Text style={{ color: '#938a78', fontSize: 11, numberOfLines: 1 }}>{tile.baseType}</Text>}
-            <Text style={{ color: '#b89c62', fontSize: 11, numberOfLines: 1 }}>{[tile.status, tile.price].filter(Boolean).join(' · ')}</Text>
+            <Text style={{ color: '#d2d2d2', fontSize: 13, textAlign: 'center', numberOfLines: 2 }}>{tile.name}</Text>
+            {tile.baseType !== tile.name && <Text style={{ color: '#909090', fontSize: 11, numberOfLines: 1 }}>{tile.baseType}</Text>}
+            <Text style={{ color: '#bababa', fontSize: 11, numberOfLines: 1 }}>{[tile.status, tile.price].filter(Boolean).join(' · ')}</Text>
           </View>
           const tooltip = () => <EquipmentTooltip t={props.t} id={tile.id} name={tile.name} baseType={tile.baseType}
             locked={props.locked} activeAnchor={activeHint()} read={props.readHint}
@@ -114,8 +114,8 @@ export function EquipmentGrid(props: {
                 tooltip={props.t('Drag to a folder', '拖动到目录', '拖曳到目錄', '폴더로 끌기')}
                 class={props.drag?.activeId() === tile.id ? 'cursor-grabbing' : 'cursor-grab'}
                 onTouchStart={event => { activeHint.set(null); props.drag?.begin(tile.id, event) }}
-                style={{ position: 'absolute', top: 3, right: 3, width: 28, height: 28, borderWidth: 1, borderColor: '#65583e',
-                  borderRadius: 2, backgroundColor: '#1b1c17', alignItems: 'center', justifyContent: 'center' }}>
+                style={{ position: 'absolute', top: 3, right: 3, width: 28, height: 28, borderWidth: 1, borderColor: '#333333',
+                  borderRadius: 2, backgroundColor: '#161616', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#cbb785', fontSize: 17 }}>⠿</Text>
               </View>
             </If>

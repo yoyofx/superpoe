@@ -584,7 +584,7 @@ export function LocalEquipmentPage(props: {
     },
   })
 
-  return <View style={{ flex: 1, gap: scope === 'build' ? 6 : 10, padding: 14, backgroundColor: '#10120f', borderWidth: 1, borderColor: '#38352f', borderRadius: 3 }}>
+  return <View style={{ flex: 1, gap: scope === 'build' ? 6 : 10, padding: 14, backgroundColor: '#101010', borderWidth: 1, borderColor: '#262626', borderRadius: 16 }}>
     <View style={row}>
       <Caption value={scope === 'custom' ? t('Custom PoB equipment', '自定义 PoB 装备', '自訂 PoB 裝備', '사용자 지정 PoB 장비')
         : t('Equipment from builds', '构筑来源装备', '構築來源裝備', '빌드 출처 장비')} />

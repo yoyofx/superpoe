@@ -20,7 +20,7 @@ export function BuildImportDialog(props: {
   const source = { pob: 'PoB Code', wegame: 'WeGame', 'poe-ninja': 'poe.ninja', local: t('Local', '本地', '本機', '로컬') }[metadata.source]
   const realm = metadata.realm === 'cn' ? t('China', '国服', '國服', '중국') : t('Global', '国际服', '國際服', '글로벌')
   const stat = (label: string, value: string | number) => <View style={{ width: '24%', minWidth: 100, flexGrow: 1, gap: 5,
-    padding: 10, borderWidth: 1, borderColor: '#39372e', backgroundColor: '#10120f' }}>
+    padding: 10, borderWidth: 1, borderColor: '#262626', backgroundColor: '#101010' }}>
     <Text style={{ color: '#938a79', fontSize: 11 }}>{label}</Text>
     <Text style={{ color: '#d7c9aa', fontSize: 14 }}>{String(value)}</Text>
   </View>
@@ -31,20 +31,20 @@ export function BuildImportDialog(props: {
     backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
     <View style={{ width: '100%', maxWidth: props.input ? 1180 : 680, flexDirection: 'row', maxHeight: '100%', gap: 10 }}>
     <If when={Input}><Scroll style={{ flex: 1, minWidth: 0 }}><Input /></Scroll></If>
-    <View style={{ flex: 1, minWidth: 0, maxHeight: '100%', borderWidth: 1, borderColor: '#62583f', backgroundColor: '#111310' }}>
+    <View style={{ flex: 1, minWidth: 0, maxHeight: '100%', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18,
-        paddingVertical: 12, borderBottomWidth: 1, borderColor: '#403b30', backgroundColor: '#181914' }}>
+        paddingVertical: 12, borderBottomWidth: 1, borderColor: '#403b30', backgroundColor: '#161616' }}>
         <View style={{ gap: 3 }}><Text style={{ color: '#8a8170', fontSize: 11 }}>{source}</Text>
-          <Text style={{ color: '#dfd0aa', fontFamily: 'Georgia', fontSize: 18 }}>{title}</Text></View>
+          <Text style={{ color: '#f1f1f1', fontFamily: 'Georgia', fontSize: 18 }}>{title}</Text></View>
         <Command icon="X" compact label={t('Close', '关闭', '關閉', '닫기')} disabled={props.locked} onPress={props.cancel} />
       </View>
       <Scroll style={{ flexShrink: 1 }} contentStyle={{ padding: 18, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderColor: '#39362e' }}>
-          <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#65583d', backgroundColor: '#1b1a14' }}>
+          <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#333333', backgroundColor: '#161616' }}>
             <Icon name="FileInput" size={20} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text style={{ color: '#dfd0aa', fontSize: 16 }}>{metadata.name}</Text>
+            <Text style={{ color: '#f1f1f1', fontSize: 16 }}>{metadata.name}</Text>
             <Text style={{ color: '#9b9180', fontSize: 12 }}>{source + ' · ' + realm + ' · ' + character.split(' · ').map(value => translateClassName(value, props.language)).join(' · ')}</Text>
           </View>
         </View>

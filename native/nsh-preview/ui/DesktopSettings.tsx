@@ -91,12 +91,12 @@ export function GameIndicator(props: { t: Translate; realm: Realm | null; game: 
   }
   return <View tooltip={label()}>
     <Button accessibilityLabel={label()} disabled={props.locked || !launchable() || state() === 'starting'} onPress={() => void launch()}
-      style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 3,
-        borderWidth: 1, borderColor: '#494438', backgroundImage: 'linear-gradient(#22231f, #121412)' }}
-      hoverStyle={{ borderColor: '#b89a5f', backgroundImage: 'linear-gradient(#393327, #211e17)' }} focusVisibleStyle={focusRing}>
+      style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16,
+        borderWidth: 1, borderColor: '#333333', backgroundImage: 'linear-gradient(#202020, #101010)' }}
+      hoverStyle={{ borderColor: '#909090', backgroundImage: 'linear-gradient(#292929, #202020)' }} focusVisibleStyle={focusRing}>
       <Icon name={state() === 'starting' ? 'LoaderCircle' : state() !== 'stopped' ? 'Activity' : launchable() ? 'Play' : 'CircleStop'} size={16} />
       <View style={{ position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 3,
-        borderWidth: 1, borderColor: '#151612', backgroundColor: running() ? '#52c879' : state() === 'stopped' ? '#a35b51' : '#aa935e' }} />
+        borderWidth: 1, borderColor: '#161616', backgroundColor: running() ? '#52c879' : state() === 'stopped' ? '#a35b51' : '#aa935e' }} />
     </Button>
   </View>
 }
@@ -263,7 +263,7 @@ export function DesktopSettings(props: {
   return <Dialog open role="dialog" accessibilityLabel={title} animation="none" closeOnBackdropPress={false}
     closeOnEscape={!busy()} onOpenChange={({ open }) => { if (!open && !busy()) props.close() }} onOpen={() => close?.focus()}
     backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: '100%', maxWidth: 710, maxHeight: '100%', borderWidth: 1, borderColor: '#63553a', backgroundColor: '#11130f' }}>
+    <View style={{ width: '100%', maxWidth: 710, maxHeight: '100%', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
       <Scroll style={{ flexShrink: 1 }}><Content /></Scroll>
       <View style={{ ...row, paddingHorizontal: 18, paddingVertical: 12 }}>
         <Action label={t('Close desktop settings', '关闭桌面设置', '關閉桌面設定', '데스크톱 설정 닫기')} disabled={busy()} buttonRef={button => { close = button }} onPress={props.close} />

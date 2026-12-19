@@ -9,16 +9,16 @@ export function Action(props: {
 }) {
   return <Button ref={button => props.buttonRef?.(button)} accessibilityLabel={props.accessibilityLabel ?? props.label} onPress={props.onPress}
     disabled={props.disabled} selected={props.selected ?? false}
-    hoverStyle={{ borderColor: '#9b8051', backgroundColor: '#282419' }}
-    focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#d7b46b' }}
-    style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 2, borderWidth: 1, maxWidth: '100%',
-      borderColor: props.selected ? '#947545' : '#484234', backgroundColor: props.selected ? '#302719' : '#151713', opacity: props.disabled ? 0.45 : 1 }}>
-    <Text style={{ color: props.selected ? '#f4d98f' : '#cec4ae', fontSize: 13 }}>{props.label}</Text>
+    hoverStyle={{ borderColor: '#626262', backgroundColor: '#292929' }}
+    focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#f1f1f1' }}
+    style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, borderWidth: 1, maxWidth: '100%',
+      borderColor: props.selected ? '#626262' : '#333333', backgroundColor: props.selected ? '#292929' : '#161616', opacity: props.disabled ? 0.45 : 1 }}>
+    <Text style={{ color: props.selected ? '#f1f1f1' : '#d2d2d2', fontSize: 13 }}>{props.label}</Text>
   </Button>
 }
 
 export function Caption(props: { value: string; color?: string }) {
-  return <Text style={{ color: props.color ?? '#c7bba3', fontSize: 14 }}>{props.value}</Text>
+  return <Text style={{ color: props.color ?? '#d2d2d2', fontSize: 14 }}>{props.value}</Text>
 }
 
 export function Field(props: {
@@ -30,8 +30,8 @@ export function Field(props: {
     onChange={({ value }) => props.onChange(value)} onSubmit={props.onSubmit} multiline={props.multiline} masked={props.masked}
     autoFocus={props.autoFocus} onKeyDown={props.onKeyDown}
     disabled={props.disabled} style={{ flexGrow: 1, minWidth: 90, maxHeight: props.maxHeight, minHeight: props.minHeight ?? (props.multiline ? 124 : 34),
-      padding: 7, borderWidth: 1, borderColor: '#514a39', borderRadius: 2,
-      backgroundColor: '#0b0d0c', color: '#e0d5bf', fontSize: 13 }} />
+      padding: 7, borderWidth: 1, borderColor: '#333333', borderRadius: 9,
+      backgroundColor: '#0a0a0a', color: '#f1f1f1', fontSize: 13 }} />
 }
 
 export function EditField(props: {
@@ -49,7 +49,7 @@ export function EditField(props: {
     if (draft() !== props.value) props.apply(draft())
   }
   return <View style={{ gap: 4 }}>
-    <Caption value={props.label} color="#b8ab92" />
+    <Caption value={props.label} color="#bababa" />
     <View style={props.multiline ? { gap: 6 } : row}>
       <Field label={props.label} value={draft()} onChange={draft.set} onSubmit={props.multiline ? undefined : submit}
         multiline={props.multiline} disabled={props.disabled} />

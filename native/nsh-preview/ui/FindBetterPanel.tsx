@@ -288,7 +288,7 @@ export function FindBetterPanel(props: {
   type CandidateRow = ReturnType<typeof candidateRows>[number]
 
   return <View style={{ gap: 9 }}>
-    <View style={{ gap: 5, padding: 9, borderWidth: 1, borderColor: '#514433', backgroundColor: '#1a1b15' }}>
+    <View style={{ gap: 5, padding: 9, borderWidth: 1, borderColor: '#333333', backgroundColor: '#1a1b15' }}>
       <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Find better candidates', '找到更好的候选', '尋找更好的候選', '더 나은 장비 후보')}</Text>
       <Caption value={props.draft.buildName + ' · ' + props.draft.slotName + ' · '
         + t('Build revision: ', '构筑版本：', '構築版本：', '빌드 리비전: ') + props.draft.revision} />
@@ -306,7 +306,7 @@ export function FindBetterPanel(props: {
       '请检查权重、抓取页数（1–10）、价格、货币、需求等级和孔数，至少启用一项权重。',
       '請檢查權重、擷取頁數（1–10）、價格、貨幣、需求等級和孔數，至少啟用一項權重。',
       '가중치, 가격, 화폐, 요구 레벨, 홈 수를 확인하고 하나 이상의 가중치를 활성화하세요.')} /></If>
-    <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
+    <View style={{ ...row, padding: 9, borderWidth: 1, borderColor: '#333333', backgroundColor: '#161616' }}>
       <Field label={t('Candidate league ID', '候选赛季 ID', '候選賽季 ID', '후보 리그 ID')} value={leagueEdited() ? league() : currentLeague()}
         disabled={props.locked || weighting() || !current()} onChange={value => { resetRun(); league.set(value); leagueEdited.set(true) }} />
       <If when={previewPlatform === 'win32'}><Action label={t('Select league', '选择赛季', '選擇賽季', '리그 선택')}
@@ -359,7 +359,7 @@ export function FindBetterPanel(props: {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start' }}>
         <View style={{ minWidth: 220, flexGrow: 1, flexBasis: '45%' }}>
           <List each={candidateRows()} keyExtractor={(item: CandidateRow) => item.id} estimatedItemSize={180} style={{ height: 390 }}>
-            {(item: () => CandidateRow) => <View style={{ gap: 6, padding: 9, borderBottomWidth: 1, borderColor: '#514433', backgroundColor: selectedId() === item().id ? '#302719' : '#171914' }}>
+            {(item: () => CandidateRow) => <View style={{ gap: 6, padding: 9, borderBottomWidth: 1, borderColor: '#333333', backgroundColor: selectedId() === item().id ? '#292929' : '#161616' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <EquipmentArt name={item().snapshot?.name || item().detail?.name || item().name}
                   baseType={item().snapshot?.baseType || item().detail?.baseType || ''} size={46} />
@@ -397,7 +397,7 @@ export function FindBetterPanel(props: {
         </View>
         <If when={!!selected()}><View style={{ minWidth: 220, flexGrow: 1, flexBasis: '45%', gap: 8 }}>
           <If when={!!selected()?.detail}>
-            <PriceListingDetails t={t} detail={selected()!.detail!} base={selected()!.detail!.baseType ?? ''}
+            <PriceListingDetails t={t} language={language()} detail={selected()!.detail!} base={selected()!.detail!.baseType ?? ''}
               quote={selected()!.amount + ' ' + selected()!.currency} onClose={() => selectedId.set(null)} />
           </If>
           <If when={!selected()?.detail}>
@@ -406,7 +406,7 @@ export function FindBetterPanel(props: {
           </If>
           <If when={!!selectedComparison()}>
             <Caption color="#d7c18d" value={t('Equipment difference', '装备差异', '裝備差異', '장비 차이')} />
-            <Scroll style={{ height: 174, backgroundColor: '#11130f' }} contentStyle={{ padding: 9, gap: 6 }}>
+            <Scroll style={{ height: 174, backgroundColor: '#101010' }} contentStyle={{ padding: 9, gap: 6 }}>
               <EquipmentChanges stats={selectedComparison()!.changedStats} t={t} />
               <Caption color="#d7c18d" value={t('Weighted stats', '加权指标', '加權指標', '가중 능력치')} />
               {selectedComparison()!.metrics.map(metric => <Text style={{ color: '#c8bb9f', fontSize: 12 }}>

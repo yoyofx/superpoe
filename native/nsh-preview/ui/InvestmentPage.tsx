@@ -45,7 +45,7 @@ function GainTable(props: { title: string; metricKey: string; baseline: number |
   const headings = () => props.t('Attribute | Input | Change | Relative', '属性 | 投入 | 变化 | 相对收益', '屬性 | 投入 | 變化 | 相對收益', '속성 | 입력 | 변화 | 상대 수익').split(' | ')
   return <View style={{ flex: 1, minWidth: 0, minHeight: 0, borderWidth: 1, borderColor: '#4a4233',
     borderRadius: 3, backgroundColor: '#141512' }}>
-    <View style={{ padding: 11, gap: 5, borderBottomWidth: 1, borderColor: '#48402f', backgroundColor: '#1c1a14' }}>
+    <View style={{ padding: 11, gap: 5, borderBottomWidth: 1, borderColor: '#48402f', backgroundColor: '#202020' }}>
       <Text style={{ color: '#e6d2a9', fontWeight: '700', fontSize: 17 }}>{props.title}</Text>
       <Caption value={describe(metric().label, props.t) + ': ' + number(props.baseline)} />
     </View>

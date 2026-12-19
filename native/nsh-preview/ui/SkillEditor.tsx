@@ -13,19 +13,18 @@ import gemBoxBackground from '../../../public/assets/ui/workbench/gem-box-bg-BYH
 import { Action, Caption, EditField, row } from './controls'
 import type { EditorProps } from './editors'
 import { editorIcons, gemIconId } from './editorIcons'
-import { focusRing } from './WorkbenchShell'
+import { focusRing, panel } from './WorkbenchShell'
 import { rankSkillDps, type RankedSkill } from './skillMetrics'
 
-const muted = { color: '#908675', fontSize: 12 } as const
-const heading = { color: '#bbaa83', fontSize: 13, fontFamily: 'Georgia' } as const
-const panel = { borderWidth: 1, borderColor: '#454137', backgroundColor: '#10120f' } as const
+const muted = { color: '#909090', fontSize: 12 } as const
+const heading = { color: '#bababa', fontSize: 13, fontFamily: 'Georgia' } as const
 const panelTitle = { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  minHeight: 42, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: '#39362f' } as const
+  minHeight: 42, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: '#262626' } as const
 
 function GemBadge(props: { src?: string; name: string; size: number; enabled?: boolean }) {
   return <View style={{ width: props.size, height: props.size, alignItems: 'center', justifyContent: 'center', opacity: props.enabled === false ? 0.55 : 1 }}>
     <Image src={gemBackground} style={{ position: 'absolute', width: props.size, height: props.size }} />
-    <If when={props.src} else={<Text style={{ color: '#c9ad74', fontSize: props.size * 0.4 }}>{props.name.slice(0, 1) || '?'}</Text>}>
+    <If when={props.src} else={<Text style={{ color: '#d2d2d2', fontSize: props.size * 0.4 }}>{props.name.slice(0, 1) || '?'}</Text>}>
       <Image src={props.src!} style={{ width: props.size - 4, height: props.size - 4, objectFit: 'contain', pointerEvents: 'none' }} />
     </If>
   </View>
@@ -157,11 +156,11 @@ export function SkillEditor(props: SkillProps) {
         selected={entry.groupId === selectedGroup()?.id && entry.activeSkillIndex === (selectedIndex() ?? currentCalculation()?.result?.SkillDetails?.activeSkillIndex)}
         disabled={!entry.groupId || !skills().groups.some(group => group.id === entry.groupId)}
         onPress={() => chooseRanked(entry)} focusVisibleStyle={focusRing}
-        style={{ position: 'relative', overflow: 'hidden', padding: 7, gap: 3, borderWidth: 1, borderColor: '#39352d', backgroundColor: '#161711' }}
-        hoverStyle={{ borderColor: '#816d45' }} disabledStyle={{ opacity: 0.6 }}>
-        <Text style={{ color: '#d1c3a7', fontSize: 12, numberOfLines: 1 }}>{`${index + 1}. ${entry.name}`}</Text>
-        <Text style={{ color: '#e0bc75', fontSize: 12 }}>{`${Number(entry.totalDps.toFixed(1))} DPS${entry.count > 1 ? ` · ×${entry.count}` : ''}`}</Text>
-        <View style={{ height: 2, width: `${Math.max(3, entry.totalDps / ranking()[0].totalDps * 100)}%`, backgroundColor: '#927747' }} />
+        style={{ position: 'relative', overflow: 'hidden', padding: 7, gap: 3, borderRadius: 10, borderWidth: 1, borderColor: '#262626', backgroundColor: '#161616' }}
+        hoverStyle={{ borderColor: '#626262' }} disabledStyle={{ opacity: 0.6 }}>
+        <Text style={{ color: '#d2d2d2', fontSize: 12, numberOfLines: 1 }}>{`${index + 1}. ${entry.name}`}</Text>
+        <Text style={{ color: '#f1f1f1', fontSize: 12 }}>{`${Number(entry.totalDps.toFixed(1))} DPS${entry.count > 1 ? ` · ×${entry.count}` : ''}`}</Text>
+        <View style={{ height: 2, width: `${Math.max(3, entry.totalDps / ranking()[0].totalDps * 100)}%`, backgroundColor: '#626262' }} />
       </Button>)}
       <If when={!ranking().length}><Text style={muted}>{runtimeError()
         ? t('Calculation failed: ', '计算失败：', '計算失敗：', '계산 실패: ') + runtimeError()
@@ -178,15 +177,15 @@ export function SkillEditor(props: SkillProps) {
       {skills().groups.map(item => <Button accessibilityLabel={`${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems[0]?.name || groupName()}${item.editable ? '' : ` · ${t('Generated', '生成', '生成', '생성됨')}`}`}
         selected={item.id === selectedGroup()?.id} onPress={() => chooseGroup(item.id)} focusVisibleStyle={focusRing}
         style={{ ...row, flexWrap: 'nowrap', position: 'relative', overflow: 'hidden', minHeight: 56, padding: 7,
-          borderWidth: 1, borderColor: item.id === selectedGroup()?.id ? '#816d45' : '#39352d',
-          backgroundColor: item.id === selectedGroup()?.id ? '#211d14' : '#10120f' }} hoverStyle={{ borderColor: '#816d45' }}>
+          borderRadius: 10, borderWidth: 1, borderColor: item.id === selectedGroup()?.id ? '#626262' : '#262626',
+          backgroundColor: item.id === selectedGroup()?.id ? '#202020' : '#101010' }} hoverStyle={{ borderColor: '#626262' }}>
         <Image src={skillRowBackground} style={{ position: 'absolute', width: '100%', height: '100%', left: 0, top: 0, opacity: 0.25 }} />
         <GemBadge src={image(gemIconId(item.gems[0]))} name={item.gems[0]?.name || ''} size={34} enabled={item.enabled} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <Text style={{ color: '#d1c3a7', fontSize: 13, numberOfLines: 1 }}>{item.gems[0]?.name || groupName()}</Text>
+          <Text style={{ color: '#d2d2d2', fontSize: 13, numberOfLines: 1 }}>{item.gems[0]?.name || groupName()}</Text>
           <Text style={{ ...muted, fontSize: 11, numberOfLines: 1 }}>{`${t('Group', '技能组', '技能組', '그룹')} ${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems.length} ${t('gems', '宝石', '寶石', '젬')}`}</Text>
         </View>
-        <Text style={{ color: item.enabled ? '#8ab89a' : '#786e61', fontSize: 12 }}>{item.enabled ? '●' : '○'}</Text>
+        <Text style={{ color: item.enabled ? '#8ab89a' : '#909090', fontSize: 12 }}>{item.enabled ? '●' : '○'}</Text>
       </Button>)}
       <If when={!skills().groups.length}><Text style={muted}>{noGroup()}</Text></If>
     </View>
@@ -201,23 +200,23 @@ export function SkillEditor(props: SkillProps) {
         <Button accessibilityLabel={selectedGroup()?.gems[0]?.name || groupName()} selected={selectedGemIndex() === 0}
           onPress={() => gemIndex.set(0)} focusVisibleStyle={focusRing}
           style={{ width: 180, maxWidth: '100%', minHeight: compact() ? 106 : 146, padding: compact() ? 6 : 12, alignItems: 'center', justifyContent: 'center', gap: 6,
-            borderWidth: 1, borderColor: selectedGemIndex() === 0 ? '#a38a58' : '#655a43', backgroundColor: '#181914' }}
-          hoverStyle={{ borderColor: '#c0a66b' }}>
+            borderWidth: 1, borderColor: selectedGemIndex() === 0 ? '#909090' : '#333333', backgroundColor: '#161616' }}
+          hoverStyle={{ borderColor: '#d2d2d2' }}>
           <GemBadge src={image(gemIconId(selectedGroup()?.gems[0]))} name={groupName()} size={54} enabled={selectedGroup()?.gems[0]?.enabled} />
-          <Text style={{ color: '#d5c69f', fontSize: 14, textAlign: 'center', numberOfLines: 2 }}>{groupName()}</Text>
+          <Text style={{ color: '#d2d2d2', fontSize: 14, textAlign: 'center', numberOfLines: 2 }}>{groupName()}</Text>
           <Text style={muted}>{`Lv. ${selectedGroup()?.gems[0]?.level ?? '—'}`}</Text>
         </Button>
-        <View style={{ width: 1, height: compact() ? 14 : 28, backgroundColor: '#66583a' }} />
+        <View style={{ width: 1, height: compact() ? 14 : 28, backgroundColor: '#333333' }} />
         <View style={{ width: '100%', maxWidth: 720, minHeight: 118, padding: compact() ? 8 : 18, alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
           <Image src={gemBoxBackground} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', objectFit: 'fill' }} />
           <View style={{ ...row, gap: 5, justifyContent: 'center' }}>
             {selectedGroup()?.gems.slice(1).map((item, index) => <Button accessibilityLabel={item.name}
               selected={selectedGemIndex() === index + 1} onPress={() => gemIndex.set(index + 1)} focusVisibleStyle={focusRing}
               style={{ width: compact() ? 82 : 92, minHeight: 84, padding: compact() ? 2 : 5, alignItems: 'center', justifyContent: 'center', gap: 3,
-                borderWidth: 1, borderColor: selectedGemIndex() === index + 1 ? '#816d45' : '#00000000',
-                backgroundColor: selectedGemIndex() === index + 1 ? '#1c1a14' : '#00000000' }} hoverStyle={{ borderColor: '#816d45' }}>
+                borderWidth: 1, borderColor: selectedGemIndex() === index + 1 ? '#626262' : '#00000000',
+                backgroundColor: selectedGemIndex() === index + 1 ? '#202020' : '#00000000' }} hoverStyle={{ borderColor: '#626262' }}>
               <GemBadge src={image(gemIconId(item))} name={item.name} size={39} enabled={item.enabled} />
-              <Text style={{ color: '#c0b39a', fontSize: 11, numberOfLines: 2, textAlign: 'center' }}>{item.name}</Text>
+              <Text style={{ color: '#bababa', fontSize: 11, numberOfLines: 2, textAlign: 'center' }}>{item.name}</Text>
               <Text style={{ ...muted, fontSize: 10 }}>{`Lv. ${item.level}`}</Text>
             </Button>)}
             <If when={(selectedGroup()?.gems.length ?? 0) <= 1}><Text style={muted}>{t('No support gems', '暂无辅助宝石', '暫無輔助寶石', '보조 젬 없음')}</Text></If>
@@ -231,7 +230,7 @@ export function SkillEditor(props: SkillProps) {
     <If when={selectedGroup()}>
       <View style={{ padding: 12, gap: 12 }}>
         <View style={{ gap: 4 }}>
-          <Text style={{ color: '#d0c19d', fontSize: 16 }}>{selectedGem()?.name || groupName()}</Text>
+          <Text style={{ color: '#d2d2d2', fontSize: 16 }}>{selectedGem()?.name || groupName()}</Text>
           <Text style={muted}>{selectedGemIndex() === 0 ? t('Main gem', '主技能宝石', '主技能寶石', '주 스킬 젬')
             : t('Support gem', '辅助宝石', '輔助寶石', '보조 젬')}</Text>
           <If when={selectedGemIndex() === 0}>
@@ -249,7 +248,7 @@ export function SkillEditor(props: SkillProps) {
             disabled={props.locked || !groupEditable()} onPress={() => updateGroup('includeInFullDPS', !selectedGroup()?.includeInFullDps)} />
         </View>
         <If when={selectedGem()}>
-          <View style={{ borderTopWidth: 1, borderColor: '#39362f', paddingTop: 12, gap: 10 }}>
+          <View style={{ borderTopWidth: 1, borderColor: '#262626', paddingTop: 12, gap: 10 }}>
             <Text style={heading}>{t('Gem settings', '宝石设置', '寶石設定', '젬 설정')}</Text>
             <EditField label={t('Gem level', '宝石等级', '寶石等級', '젬 레벨')} value={String(selectedGem()?.level ?? '')}
               resetKey={selectedKey()} validate={validateNumber} normalize={value => String(normalizeGemValue('level', Number(value)))}
@@ -273,7 +272,7 @@ export function SkillEditor(props: SkillProps) {
       </View>
     </If>
     <View style={{ flex: 1, minHeight: 0, flexDirection: 'row', gap: 6 }}>
-      <View style={{ width: compact() ? 168 : 220, minHeight: 0, gap: 6, backgroundColor: '#10120f' }}>
+      <View style={{ width: compact() ? 168 : 220, minHeight: 0, gap: 6, backgroundColor: '#101010' }}>
         <Scroll style={{ flexShrink: 1, maxHeight: '42%' }}>{rankingList()}</Scroll>
         <Scroll style={{ flex: 1, minHeight: 0 }}>{groupList()}</Scroll>
       </View>
@@ -293,7 +292,7 @@ export function SkillEditor(props: SkillProps) {
       <Scroll style={{ flex: 1, minWidth: 0 }} contentStyle={{ flexGrow: 1 }}>
         <View style={{ flexGrow: 1, flexDirection: stacked() ? 'column' : 'row', gap: 6 }}>
           <View style={{ flex: stacked() ? undefined : 1, minWidth: 0 }}>{stage()}</View>
-          <View style={{ width: stacked() ? '100%' : compact() ? 220 : 290, backgroundColor: '#10120f' }}>{inspector()}</View>
+          <View style={{ width: stacked() ? '100%' : compact() ? 220 : 290, backgroundColor: '#101010' }}>{inspector()}</View>
         </View>
       </Scroll>
       </If>

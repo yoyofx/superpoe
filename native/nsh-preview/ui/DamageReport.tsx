@@ -213,7 +213,7 @@ function LayerDetailDialog(props: { detail: LayerSelection | null; language: Lan
     onOpen={() => { if (window.state()?.focused) closeButton?.focus() }} onClose={() => { if (window.state()?.focused) props.dismiss() }}
     backdropStyle={{ backgroundColor: '#000000bb' }} style={{ padding: 16, alignItems: 'center', justifyContent: 'center' }}>
     <View style={{ width: '100%', maxWidth: 760, height: '86%', maxHeight: 620, minHeight: 0,
-      borderWidth: 1, borderColor: '#6f5d3a', backgroundColor: '#111310' }}>
+      borderWidth: 1, borderColor: '#6f5d3a', backgroundColor: '#101010' }}>
       <View style={{ ...row, justifyContent: 'space-between', padding: 13, borderBottomWidth: 1, borderColor: '#49402f', backgroundColor: '#201d16' }}>
         <View style={{ flexGrow: 1, minWidth: 0, gap: 4 }}>
           <Text style={{ color: '#aa9c80', fontSize: 12 }}>{props.t('Damage area details', '伤害区域明细', '傷害區域明細', '피해 영역 상세')}</Text>
@@ -485,7 +485,7 @@ export function DamageReport(props: {
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
                   {metrics.map((metric) => <View style={{ flexGrow: 1, flexBasis: compact() ? '46%' : '30%', minWidth: 0,
-                    padding: 10, gap: 5, borderWidth: 1, borderColor: '#3f3b30', backgroundColor: '#11130f' }}>
+                    padding: 10, gap: 5, borderWidth: 1, borderColor: '#3f3b30', backgroundColor: '#101010' }}>
                     <Caption value={metric.label()} color="#ab9e86" />
                     <Text style={{ color: '#e3c37f', fontSize: 19, fontWeight: '700' }}>{number(metric.value())}</Text>
                   </View>)}
@@ -497,9 +497,9 @@ export function DamageReport(props: {
                   {layers().map(layer => <Button ref={button => { layerButtons.set(layer.id, button) }}
                     accessibilityLabel={t(`View ${layer.title} details`, `查看${layer.title}明细`, `查看${layer.title}明細`, `${layer.title} 상세 보기`)}
                     onPress={() => openDetail(layer.id, layer.title, layerButtons.get(layer.id))}
-                    hoverStyle={{ borderColor: '#a78a54', backgroundColor: '#29251c' }} focusVisibleStyle={focusRing}
+                    hoverStyle={{ borderColor: '#a78a54', backgroundColor: '#292929' }} focusVisibleStyle={focusRing}
                     style={{ flexGrow: 1, flexBasis: compact() ? '46%' : '23%', minWidth: 0, alignItems: 'flex-start',
-                      padding: 9, gap: 5, borderWidth: 1, borderColor: '#403a2d', backgroundColor: '#11130f' }}>
+                      padding: 9, gap: 5, borderWidth: 1, borderColor: '#403a2d', backgroundColor: '#101010' }}>
                     <Text style={{ color: '#bbae94', fontSize: 12 }}>{layer.title}</Text>
                     <Text style={{ color: '#e1c68c', fontSize: 15, fontWeight: '700' }}>{layer.value}</Text>
                     <Text style={{ color: '#9e8c69', fontSize: 11 }}>{t('View details', '查看明细', '查看明細', '상세 보기')} →</Text>

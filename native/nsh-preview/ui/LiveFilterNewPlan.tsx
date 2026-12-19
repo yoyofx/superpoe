@@ -7,7 +7,8 @@ import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { InterfaceDialog as Dialog } from './interfaceScale'
-import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, pickFilterBase, readCachedFilterQuote, type FilterBaseFile, type FilterPreviewResult } from './liveFilterInputs'
+import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, freshFilterQuote, pickFilterBase, readCachedFilterQuote, readFilterCatalog, type FilterBaseFile, type FilterPreviewResult } from './liveFilterInputs'
+import { syncNativeFilterPlan } from './liveFilterCatalog'
 import { createLiveFilterBaseSection, LiveFilterBaseHeader } from './LiveFilterBaseHeader'
 import { LiveFilterBasePicker } from './LiveFilterBasePicker'
 import { createLiveFilterPalette, LiveFilterCommandButton, type LiveFilterCommand } from './LiveFilterCommandPalette'
@@ -35,8 +36,9 @@ export function LiveFilterNewPlan(props: {
   const league = signal(props.initialLeague)
   const base = signal<FilterBaseFile | null>(null)
   const initialPlan = defaultFilterPlan(props.catalog)
+  const catalog = signal(props.catalog)
   const draft = signal(initialPlan)
-  const hasPresetRules = computed(() => initialPlan.rules.every(rule => draft().rules.includes(rule)))
+  const hasPresetRules = computed(() => JSON.stringify(draft().rules) === JSON.stringify(syncNativeFilterPlan(initialPlan, catalog()).rules))
   const basePicker = signal<'folder' | 'neversink' | null>(null)
   const editingSkipped = signal(false)
   const guideOpen = signal(true)
@@ -57,6 +59,17 @@ export function LiveFilterNewPlan(props: {
   const canSave = () => !props.locked && !basePicker() && !!name().trim() && !!league().trim() && !!base()
   const editorShortcuts = () => editorReady() && !palette.open()
   const editorQuote = createLiveFilterEditorQuote(() => ({ realm: props.realm, league: league().trim() }), props.quoteRevision)
+  effect(() => {
+    const quote = editorQuote()
+    catalog.set(props.catalog)
+    let active = true
+    void readFilterCatalog(props.language, quote).then(items => {
+      if (!active) return
+      catalog.set(items)
+      draft.set(syncNativeFilterPlan(draft(), items))
+    }).catch(error => { if (active) void props.run(async () => { throw error }) })
+    cleanup(() => { active = false })
+  })
   bindLiveFilterEditorShortcuts(editorShortcuts, requestSave, generate)
   const saveTitle = () => t('Save new NSH filter plan?', '保存新的 NSH 过滤器方案？', '儲存新的 NSH 過濾器方案？', '새 NSH 필터 계획을 저장할까요?')
   const previewTitle = () => t('New filter plan preview', '新过滤器方案预览', '新過濾器方案預覽', '새 필터 계획 미리보기')
@@ -120,7 +133,8 @@ export function LiveFilterNewPlan(props: {
     void props.run(async () => {
       const plan = validateFilterPlan(value)
       const quote = await readCachedFilterQuote(scope.realm, scope.league)
-      const { result } = compileFilterPreview(plan, props.catalog, scope, { base: selectedBase.text, baseName: selectedBase.name, quote }, t)
+      const items = await readFilterCatalog(props.language, freshFilterQuote(quote, scope.realm, scope.league))
+      const { result } = compileFilterPreview(plan, items, scope, { base: selectedBase.text, baseName: selectedBase.name, quote }, t)
       if (!mounted) return
       previewView.reset()
       copyResult.set(null)
@@ -216,7 +230,7 @@ export function LiveFilterNewPlan(props: {
           </If>
         </View>
         <If when={baseSection.open() && base()}>
-          <LiveFilterSkippedSummary ids={draft().excluded} catalog={props.catalog} t={t} locked={props.locked || !!basePicker()}
+          <LiveFilterSkippedSummary ids={draft().excluded} catalog={catalog()} t={t} locked={props.locked || !!basePicker()}
             onClear={() => draft.set({ ...draft(), excluded: [] })} />
         </If>
         <View ref={view => { editorBody = view }} style={{ flex: 1, minHeight: 400, gap: 8 }}>
@@ -227,10 +241,10 @@ export function LiveFilterNewPlan(props: {
             <NeverSinkPicker t={t} language={props.language} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
           </If>
           <If when={editingSkipped()}>
-            <LiveFilterSkippedItemsEditor ids={draft().excluded} catalog={props.catalog} t={t} locked={props.locked}
+            <LiveFilterSkippedItemsEditor ids={draft().excluded} catalog={catalog()} t={t} locked={props.locked}
               onChange={excluded => draft.set({ ...draft(), excluded })} onClose={() => editingSkipped.set(false)} />
           </If>
-          <LiveFilterRuleEditor rules={draft().rules} catalog={props.catalog} quote={editorQuote()} base={base()?.text ?? null} t={t}
+          <LiveFilterRuleEditor rules={draft().rules} catalog={catalog()} quote={editorQuote()} base={base()?.text ?? null} t={t}
             locked={props.locked} onChange={rules => draft.set({ ...draft(), rules })} palette={palette} commands={commands()}
             onPickerChange={pickingItems.set} rulesHelpOpen={props.rulesHelpOpen} onRulesHelpChange={props.onRulesHelpChange} />
         </View>

@@ -1271,7 +1271,7 @@ fn builtin_sound(id: u64) -> Result<Vec<u8>, String> {
     )
 }
 
-fn currency_catalog(language: Language) -> Value {
+fn currency_catalog(language: Language) -> Result<Value, String> {
     let english = embedded_text!("currency-en-US.json");
     let localized = match language {
         Language::English => None,
@@ -1279,7 +1279,14 @@ fn currency_catalog(language: Language) -> Value {
         Language::TraditionalChinese => Some(embedded_text!("currency-zh-TW.json")),
         Language::Korean => Some(embedded_text!("currency-ko-KR.json")),
     };
-    json!({ "english": english, "localized": localized })
+    let mut catalog: Value = serde_json::from_str(include_str!(concat!(
+        env!("OUT_DIR"),
+        "/shell-assets.json.filter.json"
+    )))
+    .map_err(|error| format!("Invalid filter catalog: {error}"))?;
+    catalog["english"] = json!(english);
+    catalog["localized"] = json!(localized);
+    Ok(catalog)
 }
 
 pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixture: Option<u16>) {
@@ -1594,7 +1601,7 @@ pub fn register(host: &HostChannel, profile: &Path, dialog: Arc<Mutex<()>>, fixt
     bind(host, COMMANDS[3], move |args| {
         let language: Language = serde_json::from_value(args["language"].clone())
             .map_err(|_| "Invalid filter catalog language")?;
-        Ok(currency_catalog(language))
+        currency_catalog(language)
     });
     let list = installer.clone();
     bind(host, COMMANDS[4], move |_| list.list());
@@ -1914,13 +1921,36 @@ mod tests {
             (Language::TraditionalChinese, Some("zh-TW")),
             (Language::Korean, Some("ko-KR")),
         ] {
-            let catalog = currency_catalog(language);
+            let catalog = currency_catalog(language).unwrap();
             assert!(catalog["english"] == english);
             assert!(
                 catalog["localized"] == json!(locale.map(original)),
                 "{locale:?}"
             );
         }
+    }
+
+    #[test]
+    fn embedded_filter_catalog_extras_include_client_bases_and_lineage_supports() {
+        let catalog = currency_catalog(Language::English).unwrap();
+        assert!(
+            catalog["baseTypes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|value| value == "Divine Orb")
+        );
+        let lineage = catalog["lineage"].as_array().unwrap();
+        assert!(
+            lineage
+                .iter()
+                .any(|entry| entry["name"] == "Arbiter's Reach")
+        );
+        assert!(
+            lineage
+                .iter()
+                .all(|entry| !entry["name"].as_str().unwrap().starts_with("[DNT"))
+        );
     }
 
     #[test]

@@ -24,9 +24,9 @@ export function Portrait(props: { source?: string; label: string; size: number; 
   effect(() => { props.source; loaded.set(''); failed.set('') })
   return <View style={{ width: props.size, height: props.size, flexShrink: 0, overflow: 'hidden',
     alignItems: 'center', justifyContent: 'center', borderRadius: props.round ? props.size / 2 : 0,
-    borderWidth: 1, borderColor: props.round ? '#5f5238' : '#514936', backgroundColor: '#090b0a' }}>
+    borderWidth: 1, borderColor: props.round ? '#333333' : '#333333', backgroundColor: '#070707' }}>
     <If when={!props.source || loaded() !== props.source}>
-      <Text style={{ color: '#b99f63', fontFamily: 'Georgia', fontSize: props.round ? 18 : 17 }}>{props.label.slice(0, 1)}</Text>
+      <Text style={{ color: '#bababa', fontFamily: 'Georgia', fontSize: props.round ? 18 : 17 }}>{props.label.slice(0, 1)}</Text>
     </If>
     <If when={props.source && failed() !== props.source}>
       <Image src={props.source!} style={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'cover',

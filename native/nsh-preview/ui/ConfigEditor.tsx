@@ -111,8 +111,8 @@ function ConfigRow(props: {
           <Button accessibilityLabel={label()} disabled={props.locked || !option()?.choices?.length}
             onPress={() => expanded.set(!expanded())} focusVisibleStyle={focusRing}
             style={{ flex: 1, minWidth: 0, minHeight: 32, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center',
-              justifyContent: 'space-between', gap: 4, borderWidth: 1, borderColor: '#514a39', backgroundColor: '#0b0d0c' }}>
-            <Text style={{ flex: 1, color: '#e0d5bf', fontSize: 12, numberOfLines: 1 }}>{selectedChoice()?.label ?? String(value() ?? '—')}</Text>
+              justifyContent: 'space-between', gap: 4, borderWidth: 1, borderColor: '#333333', backgroundColor: '#0a0a0a' }}>
+            <Text style={{ flex: 1, color: '#f1f1f1', fontSize: 12, numberOfLines: 1 }}>{selectedChoice()?.label ?? String(value() ?? '—')}</Text>
             <Text style={{ color: '#b6a77f', fontSize: 12 }}>{expanded() ? '▴' : '▾'}</Text>
           </Button>
         </If>

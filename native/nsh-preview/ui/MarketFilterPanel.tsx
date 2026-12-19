@@ -3,6 +3,7 @@ import { currentWindow } from 'nsh/desktop'
 import type { Language } from '@/i18n/translationLoader'
 import type { MarketStatTier } from '@/engine/marketStatTiers'
 import { filterScope } from './marketFilterScope'
+import { marketModifierDescription } from './marketModifierDescription'
 import type { MarketFilterTab } from '@/types/marketFilter'
 import type { FilterOption, FilterRow, FilterSnapshot, StatSection } from '../market-filter-page'
 import { Action, Caption, Field, row } from './controls'
@@ -141,6 +142,10 @@ export function MarketFilterPanel(props: {
   const canToggle = () => group() || active()?.kind === 'stat'
   const hasValue = () => active()?.kind === 'text' || active()?.weight != null
   const options = () => (mode() === 'options' ? choices() : view())?.options ?? []
+  const rowDescription = (item: FilterRow) => item.kind === 'stat'
+    ? marketModifierDescription(props.language, item.statId, item.label.replace(/^#\d+ · /, '')) : undefined
+  const optionDescription = (option: FilterOption) => option.description || (active()?.field === 'stats'
+    ? marketModifierDescription(props.language, option.label, option.label.replace(/^.*? · /, '')) : undefined)
   const locked = () => props.locked
   return <View style={{ gap: 6 }}>
     <If when={mode() === 'list'} else={<View style={row}>
@@ -173,10 +178,13 @@ export function MarketFilterPanel(props: {
       </If>
       <List each={view()?.rows.filter(item => item.tab === tab()) ?? []} keyExtractor={(item: FilterRow) => item.token}
         estimatedItemSize={39} style={{ height: tab() === 'stats' ? 164 : 206 }}>
-        {(item: () => FilterRow) => <View style={row}>
-          <Action label={label(item())} selected={item().kind === 'group' || item().kind === 'section'}
-            disabled={locked() || (!!item().disabled && !['stat', 'group', 'section'].includes(item().kind))}
-            onPress={() => edit(item())} />
+        {(item: () => FilterRow) => <View style={{ gap: 4 }}>
+          <View style={row}>
+            <Action label={label(item())} selected={item().kind === 'group' || item().kind === 'section'}
+              disabled={locked() || (!!item().disabled && !['stat', 'group', 'section'].includes(item().kind))}
+              onPress={() => edit(item())} />
+          </View>
+          <If when={rowDescription(item())}><Caption value={rowDescription(item())!} /></If>
         </View>}
       </List>
     </If>
@@ -248,9 +256,12 @@ export function MarketFilterPanel(props: {
     <If when={(mode() === 'options' && !collapsed()) || mode() === 'add' || mode() === 'operator'}>
       <List each={options()} ref={view => { optionList = view }} keyExtractor={(option: FilterOption, index: number) => index + ':' + option.key} estimatedItemSize={39}
         style={{ height: mode() === 'options' && choices()?.counts ? 164 : 206 }}>
-        {(option: () => FilterOption) => <View style={row}>
-          <Action label={option().label} selected={!!option().selected} disabled={locked() || !!option().disabled || (!!option().selected && active()?.field === 'stats')}
-            onPress={() => choose(option())} />
+        {(option: () => FilterOption) => <View style={{ gap: 4 }}>
+          <View style={row}>
+            <Action label={option().label} selected={!!option().selected} disabled={locked() || !!option().disabled || (!!option().selected && active()?.field === 'stats')}
+              onPress={() => choose(option())} />
+          </View>
+          <If when={optionDescription(option())}><Caption value={optionDescription(option())!} /></If>
         </View>}
       </List>
     </If>

@@ -3,11 +3,19 @@ import { XiletradeDataCatalog } from '../../electron/xiletradeDataCatalog'
 import { runOfficialFilterCommand, type OfficialFilterSnapshot } from '../../electron/marketFilterAdapter'
 import { buildMarketItemCatalog, type MarketItemCatalog } from '../../native/nsh-preview/market-item-catalog'
 import { execute } from '../../native/nsh-preview/market-filter-page'
+import { marketModifierDescription } from '../../native/nsh-preview/ui/marketModifierDescription'
 import { MarketItemAliases, type MarketTranslationLanguage } from './marketPageTranslation'
 
 vi.mock('../../electron/marketFilterAdapter', () => ({ runOfficialFilterCommand: vi.fn() }))
 
 describe('NSH official market picker', () => {
+  it('explains listing modifiers in the current UI language using the packaged data', () => {
+    expect(marketModifierDescription('zh-rCN', 'Lesser Menace Affinity')).toContain('暴击伤害加成')
+    expect(marketModifierDescription('en', 'Allocates Paragon')).toContain('Quality of all Skills')
+    expect(marketModifierDescription('zh-rCN', 'Allocates Paragon')).toContain('所有技能品质')
+    expect(marketModifierDescription('en', 'Unrecognized trade modifier')).toBeUndefined()
+  })
+
   let catalog: MarketItemCatalog
   beforeAll(() => {
     const data = buildMarketItemCatalog(new XiletradeDataCatalog('public/data/xiletrade'), {})
@@ -59,5 +67,35 @@ describe('NSH official market picker', () => {
     expect((await search('Abyss Tablet', '深渊石板', 'map.tablet', 'zh-rCN'))?.total).toBe(1)
     expect((await search('Abyss Tablet', '深渊石板', 'armour', 'zh-rCN'))?.total).toBe(0)
     expect((await search('Abyss Tablet', '幻影短剑', 'any', 'zh-rCN'))?.total).toBe(0)
+  })
+
+  it.each([
+    ['en', 'critical damage', 'Increased critical damage'],
+    ['zh-rCN', '暴击伤害', '暴击伤害加成提高'],
+    ['zh-rTW', '暴擊傷害', '暴擊傷害加成提高'],
+    ['ko-KR', '치명타 피해', '치명타 피해 증가'],
+  ] as const)('searches and shows localized named stat descriptions in %s', async (language, term, description) => {
+    const page = 'https://example.test/trade2'
+    const frame = { top: {} }
+    frame.top = frame
+    vi.stubGlobal('window', frame)
+    vi.stubGlobal('location', { href: page })
+    vi.mocked(runOfficialFilterCommand).mockResolvedValueOnce({
+      field: 'stats', token: 'sp-1', label: 'Stats', tab: 'stats', kind: 'picker', multiple: false,
+      disabled: false, selectionLabel: '', selected: [],
+      candidates: [{ field: 'stats', key: 'official-key', value: 'explicit.stat_1',
+        source: 'Lesser Menace Affinity', text: 'Lesser Menace Affinity', group: 'explicit' }],
+    })
+    const result = await execute(page, { action: 'options', picker: 'stats', term, language, token: 'sp-1',
+      ids: null, section: 'all', offset: 0 }, {
+      entries: [['explicit.stat_1', 'Lesser Menace Affinity', 'Lesser Menace Affinity']], affixes: [],
+      namedByLanguage: {
+        en: { lessermenaceaffinity: 'Increased critical damage' },
+        'zh-rCN': { lessermenaceaffinity: '暴击伤害加成提高' },
+        'zh-rTW': { lessermenaceaffinity: '暴擊傷害加成提高' },
+        'ko-KR': { lessermenaceaffinity: '치명타 피해 증가' },
+      },
+    })
+    expect(result?.options).toEqual([expect.objectContaining({ key: 'official-key', description })])
   })
 })

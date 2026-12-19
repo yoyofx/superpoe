@@ -4,12 +4,12 @@ import { inspectBaseline } from '@/engine/filterPlanBaseline'
 import { planNeedsPrices, validateFilterPlan } from '@/engine/filterPlanConfig'
 import { defaultFilterPlan, isLegacyDefaultPlan } from '@/engine/filterPlanDefaults'
 import { FILTER_CUSTOM_SOUND_INSTALL_UNSUPPORTED, freezeInheritedFilterEffects, generateLiveFilterPreview, hasInheritedFilterEffects, validateLiveFilterBase } from '@/engine/filterPlanPreview'
-import { buildFilterPlanCatalog } from '@/engine/liveFilter'
 import type { Language } from '@/i18n/translationLoader'
 import type { CurrencyMarketSnapshot } from '@/types/currencyMarket'
 import type { FilterPlan, FilterPlanItem, FilterPlanPreview } from '@/types/filterPlan'
 import type { MarketRealm } from '@/types/market'
 import type { Translate } from './editors'
+import { buildNativeFilterCatalog, syncNativeFilterPlan, type FilterCatalogData } from './liveFilterCatalog'
 
 export interface FilterInputs { plan: FilterPlan | null; base: string | null; baseError: string | null; quote: unknown; fingerprint: string; local: boolean }
 export interface FilterBaseFile { name: string; text: string }
@@ -55,6 +55,7 @@ export function createLiveFilterEditorQuote(scope: () => { realm: MarketRealm; l
 
 export function compileFilterPreview(plan: FilterPlan, catalog: FilterPlanItem[], scope: { realm: MarketRealm; league: string },
   input: { base: string | null; baseName: string | null; baseError?: string | null; quote: unknown; pricedQuotesOnly?: boolean }, t: Translate) {
+  plan = syncNativeFilterPlan(plan, catalog)
   if (!plan.standalone && input.base === null) {
     throw new Error(input.baseError ?? t('Choose a base filter first.', '请先选择基础过滤器。', '請先選擇基礎篩選器。', '기본 필터를 먼저 선택하세요.'))
   }
@@ -83,14 +84,21 @@ export function filterWriteBlockers(preview: FilterPlanPreview): string[] {
   return preview.unsafe.filter(message => !preview.sounds.length || message !== FILTER_CUSTOM_SOUND_INSTALL_UNSUPPORTED)
 }
 
-export async function readFilterCatalog(language: Language) {
-  const data = await host.call<{ english: string; localized: string | null }>('liveFilter.catalog', { language })
-  const english = JSON.parse(data.english.replace(/^\uFEFF/, ''))
-  return buildFilterPlanCatalog(english, data.localized ? JSON.parse(data.localized.replace(/^\uFEFF/, '')) : english)
+const filterCatalogData = new Map<Language, Promise<FilterCatalogData>>()
+
+export async function readFilterCatalog(language: Language, quote?: CurrencyMarketSnapshot) {
+  let pending = filterCatalogData.get(language)
+  if (!pending) {
+    pending = host.call<FilterCatalogData>('liveFilter.catalog', { language })
+    filterCatalogData.set(language, pending)
+    pending.catch(() => { if (filterCatalogData.get(language) === pending) filterCatalogData.delete(language) })
+  }
+  const data = await pending
+  return buildNativeFilterCatalog(data, language, quote)
 }
 
 export function readFilterPlan(input: FilterInputs, catalog: FilterPlanItem[]): FilterPlan {
-  if (input.local) return validateFilterPlan(input.plan)
+  if (input.local) return syncNativeFilterPlan(validateFilterPlan(input.plan), catalog)
   let rules = input.plan
   if (!rules || isLegacyDefaultPlan(rules)) rules = defaultFilterPlan(catalog)
   if (hasInheritedFilterEffects(rules)) {
@@ -98,5 +106,5 @@ export function readFilterPlan(input: FilterInputs, catalog: FilterPlanItem[]): 
     try { styles = input.base ? inspectBaseline(input.base, catalog).styles : undefined } catch { /* Retain saved effects. */ }
     rules = freezeInheritedFilterEffects(rules, styles)
   }
-  return validateFilterPlan(rules)
+  return syncNativeFilterPlan(validateFilterPlan(rules), catalog)
 }

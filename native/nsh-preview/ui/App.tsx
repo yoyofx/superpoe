@@ -1,7 +1,7 @@
 import { AgentModelConnection } from './AgentModelConnection'
 import { SettingsSection, SettingsTabs, type SettingsTab } from './SettingsLayout'
 import { AboutPage } from './AboutPage'
-import { Backdrop, Command, focusRing, Icon, KOOK_INVITATION, Navigation, type Workspace } from './WorkbenchShell'
+import { Command, focusRing, Icon, KOOK_INVITATION, Navigation, type Workspace } from './WorkbenchShell'
 import { BuildProfile, EditorTabs, type Page } from './EditorToolbar'
 import { SkillEditor } from './SkillEditor'
 import { StatsPage } from './EquipmentSummary'
@@ -390,7 +390,7 @@ function App() {
     return !!build && (savedRevision() !== revision() || name().trim() !== build.metadata.name || buildRealm() !== build.metadata.realm)
   })
   const reportError = (error: unknown) => message.set(error instanceof Error ? error.message : String(error))
-  const pinEquipment = createEquipmentDetailWindow(t, reportError)
+  const pinEquipment = createEquipmentDetailWindow(t, reportError, language)
 
 
   const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode, showMarketplace) : undefined
@@ -1286,9 +1286,9 @@ function App() {
   }
   function ImportForm() {
     return (
-        <View style={{ width: '100%', maxWidth: 590, padding: 22, gap: 14, borderWidth: 1, borderColor: '#534934', backgroundColor: '#101210' }}>
+        <View style={{ width: '100%', maxWidth: 590, padding: 22, gap: 14, borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
           <View style={row}>
-            <Text style={{ fontSize: 18, color: '#e8d8b5', flex: 1 }}>{t('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</Text>
+            <Text style={{ fontSize: 18, color: '#f1f1f1', flex: 1 }}>{t('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</Text>
             <Command compact icon="X" label={t('Cancel', '取消', '取消', '취소')} disabled={assistantLocked()} onPress={() => importMode.set(null)} />
           </View>
           <View style={row}>
@@ -1335,16 +1335,15 @@ function App() {
     return <Command compact icon="Bot" label={t('PoE2 Assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미')} primary={agentOpen()} onPress={() => agentOpen.set(!agentOpen())} />
   }
   const editorName = () => name().trim() || t('Untitled build', '未命名构筑', '未命名構築', '이름 없는 빌드')
-  return <InterfaceViewport style={{ backgroundColor: '#040708' }}>
+  return <InterfaceViewport style={{ backgroundColor: '#020202' }}>
     <View style={{ flex: 1, flexDirection: sideBySide() ? 'row' : 'column' }} onLayout={({ bounds }) => sideBySide.set(bounds.size.width > 1200)}>
     <View style={{ flex: 1, minWidth: 0, minHeight: 0, flexDirection: 'row' }} onLayout={({ bounds }) => viewportWidth.set(bounds.size.width)}>
-    <If when={atCenter() || workspace() === 'about' || workspace() === 'reference' || workspace() === 'currency' || workspace() === 'story'}><Backdrop width={viewportWidth()} /></If>
     <If when={!editing()}><Navigation t={t} active={atCenter() ? 'center' : workspace()} version={updateStatus()?.version ?? 'Preview'}
       compact={viewportWidth() < 930 || ['market', 'equipmentLibrary'].includes(workspace())} locked={assistantLocked()} go={navigate} overlays={openOverlays ? () => navigate('overlays') : undefined}
       about={() => navigate('about')} /></If>
     <View style={{ flex: 1, minWidth: 0, paddingHorizontal: atCenter() || editing() ? 0 : 10, paddingBottom: atCenter() || editing() ? 0 : 10, gap: atCenter() || editing() ? 0 : 8 }}>
-    <View style={{ ...row, justifyContent: 'flex-end', paddingTop: 8, paddingBottom: editing() ? 8 : 0, paddingHorizontal: 12, gap: 6,
-      backgroundColor: editing() ? '#090b09' : 'transparent', borderBottomWidth: editing() ? 1 : 0, borderColor: '#302f2a' }}>
+    <View style={{ ...row, justifyContent: 'flex-end', paddingVertical: 8, paddingHorizontal: 12, gap: 6,
+      backgroundColor: '#0d0d0d', borderWidth: 1, borderColor: '#262626', borderRadius: 18, marginTop: 8, marginHorizontal: atCenter() || editing() ? 10 : 0 }}>
       <If when={editing()}>
         <BuildProfile onPassiveCount={passiveCount.set} t={t} language={language()} name={name()} title={editorName()} object={object()!} revision={revision()} loadCatalog={loadClassCatalog}
           locked={assistantLocked()} rename={name.set} home={backToCenter} width={viewportWidth()} version={updateStatus()?.version ?? 'Preview'} />
@@ -1372,7 +1371,7 @@ function App() {
       <If when={current() && !editing()}>
         <Button accessibilityLabel={editorName()} onPress={() => navigate('build')} disabled={assistantLocked()}
           style={{ maxWidth: '36%', paddingHorizontal: 8, paddingVertical: 6 }} focusVisibleStyle={focusRing}>
-          <Text style={{ color: '#e9d294', fontSize: 14, numberOfLines: 1 }}>{(dirty() ? '● ' : '') + editorName()}</Text>
+          <Text style={{ color: '#f1f1f1', fontSize: 14, numberOfLines: 1 }}>{(dirty() ? '● ' : '') + editorName()}</Text>
         </Button>
       </If>
       <If when={current()}>
@@ -1409,7 +1408,7 @@ function App() {
       <Dialog open role="dialog" accessibilityLabel={t('Global settings', '全局设置', '全域設定', '전역 설정')} animation="none"
         closeOnBackdropPress={false} closeOnEscape={!settingsLocked()} onOpenChange={({ open }) => { if (!open) closeSettings() }}
         backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 620, maxHeight: '100%', borderWidth: 1, borderColor: '#63553a', backgroundColor: '#10120f' }}>
+        <View style={{ width: '100%', maxWidth: 620, maxHeight: '100%', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
           <SettingsTabs t={t} current={settingsTab()} select={settingsTab.set} disabled={settingsLocked()} close={closeSettings} />
           <Scroll style={{ flexShrink: 1 }}>
             <If when={settingsTab() === 'general'}>
@@ -1428,9 +1427,9 @@ function App() {
                   min={MIN_UI_SCALE_PERCENT} max={MAX_UI_SCALE_PERCENT} step={UI_SCALE_STEP_PERCENT}
                   disabled={uiScaleLocked()} onChangeEnd={({ value }) => changeUiScale(value)}
                   style={{ width: 234 }} trackStyle={{ height: 26, justifyContent: 'center' }}
-                  indicatorStyle={{ height: 6, backgroundColor: '#484234', borderRadius: 3 }}
-                  rangeStyle={{ backgroundColor: '#b69858', borderRadius: 3 }}
-                  thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#ead299' }} />
+                  indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
+                  rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
+                  thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
               </SettingsSection>
               <SettingsSection icon="LayoutDashboard" title={t('Build defaults', '构筑默认值', '構築預設值', '빌드 기본값')}>
                 <Caption value={settings().defaultRealm === 'cn'
@@ -1555,7 +1554,7 @@ function App() {
       <Dialog open role="dialog" accessibilityLabel={moreFileLabel()} animation="none" closeOnEscape closeOnBackdropPress
         onOpenChange={({ open }) => fileMenuOpen.set(open)} backdropStyle={{ backgroundColor: '#00000066' }}
         style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16, alignItems: 'flex-end' }}>
-        <Scroll style={{ width: 310, maxHeight: '100%', flexShrink: 1, backgroundColor: '#111310', borderWidth: 1, borderColor: '#62583f' }} contentStyle={{ padding: 12, gap: 6 }}>
+        <Scroll style={{ width: 310, maxHeight: '100%', flexShrink: 1, backgroundColor: '#101010', borderWidth: 1, borderColor: '#333333' }} contentStyle={{ padding: 12, gap: 6 }}>
           <View style={row}>
             <Text style={{ flex: 1, color: '#ddceaa', fontSize: 14 }}>{moreFileLabel()}</Text>
             <Command compact icon="X" label={t('Close menu', '关闭菜单', '關閉選單', '메뉴 닫기')} onPress={() => fileMenuOpen.set(false)} />
@@ -1578,7 +1577,7 @@ function App() {
     </If>
     <Dialog open={leaveOpen()} role="alertdialog" animation="none" closeOnEscape onOpenChange={({ open }) => leaveOpen.set(open)}
       backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ maxWidth: 480, padding: 20, gap: 14, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#86523a' }}>
+      <View style={{ maxWidth: 480, padding: 20, gap: 14, backgroundColor: '#101010', borderWidth: 1, borderColor: '#86523a' }}>
         <Caption value={t('Leave the editor? Unsaved changes stay in this open build.', '离开编辑器？未保存的更改将保留在当前打开的构筑中。', '離開編輯器？未儲存的變更將保留在目前開啟的構築中。', '편집기를 나갈까요? 저장하지 않은 변경 사항은 현재 빌드에 남습니다.')} />
         <View style={row}>
           <Action label={t('Keep editing', '继续编辑', '繼續編輯', '계속 편집')} onPress={() => leaveOpen.set(false)} />
@@ -1590,9 +1589,9 @@ function App() {
       <Dialog open role="dialog" accessibilityLabel={t('Export build', '导出构筑', '匯出構築', '빌드 내보내기')} animation="none" closeOnEscape={!busy()}
         closeOnBackdropPress={!busy()} onOpenChange={({ open }) => { if (!open && !busy()) exportCode.set('') }}
         backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 700, maxHeight: '100%', padding: 16, gap: 12, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#62583f' }}>
+        <View style={{ width: '100%', maxWidth: 700, maxHeight: '100%', padding: 16, gap: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: '#101010', borderWidth: 1, borderColor: '#333333' }}>
           <View style={row}>
-            <Text style={{ flex: 1, color: '#e8d8b5', fontSize: 16 }}>{t('Export build', '导出构筑', '匯出構築', '빌드 내보내기')}</Text>
+            <Text style={{ flex: 1, color: '#f1f1f1', fontSize: 16 }}>{t('Export build', '导出构筑', '匯出構築', '빌드 내보내기')}</Text>
             <If when={passiveCount() !== undefined}><Caption value={String(passiveCount()) + t(' nodes', ' 个节点', ' 個節點', ' 노드')} /></If>
             <Command compact icon="X" label={t('Close export', '关闭导出', '關閉匯出', '내보내기 닫기')} disabled={busy()} onPress={() => exportCode.set('')} />
           </View>
@@ -1603,7 +1602,7 @@ function App() {
             </If>
           </View>
           <If when={!exportPlanner()}>
-            <Scroll style={{ height: 168, backgroundColor: '#090b09' }} contentStyle={{ padding: 8 }}><Text style={{ color: '#cabf9f', fontSize: 12 }}>{exportCode()}</Text></Scroll>
+            <Scroll style={{ height: 168, backgroundColor: '#070707' }} contentStyle={{ padding: 8 }}><Text style={{ color: '#d2d2d2', fontSize: 12 }}>{exportCode()}</Text></Scroll>
             <View style={row}>
               <Action label={t('Copy code', '复制代码', '複製代碼', '코드 복사')} disabled={busy()} onPress={() => void fileAction(async () => {
                 if (await Clipboard.writeText(exportCode()) === 'failed') throw new Error('Clipboard write failed')
@@ -1630,7 +1629,7 @@ function App() {
       onOpen={() => { if (win.state().focused) cancelPendingButton?.focus() }}
       backdropStyle={{ backgroundColor: '#000000bb' }}
       style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: '100%', maxWidth: 480, padding: 20, gap: 16, backgroundColor: '#11130f', borderWidth: 1, borderColor: '#685638' }}>
+      <View style={{ width: '100%', maxWidth: 480, padding: 20, gap: 16, backgroundColor: '#101010', borderWidth: 1, borderColor: '#685638' }}>
         <Text style={{ fontSize: 17, color: '#e2c488' }}>{unsavedLabel()}</Text>
         <Caption value={editorName()} />
         <View style={{ ...row, justifyContent: 'flex-end' }}>
@@ -1648,8 +1647,8 @@ function App() {
     <Dialog open={versionPickerOpen()} role="dialog" accessibilityLabel={versionFilterLabel()} animation="none"
       onOpenChange={({ open }) => versionPickerOpen.set(open)} backdropStyle={{ backgroundColor: '#040708bb' }}
       style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 280, gap: 8, padding: 14, backgroundColor: '#101210', borderColor: '#534934', borderWidth: 1 }}>
-        <Caption value={versionFilterLabel()} color="#e8d8b5" />
+      <View style={{ width: 280, gap: 8, padding: 14, backgroundColor: '#101010', borderColor: '#333333', borderWidth: 1 }}>
+        <Caption value={versionFilterLabel()} color="#f1f1f1" />
         <List each={['', ...buildVersions()]} keyExtractor={(version: string) => version || 'all-versions'} estimatedItemSize={40}
           style={{ height: Math.min(200, 40 * (buildVersions().length + 1)) }}>
           {(version: () => string) => <Command label={versionLabel(version())} primary={buildTreeVersion() === version()}
@@ -1673,7 +1672,7 @@ function App() {
       onOpen={() => { if (win.state().focused) cancelDeleteButton?.focus() }}
       backdropStyle={{ backgroundColor: '#000000bb' }}
       style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: '100%', maxWidth: 460, padding: 20, gap: 12, backgroundColor: '#11130f', borderColor: '#86523a', borderWidth: 1 }}>
+      <View style={{ width: '100%', maxWidth: 460, padding: 20, gap: 12, backgroundColor: '#101010', borderColor: '#86523a', borderWidth: 1 }}>
         <Text style={{ color: '#e9ac82', fontSize: 17 }}>{deleteLabel()}</Text>
         <Caption value={t('Remove this build from the preview library:', '从预览构筑库删除以下构筑：', '從預覽構築庫刪除以下構築：', '프리뷰 빌드 라이브러리에서 삭제:')} />
         <Caption value={pendingDelete()?.name ?? ''} />
@@ -1713,9 +1712,9 @@ function App() {
     </If>
     <If when={__SUPERPOE_NSH_MARKET__ && workspace() === 'equipmentLibrary'}>
       <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
-        <View style={{ width: viewportWidth() < 780 ? 48 : equipmentRailWidth(), gap: 4, paddingVertical: 8, backgroundColor: '#10120f', borderWidth: 1, borderColor: '#38352f' }}>
+        <View style={{ width: viewportWidth() < 780 ? 48 : equipmentRailWidth(), gap: 4, paddingVertical: 8, backgroundColor: '#101010', borderWidth: 1, borderColor: '#262626' }}>
           <If when={viewportWidth() >= 780}>
-            <Text style={{ fontSize: 15, color: '#dcc79d', paddingHorizontal: 12, paddingVertical: 10 }}>{t('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</Text>
+            <Text style={{ fontSize: 15, color: '#d2d2d2', paddingHorizontal: 12, paddingVertical: 10 }}>{t('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</Text>
           </If>
           {([
             ['all', 'Archive', t('All equipment', '全部装备', '全部裝備', '모든 장비')],
@@ -1726,15 +1725,15 @@ function App() {
             <Button accessibilityLabel={label} selected={equipmentSource() === source} disabled={assistantLocked()}
               onPress={() => openEquipmentLibrary(source)} focusVisibleStyle={focusRing} hoverStyle={{ backgroundColor: '#242219' }}
               style={{ flexDirection: 'row', gap: 9, paddingHorizontal: 12, height: 38, alignItems: 'center', borderLeftWidth: 2,
-                borderColor: equipmentSource() === source ? '#c4a060' : 'transparent', backgroundColor: equipmentSource() === source ? '#29251c' : 'transparent' }}>
+                borderColor: equipmentSource() === source ? '#c4a060' : 'transparent', backgroundColor: equipmentSource() === source ? '#292929' : 'transparent' }}>
               <Icon name={icon} /><If when={viewportWidth() >= 780}><Text style={{ color: equipmentSource() === source ? '#e2ca94' : '#ada691', fontSize: 13 }}>{label}</Text></If>
             </Button>
           </View>)}
         </View>
         <If when={viewportWidth() >= 780}>
           <View role="adjustable" focusable captureKeys={['left', 'right']} accessibilityLabel={t('Library sidebar width', '仓库分类栏宽度', '倉庫分類欄寬度', '보관함 사이드바 너비')}
-            accessibilityValue={{ min: 138, max: 320, now: equipmentRailWidth() }} style={{ width: 7, cursor: 'col-resize', backgroundColor: '#302b20' }}
-            hoverStyle={{ backgroundColor: '#816b43' }} onKeyDown={({ key }) => { if (key === 'ArrowLeft' || key === 'ArrowRight') resizeRail(equipmentRailWidth() + (key === 'ArrowLeft' ? -12 : 12)) }}
+            accessibilityValue={{ min: 138, max: 320, now: equipmentRailWidth() }} style={{ width: 7, cursor: 'col-resize', backgroundColor: '#202020' }}
+            hoverStyle={{ backgroundColor: '#626262' }} onKeyDown={({ key }) => { if (key === 'ArrowLeft' || key === 'ArrowRight') resizeRail(equipmentRailWidth() + (key === 'ArrowLeft' ? -12 : 12)) }}
             onStartShouldSetResponder={event => { railDrag = { id: event.identifier, x: event.pageX, width: equipmentRailWidth() }; return true }}
             onResponderMove={event => { if (railDrag?.id === event.identifier) resizeRail(railDrag.width + (event.pageX - railDrag.x) / interfaceScale()) }}
             onResponderRelease={() => { railDrag = undefined }} onResponderTerminate={() => { railDrag = undefined }} />
@@ -1799,7 +1798,7 @@ function App() {
         indexStatus={buildIndexStatus()} remove={pendingDelete.set} check={checkFromLibrary} open={open} create={() => newBuildOpen.set(true)} pick={importFile} importBuild={showImport} market={() => navigate('market')} />
     </If>
     <If when={editing()}>
-      <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: '#070908' }}>
+      <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: '#020202' }}>
           <If when={page() !== 'tree'}><EditorHeader /></If>
           <If when={page() === 'equipment'}>
             <EquipmentEditor focusSlot={agentSlotFocus()} object={object()!} revision={revision()} apply={apply} reject={reportError} t={t} locked={assistantLocked()}
@@ -1819,7 +1818,7 @@ function App() {
             <Dialog open role="dialog" accessibilityLabel={t('Character stats', '人物属性', '人物屬性', '캐릭터 능력치')} animation="none" closeOnEscape
               onOpenChange={({ open }) => statsOpen.set(open)} backdropStyle={{ backgroundColor: '#000000aa' }}
               style={{ flex: 1, padding: 18, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: '100%', maxWidth: 900, height: '85%', maxHeight: 560, backgroundColor: '#111310', borderWidth: 1, borderColor: '#62583f' }}>
+              <View style={{ width: '100%', maxWidth: 900, height: '85%', maxHeight: 560, borderRadius: 18, overflow: 'hidden', backgroundColor: '#101010', borderWidth: 1, borderColor: '#333333' }}>
                 <View style={{ ...row, justifyContent: 'flex-end', padding: 8 }}>
                   <If when={calcError()}><Caption value={calcError()} color="#e3ac8c" /></If>
                   <Command compact icon="X" label={t('Close stats', '关闭属性', '關閉屬性', '능력치 닫기')} onPress={() => statsOpen.set(false)} />
@@ -1851,9 +1850,9 @@ function App() {
             <Dialog open role="dialog" accessibilityLabel={t('Source update preview', '来源更新预览', '來源更新預覽', '원본 업데이트 미리 보기')} animation="none"
               closeOnBackdropPress={false} closeOnEscape={!assistantLocked()} onOpenChange={({ open }) => { if (!open) closeSource() }}
               backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 18, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ width: '100%', maxWidth: 940, maxHeight: '100%', backgroundColor: '#111310', borderWidth: 1, borderColor: '#62583f' }}>
+              <View style={{ width: '100%', maxWidth: 940, maxHeight: '100%', borderRadius: 18, overflow: 'hidden', backgroundColor: '#101010', borderWidth: 1, borderColor: '#333333' }}>
                 <View style={{ ...row, padding: 12, borderBottomWidth: 1, borderColor: '#403b30' }}>
-                  <Text style={{ flex: 1, fontSize: 17, color: '#e8d8b5', numberOfLines: 1 }}>{editorName()}</Text>
+                  <Text style={{ flex: 1, fontSize: 17, color: '#f1f1f1', numberOfLines: 1 }}>{editorName()}</Text>
                   <Command icon="X" compact label={t('Close source update', '关闭来源更新', '關閉來源更新', '원본 업데이트 닫기')} disabled={assistantLocked()} onPress={closeSource} />
                 </View>
                 <Scroll style={{ flexShrink: 1 }} contentStyle={{ padding: 16, gap: 12 }}>
@@ -1892,7 +1891,7 @@ function App() {
     <If when={saveToast()}><View style={{ position: 'absolute', right: 18, top: 60, padding: 12, backgroundColor: '#19281e', borderWidth: 1, borderColor: '#688352', pointerEvents: 'none' }}>
       <Caption value={saveToast()} color="#c9dfb5" />
     </View></If>
-    <If when={message()}><View style={{ paddingHorizontal: 14, paddingVertical: 6 }}><Caption value={message()} color="#d8cba9" /></View></If>
+    <If when={message()}><View style={{ paddingHorizontal: 14, paddingVertical: 6 }}><Caption value={message()} color="#f1f1f1" /></View></If>
     </View>
     </View>
     <AgentPanel sideBySide={sideBySide()} settings={() => { settingsTab.set('agent'); settingsOpen.set(true) }} open={agentOpen()} session={current()?.session ?? null} revision={revision()} buildName={name()} t={t} conversation={conversation}

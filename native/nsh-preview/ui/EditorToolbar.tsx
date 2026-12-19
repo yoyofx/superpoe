@@ -36,8 +36,8 @@ export function BuildProfile(props: {
       <Icon name="logo" size={39} />
       <If when={props.width >= 1210}>
         <View style={{ gap: 2, paddingRight: 12 }}>
-          <Text style={{ color: '#e8d8b5', fontFamily: 'Georgia', fontSize: 16 }}>SuperPoE2</Text>
-          <Text style={{ color: '#938568', fontSize: 10 }}>{'NSH ' + props.version}</Text>
+          <Text style={{ color: '#f1f1f1', fontFamily: 'Georgia', fontSize: 16 }}>SuperPoE2</Text>
+          <Text style={{ color: '#909090', fontSize: 10 }}>{'NSH ' + props.version}</Text>
         </View>
       </If>
     </If>
@@ -45,8 +45,8 @@ export function BuildProfile(props: {
       accessibilityLabel={t('Build workspace', '构筑中心', '構築中心', '빌드 센터')} onPress={props.home} disabled={props.locked} />
     <View accessibilityLabel={props.title} tooltip={description()} style={{ flex: 1, minWidth: 0 }}>
       <Input accessibilityLabel={t('Build name', '构筑名称', '構築名稱', '빌드 이름')} placeholder={props.title} value={props.name}
-        onChange={({ value }) => props.rename(value)} disabled={props.locked} style={{ color: '#eddbb6', fontSize: 15, height: 24, minWidth: 0 }} />
-      <Text style={{ fontSize: 11, color: '#aa9a79', numberOfLines: 1 }}>{description()}</Text>
+        onChange={({ value }) => props.rename(value)} disabled={props.locked} style={{ color: '#f1f1f1', fontSize: 15, height: 24, minWidth: 0 }} />
+      <Text style={{ fontSize: 11, color: '#aaaaaa', numberOfLines: 1 }}>{description()}</Text>
     </View>
   </View>
 }
@@ -64,16 +64,15 @@ export function EditorTabs(props: {
   function tab(id: Page, label: () => string, selected = () => props.page === id) {
     return <View tooltip={label()}>
       <Button accessibilityLabel={label()} selected={selected()} onPress={() => props.select(id)} disabled={props.locked}
-        style={{ ...line, height: 38, paddingHorizontal: width() >= 1200 ? 14 : 9, justifyContent: 'center' }}
-        selectedStyle={{ backgroundImage: 'linear-gradient(#151612, #30291c)' }} hoverStyle={{ backgroundColor: '#27241a' }} focusVisibleStyle={focusRing}>
+        style={{ ...line, height: 34, borderRadius: 17, paddingHorizontal: width() >= 1200 ? 14 : 9, justifyContent: 'center' }}
+        selectedStyle={{ backgroundImage: 'linear-gradient(#373737, #222222)' }} hoverStyle={{ backgroundColor: '#292929' }} focusVisibleStyle={focusRing}>
         <Icon name={icons[id]} size={15} />
-        <Text style={{ fontSize: 13, color: selected() ? '#f0d797' : '#b8ae98' }}>{label()}</Text>
-        <If when={id === 'tree' && props.passiveCount !== undefined}><Text style={{ fontSize: 12, color: '#dcc285' }}>{String(props.passiveCount)}</Text></If>
-        <If when={selected()}><View style={{ position: 'absolute', bottom: 0, left: 6, right: 6, height: 2, backgroundColor: '#c6a160' }} /></If>
+        <Text style={{ fontSize: 13, color: selected() ? '#f1f1f1' : '#aaaaaa' }}>{label()}</Text>
+        <If when={id === 'tree' && props.passiveCount !== undefined}><Text style={{ fontSize: 12, color: '#f1f1f1' }}>{String(props.passiveCount)}</Text></If>
       </Button>
     </View>
   }
-  return <View style={{ backgroundColor: '#0e100e', borderBottomWidth: 1, borderColor: '#544830', paddingHorizontal: 8, paddingBottom: 2 }}>
+  return <View style={{ backgroundColor: '#0d0d0d', borderWidth: 1, borderRadius: 18, borderColor: '#262626', margin: 8, padding: 5 }}>
     <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={{ ...line, flexWrap: 'wrap', gap: 2 }}>
     {tab('equipment', () => t('Equipment', '装备', '裝備', '장비'))}
     {tab('skills', () => t('Skills', '技能', '技能', '스킬'), skills)}

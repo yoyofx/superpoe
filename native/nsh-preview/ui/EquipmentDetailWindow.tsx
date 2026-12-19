@@ -4,6 +4,8 @@ import { parseEquipmentItemRaw } from '@/engine/equipment'
 import type { EquipmentModifierGroup } from '@/types/equipment'
 import { Action, Caption } from './controls'
 import { EquipmentArt } from './EquipmentGrid'
+import { marketModifierDescription } from './marketModifierDescription'
+import type { Language } from '@/i18n/translationLoader'
 import type { EquipmentHint } from './EquipmentTooltip'
 import type { Translate } from './editors'
 
@@ -18,9 +20,9 @@ const windowId = 'equipment-pinned-detail'
 const rarityColors: Record<string, string> = {
   normal: '#c8c8c8', magic: '#8888ff', rare: '#ffff77', unique: '#d9854d', relic: '#60c060',
 }
-const detailSection = { gap: 5, padding: 10, borderRadius: 5, backgroundColor: '#181914' } as const
+const detailSection = { gap: 5, padding: 10, borderRadius: 12, backgroundColor: '#161616' } as const
 
-export function createEquipmentDetailWindow(t: Translate, reportError: (error: unknown) => void) {
+export function createEquipmentDetailWindow(t: Translate, reportError: (error: unknown) => void, language: () => Language) {
   const selected = signal<EquipmentDetailTarget | null>(null)
   const title = () => t('SuperPoE2 · Equipment Details', 'SuperPoE2 · 装备详情', 'SuperPoE2 · 裝備詳情', 'SuperPoE2 · 장비 상세 정보')
   cleanup(() => Window.get(windowId)?.close())
@@ -89,7 +91,13 @@ export function createEquipmentDetailWindow(t: Translate, reportError: (error: u
           </View></If>
           {groups().map(({ label, modifiers }) => <View style={detailSection}>
             <Caption value={label} />
-            {modifiers.map(({ text }) => <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{text}</Text>)}
+            {modifiers.map(({ text }) => {
+              const description = () => marketModifierDescription(language(), text)
+              return <View style={{ gap: 2 }}>
+                <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{text}</Text>
+                <If when={description()}><Text style={{ color: '#bababa', fontSize: 12 }}>{description()}</Text></If>
+              </View>
+            })}
           </View>)}
           <If when={hint()?.affixTiers?.length}>
             <View style={detailSection}>

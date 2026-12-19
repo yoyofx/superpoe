@@ -79,7 +79,7 @@ export function NewBuildDialog(props: {
   }
   const choice = (label: string, description: string, selected: boolean, choose: () => void, wide = false, source?: string) =>
     <Button accessibilityLabel={label} selected={selected} onPress={choose} focusVisibleStyle={focusRing}
-      hoverStyle={{ borderColor: '#806d4a', backgroundColor: '#211e17' }}
+      hoverStyle={{ borderColor: '#806d4a', backgroundColor: '#202020' }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 76, padding: 9,
         flexGrow: 1, width: wide ? '100%' : '30%', minWidth: wide ? 0 : 170,
         borderWidth: 1, borderColor: selected ? '#8d7748' : '#3f3b33', backgroundColor: selected ? '#1d1b14' : '#141613' }}>
@@ -94,19 +94,19 @@ export function NewBuildDialog(props: {
   return <Dialog open role="dialog" accessibilityLabel={title()} animation="none" closeOnBackdropPress={false}
     onOpenChange={({ open }) => { if (!open) props.onCancel() }} backdropStyle={{ backgroundColor: '#000000bb' }}
     style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: '100%', maxWidth: 720, maxHeight: '100%', borderWidth: 1, borderColor: '#62583f', backgroundColor: '#111310' }}>
+    <View style={{ width: '100%', maxWidth: 720, maxHeight: '100%', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18,
-        paddingVertical: 12, borderBottomWidth: 1, borderColor: '#403b30', backgroundColor: '#181914' }}>
+        paddingVertical: 12, borderBottomWidth: 1, borderColor: '#403b30', backgroundColor: '#161616' }}>
         <View style={{ gap: 3 }}><Text style={{ color: '#8a8170', fontSize: 11 }}>{title()}</Text>
-          <Text style={{ color: '#dfd0aa', fontFamily: 'Georgia', fontSize: 18 }}>{heading()}</Text></View>
+          <Text style={{ color: '#f1f1f1', fontFamily: 'Georgia', fontSize: 18 }}>{heading()}</Text></View>
         <Command icon="X" compact label={t('Close', '关闭', '關閉', '닫기')} onPress={props.onCancel} />
       </View>
       <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: '#39362e' }}>
         {[t('Class', '职业', '職業', '클래스'), t('Ascendancy', '升华', '昇華', '전직'), t('Details', '基础信息', '基本資訊', '정보')].map((label, index) =>
           <View style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-            backgroundColor: step() === index + 1 ? '#211e17' : '#111310' }}>
+            backgroundColor: step() === index + 1 ? '#202020' : '#101010' }}>
             <View style={{ width: 21, height: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
-              borderColor: step() === index + 1 ? '#8f7847' : '#454137' }}>
+              borderColor: step() === index + 1 ? '#8f7847' : '#333333' }}>
               <Text style={{ color: step() > index + 1 ? '#8ca98c' : '#c4ad78', fontSize: 11 }}>{step() > index + 1 ? '✓' : String(index + 1)}</Text>
             </View>
             <Text style={{ color: step() === index + 1 ? '#d0bd8b' : '#827c70', fontSize: 12 }}>{label}</Text>
