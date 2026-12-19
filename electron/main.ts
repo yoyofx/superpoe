@@ -63,6 +63,7 @@ import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
 import { detectGameDirectory, inspectGameDirectory } from './gameDirectoryService.js'
 import { launchGameClient } from './gameLaunchService.js'
+import type { CampaignLogTrackingState } from '../src/types/campaignStats.js'
 import type { GameLaunchResult } from '../src/types/gameDirectory.js'
 import { GameClipboardService, processIsElevated } from './priceCheck/GameClipboardService.js'
 import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
@@ -72,8 +73,6 @@ import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
-import { getStoryGuideLibraryPath, loadStoryGuideLibrary, readStoryGuideFile, saveStoryGuideFile } from './storyGuideStore.js'
-import { STORY_GUIDE_LIBRARY_MAX_BYTES } from '../src/engine/storyGuidePackage.js'
 import type { EquipmentTryOnOpenRequest } from '../src/types/tryOn.js'
 import type { EquipmentDiffStat, EquipmentDifferenceResult } from '../src/equipmentDifference/types.js'
 
@@ -143,20 +142,6 @@ interface AnalysisImageCapturePayload {
   width: number
   height: number
   scale?: number
-}
-
-interface StoryGuidePackageSavePayload {
-  content: string
-  fileName?: string
-}
-
-function validateStoryGuidePackageSavePayload(value: unknown): StoryGuidePackageSavePayload {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid story guide package payload')
-  const payload = value as Partial<StoryGuidePackageSavePayload>
-  if (typeof payload.content !== 'string' || Buffer.byteLength(payload.content, 'utf8') > STORY_GUIDE_LIBRARY_MAX_BYTES) throw new Error('Invalid story guide package content')
-  const baseName = path.basename(typeof payload.fileName === 'string' ? payload.fileName : 'library.json')
-  const safeName = baseName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'library.json'
-  return { content: payload.content, fileName: safeName.toLowerCase().endsWith('.json') ? safeName : `${safeName}.json` }
 }
 
 function validateAnalysisImageDataUrl(value: unknown): string {
@@ -320,6 +305,7 @@ app.setName(productName)
 const authStoragePath = path.join(userDataPath, 'auth', 'session.bin')
 const clientLogger = new ClientLogger(path.join(userDataPath, 'logs'))
 let isQuitting = false
+const campaignLogTrackingSettingsPath = path.join(userDataPath, 'timer', 'log-tracking.json')
 
 // Record fatal main process errors without changing how Electron handles them.
 process.on('uncaughtExceptionMonitor', (error, origin) => {
@@ -500,7 +486,6 @@ let findBetterWindowManager: FindBetterWindowManager | null = null
 let equipmentTryOnWindowManager: EquipmentTryOnWindowManager | null = null
 let timerWindowManager: TimerWindowManager | null = null
 let gameLogTimerController: GameLogTimerController | null = null
-let storyGuideArea: { areaId: string; enteredAt: number } | null = null
 let priceCheckHotkey = ''
 let priceCheckCaptureInFlight = false
 let defaultRealm: MarketRealm = 'global'
@@ -535,6 +520,47 @@ function registerPriceCheckHotkey(enabled: boolean, requestedHotkey: string): { 
       priceCheckWindowManager?.show()
       priceCheckCoordinator?.reportError(new Error('Price checker is unavailable'))
       return
+
+function readCampaignLogTrackingEnabled(): boolean {
+  try {
+    const stored = JSON.parse(readFileSync(campaignLogTrackingSettingsPath, 'utf8')) as { enabled?: unknown }
+    return stored.enabled !== false
+  } catch {
+    return true
+  }
+}
+
+let campaignLogTrackingEnabled = readCampaignLogTrackingEnabled()
+
+function getCampaignLogTrackingState(): CampaignLogTrackingState {
+  return gameLogTimerController?.getTrackingState() ?? {
+    enabled: campaignLogTrackingEnabled,
+    logPath: null,
+  }
+}
+
+function writeCampaignLogTrackingEnabled(enabled: boolean): void {
+  mkdirSync(path.dirname(campaignLogTrackingSettingsPath), { recursive: true })
+  writeFileSync(campaignLogTrackingSettingsPath, JSON.stringify({ enabled }), 'utf8')
+}
+
+function setCampaignLogTrackingEnabled(enabled: boolean): void {
+  if (campaignLogTrackingEnabled === enabled) return
+  campaignLogTrackingEnabled = enabled
+  gameLogTimerController?.setTrackingEnabled(enabled)
+  try {
+    writeCampaignLogTrackingEnabled(enabled)
+  } catch (error) {
+    console.warn('[Timer] Could not persist campaign tracking state', error)
+  }
+  broadcastCampaignLogTrackingState()
+}
+
+function broadcastCampaignLogTrackingState(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send('campaign-log-tracking:changed', getCampaignLogTrackingState())
+}
+
     }
     const coordinator = priceCheckCoordinator
     const windowManager = priceCheckWindowManager
@@ -1269,8 +1295,6 @@ function createWindow(): BrowserWindow {
   )
   gameLogTimerController = new GameLogTimerController((event) => {
     if (event.type === 'area-entered') {
-      storyGuideArea = { areaId: event.areaId, enteredAt: Date.now() }
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('story-guide:area-changed', storyGuideArea)
       const segment = campaignSegmentForAreaId(event.areaId)
       if (segment) timerWindowManager?.setStoryArea(event.areaId, segment)
     }
@@ -1327,6 +1351,9 @@ function createWindow(): BrowserWindow {
         activeItemSetId: buildContext.activeItemSetId ?? '',
         activeWeaponSet: buildContext.activeWeaponSet ?? 1,
         buildItemId: buildContext.buildItemId,
+    (mode) => {
+      setCampaignLogTrackingEnabled(mode === 'campaign')
+    },
         configOverrides: buildContext.configOverrides,
       }
       const contextKey = `find-better:${createHash('sha256').update(JSON.stringify({ ...context, slotName })).digest('hex').slice(0, 48)}`
@@ -1338,6 +1365,8 @@ function createWindow(): BrowserWindow {
         if (!listing.raw) continue
         try {
           let candidateRaw = canonicalRawCache.get(listing.id) || listing.raw
+  gameLogTimerController.setTrackingEnabled(campaignLogTrackingEnabled)
+  if (campaignLogTrackingEnabled) timerWindowManager.setVisible(true, 'campaign')
           if (!canonicalRawCache.has(listing.id)) {
             const normalized = await pobLuaService.normalizeItem(normalizePobItemForLua(candidateRaw)).catch(() => undefined)
             if (normalized?.success && normalized.item?.raw) candidateRaw = normalized.item.raw
@@ -2541,51 +2570,27 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     }
     gameOverlayProbe.finishToolbarMove()
   })
-  ipcMain.handle('story-guide:current-area', (event) => {
-    requireMainWindowSender(event)
-    return storyGuideArea
-  })
-  ipcMain.handle('story-guide:load-library', (event) => {
-    requireMainWindowSender(event)
-    return loadStoryGuideLibrary(userDataPath)
-  })
-  ipcMain.handle('story-guide:save-library', async (event, value: unknown) => {
-    requireMainWindowSender(event)
-    if (typeof value !== 'string') throw new Error('剧情资源库内容无效。')
-    const filePath = getStoryGuideLibraryPath(userDataPath)
-    await saveStoryGuideFile(filePath, value)
-    return { path: filePath }
-  })
-  ipcMain.handle('story-guide:open-package', async (event) => {
-    const window = requireMainWindowSender(event)
-    const result = await dialog.showOpenDialog(window, {
-      title: desktopText(uiLanguage, 'Import Story Guide Package', '导入剧情资源包', '匯入劇情資源包', '스토리 가이드 패키지 가져오기'),
-      filters: [{ name: 'SuperPoE Story Guide', extensions: ['json', 'spoe-story'] }],
-      properties: ['openFile'],
-    })
-    if (result.canceled || !result.filePaths[0]) return { canceled: true }
-    const filePath = path.resolve(result.filePaths[0])
-    const content = await readStoryGuideFile(filePath)
-    return { canceled: false, filePath, content }
-  })
-  ipcMain.handle('story-guide:save-package', async (event, value: unknown) => {
-    const window = requireMainWindowSender(event)
-    const payload = validateStoryGuidePackageSavePayload(value)
-    const result = await dialog.showSaveDialog(window, {
-      title: desktopText(uiLanguage, 'Export Story Guide Package', '导出剧情资源包', '匯出劇情資源包', '스토리 가이드 패키지 내보내기'),
-      defaultPath: payload.fileName,
-      filters: [{ name: 'SuperPoE Story Guide', extensions: ['json'] }],
-    })
-    if (result.canceled || !result.filePath) return { canceled: true }
-    const filePath = path.resolve(result.filePath.toLowerCase().endsWith('.json') ? result.filePath : `${result.filePath}.json`)
-    await saveStoryGuideFile(filePath, payload.content)
-    return { canceled: false, filePath }
-  })
-  ipcMain.handle('story-guide:campaign-statistics', (event, page: unknown) => {
+  ipcMain.handle('campaign-statistics:get', (event, page: unknown) => {
     requireMainWindowSender(event)
     if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0) throw new Error('Invalid statistics page')
     if (!timerWindowManager) throw new Error('Timer is unavailable')
     return timerWindowManager.getCampaignStatistics(page)
+  })
+  ipcMain.handle('campaign-log-tracking:get', (event) => {
+    requireMainWindowSender(event)
+    return getCampaignLogTrackingState()
+  })
+  ipcMain.handle('campaign-log-tracking:set-enabled', (event, enabled: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid log tracking state')
+    setCampaignLogTrackingEnabled(enabled)
+    if (enabled) {
+      timerWindowManager?.setVisible(true, 'campaign')
+    } else {
+      timerWindowManager?.setVisible(false)
+      timerWindowManager?.leaveCampaignMode()
+    }
+    return getCampaignLogTrackingState()
   })
   ipcMain.handle('pob2:open-timer', (event) => {
     requireMainWindowSender(event)
@@ -2608,7 +2613,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     timerWindowManager.setVisible(visible, mode)
     return timerWindowManager.isVisible()
   })
-  ipcMain.handle('timer:open-story-guide', (event) => {
+  ipcMain.handle('timer:open-campaign-statistics', (event) => {
     if (!timerWindowManager) throw new Error('Timer is unavailable')
     timerWindowManager.enterCampaign(event.sender.id)
     if (!mainWindow || mainWindow.isDestroyed()) throw new Error('Main window is unavailable')
@@ -2616,7 +2621,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     mainWindow.show()
     mainWindow.focus()
     mainWindow.moveTop()
-    mainWindow.webContents.send('story-guide:open-requested')
+    mainWindow.webContents.send('campaign-statistics:open-requested')
   })
   ipcMain.handle('timer:get-state', (event) => {
     if (!timerWindowManager) throw new Error('Timer is unavailable')
@@ -3082,6 +3087,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!findBetterWindowManager?.owns(event.sender.id) || !priceCheckCoordinator || typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid find-better listing')
     return priceCheckCoordinator.visitHideout(value)
   })
+    broadcastCampaignLogTrackingState()
   ipcMain.handle('find-better:favorite', async (event, value: unknown) => {
     if (!findBetterWindowManager?.owns(event.sender.id) || !priceCheckCoordinator || typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid find-better listing')
     const reference = priceCheckCoordinator.listingReference(value)

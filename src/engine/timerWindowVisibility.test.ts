@@ -77,9 +77,10 @@ function createManager() {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-timer-visibility-'))
   directories.push(directory)
   const changed = vi.fn()
-  const manager = new TimerWindowManager('', 'http://localhost:3000', '', path.join(directory, 'bounds.json'), path.join(directory, 'campaign.sqlite'), changed)
+  const modeChanged = vi.fn()
+  const manager = new TimerWindowManager('', 'http://localhost:3000', '', path.join(directory, 'bounds.json'), path.join(directory, 'campaign.sqlite'), changed, modeChanged)
   managers.push(manager)
-  return { manager, changed }
+  return { manager, changed, modeChanged }
 }
 
 describe('timer visibility linkage', () => {
@@ -270,6 +271,34 @@ describe('timer visibility linkage', () => {
     expect(manager.getState(owner)).toMatchObject({ mode: 'campaign', state: 'paused', elapsed: 3000 })
     manager.setVisible(false)
     expect(windows().every(window => !window.isVisible())).toBe(true)
+  })
+
+  it('reports timer mode transitions and restores the previous non-campaign mode when racing closes', () => {
+    vi.useFakeTimers()
+    const { manager, modeChanged } = createManager()
+    manager.show()
+    const owner = windows()[0].webContents.id
+    manager.setMode(owner, 'system')
+    expect(modeChanged).toHaveBeenLastCalledWith('system')
+
+    manager.enterCampaign(owner)
+    expect(modeChanged).toHaveBeenLastCalledWith('campaign')
+    manager.setStoryArea('G1_town', 'act1')
+    manager.start(owner)
+    vi.advanceTimersByTime(1000)
+    manager.setVisible(false)
+    manager.leaveCampaignMode()
+
+    expect(modeChanged).toHaveBeenLastCalledWith('system')
+    expect(manager.isVisible()).toBe(false)
+    expect(manager.getState(owner)).toMatchObject({ mode: 'system', state: 'idle', elapsed: 0 })
+    manager.setMode(owner, 'system')
+    expect(modeChanged).toHaveBeenCalledTimes(3)
+    manager.setMode(owner, 'campaign')
+    expect(modeChanged).toHaveBeenLastCalledWith('campaign')
+    manager.setVisible(false)
+    manager.leaveCampaignMode()
+    expect(manager.getState(owner)).toMatchObject({ mode: 'system', elapsed: 0, campaign: { status: 'paused', elapsed: 1000 } })
   })
 
   it.each(['obsidian', 'ember', 'frost', 'strip'] as const)('prevents %s growth from fractional display rounding during repeated moves', (skin) => {

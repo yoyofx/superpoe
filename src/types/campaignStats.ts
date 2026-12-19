@@ -1,4 +1,9 @@
-export type CampaignStatsSegment = 'act1' | 'act2' | 'act3' | 'act4' | 'interlude'
+export type CampaignStatsSegment = 'act1' | 'act2' | 'act3' | 'act4' | 'act5' | 'act6'
+
+export interface CampaignLogTrackingState {
+  enabled: boolean
+  logPath: string | null
+}
 
 export interface CampaignRunRecord {
   id: number

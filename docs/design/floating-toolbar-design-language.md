@@ -1,9 +1,9 @@
 # SuperPoE2 悬浮工具栏 UI 设计语言
 
-> 状态：页面试点规范，已应用于游戏浮层、构筑中心、构筑编辑器、关于页、全局设置弹窗、公共页面顶部栏、通货行情、剧情竞速、语音社区、资料参考、装备仓库与集市增强
+> 状态：页面试点规范，已应用于游戏浮层、构筑中心、构筑编辑器、关于页、全局设置弹窗、公共页面顶部栏、通货行情、竞速统计、语音社区、资料参考、装备仓库与集市增强
 > 更新日期：2026-12-19
 > 适用范围：桌面端页面级视觉结构、功能卡片与通用浮岛控件
-> 关联：[桌面端 UI 设计规范](./superpoe-ui-design-spec.md) · [剧情竞速地图雷达维护](../story-guide-map-radar-maintenance.md)
+> 关联：[桌面端 UI 设计规范](./superpoe-ui-design-spec.md) · [地图雷达维护](../story-guide-map-radar-maintenance.md)
 
 ## 1. 来源与目标
 
@@ -154,9 +154,8 @@
 - 所有带独立页面标题的桌面页共用一个 18px 圆角顶部浮岛：品牌区、返回与页面标题、右侧全局操作保持在同一面板内；顶部栏左右保留 `12px` 页边距。
 - 除构筑中心外，公共页面顶部栏使用更内收的近黑渐变（`#060606 → #020202`）和 `#1B1B1B` 细描边，弱化全宽页头的存在感，让内容区和主要操作成为视觉重点；构筑中心顶部保持 `#0F0F0F → #070707`。
 - 顶部栏第一列继续对齐 `210px` 左侧导航轨道，页面内容从 `导航宽度 + 12px` 开始，右侧保留 `12px` 页边距；窄屏下导航依次收敛到 `190px` 和隐藏。
-- 页面级工具条（例如剧情竞速操作区、通货行情筛选条、社区与资料浏览条）使用 `16px` 圆角浮岛或外层面板内的完整顶栏，不再做成贴边的旧式矩形黑条。
+- 页面级工具条（例如通货行情筛选条、社区与资料浏览条）使用 `16px` 圆角浮岛或外层面板内的完整顶栏，不再做成贴边的旧式矩形黑条。
 - 同一语义组内的页面操作与设置应合并到同一个顶部浮岛；桌面宽度下优先共用同一行，只有窄视口空间不足时才通过低对比分隔线响应式降级为两行，不能拆成两个互不相连的独立卡片。
-- 剧情竞速顶栏在宽屏下将页面操作与自动跟随合并为同一行，说明与状态文案采用单行省略并提供悬停完整提示；`1240px` 以下允许自动跟随降级到第二行。
 - 集市增强的页面标签作为公共顶部栏的第二行保留在同一个浮岛内；活动标签使用中性灰描边与石墨渐变，不再使用底部硬下划线。
 - 构筑编辑器将第一行构筑状态与文件操作、第二行页面标签与天赋工具合并进同一个 `18px` 圆角浮岛；两行之间仅用细线分隔，活动标签使用中性灰描边与石墨渐变，搜索框、下拉、模式切换、缩放和文件操作统一为 `9-10px` 圆角控件，服务器下拉与导出弹层沿用浮岛面板并保持高于第二行。装备内容区（人物面板、纸娃娃舞台、装备详情浮窗、珠宝匣/右键菜单与更换装备选择器）已按同一语言迁移为圆角浮岛；天赋树、技能和计算内部仍保持原有高密度布局。
 - 语音社区与资料参考的内嵌浏览器工具条使用 `16px` 圆角顶条，浏览区使用 `18px` 圆角外框；WebContentsView 宿主仍按可见区域实时计算 bounds，不使用 `transform` 影响尺寸。
@@ -195,7 +194,7 @@
   - 公共页面顶部栏：[`src/components/WorkbenchPageHeader.tsx`](../../src/components/WorkbenchPageHeader.tsx) 及 [`src/index.css`](../../src/index.css) 中 `workbench-page-screen` 作用域
   - 构筑编辑器：[`src/components/Toolbar.tsx`](../../src/components/Toolbar.tsx)、[`src/App.tsx`](../../src/App.tsx) 及 [`src/index.css`](../../src/index.css) 中 `build-editor-screen` 作用域
   - 通货行情：[`src/components/market/currency/CurrencyMarketPage.tsx`](../../src/components/market/currency/CurrencyMarketPage.tsx) 及 `currency-market-page` 作用域
-  - 剧情竞速：[`src/components/story/StoryGuidePage.tsx`](../../src/components/story/StoryGuidePage.tsx) 与 [`src/components/story/storyGuide.css`](../../src/components/story/storyGuide.css)
+  - 竞速统计：[`src/components/story/CampaignStatisticsPage.tsx`](../../src/components/story/CampaignStatisticsPage.tsx)、[`src/components/story/CampaignStatistics.tsx`](../../src/components/story/CampaignStatistics.tsx) 与 [`src/components/story/storyGuide.css`](../../src/components/story/storyGuide.css)
   - 语音社区、资料参考与装备仓库：[`src/components/CommunityPage.tsx`](../../src/components/CommunityPage.tsx)、[`src/components/ReferencePage.tsx`](../../src/components/ReferencePage.tsx)、[`src/components/EquipmentLibraryPage.tsx`](../../src/components/EquipmentLibraryPage.tsx) 及 `embedded-browser-page`、`library-screen` 作用域
 - 页面样式加载顺序可能因代码拆分而变化。覆盖既有组件样式时使用足够的页面作用域特异性，例如 `.build-center.game-overlays-page .game-overlays-content .sg-control-switch`。
 - 复用现有 Lucide 图标与品牌 LOGO 资源，不自造图标体系。
@@ -210,7 +209,7 @@
 5. **处理弹窗与降级**：同步预览/确认弹窗、窄屏断点、减少动画和 focus-visible。
 6. **验证与记录**：构建、类型检查、在运行界面截图确认；更新对应页面维护文档与任务看板。
 
-当前已完成游戏浮层、构筑中心、构筑编辑器（含顶部工具栏、装备工作区、装备详情浮窗与更换装备选择器）、关于页、全局设置弹窗、公共页面顶部栏、通货行情、剧情竞速、语音社区、资料参考、装备仓库（含详情浮窗与悬停预览）与集市增强页面壳的迁移。高密度表格、地图画布、浏览器页面和编辑器内部行保持紧凑，不继续套卡片。
+当前已完成游戏浮层、构筑中心、构筑编辑器（含顶部工具栏、装备工作区、装备详情浮窗与更换装备选择器）、关于页、全局设置弹窗、公共页面顶部栏、通货行情、竞速统计、语音社区、资料参考、装备仓库（含详情浮窗与悬停预览）与集市增强页面壳的迁移。高密度表格、地图画布、浏览器页面和编辑器内部行保持紧凑，不继续套卡片。
 
 ## 9. 验收清单
 

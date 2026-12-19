@@ -50,22 +50,24 @@ const agent: AgentBridge = {
 }
 contextBridge.exposeInMainWorld('pob2Agent', agent)
 
-contextBridge.exposeInMainWorld('pob2StoryGuide', {
-  getCampaignStatistics: (page = 0) => ipcRenderer.invoke('story-guide:campaign-statistics', page) as Promise<import('../src/types/campaignStats.js').CampaignStatistics>,
-  getCurrentArea: () => ipcRenderer.invoke('story-guide:current-area'),
-  loadLibrary: () => ipcRenderer.invoke('story-guide:load-library') as Promise<string | null>,
-  saveLibrary: (content: string) => ipcRenderer.invoke('story-guide:save-library', content) as Promise<{ path: string }>,
-  openPackage: () => ipcRenderer.invoke('story-guide:open-package') as Promise<{ canceled: boolean; filePath?: string; content?: string }>,
-  savePackage: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('story-guide:save-package', payload) as Promise<{ canceled: boolean; filePath?: string }>,
+contextBridge.exposeInMainWorld('pob2CampaignStats', {
+  getStatistics: (page = 0) => ipcRenderer.invoke('campaign-statistics:get', page) as Promise<import('../src/types/campaignStats.js').CampaignStatistics>,
+  getLogTrackingState: () => ipcRenderer.invoke('campaign-log-tracking:get') as Promise<import('../src/types/campaignStats.js').CampaignLogTrackingState>,
+  setLogTrackingEnabled: (enabled: boolean) => ipcRenderer.invoke('campaign-log-tracking:set-enabled', enabled) as Promise<import('../src/types/campaignStats.js').CampaignLogTrackingState>,
+  onLogTrackingStateChanged: (callback: (state: import('../src/types/campaignStats.js').CampaignLogTrackingState) => void) => {
+    const handler = (_event: unknown, state: unknown) => {
+      if (!state || typeof state !== 'object') return
+      const value = state as { enabled?: unknown; logPath?: unknown }
+      if (typeof value.enabled !== 'boolean' || (value.logPath !== null && typeof value.logPath !== 'string')) return
+      callback({ enabled: value.enabled, logPath: value.logPath })
+    }
+    ipcRenderer.on('campaign-log-tracking:changed', handler)
+    return () => { ipcRenderer.removeListener('campaign-log-tracking:changed', handler) }
+  },
   onOpenRequested: (callback: () => void) => {
     const handler = () => callback()
-    ipcRenderer.on('story-guide:open-requested', handler)
-    return () => { ipcRenderer.removeListener('story-guide:open-requested', handler) }
-  },
-  onAreaChanged: (callback: (area: import('../src/types/storyGuide.js').StoryAreaEvent) => void) => {
-    const handler = (_event: unknown, area: import('../src/types/storyGuide.js').StoryAreaEvent) => callback(area)
-    ipcRenderer.on('story-guide:area-changed', handler)
-    return () => { ipcRenderer.removeListener('story-guide:area-changed', handler) }
+    ipcRenderer.on('campaign-statistics:open-requested', handler)
+    return () => { ipcRenderer.removeListener('campaign-statistics:open-requested', handler) }
   },
 })
 

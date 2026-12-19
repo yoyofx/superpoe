@@ -1,6 +1,7 @@
 import { promises as fs, watch, type FSWatcher, type Stats } from 'node:fs'
 import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
+import type { CampaignLogTrackingState } from '../src/types/campaignStats.js'
 
 const READ_CHUNK_SIZE = 64 * 1024
 const POLL_INTERVAL_MS = 350
@@ -244,6 +245,7 @@ export class GameLogTimerController {
   private currentExecutablePath?: string
   private activeAreaId?: string
   private currentLogPath?: string
+  private trackingEnabled = true
 
   constructor(private readonly onEvent: (event: GameLogMapEvent) => void) {
     this.parser = new GameLogMapParser((event) => this.handleEvent(event))
@@ -254,12 +256,32 @@ export class GameLogTimerController {
     this.realm = realm
     this.gameDirectory = gameDirectory?.trim() || undefined
     this.currentExecutablePath = runningExecutablePath?.trim() || undefined
-    this.refreshPath()
+    if (this.trackingEnabled) this.refreshPath()
   }
 
   setRunningExecutablePath(executablePath: string | undefined): void {
     this.currentExecutablePath = executablePath?.trim() || undefined
-    if (!this.gameDirectory) this.refreshPath()
+    if (this.trackingEnabled && !this.gameDirectory) this.refreshPath()
+  }
+
+  setTrackingEnabled(enabled: boolean): void {
+    if (enabled === this.trackingEnabled) return
+    this.trackingEnabled = enabled
+    if (!enabled) {
+      this.finishActiveArea()
+      this.parser.reset()
+      this.tailer.stop()
+      this.currentLogPath = undefined
+      return
+    }
+    this.refreshPath()
+  }
+
+  getTrackingState(): CampaignLogTrackingState {
+    return {
+      enabled: this.trackingEnabled,
+      logPath: this.trackingEnabled ? this.currentLogPath ?? null : null,
+    }
   }
 
   dispose(): void {

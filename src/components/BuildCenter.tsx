@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartNoAxesCombined } from 'lucide-react'
-import { AlertTriangle, Archive, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
+import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
 import { TreeAssetImage } from '@/components/TreeAssetImage'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
@@ -33,7 +33,7 @@ interface BuildCenterProps {
   onAutoUpdateError: (message: string) => void
   onTradeCenter: () => void
   onCurrencyMarket: () => void
-  onStoryGuide: () => void
+  onCampaignStats: () => void
   onGameOverlays: () => void
   onCommunity: () => void
   onLibrary: () => void
@@ -47,7 +47,7 @@ interface BuildCenterProps {
   onLaunchGame: () => void
 }
 
-export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'story' | 'currency' | 'game-overlays'
+export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays'
 
 interface BuildCenterNavProps {
   active: BuildCenterNavPage
@@ -56,7 +56,7 @@ interface BuildCenterNavProps {
   onLibrary: () => void
   onTradeCenter: () => void
   onCurrencyMarket: () => void
-  onStoryGuide: () => void
+  onCampaignStats: () => void
   onGameOverlays: () => void
   onCommunity: () => void
   onReference: () => void
@@ -96,7 +96,7 @@ interface RowMenuState {
   top: number
 }
 
-export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
+export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
@@ -134,9 +134,9 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
             <span className="build-center-nav-tooltip" role="tooltip">{l('Check currency prices and manage live loot filters.', '查看通货价格，管理实时过滤器', '查看通貨價格，管理即時篩選器', '화폐 시세를 확인하고 실시간 아이템 필터를 관리합니다.')}</span>
           </span>
         </button>
-        <button className={active === 'story' ? 'active' : ''} aria-current={active === 'story' ? 'page' : undefined} onClick={onStoryGuide}>
-          <span className="build-center-nav-main"><BookOpen aria-hidden="true" /><span>{l('Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱')}</span>
-            <span className="build-center-nav-tooltip" role="tooltip">{l('Follow campaign routes and track how long each act takes.', '查看剧情路线，记录各章节的开荒用时', '查看劇情路線，記錄各章節的開荒耗時', '캠페인 경로를 확인하고 각 막의 소요 시간을 기록합니다.')}</span>
+        <button className={active === 'campaign-stats' ? 'active' : ''} aria-current={active === 'campaign-stats' ? 'page' : undefined} onClick={onCampaignStats}>
+          <span className="build-center-nav-main"><BarChart3 aria-hidden="true" /><span>{l('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계')}</span>
+            <span className="build-center-nav-tooltip" role="tooltip">{l('Review chapter times and completed run history.', '查看各章节用时、历史成绩和总用时统计', '查看各章節用時、歷史成績與總用時統計', '각 막의 소요 시간과 완료 기록을 확인합니다.')}</span>
           </span>
         </button>
         <button className={active === 'game-overlays' ? 'active' : ''} aria-current={active === 'game-overlays' ? 'page' : undefined} onClick={onGameOverlays}>
@@ -215,7 +215,7 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
   )
 }
 
-export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
+export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
   const treeVersion = useTreeStore((state) => state.treeVersion)
@@ -340,7 +340,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
 
   return (
     <div className="build-center build-center-home">
-      <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
+      <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onCampaignStats={onCampaignStats} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
       <header className="center-app-bar">
         <div className="center-hero">
           <span className="center-hero-mark" aria-hidden="true">

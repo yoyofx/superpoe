@@ -52,15 +52,12 @@ declare global {
       setRoute(mode: import('./types/gameRadar').GameRadarRouteMode, target: string): Promise<void>
       onStatusChanged(callback: (status: import('./types/gameRadar').GameRadarStatus) => void): () => void
     }
-    pob2StoryGuide?: {
-      getCampaignStatistics(page?: number): Promise<import('@/types/campaignStats').CampaignStatistics>
-      getCurrentArea(): Promise<import('@/types/storyGuide').StoryAreaEvent | null>
-      loadLibrary(): Promise<string | null>
-      saveLibrary(content: string): Promise<{ path: string }>
-      openPackage(): Promise<{ canceled: boolean; filePath?: string; content?: string }>
-      savePackage(payload: { content: string; fileName: string }): Promise<{ canceled: boolean; filePath?: string }>
+    pob2CampaignStats?: {
+      getStatistics(page?: number): Promise<import('@/types/campaignStats').CampaignStatistics>
+      getLogTrackingState(): Promise<import('@/types/campaignStats').CampaignLogTrackingState>
+      setLogTrackingEnabled(enabled: boolean): Promise<import('@/types/campaignStats').CampaignLogTrackingState>
+      onLogTrackingStateChanged(callback: (state: import('@/types/campaignStats').CampaignLogTrackingState) => void): () => void
       onOpenRequested(callback: () => void): () => void
-      onAreaChanged(callback: (area: import('@/types/storyGuide').StoryAreaEvent) => void): () => void
     }
     superpoePriceCheck?: {
       open(request: import('@/types/market').PriceCheckOpenRequest): Promise<import('@/types/market').PriceCheckContextState>
@@ -154,9 +151,9 @@ declare global {
           runId: number | null
           status: 'idle' | 'running' | 'paused' | 'completed'
           elapsed: number
-          currentSegment: 'act1' | 'act2' | 'act3' | 'act4' | 'interlude' | null
+          currentSegment: 'act1' | 'act2' | 'act3' | 'act4' | 'act5' | 'act6' | null
           currentAreaId: string | null
-          segments: Array<{ key: 'act1' | 'act2' | 'act3' | 'act4' | 'interlude'; elapsed: number; status: 'current' | 'completed' | 'pending' }>
+          segments: Array<{ key: 'act1' | 'act2' | 'act3' | 'act4' | 'act5' | 'act6'; elapsed: number; status: 'current' | 'completed' | 'pending' }>
         }
       }>
       setMode(mode: 'map' | 'campaign' | 'system'): Promise<void>
@@ -171,7 +168,7 @@ declare global {
       minimize(): Promise<void>
       openSettings(): Promise<void>
       openCampaign(): Promise<void>
-      openStoryGuide(): Promise<void>
+      openCampaignStatistics(): Promise<void>
       closeSettings(): Promise<void>
       setSkin(skin: 'obsidian' | 'ember' | 'frost' | 'strip'): Promise<void>
       onSkinChanged(callback: (skin: string) => void): () => void
