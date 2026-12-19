@@ -19,6 +19,7 @@ import { UnifiedImportDialog, type ImportConfirmation } from '@/components/Unifi
 import { importPobBuildCode } from '@/engine/importPobBuildCode'
 import { normalizePobBuildCodeResult } from '@/engine/pobItemCompatibility'
 import { canCheckBuildUpdate, createImportedBuildAutoUpdate, fetchBuildUpdate, startBuildAutoUpdates } from '@/engine/buildAutoUpdate'
+import { loadReferenceAutoUpdate } from '@/engine/referenceSites'
 import type { SavedBuild } from '@/types/tree'
 import type { ReferencePoeNinjaImportResult, ReferenceSiteId } from '@/types/reference'
 import { NativeBuildOpenDialog } from '@/components/NativeBuildOpenDialog'
@@ -130,7 +131,7 @@ function AuthenticatedWorkspace() {
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
   const [marketWorkspace, setMarketWorkspace] = useState<MarketWorkspaceView>('market')
-  const [referenceSite, setReferenceSite] = useState<ReferenceSiteId>('ninja')
+  const [referenceSite, setReferenceSite] = useState<ReferenceSiteId | null>(null)
   const [monitoring, setMonitoring] = useState<MarketMonitoringSnapshot | null>(null)
   const [buildName, setBuildName] = useState(l('Untitled build', '未命名构筑', '未命名構築', '이름 없는 빌드'))
   const [activeBuildId, setActiveBuildId] = useState<string | null>(null)
@@ -381,12 +382,6 @@ function AuthenticatedWorkspace() {
   useEffect(() => {
     if (screen !== 'community') {
       void window.pob2Community?.deactivate().catch(() => {})
-    }
-  }, [screen])
-
-  useEffect(() => {
-    if (screen !== 'reference') {
-      void window.pob2Reference?.deactivate().catch(() => {})
     }
   }, [screen])
 
@@ -670,6 +665,21 @@ function AuthenticatedWorkspace() {
       autoUpdate,
     })
   }, [handleImportConfirmation])
+
+  useEffect(() => {
+    const bridge = window.pob2Reference
+    if (!bridge) return
+    return bridge.onPoeNinjaImport((event) => {
+      if (event.status !== 'success') return
+      void handleReferencePoeNinjaImport(event.result, loadReferenceAutoUpdate()).catch((error: unknown) => {
+        console.error('[Reference] Ninja build import failed', error)
+        setSaveNotice({
+          type: 'error',
+          message: `${uiText(lang, 'Unable to import Ninja build', '导入忍者网构筑失败', '匯入忍者網構築失敗', '닌자 빌드를 가져오지 못했습니다')} · ${error instanceof Error ? error.message : String(error)}`,
+        })
+      })
+    })
+  }, [handleReferencePoeNinjaImport, lang])
 
   const handleSave = useCallback(() => {
     setSaveStatus('saving')
@@ -1041,10 +1051,11 @@ function AuthenticatedWorkspace() {
     })
   }, [requestLogin, setScreen])
   const openCommunity = useCallback(() => setScreen('community'), [setScreen])
-  const openReference = useCallback((site: ReferenceSiteId) => {
-    setReferenceSite(site)
+  const openReference = useCallback((site?: ReferenceSiteId) => {
+    setReferenceSite(site ?? null)
     setScreen('reference')
   }, [setScreen])
+  useEffect(() => window.pob2Reference?.onOpenRequested?.(() => openReference()), [openReference])
   const openTimer = useCallback(async () => {
     if (!window.pob2Desktop?.openTimer) {
       setSaveNotice({ type: 'error', message: l('The map timer requires the desktop app.', '地图计时器需要桌面版应用。', '地圖計時器需要桌面版應用程式。', '지도 타이머는 데스크톱 앱이 필요합니다.') })
@@ -1170,7 +1181,7 @@ function AuthenticatedWorkspace() {
         : screen === 'game-overlays'
           ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'reference'
-          ? <ReferencePage initialSite={referenceSite} suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onPoeNinjaImport={handleReferencePoeNinjaImport} />
+          ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceSite} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'about'
           ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} />
         : screen === 'library'

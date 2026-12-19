@@ -3,9 +3,20 @@ import type { ReferenceSiteConfig } from '@/types/reference'
 export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = [
   { id: 'ninja', name: 'Ninja builds', url: 'https://ninja.710421059.xyz/poe2/builds', builtIn: true },
   { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/cn/', builtIn: true },
+  { id: 'poe-ninja', name: 'poe.ninja', url: 'https://poe.ninja/poe2/builds', builtIn: true },
+  { id: 'trade', name: 'Official Trade', url: 'https://www.pathofexile.com/trade2', builtIn: true },
+  { id: 'wiki', name: 'PoE2 Wiki', url: 'https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki', builtIn: true },
+  { id: 'craft', name: 'Craft of Exile', url: 'https://www.craftofexile.com/?game=poe2', builtIn: true },
+  { id: 'filterblade', name: 'FilterBlade', url: 'https://www.filterblade.xyz/?game=Poe2', builtIn: true },
+  { id: 'pobr', name: 'PoBR', url: 'https://pobr.win/', builtIn: true },
+  { id: 'skills', name: 'POE2 Skills', url: 'https://poe2skills.com/skill', builtIn: true },
+  { id: 'storyguide', name: 'Poe2Storyguide', url: 'https://liazr.github.io/Poe2Storyguide/', builtIn: true },
+  { id: 'official', name: 'Path of Exile 2', url: 'https://pathofexile2.com/en', builtIn: true },
+  { id: 'cn-official', name: 'PoE2 国服官网', url: 'https://poe2.qq.com/main.shtml', builtIn: true },
 ]
 
 const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
+const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
 const MAX_REFERENCE_SITES = 24
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
@@ -53,7 +64,12 @@ export function loadReferenceSites(storage: SettingsStorage | undefined = typeof
   if (!storage) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   try {
     const raw = storage.getItem(REFERENCE_SITES_STORAGE_KEY)
-    return raw ? normalizeReferenceSites(JSON.parse(raw)) : DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
+    if (!raw) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
+    const sites = normalizeReferenceSites(JSON.parse(raw))
+    const isLegacyDefaultPair = sites.length === 2
+      && sites[0]?.id === 'ninja' && sites[0]?.url === 'https://ninja.710421059.xyz/poe2/builds'
+      && sites[1]?.id === 'poe2db' && sites[1]?.url === 'https://poe2db.tw/cn/'
+    return isLegacyDefaultPair ? DEFAULT_REFERENCE_SITES.map((site) => ({ ...site })) : sites
   } catch {
     return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   }
@@ -75,6 +91,24 @@ export function createReferenceSiteId(existing: readonly ReferenceSiteConfig[]):
     candidate = `site-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
   } while (ids.has(candidate))
   return candidate.slice(0, 64)
+}
+
+export function loadReferenceAutoUpdate(storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): boolean {
+  if (!storage) return false
+  try {
+    return storage.getItem(REFERENCE_AUTO_UPDATE_STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+export function saveReferenceAutoUpdate(enabled: boolean, storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
+  if (!storage) return
+  try {
+    storage.setItem(REFERENCE_AUTO_UPDATE_STORAGE_KEY, enabled ? 'true' : 'false')
+  } catch {
+    // Keep the in-memory toggle usable when persistent storage is unavailable.
+  }
 }
 
 export const REFERENCE_SITE_LIMITS = {

@@ -35,6 +35,7 @@ declare global {
       getToolbarActions(): Promise<import('./types/gameOverlays').GameOverlayClickActions | null>
       setToolbarAction(id: import('./types/gameOverlays').GameOverlayClickFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
       setEnabled(enabled: boolean): Promise<void>
+      openReferenceOverlay(): Promise<void>
       onOpenRequested(callback: () => void): () => void
     }
     pob2GameRadar?: {
@@ -255,17 +256,21 @@ declare global {
       onEscape(callback: () => void): () => void
     }
     pob2Reference?: {
-      activate(bounds: import('@/types/market').MarketBounds, site: import('@/types/reference').ReferenceSiteConfig): Promise<import('@/types/reference').ReferenceViewState>
+      activate(bounds: import('@/types/market').MarketBounds): Promise<import('@/types/reference').ReferenceBrowserState>
       deactivate(): Promise<void>
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
-      setVisible(visible: boolean): Promise<void>
-      setSite(site: import('@/types/reference').ReferenceSiteConfig): Promise<void>
+      openTab(site: import('@/types/reference').ReferenceSiteConfig): Promise<import('@/types/reference').ReferenceBrowserState>
+      activateTab(id: string): Promise<void>
+      closeTab(id: string): Promise<void>
       navigate(command: import('@/types/reference').ReferenceNavigationCommand): Promise<void>
       openExternal(): Promise<void>
-      getState(): Promise<import('@/types/reference').ReferenceViewState>
-      onStateChanged(callback: (state: import('@/types/reference').ReferenceViewState) => void): () => void
+      getState(): Promise<import('@/types/reference').ReferenceBrowserState>
+      onStateChanged(callback: (state: import('@/types/reference').ReferenceBrowserState) => void): () => void
+      onOpenRequested(callback: () => void): () => void
       onPoeNinjaImport(callback: (event: import('@/types/reference').ReferencePoeNinjaImportEvent) => void): () => void
-      onEscape(callback: () => void): () => void
+    }
+    pob2ReferenceOverlayWindow?: {
+      close(): Promise<void>
     }
     pob2CurrencyMarket?: {
       listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/currencyMarket').CurrencyMarketLeague[]>

@@ -50,6 +50,17 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
     }
   }
 
+  const openReferenceOverlay = () => {
+    if (!bridge) {
+      setNotice('资料参考浮层需要 Windows 桌面版。')
+      return
+    }
+    setNotice('')
+    void Promise.resolve().then(() => bridge.openReferenceOverlay()).catch((error: unknown) => {
+      setNotice(`打开资料参考浮层失败：${error instanceof Error ? error.message : String(error)}`)
+    })
+  }
+
   const clickActions = toolbarActions ?? defaultGameOverlayClickActions
   const toolbarControl = (id: GameOverlayClickFeatureId) => <label className="game-overlay-toolbar-action">
     <span>工具栏点击</span>
@@ -81,7 +92,7 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
                   <i aria-hidden="true" />{enabled ? '运行中' : '已暂停'}
                 </span>
               </div>
-              <p id="game-overlays-description">开启后，游戏顶部的工具栏会显示状态图标和集市增强入口。点击状态图标会执行卡片中选定的操作，点击集市增强可直接打开对应工作区，点击齿轮可返回此页。程序启动时会自动开启总开关，手动关闭后会记住选择；关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
+              <p id="game-overlays-description">开启后，游戏顶部的工具栏会显示状态图标、集市增强和资料参考入口。点击状态图标会执行卡片中选定的操作，点击集市增强可直接打开对应工作区，点击资料参考会在游戏上方打开无边框、可拖动、始终置顶的资料参考浮层，点击齿轮可返回此页。程序启动时会自动开启总开关，手动关闭后会记住选择；关闭总开关会暂停所有浮层，再开启时恢复此前启用的功能。</p>
               <p className="sg-radar-warning">部分浮层会读取游戏进程，请慎重开启。</p>
             </div>
           </div>
@@ -108,6 +119,7 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
       </main>
       {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions}
         onOpenMarketEnhancement={nav.onTradeCenter}
+        onOpenReferenceBrowser={openReferenceOverlay}
         markerScale={status?.markerScale ?? defaultGameRadarMarkerScale}
         outlineOpacity={status?.outlineOpacity ?? defaultGameRadarOutlineOpacity} />}
     </div>

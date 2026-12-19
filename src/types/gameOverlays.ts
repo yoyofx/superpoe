@@ -5,6 +5,7 @@ export const gameOverlayClickFeatures = {
 
 export const gameOverlayActionFeatures = {
   'market-enhancement': { label: '集市增强', actionLabel: '打开集市增强' },
+  'reference-browser': { label: '资料参考', actionLabel: '打开资料参考浮层' },
 } as const
 
 export type GameOverlayClickFeatureId = keyof typeof gameOverlayClickFeatures
