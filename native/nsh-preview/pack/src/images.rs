@@ -5,8 +5,6 @@ use webp::{BitstreamFeatures, Decoder, Encoder, WebPConfig};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
-    Story,
-    LiteStory,
     Texture,
     Background,
     MasteryEffect,
@@ -58,11 +56,11 @@ impl Pixels {
     }
 
     fn eligible(data: &[u8], kind: Kind) -> Result<Option<Self>> {
-        if kind.scaled() || matches!(kind, Kind::LiteStory | Kind::Background) {
+        if kind.scaled() || kind == Kind::Background {
             let features = BitstreamFeatures::new(data).context("invalid WebP")?;
             // Keep extended metadata (ICC, EXIF, XMP) rather than stripping it during encoding.
             if features.has_animation()
-                || (kind != Kind::EditorIcon && features.has_alpha() != (kind != Kind::LiteStory))
+                || (kind != Kind::EditorIcon && !features.has_alpha())
                 || (data.get(12..16) == Some(b"VP8X")
                     && data.get(20).is_none_or(|flags| flags & 0x2c != 0))
             {
@@ -97,8 +95,7 @@ impl Pixels {
             || info.trns.is_some()
             || info.bit_depth != BitDepth::Eight
             || info.width.max(info.height) > 16383
-            || !(info.color_type == ColorType::Rgba
-                || (kind == Kind::Story && info.color_type == ColorType::Rgb))
+            || info.color_type != ColorType::Rgba
         {
             return Ok(None);
         }
@@ -158,9 +155,8 @@ impl Pixels {
             return false;
         }
         let limit: u64 = match kind {
-            Kind::Story => return self.rgba == other.rgba,
             Kind::Texture => 0,
-            Kind::LiteStory | Kind::MasteryEffect => 8,
+            Kind::MasteryEffect => 8,
             Kind::EditorIcon => 10,
             Kind::Background | Kind::TreeFrame => 6,
         };
@@ -191,16 +187,16 @@ pub fn compact(data: &[u8], kind: Kind) -> Result<Option<Vec<u8>>> {
         return Ok(None);
     };
     let mut config = WebPConfig::new().map_err(|_| anyhow!("cannot initialize libwebp"))?;
-    config.lossless = i32::from(matches!(kind, Kind::Story | Kind::Texture));
-    config.exact = i32::from(kind == Kind::Story);
-    config.method = if matches!(kind, Kind::Story | Kind::MasteryEffect | Kind::TreeFrame) {
+    config.lossless = i32::from(kind == Kind::Texture);
+    config.exact = 0;
+    config.method = if matches!(kind, Kind::MasteryEffect | Kind::TreeFrame) {
         4
     } else {
         5
     };
     config.use_sharp_yuv = i32::from(kind.scaled());
     config.quality = match kind {
-        Kind::LiteStory | Kind::MasteryEffect | Kind::TreeFrame => 82.0,
+        Kind::MasteryEffect | Kind::TreeFrame => 82.0,
         Kind::EditorIcon => 75.0,
         Kind::Background => 68.0,
         _ => 80.0,
@@ -250,7 +246,6 @@ mod tests {
         let a = Pixels::new(1, 1, vec![20, 30, 40, 0], true);
         let b = Pixels::new(1, 1, vec![0; 4], true);
         assert!(a.matches(&b, Kind::Texture));
-        assert!(!a.matches(&b, Kind::Story));
         assert!(!a.matches(&b, Kind::Background));
     }
 
@@ -258,11 +253,11 @@ mod tests {
     fn error_limits_are_per_channel_and_alpha_must_match() {
         let a = Pixels::new(1, 1, vec![0, 0, 0], false);
         let b = Pixels::new(1, 1, vec![8, 0, 0], false);
-        assert!(a.matches(&b, Kind::LiteStory));
+        assert!(a.matches(&b, Kind::MasteryEffect));
         assert!(!a.matches(&b, Kind::Background));
         assert!(!a.matches(
             &Pixels::new(1, 1, vec![0, 0, 0, 254], true),
-            Kind::LiteStory
+            Kind::MasteryEffect
         ));
     }
 

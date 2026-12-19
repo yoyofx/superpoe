@@ -8,10 +8,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[cfg(windows)]
-mod windows;
-#[cfg(windows)]
-pub use windows::MapTimer;
 #[cfg(test)]
 mod headless;
 
@@ -40,6 +36,7 @@ struct Visit {
     area: String,
     started: Instant,
     elapsed: Option<Duration>,
+    paused: Option<Duration>,
 }
 
 impl Default for State {
@@ -98,15 +95,28 @@ impl State {
                 area,
                 started: now,
                 elapsed: None,
+                paused: None,
             });
         }
     }
 
     fn finish(&mut self, now: Instant) {
         if let Some(visit) = &mut self.visit {
-            visit
-                .elapsed
-                .get_or_insert_with(|| now.saturating_duration_since(visit.started));
+            visit.elapsed.get_or_insert_with(|| {
+                visit
+                    .paused
+                    .unwrap_or_else(|| now.saturating_duration_since(visit.started))
+            });
+            visit.paused = None;
+        }
+    }
+
+    pub fn pause(&mut self, now: Instant) {
+        self.pending = None;
+        if let Some(visit) = &mut self.visit {
+            if visit.elapsed.is_none() && visit.paused.is_none() {
+                visit.paused = Some(now.saturating_duration_since(visit.started));
+            }
         }
     }
 
@@ -115,12 +125,15 @@ impl State {
             Some(visit) => (
                 if visit.elapsed.is_some() {
                     "finished"
+                } else if visit.paused.is_some() {
+                    "paused"
                 } else {
                     "running"
                 },
                 Some(visit.area.as_str()),
                 visit
                     .elapsed
+                    .or(visit.paused)
                     .unwrap_or_else(|| now.saturating_duration_since(visit.started))
                     .as_secs(),
             ),
@@ -182,6 +195,27 @@ mod tests {
         assert_eq!(state.snapshot(now + Duration::from_secs(13))["seconds"], 2);
         state.consume("Closing game gracefully", now + Duration::from_secs(14));
         assert_eq!(state.snapshot(now + Duration::from_secs(20))["seconds"], 3);
+    }
+
+    #[test]
+    fn disabling_tracking_pauses_without_faking_a_map_exit() {
+        let now = Instant::now();
+        let mut state = State::default();
+        state.consume(r#"Generating level 80 area "MapLive" with seed 1"#, now);
+        state.consume("[LOADING SCREEN]", now);
+        state.pause(now + Duration::from_secs(3));
+        assert_eq!(
+            state.snapshot(now + Duration::from_secs(60)),
+            json!({"source":"unconfigured","phase":"paused","area":"MapLive","seconds":3})
+        );
+        state.consume(
+            r#"Generating level 40 area "G2_town" with seed 1"#,
+            now + Duration::from_secs(61),
+        );
+        assert_eq!(
+            state.snapshot(now + Duration::from_secs(90)),
+            json!({"source":"unconfigured","phase":"finished","area":"MapLive","seconds":3})
+        );
     }
 
     #[test]

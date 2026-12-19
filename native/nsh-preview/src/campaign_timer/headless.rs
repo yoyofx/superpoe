@@ -1,7 +1,7 @@
 use super::{COMMANDS, STORE};
 use crate::{
+    campaign_log::{self, CampaignLog},
     client_log, map_timer,
-    story_guide::{self, log::StoryLog},
 };
 use nsh_core::{ApproxTextEngine, MountBatch, access::Capabilities};
 use nsh_engine::{Bundle, Engine, EngineConfig, HostChannel, MountSink};
@@ -34,7 +34,7 @@ host.post('fixture.campaignResult', { ready: true });
 "#;
 
 struct Probe {
-    _watcher: StoryLog,
+    _watcher: CampaignLog,
     _engine: Engine,
     host: HostChannel,
     results: mpsc::Receiver<Value>,
@@ -43,8 +43,7 @@ struct Probe {
 impl Probe {
     fn start(profile: &Path) -> Self {
         let host = HostChannel::new();
-        let location = story_guide::register_readonly(&host, profile, profile);
-        let watcher = StoryLog::start(profile, &host, Arc::default(), location);
+        let watcher = CampaignLog::start(profile, &host, Arc::default());
         let (sender, results) = mpsc::channel();
         host.handle("fixture.campaignResult", move |mut call| {
             let _ = sender.send(call.take_data());
@@ -53,7 +52,7 @@ impl Probe {
         let commands: Vec<_> = COMMANDS
             .into_iter()
             .chain(map_timer::COMMANDS)
-            .chain(story_guide::log::COMMANDS)
+            .chain(campaign_log::COMMANDS)
             .chain(["fixture.campaignResult"])
             .collect();
         bundle.policy.declared =
@@ -68,7 +67,9 @@ impl Probe {
             results,
         };
         assert_eq!(probe.receive(), json!({ "ready": true }));
-        probe.wait_for("storyGuide.logStatus", |value| value == "ready");
+        if probe.call("campaignTimer.tracking", Value::Null) == true {
+            probe.wait_for("mapTimer.read", |value| value["source"] == "ready");
+        }
         probe
     }
 
@@ -136,13 +137,14 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
         .append(true)
         .open(&path)
         .unwrap();
-    enter(&mut log, "P3_Town");
-    let settings = profile.join(story_guide::log::SETTINGS);
+    enter(&mut log, "G6_town");
+    let settings = profile.join(campaign_log::SETTINGS);
     client_log::select(&path, &settings).unwrap();
     let saved_settings = fs::read(&settings).unwrap();
     let store = profile.join(STORE);
 
     let probe = Probe::start(&profile);
+    probe.wait_for("mapTimer.read", |value| value["source"] == "ready");
     let initial = probe.call("campaignTimer.read", Value::Null);
     assert_eq!(
         (initial["phase"].as_str(), initial["chapter"].as_u64()),
@@ -167,8 +169,8 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
     enter(&mut log, "G4_UnknownFixture");
     enter(&mut log, "G1_town");
     enter(&mut log, "G4_WorldMap");
-    enter(&mut log, "G5_town");
-    enter(&mut log, "G6_town");
+    enter(&mut log, "P1_Town");
+    enter(&mut log, "P2_Town");
     enter(&mut log, "MapSavanna");
     log.write_all(b"[LOADING SCREEN]\r\n").unwrap();
     probe.wait_for("mapTimer.read", |value| value["area"] == "MapSavanna");
@@ -194,7 +196,7 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
     assert_eq!(before_close["phase"], "running");
     let running_bytes = fs::read(&store).unwrap();
     drop(probe);
-    enter(&mut log, "P3_Town");
+    enter(&mut log, "G6_town");
     thread::sleep(Duration::from_millis(1150));
 
     let probe = Probe::start(&profile);
@@ -211,9 +213,11 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
     assert_eq!(fs::read(&store).unwrap(), running_bytes);
     enter(&mut log, "G4_town");
     let act4 = probe.chapter(4);
-    enter(&mut log, "P3_Town");
-    let interlude = probe.chapter(5);
-    assert_eq!(interlude["phase"], "running");
+    enter(&mut log, "G5_town");
+    let act5 = probe.chapter(5);
+    assert_eq!(act5["phase"], "running");
+    enter(&mut log, "G6_town");
+    let act6 = probe.chapter(6);
     let completed = probe.action("complete");
     assert_eq!(completed["phase"], "finished");
     let history = probe.call("campaignTimer.completedRuns", Value::Null);
@@ -225,7 +229,7 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
             .iter()
             .filter(|value| value.is_number())
             .count(),
-        5
+        6
     );
     assert_eq!(fs::read(&settings).unwrap(), saved_settings);
     assert_eq!(
@@ -236,7 +240,7 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
 
     let evidence = json!({ "architecture": std::env::consts::ARCH, "appKit": "not exercised",
         "mode": "shared Client.txt watcher and campaignTimer IPC without windows", "initial": initial,
-        "chapters": [act1, act2, before_close, act4, interlude], "paused": paused,
+        "chapters": [act1, act2, before_close, act4, act5, act6], "paused": paused,
         "pausedAfterColdOpen": paused_after_reopen, "resumed": resumed, "runningAfterColdOpen": cold,
         "completed": completed, "localHistory": history, "unknownOldAndMapAreasDidNotAdvance": true,
         "oldLogSkippedOnColdOpen": true, "timerStoreUnchangedByColdOpen": true,
@@ -249,7 +253,43 @@ fn resumes_campaign_after_cold_open_with_shared_client_log() {
         .unwrap();
     }
     println!(
-        "PASS campaign timer: chapters 1–5, paused at {paused_seconds} s across cold open, resumed and restored running at {} → {} s including closed time",
+        "PASS campaign timer: chapters 1–6, paused at {paused_seconds} s across cold open, resumed and restored running at {} → {} s including closed time",
         before_close["seconds"], cold["seconds"]
     );
+}
+
+#[test]
+fn tracking_switch_persists_pauses_and_skips_disabled_log_lines() {
+    let fixture = tempfile::tempdir().unwrap();
+    let profile = fixture.path().join("profile");
+    fs::create_dir(&profile).unwrap();
+    let path = fixture.path().join("Client.txt");
+    let mut log = File::options()
+        .create_new(true)
+        .append(true)
+        .open(&path)
+        .unwrap();
+    client_log::select(&path, &profile.join(campaign_log::SETTINGS)).unwrap();
+    let probe = Probe::start(&profile);
+    probe.wait_for("mapTimer.read", |value| value["source"] == "ready");
+    assert_eq!(probe.call("campaignTimer.tracking", Value::Null), true);
+    enter(&mut log, "G1_town");
+    probe.chapter(1);
+    assert_eq!(probe.action("start")["phase"], "running");
+    assert_eq!(probe.call("campaignTimer.setTracking", json!(false)), false);
+    assert_eq!(probe.call("mapTimer.read", Value::Null)["source"], "paused");
+    let paused = probe.call("campaignTimer.read", Value::Null);
+    assert_eq!(paused["phase"], "paused");
+    enter(&mut log, "G5_town");
+    drop(probe);
+
+    let probe = Probe::start(&profile);
+    assert_eq!(probe.call("campaignTimer.tracking", Value::Null), false);
+    assert_eq!(probe.call("campaignTimer.read", Value::Null), paused);
+    assert_eq!(probe.call("campaignTimer.setTracking", json!(true)), true);
+    probe.wait_for("mapTimer.read", |value| value["source"] == "ready");
+    assert_eq!(probe.call("campaignTimer.read", Value::Null)["chapter"], 1);
+    assert_eq!(probe.action("resume")["phase"], "running");
+    enter(&mut log, "G2_town");
+    assert_eq!(probe.chapter(2)["phase"], "running");
 }

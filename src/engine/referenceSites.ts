@@ -4,6 +4,8 @@ import defaults from './referenceSites.defaults.json'
 export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = defaults
 
 const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
+const REFERENCE_DEFAULTS_VERSION_KEY = 'superpoe-reference-defaults-version'
+const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
 const MAX_REFERENCE_SITES = 24
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
@@ -51,7 +53,14 @@ export function loadReferenceSites(storage: SettingsStorage | undefined = typeof
   if (!storage) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   try {
     const raw = storage.getItem(REFERENCE_SITES_STORAGE_KEY)
-    return raw ? normalizeReferenceSites(JSON.parse(raw)) : DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
+    if (!raw) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
+    const sites = normalizeReferenceSites(JSON.parse(raw))
+    const isLegacyDefaultPair = sites.length === 2 && sites.every((site, index) => {
+      const original = DEFAULT_REFERENCE_SITES[index]
+      return original?.id === site.id && original.name === site.name && original.url === site.url && site.builtIn === true
+    })
+    return isLegacyDefaultPair && storage.getItem(REFERENCE_DEFAULTS_VERSION_KEY) !== '2'
+      ? DEFAULT_REFERENCE_SITES.map((site) => ({ ...site })) : sites
   } catch {
     return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   }
@@ -61,6 +70,7 @@ export function saveReferenceSites(sites: readonly ReferenceSiteConfig[], storag
   if (!storage) return
   try {
     storage.setItem(REFERENCE_SITES_STORAGE_KEY, JSON.stringify(normalizeReferenceSites(sites)))
+    storage.setItem(REFERENCE_DEFAULTS_VERSION_KEY, '2')
   } catch {
     // Keep the in-memory list usable when persistent storage is unavailable.
   }
@@ -73,6 +83,24 @@ export function createReferenceSiteId(existing: readonly ReferenceSiteConfig[]):
     candidate = `site-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
   } while (ids.has(candidate))
   return candidate.slice(0, 64)
+}
+
+export function loadReferenceAutoUpdate(storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): boolean {
+  if (!storage) return false
+  try {
+    return storage.getItem(REFERENCE_AUTO_UPDATE_STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+export function saveReferenceAutoUpdate(enabled: boolean, storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
+  if (!storage) return
+  try {
+    storage.setItem(REFERENCE_AUTO_UPDATE_STORAGE_KEY, enabled ? 'true' : 'false')
+  } catch {
+    // Keep the in-memory toggle usable when persistent storage is unavailable.
+  }
 }
 
 export const REFERENCE_SITE_LIMITS = {

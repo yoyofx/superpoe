@@ -17,7 +17,7 @@ import type { Poe2dbImportResponse } from '@/engine/poe2dbImport'
 import type { PoeNinjaImportResponse } from '@/engine/poeNinjaImport'
 import { cleanup, keymap, Clipboard, computed, effect, host, List, mount, Scroll, signal, Text, View, type ViewRef, type JSX } from 'nsh'
 import { Button, Link, Slider } from 'nsh/base'
-import { Application, currentWindow } from 'nsh/desktop'
+import { Application, currentWindow, Window } from 'nsh/desktop'
 import { onMacBuildOpen } from './macosBuildOpen'
 import type { PobBuildChange, PobBuildCommand } from '@/engine/pobBuildObject'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
@@ -58,7 +58,7 @@ import type { FindBetterDraft } from './FindBetterPanel'
 import { NewBuildDialog } from './NewBuildDialog'
 import { createMarketOpportunities } from './MarketOpportunityWindow'
 import { ReferencePage } from './ReferencePage'
-import { StoryGuidePage } from './StoryGuidePage'
+import { CampaignStatistics } from './CampaignStatistics'
 import { TreePage } from './TreePage'
 import { createOverlays } from './GameOverlays'
 import { UpdateDownloadTest } from './UpdateDownloadTest'
@@ -152,6 +152,7 @@ function App() {
   const pendingBackup = signal<BuildBackupRestore | null>(null)
   const newBuildOpen = signal(false)
   const timerMode = signal<TimerMode>('map')
+  let previousTimerMode: TimerMode = 'map'
   const current = signal<OpenBuild | null>(null)
   const name = signal('')
   const buildRealm = signal<BuildRealm>('global')
@@ -393,13 +394,33 @@ function App() {
   const pinEquipment = createEquipmentDetailWindow(t, reportError, language)
 
 
-  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode, showMarketplace) : undefined
+  const referenceId = 'reference-overlay'
+  cleanup(() => Window.get(referenceId)?.close())
+  function showReference() {
+    const existing = Window.get(referenceId)
+    if (existing) { existing.show(); existing.focus(); return }
+    Window.open(() => <ReferencePage t={t} locked={assistantLocked()} importLink={() => {
+      Window.get(referenceId)?.close()
+      if (minimized()) win.restore()
+      win.focus()
+      showImport(true)
+    }} />, {
+      id: referenceId, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true,
+      title: t('Reference center', '资料中心', '資料中心', '참고 자료 센터'),
+      defaultSize: { width: 820, height: 580 }, minSize: { width: 440, height: 340 }, restoreBounds: true,
+    })
+  }
+  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode, showMarketplace, showReference) : undefined
   const OverlaysPage = openOverlays?.page
-  function showTimer(mode: TimerMode) {
+  function showTimer(mode: TimerMode, hide = false) {
     void fileAction(async () => {
-      if (timerMode() === 'campaign' && mode !== 'campaign') await host.call('campaignTimer.action', 'pause')
+      if ((mode === 'campaign') !== (timerMode() === 'campaign')) {
+        await host.call('campaignTimer.setTracking', mode === 'campaign')
+        if (mode === 'campaign') previousTimerMode = timerMode()
+      }
       timerMode.set(mode)
-      openTimerWindow(t, timerMode, showTimer)
+      if (hide) Window.get('system-clock')?.close()
+      else openTimerWindow(t, timerMode, showTimer)
     })
   }
 
@@ -598,6 +619,10 @@ function App() {
     const saved = await host.call('settings.read') as PreviewSettings
     settings.set(saved)
     selectMarketRealm(saved.defaultRealm)
+    if (await host.call<boolean>('campaignTimer.tracking')) {
+      timerMode.set('campaign')
+      openTimerWindow(t, timerMode, showTimer)
+    }
   })
   void host.call<number>('settings.readUiScale').then(interfaceScalePercent.set, error => {
     interfaceScalePercent.set(DEFAULT_UI_SCALE_PERCENT)
@@ -1764,15 +1789,16 @@ function App() {
       </View>
     </If>
     <If when={workspace() === 'about'}><AboutPage t={t} version={updateStatus()?.version ?? 'Preview'} /></If>
-    <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} importLink={() => showImport(true)} /></If>
+    <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} importLink={() => showImport(true)} openOverlay={showReference} /></If>
     <If when={workspace() === 'overlays' && !!OverlaysPage}>
       <View style={row}>
         <Command icon="SlidersHorizontal" label={t('Advanced settings', '高级设置', '進階設定', '고급 설정')} onPress={() => openOverlays?.()} />
       </View>
       <OverlaysPage />
     </If>
-    <If when={workspace() === 'story'}>
-      <StoryGuidePage openTimer={() => showTimer('campaign')} openOverlays={openOverlays} t={t} realm={settings().defaultRealm} locked={busy() || marketBusy() || !!pending() || !!pendingBackup()} runFileAction={fileAction} />
+    <If when={workspace() === 'campaign'}>
+      <CampaignStatistics t={t} enabled={timerMode() === 'campaign'} locked={assistantLocked()} showTimer={() => showTimer('campaign')}
+        toggle={() => timerMode() === 'campaign' ? showTimer(previousTimerMode, true) : showTimer('campaign')} />
     </If>
     <If when={currencyActive()}>
       <View style={row}>

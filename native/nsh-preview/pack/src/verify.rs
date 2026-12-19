@@ -6,7 +6,6 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
-use base64::{Engine, engine::general_purpose::STANDARD};
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -14,120 +13,14 @@ use walkdir::WalkDir;
 use zip::ZipArchive;
 
 use crate::{
-    STORY, TREE,
+    TREE,
     images::{self, Kind},
 };
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
-const STORY_PNG: &str = "data:image/png;base64,";
-const STORY_WEBP: &str = "data:image/webp;base64,";
 
 fn is_webp(data: &[u8]) -> bool {
     data.len() >= 12 && &data[..4] == b"RIFF" && &data[8..12] == b"WEBP"
-}
-
-fn decode_image(value: &str) -> Result<Option<(&'static str, Vec<u8>)>> {
-    let (format, encoded) = if let Some(encoded) = value.strip_prefix(STORY_PNG) {
-        ("png", encoded)
-    } else if let Some(encoded) = value.strip_prefix(STORY_WEBP) {
-        ("webp", encoded)
-    } else {
-        return Ok(None);
-    };
-    let bytes = STANDARD.decode(encoded).context("Invalid image base64")?;
-    ensure!(
-        if format == "png" {
-            bytes.starts_with(PNG)
-        } else {
-            is_webp(&bytes)
-        },
-        "Image data does not match its data URL"
-    );
-    Ok(Some((format, bytes)))
-}
-
-fn compare_story(
-    before: &Value,
-    after: &Value,
-    key: Option<&str>,
-    path: &str,
-    lite: bool,
-) -> Result<usize> {
-    match (before, after) {
-        (Value::Object(left), Value::Object(right)) => {
-            ensure!(left.len() == right.len(), "Story fields changed: {path}");
-            let mut changed = 0;
-            for ((left_key, left_value), (right_key, right_value)) in left.iter().zip(right.iter())
-            {
-                ensure!(
-                    left_key == right_key,
-                    "Story field or order changed: {path}"
-                );
-                changed += compare_story(
-                    left_value,
-                    right_value,
-                    Some(left_key),
-                    &format!("{path}.{left_key}"),
-                    lite,
-                )?;
-            }
-            Ok(changed)
-        }
-        (Value::Array(left), Value::Array(right)) => {
-            ensure!(
-                left.len() == right.len(),
-                "Story array length changed: {path}"
-            );
-            let mut changed = 0;
-            for (index, (left_value, right_value)) in left.iter().zip(right.iter()).enumerate() {
-                changed += compare_story(
-                    left_value,
-                    right_value,
-                    None,
-                    &format!("{path}[{index}]"),
-                    lite,
-                )?;
-            }
-            Ok(changed)
-        }
-        (Value::String(left), Value::String(right))
-            if matches!(key, Some("image" | "coverImage" | "url")) =>
-        {
-            let original = decode_image(left).with_context(|| format!("Story image: {path}"))?;
-            if left == right {
-                return Ok(0);
-            }
-            let (source_format, source) =
-                original.context(format!("Non-image story content changed: {path}"))?;
-            let (target_format, target) = decode_image(right)?
-                .context(format!("Story image changed to non-image: {path}"))?;
-            ensure!(target_format == "webp", "Story image is not WebP: {path}");
-            ensure!(
-                source_format == if lite { "webp" } else { "png" },
-                "Ineligible story image changed: {path}"
-            );
-            images::check(
-                &source,
-                &target,
-                if lite { Kind::LiteStory } else { Kind::Story },
-            )
-            .with_context(|| format!("Story image verification failed: {path}"))?;
-            Ok(1)
-        }
-        _ => {
-            ensure!(
-                before == after,
-                "Story content or value type changed: {path}"
-            );
-            Ok(0)
-        }
-    }
-}
-
-fn verify_story(before: &[u8], after: &[u8], lite: bool) -> Result<usize> {
-    let before = serde_json::from_slice(before).context("Invalid source story JSON")?;
-    let after = serde_json::from_slice(after).context("Invalid packaged story JSON")?;
-    compare_story(&before, &after, None, "$", lite)
 }
 
 pub(crate) fn read_archive(archive: &mut ZipArchive<File>, name: &str) -> Result<Vec<u8>> {
@@ -358,77 +251,40 @@ fn verify_textures(
     Ok((logical.len(), targets.len(), staged_dds.len()))
 }
 
-pub fn verify(path: &Path, story_hd: Option<&Path>) -> Result<()> {
-    let mut archive = ZipArchive::new(File::open(path)?)?;
-    let names = archive_names(&mut archive)?;
-    let story_names: Vec<_> = names
+fn resource_prefix(names: &[String]) -> Result<&str> {
+    let tree_index = format!("{TREE}/data/texture-aliases.json");
+    let prefixes: Vec<_> = names
         .iter()
-        .filter(|name| name.ends_with(&format!("/{STORY}")))
+        .filter_map(|name| name.strip_suffix(&tree_index))
+        .filter(|prefix| {
+            *prefix == "resources/"
+                || prefix.ends_with("/resources/")
+                || prefix.ends_with("/Resources/")
+        })
         .collect();
     ensure!(
-        story_names.len() == 1,
-        "Expected exactly one packaged story library"
+        prefixes.len() == 1,
+        "Expected exactly one packaged tree resource index"
     );
-    let prefix = story_names[0]
-        .strip_suffix(STORY)
-        .context("Invalid story path")?;
+    Ok(prefixes[0])
+}
+
+pub fn verify(path: &Path, lite: bool) -> Result<()> {
+    let mut archive = ZipArchive::new(File::open(path)?)?;
+    let names = archive_names(&mut archive)?;
+    let prefix = resource_prefix(&names)?;
     if let Some(root) = prefix.strip_suffix("resources/") {
         let exe = read_archive(&mut archive, &format!("{root}{}", crate::EXE))?;
-        crate::icons::verify(&exe, story_hd.is_some())?;
+        crate::icons::verify(&exe, lite)?;
     }
-    let original = fs::read(crate::repo().join(STORY))?;
-    let packaged = read_archive(&mut archive, story_names[0])?;
-    if let Some(hd_path) = story_hd {
-        let mut hd = ZipArchive::new(File::open(hd_path)?)?;
-        let hd_name = format!("resources/{STORY}");
-        let hd_names = archive_names(&mut hd)?;
-        ensure!(
-            hd_names == [hd_name.clone()],
-            "HD ZIP must contain only the story library"
-        );
-        let full = read_archive(&mut hd, &hd_name)?;
-        ensure!(full.len() < original.len(), "HD story guide not compressed");
-        verify_story(&original, &full, false)?;
-        let converted = verify_story(&full, &packaged, true)?;
-        ensure!(
-            converted > 0 && packaged.len() < full.len(),
-            "Lite story guide not compressed"
-        );
-        println!("PASS lite story: {converted} smaller opaque images, RGB RMS <= 8");
-    } else {
-        ensure!(
-            packaged.len() < original.len(),
-            "Story guide not compressed"
-        );
-        verify_story(&original, &packaged, false)?;
-    }
-    let (logical, targets, dds) =
-        verify_textures(&mut archive, &names, prefix, story_hd.is_some())?;
-    let webps = packaged
-        .windows(STORY_WEBP.len())
-        .filter(|part| *part == STORY_WEBP.as_bytes())
-        .count();
-    println!(
-        "PASS story content ({webps} WebP images), {logical} logical textures -> {targets} files, {dds} DDS assets"
-    );
+    let (logical, targets, dds) = verify_textures(&mut archive, &names, prefix, lite)?;
+    println!("PASS {logical} logical textures -> {targets} files, {dds} DDS assets");
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn detects_story_field_order_and_non_image_changes() {
-        let before = json!({"title":"one", "steps":[{"name":"a"}], "count":1});
-        let reordered = json!({"count":1, "title":"one", "steps":[{"name":"a"}]});
-        let changed = json!({"title":"two", "steps":[{"name":"a"}], "count":1});
-        assert!(compare_story(&before, &before, None, "$", false).is_ok());
-        assert!(compare_story(&before, &reordered, None, "$", false).is_err());
-        assert!(compare_story(&before, &changed, None, "$", false).is_err());
-    }
-
     #[test]
     fn rejects_unsafe_or_duplicate_aliases() {
         let good = br#"[{"src":"/assets/orbit/a.png","alias":["/assets/orbit/b.png"]}]"#;
@@ -440,11 +296,25 @@ mod tests {
     }
 
     #[test]
-    fn validates_image_data_url_format() {
-        let png = format!("{STORY_PNG}{}", STANDARD.encode(PNG));
-        let wrong = format!("{STORY_WEBP}{}", STANDARD.encode(PNG));
-        assert_eq!(decode_image(&png).unwrap().unwrap().0, "png");
-        assert!(decode_image(&wrong).is_err());
-        assert!(decode_image("https://example.org").unwrap().is_none());
+    fn resource_prefix_requires_one_tree_index_in_a_resources_directory() {
+        let index = format!("{TREE}/data/texture-aliases.json");
+        assert_eq!(
+            resource_prefix(&[format!("resources/{index}")]).unwrap(),
+            "resources/"
+        );
+        assert_eq!(
+            resource_prefix(&[format!("SuperPoE2.app/Contents/Resources/{index}")]).unwrap(),
+            "SuperPoE2.app/Contents/Resources/"
+        );
+        assert!(resource_prefix(&[]).is_err());
+        assert!(resource_prefix(&[format!("elsewhere/{index}")]).is_err());
+        assert!(resource_prefix(&[format!("badresources/{index}")]).is_err());
+        assert!(
+            resource_prefix(&[
+                format!("resources/{index}"),
+                format!("other/resources/{index}")
+            ])
+            .is_err()
+        );
     }
 }

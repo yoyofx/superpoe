@@ -29,7 +29,7 @@ impl Sprites {
         )
         .map_err(|_| "overlay")?
         .into_rgba8();
-        if atlas.dimensions() != (179 * 3, 212 * 3) {
+        if atlas.dimensions() != (WIDTH as u32 * 3, 240 * 3) {
             return Err("overlay");
         }
         let crop = |x: u32, y: u32, w: u32, h: u32| {
@@ -42,8 +42,8 @@ impl Sprites {
             )
         };
         Ok(Self {
-            bases: [crop(0, 0, 179, 50), crop(0, 50, 179, 50)],
-            buttons: (0..24)
+            bases: [crop(0, 0, WIDTH as u32, 50), crop(0, 50, WIDTH as u32, 50)],
+            buttons: (0..27)
                 .map(|i| crop(i % 6 * 28, 100 + i / 6 * 28, 28, 28))
                 .collect(),
             dpi,
@@ -55,6 +55,7 @@ impl Sprites {
             4 + usize::from(face.status.timer),
             6,
             7,
+            8,
         ];
         self.bases.clone().map(|mut frame| {
             for (i, (left, _, _)) in BUTTONS.iter().enumerate() {

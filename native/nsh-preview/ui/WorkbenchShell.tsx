@@ -6,7 +6,7 @@ import type { Translate } from './editors'
 
 declare const __SUPERPOE_NSH_MARKET__: boolean
 export const KOOK_INVITATION = 'https://kook.vip/CU9Bfx'
-export type Workspace = 'center' | 'build' | 'market' | 'reference' | 'currency' | 'equipmentLibrary' | 'story' | 'overlays' | 'about'
+export type Workspace = 'center' | 'build' | 'market' | 'reference' | 'currency' | 'equipmentLibrary' | 'campaign' | 'overlays' | 'about'
 export const focusRing = { outlineWidth: 1, outlineColor: '#f1f1f1' } as const
 const line = { flexDirection: 'row', alignItems: 'center' } as const
 export const panel = {
@@ -75,7 +75,7 @@ export function Navigation(props: {
         {item('market', 'Store', t('Official marketplace', '集市增强', '市集增強', '공식 거래소'))}
       </If>
       {item('currency', 'ChartNoAxesCombined', t('Currency market', '通货行情', '通貨行情', '화폐 시세'))}
-      {item('story', 'BookOpen', t('Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱'))}
+      {item('campaign', 'Timer', t('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계'))}
       <If when={props.overlays}><Destination selected={props.active === 'overlays'} icon="Layers" label={t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}
         compact={props.compact} disabled={props.locked} go={() => props.overlays?.()} /></If>
       <View tooltip={community()}>

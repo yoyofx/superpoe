@@ -29,7 +29,7 @@ $target = '.\native\nsh-preview\target'
 默认产物在 `native/nsh-preview/target/`，文件名前缀为 `superpoe-nsh-preview-<版本>-windows-x64`。**已有文件不会被覆盖**，可用 `--out` 换一个文件名。解压普通包或 Lite 主包到新目录，运行 `superpoe-nsh-preview.exe`，保留同目录的 `resources/`。
 
 - `--fast` 只改变编译配置：`release-fast` 使用 Thin LTO 和 16 个代码生成单元；默认 `release` 使用 Fat LTO 和 1 个代码生成单元。两者分开缓存，首次切换需重编依赖。Windows 主程序默认最多并行 16 个任务，可用 `$env:CARGO_BUILD_JOBS = '8'` 调整。
-- `--lite` 压缩图片和 Lua 数据，额外生成 `*-story-hd.zip`，用于[恢复无损剧情图](REFERENCE.md#windows-lite-与可选无损剧情包)。它不是独立运行包。
+- `--lite` 压缩图片和 Lua 数据，生成可独立运行的 Lite 主包。
 - `--offline` 可追加到各条 `windows` 命令。离线前须缓存两份 Cargo 锁文件的依赖；若还需编译打包器，也给 `cargo build` 或 `cargo run` 加 `--offline`。
 - `--for-update` 不能与 `--lite` 或 `--fast` 组合。先配置[更新通道和公钥](REFERENCE.md#更新通道与签名)，生成 ZIP 后再签名发布。
 
@@ -45,10 +45,10 @@ $base = "$target\full"
 ```
 
 ```powershell
-# Lite 版：校验时同时传入配套的无损剧情包
+# Lite 版：指定 Lite 校验模式
 $base = "$target\lite"
 & $pack windows --lite --out "$base.zip"
-& $pack verify "$base.zip" --story-hd "$base-story-hd.zip"
+& $pack verify "$base.zip" --lite
 ```
 
 ```powershell
@@ -91,4 +91,4 @@ cargo +stable run --release --locked --manifest-path native/nsh-preview/pack/Car
 cargo +stable run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- verify "$zip"
 ```
 
-[数据与文件](REFERENCE.md#数据与文件) · [游戏悬浮层](REFERENCE.md#游戏悬浮层windows默认构建) · [剧情指引](REFERENCE.md#剧情指引) · [安装与回退](REFERENCE.md#当前用户安装器) · [迁移方案](../../docs/design/nsh-migration-plan.md)
+[数据与文件](REFERENCE.md#数据与文件) · [游戏悬浮层](REFERENCE.md#游戏悬浮层windows默认构建) · [竞速统计](REFERENCE.md#竞速统计) · [安装与回退](REFERENCE.md#当前用户安装器) · [迁移方案](../../docs/design/nsh-migration-plan.md)

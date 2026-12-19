@@ -3,9 +3,12 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { CampaignRunRecord, CampaignStatistics } from '../src/types/campaignStats.js'
 
-export const CAMPAIGN_SEGMENTS = ['act1', 'act2', 'act3', 'act4', 'interlude'] as const
+export const CAMPAIGN_SEGMENTS = ['act1', 'act2', 'act3', 'act4', 'act5', 'act6'] as const
 export type CampaignSegmentKey = typeof CAMPAIGN_SEGMENTS[number]
 export type CampaignRunStatus = 'running' | 'paused' | 'completed'
+const LEGACY_INTERLUDE_SEGMENT = 'interlude'
+const CLOSE_LEGACY_INTERLUDE_MIGRATION = 1
+const BACKFILL_SIX_CHAPTER_SEGMENTS_MIGRATION = 2
 
 export interface CampaignSegmentSnapshot {
   key: CampaignSegmentKey
@@ -78,7 +81,9 @@ export class CampaignTimerStore {
         updated_at INTEGER NOT NULL
       );
     `)
-    this.restore(Date.now())
+    const now = Date.now()
+    this.migrateLegacyData(now)
+    this.restore(now)
     this.checkpointTicker = setInterval(() => this.checkpoint(Date.now()), 5_000)
     this.checkpointTicker.unref()
   }
@@ -106,6 +111,7 @@ export class CampaignTimerStore {
 
   setCurrentArea(areaId: string | undefined, segment: CampaignSegmentKey | null, now = Date.now()): void {
     if (!segment) return
+    if ((this.status === 'running' || this.status === 'paused') && this.currentSegment && CAMPAIGN_SEGMENTS.indexOf(segment) < CAMPAIGN_SEGMENTS.indexOf(this.currentSegment)) return
     if (this.status === 'running' && this.currentSegment !== segment) this.checkpoint(now)
     this.currentAreaId = areaId || null
     this.currentSegment = segment
@@ -177,7 +183,7 @@ export class CampaignTimerStore {
     const summary = this.db.prepare(`
       WITH records AS (
         SELECT total_elapsed_ms,
-          (SELECT COUNT(*) FROM campaign_segments s WHERE s.run_id = r.id AND s.elapsed_ms > 0) = 5 AS full_route
+          (SELECT COUNT(*) FROM campaign_segments s WHERE s.run_id = r.id AND s.elapsed_ms > 0) = ? AS full_route
         FROM campaign_runs r WHERE status = 'completed'
       )
       SELECT COUNT(*) AS count, COALESCE(SUM(total_elapsed_ms), 0) AS total,
@@ -185,7 +191,7 @@ export class CampaignTimerStore {
         MIN(CASE WHEN full_route THEN total_elapsed_ms END) AS best,
         AVG(CASE WHEN full_route THEN total_elapsed_ms END) AS average
       FROM records
-    `).get() as Row
+    `).get(CAMPAIGN_SEGMENTS.length) as Row
     const pageSize = 20
     const completedRuns = numberValue(summary.count)
     const page = Math.min(Math.max(0, Math.floor(Number.isFinite(requestedPage) ? requestedPage : 0)), Math.max(0, Math.ceil(completedRuns / pageSize) - 1))
@@ -262,6 +268,49 @@ export class CampaignTimerStore {
     this.currentAreaId = typeof row.current_area_id === 'string' ? row.current_area_id : null
     this.lastCheckpointAt = numberValue(row.last_checkpoint_at)
     if (this.status === 'running') this.checkpoint(now)
+  }
+
+  private migrateLegacyData(now: number): void {
+    this.runMigration(CLOSE_LEGACY_INTERLUDE_MIGRATION, now, () => {
+      // The interlude was removed in 1.0. Preserve an in-progress legacy run as
+      // partial history instead of restoring a segment that can no longer tick.
+      this.db.prepare(`
+        UPDATE campaign_runs
+        SET status = 'completed', completed_at = COALESCE(completed_at, last_checkpoint_at)
+        WHERE status IN ('running', 'paused')
+          AND (
+            current_segment = ?
+            OR EXISTS (
+              SELECT 1 FROM campaign_progress p
+              WHERE p.run_id = campaign_runs.id AND p.current_segment = ?
+            )
+          )
+      `).run(LEGACY_INTERLUDE_SEGMENT, LEGACY_INTERLUDE_SEGMENT)
+    })
+    this.runMigration(BACKFILL_SIX_CHAPTER_SEGMENTS_MIGRATION, now, () => {
+      // Pre-1.0 active runs only have rows for the old five segments. Give
+      // them zeroed rows for every current chapter so later checkpoints and
+      // newly reached chapters such as act5 and act6 are persisted.
+      const insertMissingSegment = this.db.prepare(`
+        INSERT OR IGNORE INTO campaign_segments(run_id, segment_key, elapsed_ms)
+        SELECT id, ?, 0 FROM campaign_runs WHERE status IN ('running', 'paused')
+      `)
+      for (const key of CAMPAIGN_SEGMENTS) insertMissingSegment.run(key)
+    })
+  }
+
+  private runMigration(version: number, now: number, migrate: () => void): void {
+    const applied = this.db.prepare(`SELECT 1 FROM schema_migrations WHERE version = ?`).get(version)
+    if (applied) return
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      migrate()
+      this.db.prepare(`INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)`).run(version, now)
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
   }
 
   private currentRunRow(): Row | undefined {

@@ -176,7 +176,7 @@ export function SkillEditor(props: SkillProps) {
     <View style={{ gap: 5, padding: 8 }}>
       {skills().groups.map(item => <Button accessibilityLabel={`${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems[0]?.name || groupName()}${item.editable ? '' : ` · ${t('Generated', '生成', '生成', '생성됨')}`}`}
         selected={item.id === selectedGroup()?.id} onPress={() => chooseGroup(item.id)} focusVisibleStyle={focusRing}
-        style={{ ...row, flexWrap: 'nowrap', position: 'relative', overflow: 'hidden', minHeight: 56, padding: 7,
+        style={{ ...row, flexWrap: 'nowrap', gap: compact() ? 10 : 12, position: 'relative', overflow: 'hidden', minHeight: 56, padding: 7,
           borderRadius: 10, borderWidth: 1, borderColor: item.id === selectedGroup()?.id ? '#626262' : '#262626',
           backgroundColor: item.id === selectedGroup()?.id ? '#202020' : '#101010' }} hoverStyle={{ borderColor: '#626262' }}>
         <Image src={skillRowBackground} style={{ position: 'absolute', width: '100%', height: '100%', left: 0, top: 0, opacity: 0.25 }} />
@@ -185,7 +185,7 @@ export function SkillEditor(props: SkillProps) {
           <Text style={{ color: '#d2d2d2', fontSize: 13, numberOfLines: 1 }}>{item.gems[0]?.name || groupName()}</Text>
           <Text style={{ ...muted, fontSize: 11, numberOfLines: 1 }}>{`${t('Group', '技能组', '技能組', '그룹')} ${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems.length} ${t('gems', '宝石', '寶石', '젬')}`}</Text>
         </View>
-        <Text style={{ color: item.enabled ? '#8ab89a' : '#909090', fontSize: 12 }}>{item.enabled ? '●' : '○'}</Text>
+        <Text style={{ width: 12, flexShrink: 0, textAlign: 'center', color: item.enabled ? '#8ab89a' : '#909090', fontSize: 12 }}>{item.enabled ? '●' : '○'}</Text>
       </Button>)}
       <If when={!skills().groups.length}><Text style={muted}>{noGroup()}</Text></If>
     </View>

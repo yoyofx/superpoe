@@ -29,7 +29,7 @@ contextBridge.exposeInMainWorld('pob2Timer', {
   minimize: () => ipcRenderer.invoke('timer:minimize') as Promise<void>,
   openSettings: () => ipcRenderer.invoke('timer:open-settings') as Promise<void>,
   openCampaign: () => ipcRenderer.invoke('timer:open-campaign') as Promise<void>,
-  openStoryGuide: () => ipcRenderer.invoke('timer:open-story-guide') as Promise<void>,
+  openCampaignStatistics: () => ipcRenderer.invoke('timer:open-campaign-statistics') as Promise<void>,
   closeSettings: () => ipcRenderer.invoke('timer:close-settings') as Promise<void>,
   setSkin: (skin: string) => ipcRenderer.invoke('timer:set-skin', skin) as Promise<void>,
   onSkinChanged: (callback: (skin: string) => void) => {

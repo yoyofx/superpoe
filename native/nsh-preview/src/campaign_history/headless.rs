@@ -111,11 +111,11 @@ fn imports_checkpointed_sqlite_without_writing_source() {
     assert!(!target.exists());
     let expected = json!({ "result": [
         {"id":3,"status":"running","startedAt":30000,"completedAt":null,"lastCheckpointAt":34321,
-            "totalElapsedMs":4321,"currentSegment":"act2","segments":[1020,3301,null,0,null]},
+            "totalElapsedMs":4321,"currentSegment":"act2","segments":[1020,3301,null,0,null,null],"legacyInterludeMs":null},
         {"id":2,"status":"paused","startedAt":20000,"completedAt":null,"lastCheckpointAt":20654,
-            "totalElapsedMs":654,"currentSegment":"act3","segments":[null,0,654,null,null]},
+            "totalElapsedMs":654,"currentSegment":"act3","segments":[null,0,654,null,null,null],"legacyInterludeMs":null},
         {"id":1,"status":"completed","startedAt":1000,"completedAt":10651,"lastCheckpointAt":10651,
-            "totalElapsedMs":9651,"currentSegment":"interlude","segments":[1011,1722,2183,1204,3531]},
+            "totalElapsedMs":9651,"currentSegment":"interlude","segments":[1011,1722,2183,1204,null,null],"legacyInterludeMs":3531},
     ]});
     assert_eq!(probe.import(&source), expected);
     let archive = fs::read(&target).unwrap();
@@ -220,4 +220,47 @@ fn imports_checkpointed_sqlite_without_writing_source() {
         "PASS campaign SQLite: 3 imported and cold-read runs, active writer and WAL rejected, source SHA-256 {} unchanged",
         sha256(&source_bytes)
     );
+}
+
+#[test]
+#[ignore = "requires Node.js with node:sqlite"]
+fn imports_legacy_progress_interlude_and_databases_without_progress_table() {
+    let temp = tempfile::tempdir().unwrap();
+    let with_progress = temp.path().join("with-progress.sqlite");
+    let without_progress = temp.path().join("without-progress.sqlite");
+    let status = Command::new("node")
+        .args([
+            "--input-type=module",
+            "-e",
+            r#"
+            import { DatabaseSync } from 'node:sqlite';
+            for (const [i, path] of process.argv.slice(1).entries()) {
+              const db = new DatabaseSync(path);
+              db.exec(`CREATE TABLE campaign_runs (id INTEGER PRIMARY KEY, status TEXT,
+                started_at INTEGER, completed_at INTEGER, last_checkpoint_at INTEGER,
+                total_elapsed_ms INTEGER, current_segment TEXT);
+                CREATE TABLE campaign_segments (run_id INTEGER, segment_key TEXT, elapsed_ms INTEGER);
+                INSERT INTO campaign_runs VALUES (1, 'running', 1000, NULL, 6000, 5000, 'act4');
+                INSERT INTO campaign_segments VALUES (1, 'act4', 4000), (1, 'interlude', 1000);`);
+              if (i === 0) db.exec(`CREATE TABLE campaign_progress (run_id INTEGER PRIMARY KEY,
+                current_segment TEXT); INSERT INTO campaign_progress VALUES (1, 'interlude');`);
+              db.close();
+            }
+            "#,
+        ])
+        .arg(&with_progress)
+        .arg(&without_progress)
+        .status()
+        .unwrap();
+    assert!(status.success());
+
+    let migrated = serde_json::to_value(read_electron(&with_progress).unwrap()).unwrap();
+    assert_eq!(migrated["runs"][0]["status"], "completed");
+    assert_eq!(migrated["runs"][0]["completedAt"], 6000);
+    assert_eq!(migrated["runs"][0]["currentSegment"], "act4");
+    assert_eq!(migrated["runs"][0]["legacyInterludeMs"], 1000);
+
+    let no_progress = serde_json::to_value(read_electron(&without_progress).unwrap()).unwrap();
+    assert_eq!(no_progress["runs"][0]["status"], "running");
+    assert!(no_progress["runs"][0]["completedAt"].is_null());
 }

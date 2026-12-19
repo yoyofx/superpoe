@@ -1,0 +1,700 @@
+/* Embedded multi-tab reference browser on the Reference page. */
+.reference-overlay-surface {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #1d1d1d;
+  background: #020202;
+  color: #d7d7d7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+
+.reference-overlay-surface > .build-center.reference-hub-page {
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.reference-overlay-titlebar {
+  position: relative;
+  z-index: 10;
+  grid-row: 1;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 7px 0 11px;
+  border-bottom: 1px solid #191919;
+  background: linear-gradient(180deg, #090909 0%, #050505 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 4px 14px rgba(0, 0, 0, .42);
+  user-select: none;
+  cursor: grab;
+  -webkit-app-region: drag;
+}
+
+.reference-overlay-titlebar:active {
+  cursor: grabbing;
+}
+
+.reference-overlay-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reference-overlay-grip {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: #5c5c5c;
+  stroke-width: 1.7;
+}
+
+.reference-overlay-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #262626;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #141414, #080808);
+  color: #c2c2c2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+
+.reference-overlay-mark svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.75;
+}
+
+.reference-overlay-title > strong {
+  overflow: hidden;
+  color: #d6d6d6;
+  font: 600 11.5px/1 "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference-overlay-pinned {
+  flex: none;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  background: rgba(13, 13, 13, .78);
+  color: #8e8e8e;
+  font: 600 9px/1 "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  letter-spacing: .04em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+}
+
+.reference-overlay-pinned svg {
+  width: 10px;
+  height: 10px;
+  color: #b7b7b7;
+  stroke-width: 1.9;
+  filter: drop-shadow(0 0 4px rgba(212, 212, 212, .28));
+}
+
+.reference-overlay-close {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #949494;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease, box-shadow .14s ease;
+}
+
+.reference-overlay-close svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.9;
+}
+
+.reference-overlay-close:hover:not(:disabled) {
+  border-color: rgba(196, 108, 98, .34);
+  background: rgba(92, 34, 29, .32);
+  color: #efb4ac;
+  box-shadow: 0 0 10px rgba(196, 108, 98, .08);
+}
+
+.reference-overlay-close:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.reference-overlay-titlebar button,
+.reference-overlay-titlebar a,
+.reference-overlay-titlebar input,
+.reference-overlay-titlebar select {
+  -webkit-app-region: no-drag;
+}
+
+.build-center.reference-hub-page {
+  box-sizing: border-box;
+  padding: 8px 10px 10px;
+  background:
+    radial-gradient(1000px 420px at 52% -18%, rgba(48, 48, 48, .16), transparent 68%),
+    radial-gradient(760px 520px at 100% 110%, rgba(185, 185, 185, .026), transparent 68%),
+    linear-gradient(180deg, #050505 0%, #010101 100%);
+}
+
+.reference-browser-screen {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reference-browser-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 46px minmax(0, 1fr);
+  padding: 0 6px 6px;
+  overflow: hidden;
+  border: 1px solid #242424;
+  border-radius: 17px;
+  background: linear-gradient(180deg, #0b0b0b 0%, #060606 58%, #030303 100%);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, .58),
+    inset 0 1px 0 rgba(255, 255, 255, .055),
+    inset 0 -1px 0 rgba(0, 0, 0, .5);
+}
+
+.build-center.reference-hub-page.reference-hub-page-overlay {
+  padding: 5px;
+  background: #020202;
+}
+
+.reference-hub-page-overlay .reference-browser-shell {
+  padding: 0 4px 4px;
+  border-color: #202020;
+  border-radius: 11px;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .04),
+    inset 0 -1px 0 rgba(0, 0, 0, .5);
+}
+
+.reference-hub-page-overlay .reference-browser-shell::after {
+  opacity: .28;
+  animation: none;
+}
+
+.reference-hub-page-overlay .reference-tab-host {
+  border-radius: 9px;
+}
+
+.reference-browser-shell::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: -1px;
+  border: 1px solid rgba(196, 196, 196, .18);
+  border-radius: inherit;
+  box-shadow: 0 0 16px rgba(211, 211, 211, .065), inset 0 0 14px rgba(211, 211, 211, .018);
+  pointer-events: none;
+  animation: reference-browser-glow 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes reference-browser-glow {
+  from { opacity: .24; }
+  to { opacity: .55; }
+}
+
+.reference-browser-chrome {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 1px;
+  border-bottom: 1px solid rgba(149, 149, 149, .14);
+  user-select: none;
+}
+
+.reference-browser-navigation {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(149, 149, 149, .16);
+  border-radius: 11px;
+  background: rgba(2, 2, 2, .44);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3);
+}
+
+.reference-browser-navigation button,
+.reference-browser-icon-button {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #b8b8b8;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease, box-shadow .14s ease, transform .08s ease;
+}
+
+.reference-browser-navigation button svg,
+.reference-browser-icon-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.reference-browser-navigation button:hover:not(:disabled),
+.reference-browser-icon-button:hover:not(:disabled) {
+  border-color: #3a3a3a;
+  background: linear-gradient(180deg, #181818 0%, #0d0d0d 100%);
+  color: #f2f2f2;
+  box-shadow: 0 0 10px rgba(210, 210, 210, .085);
+}
+
+.reference-browser-navigation button:active:not(:disabled),
+.reference-browser-icon-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.reference-browser-navigation button:disabled,
+.reference-browser-icon-button:disabled {
+  opacity: .34;
+  cursor: default;
+}
+
+.reference-browser-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reference-browser-auto-update {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid rgba(149, 149, 149, .18);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #111111 0%, #090909 100%);
+  color: #c7c7c7;
+  font: 500 10px/1 "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+
+.reference-browser-auto-update:hover:not(:disabled) {
+  border-color: #3c3c3c;
+  background: linear-gradient(180deg, #181818 0%, #0d0d0d 100%);
+  color: #ededed;
+}
+
+.reference-browser-auto-update:disabled {
+  opacity: .48;
+  cursor: default;
+}
+
+.reference-browser-switch {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  flex: none;
+  border: 1px solid #393939;
+  border-radius: 999px;
+  background: #080808;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55);
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.reference-browser-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #747474;
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.reference-browser-auto-update[aria-checked="true"] .reference-browser-switch {
+  border-color: #777777;
+  background: linear-gradient(180deg, #313131 0%, #1c1c1c 100%);
+  box-shadow: 0 0 9px rgba(211, 211, 211, .12), inset 0 1px 1px rgba(255, 255, 255, .08);
+}
+
+.reference-browser-auto-update[aria-checked="true"] .reference-browser-switch i {
+  background: #ededed;
+  box-shadow: 0 0 6px rgba(234, 234, 234, .55);
+  transform: translateX(11px);
+}
+
+.reference-browser-import {
+  max-width: 160px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid rgba(166, 166, 166, .24);
+  border-radius: 999px;
+  background: rgba(13, 13, 13, .7);
+  color: #dedede;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.reference-browser-import > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reference-browser-import svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.reference-browser-import.success {
+  border-color: rgba(190, 190, 190, .36);
+  color: #e7e7e7;
+}
+
+.reference-browser-import.error {
+  border-color: rgba(221, 145, 137, .36);
+  color: #e7a49b;
+}
+
+.reference-browser-icon-button {
+  border-color: rgba(149, 149, 149, .18);
+  background: linear-gradient(180deg, #111111 0%, #090909 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 2px 5px rgba(0, 0, 0, .18);
+}
+
+.reference-browser-progress {
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+}
+
+.reference-browser-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6f6f6f, #e2e2e2);
+  box-shadow: 0 0 8px rgba(220, 220, 220, .34);
+  transition: width .25s ease;
+}
+
+.reference-browser-progress.error > span {
+  background: linear-gradient(90deg, #7c433d, #d98f85);
+  box-shadow: 0 0 8px rgba(217, 143, 133, .3);
+}
+
+.reference-browser-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 35px;
+  padding: 0 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.reference-browser-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.reference-browser-tab-wrap {
+  position: relative;
+  flex: 0 1 196px;
+  min-width: 132px;
+  max-width: 236px;
+  height: 32px;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid rgba(149, 149, 149, .12);
+  border-radius: 10px;
+  background: rgba(8, 8, 8, .52);
+  color: #858585;
+  transition: border-color .14s ease, background .14s ease, color .14s ease, box-shadow .14s ease;
+}
+
+.reference-browser-tab-wrap:hover {
+  border-color: rgba(149, 149, 149, .24);
+  background: rgba(18, 18, 18, .86);
+  color: #c7c7c7;
+}
+
+.reference-browser-tab-wrap.active {
+  flex: 0 1 236px;
+  border-color: #3b3b3b;
+  background: linear-gradient(180deg, #1b1b1b 0%, #101010 100%);
+  color: #ededed;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .065),
+    0 0 12px rgba(210, 210, 210, .055);
+}
+
+.reference-browser-tab-wrap.error {
+  border-color: rgba(220, 145, 137, .32);
+  color: #dea097;
+}
+
+.reference-browser-tab-wrap.error svg {
+  color: #d88f84;
+}
+
+.reference-browser-tab-wrap.home {
+  flex: 0 0 auto;
+  min-width: 118px;
+  max-width: 158px;
+}
+
+.reference-browser-tab-wrap.home.active {
+  border-color: #434343;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 0 14px rgba(218, 218, 218, .075);
+}
+
+.reference-browser-tab {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: 500 10.5px/1 "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reference-browser-tab svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  stroke-width: 1.75;
+}
+
+.reference-browser-tab > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference-browser-tab-wrap.active .reference-browser-tab {
+  font-weight: 600;
+}
+
+.reference-browser-tab-pin {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #bdbdbd;
+  box-shadow: 0 0 6px rgba(220, 220, 220, .45);
+}
+
+.reference-browser-tab-close {
+  width: 23px;
+  height: 23px;
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  margin: 0 3px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #747474;
+  cursor: pointer;
+  opacity: .58;
+  transition: background .13s ease, color .13s ease, opacity .13s ease;
+}
+
+.reference-browser-tab-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+.reference-browser-tab-wrap:hover .reference-browser-tab-close,
+.reference-browser-tab-wrap.active .reference-browser-tab-close {
+  opacity: 1;
+}
+
+.reference-browser-tab-close:hover {
+  background: rgba(91, 38, 34, .42);
+  color: #efb1a8;
+}
+
+.reference-browser-tab-count {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding: 0 8px 0 12px;
+  color: #636363;
+  font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.reference-browser-content {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0 0;
+  overflow: hidden;
+}
+
+.reference-tab-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(149, 149, 149, .16);
+  border-radius: 12px;
+  background: #030303;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .42);
+}
+
+.reference-tab-host > .reference-hub-content {
+  background:
+    radial-gradient(760px 250px at 46% -18%, rgba(52, 52, 52, .14), transparent 72%),
+    linear-gradient(180deg, #070707 0%, #030303 100%);
+}
+
+.reference-browser-shell button:focus-visible {
+  outline: 2px solid #b8b8b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .reference-browser-tab-count {
+    display: none;
+  }
+
+  .reference-browser-auto-update > span:first-child {
+    display: none;
+  }
+
+  .reference-browser-auto-update {
+    padding: 0 6px;
+  }
+}
+
+@media (max-width: 720px) {
+  .reference-browser-import {
+    max-width: 34px;
+    padding: 0 8px;
+  }
+
+  .reference-browser-import > span {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .build-center.reference-hub-page {
+    padding: 5px;
+  }
+
+  .reference-browser-shell {
+    grid-template-rows: 44px minmax(0, 1fr);
+    padding: 0 5px 5px;
+    border-radius: 14px;
+  }
+
+  .reference-browser-chrome {
+    gap: 5px;
+    padding: 0;
+  }
+
+  .reference-browser-tab-wrap {
+    min-width: 108px;
+  }
+
+  .reference-browser-tab-wrap.home {
+    min-width: 104px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-browser-shell::after,
+  .spinning {
+    animation: none;
+  }
+
+  .reference-browser-progress > span,
+  .reference-browser-switch,
+  .reference-browser-switch i,
+  .reference-browser-tab-wrap,
+  .reference-browser-tab-close,
+  .reference-browser-navigation button,
+  .reference-browser-icon-button {
+    transition: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .reference-overlay-pinned > span {
+    display: none;
+  }
+
+  .reference-overlay-pinned {
+    padding: 0 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-overlay-close {
+    transition: none;
+  }
+}

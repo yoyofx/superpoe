@@ -12,7 +12,7 @@ use std::{
 };
 
 const MAX_STORE_BYTES: u64 = 4 * 1024 * 1024;
-const SEGMENTS: usize = 6; // Index zero records time before the first known chapter.
+const SEGMENTS: usize = 7; // Index zero records time before the first known chapter.
 pub const COMMANDS: [&str; 3] = [
     "campaignTimer.read",
     "campaignTimer.action",
@@ -26,8 +26,11 @@ mod headless;
 pub struct Request(Action, HostCall);
 
 impl Request {
-    pub fn apply(self, timer: &Mutex<CampaignTimer>) {
+    pub fn apply(self, timer: &Mutex<CampaignTimer>, tracking_enabled: bool) {
         let Self(action, call) = self;
+        if !tracking_enabled && matches!(action, Action::Start | Action::Resume) {
+            return call.reject("Enable campaign tracking before starting the timer");
+        }
         let mut timer = timer.lock().unwrap_or_else(|error| error.into_inner());
         let now = now_ms();
         call.reply(timer.apply(action, now).map(|()| timer.snapshot(now)));
@@ -72,8 +75,8 @@ pub fn now_ms() -> u64 {
         .as_millis() as u64
 }
 
-fn campaign_area_index(world_areas: &str, story_snapshot: &str) -> HashMap<String, Option<usize>> {
-    let mut areas: HashMap<String, Option<usize>> = world_areas
+fn campaign_area_index(world_areas: &str) -> HashMap<String, Option<usize>> {
+    world_areas
         .split("worldAreas[\"")
         .skip(1)
         .filter_map(|entry| {
@@ -84,7 +87,8 @@ fn campaign_area_index(world_areas: &str, story_snapshot: &str) -> HashMap<Strin
                 "G2" => 2,
                 "G3" => 3,
                 "G4" => 4,
-                "P1" | "P2" | "P3" => 5,
+                "G5" => 5,
+                "G6" => 6,
                 _ => return None,
             };
             let non_story = kind.eq_ignore_ascii_case("WorldMap")
@@ -93,36 +97,18 @@ fn campaign_area_index(world_areas: &str, story_snapshot: &str) -> HashMap<Strin
                     .any(|line| matches!(line.trim(), "isMap = true," | "isHideout = true,"));
             Some((id.to_owned(), (!non_story).then_some(segment)))
         })
-        .collect();
-
-    // The 1.0 WorldAreas catalog no longer contains the former interlude, but
-    // the verified story snapshot still identifies its historical areas.
-    // Current catalog exclusions take precedence over this compatibility list.
-    if let Ok(snapshot) = serde_json::from_str::<Value>(story_snapshot) {
-        if let Some(entries) = snapshot.get("areas").and_then(Value::as_array) {
-            for id in entries
-                .iter()
-                .filter_map(|entry| entry.get("areaId").and_then(Value::as_str))
-                .filter(|id| {
-                    matches!(id.split_once('_'), Some(("P1" | "P2" | "P3", kind)) if !kind.eq_ignore_ascii_case("WorldMap"))
-                })
-            {
-                areas.entry(id.to_owned()).or_insert(Some(5));
-            }
-        }
-    }
-    areas
+        .collect()
 }
 
 fn chapter(area: &str) -> Option<usize> {
     static AREAS: OnceLock<HashMap<String, Option<usize>>> = OnceLock::new();
-    let areas = AREAS.get_or_init(|| {
-        campaign_area_index(
-            include_str!("../../../public/pob-lua/Data/WorldAreas.lua"),
-            include_str!("../../../src/data/storyGuide/area-snapshot.json"),
-        )
-    });
-    areas.get(area).copied().flatten()
+    AREAS
+        .get_or_init(|| {
+            campaign_area_index(include_str!("../../../public/pob-lua/Data/WorldAreas.lua"))
+        })
+        .get(area)
+        .copied()
+        .flatten()
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -131,6 +117,8 @@ struct Run {
     active_since: Option<u64>,
     current: usize,
     elapsed: [Option<u64>; SEGMENTS],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    legacy_interlude_ms: Option<u64>,
 }
 
 impl Run {
@@ -151,12 +139,12 @@ impl Run {
     }
 }
 
-fn total_elapsed(elapsed: &[Option<u64>; SEGMENTS]) -> u64 {
+fn total_elapsed(elapsed: &[Option<u64>; SEGMENTS], legacy_interlude_ms: Option<u64>) -> u64 {
     elapsed
         .iter()
         .flatten()
         .copied()
-        .fold(0, u64::saturating_add)
+        .fold(legacy_interlude_ms.unwrap_or(0), u64::saturating_add)
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -165,6 +153,75 @@ struct Store {
     active: Option<Run>,
     completed: Vec<Run>,
     show_completed: bool,
+}
+
+#[derive(Deserialize)]
+struct LegacyRun {
+    started_at: u64,
+    active_since: Option<u64>,
+    current: usize,
+    elapsed: [Option<u64>; 6],
+}
+
+#[derive(Deserialize)]
+struct LegacyStore {
+    version: u8,
+    active: Option<LegacyRun>,
+    completed: Vec<LegacyRun>,
+    show_completed: bool,
+}
+
+impl LegacyRun {
+    fn migrate(self) -> Run {
+        let mut elapsed = [None; SEGMENTS];
+        elapsed[..5].copy_from_slice(&self.elapsed[..5]);
+        Run {
+            started_at: self.started_at,
+            active_since: self.active_since,
+            current: if self.current < 5 { self.current } else { 0 },
+            elapsed,
+            legacy_interlude_ms: self.elapsed[5],
+        }
+    }
+}
+
+fn migrate_legacy(legacy: LegacyStore) -> Result<Store, String> {
+    if legacy.version != 1
+        || legacy
+            .active
+            .iter()
+            .chain(&legacy.completed)
+            .any(|run| run.current >= 6)
+        || legacy
+            .completed
+            .iter()
+            .any(|run| run.active_since.is_some())
+    {
+        return Err("Invalid campaign timer records".into());
+    }
+    let mut completed: Vec<_> = legacy
+        .completed
+        .into_iter()
+        .map(LegacyRun::migrate)
+        .collect();
+    let mut show_completed = legacy.show_completed;
+    let active = match legacy.active {
+        Some(run) if run.current == 5 => {
+            let mut run = run.migrate();
+            run.active_since = None;
+            completed.push(run);
+            show_completed = false;
+            None
+        }
+        Some(run) => Some(run.migrate()),
+        None => None,
+    };
+    Ok(Store {
+        version: 2,
+        active,
+        completed,
+        show_completed,
+    })
 }
 
 pub struct CampaignTimer {
@@ -189,20 +246,35 @@ impl CampaignTimer {
         let store = (|| {
             if !path.try_exists().map_err(|error| error.to_string())? {
                 return Ok(Store {
-                    version: 1,
+                    version: 2,
                     active: None,
                     completed: Vec::new(),
                     show_completed: false,
                 });
             }
-            let store: Store = serde_json::from_str(&library::read_text(&path, MAX_STORE_BYTES)?)
-                .map_err(|error| error.to_string())?;
-            if store.version != 1
-                || store
-                    .active
-                    .iter()
-                    .chain(&store.completed)
-                    .any(|run| run.current >= SEGMENTS)
+            let raw = library::read_text(&path, MAX_STORE_BYTES)?;
+            let document: Value = serde_json::from_str(&raw).map_err(|error| error.to_string())?;
+            let store: Store = match document.get("version").and_then(Value::as_u64) {
+                Some(1) => {
+                    let legacy: LegacyStore =
+                        serde_json::from_value(document).map_err(|error| error.to_string())?;
+                    let migrated = migrate_legacy(legacy)?;
+                    let bytes = serde_json::to_vec(&migrated).map_err(|error| error.to_string())?;
+                    if bytes.len() as u64 > MAX_STORE_BYTES {
+                        return Err("Campaign timer history exceeds the supported size".into());
+                    }
+                    library::write_atomic(&path, &bytes)
+                        .map_err(|error| format!("Could not migrate campaign timer: {error}"))?;
+                    migrated
+                }
+                Some(2) => serde_json::from_value(document).map_err(|error| error.to_string())?,
+                _ => return Err("Invalid campaign timer records".into()),
+            };
+            if store
+                .active
+                .iter()
+                .chain(&store.completed)
+                .any(|run| run.current >= SEGMENTS)
                 || store.completed.iter().any(|run| run.active_since.is_some())
             {
                 return Err("Invalid campaign timer records".into());
@@ -255,6 +327,7 @@ impl CampaignTimer {
                     active_since: Some(now),
                     current: self.observed_chapter,
                     elapsed,
+                    legacy_interlude_ms: None,
                 });
                 next.show_completed = false;
             }
@@ -317,15 +390,15 @@ impl CampaignTimer {
     pub fn completed_runs(&self) -> Result<Value, String> {
         let store = self.store.as_ref().map_err(Clone::clone)?;
         let runs: Vec<_> = store.completed.iter().enumerate().rev().map(|(index, run)| {
-            json!({ "id": index + 1, "status": "completed", "totalElapsedMs": total_elapsed(&run.elapsed),
-                "segments": &run.elapsed[1..] })
+            json!({ "id": index + 1, "status": "completed", "totalElapsedMs": total_elapsed(&run.elapsed, run.legacy_interlude_ms),
+                "segments": &run.elapsed[1..], "legacyInterludeMs": run.legacy_interlude_ms })
         }).collect();
         Ok(json!(runs))
     }
 
     pub fn snapshot(&self, now: u64) -> Value {
         let Ok(store) = &self.store else {
-            return json!({"phase":"unavailable", "error":self.store.as_ref().err(), "chapter":0, "seconds":0, "segments":[null,null,null,null,null]});
+            return json!({"phase":"unavailable", "error":self.store.as_ref().err(), "chapter":0, "seconds":0, "segments":[null,null,null,null,null,null]});
         };
         let phase = match &store.active {
             Some(run) if run.active_since.is_some() => "running",
@@ -341,7 +414,7 @@ impl CampaignTimer {
             }
         });
         let elapsed = run.map_or([None; SEGMENTS], |run| run.elapsed_at(now));
-        let total = total_elapsed(&elapsed);
+        let total = total_elapsed(&elapsed, run.and_then(|run| run.legacy_interlude_ms));
         json!({"phase":phase, "chapter":run.map_or(self.observed_chapter, |run| run.current), "seconds":total / 1000,
             "segments":elapsed[1..].iter().map(|value| value.map(|ms| ms / 1000)).collect::<Vec<_>>(), "error":self.warning})
     }
@@ -352,55 +425,53 @@ mod tests {
     use super::*;
 
     #[test]
-    fn known_legacy_interlude_areas_survive_world_area_updates() {
-        for id in ["P1_Town", "P2_Town", "P3_Town", "P1_1", "P2_1", "P3_1"] {
-            assert_eq!(chapter(id), Some(5), "{id}");
+    fn known_six_chapter_areas_exclude_legacy_maps_and_unknown_areas() {
+        for (id, expected) in [
+            ("G1_town", 1),
+            ("G2_town", 2),
+            ("G3_town", 3),
+            ("G4_town", 4),
+            ("G5_town", 5),
+            ("G6_town", 6),
+        ] {
+            assert_eq!(chapter(id), Some(expected), "{id}");
         }
         for id in [
-            "P1_UnknownFixture",
-            "P2_4",
-            "P2_UnknownFixture",
-            "P3_UnknownFixture",
+            "P1_Town",
+            "P2_Town",
+            "P3_Town",
             "G4_unknown",
             "G1_WorldMap",
             "G4_WorldMap",
-            "G5_town",
-            "G6_town",
+            "G5_WorldMap",
+            "G6_WorldMap",
             "MapSavanna",
         ] {
             assert_eq!(chapter(id), None, "{id}");
         }
-    }
-
-    #[test]
-    fn current_catalog_exclusions_override_legacy_snapshot() {
-        let world_areas = r#"
-worldAreas["P1_1"] = {
+        let areas = campaign_area_index(
+            r#"
+worldAreas["G5_1"] = {
     isMap = true,
 }
-worldAreas["P2_1"] = {
+worldAreas["G6_1"] = {
     isHideout = true,
 }
-worldAreas["P3_1"] = {
+worldAreas["G6_2"] = {
     isMap = false,
     isHideout = false,
 }
-"#;
-        let snapshot = r#"{"areas":[{"areaId":"P1_1"},{"areaId":"P2_1"},
-            {"areaId":"P3_1"},{"areaId":"P1_2"},{"areaId":"P1_WorldMap"},{"areaId":"G5_town"}]}"#;
-        let areas = campaign_area_index(world_areas, snapshot);
-        assert_eq!(areas.get("P1_1"), Some(&None));
-        assert_eq!(areas.get("P2_1"), Some(&None));
-        assert_eq!(areas.get("P3_1"), Some(&Some(5)));
-        assert_eq!(areas.get("P1_2"), Some(&Some(5)));
-        assert!(!areas.contains_key("P1_WorldMap"));
-        assert!(!areas.contains_key("G5_town"));
+"#,
+        );
+        assert_eq!(areas.get("G5_1"), Some(&None));
+        assert_eq!(areas.get("G6_1"), Some(&None));
+        assert_eq!(areas.get("G6_2"), Some(&Some(6)));
     }
 
     #[test]
     fn completed_runs_keep_millisecond_splits_and_exclude_current_run() -> Result<(), String> {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("campaign-timer-v1.json");
+        let path = dir.path().join(STORE);
         let mut timer = CampaignTimer::open(path.clone());
         timer.apply(Action::Start, 1000)?;
         timer.area_entered("G1_town", 1250);
@@ -411,22 +482,21 @@ worldAreas["P3_1"] = {
         timer.apply(Action::Complete, 4001)?;
         timer.apply(Action::Start, 5000)?;
         timer.apply(Action::Pause, 5500)?;
-
         assert_eq!(
             CampaignTimer::open(path).completed_runs()?,
             json!([
-                {"id": 2, "status": "completed", "totalElapsedMs": 1001, "segments": [1001, null, null, null, null]},
-                {"id": 1, "status": "completed", "totalElapsedMs": 1500, "segments": [1250, null, 0, null, null]}
+                {"id": 2, "status": "completed", "totalElapsedMs": 1001, "segments": [1001, null, null, null, null, null], "legacyInterludeMs": null},
+                {"id": 1, "status": "completed", "totalElapsedMs": 1500, "segments": [1250, null, 0, null, null, null], "legacyInterludeMs": null}
             ])
         );
         Ok(())
     }
 
     #[test]
-    fn chapters_are_known_ordered_and_time_recovers_from_disk()
-    -> Result<(), Box<dyn std::error::Error>> {
+    fn chapters_are_ordered_and_timer_recovers_from_disk() -> Result<(), Box<dyn std::error::Error>>
+    {
         let dir = tempfile::tempdir()?;
-        let path = dir.path().join("campaign-timer-v1.json");
+        let path = dir.path().join(STORE);
         let mut timer = CampaignTimer::open(path.clone());
         timer.area_entered("G2_town", 1000);
         timer.apply(Action::Start, 1000)?;
@@ -439,24 +509,77 @@ worldAreas["P3_1"] = {
         let mut timer = CampaignTimer::open(path.clone());
         assert_eq!(
             timer.snapshot(10_000)["segments"],
-            json!([null, 3, 2, null, null])
+            json!([null, 3, 2, null, null, null])
         );
         timer.apply(Action::Resume, 10_000)?;
         let mut timer = CampaignTimer::open(path.clone());
         assert_eq!(timer.snapshot(14_000)["seconds"], 9);
         timer.area_entered("P1_Town", 14_000);
-        timer.area_entered("P2_Town", 15_000);
+        assert_eq!(timer.snapshot(14_000)["chapter"], 3);
+        timer.area_entered("G5_town", 14_000);
+        timer.area_entered("G6_town", 15_000);
         timer.apply(Action::Complete, 17_000)?;
         let mut timer = CampaignTimer::open(path.clone());
         assert_eq!(timer.snapshot(90_000)["phase"], "finished");
         assert_eq!(
             timer.snapshot(90_000)["segments"],
-            json!([null, 3, 6, null, 3])
+            json!([null, 3, 6, null, 1, 2])
         );
         timer.apply(Action::Reset, 90_000)?;
         let store: Store = serde_json::from_str(&library::read_text(&path, MAX_STORE_BYTES)?)?;
         assert_eq!(store.completed.len(), 1);
-        assert!(!timer.snapshot(90_000)["phase"].eq("finished"));
+        assert_eq!(timer.snapshot(90_000)["phase"], "idle");
+        Ok(())
+    }
+
+    #[test]
+    fn legacy_interlude_is_preserved_but_never_resumed_as_act_five()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join(STORE);
+        std::fs::write(
+            &path,
+            serde_json::to_vec(&json!({"version": 1,
+            "active": {"started_at": 1000, "active_since": 3000, "current": 5,
+                "elapsed": [null, 1000, 2000, null, null, 3000]},
+            "completed": [], "show_completed": false}))?,
+        )?;
+        let timer = CampaignTimer::open(path.clone());
+        assert_eq!(timer.snapshot(90_000)["phase"], "idle");
+        assert_eq!(
+            timer.completed_runs()?,
+            json!([{"id": 1, "status": "completed", "totalElapsedMs": 6000,
+            "segments": [1000, 2000, null, null, null, null], "legacyInterludeMs": 3000}])
+        );
+        let saved: Value = serde_json::from_slice(&std::fs::read(path)?)?;
+        assert_eq!(saved["version"], 2);
+        assert!(saved["active"].is_null());
+        Ok(())
+    }
+
+    #[test]
+    fn legacy_active_fourth_chapter_can_reach_fifth_and_sixth()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join(STORE);
+        std::fs::write(
+            &path,
+            serde_json::to_vec(&json!({"version": 1,
+            "active": {"started_at": 1000, "active_since": null, "current": 4,
+                "elapsed": [null, 500, 500, 500, 1500, null]},
+            "completed": [], "show_completed": false}))?,
+        )?;
+        let mut timer = CampaignTimer::open(path.clone());
+        assert_eq!(timer.snapshot(13000)["phase"], "paused");
+        timer.apply(Action::Resume, 13000)?;
+        timer.area_entered("G5_town", 14000);
+        timer.area_entered("G6_town", 17000);
+        timer.apply(Action::Complete, 21000)?;
+        assert_eq!(
+            timer.completed_runs()?,
+            json!([{"id": 1, "status": "completed", "totalElapsedMs": 11000,
+            "segments": [500, 500, 500, 2500, 3000, 4000], "legacyInterludeMs": null}])
+        );
         Ok(())
     }
 }

@@ -21,6 +21,8 @@ const Root = surface === 'price-check'
                 ? React.lazy(() => import('./components/overlays/GameRadarControl').then((module) => ({ default: module.GameRadarSettings })))
                 : surface === 'game-radar-diagnostics'
                   ? React.lazy(() => import('./components/overlays/GameRadarLogWindow').then((module) => ({ default: module.GameRadarLogWindow })))
+                    : surface === 'reference-overlay'
+                      ? React.lazy(() => import('./components/ReferenceOverlayApp').then((module) => ({ default: module.ReferenceOverlayApp })))
                   : React.lazy(() => import('./App').then((module) => ({ default: module.default })))
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

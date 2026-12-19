@@ -29,4 +29,17 @@ describe('reference site settings', () => {
     saveReferenceSites(sites, storage)
     expect(loadReferenceSites(storage)).toEqual(sites)
   })
+
+  it('upgrades the unchanged legacy defaults but keeps edited bookmarks', () => {
+    const oldDefaults = DEFAULT_REFERENCE_SITES.slice(0, 2)
+    const key = 'superpoe-reference-sites'
+    expect(loadReferenceSites(createStorage({ [key]: JSON.stringify(oldDefaults) }))).toEqual(DEFAULT_REFERENCE_SITES)
+    const renamed = oldDefaults.map((site, index) => index === 0 ? { ...site, name: 'My ninja' } : site)
+    expect(loadReferenceSites(createStorage({ [key]: JSON.stringify(renamed) }))).toEqual(renamed)
+    const withoutBuiltIn = oldDefaults.map(({ builtIn: _builtIn, ...site }) => site)
+    expect(loadReferenceSites(createStorage({ [key]: JSON.stringify(withoutBuiltIn) }))).toEqual(withoutBuiltIn)
+    const storage = createStorage()
+    saveReferenceSites(oldDefaults, storage)
+    expect(loadReferenceSites(storage)).toEqual(oldDefaults)
+  })
 })

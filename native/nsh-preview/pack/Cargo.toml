@@ -7,7 +7,6 @@ publish = false
 
 [dependencies]
 anyhow = "1"
-base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 image = { version = "0.25.10", default-features = false }
 png = "0.18"
@@ -24,9 +23,11 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 windows-sys = { version = "0.61", features = ["Win32_Storage_Compression"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+base64 = "0.22"
 plist = "1"
 url = "2"
 
 [dev-dependencies]
+base64 = "0.22"
 plist = "1"
 url = "2"

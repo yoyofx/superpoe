@@ -47,6 +47,8 @@ import { GameOverlayProbe } from './gameOverlayProbe.js'
 import { GameLogTimerController } from './gameLogTimer.js'
 import { MarketMonitoringCoordinator } from './marketMonitoring.js'
 import { OpportunityOverlayController } from './opportunityOverlay.js'
+import { ReferenceOverlayWindowManager } from './referenceOverlayWindow.js'
+import type { ReferencePoeNinjaImportEvent } from '../src/types/reference.js'
 import { CurrencyMarketService } from './currencyMarket/currencyMarketService.js'
 import { LiveFilterService } from './currencyMarket/liveFilterService.js'
 import { currentFilterBaseTypes, lineageSupportEntries, supplementCatalogFromMarket, supplementLineageSupports, type FilterCatalogLocale, type LineageSupportCatalogEntry } from '../src/engine/filterCatalogSupplement.js'
@@ -61,6 +63,7 @@ import { TimerWindowManager } from './timerWindow.js'
 import { MainWindowFrameController } from './mainWindowFrame.js'
 import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
+import type { CampaignLogTrackingState } from '../src/types/campaignStats.js'
 import { detectGameDirectory, inspectGameDirectory } from './gameDirectoryService.js'
 import { launchGameClient } from './gameLaunchService.js'
 import type { GameLaunchResult } from '../src/types/gameDirectory.js'
@@ -72,8 +75,6 @@ import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
-import { getStoryGuideLibraryPath, loadStoryGuideLibrary, readStoryGuideFile, saveStoryGuideFile } from './storyGuideStore.js'
-import { STORY_GUIDE_LIBRARY_MAX_BYTES } from '../src/engine/storyGuidePackage.js'
 import { validateGameBuildPayload } from '../src/engine/gameBuildPlannerFile.js'
 import type { EquipmentTryOnOpenRequest } from '../src/types/tryOn.js'
 import type { EquipmentDiffStat, EquipmentDifferenceResult } from '../src/equipmentDifference/types.js'
@@ -139,20 +140,6 @@ interface AnalysisImageCapturePayload {
   width: number
   height: number
   scale?: number
-}
-
-interface StoryGuidePackageSavePayload {
-  content: string
-  fileName?: string
-}
-
-function validateStoryGuidePackageSavePayload(value: unknown): StoryGuidePackageSavePayload {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid story guide package payload')
-  const payload = value as Partial<StoryGuidePackageSavePayload>
-  if (typeof payload.content !== 'string' || Buffer.byteLength(payload.content, 'utf8') > STORY_GUIDE_LIBRARY_MAX_BYTES) throw new Error('Invalid story guide package content')
-  const baseName = path.basename(typeof payload.fileName === 'string' ? payload.fileName : 'library.json')
-  const safeName = baseName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'library.json'
-  return { content: payload.content, fileName: safeName.toLowerCase().endsWith('.json') ? safeName : `${safeName}.json` }
 }
 
 function validateAnalysisImageDataUrl(value: unknown): string {
@@ -299,6 +286,7 @@ const userDataPath = rendererUrl && process.env.SUPERPOE_USER_DATA
 app.setPath('userData', userDataPath)
 app.setName(productName)
 const authStoragePath = path.join(userDataPath, 'auth', 'session.bin')
+const campaignLogTrackingSettingsPath = path.join(userDataPath, 'timer', 'log-tracking.json')
 const clientLogger = new ClientLogger(path.join(userDataPath, 'logs'))
 let isQuitting = false
 
@@ -440,6 +428,7 @@ let mainWindowFrame: MainWindowFrameController | null = null
 let marketViewManager: MarketViewManager | null = null
 let communityViewManager: CommunityViewManager | null = null
 let referenceViewManager: ReferenceViewManager | null = null
+let referenceOverlayWindowManager: ReferenceOverlayWindowManager | null = null
 
 function setMainWindowBorderless(window: BrowserWindow, borderless: boolean): boolean {
   if (!mainWindowFrame) throw new Error('Main window frame is unavailable')
@@ -466,7 +455,34 @@ function minimizeBorderlessWindow(window: BrowserWindow): boolean {
 
 function importPoeNinjaBuild(url: unknown) {
   return requestPoeNinjaBuild(url, fetch, readPoeNinjaCharacterPage,
-    (sourceUrl) => referenceViewManager?.readOpenPoeNinjaCharacter(sourceUrl) ?? Promise.resolve(''))
+    async (sourceUrl) => {
+      const fromMain = await referenceViewManager?.readOpenPoeNinjaCharacter(sourceUrl)
+      if (fromMain) return fromMain
+      return await referenceOverlayWindowManager?.readOpenPoeNinjaCharacter(sourceUrl) ?? ''
+    })
+}
+
+function broadcastReferencePoeNinjaImport(event: ReferencePoeNinjaImportEvent): void {
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+    mainWindow.webContents.send('reference:poe-ninja-import', event)
+  }
+  referenceOverlayWindowManager?.sendPoeNinjaImport(event)
+}
+
+function handleReferencePoeNinjaImport(event: ReferencePoeNinjaImportEvent): void {
+  broadcastReferencePoeNinjaImport(event)
+  if (event.status !== 'loading') return
+  const sourceUrl = event.sourceUrl
+  void importPoeNinjaBuild(sourceUrl).then((result) => {
+    referenceViewManager?.resetPoeNinjaImportButton()
+    referenceOverlayWindowManager?.resetPoeNinjaImportButton()
+    broadcastReferencePoeNinjaImport({ status: 'success', result })
+  }).catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error)
+    referenceViewManager?.resetPoeNinjaImportButton()
+    referenceOverlayWindowManager?.resetPoeNinjaImportButton()
+    broadcastReferencePoeNinjaImport({ status: 'error', sourceUrl, error: message })
+  })
 }
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
@@ -481,11 +497,51 @@ let findBetterWindowManager: FindBetterWindowManager | null = null
 let equipmentTryOnWindowManager: EquipmentTryOnWindowManager | null = null
 let timerWindowManager: TimerWindowManager | null = null
 let gameLogTimerController: GameLogTimerController | null = null
-let storyGuideArea: { areaId: string; enteredAt: number } | null = null
 let priceCheckHotkey = ''
 let priceCheckCaptureInFlight = false
 let defaultRealm: MarketRealm = 'global'
 let uiLanguage: UiLanguage = 'en'
+
+function readCampaignLogTrackingEnabled(): boolean {
+  try {
+    const stored = JSON.parse(readFileSync(campaignLogTrackingSettingsPath, 'utf8')) as { enabled?: unknown }
+    return stored.enabled !== false
+  } catch {
+    return true
+  }
+}
+
+let campaignLogTrackingEnabled = readCampaignLogTrackingEnabled()
+
+function getCampaignLogTrackingState(): CampaignLogTrackingState {
+  return gameLogTimerController?.getTrackingState() ?? {
+    enabled: campaignLogTrackingEnabled,
+    logPath: null,
+  }
+}
+
+function writeCampaignLogTrackingEnabled(enabled: boolean): void {
+  mkdirSync(path.dirname(campaignLogTrackingSettingsPath), { recursive: true })
+  writeFileSync(campaignLogTrackingSettingsPath, JSON.stringify({ enabled }), 'utf8')
+}
+
+function setCampaignLogTrackingEnabled(enabled: boolean): void {
+  if (campaignLogTrackingEnabled === enabled) return
+  campaignLogTrackingEnabled = enabled
+  gameLogTimerController?.setTrackingEnabled(enabled)
+  try {
+    writeCampaignLogTrackingEnabled(enabled)
+  } catch (error) {
+    console.warn('[Timer] Could not persist campaign tracking state', error)
+  }
+  broadcastCampaignLogTrackingState()
+}
+
+function broadcastCampaignLogTrackingState(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send('campaign-log-tracking:changed', getCampaignLogTrackingState())
+}
+
 const pendingNativeBuildPaths: string[] = []
 const tradeCredentialStore = new TradeCredentialStore(path.join(userDataPath, 'trade', 'credentials.v1.json'))
 const equipmentLibrary = new EquipmentLibraryRepository(
@@ -956,6 +1012,14 @@ function requireMainWindowSender(event: IpcMainInvokeEvent): BrowserWindow {
   return mainWindow
 }
 
+function requireReferenceOverlaySender(event: IpcMainInvokeEvent): ReferenceOverlayWindowManager {
+  const manager = referenceOverlayWindowManager
+  if (!manager || event.senderFrame !== event.sender.mainFrame || !manager.owns(event.sender)) {
+    throw new Error('Unauthorized reference overlay request')
+  }
+  return manager
+}
+
 function requireGameRadarSender(event: IpcMainInvokeEvent): void {
   if (event.senderFrame === event.sender.mainFrame && gameOverlayProbe?.isSettingsSender(event.sender)) return
   requireMainWindowSender(event)
@@ -1013,6 +1077,30 @@ function validateMarketBounds(event: IpcMainInvokeEvent, value: unknown): Rectan
     || bounds.x + bounds.width > contentBounds.width + 2
     || bounds.y + bounds.height > contentBounds.height + 2) {
     throw new Error('Market bounds are outside the application window')
+  }
+  return bounds
+}
+
+function validateReferenceBounds(event: IpcMainInvokeEvent, value: unknown): Rectangle {
+  const window = requireMainWindowSender(event)
+  if (!value || typeof value !== 'object') throw new Error('Invalid reference bounds')
+  const input = value as Partial<Rectangle>
+  const values = [input.x, input.y, input.width, input.height]
+  if (values.some((entry) => typeof entry !== 'number' || !Number.isFinite(entry))) {
+    throw new Error('Invalid reference bounds')
+  }
+  const zoom = event.sender.getZoomFactor()
+  const bounds = {
+    x: Math.round(input.x! * zoom),
+    y: Math.round(input.y! * zoom),
+    width: Math.round(input.width! * zoom),
+    height: Math.round(input.height! * zoom),
+  }
+  const contentBounds = window.getContentBounds()
+  if (bounds.x < 0 || bounds.y < 0 || bounds.width < 1 || bounds.height < 1
+    || bounds.x + bounds.width > contentBounds.width + 2
+    || bounds.y + bounds.height > contentBounds.height + 2) {
+    throw new Error('Reference bounds are outside the application window')
   }
   return bounds
 }
@@ -1192,21 +1280,11 @@ function createWindow(): BrowserWindow {
     if (!window.isDestroyed()) window.webContents.send('community:escape')
   })
   referenceViewManager?.dispose()
-  referenceViewManager = new ReferenceViewManager(window, (state) => {
-    if (!window.isDestroyed()) window.webContents.send('reference:state-changed', state)
-  }, () => {
-    if (!window.isDestroyed()) window.webContents.send('reference:escape')
-  }, (sourceUrl) => {
-    if (window.isDestroyed()) return
-    window.webContents.send('reference:poe-ninja-import', { status: 'loading', sourceUrl } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
-    void importPoeNinjaBuild(sourceUrl).then((result) => {
-      referenceViewManager?.resetPoeNinjaImportButton()
-      if (!window.isDestroyed()) window.webContents.send('reference:poe-ninja-import', { status: 'success', result } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
-    }).catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error)
-      referenceViewManager?.resetPoeNinjaImportButton()
-      if (!window.isDestroyed()) window.webContents.send('reference:poe-ninja-import', { status: 'error', sourceUrl, error: message } satisfies import('../src/types/reference.js').ReferencePoeNinjaImportEvent)
-    })
+  referenceViewManager = new ReferenceViewManager(window, {
+    onStateChanged: (state) => {
+      if (!window.isDestroyed()) window.webContents.send('reference:state-changed', state)
+    },
+    onPoeNinjaImport: handleReferencePoeNinjaImport,
   })
   window.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat || (input.key !== 'Escape' && input.code !== 'Escape')) return
@@ -1236,6 +1314,15 @@ function createWindow(): BrowserWindow {
   findBetterWindowManager = new FindBetterWindowManager(findBetterPreloadPath, rendererUrl, getAppIconPath())
   equipmentTryOnWindowManager?.dispose()
   equipmentTryOnWindowManager = new EquipmentTryOnWindowManager(equipmentTryOnPreloadPath, rendererUrl, getAppIconPath())
+  referenceOverlayWindowManager?.dispose()
+  referenceOverlayWindowManager = new ReferenceOverlayWindowManager({
+    preload: path.join(currentDir, 'referenceOverlayPreload.cjs'),
+    rendererUrl,
+    icon: getAppIconPath(),
+    boundsFile: path.join(userDataPath, 'game-overlays', 'reference-window.json'),
+    onPoeNinjaImport: handleReferencePoeNinjaImport,
+    onClosed: () => gameWindowService?.focusGame(),
+  })
   disposeTimerServices()
   timerWindowManager = new TimerWindowManager(
     timerPreloadPath,
@@ -1247,17 +1334,20 @@ function createWindow(): BrowserWindow {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('timer:visibility-changed', visible)
       gameOverlayProbe?.refreshToolbar()
     },
+    (mode) => {
+      setCampaignLogTrackingEnabled(mode === 'campaign')
+    },
   )
   gameLogTimerController = new GameLogTimerController((event) => {
     if (event.type === 'area-entered') {
-      storyGuideArea = { areaId: event.areaId, enteredAt: Date.now() }
-      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('story-guide:area-changed', storyGuideArea)
       const segment = campaignSegmentForAreaId(event.areaId)
       if (segment) timerWindowManager?.setStoryArea(event.areaId, segment)
     }
     else if (event.type === 'map-start') timerWindowManager?.beginAutomaticMap(event.areaId)
     else timerWindowManager?.finishAutomaticMap(event.areaId)
   })
+  gameLogTimerController.setTrackingEnabled(campaignLogTrackingEnabled)
+  if (campaignLogTrackingEnabled) timerWindowManager.setVisible(true, 'campaign')
   priceCheckCoordinator = new PriceCheckCoordinator({
     context: () => ({ realm: defaultRealm, language: uiLanguage }),
     prepare: async (realm, source) => {
@@ -1521,6 +1611,12 @@ function createWindow(): BrowserWindow {
           if (!target || target.isDestroyed()) throw new Error('Main window is unavailable')
           showMarketEnhancementWindow(target)
         },
+      }, {
+        id: 'reference-browser',
+        activate: () => {
+          if (!referenceOverlayWindowManager) throw new Error('Reference overlay is unavailable')
+          referenceOverlayWindowManager.open()
+        },
       }],
     )
     timerWindowManager?.setOverlayPaused(!gameOverlayProbe.getStatus().overlaysEnabled)
@@ -1548,6 +1644,10 @@ function createWindow(): BrowserWindow {
     opportunityOverlay = null
     marketViewManager?.dispose()
     marketViewManager = null
+    referenceViewManager?.dispose()
+    referenceViewManager = null
+    referenceOverlayWindowManager?.dispose()
+    referenceOverlayWindowManager = null
     tradeProvider = null
     marketStatResolverPromises.clear()
     currencyMarketService = null
@@ -2385,6 +2485,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (gameOverlayProbe.getStatus().overlaysEnabled === enabled) return
     gameOverlayProbe.setOverlaysEnabled(enabled)
     timerWindowManager?.setOverlayPaused(!enabled)
+    referenceOverlayWindowManager?.setOverlayPaused(!enabled)
   })
   ipcMain.handle('game-radar:set-enabled', (event, enabled: unknown) => {
     requireGameRadarSender(event)
@@ -2474,51 +2575,27 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     }
     gameOverlayProbe.finishToolbarMove()
   })
-  ipcMain.handle('story-guide:current-area', (event) => {
-    requireMainWindowSender(event)
-    return storyGuideArea
-  })
-  ipcMain.handle('story-guide:load-library', (event) => {
-    requireMainWindowSender(event)
-    return loadStoryGuideLibrary(userDataPath)
-  })
-  ipcMain.handle('story-guide:save-library', async (event, value: unknown) => {
-    requireMainWindowSender(event)
-    if (typeof value !== 'string') throw new Error('剧情资源库内容无效。')
-    const filePath = getStoryGuideLibraryPath(userDataPath)
-    await saveStoryGuideFile(filePath, value)
-    return { path: filePath }
-  })
-  ipcMain.handle('story-guide:open-package', async (event) => {
-    const window = requireMainWindowSender(event)
-    const result = await dialog.showOpenDialog(window, {
-      title: desktopText(uiLanguage, 'Import Story Guide Package', '导入剧情资源包', '匯入劇情資源包', '스토리 가이드 패키지 가져오기'),
-      filters: [{ name: 'SuperPoE Story Guide', extensions: ['json', 'spoe-story'] }],
-      properties: ['openFile'],
-    })
-    if (result.canceled || !result.filePaths[0]) return { canceled: true }
-    const filePath = path.resolve(result.filePaths[0])
-    const content = await readStoryGuideFile(filePath)
-    return { canceled: false, filePath, content }
-  })
-  ipcMain.handle('story-guide:save-package', async (event, value: unknown) => {
-    const window = requireMainWindowSender(event)
-    const payload = validateStoryGuidePackageSavePayload(value)
-    const result = await dialog.showSaveDialog(window, {
-      title: desktopText(uiLanguage, 'Export Story Guide Package', '导出剧情资源包', '匯出劇情資源包', '스토리 가이드 패키지 내보내기'),
-      defaultPath: payload.fileName,
-      filters: [{ name: 'SuperPoE Story Guide', extensions: ['json'] }],
-    })
-    if (result.canceled || !result.filePath) return { canceled: true }
-    const filePath = path.resolve(result.filePath.toLowerCase().endsWith('.json') ? result.filePath : `${result.filePath}.json`)
-    await saveStoryGuideFile(filePath, payload.content)
-    return { canceled: false, filePath }
-  })
-  ipcMain.handle('story-guide:campaign-statistics', (event, page: unknown) => {
+  ipcMain.handle('campaign-statistics:get', (event, page: unknown) => {
     requireMainWindowSender(event)
     if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0) throw new Error('Invalid statistics page')
     if (!timerWindowManager) throw new Error('Timer is unavailable')
     return timerWindowManager.getCampaignStatistics(page)
+  })
+  ipcMain.handle('campaign-log-tracking:get', (event) => {
+    requireMainWindowSender(event)
+    return getCampaignLogTrackingState()
+  })
+  ipcMain.handle('campaign-log-tracking:set-enabled', (event, enabled: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof enabled !== 'boolean') throw new Error('Invalid log tracking state')
+    setCampaignLogTrackingEnabled(enabled)
+    if (enabled) {
+      timerWindowManager?.setVisible(true, 'campaign')
+    } else {
+      timerWindowManager?.setVisible(false)
+      timerWindowManager?.leaveCampaignMode()
+    }
+    return getCampaignLogTrackingState()
   })
   ipcMain.handle('pob2:open-timer', (event) => {
     requireMainWindowSender(event)
@@ -2541,7 +2618,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     timerWindowManager.setVisible(visible, mode)
     return timerWindowManager.isVisible()
   })
-  ipcMain.handle('timer:open-story-guide', (event) => {
+  ipcMain.handle('timer:open-campaign-statistics', (event) => {
     if (!timerWindowManager) throw new Error('Timer is unavailable')
     timerWindowManager.enterCampaign(event.sender.id)
     if (!mainWindow || mainWindow.isDestroyed()) throw new Error('Main window is unavailable')
@@ -2549,7 +2626,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     mainWindow.show()
     mainWindow.focus()
     mainWindow.moveTop()
-    mainWindow.webContents.send('story-guide:open-requested')
+    mainWindow.webContents.send('campaign-statistics:open-requested')
   })
   ipcMain.handle('timer:get-state', (event) => {
     if (!timerWindowManager) throw new Error('Timer is unavailable')
@@ -2943,6 +3020,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
       gameDirectory,
       gameWindowService?.getRunningGameExecutablePath(realm),
     )
+    broadcastCampaignLogTrackingState()
     marketViewManager?.setRealm(realm)
     marketViewManager?.setLanguage(uiLanguage)
     opportunityOverlay?.setLanguage(uiLanguage)
@@ -3311,29 +3389,33 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!communityViewManager) throw new Error('Community browser is unavailable')
     return communityViewManager.getState()
   })
-  ipcMain.handle('reference:activate', async (event, value: unknown) => {
-    const payload = value as { bounds?: unknown; site?: unknown }
-    const bounds = validateMarketBounds(event, payload?.bounds)
-    const site = validateReferenceSite(payload?.site)
+  ipcMain.handle('reference:activate', (event, value: unknown) => {
+    const bounds = validateReferenceBounds(event, value)
     if (!referenceViewManager) throw new Error('Reference browser is unavailable')
-    return referenceViewManager.activate(bounds, site)
+    return referenceViewManager.activate(bounds)
   })
   ipcMain.handle('reference:deactivate', (event) => {
     requireMainWindowSender(event)
     referenceViewManager?.deactivate()
   })
   ipcMain.handle('reference:set-bounds', (event, value: unknown) => {
-    const bounds = validateMarketBounds(event, value)
+    const bounds = validateReferenceBounds(event, value)
     referenceViewManager?.setBounds(bounds)
   })
-  ipcMain.handle('reference:set-visible', (event, value: unknown) => {
+  ipcMain.handle('reference:open-tab', (event, value: unknown) => {
     requireMainWindowSender(event)
-    if (typeof value !== 'boolean') throw new Error('Invalid reference visibility')
-    referenceViewManager?.setVisible(value)
+    if (!referenceViewManager) throw new Error('Reference browser is unavailable')
+    return referenceViewManager.openTab(validateReferenceSite(value))
   })
-  ipcMain.handle('reference:set-site', (event, value: unknown) => {
+  ipcMain.handle('reference:activate-tab', (event, value: unknown) => {
     requireMainWindowSender(event)
-    referenceViewManager?.setSite(validateReferenceSite(value))
+    if (typeof value !== 'string' || value.length < 1 || value.length > 96) throw new Error('Invalid reference tab')
+    referenceViewManager?.activateTab(value)
+  })
+  ipcMain.handle('reference:close-tab', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'string' || value.length < 1 || value.length > 96) throw new Error('Invalid reference tab')
+    referenceViewManager?.closeTab(value)
   })
   ipcMain.handle('reference:navigate', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -3350,6 +3432,42 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireMainWindowSender(event)
     if (!referenceViewManager) throw new Error('Reference browser is unavailable')
     return referenceViewManager.getState()
+  })
+  ipcMain.handle('reference-overlay:open', (event) => {
+    requireMainWindowSender(event)
+    if (!gameOverlayProbe?.getStatus().overlaysEnabled) throw new Error('Game overlays are turned off')
+    if (!referenceOverlayWindowManager) throw new Error('Reference overlay is unavailable')
+    referenceOverlayWindowManager.open()
+  })
+  ipcMain.handle('reference-overlay:close', (event) => {
+    requireReferenceOverlaySender(event).close(event.sender)
+  })
+  ipcMain.handle('reference-overlay:activate', (event, value: unknown) => {
+    return requireReferenceOverlaySender(event).activate(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:deactivate', (event) => {
+    requireReferenceOverlaySender(event).deactivate(event.sender)
+  })
+  ipcMain.handle('reference-overlay:set-bounds', (event, value: unknown) => {
+    requireReferenceOverlaySender(event).setBounds(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:open-tab', (event, value: unknown) => {
+    return requireReferenceOverlaySender(event).openTab(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:activate-tab', (event, value: unknown) => {
+    requireReferenceOverlaySender(event).activateTab(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:close-tab', (event, value: unknown) => {
+    requireReferenceOverlaySender(event).closeTab(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:navigate', (event, value: unknown) => {
+    requireReferenceOverlaySender(event).navigate(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:open-external', (event) => {
+    requireReferenceOverlaySender(event).openExternal(event.sender)
+  })
+  ipcMain.handle('reference-overlay:get-state', (event) => {
+    return requireReferenceOverlaySender(event).getState(event.sender)
   })
   ipcMain.handle('currency-market:list-leagues', (event, realm: unknown) => {
     requireMainWindowSender(event)
@@ -4552,6 +4670,7 @@ app.on('before-quit', () => {
   liveFilterService?.dispose()
   communityViewManager?.dispose()
   referenceViewManager?.dispose()
+  referenceOverlayWindowManager?.dispose()
   marketViewManager?.dispose()
   pobLuaService.dispose()
 })

@@ -12,6 +12,7 @@ function previewToolbar(clickActions: GameOverlayClickActions) {
       return { id, kind: 'status', label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
     }),
     { id: 'market-enhancement', kind: 'action', ...gameOverlayActionFeatures['market-enhancement'] },
+    { id: 'reference-browser', kind: 'action', ...gameOverlayActionFeatures['reference-browser'] },
   ]
   return toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
   const previewActions = ${JSON.stringify(clickActions)};
@@ -81,10 +82,11 @@ const previewRadar = (markerScale: number, outlineOpacity: number) => radarDocum
   window.addEventListener('resize', renderPreview);
 </script></html>`)
 
-export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, clickActions, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
+export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, onOpenReferenceBrowser, clickActions, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
   onClose: () => void
   onError: (message: string) => void
   onOpenMarketEnhancement: () => void
+  onOpenReferenceBrowser: () => void
   clickActions: GameOverlayClickActions
   markerScale: number
   outlineOpacity?: number
@@ -113,6 +115,11 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
         onOpenMarketEnhancement()
         return
       }
+      if (id === 'reference-browser') {
+        dialog.close()
+        onOpenReferenceBrowser()
+        return
+      }
       if (id !== 'map-radar' && id !== 'map-timer') return
       if (clickActions[id] === 'toggle') {
         setVisible(previous => ({ ...previous, [id]: !previous[id] }))
@@ -130,7 +137,7 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
     }
     window.addEventListener('message', onPreviewMessage)
     return () => window.removeEventListener('message', onPreviewMessage)
-  }, [clickActions, onError, onOpenMarketEnhancement])
+  }, [clickActions, onError, onOpenMarketEnhancement, onOpenReferenceBrowser])
 
   return <dialog ref={dialogRef} className="game-overlay-preview" aria-labelledby="game-overlay-preview-title" onClose={onClose}>
     <header className="game-overlay-preview-heading">

@@ -133,6 +133,7 @@ export class TimerWindowManager {
   private skin: TimerSkinId = 'obsidian'
   private opacity = 1
   private mode: TimerMode = 'map'
+  private lastNonCampaignMode: Exclude<TimerMode, 'campaign'> = 'map'
   private mapState: TimerState = 'idle'
   private accumulatedElapsed = 0
   private startedAt: number | null = null
@@ -157,6 +158,7 @@ export class TimerWindowManager {
     private readonly boundsFile: string,
     campaignDatabaseFile: string,
     private readonly onVisibilityChanged?: (visible: boolean) => void,
+    private readonly onModeChanged?: (mode: TimerMode) => void,
   ) {
     this.campaignStore = new CampaignTimerStore(campaignDatabaseFile)
     this.stateTicker = setInterval(() => {
@@ -203,7 +205,13 @@ export class TimerWindowManager {
     if (this.mode === mode) return
     if (this.mode === 'campaign' && this.campaignStore.getSnapshot().status === 'running') this.campaignStore.pause()
     this.mode = mode
+    if (mode !== 'campaign') this.lastNonCampaignMode = mode
     this.broadcastState()
+    this.onModeChanged?.(mode)
+  }
+
+  leaveCampaignMode(): void {
+    if (this.mode === 'campaign') this.changeMode(this.lastNonCampaignMode)
   }
 
   setOpacity(senderId: number, opacity: number): void {

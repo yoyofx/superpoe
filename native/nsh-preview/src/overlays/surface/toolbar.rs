@@ -20,14 +20,15 @@ use windows_sys::Win32::{
     },
 };
 
-const WIDTH: i32 = 179;
+const WIDTH: i32 = 208;
 const HEIGHT: i32 = 50;
 // Sprite origin, hit target width, host action. Standard buttons have a 1 DIP gutter.
-const BUTTONS: [(i32, i32, &str); 4] = [
+const BUTTONS: [(i32, i32, &str); 5] = [
     (42, 26, "radar"),
     (71, 26, "timer"),
     (100, 26, "market"),
-    (131, 28, "settings"),
+    (129, 26, "reference"),
+    (160, 28, "settings"),
 ];
 fn px(dip: i32, dpi: u32) -> i32 {
     (dip * dpi as i32 + 48) / 96
@@ -208,7 +209,7 @@ fn create_window() -> Result<Window, &'static str> {
 
 struct Tips {
     _window: Window,
-    _texts: [Vec<u16>; 5],
+    _texts: [Vec<u16>; BUTTONS.len() + 1],
     key: (u32, Status, bool, bool),
 }
 impl Tips {
@@ -243,6 +244,7 @@ impl Tips {
                 }
             ),
             "打开集市增强".into(),
+            "打开资料参考浮窗".into(),
             "打开游戏浮层页面".into(),
             "SuperPoE2 · 按住拖动工具栏".into(),
         ]
@@ -504,6 +506,8 @@ mod tests {
                 (110, Some(2)),
                 (146, Some(3)),
                 (159, None),
+                (174, Some(4)),
+                (188, None),
             ] {
                 assert_eq!(
                     button_at(
@@ -535,7 +539,7 @@ mod tests {
         let client = layout(96);
         bar.layout = Some(client);
         let pos = client.place(bar.position);
-        assert_eq!((pos.x, pos.y), (-1920 + (1280 - 179) / 2, 24));
+        assert_eq!((pos.x, pos.y), (-1920 + (1280 - WIDTH) / 2, 24));
         bar.grab = Some(POINT { x: 20, y: 20 });
         bar.drag(POINT { x: -1820, y: 100 });
         assert!(!bar.path.exists());
@@ -545,7 +549,7 @@ mod tests {
         let pos = layout(144).place(saved);
         assert_eq!((pos.x, pos.y), (-1800, 110));
         let pos = client.place(Some(Position { x: 1e30, y: -1. }));
-        assert_eq!((pos.x, pos.y), (-1920 + 1280 - 179, 20));
+        assert_eq!((pos.x, pos.y), (-1920 + 1280 - WIDTH, 20));
         std::fs::write(&bar.path, b"invalid").unwrap();
         assert_eq!(Position::load(&bar.path), None);
     }
@@ -561,7 +565,8 @@ mod tests {
             (56, "radar"),
             (85, "timer"),
             (114, "market"),
-            (145, "settings"),
+            (143, "reference"),
+            (174, "settings"),
         ] {
             assert_eq!(bar.mouse(WM_LBUTTONDOWN, point(x), screen), None);
             assert_eq!(bar.mouse(WM_LBUTTONUP, point(x), screen), Some(action));

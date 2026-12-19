@@ -1,7 +1,7 @@
 use super::COMMANDS;
 use crate::{
+    campaign_log::{self, CampaignLog},
     client_log,
-    story_guide::{self, log::StoryLog},
 };
 use nsh_core::{ApproxTextEngine, MountBatch, access::Capabilities};
 use nsh_engine::{Bundle, Engine, EngineConfig, HostChannel, MountSink};
@@ -43,13 +43,12 @@ fn times_map_visit_from_appended_client_log() {
         "Generating level 80 area \"MapOld\"\n[LOADING SCREEN]\n",
     )
     .unwrap();
-    let settings = profile.join(story_guide::log::SETTINGS);
+    let settings = profile.join(campaign_log::SETTINGS);
     client_log::select(&path, &settings).unwrap();
     let before = fs::read(&settings).unwrap();
 
     let host = HostChannel::new();
-    let location = story_guide::register_readonly(&host, &profile, &profile);
-    let _watcher = StoryLog::start(&profile, &host, Arc::default(), location);
+    let _watcher = CampaignLog::start(&profile, &host, Arc::default());
     let (sender, receiver) = mpsc::channel();
     host.handle("fixture.mapTimerSample", move |mut call| {
         let _ = sender.send(call.take_data());

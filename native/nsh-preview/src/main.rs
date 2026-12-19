@@ -24,6 +24,7 @@ mod planner_install;
 mod backup;
 mod build_launch;
 mod campaign_history;
+mod campaign_log;
 mod campaign_timer;
 mod client_log;
 mod currency_market;
@@ -94,7 +95,6 @@ mod price_hotkey_settings;
 mod reference_sites;
 mod report_image;
 mod sidecar;
-mod story_guide;
 mod system_clock;
 #[cfg(feature = "tree")]
 mod tree_bridge;
@@ -385,10 +385,7 @@ fn run_lua(
 }
 
 type LuaRuntime = Arc<Mutex<Option<Sidecar>>>;
-#[cfg(windows)]
-type TimerGuard = map_timer::MapTimer;
-#[cfg(target_os = "macos")]
-type TimerGuard = story_guide::log::StoryLog;
+type TimerGuard = campaign_log::CampaignLog;
 
 fn build_host(
     #[cfg(windows)] data: &Path,
@@ -439,7 +436,6 @@ fn build_host(
     #[cfg(feature = "tree")]
     let planner_dialog = export_dialog.clone();
     let report_dialog = import_dialog.clone();
-    let story_location = story_guide::register(&host, &profile.root, &repo, import_dialog.clone());
     campaign_history::register(&host, &profile.root, import_dialog.clone());
     #[cfg(feature = "market")]
     local_equipment::register(&host, profile.clone(), repo.clone(), runtime.clone());
@@ -501,14 +497,9 @@ fn build_host(
         searches,
     );
     #[cfg(windows)]
-    let timer = map_timer::MapTimer::start(data, &host, import_dialog.clone(), story_location);
+    let timer = campaign_log::CampaignLog::start(data, &host, import_dialog.clone());
     #[cfg(target_os = "macos")]
-    let timer = story_guide::log::StoryLog::start(
-        &profile.root,
-        &host,
-        import_dialog.clone(),
-        story_location,
-    );
+    let timer = campaign_log::CampaignLog::start(&profile.root, &host, import_dialog.clone());
     #[cfg(all(windows, feature = "market"))]
     desktop::register(
         &host,
@@ -760,50 +751,6 @@ fn build_host(
         .extend(never_sink::COMMANDS.map(str::to_owned));
     capabilities
         .host
-        .extend(story_guide::READ_COMMANDS.map(str::to_owned));
-    capabilities.host.extend([
-        story_guide::IMPORT_COMMAND.into(),
-        story_guide::EXPORT_COMMAND.into(),
-        story_guide::POSITION_COMMAND.into(),
-        story_guide::NODE_TITLE_COMMAND.into(),
-        story_guide::NODE_DESCRIPTION_COMMAND.into(),
-        story_guide::NODE_HINT_COMMAND.into(),
-        story_guide::NODE_REWARDS_COMMAND.into(),
-        story_guide::NODE_SEASON_REWARD_COMMAND.into(),
-        story_guide::NODE_BADGE_TEXT_COMMAND.into(),
-        story_guide::NODE_NAMES_COMMAND.into(),
-        story_guide::NODE_AREA_ID_COMMAND.into(),
-        story_guide::NODE_MAP_COMMAND.into(),
-        story_guide::PICK_IMAGE_COMMAND.into(),
-        story_guide::NODE_COVER_COMMAND.into(),
-        story_guide::STEP_TITLE_COMMAND.into(),
-        story_guide::STEP_BODY_COMMAND.into(),
-        story_guide::STEP_IMAGE_COMMAND.into(),
-        story_guide::STEP_ADD_COMMAND.into(),
-        story_guide::STEP_DELETE_COMMAND.into(),
-        story_guide::GUIDE_IMAGE_ADD_COMMAND.into(),
-        story_guide::GUIDE_IMAGE_REPLACE_COMMAND.into(),
-        story_guide::GUIDE_IMAGE_CAPTION_COMMAND.into(),
-        story_guide::GUIDE_IMAGE_DELETE_COMMAND.into(),
-        story_guide::CHAPTER_TITLE_COMMAND.into(),
-        story_guide::MAP_TITLE_COMMAND.into(),
-        story_guide::MAP_IMAGE_COMMAND.into(),
-        story_guide::MAP_ADD_COMMAND.into(),
-        story_guide::MAP_DELETE_COMMAND.into(),
-        story_guide::ROUTE_ORDER_COMMAND.into(),
-        story_guide::ROUTE_ADD_COMMAND.into(),
-        story_guide::ROUTE_REMOVE_COMMAND.into(),
-        story_guide::SIDE_SUCCESSOR_COMMAND.into(),
-        story_guide::SIDE_NODE_ADD_COMMAND.into(),
-        story_guide::SIDE_NODE_COPY_COMMAND.into(),
-        story_guide::SIDE_NODE_DELETE_COMMAND.into(),
-        story_guide::MAIN_NODE_DELETE_COMMAND.into(),
-        story_guide::CHAPTER_ID_COMMAND.into(),
-        story_guide::CHAPTER_ADD_COMMAND.into(),
-        story_guide::CHAPTER_DELETE_COMMAND.into(),
-    ]);
-    capabilities
-        .host
         .extend(map_timer::COMMANDS.map(str::to_owned));
     capabilities
         .host
@@ -816,10 +763,9 @@ fn build_host(
         .host
         .extend(system_clock::APPEARANCE_COMMANDS.map(str::to_owned));
     capabilities.host.push(system_clock::COMMAND.into());
-    #[cfg(target_os = "macos")]
     capabilities
         .host
-        .extend(story_guide::log::COMMANDS.map(str::to_owned));
+        .extend(campaign_log::COMMANDS.map(str::to_owned));
     #[cfg(feature = "market")]
     capabilities.host.extend([
         "build.generateTradeQuery".into(),

@@ -28,7 +28,7 @@ function ToolbarPreviewButton(props: { label: string; image: string; left: numbe
   </Button>
 }
 
-export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => void, mode: () => TimerMode, showMarketplace: () => void) {
+export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => void, mode: () => TimerMode, showMarketplace: () => void, showReference: () => void) {
   const settings = signal(defaults)
   const busy = signal(true)
   const error = signal('')
@@ -67,6 +67,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
       settings.set(next)
       if (!saved) error.set(t('Applied for this session only. Could not save preferences.', '已在本次会话生效，偏好保存失败。', '已在本次工作階段生效，偏好儲存失敗。', '현재 세션에만 적용되었습니다. 설정을 저장하지 못했습니다.'))
       if (wasEnabled && !next.enabled) {
+        Window.get('reference-overlay')?.close()
         const timer = Window.get('system-clock')
         restoreTimer = !!timer
         timer?.close()
@@ -101,6 +102,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
     if (kind === 'radar' && s.radarAction === 'toggle') void change({ radar: !s.radar })
     else if (kind === 'timer' && s.timerAction === 'toggle') toggleTimer()
     else if (kind === 'market') showMarketplace()
+    else if (kind === 'reference') showReference()
     else open()
   }
   cleanup(host.on('overlayClick', value => click(String(value))))
@@ -128,7 +130,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   }
   function page() {
     return <OverlayPanel t={t} logs={logs} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
-      change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} showMarketplace={showMarketplace} />
+      change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} showMarketplace={showMarketplace} showReference={showReference} />
   }
   return Object.assign(open, {
     page, busy, enabled: () => settings().enabled,
@@ -143,7 +145,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
 function OverlayPanel(props: {
   t: Translate; settings: () => typeof defaults; busy: () => boolean; error: () => string; phase: () => string; accessHint: () => string
   logs: () => GameRadarLogEntry[]; targets: () => GameRadarTarget[]; change: (patch: Partial<typeof defaults>) => Promise<void>; registered: () => boolean
-  showTimer: (mode: TimerMode) => void; toggleTimer: () => void; showMarketplace: () => void
+  showTimer: (mode: TimerMode) => void; toggleTimer: () => void; showMarketplace: () => void; showReference: () => void
 }) {
   const { t, settings: s, busy, change } = props
   const phases: Record<string, string> = {
@@ -198,15 +200,17 @@ function OverlayPanel(props: {
         <Action label={t('End test', '结束测试', '結束測試', '테스트 종료')} onPress={() => preview.set(false)} />
       </View>
       <View role="group" accessibilityLabel={t('Overlay toolbar preview', '悬浮工具栏预览', '懸浮工具列預覽', '오버레이 도구 모음 미리보기')}
-        style={{ position: 'relative', width: 179, height: 50 }}>
-        <Image src={assets.toolbarBase} style={{ width: 179, height: 50, objectFit: 'contain', pointerEvents: 'none' }} />
+        style={{ position: 'relative', width: 208, height: 50 }}>
+        <Image src={assets.toolbarBase} style={{ width: 208, height: 50, objectFit: 'contain', pointerEvents: 'none' }} />
         <ToolbarPreviewButton left={42} label={t('Radar', '雷达', '雷達', '레이더')} selected={previewRadar()}
           image={previewRadar() ? assets.toolbarRadarActive : assets.toolbarRadarOff} onPress={() => previewClick('radar')} />
         <ToolbarPreviewButton left={71} label={t('Timer preview', '计时器预览', '計時器預覽', '타이머 미리보기')} selected={previewTimer()}
           image={previewTimer() ? assets.toolbarTimerActive : assets.toolbarTimerOff} onPress={() => previewClick('timer')} />
         <ToolbarPreviewButton left={100} label={t('Marketplace', '集市增强', '市集增強', '거래소 강화')}
           image={assets.toolbarMarket} onPress={props.showMarketplace} />
-        <ToolbarPreviewButton left={131} label={t('Overlay settings', '浮层设置', '浮層設定', '오버레이 설정')}
+        <ToolbarPreviewButton left={129} label={t('Reference overlay', '资料参考浮窗', '資料參考浮窗', '참고 자료 오버레이')}
+          image={assets.toolbarReference} onPress={props.showReference} />
+        <ToolbarPreviewButton left={160} label={t('Overlay settings', '浮层设置', '浮層設定', '오버레이 설정')}
           image={assets.toolbarSettings} onPress={() => preview.set(false)} />
       </View>
       <View style={{ ...row, flex: 1, justifyContent: 'space-around' }}>
@@ -291,6 +295,7 @@ function OverlayPanel(props: {
           <Action label={t('Campaign','故事开荒','故事開荒','캠페인')} onPress={() => props.showTimer('campaign')} />
           <Action label={t('Clock','系统时间','系統時間','시계')} onPress={() => props.showTimer('clock')} />
         </View>
+        <Action label={t('Open reference overlay', '打开资料参考浮窗', '開啟資料參考浮窗', '참고 자료 오버레이 열기')} onPress={props.showReference} />
       </View>
     </View>
     <If when={props.error()}><Caption color="#ffb992" value={props.error()} /></If>

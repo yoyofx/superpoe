@@ -1,10 +1,9 @@
 use crate::{
-    STORY, TREE,
+    TREE,
     images::{self, Kind},
     lua, repo,
 };
 use anyhow::{Context, Result, ensure};
-use base64::{Engine, prelude::BASE64_STANDARD};
 use regex::Regex;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -14,41 +13,6 @@ use std::{
     path::Path,
 };
 use walkdir::WalkDir;
-
-fn pictures(value: &mut Value, kind: Kind) -> Result<()> {
-    match value {
-        Value::Array(items) => {
-            for item in items {
-                pictures(item, kind)?;
-            }
-        }
-        Value::Object(fields) => {
-            for (key, value) in fields {
-                if let Value::String(url) = value
-                    && matches!(key.as_str(), "image" | "coverImage" | "url")
-                {
-                    let prefix = if kind == Kind::Story {
-                        "data:image/png;base64,"
-                    } else {
-                        "data:image/webp;base64,"
-                    };
-                    if let Some(encoded) = url.strip_prefix(prefix) {
-                        let data = BASE64_STANDARD.decode(encoded)?;
-                        if let Some(webp) = images::compact(&data, kind)? {
-                            url.clear();
-                            url.push_str("data:image/webp;base64,");
-                            BASE64_STANDARD.encode_string(webp, url);
-                        }
-                    }
-                } else {
-                    pictures(value, kind)?;
-                }
-            }
-        }
-        _ => {}
-    }
-    Ok(())
-}
 
 // Pixi draws a standalone image at the layout's size, but samples an atlas in source pixels.
 // Every logical name for the same physical texture must be safe to scale.
@@ -184,33 +148,46 @@ fn tree(lite: bool, emit: &mut impl FnMut(&str, &[u8]) -> Result<()>) -> Result<
     emit(&format!("{TREE}/{ALIASES}"), &serde_json::to_vec(&groups)?)
 }
 
-pub fn pack(
-    mac: bool,
-    hd: Option<&mut dyn std::io::Write>,
-    mut emit: impl FnMut(&str, &[u8]) -> Result<()>,
-) -> Result<()> {
-    let lite = hd.is_some();
-    for name in [
-        "pob-runtime.lock.json",
-        "native/pob-lua-runner.lua",
-    ] {
+pub fn pack(mac: bool, lite: bool, mut emit: impl FnMut(&str, &[u8]) -> Result<()>) -> Result<()> {
+    for name in ["pob-runtime.lock.json", "native/pob-lua-runner.lua"] {
         emit(name, &fs::read(repo().join(name))?)?;
     }
     lua::resources(mac, lite, &mut emit)?;
-    let mut library: Value = serde_json::from_slice(&fs::read(repo().join(STORY))?)?;
-    pictures(&mut library, Kind::Story)?;
-    if let Some(hd) = hd {
-        serde_json::to_writer(hd, &library)?;
-        pictures(&mut library, Kind::LiteStory)?;
-    }
-    emit(STORY, &serde_json::to_vec(&library)?)?;
-    drop(library);
     tree(lite, &mut emit)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packs_and_verifies_resources_without_a_story_library() -> Result<()> {
+        use std::io::Write;
+        use zip::{ZipWriter, write::SimpleFileOptions};
+
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("resources.zip");
+        let mut archive = ZipWriter::new(fs::File::create(&path)?);
+        let mut names = std::collections::HashSet::new();
+        pack(false, false, |name, data| {
+            names.insert(name.to_owned());
+            archive.start_file(
+                format!("Fixture.app/Contents/Resources/{name}"),
+                SimpleFileOptions::default(),
+            )?;
+            archive.write_all(data)?;
+            Ok(())
+        })?;
+        archive.finish()?;
+        assert!(names.contains(&format!("{TREE}/data/texture-aliases.json")));
+        assert!(names.contains("public/pob-lua/manifest.json"));
+        assert!(
+            !names
+                .iter()
+                .any(|name| name.starts_with("src/data/storyGuide/"))
+        );
+        crate::verify::verify(&path, false)
+    }
 
     #[test]
     fn lite_dds_requires_standalone_images_under_every_alias() -> Result<()> {

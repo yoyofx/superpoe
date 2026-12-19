@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('pob2GameOverlays', {
   setToolbarAction: (id: GameOverlayClickFeatureId, action: GameOverlayClickAction) =>
     ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
+  openReferenceOverlay: () => ipcRenderer.invoke('reference-overlay:open') as Promise<void>,
   onOpenRequested: (callback: () => void) => {
     const handler = () => callback()
     ipcRenderer.on('game-overlays:open-requested', handler)
@@ -50,22 +51,24 @@ const agent: AgentBridge = {
 }
 contextBridge.exposeInMainWorld('pob2Agent', agent)
 
-contextBridge.exposeInMainWorld('pob2StoryGuide', {
-  getCampaignStatistics: (page = 0) => ipcRenderer.invoke('story-guide:campaign-statistics', page) as Promise<import('../src/types/campaignStats.js').CampaignStatistics>,
-  getCurrentArea: () => ipcRenderer.invoke('story-guide:current-area'),
-  loadLibrary: () => ipcRenderer.invoke('story-guide:load-library') as Promise<string | null>,
-  saveLibrary: (content: string) => ipcRenderer.invoke('story-guide:save-library', content) as Promise<{ path: string }>,
-  openPackage: () => ipcRenderer.invoke('story-guide:open-package') as Promise<{ canceled: boolean; filePath?: string; content?: string }>,
-  savePackage: (payload: { content: string; fileName: string }) => ipcRenderer.invoke('story-guide:save-package', payload) as Promise<{ canceled: boolean; filePath?: string }>,
+contextBridge.exposeInMainWorld('pob2CampaignStats', {
+  getStatistics: (page = 0) => ipcRenderer.invoke('campaign-statistics:get', page) as Promise<import('../src/types/campaignStats.js').CampaignStatistics>,
+  getLogTrackingState: () => ipcRenderer.invoke('campaign-log-tracking:get') as Promise<import('../src/types/campaignStats.js').CampaignLogTrackingState>,
+  setLogTrackingEnabled: (enabled: boolean) => ipcRenderer.invoke('campaign-log-tracking:set-enabled', enabled) as Promise<import('../src/types/campaignStats.js').CampaignLogTrackingState>,
+  onLogTrackingStateChanged: (callback: (state: import('../src/types/campaignStats.js').CampaignLogTrackingState) => void) => {
+    const handler = (_event: unknown, state: unknown) => {
+      if (!state || typeof state !== 'object') return
+      const value = state as { enabled?: unknown; logPath?: unknown }
+      if (typeof value.enabled !== 'boolean' || (value.logPath !== null && typeof value.logPath !== 'string')) return
+      callback({ enabled: value.enabled, logPath: value.logPath })
+    }
+    ipcRenderer.on('campaign-log-tracking:changed', handler)
+    return () => { ipcRenderer.removeListener('campaign-log-tracking:changed', handler) }
+  },
   onOpenRequested: (callback: () => void) => {
     const handler = () => callback()
-    ipcRenderer.on('story-guide:open-requested', handler)
-    return () => { ipcRenderer.removeListener('story-guide:open-requested', handler) }
-  },
-  onAreaChanged: (callback: (area: import('../src/types/storyGuide.js').StoryAreaEvent) => void) => {
-    const handler = (_event: unknown, area: import('../src/types/storyGuide.js').StoryAreaEvent) => callback(area)
-    ipcRenderer.on('story-guide:area-changed', handler)
-    return () => { ipcRenderer.removeListener('story-guide:area-changed', handler) }
+    ipcRenderer.on('campaign-statistics:open-requested', handler)
+    return () => { ipcRenderer.removeListener('campaign-statistics:open-requested', handler) }
   },
 })
 
@@ -277,28 +280,29 @@ contextBridge.exposeInMainWorld('pob2Community', {
 })
 
 contextBridge.exposeInMainWorld('pob2Reference', {
-  activate: (bounds: import('../src/types/market.js').MarketBounds, site: import('../src/types/reference.js').ReferenceSiteConfig) => ipcRenderer.invoke('reference:activate', { bounds, site }) as Promise<import('../src/types/reference.js').ReferenceViewState>,
+  activate: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('reference:activate', bounds) as Promise<import('../src/types/reference.js').ReferenceBrowserState>,
   deactivate: () => ipcRenderer.invoke('reference:deactivate') as Promise<void>,
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('reference:set-bounds', bounds) as Promise<void>,
-  setVisible: (visible: boolean) => ipcRenderer.invoke('reference:set-visible', visible) as Promise<void>,
-  setSite: (site: import('../src/types/reference.js').ReferenceSiteConfig) => ipcRenderer.invoke('reference:set-site', site) as Promise<void>,
+  openTab: (site: import('../src/types/reference.js').ReferenceSiteConfig) => ipcRenderer.invoke('reference:open-tab', site) as Promise<import('../src/types/reference.js').ReferenceBrowserState>,
+  activateTab: (id: string) => ipcRenderer.invoke('reference:activate-tab', id) as Promise<void>,
+  closeTab: (id: string) => ipcRenderer.invoke('reference:close-tab', id) as Promise<void>,
   navigate: (command: import('../src/types/reference.js').ReferenceNavigationCommand) => ipcRenderer.invoke('reference:navigate', command) as Promise<void>,
   openExternal: () => ipcRenderer.invoke('reference:open-external') as Promise<void>,
-  getState: () => ipcRenderer.invoke('reference:get-state') as Promise<import('../src/types/reference.js').ReferenceViewState>,
-  onStateChanged: (callback: (state: import('../src/types/reference.js').ReferenceViewState) => void) => {
-    const handler = (_event: unknown, state: import('../src/types/reference.js').ReferenceViewState) => callback(state)
+  getState: () => ipcRenderer.invoke('reference:get-state') as Promise<import('../src/types/reference.js').ReferenceBrowserState>,
+  onStateChanged: (callback: (state: import('../src/types/reference.js').ReferenceBrowserState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/reference.js').ReferenceBrowserState) => callback(state)
     ipcRenderer.on('reference:state-changed', handler)
     return () => { ipcRenderer.removeListener('reference:state-changed', handler) }
+  },
+  onOpenRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('reference:open-requested', handler)
+    return () => { ipcRenderer.removeListener('reference:open-requested', handler) }
   },
   onPoeNinjaImport: (callback: (event: import('../src/types/reference.js').ReferencePoeNinjaImportEvent) => void) => {
     const handler = (_event: unknown, value: import('../src/types/reference.js').ReferencePoeNinjaImportEvent) => callback(value)
     ipcRenderer.on('reference:poe-ninja-import', handler)
     return () => { ipcRenderer.removeListener('reference:poe-ninja-import', handler) }
-  },
-  onEscape: (callback: () => void) => {
-    const handler = () => callback()
-    ipcRenderer.on('reference:escape', handler)
-    return () => { ipcRenderer.removeListener('reference:escape', handler) }
   },
 })
 

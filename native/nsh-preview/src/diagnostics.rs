@@ -27,7 +27,6 @@ const OPERATIONS: &[&str] = &[
     "previewUpdate.testDownload",
     "report.image",
     "settings.change",
-    "storyGuide.import",
 ];
 
 static EVENTS: Mutex<VecDeque<Event>> = Mutex::new(VecDeque::new());

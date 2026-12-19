@@ -220,8 +220,8 @@ export function DesktopSettings(props: {
           <If when={saved()?.folder}>
             <Caption value={!saved()?.valid ? t('Game folder unavailable', '游戏目录不可用', '遊戲目錄無法使用', '게임 폴더 사용 불가')
               : saved()?.log ?? t('No logs/Client.txt found', '未找到 logs/Client.txt', '找不到 logs/Client.txt', 'logs/Client.txt 없음')} />
-            <Action label={saved()?.watching ? t('Timers and story use this log', '计时器和剧情正在使用此日志', '計時器和劇情正在使用此日誌', '타이머 및 스토리에서 사용 중인 로그')
-              : t('Use Client.txt for timers and story', '将此 Client.txt 用于计时器和剧情', '將此 Client.txt 用於計時器和劇情', '타이머와 스토리에 이 Client.txt 사용')}
+            <Action label={saved()?.watching ? t('Timers use this log', '计时器已选择此日志', '計時器已選擇此日誌', '타이머에 선택한 로그')
+              : t('Use Client.txt for timers', '将此 Client.txt 用于计时器', '將此 Client.txt 用於計時器', '타이머에 이 Client.txt 사용')}
               disabled={locked() || !saved()?.log || saved()?.watching} onPress={() => void change('useLog')} />
           </If>
           <If when={noticeSection() === 'directory' && notice()}><Caption value={notice()} color="#fed394" /></If>

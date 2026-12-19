@@ -214,7 +214,7 @@ pub fn run(args: Macos) -> Result<()> {
     )?;
     executable(&main)?;
     plist::to_file_xml(contents.join("Info.plist"), &info(&version, local))?;
-    resources::pack(true, None, |name, data| {
+    resources::pack(true, false, |name, data| {
         let path = resources.join(name);
         fs::create_dir_all(path.parent().unwrap())?;
         fs::File::create_new(path)?.write_all(data)?;

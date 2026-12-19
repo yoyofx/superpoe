@@ -66,7 +66,9 @@ pub fn read(profile: &Profile, state: &ProfileState) -> Result<Vec<Site>, String
         validate(sites)?;
         return Ok(sites.clone());
     }
-    Ok(load(&profile.root.join("reference-sites-v1.json"))?.sites)
+    Ok(expand_legacy_defaults(
+        load(&profile.root.join("reference-sites-v1.json"))?.sites,
+    ))
 }
 
 pub fn merge(
@@ -107,6 +109,22 @@ fn defaults() -> Vec<Site> {
         "../../../src/engine/referenceSites.defaults.json"
     ))
     .expect("shared reference defaults must be valid JSON")
+}
+
+fn expand_legacy_defaults(sites: Vec<Site>) -> Vec<Site> {
+    let recommended = defaults();
+    if sites.len() == 2
+        && sites.iter().zip(&recommended).all(|(site, original)| {
+            site.id == original.id
+                && site.name == original.name
+                && site.url == original.url
+                && site.built_in
+        })
+    {
+        recommended
+    } else {
+        sites
+    }
 }
 
 fn load(path: &Path) -> Result<Store, String> {
@@ -231,5 +249,41 @@ mod tests {
         ] {
             assert!(external_url(input).is_err(), "accepted {input}");
         }
+    }
+
+    #[test]
+    fn upgrades_only_the_unchanged_legacy_default_list() {
+        let recommended = defaults();
+        assert!(recommended.len() > 2);
+        validate(&recommended).unwrap();
+        assert_eq!(
+            expand_legacy_defaults(recommended[..2].to_vec()).len(),
+            recommended.len()
+        );
+        let mut custom = recommended[..2].to_vec();
+        custom[0].name = "My ninja".into();
+        let custom = expand_legacy_defaults(custom);
+        assert_eq!(custom.len(), 2);
+        assert_eq!(custom[0].name, "My ninja");
+    }
+
+    #[test]
+    fn keeps_an_explicitly_saved_pair_after_migration() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let mut state = profile.read().unwrap();
+        let pair = defaults()[..2].to_vec();
+        let legacy = Store {
+            version: 1,
+            sites: pair.clone(),
+        };
+        std::fs::write(
+            directory.path().join("reference-sites-v1.json"),
+            serde_json::to_vec(&legacy).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(read(&profile, &state).unwrap().len(), defaults().len());
+        state.reference_sites = Some(pair);
+        assert_eq!(read(&profile, &state).unwrap().len(), 2);
     }
 }

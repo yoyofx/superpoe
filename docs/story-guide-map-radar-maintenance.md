@@ -7,7 +7,7 @@
 | 来源 | 用途与版本 |
 | --- | --- |
 | GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `3619874fdaf1011dee0d3fa8e577a89a242d303b`（v3.0.9）。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 及本机 1.0 实测。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
-| PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容。当前快照保存已核验的 ID、名称和来源 URL，详细描述作为剧情内容维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) · [本地区域快照](../src/data/storyGuide/area-snapshot.json) · [刷新方法](story-guide-content-maintenance-and-editor.md#快照与绑定维护) |
+| PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容，作为地图雷达维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) |
 
 ## 内存读取与 GameStates 特征码
 
@@ -37,9 +37,9 @@ B9 ?? ?? ?? ?? E8 ?? ?? ?? ??
 
 PoE2DB 的区域页面是剧情内容和地标标签的补充来源。以 [葛瑞爾林](https://poe2db.tw/cn/The_Grelwood) 为例，页面包含区域 ID 与名称、区域等级、传送点、可选首领、任务、兴趣点，以及前往赤谷等路线说明。不同语言页面分别提供对应区服的名称和说明，维护时应同时核对 `cn` 与 `tw` 页面。
 
-这些字段用于解释地标含义和补充剧情向导内容。`areaId` 仍以游戏日志和 PoE2DB 页面中的精确 ID 为准，地形文件名、子块坐标和旋转规则以 GameHelper2 和实机验证为主要依据。PoE2DB 的文字说明不能直接推导出内存地标坐标。
+这些字段用于解释地标含义和维护区域参考。`areaId` 仍以游戏日志和 PoE2DB 页面中的精确 ID 为准，地形文件名、子块坐标和旋转规则以 GameHelper2 和实机验证为主要依据。PoE2DB 的文字说明不能直接推导出内存地标坐标。
 
-当前 `area-snapshot.json` 只保存 `areaId`、`names` 和 `source`。区域等级、传送点、首领、任务、兴趣点和路线说明尚未进入快照或地图雷达运行时数据。后续补充时，应为每个字段保留来源页面、语言和抓取时间，并将整理后的内容写入独立数据文件，避免把网页内容直接写入内存读取代码。 [区域快照](../src/data/storyGuide/area-snapshot.json) · [剧情向导维护文档](story-guide-content-maintenance-and-editor.md)
+原剧情区域参考快照已随剧情资源一起下线并从仓库移除。地图雷达运行时只读取 GameHelper2 规则表、地标中文译名和游戏内存数据，不携带区域快照。维护时直接核对 PoE2DB 页面与游戏内实际区域 ID，不把网页文字写入内存读取代码。 [1.0 上游维护基线](game-update-1.0-upstream-reference.md)
 
 ## 地标规则
 
@@ -57,7 +57,7 @@ Willow（`MapWillow`）的首领房由实机确认的 `arena_flat2.tdtx:4-y:4` �
 
 动态地标使用每条规则在当前副本中首次找到的有效位置。地形规则以匹配的子块定位。对已匹配的出口地形，若能在同一地形范围内唯一确认高度相符的出口实体，则使用实际入口坐标显示并寻路。 [规则解析](../electron/gameRadarLandmarks.ts) · [副本匹配](../electron/gameRadarMemory.ts)
 
-SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图和路线目标共用。名称以原表的字符串为键，上游调整地形路径或子块时可继续使用原有译名。缺译时显示原文。区域名称可对照区域快照，首领、任务和物品名称可对照 PoE2DB 国服页面。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json) · [区域快照](../src/data/storyGuide/area-snapshot.json) · [打包配置](../package.json)
+SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图和路线目标共用。名称以原表的字符串为键，上游调整地形路径或子块时可继续使用原有译名。缺译时显示原文。区域名称、首领、任务和物品名称可对照 PoE2DB 国服页面。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json) · [打包配置](../package.json)
 
 更新规则时，在 `electron/gameRadarRuleSource.ts` 更新上游提交和对应的 SHA-256，并检查新增或改名的标签是否需要翻译。上游删除的地标会随规则更新移除。旧版曾使用 POE2Radar 补充表和本地覆盖，已随切换移除。 [规则版本](../electron/gameRadarRuleSource.ts)
 
@@ -92,5 +92,5 @@ SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图�
 
 1. **回归已知区域。** 启动 Windows 开发版或安装版，在「游戏浮层」打开总开关，再从「地图雷达」卡片或浮动设置窗开启雷达。进入葛瑞爾林，让游戏保持前台并打开游戏内大地图，先检查赤谷和皆伐营地等已知地标。 [覆盖层实现](../electron/gameOverlayProbe.ts)
 2. **确定影响范围。** 单个地标失效时，核对当前区域 ID、地形文件名和子块坐标。界面报「无法识别当前游戏版本」时，先核对游戏可执行文件和 `GameStates` 特征码在 `.text` 段的匹配情况，再对照 GameHelper2 的变更。入口可读但多个已知区域同时失效时，检查副本读取和地图界面的结构偏移。地标可以显示但整体偏移时，检查地图投影和覆盖层的窗口坐标。 [副本读取与地图投影](../electron/gameRadarMemory.ts) · [覆盖层实现](../electron/gameOverlayProbe.ts)
-3. **同步 GameHelper2。** 核对新版的兴趣点、首领房和楼梯规则表，更新固定提交和各表的 SHA-256。若上游新增或修改名称，按需补充中文译名。新增区域或区域 ID 变动时，核对 PoE2DB 名称和游戏内实际区域 ID。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json) · [快照维护](story-guide-content-maintenance-and-editor.md#快照与绑定维护)
+3. **同步 GameHelper2。** 核对新版的兴趣点、首领房和楼梯规则表，更新固定提交和各表的 SHA-256。若上游新增或修改名称，按需补充中文译名。新增区域或区域 ID 变动时，核对 PoE2DB 名称和游戏内实际区域 ID。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json)
 4. **进图验证并留档。** 修改译名后重启开发版。修改 `electron/` 后按仓库流程重建主进程并重启开发版。回归葛瑞爾林，再验证所有受影响的地图，尽量使用新开的副本。核对出口方向、标签与实际地形，并检查地图平移、缩放及跨屏 DPI 时的对齐。记录游戏版本和区服、采用的上游提交、实测区域 ID、命中的规则键及结果。当前原生地图图标精确对齐、平移缩放和跨屏 DPI 仍待实测。 [开发环境说明](../AGENTS.md)

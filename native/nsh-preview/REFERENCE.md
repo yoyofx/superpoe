@@ -4,11 +4,12 @@
 
 对应[迁移方案](../../docs/design/nsh-migration-plan.md#4-实施顺序与验收)的 Windows 构筑、天赋和集市预览。窗口使用 NSH 0.7.2 原生 TSX。构筑由共享的 `ActiveBuildSession` 管理，Rust 通过 JSON Lines 使用锁定版 LuaJIT。可从工作区调试，也可用独立 ZIP 预览包运行。
 
-本次同步 `refs/heads/dev` 的 `6bfbaec..6f242a2`（7 个提交，Electron 0.7.0）。NSH 保留 PoB2 0.26.0 锁定版与独立的预览版本号。天赋画布沿用共享的 `TreePixiCanvas`，集市筛选打包 `marketFilterAdapter`，装备差异和词缀兼容性使用共享 Lua 包。
+本次同步 `refs/heads/dev` 的 `6bfbaec..f1093c4`（10 个提交，Electron 0.7.0）。NSH 保留 PoB2 0.26.0 锁定版与独立的预览版本号。天赋画布沿用共享的 `TreePixiCanvas`，集市筛选打包 `marketFilterAdapter`，装备差异和词缀兼容性使用共享 Lua 包。
 
 - 构筑中心、编辑器和工具面板采用灰阶背景和圆角控件。装备页按当前武器组显示装备，并区分生命和魔力药剂槽位。
 - 实时过滤器按客户端底材清单校验候选项，并从血脉辅助宝石和行情补充目录。默认规则随目录更新，手动选项及跳过名单保留。
 - 集市词缀候选支持按当前界面语言搜索命名词缀和天赋说明。已选词缀与报价详情也可查看说明，暗金筛选范围使用补充目录。
+- 技能行统一保留间距列。资料中心可以在主窗口或独立置顶浮窗中打开。竞速统计直接展示六章计时、历史与日志追踪开关。
 - 地图雷达使用 GameHelper2 v3.0.9 规则和共享的轮廓缩放逻辑。游戏内显示仍需实机复核。
 
 技能页显示 PoB 运行时生成的技能组，只允许修改能对应到 XML 的技能和宝石。装备仓库的「暗金补录」支持按中英文名称、底材、需求和词缀搜索，缺少中文资料时显示英文；仅可导入有 `pobRaw` 且通过当前 PoB 预览校验的装备。
@@ -66,7 +67,7 @@ npx.cmd vitest run --config vitest.client.config.ts src/engine/superPoeBuildFile
 
 ## 游戏悬浮层（Windows，默认构建）
 
-从主工具栏「游戏悬浮层」或「剧情指引 → 地图雷达」打开设置。「预览」只显示示意图，不连接游戏。开启总开关后可用 `Ctrl+Shift+F9` 显示或收起设置窗。游戏位于前台时，顶部显示原生图标工具栏。拖动 Logo 或按钮间的空白处可移动工具栏，松开后记住相对于游戏窗口的位置。点击齿轮或右键打开设置。
+从主工具栏「游戏悬浮层」打开设置，资料图标可打开独立资料浮窗。「预览」只显示示意图，不连接游戏。开启总开关后可用 `Ctrl+Shift+F9` 显示或收起设置窗。游戏位于前台时，顶部显示原生图标工具栏。拖动 Logo 或按钮间的空白处可移动工具栏，松开后记住相对于游戏窗口的位置。点击齿轮或右键打开设置。
 
 雷达、计时器图标的左键行为可分别设为切换开关或打开设置。灰色表示雷达关闭或计时窗隐藏，绿色表示雷达已连接或计时窗可见；雷达连接中为金色，连接失败为红色。点击店铺图标「集市增强」可回到主窗口的官方集市。总开关关闭时停止读取和绘制、收起计时窗；同一会话重新打开时恢复此前启用的雷达和计时窗。计时状态仍由原计时器管理。
 
@@ -78,713 +79,11 @@ NSH 构建时直接打包[共享雷达读取器](../../electron/gameRadarMemory.
 
 雷达面板会显示连接失败的具体原因。权限不足时，可在「桌面与关于」选择「以管理员身份重启」，或让游戏和启动器以普通权限运行。程序不会自动提权，也不写雷达日志。
 
-## 剧情指引
+## 竞速统计
 
-未导入剧情资源时，「剧情指引」直接打开随 Windows 和 macOS 预览包提供的内置攻略，从第一章及主线起点开始，章节、路线和地图均可离线浏览。浏览不会创建用户库；已有 `story-guide.v1.json` 时优先读取 NSH 用户库，使用与内置版相同的内容校验。同一份内置 `src/data/storyGuide/library.json` 也由 Electron 使用。
+从侧栏进入「竞速统计」，可选择 `Client.txt`、开启或关闭竞速、查看本轮计时和每页 20 条的历史成绩。开启后显示故事开荒计时器，开始和继续计时仍由用户操作。关闭后暂停日志追踪和进行中的计时，隐藏计时窗。切换计时器模式也会同步竞速状态，重新启用时从日志末尾开始。
 
-macOS 从同一原生入口浏览章节、路线、地图、节点正文和攻略图。点「选择 Client.txt…」指定游戏日志，预览将路径保存在独立用户目录的 `story-log.v1.json`。启动和切换日志时从文件末尾开始，只处理后续写入的完整日志行；未知区域保留最近匹配。暂停跟随后可以手动浏览，游戏位置仍更新，恢复后定位到最新匹配。
-
-[Apple Silicon 无窗口 CI #47679145989](https://github.com/yoyofx/superpoe/actions/runs/47679145989) 通过：从签名 ZIP 提取的攻略库与仓库源文件逐字节一致（75,656,913 字节）。NSH 读取核对 5 章、5 张内嵌地图、92 个节点、各章主线路线及一张攻略图；用户库优先，错误地图引用被拒绝，读取不写盘。见[证据与散列](../../docs/design/evidence/macos-story-guide-readonly-ci-2026-12-07.json)。
-
-在 Apple Silicon 上可用解压后的 `.app` 资源目录复跑无窗口测试：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="/path/to/SuperPoE2 NSH Preview.app/Contents/Resources"
-export SUPERPOE_STORY_REPLAY_EVIDENCE=/tmp/nsh-macos-story-guide-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::read_test::reads_packaged_story_through_readonly_host --nocapture
-```
-
-[Apple Silicon 日志跟随无窗口 CI #47681349718](https://github.com/yoyofx/superpoe/actions/runs/47681349718) 通过：实际包内攻略和五章日志夹具产生 7 次节点定位，半行补齐前不跳转，未知区域保留间章 `act5/node_1`，从保存路径冷启不重放旧行。试验未写攻略、计时或历史文件。见[日志复跑证据](../../docs/design/evidence/macos-story-guide-follow-ci-2026-12-07.json)。
-
-单独复跑 macOS 日志跟随（沿用以上资源目录变量）：
-
-```bash
-export SUPERPOE_STORY_FOLLOW_EVIDENCE=/tmp/nsh-macos-story-follow-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::follow_test::follows_five_chapters_from_client_log --nocapture
-```
-
-Apple Silicon AppKit 真窗口待验：通过原生选择器选择日志，核对章节与地图联动、暂停和恢复跟随、重开后路径保留，并确认未创建 WebView 或用户攻略库。真实游戏日志另验。
-
-### 剧情资源导入
-
-在 Windows 或 macOS 的「剧情指引 → 导入剧情资源」确认后，选取 Electron 用户库 `library.json` 或旧 `.spoe-story` 资源包。Electron 的 Windows 源目录默认为 `%APPDATA%\SuperPoE2\story-guide`。验证通过后将原文件字节原子保存为 NSH 用户目录中的 `story-guide.v1.json`；Windows 用户目录为 `%APPDATA%\SuperPoE2 NSH Preview`，macOS 用户目录为 `~/Library/Application Support/com.yoyofx.superpoe.nshpreview`。成功后立即从新库浏览章节、路线和地图，重启后仍优先读此副本。取消或校验失败时不替换现有用户库。剧情资源单独导入，源文件按只读打开，也不进入 `.spoe-backup`。
-
-Windows x64 真窗口已用 Electron 编辑器生成的 `library.json` 验证导入、冷重开、外链地图拒绝和源文件指纹；带 UTF-8 BOM 的旧 `.spoe-story` v1 也能导入并显示内嵌地图。见[剧情资源验收记录](../../docs/design/evidence/windows-story-guide-import-2026-12-03.json)。
-
-验证解压的预览包时，加 `-Packaged -Exe <解压目录下的 superpoe-nsh-preview.exe>`。证据 `story-guide-builtin-verification.json` 记录空配置的第一章、路线和地图，以及显式导入后立即与冷开时的用户库优先顺序。
-
-[Apple Silicon 无窗口 CI #47689083024](https://github.com/yoyofx/superpoe/actions/runs/47689083024) 通过：`library.json` 和带 BOM 的旧 `.spoe-story` 均原字节保存并冷启优先读回；无效 JSON、外链地图和取消不改写已有用户库，源文件及内置库散列不变。[导入与 SHA-256 证据](../../docs/design/evidence/macos-story-guide-import-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（读取仓库内置库，使用临时用户目录和导入夹具）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_IMPORT_EVIDENCE=/tmp/nsh-macos-story-import-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::import_test::imports_story_library_without_changing_sources --nocapture
-```
-
-macOS AppKit 真窗口导入待验：确认和原生选择器、取消、导入后的章节与地图、无效文件拒绝及冷开读回。
-
-### 剧情资源导出
-
-Windows 和 macOS 的「导出剧情资源库」另存当前已保存的完整攻略，默认文件名为 `library.json`。有 NSH 用户库时导出用户库，否则导出内置库。导出前核对库版本，拒绝选用当前用户库或内置库作为目标。版本 1 库原字节导出；旧 `.spoe-story` 转换包头，保留章节、内嵌图片和附加字段。另存文件可再次导入 NSH 或 Electron。编辑草稿须先保存或取消。
-
-[Apple Silicon 无窗口 CI #47691345968](https://github.com/yoyofx/superpoe/actions/runs/47691345968) 通过：内置五章原字节另存；从旧 `.spoe-story` 导出的 `library.json` 保留章节原始 JSON 和内嵌地图；两份文件均重新导入，源库散列不变。取消、过期版本、非 JSON 扩展名及受保护文件（含活动库硬链接）均未写入。[证据与散列](../../docs/design/evidence/macos-story-guide-export-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置资源的隔离副本和临时用户目录）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_EXPORT_EVIDENCE=/tmp/nsh-macos-story-export-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::export_test::exports_and_reimports_saved_story_library_without_writing_sources --nocapture
-```
-
-macOS AppKit 真窗口导出待验：原生保存对话框、取消、受保护文件拒绝、导入另存文件和源库散列。
-
-### 地图浏览与节点坐标编辑
-
-在「路线 → 查找区域」输入当前区服的区域名称、攻略标题、节点 ID 或游戏区域 ID，可筛选本章的主线和支线，匹配不区分大小写。选中结果会切换到对应地图、高亮标记并显示攻略；清除搜索恢复完整路线，切章清空搜索词。（[查询与定位验收证据](../../docs/design/evidence/windows-story-guide-area-search-2026-12-09.json)）。
-
-点击地图上的编号或 `+` 标记可选中主线或支线节点，攻略详情随之切换；该节点若在当前路线列表中，列表会滚动到该行并高亮。用路线列表选择也会更新地图上的高亮；同坐标的多个节点并排显示。真窗口证据 `story-guide-map-selection-verification.json`。
-
-地图滚轮以指针为中心缩放，`−` 和 `+` 以视口中心缩放，点击百分比回到居中的 100%。范围为 100%–250%。按住鼠标左键拖动地图背景可平移；图像未超出视口的方向保持居中。缩放和平移保留当前攻略，选中视野外的路线节点时会把对应标记移入视野。真窗口证据 `story-guide-map-navigation-verification.json`。
-
-Windows 和 macOS 均可在选中节点后点「编辑节点坐标」，拖动该节点的地图标记。坐标以原图的 0–100% 表示，精确到 0.1%；编辑期间暂停自动跟随。点「保存节点坐标」才写入 NSH 用户库，点「取消坐标编辑」则恢复原位。从内置攻略开始编辑时，第一次保存会创建用户副本，内置资源保持原样。Windows 真窗口证据 `story-guide-coordinate-edit-verification.json`。
-
-[Apple Silicon 无窗口 CI #47692922045](https://github.com/yoyofx/superpoe/actions/runs/47692922045) 通过：保存 `act1/node_1` 的新坐标 `(19.5, 73.1)` 后，用户副本仅两处坐标值变化，旧版本提交未写盘，冷启读回新值，内置库 SHA-256 与修改时间不变。[证据与散列](../../docs/design/evidence/macos-story-guide-position-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_POSITION_EVIDENCE=/tmp/nsh-macos-story-position-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::position_test::saves_story_node_coordinates_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口单独待验：拖动标记、缩放后保存、取消不写盘、当前地图及冷启坐标一致。
-
-### 节点标题编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑节点标题」，输入非空标题，再点「保存节点标题」。标题和双服名称分别保存；有当前区服名称时，路线和地图继续使用该名称，节点详情另列标题。取消不写盘。Windows 真窗口证据 `story-guide-title-verification.json`。
-
-[Apple Silicon 无窗口 CI #47694198414](https://github.com/yoyofx/superpoe/actions/runs/47694198414) 通过：保存只改变 `act1/node_1` 的标题，拒绝过期版本，冷启读回含中文和引号的新标题，内置库 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-title-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_TITLE_EVIDENCE=/tmp/nsh-macos-story-title-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::title_test::saves_only_the_selected_story_title_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：输入和取消、保存后的标题显示、双服名称不变及冷启读回。
-
-### 节点攻略正文编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑攻略正文」，在多行输入框中修改内容，再点「保存攻略正文」。保存只改当前节点的正文，取消不写盘。Windows 真窗口证据 `story-guide-description-verification.json`。
-
-[Apple Silicon 无窗口 CI #47695709863](https://github.com/yoyofx/superpoe/actions/runs/47695709863) 通过：只替换 `act1/node_1` 的 `description`，冷启读回含空行、引号和首尾空格的多行正文，过期版本未写盘，内置库 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-description-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_DESCRIPTION_EVIDENCE=/tmp/nsh-macos-story-description-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::description_test::saves_only_the_selected_story_description_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：多行输入、取消、正文详情同步及冷启读回。
-
-### 节点路线提示编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑路线提示」，输入多行提示或清空原有提示，再点「保存路线提示」。保存只改当前节点的提示，取消不写盘。Windows 真窗口证据 `story-guide-hint-verification.json`。
-
-[Apple Silicon 无窗口 CI #47697006602](https://github.com/yoyofx/superpoe/actions/runs/47697006602) 通过：只替换 `act1/node_1` 的 `hint`，冷启读回含换行、引号和首尾空格的新提示，过期版本未写盘，内置库 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-hint-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_HINT_EVIDENCE=/tmp/nsh-macos-story-hint-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::hint_test::saves_only_the_selected_story_hint_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：多行输入、取消、详情提示更新及冷启读回。
-
-### 节点普通奖励编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑奖励文本」，输入或清空普通奖励，再点「保存奖励文本」。保存只改当前节点的普通奖励，赛季奖励保持原样；取消不写盘。Windows 真窗口证据 `story-guide-rewards-verification.json`。
-
-[Apple Silicon 无窗口 CI #47698022468](https://github.com/yoyofx/superpoe/actions/runs/47698022468) 通过：对 `act1/node_1` 新增后再更新普通奖励，两次均只改变 `rewards`；冷启读回新普通奖励及原赛季奖励，过期版本未写盘，夹具 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-rewards-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中加一条赛季奖励作为对照）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_REWARDS_EVIDENCE=/tmp/nsh-macos-story-rewards-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::rewards_test::saves_only_the_selected_story_rewards_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：输入、清空、取消、两类奖励显示及冷启读回。
-
-### 节点赛季奖励编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑赛季奖励」，输入或清空赛季奖励，再点「保存赛季奖励」。详情单独显示赛季奖励，普通奖励保持原样。取消不写盘。Windows 真窗口证据 `story-guide-season-reward-verification.json`。
-
-[Apple Silicon 无窗口 CI #47699411457](https://github.com/yoyofx/superpoe/actions/runs/47699411457) 通过：对 `act1/node_1` 新增后再更新赛季奖励，两次均只改变 `seasonReward`；冷启读回新赛季奖励及原普通奖励，过期版本未写盘，夹具 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-season-reward-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中加一条普通奖励作为对照）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_SEASON_REWARD_EVIDENCE=/tmp/nsh-macos-story-season-reward-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::season_reward_test::saves_only_the_selected_story_season_reward_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：输入、清空、取消、两类奖励显示及冷启读回。
-
-### 节点标签文字编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑节点标签」，填写或清空标签文字，再点「保存节点标签」。详情显示标签；已有标签只更新 `badge.text`，保留类型和其他属性。取消不写盘。Windows 真窗口证据 `story-guide-badge-text-verification.json`。
-
-[Apple Silicon 无窗口 CI #47700421191](https://github.com/yoyofx/superpoe/actions/runs/47700421191) 通过：只改变 `act1/node_3` 的 `badge.text`，保留 `skill` 类型和嵌套属性，冷启读回新标签，过期版本未写盘，夹具 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-badge-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中给已有标签加入嵌套属性作为对照）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_BADGE_EVIDENCE=/tmp/nsh-macos-story-badge-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::badge_test::saves_only_the_selected_story_badge_text_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：输入、清空、取消、标签显示及冷启读回。
-
-### 节点双服名称编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑双服名称」，填写国际服和国服名称，再点「保存双服名称」。路线、地图和详情按默认区服显示名称；该区名称留空时使用节点标题。取消不写盘。Windows 真窗口证据 `story-guide-realm-names-verification.json`。
-
-[Apple Silicon 无窗口 CI #47701755931](https://github.com/yoyofx/superpoe/actions/runs/47701755931) 通过：只改变 `act1/node_1` 的两个区服名称，保留节点标题和名称对象内的嵌套属性，冷启读回新名称，过期版本未写盘，夹具 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-names-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中给名称对象加入嵌套属性作为对照）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_NAMES_EVIDENCE=/tmp/nsh-macos-story-names-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::names_test::saves_only_the_selected_story_realm_names_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：输入、取消、切换区服后的名称显示、标题回退及冷启读回。
-
-### 节点区域 ID 编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑区域 ID」，填写 `Client.txt` 中的区域 ID，再点「保存区域 ID」。保存后自动跟随立即使用新 ID，留空则取消该节点的区域绑定。取消编辑不写盘。Windows 真窗口证据 `story-guide-area-id-verification.json`。
-
-在「编辑区域 ID」中，可按 ID 片段、国服名或国际服名搜索内置快照。候选按「ID · 国服名 / 国际服名」排列，点选只填入 ID。要同步名称，点「使用快照中的双服名称」，核对预览后点「保存区域 ID 与双服名称」。点「保留原名称」可改回只保存 ID。已绑定的节点也可在「编辑双服名称」中一键填入快照值，再手动调整。
-
-搜索不区分大小写；写入日志绑定时保留 ID 大小写，只有精确匹配快照才能带入名称。再次改动 ID 会撤销待保存的快照名称。快照未收录的区域仍可手填。编辑期间不会修改资源库，取消不写盘；保存时同时检查库版本并更新日志匹配。
-
-[Apple Silicon 无窗口 CI #47703096688](https://github.com/yoyofx/superpoe/actions/runs/47703096688) 通过：仅修改 `act1/node_1` 的 `areaId`，冷启读回新 ID，过期版本未写盘；保存后和冷启后 `Client.txt` 只按新 ID 定位，内置库 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-area-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本和临时 `Client.txt`）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_AREA_EVIDENCE=/tmp/nsh-macos-story-area-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::area_test::saves_story_area_id_and_follows_the_new_id_from_client_log --nocapture
-```
-
-macOS AppKit 真窗口待验：输入、取消、自动跟随后路线／地图／详情同步及冷启读回。
-
-### 节点所属地图编辑
-
-Windows 和 macOS 在本章有多张地图时，均可选中已有节点后点「更换所属地图」，选择本章已有地图，再点「保存所属地图」。标记移至新地图，百分比坐标和路线位置保持原样；取消不写盘。Windows 真窗口证据 `story-guide-node-map-verification.json`。
-
-[Apple Silicon 无窗口 CI #47704315372](https://github.com/yoyofx/superpoe/actions/runs/47704315372) 通过：只改变 `act1/node_1` 的 `mapId`，冷启读回新地图，坐标、路线和后继不变，跨章地图与过期版本均未写盘，夹具 SHA-256 不变。[证据与散列](../../docs/design/evidence/macos-story-guide-node-map-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中为第一章加入第二张图）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_NODE_MAP_EVIDENCE=/tmp/nsh-macos-story-node-map-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::node_map_test::saves_only_the_selected_story_map_id_and_rejects_foreign_map_and_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：同章地图选择、取消、保存后标记迁移及冷启读回。
-
-### 节点封面编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑节点封面」，选择并预览本地图片后点「保存节点封面」。也可选择「清除封面」后保存。保存只写该节点的 `coverImage` 字段，取消不写盘；浏览时按需解码当前节点的封面。Windows 真窗口证据 `story-guide-node-cover-verification.json`。
-
-[Apple Silicon 无窗口 CI #47705754189](https://github.com/yoyofx/superpoe/actions/runs/47705754189) 通过：用测试选图器替换 `act1/node_1` 的封面，只更新 `coverImage`，冷启读回 72 字节原 PNG；取消选图、无效图片和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-cover-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本和测试选图器）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_COVER_EVIDENCE=/tmp/nsh-macos-story-cover-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::cover_test::saves_only_the_selected_story_cover_and_rejects_invalid_images_and_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：原生选图、预览、取消、替换、清除及冷启显示。
-
-### 攻略步骤标题编辑
-
-Windows 和 macOS 的攻略步骤均按顺序编号。点击对应条目的「编辑步骤标题」，修改后点「保存步骤标题」。保存只更新所选步骤的 `title`，保留正文、图片和步骤顺序；取消不写盘。Windows 真窗口证据 `story-guide-step-title-verification.json`。
-
-[Apple Silicon 无窗口 CI #47707060690](https://github.com/yoyofx/superpoe/actions/runs/47707060690) 通过：只改 `act1/node_1` 两个同名步骤中第 2 步的 `title`；正文和原图保留，冷启读回新标题，越界序号和过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-step-title-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中为同一节点加入两个同名步骤）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_STEP_TITLE_EVIDENCE=/tmp/nsh-macos-story-step-title-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::step_title_test::saves_only_the_selected_story_step_title_by_index_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：同名步骤按序号展开、输入、取消、保存后标题与原图显示及冷启读回。
-
-### 攻略步骤正文编辑
-
-Windows 和 macOS 均可点击对应条目的「编辑步骤正文」可修改多行正文，也可给没有正文的步骤补填内容。保存只更新所选步骤的 `body`，保留步骤标题、图片和顺序；取消不写盘。Windows 真窗口证据 `story-guide-step-body-verification.json`。
-
-[Apple Silicon 无窗口 CI #47708372213](https://github.com/yoyofx/superpoe/actions/runs/47708372213) 通过：只改 `act1/node_1` 两个同名步骤中第 2 步的 `body`，保留标题及原图；冷启读回多行正文与空格，越界序号和过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-step-body-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中加入两个同名、同正文的步骤）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_STEP_BODY_EVIDENCE=/tmp/nsh-macos-story-step-body-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::step_body_test::saves_only_the_selected_story_step_body_by_index_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：同名步骤按序号展开、多行输入、取消、保存后正文与原图显示及冷启读回。
-
-### 攻略步骤图片编辑
-
-Windows 和 macOS 均可在选中节点后点「编辑步骤图片」，按序号选择已有步骤，选图并预览后点「保存步骤图片」。也可清除该步骤的图片；清除后的 `image` 为空字符串，兼容 Electron 资源库。每次保存只写所选步骤的 `image` 字段，取消不写盘。在攻略详情里可按步骤打开图片。Windows 真窗口证据 `story-guide-step-image-verification.json`。
-
-[Apple Silicon 无窗口 CI #47709561629](https://github.com/yoyofx/superpoe/actions/runs/47709561629) 通过：只改 `act1/node_1` 两个同名步骤中第 2 步的 `image`，冷启分别读回两张 PNG 原文。格式不符、越界序号和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-step-image-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中加入两个同名、同图片的步骤，使用测试选图器）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_STEP_IMAGE_EVIDENCE=/tmp/nsh-macos-story-step-image-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::step_image_test::saves_only_the_selected_story_step_image_by_index_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：编号选择、原生选图、预览、取消、替换、清除及冷启显示。
-
-### 添加攻略步骤
-
-Windows 和 macOS 均可在节点详情点击「添加攻略步骤」，填写标题和可选的多行正文，再点「保存新步骤」。新步骤追加到当前节点的步骤列表末尾，保留原有步骤及其顺序；没有步骤的节点也可添加首步。取消不写盘。Windows 真窗口证据 `story-guide-step-add-verification.json`。
-
-[Apple Silicon 无窗口 CI #47710962309](https://github.com/yoyofx/superpoe/actions/runs/47710962309) 通过：仅在 `act1/node_1` 末尾追加一步，旧步骤和图片逐字节不变，冷启读回新标题和多行正文，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-step-add-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（在内置库的隔离副本中加入两个已有步骤及图片）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_STEP_ADD_EVIDENCE=/tmp/nsh-macos-story-step-add-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::step_add_test::appends_only_one_story_step_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：添加首步、追加、取消、新步骤与原图显示及冷启读回。
-
-### 删除攻略步骤
-
-Windows 和 macOS 均可点击对应条目的「删除攻略步骤」，核对序号和标题后确认。确认只移除选中的步骤及必要的分隔符，保留其他步骤的内容和顺序；取消不写盘。删掉最后一步后仍可添加步骤。Windows 真窗口证据 `story-guide-step-delete-verification.json`。
-
-[Apple Silicon 无窗口 CI #47712313940](https://github.com/yoyofx/superpoe/actions/runs/47712313940) 通过：仅移除 `act1/node_1` 第 2 步及必要逗号，冷启读回原第 1、3 步和各自图片，越界序号和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-step-delete-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（隔离副本的目标节点有三个步骤，其中两个同名）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_STEP_DELETE_EVIDENCE=/tmp/nsh-macos-story-step-delete-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::step_delete_test::deletes_only_the_selected_story_step_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：按序号区分同名步骤、确认、取消、剩余步骤与原图显示及冷启读回。
-
-### 添加攻略图片
-
-Windows 和 macOS 节点详情的「添加攻略图片」也适用于尚无图片的节点。选择本地图片并预览后，点「保存攻略图片」将新图追加到列表末尾。原有图片、说明和顺序保留，取消不写盘。Windows 真窗口证据 `story-guide-image-add-verification.json`。
-
-[Apple Silicon 无窗口 CI #47713885783](https://github.com/yoyofx/superpoe/actions/runs/47713885783) 通过：只在 `act1/node_1` 的原两图后追加一项，保留原图、说明与顺序，冷启依次读回三张 PNG 原文；取消、格式不符及过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-image-add-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本、两张已有攻略图和测试选图器）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_GUIDE_IMAGE_ADD_EVIDENCE=/tmp/nsh-macos-story-guide-image-add-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::guide_image_add_test::appends_only_one_guide_image_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：原生选图、预览、取消、保存后打开新图及冷启显示。
-
-### 替换攻略图片
-
-Windows 和 macOS 节点详情的「攻略图片」按列表位置编号。点击对应的「查看攻略图片」可打开原图；点击「替换攻略图片」，选择本地图片并预览后点「保存攻略图片」。保存只更新该条目的 `url`，保留图片说明和顺序；取消不写盘。Windows 真窗口证据 `story-guide-image-replace-verification.json`。
-
-[Apple Silicon 无窗口 CI #47715326956](https://github.com/yoyofx/superpoe/actions/runs/47715326956) 通过：只改 `act1/node_1` 第 2 张图的 `url`，说明、顺序和其他图片保持原样；冷启读回三张 PNG 原文，格式不符、越界序号和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-image-replace-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用内置库的隔离副本、同说明同原图的条目和测试选图器）：
-
-```bash
-export SUPERPOE_STORY_REPLAY_RESOURCES="$PWD"
-export SUPERPOE_STORY_GUIDE_IMAGE_REPLACE_EVIDENCE=/tmp/nsh-macos-story-guide-image-replace-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --ignored --exact story_guide::guide_image_replace_test::replaces_only_the_selected_guide_image_url_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：按序号选择、原生选图、预览、取消、相邻图片及冷启显示。
-
-### 编辑图片说明
-
-在 Windows 或 macOS 的节点详情点击对应条目的「编辑图片说明」，修改后点「保存图片说明」。原来没有说明的图片也可补填；留空并保存可清除说明。保存只写所选条目的 `caption`，取消不写盘。打开图片后可在图下方阅读说明。Windows 真窗口证据 `story-guide-image-caption-verification.json`。
-
-[Apple Silicon 无窗口 CI #47716568037](https://github.com/yoyofx/superpoe/actions/runs/47716568037) 通过：仅 `act1/first` 第 2 张图的 `caption` 改变，冷启读回新多行说明和两张原图，顺序不变；越界序号和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-image-caption-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用两张说明相同、字节不同的 PNG）：
-
-```bash
-export SUPERPOE_STORY_GUIDE_IMAGE_CAPTION_EVIDENCE=/tmp/nsh-macos-story-guide-image-caption-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::guide_image_caption_test::saves_only_the_selected_guide_image_caption_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：按序号定位、原生多行输入、取消及冷启后显示图片和说明。
-
-### 删除攻略图片
-
-在 Windows 或 macOS 的节点详情点击对应条目的「删除攻略图片」，核对序号和说明后确认。保存只移除该条目，保留其他图片、说明和顺序；取消不写盘。删掉最后一张后仍可添加图片。Windows 真窗口证据 `story-guide-image-delete-verification.json`。
-
-[Apple Silicon 无窗口 CI #47717887258](https://github.com/yoyofx/superpoe/actions/runs/47717887258) 通过：仅移除 `act1/first` 第 2 张图和一个必要的逗号，冷启读回原第 1、3 张图的原始字节和说明；越界序号和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-image-delete-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用三张攻略图片，其中两张说明和字节相同）：
-
-```bash
-export SUPERPOE_STORY_GUIDE_IMAGE_DELETE_EVIDENCE=/tmp/nsh-macos-story-guide-image-delete-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::guide_image_delete_test::deletes_only_the_selected_guide_image_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：按序号确认、取消、剩余图片与说明显示及冷启读回。
-
-### 重命名章节
-
-在 Windows 或 macOS 选中章节后点「重命名章节」，输入新标题并点「保存章节标题」。保存只替换所选章节的标题，章节 ID、路线、地图和节点保持原样；空白标题不可保存，取消不写盘。Windows 真窗口证据 `story-guide-chapter-rename-verification.json`。
-
-[Apple Silicon 无窗口 CI #47719906255](https://github.com/yoyofx/superpoe/actions/runs/47719906255) 通过：只修改 `act2` 的标题，冷启读回新标题和两章原图；空白标题、不存在的章节、未修改标题和过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-chapter-rename-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用两个同名章节及同名的地图、节点和扩展字段）：
-
-```bash
-export SUPERPOE_STORY_CHAPTER_RENAME_EVIDENCE=/tmp/nsh-macos-story-chapter-rename-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::chapter_title_test::renames_only_the_selected_chapter_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：原生标题输入、取消及保存和冷启后章节列表与详情显示。
-
-### 编辑章节 ID
-
-选中章节后点击「编辑章节 ID」，输入新 ID 并点击「保存章节 ID」。首尾空白会去掉；只接受英文字母、数字、下划线和短横线，按大小写精确检查重复。保存仅替换该章节的 ID，保留标题、原地图、路线、节点及当前选择；取消或输入无效时不写盘。
-
-隔离验收核对两章 ID 冷开读回，以及 `Client.txt` 进入原区域后仍定位原地图和攻略。[验证报告与文件指纹](../../docs/design/evidence/windows-story-guide-chapter-id-2026-12-09.json)。
-
-### 重命名地图
-
-在 Windows 或 macOS 点「重命名地图」，默认选中正在查看的地图，也可选择本章其他地图。输入新标题后点「保存地图标题」；空白标题不可保存，取消不写盘。保存只改标题，地图 ID、嵌入图片及节点归属保持原样。Windows 真窗口证据 `story-guide-map-rename-verification.json`。
-
-[Apple Silicon 无窗口 CI #47721459671](https://github.com/yoyofx/superpoe/actions/runs/47721459671) 通过：仅修改 `act2/map_2` 的标题，冷启读回新标题和原图；另一章同 ID 地图与本章同名地图保留，跨章目标和过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-map-rename-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含跨章同 ID 同名地图和本章同名地图）：
-
-```bash
-export SUPERPOE_STORY_MAP_RENAME_EVIDENCE=/tmp/nsh-macos-story-map-rename-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::map_title_test::renames_only_the_map_in_the_selected_chapter_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：本章地图选择、原生标题输入、取消，以及保存和冷启后的标题和原图显示。
-
-### 替换地图图片
-
-在 Windows 或 macOS 点「替换地图图片」，选定本章地图后点「选择地图图片」。可选择 16 MiB 以内、能在原生窗口解码的 PNG、JPEG、WebP、GIF 或 AVIF。预览成功后点「保存地图图片」，原文件字节以内嵌形式保存；只替换目标地图的 `image` 字段，取消选择或取消预览不写入资源库。Windows 真窗口证据 `story-guide-map-image-verification.json`。
-
-[Apple Silicon 无窗口 CI #47722650079](https://github.com/yoyofx/superpoe/actions/runs/47722650079) 通过：仅替换 `act2/map_2` 的 `image`，冷启读回原始 PNG 字节；另一章同 ID 地图与本章其他地图保持原样，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-map-image-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用测试选图器，夹具含跨章同 ID 地图）：
-
-```bash
-export SUPERPOE_STORY_MAP_IMAGE_EVIDENCE=/tmp/nsh-macos-story-map-image-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::map_image_test::replaces_only_the_selected_story_map_image_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：原生选图、预览、取消，以及保存和冷启后的新图与节点标记。
-
-### 新增地图
-
-在 Windows 或 macOS 点「新增地图」，填写标题并预览本地图片后点「保存新地图」。保存会分配章内未使用的 `map_N` ID，将新地图追加到本章，原有节点继续归属原地图。保存后直接查看新图；也可通过「浏览地图」打开没有节点的地图。手动查看地图时暂停自动跟随，可点「恢复自动跟随」回到游戏位置。Windows 真窗口证据 `story-guide-map-add-verification.json`。
-
-[Apple Silicon 无窗口 CI #47724096812](https://github.com/yoyofx/superpoe/actions/runs/47724096812) 通过：仅在 `act2` 末尾追加章内唯一的 `map_2`；冷启读回新图原始 PNG 字节，原地图、节点及路线保留，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-map-add-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（使用测试选图器，夹具含跨章同 ID 和本章 ID 空档）：
-
-```bash
-export SUPERPOE_STORY_MAP_ADD_EVIDENCE=/tmp/nsh-macos-story-map-add-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::map_add_test::appends_only_one_story_map_with_a_chapter_local_id_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：标题、原生选图和预览、取消、保存后打开新图及冷启浏览。
-
-### 删除地图
-
-在 Windows 或 macOS 通过「浏览地图」选中目标，再点「删除地图」并确认。只有本章未被任何主线或支线节点引用、且不是本章唯一一张的地图可以删除。取消不写盘；确认仅删除目标地图，随后显示本章第一张剩余地图。Windows 真窗口证据 `story-guide-map-delete-verification.json`。
-
-[Apple Silicon 无窗口 CI #47725490538](https://github.com/yoyofx/superpoe/actions/runs/47725490538) 通过：仅删除 `act2/map_2` 与必要逗号，冷启保留其余地图、原图字节、节点与路线；唯一地图、节点引用、跨章及过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-map-delete-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含本章唯一地图、主线和支线引用及跨章同 ID 地图）：
-
-```bash
-export SUPERPOE_STORY_MAP_DELETE_EVIDENCE=/tmp/nsh-macos-story-map-delete-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::map_delete_test::deletes_only_the_unused_map_in_the_selected_chapter_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：引用保护、确认、取消、删除后地图切换及冷启浏览。
-
-### 调整主线路线
-
-在 Windows 或 macOS 打开当前章节的「调整主线路线」，用上移／下移调整已有主线节点，点「保存路线顺序」后同时更新主线顺序、地图编号和后继关系，最后一站的后继为空。支线及其后继保持原样，取消不会写盘。Windows 真窗口证据 `story-guide-route-order-verification.json`。
-
-[Apple Silicon 无窗口 CI #47730880113](https://github.com/yoyofx/superpoe/actions/runs/47730880113) 通过：`act2` 冷启读回 `first → finish → middle`，仅目标章的主线顺序和后继变化；支线、地图和另一章保持原样，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-route-order-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含同名主线节点、支线和另一章同 ID 节点）：
-
-```bash
-export SUPERPOE_STORY_ROUTE_ORDER_EVIDENCE=/tmp/nsh-macos-story-route-order-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::route_order_test::reorders_only_the_selected_main_route_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：同名节点排序、取消、保存后的列表和地图编号，以及冷启恢复。
-
-### 将现有支线加入主线
-
-在 Windows 或 macOS 选中当前章节的支线节点后，点「加入主线」并确认，即可将它追加为主线末站。原末站指向新增末站，新增末站的后继为空，其他支线及其返回关系保持原样。取消不会写盘。Windows 真窗口证据 `story-guide-route-add-verification.json`。
-
-[Apple Silicon 无窗口 CI #47732063996](https://github.com/yoyofx/superpoe/actions/runs/47732063996) 通过：只追加 `act2/selected`，冷启读回 `first → finish → selected`，新末站后继为空；其他支线、地图及另一章保持原样，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-route-add-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含同名支线及另一章同 ID 节点）：
-
-```bash
-export SUPERPOE_STORY_ROUTE_ADD_EVIDENCE=/tmp/nsh-macos-story-route-add-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::route_add_test::appends_only_the_selected_side_node_to_the_main_route_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：支线选择、确认与取消、保存和冷启后的主线编号及后继。
-
-### 移出主线
-
-在 Windows 或 macOS 选中主线节点后点「移出主线」并确认，即可将它保留为支线。剩余主线按原相对顺序重连；移出的节点保留原有后继，其他支线的后继也保持原样。唯一的主线节点不能移出，取消不会写盘。Windows 真窗口证据 `story-guide-route-remove-verification.json`。
-
-[Apple Silicon 无窗口 CI #47733394885](https://github.com/yoyofx/superpoe/actions/runs/47733394885) 通过：冷启读回 `act2` 主线 `first → finish`；移出的 `middle` 保留原后继，既有支线仍指向它。唯一主线节点及过期版本均未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-route-remove-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含单节点主线，以及有支线指向中间节点的三站主线）：
-
-```bash
-export SUPERPOE_STORY_ROUTE_REMOVE_EVIDENCE=/tmp/nsh-macos-story-route-remove-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::route_remove_test::removes_only_the_selected_main_route_membership_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：唯一节点禁用、确认与取消、保存和冷启后的主线编号及支线后继。
-
-### 编辑支线后继
-
-在 Windows 或 macOS 选中已有支线节点后点「编辑支线后继」，选择同一章节的其他节点或「无后继」，再点「保存支线后继」。保存只改当前支线的后继，取消不写盘。Windows 真窗口证据 `story-guide-side-successor-verification.json`。
-
-[Apple Silicon 无窗口 CI #47734811498](https://github.com/yoyofx/superpoe/actions/runs/47734811498) 通过：`act2/selected` 两次冷启分别读回同章的 `finish` 和空后继；主线、其他节点及地图不变，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-side-successor-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（对同一支线先设置后继并冷启，再清空并冷启）：
-
-```bash
-export SUPERPOE_STORY_SIDE_SUCCESSOR_EVIDENCE=/tmp/nsh-macos-story-side-successor-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::side_successor_test::sets_and_clears_only_the_selected_side_successor_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：同章候选、设置与清空、取消及冷启后的后继显示。
-
-### 新增支线节点
-
-在 Windows 或 macOS 点「新增支线节点」，填写标题并选择本章已有地图，再点「保存支线节点」。新节点放在所选地图中心，初始后继为空；原主线顺序和已有节点保持原样。取消不写盘。Windows 真窗口证据 `story-guide-side-node-create-verification.json`。
-
-[Apple Silicon 无窗口 CI #47736458657](https://github.com/yoyofx/superpoe/actions/runs/47736458657) 通过：`act2/map_2` 只新增一个位于中心且无后继的支线，冷启结果一致；主线、既有节点和图片不变，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-side-node-add-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含本章另一张地图、两站主线及带封面的既有支线）：
-
-```bash
-export SUPERPOE_STORY_SIDE_NODE_ADD_EVIDENCE=/tmp/nsh-macos-story-side-node-add-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::side_node_add_test::appends_one_centered_side_node_to_the_selected_map_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：本章地图选择、取消、保存后选中新节点及冷启后地图中心标记。
-
-### 复制为支线节点
-
-在 Windows 或 macOS 选中已有节点后点「复制为支线节点」并确认。副本保留原地图、攻略、图片和双服名称，标题加「（副本）」，坐标各增加 2 个百分点（最多 100%）。副本不绑定区域 ID，初始后继为空；取消不写盘。Windows 真窗口证据 `story-guide-side-node-copy-verification.json`。
-
-[Apple Silicon 无窗口 CI #47738339770](https://github.com/yoyofx/superpoe/actions/runs/47738339770) 通过：`act2` 只追加一个副本，原节点及主线不变；副本没有区域 ID 和后继，冷启读回攻略及三类原图，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-side-node-copy-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（复制含三类图片、双服名称和扩展字段的主线节点）：
-
-```bash
-export SUPERPOE_STORY_SIDE_NODE_COPY_EVIDENCE=/tmp/nsh-macos-story-side-node-copy-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::side_node_copy_test::appends_only_one_side_node_copy_with_content_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口待验：确认与取消、复制后定位、攻略与图片及冷启显示。
-
-### 删除支线节点
-
-在 Windows 或 macOS 选中支线后点「删除支线节点」并确认。指向被删节点的支线改接它原来的后继；没有后继或改接会指回自身时，该支线后继清空。主线保留，取消不写盘。Windows 真窗口证据 `story-guide-side-node-delete-verification.json`。
-
-[Apple Silicon 无窗口 CI #47739915588](https://github.com/yoyofx/superpoe/actions/runs/47739915588) 通过：`incoming` 改接 `back`，`back` 清空后继以免自环；冷启主线及其他节点保持原样，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-side-node-delete-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（同时覆盖正常转接和避免自环）：
-
-```bash
-export SUPERPOE_STORY_SIDE_NODE_DELETE_EVIDENCE=/tmp/nsh-macos-story-side-node-delete-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::side_node_delete_test::deletes_only_the_selected_side_node_and_reconnects_links_without_self_loops --nocapture
-```
-
-macOS AppKit 真窗口待验：确认与取消、地图标记移除、转接显示及冷启结果。
-
-### 删除主线节点
-
-在 Windows 或 macOS 选中主线节点后点「删除主线节点」并确认。该节点从攻略中移除，剩余主线按原相对顺序衔接，指向被删节点的支线改接其原后继；删的是末站时，这些后继清空。唯一的主线节点不可删除，取消不写盘。Windows 真窗口证据 `story-guide-main-node-delete-verification.json`。
-
-[Apple Silicon 无窗口 CI #47741745761](https://github.com/yoyofx/superpoe/actions/runs/47741745761) 通过：`act2` 删除中间节点后冷启读回 `first → finish`，受影响支线改指 `finish`；另一章唯一主线节点保留，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-main-node-delete-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（夹具含单站主线、三站主线和指向中间节点的支线）：
-
-```bash
-export SUPERPOE_STORY_MAIN_NODE_DELETE_EVIDENCE=/tmp/nsh-macos-story-main-node-delete-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::main_node_delete_test::deletes_only_the_selected_main_node_and_reconnects_incoming_links --nocapture
-```
-
-macOS AppKit 真窗口待验：唯一节点禁用、确认与取消、地图编号及冷启后的后继关系。
-
-### 新增章节
-
-在 Windows 或 macOS 点「新增章节」，填写标题并点「保存新章节」。新章节以未使用的 `chapter_N` ID 追加到资源库，复制当前章节第一张地图的图片，并在图中央创建未绑定游戏区域的起始节点，作为唯一主线站点。保存后直接打开新章节并暂停自动跟随；取消不写盘。Windows 真窗口证据 `story-guide-chapter-add-verification.json`。
-
-[Apple Silicon 无窗口 CI #47743119046](https://github.com/yoyofx/superpoe/actions/runs/47743119046) 通过：仅追加 `chapter_2`；冷启读回来源章第一张地图原始字节和无区域绑定的中心起始节点，过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-chapter-add-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（来源章节的第一张地图与相邻地图及另一章同 ID 地图不同）：
-
-```bash
-export SUPERPOE_STORY_CHAPTER_ADD_EVIDENCE=/tmp/nsh-macos-story-chapter-add-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::chapter_add_test::appends_only_one_seeded_chapter_and_rejects_stale_revision --nocapture
-```
-
-macOS AppKit 真窗口复跑见[章节编辑验收](#macos-appkit-章节编辑验收)。
-
-### 删除章节
-
-在 Windows 或 macOS 选中章节后点「删除当前章节」并确认，程序只移除该章及其地图、节点和攻略，随后打开前一章；如果删的是第一章，就打开后一章。至少保留一章，取消不写盘。删除后暂停自动跟随，已删除章节的区域不再参与匹配。Windows 真窗口证据 `story-guide-chapter-delete-verification.json`。
-
-[Apple Silicon 无窗口 CI #47744759558](https://github.com/yoyofx/superpoe/actions/runs/47744759558) 通过：只移除所选章节及必要逗号，两次冷启读回保留章节和原图；唯一章节及过期版本未写盘。[证据与散列](../../docs/design/evidence/macos-story-guide-chapter-delete-ci-2026-12-07.json)。
-
-Apple Silicon 无窗口复跑（从三个同名章节中依次删除中间章、第一章，并检查最后一章受保护）：
-
-```bash
-export SUPERPOE_STORY_CHAPTER_DELETE_EVIDENCE=/tmp/nsh-macos-story-chapter-delete-verification.json
-MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aarch64-apple-darwin \
-  --no-default-features --features tree,market --manifest-path native/nsh-preview/Cargo.toml \
-  -- --exact story_guide::chapter_delete_test::deletes_only_the_selected_story_chapter_and_keeps_at_least_one --nocapture
-```
-
-### macOS AppKit 章节编辑验收
-
-真窗口尚未验收。新增章节时核对取消、保存和冷启动后的起始标记；删除章节时核对唯一章节保护、相邻章节切换和冷启动后的地图。无窗口复跑命令见[新增章节](#新增章节)和[删除章节](#删除章节)。
-
-### 剧情日志自动跟随
-
-「剧情指引 → 选择 Client.txt」与计时器共用日志路径，无需打开或启动计时器。当前攻略库中已绑定的区域事件会自动切换章节、攻略节点和对应地图；没有绑定的区域会保留上一次匹配。暂停自动跟随后，可手动选择章节或路线节点，顶部仍更新最近一次匹配的区域；恢复后立即定位到该区域。重启时从日志末尾监听新行。
-
-隔离资源和日志夹具覆盖五个章节、同章换图、回到旧章、未知区域、手动浏览和冷开，证据 `story-guide-follow-verification.json`。
+全程最快和平均成绩只统计第一至第六章都有正耗时的已完成轮次。旧版幕间记录保留在历史总用时中，不计为第五章。旧剧情路线、地图和编辑器随本次同步下线，预览包不再附带攻略库。应用不会删除用户原有的攻略文件。
 
 ## 界面缩放（阶段 5）
 
@@ -935,25 +234,21 @@ Windows 和 macOS 共用 `tree/resources.ts` 生成 `target/tree`。每个树版
 
 NSH 界面脚本、查价基础目录、集市词缀与物品类别、实时过滤器的四种语言通货表由 `build.rs` 使用 Rust `brotli` 无损压缩后嵌入主程序（Release 质量 10，开发版质量 3）。构建时逐项解压并核对原始字节。启动时只还原界面脚本，查价和集市目录首次使用时加载，通货表按请求语言读取。编码器仅为构建依赖，运行时使用 `brotli-decompressor`，不需要额外资源文件。`App.jsx`、`price-affixes.json` 和 `market-scopes.txt` 是中间产物，统计 EXE 占用时不应与 `app.js.br` 重复计算。
 
-两个平台在写入发行包时将内置剧情库的静态 RGB/RGBA PNG 转为无损 WebP，仅采用体积更小的结果。含 ICC 配置或主图 EXIF 的图片保留原文件；连线贴图仅有缩略图的 EXIF 可丢弃。包内 `library.json` 的文件散列与源码不同；用户库、原图和 `target/tree` 不改写。天赋树 `connectors`、`orbit` 的 PNG 仅在无损 WebP 更小时转换，保留透明度和所有可见像素，合并转换后内容相同的文件，把每个原始 PNG 路径直接映射到最终文件。
-
 1.0 的 10 个职业和 27 个升华头像由 Rust 工具从上游 WebP 图集裁切。更新树和图集后，在仓库根目录运行 `cargo run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml --example atlas_portraits -- --version 1_0`，再更新资源清单。日常 NSH 构建使用已生成的头像。
 
-构建后运行 `node --import tsx native/nsh-preview/tests/tree-resources.mjs` 核对暂存目录的纹理解析和各语言翻译表；再运行 `cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- verify <ZIP路径>` 核对成品的剧情数据、图片尺寸及 RGBA 像素，以及天赋树贴图的透明度与所有可见像素。
+构建后运行 `node --import tsx native/nsh-preview/tests/tree-resources.mjs` 核对暂存目录的纹理解析和各语言翻译表；再运行 `cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- verify <ZIP路径>` 核对成品的天赋树贴图的透明度与所有可见像素。
 
 包可与 Electron 并行解压运行；它使用独立应用 ID `com.yoyofx.superpoe.nshpreview` 与 `%APPDATA%\SuperPoE2 NSH Preview`。ZIP 可手动解压运行，也可用于生成当前用户安装器。
 
-### Windows Lite 与可选无损剧情包
+### Windows Lite
 
-默认 ZIP 和签名更新包均保留无损剧情库。Windows 可另行构建 Lite，无需运行时下载。Lite 保留全部章节、节点、地图和攻略图，不改变分辨率、坐标或说明文字。仅对静态、不透明的 RGB WebP 尝试有损压缩（质量 82），文件变小才替换。放大查看细节或编辑攻略前，建议使用完整版或装好无损包。
-
-Lite 还会尝试重新编码天赋树的职业和升华背景（`backgrounds/Classes*.webp`，质量 68）。仅在文件缩小、透明度相同且各 RGB 通道均方根误差 ≤ 6/255 时采用，尺寸不变。
+Lite 会尝试重新编码天赋树的职业和升华背景（`backgrounds/Classes*.webp`，质量 68）。仅在文件缩小、透明度相同且各 RGB 通道均方根误差 ≤ 6/255 时采用，尺寸不变。
 
 Lite 对两类独立装饰纹理使用预乘透明度的 Lanczos3 等比缩放，再以 WebP 质量 82 编码：`effects/` 下的 `Mastery…Pattern` 光效从 776×768 缩到 388×384，中央背景 `BGTree`、`BGTreeActive` 从 4000×4000 缩到 2500×2500。只在文件更小、解码后透明度与缩放参考图逐像素相同、各 RGB 通道按透明度加权的均方根误差分别不超过 8/255（光效）或 6/255（中央背景）时采用。原始尺寸不符、存在图集坐标或别名还用于其他类型纹理时保留原图。`verify` 从暂存资源重建缩放参考图并复核成品。
 
-不裁切透明边，也不改精灵索引中的逻辑尺寸和文件路径。Pixi 对这些没有 `x/y` 的独立纹理使用整图并按画布布局指定显示大小。高 DPI 下放大后装饰细节可能变软，节点图标和文字不变。可选无损剧情包不替换天赋树纹理，需要原版纹理请用完整版。
+不裁切透明边，也不改精灵索引中的逻辑尺寸和文件路径。Pixi 对这些没有 `x/y` 的独立纹理使用整图并按画布布局指定显示大小。高 DPI 下放大后装饰细节可能变软，节点图标和文字不变。需要原版纹理请用完整版。
 
-Lite 的技能和装备图标仍内嵌在 EXE 里，所有查找别名、图标 ID 和离线读取方式不变。打包器只在构建 Windows Lite 时通过 `build.rs` 处理暂存图标：最长边不超过 96 像素的图保留原文件；较大的静态 WebP 按比例缩至原图的 5/8（最长边至少 80 像素），不裁切。缩放使用预乘透明度的 Lanczos3，重新编码为 WebP（质量 75）。仅在文件更小、透明度与缩放结果逐像素一致、各 RGB 通道按透明度加权的均方根误差均 ≤ 10/255 时替换。高 DPI 下查看大件装备可能不如完整版清晰；无损剧情包不替换图标。普通构建、完整版和签名更新包继续使用原图。
+Lite 的技能和装备图标仍内嵌在 EXE 里，所有查找别名、图标 ID 和离线读取方式不变。打包器只在构建 Windows Lite 时通过 `build.rs` 处理暂存图标：最长边不超过 96 像素的图保留原文件；较大的静态 WebP 按比例缩至原图的 5/8（最长边至少 80 像素），不裁切。缩放使用预乘透明度的 Lanczos3，重新编码为 WebP（质量 75）。仅在文件更小、透明度与缩放结果逐像素一致、各 RGB 通道按透明度加权的均方根误差均 ≤ 10/255 时替换。高 DPI 下查看大件装备可能不如完整版清晰。普通构建、完整版和签名更新包继续使用原图。
 
 Windows `verify` 使用当前仓库的 Node 构建依赖重新生成图标，按对应模式核对成品 EXE 中的 WebP 数据和 ID 偏移表，并逐张解码。请使用同一份源码和锁定依赖进行构建及校验。
 
@@ -962,15 +257,11 @@ Lite 还会无损压缩 PoB 的大型只读数据。`Data/` 和 `TreeData/<版�
 ```powershell
 cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- windows --lite
 $base = 'native/nsh-preview/target/superpoe-nsh-preview-0.1.0-windows-x64-lite'
-cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- verify "$base.zip" --story-hd "$base-story-hd.zip"
+cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- verify "$base.zip" --lite
 cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path native/nsh-preview/pack/Cargo.toml -- installer --zip "$base.zip" --out "$base-setup.exe"
 ```
 
-`--lite` 与 `--for-update` 互斥。指定 `--out example.zip` 时，无损包写到同目录的 `example-story-hd.zip`。测试检查无损包与源库的 RGBA 像素一致，并检查 Lite 的图像尺寸、透明度、各 RGB 通道均方根误差（≤ 8/255）、非图片字段及顺序。`verify` 传入 `--story-hd` 时还使用仓库的 LuaJIT 逐项核对逻辑文件、压缩块边界和损坏数据拒绝路径。
-
-要恢复内置无损图，先退出程序，再将同一版本的 `*-story-hd.zip` 解压到 `superpoe-nsh-preview.exe` 所在目录，允许覆盖 `resources/src/data/storyGuide/library.json`。安装版默认目录为 `%LOCALAPPDATA%\Programs\SuperPoE2 NSH Preview`。该包只替换内置库，不会更改用户数据；重新安装或整包更新会使用新包自带的内置库。
-
-**已有用户剧情库时，程序仍优先读取用户库。** 在 Lite 中编辑并保存过的图片不会自动升级或合并。不要为了更新图片直接导入无损库，导入会替换现有用户库；如确需替换，请先导出备份。
+`--lite` 与 `--for-update` 互斥。校验 Lite 包时使用 `verify <ZIP路径> --lite`，同时检查压缩的 Lua 数据。
 
 ### 独立预览更新
 
@@ -986,7 +277,7 @@ Windows「应用设置 → 桌面与关于」分别保存国际服和国服的�
 
 默认区服为国际服时，点击构筑中心顶部的播放图标或游戏目录下的「启动国际服」。已运行时尝试切回游戏，不会再启动一个客户端；启动中暂时禁用按钮。优先使用已保存的国际服目录，缺失或失效时自动检测并保存，未找到时可手选目录。简体、繁体界面都使用 `--language zh-TW`，英文、韩文分别使用 `en`、`ko-KR`。默认国服时仅显示运行状态，切换目录页签不会解锁启动。
 
-找到 `logs\Client.txt` 后点「将此 Client.txt 用于计时器和剧情」切换跟随来源，忽略既有日志内容。自动检测、选择目录、切换区服或清除目录设置都不会替换手选日志，清除目录也不删除游戏文件。若游戏更新后路径失效，点「刷新目录」或重新选择。实时过滤器使用独立目录；安装目录不能替代文档目录里的过滤器存放位置。
+找到 `logs\Client.txt` 后点「将此 Client.txt 用于计时器」切换跟随来源，忽略既有日志内容。自动检测、选择目录、切换区服或清除目录设置都不会替换手选日志，清除目录也不删除游戏文件。若游戏更新后路径失效，点「刷新目录」或重新选择。实时过滤器使用独立目录；安装目录不能替代文档目录里的过滤器存放位置。
 
 「打开日志目录」按需刷新 `%APPDATA%\SuperPoE2 NSH Preview\logs\latest.json` 并打开资源管理器。内容与上面的手动诊断导出相同。「桌面与关于」列出预览版本、目标游戏版本、计算引擎和统计状态。NSH 并行预览版不上传匿名使用事件。游戏权限较高时可用「以管理员身份重启」；未保存构筑先走原有保存提示，取消 Windows 授权保留当前窗口。重启只传递临时热键和剪贴板保护选项。
 
@@ -1367,7 +658,7 @@ MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aar
 
 ## 参考资料与社区（阶段 3）
 
-主窗口的「参考资料」复用 Electron 的内置资料站，支持添加、更名、修改地址、移除和恢复默认。自定义列表原子保存到预览数据目录的 `reference-sites-v1.json`。资料站和 KOOK 邀请通过系统打开 HTTPS 链接，不在 NSH 中创建网页视图。
+主窗口的「资料参考」与独立资料浮窗共用 12 个内置站点和用户保存的站点，支持添加、更名、修改地址、移除和恢复默认。自定义列表原子保存到预览数据目录的 `reference-sites-v1.json`。资料站和 KOOK 邀请通过系统打开 HTTPS 链接，不在 NSH 中创建网页视图。
 
 测试捕获系统外部打开请求，核对准确地址、HTTPS 校验、重启保留和恢复默认，不启动外部浏览器。
 
@@ -1416,9 +707,9 @@ AppKit 真窗口独立待验：原生浮窗打开和重开、日志选择与共�
 
 异界地图用例通过 UI Automation 打开临时日志夹具。Windows x64 真窗口通过：分段追加 `MapSavanna`、载入标记开始计时、离开到藏身处冻结耗时、与系统时钟复用同一 HWND、重启恢复所选文件并跳过历史。主窗与浮窗均未创建 WebView。真实游戏长时观察另行进行。
 
-「故事开荒计时」复用同一原生浮窗和 `Client.txt`。开始、暂停、继续、完成和重置由用户控制；进度按锁定 PoB `WorldAreas.lua` 中已知的区域 ID 向前推进，第一至第四章和幕间分别计时。切换到其他显示模式自动暂停；运行中退出应用则保留计时锚点，重启后计入关闭时长。预览以版本化文件原子保存运行中和已完成的记录。
+「故事开荒计时」复用同一原生浮窗和 `Client.txt`。开始、暂停、继续、完成和重置由用户控制；进度按锁定 PoB `WorldAreas.lua` 中已知的区域 ID 向前推进，第一至第六章分别计时。切换到其他显示模式自动暂停；运行中退出应用则保留计时锚点，重启后计入关闭时长。预览以版本化文件原子保存运行中和已完成的记录。
 
-macOS 的「故事开荒计时」与异界计时、剧情指引共用已选 `Client.txt`。运行中冷启继续累计，暂停后冷启仍暂停；完成的轮次可从「开荒历史」查看本机记录。
+macOS 的「故事开荒计时」与异界计时共用已选 `Client.txt`。运行中冷启继续累计，暂停后冷启仍暂停；完成的轮次可从「开荒历史」查看本机记录。
 
 [Apple Silicon 无窗口 CI #47683997454](https://github.com/yoyofx/superpoe/actions/runs/47683997454) 通过：按日志从第一章推进到幕间，旧章、未知区域和异界地图不推进；暂停冷启仍为 1 秒，运行中冷启从 2 秒续至 3 秒并保留原分段，完成后保存五段本机轮次。见[状态快照与散列](../../docs/design/evidence/macos-campaign-timer-ci-2026-12-07.json)。
 
@@ -1431,7 +722,7 @@ MACOSX_DEPLOYMENT_TARGET=14.0 cargo +stable test --release --locked --target aar
   campaign_timer:: -- --nocapture
 ```
 
-AppKit 真窗口单独待验：计时窗和五段显示、暂停及继续、切到异界计时自动暂停、重开结果和本机历史。真实游戏长时计时另验。
+AppKit 真窗口单独待验：计时窗和六段显示、暂停及继续、切到异界计时自动暂停、重开结果和本机历史。真实游戏长时计时另验。
 
 Windows 和 macOS 可在「开荒历史 → 导入 campaign.sqlite」选取 Electron 关闭后的源库。Windows 默认源路径为 `%APPDATA%\SuperPoE2\timer\campaign.sqlite`。宿主只读复制源库并校验轮次、分段及完整性，拒绝仍被写入或带 WAL／SHM／回滚日志的源文件。通过后原子保存 NSH 用户目录中的 `campaign-history-v1.json`，冷启读回已导入的状态和毫秒级分段；本机计时数据保持独立，导入中的运行轮次只显示原检查点。见 [Windows 真窗口证据](../../docs/design/evidence/windows-campaign-history-import-2026-12-03.json)。
 
@@ -1452,15 +743,15 @@ AppKit 真窗口单独待验：原生选择器和取消、导入列表、冷启�
 
 夹具覆盖章节推进、未知和旧区域不推进、暂停／恢复、重启续计、切换模式自动暂停及无 WebView。 当前 Windows `0.1.1` 安装版另通过了持续追加合成日志的长时真窗口复验，覆盖手动暂停／续计、暂停及运行冷启不重放、五段本机历史，见[计时日志和证据](../../docs/design/evidence/windows-nsis-long-campaign-timer-2026-12-07.json)。
 
-在「开荒历史 → 本机已完成轮次」选一轮「设为基准」，再选另一轮，即可查看总耗时和五个章节的「所选轮次 / 基准 / 差值」，精确到毫秒。正值表示所选轮次更慢，负值表示更快；缺失的分段用 `—`，实录零值照常比较。「导入历史」中的已完成轮次可在该页内比较，未完成的导入检查点只供查看。当前轮次仍在计时页。
+在「开荒历史 → 本机已完成轮次」选一轮「设为基准」，再选另一轮，即可查看总耗时和六个章节的「所选轮次 / 基准 / 差值」，精确到毫秒。正值表示所选轮次更慢，负值表示更快；缺失的分段用 `—`，实录零值照常比较。「导入历史」中的已完成轮次可在该页内比较，未完成的导入检查点只供查看。当前轮次仍在计时页。
 
 同一路线按 `Client.txt` 夹具回放两轮，对照磁盘记录核验总耗时、五段用时及差值，冷开重新选择基准后结果一致。证据 `campaign-comparison-verification.json`。
 
-「开荒历史 → 全程统计」按当前来源显示完整轮次、全程最佳和全程平均。仅已完成且五段均有正耗时的轮次参与；平均显示到毫秒，无样本时耗时显示「—」。本机和导入历史分别计算，浏览不改写记录。Windows 隔离真窗口证据 `campaign-route-stats-verification.json`。
+「开荒历史 → 全程统计」按当前来源显示完整轮次、全程最佳和全程平均。仅已完成且六段均有正耗时的轮次参与；平均显示到毫秒，无样本时耗时显示「—」。本机和导入历史分别计算，浏览不改写记录。Windows 隔离真窗口证据 `campaign-route-stats-verification.json`。
 
 同页的「累计完成用时」合计当前来源所有已完成轮次的总耗时，包含部分章节和未归入章节的时间。按 Electron 口径先累加毫秒、再截到秒；空来源显示 `00:00:00`，翻页不影响结果。[SQLite 对照和窗口证据](../../docs/design/evidence/windows-campaign-completed-time-2026-12-09.json)。
 
-「开荒历史 → 分章统计」按当前来源展示第一章至第四章及幕间的最佳、平均、最近用时和样本数。每章只计入已完成且该章有正耗时的轮次，无样本时显示「—」；最近取符合条件的最大轮次 ID，平均显示到毫秒。[五章 SQLite 对照和真窗口报告](../../docs/design/evidence/windows-campaign-chapter-counts-2026-12-09.json)。
+「开荒历史 → 分章统计」按当前来源展示第一章至第六章的最佳、平均、最近用时和样本数。每章只计入已完成且该章有正耗时的轮次，无样本时显示「—」；最近取符合条件的最大轮次 ID，平均显示到毫秒。[五章 SQLite 对照和真窗口报告](../../docs/design/evidence/windows-campaign-chapter-counts-2026-12-09.json)。
 
 「开荒历史」按轮次 ID 倒序，每页最多 20 条。切换本机／导入历史时回到第一页；同一来源可跨页沿用基准。导入的未完成检查点仍可浏览，全程和分章统计继续计算该来源的所有合格轮次。Windows 隔离真窗口证据 `campaign-history-pages-verification.json`。
 

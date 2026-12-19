@@ -54,8 +54,8 @@ const timerSkins: Record<TimerSkin, { background: string; edge: string; text: st
 }
 
 interface MapSnapshot {
-  source: 'ready' | 'unconfigured' | 'unavailable'
-  phase: 'idle' | 'running' | 'finished'
+  source: 'ready' | 'unconfigured' | 'unavailable' | 'paused'
+  phase: 'idle' | 'running' | 'finished' | 'paused'
   area: string | null
   seconds: number
 }
@@ -65,13 +65,14 @@ function formatElapsed(seconds: number) {
     .map((part) => String(part).padStart(2, '0')).join(':')
 }
 
-function campaignChapters(t: Translate) {
+export function campaignChapters(t: Translate) {
   return [
     () => t('Act 1', '第一章', '第一章', '1장'),
     () => t('Act 2', '第二章', '第二章', '2장'),
     () => t('Act 3', '第三章', '第三章', '3장'),
     () => t('Act 4', '第四章', '第四章', '4장'),
-    () => t('Interlude', '幕间', '幕間', '막간'),
+    () => t('Act 5', '第五章', '第五章', '5장'),
+    () => t('Act 6', '第六章', '第六章', '6장'),
   ]
 }
 
@@ -99,6 +100,7 @@ function MapTimer(props: { t: Translate }) {
 
   function status() {
     switch (state()?.source) {
+      case 'paused': return t('Log tracking paused', '已暂停日志追踪', '已暫停日誌追蹤', '로그 추적 일시 정지')
       case 'unconfigured': return t('Choose a PoE2 Client.txt log to start.', '请先选择 PoE2 的 Client.txt 日志。', '請先選擇 PoE2 的 Client.txt 日誌。', 'PoE2 Client.txt 로그를 선택하세요.')
       case 'ready': return t('Watching Client.txt', '正在监听 Client.txt', '正在監聽 Client.txt', 'Client.txt 감시 중')
       default: return t('Client.txt is temporarily unavailable.', '暂时无法读取 Client.txt。', '暫時無法讀取 Client.txt。', '일시적으로 Client.txt를 읽을 수 없습니다.')
@@ -107,6 +109,7 @@ function MapTimer(props: { t: Translate }) {
 
   function phase() {
     switch (state()?.phase) {
+      case 'paused': return t('Map timer paused', '地图计时已暂停', '地圖計時已暫停', '지도 타이머 일시 정지')
       case 'running': return t('In map', '地图计时中', '地圖計時中', '지도 진행 중')
       case 'finished': return t('Map visit finished', '已离开地图', '已離開地圖', '지도 체류 종료')
       default: return t('Waiting for map entry', '等待进入地图', '等待進入地圖', '지도 입장 대기 중')
@@ -124,7 +127,7 @@ function MapTimer(props: { t: Translate }) {
   </View>
 }
 
-export function ChooseClientLog(props: { t: Translate; locked?: boolean; command?: 'storyGuide.pickLog' }) {
+export function ChooseClientLog(props: { t: Translate; locked?: boolean }) {
   const { t } = props
   const choosing = signal(false)
   const error = signal('')
@@ -133,7 +136,7 @@ export function ChooseClientLog(props: { t: Translate; locked?: boolean; command
     choosing.set(true)
     error.set('')
     try {
-      await host.call(props.command ?? 'mapTimer.pick', null, { timeout: 0 })
+      await host.call('mapTimer.pick', null, { timeout: 0 })
     } catch (cause) {
       error.set(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -265,6 +268,7 @@ interface HistoryRun {
   id: number
   status: 'completed' | 'paused' | 'running'
   totalElapsedMs: number
+  legacyInterludeMs?: number | null
   segments: Array<number | null>
 }
 
@@ -405,9 +409,9 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
           <Caption value={`${t('Full-route runs', '完整轮次', '完整輪次', '전체 경로 기록')}: ${routeStats().count}`} />
           <Caption value={`${t('Best full route', '全程最佳', '全程最佳', '전체 경로 최고 기록')}: ${preciseElapsed(routeStats().best)}`} />
           <Caption value={`${t('Average full route', '全程平均', '全程平均', '전체 경로 평균')}: ${preciseElapsed(routeStats().average)}`} />
-          <Caption value={t('Total time includes all completed runs. Full-route stats require a time in all five chapters.',
-            '累计用时包含所有已完成轮次。全程指标要求五段均有耗时。', '累計用時包含所有已完成輪次。全程指標要求五段均有耗時。',
-            '누적 시간에는 모든 완료 기록이 포함됩니다. 전체 경로 통계에는 다섯 장의 기록이 모두 필요합니다.')} />
+          <Caption value={t('Total time includes all completed runs. Full-route stats require a time in all six chapters.',
+            '累计用时包含所有已完成轮次。全程指标要求六段均有耗时。', '累計用時包含所有已完成輪次。全程指標要求六段均有耗時。',
+            '누적 시간에는 모든 완료 기록이 포함됩니다. 전체 경로 통계에는 여섯 장의 기록이 모두 필요합니다.')} />
         </View>
       </If>
       <If when={statsView() === 'chapters' && !loading()}>
@@ -466,6 +470,9 @@ function CampaignHistory(props: { t: Translate; back: () => void }) {
                 ? splitComparison(selected()!.totalElapsedMs, comparison()!.totalElapsedMs) : preciseElapsed(selected()!.totalElapsedMs)}`} />
               {chapters.map((name, index) => <Caption value={`${name()}: ${comparison()
                 ? splitComparison(selected()!.segments[index], comparison()!.segments[index]) : preciseElapsed(selected()!.segments[index])}`} />)}
+              <If when={selected()?.legacyInterludeMs != null}>
+                <Caption value={t('Legacy interlude', '旧版幕间', '舊版幕間', '이전 막간') + ' · ' + preciseElapsed(selected()?.legacyInterludeMs)} />
+              </If>
             </If>
           </Scroll>
         </View>
@@ -547,7 +554,8 @@ function TimerWindow(props: { t: Translate; mode: () => TimerMode; setMode?: (mo
         const sample = await host.call<MapSnapshot>('mapTimer.read')
         if (active && props.mode() === mode) {
           faceTime.set(formatMapFaceElapsed(sample.seconds))
-          faceStatus.set(sample.phase === 'running' ? props.t('RUNNING', '计时中', '計時中', '진행 중')
+          faceStatus.set(sample.source === 'paused' ? props.t('PAUSED', '已暂停', '已暫停', '일시 정지')
+            : sample.phase === 'running' ? props.t('RUNNING', '计时中', '計時中', '진행 중')
             : sample.phase === 'finished' ? props.t('RECORDED', '已记录', '已記錄', '기록됨')
               : props.t('READY', '准备开始', '準備開始', '시작 준비'))
         }

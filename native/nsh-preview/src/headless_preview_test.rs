@@ -332,6 +332,27 @@ pub(super) fn preview_config(host: HostChannel, capabilities: Capabilities) -> E
     config
 }
 
+#[test]
+fn race_statistics_opens_directly_and_persists_tracking() {
+    let dir = tempfile::tempdir().unwrap();
+    for (action, next) in [
+        ("Disable racing", "Enable racing"),
+        ("Enable racing", "Disable racing"),
+    ] {
+        let (host, caps, _timer) = isolated_host(dir.path());
+        host.handle("settings.read", |call| {
+            call.resolve(serde_json::json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+        });
+        let mut page = Page::start(preview_config(host, caps));
+        page.press("Campaign statistics");
+        page.wait_for("six campaign chapters", |nodes| {
+            (nodes.count_text("Act 6") == 1).then_some(())
+        });
+        page.press(action);
+        page.wait_for("tracking change", |nodes| nodes.enabled(next));
+    }
+}
+
 #[cfg(all(windows, feature = "market", feature = "tree"))]
 #[test]
 fn quick_launch_guides_to_global_folder_and_disables_while_starting() {
