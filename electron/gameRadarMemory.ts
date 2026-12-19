@@ -72,6 +72,8 @@ const mapInclination = 38.7 * Math.PI / 180
 const baseResolution = { width: 2560, height: 1600 }
 const largeMapScaleBaseline = 0.187812
 const miniMapScaleBaseline = 0.748
+const largeMapXBias = 0.6
+const largeMapYBias = 0.3
 const miniMapXBias = -5
 const uiElement = {
   self: 0x08,
@@ -129,6 +131,15 @@ type MapWidgets = {
 type MiniMapGeometry = {
   mapParent: number
   miniMap: number
+  clientWidth: number
+  clientHeight: number
+  x: number
+  y: number
+  width: number
+  height: number
+  cachedAt: number
+}
+type UiElementGeometry = {
   clientWidth: number
   clientHeight: number
   x: number
@@ -261,7 +272,7 @@ export class GameRadarMemory {
   private activeSearch?: RouteSearch
   private moduleBase = 0
   private cullRva?: number
-  private minimapGeometry?: MiniMapGeometry
+  private readonly uiElementGeometry = new Map<number, UiElementGeometry>()
 
   private diagnosticAreaInstance = ''
   private diagnosticTargetCount = -1
@@ -313,7 +324,7 @@ export class GameRadarMemory {
     this.slot = 0
     this.moduleBase = 0
     this.cullRva = undefined
-    this.minimapGeometry = undefined
+    this.uiElementGeometry.clear()
     this.diagnosticAreaInstance = ''
     this.diagnosticTargetCount = -1
     this.diagnosticRouteReady = false
@@ -469,16 +480,15 @@ export class GameRadarMemory {
     return cull !== undefined && cull >= 0 && cull < clientWidth / 2 ? cull : 0
   }
 
-  private readMinimapGeometry(mapParent: number, miniMap: number, clientWidth: number, clientHeight: number, now: number): MiniMapGeometry | undefined {
-    const cached = this.minimapGeometry
-    if (cached && cached.mapParent === mapParent && cached.miniMap === miniMap &&
-        cached.clientWidth === clientWidth && cached.clientHeight === clientHeight &&
+  private readUiElementGeometry(address: number, clientWidth: number, clientHeight: number, now: number): UiElementGeometry | undefined {
+    const cached = this.uiElementGeometry.get(address)
+    if (cached && cached.clientWidth === clientWidth && cached.clientHeight === clientHeight &&
         now - cached.cachedAt < 1000) return cached
 
     const cull = this.readGameCull(clientWidth)
     const chain: UiElementInfo[] = []
     const visited = new Set<number>()
-    let current = miniMap
+    let current = address
     while (current && chain.length < 64) {
       if (visited.has(current)) return
       visited.add(current)
@@ -516,12 +526,18 @@ export class GameRadarMemory {
     const y = positionY * targetScale.y
     const width = target.sizeWidth * targetScale.x
     const height = target.sizeHeight * targetScale.y
-    if (![x, y, width, height].every(Number.isFinite) || width < 32 || height < 32 ||
-        width > clientWidth || height > clientHeight ||
-        x + width <= 0 || y + height <= 0 || x >= clientWidth || y >= clientHeight) return
-    const geometry = { mapParent, miniMap, clientWidth, clientHeight, x, y, width, height, cachedAt: now }
-    this.minimapGeometry = geometry
+    if (![x, y, width, height].every(Number.isFinite) || x >= clientWidth || y >= clientHeight ||
+        (width > 0 && x + width <= 0) || (height > 0 && y + height <= 0)) return
+    const geometry = { clientWidth, clientHeight, x, y, width, height, cachedAt: now }
+    this.uiElementGeometry.set(address, geometry)
     return geometry
+  }
+
+  private readMinimapGeometry(mapParent: number, miniMap: number, clientWidth: number, clientHeight: number, now: number): MiniMapGeometry | undefined {
+    const geometry = this.readUiElementGeometry(miniMap, clientWidth, clientHeight, now)
+    if (!geometry || geometry.width < 32 || geometry.height < 32 ||
+        geometry.width > clientWidth || geometry.height > clientHeight) return
+    return { mapParent, miniMap, ...geometry }
   }
 
   private readAreaId(area: number): string | undefined {
@@ -1182,8 +1198,10 @@ export class GameRadarMemory {
     let vertical: number
     let viewport: RadarViewport
     if (surface.kind === 'large') {
-      centerX = width / 2 + shifts.readFloatLE(0) + shifts.readFloatLE(8)
-      centerY = height / 2 + shifts.readFloatLE(4) + shifts.readFloatLE(12)
+      const geometry = this.readUiElementGeometry(surface.map, width, height, now)
+      if (!geometry) return this.skipFrame('map-geometry-unavailable', emptyMapFrame, { map: 'large', zoom: surface.zoom }, 'warn')
+      centerX = geometry.x + shifts.readFloatLE(0) + shifts.readFloatLE(8) + largeMapXBias
+      centerY = geometry.y + shifts.readFloatLE(4) + shifts.readFloatLE(12) + largeMapYBias
       const projection = Math.hypot(baseResolution.width, baseResolution.height) * (height / baseResolution.height) * surface.zoom * largeMapScaleBaseline / 240
       horizontal = projection * Math.cos(mapInclination)
       vertical = projection * Math.sin(mapInclination)

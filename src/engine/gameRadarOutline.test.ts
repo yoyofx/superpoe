@@ -51,6 +51,13 @@ describe('map radar outline', () => {
     expect(rings.some(ring => ring.length === 8)).toBe(true)
   })
 
+  it('keeps single-cell obstacles on larger maps instead of dropping them during resampling', () => {
+    const rows = Array.from({ length: 500 }, () => '#'.repeat(500))
+    rows[250] = `${'#'.repeat(250)}.${'#'.repeat(249)}`
+    const { rings } = buildRadarOutline(makeGrid(rows), () => 0)
+    expect(rings).toHaveLength(2)
+  })
+
   it('keeps a narrow passage connected and diagonal-only contacts separate', () => {
     const connected = buildRadarOutline(makeGrid(['###.###', '#######', '###.###']), () => 0)
     const separated = buildRadarOutline(makeGrid(['#.', '.#']), () => 0)

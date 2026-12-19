@@ -6,7 +6,7 @@
 
 | 来源 | 用途与版本 |
 | --- | --- |
-| GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `4f3cd486d9e036170405fcbe2bff791f83e41fcd`。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
+| GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `3619874fdaf1011dee0d3fa8e577a89a242d303b`（v3.0.9）。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 及本机 1.0 实测。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
 | PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容。当前快照保存已核验的 ID、名称和来源 URL，详细描述作为剧情内容维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) · [本地区域快照](../src/data/storyGuide/area-snapshot.json) · [刷新方法](story-guide-content-maintenance-and-editor.md#快照与绑定维护) |
 
 ## 内存读取与 GameStates 特征码
@@ -19,6 +19,8 @@ Windows 版 Electron 主进程通过 `ReadProcessMemory` 只读访问游戏进�
 
 2026-12-12 对照 GameHelper2 提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 和 1.0 基线 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 后，房间模型读取已改用 `Animated + 0x438` 直接取得 `ModelFileRecord`。在本机 1.0 客户端中，`Game States` 特征码通过实测，地图界面根节点和多项 `AreaInstance` 字段需要使用实测偏移。雷达已适配这些偏移，并检查地图父节点和子节点的可见状态。雷达使用与固定上游提交的 SHA-256 一致的兴趣点规则表。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测)
 
+2026-12-19 同步 GameHelper2 v3.0.9（`3619874fdaf1011dee0d3fa8e577a89a242d303b`）。`important_tgt_files.txt` 在 `G2_8` 新增立柱（巧匠石）兴趣点，另外两份规则表未变。[客户端复检](game-radar-client-analysis.md#2026-12-19-poe2-100c-客户端复检)同时确认当前客户端特征码仍能命中。雷达的大地图中心改为读取地图 UI 元素经父链和窗口缩放后的实际位置，并应用上游的 `0.6 / 0.3` 像素校准偏置；轮廓生成把最长边 2048 格以内的地图保留在原始网格分辨率，避免大地图中单格障碍和窄通道在抽样时丢失。 [规则版本](../electron/gameRadarRuleSource.ts) · [地图投影](../electron/gameRadarMemory.ts) · [轮廓提取](../electron/gameRadarOutline.ts)
+
 ```text
 48 39 2D ?? ?? ?? ?? 0F 85 ?? ?? ?? ??
 B9 ?? ?? ?? ?? E8 ?? ?? ?? ??
@@ -29,7 +31,7 @@ B9 ?? ?? ?? ?? E8 ?? ?? ?? ??
 
 游戏重启时，地址空间布局随机化（ASLR）可能改变模块基址。补丁也可能改变指针槽的 RVA，连接时会重新计算实际地址。特征码在新版仍唯一匹配时，雷达可以重新找到入口。游戏更新也可能改变副本、玩家或地图界面的内部字段布局。入口可读但多个已知区域的地标失效时，分别检查这些结构偏移。 [结构偏移](../electron/gameRadarMemory.ts#L7)
 
-游戏在前台时，雷达按 50 毫秒间隔检查。大地图可见时使用整屏视口；大地图收起且小地图可见时，按小地图 UI 位置和尺寸建立视口。小地图位置、尺寸、UI 缩放和父链最长每秒重算一次，平移和缩放逐帧读取。所有地图层都裁剪到当前视口，视口外的目标不会触发大地图的屏幕边缘箭头。切图时读取适用的地形表，每秒扫描活跃和休眠实体表以刷新记录点、动态地标和补给箱。额外读取次数随副本和地图 UI 数据变化。 [刷新计时器](../electron/gameOverlayProbe.ts#L97) · [刷新逻辑](../electron/gameRadarMemory.ts#L378)
+游戏在前台时，雷达按 50 毫秒间隔检查。大地图可见时使用整屏视口，并以大地图 UI 元素经父链和窗口缩放后的实际位置作为投影中心；大地图收起且小地图可见时，按小地图 UI 位置和尺寸建立视口。大地图和小地图的位置、尺寸、UI 缩放和父链最长每秒重算一次，平移和缩放逐帧读取。所有地图层都裁剪到当前视口，视口外的目标不会触发大地图的屏幕边缘箭头。切图时读取适用的地形表，每秒扫描活跃和休眠实体表以刷新记录点、动态地标和补给箱。额外读取次数随副本和地图 UI 数据变化。 [刷新计时器](../electron/gameOverlayProbe.ts#L97) · [刷新逻辑](../electron/gameRadarMemory.ts#L378)
 
 ## PoE2DB 区域详细说明
 
@@ -41,7 +43,7 @@ PoE2DB 的区域页面是剧情内容和地标标签的补充来源。以 [葛�
 
 ## 地标规则
 
-地图雷达直接读取 GameHelper2 v3.0.6（`4f3cd486d9e036170405fcbe2bff791f83e41fcd`）的三份原始规则表。`important_tgt_files.txt` 有 384 条按区域匹配的兴趣点。`boss_arena_tgt_files.txt` 有 19 条首领房地形规则，`stairs_tgt_files.txt` 有 7 条楼梯规则，后两份表按地形匹配当前副本。开发版和安装版开启雷达时都先检查用户数据目录 `game-overlays` 的缓存。每份表独立校验 SHA-256 和下载，有效缓存可以离线使用。单表加载失败时，其余规则仍可用，下次启用雷达时会重试失败的表。 [上游规则目录](https://github.com/gordin/gamehelper2/tree/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar) · [规则加载](../electron/gameRadarRuleSource.ts)
+地图雷达直接读取 GameHelper2 v3.0.9（`3619874fdaf1011dee0d3fa8e577a89a242d303b`）的三份原始规则表。`important_tgt_files.txt` 有 385 条按区域匹配的兴趣点。`boss_arena_tgt_files.txt` 有 19 条首领房地形规则，`stairs_tgt_files.txt` 有 7 条楼梯规则，后两份表按地形匹配当前副本。开发版和安装版开启雷达时都先检查用户数据目录 `game-overlays` 的缓存。每份表独立校验 SHA-256 和下载，有效缓存可以离线使用。单表加载失败时，其余规则仍可用，下次启用雷达时会重试失败的表。 [上游规则目录](https://github.com/gordin/gamehelper2/tree/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar) · [规则加载](../electron/gameRadarRuleSource.ts)
 
 | 上游规则键 | 匹配方式 |
 | --- | --- |
@@ -72,7 +74,7 @@ SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图�
 
 - **点位缩放**可在雷达设置窗用滑动条从 75% 调到 150%，每档相差 5%，默认 100%。标记、外圈和文字同步缩放。比例会保留到下次启动，「测试显示」也会使用该比例。
 
-- **地图轮廓**默认开启，可在雷达设置窗的「显示内容」中关闭。轮廓透明度可在同一区域从 5% 调到 100%，默认 35%，修改后保留到下次启动。雷达从当前副本的静态可行走网格提取房间、通道和障碍物边界，经等值线提取和圆角处理后叠加在原生大地图或小地图上。它跟随当前地图的平移和缩放，可以独立于路线指引开启。轮廓会使用较粗的采样，狭窄通道和小障碍物可能有所简化。 [轮廓提取](../electron/gameRadarOutline.ts) · [地图投影](../electron/gameRadarMemory.ts)
+- **地图轮廓**默认开启，可在雷达设置窗的「显示内容」中关闭。轮廓透明度可在同一区域从 5% 调到 100%，默认 35%，修改后保留到下次启动。雷达从当前副本的静态可行走网格提取房间、通道和障碍物边界，经等值线提取和圆角处理后叠加在原生大地图或小地图上。它跟随当前地图的平移和缩放，可以独立于路线指引开启。最长边不超过 2048 格的地图按原始网格分辨率提取轮廓，超大区域才会逐级降低采样并受点数上限保护。 [轮廓提取](../electron/gameRadarOutline.ts) · [地图投影](../electron/gameRadarMemory.ts)
 
 绕障或地图轮廓首次使用时读取并缓存副本数据。`Terrain + 0xD0` 存放可行走网格向量，`Terrain + 0x130` 存放每行字节数。每字节的低、高 4 位分别对应偶数、奇数 X，值 `0` 表示阻挡。实际行数是地形块高度 × 23。寻路点用地形块高度投影，切图或断开时清除缓存。更新游戏后，如果地标可绘制而绕障模式提示无法读取地形，优先核对这两个字段及数组尺寸。 [网格读取与投影](../electron/gameRadarMemory.ts) · [GameHelper2 网格判定](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/LineWalker.cs#L18-L44)
 
