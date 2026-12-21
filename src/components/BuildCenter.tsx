@@ -68,6 +68,8 @@ const ROW_MENU_WIDTH = 150
 const ROW_MENU_UPDATE_WIDTH = 240
 const ROW_MENU_HEIGHT = 64
 const ROW_MENU_UPDATE_HEIGHT = 165
+// New-build creation is temporarily hidden until its end-to-end flow is ready.
+const NEW_BUILD_ENTRY_VISIBLE = false
 
 function findBuildAssetSprite(
   indexes: Record<string, SpriteIndex>,
@@ -366,7 +368,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
           <AccountStatus />
         </div>
         <div className="center-command-row">
-          <div><button className="secondary-command" onClick={onImportFromNinja}><BookOpen /><span>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</span></button><button className="secondary-command" onClick={onImport}><FileInput /><span>{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</span></button><button className="primary-command" onClick={onCreate}><Plus /><span>{l('New build', '新建构筑', '新增構築', '새 빌드')}</span></button></div>
+          <div><button className="secondary-command" onClick={onImportFromNinja} title={l('Open Ninja in Reference, enter a character build page, then click “导入到 SuperPoE” at the top right.', '打开资料参考中的忍者网，进入角色构筑页后点击网页右上角的「导入到 SuperPoE」', '開啟資料參考中的忍者網，進入角色構築頁後點擊網頁右上角的「导入到 SuperPoE」', '참고 자료에서 닌자를 열고 캐릭터 빌드 페이지로 이동한 뒤 오른쪽 위의 “导入到 SuperPoE”를 클릭하세요.')}><BookOpen /><span>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</span></button><button className="secondary-command" onClick={onImport}><FileInput /><span>{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</span></button>{NEW_BUILD_ENTRY_VISIBLE && <button className="primary-command" onClick={onCreate}><Plus /><span>{l('New build', '新建构筑', '新增構築', '새 빌드')}</span></button>}</div>
         </div>
       </header>
 
@@ -375,15 +377,17 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
           <section className="center-empty-state">
             <span className="empty-build-mark" aria-hidden="true"><img src="/assets/ui/superpoe2-logo.png" alt="" /></span>
             <h2>{l('No local builds yet', '还没有本地构筑', '尚無本機構築', '로컬 빌드가 없습니다')}</h2>
-            <p className="center-empty-description">{l('Start from scratch, import a PoB code, or grab a popular build from poe.ninja.', '从零新建构筑、导入 PoB 代码，或从忍者网抓取现成构筑开始。', '從零新增構築、匯入 PoB 代碼，或從忍者網取得現成構築開始。', '처음부터 빌드를 만들거나 PoB 코드를 가져오거나 poe.ninja에서 인기 빌드를 불러와 시작하세요.')}</p>
+            <p className="center-empty-description">{NEW_BUILD_ENTRY_VISIBLE
+              ? l('Start from scratch, import a PoB code, or open Ninja to import a character build.', '从零新建构筑、导入 PoB 代码，或打开忍者网导入角色构筑。', '從零新增構築、匯入 PoB 代碼，或開啟忍者網匯入角色構築。', '처음부터 빌드를 만들거나 PoB 코드를 가져오거나 닌자에서 캐릭터 빌드를 가져와 시작하세요.')
+              : l('Import a PoB code, or open Ninja to import a character build.', '导入 PoB 代码，或打开忍者网导入角色构筑。', '匯入 PoB 代碼，或開啟忍者網匯入角色構築。', 'PoB 코드를 가져오거나 닌자에서 캐릭터 빌드를 가져와 시작하세요.')}</p>
             <div className="center-empty-starters">
-              <button type="button" className="center-empty-starter primary-starter" onClick={onCreate}>
+              {NEW_BUILD_ENTRY_VISIBLE && <button type="button" className="center-empty-starter primary-starter" onClick={onCreate}>
                 <span className="center-empty-starter-icon" aria-hidden="true"><Plus /></span>
                 <span className="center-empty-starter-copy">
                   <strong>{l('New build', '新建构筑', '新增構築', '새 빌드')}</strong>
                   <small>{l('Configure passives and equipment from scratch.', '从零开始配置天赋与装备', '從零開始配置天賦與裝備', '처음부터 패시브와 장비를 구성합니다.')}</small>
                 </span>
-              </button>
+              </button>}
               <button type="button" className="center-empty-starter" onClick={onImport}>
                 <span className="center-empty-starter-icon" aria-hidden="true"><FileInput /></span>
                 <span className="center-empty-starter-copy">
@@ -395,7 +399,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
                 <span className="center-empty-starter-icon" aria-hidden="true"><BookOpen /></span>
                 <span className="center-empty-starter-copy">
                   <strong>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</strong>
-                  <small>{l('Load a popular build directly from poe.ninja.', '直接从忍者网获取热门构筑', '直接從忍者網取得熱門構築', 'poe.ninja에서 인기 빌드를 바로 불러옵니다.')}</small>
+                  <small>{l('Open a character build page, then click the import button at the top right.', '进入角色构筑页后，点击网页右上角的导入按钮', '進入角色構築頁後，點擊網頁右上角的匯入按鈕', '캐릭터 빌드 페이지에서 오른쪽 위의 가져오기 버튼을 클릭하세요.')}</small>
                 </span>
               </button>
             </div>

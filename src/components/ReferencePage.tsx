@@ -95,10 +95,10 @@ export const SITE_CATALOG: Record<string, SiteCatalogEntry> = {
     icon: BookOpen,
     label: ['Ninja builds', '忍者网', '忍者網', '닌자 빌드'],
     description: [
-      'Browse popular PoE2 builds and import a character directly into SuperPoE2.',
-      '浏览热门流派与角色搭配，可直接将角色构筑导入 SuperPoE2。',
-      '瀏覽熱門流派與角色搭配，可直接將角色構築匯入 SuperPoE2。',
-      '인기 빌드와 캐릭터 구성을 살펴보고 SuperPoE2로 바로 가져옵니다.',
+      'Open a character build page, then click “导入到 SuperPoE” at the top right. The build is saved as a new build and opened in the editor.',
+      '打开任意角色构筑页，再点击网页右上角的「导入到 SuperPoE」。构筑会作为新构筑保存并打开编辑器。',
+      '開啟任意角色構築頁，再點擊網頁右上角的「导入到 SuperPoE」。構築會作為新構築儲存並開啟編輯器。',
+      '캐릭터 빌드 페이지를 연 뒤 웹페이지 오른쪽 위의 “导入到 SuperPoE”를 클릭하세요. 새 빌드로 저장되고 편집기에서 열립니다.',
     ],
   },
   poe2db: {
@@ -270,6 +270,20 @@ function displayOrigin(url: string): string {
     return new URL(url).hostname.replace(/^www\./i, '')
   } catch {
     return ''
+  }
+}
+
+function isPoeNinjaCharacterUrl(value: string): boolean {
+  try {
+    const segments = new URL(value).pathname.split('/').filter(Boolean)
+    const hasPassiveTreeSuffix = segments.length === 7 && segments[6] === 'passive-tree'
+    const isProfileCharacter = (segments.length === 6 || hasPassiveTreeSuffix)
+      && segments[0] === 'poe2' && segments[1] === 'profile' && segments[4] === 'character'
+    const isBuildCharacter = (segments.length === 6 || hasPassiveTreeSuffix)
+      && segments[0] === 'poe2' && segments[1] === 'builds' && segments[3] === 'character'
+    return isProfileCharacter || isBuildCharacter
+  } catch {
+    return false
   }
 }
 
@@ -601,6 +615,22 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const activeTab = browserState.tabs.find(tab => tab.id === browserState.activeTabId) ?? homeTab
   const isHome = activeTab.kind === 'home'
   const currentSite = siteForTab(activeTab, sites)
+  const showNinjaGuide = currentSite?.id === 'ninja'
+  const ninjaCharacterPage = showNinjaGuide && isPoeNinjaCharacterUrl(activeTab.url)
+  const ninjaImportBusy = importPhase === 'requesting' || importPhase === 'importing'
+  const ninjaImportComplete = importPhase === 'success'
+  const ninjaImportFailed = importPhase === 'error'
+  const ninjaCurrentStep = ninjaImportComplete || ninjaImportBusy ? 3 : ninjaCharacterPage ? 2 : 1
+  const ninjaStepLabel = l(`Step ${ninjaCurrentStep} of 3`, `第 ${ninjaCurrentStep} / 3 步`, `第 ${ninjaCurrentStep} / 3 步`, `${ninjaCurrentStep} / 3 단계`)
+  const ninjaGuideStatus = ninjaImportFailed
+    ? l('Import failed. Try again from the character page.', '导入失败，请回到角色页重试', '匯入失敗，請回到角色頁重試', '가져오기 실패. 캐릭터 페이지에서 다시 시도하세요.')
+    : ninjaImportComplete
+      ? l('Saved. Opening the editor…', '已保存，正在进入编辑器…', '已儲存，正在進入編輯器…', '저장됨. 편집기를 여는 중…')
+      : ninjaImportBusy
+        ? l('Reading the current character build…', '正在读取当前角色构筑…', '正在讀取目前角色構築…', '현재 캐릭터 빌드를 읽는 중…')
+        : ninjaCharacterPage
+          ? l('Character page detected — click the top-right button.', '已识别角色页，请点右上角按钮', '已識別角色頁，請點右上角按鈕', '캐릭터 페이지 확인됨 — 오른쪽 위 버튼을 클릭하세요.')
+          : l('Open a character build page first.', '先打开一个角色构筑页', '先開啟一個角色構築頁', '먼저 캐릭터 빌드 페이지를 여세요.')
   const importLabel = importPhase === 'requesting'
     ? l('Reading Ninja build', '读取忍者网构筑', '讀取忍者網構築', '닌자 빌드 읽기')
     : importPhase === 'importing'
@@ -644,7 +674,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       />}
     <div className={`build-center reference-hub-page${overlayWindow ? ' reference-hub-page-overlay' : ''}`}>
       <div className="reference-browser-screen">
-        <section className="reference-browser-shell" aria-label={l('Multi-tab reference browser', '多标签资料浏览器', '多分頁資料瀏覽器', '멀티탭 참고 브라우저')}>
+        <section className={`reference-browser-shell${showNinjaGuide ? ' has-ninja-guide' : ''}`} aria-label={l('Multi-tab reference browser', '多标签资料浏览器', '多分頁資料瀏覽器', '멀티탭 참고 브라우저')}>
           <header className="reference-browser-chrome">
             <div className="reference-browser-navigation" aria-label={l('Web navigation', '网页导航', '網頁導覽', '웹 탐색')}>
               <button type="button" disabled={!bridge || isHome || !activeTab.canGoBack} onClick={() => navigate('back')} title={l('Back', '后退', '上一頁', '뒤로')} aria-label={l('Back', '后退', '上一頁', '뒤로')}><ChevronLeft /></button>
@@ -684,10 +714,6 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
             </nav>
 
             <div className="reference-browser-actions">
-              {currentSite?.id === 'ninja' && <button type="button" role="switch" className="reference-browser-auto-update" aria-checked={autoUpdate} disabled={importPhase === 'requesting' || importPhase === 'importing'} onClick={toggleAutoUpdate} title={l('Save imported builds and check for updates every 5 minutes.', '导入时保存构筑，每 5 分钟检查更新。', '匯入時儲存構築，每 5 分鐘檢查更新。', '가져온 빌드를 저장하고 5분마다 업데이트를 확인합니다.')}>
-                <span>{l('Auto-update', '自动更新', '自動更新', '자동 업데이트')}</span>
-                <span className="reference-browser-switch" aria-hidden="true"><i /></span>
-              </button>}
               {importPhase !== 'idle' && <span className={`reference-browser-import ${importPhase}`} title={importError || importLabel} role="status">
                 {importPhase === 'success' ? <Check aria-hidden="true" /> : importPhase === 'error' ? <AlertTriangle aria-hidden="true" /> : <LoaderCircle className="spinning" aria-hidden="true" />}
                 <span>{importLabel}</span>
@@ -699,6 +725,71 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               <span style={{ width: `${browserError ? 100 : importProgress}%` }} />
             </div>}
           </header>
+
+          {showNinjaGuide && <section className={`reference-ninja-guide${ninjaCharacterPage ? ' ready' : ''}${ninjaImportBusy ? ' busy' : ''}${ninjaImportComplete ? ' complete' : ''}${ninjaImportFailed ? ' error' : ''}`} aria-label={l('Ninja import guide', '忍者网导入说明', '忍者網匯入說明', '닌자 가져오기 안내')}>
+            <div className="reference-ninja-guide-intro">
+              <span className="reference-ninja-guide-icon" aria-hidden="true"><BookOpen /></span>
+              <span className="reference-ninja-guide-heading">
+                <span className="reference-ninja-guide-title-line">
+                  <strong>{l('Import from Ninja', '从忍者网导入构筑', '從忍者網匯入構築', '닌자에서 빌드 가져오기')}</strong>
+                  <span className="reference-ninja-guide-progress">{ninjaStepLabel}</span>
+                </span>
+                <span title={ninjaGuideStatus}>{ninjaGuideStatus}</span>
+              </span>
+            </div>
+            <ol className="reference-ninja-guide-steps" aria-label={l('Import steps', '导入步骤', '匯入步驟', '가져오기 단계')}>
+              <li className={`reference-ninja-guide-step${ninjaCharacterPage || ninjaImportBusy || ninjaImportComplete ? ' complete' : ' current'}`} aria-current={!ninjaCharacterPage && !ninjaImportBusy && !ninjaImportComplete ? 'step' : undefined}>
+                <span className="reference-ninja-step-number" aria-hidden="true">1</span>
+                <span className="reference-ninja-step-copy">
+                  <span className="reference-ninja-step-title">
+                    <strong>{l('Open a character build page', '打开角色构筑页', '開啟角色構築頁', '캐릭터 빌드 페이지 열기')}</strong>
+                    <span className="reference-ninja-step-state">{ninjaCharacterPage || ninjaImportBusy || ninjaImportComplete ? l('Done', '已完成', '已完成', '완료') : l('Current', '当前', '目前', '현재')}</span>
+                  </span>
+                  <small>{l('Pick a build or character from the list', '从流派列表或角色列表中点开一个角色', '從流派列表或角色列表中點開一個角色', '목록에서 빌드나 캐릭터를 선택합니다')}</small>
+                </span>
+              </li>
+              <li className={`reference-ninja-guide-step${ninjaImportBusy || ninjaImportComplete ? ' complete' : ninjaCharacterPage ? ' current' : ''}`} aria-current={ninjaCharacterPage && !ninjaImportBusy && !ninjaImportComplete ? 'step' : undefined}>
+                <span className="reference-ninja-step-number" aria-hidden="true">2</span>
+                <span className="reference-ninja-step-copy">
+                  <span className="reference-ninja-step-title">
+                    <strong>{l('Click “导入到 SuperPoE” at the top right', '点击网页右上角「导入到 SuperPoE」', '點擊網頁右上角「导入到 SuperPoE」', '오른쪽 위의 “导入到 SuperPoE” 클릭')}</strong>
+                    <span className="reference-ninja-step-state">{ninjaImportBusy || ninjaImportComplete ? l('Done', '已完成', '已完成', '완료') : ninjaCharacterPage ? l('Current', '当前', '目前', '현재') : l('Next', '下一步', '下一步', '다음')}</span>
+                  </span>
+                  <small>{l('The button appears automatically on character pages', '进入角色构筑页后，按钮会自动出现', '進入角色構築頁後，按鈕會自動出現', '캐릭터 페이지에서 버튼이 자동으로 표시됩니다')}</small>
+                </span>
+              </li>
+              <li className={`reference-ninja-guide-step${ninjaImportComplete ? ' complete' : ninjaImportBusy ? ' current' : ''}`} aria-current={ninjaImportBusy ? 'step' : undefined}>
+                <span className="reference-ninja-step-number" aria-hidden="true">3</span>
+                <span className="reference-ninja-step-copy">
+                  <span className="reference-ninja-step-title">
+                    <strong>{l('Saved as a new build and opened', '作为新构筑保存并打开', '作為新構築儲存並開啟', '새 빌드로 저장 후 열기')}</strong>
+                    <span className="reference-ninja-step-state">{ninjaImportComplete ? l('Done', '已完成', '已完成', '완료') : ninjaImportBusy ? l('Current', '当前', '目前', '현재') : l('Next', '下一步', '下一步', '다음')}</span>
+                  </span>
+                  <small>{l('The editor opens so you can inspect and edit it', '保存后进入编辑器，继续查看与编辑该构筑', '儲存後進入編輯器，繼續檢視與編輯該構築', '저장 후 편집기에서 확인하고 수정할 수 있습니다')}</small>
+                </span>
+              </li>
+            </ol>
+            <button
+              type="button"
+              role="switch"
+              className="reference-ninja-auto-update"
+              aria-checked={autoUpdate}
+              disabled={ninjaImportBusy}
+              onClick={toggleAutoUpdate}
+              title={l(
+                'When enabled, builds imported from this page keep auto-update on and check for changes every 5 minutes. The previous version is kept when an update is applied.',
+                '开启后，从这里新导入的构筑会启用自动更新，每 5 分钟检查一次变化；应用更新前保留上一版。',
+                '開啟後，從這裡新匯入的構築會啟用自動更新，每 5 分鐘檢查一次變化；套用更新前保留上一版。',
+                '켜면 이 페이지에서 새로 가져온 빌드에 자동 업데이트가 적용되어 5분마다 변경 사항을 확인합니다. 업데이트 전 이전 버전을 보관합니다.',
+              )}
+            >
+              <span className="reference-ninja-auto-update-copy">
+                <strong>{autoUpdate ? l('Auto-update on', '自动更新已开启', '自動更新已開啟', '자동 업데이트 켜짐') : l('Auto-update off', '自动更新已关闭', '自動更新已關閉', '자동 업데이트 꺼짐')}</strong>
+                <small>{l('New imports check every 5 min · keep previous', '新导入构筑每 5 分钟检查 · 保留上一版', '新匯入構築每 5 分鐘檢查 · 保留上一版', '새 가져오기 5분마다 확인 · 이전 버전 보관')}</small>
+              </span>
+              <span className="reference-browser-switch" aria-hidden="true"><i /></span>
+            </button>
+          </section>}
 
           <div className="reference-browser-content" aria-label={l('Reference content', '资料参考内容', '資料參考內容', '참고 자료 내용')}>
             <div ref={hostRef} className="reference-tab-host">
