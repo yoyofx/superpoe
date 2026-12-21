@@ -261,7 +261,7 @@ declare global {
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
       openTab(site: import('@/types/reference').ReferenceSiteConfig): Promise<import('@/types/reference').ReferenceBrowserState>
       activateTab(id: string): Promise<void>
-      closeTab(id: string): Promise<void>
+      closeTab(id: string): Promise<import('@/types/reference').ReferenceBrowserState>
       navigate(command: import('@/types/reference').ReferenceNavigationCommand): Promise<void>
       openExternal(): Promise<void>
       getState(): Promise<import('@/types/reference').ReferenceBrowserState>
@@ -271,6 +271,8 @@ declare global {
     }
     pob2ReferenceOverlayWindow?: {
       close(): Promise<void>
+      getOpacity(): Promise<number>
+      setOpacity(opacity: number): Promise<void>
     }
     pob2CurrencyMarket?: {
       listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/currencyMarket').CurrencyMarketLeague[]>

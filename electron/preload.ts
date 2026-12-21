@@ -285,7 +285,7 @@ contextBridge.exposeInMainWorld('pob2Reference', {
   setBounds: (bounds: import('../src/types/market.js').MarketBounds) => ipcRenderer.invoke('reference:set-bounds', bounds) as Promise<void>,
   openTab: (site: import('../src/types/reference.js').ReferenceSiteConfig) => ipcRenderer.invoke('reference:open-tab', site) as Promise<import('../src/types/reference.js').ReferenceBrowserState>,
   activateTab: (id: string) => ipcRenderer.invoke('reference:activate-tab', id) as Promise<void>,
-  closeTab: (id: string) => ipcRenderer.invoke('reference:close-tab', id) as Promise<void>,
+  closeTab: (id: string) => ipcRenderer.invoke('reference:close-tab', id) as Promise<import('../src/types/reference.js').ReferenceBrowserState>,
   navigate: (command: import('../src/types/reference.js').ReferenceNavigationCommand) => ipcRenderer.invoke('reference:navigate', command) as Promise<void>,
   openExternal: () => ipcRenderer.invoke('reference:open-external') as Promise<void>,
   getState: () => ipcRenderer.invoke('reference:get-state') as Promise<import('../src/types/reference.js').ReferenceBrowserState>,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import {
   AlertTriangle,
   BookOpen,
@@ -17,7 +17,6 @@ import {
   Pin,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   ShieldCheck,
   Store,
@@ -41,6 +40,7 @@ import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
 import type {
   ReferenceBrowserState,
+  ReferenceCategory,
   ReferenceNavigationCommand,
   ReferencePoeNinjaImportEvent,
   ReferenceSiteConfig,
@@ -56,10 +56,11 @@ interface ReferencePageProps {
   onCommunity: () => void
   onBack: () => void
   overlayWindow?: boolean
+  active?: boolean
+  openRequestId?: number
 }
 
 export type LocalizedText = readonly [en: string, zhCN: string, zhTW: string, koKR: string]
-export type ReferenceCategory = 'builds' | 'database' | 'trade' | 'tools' | 'official' | 'custom'
 type CategoryFilter = 'all' | ReferenceCategory
 
 export interface SiteCatalogEntry {
@@ -167,17 +168,6 @@ export const SITE_CATALOG: Record<string, SiteCatalogEntry> = {
       'NeverSink 필터를 편집하고 PoE2 규칙을 내보냅니다.',
     ],
   },
-  pobr: {
-    category: 'builds',
-    icon: Gamepad2,
-    label: ['PoBR', 'PoBR 网页配装', 'PoBR 網頁配裝', 'PoBR 웹 빌드'],
-    description: [
-      'Web-based build planning, passive tree and item comparison.',
-      '网页版 PoB，支持天赋规划与装备对比。',
-      '網頁版 PoB，支援天賦規劃與裝備對比。',
-      '웹 기반 빌드 계획과 패시브 트리, 아이템 비교를 제공합니다.',
-    ],
-  },
   skills: {
     category: 'database',
     icon: Globe2,
@@ -238,9 +228,13 @@ export function translate(lang: Parameters<typeof uiText>[0], values: LocalizedT
 }
 
 export function siteMeta(site: ReferenceSiteConfig): SiteCatalogEntry {
-  return SITE_CATALOG[site.id] ?? {
-    category: 'custom',
-    icon: Globe2,
+  const catalogEntry = SITE_CATALOG[site.id]
+  if (catalogEntry && (!site.category || site.category === catalogEntry.category)) return catalogEntry
+  const category = site.category ?? 'custom'
+  const categoryMeta = CATEGORY_META[category]
+  return {
+    category,
+    icon: categoryMeta.icon,
     label: [site.name, site.name, site.name, site.name],
     description: [
       'A custom HTTPS reference site.',
@@ -297,7 +291,15 @@ function openInExternalBrowser(url: string): void {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-export function ReferencePage({ suspended, initialSite, onSettings, onCommunity, onBack, overlayWindow = false }: ReferencePageProps) {
+const REFERENCE_TAB_COLORS = ['#a58bdb', '#d08d62', '#5ea6b5', '#b3a34f', '#c87894', '#70a779', '#bd8dbd', '#8aa7c9'] as const
+
+function referenceTabColor(id: string): string {
+  let hash = 0
+  for (let index = 0; index < id.length; index += 1) hash = ((hash << 5) - hash + id.charCodeAt(index)) | 0
+  return REFERENCE_TAB_COLORS[Math.abs(hash) % REFERENCE_TAB_COLORS.length]
+}
+
+export function ReferencePage({ suspended, initialSite, onSettings, onCommunity, onBack, overlayWindow = false, active = true, openRequestId = 0 }: ReferencePageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const bridge = window.pob2Reference
@@ -307,6 +309,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const [sites, setSites] = useState<ReferenceSiteConfig[]>(() => loadReferenceSites())
   const [browserState, setBrowserState] = useState<ReferenceBrowserState>(EMPTY_STATE)
   const [browserError, setBrowserError] = useState<string | null>(null)
+  const [overlayOpacity, setOverlayOpacity] = useState(1)
   const [autoUpdate, setAutoUpdate] = useState(() => loadReferenceAutoUpdate())
   const [openingSiteId, setOpeningSiteId] = useState<ReferenceSiteId | null>(null)
   const [importPhase, setImportPhase] = useState<ImportPhase>('idle')
@@ -319,13 +322,25 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const [editingId, setEditingId] = useState<ReferenceSiteId | null>(null)
   const [draftName, setDraftName] = useState('')
   const [draftUrl, setDraftUrl] = useState('https://')
+  const [draftCategory, setDraftCategory] = useState<ReferenceCategory>('custom')
   const [formError, setFormError] = useState<string | null>(null)
-  const initialOpenRef = useRef(false)
+  const lastOpenRequestRef = useRef(0)
 
   const clearImportTimers = () => {
     for (const timer of timersRef.current) window.clearTimeout(timer)
     timersRef.current = []
   }
+
+  useEffect(() => {
+    if (!overlayWindow || !window.pob2ReferenceOverlayWindow) return
+    let active = true
+    void window.pob2ReferenceOverlayWindow.getOpacity().then((value) => {
+      if (active) setOverlayOpacity(Math.max(0.45, Math.min(1, value)))
+    }).catch((error: unknown) => {
+      if (active) setBrowserError(error instanceof Error ? error.message : String(error))
+    })
+    return () => { active = false }
+  }, [overlayWindow])
 
   useEffect(() => {
     if (!bridge) return
@@ -372,7 +387,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   }, [bridge])
 
   const applyBounds = useCallback(async (activate: boolean) => {
-    if (!bridge || suspended || !hostRef.current) return
+    if (!bridge || !active || suspended || !hostRef.current) return
     const rect = hostRef.current.getBoundingClientRect()
     if (rect.width < 1 || rect.height < 1) return
     const bounds = {
@@ -392,19 +407,24 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     } catch (error) {
       setBrowserError(error instanceof Error ? error.message : String(error))
     }
-  }, [bridge, suspended])
+  }, [active, bridge, suspended])
 
   useEffect(() => {
     if (!bridge) return
+    if (!active || suspended) {
+      activatedRef.current = false
+      void bridge.deactivate().catch(() => {})
+      return
+    }
     void applyBounds(true)
     return () => {
       activatedRef.current = false
       void bridge.deactivate().catch(() => {})
     }
-  }, [applyBounds, bridge])
+  }, [active, applyBounds, bridge, suspended])
 
   useEffect(() => {
-    if (!bridge || suspended || !hostRef.current) return
+    if (!bridge || !active || suspended || !hostRef.current) return
     const observer = new ResizeObserver(() => void applyBounds(false))
     observer.observe(hostRef.current)
     const update = () => void applyBounds(false)
@@ -413,7 +433,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       observer.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [applyBounds, bridge, suspended])
+  }, [active, applyBounds, bridge, suspended])
 
   const openSite = async (entry: ReferenceSiteConfig) => {
     if (openingSiteId) return
@@ -434,14 +454,14 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   }
 
   useEffect(() => {
-    if (initialOpenRef.current || !initialSite) return
+    if (!active || !initialSite || openRequestId <= lastOpenRequestRef.current) return
     const target = sites.find(site => site.id === initialSite)
     if (!target) return
-    initialOpenRef.current = true
+    lastOpenRequestRef.current = openRequestId
     void openSite(target)
-    // The initial import intent only runs once when the page is entered.
+    // The request id makes an explicit open action run once while the page stays mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bridge, initialSite, sites])
+  }, [active, bridge, initialSite, openRequestId, sites])
 
   useEffect(() => {
     if (!editorOpen) return
@@ -473,6 +493,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     setEditingId(null)
     setDraftName('')
     setDraftUrl('https://')
+    setDraftCategory('custom')
     setFormError(null)
     setEditorOpen(true)
   }
@@ -481,6 +502,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     setEditingId(entry.id)
     setDraftName(entry.name)
     setDraftUrl(entry.url)
+    setDraftCategory(siteMeta(entry).category)
     setFormError(null)
     setEditorOpen(true)
   }
@@ -516,6 +538,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       id: editingId || createReferenceSiteId(sites),
       name,
       url,
+      category: draftCategory,
       builtIn: existing?.builtIn,
     })
     if (!nextEntry) {
@@ -542,14 +565,6 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     if (editingId === entry.id) cancelEditor()
   }
 
-  const restoreDefaults = () => {
-    const nextSites = DEFAULT_REFERENCE_SITES.map(entry => ({ ...entry }))
-    persistSites(nextSites)
-    setCategory('all')
-    setQuery('')
-    setNotice(l('Recommended sites restored.', '已恢复推荐资料站。', '已恢復推薦資料站。', '추천 사이트를 복원했습니다.'))
-  }
-
   const reportBrowserError = (error: unknown) => {
     setBrowserError(error instanceof Error ? error.message : String(error))
   }
@@ -557,6 +572,12 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const closeOverlayWindow = () => {
     if (window.pob2ReferenceOverlayWindow) void window.pob2ReferenceOverlayWindow.close().catch(reportBrowserError)
     else window.close()
+  }
+
+  const changeOverlayOpacity = (value: number) => {
+    const next = Math.max(0.45, Math.min(1, value))
+    setOverlayOpacity(next)
+    void window.pob2ReferenceOverlayWindow?.setOpacity(next).catch(reportBrowserError)
   }
 
   const navigate = (command: ReferenceNavigationCommand) => {
@@ -571,10 +592,14 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     void bridge.activateTab(id).catch(reportBrowserError)
   }
 
-  const closeTab = (id: string) => {
+  const closeTab = async (id: string) => {
     if (id === HOME_TAB_FALLBACK.id || !bridge) return
     setBrowserError(null)
-    void bridge.closeTab(id).catch(reportBrowserError)
+    try {
+      setBrowserState(await bridge.closeTab(id))
+    } catch (error) {
+      reportBrowserError(error)
+    }
   }
 
   const toggleAutoUpdate = () => {
@@ -656,6 +681,19 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
             <span>{l('Always on top', '置顶', '置頂', '항상 위')}</span>
           </span>
         </div>
+        <label className="reference-overlay-opacity-control">
+          <span>{l('Opacity', '透明度', '透明度', '투명도')}</span>
+          <input
+            type="range"
+            min="45"
+            max="100"
+            step="5"
+            value={Math.round(overlayOpacity * 100)}
+            onChange={(event) => changeOverlayOpacity(Number(event.target.value) / 100)}
+            aria-label={l('Window opacity', '窗口透明度', '窗口透明度', '창 투명도')}
+          />
+          <output>{Math.round(overlayOpacity * 100)}%</output>
+        </label>
         <button
           type="button"
           className="reference-overlay-close"
@@ -702,7 +740,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
                   : tab.title || (site ? siteLabel(site, lang) : '') || tab.siteName || displayOrigin(tab.url) || l('Reference page', '参考资料页', '參考資料頁', '참고 페이지')
                 const selected = activeTab.id === tab.id
                 const tabTitle = `${label}${tab.error ? `\n${tab.error}` : tab.url ? `\n${tab.url}` : ''}`
-                return <div key={tab.id} className={`reference-browser-tab-wrap${selected ? ' active' : ''}${failed ? ' error' : ''}`}>
+                return <div
+                  key={tab.id}
+                  className={`reference-browser-tab-wrap${selected ? ' active' : ''}${failed ? ' error' : ''}`}
+                  style={{ '--reference-tab-accent': referenceTabColor(tab.id) } as CSSProperties}
+                >
                   <button type="button" role="tab" aria-selected={selected} className="reference-browser-tab" onClick={() => activateTab(tab.id)} title={tabTitle}>
                     {failed ? <AlertTriangle aria-hidden="true" /> : tab.loading ? <LoaderCircle className="spinning" aria-hidden="true" /> : <Icon aria-hidden="true" />}
                     <span>{label}</span>
@@ -845,10 +887,6 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               </button>
             })}
           </div>
-          <button type="button" className="reference-hub-restore" onClick={restoreDefaults} title={l('Replace the current list with recommended sites', '用推荐资料站替换当前列表', '用推薦資料站替換目前列表', '현재 목록을 추천 사이트로 교체합니다')}>
-            <RotateCcw aria-hidden="true" />
-            <span>{l('Restore recommended', '恢复推荐', '恢復推薦', '추천 복원')}</span>
-          </button>
         </section>
 
         {!bridge && <p className="reference-hub-notice" role="status">{l('The embedded reference browser requires the Windows desktop app. Site cards will use your external browser here.', '内嵌资料浏览器需要 Windows 桌面版。当前环境点击站点会改用外部浏览器打开。', '內嵌資料瀏覽器需要 Windows 桌面版。目前環境點擊站點會改用外部瀏覽器開啟。', '내장 참고 브라우저는 Windows 데스크톱 앱에서 사용할 수 있습니다. 여기서는 외부 브라우저로 열립니다.')}</p>}
@@ -934,6 +972,12 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
             <label>
               <span>{l('HTTPS URL', 'HTTPS 地址', 'HTTPS 網址', 'HTTPS URL')}</span>
               <input type="url" value={draftUrl} maxLength={REFERENCE_SITE_LIMITS.maxUrlLength} onChange={event => setDraftUrl(event.target.value)} placeholder="https://example.com" />
+            </label>
+            <label>
+              <span>{l('Category', '分类', '分類', '분류')}</span>
+              <select value={draftCategory} onChange={event => setDraftCategory(event.target.value as ReferenceCategory)}>
+                {(Object.keys(CATEGORY_META) as ReferenceCategory[]).map(key => <option key={key} value={key}>{translate(lang, CATEGORY_META[key].label)}</option>)}
+              </select>
             </label>
             {formError && <small className="reference-hub-form-error" role="alert">{formError}</small>}
             <footer>

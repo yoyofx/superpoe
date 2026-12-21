@@ -218,6 +218,7 @@ svg { flex: 0 0 auto; }
 .icon-command { width: 32px; display: inline-grid; place-items: center; cursor: pointer; }
 .icon-command svg { width: 15px; height: 15px; }
 .icon-command:hover:not(:disabled) { border-color: #9b9b9b; color: #e4e4e4; background: #0d0d0d; }
+.icon-command.active:not(:disabled) { border-color: #b5824a; color: #f0c98d; background: #21170d; }
 .icon-command:disabled { color: #4e4e4e; cursor: default; }
 .icon-command.compact { width: 28px; height: 28px; }
 .superpoe-app .toolbar-game-overlays-button[aria-pressed='true']:not(:disabled) {
@@ -26355,8 +26356,7 @@ body,
 }
 
 .reference-hub-primary,
-.reference-hub-secondary,
-.reference-hub-restore {
+.reference-hub-secondary {
   min-height: 34px;
   display: inline-flex;
   align-items: center;
@@ -26392,16 +26392,14 @@ body,
   transform: translateY(-1px);
 }
 
-.reference-hub-secondary,
-.reference-hub-restore {
+.reference-hub-secondary {
   border: 1px solid rgba(149, 149, 149, .24);
   background: linear-gradient(180deg, #161616 0%, #0c0c0c 100%);
   color: #d1d1d1;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045), 0 2px 6px rgba(0, 0, 0, .18);
 }
 
-.reference-hub-secondary:hover:not(:disabled),
-.reference-hub-restore:hover:not(:disabled) {
+.reference-hub-secondary:hover:not(:disabled) {
   border-color: #4e4e4e;
   background: linear-gradient(180deg, #1b1b1b 0%, #0f0f0f 100%);
   color: #f0f0f0;
@@ -26409,21 +26407,18 @@ body,
 }
 
 .reference-hub-primary:active:not(:disabled),
-.reference-hub-secondary:active:not(:disabled),
-.reference-hub-restore:active:not(:disabled) {
+.reference-hub-secondary:active:not(:disabled) {
   transform: translateY(0);
 }
 
 .reference-hub-primary:disabled,
-.reference-hub-secondary:disabled,
-.reference-hub-restore:disabled {
+.reference-hub-secondary:disabled {
   opacity: .46;
   cursor: default;
 }
 
 .reference-hub-primary svg,
-.reference-hub-secondary svg,
-.reference-hub-restore svg {
+.reference-hub-secondary svg {
   width: 14px;
   height: 14px;
   flex: none;
@@ -26581,14 +26576,6 @@ body,
   color: #d1d1d1;
 }
 
-.reference-hub-restore {
-  flex: none;
-  min-height: 30px;
-  height: 30px;
-  padding: 0 9px;
-  font-size: 10px;
-  color: #a9a9a9;
-}
 
 .reference-hub-notice {
   flex: none;
@@ -27104,6 +27091,31 @@ body,
   box-shadow: 0 0 0 2px rgba(196, 196, 196, .09), inset 0 1px 2px rgba(0, 0, 0, .34);
 }
 
+.reference-hub-dialog select {
+  width: 100%;
+  height: 37px;
+  padding: 0 34px 0 10px;
+  border: 1px solid rgba(149, 149, 149, .24);
+  border-radius: 10px;
+  outline: 0;
+  appearance: none;
+  background: rgba(2, 2, 2, .58) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b9b9b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;
+  color: #e7e7e7;
+  font: 500 11.5px/1 "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .34);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.reference-hub-dialog select:focus {
+  border-color: #686868;
+  box-shadow: 0 0 0 2px rgba(196, 196, 196, .09), inset 0 1px 2px rgba(0, 0, 0, .34);
+}
+
+.reference-hub-dialog select option {
+  background: #171717;
+  color: #e7e7e7;
+}
+
 .reference-hub-form-error {
   display: block;
   padding: 7px 9px;
@@ -27153,10 +27165,6 @@ body,
 
   .reference-hub-filters {
     flex: 1 1 320px;
-  }
-
-  .reference-hub-restore {
-    margin-left: auto;
   }
 }
 
@@ -27238,16 +27246,14 @@ body,
   .reference-hub-card,
   .reference-hub-card-open svg:last-child,
   .reference-hub-primary,
-  .reference-hub-secondary,
-  .reference-hub-restore {
+  .reference-hub-secondary {
     transition: none;
   }
 
   .reference-hub-card:hover,
   .reference-hub-card:focus-within,
   .reference-hub-primary:hover:not(:disabled),
-  .reference-hub-secondary:hover:not(:disabled),
-  .reference-hub-restore:hover:not(:disabled) {
+  .reference-hub-secondary:hover:not(:disabled) {
     transform: none;
   }
 }

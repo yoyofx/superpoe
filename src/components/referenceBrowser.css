@@ -110,6 +110,87 @@
   filter: drop-shadow(0 0 4px rgba(212, 212, 212, .28));
 }
 
+.reference-overlay-opacity-control {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 0 10px;
+  border-right: 1px solid #242424;
+  color: #bdbdbd;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.reference-overlay-opacity-control > span {
+  color: #bdbdbd;
+  font: 500 10px/1 "Segoe UI Variable", "Microsoft YaHei UI", sans-serif;
+  white-space: nowrap;
+}
+
+.reference-overlay-opacity-control output {
+  min-width: 36px;
+  color: #d2d2d2;
+  font: 500 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-align: right;
+}
+
+.reference-overlay-opacity-control input[type='range'] {
+  width: 92px;
+  height: 22px;
+  margin: 0;
+  appearance: none;
+  accent-color: #b7b7b7;
+  background: transparent;
+  cursor: pointer;
+}
+
+.reference-overlay-opacity-control input[type='range']::-webkit-slider-runnable-track {
+  height: 3px;
+  border: 1px solid #505050;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a8a8a8, #484848);
+  box-shadow: 0 0 7px rgba(190, 190, 190, .12);
+}
+
+.reference-overlay-opacity-control input[type='range']::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border: 1px solid #c6c6c6;
+  border-radius: 50%;
+  background: #080808;
+  box-shadow: 0 0 0 2px rgba(170, 170, 170, .16), 0 0 8px rgba(210, 210, 210, .18);
+  -webkit-appearance: none;
+}
+
+.reference-overlay-opacity-control input[type='range']:focus-visible {
+  outline: 1px solid #c6c6c6;
+  outline-offset: 3px;
+}
+
+.reference-overlay-opacity-control input[type='range']::-moz-range-track {
+  height: 3px;
+  border: 1px solid #505050;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a8a8a8, #484848);
+}
+
+.reference-overlay-opacity-control input[type='range']::-moz-range-progress {
+  height: 3px;
+  border-radius: 999px;
+  background: #a8a8a8;
+}
+
+.reference-overlay-opacity-control input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #c6c6c6;
+  border-radius: 50%;
+  background: #080808;
+}
+
 .reference-overlay-close {
   width: 28px;
   height: 28px;
@@ -489,6 +570,7 @@
 }
 
 .reference-browser-tab-wrap {
+  --reference-tab-accent: #8d8d8d;
   position: relative;
   flex: 0 1 196px;
   min-width: 132px;
@@ -496,7 +578,7 @@
   height: 32px;
   display: flex;
   align-items: stretch;
-  border: 1px solid rgba(149, 149, 149, .12);
+  border: 1px solid color-mix(in srgb, var(--reference-tab-accent) 26%, transparent);
   border-radius: 10px;
   background: rgba(8, 8, 8, .52);
   color: #858585;
@@ -504,19 +586,20 @@
 }
 
 .reference-browser-tab-wrap:hover {
-  border-color: rgba(149, 149, 149, .24);
+  border-color: color-mix(in srgb, var(--reference-tab-accent) 52%, #313131);
   background: rgba(18, 18, 18, .86);
-  color: #c7c7c7;
+  color: #d3d3d3;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--reference-tab-accent) 16%, transparent);
 }
 
 .reference-browser-tab-wrap.active {
   flex: 0 1 236px;
-  border-color: #3b3b3b;
-  background: linear-gradient(180deg, #1b1b1b 0%, #101010 100%);
+  border-color: color-mix(in srgb, var(--reference-tab-accent) 72%, #383838);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--reference-tab-accent) 15%, #1b1b1b) 0%, #101010 100%);
   color: #ededed;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .065),
-    0 0 12px rgba(210, 210, 210, .055);
+    inset 0 1px 0 color-mix(in srgb, var(--reference-tab-accent) 34%, rgba(255, 255, 255, .065)),
+    0 0 14px color-mix(in srgb, var(--reference-tab-accent) 22%, transparent);
 }
 
 .reference-browser-tab-wrap.error {
@@ -562,6 +645,8 @@
   height: 13px;
   flex: none;
   stroke-width: 1.75;
+  color: var(--reference-tab-accent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--reference-tab-accent) 34%, transparent));
 }
 
 .reference-browser-tab > span {
@@ -581,8 +666,8 @@
   flex: none;
   margin-left: auto;
   border-radius: 50%;
-  background: #bdbdbd;
-  box-shadow: 0 0 6px rgba(220, 220, 220, .45);
+  background: var(--reference-tab-accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--reference-tab-accent) 72%, transparent);
 }
 
 .reference-browser-tab-close {
@@ -1116,6 +1201,19 @@
 }
 
 @media (max-width: 620px) {
+  .reference-overlay-opacity-control > span {
+    display: none;
+  }
+
+  .reference-overlay-opacity-control {
+    gap: 5px;
+    padding: 0 6px;
+  }
+
+  .reference-overlay-opacity-control input[type='range'] {
+    width: 78px;
+  }
+
   .reference-overlay-pinned > span {
     display: none;
   }

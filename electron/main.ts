@@ -3482,7 +3482,9 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('reference:close-tab', (event, value: unknown) => {
     requireMainWindowSender(event)
     if (typeof value !== 'string' || value.length < 1 || value.length > 96) throw new Error('Invalid reference tab')
-    referenceViewManager?.closeTab(value)
+    if (!referenceViewManager) throw new Error('Reference browser is unavailable')
+    referenceViewManager.closeTab(value)
+    return referenceViewManager.getState()
   })
   ipcMain.handle('reference:navigate', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -3517,6 +3519,12 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('reference-overlay:set-bounds', (event, value: unknown) => {
     requireReferenceOverlaySender(event).setBounds(event.sender, value)
+  })
+  ipcMain.handle('reference-overlay:get-opacity', (event) => {
+    return requireReferenceOverlaySender(event).getOpacity(event.sender)
+  })
+  ipcMain.handle('reference-overlay:set-opacity', (event, value: unknown) => {
+    requireReferenceOverlaySender(event).setOpacity(event.sender, value)
   })
   ipcMain.handle('reference-overlay:open-tab', (event, value: unknown) => {
     return requireReferenceOverlaySender(event).openTab(event.sender, value)

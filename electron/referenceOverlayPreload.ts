@@ -35,4 +35,6 @@ contextBridge.exposeInMainWorld('pob2Reference', {
 
 contextBridge.exposeInMainWorld('pob2ReferenceOverlayWindow', {
   close: () => ipcRenderer.invoke('reference-overlay:close') as Promise<void>,
+  getOpacity: () => ipcRenderer.invoke('reference-overlay:get-opacity') as Promise<number>,
+  setOpacity: (opacity: number) => ipcRenderer.invoke('reference-overlay:set-opacity', opacity) as Promise<void>,
 })

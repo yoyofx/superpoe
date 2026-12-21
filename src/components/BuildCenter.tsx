@@ -42,6 +42,7 @@ interface BuildCenterProps {
   monitoring?: MarketMonitoringSnapshot | null
   onSettings: () => void
   onTimer: () => void
+  timerVisible: boolean | null
   gameRealm: 'cn' | 'global'
   gameLaunching: boolean
   onLaunchGame: () => void
@@ -217,7 +218,7 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
   )
 }
 
-export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
+export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, timerVisible, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
   const treeVersion = useTreeStore((state) => state.treeVersion)
@@ -361,7 +362,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
           <AgentLauncher />
           <GameRuntimeIndicator realm={gameRealm} launching={gameLaunching} onLaunch={gameRealm === 'global' ? onLaunchGame : undefined} />
           <GameOverlaysCommand />
-          <button type="button" className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
+          <button type="button" className={`icon-command${timerVisible ? ' active' : ''}`} onClick={onTimer} title={timerVisible ? l('Close map timer', '关闭地图计时器', '關閉地圖計時器', '지도 타이머 닫기') : l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={timerVisible ? l('Close map timer', '关闭地图计时器', '關閉地圖計時器', '지도 타이머 닫기') : l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-pressed={timerVisible === true}><Clock3 /></button>
           <button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
           <button type="button" className="icon-command" onClick={onSettings} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>
           <button type="button" className="icon-command" onClick={onAbout} title={l('Help and about', '帮助与关于', '說明與關於', '도움말 및 정보')} aria-label={l('Help and about', '帮助与关于', '說明與關於', '도움말 및 정보')}><CircleHelp /></button>
