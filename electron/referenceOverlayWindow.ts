@@ -236,8 +236,10 @@ export class ReferenceOverlayWindowManager {
     this.requireManager(sender).activateTab(this.validateTabId(id))
   }
 
-  closeTab(sender: WebContents, id: unknown): void {
-    this.requireManager(sender).closeTab(this.validateTabId(id))
+  closeTab(sender: WebContents, id: unknown): ReferenceBrowserState {
+    const manager = this.requireManager(sender)
+    manager.closeTab(this.validateTabId(id))
+    return manager.getState()
   }
 
   navigate(sender: WebContents, command: unknown): void {

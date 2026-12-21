@@ -17,6 +17,7 @@ export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = [
 
 const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
 const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
+const REFERENCE_FAVORITES_STORAGE_KEY = 'superpoe-reference-favorites'
 const MAX_REFERENCE_SITES = 24
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
@@ -93,6 +94,38 @@ export function saveReferenceSites(sites: readonly ReferenceSiteConfig[], storag
     storage.setItem(REFERENCE_SITES_STORAGE_KEY, JSON.stringify(normalizeReferenceSites(sites)))
   } catch {
     // Keep the in-memory list usable when persistent storage is unavailable.
+  }
+}
+
+function normalizeReferenceFavoriteIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const favorites: string[] = []
+  const ids = new Set<string>()
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue
+    const id = entry.trim().slice(0, 64)
+    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id) || ids.has(id)) continue
+    ids.add(id)
+    favorites.push(id)
+  }
+  return favorites
+}
+
+export function loadReferenceFavorites(storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): string[] {
+  if (!storage) return []
+  try {
+    return normalizeReferenceFavoriteIds(JSON.parse(storage.getItem(REFERENCE_FAVORITES_STORAGE_KEY) || 'null'))
+  } catch {
+    return []
+  }
+}
+
+export function saveReferenceFavorites(favorites: readonly string[], storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
+  if (!storage) return
+  try {
+    storage.setItem(REFERENCE_FAVORITES_STORAGE_KEY, JSON.stringify(normalizeReferenceFavoriteIds(favorites)))
+  } catch {
+    // Keep the in-memory favorites usable when persistent storage is unavailable.
   }
 }
 

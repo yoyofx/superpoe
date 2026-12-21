@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Star,
   Store,
   Trash2,
   X,
@@ -30,10 +31,12 @@ import {
   DEFAULT_REFERENCE_SITES,
   isValidReferenceSiteUrl,
   loadReferenceAutoUpdate,
+  loadReferenceFavorites,
   loadReferenceSites,
   normalizeReferenceSite,
   REFERENCE_SITE_LIMITS,
   saveReferenceAutoUpdate,
+  saveReferenceFavorites,
   saveReferenceSites,
 } from '@/engine/referenceSites'
 import { uiText } from '@/i18n/uiLocale'
@@ -61,7 +64,7 @@ interface ReferencePageProps {
 }
 
 export type LocalizedText = readonly [en: string, zhCN: string, zhTW: string, koKR: string]
-type CategoryFilter = 'all' | ReferenceCategory
+type CategoryFilter = 'all' | 'favorites' | ReferenceCategory
 
 export interface SiteCatalogEntry {
   category: ReferenceCategory
@@ -307,6 +310,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const activatedRef = useRef(false)
   const timersRef = useRef<number[]>([])
   const [sites, setSites] = useState<ReferenceSiteConfig[]>(() => loadReferenceSites())
+  const [favorites, setFavorites] = useState<string[]>(() => loadReferenceFavorites())
   const [browserState, setBrowserState] = useState<ReferenceBrowserState>(EMPTY_STATE)
   const [browserError, setBrowserError] = useState<string | null>(null)
   const [overlayOpacity, setOverlayOpacity] = useState(1)
@@ -554,6 +558,16 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     cancelEditor()
   }
 
+  const toggleFavorite = (entry: ReferenceSiteConfig) => {
+    setFavorites(previous => {
+      const next = previous.includes(entry.id)
+        ? previous.filter(id => id !== entry.id)
+        : [...previous, entry.id]
+      saveReferenceFavorites(next)
+      return next
+    })
+  }
+
   const handleDeleteSite = (entry: ReferenceSiteConfig) => {
     if (sites.length <= 1) {
       setNotice(l('Keep at least one reference site.', '至少保留一个资料站。', '至少保留一個資料站。', '참고 사이트를 하나 이상 남겨 두세요.'))
@@ -561,6 +575,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     }
     const nextSites = sites.filter(candidate => candidate.id !== entry.id)
     persistSites(nextSites)
+    setFavorites(previous => {
+      const next = previous.filter(id => id !== entry.id)
+      saveReferenceFavorites(next)
+      return next
+    })
     setNotice(l(`Removed ${siteLabel(entry, lang)}`, `已移除 ${siteLabel(entry, lang)}`, `已移除 ${siteLabel(entry, lang)}`, `${siteLabel(entry, lang)}을(를) 제거했습니다`))
     if (editingId === entry.id) cancelEditor()
   }
@@ -609,20 +628,27 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   }
 
   const normalizedQuery = query.trim().toLocaleLowerCase()
-  const filteredSites = useMemo(() => sites.filter((entry) => {
-    const meta = siteMeta(entry)
-    if (category !== 'all' && meta.category !== category) return false
-    if (!normalizedQuery) return true
-    const haystack = [
-      entry.name,
-      entry.url,
-      siteLabel(entry, lang),
-      translate(lang, meta.label),
-      translate(lang, meta.description),
-      translate(lang, CATEGORY_META[meta.category].label),
-    ].join('\n').toLocaleLowerCase()
-    return haystack.includes(normalizedQuery)
-  }), [category, lang, normalizedQuery, sites])
+  const favoriteIds = useMemo(() => {
+    const siteIds = new Set(sites.map(entry => entry.id))
+    return new Set(favorites.filter(id => siteIds.has(id)))
+  }, [favorites, sites])
+  const filteredSites = useMemo(() => sites
+    .filter((entry) => {
+      const meta = siteMeta(entry)
+      if (category === 'favorites' && !favoriteIds.has(entry.id)) return false
+      if (category !== 'all' && category !== 'favorites' && meta.category !== category) return false
+      if (!normalizedQuery) return true
+      const haystack = [
+        entry.name,
+        entry.url,
+        siteLabel(entry, lang),
+        translate(lang, meta.label),
+        translate(lang, meta.description),
+        translate(lang, CATEGORY_META[meta.category].label),
+      ].join('\n').toLocaleLowerCase()
+      return haystack.includes(normalizedQuery)
+    })
+    .sort((left, right) => Number(favoriteIds.has(right.id)) - Number(favoriteIds.has(left.id))), [category, favoriteIds, lang, normalizedQuery, sites])
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<ReferenceCategory, number>()
@@ -878,6 +904,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               <span>{l('All', '全部', '全部', '전체')}</span>
               <small>{sites.length}</small>
             </button>
+            <button type="button" className={category === 'favorites' ? 'active' : ''} aria-pressed={category === 'favorites'} onClick={() => setCategory('favorites')}>
+              <Star aria-hidden="true" />
+              <span>{l('My favorites', '我的喜好', '我的喜好', '내 즐겨찾기')}</span>
+              <small>{favoriteIds.size}</small>
+            </button>
             {categoryOptions.map(({ key, count }) => {
               const Icon = CATEGORY_META[key].icon
               return <button key={key} type="button" className={category === key ? 'active' : ''} aria-pressed={category === key} onClick={() => setCategory(key)}>
@@ -896,7 +927,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
           <header className="reference-hub-directory-head">
             <div>
               <span>{l('Directory', '站点目录', '站點目錄', '디렉터리')}</span>
-              <h3 id="reference-directory-title">{category === 'all' ? l('All reference sites', '全部资料站', '全部資料站', '모든 참고 사이트') : translate(lang, CATEGORY_META[category].label)}</h3>
+              <h3 id="reference-directory-title">{category === 'all'
+                ? l('All reference sites', '全部资料站', '全部資料站', '모든 참고 사이트')
+                : category === 'favorites'
+                  ? l('My favorites', '我的喜好', '我的喜好', '내 즐겨찾기')
+                  : translate(lang, CATEGORY_META[category].label)}</h3>
             </div>
             <small>{l(`${filteredSites.length} of ${sites.length} sites`, `显示 ${filteredSites.length} / ${sites.length} 个站点`, `顯示 ${filteredSites.length} / ${sites.length} 個站點`, `${sites.length}개 중 ${filteredSites.length}개 표시`)}</small>
           </header>
@@ -929,6 +964,10 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
                     </span>
                   </button>
                   <footer className="reference-hub-card-actions">
+                    <button type="button" className={favoriteIds.has(entry.id) ? 'favorite active' : 'favorite'} onClick={(event) => { event.stopPropagation(); toggleFavorite(entry) }} title={favoriteIds.has(entry.id) ? l('Remove from favorites', '取消喜好', '取消喜好', '즐겨찾기 해제') : l('Add to favorites', '加入喜好', '加入喜好', '즐겨찾기에 추가')} aria-label={favoriteIds.has(entry.id) ? l('Remove from favorites', '取消喜好', '取消喜好', '즐겨찾기 해제') : l('Add to favorites', '加入喜好', '加入喜好', '즐겨찾기에 추가')}>
+                      <Star aria-hidden="true" fill={favoriteIds.has(entry.id) ? 'currentColor' : 'none'} />
+                      <span>{favoriteIds.has(entry.id) ? l('Favorite', '已喜好', '已喜好', '즐겨찾기됨') : l('Favorite', '喜好', '喜好', '즐겨찾기')}</span>
+                    </button>
                     <button type="button" onClick={() => openInExternalBrowser(entry.url)} title={l('Open in external browser', '在外部浏览器打开', '在外部瀏覽器開啟', '외부 브라우저에서 열기')}>
                       <ExternalLink aria-hidden="true" />
                       <span>{l('External', '外部打开', '外部開啟', '외부 열기')}</span>
@@ -942,10 +981,16 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               })}
             </div>
             : <div className="reference-hub-empty">
-              <Search aria-hidden="true" />
-              <strong>{l('No matching sites', '没有匹配的资料站', '沒有符合的資料站', '일치하는 사이트가 없습니다')}</strong>
-              <span>{l('Try another keyword or category.', '换一个关键词或分类试试。', '換一個關鍵字或分類試試。', '다른 검색어나 분류를 시도하세요.')}</span>
-              <button type="button" className="reference-hub-secondary" onClick={() => { setQuery(''); setCategory('all') }}>{l('Clear filters', '清空筛选', '清除篩選', '필터 지우기')}</button>
+              {category === 'favorites' && !normalizedQuery ? <Star aria-hidden="true" /> : <Search aria-hidden="true" />}
+              <strong>{category === 'favorites' && !normalizedQuery
+                ? l('No favorite sites yet', '还没有收藏资料站', '還沒有收藏資料站', '즐겨찾기한 사이트가 없습니다')
+                : l('No matching sites', '没有匹配的资料站', '沒有符合的資料站', '일치하는 사이트가 없습니다')}</strong>
+              <span>{category === 'favorites' && !normalizedQuery
+                ? l('Select the star on a site card to keep it here.', '点击站点卡片上的星标，就能把它保留在这里。', '點擊站點卡片上的星標，就能把它保留在這裡。', '사이트 카드의 별표를 눌러 여기에 보관하세요.')
+                : l('Try another keyword or category.', '换一个关键词或分类试试。', '換一個關鍵字或分類試試。', '다른 검색어나 분류를 시도하세요.')}</span>
+              <button type="button" className="reference-hub-secondary" onClick={() => { setQuery(''); setCategory('all') }}>{category === 'favorites' && !normalizedQuery
+                ? l('View all sites', '查看全部站点', '查看全部站點', '모든 사이트 보기')
+                : l('Clear filters', '清空筛选', '清除篩選', '필터 지우기')}</button>
             </div>}
         </section>
               </main>}

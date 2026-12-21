@@ -3533,7 +3533,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireReferenceOverlaySender(event).activateTab(event.sender, value)
   })
   ipcMain.handle('reference-overlay:close-tab', (event, value: unknown) => {
-    requireReferenceOverlaySender(event).closeTab(event.sender, value)
+    return requireReferenceOverlaySender(event).closeTab(event.sender, value)
   })
   ipcMain.handle('reference-overlay:navigate', (event, value: unknown) => {
     requireReferenceOverlaySender(event).navigate(event.sender, value)

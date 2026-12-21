@@ -26920,6 +26920,22 @@ body,
   color: #e2e2e2;
 }
 
+.reference-hub-card-actions button.favorite {
+  color: #9d9d9d;
+}
+
+.reference-hub-card-actions button.favorite:hover:not(:disabled) {
+  border-color: rgba(192, 176, 133, .34);
+  background: rgba(192, 176, 133, .08);
+  color: #d0bc8d;
+}
+
+.reference-hub-card-actions button.favorite.active {
+  border-color: rgba(192, 176, 133, .28);
+  background: rgba(192, 176, 133, .1);
+  color: #cbb27a;
+}
+
 .reference-hub-card-actions button:disabled {
   opacity: .34;
   cursor: default;
