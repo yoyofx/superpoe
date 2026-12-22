@@ -5,7 +5,7 @@ import { radarDocument, toolbarDocument } from './gameOverlayDocuments'
 
 const closeMessage = 'close-game-overlay-preview'
 function previewToolbar(clickActions: GameOverlayClickActions) {
-  const ids = ['map-radar', 'map-timer'] as const
+  const ids = ['map-radar', 'map-timer', 'equipment-calculator'] as const
   const entries = [
     ...ids.map(id => {
       const { label, toggleLabel } = gameOverlayClickFeatures[id]
@@ -93,7 +93,7 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const toolbarRef = useRef<HTMLIFrameElement>(null)
-  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true })
+  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true, 'equipment-calculator': true })
   const [strip] = useState(() => localStorage.getItem('superpoe-timer-skin') === 'strip')
   const timerUrl = new URL(location.href)
   timerUrl.searchParams.set('surface', 'timer-preview')
@@ -120,13 +120,13 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
         onOpenReferenceBrowser()
         return
       }
-      if (id !== 'map-radar' && id !== 'map-timer') return
+      if (id !== 'map-radar' && id !== 'map-timer' && id !== 'equipment-calculator') return
       if (clickActions[id] === 'toggle') {
         setVisible(previous => ({ ...previous, [id]: !previous[id] }))
         return
       }
       dialog.close()
-      const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : window.pob2Desktop?.openTimerSettings
+      const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : id === 'map-timer' ? window.pob2Desktop?.openTimerSettings : undefined
       const { label } = gameOverlayClickFeatures[id]
       if (!openSettings) {
         onError(`${label}设置需要桌面版。`)

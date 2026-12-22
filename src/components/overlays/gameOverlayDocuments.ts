@@ -317,7 +317,7 @@ export const toolbarDocument = `<!doctype html>
   .toolbar-settings:active { background: #0e0e0e; transform: translateY(1px); }
 </style>
 <div class="toolbar" role="group" aria-label="游戏浮层工具栏">
-  <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="SuperPoE2 · 按住拖动工具栏">
+  <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="点击打开 SuperPoE2，按住可拖动工具栏">
   <div class="features"></div>
   <button class="toolbar-settings" type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">
     <svg class="toolbar-settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -332,21 +332,33 @@ export const toolbarDocument = `<!doctype html>
     'map-timer': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="6.2" stroke="currentColor" stroke-width="1" opacity=".28"/><path d="M12 3.5v1.3M20.5 12h-1.3M12 20.5v-1.3M3.5 12h1.3" stroke="currentColor" stroke-width="1.2" opacity=".65"/><path d="M12 12L8.2 9.8" stroke="currentColor" stroke-width="1.8"/><path d="M12 12l5-2.9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
     'market-enhancement': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 9.4 5.9 4.8h12.2l1.7 4.6" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.4h17l-1.3 2.5a2.2 2.2 0 0 1-3.9.1 2.2 2.2 0 0 1-3.9 0 2.2 2.2 0 0 1-3.9-.1Z" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 12v7.4h13.6V12" stroke="currentColor" stroke-width="1.6"/><path d="M9 19.4v-4.1h6v4.1" stroke="currentColor" stroke-width="1.6"/><path d="M8.4 6.6h7.2" stroke="currentColor" stroke-width="1.1" opacity=".55"/></svg>',
     'reference-browser': '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 5.6c2.5-.5 5-.2 7.3 1.1v12c-2.3-1.3-4.8-1.6-7.3-1.1Z" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-width="1.55"/><path d="M19.8 5.6c-2.5-.5-5-.2-7.3 1.1v12c2.3-1.3 4.8-1.6 7.3-1.1Z" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-width="1.55"/><path d="M12 6.7v12" stroke="currentColor" stroke-width="1.45" opacity=".82"/><path d="M7 9.2c.9-.1 1.8 0 2.7.4M7 12.2c.9-.1 1.8 0 2.7.4M14.3 9.6c.9-.4 1.8-.5 2.7-.4M14.3 12.6c.9-.4 1.8-.5 2.7-.4" stroke="currentColor" stroke-width="1" opacity=".62"/></svg>',
+    'equipment-calculator': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.8" width="15" height="18.4" rx="2" stroke-width="1.6"/><rect x="7.5" y="5.6" width="9" height="3.2" rx=".6" fill="currentColor" fill-opacity=".12" stroke-width="1.1"/><path d="M8 12h.1M12 12h.1M16 12h.1M8 15.5h.1M12 15.5h.1M16 15.5h.1M8 19h.1M12 19h4" stroke-width="2.1"/></svg>',
   };
   const toolbar = document.querySelector('.toolbar');
   let drag = null;
   const finishDrag = event => {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    const openMainWindow = drag.logo && !drag.moved;
     const pointerId = drag.pointerId;
     drag = null;
     toolbar.classList.remove('is-dragging');
     if (toolbar.hasPointerCapture(pointerId)) toolbar.releasePointerCapture(pointerId);
     const finish = window.pob2OverlayToolbar.finishMove?.();
     if (finish) finish.catch(error => console.error(error));
+    if (openMainWindow) {
+      const open = window.pob2OverlayToolbar.openSettings?.();
+      if (open) open.catch(error => console.error(error));
+    }
   };
   toolbar.addEventListener('pointerdown', event => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return;
-    drag = { pointerId: event.pointerId, x: event.screenX, y: event.screenY };
+    drag = {
+      pointerId: event.pointerId,
+      x: event.screenX,
+      y: event.screenY,
+      logo: event.target instanceof Element && Boolean(event.target.closest('.toolbar-logo')),
+      moved: false,
+    };
     toolbar.setPointerCapture(event.pointerId);
     toolbar.classList.add('is-dragging');
     event.preventDefault();
@@ -356,6 +368,7 @@ export const toolbarDocument = `<!doctype html>
     const dx = event.screenX - drag.x;
     const dy = event.screenY - drag.y;
     if (!dx && !dy) return;
+    drag.moved = true;
     drag.x = event.screenX;
     drag.y = event.screenY;
     window.pob2OverlayToolbar.moveBy?.(dx, dy);

@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('pob2GameOverlays', {
     ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
   openReferenceOverlay: () => ipcRenderer.invoke('reference-overlay:open') as Promise<void>,
+  openEquipmentCalculator: () => ipcRenderer.invoke('equipment-calculator:open') as Promise<void>,
   onOpenRequested: (callback: () => void) => {
     const handler = () => callback()
     ipcRenderer.on('game-overlays:open-requested', handler)

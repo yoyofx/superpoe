@@ -499,8 +499,11 @@ local function addNormalItemComparisons(session, payload, item)
 						empty = not selItem or slot.selItemId == 0,
 						similar = itemSimilar(item, selItem, isUnique, sameUnique),
 					fullDps = safeNumber(output.FullDPS),
+					baseFullDps = safeNumber(session.baseOutput.FullDPS),
 					combinedDps = safeNumber(output.CombinedDPS),
+					baseCombinedDps = safeNumber(session.baseOutput.CombinedDPS),
 					totalEhp = safeNumber(output.TotalEHP),
+					baseTotalEhp = safeNumber(session.baseOutput.TotalEHP),
 					weaponDps = weaponDps(item),
 				},
 				isSameUnique = sameUnique,
@@ -549,7 +552,16 @@ local function addToggleComparison(session, payload, item, kind)
 		operation = active and "toggle-off" or "toggle-on",
 		changedStats = collectDiff(build, session.baseOutput, output),
 		ranking = weightedEvaluation(build, session.baseOutput, output, payload.weightSpec),
-		sort = { empty = false, similar = false, fullDps = safeNumber(output.FullDPS), combinedDps = safeNumber(output.CombinedDPS), totalEhp = safeNumber(output.TotalEHP) },
+		sort = {
+			empty = false,
+			similar = false,
+			fullDps = safeNumber(output.FullDPS),
+			baseFullDps = safeNumber(session.baseOutput.FullDPS),
+			combinedDps = safeNumber(output.CombinedDPS),
+			baseCombinedDps = safeNumber(session.baseOutput.CombinedDPS),
+			totalEhp = safeNumber(output.TotalEHP),
+			baseTotalEhp = safeNumber(session.baseOutput.TotalEHP),
+		},
 	}}, nil
 end
 

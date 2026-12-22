@@ -11,6 +11,8 @@ const Root = surface === 'price-check'
     ? React.lazy(() => import('./priceCheck/PriceCheckDetailApp').then((module) => ({ default: module.PriceCheckDetailApp })))
       : surface === 'equipment-try-on'
         ? React.lazy(() => import('./components/equipment/EquipmentTryOnWindow').then((module) => ({ default: module.EquipmentTryOnWindow })))
+      : surface === 'equipment-calculator'
+        ? React.lazy(() => import('./components/equipment/EquipmentCalculatorWindow').then((module) => ({ default: module.EquipmentCalculatorWindow })))
       : surface === 'timer' || surface === 'timer-preview'
           ? React.lazy(() => import('./timer/TimerApp').then((module) => ({ default: module.TimerApp })))
           : surface === 'timer-settings' || surface === 'timer-campaign'

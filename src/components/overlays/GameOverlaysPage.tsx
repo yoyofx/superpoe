@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from 'react'
-import { BookOpen, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
+import { BookOpen, Calculator, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
@@ -60,6 +60,17 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
     setNotice('')
     void Promise.resolve().then(() => bridge.openReferenceOverlay()).catch((error: unknown) => {
       setNotice(`打开资料参考浮层失败：${error instanceof Error ? error.message : String(error)}`)
+    })
+  }
+
+  const openEquipmentCalculator = () => {
+    if (!bridge) {
+      setNotice('装备计算器需要 Windows 桌面版。')
+      return
+    }
+    setNotice('')
+    void bridge.openEquipmentCalculator().catch((error: unknown) => {
+      setNotice('打开装备计算器失败：' + (error instanceof Error ? error.message : String(error)))
     })
   }
 
@@ -134,6 +145,21 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
               <div className="game-overlay-tool-shortcut"><span>{priceCheckEnabled ? l('Enabled shortcut', '已启用快捷键', '已啟用快捷鍵', '활성화된 단축키') : l('Shortcut disabled', '快捷键已关闭', '快捷鍵已關閉', '단축키 비활성화')}</span><kbd>{priceCheckHotkey || 'Ctrl+D'}</kbd></div>
               <div className="game-overlay-tool-actions">
                 <button type="button" className="secondary" onClick={onSettings}><Settings2 size={14} aria-hidden="true" />{l('Manage settings', '管理查价设置', '管理查價設定', '설정 관리')}</button>
+              </div>
+            </article>
+            <article className="game-overlay-tool-card equipment-calculator-tool-card">
+              <div className="game-overlay-tool-heading">
+                <span className="game-overlay-tool-icon" aria-hidden="true"><Calculator /></span>
+                <div><h3>装备计算器</h3><p>开启后持续读取当前悬停的装备，并计算它放入活动构筑后的属性变化。</p></div>
+              </div>
+              <div className="game-overlay-tool-status"><i aria-hidden="true" />悬停捕获与 PoB 计算可用</div>
+              <div className="game-overlay-tool-info">
+                <strong>使用方式</strong>
+                <p>打开顶部工具栏开关后，移动鼠标悬停其他装备会自动更新结果。计算使用当前活动构筑，不会修改构筑。</p>
+              </div>
+              <div className="game-overlay-tool-actions">
+                <button type="button" className="secondary" onClick={openEquipmentCalculator}><Calculator size={14} aria-hidden="true" />开启计算器</button>
+                {toolbarControl('equipment-calculator')}
               </div>
             </article>
             <article className="game-overlay-tool-card market-tool-card">
