@@ -222,6 +222,61 @@ function templateKind(value: string): string {
     .toLocaleLowerCase()
 }
 
+/**
+ * Xiletrade's ModInfo keeps the plus sign and replaces only the numeric
+ * token with '#'. The distinction matters for entries that contain both a
+ * rolled value and a fixed numeric value.
+ */
+function upstreamModifierPattern(value: string): string {
+  return normalizeSpace(stripTierRanges(value)).toLocaleLowerCase()
+}
+
+function decimalNoPlusTokens(value: string): string[] {
+  return [...value.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => match[0])
+}
+
+function replaceDecimalNoPlusTokens(value: string, replace: (token: string, index: number) => string): string {
+  let index = 0
+  return value.replace(/-?\d+(?:\.\d+)?/g, (token) => replace(token, index++))
+}
+
+/**
+ * Mirrors ModInfo's candidate order in the upstream parser. The first
+ * pattern replaces every number. When all numbers are distinct, the parser
+ * also tries each one as a fixed value so entries such as "+# to 5" remain
+ * distinguishable from "5 to +#".
+ */
+function upstreamModifierPatterns(value: string): string[] {
+  const tokens = decimalNoPlusTokens(value)
+  if (!tokens.length) return [upstreamModifierPattern(value)]
+
+  const patterns = [replaceDecimalNoPlusTokens(value, () => '#')]
+  if (new Set(tokens).size === tokens.length) {
+    for (let selected = 0; selected < tokens.length; selected += 1) {
+      patterns.push(replaceDecimalNoPlusTokens(value, (token, index) => index === selected ? token : '#'))
+      patterns.push(replaceDecimalNoPlusTokens(value, (_token, index) => index === selected ? '#' : tokens[index]))
+    }
+  }
+  return [...new Set(patterns.map(upstreamModifierPattern))]
+}
+
+function levenshteinDistance(left: string, right: string): number {
+  if (left === right) return 0
+  if (!left.length) return right.length
+  if (!right.length) return left.length
+
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index)
+  for (let row = 1; row <= left.length; row += 1) {
+    const current = [row]
+    for (let column = 1; column <= right.length; column += 1) {
+      const substitution = previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1)
+      current[column] = Math.min(current[column - 1] + 1, previous[column] + 1, substitution)
+    }
+    previous = current
+  }
+  return previous[right.length]
+}
+
 function values(value: string): number[] {
   return [...stripTierRanges(value).matchAll(/[-+]?\d+(?:\.\d+)?/g)].map((match) => Number(match[0]))
 }
@@ -971,6 +1026,7 @@ export class XiletradeDataCatalog {
 export class XiletradeModifierMatcher {
   private readonly canonicalById = new Map<string, XiletradeFilterEntry>()
   private readonly kinds = new Map<string, XiletradeFilterEntry[]>()
+  private readonly upstreamKinds = new Map<string, XiletradeFilterEntry[]>()
   private readonly displayIds: ReadonlySet<string>
 
   constructor(private readonly bundle: XiletradeCatalogBundle) {
@@ -981,6 +1037,11 @@ export class XiletradeModifierMatcher {
       const list = this.kinds.get(kind) || []
       list.push(entry)
       this.kinds.set(kind, list)
+
+      const upstreamKind = upstreamModifierPattern(entry.text)
+      const upstreamList = this.upstreamKinds.get(upstreamKind) || []
+      upstreamList.push(entry)
+      this.upstreamKinds.set(upstreamKind, upstreamList)
     }
   }
 
@@ -1001,6 +1062,16 @@ export class XiletradeModifierMatcher {
       if (matches.length) break
     }
     if (!matches.length) {
+      for (const pattern of upstreamModifierPatterns(matchSource)) {
+        const candidates = [pattern, ...localCandidateKinds(pattern, itemClass, this.bundle.display.locale)]
+          .flatMap((candidate) => this.upstreamKinds.get(candidate) || [])
+        if (candidates.length) {
+          matches = candidates
+          break
+        }
+      }
+    }
+    if (!matches.length) {
       const negative = negativeIncreasedVariant(ruled, this.bundle.display.locale)
       if (negative) {
         matchSource = negative.matchText
@@ -1010,12 +1081,41 @@ export class XiletradeModifierMatcher {
           matches = this.kinds.get(kind) || []
           if (matches.length) break
         }
+        if (!matches.length) {
+          for (const pattern of upstreamModifierPatterns(matchSource)) {
+            const candidates = [pattern, ...localCandidateKinds(pattern, itemClass, this.bundle.display.locale)]
+              .flatMap((candidate) => this.upstreamKinds.get(candidate) || [])
+            if (candidates.length) {
+              matches = candidates
+              break
+            }
+          }
+        }
       }
     }
     if (!matches.length && nextLine) {
       const first = templateKind(ruled.split('\n')[0])
       matches = [...this.bundle.display.entries].filter((entry) => templateKind(entry.text).startsWith(`${first}\n`)
         && templateKind(entry.text).includes(templateKind(nextLine)))
+    }
+    if (!matches.length) {
+      const pattern = upstreamModifierPatterns(matchSource)[0] || upstreamModifierPattern(matchSource)
+      const divider = context.flags.tablet ? 5 : 8
+      const maxDistance = Math.max(1, Math.floor(pattern.length / divider))
+      let bestDistance = Number.POSITIVE_INFINITY
+      for (const entry of this.bundle.display.entries) {
+        if (entry.id === 'explicit.stat_2401834120') continue
+        const entryText = upstreamModifierPattern(entry.text)
+        if (Math.abs(entryText.length - pattern.length) > maxDistance) continue
+        const distance = levenshteinDistance(entryText, pattern)
+        if (distance > maxDistance || distance > bestDistance) continue
+        if (distance < bestDistance) {
+          bestDistance = distance
+          matches = [entry]
+        } else if (distance === bestDistance) {
+          matches.push(entry)
+        }
+      }
     }
     const scoped = matches.filter((entry) => entry.id.split('.')[0] === scope || (scope === 'rune' && entry.type === 'augment'))
     if (scoped.length) matches = scoped

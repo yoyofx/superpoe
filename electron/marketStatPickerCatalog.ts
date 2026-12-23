@@ -5,18 +5,60 @@ import type { XiletradeDataCatalog } from './xiletradeDataCatalog.js'
 import type { UiLanguage } from './uiLocale.js'
 import { loadMarketStatScopes } from './marketStatScopeCatalog.js'
 import type { MarketStatScopeData } from '../src/engine/marketStatScope.js'
+import {
+  buildMarketNamedStatDescriptions,
+  normalizeMarketNamedStatKey,
+  type MarketNamedStatLocale,
+  type Poe2dbNamedModifiersCatalog,
+} from '../src/engine/marketNamedStats.js'
+import {
+  findMarketPassiveStatDescription,
+  type PoE2PassiveModifiersCatalog,
+} from '../src/engine/marketPassiveStats.js'
 
 export class MarketStatPickerCatalog {
   private affixes?: MarketStatPickerData['affixes']
   private cache = new Map<UiLanguage, MarketStatPickerData>()
   private scopes?: Promise<MarketStatScopeData>
+  private namedCatalog?: Poe2dbNamedModifiersCatalog
+  private passiveCatalog?: PoE2PassiveModifiersCatalog
 
   constructor(private readonly catalog: XiletradeDataCatalog, private readonly dataRoot: string,
-    private readonly localizers: Array<(name: string) => string> = []) {}
+    private readonly localizers: Array<(name: string) => string> = [],
+    private readonly uniqueCatalogFile?: string,
+    private readonly namedModifierFile?: string,
+    private readonly passiveModifierFile?: string) {}
+
+  private getNamedCatalog(): Poe2dbNamedModifiersCatalog {
+    if (this.namedCatalog) return this.namedCatalog
+    const file = this.namedModifierFile
+      || path.resolve(this.dataRoot, '../../data/poe2db-named-modifiers.json')
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) as Poe2dbNamedModifiersCatalog
+      this.namedCatalog = parsed && typeof parsed === 'object' && parsed.entries ? parsed : { entries: {} }
+    } catch {
+      this.namedCatalog = { entries: {} }
+    }
+    return this.namedCatalog
+  }
+
+  private getPassiveCatalog(): PoE2PassiveModifiersCatalog {
+    if (this.passiveCatalog) return this.passiveCatalog
+    const file = this.passiveModifierFile
+      || path.resolve(this.dataRoot, '../../data/poe2-passive-modifiers.json')
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) as PoE2PassiveModifiersCatalog
+      this.passiveCatalog = parsed && typeof parsed === 'object' && Array.isArray(parsed.entries) ? parsed : { entries: [] }
+    } catch {
+      this.passiveCatalog = { entries: [] }
+    }
+    return this.passiveCatalog
+  }
 
   async getWithScopes(language: UiLanguage): Promise<MarketStatPickerData> {
     const data = this.get(language)
-    this.scopes ??= loadMarketStatScopes(this.dataRoot, this.get('en').entries.map(([id, source]) => [id, source]), this.localizers)
+    this.scopes ??= loadMarketStatScopes(this.dataRoot,
+      this.get('en').entries.map(([id, source]) => [id, source]), this.localizers, this.uniqueCatalogFile)
       .catch((error) => { this.scopes = undefined; throw error })
     try { return { ...data, scopes: await this.scopes } }
     catch { return { ...data, scopeError: true } }
@@ -31,8 +73,22 @@ export class MarketStatPickerCatalog {
     const locale = language === 'zh-rCN' ? 'zh-CN' : language === 'zh-rTW' ? 'zh-TW' : language === 'ko-KR' ? 'ko-KR' : 'en-US'
     const localized = new Map(this.catalog.get(locale).entries.map((entry) => [entry.id, entry.text]))
     const ids = new Set([...canonical.keys(), ...localized.keys()])
-    const data: MarketStatPickerData = { entries: [...ids].map((id) => [id, canonical.get(id) || localized.get(id)!,
-      localized.get(id) || canonical.get(id)!]), affixes: this.affixes }
+    const namedLocale: MarketNamedStatLocale = language === 'zh-rCN' ? 'zh-CN'
+      : language === 'zh-rTW' ? 'zh-TW' : language === 'ko-KR' ? 'ko-KR' : 'en'
+    const named = buildMarketNamedStatDescriptions(this.getNamedCatalog(), namedLocale, this.localizers)
+    const entries: MarketStatPickerData['entries'] = [...ids].map((id) => [id, canonical.get(id) || localized.get(id)!,
+      localized.get(id) || canonical.get(id)!])
+    const passiveCatalog = this.getPassiveCatalog()
+    for (const [, source, text] of entries) {
+      const description = findMarketPassiveStatDescription(passiveCatalog, namedLocale, [source, text])
+      if (!description) continue
+      for (const value of [source, text]) {
+        const key = normalizeMarketNamedStatKey(value)
+        if (key && !(key in named)) named[key] = description
+      }
+    }
+    const data: MarketStatPickerData = { entries, affixes: this.affixes,
+      ...(Object.keys(named).length ? { named } : {}) }
     this.cache.set(language, data)
     return data
   }

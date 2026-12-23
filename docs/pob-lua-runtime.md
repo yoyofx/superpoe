@@ -14,10 +14,10 @@ when Electron is ready and does not block the first window.
 - the LuaJIT source commit used for our native binaries;
 - the sidecar protocol version.
 
-The current PoB snapshot is release 0.26.0 at commit
-`3d6df1a6600976d50131baa5698e606f31e51db5`. Its 1342 included Lua source
+The current PoB snapshot is release 0.27.0 at commit
+`fe64d19f40608af7595d4a737441c7651aa33e2f`. Its 1346 included Lua source
 files match the upstream commit after normalizing line endings; the generated
-runtime bundle contains 1355 files.
+runtime bundle contains 1359 files.
 
 PoB2 commits a prebuilt Windows `lua51.dll` but does not publish the LuaJIT
 source revision used for that DLL. We therefore cannot claim binary identity

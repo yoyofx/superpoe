@@ -1,7 +1,9 @@
 ﻿import { walkable, type WalkGrid } from './gameRadarPath.js'
 
-const maxSampleSide = 384
-const maxSegments = 20_000
+// Keep normal story maps at full grid resolution. Larger composite areas fall
+// back to a coarser sample only after 2048 cells on their longest side.
+const maxSampleSide = 2048
+const maxSegments = 40_000
 
 type Point = { x: number; y: number }
 export type RadarOutline = { rings: number[][]; radius: number }

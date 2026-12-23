@@ -5,13 +5,14 @@ import { radarDocument, toolbarDocument } from './gameOverlayDocuments'
 
 const closeMessage = 'close-game-overlay-preview'
 function previewToolbar(clickActions: GameOverlayClickActions) {
-  const ids = ['map-radar', 'map-timer'] as const
+  const ids = ['map-radar', 'map-timer', 'equipment-calculator'] as const
   const entries = [
     ...ids.map(id => {
       const { label, toggleLabel } = gameOverlayClickFeatures[id]
       return { id, kind: 'status', label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
     }),
     { id: 'market-enhancement', kind: 'action', ...gameOverlayActionFeatures['market-enhancement'] },
+    { id: 'reference-browser', kind: 'action', ...gameOverlayActionFeatures['reference-browser'] },
   ]
   return toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
   const previewActions = ${JSON.stringify(clickActions)};
@@ -81,17 +82,18 @@ const previewRadar = (markerScale: number, outlineOpacity: number) => radarDocum
   window.addEventListener('resize', renderPreview);
 </script></html>`)
 
-export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, clickActions, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
+export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, onOpenReferenceBrowser, clickActions, markerScale, outlineOpacity = defaultGameRadarOutlineOpacity }: {
   onClose: () => void
   onError: (message: string) => void
   onOpenMarketEnhancement: () => void
+  onOpenReferenceBrowser: () => void
   clickActions: GameOverlayClickActions
   markerScale: number
   outlineOpacity?: number
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const toolbarRef = useRef<HTMLIFrameElement>(null)
-  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true })
+  const [visible, setVisible] = useState<Record<GameOverlayClickFeatureId, boolean>>({ 'map-radar': true, 'map-timer': true, 'equipment-calculator': true })
   const [strip] = useState(() => localStorage.getItem('superpoe-timer-skin') === 'strip')
   const timerUrl = new URL(location.href)
   timerUrl.searchParams.set('surface', 'timer-preview')
@@ -113,13 +115,18 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
         onOpenMarketEnhancement()
         return
       }
-      if (id !== 'map-radar' && id !== 'map-timer') return
+      if (id === 'reference-browser') {
+        dialog.close()
+        onOpenReferenceBrowser()
+        return
+      }
+      if (id !== 'map-radar' && id !== 'map-timer' && id !== 'equipment-calculator') return
       if (clickActions[id] === 'toggle') {
         setVisible(previous => ({ ...previous, [id]: !previous[id] }))
         return
       }
       dialog.close()
-      const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : window.pob2Desktop?.openTimerSettings
+      const openSettings = id === 'map-radar' ? window.pob2GameRadar?.openSettings : id === 'map-timer' ? window.pob2Desktop?.openTimerSettings : undefined
       const { label } = gameOverlayClickFeatures[id]
       if (!openSettings) {
         onError(`${label}设置需要桌面版。`)
@@ -130,7 +137,7 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
     }
     window.addEventListener('message', onPreviewMessage)
     return () => window.removeEventListener('message', onPreviewMessage)
-  }, [clickActions, onError, onOpenMarketEnhancement])
+  }, [clickActions, onError, onOpenMarketEnhancement, onOpenReferenceBrowser])
 
   return <dialog ref={dialogRef} className="game-overlay-preview" aria-labelledby="game-overlay-preview-title" onClose={onClose}>
     <header className="game-overlay-preview-heading">

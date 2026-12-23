@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_REFERENCE_SITES, loadReferenceSites, normalizeReferenceSites, saveReferenceSites } from '@/engine/referenceSites'
+import { DEFAULT_REFERENCE_SITES, loadReferenceFavorites, loadReferenceSites, normalizeReferenceSites, saveReferenceFavorites, saveReferenceSites } from '@/engine/referenceSites'
 
 function createStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial))
@@ -20,13 +20,27 @@ describe('reference site settings', () => {
       { id: 'custom', name: 'Custom', url: 'https://example.com' },
       { id: 'custom', name: 'Duplicate', url: 'https://other.example.com' },
       { id: 'insecure', name: 'Insecure', url: 'http://example.com' },
-    ])).toEqual([{ id: 'custom', name: 'Custom', url: 'https://example.com' }])
+    ])).toEqual([{ id: 'custom', name: 'Custom', url: 'https://example.com', category: 'custom' }])
   })
 
   it('round-trips custom sites through local storage', () => {
     const storage = createStorage()
-    const sites = [{ id: 'custom', name: 'Custom', url: 'https://example.com/docs' }]
+    const sites = [{ id: 'custom', name: 'Custom', url: 'https://example.com/docs', category: 'custom' as const }]
     saveReferenceSites(sites, storage)
     expect(loadReferenceSites(storage)).toEqual(sites)
   })
+
+  it('normalizes and round-trips favorite site ids', () => {
+    const storage = createStorage({ 'superpoe-reference-favorites': JSON.stringify([' wiki ', 'wiki', 'bad id', 42, 'custom']) })
+    expect(loadReferenceFavorites(storage)).toEqual(['wiki', 'custom'])
+
+    saveReferenceFavorites([' custom ', 'custom', 'trade', 'bad id'], storage)
+    expect(loadReferenceFavorites(storage)).toEqual(['custom', 'trade'])
+  })
+
+  it('returns an empty favorite list for invalid storage data', () => {
+    expect(loadReferenceFavorites(createStorage({ 'superpoe-reference-favorites': '{broken' }))).toEqual([])
+    expect(loadReferenceFavorites(createStorage({ 'superpoe-reference-favorites': JSON.stringify({ id: 'wiki' }) }))).toEqual([])
+  })
+
 })

@@ -323,6 +323,14 @@ local function isSlotShown(slot)
 	return true
 end
 
+local function getActiveWeaponSet(itemsTab)
+	local activeSet = itemsTab and itemsTab.activeItemSet
+	if not activeSet then return 1 end
+	local numeric = tonumber(activeSet.weaponSet)
+	if numeric == 1 or numeric == 2 then return numeric end
+	return activeSet.useSecondWeaponSet and 2 or 1
+end
+
 -- The renderer keeps the PoB slot name selected by the user, while PoB uses
 -- the base name for weapon set I and a "Swap" name for weapon set II. The
 -- same item can legitimately be referenced by both sets, so normalize the
@@ -330,8 +338,7 @@ end
 -- filtering. This stays in the project bridge and leaves upstream Lua intact.
 local function normalizeActiveSlotName(itemsTab, sourceSlotName)
 	if type(sourceSlotName) ~= "string" or sourceSlotName == "" then return sourceSlotName end
-	local activeSet = itemsTab and itemsTab.activeItemSet
-	local useSecondWeaponSet = activeSet and activeSet.useSecondWeaponSet == true
+	local useSecondWeaponSet = getActiveWeaponSet(itemsTab) == 2
 	local weaponNumber, suffix = sourceSlotName:match("^Weapon ([12])(.*)$")
 	if weaponNumber then
 		local cleanSuffix = suffix:gsub("^ Swap", "")
@@ -355,9 +362,9 @@ local function setContext(build, payload)
 	end
 	local wantedWeaponSet = tonumber(context.activeWeaponSet)
 	if wantedWeaponSet == 1 or wantedWeaponSet == 2 then
-		local useSecond = wantedWeaponSet == 2
-		if itemsTab.activeItemSet and itemsTab.activeItemSet.useSecondWeaponSet ~= useSecond then
-			itemsTab.activeItemSet.useSecondWeaponSet = useSecond
+		if itemsTab.activeItemSet and getActiveWeaponSet(itemsTab) ~= wantedWeaponSet then
+			itemsTab.activeItemSet.weaponSet = wantedWeaponSet
+			itemsTab.activeItemSet.useSecondWeaponSet = wantedWeaponSet == 2
 			itemsTab:PopulateSlots()
 		end
 	end
@@ -444,7 +451,7 @@ local function addNormalItemComparisons(session, payload, item)
 		if (not slotOnly or slotName == sourceSlotName)
 			and itemsTab:IsItemValidForSlot(item, slotName)
 			and isSlotShown(slot)
-			and (not slot.weaponSet or slot.weaponSet == (itemsTab.activeItemSet.useSecondWeaponSet and 2 or 1))
+			and (not slot.weaponSet or slot.weaponSet == getActiveWeaponSet(itemsTab))
 		then
 			table.insert(compareSlots, slot)
 		end

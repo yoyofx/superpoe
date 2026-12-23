@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ArchiveRestore, Download, FileCog, FolderOpen, Globe2, Info, Keyboard, Languages, MonitorCog, RefreshCw, ScrollText, ShieldAlert, ShieldCheck, Upload, X } from 'lucide-react'
+import { Activity, ArchiveRestore, Download, FileCog, FolderOpen, Globe2, Info, Keyboard, Languages, LoaderCircle, MonitorCog, Play, RefreshCw, ScrollText, Settings, ShieldAlert, ShieldCheck, Upload, X } from 'lucide-react'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { MAX_UI_SCALE_PERCENT, MIN_UI_SCALE_PERCENT, UI_SCALE_STEP_PERCENT, type AppSettings, type UpdateChannel } from '@/engine/appSettings'
 import type { GameDirectoryDetectionResult, GameDirectoryRealm } from '@/types/gameDirectory'
@@ -16,6 +16,8 @@ interface GlobalSettingsDialogProps {
   settings: AppSettings
   onChange: (settings: AppSettings) => void
   onClose: () => void
+  gameLaunching: boolean
+  onLaunchGame: () => void
   backupBusy: boolean
   backupNotice: string | null
   onBackupExport: () => void
@@ -26,7 +28,7 @@ interface GlobalSettingsDialogProps {
   onDiagnosticOpenDirectory: () => void
 }
 
-export function GlobalSettingsDialog({ open, initialTab = 'general', settings, onChange, onClose, backupBusy, backupNotice, onBackupExport, onBackupImport, diagnosticBusy, diagnosticNotice, onDiagnosticExport, onDiagnosticOpenDirectory }: GlobalSettingsDialogProps) {
+export function GlobalSettingsDialog({ open, initialTab = 'general', settings, onChange, onClose, gameLaunching, onLaunchGame, backupBusy, backupNotice, onBackupExport, onBackupImport, diagnosticBusy, diagnosticNotice, onDiagnosticExport, onDiagnosticOpenDirectory }: GlobalSettingsDialogProps) {
   const { lang, setLanguage } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const [checking, setChecking] = useState(false)
@@ -161,7 +163,10 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
     <div className="modal-backdrop global-settings-backdrop" role="presentation">
       <section className="workflow-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="global-settings-title">
         <header className="dialog-header">
-          <div><span>{l('Application preferences', '应用配置', '應用程式偏好設定', '애플리케이션 설정')}</span><h2 id="global-settings-title">{l('Global settings', '全局设置', '全域設定', '전역 설정')}</h2></div>
+          <div className="settings-dialog-heading">
+            <span className="settings-dialog-mark" aria-hidden="true"><Settings /></span>
+            <div><span>{l('Application preferences', '应用配置', '應用程式偏好設定', '애플리케이션 설정')}</span><h2 id="global-settings-title">{l('Global settings', '全局设置', '全域設定', '전역 설정')}</h2></div>
+          </div>
           <button className="icon-command" onClick={onClose} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
         </header>
 
@@ -317,6 +322,9 @@ export function GlobalSettingsDialog({ open, initialTab = 'general', settings, o
               <div className="settings-game-directory-control">
                 <strong className={selectedGameDirectory ? '' : 'empty'} title={selectedGameDirectory || undefined}>{selectedGameDirectory || l('Not configured', '未设置', '未設定', '설정되지 않음')}</strong>
                 <div className="settings-game-directory-actions">
+                  {selectedRealm === 'global' && <button type="button" className="secondary-command" disabled={gameDirectoryChecking || gameLaunching || !window.pob2Desktop} onClick={onLaunchGame}>
+                    {gameLaunching ? <LoaderCircle className="spinning" /> : <Play />}{gameLaunching ? l('Launching...', '启动中...', '啟動中...', '실행 중...') : l('Launch Global game', '启动国际服', '啟動國際服', '글로벌 게임 실행')}
+                  </button>}
                   <button type="button" className="secondary-command" disabled={gameDirectoryChecking || !window.pob2Desktop} onClick={() => void detectSelectedGameDirectory('detect')}>
                     <RefreshCw className={gameDirectoryChecking ? 'spinning' : ''} />{gameDirectoryChecking ? l('Checking...', '检测中...', '檢測中...', '검색 중...') : l('Detect', '自动检测', '自動偵測', '자동 검색')}
                   </button>

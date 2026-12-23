@@ -6,8 +6,8 @@
 
 | 来源 | 用途与版本 |
 | --- | --- |
-| GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `4f3cd486d9e036170405fcbe2bff791f83e41fcd`。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6`。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
-| PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容。当前快照保存已核验的 ID、名称和来源 URL，详细描述作为剧情内容维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) · [本地区域快照](../src/data/storyGuide/area-snapshot.json) · [刷新方法](story-guide-content-maintenance-and-editor.md#快照与绑定维护) |
+| GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`（v3.0.11）。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 及本机 1.0 实测。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
+| PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容，作为地图雷达维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) |
 
 ## 内存读取与 GameStates 特征码
 
@@ -19,6 +19,11 @@ Windows 版 Electron 主进程通过 `ReadProcessMemory` 只读访问游戏进�
 
 2026-12-12 对照 GameHelper2 提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 和 1.0 基线 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 后，房间模型读取已改用 `Animated + 0x438` 直接取得 `ModelFileRecord`。在本机 1.0 客户端中，`Game States` 特征码通过实测，地图界面根节点和多项 `AreaInstance` 字段需要使用实测偏移。雷达已适配这些偏移，并检查地图父节点和子节点的可见状态。雷达使用与固定上游提交的 SHA-256 一致的兴趣点规则表。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测)
 
+2026-12-19 同步 GameHelper2 v3.0.9（`3619874fdaf1011dee0d3fa8e577a89a242d303b`）。`important_tgt_files.txt` 在 `G2_8` 新增立柱（巧匠石）兴趣点，另外两份规则表未变。[客户端复检](game-radar-client-analysis.md#2026-12-19-poe2-100c-客户端复检)同时确认当前客户端特征码仍能命中。雷达的大地图中心改为读取地图 UI 元素经父链和窗口缩放后的实际位置，并应用上游的 `0.6 / 0.3` 像素校准偏置；轮廓生成把最长边 2048 格以内的地图保留在原始网格分辨率，避免大地图中单格障碍和窄通道在抽样时丢失。 [规则版本](../electron/gameRadarRuleSource.ts) · [地图投影](../electron/gameRadarMemory.ts) · [轮廓提取](../electron/gameRadarOutline.ts)
+
+
+2026-12-22 更新到 GameHelper2 v3.0.11（`b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`）。三份规则表中只有 `important_tgt_files.txt` 发生变化，新增 Oriath Harbour 的 The Fair Marylene，并将 The Hideaway 的一个地形键更新为 `Town_Exit_Lower_01.tdtx:10-y:10`。当前 clean-room 读取器的入口特征码、结构偏移、地图投影、轮廓和寻路实现没有随这次规则同步改动。The Fair Marylene 暂无已核实的简中译名，雷达会按原文显示。 [v3.0.11 release](https://github.com/Gordin/GameHelper2/releases/tag/v3.0.11) · [规则提交](https://github.com/gordin/gamehelper2/commit/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee)
+
 ```text
 48 39 2D ?? ?? ?? ?? 0F 85 ?? ?? ?? ??
 B9 ?? ?? ?? ?? E8 ?? ?? ?? ??
@@ -29,19 +34,19 @@ B9 ?? ?? ?? ?? E8 ?? ?? ?? ??
 
 游戏重启时，地址空间布局随机化（ASLR）可能改变模块基址。补丁也可能改变指针槽的 RVA，连接时会重新计算实际地址。特征码在新版仍唯一匹配时，雷达可以重新找到入口。游戏更新也可能改变副本、玩家或地图界面的内部字段布局。入口可读但多个已知区域的地标失效时，分别检查这些结构偏移。 [结构偏移](../electron/gameRadarMemory.ts#L7)
 
-游戏在前台时，雷达按 50 毫秒间隔检查。大地图可见时使用整屏视口；大地图收起且小地图可见时，按小地图 UI 位置和尺寸建立视口。小地图位置、尺寸、UI 缩放和父链最长每秒重算一次，平移和缩放逐帧读取。所有地图层都裁剪到当前视口，视口外的目标不会触发大地图的屏幕边缘箭头。切图时读取适用的地形表，每秒扫描活跃和休眠实体表以刷新记录点、动态地标和补给箱。额外读取次数随副本和地图 UI 数据变化。 [刷新计时器](../electron/gameOverlayProbe.ts#L97) · [刷新逻辑](../electron/gameRadarMemory.ts#L378)
+游戏在前台时，雷达按 50 毫秒间隔检查。大地图可见时使用整屏视口，并以大地图 UI 元素经父链和窗口缩放后的实际位置作为投影中心；大地图收起且小地图可见时，按小地图 UI 位置和尺寸建立视口。大地图和小地图的位置、尺寸、UI 缩放和父链最长每秒重算一次，平移和缩放逐帧读取。所有地图层都裁剪到当前视口，视口外的目标不会触发大地图的屏幕边缘箭头。切图时读取适用的地形表，每秒扫描活跃和休眠实体表以刷新记录点、动态地标和补给箱。额外读取次数随副本和地图 UI 数据变化。 [刷新计时器](../electron/gameOverlayProbe.ts#L97) · [刷新逻辑](../electron/gameRadarMemory.ts#L378)
 
 ## PoE2DB 区域详细说明
 
 PoE2DB 的区域页面是剧情内容和地标标签的补充来源。以 [葛瑞爾林](https://poe2db.tw/cn/The_Grelwood) 为例，页面包含区域 ID 与名称、区域等级、传送点、可选首领、任务、兴趣点，以及前往赤谷等路线说明。不同语言页面分别提供对应区服的名称和说明，维护时应同时核对 `cn` 与 `tw` 页面。
 
-这些字段用于解释地标含义和补充剧情向导内容。`areaId` 仍以游戏日志和 PoE2DB 页面中的精确 ID 为准，地形文件名、子块坐标和旋转规则以 GameHelper2 和实机验证为主要依据。PoE2DB 的文字说明不能直接推导出内存地标坐标。
+这些字段用于解释地标含义和维护区域参考。`areaId` 仍以游戏日志和 PoE2DB 页面中的精确 ID 为准，地形文件名、子块坐标和旋转规则以 GameHelper2 和实机验证为主要依据。PoE2DB 的文字说明不能直接推导出内存地标坐标。
 
-当前 `area-snapshot.json` 只保存 `areaId`、`names` 和 `source`。区域等级、传送点、首领、任务、兴趣点和路线说明尚未进入快照或地图雷达运行时数据。后续补充时，应为每个字段保留来源页面、语言和抓取时间，并将整理后的内容写入独立数据文件，避免把网页内容直接写入内存读取代码。 [区域快照](../src/data/storyGuide/area-snapshot.json) · [剧情向导维护文档](story-guide-content-maintenance-and-editor.md)
+原剧情区域参考快照已随剧情资源一起下线并从仓库移除。地图雷达运行时只读取 GameHelper2 规则表、地标中文译名和游戏内存数据，不携带区域快照。维护时直接核对 PoE2DB 页面与游戏内实际区域 ID，不把网页文字写入内存读取代码。 [1.0 上游维护基线](game-update-1.0-upstream-reference.md)
 
 ## 地标规则
 
-地图雷达直接读取 GameHelper2 v3.0.6（`4f3cd486d9e036170405fcbe2bff791f83e41fcd`）的三份原始规则表。`important_tgt_files.txt` 有 384 条按区域匹配的兴趣点。`boss_arena_tgt_files.txt` 有 19 条首领房地形规则，`stairs_tgt_files.txt` 有 7 条楼梯规则，后两份表按地形匹配当前副本。开发版和安装版开启雷达时都先检查用户数据目录 `game-overlays` 的缓存。每份表独立校验 SHA-256 和下载，有效缓存可以离线使用。单表加载失败时，其余规则仍可用，下次启用雷达时会重试失败的表。 [上游规则目录](https://github.com/gordin/gamehelper2/tree/4f3cd486d9e036170405fcbe2bff791f83e41fcd/Plugins/Radar) · [规则加载](../electron/gameRadarRuleSource.ts)
+地图雷达直接读取 GameHelper2 v3.0.11（`b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`）的三份原始规则表。`important_tgt_files.txt` 有 386 条按区域匹配的兴趣点。`boss_arena_tgt_files.txt` 有 19 条首领房地形规则，`stairs_tgt_files.txt` 有 7 条楼梯规则，后两份表按地形匹配当前副本。开发版和安装版开启雷达时都先检查用户数据目录 `game-overlays` 的缓存。每份表独立校验 SHA-256 和下载，有效缓存可以离线使用。单表加载失败时，其余规则仍可用，下次启用雷达时会重试失败的表。 [上游规则目录](https://github.com/gordin/gamehelper2/tree/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/Plugins/Radar) · [规则加载](../electron/gameRadarRuleSource.ts)
 
 | 上游规则键 | 匹配方式 |
 | --- | --- |
@@ -55,7 +60,7 @@ Willow（`MapWillow`）的首领房由实机确认的 `arena_flat2.tdtx:4-y:4` �
 
 动态地标使用每条规则在当前副本中首次找到的有效位置。地形规则以匹配的子块定位。对已匹配的出口地形，若能在同一地形范围内唯一确认高度相符的出口实体，则使用实际入口坐标显示并寻路。 [规则解析](../electron/gameRadarLandmarks.ts) · [副本匹配](../electron/gameRadarMemory.ts)
 
-SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图和路线目标共用。名称以原表的字符串为键，上游调整地形路径或子块时可继续使用原有译名。缺译时显示原文。区域名称可对照区域快照，首领、任务和物品名称可对照 PoE2DB 国服页面。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json) · [区域快照](../src/data/storyGuide/area-snapshot.json) · [打包配置](../package.json)
+SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图和路线目标共用。名称以原表的字符串为键，上游调整地形路径或子块时可继续使用原有译名。缺译时显示原文。区域名称、首领、任务和物品名称可对照 PoE2DB 国服页面。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json) · [打包配置](../package.json)
 
 更新规则时，在 `electron/gameRadarRuleSource.ts` 更新上游提交和对应的 SHA-256，并检查新增或改名的标签是否需要翻译。上游删除的地标会随规则更新移除。旧版曾使用 POE2Radar 补充表和本地覆盖，已随切换移除。 [规则版本](../electron/gameRadarRuleSource.ts)
 
@@ -65,18 +70,20 @@ SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图�
 
 ## 地形兴趣点与路线指引
 
-按 `Ctrl+Shift+F9` 打开或收起置顶的地图雷达设置窗。从左侧导航进入「游戏浮层」。页面总开关默认开启，手动关闭后会记住选择；开启后可在「地图雷达」卡片启用雷达或进入设置。关闭总开关会停止雷达读取和绘制。同一次应用运行期间，再开启总开关会恢复此前启用的雷达。路线模式、目标、点位缩放和折叠的「显示内容」在设置窗中调整。可以用 `Esc` 或右上角按钮关闭设置窗。开启浮层总开关后，游戏在前台时会在画面顶部显示「游戏浮层工具栏」。按住工具栏左侧的 LOGO 或非按钮空白区域可将其移到游戏客户区内的任意位置；位置按相对游戏客户区保存，重启后恢复，并在游戏窗口移动、缩放或分辨率变化时自动限制在可见范围内。每项浮层在工具栏显示独立的状态图标，鼠标悬停可查看名称和状态，每张卡片的「工具栏点击」选项决定图标操作。地图雷达默认打开设置，也可改为开启或关闭雷达。地图计时器默认显示或隐藏计时窗，也可改为打开设置。操作偏好在应用重启后保留。工具栏还提供「集市增强」入口，点击后唤起 SuperPoE2 主窗口并进入集市增强工作区，需要先登录；该入口固定执行打开操作，不显示状态点，也不参与「工具栏点击」偏好。该入口按鼠标所在显示器的 `bounds` 水平居中显示主窗口，宽度取显示器的 85%，高度铺满当前显示器并临时置顶覆盖任务栏，避免切换窗口时任务栏弹出；不同显示器与 DPI 缩放分别计算，失焦、恢复边框或退出集市时解除置顶。从该入口进入市场时主窗口临时使用无边框模式，顶部标题栏空白区域可拖动窗口；点击页头的「恢复窗口边框」、离开集市增强、按 `Esc` 或主窗口失去焦点后恢复普通原生窗口，按 `Esc` 时同时最小化主窗口并保留任务栏按钮。点击齿轮打开 SuperPoE2 的「游戏浮层」页面。开启地图雷达后，在游戏内按 Tab 打开大地图即可查看标记和路线；未打开 Tab 大地图时，若游戏原生小地图可见，同一套标记、轮廓和路线会显示在小地图范围内。大地图可见时优先使用大地图视口。工具栏区域接收鼠标，标记与路线所在的透明覆盖层把鼠标操作传给游戏。雷达会显示当前副本已匹配的出口、奖励与记录点。这些兴趣点同时进入「目标」列表。路线指引默认使用绕障路线，可在设置窗关闭。可以指定兴趣点，也可使用自动目标。自动模式从尚未到达的目标中优先选最近的出口，其次选最近的首领房，再选最近的其他目标。关闭地图时仍会记录到达。玩家进入普通目标或其地形范围最近点的 50 格内后，路线收起，地图标记保留。征服者补给箱在确认打开后才从地图和目标列表移除。切换副本会重置这些状态。 [雷达控件](../src/components/overlays/GameRadarControl.tsx) · [地标规则](#地标规则)
+按 `Ctrl+Shift+F9` 打开或收起置顶的地图雷达设置窗。从左侧导航进入「游戏浮层」。页面总开关默认开启，手动关闭后会记住选择；开启后可在「地图雷达」卡片启用雷达或进入设置。关闭总开关会停止雷达读取和绘制。同一次应用运行期间，再开启总开关会恢复此前启用的雷达。路线模式、目标、点位缩放和折叠的「显示内容」在设置窗中调整。可以用 `Esc` 或右上角按钮关闭设置窗。开启浮层总开关后，游戏在前台时会在画面顶部显示「游戏浮层工具栏」，其中 LOGO、功能入口与设置按钮整体水平居中。按住工具栏左侧的 LOGO 或非按钮空白区域可将其移到游戏客户区内的任意位置；位置按相对游戏客户区保存，重启后恢复，并在游戏窗口移动、缩放或分辨率变化时自动限制在可见范围内。每项浮层在工具栏显示独立的状态图标，鼠标悬停可查看名称和状态，每张卡片的「工具栏点击」选项决定图标操作。地图雷达默认打开设置，也可改为开启或关闭雷达。地图计时器默认显示或隐藏计时窗，也可改为打开设置。操作偏好在应用重启后保留。工具栏还提供「集市增强」入口，点击后唤起 SuperPoE2 主窗口并进入集市增强工作区，需要先登录；该入口固定执行打开操作，不显示状态点，也不参与「工具栏点击」偏好。该入口按鼠标所在显示器的 `bounds` 水平居中显示主窗口，宽度取显示器的 85%，高度铺满当前显示器并临时置顶覆盖任务栏，避免切换窗口时任务栏弹出；不同显示器与 DPI 缩放分别计算，失焦、恢复边框或退出集市时解除置顶。从该入口进入市场时主窗口临时使用无边框模式，顶部标题栏空白区域可拖动窗口；点击页头的「恢复窗口边框」、离开集市增强、按 `Esc` 或主窗口失去焦点后恢复普通原生窗口，按 `Esc` 时同时最小化主窗口并保留任务栏按钮。点击齿轮打开 SuperPoE2 的「游戏浮层」页面。开启地图雷达后，在游戏内按 Tab 打开大地图即可查看标记和路线；未打开 Tab 大地图时，若游戏原生小地图可见，同一套标记、轮廓和路线会显示在小地图范围内。大地图可见时优先使用大地图视口。工具栏区域接收鼠标，标记与路线所在的透明覆盖层把鼠标操作传给游戏。雷达会显示当前副本已匹配的出口、奖励与记录点。这些兴趣点同时进入「目标」列表。路线指引默认使用绕障路线，可在设置窗关闭。可以指定兴趣点，也可使用自动目标。自动模式从尚未到达的目标中优先选最近的出口，其次选最近的首领房，再选最近的其他目标。关闭地图时仍会记录到达。玩家进入普通目标或其地形范围最近点的 50 格内后，路线收起，地图标记保留。征服者补给箱在确认打开后才从地图和目标列表移除。切换副本会重置这些状态。 [雷达控件](../src/components/overlays/GameRadarControl.tsx) · [地标规则](#地标规则)
 
 - **绕障路线**用半透明绿色虚线显示副本可行走网格上规划出的路径。寻路使用加权 A*，斜走时核对两侧通行格。出口和奖励标记使用已确认的实体位置或地形预估点。目标受阻时，寻路最多在周围 184 个网格单位内寻找角色可达的最近位置。路线以空心圆标记接近点。记录点保留原有的 35 格避障范围。角色跟随路线时裁掉已走路段。偏离后重新规划，等待期间保留同一目标的旧路线，只有确认可通行时才绘制角色到路线的连线。动态门和任务阻挡取决于静态地形数据。 [寻路实现](../electron/gameRadarPath.ts) · [绘制实现](../electron/gameOverlayProbe.ts)
 - **路线模式**在雷达设置窗中合并为「关闭 / 单路线 / 多路线」一个选项，默认多路线。多路线会优先绘制当前目标，再为附近其他兴趣点寻路，最多同时绘制八条。所有路线使用半透明虚线，以不同颜色区分，对应兴趣点绘制同色外圈。寻路任务逐一执行。 [雷达设置](../src/components/overlays/GameRadarControl.tsx) · [路线缓存](../electron/gameRadarMemory.ts)
 
 - **点位缩放**可在雷达设置窗用滑动条从 75% 调到 150%，每档相差 5%，默认 100%。标记、外圈和文字同步缩放。比例会保留到下次启动，「测试显示」也会使用该比例。
 
-- **地图轮廓**默认开启，可在雷达设置窗的「显示内容」中关闭。轮廓透明度可在同一区域从 5% 调到 100%，默认 35%，修改后保留到下次启动。雷达从当前副本的静态可行走网格提取房间、通道和障碍物边界，经等值线提取和圆角处理后叠加在原生大地图或小地图上。它跟随当前地图的平移和缩放，可以独立于路线指引开启。轮廓会使用较粗的采样，狭窄通道和小障碍物可能有所简化。 [轮廓提取](../electron/gameRadarOutline.ts) · [地图投影](../electron/gameRadarMemory.ts)
+- **地图轮廓**默认开启，可在雷达设置窗的「显示内容」中关闭。轮廓透明度可在同一区域从 5% 调到 100%，默认 35%，修改后保留到下次启动。雷达从当前副本的静态可行走网格提取房间、通道和障碍物边界，经等值线提取和圆角处理后叠加在原生大地图或小地图上。它跟随当前地图的平移和缩放，可以独立于路线指引开启。最长边不超过 2048 格的地图按原始网格分辨率提取轮廓，超大区域才会逐级降低采样并受点数上限保护。 [轮廓提取](../electron/gameRadarOutline.ts) · [地图投影](../electron/gameRadarMemory.ts)
 
 绕障或地图轮廓首次使用时读取并缓存副本数据。`Terrain + 0xD0` 存放可行走网格向量，`Terrain + 0x130` 存放每行字节数。每字节的低、高 4 位分别对应偶数、奇数 X，值 `0` 表示阻挡。实际行数是地形块高度 × 23。寻路点用地形块高度投影，切图或断开时清除缓存。更新游戏后，如果地标可绘制而绕障模式提示无法读取地形，优先核对这两个字段及数组尺寸。 [网格读取与投影](../electron/gameRadarMemory.ts) · [GameHelper2 网格判定](https://github.com/gordin/gamehelper2/blob/0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6/Plugins/Radar/LineWalker.cs#L18-L44)
 
 「游戏浮层」页面的「测试显示」用示例地图预览工具栏、地图轮廓、雷达标记、绕障路线和计时器。可在游戏关闭时打开，计时器从示例时间开始。点击预览工具栏上的状态图标可切换对应示例的显示，或按卡片所选操作结束预览并打开设置；点击「集市增强」会结束预览并进入集市增强工作区。
+
+「游戏浮层」页面采用与顶部悬浮工具栏同源的圆角浮岛视觉语言：纯黑画布上的中性石墨渐变面板、中性灰细描边与深色阴影、18px 圆角、胶囊开关和状态点；连接、警告和错误继续使用语义色。具体 Token、组件和逐页迁移约束见 [悬浮工具栏 UI 设计语言](design/floating-toolbar-design-language.md)。视觉改版不改变卡片状态、工具栏点击映射、雷达和计时器行为。
 
 ## 雷达诊断日志
 
@@ -88,5 +95,5 @@ SuperPoE2 随应用打包英文原名到中文显示名的映射，供大地图�
 
 1. **回归已知区域。** 启动 Windows 开发版或安装版，在「游戏浮层」打开总开关，再从「地图雷达」卡片或浮动设置窗开启雷达。进入葛瑞爾林，让游戏保持前台并打开游戏内大地图，先检查赤谷和皆伐营地等已知地标。 [覆盖层实现](../electron/gameOverlayProbe.ts)
 2. **确定影响范围。** 单个地标失效时，核对当前区域 ID、地形文件名和子块坐标。界面报「无法识别当前游戏版本」时，先核对游戏可执行文件和 `GameStates` 特征码在 `.text` 段的匹配情况，再对照 GameHelper2 的变更。入口可读但多个已知区域同时失效时，检查副本读取和地图界面的结构偏移。地标可以显示但整体偏移时，检查地图投影和覆盖层的窗口坐标。 [副本读取与地图投影](../electron/gameRadarMemory.ts) · [覆盖层实现](../electron/gameOverlayProbe.ts)
-3. **同步 GameHelper2。** 核对新版的兴趣点、首领房和楼梯规则表，更新固定提交和各表的 SHA-256。若上游新增或修改名称，按需补充中文译名。新增区域或区域 ID 变动时，核对 PoE2DB 名称和游戏内实际区域 ID。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json) · [快照维护](story-guide-content-maintenance-and-editor.md#快照与绑定维护)
+3. **同步 GameHelper2。** 核对新版的兴趣点、首领房和楼梯规则表，更新固定提交和各表的 SHA-256。若上游新增或修改名称，按需补充中文译名。新增区域或区域 ID 变动时，核对 PoE2DB 名称和游戏内实际区域 ID。 [中文译名](../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json)
 4. **进图验证并留档。** 修改译名后重启开发版。修改 `electron/` 后按仓库流程重建主进程并重启开发版。回归葛瑞爾林，再验证所有受影响的地图，尽量使用新开的副本。核对出口方向、标签与实际地形，并检查地图平移、缩放及跨屏 DPI 时的对齐。记录游戏版本和区服、采用的上游提交、实测区域 ID、命中的规则键及结果。当前原生地图图标精确对齐、平移缩放和跨屏 DPI 仍待实测。 [开发环境说明](../AGENTS.md)

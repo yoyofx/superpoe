@@ -1,7 +1,7 @@
 {
   "name": "superpoe2",
   "private": true,
-  "version": "0.6.7",
+  "version": "0.7.0",
   "superpoe": {
     "gameVersion": "1.0",
     "revision": 4,
@@ -16,7 +16,7 @@
     "dev:website": "vite website --host 127.0.0.1 --port 4173",
     "dev:server": "tsx server/index.ts",
     "dev:restart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/restart-dev.ps1",
-    "build:electron:main": "tsc -p tsconfig.electron.json && esbuild electron/marketPreload.ts --bundle --platform=node --format=cjs --external:electron --loader:.webp=dataurl --outfile=dist-electron/electron/marketPreload.cjs && esbuild electron/opportunityPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/opportunityPreload.cjs && esbuild electron/priceCheck/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/priceCheckPreload.cjs && esbuild electron/findBetterPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/findBetterPreload.cjs && esbuild electron/equipmentTryOnPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/equipmentTryOnPreload.cjs && esbuild electron/timerPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/timerPreload.cjs && esbuild electron/agent/quickPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/agentQuickPreload.cjs",
+    "build:electron:main": "tsc -p tsconfig.electron.json && esbuild electron/marketPreload.ts --bundle --platform=node --format=cjs --external:electron --loader:.webp=dataurl --outfile=dist-electron/electron/marketPreload.cjs && esbuild electron/opportunityPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/opportunityPreload.cjs && esbuild electron/priceCheck/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/priceCheckPreload.cjs && esbuild electron/findBetterPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/findBetterPreload.cjs && esbuild electron/equipmentTryOnPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/equipmentTryOnPreload.cjs && esbuild electron/equipmentCalculatorPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/equipmentCalculatorPreload.cjs && esbuild electron/timerPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/timerPreload.cjs && esbuild electron/agent/quickPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/agentQuickPreload.cjs && esbuild electron/referenceOverlayPreload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/electron/referenceOverlayPreload.cjs",
     "dev:electron:main": "npm run build:electron:main && wait-on http://127.0.0.1:3000 && electron .",
     "dev:electron": "concurrently -k \"npm run dev:renderer\" \"cross-env ELECTRON_RENDERER_URL=http://127.0.0.1:3000 npm run dev:electron:main\"",
     "build:electron": "cross-env ELECTRON_BUILD=true npm run build && npm run build:electron:main",
@@ -53,6 +53,9 @@
     "pipeline:manifest": "python scripts/build_resource_manifest.py 1_0",
     "pipeline:rune-details": "python scripts/build_rune_details.py",
     "pipeline:item-bases": "python scripts/build_item_base_data.py",
+    "pipeline:client-base-item-types": "python scripts/build_client_base_item_types.py",
+    "pipeline:named-modifiers": "python scripts/build_poe2db_named_modifiers.py",
+    "pipeline:passive-modifiers": "tsx scripts/build_pob_passive_modifiers.ts 1_0",
     "pipeline:xiletrade": "node scripts/build_xiletrade_parser_catalog.mjs",
     "pipeline:poe2-currency-localization": "node scripts/build-poe2-currency-localization.mjs",
     "pipeline:all": "node scripts/run_pipeline_all.mjs"

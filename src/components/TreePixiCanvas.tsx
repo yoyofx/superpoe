@@ -70,8 +70,8 @@ const TEXTURE_CONNECTOR_MIN_ZOOM = 0.26
 const NORMAL_SIMPLIFIED_CONNECTOR_SCREEN_WIDTH = 0.75
 const ALLOCATED_SIMPLIFIED_CONNECTOR_SCREEN_WIDTH = 1.45
 const SIMPLIFIED_CONNECTOR_BATCH_QUADS = 512
-const ALLOCATED_PATH_COLOR = 0xF2CF67
-const NORMAL_CONNECTOR_COLOR = 0x747E94
+const ALLOCATED_PATH_COLOR = 0xC3C6CD
+const NORMAL_CONNECTOR_COLOR = 0x4D5057
 const PREVIEW_CACHE_LIMIT = 256
 const JEWEL_RADIUS_MULTIPLIER_FALLBACK = 1.2
 const JEWEL_RADIUS_ACTUAL_COLOR = 0xDCE8FF
@@ -316,7 +316,7 @@ function drawRadiusDefinition(
   multiplier: number,
   requestRender: () => void,
 ): void {
-  const color = jewelRadiusColor(definition.color, 0x7DD3FC)
+  const color = jewelRadiusColor(definition.color, 0x8896AA)
   drawRingRadius(container, fallback, x, y, definition.inner, definition.outer, multiplier, color, 1, requestRender)
 }
 
@@ -1111,7 +1111,7 @@ export function TreePixiCanvas() {
 
             if (!drewSprite) {
               const fallback = new Graphics()
-              fallback.circle(sx, sy, sr).fill({ color: hexToNumber(isAllocated ? (weaponSetColor ?? '#4A9EFF') : NODE_COLOR[node.type] ?? '#888') })
+              fallback.circle(sx, sy, sr).fill({ color: hexToNumber(isAllocated ? (weaponSetColor ?? '#BDBDBD') : NODE_COLOR[node.type] ?? '#888') })
               fallback.circle(sx, sy, sr).stroke({ color: 0xffffff, alpha: 0.12, width: 0.8 })
               nodeLayer.addChild(fallback)
               addNodeCullTarget(id, fallback)
@@ -1153,7 +1153,7 @@ export function TreePixiCanvas() {
           .fill({ color: jewelColor(jewel), alpha: 0.96 })
         gem
           .circle(point[0], point[1], radius + 2)
-          .stroke({ color: 0xFFF3C4, width: 1.5, alpha: 0.95 })
+          .stroke({ color: 0xECEEF2, width: 1.5, alpha: 0.95 })
         gem
           .circle(point[0] - radius * 0.25, point[1] - radius * 0.3, Math.max(1.5, radius * 0.22))
           .fill({ color: 0xFFFFFF, alpha: 0.8 })
@@ -1402,7 +1402,7 @@ export function TreePixiCanvas() {
     const roots = getImplicitRootIds({ treeData, selectedClassId, selectedAscendancyId })
     const previewColor = weaponSetMode === 1 || weaponSetMode === 2
       ? hexToNumber(WEAPON_SET_COLORS[weaponSetMode])
-      : 0x7DD3FC
+      : 0x8896AA
     const previewLines = new Graphics()
     const drawnConnectors = new Set<TreeConnectorQuad>()
 
@@ -1471,8 +1471,8 @@ export function TreePixiCanvas() {
       if (!hit) continue
       highlights
         .circle(hit.x, hit.y, hit.radius + searchRadius)
-        .fill({ color: 0x2F9BFF, alpha: 0.18 })
-        .stroke({ color: 0x60A5FA, width: searchStrokeWidth, alpha: 0.98 })
+        .fill({ color: 0x8896AA, alpha: 0.18 })
+        .stroke({ color: 0xA4B0C2, width: searchStrokeWidth, alpha: 0.98 })
     }
 
     if (selectedNodeId) {
@@ -1480,8 +1480,8 @@ export function TreePixiCanvas() {
       if (hit) {
         highlights
           .circle(hit.x, hit.y, hit.radius + 13 / zoom)
-          .fill({ color: 0xFFD700, alpha: 0.18 })
-          .stroke({ color: 0xFFD700, width: 3 / zoom, alpha: 1 })
+          .fill({ color: 0xE6E8EC, alpha: 0.16 })
+          .stroke({ color: 0xE6E8EC, width: 3 / zoom, alpha: 1 })
       }
     }
     interactionLayer.addChild(highlights)
@@ -1719,8 +1719,8 @@ export function TreePixiCanvas() {
             <div
               key={marker.id}
               className={marker.selected
-                ? 'pointer-events-auto absolute cursor-pointer rounded-full border-[3px] border-amber-300 bg-amber-300/20 shadow-[0_0_16px_rgba(251,191,36,0.95)]'
-                : 'pointer-events-auto absolute cursor-pointer rounded-full border-2 border-sky-400 bg-sky-400/15 shadow-[0_0_10px_rgba(96,165,250,0.8)]'}
+                ? 'pointer-events-auto absolute cursor-pointer rounded-full border-[3px] border-[#e9e9e9] bg-[#e9e9e9]/15 shadow-[0_0_16px_rgba(233,233,233,0.55)]'
+                : 'pointer-events-auto absolute cursor-pointer rounded-full border-2 border-[#989898] bg-[#989898]/15 shadow-[0_0_10px_rgba(152,152,152,0.5)]'}
               style={{
                 width: size,
                 height: size,
@@ -1734,12 +1734,12 @@ export function TreePixiCanvas() {
       </div>
       {attributeAllocationMenu && (
         <div
-          className="pointer-events-auto fixed z-50 min-w-40 rounded-md border border-[#806b4a] bg-[#100f0c]/[.98] p-1.5 text-sm text-[#eee4ca] shadow-2xl"
+          className="pointer-events-auto fixed z-50 min-w-40 rounded-md border border-[#1f1f1f] bg-[#060606]/[.98] p-1.5 text-sm text-[#e7e7e7] shadow-2xl"
           style={{ left: Math.min(attributeAllocationMenu.left + 10, window.innerWidth - 180), top: Math.min(attributeAllocationMenu.top + 10, window.innerHeight - 150) }}
           role="menu"
           onMouseDown={(event) => event.stopPropagation()}
         >
-          <div className="px-2 pb-1 text-[11px] uppercase tracking-wide text-[#a99a7d]">{uiText(lang, 'Choose attribute', '选择属性', '選擇屬性', '속성 선택')}</div>
+          <div className="px-2 pb-1 text-[11px] uppercase tracking-wide text-[#939393]">{uiText(lang, 'Choose attribute', '选择属性', '選擇屬性', '속성 선택')}</div>
           {([
             [1, `${uiText(lang, 'Strength', '力量', '力量', '힘')} +5`],
             [2, `${uiText(lang, 'Dexterity', '敏捷', '敏捷', '민첩')} +5`],
@@ -1748,13 +1748,13 @@ export function TreePixiCanvas() {
             <button
               key={selection}
               type="button"
-              className="block w-full rounded px-2 py-1.5 text-left hover:bg-[#806b4a]/35"
+              className="block w-full rounded px-2 py-1.5 text-left hover:bg-[#989898]/15"
               onClick={() => chooseAttributeForAllocation(selection)}
             >
               {label}
             </button>
           ))}
-          <button type="button" className="mt-1 block w-full rounded border-t border-[#3e3429] px-2 py-1.5 text-left text-[#a99a7d] hover:bg-[#806b4a]/20" onClick={() => setAttributeAllocationMenu(null)}>{uiText(lang, 'Cancel', '取消', '取消', '취소')}</button>
+          <button type="button" className="mt-1 block w-full rounded border-t border-[#181818] px-2 py-1.5 text-left text-[#939393] hover:bg-[#989898]/10" onClick={() => setAttributeAllocationMenu(null)}>{uiText(lang, 'Cancel', '取消', '取消', '취소')}</button>
         </div>
       )}
     </>

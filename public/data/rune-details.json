@@ -641,13 +641,13 @@
         "wand": {
           "type": "SoulCore",
           "stats": [
-            "30% increased Critical Hit Chance for Spells"
+            "20% increased Critical Hit Chance for Spells"
           ]
         },
         "staff": {
           "type": "SoulCore",
           "stats": [
-            "30% increased Critical Hit Chance for Spells"
+            "20% increased Critical Hit Chance for Spells"
           ]
         }
       },
@@ -689,7 +689,7 @@
         "helmet": {
           "type": "SoulCore",
           "stats": [
-            "25% increased Pin duration"
+            "25% increased Pin Duration"
           ]
         }
       },
@@ -902,13 +902,25 @@
             "Hits against you have 50% reduced Critical Damage Bonus"
           ]
         },
-        "shield": {
+        "targe": {
           "type": "SoulCore",
           "stats": [
             "Hits against you have 50% reduced Critical Damage Bonus"
           ]
         },
         "buckler": {
+          "type": "SoulCore",
+          "stats": [
+            "Hits against you have 50% reduced Critical Damage Bonus"
+          ]
+        },
+        "crest shield": {
+          "type": "SoulCore",
+          "stats": [
+            "Hits against you have 50% reduced Critical Damage Bonus"
+          ]
+        },
+        "tower shield": {
           "type": "SoulCore",
           "stats": [
             "Hits against you have 50% reduced Critical Damage Bonus"
@@ -1079,7 +1091,7 @@
         "gloves": {
           "type": "SoulCore",
           "stats": [
-            "Your Energy Shield Recharge starts when your Minions are Reformed"
+            "Your Energy Shield Recharge starts when your Minions are Revived by the timer"
           ]
         },
         "body armour": {
@@ -1215,13 +1227,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Fire Damage"
+            "Gain 14% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Fire Damage"
+            "Gain 14% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
@@ -1248,13 +1260,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Cold Damage"
+            "Gain 14% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Cold Damage"
+            "Gain 14% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
@@ -1281,13 +1293,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Lightning Damage"
+            "Gain 14% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 8% of Damage as Extra Lightning Damage"
+            "Gain 14% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
@@ -1314,13 +1326,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "25% increased Spell Damage"
+            "40% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "25% increased Spell Damage"
+            "40% increased Spell Damage"
           ]
         },
         "armour": {
@@ -1341,25 +1353,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 4% of Physical Damage as Life"
+            "Leeches 6% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+40 to maximum Energy Shield"
+            "+45 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+40 to maximum Energy Shield"
+            "+45 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+45 to maximum Life"
+            "+60 to maximum Life"
           ]
         }
       },
@@ -1374,7 +1386,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 3% of Physical Damage as Mana"
+            "Leeches 6% of Physical Damage as Mana"
           ]
         },
         "wand": {
@@ -1479,19 +1491,19 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 12% of maximum Energy Shield"
+            "Add 12% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 12% of maximum Energy Shield"
+            "Add 12% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+75 to Stun Threshold"
+            "+80 to Stun and Ailment Threshold"
           ]
         }
       },
@@ -1545,13 +1557,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Fire Damage"
+            "Gain 12% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Fire Damage"
+            "Gain 12% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
@@ -1578,13 +1590,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Cold Damage"
+            "Gain 12% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Cold Damage"
+            "Gain 12% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
@@ -1611,13 +1623,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Lightning Damage"
+            "Gain 12% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 6% of Damage as Extra Lightning Damage"
+            "Gain 12% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
@@ -1644,13 +1656,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "20% increased Spell Damage"
+            "25% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "20% increased Spell Damage"
+            "25% increased Spell Damage"
           ]
         },
         "armour": {
@@ -1671,7 +1683,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 3% of Physical Damage as Life"
+            "Leeches 5% of Physical Damage as Life"
           ]
         },
         "wand": {
@@ -1704,7 +1716,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 2% of Physical Damage as Mana"
+            "Leeches 5% of Physical Damage as Mana"
           ]
         },
         "wand": {
@@ -1809,19 +1821,19 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 10% of maximum Energy Shield"
+            "Add 10% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 10% of maximum Energy Shield"
+            "Add 10% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+50 to Stun Threshold"
+            "+50 to Stun and Ailment Threshold"
           ]
         }
       },
@@ -1875,13 +1887,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Fire Damage"
+            "Gain 16% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Fire Damage"
+            "Gain 16% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
@@ -1908,13 +1920,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Cold Damage"
+            "Gain 16% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Cold Damage"
+            "Gain 16% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
@@ -1941,13 +1953,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Lightning Damage"
+            "Gain 16% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 10% of Damage as Extra Lightning Damage"
+            "Gain 16% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
@@ -1974,13 +1986,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "30% increased Spell Damage"
+            "50% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "30% increased Spell Damage"
+            "50% increased Spell Damage"
           ]
         },
         "armour": {
@@ -2001,25 +2013,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 5% of Physical Damage as Life"
+            "Leeches 7% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+50 to maximum Energy Shield"
+            "+60 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+50 to maximum Energy Shield"
+            "+60 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Life"
+            "+75 to maximum Life"
           ]
         }
       },
@@ -2034,7 +2046,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 4% of Physical Damage as Mana"
+            "Leeches 7% of Physical Damage as Mana"
           ]
         },
         "wand": {
@@ -2139,19 +2151,19 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 14% of maximum Energy Shield"
+            "Add 14% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 14% of maximum Energy Shield"
+            "Add 14% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+100 to Stun Threshold"
+            "+110 to Stun and Ailment Threshold"
           ]
         }
       },
@@ -2205,13 +2217,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Fire Damage"
+            "Gain 18% of Damage as Extra Fire Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Fire Damage"
+            "Gain 18% of Damage as Extra Fire Damage"
           ]
         },
         "armour": {
@@ -2238,13 +2250,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Cold Damage"
+            "Gain 18% of Damage as Extra Cold Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Cold Damage"
+            "Gain 18% of Damage as Extra Cold Damage"
           ]
         },
         "armour": {
@@ -2271,13 +2283,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Lightning Damage"
+            "Gain 18% of Damage as Extra Lightning Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 12% of Damage as Extra Lightning Damage"
+            "Gain 18% of Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
@@ -2304,13 +2316,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "35% increased Spell Damage"
+            "60% increased Spell Damage"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "35% increased Spell Damage"
+            "60% increased Spell Damage"
           ]
         },
         "armour": {
@@ -2331,25 +2343,25 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 6% of Physical Damage as Life"
+            "Leeches 8% of Physical Damage as Life"
           ]
         },
         "wand": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Energy Shield"
+            "+75 to maximum Energy Shield"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "+60 to maximum Energy Shield"
+            "+75 to maximum Energy Shield"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+75 to maximum Life"
+            "+90 to maximum Life"
           ]
         }
       },
@@ -2364,7 +2376,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Leeches 5% of Physical Damage as Mana"
+            "Leeches 8% of Physical Damage as Mana"
           ]
         },
         "wand": {
@@ -2469,19 +2481,19 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 16% of maximum Energy Shield"
+            "Add 16% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain additional Stun Threshold equal to 16% of maximum Energy Shield"
+            "Add 16% of maximum Energy Shield to your Stun Threshold"
           ]
         },
         "armour": {
           "type": "Rune",
           "stats": [
-            "+125 to Stun Threshold"
+            "+140 to Stun and Ailment Threshold"
           ]
         }
       },
@@ -3012,7 +3024,7 @@
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Minions gain 10% of their Physical Damage as Extra Lightning Damage"
+            "Minions Gain 10% of their Physical Damage as Extra Lightning Damage"
           ]
         },
         "armour": {
@@ -3123,13 +3135,13 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "Gain 5% of Damage as Extra Damage of all Elements"
+            "Gain 7% of Damage as Extra Damage of all Elements"
           ]
         },
         "staff": {
           "type": "Rune",
           "stats": [
-            "Gain 5% of Damage as Extra Damage of all Elements"
+            "Gain 7% of Damage as Extra Damage of all Elements"
           ]
         }
       },
@@ -3687,13 +3699,25 @@
     "wardingruneofstability": {
       "name": "Warding Rune of Stability",
       "variants": {
-        "shield": {
+        "targe": {
           "type": "Rune",
           "stats": [
             "+4 to Stun Threshold per 10 maximum Runic Ward"
           ]
         },
         "buckler": {
+          "type": "Rune",
+          "stats": [
+            "+4 to Stun Threshold per 10 maximum Runic Ward"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "+4 to Stun Threshold per 10 maximum Runic Ward"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "+4 to Stun Threshold per 10 maximum Runic Ward"
@@ -3802,7 +3826,7 @@
         "caster": {
           "type": "Rune",
           "stats": [
-            "40% less Mana Regeneration Rate",
+            "60% less Mana Regeneration Rate",
             "Mana Recovery from Regeneration is also applied to Runic Ward"
           ]
         }
@@ -3948,7 +3972,7 @@
         "bow": {
           "type": "Rune",
           "stats": [
-            "+50% Surpassing chance to fire an additional Arrow"
+            "Bow Attacks have +50% Surpassing chance to fire an additional Projectile"
           ]
         }
       },
@@ -3961,6 +3985,12 @@
       "name": "Ancient Rune of Dueling",
       "variants": {
         "buckler": {
+          "type": "Rune",
+          "stats": [
+            "30% increased Parried Debuff Magnitude"
+          ]
+        },
+        "targe": {
           "type": "Rune",
           "stats": [
             "30% increased Parried Debuff Magnitude"
@@ -3978,7 +4008,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "10% chance for Slam Skills you use yourself to cause an additional Aftershock"
+            "10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
           ]
         }
       },
@@ -4023,7 +4053,7 @@
         "quarterstaff": {
           "type": "Rune",
           "stats": [
-            "50% increased Immobilisation buildup"
+            "50% increased Immobilisation Buildup"
           ]
         }
       },
@@ -4125,7 +4155,25 @@
     "ancientruneofretaliation": {
       "name": "Ancient Rune of Retaliation",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "8% increased Attack Speed if you have Blocked Recently"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "8% increased Attack Speed if you have Blocked Recently"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "8% increased Attack Speed if you have Blocked Recently"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "8% increased Attack Speed if you have Blocked Recently"
@@ -4152,13 +4200,25 @@
             "+80 to maximum Life"
           ]
         },
-        "shield": {
+        "targe": {
           "type": "Rune",
           "stats": [
             "Recover 15 Life when you Block"
           ]
         },
         "buckler": {
+          "type": "Rune",
+          "stats": [
+            "Recover 15 Life when you Block"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "Recover 15 Life when you Block"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "Recover 15 Life when you Block"
@@ -4191,19 +4251,19 @@
         "zh-rTW": "崇敬狩獵符文"
       }
     },
-    "runeofacrobatics": {
-      "name": "Rune of Acrobatics",
+    "runeofliberation": {
+      "name": "Rune of Liberation",
       "variants": {
         "weapon": {
           "type": "Rune",
           "stats": [
-            "Flasks gain 0.2 charges per Second"
+            "+1 Charm Slot"
           ]
         },
         "caster": {
           "type": "Rune",
           "stats": [
-            "Flasks gain 0.2 charges per Second"
+            "+1 Charm Slot"
           ]
         },
         "boots": {
@@ -4214,8 +4274,8 @@
         }
       },
       "localizedNames": {
-        "zh-rCN": "杂技符文",
-        "zh-rTW": "崇敬巧技符文"
+        "zh-rCN": "解放符文",
+        "zh-rTW": "崇敬解放符文"
       }
     },
     "runeofculmination": {
@@ -4453,6 +4513,51 @@
         "zh-rTW": "崇敬對峙符文"
       }
     },
+    "ancientruneofextraction": {
+      "name": "Ancient Rune of Extraction",
+      "variants": {
+        "dagger": {
+          "type": "Rune",
+          "stats": [
+            "30% Surpassing chance to extract an additional Impale"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "提取之远古符文",
+        "zh-rTW": "遠古榨取符文"
+      }
+    },
+    "ancientruneofblades": {
+      "name": "Ancient Rune of Blades",
+      "variants": {
+        "sword": {
+          "type": "Rune",
+          "stats": [
+            "20% reduced Movement Speed Penalty while Readied"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "利刃之远古符文",
+        "zh-rTW": "遠古刀刃符文"
+      }
+    },
+    "ancientruneofmechanism": {
+      "name": "Ancient Rune of Mechanism",
+      "variants": {
+        "trap": {
+          "type": "Rune",
+          "stats": [
+            "Traps have 15% Surpassing Chance to Rearm"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "机关之远古符文",
+        "zh-rTW": "遠古機關符文"
+      }
+    },
     "serlestriumph": {
       "name": "Serle's Triumph",
       "variants": {
@@ -4681,8 +4786,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "50% chance to inflict Bleeding on Hit",
-            "50% reduced Slowing Potency of Debuffs on You"
+            "120 to 160 Physical Thorns damage"
           ]
         }
       },
@@ -4712,8 +4816,8 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "Gain 5 Rage when Hit by an Enemy",
-            "Gain 10 Rage when Critically Hit by an Enemy"
+            "Every Rage also grants 1 Life Regeneration per second",
+            "Gain 5 Rage when Hit by an Enemy"
           ]
         }
       },
@@ -4775,7 +4879,7 @@
         "body armour": {
           "type": "Rune",
           "stats": [
-            "25% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half"
+            "20% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half"
           ]
         }
       },
@@ -4784,8 +4888,8 @@
         "zh-rTW": "傳承．束縛"
       }
     },
-    "legacyofhornsofbynden": {
-      "name": "Legacy of Horns of Bynden",
+    "legacyofhornsofbrynden": {
+      "name": "Legacy of Horns of Brynden",
       "variants": {
         "helmet": {
           "type": "Rune",
@@ -4853,8 +4957,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Charms gain 1 charge per Second",
-            "+1 Charm Slot"
+            "Use a Random Charm when you Deflect a Hit"
           ]
         }
       },
@@ -4937,7 +5040,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Aggravate Bleeding on targets you Critically Hit with Attacks"
+            "50% chance to Aggravate Bleeding on targets you Critically Hit with Attacks"
           ]
         }
       },
@@ -5073,7 +5176,7 @@
         "boots": {
           "type": "Rune",
           "stats": [
-            "Your speed is unaffected by Slows"
+            "66% reduced Slowing Potency of Debuffs on You"
           ]
         }
       },
@@ -5115,10 +5218,28 @@
     "legacyofdionadair": {
       "name": "Legacy of Dionadair",
       "variants": {
-        "shield": {
+        "targe": {
           "type": "Rune",
           "stats": [
-            "Double Stun Threshold while Shield is Raised"
+            "Stun Threshold is Doubled while Blocking"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "Stun Threshold is Doubled while Blocking"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "Stun Threshold is Doubled while Blocking"
+          ]
+        },
+        "tower shield": {
+          "type": "Rune",
+          "stats": [
+            "Stun Threshold is Doubled while Blocking"
           ]
         }
       },
@@ -5130,7 +5251,25 @@
     "legacyofwulfsbane": {
       "name": "Legacy of Wulfsbane",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "Intimidate Enemies on Block for 8 seconds"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "Intimidate Enemies on Block for 8 seconds"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "Intimidate Enemies on Block for 8 seconds"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "Intimidate Enemies on Block for 8 seconds"
@@ -5145,7 +5284,25 @@
     "legacyofchernobogspillar": {
       "name": "Legacy of Chernobog's Pillar",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "Gain 1% of damage as Fire damage per 2% Chance to Block"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "Gain 1% of damage as Fire damage per 2% Chance to Block"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "Gain 1% of damage as Fire damage per 2% Chance to Block"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "Gain 1% of damage as Fire damage per 2% Chance to Block"
@@ -5160,7 +5317,25 @@
     "legacyofalkemeira": {
       "name": "Legacy of Alkem Eira",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "30% of damage Blocked is Recouped as Mana"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "30% of damage Blocked is Recouped as Mana"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "30% of damage Blocked is Recouped as Mana"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "30% of damage Blocked is Recouped as Mana"
@@ -5175,7 +5350,25 @@
     "legacyofoaksworn": {
       "name": "Legacy of Oaksworn",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "50% increased Life Regeneration rate"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "50% increased Life Regeneration rate"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "50% increased Life Regeneration rate"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "50% increased Life Regeneration rate"
@@ -5284,7 +5477,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "+5% to Critical Hit Chance",
+            "+3% to Critical Hit Chance",
             "Maim on Critical Hit"
           ]
         }
@@ -5300,7 +5493,7 @@
         "two hand mace": {
           "type": "Rune",
           "stats": [
-            "25% chance for Slam Skills you use yourself to cause an additional Aftershock"
+            "40% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
           ]
         }
       },
@@ -5330,7 +5523,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "+2 to Level of all Spell Skills"
+            "After spending 200 mana your next Plant skill will be Overgrown"
           ]
         }
       },
@@ -5436,8 +5629,7 @@
         "quarterstaff": {
           "type": "Rune",
           "stats": [
-            "Adds 4 to 8 Physical Damage",
-            "Causes Bleeding on Hit"
+            "Adds 10 to 17 Physical Damage"
           ]
         }
       },
@@ -5510,7 +5702,28 @@
     "legacyofsvalinn": {
       "name": "Legacy of Svalinn",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "Chance to Block Damage is Lucky",
+            "You take 20% of damage from Blocked Hits"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "Chance to Block Damage is Lucky",
+            "You take 20% of damage from Blocked Hits"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "Chance to Block Damage is Lucky",
+            "You take 20% of damage from Blocked Hits"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "Chance to Block Damage is Lucky",
@@ -5529,9 +5742,7 @@
         "helmet": {
           "type": "Rune",
           "stats": [
-            "Alternating every 5 seconds:",
-            "Take 20% less Damage from Hits",
-            "Take 20% less Damage over time"
+            "Runic Influx"
           ]
         }
       },
@@ -5556,10 +5767,28 @@
         "zh-rTW": "傳承．歐洛瓦沙拉"
       }
     },
-    "legacyofaworthyfoe": {
-      "name": "Legacy of A Worthy Foe",
+    "legacyofeyesoftherunefather": {
+      "name": "Legacy of Eyes of the Runefather",
       "variants": {
-        "shield": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "Off-hand Hits inflict Runefather's Challenge"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "Off-hand Hits inflict Runefather's Challenge"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "Off-hand Hits inflict Runefather's Challenge"
+          ]
+        },
+        "tower shield": {
           "type": "Rune",
           "stats": [
             "Off-hand Hits inflict Runefather's Challenge"
@@ -5567,8 +5796,8 @@
         }
       },
       "localizedNames": {
-        "zh-rCN": "劲敌之遗产",
-        "zh-rTW": "傳承．崇敬之敵"
+        "zh-rCN": "符父之眼之遗产",
+        "zh-rTW": "傳承．符文之父的視界"
       }
     },
     "legacyofserlesgrit": {
@@ -5592,7 +5821,7 @@
         "wand": {
           "type": "Rune",
           "stats": [
-            "75% increased effect of Socketed Runes"
+            "65% increased effect of Socketed Runes"
           ]
         }
       },
@@ -5614,6 +5843,175 @@
       "localizedNames": {
         "zh-rCN": "毁面者之遗产",
         "zh-rTW": "傳承．毀面者"
+      }
+    },
+    "legacyofwintersbite": {
+      "name": "Legacy of Winter's Bite",
+      "variants": {
+        "dagger": {
+          "type": "Rune",
+          "stats": [
+            "Treat Cold Damage as though it was Physical for determining Impale Magnitude"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "寒冬噬咬之遗产",
+        "zh-rTW": "傳承．寒冬嚙蝕"
+      }
+    },
+    "legacyofshiversting": {
+      "name": "Legacy of Shiversting",
+      "variants": {
+        "two hand sword": {
+          "type": "Rune",
+          "stats": [
+            "Cannot be Frozen"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "寒光剑之遗产",
+        "zh-rTW": "傳承．寒光劍"
+      }
+    },
+    "legacyofgreentusk": {
+      "name": "Legacy of Greentusk",
+      "variants": {
+        "one hand sword": {
+          "type": "Rune",
+          "stats": [
+            "Parried Debuff lasts for an additional +1 second"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "翠绿獠牙之遗产",
+        "zh-rTW": "傳承．綠獠牙"
+      }
+    },
+    "legacyofbluetongue": {
+      "name": "Legacy of Bluetongue",
+      "variants": {
+        "one hand sword": {
+          "type": "Rune",
+          "stats": [
+            "75% increased Damage while on Low Mana"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "幽蓝毒舌之遗产",
+        "zh-rTW": "傳承．藍舌"
+      }
+    },
+    "legacyofredbeak": {
+      "name": "Legacy of Redbeak",
+      "variants": {
+        "one hand sword": {
+          "type": "Rune",
+          "stats": [
+            "75% increased Damage while on Low Life"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "赤红短刃之遗产",
+        "zh-rTW": "傳承．赤紅短刃"
+      }
+    },
+    "legacyofaegisaurora": {
+      "name": "Legacy of Aegis Aurora",
+      "variants": {
+        "targe": {
+          "type": "Rune",
+          "stats": [
+            "+5% Chance to Block"
+          ]
+        },
+        "buckler": {
+          "type": "Rune",
+          "stats": [
+            "+5% Chance to Block"
+          ]
+        },
+        "crest shield": {
+          "type": "Rune",
+          "stats": [
+            "+5% Chance to Block"
+          ]
+        },
+        "tower shield": {
+          "type": "Rune",
+          "stats": [
+            "+5% Chance to Block"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "幻芒圣盾之遗产",
+        "zh-rTW": "傳承．幻芒聖盾"
+      }
+    },
+    "legacyofthefallenformation": {
+      "name": "Legacy of The Fallen Formation",
+      "variants": {
+        "body armour": {
+          "type": "Rune",
+          "stats": [
+            "Allies in your Presence Regenerate Life equal to 2% of your maximum Life per second",
+            "Allies in your Presence Regenerate Mana equal to 2% of your maximum Mana per second"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "溃灭之阵之遗产",
+        "zh-rTW": "傳承．殞落之形"
+      }
+    },
+    "legacyofseskesspoon": {
+      "name": "Legacy of Seske's Spoon",
+      "variants": {
+        "dagger": {
+          "type": "Rune",
+          "stats": [
+            "Hits Daze enemies that are on full life"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "塞丝克的汤匙之遗产",
+        "zh-rTW": "傳承．瑟絲可的湯匙"
+      }
+    },
+    "legacyofervigscane": {
+      "name": "Legacy of Ervig's Cane",
+      "variants": {
+        "staff": {
+          "type": "Rune",
+          "stats": [
+            "Enemies you Heavy Stun are permanently Crushed"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "厄维格之杖之遗产",
+        "zh-rTW": "傳承．厄維格之杖"
+      }
+    },
+    "legacyofgatecrasher": {
+      "name": "Legacy of Gatecrasher",
+      "variants": {
+        "crossbow": {
+          "type": "Rune",
+          "stats": [
+            "Physical Damage from Hits also Contributes to Shock Chance"
+          ]
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "破门者之遗产",
+        "zh-rTW": "傳承．破門者"
       }
     },
     "emergentvigour": {
@@ -5753,7 +6151,7 @@
         "weapon": {
           "type": "Idol",
           "stats": [
-            "25% reduced Poison Duration",
+            "Poisons you inflict deal Damage 10% slower",
             "Targets can be affected by +1 of your Poisons at the same time"
           ]
         },
@@ -5844,7 +6242,7 @@
         "sceptre": {
           "type": "Idol",
           "stats": [
-            "Flasks gain 0.2 charges per Second"
+            "Flasks gain 0.3 charges per Second"
           ]
         }
       },
@@ -6045,13 +6443,25 @@
     "oxidol": {
       "name": "Ox Idol",
       "variants": {
-        "shield": {
+        "targe": {
           "type": "Idol",
           "stats": [
             "15% increased Block chance"
           ]
         },
         "buckler": {
+          "type": "Idol",
+          "stats": [
+            "15% increased Block chance"
+          ]
+        },
+        "crest shield": {
+          "type": "Idol",
+          "stats": [
+            "15% increased Block chance"
+          ]
+        },
+        "tower shield": {
           "type": "Idol",
           "stats": [
             "15% increased Block chance"
@@ -6096,7 +6506,7 @@
         "body armour": {
           "type": "Idol",
           "stats": [
-            "Idols socketed in this item gain the benefits of their Bonded modifiers"
+            "Other Idols socketed in this item gain the benefits of their Bonded modifiers"
           ]
         },
         "sceptre": {
@@ -6114,16 +6524,28 @@
     "idolofgreust": {
       "name": "Idol of Greust",
       "variants": {
-        "shield": {
+        "buckler": {
+          "type": "Idol",
+          "stats": [
+            "Gain Deflection Rating equal to 20% of Evasion Rating"
+          ]
+        },
+        "targe": {
+          "type": "Idol",
+          "stats": [
+            "Gain Deflection Rating equal to 20% of Evasion Rating"
+          ]
+        },
+        "tower shield": {
           "type": "Idol",
           "stats": [
             "+25% of Armour also applies to Elemental Damage"
           ]
         },
-        "buckler": {
+        "crest shield": {
           "type": "Idol",
           "stats": [
-            "Gain Deflection Rating equal to 20% of Evasion Rating"
+            "+25% of Armour also applies to Elemental Damage"
           ]
         },
         "sceptre": {
@@ -6144,7 +6566,7 @@
         "boots": {
           "type": "Idol",
           "stats": [
-            "30% increased Skill Effect Duration with Plant Skills"
+            "30% increased Skill Effect Duration for Plant Skills"
           ]
         },
         "sceptre": {
@@ -6246,7 +6668,7 @@
     "idolofsilk": {
       "name": "Idol of Silk",
       "variants": {
-        "shield": {
+        "targe": {
           "type": "Idol",
           "stats": [
             "15% increased Block chance while your Companion is in your Presence"
@@ -6254,7 +6676,21 @@
         },
         "buckler": {
           "type": "Idol",
-          "stats": []
+          "stats": [
+            "15% increased Block chance while your Companion is in your Presence"
+          ]
+        },
+        "crest shield": {
+          "type": "Idol",
+          "stats": [
+            "15% increased Block chance while your Companion is in your Presence"
+          ]
+        },
+        "tower shield": {
+          "type": "Idol",
+          "stats": [
+            "15% increased Block chance while your Companion is in your Presence"
+          ]
         },
         "sceptre": {
           "type": "Idol",
@@ -6271,11 +6707,25 @@
     "idolofthesycophant": {
       "name": "Idol of the Sycophant",
       "variants": {
-        "martial weapon wand or staff": {
+        "weapon": {
           "type": "Idol",
           "stats": [
-            "-20% to all Elemental Resistances",
-            "Gain 20% of Damage as Extra Damage of a random Element"
+            "Gain 20% of Damage as Extra Damage of a random Element",
+            "-20% to all Elemental Resistances"
+          ]
+        },
+        "wand": {
+          "type": "Idol",
+          "stats": [
+            "Gain 20% of Damage as Extra Damage of a random Element",
+            "-20% to all Elemental Resistances"
+          ]
+        },
+        "staff": {
+          "type": "Idol",
+          "stats": [
+            "Gain 20% of Damage as Extra Damage of a random Element",
+            "-20% to all Elemental Resistances"
           ]
         },
         "sceptre": {
@@ -6294,7 +6744,21 @@
     "idolofthemartyr": {
       "name": "Idol of the Martyr",
       "variants": {
-        "martial weapon wand or staff": {
+        "weapon": {
+          "type": "Idol",
+          "stats": [
+            "25% reduced Spirit",
+            "Meta Skills gain 40% increased Energy"
+          ]
+        },
+        "wand": {
+          "type": "Idol",
+          "stats": [
+            "25% reduced Spirit",
+            "Meta Skills gain 40% increased Energy"
+          ]
+        },
+        "staff": {
           "type": "Idol",
           "stats": [
             "25% reduced Spirit",
@@ -6317,11 +6781,25 @@
     "idolofthepharisee": {
       "name": "Idol of the Pharisee",
       "variants": {
-        "martial weapon wand or staff": {
+        "weapon": {
           "type": "Idol",
           "stats": [
-            "30% reduced maximum Mana",
-            "Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana"
+            "Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana",
+            "30% reduced maximum Mana"
+          ]
+        },
+        "wand": {
+          "type": "Idol",
+          "stats": [
+            "Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana",
+            "30% reduced maximum Mana"
+          ]
+        },
+        "staff": {
+          "type": "Idol",
+          "stats": [
+            "Gain 2% of Damage as Extra Physical Damage per ten percent missing Mana",
+            "30% reduced maximum Mana"
           ]
         },
         "sceptre": {
@@ -6467,7 +6945,7 @@
         "gloves": {
           "type": "Idol",
           "stats": [
-            "+5% to maximum Block chance if you've Blocked with a raised Shield Recently"
+            "+5% to maximum Block chance if you've Blocked a Hit with a Blocking Skill Recently"
           ]
         },
         "body armour": {
@@ -6500,7 +6978,7 @@
         "boots": {
           "type": "Idol",
           "stats": [
-            "Your speed is Unaffected by Slows while Sprinting"
+            "Your speed is unaffected by Slows while Sprinting"
           ]
         }
       },
@@ -6578,6 +7056,33 @@
         "ko-KR": "전투 격분"
       }
     },
+    "icefragments": {
+      "name": "Ice Fragments",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Projectiles which explode to deal Attack Cold Damage in an area after a short delay."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "冰霜碎片由多种技能创造，并在一个区域内引爆以造成冰霜伤害。如果一个技能同时创造多个冰晶碎片，其中只有一个碎片能对同一个敌人造成伤害。\r\n\r\n某些技能可以与冰霜碎片互动。除非另有说明，每个冰霜碎片在其存续期间，只能与单个技能互动一次。"
+            ],
+            "zh-rTW": [
+              "寒冰碎片會由多種技能產生，引爆時對一定範圍內造成冰冷傷害。如果一個技能會同時創造複數寒冰碎片，僅有一枚可以對同一名敵人造成傷害。\r\n\r\n部分技能可以和寒冰碎片互動。除非特別註明，每個寒冰碎片在效果期間只能與一次技能使用產生互動。"
+            ],
+            "ko-KR": [
+              "얼음 파편은 다양한 스킬로 생성되고 일정 범위 내에서 기폭되어 냉기 피해를 줍니다. 스킬이 동시에 여러 개의 얼음 파편을 생성하면, 그중 하나만 적 하나에게 피해를 줄 수 있습니다.\r\n\r\n일부 스킬은 얼음 파편과 상호작용합니다. 따로 언급이 없을 시, 얼음 파편마다 사라지기 전까지 하나의 스킬과만 상호작용할 수 있습니다."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "冰霜碎片",
+        "zh-rTW": "寒冰碎片",
+        "ko-KR": "얼음 파편"
+      }
+    },
     "heraldofplague": {
       "name": "Herald of Plague",
       "variants": {
@@ -6611,7 +7116,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, killing Shocked enemies with a non-Herald Attack Hit will cause subsequent Attack Hits to release lightning bolts which dealAttack damage to all surrounding enemies."
+            "While active, killing Shocked enemies with a non-Herald Attack Hit will cause subsequent Attack Hits to release lightning bolts which deal Attack damage to all surrounding enemies."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -6632,31 +7137,35 @@
         "ko-KR": "천둥의 전령"
       }
     },
-    "miragearcher": {
-      "name": "Mirage Archer",
+    "projectedmirage": {
+      "name": "Projected Mirage",
       "variants": {
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, dodge rolling will create a Mirage that uses socketed ranged Attacks for a short duration, then vanish."
+            "While active, dodge rolling will Trigger a Mirage that uses Socketed Projectile Attacks for a short duration, then vanishes."
           ],
           "localizedStats": {
             "zh-rCN": [
-              "激活时，闪避翻滚会创造一个幻影，该幻影在短时间内使用已镶嵌的远程攻击技能，随后消失。"
+              "激活时，闪避翻滚会触发一个蜃影。蜃影会在短时间内使用已镶嵌的投射物攻击技能，随后消失。"
             ],
             "zh-rTW": [
-              "啟動時，閃避翻滾會產生一個幻影之體，在短時間內使用插槽中的遠程攻擊，之後消失。"
+              "啟動時，閃避翻滾會觸發一道幻影，在短時間內使用插槽中的投射物攻擊，之後消失。"
             ],
             "ko-KR": [
-              "활성화된 동안 회피 구르기를 하면, 신기루가 나타나서 짧은 시간 동안 장착된 원거리 공격을 사용하다가 사라집니다."
+              "활성화된 동안 회피 구르기를 사용하면, 신기루가 발동되어 짧은 시간 동안 장착된 투사체 공격을 사용하다가 사라집니다."
+            ],
+            "en": [
+              "While active, dodge rolling will Trigger a Mirage that uses Socketed Projectile Attacks for a short duration, then vanishes."
             ]
           }
         }
       },
       "localizedNames": {
-        "zh-rCN": "幻影射手",
-        "zh-rTW": "幻影射手",
-        "ko-KR": "신기루 궁수"
+        "zh-rCN": "蜃影射手",
+        "zh-rTW": "幻影投射",
+        "ko-KR": "투사된 신기루",
+        "en": "Projected Mirage"
       }
     },
     "phantasmalarrow": {
@@ -6692,7 +7201,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, stores a portion of the Poison Damage you deal. Using this Skill unleashes the stored Poison to damage and Poison enemies around you."
+            "While active, stores a portion of the Damage your Poisons are applying to targets. Using this Skill unleashes the stored Poison to damage and apply Necrotic Poison to enemies around you."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -6773,7 +7282,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, scatters caltrops in your wake when you dodge."
+            "While active, scatters caltrops in your wake when you dodge or use a Travel Skill."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -6800,7 +7309,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, periodically grants stages of a buff that gives you more Evasion per stage. Being Hit by an Enemy while you have this buff consumes all stages to damage and Knock Back enemies around you."
+            "While active, periodically grants stages of a buff that gives you more Evasion per stage. Being Hit by an Enemy while you have this buff consumes all stages to Trigger Gale Force, damaging and Knocking Back enemies around you."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -6819,6 +7328,87 @@
         "zh-rCN": "风舞者",
         "zh-rTW": "風魔舞者",
         "ko-KR": "바람의 무희"
+      }
+    },
+    "bonespearfield": {
+      "name": "Bonespear Field",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Stomp the ground causing a field of bone spears to burst out of the ground in front of you. The spears remain for a duration, or explode when enemies touch them, damaging, Maiming and Impaling them."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "重踏地面，在你前方的地面上爆发出一片骨矛。骨矛会持续一段时间，或在敌人触碰时爆炸，造成伤害，并施加瘫痪和穿刺。"
+            ],
+            "ko-KR": [
+              "지면에 발을 굴러 전방에 뼈 창의 장이 펼쳐지게 합니다. 이 창들은 일정 시간 동안 유지되거나, 적이 접촉하면 폭발하여 힘줄을 절단하고 꿰뚫습니다."
+            ],
+            "zh-rTW": [
+              "重踏地面，使前方地面竄出一片骨矛。骨矛會持續一段時間，或在敵人接觸時爆炸，造成傷害，並使其受到癱瘓與穿刺。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "骨矛大阵",
+        "ko-KR": "뼈창의 장",
+        "zh-rTW": "骨矛陣"
+      }
+    },
+    "serpentbearer": {
+      "name": "Serpent Bearer",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, store Venom while you Sprint. When your sprint ends, this skill is Triggered to unleash the stored Venom to damage and apply Necrotic Poison to enemies around you."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，在疾跑期间储存毒液。疾跑结束时，此技能会被触发，释放储存的毒液，对周围敌人造成伤害并施加腐化中毒。"
+            ],
+            "ko-KR": [
+              "활성화되어 있으면, 달리는 동안 독액을 저장합니다. 달리기가 끝날 때, 이 스킬이 발동되어 저장된 독액을 피해로 방출하고 주위 적들에게 괴사성 중독을 유발합니다."
+            ],
+            "zh-rTW": [
+              "啟動時，在你衝刺期間儲存毒液。當你的衝刺結束時，會觸發此技能以釋放儲存的毒液，對你周圍的敵人造成傷害並施加[NecroticPoison|壞死劇毒。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "剧毒蛇主",
+        "ko-KR": "독사 운반자",
+        "zh-rTW": "懷蛇之難"
+      }
+    },
+    "blazingvortex": {
+      "name": "Blazing Vortex",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Fire a skyward shot that whips up a fiery Vortex where it lands, dealing Fire damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Vortex are sucked into it, causing the Vortex to spit out a ring of copied Projectiles. Vortices last for a duration, or until they have copied a number of Projectiles. Copied Projectiles can be copied by other Vortices. Returning Projectiles cannot be copied."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "朝空中射击，在落点卷起炽焰漩涡，持续造成火焰伤害，并缓速站在其中的敌人。射向漩涡的箭矢、投出的战矛和战弩弩箭会被卷入，使漩涡向四周喷出一圈复制的投射物。漩涡会持续一段时间，或在复制一定数量的投射物后消失。复制的投射物也可被其他漩涡复制。"
+            ],
+            "ko-KR": [
+              "하늘을 향해 사격한 후 떨어진 지점에서 불타는 소용돌이를 일으켜 지속 화염 피해를 주고 소용돌이 안 적들의 이동을 방해합니다. 소용돌이를 향해 발사되는 화살과 창, 석궁 볼트는 소용돌이로 빨려 들어가고, 소용돌이가 복제된 투사체를 고리 모양으로 방출합니다. 소용돌이는 일정 시간 동안, 또는 투사체를 일정 개수 복제할 때까지 지속됩니다. 복제된 투사체는 다른 소용돌이로 복제될 수 있습니다."
+            ],
+            "zh-rTW": [
+              "朝天射出一箭，在落點捲起一道烈焰漩渦，持續造成火焰傷害並阻礙身處其中的敵人。朝漩渦發射的箭矢、投擲的長矛與十字弓矢會被吸入其中，使漩渦朝四周噴射出一圈複製的投射物。漩渦會持續一段時間，或直到複製了一定數量的投射物為止。複製的投射物可被其他漩渦再次複製。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "炽焰漩涡",
+        "ko-KR": "맹렬한 소용돌이",
+        "zh-rTW": "燃焰漩渦"
       }
     },
     "archmage": {
@@ -7205,7 +7795,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume a Corpse to create a cloud of flammable Poisonous gas. Any Burning effects or Detonator skills will explode the gas cloud, creating a fiery explosion."
+            "Consume a Corpse to create a cloud of flammable gas that inflicts Necrotic Poison on enemies within it. Detonator Skills will explode the gas cloud, creating a fiery blast."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -7340,7 +7930,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Expel your own blood as Chaining blood tendrils in a cone in front of you. Enemies Hit by the tendrils take Physical damage and are inflicted with Bleeding."
+            "Expel your own blood as Chaining blood tendrils in a cone in front of you. Enemies Hit by the tendrils take Physical damage and are inflicted with Corrupted Blood."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -7928,6 +8518,33 @@
         "ko-KR": "마나 잔류물"
       }
     },
+    "manatempest": {
+      "name": "Mana Tempest",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Create a storm of arcane energies that Empowers your Mana-costing Spells while you remain inside it. Maintaining the storm constantly drains your Mana, and spending more causes it to drain faster. The storm will dissipate when you exit it or run out of Mana."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "비전 에너지의 폭풍을 생성하고 폭풍 안에 머무는 동안 마나를 소모하는 주문을 강화합니다. 폭풍을 지속적으로 유지하면 마나가 소모되고, 마나를 더 사용하면 더 빠른 속도로 소모됩니다. 플레이어가 폭풍에서 빠져나가거나 마나가 떨어지면 폭풍이 사라집니다."
+            ],
+            "zh-rCN": [
+              "召唤一阵秘能风暴，位于其中时强化你消耗魔力的法术。维持风暴会持续消耗你的魔力，每次施放都会提高消耗速度。离开风暴或耗尽魔力会使其消散。"
+            ],
+            "zh-rTW": [
+              "產生一道奧術能量風暴，身處其中會強化消耗魔力的法術。身處風暴中會持續消耗你的魔力，施放越多法術會使魔力消耗更快。當你離開範圍或魔力耗盡時，風暴便會消散。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "마나 폭풍",
+        "zh-rCN": "魔力风暴",
+        "zh-rTW": "魔力暴風"
+      }
+    },
     "mirrorofrefraction": {
       "name": "Mirror of Refraction",
       "variants": {
@@ -8069,7 +8686,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, Fire Spells you use yourself will also summon Raging Spirits, which are short-lived flaming skulls that rush at nearby enemies and rapidly Attack them, ignoring commands. Enemies will not directly engage these Minions, and can pass through them."
+            "While active, Fire Spells you or your Meta Minions use will also summon Raging Spirits, which are short-lived flaming skulls that rush at nearby enemies and rapidly Attack them, ignoring commands. Enemies will not directly engage these Minions, and can pass through them."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8096,7 +8713,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active and enemies are present, swarms of insects emerge from your body to pursue nearby enemies. The swarms are untargetable Minions that Attack and Poison enemies."
+            "While active and enemies are present, swarms of insects emerge from your body to pursue nearby enemies. The swarms are untargetable Minions that Attack enemies poisoning them and Breaking their Armour."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8177,7 +8794,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, your undead Reviving Minions can be used in place of Corpses by your skills, but your Minions Revive more slowly."
+            "While active, your Undead Reviving Minions can be used in place of Corpses by your skills, but your Minions Revive more slowly."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8311,7 +8928,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Fire a Piercing Projectile that seeks out enemies. Enemies hit are inflicted with a Debuff that Hinders them and deals Chaos damage over time for a short duration."
+            "Fire a Piercing Projectile that seeks out enemies. Enemies hit are inflicted with a Debuff that deals Chaos damage over time for a short duration. Removes Decay on the enemy to do massively increased Damage"
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8386,8 +9003,8 @@
         "ko-KR": "주문투척"
       }
     },
-    "spiralingconspiracy": {
-      "name": "Spiraling Conspiracy",
+    "spirallingconspiracy": {
+      "name": "Spiralling Conspiracy",
       "variants": {
         "skill": {
           "type": "Skill",
@@ -8403,6 +9020,9 @@
             ],
             "ko-KR": [
               "연무의 큰까마귀 떼가 주위를 돌며, 일정 범위 내에 지속 피해를 줍니다. 큰까마귀의 수는 쓰러뜨린 적이 많아지거나 위험한 적이 접근해 있으면 늘어나지만, 떼 전체가 하나의 소환수로 간주됩니다. 큰까마귀 중 일부에게 명령을 하면 떼에서 떨어져 나가 적들을 공격합니다."
+            ],
+            "en": [
+              "A flock of mist ravens circle you, dealing damage over time in an area. Their numbers are bolstered by slain foes, or in the Presence of dangerous enemies, but the flock as a whole is considered a single minion. You can Command some of them to take flight, leaving the flock to assail your enemies."
             ]
           }
         }
@@ -8410,7 +9030,8 @@
       "localizedNames": {
         "zh-rCN": "鸦群密谋",
         "zh-rTW": "邪鴉旋纏",
-        "ko-KR": "고조되는 음모"
+        "ko-KR": "고조되는 음모",
+        "en": "Spiralling Conspiracy"
       }
     },
     "trinity": {
@@ -8546,6 +9167,478 @@
         "zh-rCN": "凋零姿态",
         "zh-rTW": "凋零光環",
         "ko-KR": "고사시키는 존재"
+      }
+    },
+    "arohonguisbloodmoon": {
+      "name": "Arohongui's Bloodmoon",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Conjure a frozen Bloodmoon that hovers above you and grows each time you recast this spell. After a short duration, the Bloodmoon launches at an enemy, dealing Cold damage in an area on impact and prioritising the last enemy targeted. The area of the impact and likelihood of Freezing and inflicting Bleeding on enemies increases with the size of the Bloodmoon. Consumes a Cold Infusion if possible to create Chilled Ground and Trigger Ice Fragments. The Bloodmoon does not collide with enemies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "召唤一轮悬在你头顶的冰冻血月。每次再次施放此法术，血月都会变得更大。短暂延迟后，血月会射向一名敌人，优先瞄准上次选定的敌人，并在撞击时造成冰霜范围伤害。血月越大，撞击范围越广，也越容易使敌人冻结和流血。若可行，便消耗一个冰霜灌注，创造冰缓地面并触发冰霜碎片。血月不会与敌人发生碰撞。"
+            ],
+            "ko-KR": [
+              "얼어붙은 혈월을 불러냅니다. 혈월은 플레이어 위를 떠돌며 이 주문을 재시전할 때마다 커집니다. 혈월은 잠시 후 적을 향해 날아가, 충돌 시 일정 범위 내에 냉기 피해를 줍니다. 이때 마지막으로 대상으로 지정했던 적에게 우선적으로 날아갑니다. 혈월이 커질수록 충돌 범위와 적을 동결시키고 출혈을 유발할 가능성이 커집니다. 가능하면 냉기 [Infusion|주입]을 소모하여 얼음 지대를 생성하고, 얼음 파편을 발동합니다. 혈월은 적과 충돌하지 않습니다."
+            ],
+            "zh-rTW": [
+              "召喚一輪懸浮在你頭頂的冰封血月，每次重新施放此法術都會使其變大。經過一小段時間後，血月會朝一名敵人射出，優先鎖定最後指定為目標的敵人，並在撞擊時造成範圍冰冷傷害。撞擊的作用範圍，以及對敵人造成冰凍與施加流血的機率，都會隨著血月的體積增加。若可行，會消耗一個冰冷灌注以創造冰緩地面並觸發寒冰碎片。血月不會與敵人發生碰撞。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "亚欧红古的血月",
+        "ko-KR": "아로호누이의 혈월",
+        "zh-rTW": "艾蘿紅薇的血月"
+      }
+    },
+    "graspofdarkness": {
+      "name": "Grasp of Darkness",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Inflicts the Engulfed in Darkness Debuff. Targets that are Engulfed in Darkness also explode if they are killed or Immobilised, or if the Debuff is Consumed. The explosion deals Attack damage, and leaves behind a Remnant that grants 3 Darkness when collected."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "施加被黑暗吞噬减益。目标在被吞噬期间若死亡或陷入不可移动状态，或该减益被消耗，便会引发爆炸。爆炸造成攻击伤害，并留下一个残片，拾取时获得 3 点黑暗。"
+            ],
+            "ko-KR": [
+              "어둠에 휩싸임 디버프를 유발합니다. 어둠에 휩싸인 대상은 죽거나 이동 불가 상태가 되면, 또는 디버프가 소모되면 폭발합니다. 폭발은 공격 피해를 주고, 수집하면 어둠을 3 부여하는 잔류물을 남깁니다."
+            ],
+            "zh-rTW": [
+              "施加沒於影中減益效果。處於沒於影中狀態的目標在被擊殺、禁錮，或該減益效果被消耗時也會爆炸。該爆炸會造成攻擊傷害，並留下一道痕跡，拾取時賦予 3 點黑暗。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "黑暗吞噬",
+        "ko-KR": "어둠에 휩싸기",
+        "zh-rTW": "沒於影中"
+      }
+    },
+    "burningeffigy": {
+      "name": "Burning Effigy",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Raise a Totem that bombards Ignited enemies with Molten Effusion."
+          ],
+          "localizedStats": {
+            "zh-rTW": [
+              "召喚一座圖騰，向被點燃的敵人以熔岩灌注轟炸。"
+            ],
+            "zh-rCN": [
+              "立起一个图腾，以熔融倾泻轰击被点燃的敌人。"
+            ],
+            "ko-KR": [
+              "점화된 적들에게 녹아내린 유출을 퍼붓는 토템을 세웁니다."
+            ],
+            "en": [
+              "Raise a Totem that bombards Ignited enemies with Molten Effusion."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rTW": "燃燒密偶",
+        "zh-rCN": "燃烧雕塑",
+        "ko-KR": "불타는 인형",
+        "en": "Burning Effigy"
+      }
+    },
+    "candlemakersincinerate": {
+      "name": "Candlemaker's Incinerate",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Conjure a torrent of Fire from your hand, Igniting enemies in front of you. The flames grow stronger the longer you Channel. Consumes a Fire Infusion if possible to gain massively increased Range and apply Exposure. "
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "从你手中召唤一股火焰洪流，点燃你前方的敌人。你持续吟唱的时间越长，火焰就越强。若可能，消耗一个火焰灌注，以大幅提高射程并施加曝露。"
+            ],
+            "ko-KR": [
+              "손에서 화염을 내뿜어 전방의 적들에게 점화를 유발합니다. 오래 집중을 유지할수록 불길이 강해집니다. 가능하면 화염 주입을 소모하여 범위를 크게 증가시키고 노출을 적용합니다."
+            ],
+            "zh-rTW": [
+              "從手中召喚出一道火焰洪流，點燃前方的敵人。火焰會隨著你持續引導而逐漸增強。如果允許，會消耗一個火焰灌注，以大幅提高射程並施加曝曬。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "烛匠之焰",
+        "ko-KR": "양초 제작자의 소각",
+        "zh-rTW": "製燭者的焚炎"
+      }
+    },
+    "cloakofdarkness": {
+      "name": "Cloak of Darkness",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Coalesce the shadows around you to protect you from harm. While active, any Darkness that you consume will be converted into Guard."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "凝聚周围的暗影保护你免受伤害。激活时，你消耗的任何黑暗都会转化为防卫。"
+            ],
+            "zh-rTW": [
+              "凝聚你周圍的陰影以保護你免受傷害。此技能開啟期間，你所消耗的任何黑暗都將轉化為守護。"
+            ],
+            "ko-KR": [
+              "주위에 그림자가 응결되어 위해를 막아 줍니다. 활성화된 동안 소모하는 어둠이 가호로 전환됩니다."
+            ],
+            "en": [
+              "Coalesce the shadows around you to protect you from harm. While active, any Darkness that you consume will be converted into Guard."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "黑暗斗篷",
+        "zh-rTW": "Cloak of Darkness",
+        "ko-KR": "어둠의 망토",
+        "en": "Cloak of Darkness"
+      }
+    },
+    "crushingearth": {
+      "name": "Crushing Earth",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Channel to convene the earth around you into an immense boulder Projectile. Loosing the boulder causes a devastating impact at target location that is larger and more intense based on the length of time you spent Channelling."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "持续吟唱，将周围的泥土聚成一枚巨岩投射物。放出巨岩后，它会重击目标位置；持续吟唱越久，冲击范围越大，威力越强。"
+            ],
+            "zh-rTW": [
+              "引導以凝聚周圍的大地，化為一顆巨石投射物。釋放巨石會在目標地點造成毀滅性的撞擊，其範圍與威力會根據你引導的時間而提升。"
+            ],
+            "ko-KR": [
+              "집중 유지하며 주위의 흙을 소집하여 거대한 바위투사체를 만듭니다. 바위를 날리면 목표 지점에 파괴적인 충격이 가해집니다. 이 충격은 집중 유지한 시간이 길수록 더 크고 더 격렬합니다."
+            ],
+            "en": [
+              "Channel to convene the earth around you into an immense boulder Projectile. Loosing the boulder causes a devastating impact at target location that is larger and more intense based on the length of time you spent Channelling."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "撕裂大地",
+        "zh-rTW": "破碎大地",
+        "ko-KR": "타쇄하는 대지",
+        "en": "Crushing Earth"
+      }
+    },
+    "fungalterrain": {
+      "name": "Fungal Terrain",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Rapidly cultivate a field of Hazardous mushrooms around target location. The mushrooms remain for a duration, or explode when enemies touch them. The explosion deals Physical damage and leaves a spore cloud that deals Physical damage over time to enemies that enter the space."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "在目标位置周围迅速培育一片具有危害的蘑菇。蘑菇会存在一段时间，若被敌人碰到则会爆炸。爆炸造成物理伤害，并留下一团孢子云，对进入其中的敌人造成物理持续伤害。"
+            ],
+            "ko-KR": [
+              "목표 지점 주위에 위해를 가하는 버섯의 밭을 가꿉니다. 버섯은 일정 시간 동안 남아 있다가, 적이 접촉하면 폭발합니다. 폭발은 물리 피해를 주고, 포자 구름을 남겨 그 공간에 들어오는 적들에게 물리 지속 피해를 줍니다."
+            ],
+            "zh-rTW": [
+              "在目標地點周圍迅速培育出一片危險蘑菇田。蘑菇會持續一段時間，或在敵人觸碰時引爆。爆炸會造成物理傷害，並留下一團孢子雲，對進入該區域的敵人造成物理持續傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "真菌地带",
+        "ko-KR": "곰팡이 지형",
+        "zh-rTW": "真菌領域"
+      }
+    },
+    "geyser": {
+      "name": "Geyser",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Create a geyser of water out of the ground that rapidly hits enemies with freezing Cold damage."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "从地面创造一股水泉，以带有冻结效果的冰霜伤害迅速击中敌人。"
+            ],
+            "ko-KR": [
+              "바닥에서 솟아나는 간헐천을 생성합니다. 간헐천은 적들을 빠르게 명중시켜 얼어붙을 듯한 냉기 피해를 줍니다."
+            ],
+            "zh-rTW": [
+              "在地面噴發一道水柱噴泉，快速擊中敵人並造成冰凍的冰冷傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "间歇冰泉",
+        "ko-KR": "간헐천",
+        "zh-rTW": "寒澈噴泉"
+      }
+    },
+    "grimbargain": {
+      "name": "Grim Bargain",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "You've made a dark deal with Prospero. While active, you gain Darkness regeneration when you Critically Hit and your Darkness is more powerful."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你与普洛斯彼罗达成了一笔黑暗交易。激活期间，暴击时会获得黑暗再生，且你的黑暗更加强大。"
+            ],
+            "zh-rTW": [
+              "你與普洛斯彼羅訂下了黑暗契約。啟動期間，當你造成暴擊時會獲得黑暗回復，且你的黑暗效果變得更加強大。"
+            ],
+            "ko-KR": [
+              "프로스페로와 어둠의 계약을 맺었습니다. 활성화된 동안 치명타 명중 시 어둠 재생을 획득하고, 어둠이 더 강력해집니다."
+            ],
+            "en": [
+              "You've made a dark deal with Prospero. While active, you gain Darkness regeneration when you Critically Hit and your Darkness is more powerful."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "黑暗交易",
+        "zh-rTW": "幽冥血契",
+        "ko-KR": "음울한 협상",
+        "en": "Grim Bargain"
+      }
+    },
+    "jaggededge": {
+      "name": "Jagged Edge",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, extracting Impales coats your Melee Weapons in shards. Each shard grants base Physical damage to your Melee Hits."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活期间，提取穿刺时会在你的近战武器上附着碎片。每块碎片都会为你的近战击中提供基础物理伤害。"
+            ],
+            "zh-rTW": [
+              "啟動期間，抽取穿刺會使你的近戰武器覆滿碎片。每枚碎片都會為你的近戰擊中賦予基礎物理傷害。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 꿰뚫기를 추출하면 근접 무기에 파편을 도포합니다. 각각의 파편은 근접 명중에 기본 물리 피해를 부여합니다."
+            ],
+            "en": [
+              "While active, extracting Impales coats your Melee Weapons in shards. Each shard grants base Physical damage to your Melee Hits."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "锯齿锋刃",
+        "zh-rTW": "裂碎刺刃",
+        "ko-KR": "삐죽삐죽한 칼날",
+        "en": "Jagged Edge"
+      }
+    },
+    "raisehusk": {
+      "name": "Raise Husk",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Raise an Undead Husk Minion which leaves Poisoned Ground when it dies. Husks lose life every second and decay more rapidly as they persist."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "唤起一具亡灵躯壳作为召唤生物，其死亡时会留下毒性地面。躯壳每秒失去生命，且存续越久，衰败越快。"
+            ],
+            "ko-KR": [
+              "죽을 때 중독 지대를 남기는 언데드 허스크 소환수를 일으킵니다. 허스크는 1초마다 생명력을 잃고, 유지되는 동안 더 빨리 쇠약해집니다."
+            ],
+            "zh-rTW": [
+              "喚醒一具不死軀殼召喚物，其在死亡時會留下中毒地面。軀殼每秒會失去生命，且存在時間越長，衰敗速度越快。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "躯壳复苏",
+        "ko-KR": "허스크 소환",
+        "zh-rTW": "喚醒軀殼"
+      }
+    },
+    "scrapcollector": {
+      "name": "Scrap Collector",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Scavenge the battlefield for scrap parts to use as explosives. While active, your Traps and Grenades leave behind Scrap Remnants when they detonate. Collecting Scraps will let you gain Ordnance which allow extra uses of your Trap and Grenade cooldowns."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "전장에서 폭발물로 사용할 만한 고철을 줍습니다. 활성화된 동안, 덫과 유탄이 터질 때 고철 잔류물을 남깁니다. 고철을 주우면 덫과 유탄에 추가 재사용 횟수를 부여해 주는 군수품을 획득할 수 있습니다."
+            ],
+            "zh-rTW": [
+              "在戰場上搜刮廢鐵組件以用作炸藥。技能啟用期間，你的陷阱與擲彈在引爆時會留下碎屑[Remnants|痕跡]。收集碎屑可讓你獲得軍械補充，使你獲得陷阱與擲彈的冷卻時間額外使用次數。"
+            ],
+            "zh-rCN": [
+              "在战场上搜集废料，用作爆炸物。激活时，你的陷阱和榴弹引爆时会留下废料残片。拾取废料可获得军火，为你的陷阱和榴弹技能提供额外的冷却使用次数。"
+            ],
+            "en": [
+              "Scavenge the battlefield for scrap parts to use as explosives. While active, your Traps and Grenades leave behind Scrap Remnants when they detonate. Collecting Scraps will let you gain Ordnance which allow extra uses of your Trap and Grenade cooldowns."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "고철 수집가",
+        "zh-rTW": "碎屑回收",
+        "zh-rCN": "废料回收",
+        "en": "Scrap Collector"
+      }
+    },
+    "shardofwinter": {
+      "name": "Shard of Winter",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Conjure a Frozen Shard that hovers above you and grows each time you recast this spell. After a short duration, the Shard launches at an enemy, dealing Cold damage in an area on impact and prioritising the last enemy targeted. The area of the impact grows the larger the Shard becomes. Consumes a Cold Infusion if possible to create Chilled Ground and Trigger Ice Fragments. The Frozen Shard does not collide with enemies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "召唤一枚悬在你头顶的冰冻碎片。每次再次施放此法术，碎片都会变得更大。短暂延迟后，碎片会射向一名敌人，优先瞄准上次选定的敌人，并在撞击时造成冰霜范围伤害。碎片越大，撞击范围越大。若可行，便消耗一个冰霜灌注，创造冰缓地面并触发冰霜碎片。冰冻碎片不会与敌人发生碰撞。"
+            ],
+            "zh-rTW": [
+              "召喚一枚懸浮在你頭頂的冰凍裂片，每次重新施放此法術都會使其變大。經過一小段時間後，裂片會朝一名敵人射出，優先鎖定最後指定為目標的敵人，並在撞擊時造成範圍冰冷傷害。裂片體積越大，撞擊的作用範圍就越大。若允許，會消耗一個冰冷灌注以創造冰緩地面並觸發寒冰碎片。冰凍裂片不會與敵人發生碰撞。"
+            ],
+            "ko-KR": [
+              "얼어붙은 조각을 불러냅니다. 조각은 플레이어 위를 떠돌며 이 주문을 재시전할 때마다 커집니다. 조각은 잠시 후 적을 향해 날아가, 충돌 시 일정 범위 내에 냉기 피해를 줍니다. 이때 마지막으로 대상으로 지정했던 적에게 우선적으로 날아갑니다. 조각이 커질수록 충돌 범위가 커집니다. 가능하면 냉기 [Infusion|주입]을 소모하여 얼음 지대를 생성하고, 얼음 파편을 발동합니다. 얼어붙은 조각은 적과 충돌하지 않습니다."
+            ],
+            "en": [
+              "Conjure a Frozen Shard that hovers above you and grows each time you recast this spell. After a short duration, the Shard launches at an enemy, dealing Cold damage in an area on impact and prioritising the last enemy targeted. The area of the impact grows the larger the Shard becomes. Consumes a Cold Infusion if possible to create Chilled Ground and Trigger Ice Fragments. The Frozen Shard does not collide with enemies."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "凛冬碎片",
+        "zh-rTW": "凜冬裂片",
+        "ko-KR": "겨울의 조각",
+        "en": "Shard of Winter"
+      }
+    },
+    "transience": {
+      "name": "Transience",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Emit an Aura that boosts the Skill Speed and Cooldown Recovery Rate of you and Allies in your Presence."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "释放一个光环，提高你和你在场范围内友军的技能速度及冷却回复速度。"
+            ],
+            "zh-rTW": [
+              "釋放一道光環，提升你與你存在範圍內友方的技能速度與冷卻時間恢復率。"
+            ],
+            "ko-KR": [
+              "플레이어에게 접근해 있는 동료들과 플레이어의 스킬 속도와 재사용 대기시간 회복 속도를 증가시키는 오라를 방출합니다."
+            ],
+            "en": [
+              "Emit an Aura that boosts the Skill Speed and Cooldown Recovery Rate of you and Allies in your Presence."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "刹那",
+        "zh-rTW": "瞬息",
+        "ko-KR": "덧없음",
+        "en": "Transience"
+      }
+    },
+    "spiritsofsolerai": {
+      "name": "Spirits of Solerai",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, Fire Spells you or your Meta Minions use will also manifest a Spirit of Solerai for a short time. These invulnerable Spirits seek out enemies and cast your Spiritfire Spell."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "활성화된 동안 직접 사용하는 화염 주문이 짧은 시간 동안 솔레라이의 혼백도 출현시킵니다. 이 무적의 혼백은 적을 찾아다니며 플레이어의 혼백화염 스킬을 시전합니다."
+            ],
+            "zh-rCN": [
+              "激活时，你亲自使用的火焰法术还会显化出一个索瑞之灵，持续一小段时间。这些无法受到伤害的灵体会寻找敌人，并施放你的灵焰法术。"
+            ],
+            "zh-rTW": [
+              "啟動期間，由你自身使用的火焰法術同時會在短時間內顯現一個索拉萊之魂。這些無敵的靈魂會搜尋敵人並施放你的靈魂之火法術。"
+            ],
+            "en": [
+              "While active, Fire Spells you use yourself will also manifest a Spirit of Solerai for a short time. These invulnerable Spirits seek out enemies and cast your Spiritfire Spell."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "솔레라이의 혼백",
+        "zh-rCN": "索瑞之灵",
+        "zh-rTW": "索拉萊之魂",
+        "en": "Spirits of Solerai"
+      }
+    },
+    "abyssalpact": {
+      "name": "Abyssal Pact",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Sacrifice some of a damageable Minion's life to deal Physical damage in an area around it."
+          ],
+          "localizedStats": {
+            "zh-rTW": [
+              "獻祭可受傷的召喚物的部分生命，對其周圍造成範圍物理傷害。"
+            ],
+            "zh-rCN": [
+              "Sacrifice some of a damageable Minion's life to deal Physical damage in an area around it."
+            ],
+            "ko-KR": [
+              "피해를 받을 수 있는 소환수의 생명력을 일부 희생하여 소환수 주변의 일정 범위에 물리 피해를 줍니다."
+            ],
+            "en": [
+              "Sacrifice some of a damageable Minion's life to deal Physical damage in an area around it."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rTW": "深淵冥約",
+        "zh-rCN": "Abyssal Pact",
+        "ko-KR": "심연의 맹약",
+        "en": "Abyssal Pact"
       }
     },
     "attrition": {
@@ -8689,7 +9782,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Activate to summon a cackle of Hyena Companions. The cackle is treated as a single Companion for effects that count or limit Companions, regardless of the number of Hyenas in the cackle. Hyenas whoop when they first appear, Hindering nearby enemies, and have a chance to Maim enemies they Hit."
+            "Activate to summon a Pack of Hyena Companions. Hyenas whoop when they first appear, Hindering nearby enemies, and have a chance to Maim enemies they Hit."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8959,7 +10052,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, killing an enemy with Blood Loss will cause a bloody explosion that deals Physical Attack damage to surrounding enemies. This damage is not based on your Weapon, but is partially based on their accumulated Blood Loss. The explosion destroys their Corpse if the enemy was Normal or Magic, and has a chance to Aggravate Bleeding."
+            "While active, Bleeding deals increased damage and killing an enemy with Blood Loss will cause a bloody explosion that deals Physical Attack damage to surrounding enemies. This damage is not based on your Weapon, but is partially based on their accumulated Blood Loss."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9148,7 +10241,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, Consuming Freeze, Shock, Ignite, or Fully Broken Armour on an enemy reloads your Crossbow, restores one cooldown use for your Grenades and grants a Buff causing Crossbow Attacks to not consume bolts for a duration. This can only occur once every few seconds."
+            "While active, Consuming Freeze, Shock, Ignite, or Fully Broken Armour on an enemy Reloads your Crossbow, restores one cooldown use for your Grenades and grants a Buff causing Crossbow Attacks to not consume bolts for a duration. This can only occur once every few seconds."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9283,7 +10376,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Activate to summon a pack of Wolf Companions. The pack treated as a single Companion for effects that count or limit Companions, regardless of the number of Wolves in the pack."
+            "Activate to summon a Pack of Wolf Companions."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9302,6 +10395,203 @@
         "zh-rCN": "狼群",
         "zh-rTW": "召喚惡狼",
         "ko-KR": "늑대 무리"
+      }
+    },
+    "arcaneparry": {
+      "name": "Arcane Parry",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, imbues your Parry with Arcane Force over time. When fully imbued, your next successful Parry will Trigger Arcane Wave, applying the Parried Debuff to all enemies Hit and enhancing your weapons with Mana Leech for a short duration."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，随时间为你的招架灌注奥术之力。灌注完成后，你下一次成功招架将触发一道奥术震波，对所有被击中的敌人施加被招架减益状态，并在短时间内为你的武器赋予魔力偷取效果。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 지속적으로 비전의 힘으로 흘려보내기를 고취합니다. 완전히 고취되었을 때, 다음으로 흘려보내기에 성공하면 비전 파도가 발동되어 명중하는 모든 적에게 흘려보내기 디버프를 적용하고 짧은 시간 동안 플레이어의 무기들을 마나 흡수로 향상시킵니다."
+            ],
+            "zh-rTW": [
+              "啟動期間，隨時間為你的招架灌注祕法之力。當完全灌注時，你下一次成功的招架會觸發祕法波動，對所有擊中的敵人施加招架減益，並在短時間內強化你的武器以賦予魔力偷取。"
+            ],
+            "en": [
+              "While active, imbues your Parry with Arcane Force over time. When fully imbued, your next successful Parry will Trigger Arcane Wave, applying the Parried Debuff to all enemies Hit and enhancing your weapons with Mana Leech for a short duration."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "奥术招架",
+        "ko-KR": "비전 흘려보내기",
+        "zh-rTW": "祕法招架",
+        "en": "Arcane Parry"
+      }
+    },
+    "arcticcyclone": {
+      "name": "Arctic Cyclone",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Channel to spin rapidly, damaging targets around you and moving forward. Overlapping an Elemental Ground Surface takes on that Element, applying the Elemental Ground Surface's Debuff to enemies Hit. Using this Skill from Blood or Sand Stances causes blood waves or sand disks to fly out for the first few seconds of Channelling."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "持续吟唱以快速旋转，伤害周围的目标并向前移动。与元素地面重叠时会吸收该元素，并对击中的敌人施加该元素地面的减益状态。在血之姿态或沙之姿态下使用此技能，会使持续吟唱的最初几秒内飞出鲜血浪涌或沙盘。"
+            ],
+            "ko-KR": [
+              "집중을 유지하면 빠르게 회전하며 주위 대상들에게 피해를 주고 전방으로 이동합니다. 원소 지대 효과와 겹치면 그 원소를 띠어, 명중하는 적들에게 해당 원소 지대 효과의 디버프를 부여합니다. 이 스킬을 핏빛 태세 또는 모래 태세에서 사용하면 집중 유지의 처음 몇 초 동안 피의 파장 또는 모래 원반을 날려 보냅니다."
+            ],
+            "zh-rTW": [
+              "引導並快速旋轉，對你周遭的目標造成傷害並向前移動。和元素地面重疊時會汲取該元素，向被擊中的敵人施加該元素地面對應的減益效果。從血腥或沙戮姿態下使用此技能會在引導的前幾秒向外發射血浪或沙盤。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "极寒旋风斩",
+        "ko-KR": "한기의 회오리바람",
+        "zh-rTW": "極地冰旋"
+      }
+    },
+    "blessingoflunaris": {
+      "name": "Blessing of Lunaris",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Offer your Energy Shield to Lunaris to receive a blessing, gaining bonus Cold damage for yourself. While the Buff is active, your Cold Spells call down Moonbeams on Hit."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "将你的能量护盾献给月影之神以接受祝福，为你自身获得额外冰霜伤害。当该增益状态激活时，你的冰霜法术会在击中时召唤月华碎影。"
+            ],
+            "ko-KR": [
+              "에너지 보호막을 루나리스에게 바치고 축복을 받아, 보너스 냉기 피해를 획득합니다. 버프가 활성화되어 있는 동안 냉기 주문이 명중 시 달의 광선을 불러내립니다."
+            ],
+            "zh-rTW": [
+              "向月影神獻出你的能量護盾並獲取其祝福，使自身獲得冰冷傷害加成。當此增益啟動時，你的法術會於擊中時呼喚映月光束。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "月影祝福",
+        "ko-KR": "루나리스의 축복",
+        "zh-rTW": "月影祝福"
+      }
+    },
+    "fangsofagnar": {
+      "name": "Fangs of Agnar",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Swing your Sword once to each side, creating two walls of fang-like Ice Crystals before you. Then coat your blade in ice before Slamming it down, dealing damage and destroying Crystals in the area."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "向两侧各挥剑 一次，在你面前创造出两堵獠牙般的冰晶之墙。随后以冰覆刃，将其猛击而下，造成伤害并摧毁区域内的冰晶。"
+            ],
+            "ko-KR": [
+              "검을 양쪽으로 한 번씩 휘둘러, 전방에 송곳니 같은 얼음 결정의 벽을 두 개 세웁니다. 그 후 검에 얼음을 도포하고 아래를 강타하여, 피해를 주고 범위 내의 결정을 파괴합니다."
+            ],
+            "zh-rTW": [
+              "向左右各揮動一次你的劍，在前方形成兩道由尖牙般的冰晶 構成的冰牆。接著讓你的劍刃覆上冰霜，再將其重擊向地面，造成傷害並摧毀範圍內的 冰晶。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "阿格纳之牙",
+        "ko-KR": "아그나의 송곳니",
+        "zh-rTW": "艾格納之牙"
+      }
+    },
+    "guillotine": {
+      "name": "Guillotine",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Manifest the Executioner's guillotine to Slam your target after a short delay, dealing immense Bleeding damage and Culling enemies if their life is low enough. Enemies around you that can be Culled will be highlighted."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "显化刽子手的断头台，在短暂延迟后猛击目标，造成巨额流血伤害，并在敌人生命值足够低时终结敌人。你周围可被终结的敌人将被高亮显示。"
+            ],
+            "ko-KR": [
+              "단두대가 출현하여 대상을 강타하고, 적의 생명력이 낮을 경우 막대한 출혈 피해를 주고 마무리 타격을 가합니다. 주변에서 마무리 타격을 가할 수 있는 적들은 강조 표시됩니다."
+            ],
+            "zh-rTW": [
+              "顯化行刑者的斷頭台，在短暫延遲後重擊目標，造成巨額流血傷害；並撲殺生命值足夠低的敵人。周圍可被撲殺的敵人將會被高亮顯示。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "断头台",
+        "ko-KR": "단두대",
+        "zh-rTW": "斷頭台"
+      }
+    },
+    "seethingmetal": {
+      "name": "Seething Metal",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, Buried Blades in your Presence liquefy and reform as floating swords that travel with you. Using a Skill from Ready Stance fires the accumulated swords at targets in front of you."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，你在场范围内的埋藏之刃会液化并重组为随你移动的悬浮剑。在就绪姿态下使用技能会向面前的敌人发射积累的悬浮剑。"
+            ],
+            "zh-rTW": [
+              "技能持續期間，位於你存在範圍內的[Buried Blade|埋藏之刃]會液化並重構成跟隨你移動的漂浮劍刃。從預備姿態使用技能時，會向你面前的目標發射所有累積的劍。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 접근해 있는 매장된 칼날들이 액체로 변한 후 떠 있는 검으로 다시 형체를 갖추어 플레이어를 따라다닙니다. 준비 태세에서 아무 스킬이나 사용하면 모인 검들이 전방에 있는 대상에게 발사됩니다."
+            ],
+            "en": [
+              "While active, Buried Blades in your Presence liquefy and reform as floating swords that travel with you. Using a Skill from Ready Stance fires the accumulated swords at targets in front of you."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "沸腾金属",
+        "zh-rTW": "狂躁金屬",
+        "ko-KR": "끓어오르는 금속",
+        "en": "Seething Metal"
+      }
+    },
+    "anchordrop": {
+      "name": "Anchor Drop",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "After Heavy Stunning a Rare or Unique enemy, receive the aid of the Brine King to send a massive Anchor that falls from the sky onto your target, Slamming into the ground after a short delay to deal immense damage and Crush your enemies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "在重度晕眩一名稀有或传奇敌人后，获得惊海之王的援助，挥出一柄巨大的锚从天而降，落向你的目标，在短暂延迟后猛击地面，造成巨额伤害并碾压你的敌人。"
+            ],
+            "ko-KR": [
+              "희귀 또는 고유 적을 강력 기절시킨 후, 염수왕의 도움을 받아 육중한 닻을 하늘에서 대상에게 떨어뜨립니다. 닻은 잠시 후에 지면을 강타하여 막대한 피해를 주고 적들을 타쇄합니다."
+            ],
+            "zh-rTW": [
+              "在沉重暈眩一名稀有或傳奇敵人後，獲得海洋王的援助，召喚一枚巨大的船錨從天而降砸向目標，短暫延遲後重擊至地面，造成極高傷害並壓碎敵人。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "天降巨锚",
+        "ko-KR": "닻 낙하",
+        "zh-rTW": "錨落"
       }
     },
     "navirasfracturing": {
@@ -9385,8 +10675,8 @@
         "ko-KR": "나비라의 오아시스"
       }
     },
-    "ruzhanstrap": {
-      "name": "Ruzhan's Trap",
+    "ruzhansgambit": {
+      "name": "Ruzhan's Gambit",
       "variants": {
         "skill": {
           "type": "Skill",
@@ -9395,21 +10685,25 @@
           ],
           "localizedStats": {
             "zh-rCN": [
-              "获得技能: 鲁詹之陷阱"
-            ],
-            "zh-rTW": [
-              "賦予技能: 魯兹安的陷阱"
+              "获得技能: 鲁詹之布局"
             ],
             "ko-KR": [
-              "스킬 부여: 루잔의 덫"
+              "스킬 부여: 루잔의 책략"
+            ],
+            "zh-rTW": [
+              "賦予技能: 魯兹安的豪賭"
+            ],
+            "en": [
+              "Grants Skill: Ruzhan's Gambit"
             ]
           }
         }
       },
       "localizedNames": {
-        "zh-rCN": "鲁詹之陷阱",
-        "zh-rTW": "魯兹安的陷阱",
-        "ko-KR": "루잔의 덫"
+        "zh-rCN": "鲁詹之布局",
+        "ko-KR": "루잔의 책략",
+        "zh-rTW": "魯兹安的豪賭",
+        "en": "Ruzhan's Gambit"
       }
     },
     "ruzhansreckoning": {
@@ -9493,8 +10787,8 @@
         "ko-KR": "켈라리의 기만"
       }
     },
-    "kelarisjudgment": {
-      "name": "Kelari's Judgment",
+    "kelarisjudgement": {
+      "name": "Kelari's Judgement",
       "variants": {
         "skill": {
           "type": "Skill",
@@ -9510,6 +10804,9 @@
             ],
             "ko-KR": [
               "스킬 부여: 켈라리의 심판"
+            ],
+            "en": [
+              "Grants Skill: Kelari's Judgement"
             ]
           }
         }
@@ -9517,7 +10814,8 @@
       "localizedNames": {
         "zh-rCN": "凯拉里之审判",
         "zh-rTW": "克拉里的審判",
-        "ko-KR": "켈라리의 심판"
+        "ko-KR": "켈라리의 심판",
+        "en": "Kelari's Judgement"
       }
     },
     "acidicconcoction": {
@@ -9526,7 +10824,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Physical Attack damage in an area. The thrown flask Consumes Poison on Hit to cause an acidic burst. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
+            "Consume charges from your Mana Flask to throw a flask that explodes, dealing Physical Attack damage in an area and creating a cloud of flammable Poisonous gas if hitting a target that is Poisoned. The cloud will explode if hit by a Detonator Skill, creating a fiery blast. If a target that is hit is Poisoned, all regular Poison on the target is transformed into Necrotic Poison and its duration is refreshed. This damage is not based on your unarmed damage, so this is not considered an Unarmed Attack."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9688,7 +10986,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Summons an ancient Reviving Azmerian Wolf that can howl, calling to spirits convening an Eternal Hunt on Command. It Maims when attacking foes, and can lunge to bite and inflict Bleeding, or howl to inspire nearby allies."
+            "Summons an ancient Reviving Azmerian Wolf that can howl, calling to spirits convening an Eternal Hunt on Command. It Maims when attacking foes, and can lunge to bite and inflict Bleeding, or howl to inspire nearby allies. Azmerian Wolf can be Buffed by Lunar Blessing."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9769,7 +11067,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "This skill creates a toad that jumps around briefly, the toad then explodes, dealing Attack damage in an area and inflicting Poison.  Damage you deal with this skill is not based on your Weapon."
+            "This skill creates a toad that jumps around briefly, the toad then explodes, dealing Attack damage in an area and inflicting Poison. Damage you deal with this skill is not based on your Weapon."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9869,6 +11167,33 @@
         "zh-rCN": "混沌涌动",
         "zh-rTW": "混沌波動",
         "ko-KR": "혼돈의 쇄도"
+      }
+    },
+    "conductiverunes": {
+      "name": "Conductive Runes",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Spend Runic Ward to create a number of Hazardous Runes in a cone in front of you, which arm after a time. After arming, these Runes will activate when enemies step on them, exploding to deal Attack damage that is not based on your Weapon's damage and apply Electrocution buildup."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "消耗符文结界在你前方的锥形区域内创造数个危险性符文，这些符文会在一段时间后武装。武装后，当敌人踩踏时，这些符文将激活，爆炸造成攻击伤害，此伤害不基于你的武器的伤害，并施加触电积蓄。"
+            ],
+            "zh-rTW": [
+              "消耗符文保護以在你正前方的錐形區域內創造數個危險符文，這些符文需要一段時間才能武裝。武裝後，當敵人踩上這些符文時會使其啟動並爆炸，造成不基於你武器傷害的攻擊傷害並施加觸電累積。"
+            ],
+            "ko-KR": [
+              "룬 수호를 사용해 전방의 부채꼴 범위에 여러 위해 요소 룬을 생성합니다. 이 룬들은 일정 시간이 흐르면 무장되고, 무장 후 적이 밟으면 작동해 폭발합니다. 폭발 시 무기의 피해에 기반하지 않은 공격 피해를 주고 전기 처형 축적을 적용합니다."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "导电符文",
+        "zh-rTW": "傳導符文",
+        "ko-KR": "전도성 룬"
       }
     },
     "crushingfear": {
@@ -10357,6 +11682,33 @@
         "ko-KR": "더럽혀진 사막 켈라리"
       }
     },
+    "leylines": {
+      "name": "Leylines",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, areas of intense runic energy are revealed to you. Standing over them grants you a powerful damage boost but constantly drains your Runic Ward. Running out of Runic Ward causes the energy to temporarily dissipate."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，会揭示你附近强烈的符文能量区域。站立其上可让你获得强大的法术伤害加成，但会持续消耗你的符文结界。符文结界耗尽会导致能量消散。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 근처에 강렬한 룬 에너지가 깃든 지점이 드러납니다. 이러한 지점 위에 서 있으면 주문 피해가 대폭 높아지지만, 룬 수호가 계속 소진됩니다. 룬 수호가 고갈되면 에너지가 일시적으로 소멸합니다."
+            ],
+            "zh-rTW": [
+              "啟動時，定期在你附近顯現強烈符文能量的區域。站在其上會給予你強大的法術傷害加成，但會持續消耗你的符文保護。符文保護耗盡時，能量將會消散。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "地脉",
+        "ko-KR": "지맥",
+        "zh-rTW": "地脈"
+      }
+    },
     "liferemnants": {
       "name": "Life Remnants",
       "variants": {
@@ -10409,6 +11761,33 @@
         "zh-rCN": "显化武器",
         "zh-rTW": "幻化武器",
         "ko-KR": "무기 현현"
+      }
+    },
+    "maul": {
+      "name": "Maul",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Shapeshift into a Bear and rake enemies with your claws, generating Rage on Hit."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "变形为一头巨熊，用利爪肆意横扫。击中敌人时产生怒火。"
+            ],
+            "zh-rTW": [
+              "變形成巨熊型態並以尖爪揮掃攻擊敵人，並在擊中時會產生盛怒。"
+            ],
+            "ko-KR": [
+              "곰으로 형태 변환하여 적들을 발톱으로 할큅니다. 적을 명중시키면 격노를 생성합니다."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "重殴",
+        "zh-rTW": "爪擊",
+        "ko-KR": "사나운 발톱"
       }
     },
     "meditate": {
@@ -10471,7 +11850,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, firing a ranged Projectile Attack will create a Mirage that uses socketed ranged Attacks for a short duration, then vanish."
+            "While active, firing a Projectile Attack will Trigger a Mirage that uses Socketed Projectile Attacks for a short duration, then vanishes."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -10606,7 +11985,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Ready your Buckler to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup."
+            "Ready your Buckler or Targe to parry the next Hit you would take, Blocking the Hit and retaliating with a quick sweep that leaves enemies off balance, causing them to take massively increased Attack damage for a short duration. Parrying causes you to accumulate Heavy Stun buildup. You cannot Evade a Hit you could parry, but Evasion instead grants an equal chance to avoid this Heavy Stun buildup. Using this Skill in Ready Stance causes you to dash to the target before Parrying them."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -10703,7 +12082,61 @@
       },
       "localizedNames": {
         "zh-rCN": "架盾",
-        "zh-rTW": "展開護盾"
+        "zh-rTW": "舉盾"
+      }
+    },
+    "remnantsofkalguur": {
+      "name": "Remnants of Kalguur",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, enemies you Immobilise or kill have a chance to generate a Runic Ward Remnant. These Remnants can Overflow your Runic Ward."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "활성화된 동안 적을 기절시키거나 처치하면 일정 확률로 룬 수호 잔류물이 생성됩니다. 이 잔류물로 플레이어의 룬 수호가 넘칠 수 있습니다."
+            ],
+            "zh-rCN": [
+              "激活时，你晕眩或击杀的敌人有几率生成一个符文结界残片。这些残片可使你的符文结界溢出。"
+            ],
+            "zh-rTW": [
+              "啟動時，你暈眩或擊殺的敵人有機率生成符文保護痕跡。這些痕跡可以溢出你的符文保護。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "칼구르의 잔류물",
+        "zh-rCN": "卡古兰残片",
+        "zh-rTW": "卡爾葛之痕"
+      }
+    },
+    "rend": {
+      "name": "Rend",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Shapeshift into a Wyvern and perform a wide slash with your wingtip claws. Consumes a Power Charge if possible to grant you a Buff that gives you extra Lightning damage. While you have the Buff, Rend covers a much larger area but is slower."
+          ],
+          "localizedStats": {
+            "zh-rTW": [
+              "變形 成 飛龍型態 並以翼爪施展一次寬廣的斬擊。如果可以，則會消耗一顆暴擊球並給予自身一個會造成額外閃電傷害的增益。在你有該增益時，撕扯的範圍會更加擴大，但速度更慢。"
+            ],
+            "ko-KR": [
+              "와이번으로 형태 변환하여 날개 끝의 발톱으로 넓게 베는 공격을 가합니다. 가능하면 권능 충전을 소모하여 추가 번개 피해를 부여하는 버프를 얻습니다. 버프를 적용받는 동안에는 분리가 훨씬 넓은 범위에 적용되지만 느려집니다."
+            ],
+            "zh-rCN": [
+              "变形为双足飞龙，挥动翼尖利爪对前方大范围发动扫击。若可能则消耗一个暴击球，为你带来增益状态，可获得额外闪电伤害。处于增益状态时，龙爪撕裂的范围大幅扩大，但速度会减慢。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rTW": "撕扯",
+        "ko-KR": "분리",
+        "zh-rCN": "龙爪撕裂"
       }
     },
     "righteousdescent": {
@@ -10895,6 +12328,33 @@
         "ko-KR": "산산조각의 혼합물"
       }
     },
+    "shred": {
+      "name": "Shred",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Shapeshift into a Werewolf and lash out with a flurry of claw swipes. The first Attack can dash to faraway enemies and the final Attack Strikes twice. Attacking a Frozen enemy will Trigger Ice Fragments."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "变形为狼人，挥出一连串爪击。首次攻击可冲刺至远处敌人，末次攻击将连续打击两次。攻击冻结的敌人将生成冰霜碎片，这些碎片作为投射物将在短暂延迟后落地并爆炸。"
+            ],
+            "zh-rTW": [
+              "變形成 狼人型態並施展一陣狂暴的爪擊。最初的攻擊可以位移至遠處的敵人、而最終的攻擊會打擊兩次。 攻擊任何被冰凍敵人時會創造寒冰碎片，一種會在短暫延遲後落地並爆炸的投射物。"
+            ],
+            "ko-KR": [
+              "늑대인간으로 형태 변환하여 발톱을 마구 휘두릅니다. 첫 공격 시에는 멀리 있는 적들에게 질주하고, 마지막 공격은 두 번 타격합니다. 동결된 적 공격 시 얼음 파편이 생겨납니다. 얼음 파편은 투사체로, 잠시 후 땅에 떨어져 폭발합니다."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "狼爪撕裂",
+        "zh-rTW": "裂碎",
+        "ko-KR": "발기기"
+      }
+    },
     "soaringmidnight": {
       "name": "Soaring Midnight",
       "variants": {
@@ -11036,7 +12496,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Activate to summon a Reviving Infernal Hound which Ignites enemies near it."
+            "Summon a Reviving Infernal Hound which Ignites enemies near it. Can be Commanded to explode on a target."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -11305,7 +12765,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, creates a short-lived illusory copy of yourself whenever you dodge roll. The copy can be damaged by enemies, and copies that are destroyed by an enemy will cause damaging explosions. Copies created this way have 1 Life."
+            "While active, creates a short-lived Shade whenever you dodge roll. Shades created this way have 1 Life, and Trigger an explosion if destroyed by an enemy Hit."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -11378,6 +12838,2315 @@
         "zh-rCN": "荒林之赐",
         "zh-rTW": "荒林禮贈",
         "ko-KR": "야생림의 선물"
+      }
+    },
+    "acceleratedgrowth": {
+      "name": "Accelerated Growth",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Spawn a verdant flower that grows and explodes."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "辅助植物技能与蔓生，使其在蔓生后触发爆炸。"
+            ],
+            "ko-KR": [
+              "식물 스킬에 적용되어, 스킬이 과성장한 후 폭발을 발동시키게 합니다."
+            ],
+            "zh-rTW": [
+              "輔助植物技能，使它們在過度生長後觸發一次爆炸。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "迅猛绽放",
+        "ko-KR": "가속된 성장",
+        "zh-rTW": "飛速生長"
+      }
+    },
+    "arctictomb": {
+      "name": "Arctic Tomb",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, periodically grants stages of an icy barrier that gives you more Armour per stage. Being Hit by an Enemy while you have this buff consumes all stages to Trigger Arctic Force, releasing a burst of Cold Spell damage around you."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，周期性获得冰霜屏障的层数，每层使你的护甲获得总增。当你拥有此增益状态时被敌人击中，会消耗所有层数以触发极寒之力，在你周围释放一道冰霜法术伤害爆发。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 단계의 수에 따라 방어도를 증폭시키는 얼음 방어막의 단계를 부여합니다. 이 버프가 부여된 상태에서 적에게 명중당하면 모든 단계를 소모하고 한기의 힘을 발동시켜 주위에 폭발적인 냉기 주문 피해를 방출합니다."
+            ],
+            "zh-rTW": [
+              "啟用期間，會定期獲得冰霜屏障層數，每層可提供更多護甲。當你擁有此增益時受到敵人擊中，會消耗所有層數以觸發極寒憾破，並在周圍釋放一股冰冷法術傷害爆發。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "极寒墓葬",
+        "ko-KR": "한기의 무덤",
+        "zh-rTW": "極寒墓守"
+      }
+    },
+    "assassinsmark": {
+      "name": "Assassin's Mark",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Mark a target, making them more susceptible to being Immobilised. Immobilising the target Activates the Mark, inflicting potent Critical Weakness and Consuming the Mark."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "为目标施加印记，使其更容易陷入不可移动状态。使目标陷入不可移动时会激活印记，施加强力的暴击弱点并消耗该印记。"
+            ],
+            "zh-rTW": [
+              "標記一名目標，使其更容易被禁錮。將目標禁錮會啟動印記，施加強效的暴擊弱點並消耗該印記。"
+            ],
+            "ko-KR": [
+              "대상에게 징표를 찍어, 이동 불가 상태가 되기 쉽게 합니다. 대상을 이동 불가 상태로 만들면 징표가 활성화되며, 강력한 치명타 약화를 유발하고 징표를 소모합니다."
+            ],
+            "en": [
+              "Mark a target, making them more susceptible to being Immobilised. Immobilising the target Activates the Mark, inflicting potent Critical Weakness and Consuming the Mark."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "暗影印记",
+        "zh-rTW": "刺客印記",
+        "ko-KR": "암살자의 징표",
+        "en": "Assassin's Mark"
+      }
+    },
+    "batwingbrume": {
+      "name": "Batwing Brume",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Dissolve into a swarm of bats, reappearing at target location and setting loose a Storm of bats. The Storm rapidly deals Attack damage to Enemies in it, and grants more Evasion to Allies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "化为一群蝙蝠，在目标位置重现并放出蝙蝠风暴。该风暴会快速、反复地对其中的敌人造成攻击伤害，并使其中友军的闪避获得总增。"
+            ],
+            "ko-KR": [
+              "박쥐 무리로 변해 사라졌다가 목표 지점에 다시 나타나며 박쥐의 폭풍을 일으킵니다. 이 폭풍은 안에 있는 적에게 빠르게 공격 피해를 주고, 동료들의 회피를 증폭시킵니다."
+            ],
+            "zh-rTW": [
+              "消散成一陣蝙蝠群，再次出現在目標位置並釋放一陣蝙蝠風暴。該風暴會迅速的對其中的敵人造成攻擊傷害，且為友方賦予更多閃避。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "蝠翼迷雾",
+        "ko-KR": "박쥐날개 안개",
+        "zh-rTW": "蝠翼薄霧"
+      }
+    },
+    "beetleswarm": {
+      "name": "Beetle Swarm",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Harness Kelari's power to passively summon Beetle Minions to your aid and Consume Corpses in your Presence to cause even more to burst forth. The Beetles rush towards enemies and explode, Breaking their Armour."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "驾驭凯拉里的力量，被动召唤甲虫召唤生物协助你，并消耗你在场范围内的灵柩，使更多甲虫爆涌而出。甲虫会冲向敌人并爆炸，粉碎其护甲。"
+            ],
+            "ko-KR": [
+              "켈라리의 힘을 이용해 별도의 조작 없이 딱정벌레 소환수를 소환하고, 접근 범위 내에 있는 시신을 소모하여 더 많은 딱정벌레가 튀어나오게 합니다. 딱정벌레들은 적들을 향해 달려든 후 폭발하며 방어구를 파괴합니다."
+            ],
+            "zh-rTW": [
+              "利用克拉里的力量以被動的消耗存在範圍內的屍體，使覆葬甲蟲召喚物迸發而出。這些甲蟲會朝著敵人衝刺並爆炸，破壞他們的護甲。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "硬壳虫群",
+        "ko-KR": "딱정벌레 무리",
+        "zh-rTW": "甲蟲潮群"
+      }
+    },
+    "blazingglare": {
+      "name": "Blazing Glare",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "When Hit, release a Nova of fiery vengeance, dealing Spell Fire Damage and Blinding enemies Hit."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "被击中时，释放复仇烈焰新星，造成法术火焰伤害，并致盲被击中的敌人。"
+            ],
+            "ko-KR": [
+              "명중당하면 타오르는 복수의 폭발을 방출하여, 주문 화염 피해를 주고 명중당한 적을 실명시킵니다."
+            ],
+            "zh-rTW": [
+              "被擊中時，釋放一道烈焰復仇新星，造成法術火焰傷害並致盲被擊中的敵人。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "炽燃怒视",
+        "ko-KR": "맹렬한 섬광",
+        "zh-rTW": "怒炎之視"
+      }
+    },
+    "bloodnova": {
+      "name": "Blood Nova",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Send a nova of Blood in all directions,  dealing Physical Attack damage that is not based on your Weapon and leaves a pool of Blood Ground."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "向四周释放一道鲜血新星，造成物理攻击伤害（不基于你的武器伤害），并留下一片鲜血地面。"
+            ],
+            "ko-KR": [
+              "생명력을 소모하여 무기에 기반하지 않은 물리 공격 피해를 주고, 피의 지대 웅덩이를 남깁니다."
+            ],
+            "zh-rTW": [
+              "向四周發射一圈鮮血新星，造成不基於你武器的物理攻擊傷害，並留下一灘鮮血地面。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "鲜血新星",
+        "ko-KR": "Blood Nova",
+        "zh-rTW": "鮮血新星"
+      }
+    },
+    "bloodreservoir": {
+      "name": "Blood Reservoir",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, stores blood equal to a percentage of the life you recover from Leech. Using this Skill violently expels the stored blood, damaging enemies around you for a short duration."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，将你偷取的生命的一定百分比储存为鲜血储备。使用此技能会猛烈释放储存的鲜血，在短时间内伤害你周围的敌人。"
+            ],
+            "zh-rTW": [
+              "啟動時，將你透過偷取恢復的生命按一定比例儲存為血液。使用此技能會劇烈噴出儲存的血液，在短時間內對你周圍的敵人造成傷害。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 흡수로 회복하는 생명력의 일정 비율과 동일한 피를 저장합니다. 이 스킬을 사용하면 저장된 피가 격렬하게 방출되며 짧은 시간 동안 주위 적들에게 피해를 줍니다."
+            ],
+            "en": [
+              "While active, stores blood equal to a percentage of the life you recover from Leech. Using this Skill violently expels the stored blood, damaging enemies around you for a short duration."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "鲜血容器",
+        "zh-rTW": "蓄血儲備",
+        "ko-KR": "피 저장고",
+        "en": "Blood Reservoir"
+      }
+    },
+    "bloodsacrifice": {
+      "name": "Blood Sacrifice",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Sacrifice a portion of your Life to gain Blood Sacrament, causing your Attack Hits to always inflict Bleeding and enemies in your Presence to gain Corrupted Blood. Duration is extended based on Life sacrificed."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "献祭部分生命以获得赤色誓言，使你的攻击击中必定施加流血，并使你在场范围内的敌人受到腐化之血。献祭的生命越多，持续时间越长。"
+            ],
+            "ko-KR": [
+              "생명력의 일부를 희생하여 피 성체를 획득합니다. 피 성체가 있는 동안 공격 명중이 항상 출혈을 유발하고, 접근해 있는 적들이 타락한 피를 획득합니다. 지속시간은 희생한 생명력에 따라 연장됩니다."
+            ],
+            "zh-rTW": [
+              "獻祭一部分生命以獲得鮮血聖禮，使你的攻擊擊中必定造成流血，並使你存在範圍內的敵人獲得腐化之血。持續時間會根據所獻祭的生命值延長。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "鲜血献祭",
+        "ko-KR": "피의 희생",
+        "zh-rTW": "鮮血獻祭"
+      }
+    },
+    "bloodmooncrystals": {
+      "name": "Bloodmoon Crystals",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Fires explosive blood-filled Fragments which deal Physical Damage in an Area based on a percentage of the expected Damage of the Bleeding on the target. Cannot inflict Bleeding."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "发射充盈鲜血的爆炸性碎片，造成范围物理伤害，数值为目标身上流血预计造成伤害的一定比例。该技能无法施加流血。"
+            ],
+            "ko-KR": [
+              "피가 든 폭발성 파편을 발사합니다. 파편은 대상에게 걸린 출혈의 예상 피해의 일정 비율에 따라 일정 범위 내에 물리 피해를 줍니다. 출혈을 유발하지 않습니다."
+            ],
+            "zh-rTW": [
+              "發射充滿鮮血的爆裂碎片，根據目標身上流血預期傷害的一定百分比，在範圍內造成物理傷害。無法施加流血。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "血月晶体",
+        "ko-KR": "혈월 수정",
+        "zh-rTW": "血月結晶"
+      }
+    },
+    "bloodstalker": {
+      "name": "Bloodstalker",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Single out your prey and close in for the kill, entering Stealth and creating a Shade. A random nearby enemy is chosen as your Prey, and all other nearby enemies are Deathtouched, reducing their detection range. Killing your Prey heals you and Triggers a bloodsoaked dagger that Chains between Deathtouched enemies. This Skill can be used while using other Skills to interrupt them."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "锁定猎物并逼近行刺，进入潜行并创造 1 个幽影。随机选中附近一名敌人作为猎物，其余附近敌人会受到死亡之触，侦测范围随之缩小。击杀猎物会为你回复生命，并触发一把染血匕首，使其在受到死息缠身的敌人之间连锁。该技能可以在使用其他技能时发动，并中断正在使用的技能。"
+            ],
+            "ko-KR": [
+              "사냥감을 선별하고 거리를 좁히며, 은신 상태에 진입하고 음영을 생성합니다. 주변의 무작위 적이 사냥감으로 선택되고, 주변의 다른 모든 적은 죽음의 손길에 닿아 감지 범위가 감소합니다. 사냥감을 죽이면 생명력이 회복되고 피에 젖은 단검이 발동하여 죽음의 손길에 닿은 적 사이에서 연쇄됩니다. 다른 스킬을 사용하는 동안 이 스킬을 사용하면 기존 스킬 시전이 중단됩니다."
+            ],
+            "zh-rTW": [
+              "鎖定你的獵物並逼近取其性命，進入潛行狀態並創造一個幽影。系統會隨機選擇附近一名敵人作為你的獵物，而附近所有其他敵人則會受到死神之觸影響，縮短其偵測範圍。擊殺你的獵物會治療你，並觸發一把浸血匕首在受死神之觸影響的敵人之間連鎖彈射。此技能可在使用其他技能期間施放以中斷當前技能。"
+            ],
+            "en": [
+              "Single out your prey and close in for the kill, entering Stealth and creating a Shade. A random nearby enemy is chosen as your Prey, and all other nearby enemies are Deathtouched, reducing their detection range. Killing your Prey heals you and Triggers a bloodsoaked dagger that Chains between Deathtouched enemies. This Skill can be used while using other Skills to interrupt them."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "猎血潜行",
+        "ko-KR": "피추적자",
+        "zh-rTW": "嗜血潛獵",
+        "en": "Bloodstalker"
+      }
+    },
+    "bunkerbuster": {
+      "name": "Bunkerbuster",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Target a location to send the closest reviving Minion moving towards it, removing Freeze and Pin from that Minion if affected, then consume that minion to create a powerful explosion dealing spell damage."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "指定一个位置，命令距离最近的可复活召唤生物向该处移动，并移除该召唤生物身上的冻结和定身，随后消耗该召唤生物，引发强力爆炸，造成法术伤害。"
+            ],
+            "ko-KR": [
+              "한 지점을 대상으로 지정하여, 가장 가까이 있는 부활 소환수를 그 지점을 향해 보냅니다. 해당 소환수가 동결과 고정의 영향을 받고 있다면 제거합니다. 그 소환수를 소모하고 강력한 폭발을 일으켜 주문 피해를 줍니다."
+            ],
+            "zh-rTW": [
+              "指定一個位置，命令距離最近的復甦召喚物前往該處，並解除該召喚物身上的冰凍與釘身狀態，隨後犧牲該召喚物以引爆強大的法術傷害爆炸。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "地堡克星",
+        "ko-KR": "벙커 파괴자",
+        "zh-rTW": "掩體爆彈"
+      }
+    },
+    "cadigansmasterwork": {
+      "name": "Cadigan's Masterwork",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "You are accompanied by a Masterwork Verisium Sentry that grants you random Runic Modifiers. The Modifiers granted change randomly between areas. "
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "무작위 룬 속성을 부여하는 걸작 베리시움 보초와 동행합니다. 부여되는 속성은 지역이 바뀌면 무작위로 변경됩니다."
+            ],
+            "zh-rCN": [
+              "一台杰作级的维金哨兵会陪伴你，为你提供随机的符文词缀。提供的词缀会随区域随机变化。"
+            ],
+            "zh-rTW": [
+              "一具傑作級維里西姆哨兵將與你同行，為你賦予隨機的符文詞綴。所賦予的詞綴會在切換區域時隨機變更。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "캐디건의 걸작",
+        "zh-rCN": "卡迪甘的杰作",
+        "zh-rTW": "卡迪根的巨作"
+      }
+    },
+    "chayulasgrasp": {
+      "name": "Chayula's Grasp",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Call forth Hazardous Breach hands which create crushing vacuums when enemies stray too close. Crushing vacuums deal extra Chaos damage for every Curse inflicted on targets."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "召唤具有危害的裂隙之手，敌人靠得太近时会形成向内坍缩的真空。目标身上每有 1 个诅咒，真空就会对其造成额外混沌伤害。"
+            ],
+            "ko-KR": [
+              "위해를 가하는 균열 손을 불러냅니다. 손은 적들이 가까이 오면 타쇄하는 진공 공간을 생성하여 적을 짓누릅니다. 타쇄하는 진공은 대상에게 걸린 저주의 수에 따라 추가 카오스 피해를 줍니다."
+            ],
+            "zh-rTW": [
+              "召喚危險的裂痕之手，當敵人過於靠近時會製造粉碎真空。目標身上每有一個詛咒，粉碎真空便會造成額外混沌傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "夏乌拉之握",
+        "ko-KR": "차율라의 손아귀",
+        "zh-rTW": "夏烏拉之握"
+      }
+    },
+    "conduit": {
+      "name": "Conduit",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Releases a Lightning beam at a nearby enemy when a Trap is Triggered. The beam Chains to other nearby enemies."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "덫이 발동될 시 주변의 적 하나에게 번개 광선을 내뿜습니다. 이 광선은 주변의 적에게 연쇄합니다."
+            ],
+            "zh-rCN": [
+              "陷阱被触发时，向附近一名敌人释放一道闪电光束。该光束会连锁至附近其他敌人。"
+            ],
+            "zh-rTW": [
+              "當一個陷阱被觸發時會對一名周遭敵人釋放一道閃電光束。光束會連鎖至周遭敵人。"
+            ],
+            "en": [
+              "Releases a Lightning beam at a nearby enemy when a Trap is Triggered. The beam Chains to other nearby enemies."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "도관",
+        "zh-rCN": "能量连接",
+        "zh-rTW": "導雷",
+        "en": "Conduit"
+      }
+    },
+    "covenantofbeidat": {
+      "name": "Covenant of Beidat",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Forms a Covenant of Beidat, draining your Mana while active and sacrificing all your Undead Minions on Cast to grant you Tribute of Beidat. You and Allies deal more Spell Damage and recover Mana on Kill while within the Covenant."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "订立贝达特契约，激活期间持续消耗你的魔力，并在施放时献祭你所有的亡灵召唤生物，以赋予你贝达特之贡。你和友军在契约内造成的法术伤害获得总增，且击杀时回复魔力。"
+            ],
+            "ko-KR": [
+              "베이다트의 계약을 형성합니다. 계약은 활성화된 동안 마나를 고갈시키고, 시전 시 플레이어의 모든 언데드 소환수를 모두 희생시켜 베이다트의 공물을 부여합니다. 계약 안에 있는 동안 플레이어와 동료들의 주문 피해가 증폭되고 처치 시 마나를 회복합니다."
+            ],
+            "zh-rTW": [
+              "獻祭你所有的不死族召喚物以締結貝達特盟約，並賜予你貝達特貝達特獻禮。此盟約賦予友方更多法術傷害且擊殺時恢復魔力，但當你處於盟約之中時會持續消耗你的魔力。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "贝达特契约",
+        "ko-KR": "베이다트의 계약",
+        "zh-rTW": "貝達特盟約"
+      }
+    },
+    "covenantofghorr": {
+      "name": "Covenant of Ghorr",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Forms a Covenant of Ghorr that drains your Life while active to create a Swarm of Withering Bloatflies every few seconds. You and Allies deal more Damage over Time and recover Life on Kill while within the Covenant."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "订立咕尔契约，激活期间持续消耗你的生命，每几秒创造一群死亡凋零臃肿飞虫。你和友军在契约内造成的持续伤害获得总增，且击杀时回复生命。"
+            ],
+            "ko-KR": [
+              "고르의 계약을 형성합니다. 고르의 계약이 활성화된 동안 생명력이 고갈되며 몇 초마다 위축을 유발하는 거대 파리 떼가 생성됩니다. 플레이어와 동료들이 계약 안에 있는 동안 주는 지속 피해가 증폭되고 처치 시 생명력을 회복합니다."
+            ],
+            "zh-rTW": [
+              "締結戈沃盟約，當你處於盟約之中時會持續消耗你的生命，每隔數秒創造一隻腫蠅。此盟約賦予友方更多持續傷害，並使擊殺時恢復生命。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "咕尔契约",
+        "ko-KR": "고르의 계약",
+        "zh-rTW": "戈沃盟約"
+      }
+    },
+    "covenantofktash": {
+      "name": "Covenant of K'Tash",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Forms a Covenant of K'Tash that drains your Energy Shield and interrupts Energy Shield Recharge while it is active. You and Allies have more Minion Damage and recover Energy Shield on Kill while within the Covenant. All Allied Minions within the Covenant gain a Soul when any Ally within the Covenant Kills."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "订立科塔席契约，激活期间持续消耗你的能量护盾并中断能量护盾充能。你和友军在契约内，召唤生物的伤害获得总增，且击杀时回复能量护盾。当契约内任何友军击杀时，契约内的所有友军召唤生物获得 1 个灵魂。"
+            ],
+            "ko-KR": [
+              "크타쉬의 계약을 형성합니다. 계약이 활성화되어 있는 동안 에너지 보호막이 고갈되고 에너지 보호막 재충전이 중단됩니다. 플레이어와 동료들이 계약 안에 있는 동안 소환수 피해가 증폭되고 처치 시 에너지 보호막을 회복합니다. 계약 안에 있는 동료가 적을 처치하면 계약 안에 있는 모든 동료 소환수가 영혼을 얻습니다."
+            ],
+            "zh-rTW": [
+              "締結克塔什盟約，當你處於盟約之中時會持續消耗你的能量護盾並中斷能量護盾充能。此盟約會賦予友方更多召喚物傷害，並使其在擊殺時恢復能量護盾。盟約內的所有友方召喚物會於任意盟約內友方造成擊殺時吞噬一個靈魂。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "科塔席契约",
+        "ko-KR": "크타쉬의 계약",
+        "zh-rTW": "克塔什盟約"
+      }
+    },
+    "crater": {
+      "name": "Crater",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Spends an Endurance Charge to create multiple Fissures when you Slam."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "辅助跃入空中的近战技能，使其落地时产生裂缝。无法辅助图腾技能，不会修改召唤生物使用的技能。"
+            ],
+            "zh-rTW": [
+              "輔助會躍至空中的近戰技能，使你在落地時創造裂縫。不能輔助圖騰技能，且無法修該召喚物使用的技能。"
+            ],
+            "ko-KR": [
+              "공중으로 도약하는 근접 스킬에 적용되어, 착지할 때 균열을 생성하게 합니다. 토템 스킬에는 적용되지 않으며, 소환수가 사용하는 스킬은 변경하지 않습니다."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "陨坑",
+        "zh-rTW": "隕石坑",
+        "ko-KR": "분화구"
+      }
+    },
+    "curtaincall": {
+      "name": "Curtain Call",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Triggers when your Marks activate to create a burst of smoke which Blinds nearby audience members, grants you Stealth, and leaves a Shade where you stood."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "当你的印记激活时触发，释放一阵烟雾，致盲附近的观众，使你进入潜行，并在原地留下一个幽影。"
+            ],
+            "ko-KR": [
+              "징표가 활성화될 때 발동하며 연기의 폭발을 일으킵니다. 연기는 주변의 관객들을 실명시키고, 플레이어에게 은신을 부여하고, 플레이어가 서 있었던 자리에 음영을 남깁니다."
+            ],
+            "zh-rTW": [
+              "當你的印記啟動時觸發，產生一陣煙霧爆發，使附近的觀眾陷入致盲、賦予你潛行，並在你原本站立的位置留下一道幽影。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "华丽谢幕",
+        "ko-KR": "커튼콜",
+        "zh-rTW": "終章謝幕"
+      }
+    },
+    "dancingmirages": {
+      "name": "Dancing Mirages",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, passively leaves sand mirages of your recent past. Cast the Spell to return to the oldest mirage, teleporting to that location and granting Tailwind."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，被动留下你不久之前的沙之幻影。施放该法术可返回最早的幻影，传送至该位置并赋予提速尾流。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 따로 조작하지 않아도 가까운 과거의 모래 신기루를 남깁니다. 주문을 시전하면 가장 오래 전의 신기루로 되돌아가, 해당 위치로 순간이동하고 순풍을 얻습니다."
+            ],
+            "zh-rTW": [
+              "啟動時，被動地留下你最近期過去的砂之幻影。施放法術以回到最先前的幻影，傳送至該幻影的位置並獲得流順之風。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "蜃景之舞",
+        "ko-KR": "춤추는 신기루",
+        "zh-rTW": "舞砂影"
+      }
+    },
+    "darttraps": {
+      "name": "Dart Traps",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "This skill is Triggered when your Hazards are activated, and fires Maiming and Poisoning darts in a cross pattern."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你的危害激活时会触发该技能，呈十字形发射能造成瘫痪和中毒的飞镖。"
+            ],
+            "zh-rTW": [
+              "此技能會在你的危險被啟動時觸發，並朝十字方向發射可造成癱瘓與中毒的飛鏢。"
+            ],
+            "ko-KR": [
+              "플레이어의 위해 요소가 활성화될 때마다 이 스킬이 발동하여, 힘줄을 절단하고 중독을 유발하는 화살침이 십자 모양으로 발사됩니다."
+            ],
+            "en": [
+              "This skill is Triggered when your Hazards are activated, and fires Maiming and Poisoning darts in a cross pattern."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "飞镖陷阱",
+        "zh-rTW": "飛鏢陷阱",
+        "ko-KR": "화살침 덫",
+        "en": "Dart Traps"
+      }
+    },
+    "dominate": {
+      "name": "Dominate",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Curse all targets in an area after a short delay, summoning any slain monsters under your control for a short duration."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "短暂延迟后诅咒区域内的所有目标，并召唤任何被击杀的怪物，使其在短时间内受你控制。"
+            ],
+            "zh-rTW": [
+              "在短暫延遲後詛咒區域內的所有目標，並將短時間內被擊殺的任何怪物召喚至你的控制之下。"
+            ],
+            "ko-KR": [
+              "잠시 후 범위 내 모든 대상에게 저주를 걸어, 처치한 몬스터들을 짧은 시간 동안 소환하여 조종합니다."
+            ],
+            "en": [
+              "Curse all targets in an area after a short delay, summoning any slain monsters under your control for a short duration."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "支配",
+        "zh-rTW": "支配",
+        "ko-KR": "지배",
+        "en": "Dominate"
+      }
+    },
+    "dreamerspath": {
+      "name": "Dreamer's Path",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Take on the position of your Keeper of the Flame, exploding your old body to deal Chaos damage around you. Your Keeper of the Flame is sacrificed in the process and will Revive after a short delay."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "占据你守焰者的位置，引爆你的旧躯体，对周围造成混沌伤害。你的守焰者在此过程中被献祭，并会在短暂延迟后复活。"
+            ],
+            "ko-KR": [
+              "불길의 수호자의 위치를 차지하고, 과거의 육신을 폭발시켜 주위에 카오스 피해를 줍니다. 이 과정에서 불길의 수호자가 희생되고 잠시 후에 부활합니다."
+            ],
+            "zh-rTW": [
+              "移轉至你黯焰看守者的位置，並引爆你的舊軀體，對你周圍造成混沌傷害。在此過程中，你的黯焰看守者會被犧牲，並在短暫延遲後復活。"
+            ],
+            "en": [
+              "Take on the position of your Keeper of the Flame, exploding your old body to deal Chaos damage around you. Your Keeper of the Flame is sacrificed in the process and will Revive after a short delay."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "幻梦者之途",
+        "ko-KR": "몽상가의 길",
+        "zh-rTW": "幻夢者之徑",
+        "en": "Dreamer's Path"
+      }
+    },
+    "elementaldischarge": {
+      "name": "Elemental Discharge",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Triggered when supported skill Consumes Ignite, to deal Fire Damage."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "辅助任意击中敌人的法术，使其在击中时消耗元素异常状态，触发一次元素解放。无法辅助召唤生物的技能，或已会消耗元素异常状态的技能。"
+            ],
+            "ko-KR": [
+              "적을 명중하는 모든 주문에 적용됩니다. 주문이 명중 시 원소 상태 이상을 소모하여 원소 방출을 발동합니다. 소환수의 스킬이나 이미 원소 상태 이상을 소모하는 스킬에는 적용되지 않습니다."
+            ],
+            "zh-rTW": [
+              "輔助任何擊中敵人的法術，使其擊中時消耗元素異常狀態，並觸發元素解放。無法輔助召喚物、或是原先已經會消耗元素異常狀態的技能。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "元素解放",
+        "ko-KR": "원소 방출",
+        "zh-rTW": "元素解放"
+      }
+    },
+    "enduringlegacy": {
+      "name": "Enduring Legacy",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Applies the Auras of socketed Banner Skills around you, affecting you and nearby allies constantly without placing the Banners."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "将已镶嵌的旗帜技能的光环效果持续施加于你周围，影响你和附近的友军，而无需放置旗帜。"
+            ],
+            "ko-KR": [
+              "주위에 장착된 깃발 스킬들의 오라를 적용합니다. 깃발을 배치하지 않아도 플레이어와 주변 동료들이 지속적으로 영향을 받습니다."
+            ],
+            "zh-rTW": [
+              "使插槽中的鬥旗技能在你周遭施加光環，在不須放置鬥旗的情況下持續影響你和周遭友方。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "不灭传承",
+        "ko-KR": "오래 남는 유산",
+        "zh-rTW": "傳承堅決"
+      }
+    },
+    "ezomytestandard": {
+      "name": "Ezomyte Standard",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your placed Banners apply the socketed Curse Skill to any enemies within their area."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你放置的旗帜会将已镶嵌的诅咒技能施加于其范围内的所有敌人。"
+            ],
+            "ko-KR": [
+              "설치한 깃발이 범위 내의 적에게 장착된 저주 스킬을 적용합니다."
+            ],
+            "zh-rTW": [
+              "你放置的鬥旗會對其區域內的所有敵人施加插槽中的詛咒技能。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "艾兹麦战旗",
+        "ko-KR": "에조미어 전기",
+        "zh-rTW": "艾茲麥之律"
+      }
+    },
+    "feastingblade": {
+      "name": "Feasting Blade",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, Leech cannot restore your life but instead accumulates Blood Tithe. Once you have Tithed enough, you lose all Blood Tithe to gain Blood Harvest for a duration."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，生命偷取不再为你回复生命，转而积累鲜血供奉。鲜血供奉达到所需数值后，消耗全部鲜血供奉，使你在一段时间内获得鲜血收割。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 흡수가 생명력을 회복시키지 않고 피의 십일조를 축적합니다. 십일조가 충분히 모이면 피의 십일조를 모두 잃고 일정 시간 동안 피 수확을 획득합니다."
+            ],
+            "zh-rTW": [
+              "啟動時，偷取無法修復你的生命，而是改為會累積血償。當你累積足夠的血償，你會失去所有累積數量已獲得鮮血收割，持續一段時間。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "噬血之刃",
+        "ko-KR": "연회의 칼날",
+        "zh-rTW": "狂宴之刃"
+      }
+    },
+    "flamewalker": {
+      "name": "Flamewalker",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, stride forth with the glorious aid of Ngamahu leaving a trail of Ignited Ground with every step. Ignites inflicted by this skill are able to Spread. "
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "활성화된 동안, 나마후의 영광스러운 힘과 함께 앞으로 걸어가며 걸음마다 점화 지대의 흔적을 남깁니다. 이 스킬이 유발하는 점화는 확산될 수 있습니다."
+            ],
+            "zh-rCN": [
+              "激活时，借助努葛玛呼的神威迈步前行，每一步都会留下点燃地面。该技能施加的点燃可以传播。"
+            ],
+            "zh-rTW": [
+              "啟動期間，在拿瑪呼的榮耀庇佑下大步前行，每踏出一步都會留下一道點燃地面的軌跡。此技能施加的點燃能夠擴散。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "불길보행자",
+        "zh-rCN": "火焰行者",
+        "zh-rTW": "火焰行者"
+      }
+    },
+    "fleshchunks": {
+      "name": "Flesh Chunks",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Carve off Volatile chunks of flesh that fall to the ground and Detonate after a short delay, dealing Attack damage in an area."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "切下易爆的血肉块，使其落至地面并在短暂延迟后引爆，在范围内造成攻击伤害。"
+            ],
+            "ko-KR": [
+              "Carve off Volatile chunks of flesh that fall to the ground and Detonate after a short delay, dealing Attack damage in an area."
+            ],
+            "zh-rTW": [
+              "割下不穩定的肉塊，使其掉落至地面並在短暫延遲後引爆，在區域內造成攻擊傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "血肉块",
+        "ko-KR": "Flesh Chunks",
+        "zh-rTW": "血肉塊"
+      }
+    },
+    "frostflame": {
+      "name": "Frostflame",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, ice latches onto enemies you Ignite, rapidly Freezing them but preventing them from being Ignited further until the Ignite expires."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，冰霜会附着于你点燃的敌人，快速冻结它们，但会阻止它们在点燃结束前被进一步点燃。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 플레이어가 점화하는 적들에게 얼음이 달라붙어 적들을 빠르게 동결시키되, 점화가 만료될 때까지 적이 추가로 점화되지는 않게 합니다."
+            ],
+            "zh-rTW": [
+              "啟用期間，冰霜會附著於你點燃的敵人身上，使其迅速冰凍，但在點燃效果結束前，無法再次被點燃。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "霜焰",
+        "ko-KR": "서리불꽃",
+        "zh-rTW": "冰炎"
+      }
+    },
+    "heraldofchayula": {
+      "name": "Herald of Chayula",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Makes your non-Herald Attack Hits inflict Decay, and when your Attacks land Killing Blows on targets, will Consume Decay on those targets to cause explosions of Chaos damage which are not based on your weapon. These explosions can also be caused before a target is killed by using Dreamer's Wrath."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你的非捷类攻击击中会施加腐蚀。你的攻击对目标造成最后一击时，会消耗目标身上的腐蚀并引发爆炸，造成不基于武器伤害的混沌伤害。也可在目标被击杀前使用幻梦者之怒来引发这些爆炸。"
+            ],
+            "zh-rTW": [
+              "使你的非捷類攻擊擊中會施加衰敗，且當你的攻擊對目標造成致命一擊時，會消耗該目標身上的衰敗並引發混沌傷害爆炸，此傷害不取決於你的武器。使用「幻夢者之怒」亦可在目標被擊殺前引發此類爆炸。"
+            ],
+            "ko-KR": [
+              "비-전령 공격 명중 시 부패를 유발하고, 공격이 대상에게 최후의 일격을 가할 경우 대상에게 걸린 부패를 소모하여 무기 피해에 기반하지 않은 카오스 피해의 폭발을 일으킵니다. 이 폭발은 몽상가의 진노로 대상을 죽이기 전에도 일어날 수 있습니다."
+            ],
+            "en": [
+              "Makes your non-Herald Attack Hits inflict Decay, and when your Attacks land Killing Blows on targets, will Consume Decay on those targets to cause explosions of Chaos damage which are not based on your weapon. These explosions can also be caused before a target is killed by using Dreamer's Wrath."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "夏乌拉之捷",
+        "zh-rTW": "夏烏拉之捷",
+        "ko-KR": "차율라의 전령",
+        "en": "Herald of Chayula"
+      }
+    },
+    "idlehands": {
+      "name": "Idle Hands",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, your hands take on a mind of their own, periodically creating Puppets of yourself to cast one of your Spells from your first valid Weapon Set. For each different Spell your Puppets cast, you gain  increased Skill Speed. Puppets can only cast damaging, non-Channelling, non-Buff Spells you could cast that have no cooldown."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "활성화된 동안, 손이 제멋대로 움직이며 주기적으로 자신의 꼭두각시들을 만듭니다. 분신은 플레이어의 첫 번째 유효한 무기 세트로 사용할 수 있는 주문을 하나 시전합니다. 꼭두각시가 시전하는 서로 다른 주문 하나마다, 플레이어의 스킬 속도가 증가합니다. 꼭두각시는 재사용 대기시간이 없으며 피해를 주는 비-집중 유지 비-버프 주문만 시전할 수 있습니다."
+            ],
+            "zh-rCN": [
+              "激活时，你的双手获得自主意识，周期性创造你自身的傀儡，从你的第一个有效武器组中施放 1 个你的法术。你的傀儡每施放 1 种不同的法术，你的技能速度便会提高。傀儡只能施放你能施放的、具有伤害性、非持续吟唱、非增益状态且无冷却时间的法术。"
+            ],
+            "zh-rTW": [
+              "效果期間，你的雙手將獲得自己的意志，定期創造出你自己的傀儡，並使用你第一個有效武器組合中的其中一個法術。你的傀儡每施放一種不同的法術，你便獲得增加技能速度。傀儡只能施放你能夠施放的、無冷卻時間、具有傷害效果且非引導、非增益效果的法術。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "게으른 손",
+        "zh-rCN": "闲置之手",
+        "zh-rTW": "遊手好閒"
+      }
+    },
+    "impalingblade": {
+      "name": "Impaling Blade",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            " Send forward a Large Blade when you Heavy Stun an enemy to deal large damage and Impale."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "辅助你使用的打击，使一把巨剑在你击中前方目标时周期性从地面喷涌而出。"
+            ],
+            "zh-rTW": [
+              "輔助會由你自己使用的打擊技能，在擊中你面前的目標時，會定期從地下突刺出一把巨劍。"
+            ],
+            "ko-KR": [
+              "직접 사용하는 타격에 적용되어, 전방의 대상을 명중시킬 때 대지에서 주기적으로 거대한 검이 솟아 나오게 합니다."
+            ],
+            "en": [
+              "Supports Strikes you use yourself, causing a gigantic sword to periodically erupt from the earth on Hitting a target in front of you."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "穿刺之刃 I",
+        "zh-rTW": "穿刺利刃 I",
+        "ko-KR": "꿰뚫는 칼날 I",
+        "en": "Impaling Blade I"
+      }
+    },
+    "infernalstep": {
+      "name": "Infernal Step",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Take fire damage as you traverse through an infernal realm to teleport and Strike enemies. The more you use this skill, the more you become marked by Sacrificial Flames which increase the damage taken, damage dealt, and number of additional Strikes made when using this skill. "
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "穿越地狱时承受火焰伤害，以此传送并打击敌人。你使用此技能的次数越多，你被奉献之焰标记得越深，这将提高所受伤害、造成伤害，以及使用此技能时的额外打击次数。"
+            ],
+            "ko-KR": [
+              "지옥불이 타오르는 영역을 가로지르며 화염 피해를 받고 적들을 타격합니다. 이 스킬을 많이 사용할수록 희생의 불길로 징표가 찍힙니다. 희생의 불길은 받는 피해와 주는 피해, 이 스킬 사용 시 가하는 타격의 횟수를 증가시킵니다."
+            ],
+            "zh-rTW": [
+              "穿越煉獄領域，在承受承受火焰傷害的同時傳送至敵人身旁進行打擊。你使用此技能的次數越多，受到的獻祭之火標記也越多，進而提高使用此技能時所承受的傷害、造成的傷害，以及額外進行的打擊次數。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "地狱阔步",
+        "ko-KR": "지옥불 걸음",
+        "zh-rTW": "煉獄步伐"
+      }
+    },
+    "izarosprototype": {
+      "name": "Izaro's Prototype",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Raise Izaro's Prototype Totem, which holds your Hazards in stasis, preventing them from being triggered by enemies. It periodically releases a Pulse, triggering and Rearming the Hazards."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "立起伊泽洛的原型图腾，使你的危害陷入静滞，无法被敌人触发。原型会定期释放脉冲，触发并重新布置这些危害。"
+            ],
+            "ko-KR": [
+              "이자로의 프로토타입 토템을 세웁니다. 토템은 플레이어의 위해 요소들을 정지시켜, 적으로 인해 발동되지 않게 합니다. 프로토타입은 주기적으로 파동을 방출해, 위해 요소들을 발동시키고 재무장시킵니다."
+            ],
+            "zh-rTW": [
+              "召喚伊澤洛的原型圖騰，將你的危險維持在停滯狀態，防止它們被敵人觸發。該圖騰會定期釋放脈衝，觸發並再次武裝這些危險。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "伊泽洛的原型",
+        "ko-KR": "이자로의 프로토타입",
+        "zh-rTW": "伊澤洛的原型"
+      }
+    },
+    "kalguuranstandard": {
+      "name": "Kalguuran Standard",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your placed Banners periodically mark the ground with runes. These Runemarks explode when enemies approach dealing Attack damage that is not based on your Weapon's damage, applying Electrocution Buildup, and Buffing nearby Allies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你放置的旗帜会周期性以符文标记地面。当敌人靠近时，这些符文印记会爆炸，造成不基于你武器伤害的攻击伤害，施加触电积蓄，并增益附近的友军。"
+            ],
+            "ko-KR": [
+              "설치한 깃발이 주기적으로 바닥에 룬 징표를 남깁니다. 룬 징표는 적이 다가오면 폭발하며 무기 피해에 기반하지 않은 공격 피해를 주고 전기 처형 축적을 적용하고, 주변 동료들에게 버프를 적용합니다."
+            ],
+            "zh-rTW": [
+              "你放置的鬥旗會定期在地面上留下符文標記。當敵人靠近時，這些符文標記會爆炸，造成不基於你武器傷害的攻擊傷害、套用觸電積累，並增益附近的友方。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "卡古兰战旗",
+        "ko-KR": "칼구르 전기",
+        "zh-rTW": "卡爾葛之律"
+      }
+    },
+    "karuistandard": {
+      "name": "Karui Standard",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your placed Banners periodically thrust Earthen protrusions from the ground. Warcries performed near these protrusions will cause them to shatter, Slamming surrounding enemies and Buffing nearby Allies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你放置的旗帜会周期性从地面创造大地之刺。在这些地刺附近施展的战吼会使它们碎裂，猛击周围的敌人并增益附近的友军。"
+            ],
+            "ko-KR": [
+              "설치한 깃발이 주기적으로 바닥에서 흙 돌출물을 솟구치게 합니다. 이 돌출물 근처에서 함성을 내지르면 돌출물이 부서지면서, 주위 적들을 강타하고 주변의 동료들에게 버프를 적용합니다."
+            ],
+            "zh-rTW": [
+              "你放置的鬥旗會定期從地面突刺出大地尖刺。在這些尖刺附近施展戰吼會使其粉碎，猛擊周圍敵人並增益附近的友方。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "卡鲁战旗",
+        "ko-KR": "카루이 전기",
+        "zh-rTW": "卡魯之律"
+      }
+    },
+    "keeperoftheflame": {
+      "name": "Keeper of the Flame",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Summon a Reviving Companion to aid you in combat. The Keeper will use socketed Quarterstaff Skills."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "召唤一名可复活的伙伴协助你战斗。守焰者会使用已镶嵌的节杖技能。"
+            ],
+            "ko-KR": [
+              "부활 능력이 있는 반려수를 소환하여 전투를 돕게 합니다. 수호자는 장착된 육척봉 스킬을 사용합니다."
+            ],
+            "zh-rTW": [
+              "召喚一名復甦盟友協助你戰鬥。看守者會使用鑲嵌的細杖技能。"
+            ],
+            "en": [
+              "Summon a Reviving Companion to aid you in combat. The Keeper will use socketed Quarterstaff Skills."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "守焰者",
+        "ko-KR": "불길의 수호자",
+        "zh-rTW": "黯焰看守者",
+        "en": "Keeper of the Flame"
+      }
+    },
+    "liberatorschariot": {
+      "name": "Liberator's Chariot",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup and exploding when crashing into obstacles. Provides a Banner Aura while Channelling which is placed when the charge ends. The speed of this Skill is affected by movement speed instead of Attack speed."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "通过攻击敌人积累荣耀。荣耀达到上限时，可持续吟唱，驾着解放者战车冲入战场，造成大量晕眩积蓄并推开沿途的敌人。撞上无法推动的障碍时，战车会爆炸。持续吟唱期间提供旗帜光环，冲锋结束时放置该旗帜。此技能的速度受移动速度影响，而非攻击速度。"
+            ],
+            "zh-rTW": [
+              "透過攻擊敵人來累積榮耀。當你的榮耀達到上限時，你可以進行引導並駕馭解放者戰車衝入戰場，造成顯著的暈眩累積，推擠並穿過敵人，並在撞擊無法被推擠的障礙物時引爆。在引導期間提供鬥旗光環，並在衝鋒結束時插下。此技能的速度受移動速度而非攻擊速度影響。"
+            ],
+            "ko-KR": [
+              "적을 공격하여 영광을 축적합니다. 영광이 최대치일 때, 집중 유지하여 해방자의 전차를 타고 전장으로 돌진합니다. 전차는 큰 기절 축적을 유발하고, 적들을 밀치며 나아가다가 밀리지 않는 장애물에 충돌하면 폭발합니다. 집중 유지하는 동안 돌진이 끝나면 꽂히는 깃발 오라를 제공합니다. 이 스킬의 속도는 공격 속도가 아닌 이동 속도의 영향을 받습니다."
+            ],
+            "en": [
+              "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup, pushing through enemies and exploding when crashing into obstacles that cannot be pushed. Provides a Banner Aura while Channelling which is placed when the charge ends. The speed of this Skill is affected by movement speed insteaf of Attack speed."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "解放者战车",
+        "zh-rTW": "解放者戰車",
+        "ko-KR": "해방자의 전차",
+        "en": "Liberator's Chariot"
+      }
+    },
+    "lightlessstalker": {
+      "name": "Lightless Stalker",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Summons an immortal Lightless Stalker Minion which puts enemies it Hits under the Watcher's Gaze. Killing those enemies, or Hitting them if Rare or Unique, Triggers Foul Eye to summon a temporary Minions."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "召唤一个不朽的暗光潜行者召唤生物，使其击中的敌人受到守望之视的影响。击杀这些敌人，或在这些敌人为稀有或传奇时击中它们，会[Triggers|触发]邪眼，召唤临时的召唤生物。"
+            ],
+            "ko-KR": [
+              "죽지 않는 무광의 추적자 소환수를 소환합니다. 무광의 추적자는 명중 시 적에게 감시자의 응시를 적용합니다. 감시자의 응시에 걸린 적을 처치하거나, 감시자의 응시에 걸린 희귀 또는 고유 적을 명중시킬 시 추악한 눈이 발동하며 일시적인 소환수가 소환됩니다."
+            ],
+            "zh-rTW": [
+              "召喚一個會使被擊中的敵人陷入觀察者的凝視的無敵黯光懼靈召喚物。擊殺這些敵人，或是在敵人為稀有或傳奇時擊中它們，會[Triggers|觸發]汙穢之眼以召喚暫時的召喚物。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "暗光潜行者",
+        "ko-KR": "Lightless Stalker",
+        "zh-rTW": "黯光懼靈"
+      }
+    },
+    "loadgravenstakes": {
+      "name": "Load Graven Stakes",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Load your Crossbow with stakes that Pierce Normal and Magic enemies, inflicting Impale on Hit based on the Power of the target. The stake embeds in the final target or the ground and Detonates after a short delay, dealing more damage for each Impale on the target it is embedded in. Ammunition for this Skill cannot be Reloaded manually."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "일반 적과 마법 적을 관통하는 말뚝을 석궁에 장전합니다. 말뚝은 명중 시 대상의 위세에 따라 꿰뚫기를 유발합니다. 말뚝은 마지막 대상이나 바닥에 박힌 뒤 잠시 후 기폭되며, 박힌 대상에게 걸린 꿰뚫기의 수에 따라 증폭된 피해를 줍니다. 이 스킬의 탄약은 수동으로 재장전할 수 없습니다."
+            ],
+            "zh-rCN": [
+              "为战弩装填尖桩。尖桩可穿透普通和魔法敌人，击中时根据目标的怪物威力值施加穿刺。尖桩会扎入最后命中的目标或地面，并在短暂延迟后引爆。扎入的目标身上每有 1 层穿刺，爆炸伤害便会获得总增。该技能的弹药无法手动装填。"
+            ],
+            "zh-rTW": [
+              "為你的十字弓[Reload|裝填]樁矢，可穿透一般與魔法敵人，並根據目標的強度在擊中時造成穿刺。樁矢會嵌入最終目標或地面，並在短暫延遲後引爆，其嵌入的目標身上每有一層穿刺，便造成更多傷害。此技能的彈藥無法手動[Reload|裝填]。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "조각한 말뚝",
+        "zh-rCN": "刻纹尖桩",
+        "zh-rTW": "銘文樁矢"
+      }
+    },
+    "marakethstandard": {
+      "name": "Maraketh Standard",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your placed Banners periodically kick up Whirlwinds, Slowing enemies and Blinding them in its area of effect. Entering or leaving the Whirlwind collapses it, dealing damage, causing Knockback and Buffing nearby Allies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你放置的旗帜会周期性扬起旋风，减速并致盲其效果范围内的敌人。进入或离开旋风会使其坍塌，造成伤害，引发击退并增益附近的友军。"
+            ],
+            "ko-KR": [
+              "설치한 깃발이 주기적으로 와류를 일으켜, 효과 범위 내의 적들을 감속시키고 실명시킵니다. 와류에 들어가거나 와류에서 나가면 와류가 붕괴하며 피해를 주고 밀어내기를 유발하며, 주변 동료들에게 버프를 적용합니다."
+            ],
+            "zh-rTW": [
+              "你放置的鬥旗會定期捲起旋風，使其作用區域內的敵人緩速並致盲。進入或離開旋風會使其坍塌，造成傷害、引發擊退，並增益附近的友方。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "马拉克斯战旗",
+        "ko-KR": "마라케스 전기",
+        "zh-rTW": "馬拉克斯之律"
+      }
+    },
+    "moonbeam": {
+      "name": "Moonbeam",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Spend a Power Charge to call down power Moonbeams that strike a number of enemies around you."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "消耗 1 个暴击球，召下强力的月华碎影，打击周围数名敌人。"
+            ],
+            "ko-KR": [
+              "Spend a Power Charge to call down power Moonbeams that strike a number of enemies around you."
+            ],
+            "zh-rTW": [
+              "消耗一顆暴擊球以召喚強力的映月光束，打擊你周圍的數名敵人。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "月华碎影",
+        "ko-KR": "Moonbeams",
+        "zh-rTW": "映月光束"
+      }
+    },
+    "oakswornflame": {
+      "name": "Oaksworn Flame",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, paths of volcanic oaksworn roots are revealed to you. Standing over them grants you a powerful Fire damage boost."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "활성화된 동안 화산 참나무맹세 뿌리가 지나가는 길이 드러납니다. 그 위에 서 있으면 화염 피해를 높여 주는 강력한 효과를 얻습니다."
+            ],
+            "zh-rCN": [
+              "激活时，向你揭示出火山橡誓根须的路径。站立其上会赋予你强大的火焰伤害加成。"
+            ],
+            "zh-rTW": [
+              "啟用時，你將能看見火山橡木樹根形成的路徑。站在其上時，可獲得強大的火焰傷害加成。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "참나무맹세 불길",
+        "zh-rCN": "橡誓之焰",
+        "zh-rTW": "橡木炎道"
+      }
+    },
+    "perfectdraw": {
+      "name": "Perfect Draw",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Channel to sheath your Sword before releasing to dash forward through enemies. Releasing with Perfect Timing causes you to draw and slash at a target enemy at the end of your dash. Hits against you while Channelling are Blocked and inflict enemies with the Parried Debuff. Failing to Perfectly Time this skill causes it to go on cooldown."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "持续吟唱以将剑收入鞘中，松开时向前冲刺并穿过敌人。若在完美时机松开，则在冲刺结束时拔剑斩击目标敌人。在持续吟唱期间，你受到的击中会被格挡，并使击中你的敌人受到被招架减益。若未在完美时机松开，此技能会进入冷却。"
+            ],
+            "ko-KR": [
+              "집중 유지하면 검을 검집에 넣고, 방출하면 적들을 통과해 돌진합니다. 완벽한 타이밍으로 방출하면 질주 끝에 검을 뽑아 대상 적을 벱니다. 집중 유지하는 동안에는 가해지는 명중을 막고, 적에게 흘려보내기 디버프를 유발합니다. 완벽한 타이밍을 잡는 데 실패하면 스킬의 재사용 대기시간이 시작됩니다."
+            ],
+            "zh-rTW": [
+              "引導以將你的劍收鞘，隨後釋放並向前衝刺穿過敵人。在完美時機釋放會使你在衝刺結束時拔刀斬擊一名目標敵人。引導期間對你造成的擊中都會被格擋，並對敵人施加受招架減益。若未能在完美時機施放此技能，則會使其進入冷卻。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "完美引弓",
+        "ko-KR": "완벽한 뽑기",
+        "zh-rTW": "完美拔刀"
+      }
+    },
+    "perfectsquall": {
+      "name": "Perfect Squall",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Channel to charge up your bow before releasing a powerful shot. Releasing with Perfect Timing causes the arrow to transform into a roaring squall Projectile. On impact or reaching the end of its duration the Squall Projectile bursts into a set of smaller erratic squalls. If a smaller squall touches a Whirlwind from your other skills, it Consumes the Whirlwind to create additional squalls that deal more damage.  Passing over Elemental Ground Surfaces or Consuming an Elemental Whirlwind will grant squalls extra damage of that element."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "持续吟唱为弓蓄力，随后射出强力一箭。在完美时机释放时，箭矢会化作呼啸的风暴投射物。风暴投射物在发生碰撞或持续时间结束时，会迸裂成数道游移不定的小型风暴。小型风暴接触到你通过其他技能产生的旋风时，会消耗该旋风，生成额外风暴，其造成的伤害获得总增。风暴掠过元素地面或消耗元素旋风时，会获得相应元素的额外伤害。"
+            ],
+            "ko-KR": [
+              "집중 유지하여 활을 충전한 후 강력하게 발사합니다. 완벽한 타이밍에 발사하면 화살이 몰아치는 돌풍 투사체로 변합니다. 돌풍 투사체는 충돌하거나 지속시간이 끝나면 격발하여, 제멋대로 움직이는 작은 돌풍으로 나뉩니다. 작은 돌풍이 다른 스킬의 와류와 접촉하면 그 와류를 소모하여 증폭된 피해를 주는 추가 돌풍을 생성합니다. 돌풍이 원소 지대 효과 위를 지나가거나 원소 와류를 소모하면, 해당 원소의 추가 피해를 획득합니다."
+            ],
+            "zh-rTW": [
+              "引導為你的弓充能，隨後釋放出強力的射擊。若在完美時機釋放，箭矢將轉化為咆哮的狂颮投射物。在命中或到達持續時間結束時，狂颮投射物會爆裂成一組較小且軌跡不定的小狂颮。若小狂颮觸及來自你其他技能的旋風，將會消耗該旋風以創造額外且造成更多傷害的小狂颮。穿過元素地面或消耗元素旋風會賦予狂颮該對應元素的額外傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "完美风暴",
+        "ko-KR": "완벽한 돌풍",
+        "zh-rTW": "完美颮風"
+      }
+    },
+    "poisonpustule": {
+      "name": "Poison Pustule",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Attach a Toxic Pustule to the enemy, which Detonates after a delay, dealing Attack damage. Damage the enemy takes from Poison while the Pustule is attached will cause it to Detonate faster and more violently."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "将一个剧毒芽孢附着在敌人身上，在短暂延迟后引爆，造成攻击伤害。芽孢附着期间，敌人受到的中毒伤害会使其更快、更猛烈地引爆。"
+            ],
+            "ko-KR": [
+              "적에게 맹독성 농포를 부착합니다. 농포는 일정 시간 후 기폭되어 공격 피해를 줍니다. 농포가 부착되어 있는 동안 적이 중독피해를 받으면, 농포가 더 빠르고 더 격렬하게 기폭됩니다."
+            ],
+            "zh-rTW": [
+              "將一枚劇毒膿包附著至敵人身上，使其在短暫延遲後引爆，造成攻擊傷害。在膿包附著期間，敵人所承受的中毒傷害會使它們引爆的更加迅速和猛烈。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "剧毒芽孢",
+        "ko-KR": "Toxic Pustules",
+        "zh-rTW": "劇毒膿包"
+      }
+    },
+    "powerleylines": {
+      "name": "Power Leylines",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, the earth offers its lifeforce to you, revealing areas of latent Power. Standing over the area for the full duration causes the energy to dissipate and grants you a Power Charge."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，大地向你献出它的生命力，揭示出潜藏力量的区域。在区域内站立满持续时间会使能量消散，并赋予你 1 个暴击球。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 대지에서 생기를 얻어 권능이 깃든 지역을 드러냅니다. 전체 지속시간 동안 지역 위에 서 있으면, 에너지가 흩어지며 권능 충전을 부여합니다."
+            ],
+            "zh-rTW": [
+              "啟用期間，大地會將自身的生命力賦予你，揭示潛藏力量的區域。站在該區域上直到效果完整持續時間結束，能量便會消散，並使你獲得一顆暴擊球。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "力量地脉",
+        "ko-KR": "권능의 지맥",
+        "zh-rTW": "注能靈脈"
+      }
+    },
+    "pyromanticpact": {
+      "name": "Pyromantic Pact",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Causes your Non-Channelling Spells to cost additional mana based on your maximum Mana and deal extra Fire damage based on your current Mana, both doubled while you have High Mana."
+          ],
+          "localizedStats": {
+            "zh-rTW": [
+              "使你的非引導法術根據你的最大魔力消耗額外魔力，並根據你當前的魔力造成額外火焰傷害。"
+            ],
+            "zh-rCN": [
+              "使你的非持续吟唱法术根据你的最大魔力消耗额外魔力，并根据你的当前魔力造成额外火焰伤害；当你拥有高魔时，两者均翻倍。"
+            ],
+            "ko-KR": [
+              "비-집중 유지 주문이 최대 마나에 따라 추가 마나를 소모하여 현재 마나에 따라 추가 화염 피해를 줍니다. 마나가 높은 상태에서는 두 수치 모두 2배가 됩니다."
+            ],
+            "en": [
+              "Causes your Non-Channelling Spells to cost additional mana based on your maximum Mana and deal extra Fire damage based on your current Mana, both doubled while you have High Mana."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rTW": "火占誓約",
+        "zh-rCN": "纵火之契",
+        "ko-KR": "화염술의 맹약",
+        "en": "Pyromantic Pact"
+      }
+    },
+    "radiance": {
+      "name": "Radiance",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Emit radiant light from your helmet, Igniting enemies in an Area around you based on your Light Radius."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "从你的头盔中发出光辉，根据你的照亮范围，点燃周围区域内的敌人。"
+            ],
+            "ko-KR": [
+              "투구에서 찬란한 광휘를 뿜어 시야 반경에 따라 주변 범위 내의 적들을 점화합니다."
+            ],
+            "zh-rTW": [
+              "從你的頭盔放射耀眼光芒，根據你的照亮範圍點燃你周遭的敵人。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "阳炎辐照",
+        "ko-KR": "광휘",
+        "zh-rTW": "輝耀"
+      }
+    },
+    "releasetoxins": {
+      "name": "Release Toxins",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Releases a cloud of Poisonous gas when a Trap is Triggered. The cloud will explode if hit by a Detonator Skill, creating a fiery blast."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "当陷阱被触发时，释放一团剧毒气云。若气云被引爆技能击中，便会引爆，产生炽烈爆炸。"
+            ],
+            "zh-rTW": [
+              "當陷阱被觸發時釋放一朵毒性氣體雲霧。該毒霧若被引爆技能擊中時會發生引爆，造成劇烈的火焰爆炸。"
+            ],
+            "ko-KR": [
+              "덫이 발동되면 독성 가스를 내뿜습니다. 구름에 기폭 스킬이 명중하면 구름이 터지면서 화염 폭발이 일어납니다."
+            ],
+            "en": [
+              "Releases a cloud of Poisonous gas when a Trap is Triggered. The cloud will explode if hit by a Detonator Skill, creating a fiery blast."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "释放毒素",
+        "zh-rTW": "毒素釋放",
+        "ko-KR": "독소 방출",
+        "en": "Release Toxins"
+      }
+    },
+    "sandblink": {
+      "name": "Sand Blink",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, replaces your dodge roll with a short-cooldown Spell that lets you harness the sands of time, tunneling through space and instantly reappearing a medium distance away. Has multiple cooldown uses."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活期间，将你的闪避翻滚替换为一个短冷却的法术，让你驾驭时之沙，穿梭空间并立即在中等距离外重新出现。拥有多次冷却使用次数。"
+            ],
+            "zh-rTW": [
+              "啟動時，將你的翻滾閃避替換為短冷卻時間的法術，讓你駕馭時之砂穿梭空間，並立刻重現在中等距離之外。擁有多次冷卻次數。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 구르기를 재사용 대기시간이 짧은 주문으로 교체합니다. 이 주문은 시간의 모래를 조종하는 힘을 부여하여, 공간을 돌파하여 즉시 어느 정도 떨어진 곳에 나타나게 합니다. 여러 번의 재사용 횟수를 갖습니다."
+            ],
+            "en": [
+              "While active, replaces your dodge roll with a short-cooldown Spell that lets you harness the sands of time, tunneling through space and instantly reappearing a medium distance away. Has multiple cooldown uses."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "沙之闪现",
+        "zh-rTW": "沙影之瞬",
+        "ko-KR": "모래 점멸",
+        "en": "Sand Blink"
+      }
+    },
+    "scapegoat": {
+      "name": "Scapegoat",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "When you're caught in a sticky situation, a decoy is the perfect tool to throw pursuers off the scent. While active, being Hit Triggers the creation of a Shade near you."
+          ],
+          "localizedStats": {
+            "zh-rTW": [
+              "當你陷入棘手險境時，誘餌正是甩開追兵的絕佳手段。啟動期間，被擊中會觸發在你附近創造一個幽影。"
+            ],
+            "ko-KR": [
+              "궁지에 몰렸을 때 추격자를 따돌리기에는 미끼가 제격입니다. 활성화된 동안 명중당하면 주변에 음영을 생성합니다."
+            ],
+            "zh-rCN": [
+              "遇上麻烦时，找个替身就能甩掉追兵。激活期间，每当你被击中，就会触发在附近生成 1 个幽影的效果。"
+            ],
+            "en": [
+              "When you're caught in a sticky situation, a decoy is the perfect tool to throw pursuers off the scent. While active, being Hit Triggers the creation of a Shade near you."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rTW": "替死鬼",
+        "ko-KR": "희생양",
+        "zh-rCN": "替罪羔羊",
+        "en": "Scapegoat"
+      }
+    },
+    "selfsacrifice": {
+      "name": "Self Sacrifice",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Sacrifice your own life force and harness the power of Ralakesh, as your blood re-enters your body imbued with power, recovering more Life than was lost as Energy Shield."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "牺牲自身生命力，驾驭拉克斯的力量。当你的血液带着力量重新流入体内时，恢复比失去的更多生命作为能量护盾。"
+            ],
+            "ko-KR": [
+              "자신의 생기를 희생하여 랄라케쉬의 힘을 다룹니다. 피가 힘을 얻어 다시 몸속에 들어오면, 잃은 것보다 많은 생명력을 에너지 보호막으로 회복합니다."
+            ],
+            "zh-rTW": [
+              "獻祭自己的生命力，駕馭芮勒蓋許的力量。當蘊含力量的鮮血重新流入體內時，會以能量護盾的形式恢復比失去生命更多的數值。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "自我牺牲",
+        "ko-KR": "자기 희생",
+        "zh-rTW": "自我獻祭"
+      }
+    },
+    "shadowillusion": {
+      "name": "Shadow Illusion",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, creates a short-lived Shade whenever you dodge roll. Shades created this way have 1 Life, and Trigger an explosion if destroyed by an enemy Hit. The same explosion is also Triggered if you are Hit while Sprinting."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，每次闪避翻滚都会创造一个短暂存在的幽影。以此方式创造的幽影仅有 1 点生命，若被敌人击中并摧毁，则会触发爆炸。你在疾跑期间被击中时，也会触发相同的爆炸。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 구르기를 사용하면 단명하는 음영을 생성합니다. 이렇게 생성된 음영은 생명력이 1이며, 적 명중으로 파괴되면 폭발이 발동합니다. 달리는 동안 플레이어가 명중당해도 같은 폭발이 발동합니다."
+            ],
+            "zh-rTW": [
+              "啟動期間，每當你翻滾閃避時便會創造一個短暫存在的幽影。以此方式創造的幽影擁有 1 點生命，若被敵人擊中摧毀則會觸發一次爆炸。若你在衝刺期間被擊中，也會觸發相同的爆炸。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "暗影幻象",
+        "ko-KR": "그림자 환상",
+        "zh-rTW": "暗影幻象"
+      }
+    },
+    "shadowstep": {
+      "name": "Shadowstep",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, replaces your dodge roll with a short-cooldown Spell that allows you to warp through the shadows, instantly reappearing a medium distance away, and leaving a Shade in the space you left."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，将你的闪避翻滚替换为一个冷却时间较短的法术。你可以借此穿越阴影，瞬间出现在中等距离外，并在原地留下一个幽影。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 구르기를 짧은 재사용 대기시간이 있는 주문으로 교체합니다. 이 주문을 사용하면 그림자 속으로 순간이동하여 즉시 어느 정도 떨어진 거리에서 나타납니다."
+            ],
+            "zh-rTW": [
+              "啟動期間，將你的翻滾閃避替換為一個短冷卻時間的法術，使你能穿梭暗影，瞬間出現在中距離外的位置，並在原地留下一個幽影。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "暗影步",
+        "ko-KR": "그림자걸음",
+        "zh-rTW": "潛影步伐"
+      }
+    },
+    "shrapneltrap": {
+      "name": "Shrapnel Trap",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Throw a Trap that sprays shards of metal when Triggered, damaging and Impaling nearby enemies."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "덫을 투척합니다. 덫은 발동 시 금속 조각을 흩뿌려 주변 적들에게 피해를 주고 꿰뚫습니다."
+            ],
+            "zh-rTW": [
+              "投擲一個陷阱，當觸發時會噴射出金屬碎片，對附近的敵人造成傷害並穿刺。"
+            ],
+            "zh-rCN": [
+              "投掷一个陷阱，触发时喷射金属碎片，对附近敌人造成伤害并施加穿刺。"
+            ],
+            "en": [
+              "Throw a Trap that sprays shards of metal when Triggered, damaging and Impaling nearby enemies."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "파편 덫",
+        "zh-rTW": "破片陷阱",
+        "zh-rCN": "破片陷阱",
+        "en": "Shrapnel Trap"
+      }
+    },
+    "siegeofsands": {
+      "name": "Siege of Sands",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Channel to gather ancient sand within your Sword before dashing through an enemy or target location, dealing damage as you travel. After arriving, for each stage reached, a Sand Mirage appears and uses the Sand Dash skill to slash through your target. Wind Blades on enemies Hit activate immediately and deal higher damage."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "持续吟唱，将远古之沙汇聚于你的剑中，随后冲刺穿过敌人或目标位置，沿途造成伤害。抵达后，会根据蓄力层数生成等量的沙之幻影，使用沙之突进穿斩你的目标。被击中敌人身上的疾风刃会立即激活，并造成更高伤害。"
+            ],
+            "ko-KR": [
+              "집중 유지하여 고대의 모래를 검 안에 모은 후, 적 또는 목표 지점을 통과하여 질주하며 이동하는 동안 피해를 줍니다. 도착 시, 각 단계에 따라 모래 신기루가 나타나 모래 질주 스킬을 사용해 대상을 벱니다. 명중하는 적에게 걸린 바람 칼날은 즉시 활성화되어 더 높은 피해를 줍니다."
+            ],
+            "zh-rTW": [
+              "引導將遠古之砂聚於你的劍中，隨後突襲穿過一名敵人或目標地點，並在移動過程中造成傷害。抵達後，根據達成的層數，將會出現沙之幻象並使用沙影突襲技能斬擊你的目標。被擊中敵人身上的疾風刀刃會立即啟動並造成更高的傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "沙之围城",
+        "ko-KR": "모래의 공성전",
+        "zh-rTW": "群沙狂襲"
+      }
+    },
+    "sirensscales": {
+      "name": "Siren's Scales",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, constantly drains your mana to harness the scales of Diamora, reducing the amount of Physical and Cold Hit Damage taken."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，持续消耗你的魔力以驾驭戴娅摩菈的鳞片，减少承受的物理和冰霜击中伤害。"
+            ],
+            "ko-KR": [
+              "활성화된 동안 지속적으로 마나를 소모하여 디아모라의 비늘에 깃든 힘을 다루어, 받는 물리 및 냉기 명중 피해의 양을 감소시킵니다."
+            ],
+            "zh-rTW": [
+              "啟用時，持續消耗魔力以駕馭黛莫拉的鱗片，降低所受到的物理與冰冷擊中傷害。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "海妖之鳞",
+        "ko-KR": "사이렌의 비늘",
+        "zh-rTW": "海妖之鱗"
+      }
+    },
+    "skitteringstone": {
+      "name": "Skittering Stone",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Creates Skittering Stone Minions when Slamming."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "辅助产生可破坏土质物体的技能。在这些物体范围内击败足够敌人后，它们会破碎，释放出飞掠石召唤生物。"
+            ],
+            "ko-KR": [
+              "산산조각 날 수 있는 흙 물체를 생성하는 스킬에 적용됩니다. 이 물체의 범위 내에 있는 적을 일정 수 이상 처치한 후, 물체가 산산조각 나며 달리는 돌 소환수가 튀어나옵니다."
+            ],
+            "zh-rTW": [
+              "輔助會產生可粉碎土製物件的技能。在這些物件範圍內擊殺足夠數量的敵人後，這些物件會粉碎，釋放飛掠之石召喚物。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "飞掠石 I",
+        "ko-KR": "달리는 돌 I",
+        "zh-rTW": "飛掠之石 I"
+      }
+    },
+    "spiritsofngamahu": {
+      "name": "Spirits of Ngamahu",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, manifest a Spirit of Ngamahu when you or your Meta Minions Hit enemies with Ancestrally Boosted Fire Spells. Spirits of Ngamahu seek out enemies and cast your Ancestral Flame spell."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "当你以先祖加持的火焰法术击中敌人时，召唤一个努葛玛呼之灵。努葛玛呼之灵会寻找敌人，并施放你的先祖烈焰法术。"
+            ],
+            "ko-KR": [
+              "선대의 힘으로 증폭된 화염 주문으로 적을 명중시키면 나마후의 혼백이 소환됩니다. 나마후의 혼백은 적들을 찾아가서 플레이어의 선대의 불길 주문을 시전합니다."
+            ],
+            "zh-rTW": [
+              "當你使用先祖強化的火焰法術擊中敵人時，召喚一名拿馬乎之魂。拿馬乎之魂會尋找敵人並施放你的先祖怒炎法術。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "努葛玛呼之灵",
+        "ko-KR": "나마후의 혼백",
+        "zh-rTW": "拿馬乎之魂"
+      }
+    },
+    "stoneward": {
+      "name": "Stone Ward",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While active, stores a portion of Physical Damage you prevent from Hits you take. Using this skill creates an armour of stone, granting Guard based on the amount of damage prevention stored."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，储存一部分你承受击中时所防止的物理伤害。使用此技能会形成磐石护甲，根据储存量提供防卫。"
+            ],
+            "ko-KR": [
+              "활성화된 동안, 방지하는 물리 피해의 일부를 저장합니다. 이 스킬을 사용하면 돌로 만들어진 갑주를 생성하여, 피해 방지로 저장한 피해의 양에 따라 가호를 부여합니다."
+            ],
+            "zh-rTW": [
+              "技能開啟期間，儲存你從承受的擊中中所防止的一部分物理傷害。使用此技能會創造一層堅石護甲，根據儲存的傷害防止量給予守護。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "磐石守卫",
+        "ko-KR": "돌의 수호",
+        "zh-rTW": "堅石守護"
+      }
+    },
+    "stormcaster": {
+      "name": "Storm Caster",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Harness the power of the storms, regularly conjuring a Cold tornado that chases down and Slows enemies."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "驾驭风暴之力，定期召唤一道闪电龙卷风，追踪并减速敌人。"
+            ],
+            "ko-KR": [
+              "폭풍의 힘을 자유자재로 부리며, 적들을 찾아가 감속시키는 번개 회오리를 주기적으로 구현합니다."
+            ],
+            "zh-rTW": [
+              "駕馭風暴的力量，定期召喚一道追逐敵人的冰冷龍捲風，並使其緩速。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "风暴歌者",
+        "ko-KR": "폭풍 시전자",
+        "zh-rTW": "風暴施法"
+      }
+    },
+    "summonsquire": {
+      "name": "Summon Squire",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Summon a Reviving Companion to aid you in combat. Your Squire can be given equipment in the Skills Panel and will use socketed Skills."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "召唤一个可复活的伙伴协助你战斗。你的侍从可在技能面板中穿戴装备，并会使用已镶嵌的技能。"
+            ],
+            "zh-rTW": [
+              "召喚一名復甦盟友來協助你戰鬥。你可以在技能面板中為你的侍從穿戴裝備，且其會使用插槽中的技能。"
+            ],
+            "ko-KR": [
+              "부활 능력이 있는 반려수를 소환하여 전투를 돕게 합니다. 종자는 스킬 창에서 장비를 장착할 수 있으며, 장착된 스킬을 사용합니다."
+            ],
+            "en": [
+              "Summon a Reviving Companion to aid you in combat. Your Squire can be given equipment in the Skills Panel and will use socketed Skills."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "召唤侍从",
+        "zh-rTW": "召喚侍從",
+        "ko-KR": "종자 소환",
+        "en": "Summon Squire"
+      }
+    },
+    "suspendintime": {
+      "name": "Suspend in Time",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Creates a Sand Mimic of yourself, suspended in time at the point of casting the Triggering Spell. If you reach the Limit of Sand Mimics, they will all finish casting their Spells and disappear."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "创造一个自身的沙之拟像，将它的时间定格在施放触发此技能的法术那一刻。沙之拟像达到上限时，所有拟像都会完成各自的法术施放并消失。"
+            ],
+            "ko-KR": [
+              "자신의 모래 모방물을 생성합니다. 모방물은 이를 발동시킨 주문을 시전한 시점에 멈춰 있습니다. 모래 모방물이 제한에 도달하면, 모방물이 모두 주문 시전을 완료한 후 사라집니다."
+            ],
+            "zh-rTW": [
+              "在施放觸發法術的位置創造一個凝滯於時間中的沙之幻象。若達到沙之幻象的上限，所有幻象皆會完成法術施放並隨之消失。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "时空凝滞",
+        "ko-KR": "시간 속 정지",
+        "zh-rTW": "時禁凝滯"
+      }
+    },
+    "tasalioscharge": {
+      "name": "Tasalio's Charge",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Lunge towards an enemy to lance them. Hitting an enemy that is Frozen Consumes the Freeze causing an implosion that pulls nearby enemies followed by a secondary Cold damage explosion. This skill cannot be Ancestrally Boosted."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "적에게 달려들어 창으로 찌릅니다. 동결 상태인 적 명중 시 동결이 소모되고 내파가 일어나며 주변 적들을 끌어당기고, 2차로 냉기 피해 폭발이 일어납니다. 이 스킬은 선대의 힘으로 증폭될 수 없습니다."
+            ],
+            "zh-rCN": [
+              "向一名敌人突刺。击中处于冻结状态的敌人时，会消耗其冻结，引发内爆，将附近敌人拉向内爆中心，随后再引发一次造成冰霜伤害的爆炸。此技能无法获得先祖加持。"
+            ],
+            "zh-rTW": [
+              "朝一名敵人突進並以長矛刺穿目標。擊中處於冰凍狀態的敵人會消耗該冰凍效果，引發內爆將附近敵人拉向中心，緊接著造成二次冰冷傷害爆炸。此技能無法獲得先祖強化。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "타살리오의 돌진",
+        "zh-rCN": "塔萨里奥之冲刺",
+        "zh-rTW": "塔薩里奧的衝鋒"
+      }
+    },
+    "tearthroughreality": {
+      "name": "Tear Through Reality",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Dash through an enemy or target location, dealing damage as you travel. Can be used in Ready Stance to slash a tear in reality, causing chaotic flames to wash out over nearby enemies until the tear closes."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "冲刺穿过敌人或目标位置，沿途造成伤害。可在就绪姿态下使用，斩开一道现实裂口，使混沌火焰不断涌向附近敌人，直至裂口闭合。"
+            ],
+            "ko-KR": [
+              "적 또는 목표 지점으로 질주하며, 이동하는 동안 피해를 줍니다. 준비 태세에서 사용하면 현실을 베어 틈새를 만들고, 틈새가 닫힐 때까지 카오스의 불길을 쏟아내 주위 적들을 휩씁니다."
+            ],
+            "zh-rTW": [
+              "衝鋒穿過敵人或目標位置，在移動時造成傷害。可以在準備姿態下使用以在現實中撕開一道裂隙，使混沌火焰湧向附近的敵人，直到裂隙閉合。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "撕裂现实",
+        "ko-KR": "현실 찢기",
+        "zh-rTW": "撕裂現實"
+      }
+    },
+    "vaalstandard": {
+      "name": "Vaal Standard",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your placed Banners periodically forms fields of Blood Ground, dealing damage over time to enemies in its area of effect, and Buffing Allies that enter them for a short time."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你放置的旗帜会周期性形成鲜血地面，对范围内敌人造成持续伤害，并使进入其中的友军短暂获得增益。"
+            ],
+            "ko-KR": [
+              "설치한 깃발이 주기적으로 피의 지대를 형성합니다. 피의 지대는 효과 범위 내의 적들에게 지속 피해를 주고, 효과 범위에 들어오는 동료들에게 짧은 시간 동안 버프를 적용합니다."
+            ],
+            "zh-rTW": [
+              "你放置的鬥旗會定期形成鮮血地面區域，對其作用區域內的敵人造成持續性傷害，同時短暫地賦予進入該區域的友方增益。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "瓦尔战旗",
+        "ko-KR": "바알 전기",
+        "zh-rTW": "瓦爾之律"
+      }
+    },
+    "warmth": {
+      "name": "Warmth",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Emit an Aura that grants Damage Recouped as Life and Mana to you and Allies in your Presence."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "플레이어와 플레이어에게 접근해 있는 동료들에게 피해를 생명력과 마나로 회생해 주는 오라를 방출합니다."
+            ],
+            "zh-rCN": [
+              "释放一个光环，使你和在场范围内的友军获得伤害吸纳为生命和魔力。"
+            ],
+            "zh-rTW": [
+              "釋放一個光環，賦予你和存在範圍內的友方傷害補償為生命和魔力。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "온기",
+        "zh-rCN": "温暖",
+        "zh-rTW": "溫暖"
+      }
+    },
+    "bastionoflight": {
+      "name": "Bastion of Light",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "While stationary a Bastion of Light starts to charge. When fully charged, Consecrated Ground is placed at your feet and grants the Bastion of Light Buff which provides Life Regeneration, Movement Speed, Elemental Ailment Immunity and Light Stun Immunity."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "정지 상태일 때 빛의 보루가 충전되기 시작합니다. 완전히 충전되면 발밑에 신성화 지대가 생겨나 빛의 보루 버프를 부여합니다. 이 버프는 생명력 재생, 이동 속도, 원소 상태 이상 면역과 약한 기절 면역을 부여합니다."
+            ],
+            "zh-rCN": [
+              "静止不动时，光明堡垒开始充能。完全充能后，你脚下会出现奉献地面，并赋予你光明堡垒增益状态，提供生命回复和移动速度，并使你免疫元素异常状态和轻度晕眩。"
+            ],
+            "zh-rTW": [
+              "靜止不動時，光輝壁壘會開始充能。充能完畢時，會在你腳下生成奉獻地面，並獲得光輝壁壘增益，提供生命回復、移動速度、免疫元素異常狀態以及輕微暈眩。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "빛의 보루",
+        "zh-rCN": "光明堡垒",
+        "zh-rTW": "光輝壁壘"
+      }
+    },
+    "bladesoftheblackguard": {
+      "name": "Blades of the Blackguard",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your Blackguard training showed you the power of shocking brutality. Your Slams Trigger Blades of the Blackguard to erupt at their target location, dealing damage to nearby targets. These blades can be charged with Chaining Lightning beams, causing them to fire their own periodic Chain Lightning."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "乌旗守卫的训练让你领略了雷霆般的暴虐之力。你的猛击会在目标位置触发乌旗守卫之刃，让利刃破土而出，对附近目标造成伤害。可连锁的闪电光束能为这些利刃充能，使其自行定期发射连锁闪电。"
+            ],
+            "ko-KR": [
+              "검은 근위대로 훈련받으며 충격적인 잔혹성의 위력을 알게 되었습니다. 강타 시 목표 지점에서 검은 근위대의 칼날이 발동되어 분출하며, 주변의 대상들에게 피해를 줍니다. 이 칼날을 연쇄 번개 광선으로 충전하면, 칼날이 스스로 주기적인 연쇄 번개를 발사합니다."
+            ],
+            "zh-rTW": [
+              "你的烏旗守衛訓練向你展現了令人震撼的殘暴之力。你的重擊會於目標位置觸發烏旗守衛之刃破土而出，對附近目標造成傷害。這些利刃可透過連鎖閃電光束充能，使其週期性地發射各自的連鎖閃電。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "乌旗守卫之刃",
+        "ko-KR": "검은 근위대의 칼날",
+        "zh-rTW": "烏旗守衛之刃"
+      }
+    },
+    "bloodpool": {
+      "name": "Blood Pool",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Creates an area of Blood Ground when your Sand Disks expire, matching the size of the Sand Disk."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你的沙盘消失时，会留下一片与沙盘大小相同的鲜血地面。"
+            ],
+            "ko-KR": [
+              "모래 원반이 만료될 때 모래 원반의 크기에 따라 일정 범위에 피의 지대를 생성합니다."
+            ],
+            "zh-rTW": [
+              "當你的沙盤消逝時，在原地創造一片鮮血地面，其大小與該沙盤相同。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "鲜血地面",
+        "ko-KR": "피 웅덩이",
+        "zh-rTW": "血池"
+      }
+    },
+    "bloodofthearena": {
+      "name": "Blood of the Arena",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Your formative years were bathed in blood. Your Physical Hits cause Blood Loss, and Leech Life based on the target's Blood Loss."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "你少年时便已在血战中磨砺，获得了以物理击中造成失血的能力，并可根据敌人的失血量偷取生命。"
+            ],
+            "ko-KR": [
+              "당신은 성격이 형성되던 시기에 피를 뒤집어썼습니다. 물리 명중이 혈액상실을 유발하고, 대상의 혈액상실에 따라 생명력을 흡수합니다."
+            ],
+            "zh-rTW": [
+              "你的年少歲月在鮮血的洗禮中度過。你的物理擊中會造成失血，並依據目標的失血進行生命偷取。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "斗场之血",
+        "ko-KR": "투기장의 피",
+        "zh-rTW": "競技場之血"
+      }
+    },
+    "conduitofthestormyseas": {
+      "name": "Conduit of the Stormy Seas",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Charge your weapon and hurl it at the target location, creating an electrified Conduit. Striking the Conduit Triggers Living Conduits to emerge and fire lightning bolts at enemies. Projectiles that pass through the Conduit cause it to Trigger deadly Brinerot Arcs. Reusing this Skill recalls your weapon."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "무기를 충전한 후 목표 지점으로 던져, 전기를 띤 도관을 생성합니다. 도관을 타격하면 살아 있는 도관이 발동되어 나타나고, 적들에게 번갯불을 발사합니다. 투사체가 도관을 통과하면 도관이 치명적인 부패한 염수단 연쇄 번개를 발동시킵니다. 이 스킬을 재사용하면 무기가 돌아옵니다."
+            ],
+            "zh-rCN": [
+              "为武器充能并掷向目标位置，创造一个带电导体。打击导体会触发活体导体出现，并使其向敌人发射闪电矢。穿过导体的投射物会使其触发致命的布琳洛特电弧。再次使用此技能可召回武器。"
+            ],
+            "zh-rTW": [
+              "為你的武器充能並擲向目標地點，創造一個通電導引。打擊該導引會觸發活體導引現身並朝敵人發射閃電箭。穿過該導引的投射物會使其觸發致命的布琳洛特電弧。再次使用此技能可召回你的武器。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "폭풍이 치는 바다의 도관",
+        "zh-rCN": "怒海导体",
+        "zh-rTW": "怒海導引"
+      }
+    },
+    "empowermedallion": {
+      "name": "Empower Medallion",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Draw out latent power from your amulet for a short time, granting you a Buff that increases the bonuses gained from your equipped Amulet. Channelling gains stages, making the Buff more powerful and refreshing it's duration."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "暂时激发项链的潜能，获得一个增益状态，提高你所装备的项链提供的加成。持续吟唱会积累层数，增强该增益状态并刷新其持续时间。"
+            ],
+            "ko-KR": [
+              "짧은 시간 동안 목걸이 안의 잠재력을 끌어내, 장착 중인 목걸이로 획득하는 보너스를 증가시키는 버프를 얻습니다. 이 버프는 중첩되며, 이 스킬을 다시 사용하면 기존의 모든 중첩이 초기화됩니다."
+            ],
+            "zh-rTW": [
+              "短時間內激發你項鍊中的潛在力量，賦予你一個能提高已裝備項鍊加成效果的增益。引導可獲得層數，使該增益更加強大並刷新其持續時間。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "强能徽章",
+        "ko-KR": "메달리온 강화",
+        "zh-rTW": "強化聖徽"
+      }
+    },
+    "eternalscreams": {
+      "name": "Eternal Screams",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Targets you Pin become assailed by horrific screams taking Physical Hit damage on an interval until they are no longer Pinned."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "被你定身的目标会遭受骇人尖啸的侵袭，间隔一定时间受到一次物理击中伤害，直至其定身解除。"
+            ],
+            "ko-KR": [
+              "플레이어가 고정하는 대상이 끔찍한 비명에 시달리며 고정 상태에서 벗어날 때까지 일정 간격으로 물리 피해를 받습니다."
+            ],
+            "zh-rTW": [
+              "被你釘身的目標會遭受駭人尖嘯的侵襲，每隔一段時間受到一次物理擊中傷害，直到不再處於釘身狀態為止。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "无尽尖啸",
+        "ko-KR": "영원한 비명",
+        "zh-rTW": "永恆尖嘯"
+      }
+    },
+    "forgeofthemoltenone": {
+      "name": "Forge of the Molten One",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Superheat your weapon and hurl it at the target location, encapsulating it in a molten sphere. Standing near the sphere periodically grants you Redblade-Forged, which is Consumed by your Strikes to unleash a fiery flare. Slams that hit the sphere cause an eruption of lava. Reusing this Skill recalls your weapon."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "将武器加热至炽热状态并掷向目标位置，使其被包裹在一颗熔融球体中。站在球体附近时，你会定期获得红刃锻造效果。你的打击会消耗该效果以迸发焰光。以猛击击中球体会引发熔岩喷发。再次使用此技能可召回武器。"
+            ],
+            "ko-KR": [
+              "무기를 초고온으로 가열한 후 목표 지점에 던져 녹아내린 구체에 가둡니다. 구체 근처에 서 있으면 적검단 벼림을 얻으며, 플레이어의 타격이 이것을 소모하여 타오르는 섬광을 방출합니다. 강타가 구체에 명중하면 용암 분출이 일어납니다. 이 스킬을 재사용하면 무기가 돌아옵니다."
+            ],
+            "zh-rTW": [
+              "將你的武器過熱並擲向目標地點，使其被包裹在一顆熔岩球體之中。站在球體附近會週期性賦予你紅刃鍛造效果，你的打擊會消耗此效果以釋放一道閃焰。擊中球體的重擊會引發熔岩噴發。再次使用此技能可召回你的武器。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "熔岩者的锻炉",
+        "ko-KR": "녹아내린 신의 용광로",
+        "zh-rTW": "熔主鍛爐"
+      }
+    },
+    "holyflamelink": {
+      "name": "Holyflame Link",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Targets an Ally to apply a buff which Links you to them. While linked, they deal additional Fire damage based on your maximum Life. Linked Minions take significantly less damage."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "同一名友方玩家产生羁绊并持续一段时间。在羁绊期间，羁绊对象按照你的生命造成额外火焰伤害。若羁绊对象在此期间被击败，你也会同时被击败。羁绊状态的召唤生物受到的伤害显著降低。"
+            ],
+            "ko-KR": [
+              "동료를 대상으로 지정하여 일정 시간 동안 자신과 연결하는 버프를 적용합니다. 연결된 동안 동료가 플레이어의 최대 생명력에 따라 추가 화염 피해를 줍니다. 연결된 소환수는 받는 피해가 크게 감폭됩니다."
+            ],
+            "zh-rTW": [
+              "指定一名友方施放增益效果，將你與其連結。處於連結狀態時，目標會根據你的最大生命造成額外火焰傷害。被連結的召喚物承受的傷害會大幅降低。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "圣焰羁绊",
+        "ko-KR": "신성 화염의 연결",
+        "zh-rTW": "連結：聖焰"
+      }
+    },
+    "sandofthedunes": {
+      "name": "Sand of the Dunes",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Barely scraping a living surrounded by the sands of a harsh desert has taught you many tricks. Trigger a Sand Disk when you Heavy Stun a target."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "昔日在严酷大漠的黄沙中艰难求生，让你习得了诸多生存技巧。当你使目标陷入重度晕眩时，触发一个沙盘。"
+            ],
+            "ko-KR": [
+              "당신은 험한 사막의 모래 속에서 간신히 목숨을 부지하며 살아온 세월 동안 많은 잔재주를 배웠습니다. 대상을 강력 기절시킬 때 모래 원반이 발동합니다."
+            ],
+            "zh-rTW": [
+              "在嚴酷沙漠的風沙中勉強度日的經歷教會了你許多手段。當你對一名目標造成沉重暈眩時，觸發一個沙盤。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "大漠之沙",
+        "ko-KR": "사구의 모래",
+        "zh-rTW": "沙丘之沙"
+      }
+    },
+    "tempestofthesnowypeaks": {
+      "name": "Tempest of the Snowy Peaks",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Coat your weapon in frost and hurl it at the target location, enveloping it in an icy Tempest. Non-Returning Projectiles that touch the Tempest are copied and Trigger a burst of ice at the end of their flight. Slamming the Tempest Triggers bursts of ice under nearby enemies. Reusing this Skill recalls your weapon."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "使武器覆上冰霜并掷向目标位置，将其包裹在冰霜风暴中。接触风暴的投射物会被复制，并在飞行结束时触发冰霜爆发。对风暴施展猛击会在附近敌人脚下触发冰霜爆发。再次使用此技能可召回武器。"
+            ],
+            "ko-KR": [
+              "무기에 서리를 도포하고 목표 지점으로 던져, 얼음장 같은 폭풍으로 휩쌉니다. 폭풍에 접촉하는 투사체는 복제되고 비행 종료 시 얼음 격발을 발동시킵니다. 폭풍을 강타하면 주변 적들의 아래에 얼음 격발이 발동합니다. 이 스킬을 재사용하면 무기가 돌아옵니다."
+            ],
+            "zh-rTW": [
+              "將你的武器覆上寒霜並擲向目標地點，使其被籠罩在一場寒冰風暴之中。觸及此風暴的投射物會被複製並在飛行結束時觸發一次冰霜爆發。對此風暴使用重擊會於周遭敵人腳下觸發冰霜爆發。再次使用此技能可召回你的武器。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "雪峰风暴",
+        "ko-KR": "눈 덮인 봉우리의 폭풍",
+        "zh-rTW": "雪峰狂嵐"
+      }
+    },
+    "thunderousimpact": {
+      "name": "Thunderous Impact",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Slam the ground with thunderous force, dealing attack damage which isn't based on your equipped weapon, and leaving Shocked Ground in the area."
+          ],
+          "localizedStats": {
+            "ko-KR": [
+              "천둥 같은 힘으로 바닥을 강타하여, 장착한 무기에 기반하지 않은 공격 피해를 주고 범위에 감전 지대를 남깁니다."
+            ],
+            "zh-rCN": [
+              "以雷霆之力猛击地面，造成不基于你已装备武器的攻击伤害，并在区域内留下感电地面。"
+            ],
+            "zh-rTW": [
+              "以雷霆萬鈞之勢重擊地面，造成不基於你武器傷害的攻擊傷害，並在該範圍留下感電地面"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "ko-KR": "천둥 같은 충격",
+        "zh-rCN": "雷霆冲击",
+        "zh-rTW": "雷霆衝擊"
+      }
+    },
+    "werewolfpack": {
+      "name": "Werewolf Pack",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Activate to summon a Pack of Werewolf Companions. Werewolves explode dealing Cold Damage on death. Werewolves can be Buffed by Lunar Blessing."
+          ],
+          "localizedStats": {
+            "zh-rCN": [
+              "激活时，召唤一群由狼人伙伴组成的兽群。狼人死亡时会爆炸，造成冰霜伤害。狼人可受到月神赐福的增益。"
+            ],
+            "ko-KR": [
+              "활성화 시 늑대인간 반려수 무리를 소환합니다. 늑대인간은 죽을 때 폭발하며 냉기 피해를 줍니다. 늑대인간은 달의 축복으로 버프를 받을 수 있습니다."
+            ],
+            "zh-rTW": [
+              "啟用以召喚一群狼人盟友。狼人死亡時會引發爆炸，造成冰冷傷害。狼人可以受到月光賜福增益。"
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rCN": "狼人兽群",
+        "ko-KR": "늑대인간 무리",
+        "zh-rTW": "狼人群"
       }
     },
     "enervatingnova": {

@@ -7,6 +7,7 @@ export interface OfficialMarketCandidate {
   value: string | number | null
   source: string
   text: string
+  description?: string
   group: string
   aliases?: string[]
   affixes?: Array<'prefix' | 'suffix'>
@@ -151,7 +152,8 @@ export function filterOfficialMarketCandidates(
   const scoped = candidates.filter((candidate) => (!group || candidate.group === group) && itemMatchesScope(candidate, scope))
   if (!query.trim()) return [...scoped]
   return scoped.flatMap((candidate, index) => {
-    const scores = [candidate.text, candidate.source, ...(candidate.aliases || [])].map((text) => scoreLocalizedMatch(query, text))
+    const scores = [candidate.text, candidate.source, candidate.description, ...(candidate.aliases || [])]
+      .map((text) => text ? scoreLocalizedMatch(query, text) : undefined)
       .filter((score): score is NonNullable<typeof score> => Boolean(score))
       .sort((a, b) => a.kind - b.kind || b.span - a.span || a.gap - b.gap)
     return scores[0] ? [{ candidate, score: scores[0], index }] : []

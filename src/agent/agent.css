@@ -12,14 +12,14 @@
   min-height: 0;
 }
 
-.poe-agent-launcher[aria-expanded='true'] { color: var(--gold, #c4a663); }
+.poe-agent-launcher[aria-expanded='true'] { color: var(--gold, #b8b8b8); }
 
 .poe-agent-panel {
-  --agent-surface: #131512;
-  --agent-paper: #e6dcc6;
-  --agent-muted: #b5aa93;
-  --agent-edge: #3c3426;
-  --agent-accent: #c4a663;
+  --agent-surface: #060606;
+  --agent-paper: #e2e2e2;
+  --agent-muted: #b1b1b1;
+  --agent-edge: #191919;
+  --agent-accent: #b8b8b8;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   min-width: 0;
@@ -40,11 +40,11 @@
 .poe-agent-heading > svg { color: var(--agent-accent); width: 20px; }
 .poe-agent-heading-actions { display: flex; gap: 4px; }
 .poe-agent-session-controls { grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 6px 16px; border-bottom: 1px solid var(--agent-edge); }
-.poe-agent-session-controls select { width: 100%; min-width: 0; height: 29px; padding-inline: 8px; border: 1px solid var(--agent-edge); border-radius: 3px; color: var(--agent-paper); background: #1c1c16; font: 12px var(--font-ui); text-overflow: ellipsis; }
+.poe-agent-session-controls select { width: 100%; min-width: 0; height: 29px; padding-inline: 8px; border: 1px solid var(--agent-edge); border-radius: 3px; color: var(--agent-paper); background: #090909; font: 12px var(--font-ui); text-overflow: ellipsis; }
 .poe-agent-session-controls .icon-command { width: 29px; height: 29px; }
 .poe-agent-session-controls .icon-command svg { width: 14px; height: 14px; }
 .poe-agent-clear-dialog:not([open]) { display: none; }
-.poe-agent-clear-dialog::backdrop { background: rgba(3, 5, 5, .72); }
+.poe-agent-clear-dialog::backdrop { background: rgba(2, 2, 2, .72); }
 .poe-agent-clear-dialog p { color: var(--agent-muted); font-size: 13px; }
 .poe-agent-heading h2 { margin: 0; color: inherit; font-size: 15px; }
 .poe-agent-heading p {
@@ -69,7 +69,7 @@
   overflow-wrap: anywhere;
   font-size: 13px;
 }
-.poe-agent-question { justify-self: end; max-width: 95%; background: #25231e; }
+.poe-agent-question { justify-self: end; max-width: 95%; background: #0c0c0c; }
 .poe-agent-feedback { color: var(--agent-muted); display: flex; gap: 8px; align-items: center; }
 .poe-agent-feedback svg { width: 14px; height: 14px; color: var(--agent-accent); animation: poe-agent-spin 1s linear infinite; }
 .poe-agent-answer { margin: 0; padding: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; font-size: 13px; }
@@ -79,7 +79,7 @@
   padding: 12px;
   border: 1px solid var(--agent-edge);
   border-left: 2px solid var(--agent-accent);
-  background: #1c1c16;
+  background: #090909;
 }
 .poe-agent-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .poe-agent-stat span { font-size: 12px; color: var(--agent-accent); }
@@ -88,7 +88,7 @@
 .poe-agent-result:has(> .poe-agent-stat + .poe-agent-stat) .poe-agent-stat strong { font-size: 17px; }
 .poe-agent-result p { margin: 4px 0; overflow-wrap: anywhere; }
 .poe-agent-result small { color: var(--agent-muted); overflow-wrap: anywhere; }
-.poe-agent-error { grid-row: 4; margin: 4px 16px; color: #edb0a0; font-size: 12px; }
+.poe-agent-error { grid-row: 4; margin: 4px 16px; color: #ed9d98; font-size: 12px; }
 .poe-agent-form {
   grid-row: 5;
   display: grid;
@@ -97,9 +97,9 @@
   padding: 12px 16px 16px;
   border-top: 1px solid var(--agent-edge);
 }
-.poe-agent-form input { min-width: 0; padding: 7px 9px; background: #090b0c; border: 1px solid var(--agent-edge); color: inherit; border-radius: 4px; }
+.poe-agent-form input { min-width: 0; padding: 7px 9px; background: #020202; border: 1px solid var(--agent-edge); color: inherit; border-radius: 4px; }
 .poe-agent-item-chip, .poe-agent-form > .poe-agent-item-warning { grid-column: 1 / -1; }
-.poe-agent-item-chip { display: flex; gap: 8px; align-items: center; padding: 3px 5px 3px 8px; border: 1px solid var(--agent-edge); background: #1c1c16; }
+.poe-agent-item-chip { display: flex; gap: 8px; align-items: center; padding: 3px 5px 3px 8px; border: 1px solid var(--agent-edge); background: #090909; }
 .poe-agent-item-chip > svg, .poe-agent-try-on > header > svg { width: 16px; flex: 0 0 16px; color: var(--agent-accent); }
 .poe-agent-item-chip > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .poe-agent-try-on > header { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
@@ -107,16 +107,16 @@
 .poe-agent-try-on-slot h3 { margin: 0 0 3px; color: var(--agent-accent); font: 600 12px var(--font-ui); }
 .poe-agent-try-on-stat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; font-size: 12px; padding-block: 5px; }
 .poe-agent-try-on-stat strong, .poe-agent-try-on-stat small { font-variant-numeric: tabular-nums; }
-.poe-agent-try-on-stat strong[data-change='1'] { color: #a8bd77; }
-.poe-agent-try-on-stat strong[data-change='-1'] { color: #edb0a0; }
+.poe-agent-try-on-stat strong[data-change='1'] { color: #b7b7b7; }
+.poe-agent-try-on-stat strong[data-change='-1'] { color: #dadada; }
 .poe-agent-try-on-stat small { grid-column: 1 / -1; }
 .poe-agent-try-on-context { color: var(--agent-muted); overflow-wrap: anywhere; }
-.poe-agent-item-warning { color: #edb0a0; font-size: 12px; }
+.poe-agent-item-warning { color: #edcc93; font-size: 12px; }
 .poe-agent-panel :focus-visible { outline: 2px solid var(--agent-accent); outline-offset: 2px; }
 .poe-agent-quick {
   height: 100vh;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  border: 1px solid #6d5b37;
+  border: 1px solid #292929;
   border-top: 2px solid var(--agent-accent);
 }
 .poe-agent-quick .poe-agent-form { grid-row: 3; padding-block: 11px; border-top: 0; border-bottom: 1px solid var(--agent-edge); }
@@ -128,39 +128,39 @@
   min-width: 0;
   height: 31px;
   padding: 0 9px;
-  border: 1px solid #484338;
+  border: 1px solid #1e1e1e;
   border-radius: 3px;
-  background: #0d0f0d;
-  color: #e6dcc6;
+  background: #030303;
+  color: #e2e2e2;
   font-size: inherit;
 }
 .poe-agent-settings .settings-row > .poe-agent-shortcut-input {
   width: min(190px, 65%);
-  color: #e4ca8d;
+  color: #d9d9d9;
   font: 600 12px var(--font-ui);
   text-align: center;
-  box-shadow: inset 0 -2px #3c3426;
+  box-shadow: inset 0 -2px #232323;
 }
-.poe-agent-settings-note { color: #b5aa93; font-size: 11px; padding: 10px 18px; line-height: 1.5; }
+.poe-agent-settings-note { color: #b1b1b1; font-size: 11px; padding: 10px 18px; line-height: 1.5; }
 .poe-agent-setting-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 9px 18px 13px; }
-.poe-agent-setting-actions > span { margin-right: auto; color: #c8b991; overflow-wrap: anywhere; }
+.poe-agent-setting-actions > span { margin-right: auto; color: #c2c2c2; overflow-wrap: anywhere; }
 .poe-agent-settings-footer { flex-wrap: wrap; }
 .poe-agent-settings-footer button > svg { width: 13px; height: 13px; }
-.poe-agent-model-feedback { margin: 10px 18px 13px; padding: 9px 11px; border-left: 2px solid currentColor; background: #1c1c16; color: #c8b991; font-size: 12px; line-height: 1.5; }
-.poe-agent-model-feedback[data-kind='success'] { color: #a8bd77; }
-.poe-agent-model-feedback[data-kind='warning'] { color: #edb0a0; }
+.poe-agent-model-feedback { margin: 10px 18px 13px; padding: 9px 11px; border-left: 2px solid currentColor; background: #090909; color: #c2c2c2; font-size: 12px; line-height: 1.5; }
+.poe-agent-model-feedback[data-kind='success'] { color: #77bd94; }
+.poe-agent-model-feedback[data-kind='warning'] { color: #edcc93; }
 .poe-agent-model-feedback p { margin: 2px 0 0; }
-.poe-agent-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-left: 8px; border-left: 1px solid #69522c; }
+.poe-agent-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-left: 8px; border-left: 1px solid #272727; }
 .poe-agent-actions button { min-width: 0; min-height: 27px; height: auto; padding-block: 4px; white-space: normal; text-align: start; }
 .poe-agent-actions button svg { flex: 0 0 12px; width: 12px; height: 12px; }
-.poe-agent-actions small { width: 100%; color: #edb0a0; }
+.poe-agent-actions small { width: 100%; color: #dadada; }
 .poe-agent-comparison { display: grid; gap: 8px; }
-.poe-agent-comparison > small, .poe-agent-comparison-slot > span { color: #c8b991; }
+.poe-agent-comparison > small, .poe-agent-comparison-slot > span { color: #c2c2c2; }
 .poe-agent-comparison-slot { grid-column: 1 / -1; min-width: 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-.poe-agent-comparison-slot select { min-width: 0; max-width: 100%; padding: 4px 7px; color: #e9ddbc; background: #181813; border: 1px solid #665636; }
-.poe-agent-settings input[aria-invalid='true'] { border-color: #ad7567; }
-.poe-agent-shortcut-status::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #777168; vertical-align: 1px; }
-.poe-agent-shortcut-status[data-active='true']::before { background: #a8bd77; box-shadow: 0 0 5px #a8bd7755; }
+.poe-agent-comparison-slot select { min-width: 0; max-width: 100%; padding: 4px 7px; color: #e4e4e4; background: #070707; border: 1px solid #272727; }
+.poe-agent-settings input[aria-invalid='true'] { border-color: #ad6c67; }
+.poe-agent-shortcut-status::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #282828; vertical-align: 1px; }
+.poe-agent-shortcut-status[data-active='true']::before { background: #b8b8b8; box-shadow: 0 0 5px #b7b7b755; }
 @keyframes poe-agent-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .poe-agent-feedback svg { animation: none; } }
 
@@ -174,4 +174,116 @@
 
 @media (max-width: 740px) {
   .center-actions > .poe-agent-launcher.poe-agent-launcher { display: inline-flex; }
+}
+
+/* Graphite hierarchy for the assistant drawer and its compact quick window. */
+.poe-agent-panel {
+  --agent-surface: #030303;
+  --agent-paper: #f1f1f1;
+  --agent-muted: #b5b5b5;
+  --agent-edge: #242424;
+  --agent-accent: #cfcfcf;
+  background: linear-gradient(180deg, #060606 0%, #020202 100%);
+  border-left-color: #242424;
+  box-shadow: -18px 0 42px rgba(0, 0, 0, .62);
+}
+.poe-agent-heading {
+  border-bottom-color: #262626;
+  background: linear-gradient(180deg, #121212 0%, #0b0b0b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .065);
+}
+.poe-agent-session-controls {
+  border-bottom-color: #1f1f1f;
+  background: #070707;
+}
+.poe-agent-session-controls select,
+.poe-agent-comparison-slot select,
+.poe-agent-settings .settings-row > input:not([type='checkbox']) {
+  border-color: #464646;
+  background: #010101;
+  color: #ebebeb;
+}
+.poe-agent-session-controls select:hover,
+.poe-agent-comparison-slot select:hover,
+.poe-agent-settings .settings-row > input:not([type='checkbox']):hover {
+  border-color: #747474;
+  background: #0b0b0b;
+}
+.poe-agent-log {
+  background: #010101;
+}
+.poe-agent-question {
+  border: 1px solid #454545;
+  background: linear-gradient(180deg, #1b1b1b 0%, #111111 100%);
+  color: #f0f0f0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.poe-agent-feedback {
+  padding: 8px 10px;
+  border: 1px solid #242424;
+  background: #090909;
+}
+.poe-agent-result {
+  border-color: #272727;
+  border-left-color: #b4b4b4;
+  background: linear-gradient(180deg, #131313 0%, #0b0b0b 100%);
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, .34),
+    inset 0 1px 0 rgba(255, 255, 255, .055);
+}
+.poe-agent-stat:not(:only-child) + .poe-agent-stat {
+  border-top-color: #202020;
+}
+.poe-agent-result p + p,
+.poe-agent-try-on-slot {
+  border-top-color: #202020;
+}
+.poe-agent-form {
+  border-top-color: #262626;
+  background: linear-gradient(180deg, #0f0f0f 0%, #070707 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .055);
+}
+.poe-agent-form input {
+  border-color: #484848;
+  background: #000000;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .7);
+}
+.poe-agent-form input:focus {
+  border-color: #909090;
+  background: #060606;
+  box-shadow:
+    0 0 0 2px rgba(195, 195, 195, .12),
+    inset 0 1px 3px rgba(0, 0, 0, .7);
+}
+.poe-agent-item-chip {
+  border-color: #484848;
+  background: #131313;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .055);
+}
+.poe-agent-model-feedback {
+  border-left-color: currentColor;
+  background: linear-gradient(180deg, #111111 0%, #0a0a0a 100%);
+}
+.poe-agent-actions {
+  border-left-color: #464646;
+}
+.poe-agent-quick {
+  border-color: #494949;
+  border-top-color: #b4b4b4;
+  background: linear-gradient(180deg, #0d0d0d 0%, #030303 100%);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .76);
+}
+.poe-agent-quick .poe-agent-form {
+  border-top: 0;
+  border-bottom-color: #232323;
+  background: linear-gradient(180deg, #121212 0%, #0a0a0a 100%);
+}
+.poe-agent-quick .poe-agent-log {
+  background: #020202;
+}
+.poe-agent-settings-note {
+  background: #070707;
+}
+.poe-agent-panel :focus-visible {
+  outline-color: #b4b4b4;
 }

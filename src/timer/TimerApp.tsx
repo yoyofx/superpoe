@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { BookOpen, Check, ChevronDown, Maximize2, Minus, Move, Pause, Play, RotateCcw, Settings2, Square, Timer, X } from 'lucide-react'
+import { BarChart3, Check, ChevronDown, Maximize2, Minus, Move, Pause, Play, RotateCcw, Settings2, Square, Timer, X } from 'lucide-react'
 import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import './timer.css'
@@ -7,7 +7,7 @@ import './timer.css'
 type TimerState = 'idle' | 'running' | 'paused' | 'finished'
 type TimerMode = 'map' | 'campaign' | 'system'
 type SkinId = 'obsidian' | 'ember' | 'frost' | 'strip'
-type CampaignSegmentKey = 'act1' | 'act2' | 'act3' | 'act4' | 'interlude'
+type CampaignSegmentKey = 'act1' | 'act2' | 'act3' | 'act4' | 'act5' | 'act6'
 type CampaignSnapshot = {
   runId: number | null
   status: 'idle' | 'running' | 'paused' | 'completed'
@@ -251,7 +251,8 @@ export function TimerApp() {
     act2: l('Act 2', '第二章', '第二章', '2장'),
     act3: l('Act 3', '第三章', '第三章', '3장'),
     act4: l('Act 4', '第四章', '第四章', '4장'),
-    interlude: l('Interlude', '幕间', '幕間', '막간'),
+    act5: l('Act 5', '第五章', '第五章', '5장'),
+    act6: l('Act 6', '第六章', '第六章', '6장'),
   })[key]
   const stateLabel = state === 'running'
     ? l('RUNNING', '计时中', '計時中', '진행 중')
@@ -290,7 +291,7 @@ export function TimerApp() {
             <button type="button" className="timer-action-button no-drag" onPointerDown={beginResize} title={l('Resize timer', '调整计时器大小', '調整計時器大小', '타이머 크기 조절')} aria-label={l('Resize timer', '调整计时器大小', '調整計時器大小', '타이머 크기 조절')}><Maximize2 /></button>
           </div>
           <div className="timer-hover-actions timer-guide-actions" onPointerDown={(event) => event.stopPropagation()}>
-            <button type="button" className="timer-action-button no-drag" onClick={() => void window.pob2Timer?.openStoryGuide()} title={l('Open campaign racing', '打开剧情竞速', '開啟劇情競速', '캠페인 레이싱 열기')} aria-label={l('Open campaign racing', '打开剧情竞速', '開啟劇情競速', '캠페인 레이싱 열기')}><BookOpen /></button>
+            <button type="button" className="timer-action-button no-drag" onClick={() => void window.pob2Timer?.openCampaignStatistics()} title={l('Open campaign statistics', '打开竞速统计', '開啟競速統計', '캠페인 통계 열기')} aria-label={l('Open campaign statistics', '打开竞速统计', '開啟競速統計', '캠페인 통계 열기')}><BarChart3 /></button>
             <button type="button" className="timer-action-button no-drag" onClick={() => void window.pob2Timer?.openCampaign()} title={l('Campaign race timer', '开荒竞速', '開荒競速', '캠페인 레이스 타이머')} aria-label={l('Campaign race timer', '开荒竞速', '開荒競速', '캠페인 레이스 타이머')}><Timer /></button>
           </div>
         </div>
@@ -308,7 +309,7 @@ export function TimerApp() {
               <output>{Math.round(opacity * 100)}%</output>
             </label>
             <div className="timer-window-actions">
-              {isCampaignSurface && <button type="button" className="timer-window-button no-drag" onClick={() => void window.pob2Timer?.openStoryGuide()} title={l('Open campaign racing', '打开剧情竞速', '開啟劇情競速', '캠페인 레이싱 열기')} aria-label={l('Open campaign racing', '打开剧情竞速', '開啟劇情競速', '캠페인 레이싱 열기')}><BookOpen /></button>}
+              {isCampaignSurface && <button type="button" className="timer-window-button no-drag" onClick={() => void window.pob2Timer?.openCampaignStatistics()} title={l('Open campaign statistics', '打开竞速统计', '開啟競速統計', '캠페인 통계 열기')} aria-label={l('Open campaign statistics', '打开竞速统计', '開啟競速統計', '캠페인 통계 열기')}><BarChart3 /></button>}
               <button type="button" className="timer-window-button no-drag" onClick={() => void window.pob2Timer?.closeSettings()} title={l('Back to timer', '返回计时器', '返回計時器', '타이머로 돌아가기')} aria-label={l('Back to timer', '返回计时器', '返回計時器', '타이머로 돌아가기')}><ChevronDown /></button>
               <button type="button" className="timer-window-button no-drag" onClick={() => void window.pob2Timer?.minimize()} title={l('Minimize', '最小化', '最小化', '최소화')} aria-label={l('Minimize', '最小化', '最小化', '최소화')}><Minus /></button>
               <button type="button" className="timer-window-button no-drag" onClick={() => void window.pob2Timer?.closeSettings()} title={l('Close', '关闭', '關閉', '닫기')} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
@@ -322,7 +323,7 @@ export function TimerApp() {
               </div>
               <div className="timer-settings-section-title"><Settings2 /><strong>{l('Campaign segments', '章节分段', '章節分段', '스토리 구간')}</strong><small>{l('All story time', '完整记录故事计时', '完整記錄故事計時', '전체 스토리 시간')}</small></div>
               <div className="timer-campaign-segments">
-                {(campaign.segments.length ? campaign.segments : (['act1', 'act2', 'act3', 'act4', 'interlude'] as CampaignSegmentKey[]).map((key) => ({ key, elapsed: 0, status: 'pending' as const }))).map((segment) => <div key={segment.key} className={`timer-campaign-segment ${segment.status}`}>
+                {(campaign.segments.length ? campaign.segments : (['act1', 'act2', 'act3', 'act4', 'act5', 'act6'] as CampaignSegmentKey[]).map((key) => ({ key, elapsed: 0, status: 'pending' as const }))).map((segment) => <div key={segment.key} className={`timer-campaign-segment ${segment.status}`}>
                   <span className="timer-campaign-segment-mark">{segment.status === 'completed' ? '✓' : segment.status === 'current' ? '●' : ''}</span>
                   <strong>{segmentLabel(segment.key)}</strong>
                   <span>{formatElapsed(segment.elapsed)}</span>

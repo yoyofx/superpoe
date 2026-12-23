@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type Ref } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartNoAxesCombined } from 'lucide-react'
-import { AlertTriangle, Archive, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
+import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
-import { FallbackImage } from '@/components/FallbackImage'
+import { TreeAssetImage } from '@/components/TreeAssetImage'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
 import { useTreeStore } from '@/store/treeStore'
@@ -11,7 +11,7 @@ import type { SavedBuild } from '@/types/tree'
 import { buildRealmLabel } from '@/engine/buildRealm'
 import { canCheckBuildUpdate, restoreBuildBeforeAutoUpdate, setBuildAutoUpdate, type BuildAutoUpdateProgress } from '@/engine/buildAutoUpdate'
 import { getBuildCharacterLevel } from '@/engine/buildCode'
-import { getTreeAssetUrl, loadTreeAssetIndex } from '@/engine/treeAssetIndex'
+import { getTreeAssetSprite, loadTreeAssetIndex, type TreeAssetSprite } from '@/engine/treeAssetIndex'
 import type { SpriteIndex } from '@/engine/spriteLoader'
 import { SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { GameRuntimeIndicator } from '@/components/GameRuntimeIndicator'
@@ -33,7 +33,7 @@ interface BuildCenterProps {
   onAutoUpdateError: (message: string) => void
   onTradeCenter: () => void
   onCurrencyMarket: () => void
-  onStoryGuide: () => void
+  onCampaignStats: () => void
   onGameOverlays: () => void
   onCommunity: () => void
   onLibrary: () => void
@@ -42,9 +42,13 @@ interface BuildCenterProps {
   monitoring?: MarketMonitoringSnapshot | null
   onSettings: () => void
   onTimer: () => void
+  timerVisible: boolean | null
+  gameRealm: 'cn' | 'global'
+  gameLaunching: boolean
+  onLaunchGame: () => void
 }
 
-export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'story' | 'currency' | 'game-overlays'
+export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays'
 
 interface BuildCenterNavProps {
   active: BuildCenterNavPage
@@ -53,18 +57,41 @@ interface BuildCenterNavProps {
   onLibrary: () => void
   onTradeCenter: () => void
   onCurrencyMarket: () => void
-  onStoryGuide: () => void
+  onCampaignStats: () => void
   onGameOverlays: () => void
   onCommunity: () => void
   onReference: () => void
   onAbout: () => void
 }
 
-const BUILDS_PER_PAGE = 5
+const BUILDS_PER_PAGE = 8
 const ROW_MENU_WIDTH = 150
 const ROW_MENU_UPDATE_WIDTH = 240
 const ROW_MENU_HEIGHT = 64
 const ROW_MENU_UPDATE_HEIGHT = 165
+// New-build creation is temporarily hidden until its end-to-end flow is ready.
+const NEW_BUILD_ENTRY_VISIBLE = false
+
+function findBuildAssetSprite(
+  indexes: Record<string, SpriteIndex>,
+  assetName: string | undefined,
+  preferredVersions: Array<string | undefined>,
+): TreeAssetSprite | null {
+  const visited = new Set<SpriteIndex>()
+  for (const version of preferredVersions) {
+    const index = version ? indexes[version] : undefined
+    if (!index || visited.has(index)) continue
+    visited.add(index)
+    const sprite = getTreeAssetSprite(index, assetName)
+    if (sprite) return sprite
+  }
+  for (const index of Object.values(indexes)) {
+    if (visited.has(index)) continue
+    const sprite = getTreeAssetSprite(index, assetName)
+    if (sprite) return sprite
+  }
+  return null
+}
 
 interface RowMenuState {
   buildId: string
@@ -72,7 +99,7 @@ interface RowMenuState {
   top: number
 }
 
-export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
+export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
@@ -97,7 +124,7 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
       </div>}
       <nav className="build-center-nav-list">
         <button className={active === 'center' ? 'active' : ''} aria-current={active === 'center' ? 'page' : undefined} onClick={onCenter}>
-          <span className="build-center-nav-main"><LayoutDashboard aria-hidden="true" /><span>{l('Build center', '构筑中心', '構築中心', '빌드 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Manage builds, open recent builds, and enter the build workspace.', '管理构筑、打开最近构筑并进入构筑编辑工作区', '管理構築、開啟最近構築並進入構築編輯工作區', '빌드를 관리하고 최근 빌드를 열어 빌드 작업 공간으로 이동합니다.')}</span></span>
+          <span className="build-center-nav-main"><LayoutDashboard aria-hidden="true" /><span>{l('Build center', '构筑中心', '構築中心', '빌드 센터')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Manage local builds, search and filter them, and enter the build workspace.', '管理本地构筑、搜索筛选构筑，并进入构筑编辑工作区', '管理本機構築、搜尋篩選構築，並進入構築編輯工作區', '로컬 빌드를 관리하고 검색·필터링하며 빌드 작업 공간으로 이동합니다.')}</span></span>
         </button>
         <button className={active === 'library' ? 'active' : ''} aria-current={active === 'library' ? 'page' : undefined} onClick={onLibrary}>
           <span className="build-center-nav-main"><Archive aria-hidden="true" /><span>{l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Organize market favorites, PoB imports, and custom items.', '集中管理市场收藏、PoB 导入和自定义装备', '集中管理市集收藏、PoB 匯入與自訂裝備', '거래소 즐겨찾기, PoB 가져오기 및 사용자 지정 장비를 관리합니다.')}</span></span>
@@ -110,9 +137,9 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
             <span className="build-center-nav-tooltip" role="tooltip">{l('Check currency prices and manage live loot filters.', '查看通货价格，管理实时过滤器', '查看通貨價格，管理即時篩選器', '화폐 시세를 확인하고 실시간 아이템 필터를 관리합니다.')}</span>
           </span>
         </button>
-        <button className={active === 'story' ? 'active' : ''} aria-current={active === 'story' ? 'page' : undefined} onClick={onStoryGuide}>
-          <span className="build-center-nav-main"><BookOpen aria-hidden="true" /><span>{l('Campaign racing', '剧情竞速', '劇情競速', '캠페인 레이싱')}</span>
-            <span className="build-center-nav-tooltip" role="tooltip">{l('Follow campaign routes and track how long each act takes.', '查看剧情路线，记录各章节的开荒用时', '查看劇情路線，記錄各章節的開荒耗時', '캠페인 경로를 확인하고 각 막의 소요 시간을 기록합니다.')}</span>
+        <button className={active === 'campaign-stats' ? 'active' : ''} aria-current={active === 'campaign-stats' ? 'page' : undefined} onClick={onCampaignStats}>
+          <span className="build-center-nav-main"><BarChart3 aria-hidden="true" /><span>{l('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계')}</span>
+            <span className="build-center-nav-tooltip" role="tooltip">{l('Review chapter times and completed run history.', '查看各章节用时、历史成绩和总用时统计', '查看各章節用時、歷史成績與總用時統計', '각 막의 소요 시간과 완료 기록을 확인합니다.')}</span>
           </span>
         </button>
         <button className={active === 'game-overlays' ? 'active' : ''} aria-current={active === 'game-overlays' ? 'page' : undefined} onClick={onGameOverlays}>
@@ -120,6 +147,7 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
             <span className="build-center-nav-tooltip" role="tooltip">{l('Configure and preview the in-game map radar and map timer.', '设置并预览游戏内的地图雷达和地图计时器', '設定並預覽遊戲內的地圖雷達和地圖計時器', '게임 내 지도 레이더와 지도 타이머를 설정하고 미리 봅니다.')}</span>
           </span>
         </button>
+        <div className="build-center-nav-divider" role="separator" aria-hidden="true" />
         <button className={[active === 'community' ? 'active' : '', 'community-nav-entry'].filter(Boolean).join(' ')} aria-current={active === 'community' ? 'page' : undefined} onClick={onCommunity}>
           <span className="build-center-nav-main"><Headphones aria-hidden="true" /><span>{l('Voice community', '语音社区', '語音社群', '음성 커뮤니티')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Join the KOOK voice community without leaving SuperPoE.', '在不离开 SuperPoE 的情况下加入 KOOK 语音社区', '不離開 SuperPoE 即可加入 KOOK 語音社群', 'SuperPoE를 떠나지 않고 KOOK 음성 커뮤니티에 참여합니다.')}</span></span>
         </button>
@@ -190,9 +218,10 @@ function BuildAutoUpdateStatus({ build, progress, lang }: { build: SavedBuild; p
   )
 }
 
-export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onStoryGuide, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer }: BuildCenterProps) {
+export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFromNinja, onImport, onOpen, onCheckForUpdate, autoUpdateProgress, onAutoUpdateError, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onLibrary, onReference, onAbout, monitoring, onSettings, onTimer, timerVisible, gameRealm, gameLaunching, onLaunchGame }: BuildCenterProps) {
   const { lang } = useTranslation()
   const treeData = useTreeStore((state) => state.treeData)
+  const treeVersion = useTreeStore((state) => state.treeVersion)
   const savedBuilds = useTreeStore((state) => state.savedBuilds)
   const deleteBuild = useTreeStore((state) => state.deleteBuild)
   const [query, setQuery] = useState('')
@@ -220,7 +249,6 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const filteredBuilds = useMemo(() => versionFilter === 'all'
     ? builds
     : builds.filter((build) => build.treeVersion === versionFilter), [builds, versionFilter])
-  const recentBuilds = sortedBuilds.slice(0, 4)
   const pageCount = Math.max(1, Math.ceil(filteredBuilds.length / BUILDS_PER_PAGE))
   const currentPage = Math.min(page, pageCount)
   const pageStart = (currentPage - 1) * BUILDS_PER_PAGE
@@ -235,14 +263,14 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   }, [buildVersions, versionFilter])
 
   useEffect(() => {
-    const versions = [...new Set(savedBuilds.map((build) => build.treeVersion).filter(Boolean))]
+    const versions = [...new Set([treeVersion, ...savedBuilds.map((build) => build.treeVersion)].filter(Boolean))]
     let active = true
     void Promise.all(versions.map(async (version) => [version, await loadTreeAssetIndex(version)] as const))
       .then((entries) => {
         if (active) setAssetIndexes(Object.fromEntries(entries))
       })
     return () => { active = false }
-  }, [savedBuilds])
+  }, [savedBuilds, treeVersion])
 
   useEffect(() => {
     if (page > pageCount) setPage(pageCount)
@@ -295,11 +323,18 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const buildClass = (build: SavedBuild) => {
     const cls = treeData?.constants.classes[build.selectedClassId]
     const asc = cls?.ascendancies.find((item) => (item.id || item.name) === build.selectedAscendancyId)
+    const imageName = asc?.background?.image || cls?.background?.image
     return {
       name: cls ? translateGameText(cls.displayName || cls.name, lang) : build.selectedClassId,
       ascendancy: asc ? translateGameText(asc.displayName || asc.name, lang) : '',
-      imageUrl: getTreeAssetUrl(assetIndexes[build.treeVersion] || {}, asc?.background?.image || cls?.background?.image),
+      imageSprite: findBuildAssetSprite(assetIndexes, imageName, [treeVersion, build.treeVersion]),
     }
+  }
+
+  const openBuildFromRow = (event: MouseEvent<HTMLTableRowElement>, build: SavedBuild) => {
+    const target = event.target
+    if (!(target instanceof Element) || target.closest('button, a, input, select, textarea, label, [role="dialog"], [data-build-row-ignore]')) return
+    onOpen(build)
   }
 
   const armedCount = monitoring?.purchaseTargets.filter((target) => target.status === 'armed').length || 0
@@ -307,47 +342,74 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
   const isActivelyMonitoring = armedCount > 0 && !monitoring?.globalPaused
 
   return (
-    <div className="build-center">
-      <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onStoryGuide={onStoryGuide} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
+    <div className="build-center build-center-home">
+      <BuildCenterNav active="center" onCenter={() => {}} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onCampaignStats={onCampaignStats} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
       <header className="center-app-bar">
-        <div className="center-update-slot" ref={updateControlRef} />
+        <div className="center-hero">
+          <span className="center-hero-mark" aria-hidden="true">
+            <LayoutDashboard />
+          </span>
+          <div className="center-hero-copy">
+            <div className="center-hero-title">
+              <h1>{l('Build center', '构筑中心', '構築中心', '빌드 센터')}</h1>
+              <span className={`center-hero-count${savedBuilds.length ? '' : ' quiet'}`}><i aria-hidden="true" />{l(`${savedBuilds.length} builds`, `${savedBuilds.length} 个构筑`, `${savedBuilds.length} 個構築`, `빌드 ${savedBuilds.length}개`)}</span>
+              <div className="center-update-slot" ref={updateControlRef} />
+            </div>
+            <p>{l('Manage local builds, search and filter them, and enter the build workspace.', '管理本地构筑、搜索筛选构筑，并进入构筑编辑工作区', '管理本機構築、搜尋篩選構築，並進入構築編輯工作區', '로컬 빌드를 관리하고 검색·필터링하며 빌드 작업 공간으로 이동합니다.')}</p>
+          </div>
+        </div>
         <div className="center-actions">
           <AgentLauncher />
-          <GameRuntimeIndicator />
+          <GameRuntimeIndicator realm={gameRealm} launching={gameLaunching} onLaunch={gameRealm === 'global' ? onLaunchGame : undefined} />
           <GameOverlaysCommand />
-          <button type="button" className="icon-command" onClick={onTimer} title={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')}><Clock3 /></button>
+          <button type="button" className={`icon-command${timerVisible ? ' active' : ''}`} onClick={onTimer} title={timerVisible ? l('Close map timer', '关闭地图计时器', '關閉地圖計時器', '지도 타이머 닫기') : l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-label={timerVisible ? l('Close map timer', '关闭地图计时器', '關閉地圖計時器', '지도 타이머 닫기') : l('Open map timer', '打开地图计时器', '開啟地圖計時器', '지도 타이머 열기')} aria-pressed={timerVisible === true}><Clock3 /></button>
           <button type="button" className="icon-command toolbar-community-button" onClick={onCommunity} title={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')} aria-label={l('Open voice community', '打开语音社区', '開啟語音社群', '음성 커뮤니티 열기')}><Headphones /></button>
           <button type="button" className="icon-command" onClick={onSettings} title={l('Global settings', '全局设置', '全域設定', '전역 설정')} aria-label={l('Global settings', '全局设置', '全域設定', '전역 설정')}><Settings /></button>
           <button type="button" className="icon-command" onClick={onAbout} title={l('Help and about', '帮助与关于', '說明與關於', '도움말 및 정보')} aria-label={l('Help and about', '帮助与关于', '說明與關於', '도움말 및 정보')}><CircleHelp /></button>
           <AccountStatus />
         </div>
         <div className="center-command-row">
-          <div><button className="secondary-command" onClick={onImportFromNinja}><BookOpen /><span>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</span></button><button className="secondary-command" onClick={onImport}><FileInput /><span>{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</span></button><button className="primary-command" onClick={onCreate}><Plus /><span>{l('New build', '新建构筑', '新增構築', '새 빌드')}</span></button></div>
+          <div><button className="secondary-command" onClick={onImportFromNinja} title={l('Open Ninja in Reference, enter a character build page, then click “导入到 SuperPoE” at the top right.', '打开资料参考中的忍者网，进入角色构筑页后点击网页右上角的「导入到 SuperPoE」', '開啟資料參考中的忍者網，進入角色構築頁後點擊網頁右上角的「导入到 SuperPoE」', '참고 자료에서 닌자를 열고 캐릭터 빌드 페이지로 이동한 뒤 오른쪽 위의 “导入到 SuperPoE”를 클릭하세요.')}><BookOpen /><span>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</span></button><button className="secondary-command" onClick={onImport}><FileInput /><span>{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</span></button>{NEW_BUILD_ENTRY_VISIBLE && <button className="primary-command" onClick={onCreate}><Plus /><span>{l('New build', '新建构筑', '新增構築', '새 빌드')}</span></button>}</div>
         </div>
       </header>
 
       <main className="build-center-content">
         {savedBuilds.length === 0 ? (
           <section className="center-empty-state">
-            <span className="empty-build-mark">S</span>
+            <span className="empty-build-mark" aria-hidden="true"><img src="/assets/ui/superpoe2-logo.png" alt="" /></span>
             <h2>{l('No local builds yet', '还没有本地构筑', '尚無本機構築', '로컬 빌드가 없습니다')}</h2>
-            <div><button className="primary-command" onClick={onCreate}><Plus />{l('New build', '新建构筑', '新增構築', '새 빌드')}</button><button className="secondary-command" onClick={onOpenFile}><FolderOpen />{l('Open build', '打开构筑', '開啟構築', '빌드 열기')}</button><button className="secondary-command" onClick={onImport}><FileInput />{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</button><button className="secondary-command" onClick={onTradeCenter}><Store />{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</button></div>
-          </section>
-        ) : <>
-          <section className="recent-builds-section" id="recent-builds-section">
-            <div className="center-section-title"><h2>{l('Recently opened', '最近打开', '最近開啟', '최근 열어본 빌드')}</h2><span>{recentBuilds.length}</span></div>
-            <div className="recent-builds">
-              {recentBuilds.map((build) => {
-                const info = buildClass(build)
-                return <button key={build.id} onClick={() => onOpen(build)}>
-                  <span className="recent-class-mark">{info.name.slice(0, 1)}</span>
-                  <span><strong>{build.name}<em className={`realm-tag ${build.realm}`}>{buildRealmLabel(build.realm, lang)}</em></strong><small>{info.name}{info.ascendancy ? ` · ${info.ascendancy}` : ''}</small></span>
-                  <time><Clock3 />{formatUpdatedAt(build.updatedAt, lang)}</time>
-                </button>
-              })}
+            <p className="center-empty-description">{NEW_BUILD_ENTRY_VISIBLE
+              ? l('Start from scratch, import a PoB code, or open Ninja to import a character build.', '从零新建构筑、导入 PoB 代码，或打开忍者网导入角色构筑。', '從零新增構築、匯入 PoB 代碼，或開啟忍者網匯入角色構築。', '처음부터 빌드를 만들거나 PoB 코드를 가져오거나 닌자에서 캐릭터 빌드를 가져와 시작하세요.')
+              : l('Import a PoB code, or open Ninja to import a character build.', '导入 PoB 代码，或打开忍者网导入角色构筑。', '匯入 PoB 代碼，或開啟忍者網匯入角色構築。', 'PoB 코드를 가져오거나 닌자에서 캐릭터 빌드를 가져와 시작하세요.')}</p>
+            <div className="center-empty-starters">
+              {NEW_BUILD_ENTRY_VISIBLE && <button type="button" className="center-empty-starter primary-starter" onClick={onCreate}>
+                <span className="center-empty-starter-icon" aria-hidden="true"><Plus /></span>
+                <span className="center-empty-starter-copy">
+                  <strong>{l('New build', '新建构筑', '新增構築', '새 빌드')}</strong>
+                  <small>{l('Configure passives and equipment from scratch.', '从零开始配置天赋与装备', '從零開始配置天賦與裝備', '처음부터 패시브와 장비를 구성합니다.')}</small>
+                </span>
+              </button>}
+              <button type="button" className="center-empty-starter" onClick={onImport}>
+                <span className="center-empty-starter-icon" aria-hidden="true"><FileInput /></span>
+                <span className="center-empty-starter-copy">
+                  <strong>{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</strong>
+                  <small>{l('Paste a PoB code or open a local build file.', '粘贴 PoB 代码或打开本地构筑文件', '貼上 PoB 代碼或開啟本機構築檔案', 'PoB 코드를 붙여넣거나 로컬 빌드 파일을 엽니다.')}</small>
+                </span>
+              </button>
+              <button type="button" className="center-empty-starter" onClick={onImportFromNinja}>
+                <span className="center-empty-starter-icon" aria-hidden="true"><BookOpen /></span>
+                <span className="center-empty-starter-copy">
+                  <strong>{l('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}</strong>
+                  <small>{l('Open a character build page, then click the import button at the top right.', '进入角色构筑页后，点击网页右上角的导入按钮', '進入角色構築頁後，點擊網頁右上角的匯入按鈕', '캐릭터 빌드 페이지에서 오른쪽 위의 가져오기 버튼을 클릭하세요.')}</small>
+                </span>
+              </button>
+            </div>
+            <div className="center-empty-links">
+              <button type="button" className="center-empty-link" onClick={onOpenFile}><FolderOpen />{l('Open build file', '打开构筑文件', '開啟構築檔案', '빌드 파일 열기')}</button>
+              <button type="button" className="center-empty-link" onClick={onTradeCenter}><Store />{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</button>
             </div>
           </section>
-
+        ) : (
           <section className="build-table-section" id="build-table-section">
             <div className="center-section-title"><h2>{l('My builds', '我的构筑', '我的構築', '내 빌드')}</h2><span>{filteredBuilds.length}</span><label className="build-list-search"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={l('Search builds, classes, or ascendancies', '搜索构筑、职业或升华', '搜尋構築、職業或昇華', '빌드, 클래스 또는 전직 검색')} /></label><label className="build-version-filter"><ListFilter /><select value={versionFilter} onChange={(event) => setVersionFilter(event.target.value)} aria-label={l('Filter builds by version', '按版本筛选构筑', '依版本篩選構築', '버전별 빌드 필터')}><option value="all">{l('All versions', '全部版本', '所有版本', '모든 버전')}</option>{buildVersions.map((version) => <option key={version} value={version}>{version.replace('_', '.')}</option>)}</select></label></div>
             <div className="build-table-wrap">
@@ -357,8 +419,8 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
                   <tbody>{pagedBuilds.map((build) => {
                     const info = buildClass(build)
                     const characterLevel = build.characterLevel || getBuildCharacterLevel(build.importedBuildCode) || 1
-                    return <tr key={build.id} onDoubleClick={() => onOpen(build)}>
-                      <td><button className="build-name-cell" onClick={() => onOpen(build)}><span><FallbackImage src={info.imageUrl || undefined} alt="" decoding="async" fallback={info.name.slice(0, 1)} /></span><strong>{build.name}</strong><em className={`realm-tag ${build.realm}`}>{buildRealmLabel(build.realm, lang)}</em></button></td>
+                    return <tr key={build.id} onClick={(event) => openBuildFromRow(event, build)}>
+                      <td><div className="build-name-cell"><span><TreeAssetImage sprite={info.imageSprite} alt="" decoding="async" fallback={info.name.slice(0, 1)} /></span><strong>{build.name}</strong><em className={`realm-tag ${build.realm}`}>{buildRealmLabel(build.realm, lang)}</em></div></td>
                       <td><strong>Lv.{characterLevel} · {info.name}</strong><small>{info.ascendancy || l('No ascendancy', '未选择升华', '未選擇昇華', '전직 선택 안 함')}</small></td>
                       <td>{build.treeVersion.replace('_', '.')}</td>
                       <td>{build.allocatedNodes.length}</td>
@@ -385,7 +447,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
               </footer>
             </div>
           </section>
-        </>}
+        )}
       </main>
       {rowMenu && (() => {
         const build = savedBuilds.find((item) => item.id === rowMenu.buildId)
@@ -398,7 +460,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
           catch (error) { onAutoUpdateError(error instanceof Error ? error.message : String(error)) }
         }
         return createPortal(
-          <div className={`row-menu${supportsAutoUpdate ? ' row-menu-build-sync' : ''}`} style={{ left: rowMenu.left, top: rowMenu.top }} role="menu">
+          <div className={`row-menu row-menu-build${supportsAutoUpdate ? ' row-menu-build-sync' : ''}`} style={{ left: rowMenu.left, top: rowMenu.top }} role="menu">
             <button role="menuitem" onClick={() => { setRowMenu(null); onOpen(build) }}>{l('Open', '打开', '開啟', '열기')}</button>
             {supportsAutoUpdate && (
               <div className="build-sync-menu-control" role="presentation">
@@ -426,7 +488,7 @@ export function BuildCenter({ updateControlRef, onCreate, onOpenFile, onImportFr
       })()}
       {deleteTarget && createPortal(
         <div className="modal-backdrop" role="presentation">
-          <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-build-title">
+          <section className="confirm-dialog build-delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-build-title">
             <AlertTriangle />
             <h2 id="delete-build-title">{l('Delete build?', '删除构筑？', '刪除構築？', '빌드를 삭제할까요?')}</h2>
             <p>{l(`Delete "${deleteTarget.name}"? This action cannot be undone.`, `确定要删除“${deleteTarget.name}”吗？此操作不能撤销。`, `確定要刪除「${deleteTarget.name}」嗎？此操作無法復原。`, `“${deleteTarget.name}” 빌드를 삭제할까요? 이 작업은 취소할 수 없습니다.`)}</p>

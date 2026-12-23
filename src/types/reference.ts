@@ -1,18 +1,26 @@
 export type ReferenceSiteId = string
 
+export type ReferenceCategory = 'builds' | 'database' | 'trade' | 'tools' | 'official' | 'custom'
+
 export interface ReferenceSiteConfig {
   id: ReferenceSiteId
   name: string
   url: string
   builtIn?: boolean
+  category?: ReferenceCategory
 }
 
 export type ReferenceNavigationCommand = 'home' | 'back' | 'forward' | 'reload' | 'stop'
 
 export type ReferenceConnectionStatus = 'idle' | 'loading' | 'connected' | 'error'
 
-export interface ReferenceViewState {
-  site: ReferenceSiteId
+export type ReferenceTabKind = 'home' | 'site'
+
+export interface ReferenceTabState {
+  id: string
+  kind: ReferenceTabKind
+  siteId: ReferenceSiteId | null
+  siteName: string
   url: string
   title: string
   loading: boolean
@@ -20,6 +28,11 @@ export interface ReferenceViewState {
   canGoForward: boolean
   connectionStatus: ReferenceConnectionStatus
   error?: string
+}
+
+export interface ReferenceBrowserState {
+  activeTabId: string
+  tabs: ReferenceTabState[]
 }
 
 export interface ReferencePoeNinjaImportResult {

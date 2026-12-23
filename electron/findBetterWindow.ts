@@ -76,7 +76,7 @@ export class FindBetterWindowManager {
       movable: true,
       fullscreenable: false,
       autoHideMenuBar: true,
-      backgroundColor: '#10120f',
+      backgroundColor: '#060606',
       icon: this.icon,
       webPreferences: {
         preload: this.preload,

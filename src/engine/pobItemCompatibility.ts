@@ -13,6 +13,7 @@ export const POB_ITEM_COMPATIBILITY_RULES = [
   { id: 'legacy-increased-runic-ward', source: 'X% increased Runic Ward', target: 'X% increased Ward' },
   { id: 'prefix-effect-parser-bridge', source: 'X% increased Effect of Prefixes', target: 'Lua LocalPrefixEffect bridge' },
   { id: 'suffix-effect-parser-bridge', source: 'X% increased Effect of Suffixes', target: 'Lua LocalSuffixEffect bridge' },
+  { id: 'unbound-mana-flask-slot-binding', source: 'Unreferenced mana flask with empty Flask 2', target: 'Bind to Flask 2 in active ItemSet' },
 ] as const
 
 export type PobItemCompatibilityRuleId = typeof POB_ITEM_COMPATIBILITY_RULES[number]['id']
@@ -30,6 +31,93 @@ export interface PobBuildCompatibilityResult {
 }
 
 const markerPrefix = /^(?:(?:\{[^}\r\n]+\})+)/
+
+function getXmlAttribute(attributes: string, name: string): string | undefined {
+  const attribute = new RegExp(`\\b${name}\\s*=\\s*(["'])(.*?)\\1`, 'i')
+  return attributes.match(attribute)?.[2]
+}
+
+function upsertXmlAttribute(attributes: string, name: string, value: string): string {
+  const escapedValue = value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+  const attribute = new RegExp(`(\\b${name}\\s*=\\s*)(["'])(.*?)\\2`, 'i')
+  if (attribute.test(attributes)) {
+    return attributes.replace(attribute, (_match, prefix: string, quote: string) => `${prefix}${quote}${escapedValue}${quote}`)
+  }
+  return `${attributes} ${name}="${escapedValue}"`
+}
+
+function isManaFlaskItemRaw(raw: string): boolean {
+  const headerLines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  return headerLines.some((line) => /\b(?:Mana|Anemic) Flask\b/i.test(line))
+}
+
+/**
+ * Some imported builds keep the mana flask Raw in <Items> but leave Flask 2
+ * unbound. Only repair the unambiguous case: exactly one mana flask is
+ * referenced by no slot, and the active ItemSet has an empty Flask 2 slot.
+ * Items already used by another slot or weapon set are never duplicated.
+ */
+function bindUnboundManaFlask(xml: string): { xml: string; changed: boolean } {
+  const itemsMatch = xml.match(/<Items\b[^>]*>[\s\S]*?<\/Items>/i)
+  if (!itemsMatch || itemsMatch.index == null) return { xml, changed: false }
+
+  const originalBlock = itemsMatch[0]
+  const itemsTag = originalBlock.match(/^<Items\b[^>]*>/i)?.[0] || ''
+  const itemSetIds = Array.from(originalBlock.matchAll(/<ItemSet\b([^>]*)>/gi))
+    .map((match) => getXmlAttribute(match[1], 'id'))
+    .filter((id): id is string => Boolean(id))
+  const activeItemSetId = getXmlAttribute(itemsTag, 'activeItemSet') || itemSetIds[0]
+  if (!activeItemSetId) return { xml, changed: false }
+
+  const items = new Map<string, string>()
+  for (const match of originalBlock.matchAll(/<Item\b([^>]*)>([\s\S]*?)<\/Item>/gi)) {
+    const itemId = getXmlAttribute(match[1], 'id')
+    if (itemId) items.set(itemId, match[2])
+  }
+  if (!items.size) return { xml, changed: false }
+
+  const referencedItemIds = new Set<string>()
+  for (const match of originalBlock.matchAll(/<Slot\b([^>]*)>/gi)) {
+    const itemId = getXmlAttribute(match[1], 'itemId')
+    if (itemId && itemId !== '0') referencedItemIds.add(itemId)
+  }
+
+  const candidates = [...items.entries()].filter(([itemId, raw]) => (
+    !referencedItemIds.has(itemId) && isManaFlaskItemRaw(raw)
+  ))
+  if (candidates.length !== 1) return { xml, changed: false }
+  const [manaFlaskId] = candidates[0]
+
+  let changed = false
+  const updatedBlock = originalBlock.replace(/<ItemSet\b([^>]*)>([\s\S]*?)<\/ItemSet>/gi, (full, attributes: string, body: string) => {
+    if (getXmlAttribute(attributes, 'id') !== activeItemSetId) return full
+    let bound = false
+    const updatedBody = body.replace(/<Slot\b([^>]*)>/gi, (slotTag, slotAttributes: string) => {
+      if (getXmlAttribute(slotAttributes, 'name')?.trim() !== 'Flask 2') return slotTag
+      const currentItemId = getXmlAttribute(slotAttributes, 'itemId')
+      if (currentItemId && currentItemId !== '0') return slotTag
+      bound = true
+      return `<Slot${upsertXmlAttribute(slotAttributes, 'itemId', manaFlaskId)}>`
+    })
+    if (!bound) return full
+    changed = true
+    return `<ItemSet${attributes}>${updatedBody}</ItemSet>`
+  })
+  if (!changed) return { xml, changed: false }
+
+  return {
+    xml: `${xml.slice(0, itemsMatch.index)}${updatedBlock}${xml.slice(itemsMatch.index + originalBlock.length)}`,
+    changed: true,
+  }
+}
 
 function normalizeItemLine(line: string): { line: string; rule?: PobItemCompatibilityRuleId } {
   const marker = line.match(markerPrefix)?.[0] || ''
@@ -70,17 +158,22 @@ export function normalizePobItemRaw(raw: string): PobItemCompatibilityResult {
   return { raw: normalized, changed: normalized !== raw, matchedRules: [...matched] }
 }
 
-/** Normalize only text inside PoB <Item> elements; all other XML is untouched. */
+/** Normalize known item text and incomplete equipment-slot bindings without rebuilding the XML. */
 export function normalizePobBuildXml(xml: string): PobBuildCompatibilityResult {
   const matched = new Set<PobItemCompatibilityRuleId>()
   let changed = false
-  const normalizedXml = xml.replace(/(<Item\b[^>]*>)([\s\S]*?)(<\/Item>)/gi, (_full, open: string, body: string, close: string) => {
+  const normalizedItemsXml = xml.replace(/(<Item\b[^>]*>)([\s\S]*?)(<\/Item>)/gi, (_full, open: string, body: string, close: string) => {
     const result = normalizePobItemRaw(body)
     for (const rule of result.matchedRules) matched.add(rule)
     if (result.raw !== body) changed = true
     return `${open}${result.raw}${close}`
   })
-  return { xml: normalizedXml, changed, matchedRules: [...matched] }
+  const binding = bindUnboundManaFlask(normalizedItemsXml)
+  if (binding.changed) {
+    changed = true
+    matched.add('unbound-mana-flask-slot-binding')
+  }
+  return { xml: binding.xml, changed, matchedRules: [...matched] }
 }
 
 export function normalizePobBuildCode(code: string): string {

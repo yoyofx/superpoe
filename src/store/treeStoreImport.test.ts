@@ -171,8 +171,8 @@ describe('tree store build import isolation', () => {
 
     const state = useTreeStore.getState()
     expect(state.activeWeaponSet).toBe(2)
-    expect(state.getActivePobXml()).toContain('<Items activeItemSet="1" useSecondWeaponSet="true">')
-    expect(state.getActivePobXml()).toContain('<ItemSet id="1" useSecondWeaponSet="true"></ItemSet>')
+    expect(state.getActivePobXml()).toContain('<Items activeItemSet="1" useSecondWeaponSet="true" weaponSet="2">')
+    expect(state.getActivePobXml()).toContain('<ItemSet id="1" useSecondWeaponSet="true" weaponSet="2"></ItemSet>')
     expect(state.pobBuildRevision).toBeGreaterThan(0)
   })
 })

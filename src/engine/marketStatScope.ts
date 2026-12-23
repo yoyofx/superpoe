@@ -198,6 +198,7 @@ export function buildMarketStatScopeData(source: PobScopeSource, descriptors: Ar
   const optionsByBase = new Map<string, StatDescriptor[]>()
   const prefixIndex = new Map<string, StatDescriptor[]>()
   const skillIndex = new Map<string, string[]>()
+  const allDescriptors: StatDescriptor[] = []
   const variantsByStat = new Map<string, Set<string>>()
   const knownIds = new Set<string>()
   for (const [id, text] of descriptors) {
@@ -219,6 +220,7 @@ export function buildMarketStatScopeData(source: PobScopeSource, descriptors: Ar
     variants.add(id)
     variantsByStat.set(statKey, variants)
     const entry: StatDescriptor = { id, baseId: `${kind}.${itemMatch![2]}`, kind, option: Boolean(itemMatch![3]), template: template(text) }
+    allDescriptors.push(entry)
     addDescriptor(fallback, `${kind}:${entry.template}`, entry)
     if (entry.option) addDescriptor(optionsByBase, entry.baseId, entry)
     if (entry.template.length >= PREFIX_KEY_LENGTH) {
@@ -264,6 +266,29 @@ export function buildMarketStatScopeData(source: PobScopeSource, descriptors: Ar
     }
     return ids
   }
+  const wordTokens = (value: string): string[] => normalize(value)
+    .replace(/[^a-z0-9#]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  const randomFamilyDescriptors = (line: string, kind: string): StatDescriptor[] => {
+    const generalized = line
+      .replace(/\(\s*[+-]?\d+(?:\.\d+)?\s*-\s*[+-]?\d+(?:\.\d+)?\s*\)\s+random\s+/gi, '')
+      .replace(/\b(?:a|an|one|two|\d+)\s+random\s+/gi, '')
+      .replace(/\brandom\s+/gi, '')
+    const source = wordTokens(generalized)
+    if (source.length < 3 || source.length === wordTokens(line).length) return []
+    return allDescriptors.filter((entry) => {
+      if (entry.kind !== kind) return false
+      const target = wordTokens(entry.template)
+      if (target.length !== source.length + 1) return false
+      let matched = 0
+      for (const token of target) {
+        if (token === source[matched]) matched += 1
+      }
+      return matched === source.length
+    })
+  }
   const lineIds = (rawLine: string, kind: string, context: StatLineContext = {}): string[] => {
     const line = stripTags(rawLine)
     if (!line) return []
@@ -304,6 +329,10 @@ export function buildMarketStatScopeData(source: PobScopeSource, descriptors: Ar
     }
     const direct = fallback.get(`${kind}:${tpl}`) || []
     const matches = direct.length ? direct : prefixMatches(kind, tpl, multiline)
+    if (!matches.length && /\brandom\b/i.test(line)) {
+      const randomFamily = randomFamilyDescriptors(line, kind)
+      if (randomFamily.length) return resolveCandidates(randomFamily.map((entry) => entry.id))
+    }
     if (!matches.length) return []
     return resolveCandidates(matches.map((entry) => entry.id))
   }

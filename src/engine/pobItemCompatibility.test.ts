@@ -10,7 +10,7 @@ import {
 
 describe('PoB item compatibility normalization', () => {
   it('documents and normalizes the observed WeGame rules', () => {
-    expect(POB_ITEM_COMPATIBILITY_RULES).toHaveLength(8)
+    expect(POB_ITEM_COMPATIBILITY_RULES).toHaveLength(9)
 
     const raw = [
       'Rarity: RARE',
@@ -89,6 +89,75 @@ describe('PoB item compatibility normalization', () => {
     expect(result.changed).toBe(true)
     expect(decodeCodeToXml(result.code)).toContain('{rune}+25% to Fire Resistance')
     expect(decodeCodeToXml(result.code)).toContain('<Config><Input name="x" value="1"/></Config>')
+    expect(normalizePobBuildCode(result.code)).toBe(result.code)
+  })
+
+  it('binds one unbound mana flask to an empty Flask 2 slot in the active item set', () => {
+    const xml = `<PathOfBuilding2><Items activeItemSet="1" weaponSet="1">
+      <Item id="13">Rarity: UNIQUE
+Chernobog's Pillar
+Blacksteel Tower Shield
+Implicits: 0</Item>
+      <Item id="15">Rarity: UNIQUE
+Cradle of Blood
+Anemic Flask
+Implicits: 0</Item>
+      <ItemSet id="1" weaponSet="1">
+        <Slot itemId="13" itemPbURL="" name="Weapon 2"></Slot>
+        <Slot active="true" itemId="0" itemPbURL="" name="Flask 2"></Slot>
+      </ItemSet>
+      <ItemSet id="2" weaponSet="1">
+        <Slot active="true" itemId="0" itemPbURL="" name="Flask 2"></Slot>
+      </ItemSet>
+    </Items></PathOfBuilding2>`
+
+    const result = normalizePobBuildXml(xml)
+
+    expect(result.changed).toBe(true)
+    expect(result.matchedRules).toEqual(['unbound-mana-flask-slot-binding'])
+    expect(result.xml).toContain('<Slot active="true" itemId="15" itemPbURL="" name="Flask 2"></Slot>')
+    expect(result.xml).toContain('<ItemSet id="2" weaponSet="1">\n        <Slot active="true" itemId="0" itemPbURL="" name="Flask 2"></Slot>')
+    expect(normalizePobBuildXml(result.xml)).toMatchObject({ changed: false, matchedRules: [] })
+  })
+
+  it('does not duplicate a referenced flask or guess between multiple unbound flasks', () => {
+    const referencedXml = `<PathOfBuilding2><Items activeItemSet="1">
+      <Item id="15">Rarity: UNIQUE
+Cradle of Blood
+Anemic Flask</Item>
+      <ItemSet id="1">
+        <Slot itemId="15" name="Flask 1"></Slot>
+        <Slot itemId="0" name="Flask 2"></Slot>
+      </ItemSet>
+    </Items></PathOfBuilding2>`
+    const ambiguousXml = `<PathOfBuilding2><Items activeItemSet="1">
+      <Item id="15">Rarity: UNIQUE
+Cradle of Blood
+Anemic Flask</Item>
+      <Item id="16">Rarity: MAGIC
+Turbid Ultimate Mana Flask of the Practitioner
+Unique ID: test</Item>
+      <ItemSet id="1">
+        <Slot itemId="0" name="Flask 2"></Slot>
+      </ItemSet>
+    </Items></PathOfBuilding2>`
+
+    expect(normalizePobBuildXml(referencedXml)).toMatchObject({ changed: false, matchedRules: [] })
+    expect(normalizePobBuildXml(ambiguousXml)).toMatchObject({ changed: false, matchedRules: [] })
+  })
+
+  it('carries the mana flask slot repair through normalized PoB Code', () => {
+    const xml = `<PathOfBuilding2><Items activeItemSet="1">
+      <Item id="15">Rarity: UNIQUE
+Cradle of Blood
+Anemic Flask</Item>
+      <ItemSet id="1"><Slot itemId="0" name="Flask 2"></Slot></ItemSet>
+    </Items></PathOfBuilding2>`
+
+    const result = normalizePobBuildCodeResult(encodeXmlToCode(xml))
+
+    expect(result.changed).toBe(true)
+    expect(decodeCodeToXml(result.code)).toContain('<Slot itemId="15" name="Flask 2"></Slot>')
     expect(normalizePobBuildCode(result.code)).toBe(result.code)
   })
 })

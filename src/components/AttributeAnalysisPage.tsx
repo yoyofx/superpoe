@@ -392,7 +392,7 @@ export function AttributeAnalysisPage({ page = 'structure', onPageChange, onOpen
       ))
       try {
         const canvas = await html2canvas(clone, {
-          backgroundColor: '#0e1011',
+          backgroundColor: '#070707',
           scale,
           useCORS: true,
           logging: false,
@@ -591,9 +591,16 @@ export function AttributeAnalysisPage({ page = 'structure', onPageChange, onOpen
 
   if (!code || !xml || !allocatedNodes.size) return <section className="attribute-analysis-empty"><BarChart3 /><h1>{page === 'structure' ? l('Damage structure', '伤害结构') : l('Gain analysis', '收益分析')}</h1><p>{l('Open a build with an active passive tree to begin.', '打开包含有效天赋树的构筑后即可开始分析。')}</p></section>
 
+  const AnalysisPageIcon = page === 'structure' ? BarChart3 : TrendingUp
   return <section ref={analysisExportRef} data-analysis-export-root="true" className="investment-analysis-workspace simple-gain-workspace">
     <header className="investment-analysis-header simple-gain-header">
-      <div><span>{page === 'structure' ? l('One actor, one skill form, one calculation', '单个计算对象、技能与形态的独立计算') : l('Attribute investment impact on DPS and EHP', '属性投入对 DPS 与 EHP 的实际影响')}</span><h1>{page === 'structure' ? l('Damage structure', '伤害结构') : l('Gain analysis', '收益分析')}</h1></div>
+      <div className="analysis-page-heading">
+        <span className="analysis-page-heading-mark" aria-hidden="true"><AnalysisPageIcon /></span>
+        <div className="analysis-page-heading-copy">
+          <span>{page === 'structure' ? l('One actor, one skill form, one calculation', '单个计算对象、技能与形态的独立计算') : l('Attribute investment impact on DPS and EHP', '属性投入对 DPS 与 EHP 的实际影响')}</span>
+          <h1>{page === 'structure' ? l('Damage structure', '伤害结构') : l('Gain analysis', '收益分析')}</h1>
+        </div>
+      </div>
       <div className="simple-gain-header-tools">
         <div className="simple-gain-export" ref={exportMenuRef} data-export-exclude="true"><button type="button" className="simple-gain-export-trigger" aria-haspopup="menu" aria-expanded={exportMenuOpen} disabled={exporting || state === 'loading'} onClick={() => setExportMenuOpen((open) => !open)} title={l('Export image', '导出图片', '匯出圖片', '이미지 내보내기')}><ImageDown /><span>{exporting ? l('Exporting', '正在导出', '正在匯出', '내보내는 중') : l('Export image', '导出图片', '匯出圖片', '이미지 내보내기')}</span><ChevronDown /></button>{exportMenuOpen && <div className="simple-gain-export-menu" role="menu"><button type="button" role="menuitem" onClick={() => void handleAnalysisExport('save')}><Download /><span><strong>{l('Save image', '保存图片', '儲存圖片', '이미지 저장')}</strong><small>{l('Save a PNG file', '保存 PNG 文件', '儲存 PNG 檔案', 'PNG 파일 저장')}</small></span></button><button type="button" role="menuitem" onClick={() => void handleAnalysisExport('copy')}><Clipboard /><span><strong>{l('Copy to clipboard', '复制到剪贴板', '複製到剪貼簿', '클립보드에 복사')}</strong><small>{l('Copy the report image', '复制报告图片', '複製報告圖片', '보고서 이미지 복사')}</small></span></button></div>}</div>
         {exportNotice && <span className="simple-gain-export-notice" data-export-exclude="true" role="status">{exportNotice}</span>}

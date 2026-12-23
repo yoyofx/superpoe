@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import {
   ArrowLeft, BellRing, Bookmark, Check, ChevronDown, ChevronRight, Eraser, ExternalLink, Eye, Folder, FolderInput, FolderPlus, Home, LoaderCircle,
   ListChecks, PanelLeftClose, PanelLeftOpen, Pencil, Save, Search, Square,
-  RefreshCw, Replace, Shirt, Sparkles, SquareCheckBig, Tags, Trash2, X,
+  RefreshCw, Replace, Shirt, Sparkles, SquareCheckBig, Store, Tags, Trash2, X,
 } from 'lucide-react'
 import type {
   EquipmentLibraryEntry, EquipmentLibraryFolder, EquipmentLibrarySidebarSnapshot, LibraryTreeScope,
@@ -17,6 +17,10 @@ import { EquipmentCollectionTree, type EquipmentCollectionSelection } from '@/co
 import { parseEquipmentXml } from '@/engine/equipment'
 import { deriveWeaponComparisonStatsFromRaw } from '@/engine/itemDisplayStats'
 import { loadItemBaseData, type ItemBaseData } from '@/engine/itemBaseData'
+import { findMarketNamedStatDescription, type Poe2dbNamedModifiersCatalog } from '@/engine/marketNamedStats'
+import { loadMarketNamedModifiersCatalog, marketNamedStatDescriptionsForLanguage } from '@/engine/marketNamedStatsClient'
+import { findMarketPassiveStatDescription, type PoE2PassiveModifiersCatalog } from '@/engine/marketPassiveStats'
+import { loadMarketPassiveModifiersCatalog, marketPassiveStatLocale } from '@/engine/marketPassiveStatsClient'
 import { useTreeStore } from '@/store/treeStore'
 import type { BuildContextSnapshot } from '@/equipmentDifference'
 
@@ -39,6 +43,7 @@ interface EquipmentLibraryPanelProps {
   onTabChange: (tab: EquipmentLibraryPanelTab) => void
   onClose: () => void
   headerTitle?: string
+  filterPanel?: ReactNode
 }
 
 const EMPTY_SIDEBAR: EquipmentLibrarySidebarSnapshot = { folders: [], searches: [] }
@@ -192,6 +197,25 @@ function folderPath(folder: EquipmentLibraryFolder, folders: EquipmentLibraryFol
   return names.join(' / ')
 }
 
+function folderDepth(folderId: string | undefined, folders: EquipmentLibraryFolder[]): number {
+  let depth = 0
+  let currentId = folderId
+  const visited = new Set<string>()
+  while (currentId && !visited.has(currentId)) {
+    visited.add(currentId)
+    const folder = folders.find((candidate) => candidate.id === currentId)
+    if (!folder) break
+    depth += 1
+    currentId = folder.parentId
+  }
+  return depth
+}
+
+function folderSubtreeHeight(folderId: string, folders: EquipmentLibraryFolder[]): number {
+  const children = folders.filter((folder) => folder.parentId === folderId)
+  return children.length ? 1 + Math.max(...children.map((child) => folderSubtreeHeight(child.id, folders))) : 1
+}
+
 function isDescendant(folder: EquipmentLibraryFolder, ancestorId: string, folders: EquipmentLibraryFolder[]): boolean {
   let parentId = folder.parentId
   const visited = new Set<string>()
@@ -203,7 +227,7 @@ function isDescendant(folder: EquipmentLibraryFolder, ancestorId: string, folder
   return false
 }
 
-export function EquipmentLibraryPanel({ realm, language, currentSearch, currentPageListings, marketCommand, onMarketCommand, onMonitor, onMonitorCreated, canMonitor, addingMonitor, onOpenFilter, onFocusPageListing, activeTab, onTabChange, onClose, headerTitle }: EquipmentLibraryPanelProps) {
+export function EquipmentLibraryPanel({ realm, language, currentSearch, currentPageListings, marketCommand, onMarketCommand, onMonitor, onMonitorCreated, canMonitor, addingMonitor, onOpenFilter, onFocusPageListing, activeTab, onTabChange, onClose, headerTitle, filterPanel }: EquipmentLibraryPanelProps) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
   const importedBuildCode = useTreeStore((state) => state.importedBuildCode)
   const pobBuildRevision = useTreeStore((state) => state.pobBuildRevision)
@@ -230,6 +254,8 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
   const bridge = window.pob2Market
   const [entries, setEntries] = useState<EquipmentLibraryEntry[]>([])
   const [itemBases, setItemBases] = useState<Record<string, ItemBaseData>>({})
+  const [namedModifierCatalog, setNamedModifierCatalog] = useState<Poe2dbNamedModifiersCatalog>()
+  const [passiveModifierCatalog, setPassiveModifierCatalog] = useState<PoE2PassiveModifiersCatalog>()
   const [sidebar, setSidebar] = useState<EquipmentLibrarySidebarSnapshot>(EMPTY_SIDEBAR)
   const [query, setQuery] = useState('')
   const [itemSelection, setItemSelection] = useState<EquipmentCollectionSelection>({ kind: 'root', root: 'market' })
@@ -263,6 +289,24 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
     }).catch(() => {})
     return () => { active = false }
   }, [])
+  useEffect(() => {
+    let active = true
+    void loadMarketNamedModifiersCatalog().then((catalog) => {
+      if (active) setNamedModifierCatalog(catalog)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    let active = true
+    void loadMarketPassiveModifiersCatalog().then((catalog) => {
+      if (active) setPassiveModifierCatalog(catalog)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
+  const namedStatDescriptions = useMemo(
+    () => marketNamedStatDescriptionsForLanguage(namedModifierCatalog, language),
+    [language, namedModifierCatalog],
+  )
 
   const load = useCallback(async () => {
     if (!bridge) return
@@ -485,6 +529,11 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
     const target = folders.find((folder) => folder.id === folderId)
     if (!target) return false
     const parentId = position === 'inside' ? target.id : target.parentId
+    if (activeTab === 'items' && dragging.kind === 'folder') {
+      const destinationDepth = folderDepth(parentId, folders)
+      const movedHeight = folderSubtreeHeight(dragging.id, folders)
+      if (destinationDepth + movedHeight > 3) return false
+    }
     if (!parentId) return true
     if (parentId === dragging.id) return false
     const parent = folders.find((folder) => folder.id === parentId)
@@ -741,18 +790,27 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
     }, l(`${count} items deleted`, `已删除 ${count} 件装备`, `已刪除 ${count} 件裝備`, `장비 ${count}개 삭제됨`))
   }
 
+  const shortcutTabs = [
+    { id: 'market', Icon: Store, label: l('Market', '集市', '市集', '거래소') },
+    { id: 'items', Icon: Shirt, label: l('Equipment favorites', '装备收藏', '裝備收藏', '장비 즐겨찾기') },
+    { id: 'searches', Icon: Search, label: l('Search favorites', '搜索收藏', '搜尋收藏', '검색 즐겨찾기') },
+  ] as const
+
   return <>
-    <aside className="equipment-library-panel trade-helper-sidebar">
+    <aside className={`equipment-library-panel trade-helper-sidebar${filterPanel ? ' filter-open' : ''}`}>
     <header className="trade-helper-header trade-helper-header-with-tabs">
       <span className="trade-helper-header-brand"><Bookmark /><strong>{headerTitle || l('Equipment Library', '装备仓库', '裝備倉庫', '장비 라이브러리')}</strong></span>
       <nav className="trade-helper-tabs" aria-label={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}>
-        <button className={activeTab === 'market' ? 'active' : ''} onClick={() => onTabChange('market')}>{l('Market', '集市', '市集', '거래소')}</button>
-        <button className={activeTab === 'items' ? 'active' : ''} onClick={() => onTabChange('items')}>{l('Equipment favorites', '装备收藏', '裝備收藏', '장비 즐겨찾기')}</button>
-        <button className={activeTab === 'searches' ? 'active' : ''} onClick={() => onTabChange('searches')}>{l('Search favorites', '搜索收藏', '搜尋收藏', '검색 즐겨찾기')}</button>
+        {shortcutTabs.map(({ id, Icon, label }) => (
+          <button key={id} type="button" data-tab={id} aria-pressed={activeTab === id} title={label} onClick={() => onTabChange(id)}>
+            <Icon aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
       </nav>
       <span className="trade-helper-header-actions"><button onClick={onClose} title={l('Collapse shortcuts', '收起快捷栏', '收合快捷欄', '바로 가기 접기')}><X /></button></span>
     </header>
-    <div className={`trade-helper-workspace${directoryCompact ? ' directory-compact' : ''}${activeTab === 'market' ? ' market-tab' : ''}`}>
+    {filterPanel ? <div className="trade-helper-filter-container">{filterPanel}</div> : <div className={`trade-helper-workspace${directoryCompact ? ' directory-compact' : ''}${activeTab === 'market' ? ' market-tab' : ''}`}>
       {activeTab === 'market' && <section className="trade-helper-market-pane">
         <header className="trade-helper-market-actions">
           <span>
@@ -841,9 +899,17 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
                         '--affix-tier-border': tierPalette.border,
                         '--affix-tier-glow': tierPalette.glow,
                       } as CSSProperties : undefined
+                      const namedDescription = findMarketNamedStatDescription(namedStatDescriptions, [affix])
+                      const passiveDescription = namedDescription
+                        ? undefined
+                        : findMarketPassiveStatDescription(passiveModifierCatalog, marketPassiveStatLocale(language), [affix])
+                      const description = namedDescription || passiveDescription
                       return <span className={`trade-helper-market-listing-affix-line${tierPalette ? ' has-tier' : ''}`} style={tierStyle} key={`${index}:${affix}`}>
                         <span className="trade-helper-market-listing-affix-label">{marketListingAffixLabel(group.kind, language)}{tierRank != null && ` T${tierRank}`}</span>
-                        <span className="trade-helper-market-listing-affix-text">{affix}</span>
+                        <span className="trade-helper-market-listing-affix-copy">
+                          <span className="trade-helper-market-listing-affix-text">{affix}</span>
+                          {description && <span className="trade-helper-market-listing-affix-description">{description}</span>}
+                        </span>
                       </span>
                     })}
                   </div>)}
@@ -871,6 +937,8 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
           folders={sidebar.folders}
           entries={entries.filter((entry) => entry.collectionRoot === 'market')}
           selection={itemSelection}
+          doubleClickToggle
+          maxFolderDepth={3}
           labels={{
             collapse: l('Collapse', '折叠', '收合', '접기'), expand: l('Expand', '展开', '展開', '펼치기'),
             newFolder: l('New folder', '新建目录', '建立目錄', '새 폴더'),
@@ -1002,7 +1070,7 @@ export function EquipmentLibraryPanel({ realm, language, currentSearch, currentP
           <footer><button onClick={() => setSearchEditor(null)}>{l('Cancel', '取消', '取消', '취소')}</button><button className="primary" disabled={!searchEditor.name.trim() || busyId === 'save-search'} onClick={() => void submitSearchEditor()}><Save />{l('Save', '保存', '儲存', '저장')}</button></footer>
         </section>
       </div>}
-    </div>
+    </div>}
     </aside>
   </>
 }

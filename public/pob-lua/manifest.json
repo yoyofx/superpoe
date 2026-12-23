@@ -2,18 +2,18 @@
   "version": "1_0",
   "pob": {
     "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git",
-    "commit": "3d6df1a6600976d50131baa5698e606f31e51db5",
-    "version": "0.26.0",
-    "sourceTreeHash": "9c32b3a37d42fa68b138cd9ac88c5e6e4fb4628e0e9eaf58b4341b09eebc17ca",
-    "sourceFileCount": 1342
+    "commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
+    "version": "0.27.0",
+    "sourceTreeHash": "b8859f33676f24f2abb9f16b5427d1d931972c5b57eddefb3b78e407ff8d042d",
+    "sourceFileCount": 1346
   },
   "source": "upstreams/PathOfBuilding-PoE2/src",
   "runtime": "upstreams/PathOfBuilding-PoE2/runtime/lua",
   "browserPatches": [
     "Classes/TradeHelpers.lua"
   ],
-  "fileCount": 1355,
-  "totalBytes": 48918706,
+  "fileCount": 1359,
+  "totalBytes": 50270241,
   "files": [
     {
       "path": "_SimpleGraphic.def.lua",
@@ -47,18 +47,18 @@
     },
     {
       "path": "Classes/CalcBreakdownControl.lua",
-      "hash": "025cc79b14c94eef1acff8c051837b42667fcbba08a31a5056b296d04899c631",
-      "size": 28792
+      "hash": "77b8ad5f77fafa43484589f523ddd33595e92ae354a68c0a815220958550122d",
+      "size": 28937
     },
     {
       "path": "Classes/CalcSectionControl.lua",
-      "hash": "3681ce31cf88450d924ddf5f28b556c81eba032f848233f8694a1ab1178f9959",
-      "size": 18494
+      "hash": "356a5addc239b17c757af851793399338d0a7a548be708bba4f223649e6d3039",
+      "size": 18993
     },
     {
       "path": "Classes/CalcsTab.lua",
-      "hash": "06fb572c801a660053bf5d60f05ba01fd6816f8a9322d597c435654182b1f472",
-      "size": 31301
+      "hash": "caa82446577f50f019b8f544843e586ccc4494ff7bea97735983b6887aaaee9e",
+      "size": 31426
     },
     {
       "path": "Classes/CheckBoxControl.lua",
@@ -67,8 +67,8 @@
     },
     {
       "path": "Classes/CompareBuySimilar.lua",
-      "hash": "03e8d1b06c8ade8eff6ebe14b28bb5e9ba14fba4fbde6bd98d8636bf407ca9bb",
-      "size": 19675
+      "hash": "dedd2069f7a182dd376c9b3e2629b61eb8e94ce5ac85a1030f6e5134730e759d",
+      "size": 20159
     },
     {
       "path": "Classes/CompareCalcsHelpers.lua",
@@ -87,8 +87,8 @@
     },
     {
       "path": "Classes/CompareTab.lua",
-      "hash": "4ccf6504aa2619674e5517e68cf337ee263b51572f44d97ece12399044818c4e",
-      "size": 202719
+      "hash": "9afd04d6968ac7739711cd113035d26562a0c5a2889b7629f38699116785045b",
+      "size": 203014
     },
     {
       "path": "Classes/ConfigSetListControl.lua",
@@ -112,8 +112,8 @@
     },
     {
       "path": "Classes/ControlHost.lua",
-      "hash": "1954f12fdf104d7588f71231a597f538751b220b1c3d854321b8be326164d65f",
-      "size": 3002
+      "hash": "6132554acc362b1f402254064fe60ad13ad18125fec9df7e990748a57015abbe",
+      "size": 3621
     },
     {
       "path": "Classes/DraggerControl.lua",
@@ -122,8 +122,8 @@
     },
     {
       "path": "Classes/DropDownControl.lua",
-      "hash": "a20fe837f44f8ca028b4cc3447fee72e6f6f102224e9b8331edbdcafa8601a8f",
-      "size": 17071
+      "hash": "8e638437b967a971bb2f5534fe85be1936f774c83eebaa9c636976527e0740e1",
+      "size": 17267
     },
     {
       "path": "Classes/EditControl.lua",
@@ -157,23 +157,23 @@
     },
     {
       "path": "Classes/ImportTab.lua",
-      "hash": "3321519dbea45fce75b49ed208361a2993e70ec57176e411db0367d563cc3b7f",
-      "size": 72078
+      "hash": "e75462200ced8d9995f4025677b1f7d6041d8476e3d83feceafe223184d39b60",
+      "size": 79827
     },
     {
       "path": "Classes/Item.lua",
-      "hash": "7683c8e283b621d995bc1adbf756ce59d44c235df18f4e0343c9904bbf213994",
-      "size": 121880
+      "hash": "b7ad4822a3167ce8e5f4a8eb23068531e43f08c22e71e44d473d4e7dfebeefd1",
+      "size": 125444
     },
     {
       "path": "Classes/ItemDBControl.lua",
-      "hash": "6e578b8a0dbe37ba1fd1ae55609c7a5ecf4ee11d813746f7342a536cee71f2e8",
-      "size": 13735
+      "hash": "ff309f0e01852df04ccb7626ec3909eea068591a1117be2d30835cf7e7724d1c",
+      "size": 13977
     },
     {
       "path": "Classes/ItemListControl.lua",
-      "hash": "841cdebf3355819e67d36af68d3fc1edb7907260545f631b0ed88ce464bd155a",
-      "size": 13879
+      "hash": "60b7d76cbfd209e36f8500f77712a5946bfea014969f0979b820444ce26b6e32",
+      "size": 14034
     },
     {
       "path": "Classes/ItemSetListControl.lua",
@@ -187,13 +187,13 @@
     },
     {
       "path": "Classes/ItemSlotControl.lua",
-      "hash": "fe5b4a0a96f452958c998a047d8f0ab4d351be86f0b56d1a814f62f54230bb51",
-      "size": 7265
+      "hash": "862f3fb44618f2ce2aaa6bdea8a895d25c11f7a93d94cadd12c347193e8db464",
+      "size": 7739
     },
     {
       "path": "Classes/ItemsTab.lua",
-      "hash": "e9db257964c756357689546ee3f690c79a171d633b05230f3251db71a0698a02",
-      "size": 184773
+      "hash": "06218720d11b3f6ba3a58efbb91304aeb232e6be6d264f6071a41a387084dcad",
+      "size": 193659
     },
     {
       "path": "Classes/LabelControl.lua",
@@ -202,8 +202,8 @@
     },
     {
       "path": "Classes/ListControl.lua",
-      "hash": "d03f0198c271c213790857733b252ae27a08a07c126e501f3df9240849bb9bfd",
-      "size": 17924
+      "hash": "03c2d14e49dd5ac4e406866f6942fb4bde9f4eefe5587ae97287af6d5cd28aa5",
+      "size": 17979
     },
     {
       "path": "Classes/MinionListControl.lua",
@@ -237,13 +237,13 @@
     },
     {
       "path": "Classes/NotesTab.lua",
-      "hash": "4a3a52d187377bf19ad7a83c5f08b098a720b2fc6b7bf592d4b535db6a01a561",
-      "size": 5923
+      "hash": "89749e44f4f788abfc48b71a23f8b422d50a305fa11b49da992569ebb3e670e5",
+      "size": 5989
     },
     {
       "path": "Classes/PartyTab.lua",
-      "hash": "1efea892c09098a4d6846ba46a81d499f9d2258549636c9a240cb376aa11e923",
-      "size": 45523
+      "hash": "7c42dc2475da5e158b9166ad04dfa404da881c4eb4f9254ad7e8013bfa12f140",
+      "size": 45583
     },
     {
       "path": "Classes/PassiveMasteryControl.lua",
@@ -252,8 +252,8 @@
     },
     {
       "path": "Classes/PassiveSpec.lua",
-      "hash": "8538e84bd54b06edc5d7d14105f9b06cbb5d3dccd1180668c1d9c995c5be048c",
-      "size": 106861
+      "hash": "eab3209f3e922928cb6792eb7eb85de0f0b9d9a12c75fde136c7a29aa46f2f2a",
+      "size": 107936
     },
     {
       "path": "Classes/PassiveSpecListControl.lua",
@@ -262,13 +262,13 @@
     },
     {
       "path": "Classes/PassiveTree.lua",
-      "hash": "3a96dd6ea345ba27cbe728010eb93609639f9befd66bec72e9b44363f5bbdb9f",
-      "size": 32530
+      "hash": "90423ff734d590aa8040a3a54640f8ae31bf6fd3e91aaf60155bcd3f3f944e63",
+      "size": 32875
     },
     {
       "path": "Classes/PassiveTreeView.lua",
-      "hash": "8224119adda1851b3b3f33a53e0deec88643235fbfbffe9bc9585d96d29d6276",
-      "size": 87590
+      "hash": "d6e5f525d4b230e6ed19baf77039ee4e0f21f2bd50485cdb0d72eb3bbb83bcf9",
+      "size": 89127
     },
     {
       "path": "Classes/PathControl.lua",
@@ -282,8 +282,8 @@
     },
     {
       "path": "Classes/PoEAPI.lua",
-      "hash": "aa4f957ce928b2d04a8b58a5e26d80868b14b7fc45db2eca7e5f334b9b1111c2",
-      "size": 7523
+      "hash": "f8a51225e04db7516b52e1766afac7f3b4ab5752bb3df7e6d7db62c7ede02455",
+      "size": 7613
     },
     {
       "path": "Classes/PopupDialog.lua",
@@ -327,8 +327,8 @@
     },
     {
       "path": "Classes/SharedItemSetListControl.lua",
-      "hash": "a95bcfddf4e5dd779ebe699810ab84b019c9840a888376ba339766a0fbf1f9e6",
-      "size": 3979
+      "hash": "b73ef3d69548b7255c4e6b4df6658b026bc2cb5d2b86c27f0f5191d61961a6fc",
+      "size": 3982
     },
     {
       "path": "Classes/SkillListControl.lua",
@@ -387,13 +387,13 @@
     },
     {
       "path": "Classes/TradeQuery.lua",
-      "hash": "9350024431c5460883f7c261cf587d778aeca41d37b3b642d411d02765a90281",
-      "size": 62566
+      "hash": "85d230075cc6d7f9342086c71d29504bec3a863beab4f641b04c2a3a0ce5d44d",
+      "size": 63374
     },
     {
       "path": "Classes/TradeQueryGenerator.lua",
-      "hash": "563ca8f3c33697acb8a438594ccaefc929c486fbb94836b074216892858da764",
-      "size": 59492
+      "hash": "cd2e7ce9670abc9593bc700e9925cbb28e248e8157c361f5c6f3529e857d6056",
+      "size": 61226
     },
     {
       "path": "Classes/TradeQueryRateLimiter.lua",
@@ -412,13 +412,18 @@
     },
     {
       "path": "Classes/TreeTab.lua",
-      "hash": "b240ac8bd1fe5450a55e1730dcf69986b07a2a3ea28a2a5169de68a6e6bd787d",
-      "size": 108187
+      "hash": "f1cb408fbfbbc19970ce10c8f23a521cff0dc49ffc57340f377af487fff907c2",
+      "size": 108055
     },
     {
       "path": "Classes/UndoHandler.lua",
       "hash": "e535991ad8ebfc59161673c5cecd3927a38beef2c1ac081d9b15cb44d9af35c7",
       "size": 1610
+    },
+    {
+      "path": "Data/Affinities.lua",
+      "hash": "4953ed5e71e4468562e4ec34af9566ace3cf9d9e2c3ec02b0538c086c015f377",
+      "size": 29152
     },
     {
       "path": "Data/Assets.lua",
@@ -447,7 +452,7 @@
     },
     {
       "path": "Data/Bases/boots.lua",
-      "hash": "293d9629d6d12153679872d24ff5b5a34a46301c4d5ba1e40ba79651e8e341c5",
+      "hash": "fbea214bef8b4152a8e8e0127be7d3e2e797b84f2e3a8dc00da866aecf82fec3",
       "size": 76760
     },
     {
@@ -591,6 +596,11 @@
       "size": 1200
     },
     {
+      "path": "Data/CharmEmpowerments.lua",
+      "hash": "885805cc2d60b208aa643fc7bf3366f9642f47165191b59e8a7a6c24068f2026",
+      "size": 2349
+    },
+    {
       "path": "Data/ClusterJewels.lua",
       "hash": "2f9ffd2aaf71817badf1c636006bd0939783ff8a961911795752a96025bfd610",
       "size": 35489
@@ -602,23 +612,23 @@
     },
     {
       "path": "Data/CurrencyNames.lua",
-      "hash": "87b83d80ea1288559d018d541a128e92ad569be62b5e7f98d72f51ce7b106117",
-      "size": 38833
+      "hash": "cce602031dbba9cdf56dd82efe49d329f4f5d346a5022da42e96b707a68c8728",
+      "size": 38827
     },
     {
       "path": "Data/Essence.lua",
-      "hash": "12304613a391f6c63db2fed0cf6fe2ba7d2cf35c9b877af46a31d05f53fb2138",
-      "size": 43751
+      "hash": "2b7042ffe24cf53f35033355e50ffedd336389f0efa4f37861d85c3517402412",
+      "size": 44076
     },
     {
       "path": "Data/FlavourText.lua",
-      "hash": "3e15f348425692646f7ec1868cabe0eec8ad64ac44a732cecb516d752d06fc74",
-      "size": 112225
+      "hash": "d7b5f878e25b9dfed00b80cb34871c7e101e0a068f52d3c38356da86e27d072e",
+      "size": 112504
     },
     {
       "path": "Data/Gems.lua",
-      "hash": "d9c7d090de75bb19af9b77a2aaf2ad89e5de6c36653a6e8fac894710013b702b",
-      "size": 685089
+      "hash": "3f090b4ad6f120230ac4884e0d38ac4d33b1a98c9f6ebbcad01a15f7c80b204b",
+      "size": 685696
     },
     {
       "path": "Data/Global.lua",
@@ -627,8 +637,8 @@
     },
     {
       "path": "Data/InventorySlots.lua",
-      "hash": "0eb01cba23b9e0d97bf25a08bf319e56b66ccf0f535d0f6f4cd4ed0f30dbf251",
-      "size": 1102
+      "hash": "4be1f3ecf2425b6d1d591678980cc150e3dd83aa72876a51eb2e582975e1efbd",
+      "size": 1240
     },
     {
       "path": "Data/LiquidEmotions.lua",
@@ -637,8 +647,8 @@
     },
     {
       "path": "Data/Minions.lua",
-      "hash": "e7179200509d57cc16bcea700ac8ded80514daff740293ef079d901045ab74d3",
-      "size": 46143
+      "hash": "4333e89f844dcf7515253271ba87463e6907a590f9d3f55f0f7c1e6b743607ee",
+      "size": 46168
     },
     {
       "path": "Data/Misc.lua",
@@ -647,13 +657,18 @@
     },
     {
       "path": "Data/ModAssassinCoin.lua",
-      "hash": "7f6217141697305e65efbbfcee9d56e77e3b7cfe395fb91ac8795b17e3733f1d",
-      "size": 119127
+      "hash": "2bd727c41762b2769759942961d87bdcfb198812205d1b330f8eca1810057be6",
+      "size": 120776
+    },
+    {
+      "path": "Data/ModBloodmarked.lua",
+      "hash": "61d341e27823f237cf2a68857a0421f4ed1cf2c8bc7b1e2ff8f948a2830eb4d9",
+      "size": 28046
     },
     {
       "path": "Data/ModCache.lua",
-      "hash": "74fd18333dfd813787a959eff40078fc125de2ef90ab0e55e452d60fd263e6de",
-      "size": 1764069
+      "hash": "09e28318f64d488a60ebe3ab899f9b9a0a18d497bca924f5dd5b4260a10d03fe",
+      "size": 2065915
     },
     {
       "path": "Data/ModCharm.lua",
@@ -662,7 +677,7 @@
     },
     {
       "path": "Data/ModCorrupted.lua",
-      "hash": "3f0e386a8bd24a1be86457931fc9af2ff81aa138a7aa55fb13f652c26105a851",
+      "hash": "95070cda484875bf30bfd17d9499cea35fb7878690b8347629a6704f834b3931",
       "size": 47713
     },
     {
@@ -677,17 +692,17 @@
     },
     {
       "path": "Data/ModItem.lua",
-      "hash": "c21c529e34511027bf31c2adee1752eee8ab4b3eb0a1608ee575084031bce72c",
+      "hash": "6d765e23fd7da3b2731c809bfecb1e0ab9af0eb17d6ed855708580a50b2c31a0",
       "size": 1118485
     },
     {
       "path": "Data/ModItemExclusive.lua",
-      "hash": "fed18bb7ae27c347b484bdbabdb4cf0b784b63bcb5eda47dee88b05596a21753",
-      "size": 2183764
+      "hash": "59117835fea5a6c9fa59d8a568fd1b076b81ec6d60979ee60140e0b1eb017314",
+      "size": 2184188
     },
     {
       "path": "Data/ModJewel.lua",
-      "hash": "a2f20e13664212bb60129c8d5e8c4383dc2e2084049697a38dffb6a6cb0f8764",
+      "hash": "a1e5dd7b211da12259fb9d874c44bd3d33d6f6bede06e8c81c44a2deb350e3ba",
       "size": 159273
     },
     {
@@ -697,18 +712,18 @@
     },
     {
       "path": "Data/ModRunes.lua",
-      "hash": "fe76a92022c678e75fd1f66ebab123e4d3530e7e6149979aa4fb9779be2ad20d",
-      "size": 335913
+      "hash": "c2fbdc6624b05cbcf24fca35c8304fbdd1deae628c20f654a00dca39117774ab",
+      "size": 335914
     },
     {
       "path": "Data/ModScalability.lua",
-      "hash": "929915e143361b630e0f870b8ad21b5b8c9110f69d73b7822e3ce076ed317be3",
-      "size": 1420220
+      "hash": "a352a639a7995a22a24a039353d2cb785dace2faf63e026f1d169c879b94eaea",
+      "size": 1420805
     },
     {
       "path": "Data/ModVeiled.lua",
-      "hash": "fbab1e30265373263e646f993c65ebd5e221dc51140add5291ea6b8e69309ded",
-      "size": 209417
+      "hash": "bdbbb9e173596631e46bf04e96825129a9201069a1ebc2d1257af520451743f6",
+      "size": 209409
     },
     {
       "path": "Data/Pantheons.lua",
@@ -717,13 +732,8 @@
     },
     {
       "path": "Data/QueryMods.lua",
-      "hash": "5ab83c80046bec685ea3e0f0772b4186336737440a7039fbe4af3c191f67a2ef",
-      "size": 842925
-    },
-    {
-      "path": "Data/QuestRewards.lua",
-      "hash": "66429f8ef76747aecf0a449dc898fc749a499f066711b08a4e5cd7a6690b35af",
-      "size": 7183
+      "hash": "d9a63b286d2e4e3d378b137c7810316f1d575bca91d93a6f9cd408ad6e939259",
+      "size": 895315
     },
     {
       "path": "Data/Rares.lua",
@@ -737,28 +747,28 @@
     },
     {
       "path": "Data/Skills/act_dex.lua",
-      "hash": "dc44a042b5979f89d3c7fc791000324af0cbb4578d2c45d34e334b3f509559e1",
-      "size": 748320
+      "hash": "21e6c8413e4d3814685897db878dba4aa3db6f258517c98f80893be0d48d4d61",
+      "size": 760995
     },
     {
       "path": "Data/Skills/act_int.lua",
-      "hash": "3b56617bca91bb4b656bd8db25e9ed1bdd53cc8828cf2c8cfe214b06b0f5c666",
-      "size": 1958482
+      "hash": "7eb487876cc9a3b32a60720f5148e2b1d4d4d74e33b16b7e28ef605efb17fc5b",
+      "size": 1995811
     },
     {
       "path": "Data/Skills/act_str.lua",
-      "hash": "038f31f8e3b7d2d8506d742900a4aa62391d48116c259bd154703efb5f18b1ee",
-      "size": 1700326
+      "hash": "4c3acf6c31f3dc50b4459466cceedaf2fc0fc2c00c0adb4ab623d08260e3b837",
+      "size": 1737374
     },
     {
       "path": "Data/Skills/minion.lua",
-      "hash": "cb506cc85bb26364f7d44bec522ace7dfe2e82d1bdb02340fd8468dffbf61ccd",
-      "size": 136846
+      "hash": "b67c1682a8ed1171a442ebb0177ab9b6f9274cc7c76110b0216fd41c8cf16ecf",
+      "size": 143812
     },
     {
       "path": "Data/Skills/other.lua",
-      "hash": "7df28949cdf4112ee7bcb9089d80b242e2d122007c1eb571ba799806a82ad6a6",
-      "size": 2344223
+      "hash": "0a53192e4d5960053f5b40f286defbaa078b79e48f208f791ba3e51a8db9bc94",
+      "size": 2392972
     },
     {
       "path": "Data/Skills/SkillAssets.lua",
@@ -767,33 +777,33 @@
     },
     {
       "path": "Data/Skills/spectre.lua",
-      "hash": "1fe29d11a5339c4a1ee13289794fe04fcf0ac078697efd7672b356f48498dbb3",
-      "size": 314090
+      "hash": "740feeb9bba9df5ae10df50bd63c4a0be4ae38316d80494553117d7666595746",
+      "size": 332588
     },
     {
       "path": "Data/Skills/sup_dex.lua",
-      "hash": "e91ac18bc49973a7016b47465c8ace1cb7ecac362fb45cacc02cd21aa1992652",
-      "size": 280102
+      "hash": "32605cf525f457e45db6122753140d601c02b8b960852acc6e49449055fcf9ff",
+      "size": 282064
     },
     {
       "path": "Data/Skills/sup_int.lua",
-      "hash": "231e91fe586468f39b30bb25901595c695d301944286d2217a4d4b59dc963200",
-      "size": 509559
+      "hash": "99f453a55c7625a36bb503048d94619a393d2d3b3bd554f28e2ff808942b78c2",
+      "size": 515260
     },
     {
       "path": "Data/Skills/sup_str.lua",
-      "hash": "8705d533b66f3e7d11015322e6944ed857563ede114ab46cb3718083586098ce",
-      "size": 401017
+      "hash": "157bd5f43e65b5c438a98082a9cc24b8d1e62c57f6aff6344096f8709539959b",
+      "size": 404016
     },
     {
       "path": "Data/SkillStatMap.lua",
-      "hash": "a3555d30979130e2b7243e93d2942a94ef2ca1d5b75200a609cba6ec4561d585",
-      "size": 118202
+      "hash": "839c1111d3cd7fb2f7b484f38c43785fd31adacae68c81a88a9dda6c0a359150",
+      "size": 121965
     },
     {
       "path": "Data/Spectres.lua",
-      "hash": "60dbf6517f8845868090d148e38ea3f858c8a1e368a7230c6cae4cb6b906c89d",
-      "size": 726064
+      "hash": "be75663c4a079c3ce4f6c1c090c4b4084945b78c50cf66e7e9fe9386100294bb",
+      "size": 725851
     },
     {
       "path": "Data/StatDescriptions/active_skill_gem_stat_descriptions.lua",
@@ -807,8 +817,8 @@
     },
     {
       "path": "Data/StatDescriptions/gem_stat_descriptions.lua",
-      "hash": "4e54e18b0a62ce871edae193b60278f16ffd2adbf598a0e6b88535b2ccc180d8",
-      "size": 649860
+      "hash": "578a1737098a9aaa5907b621941685abcbae475a8528780bc7615e0776e5fa19",
+      "size": 649322
     },
     {
       "path": "Data/StatDescriptions/meta_gem_stat_descriptions.lua",
@@ -827,13 +837,13 @@
     },
     {
       "path": "Data/StatDescriptions/passive_skill_stat_descriptions.lua",
-      "hash": "fcb30bc82e3634e247749e9c29ef114a2384330dff30e04bccce553e1b9bab9c",
-      "size": 103244
+      "hash": "6c606c67f27855b69c8ee6ddce6a57d22d42100f36c3fd1e47eb39df4dc04643",
+      "size": 101708
     },
     {
       "path": "Data/StatDescriptions/skill_stat_descriptions.lua",
-      "hash": "cd66f2578db74059b513208b4229dafdcce3dce86d5c02161362872337d9ab55",
-      "size": 733933
+      "hash": "bc5db8cb4c0ac1ca63b0939cd4097af6ed47ff7130d7c0b91f13b6e672e8ff09",
+      "size": 734473
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/abyssal_living_bomb.lua",
@@ -2322,8 +2332,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/eviscerate.lua",
-      "hash": "2517a6b58841e60a4df942042ae959d217e7981ce87863b26f83ce1eb4607012",
-      "size": 5678
+      "hash": "6a9cc05f5a5383749a0af016ea147b141b7f6d1ba2a69d1bc48ef3969c1b4cf5",
+      "size": 3301
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/exploding_poison_toad.lua",
@@ -3272,8 +3282,8 @@
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/kinetic_overload.lua",
-      "hash": "1ba9fb6a024015b097ba4ac281dae856d2a27380f5c6a6c3745ccbd223d2ed3a",
-      "size": 1284
+      "hash": "898e11878fb89ac7f678d609e99d3a4ad5f15651e831419f7d086781dfb19f2b",
+      "size": 1312
     },
     {
       "path": "Data/StatDescriptions/Specific_Skill_Stat_Descriptions/knockback_wave.lua",
@@ -5952,8 +5962,8 @@
     },
     {
       "path": "Data/StatDescriptions/stat_descriptions.lua",
-      "hash": "8b7f8153c5a62ab415156e9d3baa06f858e46e012d4fb946571845b645ec36cf",
-      "size": 4335885
+      "hash": "e9ff859f941dfd25e6cc6f8c60a42a47b9cf207f00b19d28ad4fddade6eb9ce1",
+      "size": 4337865
     },
     {
       "path": "Data/StatDescriptions/utility_flask_buff_stat_descriptions.lua",
@@ -5961,9 +5971,14 @@
       "size": 1865
     },
     {
+      "path": "Data/StatLookups.lua",
+      "hash": "24ac39a16a7e46c9fc2673f855c470fb9089ee76cf64bd920645cbb3d77048ce",
+      "size": 9989
+    },
+    {
       "path": "Data/TimelessJewelData/LegionPassives.lua",
-      "hash": "34f21ea667ec7d7a9de59a658263020fb51882ff538e61fba50ce3df97ed693a",
-      "size": 247956
+      "hash": "756fac61e08d44782520baf364164a248f3c911c31bf3193dd56259d7b6df16f",
+      "size": 247960
     },
     {
       "path": "Data/TimelessJewelData/LegionTradeIds.lua",
@@ -5977,13 +5992,13 @@
     },
     {
       "path": "Data/TradeSiteStats.lua",
-      "hash": "e332b70a2c707c60bc67f34993861dae4f9978638801c7043ad623da89af4f00",
-      "size": 1298778
+      "hash": "3e9de496002a982f303deed54c8b81dfff1e8f20e5989a9bf991856e7de1cf94",
+      "size": 1315358
     },
     {
       "path": "Data/Uniques/amulet.lua",
-      "hash": "9bd2295000b14de081d1e732343c77e8ae8c02eee195ecf518e159478c812c3f",
-      "size": 9761
+      "hash": "af6e90d7b903d8ecaf765335bd57eadbbe867649872adf613d6070ca9af1429e",
+      "size": 18533
     },
     {
       "path": "Data/Uniques/axe.lua",
@@ -5992,23 +6007,23 @@
     },
     {
       "path": "Data/Uniques/belt.lua",
-      "hash": "8a020f1deeb2b6cca5541d7f09da5f7fc3e4ace624c05587e21dfb7f070fd7f1",
-      "size": 8506
+      "hash": "8f89abd442ea9b212852ced693e622c5d3b3b12ae43e4f0d18dfb1bdd6e638d3",
+      "size": 17191
     },
     {
       "path": "Data/Uniques/body.lua",
-      "hash": "0b730b296646a21a89e3815c9a66c538865bad1c8c4b03813a1eba2cd0ea96d1",
-      "size": 27775
+      "hash": "0b39804b83d9b7850e1a0acdfa567b4de8de25dee490d5a37473f3b02ec35290",
+      "size": 49000
     },
     {
       "path": "Data/Uniques/boots.lua",
-      "hash": "7278dbdc7673ed30a533b6940b1624f6ecd6b801392e26cee0f696caf36f6f9b",
-      "size": 8092
+      "hash": "b7f632c7a1d4cd17dad25bfb2ae503032e55eae4da6fa05f0fb9882cf662f597",
+      "size": 15229
     },
     {
       "path": "Data/Uniques/bow.lua",
-      "hash": "dec585c92631da99f86396de659b568584849b1ef8924d4b48214699ab4ac02e",
-      "size": 3838
+      "hash": "d0ddddb90bce845271dabacfbfbe65789add7466098c400aef855c1228fef494",
+      "size": 7465
     },
     {
       "path": "Data/Uniques/claw.lua",
@@ -6022,13 +6037,13 @@
     },
     {
       "path": "Data/Uniques/crossbow.lua",
-      "hash": "bf3733d431bd0162ce821b9d078a85cb9787b0064facd79a9b59d6f4f3282373",
-      "size": 1931
+      "hash": "5979c6c9f503cd2e6ea9ed5ed0b33a8ee6c5e6837c480c83726ff9392c1cea1d",
+      "size": 4002
     },
     {
       "path": "Data/Uniques/dagger.lua",
-      "hash": "85d561ff65fe805248834fdc9dc961e41ca02294f6a5f50dfb5a0a88985d6e9c",
-      "size": 68
+      "hash": "4c9c666b123067f8cb8aa0341d4834982f8263d5010aa39083247ea73b78bb41",
+      "size": 2329
     },
     {
       "path": "Data/Uniques/fishing.lua",
@@ -6042,23 +6057,23 @@
     },
     {
       "path": "Data/Uniques/flask.lua",
-      "hash": "bf2ebe8192066c443c47220ffcba7d19c233df6501b8627df0eb0fac2c2a8399",
-      "size": 5366
+      "hash": "7afa399588ab69f879ab1464010acf2c5e0a0c7a55f1764c7ea117b5bb4aefc1",
+      "size": 6930
     },
     {
       "path": "Data/Uniques/focus.lua",
-      "hash": "b2a8fc1aff225a5cbfd8191864f1abcaeff9fb5df511bf48004cb99eb6d9b160",
-      "size": 2691
+      "hash": "ed46fdae5c1a0ec86107bc0b6017f357466181f106b1d75edf74ffb9c3a42955",
+      "size": 4608
     },
     {
       "path": "Data/Uniques/gloves.lua",
-      "hash": "32fc44ffaeed5e81f19818e5045fa877a492d882ca6613bda441aba8bac722b6",
-      "size": 11978
+      "hash": "d04cc5c72c40cfb441f76dd6e3287362a376812d7301a13014e40e180207493f",
+      "size": 21584
     },
     {
       "path": "Data/Uniques/helmet.lua",
-      "hash": "82b32a10ef936adee960987610531e0867b1ab0bd5527674342fec7a249801ea",
-      "size": 16775
+      "hash": "72ce999ddcbec8bef2ed334e924d5a4eea4200121fed707d7e12fcbe8a7ffc53",
+      "size": 27314
     },
     {
       "path": "Data/Uniques/incursionlimb.lua",
@@ -6067,33 +6082,33 @@
     },
     {
       "path": "Data/Uniques/jewel.lua",
-      "hash": "1c0639d2fa842aba895c85b0de076ceda66a4aa5957d2957354a07dc02fea4a2",
-      "size": 3938
+      "hash": "04ced43c6f934555aaa62f13b592ed6aa6e1c95659adfad01e2451552a4eaa83",
+      "size": 13869
     },
     {
       "path": "Data/Uniques/mace.lua",
-      "hash": "291db1571d5a3aff1eb6a983d39526a397086291fa05423a5b38e2f9db265e6c",
-      "size": 8915
+      "hash": "a6bddc2968a07669d116bd04401f4c78031bb617f91b36610fff8b2a0210090a",
+      "size": 13502
     },
     {
       "path": "Data/Uniques/quiver.lua",
-      "hash": "546ab6f1a255c4396ca1e8d047cf77eb61df7fa23d050def83040d66ee288aac",
-      "size": 3148
+      "hash": "13c54262b37ea78aaa88735697bdf24d7dc5ffa0f4d9ccd4780c00a9af3a3092",
+      "size": 5424
     },
     {
       "path": "Data/Uniques/ring.lua",
-      "hash": "ae3ab76d63ada4fd33025f0179343095b85232e46cc4db5aa4dbfbc5b4e47ca8",
-      "size": 14756
+      "hash": "6dbccb067543d42cf9db1053913dcb0edb8322941b4e1ac81c9a085008a6546a",
+      "size": 19359
     },
     {
       "path": "Data/Uniques/sceptre.lua",
-      "hash": "1c87c462cb6371be598dff5137e6c97e36c95f5aa8cc075c61d002255855a369",
-      "size": 4190
+      "hash": "ef4e00df5ab5024b7e57516228080ab5efd2eea17a6e5f925608e56a826d40a5",
+      "size": 7089
     },
     {
       "path": "Data/Uniques/shield.lua",
-      "hash": "16273c09ad9d48f484668afd8f09e0adffcb13234d57f20f943a80428661753b",
-      "size": 12511
+      "hash": "624ff7cf75ce01c2b15a117adf8621af177fea8556ac20de52d4375bc7e66749",
+      "size": 21860
     },
     {
       "path": "Data/Uniques/soulcore.lua",
@@ -6102,13 +6117,13 @@
     },
     {
       "path": "Data/Uniques/spear.lua",
-      "hash": "faa2fd717072c6a194cf1a213a67ab78ec78f1d537a7f16915cf1de778bfe262",
-      "size": 4115
+      "hash": "d6b4efa7ab47e37a56bd044ccb5572a945ee849d28947cacfb08321b33b77ab6",
+      "size": 6636
     },
     {
       "path": "Data/Uniques/Special/Generated.lua",
-      "hash": "6ef7d59d260b876533073870846d5aaac0e870709b7ad1e787507c9a405bf03e",
-      "size": 10163
+      "hash": "2230a42876210f933b95450cad828b9041aa781e97fdd08c1d5ec19725afe67b",
+      "size": 10816
     },
     {
       "path": "Data/Uniques/Special/New.lua",
@@ -6122,18 +6137,18 @@
     },
     {
       "path": "Data/Uniques/staff.lua",
-      "hash": "4907141c733813e01d0dd74e8aea06a7f4a42daa65521438cedad519cc8ddb16",
-      "size": 8142
+      "hash": "61c4a227f70f0e593337bd4cd7533664d0bca742c47947c473b8df938c303db9",
+      "size": 21192
     },
     {
       "path": "Data/Uniques/sword.lua",
-      "hash": "dd81a9410b042301d1b1d875ae7aecf94a74ba4203903d03ac1ef194c84f859b",
-      "size": 135
+      "hash": "120f2f4479819719a0c903d154a3a089a8064dcc67c64a1ff347a304b6460ca1",
+      "size": 6768
     },
     {
       "path": "Data/Uniques/talisman.lua",
-      "hash": "6ede303b3b3df3766ab30e4fb0857b5c7487e45b7992c17574df996b6db272b9",
-      "size": 2056
+      "hash": "5d6e577e9161adbb1c6edf1b39d50f44e6b2211345e7bf13e8b20b81d847873c",
+      "size": 2953
     },
     {
       "path": "Data/Uniques/tincture.lua",
@@ -6147,18 +6162,18 @@
     },
     {
       "path": "Data/Uniques/wand.lua",
-      "hash": "21dab9fea748bf3ba6c29b45de9dd51fd3db5a32987e7e385b728d44ea472cbb",
-      "size": 2581
+      "hash": "1a0ec034f91eda195fb30a0749d4d24111b0292995bec19c1f2229b95c1b15de",
+      "size": 5741
     },
     {
       "path": "Data/VerisiumCrafts.lua",
-      "hash": "51316c68ca2848cde863f44f808aefd82ec7d4b549cdb40fb989cf5a526a03a6",
-      "size": 126698
+      "hash": "975ca1979fcb7a85f433f21ac2452827a2c6c5e45030ad92f579c6108b7af283",
+      "size": 126832
     },
     {
       "path": "Data/WorldAreas.lua",
-      "hash": "3450c9cf69cc9208f2c02d543af076a9aabaa562c8fbd5c74fc89c8d9cff50a6",
-      "size": 180796
+      "hash": "534177106bc7d160c9e749a2ff418536ca57be8ed4732a4e768d592f8ee3a019",
+      "size": 180277
     },
     {
       "path": "dkjson.lua",
@@ -6187,8 +6202,8 @@
     },
     {
       "path": "Export/Classes/GGPKData.lua",
-      "hash": "8fa9fca62b20926d2f10cf17fd3c380fad10fbfdf55b6adfffa99014f4726827",
-      "size": 16633
+      "hash": "860d0342eb3e2b9daf39f09607e6e5f17bed2758540d651bc5ce3894ceb5f221",
+      "size": 17930
     },
     {
       "path": "Export/Classes/GGPKSourceListControl.lua",
@@ -6217,8 +6232,8 @@
     },
     {
       "path": "Export/Main.lua",
-      "hash": "2740b0720dc8829041a2b6f140dd5620655b593fb1bc0a90556aeb35f19909c2",
-      "size": 27625
+      "hash": "77f8f9e49ee9569d0e44ea17c6d4f248db73ee905860fd6547fb0abff0b3a661",
+      "size": 27511
     },
     {
       "path": "Export/passives.lua",
@@ -6242,8 +6257,8 @@
     },
     {
       "path": "Export/Scripts/buildplanner.lua",
-      "hash": "d051c2b04d5f47252f100233dfd93f4035157a6862dbd777e2f2d9c0c16b7edb",
-      "size": 1314
+      "hash": "bd7deeb9ffd4db329d2993f5dbc1177c0b7e29b14f5f556443d70af52e156a85",
+      "size": 1353
     },
     {
       "path": "Export/Scripts/costs.lua",
@@ -6277,13 +6292,13 @@
     },
     {
       "path": "Export/Scripts/miscdata.lua",
-      "hash": "152372ce40a6f33d633ea8fb650be14422c29557709ba9b113c30e5436837891",
-      "size": 8577
+      "hash": "20c8e55305f18613d7737263f84daaeee5600ddd80cd2f85e3f473b9002fa84b",
+      "size": 9212
     },
     {
       "path": "Export/Scripts/mods.lua",
-      "hash": "2fde915af124db1fc6b94c4d8bb9ec458b3e253b806bba2922414ae852cc6a0f",
-      "size": 9025
+      "hash": "549dcd08a163e886ad27caef836dff92b61d5e8709ff564e7e10a84004f720ba",
+      "size": 9145
     },
     {
       "path": "Export/Scripts/modScalability.lua",
@@ -6297,13 +6312,13 @@
     },
     {
       "path": "Export/Scripts/passivetree.lua",
-      "hash": "396dd407b9f098f6ecb983812a1f219bea5baafdd98a88ba3afde724377d24ab",
-      "size": 44864
+      "hash": "b87898baa2fac412c270596b2bbd96cfe12f6bc534ae71f71d6ae553a5b527d8",
+      "size": 48595
     },
     {
       "path": "Export/Scripts/passivetree_ggg.lua",
-      "hash": "9786e97d1f4b9478f8a0d382c6e64a0e608a0151e897075f3ad05eb7ff611537",
-      "size": 30791
+      "hash": "5f1e8007cbfbb495ccc01f8cd3d142734aee254fe7624d5b1a658f036a0e9725",
+      "size": 31247
     },
     {
       "path": "Export/Scripts/ScriptResources/AssetSheets.lua",
@@ -6327,13 +6342,13 @@
     },
     {
       "path": "Export/Scripts/skillGemList.lua",
-      "hash": "32eea0455ba81d93275dded1697d410ce9e1da21636b5bd620d6479eb1fffbbf",
-      "size": 7727
+      "hash": "a6f06ea33e49fc2f9ff56d866839bea360ddfaeda1a4d8434a86dd4f2351a314",
+      "size": 7741
     },
     {
       "path": "Export/Scripts/skills.lua",
-      "hash": "6571776ff27c34d48af8e2376747849665442fa5e724bbab1f33efd66dac535a",
-      "size": 37916
+      "hash": "9772d8f43c1eaf7f267037ddd5af33e2c6b73e893e2d0b9b96fb9cb3db4aa7a1",
+      "size": 51951
     },
     {
       "path": "Export/Scripts/soulcores.lua",
@@ -6356,9 +6371,14 @@
       "size": 5537
     },
     {
+      "path": "Export/Scripts/statLookups.lua",
+      "hash": "83960c30052d88a6738e1dbcc06b141965c441b9411505b75ad79f7e183df68d",
+      "size": 1954
+    },
+    {
       "path": "Export/Scripts/uModsToText.lua",
-      "hash": "e26b69f3c324c1a77f0a67ffaac84def8c15a319264fb25c9de3e1b710d4630f",
-      "size": 9905
+      "hash": "4ef30ff1cf99e157e31660e4eb2379d0e033b51fdb542420cee4dee307c9c66d",
+      "size": 9976
     },
     {
       "path": "Export/Scripts/worldAreas.lua",
@@ -6367,13 +6387,13 @@
     },
     {
       "path": "Export/spec.lua",
-      "hash": "c30b309c88499f5c83e86d38fb1b8f009e19d1e63152484ce4cbf95723bc6bcd",
-      "size": 839049
+      "hash": "c6319e829169666b9bbff3768c158a62123e3458a22c504f2ffec12f9e6d9242",
+      "size": 842711
     },
     {
       "path": "Export/statdesc.lua",
-      "hash": "813aef8284c5616b466a6235938ef2b840d5bdb224f411546add8285246f0499",
-      "size": 17110
+      "hash": "f317d342e7d290bd96e70e3058837e31c4ceac2f9f66c66d07e8b1b256dc93e0",
+      "size": 17446
     },
     {
       "path": "Export/Tree/gimpbatch/gimp_batch.lua",
@@ -6387,8 +6407,8 @@
     },
     {
       "path": "Export/Uniques/amulet.lua",
-      "hash": "eeb8ed42bd2ae24d428037f70266f2d889a65f550b9ad0403b9b3aa00e2023d6",
-      "size": 5948
+      "hash": "8018e7c2db89d0112fad2eb0bb04c17e5ae9539bdd4bc9da088906e1773dd9e6",
+      "size": 10284
     },
     {
       "path": "Export/Uniques/axe.lua",
@@ -6397,23 +6417,23 @@
     },
     {
       "path": "Export/Uniques/belt.lua",
-      "hash": "4319b92f91fc40b9f168c8fc83002a3e1a7f1e033568c1611ed1556b509bbe90",
-      "size": 5935
+      "hash": "c8416b9db8f0426d0be5d87a9e8cdae8fdd838e95b602ebf7828770911c8a21b",
+      "size": 12264
     },
     {
       "path": "Export/Uniques/body.lua",
-      "hash": "0c2a628a7fdf1df7a488a2698be918bf704afeb1791c138e376e5eb9401ca5f9",
-      "size": 22798
+      "hash": "4b88c7d649b487fd70e7472ffe77998fa8b7721b8fb800cfb356e822ff0ed0a9",
+      "size": 30321
     },
     {
       "path": "Export/Uniques/boots.lua",
-      "hash": "00d9f1215d5d3f8fb5bc02d4bec7ec6783bfc0aa291c94a53d179f30771c0142",
-      "size": 7059
+      "hash": "fcd8080981f022a9a7e29ddd65885620b6fa2fd9f50fde23948381a674300c03",
+      "size": 9748
     },
     {
       "path": "Export/Uniques/bow.lua",
-      "hash": "c18843fa423a0bc2cb31f02ab424579f25c8e91fff50598ce299f974ccac79f3",
-      "size": 2819
+      "hash": "f2117d17fb01ec64c75476e338e36489cf4d6fd5e61bb4a499e78790565ea32c",
+      "size": 4009
     },
     {
       "path": "Export/Uniques/claw.lua",
@@ -6427,13 +6447,13 @@
     },
     {
       "path": "Export/Uniques/crossbow.lua",
-      "hash": "6d79f13ae3d0ddfbd97f58255a0b1786c980fb282bed23ae3f1047e31d6f2fc6",
-      "size": 1266
+      "hash": "9e98c880c07ca102d830fe61c19fb48b330afed8389cf70cb3c8a000b3d979fb",
+      "size": 2364
     },
     {
       "path": "Export/Uniques/dagger.lua",
-      "hash": "85d561ff65fe805248834fdc9dc961e41ca02294f6a5f50dfb5a0a88985d6e9c",
-      "size": 68
+      "hash": "642ab74f198ee3d92cce4e5835dfb7ead5f57e1546f576c804bef9adcc84d970",
+      "size": 1287
     },
     {
       "path": "Export/Uniques/fishing.lua",
@@ -6447,23 +6467,23 @@
     },
     {
       "path": "Export/Uniques/flask.lua",
-      "hash": "5485774d68ed67c4821a07514dbfae395304b3858444616d28201177f8dcf272",
-      "size": 3484
+      "hash": "dbb63a18ffeddfbdf2effda73a29e9ccd2b8108b2103bfc7692311c3800aa0ce",
+      "size": 3869
     },
     {
       "path": "Export/Uniques/focus.lua",
-      "hash": "bcaa5ed50eeff00c1b3100dac56beab334bde3a9954f502dfaedf98636dddd6a",
-      "size": 2099
+      "hash": "773e0c673f51d07ca806e5d846947b4f83a7bd7af5273c99ab73231ed1334a56",
+      "size": 2406
     },
     {
       "path": "Export/Uniques/gloves.lua",
-      "hash": "4c1bae9d79c2215e7163bed66d61c3509b020232649b51352af677dfe1ce5463",
-      "size": 10244
+      "hash": "a0665dd6f74642d15ec3625c950f7ac7c80c14fbb4ceac47573ee5dc0db2a05a",
+      "size": 13093
     },
     {
       "path": "Export/Uniques/helmet.lua",
-      "hash": "240359692526f022c7735b1943ff393264c44e3e2a9bcff303aadada3b31341d",
-      "size": 14263
+      "hash": "56e826d49371d7cdf553593191d8bccc6a26895783d96a67317e5a9c06c117fc",
+      "size": 16698
     },
     {
       "path": "Export/Uniques/incursionlimb.lua",
@@ -6472,33 +6492,33 @@
     },
     {
       "path": "Export/Uniques/jewel.lua",
-      "hash": "e35c3196c5770859861b4b72db3e48af7f4192503c253dd08b2e4f9be44f739a",
-      "size": 3457
+      "hash": "ab9dd8f7269a93e40ce7782c9916a6341d832a07559a4f4a469435d0571132d5",
+      "size": 13799
     },
     {
       "path": "Export/Uniques/mace.lua",
-      "hash": "b252701e38851126aa6ad8809c0de2c0fa8a959c849160167d11258b9eccbc77",
-      "size": 7569
+      "hash": "082c0272509d4cb77ca617e158827092b59d4b181d4cf7f2b102ca97793485ea",
+      "size": 8372
     },
     {
       "path": "Export/Uniques/quiver.lua",
-      "hash": "737df97b7b0646124a536799f5e48de7c44c5a0394ae11a65d99777f321cc575",
-      "size": 2005
+      "hash": "d4a82811ae0a8f4b1da81ce7e07dc0c3258664d904ec6a096f3bf5bdec2fd8f1",
+      "size": 2751
     },
     {
       "path": "Export/Uniques/ring.lua",
-      "hash": "45bdde9181f21baf746e177a25bc3ea440fb97c8824471f7f02d1e18548b04e9",
-      "size": 7959
+      "hash": "b160e7c8687205722f5f94b895d24b2d5f4cd510d606957ca5236255189ee294",
+      "size": 8420
     },
     {
       "path": "Export/Uniques/sceptre.lua",
-      "hash": "e3a245561144a9046452f4ffe26e3f9e75422e5bd9db228f4de2409d9ae2df75",
-      "size": 3001
+      "hash": "e9a6334f33ac2a478ddaba52c8450dfcc1904cf0eb2d56036b79211e3edd75eb",
+      "size": 4248
     },
     {
       "path": "Export/Uniques/shield.lua",
-      "hash": "ee193e1946afd2d35ae3ae359faaff2611f076e05b5e6405e264cda6f75eb122",
-      "size": 9426
+      "hash": "3748469fccfc7f8f7b4ecdddb353c2c0567bd817bd7fa96b49316ba207c8e7e3",
+      "size": 12177
     },
     {
       "path": "Export/Uniques/soulcore.lua",
@@ -6507,23 +6527,23 @@
     },
     {
       "path": "Export/Uniques/spear.lua",
-      "hash": "727db3e9d3de3a41e402b7e98e40f99277ad29a5048d16031fda6dd37dae46d2",
-      "size": 2716
+      "hash": "18eff16facf61c9ad480c5a9fb401c56919134da74d8cc67b5e4468b12acf511",
+      "size": 3599
     },
     {
       "path": "Export/Uniques/staff.lua",
-      "hash": "e7cb34030dffa68220762520473a4fbc547729d7a027fc5b58805166f33310b0",
-      "size": 5923
+      "hash": "b93c9117bb395039a393761e8878c373ff43e665f89170082cd00daf5fea7d5d",
+      "size": 11691
     },
     {
       "path": "Export/Uniques/sword.lua",
-      "hash": "dd81a9410b042301d1b1d875ae7aecf94a74ba4203903d03ac1ef194c84f859b",
-      "size": 135
+      "hash": "3ec2833c47ebe8026a287ea88a9a9e364ba78d9b031cd88d8dc7d77dfa1fcd46",
+      "size": 3582
     },
     {
       "path": "Export/Uniques/talisman.lua",
-      "hash": "13fe196c606847de34ccf45be2946b9f110917431ee60c62f7171ea118839fcf",
-      "size": 1543
+      "hash": "d8330030bd00630aab600aa1f615eedc78badbf3b7734d1737c12ec02227d55c",
+      "size": 1634
     },
     {
       "path": "Export/Uniques/traptool.lua",
@@ -6532,8 +6552,8 @@
     },
     {
       "path": "Export/Uniques/wand.lua",
-      "hash": "88597ad97952b9042cc22ee4c33542dc8dd36d8fa249c31c871321281c95b37f",
-      "size": 1782
+      "hash": "20ab06d9d97c638c0148edaf144c9875499a261eb15495d08c2c176978b8ca9a",
+      "size": 3380
     },
     {
       "path": "GameVersions.lua",
@@ -6557,23 +6577,23 @@
     },
     {
       "path": "manifest.xml",
-      "hash": "ce7aef0962143321183e10402d27c6084b8161f3f0564d4c19d01b010ee3712e",
+      "hash": "73e8925cd2e6fbf992a2df36097edfc30060196d0bddca63bdfd7664a5335c6d",
       "size": 52
     },
     {
       "path": "Modules/Build.lua",
-      "hash": "7497fa6b7f3b70319ba787cdb9c73424a28be0ba1290bad261763d4fd425c1e6",
-      "size": 116140
+      "hash": "f8e52f4b1528f84e144ce3fd49200319c7ea147ebf43b3e866de11b51afc63fa",
+      "size": 116279
     },
     {
       "path": "Modules/BuildDisplayStats.lua",
-      "hash": "da0a729151bfbf94bcc05b9612ca9d10c69861cb673b4ebebde36ae4c6668c0a",
-      "size": 41018
+      "hash": "6a50a381c24d34f212a41eebcf9d5df3bb22dc40566b4fd797d835d47194d864",
+      "size": 40779
     },
     {
       "path": "Modules/BuildExportPoE2.lua",
-      "hash": "1581790b106d658ebab9d75ca5e51da3ae32603e9f622b96dc7270413eeb4152",
-      "size": 13732
+      "hash": "80855894a7c5b2b271953f10e14e7b95ac733f5d201c3f8df3937dbd19152f99",
+      "size": 20469
     },
     {
       "path": "Modules/BuildList.lua",
@@ -6592,8 +6612,8 @@
     },
     {
       "path": "Modules/CalcActiveSkill.lua",
-      "hash": "6fbbb67e87f84b497f70211530335f1e576d4b8865d30de01bd1f8d4d8abfee1",
-      "size": 53196
+      "hash": "231ed70443850610677b6821ac15999976dcb949c13a77ed55119ac02c409023",
+      "size": 54145
     },
     {
       "path": "Modules/CalcBase.lua",
@@ -6602,13 +6622,13 @@
     },
     {
       "path": "Modules/CalcBreakdown.lua",
-      "hash": "939f69608f64fc488149be85cf2bd1a8e63bfdab99705816d8c01b35478f5b77",
-      "size": 28928
+      "hash": "57585d1489c5e960af9a91b6dfbee819a110b781dcf5f5eab86ac707c4a8e44b",
+      "size": 30689
     },
     {
       "path": "Modules/CalcDefence.lua",
-      "hash": "b636397f2f2e5d03130240bf18df2c420b618cd914f5f9fb5024e51f1f38b6f6",
-      "size": 239484
+      "hash": "5e52db287ab7fab0b9647cbc5bf7952343a3ec4b0b3b158bb2cf8a3922022546",
+      "size": 240571
     },
     {
       "path": "Modules/CalcFormat.lua",
@@ -6617,28 +6637,28 @@
     },
     {
       "path": "Modules/CalcOffence.lua",
-      "hash": "5b18008c04098b77008700dd4f2be1270922209df944200b8a8661b3bf84a30a",
-      "size": 382531
+      "hash": "72738d02bd817a358e615d7b1649eee466ccdb8a438f8a98e4b2d2dfbbefedba",
+      "size": 390227
     },
     {
       "path": "Modules/CalcPerform.lua",
-      "hash": "fd691bf2e5de73a1ee2bcc01031c438ae6bc946f4e1a028458c832555bbf5efd",
-      "size": 192443
+      "hash": "1e2088e7b80b4e75762b1eaba3a60d2265200d8f61d6dc9e637622bbec4f2a6a",
+      "size": 193651
     },
     {
       "path": "Modules/Calcs.lua",
-      "hash": "2ee71cb162e4301d00b7887e8e52b97d1b6752095f74a2aae7acd054a805199d",
-      "size": 38369
+      "hash": "659c893df8b96ba7f1551767716b4725582b57612314e485fb184044d1d12c42",
+      "size": 38890
     },
     {
       "path": "Modules/CalcSections.lua",
-      "hash": "c062c412ea8b93742db37b1c26d5c27573a2251bf38c65c7dcd0f087086d94e3",
-      "size": 210138
+      "hash": "419b9a975fa17759f3c8f881aa1db055118b6ab04b5cf9ab6e4d43d7ea3bd0e7",
+      "size": 210480
     },
     {
       "path": "Modules/CalcSetup.lua",
-      "hash": "725d5acde42bba832c5c4ae8e6a59caeb51195a5bb8a96ce0e0a638e5492b1c9",
-      "size": 122027
+      "hash": "2ad19ee5fe2e239bf34242b44a260cda8b7c9a25a198230df01f886532893451",
+      "size": 125203
     },
     {
       "path": "Modules/CalcTools.lua",
@@ -6647,8 +6667,8 @@
     },
     {
       "path": "Modules/CalcTriggers.lua",
-      "hash": "788c600eba42dc13cc662c5b64ab6265da3822aed6b139eaecd72efeed47a1c6",
-      "size": 50961
+      "hash": "317931157d380fd3388555cd096fbb16b33bf044748ae9be7a0dba11e850647a",
+      "size": 57172
     },
     {
       "path": "Modules/Common.lua",
@@ -6662,13 +6682,13 @@
     },
     {
       "path": "Modules/ConfigOptions.lua",
-      "hash": "f5a4cbd1f9a6077369bc429977efbda37f22e9a063275a0128fcd425c280c502",
-      "size": 240849
+      "hash": "73678d5488a8fe01a89c91ad8b705680674ab05da592a50e23443080c1955df8",
+      "size": 242685
     },
     {
       "path": "Modules/Data.lua",
-      "hash": "7f49fba3ad9b3a3806dcfa1e1a18fb5b6febf5c84a68dad15566fa3d4989403c",
-      "size": 45465
+      "hash": "8863c7d4170b4be2571c28cea07140e535540eba5aa883ba7f8310c39b17b3d6",
+      "size": 46543
     },
     {
       "path": "Modules/DataLegionLookUpTableHelper.lua",
@@ -6682,8 +6702,8 @@
     },
     {
       "path": "Modules/ItemTools.lua",
-      "hash": "013407e2e214189721889a01e5c796f80994700121578a8e7ab04ba9b2f135fe",
-      "size": 22633
+      "hash": "275216bdd9cf9864c230b733bdd18cb29e6f0e8ff7e7cbbe17f976e835a32161",
+      "size": 25836
     },
     {
       "path": "Modules/Main.lua",
@@ -6692,18 +6712,18 @@
     },
     {
       "path": "Modules/ModParser.lua",
-      "hash": "9d395b67772f768dab1134f709b5139142c6d0293fda785743db93cb001c6858",
-      "size": 682895
+      "hash": "229d5f5070be055e9fae58880da8a0876ed55b281473735786dff2a232615036",
+      "size": 692111
     },
     {
       "path": "Modules/ModTools.lua",
-      "hash": "c94f3363c7c1c6d71f191222dd95e251e5652700db2f57b5d56ba53d71fe8836",
-      "size": 9750
+      "hash": "81e443d72fbc5cf77462c4d25123727a3e7dc8c0cd8f30d8ad54ac8448a27e98",
+      "size": 9889
     },
     {
       "path": "Modules/StatDescriber.lua",
-      "hash": "4ab322a555a7746cc68b78ba5561877c5dd116ccf7749c6b27d5b1c9f89897bb",
-      "size": 11961
+      "hash": "5e26dec5490122266b583fd8ee0d5fe582c430541c28c2f8e40f33aa3de618bd",
+      "size": 12654
     },
     {
       "path": "Modules/Utils.lua",
@@ -6777,8 +6797,8 @@
     },
     {
       "path": "TreeData/1_0/tree.lua",
-      "hash": "95be1a7d40147d3c8fab7ebed05458d4340882ba8b81c246952d1b03e603b135",
-      "size": 2787048
+      "hash": "3fa51abb7bd023dfe6575b714bdd5fa0fbb215ed89b4597a571cbe214d8411b0",
+      "size": 3230679
     },
     {
       "path": "TreeData/legion/tree-legion.lua",

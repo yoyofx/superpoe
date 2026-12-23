@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
+import { CircleGauge, List, Tags } from 'lucide-react'
 import type { CanonicalItemDisplayStat, CanonicalItemModifierView, CanonicalItemView } from '@/types/market'
 import { EquipmentDetailQuickNav, type EquipmentDetailQuickNavSection } from '@/components/equipment/EquipmentDetailQuickNav'
 import { EquipmentWeaponStats } from '@/components/equipment/EquipmentWeaponStats'
@@ -19,6 +20,7 @@ interface EquipmentItemInspectorProps {
   headerAction?: ReactNode
   headerProps?: Omit<HTMLAttributes<HTMLElement>, 'className'>
   showQuickNavigation?: boolean
+  showSectionHeadings?: boolean
   showAffixBadges?: boolean
   compactSummary?: boolean
 }
@@ -156,7 +158,7 @@ function itemClassLabel(value: string | undefined, language: Language): string |
   return label ? uiText(language, ...label) : value
 }
 
-export function EquipmentItemInspector({ view, language, sourceLabels = [], price, tags = [], note, weaponStats, footer, headerAction, headerProps, showQuickNavigation = false, showAffixBadges = false, compactSummary = false }: EquipmentItemInspectorProps) {
+export function EquipmentItemInspector({ view, language, sourceLabels = [], price, tags = [], note, weaponStats, footer, headerAction, headerProps, showQuickNavigation = false, showSectionHeadings = false, showAffixBadges = false, compactSummary = false }: EquipmentItemInspectorProps) {
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
   const modifierLabels = {
     prefix: l('Prefix', '前缀', '前綴', '접두어'),
@@ -189,6 +191,7 @@ export function EquipmentItemInspector({ view, language, sourceLabels = [], pric
     {sourceLabels.length > 0 && <div className="library-item-inspector-sources">{sourceLabels.map((label, index) => <span key={`${label}-${index}`}>{label}</span>)}</div>}
     {price && <div className="library-item-inspector-price">{price}</div>}
   </>
+  const hasSummary = Boolean(propertyType) || sourceLabels.length > 0 || Boolean(price)
 
   return <>
     <header className={`inspector-title item-header-${rarityKey} rarity-${rarityKey}`} {...headerProps}>
@@ -198,9 +201,13 @@ export function EquipmentItemInspector({ view, language, sourceLabels = [], pric
     <div className="inspector-scroll" ref={scrollRef}>
       {showQuickNavigation && <EquipmentDetailQuickNav containerRef={scrollRef} sections={quickNavigationSections} language={language} />}
       <div ref={propertiesRef} className={`equipment-detail-section equipment-detail-properties${compactSummary ? ' compact-summary' : ''}`}>
-        {compactSummary && (propertyType || sourceLabels.length > 0 || price)
+        {showSectionHeadings && <div className="equipment-detail-heading">
+          <span className="equipment-detail-heading-icon" aria-hidden="true"><List /></span>
+          <span>{l('Item properties', '物品属性', '物品屬性', '아이템 속성')}</span>
+        </div>}
+        {hasSummary && (compactSummary
           ? <div className="item-summary-line">{summary}</div>
-          : summary}
+          : <div className="equipment-detail-overview">{summary}</div>)}
         <div className="item-metadata">
           <span>{l('Rarity', '稀有度', '稀有度', '희귀도')} <strong>{equipmentRarityLabel(view.rarity, language)}</strong></span>
           {view.itemLevel != null && <span>{l('Item level', '物品等级', '物品等級', '아이템 레벨')} <strong>{view.itemLevel}</strong></span>}
@@ -211,8 +218,18 @@ export function EquipmentItemInspector({ view, language, sourceLabels = [], pric
         </div>
         <DisplayStatList stats={view.properties} language={language} className="item-display-stats" />
       </div>
-      {!compactSummary && view.requirements?.length ? <div ref={requirementsRef} className="equipment-detail-section equipment-detail-requirements"><DisplayStatList stats={view.requirements} language={language} className="item-requirements" /></div> : null}
+      {!compactSummary && view.requirements?.length ? <div ref={requirementsRef} className="equipment-detail-section equipment-detail-requirements">
+        {showSectionHeadings && <div className="equipment-detail-heading">
+          <span className="equipment-detail-heading-icon" aria-hidden="true"><CircleGauge /></span>
+          <span>{l('Requirements', '装备需求', '裝備需求', '장비 요구 사항')}</span>
+        </div>}
+        <DisplayStatList stats={view.requirements} language={language} className="item-requirements" />
+      </div> : null}
       <div ref={modifiersRef} className="equipment-detail-section equipment-detail-modifiers item-modifiers">
+        {showSectionHeadings && <div className="equipment-detail-heading">
+          <span className="equipment-detail-heading-icon" aria-hidden="true"><Tags /></span>
+          <span>{l('Modifiers', '词缀', '詞綴', '속성')}</span>
+        </div>}
         {modifierGroups.map(({ group, entries }) => <section className={`modifier-group modifier-${group}`} key={group}>{entries.map((modifier) => {
           const styleTag = modifier.sourceTags.find((tag) => ['crafted', 'fractured', 'mutated', 'rune', 'enchant'].includes(tag))
           const rank = modifier.tier?.rank

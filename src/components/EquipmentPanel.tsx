@@ -1,7 +1,30 @@
 import { UNKNOWN_RUNE_SOCKET } from '@/engine/clipboardRunes'
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeftRight, Bookmark, Check, ChevronDown, ChevronRight, Clipboard, Gem, PackageOpen, PanelRightOpen, Search, Sparkles, Upload, X } from 'lucide-react'
+import {
+  ArrowLeftRight,
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleDot,
+  Clipboard,
+  Crown,
+  FlaskConical,
+  Footprints,
+  Gem,
+  Hand,
+  PackageOpen,
+  PanelRightOpen,
+  RectangleHorizontal,
+  Search,
+  Shirt,
+  Sparkles,
+  Sword,
+  Swords,
+  Upload,
+  X,
+} from 'lucide-react'
 import { FallbackImage } from '@/components/FallbackImage'
 import {
   type EquipmentAffixCategory,
@@ -42,7 +65,6 @@ import {
   PAPER_DOLL_HEIGHT,
   PAPER_DOLL_WEAPON_SET_CONTROLS,
   PAPER_DOLL_WIDTH,
-  PAPER_DOLL_VIEW_TOP,
   paperDollRectStyle,
   type PaperDollSize,
   type PaperDollSlotLayout,
@@ -881,6 +903,13 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
           <h2>{translateItemName(item.name, item.rarity, lang)}</h2>
           {item.name !== item.baseType && <p>{translateItemText(item.baseType)}</p>}
         </div>
+        <button
+          type="button"
+          className="equipment-inspector-close"
+          onClick={onClose}
+          title={t('equipment.closeDetails')}
+          aria-label={t('equipment.closeDetails')}
+        ><X /></button>
       </header>
 
       <div className="equipment-inspector-actions" role="toolbar" aria-label={l('Item actions', '装备功能', '裝備功能', '아이템 작업')}>
@@ -947,13 +976,6 @@ function ItemDetail({ item, base, semantics, itemIconIndex, runeDetails, slotNam
           {copyState === 'copied' ? <Check /> : <Clipboard />}
           <span>{t(copyState === 'copied' ? 'equipment.copiedPob' : copyState === 'error' ? 'equipment.copyPobFailed' : 'equipment.copyPob')}</span>
         </button>
-        <button
-          type="button"
-          className="equipment-inspector-close"
-          onClick={onClose}
-          title={t('equipment.closeDetails')}
-          aria-label={t('equipment.closeDetails')}
-        ><X /></button>
       </div>
 
       <div className="inspector-scroll" ref={scrollRef}>
@@ -1054,23 +1076,29 @@ function PaperDollSlot({
     ? `weapon-slot ${layout.weaponSet === activeWeaponSet ? 'active-weapon-set' : 'inactive-weapon-set'}`
     : ''
   const setLabel = layout.weaponSet ? ` ${layout.weaponSet === 1 ? 'I' : 'II'}` : ''
+  const slotCaption = `${slotLabel}${setLabel}`
 
   return (
     <button
       onClick={onSelect}
       onContextMenu={onContextMenu}
       disabled={!item && !layout.weaponSet}
-      title={item ? undefined : `${slotLabel}${setLabel}`}
-      aria-label={item ? `${slotLabel}${setLabel}: ${itemName}` : `${slotLabel}${setLabel}`}
+      title={item ? `${slotCaption} · ${itemName}` : slotCaption}
+      aria-label={item ? `${slotCaption}: ${itemName}` : slotCaption}
       className={`paper-doll-slot slot-${slotName.toLowerCase().replace(/\s+/g, '-')} ${weaponClass} ${rarityClass} ${selected ? 'selected' : ''}`}
       style={paperDollRectStyle(layout.rect)}
     >
+      {!item && <span className="paper-doll-slot-placeholder" aria-hidden="true">
+        <PaperDollSlotGlyph slotName={slotName} />
+        <span>{slotCaption}</span>
+      </span>}
       {item && <FallbackImage
         className="slot-item-image"
         src={imageUrl}
         alt={itemName}
         fallback={<span className="missing-item-glyph">{itemName.slice(0, 1)}</span>}
       />}
+      {item && <span className="paper-doll-slot-caption" aria-hidden="true">{slotCaption}</span>}
       {item && <SocketedRunes
         item={item}
         index={itemIconIndex}
@@ -1082,6 +1110,20 @@ function PaperDollSlot({
       />}
     </button>
   )
+}
+
+function PaperDollSlotGlyph({ slotName }: { slotName: string }) {
+  if (slotName.startsWith('Weapon')) return <Sword />
+  if (slotName.startsWith('Ring')) return <CircleDot />
+  if (slotName.startsWith('Flask')) return <FlaskConical />
+  if (slotName.startsWith('Charm')) return <Sparkles />
+  if (slotName === 'Helmet') return <Crown />
+  if (slotName === 'Body Armour') return <Shirt />
+  if (slotName === 'Gloves') return <Hand />
+  if (slotName === 'Boots') return <Footprints />
+  if (slotName === 'Belt') return <RectangleHorizontal />
+  if (slotName === 'Amulet') return <Gem />
+  return <CircleDot />
 }
 
 function usePaperDollSize() {
@@ -1133,7 +1175,6 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
   // both weapon sets, so looking up a slot by itemId alone is ambiguous.
   const [selectedSlotNameHint, setSelectedSlotNameHint] = useState<string | null>(null)
   const [inspectorOpen, setInspectorOpen] = useState(false)
-  const [paperDollBackgroundAvailable, setPaperDollBackgroundAvailable] = useState(true)
   const [collapsedCategories, setCollapsedCategories] = useState<Set<EquipmentAffixGroup>>(new Set())
   const [expandedAffixes, setExpandedAffixes] = useState<Set<string>>(new Set())
   const [semanticView, setSemanticView] = useState<EquipmentSidebarView>('character')
@@ -1475,8 +1516,6 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
     height: `${paperDollSize.height}px`,
     '--paper-socket-size': `${Math.max(16, 72 * paperDollSize.scale)}px`,
     '--paper-socket-gap': `${Math.max(2, 10 * paperDollSize.scale)}px`,
-    '--paper-doll-background-top': `${-PAPER_DOLL_VIEW_TOP / PAPER_DOLL_DISPLAY_HEIGHT * 100}%`,
-    '--paper-doll-background-height': `${PAPER_DOLL_HEIGHT / PAPER_DOLL_DISPLAY_HEIGHT * 100}%`,
   } as CSSProperties
 
   if (!equipment || !activeSet) {
@@ -1516,7 +1555,8 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
       <div className="paper-doll-stage">
         <header className="paper-doll-heading">
           <div className="paper-doll-heading-main">
-            <span>{t('equipment.title')}</span>
+            <span className="paper-doll-heading-mark" aria-hidden="true"><Swords /></span>
+            <span className="paper-doll-heading-title">{t('equipment.title')}</span>
             <JewelStripBar
               entries={jewelStripEntries}
               itemIconIndex={itemIconIndex}
@@ -1539,18 +1579,12 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
         </header>
         <div ref={hostRef} className="paper-doll-frame-host">
           <div
-            className={`paper-doll-frame ${paperDollBackgroundAvailable ? '' : 'background-missing'}`}
+            className="paper-doll-frame"
             style={paperDollStyle}
             data-source-width={PAPER_DOLL_WIDTH}
             data-source-height={PAPER_DOLL_HEIGHT}
             data-display-height={PAPER_DOLL_DISPLAY_HEIGHT}
           >
-            {paperDollBackgroundAvailable && <img
-              className="paper-doll-background"
-              src="/assets/ui/workbench/equip-bg-D8S81SLb.png"
-              alt=""
-              onError={() => setPaperDollBackgroundAvailable(false)}
-            />}
             {PAPER_DOLL_WEAPON_SET_CONTROLS.map((control) => {
               const roman = control.weaponSet === 1 ? 'I' : 'II'
               const label = `${l('Switch to weapon set', '切换到武器组', '切換至武器組', '무기 세트로 전환')} ${roman}`
@@ -1563,7 +1597,7 @@ export function EquipmentPanel({ buildId, realm = 'global', agentFocus }: { buil
                 aria-label={label}
                 aria-pressed={weaponSet === control.weaponSet}
                 onClick={() => setWeaponSet(control.weaponSet)}
-              />
+              ><span>{roman}</span></button>
             })}
             {getPaperDollSlotsForWeaponSet(weaponSet).map((slot) => {
               const item = itemForSlot(slot.slotName)

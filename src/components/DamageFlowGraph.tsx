@@ -122,7 +122,7 @@ function canvasToPngBlob(source: HTMLCanvasElement): Promise<Blob> {
   output.height = source.height
   const context = output.getContext('2d')
   if (!context) return Promise.reject(new Error('Canvas export is unavailable'))
-  context.fillStyle = '#080808'
+  context.fillStyle = '#050505'
   context.fillRect(0, 0, output.width, output.height)
   context.drawImage(source, 0, 0)
   return new Promise((resolve, reject) => {
@@ -138,7 +138,7 @@ function extractGraphCanvas(app: Application, world: Container): HTMLCanvasEleme
   try {
     return app.renderer.extract.canvas({
       target: world,
-      clearColor: '#080808',
+      clearColor: '#050505',
       antialias: true,
       resolution: typeof window === 'undefined' ? 1 : Math.max(1, Math.min(2, window.devicePixelRatio || 1)),
     }) as HTMLCanvasElement
@@ -788,7 +788,7 @@ function drawEdge(
   // Keep edge explanations readable at the graph's fit-to-view zoom. They
   // are rendered as callouts instead of bare text so the path underneath can
   // never make the direction or percentage ambiguous.
-  const labelText = textNode(label, 0, 0, 10, '#f3ead8', '600')
+  const labelText = textNode(label, 0, 0, 10, '#f0f0f0', '600')
   labelText.anchor.set(0.5)
   const paddingX = 8
   const paddingY = 5
@@ -838,7 +838,7 @@ function drawEdge(
   const labelBackground = new Graphics()
   const labelColor = Number.parseInt(color.replace('#', ''), 16)
   labelBackground.roundRect(-labelWidth / 2, -labelHeight / 2, labelWidth, labelHeight, 6)
-    .fill({ color: 0x0b0b0a, alpha: 0.94 })
+    .fill({ color: 0x08080a, alpha: 0.94 })
     .stroke({ color: labelColor, width: 1, alpha: 0.85 })
   labelBackground.roundRect(-labelWidth / 2, -labelHeight / 2, 3, labelHeight, 2)
     .fill({ color: labelColor, alpha: 0.95 })
@@ -851,19 +851,19 @@ function drawNode(model: GraphNodeModel): Container {
   const container = new Container()
   container.position.set(model.x, model.y)
   const background = new Graphics()
-  const surface = model.kind === 'flow' ? 0x161514 : model.kind === 'result' ? 0x211a0e : 0x121211
-  background.roundRect(0, 0, model.width, model.height, 12).fill({ color: surface, alpha: 0.86 }).stroke({ color: 0x5a492d, width: 1, alpha: 0.72 })
+  const surface = model.kind === 'flow' ? 0x0c0c0e : model.kind === 'result' ? 0x111214 : 0x09090b
+  background.roundRect(0, 0, model.width, model.height, 12).fill({ color: surface, alpha: 0.92 }).stroke({ color: 0x2c2d32, width: 1, alpha: 0.86 })
   background.roundRect(0, 0, 5, model.height, 3).fill({ color: model.color, alpha: 0.95 })
-  background.moveTo(12, 1).lineTo(model.width - 12, 1).stroke({ color: 0xe0c477, width: 1, alpha: 0.1 })
+  background.moveTo(12, 1).lineTo(model.width - 12, 1).stroke({ color: 0xc5c7cc, width: 1, alpha: 0.1 })
   container.addChild(background)
   const isFlow = model.kind === 'flow'
-  container.addChild(textNode(shortText(model.title, isFlow ? 29 : 24), 15, 9, isFlow ? 13 : 12, '#e2d8c0', '600'))
+  container.addChild(textNode(shortText(model.title, isFlow ? 29 : 24), 15, 9, isFlow ? 13 : 12, '#e8e8e8', '600'))
   container.addChild(wrappedText(model.value, 15, isFlow ? 26 : 29, model.width - 30, 30, model.kind === 'result' ? 24 : 20, model.color, '700'))
   const detailY = model.height - (model.meta ? 43 : 27)
   const detailBottom = model.meta ? model.height - 20 : model.height - 8
-  container.addChild(wrappedText(model.detail, 15, detailY, model.width - 30, Math.max(12, detailBottom - detailY), 8.5, '#a0947d'))
+  container.addChild(wrappedText(model.detail, 15, detailY, model.width - 30, Math.max(12, detailBottom - detailY), 8.5, '#9a9a9a'))
   if (model.meta) {
-    container.addChild(wrappedText(model.meta, 15, model.height - (model.metaEmphasis ? 23 : 18), model.width - 30, model.metaEmphasis ? 20 : 15, model.metaEmphasis ? 12 : 8.5, model.metaEmphasis ? model.color : '#c5aa6d', model.metaEmphasis ? '700' : 'normal'))
+    container.addChild(wrappedText(model.meta, 15, model.height - (model.metaEmphasis ? 23 : 18), model.width - 30, model.metaEmphasis ? 20 : 15, model.metaEmphasis ? 12 : 8.5, model.metaEmphasis ? model.color : '#b2b2b2', model.metaEmphasis ? '700' : 'normal'))
   }
   return container
 }
@@ -932,7 +932,7 @@ export function DamageFlowGraph({ data, skillLevel, onClose }: Props) {
     let destroyed = false
     let initialized = false
     const app = new Application()
-    void app.init({ background: '#0a0a09', backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: getGraphResolution(), resizeTo: host, preference: 'webgl' }).then(() => {
+    void app.init({ background: '#070707', backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: getGraphResolution(), resizeTo: host, preference: 'webgl' }).then(() => {
       initialized = true
       if (destroyed) {
         app.destroy(true)
@@ -976,33 +976,33 @@ export function DamageFlowGraph({ data, skillLevel, onClose }: Props) {
     world.removeChildren().forEach((child) => child.destroy({ children: true }))
     const model = graph
     const background = new Graphics()
-    background.rect(0, 0, model.width, model.height).fill({ color: 0x080808, alpha: 0.84 })
+    background.rect(0, 0, model.width, model.height).fill({ color: 0x050506, alpha: 0.92 })
     for (const header of model.stageHeaders) {
       const headerColor = Number.parseInt(header.color.replace('#', ''), 16)
-      background.roundRect(header.x, GRAPH_HEADER_TOP, header.width, GRAPH_HEADER_HEIGHT, 12).fill({ color: 0x1b1710, alpha: 0.9 }).stroke({ color: headerColor, width: 1.1, alpha: 0.65 })
+      background.roundRect(header.x, GRAPH_HEADER_TOP, header.width, GRAPH_HEADER_HEIGHT, 12).fill({ color: 0x111214, alpha: 0.94 }).stroke({ color: headerColor, width: 1.1, alpha: 0.65 })
       background.roundRect(header.x, GRAPH_HEADER_TOP, 5, GRAPH_HEADER_HEIGHT, 3).fill({ color: headerColor, alpha: 0.9 })
-      background.moveTo(header.x + 14, GRAPH_HEADER_TOP + 1).lineTo(header.x + header.width - 14, GRAPH_HEADER_TOP + 1).stroke({ color: 0xe0c477, width: 1, alpha: 0.12 })
+      background.moveTo(header.x + 14, GRAPH_HEADER_TOP + 1).lineTo(header.x + header.width - 14, GRAPH_HEADER_TOP + 1).stroke({ color: 0xc5c7cc, width: 1, alpha: 0.12 })
     }
     for (const lane of model.lanes) {
       const laneColor = Number.parseInt(lane.color.replace('#', ''), 16)
       const laneTop = lane.y - lane.height / 2
-      background.roundRect(12, laneTop, model.width - 24, lane.height, 12).fill({ color: 0x10100f, alpha: 0.72 }).stroke({ color: 0x3e3424, width: 1, alpha: 0.82 })
+      background.roundRect(12, laneTop, model.width - 24, lane.height, 12).fill({ color: 0x070708, alpha: 0.86 }).stroke({ color: 0x24252a, width: 1, alpha: 0.92 })
       background.roundRect(12, laneTop, 5, lane.height, 3).fill({ color: laneColor, alpha: 0.9 })
       background.moveTo(20, lane.y).lineTo(model.width - 20, lane.y).stroke({ color: laneColor, width: 1, alpha: 0.18 })
-      background.roundRect(22, laneTop + 10, 68, 24, 7).fill({ color: laneColor, alpha: 0.12 }).stroke({ color: 0x725c31, width: 1, alpha: 0.36 })
+      background.roundRect(22, laneTop + 10, 68, 24, 7).fill({ color: laneColor, alpha: 0.12 }).stroke({ color: 0x3a3c42, width: 1, alpha: 0.62 })
     }
-    background.roundRect(12, GRAPH_HEADER_TOP, 68, GRAPH_SUMMARY_HEIGHT, 12).fill({ color: 0x1b1710, alpha: 0.9 }).stroke({ color: 0x725c31, width: 1.1, alpha: 0.65 })
-    background.roundRect(12, GRAPH_HEADER_TOP, 5, GRAPH_SUMMARY_HEIGHT, 3).fill({ color: 0xe0c477, alpha: 0.9 })
+    background.roundRect(12, GRAPH_HEADER_TOP, 68, GRAPH_SUMMARY_HEIGHT, 12).fill({ color: 0x111214, alpha: 0.94 }).stroke({ color: 0x3a3c42, width: 1.1, alpha: 0.78 })
+    background.roundRect(12, GRAPH_HEADER_TOP, 5, GRAPH_SUMMARY_HEIGHT, 3).fill({ color: 0xc5c7cc, alpha: 0.9 })
     world.addChild(background)
-    world.addChild(textNode(l(lang, 'Stage summary', '阶段汇总'), 24, GRAPH_HEADER_TOP + 12, 11, '#e2d8c0', '700'))
-    world.addChild(wrappedText(l(lang, 'All damage types total', '所有伤害类型合计'), 24, GRAPH_HEADER_TOP + 36, 54, 30, 8.5, '#a9956d'))
+    world.addChild(textNode(l(lang, 'Stage summary', '阶段汇总'), 24, GRAPH_HEADER_TOP + 12, 11, '#e6e6e6', '700'))
+    world.addChild(wrappedText(l(lang, 'All damage types total', '所有伤害类型合计'), 24, GRAPH_HEADER_TOP + 36, 54, 30, 8.5, '#919191'))
     for (const header of model.stageHeaders) {
-      world.addChild(textNode(l(lang, 'Summary', '汇总'), header.x + 15, GRAPH_HEADER_TOP + 11, 8.5, '#d7b867', '700'))
-      world.addChild(textNode(shortText(header.title, header.width < 190 ? 16 : 22), header.x + 15, GRAPH_HEADER_TOP + 27, 11, '#e2d8c0', '600'))
+      world.addChild(textNode(l(lang, 'Summary', '汇总'), header.x + 15, GRAPH_HEADER_TOP + 11, 8.5, '#c8c8c8', '700'))
+      world.addChild(textNode(shortText(header.title, header.width < 190 ? 16 : 22), header.x + 15, GRAPH_HEADER_TOP + 27, 11, '#e6e6e6', '600'))
       world.addChild(wrappedText(header.value, header.x + 13, GRAPH_HEADER_TOP + 47, header.width - 26, 28, 18, header.color, '700'))
-      world.addChild(wrappedText(header.detail, header.x + 15, GRAPH_HEADER_TOP + 84, header.width - 28, 34, 8.5, '#a9956d'))
+      world.addChild(wrappedText(header.detail, header.x + 15, GRAPH_HEADER_TOP + 84, header.width - 28, 34, 8.5, '#919191'))
     }
-    world.addChild(wrappedText(model.title, 30, GRAPH_TITLE_TOP + 4, model.width - 60, GRAPH_TITLE_HEIGHT - 8, 22, '#f0d27b', '700'))
+    world.addChild(wrappedText(model.title, 30, GRAPH_TITLE_TOP + 4, model.width - 60, GRAPH_TITLE_HEIGHT - 8, 22, '#f0f0f0', '700'))
     for (const lane of model.lanes) world.addChild(textNode(lane.label, 32, lane.y - lane.height / 2 + 17, 12, lane.color, '700'))
 
     const nodes = new Map(model.nodes.map((node) => [node.id, node]))

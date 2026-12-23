@@ -19,6 +19,8 @@ interface Props {
   allLabel?: string
   labels: { collapse: string; expand: string; newFolder: string; rename: string; delete: string }
   readOnly?: boolean
+  doubleClickToggle?: boolean
+  maxFolderDepth?: number
   onSelect: (selection: EquipmentCollectionSelection) => void
   onCreate: (root: EquipmentCollectionRoot, name: string, parentId?: string) => Promise<void>
   onRename: (folderId: string, name: string) => Promise<void>
@@ -33,7 +35,7 @@ interface Props {
 type Editor = { mode: 'create'; root: EquipmentCollectionRoot; parentId?: string; name: string }
   | { mode: 'rename'; folderId: string; name: string }
 
-export function EquipmentCollectionTree({ roots, folders, entries, selection, allLabel, labels, readOnly = false, onSelect, onCreate, onRename, onDelete, onToggle, dropTarget, onDragOver, onDrop, onDragLeave }: Props) {
+export function EquipmentCollectionTree({ roots, folders, entries, selection, allLabel, labels, readOnly = false, doubleClickToggle = false, maxFolderDepth, onSelect, onCreate, onRename, onDelete, onToggle, dropTarget, onDragOver, onDrop, onDragLeave }: Props) {
   const [editor, setEditor] = useState<Editor | null>(null)
   const [busy, setBusy] = useState(false)
   const [collapsedRoots, setCollapsedRoots] = useState<Set<EquipmentCollectionRoot>>(() => new Set())
@@ -54,8 +56,24 @@ export function EquipmentCollectionTree({ roots, folders, entries, selection, al
     }
   }
 
+  const selectedFolderDepth = (() => {
+    if (!selectedFolder) return -1
+    let depth = 0
+    let parentId = selectedFolder.parentId
+    const visited = new Set<string>([selectedFolder.id])
+    while (parentId && !visited.has(parentId)) {
+      visited.add(parentId)
+      const parent = itemFolders.find((candidate) => candidate.id === parentId)
+      if (!parent) break
+      depth += 1
+      parentId = parent.parentId
+    }
+    return depth
+  })()
+  const canCreateFolder = maxFolderDepth == null || selectedFolderDepth < maxFolderDepth - 1
+
   const beginCreate = () => {
-    if (readOnly) return
+    if (readOnly || !canCreateFolder) return
     if (selection.kind !== 'root') return
     setEditor({
       mode: 'create',
@@ -90,10 +108,10 @@ export function EquipmentCollectionTree({ roots, folders, entries, selection, al
     const children = itemFolders.filter((candidate) => candidate.collectionRoot === folder.collectionRoot && candidate.parentId === folder.id)
     const count = entries.filter((entry) => entry.folderId === folder.id).length
     const selected = selection.kind === 'root' && selection.folderId === folder.id
-    const expandable = children.length > 0
+    const expandable = children.length > 0 && (maxFolderDepth == null || depth < maxFolderDepth - 1)
     const target: EquipmentCollectionSelection = { kind: 'root', root: folder.collectionRoot!, folderId: folder.id }
     return <div className="equipment-tree-node" key={folder.id} style={{ '--equipment-tree-depth': depth } as React.CSSProperties}>
-      <div className={`equipment-tree-row${selected ? ' selected' : ''}${isDropTarget(target) ? ' drop-target' : ''}`} title={folder.name} {...directoryDropProps(target)}>
+      <div className={`equipment-tree-row${!expandable ? ' leaf' : ''}${selected ? ' selected' : ''}${isDropTarget(target) ? ' drop-target' : ''}`} title={folder.name} onDoubleClick={() => { if (doubleClickToggle && expandable) void onToggle(folder) }} {...directoryDropProps(target)}>
         {expandable
           ? <button className="equipment-tree-chevron" onClick={() => void onToggle(folder)} title={folder.expanded ? labels.collapse : labels.expand} aria-label={folder.expanded ? labels.collapse : labels.expand}>{folder.expanded ? <ChevronDown /> : <ChevronRight />}</button>
           : <span className="equipment-tree-leaf-marker" aria-hidden="true" />}
@@ -105,7 +123,7 @@ export function EquipmentCollectionTree({ roots, folders, entries, selection, al
 
   return <div className="equipment-collection-tree">
     {!readOnly && <div className="equipment-tree-toolbar">
-      <button disabled={selection.kind !== 'root' || busy} onClick={beginCreate} title={labels.newFolder} aria-label={labels.newFolder}><FolderPlus /></button>
+      <button disabled={selection.kind !== 'root' || busy || !canCreateFolder} onClick={beginCreate} title={labels.newFolder} aria-label={labels.newFolder}><FolderPlus /></button>
       <button disabled={!selectedFolder} onClick={() => selectedFolder && setEditor({ mode: 'rename', folderId: selectedFolder.id, name: selectedFolder.name })} title={labels.rename}><Pencil /></button>
       <button className="danger" disabled={!selectedFolder || busy} onClick={() => selectedFolder && void onDelete(selectedFolder)} title={labels.delete}><Trash2 /></button>
     </div>}
@@ -122,7 +140,7 @@ export function EquipmentCollectionTree({ roots, folders, entries, selection, al
       const collapsed = collapsedRoots.has(root.id)
       const expandable = rootFolders.length > 0
       return <section className="equipment-tree-root-group" key={root.id}>
-        <div className={`equipment-tree-row equipment-tree-root-row${selected ? ' selected' : ''}${isDropTarget({ kind: 'root', root: root.id }) ? ' drop-target' : ''}`} title={root.label} {...directoryDropProps({ kind: 'root', root: root.id })}>
+        <div className={`equipment-tree-row equipment-tree-root-row${!expandable ? ' leaf' : ''}${selected ? ' selected' : ''}${isDropTarget({ kind: 'root', root: root.id }) ? ' drop-target' : ''}`} title={root.label} onDoubleClick={() => { if (doubleClickToggle && expandable) toggleRoot(root.id) }} {...directoryDropProps({ kind: 'root', root: root.id })}>
           {expandable
             ? <button className="equipment-tree-chevron" onClick={() => toggleRoot(root.id)} title={collapsed ? labels.expand : labels.collapse} aria-label={collapsed ? labels.expand : labels.collapse}>{collapsed ? <ChevronRight /> : <ChevronDown />}</button>
             : <span className="equipment-tree-leaf-marker" aria-hidden="true" />}

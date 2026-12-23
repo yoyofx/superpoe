@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { LiveFilterService, validateLiveFilterBase } from '../../electron/currencyMarket/liveFilterService'
 import type { CurrencyMarketItem, CurrencyMarketSnapshot, CurrencyMarketState } from '../types/currencyMarket'
 import type { LiveFilterItem, LiveFilterState } from '../types/liveFilter'
+import { compileFilterPlan } from './filterPlan'
 import { createFilterRule, defaultFilterPlan } from './filterPlanDefaults'
 import { buildFilterCatalog, buildFilterPlanCatalog } from './liveFilter'
 
@@ -45,12 +46,14 @@ describe('live filter plan lifecycle', () => {
     const profiles = path.join(dataDir, 'profiles.json')
     let activeRealm: 'cn' | 'global' = 'global'
     let quote: CurrencyMarketState = { cacheStatus: 'fresh', snapshot: snapshot(item('Divine Orb', 80)) }
+    let currentCatalog: LiveFilterItem[] = catalog
     const refreshQuote = vi.fn(async () => quote)
     const publish = vi.fn<(state: LiveFilterState) => void>()
-    const deps = { dataDir, gameDir: () => game, realm: () => activeRealm, catalog: () => catalog, peekQuote: () => quote, refreshQuote, publish }
+    const deps = { dataDir, gameDir: () => game, realm: () => activeRealm, catalog: () => currentCatalog, peekQuote: () => quote, refreshQuote, publish }
     let service = new LiveFilterService(deps)
     const call = (...args: Parameters<LiveFilterService['run']> extends [unknown, unknown, ...infer Rest] ? Rest : never) => service.run(activeRealm, league, ...args)
     return { root, game, profiles, call, refreshQuote, publish, setRealm: (realm: typeof activeRealm) => { activeRealm = realm },
+      setCatalog: (value: LiveFilterItem[]) => { currentCatalog = value },
       setQuote: (value: CurrencyMarketState) => { quote = value }, get: (realm = activeRealm, id = league) => service.get(realm, id),
       restart: () => { service.dispose(); service = new LiveFilterService(deps) }, close: () => service.dispose() }
   }
@@ -96,6 +99,44 @@ describe('live filter plan lifecycle', () => {
       expect(loaded.state.plan!.rules[0]).not.toHaveProperty('inheritFrom')
       const persisted = JSON.parse(await readFile(profiles, 'utf8')) as { plans: Array<{ plan: { rules: Array<Record<string, unknown>> } }> }
       expect(persisted.plans[0].plan.rules[0]).not.toHaveProperty('inheritFrom')
+    })
+  })
+
+  it('synchronizes saved default tier item IDs with the current catalog on load', async () => {
+    await withService(async ({ profiles, restart, get }) => {
+      const plan = defaultFilterPlan(catalog)
+      const stalePlan = {
+        ...plan,
+        rules: plan.rules.map(({ syncItemsWithCatalog: _marker, ...rule }) => ({
+          ...rule,
+          items: { ...rule.items, ids: [...rule.items.ids, 'Runes:rune-of-acrobatics'] },
+        })),
+      }
+      await writeFile(profiles, JSON.stringify({ version: 4, selected: [], pausedRealms: [], plans: [{
+        realm: 'global', leagueId: league, planId: 'default', planName: '默认方案', plan: stalePlan,
+      }] }))
+      restart()
+      const loaded = await get()
+      const expected = catalog.map((entry) => entry.id)
+      expect(loaded.state.plan!.rules).toHaveLength(4)
+      for (const rule of loaded.state.plan!.rules) {
+        expect(rule.items.ids).toEqual(expected)
+        expect(rule.syncItemsWithCatalog).toBe(true)
+      }
+      const persisted = JSON.parse(await readFile(profiles, 'utf8')) as { plans: Array<{ plan: { rules: Array<{ items: { ids: string[] } }> } }> }
+      expect(persisted.plans[0].plan.rules.every((rule) => rule.items.ids.length === catalog.length)).toBe(true)
+    })
+  })
+
+  it('synchronizes marked default items when new priced currencies appear in the catalog', async () => {
+    await withService(async ({ get, setCatalog }) => {
+      const initial = await get()
+      expect(initial.state.plan!.rules.every((rule) => !rule.items.ids.includes('Currency:mirror'))).toBe(true)
+      setCatalog([...catalog, { id: 'Currency:mirror', category: 'Currency', name: 'Mirror of Kalandra' }])
+      const refreshed = await get()
+      for (const rule of refreshed.state.plan!.rules) {
+        expect(rule.items.ids).toContain('Currency:mirror')
+      }
     })
   })
 
@@ -359,6 +400,47 @@ describe('live filter catalog', () => {
     expect(catalog[0].subgroup).toBeUndefined()
     expect(catalog[1].subgroup).toBeUndefined()
     expect(catalog[2]).toMatchObject({ id: 'Expedition:aug-1', subgroup: 'Augments', localSubgroup: '增幅器' })
+  })
+
+  it('includes lineage supports and future exchange groups while excluding waystones', () => {
+    const groups = { result: [
+      { id: 'LineageSupportGems', entries: [{ id: 'kaoms', text: "Kaom's Madness" }] },
+      { id: 'FutureCurrency', entries: [{ id: 'new-orb', text: 'New Orb' }] },
+      { id: 'Waystones', entries: [{ id: 'waystone-1', text: 'Waystone (Tier 1)' }] },
+    ] }
+    const result = buildFilterCatalog(groups, groups)
+    expect(result.map((item) => item.category)).toEqual(['LineageSupportGems', 'FutureCurrency'])
+  })
+
+  it('keeps only BaseTypes recognized by the current client', async () => {
+    const settings = JSON.parse(await readFile(path.join(process.cwd(), 'public', 'data', 'client-base-item-types.json'), 'utf8')) as {
+      current: string
+      versions: Record<string, { baseTypes: string[] }>
+    }
+    const allowed = new Set(settings.versions[settings.current]?.baseTypes ?? [])
+    const english = JSON.parse((await readFile(path.join(process.cwd(), 'public', 'data', 'xiletrade', 'en-US', 'CurrencyTwo.json'), 'utf8')).replace(/^\uFEFF/, '')) as unknown
+    const catalog = buildFilterPlanCatalog(english, english, allowed)
+    const names = new Set(catalog.map((entry) => entry.name))
+
+    expect(names.has('Rune of Vitality')).toBe(true)
+    expect(names.has('Legacy of Bramblejack')).toBe(true)
+    expect(names.has('Thaumaturgic Flux (Level 2)')).toBe(true)
+    expect(names.has('Rune of Acrobatics')).toBe(false)
+    expect(names.has('Legacy of Horns of Bynden')).toBe(false)
+    expect(names.has('Legacy of A Worthy Foe')).toBe(false)
+    expect(catalog.some((entry) => entry.id === 'Runes:rune-of-acrobatics')).toBe(false)
+
+    const rule = {
+      ...createFilterRule('all', 'All'),
+      items: { enabled: true, ids: catalog.map((entry) => entry.id) },
+    }
+    const preview = compileFilterPlan({
+      plan: { rules: [rule], excluded: [], standalone: true },
+      catalog,
+    })
+    expect(preview.text).toContain('BaseType == "Rune of Vitality"')
+    expect(preview.text).toContain('BaseType == "Thaumaturgic Flux (Level 2)"')
+    expect(preview.text).not.toContain('BaseType == "Rune of Acrobatics"')
   })
 })
 

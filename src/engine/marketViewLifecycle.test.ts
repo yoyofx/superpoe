@@ -148,6 +148,34 @@ describe('MarketViewManager lifecycle', () => {
     expect(send).toHaveBeenCalledWith('market-page:command', 'open-filter-drawer')
   })
 
+  it('waits for queued filter mutations before sending a page search command', async () => {
+    const send = vi.fn()
+    const contents = {
+      isDestroyed: () => false,
+      send,
+      close: vi.fn(),
+    }
+    const manager = new MarketViewManager(
+      { isDestroyed: () => false, on: vi.fn() } as never,
+      vi.fn(),
+      {} as TradeCredentialStore,
+    )
+    Object.assign(manager, { activeView: { webContents: contents } })
+
+    let releaseMutation!: () => void
+    const gate = new Promise<void>((resolve) => { releaseMutation = resolve })
+    const mutation = (manager as unknown as {
+      enqueueFilterOperation: (operation: () => Promise<void>) => Promise<void>
+    }).enqueueFilterOperation(() => gate)
+    const search = manager.sendPageCommand('search')
+
+    await Promise.resolve()
+    expect(send).not.toHaveBeenCalled()
+    releaseMutation()
+    await Promise.all([mutation, search])
+    expect(send).toHaveBeenCalledWith('market-page:command', 'search')
+  })
+
   it('waits for the market page to finish loading before focusing search controls', () => {
     const executeJavaScript = vi.fn().mockResolvedValue(undefined)
     const contents = {

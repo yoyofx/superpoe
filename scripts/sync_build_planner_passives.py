@@ -48,9 +48,9 @@ def main() -> None:
     source = fetch_json(source_url)
     source_nodes = source.get("nodes") or {}
     mapping = {
-        str(node.get("skill")): str(node["id"])
+        str(node.get("skill")): str(node.get("id") or "")
         for node in source_nodes.values()
-        if isinstance(node, dict) and node.get("skill") is not None and node.get("id")
+        if isinstance(node, dict) and node.get("skill") is not None
     }
 
     tree = load_json(tree_path)
@@ -61,18 +61,13 @@ def main() -> None:
         if isinstance(node, dict)
         and node.get("type") not in {"ClassStart", "AscendClassStart", "OnlyImage"}
     }
-    missing = sorted(required - mapping.keys(), key=lambda value: int(value) if value.isdigit() else value)
-    if missing:
-        preview = ", ".join(missing[:20])
-        raise SystemExit(
-            f"PoE2DB planner mapping is missing {len(missing)} allocatable nodes for "
-            f"{args.version}: {preview}"
-        )
-
+    unmapped = sorted(
+        (required - mapping.keys()) | {node_id for node_id in required if not mapping.get(node_id)},
+        key=lambda value: int(value) if value.isdigit() else value,
+    )
     local_mapping = {
-        node_id: mapping[node_id]
+        node_id: mapping.get(node_id, "")
         for node_id in sorted(local_nodes, key=lambda value: int(value) if value.isdigit() else value)
-        if node_id in mapping
     }
     output = {
         "schemaVersion": 1,
@@ -83,10 +78,16 @@ def main() -> None:
     }
     output_path = DATA_DIR / f"build-planner-passives-{args.version}.json"
     output_path.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    mapped_count = sum(bool(value) for node_id, value in local_mapping.items() if node_id in required)
     print(
-        f"[ok] {output_path.relative_to(ROOT)}: {len(local_mapping)} mapped nodes, "
-        f"{len(required)}/{len(required)} allocatable nodes covered"
+        f"[ok] {output_path.relative_to(ROOT)}: {mapped_count}/{len(required)} allocatable nodes mapped"
     )
+    if unmapped:
+        preview = ", ".join(unmapped[:20])
+        print(
+            f"[warning] PoE2DB has no planner ID for {len(unmapped)} allocatable nodes "
+            f"in {args.version}: {preview}. Empty entries remain reportable during export."
+        )
 
 
 if __name__ == "__main__":

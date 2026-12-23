@@ -1,4 +1,4 @@
-import { Archive, BookOpen, ChartNoAxesCombined, Headphones, Info, LayoutDashboard, Layers, Store } from 'lucide-react'
+import { Archive, BarChart3, BookOpen, ChartNoAxesCombined, Headphones, Info, LayoutDashboard, Layers, Store } from 'lucide-react'
 
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -11,7 +11,7 @@ interface EmbeddedBrowserNavigationProps {
   onLibrary: () => void
   onTradeCenter: () => void
   onCurrencyMarket: () => void
-  onStoryGuide: () => void
+  onCampaignStats: () => void
   onGameOverlays: () => void
   onCommunity: () => void
   onReference: () => void
@@ -24,7 +24,7 @@ export function EmbeddedBrowserNavigation({
   onLibrary,
   onTradeCenter,
   onCurrencyMarket,
-  onStoryGuide,
+  onCampaignStats,
   onGameOverlays,
   onCommunity,
   onReference,
@@ -37,7 +37,7 @@ export function EmbeddedBrowserNavigation({
     { key: 'library', icon: Archive, label: l('Library', '仓库', '倉庫', '보관함'), title: l('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리'), onClick: onLibrary },
     { key: 'trade', icon: Store, label: l('Trade', '交易', '交易', '거래'), title: l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화'), onClick: onTradeCenter },
     { key: 'currency', icon: ChartNoAxesCombined, label: l('Currency', '通货', '通貨', '화폐'), title: l('Currency market', '通货行情', '通貨行情', '화폐 시세'), onClick: onCurrencyMarket },
-    { key: 'story', icon: BookOpen, label: l('Story', '剧情', '劇情', '스토리'), title: l('Story guide', '剧情指引', '劇情指引', '스토리 가이드'), onClick: onStoryGuide },
+    { key: 'campaign-stats', icon: BarChart3, label: l('Stats', '竞速', '競速', '통계'), title: l('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계'), onClick: onCampaignStats },
     { key: 'game-overlays', icon: Layers, label: l('Overlays', '游戏浮层', '遊戲浮層', '오버레이'), title: l('In-Game Overlays', '游戏浮层', '遊戲浮層', '게임 오버레이'), onClick: onGameOverlays },
     { key: 'community', icon: Headphones, label: l('Community', '社区', '社群', '커뮤니티'), title: l('Voice community', '语音社区', '語音社群', '음성 커뮤니티'), onClick: onCommunity },
     { key: 'reference', icon: BookOpen, label: l('Reference', '资料', '資料', '참고'), title: l('Reference', '资料参考', '資料參考', '참고 자료'), onClick: onReference },

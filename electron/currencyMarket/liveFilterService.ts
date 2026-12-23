@@ -5,7 +5,7 @@ import { TextDecoder } from 'node:util'
 import { compileFilterPlan } from '../../src/engine/filterPlan.js'
 import { inspectBaseline } from '../../src/engine/filterPlanBaseline.js'
 import { filterPlanMarket, planNeedsPrices, validateFilterPlan } from '../../src/engine/filterPlanConfig.js'
-import { defaultFilterPlan, isLegacyDefaultPlan } from '../../src/engine/filterPlanDefaults.js'
+import { defaultFilterPlan, isLegacyDefaultPlan, syncFilterPlanCatalog } from '../../src/engine/filterPlanDefaults.js'
 import type { CurrencyMarketState } from '../../src/types/currencyMarket.js'
 import type { FilterBaselineInspection, FilterPlan, FilterPlanItem, FilterPlanRule } from '../../src/types/filterPlan.js'
 import type { LiveFilterLibraryPlan, LiveFilterOperation, LiveFilterPeekPlan, LiveFilterState, ScannedBaseFilter } from '../../src/types/liveFilter.js'
@@ -83,7 +83,7 @@ type Deps = {
   dataDir: string
   gameDir: () => string
   realm: () => MarketRealm
-  catalog: (realm: MarketRealm) => FilterPlanItem[]
+  catalog: (realm: MarketRealm, leagueId: string) => FilterPlanItem[]
   peekQuote: (realm: MarketRealm, leagueId: string) => CurrencyMarketState | undefined
   refreshQuote: (realm: MarketRealm, leagueId: string) => Promise<CurrencyMarketState>
   publish: (state: LiveFilterState) => void
@@ -146,8 +146,11 @@ export class LiveFilterService {
 
   get(realm: MarketRealm, league: string) {
     return this.enqueue(async () => {
-      const state = await this.state(realm, league)
-      return { state: this.publicState(state), catalog: this.deps.catalog(realm) }
+      const row = await this.state(realm, league)
+      const catalog = this.deps.catalog(realm, league)
+      const synced = syncFilterPlanCatalog(row.plan, catalog)
+      const state = synced === row.plan ? row : await this.persist({ ...row, plan: synced })
+      return { state: this.publicState(state), catalog }
     })
   }
 
@@ -227,7 +230,7 @@ export class LiveFilterService {
     if (op === 'inspect-base') {
       const basePath = typeof value === 'string' && value ? value : state.basePath
       if (!basePath) return { styles: {}, presets: [] }
-      return inspectBaseline(await readBaseRaw(basePath), this.deps.catalog(realm))
+      return inspectBaseline(await readBaseRaw(basePath), this.deps.catalog(realm, league))
     }
     if (op === 'peek-plan') {
       if (typeof value !== 'string') throw new Error('无效的方案。')
@@ -250,7 +253,7 @@ export class LiveFilterService {
       const inputBasePath = typeof input.basePath === 'string' && input.basePath.trim() ? input.basePath.trim() : undefined
       if (!copied && inputBasePath) await readBase(inputBasePath)
       const next: Stored = { realm, leagueId: league, planId: randomUUID(), planName: name,
-        plan: copied ? state.plan : defaultFilterPlan(this.deps.catalog(realm)), basePath: copied ? state.basePath : inputBasePath }
+        plan: copied ? state.plan : defaultFilterPlan(this.deps.catalog(realm, league)), basePath: copied ? state.basePath : inputBasePath }
       await this.commit(new Map(this.states).set(this.key(state), state).set(this.key(next), next), new Map(this.selected).set(scope, next.planId))
       return this.publicState(next)
     }
@@ -316,7 +319,7 @@ export class LiveFilterService {
   private scope(realm: MarketRealm, league: string) { return JSON.stringify([realm, league]) }
   private key(state: Stored) { return JSON.stringify([state.realm, state.leagueId, state.planId]) }
   private initial(realm: MarketRealm, leagueId: string): Stored {
-    return { realm, leagueId, planId: defaultId, planName: '默认方案', plan: defaultFilterPlan(this.deps.catalog(realm)) }
+    return { realm, leagueId, planId: defaultId, planName: '默认方案', plan: defaultFilterPlan(this.deps.catalog(realm, leagueId)) }
   }
   private plans(state: Stored) {
     const plans = [...this.states.values()].filter((row) => row.realm === state.realm && row.leagueId === state.leagueId)
@@ -395,16 +398,21 @@ export class LiveFilterService {
       let plan = legacy ? { ...row, planId: defaultId, planName: '默认方案' } : row
       // 未改动的旧版默认方案升级为新版默认规则（英文名 → 中文名、全通货目录 + 固定特效）。
       if (isLegacyDefaultPlan(plan.plan)) {
-        plan = { ...plan, plan: defaultFilterPlan(this.deps.catalog(plan.realm)) }
+        plan = { ...plan, plan: defaultFilterPlan(this.deps.catalog(plan.realm, plan.leagueId)) }
         migrated = true
       }
       if (!plan.plan) {
-        plan = { ...plan, plan: defaultFilterPlan(this.deps.catalog(plan.realm)) }
+        plan = { ...plan, plan: defaultFilterPlan(this.deps.catalog(plan.realm, plan.leagueId)) }
         migrated = true
       }
-      const frozen = await this.freezeInheritedEffects(plan.plan, plan.basePath, plan.realm, baseStyles)
+      const frozen = await this.freezeInheritedEffects(plan.plan, plan.basePath, plan.realm, plan.leagueId, baseStyles)
       if (frozen) {
         plan = { ...plan, plan: frozen }
+        migrated = true
+      }
+      const synced = syncFilterPlanCatalog(plan.plan, this.deps.catalog(plan.realm, plan.leagueId))
+      if (synced !== plan.plan) {
+        plan = { ...plan, plan: synced }
         migrated = true
       }
       if (plan.planId !== defaultId && !uuidPattern.test(plan.planId)) continue
@@ -425,6 +433,7 @@ export class LiveFilterService {
     plan: FilterPlan,
     basePath: string | undefined,
     realm: MarketRealm,
+    leagueId: string,
     baseStyles: Map<string, Promise<FilterBaselineInspection['styles'] | undefined>>,
   ): Promise<FilterPlan | undefined> {
     const legacy = plan as LegacyFilterPlan
@@ -435,7 +444,7 @@ export class LiveFilterService {
       let request = baseStyles.get(key)
       if (!request) {
         request = readBaseRaw(basePath)
-          .then((text) => inspectBaseline(text, this.deps.catalog(realm)).styles)
+          .then((text) => inspectBaseline(text, this.deps.catalog(realm, leagueId)).styles)
           .catch(() => undefined)
         baseStyles.set(key, request)
       }
@@ -569,7 +578,9 @@ export class LiveFilterService {
   }
 
   private async generate(state: Stored, expectedAt?: string, draft = false, allowRecentQuote = false, basePathOverride?: string | null) {
-    const catalog = this.deps.catalog(state.realm)
+    const catalog = this.deps.catalog(state.realm, state.leagueId)
+    const syncedPlan = syncFilterPlanCatalog(state.plan, catalog)
+    if (syncedPlan !== state.plan) state = { ...state, plan: syncedPlan }
     const plan = validateFilterPlan(state.plan)
     const basePath = basePathOverride === undefined ? state.basePath : basePathOverride
     if (!plan.standalone && !basePath) throw new Error('请先选择基础过滤器。')

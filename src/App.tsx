@@ -12,13 +12,14 @@ import { AboutPage } from '@/components/AboutPage'
 import { CommunityPage } from '@/components/CommunityPage'
 import { ReferencePage } from '@/components/ReferencePage'
 import { GameOverlaysPage } from '@/components/overlays/GameOverlaysPage'
-import { StoryGuidePage } from '@/components/story/StoryGuidePage'
+import { CampaignStatisticsPage } from '@/components/story/CampaignStatisticsPage'
 import { EquipmentLibraryPage } from '@/components/EquipmentLibraryPage'
 import { NewBuildDialog, type NewBuildInput } from '@/components/NewBuildDialog'
 import { UnifiedImportDialog, type ImportConfirmation } from '@/components/UnifiedImportDialog'
 import { importPobBuildCode } from '@/engine/importPobBuildCode'
 import { normalizePobBuildCodeResult } from '@/engine/pobItemCompatibility'
 import { canCheckBuildUpdate, createImportedBuildAutoUpdate, fetchBuildUpdate, startBuildAutoUpdates } from '@/engine/buildAutoUpdate'
+import { loadReferenceAutoUpdate } from '@/engine/referenceSites'
 import type { SavedBuild } from '@/types/tree'
 import type { ReferencePoeNinjaImportResult, ReferenceSiteId } from '@/types/reference'
 import { NativeBuildOpenDialog } from '@/components/NativeBuildOpenDialog'
@@ -51,6 +52,7 @@ import { AuthGate, useAuth } from '@/components/AuthGate'
 import { AUTH_ENABLED } from '@/engine/authConfig'
 import { configureAnalytics, trackAnalytics } from '@/engine/analytics'
 import { AgentWorkspace } from '@/agent/AgentWorkspace'
+import { GlobalNavigationProvider, type GlobalNavigationTarget } from '@/components/GlobalNavigation'
 import type { AgentAction, AgentBuildSnapshot, AgentTask } from '@/types/agent'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
@@ -82,7 +84,7 @@ function AuthenticatedWorkspace() {
   const agentWeaponSet = useTreeStore((state) => state.activeWeaponSet)
   const hashLoadedRef = useRef(false)
   const cleanSignatureRef = useRef('')
-  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'story' | 'currency' | 'game-overlays'
+  type AppScreen = GlobalNavigationTarget
   const [{ screen, history, hasOpenBuild }, setNavigation] = useState<{
     screen: AppScreen
     history: AppScreen[]
@@ -125,12 +127,12 @@ function AuthenticatedWorkspace() {
       return { screen: previous, history: current.history.slice(0, -1), hasOpenBuild: previous !== 'center' && current.hasOpenBuild }
     })
   }, [])
-  const openStoryGuide = useCallback(() => setScreen('story'), [setScreen])
+  const openCampaignStats = useCallback(() => setScreen('campaign-stats'), [setScreen])
   const [updateControlAnchor, setUpdateControlAnchor] = useState<HTMLDivElement | null>(null)
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
   const [marketWorkspace, setMarketWorkspace] = useState<MarketWorkspaceView>('market')
-  const [referenceSite, setReferenceSite] = useState<ReferenceSiteId>('ninja')
+  const [referenceOpenRequest, setReferenceOpenRequest] = useState<{ site: ReferenceSiteId | null; id: number }>({ site: null, id: 0 })
   const [monitoring, setMonitoring] = useState<MarketMonitoringSnapshot | null>(null)
   const [buildName, setBuildName] = useState(l('Untitled build', '未命名构筑', '未命名構築', '이름 없는 빌드'))
   const [activeBuildId, setActiveBuildId] = useState<string | null>(null)
@@ -179,6 +181,8 @@ function AuthenticatedWorkspace() {
     }
   }, [])
   const [settingsOpen, setSettingsOpen] = useState<boolean | 'agent'>(false)
+  const [timerVisible, setTimerVisible] = useState<boolean | null>(null)
+  const [gameLaunching, setGameLaunching] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupNotice, setBackupNotice] = useState<string | null>(null)
   const [diagnosticBusy, setDiagnosticBusy] = useState(false)
@@ -384,18 +388,12 @@ function AuthenticatedWorkspace() {
   }, [screen])
 
   useEffect(() => {
-    if (screen !== 'reference') {
-      void window.pob2Reference?.deactivate().catch(() => {})
-    }
-  }, [screen])
-
-  useEffect(() => {
     const openEquipment = () => setActiveView('equipment')
     window.addEventListener('open-equipment-panel', openEquipment)
     return () => window.removeEventListener('open-equipment-panel', openEquipment)
   }, [])
 
-  useEffect(() => window.pob2StoryGuide?.onOpenRequested(openStoryGuide), [openStoryGuide])
+  useEffect(() => window.pob2CampaignStats?.onOpenRequested(openCampaignStats), [openCampaignStats])
 
   const openGameOverlays = useCallback(() => setScreen('game-overlays'), [setScreen])
 
@@ -669,6 +667,21 @@ function AuthenticatedWorkspace() {
       autoUpdate,
     })
   }, [handleImportConfirmation])
+
+  useEffect(() => {
+    const bridge = window.pob2Reference
+    if (!bridge) return
+    return bridge.onPoeNinjaImport((event) => {
+      if (event.status !== 'success') return
+      void handleReferencePoeNinjaImport(event.result, loadReferenceAutoUpdate()).catch((error: unknown) => {
+        console.error('[Reference] Ninja build import failed', error)
+        setSaveNotice({
+          type: 'error',
+          message: `${uiText(lang, 'Unable to import Ninja build', '导入忍者网构筑失败', '匯入忍者網構築失敗', '닌자 빌드를 가져오지 못했습니다')} · ${error instanceof Error ? error.message : String(error)}`,
+        })
+      })
+    })
+  }, [handleReferencePoeNinjaImport, lang])
 
   const handleSave = useCallback(() => {
     setSaveStatus('saving')
@@ -970,6 +983,51 @@ function AuthenticatedWorkspace() {
     configureAnalytics(settings.analyticsEnabled)
   }, [])
 
+  const handleLaunchGame = useCallback(async () => {
+    const bridge = window.pob2Desktop
+    if (!bridge?.launchGame) {
+      setSaveNotice({ type: 'error', message: l('Quick launch is available only in the desktop app.', '快捷启动仅在桌面版可用', '快捷啟動僅限桌面版使用', '빠른 실행은 데스크톱 앱에서만 사용할 수 있습니다.') })
+      return
+    }
+    if (gameLaunching || appSettings.defaultRealm !== 'global') return
+    const realm = 'global' as const
+    setGameLaunching(true)
+    try {
+      const result = await bridge.launchGame({
+        realm,
+        directory: appSettings.gameDirectories[realm] || undefined,
+        language: lang,
+      })
+      if (result.directory && result.directory !== appSettings.gameDirectories[realm]) {
+        handleSettingsChange({
+          ...appSettings,
+          gameDirectories: { ...appSettings.gameDirectories, [realm]: result.directory },
+        })
+      }
+      if (result.status === 'started') {
+        setSaveNotice({
+          type: 'success',
+          message: result.languageArgument === 'zh-TW'
+            ? l('Global game launched with Traditional Chinese UI', '已启动国际服（繁体中文界面）', '已啟動國際服（繁體中文介面）', '중국어(번체) UI로 글로벌 게임을 실행했습니다')
+            : l('Global game launched', '已启动国际服', '已啟動國際服', '글로벌 게임을 실행했습니다'),
+        })
+      } else if (result.status === 'running') {
+        setSaveNotice({ type: 'success', message: l('Game is already running', '游戏已在运行', '遊戲已在執行', '게임이 이미 실행 중입니다') })
+      } else if (result.status === 'not-found') {
+        setSaveNotice({ type: 'error', message: l('Game directory not found. Choose it in Global Settings.', '未找到游戏目录，请在全局设置中配置', '找不到遊戲目錄，請在全域設定中設定', '게임 폴더를 찾지 못했습니다. 전역 설정에서 선택하세요.') })
+      } else if (result.status === 'unsupported') {
+        setSaveNotice({ type: 'error', message: l('Quick launch is supported on Windows only', '快捷启动目前仅支持 Windows', '快捷啟動目前僅支援 Windows', '빠른 실행은 Windows에서만 지원됩니다') })
+      } else {
+        setSaveNotice({ type: 'error', message: `${l('Unable to launch the game', '启动游戏失败', '啟動遊戲失敗', '게임을 실행하지 못했습니다')}${result.error ? `: ${result.error}` : ''}` })
+      }
+    } catch (error) {
+      console.error('[Game] quick launch failed', error)
+      setSaveNotice({ type: 'error', message: l('Unable to launch the game', '启动游戏失败', '啟動遊戲失敗', '게임을 실행하지 못했습니다') })
+    } finally {
+      setGameLaunching(false)
+    }
+  }, [appSettings, gameLaunching, handleSettingsChange, l, lang])
+
   const requestHome = useCallback(() => {
     if (saveStatus === 'dirty' && appSettings.confirmUnsavedExit) setLeaveConfirmOpen(true)
     else setScreen('center')
@@ -995,22 +1053,82 @@ function AuthenticatedWorkspace() {
     })
   }, [requestLogin, setScreen])
   const openCommunity = useCallback(() => setScreen('community'), [setScreen])
-  const openReference = useCallback((site: ReferenceSiteId) => {
-    setReferenceSite(site)
+  const openReference = useCallback((site?: ReferenceSiteId) => {
+    setReferenceOpenRequest(current => ({ site: site ?? null, id: current.id + 1 }))
     setScreen('reference')
   }, [setScreen])
+  useEffect(() => window.pob2Reference?.onOpenRequested?.(() => openReference()), [openReference])
+  const handleGlobalNavigation = useCallback((target: GlobalNavigationTarget) => {
+    if (target === 'center') {
+      requestHome()
+      return
+    }
+    if (target === 'editor') {
+      if (hasOpenBuild) setScreen('editor')
+      return
+    }
+    if (target === 'reference') {
+      openReference()
+      return
+    }
+    if (target === 'library') {
+      openLibrary()
+      return
+    }
+    if (target === 'trade') {
+      openTradeCenter()
+      return
+    }
+    if (target === 'community') {
+      openCommunity()
+      return
+    }
+    if (target === 'campaign-stats') {
+      openCampaignStats()
+      return
+    }
+    if (target === 'currency') {
+      setScreen('currency')
+      return
+    }
+    if (target === 'game-overlays') {
+      openGameOverlays()
+      return
+    }
+    setScreen('about')
+  }, [hasOpenBuild, openCampaignStats, openCommunity, openGameOverlays, openLibrary, openReference, openTradeCenter, requestHome, setScreen])
+  useEffect(() => {
+    const bridge = window.pob2Desktop
+    if (!bridge?.getTimerVisibility || !bridge.onTimerVisibilityChanged) return
+    let active = true
+    const unsubscribe = bridge.onTimerVisibilityChanged(visible => {
+      if (active) setTimerVisible(visible)
+    })
+    void bridge.getTimerVisibility().then(visible => {
+      if (active) setTimerVisible(visible)
+    }).catch(() => {
+      if (active) setTimerVisible(null)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
   const openTimer = useCallback(async () => {
-    if (!window.pob2Desktop?.openTimer) {
+    const bridge = window.pob2Desktop
+    if (!bridge?.getTimerVisibility || !bridge.setTimerVisibility) {
       setSaveNotice({ type: 'error', message: l('The map timer requires the desktop app.', '地图计时器需要桌面版应用。', '地圖計時器需要桌面版應用程式。', '지도 타이머는 데스크톱 앱이 필요합니다.') })
       return
     }
     try {
-      await window.pob2Desktop.openTimer()
+      const current = timerVisible ?? await bridge.getTimerVisibility()
+      const next = await bridge.setTimerVisibility(!current, 'map')
+      setTimerVisible(next)
     } catch (error) {
-      console.error('[Timer] open failed', error)
-      setSaveNotice({ type: 'error', message: l('Unable to open the map timer. Restart the desktop app and try again.', '无法打开地图计时器，请重启桌面应用后重试。', '無法開啟地圖計時器，請重新啟動桌面應用程式後再試。', '지도 타이머를 열 수 없습니다. 데스크톱 앱을 다시 시작한 후 시도하세요.') })
+      console.error('[Timer] toggle failed', error)
+      setSaveNotice({ type: 'error', message: l('Unable to toggle the map timer. Restart the desktop app and try again.', '无法切换地图计时器，请重启桌面应用后重试。', '無法切換地圖計時器，請重新啟動桌面應用程式後再試。', '지도 타이머를 전환할 수 없습니다. 데스크톱 앱을 다시 시작한 후 시도하세요.') })
     }
-  }, [l])
+  }, [l, timerVisible])
   useEffect(() => {
     window.addEventListener('open-community-panel', openCommunity)
     return () => window.removeEventListener('open-community-panel', openCommunity)
@@ -1113,28 +1231,29 @@ function AuthenticatedWorkspace() {
   }
 
   return (
+    <GlobalNavigationProvider active={screen} canOpenEditor={hasOpenBuild} onNavigate={handleGlobalNavigation}>
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
-    <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'editor' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
+    <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'editor' ? ' build-editor-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference()} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} timerVisible={timerVisible} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
         : screen === 'currency'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} /></Suspense>
-        : screen === 'story'
-          ? <StoryGuidePage onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm === 'cn' ? 'chinese' : 'international'} onBack={goBack} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={() => {}} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} />
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} /></Suspense>
+        : screen === 'campaign-stats'
+          ? <CampaignStatisticsPage onSettings={() => setSettingsOpen(true)} onBack={goBack} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={() => {}} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'game-overlays'
-          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} />
+          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'reference'
-          ? <ReferencePage initialSite={referenceSite} suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onPoeNinjaImport={handleReferencePoeNinjaImport} />
+          ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceOpenRequest.site} openRequestId={referenceOpenRequest.id} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'about'
-          ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference('ninja')} />
+          ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} />
         : screen === 'library'
-          ? <EquipmentLibraryPage realm={appSettings.defaultRealm} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); goBack() }} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
+          ? <EquipmentLibraryPage realm={appSettings.defaultRealm} hasOpenBuild={hasOpenBuild} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); goBack() }} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'community'
-          ? <CommunityPage suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onStoryGuide={openStoryGuide} onGameOverlays={openGameOverlays} onReference={() => openReference('ninja')} onAbout={() => setScreen('about')} />
+          ? <CommunityPage suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'trade'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} backTarget={history[history.length - 1]} buildName={buildName} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
           : <>
-      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onHome={requestHome} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onBack={goBack} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
       <main className="workspace-view">
         {!treeData ? <WorkspaceLoading language={lang} error={error} /> : <Suspense fallback={<WorkspaceLoading language={lang} />}>
         {activeView === 'passive' && (
@@ -1158,6 +1277,8 @@ function AuthenticatedWorkspace() {
         settings={appSettings}
         onChange={handleSettingsChange}
         onClose={() => setSettingsOpen(false)}
+        gameLaunching={gameLaunching}
+        onLaunchGame={() => void handleLaunchGame()}
         backupBusy={backupBusy}
         backupNotice={backupNotice}
         onBackupExport={() => void handleBackupExport()}
@@ -1198,6 +1319,7 @@ function AuthenticatedWorkspace() {
       </div>}
     </div>
     </AgentWorkspace>
+    </GlobalNavigationProvider>
   )
 }
 
