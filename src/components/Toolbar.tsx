@@ -44,6 +44,7 @@ import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketMonitoringSnapshot } from '@/ty
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
 import { AgentLauncher } from '@/agent/AgentWorkspace'
+import { GlobalNavigation } from '@/components/GlobalNavigation'
 import {
   DEFAULT_ZOOM,
   MAX_ZOOM,
@@ -65,7 +66,7 @@ interface ToolbarProps {
   buildSourceUrl?: string | null
   onBuildNameChange: (name: string) => void
   saveStatus: 'saved' | 'dirty' | 'saving' | 'error'
-  onHome: () => void
+  onBack: () => void
   onLibrary: () => void
   onImport: () => void
   onSave: () => void
@@ -124,7 +125,7 @@ function TreeZoomControls() {
   )
 }
 
-export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onHome, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
+export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, monitoring, buildName, buildSource, buildSourceUrl, onBuildNameChange, saveStatus, onBack, onLibrary, onImport, onSave, onSaveCopy, onSettings, onTimer }: ToolbarProps) {
   const { t, lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const treeVersion = useTreeStore((state) => state.treeVersion)
@@ -258,7 +259,8 @@ export function Toolbar({ activeView, onViewChange, onTradeCenter, onCommunity, 
         </div>
 
         <div className="current-build">
-          <button className="icon-command compact back-command" onClick={onHome} title={l('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')} aria-label={l('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')}><ArrowLeft /></button>
+          <GlobalNavigation />
+          <button className="icon-command compact back-command" onClick={onBack} title={l('Go back', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')} aria-label={l('Go back', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')}><ArrowLeft /></button>
           <span className="current-build-profile">
             <span className="class-emblem">
               <TreeAssetImage sprite={characterImageSprite} alt="" decoding="async" fallback={className.slice(0, 1)} />

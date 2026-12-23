@@ -52,6 +52,7 @@ import { AuthGate, useAuth } from '@/components/AuthGate'
 import { AUTH_ENABLED } from '@/engine/authConfig'
 import { configureAnalytics, trackAnalytics } from '@/engine/analytics'
 import { AgentWorkspace } from '@/agent/AgentWorkspace'
+import { GlobalNavigationProvider, type GlobalNavigationTarget } from '@/components/GlobalNavigation'
 import type { AgentAction, AgentBuildSnapshot, AgentTask } from '@/types/agent'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
@@ -83,7 +84,7 @@ function AuthenticatedWorkspace() {
   const agentWeaponSet = useTreeStore((state) => state.activeWeaponSet)
   const hashLoadedRef = useRef(false)
   const cleanSignatureRef = useRef('')
-  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays'
+  type AppScreen = GlobalNavigationTarget
   const [{ screen, history, hasOpenBuild }, setNavigation] = useState<{
     screen: AppScreen
     history: AppScreen[]
@@ -1057,6 +1058,45 @@ function AuthenticatedWorkspace() {
     setScreen('reference')
   }, [setScreen])
   useEffect(() => window.pob2Reference?.onOpenRequested?.(() => openReference()), [openReference])
+  const handleGlobalNavigation = useCallback((target: GlobalNavigationTarget) => {
+    if (target === 'center') {
+      requestHome()
+      return
+    }
+    if (target === 'editor') {
+      if (hasOpenBuild) setScreen('editor')
+      return
+    }
+    if (target === 'reference') {
+      openReference()
+      return
+    }
+    if (target === 'library') {
+      openLibrary()
+      return
+    }
+    if (target === 'trade') {
+      openTradeCenter()
+      return
+    }
+    if (target === 'community') {
+      openCommunity()
+      return
+    }
+    if (target === 'campaign-stats') {
+      openCampaignStats()
+      return
+    }
+    if (target === 'currency') {
+      setScreen('currency')
+      return
+    }
+    if (target === 'game-overlays') {
+      openGameOverlays()
+      return
+    }
+    setScreen('about')
+  }, [hasOpenBuild, openCampaignStats, openCommunity, openGameOverlays, openLibrary, openReference, openTradeCenter, requestHome, setScreen])
   useEffect(() => {
     const bridge = window.pob2Desktop
     if (!bridge?.getTimerVisibility || !bridge.onTimerVisibilityChanged) return
@@ -1191,6 +1231,7 @@ function AuthenticatedWorkspace() {
   }
 
   return (
+    <GlobalNavigationProvider active={screen} canOpenEditor={hasOpenBuild} onNavigate={handleGlobalNavigation}>
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'editor' ? ' build-editor-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
@@ -1210,9 +1251,9 @@ function AuthenticatedWorkspace() {
         : screen === 'community'
           ? <CommunityPage suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'trade'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} backTarget={history[history.length - 1]} buildName={buildName} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
           : <>
-      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onHome={requestHome} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onBack={goBack} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
       <main className="workspace-view">
         {!treeData ? <WorkspaceLoading language={lang} error={error} /> : <Suspense fallback={<WorkspaceLoading language={lang} />}>
         {activeView === 'passive' && (
@@ -1278,6 +1319,7 @@ function AuthenticatedWorkspace() {
       </div>}
     </div>
     </AgentWorkspace>
+    </GlobalNavigationProvider>
   )
 }
 

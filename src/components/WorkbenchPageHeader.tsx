@@ -7,25 +7,25 @@ import { useTranslation } from '@/i18n/useTranslation'
 import { uiText } from '@/i18n/uiLocale'
 import { AccountStatus } from '@/components/AuthGate'
 import { AgentLauncher } from '@/agent/AgentWorkspace'
+import { GlobalNavigation, type GlobalNavigationMode } from '@/components/GlobalNavigation'
 
 interface WorkbenchPageHeaderProps {
   title: string
   subtitle?: string
-  backLabel?: string
   actions?: ReactNode
   inlineContent?: ReactNode
   children?: ReactNode
   className?: string
   onBack: () => void
+  navigationMode?: GlobalNavigationMode
   onSettings: () => void
   onCommunity?: () => void
   onRestoreWindowFrame?: () => void
 }
 
-export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, inlineContent, children, className, onBack, onSettings, onCommunity, onRestoreWindowFrame }: WorkbenchPageHeaderProps) {
+export function WorkbenchPageHeader({ title, subtitle, actions, inlineContent, children, className, onBack, navigationMode = 'menu', onSettings, onCommunity, onRestoreWindowFrame }: WorkbenchPageHeaderProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
-  const back = backLabel ?? l('Back to previous page', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')
   const restoreWindowFrame = l('Restore window frame', '恢复窗口边框', '恢復視窗邊框', '창 테두리 복원')
   return (
     <header className={['workbench-header', !children && 'workbench-page-header', inlineContent && 'has-inline-content', className].filter(Boolean).join(' ')}>
@@ -35,7 +35,8 @@ export function WorkbenchPageHeader({ title, subtitle, backLabel, actions, inlin
           <span><strong>{SUPERPOE_NAME}</strong><small>{SUPERPOE_VERSION_LABEL}</small></span>
         </div>
         <div className="market-shell-title">
-          <button type="button" className="icon-command compact" onClick={onBack} title={back} aria-label={back}><ArrowLeft /></button>
+          {navigationMode === 'menu' && <GlobalNavigation />}
+          <button type="button" className="icon-command compact back-command" onClick={onBack} title={l('Go back', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')} aria-label={l('Go back', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')}><ArrowLeft /></button>
           <span><strong role="heading" aria-level={1}>{title}</strong>{subtitle && <small>{subtitle}</small>}</span>
         </div>
         {inlineContent}

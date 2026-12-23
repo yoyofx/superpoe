@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
+import { GlobalNavigation } from '@/components/GlobalNavigation'
 import {
   createReferenceSiteId,
   DEFAULT_REFERENCE_SITES,
@@ -732,10 +733,18 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       </header>
       : <WorkbenchPageHeader
         title={l('Reference', '资料参考', '資料參考', '참고 자료')}
+        navigationMode="workspace"
         onBack={onBack}
         onSettings={onSettings}
         onCommunity={onCommunity}
-      />}
+      >
+        <div className="workspace-tabs-bar has-global-navigation">
+          <nav className="workspace-tabs" aria-label={l('Reference workspace', '资料参考功能', '資料參考功能', '참고 자료 기능')}>
+            <button className="active" aria-current="page"><BookOpen /><span>{l('Reference', '资料参考', '資料參考', '참고 자료')}</span></button>
+            <GlobalNavigation mode="workspace" />
+          </nav>
+        </div>
+      </WorkbenchPageHeader>}
     <div className={`build-center reference-hub-page${overlayWindow ? ' reference-hub-page-overlay' : ''}`}>
       <div className="reference-browser-screen">
         <section className={`reference-browser-shell${showNinjaGuide ? ' has-ninja-guide' : ''}`} aria-label={l('Multi-tab reference browser', '多标签资料浏览器', '多分頁資料瀏覽器', '멀티탭 참고 브라우저')}>

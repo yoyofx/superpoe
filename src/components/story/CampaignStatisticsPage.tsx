@@ -17,8 +17,7 @@ export function CampaignStatisticsPage({ onBack, onSettings, ...nav }: Props) {
   return <>
     <WorkbenchPageHeader
       title={uiText(lang, 'Campaign statistics', '竞速统计', '競速統計', '캠페인 통계')}
-      onBack={onBack}
-      onSettings={onSettings}
+      onBack={onBack} onSettings={onSettings}
       onCommunity={nav.onCommunity}
     />
     <div className="story-guide campaign-stats-page">

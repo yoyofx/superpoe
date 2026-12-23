@@ -69,7 +69,11 @@ export class GameClipboardService {
     // A visible result window or another foreground app can still own focus.
     // Bring the game forward before injecting Ctrl+C, otherwise the copy goes
     // to the wrong window and looks like an intermittent permission failure.
-    if (game?.focusGame() === true) await delay(60)
+    // Only activate the game when another window currently owns focus. Once
+    // the first item has been captured, repeated hover reads can keep using
+    // the foreground game without bouncing focus between the game and an
+    // always-on-top result window.
+    if (!game?.getForegroundClient() && game?.focusGame() === true) await delay(60)
     // Use a unique sentinel instead of relying on clipboard.clear(). Some game
     // clients publish the copied item asynchronously and Electron can otherwise
     // briefly return the previous clipboard owner while the copy is in flight.

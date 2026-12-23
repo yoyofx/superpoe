@@ -3,9 +3,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const revision = '3619874fdaf1011dee0d3fa8e577a89a242d303b' // GameHelper2 v3.0.9
+const revision = 'b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee' // GameHelper2 v3.0.11
 const digests = {
-  important_tgt_files: 'f2c36ed7eb308c1e62af37da4667eef6646c275e6d7b83a69bd88262e3597295',
+  important_tgt_files: 'f71fb0b33d39123015d14a91c0393ffacaaf757f0d967d4151f7a7924766263e',
   boss_arena_tgt_files: '26d85ab9d1d75216a2f1386df78a2f7cc0b65c202f0cd74504af4c8d42961735',
   stairs_tgt_files: 'ef83cca1b31fe7480d8e7ee53622a838112a9c27654bb5e8649dbed5b9e30aa5',
 }

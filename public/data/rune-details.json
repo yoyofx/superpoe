@@ -7390,7 +7390,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Fire a skyward shot that whips up a fiery Vortex where it lands, dealing Fire damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Vortex are sucked into it, causing the Vortex to spit out a ring of copied Projectiles. Vortices last for a duration, or until they have copied a number of Projectiles. Copied Projectiles can be copied by other Vortices."
+            "Fire a skyward shot that whips up a fiery Vortex where it lands, dealing Fire damage over time and Hindering enemies standing in it. Arrows, thrown Spears and Crossbow bolts fired at the Vortex are sucked into it, causing the Vortex to spit out a ring of copied Projectiles. Vortices last for a duration, or until they have copied a number of Projectiles. Copied Projectiles can be copied by other Vortices. Returning Projectiles cannot be copied."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -8686,7 +8686,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, Fire Spells you use yourself will also summon Raging Spirits, which are short-lived flaming skulls that rush at nearby enemies and rapidly Attack them, ignoring commands. Enemies will not directly engage these Minions, and can pass through them."
+            "While active, Fire Spells you or your Meta Minions use will also summon Raging Spirits, which are short-lived flaming skulls that rush at nearby enemies and rapidly Attack them, ignoring commands. Enemies will not directly engage these Minions, and can pass through them."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -9585,7 +9585,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "While active, Fire Spells you use yourself will also manifest a Spirit of Solerai for a short time. These invulnerable Spirits seek out enemies and cast your Spiritfire Spell."
+            "While active, Fire Spells you or your Meta Minions use will also manifest a Spirit of Solerai for a short time. These invulnerable Spirits seek out enemies and cast your Spiritfire Spell."
           ],
           "localizedStats": {
             "ko-KR": [
@@ -9608,6 +9608,37 @@
         "zh-rCN": "索瑞之灵",
         "zh-rTW": "索拉萊之魂",
         "en": "Spirits of Solerai"
+      }
+    },
+    "abyssalpact": {
+      "name": "Abyssal Pact",
+      "variants": {
+        "skill": {
+          "type": "Skill",
+          "stats": [
+            "Sacrifice some of a damageable Minion's life to deal Physical damage in an area around it."
+          ],
+          "localizedStats": {
+            "zh-rTW": [
+              "獻祭可受傷的召喚物的部分生命，對其周圍造成範圍物理傷害。"
+            ],
+            "zh-rCN": [
+              "Sacrifice some of a damageable Minion's life to deal Physical damage in an area around it."
+            ],
+            "ko-KR": [
+              "피해를 받을 수 있는 소환수의 생명력을 일부 희생하여 소환수 주변의 일정 범위에 물리 피해를 줍니다."
+            ],
+            "en": [
+              "Sacrifice some of a damageable Minion's life to deal Physical damage in an area around it."
+            ]
+          }
+        }
+      },
+      "localizedNames": {
+        "zh-rTW": "深淵冥約",
+        "zh-rCN": "Abyssal Pact",
+        "ko-KR": "심연의 맹약",
+        "en": "Abyssal Pact"
       }
     },
     "attrition": {
@@ -10785,33 +10816,6 @@
         "zh-rTW": "克拉里的審判",
         "ko-KR": "켈라리의 심판",
         "en": "Kelari's Judgement"
-      }
-    },
-    "abyssalapparition": {
-      "name": "Abyssal Apparition",
-      "variants": {
-        "skill": {
-          "type": "Skill",
-          "stats": [
-            "Consume a Power Charge when you cast a damaging Spell to trigger an Abyssal Apparition who will also cast that same Spell for you. Does not work with Channelling Spells, Spells with a Cooldown, Triggered Spells, Spells granted by items, or Spells which already consume a Power Charge. This Skill is not directly Supportable."
-          ],
-          "localizedStats": {
-            "ko-KR": [
-              "피해를 주는 주문을 시전할 때 권능 충전을 소모하여 심연의 유령을 발동시킵니다. 심연의 유령도 같은 주문을 시전합니다. 집중 유지 주문, 재사용 대기시간이 있는 주문, 발동형 주문, 아이템이 부여하는 주문, 이미 권능 충전을 소모하는 주문에는 적용되지 않습니다. 이 스킬은 직접 보조를 받을 수 없습니다."
-            ],
-            "zh-rCN": [
-              "当你施放一个伤害性的法术时，消耗一个暴击球触发一个深渊幻象，深渊幻象会和你施放同样的法术。无法施放持续吟唱法术、具有冷却时间的法术、触发法术、物品赋予的法术或已消耗一个暴击球的法术。此技能无法直接辅助。"
-            ],
-            "zh-rTW": [
-              "當你施放傷害型法術，會消耗一個暴擊球來觸發深淵幻象，它會和你施放同一個法術。無法使用引導法術、具有冷卻時間的法術、觸發法術、物品賦予的法術，或是已消耗暴擊球的法術。此技能無法直接提供輔助。"
-            ]
-          }
-        }
-      },
-      "localizedNames": {
-        "ko-KR": "심연의 유령",
-        "zh-rCN": "深渊幻象",
-        "zh-rTW": "深淵幻象"
       }
     },
     "acidicconcoction": {
@@ -13935,7 +13939,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup, pushing through enemies and exploding when crashing into obstacles that cannot be pushed. Provides a Banner Aura while Channelling which is placed when the charge ends. The speed of this Skill is affected by movement speed insteaf of Attack speed."
+            "Build Glory by Attacking enemies. When you have maximum Glory, you may Channel to ride into battle on the Liberator's Chariot, causing significant Stun buildup and exploding when crashing into obstacles. Provides a Banner Aura while Channelling which is placed when the charge ends. The speed of this Skill is affected by movement speed instead of Attack speed."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -14553,7 +14557,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Summons a Spirit of Ngamahu when you Hit enemies with Ancestrally Boosted Fire Spells. Spirits of Ngamahu seek out enemies and cast your Ancestral Flame spell."
+            "While active, manifest a Spirit of Ngamahu when you or your Meta Minions Hit enemies with Ancestrally Boosted Fire Spells. Spirits of Ngamahu seek out enemies and cast your Ancestral Flame spell."
           ],
           "localizedStats": {
             "zh-rCN": [
@@ -15070,7 +15074,7 @@
         "skill": {
           "type": "Skill",
           "stats": [
-            "Coat your weapon in frost and hurl it at the target location, enveloping it in an icy Tempest. Projectiles that touch the Tempest are copied and Trigger a burst of ice at the end of their flight. Slamming the Tempest Triggers bursts of ice under nearby enemies. Reusing this Skill recalls your weapon."
+            "Coat your weapon in frost and hurl it at the target location, enveloping it in an icy Tempest. Non-Returning Projectiles that touch the Tempest are copied and Trigger a burst of ice at the end of their flight. Slamming the Tempest Triggers bursts of ice under nearby enemies. Reusing this Skill recalls your weapon."
           ],
           "localizedStats": {
             "zh-rCN": [

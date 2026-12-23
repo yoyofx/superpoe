@@ -6,7 +6,7 @@
 
 | 来源 | 用途与版本 |
 | --- | --- |
-| GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `3619874fdaf1011dee0d3fa8e577a89a242d303b`（v3.0.9）。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 及本机 1.0 实测。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
+| GameHelper2 | 地图雷达日常同步的主上游。兴趣点规则和小地图雷达行为同步至 `b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`（v3.0.11）。进程入口特征码和副本结构参考提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 及本机 1.0 实测。游戏更新后可对照这里的地形规则、UI 元素和读取结构变更。 [Radar.cs](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/Plugins/Radar/Radar.cs) · [MapUiElement.cs](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/GameOffsets/Objects/UiElement/MapUiElement.cs) · [StaticOffsetsPatterns.cs](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/GameOffsets/StaticOffsetsPatterns.cs) · [兴趣点规则表](https://github.com/gordin/gamehelper2/blob/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/Plugins/Radar/important_tgt_files.txt) · [提交记录](https://github.com/gordin/gamehelper2/commits/) |
 | PoE2DB 区域资料 | 区域页面提供区域 ID、国服和国际服名称，以及等级、传送点、首领、任务、兴趣点和路线说明等详细内容，作为地图雷达维护的参考来源。 [PoE2DB](https://poe2db.tw/) · [葛瑞爾林示例](https://poe2db.tw/cn/The_Grelwood) |
 
 ## 内存读取与 GameStates 特征码
@@ -20,6 +20,9 @@ Windows 版 Electron 主进程通过 `ReadProcessMemory` 只读访问游戏进�
 2026-12-12 对照 GameHelper2 提交 `0e20ddc148d92e8b270fa1d0d3054f79ce22f5e6` 和 1.0 基线 `b28fdb7d65fae93813a64a2a0962c0919aa6e13b` 后，房间模型读取已改用 `Animated + 0x438` 直接取得 `ModelFileRecord`。在本机 1.0 客户端中，`Game States` 特征码通过实测，地图界面根节点和多项 `AreaInstance` 字段需要使用实测偏移。雷达已适配这些偏移，并检查地图父节点和子节点的可见状态。雷达使用与固定上游提交的 SHA-256 一致的兴趣点规则表。 [1.0 实机复测](game-radar-client-analysis.md#2026-12-12-poe2-10-实机复测)
 
 2026-12-19 同步 GameHelper2 v3.0.9（`3619874fdaf1011dee0d3fa8e577a89a242d303b`）。`important_tgt_files.txt` 在 `G2_8` 新增立柱（巧匠石）兴趣点，另外两份规则表未变。[客户端复检](game-radar-client-analysis.md#2026-12-19-poe2-100c-客户端复检)同时确认当前客户端特征码仍能命中。雷达的大地图中心改为读取地图 UI 元素经父链和窗口缩放后的实际位置，并应用上游的 `0.6 / 0.3` 像素校准偏置；轮廓生成把最长边 2048 格以内的地图保留在原始网格分辨率，避免大地图中单格障碍和窄通道在抽样时丢失。 [规则版本](../electron/gameRadarRuleSource.ts) · [地图投影](../electron/gameRadarMemory.ts) · [轮廓提取](../electron/gameRadarOutline.ts)
+
+
+2026-12-22 更新到 GameHelper2 v3.0.11（`b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`）。三份规则表中只有 `important_tgt_files.txt` 发生变化，新增 Oriath Harbour 的 The Fair Marylene，并将 The Hideaway 的一个地形键更新为 `Town_Exit_Lower_01.tdtx:10-y:10`。当前 clean-room 读取器的入口特征码、结构偏移、地图投影、轮廓和寻路实现没有随这次规则同步改动。The Fair Marylene 暂无已核实的简中译名，雷达会按原文显示。 [v3.0.11 release](https://github.com/Gordin/GameHelper2/releases/tag/v3.0.11) · [规则提交](https://github.com/gordin/gamehelper2/commit/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee)
 
 ```text
 48 39 2D ?? ?? ?? ?? 0F 85 ?? ?? ?? ??
@@ -43,7 +46,7 @@ PoE2DB 的区域页面是剧情内容和地标标签的补充来源。以 [葛�
 
 ## 地标规则
 
-地图雷达直接读取 GameHelper2 v3.0.9（`3619874fdaf1011dee0d3fa8e577a89a242d303b`）的三份原始规则表。`important_tgt_files.txt` 有 385 条按区域匹配的兴趣点。`boss_arena_tgt_files.txt` 有 19 条首领房地形规则，`stairs_tgt_files.txt` 有 7 条楼梯规则，后两份表按地形匹配当前副本。开发版和安装版开启雷达时都先检查用户数据目录 `game-overlays` 的缓存。每份表独立校验 SHA-256 和下载，有效缓存可以离线使用。单表加载失败时，其余规则仍可用，下次启用雷达时会重试失败的表。 [上游规则目录](https://github.com/gordin/gamehelper2/tree/3619874fdaf1011dee0d3fa8e577a89a242d303b/Plugins/Radar) · [规则加载](../electron/gameRadarRuleSource.ts)
+地图雷达直接读取 GameHelper2 v3.0.11（`b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`）的三份原始规则表。`important_tgt_files.txt` 有 386 条按区域匹配的兴趣点。`boss_arena_tgt_files.txt` 有 19 条首领房地形规则，`stairs_tgt_files.txt` 有 7 条楼梯规则，后两份表按地形匹配当前副本。开发版和安装版开启雷达时都先检查用户数据目录 `game-overlays` 的缓存。每份表独立校验 SHA-256 和下载，有效缓存可以离线使用。单表加载失败时，其余规则仍可用，下次启用雷达时会重试失败的表。 [上游规则目录](https://github.com/gordin/gamehelper2/tree/b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee/Plugins/Radar) · [规则加载](../electron/gameRadarRuleSource.ts)
 
 | 上游规则键 | 匹配方式 |
 | --- | --- |

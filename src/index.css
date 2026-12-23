@@ -136,6 +136,8 @@ svg { flex: 0 0 auto; }
 .auth-password-form { display: grid; align-content: start; gap: 15px; padding: 20px; }
 .auth-password-form .dialog-footer { margin: 4px -20px -20px; }
 @media (prefers-reduced-motion: reduce) { .auth-gate-backdrop { animation: none; } }
+
+
 @media (max-width: 680px) {
   .auth-gate-ornament { height: 150px; opacity: .82; background-size: cover; background-position: center top; }
   .auth-gate-ornament::after { background-size: cover; background-position: center top; }
@@ -164,6 +166,26 @@ svg { flex: 0 0 auto; }
 .window-frame-restore-command svg { width: 14px; height: 14px; }
 
 .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-right: 1px solid #181818; }
+.global-navigation { position: relative; z-index: 1100; flex: 0 0 auto; }
+.global-navigation-trigger { height: 32px; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border: 1px solid #292929; border-radius: 16px; background: linear-gradient(180deg, #151515 0%, #080808 100%); color: #9d9d9d; font: inherit; font-size: 10px; cursor: pointer; box-shadow: inset 0 1px rgba(255, 255, 255, .06); }
+.global-navigation-trigger svg { width: 14px; height: 14px; }
+.global-navigation-trigger svg:last-child { width: 11px; height: 11px; color: #6f6f6f; transition: transform .16s ease; }
+.global-navigation-trigger:hover, .global-navigation-trigger.is-open { border-color: #777777; color: #e0e0e0; background: linear-gradient(180deg, #202020 0%, #111111 100%); }
+.global-navigation-trigger.is-open svg:last-child { transform: rotate(180deg); }
+.global-navigation-menu { position: absolute; z-index: 1200; top: calc(100% + 10px); left: 0; width: 480px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px; border: 1px solid #3a3a3a; border-radius: 18px; background: linear-gradient(180deg, rgba(20, 20, 20, .995) 0%, rgba(5, 5, 5, .995) 100%); box-shadow: 0 28px 64px rgba(0, 0, 0, .9), 0 10px 24px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 255, 255, .035), inset 0 1px rgba(255, 255, 255, .1); }
+.global-navigation-menu::before { content: ""; position: absolute; top: -6px; left: 22px; width: 10px; height: 10px; border-left: 1px solid #3a3a3a; border-top: 1px solid #3a3a3a; border-radius: 2px 0 0 0; background: #111111; transform: rotate(45deg); }
+.global-navigation-menu button { position: relative; z-index: 1; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 7px 6px 9px; border: 1px solid transparent; border-radius: 18px; background: transparent; color: #9d9d9d; font: inherit; font-size: 11px; line-height: 1.25; text-align: center; cursor: pointer; }
+.global-navigation-menu button svg { width: 18px; height: 18px; color: #717171; }
+.global-navigation-menu button:hover:not(:disabled) { border-color: #343434; background: linear-gradient(180deg, #202020 0%, #121212 100%); color: #e1e1e1; }
+.global-navigation-menu button:hover:not(:disabled) svg { color: #c2c2c2; }
+.global-navigation-menu button.active { border-color: #5a5a5a; background: linear-gradient(180deg, #2a2a2a 0%, #171717 100%); color: #eeeeee; box-shadow: inset 0 1px rgba(255, 255, 255, .1), 0 6px 16px rgba(0, 0, 0, .34); }
+.global-navigation-menu button.active svg { color: #dedede; }
+.global-navigation-menu button:disabled { color: #4e4e4e; cursor: default; }
+.global-navigation-menu button:disabled svg { color: #414141; }
+.global-navigation-menu button small { position: absolute; right: 6px; bottom: 4px; color: #8b8b8b; font-size: 8px; }
+
+
+
 .app-brand-logo { width: 34px; height: 34px; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .72)); }
 .app-brand > span:last-child { min-width: 0; }
 .app-brand strong { display: block; color: #dcdcdc; font: 500 18px Georgia, serif; }
@@ -282,6 +304,12 @@ svg { flex: 0 0 auto; }
 .workspace-tabs-divider { width: 1px; height: 22px; align-self: center; margin: 0 5px; background: #151515; box-shadow: 1px 0 rgba(0, 0, 0, .55); }
 .workspace-tabs button.workspace-global-entry { min-width: 126px; color: #aaaaaa; background: rgba(173, 173, 173, 0.014); }
 .workspace-tabs button.workspace-global-entry:hover { color: #d6d6d6; background: rgba(173, 173, 173, 0.044); }
+.has-global-navigation .workspace-tabs button {
+  flex: none;
+  white-space: nowrap;
+}
+.has-global-navigation .workspace-tabs button:focus-visible { outline-offset: -2px; }
+.has-global-navigation .workspace-tabs button > span:not(.monitoring-tab-icon) { display: inline; }
 .workspace-tabs button svg { width: 14px; height: 14px; }
 .workspace-tabs button small { min-width: 20px; padding: 1px 4px; border: 1px solid #1b1b1b; color: #727272; font-size: 9px; }
 .monitoring-entry .monitoring-tab-count { margin-left: 1px; border-color: #242424; color: #bababa; font-variant-numeric: tabular-nums; }
@@ -402,6 +430,9 @@ svg { flex: 0 0 auto; }
 .market-content.library-full .market-browser-host { display: none; }
 .market-content.library-full .equipment-library-panel { border-left: 0; }
 .equipment-library-panel { min-width: 0; min-height: 0; display: grid; grid-template-rows: 42px auto auto minmax(0, 1fr); border-left: 1px solid #1e1e1e; background: #040404; color: #a7a7a7; }
+.equipment-library-panel.filter-open { grid-template-rows: 32px minmax(0, 1fr); }
+.trade-helper-filter-container { min-width: 0; min-height: 0; overflow: hidden; display: grid; }
+.trade-helper-filter-container .market-filter-panel { min-height: 0; height: 100%; border-left: 0; }
 .equipment-library-status:empty { display: none; }
 .equipment-library-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 9px 0 12px; border-bottom: 1px solid #191919; background: #080808; }
 .equipment-library-header > span { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
@@ -620,7 +651,9 @@ svg { flex: 0 0 auto; }
 
 /* PoE 2 Trade Helper replica. The native market view stays in the first grid track. */
 .market-content.library-collapsed { grid-template-columns: minmax(0, 1fr) 52px; }
-.trade-helper-sidebar { position: relative; grid-template-rows: 32px minmax(0, 1fr); border-left: 1px solid #878787; background: linear-gradient(180deg, #060606, #020202); box-shadow: -4px 0 14px rgba(0, 0, 0, .72); color: #c8c8c8; font-family: Georgia, "Microsoft YaHei", serif; }
+.trade-helper-sidebar { position: relative; container: market-shortcuts / inline-size; border-left: 1px solid #878787; background: linear-gradient(180deg, #060606, #020202); box-shadow: -4px 0 14px rgba(0, 0, 0, .72); color: #c8c8c8; font-family: Georgia, "Microsoft YaHei", serif; }
+.trade-helper-sidebar,
+.trade-helper-sidebar.filter-open { grid-template-rows: auto minmax(0, 1fr); }
 .trade-helper-sidebar button { font: inherit; }
 .trade-helper-header { min-width: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 0 8px 0 12px; border-bottom: 1px solid #878787; background: linear-gradient(#0a0a0a, #04040411); box-shadow: 0 2px 8px rgba(0, 0, 0, .45); color: #c8c8c8; }
 .trade-helper-header > svg { width: 16px; height: 16px; fill: currentColor; }
@@ -629,18 +662,62 @@ svg { flex: 0 0 auto; }
 .trade-helper-header button, .trade-helper-folder button, .trade-helper-item button, .trade-helper-search button, .trade-helper-message button { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 1px solid #1e1e1e; border-radius: 3px; background: #070707; color: #77777777; cursor: pointer; }
 .trade-helper-header button:hover, .trade-helper-folder button:hover, .trade-helper-item button:hover, .trade-helper-search button:hover { border-color: #9b9b9b; color: #e4e4e4; background: #0d0d0d; }
 .trade-helper-header button svg, .trade-helper-folder button svg, .trade-helper-item button svg, .trade-helper-search button svg, .trade-helper-message button svg { width: 14px; height: 14px; }
-.trade-helper-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 4px 4px 0; border-bottom: 1px solid #1d1d1d; background: #020202; }
-.trade-helper-tabs button { position: relative; top: 1px; border: 1px solid transparent; border-bottom: 0; border-radius: 3px 3px 0 0; background: #050505; color: #77777777; cursor: pointer; font-size: 11px; }
-.trade-helper-tabs button:hover { color: #e0e0e0; background: #0a0a0a; }
-.trade-helper-tabs button.active { border-color: #1f1f1f; border-top: 2px solid #9b9b9b; background: linear-gradient(#0a0a0a, #080808); color: #c8c8c8; }
-.trade-helper-header-with-tabs { grid-template-columns: minmax(94px, 34%) minmax(0, 1fr) auto; gap: 7px; padding-left: 9px; }
+.trade-helper-header-with-tabs {
+  grid-template-columns: minmax(88px, 32%) minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 5px 8px 5px 9px;
+}
 .trade-helper-header-brand { min-width: 0; display: flex; align-items: center; gap: 6px; }
 .trade-helper-header-brand > svg { width: 15px; height: 15px; flex: 0 0 auto; fill: currentColor; }
 .trade-helper-header-brand strong { min-width: 0; font-size: 13px; }
-.trade-helper-header-with-tabs .trade-helper-tabs { min-width: 0; height: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 4px 0 0; border: 0; background: transparent; }
-.trade-helper-header-with-tabs .trade-helper-tabs button { width: auto; min-width: 0; height: auto; min-height: 0; display: block; overflow: hidden; padding: 0 5px; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.trade-helper-header-with-tabs .trade-helper-tabs button.active { border-top-width: 2px; }
+.trade-helper-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+.trade-helper-tabs [data-tab='market'] { --shortcut-accent: #dcb475; }
+.trade-helper-tabs [data-tab='items'] { --shortcut-accent: #80c4a9; }
+.trade-helper-tabs [data-tab='searches'] { --shortcut-accent: #bda2df; }
+.trade-helper-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--shortcut-accent) 48%, #565656);
+  border-radius: 8px;
+  background: linear-gradient(#292929, #1a1a1a);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 2px 3px #0009;
+  color: #e0e0e0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.trade-helper-tabs button svg { flex: 0 0 auto; color: var(--shortcut-accent); }
+.trade-helper-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trade-helper-tabs button[aria-pressed='true'] {
+  border-color: var(--shortcut-accent);
+  background: linear-gradient(color-mix(in srgb, var(--shortcut-accent) 18%, #2b2b2b), #272727);
+  box-shadow: inset 0 -2px 0 var(--shortcut-accent), 0 2px 4px #0009;
+  color: #fff;
+}
+.trade-helper-tabs button:hover {
+  border-color: var(--shortcut-accent);
+  background: linear-gradient(color-mix(in srgb, var(--shortcut-accent) 24%, #292929), #2b2b2b);
+  color: #fff;
+}
+.trade-helper-tabs button:active { transform: translateY(1px); }
+.trade-helper-tabs button:focus-visible { outline: 2px solid #ddd; outline-offset: -2px; }
 .trade-helper-header-with-tabs .trade-helper-header-actions { min-width: 24px; }
+
+@container market-shortcuts (max-width: 350px) {
+  .trade-helper-header-with-tabs { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; }
+  .trade-helper-tabs { grid-row: 2; grid-column: 1 / -1; }
+  .trade-helper-header-with-tabs .trade-helper-header-actions { grid-row: 1; grid-column: 2; }
+}
 .trade-helper-actions { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 126px; gap: 6px; padding: 7px; border-bottom: 1px solid #141414; background: #030303; }
 .trade-helper-actions > button { min-height: 27px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #1e1e1e; border-radius: 3px; background: linear-gradient(#0d0d0d, #080808); color: #c8c8c8; cursor: pointer; font-size: 11px; }
 .trade-helper-actions > button:hover, .trade-helper-actions > button.selected { border-color: #9b9b9b; color: #e4e4e4; }
@@ -664,7 +741,7 @@ svg { flex: 0 0 auto; }
 .trade-helper-message { min-height: 32px; display: grid; grid-template-columns: minmax(0, 1fr) 24px; align-items: center; gap: 5px; padding: 5px 8px 5px 12px; border-bottom: 1px solid #272727; background: #0a0a0a; color: #b5b5b5; font: 10px/1.35 Arial, sans-serif; overflow-wrap: anywhere; }
 .trade-helper-message.error { border-color: #70423f; background: #281716; color: #d08681; }
 .trade-helper-message button { width: 22px; height: 22px; border: 0; background: transparent; }
-.trade-helper-workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: clamp(132px, 20%, 160px) minmax(0, 1fr); }
+.trade-helper-workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: clamp(148px, 22%, 190px) minmax(0, 1fr); }
 .trade-helper-workspace.no-directory { grid-template-columns: minmax(0, 1fr); }
 .trade-helper-workspace.directory-compact { grid-template-columns: 54px minmax(0, 1fr); }
 .trade-helper-workspace.market-tab { grid-template-columns: minmax(0, 1fr); }
@@ -1152,6 +1229,26 @@ svg { flex: 0 0 auto; }
 .equipment-try-on-window-footer > span { min-width: 0; color: #7f7f7f; font-size: 9px; line-height: 1.35; }
 .equipment-try-on-window-loading { width: 100%; height: 100%; display: grid; place-items: center; background: #040404; color: #7f7f7f; font-size: 11px; }
 .equipment-try-on-window-loading.error { padding: 24px; color: #d17872; line-height: 1.6; text-align: center; }
+.equipment-calculator-window { width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; border: 1px solid #292929; background: #050505; color: #d8d8d8; box-shadow: 0 18px 46px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.06); }
+.equipment-calculator-loading { display: grid; place-items: center; padding: 24px; color: #a4a4a4; font-size: 12px; line-height: 1.5; text-align: center; }
+.equipment-calculator-loading[role='alert'] { color: #d9867e; }
+.equipment-calculator-header { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 11px 17px; border-bottom: 1px solid #222; background: linear-gradient(180deg, #141414 0%, #090909 100%); -webkit-app-region: drag; }
+.equipment-calculator-header > div { min-width: 0; }
+.equipment-calculator-header span { display: block; color: #747474; font-size: 9px; letter-spacing: .12em; }
+.equipment-calculator-header h1 { display: flex; align-items: center; gap: 7px; margin: 4px 0 0; color: #e5e5e5; font: 600 17px/1.2 "Microsoft YaHei UI", sans-serif; }
+.equipment-calculator-header h1 svg { width: 17px; height: 17px; color: #bcbcbc; }
+.equipment-calculator-header p { overflow: hidden; margin: 6px 0 0; color: #8f8f8f; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.equipment-calculator-no-drag { -webkit-app-region: no-drag; }
+.equipment-calculator-header button { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; }
+.equipment-calculator-header button svg { width: 15px; height: 15px; }
+.equipment-calculator-content { min-height: 0; overflow-y: auto; padding: 10px 12px 16px; background: radial-gradient(500px 260px at 50% 0%, rgba(255,255,255,.035), transparent 72%), #050505; }
+.equipment-calculator-content .equipment-difference-panel { margin-top: 0; border: 1px solid #222; border-radius: 10px; background: rgba(9,9,9,.92); }
+.equipment-calculator-message { margin-top: 4px; padding: 14px; border: 1px solid #252525; border-radius: 10px; color: #b9b9b9; background: #0a0a0a; font-size: 11px; line-height: 1.6; }
+.equipment-calculator-footer { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-top: 1px solid #222; background: #080808; color: #858585; font-size: 10px; line-height: 1.4; }
+.equipment-calculator-footer > span { min-width: 0; flex: 1; }
+.equipment-calculator-retry { flex: 0 0 auto; min-height: 28px; padding: 5px 9px; border: 1px solid #3c3c3c; border-radius: 7px; background: #151515; color: #cfcfcf; font-size: 10px; cursor: pointer; }
+.equipment-calculator-retry:hover:not(:disabled) { border-color: #777; background: #202020; color: #fff; }
+.equipment-calculator-retry:disabled { cursor: wait; opacity: .55; }
 @media (max-width: 560px) {
   .equipment-try-on-window-footer { align-items: flex-end; flex-direction: column; }
   .equipment-try-on-window-footer > span { width: 100%; }
@@ -2137,6 +2234,9 @@ svg { flex: 0 0 auto; }
 }
 
 @media (max-width: 740px) {
+  .global-navigation-trigger { width: 32px; justify-content: center; padding: 0; }
+  .global-navigation-trigger > span, .global-navigation-trigger > svg:last-child { display: none; }
+  .global-navigation-menu { left: -6px; width: min(480px, calc(100vw - 20px)); }
   .center-app-bar { grid-template-columns: 170px 1fr; }
   .center-actions { display: flex; right: 10px; }
   .center-actions > :not(.account-status, .toolbar-community-button, .toolbar-game-overlays-button, .save-notice) { display: none; }
@@ -4041,11 +4141,15 @@ svg { flex: 0 0 auto; }
 .equipment-tree-chevron-placeholder { width: 28px; height: 28px; display: block; }
 .equipment-tree-leaf-marker { width: 28px; height: 28px; display: grid; place-items: center; }
 .equipment-tree-leaf-marker::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #272727; box-shadow: 0 0 5px rgba(179, 179, 179, .16); }
+.trade-helper-workspace .equipment-tree-row { grid-template-columns: minmax(0, 1fr); }
+.trade-helper-workspace .equipment-tree-row > .equipment-tree-chevron,
+.trade-helper-workspace .equipment-tree-row > .equipment-tree-chevron-placeholder,
+.trade-helper-workspace .equipment-tree-row > .equipment-tree-leaf-marker { display: none; }
 .equipment-tree-name, .equipment-tree-all-name { min-width: 0; height: 28px; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 5px; padding: 0 6px 0 0; border: 0; background: transparent; color: inherit; text-align: left; }
 .equipment-tree-name svg, .equipment-tree-all-name svg { width: 14px; height: 14px; color: #919191; }
 .equipment-tree-name > span, .equipment-tree-all-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .equipment-tree-name small, .equipment-tree-all-name small { color: #6f6f6f; font: 9px Arial, sans-serif; }
-.equipment-tree-node { position: relative; padding-left: calc(var(--equipment-tree-depth, 0) * 12px + 12px); }
+.equipment-tree-node { position: relative; padding-left: 12px; }
 .equipment-tree-node::before { content: ""; position: absolute; left: 7px; top: -2px; bottom: -2px; border-left: 1px solid #1c1c1c; opacity: .9; }
 .trade-helper-workspace.directory-compact .equipment-collection-tree { padding: 5px; }
 .trade-helper-workspace.directory-compact .equipment-tree-toolbar { display: flex; flex-direction: column; }
@@ -4705,7 +4809,6 @@ svg { flex: 0 0 auto; }
 .workspace-tabs button,
 .import-tabs button,
 .equipment-semantic-tabs button,
-.trade-helper-tabs button,
 .skill-inspector-tabs button,
 .skills-module-tabs button {
   border: 0;
@@ -4716,7 +4819,6 @@ svg { flex: 0 0 auto; }
 .workspace-tabs button:hover:not(:disabled),
 .import-tabs button:hover:not(:disabled),
 .equipment-semantic-tabs button:hover:not(:disabled),
-.trade-helper-tabs button:hover:not(:disabled),
 .skill-inspector-tabs button:hover:not(:disabled),
 .skills-module-tabs button:hover:not(:disabled) {
   border-color: transparent;
@@ -4726,7 +4828,6 @@ svg { flex: 0 0 auto; }
 .workspace-tabs button.active,
 .import-tabs button.active,
 .equipment-semantic-tabs button.active,
-.trade-helper-tabs button.active,
 .skill-inspector-tabs button.active,
 .skills-module-tabs button.active {
   border-color: transparent;
@@ -4938,7 +5039,6 @@ svg { flex: 0 0 auto; }
 .workspace-tabs button,
 .import-tabs button,
 .equipment-semantic-tabs button,
-.trade-helper-tabs button,
 .skill-inspector-tabs button,
 .skills-module-tabs button {
   border: 0;
@@ -4949,7 +5049,6 @@ svg { flex: 0 0 auto; }
 .workspace-tabs button:hover:not(:disabled),
 .import-tabs button:hover:not(:disabled),
 .equipment-semantic-tabs button:hover:not(:disabled),
-.trade-helper-tabs button:hover:not(:disabled),
 .skill-inspector-tabs button:hover:not(:disabled),
 .skills-module-tabs button:hover:not(:disabled) {
   border-color: transparent;
@@ -4959,7 +5058,6 @@ svg { flex: 0 0 auto; }
 .workspace-tabs button.active,
 .import-tabs button.active,
 .equipment-semantic-tabs button.active,
-.trade-helper-tabs button.active,
 .skill-inspector-tabs button.active,
 .skills-module-tabs button.active {
   border-color: transparent;
@@ -11534,6 +11632,39 @@ aside.build-center-nav .build-center-sponsor img { width: min(84px, 100%); }
   content: none;
 }
 
+@property --monitoring-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.superpoe-app > .market-shell-header .workspace-tabs .monitoring-entry:not(.active) {
+  border-color: #393939;
+  box-shadow: 0 0 7px rgba(212, 212, 212, .1);
+}
+
+.superpoe-app > .market-shell-header .workspace-tabs .monitoring-entry::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--monitoring-border-angle), transparent 72%, #505050 82%, #d0d0d0 96%, transparent);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 1;
+  animation: monitoring-border-sweep 3.6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes monitoring-border-sweep {
+  to { --monitoring-border-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .superpoe-app > .market-shell-header .workspace-tabs .monitoring-entry::before { animation: none; }
+}
+
 .superpoe-app > .workbench-header.market-shell-header .workspace-tabs button small {
   border-radius: 999px;
   border-color: rgba(149, 149, 149, 0.203);
@@ -14922,6 +15053,8 @@ aside.build-center-nav .build-center-sponsor img { width: min(84px, 100%); }
 }
 
 .superpoe-app.build-editor-screen > .workbench-header .current-build {
+  position: relative;
+  overflow: visible;
   gap: 9px;
   padding: 0 12px 0 10px;
   background: transparent;
@@ -14929,6 +15062,10 @@ aside.build-center-nav .build-center-sponsor img { width: min(84px, 100%); }
 
 .superpoe-app.build-editor-screen > .workbench-header .current-build::after {
   content: none;
+}
+
+.superpoe-app.build-editor-screen > .workbench-header .current-build:has(.global-navigation-trigger[aria-expanded='true']) {
+  z-index: 2;
 }
 
 .superpoe-app.build-editor-screen > .workbench-header .current-build-profile {
@@ -15301,6 +15438,46 @@ aside.build-center-nav .build-center-sponsor img { width: min(84px, 100%); }
   border-color: rgba(184, 184, 184, 0.265);
   background: rgba(185, 185, 185, 0.055);
   color: #eaeaea;
+}
+
+.superpoe-app > .workbench-header > .workspace-tabs-bar.has-global-navigation {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #343434 transparent;
+}
+
+.has-global-navigation .workspace-tabs {
+  flex: 1 0 auto;
+  gap: 4px;
+  padding-inline-end: 6px;
+}
+
+.has-global-navigation .workspace-tabs > .workspace-tabs-divider {
+  flex: 0 0 1px;
+  margin-inline-start: auto;
+}
+
+.superpoe-app > .workbench-header > .has-global-navigation .workspace-tabs button.workspace-global-entry {
+  min-width: max-content;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+
+.workbench-header > .has-global-navigation .workspace-tabs button.workspace-global-entry:not(.active) {
+  border: 1px solid rgba(149, 149, 149, .125);
+  background: rgba(150, 150, 150, .034);
+  color: #c4c4c4;
+}
+
+.workbench-header > .has-global-navigation .workspace-tabs button.workspace-global-entry:not(.active):hover:not(:disabled) {
+  border-color: rgba(184, 184, 184, .265);
+  background: rgba(185, 185, 185, .055);
+  color: #eaeaea;
+}
+
+.has-global-navigation .workspace-tabs button.workspace-global-entry:disabled {
+  opacity: .5;
+  cursor: default;
 }
 
 .superpoe-app.build-editor-screen > .workbench-header .workspace-tabs button.monitoring-entry .monitoring-tab-count {
@@ -28053,4 +28230,19 @@ body,
   .superpoe-app .import-dialog .import-footer-actions .import-submit-command:hover:not(:disabled) {
     transform: none;
   }
+}
+
+@media (max-width: 520px) {
+  .global-navigation-menu { width: min(320px, calc(100vw - 20px)); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Global navigation keeps the same rounded command treatment after the shared button rules. */
+.superpoe-app .global-navigation-trigger {
+  border-radius: 16px;
+}
+.superpoe-app .global-navigation-menu {
+  border-radius: 18px;
+}
+.superpoe-app .global-navigation-menu button {
+  border-radius: 18px;
 }
