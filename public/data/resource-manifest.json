@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T11:27:57.450225+00:00",
+  "generatedAt": "2026-12-24T13:55:18.355546+00:00",
   "dataVersion": "1_0",
   "sources": {
     "pathOfBuilding": {
@@ -229,8 +229,8 @@
     "skill: no upstream description for Poe2DB:Chance_to_Freeze (Chance to Freeze)",
     "skill: no upstream description for TriggeredMountainsWakePlayer (Mountain's Wake)"
   ],
-  "fileCount": 7178,
-  "totalBytes": 276918773,
+  "fileCount": 7241,
+  "totalBytes": 278363319,
   "files": [
     {
       "path": "assets/connectors/0_5/Character_orbit_intermediate0.png",
@@ -5719,8 +5719,8 @@
     },
     {
       "path": "assets/dds/0_5/sprite-index.json",
-      "size": 115313,
-      "hash": "85049150ef6390f4015f537f0da0c294a72adbd42a8f59487e6726d356c421f8"
+      "size": 165442,
+      "hash": "00927d26f7c567c937988321385f9fd640505d6c80221847391c350bc390498d"
     },
     {
       "path": "assets/dds/1_0/atlases/background-druid.webp",
@@ -5988,9 +5988,54 @@
       "hash": "887c310210d4d5d343e68d6d4dfe1caa74d8728f69a597eb3d6a30d38c833360"
     },
     {
+      "path": "assets/dds/1_0/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusbg.webp",
+      "size": 7802,
+      "hash": "f750c68609895d0d59d20bc5cc9c32e83c90bbc9fdfb46e614a258117fc7cdac"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusbgbuttonhover.webp",
+      "size": 10556,
+      "hash": "74e23dcc375b1fe3031ab2e253692252037663534a6008870fdf611f99a8c1c1"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusbgbuttonnormal.webp",
+      "size": 9816,
+      "hash": "2707ae9945db6f8ad664685591dfcbaa7ea9738913e8d6217b05693ab9bd091c"
+    },
+    {
       "path": "assets/dds/1_0/backgrounds/AscendancyMiddle.webp",
       "size": 4210,
       "hash": "64af62e7456544187e5b5cc09887ff155ed05e543645050793d17dc17b8a98e4"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/AssassinFrameLargeAllocated.webp",
+      "size": 21900,
+      "hash": "60534d184c462b01465360896843f9a1324e031d7d63f3355a1277b0e53fae4d"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/AssassinFrameLargeCanAllocate.webp",
+      "size": 21612,
+      "hash": "2ebf0aeb811a8d6c46a7154a674110d09711adfc345f0da97d0a57a7c2271949"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/AssassinFrameLargeNormal.webp",
+      "size": 20514,
+      "hash": "215a093a5e08a1178c50ee4e95d55126ec0c91b1a16ee367ef36d690030ad712"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/AssassinFrameSmallAllocated.webp",
+      "size": 11536,
+      "hash": "9502fe889287e12523a353ce2f4f2053c5c1e005ad2c4045f477e272d022f7f5"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/AssassinFrameSmallCanAllocate.webp",
+      "size": 11672,
+      "hash": "3d67e520698c35f66bc02b655b0b4acc8ca62d37a43836f1f92ba0feb977eeb0"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/AssassinFrameSmallNormal.webp",
+      "size": 11206,
+      "hash": "232ffdcda07993aeb6316782f5aa85f18ea96c89c690916fe1d7dba385e91d1c"
     },
     {
       "path": "assets/dds/1_0/backgrounds/Background2.webp",
@@ -6353,6 +6398,21 @@
       "hash": "a9700f334d476da2ddeadb1314bd2db85fd8fad65d27a0b86dded5cbd3bb2ca4"
     },
     {
+      "path": "assets/dds/1_0/backgrounds/GoldenNumber1.webp",
+      "size": 1710,
+      "hash": "c523f5442ea6749da17e4ff21ff7d7c81af6363219bdf7c668dae0de857dfadf"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/GoldenNumber2.webp",
+      "size": 3386,
+      "hash": "c8b65ef204955bfc36b7cd0e0b49632172ab7c4bbce8d414340bc4a6a0d5485c"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/GoldenNumber3.webp",
+      "size": 3606,
+      "hash": "e09f3c82eb1cd35878e278c6d021a68d01fd6e080b04c0e6f83eb6d7ef3c28ee"
+    },
+    {
       "path": "assets/dds/1_0/backgrounds/InfernalistFrameLargeAllocated.webp",
       "size": 21962,
       "hash": "fc7ca2afae9a5be5742c6a5ffe75dc846b960e9e020d502db1d502c1f39e79a2"
@@ -6381,6 +6441,36 @@
       "path": "assets/dds/1_0/backgrounds/InfernalistFrameSmallNormal.webp",
       "size": 11240,
       "hash": "a9700f334d476da2ddeadb1314bd2db85fd8fad65d27a0b86dded5cbd3bb2ca4"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/InfiltratorFrameLargeAllocated.webp",
+      "size": 21900,
+      "hash": "60534d184c462b01465360896843f9a1324e031d7d63f3355a1277b0e53fae4d"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/InfiltratorFrameLargeCanAllocate.webp",
+      "size": 21612,
+      "hash": "2ebf0aeb811a8d6c46a7154a674110d09711adfc345f0da97d0a57a7c2271949"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/InfiltratorFrameLargeNormal.webp",
+      "size": 20514,
+      "hash": "215a093a5e08a1178c50ee4e95d55126ec0c91b1a16ee367ef36d690030ad712"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/InfiltratorFrameSmallAllocated.webp",
+      "size": 11536,
+      "hash": "9502fe889287e12523a353ce2f4f2053c5c1e005ad2c4045f477e272d022f7f5"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/InfiltratorFrameSmallCanAllocate.webp",
+      "size": 11672,
+      "hash": "3d67e520698c35f66bc02b655b0b4acc8ca62d37a43836f1f92ba0feb977eeb0"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/InfiltratorFrameSmallNormal.webp",
+      "size": 11206,
+      "hash": "232ffdcda07993aeb6316782f5aa85f18ea96c89c690916fe1d7dba385e91d1c"
     },
     {
       "path": "assets/dds/1_0/backgrounds/InvokerFrameLargeAllocated.webp",
@@ -6443,6 +6533,36 @@
       "hash": "05aedf8cf236eb6199839bc1ddec44700fce047b6a840bb50e203aab3be1a1fe"
     },
     {
+      "path": "assets/dds/1_0/backgrounds/KnightFrameLargeAllocated.webp",
+      "size": 21900,
+      "hash": "60534d184c462b01465360896843f9a1324e031d7d63f3355a1277b0e53fae4d"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/KnightFrameLargeCanAllocate.webp",
+      "size": 21612,
+      "hash": "2ebf0aeb811a8d6c46a7154a674110d09711adfc345f0da97d0a57a7c2271949"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/KnightFrameLargeNormal.webp",
+      "size": 20514,
+      "hash": "215a093a5e08a1178c50ee4e95d55126ec0c91b1a16ee367ef36d690030ad712"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/KnightFrameSmallAllocated.webp",
+      "size": 11536,
+      "hash": "9502fe889287e12523a353ce2f4f2053c5c1e005ad2c4045f477e272d022f7f5"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/KnightFrameSmallCanAllocate.webp",
+      "size": 11672,
+      "hash": "3d67e520698c35f66bc02b655b0b4acc8ca62d37a43836f1f92ba0feb977eeb0"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/KnightFrameSmallNormal.webp",
+      "size": 11206,
+      "hash": "232ffdcda07993aeb6316782f5aa85f18ea96c89c690916fe1d7dba385e91d1c"
+    },
+    {
       "path": "assets/dds/1_0/backgrounds/LichFrameLargeAllocated.webp",
       "size": 21962,
       "hash": "fc7ca2afae9a5be5742c6a5ffe75dc846b960e9e020d502db1d502c1f39e79a2"
@@ -6501,6 +6621,36 @@
       "path": "assets/dds/1_0/backgrounds/Martial_ArtistFrameSmallNormal.webp",
       "size": 11240,
       "hash": "a9700f334d476da2ddeadb1314bd2db85fd8fad65d27a0b86dded5cbd3bb2ca4"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/Master_at_ArmsFrameLargeAllocated.webp",
+      "size": 21900,
+      "hash": "60534d184c462b01465360896843f9a1324e031d7d63f3355a1277b0e53fae4d"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/Master_at_ArmsFrameLargeCanAllocate.webp",
+      "size": 21612,
+      "hash": "2ebf0aeb811a8d6c46a7154a674110d09711adfc345f0da97d0a57a7c2271949"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/Master_at_ArmsFrameLargeNormal.webp",
+      "size": 20514,
+      "hash": "215a093a5e08a1178c50ee4e95d55126ec0c91b1a16ee367ef36d690030ad712"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/Master_at_ArmsFrameSmallAllocated.webp",
+      "size": 11536,
+      "hash": "9502fe889287e12523a353ce2f4f2053c5c1e005ad2c4045f477e272d022f7f5"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/Master_at_ArmsFrameSmallCanAllocate.webp",
+      "size": 11672,
+      "hash": "3d67e520698c35f66bc02b655b0b4acc8ca62d37a43836f1f92ba0feb977eeb0"
+    },
+    {
+      "path": "assets/dds/1_0/backgrounds/Master_at_ArmsFrameSmallNormal.webp",
+      "size": 11206,
+      "hash": "232ffdcda07993aeb6316782f5aa85f18ea96c89c690916fe1d7dba385e91d1c"
     },
     {
       "path": "assets/dds/1_0/backgrounds/NotableFrameAllocated.webp",
@@ -6923,6 +7073,11 @@
       "hash": "6c84e631ca89a0346a22439fc10741ab42a372a20c28bf353fffdaae34df326c"
     },
     {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryAttackAreaofEffectPattern.webp",
+      "size": 111496,
+      "hash": "5e95f472e9dbd4913a9ff1fbf6bf57fffc0bce6cd0f78424af161205631662d5"
+    },
+    {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryAttackPattern.webp",
       "size": 77138,
       "hash": "8d50bc53b7bd613a6dc10817f29793cf69d7b67485cea195325dd213c89dd848"
@@ -6993,6 +7148,11 @@
       "hash": "a1a316b4bb784044c0b057847fced55c86c7d4af4715f1213a4d603955a685d2"
     },
     {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryClawsPattern.webp",
+      "size": 94272,
+      "hash": "c1aa2b42eac644563ccff5f821ffbffe28b207a013072d13e909d62eba50a2fd"
+    },
+    {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryColdPattern.webp",
       "size": 137644,
       "hash": "b84b6b5138565d1296e5b36c5af633cc4045f563ba3fe711de5ca82c4a4b273a"
@@ -7016,6 +7176,11 @@
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryDamageOverTimePattern.webp",
       "size": 69140,
       "hash": "953437f74a979656e12dfbea1402d1ea0ed117018524a1b58cdcaa859981f4f3"
+    },
+    {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryDazePattern.webp",
+      "size": 93424,
+      "hash": "8800b1ddd78c3d1aed52130e3d39b2ddc818c65c79e82e131e2e19574464179f"
     },
     {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryDualWieldPattern.webp",
@@ -7063,9 +7228,19 @@
       "hash": "fd6582b7fa37c37101899f8290caad2bbf0e7d3a1bad1532c8921207a20b7e56"
     },
     {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryGrenadePattern.webp",
+      "size": 76318,
+      "hash": "09a72ad064f37a9aebd288af333e20582f6067baefe5edfe5898e336cc868b98"
+    },
+    {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryImpalePattern.webp",
       "size": 109148,
       "hash": "899da6010025aec3ab036ab1354bbab9217c97501d7f78a4cd3c79399b6f7812"
+    },
+    {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryImpalePattern2.webp",
+      "size": 99810,
+      "hash": "a3d17abfb095c1daeb4b136b934b66dbd39bf1169978896f4c81deada8441019"
     },
     {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryInstillationsPattern.webp",
@@ -7123,6 +7298,11 @@
       "hash": "c7a8bec02a0356e80ae329c55140fa4d99171514e38ac4fba658a82348f93cb4"
     },
     {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryPlantPattern.webp",
+      "size": 114566,
+      "hash": "ef4e8c53113f906017140f58cc1dd8ee403933baad782da2643eca55718a1606"
+    },
+    {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryPoisonPattern.webp",
       "size": 77188,
       "hash": "6c6eada0d169b9f72f949184878e28c4a5dfb8dc5cc6f44401725e8593df9342"
@@ -7131,6 +7311,11 @@
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryProjectilePattern.webp",
       "size": 99784,
       "hash": "308c92d86ab1149fb0710473cd108a2c5ad04e3abec08597686d95596b243884"
+    },
+    {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryReadyStancePattern.webp",
+      "size": 62850,
+      "hash": "1be4fed6084ceabe05885ee74da7f39c4a9896398f892e3e008ca70d6f47f85d"
     },
     {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryRecoveryPattern.webp",
@@ -7166,6 +7351,11 @@
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryStaffPattern.webp",
       "size": 73154,
       "hash": "a774df9f1d7e4045f1e5c483ee79c4df8f7d8c8e71458729e8b5ad4f4c5be9f7"
+    },
+    {
+      "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryStealthPattern.webp",
+      "size": 83148,
+      "hash": "12c6a58e62ea83a89497ee8d55123a53997344720591c9e37ea53c1ff8934b18"
     },
     {
       "path": "assets/dds/1_0/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryStunPattern.webp",
@@ -7333,6 +7523,11 @@
       "hash": "74988c65f8029de6454ecec6a777dc527207668606b9d05a006658244935d752"
     },
     {
+      "path": "assets/dds/1_0/frames/Pale_Sovereign_s_Demand.webp",
+      "size": 6256,
+      "hash": "5f51d7b97bdf199cb02a796a15403d0fa6bace24569809a05c1424294341e126"
+    },
+    {
       "path": "assets/dds/1_0/frames/Paranoia.webp",
       "size": 3932,
       "hash": "431cec266690d1a05421f25e3e48eab9f36dd9ad4535a2f99725f0e47618300f"
@@ -7471,6 +7666,126 @@
       "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenvaaljewelcircle2.webp",
       "size": 31456,
       "hash": "071ead9cf2bece67984f114c011f45554db1e6eb53155f5775925f3042f2d35d"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a1candlemass.webp",
+      "size": 7860,
+      "hash": "5fb36f533b7954332d302fa0f3b92733057d9a7dcb5cc1f967f67eb8b5c6408e"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a1skull.webp",
+      "size": 6070,
+      "hash": "3eac1a5a503fe39d530b9c8678a4f92c2a94705027c30c27787a8fc940066ec3"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a1wolfhead.webp",
+      "size": 6950,
+      "hash": "75ac675c17c20b659825c8c3cf7187738a9f7c15d6653d817014cb30fe69bea3"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a2altar.webp",
+      "size": 7578,
+      "hash": "ca68c1ab47d1cc15382d58c5a8f24b66ef6feefc29fc68b42ca8b582ad15af34"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a2altarleft.webp",
+      "size": 7524,
+      "hash": "7c6e23e8aa2d430109bd9a4c9a0a3f8ee210f981ae153b055a242a21d25be1e9"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a2altarright.webp",
+      "size": 7556,
+      "hash": "7cf7c5c205e6419e03d947ea6fcda23902c98bccf0ddcac8a694efb251883df2"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a2shrine.webp",
+      "size": 7374,
+      "hash": "33858bc0e1631fe9eea0ffc3c87ff279180b62ea591bb8747135aae552dea14b"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a3flamecore.webp",
+      "size": 5894,
+      "hash": "38e1d59c6e480999b3a9fa297d1b60ca705ce0bbb7c6f8b2d2d2a571349113e7"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a3potion.webp",
+      "size": 7526,
+      "hash": "14ce18fc728de82e1b8b3f9bee057458fc6acc291d6cb4a4812f8af39a170c05"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a3potionblue.webp",
+      "size": 7088,
+      "hash": "a981c60519d58835b45a544ff8e1ba4fddf48f97e65ef2d8fec9bc0b21a56444"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a3potiongreen.webp",
+      "size": 7212,
+      "hash": "9dfc3aca44c7ea84b583f774393a9b8dc0050eb0ca7d3c340ba46a7a95e8f8ab"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a3potionred.webp",
+      "size": 7126,
+      "hash": "9cf550a67e896bdbd64a9be57d28bbb137628f037d5f02b85bdfd8590d429e4a"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a3skull.webp",
+      "size": 5910,
+      "hash": "128eeee6168a0fcc004e99258539dfbaadba48f5518beb466019c5def1fbdba4"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4goddess.webp",
+      "size": 8998,
+      "hash": "fac0f0c9f0ac893dae00279a2553db60da687bd13d7c7c75c86c038ea8353181"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4goddessleft.webp",
+      "size": 9612,
+      "hash": "3bc1e0a891e83bf5cfc2df21877b2c8c35519f6549f9fe289bc30066538e3c67"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4goddessright.webp",
+      "size": 9570,
+      "hash": "d7b475b21ace502ba4f062c1f5b526d6c364382906db519ad50567e946f7b514"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4hinekora.webp",
+      "size": 6458,
+      "hash": "8be44e4e00ad653b3a991d1aefa962029f276ad3b38af0dbef9455259380d2d2"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4sharkfin.webp",
+      "size": 4848,
+      "hash": "78c971f9d2f317ed439fec94be0ec8d32da99ec84536ce75e576c967d5468ff6"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4tattoodex.webp",
+      "size": 4896,
+      "hash": "6d19ffd799ff2c694dc9a5bf4a9ba2f617a770a640947296c661d89d2628ebe4"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4tattooint.webp",
+      "size": 4828,
+      "hash": "e7ed0508e7dafcac1a1c8a007696154060c609f5f02c820f81b38d20920162b8"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a4tattoostr.webp",
+      "size": 5092,
+      "hash": "381794f57255154b4344ab6541248c0392c48878cbceff16acab6e30798ddc92"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a5skull.webp",
+      "size": 5880,
+      "hash": "ce7dc9a4006fbfaf082e2915a6bc1cd5bd840dc8c5c00e0cc7f2c3c318f99e50"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_a5vial.webp",
+      "size": 4862,
+      "hash": "be8a31f37855a11f310c3c3370d93104d5e758cdd2bf7520a3e622658268c7aa"
+    },
+    {
+      "path": "assets/dds/1_0/icons/art_textures_interface_2d_2dart_uiimages_ingame_passivetree_bonusicons_unknown.webp",
+      "size": 3734,
+      "hash": "dd05efd1d3ee46a7a0f5c41e4074c004357554295c859a88c9f3e37258fa6aca"
     },
     {
       "path": "assets/dds/1_0/icons/SkillIcons_ExplosiveGrenade.webp",
@@ -11029,8 +11344,8 @@
     },
     {
       "path": "assets/dds/1_0/sprite-index.json",
-      "size": 143171,
-      "hash": "5107b4ecaa154cdf5ddeb85dd9ea9294243785b87883fc29992d81d900657259"
+      "size": 204366,
+      "hash": "fa36a341989cc2aa0a833d0eb8ba1808bda0a231373608276ebf077bfd9dd09d"
     },
     {
       "path": "assets/items/poe2db/Art/2DArt/BuffIcons/Beetlebite.webp",
