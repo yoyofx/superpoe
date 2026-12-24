@@ -16,6 +16,11 @@ DATA = PUBLIC / "data"
 OUTPUT = DATA / "resource-manifest.json"
 POB = ROOT / "upstreams" / "PathOfBuilding-PoE2"
 GENERATED_EQUIPMENT_BASES = frozenset({"Energy Blade One Handed", "Energy Blade Two Handed"})
+GENERATED_EQUIPMENT_PREFIXES = ("Enriched ", "Runeforged ", "Runemastered ")
+
+
+def is_generated_equipment_base(name: str) -> bool:
+    return name in GENERATED_EQUIPMENT_BASES or name.startswith(GENERATED_EQUIPMENT_PREFIXES)
 
 
 def load_json(path: Path) -> Any:
@@ -103,7 +108,7 @@ def validate_and_collect(version: str) -> tuple[dict[str, Any], list[str]]:
     elif isinstance(item_bases.get("bases"), dict):
         allowed_bases = set(client_current_names)
         unknown_bases = sorted(
-            name for name in item_bases["bases"] if name not in allowed_bases and name not in GENERATED_EQUIPMENT_BASES
+            name for name in item_bases["bases"] if name not in allowed_bases and not is_generated_equipment_base(name)
         )
         if unknown_bases:
             errors.append(f"item bases: names absent from client BaseItemTypes: {', '.join(unknown_bases[:20])}")

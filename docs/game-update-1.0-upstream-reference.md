@@ -61,7 +61,7 @@
 
 | 来源 ID | 项目 | 远端 HEAD 或访问状态 | 当前锁定 | 备注 |
 | --- | --- | --- | --- | --- |
-| `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | tag `v0.27.0` · `fe64d19f40608af7595d4a737441c7651aa33e2f` | Lua manifest `fe64d19f...`，源文件 hash `b8859f33...` | 已同步 0.27.0，详见[0.27.0 更新记录](#35-2026-12-22-pob2-0270-更新记录) |
+| `SRC-POB2` | [PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) | tag `v0.28.0` · `e149e23ace8f0af29a50b385d0703c28b3b74701` | Lua manifest `e149e23a...`，源文件 hash `a6e33bdd...` | 已同步 0.28.0，详见[0.28.0 更新记录](#35-2026-12-24-pob2-0280-更新记录) |
 | `SRC-POECHARM` | [PoeCharm2](https://github.com/Chuanhsing/PoeCharm2) | `2e6bdc4879e89518ae92c40c95e7896cac141d55` | 资源 manifest `adc6e539...` | 当前工作区没有 `upstreams/PoeCharm2` checkout |
 | `SRC-XILETRADE` | [Xiletrade](https://github.com/maxensas/xiletrade) | `567db52d78b9c193b39b35c3ad485b59de30e79f` | data manifest `567db52d...` | 当前无本地 checkout；四语言目录按该提交归档同步并记录逐文件 SHA-256 |
 | `SRC-GAMEHELPER2` | [GameHelper2](https://github.com/gordin/gamehelper2) | `main` `b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee`，v3.0.11 | 结构读取参考 v3.0.11 和本机 1.0 实测，规则表固定在 `b671bbaaf115ebdcd00e1ddb153bb4ad86d08eee` | 新增 Oriath Harbour 的 The Fair Marylene，并修正 The Hideaway 地形键 |
@@ -102,17 +102,17 @@
 本地已同步 PoB2 `0.26.0` 的 Lua bundle，并生成 `1_0` Web 天赋树和 PoE2DB 规划器映射，各包含 5,422 个节点。发布前使用真实构筑回归装备解析、技能显示和计算。
 
 
-### 3.5 2026-12-22 PoB2 0.27.0 更新记录
+### 3.5 2026-12-24 PoB2 0.28.0 更新记录
 
-本轮将 PoB2 固定到 release `0.27.0`，提交为 `fe64d19f40608af7595d4a737441c7651aa33e2f`。运行时锁、Lua bundle、1_0 与 0_5 天赋树、装备底材、技能目录、符文详情和资源 manifest 已按同一源快照重建。源目录包含 1,346 个 Lua 文件，Lua bundle 包含 1,359 个文件。 [上游提交](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/commit/fe64d19f40608af7595d4a737441c7651aa33e2f) · [运行时锁](../pob-runtime.lock.json)
+本轮将 PoB2 固定到 release `0.28.0`，提交为 `e149e23ace8f0af29a50b385d0703c28b3b74701`。运行时锁、Lua bundle、1_0 与 0_5 天赋树、装备底材、技能目录、符文详情和资源 manifest 已按同一源快照重建。源目录包含 1,361 个 Lua 文件，Lua bundle 包含 1,374 个文件。 [上游提交](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/commit/e149e23ace8f0af29a50b385d0703c28b3b74701) · [运行时锁](../pob-runtime.lock.json)
 
 | 范围 | 结果 |
 | --- | --- |
-| 天赋树与资源 | 1_0 Web 天赋树更新到 5,443 个节点，并同步新增职业、升华、节点图标、orbit、connector 和 DDS 资源。旧的 0_4 资源仍保留。 |
-| Lua 运行时 | `pob-runtime.lock.json` 与 `public/pob-lua/manifest.json` 固定到 0.27.0，同步生成 browser worker 和 LuaJIT sidecar 使用的 bundle。 |
-| 装备与技能 | 重新生成 1,842 个装备底材、1,866 个技能目录项和 616 个符文/插槽详情。 |
+| 天赋树与资源 | 1_0 Web 天赋树更新到 5,459 个节点，并同步更新职业、升华、节点图标、orbit、connector 和 DDS 资源。0_5 资源继续保留，已移除不再使用的 0_4 资源。 |
+| Lua 运行时 | `pob-runtime.lock.json` 与 `public/pob-lua/manifest.json` 固定到 0.28.0，同步生成 browser worker 和 LuaJIT sidecar 使用的 bundle。 |
+| 装备与技能 | 重新生成 1,865 个装备底材、1,868 个技能目录项和 619 个符文/插槽详情。 |
 | 游戏规划器导出 | PoE2DB 1.0 规划器数据仍有 20 个节点没有官方 planner ID。映射文件保留空值，导出时会把这些节点报告为未映射，不伪造第三方 ID。 |
-| 外部图标与唯一装备目录 | 本轮在线图标同步因 poe2db 请求超时未刷新，已有索引继续使用。唯一装备目录的 PoB provenance 已同步到 0.27.0，条目内容没有在本轮重新抓取。 |
+| 外部图标与唯一装备目录 | 本轮完成 PoE2DB 图标、装备和技能目录同步。个别新技能的本地化页面仍由已有数据保留，唯一装备目录的 PoB provenance 已同步到 0.28.0。 |
 
 
 ### 3.6 2026-12-22 GameHelper2 v3.0.11 更新记录
@@ -168,11 +168,11 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 | --- | --- | --- |
 | Web 天赋树 | 生成器导出 `{id, orbit}` 连线，以及 `unlockConstraint`、`isFreeAllocate`、`isSwitchable`、`isMultipleChoiceVariant` 和 `isGrantedPassive` 等字段。 | 核对分配、寻路和取消分配是否符合 1.0 的节点约束。 [生成脚本](../scripts/gen_tree_data.py) · [分配逻辑](../src/engine/passiveAllocation.ts) |
 | 版本切换与导入 | 默认使用 `1_0`，同时保留 `0_5`。 | 按构筑记录的树版本加载，验证职业、升华、节点映射和武器组。 [树状态](../src/store/treeStore.ts) · [职业解析](../src/engine/treeClassResolution.ts) |
-| Lua 运行时 | 运行时锁固定到 PoB2 `0.27.0` 的 `fe64d19f40608af7595d4a737441c7651aa33e2f`。 | 用 LuaJIT fixture 校验计算结果，并验证装备解析和 Web Worker 回退。 [打包脚本](../scripts/build_pob_lua_bundle.py) · [Lua bridge](../src/engine/pobLuaRuntime.ts) |
+| Lua 运行时 | 运行时锁固定到 PoB2 `0.28.0` 的 `e149e23ace8f0af29a50b385d0703c28b3b74701`。 | 用 LuaJIT fixture 校验计算结果，并验证装备解析和 Web Worker 回退。 [打包脚本](../scripts/build_pob_lua_bundle.py) · [Lua bridge](../src/engine/pobLuaRuntime.ts) |
 | 装备、珠宝和词缀 | 底材生成器取 Lua 表的键，客户端目录按显示名查找。装备检查和比较、珠宝绑定与范围预览均使用 PoB 数据。 | 从行内 `name` 建立显示名索引，保留底材 Metadata 身份并处理同名记录。随 Lua bundle 同步底材、传奇、词缀及永恒珠宝数据，回归 Item Raw/XML、装备比较、珠宝绑定和范围计算。[底材脚本](../scripts/build_item_base_data.py) · [底材查找](../src/engine/itemBaseData.ts) · [珠宝面板](../src/components/JewelSocketPanel.tsx) |
 | 技能目录与图标 | 技能目录和图标索引单独从 PoB2 数据生成。 | 重新生成技能目录和图标索引，核对技能与辅助宝石 ID、插槽和计算。[技能目录](../scripts/build_skill_catalog.py) · [图标同步](../scripts/sync_poe2db_item_icons.py) |
 | 游戏规划器映射 | PoE2DB 当前 1.0 数据地址为 `data/passive-skill-tree/1.0/data_us.json`。映射脚本已为 `1_0` 固定到该来源，并保留 `--poe2db-version` 覆盖能力。 | 继续核对可分配节点覆盖与真实规划器导出，逐项验证节点 ID 对应关系。[映射脚本](../scripts/sync_build_planner_passives.py) |
-| 资源来源 | Lua manifest 与资源 manifest 均记录 PoB2 `0.27.0` 的同一提交。 | 重新生成资源后，核对上游 checkout、运行时锁和两份 manifest 记录的提交。 |
+| 资源来源 | Lua manifest 与资源 manifest 均记录 PoB2 `0.28.0` 的同一提交。 | 重新生成资源后，核对上游 checkout、运行时锁和两份 manifest 记录的提交。 |
 
 #### 4.2.2 构筑回归
 

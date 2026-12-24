@@ -2304,11 +2304,6 @@
     "w": 128,
     "h": 128
   },
-  "Art/2DArt/SkillIcons/passives/Stormweaver/AllDamageCanChill.dds": {
-    "file": "assets/dds/1_0/icons/SkillIcons_passives_Stormweaver_AllDamageCanChill.webp",
-    "w": 128,
-    "h": 128
-  },
   "Art/2DArt/SkillIcons/passives/Stormweaver/AllDamageCanShock.dds": {
     "file": "assets/dds/1_0/icons/SkillIcons_passives_Stormweaver_AllDamageCanShock.webp",
     "w": 128,
@@ -3766,6 +3761,56 @@
   },
   "Art/2DArt/SkillIcons/passives/trapsmax.dds": {
     "file": "assets/dds/1_0/icons/SkillIcons_passives_trapsmax.webp",
+    "w": 64,
+    "h": 64
+  },
+  "Art/2DArt/SkillIcons/passives/Bloodmage/BloodPhysicalDamageExtraGore.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_Bloodmage_BloodPhysicalDamageExtraGore.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/ChannellingAttacksNotable2.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_ChannellingAttacksNotable2.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/DancewithDeathKeystone.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_DancewithDeathKeystone.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/EvasionAndBlindNotable.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_EvasionAndBlindNotable.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/IncreasedChaosDamage.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_IncreasedChaosDamage.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/Infernalist/InfernalistInfernalHeat.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_Infernalist_InfernalistInfernalHeat.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/Stormweaver/AllDamageCanChill.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_Stormweaver_AllDamageCanChill.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/MineAreaOfEffectNode.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_MineAreaOfEffectNode.webp",
+    "w": 64,
+    "h": 64
+  },
+  "Art/2DArt/SkillIcons/passives/damagestaff.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_damagestaff.webp",
+    "w": 64,
+    "h": 64
+  },
+  "Art/2DArt/SkillIcons/passives/knockback.dds": {
+    "file": "assets/dds/1_0/icons/SkillIcons_passives_knockback.webp",
     "w": 64,
     "h": 64
   }

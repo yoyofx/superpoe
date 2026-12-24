@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T10:40:17.601Z",
+  "generatedAt": "2026-12-24T11:25:58.066Z",
   "treeVersion": "1_0",
   "source": {
     "path": "data/tree-web-1_0.json",
-    "sha256": "88b54a9c38b24595fbf6cbdb8ea5329146ed4acb598b8e8dc9aec4ab5ad58e29",
+    "sha256": "66554c5ec4015d823dc3bc4c43a320bf0be5fd3bc7a5e8c5edd0d3382e15d3b0",
     "upstream": "PathOfBuilding-PoE2 TreeData"
   },
-  "entryCount": 1347,
+  "entryCount": 1349,
   "ambiguousNameCount": 4,
   "entries": [
     {
@@ -290,16 +290,16 @@
       },
       "stats": {
         "en": [
-          "+1% to Maximum Resistances of each Elemental Damage Type you have been Hit with Recently"
+          "+2% to Maximum Resistances of each Elemental Damage Type you have been Hit with Recently"
         ],
         "zh-CN": [
-          "近期受到的每种元素伤害击中使你的抗性上限 +1%"
+          "近期受到的每种元素伤害击中使你的抗性上限 +2%"
         ],
         "zh-TW": [
-          "根據你近期被擊中的元素傷害種類增加+1%最大抗性"
+          "根據你近期被擊中的元素傷害種類增加+2%最大抗性"
         ],
         "ko-KR": [
-          "최근 4초 이내 명중당한 원소 피해 유형 각각에 대한 저항 최대치 +1%"
+          "최근 4초 이내 명중당한 원소 피해 유형 각각에 대한 저항 최대치 +2%"
         ]
       }
     },
@@ -4049,18 +4049,22 @@
       },
       "stats": {
         "en": [
+          "15% increased Fire Damage",
           "Damage Penetrates 15% Fire Resistance",
           "+10 to Strength"
         ],
         "zh-CN": [
+          "火焰伤害提高 15%",
           "伤害穿透 15% 火焰抗性",
           "+10 力量"
         ],
         "zh-TW": [
+          "增加15%火焰傷害",
           "傷害穿透 15% 火焰抗性",
           "+10 力量"
         ],
         "ko-KR": [
+          "화염 피해 15% 증가",
           "피해가 15%의 화염 저항 관통",
           "힘 +10"
         ]
@@ -4077,18 +4081,22 @@
       },
       "stats": {
         "en": [
+          "15% increased Cold Damage",
           "Damage Penetrates 15% Cold Resistance",
           "+10 to Intelligence"
         ],
         "zh-CN": [
+          "冰霜伤害提高 15%",
           "伤害穿透 15% 冰霜抗性",
           "+10 智慧"
         ],
         "zh-TW": [
+          "增加 15% 冰冷傷害",
           "傷害穿透15%冰冷抗性",
           "+10 智慧"
         ],
         "ko-KR": [
+          "냉기 피해 15% 증가",
           "피해가 냉기 저항 15% 관통",
           "지능 +10"
         ]
@@ -4105,18 +4113,22 @@
       },
       "stats": {
         "en": [
+          "15% increased Lightning Damage",
           "Damage Penetrates 15% Lightning Resistance",
           "+10 to Dexterity"
         ],
         "zh-CN": [
+          "闪电伤害提高 15%",
           "伤害穿透 15% 的闪电抗性",
           "+10 敏捷"
         ],
         "zh-TW": [
+          "增加15%閃電傷害",
           "傷害穿透15%閃電抗性",
           "+10 敏捷"
         ],
         "ko-KR": [
+          "번개 피해 15% 증가",
           "피해가 번개 저항 15% 관통",
           "민첩 +10"
         ]
@@ -4519,15 +4531,19 @@
       },
       "stats": {
         "en": [
+          "+1 to Level of all Fire Skills",
           "Ignites you inflict deal Damage 15% faster"
         ],
         "zh-CN": [
+          "所有火焰技能等级 +1",
           "你造成的点燃的伤害生效速度加快 15%"
         ],
         "zh-TW": [
+          "所有火焰技能的等級+1",
           "你造成的點燃傷害加速 15%"
         ],
         "ko-KR": [
+          "모든 화염 스킬 레벨 +1",
           "플레이어가 유발한 점화가 피해 15% 가속"
         ]
       }
@@ -10586,13 +10602,13 @@
       },
       "stats": {
         "en": [
-          "Skills which Throw Traps have +1 Cooldown Use"
+          "Skills which Throw Traps have +1 Cooldown use"
         ],
         "zh-CN": [
           "陷阱投掷技能 +1 冷却时间次数"
         ],
         "zh-TW": [
-          "投擲陷阱的技能 +1 冷卻使用次數"
+          "投擲陷阱的技能+1冷卻使用次數"
         ],
         "ko-KR": [
           "덫 투척 스킬의 재사용 횟수 +1회"
@@ -10776,16 +10792,16 @@
       },
       "stats": {
         "en": [
-          "Non-Keystone Passive Skills in Medium Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
+          "Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
         ],
         "zh-CN": [
-          "已配置的钥石天赋的中等范围内的非钥石天赋无需连接到你的天赋树即可配置"
+          "Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
         ],
         "zh-TW": [
-          "天賦樹中在已配置的關鍵天賦中型範圍內未連結的非關鍵天賦仍然可以配置"
+          "Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
         ],
         "ko-KR": [
-          "할당된 핵심노드 패시브 스킬의 중형 반경 내 비-핵심노드 패시브 스킬이 트리와 연결되지 않아도 할당 가능"
+          "^7Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected^8 ~ ^7your tree"
         ]
       }
     },
@@ -11480,7 +11496,7 @@
       },
       "stats": {
         "en": [
-          "Non-Instant Skills with Cooldowns have +1 Cooldown Use",
+          "Non-Instant Skills with Cooldowns have +1 Cooldown use",
           "30% increased Cooldown Recovery Rate"
         ],
         "zh-CN": [
@@ -11610,6 +11626,34 @@
           "효과 범위 15% 증가",
           "^7Burning Enemies you kill have a 5% chance^8 ~ ^7Explode, dealing a",
           "tenth of their maximum Life as Fire Damage"
+        ]
+      }
+    },
+    {
+      "id": "27417",
+      "type": "Notable",
+      "name": {
+        "en": "Explosives Expert",
+        "zh-CN": "爆破专家",
+        "zh-TW": "爆破專家",
+        "ko-KR": "폭발물 전문가"
+      },
+      "stats": {
+        "en": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Traps"
+        ],
+        "zh-CN": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Trap 秒"
+        ],
+        "zh-TW": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Trap 秒"
+        ],
+        "ko-KR": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Trap초"
         ]
       }
     },
@@ -12315,19 +12359,19 @@
       "stats": {
         "en": [
           "80% increased Flammability Magnitude",
-          "Enemies Ignited by you have -5% to Fire Resistance"
+          "Enemies Ignited by you have -15% to Fire Resistance"
         ],
         "zh-CN": [
           "易燃强度提高 80%",
-          "被你点燃的敌人 -5% 火焰抗性"
+          "被你点燃的敌人 -15% 火焰抗性"
         ],
         "zh-TW": [
           "增加80%易燃幅度",
-          "被你點燃的敵人-5%火焰抗性"
+          "被你點燃的敵人 -15% 火焰抗性"
         ],
         "ko-KR": [
           "인화성 강도 80% 증가",
-          "플레이어에 의해 점화된 적의 화염 저항 -5%"
+          "플레이어에 의해 점화된 적의 화염 저항 -15%"
         ]
       }
     },
@@ -12528,19 +12572,23 @@
       "stats": {
         "en": [
           "Gain 15% of Damage as Extra Fire Damage while on Ignited Ground",
-          "40% reduced Magnitude of Ignite on you"
+          "40% reduced Magnitude of Ignite on you",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ],
         "zh-CN": [
           "在点燃地面上时获得额外火焰伤害，相当于伤害的 15%",
-          "你受到的点燃效果降低 40%"
+          "你受到的点燃效果降低 40%",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ],
         "zh-TW": [
           "當你站在點燃地面，獲得等同於傷害15%的額外火焰傷害",
-          "減少40%你身上的點燃效果"
+          "減少40%你身上的點燃效果",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ],
         "ko-KR": [
           "점화 지대에 있는 동안 피해의 15%를 추가 화염 피해로 획득",
-          "플레이어에게 적용되는 점화의 효과 40% 감소"
+          "플레이어에게 적용되는 점화의 효과 40% 감소",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ]
       }
     },
@@ -13664,19 +13712,23 @@
       "stats": {
         "en": [
           "Gain 15% of Damage as Extra Cold Damage while on Chilled Ground",
-          "40% reduced Effect of Chill on you"
+          "40% reduced Effect of Chill on you",
+          "5% reduced Movement Speed Penalty from using Cold Skills while moving"
         ],
         "zh-CN": [
           "在冰缓地面上时获得额外冰霜伤害，相当于伤害的 15%",
-          "你受到的冰缓效果降低 40%"
+          "你受到的冰缓效果降低 40%",
+          "5% reduced Movement Speed Penalty from using Cold Skills while moving"
         ],
         "zh-TW": [
           "當你站在冰緩地面，獲得等同於傷害15%的額外冰冷傷害",
-          "減少40%你所承受的冰緩效果"
+          "減少40%你所承受的冰緩效果",
+          "移動使用冰冷技能時減少5%移動速度懲罰"
         ],
         "ko-KR": [
           "얼음 지대에 있는 동안 피해의 15%를 추가 냉기 피해로 획득",
-          "플레이어에게 적용되는 냉각 효과 40% 감소"
+          "플레이어에게 적용되는 냉각 효과 40% 감소",
+          "이동 중 냉기 스킬 사용 시 적용되는 이동 속도 페널티 5% 감소"
         ]
       }
     },
@@ -15110,6 +15162,34 @@
         "ko-KR": [
           "권능 충전 지속시간 40% 증가",
           "플레이어가 치명타 명중으로 유발하는 감전의 강도 40% 증가"
+        ]
+      }
+    },
+    {
+      "id": "16395",
+      "type": "Notable",
+      "name": {
+        "en": "Harmony of Elements",
+        "zh-CN": "Harmony of Element 秒",
+        "zh-TW": "Harmony of Element 秒",
+        "ko-KR": "Harmony of Element초"
+      },
+      "stats": {
+        "en": [
+          "+1% to all Maximum Elemental Resistances",
+          "25% increased Exposure Effect"
+        ],
+        "zh-CN": [
+          "+1% 元素抗性上限",
+          "曝露效果提高 25%"
+        ],
+        "zh-TW": [
+          "+1% 全部最大元素抗性",
+          "增加25%曝曬效果"
+        ],
+        "ko-KR": [
+          "모든 원소 저항 최대치 +1%",
+          "노출 효과 25% 증가"
         ]
       }
     },
@@ -17307,6 +17387,30 @@
         ],
         "ko-KR": [
           "최대 화염 주입 +1"
+        ]
+      }
+    },
+    {
+      "id": "64037",
+      "type": "Notable",
+      "name": {
+        "en": "Infinite Incantation",
+        "zh-CN": "Infinite Incantation",
+        "zh-TW": "Infinite Incantation",
+        "ko-KR": "Infinite Incantation"
+      },
+      "stats": {
+        "en": [
+          "6% increased Cast Speed per Spell Echoed Recently, up to 30%"
+        ],
+        "zh-CN": [
+          "6% increased Cast Speed per Spell Echoed Recently, up to 30%"
+        ],
+        "zh-TW": [
+          "6% increased Cast Speed per Spell Echoed Recently, up to 30%"
+        ],
+        "ko-KR": [
+          "^76% increased Cast Speed per Spell Echoed Recently, up^8 ~ ^730%"
         ]
       }
     },
@@ -23714,20 +23818,20 @@
       },
       "stats": {
         "en": [
-          "30% increased Spell Damage",
-          "5% reduced Cast Speed"
+          "25% increased Spell Damage",
+          "25% increased Mana Cost Efficiency while on Low Mana"
         ],
         "zh-CN": [
-          "法术伤害提高 30%",
-          "施法速度降低 5%"
+          "法术伤害提高 25%",
+          "在低魔时，魔力消耗效能提高 25%"
         ],
         "zh-TW": [
-          "增加30%法術傷害",
-          "減少5%施放速度"
+          "法術傷害增加 25%",
+          "貧魔狀態時，增加25%魔力消耗效率"
         ],
         "ko-KR": [
-          "주문 피해 30% 증가",
-          "시전 속도 5% 감소"
+          "주문 피해 25% 증가",
+          "낮은 마나 상태일 때 마나 소모 효율 25% 증가"
         ]
       }
     },
@@ -24655,7 +24759,7 @@
       }
     },
     {
-      "id": "27417",
+      "id": "9609",
       "type": "Notable",
       "name": {
         "en": "Prospero's Pact",
@@ -27921,41 +28025,20 @@
       },
       "stats": {
         "en": [
+          "All Damage from Hits Contributes to Chill Magnitude",
           "All Damage from Hits Contributes to Shock Chance"
         ],
         "zh-CN": [
+          "击中造成的所有伤害作用于冰缓强度",
           "击中造成的所有伤害作用于感电几率"
         ],
         "zh-TW": [
+          "擊中的所有傷害貢獻至冰緩幅度",
           "擊中的所有傷害貢獻至感電機率"
         ],
         "ko-KR": [
+          "명중의 모든 피해가 냉각 강도에 반영",
           "명중의 모든 피해가 감전 확률에 반영"
-        ]
-      }
-    },
-    {
-      "id": "18849",
-      "type": "Notable",
-      "ascendancy": "Stormweaver",
-      "name": {
-        "en": "Shaper of Winter",
-        "zh-CN": "寒冬塑形",
-        "zh-TW": "寒冬雕塑者",
-        "ko-KR": "겨울의 형성자"
-      },
-      "stats": {
-        "en": [
-          "All Damage from Hits Contributes to Chill Magnitude"
-        ],
-        "zh-CN": [
-          "击中造成的所有伤害作用于冰缓强度"
-        ],
-        "zh-TW": [
-          "擊中的所有傷害貢獻至冰緩幅度"
-        ],
-        "ko-KR": [
-          "명중의 모든 피해가 냉각 강도에 반영"
         ]
       }
     },
@@ -30565,18 +30648,22 @@
       "stats": {
         "en": [
           "Gain 15% of Damage as Extra Lightning Damage while on Shocked Ground",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "40% reduced effect of Shock on you"
         ],
         "zh-CN": [
           "在感电地面上时获得额外闪电伤害，相当于伤害的 15%",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "你受到的感电效果降低 40%"
         ],
         "zh-TW": [
           "當你站在感電地面，獲得等同於傷害15%的閃電傷害",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "減少40%你身上的感電效果"
         ],
         "ko-KR": [
           "감전 지대에 있는 동안 피해의 15%를 추가 번개 피해로 획득",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "플레이어에게 적용되는 감전 효과 40% 감소"
         ]
       }
@@ -31557,25 +31644,25 @@
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
           "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ],
         "zh-CN": [
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
           "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ],
         "zh-TW": [
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
           "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ],
         "ko-KR": [
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "방어도 5 Armour and Evasion on Equipped Body 당 최대 룬 수호 +1",
           "방어도 5 Energy Shield on Equipped Body 당 최대 룬 수호 +2",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ]
       }
     },
@@ -35481,19 +35568,19 @@
       },
       "stats": {
         "en": [
-          "Gain 8% of Damage as Extra Fire Damage",
+          "Gain 10% of Damage as Extra Fire Damage",
           "+20% to Fire Resistance"
         ],
         "zh-CN": [
-          "获得相当于伤害 8% 的额外火焰伤害",
+          "获得相当于伤害 10% 的额外火焰伤害",
           "火焰抗性 +20%"
         ],
         "zh-TW": [
-          "獲得等同於傷害8%的額外火焰傷害",
+          "獲得等同於傷害10%的額外火焰傷害",
           "+20%火焰抗性"
         ],
         "ko-KR": [
-          "피해의 8%를 추가 화염 피해로 획득",
+          "피해의 10%를 추가 화염 피해로 획득",
           "화염 저항 +20%"
         ]
       }

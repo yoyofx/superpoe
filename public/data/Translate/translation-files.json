@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "source": {
     "repository": "https://github.com/Chuanhsing/PoeCharm2.git",
-    "commit": "adc6e5391dea73fb3b7780bfe9570348525f6b67",
+    "commit": null,
     "path": "Data/Translate"
   },
   "supplementalStats": "src/data/translations/pob-stat-supplements.csv",
