@@ -26,7 +26,7 @@ export type { MarketPageCommand } from '../src/types/market.js'
 export type MarketTranslationProvider = (language: UiLanguage) => MarketPageTranslationPayload
 export interface MarketFilterCatalogProvider {
   itemCategories: () => Array<[string, string]>
-  statData: (language: UiLanguage) => Promise<MarketStatPickerData>
+  statData: (language: UiLanguage, realm: MarketRealm) => Promise<MarketStatPickerData>
 }
 
 export interface MarketViewState {
@@ -543,7 +543,7 @@ export class MarketViewManager {
       : undefined
     let statData: MarketStatPickerData | undefined
     try {
-      statData = await this.filterCatalogProvider?.statData(this.language)
+      statData = await this.filterCatalogProvider?.statData(this.language, this.activeRealm)
     } catch {
       // The official candidates remain usable when the local stat catalog cannot load.
     }

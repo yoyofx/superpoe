@@ -97,7 +97,7 @@ type Landmark = LandmarkDetails & LandmarkPosition & {
   ruleId?: string
   supplies?: boolean
 }
-type LandmarkTerrain = { landmarks: TerrainLandmark[]; footprints: Map<number, LandmarkFootprint>; width: number }
+type LandmarkTerrain = { landmarks: TerrainLandmark[]; derived?: Landmark[]; footprints: Map<number, LandmarkFootprint>; width: number }
 type LandmarkEntityKind = LandmarkEntrance['kind'] | 'checkpoint'
 type ScreenPoint = { x: number; y: number }
 type RouteTarget = GameRadarTarget & Landmark
@@ -566,7 +566,7 @@ export class GameRadarMemory {
     return text?.toString('utf16le')
   }
 
-  private readLandmarks(area: number, rules: ReturnType<typeof getLandmarkRules>): LandmarkTerrain | undefined {
+  private readLandmarks(area: number, rules: ReturnType<typeof getLandmarkRules>, dynamicRules: DynamicLandmarkRules): LandmarkTerrain | undefined {
     const terrain = area + layout.terrain
     const header = this.read(terrain + 0x18, 40)
     const multiplier = this.read(terrain + 0x134, 2)?.readInt16LE()
@@ -583,6 +583,8 @@ export class GameRadarMemory {
 
     const names = new Map<number, string>()
     const landmarks: TerrainLandmark[] = []
+    const blankTiles: Array<{ index: number; gridX: number; gridY: number; height: number }> = []
+    const blankPath = 'metadata/terrain/forced_blank_allow_doodads.tdt'
     for (let index = 0; index < count; index++) {
       const at = index * layout.tileStride
       const file = Number(table.readBigUInt64LE(at + 8))
@@ -598,6 +600,10 @@ export class GameRadarMemory {
       const x = table[at + 0x34]
       const y = table[at + 0x35]
       const rotation = table[at + 0x36]
+      const gridX = (index % width) * tileToGrid
+      const gridY = Math.floor(index / width) * tileToGrid
+      const height = table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale
+      if (name === blankPath && x === 0 && y === 0) blankTiles.push({ index, gridX, gridY, height })
       const key = rotation % 2 ? `${name}/${y}/${x}` : `${name}/${x}/${y}`
       const mechanic = getTerrainMechanicRule(name, x, y)
       let matches: LandmarkRule[] | undefined
@@ -610,9 +616,9 @@ export class GameRadarMemory {
       for (const info of matches) {
         landmarks.push({
           ...info,
-          gridX: (index % width) * tileToGrid,
-          gridY: Math.floor(index / width) * tileToGrid,
-          height: table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale,
+          gridX,
+          gridY,
+          height,
           tileIndex: index,
           estimated: true,
           approachRadius: terrainApproachRadius,
@@ -628,7 +634,22 @@ export class GameRadarMemory {
         height: table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale,
       }
     })
-    return { landmarks, footprints, width }
+    const derived: Landmark[] = []
+    const alcoveRule = dynamicRules.landmarkKeys.get('GnawingAlcoveEntrance')
+    if (alcoveRule) {
+      const byPosition = new Map(blankTiles.map(tile => [`${tile.gridX}:${tile.gridY}`, tile]))
+      const centers = blankTiles.filter(tile =>
+        (byPosition.has(`${tile.gridX}:${tile.gridY - tileToGrid}`) && byPosition.has(`${tile.gridX}:${tile.gridY + tileToGrid}`))
+        || (byPosition.has(`${tile.gridX - tileToGrid}:${tile.gridY}`) && byPosition.has(`${tile.gridX + tileToGrid}:${tile.gridY}`)),
+      ).sort((a, b) => a.gridX - b.gridX || a.gridY - b.gridY)
+      for (const tile of centers) {
+        derived.push({
+          ...alcoveRule, gridX: tile.gridX, gridY: tile.gridY, height: tile.height, tileIndex: tile.index,
+          estimated: false, approachRadius: terrainApproachRadius,
+        })
+      }
+    }
+    return { landmarks, derived, footprints, width }
   }
 
   private readMinimapIconName(entity: number, index: number): string | undefined {
@@ -1109,7 +1130,8 @@ export class GameRadarMemory {
     if (newInstance || (ruleRevision !== this.loadedLandmarkRuleRevision && performance.now() >= this.retryLandmarksAfter)) {
       const areaId = this.readAreaId(area)
       if (!areaId) return skipMapFrame('area-id-unavailable', undefined, 'warn')
-      const landmarkTerrain = this.readLandmarks(area, getLandmarkRules(areaId))
+      const dynamicRules = getDynamicLandmarkRules(areaId)
+      const landmarkTerrain = this.readLandmarks(area, getLandmarkRules(areaId), dynamicRules)
       if (this.pointer(inGame + layout.area) !== area ||
           this.read(area + layout.instanceHash, 4)?.readUInt32LE() !== instanceHash) return empty
       if (newInstance) {
@@ -1122,7 +1144,7 @@ export class GameRadarMemory {
         this.render = 0
         this.refreshLandmarksAfter = 0
       }
-      this.dynamicRules = getDynamicLandmarkRules(areaId)
+      this.dynamicRules = dynamicRules
       if (!landmarkTerrain) {
         this.retryLandmarksAfter = performance.now() + 500
         this.diagnostics?.stage('landmark-terrain-unavailable', { areaId }, 'warn')
@@ -1130,6 +1152,9 @@ export class GameRadarMemory {
         this.loadedLandmarkRuleRevision = ruleRevision
         this.retryLandmarksAfter = 0
         this.landmarkTerrain = landmarkTerrain
+        for (const landmark of landmarkTerrain.derived ?? []) {
+          this.dynamicLandmarks.set(`${landmark.ruleId}:${landmark.tileIndex ?? landmark.gridX}:${landmark.gridY}`, landmark)
+        }
         this.footprintTiles.clear()
         for (const [index, { id }] of landmarkTerrain.footprints) {
           const tiles = this.footprintTiles.get(id)

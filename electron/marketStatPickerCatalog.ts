@@ -20,6 +20,7 @@ export class MarketStatPickerCatalog {
   private affixes?: MarketStatPickerData['affixes']
   private cache = new Map<UiLanguage, MarketStatPickerData>()
   private scopes?: Promise<MarketStatScopeData>
+  private scopeDescriptorKey?: string
   private namedCatalog?: Poe2dbNamedModifiersCatalog
   private passiveCatalog?: PoE2PassiveModifiersCatalog
 
@@ -55,13 +56,22 @@ export class MarketStatPickerCatalog {
     return this.passiveCatalog
   }
 
-  async getWithScopes(language: UiLanguage): Promise<MarketStatPickerData> {
+  async getWithScopes(language: UiLanguage, scopeEntries = this.get('en').entries): Promise<MarketStatPickerData> {
     const data = this.get(language)
-    this.scopes ??= loadMarketStatScopes(this.dataRoot,
-      this.get('en').entries.map(([id, source]) => [id, source]), this.localizers, this.uniqueCatalogFile)
-      .catch((error) => { this.scopes = undefined; throw error })
+    const descriptorKey = scopeEntries.map(([id]) => id).join('\u0000')
+    if (!this.scopes || this.scopeDescriptorKey !== descriptorKey) {
+      this.scopeDescriptorKey = descriptorKey
+      this.scopes = loadMarketStatScopes(this.dataRoot,
+        scopeEntries.map(([id, source]) => [id, source]), this.localizers, this.uniqueCatalogFile)
+        .catch((error) => { this.scopes = undefined; this.scopeDescriptorKey = undefined; throw error })
+    }
     try { return { ...data, scopes: await this.scopes } }
     catch { return { ...data, scopeError: true } }
+  }
+
+  async getWithOfficialStats(language: UiLanguage, entries: MarketStatPickerData['entries']): Promise<MarketStatPickerData> {
+    const data = await this.getWithScopes(language, entries)
+    return { ...data, entries }
   }
 
   get(language: UiLanguage): MarketStatPickerData {

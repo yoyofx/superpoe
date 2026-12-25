@@ -1,52 +1,52 @@
 {
   "schemaVersion": 2,
-  "upstreamCommit": "7daa877cc6f51cf4bf486bcc8ffdde4af3050a79",
+  "upstreamCommit": "7f3041dcc4631f704f7387263054bc3f8edb2dc6",
   "languages": {
     "en-US": {
       "files": {
-        "FiltersTwo.json": "ee9c20c32261f957e725279b6eeb6f521c7b00d9675fbce37511cfcb9fd1a77f",
-        "ItemsTwo.json": "87ada88a7ee4c64dde02c98b6e25ebbfcb3028e6fbf7d213edf4893f83962475",
-        "CurrencyTwo.json": "0f12417dd9f18ee1a21e88ff7c6ea6df7c56e111b3041ba39b5f4c31c6622855",
-        "BasesTwo.json": "0710643d38c01137b4c0c6899f115afedcdd182b71849a06c0911f6e2e55836a",
-        "ModsTwo.json": "e9b1ea2889f2fcfa9025514bc2351a3bbfefd8ca067b1ca27ffc818aec4642e5",
-        "WordsTwo.json": "e04c169763a8698c68756097997c681c8f140a7ac4a78490945017563ee957ab",
-        "ParsingRules.json": "2b59dd7b67c9316232111b7114ebdc199382a6aafc173651473adffef6af46c4",
-        "ItemClassTwo.json": "71561c5350dc154031114d1a21ee7ae3ac4bcc81f19c0de643f0604a832c24c7"
+        "FiltersTwo.json": "348dccb51d118f38729f0bc381014a69b7ff7e72fcbc5755fd576b1d281eec89",
+        "ItemsTwo.json": "bcc96dc5c9b552179ce8aadb7d803e20fa445c760c3837a3947231bca378133e",
+        "CurrencyTwo.json": "29bd9b9a794f92fc582fe4f2618b5565b33bb52bc2e9af54eb47ba4623f52d21",
+        "BasesTwo.json": "9a9c62c66793babde7c6b17dfc721dd7b2113df0b12ae836996ce533d7264949",
+        "ModsTwo.json": "9c672045a24afc460d62c2bf76f55180b6aa38480b2cac2e36fdf4614a834474",
+        "WordsTwo.json": "a9123e5ea18b45a4ff61d9d152e4ab6441bf65c28a4a98f4bbf471c587e26363",
+        "ParsingRules.json": "9a463a31e90a3f7a9290da4ee444654bb87a6bda93f9f59f045c74b4046dc4d7",
+        "ItemClassTwo.json": "dd78c8b901cd85c669a5eec33941fecd682e5e2e4c80f24a1791ae54aaa02a74"
       }
     },
     "zh-CN": {
       "files": {
-        "FiltersTwo.json": "b5b7f0390b05023f259b45e05f0fd0442e6a40c9c8797732314d25343024929a",
-        "ItemsTwo.json": "cf21275e9cad07c8309e46e4b03dddecb1aadb1c5671ec6cd94509e7800b6e3c",
-        "CurrencyTwo.json": "c932662b297909817b0245b050f20a46c4ce0a6ea9fdb4340628eead45ec20a3",
-        "BasesTwo.json": "f121f74bd5845073cf792b2a80b709c26ad70ca36c31251b84778550b62f548c",
-        "ModsTwo.json": "fef310ea055819ed2105e2ca1de1a9320841a204effb21142af7825bec7d965f",
-        "WordsTwo.json": "355fefc4e683bf7a6bf437f36eaf786d2f81e6009e1f04c68dab045c788614c4",
+        "FiltersTwo.json": "e5ae642764a3455d12e215b06a955bc1d31570d577e0815187dea10a9451af78",
+        "ItemsTwo.json": "a92bf42304e9e6e11b7fd0e0ddd8e936f2cb2183b363955554c6528f9a0358ed",
+        "CurrencyTwo.json": "9f7105c4fad7c7eb2ddeb16a2bc19e72e8a24d2b2ddb38ec192e90019b1de70c",
+        "BasesTwo.json": "7bdc24d714ae59c82a04a13a4aabb06735ac603c6a715b304fb816282dc35105",
+        "ModsTwo.json": "ec3984afba5d3dd004d243b3e9fb7973ec840119ca5b6f719f3610ab52a24cab",
+        "WordsTwo.json": "b0cd9e35ec08e0c4aa01090c9f9c9f3c4aa1dcd1c35d2564eea7d8da0955dcb7",
         "ParsingRules.json": "b37ec62c137e6336874a3428f31f11b8ee6c6ffbc290d4a3219c023bb5fea50b"
       }
     },
     "zh-TW": {
       "files": {
-        "FiltersTwo.json": "8853858e228b911d086ca01e116e6c1f3ed4b5867a8230a5e9f993eff364bf7c",
-        "ItemsTwo.json": "988416878243204b63eb9b4201805903dcc9067c1ad83b3c8fbe6ea1dc62f0ff",
-        "CurrencyTwo.json": "34c666431df8b0165d1ffc0b46fee1237ceaae055fde5aad2c84ee48d23c52c8",
-        "BasesTwo.json": "616d9ddf700b12c78c0850a894dd485f8e2c8288d185e3707d155026768af82c",
-        "ModsTwo.json": "6df769193a7bc1a758389e573e3a6d5619b0d4e39af9bef5d0f54a54d1520c30",
-        "WordsTwo.json": "48f65c35c153e92ed726f8931e36bc40eccaf660c1ddfe714c62c744f3c10ac0",
+        "FiltersTwo.json": "5ce4f31232fe87fe70a3bef6a790ac8235f3fc9ea07a6ea555f38f2725b81690",
+        "ItemsTwo.json": "3e64c2cd3963f4328024cbbdd1e1ee69870b8d1bf8f623f3b3534e15322facfc",
+        "CurrencyTwo.json": "b03fdb9db947b61928409d1b8fc2261ec58833bc4ded5b36f792ce2848f734b1",
+        "BasesTwo.json": "d022bdc6ba768eeefda87835cbce3421f1d9318a08f9e7053c14b1749b7f8cb1",
+        "ModsTwo.json": "4f0d222199734b0da7a199eb4054d14fd15bdb057fb3f684aa4d2c98fdd088e7",
+        "WordsTwo.json": "2e4a272cc99b320f323d74f1d7a3ff5997bc6d173ac94cbe9944502ad7900859",
         "ParsingRules.json": "768aa38cff80dd4665d954a53eb8d21940ad885fdff9ebe7162a41d53d2bef36",
-        "ItemClassTwo.json": "5ddb0764405ab00d24586e2d218b902c49de3ca6e01a4c597b04ecc9768707a3"
+        "ItemClassTwo.json": "a5c88d55d81441ab73a62680a544071c141e3ea1149c20cd5c1d39185a3d764f"
       }
     },
     "ko-KR": {
       "files": {
-        "FiltersTwo.json": "8fe2b4f3f3d98bbdc7b5afdbc8cc5da9354bd0cc2a0bf59a0535158d0388694f",
-        "ItemsTwo.json": "b98f5b68e783ec05b3db994ef79a02a62dd1559643f1c0ce1063ba7ad57b8d3f",
-        "CurrencyTwo.json": "0ea7ca8886e2e2753a17508fd61a3800cdb94ab8b1859e9a99758748acd84924",
-        "BasesTwo.json": "7046fb083c17c81b2c9ee347d100bf12cda2d15a5b45de6d44956a0f23103ced",
-        "ModsTwo.json": "aa2c87066e0aff066ddc275f68abd3a5755adc965fa446a9da32e84cb7817778",
-        "WordsTwo.json": "e3bf3727184467dc77bf0faaeccd7aa50e7663e585464ef5ec37ba3bcb86294b",
+        "FiltersTwo.json": "d613692751f9e374b6204e17489618b51d6a979664acf79139aa55dd88260c41",
+        "ItemsTwo.json": "bd9edab7fdc5e743162a0d37c7039c3c7bbc4de999d8311ae218ace6a1021e89",
+        "CurrencyTwo.json": "3440ac171bc46cf8d91abdf12bda36d8f52cb59264f17d495b8d5f483d2ad887",
+        "BasesTwo.json": "15249b506c4b4702459fb28f063b33186e50aabc3163c58cd7a08f09c4eca08b",
+        "ModsTwo.json": "00193a3b24c753f2cb311a6c86527c4b6afc337978434e403eb63fccd993d31d",
+        "WordsTwo.json": "e7a2ebfa3bcbfa1797db001405ddd6252f326d4dfe13732ce0eb1238f9d20c8d",
         "ParsingRules.json": "8e1d0d3dff02782edcf30898886b34330530b6d0e033ead36295222baa9152f5",
-        "ItemClassTwo.json": "f32a780ec695b4a94e8fa2ff8693a99e0f2407cbeb6b0dbd1a2c093b8945f404"
+        "ItemClassTwo.json": "b3f22c1f1b56aeb0370f47db38e5766a374ce6fb8abbd6c50f3a64898ccdbd28"
       }
     }
   }

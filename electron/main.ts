@@ -74,6 +74,8 @@ import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataC
 import { MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
+import { MarketPageTranslator } from '../src/engine/marketPageTranslation.js'
+import { buildOfficialMarketStatEntries } from '../src/engine/marketStatPicker.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
 import type { EquipmentTryOnOpenRequest } from '../src/types/tryOn.js'
@@ -1472,7 +1474,7 @@ function createWindow(): BrowserWindow {
     if (!window.isDestroyed()) window.webContents.send('market:filter-picker-state', state)
   }, {
     itemCategories: () => getMarketItemCategoryPairs(),
-    statData: (language) => getFilterStatData(language),
+    statData: (language, realm) => getFilterStatData(language, realm),
   }, () => minimizeBorderlessWindow(window))
   communityViewManager?.dispose()
   communityViewManager = new CommunityViewManager(window, (state) => {
@@ -2031,6 +2033,7 @@ function getXiletradeDataCatalog(): XiletradeDataCatalog {
 
 let marketItemCategoryPairs: Array<[string, string]> | undefined
 let marketStatPickerCatalog: MarketStatPickerCatalog | undefined
+const marketOfficialStatsPromises = new Map<MarketRealm, Promise<unknown>>()
 function getMarketItemCategoryPairs(): Array<[string, string]> {
   if (marketItemCategoryPairs) return marketItemCategoryPairs
   const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'item-bases.json')
@@ -2046,7 +2049,7 @@ function getMarketItemCategoryPairs(): Array<[string, string]> {
   return marketItemCategoryPairs
 }
 
-function getFilterStatData(language: UiLanguage) {
+async function getFilterStatData(language: UiLanguage, realm: MarketRealm = defaultRealm): Promise<import('../src/engine/marketStatPicker.js').MarketStatPickerData> {
   const dataRoot = path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'public'), 'pob-lua', 'Data')
   marketStatPickerCatalog ??= new MarketStatPickerCatalog(getXiletradeDataCatalog(),
     dataRoot,
@@ -2054,7 +2057,24 @@ function getFilterStatData(language: UiLanguage) {
     path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2db-unique-catalog.json'),
     path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2db-named-modifiers.json'),
     path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2-passive-modifiers.json'))
-  return marketStatPickerCatalog.getWithScopes(language)
+  const fallback = () => marketStatPickerCatalog!.getWithScopes(language)
+  if (!marketViewManager) return fallback()
+  let officialStats = marketOfficialStatsPromises.get(realm)
+  if (!officialStats) {
+    officialStats = marketViewManager.fetchStats(realm)
+    marketOfficialStatsPromises.set(realm, officialStats)
+    void officialStats.catch(() => {
+      if (marketOfficialStatsPromises.get(realm) === officialStats) marketOfficialStatsPromises.delete(realm)
+    })
+  }
+  try {
+    const translator = new MarketPageTranslator(getMarketPageTranslation(language))
+    const entries = buildOfficialMarketStatEntries(await officialStats, (source) => translator.translate(source, true))
+    if (entries.length) return marketStatPickerCatalog.getWithOfficialStats(language, entries)
+  } catch {
+    // The local catalog keeps the filter picker usable while the official endpoint is unavailable.
+  }
+  return fallback()
 }
 
 const pobItemBridge = new PobItemBridge(pobLuaService, getXiletradeDataCatalog())
@@ -4057,7 +4077,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('market-filter-picker:stats', (event, language: unknown) => {
     if (!marketViewManager?.getRealmForSender(event.sender) || !isUiLanguage(language)) throw new Error('Invalid market sender or language')
-    return getFilterStatData(language)
+    return getFilterStatData(language, marketViewManager.getRealmForSender(event.sender)!)
   })
   ipcMain.on('market-monitor:state', (event, value: unknown) => {
     const realm = marketViewManager?.getRealmForSender(event.sender)
