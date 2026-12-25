@@ -17,3 +17,11 @@ contextBridge.exposeInMainWorld('superpoeFindBetter', {
     return () => ipcRenderer.removeListener('find-better:state', listener)
   },
 })
+
+// The Find Better window renders the shared equipment difference component.
+// Give that isolated window the same PoB IPC bridge as the main renderer so it
+// can use the persistent native LuaJIT sidecar directly.
+contextBridge.exposeInMainWorld('pob2Desktop', {
+  initPobLua: () => ipcRenderer.invoke('pob2:lua-init'),
+  comparePobLuaEquipment: (payload: unknown) => ipcRenderer.invoke('pob2:lua-compare-equipment', payload),
+})
