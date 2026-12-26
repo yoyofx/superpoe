@@ -192,9 +192,7 @@ jobs:
       - name: Build Electron package
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: |
-          npm run build:electron
-          npx electron-builder ${{ matrix.electron_args }} --publish never
+        run: npm run build:electron && npx electron-builder ${{ matrix.electron_args }} --publish never
 
       - name: Collect release artifacts and checksums
         shell: bash

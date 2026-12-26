@@ -2,6 +2,7 @@ import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it, vi } from 'vitest'
 import { GameRadarMemory } from '../../electron/gameRadarMemory.js'
 import type { TerrainLandmark } from '../../electron/gameRadarLandmarks.js'
+import type { Poe2MemoryCoordinator } from '../../electron/poe2MemorySession.js'
 
 vi.mock('koffi', () => ({ default: { load: () => ({ func: vi.fn() }) } }))
 vi.mock('electron', () => ({
@@ -67,7 +68,13 @@ describe('map radar route replacement', () => {
 
 describe('map radar landmark lifecycle', () => {
   it('records arrival with Tab closed and tracks opened chests per instance', () => {
-    const radar = new GameRadarMemory()
+    const memory = {
+      pid: 1, gameStatesSlot: 0xb000, moduleBase: 0, cullRva: undefined as number | undefined,
+      acquire: () => {}, release: () => {}, connect: async (pid: number) => ({ status: 'connected' as const, pid }),
+      read: (_address: number, _length: number) => undefined as Buffer | undefined,
+      pointer: (_address: number) => 0,
+    }
+    const radar = new GameRadarMemory(undefined, memory as unknown as Poe2MemoryCoordinator)
     const terrainLandmarks: TerrainLandmark[] = []
     const landmark = { label: 'Landmark', kind: 'reward' as const, gridX: 110, gridY: 20, height: 0, entityId: 1 }
     const chest = { ...landmark, label: 'Supplies', gridX: 210, entityId: 2, supplies: true }
@@ -82,12 +89,10 @@ describe('map radar landmark lifecycle', () => {
       [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
       [inGame + 0x290, area], [area + 0x610, 0xa000],
     ])
-    radar['pid'] = 1
-    radar['slot'] = 0xb000
-    radar['pointer'] = address => pointers.get(address) ?? 0
-    radar['read'] = (address, length) => {
+    memory.pointer = address => pointers.get(address) ?? 0
+    memory.read = (address, length) => {
       const buffer = Buffer.alloc(length)
-      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === memory.gameStatesSlot) buffer.writeBigUInt64LE(BigInt(states))
       if (address === area + 0x120) buffer.writeUInt32LE(instanceHash)
       if (address === map + 0x168 || address === mapParent + 0x168) buffer.writeUInt32LE(visible ? 0x800 : 0)
       if (address === render + 0x138) {
@@ -196,7 +201,6 @@ function uiElementBuffer(address: number, values: {
 
 describe('map radar minimap geometry', () => {
   it('resolves minimap position and size through the UI parent chain and game cull', () => {
-    const radar = new GameRadarMemory()
     const moduleBase = 0x400000
     const cullAddress = moduleBase + 0x10
     const root = 0x500000
@@ -214,9 +218,13 @@ describe('map radar minimap geometry', () => {
         parent: mapParent, relativeX: 2268, relativeY: 64, flags: 0x400, sizeWidth: 260, sizeHeight: 180,
       })],
     ])
-    radar['moduleBase'] = moduleBase
-    radar['cullRva'] = 0x10
-    radar['read'] = (address, length) => buffers.get(address) ?? Buffer.alloc(length)
+    const memory = {
+      pid: undefined, gameStatesSlot: 0, moduleBase, cullRva: 0x10,
+      acquire: () => {}, release: () => {}, connect: async (pid: number) => ({ status: 'connected' as const, pid }),
+      read: (address: number, length: number) => buffers.get(address) ?? Buffer.alloc(length),
+      pointer: (_address: number) => 0,
+    }
+    const radar = new GameRadarMemory(undefined, memory as unknown as Poe2MemoryCoordinator)
 
     expect(radar['readMinimapGeometry'](mapParent, miniMap, 1600, 900, 100)).toEqual(expect.objectContaining({
       x: (2268 + 10) * ((1600 - 160) / 2560) + 80,
@@ -229,7 +237,6 @@ describe('map radar minimap geometry', () => {
 
 describe('map radar minimap frame', () => {
   it('draws on the minimap when the large map is hidden and clips outside targets', () => {
-    const radar = new GameRadarMemory()
     const states = 0x1000, inGame = 0x2000, area = 0x3000, stateEnd = 0x4000
     const map = 0x5000, miniMap = 0x6000, mapParent = 0x7000, worldMap = 0x8000, worldMapParent = 0x9000
     const render = 0xa000, player = 0xb000
@@ -238,12 +245,16 @@ describe('map radar minimap frame', () => {
       [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
       [inGame + 0x290, area], [area + 0x610, player],
     ])
-    radar['pid'] = 1
-    radar['slot'] = 0xc000
-    radar['pointer'] = address => pointers.get(address) ?? 0
-    radar['read'] = (address, length) => {
+    const memory = {
+      pid: 1, gameStatesSlot: 0xc000, moduleBase: 0, cullRva: undefined as number | undefined,
+      acquire: () => {}, release: () => {}, connect: async (pid: number) => ({ status: 'connected' as const, pid }),
+      read: (_address: number, _length: number) => undefined as Buffer | undefined,
+      pointer: (address: number) => pointers.get(address) ?? 0,
+    }
+    const radar = new GameRadarMemory(undefined, memory as unknown as Poe2MemoryCoordinator)
+    memory.read = (address, length) => {
       const buffer = Buffer.alloc(length)
-      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === memory.gameStatesSlot) buffer.writeBigUInt64LE(BigInt(states))
       if (address === area + 0x120) buffer.writeUInt32LE(1)
       if (address === mapParent + 0x168) buffer.writeUInt32LE(0x800)
       if (address === map + 0x168) buffer.writeUInt32LE(largeVisible ? 0x800 : 0)
@@ -295,7 +306,6 @@ describe('map radar minimap frame', () => {
   })
 
   it('uses the scaled large-map UI center and reapplies its zoom to projected markers', () => {
-    const radar = new GameRadarMemory()
     const states = 0x1000, inGame = 0x2000, area = 0x3000, stateEnd = 0x4000
     const map = 0x5000, mapParent = 0x7000, worldMap = 0x8000, worldMapParent = 0x9000
     const render = 0xa000, player = 0xb000
@@ -303,13 +313,17 @@ describe('map radar minimap frame', () => {
       [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
       [inGame + 0x290, area], [area + 0x610, player],
     ])
+    const memory = {
+      pid: 1, gameStatesSlot: 0xc000, moduleBase: 0, cullRva: undefined as number | undefined,
+      acquire: () => {}, release: () => {}, connect: async (pid: number) => ({ status: 'connected' as const, pid }),
+      read: (_address: number, _length: number) => undefined as Buffer | undefined,
+      pointer: (address: number) => pointers.get(address) ?? 0,
+    }
+    const radar = new GameRadarMemory(undefined, memory as unknown as Poe2MemoryCoordinator)
     let zoom = 0.5
-    radar['pid'] = 1
-    radar['slot'] = 0xc000
-    radar['pointer'] = address => pointers.get(address) ?? 0
-    radar['read'] = (address, length) => {
+    memory.read = (address, length) => {
       const buffer = Buffer.alloc(length)
-      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === memory.gameStatesSlot) buffer.writeBigUInt64LE(BigInt(states))
       if (address === area + 0x120) buffer.writeUInt32LE(1)
       if (address === mapParent + 0x168 || address === map + 0x168) buffer.writeUInt32LE(0x800)
       if (address === render + 0x138) {
