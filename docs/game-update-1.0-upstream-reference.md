@@ -111,7 +111,7 @@
 | 天赋树与资源 | 1_0 Web 天赋树更新到 5,459 个节点，并同步更新职业、升华、节点图标、orbit、connector 和 DDS 资源。0_5 资源继续保留，已移除不再使用的 0_4 资源。 |
 | Lua 运行时 | `pob-runtime.lock.json` 与 `public/pob-lua/manifest.json` 固定到 0.28.0，同步生成 browser worker 和 LuaJIT sidecar 使用的 bundle。 |
 | 装备与技能 | 重新生成 1,865 个装备底材、1,868 个技能目录项和 619 个符文/插槽详情。 |
-| 游戏规划器导出 | PoE2DB 1.0 规划器数据仍有 20 个节点没有官方 planner ID。映射文件保留空值，导出时会把这些节点报告为未映射，不伪造第三方 ID。 |
+| 游戏规划器导出 | PoE2DB 的 1.0 数据有节点缺少 planner ID。映射脚本会使用同版本随包 PoB 树的官方 `stringId` 补齐缺项。装备导出覆盖 Flask 1–2 和 Charm 1–6，并使用官方 `slot_x` 区分共享的 `Flask1` 槽位。 |
 | 外部图标与唯一装备目录 | 本轮完成 PoE2DB 图标、装备和技能目录同步。个别新技能的本地化页面仍由已有数据保留，唯一装备目录的 PoB provenance 已同步到 0.28.0。 |
 
 
@@ -235,7 +235,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 
 刷新符文、灵魂核心、神像与凝结迷雾的八个简繁目录。详情索引共 486 条，均有简繁名称。PoB 的 305 种镶嵌物均有本地图标。`Legacy of Mjolner` 对应编年史的 [Legacy of Mjölner](https://poe2db.tw/us/Legacy_of_Mj%C3%B6lner)，简繁名称与图标取自该条目。 [镶嵌物详情](../public/data/rune-details.json)
 
-1. `npm.cmd run pipeline:planner` 使用 `data/passive-skill-tree/1.0/data_us.json` 生成 5,422 条映射，覆盖 4,955 / 4,955 个可分配节点。本次来源 JSON 的 SHA-256 为 `8334ac622cbcf7e7fdb3e3f029fadc71a9e555d47e6971bdda9fe796ca5d35fb`。 [1.0 映射](../public/data/build-planner-passives-1_0.json)
+1. `npm.cmd run pipeline:planner` 使用 `data/passive-skill-tree/1.0/data_us.json`，并从随包 PoB 1.0 树回填缺失的官方 `stringId`。映射中的 ID 与 PoB 树的 `stringId` 一致。 [1.0 映射](../public/data/build-planner-passives-1_0.json)
 2. 对新增实体确认 PoE2DB 只补充预期的展示和映射字段，稳定 ID 和计算字段仍取自 PoB。
 3. 按页面清单抽查新增技能、装备和镶嵌物，覆盖对应来源使用的简中、繁中、韩文和英文。
 4. 记录抓取时间、来源 URL、语言、失败页面和产物 hash。对回退到旧记录的条目标注刷新失败。运行时接口回归记录请求时间、状态和脱敏样本。

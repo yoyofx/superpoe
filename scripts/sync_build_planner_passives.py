@@ -33,6 +33,24 @@ def fetch_json(url: str) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+def load_pob_planner_ids(tree_version: str) -> dict[str, str]:
+    tree_path = ROOT / "public" / "pob-lua" / "TreeData" / tree_version / "tree.lua"
+    if not tree_path.exists():
+        return {}
+
+    result: dict[str, str] = {}
+    skill_id: str | None = None
+    for line in tree_path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("\t\t\tskill="):
+            skill_id = line.partition("=")[2].strip().rstrip(",")
+        elif skill_id and line.startswith("\t\t\tstringId="):
+            planner_id = line.partition("=")[2].strip().rstrip(",").strip('\"')
+            if planner_id:
+                result[skill_id] = planner_id
+            skill_id = None
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("version", nargs="?", default="0_5")
@@ -52,6 +70,9 @@ def main() -> None:
         for node in source_nodes.values()
         if isinstance(node, dict) and node.get("skill") is not None
     }
+    for node_id, planner_id in load_pob_planner_ids(args.version).items():
+        if not mapping.get(node_id):
+            mapping[node_id] = planner_id
 
     tree = load_json(tree_path)
     local_nodes = tree.get("nodes") or {}
@@ -85,8 +106,8 @@ def main() -> None:
     if unmapped:
         preview = ", ".join(unmapped[:20])
         print(
-            f"[warning] PoE2DB has no planner ID for {len(unmapped)} allocatable nodes "
-            f"in {args.version}: {preview}. Empty entries remain reportable during export."
+            f"[warning] No planner ID was found in PoE2DB or the PoB tree for {len(unmapped)} "
+            f"allocatable nodes in {args.version}: {preview}. Empty entries remain reportable during export."
         )
 
 
