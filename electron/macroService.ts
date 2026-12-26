@@ -227,6 +227,15 @@ export class MacroService {
     return this.snapshot()
   }
 
+  canSendControllerAction(): boolean {
+    return this.virtualGamepadEnabled && this.virtualGamepad.status().connected
+  }
+
+  async sendAction(device: MacroInputMode, code: string): Promise<void> {
+    if (!this.isGameForeground()) return
+    await this.executeAction(device, code)
+  }
+
   saveMacro(value: unknown): MacroState {
     const macro = normalizeMacro(value)
     const duplicate = this.stateFile.macros.find((entry) => entry.id !== macro.id && entry.name === macro.name)

@@ -310,6 +310,12 @@ declare global {
       onStateChanged(callback: (state: import('./types/macro').MacroState) => void): () => void
       onInputFeedback(callback: (event: import('./types/macro').MacroInputFeedback) => void): () => void
     }
+    pob2AutoPotion?: {
+      getState(): Promise<import('./types/autoPotion').AutoPotionState>
+      setEnabled(enabled: boolean): Promise<import('./types/autoPotion').AutoPotionState>
+      updateResource(resource: import('./types/autoPotion').AutoPotionResourceKey, value: import('./types/autoPotion').AutoPotionResourceConfig): Promise<import('./types/autoPotion').AutoPotionState>
+      onStateChanged(callback: (state: import('./types/autoPotion').AutoPotionState) => void): () => void
+    }
     pob2LiveFilter?: {
       get(realm: import('@/types/market').MarketRealm, league: string): Promise<{ state: import('@/types/liveFilter').LiveFilterState; catalog: import('@/types/filterPlan').FilterPlanItem[] }>
       run(realm: import('@/types/market').MarketRealm, league: string, operation: 'scan-base-filters', value: null | undefined, expectedId: string): Promise<import('@/types/liveFilter').ScannedBaseFilter[]>
