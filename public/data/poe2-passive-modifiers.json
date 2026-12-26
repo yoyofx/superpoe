@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T18:06:25.671Z",
+  "generatedAt": "2026-12-26T02:07:29.085Z",
   "treeVersion": "1_0",
   "source": {
     "path": "data/tree-web-1_0.json",
-    "sha256": "969e839c2a556a6f7e6d1f98f4dc0d69848ea3c32efc0a7efa848ff3f95cf1ec",
+    "sha256": "962d506f9d25e6d89871d3427b2555035e4f6f1fa63cc3314889e3345919aea1",
     "upstream": "PathOfBuilding-PoE2 TreeData"
   },
-  "entryCount": 1347,
+  "entryCount": 1349,
   "ambiguousNameCount": 4,
   "entries": [
     {
@@ -290,16 +290,16 @@
       },
       "stats": {
         "en": [
-          "+1% to Maximum Resistances of each Elemental Damage Type you have been Hit with Recently"
+          "+2% to Maximum Resistances of each Elemental Damage Type you have been Hit with Recently"
         ],
         "zh-CN": [
-          "近期受到的每种元素伤害击中使你的抗性上限 +1%"
+          "近期受到的每种元素伤害击中使你的抗性上限 +2%"
         ],
         "zh-TW": [
-          "根據你近期被擊中的元素傷害種類增加+1%最大抗性"
+          "根據你近期被擊中的元素傷害種類增加+2%最大抗性"
         ],
         "ko-KR": [
-          "최근 4초 이내 명중당한 원소 피해 유형 각각에 대한 저항 최대치 +1%"
+          "최근 4초 이내 명중당한 원소 피해 유형 각각에 대한 저항 최대치 +2%"
         ]
       }
     },
@@ -973,16 +973,24 @@
       },
       "stats": {
         "en": [
-          "Your Totem Limit is doubled\nNo Charge requirement for placing Totems\nTotems reserve 75 Spirit each"
+          "Your Totem Limit is doubled",
+          "No Charge requirement for placing Totems",
+          "Totems reserve 75 Spirit each"
         ],
         "zh-CN": [
-          "你的图腾上限翻倍\n放置图腾无需充能\n每个图腾保留 100 点精神"
+          "你的图腾上限翻倍",
+          "放置图腾无需充能",
+          "每个图腾保留 100 点精神"
         ],
         "zh-TW": [
-          "加倍你的[Totem圖騰]上限\n放置[Totem圖騰]沒有能量球需求\n每個圖騰占用 100 精魂"
+          "加倍你的[Totem圖騰]上限",
+          "放置[Totem圖騰]沒有能量球需求",
+          "每個圖騰占用 100 精魂"
         ],
         "ko-KR": [
-          "토템 제한 2배\n토템 배치의 충전 요구사항 없음\n토템이 각각 정신력 100 점유"
+          "토템 제한 2배",
+          "토템 배치의 충전 요구사항 없음",
+          "토템이 각각 정신력 100 점유"
         ]
       }
     },
@@ -1301,16 +1309,20 @@
       },
       "stats": {
         "en": [
-          "You can equip a Wand while wielding a Bow\n50% less bonuses gained from Equipped Wand"
+          "You can equip a Wand while wielding a Bow",
+          "50% less bonuses gained from Equipped Wand"
         ],
         "zh-CN": [
-          "You can equip a Wand while wielding a Bow\n50% less bonuses gained from Equipped Wand"
+          "You can equip a Wand while wielding a Bow",
+          "50% less bonuses gained from Equipped Wand"
         ],
         "zh-TW": [
-          "You can equip a Wand while wielding a Bow\n50% less bonuses gained from Equipped Wand"
+          "You can equip a Wand while wielding a Bow",
+          "50% less bonuses gained from Equipped Wand"
         ],
         "ko-KR": [
-          "You can equip a Wand while wielding a Bow\n50% less bonuses gained from Equipped Wand"
+          "You can equip a Wand while wielding a Bow",
+          "50% less bonuses gained from Equipped Wand"
         ]
       }
     },
@@ -1915,16 +1927,20 @@
       ],
       "stats": {
         "en": [
-          "75% of Damage Converted to Fire Damage\nDeal no Non-Fire Damage"
+          "75% of Damage Converted to Fire Damage",
+          "Deal no Non-Fire Damage"
         ],
         "zh-CN": [
-          "75% 的伤害转化为火焰伤害\n除火焰伤害外不造成其他伤害"
+          "75% 的伤害转化为火焰伤害",
+          "除火焰伤害外不造成其他伤害"
         ],
         "zh-TW": [
-          "75%的傷害轉換成火焰傷害\n除火焰傷害外不造成其他傷害"
+          "75%的傷害轉換成火焰傷害",
+          "除火焰傷害外不造成其他傷害"
         ],
         "ko-KR": [
-          "피해의 75%를 화염 피해로 전환\n화염 피해만 줄 수 있음"
+          "피해의 75%를 화염 피해로 전환",
+          "화염 피해만 줄 수 있음"
         ]
       }
     },
@@ -1993,16 +2009,20 @@
       },
       "stats": {
         "en": [
-          "Life Flasks also recover Mana\nMana Flasks also recover Life"
+          "Life Flasks also recover Mana",
+          "Mana Flasks also recover Life"
         ],
         "zh-CN": [
-          "生命药剂也会回复魔力\n魔力药剂也会回复生命"
+          "生命药剂也会回复魔力",
+          "魔力药剂也会回复生命"
         ],
         "zh-TW": [
-          "生命藥劑也會恢復魔力\n魔力藥劑也會恢復生命"
+          "生命藥劑也會恢復魔力",
+          "魔力藥劑也會恢復生命"
         ],
         "ko-KR": [
-          "생명력 플라스크가 마나도 회복\n마나 플라스크가 생명력도 회복"
+          "생명력 플라스크가 마나도 회복",
+          "마나 플라스크가 생명력도 회복"
         ]
       }
     },
@@ -2820,16 +2840,24 @@
       ],
       "stats": {
         "en": [
-          "Fire Spells Convert 100% of Fire Damage to Chaos Damage\nChaos Damage from Fire Spells Contributes to Flammability and Ignite Magnitudes\nIgnite inflicted with Fire Spells deals Chaos Damage instead of Fire Damage"
+          "Fire Spells Convert 100% of Fire Damage to Chaos Damage",
+          "Chaos Damage from Fire Spells Contributes to Flammability and Ignite Magnitudes",
+          "Ignite inflicted with Fire Spells deals Chaos Damage instead of Fire Damage"
         ],
         "zh-CN": [
-          "火焰法术将 100% 的火焰伤害转化为混沌伤害\n火焰法术的混沌伤害作用于易燃和点燃强度\n火焰法术施加的点燃造成混沌伤害而非火焰伤害"
+          "火焰法术将 100% 的火焰伤害转化为混沌伤害",
+          "火焰法术的混沌伤害作用于易燃和点燃强度",
+          "火焰法术施加的点燃造成混沌伤害而非火焰伤害"
         ],
         "zh-TW": [
-          "火焰法術將100%的火焰傷害轉換為混沌傷害\n來自火焰法術的混沌傷害會貢獻至易燃和點燃幅度\n以火焰法術造成的點燃會造成混沌傷害，而非火焰傷害"
+          "火焰法術將100%的火焰傷害轉換為混沌傷害",
+          "來自火焰法術的混沌傷害會貢獻至易燃和點燃幅度",
+          "以火焰法術造成的點燃會造成混沌傷害，而非火焰傷害"
         ],
         "ko-KR": [
-          "화염 주문이 화염 피해의 100%를 카오스 피해로 전환\n화염 주문의 카오스 피해가 인화성 및 점화 강도에 반영\n화염 주문으로 유발된 점화가 화염 피해 대신 카오스 피해를 줌"
+          "화염 주문이 화염 피해의 100%를 카오스 피해로 전환",
+          "화염 주문의 카오스 피해가 인화성 및 점화 강도에 반영",
+          "화염 주문으로 유발된 점화가 화염 피해 대신 카오스 피해를 줌"
         ]
       }
     },
@@ -3205,16 +3233,20 @@
       },
       "stats": {
         "en": [
-          "You have no Mana\nSkill Mana Costs Converted to Life Costs"
+          "You have no Mana",
+          "Skill Mana Costs Converted to Life Costs"
         ],
         "zh-CN": [
-          "你不具有魔力\n技能的魔力消耗转化为生命消耗"
+          "你不具有魔力",
+          "技能的魔力消耗转化为生命消耗"
         ],
         "zh-TW": [
-          "你的魔力變為0\n技能魔力消耗轉換為生命消耗"
+          "你的魔力變為0",
+          "技能魔力消耗轉換為生命消耗"
         ],
         "ko-KR": [
-          "마나 없음\n스킬의 마나 소모가 생명력 소모로 전환"
+          "마나 없음",
+          "스킬의 마나 소모가 생명력 소모로 전환"
         ]
       }
     },
@@ -4017,18 +4049,22 @@
       },
       "stats": {
         "en": [
+          "15% increased Fire Damage",
           "Damage Penetrates 15% Fire Resistance",
           "+10 to Strength"
         ],
         "zh-CN": [
+          "火焰伤害提高 15%",
           "伤害穿透 15% 火焰抗性",
           "+10 力量"
         ],
         "zh-TW": [
+          "增加15%火焰傷害",
           "傷害穿透 15% 火焰抗性",
           "+10 力量"
         ],
         "ko-KR": [
+          "화염 피해 15% 증가",
           "피해가 15%의 화염 저항 관통",
           "힘 +10"
         ]
@@ -4045,18 +4081,22 @@
       },
       "stats": {
         "en": [
+          "15% increased Cold Damage",
           "Damage Penetrates 15% Cold Resistance",
           "+10 to Intelligence"
         ],
         "zh-CN": [
+          "冰霜伤害提高 15%",
           "伤害穿透 15% 冰霜抗性",
           "+10 智慧"
         ],
         "zh-TW": [
+          "增加 15% 冰冷傷害",
           "傷害穿透15%冰冷抗性",
           "+10 智慧"
         ],
         "ko-KR": [
+          "냉기 피해 15% 증가",
           "피해가 냉기 저항 15% 관통",
           "지능 +10"
         ]
@@ -4073,18 +4113,22 @@
       },
       "stats": {
         "en": [
+          "15% increased Lightning Damage",
           "Damage Penetrates 15% Lightning Resistance",
           "+10 to Dexterity"
         ],
         "zh-CN": [
+          "闪电伤害提高 15%",
           "伤害穿透 15% 的闪电抗性",
           "+10 敏捷"
         ],
         "zh-TW": [
+          "增加15%閃電傷害",
           "傷害穿透15%閃電抗性",
           "+10 敏捷"
         ],
         "ko-KR": [
+          "번개 피해 15% 증가",
           "피해가 번개 저항 15% 관통",
           "민첩 +10"
         ]
@@ -4375,16 +4419,20 @@
       },
       "stats": {
         "en": [
-          "Dodge Roll cannot Avoid Damage\nTake 30% less Damage from Hits while Dodge Rolling"
+          "Dodge Roll cannot Avoid Damage",
+          "Take 30% less Damage from Hits while Dodge Rolling"
         ],
         "zh-CN": [
-          "闪避翻滚无法避免伤害\n闪避翻滚时受到的击中伤害总降 30%"
+          "闪避翻滚无法避免伤害",
+          "闪避翻滚时受到的击中伤害总降 30%"
         ],
         "zh-TW": [
-          "閃避翻滾無法躲避傷害\n閃避翻滾時承受30%更少擊中傷害"
+          "閃避翻滾無法躲避傷害",
+          "閃避翻滾時承受30%更少擊中傷害"
         ],
         "ko-KR": [
-          "회피 구르기가 피해 긴급회피 불가\n회피 구르기 중 명중으로 받는 피해 30% 감폭"
+          "회피 구르기가 피해 긴급회피 불가",
+          "회피 구르기 중 명중으로 받는 피해 30% 감폭"
         ]
       }
     },
@@ -4483,15 +4531,19 @@
       },
       "stats": {
         "en": [
+          "+1 to Level of all Fire Skills",
           "Ignites you inflict deal Damage 15% faster"
         ],
         "zh-CN": [
+          "所有火焰技能等级 +1",
           "你造成的点燃的伤害生效速度加快 15%"
         ],
         "zh-TW": [
+          "所有火焰技能的等級+1",
           "你造成的點燃傷害加速 15%"
         ],
         "ko-KR": [
+          "모든 화염 스킬 레벨 +1",
           "플레이어가 유발한 점화가 피해 15% 가속"
         ]
       }
@@ -4729,16 +4781,28 @@
       },
       "stats": {
         "en": [
-          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\nFirst Trap: 50% increased Damage\nSecond Trap: 50% increased Immobilisation Buildup\nThird Trap: 50% increased Magnitude of Non-Damaging Ailments"
+          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:",
+          "First Trap: 50% increased Damage",
+          "Second Trap: 50% increased Immobilisation Buildup",
+          "Third Trap: 50% increased Magnitude of Non-Damaging Ailments"
         ],
         "zh-CN": [
-          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\n伤害提高 First Trap: 50%\n不可移动积蓄提高 Second Trap: 50%\nThird Trap: 50% increased Magnitude of Non-Damaging Ailment 秒"
+          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:",
+          "伤害提高 First Trap: 50%",
+          "不可移动积蓄提高 Second Trap: 50%",
+          "Third Trap: 50% increased Magnitude of Non-Damaging Ailment 秒"
         ],
         "zh-TW": [
-          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\n增加First Trap: 50%傷害\n禁錮累積增加 Second Trap: 50%\nThird Trap: 50% increased Magnitude of Non-Damaging Ailment 秒"
+          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:",
+          "增加First Trap: 50%傷害",
+          "禁錮累積增加 Second Trap: 50%",
+          "Third Trap: 50% increased Magnitude of Non-Damaging Ailment 秒"
         ],
         "ko-KR": [
-          "^7Traps Triggered by breaking Stealth grant bonuse초^8 ~ ^7the skills they Trigger based on order Triggered:\n피해 First Trap: 50% 증가\n이동 불가 축적 Second Trap: 50% 증가\nThird Trap: 50% increased Magnitude of Non-Damaging Ailment초"
+          "^7Traps Triggered by breaking Stealth grant bonuse초^8 ~ ^7the skills they Trigger based on order Triggered:",
+          "피해 First Trap: 50% 증가",
+          "이동 불가 축적 Second Trap: 50% 증가",
+          "Third Trap: 50% increased Magnitude of Non-Damaging Ailment초"
         ]
       }
     },
@@ -4945,16 +5009,20 @@
       },
       "stats": {
         "en": [
-          "Increases and Reductions to Mana Regeneration Rate also\napply to amount of Mana Recovered by Flasks"
+          "Increases and Reductions to Mana Regeneration Rate also",
+          "apply to amount of Mana Recovered by Flasks"
         ],
         "zh-CN": [
-          "魔力再生率的增幅与减益也作用于\napply to amount of Mana Recovered by Flask 秒"
+          "魔力再生率的增幅与减益也作用于",
+          "apply to amount of Mana Recovered by Flask 秒"
         ],
         "zh-TW": [
-          "魔力回復率增減也會\napply to amount of Mana Recovered by Flask 秒"
+          "魔力回復率增減也會",
+          "apply to amount of Mana Recovered by Flask 秒"
         ],
         "ko-KR": [
-          "마나 재생 속도 증가 및 감소 수치를\n^7apply^8 ~ ^7amount of Mana Recovered by Flask초"
+          "마나 재생 속도 증가 및 감소 수치를",
+          "^7apply^8 ~ ^7amount of Mana Recovered by Flask초"
         ]
       }
     },
@@ -5294,16 +5362,20 @@
       },
       "stats": {
         "en": [
-          "Maximum Life is 1\nImmune to Chaos Damage and Bleeding"
+          "Maximum Life is 1",
+          "Immune to Chaos Damage and Bleeding"
         ],
         "zh-CN": [
-          "生命上限变成 1\n免疫混沌伤害和流血"
+          "生命上限变成 1",
+          "免疫混沌伤害和流血"
         ],
         "zh-TW": [
-          "最大生命為1\n免疫混沌傷害和流血"
+          "最大生命為1",
+          "免疫混沌傷害和流血"
         ],
         "ko-KR": [
-          "최대 생명력을 1로 변경\n카오스 피해 및 출혈에 면역"
+          "최대 생명력을 1로 변경",
+          "카오스 피해 및 출혈에 면역"
         ]
       }
     },
@@ -5511,19 +5583,19 @@
       },
       "stats": {
         "en": [
-          "15% chance to Pierce an Enemy",
+          "+15% Surpassing chance to Pierce a target",
           "15% increased Projectile Damage"
         ],
         "zh-CN": [
-          "15% 的几率穿透一个敌人",
+          "+15% Surpassing chance to Pierce a target",
           "投射物伤害提高 15%"
         ],
         "zh-TW": [
-          "有15%機率穿透一個敵人",
+          "+15% Surpassing chance to Pierce a target",
           "增加15%投射物傷害"
         ],
         "ko-KR": [
-          "15%의 확률로 적 관통",
+          "^7+15% Surpassing chance^8 ~ ^7관통 보조 a target",
           "투사체 피해 15% 증가"
         ]
       }
@@ -6731,16 +6803,24 @@
       ],
       "stats": {
         "en": [
-          "Bleeding you inflict is Aggravated\nBase Bleeding Duration is 1 second\n50% more Magnitude of Bleeding you inflict"
+          "Bleeding you inflict is Aggravated",
+          "Base Bleeding Duration is 1 second",
+          "50% more Magnitude of Bleeding you inflict"
         ],
         "zh-CN": [
-          "你造成的流血为恶性\n基础流血持续时间为 1 秒\n你造成的流血强度总增 50%"
+          "你造成的流血为恶性",
+          "基础流血持续时间为 1 秒",
+          "你造成的流血强度总增 50%"
         ],
         "zh-TW": [
-          "你造成的流血為加劇\n基礎流血持續時間為1秒\n你施加的流血有50%更多幅度"
+          "你造成的流血為加劇",
+          "基礎流血持續時間為1秒",
+          "你施加的流血有50%更多幅度"
         ],
         "ko-KR": [
-          "플레이어가 유발하는 출혈이 가중됨\n기본 출혈 지속시간 1초\n플레이어가 유발하는 출혈의 강도 50% 증폭"
+          "플레이어가 유발하는 출혈이 가중됨",
+          "기본 출혈 지속시간 1초",
+          "플레이어가 유발하는 출혈의 강도 50% 증폭"
         ]
       }
     },
@@ -6837,16 +6917,20 @@
       },
       "stats": {
         "en": [
-          "Chance to Hit with Attacks can exceed 100%\nGain additional Critical Hit Chance equal to 25% of excess chance to Hit with Attacks"
+          "Chance to Hit with Attacks can exceed 100%",
+          "Gain additional Critical Hit Chance equal to 25% of excess chance to Hit with Attacks"
         ],
         "zh-CN": [
-          "攻击时的击中几率能溢出 100%\n获得等同于攻击击中溢出几率 25% 的额外暴击几率"
+          "攻击时的击中几率能溢出 100%",
+          "获得等同于攻击击中溢出几率 25% 的额外暴击几率"
         ],
         "zh-TW": [
-          "攻擊擊中機率可以高於100%\n獲得等同於25%溢出攻擊擊中機率的額外暴擊率"
+          "攻擊擊中機率可以高於100%",
+          "獲得等同於25%溢出攻擊擊中機率的額外暴擊率"
         ],
         "ko-KR": [
-          "공격의 명중 확률이 100% 초과 가능\n공격의 초과 명중 확률의 25%와 동일한 추가 치명타 명중 확률 획득"
+          "공격의 명중 확률이 100% 초과 가능",
+          "공격의 초과 명중 확률의 25%와 동일한 추가 치명타 명중 확률 획득"
         ]
       }
     },
@@ -7199,16 +7283,20 @@
       },
       "stats": {
         "en": [
-          "+1% to all Maximum Elemental Resistances if you have at\nleast 5 Red, Green and Blue Support Gems Socketed"
+          "+1% to all Maximum Elemental Resistances if you have at",
+          "least 5 Red, Green and Blue Support Gems Socketed"
         ],
         "zh-CN": [
-          "+1% to all Maximum Elemental Resistances if you have at\nleast 5 Red, Green and Blue Support Gems Socketed"
+          "+1% to all Maximum Elemental Resistances if you have at",
+          "least 5 Red, Green and Blue Support Gems Socketed"
         ],
         "zh-TW": [
-          "+1% to all Maximum Elemental Resistances if you have at\nleast 5 Red, Green and Blue Support Gems Socketed"
+          "+1% to all Maximum Elemental Resistances if you have at",
+          "least 5 Red, Green and Blue Support Gems Socketed"
         ],
         "ko-KR": [
-          "^7+1%^8 ~ ^7all Maximum Elemental Resistances if you have at\nleast 5 Red, Green and Blue Support Gems Socketed"
+          "^7+1%^8 ~ ^7all Maximum Elemental Resistances if you have at",
+          "least 5 Red, Green and Blue Support Gems Socketed"
         ]
       }
     },
@@ -7223,16 +7311,28 @@
       },
       "stats": {
         "en": [
-          "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:\nRed: Ignite\nGreen: Shock\nBlue: Chill"
+          "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:",
+          "Red: Ignite",
+          "Green: Shock",
+          "Blue: Chill"
         ],
         "zh-CN": [
-          "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:\nRed: Ignite\nGreen: Shock\nBlue: Chill"
+          "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:",
+          "Red: Ignite",
+          "Green: Shock",
+          "Blue: Chill"
         ],
         "zh-TW": [
-          "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:\nRed: Ignite\nGreen: Shock\nBlue: Chill"
+          "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:",
+          "Red: Ignite",
+          "Green: Shock",
+          "Blue: Chill"
         ],
         "ko-KR": [
-          "^7Gain immunity^8 ~ ^7an Elemental Ailment if you have more socketed Support Gems of one colour than any other:\nRed: Ignite\nGreen: Shock\nBlue: Chill"
+          "^7Gain immunity^8 ~ ^7an Elemental Ailment if you have more socketed Support Gems of one colour than any other:",
+          "Red: Ignite",
+          "Green: Shock",
+          "Blue: Chill"
         ]
       }
     },
@@ -8054,16 +8154,20 @@
       },
       "stats": {
         "en": [
-          "Gain 4% of Damage as Extra Fire Damage for\nevery different Grenade fired in the past 8 seconds"
+          "Gain 4% of Damage as Extra Fire Damage for",
+          "every different Grenade fired in the past 8 seconds"
         ],
         "zh-CN": [
-          "Gain 4% of Damage as Extra Fire Damage for\nevery different Grenade fired in the past 8 second 秒"
+          "Gain 4% of Damage as Extra Fire Damage for",
+          "every different Grenade fired in the past 8 second 秒"
         ],
         "zh-TW": [
-          "過去8秒內每發射1種不同的擲彈，獲得相當於傷害 4% 的額外火焰傷害"
+          "過去8秒內每發射1種不同的擲彈，",
+          "獲得相當於傷害 {0}% 的額外火焰傷害"
         ],
         "ko-KR": [
-          "지난 8초 이내 발사한 각기 다른 유탄 하나당\n피해의 4%를 추가 화염 피해로 획득"
+          "지난 8초 이내 발사한 각기 다른 유탄 하나당",
+          "피해의 {0}%를 추가 화염 피해로 획득"
         ]
       }
     },
@@ -8267,16 +8371,28 @@
       },
       "stats": {
         "en": [
-          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:\nFirst Trap: +10% Surpassing chance to Rearm\nSecond Trap: +20% Surpassing chance to Rearm\nThird Trap: +40% Surpassing chance to Rearm"
+          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:",
+          "First Trap: +10% Surpassing chance to Rearm",
+          "Second Trap: +20% Surpassing chance to Rearm",
+          "Third Trap: +40% Surpassing chance to Rearm"
         ],
         "zh-CN": [
-          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:\nFirst Trap: +10% Surpassing chance to Rearm\nSecond Trap: +20% Surpassing chance to Rearm\nThird Trap: +40% Surpassing chance to Rearm"
+          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:",
+          "First Trap: +10% Surpassing chance to Rearm",
+          "Second Trap: +20% Surpassing chance to Rearm",
+          "Third Trap: +40% Surpassing chance to Rearm"
         ],
         "zh-TW": [
-          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:\nFirst Trap: +10% Surpassing chance to Rearm\nSecond Trap: +20% Surpassing chance to Rearm\nThird Trap: +40% Surpassing chance to Rearm"
+          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:",
+          "First Trap: +10% Surpassing chance to Rearm",
+          "Second Trap: +20% Surpassing chance to Rearm",
+          "Third Trap: +40% Surpassing chance to Rearm"
         ],
         "ko-KR": [
-          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:\n^7First Trap: +10% Surpassing chance^8 ~ ^7Rearm\n^7Second Trap: +20% Surpassing chance^8 ~ ^7Rearm\n^7Third Trap: +40% Surpassing chance^8 ~ ^7Rearm"
+          "Traps Triggered by breaking Stealth gain bonuses based on order Triggered:",
+          "^7First Trap: +10% Surpassing chance^8 ~ ^7Rearm",
+          "^7Second Trap: +20% Surpassing chance^8 ~ ^7Rearm",
+          "^7Third Trap: +40% Surpassing chance^8 ~ ^7Rearm"
         ]
       }
     },
@@ -8548,19 +8664,23 @@
       },
       "stats": {
         "en": [
-          "25% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 seconds",
+          "25% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 seconds",
           "+10 to Intelligence"
         ],
         "zh-CN": [
-          "25% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 second 秒",
+          "25% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 second 秒",
           "+10 智慧"
         ],
         "zh-TW": [
-          "25% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 second 秒",
+          "25% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 second 秒",
           "+10 智慧"
         ],
         "ko-KR": [
-          "25% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 second초",
+          "25% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 second초",
           "지능 +10"
         ]
       }
@@ -9339,16 +9459,20 @@
       },
       "stats": {
         "en": [
-          "Convert 100% of maximum Energy Shield to maximum Mana\nMana Costs are Doubled"
+          "Convert 100% of maximum Energy Shield to maximum Mana",
+          "Mana Costs are Doubled"
         ],
         "zh-CN": [
-          "将能量护盾上限的 100% 转化为魔力上限\n魔力消耗翻倍"
+          "将能量护盾上限的 100% 转化为魔力上限",
+          "魔力消耗翻倍"
         ],
         "zh-TW": [
-          "將100%的最大能量護盾轉換為最大魔力\n魔力消耗加倍"
+          "將100%的最大能量護盾轉換為最大魔力",
+          "魔力消耗加倍"
         ],
         "ko-KR": [
-          "에너지 보호막 최대치의 100%를 마나 최대치로 전환\n마나 소모량 2배"
+          "에너지 보호막 최대치의 100%를 마나 최대치로 전환",
+          "마나 소모량 2배"
         ]
       }
     },
@@ -9365,19 +9489,23 @@
       "stats": {
         "en": [
           "Sacrificing Energy Shield does not interrupt Recharge",
-          "Sacrifice 5% of maximum Energy Shield when you Cast a Spell\nSpells for which this Sacrifice was fully made deal 30% more Damage"
+          "Sacrifice 5% of maximum Energy Shield when you Cast a Spell",
+          "Spells for which this Sacrifice was fully made deal 30% more Damage"
         ],
         "zh-CN": [
           "献祭能量护盾不会打断充能",
-          "施放法术时，牺牲 5% 能量护盾上限\n伤害总增 Spells for which this Sacrifice was fully made deal 30%"
+          "施放法术时，牺牲 5% 能量护盾上限",
+          "伤害总增 Spells for which this Sacrifice was fully made deal 30%"
         ],
         "zh-TW": [
           "獻祭能量護盾不會中斷充能",
-          "你施放法術時獻祭 5% 最大能量護盾\n犧牲完成後該法術造成30%更多傷害"
+          "你施放法術時獻祭 5% 最大能量護盾",
+          "犧牲完成後該法術造成30%更多傷害"
         ],
         "ko-KR": [
           "에너지 보호막을 희생해도 재충전이 중단되지 않음",
-          "주문 시전 시 에너지 보호막 최대치의 5% 희생\n이 희생을 마친 주문으로 주는 피해 30% 증폭"
+          "주문 시전 시 에너지 보호막 최대치의 5% 희생",
+          "이 희생을 마친 주문으로 주는 피해 30% 증폭"
         ]
       }
     },
@@ -9632,16 +9760,24 @@
       },
       "stats": {
         "en": [
-          "Create Lightning Infusion Remnants instead of Fire\nCreate Cold Infusion Remnants instead of Lightning\nCreate Fire Infusion Remnants instead of Cold"
+          "Create Lightning Infusion Remnants instead of Fire",
+          "Create Cold Infusion Remnants instead of Lightning",
+          "Create Fire Infusion Remnants instead of Cold"
         ],
         "zh-CN": [
-          "生成闪电而非火焰灌注残片\n生成冰霜而非闪电灌注残片\n生成火焰而非冰霜灌注残片"
+          "生成闪电而非火焰灌注残片",
+          "生成冰霜而非闪电灌注残片",
+          "生成火焰而非冰霜灌注残片"
         ],
         "zh-TW": [
-          "創造閃電灌注痕跡而不是火焰\n創造冰冷灌注痕跡而不是閃電\n創造火焰灌注痕跡而不是冰冷"
+          "創造閃電灌注痕跡而不是火焰",
+          "創造冰冷灌注痕跡而不是閃電",
+          "創造火焰灌注痕跡而不是冰冷"
         ],
         "ko-KR": [
-          "화염 대신 번개 주입 잔류물 생성\n번개 대신 냉기 주입 잔류물 생성\n냉기 대신 화염 주입 잔류물 생성"
+          "화염 대신 번개 주입 잔류물 생성",
+          "번개 대신 냉기 주입 잔류물 생성",
+          "냉기 대신 화염 주입 잔류물 생성"
         ]
       }
     },
@@ -9880,16 +10016,32 @@
       ],
       "stats": {
         "en": [
-          "You have no Spirit\nBase Maximum Nightguard is 100\n+10 to Maximum Nightguard per Level\nIf you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able\nNightguard Reservation lasts for 5 seconds"
+          "You have no Spirit",
+          "Base Maximum Nightguard is 100",
+          "+10 to Maximum Nightguard per Level",
+          "If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able",
+          "Nightguard Reservation lasts for 5 seconds"
         ],
         "zh-CN": [
-          "你不具有精魂\nBase Maximum Nightguard is 100\n+10 to Maximum Nightguard per Level\nIf you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able\nNightguard Reservation lasts for 5 second 秒"
+          "你不具有精魂",
+          "Base Maximum Nightguard is 100",
+          "+10 to Maximum Nightguard per Level",
+          "If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able",
+          "Nightguard Reservation lasts for 5 second 秒"
         ],
         "zh-TW": [
-          "你沒有精魂\nBase Maximum Nightguard is 100\n+10 to Maximum Nightguard per Level\nIf you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able\nNightguard Reservation lasts for 5 second 秒"
+          "你沒有精魂",
+          "Base Maximum Nightguard is 100",
+          "+10 to Maximum Nightguard per Level",
+          "If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able",
+          "Nightguard Reservation lasts for 5 second 秒"
         ],
         "ko-KR": [
-          "정신력이 없음\nBase Maximum Nightguard is 100\n레벨당 ^7+10^8 ~ ^7Maximum Nightguard\nIf you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able\nNightguard Reservation lasts for 5 second초"
+          "정신력이 없음",
+          "Base Maximum Nightguard is 100",
+          "레벨당 ^7+10^8 ~ ^7Maximum Nightguard",
+          "If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able",
+          "Nightguard Reservation lasts for 5 second초"
         ]
       }
     },
@@ -10318,16 +10470,20 @@
       },
       "stats": {
         "en": [
-          "Life Flask Effects are not removed when Unreserved Life is Filled\nLife Flask Effects do not Queue"
+          "Life Flask Effects are not removed when Unreserved Life is Filled",
+          "Life Flask Effects do not Queue"
         ],
         "zh-CN": [
-          "未保留的生命全满时不移除生命药剂效果\n生命药剂效果不能堆叠"
+          "未保留的生命全满时不移除生命药剂效果",
+          "生命药剂效果不能堆叠"
         ],
         "zh-TW": [
-          "當未保留生命填滿時，生命藥劑效果不會被移除\n生命藥劑效果不會列隊"
+          "當未保留生命填滿時，生命藥劑效果不會被移除",
+          "生命藥劑效果不會列隊"
         ],
         "ko-KR": [
-          "점유되지 않은 생명력이 찼을 때 생명력 플라스크 효과가 제거되지 않음\n생명력 플라스크 효과가 예약되지 않음"
+          "점유되지 않은 생명력이 찼을 때 생명력 플라스크 효과가 제거되지 않음",
+          "생명력 플라스크 효과가 예약되지 않음"
         ]
       }
     },
@@ -10446,13 +10602,13 @@
       },
       "stats": {
         "en": [
-          "Skills which Throw Traps have +1 Cooldown Use"
+          "Skills which Throw Traps have +1 Cooldown use"
         ],
         "zh-CN": [
           "陷阱投掷技能 +1 冷却时间次数"
         ],
         "zh-TW": [
-          "投擲陷阱的技能 +1 冷卻使用次數"
+          "投擲陷阱的技能+1冷卻使用次數"
         ],
         "ko-KR": [
           "덫 투척 스킬의 재사용 횟수 +1회"
@@ -10636,16 +10792,16 @@
       },
       "stats": {
         "en": [
-          "Non-Keystone Passive Skills in Medium Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
+          "Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
         ],
         "zh-CN": [
-          "已配置的钥石天赋的中等范围内的非钥石天赋无需连接到你的天赋树即可配置"
+          "Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
         ],
         "zh-TW": [
-          "天賦樹中在已配置的關鍵天賦中型範圍內未連結的非關鍵天賦仍然可以配置"
+          "Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
         ],
         "ko-KR": [
-          "할당된 핵심노드 패시브 스킬의 중형 반경 내 비-핵심노드 패시브 스킬이 트리와 연결되지 않아도 할당 가능"
+          "^7Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected^8 ~ ^7your tree"
         ]
       }
     },
@@ -11063,16 +11219,20 @@
       },
       "stats": {
         "en": [
-          "Life Recharges instead of Energy Shield\n50% less Life Recovery from Flasks"
+          "Life Recharges instead of Energy Shield",
+          "50% less Life Recovery from Flasks"
         ],
         "zh-CN": [
-          "能量护盾充能改为生命充能\n药剂的生命回复效果总降 50%"
+          "能量护盾充能改为生命充能",
+          "药剂的生命回复效果总降 50%"
         ],
         "zh-TW": [
-          "能量護盾充能改為生命充能\n藥劑有 50% 更少生命恢復"
+          "能量護盾充能改為生命充能",
+          "藥劑有 50% 更少生命恢復"
         ],
         "ko-KR": [
-          "에너지 보호막 대신 생명력이 재충전됨\n플라스크로 회복하는 생명력 50% 감폭"
+          "에너지 보호막 대신 생명력이 재충전됨",
+          "플라스크로 회복하는 생명력 50% 감폭"
         ]
       }
     },
@@ -11219,19 +11379,19 @@
       },
       "stats": {
         "en": [
-          "5% increased Spirit Reservation Efficiency of Skills",
+          "5% increased Spirit Reservation Efficiency",
           "Meta Skills gain 25% increased Energy if you've dealt a Critical Hit Recently"
         ],
         "zh-CN": [
-          "技能的精魂保留效能提高 5%",
+          "精魂保留效能提高 5%",
           "若你近期造成暴击击中，非凡技能获得的能量提高 25%"
         ],
         "zh-TW": [
-          "技能減少5%精魂保留效率。",
+          "技能增加5%精魂保留效率。",
           "若你近期造成暴擊擊中，增加25%主要技能獲得能量"
         ],
         "ko-KR": [
-          "스킬의 정신력 점유 효율 5% 증가",
+          "정신력 점유 효율 5% 증가",
           "최근 4초 이내 치명타를 명중시킨 경우 메타 스킬의 에너지 획득 25% 증가"
         ]
       }
@@ -11336,7 +11496,7 @@
       },
       "stats": {
         "en": [
-          "Non-Instant Skills with Cooldowns have +1 Cooldown Use",
+          "Non-Instant Skills with Cooldowns have +1 Cooldown use",
           "30% increased Cooldown Recovery Rate"
         ],
         "zh-CN": [
@@ -11449,19 +11609,51 @@
       "stats": {
         "en": [
           "15% increased Area of Effect",
-          "Burning Enemies you kill have a 5% chance to Explode, dealing a\ntenth of their maximum Life as Fire Damage"
+          "Burning Enemies you kill have a 5% chance to Explode, dealing a",
+          "tenth of their maximum Life as Fire Damage"
         ],
         "zh-CN": [
           "效果区域提高 15%",
-          "Burning Enemies you kill have a 5% chance to Explode, dealing a\ntenth of their maximum Life as Fire Damage"
+          "Burning Enemies you kill have a 5% chance to Explode, dealing a",
+          "tenth of their maximum Life as Fire Damage"
         ],
         "zh-TW": [
           "增加15%範圍效果",
-          "Burning Enemies you kill have a 5% chance to Explode, dealing a\ntenth of their maximum Life as Fire Damage"
+          "Burning Enemies you kill have a 5% chance to Explode, dealing a",
+          "tenth of their maximum Life as Fire Damage"
         ],
         "ko-KR": [
           "효과 범위 15% 증가",
-          "^7Burning Enemies you kill have a 5% chance^8 ~ ^7Explode, dealing a\ntenth of their maximum Life as Fire Damage"
+          "^7Burning Enemies you kill have a 5% chance^8 ~ ^7Explode, dealing a",
+          "tenth of their maximum Life as Fire Damage"
+        ]
+      }
+    },
+    {
+      "id": "27417",
+      "type": "Notable",
+      "name": {
+        "en": "Explosives Expert",
+        "zh-CN": "爆破专家",
+        "zh-TW": "爆破專家",
+        "ko-KR": "폭발물 전문가"
+      },
+      "stats": {
+        "en": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Traps"
+        ],
+        "zh-CN": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Trap 秒"
+        ],
+        "zh-TW": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Trap 秒"
+        ],
+        "ko-KR": [
+          "15% reduced Trap Detonation Time",
+          "40% increased Critical Damage Bonus with Trap초"
         ]
       }
     },
@@ -12167,19 +12359,19 @@
       "stats": {
         "en": [
           "80% increased Flammability Magnitude",
-          "Enemies Ignited by you have -5% to Fire Resistance"
+          "Enemies Ignited by you have -15% to Fire Resistance"
         ],
         "zh-CN": [
           "易燃强度提高 80%",
-          "被你点燃的敌人 -5% 火焰抗性"
+          "被你点燃的敌人 -15% 火焰抗性"
         ],
         "zh-TW": [
           "增加80%易燃幅度",
-          "被你點燃的敵人-5%火焰抗性"
+          "被你點燃的敵人 -15% 火焰抗性"
         ],
         "ko-KR": [
           "인화성 강도 80% 증가",
-          "플레이어에 의해 점화된 적의 화염 저항 -5%"
+          "플레이어에 의해 점화된 적의 화염 저항 -15%"
         ]
       }
     },
@@ -12380,19 +12572,23 @@
       "stats": {
         "en": [
           "Gain 15% of Damage as Extra Fire Damage while on Ignited Ground",
-          "40% reduced Magnitude of Ignite on you"
+          "40% reduced Magnitude of Ignite on you",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ],
         "zh-CN": [
           "在点燃地面上时获得额外火焰伤害，相当于伤害的 15%",
-          "你受到的点燃效果降低 40%"
+          "你受到的点燃效果降低 40%",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ],
         "zh-TW": [
           "當你站在點燃地面，獲得等同於傷害15%的額外火焰傷害",
-          "減少40%你身上的點燃效果"
+          "減少40%你身上的點燃效果",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ],
         "ko-KR": [
           "점화 지대에 있는 동안 피해의 15%를 추가 화염 피해로 획득",
-          "플레이어에게 적용되는 점화의 효과 40% 감소"
+          "플레이어에게 적용되는 점화의 효과 40% 감소",
+          "5% reduced Movement Speed Penalty from using Fire Skills while moving"
         ]
       }
     },
@@ -13210,16 +13406,20 @@
       },
       "stats": {
         "en": [
-          "20% of Damage is taken from Mana before Life if you've\nused a Mana Flask in the past 8 seconds"
+          "20% of Damage is taken from Mana before Life if you've",
+          "used a Mana Flask in the past 8 seconds"
         ],
         "zh-CN": [
-          "20% of Damage is taken from Mana before Life if you've\nused a Mana Flask in the past 8 second 秒"
+          "20% of Damage is taken from Mana before Life if you've",
+          "used a Mana Flask in the past 8 second 秒"
         ],
         "zh-TW": [
-          "20% of Damage is taken from Mana before Life if you've\nused a Mana Flask in the past 8 second 秒"
+          "20% of Damage is taken from Mana before Life if you've",
+          "used a Mana Flask in the past 8 second 秒"
         ],
         "ko-KR": [
-          "20% of Damage is taken from Mana before Life if you've\nused a Mana Flask in the past 8 second초"
+          "20% of Damage is taken from Mana before Life if you've",
+          "used a Mana Flask in the past 8 second초"
         ]
       }
     },
@@ -13483,16 +13683,20 @@
       },
       "stats": {
         "en": [
-          "Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 seconds"
+          "Ignites you inflict spread to other Enemies that",
+          "stay within 1.5 metres for 0.5 seconds"
         ],
         "zh-CN": [
-          "Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 second 秒"
+          "Ignites you inflict spread to other Enemies that",
+          "stay within 1.5 metres for 0.5 second 秒"
         ],
         "zh-TW": [
-          "Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 second 秒"
+          "Ignites you inflict spread to other Enemies that",
+          "stay within 1.5 metres for 0.5 second 秒"
         ],
         "ko-KR": [
-          "^7Ignites you inflict spread^8 ~ ^7other Enemies that\nstay within 1.5 metres for 0.5 second초"
+          "^7Ignites you inflict spread^8 ~ ^7other Enemies that",
+          "stay within 1.5 metres for 0.5 second초"
         ]
       }
     },
@@ -13508,19 +13712,23 @@
       "stats": {
         "en": [
           "Gain 15% of Damage as Extra Cold Damage while on Chilled Ground",
-          "40% reduced Effect of Chill on you"
+          "40% reduced Effect of Chill on you",
+          "5% reduced Movement Speed Penalty from using Cold Skills while moving"
         ],
         "zh-CN": [
           "在冰缓地面上时获得额外冰霜伤害，相当于伤害的 15%",
-          "你受到的冰缓效果降低 40%"
+          "你受到的冰缓效果降低 40%",
+          "5% reduced Movement Speed Penalty from using Cold Skills while moving"
         ],
         "zh-TW": [
           "當你站在冰緩地面，獲得等同於傷害15%的額外冰冷傷害",
-          "減少40%你所承受的冰緩效果"
+          "減少40%你所承受的冰緩效果",
+          "移動使用冰冷技能時減少5%移動速度懲罰"
         ],
         "ko-KR": [
           "얼음 지대에 있는 동안 피해의 15%를 추가 냉기 피해로 획득",
-          "플레이어에게 적용되는 냉각 효과 40% 감소"
+          "플레이어에게 적용되는 냉각 효과 40% 감소",
+          "이동 중 냉기 스킬 사용 시 적용되는 이동 속도 페널티 5% 감소"
         ]
       }
     },
@@ -13850,16 +14058,28 @@
       },
       "stats": {
         "en": [
-          "For each colour of Socketed Support Gem that is most numerous, gain:\nRed: Hits against you have no Critical Damage Bonus\nBlue: Skills have 30% less cost\nGreen: 40% less Movement Speed Penalty from using Skills while Moving"
+          "For each colour of Socketed Support Gem that is most numerous, gain:",
+          "Red: Hits against you have no Critical Damage Bonus",
+          "Blue: Skills have 30% less cost",
+          "Green: 40% less Movement Speed Penalty from using Skills while Moving"
         ],
         "zh-CN": [
-          "根据数量最多的镶嵌辅助宝石颜色，获得：Red: Hits against you have no Critical Damage Bonu 秒\nBlue: Skills have 30% less cost\n移动时使用技能的移动速度惩罚总降 Green: 40%"
+          "根据数量最多的镶嵌辅助宝石颜色，获得：",
+          "Red: Hits against you have no Critical Damage Bonu 秒",
+          "Blue: Skills have 30% less cost",
+          "移动时使用技能的移动速度惩罚总降 Green: 40%"
         ],
         "zh-TW": [
-          "依據插槽中輔助寶石最多顆的顏色，會獲得\nRed: Hits against you have no Critical Damage Bonu 秒\nBlue: Skills have 30% less cost\n在移動時使用技能有Green: 40%更少移動速度懲罰"
+          "依據插槽中輔助寶石最多顆的顏色，會獲得",
+          "Red: Hits against you have no Critical Damage Bonu 秒",
+          "Blue: Skills have 30% less cost",
+          "在移動時使用技能有Green: 40%更少移動速度懲罰"
         ],
         "ko-KR": [
-          "가장 많이 장착한 보조 젬의 색상에 따라 획득:\nRed: Hits against you have no Critical Damage Bonu초\nBlue: Skills have 30% less cost\n이동 중 스킬 사용 시 이동 속도 페널티 Green: 40% 감폭"
+          "가장 많이 장착한 보조 젬의 색상에 따라 획득:",
+          "Red: Hits against you have no Critical Damage Bonu초",
+          "Blue: Skills have 30% less cost",
+          "이동 중 스킬 사용 시 이동 속도 페널티 Green: 40% 감폭"
         ]
       }
     },
@@ -13929,16 +14149,24 @@
       ],
       "stats": {
         "en": [
-          "You can wield Two-Handed Axes, Maces and Swords in one hand\nTriple Attribute requirements of Martial Weapons\nInherent Life granted by Strength is halved"
+          "You can wield Two-Handed Axes, Maces and Swords in one hand",
+          "Triple Attribute requirements of Martial Weapons",
+          "Inherent Life granted by Strength is halved"
         ],
         "zh-CN": [
-          "你可以单手装备一把双手斧类、锤类或剑类武器\n战斗武器的属性需求变为三倍\n力量赋予的固有生命减半"
+          "你可以单手装备一把双手斧类、锤类或剑类武器",
+          "战斗武器的属性需求变为三倍",
+          "力量赋予的固有生命减半"
         ],
         "zh-TW": [
-          "你可單手握持雙手斧、錘以及劍\n軍用武器所需的能力值變為三倍\n力量賦予的固有生命減半"
+          "你可單手握持雙手斧、錘以及劍",
+          "軍用武器所需的能力值變為三倍",
+          "力量賦予的固有生命減半"
         ],
         "ko-KR": [
-          "양손 도끼, 철퇴, 검을 한 손에 장착할 수 있음\n무도 무기의 능력치 요구사항이 세 배로 적용\n힘이 부여하는 기본 생명력 절반으로 감소"
+          "양손 도끼, 철퇴, 검을 한 손에 장착할 수 있음",
+          "무도 무기의 능력치 요구사항이 세 배로 적용",
+          "힘이 부여하는 기본 생명력 절반으로 감소"
         ]
       }
     },
@@ -14009,16 +14237,20 @@
       },
       "stats": {
         "en": [
-          "10% chance that if you would gain Power Charges, you instead gain up to\nyour maximum number of Power Charges"
+          "10% chance that if you would gain Power Charges, you instead gain up to",
+          "your maximum number of Power Charges"
         ],
         "zh-CN": [
-          "10% chance that if you would gain Power Charges, you instead gain up to\nyour maximum number of 暴击球"
+          "10% chance that if you would gain Power Charges, you instead gain up to",
+          "your maximum number of 暴击球"
         ],
         "zh-TW": [
-          "若你會獲得暴擊球，有10%的機率改為獲得\n最大數量的暴擊球"
+          "若你會獲得暴擊球，有10%的機率改為獲得",
+          "最大數量的暴擊球"
         ],
         "ko-KR": [
-          "권능 충전 획득 시\n10%의 확률로 권능 충전 최대치 획득"
+          "권능 충전 획득 시",
+          "{0}%의 확률로 권능 충전 최대치 획득"
         ]
       }
     },
@@ -14141,16 +14373,20 @@
       },
       "stats": {
         "en": [
-          "Chance to Evade is Unlucky\nChance to Deflect is Lucky"
+          "Chance to Evade is Unlucky",
+          "Chance to Deflect is Lucky"
         ],
         "zh-CN": [
-          "闪避几率特别不幸\n偏转几率特别幸运"
+          "闪避几率特别不幸",
+          "偏转几率特别幸运"
         ],
         "zh-TW": [
-          "閃避機率視為帶來厄運\n偏斜的機率視為帶來幸運"
+          "閃避機率視為帶來厄運",
+          "偏斜的機率視為帶來幸運"
         ],
         "ko-KR": [
-          "회피할 확률에 불운 적용\n튕겨낼 확률에 행운 적용"
+          "회피할 확률에 불운 적용",
+          "튕겨낼 확률에 행운 적용"
         ]
       }
     },
@@ -14930,6 +15166,34 @@
       }
     },
     {
+      "id": "16395",
+      "type": "Notable",
+      "name": {
+        "en": "Harmony of Elements",
+        "zh-CN": "Harmony of Element 秒",
+        "zh-TW": "Harmony of Element 秒",
+        "ko-KR": "Harmony of Element초"
+      },
+      "stats": {
+        "en": [
+          "+1% to all Maximum Elemental Resistances",
+          "25% increased Exposure Effect"
+        ],
+        "zh-CN": [
+          "+1% 元素抗性上限",
+          "曝露效果提高 25%"
+        ],
+        "zh-TW": [
+          "+1% 全部最大元素抗性",
+          "增加25%曝曬效果"
+        ],
+        "ko-KR": [
+          "모든 원소 저항 최대치 +1%",
+          "노출 효과 25% 증가"
+        ]
+      }
+    },
+    {
       "id": "30904",
       "type": "Notable",
       "ascendancy": "Oracle",
@@ -15137,16 +15401,20 @@
       },
       "stats": {
         "en": [
-          "Take 50% less Damage over Time if you've started taking Damage over Time in the past second\nTake 50% more Damage over Time if you haven't started taking Damage over Time in the past second"
+          "Take 50% less Damage over Time if you've started taking Damage over Time in the past second",
+          "Take 50% more Damage over Time if you haven't started taking Damage over Time in the past second"
         ],
         "zh-CN": [
-          "你在承受持续伤害的第一秒内承受的持续伤害总降 50%\n若过去一秒内未开始受到持续伤害，受到的持续伤害总增 50%"
+          "你在承受持续伤害的第一秒内承受的持续伤害总降 50%",
+          "若过去一秒内未开始受到持续伤害，受到的持续伤害总增 50%"
         ],
         "zh-TW": [
-          "若在過去 1 秒內開始受到持續傷害，則受到的持續傷害減少 75%\n若過去1秒內沒有開始受到持續傷害，則受到的持續傷害增加50%"
+          "若在過去 1 秒內開始受到持續傷害，則受到的持續傷害減少 75%",
+          "若過去1秒內沒有開始受到持續傷害，則受到的持續傷害增加50%"
         ],
         "ko-KR": [
-          "지난 1초 내에 지속 피해를 받기 시작한 경우 지속 피해 50% 감폭\n지난 1초 내에 지속 피해를 받기 시작하지 않은 경우 받는 지속 피해 50% 증폭"
+          "지난 1초 내에 지속 피해를 받기 시작한 경우 지속 피해 50% 감폭",
+          "지난 1초 내에 지속 피해를 받기 시작하지 않은 경우 받는 지속 피해 50% 증폭"
         ]
       }
     },
@@ -15916,16 +16184,32 @@
       },
       "stats": {
         "en": [
-          "Can Attack as though using a Quarterstaff while both of your hand slots are empty\nUnarmed Attacks that would use an Equipped Quarterstaff's damage have:\nBase Unarmed Physical damage replaced with damage based on their Skill Level\n1% more Attack Speed per 75 Item Evasion on Equipped Armour Items\n+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Items"
+          "Can Attack as though using a Quarterstaff while both of your hand slots are empty",
+          "Unarmed Attacks that would use an Equipped Quarterstaff's damage have:",
+          "Base Unarmed Physical damage replaced with damage based on their Skill Level",
+          "1% more Attack Speed per 75 Item Evasion on Equipped Armour Items",
+          "+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Items"
         ],
         "zh-CN": [
-          "当你的手部栏位为空时，可视为使用节杖攻击\n会使用已装备节杖伤害的徒手攻击获得以下效果：Base Unarmed Physical damage replaced with damage based on their Skill Level\n1% more Attack Speed per 75 Item Evasion on Equipped Armour Item 秒\n+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Item 秒"
+          "当你的手部栏位为空时，可视为使用节杖攻击",
+          "会使用已装备节杖伤害的徒手攻击获得以下效果：",
+          "Base Unarmed Physical damage replaced with damage based on their Skill Level",
+          "1% more Attack Speed per 75 Item Evasion on Equipped Armour Item 秒",
+          "+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Item 秒"
         ],
         "zh-TW": [
-          "兩個手部欄位皆無武器時，可視為使用細杖進行攻擊\n會使用裝備長杖傷害的空手攻擊獲得：Base Unarmed Physical damage replaced with damage based on their Skill Level\n1% more Attack Speed per 75 Item Evasion on Equipped Armour Item 秒\n+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Item 秒"
+          "兩個手部欄位皆無武器時，可視為使用細杖進行攻擊",
+          "會使用裝備長杖傷害的空手攻擊獲得：",
+          "Base Unarmed Physical damage replaced with damage based on their Skill Level",
+          "1% more Attack Speed per 75 Item Evasion on Equipped Armour Item 秒",
+          "+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Item 秒"
         ],
         "ko-KR": [
-          "양쪽 무기 슬롯이 모두 비어 있는 동안 육척봉을 사용하는 것처럼 공격 가능\n장착한 육척봉의 피해를 사용하는 비무장 공격에 적용:\nBase Unarmed Physical damage replaced with damage based on their Skill Level\n1% more Attack Speed per 75 Item Evasion on Equipped Armour Item초\n^7+0.1%^8 ~ ^7Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Item초"
+          "양쪽 무기 슬롯이 모두 비어 있는 동안 육척봉을 사용하는 것처럼 공격 가능",
+          "장착한 육척봉의 피해를 사용하는 비무장 공격에 적용:",
+          "Base Unarmed Physical damage replaced with damage based on their Skill Level",
+          "1% more Attack Speed per 75 Item Evasion on Equipped Armour Item초",
+          "^7+0.1%^8 ~ ^7Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Item초"
         ]
       }
     },
@@ -17107,6 +17391,30 @@
       }
     },
     {
+      "id": "64037",
+      "type": "Notable",
+      "name": {
+        "en": "Infinite Incantation",
+        "zh-CN": "Infinite Incantation",
+        "zh-TW": "Infinite Incantation",
+        "ko-KR": "Infinite Incantation"
+      },
+      "stats": {
+        "en": [
+          "6% increased Cast Speed per Spell Echoed Recently, up to 30%"
+        ],
+        "zh-CN": [
+          "6% increased Cast Speed per Spell Echoed Recently, up to 30%"
+        ],
+        "zh-TW": [
+          "6% increased Cast Speed per Spell Echoed Recently, up to 30%"
+        ],
+        "ko-KR": [
+          "^76% increased Cast Speed per Spell Echoed Recently, up^8 ~ ^730%"
+        ]
+      }
+    },
+    {
       "id": "36085",
       "type": "Notable",
       "name": {
@@ -17197,16 +17505,20 @@
       },
       "stats": {
         "en": [
-          "10% chance when collecting an Elemental Infusion to gain an\nadditional Elemental Infusion of the same type"
+          "10% chance when collecting an Elemental Infusion to gain an",
+          "additional Elemental Infusion of the same type"
         ],
         "zh-CN": [
-          "收集元素灌注时有 10% 的几率\n额外获得一个同类型的元素灌注"
+          "收集元素灌注时有 10% 的几率",
+          "额外获得一个同类型的元素灌注"
         ],
         "zh-TW": [
-          "10% chance when collecting an Elemental Infusion to gain an\nadditional Elemental Infusion of the same type"
+          "10% chance when collecting an Elemental Infusion to gain an",
+          "additional Elemental Infusion of the same type"
         ],
         "ko-KR": [
-          "원소 주입 획득 시 10% 확률로\n같은 유형의 원소 주입 1개를 추가로 획득"
+          "원소 주입 획득 시 10% 확률로",
+          "같은 유형의 원소 주입 1개를 추가로 획득"
         ]
       }
     },
@@ -18657,16 +18969,20 @@
       },
       "stats": {
         "en": [
-          "30% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 seconds"
+          "30% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 seconds"
         ],
         "zh-CN": [
-          "30% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 second 秒"
+          "30% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 second 秒"
         ],
         "zh-TW": [
-          "30% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 second 秒"
+          "30% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 second 秒"
         ],
         "ko-KR": [
-          "30% increased Mana Cost Efficiency of Attacks if you've\nused a Mana Flask in the past 8 second초"
+          "30% increased Mana Cost Efficiency of Attacks if you've",
+          "used a Mana Flask in the past 8 second초"
         ]
       }
     },
@@ -18954,16 +19270,20 @@
       },
       "stats": {
         "en": [
-          "Select a Skill learned from your time with a Warband\nEnables a set of passives associated with the selected Skill"
+          "Select a Skill learned from your time with a Warband",
+          "Enables a set of passives associated with the selected Skill"
         ],
         "zh-CN": [
-          "Select a Skill learned from your time with a Warband\nEnables a set of passives associated with the selected Skill"
+          "Select a Skill learned from your time with a Warband",
+          "Enables a set of passives associated with the selected Skill"
         ],
         "zh-TW": [
-          "Select a Skill learned from your time with a Warband\nEnables a set of passives associated with the selected Skill"
+          "Select a Skill learned from your time with a Warband",
+          "Enables a set of passives associated with the selected Skill"
         ],
         "ko-KR": [
-          "Select a Skill learned from your time with a Warband\nEnables a set of passives associated with the selected Skill"
+          "Select a Skill learned from your time with a Warband",
+          "Enables a set of passives associated with the selected Skill"
         ]
       }
     },
@@ -19204,16 +19524,16 @@
       },
       "stats": {
         "en": [
-          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within the its radius"
+          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within its radius"
         ],
         "zh-CN": [
-          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within the its radiu 秒"
+          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within its radiu 秒"
         ],
         "zh-TW": [
-          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within the its radiu 秒"
+          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within its radiu 秒"
         ],
         "ko-KR": [
-          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within the its radiu초"
+          "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within its radiu초"
         ]
       }
     },
@@ -19548,16 +19868,24 @@
       ],
       "stats": {
         "en": [
-          "You can equip a non-Unique Sceptre while wielding a Talisman\n50% less Spirit\nNon-Minion Skills have 50% less Reservation Efficiency"
+          "You can equip a non-Unique Sceptre while wielding a Talisman",
+          "50% less Spirit",
+          "Non-Minion Skills have 50% less Reservation Efficiency"
         ],
         "zh-CN": [
-          "持魔符时，你可以装备一把非传奇权杖\n精魂总降 50%\n非召唤生物技能的保留效能总降 50%"
+          "持魔符时，你可以装备一把非传奇权杖",
+          "精魂总降 50%",
+          "非召唤生物技能的保留效能总降 50%"
         ],
         "zh-TW": [
-          "你可以於裝備魔符時同時裝一把非傳奇的權杖\n50%更少精魂\n非召喚物技能擁有50%更少保留效率"
+          "你可以於裝備魔符時同時裝一把非傳奇的權杖",
+          "50%更少精魂",
+          "非召喚物技能擁有50%更少保留效率"
         ],
         "ko-KR": [
-          "부적 장착 시 비-고유 셉터 장착 가능\n정신력 50% 감폭\n비-소환수 스킬의 점유 효율 50% 감폭"
+          "부적 장착 시 비-고유 셉터 장착 가능",
+          "정신력 50% 감폭",
+          "비-소환수 스킬의 점유 효율 50% 감폭"
         ]
       }
     },
@@ -19960,22 +20288,26 @@
       },
       "stats": {
         "en": [
-          "Gain an additional Weapon Set\nSelect 1 free Weapon Mastery for each Weapon Set",
+          "Gain an additional Weapon Set",
+          "Select 1 free Weapon Mastery for each Weapon Set",
           "Martial Weapons have 20% reduced Attribute Requirements",
           "6 Passive Skill Points become Weapon Set Skill Points"
         ],
         "zh-CN": [
-          "Gain an additional Weapon Set\nSelect 1 free Weapon Mastery for each Weapon Set",
+          "Gain an additional Weapon Set",
+          "Select 1 free Weapon Mastery for each Weapon Set",
           "属性需求降低 Martial Weapons have 20%",
           "6 Passive Skill Points become Weapon Set Skill Point 秒"
         ],
         "zh-TW": [
-          "Gain an additional Weapon Set\nSelect 1 free Weapon Mastery for each Weapon Set",
+          "Gain an additional Weapon Set",
+          "Select 1 free Weapon Mastery for each Weapon Set",
           "減少Martial Weapons have 20%能力值需求",
           "6 Passive Skill Points become Weapon Set Skill Point 秒"
         ],
         "ko-KR": [
-          "Gain an additional Weapon Set\nSelect 1 free Weapon Mastery for each Weapon Set",
+          "Gain an additional Weapon Set",
+          "Select 1 free Weapon Mastery for each Weapon Set",
           "능력치 요구사항 Martial Weapons have 20% 감소",
           "6 Passive Skill Points become Weapon Set Skill Point초"
         ]
@@ -20759,16 +21091,20 @@
       },
       "stats": {
         "en": [
-          "All Damage is taken from Mana before Life\n50% less Mana Recovery Rate"
+          "All Damage is taken from Mana before Life",
+          "50% less Mana Recovery Rate"
         ],
         "zh-CN": [
-          "受到的所有伤害在扣除生命前优先从魔力扣除\n魔力回复速度总降 50%"
+          "受到的所有伤害在扣除生命前优先从魔力扣除",
+          "魔力回复速度总降 50%"
         ],
         "zh-TW": [
-          "所有傷害在減少生命之前會先減少魔力\n降低50%魔力恢復速度。"
+          "所有傷害在減少生命之前會先減少魔力",
+          "降低50%魔力恢復速度。"
         ],
         "ko-KR": [
-          "모든 피해를 생명력 대신 마나로 소모\n마나 회복 속도 50% 감폭"
+          "모든 피해를 생명력 대신 마나로 소모",
+          "마나 회복 속도 50% 감폭"
         ]
       }
     },
@@ -21267,16 +21603,20 @@
       },
       "stats": {
         "en": [
-          "Create 3 Tempests with 40% less Durability\nTempests no longer copy Projectiles"
+          "Create 3 Tempests with 40% less Durability",
+          "Tempests no longer copy Projectiles"
         ],
         "zh-CN": [
-          "Create 3 Tempests with 40% less Durability\nTempests no longer copy Projectile 秒"
+          "Create 3 Tempests with 40% less Durability",
+          "Tempests no longer copy Projectile 秒"
         ],
         "zh-TW": [
-          "Create 3 Tempests with 40% less Durability\nTempests no longer copy Projectile 秒"
+          "Create 3 Tempests with 40% less Durability",
+          "Tempests no longer copy Projectile 秒"
         ],
         "ko-KR": [
-          "Create 3 Tempests with 40% less Durability\nTempests no longer copy Projectile초"
+          "Create 3 Tempests with 40% less Durability",
+          "Tempests no longer copy Projectile초"
         ]
       }
     },
@@ -22056,16 +22396,20 @@
       },
       "stats": {
         "en": [
-          "Cannot use Charms\n30% more Recovery from Flasks"
+          "Cannot use Charms",
+          "30% more Recovery from Flasks"
         ],
         "zh-CN": [
-          "无法使用咒符\n药剂的回复效果总增 30%"
+          "无法使用咒符",
+          "药剂的回复效果总增 30%"
         ],
         "zh-TW": [
-          "無法使用護符\n藥劑具有30%更多恢復效果"
+          "無法使用護符",
+          "藥劑具有30%更多恢復效果"
         ],
         "ko-KR": [
-          "호신부 사용 불가\n플라스크로 얻는 회복 30% 증폭"
+          "호신부 사용 불가",
+          "플라스크로 얻는 회복 30% 증폭"
         ]
       }
     },
@@ -22637,16 +22981,20 @@
       },
       "stats": {
         "en": [
-          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life\nHits against you have 50% more Critical Damage Bonus"
+          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life",
+          "Hits against you have 50% more Critical Damage Bonus"
         ],
         "zh-CN": [
-          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life\n暴击伤害加成总增 Hits against you have 50%"
+          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life",
+          "暴击伤害加成总增 Hits against you have 50%"
         ],
         "zh-TW": [
-          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life\nHits against you have 50% 更多暴擊傷害加成"
+          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life",
+          "Hits against you have 50% 更多暴擊傷害加成"
         ],
         "ko-KR": [
-          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life\n치명타 피해 보너스 Hits against you have 50% 증폭"
+          "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life",
+          "치명타 피해 보너스 Hits against you have 50% 증폭"
         ]
       }
     },
@@ -22822,16 +23170,20 @@
       },
       "stats": {
         "en": [
-          "Attacks using your Weapons have Added Physical Damage equal\nto 25% of the Accuracy Rating on the Weapon"
+          "Attacks using your Weapons have Added Physical Damage equal",
+          "to 25% of the Accuracy Rating on the Weapon"
         ],
         "zh-CN": [
-          "使用你的武器的攻击附加相当于武器\n命中值 25% 的物理伤害"
+          "使用你的武器的攻击附加相当于武器",
+          "命中值 25% 的物理伤害"
         ],
         "zh-TW": [
-          "使用你的武器攻擊會附加相當於\n武器25%命中值的物理傷害"
+          "使用你的武器攻擊會附加相當於",
+          "武器25%命中值的物理傷害"
         ],
         "ko-KR": [
-          "무기를 사용하여 공격 시 무기 정확도의 25%와 동일한\n추가 물리 피해 획득"
+          "무기를 사용하여 공격 시 무기 정확도의 {0}%와 동일한",
+          "추가 물리 피해 획득"
         ]
       }
     },
@@ -23180,16 +23532,16 @@
       },
       "stats": {
         "en": [
-          "50% chance to Pierce an Enemy"
+          "+50% Surpassing chance to Pierce a target"
         ],
         "zh-CN": [
-          "50% 的几率穿透一个敌人"
+          "+50% Surpassing chance to Pierce a target"
         ],
         "zh-TW": [
-          "有50%機率穿透一個敵人"
+          "+50% Surpassing chance to Pierce a target"
         ],
         "ko-KR": [
-          "50%의 확률로 적 관통"
+          "^7+50% Surpassing chance^8 ~ ^7관통 보조 a target"
         ]
       }
     },
@@ -23466,20 +23818,20 @@
       },
       "stats": {
         "en": [
-          "30% increased Spell Damage",
-          "5% reduced Cast Speed"
+          "25% increased Spell Damage",
+          "25% increased Mana Cost Efficiency while on Low Mana"
         ],
         "zh-CN": [
-          "法术伤害提高 30%",
-          "施法速度降低 5%"
+          "法术伤害提高 25%",
+          "在低魔时，魔力消耗效能提高 25%"
         ],
         "zh-TW": [
-          "增加30%法術傷害",
-          "減少5%施放速度"
+          "法術傷害增加 25%",
+          "貧魔狀態時，增加25%魔力消耗效率"
         ],
         "ko-KR": [
-          "주문 피해 30% 증가",
-          "시전 속도 5% 감소"
+          "주문 피해 25% 증가",
+          "낮은 마나 상태일 때 마나 소모 효율 25% 증가"
         ]
       }
     },
@@ -23917,19 +24269,23 @@
       },
       "stats": {
         "en": [
-          "Gain a Primal Owl Feather every 4 seconds, up to a maximum of 3\nExpend an Owl Feather when you Dodge to trigger Primal Bounty",
+          "Gain a Primal Owl Feather every 4 seconds, up to a maximum of 3",
+          "Expend an Owl Feather when you Dodge to trigger Primal Bounty",
           "Grants Skill: Primal Bounty"
         ],
         "zh-CN": [
-          "每 4 秒获得一根枭之羽毛，上限为 3 根\n翻滚时消耗一根枭之羽毛，并触发枭羽馈赠",
+          "每 4 秒获得一根枭之羽毛，上限为 3 根",
+          "翻滚时消耗一根枭之羽毛，并触发枭羽馈赠",
           "Grants Skill: Primal Bounty"
         ],
         "zh-TW": [
-          "翻滾最多可消耗{0}片貓頭鷹羽毛，每消耗一片羽毛，賦予\n原始賞金100%更多強化效果",
+          "翻滾最多可消耗{0}片貓頭鷹羽毛，每消耗一片羽毛，賦予",
+          "原始賞金100%更多強化效果",
           "Grants Skill: Primal Bounty"
         ],
         "ko-KR": [
-          "4초마다 원시 올빼미 깃털 1개씩, 최대 3개 획득\n회피 시 원시 올빼미 깃털을 소모하여 원시 하사품 발동",
+          "4초마다 원시 올빼미 깃털 1개씩, 최대 3개 획득",
+          "회피 시 원시 올빼미 깃털을 소모하여 원시 하사품 발동",
           "Grants Skill: Primal Bounty"
         ]
       }
@@ -23976,16 +24332,24 @@
       ],
       "stats": {
         "en": [
-          "100% more Maximum Rage\nRegenerate 1 Rage per second per 4 Rage spent Recently\nNo Rage effect"
+          "100% more Maximum Rage",
+          "Regenerate 1 Rage per second per 4 Rage spent Recently",
+          "No Rage effect"
         ],
         "zh-CN": [
-          "怒火上限总增 100%\n近期每消耗 4 点怒火，则每秒再生 1 点怒火\n无怒火效果"
+          "怒火上限总增 100%",
+          "近期每消耗 4 点怒火，则每秒再生 1 点怒火",
+          "无怒火效果"
         ],
         "zh-TW": [
-          "100%更多最大盛怒\n近期每消耗4盛怒即每秒回復1盛怒\n盛怒沒有效果"
+          "100%更多最大盛怒",
+          "近期每消耗4盛怒即每秒回復1盛怒",
+          "盛怒沒有效果"
         ],
         "ko-KR": [
-          "격노 최대치 100% 증폭\n최근 4초 이내 소모한 격노 4당 1초마다 격노 1 재생\n격노 효과 없음"
+          "격노 최대치 100% 증폭",
+          "최근 4초 이내 소모한 격노 4당 1초마다 격노 1 재생",
+          "격노 효과 없음"
         ]
       }
     },
@@ -24345,16 +24709,24 @@
       },
       "stats": {
         "en": [
-          "Unlocks: Soul Contracts\nUnique Bosses drop Prospero's Coins when slain\nYou can equip up to 2 Prospero's Coins"
+          "Unlocks: Soul Contracts",
+          "Unique Bosses drop Prospero's Coins when slain",
+          "You can equip up to 2 Prospero's Coins"
         ],
         "zh-CN": [
-          "Unlocks: Soul Contract 秒\nUnique Bosses drop Prospero's Coins when slain\nYou can equip up to 2 Prospero's Coin 秒"
+          "Unlocks: Soul Contract 秒",
+          "Unique Bosses drop Prospero's Coins when slain",
+          "You can equip up to 2 Prospero's Coin 秒"
         ],
         "zh-TW": [
-          "Unlocks: Soul Contract 秒\nUnique Bosses drop Prospero's Coins when slain\nYou can equip up to 2 Prospero's Coin 秒"
+          "Unlocks: Soul Contract 秒",
+          "Unique Bosses drop Prospero's Coins when slain",
+          "You can equip up to 2 Prospero's Coin 秒"
         ],
         "ko-KR": [
-          "Unlocks: Soul Contract초\nUnique Bosses drop Prospero's Coins when slain\n^7You can equip up^8 ~ ^72 Prospero's Coin초"
+          "Unlocks: Soul Contract초",
+          "Unique Bosses drop Prospero's Coins when slain",
+          "^7You can equip up^8 ~ ^72 Prospero's Coin초"
         ]
       }
     },
@@ -24387,7 +24759,7 @@
       }
     },
     {
-      "id": "27417",
+      "id": "9609",
       "type": "Notable",
       "name": {
         "en": "Prospero's Pact",
@@ -24397,16 +24769,28 @@
       },
       "stats": {
         "en": [
-          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\nFirst Trap: 11% chance for Damage with Hits to be Lucky\nSecond Trap: 33% chance for Damage with Hits to be Lucky\nThird Trap: 66% chance for Damage with Hits to be Lucky"
+          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:",
+          "First Trap: 11% chance for Damage with Hits to be Lucky",
+          "Second Trap: 33% chance for Damage with Hits to be Lucky",
+          "Third Trap: 66% chance for Damage with Hits to be Lucky"
         ],
         "zh-CN": [
-          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\n有 First Trap: 11% 的几率使击中伤害具有幸运效果\n有 Second Trap: 33% 的几率使击中伤害具有幸运效果\n有 Third Trap: 66% 的几率使击中伤害具有幸运效果"
+          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:",
+          "有 First Trap: 11% 的几率使击中伤害具有幸运效果",
+          "有 Second Trap: 33% 的几率使击中伤害具有幸运效果",
+          "有 Third Trap: 66% 的几率使击中伤害具有幸运效果"
         ],
         "zh-TW": [
-          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:\n擊中傷害有First Trap: 11%機率十分幸運\n擊中傷害有Second Trap: 33%機率十分幸運\n擊中傷害有Third Trap: 66%機率十分幸運"
+          "Traps Triggered by breaking Stealth grant bonuses to the skills they Trigger based on order Triggered:",
+          "擊中傷害有First Trap: 11%機率十分幸運",
+          "擊中傷害有Second Trap: 33%機率十分幸運",
+          "擊中傷害有Third Trap: 66%機率十分幸運"
         ],
         "ko-KR": [
-          "^7Traps Triggered by breaking Stealth grant bonuse초^8 ~ ^7the skills they Trigger based on order Triggered:\n명중 시 First Trap: 11%의 확률로 피해에 행운 적용\n명중 시 Second Trap: 33%의 확률로 피해에 행운 적용\n명중 시 Third Trap: 66%의 확률로 피해에 행운 적용"
+          "^7Traps Triggered by breaking Stealth grant bonuse초^8 ~ ^7the skills they Trigger based on order Triggered:",
+          "명중 시 First Trap: 11%의 확률로 피해에 행운 적용",
+          "명중 시 Second Trap: 33%의 확률로 피해에 행운 적용",
+          "명중 시 Third Trap: 66%의 확률로 피해에 행운 적용"
         ]
       }
     },
@@ -25852,16 +26236,20 @@
       },
       "stats": {
         "en": [
-          "Accuracy Rating is Doubled\nNever deal Critical Hits"
+          "Accuracy Rating is Doubled",
+          "Never deal Critical Hits"
         ],
         "zh-CN": [
-          "命中值翻倍\n无法造成暴击"
+          "命中值翻倍",
+          "无法造成暴击"
         ],
         "zh-TW": [
-          "命中值加倍\n永遠無法造成暴擊"
+          "命中值加倍",
+          "永遠無法造成暴擊"
         ],
         "ko-KR": [
-          "정확도 2배\n치명타 명중 불가"
+          "정확도 2배",
+          "치명타 명중 불가"
         ]
       }
     },
@@ -25904,16 +26292,24 @@
       },
       "stats": {
         "en": [
-          "Gain Power Charges instead of Frenzy Charges\nGain Frenzy Charges instead of Endurance Charges\nGain Endurance Charges instead of Power Charges"
+          "Gain Power Charges instead of Frenzy Charges",
+          "Gain Frenzy Charges instead of Endurance Charges",
+          "Gain Endurance Charges instead of Power Charges"
         ],
         "zh-CN": [
-          "获得暴击球来替代狂怒球\n获得耐力球时改为获得狂怒球\n获得暴击球时改为获得耐力球"
+          "获得暴击球来替代狂怒球",
+          "获得耐力球时改为获得狂怒球",
+          "获得暴击球时改为获得耐力球"
         ],
         "zh-TW": [
-          "獲得暴擊球而不是狂怒球\n獲得的耐力球改為狂怒球\n獲得的暴擊球改為耐力球"
+          "獲得暴擊球而不是狂怒球",
+          "獲得的耐力球改為狂怒球",
+          "獲得的暴擊球改為耐力球"
         ],
         "ko-KR": [
-          "격분 충전 대신 권능 충전 획득\n인내 충전 대신 격분 충전 획득\n권능 충전 대신 인내 충전 획득"
+          "격분 충전 대신 권능 충전 획득",
+          "인내 충전 대신 격분 충전 획득",
+          "권능 충전 대신 인내 충전 획득"
         ]
       }
     },
@@ -26028,16 +26424,20 @@
       },
       "stats": {
         "en": [
-          "Bolts fired by Crossbow Attacks have 30% chance to not\nexpend Ammunition if you've Reloaded Recently"
+          "Bolts fired by Crossbow Attacks have 30% chance to not",
+          "expend Ammunition if you've Reloaded Recently"
         ],
         "zh-CN": [
-          "若你近期内装填过弹药则获得\n战弩攻击有 30% 几率不消耗弹药"
+          "若你近期内装填过弹药则获得",
+          "战弩攻击有 {0}% 几率不消耗弹药"
         ],
         "zh-TW": [
-          "Bolts fired by Crossbow Attacks have 30% chance to not\nexpend Ammunition if you've Reloaded Recently"
+          "Bolts fired by Crossbow Attacks have 30% chance to not",
+          "expend Ammunition if you've Reloaded Recently"
         ],
         "ko-KR": [
-          "최근 4초 이내 재장전한 경우 석궁 공격으로\n발사된 볼트가 30%의 확률로 탄약을 소모하지 않음"
+          "최근 4초 이내 재장전한 경우 석궁 공격으로",
+          "발사된 볼트가 {0}%의 확률로 탄약을 소모하지 않음"
         ]
       }
     },
@@ -26353,16 +26753,24 @@
       ],
       "stats": {
         "en": [
-          "Invocation Skills instead Trigger Spells every 2 seconds\nInvocation Skills cannot gain Energy while Triggering Spells\nInvoked Spells consume 50% less Energy"
+          "Invocation Skills instead Trigger Spells every 2 seconds",
+          "Invocation Skills cannot gain Energy while Triggering Spells",
+          "Invoked Spells consume 50% less Energy"
         ],
         "zh-CN": [
-          "祈求技能改为每 2 秒触发法术\n咒祈技能在触发法术时无法获得能量\n咒祈法术消耗的能量总降 50%"
+          "祈求技能改为每 2 秒触发法术",
+          "咒祈技能在触发法术时无法获得能量",
+          "咒祈法术消耗的能量总降 50%"
         ],
         "zh-TW": [
-          "祈願技能改為每2秒觸發[Spell|法術\n祈願技能在觸發法術期間無法獲得能量\n祈求法術消耗50%更少能量"
+          "祈願技能改為每2秒觸發[Spell|法術",
+          "祈願技能在觸發法術期間無法獲得能量",
+          "祈求法術消耗50%更少能量"
         ],
         "ko-KR": [
-          "기원형 스킬이 대신 2초에 한 번씩 주문 발동\n기원형 스킬이 주문을 발동하는 동안 에너지를 획득하지 않음\n기원한 주문의 에너지 소모량 50% 감소"
+          "기원형 스킬이 대신 2초에 한 번씩 주문 발동",
+          "기원형 스킬이 주문을 발동하는 동안 에너지를 획득하지 않음",
+          "기원한 주문의 에너지 소모량 50% 감소"
         ]
       }
     },
@@ -26642,16 +27050,36 @@
       },
       "stats": {
         "en": [
-          "Can tattoo Runes onto your body, gaining\nadditional Rune-only sockets:\n1 Helmet socket\n2 Body Armour sockets\n1 Gloves socket\n1 Boots socket"
+          "Can tattoo Runes onto your body, gaining",
+          "additional Rune-only sockets:",
+          "1 Helmet socket",
+          "2 Body Armour sockets",
+          "1 Gloves socket",
+          "1 Boots socket"
         ],
         "zh-CN": [
-          "可将符文文身于身体上，获得额外的\n仅限符文的插槽：1 Helmet socket\n2 Body Armour socket 秒\n1 Gloves socket\n1 Boots socket"
+          "可将符文文身于身体上，获得额外的",
+          "仅限符文的插槽：",
+          "1 Helmet socket",
+          "2 Body Armour socket 秒",
+          "1 Gloves socket",
+          "1 Boots socket"
         ],
         "zh-TW": [
-          "可以將符文紋至你的身上，獲得\n額外符文限定插槽：1 Helmet socket\n2 Body Armour socket 秒\n1 Gloves socket\n1 Boots socket"
+          "可以將符文紋至你的身上，獲得",
+          "額外符文限定插槽：",
+          "1 Helmet socket",
+          "2 Body Armour socket 秒",
+          "1 Gloves socket",
+          "1 Boots socket"
         ],
         "ko-KR": [
-          "몸에 문신으로 룬을 새겨\n추가 룬 전용 홈 획득 가능:\n1 Helmet socket\n2 Body Armour socket초\n1 Gloves socket\n1 Boots socket"
+          "몸에 문신으로 룬을 새겨",
+          "추가 룬 전용 홈 획득 가능:",
+          "1 Helmet socket",
+          "2 Body Armour socket초",
+          "1 Gloves socket",
+          "1 Boots socket"
         ]
       }
     },
@@ -26853,16 +27281,20 @@
       },
       "stats": {
         "en": [
-          "60% of your current Energy Shield is added to your Armour for\ndetermining your Physical Damage Reduction from Armour"
+          "60% of your current Energy Shield is added to your Armour for",
+          "determining your Physical Damage Reduction from Armour"
         ],
         "zh-CN": [
-          "你当前能量护盾的 60% 会计入你的护甲，用于\n计算护甲提供的物理伤害减免"
+          "你当前能量护盾的 60% 会计入你的护甲，用于",
+          "计算护甲提供的物理伤害减免"
         ],
         "zh-TW": [
-          "當你判定來自護甲的物理傷害減免時\n將你當前能量護盾的60%加入護甲值進行計算"
+          "當你判定來自護甲的物理傷害減免時",
+          "將你當前能量護盾的{0}%加入護甲值進行計算"
         ],
         "ko-KR": [
-          "현재 에너지 보호막의 60%가 방어도에 추가되어\n방어도로 얻는 물리 피해 감소 판정"
+          "현재 에너지 보호막의 60%가 방어도에 추가되어",
+          "방어도로 얻는 물리 피해 감소 판정"
         ]
       }
     },
@@ -27328,16 +27760,28 @@
       ],
       "stats": {
         "en": [
-          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power\nEnergy Shield does not Recharge\nYou cannot Recover Energy Shield from Regeneration\nYou cannot Recover Energy Shield to above Armour"
+          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power",
+          "Energy Shield does not Recharge",
+          "You cannot Recover Energy Shield from Regeneration",
+          "You cannot Recover Energy Shield to above Armour"
         ],
         "zh-CN": [
-          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power\n能量护盾不会充能\n能量护盾不能通过再生回复\n回复的能量护盾不能高于护甲值"
+          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power",
+          "能量护盾不会充能",
+          "能量护盾不能通过再生回复",
+          "回复的能量护盾不能高于护甲值"
         ],
         "zh-TW": [
-          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power\n能量護盾不會充能\n你無法透過自然回復獲得能量護盾\n你的能量護盾不能回復超過護甲"
+          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power",
+          "能量護盾不會充能",
+          "你無法透過自然回復獲得能量護盾",
+          "你的能量護盾不能回復超過護甲"
         ],
         "ko-KR": [
-          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power\n에너지 보호막이 재충전되지 않음\n재생으로 에너지 보호막 회복 불가\n에너지 보호막을 방어도 위로 회복 불가"
+          "5% of Physical Damage prevented Recouped as Energy Shield per monster Power",
+          "에너지 보호막이 재충전되지 않음",
+          "재생으로 에너지 보호막 회복 불가",
+          "에너지 보호막을 방어도 위로 회복 불가"
         ]
       }
     },
@@ -27524,19 +27968,19 @@
       },
       "stats": {
         "en": [
-          "20% reduced Spirit Reservation Efficiency of Skills",
+          "-20% increased Spirit Reservation Efficiency",
           "40% increased Reservation Efficiency of Minion Skills"
         ],
         "zh-CN": [
-          "技能的精魂保留效能降低 20%",
+          "精魂保留效能提高 -20%",
           "召唤生物技能的保留效能提高 40%"
         ],
         "zh-TW": [
-          "減少技能的20%精魂保留效率",
+          "技能增加-20%精魂保留效率。",
           "召喚物技能增加40%保留效率"
         ],
         "ko-KR": [
-          "스킬의 정신력 점유 효율 20% 감소",
+          "정신력 점유 효율 -20% 증가",
           "소환수 스킬의 점유 효율 40% 증가"
         ]
       }
@@ -27581,41 +28025,20 @@
       },
       "stats": {
         "en": [
+          "All Damage from Hits Contributes to Chill Magnitude",
           "All Damage from Hits Contributes to Shock Chance"
         ],
         "zh-CN": [
+          "击中造成的所有伤害作用于冰缓强度",
           "击中造成的所有伤害作用于感电几率"
         ],
         "zh-TW": [
+          "擊中的所有傷害貢獻至冰緩幅度",
           "擊中的所有傷害貢獻至感電機率"
         ],
         "ko-KR": [
+          "명중의 모든 피해가 냉각 강도에 반영",
           "명중의 모든 피해가 감전 확률에 반영"
-        ]
-      }
-    },
-    {
-      "id": "18849",
-      "type": "Notable",
-      "ascendancy": "Stormweaver",
-      "name": {
-        "en": "Shaper of Winter",
-        "zh-CN": "寒冬塑形",
-        "zh-TW": "寒冬雕塑者",
-        "ko-KR": "겨울의 형성자"
-      },
-      "stats": {
-        "en": [
-          "All Damage from Hits Contributes to Chill Magnitude"
-        ],
-        "zh-CN": [
-          "击中造成的所有伤害作用于冰缓强度"
-        ],
-        "zh-TW": [
-          "擊中的所有傷害貢獻至冰緩幅度"
-        ],
-        "ko-KR": [
-          "명중의 모든 피해가 냉각 강도에 반영"
         ]
       }
     },
@@ -28139,19 +28562,19 @@
       },
       "stats": {
         "en": [
-          "30% chance to Pierce an Enemy",
+          "+30% Surpassing chance to Pierce a target",
           "Projectiles have 10% chance to Chain an additional time from terrain"
         ],
         "zh-CN": [
-          "30% 的几率穿透一个敌人",
+          "+30% Surpassing chance to Pierce a target",
           "投射物击中地形时有 10% 的几率额外连锁一次"
         ],
         "zh-TW": [
-          "有30%機率穿透一個敵人",
+          "+30% Surpassing chance to Pierce a target",
           "投射物有10%機率從地形額外連鎖一次"
         ],
         "ko-KR": [
-          "30%의 확률로 적 관통",
+          "^7+30% Surpassing chance^8 ~ ^7관통 보조 a target",
           "투사체가 10%의 확률로 지형으로 인해 1회 추가 연쇄"
         ]
       }
@@ -28167,16 +28590,16 @@
       },
       "stats": {
         "en": [
-          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds"
+          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds, up to 50%"
         ],
         "zh-CN": [
-          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 second 秒"
+          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds, up to 50%"
         ],
         "zh-TW": [
-          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 second 秒"
+          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds, up to 50%"
         ],
         "ko-KR": [
-          "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 second초"
+          "^710% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds, up^8 ~ ^750%"
         ]
       }
     },
@@ -28676,16 +29099,20 @@
       },
       "stats": {
         "en": [
-          "Arrows gain Critical Damage Bonus as they travel farther, up to\n50% increased Critical Damage Bonus after 7 metres"
+          "Arrows gain Critical Damage Bonus as they travel farther, up to",
+          "50% increased Critical Damage Bonus after 7 metres"
         ],
         "zh-CN": [
-          "Arrows gain Critical Damage Bonus as they travel farther, up to\n50% increased Critical Damage Bonus after 7 metre 秒"
+          "Arrows gain Critical Damage Bonus as they travel farther, up to",
+          "50% increased Critical Damage Bonus after 7 metre 秒"
         ],
         "zh-TW": [
-          "Arrows gain Critical Damage Bonus as they travel farther, up to\n50% increased Critical Damage Bonus after 7 metre 秒"
+          "Arrows gain Critical Damage Bonus as they travel farther, up to",
+          "50% increased Critical Damage Bonus after 7 metre 秒"
         ],
         "ko-KR": [
-          "Arrows gain Critical Damage Bonus as they travel farther, up to\n50% increased Critical Damage Bonus after 7 metre초"
+          "Arrows gain Critical Damage Bonus as they travel farther, up to",
+          "50% increased Critical Damage Bonus after 7 metre초"
         ]
       }
     },
@@ -30221,18 +30648,22 @@
       "stats": {
         "en": [
           "Gain 15% of Damage as Extra Lightning Damage while on Shocked Ground",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "40% reduced effect of Shock on you"
         ],
         "zh-CN": [
           "在感电地面上时获得额外闪电伤害，相当于伤害的 15%",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "你受到的感电效果降低 40%"
         ],
         "zh-TW": [
           "當你站在感電地面，獲得等同於傷害15%的閃電傷害",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "減少40%你身上的感電效果"
         ],
         "ko-KR": [
           "감전 지대에 있는 동안 피해의 15%를 추가 번개 피해로 획득",
+          "5% reduced Movement Speed Penalty from using Lightning Skills while moving",
           "플레이어에게 적용되는 감전 효과 40% 감소"
         ]
       }
@@ -30883,16 +31314,20 @@
       },
       "stats": {
         "en": [
-          "Gain Arcane Surge when you Shapeshift to Human form after\nbeing Shapeshifted for at least 8 seconds"
+          "Gain Arcane Surge when you Shapeshift to Human form after",
+          "being Shapeshifted for at least 8 seconds"
         ],
         "zh-CN": [
-          "变形至少 {0} 秒后变形成\n人类形态时，获得秘术增强"
+          "变形至少 {0} 秒后变形成",
+          "人类形态时，获得秘术增强"
         ],
         "zh-TW": [
-          "Gain Arcane Surge when you Shapeshift to Human form after\nbeing Shapeshifted for at least 8 second 秒"
+          "Gain Arcane Surge when you Shapeshift to Human form after",
+          "being Shapeshifted for at least 8 second 秒"
         ],
         "ko-KR": [
-          "{0}초 이상 형태 변환 상태였다가 인간 형상으로 형태 변환하면\n비전 쇄도 획득"
+          "{0}초 이상 형태 변환 상태였다가 인간 형상으로 형태 변환하면",
+          "비전 쇄도 획득"
         ]
       }
     },
@@ -31209,25 +31644,25 @@
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
           "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ],
         "zh-CN": [
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
           "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ],
         "zh-TW": [
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour",
           "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ],
         "ko-KR": [
           "You infiltrated the forges of Kalguur, and returned with the secrets of Runeforging:",
           "방어도 5 Armour and Evasion on Equipped Body 당 최대 룬 수호 +1",
           "방어도 5 Energy Shield on Equipped Body 당 최대 룬 수호 +2",
-          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+          "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no base Reservation"
         ]
       }
     },
@@ -31276,19 +31711,23 @@
       },
       "stats": {
         "en": [
-          "You secretly entered the Lord's Labyrinth, taking its defences for your own:\nTrigger Dart Traps when one of your Hazards detonate",
+          "You secretly entered the Lord's Labyrinth, taking its defences for your own:",
+          "Trigger Dart Traps when one of your Hazards detonate",
           "Grants Skill: Dart Traps"
         ],
         "zh-CN": [
-          "You secretly entered the Lord's Labyrinth, taking its defences for your own:\nTrigger Dart Traps when one of your Hazards detonate",
+          "You secretly entered the Lord's Labyrinth, taking its defences for your own:",
+          "Trigger Dart Traps when one of your Hazards detonate",
           "Grants Skill: Dart Trap 秒"
         ],
         "zh-TW": [
-          "You secretly entered the Lord's Labyrinth, taking its defences for your own:\nTrigger Dart Traps when one of your Hazards detonate",
+          "You secretly entered the Lord's Labyrinth, taking its defences for your own:",
+          "Trigger Dart Traps when one of your Hazards detonate",
           "Grants Skill: Dart Trap 秒"
         ],
         "ko-KR": [
-          "You secretly entered the Lord's Labyrinth, taking its defences for your own:\nTrigger Dart Traps when one of your Hazards detonate",
+          "You secretly entered the Lord's Labyrinth, taking its defences for your own:",
+          "Trigger Dart Traps when one of your Hazards detonate",
           "Grants Skill: Dart Trap초"
         ]
       }
@@ -31424,16 +31863,32 @@
       },
       "stats": {
         "en": [
-          "Your Melee Totems can be Overgrown\nSkills used by Overgrown Totems have:\nFissures Branch an additional time\nStrikes deal Splash Damage\nSlams have 25% chance to cause an additional Aftershock"
+          "Your Melee Totems can be Overgrown",
+          "nSkills used by Overgrown Totems have:",
+          "Fissures Branch an additional time",
+          "Strikes deal Splash Damage",
+          "Slams have 25% chance to cause an additional Aftershock"
         ],
         "zh-CN": [
-          "Your Melee Totems can be Overgrown\nSkills used by Overgrown Totems have:\nFissures Branch an additional time\n打击造成溅射伤害\n有 Slams have 25% 的几率造成一次额外余震"
+          "Your Melee Totems can be Overgrown",
+          "nSkills used by Overgrown Totems have:",
+          "Fissures Branch an additional time",
+          "打击造成溅射伤害",
+          "有 Slams have 25% 的几率造成一次额外余震"
         ],
         "zh-TW": [
-          "Your Melee Totems can be Overgrown\nSkills used by Overgrown Totems have:\nFissures Branch an additional time\n打擊造成擴散傷害\nSlams have 25%機率造成一道額外餘震"
+          "Your Melee Totems can be Overgrown",
+          "nSkills used by Overgrown Totems have:",
+          "Fissures Branch an additional time",
+          "打擊造成擴散傷害",
+          "Slams have 25%機率造成一道額外餘震"
         ],
         "ko-KR": [
-          "Your Melee Totems can be Overgrown\nSkills used by Overgrown Totems have:\nFissures Branch an additional time\n타격이 방사 피해를 줌\nSlams have 25%의 확률로 추가 여진 1회 유발"
+          "Your Melee Totems can be Overgrown",
+          "nSkills used by Overgrown Totems have:",
+          "Fissures Branch an additional time",
+          "타격이 방사 피해를 줌",
+          "Slams have 25%의 확률로 추가 여진 1회 유발"
         ]
       }
     },
@@ -31986,19 +32441,23 @@
       },
       "stats": {
         "en": [
-          "Dodging can expend up to 3 Owl Feathers, granting Primal Bounty 100% more\nEmpowerment effect per additional Feather expended",
+          "Dodging can expend up to 2 Owl Feathers, granting Primal Bounty 100% more",
+          "Empowerment effect per additional Feather expended",
           "Gain Owl Feathers 50% faster"
         ],
         "zh-CN": [
-          "翻滚时最多可消耗 3 根枭之羽毛，每额外消耗一根枭之羽毛，枭羽馈赠的\n强化效果总增 100%",
+          "翻滚时最多可消耗 2 根枭之羽毛，每额外消耗一根枭之羽毛，枭羽馈赠的",
+          "强化效果总增 100%",
           "获得枭之羽毛的速度提高 50%"
         ],
         "zh-TW": [
-          "翻滾最多可消耗3片貓頭鷹羽毛，每消耗一片羽毛，賦予\n原始賞金100%更多強化效果",
+          "翻滾最多可消耗2片貓頭鷹羽毛，每消耗一片羽毛，賦予",
+          "原始賞金100%更多強化效果",
           "加速50%獲得貓頭鷹羽毛的速度"
         ],
         "ko-KR": [
-          "회피 시 올빼미 깃털을 최대 3개 소모하여 원시 하사품 100% 증폭\n소모한 추가 깃털 하나당 강화 효과",
+          "회피 시 올빼미 깃털을 최대 2개 소모하여 원시 하사품 100% 증폭",
+          "소모한 추가 깃털 하나당 강화 효과",
           "올빼미 깃털 획득 속도 50% 가속"
         ]
       }
@@ -32072,22 +32531,26 @@
       },
       "stats": {
         "en": [
-          "Tame Beast can capture Unique Beasts\nCan have up to one Unique Tamed Beast summoned",
+          "Tame Beast can capture Unique Beasts",
+          "Can have up to one Unique Tamed Beast summoned",
           "Unique Tamed Beasts have 30% increased movement speed",
           "Unique Tamed Beasts are Possessed by random Azmeri Spirits, changing every 20 seconds"
         ],
         "zh-CN": [
-          "驯服野兽可以捕获传奇驯服野兽\n最多可召唤一只传奇驯服野兽",
+          "驯服野兽可以捕获传奇驯服野兽",
+          "最多可召唤一只传奇驯服野兽",
           "传奇驯服野兽的增加移动速度 30%",
           "传奇驯服野兽每 20 秒被随机阿兹莫里之灵附身"
         ],
         "zh-TW": [
-          "馴獸可以捕獲傳奇野獸\n可以召喚至多一隻傳奇馴獸",
+          "馴獸可以捕獲傳奇野獸",
+          "可以召喚至多一隻傳奇馴獸",
           "增加30%傳奇被馴服野獸的移動速度",
           "傳奇被馴服的野獸每秒隨機被一個阿茲莫里魂靈附身，每20秒更換一次"
         ],
         "ko-KR": [
-          "야수 길들이기가 고유 야수 포획 가능\n고유 길들인 야수는 최대 1마리까지 소환해 둘 수 있음",
+          "야수 길들이기가 고유 야수 포획 가능",
+          "고유 길들인 야수는 최대 1마리까지 소환해 둘 수 있음",
           "길들인 고유 야수의 이동 속도 30% 증가",
           "고유 길들인 야수들이 무작위 아즈메리 혼백에 사로잡힘, 혼백은 20초마다 변경"
         ]
@@ -32105,22 +32568,22 @@
       "stats": {
         "en": [
           "25% increased Magnitude of Ailments you inflict against Marked Enemies",
-          "5% increased Spirit Reservation Efficiency of Skills",
+          "5% increased Spirit Reservation Efficiency",
           "+10 to Dexterity"
         ],
         "zh-CN": [
           "你对被标记的敌人施加的异常状态强度提高 25%",
-          "技能的精魂保留效能提高 5%",
+          "精魂保留效能提高 5%",
           "+10 敏捷"
         ],
         "zh-TW": [
           "增加25%你對帶有印記敵人施加的異常狀態的幅度",
-          "技能減少5%精魂保留效率。",
+          "技能增加5%精魂保留效率。",
           "+10 敏捷"
         ],
         "ko-KR": [
           "징표가 찍힌 적에게 플레이어가 유발하는 상태 이상의 강도 25% 증가",
-          "스킬의 정신력 점유 효율 5% 증가",
+          "정신력 점유 효율 5% 증가",
           "민첩 +10"
         ]
       }
@@ -33172,16 +33635,20 @@
       ],
       "stats": {
         "en": [
-          "You can use Grenade Skills with any Main Hand Martial Weapon\nGrenade Skills require consuming 10 Mana Flask charges"
+          "You can use Grenade Skills with any Main Hand Martial Weapon",
+          "Grenade Skills require consuming 10 Mana Flask charges"
         ],
         "zh-CN": [
-          "You can use Grenade Skills with any Main Hand Martial Weapon\nGrenade Skills require consuming 10 Mana Flask charge 秒"
+          "You can use Grenade Skills with any Main Hand Martial Weapon",
+          "Grenade Skills require consuming 10 Mana Flask charge 秒"
         ],
         "zh-TW": [
-          "You can use Grenade Skills with any Main Hand Martial Weapon\nGrenade Skills require consuming 10 Mana Flask charge 秒"
+          "You can use Grenade Skills with any Main Hand Martial Weapon",
+          "Grenade Skills require consuming 10 Mana Flask charge 秒"
         ],
         "ko-KR": [
-          "You can use Grenade Skills with any Main Hand Martial Weapon\nGrenade Skills require consuming 10 Mana Flask charge초"
+          "You can use Grenade Skills with any Main Hand Martial Weapon",
+          "Grenade Skills require consuming 10 Mana Flask charge초"
         ]
       }
     },
@@ -33197,16 +33664,24 @@
       },
       "stats": {
         "en": [
-          "Attribute Passive Skills can instead grant 5% increased Damage\nAttribute Passive Skills can instead grant 5% increased Armour, Evasion and Energy Shield\nAttribute Passive Skills can instead grant 5% increased Cost Efficiency"
+          "Attribute Passive Skills can instead grant 5% increased Damage",
+          "Attribute Passive Skills can instead grant 5% increased Armour, Evasion and Energy Shield",
+          "Attribute Passive Skills can instead grant 5% increased Cost Efficiency"
         ],
         "zh-CN": [
-          "属性天赋技能改为使伤害提高 5%\n属性天赋技能改为使护甲，闪避与能量护盾提高 5%\n属性天赋技能改为使消耗效能提高 5%"
+          "属性天赋技能改为使伤害提高 5%",
+          "属性天赋技能改为使护甲，闪避与能量护盾提高 5%",
+          "属性天赋技能改为使消耗效能提高 5%"
         ],
         "zh-TW": [
-          "能力值天賦改為賦予增加5%傷害\n能力值天賦改為賦予增加5%護甲、閃避、和能量護盾\n能力值天賦改為賦予增加5%消耗效率"
+          "能力值天賦改為賦予增加5%傷害",
+          "能力值天賦改為賦予增加5%護甲、閃避、和能量護盾",
+          "能力值天賦改為賦予增加5%消耗效率"
         ],
         "ko-KR": [
-          "능력치 패시브 스킬이 피해 5% 증가로 대체 가능\n능력치 패시브 스킬이 방어도, 회피, 에너지 보호막 5% 증가로 대체 가능\n능력치 패시브 스킬이 비용 효율 5% 증가로 대체 가능"
+          "능력치 패시브 스킬이 피해 5% 증가로 대체 가능",
+          "능력치 패시브 스킬이 방어도, 회피, 에너지 보호막 5% 증가로 대체 가능",
+          "능력치 패시브 스킬이 비용 효율 5% 증가로 대체 가능"
         ]
       }
     },
@@ -33297,16 +33772,24 @@
       ],
       "stats": {
         "en": [
-          "You can have two Companions of different types\n30% more Reservation Efficiency of Companion Skills\n20% less Reservation Efficiency of non-Companion Skills"
+          "You can have two Companions of different types",
+          "30% more Reservation Efficiency of Companion Skills",
+          "20% less Reservation Efficiency of non-Companion Skills"
         ],
         "zh-CN": [
-          "你可以拥有两个不同类型的伙伴\n伙伴技能的保留效能总增 30%\n非伙伴技能的保留效能总降 20%"
+          "你可以拥有两个不同类型的伙伴",
+          "伙伴技能的保留效能总增 30%",
+          "非伙伴技能的保留效能总降 20%"
         ],
         "zh-TW": [
-          "你可以擁有兩個不同類型的盟友\n盟友技能擁有30%更多保留效率\n20%更少非盟友技能的保留效率"
+          "你可以擁有兩個不同類型的盟友",
+          "盟友技能擁有30%更多保留效率",
+          "20%更少非盟友技能的保留效率"
         ],
         "ko-KR": [
-          "서로 다른 유형의 반려수 둘 보유 가능\n반려수 스킬의 점유 효율 30% 증폭\n비-반려수 스킬의 점유 효율 20% 감폭"
+          "서로 다른 유형의 반려수 둘 보유 가능",
+          "반려수 스킬의 점유 효율 30% 증폭",
+          "비-반려수 스킬의 점유 효율 20% 감폭"
         ]
       }
     },
@@ -34157,16 +34640,24 @@
       },
       "stats": {
         "en": [
-          "Cannot be Light Stunned\nHits taken while Sprinting only cause 35% Heavy Stun buildup\nMovement Speed bonus from Sprinting is halved"
+          "Cannot be Light Stunned",
+          "Hits taken while Sprinting only cause 35% Heavy Stun buildup",
+          "Movement Speed bonus from Sprinting is halved"
         ],
         "zh-CN": [
-          "无法被轻度晕眩\nHits taken while Sprinting only cause 35% Heavy Stun buildup\nMovement Speed bonus from Sprinting is halved"
+          "无法被轻度晕眩",
+          "Hits taken while Sprinting only cause 35% Heavy Stun buildup",
+          "Movement Speed bonus from Sprinting is halved"
         ],
         "zh-TW": [
-          "不會被輕微暈眩\nHits taken while Sprinting only cause 35% Heavy Stun buildup\nMovement Speed bonus from Sprinting is halved"
+          "不會被輕微暈眩",
+          "Hits taken while Sprinting only cause 35% Heavy Stun buildup",
+          "Movement Speed bonus from Sprinting is halved"
         ],
         "ko-KR": [
-          "약한 기절 불가\nHits taken while Sprinting only cause 35% Heavy Stun buildup\nMovement Speed bonus from Sprinting is halved"
+          "약한 기절 불가",
+          "Hits taken while Sprinting only cause 35% Heavy Stun buildup",
+          "Movement Speed bonus from Sprinting is halved"
         ]
       }
     },
@@ -34293,16 +34784,28 @@
       },
       "stats": {
         "en": [
-          "50% more amount of Life Leeched\nLeech Life 67% less quickly\nCannot Recover Life other than from Leech\nLife Leech effects are not removed when Unreserved Life is Filled"
+          "50% more amount of Life Leeched",
+          "Leech Life 67% less quickly",
+          "Cannot Recover Life other than from Leech",
+          "Life Leech effects are not removed when Unreserved Life is Filled"
         ],
         "zh-CN": [
-          "生命偷取量总增 50%\n偷取生命速度降低 67%\n除偷取之外无法回复生命\n未保留的生命全满时不会移除生命偷取效果"
+          "生命偷取量总增 50%",
+          "偷取生命速度降低 67%",
+          "除偷取之外无法回复生命",
+          "未保留的生命全满时不会移除生命偷取效果"
         ],
         "zh-TW": [
-          "50%更多生命偷取量\n67%更少生命偷取速度\n無法以偷取以外的方式回復生命\n當未保留生命滿時，生命偷取效果不會被移除"
+          "50%更多生命偷取量",
+          "67%更少生命偷取速度",
+          "無法以偷取以外的方式回復生命",
+          "當未保留生命滿時，生命偷取效果不會被移除"
         ],
         "ko-KR": [
-          "생명력 흡수량 50% 증폭\n생명력 흡수 속도 67% 감폭\n생명력 흡수로만 생명력 회복 가능\n점유되지 않은 생명력이 찼을 때 생명력 흡수 효과가 제거되지 않음"
+          "생명력 흡수량 50% 증폭",
+          "생명력 흡수 속도 67% 감폭",
+          "생명력 흡수로만 생명력 회복 가능",
+          "점유되지 않은 생명력이 찼을 때 생명력 흡수 효과가 제거되지 않음"
         ]
       }
     },
@@ -34905,19 +35408,23 @@
       },
       "stats": {
         "en": [
-          "Gain a Vivid Wisp for every 10 metres you move, up to a maximum of 3\nExpend all Vivid Wisps to trigger Vivid Stampede when you Attack",
+          "Gain a Vivid Wisp for every 10 metres you move, up to a maximum of 3",
+          "Expend all Vivid Wisps to trigger Vivid Stampede when you Attack",
           "Grants Skill: Vivid Stampede"
         ],
         "zh-CN": [
-          "每移动 10 米，获得一个活性鬼灵，上限为 3 个\n攻击时，消耗所有的活性鬼灵以触发雄鹿践踏",
+          "每移动 10 米，获得一个活性鬼灵，上限为 3 个",
+          "攻击时，消耗所有的活性鬼灵以触发雄鹿践踏",
           "Grants Skill: Vivid Stampede"
         ],
         "zh-TW": [
-          "每移動一公尺獲得一個靈現靈火，上限為10個\n攻擊時消耗所有靈現靈火以觸發靈現奔竄",
+          "每移動一公尺獲得一個靈現靈火，上限為10個",
+          "攻擊時消耗所有靈現靈火以觸發靈現奔竄",
           "Grants Skill: Vivid Stampede"
         ],
         "ko-KR": [
-          "10미터 이동할 때마다 혈기 도깨비불 1마리씩, 최대 3마리 획득\n공격 시 모든 혈기 도깨비불을 소진하여 혈기 쇄도 발동",
+          "10미터 이동할 때마다 혈기 도깨비불 1마리씩, 최대 3마리 획득",
+          "공격 시 모든 혈기 도깨비불을 소진하여 혈기 쇄도 발동",
           "Grants Skill: Vivid Stampede"
         ]
       }
@@ -35061,19 +35568,19 @@
       },
       "stats": {
         "en": [
-          "Gain 8% of Damage as Extra Fire Damage",
+          "Gain 10% of Damage as Extra Fire Damage",
           "+20% to Fire Resistance"
         ],
         "zh-CN": [
-          "获得相当于伤害 8% 的额外火焰伤害",
+          "获得相当于伤害 10% 的额外火焰伤害",
           "火焰抗性 +20%"
         ],
         "zh-TW": [
-          "獲得等同於傷害8%的額外火焰傷害",
+          "獲得等同於傷害10%的額外火焰傷害",
           "+20%火焰抗性"
         ],
         "ko-KR": [
-          "피해의 8%를 추가 화염 피해로 획득",
+          "피해의 10%를 추가 화염 피해로 획득",
           "화염 저항 +20%"
         ]
       }
@@ -35588,16 +36095,20 @@
       },
       "stats": {
         "en": [
-          "Allies in your Presence gain added Attack Damage equal\nto 25% of your main hand Weapon's damage"
+          "Allies in your Presence gain added Attack Damage equal",
+          "to 25% of your main hand Weapon's damage"
         ],
         "zh-CN": [
-          "在场的友军的攻击附加相当于\n你的主手武器伤害 25% 的伤害"
+          "在场的友军的攻击附加相当于",
+          "你的主手武器伤害 25% 的伤害"
         ],
         "zh-TW": [
-          "你存在範圍內的友方獲得相當於\n你主手武器傷害25%的附加攻擊傷害"
+          "你存在範圍內的友方獲得相當於",
+          "你主手武器傷害25%的附加攻擊傷害"
         ],
         "ko-KR": [
-          "접근해 있는 동료들이 플레이어의\n주 무기 피해의 25%와 동일한 추가 공격 피해 획득"
+          "접근해 있는 동료들이 플레이어의",
+          "주 무기 피해의 25%와 동일한 추가 공격 피해 획득"
         ]
       }
     },
@@ -35641,16 +36152,20 @@
       },
       "stats": {
         "en": [
-          "100% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of 30\nLose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teachings"
+          "100% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of 30",
+          "Lose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teachings"
         ],
         "zh-CN": [
-          "使敌人不可移动时，敌人每一点威力值有 100% 的溢出几率使你获得一层山之教诲，上限为 30 层\n当你被击中、或当你使用或维持受山之教诲加成的攻击时，会失去一层 山之教诲"
+          "使敌人不可移动时，敌人每一点威力值有 100% 的溢出几率使你获得一层山之教诲，上限为 30 层",
+          "当你被击中、或当你使用或维持受山之教诲加成的攻击时，会失去一层 山之教诲"
         ],
         "zh-TW": [
-          "100% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of 30\nLose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teaching 秒"
+          "100% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of 30",
+          "Lose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teaching 秒"
         ],
         "ko-KR": [
-          "적에게 이동 불가 유발 시 적의 위세 1당 100%의 초과 확률로 산의 가르침 획득, 최대 30\n명중당하거나, 산의 가르침의 효과를 받는 공격을 사용하거나 지속하면 산의 가르침 1 상실"
+          "적에게 이동 불가 유발 시 적의 위세 1당 100%의 초과 확률로 산의 가르침 획득, 최대 30",
+          "명중당하거나, 산의 가르침의 효과를 받는 공격을 사용하거나 지속하면 산의 가르침 1 상실"
         ]
       }
     },
@@ -35666,19 +36181,23 @@
       },
       "stats": {
         "en": [
-          "Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and\ntheir Explicit Modifiers are transformed into more powerful related Modifiers",
+          "Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and",
+          "their Explicit Modifiers are transformed into more powerful related Modifiers",
           "Ignore Attribute Requirements to equip Gloves"
         ],
         "zh-CN": [
-          "你装备的手套会在已装备期间将其基础种类转化为石拳，并\n将其外延词缀转化为更强力的相关词缀。",
+          "你装备的手套会在已装备期间将其基础种类转化为石拳，并",
+          "将其外延词缀转化为更强力的相关词缀。",
           "装备手套时无视属性需求"
         ],
         "zh-TW": [
-          "你所裝備的手套在裝備時會將其基底轉化為磐石之拳，且其\n其固定詞綴會轉化為更加強大的相關詞綴",
+          "你所裝備的手套在裝備時會將其基底轉化為磐石之拳，且其",
+          "其固定詞綴會轉化為更加強大的相關詞綴",
           "無視裝備手套的能力值需求"
         ],
         "ko-KR": [
-          "장갑을 장착하면 장착하고 있는 동안 기본 유형이 돌 주먹으로 변하고,\n비고정 속성이 더 강력한 관련 속성으로 변함",
+          "장갑을 장착하면 장착하고 있는 동안 기본 유형이 돌 주먹으로 변하고,",
+          "비고정 속성이 더 강력한 관련 속성으로 변함",
           "장갑 장착에 필요한 능력치 무시"
         ]
       }
@@ -36117,16 +36636,20 @@
       ],
       "stats": {
         "en": [
-          "You can apply an additional Curse\nDouble Activation Delay of Curses"
+          "You can apply an additional Curse",
+          "Double Activation Delay of Curses"
         ],
         "zh-CN": [
-          "你能施加一个额外诅咒\n诅咒的激活延迟翻倍"
+          "你能施加一个额外诅咒",
+          "诅咒的激活延迟翻倍"
         ],
         "zh-TW": [
-          "你可以造成 1 個額外詛咒\n詛咒啟動延遲變為雙倍"
+          "你可以造成 1 個額外詛咒",
+          "詛咒啟動延遲變為雙倍"
         ],
         "ko-KR": [
-          "추가 저주 적용 가능\n저주 활성화 지연시간 2배"
+          "추가 저주 적용 가능",
+          "저주 활성화 지연시간 2배"
         ]
       }
     },
@@ -36284,16 +36807,28 @@
       },
       "stats": {
         "en": [
-          "Storm and Plant Spells:\ndeal 50% more damage\ncost 50% less\nhave 75% less duration"
+          "Storm and Plant Spells:",
+          "deal 50% more damage",
+          "cost 50% less",
+          "have 75% less duration"
         ],
         "zh-CN": [
-          "风暴和植物法术：造成的伤害总增 50%\n额外降低 cost 50%\n总持续时间额外缩短 have 75%"
+          "风暴和植物法术：",
+          "造成的伤害总增 50%",
+          "额外降低 cost 50%",
+          "总持续时间额外缩短 have 75%"
         ],
         "zh-TW": [
-          "風暴和植物法術:\n造成50%更多傷害\n更少 cost 50%\nhave 75%更少持續時間"
+          "風暴和植物法術:",
+          "造成50%更多傷害",
+          "更少 cost 50%",
+          "have 75%更少持續時間"
         ],
         "ko-KR": [
-          "폭풍 및 식물 주문:\n주는 피해 50% 증폭\ncost 50% 감폭\n지속시간 have 75% 감폭"
+          "폭풍 및 식물 주문:",
+          "주는 피해 50% 증폭",
+          "cost 50% 감폭",
+          "지속시간 have 75% 감폭"
         ]
       }
     },
@@ -36427,16 +36962,20 @@
       },
       "stats": {
         "en": [
-          "Withered you inflict also increases Chaos Hit Damage Taken\nYou deal no Damage over Time"
+          "Withered you inflict also increases Chaos Hit Damage Taken",
+          "You deal no Damage over Time"
         ],
         "zh-CN": [
-          "Withered you inflict also increases Chaos Hit Damage Taken\nYou deal no Damage over Time"
+          "Withered you inflict also increases Chaos Hit Damage Taken",
+          "You deal no Damage over Time"
         ],
         "zh-TW": [
-          "Withered you inflict also increases Chaos Hit Damage Taken\nYou deal no Damage over Time"
+          "Withered you inflict also increases Chaos Hit Damage Taken",
+          "You deal no Damage over Time"
         ],
         "ko-KR": [
-          "Withered you inflict also increases Chaos Hit Damage Taken\nYou deal no Damage over Time"
+          "Withered you inflict also increases Chaos Hit Damage Taken",
+          "You deal no Damage over Time"
         ]
       }
     },
@@ -36575,16 +37114,20 @@
       ],
       "stats": {
         "en": [
-          "Excess Life Recovery from Regeneration is applied to Energy Shield\nEnergy Shield does not Recharge"
+          "Excess Life Recovery from Regeneration is applied to Energy Shield",
+          "Energy Shield does not Recharge"
         ],
         "zh-CN": [
-          "再生的溢出生命回复会作用于能量护盾。能量护盾不会充能"
+          "再生的溢出生命回复会作用于能量护盾。",
+          "能量护盾不会充能"
         ],
         "zh-TW": [
-          "從回復溢出的生命恢復會套用在能量護盾\n能量護盾不會充能"
+          "從回復溢出的生命恢復會套用在能量護盾",
+          "能量護盾不會充能"
         ],
         "ko-KR": [
-          "재생으로 인한 과잉 생명력 회복이 에너지 보호막에 적용됨\n에너지 보호막이 재충전되지 않음"
+          "재생으로 인한 과잉 생명력 회복이 에너지 보호막에 적용됨",
+          "에너지 보호막이 재충전되지 않음"
         ]
       }
     },
@@ -36600,16 +37143,24 @@
       },
       "stats": {
         "en": [
-          "10% chance for Enemies you Kill to Explode, dealing 100%\nof their maximum Life as Physical Damage\nChance is doubled against Undead and Demons"
+          "10% chance for Enemies you Kill to Explode, dealing 100%",
+          "of their maximum Life as Physical Damage",
+          "Chance is doubled against Undead and Demons"
         ],
         "zh-CN": [
-          "你击败敌人时有 10% 的几率使其爆炸，造成其生命上限 100% 的物理伤害\n对恶魔和亡灵的几率翻倍"
+          "你击败敌人时有 10% 的几率使其爆炸，",
+          "造成其生命上限 100% 的物理伤害",
+          "对恶魔和亡灵的几率翻倍"
         ],
         "zh-TW": [
-          "你擊殺的敵人有10%機率爆炸，造成等同於\n其最大生命 100% 的物理傷害\n對於不死族和惡魔，該機率加倍"
+          "你擊殺的敵人有10%機率爆炸，造成等同於",
+          "其最大生命 100% 的物理傷害",
+          "對於不死族和惡魔，該機率加倍"
         ],
         "ko-KR": [
-          "플레이어가 처치한 적이 10의 확률로 폭발하여, 해당 적의\n최대 생명력의 100%를 물리 피해로 줌\n언데드 및 악마를 상대로는 확률 2배"
+          "플레이어가 처치한 적이 10의 확률로 폭발하여, 해당 적의",
+          "최대 생명력의 100%를 물리 피해로 줌",
+          "언데드 및 악마를 상대로는 확률 2배"
         ]
       }
     },

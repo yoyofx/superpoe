@@ -17,6 +17,11 @@ const SCREEN_MARGIN = 24
 const BOUNDS_WRITE_DELAY = 180
 const navigationCommands: readonly ReferenceNavigationCommand[] = ['home', 'back', 'forward', 'reload', 'stop']
 
+interface ReferenceOverlayWindowState {
+  bounds?: Rectangle
+  opacity?: number
+}
+
 export interface ReferenceOverlayWindowOptions {
   preload: string
   rendererUrl?: string
@@ -50,6 +55,8 @@ export class ReferenceOverlayWindowManager {
   private restoreOnEnable = false
   private boundsTimer?: NodeJS.Timeout
   private lastSavedBounds?: Rectangle
+  private opacity = 1
+  private lastSavedOpacity?: number
 
   constructor(private readonly options: ReferenceOverlayWindowOptions) {}
 
@@ -97,6 +104,8 @@ export class ReferenceOverlayWindowManager {
     })
     this.window = window
     this.lastSavedBounds = { ...bounds }
+    this.lastSavedOpacity = this.opacity
+    window.setOpacity(this.opacity)
     this.paused = false
     this.restoreOnEnable = false
     window.setAlwaysOnTop(true, 'screen-saver')
@@ -135,6 +144,7 @@ export class ReferenceOverlayWindowManager {
       this.restoreOnEnable = false
       this.paused = false
       this.lastSavedBounds = undefined
+      this.lastSavedOpacity = undefined
       if (restoreGameFocus) this.options.onClosed?.()
     })
 
@@ -154,7 +164,10 @@ export class ReferenceOverlayWindowManager {
 
   close(sender: WebContents): void {
     const window = this.requireWindow(sender)
-    window.close()
+    this.flushBoundsWrite(window)
+    // Hiding the game overlay keeps its renderer and reference tabs alive for the next open.
+    window.hide()
+    this.options.onClosed?.()
   }
 
   setOverlayPaused(paused: boolean): void {
@@ -202,6 +215,19 @@ export class ReferenceOverlayWindowManager {
     this.requireManager(sender).setBounds(this.validateBounds(sender, value))
   }
 
+  getOpacity(sender: WebContents): number {
+    this.requireWindow(sender)
+    return this.opacity
+  }
+
+  setOpacity(sender: WebContents, value: unknown): void {
+    const window = this.requireWindow(sender)
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error('Invalid reference overlay opacity')
+    this.opacity = clamp(value, 0.45, 1)
+    if (!window.isDestroyed()) window.setOpacity(this.opacity)
+    this.saveWindowState(window)
+  }
+
   openTab(sender: WebContents, value: unknown): ReferenceBrowserState {
     return this.requireManager(sender).openTab(validateReferenceSite(value))
   }
@@ -210,8 +236,10 @@ export class ReferenceOverlayWindowManager {
     this.requireManager(sender).activateTab(this.validateTabId(id))
   }
 
-  closeTab(sender: WebContents, id: unknown): void {
-    this.requireManager(sender).closeTab(this.validateTabId(id))
+  closeTab(sender: WebContents, id: unknown): ReferenceBrowserState {
+    const manager = this.requireManager(sender)
+    manager.closeTab(this.validateTabId(id))
+    return manager.getState()
   }
 
   navigate(sender: WebContents, command: unknown): void {
@@ -284,29 +312,38 @@ export class ReferenceOverlayWindowManager {
   }
 
   private initialBounds(): { bounds: Rectangle; minWidth: number; minHeight: number } {
-    const saved = this.loadBounds()
-    const display = saved
-      ? screen.getDisplayMatching(saved)
+    const saved = this.loadWindowState()
+    const display = saved.bounds
+      ? screen.getDisplayMatching(saved.bounds)
       : screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
     const area = display.workArea
     const minWidth = Math.min(MIN_WIDTH, area.width)
     const minHeight = Math.min(MIN_HEIGHT, area.height)
-    const width = clamp(saved?.width ?? Math.min(DEFAULT_WIDTH, Math.max(minWidth, area.width - SCREEN_MARGIN * 2)), minWidth, area.width)
-    const height = clamp(saved?.height ?? Math.min(DEFAULT_HEIGHT, Math.max(minHeight, area.height - SCREEN_MARGIN * 2)), minHeight, area.height)
-    const x = clamp(saved?.x ?? Math.round(area.x + (area.width - width) / 2), area.x, area.x + area.width - width)
-    const y = clamp(saved?.y ?? Math.round(area.y + (area.height - height) / 2), area.y, area.y + area.height - height)
+    const width = clamp(saved.bounds?.width ?? Math.min(DEFAULT_WIDTH, Math.max(minWidth, area.width - SCREEN_MARGIN * 2)), minWidth, area.width)
+    const height = clamp(saved.bounds?.height ?? Math.min(DEFAULT_HEIGHT, Math.max(minHeight, area.height - SCREEN_MARGIN * 2)), minHeight, area.height)
+    const x = clamp(saved.bounds?.x ?? Math.round(area.x + (area.width - width) / 2), area.x, area.x + area.width - width)
+    const y = clamp(saved.bounds?.y ?? Math.round(area.y + (area.height - height) / 2), area.y, area.y + area.height - height)
+    if (saved.opacity !== undefined) this.opacity = saved.opacity
     return { bounds: { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) }, minWidth, minHeight }
   }
 
-  private loadBounds(): Rectangle | undefined {
+  private loadWindowState(): ReferenceOverlayWindowState {
     try {
       const saved: unknown = JSON.parse(readFileSync(this.options.boundsFile, 'utf8'))
-      return isRectangle(saved) ? saved : undefined
+      if (isRectangle(saved)) return { bounds: saved }
+      if (!saved || typeof saved !== 'object') return {}
+      const state = saved as { bounds?: unknown; opacity?: unknown }
+      return {
+        bounds: isRectangle(state.bounds) ? state.bounds : undefined,
+        opacity: typeof state.opacity === 'number' && Number.isFinite(state.opacity)
+          ? clamp(state.opacity, 0.45, 1)
+          : undefined,
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        console.warn('[Reference overlay] Could not read saved window bounds', error)
+        console.warn('[Reference overlay] Could not read saved window state', error)
       }
-      return undefined
+      return {}
     }
   }
 
@@ -314,32 +351,35 @@ export class ReferenceOverlayWindowManager {
     if (this.boundsTimer) clearTimeout(this.boundsTimer)
     this.boundsTimer = setTimeout(() => {
       this.boundsTimer = undefined
-      this.saveBounds(window)
+      this.saveWindowState(window)
     }, BOUNDS_WRITE_DELAY)
     this.boundsTimer.unref()
   }
 
   private flushBoundsWrite(window: BrowserWindow): void {
-    if (!this.boundsTimer) return
-    clearTimeout(this.boundsTimer)
-    this.boundsTimer = undefined
-    this.saveBounds(window)
+    if (this.boundsTimer) {
+      clearTimeout(this.boundsTimer)
+      this.boundsTimer = undefined
+    }
+    this.saveWindowState(window)
   }
 
-  private saveBounds(window: BrowserWindow): void {
+  private saveWindowState(window: BrowserWindow): void {
     if (window.isDestroyed()) return
     const bounds = window.getBounds()
     if (this.lastSavedBounds
       && this.lastSavedBounds.x === bounds.x && this.lastSavedBounds.y === bounds.y
-      && this.lastSavedBounds.width === bounds.width && this.lastSavedBounds.height === bounds.height) return
+      && this.lastSavedBounds.width === bounds.width && this.lastSavedBounds.height === bounds.height
+      && this.lastSavedOpacity === this.opacity) return
     try {
       mkdirSync(dirname(this.options.boundsFile), { recursive: true })
       const temporaryFile = `${this.options.boundsFile}.tmp`
-      writeFileSync(temporaryFile, JSON.stringify(bounds), { encoding: 'utf8', flush: true })
+      writeFileSync(temporaryFile, JSON.stringify({ bounds, opacity: this.opacity }), { encoding: 'utf8', flush: true })
       renameSync(temporaryFile, this.options.boundsFile)
       this.lastSavedBounds = { ...bounds }
+      this.lastSavedOpacity = this.opacity
     } catch (error) {
-      console.warn('[Reference overlay] Could not save window bounds', error)
+      console.warn('[Reference overlay] Could not save window state', error)
     }
   }
 }

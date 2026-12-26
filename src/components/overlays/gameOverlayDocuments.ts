@@ -318,7 +318,7 @@ export const toolbarDocument = `<!doctype html>
   .toolbar-settings:active { background: #0e0e0e; transform: translateY(1px); }
 </style>
 <div class="toolbar" role="group" aria-label="游戏浮层工具栏">
-  <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="SuperPoE2 · 按住拖动工具栏">
+  <img class="toolbar-logo" src="${superpoe2ToolbarLogoDataUrl}" alt="SuperPoE2" width="24" height="24" draggable="false" title="点击打开 SuperPoE2，按住可拖动工具栏">
   <div class="features"></div>
   <button class="toolbar-settings" type="button" title="打开游戏浮层页面" aria-label="打开游戏浮层页面">
     ${toolbarSettingsIcon}
@@ -330,16 +330,27 @@ export const toolbarDocument = `<!doctype html>
   let drag = null;
   const finishDrag = event => {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    const openMainWindow = drag.logo && !drag.moved;
     const pointerId = drag.pointerId;
     drag = null;
     toolbar.classList.remove('is-dragging');
     if (toolbar.hasPointerCapture(pointerId)) toolbar.releasePointerCapture(pointerId);
     const finish = window.pob2OverlayToolbar.finishMove?.();
     if (finish) finish.catch(error => console.error(error));
+    if (openMainWindow) {
+      const open = window.pob2OverlayToolbar.openSettings?.();
+      if (open) open.catch(error => console.error(error));
+    }
   };
   toolbar.addEventListener('pointerdown', event => {
     if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return;
-    drag = { pointerId: event.pointerId, x: event.screenX, y: event.screenY };
+    drag = {
+      pointerId: event.pointerId,
+      x: event.screenX,
+      y: event.screenY,
+      logo: event.target instanceof Element && Boolean(event.target.closest('.toolbar-logo')),
+      moved: false,
+    };
     toolbar.setPointerCapture(event.pointerId);
     toolbar.classList.add('is-dragging');
     event.preventDefault();
@@ -349,6 +360,7 @@ export const toolbarDocument = `<!doctype html>
     const dx = event.screenX - drag.x;
     const dy = event.screenY - drag.y;
     if (!dx && !dy) return;
+    drag.moved = true;
     drag.x = event.screenX;
     drag.y = event.screenY;
     window.pob2OverlayToolbar.moveBy?.(dx, dy);

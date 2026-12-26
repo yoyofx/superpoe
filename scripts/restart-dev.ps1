@@ -71,6 +71,12 @@ function Test-DevCommand {
   } | Select-Object -First 1
 }
 
+function Test-GameProcess {
+  param([object]$Process)
+
+  return ([string]$Process.Name -match '^PathOfExile(?:_x64)?(?:Steam|EGS)?\\.exe$')
+}
+
 function Get-DevProcessIds {
   param(
     [Parameter(Mandatory = $true)][object[]]$Snapshot,
@@ -127,6 +133,7 @@ function Get-DevProcessIds {
   while ($changed) {
     $changed = $false
     foreach ($process in $Snapshot) {
+      if (Test-GameProcess -Process $process) { continue }
       $processId = [int]$process.ProcessId
       $parentId = [int]$process.ParentProcessId
       if ($targets.Contains($parentId) -and $processId -ne $PID -and $targets.Add($processId)) {

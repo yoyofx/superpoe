@@ -52,6 +52,7 @@ import { AuthGate, useAuth } from '@/components/AuthGate'
 import { AUTH_ENABLED } from '@/engine/authConfig'
 import { configureAnalytics, trackAnalytics } from '@/engine/analytics'
 import { AgentWorkspace } from '@/agent/AgentWorkspace'
+import { GlobalNavigationProvider, type GlobalNavigationTarget } from '@/components/GlobalNavigation'
 import type { AgentAction, AgentBuildSnapshot, AgentTask } from '@/types/agent'
 import { parseEquipmentObject } from '@/engine/equipment'
 import { getRenderTreePoint, getSelectedAscendancyProjection } from '@/engine/treeRenderShared'
@@ -83,7 +84,7 @@ function AuthenticatedWorkspace() {
   const agentWeaponSet = useTreeStore((state) => state.activeWeaponSet)
   const hashLoadedRef = useRef(false)
   const cleanSignatureRef = useRef('')
-  type AppScreen = 'center' | 'reference' | 'about' | 'library' | 'editor' | 'trade' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays'
+  type AppScreen = GlobalNavigationTarget
   const [{ screen, history, hasOpenBuild }, setNavigation] = useState<{
     screen: AppScreen
     history: AppScreen[]
@@ -131,7 +132,7 @@ function AuthenticatedWorkspace() {
   const [activeView, setActiveView] = useState<WorkspaceView>('equipment')
   const [analysisPage, setAnalysisPage] = useState<AnalysisPage>('structure')
   const [marketWorkspace, setMarketWorkspace] = useState<MarketWorkspaceView>('market')
-  const [referenceSite, setReferenceSite] = useState<ReferenceSiteId | null>(null)
+  const [referenceOpenRequest, setReferenceOpenRequest] = useState<{ site: ReferenceSiteId | null; id: number }>({ site: null, id: 0 })
   const [monitoring, setMonitoring] = useState<MarketMonitoringSnapshot | null>(null)
   const [buildName, setBuildName] = useState(l('Untitled build', '未命名构筑', '未命名構築', '이름 없는 빌드'))
   const [activeBuildId, setActiveBuildId] = useState<string | null>(null)
@@ -180,6 +181,7 @@ function AuthenticatedWorkspace() {
     }
   }, [])
   const [settingsOpen, setSettingsOpen] = useState<boolean | 'agent'>(false)
+  const [timerVisible, setTimerVisible] = useState<boolean | null>(null)
   const [gameLaunching, setGameLaunching] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
   const [backupNotice, setBackupNotice] = useState<string | null>(null)
@@ -1052,22 +1054,81 @@ function AuthenticatedWorkspace() {
   }, [requestLogin, setScreen])
   const openCommunity = useCallback(() => setScreen('community'), [setScreen])
   const openReference = useCallback((site?: ReferenceSiteId) => {
-    setReferenceSite(site ?? null)
+    setReferenceOpenRequest(current => ({ site: site ?? null, id: current.id + 1 }))
     setScreen('reference')
   }, [setScreen])
   useEffect(() => window.pob2Reference?.onOpenRequested?.(() => openReference()), [openReference])
+  const handleGlobalNavigation = useCallback((target: GlobalNavigationTarget) => {
+    if (target === 'center') {
+      requestHome()
+      return
+    }
+    if (target === 'editor') {
+      if (hasOpenBuild) setScreen('editor')
+      return
+    }
+    if (target === 'reference') {
+      openReference()
+      return
+    }
+    if (target === 'library') {
+      openLibrary()
+      return
+    }
+    if (target === 'trade') {
+      openTradeCenter()
+      return
+    }
+    if (target === 'community') {
+      openCommunity()
+      return
+    }
+    if (target === 'campaign-stats') {
+      openCampaignStats()
+      return
+    }
+    if (target === 'currency') {
+      setScreen('currency')
+      return
+    }
+    if (target === 'game-overlays') {
+      openGameOverlays()
+      return
+    }
+    setScreen('about')
+  }, [hasOpenBuild, openCampaignStats, openCommunity, openGameOverlays, openLibrary, openReference, openTradeCenter, requestHome, setScreen])
+  useEffect(() => {
+    const bridge = window.pob2Desktop
+    if (!bridge?.getTimerVisibility || !bridge.onTimerVisibilityChanged) return
+    let active = true
+    const unsubscribe = bridge.onTimerVisibilityChanged(visible => {
+      if (active) setTimerVisible(visible)
+    })
+    void bridge.getTimerVisibility().then(visible => {
+      if (active) setTimerVisible(visible)
+    }).catch(() => {
+      if (active) setTimerVisible(null)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
   const openTimer = useCallback(async () => {
-    if (!window.pob2Desktop?.openTimer) {
+    const bridge = window.pob2Desktop
+    if (!bridge?.getTimerVisibility || !bridge.setTimerVisibility) {
       setSaveNotice({ type: 'error', message: l('The map timer requires the desktop app.', '地图计时器需要桌面版应用。', '地圖計時器需要桌面版應用程式。', '지도 타이머는 데스크톱 앱이 필요합니다.') })
       return
     }
     try {
-      await window.pob2Desktop.openTimer()
+      const current = timerVisible ?? await bridge.getTimerVisibility()
+      const next = await bridge.setTimerVisibility(!current, 'map')
+      setTimerVisible(next)
     } catch (error) {
-      console.error('[Timer] open failed', error)
-      setSaveNotice({ type: 'error', message: l('Unable to open the map timer. Restart the desktop app and try again.', '无法打开地图计时器，请重启桌面应用后重试。', '無法開啟地圖計時器，請重新啟動桌面應用程式後再試。', '지도 타이머를 열 수 없습니다. 데스크톱 앱을 다시 시작한 후 시도하세요.') })
+      console.error('[Timer] toggle failed', error)
+      setSaveNotice({ type: 'error', message: l('Unable to toggle the map timer. Restart the desktop app and try again.', '无法切换地图计时器，请重启桌面应用后重试。', '無法切換地圖計時器，請重新啟動桌面應用程式後再試。', '지도 타이머를 전환할 수 없습니다. 데스크톱 앱을 다시 시작한 후 시도하세요.') })
     }
-  }, [l])
+  }, [l, timerVisible])
   useEffect(() => {
     window.addEventListener('open-community-panel', openCommunity)
     return () => window.removeEventListener('open-community-panel', openCommunity)
@@ -1170,18 +1231,19 @@ function AuthenticatedWorkspace() {
   }
 
   return (
+    <GlobalNavigationProvider active={screen} canOpenEditor={hasOpenBuild} onNavigate={handleGlobalNavigation}>
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'editor' ? ' build-editor-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference()} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
+        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference()} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} timerVisible={timerVisible} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
         : screen === 'currency'
           ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'campaign-stats'
           ? <CampaignStatisticsPage onSettings={() => setSettingsOpen(true)} onBack={goBack} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={() => {}} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'game-overlays'
-          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
+          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'reference'
-          ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceSite} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
+          ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceOpenRequest.site} openRequestId={referenceOpenRequest.id} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'about'
           ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} />
         : screen === 'library'
@@ -1189,9 +1251,9 @@ function AuthenticatedWorkspace() {
         : screen === 'community'
           ? <CommunityPage suspended={workspaceModalOpen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'trade'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} backTarget={history[history.length - 1]} buildName={buildName} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><MarketShell realm={appSettings.defaultRealm} suspended={workspaceModalOpen} view={marketWorkspace} onViewChange={setMarketWorkspace} monitoring={monitoring} onBack={goBack} onLibrary={openLibrary} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} onRestoreWindowFrame={windowBorderless ? restoreWindowFrame : undefined} /></Suspense>
           : <>
-      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onHome={requestHome} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
+      <Toolbar activeView={activeView} onViewChange={handleViewChange} onTradeCenter={openTradeCenter} onCommunity={openCommunity} monitoring={monitoring} buildName={buildName} buildSource={buildSource} buildSourceUrl={buildSourceUrl} onBuildNameChange={handleBuildNameChange} saveStatus={saveStatus} onBack={goBack} onLibrary={openLibrary} onImport={() => setImportOpen(true)} onSave={handleSave} onSaveCopy={() => void handleSaveCopy()} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} />
       <main className="workspace-view">
         {!treeData ? <WorkspaceLoading language={lang} error={error} /> : <Suspense fallback={<WorkspaceLoading language={lang} />}>
         {activeView === 'passive' && (
@@ -1257,6 +1319,7 @@ function AuthenticatedWorkspace() {
       </div>}
     </div>
     </AgentWorkspace>
+    </GlobalNavigationProvider>
   )
 }
 

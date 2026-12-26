@@ -59,6 +59,7 @@ import { PriceCheckCoordinator } from './priceCheck/PriceCheckCoordinator.js'
 import { PriceCheckWindowManager } from './priceCheck/PriceCheckWindowManager.js'
 import { FindBetterWindowManager } from './findBetterWindow.js'
 import { EquipmentTryOnWindowManager } from './equipmentTryOnWindow.js'
+import { EquipmentCalculatorWindowManager } from './equipmentCalculatorWindow.js'
 import { TimerWindowManager } from './timerWindow.js'
 import { MainWindowFrameController } from './mainWindowFrame.js'
 import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
@@ -73,10 +74,14 @@ import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataC
 import { MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
+import { MarketPageTranslator } from '../src/engine/marketPageTranslation.js'
+import { buildOfficialMarketStatEntries } from '../src/engine/marketStatPicker.js'
 import { MarketStatPickerCatalog } from './marketStatPickerCatalog.js'
 import { MAX_SUPERPOE_BACKUP_FILE_SIZE, SUPERPOE_BACKUP_EXTENSION, type SuperPoeBackupMainData } from '../src/engine/superPoeBackup.js'
 import { validateGameBuildPayload } from '../src/engine/gameBuildPlannerFile.js'
 import type { EquipmentTryOnOpenRequest } from '../src/types/tryOn.js'
+import type { EquipmentCalculatorPayload } from '../src/types/equipmentCalculator.js'
+import type { AgentBuildSnapshot } from '../src/types/agent.js'
 import type { EquipmentDiffStat, EquipmentDifferenceResult } from '../src/equipmentDifference/types.js'
 
 // 开发模式下终端若提前退出，stdout 会变成断管，主进程写日志会抛 EPIPE 并弹出崩溃框。
@@ -495,6 +500,13 @@ let priceCheckCoordinator: PriceCheckCoordinator | null = null
 let priceCheckWindowManager: PriceCheckWindowManager | null = null
 let findBetterWindowManager: FindBetterWindowManager | null = null
 let equipmentTryOnWindowManager: EquipmentTryOnWindowManager | null = null
+let equipmentCalculatorWindowManager: EquipmentCalculatorWindowManager | null = null
+let equipmentCalculatorCaptureInFlight = false
+let equipmentCalculatorClipboardTimer: NodeJS.Timeout | null = null
+let equipmentCalculatorListening = false
+let equipmentCalculatorLastClipboardText = ''
+let equipmentCalculatorLastCapturedRaw = ''
+let equipmentCalculatorEnabled = false
 let timerWindowManager: TimerWindowManager | null = null
 let gameLogTimerController: GameLogTimerController | null = null
 let priceCheckHotkey = ''
@@ -672,6 +684,168 @@ if (!hasSingleInstanceLock) {
     event.preventDefault()
     sendNativeBuildFile(filePath)
   })
+}
+
+async function normalizeEquipmentCalculatorRaw(capturedRaw: string): Promise<string> {
+  const candidates: string[] = []
+  if (looksLikeGameClipboardItem(capturedRaw)) {
+    try {
+      candidates.push(parseGameClipboardItem(capturedRaw).raw)
+    } catch (error) {
+      console.warn('[Equipment calculator] Xiletrade item parsing failed', error)
+    }
+    try {
+      candidates.push(gameClipboardToPobRaw(capturedRaw).raw)
+    } catch (error) {
+      console.warn('[Equipment calculator] Legacy game item parsing failed', error)
+    }
+  }
+  candidates.push(capturedRaw)
+
+  let lastError: unknown
+  for (const candidate of [...new Set(candidates.map(value => value.trim()).filter(Boolean))]) {
+    try {
+      const normalized = await pobItemBridge.normalize(candidate)
+      if (normalized.item.raw) return normalized.item.raw
+    } catch (error) {
+      lastError = error
+    }
+  }
+
+  const firstLine = capturedRaw.split(/\r?\n/, 1)[0]?.trim() || 'unknown item'
+  const reason = lastError instanceof Error ? lastError.message : 'PoB item normalization failed'
+  throw new Error('Could not parse the hovered equipment (' + firstLine + '): ' + reason)
+}
+
+function stopEquipmentCalculatorClipboardWatcher(): void {
+  if (equipmentCalculatorClipboardTimer) clearInterval(equipmentCalculatorClipboardTimer)
+  equipmentCalculatorClipboardTimer = null
+  equipmentCalculatorLastClipboardText = ''
+  equipmentCalculatorLastCapturedRaw = ''
+}
+
+function refreshEquipmentCalculatorToolbar(): void {
+  gameOverlayProbe?.refreshToolbar()
+}
+
+function broadcastEquipmentCalculatorListening(): void {
+  if (!equipmentCalculatorWindowManager?.hasWindow()) return
+  equipmentCalculatorWindowManager.sendListeningChanged(equipmentCalculatorListening)
+}
+
+function setEquipmentCalculatorListening(enabled: boolean): boolean {
+  if (!equipmentCalculatorEnabled || !equipmentCalculatorWindowManager?.hasWindow()) {
+    equipmentCalculatorListening = false
+  } else {
+    equipmentCalculatorListening = enabled
+  }
+  if (equipmentCalculatorListening) {
+    try {
+      equipmentCalculatorLastClipboardText = clipboard.readText()
+    } catch {
+      equipmentCalculatorLastClipboardText = ''
+    }
+    startEquipmentCalculatorClipboardWatcher()
+  } else {
+    if (equipmentCalculatorClipboardTimer) clearInterval(equipmentCalculatorClipboardTimer)
+    equipmentCalculatorClipboardTimer = null
+  }
+  broadcastEquipmentCalculatorListening()
+  return equipmentCalculatorListening
+}
+
+function disableEquipmentCalculator(): void {
+  equipmentCalculatorEnabled = false
+  equipmentCalculatorListening = false
+  stopEquipmentCalculatorClipboardWatcher()
+  equipmentCalculatorWindowManager?.dispose()
+  refreshEquipmentCalculatorToolbar()
+}
+
+function enableEquipmentCalculator(): void {
+  if (equipmentCalculatorEnabled) return
+  equipmentCalculatorEnabled = true
+  refreshEquipmentCalculatorToolbar()
+  equipmentCalculatorListening = true
+  equipmentCalculatorWindowManager?.open(null, { focus: false })
+  try {
+    equipmentCalculatorLastClipboardText = clipboard.readText()
+  } catch {
+    equipmentCalculatorLastClipboardText = ''
+  }
+  startEquipmentCalculatorClipboardWatcher()
+  broadcastEquipmentCalculatorListening()
+}
+
+function toggleEquipmentCalculator(): void {
+  if (equipmentCalculatorEnabled) disableEquipmentCalculator()
+  else enableEquipmentCalculator()
+}
+
+function startEquipmentCalculatorClipboardWatcher(): void {
+  if (!equipmentCalculatorEnabled || !equipmentCalculatorListening || equipmentCalculatorClipboardTimer) return
+  equipmentCalculatorClipboardTimer = setInterval(() => {
+    if (!equipmentCalculatorWindowManager?.hasWindow()) {
+      disableEquipmentCalculator()
+      return
+    }
+    let current = ''
+    try {
+      current = clipboard.readText()
+    } catch {
+      return
+    }
+    if (!current || current === equipmentCalculatorLastClipboardText) return
+    equipmentCalculatorLastClipboardText = current
+    if (!looksLikeGameClipboardItem(current)) return
+    void updateEquipmentCalculatorFromClipboard(current).catch(error => {
+      console.warn('[Equipment calculator] Clipboard item update failed', error)
+    })
+  }, 180)
+  equipmentCalculatorClipboardTimer.unref()
+}
+
+async function updateEquipmentCalculatorFromClipboard(capturedRaw: string): Promise<void> {
+  if (equipmentCalculatorCaptureInFlight) return
+  if (!equipmentCalculatorEnabled || !equipmentCalculatorWindowManager) return
+  if (capturedRaw === equipmentCalculatorLastCapturedRaw) return
+
+  equipmentCalculatorCaptureInFlight = true
+  try {
+    const raw = await normalizeEquipmentCalculatorRaw(capturedRaw)
+    if (!equipmentCalculatorEnabled || !equipmentCalculatorWindowManager) return
+    equipmentCalculatorLastCapturedRaw = capturedRaw
+    let build: AgentBuildSnapshot | undefined
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      try {
+        build = await agentQuickWindow.requestSnapshot(mainWindow)
+      } catch (error) {
+        console.warn('[Equipment calculator] Could not read the active build', error)
+      }
+    }
+
+    let context: EquipmentCalculatorPayload['context'] = null
+    if (build?.xml) {
+      const activeItemSetId = build.slots?.find(slot => slot.itemSetId)?.itemSetId
+        || /<Items\b[^>]*\bactiveItemSet="([^"]+)"/i.exec(build.xml)?.[1]
+        || '1'
+      context = {
+        xml: build.xml,
+        buildRevision: build.revision,
+        activeItemSetId,
+        activeWeaponSet: build.weaponSet,
+        configOverrides: build.configOverrides,
+      }
+    }
+
+    equipmentCalculatorWindowManager.open({
+      raw,
+      context,
+      language: uiLanguage as EquipmentCalculatorPayload['language'],
+    }, { focus: false })
+  } finally {
+    equipmentCalculatorCaptureInFlight = false
+  }
 }
 
 function notifyLibraryChanged(): void {
@@ -1012,6 +1186,16 @@ function requireMainWindowSender(event: IpcMainInvokeEvent): BrowserWindow {
   return mainWindow
 }
 
+function showMainWindow(): BrowserWindow {
+  const window = mainWindow
+  if (!window || window.isDestroyed()) throw new Error('Main window is unavailable')
+  if (window.isMinimized()) window.restore()
+  window.show()
+  window.focus()
+  window.moveTop()
+  return window
+}
+
 function requireReferenceOverlaySender(event: IpcMainInvokeEvent): ReferenceOverlayWindowManager {
   const manager = referenceOverlayWindowManager
   if (!manager || event.senderFrame !== event.sender.mainFrame || !manager.owns(event.sender)) {
@@ -1271,7 +1455,7 @@ function createWindow(): BrowserWindow {
     if (!window.isDestroyed()) window.webContents.send('market:filter-picker-state', state)
   }, {
     itemCategories: () => getMarketItemCategoryPairs(),
-    statData: (language) => getFilterStatData(language),
+    statData: (language, realm) => getFilterStatData(language, realm),
   }, () => minimizeBorderlessWindow(window))
   communityViewManager?.dispose()
   communityViewManager = new CommunityViewManager(window, (state) => {
@@ -1314,6 +1498,16 @@ function createWindow(): BrowserWindow {
   findBetterWindowManager = new FindBetterWindowManager(findBetterPreloadPath, rendererUrl, getAppIconPath())
   equipmentTryOnWindowManager?.dispose()
   equipmentTryOnWindowManager = new EquipmentTryOnWindowManager(equipmentTryOnPreloadPath, rendererUrl, getAppIconPath())
+  equipmentCalculatorWindowManager?.dispose()
+  equipmentCalculatorWindowManager = new EquipmentCalculatorWindowManager(
+    path.join(currentDir, 'equipmentCalculatorPreload.cjs'), rendererUrl, getAppIconPath(),
+    path.join(userDataPath, 'game-overlays', 'equipment-calculator-window.json'), () => {
+      stopEquipmentCalculatorClipboardWatcher()
+      equipmentCalculatorListening = false
+      equipmentCalculatorEnabled = false
+      refreshEquipmentCalculatorToolbar()
+    },
+  )
   referenceOverlayWindowManager?.dispose()
   referenceOverlayWindowManager = new ReferenceOverlayWindowManager({
     preload: path.join(currentDir, 'referenceOverlayPreload.cjs'),
@@ -1617,6 +1811,13 @@ function createWindow(): BrowserWindow {
           if (!referenceOverlayWindowManager) throw new Error('Reference overlay is unavailable')
           referenceOverlayWindowManager.open()
         },
+      }, {
+        id: 'equipment-calculator',
+        toggle: toggleEquipmentCalculator,
+        openSettings: enableEquipmentCalculator,
+        getStatus: () => equipmentCalculatorEnabled
+          ? { text: '已开启', tone: 'active' }
+          : { text: '已关闭', tone: 'off' },
       }],
     )
     timerWindowManager?.setOverlayPaused(!gameOverlayProbe.getStatus().overlaysEnabled)
@@ -1660,6 +1861,11 @@ function createWindow(): BrowserWindow {
     findBetterWindowManager = null
     equipmentTryOnWindowManager?.dispose()
     equipmentTryOnWindowManager = null
+    stopEquipmentCalculatorClipboardWatcher()
+    equipmentCalculatorListening = false
+    equipmentCalculatorEnabled = false
+    equipmentCalculatorWindowManager?.dispose()
+    equipmentCalculatorWindowManager = null
     if (mainWindow === window) mainWindow = null
   })
   return window
@@ -1761,6 +1967,7 @@ function getXiletradeDataCatalog(): XiletradeDataCatalog {
 
 let marketItemCategoryPairs: Array<[string, string]> | undefined
 let marketStatPickerCatalog: MarketStatPickerCatalog | undefined
+const marketOfficialStatsPromises = new Map<MarketRealm, Promise<unknown>>()
 function getMarketItemCategoryPairs(): Array<[string, string]> {
   if (marketItemCategoryPairs) return marketItemCategoryPairs
   const file = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'item-bases.json')
@@ -1775,7 +1982,7 @@ function getMarketItemCategoryPairs(): Array<[string, string]> {
   return marketItemCategoryPairs
 }
 
-function getFilterStatData(language: UiLanguage) {
+async function getFilterStatData(language: UiLanguage, realm: MarketRealm = defaultRealm): Promise<import('../src/engine/marketStatPicker.js').MarketStatPickerData> {
   const dataRoot = path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'public'), 'pob-lua', 'Data')
   marketStatPickerCatalog ??= new MarketStatPickerCatalog(getXiletradeDataCatalog(),
     dataRoot,
@@ -1783,7 +1990,24 @@ function getFilterStatData(language: UiLanguage) {
     path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2db-unique-catalog.json'),
     path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2db-named-modifiers.json'),
     path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'poe2-passive-modifiers.json'))
-  return marketStatPickerCatalog.getWithScopes(language)
+  const fallback = () => marketStatPickerCatalog!.getWithScopes(language)
+  if (!marketViewManager) return fallback()
+  let officialStats = marketOfficialStatsPromises.get(realm)
+  if (!officialStats) {
+    officialStats = marketViewManager.fetchStats(realm)
+    marketOfficialStatsPromises.set(realm, officialStats)
+    void officialStats.catch(() => {
+      if (marketOfficialStatsPromises.get(realm) === officialStats) marketOfficialStatsPromises.delete(realm)
+    })
+  }
+  try {
+    const translator = new MarketPageTranslator(getMarketPageTranslation(language))
+    const entries = buildOfficialMarketStatEntries(await officialStats, (source) => translator.translate(source, true))
+    if (entries.length) return marketStatPickerCatalog.getWithOfficialStats(language, entries)
+  } catch {
+    // The local catalog keeps the filter picker usable while the official endpoint is unavailable.
+  }
+  return fallback()
 }
 
 const pobItemBridge = new PobItemBridge(pobLuaService, getXiletradeDataCatalog())
@@ -2487,6 +2711,10 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     timerWindowManager?.setOverlayPaused(!enabled)
     referenceOverlayWindowManager?.setOverlayPaused(!enabled)
   })
+  ipcMain.handle('equipment-calculator:open', async (event) => {
+    requireMainWindowSender(event)
+    enableEquipmentCalculator()
+  })
   ipcMain.handle('game-radar:set-enabled', (event, enabled: unknown) => {
     requireGameRadarSender(event)
     if (typeof enabled !== 'boolean') throw new Error('Invalid game radar state')
@@ -2557,12 +2785,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {
       throw new Error('Unauthorized game overlay toolbar request')
     }
-    const window = mainWindow
-    if (!window || window.isDestroyed()) throw new Error('Main window is unavailable')
-    if (window.isMinimized()) window.restore()
-    window.show()
-    window.focus()
-    window.moveTop()
+    const window = showMainWindow()
     window.webContents.send('game-overlays:open-requested')
   })
   ipcMain.on('game-overlays:move-toolbar', (event, dx: unknown, dy: unknown) => {
@@ -2872,6 +3095,33 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('equipment-try-on:get-payload', (event) => {
     if (!equipmentTryOnWindowManager) throw new Error('Equipment try-on window is unavailable')
     return equipmentTryOnWindowManager.getPayload(event.sender.id)
+  })
+  ipcMain.handle('equipment-calculator:close', (event) => {
+    if (!equipmentCalculatorWindowManager) throw new Error('Equipment calculator is unavailable')
+    equipmentCalculatorWindowManager.close(event.sender)
+  })
+  ipcMain.handle('equipment-calculator:get-payload', (event) => {
+    if (!equipmentCalculatorWindowManager) throw new Error('Equipment calculator is unavailable')
+    return equipmentCalculatorWindowManager.getPayload(event.sender)
+  })
+  ipcMain.handle('equipment-calculator:get-listening', (event) => {
+    if (!equipmentCalculatorWindowManager) throw new Error('Equipment calculator is unavailable')
+    if (!equipmentCalculatorWindowManager.owns(event.sender)) throw new Error('Unauthorized equipment calculator request')
+    return equipmentCalculatorListening
+  })
+  ipcMain.handle('equipment-calculator:set-listening', (event, enabled: unknown) => {
+    if (!equipmentCalculatorWindowManager) throw new Error('Equipment calculator is unavailable')
+    if (!equipmentCalculatorWindowManager.owns(event.sender)) throw new Error('Unauthorized equipment calculator request')
+    if (typeof enabled !== 'boolean') throw new Error('Invalid equipment calculator listening state')
+    return setEquipmentCalculatorListening(enabled)
+  })
+  ipcMain.handle('equipment-calculator:get-opacity', (event) => {
+    if (!equipmentCalculatorWindowManager) throw new Error('Equipment calculator is unavailable')
+    return equipmentCalculatorWindowManager.getOpacity(event.sender)
+  })
+  ipcMain.handle('equipment-calculator:set-opacity', (event, value: unknown) => {
+    if (!equipmentCalculatorWindowManager) throw new Error('Equipment calculator is unavailable')
+    equipmentCalculatorWindowManager.setOpacity(event.sender, value)
   })
   ipcMain.handle('pob2:restart-as-admin', async (event) => {
     const fromMain = mainWindow?.webContents.id === event.sender.id
@@ -3415,7 +3665,9 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('reference:close-tab', (event, value: unknown) => {
     requireMainWindowSender(event)
     if (typeof value !== 'string' || value.length < 1 || value.length > 96) throw new Error('Invalid reference tab')
-    referenceViewManager?.closeTab(value)
+    if (!referenceViewManager) throw new Error('Reference browser is unavailable')
+    referenceViewManager.closeTab(value)
+    return referenceViewManager.getState()
   })
   ipcMain.handle('reference:navigate', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -3451,6 +3703,12 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('reference-overlay:set-bounds', (event, value: unknown) => {
     requireReferenceOverlaySender(event).setBounds(event.sender, value)
   })
+  ipcMain.handle('reference-overlay:get-opacity', (event) => {
+    return requireReferenceOverlaySender(event).getOpacity(event.sender)
+  })
+  ipcMain.handle('reference-overlay:set-opacity', (event, value: unknown) => {
+    requireReferenceOverlaySender(event).setOpacity(event.sender, value)
+  })
   ipcMain.handle('reference-overlay:open-tab', (event, value: unknown) => {
     return requireReferenceOverlaySender(event).openTab(event.sender, value)
   })
@@ -3458,7 +3716,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireReferenceOverlaySender(event).activateTab(event.sender, value)
   })
   ipcMain.handle('reference-overlay:close-tab', (event, value: unknown) => {
-    requireReferenceOverlaySender(event).closeTab(event.sender, value)
+    return requireReferenceOverlaySender(event).closeTab(event.sender, value)
   })
   ipcMain.handle('reference-overlay:navigate', (event, value: unknown) => {
     requireReferenceOverlaySender(event).navigate(event.sender, value)
@@ -3752,7 +4010,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   ipcMain.handle('market-filter-picker:stats', (event, language: unknown) => {
     if (!marketViewManager?.getRealmForSender(event.sender) || !isUiLanguage(language)) throw new Error('Invalid market sender or language')
-    return getFilterStatData(language)
+    return getFilterStatData(language, marketViewManager.getRealmForSender(event.sender)!)
   })
   ipcMain.on('market-monitor:state', (event, value: unknown) => {
     const realm = marketViewManager?.getRealmForSender(event.sender)

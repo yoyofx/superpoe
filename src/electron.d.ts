@@ -36,7 +36,18 @@ declare global {
       setToolbarAction(id: import('./types/gameOverlays').GameOverlayClickFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
       setEnabled(enabled: boolean): Promise<void>
       openReferenceOverlay(): Promise<void>
+      openEquipmentCalculator(): Promise<void>
       onOpenRequested(callback: () => void): () => void
+    }
+    pob2EquipmentCalculator?: {
+      close(): Promise<void>
+      getPayload(): Promise<import('./types/equipmentCalculator').EquipmentCalculatorPayload | null>
+      getListening(): Promise<boolean>
+      setListening(enabled: boolean): Promise<boolean>
+      getOpacity(): Promise<number>
+      setOpacity(opacity: number): Promise<void>
+      onPayload(callback: (payload: import('./types/equipmentCalculator').EquipmentCalculatorPayload) => void): () => void
+      onListeningChanged(callback: (enabled: boolean) => void): () => void
     }
     pob2GameRadar?: {
       openDiagnostics(): Promise<void>
@@ -261,7 +272,7 @@ declare global {
       setBounds(bounds: import('@/types/market').MarketBounds): Promise<void>
       openTab(site: import('@/types/reference').ReferenceSiteConfig): Promise<import('@/types/reference').ReferenceBrowserState>
       activateTab(id: string): Promise<void>
-      closeTab(id: string): Promise<void>
+      closeTab(id: string): Promise<import('@/types/reference').ReferenceBrowserState>
       navigate(command: import('@/types/reference').ReferenceNavigationCommand): Promise<void>
       openExternal(): Promise<void>
       getState(): Promise<import('@/types/reference').ReferenceBrowserState>
@@ -271,6 +282,8 @@ declare global {
     }
     pob2ReferenceOverlayWindow?: {
       close(): Promise<void>
+      getOpacity(): Promise<number>
+      setOpacity(opacity: number): Promise<void>
     }
     pob2CurrencyMarket?: {
       listLeagues(realm: import('@/types/market').MarketRealm): Promise<import('@/types/currencyMarket').CurrencyMarketLeague[]>

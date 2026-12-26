@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('pob2Reference', {
   setBounds: (bounds: unknown) => ipcRenderer.invoke('reference-overlay:set-bounds', bounds) as Promise<void>,
   openTab: (site: ReferenceSiteConfig) => ipcRenderer.invoke('reference-overlay:open-tab', site) as Promise<ReferenceBrowserState>,
   activateTab: (id: string) => ipcRenderer.invoke('reference-overlay:activate-tab', id) as Promise<void>,
-  closeTab: (id: string) => ipcRenderer.invoke('reference-overlay:close-tab', id) as Promise<void>,
+  closeTab: (id: string) => ipcRenderer.invoke('reference-overlay:close-tab', id) as Promise<ReferenceBrowserState>,
   navigate: (command: ReferenceNavigationCommand) => ipcRenderer.invoke('reference-overlay:navigate', command) as Promise<void>,
   openExternal: () => ipcRenderer.invoke('reference-overlay:open-external') as Promise<void>,
   getState: () => ipcRenderer.invoke('reference-overlay:get-state') as Promise<ReferenceBrowserState>,
@@ -35,4 +35,6 @@ contextBridge.exposeInMainWorld('pob2Reference', {
 
 contextBridge.exposeInMainWorld('pob2ReferenceOverlayWindow', {
   close: () => ipcRenderer.invoke('reference-overlay:close') as Promise<void>,
+  getOpacity: () => ipcRenderer.invoke('reference-overlay:get-opacity') as Promise<number>,
+  setOpacity: (opacity: number) => ipcRenderer.invoke('reference-overlay:set-opacity', opacity) as Promise<void>,
 })

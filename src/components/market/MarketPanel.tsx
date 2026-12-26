@@ -468,17 +468,19 @@ export function MarketPanel({ realm, suspended = false, onMonitorCreated }: Mark
             setLibraryWidthPercent((current) => Math.min(75, Math.max(30, current + (event.key === 'ArrowLeft' ? 2 : -2))))
           }}
         />
-        {filterOpen
-          ? <MarketFilterPanel key={realm} realm={realm} language={lang} pagePending={filterPagePending} pageError={filterPageError}
+        <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings}
+          marketCommand={marketCommand} onMarketCommand={runMarketCommand}
+          onMonitor={openMonitorDialog} onMonitorCreated={onMonitorCreated}
+          canMonitor={Boolean(bridge && !filterPagePending && !filterPageError && !marketCommand)} addingMonitor={addingMonitor}
+          onOpenFilter={openFilter} onFocusPageListing={focusPageListing} activeTab={libraryTab}
+          onTabChange={(tab) => {
+            setLibraryTab(tab)
+            if (tab !== 'market') setFilterOpen(false)
+          }} onClose={() => setLibraryOpen(false)}
+          headerTitle={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}
+          filterPanel={libraryTab === 'market' && filterOpen ? <MarketFilterPanel key={realm} realm={realm} language={lang} pagePending={filterPagePending} pageError={filterPageError}
             onClose={() => setFilterOpen(false)} onSearch={searchFromFilter} onMonitor={openMonitorDialog}
-            addingMonitor={addingMonitor} />
-          : <EquipmentLibraryPanel realm={realm} language={lang} currentSearch={state.currentSearch} currentPageListings={pageListings}
-            marketCommand={marketCommand} onMarketCommand={runMarketCommand}
-            onMonitor={openMonitorDialog} onMonitorCreated={onMonitorCreated}
-            canMonitor={Boolean(bridge && !filterPagePending && !filterPageError && !marketCommand)} addingMonitor={addingMonitor}
-            onOpenFilter={openFilter} onFocusPageListing={focusPageListing} activeTab={libraryTab}
-            onTabChange={setLibraryTab} onClose={() => setLibraryOpen(false)}
-            headerTitle={l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')} />}
+            addingMonitor={addingMonitor} /> : undefined} />
       </>
       : <button className="trade-helper-rail" onClick={() => setLibraryOpen(true)} title={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')} aria-label={l('Open market shortcuts', '打开集市快捷栏', '開啟市集快捷欄', '거래소 바로 가기 열기')}><Archive /><strong>{l('Market shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로 가기')}</strong><ChevronLeft /></button>}
     </div>

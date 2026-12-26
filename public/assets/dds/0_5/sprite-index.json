@@ -176,1008 +176,1003 @@
   },
   "BGTree": {
     "file": "assets/dds/0_5/backgrounds/BGTree.webp",
-    "w": 4000,
-    "h": 4000
+    "w": 4008,
+    "h": 4008
   },
   "BGTreeActive": {
     "file": "assets/dds/0_5/backgrounds/BGTreeActive.webp",
-    "w": 4000,
-    "h": 4000
-  },
-  "Background2": {
-    "file": "assets/dds/0_5/backgrounds/Background2.webp",
-    "w": 1024,
-    "h": 1024
-  },
-  "PSSkillFrame": {
-    "file": "assets/dds/0_5/backgrounds/PSSkillFrame.webp",
-    "w": 104,
-    "h": 104
-  },
-  "PSSkillFrameActive": {
-    "file": "assets/dds/0_5/backgrounds/PSSkillFrameActive.webp",
-    "w": 104,
-    "h": 104
-  },
-  "PSSkillFrameHighlighted": {
-    "file": "assets/dds/0_5/backgrounds/PSSkillFrameHighlighted.webp",
-    "w": 104,
-    "h": 104
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreenpassiveframeactive.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreenpassiveframeactive.webp",
-    "w": 104,
-    "h": 104
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreenpassiveframecanallocate.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreenpassiveframecanallocate.webp",
-    "w": 104,
-    "h": 104
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreenpassiveframenormal.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreenpassiveframenormal.webp",
-    "w": 104,
-    "h": 104
-  },
-  "JewelFrameAllocated": {
-    "file": "assets/dds/0_5/backgrounds/JewelFrameAllocated.webp",
-    "w": 152,
-    "h": 156
-  },
-  "JewelFrameCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/JewelFrameCanAllocate.webp",
-    "w": 152,
-    "h": 156
-  },
-  "JewelFrameUnallocated": {
-    "file": "assets/dds/0_5/backgrounds/JewelFrameUnallocated.webp",
-    "w": 152,
-    "h": 156
-  },
-  "NotableFrameAllocated": {
-    "file": "assets/dds/0_5/backgrounds/NotableFrameAllocated.webp",
-    "w": 152,
-    "h": 156
-  },
-  "NotableFrameCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/NotableFrameCanAllocate.webp",
-    "w": 152,
-    "h": 156
-  },
-  "NotableFrameUnallocated": {
-    "file": "assets/dds/0_5/backgrounds/NotableFrameUnallocated.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysslichpassiveskillscreenjewelsocketactive.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysslichpassiveskillscreenjewelsocketactive.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysslichpassiveskillscreenjewelsocketcanallocate.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysslichpassiveskillscreenjewelsocketcanallocate.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysslichpassiveskillscreenjewelsocketnormal.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysslichpassiveskillscreenjewelsocketnormal.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/deliriumpassiveskillscreenjewelsocketactive.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_deliriumpassiveskillscreenjewelsocketactive.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/deliriumpassiveskillscreenjewelsocketcanallocate.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_deliriumpassiveskillscreenjewelsocketcanallocate.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/deliriumpassiveskillscreenjewelsocketnormal.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_deliriumpassiveskillscreenjewelsocketnormal.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/lichpassiveskillscreenjewelsocketactive.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_lichpassiveskillscreenjewelsocketactive.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/lichpassiveskillscreenjewelsocketcanallocate.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_lichpassiveskillscreenjewelsocketcanallocate.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/lichpassiveskillscreenjewelsocketnormal.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_lichpassiveskillscreenjewelsocketnormal.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreennotableframeactive.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreennotableframeactive.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreennotableframecanallocate.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreennotableframecanallocate.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreennotableframenormal.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreennotableframenormal.webp",
-    "w": 152,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/delirium/voicesjewel/voicesjewelframe.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_delirium_voicesjewel_voicesjewelframe.webp",
-    "w": 156,
-    "h": 156
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/anointpassiveskillscreenframelargeallocated.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_anointpassiveskillscreenframelargeallocated.webp",
-    "w": 160,
-    "h": 160
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/anointpassiveskillscreenframelargecanallocate.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_anointpassiveskillscreenframelargecanallocate.webp",
-    "w": 160,
-    "h": 160
-  },
-  "art/textures/interface/2d/2dart/uiimages/ingame/anointpassiveskillscreenframelargenormal.dds": {
-    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_anointpassiveskillscreenframelargenormal.webp",
-    "w": 160,
-    "h": 160
-  },
-  "Abyssal LichFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Abyssal LichFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Abyssal LichFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Acolyte of ChayulaFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Acolyte of ChayulaFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Acolyte of ChayulaFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "AmazonFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/AmazonFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "AmazonFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/AmazonFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "AmazonFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/AmazonFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Blood MageFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Blood MageFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Blood MageFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "ChronomancerFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "ChronomancerFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "ChronomancerFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "DeadeyeFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "DeadeyeFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "DeadeyeFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Disciple of VarashtaFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Disciple of VarashtaFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Disciple of VarashtaFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Gemling LegionnaireFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Gemling LegionnaireFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Gemling LegionnaireFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "InfernalistFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/InfernalistFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "InfernalistFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/InfernalistFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "InfernalistFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/InfernalistFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "InvokerFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/InvokerFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "InvokerFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/InvokerFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "InvokerFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/InvokerFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "LichFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/LichFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "LichFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/LichFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "LichFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/LichFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Martial ArtistFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Martial ArtistFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Martial ArtistFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "OracleFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/OracleFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "OracleFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/OracleFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "OracleFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/OracleFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "PathfinderFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/PathfinderFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "PathfinderFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/PathfinderFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "PathfinderFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/PathfinderFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "RitualistFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/RitualistFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "RitualistFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/RitualistFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "RitualistFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/RitualistFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "ShamanFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/ShamanFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "ShamanFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/ShamanFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "ShamanFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/ShamanFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Smith of KitavaFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Smith of KitavaFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Smith of KitavaFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Spirit WalkerFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Spirit WalkerFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Spirit WalkerFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "StormweaverFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/StormweaverFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "StormweaverFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/StormweaverFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "StormweaverFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/StormweaverFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "TacticianFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/TacticianFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "TacticianFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/TacticianFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "TacticianFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/TacticianFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "TitanFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/TitanFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "TitanFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/TitanFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "TitanFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/TitanFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "WarbringerFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/WarbringerFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "WarbringerFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/WarbringerFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "WarbringerFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/WarbringerFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "WitchhunterFrameSmallAllocated": {
-    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameSmallAllocated.webp",
-    "w": 160,
-    "h": 164
-  },
-  "WitchhunterFrameSmallCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameSmallCanAllocate.webp",
-    "w": 160,
-    "h": 164
-  },
-  "WitchhunterFrameSmallNormal": {
-    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameSmallNormal.webp",
-    "w": 160,
-    "h": 164
-  },
-  "Abyssal LichFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Abyssal LichFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Abyssal LichFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Acolyte of ChayulaFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Acolyte of ChayulaFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Acolyte of ChayulaFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "AmazonFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/AmazonFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "AmazonFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/AmazonFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "AmazonFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/AmazonFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Blood MageFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Blood MageFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Blood MageFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "ChronomancerFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "ChronomancerFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "ChronomancerFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "DeadeyeFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "DeadeyeFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "DeadeyeFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Disciple of VarashtaFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Disciple of VarashtaFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Disciple of VarashtaFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Gemling LegionnaireFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Gemling LegionnaireFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Gemling LegionnaireFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "InfernalistFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/InfernalistFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "InfernalistFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/InfernalistFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "InfernalistFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/InfernalistFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "InvokerFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/InvokerFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "InvokerFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/InvokerFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "InvokerFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/InvokerFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "LichFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/LichFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "LichFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/LichFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "LichFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/LichFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Martial ArtistFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Martial ArtistFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Martial ArtistFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "OracleFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/OracleFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "OracleFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/OracleFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "OracleFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/OracleFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "PathfinderFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/PathfinderFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "PathfinderFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/PathfinderFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "PathfinderFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/PathfinderFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "RitualistFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/RitualistFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "RitualistFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/RitualistFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "RitualistFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/RitualistFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "ShamanFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/ShamanFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "ShamanFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/ShamanFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "ShamanFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/ShamanFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Smith of KitavaFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Smith of KitavaFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Smith of KitavaFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Spirit WalkerFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Spirit WalkerFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "Spirit WalkerFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "StormweaverFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/StormweaverFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "StormweaverFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/StormweaverFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "StormweaverFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/StormweaverFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "TacticianFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/TacticianFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "TacticianFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/TacticianFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "TacticianFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/TacticianFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "TitanFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/TitanFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "TitanFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/TitanFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "TitanFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/TitanFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "WarbringerFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/WarbringerFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "WarbringerFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/WarbringerFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "WarbringerFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/WarbringerFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "WitchhunterFrameLargeAllocated": {
-    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameLargeAllocated.webp",
-    "w": 208,
-    "h": 208
-  },
-  "WitchhunterFrameLargeCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameLargeCanAllocate.webp",
-    "w": 208,
-    "h": 208
-  },
-  "WitchhunterFrameLargeNormal": {
-    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameLargeNormal.webp",
-    "w": 208,
-    "h": 208
-  },
-  "KeystoneFrameAllocated": {
-    "file": "assets/dds/0_5/backgrounds/KeystoneFrameAllocated.webp",
-    "w": 220,
-    "h": 224
-  },
-  "KeystoneFrameCanAllocate": {
-    "file": "assets/dds/0_5/backgrounds/KeystoneFrameCanAllocate.webp",
-    "w": 220,
-    "h": 224
-  },
-  "KeystoneFrameUnallocated": {
-    "file": "assets/dds/0_5/backgrounds/KeystoneFrameUnallocated.webp",
-    "w": 220,
-    "h": 224
-  },
-  "PSGroupBackground1": {
-    "file": "assets/dds/0_5/backgrounds/PSGroupBackground1.webp",
-    "w": 360,
-    "h": 360
-  },
-  "PSGroupBackgroundSmallBlank": {
-    "file": "assets/dds/0_5/backgrounds/PSGroupBackgroundSmallBlank.webp",
-    "w": 360,
-    "h": 360
-  },
-  "PSGroupBackground2": {
-    "file": "assets/dds/0_5/backgrounds/PSGroupBackground2.webp",
-    "w": 468,
-    "h": 468
-  },
-  "PSGroupBackgroundMediumBlank": {
-    "file": "assets/dds/0_5/backgrounds/PSGroupBackgroundMediumBlank.webp",
-    "w": 468,
-    "h": 468
-  },
-  "PSStartNodeBackgroundInactive": {
-    "file": "assets/dds/0_5/backgrounds/PSStartNodeBackgroundInactive.webp",
-    "w": 528,
-    "h": 528
-  },
-  "PSGroupBackground3": {
-    "file": "assets/dds/0_5/backgrounds/PSGroupBackground3.webp",
-    "w": 740,
-    "h": 376
-  },
-  "PSGroupBackgroundLargeBlank": {
-    "file": "assets/dds/0_5/backgrounds/PSGroupBackgroundLargeBlank.webp",
-    "w": 740,
-    "h": 376
+    "w": 4008,
+    "h": 4008
   },
   "AscendancyMiddle": {
     "file": "assets/dds/0_5/backgrounds/AscendancyMiddle.webp",
-    "w": 92,
-    "h": 92
+    "w": 100,
+    "h": 100
+  },
+  "PSSkillFrame": {
+    "file": "assets/dds/0_5/backgrounds/PSSkillFrame.webp",
+    "w": 112,
+    "h": 112
+  },
+  "PSSkillFrameActive": {
+    "file": "assets/dds/0_5/backgrounds/PSSkillFrameActive.webp",
+    "w": 112,
+    "h": 112
+  },
+  "PSSkillFrameHighlighted": {
+    "file": "assets/dds/0_5/backgrounds/PSSkillFrameHighlighted.webp",
+    "w": 112,
+    "h": 112
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreenpassiveframeactive.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreenpassiveframeactive.webp",
+    "w": 112,
+    "h": 112
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreenpassiveframecanallocate.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreenpassiveframecanallocate.webp",
+    "w": 112,
+    "h": 112
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreenpassiveframenormal.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreenpassiveframenormal.webp",
+    "w": 112,
+    "h": 112
+  },
+  "JewelFrameAllocated": {
+    "file": "assets/dds/0_5/backgrounds/JewelFrameAllocated.webp",
+    "w": 160,
+    "h": 164
+  },
+  "JewelFrameCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/JewelFrameCanAllocate.webp",
+    "w": 160,
+    "h": 164
+  },
+  "JewelFrameUnallocated": {
+    "file": "assets/dds/0_5/backgrounds/JewelFrameUnallocated.webp",
+    "w": 160,
+    "h": 164
+  },
+  "NotableFrameAllocated": {
+    "file": "assets/dds/0_5/backgrounds/NotableFrameAllocated.webp",
+    "w": 160,
+    "h": 164
+  },
+  "NotableFrameCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/NotableFrameCanAllocate.webp",
+    "w": 160,
+    "h": 164
+  },
+  "NotableFrameUnallocated": {
+    "file": "assets/dds/0_5/backgrounds/NotableFrameUnallocated.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysslichpassiveskillscreenjewelsocketactive.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysslichpassiveskillscreenjewelsocketactive.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysslichpassiveskillscreenjewelsocketcanallocate.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysslichpassiveskillscreenjewelsocketcanallocate.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysslichpassiveskillscreenjewelsocketnormal.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysslichpassiveskillscreenjewelsocketnormal.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/deliriumpassiveskillscreenjewelsocketactive.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_deliriumpassiveskillscreenjewelsocketactive.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/deliriumpassiveskillscreenjewelsocketcanallocate.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_deliriumpassiveskillscreenjewelsocketcanallocate.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/deliriumpassiveskillscreenjewelsocketnormal.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_deliriumpassiveskillscreenjewelsocketnormal.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/lichpassiveskillscreenjewelsocketactive.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_lichpassiveskillscreenjewelsocketactive.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/lichpassiveskillscreenjewelsocketcanallocate.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_lichpassiveskillscreenjewelsocketcanallocate.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/lichpassiveskillscreenjewelsocketnormal.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_lichpassiveskillscreenjewelsocketnormal.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreennotableframeactive.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreennotableframeactive.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreennotableframecanallocate.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreennotableframecanallocate.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/oraclepassiveskillscreennotableframenormal.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_oraclepassiveskillscreennotableframenormal.webp",
+    "w": 160,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/delirium/voicesjewel/voicesjewelframe.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_delirium_voicesjewel_voicesjewelframe.webp",
+    "w": 164,
+    "h": 164
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/anointpassiveskillscreenframelargeallocated.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_anointpassiveskillscreenframelargeallocated.webp",
+    "w": 168,
+    "h": 168
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/anointpassiveskillscreenframelargecanallocate.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_anointpassiveskillscreenframelargecanallocate.webp",
+    "w": 168,
+    "h": 168
+  },
+  "art/textures/interface/2d/2dart/uiimages/ingame/anointpassiveskillscreenframelargenormal.dds": {
+    "file": "assets/dds/0_5/backgrounds/art_textures_interface_2d_2dart_uiimages_ingame_anointpassiveskillscreenframelargenormal.webp",
+    "w": 168,
+    "h": 168
+  },
+  "Abyssal LichFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Abyssal LichFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Abyssal LichFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Acolyte of ChayulaFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Acolyte of ChayulaFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Acolyte of ChayulaFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "AmazonFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/AmazonFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "AmazonFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/AmazonFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "AmazonFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/AmazonFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Blood MageFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Blood MageFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Blood MageFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "ChronomancerFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "ChronomancerFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "ChronomancerFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "DeadeyeFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "DeadeyeFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "DeadeyeFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Disciple of VarashtaFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Disciple of VarashtaFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Disciple of VarashtaFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Gemling LegionnaireFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Gemling LegionnaireFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Gemling LegionnaireFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "InfernalistFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/InfernalistFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "InfernalistFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/InfernalistFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "InfernalistFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/InfernalistFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "InvokerFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/InvokerFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "InvokerFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/InvokerFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "InvokerFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/InvokerFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "LichFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/LichFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "LichFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/LichFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "LichFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/LichFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Martial ArtistFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Martial ArtistFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Martial ArtistFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "OracleFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/OracleFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "OracleFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/OracleFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "OracleFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/OracleFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "PathfinderFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/PathfinderFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "PathfinderFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/PathfinderFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "PathfinderFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/PathfinderFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "RitualistFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/RitualistFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "RitualistFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/RitualistFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "RitualistFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/RitualistFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "ShamanFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/ShamanFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "ShamanFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/ShamanFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "ShamanFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/ShamanFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Smith of KitavaFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Smith of KitavaFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Smith of KitavaFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Spirit WalkerFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Spirit WalkerFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Spirit WalkerFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "StormweaverFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/StormweaverFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "StormweaverFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/StormweaverFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "StormweaverFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/StormweaverFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "TacticianFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/TacticianFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "TacticianFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/TacticianFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "TacticianFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/TacticianFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "TitanFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/TitanFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "TitanFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/TitanFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "TitanFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/TitanFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "WarbringerFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/WarbringerFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "WarbringerFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/WarbringerFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "WarbringerFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/WarbringerFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "WitchhunterFrameSmallAllocated": {
+    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameSmallAllocated.webp",
+    "w": 168,
+    "h": 172
+  },
+  "WitchhunterFrameSmallCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameSmallCanAllocate.webp",
+    "w": 168,
+    "h": 172
+  },
+  "WitchhunterFrameSmallNormal": {
+    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameSmallNormal.webp",
+    "w": 168,
+    "h": 172
+  },
+  "Abyssal LichFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Abyssal LichFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Abyssal LichFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Abyssal_LichFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Acolyte of ChayulaFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Acolyte of ChayulaFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Acolyte of ChayulaFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Acolyte_of_ChayulaFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "AmazonFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/AmazonFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "AmazonFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/AmazonFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "AmazonFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/AmazonFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Blood MageFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Blood MageFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Blood MageFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Blood_MageFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "ChronomancerFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "ChronomancerFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "ChronomancerFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/ChronomancerFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "DeadeyeFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "DeadeyeFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "DeadeyeFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/DeadeyeFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Disciple of VarashtaFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Disciple of VarashtaFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Disciple of VarashtaFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Disciple_of_VarashtaFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Gemling LegionnaireFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Gemling LegionnaireFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Gemling LegionnaireFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Gemling_LegionnaireFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "InfernalistFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/InfernalistFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "InfernalistFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/InfernalistFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "InfernalistFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/InfernalistFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "InvokerFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/InvokerFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "InvokerFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/InvokerFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "InvokerFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/InvokerFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "LichFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/LichFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "LichFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/LichFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "LichFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/LichFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Martial ArtistFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Martial ArtistFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Martial ArtistFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Martial_ArtistFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "OracleFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/OracleFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "OracleFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/OracleFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "OracleFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/OracleFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "PathfinderFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/PathfinderFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "PathfinderFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/PathfinderFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "PathfinderFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/PathfinderFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "RitualistFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/RitualistFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "RitualistFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/RitualistFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "RitualistFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/RitualistFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "ShamanFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/ShamanFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "ShamanFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/ShamanFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "ShamanFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/ShamanFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Smith of KitavaFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Smith of KitavaFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Smith of KitavaFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Smith_of_KitavaFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Spirit WalkerFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Spirit WalkerFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "Spirit WalkerFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/Spirit_WalkerFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "StormweaverFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/StormweaverFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "StormweaverFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/StormweaverFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "StormweaverFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/StormweaverFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "TacticianFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/TacticianFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "TacticianFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/TacticianFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "TacticianFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/TacticianFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "TitanFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/TitanFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "TitanFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/TitanFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "TitanFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/TitanFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "WarbringerFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/WarbringerFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "WarbringerFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/WarbringerFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "WarbringerFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/WarbringerFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "WitchhunterFrameLargeAllocated": {
+    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameLargeAllocated.webp",
+    "w": 216,
+    "h": 216
+  },
+  "WitchhunterFrameLargeCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameLargeCanAllocate.webp",
+    "w": 216,
+    "h": 216
+  },
+  "WitchhunterFrameLargeNormal": {
+    "file": "assets/dds/0_5/backgrounds/WitchhunterFrameLargeNormal.webp",
+    "w": 216,
+    "h": 216
+  },
+  "KeystoneFrameAllocated": {
+    "file": "assets/dds/0_5/backgrounds/KeystoneFrameAllocated.webp",
+    "w": 228,
+    "h": 232
+  },
+  "KeystoneFrameCanAllocate": {
+    "file": "assets/dds/0_5/backgrounds/KeystoneFrameCanAllocate.webp",
+    "w": 228,
+    "h": 232
+  },
+  "KeystoneFrameUnallocated": {
+    "file": "assets/dds/0_5/backgrounds/KeystoneFrameUnallocated.webp",
+    "w": 228,
+    "h": 232
+  },
+  "PSGroupBackground1": {
+    "file": "assets/dds/0_5/backgrounds/PSGroupBackground1.webp",
+    "w": 368,
+    "h": 368
+  },
+  "PSGroupBackgroundSmallBlank": {
+    "file": "assets/dds/0_5/backgrounds/PSGroupBackgroundSmallBlank.webp",
+    "w": 368,
+    "h": 368
+  },
+  "PSGroupBackground2": {
+    "file": "assets/dds/0_5/backgrounds/PSGroupBackground2.webp",
+    "w": 476,
+    "h": 476
+  },
+  "PSGroupBackgroundMediumBlank": {
+    "file": "assets/dds/0_5/backgrounds/PSGroupBackgroundMediumBlank.webp",
+    "w": 476,
+    "h": 476
+  },
+  "PSStartNodeBackgroundInactive": {
+    "file": "assets/dds/0_5/backgrounds/PSStartNodeBackgroundInactive.webp",
+    "w": 536,
+    "h": 536
+  },
+  "PSGroupBackground3": {
+    "file": "assets/dds/0_5/backgrounds/PSGroupBackground3.webp",
+    "w": 748,
+    "h": 392
+  },
+  "PSGroupBackgroundLargeBlank": {
+    "file": "assets/dds/0_5/backgrounds/PSGroupBackgroundLargeBlank.webp",
+    "w": 748,
+    "h": 392
   },
   "Against the Darkness": {
     "file": "assets/dds/0_5/frames/Against_the_Darkness.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Controlled Metamorphosis": {
     "file": "assets/dds/0_5/frames/Controlled_Metamorphosis.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Diamond": {
     "file": "assets/dds/0_5/frames/Diamond.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Emerald": {
     "file": "assets/dds/0_5/frames/Emerald.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Flesh Crucible": {
     "file": "assets/dds/0_5/frames/Flesh_Crucible.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "From Nothing": {
     "file": "assets/dds/0_5/frames/From_Nothing.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Heart of the Well": {
     "file": "assets/dds/0_5/frames/Heart_of_the_Well.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Heroic Tragedy": {
     "file": "assets/dds/0_5/frames/Heroic_Tragedy.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Megalomaniac": {
     "file": "assets/dds/0_5/frames/Megalomaniac.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Prism of Belief": {
     "file": "assets/dds/0_5/frames/Prism_of_Belief.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Ruby": {
     "file": "assets/dds/0_5/frames/Ruby.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Sapphire": {
     "file": "assets/dds/0_5/frames/Sapphire.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "The Adorned": {
     "file": "assets/dds/0_5/frames/The_Adorned.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Time-Lost Diamond": {
     "file": "assets/dds/0_5/frames/Time-Lost_Diamond.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Time-Lost Emerald": {
     "file": "assets/dds/0_5/frames/Time-Lost_Emerald.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Time-Lost Ruby": {
     "file": "assets/dds/0_5/frames/Time-Lost_Ruby.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Time-Lost Sapphire": {
     "file": "assets/dds/0_5/frames/Time-Lost_Sapphire.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Timeless Jewel": {
     "file": "assets/dds/0_5/frames/Timeless_Jewel.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Undying Hate": {
     "file": "assets/dds/0_5/frames/Undying_Hate.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "Voices": {
     "file": "assets/dds/0_5/frames/Voices.webp",
-    "w": 152,
-    "h": 156
+    "w": 160,
+    "h": 164
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/abyss/abysspassiveskillscreenjewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_abyss_abysspassiveskillscreenjewelcircle1.webp",
-    "w": 1024,
-    "h": 1024
+    "w": 1032,
+    "h": 1032
   },
   "Art/2DArt/SkillIcons/passives/AbyssDexNotable.dds": {
     "file": "assets/dds/0_5/icons/SkillIcons_passives_AbyssDexNotable.webp",
@@ -1376,63 +1371,63 @@
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreeneternalempirejewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreeneternalempirejewelcircle1.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreeneternalempirejewelcircle2.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreeneternalempirejewelcircle2.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenkalguuranjewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenkalguuranjewelcircle1.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenkalguuranjewelcircle2.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenkalguuranjewelcircle2.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenkaruijewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenkaruijewelcircle1.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenkaruijewelcircle2.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenkaruijewelcircle2.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenmarakethjewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenmarakethjewelcircle1.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenmarakethjewelcircle2.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenmarakethjewelcircle2.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreentemplarjewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreentemplarjewelcircle1.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreentemplarjewelcircle2.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreentemplarjewelcircle2.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenvaaljewelcircle1.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenvaaljewelcircle1.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "art/textures/interface/2d/2dart/uiimages/ingame/passiveskillscreenvaaljewelcircle2.dds": {
     "file": "assets/dds/0_5/icons/art_textures_interface_2d_2dart_uiimages_ingame_passiveskillscreenvaaljewelcircle2.webp",
-    "w": 564,
-    "h": 564
+    "w": 572,
+    "h": 572
   },
   "Art/2DArt/SkillIcons/passives/AbyssJewelNode.dds": {
     "file": "assets/dds/0_5/icons/SkillIcons_passives_AbyssJewelNode.webp",
@@ -1461,303 +1456,303 @@
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryAccuracyPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryAccuracyPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryArmourAndEnergyShieldPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryArmourAndEnergyShieldPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryArmourAndEvasionPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryArmourAndEvasionPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryArmourPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryArmourPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryAttackPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryAttackPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryAttributesPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryAttributesPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryAxePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryAxePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBannerPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBannerPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBleedingPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBleedingPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBlindPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBlindPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBlockPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBlockPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBowPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBowPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBrandPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBrandPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryBucklersPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryBucklersPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryCasterPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryCasterPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryChaosPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryChaosPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryChargesPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryChargesPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryCharmsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryCharmsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryColdPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryColdPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryCompanionsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryCompanionsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryCriticalsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryCriticalsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryCursePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryCursePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryDamageOverTimePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryDamageOverTimePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryDualWieldPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryDualWieldPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryDurationPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryDurationPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryElementalPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryElementalPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryEnergyPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryEnergyPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryEvasionAndEnergyShieldPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryEvasionAndEnergyShieldPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryEvasionPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryEvasionPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryFirePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryFirePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryFlaskPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryFlaskPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryFortifyPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryFortifyPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryImpalePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryImpalePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryInstillationsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryInstillationsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryLeechPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryLeechPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryLifePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryLifePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryLightningPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryLightningPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryLinkPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryLinkPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryMacePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryMacePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryManaPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryManaPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryMarkPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryMarkPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryMinionDefencePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryMinionDefencePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryMinionOffencePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryMinionOffencePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryPhysicalPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryPhysicalPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryPoisonPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryPoisonPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryProjectilePattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryProjectilePattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryRecoveryPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryRecoveryPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryReservationPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryReservationPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryResistancesAndAilmentProtectionPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryResistancesAndAilmentProtectionPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryShieldPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryShieldPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasterySpearsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasterySpearsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasterySpellSuppressionPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasterySpellSuppressionPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryStaffPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryStaffPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryStunPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryStunPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasterySwordPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasterySwordPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryThornsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryThornsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryTotemPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryTotemPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryTrapsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryTrapsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryTwoHandsPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryTwoHandsPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Art/2DArt/UIImages/InGame/PassiveMastery/MasteryBackgroundGraphic/MasteryWarcryPattern": {
     "file": "assets/dds/0_5/effects/UIImages_InGame_PassiveMastery_MasteryBackgroundGraphic_MasteryWarcryPattern.webp",
-    "w": 776,
-    "h": 768
+    "w": 784,
+    "h": 776
   },
   "Contempt": {
     "file": "assets/dds/0_5/frames/Contempt.webp",
@@ -2971,6 +2966,11 @@
   },
   "Art/2DArt/SkillIcons/passives/Primalist/PrimalistStabCorpse.dds": {
     "file": "assets/dds/0_5/icons/SkillIcons_passives_Primalist_PrimalistStabCorpse.webp",
+    "w": 128,
+    "h": 128
+  },
+  "Art/2DArt/SkillIcons/passives/Primalist/PrimalistStabCorpseHand.dds": {
+    "file": "assets/dds/0_5/icons/SkillIcons_passives_Primalist_PrimalistStabCorpseHand.webp",
     "w": 128,
     "h": 128
   },
@@ -4458,40 +4458,5 @@
     "file": "assets/dds/0_5/icons/SkillIcons_passives_trapsmax.webp",
     "w": 64,
     "h": 64
-  },
-  "Beast": {
-    "file": "assets/dds/0_5/frames/Beast.webp",
-    "w": 36,
-    "h": 36
-  },
-  "Construct": {
-    "file": "assets/dds/0_5/frames/Construct.webp",
-    "w": 36,
-    "h": 36
-  },
-  "Demon": {
-    "file": "assets/dds/0_5/frames/Demon.webp",
-    "w": 36,
-    "h": 36
-  },
-  "Eldritch": {
-    "file": "assets/dds/0_5/frames/Eldritch.webp",
-    "w": 36,
-    "h": 36
-  },
-  "Humanoid": {
-    "file": "assets/dds/0_5/frames/Humanoid.webp",
-    "w": 36,
-    "h": 36
-  },
-  "Undead": {
-    "file": "assets/dds/0_5/frames/Undead.webp",
-    "w": 36,
-    "h": 36
-  },
-  "Art/2DArt/SkillIcons/passives/Gemling/GemlingSkillGemQuality.dds": {
-    "file": "assets/dds/0_5/icons/SkillIcons_passives_Gemling_GemlingSkillGemQuality.webp",
-    "w": 128,
-    "h": 128
   }
 }

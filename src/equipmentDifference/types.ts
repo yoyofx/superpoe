@@ -86,8 +86,11 @@ export interface EquipmentSlotDiff {
     empty: boolean
     similar: boolean
     fullDps?: number
+    baseFullDps?: number
     combinedDps?: number
+    baseCombinedDps?: number
     totalEhp?: number
+    baseTotalEhp?: number
     weaponDps?: number
   }
 }

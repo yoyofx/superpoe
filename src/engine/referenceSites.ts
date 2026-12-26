@@ -1,11 +1,12 @@
-import type { ReferenceSiteConfig } from '@/types/reference'
+import type { ReferenceCategory, ReferenceSiteConfig } from '@/types/reference'
 import defaults from './referenceSites.defaults.json'
 
-export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = defaults
+export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = defaults as ReferenceSiteConfig[]
 
 const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
 const REFERENCE_DEFAULTS_VERSION_KEY = 'superpoe-reference-defaults-version'
 const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
+const REFERENCE_FAVORITES_STORAGE_KEY = 'superpoe-reference-favorites'
 const MAX_REFERENCE_SITES = 24
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
@@ -25,6 +26,16 @@ export function isValidReferenceSiteUrl(value: unknown): value is string {
   }
 }
 
+const REFERENCE_CATEGORIES: readonly ReferenceCategory[] = ['builds', 'database', 'trade', 'tools', 'official', 'custom']
+
+function isReferenceCategory(value: unknown): value is ReferenceCategory {
+  return typeof value === 'string' && REFERENCE_CATEGORIES.includes(value as ReferenceCategory)
+}
+
+function defaultCategoryForSite(id: string): ReferenceCategory {
+  return DEFAULT_REFERENCE_SITES.find(site => site.id === id)?.category ?? 'custom'
+}
+
 export function normalizeReferenceSite(value: unknown): ReferenceSiteConfig | null {
   if (!value || typeof value !== 'object') return null
   const candidate = value as Partial<ReferenceSiteConfig>
@@ -32,7 +43,8 @@ export function normalizeReferenceSite(value: unknown): ReferenceSiteConfig | nu
   const name = typeof candidate.name === 'string' ? candidate.name.trim().slice(0, MAX_REFERENCE_SITE_NAME_LENGTH) : ''
   const url = typeof candidate.url === 'string' ? candidate.url.trim() : ''
   if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id) || !name || !isValidReferenceSiteUrl(url)) return null
-  return { id, name, url, ...(candidate.builtIn === true ? { builtIn: true } : {}) }
+  const category = isReferenceCategory(candidate.category) ? candidate.category : defaultCategoryForSite(id)
+  return { id, name, url, category, ...(candidate.builtIn === true ? { builtIn: true } : {}) }
 }
 
 export function normalizeReferenceSites(value: unknown): ReferenceSiteConfig[] {
@@ -73,6 +85,38 @@ export function saveReferenceSites(sites: readonly ReferenceSiteConfig[], storag
     storage.setItem(REFERENCE_DEFAULTS_VERSION_KEY, '2')
   } catch {
     // Keep the in-memory list usable when persistent storage is unavailable.
+  }
+}
+
+function normalizeReferenceFavoriteIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const favorites: string[] = []
+  const ids = new Set<string>()
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue
+    const id = entry.trim().slice(0, 64)
+    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(id) || ids.has(id)) continue
+    ids.add(id)
+    favorites.push(id)
+  }
+  return favorites
+}
+
+export function loadReferenceFavorites(storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): string[] {
+  if (!storage) return []
+  try {
+    return normalizeReferenceFavoriteIds(JSON.parse(storage.getItem(REFERENCE_FAVORITES_STORAGE_KEY) || 'null'))
+  } catch {
+    return []
+  }
+}
+
+export function saveReferenceFavorites(favorites: readonly string[], storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
+  if (!storage) return
+  try {
+    storage.setItem(REFERENCE_FAVORITES_STORAGE_KEY, JSON.stringify(normalizeReferenceFavoriteIds(favorites)))
+  } catch {
+    // Keep the in-memory favorites usable when persistent storage is unavailable.
   }
 }
 

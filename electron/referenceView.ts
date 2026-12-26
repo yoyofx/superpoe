@@ -3,6 +3,7 @@ import { readPoeNinjaExport } from './poeNinjaCharacterPage.js'
 
 import type {
   ReferenceBrowserState,
+  ReferenceCategory,
   ReferenceConnectionStatus,
   ReferenceNavigationCommand,
   ReferencePoeNinjaImportEvent,
@@ -19,6 +20,11 @@ const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
 const POE_NINJA_IMPORT_SCHEME = 'superpoe:'
 const POE_NINJA_IMPORT_HOST = 'import-poe-ninja'
 const POE_NINJA_IMPORT_RESET_SCRIPT = "document.getElementById('superpoe-poe-ninja-import')?.remove()"
+const REFERENCE_CATEGORIES: readonly ReferenceCategory[] = ['builds', 'database', 'trade', 'tools', 'official', 'custom']
+
+function isReferenceCategory(value: unknown): value is ReferenceCategory {
+  return typeof value === 'string' && REFERENCE_CATEGORIES.includes(value as ReferenceCategory)
+}
 
 const POE_NINJA_IMPORT_SCRIPT = String.raw`(() => {
   const hostId = 'superpoe-poe-ninja-import'
@@ -88,7 +94,13 @@ export function validateReferenceSite(value: unknown): ReferenceSiteConfig {
   try {
     const url = new URL(rawUrl)
     if (url.protocol !== 'https:' || !url.hostname) throw new Error('Invalid reference site URL')
-    return { id, name, url: url.toString(), ...(candidate.builtIn === true ? { builtIn: true } : {}) }
+    return {
+      id,
+      name,
+      url: url.toString(),
+      ...(isReferenceCategory(candidate.category) ? { category: candidate.category } : {}),
+      ...(candidate.builtIn === true ? { builtIn: true } : {}),
+    }
   } catch {
     throw new Error('Reference sites must use HTTPS URLs')
   }

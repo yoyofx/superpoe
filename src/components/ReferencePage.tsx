@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import {
   AlertTriangle,
   BookOpen,
@@ -17,30 +17,34 @@ import {
   Pin,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   ShieldCheck,
+  Star,
   Store,
   Trash2,
   X,
 } from 'lucide-react'
 
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
+import { GlobalNavigation } from '@/components/GlobalNavigation'
 import {
   createReferenceSiteId,
   DEFAULT_REFERENCE_SITES,
   isValidReferenceSiteUrl,
   loadReferenceAutoUpdate,
+  loadReferenceFavorites,
   loadReferenceSites,
   normalizeReferenceSite,
   REFERENCE_SITE_LIMITS,
   saveReferenceAutoUpdate,
+  saveReferenceFavorites,
   saveReferenceSites,
 } from '@/engine/referenceSites'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
 import type {
   ReferenceBrowserState,
+  ReferenceCategory,
   ReferenceNavigationCommand,
   ReferencePoeNinjaImportEvent,
   ReferenceSiteConfig,
@@ -56,11 +60,12 @@ interface ReferencePageProps {
   onCommunity: () => void
   onBack: () => void
   overlayWindow?: boolean
+  active?: boolean
+  openRequestId?: number
 }
 
 export type LocalizedText = readonly [en: string, zhCN: string, zhTW: string, koKR: string]
-export type ReferenceCategory = 'builds' | 'database' | 'trade' | 'tools' | 'official' | 'custom'
-type CategoryFilter = 'all' | ReferenceCategory
+type CategoryFilter = 'all' | 'favorites' | ReferenceCategory
 
 export interface SiteCatalogEntry {
   category: ReferenceCategory
@@ -95,10 +100,10 @@ export const SITE_CATALOG: Record<string, SiteCatalogEntry> = {
     icon: BookOpen,
     label: ['Ninja builds', '忍者网', '忍者網', '닌자 빌드'],
     description: [
-      'Browse popular PoE2 builds and import a character directly into SuperPoE2.',
-      '浏览热门流派与角色搭配，可直接将角色构筑导入 SuperPoE2。',
-      '瀏覽熱門流派與角色搭配，可直接將角色構築匯入 SuperPoE2。',
-      '인기 빌드와 캐릭터 구성을 살펴보고 SuperPoE2로 바로 가져옵니다.',
+      'Open a character build page, then click “导入到 SuperPoE” at the top right. The build is saved as a new build and opened in the editor.',
+      '打开任意角色构筑页，再点击网页右上角的「导入到 SuperPoE」。构筑会作为新构筑保存并打开编辑器。',
+      '開啟任意角色構築頁，再點擊網頁右上角的「导入到 SuperPoE」。構築會作為新構築儲存並開啟編輯器。',
+      '캐릭터 빌드 페이지를 연 뒤 웹페이지 오른쪽 위의 “导入到 SuperPoE”를 클릭하세요. 새 빌드로 저장되고 편집기에서 열립니다.',
     ],
   },
   poe2db: {
@@ -167,17 +172,6 @@ export const SITE_CATALOG: Record<string, SiteCatalogEntry> = {
       'NeverSink 필터를 편집하고 PoE2 규칙을 내보냅니다.',
     ],
   },
-  pobr: {
-    category: 'builds',
-    icon: Gamepad2,
-    label: ['PoBR', 'PoBR 网页配装', 'PoBR 網頁配裝', 'PoBR 웹 빌드'],
-    description: [
-      'Web-based build planning, passive tree and item comparison.',
-      '网页版 PoB，支持天赋规划与装备对比。',
-      '網頁版 PoB，支援天賦規劃與裝備對比。',
-      '웹 기반 빌드 계획과 패시브 트리, 아이템 비교를 제공합니다.',
-    ],
-  },
   skills: {
     category: 'database',
     icon: Globe2,
@@ -238,9 +232,13 @@ export function translate(lang: Parameters<typeof uiText>[0], values: LocalizedT
 }
 
 export function siteMeta(site: ReferenceSiteConfig): SiteCatalogEntry {
-  return SITE_CATALOG[site.id] ?? {
-    category: 'custom',
-    icon: Globe2,
+  const catalogEntry = SITE_CATALOG[site.id]
+  if (catalogEntry && (!site.category || site.category === catalogEntry.category)) return catalogEntry
+  const category = site.category ?? 'custom'
+  const categoryMeta = CATEGORY_META[category]
+  return {
+    category,
+    icon: categoryMeta.icon,
     label: [site.name, site.name, site.name, site.name],
     description: [
       'A custom HTTPS reference site.',
@@ -273,6 +271,20 @@ function displayOrigin(url: string): string {
   }
 }
 
+function isPoeNinjaCharacterUrl(value: string): boolean {
+  try {
+    const segments = new URL(value).pathname.split('/').filter(Boolean)
+    const hasPassiveTreeSuffix = segments.length === 7 && segments[6] === 'passive-tree'
+    const isProfileCharacter = (segments.length === 6 || hasPassiveTreeSuffix)
+      && segments[0] === 'poe2' && segments[1] === 'profile' && segments[4] === 'character'
+    const isBuildCharacter = (segments.length === 6 || hasPassiveTreeSuffix)
+      && segments[0] === 'poe2' && segments[1] === 'builds' && segments[3] === 'character'
+    return isProfileCharacter || isBuildCharacter
+  } catch {
+    return false
+  }
+}
+
 function siteForTab(tab: ReferenceTabState, sites: readonly ReferenceSiteConfig[]): ReferenceSiteConfig | null {
   if (tab.kind !== 'site') return null
   return sites.find(site => site.id === tab.siteId)
@@ -283,7 +295,15 @@ function openInExternalBrowser(url: string): void {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-export function ReferencePage({ suspended, initialSite, onSettings, onCommunity, onBack, overlayWindow = false }: ReferencePageProps) {
+const REFERENCE_TAB_COLORS = ['#a58bdb', '#d08d62', '#5ea6b5', '#b3a34f', '#c87894', '#70a779', '#bd8dbd', '#8aa7c9'] as const
+
+function referenceTabColor(id: string): string {
+  let hash = 0
+  for (let index = 0; index < id.length; index += 1) hash = ((hash << 5) - hash + id.charCodeAt(index)) | 0
+  return REFERENCE_TAB_COLORS[Math.abs(hash) % REFERENCE_TAB_COLORS.length]
+}
+
+export function ReferencePage({ suspended, initialSite, onSettings, onCommunity, onBack, overlayWindow = false, active = true, openRequestId = 0 }: ReferencePageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const bridge = window.pob2Reference
@@ -291,8 +311,10 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const activatedRef = useRef(false)
   const timersRef = useRef<number[]>([])
   const [sites, setSites] = useState<ReferenceSiteConfig[]>(() => loadReferenceSites())
+  const [favorites, setFavorites] = useState<string[]>(() => loadReferenceFavorites())
   const [browserState, setBrowserState] = useState<ReferenceBrowserState>(EMPTY_STATE)
   const [browserError, setBrowserError] = useState<string | null>(null)
+  const [overlayOpacity, setOverlayOpacity] = useState(1)
   const [autoUpdate, setAutoUpdate] = useState(() => loadReferenceAutoUpdate())
   const [openingSiteId, setOpeningSiteId] = useState<ReferenceSiteId | null>(null)
   const [importPhase, setImportPhase] = useState<ImportPhase>('idle')
@@ -305,13 +327,25 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const [editingId, setEditingId] = useState<ReferenceSiteId | null>(null)
   const [draftName, setDraftName] = useState('')
   const [draftUrl, setDraftUrl] = useState('https://')
+  const [draftCategory, setDraftCategory] = useState<ReferenceCategory>('custom')
   const [formError, setFormError] = useState<string | null>(null)
-  const initialOpenRef = useRef(false)
+  const lastOpenRequestRef = useRef(0)
 
   const clearImportTimers = () => {
     for (const timer of timersRef.current) window.clearTimeout(timer)
     timersRef.current = []
   }
+
+  useEffect(() => {
+    if (!overlayWindow || !window.pob2ReferenceOverlayWindow) return
+    let active = true
+    void window.pob2ReferenceOverlayWindow.getOpacity().then((value) => {
+      if (active) setOverlayOpacity(Math.max(0.45, Math.min(1, value)))
+    }).catch((error: unknown) => {
+      if (active) setBrowserError(error instanceof Error ? error.message : String(error))
+    })
+    return () => { active = false }
+  }, [overlayWindow])
 
   useEffect(() => {
     if (!bridge) return
@@ -358,7 +392,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   }, [bridge])
 
   const applyBounds = useCallback(async (activate: boolean) => {
-    if (!bridge || suspended || !hostRef.current) return
+    if (!bridge || !active || suspended || !hostRef.current) return
     const rect = hostRef.current.getBoundingClientRect()
     if (rect.width < 1 || rect.height < 1) return
     const bounds = {
@@ -378,19 +412,24 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     } catch (error) {
       setBrowserError(error instanceof Error ? error.message : String(error))
     }
-  }, [bridge, suspended])
+  }, [active, bridge, suspended])
 
   useEffect(() => {
     if (!bridge) return
+    if (!active || suspended) {
+      activatedRef.current = false
+      void bridge.deactivate().catch(() => {})
+      return
+    }
     void applyBounds(true)
     return () => {
       activatedRef.current = false
       void bridge.deactivate().catch(() => {})
     }
-  }, [applyBounds, bridge])
+  }, [active, applyBounds, bridge, suspended])
 
   useEffect(() => {
-    if (!bridge || suspended || !hostRef.current) return
+    if (!bridge || !active || suspended || !hostRef.current) return
     const observer = new ResizeObserver(() => void applyBounds(false))
     observer.observe(hostRef.current)
     const update = () => void applyBounds(false)
@@ -399,7 +438,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       observer.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [applyBounds, bridge, suspended])
+  }, [active, applyBounds, bridge, suspended])
 
   const openSite = async (entry: ReferenceSiteConfig) => {
     if (openingSiteId) return
@@ -420,14 +459,14 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   }
 
   useEffect(() => {
-    if (initialOpenRef.current || !initialSite) return
+    if (!active || !initialSite || openRequestId <= lastOpenRequestRef.current) return
     const target = sites.find(site => site.id === initialSite)
     if (!target) return
-    initialOpenRef.current = true
+    lastOpenRequestRef.current = openRequestId
     void openSite(target)
-    // The initial import intent only runs once when the page is entered.
+    // The request id makes an explicit open action run once while the page stays mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bridge, initialSite, sites])
+  }, [active, bridge, initialSite, openRequestId, sites])
 
   useEffect(() => {
     if (!editorOpen) return
@@ -459,6 +498,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     setEditingId(null)
     setDraftName('')
     setDraftUrl('https://')
+    setDraftCategory('custom')
     setFormError(null)
     setEditorOpen(true)
   }
@@ -467,6 +507,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     setEditingId(entry.id)
     setDraftName(entry.name)
     setDraftUrl(entry.url)
+    setDraftCategory(siteMeta(entry).category)
     setFormError(null)
     setEditorOpen(true)
   }
@@ -502,6 +543,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       id: editingId || createReferenceSiteId(sites),
       name,
       url,
+      category: draftCategory,
       builtIn: existing?.builtIn,
     })
     if (!nextEntry) {
@@ -517,6 +559,16 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     cancelEditor()
   }
 
+  const toggleFavorite = (entry: ReferenceSiteConfig) => {
+    setFavorites(previous => {
+      const next = previous.includes(entry.id)
+        ? previous.filter(id => id !== entry.id)
+        : [...previous, entry.id]
+      saveReferenceFavorites(next)
+      return next
+    })
+  }
+
   const handleDeleteSite = (entry: ReferenceSiteConfig) => {
     if (sites.length <= 1) {
       setNotice(l('Keep at least one reference site.', '至少保留一个资料站。', '至少保留一個資料站。', '참고 사이트를 하나 이상 남겨 두세요.'))
@@ -524,16 +576,13 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     }
     const nextSites = sites.filter(candidate => candidate.id !== entry.id)
     persistSites(nextSites)
+    setFavorites(previous => {
+      const next = previous.filter(id => id !== entry.id)
+      saveReferenceFavorites(next)
+      return next
+    })
     setNotice(l(`Removed ${siteLabel(entry, lang)}`, `已移除 ${siteLabel(entry, lang)}`, `已移除 ${siteLabel(entry, lang)}`, `${siteLabel(entry, lang)}을(를) 제거했습니다`))
     if (editingId === entry.id) cancelEditor()
-  }
-
-  const restoreDefaults = () => {
-    const nextSites = DEFAULT_REFERENCE_SITES.map(entry => ({ ...entry }))
-    persistSites(nextSites)
-    setCategory('all')
-    setQuery('')
-    setNotice(l('Recommended sites restored.', '已恢复推荐资料站。', '已恢復推薦資料站。', '추천 사이트를 복원했습니다.'))
   }
 
   const reportBrowserError = (error: unknown) => {
@@ -543,6 +592,12 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const closeOverlayWindow = () => {
     if (window.pob2ReferenceOverlayWindow) void window.pob2ReferenceOverlayWindow.close().catch(reportBrowserError)
     else window.close()
+  }
+
+  const changeOverlayOpacity = (value: number) => {
+    const next = Math.max(0.45, Math.min(1, value))
+    setOverlayOpacity(next)
+    void window.pob2ReferenceOverlayWindow?.setOpacity(next).catch(reportBrowserError)
   }
 
   const navigate = (command: ReferenceNavigationCommand) => {
@@ -557,10 +612,14 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
     void bridge.activateTab(id).catch(reportBrowserError)
   }
 
-  const closeTab = (id: string) => {
+  const closeTab = async (id: string) => {
     if (id === HOME_TAB_FALLBACK.id || !bridge) return
     setBrowserError(null)
-    void bridge.closeTab(id).catch(reportBrowserError)
+    try {
+      setBrowserState(await bridge.closeTab(id))
+    } catch (error) {
+      reportBrowserError(error)
+    }
   }
 
   const toggleAutoUpdate = () => {
@@ -570,20 +629,27 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   }
 
   const normalizedQuery = query.trim().toLocaleLowerCase()
-  const filteredSites = useMemo(() => sites.filter((entry) => {
-    const meta = siteMeta(entry)
-    if (category !== 'all' && meta.category !== category) return false
-    if (!normalizedQuery) return true
-    const haystack = [
-      entry.name,
-      entry.url,
-      siteLabel(entry, lang),
-      translate(lang, meta.label),
-      translate(lang, meta.description),
-      translate(lang, CATEGORY_META[meta.category].label),
-    ].join('\n').toLocaleLowerCase()
-    return haystack.includes(normalizedQuery)
-  }), [category, lang, normalizedQuery, sites])
+  const favoriteIds = useMemo(() => {
+    const siteIds = new Set(sites.map(entry => entry.id))
+    return new Set(favorites.filter(id => siteIds.has(id)))
+  }, [favorites, sites])
+  const filteredSites = useMemo(() => sites
+    .filter((entry) => {
+      const meta = siteMeta(entry)
+      if (category === 'favorites' && !favoriteIds.has(entry.id)) return false
+      if (category !== 'all' && category !== 'favorites' && meta.category !== category) return false
+      if (!normalizedQuery) return true
+      const haystack = [
+        entry.name,
+        entry.url,
+        siteLabel(entry, lang),
+        translate(lang, meta.label),
+        translate(lang, meta.description),
+        translate(lang, CATEGORY_META[meta.category].label),
+      ].join('\n').toLocaleLowerCase()
+      return haystack.includes(normalizedQuery)
+    })
+    .sort((left, right) => Number(favoriteIds.has(right.id)) - Number(favoriteIds.has(left.id))), [category, favoriteIds, lang, normalizedQuery, sites])
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<ReferenceCategory, number>()
@@ -601,6 +667,22 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
   const activeTab = browserState.tabs.find(tab => tab.id === browserState.activeTabId) ?? homeTab
   const isHome = activeTab.kind === 'home'
   const currentSite = siteForTab(activeTab, sites)
+  const showNinjaGuide = currentSite?.id === 'ninja'
+  const ninjaCharacterPage = showNinjaGuide && isPoeNinjaCharacterUrl(activeTab.url)
+  const ninjaImportBusy = importPhase === 'requesting' || importPhase === 'importing'
+  const ninjaImportComplete = importPhase === 'success'
+  const ninjaImportFailed = importPhase === 'error'
+  const ninjaCurrentStep = ninjaImportComplete || ninjaImportBusy ? 3 : ninjaCharacterPage ? 2 : 1
+  const ninjaStepLabel = l(`Step ${ninjaCurrentStep} of 3`, `第 ${ninjaCurrentStep} / 3 步`, `第 ${ninjaCurrentStep} / 3 步`, `${ninjaCurrentStep} / 3 단계`)
+  const ninjaGuideStatus = ninjaImportFailed
+    ? l('Import failed. Try again from the character page.', '导入失败，请回到角色页重试', '匯入失敗，請回到角色頁重試', '가져오기 실패. 캐릭터 페이지에서 다시 시도하세요.')
+    : ninjaImportComplete
+      ? l('Saved. Opening the editor…', '已保存，正在进入编辑器…', '已儲存，正在進入編輯器…', '저장됨. 편집기를 여는 중…')
+      : ninjaImportBusy
+        ? l('Reading the current character build…', '正在读取当前角色构筑…', '正在讀取目前角色構築…', '현재 캐릭터 빌드를 읽는 중…')
+        : ninjaCharacterPage
+          ? l('Character page detected — click the top-right button.', '已识别角色页，请点右上角按钮', '已識別角色頁，請點右上角按鈕', '캐릭터 페이지 확인됨 — 오른쪽 위 버튼을 클릭하세요.')
+          : l('Open a character build page first.', '先打开一个角色构筑页', '先開啟一個角色構築頁', '먼저 캐릭터 빌드 페이지를 여세요.')
   const importLabel = importPhase === 'requesting'
     ? l('Reading Ninja build', '读取忍者网构筑', '讀取忍者網構築', '닌자 빌드 읽기')
     : importPhase === 'importing'
@@ -626,6 +708,19 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
             <span>{l('Always on top', '置顶', '置頂', '항상 위')}</span>
           </span>
         </div>
+        <label className="reference-overlay-opacity-control">
+          <span>{l('Opacity', '透明度', '透明度', '투명도')}</span>
+          <input
+            type="range"
+            min="45"
+            max="100"
+            step="5"
+            value={Math.round(overlayOpacity * 100)}
+            onChange={(event) => changeOverlayOpacity(Number(event.target.value) / 100)}
+            aria-label={l('Window opacity', '窗口透明度', '窗口透明度', '창 투명도')}
+          />
+          <output>{Math.round(overlayOpacity * 100)}%</output>
+        </label>
         <button
           type="button"
           className="reference-overlay-close"
@@ -638,13 +733,21 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       </header>
       : <WorkbenchPageHeader
         title={l('Reference', '资料参考', '資料參考', '참고 자료')}
+        navigationMode="workspace"
         onBack={onBack}
         onSettings={onSettings}
         onCommunity={onCommunity}
-      />}
+      >
+        <div className="workspace-tabs-bar has-global-navigation">
+          <nav className="workspace-tabs" aria-label={l('Reference workspace', '资料参考功能', '資料參考功能', '참고 자료 기능')}>
+            <button className="active" aria-current="page"><BookOpen /><span>{l('Reference', '资料参考', '資料參考', '참고 자료')}</span></button>
+            <GlobalNavigation mode="workspace" />
+          </nav>
+        </div>
+      </WorkbenchPageHeader>}
     <div className={`build-center reference-hub-page${overlayWindow ? ' reference-hub-page-overlay' : ''}`}>
       <div className="reference-browser-screen">
-        <section className="reference-browser-shell" aria-label={l('Multi-tab reference browser', '多标签资料浏览器', '多分頁資料瀏覽器', '멀티탭 참고 브라우저')}>
+        <section className={`reference-browser-shell${showNinjaGuide ? ' has-ninja-guide' : ''}`} aria-label={l('Multi-tab reference browser', '多标签资料浏览器', '多分頁資料瀏覽器', '멀티탭 참고 브라우저')}>
           <header className="reference-browser-chrome">
             <div className="reference-browser-navigation" aria-label={l('Web navigation', '网页导航', '網頁導覽', '웹 탐색')}>
               <button type="button" disabled={!bridge || isHome || !activeTab.canGoBack} onClick={() => navigate('back')} title={l('Back', '后退', '上一頁', '뒤로')} aria-label={l('Back', '后退', '上一頁', '뒤로')}><ChevronLeft /></button>
@@ -672,7 +775,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
                   : tab.title || (site ? siteLabel(site, lang) : '') || tab.siteName || displayOrigin(tab.url) || l('Reference page', '参考资料页', '參考資料頁', '참고 페이지')
                 const selected = activeTab.id === tab.id
                 const tabTitle = `${label}${tab.error ? `\n${tab.error}` : tab.url ? `\n${tab.url}` : ''}`
-                return <div key={tab.id} className={`reference-browser-tab-wrap${selected ? ' active' : ''}${failed ? ' error' : ''}`}>
+                return <div
+                  key={tab.id}
+                  className={`reference-browser-tab-wrap${selected ? ' active' : ''}${failed ? ' error' : ''}`}
+                  style={{ '--reference-tab-accent': referenceTabColor(tab.id) } as CSSProperties}
+                >
                   <button type="button" role="tab" aria-selected={selected} className="reference-browser-tab" onClick={() => activateTab(tab.id)} title={tabTitle}>
                     {failed ? <AlertTriangle aria-hidden="true" /> : tab.loading ? <LoaderCircle className="spinning" aria-hidden="true" /> : <Icon aria-hidden="true" />}
                     <span>{label}</span>
@@ -684,10 +791,6 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
             </nav>
 
             <div className="reference-browser-actions">
-              {currentSite?.id === 'ninja' && <button type="button" role="switch" className="reference-browser-auto-update" aria-checked={autoUpdate} disabled={importPhase === 'requesting' || importPhase === 'importing'} onClick={toggleAutoUpdate} title={l('Save imported builds and check for updates every 5 minutes.', '导入时保存构筑，每 5 分钟检查更新。', '匯入時儲存構築，每 5 分鐘檢查更新。', '가져온 빌드를 저장하고 5분마다 업데이트를 확인합니다.')}>
-                <span>{l('Auto-update', '自动更新', '自動更新', '자동 업데이트')}</span>
-                <span className="reference-browser-switch" aria-hidden="true"><i /></span>
-              </button>}
               {importPhase !== 'idle' && <span className={`reference-browser-import ${importPhase}`} title={importError || importLabel} role="status">
                 {importPhase === 'success' ? <Check aria-hidden="true" /> : importPhase === 'error' ? <AlertTriangle aria-hidden="true" /> : <LoaderCircle className="spinning" aria-hidden="true" />}
                 <span>{importLabel}</span>
@@ -699,6 +802,71 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               <span style={{ width: `${browserError ? 100 : importProgress}%` }} />
             </div>}
           </header>
+
+          {showNinjaGuide && <section className={`reference-ninja-guide${ninjaCharacterPage ? ' ready' : ''}${ninjaImportBusy ? ' busy' : ''}${ninjaImportComplete ? ' complete' : ''}${ninjaImportFailed ? ' error' : ''}`} aria-label={l('Ninja import guide', '忍者网导入说明', '忍者網匯入說明', '닌자 가져오기 안내')}>
+            <div className="reference-ninja-guide-intro">
+              <span className="reference-ninja-guide-icon" aria-hidden="true"><BookOpen /></span>
+              <span className="reference-ninja-guide-heading">
+                <span className="reference-ninja-guide-title-line">
+                  <strong>{l('Import from Ninja', '从忍者网导入构筑', '從忍者網匯入構築', '닌자에서 빌드 가져오기')}</strong>
+                  <span className="reference-ninja-guide-progress">{ninjaStepLabel}</span>
+                </span>
+                <span title={ninjaGuideStatus}>{ninjaGuideStatus}</span>
+              </span>
+            </div>
+            <ol className="reference-ninja-guide-steps" aria-label={l('Import steps', '导入步骤', '匯入步驟', '가져오기 단계')}>
+              <li className={`reference-ninja-guide-step${ninjaCharacterPage || ninjaImportBusy || ninjaImportComplete ? ' complete' : ' current'}`} aria-current={!ninjaCharacterPage && !ninjaImportBusy && !ninjaImportComplete ? 'step' : undefined}>
+                <span className="reference-ninja-step-number" aria-hidden="true">1</span>
+                <span className="reference-ninja-step-copy">
+                  <span className="reference-ninja-step-title">
+                    <strong>{l('Open a character build page', '打开角色构筑页', '開啟角色構築頁', '캐릭터 빌드 페이지 열기')}</strong>
+                    <span className="reference-ninja-step-state">{ninjaCharacterPage || ninjaImportBusy || ninjaImportComplete ? l('Done', '已完成', '已完成', '완료') : l('Current', '当前', '目前', '현재')}</span>
+                  </span>
+                  <small>{l('Pick a build or character from the list', '从流派列表或角色列表中点开一个角色', '從流派列表或角色列表中點開一個角色', '목록에서 빌드나 캐릭터를 선택합니다')}</small>
+                </span>
+              </li>
+              <li className={`reference-ninja-guide-step${ninjaImportBusy || ninjaImportComplete ? ' complete' : ninjaCharacterPage ? ' current' : ''}`} aria-current={ninjaCharacterPage && !ninjaImportBusy && !ninjaImportComplete ? 'step' : undefined}>
+                <span className="reference-ninja-step-number" aria-hidden="true">2</span>
+                <span className="reference-ninja-step-copy">
+                  <span className="reference-ninja-step-title">
+                    <strong>{l('Click “导入到 SuperPoE” at the top right', '点击网页右上角「导入到 SuperPoE」', '點擊網頁右上角「导入到 SuperPoE」', '오른쪽 위의 “导入到 SuperPoE” 클릭')}</strong>
+                    <span className="reference-ninja-step-state">{ninjaImportBusy || ninjaImportComplete ? l('Done', '已完成', '已完成', '완료') : ninjaCharacterPage ? l('Current', '当前', '目前', '현재') : l('Next', '下一步', '下一步', '다음')}</span>
+                  </span>
+                  <small>{l('The button appears automatically on character pages', '进入角色构筑页后，按钮会自动出现', '進入角色構築頁後，按鈕會自動出現', '캐릭터 페이지에서 버튼이 자동으로 표시됩니다')}</small>
+                </span>
+              </li>
+              <li className={`reference-ninja-guide-step${ninjaImportComplete ? ' complete' : ninjaImportBusy ? ' current' : ''}`} aria-current={ninjaImportBusy ? 'step' : undefined}>
+                <span className="reference-ninja-step-number" aria-hidden="true">3</span>
+                <span className="reference-ninja-step-copy">
+                  <span className="reference-ninja-step-title">
+                    <strong>{l('Saved as a new build and opened', '作为新构筑保存并打开', '作為新構築儲存並開啟', '새 빌드로 저장 후 열기')}</strong>
+                    <span className="reference-ninja-step-state">{ninjaImportComplete ? l('Done', '已完成', '已完成', '완료') : ninjaImportBusy ? l('Current', '当前', '目前', '현재') : l('Next', '下一步', '下一步', '다음')}</span>
+                  </span>
+                  <small>{l('The editor opens so you can inspect and edit it', '保存后进入编辑器，继续查看与编辑该构筑', '儲存後進入編輯器，繼續檢視與編輯該構築', '저장 후 편집기에서 확인하고 수정할 수 있습니다')}</small>
+                </span>
+              </li>
+            </ol>
+            <button
+              type="button"
+              role="switch"
+              className="reference-ninja-auto-update"
+              aria-checked={autoUpdate}
+              disabled={ninjaImportBusy}
+              onClick={toggleAutoUpdate}
+              title={l(
+                'When enabled, builds imported from this page keep auto-update on and check for changes every 5 minutes. The previous version is kept when an update is applied.',
+                '开启后，从这里新导入的构筑会启用自动更新，每 5 分钟检查一次变化；应用更新前保留上一版。',
+                '開啟後，從這裡新匯入的構築會啟用自動更新，每 5 分鐘檢查一次變化；套用更新前保留上一版。',
+                '켜면 이 페이지에서 새로 가져온 빌드에 자동 업데이트가 적용되어 5분마다 변경 사항을 확인합니다. 업데이트 전 이전 버전을 보관합니다.',
+              )}
+            >
+              <span className="reference-ninja-auto-update-copy">
+                <strong>{autoUpdate ? l('Auto-update on', '自动更新已开启', '自動更新已開啟', '자동 업데이트 켜짐') : l('Auto-update off', '自动更新已关闭', '自動更新已關閉', '자동 업데이트 꺼짐')}</strong>
+                <small>{l('New imports check every 5 min · keep previous', '新导入构筑每 5 分钟检查 · 保留上一版', '新匯入構築每 5 分鐘檢查 · 保留上一版', '새 가져오기 5분마다 확인 · 이전 버전 보관')}</small>
+              </span>
+              <span className="reference-browser-switch" aria-hidden="true"><i /></span>
+            </button>
+          </section>}
 
           <div className="reference-browser-content" aria-label={l('Reference content', '资料参考内容', '資料參考內容', '참고 자료 내용')}>
             <div ref={hostRef} className="reference-tab-host">
@@ -745,6 +913,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               <span>{l('All', '全部', '全部', '전체')}</span>
               <small>{sites.length}</small>
             </button>
+            <button type="button" className={category === 'favorites' ? 'active' : ''} aria-pressed={category === 'favorites'} onClick={() => setCategory('favorites')}>
+              <Star aria-hidden="true" />
+              <span>{l('My favorites', '我的喜好', '我的喜好', '내 즐겨찾기')}</span>
+              <small>{favoriteIds.size}</small>
+            </button>
             {categoryOptions.map(({ key, count }) => {
               const Icon = CATEGORY_META[key].icon
               return <button key={key} type="button" className={category === key ? 'active' : ''} aria-pressed={category === key} onClick={() => setCategory(key)}>
@@ -754,10 +927,6 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               </button>
             })}
           </div>
-          <button type="button" className="reference-hub-restore" onClick={restoreDefaults} title={l('Replace the current list with recommended sites', '用推荐资料站替换当前列表', '用推薦資料站替換目前列表', '현재 목록을 추천 사이트로 교체합니다')}>
-            <RotateCcw aria-hidden="true" />
-            <span>{l('Restore recommended', '恢复推荐', '恢復推薦', '추천 복원')}</span>
-          </button>
         </section>
 
         {!bridge && <p className="reference-hub-notice" role="status">{l('The embedded reference browser requires the Windows desktop app. Site cards will use your external browser here.', '内嵌资料浏览器需要 Windows 桌面版。当前环境点击站点会改用外部浏览器打开。', '內嵌資料瀏覽器需要 Windows 桌面版。目前環境點擊站點會改用外部瀏覽器開啟。', '내장 참고 브라우저는 Windows 데스크톱 앱에서 사용할 수 있습니다. 여기서는 외부 브라우저로 열립니다.')}</p>}
@@ -767,7 +936,11 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
           <header className="reference-hub-directory-head">
             <div>
               <span>{l('Directory', '站点目录', '站點目錄', '디렉터리')}</span>
-              <h3 id="reference-directory-title">{category === 'all' ? l('All reference sites', '全部资料站', '全部資料站', '모든 참고 사이트') : translate(lang, CATEGORY_META[category].label)}</h3>
+              <h3 id="reference-directory-title">{category === 'all'
+                ? l('All reference sites', '全部资料站', '全部資料站', '모든 참고 사이트')
+                : category === 'favorites'
+                  ? l('My favorites', '我的喜好', '我的喜好', '내 즐겨찾기')
+                  : translate(lang, CATEGORY_META[category].label)}</h3>
             </div>
             <small>{l(`${filteredSites.length} of ${sites.length} sites`, `显示 ${filteredSites.length} / ${sites.length} 个站点`, `顯示 ${filteredSites.length} / ${sites.length} 個站點`, `${sites.length}개 중 ${filteredSites.length}개 표시`)}</small>
           </header>
@@ -800,6 +973,10 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
                     </span>
                   </button>
                   <footer className="reference-hub-card-actions">
+                    <button type="button" className={favoriteIds.has(entry.id) ? 'favorite active' : 'favorite'} onClick={(event) => { event.stopPropagation(); toggleFavorite(entry) }} title={favoriteIds.has(entry.id) ? l('Remove from favorites', '取消喜好', '取消喜好', '즐겨찾기 해제') : l('Add to favorites', '加入喜好', '加入喜好', '즐겨찾기에 추가')} aria-label={favoriteIds.has(entry.id) ? l('Remove from favorites', '取消喜好', '取消喜好', '즐겨찾기 해제') : l('Add to favorites', '加入喜好', '加入喜好', '즐겨찾기에 추가')}>
+                      <Star aria-hidden="true" fill={favoriteIds.has(entry.id) ? 'currentColor' : 'none'} />
+                      <span>{favoriteIds.has(entry.id) ? l('Favorite', '已喜好', '已喜好', '즐겨찾기됨') : l('Favorite', '喜好', '喜好', '즐겨찾기')}</span>
+                    </button>
                     <button type="button" onClick={() => openInExternalBrowser(entry.url)} title={l('Open in external browser', '在外部浏览器打开', '在外部瀏覽器開啟', '외부 브라우저에서 열기')}>
                       <ExternalLink aria-hidden="true" />
                       <span>{l('External', '外部打开', '外部開啟', '외부 열기')}</span>
@@ -813,10 +990,16 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
               })}
             </div>
             : <div className="reference-hub-empty">
-              <Search aria-hidden="true" />
-              <strong>{l('No matching sites', '没有匹配的资料站', '沒有符合的資料站', '일치하는 사이트가 없습니다')}</strong>
-              <span>{l('Try another keyword or category.', '换一个关键词或分类试试。', '換一個關鍵字或分類試試。', '다른 검색어나 분류를 시도하세요.')}</span>
-              <button type="button" className="reference-hub-secondary" onClick={() => { setQuery(''); setCategory('all') }}>{l('Clear filters', '清空筛选', '清除篩選', '필터 지우기')}</button>
+              {category === 'favorites' && !normalizedQuery ? <Star aria-hidden="true" /> : <Search aria-hidden="true" />}
+              <strong>{category === 'favorites' && !normalizedQuery
+                ? l('No favorite sites yet', '还没有收藏资料站', '還沒有收藏資料站', '즐겨찾기한 사이트가 없습니다')
+                : l('No matching sites', '没有匹配的资料站', '沒有符合的資料站', '일치하는 사이트가 없습니다')}</strong>
+              <span>{category === 'favorites' && !normalizedQuery
+                ? l('Select the star on a site card to keep it here.', '点击站点卡片上的星标，就能把它保留在这里。', '點擊站點卡片上的星標，就能把它保留在這裡。', '사이트 카드의 별표를 눌러 여기에 보관하세요.')
+                : l('Try another keyword or category.', '换一个关键词或分类试试。', '換一個關鍵字或分類試試。', '다른 검색어나 분류를 시도하세요.')}</span>
+              <button type="button" className="reference-hub-secondary" onClick={() => { setQuery(''); setCategory('all') }}>{category === 'favorites' && !normalizedQuery
+                ? l('View all sites', '查看全部站点', '查看全部站點', '모든 사이트 보기')
+                : l('Clear filters', '清空筛选', '清除篩選', '필터 지우기')}</button>
             </div>}
         </section>
               </main>}
@@ -843,6 +1026,12 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
             <label>
               <span>{l('HTTPS URL', 'HTTPS 地址', 'HTTPS 網址', 'HTTPS URL')}</span>
               <input type="url" value={draftUrl} maxLength={REFERENCE_SITE_LIMITS.maxUrlLength} onChange={event => setDraftUrl(event.target.value)} placeholder="https://example.com" />
+            </label>
+            <label>
+              <span>{l('Category', '分类', '分類', '분류')}</span>
+              <select value={draftCategory} onChange={event => setDraftCategory(event.target.value as ReferenceCategory)}>
+                {(Object.keys(CATEGORY_META) as ReferenceCategory[]).map(key => <option key={key} value={key}>{translate(lang, CATEGORY_META[key].label)}</option>)}
+              </select>
             </label>
             {formError && <small className="reference-hub-form-error" role="alert">{formError}</small>}
             <footer>

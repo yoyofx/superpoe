@@ -474,7 +474,7 @@ describe('Xiletrade-compatible game item parser', () => {
       ['explicit.stat_2933846633', "Nazir's Judgement", 'explicit.stat_2933846633'],
       ['explicit.stat_1157523820', "Hrimnor's Hymn", 'explicit.stat_2045949233'],
       ['explicit.stat_2625554454', 'The Hammer of Faith', 'explicit.stat_2879778895'],
-      ['explicit.stat_2582079000', 'Elevore', 'explicit.stat_554899692'],
+      ['explicit.stat_2582079000', 'Elevore', 'explicit.stat_1416292992'],
       ['skill.corpse_cloud_triggered', 'Corpsewade', 'skill.corpse_cloud_triggered'],
       ['explicit.stat_3831171903|7', 'Flesh Crucible', 'explicit.stat_3831171903|7'],
       ['explicit.stat_3831171903|7', 'Other Item', 'explicit.stat_98977150'],

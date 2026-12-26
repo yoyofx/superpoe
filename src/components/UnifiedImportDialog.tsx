@@ -1,5 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, FileCode2, Globe2, Link2, LoaderCircle, X } from 'lucide-react'
+﻿import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowRight, Check, ClipboardPaste, FileCode2, FileSearch, Globe2, Link2, LoaderCircle, X } from 'lucide-react'
 import { decodeBuildCode } from '@/engine/buildCode'
 import { countEquippedItems, parseEquipmentXml } from '@/engine/equipment'
 import { parseSkillsXml } from '@/engine/skills'
@@ -50,6 +50,47 @@ interface UnifiedImportDialogProps {
 
 const previewTreeCache = new Map<string, Promise<TreeData>>()
 
+const IMPORT_TABS = [
+  {
+    id: 'pob' as const,
+    label: 'PoB Code',
+    icon: FileCode2,
+    description: {
+      en: 'Paste a PoB2 export code',
+      'zh-rCN': '粘贴 PoB2 导出代码',
+      'zh-rTW': '貼上 PoB2 匯出代碼',
+      'ko-KR': 'PoB2 내보내기 코드 붙여넣기',
+    },
+  },
+  {
+    id: 'wegame' as const,
+    label: 'WeGame',
+    icon: Link2,
+    description: {
+      en: 'Convert a share link',
+      'zh-rCN': '转换 WeGame 分享链接',
+      'zh-rTW': '轉換 WeGame 分享連結',
+      'ko-KR': 'WeGame 공유 링크 변환',
+    },
+  },
+  {
+    id: 'poe-ninja' as const,
+    label: 'poe.ninja',
+    icon: Globe2,
+    description: {
+      en: 'Load a character build link',
+      'zh-rCN': '读取角色构筑链接',
+      'zh-rTW': '讀取角色構築連結',
+      'ko-KR': '캐릭터 빌드 링크 불러오기',
+    },
+  },
+] satisfies ReadonlyArray<{
+  id: ImportKind
+  label: string
+  icon: typeof FileCode2
+  description: Record<Language, string>
+}>
+
 async function loadPreviewTreeData(version: string, currentTreeData: TreeData | null, language: Language): Promise<TreeData> {
   if (!version || version.length > 16 || !/^\d+_\d+$/.test(version)) throw new Error(uiText(language, 'The imported build has an invalid passive tree version', '导入构筑的天赋树版本无效', '匯入構築的天賦樹版本無效', '가져온 빌드의 패시브 트리 버전이 올바르지 않습니다'))
   if (currentTreeData?.version.version === version) return currentTreeData
@@ -98,12 +139,6 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
     setAutoUpdate(false)
     return () => { parseRequest.current++ }
   }, [defaultRealm, open])
-
-  const tabs = useMemo(() => [
-    { id: 'pob' as const, label: 'PoB Code', icon: FileCode2 },
-    { id: 'wegame' as const, label: 'WeGame', icon: Link2 },
-    { id: 'poe-ninja' as const, label: 'poe.ninja', icon: Globe2 },
-  ], [])
 
   if (!open) return null
 
@@ -193,22 +228,105 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
     }
   }
 
+  const inputLabel = kind === 'pob'
+    ? l('PoB2 build code', 'PoB2 构筑代码', 'PoB2 構築代碼', 'PoB2 빌드 코드')
+    : kind === 'wegame'
+      ? l('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')
+      : l('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')
+  const inputHint = kind === 'pob'
+    ? l('Copy the complete export code from PoB2 and paste it below.', '从 PoB2 复制完整的导出代码并粘贴到下方。', '從 PoB2 複製完整的匯出代碼並貼到下方。', 'PoB2에서 전체 내보내기 코드를 복사해 아래에 붙여넣으세요.')
+    : kind === 'wegame'
+      ? l('Paste the WeGame build share URL.', '粘贴 WeGame 构筑分享链接。', '貼上 WeGame 構築分享連結。', 'WeGame 빌드 공유 URL을 붙여넣으세요.')
+      : l('Paste a poe.ninja character profile URL.', '粘贴 poe.ninja 角色资料页链接。', '貼上 poe.ninja 角色資料頁連結。', 'poe.ninja 캐릭터 프로필 URL을 붙여넣으세요.')
+  const inputPlaceholder = kind === 'pob'
+    ? l('Paste PoB2 export code', '粘贴 PoB2 导出代码', '貼上 PoB2 匯出代碼', 'PoB2 내보내기 코드를 붙여넣으세요')
+    : kind === 'wegame'
+      ? 'https://www.wegame.com.cn/helper/poe2/#/share/...'
+      : 'https://poe.ninja/poe2/profile/.../character/...'
+
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="workflow-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="import-dialog-title">
-        <header className="dialog-header"><div><span>{l('Unified import', '统一导入', '統一匯入', '통합 가져오기')}</span><h2 id="import-dialog-title">{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</h2></div><button className="icon-command" onClick={onClose} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button></header>
-        <nav className="import-tabs">{tabs.map((tab) => { const Icon = tab.icon; return <button key={tab.id} disabled={loading} className={kind === tab.id ? 'active' : ''} onClick={() => { setKind(tab.id); setRealm(tab.id === 'wegame' ? 'cn' : tab.id === 'poe-ninja' ? 'global' : defaultRealm); setValue(''); setPreview(null); setError(null); setAutoUpdate(false) }}><Icon />{tab.label}</button> })}</nav>
+        <header className="dialog-header import-header">
+          <div className="import-title-group">
+            <span className="import-title-mark" aria-hidden="true"><ClipboardPaste /></span>
+            <div>
+              <span>{l('Unified import', '统一导入', '統一匯入', '통합 가져오기')}</span>
+              <h2 id="import-dialog-title">{l('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</h2>
+              <p>{l('Choose a source, parse the content, then confirm how to import it.', '选择来源并粘贴内容，解析预览后再决定导入方式。', '選擇來源並貼上內容，解析預覽後再決定匯入方式。', '원본을 선택하고 내용을 분석한 뒤 가져오기 방식을 결정하세요.')}</p>
+            </div>
+          </div>
+          <button type="button" className="icon-command import-close" onClick={onClose} aria-label={l('Close', '关闭', '關閉', '닫기')}><X /></button>
+        </header>
+
+        <section className="import-source-section" aria-labelledby="import-source-heading">
+          <div className="import-source-heading">
+            <span className="import-step-index" aria-hidden="true">1</span>
+            <strong id="import-source-heading">{l('Choose an import source', '选择导入方式', '選擇匯入方式', '가져오기 방식 선택')}</strong>
+          </div>
+          <nav className="import-tabs" role="tablist" aria-label={l('Import source', '导入来源', '匯入來源', '가져오기 원본')}>
+            {IMPORT_TABS.map((tab) => {
+              const Icon = tab.icon
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={kind === tab.id}
+                  disabled={loading}
+                  className={kind === tab.id ? 'active' : ''}
+                  onClick={() => {
+                    setKind(tab.id)
+                    setRealm(tab.id === 'wegame' ? 'cn' : tab.id === 'poe-ninja' ? 'global' : defaultRealm)
+                    setValue('')
+                    setPreview(null)
+                    setError(null)
+                    setAutoUpdate(false)
+                  }}
+                >
+                  <span className="import-tab-icon" aria-hidden="true"><Icon /></span>
+                  <span className="import-tab-copy">
+                    <strong>{tab.label}</strong>
+                    <small>{tab.description[lang]}</small>
+                  </span>
+                </button>
+              )
+            })}
+          </nav>
+        </section>
 
         <div className="dialog-body import-body">
-          <div className="import-input-panel">
-            <fieldset className="realm-field import-realm-field"><legend>{l('Game realm', '游戏区域', '遊戲區域', '게임 리전')}</legend><div className="realm-selector">
-              <button type="button" className={realm === 'cn' ? 'active cn' : ''} onClick={() => setRealm('cn')}>{l('Tencent CN', '腾讯服（国服）', '騰訊服（中國服）', 'Tencent 중국')}</button>
-              <button type="button" className={realm === 'global' ? 'active global' : ''} onClick={() => setRealm('global')}>{l('Global', '国际服', '國際服', '글로벌')}</button>
-            </div></fieldset>
-            <label><span>{kind === 'pob' ? l('PoB2 build code', 'PoB2 构筑代码', 'PoB2 構築代碼', 'PoB2 빌드 코드') : kind === 'wegame' ? l('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크') : l('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}</span>
+          <section className="import-input-panel" aria-labelledby="import-input-heading">
+            <div className="import-panel-heading">
+              <span className="import-step-index" aria-hidden="true">2</span>
+              <div>
+                <h3 id="import-input-heading">{l('Enter and parse', '填写并解析', '填寫並解析', '입력 및 분석')}</h3>
+                <p>{l('Choose the game realm, paste the source, then parse a preview.', '先选择游戏区服并粘贴内容，再点击解析预览。', '先選擇遊戲區服並貼上內容，再點擊解析預覽。', '게임 리전을 선택하고 원본을 붙여넣은 뒤 미리 보기를 분석하세요.')}</p>
+              </div>
+            </div>
+
+            <div className="import-realm-row" role="group" aria-labelledby="import-realm-label">
+              <span id="import-realm-label">{l('Game realm', '游戏区服', '遊戲區服', '게임 리전')}</span>
+              <div className="realm-selector">
+                <button type="button" disabled={loading} className={realm === 'cn' ? 'active cn' : ''} aria-pressed={realm === 'cn'} onClick={() => setRealm('cn')}>
+                  <span>{l('Tencent CN', '腾讯服（国服）', '騰訊服（中國服）', 'Tencent 중국')}</span>
+                  {realm === 'cn' && <Check aria-hidden="true" />}
+                </button>
+                <button type="button" disabled={loading} className={realm === 'global' ? 'active global' : ''} aria-pressed={realm === 'global'} onClick={() => setRealm('global')}>
+                  <span>{l('Global', '国际服', '國際服', '글로벌')}</span>
+                  {realm === 'global' && <Check aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+
+            <label className="import-source-field">
+              <span className="import-field-copy">
+                <strong>{inputLabel}</strong>
+                <small>{inputHint}</small>
+              </span>
               {kind === 'pob'
-                ? <textarea disabled={loading} value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} rows={7} placeholder={l('Paste PoB2 export code', '粘贴 PoB2 导出代码', '貼上 PoB2 匯出代碼', 'PoB2 내보내기 코드를 붙여넣으세요')} />
-                : <input disabled={loading} value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} placeholder={kind === 'wegame' ? 'https://www.wegame.com.cn/helper/poe2/#/share/...' : 'https://poe.ninja/poe2/profile/.../character/...'} />}
+                ? <textarea disabled={loading} value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} rows={7} placeholder={inputPlaceholder} />
+                : <input disabled={loading} value={value} onChange={(event) => { setValue(event.target.value); setPreview(null); setError(null) }} placeholder={inputPlaceholder} />}
             </label>
             {kind === 'wegame' && <p className="import-notice">{wegameAvailable ? l('The link is converted to a complete PoB build through PoE2DB.', '链接将通过 PoE2DB 转换为完整 PoB 构筑。', '連結將透過 PoE2DB 轉換為完整 PoB 構築。', '링크는 PoE2DB를 통해 완전한 PoB 빌드로 변환됩니다.') : l('PoE2DB conversion requires the Electron app.', '当前不是 Electron 环境，无法请求 PoE2DB。', '目前不是 Electron 環境，無法請求 PoE2DB。', 'PoE2DB 변환에는 Electron 앱이 필요합니다.')}</p>}
             {kind === 'poe-ninja' && <p className="import-notice">{poeNinjaAvailable ? l('Reads the official Import Code for Path of Building from the character page.', '从角色页面读取官方 Import Code for Path of Building。', '從角色頁面讀取官方 Import Code for Path of Building。', '캐릭터 페이지에서 공식 Path of Building 가져오기 코드를 읽습니다.') : l('poe.ninja import requires the Electron app.', '当前不是 Electron 环境，无法请求 poe.ninja。', '目前不是 Electron 環境，無法請求 poe.ninja。', 'poe.ninja 가져오기에는 Electron 앱이 필요합니다.')}</p>}
@@ -223,12 +341,22 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
                 <span className="build-sync-switch" aria-hidden="true"><span /></span>
               </button>
             </div>}
-            <button className="secondary-command parse-command" onClick={() => void handleParse()} disabled={loading || !value.trim()}>{loading ? <LoaderCircle className="animate-spin" /> : <FileCode2 />}{l('Parse preview', '解析预览', '解析預覽', '미리 보기 분석')}</button>
+            <button type="button" className="primary-command parse-command" onClick={() => void handleParse()} disabled={loading || !value.trim()}>
+              {loading ? <LoaderCircle className="animate-spin" /> : <FileSearch />}
+              <span>{loading ? l('Parsing…', '正在解析…', '正在解析…', '분석 중…') : l('Parse preview', '解析预览', '解析預覽', '미리 보기 분석')}</span>
+              {!loading && value.trim() && <ArrowRight />}
+            </button>
             {error && <div className="inline-error"><AlertTriangle /><span><strong>{l('Unable to parse build', '无法解析构筑', '無法解析構築', '빌드를 분석할 수 없음')}</strong><small>{error}</small></span></div>}
-          </div>
+          </section>
 
-          <div className="import-preview-panel">
-            <h3>{l('Import preview', '导入预览', '匯入預覽', '가져오기 미리 보기')}</h3>
+          <aside className="import-preview-panel" aria-labelledby="import-preview-heading">
+            <div className="import-panel-heading">
+              <span className="import-step-index" aria-hidden="true">3</span>
+              <div>
+                <h3 id="import-preview-heading">{l('Review and confirm', '预览并确认', '預覽並確認', '미리 보고 확인')}</h3>
+                <p>{l('Check the parsed build before choosing how to import it.', '核对解析结果，再决定作为新构筑导入或替换当前构筑。', '核對解析結果，再決定作為新構築匯入或取代目前構築。', '분석 결과를 확인한 뒤 새 빌드로 가져오거나 현재 빌드를 교체하세요.')}</p>
+              </div>
+            </div>
             {preview ? <>
               <div className="preview-success"><Check /><span>{l('Parsed successfully', '解析成功', '解析成功', '분석 성공')}</span></div>
               <dl className="preview-grid">
@@ -241,11 +369,34 @@ export function UnifiedImportDialog({ open, hasCurrentBuild, defaultRealm, onClo
                 <div><dt>{l('Skill groups', '技能组数量', '技能組數量', '스킬 그룹')}</dt><dd>{preview.skillCount}</dd></div>
                 <div><dt>{l('Source', '来源', '來源', '출처')}</dt><dd>{preview.source}</dd></div>
               </dl>
-            </> : <div className="preview-empty"><FileCode2 /><span>{l('Parse the input to review build contents', '解析后在这里确认构筑内容', '解析後在此確認構築內容', '입력을 분석하면 여기에서 빌드 내용을 확인할 수 있습니다')}</span></div>}
-          </div>
+            </> : <div className="preview-empty">
+              <span className="preview-empty-mark" aria-hidden="true"><FileCode2 /></span>
+              <strong>{l('Waiting for a parsed build', '等待解析构筑', '等待解析構築', '분석된 빌드 대기')}</strong>
+              <span>{l('The parsed summary will appear here before anything is imported.', '解析完成后，这里会先显示构筑概况，不会直接导入或覆盖。', '解析完成後，這裡會先顯示構築概況，不會直接匯入或覆蓋。', '분석이 끝나면 가져오거나 덮어쓰기 전에 빌드 요약이 여기에 표시됩니다.')}</span>
+              <div className="preview-empty-points" aria-hidden="true">
+                <em>{l('Class & ascendancy', '职业与升华', '職業與昇華', '클래스와 전직')}</em>
+                <em>{l('Tree & nodes', '天赋与节点', '天賦與節點', '패시브와 노드')}</em>
+                <em>{l('Gear & skills', '装备与技能', '裝備與技能', '장비와 스킬')}</em>
+              </div>
+            </div>}
+          </aside>
         </div>
 
-        <footer className="dialog-footer import-footer"><button className="secondary-command" onClick={onClose}>{l('Cancel', '取消', '取消', '취소')}</button><span /><button className="secondary-command" disabled={!preview || !hasCurrentBuild || loading} onClick={() => void submit('replace')}>{l('Replace current build', '替换当前构筑', '取代目前構築', '현재 빌드 교체')}</button><button className="primary-command" disabled={!preview || loading} onClick={() => void submit('new')}>{l('Import as new build', '作为新构筑导入', '作為新構築匯入', '새 빌드로 가져오기')}</button></footer>
+        <footer className="dialog-footer import-footer">
+          <button type="button" className="secondary-command" disabled={loading} onClick={onClose}>{l('Cancel', '取消', '取消', '취소')}</button>
+          <span className="import-footer-hint" aria-live="polite">
+            {preview
+              ? l('Parsed. Choose how to import this build.', '解析完成，请选择导入方式。', '解析完成，請選擇匯入方式。', '분석 완료. 가져오기 방식을 선택하세요.')
+              : l('Parse a preview first, then choose how to import.', '请先解析预览，再选择导入方式。', '請先解析預覽，再選擇匯入方式。', '먼저 미리 보기를 분석한 뒤 가져오기 방식을 선택하세요.')}
+          </span>
+          <div className="import-footer-actions">
+            {hasCurrentBuild && <button type="button" className="secondary-command import-replace-command" disabled={!preview || loading} onClick={() => void submit('replace')}>{l('Replace current build', '替换当前构筑', '取代目前構築', '현재 빌드 교체')}</button>}
+            <button type="button" className="primary-command import-submit-command" disabled={!preview || loading} onClick={() => void submit('new')}>
+              <ArrowRight aria-hidden="true" />
+              <span>{l('Import as new build', '作为新构筑导入', '作為新構築匯入', '새 빌드로 가져오기')}</span>
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
   )

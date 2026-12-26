@@ -1,10 +1,13 @@
 export type ReferenceSiteId = string
 
+export type ReferenceCategory = 'builds' | 'database' | 'trade' | 'tools' | 'official' | 'custom'
+
 export interface ReferenceSiteConfig {
   id: ReferenceSiteId
   name: string
   url: string
   builtIn?: boolean
+  category?: ReferenceCategory
 }
 
 export type ReferenceNavigationCommand = 'home' | 'back' | 'forward' | 'reload' | 'stop'

@@ -2,14 +2,14 @@
  * Orbit ring sprite loader and cache.
  *
  * Orbit PNGs are thin horizontal strips used as ring textures behind nodes.
- * Assets are loaded by tree version and fall back to 0_4 when a newer version
+ * Assets are loaded by tree version and fall back to 0_5 when a newer version
  * has not generated a complete resource set yet.
  */
 
 import { drawImageMipped, drawImageMippedSource, prepareMipmaps } from './imageMipmaps'
 
 const ORBIT_COUNT = 10
-const FALLBACK_VERSION = '0_4'
+const FALLBACK_VERSION = '0_5'
 
 type OrbitState = 'normal' | 'intermediate' | 'intermediateactive'
 
@@ -87,7 +87,7 @@ export async function preloadOrbitSprites(
     }
   }
 
-  await Promise.all(promises)
+  await Promise.allSettled(promises)
   await preloadRingSprites().catch(() => {})
 }
 

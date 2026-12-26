@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from 'react'
-import { Layers, MonitorPlay } from 'lucide-react'
+import { BookOpen, Calculator, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
@@ -15,9 +15,11 @@ import './gameOverlays.css'
 type Props = Omit<ComponentProps<typeof BuildCenterNav>, 'active' | 'showBrand'> & {
   onBack: () => void
   onSettings: () => void
+  priceCheckEnabled: boolean
+  priceCheckHotkey: string
 }
 
-export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
+export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceCheckHotkey, ...nav }: Props) {
   const { lang } = useTranslation()
   const [notice, setNotice] = useState('')
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -61,7 +63,19 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
     })
   }
 
+  const openEquipmentCalculator = () => {
+    if (!bridge) {
+      setNotice('装备计算器需要 Windows 桌面版。')
+      return
+    }
+    setNotice('')
+    void bridge.openEquipmentCalculator().catch((error: unknown) => {
+      setNotice('打开装备计算器失败：' + (error instanceof Error ? error.message : String(error)))
+    })
+  }
+
   const clickActions = toolbarActions ?? defaultGameOverlayClickActions
+  const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const toolbarControl = (id: GameOverlayClickFeatureId) => <label className="game-overlay-toolbar-action">
     <span>工具栏点击</span>
     <select aria-label={`${gameOverlayClickFeatures[id].label}工具栏点击操作`} value={clickActions[id]}
@@ -112,10 +126,67 @@ export function GameOverlaysPage({ onBack, onSettings, ...nav }: Props) {
         </header>
         {(!bridge || (status === null && !notice)) && <p className="game-overlays-notice" role="status">游戏浮层需要 Windows 桌面版。</p>}
         {notice && <p className="game-overlays-notice game-overlays-error" role="alert">{notice}</p>}
-        <div className="game-overlays-cards">
-          <GameRadarControl status={status} onError={setNotice} toolbarControl={toolbarControl('map-radar')} />
-          <MapTimerCard overlaysEnabled={enabled} onError={setNotice} toolbarControl={toolbarControl('map-timer')} />
-        </div>
+        <section className="game-overlays-tools" aria-labelledby="game-overlays-tools-title">
+          <div className="game-overlays-tools-heading">
+            <div>
+              <span className="game-overlays-section-kicker">{l('WORKSPACE TOOLS', '工作区工具', '工作區工具', '워크스페이스 도구')}</span>
+              <h2 id="game-overlays-tools-title">{l('Overlay companion tools', '游戏内辅助工具', '遊戲內輔助工具', '게임 보조 도구')}</h2>
+            </div>
+            <p>{l('Open the tools you use alongside the game from one place.', '把游戏中常用的辅助工具集中到这里。', '把遊戲中常用的輔助工具集中到這裡。', '게임과 함께 사용하는 도구를 한곳에서 엽니다.')}</p>
+          </div>
+          <div className="game-overlays-card-grid">
+            <GameRadarControl status={status} onError={setNotice} toolbarControl={toolbarControl('map-radar')} />
+            <MapTimerCard overlaysEnabled={enabled} onError={setNotice} toolbarControl={toolbarControl('map-timer')} />
+            <article className="game-overlay-tool-card price-tool-card">
+              <div className="game-overlay-tool-heading">
+                <span className="game-overlay-tool-icon" aria-hidden="true"><Search /></span>
+                <div><h3>{l('Price Checker', '查价器', '查價器', '가격 확인')}</h3><p>{l('Copy an item in game, then use the global shortcut to open its price check.', '在游戏中复制物品后，使用全局快捷键打开查价器。', '在遊戲中複製物品後，使用全域快捷鍵開啟查價器。', '게임에서 아이템을 복사한 뒤 전역 단축키로 가격 확인을 엽니다.')}</p></div>
+              </div>
+              <div className="game-overlay-tool-shortcut"><span>{priceCheckEnabled ? l('Enabled shortcut', '已启用快捷键', '已啟用快捷鍵', '활성화된 단축키') : l('Shortcut disabled', '快捷键已关闭', '快捷鍵已關閉', '단축키 비활성화')}</span><kbd>{priceCheckHotkey || 'Ctrl+D'}</kbd></div>
+              <div className="game-overlay-tool-actions">
+                <button type="button" className="secondary" onClick={onSettings}><Settings2 size={14} aria-hidden="true" />{l('Manage settings', '管理查价设置', '管理查價設定', '설정 관리')}</button>
+              </div>
+            </article>
+            <article className="game-overlay-tool-card equipment-calculator-tool-card">
+              <div className="game-overlay-tool-heading">
+                <span className="game-overlay-tool-icon" aria-hidden="true"><Calculator /></span>
+                <div><h3>装备计算器</h3><p>开启后持续读取当前悬停的装备，并计算它放入活动构筑后的属性变化。</p></div>
+              </div>
+              <div className="game-overlay-tool-status"><i aria-hidden="true" />悬停捕获与 PoB 计算可用</div>
+              <div className="game-overlay-tool-info">
+                <strong>使用方式</strong>
+                <p>打开顶部工具栏开关后，移动鼠标悬停其他装备会自动更新结果。计算使用当前活动构筑，不会修改构筑。</p>
+              </div>
+              <div className="game-overlay-tool-actions">
+                <button type="button" className="secondary" onClick={openEquipmentCalculator}><Calculator size={14} aria-hidden="true" />开启计算器</button>
+                {toolbarControl('equipment-calculator')}
+              </div>
+            </article>
+            <article className="game-overlay-tool-card market-tool-card">
+              <div className="game-overlay-tool-heading">
+                <span className="game-overlay-tool-icon" aria-hidden="true"><Store /></span>
+                <div><h3>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</h3><p>{l('Search the market, inspect equipment, and manage live monitoring in the existing workspace.', '搜索市场、查看装备并管理实时监控。', '搜尋市集、檢視裝備並管理即時監控。', '거래소 검색, 장비 확인, 실시간 모니터링을 한곳에서 관리합니다.')}</p></div>
+              </div>
+              <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Market workspace ready', '集市工作区可用', '市集工作區可用', '거래소 작업 공간 사용 가능')}</div>
+              <div className="game-overlay-tool-info">
+                <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
+                <p>{l('Search listings, inspect equipment details, and manage live market monitoring from the marketplace workspace.', '用于搜索市场物品、查看装备详情，并在集市工作区管理实时监控。', '用於搜尋市集物品、檢視裝備詳情，並在市集工作區管理即時監控。', '거래소 작업 공간에서 매물을 검색하고 장비 상세 정보와 실시간 모니터링을 관리합니다.')}</p>
+              </div>
+            </article>
+            <article className="game-overlay-tool-card reference-tool-card">
+              <div className="game-overlay-tool-heading">
+                <span className="game-overlay-tool-icon" aria-hidden="true"><BookOpen /></span>
+                <div><h3>{l('Reference', '资料参考', '資料參考', '자료 참고')}</h3><p>{l('Open a floating browser above the game or browse the full reference workspace.', '在游戏上方打开资料浮层，也可以进入完整的资料参考工作区。', '在遊戲上方開啟資料浮層，也可以進入完整的資料參考工作區。', '게임 위에 참고 브라우저를 열거나 전체 자료 작업 공간으로 이동합니다.')}</p></div>
+              </div>
+              <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Floating browser available', '资料参考浮层可用', '資料參考浮層可用', '플로팅 브라우저 사용 가능')}</div>
+              <div className="game-overlay-tool-info">
+                <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
+                <p>{l('Use the floating browser for quick lookups above the game, or use the full reference workspace for extended browsing.', '可在游戏上方使用资料浮层快速查询，也可以进入完整工作区进行更深入的资料浏览。', '可在遊戲上方使用資料浮層快速查詢，也可以進入完整工作區進行更深入的資料瀏覽。', '게임 위 플로팅 브라우저로 빠르게 검색하거나 전체 자료 작업 공간에서 자세히 살펴볼 수 있습니다.')}</p>
+              </div>
+            </article>
+
+          </div>
+        </section>
       </main>
       {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions}
         onOpenMarketEnhancement={nav.onTradeCenter}

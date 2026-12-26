@@ -83,6 +83,7 @@ const MAX_NOTE = 4_000
 const MAX_TAGS = 32
 const MAX_TAG_LENGTH = 64
 const MAX_FOLDERS = 1_000
+const MAX_MARKET_FOLDER_DEPTH = 3
 const MAX_SEARCHES = 5_000
 
 function normalizeText(value: string | undefined, maxLength: number): string | undefined {
@@ -450,6 +451,10 @@ export class EquipmentLibraryRepository {
     if (input.scope === 'items' && !isCollectionRoot(input.collectionRoot)) throw new Error('Equipment folder root is required')
     if (input.scope === 'searches' && input.collectionRoot) throw new Error('Search folders cannot use an equipment root')
     if (input.parentId) this.requireFolder(input.parentId, input.scope, input.collectionRoot)
+    if (input.scope === 'items' && input.collectionRoot === 'market'
+      && this.folderDepth(input.parentId) + 1 > MAX_MARKET_FOLDER_DEPTH) {
+      throw new Error('Market favorite folders support up to three levels')
+    }
     const now = new Date().toISOString()
     const folder: EquipmentLibraryFolder = {
       id: randomUUID(), scope: input.scope, name,
@@ -478,6 +483,10 @@ export class EquipmentLibraryRepository {
       else {
         const parent = this.requireFolder(patch.parentId, folder.scope, folder.collectionRoot)
         if (parent.id === folder.id || this.descendantFolderIds(folder.id).has(parent.id)) throw new Error('A folder cannot be moved into itself')
+        if (folder.scope === 'items' && folder.collectionRoot === 'market'
+          && this.folderDepth(parent.id) + this.folderSubtreeHeight(folder.id) > MAX_MARKET_FOLDER_DEPTH) {
+          throw new Error('Market favorite folders support up to three levels')
+        }
         folder.parentId = parent.id
       }
     }
@@ -973,6 +982,25 @@ export class EquipmentLibraryRepository {
       && (scope !== 'items' || !collectionRoot || candidate.collectionRoot === collectionRoot))
     if (!folder) throw new Error('Equipment library folder not found')
     return folder
+  }
+
+  private folderDepth(folderId: string | undefined): number {
+    let depth = 0
+    let currentId = folderId
+    const visited = new Set<string>()
+    while (currentId && !visited.has(currentId)) {
+      visited.add(currentId)
+      const folder = this.folders.find((candidate) => candidate.id === currentId)
+      if (!folder) break
+      depth += 1
+      currentId = folder.parentId
+    }
+    return depth
+  }
+
+  private folderSubtreeHeight(folderId: string): number {
+    const children = this.folders.filter((folder) => folder.parentId === folderId)
+    return children.length ? 1 + Math.max(...children.map((child) => this.folderSubtreeHeight(child.id))) : 1
   }
 
   private descendantFolderIds(id: string): Set<string> {
