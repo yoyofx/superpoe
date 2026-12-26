@@ -110,11 +110,6 @@ jobs:
             expected_arch: x64
             electron_args: --win --x64
             artifact_name: superpoe2-release-win-x64
-          - os: macos-15
-            label: macOS Apple Silicon
-            expected_arch: arm64
-            electron_args: --mac --arm64
-            artifact_name: superpoe2-release-macos-arm64
 
     steps:
       - name: Checkout
