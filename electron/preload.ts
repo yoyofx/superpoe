@@ -131,6 +131,34 @@ contextBridge.exposeInMainWorld('pob2Desktop', {
   openEquipmentTryOn: (payload: import('../src/types/tryOn.js').EquipmentTryOnOpenRequest) => ipcRenderer.invoke('equipment-try-on:open', payload),
 })
 
+contextBridge.exposeInMainWorld('pob2Macros', {
+  getState: () => ipcRenderer.invoke('macro:get-state') as Promise<import('../src/types/macro.js').MacroState>,
+  reconnectVirtualGamepad: () => ipcRenderer.invoke('macro:reconnect-gamepad') as Promise<import('../src/types/macro.js').MacroState>,
+  setVirtualGamepadEnabled: (enabled: boolean) => ipcRenderer.invoke('macro:set-gamepad-enabled', enabled) as Promise<import('../src/types/macro.js').MacroState>,
+  openDriverDownload: () => ipcRenderer.invoke('macro:open-driver-download') as Promise<void>,
+  installVirtualGamepadDriver: () => ipcRenderer.invoke('macro:install-driver') as Promise<void>,
+  setGlobalEnabled: (enabled: boolean) => ipcRenderer.invoke('macro:set-global-enabled', enabled) as Promise<import('../src/types/macro.js').MacroState>,
+  setGameOnly: (enabled: boolean) => ipcRenderer.invoke('macro:set-game-only', enabled) as Promise<import('../src/types/macro.js').MacroState>,
+  save: (macro: import('../src/types/macro.js').MacroDefinition) => ipcRenderer.invoke('macro:save', macro) as Promise<import('../src/types/macro.js').MacroState>,
+  delete: (id: string) => ipcRenderer.invoke('macro:delete', id) as Promise<import('../src/types/macro.js').MacroState>,
+  captureTrigger: (mode: import('../src/types/macro.js').MacroInputMode) => ipcRenderer.invoke('macro:capture-trigger', mode) as Promise<import('../src/types/macro.js').MacroTrigger | null>,
+  cancelCapture: () => ipcRenderer.invoke('macro:cancel-capture') as Promise<void>,
+  startRecording: (payload: { mode: import('../src/types/macro.js').MacroInputMode; macroId: string; triggerCode?: string }) => ipcRenderer.invoke('macro:start-recording', payload) as Promise<import('../src/types/macro.js').MacroState>,
+  stopRecording: () => ipcRenderer.invoke('macro:stop-recording') as Promise<{ state: import('../src/types/macro.js').MacroState; steps: import('../src/types/macro.js').MacroStep[] }>,
+  stop: (id: string) => ipcRenderer.invoke('macro:stop', id) as Promise<import('../src/types/macro.js').MacroState>,
+  stopAll: () => ipcRenderer.invoke('macro:stop-all') as Promise<void>,
+  onStateChanged: (callback: (state: import('../src/types/macro.js').MacroState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/macro.js').MacroState) => callback(state)
+    ipcRenderer.on('macro:state-changed', handler)
+    return () => { ipcRenderer.removeListener('macro:state-changed', handler) }
+  },
+  onInputFeedback: (callback: (event: import('../src/types/macro.js').MacroInputFeedback) => void) => {
+    const handler = (_event: unknown, event: import('../src/types/macro.js').MacroInputFeedback) => callback(event)
+    ipcRenderer.on('macro:input-feedback', handler)
+    return () => { ipcRenderer.removeListener('macro:input-feedback', handler) }
+  },
+})
+
 contextBridge.exposeInMainWorld('superpoePriceCheck', {
   open: (request: import('../src/types/market.js').PriceCheckOpenRequest) => ipcRenderer.invoke('price-check:open', request),
 })

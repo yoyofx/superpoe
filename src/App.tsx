@@ -14,6 +14,7 @@ import { ReferencePage } from '@/components/ReferencePage'
 import { GameOverlaysPage } from '@/components/overlays/GameOverlaysPage'
 import { CampaignStatisticsPage } from '@/components/story/CampaignStatisticsPage'
 import { EquipmentLibraryPage } from '@/components/EquipmentLibraryPage'
+import { MacroPage } from '@/components/MacroPage'
 import { NewBuildDialog, type NewBuildInput } from '@/components/NewBuildDialog'
 import { UnifiedImportDialog, type ImportConfirmation } from '@/components/UnifiedImportDialog'
 import { importPobBuildCode } from '@/engine/importPobBuildCode'
@@ -396,6 +397,7 @@ function AuthenticatedWorkspace() {
   useEffect(() => window.pob2CampaignStats?.onOpenRequested(openCampaignStats), [openCampaignStats])
 
   const openGameOverlays = useCallback(() => setScreen('game-overlays'), [setScreen])
+  const openMacros = useCallback(() => setScreen('macros'), [setScreen])
 
   useEffect(() => window.pob2GameOverlays?.onOpenRequested?.(openGameOverlays), [openGameOverlays])
 
@@ -1095,8 +1097,12 @@ function AuthenticatedWorkspace() {
       openGameOverlays()
       return
     }
+    if (target === 'macros') {
+      openMacros()
+      return
+    }
     setScreen('about')
-  }, [hasOpenBuild, openCampaignStats, openCommunity, openGameOverlays, openLibrary, openReference, openTradeCenter, requestHome, setScreen])
+  }, [hasOpenBuild, openCampaignStats, openCommunity, openGameOverlays, openLibrary, openMacros, openReference, openTradeCenter, requestHome, setScreen])
   useEffect(() => {
     const bridge = window.pob2Desktop
     if (!bridge?.getTimerVisibility || !bridge.onTimerVisibilityChanged) return
@@ -1235,17 +1241,19 @@ function AuthenticatedWorkspace() {
     <AgentWorkspace buildName={hasOpenBuild ? buildName : undefined} comparisonSlots={agentSlotNames} getBuildSnapshot={getAgentBuildSnapshot} onOpenSettings={() => setSettingsOpen('agent')} onAction={openAgentAction}>
     <div className={`superpoe-app${windowBorderless ? ' window-borderless' : ''}${screen !== 'center' && screen !== 'trade' ? ' workbench-page-screen' : ''}${screen === 'editor' ? ' build-editor-screen' : ''}${screen === 'library' ? ' library-screen' : ''}`}>
       {screen === 'center'
-        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference()} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} timerVisible={timerVisible} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
+        ? <BuildCenter updateControlRef={setUpdateControlAnchor} onCreate={() => setNewBuildOpen(true)} onOpenFile={() => void handleOpenNativeBuildFile()} onImportFromNinja={() => openReference('ninja')} onImport={() => setImportOpen(true)} onOpen={(build) => void handleOpenBuild(build)} onCheckForUpdate={(build) => void handleCheckBuildUpdate(build)} autoUpdateProgress={autoUpdateProgress} onAutoUpdateError={(message) => setSaveNotice({ type: 'error', message })} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onLibrary={openLibrary} onReference={() => openReference()} onAbout={() => setScreen('about')} monitoring={monitoring} onSettings={() => setSettingsOpen(true)} onTimer={openTimer} timerVisible={timerVisible} gameRealm={appSettings.defaultRealm} gameLaunching={gameLaunching} onLaunchGame={() => void handleLaunchGame()} />
         : screen === 'currency'
-          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} /></Suspense>
+          ? <Suspense fallback={<WorkspaceLoading language={lang} />}><CurrencyMarketPage onBack={goBack} onSettings={() => setSettingsOpen(true)} realm={appSettings.defaultRealm} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => {}} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} /></Suspense>
         : screen === 'campaign-stats'
-          ? <CampaignStatisticsPage onSettings={() => setSettingsOpen(true)} onBack={goBack} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={() => {}} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
+          ? <CampaignStatisticsPage onSettings={() => setSettingsOpen(true)} onBack={goBack} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={() => {}} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'game-overlays'
-          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
+          ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
+        : screen === 'macros'
+          ? <MacroPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'reference'
           ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceOpenRequest.site} openRequestId={referenceOpenRequest.id} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'about'
-          ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onCommunity={openCommunity} onReference={() => openReference()} />
+          ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} />
         : screen === 'library'
           ? <EquipmentLibraryPage realm={appSettings.defaultRealm} hasOpenBuild={hasOpenBuild} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); goBack() }} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'community'

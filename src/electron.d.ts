@@ -291,6 +291,25 @@ declare global {
       peek(realm: import('@/types/market').MarketRealm, leagueId: string): Promise<import('@/types/currencyMarket').CurrencyMarketState | undefined>
       onChanged(callback: (state: import('@/types/currencyMarket').CurrencyMarketState) => void): () => void
     }
+    pob2Macros?: {
+      getState(): Promise<import('./types/macro').MacroState>
+      reconnectVirtualGamepad(): Promise<import('./types/macro').MacroState>
+      setVirtualGamepadEnabled(enabled: boolean): Promise<import('./types/macro').MacroState>
+      openDriverDownload(): Promise<void>
+      installVirtualGamepadDriver(): Promise<void>
+      setGlobalEnabled(enabled: boolean): Promise<import('./types/macro').MacroState>
+      setGameOnly(enabled: boolean): Promise<import('./types/macro').MacroState>
+      save(macro: import('./types/macro').MacroDefinition): Promise<import('./types/macro').MacroState>
+      delete(id: string): Promise<import('./types/macro').MacroState>
+      captureTrigger(mode: import('./types/macro').MacroInputMode): Promise<import('./types/macro').MacroTrigger | null>
+      cancelCapture(): Promise<void>
+      startRecording(payload: { mode: import('./types/macro').MacroInputMode; macroId: string; triggerCode?: string }): Promise<import('./types/macro').MacroState>
+      stopRecording(): Promise<{ state: import('./types/macro').MacroState; steps: import('./types/macro').MacroStep[] }>
+      stop(id: string): Promise<import('./types/macro').MacroState>
+      stopAll(): Promise<void>
+      onStateChanged(callback: (state: import('./types/macro').MacroState) => void): () => void
+      onInputFeedback(callback: (event: import('./types/macro').MacroInputFeedback) => void): () => void
+    }
     pob2LiveFilter?: {
       get(realm: import('@/types/market').MarketRealm, league: string): Promise<{ state: import('@/types/liveFilter').LiveFilterState; catalog: import('@/types/filterPlan').FilterPlanItem[] }>
       run(realm: import('@/types/market').MarketRealm, league: string, operation: 'scan-base-filters', value: null | undefined, expectedId: string): Promise<import('@/types/liveFilter').ScannedBaseFilter[]>

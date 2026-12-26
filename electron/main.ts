@@ -44,6 +44,7 @@ import { OfficialTradeProvider, TradeReferenceDataCache, type CatalogSnapshot } 
 import { ClientLogger } from './clientLogger.js'
 import { GameWindowService } from './gameWindowService.js'
 import { GameOverlayProbe } from './gameOverlayProbe.js'
+import { Poe2MemoryCoordinator } from './poe2MemorySession.js'
 import { GameLogTimerController } from './gameLogTimer.js'
 import { MarketMonitoringCoordinator } from './marketMonitoring.js'
 import { OpportunityOverlayController } from './opportunityOverlay.js'
@@ -62,6 +63,8 @@ import { EquipmentTryOnWindowManager } from './equipmentTryOnWindow.js'
 import { EquipmentCalculatorWindowManager } from './equipmentCalculatorWindow.js'
 import { TimerWindowManager } from './timerWindow.js'
 import { MainWindowFrameController } from './mainWindowFrame.js'
+import { MacroService } from './macroService.js'
+import type { MacroInputMode } from '../src/types/macro.js'
 import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
 import type { CampaignLogTrackingState } from '../src/types/campaignStats.js'
@@ -116,6 +119,20 @@ if (!productName) throw new Error('package.json must define build.productName or
 const windowTitle = `SuperPoE2 v${app.getVersion()}`
 const appUserModelId = packageMetadata.build?.appId || 'com.yoyofx.superpoe'
 const SUPERPOE_BUILD_EXTENSION = '.spoe'
+const VIGEMBUS_DRIVER_URL = 'https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe'
+
+async function downloadAndOpenVirtualGamepadDriver(): Promise<void> {
+  const response = await net.fetch(VIGEMBUS_DRIVER_URL)
+  if (!response.ok) throw new Error('虚拟手柄驱动下载失败，HTTP ' + response.status)
+  const installer = Buffer.from(await response.arrayBuffer())
+  if (installer.length === 0) throw new Error('虚拟手柄驱动下载内容为空')
+  const directory = path.join(app.getPath('temp'), 'SuperPoE2')
+  mkdirSync(directory, { recursive: true })
+  const installerPath = path.join(directory, 'ViGEmBus_1.22.0_x64_x86_arm64.exe')
+  writeFileSync(installerPath, installer)
+  const openError = await shell.openPath(installerPath)
+  if (openError) throw new Error(openError)
+}
 const SUPERPOE_BUILD_FILE_CLASS = 'SuperPoE Build'
 const MAX_SUPERPOE_BUILD_FILE_SIZE = 10_000_000
 const BAIDU_TONGJI_SITE_ID = '725c4f84e1ae27957234928bcb47a47d'
@@ -510,7 +527,9 @@ function handleReferencePoeNinjaImport(event: ReferencePoeNinjaImportEvent): voi
 }
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
+let macroService: MacroService | null = null
 let gameOverlayProbe: GameOverlayProbe | null = null
+let poe2MemoryCoordinator: Poe2MemoryCoordinator | null = null
 let marketMonitoring: MarketMonitoringCoordinator | null = null
 let opportunityOverlay: OpportunityOverlayController | null = null
 let currencyMarketService: CurrencyMarketService | null = null
@@ -1814,7 +1833,16 @@ function createWindow(): BrowserWindow {
     marketLogger,
   )
   gameWindowService = new GameWindowService()
+  macroService?.dispose()
+  macroService = new MacroService(
+    userDataPath,
+    () => gameWindowService?.getState().status === 'foreground',
+    state => { if (!window.isDestroyed()) window.webContents.send('macro:state-changed', state) },
+    event => { if (!window.isDestroyed()) window.webContents.send('macro:input-feedback', event) },
+  )
+  macroService.start()
   if (process.platform === 'win32') {
+    poe2MemoryCoordinator = new Poe2MemoryCoordinator()
     const settingsUrl = new URL(rendererUrl ?? 'app://localhost/index.html')
     settingsUrl.searchParams.set('surface', 'game-radar-settings')
     gameOverlayProbe = new GameOverlayProbe(
@@ -1827,6 +1855,7 @@ function createWindow(): BrowserWindow {
         preload: path.join(currentDir, 'gameRadarPreload.js'),
         preferencesFile: path.join(userDataPath, 'game-overlays', 'radar-settings.json'),
       },
+      poe2MemoryCoordinator,
       path.join(currentDir, 'gameOverlayToolbarPreload.js'),
       path.join(userDataPath, 'game-overlays', 'toolbar-settings.json'),
       [{
@@ -1881,6 +1910,8 @@ function createWindow(): BrowserWindow {
   window.on('closed', () => {
     gameOverlayProbe?.dispose()
     gameOverlayProbe = null
+    macroService?.dispose()
+    macroService = null
     gameWindowService?.stop()
     gameWindowService = null
     marketMonitoring?.dispose()
@@ -2718,6 +2749,82 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     const saved = JSON.parse(readFileSync(path.join(userDataPath, 'price-check', 'settings.json'), 'utf8')) as { enabled?: unknown; hotkey?: unknown }
     registerPriceCheckHotkey(saved.enabled === true, typeof saved.hotkey === 'string' ? saved.hotkey : 'Ctrl+D')
   } catch { /* Price checking is disabled until settings are synchronized. */ }
+  ipcMain.handle('macro:get-state', (event) => {
+    requireMainWindowSender(event)
+    if (!macroService) throw new Error('Macro service is unavailable')
+    return macroService.getState()
+  })
+  ipcMain.handle('macro:reconnect-gamepad', (event) => {
+    requireMainWindowSender(event)
+    if (!macroService) throw new Error('Macro service is unavailable')
+    return macroService.reconnectVirtualGamepad()
+  })
+  ipcMain.handle('macro:set-gamepad-enabled', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'boolean' || !macroService) throw new Error('Invalid virtual gamepad switch')
+    return macroService.setVirtualGamepadEnabled(value)
+  })
+  ipcMain.handle('macro:open-driver-download', (event) => {
+    requireMainWindowSender(event)
+    return shell.openExternal(VIGEMBUS_DRIVER_URL)
+  })
+  ipcMain.handle('macro:install-driver', async (event) => {
+    requireMainWindowSender(event)
+    await downloadAndOpenVirtualGamepadDriver()
+  })
+  ipcMain.handle('macro:set-global-enabled', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'boolean' || !macroService) throw new Error('Invalid macro global switch')
+    return macroService.setGlobalEnabled(value)
+  })
+  ipcMain.handle('macro:set-game-only', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'boolean' || !macroService) throw new Error('Invalid macro game-only switch')
+    return macroService.setGameOnly(value)
+  })
+  ipcMain.handle('macro:save', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!macroService || !value || typeof value !== 'object' || JSON.stringify(value).length > 500_000) throw new Error('Invalid macro')
+    return macroService.saveMacro(value)
+  })
+  ipcMain.handle('macro:delete', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!macroService || typeof value !== 'string' || value.length > 128) throw new Error('Invalid macro ID')
+    return macroService.deleteMacro(value)
+  })
+  ipcMain.handle('macro:capture-trigger', async (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!macroService || (value !== 'keyboard' && value !== 'controller')) throw new Error('Invalid macro input mode')
+    return macroService.captureTrigger(value as MacroInputMode)
+  })
+  ipcMain.handle('macro:cancel-capture', (event) => {
+    requireMainWindowSender(event)
+    macroService?.cancelCapture()
+  })
+  ipcMain.handle('macro:start-recording', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!macroService || !value || typeof value !== 'object') throw new Error('Invalid macro recording request')
+    const input = value as { mode?: unknown; macroId?: unknown; triggerCode?: unknown }
+    if (input.mode !== 'keyboard' && input.mode !== 'controller' || typeof input.macroId !== 'string' || !input.macroId || input.macroId.length > 128) {
+      throw new Error('Invalid macro recording request')
+    }
+    if (input.triggerCode != null && (typeof input.triggerCode !== 'string' || input.triggerCode.length > 96)) throw new Error('Invalid macro trigger code')
+    return macroService.startRecording(input.mode, input.macroId, input.triggerCode == null ? undefined : input.triggerCode)
+  })
+  ipcMain.handle('macro:stop-recording', (event) => {
+    requireMainWindowSender(event)
+    if (!macroService) throw new Error('Macro service is unavailable')
+    return macroService.stopRecording()
+  })
+  ipcMain.handle('macro:stop', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!macroService || typeof value !== 'string' || value.length > 128) throw new Error('Invalid macro ID')
+    return macroService.stopMacro(value)
+  })
+  ipcMain.handle('macro:stop-all', (event) => {
+    requireMainWindowSender(event)
+    macroService?.stopAll()
+  })
   powerMonitor.on('resume', () => marketMonitoring?.refreshTargets())
 
   const iconPath = getAppIconPath()
@@ -4991,6 +5098,8 @@ app.on('quit', (_event, exitCode) => {
 app.on('before-quit', () => {
   isQuitting = true
   clientLogger.info('app', 'before-quit')
+  macroService?.dispose()
+  macroService = null
   disposeTimerServices()
   liveFilterService?.dispose()
   communityViewManager?.dispose()

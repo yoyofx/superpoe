@@ -14,11 +14,12 @@ interface AboutPageProps {
   onCurrencyMarket: () => void
   onCampaignStats: () => void
   onGameOverlays: () => void
+  onMacros: () => void
   onCommunity: () => void
   onReference: () => void
 }
 
-export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onCommunity, onReference }: AboutPageProps) {
+export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onMacros, onCommunity, onReference }: AboutPageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const principles = [
@@ -96,7 +97,7 @@ export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCent
     <>
       <WorkbenchPageHeader title={l('About', '关于', '關於', '정보')} onBack={onBack} onSettings={onSettings} onCommunity={onCommunity} />
       <div className="build-center about-page">
-        <BuildCenterNav active="about" showBrand={false} onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onCampaignStats={onCampaignStats} onGameOverlays={onGameOverlays} onCommunity={onCommunity} onReference={onReference} onAbout={() => {}} />
+        <BuildCenterNav active="about" showBrand={false} onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onCampaignStats={onCampaignStats} onGameOverlays={onGameOverlays} onMacros={onMacros} onCommunity={onCommunity} onReference={onReference} onAbout={() => {}} />
         <main className="build-center-content about-page-content">
           <section className="about-island">
             <header className="about-island-hero">
