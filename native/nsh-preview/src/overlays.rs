@@ -93,14 +93,32 @@ impl Settings {
     }
 }
 
+pub(crate) struct ResourceSample {
+    pub at: Instant,
+    pub foreground_pid: Option<u32>,
+    pub result: Result<Value, &'static str>,
+}
+
 enum Command {
     Change(Settings),
+    Resources(Option<mpsc::SyncSender<ResourceSample>>),
     TimerVisible(bool),
     CalculatorVisible(bool),
     Stop,
 }
 
 pub struct Worker(mpsc::Sender<Command>, Option<thread::JoinHandle<()>>);
+impl Worker {
+    pub fn resource_control(
+        &self,
+    ) -> impl Fn(Option<mpsc::SyncSender<ResourceSample>>) -> Result<(), String> + use<> {
+        let tx = self.0.clone();
+        move |sink| {
+            tx.send(Command::Resources(sink))
+                .map_err(|_| "资源读取服务不可用".into())
+        }
+    }
+}
 impl Drop for Worker {
     fn drop(&mut self) {
         let _ = self.0.send(Command::Stop);
@@ -175,13 +193,27 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
     let mut reader: Option<reader::Reader> = None;
     let mut retry = None;
     let mut check_clients = Instant::now();
+    let mut background = None;
+    let mut resources = None;
+    let mut next_read = Instant::now();
     loop {
         let wait = if settings.enabled {
             Duration::from_millis(40)
         } else {
             Duration::from_secs(3600)
         };
+        let wait = if resources.is_some() {
+            wait.min(next_read.saturating_duration_since(Instant::now()))
+        } else {
+            wait
+        };
         match rx.recv_timeout(wait) {
+            Ok(Command::Resources(sink)) => {
+                resources = sink;
+                next_read = Instant::now();
+                check_clients = next_read;
+                retry = None;
+            }
             Ok(Command::Change(next)) => {
                 settings = next;
                 retry = None;
@@ -191,8 +223,10 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
             Ok(Command::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
-        if !settings.radar || !settings.enabled {
+        let radar = settings.radar && settings.enabled;
+        if !radar && resources.is_none() {
             reader = None;
+            retry = None;
         }
         let previous = last.clone();
         let mut publish = |phase: &str, targets: &Value| {
@@ -205,79 +239,133 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
         if !settings.enabled {
             surface = None;
             publish("off", &json!([]));
-            continue;
+            if resources.is_none() {
+                continue;
+            }
         }
         if let Some(view) = surface.as_mut() {
             view.pump(|action| {
                 let _ = host.send("overlayClick", json!(action));
             });
         }
-        let Some(game) = price_hotkey::foreground_game() else {
+        let foreground = price_hotkey::foreground_game();
+        if foreground.is_some() {
+            check_clients = Instant::now();
+            background = None;
+        } else {
             if let Some(view) = surface.as_mut() {
                 view.hide()
             }
-            if !settings.radar {
-                publish("off", &json!([]));
-            } else if Instant::now() >= check_clients
-                || (previous["phase"] != "waiting-focus" && previous["phase"] != "waiting-game")
-            {
+            if (radar || resources.is_some()) && Instant::now() >= check_clients {
                 check_clients = Instant::now() + Duration::from_secs(2);
-                if price_hotkey::running_clients().is_empty() {
+                background = price_hotkey::game_windows()
+                    .into_iter()
+                    .next()
+                    .map(|(game, _, _)| game);
+                if background.is_none() {
                     reader = None;
                     retry = None;
-                    publish("waiting-game", &json!([]));
-                } else {
-                    publish("waiting-focus", &previous["targets"]);
                 }
             }
-            continue;
-        };
-        if surface.is_none() {
+            if !radar {
+                publish("off", &json!([]));
+            } else if background.is_none() {
+                publish("waiting-game", &json!([]));
+            } else {
+                publish("waiting-focus", &previous["targets"]);
+            }
+        }
+        if settings.enabled && foreground.is_some() && surface.is_none() {
             match surface::Surface::new(&root) {
                 Ok(view) => surface = Some(view),
                 Err(error) => {
                     publish(error, &json!([]));
                     settings.enabled = false;
-                    continue;
+                    if resources.is_none() {
+                        continue;
+                    }
                 }
             }
         }
-        let view = surface.as_mut().unwrap();
-        let mut frame = Value::Null;
-        if settings.radar {
+        let sample_due = resources.is_some() && Instant::now() >= next_read;
+        if let Some(game) = foreground.as_ref().or(background.as_ref())
+            && (sample_due || (radar && foreground.is_some()))
+        {
             if reader.as_ref().is_some_and(|r| r.pid != game.pid) {
                 reader = None;
             }
-            if reader.is_none() && retry.is_none_or(|at| Instant::now() >= at) {
-                publish("connecting", &json!([]));
-                view.show(
-                    game.hwnd,
-                    &Value::Null,
-                    &settings,
-                    "connecting",
-                    timer_visible,
-                    calculator_visible,
-                );
-                match reader::Reader::open(&game, &root) {
+            if reader.is_none()
+                && retry.is_none_or(|(pid, at, _)| pid != game.pid || Instant::now() >= at)
+            {
+                if radar
+                    && foreground.is_some()
+                    && let Some(view) = surface.as_mut()
+                {
+                    publish("connecting", &json!([]));
+                    view.show(
+                        game.hwnd,
+                        &Value::Null,
+                        &settings,
+                        "connecting",
+                        timer_visible,
+                        calculator_visible,
+                    );
+                }
+                if let Some(sink) = &resources {
+                    let _ = sink.try_send(ResourceSample {
+                        at: Instant::now(),
+                        foreground_pid: None,
+                        result: Err("connecting"),
+                    });
+                }
+                match reader::Reader::open(game, &root) {
                     Ok(r) => {
                         reader = Some(r);
                         retry = None
                     }
                     Err(reason) => {
-                        publish(reason, &json!([]));
-                        retry = Some(Instant::now() + Duration::from_secs(10));
+                        let delay = if resources.is_some() { 2 } else { 10 };
+                        retry = Some((
+                            game.pid,
+                            Instant::now() + Duration::from_secs(delay),
+                            reason,
+                        ));
                     }
                 }
             }
+        }
+        if sample_due && let Some(sink) = &resources {
+            let at = Instant::now();
+            next_read = at + Duration::from_millis(100);
+            let result = match &reader {
+                Some(engine) => engine.resources(),
+                None => Err(retry.map_or("waiting-game", |(_, _, reason)| reason)),
+            };
+            let _ = sink.try_send(ResourceSample {
+                at,
+                foreground_pid: foreground.as_ref().map(|g| g.pid),
+                result,
+            });
+        }
+        let (Some(game), Some(view)) = (foreground, surface.as_mut()) else {
+            continue;
+        };
+        let mut frame = Value::Null;
+        if radar {
+            if let Some((_, _, reason)) = retry {
+                publish(reason, &json!([]));
+            }
             let mut bounds = RECT::default();
-            if let Some(engine) = reader.as_ref()
+            if let Some(engine) = reader.as_mut()
                 && unsafe { GetClientRect(game.hwnd, &mut bounds) } != 0
             {
-                match engine.frame(
-                    bounds.right,
-                    bounds.bottom,
-                    &serde_json::to_string(&settings).unwrap(),
-                ) {
+                match engine.enable_radar(&root).and_then(|_| {
+                    engine.frame(
+                        bounds.right,
+                        bounds.bottom,
+                        &serde_json::to_string(&settings).unwrap(),
+                    )
+                }) {
                     Ok(value) => {
                         frame = value;
                         if frame["log"].is_array() {
@@ -290,8 +378,11 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
                     }
                     Err(reason) => {
                         publish(reason, &json!([]));
-                        reader = None;
-                        retry = Some(Instant::now() + Duration::from_secs(10));
+                        if resources.is_none() {
+                            reader = None;
+                            retry =
+                                Some((game.pid, Instant::now() + Duration::from_secs(10), reason));
+                        }
                     }
                 }
             }

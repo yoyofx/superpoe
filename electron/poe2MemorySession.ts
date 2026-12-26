@@ -119,6 +119,7 @@ export class Poe2MemorySession {
 export class Poe2MemoryCoordinator {
   private readonly session = new Poe2MemorySession()
   private readonly consumers = new Set<Poe2MemoryConsumer>()
+  private pending?: { pid: number; promise: Promise<Poe2MemoryConnectionResult> }
 
   get pid(): number | undefined {
     return this.session.pid
@@ -142,11 +143,22 @@ export class Poe2MemoryCoordinator {
 
   release(consumer: Poe2MemoryConsumer): void {
     this.consumers.delete(consumer)
-    if (!this.consumers.size) this.session.close()
+    if (!this.consumers.size) {
+      this.pending = undefined
+      this.session.close()
+    }
   }
 
   async connect(pid: number): Promise<Poe2MemoryConnectionResult> {
-    return this.session.connect(pid)
+    if (this.session.pid === pid && this.session.gameStatesSlot) return { status: 'connected', pid }
+    if (this.pending?.pid === pid) return this.pending.promise
+    const pending = { pid, promise: this.session.connect(pid) }
+    this.pending = pending
+    try {
+      return await pending.promise
+    } finally {
+      if (this.pending === pending) this.pending = undefined
+    }
   }
 
   read(address: number, size: number): Buffer | undefined {
@@ -159,6 +171,7 @@ export class Poe2MemoryCoordinator {
 
   close(): void {
     this.consumers.clear()
+    this.pending = undefined
     this.session.close()
   }
 }

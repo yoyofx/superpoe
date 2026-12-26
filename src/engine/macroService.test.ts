@@ -78,6 +78,22 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('macro service input and execution boundaries', () => {
+  it('only sends potion input outside capture and recording, independently of the macro switch', async () => {
+    const { service, keyboard, output } = createService()
+    service.start()
+    expect(await service.sendAction('keyboard', 'vk:49')).toBe(true)
+    expect(keyboard.suppress).toHaveBeenCalledWith('vk:49')
+    const capture = service.captureTrigger('keyboard')
+    expect(await service.sendAction('keyboard', 'vk:49')).toBe(false)
+    service.cancelCapture()
+    await capture
+    service.startRecording('keyboard', 'one')
+    expect(await service.sendAction('keyboard', 'vk:49')).toBe(false)
+    service.dispose()
+    expect(await service.sendAction('keyboard', 'vk:49')).toBe(false)
+    expect(output.tap).toHaveBeenCalledExactlyOnceWith('vk:49')
+  })
+
   it('does not poll by default and detects only the explicitly requested device', async () => {
     const { service, keyboard, controller, feedback } = createService()
     service.start()
@@ -158,11 +174,15 @@ describe('macro service input and execution boundaries', () => {
     expect(fakes.pads[0].connectDevice).toHaveBeenCalledTimes(1)
     service.setGlobalEnabled(true)
     expect(service.getState().virtualGamepad.connected).toBe(false)
+    expect(await service.sendAction('controller', 'dpad:left')).toBe(false)
+    expect(fakes.pads[0].tap).not.toHaveBeenCalled()
     expect(controller.start).not.toHaveBeenCalled()
     fakes.slots.push(0)
     await vi.advanceTimersByTimeAsync(50)
     await Promise.all([first, second])
     expect(fakes.pads[0].setExpectedSlot).toHaveBeenLastCalledWith(0)
+    expect(await service.sendAction('controller', 'dpad:left')).toBe(true)
+    expect(fakes.pads[0].tap).toHaveBeenCalledExactlyOnceWith('dpad:left')
     expect(controller.start).toHaveBeenCalledWith([])
     expect(service.getState().virtualGamepad.enabled).toBe(true)
     service.dispose()

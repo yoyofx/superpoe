@@ -65,6 +65,8 @@ import { TimerWindowManager } from './timerWindow.js'
 import { MainWindowFrameController } from './mainWindowFrame.js'
 import { MacroService } from './macroService.js'
 import type { MacroInputMode } from '../src/types/macro.js'
+import { AutoPotionService } from './autoPotionService.js'
+import type { AutoPotionResource } from './autoPotionService.js'
 import { marketEnhancementWindowBounds } from './marketWindowBounds.js'
 import { campaignSegmentForAreaId } from './campaignAreaRules.js'
 import type { CampaignLogTrackingState } from '../src/types/campaignStats.js'
@@ -511,6 +513,7 @@ function handleReferencePoeNinjaImport(event: ReferencePoeNinjaImportEvent): voi
 let tradeProvider: OfficialTradeProvider | null = null
 let gameWindowService: GameWindowService | null = null
 let macroService: MacroService | null = null
+let autoPotionService: AutoPotionService | null = null
 let gameOverlayProbe: GameOverlayProbe | null = null
 let poe2MemoryCoordinator: Poe2MemoryCoordinator | null = null
 let marketMonitoring: MarketMonitoringCoordinator | null = null
@@ -1803,6 +1806,20 @@ function createWindow(): BrowserWindow {
     )
     macroService.start()
     poe2MemoryCoordinator = new Poe2MemoryCoordinator()
+    autoPotionService?.dispose()
+    autoPotionService = new AutoPotionService(
+      userDataPath,
+      poe2MemoryCoordinator,
+      () => {
+        const state = gameWindowService?.getState()
+        return state && (state.status === 'foreground' || state.status === 'background')
+          ? { pid: state.pid, foreground: state.status === 'foreground' && gameWindowService?.getForegroundClient()?.pid === state.pid }
+          : undefined
+      },
+      () => macroService?.canSendControllerAction() === true,
+      (device, code) => macroService?.sendAction(device, code) ?? Promise.reject(new Error('按键精灵输入服务不可用')),
+      state => { if (!window.isDestroyed()) window.webContents.send('auto-potion:state-changed', state) },
+    )
     const settingsUrl = new URL(rendererUrl ?? 'app://localhost/index.html')
     settingsUrl.searchParams.set('surface', 'game-radar-settings')
     gameOverlayProbe = new GameOverlayProbe(
@@ -1870,6 +1887,8 @@ function createWindow(): BrowserWindow {
   window.on('closed', () => {
     gameOverlayProbe?.dispose()
     gameOverlayProbe = null
+    autoPotionService?.dispose()
+    autoPotionService = null
     macroService?.dispose()
     macroService = null
     gameWindowService?.stop()
@@ -2761,6 +2780,23 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   ipcMain.handle('macro:stop-all', (event) => {
     requireMainWindowSender(event)
     macroService?.stopAll()
+  })
+  ipcMain.handle('auto-potion:get-state', (event) => {
+    requireMainWindowSender(event)
+    if (!autoPotionService) throw new Error('自动喝药仅支持 Windows')
+    return autoPotionService.getState()
+  })
+  ipcMain.handle('auto-potion:set-enabled', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (typeof value !== 'boolean' || !autoPotionService) throw new Error('Invalid auto potion switch')
+    return autoPotionService.setEnabled(value)
+  })
+  ipcMain.handle('auto-potion:update-resource', (event, resource: unknown, value: unknown) => {
+    requireMainWindowSender(event)
+    if ((resource !== 'life' && resource !== 'mana') || !value || typeof value !== 'object' || JSON.stringify(value).length > 4_096 || !autoPotionService) {
+      throw new Error('Invalid auto potion resource configuration')
+    }
+    return autoPotionService.updateResource(resource as AutoPotionResource, value)
   })
   powerMonitor.on('resume', () => marketMonitoring?.refreshTargets())
 
@@ -5035,6 +5071,8 @@ app.on('quit', (_event, exitCode) => {
 app.on('before-quit', () => {
   isQuitting = true
   clientLogger.info('app', 'before-quit')
+  autoPotionService?.dispose()
+  autoPotionService = null
   macroService?.dispose()
   macroService = null
   disposeTimerServices()

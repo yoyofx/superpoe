@@ -1246,11 +1246,6 @@ fn main() -> std::process::ExitCode {
         "previewUpdate.downloadTestStatus".into(),
     ]);
     #[cfg(all(windows, feature = "market"))]
-    let _macros = {
-        capabilities.host.extend(["macros.command".into(), "macros.installDriver".into()]);
-        macros::start(&host, &data, &repo)
-    };
-    #[cfg(all(windows, feature = "market"))]
     let _overlays = {
         capabilities.host.extend([
             "overlays.read".into(),
@@ -1259,6 +1254,15 @@ fn main() -> std::process::ExitCode {
             "overlays.calculatorVisible".into(),
         ]);
         overlays::start(&host, &data)
+    };
+    #[cfg(all(windows, feature = "market"))]
+    let _macros = {
+        capabilities.host.extend([
+            "macros.command".into(),
+            "macros.installDriver".into(),
+            "autoPotion.command".into(),
+        ]);
+        macros::start(&host, &data, &repo, _overlays.resource_control())
     };
     #[cfg(feature = "market")]
     let _price_hotkey = {

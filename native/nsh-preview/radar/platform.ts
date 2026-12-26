@@ -38,13 +38,17 @@ class Block extends Uint8Array {
 }
 export class Poe2MemoryCoordinator {
   private _pid?: number
+  private readonly consumers = new Set<string>()
   get pid() { return this._pid }
   get gameStatesSlot() { return this._pid === undefined ? 0 : gameSlot }
   get moduleBase() { return moduleBase }
   get cullRva() { return cullOffset }
-  acquire(_consumer: string) {}
-  release(_consumer: string) { this.close() }
-  close() { this._pid = undefined }
+  acquire(consumer: string) { this.consumers.add(consumer) }
+  release(consumer: string) {
+    this.consumers.delete(consumer)
+    if (!this.consumers.size) this.close()
+  }
+  close() { this.consumers.clear(); this._pid = undefined }
   async connect(pid: number) {
     this._pid = pid
     return { status: 'connected' as const, pid }

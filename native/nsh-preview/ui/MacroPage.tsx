@@ -3,6 +3,7 @@ import type { MacroDefinition, MacroInputFeedback, MacroInputMode, MacroState, M
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { MacroControllerSetup } from './MacroControllerSetup'
+import { AutoPotionPanel } from './AutoPotionPanel'
 import { Button } from 'nsh/base'
 import { InterfaceDialog as Dialog } from './interfaceScale'
 import { Command, Icon, focusRing, panel } from './WorkbenchShell'
@@ -344,6 +345,7 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
           <Toggle icon="ShieldCheck" on={!!state()?.gameOnly}
             label={state()?.gameOnly ? t('Only in game', '仅在游戏内运行', '僅在遊戲內執行', '게임에서만 실행') : t('All windows', '所有窗口运行', '所有視窗執行', '모든 창에서 실행')}
             hint={t('Execution scope', '运行范围', '執行範圍', '실행 범위')} press={() => void command('setGameOnly', !state()?.gameOnly)} />
+          <AutoPotionPanel t={t} locked={editingLocked()} gamepadConnected={!!state()?.virtualGamepad.connected} />
           <View style={row}>
             <Toggle icon="Gamepad2" on={!!state()?.virtualGamepad.enabled}
               accessibilityLabel={state()?.virtualGamepad.enabled ? t('Disable virtual controller', '关闭虚拟手柄', '關閉虛擬手柄', '가상 컨트롤러 끄기') : t('Enable virtual controller', '开启虚拟手柄', '開啟虛擬手柄', '가상 컨트롤러 켜기')}

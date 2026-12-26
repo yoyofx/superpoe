@@ -139,10 +139,93 @@ fn workspace_creates_saves_reopens_and_deletes_a_sprite() {
     host.handle("settings.read", |call| {
         call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
     });
-    let _worker = start(&host, dir.path(), dir.path());
-    caps.host.push("macros.command".into());
+    let (control, subscriptions) = mpsc::channel();
+    let _worker = start(&host, dir.path(), dir.path(), move |sink| {
+        control.send(sink).map_err(|e| e.to_string())
+    });
+    caps.host
+        .extend(["macros.command".into(), "autoPotion.command".into()]);
     let mut page = Page::start(preview_config(host, caps));
     page.press("Key Sprites");
+    page.press("Enable auto potion");
+    page.wait_for("separate auto potion switch", |nodes| {
+        nodes
+            .enabled("Disable auto potion")
+            .and(nodes.enabled("Key sprites disabled"))
+    });
+    let sink = subscriptions
+        .recv_timeout(Duration::from_secs(2))
+        .unwrap()
+        .unwrap();
+    sink.send(crate::overlays::ResourceSample {
+        at: Instant::now(),
+        foreground_pid: None,
+        result: Ok(json!({
+            "life":{"current":54,"maximum":100,"percent":54},
+            "mana":{"current":30,"maximum":100,"percent":30},
+            "updatedAt":1,
+        })),
+    })
+    .unwrap();
+    page.press("Open auto potion settings");
+    page.wait_for("default resource thresholds", |nodes| {
+        (nodes.input_value("Life threshold") == Some("60")
+            && nodes.input_value("Mana threshold") == Some("35")
+            && nodes.count_text("54%") == 1
+            && nodes.count_text("30%") == 1)
+            .then_some(())
+    });
+    let life = page.wait_for("life input", |nodes| nodes.enabled("Life threshold"));
+    page.control.dispatch_event(
+        life,
+        nsh_core::EventKind::ChangeText,
+        nsh_core::EventPayload::Text {
+            text: "68".into(),
+            count: 1,
+        },
+    );
+    page.control.dispatch_event(
+        life,
+        nsh_core::EventKind::Blur,
+        nsh_core::EventPayload::None,
+    );
+    page.flush();
+    page.press("Life · Input");
+    page.press("Life · Keyboard");
+    page.wait_for("unbound keyboard", |nodes| {
+        (nodes.count_text("Set key") == 1).then_some(())
+    });
+    page.press("Close auto potion settings");
+    page.wait_for("dismiss potion dialog", |nodes| {
+        nodes.input_value("Life threshold").is_none().then_some(())
+    });
+    page.press("Open auto potion settings");
+    page.wait_for("saved keyboard and threshold", |nodes| {
+        (nodes.input_value("Life threshold") == Some("68") && nodes.count_text("Set key") == 1)
+            .then_some(())
+    });
+    page.press("Life · Input");
+    page.press("Life · Controller");
+    page.wait_for("restored controller", |nodes| {
+        (nodes.count_text("Controller · 十字键左") == 1).then_some(())
+    });
+    page.press("Close auto potion settings");
+    page.wait_for("dismiss restored potion dialog", |nodes| {
+        nodes.input_value("Life threshold").is_none().then_some(())
+    });
+    let stored = potion::Potions::open(dir.path()).unwrap().state();
+    assert_eq!(stored["config"]["life"]["thresholdPercent"], 68);
+    assert_eq!(stored["config"]["life"]["binding"]["code"], "dpad:left");
+    page.press("Disable auto potion");
+    page.wait_for("auto potion disabled", |nodes| {
+        nodes.enabled("Enable auto potion")
+    });
+    assert!(
+        subscriptions
+            .recv_timeout(Duration::from_secs(2))
+            .unwrap()
+            .is_none()
+    );
     page.press("Open controller setup");
     page.press("Close controller setup");
     page.press("New sprite");

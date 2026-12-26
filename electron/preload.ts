@@ -159,6 +159,17 @@ if (process.platform === 'win32') contextBridge.exposeInMainWorld('pob2Macros', 
   },
 })
 
+if (process.platform === 'win32') contextBridge.exposeInMainWorld('pob2AutoPotion', {
+  getState: () => ipcRenderer.invoke('auto-potion:get-state') as Promise<import('../src/types/autoPotion.js').AutoPotionState>,
+  setEnabled: (enabled: boolean) => ipcRenderer.invoke('auto-potion:set-enabled', enabled) as Promise<import('../src/types/autoPotion.js').AutoPotionState>,
+  updateResource: (resource: import('../src/types/autoPotion.js').AutoPotionResourceKey, value: import('../src/types/autoPotion.js').AutoPotionResourceConfig) => ipcRenderer.invoke('auto-potion:update-resource', resource, value) as Promise<import('../src/types/autoPotion.js').AutoPotionState>,
+  onStateChanged: (callback: (state: import('../src/types/autoPotion.js').AutoPotionState) => void) => {
+    const handler = (_event: unknown, state: import('../src/types/autoPotion.js').AutoPotionState) => callback(state)
+    ipcRenderer.on('auto-potion:state-changed', handler)
+    return () => { ipcRenderer.removeListener('auto-potion:state-changed', handler) }
+  },
+})
+
 contextBridge.exposeInMainWorld('superpoePriceCheck', {
   open: (request: import('../src/types/market.js').PriceCheckOpenRequest) => ipcRenderer.invoke('price-check:open', request),
 })

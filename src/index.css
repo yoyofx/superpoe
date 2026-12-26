@@ -30372,3 +30372,93 @@ body,
   .macro-execution-tabs { width: 100%; }
   .macro-execution-tab { min-width: 0; flex: 1 1 0; }
 }
+
+.auto-potion-panel { margin-top: 14px; padding: 17px; border: 1px solid #2c2c2c; border-radius: 18px; background: linear-gradient(180deg, rgba(17, 17, 17, .98), rgba(7, 7, 7, .99)); box-shadow: 0 18px 42px rgba(0, 0, 0, .34), inset 0 1px rgba(255, 255, 255, .035); }
+.auto-potion-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 1px 1px 15px; border-bottom: 1px solid #242424; }
+.auto-potion-panel-title { min-width: 0; display: flex; align-items: center; gap: 12px; }
+.auto-potion-panel-icon { display: inline-flex; width: 40px; height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; border: 1px solid #3b5945; border-radius: 13px; background: rgba(40, 77, 50, .16); color: #a8dfb7; }
+.auto-potion-panel-icon svg { width: 20px; height: 20px; }
+.auto-potion-panel-title > div { min-width: 0; }
+.auto-potion-eyebrow { color: #808080; font-size: 9px; font-weight: 700; letter-spacing: .11em; }
+.auto-potion-panel-title h2 { margin: 3px 0 2px; color: #ededed; font-size: 17px; font-weight: 650; }
+.auto-potion-panel-title p { margin: 0; color: #8b8b8b; font-size: 11px; line-height: 1.5; }
+.auto-potion-toggle { display: inline-flex; min-width: 124px; min-height: 38px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid #383838; border-radius: 12px; background: #101010; color: #aaa; font-size: 11px; font-weight: 650; cursor: pointer; transition: border-color .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease; }
+.auto-potion-toggle svg { width: 15px; height: 15px; }
+.auto-potion-toggle:hover:not(:disabled) { border-color: #666; background: #151515; color: #eee; }
+.auto-potion-toggle.on { border-color: #477452; background: linear-gradient(105deg, rgba(39, 86, 52, .35), rgba(12, 17, 13, .96)); color: #b8e4c2; box-shadow: 0 0 18px rgba(89, 160, 105, .13), inset 0 1px rgba(255, 255, 255, .035); }
+.auto-potion-toggle:disabled { cursor: default; opacity: .58; }
+.auto-potion-resources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 13px; }
+.auto-potion-resource { min-width: 0; padding: 13px; border: 1px solid #292929; border-radius: 14px; background: linear-gradient(180deg, rgba(14, 14, 14, .96), rgba(8, 8, 8, .98)); box-shadow: inset 0 1px rgba(255, 255, 255, .025); }
+.auto-potion-resource-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.auto-potion-resource-icon { display: inline-flex; width: 30px; height: 30px; flex: 0 0 auto; align-items: center; justify-content: center; border: 1px solid #573c3d; border-radius: 10px; background: rgba(100, 48, 49, .15); color: #dc9696; }
+.auto-potion-resource.mana .auto-potion-resource-icon { border-color: #384b5d; background: rgba(44, 72, 103, .16); color: #91b7de; }
+.auto-potion-resource-icon svg { width: 16px; height: 16px; }
+.auto-potion-resource-head > div { min-width: 0; display: grid; gap: 2px; }
+.auto-potion-resource-head h3 { margin: 0; color: #e7e7e7; font-size: 13px; font-weight: 650; }
+.auto-potion-resource-head small { overflow: hidden; color: #828282; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.auto-potion-resource-percent { margin-left: auto; color: #e4aaaa; font-size: 19px; font-variant-numeric: tabular-nums; font-weight: 650; }
+.auto-potion-resource.mana .auto-potion-resource-percent { color: #a7c8e9; }
+.auto-potion-resource-controls { display: grid; grid-template-columns: minmax(90px, .62fr) minmax(100px, .78fr) minmax(135px, 1.1fr); align-items: end; gap: 8px; margin-top: 12px; }
+.auto-potion-threshold, .auto-potion-device { min-width: 0; display: grid; gap: 5px; color: #858585; font-size: 9px; }
+.auto-potion-number { display: flex; height: 32px; align-items: center; gap: 5px; padding: 0 8px; border: 1px solid #303030; border-radius: 9px; background: #060606; color: #bdbdbd; }
+.auto-potion-number:focus-within { border-color: #587260; box-shadow: 0 0 0 2px rgba(88, 114, 96, .12); }
+.auto-potion-number input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #e5e5e5; font-size: 12px; font-variant-numeric: tabular-nums; }
+.auto-potion-number b { color: #777; font-size: 10px; font-weight: 500; }
+.auto-potion-device select { width: 100%; height: 32px; padding: 0 8px; border: 1px solid #303030; border-radius: 9px; outline: 0; background: #060606; color: #d0d0d0; font-size: 10px; }
+.auto-potion-device select:focus { border-color: #587260; }
+.auto-potion-binding { min-width: 0; height: 32px; min-height: 32px; justify-content: flex-start; gap: 6px; overflow: hidden; padding: 0 8px; border-radius: 9px; font-size: 9px; }
+.auto-potion-binding > svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.auto-potion-binding > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auto-potion-binding > svg:last-child:not(:first-child) { margin-left: auto; color: #a8dfb7; }
+.auto-potion-inline-hint { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: #ae9c73; font-size: 9px; line-height: 1.4; }
+.auto-potion-inline-hint svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.auto-potion-status { display: flex; align-items: center; gap: 7px; min-height: 31px; margin-top: 11px; padding: 0 9px; border: 1px solid #292929; border-radius: 9px; background: rgba(0, 0, 0, .32); color: #929292; font-size: 9px; }
+.auto-potion-status strong { color: #aaa; font-weight: 550; }
+.auto-potion-status > span:last-child { margin-left: auto; color: #737373; font-variant-numeric: tabular-nums; }
+.auto-potion-status-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #777; }
+.auto-potion-status.ready { border-color: #314e38; background: rgba(30, 70, 42, .1); }
+.auto-potion-status.ready .auto-potion-status-dot { background: #71bd87; box-shadow: 0 0 8px rgba(113, 189, 135, .55); }
+.auto-potion-status.waiting .auto-potion-status-dot { background: #c5a75f; box-shadow: 0 0 8px rgba(197, 167, 95, .32); }
+.auto-potion-notice { margin-top: 8px; color: #d49a90; font-size: 10px; }
+.auto-potion-spin { animation: auto-potion-rotate .8s linear infinite; }
+@keyframes auto-potion-rotate { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .auto-potion-panel-head { align-items: flex-start; flex-direction: column; }
+  .auto-potion-toggle { align-self: stretch; }
+  .auto-potion-resources { grid-template-columns: 1fr; }
+}
+@media (max-width: 440px) {
+  .auto-potion-resource-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .auto-potion-binding { grid-column: 1 / -1; }
+}
+
+.auto-potion-toolbar-group { flex: 0 1 auto; }
+.auto-potion-toolbar-toggle { min-width: 220px; }
+.auto-potion-toolbar-mark { color: #a76f72; }
+.auto-potion-toolbar-toggle.on .auto-potion-toolbar-mark { color: #e19b9e; }
+.auto-potion-toolbar-toggle.on { border-color: #704649; background: linear-gradient(105deg, rgba(90, 41, 43, .27), rgba(10, 10, 10, .95)); }
+.auto-potion-toolbar-toggle.on .macro-control-switch { border-color: #9b555a; background: #3b1d20; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45), 0 0 10px rgba(180, 82, 88, .2); }
+.auto-potion-toolbar-toggle.on .macro-control-switch i { background: #e2878d; box-shadow: 0 0 8px rgba(226, 135, 141, .55); }
+.auto-potion-backdrop { z-index: 10000; backdrop-filter: blur(5px); }
+.auto-potion-dialog { width: min(820px, calc(100vw - 40px)); max-height: min(680px, calc(100vh - 40px)); overflow: auto; border: 1px solid #2e2e2e; border-radius: 18px; background: #050505; box-shadow: 0 28px 90px rgba(0, 0, 0, .78), 0 0 0 1px rgba(161, 214, 174, .08); }
+.auto-potion-dialog .auto-potion-panel { margin: 0; border: 0; border-radius: 17px; box-shadow: none; }
+.auto-potion-dialog .auto-potion-panel-head { align-items: center; padding: 1px 1px 15px; }
+.auto-potion-dialog-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.auto-potion-dialog-toggle { min-height: 34px; padding: 4px 9px 4px 12px; font-size: 10px; }
+.auto-potion-dialog-toggle > svg { width: 13px; height: 13px; }
+.auto-potion-dialog-toggle .macro-control-switch { margin-left: 2px; }
+.auto-potion-dialog .auto-potion-resources { padding-top: 15px; }
+@media (max-width: 1080px) {
+  .auto-potion-toolbar-toggle { min-width: 190px; }
+}
+@media (max-width: 760px) {
+  .auto-potion-toolbar-group { width: 100%; }
+  .auto-potion-toolbar-toggle { min-width: 0; flex: 1 1 auto; }
+  .auto-potion-dialog .auto-potion-panel-head { align-items: flex-start; flex-direction: row; }
+  .auto-potion-dialog .auto-potion-panel-title p { max-width: 48vw; }
+}
+@media (max-width: 520px) {
+  .auto-potion-dialog .auto-potion-panel-head { align-items: stretch; flex-direction: column; }
+  .auto-potion-dialog .auto-potion-panel-title p { max-width: none; }
+  .auto-potion-dialog-actions { justify-content: flex-end; }
+}

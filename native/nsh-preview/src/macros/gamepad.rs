@@ -360,6 +360,7 @@ mod windows {
         tracker: Tracker,
         physical: Report,
         macros: Report,
+        potion: Option<(Report, Instant)>,
         error: Option<String>,
         driver_unavailable: bool,
     }
@@ -373,6 +374,7 @@ mod windows {
                 tracker: Tracker::default(),
                 physical: Report::default(),
                 macros: Report::default(),
+                potion: None,
                 error: None,
                 driver_unavailable: false,
             }
@@ -464,6 +466,7 @@ mod windows {
 
         pub(crate) fn disconnect(&mut self) {
             self.session = None;
+            self.potion = None;
             self.macros = Report::default();
             self.physical = Report::default();
             self.tracker = Tracker::default();
@@ -486,28 +489,54 @@ mod windows {
                 return Err("实体手柄已断开".into());
             }
             self.physical = physical;
-            if let Some(session) = &self.session {
-                if let Err(error) = session.update(self.physical.merged(self.macros)) {
-                    self.disconnect();
-                    self.error = Some(error.clone());
-                    return Err(error);
-                }
+            if self.potion.is_some_and(|(_, due)| Instant::now() >= due) {
+                self.potion = None;
+            }
+            if self.connected() {
+                self.update()?;
             }
             Ok(events)
         }
 
         pub(crate) fn set_button(&mut self, code: &str, down: bool) -> Result<(), String> {
-            let mut next = self.macros;
-            next.set_button(code, down)?;
+            self.macros.set_button(code, down)?;
+            self.update()
+        }
+
+        pub(crate) fn tap_potion(&mut self, code: &str) -> Result<bool, String> {
+            if !self.connected() {
+                return Err("请先连接虚拟手柄".into());
+            }
+            if self.potion.is_some() {
+                return Ok(false);
+            }
+            let mut report = Report::default();
+            report.set_button(code, true)?;
+            self.potion = Some((report, Instant::now() + Duration::from_millis(50)));
+            self.update()?;
+            Ok(true)
+        }
+
+        pub(crate) fn release_potion(&mut self) -> Result<(), String> {
+            if self.potion.take().is_some() {
+                self.update()?;
+            }
+            Ok(())
+        }
+
+        fn update(&mut self) -> Result<(), String> {
             let Some(session) = &self.session else {
                 return Err("虚拟手柄未连接".to_owned());
             };
-            if let Err(error) = session.update(self.physical.merged(next)) {
+            let mut report = self.physical.merged(self.macros);
+            if let Some((potion, _)) = self.potion {
+                report = report.merged(potion);
+            }
+            if let Err(error) = session.update(report) {
                 self.disconnect();
                 self.error = Some(error.clone());
                 return Err(error);
             }
-            self.macros = next;
             Ok(())
         }
     }
@@ -626,6 +655,12 @@ mod tests {
         );
         action.set_button("trigger:lt", false).unwrap();
         assert_eq!(physical.merged(action).left_trigger, 42);
+        let mut potion = Report::default();
+        potion.set_button("button:b", true).unwrap();
+        let combined = physical.merged(action).merged(potion);
+        action.set_button("button:b", false).unwrap();
+        assert_eq!(physical.merged(action).merged(potion), combined);
+        assert_eq!(physical.merged(action), physical);
         assert!(action.set_button("bad", true).is_err());
         assert!(valid_button("dpad:up"));
         assert!(!valid_button("button:guide"));

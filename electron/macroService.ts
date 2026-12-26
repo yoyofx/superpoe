@@ -151,7 +151,7 @@ export class MacroService {
 
   private syncInputSources(): void {
     const mode = this.capture?.mode ?? this.recording?.mode
-    const passthrough = !this.virtualGamepadConnection && this.virtualGamepadEnabled && this.virtualGamepad.status().connected && this.virtualGamepad.getUserIndex() != null
+    const passthrough = this.canSendControllerAction()
     if (!this.started) {
       this.keyboardInput.stop()
       this.controllerInput.stop()
@@ -279,6 +279,17 @@ export class MacroService {
     this.persist()
     this.publish()
     return this.snapshot()
+  }
+
+  canSendControllerAction(): boolean {
+    return !this.virtualGamepadConnection && this.virtualGamepadEnabled && this.virtualGamepad.status().connected && this.virtualGamepad.getUserIndex() != null
+  }
+
+  async sendAction(device: MacroInputMode, code: string): Promise<boolean> {
+    if (!this.started || this.capture || this.recording || !this.isGameForeground()) return false
+    if (device === 'controller' && !this.canSendControllerAction()) return false
+    await this.executeAction(device, code)
+    return true
   }
 
   saveMacro(value: unknown): MacroState {

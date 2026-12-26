@@ -1,5 +1,6 @@
 mod gamepad;
 mod keyboard;
+mod potion;
 #[cfg(test)]
 mod tests;
 
@@ -474,6 +475,22 @@ impl Service {
         }
     }
 
+    fn send_potion(&mut self, pid: u32, input: &Input) -> Result<bool, String> {
+        if self.listening().is_some()
+            || price_hotkey::foreground_game().is_none_or(|g| g.pid != pid)
+        {
+            return Ok(false);
+        }
+        match input.device {
+            Device::Keyboard => {
+                self.keys.suppress(&input.code);
+                keyboard::tap(&input.code)?;
+                Ok(true)
+            }
+            Device::Controller => self.pad.tap_potion(&input.code),
+        }
+    }
+
     fn tick(&mut self) {
         let now = Instant::now();
         let listening = self.listening();
@@ -568,7 +585,7 @@ impl Service {
 }
 
 pub struct Worker(
-    mpsc::Sender<Option<HostCall>>,
+    mpsc::Sender<Option<(HostCall, bool)>>,
     Option<thread::JoinHandle<()>>,
 );
 
@@ -581,28 +598,39 @@ impl Drop for Worker {
     }
 }
 
-pub fn start(host: &HostChannel, root: &Path, repo: &Path) -> Worker {
-    let (tx, rx) = mpsc::channel::<Option<HostCall>>();
-    let sender = tx.clone();
-    host.handle("macros.command", move |call| {
-        if let Err(mpsc::SendError(Some(call))) = sender.send(Some(call)) {
-            call.reject("Macro service unavailable")
-        }
-    });
+pub fn start(
+    host: &HostChannel,
+    root: &Path,
+    repo: &Path,
+    control: impl Fn(Option<mpsc::SyncSender<crate::overlays::ResourceSample>>) -> Result<(), String>
+    + Send
+    + 'static,
+) -> Worker {
+    let (tx, rx) = mpsc::channel::<Option<(HostCall, bool)>>();
+    for (name, potion) in [("macros.command", false), ("autoPotion.command", true)] {
+        let sender = tx.clone();
+        host.handle(name, move |call| {
+            if let Err(mpsc::SendError(Some((call, _)))) = sender.send(Some((call, potion))) {
+                call.reject("Macro service unavailable")
+            }
+        });
+    }
     crate::bind(host, "macros.installDriver", install_driver);
     let (host, root, repo) = (host.clone(), root.to_owned(), repo.to_owned());
     let thread = thread::spawn(move || {
         let mut service = match Service::open(host, &root, &repo) {
             Ok(service) => service,
             Err(error) => {
-                while let Ok(Some(call)) = rx.recv() {
+                while let Ok(Some((call, _))) = rx.recv() {
                     call.reject(error.clone())
                 }
                 return;
             }
         };
+        let mut potions = potion::Potions::open(&root);
         loop {
             let active = service.keys.active()
+                || potions.as_ref().is_ok_and(|p| p.enabled())
                 || service.pad.connected()
                 || service.listening().is_some()
                 || !service.runs.is_empty();
@@ -611,6 +639,17 @@ pub fn start(host: &HostChannel, root: &Path, repo: &Path) -> Worker {
                     Ok(call) => call,
                     Err(mpsc::RecvTimeoutError::Timeout) => {
                         service.tick();
+                        if let Ok(p) = &mut potions {
+                            let connected = service.pad.connected();
+                            if p.poll(|pid, input| service.send_potion(pid, input)) {
+                                let _ = service.host.send("autoPotionState", p.state());
+                            }
+                            if connected && !service.pad.connected() {
+                                service.stop(None);
+                                service.watch();
+                                service.publish();
+                            }
+                        }
                         continue;
                     }
                     Err(_) => break,
@@ -618,7 +657,20 @@ pub fn start(host: &HostChannel, root: &Path, repo: &Path) -> Worker {
             } else {
                 rx.recv().ok().flatten()
             };
-            let Some(mut call) = request else { break };
+            let Some((mut call, is_potion)) = request else {
+                break;
+            };
+            if is_potion {
+                let result = potions.as_mut().map_err(|e| e.clone()).and_then(|p| {
+                    let result = p.command(call.take_data(), &control);
+                    if !p.enabled() {
+                        service.pad.release_potion()?;
+                    }
+                    result
+                });
+                call.reply(result);
+                continue;
+            }
             let result = serde_json::from_value(call.take_data())
                 .map_err(|_| "Invalid macro command".to_owned())
                 .and_then(|cmd| service.command(cmd));

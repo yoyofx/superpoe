@@ -79,10 +79,10 @@ pub struct Reader {
     pub pid: u32,
     context: Context,
     runtime: Runtime,
-    rules: std::sync::mpsc::Receiver<(String, String)>,
+    rules: Option<std::sync::mpsc::Receiver<(String, String)>>,
 }
 impl Reader {
-    pub fn open(game: &GameWindow, root: &Path) -> Result<Self, &'static str> {
+    pub fn open(game: &GameWindow, _root: &Path) -> Result<Self, &'static str> {
         let process = Process(unsafe {
             OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, 0, game.pid)
         });
@@ -123,9 +123,7 @@ impl Reader {
         fs::File::open(exe)
             .and_then(|file| file.take(256 * 1024 * 1024).read_to_end(&mut image))
             .map_err(|error| access_failure(error, "game-file", None))?;
-        let mut reader = Self::init(game.pid, process, module as usize, image)?;
-        reader.rules = super::rules::load(root.join("game-overlays"));
-        Ok(reader)
+        Self::init(game.pid, process, module as usize, image)
     }
     fn init(pid: u32, process: Process, base: usize, image: Vec<u8>) -> Result<Self, &'static str> {
         let runtime = Runtime::new().map_err(|_| "game-read")?;
@@ -161,15 +159,49 @@ impl Reader {
             pid,
             context,
             runtime,
-            rules: std::sync::mpsc::channel().1,
+            rules: None,
         })
     }
+    pub fn enable_radar(&mut self, root: &Path) -> Result<(), &'static str> {
+        self.enable_radar_with(|| super::rules::load(root.join("game-overlays")))
+    }
+
+    fn enable_radar_with(
+        &mut self,
+        load: impl FnOnce() -> std::sync::mpsc::Receiver<(String, String)>,
+    ) -> Result<(), &'static str> {
+        if self.rules.is_some() {
+            return Ok(());
+        }
+        self.context
+            .with(|ctx| -> rquickjs::Result<()> {
+                let radar: Object = ctx.globals().get("radar")?;
+                let enable: Function = radar.get("enableRadar")?;
+                enable.call(())
+            })
+            .map_err(|_| "game-read")?;
+        self.rules = Some(load());
+        Ok(())
+    }
+
+    pub fn resources(&self) -> Result<Value, &'static str> {
+        let data: String = self
+            .context
+            .with(|ctx| -> rquickjs::Result<String> {
+                let radar: Object = ctx.globals().get("radar")?;
+                let sample: Function = radar.get("resources")?;
+                sample.call(())
+            })
+            .map_err(|_| "game-read")?;
+        serde_json::from_str(&data).map_err(|_| "game-read")
+    }
+
     pub fn frame(&self, width: i32, height: i32, settings: &str) -> Result<Value, &'static str> {
         let data: String = self
             .context
             .with(|ctx| -> rquickjs::Result<String> {
                 let radar: Object = ctx.globals().get("radar")?;
-                for (source, contents) in self.rules.try_iter() {
+                for (source, contents) in self.rules.iter().flat_map(|rules| rules.try_iter()) {
                     let supply: Function = radar.get("supplyRules")?;
                     supply.call::<_, ()>((source, contents))?;
                 }
@@ -289,4 +321,71 @@ fn access_failures_distinguish_permission_errors_without_writing_logs() {
     );
     let denied = access_failure(io::Error::from_raw_os_error(5), "process-access", Some(0));
     assert!(matches!(denied, "process-denied" | "process-blocked"));
+}
+
+#[test]
+fn isolated_reader_reads_resources_without_radar_rules() {
+    let reader = Reader::init(1, Process(ptr::null_mut()), 0, client_image()).unwrap();
+    assert!(reader.rules.is_none());
+    reader.context.with(|ctx| {
+        ctx.eval::<(), _>(include_str!("../../tests/radar-resources.js"))
+            .unwrap();
+        ctx.eval::<(), _>("mockResources() ").unwrap();
+    });
+    let snapshot = reader.resources().unwrap();
+    assert_eq!(snapshot["life"]["current"], 875);
+    assert_eq!(snapshot["life"]["maximum"], 1000);
+    assert_eq!(snapshot["life"]["percent"], 88);
+    assert_eq!(snapshot["mana"]["current"], 350);
+    assert_eq!(snapshot["mana"]["maximum"], 700);
+    assert_eq!(snapshot["mana"]["percent"], 50);
+    assert!(snapshot["updatedAt"].as_u64().is_some());
+    assert!(reader.rules.is_none());
+
+    for options in [
+        "{missingPlayer:true}",
+        "{wrongState:true}",
+        "{emptyComponents:true}",
+        "{wrongOwner:true}",
+        "{unreadableMana:true}",
+        "{life:0}",
+        "{maximumLife:0}",
+        "{reservedFlat:-1}",
+        "{reservedPercent:-1}",
+        "{reservedPercent:10001}",
+        "{reservedFlat:1000}",
+    ] {
+        reader.context.with(|ctx| {
+            ctx.eval::<(), _>(format!("mockResources({options})"))
+                .unwrap();
+        });
+        assert!(reader.resources().unwrap().is_null(), "{options}");
+        assert!(reader.rules.is_none());
+    }
+
+    reader.context.with(|ctx| {
+        ctx.eval::<(), _>("mockResources() ").unwrap();
+    });
+    reader.frame(800, 600, "{}").unwrap();
+    assert_eq!(reader.resources().unwrap()["life"]["current"], 875);
+    assert!(reader.rules.is_none());
+}
+
+#[test]
+fn radar_rule_loading_is_lazy_and_idempotent() {
+    let mut reader = Reader::init(1, Process(ptr::null_mut()), 0, client_image()).unwrap();
+    let calls = std::cell::Cell::new(0);
+    assert!(reader.rules.is_none());
+    assert!(reader.resources().unwrap().is_null());
+    assert_eq!(calls.get(), 0);
+    for _ in 0..2 {
+        reader
+            .enable_radar_with(|| {
+                calls.set(calls.get() + 1);
+                std::sync::mpsc::channel().1
+            })
+            .unwrap();
+    }
+    assert_eq!(calls.get(), 1);
+    assert!(reader.rules.is_some());
 }
