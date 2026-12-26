@@ -428,24 +428,6 @@ export function TreeCanvas() {
 
   const spriteLoader = getSpriteLoader(treeVersion)
 
-  useEffect(() => {
-    setDdsReady(false)
-    setConnectorsReady(false)
-    imageCache.current.clear()
-    preloadOrbitSprites(treeVersion).catch(console.warn)
-    spriteLoader.init().then(() => setDdsReady(true)).catch(console.warn)
-    Promise.all([
-      preloadConnectors(treeVersion, 'Character'),
-      preloadConnectors(treeVersion, 'CharacterAscendancy'),
-    ]).then(() => setConnectorsReady(true)).catch(console.warn)
-  }, [spriteLoader, treeVersion])
-
-
-
-
-
-
-
   const scheduleRender = useCallback(() => {
     if (rafRef.current) return
     rafRef.current = requestAnimationFrame(() => {
@@ -453,6 +435,26 @@ export function TreeCanvas() {
       renderRef.current()
     })
   }, [])
+
+  useEffect(() => {
+    setDdsReady(false)
+    setConnectorsReady(false)
+    imageCache.current.clear()
+    preloadOrbitSprites(treeVersion)
+      .then(() => scheduleRender())
+      .catch(console.warn)
+    spriteLoader.init().then(() => setDdsReady(true)).catch(console.warn)
+    Promise.all([
+      preloadConnectors(treeVersion, 'Character'),
+      preloadConnectors(treeVersion, 'CharacterAscendancy'),
+    ]).then(() => setConnectorsReady(true)).catch(console.warn)
+  }, [scheduleRender, spriteLoader, treeVersion])
+
+
+
+
+
+
 
   const cacheLoadedImage = useCallback((file: string, loaded: HTMLImageElement | null) => {
     if (!loaded) return

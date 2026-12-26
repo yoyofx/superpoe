@@ -125,6 +125,25 @@ const INVENTORY_IDS: Record<string, string> = {
   'Ring 2': 'Ring2',
   Amulet: 'Amulet1',
   Belt: 'Belt1',
+  'Flask 1': 'Flask1',
+  'Flask 2': 'Flask1',
+  'Charm 1': 'Flask1',
+  'Charm 2': 'Flask1',
+  'Charm 3': 'Flask1',
+  'Charm 4': 'Flask1',
+  'Charm 5': 'Flask1',
+  'Charm 6': 'Flask1',
+}
+
+const INVENTORY_SLOT_X: Record<string, number> = {
+  'Flask 1': 0,
+  'Flask 2': 1,
+  'Charm 1': 2,
+  'Charm 2': 3,
+  'Charm 3': 4,
+  'Charm 4': 5,
+  'Charm 5': 6,
+  'Charm 6': 7,
 }
 
 export async function loadBuildPlannerPassiveMap(treeVersion: string): Promise<BuildPlannerPassiveMap> {
@@ -290,8 +309,10 @@ function buildInventory(code: string | null | undefined, language: Language = 'e
     }
     const uniqueName = item.rarity.toUpperCase() === 'UNIQUE' ? item.name : undefined
     const additionalText = itemHint(item, language)
+    const slotX = INVENTORY_SLOT_X[slotName]
     inventorySlots.push({
       inventory_id: inventoryId,
+      ...(slotX !== undefined ? { slot_x: slotX } : {}),
       ...(uniqueName ? { unique_name: uniqueName } : {}),
       ...(additionalText ? { additional_text: additionalText } : {}),
     })

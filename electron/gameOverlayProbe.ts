@@ -10,6 +10,7 @@ import { GameOverlayToolbar, type GameOverlayToolbarFeature, type GameOverlayToo
 import { GameRadarMemory, type RadarFrame } from './gameRadarMemory.js'
 import { GameRadarDiagnostics } from './gameRadarDiagnostics.js'
 import { prepareLandmarkRules } from './gameRadarLandmarks.js'
+import { Poe2MemoryCoordinator } from './poe2MemorySession.js'
 
 const settingsShortcut = 'Control+Shift+F9'
 const settingsTitle = '地图雷达设置'
@@ -39,7 +40,7 @@ export class GameOverlayProbe {
   private drawnOutline?: NonNullable<RadarFrame['outline']>['geometry']
   private rendering = false
   private readonly diagnostics = new GameRadarDiagnostics(app.getVersion())
-  private readonly memory = new GameRadarMemory(this.diagnostics)
+  private readonly memory: GameRadarMemory
   private previousForeground?: boolean
   private hasDrawn = false
   private clientBounds?: Rectangle
@@ -56,10 +57,12 @@ export class GameOverlayProbe {
     private readonly game: GameWindowService,
     private readonly onStatusChanged: (status: GameRadarStatus) => void,
     private readonly settings: { url: string; preload: string; preferencesFile: string },
+    memoryCoordinator: Poe2MemoryCoordinator,
     toolbarPreload: string,
     toolbarSettingsFile: string,
     extraFeatures: readonly GameOverlayToolbarFeature[],
   ) {
+    this.memory = new GameRadarMemory(this.diagnostics, memoryCoordinator)
     try {
       const saved = JSON.parse(readFileSync(settings.preferencesFile, 'utf8')) as { overlaysEnabled?: unknown; markerScale?: unknown; outlineOpacity?: unknown; iconLayers?: Partial<Record<GameRadarIconLayer, unknown>> } | null
       if (typeof saved?.overlaysEnabled === 'boolean') this.overlaysEnabled = saved.overlaysEnabled

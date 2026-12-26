@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "pob": {
     "repository": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git",
-    "commit": "fe64d19f40608af7595d4a737441c7651aa33e2f",
-    "version": "0.27.0",
-    "sourceTreeHash": "b8859f33676f24f2abb9f16b5427d1d931972c5b57eddefb3b78e407ff8d042d"
+    "commit": "e149e23ace8f0af29a50b385d0703c28b3b74701",
+    "version": "0.28.0",
+    "sourceTreeHash": "a6e33bdd5f9ba9360eac6370a3e6585baa03f252d04267700aa712d1476aa852"
   },
   "luajit": {
     "repository": "https://github.com/LuaJIT/LuaJIT.git",

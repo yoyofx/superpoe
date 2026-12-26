@@ -78,7 +78,12 @@ def _parse(text):
 
 
 def _parse_inner(text):
-    """Parse inner table: {name=idx, ...}"""
+    """Parse inner table: {name=idx, ...}.
+
+    Recent PoB2 versions store each sprite coordinate as a five-element table
+    instead of a bare array index. The fifth element is the texture-array
+    frame index used by the DDS decoder.
+    """
     result = {}
     text = text.strip()
     if text.startswith('{'): text = text[1:]
@@ -104,6 +109,21 @@ def _parse_inner(text):
         while pos < len(text) and text[pos] in ' \t\n\r': pos += 1
         if pos < len(text) and text[pos] == '=': pos += 1
         while pos < len(text) and text[pos] in ' \t\n\r': pos += 1
+
+        if pos < len(text) and text[pos] == '{':
+            value_start = pos
+            depth = 1
+            pos += 1
+            while pos < len(text) and depth > 0:
+                if text[pos] == '{': depth += 1
+                elif text[pos] == '}': depth -= 1
+                pos += 1
+
+            value = text[value_start:pos]
+            frame_match = re.search(r'\[\s*5\s*\]\s*=\s*(\d+)', value)
+            if frame_match:
+                result[key] = int(frame_match.group(1))
+            continue
         
         # Read integer value
         end = pos

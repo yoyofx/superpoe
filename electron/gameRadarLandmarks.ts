@@ -11,6 +11,7 @@ type LandmarkRules = ReadonlyMap<string, readonly LandmarkRule[]>
 export type DynamicLandmarkRules = {
   entityPaths: ReadonlyMap<string, LandmarkRule>
   minimapIcons: ReadonlyMap<string, LandmarkRule>
+  landmarkKeys: ReadonlyMap<string, LandmarkRule>
 }
 type RuleFile = {
   terrain: Map<string, LandmarkRules>
@@ -21,7 +22,7 @@ export function normalizeLandmarkEntityPath(path: string): string {
   return path.trim().replace(/\\/g, '/').replace(/@\d+$/, '').toLowerCase()
 }
 
-const emptyDynamicRules: DynamicLandmarkRules = { entityPaths: new Map(), minimapIcons: new Map() }
+const emptyDynamicRules: DynamicLandmarkRules = { entityPaths: new Map(), minimapIcons: new Map(), landmarkKeys: new Map() }
 const supplementalSources = [
   { source: 'boss_arena_tgt_files', kind: 'boss' },
   { source: 'stairs_tgt_files', kind: 'stairs' },
@@ -124,6 +125,7 @@ function parseRuleFile(contents: string, translations: ReadonlyMap<string, strin
     const parsed = new Map<string, LandmarkRule[]>()
     const entityPaths = new Map<string, LandmarkRule>()
     const minimapIcons = new Map<string, LandmarkRule>()
+    const landmarkKeys = new Map<string, LandmarkRule>()
     for (const [rawKey, rawLabel] of Object.entries(rules)) {
       if (typeof rawLabel !== 'string' || !rawLabel.trim()) continue
       const sourceLabel = rawLabel.trim()
@@ -146,10 +148,12 @@ function parseRuleFile(contents: string, translations: ReadonlyMap<string, strin
         const rule = { label, kind: 'reward', ruleId } as const
         minimapIcons.set(name + 'Active', rule)
         minimapIcons.set(name + 'Inactive', rule)
+      } else if (rawKey.startsWith('landmark:')) {
+        landmarkKeys.set(rawKey.slice(9), { label, kind: 'reward', ruleId })
       }
     }
     if (parsed.size) terrain.set(area, parsed)
-    if (entityPaths.size || minimapIcons.size) dynamic.set(area, { entityPaths, minimapIcons })
+    if (entityPaths.size || minimapIcons.size || landmarkKeys.size) dynamic.set(area, { entityPaths, minimapIcons, landmarkKeys })
   }
   return { terrain, dynamic }
 }

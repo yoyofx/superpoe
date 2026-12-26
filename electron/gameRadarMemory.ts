@@ -1,7 +1,5 @@
-import { readFile, stat } from 'node:fs/promises'
-import { basename } from 'node:path'
-import koffi from 'koffi'
 import type { GameRadarDiagnostics, RadarLogData } from './gameRadarDiagnostics.js'
+import { Poe2MemoryCoordinator } from './poe2MemorySession.js'
 import { gameRadarRouteLimit, type GameRadarRouteMode, type GameRadarTarget } from '../src/types/gameRadar.js'
 import type { GameRadarIconKind, GameRadarIconLayers } from '../src/types/gameRadarIcons.js'
 import { classifyRadarMechanic, monsterRadarIcons } from './gameRadarEntities.js'
@@ -21,6 +19,9 @@ const layout = {
   mapManager: 0x308,
   mapParent: 0x808,
   worldMapParent: 0x7c8,
+  // GameHelper2 controller layouts. PoE2 0.5.5 used GameUi[0], while newer
+  // clients expose the controller map parent through GameUi child 2 at +0xCC8.
+  controllerMapParent: 0xcc8,
   areaCodeRow: 0xa8,
   instanceHash: 0x120,
   player: 0x610,
@@ -97,7 +98,7 @@ type Landmark = LandmarkDetails & LandmarkPosition & {
   ruleId?: string
   supplies?: boolean
 }
-type LandmarkTerrain = { landmarks: TerrainLandmark[]; footprints: Map<number, LandmarkFootprint>; width: number }
+type LandmarkTerrain = { landmarks: TerrainLandmark[]; derived?: Landmark[]; footprints: Map<number, LandmarkFootprint>; width: number }
 type LandmarkEntityKind = LandmarkEntrance['kind'] | 'checkpoint'
 type ScreenPoint = { x: number; y: number }
 type RouteTarget = GameRadarTarget & Landmark
@@ -171,79 +172,16 @@ function gridDistance(a: GridPoint, b: GridPoint): number {
   return Math.hypot(a.gridX - b.gridX, a.gridY - b.gridY)
 }
 
-function textSection(image: Buffer): { code: Buffer; rva: number } | undefined {
-  if (image.length < 64 || image.toString('ascii', 0, 2) !== 'MZ') return
-  const pe = image.readUInt32LE(0x3c)
-  if (pe + 24 > image.length || image.readUInt32LE(pe) !== 0x4550) return
-  const sectionCount = image.readUInt16LE(pe + 6)
-  const firstSection = pe + 24 + image.readUInt16LE(pe + 20)
-  if (firstSection + 40 * sectionCount > image.length) return
-  for (let section = 0; section < sectionCount; section++) {
-    const entry = firstSection + section * 40
-    if (image.toString('ascii', entry, entry + 8) !== '.text\0\0\0') continue
-    const rva = image.readUInt32LE(entry + 12)
-    const size = image.readUInt32LE(entry + 16)
-    const start = image.readUInt32LE(entry + 20)
-    if (start + size > image.length) return
-    return { code: image.subarray(start, start + size), rva }
-  }
-}
-
-function gameStatesRva(image: Buffer): number | undefined {
-  const section = textSection(image)
-  if (!section) return
-  const { code, rva } = section
-  // RIP-relative GameStates signature published in GameHelper2 StaticOffsetsPatterns.cs.
-  const tail = Buffer.from('488bf84889442450', 'hex')
-  let slot: number | undefined
-  let end = code.indexOf(tail, 23)
-  while (end !== -1) {
-    const at = end - 23
-    if (code[at] === 0x48 && code[at + 1] === 0x39 && code[at + 2] === 0x2d &&
-        code[at + 7] === 0x0f && code[at + 8] === 0x85 && code[at + 13] === 0xb9 && code[at + 18] === 0xe8) {
-      if (slot !== undefined) return
-      slot = rva + at + 7 + code.readInt32LE(at + 3)
-    }
-    end = code.indexOf(tail, end + 1)
-  }
-  return slot
-}
-
-function gameCullRva(image: Buffer): number | undefined {
-  const section = textSection(image)
-  if (!section) return
-  const { code, rva } = section
-  // GameHelper2 GameCullSizeFallback: the RIP-relative operand holds the black-bar width.
-  const prefix = Buffer.from('488d557f2b05', 'hex')
-  let address: number | undefined
-  let at = code.indexOf(prefix)
-  while (at !== -1) {
-    if (address !== undefined) return
-    address = rva + at + 10 + code.readInt32LE(at + 6)
-    at = code.indexOf(prefix, at + 1)
-  }
-  return address
-}
-
 type RadarReadStatus = 'connecting' | 'connected' | 'process-access' | 'game-version' | 'game-read'
 
 export class GameRadarMemory {
-  private readonly kernel = koffi.load('kernel32.dll')
-  private readonly psapi = koffi.load('psapi.dll')
-  private readonly openProcess = this.kernel.func('uintptr_t __stdcall OpenProcess(uint32_t, bool, uint32_t)')
-  private readonly closeHandle = this.kernel.func('bool __stdcall CloseHandle(uintptr_t)')
-  private readonly queryImage = this.kernel.func('bool __stdcall QueryFullProcessImageNameW(uintptr_t, uint32_t, _Out_ char16_t *, _Inout_ uint32_t *)')
-  private readonly enumModules = this.psapi.func('bool __stdcall EnumProcessModules(uintptr_t, _Out_ uintptr_t *, uint32_t, _Out_ uint32_t *)')
-  private readonly readMemory = this.kernel.func('bool __stdcall ReadProcessMemory(uintptr_t, uintptr_t, _Out_ uint8_t *, size_t, _Out_ size_t *)')
-  private handle: number | bigint = 0
-  private pid?: number
+  private readonly memory: Poe2MemoryCoordinator
+  private memoryLease = false
   private status: RadarReadStatus = 'connecting'
 
   get readStatus(): RadarReadStatus {
     return this.status
   }
-  private slot = 0
-  private generation = 0
   private areaInstance = ''
   private retryLandmarksAfter = 0
   private loadedLandmarkRuleRevision = -1
@@ -270,15 +208,31 @@ export class GameRadarMemory {
   private retryTerrainAfter = 0
   private readonly searches = new Map<string, RouteSearch>()
   private activeSearch?: RouteSearch
-  private moduleBase = 0
-  private cullRva?: number
   private readonly uiElementGeometry = new Map<number, UiElementGeometry>()
 
   private diagnosticAreaInstance = ''
   private diagnosticTargetCount = -1
   private diagnosticRouteReady = false
 
-  constructor(private readonly diagnostics?: GameRadarDiagnostics) {}
+  constructor(private readonly diagnostics?: GameRadarDiagnostics, memory?: Poe2MemoryCoordinator) {
+    this.memory = memory ?? new Poe2MemoryCoordinator()
+  }
+
+  private get pid(): number | undefined {
+    return this.memory.pid
+  }
+
+  private get slot(): number {
+    return this.memory.gameStatesSlot
+  }
+
+  private get moduleBase(): number {
+    return this.memory.moduleBase
+  }
+
+  private get cullRva(): number | undefined {
+    return this.memory.cullRva
+  }
 
   private skipFrame(event: string, frame = emptyFrame, data?: RadarLogData, level: 'info' | 'warn' = 'info'): RadarFrame {
     this.diagnostics?.stage(event, data, level)
@@ -316,14 +270,11 @@ export class GameRadarMemory {
   private render = 0
 
   close(): void {
-    this.generation++
-    if (this.handle) this.closeHandle(this.handle)
-    this.handle = 0
-    this.pid = undefined
+    if (this.memoryLease) {
+      this.memory.release('radar')
+      this.memoryLease = false
+    }
     this.status = 'connecting'
-    this.slot = 0
-    this.moduleBase = 0
-    this.cullRva = undefined
     this.uiElementGeometry.clear()
     this.diagnosticAreaInstance = ''
     this.diagnosticTargetCount = -1
@@ -342,68 +293,20 @@ export class GameRadarMemory {
 
   private async connect(pid: number): Promise<void> {
     this.close()
-    this.pid = pid
-    const generation = this.generation
-    try {
-      const handle = this.openProcess(0x410, false, pid) // QUERY_INFORMATION | VM_READ
-      if (!handle) {
-        this.status = 'process-access'
-        return
-      }
-      this.handle = handle
-      const fileName = Buffer.alloc(65_536)
-      const capacity = [fileName.length / 2]
-      const firstModule = Buffer.alloc(8)
-      const needed = [0]
-      if (!this.queryImage(handle, 0, fileName, capacity)) {
-        this.status = 'process-access'
-        return
-      }
-      const exe = fileName.toString('utf16le', 0, capacity[0] * 2)
-      const processName = basename(exe)
-      this.diagnostics?.setProcessName(pid, processName)
-      if (!this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
-        this.status = 'process-access'
-        return
-      }
-      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(processName)) {
-        this.status = 'game-version'
-        return
-      }
-      const [image, identity] = await Promise.all([readFile(exe), this.diagnostics ? stat(exe).catch(() => undefined) : undefined])
-      const offset = gameStatesRva(image)
-      if (this.generation !== generation) return
-      this.diagnostics?.record('client-build', { pid, processName, bytes: image.length, modifiedAt: identity?.mtime.toISOString() })
-      if (offset === undefined) {
-        this.status = 'game-version'
-        return
-      }
-      this.moduleBase = Number(firstModule.readBigUInt64LE())
-      this.cullRva = gameCullRva(image)
-      this.slot = this.moduleBase + offset
-    } catch (error) {
-      if (this.generation === generation) {
-        this.status = 'process-access'
-        console.warn('[Game radar] Unable to initialize the game reader', error)
-      }
-    } finally {
-      if (!this.slot && this.generation === generation && this.handle) {
-        this.closeHandle(this.handle)
-        this.handle = 0
-      }
+    const result = await this.memory.connect(pid)
+    if (result.processName) this.diagnostics?.setProcessName(pid, result.processName)
+    if (result.status === 'connected') {
+      this.diagnostics?.record('client-build', { pid, processName: result.processName, bytes: result.bytes, modifiedAt: result.modifiedAt })
     }
+    this.status = result.status
   }
 
   private read(address: number, size: number): Buffer | undefined {
-    if (address < 0x10000 || address >= 0x800000000000 || !this.handle) return
-    const data = Buffer.alloc(size)
-    const bytes = [0]
-    if (this.readMemory(this.handle, address, data, size, bytes) && Number(bytes[0]) === size) return data
+    return this.memory.read(address, size)
   }
 
   private pointer(address: number): number {
-    const data = this.read(address, 8)
-    return data ? Number(data.readBigUInt64LE()) : 0
+    return this.memory.pointer(address)
   }
 
   private child(parent: number, index: number): number {
@@ -413,6 +316,53 @@ export class GameRadarMemory {
     const last = Number(vector.readBigUInt64LE(8))
     if ((index + 1) * 8 > last - first) return 0
     return this.pointer(first + index * 8)
+  }
+
+  private readMapViewport(address: number, parent: number, zoomOffset: number): number | undefined {
+    if (!address || !parent || this.pointer(address + uiElement.self) !== address) return
+    const info = this.readUiElement(address)
+    if (!info || info.parent !== parent) return
+    const zoom = this.read(address + zoomOffset, 4)?.readFloatLE()
+    const shifts = this.read(address + layout.mapShift, 16)
+    if (zoom === undefined || !shifts) return
+    const values = [
+      zoom,
+      shifts.readFloatLE(0), shifts.readFloatLE(4),
+      shifts.readFloatLE(8), shifts.readFloatLE(12),
+    ]
+    if (!values.every(Number.isFinite) || zoom < 0.1 || zoom > 4) return
+    return zoom
+  }
+
+  private resolveControllerMapWidgets(manager: number): MapWidgets | undefined {
+    const mapParents = [
+      this.pointer(manager + layout.controllerMapParent),
+      this.child(manager, 2),
+      this.child(manager, 0),
+    ].filter(Boolean)
+    const worldMapParents = [
+      this.pointer(manager + layout.worldMapParent),
+      this.pointer(manager + layout.worldMapParent - 8),
+      this.child(manager, 21),
+      this.child(manager, 23),
+    ].filter(Boolean)
+
+    for (const mapParent of mapParents) {
+      const map = this.child(mapParent, 1)
+      const miniMap = this.child(mapParent, 2)
+      if (!map || !miniMap || map === miniMap) continue
+      const zoom = this.readMapViewport(map, mapParent, layout.mapZoom)
+      const miniMapZoom = this.readMapViewport(miniMap, mapParent, layout.mapZoom)
+      if (zoom === undefined || miniMapZoom === undefined) continue
+
+      for (const worldMapParent of worldMapParents) {
+        const worldMap = this.child(worldMapParent, 0)
+        if (!worldMap || this.pointer(worldMap + uiElement.self) !== worldMap) continue
+        const worldInfo = this.readUiElement(worldMap)
+        if (!worldInfo || worldInfo.parent !== worldMapParent) continue
+        return { map, miniMap, mapParent, worldMap, worldMapParent, zoom, miniMapZoom }
+      }
+    }
   }
 
   private resolveMapWidgets(manager: number): MapWidgets | undefined {
@@ -434,7 +384,8 @@ export class GameRadarMemory {
 
     // The UI manager exposes the panels directly. The Taiwan client places
     // these pointers eight bytes earlier in the manager.
-    return resolve(this.pointer(manager + layout.mapParent), this.pointer(manager + layout.worldMapParent), layout.mapZoom)
+    return this.resolveControllerMapWidgets(manager)
+      ?? resolve(this.pointer(manager + layout.mapParent), this.pointer(manager + layout.worldMapParent), layout.mapZoom)
       ?? resolve(this.pointer(manager + layout.mapParent - 8), this.pointer(manager + layout.worldMapParent - 8), layout.mapZoom)
       ?? resolve(this.child(manager, 6), this.child(manager, 21), layout.legacyMapZoom)
   }
@@ -566,7 +517,7 @@ export class GameRadarMemory {
     return text?.toString('utf16le')
   }
 
-  private readLandmarks(area: number, rules: ReturnType<typeof getLandmarkRules>): LandmarkTerrain | undefined {
+  private readLandmarks(area: number, rules: ReturnType<typeof getLandmarkRules>, dynamicRules: DynamicLandmarkRules): LandmarkTerrain | undefined {
     const terrain = area + layout.terrain
     const header = this.read(terrain + 0x18, 40)
     const multiplier = this.read(terrain + 0x134, 2)?.readInt16LE()
@@ -583,6 +534,8 @@ export class GameRadarMemory {
 
     const names = new Map<number, string>()
     const landmarks: TerrainLandmark[] = []
+    const blankTiles: Array<{ index: number; gridX: number; gridY: number; height: number }> = []
+    const blankPath = 'metadata/terrain/forced_blank_allow_doodads.tdt'
     for (let index = 0; index < count; index++) {
       const at = index * layout.tileStride
       const file = Number(table.readBigUInt64LE(at + 8))
@@ -598,6 +551,10 @@ export class GameRadarMemory {
       const x = table[at + 0x34]
       const y = table[at + 0x35]
       const rotation = table[at + 0x36]
+      const gridX = (index % width) * tileToGrid
+      const gridY = Math.floor(index / width) * tileToGrid
+      const height = table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale
+      if (name === blankPath && x === 0 && y === 0) blankTiles.push({ index, gridX, gridY, height })
       const key = rotation % 2 ? `${name}/${y}/${x}` : `${name}/${x}/${y}`
       const mechanic = getTerrainMechanicRule(name, x, y)
       let matches: LandmarkRule[] | undefined
@@ -610,9 +567,9 @@ export class GameRadarMemory {
       for (const info of matches) {
         landmarks.push({
           ...info,
-          gridX: (index % width) * tileToGrid,
-          gridY: Math.floor(index / width) * tileToGrid,
-          height: table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale,
+          gridX,
+          gridY,
+          height,
           tileIndex: index,
           estimated: true,
           approachRadius: terrainApproachRadius,
@@ -628,7 +585,22 @@ export class GameRadarMemory {
         height: table.readInt16LE(at + 0x30) * multiplier * terrainHeightScale,
       }
     })
-    return { landmarks, footprints, width }
+    const derived: Landmark[] = []
+    const alcoveRule = dynamicRules.landmarkKeys.get('GnawingAlcoveEntrance')
+    if (alcoveRule) {
+      const byPosition = new Map(blankTiles.map(tile => [`${tile.gridX}:${tile.gridY}`, tile]))
+      const centers = blankTiles.filter(tile =>
+        (byPosition.has(`${tile.gridX}:${tile.gridY - tileToGrid}`) && byPosition.has(`${tile.gridX}:${tile.gridY + tileToGrid}`))
+        || (byPosition.has(`${tile.gridX - tileToGrid}:${tile.gridY}`) && byPosition.has(`${tile.gridX + tileToGrid}:${tile.gridY}`)),
+      ).sort((a, b) => a.gridX - b.gridX || a.gridY - b.gridY)
+      for (const tile of centers) {
+        derived.push({
+          ...alcoveRule, gridX: tile.gridX, gridY: tile.gridY, height: tile.height, tileIndex: tile.index,
+          estimated: false, approachRadius: terrainApproachRadius,
+        })
+      }
+    }
+    return { landmarks, derived, footprints, width }
   }
 
   private readMinimapIconName(entity: number, index: number): string | undefined {
@@ -1041,6 +1013,10 @@ export class GameRadarMemory {
   }
 
   readFrame(pid: number, width: number, height: number, routeMode: GameRadarRouteMode, routeTarget: string, multiRoute: boolean, showOutline: boolean, iconLayers: GameRadarIconLayers): RadarFrame {
+    if (!this.memoryLease) {
+      this.memory.acquire('radar')
+      this.memoryLease = true
+    }
     if (this.pid !== pid) void this.connect(pid)
     if (!this.slot) return emptyFrame
     const statePointer = this.read(this.slot, 8)
@@ -1109,7 +1085,8 @@ export class GameRadarMemory {
     if (newInstance || (ruleRevision !== this.loadedLandmarkRuleRevision && performance.now() >= this.retryLandmarksAfter)) {
       const areaId = this.readAreaId(area)
       if (!areaId) return skipMapFrame('area-id-unavailable', undefined, 'warn')
-      const landmarkTerrain = this.readLandmarks(area, getLandmarkRules(areaId))
+      const dynamicRules = getDynamicLandmarkRules(areaId)
+      const landmarkTerrain = this.readLandmarks(area, getLandmarkRules(areaId), dynamicRules)
       if (this.pointer(inGame + layout.area) !== area ||
           this.read(area + layout.instanceHash, 4)?.readUInt32LE() !== instanceHash) return empty
       if (newInstance) {
@@ -1122,7 +1099,7 @@ export class GameRadarMemory {
         this.render = 0
         this.refreshLandmarksAfter = 0
       }
-      this.dynamicRules = getDynamicLandmarkRules(areaId)
+      this.dynamicRules = dynamicRules
       if (!landmarkTerrain) {
         this.retryLandmarksAfter = performance.now() + 500
         this.diagnostics?.stage('landmark-terrain-unavailable', { areaId }, 'warn')
@@ -1130,6 +1107,9 @@ export class GameRadarMemory {
         this.loadedLandmarkRuleRevision = ruleRevision
         this.retryLandmarksAfter = 0
         this.landmarkTerrain = landmarkTerrain
+        for (const landmark of landmarkTerrain.derived ?? []) {
+          this.dynamicLandmarks.set(`${landmark.ruleId}:${landmark.tileIndex ?? landmark.gridX}:${landmark.gridY}`, landmark)
+        }
         this.footprintTiles.clear()
         for (const [index, { id }] of landmarkTerrain.footprints) {
           const tiles = this.footprintTiles.get(id)
@@ -1202,7 +1182,12 @@ export class GameRadarMemory {
       if (!geometry) return this.skipFrame('map-geometry-unavailable', emptyMapFrame, { map: 'large', zoom: surface.zoom }, 'warn')
       centerX = geometry.x + shifts.readFloatLE(0) + shifts.readFloatLE(8) + largeMapXBias
       centerY = geometry.y + shifts.readFloatLE(4) + shifts.readFloatLE(12) + largeMapYBias
-      const projection = Math.hypot(baseResolution.width, baseResolution.height) * (height / baseResolution.height) * surface.zoom * largeMapScaleBaseline / 240
+      // Controller mode can rebuild the large-map viewport at a different
+      // height without changing the game window. Use the live viewport when
+      // it is available, while retaining the client height for older layouts
+      // whose map element does not expose a usable size.
+      const mapHeight = geometry.height > 0 ? geometry.height : height
+      const projection = Math.hypot(baseResolution.width, baseResolution.height) * (mapHeight / baseResolution.height) * surface.zoom * largeMapScaleBaseline / 240
       horizontal = projection * Math.cos(mapInclination)
       vertical = projection * Math.sin(mapInclination)
       viewport = { x: 0, y: 0, width, height, kind: 'large' }
