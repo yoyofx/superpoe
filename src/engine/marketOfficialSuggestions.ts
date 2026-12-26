@@ -24,7 +24,7 @@ const BASE_CATEGORIES: Record<string, string> = {
   'One Hand Axe': 'weapon.oneaxe', 'Two Hand Axe': 'weapon.twoaxe', 'One Hand Mace': 'weapon.onemace',
   'Two Hand Mace': 'weapon.twomace', 'One Hand Sword': 'weapon.onesword', 'Two Hand Sword': 'weapon.twosword',
   Bow: 'weapon.bow', Crossbow: 'weapon.crossbow', Claw: 'weapon.claw', Dagger: 'weapon.dagger',
-  Flail: 'weapon.flail', Spear: 'weapon.spear', Sceptre: 'weapon.sceptre', Staff: 'weapon.staff',
+  Flail: 'weapon.flail', Spear: 'weapon.spear', Sceptre: 'weapon.sceptre', Staff: 'weapon.staff', Quarterstaff: 'weapon.warstaff',
   Wand: 'weapon.wand', Trap: 'weapon.trap', 'Fishing Rod': 'weapon.rod', Talisman: 'weapon.talisman',
   Charm: 'flask.charm', Jewel: 'jewel', Flask: 'flask',
 }

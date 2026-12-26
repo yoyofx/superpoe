@@ -1,7 +1,8 @@
-import type { ReferenceSiteConfig } from '@/types/reference'
+import type { ReferenceCategory, ReferenceSiteConfig } from '@/types/reference'
 
-export type ReferenceSiteChange = { action: 'save'; id: string; name: string; url: string }
+export type ReferenceSiteChange = { action: 'save'; id: string; name: string; url: string; category?: ReferenceCategory }
   | { action: 'remove'; id: string }
+  | { action: 'toggleFavorite'; id: string }
   | { action: 'restoreDefaults' }
 
 interface ReferenceSitesBridge {

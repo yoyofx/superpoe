@@ -265,7 +265,7 @@ const globalCharmSlotsId = 'explicit.stat_554899692'
 // These IDs may be returned by the generic matcher from a different source or base.
 const boundRollIds = [
   'explicit.stat_1416292992', beltCharmSlotsId, globalCharmSlotsId, equipmentExperienceId, mapExperienceId,
-  shieldManaOnKillId, jewelManaOnKillId, legacyDeliriumDurationId, deliriumDurationId,
+  shieldManaOnKillId, jewelManaOnKillId, legacyDeliriumDurationId, deliriumDurationId, corruptedBloodId,
 ]
 // Locked PoB's local_poison_on_hit_% prints these labels at 100%.
 const guaranteedWeaponPoison = [
@@ -296,14 +296,20 @@ function scopedRollClipboardTemplates(display: readonly XiletradeFilterEntry[], 
   const globalKey = templateKind(global.text)
   // Clipboard lines omit the trade catalog's scope qualifiers.
   const qualifier = qualifierSide === 'local' ? /\s+\([^()]+\)$/u : /(?:\s+\([^()]+\)|（[^（）]+）)$/u
-  const localClipboardKey = qualifierSide === 'global' ? localKey : localKey.replace(qualifier, '')
+  let localClipboardKey = qualifierSide === 'global' ? localKey : localKey.replace(qualifier, '')
   const globalClipboardKey = qualifierSide === 'local' ? globalKey : globalKey.replace(qualifier, '')
+  // The current local slot descriptor includes a prefix shared with an intrinsic
+  // stat. Only bind the unprefixed clipboard text after verifying both IDs.
+  const intrinsicCharmSlot = localId === beltCharmSlotsId && globalId === globalCharmSlotsId
+    && (localClipboardKey === `has ${globalClipboardKey}` || localClipboardKey === `擁有${globalClipboardKey}`)
+  if (intrinsicCharmSlot) localClipboardKey = globalClipboardKey
   if (localKey === globalKey || (wording === 'distinct' && localClipboardKey === globalClipboardKey)) return undefined
   if (qualifierSide !== 'local' && (globalClipboardKey === globalKey || localClipboardKey !== globalClipboardKey)) return undefined
   if (qualifierSide === 'both' && localClipboardKey === localKey) return undefined
+  const collisionKeys = [globalKey, localClipboardKey, globalClipboardKey, ...(intrinsicCharmSlot ? [] : [localKey])]
   const collision = display.some(entry => entry.id.startsWith('explicit.')
     && entry.id !== local.id && entry.id !== global.id
-    && [localKey, globalKey, localClipboardKey, globalClipboardKey].includes(templateKind(entry.text)))
+    && collisionKeys.includes(templateKind(entry.text)))
   return collision ? undefined : [localClipboardKey, globalClipboardKey] as const
 }
 
@@ -343,6 +349,14 @@ const scopedRolls = Object.fromEntries(scopedRollPairs.flatMap(([localOn, localI
       if (index === 0 && localId === beltCharmSlotsId && localKey === '# charm slot'
         && !entries.some(entry => entry.id.startsWith('explicit.') && templateKind(entry.text) === plural)) {
         return [[localKey, shared], [plural, shared]]
+      }
+      // Older simplified Chinese clipboard exports use 提高 for the same
+      // flask/charm duration pair. Never add it over a competing descriptor.
+      const legacyDuration = '持续时间提高 #%'
+      if (index === 1 && localId === 'explicit.stat_1256719186' && globalId === 'explicit.stat_2541588185'
+        && localKey === '持续时间延长 #%'
+        && !rollCatalogs[index].some(entry => entry.id.startsWith('explicit.') && templateKind(entry.text) === legacyDuration)) {
+        return [[localKey, shared], [legacyDuration, shared]]
       }
       return [[localKey, shared]]
     }

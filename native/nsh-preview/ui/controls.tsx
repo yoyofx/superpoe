@@ -1,5 +1,6 @@
 import { effect, signal, Text, View, type ViewRef } from 'nsh'
-import { Button, Input } from 'nsh/base'
+import { Button, Input, Slider } from 'nsh/base'
+import type { Translate } from './editors'
 
 export const row = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as const
 
@@ -19,6 +20,18 @@ export function Action(props: {
 
 export function Caption(props: { value: string; color?: string }) {
   return <Text style={{ color: props.color ?? '#d2d2d2', fontSize: 14 }}>{props.value}</Text>
+}
+
+export function OverlayOpacity(props: { t: Translate; value: number; save: (value: number) => void }) {
+  const label = props.t('Opacity', '透明度', '透明度', '불투명도')
+  return <View desktop={{ windowDrag: false }} style={row}>
+    <Caption value={props.t('Pinned', '置顶', '置頂', '항상 위')} />
+    <Caption value={label + ' ' + props.value + '%'} />
+    <Slider accessibilityLabel={label} min={45} max={100} step={1} value={props.value}
+      onChangeEnd={({ value }) => props.save(value)} style={{ width: 96 }}
+      trackStyle={{ height: 24, justifyContent: 'center' }} indicatorStyle={{ height: 5, backgroundColor: '#333333' }}
+      rangeStyle={{ backgroundColor: '#bababa' }} thumbStyle={{ width: 14, height: 14, borderRadius: 7, backgroundColor: '#f1f1f1' }} />
+  </View>
 }
 
 export function Field(props: {

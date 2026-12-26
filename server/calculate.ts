@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify'
 import { spawn } from 'child_process'
+import { existsSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { inflateSync } from 'zlib'
@@ -8,9 +9,9 @@ import { XMLParser } from 'fast-xml-parser'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
-const LUAJIT =
-  process.env.LUAJIT_PATH ||
-  'C:\\Users\\yoyofx\\AppData\\Local\\Programs\\LuaJIT\\bin\\luajit.exe'
+const bundledLuaJit = join(__dirname, '..', 'native', 'bin', `${process.platform}-${process.arch}`,
+  process.platform === 'win32' ? 'luajit.exe' : 'luajit')
+const LUAJIT = process.env.LUAJIT_PATH || (existsSync(bundledLuaJit) ? bundledLuaJit : 'luajit')
 const SRC_DIR = join(__dirname, '..', 'upstreams', 'PathOfBuilding-PoE2', 'src')
 const CALC_SCRIPT = join(__dirname, '..', 'scripts', 'headless_calcs.lua')
 const LUA_PATH = '../runtime/lua/?.lua;../runtime/lua/?/init.lua;;'

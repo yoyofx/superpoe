@@ -152,13 +152,14 @@ describe('PoB Lua front-end runtime', () => {
     ]))
   })
 
-  it('activates a named Idol on its own item while leaving its Rune conditional', () => {
+  it('unlocks other Idols while keeping the source Idol and Runes conditional', () => {
     const chest = [
-      'Rarity: UNIQUE', 'Morior Invictus', 'Grand Regalia', 'Sockets: S S',
-      'Rune: Fox Idol', 'Rune: Rune of Foundations', 'Implicits: 3',
+      'Rarity: UNIQUE', 'Morior Invictus', 'Grand Regalia', 'Sockets: S S S',
+      'Rune: Fox Idol', 'Rune: Panther Idol', 'Rune: Rune of Foundations', 'Implicits: 4',
       '{enchant}{rune}Bonded: +20 to maximum Life',
       '{enchant}{rune}Bonded: +5% to Quality of all Skills',
-      '{enchant}{rune}Idols socketed in this item gain the benefits of their Bonded modifiers',
+      '{enchant}{rune}Bonded: +8% to Chaos Resistance',
+      '{enchant}{rune}Other Idols socketed in this item gain the benefits of their Bonded modifiers',
     ].join('\n')
     lua.global.set('__testBondedChest', chest)
     try {
@@ -169,12 +170,15 @@ describe('PoB Lua front-end runtime', () => {
         local active = new("ModList"):ModList()
         active:AddList(item:GetActiveModListForSlotNum(nil, ${bonded}))
       `
-      expect(lua.doStringSync(`${activeMods(false)}
+      expect(lua.doStringSync(`${activeMods(false)} return #active:List(nil, "GemProperty")`)).toBe(0)
+      expect(lua.doStringSync(`${activeMods(false)} return active:Sum("BASE", nil, "ChaosResist")`)).toBe(8)
+      expect(lua.doStringSync(`${activeMods(false)} return active:Sum("BASE", nil, "Life")`)).toBe(0)
+      expect(lua.doStringSync(`${activeMods(true)}
         local quality = active:List(nil, "GemProperty")[1]
         return quality and quality.value
       `)).toBe(5)
-      expect(lua.doStringSync(`${activeMods(false)} return active:Sum("BASE", nil, "Life")`)).toBe(0)
       expect(lua.doStringSync(`${activeMods(true)} return active:Sum("BASE", nil, "Life")`)).toBe(20)
+      expect(lua.doStringSync(`${activeMods(false, true)} return active:Sum("BASE", nil, "ChaosResist")`)).toBe(0)
       expect(lua.doStringSync(`${activeMods(false, true)} return #active:List(nil, "GemProperty")`)).toBe(0)
     } finally {
       lua.doStringSync('__testBondedChest = nil')
@@ -291,7 +295,7 @@ describe('PoB Lua front-end runtime', () => {
     expect(result.data?.Str).toBeGreaterThan(70)
     expect(result.data?.Dex).toBeGreaterThan(70)
     expect(result.data?.Int).toBeGreaterThan(200)
-    expect(result.data?.Life).toBeGreaterThan(1400)
+    expect(result.data?.Life).toBe(1389)
     expect(result.data?.Mana).toBeGreaterThan(1800)
     expect(result.data?.EnergyShield).toBeGreaterThan(1800)
     expect(result.data?.Spirit).toBeDefined()

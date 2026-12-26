@@ -434,6 +434,7 @@ export function MarketPage(props: {
     filterReply.set(null)
     const restoreBrowser = monitoring()
     const selectedRealm = realm()
+    shortcutTab.set('listings')
     panel.set('filters')
     if (restoreBrowser) setTimeout(() => {
       if (realm() === selectedRealm && panel() === 'filters') sendFilter({ action: 'open' })
@@ -1079,7 +1080,7 @@ export function MarketPage(props: {
         </If>
         <Scroll horizontal style={{ flexShrink: 0 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <Action label={props.t('Marketplace shortcuts', '集市快捷栏', '市集快捷欄', '거래소 바로가기')} selected={shortcutsOpen() || panel() === 'filters'} disabled={locked()} onPress={() => {
-            if (shortcutsOpen()) { cancelInitialFilters(); panel.set(null) }
+            if (shortcutsOpen() || panel() === 'filters') { cancelInitialFilters(); panel.set(null) }
             else showShortcutPanel()
           }} />
           <Action label={props.t('Advanced filters', '高级筛选', '進階篩選', '고급 필터')} selected={panel() === 'filters'} disabled={unavailable()} onPress={showFilters} />
@@ -1146,9 +1147,9 @@ export function MarketPage(props: {
               else { cancelInitialFilters(); panel.set(null) }
             }} />
           </View>
-          <If when={shortcutsOpen()}>
+          <If when={shortcutsOpen() || panel() === 'filters'}>
             <View style={{ ...row, paddingHorizontal: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: '#333333' }}>
-              <Action label={props.t('Marketplace', '集市', '市集', '거래소')} selected={panel() === 'listings'} disabled={unavailable()} onPress={readListings} />
+              <Action label={props.t('Marketplace', '集市', '市集', '거래소')} selected={panel() === 'listings' || panel() === 'filters'} disabled={unavailable()} onPress={readListings} />
               <Action label={props.t('Equipment favorites', '装备收藏', '裝備收藏', '장비 즐겨찾기')} selected={panel() === 'favorites'} disabled={unavailable()} onPress={showFavorites} />
               <Action label={props.t('Search favorites', '搜索收藏', '搜尋收藏', '검색 즐겨찾기')} selected={panel() === 'searches'} disabled={unavailable()} onPress={showSavedSearches} />
             </View>

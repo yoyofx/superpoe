@@ -9,7 +9,7 @@ const chinese = (_en: string, zhCN: string) => zhCN
 describe('NSH reference directory', () => {
   it('contains all upstream recommendations and category filtering', () => {
     expect(DEFAULT_REFERENCE_SITES.map(site => site.id)).toEqual([
-      'ninja', 'poe2db', 'poe-ninja', 'trade', 'wiki', 'craft', 'filterblade', 'pobr', 'skills', 'storyguide', 'official', 'cn-official',
+      'ninja', 'poe2db', 'poe-ninja', 'trade', 'wiki', 'craft', 'filterblade', 'pobr', 'skills', 'storyguide', 'official', 'official-patch-notes', 'cn-official',
     ])
     expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'builds', '', english).map(site => site.id))
       .toEqual(['ninja', 'poe-ninja', 'pobr'])
@@ -24,6 +24,13 @@ describe('NSH reference directory', () => {
     const renamed = { ...DEFAULT_REFERENCE_SITES[0], name: 'My builds' }
     expect(referenceSiteLabel(renamed, chinese)).toBe('My builds')
     expect(referenceSiteMeta({ id: 'custom', name: 'Mine', url: 'https://example.com' }).category).toBe('custom')
+  })
+
+  it('filters and prioritizes favorites while honoring edited categories', () => {
+    const sites = [DEFAULT_REFERENCE_SITES[0], { ...DEFAULT_REFERENCE_SITES[1], favorite: true, category: 'tools' as const }]
+    expect(filterReferenceSites(sites, 'favorites', '', english).map(site => site.id)).toEqual(['poe2db'])
+    expect(filterReferenceSites(sites, 'all', '', english).map(site => site.id)).toEqual(['poe2db', 'ninja'])
+    expect(filterReferenceSites(sites, 'tools', '', english).map(site => site.id)).toEqual(['poe2db'])
   })
 })
 

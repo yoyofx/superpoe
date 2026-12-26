@@ -10,7 +10,7 @@ import {
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
   Sword, CircleDot, FlaskConical, Crown, Shirt, Hand, Footprints, RectangleHorizontal,
   Swords, Sparkles, Workflow, SlidersHorizontal, ChartPie, TrendingUp, RefreshCw, Calculator,
-  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
+  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown, Menu,
 } from 'lucide-react'
 
 const outputPath = process.argv[2]
@@ -47,7 +47,7 @@ const icons = {
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
   Sword, CircleDot, FlaskConical, Crown, Shirt, Hand, Footprints, RectangleHorizontal,
   Swords, Sparkles, Workflow, SlidersHorizontal, ChartPie, TrendingUp, RefreshCw, Calculator,
-  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown,
+  NotebookText, Timer, History, RotateCcw, Activity, CircleStop, LoaderCircle, Play, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Crosshair, Pencil, Gem, PanelLeft, ChevronDown, Menu,
 }
 // NSH's compact desktop runtime omits SVG decoding. Rasterize once at build time.
 await initWasm(readFileSync(new URL(import.meta.resolve('@resvg/resvg-wasm/index_bg.wasm'))))

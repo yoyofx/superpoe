@@ -1,3 +1,5 @@
+import legacyBases from './filterLegacyBases.json' with { type: 'json' }
+import type { FilterCatalogLocale } from './filterCatalogSupplement.js'
 import type { FilterPlanItem } from '../types/filterPlan.js'
 import type { LiveFilterItem } from '../types/liveFilter.js'
 
@@ -60,8 +62,18 @@ export function buildFilterPlanCatalog(
   english: unknown,
   localized: unknown,
   allowedBaseTypes?: ReadonlySet<string>,
+  locale: FilterCatalogLocale = 'en',
 ): FilterPlanItem[] {
   const base = buildFilterCatalog(english, localized, allowedBaseTypes)
+  // Keep saved filter IDs from the pre-0.28 exchange catalog while the game still accepts their bases.
+  if (allowedBaseTypes) {
+    const names = new Set(base.map(item => nameKey(item.name)))
+    const ids = new Set(base.map(item => item.id))
+    for (const item of legacyBases) {
+      if (!allowedBaseTypes.has(item.en) || ids.has(item.id) || names.has(nameKey(item.en))) continue
+      base.push({ id: item.id, category: item.id.split(':')[0], name: item.en, localName: item[locale] })
+    }
+  }
   const localNames = new Map(groups(localized).flatMap((group) => group.id === 'UncutGems'
     ? group.entries.map((entry) => [entry.id, entry.text] as const) : []))
   const gems: FilterPlanItem[] = []

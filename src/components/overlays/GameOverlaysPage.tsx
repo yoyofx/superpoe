@@ -150,15 +150,15 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
             <article className="game-overlay-tool-card equipment-calculator-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><Calculator /></span>
-                <div><h3>装备计算器</h3><p>开启后持续读取当前悬停的装备，并计算它放入活动构筑后的属性变化。</p></div>
+                <div><h3>{l('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기')}</h3><p>{l('Compare copied equipment with your active build.', '对比复制的装备与当前构筑，查看属性变化。', '對比複製的裝備與目前構築，查看屬性變化。', '복사한 장비를 현재 빌드와 비교합니다.')}</p></div>
               </div>
-              <div className="game-overlay-tool-status"><i aria-hidden="true" />悬停捕获与 PoB 计算可用</div>
+              <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Clipboard monitoring and PoB calculation', '剪贴板监听与 PoB 计算', '剪貼簿監聽與 PoB 計算', '클립보드 감시 및 PoB 계산')}</div>
               <div className="game-overlay-tool-info">
-                <strong>使用方式</strong>
-                <p>打开顶部工具栏开关后，移动鼠标悬停其他装备会自动更新结果。计算使用当前活动构筑，不会修改构筑。</p>
+                <strong>{l('How to use', '使用方式', '使用方式', '사용 방법')}</strong>
+                <p>{l('While listening, hover an item in game and press Ctrl+C. The comparison leaves your build unchanged.', '开启监听后，在游戏中悬停装备并按 Ctrl+C，计算结果会自动更新，当前构筑不会被修改。', '開啟監聽後，在遊戲中懸停裝備並按 Ctrl+C，計算結果會自動更新，目前構築不會被修改。', '감시 중 게임 내 장비에 마우스를 올리고 Ctrl+C를 누르세요. 빌드는 변경되지 않습니다.')}</p>
               </div>
               <div className="game-overlay-tool-actions">
-                <button type="button" className="secondary" onClick={openEquipmentCalculator}><Calculator size={14} aria-hidden="true" />开启计算器</button>
+                <button type="button" className="secondary" onClick={openEquipmentCalculator}><Calculator size={14} aria-hidden="true" />{l('Open calculator', '开启计算器', '開啟計算器', '계산기 열기')}</button>
                 {toolbarControl('equipment-calculator')}
               </div>
             </article>

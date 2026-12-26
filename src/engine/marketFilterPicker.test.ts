@@ -46,12 +46,13 @@ describe('flat official market candidates', () => {
   })
   it('separates quarterstaves from caster staves and flask subtypes', () => {
     const bases = { 'Ashen Staff': { type: 'Staff' }, 'Razor Quarterstaff': { type: 'Staff', subType: 'Warstaff' },
+      'Long Quarterstaff': { type: 'Quarterstaff' },
       'Lesser Life Flask': { type: 'Flask', subType: 'Life' }, 'Medium Mana Flask': { type: 'Flask', subType: 'Mana' } }
     const rows = Object.keys(bases).map((type): OfficialMarketCandidate => ({ key: type, value: type, field: 'items',
       source: type, text: type, group: '', item: { type } }))
     const catalog = enrichOfficialItemCandidates(rows, {}, buildOfficialItemCategoryPairs(bases))
     const search = (category: string, rarity = '') => filterOfficialMarketCandidates(catalog, '', '', { category, rarity }).map(v => v.key)
-    expect(search('weapon.twomelee')).toEqual(['Razor Quarterstaff'])
+    expect(search('weapon.twomelee')).toEqual(['Razor Quarterstaff', 'Long Quarterstaff'])
     expect(search('weapon.caster')).toEqual(['Ashen Staff'])
     expect(search('flask.life', 'magic')).toEqual(['Lesser Life Flask'])
     expect(search('flask.mana')).toEqual(['Medium Mana Flask'])

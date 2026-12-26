@@ -1,6 +1,7 @@
 use super::{Realm, detection, directory_file, read_folder, save_folder};
 use crate::{preferences::Language, price_hotkey};
 use std::{
+    os::windows::process::CommandExt,
     path::{Component, Path, PathBuf, Prefix},
     process::{Child, Command, Stdio},
     time::{Duration, Instant},
@@ -104,7 +105,22 @@ impl Launcher {
         let mut command = launch_command(data, language, || {
             detection::find_local(Realm::Global).map(|(folder, _)| folder)
         })?;
-        let child = command.spawn().map_err(|_| "desktop-launch-failed")?;
+        use windows_sys::Win32::System::Threading::{
+            CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_PROCESS_GROUP, DETACHED_PROCESS,
+        };
+        let detached = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS;
+        let child = command
+            .creation_flags(detached | CREATE_BREAKAWAY_FROM_JOB)
+            .spawn()
+            .or_else(|error| {
+                // Some Windows jobs do not allow child processes to break away.
+                if error.kind() == std::io::ErrorKind::PermissionDenied {
+                    command.creation_flags(detached).spawn()
+                } else {
+                    Err(error)
+                }
+            })
+            .map_err(|_| "desktop-launch-failed")?;
         self.pending = Some((child, Instant::now()));
         Ok("starting")
     }

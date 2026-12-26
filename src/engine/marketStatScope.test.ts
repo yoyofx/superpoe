@@ -197,7 +197,7 @@ describe('market item to official stat scope', () => {
     expect(data.uniques).toEqual([{ name: 'Stars', base: 'Current', category: 'weapon.onemace', ids: ['explicit.stat_10'], complete: true }])
   })
 
-  it('supplements PoB 0.26 with missing 1.0 uniques from the bundled PoE2DB catalog', async () => {
+  it('supplements PoB with missing 1.0 uniques from the bundled PoE2DB catalog', async () => {
     const data = await loadMarketStatScopes('public/pob-lua/Data', [
       ['explicit.stat_1867001943|12', 'Grants Lesser Menace Affinity'],
       ['explicit.stat_3850797892|1', 'Grants Moderate Molten Affinity'],
@@ -268,7 +268,7 @@ describe('market item to official stat scope', () => {
     expect(flesh.ids).toContain('explicit.stat_3831171903|37')
     expect(flesh.ids).toContain('explicit.stat_3831171903|17')
     expect(flesh.ids!.filter((id) => id.startsWith('explicit.stat_3831171903|'))).toHaveLength(38)
-    expect(flesh.complete).toBe(false)
+    expect(flesh.complete).toBe(true)
     const pale = resolveMarketStatScope(context('Diamond', "Pale Sovereign's Demand"), data)
     expect(pale.kind).toBe('unique')
     expect(pale.complete).toBe(true)
@@ -284,7 +284,8 @@ describe('market item to official stat scope', () => {
     expect(prism.kind).toBe('unique')
     expect(prism.ids).toContain('explicit.stat_448592698|65')
     expect(prism.ids).toContain('explicit.stat_448592698|64')
-    expect(prism.ids!.filter((id) => id.startsWith('explicit.stat_448592698|'))).toHaveLength(244)
+    expect(prism.ids).toContain('explicit.stat_448592698|249')
+    expect(prism.ids!.filter((id) => id.startsWith('explicit.stat_448592698|'))).toHaveLength(301)
     for (const name of ['Against the Darkness', 'Grip of Kulemak', 'Loreweave']) {
       const entry = data.uniques.find((candidate) => candidate.name === name)!
       const scope = resolveMarketStatScope(context(entry.base!, name), data)
@@ -305,7 +306,7 @@ describe('market item to official stat scope', () => {
     expect(twister.ids).toContain('explicit.stat_1683568809')
     expect(twister.ids!.filter((id) => id.startsWith('explicit.'))).toHaveLength(7)
     const enItems = (catalog.get('en-US').items || []).flatMap((group) => group.entries)
-    const samples = ['Twisted Empyrean', 'Waistgate', 'Blackbraid', "Atziri's Acuity", "Aerisvane's Wings", 'Seeing Stars',
+    const samples = ['Twisted Empyrean', 'Waistgate', 'Blackbraid', "Atziri's Acuity", "Alpha's Howl", 'Seeing Stars',
       'Hand of Wisdom and Action', 'Pillar of the Caged God', 'Matsya']
     for (const name of samples) {
       const items = enItems.filter((item) => item.name === name && /^(Runeforged|Runemastered) /.test(item.type))
@@ -328,6 +329,17 @@ describe('market item to official stat scope', () => {
     const unresolved = runic.filter((item) => data.bases.some((base) =>
       base.name === item.type.replace(/^(?:Runeforged|Runemastered) /, ''))
       && resolveMarketStatScope(context(item.type, item.name), data).kind === 'unknown')
-    expect(unresolved.length).toBeLessThanOrEqual(6)
+    // The official catalog includes historical base variants that PoB no longer
+    // identifies under those bases. Keep their scopes unknown instead of guessing.
+    const historicalBases = new Set([
+      'Beetlebite|Runemastered Velour Shoes',
+      'Irongrasp|Runemastered Vagabond Armour',
+      'Killjoy|Runemastered Linen Wraps',
+      'Pragmatism|Runemastered Explorer Armour',
+      'Rathpith Globe|Runemastered Plumed Focus',
+      "Voll's Protector|Runemastered Ironclad Vestments",
+      "Zerphi's Serape|Runemastered Scalper's Jacket",
+    ])
+    expect(unresolved.map(({ name, type }) => `${name}|${type}`).sort()).toEqual([...historicalBases].sort())
   })
 })

@@ -5,16 +5,17 @@ import assets from '@shell-assets'
 import { defaultGameRadarIconLayers, gameRadarIconLayers } from '@/types/gameRadarIcons'
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity, gameRadarOutlineOpacity, gameRadarMarkerScale, type GameRadarLogEntry, type GameRadarTarget } from '@/types/gameRadar'
 import { defaultGameOverlayClickActions } from '@/types/gameOverlays'
-import { panel } from './WorkbenchShell'
+import { calculatorId, openCalculator, type CalculatorContext } from './EquipmentCalculator'
+import { Icon, panel } from './WorkbenchShell'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 import type { TimerMode } from './TimerWindow'
 
 const defaults = {
-  enabled: false, radar: false, multiRoute: true, showOutline: true, markerScale: defaultGameRadarMarkerScale,
+  enabled: false, radar: false, calculatorOpacity: 100, referenceOpacity: 100, multiRoute: true, showOutline: true, markerScale: defaultGameRadarMarkerScale,
   iconLayers: defaultGameRadarIconLayers, outlineOpacity: defaultGameRadarOutlineOpacity,
   routeMode: 'walk', routeTarget: '', radarAction: defaultGameOverlayClickActions['map-radar'],
-  timerAction: defaultGameOverlayClickActions['map-timer'],
+  timerAction: defaultGameOverlayClickActions['map-timer'], calculatorAction: defaultGameOverlayClickActions['equipment-calculator'],
 }
 const id = 'game-overlays'
 const shortcut = 'Ctrl+Shift+F9'
@@ -28,8 +29,19 @@ function ToolbarPreviewButton(props: { label: string; image: string; left: numbe
   </Button>
 }
 
-export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => void, mode: () => TimerMode, showMarketplace: () => void, showReference: () => void) {
+interface OverlayTools {
+  priceKey: () => string
+  priceEnabled: () => boolean
+  priceSettings: () => void
+  referenceCenter: () => void
+}
+
+export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => void, mode: () => TimerMode, showMarketplace: () => void, showReference: () => void,
+  showMain: () => void, calculator: CalculatorContext, tools: OverlayTools) {
   const settings = signal(defaults)
+  const showCalculator = () => openCalculator(t, calculator, () => settings().calculatorOpacity,
+    calculatorOpacity => void change({ calculatorOpacity }))
+  cleanup(() => Window.get(calculatorId)?.close())
   const busy = signal(true)
   const error = signal('')
   const phase = signal('off')
@@ -68,6 +80,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
       if (!saved) error.set(t('Applied for this session only. Could not save preferences.', '已在本次会话生效，偏好保存失败。', '已在本次工作階段生效，偏好儲存失敗。', '현재 세션에만 적용되었습니다. 설정을 저장하지 못했습니다.'))
       if (wasEnabled && !next.enabled) {
         Window.get('reference-overlay')?.close()
+        Window.get(calculatorId)?.close()
         const timer = Window.get('system-clock')
         restoreTimer = !!timer
         timer?.close()
@@ -101,6 +114,13 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
     if (!s.enabled || closed) return
     if (kind === 'radar' && s.radarAction === 'toggle') void change({ radar: !s.radar })
     else if (kind === 'timer' && s.timerAction === 'toggle') toggleTimer()
+    else if (kind === 'main') showMain()
+    else if (kind === 'calculator') {
+      const window = Window.get(calculatorId)
+      if (s.calculatorAction === 'settings') open()
+      else if (window) window.close()
+      else showCalculator()
+    }
     else if (kind === 'market') showMarketplace()
     else if (kind === 'reference') showReference()
     else open()
@@ -129,11 +149,13 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
     })
   }
   function page() {
-    return <OverlayPanel t={t} logs={logs} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
-      change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} showMarketplace={showMarketplace} showReference={showReference} />
+    return <OverlayPanel t={t} tools={tools} logs={logs} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
+      change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} showMarketplace={showMarketplace} showReference={showReference} showCalculator={showCalculator} />
   }
   return Object.assign(open, {
     page, busy, enabled: () => settings().enabled,
+    referenceOpacity: () => settings().referenceOpacity,
+    saveReferenceOpacity: (referenceOpacity: number) => void change({ referenceOpacity }),
     async toggle(report: (message: string) => void) {
       if (busy() || closed) return
       await change({ enabled: !settings().enabled })
@@ -143,9 +165,10 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
 }
 
 function OverlayPanel(props: {
+  tools: OverlayTools
   t: Translate; settings: () => typeof defaults; busy: () => boolean; error: () => string; phase: () => string; accessHint: () => string
   logs: () => GameRadarLogEntry[]; targets: () => GameRadarTarget[]; change: (patch: Partial<typeof defaults>) => Promise<void>; registered: () => boolean
-  showTimer: (mode: TimerMode) => void; toggleTimer: () => void; showMarketplace: () => void; showReference: () => void
+  showTimer: (mode: TimerMode) => void; toggleTimer: () => void; showMarketplace: () => void; showReference: () => void; showCalculator: () => void
 }) {
   const { t, settings: s, busy, change } = props
   const phases: Record<string, string> = {
@@ -156,7 +179,7 @@ function OverlayPanel(props: {
     'game-read': t('Read failed', '读取失败', '讀取失敗', '읽기 실패'), overlay: t('Overlay failed', '浮层不可用', '浮層不可用', '오버레이 오류'),
   }
   const { min, max, step } = gameRadarMarkerScale
-  const action = (key: 'radarAction' | 'timerAction') => <Action disabled={busy()} label={s()[key] === 'settings'
+  const action = (key: 'radarAction' | 'timerAction' | 'calculatorAction') => <Action disabled={busy()} label={s()[key] === 'settings'
     ? t('Click: Settings ⇄','单击：设置 ⇄','按一下：設定 ⇄','클릭: 설정 ⇄') : t('Click: Toggle ⇄','单击：开关 ⇄','按一下：切換 ⇄','클릭: 전환 ⇄')}
     onPress={() => void change({ [key]: s()[key] === 'settings' ? 'toggle' : 'settings' })} />
   const showLog = signal(false)
@@ -168,7 +191,12 @@ function OverlayPanel(props: {
   const preview = signal(false)
   const previewRadar = signal(true)
   const previewTimer = signal(true)
-  const wide = signal(false)
+  const columns = signal(1)
+  const radarSettings = signal(false)
+  const heading = (icon: string, title: string) => <View style={row}><Icon name={icon} size={18} />
+    <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{title}</Text></View>
+  const toolCard = () => ({ ...panel, flexGrow: 1, flexBasis: (['100%', '48%', '32%'] as const)[columns() - 1],
+    minWidth: 0, minHeight: columns() === 1 ? 0 : 215, gap: 12, padding: 16 })
   function previewClick(kind: 'radar' | 'timer') {
     const mode = kind === 'radar' ? s().radarAction : s().timerAction
     if (mode === 'toggle') {
@@ -181,11 +209,10 @@ function OverlayPanel(props: {
   }
   const selected = (target: GameRadarTarget) => s().routeTarget === target.id
   return <Scroll style={{ flex: 1 }} contentStyle={{ padding: 14, gap: 12 }}
-    onLayout={({ bounds }) => wide.set(bounds.size.width >= 720)}>
+    onLayout={({ bounds }) => columns.set(bounds.size.width >= 1070 ? 3 : bounds.size.width >= 740 ? 2 : 1)}>
     <View style={{ ...panel, gap: 10, padding: 14 }}>
-      <Text style={{ color: '#f1f1f1', fontSize: 19, fontWeight: 600 }}>{t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}</Text>
-      <Caption value={t('Manage in-game overlays', '管理游戏内辅助显示', '管理遊戲內輔助顯示', '게임 내 오버레이 관리')} />
-      <Caption value={t('Visible only over foreground PoE2. Drag the logo or empty space to save its position; use the gear or right-click for settings.', '仅在 PoE2 前台显示。拖动 Logo 或空白处可记住位置；点击齿轮或右键打开设置。','只在 PoE2 前景顯示。拖曳 Logo 或空白處可記住位置；點選齒輪或按右鍵開啟設定。','PoE2가 전면일 때만 표시됩니다. 로고나 빈 공간을 끌어 위치를 저장하고 톱니바퀴나 우클릭으로 설정을 엽니다.')} />
+      {heading('Layers', t('Overlay toolbar', '顶部悬浮工具栏', '頂部懸浮工具列', '오버레이 도구 모음'))}
+      <Caption value={t('Visible only over foreground PoE2. Click the logo to return to the app or drag to move; use the gear or right-click for settings.', '仅在 PoE2 前台显示。单击 Logo 返回主窗口，拖动可记住位置；点击齿轮或右键打开设置。','只在 PoE2 前景顯示。按一下 Logo 返回主視窗，拖曳可記住位置；點選齒輪或按右鍵開啟設定。','PoE2가 전면일 때만 표시됩니다. 로고나 빈 공간을 끌어 위치를 저장하고 톱니바퀴나 우클릭으로 설정을 엽니다.')} />
       <Caption color="#d6ac79" value={t('Some overlays read the game process; enable with care.', '部分浮层会读取游戏进程，请慎重开启。', '部分浮層會讀取遊戲程序，請慎重開啟。', '일부 오버레이는 게임 프로세스를 읽으므로 주의해서 켜세요.')} />
       <View style={row}>
         <Action label={s().enabled ? t('Disable overlays','关闭悬浮层','關閉懸浮層','오버레이 끄기') : t('Enable overlays','开启悬浮层','開啟懸浮層','오버레이 켜기')}
@@ -200,8 +227,8 @@ function OverlayPanel(props: {
         <Action label={t('End test', '结束测试', '結束測試', '테스트 종료')} onPress={() => preview.set(false)} />
       </View>
       <View role="group" accessibilityLabel={t('Overlay toolbar preview', '悬浮工具栏预览', '懸浮工具列預覽', '오버레이 도구 모음 미리보기')}
-        style={{ position: 'relative', width: 208, height: 50 }}>
-        <Image src={assets.toolbarBase} style={{ width: 208, height: 50, objectFit: 'contain', pointerEvents: 'none' }} />
+        style={{ position: 'relative', width: 237, height: 50 }}>
+        <Image src={assets.toolbarBase} style={{ width: 237, height: 50, objectFit: 'contain', pointerEvents: 'none' }} />
         <ToolbarPreviewButton left={42} label={t('Radar', '雷达', '雷達', '레이더')} selected={previewRadar()}
           image={previewRadar() ? assets.toolbarRadarActive : assets.toolbarRadarOff} onPress={() => previewClick('radar')} />
         <ToolbarPreviewButton left={71} label={t('Timer preview', '计时器预览', '計時器預覽', '타이머 미리보기')} selected={previewTimer()}
@@ -210,7 +237,9 @@ function OverlayPanel(props: {
           image={assets.toolbarMarket} onPress={props.showMarketplace} />
         <ToolbarPreviewButton left={129} label={t('Reference overlay', '资料参考浮窗', '資料參考浮窗', '참고 자료 오버레이')}
           image={assets.toolbarReference} onPress={props.showReference} />
-        <ToolbarPreviewButton left={160} label={t('Overlay settings', '浮层设置', '浮層設定', '오버레이 설정')}
+        <ToolbarPreviewButton left={158} label={t('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기')}
+          image={Window.get(calculatorId) ? assets.toolbarCalculatorActive : assets.toolbarCalculatorOff} onPress={props.showCalculator} />
+        <ToolbarPreviewButton left={189} label={t('Overlay settings', '浮层设置', '浮層設定', '오버레이 설정')}
           image={assets.toolbarSettings} onPress={() => preview.set(false)} />
       </View>
       <View style={{ ...row, flex: 1, justifyContent: 'space-around' }}>
@@ -227,10 +256,10 @@ function OverlayPanel(props: {
         </View></If>
       </View>
     </View></If>
-    <View style={{ flexDirection: wide() ? 'row' : 'column', alignItems: 'flex-start', gap: 12 }}>
-      <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
-        ...panel }}>
-        <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{t('Map radar', '地图雷达', '地圖雷達', '지도 레이더')}</Text>
+    <Text style={{ color: '#f1f1f1', fontSize: 17, fontWeight: 600 }}>{t('Overlay companion tools', '游戏辅助工具', '遊戲輔助工具', '오버레이 도구')}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 12 }}>
+      <View style={toolCard()}>
+        {heading('Layers', t('Map radar', '地图雷达', '地圖雷達', '지도 레이더'))}
         <View style={row}>
           <Action label={t('Map radar','地图雷达','地圖雷達','지도 레이더')} disabled={!s().enabled || busy()} selected={s().enabled && s().radar} onPress={() => void change({ radar: !s().radar })} />
           <Caption value={phases[(s().enabled && s().radar) || props.phase() === 'overlay' ? props.phase() : 'off']} />
@@ -239,52 +268,54 @@ function OverlayPanel(props: {
         <If when={!!props.accessHint()}><Caption color="#ffb992" value={props.accessHint()} /></If>
         <Caption value={t('Reads the game client only when radar is on. Markers appear on the large map and minimap.', '仅开启雷达后只读游戏客户端。大地图和小地图均显示地标。','只在開啟雷達後讀取遊戲用戶端。大地圖和小地圖均顯示地標。','레이더가 켜진 경우에만 게임을 읽습니다. 큰 지도와 미니맵에 표식이 표시됩니다.')} />
         <View style={row}>
-          <Action label={t('Outline','轮廓','輪廓','윤곽')} selected={s().showOutline} disabled={busy()} onPress={() => void change({ showOutline: !s().showOutline })} />
-          <Action label={t('Walk route','步行路线','步行路線','도보 경로')} selected={s().routeMode === 'walk'} disabled={busy()} onPress={() => void change({ routeMode: s().routeMode === 'walk' ? 'off' : 'walk' })} />
-          <Action label={t('Multiple routes','多路线','多路線','여러 경로')} selected={s().multiRoute} disabled={busy() || s().routeMode === 'off'} onPress={() => void change({ multiRoute: !s().multiRoute })} />
-        </View>
-        <View style={row}>
-          {gameRadarIconLayers.map(layer => <Action label={layerLabels[layer]} selected={s().iconLayers[layer]} disabled={busy()}
-            onPress={() => void change({ iconLayers: { ...s().iconLayers, [layer]: !s().iconLayers[layer] } })} />)}
-        </View>
-        <If when={s().showOutline}><View style={row}>
-          <Caption value={t('Outline opacity','轮廓不透明度','輪廓不透明度','윤곽 불투명도') + ` ${s().outlineOpacity}%`} />
-          <Slider accessibilityLabel={t('Outline opacity','轮廓不透明度','輪廓不透明度','윤곽 불투명도')} value={s().outlineOpacity}
-            min={gameRadarOutlineOpacity.min} max={gameRadarOutlineOpacity.max} step={gameRadarOutlineOpacity.step}
-            disabled={busy()} onChangeEnd={({ value }) => void change({ outlineOpacity: value })}
-            style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
-            indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
-            rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
-            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
-          <Action label={`${defaultGameRadarOutlineOpacity}%`} disabled={busy()} onPress={() => void change({ outlineOpacity: defaultGameRadarOutlineOpacity })} />
-        </View></If>
-        <View style={row}>
-          <Caption value={t('Marker size','标记大小','標記大小','표식 크기') + ` ${s().markerScale}%`} />
-          <Slider accessibilityLabel={t('Marker size','标记大小','標記大小','표식 크기')} value={s().markerScale}
-            min={min} max={max} step={step} disabled={busy()} onChangeEnd={({ value }) => void change({ markerScale: value })}
-            style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
-            indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
-            rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
-            thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
-          <Action label="−" disabled={busy() || s().markerScale <= min} onPress={() => void change({ markerScale: s().markerScale - step })} />
-          <Action label="+" disabled={busy() || s().markerScale >= max} onPress={() => void change({ markerScale: s().markerScale + step })} />
-          <Action label="100%" disabled={busy()} onPress={() => void change({ markerScale: 100 })} />
-        </View>
-        <View style={row}>
+          <Action label={t('Radar settings', '雷达设置', '雷達設定', '레이더 설정')} selected={radarSettings()} onPress={() => radarSettings.set(!radarSettings())} />
           <Action label={t('Radar log','雷达日志','雷達日誌','레이더 로그')} selected={showLog()} onPress={() => showLog.set(!showLog())} />
         </View>
+        <If when={radarSettings()}>
+          <View style={row}>
+            <Action label={t('Outline','轮廓','輪廓','윤곽')} selected={s().showOutline} disabled={busy()} onPress={() => void change({ showOutline: !s().showOutline })} />
+            <Action label={t('Walk route','步行路线','步行路線','도보 경로')} selected={s().routeMode === 'walk'} disabled={busy()} onPress={() => void change({ routeMode: s().routeMode === 'walk' ? 'off' : 'walk' })} />
+            <Action label={t('Multiple routes','多路线','多路線','여러 경로')} selected={s().multiRoute} disabled={busy() || s().routeMode === 'off'} onPress={() => void change({ multiRoute: !s().multiRoute })} />
+          </View>
+          <View style={row}>
+            {gameRadarIconLayers.map(layer => <Action label={layerLabels[layer]} selected={s().iconLayers[layer]} disabled={busy()}
+              onPress={() => void change({ iconLayers: { ...s().iconLayers, [layer]: !s().iconLayers[layer] } })} />)}
+          </View>
+          <If when={s().showOutline}><View style={row}>
+            <Caption value={t('Outline opacity','轮廓不透明度','輪廓不透明度','윤곽 불투명도') + ` ${s().outlineOpacity}%`} />
+            <Slider accessibilityLabel={t('Outline opacity','轮廓不透明度','輪廓不透明度','윤곽 불투명도')} value={s().outlineOpacity}
+              min={gameRadarOutlineOpacity.min} max={gameRadarOutlineOpacity.max} step={gameRadarOutlineOpacity.step}
+              disabled={busy()} onChangeEnd={({ value }) => void change({ outlineOpacity: value })}
+              style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
+              indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
+              rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
+              thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
+            <Action label={`${defaultGameRadarOutlineOpacity}%`} disabled={busy()} onPress={() => void change({ outlineOpacity: defaultGameRadarOutlineOpacity })} />
+          </View></If>
+          <View style={row}>
+            <Caption value={t('Marker size','标记大小','標記大小','표식 크기') + ` ${s().markerScale}%`} />
+            <Slider accessibilityLabel={t('Marker size','标记大小','標記大小','표식 크기')} value={s().markerScale}
+              min={min} max={max} step={step} disabled={busy()} onChangeEnd={({ value }) => void change({ markerScale: value })}
+              style={{ width: 150 }} trackStyle={{ height: 26, justifyContent: 'center' }}
+              indicatorStyle={{ height: 6, backgroundColor: '#333333', borderRadius: 3 }}
+              rangeStyle={{ backgroundColor: '#bababa', borderRadius: 3 }}
+              thumbStyle={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#f1f1f1' }} />
+            <Action label="−" disabled={busy() || s().markerScale <= min} onPress={() => void change({ markerScale: s().markerScale - step })} />
+            <Action label="+" disabled={busy() || s().markerScale >= max} onPress={() => void change({ markerScale: s().markerScale + step })} />
+            <Action label="100%" disabled={busy()} onPress={() => void change({ markerScale: 100 })} />
+          </View>
+        </If>
         <If when={showLog()}><Scroll style={{ height: 140 }} contentStyle={{ gap: 4 }}>
           <If when={!props.logs().length}><Caption value={t('No events yet','暂无记录','暫無記錄','기록 없음')} /></If>
           {props.logs().map(entry => <Caption value={`${entry.time.slice(11, 19)} UTC · ${entry.level} · ${entry.event} ${entry.data ? JSON.stringify(entry.data) : ''}`} />)}
         </Scroll></If>
-        <If when={s().routeMode === 'walk'}><View style={row}>
+        <If when={s().routeMode === 'walk' && (radarSettings() || props.targets().length)}><View style={row}>
           <Action label={t('Auto target','自动选择目标','自動選擇目標','자동 목표')} selected={!props.targets().some(selected)} disabled={busy()} onPress={() => void change({ routeTarget: '' })} />
           {props.targets().map(target => <Action label={target.label + (target.estimated ? ' ≈' : '')} selected={selected(target)} disabled={busy()} onPress={() => void change({ routeTarget: target.id })} />)}
         </View></If>
       </View>
-      <View style={{ flex: wide() ? 1 : undefined, width: wide() ? undefined : '100%', minWidth: 0, gap: 9, padding: 12,
-        ...panel }}>
-        <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{t('Map timer', '地图计时器', '地圖計時器', '지도 타이머')}</Text>
+      <View style={toolCard()}>
+        {heading('Timer', t('Map timer', '地图计时器', '地圖計時器', '지도 타이머'))}
         <Caption value={t('Show the timer or open a timer mode.', '显示计时窗或打开计时模式。', '顯示計時視窗或開啟計時模式。', '타이머를 표시하거나 타이머 모드를 엽니다.')} />
         <View style={row}>
           <Action label={t('Show / hide timer','显示 / 隐藏计时窗','顯示 / 隱藏計時窗','타이머 표시 / 숨기기')} disabled={!s().enabled} onPress={props.toggleTimer} />
@@ -295,7 +326,36 @@ function OverlayPanel(props: {
           <Action label={t('Campaign','故事开荒','故事開荒','캠페인')} onPress={() => props.showTimer('campaign')} />
           <Action label={t('Clock','系统时间','系統時間','시계')} onPress={() => props.showTimer('clock')} />
         </View>
-        <Action label={t('Open reference overlay', '打开资料参考浮窗', '開啟資料參考浮窗', '참고 자료 오버레이 열기')} onPress={props.showReference} />
+      </View>
+      <View style={toolCard()}>
+        {heading('Search', t('Price checker', '查价器', '查價器', '가격 확인'))}
+        <Caption value={t('Use the global shortcut while hovering over an item in game.', '在游戏里悬停物品并使用全局快捷键打开查价器。', '在遊戲裡懸停物品並使用全域快捷鍵開啟查價器。', '게임에서 아이템에 마우스를 올리고 전역 단축키를 누르세요.')} />
+        <Caption value={(props.tools.priceEnabled() ? t('Enabled shortcut', '已启用快捷键', '已啟用快捷鍵', '활성화된 단축키')
+          : t('Shortcut unavailable', '快捷键未启用', '快捷鍵未啟用', '단축키 비활성화')) + ' · ' + props.tools.priceKey()} />
+        <View style={row}><Action label={t('Manage price settings', '管理查价设置', '管理查價設定', '가격 설정 관리')} onPress={props.tools.priceSettings} /></View>
+      </View>
+      <View style={toolCard()}>
+        {heading('Calculator', t('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기'))}
+        <Caption value={t('Listen for items copied with Ctrl+C and compare them with your active build without changing it.',
+          '开启后监听剪贴板。悬停装备并按 Ctrl+C，可查看当前构筑的 DPS、EHP 和属性变化，不会修改构筑。',
+          '開啟後監聽剪貼簿。懸停裝備並按 Ctrl+C，可查看目前構築的 DPS、EHP 和屬性變化，不會修改構築。',
+          'Ctrl+C로 복사한 장비를 현재 빌드와 비교합니다. 빌드는 변경되지 않습니다.')} />
+        <View style={row}><Action label={t('Open calculator', '开启计算器', '開啟計算器', '계산기 열기')} disabled={busy()} onPress={props.showCalculator} />
+          {action('calculatorAction')}
+        </View>
+      </View>
+      <View style={toolCard()}>
+        {heading('Store', t('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화'))}
+        <Caption value={t('Search listings, inspect gear and manage live searches.', '搜索挂单、查看装备详情、管理实时监控。', '搜尋掛單、查看裝備詳情、管理即時監控。', '매물을 검색하고 장비 상세 정보와 실시간 검색을 관리합니다.')} />
+        <View style={row}><Action label={t('Open marketplace', '打开集市', '開啟市集', '거래소 열기')} onPress={props.showMarketplace} /></View>
+      </View>
+      <View style={toolCard()}>
+        {heading('BookOpen', t('Reference', '资料参考', '資料參考', '참고 자료'))}
+        <Caption value={t('Browse saved sites from a pinned overlay or the full workspace.', '从置顶浮窗或完整资料中心打开收藏的网站。', '從置頂浮窗或完整資料中心開啟收藏的網站。', '고정 오버레이 또는 참고 자료 센터에서 저장된 사이트를 엽니다.')} />
+        <View style={row}>
+          <Action label={t('Open reference overlay', '打开资料参考浮窗', '開啟資料參考浮窗', '참고 자료 오버레이 열기')} onPress={props.showReference} />
+          <Action label={t('Reference center', '资料中心', '資料中心', '참고 자료 센터')} onPress={props.tools.referenceCenter} />
+        </View>
       </View>
     </View>
     <If when={props.error()}><Caption color="#ffb992" value={props.error()} /></If>

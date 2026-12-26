@@ -18,6 +18,7 @@ use std::{
 
 const MAX_ITEMS: usize = 5000;
 const MAX_FOLDERS: usize = 1000;
+const MAX_MARKET_FOLDER_DEPTH: usize = 3;
 
 const MAX_BUILD_SOURCES: usize = 1000;
 const MAX_TAGS: usize = 32;
@@ -998,11 +999,55 @@ fn market_folder_realm(args: &Value) -> Result<crate::market_realm::Realm, Strin
     serde_json::from_value(args["realm"].clone()).map_err(|_| "Invalid marketplace realm".into())
 }
 
+fn market_folder_depth(folders: &[LocalFolder], id: &str) -> Result<usize, String> {
+    let root = folders
+        .iter()
+        .find(|folder| folder.id == id)
+        .ok_or("Folder not found")?;
+    let mut parent = root.parent_id.as_deref();
+    let mut ancestors = HashSet::new();
+    let mut depth = 1;
+    while let Some(parent_id) = parent {
+        if !ancestors.insert(parent_id) {
+            return Err("Invalid equipment folder hierarchy".into());
+        }
+        let folder = folders
+            .iter()
+            .find(|folder| folder.id == parent_id)
+            .ok_or("Invalid parent folder")?;
+        depth += 1;
+        parent = folder.parent_id.as_deref();
+    }
+    let mut pending = vec![(id, depth)];
+    let mut seen = HashSet::new();
+    let mut maximum = depth;
+    while let Some((current, current_depth)) = pending.pop() {
+        if !seen.insert(current) {
+            return Err("Invalid equipment folder hierarchy".into());
+        }
+        maximum = maximum.max(current_depth);
+        pending.extend(
+            folders
+                .iter()
+                .filter(|folder| folder.parent_id.as_deref() == Some(current))
+                .map(|folder| (folder.id.as_str(), current_depth + 1)),
+        );
+    }
+    Ok(maximum)
+}
+
 fn create_market_folder(profile: &Profile, args: &Value) -> Result<Value, String> {
     let realm = market_folder_realm(args)?;
     profile.update(|state| {
         let folders = state.market_folders.entry(realm).or_default();
-        create_folder(folders, args).map(|folder| json!(folder))
+        let existing = folders
+            .iter()
+            .any(|folder| Some(folder.id.as_str()) == args["id"].as_str());
+        let folder = create_folder(folders, args)?;
+        if !existing && market_folder_depth(folders, &folder.id)? > MAX_MARKET_FOLDER_DEPTH {
+            return Err("Market favorite folders support up to three levels".into());
+        }
+        Ok(json!(folder))
     })
 }
 
@@ -1298,6 +1343,11 @@ fn move_market_folder(profile: &Profile, args: &Value) -> Result<Value, String> 
     profile.update(|state| {
         let missing = "Folder is not in this marketplace realm";
         let folders = state.market_folders.get_mut(&realm).ok_or(missing)?;
+        let previous_parent = folders
+            .iter()
+            .find(|folder| folder.id == id)
+            .map(|folder| folder.parent_id.clone());
+        let previous_depth = market_folder_depth(folders, id)?;
         move_folder(
             folders,
             id,
@@ -1305,6 +1355,12 @@ fn move_market_folder(profile: &Profile, args: &Value) -> Result<Value, String> 
             missing,
             "Destination folder is not in this marketplace realm",
         )?;
+        if previous_parent.is_some_and(|previous| previous.as_deref() != parent_id) {
+            let depth = market_folder_depth(folders, id)?;
+            if depth > MAX_MARKET_FOLDER_DEPTH && depth >= previous_depth {
+                return Err("Market favorite folders support up to three levels".into());
+            }
+        }
         Ok(json!(sorted_folders(folders)))
     })
 }
@@ -2002,7 +2058,7 @@ mod tests {
                           {"id":"moving","name":"Move this","parentId":"parent","sortOrder":1},
                           {"id":"old-sibling","name":"Old sibling","parentId":"parent","sortOrder":7},
                           {"id":"child","name":"Child","parentId":"moving","sortOrder":2},
-                          {"id":"deep","name":"Deep","parentId":"child","sortOrder":3},
+                          {"id":"deep","name":"Deep","parentId":"moving","sortOrder":3},
                           {"id":"new-sibling","name":"New sibling","parentId":"destination","sortOrder":5}],
             })).unwrap();
             state.market_folder_memberships = serde_json::from_value(json!({
@@ -2230,6 +2286,84 @@ mod tests {
                 "global": [{"id":"parent", "name":"Global", "sortOrder":0}],
             })
         );
+    }
+
+    #[test]
+    fn market_folders_limit_depth_without_losing_existing_data() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let file = directory.path().join("build-library.v1.json");
+        let create =
+            |id, parent: Value| json!({"realm":"global", "id":id, "name":id, "parentId":parent});
+        let move_to = |id, parent: Value| json!({"realm":"global", "id":id, "target":{"realm":"global", "folderId":parent}});
+        for request in [
+            create("root", Value::Null),
+            create("child", json!("root")),
+            create("leaf", json!("child")),
+            create("other", Value::Null),
+        ] {
+            create_market_folder(&profile, &request).unwrap();
+        }
+        let before = fs::read(&file).unwrap();
+        assert!(create_market_folder(&profile, &create("fourth", json!("leaf"))).is_err());
+        assert!(move_market_folder(&profile, &move_to("child", json!("leaf"))).is_err());
+        assert!(move_market_folder(&profile, &move_to("root", json!("other"))).is_err());
+        assert_eq!(fs::read(&file).unwrap(), before);
+        create_market_folder(&profile, &create("leaf", json!("child"))).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), before);
+        move_market_folder(&profile, &move_to("child", json!("other"))).unwrap();
+        assert_eq!(
+            profile.read().unwrap().market_folders[&crate::market_realm::Realm::Global].len(),
+            4
+        );
+    }
+
+    #[test]
+    fn legacy_deep_market_folders_remain_readable_and_can_move_up() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let file = directory.path().join("build-library.v1.json");
+        profile
+            .update(|state| {
+                state.market_folders = serde_json::from_value(json!({"global":[
+                    {"id":"a","name":"a","sortOrder":0},
+                    {"id":"b","name":"b","parentId":"a","sortOrder":0},
+                    {"id":"c","name":"c","parentId":"b","sortOrder":0},
+                    {"id":"d","name":"d","parentId":"c","sortOrder":0},
+                    {"id":"e","name":"e","parentId":"d","sortOrder":0},
+                    {"id":"other","name":"other","sortOrder":1}
+                ]}))
+                .unwrap();
+                state.market_folder_memberships =
+                    serde_json::from_value(json!({"global":{"listing":"e"}})).unwrap();
+                Ok(())
+            })
+            .unwrap();
+        let create =
+            |id, parent: Value| json!({"realm":"global", "id":id, "name":id, "parentId":parent});
+        let move_to = |id, parent: Value| json!({"realm":"global", "id":id, "target":{"realm":"global", "folderId":parent}});
+        let before = fs::read(&file).unwrap();
+        assert_eq!(
+            list_market_folders(&profile, &json!({"realm":"global"}))
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            6
+        );
+        create_market_folder(&profile, &create("e", json!("d"))).unwrap();
+        move_market_folder(&profile, &move_to("b", json!("a"))).unwrap();
+        assert!(create_market_folder(&profile, &create("f", json!("e"))).is_err());
+        assert!(move_market_folder(&profile, &move_to("a", json!("other"))).is_err());
+        assert_eq!(fs::read(&file).unwrap(), before);
+        move_market_folder(&profile, &move_to("b", Value::Null)).unwrap();
+        move_market_folder(&profile, &move_to("c", Value::Null)).unwrap();
+        let state = profile.read().unwrap();
+        assert_eq!(
+            state.market_folders[&crate::market_realm::Realm::Global].len(),
+            6
+        );
+        assert_eq!(state.market_folder_memberships["global"]["listing"], "e");
     }
 
     #[test]

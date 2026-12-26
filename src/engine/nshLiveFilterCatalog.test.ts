@@ -31,6 +31,17 @@ describe('NSH filter catalog', () => {
     expect(() => buildNativeFilterCatalog({ ...data, baseTypes: [] }, 'en')).toThrow('Missing filter base item types')
   })
 
+  it('keeps translated filter IDs only for client bases missing from the exchange', () => {
+    const legacy = { ...data, baseTypes: ['Legacy of Bramblejack'] }
+    const catalog = buildNativeFilterCatalog(legacy, 'zh-rCN')
+    expect(catalog.filter(item => item.category === 'Runes')).toMatchObject([
+      { id: 'Runes:legacy-of-bramblejack', localName: '刺棘宝甲之遗产' },
+    ])
+    const english = JSON.stringify({ result: [{ id: 'Runes', entries: [{ id: 'current', text: 'Legacy of Bramblejack' }] }] })
+    expect(buildNativeFilterCatalog({ ...legacy, english }, 'en').filter(item => item.category === 'Runes'))
+      .toMatchObject([{ id: 'Runes:current' }])
+  })
+
   it('refreshes default selections without discarding manually selected unknown items', () => {
     const before = buildNativeFilterCatalog(data, 'en')
     const after = buildNativeFilterCatalog(data, 'en', quote)

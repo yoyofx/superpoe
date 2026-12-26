@@ -65,6 +65,22 @@ describe('Xiletrade-compatible game item parser', () => {
     expect(match).toMatchObject({ queryStatId: 'explicit.stat_test', canonicalText: '-10% increased Test Effect' })
   })
 
+  it('uses the closest upstream template and preserves ambiguous matches', () => {
+    const entries = [
+      { id: 'explicit.stat_test_speed', text: '#% increased Attack Speed', type: 'explicit' },
+      { id: 'explicit.stat_test_spead', text: '#% increased Attack Spead', type: 'explicit' },
+    ]
+    const catalog = { locale: 'en-US' as const, upstreamCommit: 'test', rules: [], entries }
+    const matcher = new XiletradeModifierMatcher({ display: catalog, canonical: catalog })
+
+    expect(matcher.match('12% reduced Attack Speeed', 'explicit')).toMatchObject({
+      queryStatId: 'explicit.stat_test_speed', canonicalText: '-12% increased Attack Speed',
+    })
+    expect(matcher.match('12% increased Attack Spexd', 'explicit')).toMatchObject({
+      queryStatId: undefined, candidateStatIds: ['explicit.stat_test_speed', 'explicit.stat_test_spead'],
+    })
+  })
+
   it('removes Xiletrade unscalable-value tails before matching the stat catalog', () => {
     const catalog = new XiletradeDataCatalog(path.join(process.cwd(), 'public', 'data', 'xiletrade'))
     const matcher = new XiletradeModifierMatcher(catalog.bundle('zh-CN'))

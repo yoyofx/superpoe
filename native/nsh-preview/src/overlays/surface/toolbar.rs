@@ -20,15 +20,16 @@ use windows_sys::Win32::{
     },
 };
 
-const WIDTH: i32 = 208;
+const WIDTH: i32 = 237;
 const HEIGHT: i32 = 50;
 // Sprite origin, hit target width, host action. Standard buttons have a 1 DIP gutter.
-const BUTTONS: [(i32, i32, &str); 5] = [
+const BUTTONS: [(i32, i32, &str); 6] = [
     (42, 26, "radar"),
     (71, 26, "timer"),
     (100, 26, "market"),
     (129, 26, "reference"),
-    (160, 28, "settings"),
+    (158, 26, "calculator"),
+    (189, 28, "settings"),
 ];
 fn px(dip: i32, dpi: u32) -> i32 {
     (dip * dpi as i32 + 48) / 96
@@ -71,6 +72,7 @@ impl Tone {
 struct Status {
     radar: Tone,
     timer: bool,
+    calculator: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone, Copy)]
@@ -245,8 +247,14 @@ impl Tips {
             ),
             "打开集市增强".into(),
             "打开资料参考浮窗".into(),
+            if status.calculator {
+                "装备计算器 · 已开启"
+            } else {
+                "开启装备计算器"
+            }
+            .into(),
             "打开游戏浮层页面".into(),
-            "SuperPoE2 · 按住拖动工具栏".into(),
+            "点击打开 SuperPoE2，按住可拖动工具栏".into(),
         ]
         .map(|s| s.encode_utf16().chain([0]).collect::<Vec<_>>());
         unsafe {
@@ -359,7 +367,8 @@ impl Toolbar {
         }
     }
     fn mouse(&mut self, msg: u32, pt: POINT, screen: POINT) -> Option<&'static str> {
-        let hit = button_at(pt, self.layout?.dpi);
+        let dpi = self.layout?.dpi;
+        let hit = button_at(pt, dpi);
         match msg {
             WM_LBUTTONDOWN => {
                 self.pressed = hit;
@@ -368,7 +377,15 @@ impl Toolbar {
             }
             WM_LBUTTONUP => {
                 self.drag(screen);
-                let action = hit.filter(|_| self.pressed == hit).map(|i| BUTTONS[i].2);
+                let logo = |p: POINT| {
+                    (px(14, dpi)..px(38, dpi)).contains(&p.x)
+                        && (px(13, dpi)..px(37, dpi)).contains(&p.y)
+                };
+                let action = if !self.dirty && self.grab.is_some_and(logo) && logo(pt) {
+                    Some("main")
+                } else {
+                    hit.filter(|_| self.pressed == hit).map(|i| BUTTONS[i].2)
+                };
                 self.release();
                 action
             }
@@ -416,6 +433,7 @@ impl Toolbar {
         settings: &Settings,
         phase: &str,
         timer: bool,
+        calculator: bool,
     ) {
         let dpi = unsafe { GetDpiForWindow(game) }.clamp(96, 480);
         let (width, height) = (px(WIDTH, dpi), px(HEIGHT, dpi));
@@ -435,6 +453,7 @@ impl Toolbar {
         let status = Status {
             radar: Tone::from_phase(phase),
             timer,
+            calculator,
         };
         let mut cursor = POINT::default();
         let hovered = if self.grab.is_none() && unsafe { GetCursorPos(&mut cursor) } != 0 {
@@ -505,9 +524,11 @@ mod tests {
                 (81, Some(1)),
                 (110, Some(2)),
                 (146, Some(3)),
-                (159, None),
+                (158, None),
                 (174, Some(4)),
                 (188, None),
+                (203, Some(5)),
+                (217, None),
             ] {
                 assert_eq!(
                     button_at(
@@ -566,11 +587,21 @@ mod tests {
             (85, "timer"),
             (114, "market"),
             (143, "reference"),
-            (174, "settings"),
+            (174, "calculator"),
+            (203, "settings"),
         ] {
             assert_eq!(bar.mouse(WM_LBUTTONDOWN, point(x), screen), None);
             assert_eq!(bar.mouse(WM_LBUTTONUP, point(x), screen), Some(action));
         }
+        let origin = client.place(bar.position);
+        let logo = POINT {
+            x: origin.x + 24,
+            y: origin.y + 24,
+        };
+        bar.mouse(WM_LBUTTONDOWN, point(24), logo);
+        assert_eq!(bar.mouse(WM_LBUTTONUP, point(24), logo), Some("main"));
+        bar.mouse(WM_LBUTTONDOWN, point(24), logo);
+        assert_eq!(bar.mouse(WM_LBUTTONUP, point(24), screen), None);
         bar.mouse(WM_LBUTTONDOWN, point(56), screen);
         assert_eq!(bar.mouse(WM_LBUTTONUP, point(85), screen), None);
         bar.mouse(WM_LBUTTONDOWN, point(20), screen);

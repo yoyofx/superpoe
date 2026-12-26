@@ -2935,7 +2935,7 @@ mod tests {
     }
 
     #[test]
-    fn corrupted_blood_bounds_use_duration_in_seconds() {
+    fn removed_corrupted_blood_stat_is_not_bound_or_submitted() {
         const STAT: &str = "explicit.stat_1695767482";
         const EN_POB: &str = "Rarity: UNIQUE\nBloodbarrier\nIron Buckler\nItem Level: 75\nImplicits: 0\nInflict Corrupted Blood for 5 seconds on Block, dealing 50% of\nyour maximum Life as Physical damage per second";
         const EN_MARKED: &str = "Item Class: Bucklers\nRarity: Unique\nBloodbarrier\nIron Buckler\n--------\nItem Level: 75\n--------\n{ Unique Modifier }\nInflict Corrupted Blood for 5 second on Block, dealing 50% of\nyour maximum Life as Physical damage per second";
@@ -2971,32 +2971,39 @@ mod tests {
             let identity = parser.parse_item(raw, realm).unwrap();
             assert_eq!(identity.base, base);
             assert_eq!(identity.canonical_base, canonical_base);
-            assert_eq!(identity.modifiers.len(), 1);
-            let affix = &identity.modifiers[0];
-            assert!(affix.text.contains('\n') && affix.text.contains("50"));
-            assert_eq!(affix.stat_id, Some(STAT));
-            assert_eq!(affix.min, Some(5.0));
-            assert!(matches!(affix.unit, Some(RollUnit::Seconds)));
-
-            let stats = |id, range| {
-                identity.stats(vec![PriceSelection {
-                    index: 0,
-                    id,
-                    range,
-                }])
-            };
-            assert!(stats("explicit.stat_1509533589".into(), None).is_none());
-            assert_eq!(
-                json!(stats(STAT.into(), None).unwrap()),
-                json!([{"id": STAT, "value": {"min": 5.0}}])
+            assert!(!identity.modifiers.is_empty(), "{raw}");
+            assert!(
+                identity
+                    .modifiers
+                    .iter()
+                    .all(|affix| affix.stat_id.is_none()),
+                "{raw}"
             );
-            let range = PriceRange {
-                min: Some(4.5),
-                max: Some(6.0),
-            };
-            assert_eq!(
-                json!(stats(STAT.into(), Some(range)).unwrap()),
-                json!([{"id": STAT, "value": {"min": 4.5, "max": 6.0}}])
+            assert!(
+                identity.modifiers.iter().all(|affix| affix.min.is_none()),
+                "{raw}"
+            );
+            assert!(
+                identity
+                    .modifiers
+                    .iter()
+                    .any(|affix| affix.text.contains("50")),
+                "{raw}"
+            );
+
+            // This ID is absent from the current catalog. Even a numeric draft
+            // must not submit a legacy ID without a verified binding.
+            let mut draft = identity.clone();
+            draft.modifiers[0].min = Some(5.0);
+            assert!(
+                draft
+                    .stats(vec![PriceSelection {
+                        index: 0,
+                        id: STAT.into(),
+                        range: None,
+                    }])
+                    .is_none(),
+                "{raw}"
             );
         }
         for raw in [
@@ -4779,6 +4786,21 @@ mod tests {
                 assert_eq!(review["unit"], unit);
                 assert_eq!(review["min"].as_f64(), row["observed"].as_f64());
                 assert_eq!(review["text"], raw.lines().last().unwrap());
+                if realm == Realm::Cn {
+                    let current = raw.replace("持续时间提高", "持续时间延长");
+                    let current_identity = parser.parse_item(&current, realm).unwrap();
+                    assert_eq!(current_identity.modifiers.len(), 1, "{current}");
+                    assert_eq!(
+                        json!(&current_identity.modifiers[0])["statId"],
+                        row["id"],
+                        "{current}"
+                    );
+                    assert_eq!(
+                        current_identity.modifiers[0].min,
+                        row["observed"].as_f64(),
+                        "{current}"
+                    );
+                }
                 let stats = |id: &Value, range| {
                     identity.stats(vec![PriceSelection {
                         index: 0,

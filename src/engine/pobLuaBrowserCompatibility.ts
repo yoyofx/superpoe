@@ -294,14 +294,21 @@ function rewriteCompoundAssignments(source: string): string {
 }
 
 function findMatchingOpenBracket(source: string, closeIndex: number, openChar: string, closeChar: string): number {
-  let depth = 0
-  for (let index = closeIndex; index >= 0; index -= 1) {
-    const char = source[index]
-    if (char === closeChar) depth += 1
-    else if (char === openChar) {
-      depth -= 1
-      if (depth === 0) return index
+  const opens: number[] = []
+  let index = 0
+  while (index <= closeIndex) {
+    const skipped = skipLuaTriviaOrString(source, index)
+    if (skipped != null) {
+      index = skipped
+      continue
     }
+    const char = source[index]
+    if (char === openChar) opens.push(index)
+    else if (char === closeChar) {
+      const open = opens.pop()
+      if (index === closeIndex) return open ?? -1
+    }
+    index += 1
   }
   return -1
 }
@@ -351,6 +358,7 @@ function findPostfixExpressionStart(source: string, operatorIndex: number): numb
       let identStart = pos
       while (identStart >= 0 && isIdentifierPart(source[identStart])) identStart -= 1
       identStart += 1
+      if (LUA_KEYWORDS.has(source.slice(identStart, pos + 1))) break
       start = identStart
       pos = identStart - 1
       while (pos >= 0 && /\s/.test(source[pos])) pos -= 1
@@ -392,6 +400,28 @@ function rewriteOptionalChaining(source: string): string {
           }
           const keyExpression = rewriteOptionalChaining(source.slice(endIndex + 1, close))
           suffix = `[${keyExpression}]`
+          endIndex = close + 1
+        } else if (source[endIndex] === ':') {
+          endIndex += 1
+          while (endIndex < source.length && /\s/.test(source[endIndex])) endIndex += 1
+          const method = readKeyword(source, endIndex)
+          if (!method) {
+            index += 2
+            continue
+          }
+          endIndex += method.length
+          while (endIndex < source.length && /\s/.test(source[endIndex])) endIndex += 1
+          if (source[endIndex] !== '(') {
+            index += 2
+            continue
+          }
+          const close = findMatchingCloseBracket(source, endIndex, '(', ')')
+          if (close < 0) {
+            index += 2
+            continue
+          }
+          const argumentsText = rewriteOptionalChaining(source.slice(endIndex + 1, close))
+          suffix = `:${method}(${argumentsText})`
           endIndex = close + 1
         } else {
           while (endIndex < source.length && /\s/.test(source[endIndex])) endIndex += 1
@@ -477,6 +507,58 @@ function tokenizeLua(source: string): LuaToken[] {
     index += 1
   }
   return tokens
+}
+
+function rewriteConstDeclarations(source: string): string {
+  if (!source.includes('const')) return source
+  const expressionPrefixes = new Set([
+    'local', 'function', 'return', 'and', 'or', 'not', 'in',
+    '.', ':', '=', ',', '(', '[', '+', '-', '*', '/', '%', '^', '<', '>', '~', '#',
+  ])
+  const output: string[] = []
+  let cursor = 0
+  let index = 0
+  let previous = ''
+  while (index < source.length) {
+    const skipped = skipLuaTriviaOrString(source, index)
+    if (skipped != null) {
+      if (source[index] !== '-') previous = '<literal>'
+      index = skipped
+      continue
+    }
+    if (/\s/.test(source[index])) {
+      index += 1
+      continue
+    }
+    if (isIdentifierStart(source[index])) {
+      const word = readKeyword(source, index) ?? ''
+      if (word === 'const' && !expressionPrefixes.has(previous)) {
+        let next = index + word.length
+        while (next < source.length) {
+          if (/\s/.test(source[next])) {
+            next += 1
+          } else if (source.startsWith('--', next)) {
+            next = skipLuaTriviaOrString(source, next) ?? next + 1
+          } else {
+            break
+          }
+        }
+        const name = readKeyword(source, next)
+        if (name && (name === 'function' || !LUA_KEYWORDS.has(name))) {
+          output.push(source.slice(cursor, index), 'local')
+          cursor = index + word.length
+        }
+      }
+      previous = word
+      index += word.length
+      continue
+    }
+    previous = source[index]
+    index += 1
+  }
+  if (cursor === 0) return source
+  output.push(source.slice(cursor))
+  return output.join('')
 }
 
 function rewriteContinueStatements(source: string): string {
@@ -584,6 +666,6 @@ export function applyBrowserCompatibility(path: string, source: string): string 
     }
   }
   return rewriteContinueStatements(
-    rewriteOptionalChaining(rewriteCompoundAssignments(rewriteArrowLambdas(patched))),
+    rewriteOptionalChaining(rewriteCompoundAssignments(rewriteArrowLambdas(rewriteConstDeclarations(patched)))),
   )
 }

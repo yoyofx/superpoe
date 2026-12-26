@@ -29,7 +29,7 @@ impl Sprites {
         )
         .map_err(|_| "overlay")?
         .into_rgba8();
-        if atlas.dimensions() != (WIDTH as u32 * 3, 240 * 3) {
+        if atlas.dimensions() != (WIDTH as u32 * 3, 268 * 3) {
             return Err("overlay");
         }
         let crop = |x: u32, y: u32, w: u32, h: u32| {
@@ -43,7 +43,7 @@ impl Sprites {
         };
         Ok(Self {
             bases: [crop(0, 0, WIDTH as u32, 50), crop(0, 50, WIDTH as u32, 50)],
-            buttons: (0..27)
+            buttons: (0..33)
                 .map(|i| crop(i % 6 * 28, 100 + i / 6 * 28, 28, 28))
                 .collect(),
             dpi,
@@ -55,7 +55,8 @@ impl Sprites {
             4 + usize::from(face.status.timer),
             6,
             7,
-            8,
+            8 + usize::from(face.status.calculator),
+            10,
         ];
         self.bases.clone().map(|mut frame| {
             for (i, (left, _, _)) in BUTTONS.iter().enumerate() {
@@ -216,6 +217,7 @@ mod tests {
                     status: Status {
                         radar,
                         timer: i >= 2,
+                        calculator: i == 2,
                     },
                     hovered: None,
                     pressed: None,
@@ -244,6 +246,7 @@ mod tests {
                     Tone::Failed => assert!(*r > g.saturating_add(40)),
                 }
                 assert_eq!(dot(91)[1] > dot(91)[2], face.status.timer);
+                assert_eq!(dot(178)[1] > dot(178)[2], face.status.calculator);
             }
         }
     }
@@ -255,6 +258,7 @@ mod tests {
             status: Status {
                 radar: Tone::Active,
                 timer: false,
+                calculator: false,
             },
             hovered: None,
             pressed: None,

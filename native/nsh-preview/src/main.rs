@@ -903,10 +903,19 @@ fn build_host(
         capabilities.host.push("price.returnToGame".into());
     }
     #[cfg(all(windows, feature = "market"))]
-    bind(&host, "price.readClipboard", |_| {
+    bind(&host, "price.readClipboard", |args| {
+        let sequence =
+            unsafe { windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber() };
+        if let Some(since) = args.get("since")
+            && (since.is_null() || since.as_u64() == Some(u64::from(sequence)))
+        {
+            return Ok(json!({"state":"unchanged", "sequence":sequence}));
+        }
         Ok(match game_clipboard::read_current_equipment() {
-            Ok(item) => json!({"state":"captured", "text":item.text, "localized":item.localized}),
-            Err(state) => json!({"state":state}),
+            Ok(item) => {
+                json!({"state":"captured", "sequence":sequence, "text":item.text, "localized":item.localized})
+            }
+            Err(state) => json!({"state":state, "sequence":sequence}),
         })
     });
     #[cfg(all(target_os = "macos", feature = "market"))]
@@ -931,7 +940,7 @@ fn build_host(
     capabilities.open_url = Some(open_url);
     let mut windows = WindowsGrant::default();
     windows.max = Some(if cfg!(all(windows, feature = "market")) {
-        7
+        8
     } else if cfg!(feature = "market") {
         4
     } else {
@@ -1240,6 +1249,7 @@ fn main() -> std::process::ExitCode {
             "overlays.read".into(),
             "overlays.change".into(),
             "overlays.timerVisible".into(),
+            "overlays.calculatorVisible".into(),
         ]);
         overlays::start(&host, &data)
     };

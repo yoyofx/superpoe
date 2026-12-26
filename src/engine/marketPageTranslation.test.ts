@@ -220,9 +220,11 @@ describe('market page translation catalog', () => {
     ['zh-rCN', '深渊胸甲'],
     ['zh-rTW', '深淵胸甲'],
   ] as const)('finds newer official base rows by their %s translation', (language, translation) => {
-    const payload = buildMarketPageTranslation(catalog, language, { itemNames: itemIndex(language).getItemNames() })
+    const source = 'Unreleased Example Cuirass'
+    const itemNames = new Map(itemIndex(language).getItemNames())
+    itemNames.set(source, translation)
+    const payload = buildMarketPageTranslation(catalog, language, { itemNames })
     const translator = new MarketPageTranslator(payload)
-    const source = 'Abyssal Cuirass'
     const official: OfficialMarketCandidate = {
       key: 'official-abyssal-cuirass', field: 'items', source, text: source, value: null, group: 'Armour',
       item: { type: source, category: 'armour.chest' },

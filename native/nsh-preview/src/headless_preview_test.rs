@@ -677,6 +677,18 @@ fn long_code_opens_legacy_tree_as_draft_and_analyzes_the_primary_skill() {
     page.wait_for("old tree preview", |nodes| {
         (nodes.count_text("Tree version: 0.4") == 1 && nodes.count_text("136") == 1).then_some(())
     });
+    page.press("WeGame");
+    page.wait_for("source change clears preview", |nodes| {
+        (nodes.enabled("WeGame share link").is_some()
+            && nodes.enabled("Import as new build").is_none())
+        .then_some(())
+    });
+    page.press("PoB Code");
+    page.press("Import PoB Code");
+    page.wait_for("updated preview", |nodes| {
+        nodes.enabled("Import as new build")
+    });
+    assert!(profile.read().unwrap().builds.is_empty());
     page.press("Import as new build");
     page.wait_for("draft", |nodes| {
         (nodes.count_text("Unsaved draft") == 1).then_some(())
@@ -701,6 +713,72 @@ fn long_code_opens_legacy_tree_as_draft_and_analyzes_the_primary_skill() {
 }
 
 #[cfg(all(windows, feature = "market", feature = "tree"))]
+fn save_stormweaver_fixture(root: &Path) {
+    use serde_json::{Value, json};
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
+    let mut build = fixture["data"].clone();
+    build["fileRevision"] = json!(1);
+    let data = json!({"schemaVersion":1,"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true},"builds":[build]});
+    std::fs::write(root.join("build-library.v1.json"), data.to_string()).unwrap();
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn calculator_compares_copied_equipment_and_pauses_without_editing() {
+    use serde_json::{Value, json};
+    let dir = tempfile::tempdir().unwrap();
+    save_stormweaver_fixture(dir.path());
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("campaignTimer.tracking", |call| call.resolve(json!(false)));
+    host.handle("overlays.read", |call| call.resolve(json!({})));
+    caps.host.push("overlays.read".into());
+    let (tx, rx) = mpsc::channel();
+    host.handle("price.readClipboard", move |call| {
+        let since = call.data()["since"].clone();
+        let response = match since.as_u64() {
+            None => json!({"state":"unchanged","sequence":1}),
+            Some(1) => json!({"state":"captured","sequence":2,
+                "text":"Rarity: RARE\nTest Ring\nAmethyst Ring\nImplicits: 0\n+33 to maximum Mana"}),
+            _ => json!({"state":"unchanged","sequence":2}),
+        };
+        let _ = tx.send(since);
+        call.resolve(response);
+    });
+    let mut config = preview_config(host, caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("Stormweaver file fixture");
+    page.press("Open navigation");
+    page.press("Game overlays");
+    page.press("Open calculator");
+    page.wait_for("equipment comparison", |nodes| {
+        (nodes.count_text("Summary") > 0
+            && nodes.count_text("Details") > 0
+            && nodes.text_in_order().any(|text| text.starts_with("Ring 2"))
+            && nodes.text_in_order().any(|text| text.starts_with("Ring 1")))
+        .then_some(())
+    });
+    assert_eq!(rx.try_recv().unwrap(), Value::Null);
+    assert_eq!(rx.try_recv().unwrap(), json!(1));
+    page.press("Stop listening");
+    page.wait_for("paused", |nodes| nodes.enabled("Start listening"));
+    page.flush();
+    rx.try_iter().for_each(drop);
+    assert!(rx.recv_timeout(Duration::from_millis(550)).is_err());
+    page.press("Start listening");
+    assert_eq!(
+        rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+        Value::Null
+    );
+    page.press("Close calculator");
+    page.press("Back to editor");
+    page.wait_for("unchanged build", |nodes| {
+        (nodes.count_text("Saved") == 1).then_some(())
+    });
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
 #[test]
 fn linked_import_writes_only_after_explicit_confirmation_with_auto_update() {
     use serde_json::{Value, json};
@@ -718,8 +796,12 @@ fn linked_import_writes_only_after_explicit_confirmation_with_auto_update() {
     });
     caps.host.push("build.importPoeNinja".into());
     let profile = Profile::new(dir.path());
-    let mut page = Page::start(preview_config(host, caps));
+    let mut config = preview_config(host, caps);
+    config.viewport = Size::new(Points(900.0), Points(700.0));
+    let mut page = Page::start(config);
     page.press("Import from link");
+    page.wait_for("build references", |nodes| nodes.enabled("Ninja builds"));
+    page.press("Import poe.ninja link…");
     page.press("Auto-update every 5 min");
     let field = page.wait_for("link", |nodes| nodes.enabled("poe.ninja character link"));
     page.control.dispatch_event(
@@ -735,6 +817,8 @@ fn linked_import_writes_only_after_explicit_confirmation_with_auto_update() {
         nodes.enabled("Import as new build")
     });
     assert!(profile.read().unwrap().builds.is_empty());
+    page.press("Cancel import");
+    page.press("Import poe.ninja character");
     page.press("Import as new build");
     page.wait_for("library entry", |nodes| nodes.enabled("Linked fixture"));
     let record = profile.read().unwrap().builds.remove(0);
@@ -753,7 +837,7 @@ fn overlay_preview_does_not_enable_game_access() {
         call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
     });
     host.handle("overlays.read", |call| {
-        call.resolve(json!({"markerScale":105}))
+        call.resolve(json!({"markerScale":105, "referenceOpacity":72}))
     });
     let (tx, rx) = mpsc::channel();
     host.handle("overlays.change", move |call| {
@@ -774,9 +858,11 @@ fn overlay_preview_does_not_enable_game_access() {
         (nodes.count_text("◆ Example exit") == 1).then_some(())
     });
     assert!(rx.try_recv().is_err());
+    page.press("Radar settings");
     page.press("+");
     let request = rx.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!(request["markerScale"], 110);
+    assert_eq!(request["referenceOpacity"], 72);
     assert_eq!(request["enabled"], false);
     assert_eq!(request["radar"], false);
     page.wait_for("unsaved session preferences", |nodes| {
@@ -823,6 +909,12 @@ fn overlay_preview_does_not_enable_game_access() {
             matches!(command, DesktopCommand::UnregisterGlobalShortcut(key) if *key == id)
         }).then_some(())
     });
+    page.press("Open reference overlay");
+    page.wait_for("reference overlay restores opacity", |nodes| {
+        (nodes.count_text("Opacity 72%") == 1 && nodes.enabled("Ninja builds").is_some())
+            .then_some(())
+    });
+    page.press("Close reference overlay");
 }
 
 #[cfg(all(windows, feature = "market", feature = "tree"))]
@@ -1216,14 +1308,9 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
 #[cfg(all(windows, feature = "market", feature = "tree"))]
 #[test]
 fn weighted_candidates_show_verified_stats_and_isolate_selection() {
-    use serde_json::{Value, json};
+    use serde_json::json;
     let dir = tempfile::tempdir().unwrap();
-    let fixture: Value =
-        serde_json::from_str(include_str!("../fixtures/damage-report-stormweaver.spoe")).unwrap();
-    let mut build = fixture["data"].clone();
-    build["fileRevision"] = json!(1);
-    let data = json!({"schemaVersion":1,"settings":{"language":"en","defaultRealm":"global","confirmUnsavedExit":true},"builds":[build]});
-    std::fs::write(dir.path().join("build-library.v1.json"), data.to_string()).unwrap();
+    save_stormweaver_fixture(dir.path());
     let (host, caps, _timer) = isolated_host(dir.path());
     host.handle("currencyMarket.read", |call| {
         call.resolve(json!({"snapshot":null}))

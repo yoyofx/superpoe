@@ -65,6 +65,8 @@ pub struct ProfileState {
     pub settings: Option<Preferences>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reference_sites: Option<Vec<Site>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reference_site_preferences: BTreeMap<String, crate::reference_sites::SitePreferences>,
     #[cfg(feature = "market")]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub market_favorites: Vec<crate::market_favorites::MarketSource>,
@@ -196,6 +198,7 @@ impl Profile {
                 builds: vec![],
                 settings: None,
                 reference_sites: None,
+                reference_site_preferences: BTreeMap::new(),
                 market_favorites: vec![],
                 deleted_legacy_market_favorites: BTreeMap::new(),
                 archived_market_favorites: BTreeMap::new(),

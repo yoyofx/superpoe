@@ -32,7 +32,7 @@ import type { Language } from '@/i18n/translationLoader'
 import type { CalcResult, CalculationConfigOption } from '@/types/calc'
 import type { MarketRealm } from '@/types/market'
 import type { BuildRealm } from '@/types/tree'
-import { Action, Caption, EditField, Field, row } from './controls'
+import { Action, Caption, EditField, OverlayOpacity, row } from './controls'
 import { InterfaceDialog as Dialog, InterfaceViewport, interfaceScale, interfaceScalePercent } from './interfaceScale'
 import { AgentPanel } from './AgentPanel'
 import type { AgentAction } from '@/types/agent'
@@ -66,7 +66,7 @@ import { openTimerWindow, type TimerMode } from './TimerWindow'
 import { ConfigEditor, importedConfig } from './ConfigEditor'
 import { EquipmentEditor, type FavoriteSlotSelection, type Translate } from './editors'
 import { createGameLaunch, DesktopSettings, GameIndicator } from './DesktopSettings'
-import { BuildImportDialog, type ImportChoice } from './BuildImportDialog'
+import { BuildImportDialog, BuildImportForm, type ImportChoice } from './BuildImportDialog'
 import { initialSync } from './buildSync'
 import { createBuildSync } from './autoUpdate'
 import { createLocalBuild, describeImport, importDraft, savedVersion, type ImportPreview, fromLibrary, fromPobCode, fromRemotePob, fromSpoe, serializeBuild, type LibraryEntry, type OpenBuild } from './builds'
@@ -189,6 +189,7 @@ function App() {
   const page = signal<Page>('equipment')
   const editing = () => workspace() === 'build' && !!current()
   const atCenter = () => workspace() === 'center' || (workspace() === 'build' && !current())
+  const workspaceTabs = () => ['market', 'reference', 'equipmentLibrary'].includes(workspace())
   const equipmentSource = signal<EquipmentLocation['source'] | 'all'>('all')
   const equipmentRailWidth = signal(158)
   let railDrag: {id: number; x: number; width: number} | undefined
@@ -201,10 +202,13 @@ function App() {
     if (__SUPERPOE_NSH_WINDOWS__) trading.set(true)
     else visitWorkspace('market')
   }
-  function showMarketplace() {
-    visitWorkspace('market')
+  function showMain() {
     if (minimized()) win.restore()
     win.focus()
+  }
+  function showMarketplace() {
+    visitWorkspace('market')
+    showMain()
   }
   const marketLiveRunning = signal(false)
   const marketRealm = signal<MarketRealm>('global')
@@ -399,18 +403,36 @@ function App() {
   function showReference() {
     const existing = Window.get(referenceId)
     if (existing) { existing.show(); existing.focus(); return }
-    Window.open(() => <ReferencePage t={t} locked={assistantLocked()} importLink={() => {
-      Window.get(referenceId)?.close()
-      if (minimized()) win.restore()
-      win.focus()
-      showImport(true)
-    }} />, {
-      id: referenceId, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true,
+    Window.open(() => <View style={{ flex: 1, backgroundColor: '#0c0c0c', opacity: (openOverlays?.referenceOpacity() ?? 100) / 100 }}>
+      <View desktop={{ windowDrag: true }} style={{ ...row, padding: 8 }}>
+        <Icon name="BookOpen" />
+        <Caption value={t('Reference center', '资料中心', '資料中心', '참고 자료 센터')} />
+        <View style={{ flexGrow: 1 }} />
+        <If when={openOverlays}>
+          <OverlayOpacity t={t} value={openOverlays!.referenceOpacity()} save={openOverlays!.saveReferenceOpacity} />
+        </If>
+        <Command compact icon="X" label={t('Close reference overlay', '关闭资料浮窗', '關閉資料浮窗', '참고 오버레이 닫기')}
+          onPress={() => Window.get(referenceId)?.close()} />
+      </View>
+      <ReferencePage t={t} locked={assistantLocked()} importLink={() => {
+        Window.get(referenceId)?.close()
+        showMain()
+        showImport(true)
+      }} />
+    </View>, {
+      id: referenceId, kind: 'panel', level: 'floating', parent: 'main', closeOnPress: true, transparent: true, taskbar: false,
       title: t('Reference center', '资料中心', '資料中心', '참고 자료 센터'),
-      defaultSize: { width: 820, height: 580 }, minSize: { width: 440, height: 340 }, restoreBounds: true,
+      defaultSize: { width: 1160, height: 760 }, minSize: { width: 720, height: 520 }, restoreBounds: true,
     })
   }
-  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(t, showTimer, timerMode, showMarketplace, showReference) : undefined
+  const openOverlays = __SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ ? createOverlays(
+    t, showTimer, timerMode, showMarketplace, showReference, showMain, { session: () => current()?.session, revision, language },
+    {
+      priceKey: priceHotkeyName, priceEnabled: () => priceHotkey?.status() === 'available',
+      priceSettings: () => { showMain(); settingsTab.set('general'); settingsOpen.set(true) },
+      referenceCenter: () => { showMain(); navigate('reference') },
+    },
+  ) : undefined
   const OverlaysPage = openOverlays?.page
   function showTimer(mode: TimerMode, hide = false) {
     void fileAction(async () => {
@@ -806,6 +828,7 @@ function App() {
     importMode.set(null)
     if (build) importedConfig(build.session.object)
     current.set(build)
+    returnPath.set([])
     workspace.set(build ? 'build' : 'center')
     agentSkillFocus.set(undefined)
     agentSlotFocus.set(undefined)
@@ -886,7 +909,6 @@ function App() {
         throw new Error(t(provider + ' returned an invalid PoB build.', provider + ' 返回了无效的 PoB 构筑。', provider + ' 傳回了無效的 PoB 構築。', provider + '에서 잘못된 PoB 빌드를 반환했습니다.'))
       }
       await previewImport(build)
-      autoImport.set(false)
     }))
   }
 
@@ -1275,10 +1297,13 @@ function App() {
   function showImport(link: boolean) {
     if (assistantLocked()) return
     message.set('')
+    autoImport.set(false)
     importMode.set(link ? 'link' : 'code')
   }
-  function navigate(next: Workspace) {
+  let browseBuilds = false
+  function navigate(next: Workspace, buildsOnly = false) {
     if (assistantLocked()) return
+    if (next === 'reference') browseBuilds = buildsOnly
     importMode.set(null)
     if (next === 'equipmentLibrary') openEquipmentLibrary('all')
     else visitWorkspace(next)
@@ -1310,50 +1335,20 @@ function App() {
     </View>
   }
   function ImportForm() {
-    return (
-        <View style={{ width: '100%', maxWidth: 590, padding: 22, gap: 14, borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010' }}>
-          <View style={row}>
-            <Text style={{ fontSize: 18, color: '#f1f1f1', flex: 1 }}>{t('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}</Text>
-            <Command compact icon="X" label={t('Cancel', '取消', '取消', '취소')} disabled={assistantLocked()} onPress={() => importMode.set(null)} />
-          </View>
-          <View style={row}>
-            <Command label="PoB Code" disabled={assistantLocked()} primary={importMode() === 'code'} onPress={() => importMode.set('code')} />
-            <Command label="WeGame" disabled={assistantLocked()} primary={importMode() === 'wegame'} onPress={() => importMode.set('wegame')} />
-            <Command label="poe.ninja" disabled={assistantLocked()} primary={importMode() === 'link'} onPress={() => importMode.set('link')} />
-            <Command icon="FolderOpen" label={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')} disabled={assistantLocked()} onPress={importFile} />
-          </View>
-          <If when={importMode() === 'code'}>
-            <View style={row}><Field label="PoB Code" value={code()} onChange={code.set} multiline minHeight={92} maxHeight={144} disabled={assistantLocked()} /></View>
-            <Command label={importRealm() === 'cn'
-              ? t('PoB realm: China ⇄', 'PoB 导入区服：国服 ⇄', 'PoB 匯入區服：國服 ⇄', 'PoB 서버: 중국 ⇄')
-              : t('PoB realm: Global ⇄', 'PoB 导入区服：国际服 ⇄', 'PoB 匯入區服：國際服 ⇄', 'PoB 서버: 글로벌 ⇄')}
-              disabled={assistantLocked()} onPress={() => importRealmOverride.set(importRealm() === 'cn' ? 'global' : 'cn')} />
-            <Command label={t('Import PoB Code', '导入 PoB Code', '匯入 PoB Code', 'PoB Code 가져오기')}
-              onPress={importCode} disabled={assistantLocked() || !code().trim()} />
-          </If>
-          <If when={importMode() !== 'code'}>
-              <Command label={t('Auto-update every 5 min', '每 5 分钟自动更新', '每 5 分鐘自動更新', '5분마다 자동 업데이트')}
-                primary={autoImport()} disabled={assistantLocked()} onPress={() => autoImport.set(!autoImport())} />
-          </If>
-          <If when={importMode() === 'link'}>
-              <View style={row}>
-                <Field label={t('poe.ninja character link', 'poe.ninja 角色链接', 'poe.ninja 角色連結', 'poe.ninja 캐릭터 링크')}
-                  value={ninjaUrl()} onChange={ninjaUrl.set} disabled={assistantLocked()} />
-              </View>
-              <Command label={t('Import poe.ninja character', '导入 poe.ninja 角色', '匯入 poe.ninja 角色', 'poe.ninja 캐릭터 가져오기')}
-                onPress={() => importRemoteBuild('poe-ninja')} disabled={assistantLocked() || !ninjaUrl().trim()} />
-          </If>
-          <If when={importMode() === 'wegame'}>
-              <View style={row}>
-                <Field label={t('WeGame share link', 'WeGame 分享链接', 'WeGame 分享連結', 'WeGame 공유 링크')}
-                  value={wegameUrl()} onChange={wegameUrl.set} disabled={assistantLocked()} />
-              </View>
-              <Command label={t('Import WeGame build', '导入 WeGame 构筑', '匯入 WeGame 構築', 'WeGame 빌드 가져오기')}
-                onPress={() => importRemoteBuild('wegame')} disabled={assistantLocked() || !wegameUrl().trim()} />
-          </If>
-          <If when={message()}><Caption value={message()} color="#f0b996" /></If>
-        </View>
-    )
+    function update<T>(write: (value: T) => void, value: T) {
+      cancelImport()
+      message.set('')
+      write(value)
+    }
+    return <BuildImportForm t={t} mode={importMode()!} wide={viewportWidth() > 980} hasPreview={!!pendingImport()} message={message()}
+      locked={busy() || marketBusy() || !!pending()} setMode={value => update(importMode.set, value)}
+      realm={importRealm()} setRealm={value => update(importRealmOverride.set, value)}
+      code={code()} setCode={value => update(code.set, value)}
+      wegameUrl={wegameUrl()} setWegameUrl={value => update(wegameUrl.set, value)}
+      ninjaUrl={ninjaUrl()} setNinjaUrl={value => update(ninjaUrl.set, value)}
+      autoUpdate={autoImport()} setAutoUpdate={value => update(autoImport.set, value)}
+      cancel={() => update(importMode.set, null)} pickFile={() => { cancelImport(); importFile() }}
+      importCode={() => { cancelImport(); importCode() }} importRemote={source => { cancelImport(); importRemoteBuild(source) }} />
   }
   const moreFileLabel = () => t('More build file actions', '更多构筑文件操作', '更多構築檔案操作', '더 많은 빌드 파일 작업')
   function AssistantButton() {
@@ -1363,15 +1358,30 @@ function App() {
   return <InterfaceViewport style={{ backgroundColor: '#020202' }}>
     <View style={{ flex: 1, flexDirection: sideBySide() ? 'row' : 'column' }} onLayout={({ bounds }) => sideBySide.set(bounds.size.width > 1200)}>
     <View style={{ flex: 1, minWidth: 0, minHeight: 0, flexDirection: 'row' }} onLayout={({ bounds }) => viewportWidth.set(bounds.size.width)}>
-    <If when={!editing()}><Navigation t={t} active={atCenter() ? 'center' : workspace()} version={updateStatus()?.version ?? 'Preview'}
-      compact={viewportWidth() < 930 || ['market', 'equipmentLibrary'].includes(workspace())} locked={assistantLocked()} go={navigate} overlays={openOverlays ? () => navigate('overlays') : undefined}
-      about={() => navigate('about')} /></If>
+    <If when={!editing() && !workspaceTabs()}><Navigation t={t} active={atCenter() ? 'center' : workspace()} version={updateStatus()?.version ?? 'Preview'}
+      compact={viewportWidth() < 930} locked={assistantLocked()} go={navigate} overlays={!!openOverlays} /></If>
     <View style={{ flex: 1, minWidth: 0, paddingHorizontal: atCenter() || editing() ? 0 : 10, paddingBottom: atCenter() || editing() ? 0 : 10, gap: atCenter() || editing() ? 0 : 8 }}>
     <View style={{ ...row, justifyContent: 'flex-end', paddingVertical: 8, paddingHorizontal: 12, gap: 6,
       backgroundColor: '#0d0d0d', borderWidth: 1, borderColor: '#262626', borderRadius: 18, marginTop: 8, marginHorizontal: atCenter() || editing() ? 10 : 0 }}>
+      <If when={atCenter()}>
+        <Icon name="LayoutDashboard" size={22} />
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: '#f1f1f1', fontSize: 17, fontWeight: 600 }}>{t('Build center', '构筑中心', '構築中心', '빌드 센터') + '  ·  ' + library().length}</Text>
+          <If when={viewportWidth() >= 1320}><Text style={{ color: '#929292', fontSize: 12 }}>{t('Manage local builds, search and filter, or open the editor.', '管理本地构筑，搜索筛选并进入编辑器。', '管理本機構築、搜尋篩選並進入編輯器。', '로컬 빌드를 관리하고 검색하거나 편집기를 엽니다.')}</Text></If>
+        </View>
+      </If>
+      <If when={workspaceTabs()}>
+        <Icon name="logo" size={30} />
+        <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>SuperPoE2</Text>
+      </If>
+      <If when={!atCenter() && !workspaceTabs()}>
+        <Navigation menu t={t} active={workspace()} compact={viewportWidth() < 1200} locked={assistantLocked()} hasBuild={!!current()}
+          go={page => page === 'center' && editing() ? backToCenter() : navigate(page)} overlays={!!openOverlays} />
+      </If>
       <If when={editing()}>
         <BuildProfile onPassiveCount={passiveCount.set} t={t} language={language()} name={name()} title={editorName()} object={object()!} revision={revision()} loadCatalog={loadClassCatalog}
-          locked={assistantLocked()} rename={name.set} home={backToCenter} width={viewportWidth()} version={updateStatus()?.version ?? 'Preview'} />
+          locked={assistantLocked()} rename={name.set} toCenter={previousWorkspace() === 'center'}
+          home={() => previousWorkspace() === 'center' ? backToCenter() : goBack()} width={viewportWidth()} version={updateStatus()?.version ?? 'Preview'} />
         <If when={activeEntry()}><BuildSource entry={activeEntry()!} sync={sync} t={t} /></If>
         <Command icon="Globe2" label={buildRealm() === 'cn' ? t('CN', '国服', '國服', '중국') : t('Global', '国际服', '國際服', '글로벌')}
           accessibilityLabel={buildRealm() === 'cn' ? t('Build realm: China ⇄', '构筑区服：国服 ⇄', '構築區服：國服 ⇄', '빌드 서버: 중국 ⇄')
@@ -1393,6 +1403,10 @@ function App() {
             : previousWorkspace() === 'center' ? t('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')
               : t('Back to previous page', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')} />
       </If>
+      <If when={workspace() === 'overlays'}>
+        <Text style={{ color: '#f1f1f1', fontSize: 17, fontWeight: 600 }}>{t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}</Text>
+        <Command icon="SlidersHorizontal" label={t('Advanced settings', '高级设置', '進階設定', '고급 설정')} onPress={() => openOverlays?.()} />
+      </If>
       <If when={current() && !editing()}>
         <Button accessibilityLabel={editorName()} onPress={() => navigate('build')} disabled={assistantLocked()}
           style={{ maxWidth: '36%', paddingHorizontal: 8, paddingVertical: 6 }} focusVisibleStyle={focusRing}>
@@ -1403,12 +1417,11 @@ function App() {
         <Command compact icon="X" label={t('Close build', '关闭构筑', '關閉構築', '빌드 닫기')}
           disabled={assistantLocked()} onPress={() => safeTransition(() => activate(null, true))} />
       </If>
-      <If when={!editing()}><View style={{ flexGrow: 1 }} /></If>
       <If when={atCenter() || editing()}>
         <Command icon="RefreshCw" label={updateLabel()} compact={editing() && !offeredUpdate() && !updateAction() && !updateResult()}
           primary={!!offeredUpdate()} disabled={assistantLocked() || !!updateAction()} onPress={openUpdates} />
       </If>
-      <If when={!editing()}><AssistantButton /></If>
+      <If when={!editing()}><View style={{ flexGrow: 1 }} /><AssistantButton /></If>
       {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && <GameIndicator t={t} realm={indicatorRealm()} game={gameLaunch!}
         locked={assistantLocked() || modal() || !!updateAction() || savingUiScale()} report={message.set}
         configure={() => desktopOpen.set('launch')} />}
@@ -1417,8 +1430,9 @@ function App() {
           : t('Turn on game overlays', '开启游戏浮层', '開啟遊戲浮層', '게임 오버레이 켜기')}
         disabled={openOverlays.busy() || assistantLocked() || modal() || !!updateAction() || savingUiScale()}
         onPress={() => void openOverlays.toggle(message.set)} />}
-      <Command compact icon="Timer" label={t('Timer', '计时器', '計時器', '타이머')} disabled={busy() || !!pending()}
-        onPress={() => showTimer(timerMode())} />
+      <Command compact icon="Timer" primary={!!Window.get('system-clock')} disabled={busy() || !!pending()}
+        label={Window.get('system-clock') ? t('Hide timer', '隐藏计时器', '隱藏計時器', '타이머 숨기기') : t('Show map timer', '显示地图计时器', '顯示地圖計時器', '지도 타이머 표시')}
+        onPress={() => Window.get('system-clock') ? Window.get('system-clock')?.close() : showTimer('map')} />
       <If when={atCenter() || editing()}>
         <Link href={KOOK_INVITATION} openWith="system" accessibilityLabel="KOOK" style={{ padding: 6 }}><Icon name="Headphones" /></Link>
       </If>
@@ -1428,7 +1442,16 @@ function App() {
       <If when={atCenter() || editing()}>
         <Command compact icon="Info" label={t('Help', '帮助', '說明', '도움말')} disabled={assistantLocked()} onPress={() => navigate('about')} />
       </If>
+      <If when={atCenter()}>
+        <Command icon="BookOpen" label={t('Import from Ninja', '从忍者网导入', '從忍者網匯入', '닌자에서 가져오기')}
+          accessibilityLabel={t('Import from link', '从忍者网导入', '從忍者網匯入', '링크에서 가져오기')} disabled={assistantLocked()} onPress={() => navigate('reference', true)} />
+        <Command icon="FileInput" label={t('Import build', '导入构筑', '匯入構築', '빌드 가져오기')} disabled={assistantLocked()} onPress={() => showImport(false)} />
+        <If when={__SUPERPOE_NSH_TREE__}><Command icon="Plus" primary label={t('New build', '新建构筑', '新增構築', '새 빌드')}
+          disabled={assistantLocked()} onPress={() => newBuildOpen.set(true)} /></If>
+      </If>
     </View>
+    <If when={workspaceTabs()}><Navigation tabs t={t} active={workspace()} compact={false} hasBuild={!!current()}
+      locked={assistantLocked()} go={navigate} overlays={!!openOverlays} /></If>
     <If when={settingsOpen()}>
       <Dialog open role="dialog" accessibilityLabel={t('Global settings', '全局设置', '全域設定', '전역 설정')} animation="none"
         closeOnBackdropPress={false} closeOnEscape={!settingsLocked()} onOpenChange={({ open }) => { if (!open) closeSettings() }}
@@ -1685,7 +1708,7 @@ function App() {
       <Dialog open role="dialog" accessibilityLabel={t('Import build', '导入构筑', '匯入構築', '빌드 가져오기')} animation="none"
         closeOnEscape={!busy()} closeOnBackdropPress={false} onOpenChange={({ open }) => { if (!open && !busy()) importMode.set(null) }}
         backdropStyle={{ backgroundColor: '#000000bb' }} style={{ flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' }}>
-        <Scroll style={{ width: '100%', maxWidth: 590, maxHeight: '100%', flexShrink: 1 }}><ImportForm /></Scroll>
+        <Scroll style={{ width: '100%', maxWidth: viewportWidth() > 980 ? 1180 : 590, maxHeight: '100%', flexShrink: 1 }}><ImportForm /></Scroll>
       </Dialog>
     </If>
     <If when={pendingImport()}>
@@ -1789,13 +1812,9 @@ function App() {
       </View>
     </If>
     <If when={workspace() === 'about'}><AboutPage t={t} version={updateStatus()?.version ?? 'Preview'} /></If>
-    <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} importLink={() => showImport(true)} openOverlay={showReference} /></If>
-    <If when={workspace() === 'overlays' && !!OverlaysPage}>
-      <View style={row}>
-        <Command icon="SlidersHorizontal" label={t('Advanced settings', '高级设置', '進階設定', '고급 설정')} onPress={() => openOverlays?.()} />
-      </View>
-      <OverlaysPage />
-    </If>
+    <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} initialCategory={browseBuilds ? 'builds' : 'all'}
+      importLink={() => showImport(true)} openOverlay={showReference} /></If>
+    <If when={workspace() === 'overlays' && !!OverlaysPage}><OverlaysPage /></If>
     <If when={workspace() === 'campaign'}>
       <CampaignStatistics t={t} enabled={timerMode() === 'campaign'} locked={assistantLocked()} showTimer={() => showTimer('campaign')}
         toggle={() => timerMode() === 'campaign' ? showTimer(previousTimerMode, true) : showTimer('campaign')} />
@@ -1821,7 +1840,8 @@ function App() {
       <BuildCenter t={t} language={language()} locked={assistantLocked()} entries={library()} filtered={displayedBuilds()} activeId={current()?.session.buildId}
         sync={sync} search={buildSearch()} onSearch={buildSearch.set} version={buildTreeVersion()} versionLabel={versionLabel(buildTreeVersion())}
         filterLabel={versionFilterLabel()} canFilter={!!buildTreeVersion() || buildVersions().length > 0} chooseVersion={() => versionPickerOpen.set(true)}
-        indexStatus={buildIndexStatus()} remove={pendingDelete.set} check={checkFromLibrary} open={open} create={() => newBuildOpen.set(true)} pick={importFile} importBuild={showImport} market={() => navigate('market')} />
+        indexStatus={buildIndexStatus()} remove={pendingDelete.set} check={checkFromLibrary} open={open} pick={importFile}
+        importBuild={link => link ? navigate('reference', true) : showImport(false)} market={() => navigate('market')} />
     </If>
     <If when={editing()}>
       <View style={{ flex: 1, minHeight: 0, minWidth: 0, backgroundColor: '#020202' }}>

@@ -8,7 +8,6 @@ import type { LibraryEntry } from './builds'
 import type { Translate } from './editors'
 import type { createBuildSync } from './autoUpdate'
 
-declare const __SUPERPOE_NSH_TREE__: boolean
 declare const __SUPERPOE_NSH_MARKET__: boolean
 const pageSize = 8
 const line = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const
@@ -77,7 +76,7 @@ export function BuildCenter(props: {
   search: string; onSearch: (query: string) => void; version: string; versionLabel: string; filterLabel: string; canFilter: boolean
   chooseVersion: () => void; indexStatus: 'ready' | 'loading' | 'unavailable'
   remove: (entry: LibraryEntry) => void; check: (entry: LibraryEntry) => void
-  open: (id: string) => void; create: () => void; pick: () => void; importBuild: (link: boolean) => void; market: () => void
+  open: (id: string) => void; pick: () => void; importBuild: (link: boolean) => void; market: () => void
 }) {
   const { t } = props
   const className = (value?: string) => value ? translateClassName(value, props.language) : ''
@@ -90,37 +89,31 @@ export function BuildCenter(props: {
   const start = () => (current() - 1) * pageSize
   const rows = computed(() => props.filtered.slice(start(), start() + pageSize))
   const menu = signal('')
-  const create = () => <If when={__SUPERPOE_NSH_TREE__}><Command icon="Plus" primary label={t('New build', '新建构筑', '新增構築', '새 빌드')}
-    disabled={props.locked} onPress={props.create} /></If>
-  const importBuild = () => <Command icon="FileInput" label={t('Import build', '导入构筑', '匯入構築', '빌드 가져오기')}
-    disabled={props.locked} onPress={() => props.importBuild(false)} />
-  const importLink = () => <Command icon="BookOpen" label={t('Import from link', '从忍者网导入', '從忍者網匯入', '링크에서 가져오기')}
-    disabled={props.locked} onPress={() => props.importBuild(true)} />
   const openFile = () => <Command icon="FolderOpen" label={t('Open build', '打开构筑', '開啟構築', '빌드 열기')}
     accessibilityLabel={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')} disabled={props.locked} onPress={props.pick} />
+  const starter = (icon: string, label: string, description: string, onPress: () => void) => <Button
+    accessibilityLabel={label + ' · ' + description} disabled={props.locked} onPress={onPress} focusVisibleStyle={focusRing}
+    hoverStyle={{ borderColor: '#626262', backgroundColor: '#202020' }}
+    style={{ flexGrow: 1, flexBasis: 245, minHeight: 90, padding: 16, gap: 12, flexDirection: 'row', alignItems: 'flex-start',
+      borderWidth: 1, borderRadius: 12, borderColor: '#262626', backgroundColor: '#070707' }}>
+    <View style={{ padding: 8, borderRadius: 10, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626' }}><Icon name={icon} size={17} /></View>
+    <View style={{ flex: 1, gap: 5 }}><Text style={title}>{label}</Text><Text style={{ ...small, numberOfLines: 2 }}>{description}</Text></View>
+  </Button>
   const emptyText = () => props.indexStatus === 'loading'
     ? t('Reading saved build details…', '正在读取已保存的构筑信息…', '正在讀取已儲存的構築資訊…', '저장된 빌드 정보 읽는 중…')
     : props.indexStatus === 'unavailable'
       ? t('Some build details could not be read.', '部分构筑信息无法读取。', '部分構築資訊無法讀取。', '일부 빌드 정보를 읽지 못했습니다.')
       : t('No matching builds', '没有匹配的构筑', '沒有符合的構築', '일치하는 빌드가 없습니다')
-  return <View style={{ flex: 1, minHeight: 0, paddingHorizontal: compact() ? 14 : 32 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
-    <View style={{ ...line, flexWrap: 'wrap', gap: 8, paddingVertical: 14 }}>
-      <Icon name="LayoutDashboard" size={22} />
-      <Text style={{ color: '#f1f1f1', fontSize: 21, fontWeight: '600', flexGrow: 1 }}>{t('Build center', '构筑中心', '構築中心', '빌드 센터')}</Text>
-      <If when={props.entries.length > 0}>
-        {openFile()}{importBuild()}
-        {importLink()}
-        {create()}
-      </If>
-    </View>
+  return <View style={{ flex: 1, minHeight: 0, padding: 10 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <If when={props.entries.length === 0}>
-      <Scroll style={{ flex: 1 }} contentStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20 }}>
-        <View style={{ ...panel, width: '100%', maxWidth: 740, alignItems: 'center', gap: 20, padding: compact() ? 16 : 36 }}>
-          <Icon name="logo" size={72} />
+      <Scroll style={{ flex: 1 }} contentStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: compact() ? 12 : 50 }}>
+        <View style={{ ...panel, width: '100%', alignItems: 'center', gap: 16, padding: compact() ? 16 : 32 }}>
+          <View style={{ ...panel, padding: 9 }}><Icon name="logo" size={39} /></View>
           <Text style={{ color: '#f1f1f1', fontSize: 20 }}>{t('No local builds yet', '还没有本地构筑', '尚無本機構築', '로컬 빌드가 없습니다')}</Text>
-          <View style={{ ...line, flexWrap: 'wrap', justifyContent: 'center' }}>
-            {create()}{importBuild()}
-            {importLink()}
+          <Text style={{ ...small, textAlign: 'center', numberOfLines: 2 }}>{t('Create a build, import a PoB code, or load a character from poe.ninja.', '新建构筑、导入 PoB 代码，或从忍者网导入角色构筑。', '新增構築、匯入 PoB 代碼，或從忍者網匯入角色構築。', '빌드를 만들거나 PoB 코드를 가져오거나 poe.ninja에서 캐릭터를 불러오세요.')}</Text>
+          <View style={{ ...line, width: '100%', alignItems: 'stretch', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {starter('FileInput', t('Import build', '导入构筑', '匯入構築', '빌드 가져오기'), t('Paste a PoB code or a share link.', '粘贴 PoB 代码或分享链接。', '貼上 PoB 代碼或分享連結。', 'PoB 코드나 공유 링크를 붙여넣습니다.'), () => props.importBuild(false))}
+            {starter('BookOpen', t('Import from link', '从忍者网导入', '從忍者網匯入', '링크에서 가져오기'), t('Browse builds and import a character link.', '浏览忍者网构筑，导入角色链接。', '瀏覽忍者網構築，匯入角色連結。', '빌드를 찾아 캐릭터 링크를 가져옵니다.'), () => props.importBuild(true))}
           </View>
           <View style={{ ...line, flexWrap: 'wrap', justifyContent: 'center' }}>
             {openFile()}
@@ -132,6 +125,7 @@ export function BuildCenter(props: {
     <If when={props.entries.length > 0}>
       <Scroll style={{ ...panel, flex: 1, minHeight: 0 }} contentStyle={{ padding: compact() ? 10 : 16, gap: 10 }}>
         <Section label={t('My builds', '我的构筑', '我的構築', '내 빌드')} count={props.filtered.length}>
+          {openFile()}
           <View style={{ ...line, width: compact() ? 186 : 274, borderRadius: 10, paddingHorizontal: 9, height: 32, backgroundColor: '#101010', borderWidth: 1, borderColor: '#333333' }}>
             <Icon name="Search" size={14} />
             <Input accessibilityLabel={t('Search builds', '搜索构筑', '搜尋構築', '빌드 검색')} value={props.search} onChange={({ value }) => props.onSearch(value)}

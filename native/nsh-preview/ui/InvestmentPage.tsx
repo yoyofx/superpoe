@@ -1,4 +1,4 @@
-import { cleanup, computed, effect, host, List, signal, Text, View } from 'nsh'
+import { cleanup, computed, effect, host, Scroll, signal, Text, View } from 'nsh'
 import { firstProbeDelta, getMetricDefinition, getPowerStatValue, rankInvestmentSeries, type ProbeSeriesResult } from '@/engine/attributeAnalysis'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { Action, Caption, Field, row } from './controls'
@@ -43,7 +43,7 @@ function GainRow(props: { entry: ProbeSeriesResult; t: Translate }) {
 function GainTable(props: { title: string; metricKey: string; baseline: number | null; rows: ProbeSeriesResult[]; t: Translate }) {
   const metric = () => getMetricDefinition(props.metricKey)!
   const headings = () => props.t('Attribute | Input | Change | Relative', '属性 | 投入 | 变化 | 相对收益', '屬性 | 投入 | 變化 | 相對收益', '속성 | 입력 | 변화 | 상대 수익').split(' | ')
-  return <View style={{ flex: 1, minWidth: 0, minHeight: 0, borderWidth: 1, borderColor: '#4a4233',
+  return <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, borderWidth: 1, borderColor: '#4a4233',
     borderRadius: 3, backgroundColor: '#141512' }}>
     <View style={{ padding: 11, gap: 5, borderBottomWidth: 1, borderColor: '#48402f', backgroundColor: '#202020' }}>
       <Text style={{ color: '#e6d2a9', fontWeight: '700', fontSize: 17 }}>{props.title}</Text>
@@ -55,10 +55,7 @@ function GainTable(props: { title: string; metricKey: string; baseline: number |
         fontSize: 12, color: '#a99d85' }}>{heading}</Text>)}
     </View>
     <If when={props.rows.length > 0} else={<View style={{ padding: 10 }}><Caption value={props.t('No matching calculated results.', '没有匹配的计算结果。', '沒有相符的計算結果。', '일치하는 계산 결과가 없습니다.')} /></View>}>
-      <List each={props.rows} keyExtractor={(entry: ProbeSeriesResult) => entry.probe.id}
-        estimatedItemSize={90} style={{ flex: 1, minHeight: 0, paddingHorizontal: 10 }}>
-        {(entry: () => ProbeSeriesResult) => <GainRow entry={entry()} t={props.t} />}
-      </List>
+      <View style={{ paddingHorizontal: 10 }}>{props.rows.map(entry => <GainRow entry={entry} t={props.t} />)}</View>
     </If>
   </View>
 }
@@ -107,7 +104,7 @@ export function InvestmentPage(props: { session: ActiveBuildSession; revision: n
     if (!props.locked && !calculating() && !current() && !same(error())) void calculate()
   })
 
-  return <View style={{ flex: 1, minHeight: 0, gap: 9 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
+  return <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 9, paddingBottom: 12 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <View style={{ padding: 12, gap: 5, borderWidth: 1, borderColor: '#6f5d3a', borderRadius: 3, backgroundColor: '#1b1914' }}>
       <Caption value={props.t('Attribute investment impact on DPS and EHP', '属性投入对 DPS 与 EHP 的实际影响', '屬性投入對 DPS 與 EHP 的實際影響', '속성 투자가 DPS와 EHP에 미치는 영향')} color="#a99b80" />
       <Text style={{ color: '#ead8b0', fontSize: 21, fontWeight: '700' }}>{props.t('Gain analysis', '收益分析', '收益分析', '수익 분석')}</Text>
@@ -126,7 +123,7 @@ export function InvestmentPage(props: { session: ActiveBuildSession; revision: n
         <Caption value={current()?.calcMode + ' · ' + (current()?.scope.entries.length ?? 0) + ' ' + props.t('DPS skills', '个 DPS 技能', '個 DPS 技能', '개의 DPS 스킬')} color="#d6bf8c" />
         <Caption value={props.t('Probe scope excludes ailments, cooldowns and trigger frequency.', '探针不测试异常状态、冷却和触发频率。', '探針不測試異常狀態、冷卻和觸發頻率。', '상태 이상, 재사용 대기시간 및 발동 빈도는 테스트하지 않습니다.')} />
       </View>
-      <View style={{ flex: 1, minHeight: 0, flexDirection: compact() ? 'column' : 'row', gap: 10 }}>
+      <View style={{ flexDirection: compact() ? 'column' : 'row', gap: 10 }}>
         <GainTable title={props.t('Attack', '攻击', '攻擊', '공격')} metricKey={current()!.damageMetric}
           baseline={getPowerStatValue(current()?.baseline, current()!.damageMetric)}
           rows={matchingRows(current()!.series.filter((entry) => entry.probe.primaryDimension === 'attack'), needle(), props.t)} t={props.t} />
@@ -136,5 +133,5 @@ export function InvestmentPage(props: { session: ActiveBuildSession; revision: n
       </View>
       <ReportImageActions t={props.t} disabled={props.locked} report={() => investmentImage(current()!, props.buildName, props.t)} />
     </If>
-  </View>
+  </Scroll>
 }

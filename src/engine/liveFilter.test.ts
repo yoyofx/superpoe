@@ -428,7 +428,7 @@ describe('live filter catalog', () => {
     expect(names.has('Rune of Acrobatics')).toBe(false)
     expect(names.has('Legacy of Horns of Bynden')).toBe(false)
     expect(names.has('Legacy of A Worthy Foe')).toBe(false)
-    expect(catalog.some((entry) => entry.id === 'Runes:rune-of-acrobatics')).toBe(false)
+    expect(catalog.find((entry) => entry.id === 'Runes:rune-of-acrobatics')?.name).toBe('Rune of Liberation')
 
     const rule = {
       ...createFilterRule('all', 'All'),

@@ -536,12 +536,11 @@ export function DamageReport(props: {
                 {report()?.formula.map((formula) => <Caption value={formula} />)}
               </View>
             </If>
+            <If when={report()}>
+              <ReportImageActions t={t} disabled={props.locked} report={() => damageImage(report()!, result()?.SkillDetails, props.buildName, t)} />
+            </If>
           </View>
         </Scroll>
-        {/* Keep the form buttons in place while a new selection has no report yet. */}
-        <If when={report()}>
-          <ReportImageActions t={t} disabled={props.locked} report={() => damageImage(report()!, result()?.SkillDetails, props.buildName, t)} />
-        </If>
         <LayerDetailDialog detail={activeDetail()} language={props.language} t={t} close={() => detail.set(null)} dismiss={() => detailOpener?.focus()} />
       </View>
     </If>

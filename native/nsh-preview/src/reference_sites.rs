@@ -4,7 +4,11 @@ use crate::{
 };
 use nsh_engine::HostChannel;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashSet, path::Path, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashSet},
+    path::Path,
+    sync::Arc,
+};
 use url::Url;
 
 const MAX_SITES: usize = 24;
@@ -18,6 +22,30 @@ pub struct Site {
     url: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     built_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    category: Option<Category>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    favorite: bool,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Category {
+    Builds,
+    Database,
+    Trade,
+    Tools,
+    Official,
+    Custom,
+}
+
+#[derive(Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SitePreferences {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    category: Option<Category>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    favorite: bool,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -34,8 +62,13 @@ enum Change {
         id: String,
         name: String,
         url: String,
+        #[serde(default)]
+        category: Option<Category>,
     },
     Remove {
+        id: String,
+    },
+    ToggleFavorite {
         id: String,
     },
     RestoreDefaults,
@@ -55,20 +88,43 @@ pub fn bind_sites(host: &HostChannel, profile: Arc<Profile>) {
             };
             store.apply(change)?;
             let response = serde_json::to_value(&store.sites).map_err(|error| error.to_string())?;
-            state.reference_sites = Some(store.sites);
+            store_sites(state, store.sites);
             Ok(response)
         })
     });
 }
 
 pub fn read(profile: &Profile, state: &ProfileState) -> Result<Vec<Site>, String> {
-    if let Some(sites) = &state.reference_sites {
+    let mut sites = if let Some(sites) = &state.reference_sites {
         validate(sites)?;
-        return Ok(sites.clone());
+        sites.clone()
+    } else {
+        expand_legacy_defaults(load(&profile.root.join("reference-sites-v1.json"))?.sites)
+    };
+    for site in &mut sites {
+        if let Some(preferences) = state.reference_site_preferences.get(&site.id) {
+            site.category = preferences.category.clone();
+            site.favorite = preferences.favorite;
+        }
     }
-    Ok(expand_legacy_defaults(
-        load(&profile.root.join("reference-sites-v1.json"))?.sites,
-    ))
+    Ok(sites)
+}
+
+fn store_sites(state: &mut ProfileState, mut sites: Vec<Site>) {
+    let mut preferences = BTreeMap::new();
+    for site in &mut sites {
+        if site.category.is_some() || site.favorite {
+            preferences.insert(
+                site.id.clone(),
+                SitePreferences {
+                    category: site.category.take(),
+                    favorite: std::mem::take(&mut site.favorite),
+                },
+            );
+        }
+    }
+    state.reference_sites = Some(sites);
+    state.reference_site_preferences = preferences;
 }
 
 pub fn merge(
@@ -87,20 +143,22 @@ pub fn merge(
             .try_exists()
             .map_err(|error| error.to_string())?
     {
-        state.reference_sites = Some(incoming);
+        store_sites(state, incoming);
         return Ok(());
     }
     let mut sites = read(profile, state)?;
     for site in incoming {
-        if !sites
+        if let Some(local) = sites.iter_mut().find(|local| local.id == site.id) {
+            local.favorite |= site.favorite;
+        } else if !sites
             .iter()
-            .any(|local| local.id == site.id || local.url.eq_ignore_ascii_case(&site.url))
+            .any(|local| local.url.eq_ignore_ascii_case(&site.url))
         {
             sites.push(site);
         }
     }
     validate(&sites)?;
-    state.reference_sites = Some(sites);
+    store_sites(state, sites);
     Ok(())
 }
 
@@ -161,7 +219,12 @@ fn validate(sites: &[Site]) -> Result<(), String> {
 impl Store {
     fn apply(&mut self, change: Change) -> Result<(), String> {
         match change {
-            Change::Save { id, name, url } => {
+            Change::Save {
+                id,
+                name,
+                url,
+                category,
+            } => {
                 let name = name.trim();
                 if !valid_id(&id) || !valid_name(name) {
                     return Err("Enter a valid reference site name".into());
@@ -177,6 +240,9 @@ impl Store {
                 if let Some(site) = self.sites.iter_mut().find(|site| site.id == id) {
                     site.name = name.into();
                     site.url = url;
+                    if category.is_some() {
+                        site.category = category;
+                    }
                 } else {
                     if self.sites.len() >= MAX_SITES {
                         return Err("The reference site list is full".into());
@@ -186,6 +252,8 @@ impl Store {
                         name: name.into(),
                         url,
                         built_in: false,
+                        category,
+                        favorite: false,
                     });
                 }
             }
@@ -195,7 +263,27 @@ impl Store {
                 }
                 self.sites.retain(|site| site.id != id);
             }
-            Change::RestoreDefaults => self.sites = defaults(),
+            Change::ToggleFavorite { id } => {
+                let site = self
+                    .sites
+                    .iter_mut()
+                    .find(|site| site.id == id)
+                    .ok_or("Reference site not found")?;
+                site.favorite = !site.favorite;
+            }
+            Change::RestoreDefaults => {
+                let favorites: HashSet<_> = self
+                    .sites
+                    .iter()
+                    .filter(|site| site.favorite)
+                    .map(|site| &site.id)
+                    .collect();
+                let mut recommended = defaults();
+                for site in &mut recommended {
+                    site.favorite = favorites.contains(&site.id);
+                }
+                self.sites = recommended;
+            }
         }
         Ok(())
     }
@@ -285,5 +373,63 @@ mod tests {
         assert_eq!(read(&profile, &state).unwrap().len(), defaults().len());
         state.reference_sites = Some(pair);
         assert_eq!(read(&profile, &state).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn stores_favorites_and_categories_without_changing_the_legacy_site_shape() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        let mut state = profile.read().unwrap();
+        let mut store = Store {
+            version: 1,
+            sites: read(&profile, &state).unwrap(),
+        };
+        store
+            .apply(Change::ToggleFavorite { id: "ninja".into() })
+            .unwrap();
+        store
+            .apply(Change::Save {
+                id: "ninja".into(),
+                name: "Ninja builds".into(),
+                url: "https://ninja.710421059.xyz/poe2/builds".into(),
+                category: Some(Category::Tools),
+            })
+            .unwrap();
+        profile
+            .update(|current| {
+                store_sites(current, store.sites);
+                Ok(())
+            })
+            .unwrap();
+        state = profile.read().unwrap();
+        let stored = serde_json::to_value(state.reference_sites.as_ref().unwrap()).unwrap();
+        assert!(stored[0].get("favorite").is_none());
+        assert!(stored[0].get("category").is_none());
+        let sites = read(&profile, &state).unwrap();
+        assert!(sites[0].favorite);
+        assert_eq!(
+            serde_json::to_value(&sites[0]).unwrap()["category"],
+            "tools"
+        );
+        let mut incoming = sites.clone();
+        incoming[0].favorite = false;
+        incoming[1].favorite = true;
+        merge(&profile, &mut state, incoming).unwrap();
+        let sites = read(&profile, &state).unwrap();
+        assert!(sites[0].favorite && sites[1].favorite);
+        let mut store = Store { version: 1, sites };
+        store.apply(Change::RestoreDefaults).unwrap();
+        assert!(store.sites[0].favorite);
+        assert_eq!(
+            serde_json::to_value(&store.sites[0]).unwrap()["category"],
+            "builds"
+        );
+        assert!(
+            store
+                .apply(Change::ToggleFavorite {
+                    id: "missing".into()
+                })
+                .is_err()
+        );
     }
 }

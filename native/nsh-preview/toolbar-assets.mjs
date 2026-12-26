@@ -12,10 +12,10 @@ const definitions = `<defs>
   <filter id="dot" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.5"/></filter>
 </defs>`
 function base(glow) {
-  return `<rect x="7" y="7" width="194" height="36" rx="7" fill="#6fe78d" opacity="${glow * 0.34}" filter="url(#glow)"/>
-    <rect x="8.5" y="8.5" width="191" height="33" rx="5.5" fill="url(#panel)" stroke="#58745c"/>
-    <path d="M14 9.5H194" stroke="white" opacity=".06"/><path d="M14 40.5H194" stroke="black" opacity=".45"/>
-    <rect x="8.5" y="8.5" width="191" height="33" rx="5.5" fill="none" stroke="#8fcf98" opacity="${glow * 0.72}"/>
+  return `<rect x="7" y="7" width="223" height="36" rx="7" fill="#6fe78d" opacity="${glow * 0.34}" filter="url(#glow)"/>
+    <rect x="8.5" y="8.5" width="220" height="33" rx="5.5" fill="url(#panel)" stroke="#58745c"/>
+    <path d="M14 9.5H223" stroke="white" opacity=".06"/><path d="M14 40.5H223" stroke="black" opacity=".45"/>
+    <rect x="8.5" y="8.5" width="220" height="33" rx="5.5" fill="none" stroke="#8fcf98" opacity="${glow * 0.72}"/>
     <image x="14" y="13" width="24" height="24" clip-path="url(#logo)" xlink:href="${superpoe2ToolbarLogoDataUrl}"/>`
 }
 const tones = {
@@ -27,7 +27,10 @@ const sprites = [
   [radar, 'Off', 'RadarOff'], [radar, 'Waiting'], [radar, 'Active', 'RadarActive'], [radar, 'Failed'],
   [timer, 'Off', 'TimerOff'], [timer, 'Active', 'TimerActive'],
   [toolbarFeatureIcons['market-enhancement'], 'Market', 'Market'],
-  [toolbarFeatureIcons['reference-browser'], 'Market', 'Reference'], [toolbarSettingsIcon, 'Settings', 'Settings'],
+  [toolbarFeatureIcons['reference-browser'], 'Market', 'Reference'],
+  [toolbarFeatureIcons['equipment-calculator'], 'Off', 'CalculatorOff'],
+  [toolbarFeatureIcons['equipment-calculator'], 'Active', 'CalculatorActive'],
+  [toolbarSettingsIcon, 'Settings', 'Settings'],
 ]
 function button(icon, tone, state) {
   const settings = tone === 'Settings'
@@ -53,8 +56,8 @@ function png(width, height, body, zoom) {
 }
 export function toolbarAssets(output) {
   const preview = (w, h, svg) => `data:image/png;base64,${png(w, h, svg, 2).toString('base64')}`
-  const assets = { toolbarBase: preview(208, 50, base(0.44)) }
-  // Two glow endpoints, then five rows of paired buttons (idle/hover/press).
+  const assets = { toolbarBase: preview(237, 50, base(0.44)) }
+  // Two glow endpoints, then six rows of paired buttons (idle/hover/press).
   let atlas = base(0.26) + `<g transform="translate(0 50)">${base(0.58)}</g>`
   sprites.forEach(([icon, tone, name], index) => {
     if (name) assets[`toolbar${name}`] = preview(28, 28, button(icon, tone, 0))
@@ -63,6 +66,6 @@ export function toolbarAssets(output) {
       atlas += `<g transform="translate(${x} ${y})">${button(icon, tone, state)}</g>`
     }
   })
-  writeFileSync(`${output}.toolbar.png`, png(208, 240, atlas, 3))
+  writeFileSync(`${output}.toolbar.png`, png(237, 268, atlas, 3))
   return assets
 }

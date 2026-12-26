@@ -1,5 +1,5 @@
 import { BuildEquipmentTryOn, type TrialContext } from './BuildEquipmentTryOn'
-import { cleanup, computed, host, List, signal, View, type ListRef } from 'nsh'
+import { cleanup, computed, host, List, signal, Text, View, type ListRef } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -18,6 +18,7 @@ import { EquipmentOpenSourceAction } from './EquipmentOpenSource'
 import { EquipmentOriginalText, EquipmentOriginalTextAction } from './EquipmentOriginalText'
 import { EquipmentSimilarSearchAction, type EquipmentSimilarDraft } from './EquipmentSimilarSearch'
 import { equipmentFolderPath, type EquipmentFolder as Folder } from './equipmentLocation'
+import { canMoveMarketFolder, MAX_MARKET_FOLDER_DEPTH, visibleMarketFolders } from './MarketShortcutModel'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import type { EquipmentHint } from './EquipmentTooltip'
 
@@ -30,6 +31,7 @@ export interface FavoriteDetail {
 }
 type MoveDraft = ({ kind: 'favorite'; item: Favorite; ids: string[] } | { kind: 'folder'; folder: Folder }) & { destination: Folder[] }
 type DeleteTarget = { kind: 'favorite'; item: Favorite } | { kind: 'folder'; folder: Folder }
+type FolderRow = ReturnType<typeof visibleMarketFolders>[number]
 export interface MarketFavorites { realm: MarketRealm; folders: Folder[]; items: Favorite[] }
 export interface MarketFavoriteSourceTarget { realm: MarketRealm; listingId: string }
 
@@ -100,6 +102,8 @@ export function MarketFavoriteLibrary(props: {
   const folders = signal(library.folders)
   const items = signal(library.items)
   const path = signal<Folder[]>(initialPath ?? [])
+  const expanded = signal(new Set((initialPath ?? []).slice(0, -1).map(folder => folder.id)))
+  const folderRows = computed(() => visibleMarketFolders(folders(), expanded()))
   const move = signal<MoveDraft | null>(null)
   const movingFolder = () => move()?.kind === 'folder'
   const movingFavorite = () => {
@@ -137,11 +141,12 @@ export function MarketFavoriteLibrary(props: {
     if (!pending || browsingLocked()) return false
     if (pending.kind === 'favorite') return destinationId() !== pending.item.folderId
     return destinationId() !== (pending.folder.parentId ?? null)
-      && !pending.destination.some(({ id }) => id === pending.folder.id)
+      && canMoveMarketFolder(folders(), pending.folder.id, destinationId())
   }
   const canSaveFolder = () => {
     const name = draft()?.name.trim()
-    return !props.locked && !saving() && !!name && (!renaming() || name !== path().at(-1)?.name)
+    return !props.locked && !saving() && !!name
+      && (renaming() ? name !== path().at(-1)?.name : path().length < MAX_MARKET_FOLDER_DEPTH)
   }
   const search = signal('')
   const query = computed(() => search().trim().toLocaleLowerCase())
@@ -240,6 +245,14 @@ export function MarketFavoriteLibrary(props: {
     orderLoadFailed.set(false)
     archiveFailed.set(false)
     noteLoadFailed.set(false)
+  }
+
+  function toggleFolder(id: string) {
+    if (browsingLocked()) return
+    const next = new Set(expanded())
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    expanded.set(next)
   }
 
   function startFavoriteMove(item: Favorite) {
@@ -342,6 +355,7 @@ export function MarketFavoriteLibrary(props: {
       } else {
         const folder = await host.call('equipment.market.createFolder', { ...input, parentId: here() }, { timeout: 0 }) as Folder
         if (!folders().some(({ id }) => id === folder.id)) folders.set([...folders(), folder])
+        if (here()) expanded.set(new Set([...expanded(), here()!]))
       }
       draft.set(null)
     } catch { saveFailed.set(true) } finally {
@@ -363,6 +377,7 @@ export function MarketFavoriteLibrary(props: {
         const moved = updated.find(({ id }) => id === pending.folder.id)
         if (!moved) throw new Error('Moved folder is missing from the library')
         folders.set(updated)
+        expanded.set(new Set([...expanded(), ...pending.destination.map(folder => folder.id)]))
         path.set([...pending.destination, moved])
       } else {
         await moveEquipmentSequentially(pending.ids, listingId => host.call<string | null>('equipment.market.moveFavorite', { realm: library.realm, listingId, target }, { timeout: 0 }), (listingId, saved) => {
@@ -398,10 +413,10 @@ export function MarketFavoriteLibrary(props: {
   let folderList: ListRef | undefined
   const drag = createEquipmentDrag({
     enabled: id => !!props.workbench && !browsingLocked() && !move()
-      && matchingFavorites().some(item => item.listingId === id) && (path().length > 0 || children().length > 0),
+      && matchingFavorites().some(item => item.listingId === id) && (path().length > 0 || folderRows().length > 0),
     targetKeys: () => [
       ...(path().length ? ['root', 'parent'] : []),
-      ...children().map(folder => 'folder:' + folder.id),
+      ...folderRows().map(({ folder }) => 'folder:' + folder.id),
     ],
     targetClip: key => key.startsWith('folder:') ? folderList ?? null : undefined,
     onDrop: (id, key) => {
@@ -507,7 +522,7 @@ export function MarketFavoriteLibrary(props: {
       </If>
       <If when={!draft() && !move() && !deleting() && !ordering()}>
         <Action label={t('New favorite folder', '新建收藏目录', '新增收藏目錄', '새 즐겨찾기 폴더')}
-          disabled={browsingLocked()} onPress={() => { saveFailed.set(false); draft.set({ mode: 'create', id: crypto.randomUUID(), name: '' }) }} />
+          disabled={browsingLocked() || path().length >= MAX_MARKET_FOLDER_DEPTH} onPress={() => { saveFailed.set(false); draft.set({ mode: 'create', id: crypto.randomUUID(), name: '' }) }} />
         <If when={props.workbench}>
           <EquipmentArchiveVisibility t={t} shown={showArchived()} locked={browsingLocked()} onToggle={toggleArchivedVisibility} />
         </If>
@@ -640,13 +655,31 @@ export function MarketFavoriteLibrary(props: {
     <If when={ordering()}>
       <FolderOrder t={t} folders={children()} locked={props.locked || saving()} onSave={saveFolderOrder} onCancel={() => ordering.set(false)} />
     </If>
-    <If when={!ordering() && children().length > 0}>
-      <List each={children()} ref={view => { folderList = view }} keyExtractor={(folder: Folder) => folder.id} estimatedItemSize={42}
+    <If when={!ordering() && folderRows().length > 0}>
+      <List each={folderRows()} ref={view => { folderList = view }} keyExtractor={(entry: FolderRow) => entry.folder.id} estimatedItemSize={42}
         onScroll={() => drag.measure()}
-        style={{ height: Math.min(children().length, 2) * 42 }}>
-        {(folder: () => Folder) => <Action label={t('Open favorite folder: ', '打开收藏目录：', '開啟收藏目錄：', '즐겨찾기 폴더 열기: ') + folder().name}
-          disabled={browsingLocked()} selected={drag.hover() === 'folder:' + folder().id}
-          buttonRef={ref => drag.registerDynamic(ref, () => 'folder:' + folder().id)} onPress={() => browse([...visiblePath(), folder()])} />}
+        style={{ height: Math.min(folderRows().length, 5) * 42 }}>
+        {(entry: () => FolderRow) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: Math.min(entry().path.length - 1, 8) * 14 }}>
+          <If when={entry().hasChildren} else={<View style={{ width: 34 }} />}>
+            <Action label={expanded().has(entry().folder.id) ? '▾' : '▸'}
+              accessibilityLabel={(expanded().has(entry().folder.id)
+                ? t('Collapse folder: ', '折叠目录：', '摺疊目錄：', '폴더 접기: ')
+                : t('Expand folder: ', '展开目录：', '展開目錄：', '폴더 펼치기: ')) + entry().folder.name}
+              disabled={browsingLocked()} onPress={() => toggleFolder(entry().folder.id)} />
+          </If>
+          <View role="button" ref={ref => drag.registerDynamic(ref, () => 'folder:' + entry().folder.id)}
+            accessibilityLabel={t('Open favorite folder: ', '打开收藏目录：', '開啟收藏目錄：', '즐겨찾기 폴더 열기: ') + entry().folder.name}
+            accessibilityState={{ selected: visiblePath().at(-1)?.id === entry().folder.id, disabled: browsingLocked() }} focusable={!browsingLocked()}
+            onPress={(event?: { clickCount: number }) => {
+              if (browsingLocked()) return
+              if (visiblePath().at(-1)?.id !== entry().folder.id) browse(entry().path)
+              if (event?.clickCount === 2 && entry().hasChildren) toggleFolder(entry().folder.id)
+            }}
+            focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#f1f1f1' }}
+            style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderRadius: 8, borderColor: '#333333', backgroundColor: visiblePath().at(-1)?.id === entry().folder.id || drag.hover() === 'folder:' + entry().folder.id ? '#292929' : '#161616' }}>
+            <Text style={{ color: '#d2d2d2', fontSize: 13 }}>{entry().folder.name}</Text>
+          </View>
+        </View>}
       </List>
     </If>
     <If when={!ordering() && !move() && here() !== null && !children().length && !folderItems().length}>

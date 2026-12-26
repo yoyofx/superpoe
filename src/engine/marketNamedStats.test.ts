@@ -55,6 +55,8 @@ describe('market named stat descriptions', () => {
     expect(entries.filter((entry) => entry.family === 'mages-legacy')).toHaveLength(14)
     expect(bundled.entries?.['Lesser Menace Affinity']?.descriptions?.['zh-CN']).toContain('暴击伤害加成提高')
     expect(bundled.entries?.['Legacy of Quicksilver']?.descriptions?.['zh-CN']).toContain('移动速度提高')
+    expect(bundled.entries?.['Greater Assault Affinity']?.descriptions?.['zh-CN']).toBeUndefined()
+    expect(bundled.entries?.['Greater Assault Affinity']?.descriptions?.en).toContain('Attack Speed')
     const chinese = marketNamedStatDescriptionsForLanguage(bundled, 'zh-rCN')
     expect(findMarketNamedStatDescription(chinese, ['Grants Lesser Arcana Affinity'])).toContain('施法速度提高 2%')
     expect(findMarketNamedStatDescription(chinese, ['Legacy of Granite'])).toContain('2000 护甲提高')

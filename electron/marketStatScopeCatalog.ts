@@ -141,7 +141,7 @@ export async function loadMarketStatScopes(dataRoot: string, descriptors: Array<
     lua.doStringSync(`for _, raw in ipairs((function()\n${read('Uniques/Special/race.lua')}\nend)()) do table.insert(scopeUniques, raw) end`)
     lua.doStringSync(`data = {
         uniques = {},
-        itemMods = { Exclusive = scopeMods.ModItemExclusive },
+        itemMods = { Exclusive = scopeMods.ModItemExclusive, Jewel = scopeMods.ModJewel },
         gems = scopeGems,
         keystones = scopeKeystones,
       }

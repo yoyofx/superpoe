@@ -98,6 +98,7 @@ fn main() {
         "../../public/data/skill-catalog.json",
         "../../public/data/poe2db-unique-catalog.json",
         "../../src/engine",
+        "../../src/equipmentDifference/display.ts",
         "../../src/components/market/currency/filter/shared",
         "../../src/agent/core",
         "../../src/i18n",

@@ -1730,7 +1730,7 @@ function createWindow(): BrowserWindow {
     const root = path.join(app.getAppPath(), app.isPackaged ? 'dist' : 'public', 'data', 'xiletrade')
     const read = (name: string) => JSON.parse(readFileSync(path.join(root, name, 'CurrencyTwo.json'), 'utf8').replace(/^\uFEFF/, ''))
     const english = read('en-US')
-    const base = buildFilterPlanCatalog(english, locale === 'en-US' ? english : read(locale), allowedFilterBaseTypes)
+    const base = buildFilterPlanCatalog(english, locale === 'en-US' ? english : read(locale), allowedFilterBaseTypes, catalogLocale)
     const items = supplementLineageSupports(base, lineageSupportCatalog, allowedFilterBaseTypes, catalogLocale)
     catalogCache.set(catalogLocale, items)
     return items

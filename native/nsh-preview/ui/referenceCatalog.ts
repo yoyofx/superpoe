@@ -4,7 +4,7 @@ import type { ReferenceSiteConfig } from '@/types/reference'
 type Localized = readonly [string, string, string, string]
 type Translate = (en: string, zhCN: string, zhTW: string, koKR: string) => string
 export type ReferenceCategory = 'builds' | 'database' | 'trade' | 'tools' | 'official' | 'custom'
-export type ReferenceCategoryFilter = 'all' | ReferenceCategory
+export type ReferenceCategoryFilter = 'all' | 'favorites' | ReferenceCategory
 
 interface SiteMeta {
   category: ReferenceCategory
@@ -67,6 +67,10 @@ const catalog: Readonly<Record<string, SiteMeta>> = {
     category: 'official', icon: 'Globe2', label: ['Path of Exile 2', 'Path of Exile 2 官网', 'Path of Exile 2 官網', 'Path of Exile 2 공식'],
     description: ['Official game news, leagues and release information.', '国际服官方公告、赛季与游戏资讯。', '國際服官方公告、賽季與遊戲資訊。', '글로벌 서버 공식 뉴스, 리그와 게임 정보를 확인합니다.'],
   },
+  'official-patch-notes': {
+    category: 'official', icon: 'BookOpen', label: ['Official patch notes', '官方补丁', '官方更新', '공식 패치 노트'],
+    description: ['Official Path of Exile 2 patch notes.', '流放之路 2 官方更新公告。', '流亡黯道 2 官方更新公告。', 'Path of Exile 2 공식 패치 노트입니다.'],
+  },
   'cn-official': {
     category: 'official', icon: 'Store', label: ['PoE2 国服官网', '流放之路 2 国服官网', '流放之路 2 國服官網', 'PoE2 중국 공식 사이트'],
     description: ['China server news, events and launcher downloads.', '国服新闻、活动与客户端下载。', '國服新聞、活動與用戶端下載。', '중국 서버 뉴스, 이벤트와 클라이언트 다운로드를 제공합니다.'],
@@ -74,8 +78,9 @@ const catalog: Readonly<Record<string, SiteMeta>> = {
 }
 
 export function referenceSiteMeta(site: ReferenceSiteConfig): SiteMeta {
-  return catalog[site.id] ?? {
-    category: 'custom', icon: 'Globe2', label: [site.name, site.name, site.name, site.name],
+  const known = catalog[site.id]
+  return known ? { ...known, category: site.category ?? known.category } : {
+    category: site.category ?? 'custom', icon: 'Globe2', label: [site.name, site.name, site.name, site.name],
     description: ['A custom HTTPS reference site.', '自定义 HTTPS 资料站。', '自訂 HTTPS 資料站。', '사용자 지정 HTTPS 참고 사이트입니다.'],
   }
 }
@@ -90,8 +95,9 @@ export function filterReferenceSites(sites: readonly ReferenceSiteConfig[], cate
   const needle = query.trim().toLocaleLowerCase()
   return sites.filter(site => {
     const meta = referenceSiteMeta(site)
-    if (category !== 'all' && meta.category !== category) return false
+    if (category === 'favorites' && !site.favorite) return false
+    if (category !== 'all' && category !== 'favorites' && meta.category !== category) return false
     return !needle || [site.name, site.url, referenceSiteLabel(site, t), t(...meta.label),
       t(...meta.description), t(...referenceCategories[meta.category])].join('\n').toLocaleLowerCase().includes(needle)
-  })
+  }).sort((left, right) => Number(Boolean(right.favorite)) - Number(Boolean(left.favorite)))
 }

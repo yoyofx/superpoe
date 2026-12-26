@@ -1,14 +1,15 @@
 [
-  { "id": "ninja", "name": "Ninja builds", "url": "https://ninja.710421059.xyz/poe2/builds", "builtIn": true },
-  { "id": "poe2db", "name": "PoE2DB", "url": "https://poe2db.tw/cn/", "builtIn": true },
-  { "id": "poe-ninja", "name": "poe.ninja", "url": "https://poe.ninja/poe2/builds", "builtIn": true },
-  { "id": "trade", "name": "Official Trade", "url": "https://www.pathofexile.com/trade2", "builtIn": true },
-  { "id": "wiki", "name": "PoE2 Wiki", "url": "https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki", "builtIn": true },
-  { "id": "craft", "name": "Craft of Exile", "url": "https://www.craftofexile.com/?game=poe2", "builtIn": true },
-  { "id": "filterblade", "name": "FilterBlade", "url": "https://www.filterblade.xyz/?game=Poe2", "builtIn": true },
-  { "id": "pobr", "name": "PoBR", "url": "https://pobr.win/", "builtIn": true },
-  { "id": "skills", "name": "POE2 Skills", "url": "https://poe2skills.com/skill", "builtIn": true },
-  { "id": "storyguide", "name": "Poe2Storyguide", "url": "https://liazr.github.io/Poe2Storyguide/", "builtIn": true },
-  { "id": "official", "name": "Path of Exile 2", "url": "https://pathofexile2.com/en", "builtIn": true },
-  { "id": "cn-official", "name": "PoE2 国服官网", "url": "https://poe2.qq.com/main.shtml", "builtIn": true }
+  { "id": "ninja", "name": "Ninja builds", "url": "https://ninja.710421059.xyz/poe2/builds", "builtIn": true, "category": "builds" },
+  { "id": "poe2db", "name": "PoE2DB", "url": "https://poe2db.tw/cn/", "builtIn": true, "category": "database" },
+  { "id": "poe-ninja", "name": "poe.ninja", "url": "https://poe.ninja/poe2/builds", "builtIn": true, "category": "builds" },
+  { "id": "trade", "name": "Official Trade", "url": "https://www.pathofexile.com/trade2", "builtIn": true, "category": "trade" },
+  { "id": "wiki", "name": "PoE2 Wiki", "url": "https://www.poe2wiki.net/wiki/Path_of_Exile_2_Wiki", "builtIn": true, "category": "database" },
+  { "id": "craft", "name": "Craft of Exile", "url": "https://www.craftofexile.com/?game=poe2", "builtIn": true, "category": "tools" },
+  { "id": "filterblade", "name": "FilterBlade", "url": "https://www.filterblade.xyz/?game=Poe2", "builtIn": true, "category": "tools" },
+  { "id": "pobr", "name": "PoBR", "url": "https://pobr.win/", "builtIn": true, "category": "builds" },
+  { "id": "skills", "name": "POE2 Skills", "url": "https://poe2skills.com/skill", "builtIn": true, "category": "database" },
+  { "id": "storyguide", "name": "Poe2Storyguide", "url": "https://liazr.github.io/Poe2Storyguide/", "builtIn": true, "category": "tools" },
+  { "id": "official", "name": "Path of Exile 2", "url": "https://pathofexile2.com/en", "builtIn": true, "category": "official" },
+  { "id": "official-patch-notes", "name": "官方补丁", "url": "https://pathofexile2.com/community/patch-notes", "builtIn": true, "category": "official" },
+  { "id": "cn-official", "name": "PoE2 国服官网", "url": "https://poe2.qq.com/main.shtml", "builtIn": true, "category": "official" }
 ]

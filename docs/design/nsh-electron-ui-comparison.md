@@ -1,5 +1,7 @@
 # Windows 逐界面对照：Electron `dev` 与 NSH `nsh-dev`
 
+> 2026-12-26 更新：本次对照的 Electron 基线为 `3b32f77`。已在隔离配置的 Windows 窗口检查构筑中心、导入弹窗、资料目录与游戏浮层。NSH 保留新建构筑入口，资料站和 KOOK 由系统浏览器打开。旧构筑导入、计算器监听与槽位差异另有原生挂载测试，游戏内显示仍待实机验证。见 [NSH 功能与验收参考](../../native/nsh-preview/REFERENCE.md)。
+
 > 2026-12-17 更新：[Windows 双端真窗口对照（44 组页面与状态）](nsh-ui-windows-2026-12-17.md)。下文保留 12 月 14 日的历史基线。
 
 2026-12-14 · [Electron `2a8ad65`](https://github.com/yoyofx/superpoe/tree/2a8ad653e65c2071fc7d868aa50510aad8fc8188/src) → [NSH `a394aeb`](https://github.com/yoyofx/superpoe/tree/a394aebe31c2531f90d0755e610c3dffff3c740a/native/nsh-preview/ui)

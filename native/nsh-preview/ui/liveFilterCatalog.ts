@@ -19,7 +19,7 @@ export function buildNativeFilterCatalog(data: FilterCatalogData, language: Lang
   const allowed = new Set(data.baseTypes)
   const english = JSON.parse(data.english.replace(/^\uFEFF/, ''))
   const localized = data.localized ? JSON.parse(data.localized.replace(/^\uFEFF/, '')) : english
-  const base = buildFilterPlanCatalog(english, localized, allowed)
+  const base = buildFilterPlanCatalog(english, localized, allowed, language)
   return supplementCatalogFromMarket(supplementLineageSupports(base, data.lineage, allowed, language), quote, allowed, language)
 }
 

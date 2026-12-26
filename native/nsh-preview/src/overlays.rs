@@ -29,6 +29,12 @@ impl Default for IconLayers {
         }
     }
 }
+fn calculator_action() -> String {
+    "toggle".into()
+}
+fn window_opacity() -> u8 {
+    100
+}
 fn default_opacity() -> u8 {
     35
 }
@@ -43,12 +49,18 @@ struct Settings {
     show_outline: bool,
     #[serde(default = "default_opacity")]
     outline_opacity: u8,
+    #[serde(default = "window_opacity")]
+    calculator_opacity: u8,
+    #[serde(default = "window_opacity")]
+    reference_opacity: u8,
     #[serde(default)]
     icon_layers: IconLayers,
     route_mode: String,
     route_target: String,
     radar_action: String,
     timer_action: String,
+    #[serde(default = "calculator_action")]
+    calculator_action: String,
 }
 impl Settings {
     fn validate(&self) -> Result<(), String> {
@@ -56,11 +68,17 @@ impl Settings {
             || self.marker_scale % 5 != 0
             || !(5..=100).contains(&self.outline_opacity)
             || self.outline_opacity % 5 != 0
+            || !(45..=100).contains(&self.calculator_opacity)
+            || !(45..=100).contains(&self.reference_opacity)
             || self.route_target.len() > 2048
             || !matches!(self.route_mode.as_str(), "off" | "walk")
-            || [&self.radar_action, &self.timer_action]
-                .iter()
-                .any(|v| !matches!(v.as_str(), "settings" | "toggle"))
+            || [
+                &self.radar_action,
+                &self.timer_action,
+                &self.calculator_action,
+            ]
+            .iter()
+            .any(|v| !matches!(v.as_str(), "settings" | "toggle"))
         {
             return Err("Invalid game overlay settings".into());
         }
@@ -68,14 +86,17 @@ impl Settings {
     }
     fn preferences(&self) -> Value {
         json!({"markerScale":self.marker_scale,"multiRoute":self.multi_route,"showOutline":self.show_outline,
+            "calculatorOpacity":self.calculator_opacity,"referenceOpacity":self.reference_opacity,
             "outlineOpacity":self.outline_opacity,"iconLayers":self.icon_layers,
-            "routeMode":self.route_mode,"radarAction":self.radar_action,"timerAction":self.timer_action})
+            "routeMode":self.route_mode,"radarAction":self.radar_action,"timerAction":self.timer_action,
+            "calculatorAction":self.calculator_action})
     }
 }
 
 enum Command {
     Change(Settings),
     TimerVisible(bool),
+    CalculatorVisible(bool),
     Stop,
 }
 
@@ -115,15 +136,23 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
         Ok(settings.preferences())
     });
     // Preserve the order of window lifecycle notifications, even on a quick reopen.
-    let timer = tx.clone();
-    host.handle("overlays.timerVisible", move |call| {
-        if let Some(visible) = call.data().as_bool() {
-            let _ = timer.send(Command::TimerVisible(visible));
-            call.resolve(Value::Null);
-        } else {
-            call.reject("Invalid timer visibility".to_string());
-        }
-    });
+    for (name, command) in [
+        (
+            "overlays.timerVisible",
+            Command::TimerVisible as fn(bool) -> Command,
+        ),
+        ("overlays.calculatorVisible", Command::CalculatorVisible),
+    ] {
+        let tx = tx.clone();
+        host.handle(name, move |call| {
+            if let Some(visible) = call.data().as_bool() {
+                let _ = tx.send(command(visible));
+                call.resolve(Value::Null);
+            } else {
+                call.reject("Invalid window visibility".to_string());
+            }
+        });
+    }
     bind(host, "overlays.change", move |args| {
         let settings: Settings =
             serde_json::from_value(args).map_err(|_| "Invalid overlay settings")?;
@@ -140,6 +169,7 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
 fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
     let mut settings = Settings::default();
     let mut timer_visible = false;
+    let mut calculator_visible = false;
     let mut last = Value::Null;
     let mut surface: Option<surface::Surface> = None;
     let mut reader: Option<reader::Reader> = None;
@@ -157,6 +187,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
                 retry = None;
             }
             Ok(Command::TimerVisible(visible)) => timer_visible = visible,
+            Ok(Command::CalculatorVisible(visible)) => calculator_visible = visible,
             Ok(Command::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
@@ -225,6 +256,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
                     &settings,
                     "connecting",
                     timer_visible,
+                    calculator_visible,
                 );
                 match reader::Reader::open(&game, &root) {
                     Ok(r) => {
@@ -272,6 +304,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
             &settings,
             last["phase"].as_str().unwrap_or("off"),
             timer_visible,
+            calculator_visible,
         );
     }
 }
@@ -285,8 +318,11 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
         route_target: "id".into(),
         marker_scale: 100,
         outline_opacity: default_opacity(),
+        calculator_opacity: window_opacity(),
+        reference_opacity: window_opacity(),
         radar_action: "settings".into(),
         timer_action: "toggle".into(),
+        calculator_action: calculator_action(),
         ..Default::default()
     };
     settings.validate().unwrap();
@@ -296,8 +332,19 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
     let mut old = serde_json::to_value(&settings).unwrap();
     old.as_object_mut().unwrap().remove("outlineOpacity");
     old.as_object_mut().unwrap().remove("iconLayers");
+    old.as_object_mut().unwrap().remove("calculatorOpacity");
+    old.as_object_mut().unwrap().remove("referenceOpacity");
+    old.as_object_mut().unwrap().remove("calculatorAction");
     let restored: Settings = serde_json::from_value(old).unwrap();
     assert_eq!(settings.preferences(), restored.preferences());
+    settings.calculator_opacity = 44;
+    assert!(settings.validate().is_err());
+    settings.calculator_opacity = 45;
+    settings.reference_opacity = 101;
+    assert!(settings.validate().is_err());
+    settings.reference_opacity = 65;
+    assert!(settings.validate().is_ok());
+    assert_eq!(settings.preferences()["referenceOpacity"], 65);
     for invalid in [0, 4, 36, 101] {
         settings.outline_opacity = invalid;
         assert!(settings.validate().is_err());

@@ -8,6 +8,7 @@ export interface ReferenceSiteConfig {
   url: string
   builtIn?: boolean
   category?: ReferenceCategory
+  favorite?: boolean
 }
 
 export type ReferenceNavigationCommand = 'home' | 'back' | 'forward' | 'reload' | 'stop'
