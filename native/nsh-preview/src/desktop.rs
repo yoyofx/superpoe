@@ -59,20 +59,25 @@ fn open_logs(data: &Path) -> Result<Value, String> {
     let folder = data.join("logs");
     library::write_atomic(&folder.join("latest.json"), &diagnostics::snapshot()?)
         .map_err(|_| "desktop-log-write")?;
+    open_file(&folder).map_err(|_| "desktop-log-open")?;
+    Ok(json!(folder))
+}
+
+pub(crate) fn open_file(path: &Path) -> Result<(), String> {
     let opened = unsafe {
         ShellExecuteW(
             ptr::null_mut(),
             windows_sys::w!("open"),
-            wide(&folder).as_ptr(),
+            wide(path).as_ptr(),
             ptr::null(),
             ptr::null(),
             SW_SHOWNORMAL,
         )
     };
     if opened as isize <= 32 {
-        return Err("desktop-log-open".into());
+        return Err("Could not open the requested file".into());
     }
-    Ok(json!(folder))
+    Ok(())
 }
 
 fn restart_admin() -> Result<Value, String> {

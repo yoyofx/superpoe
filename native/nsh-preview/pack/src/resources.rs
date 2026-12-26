@@ -153,6 +153,10 @@ pub fn pack(mac: bool, lite: bool, mut emit: impl FnMut(&str, &[u8]) -> Result<(
         emit(name, &fs::read(repo().join(name))?)?;
     }
     lua::resources(mac, lite, &mut emit)?;
+    if !mac {
+        let path = "native/bin/win32-x64/vigemclient.dll";
+        emit(path, &fs::read(repo().join(path))?)?;
+    }
     tree(lite, &mut emit)
 }
 
@@ -169,7 +173,12 @@ mod tests {
         let path = dir.path().join("resources.zip");
         let mut archive = ZipWriter::new(fs::File::create(&path)?);
         let mut names = std::collections::HashSet::new();
+        let vigem = fs::read(repo().join("native/bin/win32-x64/vigemclient.dll"))?;
+        assert!(vigem.starts_with(b"MZ"));
         pack(false, false, |name, data| {
+            if name == "native/bin/win32-x64/vigemclient.dll" {
+                assert_eq!(data, vigem);
+            }
             names.insert(name.to_owned());
             archive.start_file(
                 format!("Fixture.app/Contents/Resources/{name}"),
@@ -181,6 +190,7 @@ mod tests {
         archive.finish()?;
         assert!(names.contains(&format!("{TREE}/data/texture-aliases.json")));
         assert!(names.contains("public/pob-lua/manifest.json"));
+        assert!(names.contains("native/bin/win32-x64/vigemclient.dll"));
         assert!(
             !names
                 .iter()

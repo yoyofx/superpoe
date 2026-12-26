@@ -1,5 +1,5 @@
 import type { GameRadarDiagnostics, RadarLogData } from './gameRadarDiagnostics.js'
-import { GameRadarConnection } from './gameRadarConnection.js'
+import { Poe2MemoryCoordinator } from './poe2MemorySession.js'
 import { gameRadarRouteLimit, type GameRadarRouteMode, type GameRadarTarget } from '../src/types/gameRadar.js'
 import type { GameRadarIconKind, GameRadarIconLayers } from '../src/types/gameRadarIcons.js'
 import { classifyRadarMechanic, monsterRadarIcons } from './gameRadarEntities.js'
@@ -19,6 +19,9 @@ const layout = {
   mapManager: 0x308,
   mapParent: 0x808,
   worldMapParent: 0x7c8,
+  // GameHelper2 controller layouts. PoE2 0.5.5 used GameUi[0], while newer
+  // clients expose the controller map parent through GameUi child 2 at +0xCC8.
+  controllerMapParent: 0xcc8,
   areaCodeRow: 0xa8,
   instanceHash: 0x120,
   player: 0x610,
@@ -169,7 +172,18 @@ function gridDistance(a: GridPoint, b: GridPoint): number {
   return Math.hypot(a.gridX - b.gridX, a.gridY - b.gridY)
 }
 
-export class GameRadarMemory extends GameRadarConnection {
+type RadarReadStatus = 'connecting' | 'connected' | 'process-access' | 'game-version' | 'game-read'
+
+export class GameRadarMemory {
+  private readonly memory: Poe2MemoryCoordinator
+  private memoryLease = false
+  private connectionGeneration = 0
+  private connectingPid?: number
+  private status: RadarReadStatus = 'connecting'
+
+  get readStatus(): RadarReadStatus {
+    return this.status
+  }
   private areaInstance = ''
   private retryLandmarksAfter = 0
   private loadedLandmarkRuleRevision = -1
@@ -202,7 +216,25 @@ export class GameRadarMemory extends GameRadarConnection {
   private diagnosticTargetCount = -1
   private diagnosticRouteReady = false
 
-  constructor(diagnostics?: GameRadarDiagnostics) { super(diagnostics) }
+  constructor(private readonly diagnostics?: GameRadarDiagnostics, memory?: Poe2MemoryCoordinator) {
+    this.memory = memory ?? new Poe2MemoryCoordinator()
+  }
+
+  private get pid(): number | undefined {
+    return this.memory.pid
+  }
+
+  private get slot(): number {
+    return this.memory.gameStatesSlot
+  }
+
+  private get moduleBase(): number {
+    return this.memory.moduleBase
+  }
+
+  private get cullRva(): number | undefined {
+    return this.memory.cullRva
+  }
 
   private skipFrame(event: string, frame = emptyFrame, data?: RadarLogData, level: 'info' | 'warn' = 'info'): RadarFrame {
     this.diagnostics?.stage(event, data, level)
@@ -239,8 +271,18 @@ export class GameRadarMemory extends GameRadarConnection {
   private player = 0
   private render = 0
 
-  override close(): void {
-    super.close()
+  close(): void {
+    this.connectionGeneration += 1
+    this.connectingPid = undefined
+    if (this.memoryLease) {
+      this.memory.release('radar')
+      this.memoryLease = false
+    }
+    this.resetFrameState()
+  }
+
+  private resetFrameState(): void {
+    this.status = 'connecting'
     this.uiElementGeometry.clear()
     this.diagnosticAreaInstance = ''
     this.diagnosticTargetCount = -1
@@ -257,9 +299,34 @@ export class GameRadarMemory extends GameRadarConnection {
     this.render = 0
   }
 
+  private async connect(pid: number): Promise<void> {
+    const generation = ++this.connectionGeneration
+    this.connectingPid = pid
+    this.resetFrameState()
+    try {
+      const result = await this.memory.connect(pid)
+      if (generation !== this.connectionGeneration || !this.memoryLease || this.memory.pid !== pid) return
+      if (result.processName) this.diagnostics?.setProcessName(pid, result.processName)
+      if (result.status === 'connected' && result.processName) {
+        this.diagnostics?.record('client-build', { pid, processName: result.processName, bytes: result.bytes, modifiedAt: result.modifiedAt })
+      }
+      if (this.status === 'connecting') this.status = result.status
+    } catch (error) {
+      if (generation === this.connectionGeneration && this.memoryLease) {
+        this.status = 'process-access'
+        console.warn('[Game radar] Unable to initialize the game reader', error)
+      }
+    } finally {
+      if (generation === this.connectionGeneration) this.connectingPid = undefined
+    }
+  }
+
+  private read(address: number, size: number): Buffer | undefined {
+    return this.memory.read(address, size)
+  }
+
   private pointer(address: number): number {
-    const data = this.read(address, 8)
-    return data ? Number(data.readBigUInt64LE()) : 0
+    return this.memory.pointer(address)
   }
 
   private child(parent: number, index: number): number {
@@ -269,6 +336,53 @@ export class GameRadarMemory extends GameRadarConnection {
     const last = Number(vector.readBigUInt64LE(8))
     if ((index + 1) * 8 > last - first) return 0
     return this.pointer(first + index * 8)
+  }
+
+  private readMapViewport(address: number, parent: number, zoomOffset: number): number | undefined {
+    if (!address || !parent || this.pointer(address + uiElement.self) !== address) return
+    const info = this.readUiElement(address)
+    if (!info || info.parent !== parent) return
+    const zoom = this.read(address + zoomOffset, 4)?.readFloatLE()
+    const shifts = this.read(address + layout.mapShift, 16)
+    if (zoom === undefined || !shifts) return
+    const values = [
+      zoom,
+      shifts.readFloatLE(0), shifts.readFloatLE(4),
+      shifts.readFloatLE(8), shifts.readFloatLE(12),
+    ]
+    if (!values.every(Number.isFinite) || zoom < 0.1 || zoom > 4) return
+    return zoom
+  }
+
+  private resolveControllerMapWidgets(manager: number): MapWidgets | undefined {
+    const mapParents = [
+      this.pointer(manager + layout.controllerMapParent),
+      this.child(manager, 2),
+      this.child(manager, 0),
+    ].filter(Boolean)
+    const worldMapParents = [
+      this.pointer(manager + layout.worldMapParent),
+      this.pointer(manager + layout.worldMapParent - 8),
+      this.child(manager, 21),
+      this.child(manager, 23),
+    ].filter(Boolean)
+
+    for (const mapParent of mapParents) {
+      const map = this.child(mapParent, 1)
+      const miniMap = this.child(mapParent, 2)
+      if (!map || !miniMap || map === miniMap) continue
+      const zoom = this.readMapViewport(map, mapParent, layout.mapZoom)
+      const miniMapZoom = this.readMapViewport(miniMap, mapParent, layout.mapZoom)
+      if (zoom === undefined || miniMapZoom === undefined) continue
+
+      for (const worldMapParent of worldMapParents) {
+        const worldMap = this.child(worldMapParent, 0)
+        if (!worldMap || this.pointer(worldMap + uiElement.self) !== worldMap) continue
+        const worldInfo = this.readUiElement(worldMap)
+        if (!worldInfo || worldInfo.parent !== worldMapParent) continue
+        return { map, miniMap, mapParent, worldMap, worldMapParent, zoom, miniMapZoom }
+      }
+    }
   }
 
   private resolveMapWidgets(manager: number): MapWidgets | undefined {
@@ -290,7 +404,8 @@ export class GameRadarMemory extends GameRadarConnection {
 
     // The UI manager exposes the panels directly. The Taiwan client places
     // these pointers eight bytes earlier in the manager.
-    return resolve(this.pointer(manager + layout.mapParent), this.pointer(manager + layout.worldMapParent), layout.mapZoom)
+    return this.resolveControllerMapWidgets(manager)
+      ?? resolve(this.pointer(manager + layout.mapParent), this.pointer(manager + layout.worldMapParent), layout.mapZoom)
       ?? resolve(this.pointer(manager + layout.mapParent - 8), this.pointer(manager + layout.worldMapParent - 8), layout.mapZoom)
       ?? resolve(this.child(manager, 6), this.child(manager, 21), layout.legacyMapZoom)
   }
@@ -918,7 +1033,11 @@ export class GameRadarMemory extends GameRadarConnection {
   }
 
   readFrame(pid: number, width: number, height: number, routeMode: GameRadarRouteMode, routeTarget: string, multiRoute: boolean, showOutline: boolean, iconLayers: GameRadarIconLayers): RadarFrame {
-    if (this.pid !== pid) void this.connect(pid)
+    if (!this.memoryLease) {
+      this.memory.acquire('radar')
+      this.memoryLease = true
+    }
+    if (this.pid !== pid && this.connectingPid !== pid) void this.connect(pid)
     if (!this.slot) return emptyFrame
     const statePointer = this.read(this.slot, 8)
     this.status = statePointer ? 'connected' : 'game-read'
@@ -1083,7 +1202,12 @@ export class GameRadarMemory extends GameRadarConnection {
       if (!geometry) return this.skipFrame('map-geometry-unavailable', emptyMapFrame, { map: 'large', zoom: surface.zoom }, 'warn')
       centerX = geometry.x + shifts.readFloatLE(0) + shifts.readFloatLE(8) + largeMapXBias
       centerY = geometry.y + shifts.readFloatLE(4) + shifts.readFloatLE(12) + largeMapYBias
-      const projection = Math.hypot(baseResolution.width, baseResolution.height) * (height / baseResolution.height) * surface.zoom * largeMapScaleBaseline / 240
+      // Controller mode can rebuild the large-map viewport at a different
+      // height without changing the game window. Use the live viewport when
+      // it is available, while retaining the client height for older layouts
+      // whose map element does not expose a usable size.
+      const mapHeight = geometry.height > 0 ? geometry.height : height
+      const projection = Math.hypot(baseResolution.width, baseResolution.height) * (mapHeight / baseResolution.height) * surface.zoom * largeMapScaleBaseline / 240
       horizontal = projection * Math.cos(mapInclination)
       vertical = projection * Math.sin(mapInclination)
       viewport = { x: 0, y: 0, width, height, kind: 'large' }

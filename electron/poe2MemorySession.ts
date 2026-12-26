@@ -1,0 +1,164 @@
+import { readFile, stat } from 'node:fs/promises'
+import { basename } from 'node:path'
+import koffi from 'koffi'
+import { gameStatesRva, gameCullRva } from './gameRadarImage.js'
+
+export type Poe2MemoryConnectionStatus = 'connecting' | 'connected' | 'process-access' | 'game-version'
+
+export interface Poe2MemoryConnectionResult {
+  status: Exclude<Poe2MemoryConnectionStatus, 'connecting'>
+  pid: number
+  processName?: string
+  bytes?: number
+  modifiedAt?: string
+}
+
+export type Poe2MemoryConsumer = 'radar' | 'auto-potion' | (string & {})
+
+export class Poe2MemorySession {
+  private readonly kernel = koffi.load('kernel32.dll')
+  private readonly psapi = koffi.load('psapi.dll')
+  private readonly openProcess = this.kernel.func('uintptr_t __stdcall OpenProcess(uint32_t, bool, uint32_t)')
+  private readonly closeHandle = this.kernel.func('bool __stdcall CloseHandle(uintptr_t)')
+  private readonly queryImage = this.kernel.func('bool __stdcall QueryFullProcessImageNameW(uintptr_t, uint32_t, _Out_ char16_t *, _Inout_ uint32_t *)')
+  private readonly enumModules = this.psapi.func('bool __stdcall EnumProcessModules(uintptr_t, _Out_ uintptr_t *, uint32_t, _Out_ uint32_t *)')
+  private readonly readMemory = this.kernel.func('bool __stdcall ReadProcessMemory(uintptr_t, uintptr_t, _Out_ uint8_t *, size_t, _Out_ size_t *)')
+  private handle: number | bigint = 0
+  private generation = 0
+  private _pid?: number
+  private _moduleBase = 0
+  private _gameStatesSlot = 0
+  private _cullRva?: number
+
+  get pid(): number | undefined {
+    return this._pid
+  }
+
+  get moduleBase(): number {
+    return this._moduleBase
+  }
+
+  get gameStatesSlot(): number {
+    return this._gameStatesSlot
+  }
+
+  get cullRva(): number | undefined {
+    return this._cullRva
+  }
+
+  close(): void {
+    this.generation += 1
+    this.releaseHandle()
+    this._pid = undefined
+  }
+
+  async connect(pid: number): Promise<Poe2MemoryConnectionResult> {
+    this.generation += 1
+    const generation = this.generation
+    this.releaseHandle()
+    this._pid = pid
+
+    try {
+      const handle = this.openProcess(0x410, false, pid)
+      if (!handle) return { status: 'process-access', pid }
+      this.handle = handle
+
+      const fileName = Buffer.alloc(65_536)
+      const capacity = [fileName.length / 2]
+      const firstModule = Buffer.alloc(8)
+      const needed = [0]
+      if (!this.queryImage(handle, 0, fileName, capacity)) return { status: 'process-access', pid }
+
+      const exe = fileName.toString('utf16le', 0, capacity[0] * 2)
+      const processName = basename(exe)
+      if (!this.enumModules(handle, firstModule, firstModule.length, needed) || needed[0] < 8) {
+        return { status: 'process-access', pid, processName }
+      }
+      if (!/^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$/i.test(processName)) {
+        return { status: 'game-version', pid, processName }
+      }
+
+      const [image, identity] = await Promise.all([readFile(exe), stat(exe).catch(() => undefined)])
+      const offset = gameStatesRva(image)
+      if (this.generation !== generation) return { status: 'process-access', pid, processName }
+      if (offset === undefined) return { status: 'game-version', pid, processName, bytes: image.length, modifiedAt: identity?.mtime.toISOString() }
+
+      this._moduleBase = Number(firstModule.readBigUInt64LE())
+      this._cullRva = gameCullRva(image)
+      this._gameStatesSlot = this._moduleBase + offset
+      return { status: 'connected', pid, processName, bytes: image.length, modifiedAt: identity?.mtime.toISOString() }
+    } catch (error) {
+      console.warn('[PoE2 memory] Unable to initialize the game reader', error)
+      return { status: 'process-access', pid }
+    } finally {
+      if (!this._gameStatesSlot && this.generation === generation) this.releaseHandle()
+    }
+  }
+
+  read(address: number, size: number): Buffer | undefined {
+    if (address < 0x10000 || address >= 0x800000000000 || !this.handle) return
+    const data = Buffer.alloc(size)
+    const bytes = [0]
+    if (this.readMemory(this.handle, address, data, size, bytes) && Number(bytes[0]) === size) return data
+  }
+
+  pointer(address: number): number {
+    const data = this.read(address, 8)
+    return data ? Number(data.readBigUInt64LE()) : 0
+  }
+
+  private releaseHandle(): void {
+    if (this.handle) this.closeHandle(this.handle)
+    this.handle = 0
+    this._moduleBase = 0
+    this._gameStatesSlot = 0
+    this._cullRva = undefined
+  }
+}
+
+export class Poe2MemoryCoordinator {
+  private readonly session = new Poe2MemorySession()
+  private readonly consumers = new Set<Poe2MemoryConsumer>()
+
+  get pid(): number | undefined {
+    return this.session.pid
+  }
+
+  get moduleBase(): number {
+    return this.session.moduleBase
+  }
+
+  get gameStatesSlot(): number {
+    return this.session.gameStatesSlot
+  }
+
+  get cullRva(): number | undefined {
+    return this.session.cullRva
+  }
+
+  acquire(consumer: Poe2MemoryConsumer): void {
+    this.consumers.add(consumer)
+  }
+
+  release(consumer: Poe2MemoryConsumer): void {
+    this.consumers.delete(consumer)
+    if (!this.consumers.size) this.session.close()
+  }
+
+  async connect(pid: number): Promise<Poe2MemoryConnectionResult> {
+    return this.session.connect(pid)
+  }
+
+  read(address: number, size: number): Buffer | undefined {
+    return this.session.read(address, size)
+  }
+
+  pointer(address: number): number {
+    return this.session.pointer(address)
+  }
+
+  close(): void {
+    this.consumers.clear()
+    this.session.close()
+  }
+}

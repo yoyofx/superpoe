@@ -57,6 +57,8 @@ mod macos_file_open_test;
 mod macos_update;
 #[cfg(all(target_os = "macos", debug_assertions))]
 mod macos_update_smoke;
+#[cfg(all(windows, feature = "market"))]
+mod macros;
 mod map_timer;
 #[cfg(feature = "market")]
 mod market_favorites;
@@ -1243,6 +1245,11 @@ fn main() -> std::process::ExitCode {
         "previewUpdate.cancelDownloadTest".into(),
         "previewUpdate.downloadTestStatus".into(),
     ]);
+    #[cfg(all(windows, feature = "market"))]
+    let _macros = {
+        capabilities.host.extend(["macros.command".into(), "macros.installDriver".into()]);
+        macros::start(&host, &data, &repo)
+    };
     #[cfg(all(windows, feature = "market"))]
     let _overlays = {
         capabilities.host.extend([

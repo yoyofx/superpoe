@@ -2,6 +2,7 @@ import { AgentModelConnection } from './AgentModelConnection'
 import { SettingsSection, SettingsTabs, type SettingsTab } from './SettingsLayout'
 import { AboutPage } from './AboutPage'
 import { Command, focusRing, Icon, KOOK_INVITATION, Navigation, type Workspace } from './WorkbenchShell'
+import { MacroPage } from './MacroPage'
 import { BuildProfile, EditorTabs, type Page } from './EditorToolbar'
 import { SkillEditor } from './SkillEditor'
 import { StatsPage } from './EquipmentSummary'
@@ -160,12 +161,14 @@ function App() {
   const importRealmOverride = signal<BuildRealm | null>(null)
   const importRealm = () => importRealmOverride() ?? settings().defaultRealm
   const workspace = signal<Workspace>('center')
+  const macroEditing = signal(false)
+  const macroEditor = signal<{ back: () => void } | null>(null)
   // Auxiliary screens return to their caller, independently of the marketplace browser's history.
   const returnPath = signal<Workspace[]>([])
   const previousWorkspace = () => returnPath().at(-1) ?? 'center'
   function visitWorkspace(next: Workspace) {
     const from = workspace()
-    if (from === next) return
+    if (from === next || macroEditing()) return
     const path = from === 'center' || from === 'build' ? [] : returnPath()
     const earlier = path.indexOf(next)
     returnPath.set(earlier < 0 ? [...path, from] : path.slice(0, earlier))
@@ -306,7 +309,8 @@ function App() {
         || matchesCharacterName(entry.search?.names ?? [], query, value => translateClassName(value, language()))
     })
   })
-  const assistantLocked = () => desktopBusy() || busy() || marketBusy() || !!pending() || !!pendingBackup() || !!pendingImport() || !!pendingDelete() || versionPickerOpen()
+  const workspaceLocked = () => desktopBusy() || busy() || marketBusy() || !!pending() || !!pendingBackup() || !!pendingImport() || !!pendingDelete() || versionPickerOpen()
+  const assistantLocked = () => macroEditing() || workspaceLocked()
   const conversation = createAgentConversation({ t, language, revision, buildName: name,
     session: () => current()?.session ?? null, disabled: assistantLocked,
     realm: () => current() ? buildRealm() : marketRealm(), canUpdate: () => !!remoteBuild(), openAction: openReplyAction,
@@ -530,6 +534,10 @@ function App() {
 
   cleanup(win.on('closePress', () => {
     if (savingUiScale()) return
+    if (macroEditing()) {
+      macroEditor()?.back()
+      return
+    }
     if (statsOpen()) { statsOpen.set(false); return }
     if (sourceOpen()) { if (!assistantLocked()) closeSource(); return }
     if (fileMenuOpen()) { fileMenuOpen.set(false); return }
@@ -1358,7 +1366,7 @@ function App() {
   return <InterfaceViewport style={{ backgroundColor: '#020202' }}>
     <View style={{ flex: 1, flexDirection: sideBySide() ? 'row' : 'column' }} onLayout={({ bounds }) => sideBySide.set(bounds.size.width > 1200)}>
     <View style={{ flex: 1, minWidth: 0, minHeight: 0, flexDirection: 'row' }} onLayout={({ bounds }) => viewportWidth.set(bounds.size.width)}>
-    <If when={!editing() && !workspaceTabs()}><Navigation t={t} active={atCenter() ? 'center' : workspace()} version={updateStatus()?.version ?? 'Preview'}
+    <If when={!editing() && !workspaceTabs() && workspace() !== 'macros'}><Navigation t={t} active={atCenter() ? 'center' : workspace()} version={updateStatus()?.version ?? 'Preview'}
       compact={viewportWidth() < 930} locked={assistantLocked()} go={navigate} overlays={!!openOverlays} /></If>
     <View style={{ flex: 1, minWidth: 0, paddingHorizontal: atCenter() || editing() ? 0 : 10, paddingBottom: atCenter() || editing() ? 0 : 10, gap: atCenter() || editing() ? 0 : 8 }}>
     <View style={{ ...row, justifyContent: 'flex-end', paddingVertical: 8, paddingHorizontal: 12, gap: 6,
@@ -1397,11 +1405,17 @@ function App() {
         }} />
         <Command label="⋮" accessibilityLabel={moreFileLabel()} onPress={() => fileMenuOpen.set(true)} disabled={assistantLocked()} />
       </If>
-      <If when={!editing() && !atCenter()}>
+      <If when={!editing() && !atCenter() && !macroEditor()}>
         <Command icon="ArrowLeft" disabled={assistantLocked()} onPress={goBack}
           label={previousWorkspace() === 'build' ? t('Back to editor', '返回编辑器', '返回編輯器', '편집기로 돌아가기')
             : previousWorkspace() === 'center' ? t('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')
               : t('Back to previous page', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')} />
+      </If>
+      <If when={workspace() === 'macros'}>
+        <If when={!!macroEditor()}><Command compact icon="ArrowLeft" label={t('Back to key sprites', '返回按键精灵', '返回按鍵精靈', '키 스프라이트로 돌아가기')} onPress={() => macroEditor()?.back()} /></If>
+        <Text style={{ color: '#f1f1f1', fontSize: 17, fontWeight: 600 }}>{macroEditor()
+          ? t('Edit Key Sprite', '编辑按键精灵', '編輯按鍵精靈', '키 스프라이트 편집')
+          : t('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</Text>
       </If>
       <If when={workspace() === 'overlays'}>
         <Text style={{ color: '#f1f1f1', fontSize: 17, fontWeight: 600 }}>{t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이')}</Text>
@@ -1815,6 +1829,9 @@ function App() {
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} initialCategory={browseBuilds ? 'builds' : 'all'}
       importLink={() => showImport(true)} openOverlay={showReference} /></If>
     <If when={workspace() === 'overlays' && !!OverlaysPage}><OverlaysPage /></If>
+    {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && <If when={workspace() === 'macros'}>
+      <MacroPage t={t} locked={workspaceLocked()} onEditing={macroEditing.set} onEditor={macroEditor.set} />
+    </If>}
     <If when={workspace() === 'campaign'}>
       <CampaignStatistics t={t} enabled={timerMode() === 'campaign'} locked={assistantLocked()} showTimer={() => showTimer('campaign')}
         toggle={() => timerMode() === 'campaign' ? showTimer(previousTimerMode, true) : showTimer('campaign')} />

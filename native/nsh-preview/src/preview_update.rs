@@ -678,6 +678,24 @@ impl GitHubRelease {
     }
 }
 
+const GAMEPAD_DRIVER: &str = "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe";
+
+#[cfg(feature = "market")]
+pub(crate) fn gamepad_driver() -> Result<Vec<u8>, &'static str> {
+    let url = trusted_url(GAMEPAD_DRIVER)?;
+    let release = GitHubRelease {
+        owner: "nefarius".into(),
+        repo: "ViGEmBus".into(),
+        tag: Some("v1.22.0".into()),
+    };
+    let mut bytes = Vec::new();
+    request(&url, 6_278_576, Duration::from_secs(90), Some(&release), |chunk| {
+        bytes.extend_from_slice(chunk);
+        Ok(())
+    })?;
+    Ok(bytes)
+}
+
 fn github_redirects(
     initial: &Url,
     github: &GitHubRelease,
@@ -688,7 +706,7 @@ fn github_redirects(
         .path_segments()
         .and_then(|mut parts| parts.next_back())
         .ok_or(INVALID)?;
-    if !(name == "latest.json" || name == "latest.json.sig" || name.ends_with(".zip"))
+    if !(name == "latest.json" || name == "latest.json.sig" || name.ends_with(".zip") || initial.as_str() == GAMEPAD_DRIVER)
         || !github.allows_github(initial, name)
     {
         return Err(INVALID);

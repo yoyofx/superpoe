@@ -75,12 +75,15 @@ function createSummaryStat(key: string, label: string, baseValue: number | undef
   }
 }
 
+export const DPS_STAT_KEYS: readonly string[] = ['FullDPS', 'CombinedDPS', 'TotalDPS', 'WithDotDPS', 'TotalDotDPS']
+
+export function isDpsStat(stat: EquipmentDiffStat): boolean {
+  return DPS_STAT_KEYS.includes(stat.key)
+}
+
 export function summaryStatsForGroup(group: EquipmentSlotDiff): EquipmentDiffStat[] {
-  const fullDps = group.changedStats.find((stat) => stat.key === 'FullDPS')
-  const combinedDps = group.changedStats.find((stat) => stat.key === 'CombinedDPS')
   const totalEhp = group.changedStats.find((stat) => stat.key === 'TotalEHP')
-  const dps = fullDps
-    || combinedDps
+  const dps = DPS_STAT_KEYS.map(key => group.changedStats.find(stat => stat.key === key)).find(Boolean)
     || createSummaryStat('FullDPS', 'Full DPS', group.sort.baseFullDps, group.sort.fullDps)
     || createSummaryStat('CombinedDPS', 'Combined DPS', group.sort.baseCombinedDps, group.sort.combinedDps)
   const ehp = totalEhp || createSummaryStat('TotalEHP', 'Total EHP', group.sort.baseTotalEhp, group.sort.totalEhp)

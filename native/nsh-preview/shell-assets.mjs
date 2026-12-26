@@ -5,6 +5,7 @@ import { toolbarAssets } from './toolbar-assets.mjs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
+  Keyboard, Gamepad2, ShieldCheck, ListChecks,
   LayoutDashboard, Archive, Store, ChartNoAxesCombined, ListFilter, BookOpen,
   Layers, Headphones, Coins, Info, Settings, Clock3, Bot, FileInput, Plus, FolderOpen,
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,
@@ -42,6 +43,7 @@ for (let index = 0; index < entryCount; index += 1) {
 if (!logo) throw new Error('Application ICO does not contain a 128px PNG')
 
 const icons = {
+  Keyboard, Gamepad2, ShieldCheck, ListChecks,
   LayoutDashboard, Archive, Store, ChartNoAxesCombined, ListFilter, BookOpen,
   Layers, Headphones, Coins, Info, Settings, Clock3, Bot, FileInput, Plus, FolderOpen,
   Search, ChevronLeft, ChevronRight, X, Save, FileOutput, Copy, Trash2, ArrowLeft, Globe2,

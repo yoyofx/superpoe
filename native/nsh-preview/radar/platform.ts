@@ -1,5 +1,4 @@
 import labels from '../../../src/data/storyGuide/map-radar/landmark-labels.zh-CN.json'
-import type { GameRadarDiagnostics } from '../../../electron/gameRadarDiagnostics'
 
 // Only the worker receives these host bindings. Rule text is verified by Rust before delivery.
 declare function readGameBytes(address: number, length: number): ArrayBuffer | undefined
@@ -37,18 +36,22 @@ class Block extends Uint8Array {
     return result
   }
 }
-export class GameRadarConnection {
-  constructor(protected readonly diagnostics?: GameRadarDiagnostics) {}
-  protected moduleBase = 0
-  protected cullRva?: number
-  protected pid?: number
-  protected slot = 0
-  protected status = 'connecting'
-  get readStatus() { return this.status }
-  close() { this.pid = undefined; this.slot = 0 }
-  protected connect(pid: number) { this.close(); this.pid = pid; this.slot = gameSlot; this.moduleBase = moduleBase; this.cullRva = cullOffset }
-  protected read(address: number, size: number) {
+export class Poe2MemoryCoordinator {
+  private _pid?: number
+  get pid() { return this._pid }
+  get gameStatesSlot() { return this._pid === undefined ? 0 : gameSlot }
+  get moduleBase() { return moduleBase }
+  get cullRva() { return cullOffset }
+  acquire(_consumer: string) {}
+  release(_consumer: string) { this.close() }
+  close() { this._pid = undefined }
+  async connect(pid: number) {
+    this._pid = pid
+    return { status: 'connected' as const, pid }
+  }
+  read(address: number, size: number) {
     const bytes = readGameBytes(address, size)
     return bytes ? new Block(bytes) : undefined
   }
+  pointer(address: number) { return Number(this.read(address, 8)?.readBigUInt64LE() ?? 0) }
 }

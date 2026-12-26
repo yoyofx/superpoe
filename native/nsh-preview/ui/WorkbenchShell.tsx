@@ -5,8 +5,9 @@ import sponsor from '../../../public/assets/ui/superpoe-sponsor-qr.png'
 import type { Translate } from './editors'
 
 declare const __SUPERPOE_NSH_MARKET__: boolean
+declare const __SUPERPOE_NSH_WINDOWS__: boolean
 export const KOOK_INVITATION = 'https://kook.vip/CU9Bfx'
-export type Workspace = 'center' | 'build' | 'market' | 'reference' | 'currency' | 'equipmentLibrary' | 'campaign' | 'overlays' | 'about'
+export type Workspace = 'center' | 'build' | 'market' | 'reference' | 'currency' | 'equipmentLibrary' | 'campaign' | 'overlays' | 'macros' | 'about'
 export const focusRing = { outlineWidth: 1, outlineColor: '#f1f1f1' } as const
 const line = { flexDirection: 'row', alignItems: 'center' } as const
 export const panel = {
@@ -81,6 +82,7 @@ export function Navigation(props: {
       {item('currency', 'ChartNoAxesCombined', t('Currency market', '通货行情', '通貨行情', '화폐 시세'))}
       {item('campaign', 'Timer', t('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계'))}
       <If when={props.overlays}>{item('overlays', 'Layers', t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이'))}</If>
+      {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && item('macros', 'Keyboard', t('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트'))}
       <View tooltip={community()}>
         <Link href={KOOK_INVITATION} openWith="system" accessibilityLabel={community()} style={{ ...line, gap: 9, height: 42, borderRadius: 12, paddingHorizontal: 12 }} hoverStyle={glow}>
           <Icon name="Headphones" />

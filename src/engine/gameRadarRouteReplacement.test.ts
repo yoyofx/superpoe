@@ -2,11 +2,24 @@ import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it, vi } from 'vitest'
 import { GameRadarMemory } from '../../electron/gameRadarMemory.js'
 import type { TerrainLandmark } from '../../electron/gameRadarLandmarks.js'
+import type { Poe2MemoryCoordinator } from '../../electron/poe2MemorySession.js'
 
 vi.mock('koffi', () => ({ default: { load: () => ({ func: vi.fn() }) } }))
 vi.mock('electron', () => ({
   app: { isPackaged: false, getAppPath: () => process.cwd(), getPath: () => process.cwd() },
 }))
+
+function radarWithMemory(values: { pid?: number; slot?: number; moduleBase?: number; cullRva?: number }) {
+  const memory = {
+    pid: values.pid,
+    gameStatesSlot: values.slot ?? 0,
+    moduleBase: values.moduleBase ?? 0,
+    cullRva: values.cullRva,
+    acquire: vi.fn(),
+    release: vi.fn(),
+  } as unknown as Poe2MemoryCoordinator
+  return new GameRadarMemory(undefined, memory)
+}
 
 const player = { gridX: 1, gridY: 0 }
 const target = { id: 'exit', label: 'Exit', kind: 'exit' as const, gridX: 23, gridY: 0, height: 0 }
@@ -67,7 +80,7 @@ describe('map radar route replacement', () => {
 
 describe('map radar landmark lifecycle', () => {
   it('records arrival with Tab closed and tracks opened chests per instance', () => {
-    const radar = new GameRadarMemory()
+    const radar = radarWithMemory({ pid: 1, slot: 0xb000 })
     const terrainLandmarks: TerrainLandmark[] = []
     const landmark = { label: 'Landmark', kind: 'reward' as const, gridX: 110, gridY: 20, height: 0, entityId: 1 }
     const chest = { ...landmark, label: 'Supplies', gridX: 210, entityId: 2, supplies: true }
@@ -82,8 +95,6 @@ describe('map radar landmark lifecycle', () => {
       [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
       [inGame + 0x290, area], [area + 0x610, 0xa000],
     ])
-    radar['pid'] = 1
-    radar['slot'] = 0xb000
     radar['pointer'] = address => pointers.get(address) ?? 0
     radar['read'] = (address, length) => {
       const buffer = Buffer.alloc(length)
@@ -196,7 +207,7 @@ function uiElementBuffer(address: number, values: {
 
 describe('map radar minimap geometry', () => {
   it('resolves minimap position and size through the UI parent chain and game cull', () => {
-    const radar = new GameRadarMemory()
+    const radar = radarWithMemory({ moduleBase: 0x400000, cullRva: 0x10 })
     const moduleBase = 0x400000
     const cullAddress = moduleBase + 0x10
     const root = 0x500000
@@ -214,8 +225,6 @@ describe('map radar minimap geometry', () => {
         parent: mapParent, relativeX: 2268, relativeY: 64, flags: 0x400, sizeWidth: 260, sizeHeight: 180,
       })],
     ])
-    radar['moduleBase'] = moduleBase
-    radar['cullRva'] = 0x10
     radar['read'] = (address, length) => buffers.get(address) ?? Buffer.alloc(length)
 
     expect(radar['readMinimapGeometry'](mapParent, miniMap, 1600, 900, 100)).toEqual(expect.objectContaining({
@@ -229,7 +238,7 @@ describe('map radar minimap geometry', () => {
 
 describe('map radar minimap frame', () => {
   it('draws on the minimap when the large map is hidden and clips outside targets', () => {
-    const radar = new GameRadarMemory()
+    const radar = radarWithMemory({ pid: 1, slot: 0xc000 })
     const states = 0x1000, inGame = 0x2000, area = 0x3000, stateEnd = 0x4000
     const map = 0x5000, miniMap = 0x6000, mapParent = 0x7000, worldMap = 0x8000, worldMapParent = 0x9000
     const render = 0xa000, player = 0xb000
@@ -238,8 +247,6 @@ describe('map radar minimap frame', () => {
       [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
       [inGame + 0x290, area], [area + 0x610, player],
     ])
-    radar['pid'] = 1
-    radar['slot'] = 0xc000
     radar['pointer'] = address => pointers.get(address) ?? 0
     radar['read'] = (address, length) => {
       const buffer = Buffer.alloc(length)
@@ -295,7 +302,7 @@ describe('map radar minimap frame', () => {
   })
 
   it('uses the scaled large-map UI center and reapplies its zoom to projected markers', () => {
-    const radar = new GameRadarMemory()
+    const radar = radarWithMemory({ pid: 1, slot: 0xc000 })
     const states = 0x1000, inGame = 0x2000, area = 0x3000, stateEnd = 0x4000
     const map = 0x5000, mapParent = 0x7000, worldMap = 0x8000, worldMapParent = 0x9000
     const render = 0xa000, player = 0xb000
@@ -304,8 +311,6 @@ describe('map radar minimap frame', () => {
       [inGame + 0x290, area], [area + 0x610, player],
     ])
     let zoom = 0.5
-    radar['pid'] = 1
-    radar['slot'] = 0xc000
     radar['pointer'] = address => pointers.get(address) ?? 0
     radar['read'] = (address, length) => {
       const buffer = Buffer.alloc(length)

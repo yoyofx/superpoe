@@ -13,7 +13,7 @@ import type { EquipmentItem } from '@/types/equipment'
 import { translateEquipmentItemName } from '@/components/equipment/EquipmentItemInspector'
 import type { Language } from '@/i18n/translationLoader'
 import { uiText } from '@/i18n/uiLocale'
-import { formatStat, localizeDifferenceError, localizeSlotLabel, summaryStatsForGroup } from '../display'
+import { formatStat, isDpsStat, localizeDifferenceError, localizeSlotLabel, summaryStatsForGroup } from '../display'
 export { localizeSlotLabel } from '../display'
 
 interface EquipmentDifferenceTooltipProps {
@@ -61,8 +61,8 @@ function DifferenceStatRow({ stat, index, language, summary = false, labelOverri
 }
 
 function DifferenceGroup({ group, language, showSummary = true }: { group: EquipmentSlotDiff; language: Language; showSummary?: boolean }) {
-  const summaryStats = group.changedStats.filter((stat) => stat.key === 'FullDPS' || stat.key === 'TotalEHP')
-  const detailStats = group.changedStats.filter((stat) => stat.key !== 'FullDPS' && stat.key !== 'TotalEHP')
+  const summaryStats = group.changedStats.filter((stat) => isDpsStat(stat) || stat.key === 'TotalEHP')
+  const detailStats = group.changedStats.filter((stat) => !isDpsStat(stat) && stat.key !== 'TotalEHP')
   return (
     <section className="equipment-difference-group">
       <h4>{operationLabel(group, language)}</h4>
@@ -87,7 +87,7 @@ function DifferenceSummaryCard({ group, language }: { group: EquipmentSlotDiff; 
         index={index}
         language={language}
         summary
-        labelOverride={stat.key === 'FullDPS' || stat.key === 'CombinedDPS' ? 'DPS' : stat.key === 'TotalEHP' ? 'EHP' : undefined}
+        labelOverride={isDpsStat(stat) ? 'DPS' : stat.key === 'TotalEHP' ? 'EHP' : undefined}
       />)}
     </div>
   </article>
@@ -171,10 +171,10 @@ export function EquipmentDifferenceTooltip({
     'DPS 差異按目前主技能組計算。要比較其他技能，請先在「技能」頁面將對應技能組設為主技能，再重新開啟裝備詳情。',
     'DPS 차이는 현재 주 스킬 그룹을 기준으로 계산됩니다. 다른 스킬을 비교하려면 스킬 페이지에서 해당 그룹을 주 스킬로 설정한 뒤 장비 상세를 다시 여세요.',
   )
-  const hasDpsDifference = result?.groups?.some((group) => group.changedStats.some((stat) => stat.key === 'FullDPS')) === true
+  const hasDpsDifference = result?.groups?.some((group) => group.changedStats.some(isDpsStat)) === true
   const groups = result?.groups || []
   const summaryGroups = groups.filter((group) => summaryStatsForGroup(group).length > 0)
-  const detailGroups = groups.filter((group) => group.changedStats.some((stat) => stat.key !== 'FullDPS' && stat.key !== 'TotalEHP'))
+  const detailGroups = groups.filter((group) => group.changedStats.some((stat) => !isDpsStat(stat) && stat.key !== 'TotalEHP'))
   return (
     <section className={'equipment-difference-panel' + (layout === 'summary-details' ? ' equipment-difference-panel-summary-details' : '')} aria-label={title}>
       <div className="equipment-difference-title">

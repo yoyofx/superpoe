@@ -1,7 +1,7 @@
 import { cleanup, computed, effect, host, Scroll, signal, Text, View } from 'nsh'
 import { currentWindow, Window } from 'nsh/desktop'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
-import { formatStat, localizeDifferenceError, localizeSlotLabel, summaryStatsForGroup } from '@/equipmentDifference/display'
+import { formatStat, isDpsStat, localizeDifferenceError, localizeSlotLabel, summaryStatsForGroup } from '@/equipmentDifference/display'
 import type { EquipmentDifferenceResult, EquipmentSlotDiff } from '@/equipmentDifference/types'
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, OverlayOpacity, row } from './controls'
@@ -83,7 +83,7 @@ export function openCalculator(t: Translate, context: CalculatorContext, opacity
 
     function cards(summary: boolean) {
       return groups().map((group: EquipmentSlotDiff) => {
-        const stats = summary ? summaryStatsForGroup(group) : group.changedStats.filter(stat => !['FullDPS', 'TotalEHP'].includes(stat.key))
+        const stats = summary ? summaryStatsForGroup(group) : group.changedStats.filter(stat => !isDpsStat(stat) && stat.key !== 'TotalEHP')
         if (!stats.length) return null
         return <View style={{ ...panel, padding: 12, gap: 6, minWidth: 200, flexGrow: 1 }}>
           <Caption value={localizeSlotLabel(group.slotLabel || group.slotName, context.language()) + (group.replacedItemName ? ' · ' + group.replacedItemName : '')} />
@@ -121,7 +121,7 @@ export function openCalculator(t: Translate, context: CalculatorContext, opacity
           <View style={row}>{cards(true)}<If when={!groups().some(group => summaryStatsForGroup(group).length)}><Caption value={empty} /></If></View>
           <Caption value={t('Details', '明细', '明細', '세부 정보')} />
           {cards(false)}
-          <If when={!groups().some(group => group.changedStats.some(stat => !['FullDPS', 'TotalEHP'].includes(stat.key)))}><Caption value={empty} /></If>
+          <If when={!groups().some(group => group.changedStats.some(stat => !isDpsStat(stat) && stat.key !== 'TotalEHP'))}><Caption value={empty} /></If>
         </If>
       </Scroll>
       <View style={{ padding: 10, borderTopWidth: 1, borderColor: '#262626' }}><Caption value={hint()} color="#aaa" /></View>
