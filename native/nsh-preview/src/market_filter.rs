@@ -23,6 +23,15 @@ struct Snapshot {
     total: u32,
     context: Option<StatContext>,
     counts: Option<SectionCounts>,
+    active: Option<ActiveCounts>,
+    groups: Option<Vec<String>>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct ActiveCounts {
+    conditions: u16,
+    stats: u16,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -64,6 +73,9 @@ struct Row {
     label: String,
     field: Option<String>,
     stat_id: Option<String>,
+    selected_key: Option<String>,
+    group_token: Option<String>,
+    collapsed: Option<bool>,
     value: Option<String>,
     disabled: Option<bool>,
     range_token: Option<String>,
@@ -75,13 +87,15 @@ struct Row {
 }
 
 #[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Choice {
     key: String,
     label: String,
     description: Option<String>,
     disabled: Option<bool>,
     selected: Option<bool>,
+    stat_id: Option<String>,
+    rarity: Option<String>,
 }
 
 fn valid_stats(ids: &Value) -> bool {
@@ -111,7 +125,10 @@ fn valid_command(command: &Value) -> bool {
     match action {
         "open" | "view" | "poll" | "clear" | "search" => fields.len() == 1,
         "options" => {
-            fields.len() == 8
+            fields.len() == 8 + usize::from(fields.contains_key("group"))
+                && fields
+                    .get("group")
+                    .is_none_or(|g| g.as_str().is_some_and(|s| s.len() <= 256))
                 && token
                 && matches!(
                     command["picker"].as_str(),
@@ -134,8 +151,8 @@ fn valid_command(command: &Value) -> bool {
         "prune" => fields.len() == 2 && valid_stats(&command["statIds"]),
         "stat-group-add" => fields.len() == 2 && key,
         "select" | "deselect" | "stat-group-operator" => fields.len() == 3 && token && key,
-        "group-toggle" | "stat-group-toggle" | "stat-group-remove" | "stat-toggle"
-        | "stat-remove" => fields.len() == 2 && token,
+        "group-toggle" | "group-remove" | "stat-group-toggle" | "stat-group-remove"
+        | "stat-toggle" | "stat-remove" => fields.len() == 2 && token,
         "set-toggle" => fields.len() == 3 && token && command["checked"].is_boolean(),
         "set-select" | "set-text" | "set-weight" => {
             fields.len() == 3
@@ -214,6 +231,9 @@ impl FilterRequest {
         if snapshot.rows.len() > 800
             || snapshot.options.len() > 64
             || snapshot.total > 100_000
+            || snapshot.groups.as_ref().is_some_and(|groups| {
+                groups.len() > 128 || groups.iter().any(|g| g.is_empty() || g.len() > 256)
+            })
             || snapshot.counts.as_ref().is_some_and(|c| {
                 [c.prefix, c.suffix, c.other, c.unique, c.implicit]
                     .into_iter()
@@ -226,6 +246,13 @@ impl FilterRequest {
             || snapshot.options.iter().any(|option| {
                 option.key.len() > 4096
                     || option.label.len() > 2048
+                    || option
+                        .stat_id
+                        .as_ref()
+                        .is_some_and(|id| id.is_empty() || id.len() > 160)
+                    || option.rarity.as_deref().is_some_and(|r| {
+                        !matches!(r, "base" | "normal" | "magic" | "rare" | "unique")
+                    })
                     || option
                         .description
                         .as_ref()
@@ -246,6 +273,14 @@ impl FilterRequest {
                     )
                     || !row.token.starts_with("sp-")
                     || row.token.len() > 96
+                    || row
+                        .group_token
+                        .as_ref()
+                        .is_some_and(|t| !t.starts_with("sp-") || t.len() > 96)
+                    || row
+                        .selected_key
+                        .as_ref()
+                        .is_some_and(|key| key.is_empty() || key.len() > 4096)
                     || row
                         .stat_id
                         .as_ref()
@@ -295,6 +330,18 @@ mod tests {
             "section":"all", "language":"zh-rTW", "ids":null, "term":"實用腰帶", "offset":0});
         let items = request(options.clone(), "global").unwrap();
         assert!(
+            request(
+                json!({"action":"group-remove","token":"sp-section"}),
+                "global"
+            )
+            .is_some()
+        );
+        options["group"] = json!("explicit");
+        assert!(request(options.clone(), "global").is_some());
+        options["group"] = json!("x".repeat(257));
+        assert!(request(options.clone(), "global").is_none());
+        options["group"] = json!("");
+        assert!(
             items
                 .script
                 .contains(r#"["Utility Belt","万用腰带","實用腰帶""#)
@@ -325,6 +372,12 @@ mod tests {
             read.event(json!({"rows":[],"options":[],"total":0,"extra":true}))
                 .is_none()
         );
+        let mut filters = json!({"rows":[{"tab":"items","kind":"choice","token":"sp-item",
+            "label":"Item","selectedKey":"official-key","groupToken":"sp-group"}],
+            "active":{"conditions":1,"stats":2},"options":[],"total":0});
+        assert!(read.event(filters.clone()).is_some());
+        filters["rows"][0]["selectedKey"] = json!("x".repeat(4097));
+        assert!(read.event(filters).is_none());
         assert!(
             read.event(json!({"rows":[],"options":[{"label":"OK","key":"a"}],"total":1}))
                 .is_some()

@@ -119,6 +119,20 @@ impl Market {
                     return;
                 };
                 drop(capture);
+                if let Some(context) = self
+                    .card_context
+                    .get()
+                    .filter(|_| self.window.0.shown.get())
+                {
+                    let _ = devtools(
+                        core,
+                        "Runtime.evaluate",
+                        json!({
+                            "expression":"globalThis.superpoeMarketSearchComplete?.()", "contextId":context
+                        }),
+                        |_| {},
+                    );
+                }
                 let weak = Rc::downgrade(self);
                 let _ = devtools(
                     core,
@@ -274,15 +288,24 @@ impl Market {
         let Ok(search) = self.searches.select(self.realm, args) else {
             return self.say("no-saved-search");
         };
-        if !search.has_conditions() {
-            return self.say("search-code-only");
-        }
         let Some(page) = source_url(core)
             .ok()
             .filter(|url| self.routes.in_market(url))
         else {
             return self.say("restore-page");
         };
+        self.filter_submission.set(None);
+        if !search.has_conditions() {
+            if refresh {
+                return self.say("search-code-only");
+            }
+            let url = self.routes.result_url(&search.league, search.code());
+            return self.say(if navigate(core, url.as_str()).is_ok() {
+                "search-code-opened"
+            } else {
+                "navigation-failed"
+            });
+        }
         self.set_busy(true);
         self.say("restoring-search");
         let path = Url::parse(&page).expect("validated market URL");
@@ -306,6 +329,10 @@ impl Market {
                 }
                 let url = market.routes.result_url(&search.league, id);
                 market.finish_market(if navigate(view, url.as_str()).is_ok() {
+                    market
+                        .capture
+                        .borrow_mut()
+                        .remember_replay(market.realm, &search, id);
                     status
                 } else {
                     "navigation-failed"

@@ -194,6 +194,7 @@ function App() {
   const atCenter = () => workspace() === 'center' || (workspace() === 'build' && !current())
   const workspaceTabs = () => ['market', 'reference', 'equipmentLibrary'].includes(workspace())
   const equipmentSource = signal<EquipmentLocation['source'] | 'all'>('all')
+  const equipmentSearch = signal('')
   const equipmentRailWidth = signal(158)
   let railDrag: {id: number; x: number; width: number} | undefined
   const resizeRail = (width: number) => equipmentRailWidth.set(Math.max(138, Math.min(320, Math.round(width))))
@@ -1166,6 +1167,7 @@ function App() {
 
   function openEquipmentLibrary(destination: EquipmentLocation | EquipmentLocation['source'] | 'all', search?: Extract<AgentAction, { kind: 'library' }>) {
     customEntry.set(undefined)
+    if (search || workspace() !== 'equipmentLibrary') equipmentSearch.set(search?.query ?? '')
     agentSearch.set(search)
     equipmentLocation.set(typeof destination === 'string' ? null : destination)
     if (typeof destination !== 'string' && destination.source === 'market') equipmentRealmOverride.set(destination.realm)
@@ -1802,22 +1804,22 @@ function App() {
         </If>
         <View style={{ flex: 1, minWidth: 0 }}>
           <If when={equipmentSource() === 'all'}>
-            <EquipmentOverview initialSearch={agentSearch()} t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm}
+            <EquipmentOverview search={equipmentSearch} initialSearch={agentSearch()} t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm}
               onCustom={action => { openEquipmentLibrary('custom'); customEntry.set(action) }}
               locked={assistantLocked()} onLocate={openEquipmentLibrary} onPin={pinEquipment} />
           </If>
           <If when={equipmentSource() === 'build'}>
-            <LocalEquipmentPage scope="build" t={t} locked={assistantLocked()} onOpenBuild={open} onApplyTrial={applyTrial}
+            <LocalEquipmentPage scope="build" search={equipmentSearch} t={t} locked={assistantLocked()} onOpenBuild={open} onApplyTrial={applyTrial}
               initialItemId={equipmentLocation()?.id} session={current()?.session ?? null} revision={revision()} buildName={name()}
               onWriting={busy.set} onPin={pinEquipment} onPrice={openLocalPrice} onFindSimilar={openLocalSimilarSearch} />
           </If>
           <If when={equipmentSource() === 'custom'}>
-            <LocalEquipmentPage scope="custom" initialAction={customEntry()} onActionHandled={() => customEntry.set(undefined)} t={t} locked={assistantLocked()} initialItemId={equipmentLocation()?.id}
+            <LocalEquipmentPage scope="custom" search={equipmentSearch} initialAction={customEntry()} onActionHandled={() => customEntry.set(undefined)} t={t} locked={assistantLocked()} initialItemId={equipmentLocation()?.id}
               session={current()?.session ?? null} revision={revision()} buildName={name()} onApplyTrial={applyTrial}
               onWriting={busy.set} onPin={pinEquipment} onPrice={openLocalPrice} onFindSimilar={openLocalSimilarSearch} />
           </If>
           <If when={equipmentSource() === 'market'}>
-            <MarketEquipmentFavorites t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm} initialListingId={equipmentLocation()?.id}
+            <MarketEquipmentFavorites search={equipmentSearch} t={t} realm={equipmentRealm()} onRealmChange={changeEquipmentRealm} initialListingId={equipmentLocation()?.id}
               locked={assistantLocked()} onPin={pinEquipment}
               trial={{ session: current()?.session ?? null, revision: revision(), buildName: name(), onApply: applyTrial }}
               onWriting={busy.set} onOpenSource={openMarketFavoriteSource} onPrice={openLibraryPrice} onFindSimilar={openSimilarSearch} />

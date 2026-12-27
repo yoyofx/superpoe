@@ -79,6 +79,76 @@ function treeWalker(element, type) {
   return { nextNode: () => element.textNodes[index++] ?? null }
 }
 
+// Run the isolated card observer without assets or the independent tier decorator.
+{
+  const script = source('market_cards.js').replace(/^import .*$/gm, '').replace('export function install', 'function install')
+  const location = new URL('https://example.test/trade2/search/poe2/Test/first')
+  const messages = [], scrolls = [], timers = []
+  let observe, navigate
+  const window = { scrollY: 0, scrollTo: options => scrolls.push(options.top), addEventListener() {},
+    navigation: { addEventListener: (_, callback) => { navigate = callback } } }
+  window.top = window
+  class Element {
+    constructor(id, queryId) {
+      Object.assign(this, displayCard({ listingId: id, queryId }, {
+        queries: { '[data-item-name]': textElement(['Ring', { private: 'do not read' }]) },
+      }), { isConnected: true })
+    }
+    append(child) { child.parentNode = this }
+    matches() { return true }
+    closest(selector) { return selector === '.item-mod' ? null : this }
+    getBoundingClientRect() { return { top: 120 } }
+  }
+  const cards = [new Element('card-one', 'first'), new Element('wrong-page', 'other')]
+  const document = { head: { append() {} }, createTreeWalker: treeWalker,
+    createElement: () => ({ dataset: {}, style: {}, addEventListener() {}, remove() {} }),
+    querySelectorAll: selector => selector.startsWith('#trade .resultset') ? [] : cards, querySelector: () => cards[0], addEventListener() {} }
+  const config = { origin: location.origin, trade: '/trade2', realm: 'global', labels: { idle: 'Save' } }
+  const repeatSearch = runInNewContext(script + '\ninstall(config, ' + references + '(), {}); globalThis.superpoeMarketSearchComplete', {
+    logo: '', marketAffixTierStyles: '', decorateAffixTiers() {}, config, window, location, document, Element,
+    MutationObserver: class { constructor(callback) { observe = callback } observe() {} },
+    queueMicrotask: fn => fn(), setTimeout: fn => timers.push(fn),
+    superpoeMarketCard: message => messages.push(JSON.parse(message)),
+  })
+  const flush = () => { while (timers.length) timers.shift()() }
+  const published = () => messages.filter(message => message.kind === 'listings')
+  const change = target => observe([{ target, addedNodes: [] }])
+  change(cards[0])
+  assert.equal(timers.length, 1)
+  flush()
+  assert.deepEqual(published()[0].listings, [{ position: 1, realm: 'global', queryId: 'first',
+    listingId: 'card-one', preview: { name: 'Ring' } }])
+  change(cards[0])
+  flush()
+  assert.equal(published().length, 1)
+  cards[0].dataset.listingId = 'card-two'
+  change(cards[0])
+  flush()
+  assert.equal(published().at(-1).listings[0].listingId, 'card-two')
+  assert.deepEqual(scrolls, [108])
+  location.pathname = '/trade2/search/poe2/Test/second'
+  navigate()
+  flush()
+  assert.deepEqual(published().at(-1).listings, [])
+  repeatSearch()
+  cards[0].dataset.queryId = 'second'
+  change(cards[0])
+  flush()
+  assert.deepEqual(scrolls, [108, 108])
+  cards.shift().isConnected = false
+  change(document)
+  flush()
+  assert.deepEqual(published().at(-1).listings, [])
+  const empty = { getClientRects: () => [1], getBoundingClientRect: () => ({ top: 70 - window.scrollY }) }
+  document.querySelectorAll = selector => selector.startsWith('#trade .resultset') ? [empty] : cards
+  window.scrollTo = ({ top }) => { scrolls.push(top); window.scrollY = top }
+  repeatSearch()
+  flush()
+  assert.deepEqual(scrolls, [108, 108, 58])
+  assert.ok(messages.every(message => message.kind === 'lookup' || message.kind === 'listings'))
+  console.log('PASS isolated market results: coalescing, query changes, first-card alignment and removal')
+}
+
 const { matches } = runInNewContext(itemIdentity + '()')
 const unique = { name: 'The Everlasting Gaze', base: 'Azure Amulet', rarity: 'unique' }
 const foil = { ...unique, rarity: 'uniquefoil' }

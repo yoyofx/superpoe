@@ -1,9 +1,11 @@
 import { computed, List, Scroll, signal, Text, View, type JSX } from 'nsh'
-import { Checkbox } from 'nsh/base'
-import { buildFilterItemTree, ITEM_CATEGORY_LABELS, toggleFilterItems } from '@/components/market/currency/filter/shared/itemPickerCatalog'
+import { Button, Checkbox } from 'nsh/base'
+import { buildFilterItemTree, filterItemMeta, filterItemName, ITEM_CATEGORY_LABELS, toggleFilterItems } from '@/components/market/currency/filter/shared/itemPickerCatalog'
 import { itemLabelOf } from '@/components/market/currency/filter/shared/effects'
 import type { FilterPlanItem } from '@/types/filterPlan'
 import { Action, Caption, Field, row } from './controls'
+import { CurrencyArt } from './CurrencyArt'
+import { focusRing } from './WorkbenchShell'
 import type { Translate } from './editors'
 import { LiveFilterPickerDialog } from './LiveFilterPickerDialog'
 
@@ -16,7 +18,7 @@ interface ItemScope {
   hasChildren?: boolean
 }
 
-interface ItemChoice { id: string; label: string; search: string }
+interface ItemChoice { id: string; label: string; search: string; meta?: string; name?: string }
 
 export function LiveFilterItemPicker(props: {
   ids: readonly string[]; catalog: FilterPlanItem[]; onChange: (ids: string[]) => void; t: Translate; locked: boolean;
@@ -26,7 +28,7 @@ export function LiveFilterItemPicker(props: {
   const search = signal('')
   const selectedOnly = signal(false)
   const activeKey = signal('')
-  const expanded = signal(new Set<string>())
+  const collapsed = signal(new Set<string>())
   const selected = computed(() => new Set(props.ids))
   const allCategories = () => t('All categories', '全部分类', '所有分類', '모든 분류')
 
@@ -44,13 +46,16 @@ export function LiveFilterItemPicker(props: {
     }
     return result
   })
-  const visibleScopes = computed(() => scopes().filter(scope => !scope.parent || expanded().has(scope.parent)))
+  const visibleScopes = computed(() => scopes().filter(scope => !scope.parent || !collapsed().has(scope.parent)))
   const active = computed(() => scopes().find(scope => scope.key === activeKey()) ?? scopes()[0])
   const countSelected = (ids: readonly string[]) => ids.filter(id => selected().has(id)).length
   const inCategory = computed(() => countSelected(active().ids))
 
-  const catalogChoices = computed(() => props.catalog.map(item => ({ id: item.id, label: item.localName || item.name,
-    search: `${item.id} ${item.name} ${item.localName ?? ''}`.toLocaleLowerCase() })))
+  const catalogChoices = computed(() => props.catalog.map(item => {
+    const labels = ITEM_CATEGORY_LABELS[item.category]
+    return { id: item.id, name: item.name, label: filterItemName(item), meta: filterItemMeta(item, labels ? t(...labels) : item.category),
+      search: `${item.id} ${item.name} ${item.localName ?? ''}`.toLocaleLowerCase() }
+  }))
   const knownIds = computed(() => new Set(props.catalog.map(item => item.id)))
   const items = computed(() => {
     const term = search().trim().toLocaleLowerCase()
@@ -65,10 +70,10 @@ export function LiveFilterItemPicker(props: {
     if (!props.locked) props.onChange(toggleFilterItems(props.ids, ids, checked))
   }
   function toggleExpanded(key: string) {
-    const next = new Set(expanded())
+    const next = new Set(collapsed())
     if (next.has(key)) next.delete(key)
     else next.add(key)
-    expanded.set(next)
+    collapsed.set(next)
   }
 
   return <View style={{ gap: 6 }}>
@@ -87,7 +92,7 @@ export function LiveFilterItemPicker(props: {
         {(scope: () => ItemScope) => {
           const count = computed(() => countSelected(scope().ids))
           const checked = () => count() > 0 && count() === scope().ids.length
-          const open = () => expanded().has(scope().key)
+          const open = () => !collapsed().has(scope().key)
           return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: scope().parent ? 12 : 0 }}>
             <If when={scope().hasChildren}>
               <Action label={open() ? '▾' : '▸'} accessibilityLabel={(open()
@@ -126,9 +131,21 @@ export function LiveFilterItemPicker(props: {
             ? t('Selected items appear here', '选中的物品显示在这里', '選中的物品顯示在這裡', '선택한 아이템이 여기에 표시됩니다')
             : t('No matching filter items', '没有匹配的过滤器物品', '沒有符合的過濾器物品', '일치하는 필터 아이템이 없습니다')} />
         </If>
-        <List each={items()} keyExtractor={(item: ItemChoice) => item.id} estimatedItemSize={36} style={{ height: 160 }}>
-          {(item: () => ItemChoice) => <Action label={item().label} accessibilityLabel={`${item().label} · ${item().id}`}
-            selected={selected().has(item().id)} disabled={props.locked} onPress={() => toggle([item().id], !selected().has(item().id))} />}
+        <List each={items()} keyExtractor={(item: ItemChoice) => item.id} estimatedItemSize={50} style={{ height: 200 }}>
+          {(item: () => ItemChoice) => {
+            const checked = () => selected().has(item().id)
+            return <Button accessibilityLabel={`${item().label} · ${item().id}`} selected={checked()} disabled={props.locked}
+              focusVisibleStyle={focusRing} hoverStyle={{ borderColor: '#626262' }} onPress={() => toggle([item().id], !checked())}
+              style={{ flexDirection: 'row', alignItems: 'center', height: 50, gap: 8, paddingHorizontal: 8, borderRadius: 6,
+                borderWidth: 1, borderColor: checked() ? '#806a3c' : '#333333', backgroundColor: checked() ? '#2a2519' : '#161616' }}>
+              <If when={item().name}><CurrencyArt id={item().id} name={item().name!} size={28} /></If>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={{ color: '#f1f1f1', fontSize: 13, numberOfLines: 1 }}>{item().label}</Text>
+                <If when={item().meta}><Text style={{ color: '#aaaaaa', fontSize: 11, numberOfLines: 1 }}>{item().meta}</Text></If>
+              </View>
+              <If when={checked()}><Text style={{ color: '#e0c37a' }}>{selectedOnly() ? '×' : '✓'}</Text></If>
+            </Button>
+          }}
         </List>
       </View>
     </View>

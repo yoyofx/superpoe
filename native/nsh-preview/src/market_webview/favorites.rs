@@ -1,6 +1,6 @@
 use super::*;
 use crate::market_favorites::{
-    FavoriteScope, ListingRef, ListingSnapshot, listing_expression, page_listings,
+    FavoriteScope, ListingRef, ListingSnapshot, PageListing, listing_expression, page_listings,
 };
 
 pub(super) use crate::market_favorites::ListingSelection as Selection;
@@ -27,8 +27,16 @@ impl Market {
         }
     }
 
+    pub(super) fn publish_listings(&self, page: String, listings: Vec<PageListing>) {
+        self.context.emit(
+            "listingOptions",
+            json!({"realm":self.realm.profile(),"options":listings}),
+        );
+        self.listing_selection
+            .replace(Some(Selection { page, listings }));
+    }
+
     pub(super) fn read_listings(self: &Rc<Self>, core: &ICoreWebView2) {
-        self.reset_listing_selection();
         let Ok(page) = source_url(core) else {
             return self.say("favorite-page");
         };
@@ -56,14 +64,7 @@ impl Market {
                 } else {
                     "listing-options"
                 };
-                market.context.emit(
-                    "listingOptions",
-                    json!({"realm":market.realm.profile(),"options":listings}),
-                );
-                market.listing_selection.replace(Some(Selection {
-                    page: selection_page,
-                    listings,
-                }));
+                market.publish_listings(selection_page, listings);
                 market.finish_market(state);
             },
         );

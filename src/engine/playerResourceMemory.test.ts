@@ -62,6 +62,15 @@ describe('player resource memory reader using synthetic memory', () => {
     })
   })
 
+  it('preserves both readings when the player has zero life', () => {
+    const { reader, memoryBytes } = fixture()
+    memoryBytes.set(ADDRESS.life + 0x1b0 + 0x2c, intBuffer(200, 0))
+    expect(reader.read()).toMatchObject({
+      life: { current: 0, maximum: 200, percent: 0 },
+      mana: { current: 388, maximum: 775, percent: 50 },
+    })
+  })
+
   it('clamps percentages when current mana exceeds the unreserved maximum', () => {
     const { reader, memoryBytes } = fixture()
     memoryBytes.set(ADDRESS.life + 0x208 + 0x2c, intBuffer(1000, 1000))
@@ -78,7 +87,6 @@ describe('player resource memory reader using synthetic memory', () => {
     ['component index outside the vector', (f: ReturnType<typeof fixture>) => { f.memoryBytes.set(ADDRESS.player + 0x10, pointerBuffer(ADDRESS.components, ADDRESS.components + 8)) }],
     ['component owner mismatch', (f: ReturnType<typeof fixture>) => { f.pointers.set(ADDRESS.life + 8, 0) }],
     ['missing health bytes', (f: ReturnType<typeof fixture>) => { f.memoryBytes.delete(ADDRESS.life + 0x1b0 + 0x2c) }],
-    ['dead player', (f: ReturnType<typeof fixture>) => { f.memoryBytes.set(ADDRESS.life + 0x1b0 + 0x2c, intBuffer(200, 0)) }],
     ['negative health', (f: ReturnType<typeof fixture>) => { f.memoryBytes.set(ADDRESS.life + 0x1b0 + 0x2c, intBuffer(200, -1)) }],
     ['zero health maximum', (f: ReturnType<typeof fixture>) => { f.memoryBytes.set(ADDRESS.life + 0x1b0 + 0x2c, intBuffer(0, 1)) }],
     ['negative mana', (f: ReturnType<typeof fixture>) => { f.memoryBytes.set(ADDRESS.life + 0x208 + 0x2c, intBuffer(1000, -1)) }],

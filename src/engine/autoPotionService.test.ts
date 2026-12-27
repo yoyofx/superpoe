@@ -125,6 +125,19 @@ describe('automatic potion service with mocked resources and output', () => {
     service.dispose()
   })
 
+  it('displays zero life while suppressing both outputs until the player revives', async () => {
+    const { service, send } = createFixture()
+    fakeReader.snapshot = snapshot(0, 10)
+    service.setEnabled(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(service.getState()).toMatchObject({ status: 'connected', snapshot: fakeReader.snapshot })
+    expect(send).not.toHaveBeenCalled()
+    fakeReader.snapshot = snapshot(10, 10)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(send).toHaveBeenCalledTimes(2)
+    service.dispose()
+  })
+
   it('does not consume a trigger while the virtual controller is unavailable', async () => {
     const { send, service, setControllerAvailable } = createFixture()
     fakeReader.snapshot = snapshot(10, 10)

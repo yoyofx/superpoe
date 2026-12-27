@@ -4,12 +4,13 @@ import { translateClassName } from '@/i18n/classNames'
 import type { Language } from '@/i18n/translationLoader'
 import { Command, focusRing, Icon, panel } from './WorkbenchShell'
 import { Portrait, buildPortraitSource } from './Portrait'
+import { dateLabel } from './controls'
 import type { LibraryEntry } from './builds'
+import { BUILD_CENTER_PAGE_SIZE as pageSize, buildCenterNavigation } from './buildLibrarySearch'
 import type { Translate } from './editors'
 import type { createBuildSync } from './autoUpdate'
 
 declare const __SUPERPOE_NSH_MARKET__: boolean
-const pageSize = 8
 const line = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const
 const small = { color: '#aaaaaa', fontSize: 12, numberOfLines: 1 } as const
 const title = { color: '#f1f1f1', fontSize: 14, fontWeight: '500', numberOfLines: 1 } as const
@@ -34,14 +35,6 @@ export function BuildSource(props: { entry: LibraryEntry; t: Translate; sync: Bu
     <Text style={small}>{label()}</Text>
     <If when={sync.failure(props.entry)}><Text style={{ ...small, color: '#f6b984' }}>{sync.failure(props.entry)}</Text></If>
   </View>
-}
-
-function dateLabel(value: string | null) {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (!Number.isFinite(date.getTime())) return '—'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function BuildName(props: { entry: LibraryEntry; t: Translate }) {
@@ -83,12 +76,22 @@ export function BuildCenter(props: {
   const width = signal(860)
   const compact = () => width() < 750
   const page = signal(1)
-  effect(() => { props.search; props.version; page.set(1) })
-  const pages = () => Math.max(1, Math.ceil(props.filtered.length / pageSize))
-  const current = () => Math.min(page(), pages())
+  const menu = signal('')
+  effect(() => { props.search; props.version; page.set(1); menu.set('') })
+  const navigation = computed(() => buildCenterNavigation(page(), menu(), props.filtered.length))
+  const pages = () => navigation().pages
+  const current = () => navigation().page
+  effect(() => {
+    const next = navigation()
+    if (next.page !== page()) { page.set(next.page); menu.set(next.menu) }
+  })
   const start = () => (current() - 1) * pageSize
   const rows = computed(() => props.filtered.slice(start(), start() + pageSize))
-  const menu = signal('')
+  const goToPage = (target: number) => {
+    const next = buildCenterNavigation(page(), menu(), props.filtered.length, target)
+    page.set(next.page)
+    menu.set(next.menu)
+  }
   const openFile = () => <Command icon="FolderOpen" label={t('Open build', '打开构筑', '開啟構築', '빌드 열기')}
     accessibilityLabel={t('Open .spoe…', '打开 .spoe…', '開啟 .spoe…', '.spoe 열기…')} disabled={props.locked} onPress={props.pick} />
   const starter = (icon: string, label: string, description: string, onPress: () => void) => <Button
@@ -193,9 +196,9 @@ export function BuildCenter(props: {
         <If when={!props.filtered.length}><Text style={{ ...small, textAlign: 'center', paddingVertical: 24 }}>{emptyText()}</Text></If>
         <View style={{ ...line, paddingHorizontal: 8 }}>
           <Text style={{ ...small, flex: 1 }}>{`${props.filtered.length ? `${start() + 1}–${start() + rows().length}` : '0'} / ${props.filtered.length}`}</Text>
-          <Command compact icon="ChevronLeft" label={t('Previous page', '上一页', '上一頁', '이전 페이지')} disabled={current() <= 1} onPress={() => page.set(current() - 1)} />
+          <Command compact icon="ChevronLeft" label={t('Previous page', '上一页', '上一頁', '이전 페이지')} disabled={current() <= 1} onPress={() => goToPage(current() - 1)} />
           <Text style={small}>{`${current()} / ${pages()}`}</Text>
-          <Command compact icon="ChevronRight" label={t('Next page', '下一页', '下一頁', '다음 페이지')} disabled={current() >= pages()} onPress={() => page.set(current() + 1)} />
+          <Command compact icon="ChevronRight" label={t('Next page', '下一页', '下一頁', '다음 페이지')} disabled={current() >= pages()} onPress={() => goToPage(current() + 1)} />
         </View>
       </Scroll>
     </If>

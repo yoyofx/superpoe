@@ -607,10 +607,17 @@ impl Market {
             self.recover_browser();
             return;
         }
+        let filter_action = command == "official-filter" && args["command"]["action"] != "poll";
         if !self.ready.get() {
+            if filter_action {
+                self.say("filter-unavailable");
+            }
             return;
         }
         let Ok(core) = self.window.0.core() else {
+            if filter_action {
+                self.say("filter-unavailable");
+            }
             return;
         };
         if args.is_null() {
@@ -625,6 +632,9 @@ impl Market {
             return self.pause_live(&core, args);
         }
         if self.is_busy() {
+            if filter_action {
+                self.say("filter-rejected");
+            }
             return;
         }
         match command {

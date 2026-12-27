@@ -4,6 +4,15 @@ import type { Translate } from './editors'
 
 export const row = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as const
 
+export function dateLabel(value: string | number | null, seconds = false) {
+  if (value == null) return '—'
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return '—'
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+    + (seconds ? `:${pad(date.getSeconds())}` : '')
+}
+
 export function Action(props: {
   label: string; accessibilityLabel?: string; onPress: () => void; disabled?: boolean; selected?: boolean;
   buttonRef?: (button: ViewRef) => void;

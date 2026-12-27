@@ -5,9 +5,7 @@ import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore, type ItemPickerTarget } from '../store'
 import { Button, SearchInput } from './ui'
 import { ConfirmDialog } from './Dialog'
-import { buildFilterItemTree, ITEM_CATEGORY_LABELS, toggleFilterItems, type FilterItemNode } from './itemPickerCatalog'
-
-const itemName = (item: FilterPlanItem) => `${item.localName || item.name}${item.gemLevel !== undefined ? ` · Lv.${item.gemLevel}` : ''}`
+import { buildFilterItemTree, filterItemMeta, filterItemName as itemName, ITEM_CATEGORY_LABELS, toggleFilterItems, type FilterItemNode } from './itemPickerCatalog'
 
 export function ItemPickerDialog() {
   const picker = useLiveFilterStore((state) => state.picker)
@@ -82,8 +80,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
     const entry = ITEM_CATEGORY_LABELS[key]
     return entry ? l(entry[0], entry[1], entry[2]) : key
   }
-  const itemMeta = (item: FilterPlanItem) => [categoryName(item.category), item.localSubgroup || item.subgroup].filter(Boolean).join(' · ')
-    + (item.localName && item.name !== item.localName ? ` · ${item.name}` : '')
+  const itemMeta = (item: FilterPlanItem) => filterItemMeta(item, categoryName(item.category))
 
   const setIds = (next: string[]) => {
     if (picker.kind === 'excluded') setExcluded(next)

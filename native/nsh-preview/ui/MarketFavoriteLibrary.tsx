@@ -1,5 +1,7 @@
 import { BuildEquipmentTryOn, type TrialContext } from './BuildEquipmentTryOn'
-import { cleanup, computed, host, List, signal, Text, View, type ListRef } from 'nsh'
+import { cleanup, computed, effect, host, List, signal, Text, View, type ListRef } from 'nsh'
+import { matchesEquipmentLibrarySearch, normalizeEquipmentLibraryQuery } from '@/engine/equipmentLibrarySearch'
+import { createEquipmentSearchIndex, marketSearchCollection, type EquipmentSearch } from './equipmentSearch'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
@@ -86,6 +88,7 @@ export async function readMarketFavoriteHint(t: Translate, realm: MarketRealm, l
 }
 
 export function MarketFavoriteLibrary(props: {
+  search?: EquipmentSearch
   t: Translate; library: MarketFavorites; locked: boolean; workbench?: boolean; initialListingId?: string
   priceUnavailable?: boolean; onPriceCheck?: (id: string) => void
   onFavoriteDeleted?: (realm: MarketRealm, id: string) => void
@@ -148,14 +151,18 @@ export function MarketFavoriteLibrary(props: {
     return !props.locked && !saving() && !!name
       && (renaming() ? name !== path().at(-1)?.name : path().length < MAX_MARKET_FOLDER_DEPTH)
   }
-  const search = signal('')
-  const query = computed(() => search().trim().toLocaleLowerCase())
+  const search = props.search ?? signal('')
+  const query = computed(() => normalizeEquipmentLibraryQuery(search()))
+  const searchStarted = signal(!!query())
+  const searchCollection = computed(() => marketSearchCollection({ realm: library.realm, items: items(), folders: folders() }))
+  const searchIndex = createEquipmentSearchIndex(searchStarted, searchCollection)
   const folderItems = computed(() => items().filter(({ folderId }) => folderId === here()))
   const visibleFolderItems = computed(() => showArchived() ? folderItems() : folderItems().filter(({ archived }) => !archived))
   const matchingFavorites = computed(() => {
     const text = query()
-    return text ? visibleFolderItems().filter(({ name, baseType }) =>
-      name.toLocaleLowerCase().includes(text) || baseType.toLocaleLowerCase().includes(text)) : visibleFolderItems()
+    if (!text) return visibleFolderItems()
+    const index = searchIndex()
+    return visibleFolderItems().filter(item => matchesEquipmentLibrarySearch(index?.get(item.listingId) ?? [], text))
   })
   const selectedId = signal<string | null>(initialPath ? initialFavorite?.listingId ?? null : null)
   const selectedIds = signal<string[]>(initialPath && initialFavorite ? [initialFavorite.listingId] : [])
@@ -172,11 +179,13 @@ export function MarketFavoriteLibrary(props: {
     selectedId.set(id)
   }
   function clearHiddenSelection() {
+    if (query() && !searchIndex()) return
     const visible = new Set(matchingFavorites().map(item => item.listingId))
     const remaining = selectedIds().filter(id => visible.has(id))
-    selectedIds.set(remaining)
-    if (!selected()) selectFavorite(remaining.at(-1) ?? null)
+    if (remaining.length !== selectedIds().length) selectedIds.set(remaining)
+    if (selectedId() && !selected()) selectFavorite(remaining.at(-1) ?? null)
   }
+  effect(() => { if (query() && searchIndex()) clearHiddenSelection() })
   function toggleArchivedVisibility() {
     if (browsingLocked() || move()) return
     showArchived.set(!showArchived())
@@ -185,6 +194,7 @@ export function MarketFavoriteLibrary(props: {
   function changeSearch(text: string) {
     if (browsingLocked()) return
     search.set(text)
+    if (query()) searchStarted.set(true)
     clearHiddenSelection()
   }
   const favoriteName = (item: Favorite) => item.name || item.baseType
@@ -325,6 +335,7 @@ export function MarketFavoriteLibrary(props: {
       const target = { realm: library.realm, listingId: pending.item.listingId }
       if (pending.kind === 'note') {
         await host.call('equipment.market.saveNote', { ...target, note: pending.text }, { timeout: 0 })
+        if (searchStarted()) items.set([...items()])
       } else {
         const tags = await host.call('equipment.market.saveTags', {
           ...target, tags: pending.text.split(/\r\n?|\n/),
@@ -687,7 +698,7 @@ export function MarketFavoriteLibrary(props: {
     </If>
     <If when={!ordering() && !move() && !metadataDraft()}>
       <If when={here() === null || folderItems().length > 0}><View style={row}>
-        <Field label={t('Search market favorites by name or base type', '按名称或底材搜索集市收藏', '依名稱或底材搜尋市集收藏', '이름 또는 베이스 유형으로 거래소 즐겨찾기 검색')}
+        <Field label={t('Search favorites by name, base type, modifier, tag, or note', '按名称、底材、词缀、标签或备注搜索收藏', '依名稱、底材、詞綴、標籤或備註搜尋收藏', '이름, 베이스, 속성, 태그 또는 메모로 즐겨찾기 검색')}
           value={search()} onChange={changeSearch} disabled={browsingLocked()} />
         <Action label={t('Clear favorite search', '清除收藏搜索', '清除收藏搜尋', '즐겨찾기 검색 지우기')}
           disabled={browsingLocked() || !search()} onPress={() => changeSearch('')} />
@@ -696,7 +707,12 @@ export function MarketFavoriteLibrary(props: {
         <If when={folderItems().length > 0 && !visibleFolderItems().length}>
           <Caption value={t('No unarchived favorites in this folder.', '当前目录没有未归档收藏。', '目前目錄沒有未歸檔收藏。', '이 폴더에 보관되지 않은 즐겨찾기가 없습니다.')} />
         </If>
-        <If when={query() && visibleFolderItems().length > 0}>
+        <If when={query() && searchIndex() === undefined}><Caption value={t('Searching equipment…', '正在搜索装备…', '正在搜尋裝備…', '장비를 검색하는 중…')} /></If>
+        <If when={query() && searchIndex() === null}>
+          <Caption value={t('Could not search favorites.', '无法搜索收藏。', '無法搜尋收藏。', '즐겨찾기를 검색할 수 없습니다.')} />
+          <Action label={t('Retry search', '重试搜索', '重試搜尋', '검색 다시 시도')} disabled={browsingLocked()} onPress={() => items.set([...items()])} />
+        </If>
+        <If when={query() && searchIndex() && visibleFolderItems().length > 0}>
           <Caption value={here() === null
             ? t('No matching market favorites in this realm.', '本区根目录没有匹配的集市收藏。', '本區根目錄沒有符合的市集收藏。', '이 서버의 루트에 일치하는 거래소 즐겨찾기가 없습니다.')
             : t('No matching favorites in this folder.', '当前目录没有匹配的收藏。', '目前目錄沒有符合的收藏。', '이 폴더에 일치하는 즐겨찾기가 없습니다.')} />

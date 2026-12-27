@@ -369,7 +369,7 @@ export function MarketSavedSearches(props: {
               disabled={locked() || editingFolder() || !props.library.folders.length} onPress={() => { moving.set({ kind: 'search', search: item() }); error.set('') }} />
             <Action label={t('Refresh search code', '刷新搜索码', '重新產生搜尋碼', '검색 코드 갱신')}
               accessibilityLabel={t(`Refresh search code: ${savedSearchLabel(item(), t)}`, `刷新搜索码：${savedSearchLabel(item(), t)}`, `重新產生搜尋碼：${savedSearchLabel(item(), t)}`, `검색 코드 갱신: ${savedSearchLabel(item(), t)}`)}
-              disabled={locked() || editingFolder() || props.restoreUnavailable} onPress={() => props.onRefreshCode(props.library.realm, item())} />
+              disabled={locked() || editingFolder() || props.restoreUnavailable || !item().hasConditions} onPress={() => props.onRefreshCode(props.library.realm, item())} />
             <Action label={t('Manage search…', '管理搜索…', '管理搜尋…', '검색 관리…')}
               accessibilityLabel={t('Manage search: ', '管理搜索：', '管理搜尋：', '검색 관리: ') + savedSearchLabel(item(), t)}
               disabled={locked() || editingFolder()} onPress={() => openSearchEditor(item())} />

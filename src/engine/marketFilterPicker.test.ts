@@ -44,6 +44,13 @@ describe('flat official market candidates', () => {
     expect(officialItemCandidateRarity(items[1], { category: '', rarity: 'rare' })).toBe('unique')
     expect(officialItemCandidateRarity(items[3], { category: '', rarity: 'rare' })).toBe('base')
   })
+  it('groups shield bases without including bucklers', () => {
+    const pairs = buildOfficialItemCategoryPairs({
+      'Golden Targe': { type: 'Targe' }, 'Braced Tower Shield': { type: 'Tower Shield' },
+      'Jingling Crest Shield': { type: 'Crest Shield' }, 'Iron Buckler': { type: 'Buckler' },
+    })
+    expect(pairs.map(([, category]) => category)).toEqual(['armour.shield', 'armour.shield', 'armour.shield', 'armour.buckler'])
+  })
   it('separates quarterstaves from caster staves and flask subtypes', () => {
     const bases = { 'Ashen Staff': { type: 'Staff' }, 'Razor Quarterstaff': { type: 'Staff', subType: 'Warstaff' },
       'Long Quarterstaff': { type: 'Quarterstaff' },

@@ -278,6 +278,26 @@ Implicits: 0
     expect(result.skippedSkills).toEqual([{ name: 'Thorns', reason: 'granted' }])
   })
 
+  it('exports both flasks and all six charms at their individual planner positions', () => {
+    const names = ['Flask 1', 'Flask 2', 'Charm 1', 'Charm 2', 'Charm 3', 'Charm 4', 'Charm 5', 'Charm 6']
+    const code = buildCode(`<PathOfBuilding2><Items activeItemSet="1">
+      <Item id="1"><![CDATA[Rarity: NORMAL\nLife Flask\nImplicits: 0]]></Item>
+      <Item id="2"><![CDATA[Rarity: NORMAL\nRuby Charm\nImplicits: 0]]></Item>
+      <ItemSet id="1">${names.map((name, i) => `<Slot name="${name}" itemId="${i < 2 ? 1 : 2}" active="true"/>`).join('')}</ItemSet>
+    </Items></PathOfBuilding2>`)
+    const result = createGameBuildPlanner({
+      name: 'Belt', treeVersion: '0_5', treeData, selectedClassId: 'Mercenary',
+      selectedAscendancyId: '', allocatedNodes: [], nodeWeaponSets: {}, nodeAttributeSelections: {},
+      importedBuildCode: code,
+      passiveMap: { schemaVersion: 1, treeVersion: '0_5', source: 'test', sourceVersion: 'test', nodes: {} },
+      skillCatalog: catalog,
+    })
+    expect(result.build.inventory_slots).toEqual(names.map((_, slot_x) => ({
+      inventory_id: 'Flask1', slot_x, additional_text: slot_x < 2 ? 'Life Flask' : 'Ruby Charm',
+    })))
+    expect(result.omittedInventorySlots).toEqual([])
+  })
+
   it('silently excludes embedded equipment sockets from unsupported slot warnings', () => {
     const code = buildCode(`<PathOfBuilding2><Items activeItemSet="1">
       <Item id="1"><![CDATA[Rarity: RARE\nJewel\nTime-Lost Jewel\nImplicits: 0]]></Item>

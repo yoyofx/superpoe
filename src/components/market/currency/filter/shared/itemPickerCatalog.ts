@@ -19,6 +19,15 @@ export const ITEM_CATEGORY_LABELS: Record<string, [string, string, string, strin
 
 export interface FilterItemNode { key: string; name: string; items: FilterPlanItem[]; children: FilterItemNode[] }
 
+export function filterItemName(item: FilterPlanItem): string {
+  return `${item.localName || item.name}${item.gemLevel !== undefined ? ` · Lv.${item.gemLevel}` : ''}`
+}
+
+export function filterItemMeta(item: FilterPlanItem, categoryName: string): string {
+  return [categoryName, item.localSubgroup || item.subgroup, item.localName && item.name !== item.localName && item.name]
+    .filter(Boolean).join(' · ')
+}
+
 export function buildFilterItemTree(catalog: readonly FilterPlanItem[]): FilterItemNode[] {
   const byCategory = new Map<string, FilterPlanItem[]>()
   for (const item of catalog) {

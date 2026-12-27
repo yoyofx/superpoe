@@ -21,6 +21,7 @@ const BASE_CATEGORIES: Record<string, string> = {
   Amulet: 'accessory.amulet', Belt: 'accessory.belt', Ring: 'accessory.ring',
   'Body Armour': 'armour.chest', Boots: 'armour.boots', Gloves: 'armour.gloves', Helmet: 'armour.helmet',
   Quiver: 'armour.quiver', Shield: 'armour.shield', Focus: 'armour.focus', Buckler: 'armour.buckler',
+  Targe: 'armour.shield', 'Crest Shield': 'armour.shield', 'Tower Shield': 'armour.shield',
   'One Hand Axe': 'weapon.oneaxe', 'Two Hand Axe': 'weapon.twoaxe', 'One Hand Mace': 'weapon.onemace',
   'Two Hand Mace': 'weapon.twomace', 'One Hand Sword': 'weapon.onesword', 'Two Hand Sword': 'weapon.twosword',
   Bow: 'weapon.bow', Crossbow: 'weapon.crossbow', Claw: 'weapon.claw', Dagger: 'weapon.dagger',

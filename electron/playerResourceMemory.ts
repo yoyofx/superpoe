@@ -48,7 +48,7 @@ export class PlayerResourceMemoryReader {
 
     const health = this.readVital(life + LIFE.health)
     const mana = this.readVital(life + LIFE.mana)
-    if (!health || health.current <= 0 || !mana) return
+    if (!health || !mana) return
 
     const manaReservedFlat = this.memory.read(life + LIFE.mana + LIFE.reservedFlat, 4)?.readInt32LE()
     const manaReservedPercent = this.memory.read(life + LIFE.mana + LIFE.reservedPercent, 4)?.readInt32LE()

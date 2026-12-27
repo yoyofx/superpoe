@@ -39,7 +39,7 @@ type StatusCode = 'filter-monitor-created' | 'filter-monitor-failed' | 'filter-u
   | 'no-captured-search' | 'search-saved' | 'save-search-failed' | 'no-saved-search' | 'restore-page'
   | 'saved-search-list-failed'
   | 'restoring-search' | 'restore-search-failed' | 'restore-fetch-failed' | 'restored' | 'restored-empty'
-  | 'search-conditions-unavailable' | 'search-code-only' | 'search-code-saved' | 'search-code-refreshed' | 'refresh-search-code-failed'
+  | 'search-conditions-unavailable' | 'search-code-only' | 'search-code-opened' | 'search-code-saved' | 'search-code-refreshed' | 'refresh-search-code-failed'
   | 'search-replaced' | 'search-replaced-code-only' | 'replace-search-failed'
   | 'visiting-hideout' | 'hideout-sent' | 'hideout-unavailable' | 'hideout-game-offline' | 'hideout-auth-required'
   | 'hideout-rate-limited' | 'hideout-verify-failed' | 'hideout-unconfirmed' | 'hideout-selection-unavailable' | 'hideout-wrong-client'
@@ -130,6 +130,7 @@ function statusLabel(state: StatusCode | undefined, t: Translate, namedUnique = 
     case 'search-conditions-unavailable':
     case 'no-captured-search': return t('Run a search on the marketplace first, then save its results page.', '请先在官网运行搜索，再保存当前结果页。', '請先在官網執行搜尋，再儲存目前結果頁。', '거래소에서 검색한 후 결과 페이지를 저장하세요.')
     case 'search-saved': return t('Saved search for this realm.', '已保存本区搜索。', '已儲存本區搜尋。', '이 서버의 검색을 저장했습니다.')
+    case 'search-code-opened': return t('Opening the saved results. Run the search again to save its filters.', '正在打开已保存的结果页，重新搜索后可保存筛选条件。', '正在開啟已儲存的結果頁，重新搜尋後可儲存篩選條件。', '저장한 결과를 여는 중입니다. 검색을 다시 실행하면 필터를 저장할 수 있습니다.')
     case 'search-code-only': return t('Only the code was saved. Run the search again on the official marketplace, then choose Save current search.', '只有搜索码。请在官网集市重新执行搜索，再点「保存当前搜索」。', '只有搜尋碼。請在官網市集重新執行搜尋，再選「儲存目前搜尋」。', '코드만 저장되어 있습니다. 공식 거래소에서 검색을 다시 실행한 다음 현재 검색 저장을 선택하세요.')
     case 'search-code-saved': return t('Saved the marketplace result code.', '已保存集市结果页的搜索码。', '已儲存市集結果頁的搜尋碼。', '거래소 결과의 검색 코드를 저장했습니다.')
     case 'search-code-refreshed': return t('Saved search code refreshed.', '已更新保存的搜索码。', '已更新儲存的搜尋碼。', '저장된 검색 코드를 갱신했습니다.')
@@ -261,6 +262,7 @@ export function MarketPage(props: {
     if (event.realm === realm() && event.loading && !navigation()[event.realm]?.loading) {
       listings.set([])
       listingsRequested.set(false)
+      selectedListing.set('')
     }
     navigation.set({ ...navigation(), [event.realm]: event })
   }
@@ -277,14 +279,6 @@ export function MarketPage(props: {
   const monitorSubmitted = signal(false)
   let monitorExpiry: ReturnType<typeof setTimeout> | undefined
   cleanup(() => clearTimeout(monitorExpiry))
-  function prepareMonitor() {
-    if (unavailable()) return
-    cancelInitialFilters()
-    clearTimeout(monitorExpiry)
-    monitorSubmitted.set(true)
-    monitorExpiry = setTimeout(() => monitorSubmitted.set(false), 60000)
-    sendFilter({ action: 'search' })
-  }
   const choosingLiveSearch = signal(false)
   const liveStates = signal<Partial<Record<MarketRealm, LiveState>>>({})
   const live = () => liveStates()[realm()] ?? null
@@ -342,7 +336,8 @@ export function MarketPage(props: {
     leagueRequest = null
     leagues.set(event.ids)
   }
-  const busy = () => state()?.busy === true
+  const sendingFilter = signal<MarketRealm | null>(null)
+  const busy = () => state()?.busy === true || sendingFilter() === realm()
   const active = () => props.visible || props.trading
   const locked = () => !active() || (props.hidden && !props.trading) || busy()
   cleanup(props.connectQueue((key, name, args) => {
@@ -382,6 +377,8 @@ export function MarketPage(props: {
   const filterReply = signal<FilterReply | null>(null)
   let filterId = 0
   let filterAction = ''
+  let nextFilters: Record<string, unknown>[] = []
+  let confirmedFilter = 0
   // A WebView can become ready before Vue mounts, or show login instead. Probe
   // silently; only a real form may claim an otherwise unused workspace entry.
   let entryRealm: MarketRealm | undefined
@@ -396,6 +393,9 @@ export function MarketPage(props: {
     const next = props.visible ? realm() : undefined
     if (next !== entryRealm) {
       entryRealm = next
+      sendingFilter.set(null)
+      nextFilters = []
+      filterId++
       initialProbe = 0
       probesLeft = next ? 20 : 0
       if (!next && panel() === 'filters') panel.set(null)
@@ -413,10 +413,22 @@ export function MarketPage(props: {
     }, 750)
     cleanup(() => clearInterval(probe))
   }
-  function sendFilter(command: Record<string, unknown>) {
-    if (!canSendOfficialFilter(panel()) || unavailable()) return
+  function sendFilter(command: Record<string, unknown>, after: Record<string, unknown>[] = []) {
+    const browser = pane()
+    if (!browser || !canSendOfficialFilter(panel()) || unavailable()) return
+    if (command.action === 'monitor') {
+      if (!__SUPERPOE_NSH_WINDOWS__) return
+      cancelInitialFilters()
+      clearTimeout(monitorExpiry)
+      monitorSubmitted.set(true)
+      monitorExpiry = setTimeout(() => monitorSubmitted.set(false), 60000)
+      command = { action: 'search' }
+    }
     filterAction = String(command.action)
-    pane()?.command('official-filter', { realm: realm(), id: ++filterId, command })
+    nextFilters = after
+    // Block another action or a poll before the native busy status arrives.
+    if (filterAction !== 'poll') sendingFilter.set(realm())
+    browser.command('official-filter', { realm: realm(), id: ++filterId, command })
   }
   function receiveFilter(event: BrowserEvents['filterView']) {
     if (realm() !== event.realm || event.id !== filterId) return
@@ -425,6 +437,10 @@ export function MarketPage(props: {
       return
     }
     if (panel() !== 'filters') return
+    if (nextFilters.length) {
+      confirmedFilter = event.id
+      return
+    }
     filterReply.set({ action: filterAction, snapshot: event.snapshot })
   }
   function showFilters() {
@@ -459,14 +475,27 @@ export function MarketPage(props: {
 
   function receive(status: BrowserStatus) {
     statuses.set({ ...statuses(), [status.realm]: status })
+    if (status.realm === sendingFilter() && (status.state.startsWith('filter-') || !status.ready)) sendingFilter.set(null)
     if (active() && status.realm === realm()) {
       props.onBusy(status.busy)
+      // Only continue a user submission after the matching edit was read back and the form unlocked.
+      if (nextFilters.length && !status.busy) {
+        const [next, ...rest] = nextFilters
+        nextFilters = []
+        if (status.state === 'filter-ready' && confirmedFilter === filterId && panel() === 'filters') {
+          sendFilter(next, rest)
+          return
+        }
+      }
       if (status.state === 'favorite-page') selectedListing.set('')
       if (status.state === 'filter-monitor-created') { monitorSubmitted.set(false); panel.set('live') }
+      if (status.state === 'restoring-search' || status.state === 'search-code-opened') monitorSubmitted.set(false)
       if (status.state === 'filter-rejected' || status.state === 'filter-unavailable') monitorSubmitted.set(false)
       if (status.state === 'filter-submitted') {
-        listings.set([])
-        listingsRequested.set(false)
+        if (!__SUPERPOE_NSH_WINDOWS__) {
+          listings.set([])
+          listingsRequested.set(false)
+        }
         if (panel() === 'filters') panel.set(shortcutTab())
       }
       if (status.state === 'price-affixes-invalid' && panel() === 'price') affixes.set(null)
@@ -511,6 +540,7 @@ export function MarketPage(props: {
     resetPriceFilters()
     listings.set([])
     listingsRequested.set(false)
+    selectedListing.set('')
     favorites.set(null)
     savedSearches.set(null)
     choosingLiveSearch.set(false)
@@ -521,7 +551,8 @@ export function MarketPage(props: {
 
   function receiveListings(event: BrowserEvents['listingOptions']) {
     if (realm() !== event.realm) return
-    selectedListing.set('')
+    if (!event.options.some(item => item.listingId === selectedListing())) selectedListing.set('')
+    listingsRequested.set(true)
     listings.set(event.options)
   }
 
@@ -714,7 +745,7 @@ export function MarketPage(props: {
     shortcutTab.set(next)
     panel.set(next)
     if (!refresh) return
-    if (next === 'listings') { listings.set([]); listingsRequested.set(true) }
+    if (next === 'listings') listingsRequested.set(true)
     else if (next === 'favorites') favorites.set(null)
     else savedSearches.set(null)
     const load = () => {
@@ -1156,7 +1187,7 @@ export function MarketPage(props: {
           </If>
           <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 8, padding: 10 }}>
         <If when={panel() === 'filters'}>
-          <MarketFilterPanel t={props.t} language={props.language} locked={unavailable()} reply={filterReply()} send={sendFilter} monitor={__SUPERPOE_NSH_WINDOWS__ ? prepareMonitor : undefined}
+          <MarketFilterPanel t={props.t} language={props.language} locked={unavailable()} reply={filterReply()} send={sendFilter} canMonitor={__SUPERPOE_NSH_WINDOWS__}
             close={() => panel.set(shortcutTab())} />
         </If>
         <If when={monitoring()}>
@@ -1195,7 +1226,7 @@ export function MarketPage(props: {
           <Action label={props.t('Show enhanced filters', '显示增强筛选', '顯示增強篩選', '강화 필터 표시')} disabled={unavailable()} onPress={showFilters} />
           <View style={row}>
             <Action label={props.t('Search', '搜索', '搜尋', '검색')} disabled={unavailable()} onPress={() => shortcutFilter('search')} />
-            <If when={__SUPERPOE_NSH_WINDOWS__}><Action label={props.t('Live monitor', '实时监控', '即時監控', '실시간 감시')} disabled={unavailable()} onPress={prepareMonitor} /></If>
+            <If when={__SUPERPOE_NSH_WINDOWS__}><Action label={props.t('Live monitor', '实时监控', '即時監控', '실시간 감시')} disabled={unavailable()} onPress={() => sendFilter({ action: 'monitor' })} /></If>
             <Action label={props.t('Clear filters', '清空筛选', '清除篩選', '필터 초기화')} disabled={unavailable()} onPress={() => shortcutFilter('clear')} />
             <Action label={props.t('Save current search', '收藏当前搜索', '收藏目前搜尋', '현재 검색 저장')} disabled={unavailable()} onPress={saveShortcutSearch} />
           </View>
@@ -1207,11 +1238,15 @@ export function MarketPage(props: {
             <Caption value={state()?.state === 'reading-listings'
               ? props.t('Reading listings…', '正在读取挂单…', '正在讀取刊登…', '매물 불러오는 중…')
               : !listingsRequested()
-                ? props.t('Open a search result page and refresh to read its listings.', '打开搜索结果页后，刷新以读取本页挂单。', '開啟搜尋結果頁後，重新整理以讀取本頁刊登。', '검색 결과 페이지를 열고 새로고침하여 매물을 불러오세요.')
+                ? __SUPERPOE_NSH_WINDOWS__
+                  ? props.t('Listings appear here when search results load.', '搜索结果加载后，本页挂单会自动显示在这里。', '搜尋結果載入後，本頁刊登會自動顯示在這裡。', '검색 결과가 로드되면 매물이 여기에 표시됩니다.')
+                  : props.t('Open a search result page and refresh to read its listings.', '打开搜索结果页后，刷新以读取本页挂单。', '開啟搜尋結果頁後，重新整理以讀取本頁刊登。', '검색 결과 페이지를 열고 새로고침하여 매물을 불러오세요.')
                 : props.t('No listings have been read. Check the current result page and refresh.', '尚未读取到挂单，请检查当前结果页并刷新。', '尚未讀取到刊登，請檢查目前結果頁並重新整理。', '불러온 매물이 없습니다. 결과 페이지를 확인하고 새로고침하세요.')} />
           </If>
           <If when={listings().length > 0}>
-            <Caption value={props.t('Refresh after the page changes. Listings are verified again when saved.', '页面变化后请刷新；收藏时会重新核验挂单。', '頁面變化後請重新整理；收藏時會再次核實刊登。', '페이지가 변경되면 새로고침하세요. 저장할 때 매물을 다시 확인합니다.')} />
+            <Caption value={__SUPERPOE_NSH_WINDOWS__
+              ? props.t('Select a listing to locate it. Saving verifies it again.', '点击挂单可定位到官网卡片，收藏时会重新核验。', '點擊刊登可定位到官網卡片，收藏時會再次核實。', '매물을 선택해 위치를 확인하세요. 저장할 때 다시 확인합니다.')
+              : props.t('Refresh after the page changes. Listings are verified again when saved.', '页面变化后请刷新；收藏时会重新核验挂单。', '頁面變化後請重新整理；收藏時會再次核實刊登。', '페이지가 변경되면 새로고침하세요. 저장할 때 매물을 다시 확인합니다.')} />
           </If>
           <If when={listings().length > 0}>
             <List each={listings()} keyExtractor={(item: ListingOption) => item.listingId} estimatedItemSize={126} style={{ height: 360 }}>

@@ -8,6 +8,78 @@ import { MarketItemAliases, type MarketTranslationLanguage } from './marketPageT
 
 vi.mock('../../electron/marketFilterAdapter', () => ({ runOfficialFilterCommand: vi.fn() }))
 
+describe('NSH official market form', () => {
+  const page = 'https://example.test/trade2'
+  const form = () => {
+    const frame = { top: {}, scrollTo: vi.fn(), scrollY: 80 }
+    frame.top = frame
+    vi.stubGlobal('window', frame)
+    vi.stubGlobal('location', { href: page })
+    vi.stubGlobal('getComputedStyle', () => ({ visibility: 'visible' }))
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => callback(0))
+    return frame
+  }
+  const button = (textContent: string, label: string, search: boolean, disabled = false) => ({
+    textContent, tagName: 'BUTTON', type: 'submit', click: vi.fn(),
+    closest: (selector: string) => selector.startsWith('.search') ? search : selector === 'form',
+    matches: () => disabled, getClientRects: () => [1],
+    getAttribute: (key: string) => key === 'aria-label' ? label : null,
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('submits only the visible official search control and rejects stale pages', async () => {
+    form()
+    const controls = [button('Search', '', false), button('搜索', '', true, true),
+      button('Save search', '', true), button('⌕', '搜尋', true)]
+    vi.stubGlobal('document', { querySelectorAll: () => controls })
+    expect(await execute(page + '/stale', { action: 'search' })).toBeNull()
+    expect(await execute(page, { action: 'search' })).toMatchObject({ total: 0 })
+    expect(controls.map(c => c.click.mock.calls.length)).toEqual([0, 0, 0, 1])
+    expect(await execute(page, { action: 'clear' })).toBeNull()
+  })
+
+  it('aligns the form, keeps min/max alongside weight and reads the form again after clear', async () => {
+    const frame = form()
+    const clear = button(' Clear   All ', '', true)
+    vi.stubGlobal('document', { querySelectorAll: () => [clear], querySelector: () => ({
+      getClientRects: () => [1], getBoundingClientRect: () => ({ top: 110 }),
+    }) })
+    const view = {
+      url: page, counts: { conditions: 1, stats: 1 }, groups: [], statGroupOptions: [],
+      controls: [{ kind: 'select' as const, token: 'sp-time', label: 'Time', tab: 'conditions' as const,
+        field: 'time', value: '1d', options: [{ value: '1d', label: 'Past day' }] }],
+      statGroups: [{ token: 'sp-group', type: 'weight', label: 'Weight', min: '', max: '', statTokens: ['sp-stat'] }],
+      selectedStats: [{ token: 'sp-stat', id: 'explicit.stat_1', label: 'Life', groupToken: 'sp-group', total: 1,
+        min: '0', max: '20', range: { token: 'sp-stat', min: '0', max: '20' }, weight: { token: 'sp-stat', value: '2' } }],
+    }
+    vi.mocked(runOfficialFilterCommand).mockResolvedValueOnce(true).mockResolvedValueOnce(view)
+      .mockResolvedValueOnce({ ...view, selectedStats: [], statGroups: [] })
+    const result = await execute(page, { action: 'open' })
+    expect(frame.scrollTo).toHaveBeenCalledWith({ top: 178, behavior: 'smooth' })
+    expect(result?.rows[0].value).toBe('Past day')
+    expect(result?.rows[2]).toMatchObject({ rangeToken: 'sp-stat', min: '0', max: '20', weight: '2' })
+    expect((await execute(page, { action: 'clear' }))?.rows).toHaveLength(1)
+    expect(clear.click).toHaveBeenCalledOnce()
+  })
+
+  it('combines official stat groups with scope, keyword and affix filters, preserving the selected stat ID', async () => {
+    form()
+    const candidates = ['explicit.stat_1', 'implicit.stat_1', 'explicit.stat_2'].map(id => ({
+      field: 'stats', key: 'key-' + id, value: id, text: 'Life', source: 'Life', group: id.split('.')[0],
+    }))
+    vi.mocked(runOfficialFilterCommand).mockResolvedValueOnce({
+      field: 'stats', token: 'sp-picker', label: 'Stats', tab: 'stats', kind: 'picker', multiple: true,
+      disabled: false, selectionLabel: '', selected: ['key-explicit.stat_1'], candidates,
+    })
+    const result = await execute(page, { action: 'options', picker: 'stats', token: 'sp-picker',
+      term: 'life', language: 'en', ids: ['explicit.stat_1', 'implicit.stat_1'], section: 'prefix', group: 'explicit', offset: 0 },
+      { entries: [], affixes: [['1', ['prefix', 'suffix']]] })
+    expect(result?.groups).toEqual(['explicit', 'implicit'])
+    expect(result?.counts).toMatchObject({ prefix: 1, suffix: 1, other: 0, implicit: 0 })
+    expect(result?.options).toEqual([expect.objectContaining({ statId: 'explicit.stat_1', key: 'key-explicit.stat_1', selected: true })])
+  })
+})
+
 describe('NSH official market picker', () => {
   it('explains listing modifiers in the current UI language using the packaged data', () => {
     expect(marketModifierDescription('zh-rCN', 'Lesser Menace Affinity')).toContain('暴击伤害加成')
@@ -61,6 +133,7 @@ describe('NSH official market picker', () => {
 
   it('combines supplemental categories with the official unique flag and names', async () => {
     const unique = await search('Bloodstone Amulet', '懼吼', 'accessory.amulet', 'zh-rCN', 'Dreadroar', 'unique')
+    expect(unique?.options[0].rarity).toBe('unique')
     expect(unique?.options[0].label).toBe('裂胆之吼 血岩项链')
     expect((await search('血岩项链', 'Dreadroar', 'accessory.amulet', 'en', '裂胆之吼', 'nonunique'))?.total).toBe(0)
     expect((await search('幻影短剑', '幻影曲刃', 'weapon.dagger', 'zh-rTW'))?.total).toBe(1)

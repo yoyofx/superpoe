@@ -1,6 +1,6 @@
 //! A narrow CDP binding available only to our isolated, top-frame card adapter.
 use super::{search::devtools, *};
-use crate::market_favorites::{LISTING_REFS, ListingRef};
+use crate::market_favorites::{LISTING_REFS, ListingRef, page_listings};
 use serde::Deserialize;
 use webview2_com::DevToolsProtocolEventReceivedEventHandler;
 
@@ -28,6 +28,12 @@ enum Request {
         path: String,
         ids: Vec<String>,
     },
+    Listings {
+        realm: String,
+        query_id: String,
+        path: String,
+        listings: Value,
+    },
 }
 
 impl Request {
@@ -40,6 +46,12 @@ impl Request {
                 ..
             }
             | Self::Lookup {
+                realm,
+                query_id,
+                path,
+                ..
+            }
+            | Self::Listings {
                 realm,
                 query_id,
                 path,
@@ -249,45 +261,57 @@ impl Market {
         if self.card_context.get() != Some(context) {
             return;
         }
-        let Some(payload) = value["payload"]
-            .as_str()
-            .filter(|payload| payload.len() <= 48_000)
-        else {
+        let Some(payload) = value["payload"].as_str() else {
             return;
         };
+        // A page can contain 100 previews, each with an 8 KiB compressed query ID.
+        if payload.len() > 1_500_000 {
+            return;
+        }
         let Ok(request) = serde_json::from_str::<Request>(payload) else {
             return;
         };
-        let (realm, query_id, path) = request.route();
+        if payload.len() > 48_000 && !matches!(request, Request::Listings { .. }) {
+            return;
+        }
         let Ok(page) = source_url(core) else {
             return;
         };
         let Some(league) = request.current_league(&self.routes, self.realm, &page) else {
             return;
         };
-        match &request {
-            Request::Favorite { listing_id: id, .. } => {
+        match request {
+            Request::Listings {
+                listings, query_id, ..
+            } => {
+                if let Some(rows) = page_listings(listings, self.realm, &query_id) {
+                    self.publish_listings(page, rows);
+                }
+            }
+            Request::Favorite {
+                listing_id: id,
+                realm,
+                query_id,
+                path,
+            } => {
                 let listing = ListingRef {
                     position: None,
-                    realm: realm.into(),
-                    query_id: query_id.into(),
+                    realm,
+                    query_id: query_id.clone(),
                     listing_id: id.clone(),
                 };
-                if !listing.matches(self.realm, query_id) {
+                if !listing.matches(self.realm, &query_id) {
                     return;
                 }
                 if self.is_busy() {
-                    send_state(core, context, path, vec![(id.clone(), "failed")], true);
+                    send_state(core, context, &path, vec![(id, "failed")], true);
                     return;
                 }
-                self.card_target.replace(Some(CardTarget {
-                    context,
-                    path: path.into(),
-                    id: id.clone(),
-                }));
+                self.card_target
+                    .replace(Some(CardTarget { context, path, id }));
                 self.save_listing(core, page, league, listing, None);
             }
-            Request::Lookup { ids, .. } => {
+            Request::Lookup { ids, path, .. } => {
                 if ids.len() > 100 {
                     return;
                 }
@@ -297,7 +321,7 @@ impl Market {
                     .into_iter()
                     .map(|id| (id, "saved"))
                     .collect();
-                send_state(core, context, path, entries, false);
+                send_state(core, context, &path, entries, false);
             }
         }
     }
@@ -413,5 +437,33 @@ mod tests {
         let mut extra = payload;
         extra["price"] = json!(1);
         assert!(serde_json::from_value::<Request>(extra).is_err());
+        let snapshot = json!({"kind":"listings", "realm":"global", "path":path, "queryId":"current-id",
+            "listings":[{"realm":"global", "queryId":"old-id", "listingId":"stale", "position":1}]});
+        let request = serde_json::from_value::<Request>(snapshot).unwrap();
+        assert!(
+            request
+                .current_league(&routes, Realm::Global, &page)
+                .is_some()
+        );
+        assert!(
+            request
+                .current_league(
+                    &routes,
+                    Realm::Global,
+                    &page.replace("current-id", "new-id")
+                )
+                .is_none()
+        );
+        let Request::Listings {
+            listings, query_id, ..
+        } = request
+        else {
+            panic!()
+        };
+        assert!(
+            page_listings(listings, Realm::Global, &query_id)
+                .unwrap()
+                .is_empty()
+        );
     }
 }

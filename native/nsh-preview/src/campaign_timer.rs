@@ -114,6 +114,8 @@ fn chapter(area: &str) -> Option<usize> {
 #[derive(Clone, Deserialize, Serialize)]
 struct Run {
     started_at: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    completed_at: Option<u64>,
     active_since: Option<u64>,
     current: usize,
     elapsed: [Option<u64>; SEGMENTS],
@@ -177,6 +179,7 @@ impl LegacyRun {
         elapsed[..5].copy_from_slice(&self.elapsed[..5]);
         Run {
             started_at: self.started_at,
+            completed_at: None,
             active_since: self.active_since,
             current: if self.current < 5 { self.current } else { 0 },
             elapsed,
@@ -324,6 +327,7 @@ impl CampaignTimer {
                 elapsed[self.observed_chapter] = Some(0);
                 next.active = Some(Run {
                     started_at: now,
+                    completed_at: None,
                     active_since: Some(now),
                     current: self.observed_chapter,
                     elapsed,
@@ -358,6 +362,7 @@ impl CampaignTimer {
                 };
                 run.checkpoint(now);
                 run.active_since = None;
+                run.completed_at = Some(now);
                 next.completed.push(run);
                 next.show_completed = true;
             }
@@ -391,6 +396,7 @@ impl CampaignTimer {
         let store = self.store.as_ref().map_err(Clone::clone)?;
         let runs: Vec<_> = store.completed.iter().enumerate().rev().map(|(index, run)| {
             json!({ "id": index + 1, "status": "completed", "totalElapsedMs": total_elapsed(&run.elapsed, run.legacy_interlude_ms),
+                "startedAt": run.started_at, "completedAt": run.completed_at,
                 "segments": &run.elapsed[1..], "legacyInterludeMs": run.legacy_interlude_ms })
         }).collect();
         Ok(json!(runs))
@@ -479,14 +485,15 @@ worldAreas["G6_2"] = {
         timer.apply(Action::Complete, 2500)?;
         timer.area_entered("G1_town", 3000);
         timer.apply(Action::Start, 3000)?;
-        timer.apply(Action::Complete, 4001)?;
+        timer.apply(Action::Pause, 4001)?;
+        timer.apply(Action::Complete, 4850)?;
         timer.apply(Action::Start, 5000)?;
         timer.apply(Action::Pause, 5500)?;
         assert_eq!(
             CampaignTimer::open(path).completed_runs()?,
             json!([
-                {"id": 2, "status": "completed", "totalElapsedMs": 1001, "segments": [1001, null, null, null, null, null], "legacyInterludeMs": null},
-                {"id": 1, "status": "completed", "totalElapsedMs": 1500, "segments": [1250, null, 0, null, null, null], "legacyInterludeMs": null}
+                {"id": 2, "status": "completed", "startedAt": 3000, "completedAt": 4850, "totalElapsedMs": 1001, "segments": [1001, null, null, null, null, null], "legacyInterludeMs": null},
+                {"id": 1, "status": "completed", "startedAt": 1000, "completedAt": 2500, "totalElapsedMs": 1500, "segments": [1250, null, 0, null, null, null], "legacyInterludeMs": null}
             ])
         );
         Ok(())
@@ -548,7 +555,7 @@ worldAreas["G6_2"] = {
         assert_eq!(timer.snapshot(90_000)["phase"], "idle");
         assert_eq!(
             timer.completed_runs()?,
-            json!([{"id": 1, "status": "completed", "totalElapsedMs": 6000,
+            json!([{"id": 1, "status": "completed", "startedAt": 1000, "completedAt": null, "totalElapsedMs": 6000,
             "segments": [1000, 2000, null, null, null, null], "legacyInterludeMs": 3000}])
         );
         let saved: Value = serde_json::from_slice(&std::fs::read(path)?)?;
@@ -577,7 +584,7 @@ worldAreas["G6_2"] = {
         timer.apply(Action::Complete, 21000)?;
         assert_eq!(
             timer.completed_runs()?,
-            json!([{"id": 1, "status": "completed", "totalElapsedMs": 11000,
+            json!([{"id": 1, "status": "completed", "startedAt": 1000, "completedAt": 21000, "totalElapsedMs": 11000,
             "segments": [500, 500, 500, 2500, 3000, 4000], "legacyInterludeMs": null}])
         );
         Ok(())

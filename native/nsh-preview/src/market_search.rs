@@ -82,7 +82,7 @@ impl SavedSearch {
         !self.body.is_null()
     }
 
-    fn code(&self) -> &str {
+    pub(crate) fn code(&self) -> &str {
         self.search_code.as_deref().unwrap_or(&self.id)
     }
 
@@ -2213,6 +2213,19 @@ impl Capture {
         ));
     }
     #[cfg(any(windows, test))]
+    pub fn remember_replay(&mut self, realm: Realm, search: &SavedSearch, id: &str) {
+        if search.valid_identity(realm) && search.has_conditions() {
+            self.record(
+                realm,
+                search.league.clone(),
+                id,
+                search.body.clone(),
+                Instant::now(),
+            );
+        }
+    }
+
+    #[cfg(any(windows, test))]
     pub fn submitted_after(
         &self,
         realm: Realm,
@@ -2585,6 +2598,27 @@ mod tests {
         };
         let other =
             SavedSearch::code_only(Realm::Global, saved.league.clone(), "other-code".into());
+        let mut capture = Capture::default();
+        capture.remember_replay(Realm::Global, &saved, "restored-id");
+        capture.remember_replay(Realm::Global, &other, "code-only-id");
+        capture.remember_replay(Realm::Cn, &saved, "wrong-realm");
+        assert_eq!(
+            capture
+                .find(Realm::Global, &saved.league, "restored-id")
+                .unwrap()
+                .body,
+            saved.body
+        );
+        assert!(
+            capture
+                .find(Realm::Global, &saved.league, "code-only-id")
+                .is_none()
+        );
+        assert!(
+            capture
+                .find(Realm::Cn, &saved.league, "wrong-realm")
+                .is_none()
+        );
         profile
             .update(|state| {
                 state

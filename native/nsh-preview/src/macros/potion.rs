@@ -222,7 +222,6 @@ impl Potions {
             Ok(snapshot) => snapshot,
         };
         if sample.at.elapsed() > Duration::from_millis(200)
-            || snapshot["life"]["current"].as_u64().unwrap_or(0) == 0
             || ["life", "mana"].iter().any(|key| {
                 let value = &snapshot[*key];
                 value["maximum"].as_u64().unwrap_or(0) == 0
@@ -235,6 +234,10 @@ impl Potions {
         }
         self.snapshot = snapshot;
         self.status = "connected";
+        if self.snapshot["life"]["current"] == 0 {
+            self.message = "生命值为零，暂停触发".into();
+            return true;
+        }
         let Some(pid) = sample.foreground_pid else {
             self.message = "资源读取正常，游戏不在前台时暂停触发".into();
             return true;
@@ -341,12 +344,16 @@ mod tests {
                 result: Ok(Value::Null),
                 ..sample(5, 5)
             },
-            sample(0, 10),
         ] {
             sender.send(sample).unwrap();
             assert!(p.poll(|_, _| panic!("invalid reading")));
         }
         assert!(p.snapshot.is_null());
+        sender.send(sample(0, 10)).unwrap();
+        assert!(p.poll(|_, _| panic!("zero life must suppress both outputs")));
+        assert_eq!(p.status, "connected");
+        assert_eq!(p.snapshot["life"]["current"], 0);
+        assert_eq!(p.snapshot["mana"]["current"], 10);
         sender.send(sample(5, 5)).unwrap();
         assert!(p.poll(|_, _| Err("disconnected".into())));
         assert_eq!(p.state()["lastTriggered"], json!({}));

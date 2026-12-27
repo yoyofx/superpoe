@@ -3,7 +3,8 @@ import { AlertTriangle, ArrowDown, ArrowUp, Coins, RefreshCw, Search, X } from '
 import type { CurrencyMarketItem, CurrencyMarketState, CurrencyQuoteUnit } from '@/types/currencyMarket'
 import { useTranslation } from '@/i18n/useTranslation'
 import type { Language } from '@/i18n/translationLoader'
-import { LANGUAGE_LOCALES, formatUiDate, formatUiNumber, uiText } from '@/i18n/uiLocale'
+import { LANGUAGE_LOCALES, formatUiDate, uiText } from '@/i18n/uiLocale'
+import { formatNumber, formatPercent, formatPrice, formatRaw } from './currencyMarketFormat'
 import { localizePoe2Category, localizePoe2ItemName } from '@/engine/poe2CurrencyLocalization'
 
 interface CurrencyMarketWorkspaceProps { state?: CurrencyMarketState; loading: boolean; loadingMessage?: string; emptyMessage?: string; emptyAction?: ReactNode }
@@ -204,15 +205,6 @@ function EmptyState({ language, error = false, message, action }: { language: La
   return <div className="currency-market-empty"><Coins /><strong>{message ?? (error ? uiText(language, 'Currency market unavailable', '暂时无法读取通货行情', '暫時無法讀取通貨行情', '화폐 시세를 사용할 수 없습니다') : uiText(language, 'No matching currencies', '没有匹配的通货', '沒有符合的通貨', '일치하는 화폐가 없습니다'))}</strong><small>{message ? '' : error ? uiText(language, 'Check the network and retry', '检查网络后重试，已有缓存不会被清除', '檢查網路後重試，現有快取不會被清除', '네트워크를 확인하고 다시 시도하세요') : uiText(language, 'Change the search or category', '调整搜索名称或分类', '調整搜尋名稱或分類', '검색어나 분류를 변경하세요')}</small>{action}</div>
 }
 
-function formatPrice(value: number | undefined, language: Language): string {
-  if (value == null || !Number.isFinite(value) || value <= 0) return '--'
-  if (value < 0.01) return formatUiNumber(value, language, { maximumSignificantDigits: 4 })
-  if (value < 10) return formatUiNumber(value, language, { maximumFractionDigits: 2 })
-  return formatUiNumber(value, language, { maximumFractionDigits: 1 })
-}
-function formatRaw(value: number | undefined, unit: string, language: Language): string { return value == null ? '--' : `${formatPrice(value, language)} ${unit}`.trim() }
-function formatNumber(value: number | undefined, language: Language): string { return value == null ? '--' : formatUiNumber(value, language, { maximumFractionDigits: 2 }) }
-function formatPercent(value: number | undefined, language: Language): string { return value == null ? '--' : `${value > 0 ? '+' : ''}${formatUiNumber(value, language, { maximumFractionDigits: 2 })}%` }
 function parseDate(value?: string): Date | undefined { if (!value) return undefined; const date = new Date(value.includes('T') ? value : value.replace(' ', 'T')); return Number.isNaN(date.getTime()) ? undefined : date }
 function formatDate(value: string | undefined, language: Language): string { const date = parseDate(value); return date ? formatUiDate(date, language, { dateStyle: 'short', timeStyle: 'short' }) : '--' }
 function formatTime(value: string | undefined, language: Language): string { const date = parseDate(value); return date ? formatUiDate(date, language, { hour: '2-digit', minute: '2-digit' }) : '--' }

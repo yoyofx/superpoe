@@ -95,7 +95,7 @@ fn trigger(page: &Page, id: u32) {
 }
 
 fn ask_about_current_build(page: &mut Page, model: &mpsc::Receiver<HostCall>) -> f64 {
-    shown(page, &format!("Current build: {BUILD}"));
+    shown(page, &format!("{BUILD} ↔"));
     let question = page.wait_for("quick question input", |nodes| nodes.enabled("Question"));
     assert!(page.mounted.has_autofocus(question));
     let window = page.wait_for("floating quick question window", |nodes| {
@@ -161,7 +161,7 @@ fn ask_about_current_build(page: &mut Page, model: &mpsc::Receiver<HostCall>) ->
     assert_eq!(result["source"], "PoB2", "tool reply: {result}");
     let ehp = result["values"]["TotalEHP"].as_f64().unwrap();
     assert!(
-        (ehp - 17986.370408145).abs() < 1e-8,
+        (ehp - 20289.41912502).abs() < 1e-8,
         "wrong current build EHP: {ehp}"
     );
     second.resolve(json!({"frames":[{"choices":[{"index":0,"delta":{"content":"Read the current build's effective hit pool."},"finish_reason":"stop"}]}]}));
@@ -248,10 +248,7 @@ fn quick_question_uses_current_build_after_a_registration_conflict() {
     });
     trigger(&page, rejected);
     page.flush();
-    assert_eq!(
-        page.mounted.count_text(&format!("Current build: {BUILD}")),
-        0
-    );
+    assert!(page.mounted.enabled("Close quick question").is_none());
     trigger(&page, active);
     trigger(&page, active);
     let quick_window = page.wait_for("quick question opened once", |nodes| {

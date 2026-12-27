@@ -205,6 +205,7 @@ export class AutoPotionService {
   }
 
   private async triggerResources(snapshot: PlayerResourceSnapshot, generation: number, pid: number): Promise<void> {
+    if (snapshot.life.current <= 0) return
     for (const resource of ['life', 'mana'] as const) {
       if (!this.config.enabled || generation !== this.enableGeneration) return
       const config = this.config[resource]

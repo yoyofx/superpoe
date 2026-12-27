@@ -1,5 +1,6 @@
 import type { FilterColor, FilterEffectPreset, FilterEffects, FilterPlanItem } from '@/types/filterPlan'
 import type { FilterLabel } from '../i18n'
+import { filterItemName } from './itemPickerCatalog'
 
 /** 游戏光柱颜色 → 预览用十六进制色值。 */
 export const BEAM_COLOR_VALUES: Record<string, string> = {
@@ -93,5 +94,5 @@ export function describeEffects(l: FilterLabel, effects: FilterEffects): string 
 
 export function itemLabelOf(catalog: FilterPlanItem[], id: string): string {
   const item = catalog.find((entry) => entry.id === id)
-  return item ? `${item.localName || item.name}${item.gemLevel !== undefined ? ` · Lv.${item.gemLevel}` : ''}` : id
+  return item ? filterItemName(item) : id
 }

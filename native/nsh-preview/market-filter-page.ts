@@ -1,6 +1,6 @@
 // Bundled as a local function in the official document. Keep the query in the site's own form.
 import { runOfficialFilterCommand, type OfficialFilterCommand } from '../../electron/marketFilterAdapter'
-import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, type OfficialMarketCandidate } from '../../src/engine/marketOfficialSuggestions'
+import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, officialItemCandidateRarity, type OfficialMarketCandidate } from '../../src/engine/marketOfficialSuggestions'
 import { MarketItemAliases, normalizeMarketText, type MarketTranslationLanguage } from '../../src/engine/marketPageTranslation'
 import { localizeMarketCategory } from '../../src/engine/marketCategoryTranslation'
 import type { MarketItemCatalog } from './market-item-catalog'
@@ -12,30 +12,38 @@ export interface FilterRow {
   kind: 'choice' | 'select' | 'text' | 'toggle' | 'range' | 'stat' | 'group' | 'section'
   tab: MarketFilterTab; token: string; label: string; field?: string; value?: string; disabled?: boolean
   rangeToken?: string; min?: string; max?: string; weight?: string; removable?: boolean; checked?: boolean
-  statId?: string
+  statId?: string; selectedKey?: string; groupToken?: string; collapsed?: boolean
 }
-export interface FilterOption { key: string; label: string; description?: string; selected?: boolean; disabled?: boolean }
+export interface FilterOption { key: string; label: string; description?: string; selected?: boolean; disabled?: boolean; statId?: string; rarity?: string }
 export type StatSection = 'prefix' | 'suffix' | 'other' | 'unique' | 'implicit'
 export interface FilterSnapshot {
   rows: FilterRow[]; options: FilterOption[]; total: number; context?: MarketStatContext
+  active?: MarketFilterView['counts']
+  groups?: string[]
   counts?: Record<StatSection, number>
 }
 
 type Options = { action: 'options'; token: string; term: string; offset: number; picker: 'stats' | 'items' | 'other'
-  section: 'all' | StatSection; ids: string[] | null; language: MarketTranslationLanguage }
+  section: 'all' | StatSection; group?: string; ids: string[] | null; language: MarketTranslationLanguage }
 type Catalog = (MarketStatPickerData & { namedByLanguage?: Partial<Record<MarketTranslationLanguage, Record<string, string>>> }) | MarketItemCatalog
 type Request = OfficialFilterCommand | Options
   | { action: 'search' | 'clear' | 'open' | 'poll' }
 
 function clickFormButton(action: 'search' | 'clear') {
   const words = action === 'search' ? ['search', '搜索', '搜尋', '검색'] : ['clear', 'clear all', 'reset', '清空', '清除', '重置', '초기화']
-  const buttons = Array.from(document.querySelectorAll<HTMLElement>('button, [role="button"], input[type="submit"], input[type="button"]'))
-    .filter(button => button.closest('form, .search, [class*="search"], [class*="filter"], [class*="query"]')
-      && !button.matches(':disabled, [aria-disabled="true"]') && button.getClientRects().length && getComputedStyle(button).visibility !== 'hidden')
-  const target = buttons.find(button => {
-    const text = button instanceof HTMLInputElement ? button.value : button.textContent?.trim()
-    return words.includes((text || button.getAttribute('aria-label') || button.title).trim().toLowerCase())
-  })
+  let target: HTMLElement | undefined
+  let best = -1
+  for (const button of document.querySelectorAll<HTMLElement>('button, [role="button"], input[type="submit"], input[type="button"]')) {
+    if (button.closest('[data-superpoe-market-owned="true"], [data-superpoe-market-favorite], [aria-hidden="true"], [hidden]')
+      || button.matches(':disabled, [aria-disabled="true"]') || !button.getClientRects().length || getComputedStyle(button).visibility === 'hidden') continue
+    const labels = [button.textContent, ...['aria-label', 'title', 'data-label', 'value'].map(key => button.getAttribute(key))]
+    if (!labels.some(label => label && words.includes(normalizeMarketText(label).toLowerCase()))) continue
+    const inSearch = button.closest('.search, [class*="search"], [class*="filter"], [class*="query"]')
+    const type = (button as HTMLButtonElement).type
+    const score = (inSearch ? 10 : button.closest('form') ? 5 : 0)
+      + (type === (action === 'search' ? 'submit' : 'button') ? 3 : 0) + (button.tagName === 'BUTTON' ? 2 : 0)
+    if (score > best) { target = button; best = score }
+  }
   target?.click()
   return !!target
 }
@@ -52,30 +60,32 @@ function project(view: MarketFilterView): FilterSnapshot {
     const { token, field, kind, label, tab, disabled, groupToken } = control
     if (tab === 'conditions' && groupToken && !sections.has(groupToken)) {
       const group = view.groups.find(g => g.token === groupToken)
-      if (group) rows.push({ kind: 'section', tab, token: group.token, label: group.label, disabled: group.disabled })
+      if (group) rows.push({ kind: 'section', tab, token: group.token, label: group.label, disabled: group.disabled, collapsed: group.collapsed })
       sections.add(groupToken)
     }
     const range = 'range' in control ? control.range : undefined
-    rows.push({ token, field, kind, label, tab, disabled,
+    rows.push({ token, field, kind, label, tab, disabled, groupToken,
       ...(!range || range.disabled ? {} : { rangeToken: range.token, min: range.min, max: range.max }),
-      ...(kind === 'choice' ? { value: control.selectionLabel } : {}),
-      ...(kind === 'text' || kind === 'select' ? { value: control.value } : {}),
+      ...(kind === 'choice' ? { value: control.selectionLabel, selectedKey: control.selected[0] } : {}),
+      ...(kind === 'text' ? { value: control.value } : {}),
+      ...(kind === 'select' ? { value: control.options.find(o => o.value === control.value)?.label ?? control.value } : {}),
       ...(kind === 'toggle' ? { checked: control.checked } : {}),
     })
   }
   for (const [index, group] of view.statGroups.entries()) {
     const prefix = `#${index + 1} · `
     rows.push({ kind: 'group', tab: 'stats', token: group.token, label: prefix + group.type.toUpperCase(),
-      disabled: group.disabled, removable: group.removable,
+      disabled: group.disabled, removable: group.removable, collapsed: group.collapsed,
       ...(group.hasRange ? { rangeToken: group.token, min: group.min, max: group.max } : {}) })
     for (const stat of view.selectedStats.filter(s => s.groupToken === group.token)) {
-      rows.push({ kind: 'stat', tab: 'stats', token: stat.token, statId: stat.id, label: prefix + stat.label, disabled: stat.disabled,
-        ...(stat.weight ? { weight: stat.weight.value } : { rangeToken: stat.range.token, min: stat.min, max: stat.max }) })
+      rows.push({ kind: 'stat', tab: 'stats', token: stat.token, groupToken: group.token, statId: stat.id, label: prefix + stat.label, disabled: stat.disabled,
+        ...(!stat.range.disabled ? { rangeToken: stat.range.token, min: stat.min, max: stat.max } : {}),
+        ...(stat.weight && !stat.weight.disabled ? { weight: stat.weight.value } : {}) })
     }
     const add = view.controls.find(c => c.field === 'stats' && c.groupToken === group.token)
-    if (add) rows.push({ kind: 'choice', tab: 'stats', token: add.token, label: prefix + add.label, field: 'stats', disabled: add.disabled })
+    if (add) rows.push({ kind: 'choice', tab: 'stats', token: add.token, groupToken: group.token, label: prefix + add.label, field: 'stats', disabled: add.disabled })
   }
-  return { rows, options, total: options.length, context: view.statContext }
+  return { rows, options, total: options.length, context: view.statContext, active: view.counts }
 }
 
 function inSection(candidate: OfficialMarketCandidate, section: StatSection): boolean {
@@ -108,6 +118,7 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
   let options: FilterOption[]
   if (picker && typeof picker === 'object' && 'candidates' in picker) {
     let candidates = picker.candidates
+    const groups = picker.field === 'items' ? [] : [...new Set(candidates.map(c => c.group).filter(Boolean))]
     let counts: FilterSnapshot['counts']
     if (picker.field === 'stats' && catalog && 'entries' in catalog) {
       const allowed = request.ids && new Set(request.ids)
@@ -119,7 +130,7 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
       const chinese = request.language === 'zh-rCN' || han.test(term)
       candidates = filterOfficialMarketCandidates(enriched.map(c => ({ ...c,
         text: chinese && han.test(c.text) ? c.text : c.source,
-      })), term)
+      })), term, request.group)
       counts = { prefix: 0, suffix: 0, other: 0, unique: 0, implicit: 0 }
       for (const part of Object.keys(counts) as StatSection[]) {
         counts[part] = candidates.reduce((n, c) => n + Number(inSection(c, part)), 0)
@@ -136,11 +147,13 @@ async function choose(request: Options, catalog?: Catalog): Promise<FilterSnapsh
         candidates = candidates.map(c => ({ ...c, text: localizeMarketCategory(c.value, c.source,
           (en, cn, tw) => request.language === 'zh-rCN' ? cn : request.language === 'zh-rTW' ? tw : en) }))
       }
-      candidates = filterOfficialMarketCandidates(candidates, term)
+      candidates = filterOfficialMarketCandidates(candidates, term, request.group)
     }
     options = candidates.slice(offset, offset + 30).map(c => ({ key: c.key, label: c.group && c.group !== c.text ? `${c.group} · ${c.text}` : c.text,
+      ...(picker.field === 'stats' && typeof c.value === 'string' ? { statId: c.value } : {}),
+      ...(picker.field === 'items' ? { rarity: officialItemCandidateRarity(c, picker.itemScope) } : {}),
       ...(c.description ? { description: c.description } : {}), selected: picker.selected.includes(c.key), disabled: c.disabled }))
-    return { rows: [], options, total: candidates.length, counts }
+    return { rows: [], options, total: candidates.length, counts, groups }
   } else {
     const view = await runOfficialFilterCommand({ action: 'view', compact: true })
     if (!view || typeof view !== 'object' || !('controls' in view)) return null
@@ -161,6 +174,11 @@ export async function execute(page: string, request: Request, catalog?: Catalog)
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   } else if (request.action === 'open') {
     await runOfficialFilterCommand({ action: 'ensure-instant-buyout' })
+    const bar = document.querySelector<HTMLElement>('#trade .search-bar, .search-bar, [data-testid="search-bar"], .search-panel')
+    if (bar?.getClientRects().length) window.scrollTo({
+      top: Math.max(0, window.scrollY + bar.getBoundingClientRect().top - 12),
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
   } else if (request.action !== 'view' && request.action !== 'poll') {
     if (!await runOfficialFilterCommand(request as OfficialFilterCommand)) return null
   }

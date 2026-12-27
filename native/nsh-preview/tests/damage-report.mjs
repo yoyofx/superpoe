@@ -43,17 +43,18 @@ assert.equal(response.data.success, true, JSON.stringify(response.data))
 const stats = response.data.data
 const data = buildDamageStructureReportData(stats, undefined, { calculationScope: 'selectedSkill' })
 assert.equal(data.skillName, 'Spark')
-// Independent numeric reference: Windows compact-window report, 2026-12-03.
+// Stormweaver on PoB2 0.28.0, verified with the locked Windows x64 LuaJIT.
 const closeTo = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`)
-closeTo(stats.TotalDPS, 4022.6755370286)
-closeTo(data.totalDps, 4022.6755370286)
-closeTo(data.averageHit, 1928.680052)
+closeTo(stats.TotalDPS, 6184.4328129343)
+closeTo(data.totalDps, stats.TotalDPS)
+closeTo(data.averageHit, 2556.1543275)
 closeTo(data.effectiveRate, 2.0857142857143)
+closeTo(data.dpsMultiplier, 1.16)
 const damageByType = data.finalDamageTypes.map(({ type, finalDps }) => ({ type, finalDps }))
 assert.deepEqual(damageByType.map(({ type }) => type), ['lightning', 'fire'])
-closeTo(damageByType[0].finalDps, 2484.91854)
-closeTo(damageByType[1].finalDps, 1537.7569970286)
-closeTo(data.dpsVerification.recalculated, 4022.6755370286)
+closeTo(damageByType[0].finalDps, 3807.1277268429)
+closeTo(damageByType[1].finalDps, 2377.3050860914)
+closeTo(data.dpsVerification.recalculated, stats.TotalDPS)
 closeTo(data.dpsVerification.difference, 0)
 
 const report = damageImage(data, stats.SkillDetails, build.envelope.data.metadata.name, en => en)
@@ -69,11 +70,12 @@ const sections = report.sections.map(section => {
   }
   return { title: section.title, bodyRows: rows.length }
 })
-assert.deepEqual(sections.map(section => section.bodyRows), [7, 2, 2, 1, 1, 6, 7, 19, 50, 1])
+assert.deepEqual(sections.map(section => section.bodyRows), [7, 2, 2, 1, 1, 6, 8, 19, 102, 13])
 assert.equal(checks.length, 19)
 assert.equal(checks.at(-1).row, row - 1)
 const reference = {
   fixture: { path: fixturePath, sha256: sha256(fixture), xmlSha256: sha256(build.xml), nodes: build.nodeCount },
+  pob: { version: lock.pob.version, commit: lock.pob.commit },
   luaJit: { sha256: executable.sha256, commit: lock.luajit.commit },
   metrics: { skill: data.skillName, dps: data.totalDps, averageHit: data.averageHit,
     effectiveRate: data.effectiveRate, damageByType, verification: data.dpsVerification },

@@ -2,6 +2,7 @@ import { cleanup, computed, effect, host, List, Scroll, signal, Text, View, type
 import { CurrencyArt } from './CurrencyArt'
 import { Button } from 'nsh/base'
 import { localizePoe2Category, localizePoe2ItemName } from '@/engine/poe2CurrencyLocalization'
+import { formatNumber, formatPercent, formatPrice, formatRaw } from '@/components/market/currency/currencyMarketFormat'
 import type { Language } from '@/i18n/translationLoader'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
@@ -113,7 +114,10 @@ export function CurrencyPage(props: {
 
   async function load(realm: MarketRealm, force: boolean, selection?: SeasonSelection) {
     const current = ++request
-    if (selection || loadedRealm !== realm) loaded.set(null)
+    if (selection || loadedRealm !== realm) {
+      loaded.set(null)
+      props.onLeague(null)
+    }
     error.set('')
     loading.set(true)
     try {
@@ -184,9 +188,6 @@ export function CurrencyPage(props: {
       })
   })
   const selectedQuote = computed(() => rows().find(quote => quote.id === selectedQuoteId()) ?? rows()[0])
-  effect(() => {
-    if (state() && selectedQuoteId() !== null && !rows().some(quote => quote.id === selectedQuoteId())) selectedQuoteId.set(rows()[0]?.id ?? null)
-  })
   const allCategories = () => t('All categories', '全部分类', '全部分類', '모든 분류')
   const automaticSeason = () => t('Automatic season', '自动选择赛季', '自動選擇賽季', '리그 자동 선택')
   const selectedSeasonName = () => seasons().find(season => season.slug === selectedSeason())?.name ?? selectedSeason() ?? automaticSeason()
@@ -248,25 +249,22 @@ export function CurrencyPage(props: {
   function price(quote: Quote, inDivine: boolean) {
     const factor = inDivine ? state()?.snapshot.divineInExalted : 1
     const exalted = validExaltedPrice(quote)
-    if (exalted === null || !factor) return '—'
-    const amount = exalted / factor
-    if (!Number.isFinite(amount) || amount <= 0) return '—'
-    const unit = inDivine ? t('divine', '神圣石', '神聖石', '신성한 오브') : t('exalted', '崇高石', '崇高石', '엑잘티드 오브')
-    return Number(amount.toPrecision(5)) + ' ' + unit
+    const amount = exalted !== null && factor ? exalted / factor : null
+    return formatPrice(amount, language()) + (inDivine ? ' D' : ' E')
   }
   function detailLines(quote: Quote | undefined) {
     if (!quote) return []
     const snapshot = state()?.snapshot
     const unit = quote.unit.toUpperCase()
-    const raw = (value: number | null) => value === null ? '—' : `${value} ${unit}`
+    const raw = (value: number | null) => formatRaw(value, unit, language())
     const rate = snapshot?.divineInExalted
     const entries: Array<[label: string, value: string, color?: string]> = [
       [t('Quote source', '报价来源', '報價來源', '시세 출처'), provider()],
       [t('Source season', '来源赛季', '來源賽季', '출처 리그'), snapshot?.league ?? t('Current CN market', '国服当前行情', '國服目前行情', '현재 중국 시세')],
-      [t('Original quote', '原始报价', '原始報價', '원본 시세'), raw(quote.original === null ? null : Number(quote.original.toPrecision(15)))],
+      [t('Original quote', '原始报价', '原始報價', '원본 시세'), quote.original === null ? '--' : `${quote.original} ${unit}`],
       [t('Reference price', '参考价', '參考價', '참고 가격'), price(quote, divine())],
       [t('Converted', '折算', '換算', '환산'), price(quote, !divine())],
-      [t('Divine rate', '神圣石汇率', '神聖石匯率', '디바인 환율'), rate ? `1 D = ${rate} E` : '—'],
+      [t('Divine rate', '神圣石汇率', '神聖石匯率', '디바인 환율'), formatRaw(rate, 'E', language())],
     ]
     const details = quote.sourceDetails
     if (snapshot?.realm === 'cn' && details?.kind === 'cn') {
@@ -299,7 +297,7 @@ export function CurrencyPage(props: {
         for (const [label, value] of changes) {
           const sign = Math.sign(value ?? 0)
           const color = sign > 0 ? '#84e1a8' : sign < 0 ? '#ff9c9c' : undefined
-          entries.push([label, value === null ? '—' : `${sign > 0 ? '+' : ''}${value}%`, color])
+          entries.push([label, formatPercent(value, language()), color])
         }
       }
       if (details.previousBuy !== null || details.previousBuyAt !== null) entries.push(
@@ -321,7 +319,7 @@ export function CurrencyPage(props: {
         [t('Stock value', '当前库存', '目前庫存', '현재 재고'), details.stockValue],
         [t('Highest stock', '最高库存', '最高庫存', '최고 재고'), details.highestStock],
       ] as const
-      for (const [label, value] of activity) if (value !== null) entries.push([label, String(value)])
+      for (const [label, value] of activity) if (value !== null) entries.push([label, formatNumber(value, language())])
     }
     return entries.map(([label, value, color]) => ({ label, value, color }))
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFilterItemTree } from '../components/market/currency/filter/shared/itemPickerCatalog'
+import { buildFilterItemTree, filterItemMeta, filterItemName } from '../components/market/currency/filter/shared/itemPickerCatalog'
 import { buildNativeFilterCatalog, syncNativeFilterPlan, updateNativeFilterRule } from '../../native/nsh-preview/ui/liveFilterCatalog'
 import type { CurrencyMarketSnapshot } from '../types/currencyMarket'
 import { defaultFilterPlan } from './filterPlanDefaults'
@@ -22,6 +22,14 @@ const quote: CurrencyMarketSnapshot = {
 }
 
 describe('NSH filter catalog', () => {
+  it('distinguishes translated gems by level and shows the original name and subgroup', () => {
+    const gem = buildNativeFilterCatalog(data, 'en').find(item => item.id === 'uncut-skill-gem-12')!
+    const translated = { ...gem, localName: '未切割技能宝石', localSubgroup: '技能' }
+    expect(filterItemName(translated)).toBe('未切割技能宝石 · Lv.12')
+    expect(filterItemMeta(translated, '未切割宝石')).toBe('未切割宝石 · 技能 · Uncut Skill Gem (Level 12)')
+    expect(filterItemMeta(gem, 'Uncut Gems')).toBe('Uncut Gems')
+  })
+
   it('uses client bases, localized lineage and the current market snapshot', () => {
     const catalog = buildNativeFilterCatalog(data, 'zh-rCN', quote)
     expect(catalog.some(item => item.name === 'No Longer Valid')).toBe(false)

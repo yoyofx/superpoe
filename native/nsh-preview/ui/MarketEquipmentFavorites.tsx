@@ -6,8 +6,10 @@ import type { Translate } from './editors'
 import { MarketFavoriteLibrary, readMarketFavorites, type MarketFavorites, type MarketFavoriteSourceTarget } from './MarketFavoriteLibrary'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import type { EquipmentSimilarDraft } from './EquipmentSimilarSearch'
+import type { EquipmentSearch } from './equipmentSearch'
 
 export function MarketEquipmentFavorites(props: {
+  search: EquipmentSearch
   t: Translate; realm: MarketRealm; onRealmChange: (realm: MarketRealm) => void; initialListingId?: string
   locked: boolean; onPin: (target: EquipmentDetailTarget) => void
   onWriting: (writing: boolean) => void
@@ -50,7 +52,7 @@ export function MarketEquipmentFavorites(props: {
       <Caption value={t('Loading marketplace favorites…', '正在读取集市收藏…', '正在讀取市集收藏…', '거래소 즐겨찾기를 읽는 중…')} />
     </If>
     <If when={library()?.realm === props.realm}>
-      <MarketFavoriteLibrary t={t} library={library()!} locked={props.locked} workbench initialListingId={props.initialListingId} onPin={props.onPin}
+      <MarketFavoriteLibrary search={props.search} t={t} library={library()!} locked={props.locked} workbench initialListingId={props.initialListingId} onPin={props.onPin}
         onWriting={props.onWriting} onOpenSource={props.onOpenSource} onFindSimilar={props.onFindSimilar} onPrice={props.onPrice} trial={props.trial} />
     </If>
   </View>

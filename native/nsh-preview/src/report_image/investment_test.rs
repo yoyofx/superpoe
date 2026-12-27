@@ -64,21 +64,20 @@ fn saves_full_attribute_gains_from_filtered_page() {
     page.press("Open .spoe…");
     page.press("Analysis");
     page.press("Attribute gains");
-    page.press("Run attribute probes");
+    page.wait_for("completed attribute probes", |nodes| {
+        nodes
+            .enabled("Filter attributes")
+            .and(nodes.enabled("Save report PNG"))
+    });
     let no_results = "No matching calculated results.";
-    page.wait_for(
-        "attack and defense baselines and twelve included skills",
-        |nodes| {
-            ([
-                "Actual DPS total: 55052.20",
-                "EHP: 17986.37",
-                "EFFECTIVE · 12 DPS skills",
-            ]
-            .iter()
-            .all(|text| nodes.count_text(text) == 1))
-            .then_some(())
-        },
-    );
+    let sections = &expected["report"]["sections"];
+    for text in [
+        sections[1]["rows"][0].as_str().unwrap(),
+        sections[2]["rows"][0].as_str().unwrap(),
+        "EFFECTIVE · 13 DPS skills",
+    ] {
+        assert_eq!(page.mounted.count_text(text), 1, "missing baseline: {text}");
+    }
     assert_eq!(page.mounted.count_text(no_results), 0);
     page.press("Save report PNG");
     let unfiltered = received
@@ -147,8 +146,8 @@ fn saves_full_attribute_gains_from_filtered_page() {
             rows.push(text);
         }
     }
-    assert_eq!(rows.len(), 51);
-    assert_eq!(checks.len(), 22);
+    assert_eq!(rows.len(), 61);
+    assert_eq!(checks.len(), 23);
     let evidence = json!({
         "os": std::env::consts::OS, "architecture": std::env::consts::ARCH,
         "fixtureSha256": expected["fixtureSha256"], "xmlSha256": expected["xmlSha256"],
@@ -164,7 +163,7 @@ fn saves_full_attribute_gains_from_filtered_page() {
     )
     .unwrap();
     println!(
-        "PASS attribute gains: real NSH screen filter empties both tables; unchanged PNG with 12 included skills, 14 attack and 17 defense probes ({}x{})",
+        "PASS attribute gains: real NSH screen filter empties both tables; unchanged PNG with 13 included skills, 23 attack and 17 defense probes ({}x{})",
         info.width, info.height
     );
 }

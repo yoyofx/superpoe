@@ -193,7 +193,6 @@ impl Mounted {
         })
     }
 
-    #[cfg(feature = "market")]
     pub(super) fn text_in_order(&self) -> impl Iterator<Item = &str> {
         self.order.iter().filter_map(|&id| {
             let text = self.text.get(&id)?;
@@ -282,6 +281,21 @@ impl Page {
         self.control
             .dispatch_event(id, EventKind::Press, EventPayload::None);
     }
+
+    #[cfg(all(windows, feature = "market"))]
+    fn type_text(&mut self, label: &str, text: &str, count: u32) {
+        self.flush();
+        let field = self.wait_for(label, |nodes| nodes.enabled(label));
+        self.control.dispatch_event(
+            field,
+            EventKind::ChangeText,
+            EventPayload::Text {
+                text: text.into(),
+                count,
+            },
+        );
+        self.flush();
+    }
 }
 
 pub(super) fn isolated_host(root: &Path) -> (HostChannel, Capabilities, crate::TimerGuard) {
@@ -340,6 +354,13 @@ fn race_statistics_opens_directly_and_persists_tracking() {
         ("Enable racing", "Disable racing"),
     ] {
         let (host, caps, _timer) = isolated_host(dir.path());
+        host.handle("campaignTimer.completedRuns", |call| {
+            call.resolve(serde_json::json!([{
+                "id": 7, "status": "completed", "startedAt": 1700000000000u64,
+                "completedAt": 1700000009000u64, "totalElapsedMs": 5300,
+                "segments": [5300, 0, null, null, null, null]
+            }]))
+        });
         host.handle("settings.read", |call| {
             call.resolve(serde_json::json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
         });
@@ -347,6 +368,17 @@ fn race_statistics_opens_directly_and_persists_tracking() {
         page.press("Campaign statistics");
         page.wait_for("six campaign chapters", |nodes| {
             (nodes.count_text("Act 6") == 1).then_some(())
+        });
+        page.press("Expand run 7");
+        page.wait_for("record dates and unrecorded chapter", |nodes| {
+            (nodes
+                .text_in_order()
+                .any(|s| s.starts_with("Completed at 2023-11-") && s.ends_with(":29"))
+                && nodes
+                    .text_in_order()
+                    .any(|s| s.starts_with("Started at 2023-11-") && s.ends_with(":20"))
+                && nodes.count_text("Act 2 · —") == 1)
+                .then_some(())
         });
         page.press(action);
         page.wait_for("tracking change", |nodes| nodes.enabled(next));
@@ -954,9 +986,17 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
     assert!(page.mounted.enabled("Build 1").is_none());
     page.press("More: Build 9");
     page.wait_for("row actions", |nodes| nodes.enabled("Delete build…"));
-    page.press("More: Build 9");
     page.press("Next page");
     page.wait_for("second page", |nodes| nodes.enabled("Build 1"));
+    page.press("Previous page");
+    page.wait_for("first page without the old row menu", |nodes| {
+        (nodes.enabled("Build 9").is_some() && nodes.enabled("Delete build…").is_none())
+            .then_some(())
+    });
+    page.press("Next page");
+    page.wait_for("second page before searching", |nodes| {
+        nodes.enabled("Build 1")
+    });
     page.control.dispatch_event(
         search,
         EventKind::ChangeText,
@@ -997,6 +1037,48 @@ fn build_center_filters_pages_and_preserves_editor_changes() {
     page.press("Discard changes");
     page.wait_for("closed", |nodes| nodes.enabled("Search builds"));
     assert!(page.mounted.enabled("Unsaved draft").is_none());
+}
+
+#[cfg(all(windows, feature = "market", feature = "tree"))]
+#[test]
+fn equipment_replacements_use_base_categories_before_item_names() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    save_stormweaver_fixture(dir.path());
+    let (host, caps, _timer) = isolated_host(dir.path());
+    host.handle("equipment.build.list", |call| {
+        call.resolve(json!({"folders":[], "items":[
+            {"id":"a","name":"Silver Dawn","baseType":"Straw Sandals","folderId":null},
+            {"id":"b","name":"Frost Boots","baseType":"Ring Mail","folderId":null}
+        ]}))
+    });
+    host.handle("equipment.searchFields", |call| {
+        call.resolve(json!([
+            {"id":"a","raw":"Rarity: RARE\nSilver Dawn\nStraw Sandals\nImplicits: 0","tags":[],"note":""},
+            {"id":"b","raw":"Rarity: RARE\nFrost Boots\nRing Mail\nImplicits: 0","tags":[],"note":""}
+        ]))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Stormweaver file fixture");
+    page.press("Equipment");
+    for (slot, item) in [
+        ("Boots", "Silver Dawn · Straw Sandals"),
+        ("Body Armour", "Frost Boots · Ring Mail"),
+    ] {
+        page.press(slot);
+        page.press("Choose replacement");
+        page.wait_for("replacement list loaded", |nodes| {
+            nodes.enabled("Search replacements")
+        });
+        page.flush();
+        assert_eq!(page.mounted.count_text("Slot matches: 1"), 1, "{slot}");
+        assert!(page.mounted.enabled(item).is_some(), "{item}");
+        page.press("Cancel replacement");
+        page.press("Close slot");
+        page.wait_for("closed slot", |nodes| {
+            nodes.enabled("Close slot").is_none().then_some(())
+        });
+    }
 }
 
 #[cfg(all(windows, feature = "market", feature = "tree"))]
@@ -1225,23 +1307,149 @@ fn currency_prefers_divine_and_falls_back_when_the_rate_disappears() {
         call.resolve(json!({"status":"cached","snapshot":{
             "realm":"global","league":"Fixture league","fetchedAtMs":1,"divineInExalted":rate,
             "rows":[{"id":"mirror","name":"Mirror of Kalandra","category":"Currency",
-                     "exalted":250,"original":250,"unit":"exalted","anomalous":false}]
+                     "exalted":250,"original":250,"unit":"e","anomalous":false},
+                    {"id":"key","name":"Cryptic Key","category":"Keys",
+                     "exalted":222.42457262,"original":222.42457262,"unit":"e","anomalous":false},
+                    {"id":"shard","name":"Tiny Shard","category":"Currency",
+                     "exalted":0.123456,"original":0.123456,"unit":"e","anomalous":false}]
         }}))
     });
     let mut page = Page::start(preview_config(host, caps));
     page.press("Currency market");
     page.wait_for("divine first", |nodes| {
-        (nodes.count_text("Converted: 250 exalted") > 0).then_some(())
+        (nodes.count_text("Converted: 250 E") > 0).then_some(())
     });
     page.press("Exalted Orb");
     page.wait_for("manual price unit", |nodes| {
-        (nodes.count_text("Converted: 2.5 divine") > 0).then_some(())
+        (nodes.count_text("Converted: 2.5 D") > 0).then_some(())
+    });
+    page.press("Cryptic Key");
+    page.wait_for("rounded display and unrounded source", |nodes| {
+        (nodes.count_text("222.4 E") > 0
+            && nodes.count_text("222.42457262 E") > 0
+            && nodes.count_text("Converted: 2.22 D") > 0)
+            .then_some(())
+    });
+    page.type_text("Search currencies", "tiny", 1);
+    page.wait_for("temporary filtered selection", |nodes| {
+        (nodes.count_text("Converted: 0.001235 D") > 0).then_some(())
+    });
+    page.press("Clear search");
+    page.wait_for("restore explicit selection", |nodes| {
+        (nodes.count_text("Converted: 2.22 D") > 0).then_some(())
     });
     page.press("Divine Orb");
     page.press("Refresh currency prices");
     page.wait_for("no conversion rate", |nodes| {
-        (nodes.count_text("250 exalted") > 0 && nodes.enabled("Divine Orb").is_none()).then_some(())
+        (nodes.count_text("222.4 E") > 0 && nodes.enabled("Divine Orb").is_none()).then_some(())
     });
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
+fn local_equipment_folders_search_modifiers_and_notes_across_sources() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global"}))
+    });
+    for command in ["equipment.build.list", "equipment.custom.list"] {
+        host.handle(command, |call| {
+            call.resolve(json!({"folders":[], "items":[
+                {"id":"a","name":"First Ring","baseType":"Ruby Ring","folderId":null,"archived":false},
+                {"id":"b","name":"Second Ring","baseType":"Iron Ring","folderId":null,"archived":false}
+            ]}))
+        });
+    }
+    host.handle("equipment.market.list", |call| {
+        call.resolve(json!({"realm":"global","folders":[], "items":[
+            {"listingId":"a","name":"Market Ring","baseType":"Ruby Ring","folderId":null,"archived":false,"tags":[]},
+            {"listingId":"b","name":"Market Belt","baseType":"Utility Belt","folderId":null,"archived":false,"tags":["bossing"]}
+        ]}))
+    });
+    host.handle("equipment.searchFields", |call| {
+        call.resolve(json!([
+            {"id":"a","raw":"Rarity: RARE\nFirst Ring\nRuby Ring\nImplicits: 0\n+55 to maximum Life","tags":[],"note":""},
+            {"id":"b","raw":null,"tags":["bossing"],"note":"speed run"}
+        ]))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Equipment library");
+    page.press("Custom items");
+    let search = "Search this folder by name, base type, modifier, tag, or note";
+    let visible = |nodes: &Mounted, name: &str| nodes.text_in_order().any(|s| s == name);
+    page.wait_for("custom library ready", |nodes| {
+        (visible(nodes, "First Ring") && visible(nodes, "Second Ring")).then_some(())
+    });
+    page.type_text(search, "  MAXIMUM LIFE ", 1);
+    page.wait_for("custom modifier match", |nodes| {
+        (visible(nodes, "First Ring") && !visible(nodes, "Second Ring")).then_some(())
+    });
+    page.press("From builds");
+    page.wait_for("modifier search carried to builds", |nodes| {
+        (visible(nodes, "Equipment from builds")
+            && visible(nodes, "First Ring")
+            && !visible(nodes, "Second Ring"))
+        .then_some(())
+    });
+    page.type_text(search, "speed run", 1);
+    page.wait_for("build note match", |nodes| {
+        (visible(nodes, "Second Ring") && !visible(nodes, "First Ring")).then_some(())
+    });
+    page.press("Market favorites");
+    page.wait_for("note search carried to favorites", |nodes| {
+        (visible(nodes, "Market Belt") && !visible(nodes, "Market Ring")).then_some(())
+    });
+    page.press("All equipment");
+    page.wait_for("overview keeps the search", |nodes| {
+        (visible(nodes, "Second Ring")
+            && visible(nodes, "Market Belt")
+            && !visible(nodes, "First Ring"))
+        .then_some(())
+    });
+    page.press("Clear equipment search");
+    page.wait_for("all items restored", |nodes| {
+        (visible(nodes, "First Ring") && visible(nodes, "Market Ring")).then_some(())
+    });
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
+fn failed_currency_season_change_does_not_seed_a_new_plan_with_old_quotes() {
+    use serde_json::json;
+    let root = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(root.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global"}))
+    });
+    host.handle("currencyMarket.read", |call| {
+        if call.data()["selection"]["slug"] == "new" {
+            call.resolve(json!({"status":"failed","snapshot":null,"error":"season unavailable"}))
+        } else {
+            call.resolve(
+                json!({"status":"cached","leagues":[{"slug":"new","name":"New league"}],
+                "snapshot":{"realm":"global","league":"Old league","rows":[],"fetchedAtMs":1}}),
+            )
+        }
+    });
+    host.handle("liveFilter.library", |call| {
+        call.resolve(json!({"revision":1,"plans":[],"selectedIndex":null}))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Currency market");
+    page.press("Choose currency season");
+    page.press("Season: New league");
+    page.wait_for("failed season load", |nodes| nodes.enabled("Retry"));
+    page.press("Live filter");
+    page.press("New filter plan…");
+    page.wait_for("new plan after failed season change", |nodes| {
+        nodes.enabled("Plan league")
+    });
+    assert_eq!(
+        page.mounted.input_value("Plan league").unwrap_or_default(),
+        ""
+    );
 }
 
 #[cfg(all(windows, feature = "market"))]
@@ -1250,6 +1458,7 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
     use serde_json::json;
     let root = tempfile::tempdir().unwrap();
     let (host, caps, _timer) = isolated_host(root.path());
+    host.handle("currencyMarket.icon", |call| call.resolve(json!(null)));
     host.handle("settings.read", |call| {
         call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
     });
@@ -1265,6 +1474,14 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
     host.handle("liveFilter.readScannedBase", |call| {
         assert_eq!(call.data()["name"], "Fixture.filter");
         call.resolve(json!({"name":"Fixture.filter", "text":"Show\n  Rarity Unique\n"}))
+    });
+    host.handle("liveFilter.saveDraft", |call| {
+        let rules = call.data()["plan"]["rules"].as_array().unwrap();
+        assert_eq!(
+            rules.last().unwrap()["items"],
+            json!({"enabled":false,"ids":["uncut-skill-gem-12"]})
+        );
+        call.resolve(json!({"revision":2,"plans":[],"selectedIndex":null}))
     });
     let mut page = Page::start(preview_config(host, caps));
     page.press("Currency market");
@@ -1289,11 +1506,54 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
     page.wait_for("new draft rule", |nodes| {
         (nodes.input_value("Rule name") == Some("New rule")).then_some(())
     });
-    page.press("Choose items");
+    page.press("Command palette");
+    page.wait_for("new plan preview command", |nodes| {
+        nodes.enabled("Generate preview")
+    });
+    page.type_text("Search filter commands", "Pick items", 1);
+    page.press("Pick items for current rule");
+    page.type_text("Search filter items", "uncut-skill-gem-12", 1);
+    let gem = "Uncut Skill Gem (Level 12) · Lv.12";
+    page.press(&format!("{gem} · uncut-skill-gem-12"));
+    page.press("Selected items only");
+    page.wait_for("selected level 12 gem", |nodes| {
+        (nodes.count_text(gem) == 1 && nodes.count_text("Selected items: 1") > 0).then_some(())
+    });
     page.press("Apply selection");
     page.wait_for("item picker closed", |nodes| {
-        nodes.enabled("Apply selection").is_none().then_some(())
+        (nodes.enabled("Apply selection").is_none() && nodes.count_text(gem) == 1).then_some(())
     });
+    page.flush();
+    assert!(page.mounted.enabled("Item condition").is_some());
+    page.press("Item condition");
+    page.wait_for("only active condition locked", |nodes| {
+        nodes.enabled("Item condition").is_none().then_some(())
+    });
+    page.press("Choose items");
+    page.press("Clear selection");
+    page.press("Cancel");
+    page.wait_for("cancel preserves selected rule items", |nodes| {
+        (nodes.enabled("Apply selection").is_none() && nodes.count_text(gem) == 1).then_some(())
+    });
+    assert!(page.mounted.enabled("Item condition").is_none());
+    page.type_text("New plan name", "Fixture plan", 1);
+    page.press("Command palette");
+    page.press("Save plan");
+    for attempt in 0..2 {
+        if attempt == 1 {
+            page.press("Save new filter plan");
+        }
+        page.wait_for("confirm draft name and league", |nodes| {
+            (nodes.count_text("Fixture plan · Fixture league") > 0).then_some(())
+        });
+        page.press("Cancel saving new plan");
+        page.wait_for("unsaved draft retained", |nodes| {
+            (nodes.enabled("Cancel saving new plan").is_none()
+                && nodes.enabled("Save new filter plan").is_some()
+                && nodes.count_text(gem) == 1)
+                .then_some(())
+        });
+    }
     page.press("Quotes");
     page.wait_for("hidden editor disabled", |nodes| {
         nodes.enabled("Add rule").is_none().then_some(())
@@ -1302,6 +1562,33 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
     page.wait_for("draft preserved", |nodes| {
         (nodes.input_value("Rule name") == Some("New rule") && nodes.enabled("Add rule").is_some())
             .then_some(())
+    });
+    page.press(&format!("Remove item: {gem}"));
+    page.wait_for("remove last selected item", |nodes| {
+        (nodes.count_text(gem) == 0 && nodes.count_text("Selected items: 0") > 0).then_some(())
+    });
+    page.press("Choose items");
+    page.type_text("Search filter items", "uncut-skill-gem-12", 1);
+    page.press(&format!("{gem} · uncut-skill-gem-12"));
+    page.press("Apply selection");
+    page.wait_for("removing a chip retains the previous switch", |nodes| {
+        (nodes.enabled("Apply selection").is_none()
+            && nodes.count_text(gem) == 1
+            && nodes.enabled("Item condition").is_none())
+        .then_some(())
+    });
+    page.press("Choose items");
+    page.press("Clear selection");
+    page.type_text("Search filter items", "uncut-skill-gem-12", 1);
+    page.press(&format!("{gem} · uncut-skill-gem-12"));
+    page.press("Apply selection");
+    page.wait_for("clearing in picker switches the condition off", |nodes| {
+        nodes.enabled("Item condition")
+    });
+    page.press("Save new filter plan");
+    page.press("Save new NSH plan");
+    page.wait_for("draft saved", |nodes| {
+        (nodes.count_text("New NSH filter plan saved.") > 0).then_some(())
     });
 }
 
@@ -1399,4 +1686,166 @@ fn weighted_candidates_show_verified_stats_and_isolate_selection() {
             .text_in_order()
             .any(|text| text == "Weighted stats")
     );
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
+fn market_filters_clear_item_and_show_search_listings() {
+    use serde_json::json;
+
+    let dir = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let mut config = preview_config(host, caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    let status = |page: &mut Page, state: &str| {
+        page.publish_global_market(
+            "status",
+            json!({"realm":"global","state":state,"ready":true,"busy":false}),
+        );
+    };
+    let current = |page: &mut Page, action: &str| {
+        page.flush();
+        let args = &page.mounted.last_native_args["official-filter"];
+        assert_eq!(args["realm"], "global");
+        assert_eq!(args["command"]["action"], action);
+        args["command"].clone()
+    };
+    let reply = |page: &mut Page, snapshot: &serde_json::Value| {
+        let id = &page.mounted.last_native_args["official-filter"]["id"];
+        page.publish_global_market(
+            "filterView",
+            json!({"realm":"global","id":id,"snapshot":snapshot}),
+        );
+        status(page, "filter-ready");
+    };
+    let wait_query = |page: &mut Page, text: &str| {
+        page.wait_for("item suggestions", |nodes| {
+            let command = &nodes.last_native_args.get("official-filter")?["command"];
+            (command["action"] == "options"
+                && command["term"] == text
+                && command["picker"] == "items")
+                .then_some(())
+        })
+    };
+    page.press("Official marketplace");
+    status(&mut page, "ready");
+    page.press("Advanced filters");
+    current(&mut page, "open");
+    let mut snapshot = json!({"rows":[{"token":"sp-items","kind":"choice","label":"Item",
+        "field":"items","tab":"items","value":"Ring","selectedKey":"ring-key"}],
+        "options":[],"total":0,"active":{"conditions":0,"stats":0}});
+    let id = &page.mounted.last_native_args["official-filter"]["id"];
+    page.publish_global_market(
+        "filterView",
+        json!({"realm":"cn","id":id,"snapshot":snapshot}),
+    );
+    assert!(page.mounted.enabled("Clear item").is_none());
+    reply(&mut page, &snapshot);
+    page.press("Clear item");
+    assert_eq!(
+        current(&mut page, "deselect"),
+        json!({"action":"deselect","token":"sp-items","key":"ring-key"})
+    );
+    snapshot["rows"][0]["value"] = json!("");
+    snapshot["rows"][0]["selectedKey"] = json!(null);
+    reply(&mut page, &snapshot);
+    assert!(page.mounted.enabled("Clear item").is_none());
+
+    let input = "Search item names or base types";
+    let options = |name: &str| json!({"rows":[],"total":1,"options":[{"key":"item-key","label":name,"rarity":"base"}]});
+    page.type_text(input, "gold", 1);
+    wait_query(&mut page, "gold");
+    page.type_text(input, "gold ring", 2);
+    reply(&mut page, &options("Gold Amulet"));
+    assert!(page.mounted.enabled("Gold Amulet").is_none());
+    wait_query(&mut page, "gold ring");
+    reply(&mut page, &options("Gold Ring"));
+    page.press("Gold Ring");
+    assert_eq!(
+        current(&mut page, "select"),
+        json!({"action":"select","token":"sp-items","key":"item-key"})
+    );
+    snapshot["rows"][0]["value"] = json!("Gold Ring");
+    snapshot["rows"][0]["selectedKey"] = json!("item-key");
+    snapshot["rows"].as_array_mut().unwrap().push(
+        json!({"kind":"stat","tab":"stats","statId":"explicit.stat_1","label":"Life",
+        "token":"sp-stat","rangeToken":"sp-stat","min":"","max":"","weight":""}),
+    );
+    snapshot["active"]["stats"] = json!(1);
+    reply(&mut page, &snapshot);
+
+    page.press("Stats · 1");
+    page.press("Life");
+    page.type_text("Filter minimum", "10", 1);
+    page.type_text("Stat weight", "2", 1);
+    page.press("Apply and search");
+    assert_eq!(current(&mut page, "set-range")["textRange"]["min"], "10");
+    status(&mut page, "filter-rejected");
+    current(&mut page, "set-range");
+    page.press("Apply and search");
+    current(&mut page, "set-range");
+    snapshot["rows"][1]["min"] = json!("10");
+    reply(&mut page, &snapshot);
+    assert_eq!(current(&mut page, "set-weight")["value"], "2");
+    snapshot["rows"][1]["weight"] = json!("2");
+    reply(&mut page, &snapshot);
+    current(&mut page, "search");
+    status(&mut page, "filter-submitted");
+    page.publish_global_market(
+        "listingOptions",
+        json!({"realm":"cn","options":[{"position":1,"listingId":"foreign-listing"}]}),
+    );
+    assert!(page.mounted.enabled("Locate listing #1").is_none());
+    page.publish_global_market(
+        "listingOptions",
+        json!({"realm":"global","options":[{"position":1,"listingId":"fixture-listing"}]}),
+    );
+    page.wait_for("automatically displayed listing", |nodes| {
+        nodes.enabled("Locate listing #1")
+    });
+    assert!(
+        !page
+            .mounted
+            .native_commands
+            .iter()
+            .any(|name| name.as_ref() == "read-listings")
+    );
+
+    page.press("Show enhanced filters");
+    current(&mut page, "open");
+    reply(&mut page, &snapshot);
+    page.press("Stats · 1");
+    page.press("Life: 10–… × 2");
+    page.type_text("Filter minimum", "20", 1);
+    page.type_text("Stat weight", "3", 1);
+    page.press("Search & monitor");
+    assert_eq!(current(&mut page, "set-range")["textRange"]["min"], "20");
+    snapshot["rows"][1]["min"] = json!("20");
+    reply(&mut page, &snapshot);
+    assert_eq!(current(&mut page, "set-weight")["value"], "3");
+    status(&mut page, "filter-rejected");
+    current(&mut page, "set-weight");
+    page.press("Search & monitor");
+    current(&mut page, "set-range");
+    reply(&mut page, &snapshot);
+    current(&mut page, "set-weight");
+    snapshot["rows"][1]["weight"] = json!("3");
+    reply(&mut page, &snapshot);
+    assert_eq!(current(&mut page, "search"), json!({"action":"search"}));
+    status(&mut page, "filter-submitted");
+    page.wait_for("monitor requires confirmation", |nodes| {
+        nodes.enabled("Monitor these results")
+    });
+    assert!(!page.mounted.last_native_args.contains_key("monitor-filter"));
+    page.press("Cancel");
+    page.wait_for("cancel monitoring", |nodes| {
+        nodes
+            .enabled("Monitor these results")
+            .is_none()
+            .then_some(())
+    });
 }

@@ -34,6 +34,13 @@ describe('equipment library slot matching', () => {
     expect(fitsEquipmentLibrarySlot(entry('Unclear Item'), 'Helmet')).toBe(false)
   })
 
+  it('keeps charms separate from flask slots when using official categories', () => {
+    const charm = entry('Amethyst Charm', 'flask.charm')
+    expect(fitsEquipmentLibrarySlot(charm, 'Charm 1')).toBe(true)
+    expect(fitsEquipmentLibrarySlot(charm, 'Flask 1')).toBe(false)
+    expect(fitsEquipmentLibrarySlot(entry('Lesser Life Flask', 'flask.life'), 'Flask 1')).toBe(true)
+  })
+
   it('infers jewels for legacy entries without a category', () => {
     const jewel = entry('Emerald Jewel')
     expect(equipmentLibraryEntryKind(jewel)).toBe('jewel')

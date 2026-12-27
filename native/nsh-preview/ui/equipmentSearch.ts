@@ -1,11 +1,15 @@
 import { cleanup, effect, host, signal } from 'nsh'
 import { parseJewelCandidate } from './jewelCandidate'
 import { fitsEquipmentLibrarySlot } from '@/engine/equipmentLibrarySlot'
+import { buildOfficialItemCategoryPairs } from '@/engine/marketOfficialSuggestions'
+import itemBaseData from '../../../public/data/item-bases.json'
 import { deriveItemView, librarySearchValues } from '@/engine/equipmentLibrarySearch'
 import type { MarketRealm } from '@/types/market'
 import type { EquipmentFolder, LocalEquipmentScope } from './equipmentLocation'
+import type { MarketFavorites } from './MarketFavoriteLibrary'
 
 interface SearchItem { id: string; name: string; baseType: string; folderId: string | null }
+export type EquipmentSearch = ReturnType<typeof signal<string>>
 interface SearchFields { id: string; raw: string | null; tags: string[]; note: string; modifiers?: string[] }
 
 export interface EquipmentSearchCollection {
@@ -14,7 +18,13 @@ export interface EquipmentSearchCollection {
   folders: readonly EquipmentFolder[]
 }
 
+export function marketSearchCollection(library: MarketFavorites): EquipmentSearchCollection {
+  return { scope: { root: 'market', realm: library.realm }, folders: library.folders,
+    items: library.items.map(item => ({ ...item, id: item.listingId })) }
+}
+
 const searchBatchSize = 32
+const categories = new Map(buildOfficialItemCategoryPairs(itemBaseData.bases))
 type SearchIndex = Map<string, string[]>
 
 export async function readSearchIndex(source: EquipmentSearchCollection, active: () => boolean, slotName?: string): Promise<SearchIndex> {
@@ -32,7 +42,10 @@ export async function readSearchIndex(source: EquipmentSearchCollection, active:
       const view = raw ? deriveItemView({ format: 'pob2-item', raw }) : { name, baseType, rarity: '', modifiers: [] }
       if (slotName === 'Jewel Socket') {
         if (!raw || !parseJewelCandidate(raw)) continue
-      } else if (slotName && (!raw || !fitsEquipmentLibrarySlot({ item: { format: 'pob2-item', raw }, view }, slotName))) continue
+      } else if (slotName) {
+        const tradeCategory = categories.get(view.baseType) ?? categories.get(baseType)
+        if (!raw || !fitsEquipmentLibrarySlot({ item: { format: 'pob2-item', raw, tradeCategory }, view }, slotName)) continue
+      }
       const display = { locale: 'unknown' as const, name, baseType, modifiers }
       index.set(id, librarySearchValues({ view, sources: [{ display }], tags, note }, folderId === null ? undefined : folderNames.get(folderId)))
     }

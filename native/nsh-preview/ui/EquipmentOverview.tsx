@@ -8,7 +8,7 @@ import { EquipmentArchiveVisibility } from './EquipmentArchive'
 import { EquipmentGrid } from './EquipmentGrid'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import { equipmentFolderPath, type EquipmentLocation, type LocalEquipmentScope } from './equipmentLocation'
-import { createEquipmentSearchIndex, type EquipmentSearchCollection } from './equipmentSearch'
+import { createEquipmentSearchIndex, marketSearchCollection, type EquipmentSearch, type EquipmentSearchCollection } from './equipmentSearch'
 import { CustomEquipmentActions, readLocalEquipmentHint, readLocalEquipmentLibrary, type EquipmentLibrary } from './LocalEquipmentPage'
 import { favoritePrice, readMarketFavoriteHint, readMarketFavorites, type MarketFavorites } from './MarketFavoriteLibrary'
 
@@ -18,6 +18,7 @@ interface OverviewCard {
 }
 
 export function EquipmentOverview(props: {
+  search: EquipmentSearch
   initialSearch?: { root: EquipmentLocation['source']; query: string }
   t: Translate; locked: boolean; realm: MarketRealm; onRealmChange: (realm: MarketRealm) => void
   onCustom: (action: 'add' | 'catalog') => void
@@ -29,14 +30,14 @@ export function EquipmentOverview(props: {
   const marketFailed = signal(false)
   const visibleMarket = computed(() => market()?.realm === props.realm ? market() : null)
   const showArchived = signal(false)
-  const search = signal('')
+  const search = props.search
   const sourceFilter = signal<EquipmentLocation['source'] | undefined>(undefined)
   const query = computed(() => normalizeEquipmentLibraryQuery(search()))
-  const searchStarted = signal(false)
+  const searchStarted = signal(!!query())
   effect(() => {
     const initial = props.initialSearch
     sourceFilter.set(initial?.root)
-    if (initial) { search.set(initial.query); searchStarted.set(true) }
+    if (initial) searchStarted.set(true)
   })
   const selectedId = signal<string | null>(null)
   let mounted = true
@@ -69,8 +70,7 @@ export function EquipmentOverview(props: {
   const buildIndex = localIndex('build'), customIndex = localIndex('custom')
   const marketCollection = computed((): EquipmentSearchCollection | null => {
     const library = visibleMarket()
-    return library ? { scope: { root: 'market', realm: library.realm }, folders: library.folders,
-      items: library.items.map(item => ({ ...item, id: item.listingId })) } : null
+    return library ? marketSearchCollection(library) : null
   })
   const marketIndex = createEquipmentSearchIndex(searchStarted, marketCollection)
   const searching = () => !!query() && ((!!local()?.build && buildIndex() === undefined)

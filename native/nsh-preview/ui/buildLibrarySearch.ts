@@ -2,6 +2,14 @@ import { decodeCodeToXml } from '@/engine/buildCode'
 import { getPobXmlDirectChildren, parsePobXml, type PobXmlElement } from '@/engine/pobXmlAst'
 import { resolveTreeAscendancy, resolveTreeClass, type TreeClassCatalog } from '@/engine/treeClassResolution'
 
+export const BUILD_CENTER_PAGE_SIZE = 8
+
+export function buildCenterNavigation(page: number, menu: string, total: number, targetPage = page) {
+  const pages = Math.max(1, Math.ceil(total / BUILD_CENTER_PAGE_SIZE))
+  const nextPage = Math.max(1, Math.min(targetPage, pages))
+  return { page: nextPage, pages, menu: nextPage === page ? menu : '' }
+}
+
 export interface BuildSearchDetails {
   version: string
   names: string[]

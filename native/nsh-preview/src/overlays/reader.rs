@@ -342,13 +342,20 @@ fn isolated_reader_reads_resources_without_radar_rules() {
     assert!(snapshot["updatedAt"].as_u64().is_some());
     assert!(reader.rules.is_none());
 
+    reader.context.with(|ctx| {
+        ctx.eval::<(), _>("mockResources({life:0})").unwrap();
+    });
+    let empty_life = reader.resources().unwrap();
+    assert_eq!(empty_life["life"]["current"], 0);
+    assert_eq!(empty_life["life"]["percent"], 0);
+    assert_eq!(empty_life["mana"], snapshot["mana"]);
+
     for options in [
         "{missingPlayer:true}",
         "{wrongState:true}",
         "{emptyComponents:true}",
         "{wrongOwner:true}",
         "{unreadableMana:true}",
-        "{life:0}",
         "{maximumLife:0}",
         "{reservedFlat:-1}",
         "{reservedPercent:-1}",

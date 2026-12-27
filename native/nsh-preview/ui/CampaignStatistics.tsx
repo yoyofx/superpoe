@@ -1,11 +1,14 @@
-import { cleanup, computed, host, Scroll, signal, Text, View } from 'nsh'
-import { Action, Caption, row } from './controls'
+import { cleanup, computed, effect, host, Scroll, signal, Text, View } from 'nsh'
+import { currentWindow } from 'nsh/desktop'
+import { Action, Caption, dateLabel, row } from './controls'
 import type { Translate } from './editors'
 import { campaignChapters, ChooseClientLog } from './TimerWindow'
 
 interface CampaignRun {
   id: number
   status: 'completed'
+  startedAt: number
+  completedAt: number | null
   totalElapsedMs: number
   legacyInterludeMs?: number | null
   segments: Array<number | null>
@@ -87,6 +90,9 @@ export function CampaignStatistics(props: { t: Translate; enabled: boolean; lock
   }
   cleanup(() => { active = false; if (timeout !== undefined) clearTimeout(timeout) })
   void refresh()
+  const window = currentWindow()
+  const focused = computed(() => window.state()?.focused)
+  effect(() => { if (focused()) void refresh() })
   const stat = (label: string, value: string, note: string) => <View style={{ flexGrow: 1, minWidth: 150, gap: 6,
     padding: 16, borderRightWidth: 1, borderColor: '#333333', backgroundColor: '#111111' }}>
     <Caption value={label} color="#bbbbbb" /><Text style={{ color: '#f1f1f1', fontSize: 23 }}>{value}</Text>
@@ -134,24 +140,29 @@ export function CampaignStatistics(props: { t: Translate; enabled: boolean; lock
         {[t('Chapter', '章节', '章節', '장'), t('Best', '最快', '最快', '최고'), t('Average', '平均', '平均', '평균'), t('Latest', '最近一次', '最近一次', '최근'), t('Count', '记录数', '記錄數', '기록 수')].map(label => <Text style={{ flex: 1, color: '#aaaaaa', fontSize: 12 }}>{label}</Text>)}
       </View>
       {chapterStats().map(item => <View style={{ ...row, padding: 9, backgroundColor: '#111111' }}>
-        {[item.name, duration(item.best), duration(item.average), duration(item.latest), String(item.count)].map(value => <Text style={{ flex: 1, color: '#d2d2d2', fontSize: 12 }}>{value}</Text>)}
+        {[item.name, duration(item.best), duration(item.average), duration(item.latest), String(item.count || '—')].map(value => <Text style={{ flex: 1, color: '#d2d2d2', fontSize: 12 }}>{value}</Text>)}
       </View>)}
     </View>
     <Text style={{ color: '#dddddd', fontSize: 16 }}>{t('Run history', '历史成绩', '歷史成績', '기록 내역')}</Text>
     <If when={!runs().length && !loading()}><Caption value={t('No completed runs yet.', '还没有完成记录。', '還沒有完成記錄。', '아직 완료한 기록이 없습니다.')} /></If>
     {visible().map(run => <View style={{ gap: 8, padding: 10, borderWidth: 1, borderRadius: 12, borderColor: '#333333', backgroundColor: '#111111' }}>
       <View style={{ ...row, justifyContent: 'space-between' }}>
-        <Caption value={t('Run #', '记录 #', '記錄 #', '기록 #') + run.id} />
-        <Text style={{ color: '#f1f1f1', fontSize: 14 }}>{duration(run.totalElapsedMs)}</Text>
+        <View style={{ gap: 3 }}>
+          <Caption value={t('Completed at ', '完成于 ', '完成於 ', '완료 시간 ') + dateLabel(run.completedAt, true)} />
+          <Caption value={t('Run #', '记录 #', '記錄 #', '기록 #') + run.id} />
+        </View>
+        <Text style={{ color: fullRun(run) && run.totalElapsedMs === best() ? '#7ed6ab' : '#f1f1f1', fontSize: 14 }}>{duration(run.totalElapsedMs)}</Text>
         <Caption value={fullRun(run)
           ? t('Full route', '全章节', '全章節', '전체 경로') : t('Partial route', '部分章节', '部分章節', '일부 경로')} />
         <Action label={expanded() === run.id ? t('Collapse details', '收起章节明细', '收起章節明細', '구간 접기') : t('Expand details', '展开章节明细', '展開章節明細', '구간 펼치기')}
           accessibilityLabel={(expanded() === run.id ? t('Collapse run ', '收起记录 ', '收起記錄 ', '기록 접기 ') : t('Expand run ', '展开记录 ', '展開記錄 ', '기록 펼치기 ')) + run.id}
           onPress={() => expanded.set(expanded() === run.id ? null : run.id)} />
       </View>
-      <If when={expanded() === run.id}><View style={row}>{chapterNames().map((name, index) => <Caption value={name + ' · ' + duration(run.segments[index])} />)}
+      <If when={expanded() === run.id}><View style={row}>{chapterNames().map((name, index) => <Caption value={name + ' · ' + duration(run.segments[index] || null)} />)}
         <If when={run.legacyInterludeMs != null}><Caption value={t('Legacy interlude', '旧版幕间', '舊版幕間', '이전 막간') + ' · ' + duration(run.legacyInterludeMs)} /></If>
-      </View></If>
+      </View>
+        <Caption value={t('Started at ', '开始于 ', '開始於 ', '시작 시간 ') + dateLabel(run.startedAt, true)} />
+      </If>
     </View>)}
     <If when={pageCount() > 1}><View style={row}>
       <Caption value={`${page() + 1} / ${pageCount()}`} />

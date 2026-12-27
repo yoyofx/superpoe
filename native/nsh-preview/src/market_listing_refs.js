@@ -80,5 +80,14 @@
     if (mods.length) result.mods = mods
     return Object.keys(result).length ? result : null
   }
-  return { selector, reference, preview }
+  function listings(realm, queryId) {
+    return Array.from(document.querySelectorAll(selector)).filter(card => card.getClientRects().length > 0)
+      .slice(0, 100).flatMap((card, index) => {
+        const ref = reference(card, realm, queryId)
+        if (!ref) return []
+        const display = preview(card)
+        return [{ position: index + 1, ...ref, ...(display ? { preview: display } : {}) }]
+      })
+  }
+  return { selector, reference, preview, listings }
 })

@@ -16,8 +16,8 @@ function categoryKind(category: string | undefined): EquipmentLibrarySlotKind | 
   if (normalized === 'accessory.ring' || normalized === 'jewellery.ring') return 'ring'
   if (normalized === 'accessory.amulet' || normalized === 'jewellery.amulet') return 'amulet'
   if (normalized === 'accessory.belt' || normalized === 'jewellery.belt') return 'belt'
-  if (normalized.startsWith('jewellery.charm')) return 'charm'
-  if (normalized.startsWith('flask.')) return 'flask'
+  if (normalized === 'flask.charm' || normalized.startsWith('jewellery.charm')) return 'charm'
+  if (normalized === 'flask' || normalized.startsWith('flask.')) return 'flask'
   return null
 }
 

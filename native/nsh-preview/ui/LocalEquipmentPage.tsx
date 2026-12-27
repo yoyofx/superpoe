@@ -21,6 +21,9 @@ import { EquipmentOpenSourceAction } from './EquipmentOpenSource'
 import { EquipmentOriginalText, EquipmentOriginalTextAction } from './EquipmentOriginalText'
 import { EquipmentSimilarSearchAction } from './EquipmentSimilarSearch'
 import { equipmentFolderPath, type EquipmentFolder, type LocalEquipmentScope } from './equipmentLocation'
+import { createEquipmentSearchIndex, type EquipmentSearch, type EquipmentSearchCollection } from './equipmentSearch'
+import { filterLocalEquipment } from './equipmentSearchModel'
+import { normalizeEquipmentLibraryQuery } from '@/engine/equipmentLibrarySearch'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import type { EquipmentHint } from './EquipmentTooltip'
 import type { EquipmentTrialTarget } from './equipmentTrial'
@@ -77,6 +80,7 @@ export function CustomEquipmentActions(props: { t: Translate; disabled: boolean;
 }
 
 export function LocalEquipmentPage(props: {
+  search: EquipmentSearch
   initialAction?: 'add' | 'catalog'; onActionHandled?: () => void
   t: Translate; locked: boolean; scope: LocalEquipmentScope; initialItemId?: string; session?: ActiveBuildSession | null; revision?: number; buildName?: string
   onOpenBuild?: (id: string) => void; onApplyTrial?: (target: EquipmentTrialTarget) => boolean; onWriting?: (writing: boolean) => void
@@ -105,8 +109,13 @@ export function LocalEquipmentPage(props: {
   const deleteError = signal(false)
   const showArchived = signal(false)
   const archiveError = signal(false)
-  const search = signal('')
-  const query = computed(() => search().trim().toLocaleLowerCase())
+  const search = props.search
+  const query = computed(() => normalizeEquipmentLibraryQuery(search()))
+  const searchStarted = signal(!!query())
+  const searchCollection = computed((): EquipmentSearchCollection => ({ scope: { root: scope }, ...library() }))
+  const searchIndex = createEquipmentSearchIndex(searchStarted, searchCollection)
+  const searching = () => !!query() && searchIndex() === undefined
+  const searchFailed = () => !!query() && searchIndex() === null
   const visiblePath = () => movePath() ?? path()
   const folderId = () => visiblePath().at(-1)?.id
   const childFolders = computed(() => library().folders.filter(({ parentId }) => parentId === folderId()))
@@ -114,12 +123,9 @@ export function LocalEquipmentPage(props: {
     const currentFolder = folderId() ?? null
     return library().items.filter(({ folderId }) => (folderId ?? null) === currentFolder)
   })
-  const matchingItems = computed(() => {
-    const text = query()
-    const includeArchived = showArchived()
-    return folderItems().filter(({ archived, name, baseType }) =>
-      (includeArchived || !archived) && (!text || name.toLocaleLowerCase().includes(text) || baseType.toLocaleLowerCase().includes(text)))
-  })
+  const matchingItems = computed(() => filterLocalEquipment(
+    library().items, folderId() ?? null, showArchived(), query(), searchIndex(),
+  ))
   const openFolder = (name: string) => t('Open folder: ', '打开目录：', '開啟目錄：', '폴더 열기: ') + name
   const gridItems = computed(() => movePath() ? [] : matchingItems().map(({ id, name, baseType, archived }) => ({
     id, baseType, archived,
@@ -189,12 +195,26 @@ export function LocalEquipmentPage(props: {
     if (!error()) chooseCustom(action)
   })
 
+  function syncVisibleSelection() {
+    if (query() && searchIndex() == null) return
+    const visible = new Set(matchingItems().map(item => item.id))
+    const current = selectedIds()
+    const remaining = current.filter(id => visible.has(id))
+    if (remaining.length !== current.length) selectedIds.set(remaining)
+    const selectedId = detail()?.summary.id
+    if (selectedId && !visible.has(selectedId)) detail.set(null)
+  }
+
+  effect(() => {
+    if (!query() || movePath() || searchIndex() == null) return
+    syncVisibleSelection()
+  })
+
   function changeSearch(value: string) {
     if (browsingLocked() || movePath()) return
     search.set(value)
-    selectedIds.set(selectedIds().filter(id => matchingItems().some(item => item.id === id)))
-    const selectedId = detail()?.summary.id
-    if (selectedId && !matchingItems().some(({ id }) => id === selectedId)) detail.set(null)
+    if (query()) searchStarted.set(true)
+    syncVisibleSelection()
   }
 
   async function open(id: string) {
@@ -368,7 +388,7 @@ export function LocalEquipmentPage(props: {
     if (browsingLocked() || movePath()) return
     const show = !showArchived()
     showArchived.set(show)
-    selectedIds.set(selectedIds().filter(id => matchingItems().some(item => item.id === id)))
+    syncVisibleSelection()
     if (!show && detail()?.summary.archived) detail.set(null)
   }
 
@@ -383,7 +403,7 @@ export function LocalEquipmentPage(props: {
         }, { timeout: 0 }) as EquipmentSummary
         updateSummary(summary)
         detail.set(summary.archived && !showArchived() ? null : { ...selected, summary })
-        selectedIds.set(selectedIds().filter(id => matchingItems().some(item => item.id === id)))
+        syncVisibleSelection()
       })
     } catch { archiveError.set(true) }
   }
@@ -418,6 +438,7 @@ export function LocalEquipmentPage(props: {
           detail.set({ ...selected, tags })
         }
         metadataDraft.set(null)
+        if (searchStarted()) library.set({ ...library() })
       })
     } catch { metadataError.set(true) }
   }
@@ -591,8 +612,8 @@ export function LocalEquipmentPage(props: {
       <If when={scope === 'custom' && !movePath()}>
         <CustomEquipmentActions t={t} disabled={browsingLocked()} onChoose={chooseCustom} />
       </If>
-      <If when={scope === 'build' && !movePath()}>
-        <Field label={t('Search this folder by name or base type', '按名称或底材搜索当前目录', '依名稱或底材搜尋目前目錄', '이 폴더에서 이름 또는 베이스 유형으로 검색')}
+      <If when={!movePath()}>
+        <Field label={t('Search this folder by name, base type, modifier, tag, or note', '按名称、底材、词缀、标签或备注搜索当前目录', '依名稱、底材、詞綴、標籤或備註搜尋目前目錄', '이 폴더에서 이름, 베이스, 속성, 태그 또는 메모로 검색')}
           value={search()} onChange={changeSearch} disabled={browsingLocked()} />
         <Action label={t('Clear equipment search', '清除装备搜索', '清除裝備搜尋', '장비 검색 지우기')}
           disabled={browsingLocked() || !search()} onPress={() => changeSearch('')} />
@@ -609,6 +630,11 @@ export function LocalEquipmentPage(props: {
       </If>
     </View>
     <If when={error()}><Caption value={t('Could not read equipment.', '无法读取装备。', '無法讀取裝備。', '장비를 읽을 수 없습니다.')} /></If>
+    <If when={searching()}><Caption value={t('Searching equipment…', '正在搜索装备…', '正在搜尋裝備…', '장비를 검색하는 중…')} /></If>
+    <If when={searchFailed()}><View style={row}>
+      <Caption value={t('Could not search this equipment library.', '无法搜索此装备库。', '無法搜尋此裝備庫。', '이 장비 보관함을 검색할 수 없습니다.')} />
+      <Action label={t('Retry search', '重试搜索', '重試搜尋', '검색 다시 시도')} disabled={browsingLocked()} onPress={() => library.set({ ...library() })} />
+    </View></If>
     <If when={customStatus() === 'saved'}><Caption value={t('Custom equipment added.', '自定义装备已新增。', '自訂裝備已新增。', '사용자 지정 장비를 추가했습니다.')} /></If>
     <If when={customStatus() === 'existing'}><Caption value={t('This custom equipment already exists. Kept the existing entry.', '此自定义装备已存在，已保留原条目。', '此自訂裝備已存在，已保留原項目。', '이미 있는 사용자 지정 장비입니다. 기존 항목을 유지했습니다.')} /></If>
     <If when={customStatus() === 'updated'}><Caption value={t('Custom equipment updated.', '自定义装备已更新。', '自訂裝備已更新。', '사용자 지정 장비를 업데이트했습니다.')} /></If>
@@ -702,7 +728,7 @@ export function LocalEquipmentPage(props: {
       </View>
       <If when={deleteError()}><Caption value={t('Could not remove the source.', '无法移除该来源。', '無法移除該來源。', '출처를 제거할 수 없습니다.')} /></If>
     </If>
-    <If when={!customDraft() && !orderingFolders() && !movePath() && !loading() && !error() && !matchingItems().length && (query() || !childFolders().length)}>
+    <If when={!customDraft() && !orderingFolders() && !movePath() && !loading() && !error() && !searching() && !searchFailed() && !matchingItems().length && (query() || !childFolders().length)}>
       <Caption value={query() ? t('No matching equipment in this folder.', '当前目录没有匹配的装备。', '目前目錄沒有符合的裝備。', '이 폴더에 일치하는 장비가 없습니다.')
         : folderItems().length ? t('No unarchived equipment in this folder.', '当前目录没有未归档装备。', '目前目錄沒有未歸檔裝備。', '이 폴더에 보관되지 않은 장비가 없습니다.') : folderId()
         ? t('This folder is empty.', '此目录为空。', '此目錄為空。', '이 폴더는 비어 있습니다.')

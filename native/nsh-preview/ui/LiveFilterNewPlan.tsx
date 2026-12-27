@@ -76,7 +76,8 @@ export function LiveFilterNewPlan(props: {
   const commands = computed((): LiveFilterCommand[] => {
     const group = t('Plan', '方案', '方案', '계획')
     const entries: LiveFilterCommand[] = []
-    if (canSave()) entries.push({ id: 'save', label: t('Save plan', '保存方案', '儲存方案', '계획 저장'), group, run: save })
+    if (canSave()) entries.push({ id: 'save', label: t('Save plan', '保存方案', '儲存方案', '계획 저장'), group, run: requestSave })
+    if (previewInputs()) entries.push({ id: 'preview', label: t('Generate preview', '生成预览', '產生預覽', '미리보기 생성'), group, run: generate })
     entries.push({ id: 'cancel', label: t('Cancel new filter plan', '取消新建方案', '取消新建方案', '새 계획 취소'), group, run: props.onCancel })
     entries.push(baseSection.command())
     if (base()) entries.push({ id: 'skipped', group: t('Edit', '编辑', '編輯', '편집'),
@@ -199,7 +200,7 @@ export function LiveFilterNewPlan(props: {
       <Field label={t('Plan league', '方案赛季', '方案賽季', '계획 리그')} value={league()} onChange={league.set} disabled={props.locked} />
       <Action label={t('Generate filter preview', '生成过滤器预览', '產生過濾器預覽', '필터 미리보기 생성')}
         disabled={!previewInputs()} onPress={generate} />
-      <Action label={t('Save new filter plan', '保存新过滤器方案', '儲存新過濾器方案', '새 필터 계획 저장')} onPress={save}
+      <Action label={t('Save new filter plan', '保存新过滤器方案', '儲存新過濾器方案', '새 필터 계획 저장')} onPress={requestSave}
         disabled={!editorReady() || !canSave()} />
       <Action label={t('Cancel new filter plan', '取消新建方案', '取消新建方案', '새 계획 취소')} onPress={props.onCancel} disabled={props.locked} />
     </View>
