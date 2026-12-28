@@ -15,6 +15,7 @@ import { GameOverlaysPage } from '@/components/overlays/GameOverlaysPage'
 import { CampaignStatisticsPage } from '@/components/story/CampaignStatisticsPage'
 import { EquipmentLibraryPage } from '@/components/EquipmentLibraryPage'
 import { MacroPage } from '@/components/MacroPage'
+import { ControllerCoopPage } from '@/components/ControllerCoopPage'
 import { NewBuildDialog, type NewBuildInput } from '@/components/NewBuildDialog'
 import { UnifiedImportDialog, type ImportConfirmation } from '@/components/UnifiedImportDialog'
 import { importPobBuildCode } from '@/engine/importPobBuildCode'
@@ -1251,6 +1252,8 @@ function AuthenticatedWorkspace() {
           ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'macros'
           ? <MacroPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
+        : screen === 'controller-coop'
+          ? <ControllerCoopPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'reference'
           ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceOpenRequest.site} openRequestId={referenceOpenRequest.id} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'about' || screen === 'changelog'

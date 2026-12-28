@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartNoAxesCombined } from 'lucide-react'
-import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FileText, FolderOpen, Headphones, Info, Keyboard, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
+import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FileText, FolderOpen, Gamepad2, Headphones, Info, Keyboard, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
 import { useGlobalNavigation } from '@/components/GlobalNavigation'
 import { TreeAssetImage } from '@/components/TreeAssetImage'
@@ -50,7 +50,7 @@ interface BuildCenterProps {
   onLaunchGame: () => void
 }
 
-export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'changelog' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays' | 'macros'
+export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'changelog' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays' | 'controller-coop' | 'macros'
 
 interface BuildCenterNavProps {
   active: BuildCenterNavPage
@@ -151,6 +151,9 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
             <span className="build-center-nav-tooltip" role="tooltip">{l('Configure and preview the in-game map radar and map timer.', '设置并预览游戏内的地图雷达和地图计时器', '設定並預覽遊戲內的地圖雷達和地圖計時器', '게임 내 지도 레이더와 지도 타이머를 설정하고 미리 봅니다.')}</span>
           </span>
         </button>
+        {navigation && <button type="button" className={active === 'controller-coop' ? 'active' : ''} aria-current={active === 'controller-coop' ? 'page' : undefined} onClick={() => navigation.onNavigate('controller-coop')}>
+          <span className="build-center-nav-main"><Gamepad2 aria-hidden="true" /><span>{l('Controller Co-op', '手柄双开', '手柄雙開', '컨트롤러 협동')}</span></span>
+        </button>}
         <button className={active === 'macros' ? 'active' : ''} aria-current={active === 'macros' ? 'page' : undefined} onClick={onMacros}>
           <span className="build-center-nav-main"><Keyboard aria-hidden="true" /><span>{l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Record and run keyboard or controller sequences.', '录制并执行键盘或手柄操作序列。', '錄製並執行鍵盤或手柄操作序列。', '키보드 또는 컨트롤러 순서를 녹화하고 실행합니다.')}</span></span>
         </button>
