@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Settings2, Timer } from 'lucide-react'
 
-export function MapTimerCard({ overlaysEnabled, onError, toolbarControl }: {
+export function MapTimerCard({ overlaysEnabled, onError, toolbarControl, toolbarVisibilityControl }: {
   overlaysEnabled: boolean
   onError: (message: string) => void
   toolbarControl: ReactNode
+  toolbarVisibilityControl?: ReactNode
 }) {
   const desktop = window.pob2Desktop
   const [visible, setVisible] = useState<boolean | null>(null)
@@ -53,11 +54,11 @@ export function MapTimerCard({ overlaysEnabled, onError, toolbarControl }: {
   return <section className="sg-control game-overlay-card" aria-labelledby="game-timer-title">
     <div className="sg-control-heading">
       <h2 id="game-timer-title"><Timer size={19} aria-hidden="true" />地图计时器</h2>
-      <button type="button" role="switch" aria-labelledby="game-timer-title" aria-checked={visible === true}
+      <div className="sg-control-heading-actions">{toolbarVisibilityControl}<button type="button" role="switch" aria-labelledby="game-timer-title" aria-checked={visible === true}
         aria-describedby="game-timer-description game-timer-status" className="sg-control-switch"
         disabled={pending || visible === null || (!overlaysEnabled && !visible)} onClick={() => void toggle()}>
         <span className="sg-control-track" aria-hidden="true" />{visible ? '已开启' : '已关闭'}
-      </button>
+      </button></div>
     </div>
     <p id="game-timer-description" className="sg-control-description">显示异界地图用时、剧情开荒计时或系统时间。</p>
     {toolbarControl}

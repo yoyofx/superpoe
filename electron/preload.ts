@@ -1,12 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import './gameRadarPreload.js'
 import type { AgentBridge, AgentConversation } from '../src/types/agent.js'
-import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayClickFeatureId } from '../src/types/gameOverlays.js'
+import type { GameOverlayClickAction, GameOverlayClickActions, GameOverlayClickFeatureId, GameOverlayFeatureId, GameOverlayToolbarVisibility } from '../src/types/gameOverlays.js'
 
 contextBridge.exposeInMainWorld('pob2GameOverlays', {
   getToolbarActions: () => ipcRenderer.invoke('game-overlays:get-toolbar-actions') as Promise<GameOverlayClickActions | null>,
   setToolbarAction: (id: GameOverlayClickFeatureId, action: GameOverlayClickAction) =>
     ipcRenderer.invoke('game-overlays:set-toolbar-action', id, action) as Promise<GameOverlayClickActions>,
+  getToolbarVisibility: () => ipcRenderer.invoke('game-overlays:get-toolbar-visibility') as Promise<GameOverlayToolbarVisibility | null>,
+  setToolbarVisibility: (id: GameOverlayFeatureId, visible: boolean) =>
+    ipcRenderer.invoke('game-overlays:set-toolbar-visibility', id, visible) as Promise<GameOverlayToolbarVisibility>,
   setEnabled: (enabled: boolean) => ipcRenderer.invoke('game-overlays:set-enabled', enabled) as Promise<void>,
   openReferenceOverlay: () => ipcRenderer.invoke('reference-overlay:open') as Promise<void>,
   openEquipmentCalculator: () => ipcRenderer.invoke('equipment-calculator:open') as Promise<void>,
@@ -14,6 +17,11 @@ contextBridge.exposeInMainWorld('pob2GameOverlays', {
     const handler = () => callback()
     ipcRenderer.on('game-overlays:open-requested', handler)
     return () => { ipcRenderer.removeListener('game-overlays:open-requested', handler) }
+  },
+  onOpenMacrosRequested: (callback: () => void) => {
+    const handler = () => callback()
+    ipcRenderer.on('game-overlays:open-macros-requested', handler)
+    return () => { ipcRenderer.removeListener('game-overlays:open-macros-requested', handler) }
   },
 })
 
@@ -145,6 +153,7 @@ contextBridge.exposeInMainWorld('pob2Macros', {
   cancelCapture: () => ipcRenderer.invoke('macro:cancel-capture') as Promise<void>,
   startRecording: (payload: { mode: import('../src/types/macro.js').MacroInputMode; macroId: string; triggerCode?: string }) => ipcRenderer.invoke('macro:start-recording', payload) as Promise<import('../src/types/macro.js').MacroState>,
   stopRecording: () => ipcRenderer.invoke('macro:stop-recording') as Promise<{ state: import('../src/types/macro.js').MacroState; steps: import('../src/types/macro.js').MacroStep[] }>,
+  start: (id: string) => ipcRenderer.invoke('macro:start', id) as Promise<import('../src/types/macro.js').MacroState>,
   stop: (id: string) => ipcRenderer.invoke('macro:stop', id) as Promise<import('../src/types/macro.js').MacroState>,
   stopAll: () => ipcRenderer.invoke('macro:stop-all') as Promise<void>,
   onStateChanged: (callback: (state: import('../src/types/macro.js').MacroState) => void) => {

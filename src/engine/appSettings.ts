@@ -1,5 +1,6 @@
 import type { BuildRealm } from '@/types/tree'
 import { mapSystemRealm } from '@/engine/systemLocale'
+import { DEFAULT_PRICE_CHECK_HOTKEY } from '@/types/market'
 
 export type UpdateChannel = 'release' | 'dev'
 
@@ -10,6 +11,7 @@ export const UI_SCALE_STEP_PERCENT = 5
 
 const APP_SETTINGS_STORAGE_KEY = 'superpoe-global-settings'
 const UI_SCALE_PREFERENCE_VERSION = 1
+const PRICE_CHECK_HOTKEY_PREFERENCE_VERSION = 1
 
 export interface AppSettings {
   defaultRealm: BuildRealm
@@ -37,7 +39,7 @@ function getDefaultAppSettings(): AppSettings {
     updateCheckIntervalMinutes: 60,
     proxyDomains: [],
     priceCheckEnabled: true,
-    priceCheckHotkey: 'Ctrl+D',
+    priceCheckHotkey: DEFAULT_PRICE_CHECK_HOTKEY,
     analyticsEnabled: true,
   }
 }
@@ -49,6 +51,7 @@ interface SettingsStorage {
 
 interface StoredAppSettings extends Partial<AppSettings> {
   uiScalePreferenceVersion?: number
+  priceCheckHotkeyPreferenceVersion?: number
 }
 
 export function normalizeUiScalePercent(value: unknown): number {
@@ -66,6 +69,8 @@ export function loadAppSettings(storage: SettingsStorage | undefined = typeof lo
     // unversioned value as the legacy default, while preserving values saved
     // after the user has explicitly chosen a scale.
     const hasLegacyDefaultScale = parsed.uiScalePreferenceVersion !== UI_SCALE_PREFERENCE_VERSION && parsed.uiScalePercent === 120
+    const savedHotkey = typeof parsed.priceCheckHotkey === 'string' ? parsed.priceCheckHotkey.trim().slice(0, 64) : ''
+    const hasLegacyDefaultHotkey = parsed.priceCheckHotkeyPreferenceVersion === undefined && /^ctrl\s*\+\s*d$/i.test(savedHotkey)
     return {
       defaultRealm: parsed.defaultRealm === 'cn' || parsed.defaultRealm === 'global' ? parsed.defaultRealm : defaults.defaultRealm,
       gameDirectories: {
@@ -80,7 +85,7 @@ export function loadAppSettings(storage: SettingsStorage | undefined = typeof lo
         ? parsed.proxyDomains.filter((d): d is string => typeof d === 'string' && d.trim().length > 0).map((d) => d.trim().replace(/\/+$/, ''))
         : [],
       priceCheckEnabled: typeof parsed.priceCheckEnabled === 'boolean' ? parsed.priceCheckEnabled : defaults.priceCheckEnabled,
-      priceCheckHotkey: typeof parsed.priceCheckHotkey === 'string' && parsed.priceCheckHotkey.trim() ? parsed.priceCheckHotkey.trim().slice(0, 64) : defaults.priceCheckHotkey,
+      priceCheckHotkey: savedHotkey && !hasLegacyDefaultHotkey ? savedHotkey : defaults.priceCheckHotkey,
       analyticsEnabled: typeof parsed.analyticsEnabled === 'boolean' ? parsed.analyticsEnabled : defaults.analyticsEnabled,
     }
   } catch {
@@ -91,7 +96,11 @@ export function loadAppSettings(storage: SettingsStorage | undefined = typeof lo
 export function saveAppSettings(settings: AppSettings, storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
   if (!storage) return
   try {
-    storage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify({ ...settings, uiScalePreferenceVersion: UI_SCALE_PREFERENCE_VERSION }))
+    storage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify({
+      ...settings,
+      uiScalePreferenceVersion: UI_SCALE_PREFERENCE_VERSION,
+      priceCheckHotkeyPreferenceVersion: PRICE_CHECK_HOTKEY_PREFERENCE_VERSION,
+    }))
   } catch {
     // Keep the in-memory settings usable when persistent storage is unavailable.
   }

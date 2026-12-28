@@ -1,5 +1,10 @@
 import type { ReferenceCategory, ReferenceSiteConfig } from '@/types/reference'
 
+const NEW_REFERENCE_SITES: readonly ReferenceSiteConfig[] = [
+  { id: 'qiandao', name: '千岛', url: 'https://qiandao.com/currency/currency-zone?islandId=301000', builtIn: true, category: 'trade' },
+  { id: 'baicai', name: '白菜', url: 'https://www.poe2ggg.com/?lang=cn', builtIn: true, category: 'tools' },
+]
+
 export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = [
   { id: 'ninja', name: 'Ninja builds', url: 'https://ninja.710421059.xyz/poe2/builds', builtIn: true, category: 'builds' },
   { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/cn/', builtIn: true, category: 'database' },
@@ -13,12 +18,14 @@ export const DEFAULT_REFERENCE_SITES: readonly ReferenceSiteConfig[] = [
   { id: 'official', name: 'Path of Exile 2', url: 'https://pathofexile2.com/en', builtIn: true, category: 'official' },
   { id: 'official-patch-notes', name: '官方补丁', url: 'https://pathofexile2.com/community/patch-notes', builtIn: true, category: 'official' },
   { id: 'cn-official', name: 'PoE2 国服官网', url: 'https://poe2.qq.com/main.shtml', builtIn: true, category: 'official' },
+  ...NEW_REFERENCE_SITES,
 ]
 
 const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
 const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
 const REFERENCE_FAVORITES_STORAGE_KEY = 'superpoe-reference-favorites'
-const MAX_REFERENCE_SITES = 24
+const REFERENCE_SITES_VERSION = 1
+const MAX_REFERENCE_SITES = 24 + NEW_REFERENCE_SITES.length
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
 
@@ -77,12 +84,25 @@ export function loadReferenceSites(storage: SettingsStorage | undefined = typeof
   try {
     const raw = storage.getItem(REFERENCE_SITES_STORAGE_KEY)
     if (!raw) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
-    const sites = normalizeReferenceSites(JSON.parse(raw)).filter(site => !(site.id === 'pobr' && site.builtIn === true))
+    const stored = JSON.parse(raw)
+    const isCurrent = stored?.version === REFERENCE_SITES_VERSION && Array.isArray(stored.sites)
+    const sites = normalizeReferenceSites(isCurrent ? stored.sites : stored).filter(site => !(site.id === 'pobr' && site.builtIn === true))
     if (sites.length === 0) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
+    if (isCurrent) return sites
     const isLegacyDefaultPair = sites.length === 2
       && sites[0]?.id === 'ninja' && sites[0]?.url === 'https://ninja.710421059.xyz/poe2/builds'
       && sites[1]?.id === 'poe2db' && sites[1]?.url === 'https://poe2db.tw/cn/'
-    return isLegacyDefaultPair ? DEFAULT_REFERENCE_SITES.map((site) => ({ ...site })) : sites
+    if (isLegacyDefaultPair) {
+      const defaults = DEFAULT_REFERENCE_SITES.map(site => ({ ...site }))
+      saveReferenceSites(defaults, storage)
+      return defaults
+    }
+    const additions = NEW_REFERENCE_SITES.filter(defaultSite => !sites.some(site => (
+      site.id === defaultSite.id || new URL(site.url).href === defaultSite.url
+    )))
+    const migrated = normalizeReferenceSites([...sites, ...additions])
+    saveReferenceSites(migrated, storage)
+    return migrated
   } catch {
     return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   }
@@ -91,7 +111,7 @@ export function loadReferenceSites(storage: SettingsStorage | undefined = typeof
 export function saveReferenceSites(sites: readonly ReferenceSiteConfig[], storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
   if (!storage) return
   try {
-    storage.setItem(REFERENCE_SITES_STORAGE_KEY, JSON.stringify(normalizeReferenceSites(sites)))
+    storage.setItem(REFERENCE_SITES_STORAGE_KEY, JSON.stringify({ version: REFERENCE_SITES_VERSION, sites: normalizeReferenceSites(sites) }))
   } catch {
     // Keep the in-memory list usable when persistent storage is unavailable.
   }

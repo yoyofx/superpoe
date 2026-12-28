@@ -1,5 +1,6 @@
 import { BrowserWindow, shell, WebContentsView, type Rectangle, type WebContents } from 'electron'
 import { readPoeNinjaExport } from './poeNinjaCharacterPage.js'
+import { parsePoeNinjaCharacterUrl } from './poeNinjaClient.js'
 
 import type {
   ReferenceBrowserState,
@@ -24,6 +25,21 @@ const REFERENCE_CATEGORIES: readonly ReferenceCategory[] = ['builds', 'database'
 
 function isReferenceCategory(value: unknown): value is ReferenceCategory {
   return typeof value === 'string' && REFERENCE_CATEGORIES.includes(value as ReferenceCategory)
+}
+
+function isPoeNinjaReferenceSite(siteId: string | undefined): boolean {
+  return siteId === 'ninja' || siteId === 'poe-ninja'
+}
+
+function isSamePoeNinjaCharacter(sourceUrl: string, currentUrl: string): boolean {
+  try {
+    const expected = parsePoeNinjaCharacterUrl(sourceUrl)
+    const current = parsePoeNinjaCharacterUrl(currentUrl)
+    if (expected.account !== current.account || expected.league !== current.league || expected.character !== current.character) return false
+    return new URL(sourceUrl).search === new URL(currentUrl).search
+  } catch {
+    return false
+  }
 }
 
 const POE_NINJA_IMPORT_SCRIPT = String.raw`(() => {
@@ -250,12 +266,11 @@ export class ReferenceViewManager {
   }
 
   async readOpenPoeNinjaCharacter(sourceUrl: string): Promise<string> {
-    const expected = sourceUrl.split('#')[0]
     for (const tab of this.tabs) {
       const contents = liveWebContents(tab.view)
-      if (tab.site?.id !== 'ninja' || !contents) continue
-      // Hashes point to sections of the same build. The query can select a different snapshot.
-      if (contents.getURL().split('#')[0] !== expected) continue
+      if (!isPoeNinjaReferenceSite(tab.site?.id) || !contents) continue
+      // Profile and builds routes can represent the same character. Hashes only point to sections, while the query can select a different snapshot.
+      if (!isSamePoeNinjaCharacter(sourceUrl, contents.getURL())) continue
       const build = await readPoeNinjaExport(contents)
       if (build) return build
     }
@@ -265,7 +280,7 @@ export class ReferenceViewManager {
   resetPoeNinjaImportButton(): void {
     for (const tab of this.tabs) {
       const contents = liveWebContents(tab.view)
-      if (tab.site?.id !== 'ninja' || !contents) continue
+      if (!isPoeNinjaReferenceSite(tab.site?.id) || !contents) continue
       void contents.mainFrame.executeJavaScript(POE_NINJA_IMPORT_RESET_SCRIPT, true)
         .then(() => this.injectPoeNinjaImportButton(tab))
         .catch(() => {
@@ -369,7 +384,7 @@ export class ReferenceViewManager {
   }
 
   private handlePoeNinjaImportUrl(tab: ReferenceTabRecord, value: string): boolean {
-    if (tab.site?.id !== 'ninja') return false
+    if (!isPoeNinjaReferenceSite(tab.site?.id)) return false
     try {
       const url = new URL(value)
       if (url.protocol !== POE_NINJA_IMPORT_SCHEME || url.hostname !== POE_NINJA_IMPORT_HOST) return false
@@ -384,7 +399,7 @@ export class ReferenceViewManager {
 
   private async injectPoeNinjaImportButton(tab: ReferenceTabRecord): Promise<void> {
     const contents = liveWebContents(tab.view)
-    if (tab.site?.id !== 'ninja' || !contents || contents.getURL() === '') return
+    if (!isPoeNinjaReferenceSite(tab.site?.id) || !contents || contents.getURL() === '') return
     try {
       await contents.mainFrame.executeJavaScript(POE_NINJA_IMPORT_SCRIPT, true)
     } catch {

@@ -62,5 +62,6 @@ export interface MacroState {
   capture: { mode: MacroInputMode } | null
   recording: { mode: MacroInputMode; macroId: string; steps: MacroStep[] } | null
   runningMacroIds: string[]
+  pausedMacroIds: string[]
   lastInput: MacroInputFeedback | null
 }

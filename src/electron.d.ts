@@ -34,10 +34,13 @@ declare global {
     pob2GameOverlays?: {
       getToolbarActions(): Promise<import('./types/gameOverlays').GameOverlayClickActions | null>
       setToolbarAction(id: import('./types/gameOverlays').GameOverlayClickFeatureId, action: import('./types/gameOverlays').GameOverlayClickAction): Promise<import('./types/gameOverlays').GameOverlayClickActions>
+      getToolbarVisibility(): Promise<import('./types/gameOverlays').GameOverlayToolbarVisibility | null>
+      setToolbarVisibility(id: import('./types/gameOverlays').GameOverlayFeatureId, visible: boolean): Promise<import('./types/gameOverlays').GameOverlayToolbarVisibility>
       setEnabled(enabled: boolean): Promise<void>
       openReferenceOverlay(): Promise<void>
       openEquipmentCalculator(): Promise<void>
       onOpenRequested(callback: () => void): () => void
+      onOpenMacrosRequested(callback: () => void): () => void
     }
     pob2EquipmentCalculator?: {
       close(): Promise<void>
@@ -305,6 +308,7 @@ declare global {
       cancelCapture(): Promise<void>
       startRecording(payload: { mode: import('./types/macro').MacroInputMode; macroId: string; triggerCode?: string }): Promise<import('./types/macro').MacroState>
       stopRecording(): Promise<{ state: import('./types/macro').MacroState; steps: import('./types/macro').MacroStep[] }>
+      start(id: string): Promise<import('./types/macro').MacroState>
       stop(id: string): Promise<import('./types/macro').MacroState>
       stopAll(): Promise<void>
       onStateChanged(callback: (state: import('./types/macro').MacroState) => void): () => void

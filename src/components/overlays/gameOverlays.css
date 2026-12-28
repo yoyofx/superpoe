@@ -550,6 +550,19 @@
 }
 
 .game-overlay-toolbar-action select:disabled { opacity: .55; }
+.game-overlays-card-grid .game-overlay-toolbar-visibility {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+}
+.game-overlay-tool-actions .game-overlay-toolbar-visibility {
+  flex: 1 0 100%;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+}
+
 
 .game-overlay-card .game-overlay-card-footer {
   display: flex;
@@ -937,3 +950,7 @@
 .game-overlay-preview-scene {
   background: radial-gradient(ellipse at 47% 58%, #131313 0%, #090909 54%, #010101 100%);
 }
+
+.sg-control-heading-actions { display: inline-flex; align-items: center; gap: 9px; }
+.game-overlay-tool-heading-actions { flex: 0 0 auto; display: inline-flex; align-items: center; margin-left: auto; }
+.game-overlay-tool-heading-actions .game-overlay-toolbar-visibility { transform: scale(.88); transform-origin: right center; }

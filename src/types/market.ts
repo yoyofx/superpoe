@@ -841,6 +841,8 @@ export interface TradeSearchResult {
   unresolvedModifierCount: number
 }
 
+export const DEFAULT_PRICE_CHECK_HOTKEY = 'Shift+Q'
+
 export interface PriceCheckOpenRequest {
   source: TradePriceCheckTarget
   mode?: PriceCheckMode

@@ -139,6 +139,28 @@ export const SITE_CATALOG: Record<string, SiteCatalogEntry> = {
       '공식 거래소 매물을 검색하고 판매자에게 연락합니다.',
     ],
   },
+  qiandao: {
+    category: 'trade',
+    icon: Store,
+    label: ['Qiandao', '千岛', '千島', 'Qiandao'],
+    description: [
+      'Path of Exile 2 trading and player community.',
+      '流放之路 2 交易集市与玩家社区。',
+      '流放之路 2 交易市集與玩家社群。',
+      '패스 오브 엑자일 2 거래소와 플레이어 커뮤니티입니다.',
+    ],
+  },
+  baicai: {
+    category: 'tools',
+    icon: ShieldCheck,
+    label: ['Cabbage Forge', '白菜', '白菜', 'Cabbage Forge'],
+    description: [
+      'Loot filters, crafting simulator and market prices.',
+      '掉落过滤器、模拟做装与物价行情。',
+      '掉落過濾器、模擬做裝與物價行情。',
+      '아이템 필터, 제작 시뮬레이터와 시세를 제공합니다.',
+    ],
+  },
   wiki: {
     category: 'database',
     icon: BookOpen,

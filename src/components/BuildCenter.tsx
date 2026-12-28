@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type MouseEvent, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartNoAxesCombined } from 'lucide-react'
-import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FolderOpen, Headphones, Info, Keyboard, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
+import { AlertTriangle, Archive, BarChart3, BellRing, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Clock3, FileInput, FileText, FolderOpen, Headphones, Info, Keyboard, LayoutDashboard, Layers, ListFilter, MoreVertical, Plus, RefreshCw, RotateCcw, Search, Settings, Store, Trash2 } from 'lucide-react'
 import { BuildSource } from '@/components/BuildSource'
+import { useGlobalNavigation } from '@/components/GlobalNavigation'
 import { TreeAssetImage } from '@/components/TreeAssetImage'
 import { translateGameText, type Language } from '@/i18n/translationLoader'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -49,7 +50,7 @@ interface BuildCenterProps {
   onLaunchGame: () => void
 }
 
-export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays' | 'macros'
+export type BuildCenterNavPage = 'center' | 'library' | 'reference' | 'about' | 'changelog' | 'community' | 'campaign-stats' | 'currency' | 'game-overlays' | 'macros'
 
 interface BuildCenterNavProps {
   active: BuildCenterNavPage
@@ -103,6 +104,7 @@ interface RowMenuState {
 
 export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onMacros, onCommunity, onReference, onAbout }: BuildCenterNavProps) {
   const { lang } = useTranslation()
+  const navigation = useGlobalNavigation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   return (
     <aside className="build-center-nav" aria-label={l('Build center navigation', '构筑中心导航', '構築中心導覽', '빌드 센터 탐색')}>
@@ -159,6 +161,9 @@ export function BuildCenterNav({ active, showBrand = true, onCenter, onLibrary, 
         <button className={active === 'reference' ? 'active' : ''} aria-current={active === 'reference' ? 'page' : undefined} onClick={onReference}>
           <span className="build-center-nav-main"><BookOpen aria-hidden="true" /><span>{l('Reference', '资料参考', '資料參考', '참고 자료')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('Browse external build references and PoE2 game data.', '浏览外部构筑参考和 PoE2 游戏资料', '瀏覽外部構築參考與 PoE2 遊戲資料', '외부 빌드 참고 자료와 PoE2 게임 데이터를 확인합니다.')}</span></span>
         </button>
+        {navigation && <button type="button" className={active === 'changelog' ? 'active' : ''} aria-current={active === 'changelog' ? 'page' : undefined} onClick={() => navigation.onNavigate('changelog')}>
+          <span className="build-center-nav-main"><FileText aria-hidden="true" /><span>{l('Release Notes', '更新说明', '更新說明', '업데이트 내역')}</span></span>
+        </button>}
         <button className={active === 'about' ? 'active' : ''} aria-current={active === 'about' ? 'page' : undefined} onClick={onAbout}>
           <span className="build-center-nav-main"><Info aria-hidden="true" /><span>{l('About', '关于', '關於', '정보')}</span><span className="build-center-nav-tooltip" role="tooltip">{l('View app version, data sources, and project information.', '查看应用版本、数据来源和项目信息', '查看應用程式版本、資料來源與專案資訊', '앱 버전, 데이터 출처 및 프로젝트 정보를 확인합니다.')}</span></span>
         </button>

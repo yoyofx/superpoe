@@ -30,6 +30,29 @@ describe('reference site settings', () => {
     expect(loadReferenceSites(storage)).toEqual(sites)
   })
 
+  it('adds the new defaults to an existing list once and preserves a saved Qiandao favorite', () => {
+    const qiandao = {
+      id: 'site-qiandao',
+      name: '千岛',
+      url: 'https://qiandao.com/currency/currency-zone?islandId=301000',
+      category: 'custom',
+    }
+    const storage = createStorage({
+      'superpoe-reference-sites': JSON.stringify([qiandao]),
+      'superpoe-reference-favorites': JSON.stringify([qiandao.id]),
+    })
+    const sites = loadReferenceSites(storage)
+    expect(sites).toEqual([
+      qiandao,
+      { id: 'baicai', name: '白菜', url: 'https://www.poe2ggg.com/?lang=cn', category: 'tools', builtIn: true },
+    ])
+    expect(loadReferenceFavorites(storage)).toEqual([qiandao.id])
+    expect(loadReferenceSites(storage)).toEqual(sites)
+
+    saveReferenceSites(sites.filter(site => site.id !== 'baicai'), storage)
+    expect(loadReferenceSites(storage)).toEqual([qiandao])
+  })
+
   it('normalizes and round-trips favorite site ids', () => {
     const storage = createStorage({ 'superpoe-reference-favorites': JSON.stringify([' wiki ', 'wiki', 'bad id', 42, 'custom']) })
     expect(loadReferenceFavorites(storage)).toEqual(['wiki', 'custom'])
