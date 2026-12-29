@@ -15,6 +15,7 @@ import { GameOverlaysPage } from '@/components/overlays/GameOverlaysPage'
 import { CampaignStatisticsPage } from '@/components/story/CampaignStatisticsPage'
 import { EquipmentLibraryPage } from '@/components/EquipmentLibraryPage'
 import { MacroPage } from '@/components/MacroPage'
+import { ControllerCoopPage } from '@/components/ControllerCoopPage'
 import { NewBuildDialog, type NewBuildInput } from '@/components/NewBuildDialog'
 import { UnifiedImportDialog, type ImportConfirmation } from '@/components/UnifiedImportDialog'
 import { importPobBuildCode } from '@/engine/importPobBuildCode'
@@ -400,6 +401,7 @@ function AuthenticatedWorkspace() {
   const openMacros = useCallback(() => setScreen('macros'), [setScreen])
 
   useEffect(() => window.pob2GameOverlays?.onOpenRequested?.(openGameOverlays), [openGameOverlays])
+  useEffect(() => window.pob2GameOverlays?.onOpenMacrosRequested?.(openMacros), [openMacros])
 
   useEffect(() => {
     if (!AUTH_ENABLED || session) return
@@ -1101,7 +1103,7 @@ function AuthenticatedWorkspace() {
       openMacros()
       return
     }
-    setScreen('about')
+    setScreen(target)
   }, [hasOpenBuild, openCampaignStats, openCommunity, openGameOverlays, openLibrary, openMacros, openReference, openTradeCenter, requestHome, setScreen])
   useEffect(() => {
     const bridge = window.pob2Desktop
@@ -1250,10 +1252,12 @@ function AuthenticatedWorkspace() {
           ? <GameOverlaysPage onBack={goBack} onSettings={() => setSettingsOpen(true)} priceCheckEnabled={appSettings.priceCheckEnabled} priceCheckHotkey={appSettings.priceCheckHotkey} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'macros'
           ? <MacroPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
+        : screen === 'controller-coop'
+          ? <ControllerCoopPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'reference'
           ? <ReferencePage suspended={workspaceModalOpen} initialSite={referenceOpenRequest.site} openRequestId={referenceOpenRequest.id} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
-        : screen === 'about'
-          ? <AboutPage onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} />
+        : screen === 'about' || screen === 'changelog'
+          ? <AboutPage view={screen} onBack={goBack} onSettings={() => setSettingsOpen(true)} onCenter={() => setScreen('center')} onLibrary={openLibrary} onTradeCenter={openTradeCenter} onCurrencyMarket={() => setScreen('currency')} onCampaignStats={openCampaignStats} onGameOverlays={openGameOverlays} onMacros={openMacros} onCommunity={openCommunity} onReference={() => openReference()} onAbout={() => setScreen('about')} />
         : screen === 'library'
           ? <EquipmentLibraryPage realm={appSettings.defaultRealm} hasOpenBuild={hasOpenBuild} agentFilter={agentNavigation?.action.kind === 'library' ? agentNavigation.action : undefined} onBack={() => { setAgentNavigation(undefined); goBack() }} onSettings={() => setSettingsOpen(true)} onCommunity={openCommunity} />
         : screen === 'community'

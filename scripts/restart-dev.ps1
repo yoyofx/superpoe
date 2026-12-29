@@ -74,7 +74,7 @@ function Test-DevCommand {
 function Test-GameProcess {
   param([object]$Process)
 
-  return ([string]$Process.Name -match '^PathOfExile(?:_x64)?(?:Steam|EGS)?\\.exe$')
+  return ([string]$Process.Name -match '^PathOfExile(?:_x64)?(?:Steam|EGS)?\.exe$')
 }
 
 function Get-DevProcessIds {

@@ -294,7 +294,7 @@ PoB2 是装备、技能、天赋和计算语义的第一事实来源。PoeCharm2
 
 | 来源 ID | 服务 | Endpoint | 当前用途 | 缓存和失败行为 | 1.0 动作 |
 | --- | --- | --- | --- | --- | --- |
-| `SRC-POENINJA` | [poe.ninja](https://poe.ninja) | `https://poe.ninja/poe2/api/profile/characters/{account}/{league}/{character}/model/0` | 构筑导入 | 失败时回退读取角色页，页面可取到 PoB Code 时继续 | 验证 `poe.ninja` 和 `www.poe.ninja` 的 profile、builds、角色页和 model API |
+| `SRC-POENINJA` | [poe.ninja](https://poe.ninja) | SSE `/api/events?account=...&game=poe2&league=...&name=...&view=character`，再请求 `/api/protected/characters/poe2/profile/characters/{account}/{league}/{character}/pob-export/{version}` | 构筑导入 | SSE 临时失败时使用 `version=0`，接口失败时回退读取角色页的 PoB 复制按钮 | 验证 `poe.ninja` 和 `www.poe.ninja` 的 profile、builds、角色页、SSE 和 pob-export API |
 | `SRC-POENINJA-MIRROR` | [Ninja build mirror](https://ninja.710421059.xyz/poe2/builds) | 同构页面入口 | 内置参考站和镜像角色链接解析 | 页面失败不影响市场页 | 核对镜像仍与主站 URL 解析规则兼容 |
 | `SRC-POENINJA-GEMS` | [poe.ninja economy](https://poe.ninja/poe2/economy) | `https://poe.ninja/poe2/api/economy/exchange/current/overview?league={league}&type=UncutGems` | 国际服逐级未切割宝石报价 | 失败时保留其余行情并禁用对应宝石报价 | 核对物品 ID、等级、质量和单位字段 |
 | `SRC-POECURRENCY` | [poecurrency.top](https://poecurrency.top/) | `https://poecurrency.top/api/season_list?version=poe2`、`/api/summary?version=2` | 国服批量行情 | 主进程校验，过期缓存降级 | 核对赛季列表、分类、价格、涨跌和异常字段 |

@@ -1,4 +1,5 @@
 import { BuildCenterNav } from '@/components/BuildCenter'
+import { Changelog } from '@/components/Changelog'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { POB_RUNTIME_VERSION, SUPERPOE_GAME_VERSION, SUPERPOE_NAME, SUPERPOE_VERSION_LABEL } from '@/engine/appVersion'
 import { useTranslation } from '@/i18n/useTranslation'
@@ -6,6 +7,7 @@ import { uiText } from '@/i18n/uiLocale'
 import { ChartNoAxesCombined, Cpu, Gamepad2, Info, Layers3, Radar, Store } from 'lucide-react'
 
 interface AboutPageProps {
+  view: 'about' | 'changelog'
   onBack: () => void
   onSettings: () => void
   onCenter: () => void
@@ -17,9 +19,10 @@ interface AboutPageProps {
   onMacros: () => void
   onCommunity: () => void
   onReference: () => void
+  onAbout: () => void
 }
 
-export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onMacros, onCommunity, onReference }: AboutPageProps) {
+export function AboutPage({ view, onBack, onSettings, onCenter, onLibrary, onTradeCenter, onCurrencyMarket, onCampaignStats, onGameOverlays, onMacros, onCommunity, onReference, onAbout }: AboutPageProps) {
   const { lang } = useTranslation()
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
   const principles = [
@@ -95,11 +98,11 @@ export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCent
   ]
   return (
     <>
-      <WorkbenchPageHeader title={l('About', '关于', '關於', '정보')} onBack={onBack} onSettings={onSettings} onCommunity={onCommunity} />
+      <WorkbenchPageHeader title={view === 'changelog' ? l('Release Notes', '更新说明', '更新說明', '업데이트 내역') : l('About', '关于', '關於', '정보')} onBack={onBack} onSettings={onSettings} onCommunity={onCommunity} />
       <div className="build-center about-page">
-        <BuildCenterNav active="about" showBrand={false} onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onCampaignStats={onCampaignStats} onGameOverlays={onGameOverlays} onMacros={onMacros} onCommunity={onCommunity} onReference={onReference} onAbout={() => {}} />
-        <main className="build-center-content about-page-content">
-          <section className="about-island">
+        <BuildCenterNav active={view} showBrand={false} onCenter={onCenter} onLibrary={onLibrary} onTradeCenter={onTradeCenter} onCurrencyMarket={onCurrencyMarket} onCampaignStats={onCampaignStats} onGameOverlays={onGameOverlays} onMacros={onMacros} onCommunity={onCommunity} onReference={onReference} onAbout={onAbout} />
+        <main key={view} className="build-center-content about-page-content">
+          {view === 'changelog' ? <Changelog /> : <section className="about-island">
             <header className="about-island-hero">
               <span className="about-brand-mark" aria-hidden="true">
                 <img src="/assets/ui/superpoe2-logo.png" alt="" />
@@ -166,7 +169,7 @@ export function AboutPage({ onBack, onSettings, onCenter, onLibrary, onTradeCent
                 </article>)}
               </div>
             </section>
-          </section>
+          </section>}
         </main>
       </div>
     </>

@@ -20,6 +20,15 @@ describe('global app settings', () => {
     expect(loadAppSettings(createStorage(JSON.stringify({ uiScalePercent: 120 })))).toMatchObject({ uiScalePercent: 100 })
   })
 
+  it('updates the previous default price-check hotkey and preserves custom shortcuts', () => {
+    expect(loadAppSettings(createStorage()).priceCheckHotkey).toBe('Shift+Q')
+    const legacy = createStorage(JSON.stringify({ priceCheckHotkey: 'Ctrl+D' }))
+    expect(loadAppSettings(legacy).priceCheckHotkey).toBe('Shift+Q')
+    saveAppSettings({ ...loadAppSettings(legacy), priceCheckHotkey: 'Ctrl+D' }, legacy)
+    expect(loadAppSettings(legacy).priceCheckHotkey).toBe('Ctrl+D')
+    expect(loadAppSettings(createStorage(JSON.stringify({ priceCheckHotkey: 'Alt+D' }))).priceCheckHotkey).toBe('Alt+D')
+  })
+
   it('preserves a 120% scale selected after the migration', () => {
     const storage = createStorage()
     saveAppSettings({ defaultRealm: 'global', gameDirectories: { cn: '', global: '' }, confirmUnsavedExit: true, uiScalePercent: 120, updateChannel: 'release', updateCheckIntervalMinutes: 60, proxyDomains: [], priceCheckEnabled: true, priceCheckHotkey: 'Ctrl+D', analyticsEnabled: true }, storage)

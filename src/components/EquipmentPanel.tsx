@@ -536,6 +536,7 @@ function CharacterSummary({ result, loading, error, onCalculate }: {
       {rows([
         [l('Life', '生命值', '生命', '생명력'), characterNumber(result.Life)],
         [l('Energy Shield', '能量护盾', '能量護盾', '에너지 보호막'), characterNumber(result.EnergyShield)],
+        [ITEM_STAT_LABELS.runicWard[lang], characterNumber(result.Ward)],
         [l('Spirit', '精魂', '精魂', '정신력'), characterNumber(result.Spirit)],
         [l('Mana', '魔力', '魔力', '마나'), characterNumber(result.Mana)],
         [l('Armour', '护甲', '護甲', '방어도'), characterNumber(result.Armour)],

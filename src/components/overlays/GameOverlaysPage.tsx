@@ -1,11 +1,12 @@
 import { useEffect, useState, type ComponentProps } from 'react'
-import { BookOpen, Calculator, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
+import { BookOpen, Calculator, Eye, EyeOff, Keyboard, Layers, MonitorPlay, Search, Settings2, Store } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
 import { BuildCenterNav } from '@/components/BuildCenter'
 import { uiText } from '@/i18n/uiLocale'
 import { useTranslation } from '@/i18n/useTranslation'
-import { defaultGameOverlayClickActions, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayClickFeatureId } from '@/types/gameOverlays'
+import { defaultGameOverlayClickActions, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayFeatureId, type GameOverlayToolbarVisibility } from '@/types/gameOverlays'
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity } from '@/types/gameRadar'
+import { DEFAULT_PRICE_CHECK_HOTKEY } from '@/types/market'
 import { GameRadarControl } from './GameRadarControl'
 import { useGameOverlaysSwitch } from './GameOverlaysCommand'
 import { GameOverlayPreview } from './GameOverlayPreview'
@@ -24,6 +25,7 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
   const [notice, setNotice] = useState('')
   const [previewOpen, setPreviewOpen] = useState(false)
   const [toolbarActions, setToolbarActions] = useState<GameOverlayClickActions | null>(null)
+  const [toolbarVisibility, setToolbarVisibility] = useState<GameOverlayToolbarVisibility | null>(null)
   const [savingToolbarAction, setSavingToolbarAction] = useState(false)
   const { status, enabled, disabled, toggle } = useGameOverlaysSwitch(setNotice)
   const bridge = window.pob2GameOverlays
@@ -31,10 +33,12 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
   useEffect(() => {
     if (!bridge) return
     let active = true
-    void bridge.getToolbarActions().then(actions => {
-      if (active) setToolbarActions(actions)
+    void Promise.all([bridge.getToolbarActions(), bridge.getToolbarVisibility()]).then(([actions, visibility]) => {
+      if (!active) return
+      setToolbarActions(actions)
+      setToolbarVisibility(visibility)
     }).catch((error: unknown) => {
-      if (active) setNotice(`读取工具栏操作失败：${error instanceof Error ? error.message : String(error)}`)
+      if (active) setNotice(`读取工具栏配置失败：${error instanceof Error ? error.message : String(error)}`)
     })
     return () => { active = false }
   }, [bridge])
@@ -76,6 +80,17 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
 
   const clickActions = toolbarActions ?? defaultGameOverlayClickActions
   const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(lang, en, zhCN, zhTW, koKR)
+  const toolbarVisibilityControl = (id: GameOverlayFeatureId) => {
+    const visible = toolbarVisibility?.[id] ?? true
+    return <label className={'game-overlay-toolbar-visibility' + (visible ? ' visible' : ' hidden')} title={visible ? '已显示在顶部工具栏' : '已从顶部工具栏隐藏'}>
+      <input type="checkbox" checked={visible} disabled={!toolbarVisibility} onChange={event => {
+        if (!bridge) return
+        void bridge.setToolbarVisibility(id, event.target.checked).then(setToolbarVisibility).catch((error: unknown) => setNotice(`保存工具栏显示设置失败：${error instanceof Error ? error.message : String(error)}`))
+      }} />
+      {visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+    </label>
+  }
+
   const toolbarControl = (id: GameOverlayClickFeatureId) => <label className="game-overlay-toolbar-action">
     <span>工具栏点击</span>
     <select aria-label={`${gameOverlayClickFeatures[id].label}工具栏点击操作`} value={clickActions[id]}
@@ -135,14 +150,14 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
             <p>{l('Open the tools you use alongside the game from one place.', '把游戏中常用的辅助工具集中到这里。', '把遊戲中常用的輔助工具集中到這裡。', '게임과 함께 사용하는 도구를 한곳에서 엽니다.')}</p>
           </div>
           <div className="game-overlays-card-grid">
-            <GameRadarControl status={status} onError={setNotice} toolbarControl={toolbarControl('map-radar')} />
-            <MapTimerCard overlaysEnabled={enabled} onError={setNotice} toolbarControl={toolbarControl('map-timer')} />
+            <GameRadarControl status={status} onError={setNotice} toolbarControl={toolbarControl('map-radar')} toolbarVisibilityControl={toolbarVisibilityControl('map-radar')} />
+            <MapTimerCard overlaysEnabled={enabled} onError={setNotice} toolbarControl={toolbarControl('map-timer')} toolbarVisibilityControl={toolbarVisibilityControl('map-timer')} />
             <article className="game-overlay-tool-card price-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><Search /></span>
                 <div><h3>{l('Price Checker', '查价器', '查價器', '가격 확인')}</h3><p>{l('Copy an item in game, then use the global shortcut to open its price check.', '在游戏中复制物品后，使用全局快捷键打开查价器。', '在遊戲中複製物品後，使用全域快捷鍵開啟查價器。', '게임에서 아이템을 복사한 뒤 전역 단축키로 가격 확인을 엽니다.')}</p></div>
               </div>
-              <div className="game-overlay-tool-shortcut"><span>{priceCheckEnabled ? l('Enabled shortcut', '已启用快捷键', '已啟用快捷鍵', '활성화된 단축키') : l('Shortcut disabled', '快捷键已关闭', '快捷鍵已關閉', '단축키 비활성화')}</span><kbd>{priceCheckHotkey || 'Ctrl+D'}</kbd></div>
+              <div className="game-overlay-tool-shortcut"><span>{priceCheckEnabled ? l('Enabled shortcut', '已启用快捷键', '已啟用快捷鍵', '활성화된 단축키') : l('Shortcut disabled', '快捷键已关闭', '快捷鍵已關閉', '단축키 비활성화')}</span><kbd>{priceCheckHotkey || DEFAULT_PRICE_CHECK_HOTKEY}</kbd></div>
               <div className="game-overlay-tool-actions">
                 <button type="button" className="secondary" onClick={onSettings}><Settings2 size={14} aria-hidden="true" />{l('Manage settings', '管理查价设置', '管理查價設定', '설정 관리')}</button>
               </div>
@@ -162,35 +177,54 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
                 {toolbarControl('equipment-calculator')}
               </div>
             </article>
+            <article className="game-overlay-tool-card macro-tool-card">
+              <div className="game-overlay-tool-heading">
+                <span className="game-overlay-tool-icon" aria-hidden="true"><Keyboard /></span>
+                <div><h3>{l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')}</h3><p>{l('Record and run keyboard or controller sequences while you play.', '录制并执行键盘或手柄操作序列。', '錄製並執行鍵盤或手柄操作序列。', '게임 중 키보드 또는 컨트롤러 순서를 녹화하고 실행합니다.')}</p></div>
+                <div className="game-overlay-tool-heading-actions">{toolbarVisibilityControl('macros')}</div>
+              </div>
+              <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Macro workspace available', '按键精灵工作区可用', '按鍵精靈工作區可用', '키 스프라이트 작업 공간 사용 가능')}</div>
+              <div className="game-overlay-tool-info">
+                <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
+                <p>{l('Create trigger keys, record steps, choose execution modes, and configure keyboard or controller output.', '设置触发键、录制操作步骤、选择执行方式，并配置键盘或手柄输出。', '設定觸發鍵、錄製操作步驟、選擇執行方式，並設定鍵盤或手柄輸出。', '트리거 키, 실행 순서, 실행 방식을 설정하고 키보드 또는 컨트롤러 출력을 구성합니다.')}</p>
+              </div>
+              <div className="game-overlay-tool-actions">
+                <button type="button" className="secondary" onClick={nav.onMacros}><Keyboard size={14} aria-hidden="true" />{l('Open Key Sprites', '打开按键精灵', '開啟按鍵精靈', '키 스프라이트 열기')}</button>
+                {toolbarControl('macros')}
+              </div>
+            </article>
             <article className="game-overlay-tool-card market-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><Store /></span>
                 <div><h3>{l('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화')}</h3><p>{l('Search the market, inspect equipment, and manage live monitoring in the existing workspace.', '搜索市场、查看装备并管理实时监控。', '搜尋市集、檢視裝備並管理即時監控。', '거래소 검색, 장비 확인, 실시간 모니터링을 한곳에서 관리합니다.')}</p></div>
+                <div className="game-overlay-tool-heading-actions">{toolbarVisibilityControl('market-enhancement')}</div>
               </div>
               <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Market workspace ready', '集市工作区可用', '市集工作區可用', '거래소 작업 공간 사용 가능')}</div>
               <div className="game-overlay-tool-info">
                 <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
                 <p>{l('Search listings, inspect equipment details, and manage live market monitoring from the marketplace workspace.', '用于搜索市场物品、查看装备详情，并在集市工作区管理实时监控。', '用於搜尋市集物品、檢視裝備詳情，並在市集工作區管理即時監控。', '거래소 작업 공간에서 매물을 검색하고 장비 상세 정보와 실시간 모니터링을 관리합니다.')}</p>
               </div>
-            </article>
+                          </article>
             <article className="game-overlay-tool-card reference-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><BookOpen /></span>
                 <div><h3>{l('Reference', '资料参考', '資料參考', '자료 참고')}</h3><p>{l('Open a floating browser above the game or browse the full reference workspace.', '在游戏上方打开资料浮层，也可以进入完整的资料参考工作区。', '在遊戲上方開啟資料浮層，也可以進入完整的資料參考工作區。', '게임 위에 참고 브라우저를 열거나 전체 자료 작업 공간으로 이동합니다.')}</p></div>
+                <div className="game-overlay-tool-heading-actions">{toolbarVisibilityControl('reference-browser')}</div>
               </div>
               <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Floating browser available', '资料参考浮层可用', '資料參考浮層可用', '플로팅 브라우저 사용 가능')}</div>
               <div className="game-overlay-tool-info">
                 <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
                 <p>{l('Use the floating browser for quick lookups above the game, or use the full reference workspace for extended browsing.', '可在游戏上方使用资料浮层快速查询，也可以进入完整工作区进行更深入的资料浏览。', '可在遊戲上方使用資料浮層快速查詢，也可以進入完整工作區進行更深入的資料瀏覽。', '게임 위 플로팅 브라우저로 빠르게 검색하거나 전체 자료 작업 공간에서 자세히 살펴볼 수 있습니다.')}</p>
               </div>
-            </article>
+                          </article>
 
           </div>
         </section>
       </main>
-      {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions}
+      {previewOpen && <GameOverlayPreview onClose={() => setPreviewOpen(false)} onError={setNotice} clickActions={clickActions} toolbarVisibility={toolbarVisibility ?? undefined}
         onOpenMarketEnhancement={nav.onTradeCenter}
         onOpenReferenceBrowser={openReferenceOverlay}
+        onOpenMacros={nav.onMacros}
         markerScale={status?.markerScale ?? defaultGameRadarMarkerScale}
         outlineOpacity={status?.outlineOpacity ?? defaultGameRadarOutlineOpacity} />}
     </div>

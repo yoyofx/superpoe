@@ -60,11 +60,12 @@ export function useGameRadarStatus(onError?: (message: string) => void) {
   return status
 }
 
-export function GameRadarControl({ status, onError, floating = false, toolbarControl }: {
+export function GameRadarControl({ status, onError, floating = false, toolbarControl, toolbarVisibilityControl }: {
   status: GameRadarStatus | null | undefined
   onError: (message: string) => void
   floating?: boolean
   toolbarControl?: ReactNode
+  toolbarVisibilityControl?: ReactNode
 }) {
   const radar = window.pob2GameRadar
   const [pending, setPending] = useState(false)
@@ -216,11 +217,11 @@ export function GameRadarControl({ status, onError, floating = false, toolbarCon
   return <section className={`sg-control${floating ? '' : ' game-overlay-card'}`} aria-labelledby="sg-radar-title">
     <div className="sg-control-heading">
       <h2 id="sg-radar-title"><Radar size={19} aria-hidden="true" />{floating ? '地图雷达设置' : '地图雷达'}</h2>
-      <button type="button" role="switch" aria-labelledby="sg-radar-title" aria-checked={status?.enabled ?? false}
+      <div className="sg-control-heading-actions">{toolbarVisibilityControl}<button type="button" role="switch" aria-labelledby="sg-radar-title" aria-checked={status?.enabled ?? false}
         aria-describedby="sg-radar-description sg-radar-status"
         className="sg-control-switch" disabled={pending || !status?.overlaysEnabled} onClick={() => void toggle()}>
         <span className="sg-control-track" aria-hidden="true" />{status?.enabled ? '已开启' : '已关闭'}
-      </button>
+      </button></div>
       {floating && <button type="button" className="sg-radar-close" aria-label="关闭设置窗口" title="关闭设置窗口（Esc）" onClick={() => window.close()}>
         <X size={16} aria-hidden="true" />
       </button>}

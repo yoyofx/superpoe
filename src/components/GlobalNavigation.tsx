@@ -5,6 +5,8 @@ import {
   BookOpen,
   ChevronDown,
   CircleDollarSign,
+  FileText,
+  Gamepad2,
   Headphones,
   Home,
   Info,
@@ -21,6 +23,7 @@ export type GlobalNavigationTarget =
   | 'center'
   | 'reference'
   | 'about'
+  | 'changelog'
   | 'library'
   | 'editor'
   | 'trade'
@@ -28,6 +31,7 @@ export type GlobalNavigationTarget =
   | 'campaign-stats'
   | 'currency'
   | 'game-overlays'
+  | 'controller-coop'
   | 'macros'
 
 export type GlobalNavigationMode = 'menu' | 'workspace'
@@ -46,6 +50,10 @@ interface GlobalNavigationProviderProps {
 }
 
 const GlobalNavigationContext = createContext<GlobalNavigationContextValue | null>(null)
+
+export function useGlobalNavigation() {
+  return useContext(GlobalNavigationContext)
+}
 
 export function GlobalNavigationProvider({ active, canOpenEditor = false, onNavigate, children }: GlobalNavigationProviderProps) {
   return <GlobalNavigationContext.Provider value={{ active, canOpenEditor, onNavigate }}>{children}</GlobalNavigationContext.Provider>
@@ -66,13 +74,15 @@ const NAVIGATION_ENTRIES: NavigationEntry[] = [
   { target: 'currency', icon: CircleDollarSign, label: ['Currency Market', '通货行情', '通貨行情', '화폐 시세'] },
   { target: 'campaign-stats', icon: BarChart3, label: ['Campaign Statistics', '竞速统计', '競速統計', '캠페인 통계'] },
   { target: 'game-overlays', icon: Layers3, label: ['In-Game Overlays', '游戏浮层', '遊戲浮層', '게임 오버레이'] },
+  { target: 'controller-coop', icon: Gamepad2, label: ['Controller Co-op', '手柄双开', '手柄雙開', '컨트롤러 협동'] },
   { target: 'macros', icon: Keyboard, label: ['Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트'] },
   { target: 'community', icon: Headphones, label: ['Voice Community', '语音社区', '語音社群', '음성 커뮤니티'] },
+  { target: 'changelog', icon: FileText, label: ['Release Notes', '更新说明', '更新說明', '업데이트 내역'] },
   { target: 'about', icon: Info, label: ['About', '关于', '關於', '정보'] },
 ]
 
 export function GlobalNavigation({ mode = 'menu' }: { mode?: GlobalNavigationMode }) {
-  const context = useContext(GlobalNavigationContext)
+  const context = useGlobalNavigation()
   const { lang } = useTranslation()
   const [open, setOpen] = useState(false)
   const navigationRef = useRef<HTMLDivElement>(null)

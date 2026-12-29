@@ -17,6 +17,7 @@ vi.mock('koffi', () => ({
 import { GameOverlayProbe } from '../../electron/gameOverlayProbe.js'
 import { Poe2MemoryCoordinator } from '../../electron/poe2MemorySession.js'
 import type { GameWindowService } from '../../electron/gameWindowService.js'
+import { Poe2MemoryCoordinator } from '../../electron/poe2MemorySession.js'
 
 const directories: string[] = []
 

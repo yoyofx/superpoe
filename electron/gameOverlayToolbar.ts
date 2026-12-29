@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { BrowserWindow, screen, type Rectangle, type WebContents } from 'electron'
 import { toolbarBaseWidth, toolbarDocument, toolbarGlowInset, toolbarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
-import { defaultGameOverlayClickActions, gameOverlayActionFeatures, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayActionFeatureId, type GameOverlayClickActions, type GameOverlayClickFeatureId } from '../src/types/gameOverlays.js'
+import { defaultGameOverlayClickActions, defaultGameOverlayToolbarVisibility, gameOverlayActionFeatures, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayActionFeatureId, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayFeatureId, type GameOverlayToolbarVisibility } from '../src/types/gameOverlays.js'
 
 type GameOverlayToolbarPosition = { x: number; y: number }
 
@@ -39,6 +39,7 @@ export class GameOverlayToolbar {
   private lastEntries = ''
   private loadFailed = false
   private clickActions = { ...defaultGameOverlayClickActions }
+  private visibility = { ...defaultGameOverlayToolbarVisibility }
   private position?: GameOverlayToolbarPosition
   private persistTimer?: NodeJS.Timeout
 
@@ -55,10 +56,22 @@ export class GameOverlayToolbar {
         const savedActions = 'clickActions' in record ? record.clickActions : record
         if (savedActions && typeof savedActions === 'object' && !Array.isArray(savedActions)) {
           const actions = savedActions as Record<string, unknown>
+          const legacyToolbarSettings = record.version !== 2
           for (const feature of features) {
             if (!('toggle' in feature)) continue
             const action = actions[feature.id]
-            if (isGameOverlayClickAction(action)) this.clickActions[feature.id] = action
+            if (isGameOverlayClickAction(action)) {
+              this.clickActions[feature.id] = legacyToolbarSettings && feature.id === 'macros' && action === 'toggle'
+                ? 'settings'
+                : action
+            }
+          }
+        }
+        const savedVisibility = record.visibility
+        if (savedVisibility && typeof savedVisibility === 'object' && !Array.isArray(savedVisibility)) {
+          for (const feature of features) {
+            const value = (savedVisibility as Record<string, unknown>)[feature.id]
+            if (typeof value === 'boolean') this.visibility[feature.id] = value
           }
         }
         if (isGameOverlayToolbarPosition(record.position)) {
@@ -78,6 +91,19 @@ export class GameOverlayToolbar {
 
   getClickActions(): GameOverlayClickActions {
     return { ...this.clickActions }
+  }
+
+  getVisibility(): GameOverlayToolbarVisibility {
+    return { ...this.visibility }
+  }
+
+  setVisibility(id: unknown, visible: unknown): GameOverlayToolbarVisibility {
+    const feature = this.features.find(entry => entry.id === id)
+    if (!feature || typeof visible !== 'boolean') throw new Error('Invalid toolbar visibility')
+    this.visibility[feature.id] = visible
+    this.writeSettings()
+    this.refresh()
+    return this.getVisibility()
   }
 
   setClickAction(id: unknown, action: unknown): GameOverlayClickActions {
@@ -123,10 +149,12 @@ export class GameOverlayToolbar {
     else feature.toggle()
   }
 
-  refresh(): void {
-    const surface = this.surface
-    if (!surface?.loaded) return
-    const entries = this.features.map((feature): GameOverlayToolbarEntry => {
+  getVisibleEntries(): GameOverlayToolbarEntry[] {
+    return this.getEntries().filter(entry => this.visibility[entry.id])
+  }
+
+  getEntries(): GameOverlayToolbarEntry[] {
+    return this.features.map((feature): GameOverlayToolbarEntry => {
       if ('activate' in feature) {
         const { label, actionLabel } = gameOverlayActionFeatures[feature.id]
         return { id: feature.id, kind: 'action', label, actionLabel }
@@ -140,6 +168,12 @@ export class GameOverlayToolbar {
         actionLabel: this.clickActions[feature.id] === 'settings' ? `打开${label}设置` : toggleLabel,
       }
     })
+  }
+
+  refresh(): void {
+    const surface = this.surface
+    if (!surface?.loaded) return
+    const entries = this.getEntries().filter(entry => this.visibility[entry.id])
     const serialized = JSON.stringify(entries)
     if (serialized === this.lastEntries) return
     this.lastEntries = serialized
@@ -171,7 +205,8 @@ export class GameOverlayToolbar {
   show(clientBounds: Rectangle, canvasRaised: boolean): void {
     if (this.loadFailed) return
     const client = screen.screenToDipRect(null, clientBounds)
-    const width = Math.min(client.width, toolbarBaseWidth + 29 * this.features.length + toolbarGlowInset * 2)
+    const visibleFeatureCount = this.features.filter(feature => this.visibility[feature.id]).length
+    const width = Math.min(client.width, toolbarBaseWidth + 29 * visibleFeatureCount + toolbarGlowInset * 2)
     const height = 34 + toolbarGlowInset * 2
     if (width < 76 || client.height < height) {
       this.hide()
@@ -285,8 +320,10 @@ export class GameOverlayToolbar {
   }
 
   private writeSettings(clickActions = this.clickActions): void {
-    const settings: { clickActions: GameOverlayClickActions; position?: GameOverlayToolbarPosition } = {
+    const settings: { version: 2; clickActions: GameOverlayClickActions; visibility: GameOverlayToolbarVisibility; position?: GameOverlayToolbarPosition } = {
+      version: 2,
       clickActions,
+      visibility: this.visibility,
       ...(this.position ? { position: { x: Math.round(this.position.x), y: Math.round(this.position.y) } } : {}),
     }
     const temporaryFile = `${this.settingsFile}.tmp`

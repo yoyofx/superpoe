@@ -7,12 +7,14 @@ import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity, isGameRada
 import { defaultGameRadarIconLayers, gameRadarIconLayers, type GameRadarIconLayer } from '../src/types/gameRadarIcons.js'
 import type { GameWindowService } from './gameWindowService.js'
 import { GameOverlayToolbar, type GameOverlayToolbarFeature, type GameOverlayToolbarStatus } from './gameOverlayToolbar.js'
+import { GameOverlayRadialMenu } from './gameOverlayRadialMenu.js'
 import { GameRadarMemory, type RadarFrame } from './gameRadarMemory.js'
 import { GameRadarDiagnostics } from './gameRadarDiagnostics.js'
 import { prepareLandmarkRules } from './gameRadarLandmarks.js'
 import { Poe2MemoryCoordinator } from './poe2MemorySession.js'
 
 const settingsShortcut = 'Control+Shift+F9'
+const radialMenuShortcut = 'Alt+E'
 const settingsTitle = '地图雷达设置'
 const topmost = -1 // HWND_TOPMOST
 const keepFocus = 0x0210 // SWP_NOACTIVATE | SWP_NOOWNERZORDER
@@ -32,6 +34,7 @@ function sameBounds(first: Rectangle | undefined, second: Rectangle): boolean {
 export class GameOverlayProbe {
   private window?: BrowserWindow
   private readonly toolbar: GameOverlayToolbar
+  private readonly radialMenu: GameOverlayRadialMenu
   private settingsWindow?: BrowserWindow
   private diagnosticsWindow?: BrowserWindow
   private timer?: NodeJS.Timeout
@@ -52,6 +55,7 @@ export class GameOverlayProbe {
     'bool __stdcall SetWindowPos(uintptr_t, intptr_t, int, int, int, int, uint32_t)',
   )
   private readonly registered: boolean
+  private readonly radialMenuRegistered: boolean
 
   constructor(
     private readonly game: GameWindowService,
@@ -91,19 +95,32 @@ export class GameOverlayProbe {
         }
         return radarToolbarStatus[this.status.phase]
       },
-    }, ...extraFeatures], window => this.raiseToolbar(window), toolbarSettingsFile)
+    }, ...extraFeatures], window => this.raiseOverlayWindow(window), toolbarSettingsFile)
+    this.radialMenu = new GameOverlayRadialMenu(
+      toolbarPreload,
+      this.game,
+      () => this.toolbar.getVisibleEntries(),
+      id => this.toolbar.activateFeature(id),
+      window => this.raiseOverlayWindow(window),
+    )
     this.registered = globalShortcut.register(settingsShortcut, () => {
       if (this.settingsWindow) this.settingsWindow.close()
       else this.openSettings()
     })
+    this.radialMenuRegistered = globalShortcut.register(radialMenuShortcut, () => {
+      if (this.overlaysEnabled && this.game.getForegroundClient()) this.radialMenu.openAtCursor()
+    })
     if (!this.registered) console.warn(`[Game radar] ${settingsShortcut} is unavailable`)
+    if (!this.radialMenuRegistered) console.warn(`[Game overlays] ${radialMenuShortcut} is unavailable`)
     this.syncEnabled()
   }
 
   dispose(): void {
     if (this.registered) globalShortcut.unregister(settingsShortcut)
+    if (this.radialMenuRegistered) globalShortcut.unregister(radialMenuShortcut)
     this.settingsWindow?.destroy()
     this.diagnosticsWindow?.destroy()
+    this.radialMenu.dispose()
     this.stopOverlays()
     this.stopRadar()
   }
@@ -158,16 +175,36 @@ export class GameOverlayProbe {
     return this.overlaysEnabled && this.toolbar.isSender(sender) && Boolean(this.game.getForegroundClient())
   }
 
+  isRadialMenuSender(sender: WebContents): boolean {
+    return this.overlaysEnabled && this.radialMenu.isSender(sender)
+  }
+
   getToolbarClickActions() {
     return this.toolbar.getClickActions()
+  }
+
+  getToolbarVisibility() {
+    return this.toolbar.getVisibility()
   }
 
   setToolbarClickAction(id: unknown, action: unknown) {
     return this.toolbar.setClickAction(id, action)
   }
 
+  setToolbarVisibility(id: unknown, visible: unknown) {
+    return this.toolbar.setVisibility(id, visible)
+  }
+
   activateToolbarFeature(id: unknown): void {
     this.toolbar.activateFeature(id)
+  }
+
+  activateRadialFeature(id: unknown): void {
+    this.radialMenu.activateFeature(id)
+  }
+
+  closeRadialMenu(): void {
+    this.radialMenu.closeFromRenderer()
   }
 
   moveToolbar(dx: unknown, dy: unknown): void {
@@ -374,6 +411,7 @@ export class GameOverlayProbe {
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
     this.toolbar.close()
+    this.radialMenu.close()
   }
 
   private stopRadar(): void {
@@ -393,6 +431,7 @@ export class GameOverlayProbe {
 
   private update(): void {
     const client = this.game.getForegroundClient()
+    if (!client) this.radialMenu.close()
     let canvasRaised = false
     if (this.radarRequested) {
       try {
@@ -401,8 +440,12 @@ export class GameOverlayProbe {
         this.failOverlay(error)
       }
     }
-    if (client) this.toolbar.show(client.bounds, canvasRaised)
-    else this.toolbar.hide()
+    if (client) {
+      this.toolbar.show(client.bounds, canvasRaised)
+      if (canvasRaised) this.radialMenu.raise()
+    } else {
+      this.toolbar.hide()
+    }
   }
 
   private updateRadar(client: ReturnType<GameWindowService['getForegroundClient']>): boolean {
@@ -494,10 +537,10 @@ export class GameOverlayProbe {
     return handle.length === 8 ? handle.readBigUInt64LE() : handle.readUInt32LE()
   }
 
-  private raiseToolbar(window: BrowserWindow): void {
-    // Raise after the canvas so Windows draws the toolbar over it, even when the game is in front.
+  private raiseOverlayWindow(window: BrowserWindow): boolean {
+    // Restore the topmost layer after showInactive without taking focus from the game.
     const keepBounds = 0x0003 // SWP_NOMOVE | SWP_NOSIZE
-    this.setWindowPos(this.nativeHandle(window), topmost, 0, 0, 0, 0, keepFocus | keepBounds)
+    return this.setWindowPos(this.nativeHandle(window), topmost, 0, 0, 0, 0, keepFocus | keepBounds)
   }
 
   private draw(window: BrowserWindow, width: number, height: number, radar: RadarFrame): void {

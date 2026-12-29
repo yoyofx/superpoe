@@ -183,6 +183,10 @@ export class MacroService {
     return this.snapshot()
   }
 
+  refresh(): void {
+    this.publish()
+  }
+
   async reconnectVirtualGamepad(): Promise<MacroState> {
     if (!this.virtualGamepadEnabled) return this.snapshot()
     return this.ensureVirtualGamepadConnected()
@@ -374,6 +378,16 @@ export class MacroService {
     return this.snapshot()
   }
 
+  startMacro(id: string): MacroState {
+    if (!this.stateFile.globalEnabled) throw new Error('请先开启按键精灵总开关')
+    const macro = this.stateFile.macros.find(entry => entry.id === id)
+    if (!macro) throw new Error('找不到按键精灵')
+    if (!macro.enabled) throw new Error('请先启用这个按键精灵')
+    if (macro.steps.length === 0) throw new Error('请先配置操作步骤')
+    if (!this.running.has(id)) void this.execute(macro)
+    return this.snapshot()
+  }
+
   stopAll(): void {
     for (const run of this.running.values()) this.stopRun(run)
     this.virtualGamepad.reset()
@@ -446,7 +460,7 @@ export class MacroService {
         if (this.stateFile.gameOnly && !this.isGameForeground()) break
         let waited = false
         for (const step of macro.steps) {
-          if (run.stop || (this.stateFile.gameOnly && !this.isGameForeground())) break
+          if (!await this.waitForGame(run)) break
           await this.executeAction(step.action.device, step.action.code)
           if (step.waitAfterMs > 0 && !run.stop) {
             waited = true
@@ -462,6 +476,14 @@ export class MacroService {
       this.running.delete(macro.id)
       this.publish()
     }
+  }
+
+  private async waitForGame(run: { stop: boolean }): Promise<boolean> {
+    while (!run.stop && this.stateFile.gameOnly && !this.isGameForeground()) {
+      this.virtualGamepad.reset()
+      await sleep(100)
+    }
+    return !run.stop
   }
 
   private async executeAction(device: MacroInputMode, code: string): Promise<void> {
@@ -497,6 +519,7 @@ export class MacroService {
       capture: this.capture ? { mode: this.capture.mode } : null,
       recording: this.recording ? { mode: this.recording.mode, macroId: this.recording.macroId, steps: this.recording.steps } : null,
       runningMacroIds: [...this.running.keys()],
+      pausedMacroIds: this.stateFile.gameOnly && !this.isGameForeground() ? [...this.running.keys()] : [],
       lastInput: this.lastInput,
     })
   }

@@ -7,7 +7,8 @@ const REFERENCE_SITES_STORAGE_KEY = 'superpoe-reference-sites'
 const REFERENCE_DEFAULTS_VERSION_KEY = 'superpoe-reference-defaults-version'
 const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
 const REFERENCE_FAVORITES_STORAGE_KEY = 'superpoe-reference-favorites'
-const MAX_REFERENCE_SITES = 24
+const REFERENCE_SITES_VERSION = 1
+const MAX_REFERENCE_SITES = 24 + NEW_REFERENCE_SITES.length
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
 

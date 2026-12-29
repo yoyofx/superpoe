@@ -78,10 +78,19 @@ export class GameClipboardService {
     // clients publish the copied item asynchronously and Electron can otherwise
     // briefly return the previous clipboard owner while the copy is in flight.
     const sentinel = `__superpoe_price_check_${randomUUID()}__`
-    clipboard.writeText(sentinel)
-    const sendCopy = async (): Promise<void> => {
-      const koffi = (await import('koffi')).default
+    const sendCopy = async (firstAttempt = false): Promise<void> => {
       const user32 = koffi.load('user32.dll')
+      const getAsyncKeyState = user32.func('int16_t __stdcall GetAsyncKeyState(int32_t)')
+      const shiftDown = () => (getAsyncKeyState(0x10) & 0x8000) !== 0
+      if (firstAttempt) {
+        // Shift+Q fires on keydown. Wait for Shift to be released so the game receives Ctrl+C.
+        const deadline = Date.now() + 1_000
+        while (shiftDown() && Date.now() < deadline) await delay(20)
+        if (shiftDown()) throw new PriceCheckCaptureError('copy-timeout', 'Release Shift after pressing the price-check hotkey.')
+        clipboard.writeText(sentinel)
+      } else if (shiftDown()) {
+        return
+      }
       const keybdEvent = user32.func('void __stdcall keybd_event(uint8_t, uint8_t, uint32_t, uintptr_t)')
       const KEYUP = 0x0002
       let controlDown = false
@@ -102,7 +111,7 @@ export class GameClipboardService {
       }
     }
     try {
-      await sendCopy()
+      await sendCopy(true)
     } catch (error) {
       if (error instanceof PriceCheckCaptureError) throw error
       throw new PriceCheckCaptureError(

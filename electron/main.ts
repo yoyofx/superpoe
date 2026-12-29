@@ -76,7 +76,7 @@ import type { GameLaunchResult } from '../src/types/gameDirectory.js'
 import { GameClipboardService, processIsElevated } from './priceCheck/GameClipboardService.js'
 import { applyXiletradeParseEvidence, looksLikeGameClipboardItem, parseXiletradeItemText, type CanonicalStatContext, type CanonicalStatMatch, type XiletradeItemParseResult } from './xiletradeItemParser.js'
 import { XiletradeDataCatalog, XiletradeModifierMatcher } from './xiletradeDataCatalog.js'
-import { MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
+import { DEFAULT_PRICE_CHECK_HOTKEY, MAX_MONITOR_NAME_LENGTH, XILETRADE_DEFAULT_LISTED_STATUS } from '../src/types/market.js'
 import { buildMarketPageTranslation } from './marketPageTranslationCatalog.js'
 import { buildOfficialItemCategoryPairs, mergeOfficialItemCategoryPairs } from '../src/engine/marketOfficialSuggestions.js'
 import { MarketPageTranslator } from '../src/engine/marketPageTranslation.js'
@@ -1862,6 +1862,20 @@ function createWindow(): BrowserWindow {
           referenceOverlayWindowManager.open()
         },
       }, {
+        id: 'macros',
+        toggle: () => {
+          const next = !(macroService?.getState().globalEnabled === true)
+          macroService?.setGlobalEnabled(next)
+          gameOverlayProbe?.refreshToolbar()
+        },
+        openSettings: () => {
+          const target = showMainWindow()
+          target.webContents.send('game-overlays:open-macros-requested')
+        },
+        getStatus: () => macroService?.getState().globalEnabled === true
+          ? { text: '已开启', tone: 'active' }
+          : { text: '已关闭', tone: 'off' },
+      }, {
         id: 'equipment-calculator',
         toggle: toggleEquipmentCalculator,
         openSettings: enableEquipmentCalculator,
@@ -1873,6 +1887,7 @@ function createWindow(): BrowserWindow {
     timerWindowManager?.setOverlayPaused(!gameOverlayProbe.getStatus().overlaysEnabled)
   }
   gameWindowService.on('changed', (state) => {
+    macroService?.refresh()
     marketMonitoring?.setGameState(state)
     timerWindowManager?.setGameRunning(state.status === 'foreground' || state.status === 'background')
     gameLogTimerController?.setRunningExecutablePath(gameWindowService?.getRunningGameExecutablePath(defaultRealm))
@@ -2703,7 +2718,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
   })
   try {
     const saved = JSON.parse(readFileSync(path.join(userDataPath, 'price-check', 'settings.json'), 'utf8')) as { enabled?: unknown; hotkey?: unknown }
-    registerPriceCheckHotkey(saved.enabled === true, typeof saved.hotkey === 'string' ? saved.hotkey : 'Ctrl+D')
+    registerPriceCheckHotkey(saved.enabled === true, typeof saved.hotkey === 'string' ? saved.hotkey : DEFAULT_PRICE_CHECK_HOTKEY)
   } catch { /* Price checking is disabled until settings are synchronized. */ }
   ipcMain.handle('macro:get-state', (event) => {
     requireMainWindowSender(event)
@@ -2771,6 +2786,11 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     requireMainWindowSender(event)
     if (!macroService) throw new Error('Macro service is unavailable')
     return macroService.stopRecording()
+  })
+  ipcMain.handle('macro:start', (event, value: unknown) => {
+    requireMainWindowSender(event)
+    if (!macroService || typeof value !== 'string' || value.length > 128) throw new Error('Invalid macro ID')
+    return macroService.startMacro(value)
   })
   ipcMain.handle('macro:stop', (event, value: unknown) => {
     requireMainWindowSender(event)
@@ -2922,11 +2942,26 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     if (!gameOverlayProbe) throw new Error('Game overlays are unavailable')
     return gameOverlayProbe.setToolbarClickAction(id, action)
   })
+  ipcMain.handle('game-overlays:get-toolbar-visibility', event => {
+    requireMainWindowSender(event)
+    return gameOverlayProbe?.getToolbarVisibility() ?? null
+  })
+  ipcMain.handle('game-overlays:set-toolbar-visibility', (event, id: unknown, visible: unknown) => {
+    requireMainWindowSender(event)
+    if (!gameOverlayProbe) throw new Error('Game overlays are unavailable')
+    return gameOverlayProbe.setToolbarVisibility(id, visible)
+  })
   ipcMain.handle('game-overlays:activate-feature', (event, id: unknown) => {
-    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {
-      throw new Error('Unauthorized game overlay toolbar request')
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe) throw new Error('Unauthorized game overlay toolbar request')
+    if (gameOverlayProbe.isToolbarSender(event.sender)) gameOverlayProbe.activateToolbarFeature(id)
+    else if (gameOverlayProbe.isRadialMenuSender(event.sender)) gameOverlayProbe.activateRadialFeature(id)
+    else throw new Error('Unauthorized game overlay toolbar request')
+  })
+  ipcMain.handle('game-overlays:close-radial-menu', event => {
+    if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isRadialMenuSender(event.sender)) {
+      throw new Error('Unauthorized game overlay radial menu request')
     }
-    gameOverlayProbe.activateToolbarFeature(id)
+    gameOverlayProbe.closeRadialMenu()
   })
   ipcMain.handle('game-overlays:open-page', event => {
     if (event.senderFrame !== event.sender.mainFrame || !gameOverlayProbe?.isToolbarSender(event.sender)) {
@@ -3422,7 +3457,7 @@ if (hasSingleInstanceLock) void app.whenReady().then(async () => {
     marketViewManager?.setLanguage(uiLanguage)
     opportunityOverlay?.setLanguage(uiLanguage)
     priceCheckCoordinator?.updateApplicationContext()
-    const hotkey = typeof context.priceCheckHotkey === 'string' ? context.priceCheckHotkey : 'Ctrl+D'
+    const hotkey = typeof context.priceCheckHotkey === 'string' ? context.priceCheckHotkey : DEFAULT_PRICE_CHECK_HOTKEY
     const registration = registerPriceCheckHotkey(context.priceCheckEnabled === true, hotkey)
     mkdirSync(path.join(userDataPath, 'price-check'), { recursive: true })
     writeFileSync(path.join(userDataPath, 'price-check', 'settings.json'), JSON.stringify({ enabled: context.priceCheckEnabled === true, hotkey, registration }), 'utf8')
