@@ -1,10 +1,10 @@
 import { cleanup, host, signal, View, type ViewRef } from 'nsh'
+import { DEFAULT_PRICE_CHECK_HOTKEY } from '@/types/market'
 import { Action, Caption, row } from './controls'
 import type { Translate } from './editors'
 
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 
-const DEFAULT = 'Ctrl+D'
 const PUNCTUATION: Record<string, string> = {
   Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
   Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
@@ -23,8 +23,8 @@ interface HotkeySnapshot {
 }
 
 export function createPriceHotkey(onUnavailable: (status: Status) => void, onDisabled: () => void) {
-  const accelerator = signal(DEFAULT)
-  const draft = signal(DEFAULT)
+  const accelerator = signal(DEFAULT_PRICE_CHECK_HOTKEY)
+  const draft = signal(DEFAULT_PRICE_CHECK_HOTKEY)
   const status = signal<Status>('disabled')
   const enabled = signal<boolean | undefined>(undefined)
   const temporary = signal(false)

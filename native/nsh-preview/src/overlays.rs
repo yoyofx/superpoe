@@ -32,6 +32,39 @@ impl Default for IconLayers {
 fn calculator_action() -> String {
     "toggle".into()
 }
+fn macros_action() -> String {
+    "settings".into()
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+struct ToolbarVisibility {
+    map_radar: bool,
+    map_timer: bool,
+    market_enhancement: bool,
+    reference_browser: bool,
+    macros: bool,
+    equipment_calculator: bool,
+}
+impl Default for ToolbarVisibility {
+    fn default() -> Self {
+        Self {
+            map_radar: true,
+            map_timer: true,
+            market_enhancement: true,
+            reference_browser: true,
+            macros: true,
+            equipment_calculator: true,
+        }
+    }
+}
+
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+struct ToolState {
+    timer: bool,
+    calculator: bool,
+    macros: bool,
+}
 fn window_opacity() -> u8 {
     100
 }
@@ -61,6 +94,10 @@ struct Settings {
     timer_action: String,
     #[serde(default = "calculator_action")]
     calculator_action: String,
+    #[serde(default = "macros_action")]
+    macros_action: String,
+    #[serde(default)]
+    toolbar_visibility: ToolbarVisibility,
 }
 impl Settings {
     fn validate(&self) -> Result<(), String> {
@@ -76,6 +113,7 @@ impl Settings {
                 &self.radar_action,
                 &self.timer_action,
                 &self.calculator_action,
+                &self.macros_action,
             ]
             .iter()
             .any(|v| !matches!(v.as_str(), "settings" | "toggle"))
@@ -89,7 +127,8 @@ impl Settings {
             "calculatorOpacity":self.calculator_opacity,"referenceOpacity":self.reference_opacity,
             "outlineOpacity":self.outline_opacity,"iconLayers":self.icon_layers,
             "routeMode":self.route_mode,"radarAction":self.radar_action,"timerAction":self.timer_action,
-            "calculatorAction":self.calculator_action})
+            "calculatorAction":self.calculator_action,"macrosAction":self.macros_action,
+            "toolbarVisibility":self.toolbar_visibility})
     }
 }
 
@@ -104,6 +143,7 @@ enum Command {
     Resources(Option<mpsc::SyncSender<ResourceSample>>),
     TimerVisible(bool),
     CalculatorVisible(bool),
+    MacrosEnabled(bool),
     Stop,
 }
 
@@ -160,6 +200,7 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
             Command::TimerVisible as fn(bool) -> Command,
         ),
         ("overlays.calculatorVisible", Command::CalculatorVisible),
+        ("overlays.macrosEnabled", Command::MacrosEnabled),
     ] {
         let tx = tx.clone();
         host.handle(name, move |call| {
@@ -167,7 +208,7 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
                 let _ = tx.send(command(visible));
                 call.resolve(Value::Null);
             } else {
-                call.reject("Invalid window visibility".to_string());
+                call.reject("Invalid overlay tool state".to_string());
             }
         });
     }
@@ -186,8 +227,7 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
 }
 fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
     let mut settings = Settings::default();
-    let mut timer_visible = false;
-    let mut calculator_visible = false;
+    let mut tools = ToolState::default();
     let mut last = Value::Null;
     let mut surface: Option<surface::Surface> = None;
     let mut reader: Option<reader::Reader> = None;
@@ -218,8 +258,9 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
                 settings = next;
                 retry = None;
             }
-            Ok(Command::TimerVisible(visible)) => timer_visible = visible,
-            Ok(Command::CalculatorVisible(visible)) => calculator_visible = visible,
+            Ok(Command::TimerVisible(visible)) => tools.timer = visible,
+            Ok(Command::CalculatorVisible(visible)) => tools.calculator = visible,
+            Ok(Command::MacrosEnabled(enabled)) => tools.macros = enabled,
             Ok(Command::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
@@ -302,14 +343,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
                     && let Some(view) = surface.as_mut()
                 {
                     publish("connecting", &json!([]));
-                    view.show(
-                        game.hwnd,
-                        &Value::Null,
-                        &settings,
-                        "connecting",
-                        timer_visible,
-                        calculator_visible,
-                    );
+                    view.show(game.hwnd, &Value::Null, &settings, "connecting", tools);
                 }
                 if let Some(sink) = &resources {
                     let _ = sink.try_send(ResourceSample {
@@ -394,8 +428,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
             &frame,
             &settings,
             last["phase"].as_str().unwrap_or("off"),
-            timer_visible,
-            calculator_visible,
+            tools,
         );
     }
 }
@@ -414,6 +447,7 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
         radar_action: "settings".into(),
         timer_action: "toggle".into(),
         calculator_action: calculator_action(),
+        macros_action: macros_action(),
         ..Default::default()
     };
     settings.validate().unwrap();
@@ -426,8 +460,21 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
     old.as_object_mut().unwrap().remove("calculatorOpacity");
     old.as_object_mut().unwrap().remove("referenceOpacity");
     old.as_object_mut().unwrap().remove("calculatorAction");
+    old.as_object_mut().unwrap().remove("macrosAction");
+    old.as_object_mut().unwrap().remove("toolbarVisibility");
     let restored: Settings = serde_json::from_value(old).unwrap();
     assert_eq!(settings.preferences(), restored.preferences());
+    assert_eq!(restored.macros_action, "settings");
+    assert!(restored.toolbar_visibility.macros);
+    settings.toolbar_visibility.macros = false;
+    settings.macros_action = "toggle".into();
+    let saved = settings.preferences();
+    assert_eq!(saved["toolbarVisibility"]["macros"], false);
+    assert_eq!(saved["macrosAction"], "toggle");
+    assert!(saved.get("macrosEnabled").is_none());
+    settings.macros_action = "invalid".into();
+    assert!(settings.validate().is_err());
+    settings.macros_action = macros_action();
     settings.calculator_opacity = 44;
     assert!(settings.validate().is_err());
     settings.calculator_opacity = 45;
@@ -444,6 +491,16 @@ fn preferences_do_not_reenable_capture_or_keep_instance_targets() {
     for invalid in [0, 74, 99, 151] {
         settings.marker_scale = invalid;
         assert!(settings.validate().is_err())
+    }
+}
+
+#[test]
+fn toolbar_visibility_defaults_missing_features_and_rejects_invalid_entries() {
+    let hidden: ToolbarVisibility = serde_json::from_value(json!({"map-timer": false})).unwrap();
+    assert!(!hidden.map_timer);
+    assert!(hidden.macros && hidden.equipment_calculator);
+    for invalid in [json!({"macros": "true"}), json!({"unknown": true})] {
+        assert!(serde_json::from_value::<ToolbarVisibility>(invalid).is_err());
     }
 }
 
@@ -486,6 +543,50 @@ fn radar_permission_hint_survives_focus_change_until_reconnected() {
     status("connected");
     page.wait_for("cleared permission hint", |nodes| {
         (nodes.count_text("Connected") == 1 && nodes.count_text(mismatch) == 0).then_some(())
+    });
+}
+
+#[test]
+fn toolbar_visibility_persists_and_macro_state_stays_session_only() {
+    use crate::headless_preview_test::{Page, isolated_host, preview_config};
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let _worker = start(&host, dir.path());
+    caps.host.extend([
+        "overlays.read".into(),
+        "overlays.change".into(),
+        "overlays.macrosEnabled".into(),
+    ]);
+    let mut config = preview_config(host.clone(), caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("Game overlays");
+    page.press("Preview");
+    page.wait_for("visible macro icon", |nodes| {
+        nodes.enabled("Key Sprites preview")
+    });
+    let _ = host.send("macroState", json!({"globalEnabled": true}));
+    page.wait_for("macro switch on", |nodes| {
+        (nodes.count_text("Key sprites enabled") == 1).then_some(())
+    });
+    page.press("Show in toolbar: Key Sprites");
+    page.wait_for("hidden macro icon", |nodes| {
+        (nodes.enabled("Key Sprites preview").is_none()
+            && nodes.enabled("Overlay settings").is_some()
+            && nodes.enabled("Open Key Sprites").is_some())
+        .then_some(())
+    });
+    let file = dir.path().join("game-overlays.v1.json");
+    let prefs: Value = serde_json::from_str(&library::read_text(&file, 8192).unwrap()).unwrap();
+    assert_eq!(prefs["toolbarVisibility"]["macros"], false);
+    assert_eq!(prefs["toolbarVisibility"]["map-timer"], true);
+    assert!(prefs.get("macrosEnabled").is_none());
+    page.press("Show in toolbar: Key Sprites");
+    page.wait_for("restored macro icon", |nodes| {
+        nodes.enabled("Key Sprites preview")
     });
 }
 

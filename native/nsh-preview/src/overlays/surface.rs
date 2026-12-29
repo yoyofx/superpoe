@@ -1,5 +1,5 @@
 mod toolbar;
-use super::Settings;
+use super::{Settings, ToolState, ToolbarVisibility};
 use serde_json::Value;
 use std::path::Path;
 use std::ptr::{null, null_mut};
@@ -131,8 +131,7 @@ impl Surface {
         frame: &Value,
         settings: &Settings,
         phase: &str,
-        timer_visible: bool,
-        calculator_visible: bool,
+        tools: ToolState,
     ) {
         let scale = i32::from(settings.marker_scale);
         let opacity = settings.outline_opacity;
@@ -179,15 +178,7 @@ impl Surface {
             self.terrain.hide();
             self.canvas.hide();
         }
-        self.toolbar.show(
-            game,
-            pos,
-            size,
-            settings,
-            phase,
-            timer_visible,
-            calculator_visible,
-        );
+        self.toolbar.show(game, pos, size, settings, phase, tools);
     }
     fn paint(&self, bounds: RECT, frame: &Value, scale: i32, terrain: bool) {
         let hwnd = if terrain {

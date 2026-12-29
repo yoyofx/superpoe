@@ -1,4 +1,4 @@
-use super::{BUTTONS, HEIGHT, Status, WIDTH, px};
+use super::{Buttons, HEIGHT, Status, px};
 use image::{GenericImageView, ImageFormat, RgbaImage, imageops};
 use std::{ptr::null_mut, time::Instant};
 use windows_sys::Win32::{
@@ -18,18 +18,20 @@ pub(super) struct Face {
 // states per icon at 3x. Resample only when the monitor DPI changes.
 struct Sprites {
     bases: [RgbaImage; 2],
-    buttons: Vec<RgbaImage>,
+    icons: Vec<RgbaImage>,
+    buttons: Buttons,
     dpi: u32,
 }
 impl Sprites {
-    fn load(dpi: u32) -> Result<Self, &'static str> {
+    fn load(dpi: u32, buttons: Buttons) -> Result<Self, &'static str> {
         let atlas = image::load_from_memory_with_format(
             include_bytes!(concat!(env!("OUT_DIR"), "/shell-assets.json.toolbar.png")),
             ImageFormat::Png,
         )
         .map_err(|_| "overlay")?
         .into_rgba8();
-        if atlas.dimensions() != (WIDTH as u32 * 3, 268 * 3) {
+        let full = Buttons::ALL.width() as u32;
+        if atlas.dimensions() != (full * 3, 296 * 3) {
             return Err("overlay");
         }
         let crop = |x: u32, y: u32, w: u32, h: u32| {
@@ -41,25 +43,30 @@ impl Sprites {
                 imageops::FilterType::Triangle,
             )
         };
+        // Remove a section of the plain center, preserving the logo and both ends.
+        let base = |y| {
+            let width = buttons.width() as u32;
+            let mut frame = crop(0, y, width, 50);
+            if width < full {
+                let end = crop(full - 32, y, 32, 50);
+                let x = frame.width() - end.width();
+                imageops::replace(&mut frame, &end, i64::from(x), 0);
+            }
+            frame
+        };
         Ok(Self {
-            bases: [crop(0, 0, WIDTH as u32, 50), crop(0, 50, WIDTH as u32, 50)],
-            buttons: (0..33)
+            bases: [base(0), base(50)],
+            buttons,
+            icons: (0..39)
                 .map(|i| crop(i % 6 * 28, 100 + i / 6 * 28, 28, 28))
                 .collect(),
             dpi,
         })
     }
     fn compose(&self, face: Face) -> [Vec<u8>; 2] {
-        let rows = [
-            face.status.radar as usize,
-            4 + usize::from(face.status.timer),
-            6,
-            7,
-            8 + usize::from(face.status.calculator),
-            10,
-        ];
+        let rows = face.status.sprites();
         self.bases.clone().map(|mut frame| {
-            for (i, (left, _, _)) in BUTTONS.iter().enumerate() {
+            for (i, left) in self.buttons.slots() {
                 let state = if face.hovered != Some(i) {
                     0
                 } else if face.pressed == Some(i) {
@@ -69,8 +76,8 @@ impl Sprites {
                 };
                 imageops::overlay(
                     &mut frame,
-                    &self.buttons[rows[i] * 3 + state],
-                    px(*left, self.dpi).into(),
+                    &self.icons[rows[i] * 3 + state],
+                    px(left, self.dpi).into(),
                     px(11, self.dpi).into(),
                 );
             }
@@ -94,11 +101,16 @@ pub(super) struct Painter {
     frames: [Vec<u8>; 2],
     last_glow: Option<u8>,
     animation: Option<Instant>,
-    dc: HDC,
+    layer: Layer,
+}
+
+pub(super) struct Layer {
+    pub dc: HDC,
+    size: SIZE,
     bitmap: HBITMAP,
     pixels: *mut u8,
 }
-impl Drop for Painter {
+impl Drop for Layer {
     fn drop(&mut self) {
         unsafe {
             DeleteDC(self.dc);
@@ -106,17 +118,13 @@ impl Drop for Painter {
         }
     }
 }
-impl Painter {
-    pub fn dpi(&self) -> u32 {
-        self.sprites.dpi
-    }
-    pub fn new(dpi: u32) -> Result<Self, &'static str> {
-        let sprites = Sprites::load(dpi)?;
+impl Layer {
+    pub fn new(width: i32, height: i32) -> Result<Self, &'static str> {
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: px(WIDTH, dpi),
-                biHeight: -px(HEIGHT, dpi),
+                biWidth: width,
+                biHeight: -height,
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: BI_RGB,
@@ -136,19 +144,68 @@ impl Painter {
                 DeleteObject(bitmap);
                 return Err("overlay");
             }
-            let mut animate = 0i32;
-            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut animate).cast(), 0);
             Ok(Self {
-                sprites,
                 dc,
+                size: SIZE {
+                    cx: width,
+                    cy: height,
+                },
                 bitmap,
                 pixels: pixels.cast(),
-                face: None,
-                frames: Default::default(),
-                last_glow: None,
-                animation: (animate != 0).then(Instant::now),
             })
         }
+    }
+    pub fn pixels(&mut self) -> &mut [u8] {
+        unsafe {
+            GdiFlush();
+            std::slice::from_raw_parts_mut(self.pixels, (self.size.cx * self.size.cy * 4) as usize)
+        }
+    }
+    pub fn update(&self, hwnd: HWND) -> bool {
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        unsafe {
+            UpdateLayeredWindow(
+                hwnd,
+                null_mut(),
+                std::ptr::null(),
+                &self.size,
+                self.dc,
+                &POINT::default(),
+                0,
+                &blend,
+                ULW_ALPHA,
+            ) != 0
+        }
+    }
+}
+impl Painter {
+    pub fn dpi(&self) -> u32 {
+        self.sprites.dpi
+    }
+    pub fn buttons(&self) -> Buttons {
+        self.sprites.buttons
+    }
+    pub fn icon(&self, index: usize) -> &RgbaImage {
+        &self.sprites.icons[index * 3]
+    }
+    pub fn new(dpi: u32, buttons: Buttons) -> Result<Self, &'static str> {
+        let mut animate = 0i32;
+        unsafe {
+            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut animate).cast(), 0);
+        }
+        Ok(Self {
+            sprites: Sprites::load(dpi, buttons)?,
+            layer: Layer::new(px(buttons.width(), dpi), px(HEIGHT, dpi))?,
+            face: None,
+            frames: Default::default(),
+            last_glow: None,
+            animation: (animate != 0).then(Instant::now),
+        })
     }
     pub fn paint(&mut self, hwnd: HWND, face: Face) -> bool {
         let glow = self.animation.map_or(18, |start| {
@@ -162,37 +219,12 @@ impl Painter {
             return true;
         }
         let [dim, bright] = &self.frames;
-        let size = SIZE {
-            cx: px(WIDTH, self.dpi()),
-            cy: px(HEIGHT, self.dpi()),
-        };
-        let blend = BLENDFUNCTION {
-            BlendOp: AC_SRC_OVER as u8,
-            BlendFlags: 0,
-            SourceConstantAlpha: 255,
-            AlphaFormat: AC_SRC_ALPHA as u8,
-        };
-        // The DIB and sprites share exactly the same scaled dimensions. No
-        // allocation, image decoding or new GDI objects on animation ticks.
-        let ok = unsafe {
-            GdiFlush();
-            let out = std::slice::from_raw_parts_mut(self.pixels, (size.cx * size.cy * 4) as usize);
-            let t = u16::from(glow);
-            for ((pixel, &lo), &hi) in out.iter_mut().zip(dim).zip(bright) {
-                *pixel = ((u16::from(lo) * (32 - t) + u16::from(hi) * t + 16) / 32) as u8;
-            }
-            UpdateLayeredWindow(
-                hwnd,
-                null_mut(),
-                std::ptr::null(),
-                &size,
-                self.dc,
-                &POINT::default(),
-                0,
-                &blend,
-                ULW_ALPHA,
-            ) != 0
-        };
+        // No allocation, image decoding or new GDI objects on animation ticks.
+        let t = u16::from(glow);
+        for ((pixel, &lo), &hi) in self.layer.pixels().iter_mut().zip(dim).zip(bright) {
+            *pixel = ((u16::from(lo) * (32 - t) + u16::from(hi) * t + 16) / 32) as u8;
+        }
+        let ok = self.layer.update(hwnd);
         self.last_glow = ok.then_some(glow);
         ok
     }
@@ -201,13 +233,13 @@ impl Painter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::overlays::surface::toolbar::Tone;
+    use crate::overlays::surface::toolbar::{Tone, ToolState};
 
     #[test]
     fn native_frames_use_premultiplied_alpha_and_distinct_status_icons() {
         for dpi in [96, 120, 144, 192] {
-            let sprites = Sprites::load(dpi).unwrap();
-            let width = px(WIDTH, dpi) as usize;
+            let sprites = Sprites::load(dpi, Buttons::ALL).unwrap();
+            let width = px(Buttons::ALL.width(), dpi) as usize;
             let height = px(HEIGHT, dpi) as usize;
             for (i, radar) in [Tone::Off, Tone::Waiting, Tone::Active, Tone::Failed]
                 .into_iter()
@@ -216,8 +248,11 @@ mod tests {
                 let face = Face {
                     status: Status {
                         radar,
-                        timer: i >= 2,
-                        calculator: i == 2,
+                        tools: ToolState {
+                            timer: i >= 2,
+                            macros: i == 1,
+                            calculator: i == 2,
+                        },
                     },
                     hovered: None,
                     pressed: None,
@@ -245,20 +280,20 @@ mod tests {
                     Tone::Off => assert!(r > g && g > b),
                     Tone::Failed => assert!(*r > g.saturating_add(40)),
                 }
-                assert_eq!(dot(91)[1] > dot(91)[2], face.status.timer);
-                assert_eq!(dot(178)[1] > dot(178)[2], face.status.calculator);
+                assert_eq!(dot(91)[1] > dot(91)[2], face.status.tools.timer);
+                assert_eq!(dot(178)[1] > dot(178)[2], face.status.tools.macros);
+                assert_eq!(dot(207)[1] > dot(207)[2], face.status.tools.calculator);
             }
         }
     }
     #[test]
     fn hidden_layered_window_accepts_frames_without_activation() {
-        let window = super::super::create_window().unwrap();
-        let mut painter = Painter::new(96).unwrap();
+        let window = super::super::create_window(windows_sys::w!("Toolbar test")).unwrap();
+        let mut painter = Painter::new(96, Buttons::ALL).unwrap();
         let mut face = Face {
             status: Status {
                 radar: Tone::Active,
-                timer: false,
-                calculator: false,
+                tools: ToolState::default(),
             },
             hovered: None,
             pressed: None,

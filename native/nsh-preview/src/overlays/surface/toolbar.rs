@@ -1,7 +1,9 @@
 mod paint;
-use super::{Settings, Window};
+mod radial;
+use super::{Settings, ToolState, ToolbarVisibility, Window};
 use crate::library;
 use paint::{Face, Painter};
+use radial::Radial;
 use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
@@ -15,40 +17,87 @@ use windows_sys::Win32::{
     UI::{
         Controls::*,
         HiDpi::GetDpiForWindow,
-        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON},
+        Input::KeyboardAndMouse::{
+            GetAsyncKeyState, MOD_ALT, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey, VK_E,
+            VK_LBUTTON,
+        },
         WindowsAndMessaging::*,
     },
 };
 
-const WIDTH: i32 = 237;
 const HEIGHT: i32 = 50;
-// Sprite origin, hit target width, host action. Standard buttons have a 1 DIP gutter.
-const BUTTONS: [(i32, i32, &str); 6] = [
-    (42, 26, "radar"),
-    (71, 26, "timer"),
-    (100, 26, "market"),
-    (129, 26, "reference"),
-    (158, 26, "calculator"),
-    (189, 28, "settings"),
+const RADIAL_KEY: i32 = 1;
+const FEATURES: [&str; 6] = [
+    "radar",
+    "timer",
+    "market",
+    "reference",
+    "macros",
+    "calculator",
 ];
+const LABELS: [&str; 6] = [
+    "地图雷达",
+    "地图计时器",
+    "集市增强",
+    "资料参考",
+    "按键精灵",
+    "装备计算器",
+];
+const GEAR: usize = FEATURES.len();
+
+// Keep feature ids stable while the visible slots compress around hidden buttons.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Buttons(u8);
+impl From<ToolbarVisibility> for Buttons {
+    fn from(v: ToolbarVisibility) -> Self {
+        let flags = [
+            v.map_radar,
+            v.map_timer,
+            v.market_enhancement,
+            v.reference_browser,
+            v.macros,
+            v.equipment_calculator,
+        ];
+        Self(
+            flags
+                .into_iter()
+                .enumerate()
+                .fold(0, |mask, (i, on)| mask | (u8::from(on) << i)),
+        )
+    }
+}
+impl Buttons {
+    const ALL: Self = Self((1 << GEAR) - 1);
+    const fn width(self) -> i32 {
+        92 + 29 * self.0.count_ones() as i32
+    }
+    fn features(self) -> impl Iterator<Item = usize> {
+        (0..GEAR).filter(move |i| self.0 & (1 << i) != 0)
+    }
+    fn slots(self) -> impl Iterator<Item = (usize, i32)> {
+        self.features()
+            .chain([GEAR])
+            .enumerate()
+            .map(|(slot, id)| (id, 42 + 29 * slot as i32 + if id == GEAR { 2 } else { 0 }))
+    }
+    fn at(self, p: POINT, dpi: u32) -> Option<usize> {
+        self.slots().find_map(|(id, x)| {
+            let r = button_rect(id, x, dpi);
+            ((r.left..r.right).contains(&p.x) && (r.top..r.bottom).contains(&p.y)).then_some(id)
+        })
+    }
+}
 fn px(dip: i32, dpi: u32) -> i32 {
     (dip * dpi as i32 + 48) / 96
 }
-fn button_rect(i: usize, dpi: u32) -> RECT {
-    let (x, width, _) = BUTTONS[i];
-    let left = x + (28 - width) / 2;
+fn button_rect(id: usize, x: i32, dpi: u32) -> RECT {
+    let inset = i32::from(id != GEAR);
     RECT {
-        left: px(left, dpi),
+        left: px(x + inset, dpi),
         top: px(12, dpi),
-        right: px(left + width, dpi),
+        right: px(x + 28 - inset, dpi),
         bottom: px(38, dpi),
     }
-}
-fn button_at(p: POINT, dpi: u32) -> Option<usize> {
-    (0..BUTTONS.len()).find(|&i| {
-        let r = button_rect(i, dpi);
-        (r.left..r.right).contains(&p.x) && (r.top..r.bottom).contains(&p.y)
-    })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -71,8 +120,47 @@ impl Tone {
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Status {
     radar: Tone,
-    timer: bool,
-    calculator: bool,
+    tools: ToolState,
+}
+impl Status {
+    fn labels(self) -> [&'static str; GEAR] {
+        [
+            match self.radar {
+                Tone::Off => "已关闭",
+                Tone::Active => "已连接",
+                Tone::Waiting => "连接中",
+                Tone::Failed => "连接失败",
+            },
+            if self.tools.timer {
+                "显示中"
+            } else {
+                "已隐藏"
+            },
+            "打开",
+            "打开",
+            if self.tools.macros {
+                "已开启"
+            } else {
+                "已关闭"
+            },
+            if self.tools.calculator {
+                "已开启"
+            } else {
+                "已关闭"
+            },
+        ]
+    }
+    fn sprites(self) -> [usize; GEAR + 1] {
+        [
+            self.radar as usize,
+            4 + usize::from(self.tools.timer),
+            6,
+            7,
+            8 + usize::from(self.tools.macros),
+            10 + usize::from(self.tools.calculator),
+            12,
+        ]
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Clone, Copy)]
@@ -90,10 +178,11 @@ struct Layout {
     origin: POINT,
     size: RECT,
     dpi: u32,
+    buttons: Buttons,
 }
 impl Layout {
     fn place(self, position: Option<Position>) -> POINT {
-        let max_x = (self.size.right - px(WIDTH, self.dpi)).max(0);
+        let max_x = (self.size.right - px(self.buttons.width(), self.dpi)).max(0);
         let max_y = (self.size.bottom - px(HEIGHT, self.dpi)).max(0);
         let scale = f64::from(self.dpi) / 96.;
         POINT {
@@ -113,7 +202,7 @@ impl Layout {
         Position {
             x: clamp(
                 cursor.x - grab.x - self.origin.x,
-                self.size.right - px(WIDTH, self.dpi),
+                self.size.right - px(self.buttons.width(), self.dpi),
             ),
             y: clamp(
                 cursor.y - grab.y - self.origin.y,
@@ -134,9 +223,19 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
         match msg {
             WM_MOUSEACTIVATE => MA_NOACTIVATE as _,
             WM_NCHITTEST | WM_SETCURSOR => {
+                let mask = GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+                if mask < 0 {
+                    if msg == WM_NCHITTEST {
+                        return HTCLIENT as _;
+                    }
+                    SetCursor(LoadCursorW(null_mut(), IDC_ARROW));
+                    return 1;
+                }
+                let buttons = Buttons(mask as u8);
                 let mut bounds = RECT::default();
                 GetClientRect(hwnd, &mut bounds);
-                let dpi = ((bounds.right * 96 + WIDTH / 2) / WIDTH).max(1) as u32;
+                let width = buttons.width();
+                let dpi = ((bounds.right * 96 + width / 2) / width).max(1) as u32;
                 if msg == WM_NCHITTEST {
                     let p = local(
                         hwnd,
@@ -145,7 +244,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                             y: (l >> 16) as i16 as i32,
                         },
                     );
-                    if (px(8, dpi)..px(WIDTH - 8, dpi)).contains(&p.x)
+                    if (px(8, dpi)..px(width - 8, dpi)).contains(&p.x)
                         && (px(8, dpi)..px(HEIGHT - 8, dpi)).contains(&p.y)
                     {
                         HTCLIENT as _
@@ -155,7 +254,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                 } else {
                     let mut pt = POINT::default();
                     GetCursorPos(&mut pt);
-                    let cursor = if button_at(local(hwnd, pt), dpi).is_some() {
+                    let cursor = if buttons.at(local(hwnd, pt), dpi).is_some() {
                         IDC_HAND
                     } else {
                         IDC_SIZEALL
@@ -168,7 +267,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
         }
     }
 }
-fn create_window() -> Result<Window, &'static str> {
+fn create_window(title: *const u16) -> Result<Window, &'static str> {
     static CLASS: OnceLock<u16> = OnceLock::new();
     unsafe {
         let instance = GetModuleHandleW(null());
@@ -191,7 +290,7 @@ fn create_window() -> Result<Window, &'static str> {
         let hwnd = CreateWindowExW(
             WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED,
             name,
-            windows_sys::w!("SuperPoE2 游戏浮层工具栏"),
+            title,
             WS_POPUP,
             0,
             0,
@@ -209,50 +308,28 @@ fn create_window() -> Result<Window, &'static str> {
     }
 }
 
+type TipKey = (u32, Buttons, Status, [bool; 4]);
 struct Tips {
     _window: Window,
-    _texts: [Vec<u16>; BUTTONS.len() + 1],
-    key: (u32, Status, bool, bool),
+    _texts: [Vec<u16>; GEAR + 2],
+    key: TipKey,
 }
 impl Tips {
-    fn new(parent: HWND, key: (u32, Status, bool, bool)) -> Option<Self> {
-        let (dpi, status, radar_settings, timer_settings) = key;
-        let phase = match status.radar {
-            Tone::Off => "已关闭",
-            Tone::Active => "已连接",
-            Tone::Waiting => "连接中",
-            Tone::Failed => "连接失败",
-        };
-        let timer = if status.timer {
-            "显示中"
-        } else {
-            "已隐藏"
+    fn new(parent: HWND, key: TipKey) -> Option<Self> {
+        let (dpi, buttons, status, [radar, timer, macros, calculator]) = key;
+        let states = status.labels();
+        let action = |id: usize, settings: bool, toggle: &str| {
+            let label = LABELS[id];
+            let verb = if settings { "打开设置" } else { toggle };
+            format!("{label} · {} · {verb}", states[id])
         };
         let mut texts = [
-            format!(
-                "地图雷达 · {phase} · {}",
-                if radar_settings {
-                    "打开地图雷达设置"
-                } else {
-                    "开启或关闭雷达"
-                }
-            ),
-            format!(
-                "地图计时器 · {timer} · {}",
-                if timer_settings {
-                    "打开地图计时器设置"
-                } else {
-                    "显示或隐藏计时窗"
-                }
-            ),
+            action(0, radar, "开启或关闭雷达"),
+            action(1, timer, "显示或隐藏计时窗"),
             "打开集市增强".into(),
             "打开资料参考浮窗".into(),
-            if status.calculator {
-                "装备计算器 · 已开启"
-            } else {
-                "开启装备计算器"
-            }
-            .into(),
+            action(4, macros, "切换按键精灵总开关"),
+            action(5, calculator, "开启或关闭装备计算器"),
             "打开游戏浮层页面".into(),
             "点击打开 SuperPoE2，按住可拖动工具栏".into(),
         ]
@@ -276,9 +353,9 @@ impl Tips {
                 return None;
             }
             let window = Window(hwnd);
-            for (i, text) in texts.iter_mut().enumerate() {
-                let rect = if i < BUTTONS.len() {
-                    button_rect(i, dpi)
+            for (i, x) in buttons.slots().chain([(GEAR + 1, 0)]) {
+                let rect = if i <= GEAR {
+                    button_rect(i, x, dpi)
                 } else {
                     RECT {
                         left: px(8, dpi),
@@ -293,7 +370,7 @@ impl Tips {
                     hwnd: parent,
                     uId: i + 1,
                     rect,
-                    lpszText: text.as_mut_ptr(),
+                    lpszText: texts[i].as_mut_ptr(),
                     ..Default::default()
                 };
                 SendMessageW(hwnd, TTM_ADDTOOLW, 0, (&raw const tool) as LPARAM);
@@ -308,6 +385,8 @@ impl Tips {
 }
 
 pub(super) struct Toolbar {
+    radial: Option<Radial>,
+    registered: bool,
     tips: Option<Tips>,
     window: Window,
     painter: Option<Painter>,
@@ -323,7 +402,9 @@ impl Toolbar {
     pub fn new(root: &Path) -> Result<Self, &'static str> {
         let path = root.join("game-overlay-toolbar.v1.json");
         Ok(Self {
-            window: create_window()?,
+            window: create_window(windows_sys::w!("SuperPoE2 游戏浮层工具栏"))?,
+            radial: None,
+            registered: false,
             tips: None,
             painter: None,
             game: null_mut(),
@@ -361,14 +442,19 @@ impl Toolbar {
     }
     pub fn hide(&mut self) {
         if self.layout.take().is_some() {
+            self.radial = None;
+            if std::mem::take(&mut self.registered) {
+                unsafe { UnregisterHotKey(self.window.0, RADIAL_KEY) };
+            }
             self.release();
             self.window.hide();
             self.tips = None;
         }
     }
     fn mouse(&mut self, msg: u32, pt: POINT, screen: POINT) -> Option<&'static str> {
-        let dpi = self.layout?.dpi;
-        let hit = button_at(pt, dpi);
+        let layout = self.layout?;
+        let dpi = layout.dpi;
+        let hit = layout.buttons.at(pt, dpi);
         match msg {
             WM_LBUTTONDOWN => {
                 self.pressed = hit;
@@ -384,7 +470,8 @@ impl Toolbar {
                 let action = if !self.dirty && self.grab.is_some_and(logo) && logo(pt) {
                     Some("main")
                 } else {
-                    hit.filter(|_| self.pressed == hit).map(|i| BUTTONS[i].2)
+                    hit.filter(|_| self.pressed == hit)
+                        .map(|i| FEATURES.get(i).copied().unwrap_or("settings"))
                 };
                 self.release();
                 action
@@ -396,9 +483,39 @@ impl Toolbar {
     pub fn pump(&mut self, mut click: impl FnMut(&str)) {
         unsafe {
             let hwnd = self.window.0;
+            if GetForegroundWindow() != self.game {
+                self.hide();
+            }
             let mut msg = MSG::default();
             while PeekMessageW(&mut msg, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                if let Some(menu) = self.radial.as_ref()
+                    && let Some(action) = menu.handle(&msg)
+                {
+                    self.radial = None;
+                    if let Some(id) = action
+                        && GetForegroundWindow() == self.game
+                    {
+                        click(FEATURES[id]);
+                    }
+                    continue;
+                }
+                if msg.hwnd == hwnd && msg.message == WM_HOTKEY && msg.wParam == RADIAL_KEY as usize
+                {
+                    if self.registered
+                        && self.radial.is_none()
+                        && GetForegroundWindow() == self.game
+                        && let Some(layout) = self.layout
+                    {
+                        self.release();
+                        match Radial::open(layout) {
+                            Ok(menu) => self.radial = Some(menu),
+                            Err(error) => log::warn!("Could not open radial menu: {error}"),
+                        }
+                    }
+                    continue;
+                }
                 if msg.hwnd == hwnd
+                    && self.radial.is_none()
                     && matches!(msg.message, WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONUP)
                     && GetForegroundWindow() == self.game
                     && let Some(action) = self.mouse(msg.message, local(hwnd, msg.pt), msg.pt)
@@ -432,32 +549,45 @@ impl Toolbar {
         size: RECT,
         settings: &Settings,
         phase: &str,
-        timer: bool,
-        calculator: bool,
+        tools: ToolState,
     ) {
+        let buttons = Buttons::from(settings.toolbar_visibility);
         let dpi = unsafe { GetDpiForWindow(game) }.clamp(96, 480);
-        let (width, height) = (px(WIDTH, dpi), px(HEIGHT, dpi));
-        if size.right < width || size.bottom < height {
+        let dpi = dpi.min((size.right * 96 / buttons.width()) as u32);
+        let (width, height) = (px(buttons.width(), dpi), px(HEIGHT, dpi));
+        if size.bottom < height {
             self.hide();
             return;
         }
-        if game != self.game || self.layout.is_some_and(|l| l.dpi != dpi) {
+        if game != self.game || self.layout.is_some_and(|l| l.buttons != buttons) {
             self.hide();
         }
         self.game = game;
-        let layout = Layout { origin, size, dpi };
+        let layout = Layout {
+            origin,
+            size,
+            dpi,
+            buttons,
+        };
         let pos = layout.place(self.position);
-        if self.painter.as_ref().is_none_or(|p| p.dpi() != dpi) {
-            self.painter = Painter::new(dpi).ok();
+        if self
+            .painter
+            .as_ref()
+            .is_none_or(|p| p.dpi() != dpi || p.buttons() != buttons)
+        {
+            self.release();
+            self.painter = Painter::new(dpi, buttons).ok();
         }
         let status = Status {
             radar: Tone::from_phase(phase),
-            timer,
-            calculator,
+            tools,
         };
         let mut cursor = POINT::default();
-        let hovered = if self.grab.is_none() && unsafe { GetCursorPos(&mut cursor) } != 0 {
-            button_at(
+        let hovered = if self.radial.is_none()
+            && self.grab.is_none()
+            && unsafe { GetCursorPos(&mut cursor) } != 0
+        {
+            buttons.at(
                 POINT {
                     x: cursor.x - pos.x,
                     y: cursor.y - pos.y,
@@ -481,13 +611,39 @@ impl Toolbar {
             self.hide();
             return;
         }
+        if self.layout.is_none() {
+            unsafe { SetWindowLongPtrW(self.window.0, GWLP_USERDATA, buttons.0.into()) };
+            if buttons.0 != 0 {
+                self.registered = unsafe {
+                    RegisterHotKey(
+                        self.window.0,
+                        RADIAL_KEY,
+                        MOD_ALT | MOD_NOREPEAT,
+                        u32::from(VK_E),
+                    ) != 0
+                };
+                if !self.registered {
+                    log::warn!("Game overlays: Alt+E unavailable");
+                }
+            }
+        }
         self.layout = Some(layout);
         self.window.show(pos.x, pos.y, width, height);
+        if let Some(menu) = &mut self.radial
+            && !menu.show(layout, status, self.painter.as_ref().unwrap())
+        {
+            self.radial = None;
+        }
         let key = (
             dpi,
+            buttons,
             status,
-            settings.radar_action == "settings",
-            settings.timer_action == "settings",
+            [
+                settings.radar_action == "settings",
+                settings.timer_action == "settings",
+                settings.macros_action == "settings",
+                settings.calculator_action == "settings",
+            ],
         );
         if self.tips.as_ref().is_none_or(|tips| tips.key != key) {
             self.tips = Tips::new(self.window.0, key);
@@ -496,7 +652,7 @@ impl Toolbar {
 }
 impl Drop for Toolbar {
     fn drop(&mut self) {
-        self.release();
+        self.hide();
     }
 }
 
@@ -506,6 +662,7 @@ mod tests {
     fn layout(dpi: u32) -> Layout {
         Layout {
             dpi,
+            buttons: Buttons::ALL,
             origin: POINT { x: -1920, y: 20 },
             size: RECT {
                 right: 1280,
@@ -526,12 +683,14 @@ mod tests {
                 (146, Some(3)),
                 (158, None),
                 (174, Some(4)),
-                (188, None),
+                (187, None),
                 (203, Some(5)),
                 (217, None),
+                (232, Some(GEAR)),
+                (246, None),
             ] {
                 assert_eq!(
-                    button_at(
+                    Buttons::ALL.at(
                         POINT {
                             x: px(x, dpi),
                             y: px(24, dpi)
@@ -542,7 +701,7 @@ mod tests {
                 );
             }
             assert_eq!(
-                button_at(
+                Buttons::ALL.at(
                     POINT {
                         x: px(53, dpi),
                         y: px(38, dpi)
@@ -554,13 +713,43 @@ mod tests {
         }
     }
     #[test]
+    fn hidden_features_collapse_slots_without_reassigning_actions() {
+        let mut visible = ToolbarVisibility::default();
+        visible.map_timer = false;
+        visible.market_enhancement = false;
+        visible.reference_browser = false;
+        let buttons = Buttons::from(visible);
+        for dpi in [96, 120, 144, 192] {
+            let point = |x| POINT {
+                x: px(x, dpi),
+                y: px(24, dpi),
+            };
+            assert_eq!(
+                buttons.at(point(85), dpi).map(|id| FEATURES[id]),
+                Some("macros")
+            );
+            assert_eq!(
+                buttons.at(point(114), dpi).map(|id| FEATURES[id]),
+                Some("calculator")
+            );
+            assert_eq!(buttons.at(point(145), dpi), Some(GEAR));
+            assert_eq!(buttons.at(point(174), dpi), None);
+            assert_eq!(Buttons(0).at(point(56), dpi), Some(GEAR));
+            assert_eq!(Buttons(0).at(point(85), dpi), None);
+        }
+    }
+
+    #[test]
     fn drag_is_relative_clamped_and_persisted_only_on_release() {
         let root = tempfile::tempdir().unwrap();
         let mut bar = Toolbar::new(root.path()).unwrap();
         let client = layout(96);
         bar.layout = Some(client);
         let pos = client.place(bar.position);
-        assert_eq!((pos.x, pos.y), (-1920 + (1280 - WIDTH) / 2, 24));
+        assert_eq!(
+            (pos.x, pos.y),
+            (-1920 + (1280 - Buttons::ALL.width()) / 2, 24)
+        );
         bar.grab = Some(POINT { x: 20, y: 20 });
         bar.drag(POINT { x: -1820, y: 100 });
         assert!(!bar.path.exists());
@@ -570,7 +759,7 @@ mod tests {
         let pos = layout(144).place(saved);
         assert_eq!((pos.x, pos.y), (-1800, 110));
         let pos = client.place(Some(Position { x: 1e30, y: -1. }));
-        assert_eq!((pos.x, pos.y), (-1920 + 1280 - WIDTH, 20));
+        assert_eq!((pos.x, pos.y), (-1920 + 1280 - Buttons::ALL.width(), 20));
         std::fs::write(&bar.path, b"invalid").unwrap();
         assert_eq!(Position::load(&bar.path), None);
     }
@@ -587,8 +776,9 @@ mod tests {
             (85, "timer"),
             (114, "market"),
             (143, "reference"),
-            (174, "calculator"),
-            (203, "settings"),
+            (174, "macros"),
+            (203, "calculator"),
+            (232, "settings"),
         ] {
             assert_eq!(bar.mouse(WM_LBUTTONDOWN, point(x), screen), None);
             assert_eq!(bar.mouse(WM_LBUTTONUP, point(x), screen), Some(action));

@@ -98,7 +98,7 @@ describe('map radar landmark lifecycle', () => {
     radar['pointer'] = address => pointers.get(address) ?? 0
     radar['read'] = (address, length) => {
       const buffer = Buffer.alloc(length)
-      if (address === memory.gameStatesSlot) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
       if (address === area + 0x120) buffer.writeUInt32LE(instanceHash)
       if (address === map + 0x168 || address === mapParent + 0x168) buffer.writeUInt32LE(visible ? 0x800 : 0)
       if (address === render + 0x138) {
@@ -250,7 +250,7 @@ describe('map radar minimap frame', () => {
     radar['pointer'] = address => pointers.get(address) ?? 0
     radar['read'] = (address, length) => {
       const buffer = Buffer.alloc(length)
-      if (address === memory.gameStatesSlot) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
       if (address === area + 0x120) buffer.writeUInt32LE(1)
       if (address === mapParent + 0x168) buffer.writeUInt32LE(0x800)
       if (address === map + 0x168) buffer.writeUInt32LE(largeVisible ? 0x800 : 0)
@@ -310,18 +310,11 @@ describe('map radar minimap frame', () => {
       [states + 0x90, inGame], [states + 0x18, stateEnd], [stateEnd - 0x10, inGame],
       [inGame + 0x290, area], [area + 0x610, player],
     ])
-    const memory = {
-      pid: 1, gameStatesSlot: 0xc000, moduleBase: 0, cullRva: undefined as number | undefined,
-      acquire: () => {}, release: () => {}, connect: async (pid: number) => ({ status: 'connected' as const, pid }),
-      read: (_address: number, _length: number) => undefined as Buffer | undefined,
-      pointer: (address: number) => pointers.get(address) ?? 0,
-    }
-    const radar = new GameRadarMemory(undefined, memory as unknown as Poe2MemoryCoordinator)
     let zoom = 0.5
     radar['pointer'] = address => pointers.get(address) ?? 0
     radar['read'] = (address, length) => {
       const buffer = Buffer.alloc(length)
-      if (address === memory.gameStatesSlot) buffer.writeBigUInt64LE(BigInt(states))
+      if (address === radar['slot']) buffer.writeBigUInt64LE(BigInt(states))
       if (address === area + 0x120) buffer.writeUInt32LE(1)
       if (address === mapParent + 0x168 || address === map + 0x168) buffer.writeUInt32LE(0x800)
       if (address === render + 0x138) {

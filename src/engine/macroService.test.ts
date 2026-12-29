@@ -61,8 +61,8 @@ function macro(steps: MacroDefinition['steps'] = [], waitAfterMs = 0): MacroDefi
   }
 }
 
-function createService(feedback = vi.fn()) {
-  const service = new MacroService('test-data', () => true, undefined, feedback)
+function createService(feedback = vi.fn(), foreground = () => true) {
+  const service = new MacroService('test-data', foreground, undefined, feedback)
   return { service, feedback, keyboard: fakes.keyboards[fakes.keyboards.length - 1], controller: fakes.controllers[fakes.controllers.length - 1], output: fakes.outputs[fakes.outputs.length - 1] }
 }
 
@@ -257,6 +257,122 @@ describe('macro service input and execution boundaries', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(service.getState().runningMacroIds).toEqual([])
     expect(output.tap).toHaveBeenCalledTimes(1)
+    service.dispose()
+  })
+
+  it('starts without a trigger only when enabled, configured, idle and ready for the device', async () => {
+    const { service, output } = createService()
+    const manual = { ...macro([], 60_000), trigger: null }
+    service.start()
+    service.saveMacro(manual)
+    expect(() => service.startMacro('m1')).toThrow('总开关')
+    service.setGlobalEnabled(true)
+    expect(() => service.startMacro('unknown')).toThrow('找不到')
+    service.saveMacro({ ...manual, enabled: false })
+    expect(() => service.startMacro('m1')).toThrow('启用')
+    service.saveMacro({ ...manual, steps: [] })
+    expect(() => service.startMacro('m1')).toThrow('操作步骤')
+    service.saveMacro({ ...manual, inputMode: 'controller' })
+    expect(() => service.startMacro('m1')).toThrow('虚拟手柄')
+    service.saveMacro(manual)
+    const capture = service.captureTrigger('keyboard')
+    expect(() => service.startMacro('m1')).toThrow('录制或按键检测')
+    service.cancelCapture()
+    await capture
+    service.startRecording('keyboard', 'm1')
+    expect(() => service.startMacro('m1')).toThrow('录制或按键检测')
+    service.stopRecording()
+    expect(service.startMacro('m1').runningMacroIds).toEqual(['m1'])
+    service.startMacro('m1')
+    expect(output.tap).toHaveBeenCalledExactlyOnceWith('vk:66')
+    expect(service.stopMacro('m1').runningMacroIds).toEqual([])
+    service.startMacro('m1')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(service.getState().runningMacroIds).toEqual(['m1'])
+    service.dispose()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(() => service.startMacro('m1')).toThrow('不可用')
+  })
+
+  it('pauses before the first action and across iterations, ignoring background triggers and preserving waits', async () => {
+    let foreground = false
+    const { service, keyboard, output } = createService(vi.fn(), () => foreground)
+    service.start()
+    service.saveMacro({ ...macro([], 100), execution: { mode: 'count', count: 2 } })
+    service.setGlobalEnabled(true)
+    keyboard.emit({ device: 'keyboard', code: 'vk:65', label: 'A' })
+    expect(service.getState().runningMacroIds).toEqual([])
+    expect(service.startMacro('m1').pausedMacroIds).toEqual(['m1'])
+    await vi.advanceTimersByTimeAsync(300)
+    expect(output.tap).not.toHaveBeenCalled()
+    foreground = true
+    service.refresh(42)
+    await vi.advanceTimersByTimeAsync(40)
+    expect(output.tap).toHaveBeenCalledTimes(1)
+    foreground = false
+    service.refresh(42)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(service.getState().pausedMacroIds).toEqual(['m1'])
+    foreground = true
+    service.refresh(42)
+    await vi.advanceTimersByTimeAsync(59)
+    expect(output.tap).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(output.tap).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(service.getState().runningMacroIds).toEqual([])
+    service.dispose()
+  })
+
+  it('does not resume a stopped, changed or retired game run after a focus change', async () => {
+    let foreground = false
+    const { service, keyboard, output } = createService(vi.fn(), () => foreground)
+    service.start()
+    service.refresh(1)
+    service.saveMacro(macro([], 100))
+    service.setGlobalEnabled(true)
+    service.startMacro('m1')
+    keyboard.emit({ device: 'keyboard', code: 'vk:65', label: 'A' })
+    expect(service.getState().pausedMacroIds).toEqual(['m1'])
+    expect(service.stopMacro('m1').pausedMacroIds).toEqual([])
+    service.startMacro('m1')
+    expect(service.saveMacro(macro()).runningMacroIds).toEqual([])
+    service.startMacro('m1')
+    service.refresh(2)
+    expect(service.getState().runningMacroIds).toEqual([])
+    service.startMacro('m1')
+    service.refresh(undefined)
+    expect(service.getState().runningMacroIds).toEqual([])
+    service.startMacro('m1')
+    service.setGlobalEnabled(false)
+    foreground = true
+    service.refresh(3)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(output.tap).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+    service.dispose()
+  })
+
+  it('releases a held controller button on blur and resumes at the next step when scope changes', async () => {
+    let foreground = true
+    const { service, output } = createService(vi.fn(), () => foreground)
+    service.start()
+    await service.setVirtualGamepadEnabled(true)
+    const pad = fakes.pads[0]
+    const item = macro([], 100)
+    item.steps.unshift({ id: 'pad', action: { device: 'controller', type: 'click', code: 'button:a', label: 'A' }, waitAfterMs: 0 })
+    service.saveMacro(item)
+    service.setGlobalEnabled(true)
+    service.startMacro('m1')
+    foreground = false
+    service.refresh(7)
+    expect(pad.reset).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(output.tap).not.toHaveBeenCalled()
+    expect(service.setGameOnly(false).pausedMacroIds).toEqual([])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(output.tap).toHaveBeenCalledExactlyOnceWith('vk:66')
+    expect(pad.tap).toHaveBeenCalledExactlyOnceWith('button:a')
     service.dispose()
   })
 

@@ -86,6 +86,9 @@ fn main() {
         "ui",
         "shell-assets.mjs",
         "toolbar-assets.mjs",
+        "../../CHANGELOG.md",
+        "../../src/types/gameOverlays.ts",
+        "../../src/types/market.ts",
         "../../src/components/overlays/toolbarIcons.ts",
         "../../src/components/overlays/superpoe2ToolbarLogo.ts",
         "../../build/icon.ico",
@@ -234,7 +237,6 @@ fn main() {
         for input in [
             "radar",
             "../../src/types/gameRadar.ts",
-            "../../src/types/gameOverlays.ts",
             "../../src/types/macro.ts",
             "../../src/types/autoPotion.ts",
             "../bin/win32-x64/vigemclient.dll",

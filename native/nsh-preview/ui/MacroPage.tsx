@@ -4,12 +4,12 @@ import { Action, Caption, Field, row } from './controls'
 import type { Translate } from './editors'
 import { MacroControllerSetup } from './MacroControllerSetup'
 import { AutoPotionPanel } from './AutoPotionPanel'
-import { Button } from 'nsh/base'
+import { Button, Menu, MenuItem } from 'nsh/base'
 import { InterfaceDialog as Dialog } from './interfaceScale'
 import { Command, Icon, focusRing, panel } from './WorkbenchShell'
 
-type MacroCommand = 'getState' | 'setGlobalEnabled' | 'setGameOnly' | 'save' | 'delete' | 'captureTrigger' | 'cancelCapture'
-  | 'startRecording' | 'stopRecording' | 'stop' | 'stopAll' | 'setVirtualGamepadEnabled' | 'reconnectVirtualGamepad' | 'leave'
+type MacroCommand = 'getState' | 'toggleGlobalEnabled' | 'setGameOnly' | 'save' | 'delete' | 'captureTrigger' | 'cancelCapture'
+  | 'startRecording' | 'stopRecording' | 'start' | 'stop' | 'stopAll' | 'setVirtualGamepadEnabled' | 'reconnectVirtualGamepad' | 'leave'
 type MacroReply = MacroState & { steps?: MacroStep[]; error?: string | null }
 
 const card = { ...panel, padding: 16, gap: 12 } as const
@@ -96,7 +96,8 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
     try {
       const next = await host.call<MacroReply>('macros.command', { action, value })
       if (disposed) return null
-      if (action === 'startRecording' && stateRevision !== requestRevision) {
+      if (stateRevision !== requestRevision) {
+        if (action === 'toggleGlobalEnabled') return next
         const refreshRevision = stateRevision
         try {
           const refreshed = await host.call<MacroReply>('macros.command', { action: 'getState' })
@@ -269,10 +270,28 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
   }
 
   const iconBox = (name: string) => <View style={{ width: 42, height: 42, borderRadius: 10, borderWidth: 1, borderColor: '#414141', backgroundColor: '#1c1c1c', alignItems: 'center', justifyContent: 'center' }}><Icon name={name} size={20} /></View>
-  const readyText = (macro: MacroDefinition) => state()?.runningMacroIds.includes(macro.id)
-    ? t('Running', '运行中', '執行中', '실행 중') : macro.trigger && macro.steps.length
-      ? t('Ready', '已配置', '已配置', '준비됨') : t('Setup needed', '待配置', '待配置', '설정 필요')
+  const waiting = t('Waiting for the game window. Execution will resume when you return.', '等待游戏窗口，切回游戏后自动继续。', '等待遊戲視窗，切回遊戲後自動繼續。', '게임 창으로 돌아가면 실행이 자동으로 재개됩니다.')
+  const menuItem = { ...row, padding: 9, borderRadius: 6 } as const
+  const highlight = { backgroundColor: '#282828' }
+  const running = (macro: MacroDefinition) => !!state()?.runningMacroIds.includes(macro.id)
+  function status(macro: MacroDefinition) {
+    if (!state()?.globalEnabled || !macro.enabled) return t('Disabled', '已关闭', '已關閉', '꺼짐')
+    if (state()?.pausedMacroIds.includes(macro.id)) return t('Paused', '暂停中', '暫停中', '일시정지')
+    if (running(macro)) return t('Running', '运行中', '執行中', '실행 중')
+    if (!macro.steps.length) return t('Setup needed', '待配置', '待配置', '설정 필요')
+    return macro.trigger ? t('Ready', '已配置', '已配置', '준비됨') : t('Manual', '手动启动', '手動啟動', '수동 시작')
+  }
 
+  function runAction(macro: MacroDefinition) {
+    const needsPad = !state()?.virtualGamepad.connected && (macro.inputMode === 'controller' || macro.steps.some(step => step.action.device === 'controller'))
+    const stop = running(macro)
+    return <View tooltip={needsPad && !stop ? t('Connect the virtual controller first.', '请先连接虚拟手柄。', '請先連線虛擬手柄。', '먼저 가상 컨트롤러를 연결하세요.') : undefined}>
+      <Command label={stop ? t('Stop', '停止', '停止', '중지') : t('Start', '开始', '開始', '시작')}
+        accessibilityLabel={(stop ? t('Stop sprite: ', '停止精灵：', '停止精靈：', '스프라이트 중지: ') : t('Start sprite: ', '开始精灵：', '開始精靈：', '스프라이트 시작: ')) + macro.name}
+        disabled={editingLocked() || (!stop && (!state()?.globalEnabled || !macro.enabled || !macro.steps.length || needsPad || capturing() || recording()))}
+        onPress={() => { notice.set(''); void command(stop ? 'stop' : 'start', macro.id) }} />
+    </View>
+  }
 
   const section = { ...row, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#262626' } as const
   const title = { ...heading, fontWeight: 600 } as const
@@ -280,12 +299,12 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
   const dialog = { flex: 1, padding: 16, alignItems: 'center', justifyContent: 'center' } as const
   const stepCard = { ...card, flexGrow: 1, flexBasis: 225, borderRadius: 14, padding: 14, minHeight: 126,
     backgroundImage: 'linear-gradient(#1d1d1d, #0b0b0b, #060606)' } as const
-  const nextStep = () => !draft()?.name.trim() ? 1 : !draft()?.trigger ? 3 : !draft()?.steps.length ? 4 : 0
+  const nextStep = () => !draft()?.name.trim() ? 1 : !draft()?.steps.length ? 4 : 0
   const flowTitle = (step: number, label: string, sub: string) => <View style={{ ...row, flexWrap: 'nowrap' }}>
     <Text style={badge}>{'0' + step}</Text>
     <View style={{ flex: 1, gap: 2 }}><Text style={{ ...title, fontSize: 13 }}>{label}</Text><Text style={{ ...small, fontSize: 11 }}>{sub}</Text></View>
     <If when={step < 4}><Text style={badge}>{nextStep() === step ? t('Current', '当前步骤', '目前步驟', '현재 단계')
-      : step === 2 ? deviceName(draft()?.inputMode ?? 'keyboard') : t('Ready', '已配置', '已設定', '준비됨')}</Text></If>
+      : step === 2 ? deviceName(draft()?.inputMode ?? 'keyboard') : step === 3 && !draft()?.trigger ? t('Optional', '可选', '選填', '선택 사항') : t('Ready', '已配置', '已設定', '준비됨')}</Text></If>
   </View>
   const switchPill = (on: boolean, main: boolean) => <View style={{ width: 34, height: 18, padding: 2, borderRadius: 10,
     alignItems: on ? 'flex-end' : 'flex-start', backgroundColor: on ? '#224c33' : main ? '#4b211f' : '#303030' }}>
@@ -341,10 +360,10 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
           <Toggle on={!!state()?.globalEnabled}
             label={state()?.globalEnabled ? t('Key sprites enabled', '按键精灵已开启', '按鍵精靈已開啟', '키 스프라이트 켜짐') : t('Key sprites disabled', '按键精灵已关闭', '按鍵精靈已關閉', '키 스프라이트 꺼짐')}
             hint={state()?.globalEnabled ? t('Global switch', '总开关', '總開關', '전체 스위치') : t('Step 1 · Enable to start', '第 1 步 · 开启后才能触发', '第 1 步 · 開啟後才能觸發', '1단계 · 켜야 실행됩니다')}
-            press={() => void command('setGlobalEnabled', !state()?.globalEnabled)} />
+            press={() => void command('toggleGlobalEnabled')} />
           <Toggle icon="ShieldCheck" on={!!state()?.gameOnly}
             label={state()?.gameOnly ? t('Only in game', '仅在游戏内运行', '僅在遊戲內執行', '게임에서만 실행') : t('All windows', '所有窗口运行', '所有視窗執行', '모든 창에서 실행')}
-            hint={t('Execution scope', '运行范围', '執行範圍', '실행 범위')} press={() => void command('setGameOnly', !state()?.gameOnly)} />
+            hint={state()?.gameOnly ? t('Pause outside the game', '切出暂停，切回继续', '切出暫停，切回繼續', '게임 밖에서는 일시정지') : t('Execution scope', '运行范围', '執行範圍', '실행 범위')} press={() => void command('setGameOnly', !state()?.gameOnly)} />
           <AutoPotionPanel t={t} locked={editingLocked()} gamepadConnected={!!state()?.virtualGamepad.connected} />
           <View style={row}>
             <Toggle icon="Gamepad2" on={!!state()?.virtualGamepad.enabled}
@@ -365,10 +384,11 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
           <View style={{ flexGrow: 1 }} />
           <View style={{ flexDirection: 'row' }}>
             {summaryCount(state()?.macros.length ?? 0, t('Sprites', '精灵', '精靈', '스프라이트'))}
-            {summaryCount(state()?.macros.filter(m => m.trigger && m.steps.length).length ?? 0, t('Ready', '已配置', '已配置', '준비됨'))}
+            {summaryCount(state()?.macros.filter(m => m.steps.length).length ?? 0, t('Ready', '已配置', '已配置', '준비됨'))}
             {summaryCount(state()?.macros.filter(m => m.enabled).length ?? 0, t('Enabled', '已启用', '已啟用', '활성화'))}
           </View>
         </View>
+        <If when={!!state()?.pausedMacroIds.length}><View style={section}><Caption value={waiting} color="#e0b896" /></View></If>
         <If when={!narrow()}><View style={{ ...section, flexWrap: 'nowrap', height: 48, backgroundColor: '#050505' }}>
           {cell(t('Sprite', '精灵', '精靈', '스프라이트'), 3, true)}
           {cell(t('Trigger', '触发键', '觸發鍵', '트리거'), 1.7, true)}
@@ -376,7 +396,7 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
           {cell(t('Steps', '步骤', '步驟', '단계'), 1, true)}
           {cell(t('Execution', '执行方式', '執行方式', '실행 방식'), 1.7, true)}
           {cell(t('Status', '状态', '狀態', '상태'), 1.3, true)}
-          <View style={{ width: 205 }} />
+          <View style={{ width: 124 }} />
         </View></If>
         <If when={!state()?.macros.length}>
           <View style={{ alignItems: 'center', padding: 56, gap: 12 }}>
@@ -390,14 +410,29 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
             style={{ ...row, flex: 1, minWidth: narrow() ? 320 : 500, paddingVertical: 9 }} hoverStyle={{ backgroundColor: '#1a1a1a' }} focusVisibleStyle={focusRing}>
             {cell(macro.name, 3)}{cell(macro.trigger?.label || '—', 1.7)}{cell(deviceName(macro.inputMode), 1.4)}{cell(String(macro.steps.length), 1)}
             {cell(macro.execution.mode === 'continuous' ? t('Continuous', '持续执行', '持續執行', '지속 실행') : macro.execution.count + ' ' + t('runs', '次执行', '次執行', '회 실행'), 1.7)}
-            {cell(readyText(macro), 1.3)}
+            {cell(status(macro), 1.3)}
           </Button>
-          <View style={{ ...row, width: 205, justifyContent: 'flex-end' }}>
-          <If when={state()?.runningMacroIds.includes(macro.id)}><Command compact icon="CircleStop" label={t('Stop sprite', '停止精灵', '停止精靈', '스프라이트 중지')} disabled={editingLocked()} onPress={() => void command('stop', macro.id)} /></If>
-          <Action label={macro.enabled ? t('Disable sprite', '关闭精灵', '關閉精靈', '스프라이트 끄기') : t('Enable sprite', '启用精灵', '啟用精靈', '스프라이트 켜기')}
-            accessibilityLabel={(macro.enabled ? t('Disable sprite: ', '关闭精灵：', '關閉精靈：', '스프라이트 끄기: ') : t('Enable sprite: ', '启用精灵：', '啟用精靈：', '스프라이트 켜기: ')) + macro.name}
-            selected={macro.enabled} disabled={editingLocked()} onPress={() => void command('save', { ...macro, enabled: !macro.enabled })} />
-          <Command compact icon="Trash2" label={t('Delete sprite', '删除精灵', '刪除精靈', '스프라이트 삭제')} accessibilityLabel={t('Delete sprite: ', '删除精灵：', '刪除精靈：', '스프라이트 삭제: ') + macro.name} disabled={editingLocked()} onPress={() => deleteId.set(macro.id)} />
+          <View style={{ ...row, width: 124, justifyContent: 'flex-end' }}>
+            {runAction(macro)}
+            <Menu align="end" offset={4} popupStyle={{ width: 198, padding: 4, borderRadius: 8, borderWidth: 1, borderColor: '#383838', backgroundColor: '#101010' }}
+              trigger={<Button accessibilityLabel={t('More actions: ', '更多操作：', '更多操作：', '추가 작업: ') + macro.name} disabled={editingLocked()}
+                style={{ paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8 }} hoverStyle={highlight} focusVisibleStyle={focusRing}>
+                <Text style={{ fontSize: 16, color: '#eeeeee' }}>⋯</Text>
+              </Button>}>
+              <If when={running(macro)}><MenuItem style={menuItem} hoverStyle={highlight} focusVisibleStyle={focusRing}
+                accessibilityLabel={t('Stop execution: ', '停止执行：', '停止執行：', '실행 중지: ') + macro.name} onSelect={() => void command('stop', macro.id)}>
+                <Icon name="CircleStop" /><Text style={small}>{t('Stop execution', '停止执行', '停止執行', '실행 중지')}</Text>
+              </MenuItem></If>
+              <MenuItem style={menuItem} hoverStyle={highlight} focusVisibleStyle={focusRing}
+                accessibilityLabel={(macro.enabled ? t('Disable sprite: ', '关闭精灵：', '關閉精靈：', '스프라이트 끄기: ') : t('Enable sprite: ', '启用精灵：', '啟用精靈：', '스프라이트 켜기: ')) + macro.name}
+                onSelect={() => void command('save', { ...macro, enabled: !macro.enabled })}>
+                {switchPill(macro.enabled, false)}<Text style={small}>{macro.enabled ? t('Disable sprite', '关闭精灵', '關閉精靈', '스프라이트 끄기') : t('Enable sprite', '启用精灵', '啟用精靈', '스프라이트 켜기')}</Text>
+              </MenuItem>
+              <MenuItem style={menuItem} hoverStyle={highlight} focusVisibleStyle={focusRing}
+                accessibilityLabel={t('Delete sprite: ', '删除精灵：', '刪除精靈：', '스프라이트 삭제: ') + macro.name} onSelect={() => deleteId.set(macro.id)}>
+                <Icon name="Trash2" /><Text style={{ ...small, color: '#e8ab91' }}>{t('Delete sprite', '删除精灵', '刪除精靈', '스프라이트 삭제')}</Text>
+              </MenuItem>
+            </Menu>
           </View>
           <If when={deleteId() === macro.id}><View style={row}>
             <Caption color="#e8ab91" value={t('Delete this key sprite?', '删除这个按键精灵？', '刪除這個按鍵精靈？', '이 키 스프라이트를 삭제할까요?')} />
@@ -427,14 +462,18 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
         </Button>
         <If when={!narrow()}><View style={{ justifyContent: 'center' }}><Text style={{ fontSize: 19, color: '#60896f' }}>→</Text></View></If>
         <Button accessibilityLabel={editTrigger} disabled={editingLocked() || recording()} onPress={() => editingPanel.set('trigger')}
-          style={{ ...stepCard, flexBasis: narrow() ? 120 : 225, borderColor: nextStep() === 3 ? '#407456' : '#313131' }} hoverStyle={{ borderColor: '#607a6c' }} focusVisibleStyle={focusRing}>
-          {flowTitle(3, triggerTitle, editHint)}
+          style={{ ...stepCard, flexBasis: narrow() ? 120 : 225 }} hoverStyle={{ borderColor: '#607a6c' }} focusVisibleStyle={focusRing}>
+          {flowTitle(3, triggerTitle, t('Optional for manual starts.', '手动启动时可不设置。', '手動啟動時可不設定。', '수동 시작 시 선택 사항입니다.'))}
           <View style={{ gap: 4 }}><Text style={title}>{draft()?.trigger?.label || t('Not set', '未设置', '未設定', '설정 안 됨')}</Text>
             <Text style={small}>{draft()?.inputMode === 'controller' ? t('Controller trigger', '手柄触发', '手把觸發', '컨트롤러 트리거') : t('Keyboard trigger', '键盘触发', '鍵盤觸發', '키보드 트리거')}</Text>
           </View>
         </Button>
       </View>
       <View style={{ alignItems: 'center' }}><Text style={{ fontSize: 19, color: '#60896f' }}>↓</Text></View>
+      <If when={draft() && running(draft()!)}><View style={row}>
+        <Caption value={state()?.pausedMacroIds.includes(draft()!.id) ? waiting : status(draft()!)} />
+        {runAction(draft()!)}
+      </View></If>
       <View style={{ ...card, padding: 0, overflow: 'hidden', minHeight: 370, borderColor: nextStep() === 4 ? '#407456' : '#313131' }}>
         <View style={{ ...section, justifyContent: 'space-between', backgroundImage: 'linear-gradient(#1c1c1c, #090909)' }}>
           <View style={{ flexGrow: 1, minWidth: 220 }}>
@@ -450,7 +489,7 @@ export function MacroPage(props: { t: Translate; locked: boolean; onEditing: (di
                 style={{ minWidth: 160, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 5, borderWidth: 1, gap: 2,
                   borderColor: draft()?.execution.mode === mode ? '#386049' : '#222222', backgroundColor: draft()?.execution.mode === mode ? '#122219' : '#060606' }}>
                 <Text style={{ fontSize: 12, color: '#eeeeee' }}>{mode === 'count' ? t('Run count', '按次执行', '按次執行', '횟수 실행') : t('Continuous', '持续执行', '持續執行', '지속 실행')}</Text>
-                <Text style={{ ...small, fontSize: 10 }}>{mode === 'count' ? t('Fixed runs', '按设定次数完成', '按設定次數完成', '설정한 횟수만큼 실행') : t('Trigger again to stop', '再次触发时停止', '再次觸發時停止', '다시 트리거하면 중지')}</Text>
+                <Text style={{ ...small, fontSize: 10 }}>{mode === 'count' ? t('Fixed runs', '按设定次数完成', '按設定次數完成', '설정한 횟수만큼 실행') : t('Repeat until stopped', '持续循环，直到停止', '持續循環，直到停止', '중지할 때까지 반복')}</Text>
               </Button>)}
               <If when={draft()?.execution.mode === 'count'}><View style={{ width: 96 }}><Field label={t('Run count', '执行次数', '執行次數', '실행 횟수')} value={countInput()} disabled={editingLocked()} onChange={changeCount} /></View></If>
             </View>

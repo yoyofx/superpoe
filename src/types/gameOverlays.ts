@@ -17,6 +17,10 @@ export type GameOverlayClickAction = 'settings' | 'toggle'
 export type GameOverlayClickActions = Record<GameOverlayClickFeatureId, GameOverlayClickAction>
 export type GameOverlayToolbarVisibility = Record<GameOverlayFeatureId, boolean>
 
+export const toolbarOrder: readonly GameOverlayFeatureId[] = ['map-radar', 'map-timer', 'market-enhancement', 'reference-browser', 'macros', 'equipment-calculator']
+export const toolbarGlowInset = 8
+export const toolbarWidth = (count: number) => 76 + 2 * toolbarGlowInset + count * 29
+
 export const defaultGameOverlayToolbarVisibility: Readonly<GameOverlayToolbarVisibility> = {
   'map-radar': true,
   'map-timer': true,

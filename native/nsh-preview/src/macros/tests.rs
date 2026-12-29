@@ -132,6 +132,119 @@ fn count_wait_button_release_and_continuous_toggle_without_real_input() {
 }
 
 #[test]
+fn manual_start_requires_armed_configured_idle_device_but_not_a_trigger() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = service(dir.path());
+    let toggle = || serde_json::from_value(json!({"action":"toggleGlobalEnabled"})).unwrap();
+    let start = || serde_json::from_value(json!({"action":"start","value":"one"})).unwrap();
+    let mut item = definition();
+    item.trigger = None;
+    s.command(Command::SetGameOnly(false)).unwrap();
+    s.command(Command::Save(item.clone())).unwrap();
+    assert!(s.command(start()).is_err());
+    assert_eq!(s.command(toggle()).unwrap()["globalEnabled"], true);
+    assert!(!s.keys.active());
+    assert!(s.command(Command::Start("missing".into())).is_err());
+    item.enabled = false;
+    s.command(Command::Save(item.clone())).unwrap();
+    assert!(s.command(start()).is_err());
+    item.enabled = true;
+    item.input_mode = Device::Controller;
+    s.command(Command::Save(item.clone())).unwrap();
+    assert!(s.command(start()).is_err());
+    item.input_mode = Device::Keyboard;
+    let steps = std::mem::take(&mut item.steps);
+    s.command(Command::Save(item.clone())).unwrap();
+    assert!(s.command(start()).is_err());
+    item.steps = steps;
+    s.command(Command::Save(item.clone())).unwrap();
+    s.command(Command::CaptureTrigger(Device::Keyboard))
+        .unwrap();
+    assert!(s.command(start()).is_err());
+    s.command(Command::CancelCapture).unwrap();
+    s.command(start()).unwrap();
+    let state = s.command(start()).unwrap();
+    assert_eq!(state["runningMacroIds"], json!(["one"]));
+    assert_eq!(state["pausedMacroIds"], json!([]));
+    s.command(Command::Save(item)).unwrap();
+    assert!(s.runs.is_empty());
+    s.command(start()).unwrap();
+    let state = s.command(toggle()).unwrap();
+    assert_eq!(state["globalEnabled"], false);
+    assert_eq!(state["runningMacroIds"], json!([]));
+}
+
+#[test]
+fn background_ignores_trigger_edges_and_preserves_remaining_wait_until_resume() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut s = service(dir.path());
+    let mut item = definition();
+    item.execution.mode = "continuous".into();
+    let trigger = item.trigger.clone().unwrap();
+    s.command(Command::Save(item.clone())).unwrap();
+    s.command(Command::SetGlobalEnabled(true)).unwrap();
+    let now = Instant::now();
+    let at = |ms| now + Duration::from_millis(ms);
+    s.input(trigger.clone(), now);
+    s.runs[0].advance(&item, now, |_, _| Ok(())).unwrap();
+    assert!(!s.sync_scope(at(40), None));
+    s.input(trigger.clone(), at(50));
+    assert_eq!(s.snapshot()["pausedMacroIds"], json!(["one"]));
+    assert!(!s.sync_scope(at(500), None));
+    let game = |pid| price_hotkey::GameWindow {
+        hwnd: std::ptr::null_mut(),
+        pid,
+    };
+    assert!(s.sync_scope(at(1000), Some(game(1))));
+    assert_eq!(s.snapshot()["pausedMacroIds"], json!([]));
+    s.runs[0].advance(&item, at(1059), |_, _| panic!()).unwrap();
+    s.runs[0].advance(&item, at(1060), |_, _| Ok(())).unwrap();
+    assert_eq!(s.runs[0].iteration, 1);
+    assert!(!s.sync_scope(at(1100), Some(game(2))));
+    assert!(s.runs.is_empty());
+    s.input(trigger.clone(), now);
+    assert!(!s.sync_scope(now, None));
+    let state = s.command(Command::Stop(item.id.clone())).unwrap();
+    assert_eq!(state["pausedMacroIds"], json!([]));
+    s.input(trigger, now);
+    assert!(!s.sync_scope(now, None));
+    let state = s.command(Command::SetGameOnly(false)).unwrap();
+    assert_eq!(state["pausedMacroIds"], json!([]));
+    assert_eq!(state["runningMacroIds"], json!(["one"]));
+    s.command(Command::Delete(item.id)).unwrap();
+    assert!(s.runs.is_empty());
+}
+
+#[test]
+fn pausing_releases_a_controller_click_once_without_replaying_it() {
+    let mut item = definition();
+    item.execution.count = 1;
+    item.steps[0].action.input = Input {
+        device: Device::Controller,
+        code: "button:a".into(),
+        label: "A".into(),
+    };
+    let now = Instant::now();
+    let mut run = Run::new(&item, now);
+    run.advance(&item, now, |_, down| {
+        assert!(down);
+        Ok(())
+    })
+    .unwrap();
+    run.pause(&item, now, |code| {
+        assert_eq!(code, "button:a");
+        Ok(())
+    })
+    .unwrap();
+    run.pause(&item, now, |_| panic!()).unwrap();
+    assert!(run.held.is_none());
+    assert!(
+        !run.advance(&item, now + Duration::from_millis(100), |_, _| panic!())
+            .unwrap()
+    );
+}
+
+#[test]
 fn workspace_creates_saves_reopens_and_deletes_a_sprite() {
     use crate::headless_preview_test::{Page, isolated_host, preview_config};
     let dir = tempfile::tempdir().unwrap();
@@ -240,6 +353,18 @@ fn workspace_creates_saves_reopens_and_deletes_a_sprite() {
     page.press("Done");
     page.press("Back to key sprites");
     page.press("Leave without saving");
+    page.press("Key sprites disabled");
+    page.wait_for("no steps, no manual start", |nodes| {
+        (nodes.count_text("Setup needed") == 1
+            && nodes.enabled("Start sprite: Quick action 1").is_none())
+        .then_some(())
+    });
+    page.press("More actions: Quick action 1");
+    page.press("Disable sprite: Quick action 1");
+    page.wait_for("disabled sprite", |nodes| {
+        (nodes.count_text("Setup needed") == 0 && nodes.count_text("Disabled") > 0).then_some(())
+    });
+    page.press("More actions: Quick action 1");
     page.press("Delete sprite: Quick action 1");
     page.press("Confirm delete sprite");
     page.wait_for("empty sprite list", |nodes| nodes.enabled("Create sprite"));

@@ -69,6 +69,7 @@ export function CharacterSummary(props: EquipmentCalculation & { t: Translate; l
     return [
       [t('Life', '生命', '生命', '생명력'), format(result.Life)],
       [t('Energy Shield', '能量护盾', '能量護盾', '에너지 보호막'), format(result.EnergyShield)],
+      [t('Runic Ward', '符文结界', '符文結界', '룬 수호'), format(result.Ward)],
       [t('Spirit', '精魂', '精魂', '정신력'), format(result.Spirit)],
       [t('Mana', '魔力', '魔力', '마나'), format(result.Mana)],
       [t('Armour', '护甲', '護甲', '방어도'), format(result.Armour)],
@@ -123,6 +124,7 @@ export function StatsPage(props: EquipmentCalculation & { t: Translate; locked: 
       [t('Life', '生命', '生命', '생명력'), format(result.Life)],
       [t('Mana', '魔力', '魔力', '마나'), format(result.Mana)],
       [t('Energy Shield', '能量护盾', '能量護盾', '에너지 보호막'), format(result.EnergyShield)],
+      [t('Runic Ward', '符文结界', '符文結界', '룬 수호'), format(result.Ward)],
     ]
   })
   const damage = computed((): SummaryRow[] => {

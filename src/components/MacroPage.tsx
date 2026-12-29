@@ -119,14 +119,22 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
 
   const runningIds = useMemo(() => new Set(state?.runningMacroIds || []), [state?.runningMacroIds])
   const pausedIds = useMemo(() => new Set(state?.pausedMacroIds || []), [state?.pausedMacroIds])
+  const waiting = l('Waiting for the game window', '等待游戏窗口', '等待遊戲視窗', '게임 창 대기 중')
   useEffect(() => {
     if (!actionMenuId) return
     const closeMenu = (event: PointerEvent) => {
       if (event.target instanceof Element && event.target.closest('.macro-row-menu')) return
       setActionMenuId(null)
     }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setActionMenuId(null)
+    }
     document.addEventListener('pointerdown', closeMenu)
-    return () => document.removeEventListener('pointerdown', closeMenu)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', closeMenu)
+      document.removeEventListener('keydown', escape)
+    }
   }, [actionMenuId])
   const updateDraft = (patch: Partial<MacroDefinition>) => setDraft((current) => current ? { ...current, ...patch } : current)
   const focusNameInput = () => {
@@ -207,7 +215,8 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
     if (!window.pob2Macros) return
     try {
       setState(await window.pob2Macros.start(macro.id))
-      setNotice(l('Execution started', '已开始执行', '已開始執行', '실행을 시작했습니다'))
+      setActionMenuId(null)
+      setNotice(null)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error))
     }
@@ -218,7 +227,7 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
     try {
       setState(await window.pob2Macros.stop(macro.id))
       setActionMenuId(null)
-      setNotice(l('Execution stopped', '已停止执行', '已停止執行', '실행을 중지했습니다'))
+      setNotice(null)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error))
     }
@@ -243,10 +252,12 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
       setBackConfirmOpen(true)
       return
     }
+    setNotice(null)
     setDraft(null)
   }
   const discardDraftAndBack = () => {
     setBackConfirmOpen(false)
+    setNotice(null)
     setDraft(null)
   }
 
@@ -258,7 +269,7 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
     const recording = state.recording?.macroId === draft.id
     const lastInput = state.lastInput
     const controllerTarget = gameControllerTarget(state.virtualGamepad, lang)
-    const currentStep: 'name' | 'trigger' | 'sequence' | null = !draft.name.trim() ? 'name' : !draft.trigger ? 'trigger' : !draft.steps.length ? 'sequence' : null
+    const currentStep: 'name' | 'sequence' | null = !draft.name.trim() ? 'name' : !draft.steps.length ? 'sequence' : null
     return <div className="macro-page">
       <WorkbenchPageHeader title={l('Edit Key Sprite', '编辑按键精灵', '編輯按鍵精靈', '키 스프라이트 편집')} subtitle={draft.name} onBack={requestBack} onSettings={onSettings} onCommunity={onCommunity} />
       <main className="macro-page-body macro-editor-body macro-guided-editor">
@@ -273,14 +284,18 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
           <div className="macro-summary-content macro-summary-device"><span className="macro-summary-icon">{draft.inputMode === 'keyboard' ? <Keyboard /> : <Gamepad2 />}</span><div><strong>{deviceLabel(draft.inputMode, lang)}</strong><small>{draft.inputMode === 'keyboard' ? l('Keyboard input', '键盘输入', '鍵盤輸入', '키보드 입력') : l('Controller input', '手柄输入', '手柄輸入', '컨트롤러 입력')}</small></div></div>
         </section>
         <span className="macro-flow-arrow" aria-hidden="true"><ArrowRight /></span>
-        <section className={'macro-flow-step macro-summary-card' + (currentStep === 'trigger' ? ' is-current' : '')} role="button" tabIndex={0} onClick={() => setEditingPanel('trigger')} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setEditingPanel('trigger') } }} aria-label={l('Edit trigger key', '编辑触发键', '編輯觸發鍵', '트리거 키 편집')}>
-          <header className="macro-flow-step-head"><div className="macro-flow-step-title"><span className="macro-flow-step-no">03</span><div><strong>{l('Trigger key', '触发键', '觸發鍵', '트리거 키')}</strong><small>{l('Click the card to edit.', '点击卡片编辑。', '點擊卡片編輯。', '카드를 눌러 편집합니다.')}</small></div></div><span className={'macro-flow-step-state ' + (currentStep === 'trigger' ? 'current' : draft.trigger ? 'ready' : 'pending')}>{currentStep === 'trigger' ? l('Current', '当前步骤', '目前步驟', '현재 단계') : draft.trigger ? l('Configured', '已设置', '已設定', '설정됨') : l('Needs a trigger', '待设置', '待設定', '트리거 필요')}</span></header>
+        <section className="macro-flow-step macro-summary-card" role="button" tabIndex={0} onClick={() => setEditingPanel('trigger')} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setEditingPanel('trigger') } }} aria-label={l('Edit trigger key', '编辑触发键', '編輯觸發鍵', '트리거 키 편집')}>
+          <header className="macro-flow-step-head"><div className="macro-flow-step-title"><span className="macro-flow-step-no">03</span><div><strong>{l('Trigger key', '触发键', '觸發鍵', '트리거 키')}</strong><small>{l('Optional for manual starts.', '手动启动时可不设置。', '手動啟動時可不設定。', '수동 시작 시 선택 사항입니다.')}</small></div></div><span className={'macro-flow-step-state ' + (draft.trigger ? 'ready' : 'pending')}>{draft.trigger ? l('Configured', '已设置', '已設定', '설정됨') : l('Optional', '可选', '選填', '선택 사항')}</span></header>
           <div className="macro-summary-content"><strong>{draft.trigger ? deviceLabel(draft.trigger.device, lang) + ' · ' + draft.trigger.label : l('Not set', '未设置', '未設定', '설정 안 됨')}</strong><small>{draft.inputMode === 'controller' ? l('Controller trigger', '手柄触发', '手柄觸發', '컨트롤러 트리거') : l('Keyboard trigger', '键盘触发', '鍵盤觸發', '키보드 트리거')}</small></div>
         </section>
         </div>
         <span className="macro-flow-arrow macro-flow-arrow-down" aria-hidden="true"><ArrowRight /></span>
+        {runningIds.has(draft.id) && <div className="macro-editor-status-row">
+          <span>{pausedIds.has(draft.id) ? waiting : l('Running', '运行中', '執行中', '실행 중')}</span>
+          <button type="button" className="danger-command" onClick={() => void stopMacro(draft)}><CircleStop />{l('Stop execution', '停止执行', '停止執行', '실행 중지')}</button>
+        </div>}
         <section className={'macro-flow-step macro-flow-sequence' + (currentStep === 'sequence' ? ' is-current' : '')}>
-          <header className="macro-flow-step-head macro-flow-sequence-head"><div className="macro-flow-step-title"><span className="macro-flow-step-no">04</span><div><strong>{l('Action sequence and execution', '操作序列与执行方式', '操作序列與執行方式', '동작 순서 및 실행 방식')}</strong><small>{draft.steps.length} {l('steps', '个步骤', '個步驟', '단계')}</small></div></div><div className="macro-sequence-header-tools"><div className="macro-execution-tabs" role="tablist" aria-label={l('Execution mode', '执行方式', '執行方式', '실행 방식')}><div role="tab" tabIndex={0} aria-selected={draft.execution.mode === 'count'} className={'macro-execution-choice ' + (draft.execution.mode === 'count' ? 'active' : '')} onClick={() => updateDraft({ execution: { ...draft.execution, mode: 'count' } })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); updateDraft({ execution: { ...draft.execution, mode: 'count' } }) } }}><span className="macro-execution-choice-copy"><strong>{l('Run count', '按次执行', '按次執行', '횟수 실행')}</strong><small>{l('Fixed runs', '按设定次数完成', '按設定次數完成', '설정한 횟수만큼 실행')}</small></span>{draft.execution.mode === 'count' && <label className="macro-execution-count" onClick={(event) => event.stopPropagation()}><input aria-label={l('Run count', '执行次数', '執行次數', '실행 횟수')} type="number" min={1} max={10_000} value={draft.execution.count} onChange={(event) => updateDraft({ execution: { mode: 'count', count: Math.max(1, Math.min(10_000, Number(event.target.value) || 1)) } })} /><span>{l('times', '次', '次', '회')}</span></label>}</div><div role="tab" tabIndex={0} aria-selected={draft.execution.mode === 'continuous'} className={'macro-execution-choice ' + (draft.execution.mode === 'continuous' ? 'active' : '')} onClick={() => updateDraft({ execution: { ...draft.execution, mode: 'continuous' } })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); updateDraft({ execution: { ...draft.execution, mode: 'continuous' } }) } }}><span className="macro-execution-choice-copy"><strong>{l('Continuous', '持续执行', '持續執行', '지속 실행')}</strong><small>{l('Trigger again to stop', '再次触发时停止', '再次觸發時停止', '다시 트리거하면 중지')}</small></span></div></div><span className={'macro-flow-step-state ' + (currentStep === 'sequence' ? 'current' : draft.steps.length ? 'ready' : 'pending')}>{currentStep === 'sequence' ? l('Current', '当前步骤', '目前步驟', '현재 단계') : draft.steps.length ? l('Ready', '已配置', '已配置', '준비됨') : l('Next', '下一步', '下一步', '다음')}</span><div className="macro-section-actions"><button type="button" className={recording ? 'danger-command' : 'secondary-command macro-guided-action'} onClick={() => void (recording ? handleStopRecording() : handleStartRecording())}>{recording ? <CircleStop /> : <RefreshCw />}<span>{recording ? l('Stop recording', '停止录制', '停止錄製', '녹화 중지') : l('Record steps', '录制步骤', '錄製步驟', '단계 녹화')}</span></button><button type="button" className="primary-command" onClick={() => void handleSave()} disabled={busy}><Save /><span>{l('Save', '保存', '儲存', '저장')}</span></button></div></div></header>
+          <header className="macro-flow-step-head macro-flow-sequence-head"><div className="macro-flow-step-title"><span className="macro-flow-step-no">04</span><div><strong>{l('Action sequence and execution', '操作序列与执行方式', '操作序列與執行方式', '동작 순서 및 실행 방식')}</strong><small>{draft.steps.length} {l('steps', '个步骤', '個步驟', '단계')}</small></div></div><div className="macro-sequence-header-tools"><div className="macro-execution-tabs" role="tablist" aria-label={l('Execution mode', '执行方式', '執行方式', '실행 방식')}><div role="tab" tabIndex={0} aria-selected={draft.execution.mode === 'count'} className={'macro-execution-choice ' + (draft.execution.mode === 'count' ? 'active' : '')} onClick={() => updateDraft({ execution: { ...draft.execution, mode: 'count' } })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); updateDraft({ execution: { ...draft.execution, mode: 'count' } }) } }}><span className="macro-execution-choice-copy"><strong>{l('Run count', '按次执行', '按次執行', '횟수 실행')}</strong><small>{l('Fixed runs', '按设定次数完成', '按設定次數完成', '설정한 횟수만큼 실행')}</small></span>{draft.execution.mode === 'count' && <label className="macro-execution-count" onClick={(event) => event.stopPropagation()}><input aria-label={l('Run count', '执行次数', '執行次數', '실행 횟수')} type="number" min={1} max={10_000} value={draft.execution.count} onChange={(event) => updateDraft({ execution: { mode: 'count', count: Math.max(1, Math.min(10_000, Number(event.target.value) || 1)) } })} /><span>{l('times', '次', '次', '회')}</span></label>}</div><div role="tab" tabIndex={0} aria-selected={draft.execution.mode === 'continuous'} className={'macro-execution-choice ' + (draft.execution.mode === 'continuous' ? 'active' : '')} onClick={() => updateDraft({ execution: { ...draft.execution, mode: 'continuous' } })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); updateDraft({ execution: { ...draft.execution, mode: 'continuous' } }) } }}><span className="macro-execution-choice-copy"><strong>{l('Continuous', '持续执行', '持續執行', '지속 실행')}</strong><small>{l('Repeat until stopped', '持续循环，直到停止', '持續循環，直到停止', '중지할 때까지 반복')}</small></span></div></div><span className={'macro-flow-step-state ' + (currentStep === 'sequence' ? 'current' : draft.steps.length ? 'ready' : 'pending')}>{currentStep === 'sequence' ? l('Current', '当前步骤', '目前步驟', '현재 단계') : draft.steps.length ? l('Ready', '已配置', '已配置', '준비됨') : l('Next', '下一步', '下一步', '다음')}</span><div className="macro-section-actions"><button type="button" className={recording ? 'danger-command' : 'secondary-command macro-guided-action'} onClick={() => void (recording ? handleStopRecording() : handleStartRecording())}>{recording ? <CircleStop /> : <RefreshCw />}<span>{recording ? l('Stop recording', '停止录制', '停止錄製', '녹화 중지') : l('Record steps', '录制步骤', '錄製步驟', '단계 녹화')}</span></button><button type="button" className="primary-command" onClick={() => void handleSave()} disabled={busy}><Save /><span>{l('Save', '保存', '儲存', '저장')}</span></button></div></div></header>
           <div className="macro-flow-step-body macro-sequence-body"><div className="macro-steps-table-wrap"><table className="macro-steps-table"><thead><tr><th>{l('No.', '序号', '序號', '번호')}</th><th>{l('Action', '操作', '操作', '동작')}</th><th>{l('Wait after action', '操作后等待', '操作後等待', '동작 후 대기')}</th><th>{l('Mode', '模式', '模式', '모드')}</th><th /></tr></thead><tbody>{draft.steps.map((step, index) => <tr key={step.id}><td><span className="macro-step-number">{String(index + 1).padStart(2, '0')}</span></td><td><span className="macro-action-device">{step.action.device === 'keyboard' ? <Keyboard /> : <Gamepad2 />}</span><strong>{deviceLabel(step.action.device, lang)} · {step.action.label}</strong></td><td><div className="macro-wait-input"><input type="number" min={0} max={60} step={0.05} value={formatWait(step.waitAfterMs)} onChange={(event) => updateStep(step.id, { waitAfterMs: Math.max(0, Math.min(60_000, Math.round((Number(event.target.value) || 0) * 1_000))) })} /><span>{l('sec', '秒', '秒', '초')}</span></div></td><td><span className="macro-click-pill">{l('Click', '点击', '點擊', '클릭')}</span></td><td><div className="macro-step-actions"><button type="button" className="icon-command compact" onClick={() => duplicateStep(step)} title={l('Duplicate step', '复制步骤', '複製步驟', '단계 복제')}><Plus /></button><button type="button" className="icon-command compact" onClick={() => removeStep(step.id)} title={l('Remove step', '删除步骤', '刪除步驟', '단계 삭제')}><Trash2 /></button></div></td></tr>)}{!draft.steps.length && <tr><td colSpan={5}><div className="macro-steps-empty"><ListChecks /><strong>{l('No actions recorded', '还没有录制操作', '還沒有錄製操作', '녹화된 동작이 없습니다')}</strong><span>{l('Start recording, then press the keyboard or controller actions you want to replay.', '开始录制，再按下希望重复执行的键盘或手柄操作。', '開始錄製，再按下希望重複執行的鍵盤或手柄操作。', '녹화를 시작한 뒤 반복할 키보드 또는 컨트롤러 동작을 입력하세요.')}</span></div></td></tr>}</tbody></table></div></div>
         </section>
       </main>
@@ -304,7 +319,7 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
 
 
   const enabledCount = state.macros.filter((macro) => macro.enabled).length
-  const configuredCount = state.macros.filter((macro) => macro.trigger && macro.steps.length).length
+  const configuredCount = state.macros.filter((macro) => macro.steps.length).length
   const controllerTarget = gameControllerTarget(state.virtualGamepad, lang)
   return <div className="macro-page">
     <WorkbenchPageHeader title={l('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트')} subtitle={l('Input workspace', '输入工作台', '輸入工作台', '입력 작업 공간')} onBack={onBack} onSettings={onSettings} onCommunity={onCommunity} />
@@ -325,6 +340,7 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
           </div>
         </div>
       </section>
+      {notice && <span className="macro-notice" role="status">{notice}</span>}
       <section className="macro-list-panel">
         <header className="center-section-title macro-list-heading">
           <div className="macro-list-heading-main"><h2>{l('My key sprites', '我的按键精灵', '我的按鍵精靈', '내 키 스프라이트')}</h2><span>{state.macros.length}</span><small>{l('Click a row to edit the sprite.', '点击整行编辑按键精灵。', '點擊整行編輯按鍵精靈。', '행을 클릭해 스프라이트를 편집합니다.')}</small></div>
@@ -333,8 +349,10 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
           </div>
         </header>
         <div className="build-table-wrap macro-table-wrap"><div className="build-table-viewport"><table className="build-table macro-build-table"><thead><tr><th>{l('Sprite', '精灵', '精靈', '스프라이트')}</th><th>{l('Trigger', '触发键', '觸發鍵', '트리거')}</th><th>{l('Device', '设备', '裝置', '장치')}</th><th>{l('Steps', '步骤', '步驟', '단계')}</th><th>{l('Execution', '执行方式', '執行方式', '실행 방식')}</th><th>{l('Status', '状态', '狀態', '상태')}</th><th>{l('Execution', '执行', '執行', '실행')}</th><th aria-label={l('Actions', '操作', '操作', '동작')} /></tr></thead><tbody>{state.macros.length === 0 ? <tr><td colSpan={8}><div className="macro-table-empty"><Keyboard /><strong>{l('No key sprites yet', '还没有按键精灵', '尚未有按鍵精靈', '키 스프라이트가 없습니다')}</strong><span>{l('Create one to record a keyboard or controller sequence.', '创建一个精灵来录制键盘或手柄操作。', '建立一個精靈來錄製鍵盤或手柄操作。', '스프라이트를 만들어 키보드 또는 컨트롤러 동작을 녹화하세요.')}</span><button type="button" className="secondary-command macro-guided-action" onClick={() => setDraft(newMacro(1))}><Plus />{l('Create sprite', '创建精灵', '建立精靈', '스프라이트 만들기')}</button></div></td></tr> : state.macros.map((macro, index) => {
-          const open = () => setDraft(structuredClone(macro))
-          return <tr key={macro.id} className={'macro-table-row' + (runningIds.has(macro.id) ? ' running' : '')} onClick={open} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open() } }} tabIndex={0} role="button" aria-label={l('Open ' + macro.name, '打开' + macro.name, '開啟' + macro.name, macro.name + ' 열기')}>
+          const open = () => { setActionMenuId(null); setDraft(structuredClone(macro)) }
+          const needsPad = !state.virtualGamepad.connected && (macro.inputMode === 'controller' || macro.trigger?.device === 'controller' || macro.steps.some(step => step.action.device === 'controller'))
+          const active = runningIds.has(macro.id)
+          return <tr key={macro.id} className={'macro-table-row' + (active ? ' running' : '')} onClick={open} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); open() } }} tabIndex={0} role="button" aria-label={l('Open ' + macro.name, '打开' + macro.name, '開啟' + macro.name, macro.name + ' 열기')}>
             <td className="macro-table-name"><span className={'macro-table-device-icon ' + macro.inputMode}>{macro.inputMode === 'keyboard' ? <Keyboard /> : <Gamepad2 />}</span><span><strong>{macro.name}</strong><small>{String(index + 1).padStart(2, '0')} · {macro.enabled ? l('Enabled', '已启用', '已啟用', '활성화') : l('Disabled', '已关闭', '已關閉', '비활성화')}</small></span></td>
             <td><strong className="macro-table-trigger">{macro.trigger?.label || '—'}</strong><small>{macro.trigger ? deviceLabel(macro.trigger.device, lang) : l('Not set', '未设置', '未設定', '설정 안 됨')}</small></td>
             <td><span className="macro-device-label">{macro.inputMode === 'keyboard' ? <Keyboard /> : <Gamepad2 />}{deviceLabel(macro.inputMode, lang)}</span></td>
@@ -344,7 +362,7 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
               const closed = !state.globalEnabled || !macro.enabled
               const paused = !closed && pausedIds.has(macro.id)
               const running = !closed && runningIds.has(macro.id) && !paused
-              const configured = Boolean(macro.trigger && macro.steps.length)
+              const configured = macro.steps.length > 0
               const statusClass = closed ? 'closed' : paused ? 'paused' : running ? 'running' : configured ? 'ready' : 'warning'
               const statusLabel = closed
                 ? l('Disabled', '已关闭', '已關閉', '꺼짐')
@@ -353,14 +371,20 @@ export function MacroPage({ onBack, onSettings, onCommunity }: MacroPageProps) {
                   : running
                     ? l('Triggered', '触发中', '觸發中', '실행 중')
                     : configured
-                      ? l('Ready', '已配置', '已配置', '준備됨')
+                      ? macro.trigger ? l('Ready', '已配置', '已配置', '준비됨') : l('Manual', '手动启动', '手動啟動', '수동 시작')
                       : l('Setup needed', '待配置', '待配置', '설정 필요')
               const icon = closed ? <Power aria-hidden="true" /> : paused ? <PauseCircle aria-hidden="true" /> : running ? <CircleStop aria-hidden="true" /> : configured ? <CheckCircle2 aria-hidden="true" /> : <Settings2 aria-hidden="true" />
-              const statusHint = paused ? l('Waiting for the game window', '等待游戏窗口', '等待遊戲視窗', '게임 창 대기 중') : ''
+              const statusHint = paused ? waiting : ''
               const statusTitle = paused ? l('Paused because the game is not focused. It will continue when you return to the game window.', '游戏窗口失去焦点，当前执行已暂停。回到游戏窗口后会自动继续。', '遊戲視窗失去焦點，目前執行已暫停。回到遊戲視窗後會自動繼續。', '게임 창이 포커스를 잃어 실행이 일시정지되었습니다. 게임 창으로 돌아가면 계속 실행됩니다.') : statusLabel
               return <span className={'macro-table-status ' + statusClass} title={statusTitle}>{icon}<span><strong>{statusLabel}</strong>{statusHint && <small>{statusHint}</small>}</span></span>
             })()}</td>
-            <td className="macro-table-run-actions"><button type="button" className={'macro-run-button ' + (runningIds.has(macro.id) ? 'stop' : 'start')} disabled={!runningIds.has(macro.id) && (!state.globalEnabled || !macro.enabled || macro.steps.length === 0)} onClick={(event) => { event.stopPropagation(); void (runningIds.has(macro.id) ? stopMacro(macro) : startMacro(macro)) }}><span className="macro-run-button-icon">{runningIds.has(macro.id) ? <CircleStop /> : <Power />}</span>{runningIds.has(macro.id) ? l('Stop', '停止', '停止', '중지') : l('Start', '开始', '開始', '시작')}</button></td>
+            <td className="macro-table-run-actions" title={!active && needsPad ? l('Connect the virtual controller first.', '请先连接虚拟手柄。', '請先連線虛擬手柄。', '먼저 가상 컨트롤러를 연결하세요.') : undefined}>
+              <button type="button" className={'macro-run-button ' + (active ? 'stop' : 'start')}
+                disabled={!active && (!state.globalEnabled || !macro.enabled || !macro.steps.length || needsPad || !!state.capture || !!state.recording)}
+                onClick={(event) => { event.stopPropagation(); void (active ? stopMacro(macro) : startMacro(macro)) }}>
+                <span className="macro-run-button-icon">{active ? <CircleStop /> : <Power />}</span>{active ? l('Stop', '停止', '停止', '중지') : l('Start', '开始', '開始', '시작')}
+              </button>
+            </td>
             <td className="macro-table-actions"><div className={'macro-row-menu' + (actionMenuId === macro.id ? ' open' : '')}><button type="button" className="icon-command compact macro-row-menu-trigger" onClick={(event) => { event.stopPropagation(); setActionMenuId(current => current === macro.id ? null : macro.id) }} aria-label={l('More actions', '更多操作', '更多操作', '추가 작업')} aria-expanded={actionMenuId === macro.id} title={l('More actions', '更多操作', '更多操作', '추가 작업')}><MoreHorizontal /></button>{actionMenuId === macro.id && <div className="macro-row-menu-popover" role="menu" onClick={(event) => event.stopPropagation()}>{runningIds.has(macro.id) && <button type="button" role="menuitem" className="macro-row-menu-item danger" onClick={() => void stopMacro(macro)}><CircleStop />{l('Stop execution', '停止执行', '停止執行', '실행 중지')}</button>}<button type="button" role="menuitem" className="macro-row-menu-item" onClick={() => void toggleMacro(macro)}><span className={'macro-row-menu-state ' + (macro.enabled ? 'on' : '')}><i /></span>{macro.enabled ? l('Disable sprite', '禁用精灵', '禁用精靈', '스프라이트 비활성화') : l('Enable sprite', '启用精灵', '啟用精靈', '스프라이트 켜기')}</button><button type="button" role="menuitem" className="macro-row-menu-item danger" onClick={() => void deleteMacro(macro)}><Trash2 />{l('Delete sprite', '删除精灵', '刪除精靈', '스프라이트 삭제')}</button></div>}</div></td>
           </tr>
         })}</tbody></table></div></div>

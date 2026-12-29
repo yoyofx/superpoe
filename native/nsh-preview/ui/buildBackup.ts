@@ -3,6 +3,7 @@ import { host } from 'nsh'
 import { cleanAttributeSelections } from '@/engine/attributeNodes'
 import { decodeBuildCode, encodeBuildCode, getBuildActiveWeaponSet, getEncodeClassPayload } from '@/engine/buildCode'
 import { inferBuildRealm } from '@/engine/buildRealm'
+import { parseReferenceSites, serializeReferenceSites } from '@/engine/referenceSites'
 import { createSuperPoeBackup, parseSuperPoeBackup } from '@/engine/superPoeBackup'
 import { createSuperPoeBuildFile, MAX_SUPERPOE_BUILD_FILE_SIZE, type SuperPoeBuildEnvelope, type SuperPoeBuildRecord } from '@/engine/superPoeBuildFile'
 import { createActiveBuildSessionFromXml } from '@/engine/pobBuildSession'
@@ -96,7 +97,7 @@ export async function exportBuildBackup({ builds, settings, referenceSites, equi
     'pob2-saved-builds': JSON.stringify(saved),
     'pob2-language': settings.language,
     'superpoe-global-settings': JSON.stringify({ defaultRealm: settings.defaultRealm, confirmUnsavedExit: settings.confirmUnsavedExit }),
-    'superpoe-reference-sites': JSON.stringify(referenceSites),
+    'superpoe-reference-sites': serializeReferenceSites(referenceSites),
   },
     main: { equipmentLibrary, marketMonitoring, ...(marketSearches == null ? {} : { marketSearches }) } })
 }
@@ -140,8 +141,7 @@ export async function readBuildBackup(text: string): Promise<BuildBackupRestore>
     }
   }
   const rawSites = storage['superpoe-reference-sites']
-  const referenceSites = rawSites === undefined ? undefined : JSON.parse(rawSites)
-  if (rawSites !== undefined && !Array.isArray(referenceSites)) throw new Error('Invalid backup reference sites')
+  const referenceSites = rawSites === undefined ? undefined : parseReferenceSites(rawSites).sites
   if (storage['pob2-saved-builds'] === undefined && !Object.keys(settings).length && referenceSites === undefined
     && equipmentLibrary === null && marketMonitoring === null && marketSearches === null) {
     throw new Error('Backup contains no supported preview data')

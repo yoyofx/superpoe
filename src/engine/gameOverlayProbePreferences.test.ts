@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { globalShortcut } from 'electron'
 
 vi.mock('electron', () => ({
   app: { getVersion: () => 'test' },
@@ -17,7 +18,6 @@ vi.mock('koffi', () => ({
 import { GameOverlayProbe } from '../../electron/gameOverlayProbe.js'
 import { Poe2MemoryCoordinator } from '../../electron/poe2MemorySession.js'
 import type { GameWindowService } from '../../electron/gameWindowService.js'
-import { Poe2MemoryCoordinator } from '../../electron/poe2MemorySession.js'
 
 const directories: string[] = []
 
@@ -25,10 +25,8 @@ afterEach(() => {
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true })
 })
 
-function createProbe(preferencesFile: string, toolbarSettingsFile: string): GameOverlayProbe {
-  const game = {
-    getForegroundClient: () => undefined,
-  } as unknown as GameWindowService
+function createProbe(preferencesFile: string, toolbarSettingsFile: string, getForegroundClient: GameWindowService['getForegroundClient'] = () => undefined): GameOverlayProbe {
+  const game = { getForegroundClient } as GameWindowService
   return new GameOverlayProbe(
     game,
     () => {},
@@ -41,6 +39,34 @@ function createProbe(preferencesFile: string, toolbarSettingsFile: string): Game
 }
 
 describe('game overlay startup preferences', () => {
+  it('releases Alt+E when switching applications or turning overlays off', () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-overlay-focus-'))
+    directories.push(directory)
+    const register = vi.spyOn(globalShortcut, 'register')
+    const unregister = vi.spyOn(globalShortcut, 'unregister')
+    vi.useFakeTimers()
+    let focused = false
+    const probe = createProbe(path.join(directory, 'overlay.json'), path.join(directory, 'toolbar.json'), () =>
+      focused ? { pid: 1, bounds: { x: 0, y: 0, width: 32, height: 32 } } : undefined)
+    try {
+      expect(register).not.toHaveBeenCalledWith('Alt+E', expect.any(Function))
+      focused = true
+      vi.advanceTimersByTime(200)
+      expect(register.mock.calls.filter(([key]) => key === 'Alt+E')).toHaveLength(1)
+      focused = false
+      vi.advanceTimersByTime(200)
+      expect(unregister).toHaveBeenCalledWith('Alt+E')
+      focused = true
+      vi.advanceTimersByTime(200)
+      probe.setOverlaysEnabled(false)
+      expect(unregister.mock.calls.filter(([key]) => key === 'Alt+E')).toHaveLength(2)
+    } finally {
+      probe.dispose()
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
+  })
+
   it('enables overlays by default and restores the persisted switch state', () => {
     const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-overlay-preferences-'))
     directories.push(directory)

@@ -55,7 +55,7 @@ export class GameOverlayProbe {
     'bool __stdcall SetWindowPos(uintptr_t, intptr_t, int, int, int, int, uint32_t)',
   )
   private readonly registered: boolean
-  private readonly radialMenuRegistered: boolean
+  private radialMenuRegistered?: boolean
 
   constructor(
     private readonly game: GameWindowService,
@@ -107,17 +107,12 @@ export class GameOverlayProbe {
       if (this.settingsWindow) this.settingsWindow.close()
       else this.openSettings()
     })
-    this.radialMenuRegistered = globalShortcut.register(radialMenuShortcut, () => {
-      if (this.overlaysEnabled && this.game.getForegroundClient()) this.radialMenu.openAtCursor()
-    })
     if (!this.registered) console.warn(`[Game radar] ${settingsShortcut} is unavailable`)
-    if (!this.radialMenuRegistered) console.warn(`[Game overlays] ${radialMenuShortcut} is unavailable`)
     this.syncEnabled()
   }
 
   dispose(): void {
     if (this.registered) globalShortcut.unregister(settingsShortcut)
-    if (this.radialMenuRegistered) globalShortcut.unregister(radialMenuShortcut)
     this.settingsWindow?.destroy()
     this.diagnosticsWindow?.destroy()
     this.radialMenu.dispose()
@@ -411,6 +406,12 @@ export class GameOverlayProbe {
     if (this.timer) clearInterval(this.timer)
     this.timer = undefined
     this.toolbar.close()
+    this.releaseRadialMenu()
+  }
+
+  private releaseRadialMenu(): void {
+    if (this.radialMenuRegistered) globalShortcut.unregister(radialMenuShortcut)
+    this.radialMenuRegistered = undefined
     this.radialMenu.close()
   }
 
@@ -431,7 +432,14 @@ export class GameOverlayProbe {
 
   private update(): void {
     const client = this.game.getForegroundClient()
-    if (!client) this.radialMenu.close()
+    // Register once per focus session. A callback guard alone still eats Alt+E in other apps.
+    if (!client) this.releaseRadialMenu()
+    else if (this.radialMenuRegistered === undefined) {
+      this.radialMenuRegistered = globalShortcut.register(radialMenuShortcut, () => {
+        if (this.overlaysEnabled && this.game.getForegroundClient()) this.radialMenu.openAtCursor()
+      })
+      if (!this.radialMenuRegistered) console.warn(`[Game overlays] ${radialMenuShortcut} is unavailable`)
+    }
     let canvasRaised = false
     if (this.radarRequested) {
       try {

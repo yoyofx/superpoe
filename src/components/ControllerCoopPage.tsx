@@ -1,27 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Activity, ArrowRight, Gamepad2, GitFork, Plus, Power, RotateCw, Workflow, X } from 'lucide-react'
 import { WorkbenchPageHeader } from '@/components/WorkbenchPageHeader'
+import {
+  center, demoNames, keys, players, routeCoopPreview, sampleMacros,
+  type DemoMacro, type Mode, type PadInput, type Player, type Scenario, type Stick, type Target,
+} from '@/engine/controllerCoopPreview'
 import './ControllerCoopPage.css'
 
-type Player = 'A' | 'B'
-type Mode = 'both' | 'switch'
-type Target = Player | 'current' | 'both'
-type Stick = readonly [number, number]
-type Input = { ls: Stick; rs: Stick; lt: number; rt: number; keys: readonly string[] }
-type DemoMacro = { id: number; name: string; trigger: string; target: Target; steps: string; enabled: boolean }
-
-const players = ['A', 'B'] as const
-const keys = ['A', 'B', 'X', 'Y', 'LB', 'RB', '↑', '↓', '←', '→', 'L3', 'R3', 'View', 'Menu']
-const center: Stick = [0, 0]
-const idle: Input = { ls: center, rs: center, lt: 0, rt: 0, keys: [] }
-const moving: Input = { ...idle, ls: [-0.58, 0.68], rs: [0.72, 0.32] }
-const pressing: Input = { ...idle, lt: 42, rt: 76, keys: ['X', 'RB', '↑'] }
-const demoNames = { A: 'Xbox Controller #2', B: 'Xbox Controller #3' }
 const targetNames: Record<Target, string> = { A: '手柄 A', B: '手柄 B', current: '当前目标', both: 'A + B' }
-const sampleMacros: DemoMacro[] = [
-  { id: 1, name: '技能连按', trigger: 'Y', target: 'A', steps: 'X → 等待 120 ms → Y', enabled: true },
-  { id: 2, name: '双人交互', trigger: 'LB', target: 'both', steps: 'A → 等待 180 ms → A', enabled: false },
-]
 
 interface Props {
   onBack: () => void
@@ -41,7 +27,7 @@ function StickDisplay({ label, value, pressed }: { label: 'LS' | 'RS'; value: St
 const faceButtons = ['Y', 'X', 'B', 'A']
 const directions = ['↑', '←', '→', '↓']
 
-function InputDisplay({ input, macro, model }: { input: Input; macro?: boolean; model: 'wireless' | '360' }) {
+function InputDisplay({ input, macro, model }: { input: PadInput; macro?: boolean; model: 'wireless' | '360' }) {
   const pressed = macro && !input.keys.includes('A') ? [...input.keys, 'A'] : input.keys
   const manualActive = input.ls !== center || input.rs !== center || input.lt > 0 || input.rt > 0 || input.keys.length > 0
   const description = `左摇杆 ${input.ls.join(', ')}，右摇杆 ${input.rs.join(', ')}，LT ${input.lt}%，RT ${input.rt}%，按下：${pressed.join('、') || '无'}`
@@ -84,7 +70,7 @@ export function ControllerCoopPage(props: Props) {
   const [mode, setMode] = useState<Mode>('both')
   const [target, setTarget] = useState<Player>('A')
   const [switchKey, setSwitchKey] = useState('View')
-  const [scenario, setScenario] = useState<'idle' | 'sticks' | 'keys' | 'switch'>('idle')
+  const [scenario, setScenario] = useState<Scenario>('idle')
   const [names, setNames] = useState(demoNames)
   const [reconnecting, setReconnecting] = useState<Player[]>([])
   const [confirmation, setConfirmation] = useState<{ player: Player; name: string; started: boolean }>()
@@ -97,25 +83,10 @@ export function ControllerCoopPage(props: Props) {
   useEffect(() => () => reconnectTimers.current.forEach(timer => window.clearTimeout(timer)), [])
 
   const passthrough = confirmation?.started ? confirmation.player : undefined
-  const ready = enabled && Boolean(source) && reconnecting.length === 0
-  const input = !source ? idle : scenario === 'sticks' ? moving : scenario === 'keys' ? pressing
-    : scenario === 'switch' ? { ...idle, keys: [switchKey] } : idle
-  const regularKeys = mode === 'switch' ? input.keys.filter(key => key !== switchKey) : input.keys
-  const activeTargets = mode === 'both' ? players : [target]
+  const { input, buttonsActive, outputFor, ready } = routeCoopPreview({
+    enabled, source: Boolean(source), scenario, mode, target, switchKey, passthrough, reconnecting,
+  })
   const status = !enabled ? '已关闭' : !source ? '等待输入源' : reconnecting.length ? '正在连接' : '已就绪'
-
-  function outputFor(player: Player): Input {
-    if (!enabled || reconnecting.includes(player)) return idle
-    if (passthrough) return passthrough === player ? input : idle
-    const getsKeys = activeTargets.includes(player)
-    return {
-      ls: player === 'A' ? input.ls : input.rs,
-      rs: center,
-      lt: getsKeys ? input.lt : 0,
-      rt: getsKeys ? input.rt : 0,
-      keys: getsKeys ? regularKeys : [],
-    }
-  }
 
   function reconnect(player: Player) {
     setConfirmation(undefined)
@@ -147,7 +118,7 @@ export function ControllerCoopPage(props: Props) {
   ] : [
     { from: '真实左摇杆 LS', to: 'A 左摇杆 LS', rule: '固定', active: enabled && !reconnecting.includes('A') && Boolean(input.ls[0] || input.ls[1]) },
     { from: '真实右摇杆 RS', to: 'B 左摇杆 LS', rule: '固定', active: enabled && !reconnecting.includes('B') && Boolean(input.rs[0] || input.rs[1]) },
-    { from: '普通按键 / 扳机', to: mode === 'both' ? 'A + B 同名按键' : `${target} 同名按键`, rule: mode === 'both' ? '同时发送' : '当前目标', active: enabled && activeTargets.some(player => !reconnecting.includes(player)) && Boolean(regularKeys.length || input.lt || input.rt) },
+    { from: '普通按键 / 扳机', to: mode === 'both' ? 'A + B 同名按键' : `${target} 同名按键`, rule: mode === 'both' ? '同时发送' : '当前目标', active: buttonsActive },
     { from: switchKey, to: mode === 'switch' ? '切换当前目标' : 'A + B 同名按键', rule: mode === 'switch' ? '应用接管' : '正常转发', active: ready && input.keys.includes(switchKey) },
   ]
 

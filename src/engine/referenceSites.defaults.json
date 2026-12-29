@@ -11,5 +11,7 @@
   { "id": "storyguide", "name": "Poe2Storyguide", "url": "https://liazr.github.io/Poe2Storyguide/", "builtIn": true, "category": "tools" },
   { "id": "official", "name": "Path of Exile 2", "url": "https://pathofexile2.com/en", "builtIn": true, "category": "official" },
   { "id": "official-patch-notes", "name": "官方补丁", "url": "https://pathofexile2.com/community/patch-notes", "builtIn": true, "category": "official" },
-  { "id": "cn-official", "name": "PoE2 国服官网", "url": "https://poe2.qq.com/main.shtml", "builtIn": true, "category": "official" }
+  { "id": "cn-official", "name": "PoE2 国服官网", "url": "https://poe2.qq.com/main.shtml", "builtIn": true, "category": "official" },
+  { "id": "qiandao", "name": "千岛", "url": "https://qiandao.com/currency/currency-zone?islandId=301000", "builtIn": true, "category": "trade" },
+  { "id": "baicai", "name": "白菜", "url": "https://www.poe2ggg.com/?lang=cn", "builtIn": true, "category": "tools" }
 ]

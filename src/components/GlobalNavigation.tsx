@@ -116,7 +116,7 @@ export function GlobalNavigation({ mode = 'menu' }: { mode?: GlobalNavigationMod
   }
 
   if (mode === 'workspace') {
-    const workspaceEntries = entries.filter((entry) => entry.target !== 'about')
+    const workspaceEntries = entries.filter(({ target }) => target !== 'about' && target !== 'changelog')
     return <>
       <i className="workspace-tabs-divider" aria-hidden="true" />
       {workspaceEntries.map((entry) => {

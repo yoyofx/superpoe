@@ -1,7 +1,21 @@
 import { Scroll, Text, View } from 'nsh'
 import { POB_RUNTIME_VERSION, SUPERPOE_GAME_VERSION, SUPERPOE_NAME } from '@/engine/appVersion'
+import { releases } from '@/engine/releaseNotes'
 import type { Translate } from './editors'
 import { Icon, panel } from './WorkbenchShell'
+
+export function Changelog(props: { t: Translate }) {
+  return <Scroll style={{ flex: 1 }} contentStyle={{ padding: 16, gap: 14 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Icon name="FileText" size={24} />
+      <Text style={{ fontSize: 22, color: '#f1f1f1' }}>{props.t('Release notes', '更新说明', '更新說明', '업데이트 내역')}</Text>
+    </View>
+    {releases.map(release => <View style={{ ...panel, padding: 18, gap: 9 }}>
+      <Text style={{ color: '#f1f1f1', fontWeight: 600, fontSize: 17 }}>{'SuperPoE2 ' + release.title}</Text>
+      {release.entries.map(entry => <Text style={{ color: '#d2d2d2', fontSize: 14 }}>{'•  ' + entry.replace(/`/g, '')}</Text>)}
+    </View>)}
+  </Scroll>
+}
 
 export function AboutPage(props: { t: Translate; version: string }) {
   const { t } = props

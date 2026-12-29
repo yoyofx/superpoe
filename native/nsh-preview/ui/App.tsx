@@ -1,6 +1,7 @@
 import { AgentModelConnection } from './AgentModelConnection'
 import { SettingsSection, SettingsTabs, type SettingsTab } from './SettingsLayout'
-import { AboutPage } from './AboutPage'
+import { AboutPage, Changelog } from './AboutPage'
+import { ControllerCoopPage } from './ControllerCoopPage'
 import { Command, focusRing, Icon, KOOK_INVITATION, Navigation, type Workspace } from './WorkbenchShell'
 import { MacroPage } from './MacroPage'
 import { BuildProfile, EditorTabs, type Page } from './EditorToolbar'
@@ -31,7 +32,7 @@ import { translateClassName } from '@/i18n/classNames'
 import { DEFAULT_UI_SCALE_PERCENT, MAX_UI_SCALE_PERCENT, MIN_UI_SCALE_PERCENT, normalizeUiScalePercent, UI_SCALE_STEP_PERCENT } from '@/engine/appSettings'
 import type { Language } from '@/i18n/translationLoader'
 import type { CalcResult, CalculationConfigOption } from '@/types/calc'
-import type { MarketRealm } from '@/types/market'
+import { DEFAULT_PRICE_CHECK_HOTKEY, type MarketRealm } from '@/types/market'
 import type { BuildRealm } from '@/types/tree'
 import { Action, Caption, EditField, OverlayOpacity, row } from './controls'
 import { InterfaceDialog as Dialog, InterfaceViewport, interfaceScale, interfaceScalePercent } from './interfaceScale'
@@ -274,7 +275,7 @@ function App() {
   const priceHotkey = __SUPERPOE_NSH_MARKET__ ? createPriceHotkey(state => {
     if (!message()) reportClipboardFailure(state)
   }, () => clipboardReplacementAvailable.set(false)) : undefined
-  const priceHotkeyName = () => priceHotkey?.accelerator() ?? 'Ctrl+D'
+  const priceHotkeyName = () => priceHotkey?.accelerator() ?? DEFAULT_PRICE_CHECK_HOTKEY
   const pending = signal<{ run: () => void } | null>(null)
   const pendingImport = signal<ImportPreview | null>(null)
   cleanup(() => { pendingImport()?.incoming.session.dispose() })
@@ -436,6 +437,7 @@ function App() {
       priceKey: priceHotkeyName, priceEnabled: () => priceHotkey?.status() === 'available',
       priceSettings: () => { showMain(); settingsTab.set('general'); settingsOpen.set(true) },
       referenceCenter: () => { showMain(); navigate('reference') },
+      showMacros: () => { showMain(); navigate('macros') },
     },
   ) : undefined
   const OverlaysPage = openOverlays?.page
@@ -1827,6 +1829,8 @@ function App() {
         </View>
       </View>
     </If>
+    <If when={workspace() === 'controller-coop'}><ControllerCoopPage t={t} /></If>
+    <If when={workspace() === 'changelog'}><Changelog t={t} /></If>
     <If when={workspace() === 'about'}><AboutPage t={t} version={updateStatus()?.version ?? 'Preview'} /></If>
     <If when={workspace() === 'reference'}><ReferencePage t={t} locked={assistantLocked()} initialCategory={browseBuilds ? 'builds' : 'all'}
       importLink={() => showImport(true)} openOverlay={showReference} /></If>

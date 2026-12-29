@@ -1,21 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultGameRadarOutlineOpacity } from '@/types/gameRadar'
-import { gameOverlayActionFeatures, gameOverlayClickFeatures, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayToolbarVisibility } from '@/types/gameOverlays'
+import { gameOverlayActionFeatures, gameOverlayClickFeatures, toolbarOrder, toolbarWidth, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayToolbarVisibility } from '@/types/gameOverlays'
 import { radarDocument, toolbarDocument } from './gameOverlayDocuments'
 
 const closeMessage = 'close-game-overlay-preview'
 function previewToolbar(clickActions: GameOverlayClickActions, visibility?: GameOverlayToolbarVisibility) {
-  const ids = ['map-radar', 'map-timer', 'equipment-calculator', 'macros'] as const
-  const entries = [
-    ...ids.map(id => {
-      const { label, toggleLabel } = gameOverlayClickFeatures[id]
-      return { id, kind: 'status', label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
-    }),
-    { id: 'market-enhancement', kind: 'action', ...gameOverlayActionFeatures['market-enhancement'] },
-    { id: 'reference-browser', kind: 'action', ...gameOverlayActionFeatures['reference-browser'] },
-  ]
-  const visibleEntries = entries.filter(entry => visibility?.[entry.id as keyof GameOverlayToolbarVisibility] !== false);
-  return toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
+  const visibleEntries = toolbarOrder.filter(id => visibility?.[id] !== false).map(id => {
+    if (id === 'market-enhancement' || id === 'reference-browser') return { id, kind: 'action', ...gameOverlayActionFeatures[id] }
+    const { label, toggleLabel } = gameOverlayClickFeatures[id]
+    return { id, kind: 'status', label, text: '测试显示', tone: 'active', actionLabel: clickActions[id] === 'toggle' ? toggleLabel : `打开${label}设置` }
+  })
+  const srcDoc = toolbarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('<script>', `<script>
   const previewActions = ${JSON.stringify(clickActions)};
   const previewEntries = ${JSON.stringify(visibleEntries)};
   let renderPreviewEntries;
@@ -44,6 +39,7 @@ function previewToolbar(clickActions: GameOverlayClickActions, visibility?: Game
     if (event.key === 'Escape') window.pob2OverlayToolbar.openSettings();
   });
 </script><script>`)
+  return { srcDoc, width: toolbarWidth(visibleEntries.length) }
 }
 
 const previewRadar = (markerScale: number, outlineOpacity: number) => radarDocument.replace('<style>', '<style>:root { color-scheme: dark; }').replace('</html>', `<script>
@@ -152,7 +148,7 @@ export function GameOverlayPreview({ onClose, onError, onOpenMarketEnhancement, 
     </header>
     <div className="game-overlay-preview-scene">
       <iframe className="game-overlay-preview-radar" title="地图雷达示例" sandbox="allow-scripts" srcDoc={previewRadar(markerScale, outlineOpacity)} hidden={!visible['map-radar']} tabIndex={-1} />
-      <iframe ref={toolbarRef} className="game-overlay-preview-toolbar" title="游戏浮层工具栏示例" sandbox="allow-scripts" srcDoc={previewToolbar(clickActions, toolbarVisibility)} />
+      <iframe ref={toolbarRef} className="game-overlay-preview-toolbar" title="游戏浮层工具栏示例" sandbox="allow-scripts" {...previewToolbar(clickActions, toolbarVisibility)} />
       <iframe className={`game-overlay-preview-timer${strip ? ' is-strip' : ''}`} title="地图计时器示例" src={timerUrl.href} hidden={!visible['map-timer']} tabIndex={-1} />
     </div>
   </dialog>

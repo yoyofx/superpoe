@@ -52,10 +52,6 @@ export class GameClipboardService {
     if (!state || state.status === 'stopped') {
       throw new PriceCheckCaptureError('game-not-running', 'Path of Exile 2 is not running')
     }
-    // Do not hard-fail on the cached foreground flag. The game-window poller
-    // runs independently of this hotkey and can be one tick behind during a
-    // price-check window hide/focus transition. The actual Ctrl+C result below
-    // is the authoritative foreground check.
     if ('pid' in state && state.pid) {
       const gameElevated = processIsElevated(state.pid)
       const appElevated = processIsElevated(process.pid)
@@ -87,10 +83,15 @@ export class GameClipboardService {
         const deadline = Date.now() + 1_000
         while (shiftDown() && Date.now() < deadline) await delay(20)
         if (shiftDown()) throw new PriceCheckCaptureError('copy-timeout', 'Release Shift after pressing the price-check hotkey.')
-        clipboard.writeText(sentinel)
       } else if (shiftDown()) {
         return
       }
+      // Focus may change while waiting for Shift or between attempts.
+      const foreground = game?.getForegroundClient()
+      if (!foreground || ('pid' in state && foreground.pid !== state.pid)) {
+        throw new PriceCheckCaptureError('copy-send-failed', 'Keep Path of Exile 2 focused while copying an item.')
+      }
+      if (firstAttempt) clipboard.writeText(sentinel)
       const keybdEvent = user32.func('void __stdcall keybd_event(uint8_t, uint8_t, uint32_t, uintptr_t)')
       const KEYUP = 0x0002
       let controlDown = false

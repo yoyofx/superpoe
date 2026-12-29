@@ -1252,6 +1252,7 @@ fn main() -> std::process::ExitCode {
             "overlays.change".into(),
             "overlays.timerVisible".into(),
             "overlays.calculatorVisible".into(),
+            "overlays.macrosEnabled".into(),
         ]);
         overlays::start(&host, &data)
     };

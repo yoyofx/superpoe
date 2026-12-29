@@ -1798,10 +1798,20 @@ function createWindow(): BrowserWindow {
   gameWindowService = new GameWindowService()
   macroService?.dispose()
   if (process.platform === 'win32') {
+    let macrosEnabled = false
     macroService = new MacroService(
       userDataPath,
-      () => gameWindowService?.getState().status === 'foreground',
-      state => { if (!window.isDestroyed()) window.webContents.send('macro:state-changed', state) },
+      () => {
+        const game = gameWindowService?.getState()
+        return game?.status === 'foreground' && gameWindowService?.getForegroundClient()?.pid === game.pid
+      },
+      state => {
+        if (!window.isDestroyed()) window.webContents.send('macro:state-changed', state)
+        if (state.globalEnabled !== macrosEnabled) {
+          macrosEnabled = state.globalEnabled
+          gameOverlayProbe?.refreshToolbar()
+        }
+      },
       event => { if (!window.isDestroyed()) window.webContents.send('macro:input-feedback', event) },
     )
     macroService.start()
@@ -1863,16 +1873,12 @@ function createWindow(): BrowserWindow {
         },
       }, {
         id: 'macros',
-        toggle: () => {
-          const next = !(macroService?.getState().globalEnabled === true)
-          macroService?.setGlobalEnabled(next)
-          gameOverlayProbe?.refreshToolbar()
-        },
+        toggle: () => macroService?.setGlobalEnabled(!macrosEnabled),
         openSettings: () => {
           const target = showMainWindow()
           target.webContents.send('game-overlays:open-macros-requested')
         },
-        getStatus: () => macroService?.getState().globalEnabled === true
+        getStatus: () => macrosEnabled
           ? { text: '已开启', tone: 'active' }
           : { text: '已关闭', tone: 'off' },
       }, {
@@ -1887,7 +1893,7 @@ function createWindow(): BrowserWindow {
     timerWindowManager?.setOverlayPaused(!gameOverlayProbe.getStatus().overlaysEnabled)
   }
   gameWindowService.on('changed', (state) => {
-    macroService?.refresh()
+    macroService?.refresh(state.status === 'foreground' || state.status === 'background' ? state.pid : undefined)
     marketMonitoring?.setGameState(state)
     timerWindowManager?.setGameRunning(state.status === 'foreground' || state.status === 'background')
     gameLogTimerController?.setRunningExecutablePath(gameWindowService?.getRunningGameExecutablePath(defaultRealm))

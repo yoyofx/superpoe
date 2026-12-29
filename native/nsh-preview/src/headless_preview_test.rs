@@ -347,6 +347,52 @@ pub(super) fn preview_config(host: HostChannel, capabilities: Capabilities) -> E
 }
 
 #[test]
+fn controller_coop_routes_input_and_isolates_identification_from_macros() {
+    let dir = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(serde_json::json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let mut page = Page::start(preview_config(host, caps));
+    page.press("Controller Co-op");
+    page.press("Both sticks");
+    page.flush();
+    assert_eq!(page.mounted.count_text("LS -0.58, 0.68"), 2);
+    assert_eq!(page.mounted.count_text("LS 0.72, 0.32"), 1);
+    page.press("Buttons and triggers");
+    page.flush();
+    assert_eq!(page.mounted.count_text("X + RB + ↑"), 3);
+    page.press("Switch control");
+    page.press("Press View");
+    page.flush();
+    assert_eq!(page.mounted.count_text("Buttons / triggers → B"), 1);
+    assert_eq!(page.mounted.count_text("—"), 2);
+    page.press("Buttons and triggers");
+    page.flush();
+    assert_eq!(page.mounted.count_text("RT 76%"), 2);
+    page.press("Demo");
+    page.press("Identify A");
+    page.press("Start identification");
+    page.press("Both sticks");
+    page.flush();
+    assert!(page.mounted.enabled("Demo").is_none());
+    assert!(page.mounted.enabled("Stop all").is_none());
+    assert_eq!(page.mounted.count_text("RS 0.72, 0.32"), 2);
+    assert_eq!(page.mounted.count_text("LS 0.72, 0.32"), 0);
+    page.press("Save name");
+    page.press("Disconnect input");
+    page.flush();
+    assert!(page.mounted.enabled("Identify A").is_none());
+    assert_eq!(page.mounted.count_text("Waiting for input"), 1);
+    page.press("Release notes");
+    page.flush();
+    assert!(page.mounted.text_in_order().any(|text| text.contains("Alt + E")));
+    page.press("Back to previous page");
+    page.flush();
+    assert!(page.mounted.enabled("Identify A").is_some());
+}
+
+#[test]
 fn race_statistics_opens_directly_and_persists_tracking() {
     let dir = tempfile::tempdir().unwrap();
     for (action, next) in [
@@ -1235,6 +1281,10 @@ fn build_editor_selects_equipment_and_applies_gem_changes() {
     });
     page.press("Stats");
     page.wait_for("stats dialog", |nodes| nodes.enabled("Close stats"));
+    page.press("Calculate character stats");
+    page.wait_for("calculated ward", |nodes| {
+        nodes.text_in_order().find(|&text| text == "Runic Ward").map(|_| ())
+    });
     page.press("Close stats");
     page.wait_for("return to equipment", |nodes| nodes.enabled("Helmet"));
     page.press("Skills");

@@ -8,6 +8,7 @@ const REFERENCE_DEFAULTS_VERSION_KEY = 'superpoe-reference-defaults-version'
 const REFERENCE_AUTO_UPDATE_STORAGE_KEY = 'superpoe-reference-auto-update'
 const REFERENCE_FAVORITES_STORAGE_KEY = 'superpoe-reference-favorites'
 const REFERENCE_SITES_VERSION = 1
+const NEW_REFERENCE_SITES = DEFAULT_REFERENCE_SITES.filter(site => site.id === 'qiandao' || site.id === 'baicai')
 const MAX_REFERENCE_SITES = 24 + NEW_REFERENCE_SITES.length
 const MAX_REFERENCE_SITE_NAME_LENGTH = 80
 const MAX_REFERENCE_SITE_URL_LENGTH = 2_048
@@ -62,31 +63,60 @@ export function normalizeReferenceSites(value: unknown): ReferenceSiteConfig[] {
   return sites.length > 0 ? sites : DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
 }
 
+export function parseReferenceSites(raw: string) {
+  const value = JSON.parse(raw)
+  if (Array.isArray(value)) return { sites: value, legacy: true }
+  if (value?.version !== REFERENCE_SITES_VERSION || !Array.isArray(value.sites)) throw new Error('Invalid reference sites')
+  return { sites: value.sites, legacy: false }
+}
+
+export function serializeReferenceSites(sites: readonly ReferenceSiteConfig[]): string {
+  return JSON.stringify({ version: REFERENCE_SITES_VERSION, sites })
+}
+
+export function hasReferenceSiteUrl(sites: readonly ReferenceSiteConfig[], url: string, exceptId?: string | null): boolean {
+  const href = new URL(url).href.toLowerCase()
+  return sites.some(site => site.id !== exceptId && new URL(site.url).href.toLowerCase() === href)
+}
+
 export function loadReferenceSites(storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): ReferenceSiteConfig[] {
   if (!storage) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   try {
     const raw = storage.getItem(REFERENCE_SITES_STORAGE_KEY)
     if (!raw) return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
-    const sites = normalizeReferenceSites(JSON.parse(raw))
+    const stored = parseReferenceSites(raw)
+    const sites = normalizeReferenceSites(stored.sites)
+    if (!stored.legacy) return sites
     const isLegacyDefaultPair = sites.length === 2 && sites.every((site, index) => {
       const original = DEFAULT_REFERENCE_SITES[index]
-      return original?.id === site.id && original.name === site.name && original.url === site.url && site.builtIn === true
+      return original?.id === site.id && original.name === site.name && original.url === site.url
+        && original.category === site.category && site.builtIn === true
     })
-    return isLegacyDefaultPair && storage.getItem(REFERENCE_DEFAULTS_VERSION_KEY) !== '2'
-      ? DEFAULT_REFERENCE_SITES.map((site) => ({ ...site })) : sites
+    if (isLegacyDefaultPair && storage.getItem(REFERENCE_DEFAULTS_VERSION_KEY) !== '2') {
+      sites.push(...DEFAULT_REFERENCE_SITES.slice(2).map(site => ({ ...site })))
+    } else {
+      for (const site of NEW_REFERENCE_SITES) {
+        if (sites.length >= MAX_REFERENCE_SITES) break
+        if (!sites.some(entry => entry.id === site.id) && !hasReferenceSiteUrl(sites, site.url)) sites.push({ ...site })
+      }
+    }
+    persistReferenceSites(sites, storage)
+    return sites
   } catch {
     return DEFAULT_REFERENCE_SITES.map((site) => ({ ...site }))
   }
 }
 
-export function saveReferenceSites(sites: readonly ReferenceSiteConfig[], storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
-  if (!storage) return
+function persistReferenceSites(sites: readonly ReferenceSiteConfig[], storage: SettingsStorage): void {
   try {
-    storage.setItem(REFERENCE_SITES_STORAGE_KEY, JSON.stringify(normalizeReferenceSites(sites)))
-    storage.setItem(REFERENCE_DEFAULTS_VERSION_KEY, '2')
+    storage.setItem(REFERENCE_SITES_STORAGE_KEY, serializeReferenceSites(sites))
   } catch {
     // Keep the in-memory list usable when persistent storage is unavailable.
   }
+}
+
+export function saveReferenceSites(sites: readonly ReferenceSiteConfig[], storage: SettingsStorage | undefined = typeof localStorage === 'undefined' ? undefined : localStorage): void {
+  if (storage) persistReferenceSites(normalizeReferenceSites(sites), storage)
 }
 
 function normalizeReferenceFavoriteIds(value: unknown): string[] {

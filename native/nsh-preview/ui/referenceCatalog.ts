@@ -39,6 +39,14 @@ const catalog: Readonly<Record<string, SiteMeta>> = {
     category: 'trade', icon: 'Store', label: ['Official Trade', '官方交易', '官方交易', '공식 거래소'],
     description: ['Search official listings and contact sellers.', '检索官方市集挂单并联系卖家。', '檢索官方市集掛單並聯絡賣家。', '공식 거래소 매물을 검색하고 판매자에게 연락합니다.'],
   },
+  qiandao: {
+    category: 'trade', icon: 'Store', label: ['Qiandao', '千岛', '千島', 'Qiandao'],
+    description: ['Path of Exile 2 trading and player community.', '流放之路 2 交易集市与玩家社区。', '流放之路 2 交易市集與玩家社群。', '패스 오브 엑자일 2 거래소와 플레이어 커뮤니티입니다.'],
+  },
+  baicai: {
+    category: 'tools', icon: 'ShieldCheck', label: ['Cabbage Forge', '白菜', '白菜', 'Cabbage Forge'],
+    description: ['Loot filters, crafting simulator and market prices.', '掉落过滤器、模拟做装与物价行情。', '掉落過濾器、模擬做裝與物價行情。', '아이템 필터, 제작 시뮬레이터와 시세를 제공합니다.'],
+  },
   wiki: {
     category: 'database', icon: 'BookOpen', label: ['PoE2 Wiki', 'PoE2 Wiki', 'PoE2 Wiki', 'PoE2 위키'],
     description: ['Community reference for mechanics, quests and items.', '社区整理的机制、任务与物品百科。', '社群整理的機制、任務與物品百科。', '커뮤니티가 정리한 메커니즘, 퀘스트와 아이템 백과입니다.'],

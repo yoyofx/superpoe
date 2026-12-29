@@ -773,8 +773,8 @@ mod tests {
     use super::*;
 
     #[test]
-    #[ignore = "requires a desktop with a non-game foreground window and Ctrl+D available"]
-    fn leaves_control_d_available_to_a_non_game_foreground_window() {
+    #[ignore = "requires a desktop with a non-game foreground window and Shift+Q available"]
+    fn leaves_shift_q_available_to_a_non_game_foreground_window() {
         assert!(!unsafe { GetForegroundWindow() }.is_null());
         assert!(foreground_game().is_none());
         let root = tempfile::tempdir().unwrap();
@@ -783,9 +783,9 @@ mod tests {
                 .expect("start Windows foreground hook");
         let hwnd = ptr::null_mut();
         assert_ne!(
-            unsafe { RegisterHotKey(hwnd, HOTKEY, MOD_CONTROL | MOD_NOREPEAT, u32::from(VK_D)) },
+            unsafe { RegisterHotKey(hwnd, HOTKEY, MOD_SHIFT | MOD_NOREPEAT, u32::from(VK_Q)) },
             0,
-            "Ctrl+D is unavailable in the non-game foreground"
+            "Shift+Q is unavailable in the non-game foreground"
         );
         unsafe {
             UnregisterHotKey(hwnd, HOTKEY);

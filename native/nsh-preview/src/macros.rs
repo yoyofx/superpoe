@@ -15,6 +15,7 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 
 const MAX_FILE: u64 = 8 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(16);
@@ -85,7 +86,6 @@ fn valid_id(id: &str) -> bool {
 impl Definition {
     fn ready(&self, controller: bool) -> bool {
         self.enabled
-            && self.trigger.is_some()
             && !self.steps.is_empty()
             && (controller
                 || (self.input_mode == Device::Keyboard
@@ -185,6 +185,7 @@ struct Recording {
 enum Command {
     GetState,
     SetGlobalEnabled(bool),
+    ToggleGlobalEnabled,
     SetGameOnly(bool),
     Save(Definition),
     Delete(String),
@@ -192,6 +193,7 @@ enum Command {
     CancelCapture,
     StartRecording(Recording),
     StopRecording,
+    Start(String),
     Stop(String),
     StopAll,
     SetVirtualGamepadEnabled(bool),
@@ -218,6 +220,26 @@ impl Run {
         }
     }
 
+    fn finish_step(&mut self, step: &Step, now: Instant) {
+        self.held = None;
+        self.step += 1;
+        self.due = now + Duration::from_millis(step.wait_after_ms);
+    }
+
+    fn pause(
+        &mut self,
+        item: &Definition,
+        now: Instant,
+        release: impl FnOnce(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        // A controller down already performed the click. Release it now, never replay it.
+        if let Some(code) = &self.held {
+            release(code)?;
+            self.finish_step(&item.steps[self.step], now);
+        }
+        Ok(())
+    }
+
     fn advance(
         &mut self,
         item: &Definition,
@@ -242,9 +264,7 @@ impl Run {
             self.held = Some(input.code.clone());
             self.due = now + Duration::from_millis(50);
         } else {
-            self.held = None;
-            self.step += 1;
-            self.due = now + Duration::from_millis(step.wait_after_ms);
+            self.finish_step(step, now);
         }
         Ok(true)
     }
@@ -260,6 +280,8 @@ struct Service {
     recording: Option<Recording>,
     last_input: Value,
     runs: Vec<Run>,
+    paused_since: Option<Instant>,
+    game: Option<price_hotkey::GameWindow>,
     error: Option<String>,
 }
 
@@ -276,6 +298,8 @@ impl Service {
             recording: None,
             last_input: Value::Null,
             runs: Vec::new(),
+            paused_since: None,
+            game: None,
             error: None,
         })
     }
@@ -287,6 +311,11 @@ impl Service {
         state["lastInput"] = self.last_input.clone();
         state["virtualGamepad"] = self.pad.status();
         state["runningMacroIds"] = json!(self.runs.iter().map(|r| &r.id).collect::<Vec<_>>());
+        state["pausedMacroIds"] = if self.paused_since.is_some() {
+            state["runningMacroIds"].clone()
+        } else {
+            json!([])
+        };
         state["error"] = json!(self.error);
         state
     }
@@ -327,6 +356,7 @@ impl Service {
     fn stop(&mut self, id: Option<&str>) {
         for run in &self.runs {
             if id.is_none_or(|id| id == run.id)
+                && self.pad.connected()
                 && let Some(code) = &run.held
             {
                 if let Err(error) = self.pad.set_button(code, false) {
@@ -335,14 +365,114 @@ impl Service {
             }
         }
         self.runs.retain(|run| id.is_some_and(|id| id != run.id));
+        self.clear_idle_scope();
+    }
+
+    fn clear_idle_scope(&mut self) {
+        if self.runs.is_empty() {
+            self.game = None;
+            self.paused_since = None;
+        }
+    }
+
+    fn sync_scope(&mut self, now: Instant, foreground: Option<price_hotkey::GameWindow>) -> bool {
+        if self.config.game_only
+            && let Some(game) = &self.game
+        {
+            // A different game process must never inherit the old sequence.
+            let pid = foreground.as_ref().map_or_else(
+                || {
+                    let mut pid = 0;
+                    unsafe { GetWindowThreadProcessId(game.hwnd, &mut pid) };
+                    pid
+                },
+                |current| current.pid,
+            );
+            if pid != game.pid {
+                self.stop(None);
+                return false;
+            }
+        }
+        if self.config.game_only && foreground.is_none() {
+            if self.runs.is_empty() || self.paused_since.is_some() {
+                return false;
+            }
+            self.paused_since = Some(now);
+            for run in &mut self.runs {
+                let item = self.config.macros.iter().find(|m| m.id == run.id).unwrap();
+                if let Err(error) = run.pause(item, now, |code| self.pad.set_button(code, false)) {
+                    self.error = Some(error);
+                    self.stop(None);
+                    self.watch();
+                    break;
+                }
+            }
+            return false;
+        }
+        self.game = foreground;
+        if let Some(paused) = self.paused_since.take() {
+            for run in &mut self.runs {
+                run.due = now + run.due.saturating_duration_since(paused);
+            }
+        }
+        true
+    }
+
+    fn refresh_scope(&mut self) {
+        if self.runs.is_empty() {
+            return;
+        }
+        let foreground = self
+            .config
+            .game_only
+            .then(price_hotkey::foreground_game)
+            .flatten();
+        if self.config.game_only && foreground.is_none() && self.game.is_none() {
+            let mut clients = price_hotkey::game_windows();
+            if clients.len() == 1 {
+                self.game = clients.pop().map(|(game, _, _)| game);
+            }
+        }
+        self.sync_scope(Instant::now(), foreground);
     }
 
     fn command(&mut self, cmd: Command) -> Result<Value, String> {
         use Command::*;
         let mut recorded = None;
+        let was_enabled = self.config.global_enabled;
         self.error = None;
         match cmd {
             GetState => return Ok(self.snapshot()),
+            ToggleGlobalEnabled => return self.command(SetGlobalEnabled(!was_enabled)),
+            Start(id) => {
+                if !was_enabled {
+                    return Err("请先开启按键精灵总开关".into());
+                }
+                if self.listening().is_some() {
+                    return Err("请先结束录制或按键检测".into());
+                }
+                let item = self
+                    .config
+                    .macros
+                    .iter()
+                    .find(|item| item.id == id)
+                    .ok_or("找不到按键精灵")?;
+                if !item.enabled {
+                    return Err("请先启用这个按键精灵".into());
+                }
+                if item.steps.is_empty() {
+                    return Err("请先配置操作步骤".into());
+                }
+                if !item.ready(self.pad.connected()) {
+                    return Err("请先连接虚拟手柄".into());
+                }
+                if !self.runs.iter().any(|run| run.id == id) {
+                    let now = self.paused_since.unwrap_or_else(Instant::now);
+                    self.runs.push(Run::new(item, now));
+                }
+                self.refresh_scope();
+                return Ok(self.snapshot());
+            }
             Save(_) | Delete(_) | SetGameOnly(_) | SetGlobalEnabled(_) => {
                 let mut next = self.config.clone();
                 match cmd {
@@ -370,7 +500,11 @@ impl Service {
                     }
                     _ => unreachable!(),
                 }
+                let scope_changed = self.config.game_only != next.game_only;
                 self.config.write(&self.path, next)?;
+                if scope_changed {
+                    self.refresh_scope();
+                }
             }
             CaptureTrigger(mode) => {
                 self.stop(None);
@@ -415,16 +549,19 @@ impl Service {
         }
         self.watch();
         let mut state = self.snapshot();
+        if was_enabled != self.config.global_enabled {
+            let _ = self.host.send("macroState", state.clone());
+        }
         if let Some(steps) = recorded {
             state["steps"] = json!(steps)
         }
         Ok(state)
     }
 
-    fn input(&mut self, input: Input, now: Instant) {
+    fn input(&mut self, input: Input, now: Instant) -> bool {
         if let Some(mode) = self.listening() {
             if mode != input.device {
-                return;
+                return false;
             }
             let timestamp = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -438,7 +575,7 @@ impl Service {
                 self.watch();
             } else if let Some(rec) = &mut self.recording {
                 if rec.trigger_code.as_ref() == Some(&input.code) || rec.steps.len() >= 500 {
-                    return;
+                    return false;
                 }
                 rec.steps.push(Step {
                     id: format!("step-{timestamp}-{}", rec.steps.len()),
@@ -450,11 +587,12 @@ impl Service {
                 });
             }
             self.publish();
-            return;
+            return false;
         }
-        if !self.config.global_enabled {
-            return;
+        if !self.config.global_enabled || self.paused_since.is_some() {
+            return false;
         }
+        let mut changed = false;
         for index in 0..self.config.macros.len() {
             let item = &self.config.macros[index];
             if !item.ready(self.pad.connected())
@@ -467,12 +605,15 @@ impl Service {
             }
             if self.runs.iter().any(|r| r.id == item.id) {
                 if item.execution.mode == "continuous" {
-                    self.stop(Some(&item.id.clone()))
+                    self.stop(Some(&item.id.clone()));
+                    changed = true;
                 }
             } else {
                 self.runs.push(Run::new(item, now));
+                changed = true;
             }
         }
+        changed
     }
 
     fn send_potion(&mut self, pid: u32, input: &Input) -> Result<bool, String> {
@@ -502,6 +643,7 @@ impl Service {
             return;
         }
         let before = self.runs.len();
+        let was_paused = self.paused_since.is_some();
         let buttons = if self.pad.connected() || listening == Some(Device::Controller) {
             match self.pad.poll() {
                 Ok(events) => events,
@@ -520,16 +662,20 @@ impl Service {
         if listening.is_none()
             && self.config.game_only
             && (!self.runs.is_empty() || !buttons.is_empty() || !keys.is_empty())
-            && !price_hotkey::game_is_foreground()
+            && !self.sync_scope(now, price_hotkey::foreground_game())
         {
-            if before > 0 {
-                self.stop(None);
-                self.publish()
+            if before != self.runs.len()
+                || was_paused != self.paused_since.is_some()
+                || self.error.is_some()
+            {
+                self.publish();
+                self.error = None;
             }
             return;
         }
+        let mut changed = false;
         for vk in keys {
-            self.input(
+            changed |= self.input(
                 Input {
                     device: Device::Keyboard,
                     code: format!("vk:{vk}"),
@@ -542,7 +688,7 @@ impl Service {
             }
         }
         for (code, label) in buttons {
-            self.input(
+            changed |= self.input(
                 Input {
                     device: Device::Controller,
                     code: code.into(),
@@ -577,7 +723,8 @@ impl Service {
             self.runs.clear();
             self.watch();
         }
-        if before != self.runs.len() || self.error.is_some() {
+        self.clear_idle_scope();
+        if changed || before != self.runs.len() || was_paused || self.error.is_some() {
             self.publish();
             self.error = None;
         }

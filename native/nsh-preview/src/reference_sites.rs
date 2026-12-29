@@ -11,7 +11,9 @@ use std::{
 };
 use url::Url;
 
-const MAX_SITES: usize = 24;
+const DEFAULTS_VERSION: u8 = 1;
+const NEW_SITE_IDS: [&str; 2] = ["qiandao", "baicai"];
+const MAX_SITES: usize = 24 + NEW_SITE_IDS.len();
 const MAX_FILE_BYTES: u64 = 256 * 1024;
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -28,7 +30,13 @@ pub struct Site {
     favorite: bool,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+impl Site {
+    fn matches_url(&self, canonical: &str) -> bool {
+        Url::parse(&self.url).is_ok_and(|url| url.as_str().eq_ignore_ascii_case(canonical))
+    }
+}
+
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 enum Category {
     Builds,
@@ -98,9 +106,15 @@ pub fn read(profile: &Profile, state: &ProfileState) -> Result<Vec<Site>, String
     let mut sites = if let Some(sites) = &state.reference_sites {
         validate(sites)?;
         sites.clone()
+    } else if let Some(store) = load(&profile.root.join("reference-sites-v1.json"))? {
+        store.sites
     } else {
-        expand_legacy_defaults(load(&profile.root.join("reference-sites-v1.json"))?.sites)
+        return Ok(defaults());
     };
+    // Reads also serve backup snapshots. Commit the upgrade with the next site change.
+    if state.reference_defaults_version.unwrap_or_default() < DEFAULTS_VERSION {
+        sites = upgrade_defaults(sites, state.reference_sites.is_none());
+    }
     for site in &mut sites {
         if let Some(preferences) = state.reference_site_preferences.get(&site.id) {
             site.category = preferences.category.clone();
@@ -124,6 +138,7 @@ fn store_sites(state: &mut ProfileState, mut sites: Vec<Site>) {
         }
     }
     state.reference_sites = Some(sites);
+    state.reference_defaults_version = Some(DEFAULTS_VERSION);
     state.reference_site_preferences = preferences;
 }
 
@@ -150,10 +165,7 @@ pub fn merge(
     for site in incoming {
         if let Some(local) = sites.iter_mut().find(|local| local.id == site.id) {
             local.favorite |= site.favorite;
-        } else if !sites
-            .iter()
-            .any(|local| local.url.eq_ignore_ascii_case(&site.url))
-        {
+        } else if !sites.iter().any(|local| local.matches_url(&site.url)) {
             sites.push(site);
         }
     }
@@ -169,28 +181,41 @@ fn defaults() -> Vec<Site> {
     .expect("shared reference defaults must be valid JSON")
 }
 
-fn expand_legacy_defaults(sites: Vec<Site>) -> Vec<Site> {
-    let recommended = defaults();
-    if sites.len() == 2
+fn upgrade_defaults(mut sites: Vec<Site>, legacy_file: bool) -> Vec<Site> {
+    let mut recommended = defaults();
+    if legacy_file
+        && sites.len() == 2
         && sites.iter().zip(&recommended).all(|(site, original)| {
             site.id == original.id
                 && site.name == original.name
                 && site.url == original.url
+                && (site.category.is_none() || site.category == original.category)
                 && site.built_in
         })
     {
-        recommended
-    } else {
-        sites
+        for (site, old) in recommended.iter_mut().zip(sites) {
+            site.favorite = old.favorite;
+        }
+        return recommended;
     }
+    for site in recommended {
+        if sites.len() >= MAX_SITES {
+            break;
+        }
+        if NEW_SITE_IDS.contains(&site.id.as_str())
+            && !sites
+                .iter()
+                .any(|local| local.id == site.id || local.matches_url(&site.url))
+        {
+            sites.push(site);
+        }
+    }
+    sites
 }
 
-fn load(path: &Path) -> Result<Store, String> {
+fn load(path: &Path) -> Result<Option<Store>, String> {
     if !path.try_exists().map_err(|error| error.to_string())? {
-        return Ok(Store {
-            version: 1,
-            sites: defaults(),
-        });
+        return Ok(None);
     }
     let store: Store = serde_json::from_str(&library::read_text(path, MAX_FILE_BYTES)?)
         .map_err(|error| error.to_string())?;
@@ -198,7 +223,7 @@ fn load(path: &Path) -> Result<Store, String> {
         return Err("Unsupported reference sites schema".into());
     }
     validate(&store.sites)?;
-    Ok(store)
+    Ok(Some(store))
 }
 
 fn validate(sites: &[Site]) -> Result<(), String> {
@@ -233,7 +258,7 @@ impl Store {
                 if self
                     .sites
                     .iter()
-                    .any(|site| site.id != id && site.url.eq_ignore_ascii_case(&url))
+                    .any(|site| site.id != id && site.matches_url(&url))
                 {
                     return Err("This URL is already in the list".into());
                 }
@@ -344,15 +369,18 @@ mod tests {
         let recommended = defaults();
         assert!(recommended.len() > 2);
         validate(&recommended).unwrap();
-        assert_eq!(
-            expand_legacy_defaults(recommended[..2].to_vec()).len(),
-            recommended.len()
-        );
-        let mut custom = recommended[..2].to_vec();
-        custom[0].name = "My ninja".into();
-        let custom = expand_legacy_defaults(custom);
-        assert_eq!(custom.len(), 2);
+        let mut pair = recommended[..2].to_vec();
+        pair[0].favorite = true;
+        let expanded = upgrade_defaults(pair.clone(), true);
+        assert_eq!(expanded.len(), recommended.len());
+        assert!(expanded[0].favorite);
+        pair[0].name = "My ninja".into();
+        let custom = upgrade_defaults(pair, true);
+        assert_eq!(custom.len(), 4);
         assert_eq!(custom[0].name, "My ninja");
+        assert!(custom[0].favorite);
+        assert_eq!(custom[2].id, "qiandao");
+        assert_eq!(custom[3].id, "baicai");
     }
 
     #[test]
@@ -371,8 +399,83 @@ mod tests {
         )
         .unwrap();
         assert_eq!(read(&profile, &state).unwrap().len(), defaults().len());
-        state.reference_sites = Some(pair);
+        state.reference_sites = Some(pair.clone());
+        assert_eq!(read(&profile, &state).unwrap().len(), 4);
+        store_sites(&mut state, pair);
         assert_eq!(read(&profile, &state).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn keeps_custom_urls_and_favorites_and_does_not_readd_removed_sites() {
+        let directory = tempfile::tempdir().unwrap();
+        let profile = Profile::new(directory.path());
+        profile
+            .update(|state| {
+                state.reference_sites = Some(vec![Site {
+                    id: "my-forge".into(),
+                    name: "My Forge".into(),
+                    url: "https://WWW.POE2GGG.COM:443?lang=cn".into(),
+                    built_in: false,
+                    category: None,
+                    favorite: false,
+                }]);
+                state.reference_site_preferences.insert(
+                    "my-forge".into(),
+                    SitePreferences {
+                        category: Some(Category::Custom),
+                        favorite: true,
+                    },
+                );
+                Ok(())
+            })
+            .unwrap();
+        profile
+            .update(|state| {
+                let mut store = Store {
+                    version: 1,
+                    sites: read(&profile, state)?,
+                };
+                assert_eq!(store.sites.len(), 2);
+                assert_eq!(store.sites[1].id, "qiandao");
+                store.apply(Change::Remove {
+                    id: "qiandao".into(),
+                })?;
+                store_sites(state, store.sites);
+                Ok(())
+            })
+            .unwrap();
+        let sites = read(&profile, &profile.read().unwrap()).unwrap();
+        assert_eq!(sites.len(), 1);
+        assert_eq!(sites[0].id, "my-forge");
+        assert_eq!(sites[0].name, "My Forge");
+        assert_eq!(sites[0].url, "https://WWW.POE2GGG.COM:443?lang=cn");
+        assert!(sites[0].favorite && sites[0].category == Some(Category::Custom));
+    }
+
+    #[test]
+    fn upgrades_a_full_list_without_replacing_entries_or_reusing_custom_ids() {
+        let old: Vec<_> = (0..24)
+            .map(|i| Site {
+                id: format!("site-{i}"),
+                name: format!("Site {i}"),
+                url: format!("https://example.com/{i}"),
+                built_in: false,
+                category: None,
+                favorite: false,
+            })
+            .collect();
+        let sites = upgrade_defaults(old, false);
+        validate(&sites).unwrap();
+        assert_eq!(sites.len(), 26);
+        assert_eq!(sites[23].id, "site-23");
+        assert_eq!(sites[24].id, "qiandao");
+        assert_eq!(sites[25].id, "baicai");
+        let mut custom = sites[0].clone();
+        custom.id = "qiandao".into();
+        let sites = upgrade_defaults(vec![custom], false);
+        assert_eq!(sites.len(), 2);
+        assert_eq!(sites[0].url, "https://example.com/0");
+        assert_eq!(sites[1].id, "baicai");
     }
 
     #[test]

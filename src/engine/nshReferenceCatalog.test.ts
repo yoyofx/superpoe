@@ -9,12 +9,20 @@ const chinese = (_en: string, zhCN: string) => zhCN
 describe('NSH reference directory', () => {
   it('contains all upstream recommendations and category filtering', () => {
     expect(DEFAULT_REFERENCE_SITES.map(site => site.id)).toEqual([
-      'ninja', 'poe2db', 'poe-ninja', 'trade', 'wiki', 'craft', 'filterblade', 'pobr', 'skills', 'storyguide', 'official', 'official-patch-notes', 'cn-official',
+      'ninja', 'poe2db', 'poe-ninja', 'trade', 'wiki', 'craft', 'filterblade', 'pobr', 'skills', 'storyguide', 'official', 'official-patch-notes', 'cn-official', 'qiandao', 'baicai',
     ])
     expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'builds', '', english).map(site => site.id))
       .toEqual(['ninja', 'poe-ninja', 'pobr'])
     expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', 'FILTER', english).map(site => site.id))
-      .toEqual(['filterblade'])
+      .toEqual(['filterblade', 'baicai'])
+    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'trade', '千島', (_en, _cn, tw) => tw).map(site => site.id))
+      .toEqual(['qiandao'])
+    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'trade', '玩家社区', chinese).map(site => site.id))
+      .toEqual(['qiandao'])
+    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', 'Cabbage Forge', english).map(site => site.id))
+      .toEqual(['baicai'])
+    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', '시세', (_en, _cn, _tw, ko) => ko).map(site => site.id))
+      .toEqual(['baicai'])
   })
 
   it('searches translated names, descriptions and URLs while retaining renamed sites', () => {

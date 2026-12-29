@@ -2,7 +2,7 @@ import { app, BrowserWindow, screen, type Rectangle, type WebContents } from 'el
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import koffi from 'koffi'
-import { gameOverlayFeatureIcons } from '../src/components/overlays/gameOverlayDocuments.js'
+import { toolbarFeatureIcons } from '../src/components/overlays/toolbarIcons.js'
 import type { GameOverlayToolbarEntry } from './gameOverlayToolbar.js'
 
 const radialSize = 438
@@ -21,7 +21,7 @@ function radialLog(message: string, details?: unknown): void {
 
 function radialDocument(entries: readonly GameOverlayToolbarEntry[]): string {
   const serialized = JSON.stringify(entries).replace(/</g, '\\u003c')
-  const icons = JSON.stringify(gameOverlayFeatureIcons).replace(/</g, '\\u003c')
+  const icons = JSON.stringify(toolbarFeatureIcons).replace(/</g, '\\u003c')
   const sectorAngle = 360 / entries.length
   return `<!doctype html>
 <html lang="zh-CN">

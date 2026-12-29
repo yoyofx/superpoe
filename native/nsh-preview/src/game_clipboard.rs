@@ -317,7 +317,7 @@ pub fn capture(
             "clipboard-busy"
         });
     };
-    // Ctrl+D authorizes filling a draft from a fresh game-shaped clipboard
+    // The hotkey authorizes filling a draft from a fresh game-shaped clipboard
     // update, but only a verified game owner authorizes writing back.
     if let Some(_clipboard) = Clipboard::open(window) {
         if unsafe { GetClipboardSequenceNumber() } == observed_sequence

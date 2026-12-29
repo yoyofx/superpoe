@@ -166,6 +166,7 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><Calculator /></span>
                 <div><h3>{l('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기')}</h3><p>{l('Compare copied equipment with your active build.', '对比复制的装备与当前构筑，查看属性变化。', '對比複製的裝備與目前構築，查看屬性變化。', '복사한 장비를 현재 빌드와 비교합니다.')}</p></div>
+                <div className="game-overlay-tool-heading-actions">{toolbarVisibilityControl('equipment-calculator')}</div>
               </div>
               <div className="game-overlay-tool-status"><i aria-hidden="true" />{l('Clipboard monitoring and PoB calculation', '剪贴板监听与 PoB 计算', '剪貼簿監聽與 PoB 計算', '클립보드 감시 및 PoB 계산')}</div>
               <div className="game-overlay-tool-info">
@@ -204,7 +205,7 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
                 <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
                 <p>{l('Search listings, inspect equipment details, and manage live market monitoring from the marketplace workspace.', '用于搜索市场物品、查看装备详情，并在集市工作区管理实时监控。', '用於搜尋市集物品、檢視裝備詳情，並在市集工作區管理即時監控。', '거래소 작업 공간에서 매물을 검색하고 장비 상세 정보와 실시간 모니터링을 관리합니다.')}</p>
               </div>
-                          </article>
+            </article>
             <article className="game-overlay-tool-card reference-tool-card">
               <div className="game-overlay-tool-heading">
                 <span className="game-overlay-tool-icon" aria-hidden="true"><BookOpen /></span>
@@ -216,7 +217,7 @@ export function GameOverlaysPage({ onBack, onSettings, priceCheckEnabled, priceC
                 <strong>{l('What it provides', '功能说明', '功能說明', '제공 기능')}</strong>
                 <p>{l('Use the floating browser for quick lookups above the game, or use the full reference workspace for extended browsing.', '可在游戏上方使用资料浮层快速查询，也可以进入完整工作区进行更深入的资料浏览。', '可在遊戲上方使用資料浮層快速查詢，也可以進入完整工作區進行更深入的資料瀏覽。', '게임 위 플로팅 브라우저로 빠르게 검색하거나 전체 자료 작업 공간에서 자세히 살펴볼 수 있습니다.')}</p>
               </div>
-                          </article>
+            </article>
 
           </div>
         </section>

@@ -30,6 +30,7 @@ import { GlobalNavigation } from '@/components/GlobalNavigation'
 import {
   createReferenceSiteId,
   DEFAULT_REFERENCE_SITES,
+  hasReferenceSiteUrl,
   isValidReferenceSiteUrl,
   loadReferenceAutoUpdate,
   loadReferenceFavorites,
@@ -556,7 +557,7 @@ export function ReferencePage({ suspended, initialSite, onSettings, onCommunity,
       setFormError(l('The reference site list is full.', '资料站列表已达到上限。', '資料站列表已達到上限。', '참고 사이트 목록이 가득 찼습니다.'))
       return
     }
-    if (sites.some(entry => entry.id !== editingId && entry.url.toLowerCase() === url.toLowerCase())) {
+    if (hasReferenceSiteUrl(sites, url, editingId)) {
       setFormError(l('This URL is already in the list.', '这个地址已经在列表中。', '這個網址已經在列表中。', '이 URL은 이미 목록에 있습니다.'))
       return
     }

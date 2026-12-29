@@ -1,6 +1,6 @@
 //! Bounded HTTPS reads for public imports, using the macOS system curl.
 use std::{
-    io::{self, Read, Write},
+    io::{self, BufRead, BufReader, Read, Write},
     process::{Child, Command, Stdio},
     time::Duration,
 };
@@ -14,6 +14,11 @@ pub(crate) fn get_bytes(
     limit: usize,
     timeout: Duration,
 ) -> Result<Vec<u8>, &'static str> {
+    let url = request_url(host, path, fixture_port)?;
+    get_bytes_at(&url, accept, limit, timeout)
+}
+
+fn request_url(host: &str, path: &str, fixture_port: Option<u16>) -> Result<Url, &'static str> {
     let failure = "Network request failed";
     if !path.starts_with('/') {
         return Err(failure);
@@ -26,7 +31,54 @@ pub(crate) fn get_bytes(
     if url.origin().ascii_serialization() != origin || url.fragment().is_some() {
         return Err(failure);
     }
-    get_bytes_at(&url, accept, limit, timeout)
+    Ok(url)
+}
+
+pub(crate) const NOT_FOUND: &str = "HTTP 404";
+
+pub(crate) fn get_events(
+    host: &str,
+    path: &str,
+    fixture_port: Option<u16>,
+    limit: usize,
+    timeout: Duration,
+    mut done: impl FnMut(&[u8]) -> bool,
+) -> Result<(), &'static str> {
+    let failure = "Network request failed";
+    let url = request_url(host, path, fixture_port)?;
+    let mut child = start_curl(&url, "text/event-stream", limit as u64, timeout)?;
+    let mut reader = BufReader::new(child.stdout.take().expect("piped curl output"));
+    // A live stream need not end. Check the HTTP status before exposing any body bytes.
+    let result = (|| {
+        let mut headers = (&mut reader).take(64 * 1024);
+        let mut line = String::new();
+        headers.read_line(&mut line).map_err(|_| failure)?;
+        match line.split_whitespace().nth(1) {
+            Some("404") => return Err(NOT_FOUND),
+            Some("200") => {}
+            _ => return Err(failure),
+        }
+        loop {
+            line.clear();
+            if headers.read_line(&mut line).map_err(|_| failure)? == 0 {
+                return Err(failure);
+            }
+            if line == "\r\n" || line == "\n" {
+                break;
+            }
+        }
+        let mut body = reader.take(limit as u64);
+        let mut chunk = [0; 8192];
+        loop {
+            let n = body.read(&mut chunk).map_err(|_| failure)?;
+            if n == 0 || done(&chunk[..n]) {
+                return Ok(());
+            }
+        }
+    })();
+    let _ = child.kill();
+    child.wait().map_err(|_| failure)?;
+    result
 }
 
 pub(crate) fn get_bytes_at(
@@ -115,9 +167,12 @@ fn start_curl(
         &format!("Accept: {accept}"),
         "--user-agent",
         "SuperPoE2 NSH",
-        "--write-out",
-        "\n%{http_code}",
     ]);
+    if accept == "text/event-stream" {
+        command.args(["--include", "--no-buffer", "--suppress-connect-headers"]);
+    } else {
+        command.args(["--write-out", "\n%{http_code}"]);
+    }
     if protocol == "=http" {
         command.args(["--noproxy", "*"]);
     }

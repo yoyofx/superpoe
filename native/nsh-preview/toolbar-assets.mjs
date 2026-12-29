@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { Resvg } from '@resvg/resvg-wasm'
+import { toolbarOrder, toolbarWidth } from '../../src/types/gameOverlays.ts'
 import { toolbarFeatureIcons, toolbarSettingsIcon } from '../../src/components/overlays/toolbarIcons.ts'
 import { superpoe2ToolbarLogoDataUrl } from '../../src/components/overlays/superpoe2ToolbarLogo.ts'
 
@@ -11,11 +12,11 @@ const definitions = `<defs>
   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter>
   <filter id="dot" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.5"/></filter>
 </defs>`
-function base(glow) {
-  return `<rect x="7" y="7" width="223" height="36" rx="7" fill="#6fe78d" opacity="${glow * 0.34}" filter="url(#glow)"/>
-    <rect x="8.5" y="8.5" width="220" height="33" rx="5.5" fill="url(#panel)" stroke="#58745c"/>
-    <path d="M14 9.5H223" stroke="white" opacity=".06"/><path d="M14 40.5H223" stroke="black" opacity=".45"/>
-    <rect x="8.5" y="8.5" width="220" height="33" rx="5.5" fill="none" stroke="#8fcf98" opacity="${glow * 0.72}"/>
+function base(width, glow) {
+  return `<rect x="7" y="7" width="${width - 14}" height="36" rx="7" fill="#6fe78d" opacity="${glow * 0.34}" filter="url(#glow)"/>
+    <rect x="8.5" y="8.5" width="${width - 17}" height="33" rx="5.5" fill="url(#panel)" stroke="#58745c"/>
+    <path d="M14 9.5H${width - 14}" stroke="white" opacity=".06"/><path d="M14 40.5H${width - 14}" stroke="black" opacity=".45"/>
+    <rect x="8.5" y="8.5" width="${width - 17}" height="33" rx="5.5" fill="none" stroke="#8fcf98" opacity="${glow * 0.72}"/>
     <image x="14" y="13" width="24" height="24" clip-path="url(#logo)" xlink:href="${superpoe2ToolbarLogoDataUrl}"/>`
 }
 const tones = {
@@ -28,6 +29,8 @@ const sprites = [
   [timer, 'Off', 'TimerOff'], [timer, 'Active', 'TimerActive'],
   [toolbarFeatureIcons['market-enhancement'], 'Market', 'Market'],
   [toolbarFeatureIcons['reference-browser'], 'Market', 'Reference'],
+  [toolbarFeatureIcons.macros, 'Off', 'MacrosOff'],
+  [toolbarFeatureIcons.macros, 'Active', 'MacrosActive'],
   [toolbarFeatureIcons['equipment-calculator'], 'Off', 'CalculatorOff'],
   [toolbarFeatureIcons['equipment-calculator'], 'Active', 'CalculatorActive'],
   [toolbarSettingsIcon, 'Settings', 'Settings'],
@@ -56,9 +59,14 @@ function png(width, height, body, zoom) {
 }
 export function toolbarAssets(output) {
   const preview = (w, h, svg) => `data:image/png;base64,${png(w, h, svg, 2).toString('base64')}`
-  const assets = { toolbarBase: preview(237, 50, base(0.44)) }
-  // Two glow endpoints, then six rows of paired buttons (idle/hover/press).
-  let atlas = base(0.26) + `<g transform="translate(0 50)">${base(0.58)}</g>`
+  const assets = {}
+  const width = toolbarWidth(toolbarOrder.length)
+  for (let count = 0; count <= toolbarOrder.length; count++) {
+    const w = toolbarWidth(count)
+    assets[`toolbarBase${count}`] = preview(w, 50, base(w, 0.44))
+  }
+  // Two glow endpoints, then paired buttons (idle/hover/press).
+  let atlas = base(width, 0.26) + `<g transform="translate(0 50)">${base(width, 0.58)}</g>`
   sprites.forEach(([icon, tone, name], index) => {
     if (name) assets[`toolbar${name}`] = preview(28, 28, button(icon, tone, 0))
     for (let state = 0; state < 3; state++) {
@@ -66,6 +74,6 @@ export function toolbarAssets(output) {
       atlas += `<g transform="translate(${x} ${y})">${button(icon, tone, state)}</g>`
     }
   })
-  writeFileSync(`${output}.toolbar.png`, png(237, 268, atlas, 3))
+  writeFileSync(`${output}.toolbar.png`, png(width, 100 + Math.ceil(sprites.length / 2) * 28, atlas, 3))
   return assets
 }

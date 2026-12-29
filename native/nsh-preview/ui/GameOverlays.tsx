@@ -1,10 +1,11 @@
 import { Button, Slider } from 'nsh/base'
-import { cleanup, host, Image, Scroll, signal, Text, View } from 'nsh'
+import { cleanup, computed, host, Image, Scroll, signal, Text, View } from 'nsh'
 import { GlobalShortcut, Window } from 'nsh/desktop'
 import assets from '@shell-assets'
 import { defaultGameRadarIconLayers, gameRadarIconLayers } from '@/types/gameRadarIcons'
 import { defaultGameRadarMarkerScale, defaultGameRadarOutlineOpacity, gameRadarOutlineOpacity, gameRadarMarkerScale, type GameRadarLogEntry, type GameRadarTarget } from '@/types/gameRadar'
-import { defaultGameOverlayClickActions } from '@/types/gameOverlays'
+import { defaultGameOverlayClickActions, defaultGameOverlayToolbarVisibility, toolbarOrder, toolbarWidth, type GameOverlayFeatureId } from '@/types/gameOverlays'
+import type { MacroState } from '@/types/macro'
 import { calculatorId, openCalculator, type CalculatorContext } from './EquipmentCalculator'
 import { Icon, panel } from './WorkbenchShell'
 import { Action, Caption, row } from './controls'
@@ -16,6 +17,7 @@ const defaults = {
   iconLayers: defaultGameRadarIconLayers, outlineOpacity: defaultGameRadarOutlineOpacity,
   routeMode: 'walk', routeTarget: '', radarAction: defaultGameOverlayClickActions['map-radar'],
   timerAction: defaultGameOverlayClickActions['map-timer'], calculatorAction: defaultGameOverlayClickActions['equipment-calculator'],
+  macrosAction: defaultGameOverlayClickActions.macros, toolbarVisibility: defaultGameOverlayToolbarVisibility,
 }
 const id = 'game-overlays'
 const shortcut = 'Ctrl+Shift+F9'
@@ -34,6 +36,7 @@ interface OverlayTools {
   priceEnabled: () => boolean
   priceSettings: () => void
   referenceCenter: () => void
+  showMacros: () => void
 }
 
 export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => void, mode: () => TimerMode, showMarketplace: () => void, showReference: () => void,
@@ -45,6 +48,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   const busy = signal(true)
   const error = signal('')
   const phase = signal('off')
+  const macrosEnabled = signal(false)
   const accessFailure = signal('')
   const accessHints: Partial<Record<string, () => string>> = {
     'game-elevated': () => t('The game is running as administrator, but NSH is not. In Desktop & about, choose Restart as administrator, or run the game and launcher normally.', '游戏以管理员身份运行，NSH 权限不足。请在「桌面与关于」选择「以管理员身份重启」，或以普通权限启动游戏和启动器。', '遊戲以系統管理員身分執行，NSH 權限不足。請在「桌面與關於」選擇「以系統管理員身分重新啟動」，或以一般權限啟動遊戲和啟動器。', '게임만 관리자 권한으로 실행 중입니다. 데스크톱 및 정보에서 관리자 권한으로 다시 시작하거나 게임과 런처를 일반 권한으로 실행하세요.'),
@@ -62,6 +66,25 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
   const registered = signal(false)
   let closed = false
   let restoreTimer = false
+  let macroRevision = 0
+  function updateMacros(state: MacroState) {
+    const enabled = state.globalEnabled
+    if (closed || enabled === macrosEnabled()) return
+    macrosEnabled.set(enabled)
+    void host.call('overlays.macrosEnabled', enabled).catch(reason => error.set(String(reason)))
+  }
+  cleanup(host.on('macroState', value => {
+    macroRevision++
+    updateMacros(value as MacroState)
+  }))
+  async function toggleMacros() {
+    const revision = macroRevision
+    try {
+      const state = await host.call<MacroState & { error?: string }>('macros.command', { action: 'toggleGlobalEnabled' })
+      if (revision === macroRevision) updateMacros(state)
+      if (state.error) error.set(state.error)
+    } catch (reason) { error.set(String(reason)) }
+  }
   cleanup(() => { closed = true; if (registered()) GlobalShortcut.unregister(shortcut) })
   void host.call<Partial<typeof defaults>>('overlays.read').then(values => {
     if (!closed) settings.set({ ...defaults, ...values })
@@ -115,6 +138,10 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
     if (kind === 'radar' && s.radarAction === 'toggle') void change({ radar: !s.radar })
     else if (kind === 'timer' && s.timerAction === 'toggle') toggleTimer()
     else if (kind === 'main') showMain()
+    else if (kind === 'macros') {
+      if (s.macrosAction === 'toggle') void toggleMacros()
+      else tools.showMacros()
+    }
     else if (kind === 'calculator') {
       const window = Window.get(calculatorId)
       if (s.calculatorAction === 'settings') open()
@@ -149,7 +176,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
     })
   }
   function page() {
-    return <OverlayPanel t={t} tools={tools} logs={logs} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
+    return <OverlayPanel t={t} tools={tools} macrosEnabled={macrosEnabled} logs={logs} settings={settings} busy={busy} error={error} phase={phase} accessHint={accessHint} targets={targets}
       change={change} registered={registered} showTimer={showTimer} toggleTimer={toggleTimer} showMarketplace={showMarketplace} showReference={showReference} showCalculator={showCalculator} />
   }
   return Object.assign(open, {
@@ -166,6 +193,7 @@ export function createOverlays(t: Translate, showTimer: (mode: TimerMode) => voi
 
 function OverlayPanel(props: {
   tools: OverlayTools
+  macrosEnabled: () => boolean
   t: Translate; settings: () => typeof defaults; busy: () => boolean; error: () => string; phase: () => string; accessHint: () => string
   logs: () => GameRadarLogEntry[]; targets: () => GameRadarTarget[]; change: (patch: Partial<typeof defaults>) => Promise<void>; registered: () => boolean
   showTimer: (mode: TimerMode) => void; toggleTimer: () => void; showMarketplace: () => void; showReference: () => void; showCalculator: () => void
@@ -179,7 +207,7 @@ function OverlayPanel(props: {
     'game-read': t('Read failed', '读取失败', '讀取失敗', '읽기 실패'), overlay: t('Overlay failed', '浮层不可用', '浮層不可用', '오버레이 오류'),
   }
   const { min, max, step } = gameRadarMarkerScale
-  const action = (key: 'radarAction' | 'timerAction' | 'calculatorAction') => <Action disabled={busy()} label={s()[key] === 'settings'
+  const action = (key: 'radarAction' | 'timerAction' | 'calculatorAction' | 'macrosAction') => <Action disabled={busy()} label={s()[key] === 'settings'
     ? t('Click: Settings ⇄','单击：设置 ⇄','按一下：設定 ⇄','클릭: 설정 ⇄') : t('Click: Toggle ⇄','单击：开关 ⇄','按一下：切換 ⇄','클릭: 전환 ⇄')}
     onPress={() => void change({ [key]: s()[key] === 'settings' ? 'toggle' : 'settings' })} />
   const showLog = signal(false)
@@ -191,20 +219,32 @@ function OverlayPanel(props: {
   const preview = signal(false)
   const previewRadar = signal(true)
   const previewTimer = signal(true)
+  const previewMacros = signal<boolean | null>(null)
+  const previewCalculator = signal(true)
+  const visible = (id: GameOverlayFeatureId) => s().toolbarVisibility[id]
+  const visibleEntries = computed(() => toolbarOrder.filter(visible))
+  const previewWidth = () => toolbarWidth(visibleEntries().length)
+  const previewLeft = (id: GameOverlayFeatureId) => 42 + 29 * visibleEntries().indexOf(id)
   const columns = signal(1)
   const radarSettings = signal(false)
-  const heading = (icon: string, title: string) => <View style={row}><Icon name={icon} size={18} />
-    <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{title}</Text></View>
+  const heading = (icon: string, title: string, id?: GameOverlayFeatureId) => <View style={row}><Icon name={icon} size={18} />
+    <Text style={{ color: '#f1f1f1', fontSize: 16, fontWeight: 600 }}>{title}</Text>
+    {id && <Action selected={visible(id)} disabled={busy()} accessibilityLabel={t('Show in toolbar: ', '在工具栏显示：', '在工具列顯示：', '도구 모음에 표시: ') + title}
+      label={visible(id) ? t('Shown in toolbar', '工具栏已显示', '工具列已顯示', '도구 모음에 표시됨') : t('Hidden from toolbar', '工具栏已隐藏', '工具列已隱藏', '도구 모음에서 숨김')}
+      onPress={() => void change({ toolbarVisibility: { ...s().toolbarVisibility, [id]: !visible(id) } })} />}
+  </View>
   const toolCard = () => ({ ...panel, flexGrow: 1, flexBasis: (['100%', '48%', '32%'] as const)[columns() - 1],
     minWidth: 0, minHeight: columns() === 1 ? 0 : 215, gap: 12, padding: 16 })
-  function previewClick(kind: 'radar' | 'timer') {
-    const mode = kind === 'radar' ? s().radarAction : s().timerAction
-    if (mode === 'toggle') {
+  function previewClick(kind: 'radar' | 'timer' | 'macros' | 'calculator') {
+    if (s()[`${kind}Action` as const] === 'toggle') {
       if (kind === 'radar') previewRadar.set(!previewRadar())
-      else previewTimer.set(!previewTimer())
+      else if (kind === 'timer') previewTimer.set(!previewTimer())
+      else if (kind === 'macros') previewMacros.set(!(previewMacros() ?? props.macrosEnabled()))
+      else previewCalculator.set(!previewCalculator())
     } else {
       preview.set(false)
       if (kind === 'timer') props.showTimer('map')
+      if (kind === 'macros') props.tools.showMacros()
     }
   }
   const selected = (target: GameRadarTarget) => s().routeTarget === target.id
@@ -213,11 +253,15 @@ function OverlayPanel(props: {
     <View style={{ ...panel, gap: 10, padding: 14 }}>
       {heading('Layers', t('Overlay toolbar', '顶部悬浮工具栏', '頂部懸浮工具列', '오버레이 도구 모음'))}
       <Caption value={t('Visible only over foreground PoE2. Click the logo to return to the app or drag to move; use the gear or right-click for settings.', '仅在 PoE2 前台显示。单击 Logo 返回主窗口，拖动可记住位置；点击齿轮或右键打开设置。','只在 PoE2 前景顯示。按一下 Logo 返回主視窗，拖曳可記住位置；點選齒輪或按右鍵開啟設定。','PoE2가 전면일 때만 표시됩니다. 로고나 빈 공간을 끌어 위치를 저장하고 톱니바퀴나 우클릭으로 설정을 엽니다.')} />
+      <Caption value={t('Alt+E opens the radial menu in game. Esc or a blank click closes it. Hidden tools are omitted from both menus.',
+        '游戏前台按 Alt+E 呼出圆盘，按 Esc 或点击空白处收起。工具栏隐藏的图标也不在圆盘中显示。',
+        '遊戲前景按 Alt+E 叫出圓盤，按 Esc 或點擊空白處收起。工具列隱藏的圖示也不在圓盤中顯示。',
+        '게임에서 Alt+E로 원형 메뉴를 열고 Esc 또는 빈 곳 클릭으로 닫습니다. 도구 모음에서 숨긴 항목은 원형 메뉴에서도 숨겨집니다.')} />
       <Caption color="#d6ac79" value={t('Some overlays read the game process; enable with care.', '部分浮层会读取游戏进程，请慎重开启。', '部分浮層會讀取遊戲程序，請慎重開啟。', '일부 오버레이는 게임 프로세스를 읽으므로 주의해서 켜세요.')} />
       <View style={row}>
         <Action label={s().enabled ? t('Disable overlays','关闭悬浮层','關閉懸浮層','오버레이 끄기') : t('Enable overlays','开启悬浮层','開啟懸浮層','오버레이 켜기')}
           selected={s().enabled} disabled={busy()} onPress={() => void change({ enabled: !s().enabled })} />
-        <Action label={t('Preview','预览','預覽','미리보기')} selected={preview()} onPress={() => preview.set(!preview())} />
+        <Action label={t('Preview','预览','預覽','미리보기')} selected={preview()} onPress={() => { previewMacros.set(null); preview.set(!preview()) }} />
         <Caption value={shortcut + (s().enabled && !props.registered() ? t(' unavailable',' 未注册',' 未註冊',' 사용 불가') : '')} />
       </View>
     </View>
@@ -227,19 +271,22 @@ function OverlayPanel(props: {
         <Action label={t('End test', '结束测试', '結束測試', '테스트 종료')} onPress={() => preview.set(false)} />
       </View>
       <View role="group" accessibilityLabel={t('Overlay toolbar preview', '悬浮工具栏预览', '懸浮工具列預覽', '오버레이 도구 모음 미리보기')}
-        style={{ position: 'relative', width: 237, height: 50 }}>
-        <Image src={assets.toolbarBase} style={{ width: 237, height: 50, objectFit: 'contain', pointerEvents: 'none' }} />
-        <ToolbarPreviewButton left={42} label={t('Radar', '雷达', '雷達', '레이더')} selected={previewRadar()}
-          image={previewRadar() ? assets.toolbarRadarActive : assets.toolbarRadarOff} onPress={() => previewClick('radar')} />
-        <ToolbarPreviewButton left={71} label={t('Timer preview', '计时器预览', '計時器預覽', '타이머 미리보기')} selected={previewTimer()}
-          image={previewTimer() ? assets.toolbarTimerActive : assets.toolbarTimerOff} onPress={() => previewClick('timer')} />
-        <ToolbarPreviewButton left={100} label={t('Marketplace', '集市增强', '市集增強', '거래소 강화')}
-          image={assets.toolbarMarket} onPress={props.showMarketplace} />
-        <ToolbarPreviewButton left={129} label={t('Reference overlay', '资料参考浮窗', '資料參考浮窗', '참고 자료 오버레이')}
-          image={assets.toolbarReference} onPress={props.showReference} />
-        <ToolbarPreviewButton left={158} label={t('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기')}
-          image={Window.get(calculatorId) ? assets.toolbarCalculatorActive : assets.toolbarCalculatorOff} onPress={props.showCalculator} />
-        <ToolbarPreviewButton left={189} label={t('Overlay settings', '浮层设置', '浮層設定', '오버레이 설정')}
+        style={{ position: 'relative', width: previewWidth(), height: 50 }}>
+        <Image src={assets[`toolbarBase${visibleEntries().length}`]} style={{ width: previewWidth(), height: 50, objectFit: 'contain', pointerEvents: 'none' }} />
+        <If when={visible('map-radar')}><ToolbarPreviewButton left={previewLeft('map-radar')} label={t('Radar', '雷达', '雷達', '레이더')} selected={previewRadar()}
+          image={previewRadar() ? assets.toolbarRadarActive : assets.toolbarRadarOff} onPress={() => previewClick('radar')} /></If>
+        <If when={visible('map-timer')}><ToolbarPreviewButton left={previewLeft('map-timer')} label={t('Timer preview', '计时器预览', '計時器預覽', '타이머 미리보기')} selected={previewTimer()}
+          image={previewTimer() ? assets.toolbarTimerActive : assets.toolbarTimerOff} onPress={() => previewClick('timer')} /></If>
+        <If when={visible('market-enhancement')}><ToolbarPreviewButton left={previewLeft('market-enhancement')} label={t('Marketplace', '集市增强', '市集增強', '거래소 강화')}
+          image={assets.toolbarMarket} onPress={props.showMarketplace} /></If>
+        <If when={visible('reference-browser')}><ToolbarPreviewButton left={previewLeft('reference-browser')} label={t('Reference overlay', '资料参考浮窗', '資料參考浮窗', '참고 자료 오버레이')}
+          image={assets.toolbarReference} onPress={props.showReference} /></If>
+        <If when={visible('macros')}><ToolbarPreviewButton left={previewLeft('macros')} label={t('Key Sprites preview', '按键精灵预览', '按鍵精靈預覽', '키 스프라이트 미리보기')}
+          selected={previewMacros() ?? props.macrosEnabled()} image={(previewMacros() ?? props.macrosEnabled()) ? assets.toolbarMacrosActive : assets.toolbarMacrosOff}
+          onPress={() => previewClick('macros')} /></If>
+        <If when={visible('equipment-calculator')}><ToolbarPreviewButton left={previewLeft('equipment-calculator')} label={t('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기')}
+          image={previewCalculator() ? assets.toolbarCalculatorActive : assets.toolbarCalculatorOff} onPress={() => previewClick('calculator')} /></If>
+        <ToolbarPreviewButton left={previewWidth() - 48} label={t('Overlay settings', '浮层设置', '浮層設定', '오버레이 설정')}
           image={assets.toolbarSettings} onPress={() => preview.set(false)} />
       </View>
       <View style={{ ...row, flex: 1, justifyContent: 'space-around' }}>
@@ -259,7 +306,7 @@ function OverlayPanel(props: {
     <Text style={{ color: '#f1f1f1', fontSize: 17, fontWeight: 600 }}>{t('Overlay companion tools', '游戏辅助工具', '遊戲輔助工具', '오버레이 도구')}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 12 }}>
       <View style={toolCard()}>
-        {heading('Layers', t('Map radar', '地图雷达', '地圖雷達', '지도 레이더'))}
+        {heading('Layers', t('Map radar', '地图雷达', '地圖雷達', '지도 레이더'), 'map-radar')}
         <View style={row}>
           <Action label={t('Map radar','地图雷达','地圖雷達','지도 레이더')} disabled={!s().enabled || busy()} selected={s().enabled && s().radar} onPress={() => void change({ radar: !s().radar })} />
           <Caption value={phases[(s().enabled && s().radar) || props.phase() === 'overlay' ? props.phase() : 'off']} />
@@ -315,7 +362,7 @@ function OverlayPanel(props: {
         </View></If>
       </View>
       <View style={toolCard()}>
-        {heading('Timer', t('Map timer', '地图计时器', '地圖計時器', '지도 타이머'))}
+        {heading('Timer', t('Map timer', '地图计时器', '地圖計時器', '지도 타이머'), 'map-timer')}
         <Caption value={t('Show the timer or open a timer mode.', '显示计时窗或打开计时模式。', '顯示計時視窗或開啟計時模式。', '타이머를 표시하거나 타이머 모드를 엽니다.')} />
         <View style={row}>
           <Action label={t('Show / hide timer','显示 / 隐藏计时窗','顯示 / 隱藏計時窗','타이머 표시 / 숨기기')} disabled={!s().enabled} onPress={props.toggleTimer} />
@@ -335,7 +382,7 @@ function OverlayPanel(props: {
         <View style={row}><Action label={t('Manage price settings', '管理查价设置', '管理查價設定', '가격 설정 관리')} onPress={props.tools.priceSettings} /></View>
       </View>
       <View style={toolCard()}>
-        {heading('Calculator', t('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기'))}
+        {heading('Calculator', t('Equipment calculator', '装备计算器', '裝備計算器', '장비 계산기'), 'equipment-calculator')}
         <Caption value={t('Listen for items copied with Ctrl+C and compare them with your active build without changing it.',
           '开启后监听剪贴板。悬停装备并按 Ctrl+C，可查看当前构筑的 DPS、EHP 和属性变化，不会修改构筑。',
           '開啟後監聽剪貼簿。懸停裝備並按 Ctrl+C，可查看目前構築的 DPS、EHP 和屬性變化，不會修改構築。',
@@ -345,12 +392,21 @@ function OverlayPanel(props: {
         </View>
       </View>
       <View style={toolCard()}>
-        {heading('Store', t('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화'))}
+        {heading('Keyboard', t('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트'), 'macros')}
+        <Caption value={t('Record keyboard or controller actions and configure triggers.', '录制键盘或手柄操作，设置触发键和执行方式。', '錄製鍵盤或手把操作，設定觸發鍵和執行方式。', '키보드 또는 컨트롤러 동작을 녹화하고 트리거를 설정합니다.')} />
+        <Caption value={props.macrosEnabled() ? t('Key sprites enabled', '按键精灵已开启', '按鍵精靈已開啟', '키 스프라이트 켜짐') : t('Key sprites disabled', '按键精灵已关闭', '按鍵精靈已關閉', '키 스프라이트 꺼짐')} />
+        <View style={row}>
+          <Action label={t('Open Key Sprites', '打开按键精灵', '開啟按鍵精靈', '키 스프라이트 열기')} onPress={props.tools.showMacros} />
+          {action('macrosAction')}
+        </View>
+      </View>
+      <View style={toolCard()}>
+        {heading('Store', t('Marketplace Enhancements', '集市增强', '市集增強', '거래소 강화'), 'market-enhancement')}
         <Caption value={t('Search listings, inspect gear and manage live searches.', '搜索挂单、查看装备详情、管理实时监控。', '搜尋掛單、查看裝備詳情、管理即時監控。', '매물을 검색하고 장비 상세 정보와 실시간 검색을 관리합니다.')} />
         <View style={row}><Action label={t('Open marketplace', '打开集市', '開啟市集', '거래소 열기')} onPress={props.showMarketplace} /></View>
       </View>
       <View style={toolCard()}>
-        {heading('BookOpen', t('Reference', '资料参考', '資料參考', '참고 자료'))}
+        {heading('BookOpen', t('Reference', '资料参考', '資料參考', '참고 자료'), 'reference-browser')}
         <Caption value={t('Browse saved sites from a pinned overlay or the full workspace.', '从置顶浮窗或完整资料中心打开收藏的网站。', '從置頂浮窗或完整資料中心開啟收藏的網站。', '고정 오버레이 또는 참고 자료 센터에서 저장된 사이트를 엽니다.')} />
         <View style={row}>
           <Action label={t('Open reference overlay', '打开资料参考浮窗', '開啟資料參考浮窗', '참고 자료 오버레이 열기')} onPress={props.showReference} />

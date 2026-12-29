@@ -1,22 +1,14 @@
-import { app } from 'electron'
-import { appendFileSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 
 const POE_NINJA_ORIGINS = new Set(['https://poe.ninja', 'https://www.poe.ninja', 'https://ninja.710421059.xyz'])
 const POE_NINJA_API_ORIGIN = 'https://poe.ninja'
 const FETCH_TIMEOUT_MS = 20_000
 
-function logPoeNinjaImport(message: string, details?: unknown): void {
-  try {
-    const directory = app.getPath('logs')
-    mkdirSync(directory, { recursive: true })
-    const suffix = details === undefined ? '' : ' ' + JSON.stringify(details)
-    appendFileSync(join(directory, 'poe-ninja-import.log'), new Date().toISOString() + ' ' + message + suffix + '\\n')
-  } catch {
-    // Diagnostics must never interrupt importing.
-  }
-}
+const MAX_EVENTS_BYTES = 64 * 1024
+const MAX_RESPONSE_BYTES = 10_000_000
+const MAX_XML_BYTES = 30_000_000
+
+type FetchUrl = (url: string, init: RequestInit) => Promise<Response>
 
 export interface PoeNinjaImportResult {
   code: string
@@ -40,7 +32,7 @@ export class PoeNinjaImportError extends Error {
 function decodeSegment(value: string, name: string): string {
   try {
     const decoded = decodeURIComponent(value)
-    if (!decoded || decoded.includes('/')) throw new Error()
+    if (!decoded.trim() || /[\\/\p{Cc}]/u.test(decoded)) throw new Error()
     return decoded
   } catch {
     throw new PoeNinjaImportError(`Invalid poe.ninja ${name}`, 400)
@@ -59,7 +51,7 @@ export function parsePoeNinjaCharacterUrl(value: unknown): PoeNinjaCharacterRef 
     throw new PoeNinjaImportError('Invalid poe.ninja character link', 400)
   }
 
-  if (parsed.protocol !== 'https:' || !POE_NINJA_ORIGINS.has(parsed.origin)) {
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || !POE_NINJA_ORIGINS.has(parsed.origin)) {
     throw new PoeNinjaImportError('Only HTTPS poe.ninja links are supported', 400)
   }
 
@@ -87,13 +79,14 @@ export function parsePoeNinjaCharacterUrl(value: unknown): PoeNinjaCharacterRef 
   }
 }
 
-async function fetchWithTimeout(fetchImpl: typeof fetch, url: string): Promise<Response> {
+async function fetchWithTimeout(fetchImpl: FetchUrl, url: string, accept: string): Promise<Response> {
   try {
     return await fetchImpl(url, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       redirect: 'error',
+      credentials: 'omit',
       headers: {
-        Accept: 'application/json, text/plain, */*',
+        Accept: accept,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
         Referer: 'https://poe.ninja/',
       },
@@ -107,77 +100,80 @@ export function isPoeBuildCode(code: string): boolean {
   const trimmed = code.trim()
   if (trimmed.length < 8 || trimmed.length > 2_000_000 || !/^[A-Za-z0-9_-]+={0,2}$/.test(trimmed)) return false
   try {
-    const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (trimmed.length % 4)) % 4)
-    const xml = inflateSync(Buffer.from(normalized, 'base64')).toString('utf8')
-    return /<PathOfBuilding2\b|<PathOfBuilding\b/i.test(xml)
+    const compressed = Buffer.from(trimmed, 'base64url')
+    if (compressed.toString('base64url') !== trimmed.replace(/=+$/, '') || (trimmed.endsWith('=') && trimmed.length % 4)) return false
+    const bytes = inflateSync(compressed, { maxOutputLength: MAX_XML_BYTES })
+    const xml = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim().replace(/^<\?xml\s[^?]*\?>\s*/, '')
+    const root = /^<(PathOfBuilding2?)(?=[\s/>])/.exec(xml)?.[1]
+    return !!root && (xml.endsWith(`</${root}>`) || xml === `<${root}/>`)
   } catch {
     return false
   }
 }
 
-async function requestCharacterVersion(ref: PoeNinjaCharacterRef, fetchImpl: typeof fetch): Promise<string> {
-  const apiUrl = POE_NINJA_API_ORIGIN + '/api/events?account=' + encodeURIComponent(ref.account) + '&game=poe2&league=' + encodeURIComponent(ref.league) + '&name=' + encodeURIComponent(ref.character) + '&view=character'
-  let response: Response
-  try {
-    response = await fetchImpl(apiUrl, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      redirect: 'error',
-      headers: {
-        Accept: 'text/event-stream',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
-        Referer: 'https://poe.ninja/',
-      },
-    })
-  } catch {
-    throw new PoeNinjaImportError('poe.ninja character events timed out or could not be reached', 504)
+async function* readText(response: Response, limit: number): AsyncGenerator<string> {
+  if (response.status !== 200 || !response.body) {
+    await response.body?.cancel().catch(() => {})
+    throw new PoeNinjaImportError('poe.ninja could not load this character', response.status)
   }
-  if (response.status === 404) {
-    throw new PoeNinjaImportError('poe.ninja could not find this character', 404)
-  }
-  if (!response.ok || !response.body) throw new PoeNinjaImportError('poe.ninja could not load the current character version')
-
   const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
+  const decoder = new TextDecoder('utf-8', { fatal: true })
   try {
     while (true) {
       const chunk = await reader.read()
       if (chunk.done) break
-      buffer += decoder.decode(chunk.value, { stream: true })
-      const lines = buffer.split(/\r?\n/)
-      buffer = lines.pop() || ''
-      for (const line of lines) {
-        if (!line.startsWith('data:')) continue
-        let payload: { type?: unknown; version?: unknown }
-        try {
-          payload = JSON.parse(line.slice(5).trim()) as { type?: unknown; version?: unknown }
-        } catch {
-          // Ignore non JSON SSE events and continue until the version event arrives.
-          continue
-        }
-        if (payload.type === 'notfound') {
-          throw new PoeNinjaImportError('poe.ninja could not find this character', 404)
-        }
-        if (typeof payload.version === 'number' || typeof payload.version === 'string') return String(payload.version)
-      }
+      limit -= chunk.value.byteLength
+      if (limit < 0) throw new PoeNinjaImportError('poe.ninja response exceeded the size limit')
+      yield decoder.decode(chunk.value, { stream: true })
     }
+    yield decoder.decode()
   } finally {
     await reader.cancel().catch(() => {})
+  }
+}
+
+function validVersion(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value)
+  if (typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value)) return value
+}
+
+async function requestCharacterVersion(ref: PoeNinjaCharacterRef, fetchImpl: FetchUrl): Promise<string> {
+  const apiUrl = POE_NINJA_API_ORIGIN + '/api/events?account=' + encodeURIComponent(ref.account) + '&game=poe2&league=' + encodeURIComponent(ref.league) + '&name=' + encodeURIComponent(ref.character) + '&view=character'
+  const response = await fetchWithTimeout(fetchImpl, apiUrl, 'text/event-stream')
+  let pending = ''
+  for await (const text of readText(response, MAX_EVENTS_BYTES)) {
+    const lines = text.split(/[\r\n]/)
+    if (lines.length === 1) {
+      pending += text
+      continue
+    }
+    lines[0] = pending + lines[0]
+    pending = lines.pop() || ''
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue
+      let event: { type?: unknown; version?: unknown } | null
+      try {
+        event = JSON.parse(line.slice(5))
+      } catch {
+        continue
+      }
+      if (event?.type === 'notfound') throw new PoeNinjaImportError('poe.ninja could not find this character', 404)
+      const version = validVersion(event?.version)
+      if (version) return version
+    }
   }
   throw new PoeNinjaImportError('poe.ninja did not return a current character version')
 }
 
-async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: string }, fetchImpl: typeof fetch): Promise<PoeNinjaImportResult> {
-  let version = '0'
+export async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: string }, fetchImpl: FetchUrl, initialVersion?: unknown): Promise<PoeNinjaImportResult> {
+  let version = validVersion(initialVersion) ?? '0'
   try {
     version = await requestCharacterVersion(ref, fetchImpl)
   } catch (error: unknown) {
     if (error instanceof PoeNinjaImportError && error.statusCode === 404) throw error
   }
   const apiUrl = POE_NINJA_API_ORIGIN + '/api/protected/characters/poe2/profile/characters/' + encodeURIComponent(ref.account) + '/' + encodeURIComponent(ref.league) + '/' + encodeURIComponent(ref.character) + '/pob-export/' + encodeURIComponent(version)
-  const response = await fetchWithTimeout(fetchImpl, apiUrl)
-  if (!response.ok) throw new PoeNinjaImportError('poe.ninja could not load this character')
-
+  const response = await fetchWithTimeout(fetchImpl, apiUrl, 'application/json')
   let payload: {
     ok?: unknown
     data?: { export?: unknown }
@@ -185,8 +181,12 @@ async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: st
     charModel?: { name?: unknown; pathOfBuildingExport?: unknown }
   }
   try {
-    payload = await response.json() as typeof payload
-  } catch {
+    let text = ''
+    for await (const chunk of readText(response, MAX_RESPONSE_BYTES)) text += chunk
+    payload = JSON.parse(text)
+    if (!payload || payload.ok === false) throw new PoeNinjaImportError('poe.ninja could not load this character')
+  } catch (error) {
+    if (error instanceof PoeNinjaImportError) throw error
     throw new PoeNinjaImportError('poe.ninja returned invalid character data')
   }
 
@@ -206,32 +206,23 @@ async function requestCharacterModel(ref: PoeNinjaCharacterRef & { sourceUrl: st
 
 export async function requestPoeNinjaBuild(
   value: unknown,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: FetchUrl = fetch,
   readCharacterPage?: (sourceUrl: string) => Promise<string>,
   readOpenCharacterPage?: (sourceUrl: string) => Promise<string>,
 ): Promise<PoeNinjaImportResult> {
   const ref = parsePoeNinjaCharacterUrl(value)
-  logPoeNinjaImport('import-start', { sourceUrl: ref.sourceUrl, account: ref.account, league: ref.league, character: ref.character })
   const openPageCode = (await readOpenCharacterPage?.(ref.sourceUrl))?.trim()
   if (openPageCode && isPoeBuildCode(openPageCode)) {
-    logPoeNinjaImport('import-open-page-success', { length: openPageCode.length })
     return { code: openPageCode, sourceUrl: ref.sourceUrl, suggestedName: ref.character }
   }
-  logPoeNinjaImport('import-open-page-empty')
   try {
-    const result = await requestCharacterModel(ref, fetchImpl)
-    logPoeNinjaImport('import-api-success', { length: result.code.length })
-    return result
+    return await requestCharacterModel(ref, fetchImpl)
   } catch (error: unknown) {
-    logPoeNinjaImport('import-api-failed', { message: error instanceof Error ? error.message : String(error), statusCode: error instanceof PoeNinjaImportError ? error.statusCode : undefined })
     if (!readCharacterPage) throw error
-    logPoeNinjaImport('import-hidden-page-start')
     const code = (await readCharacterPage(ref.sourceUrl)).trim()
     if (!isPoeBuildCode(code)) {
-      logPoeNinjaImport('import-hidden-page-invalid', { length: code.length })
       throw new PoeNinjaImportError('The poe.ninja character page has no usable Path of Building code')
     }
-    logPoeNinjaImport('import-hidden-page-success', { length: code.length })
     return { code, sourceUrl: ref.sourceUrl, suggestedName: ref.character }
   }
 }

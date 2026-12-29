@@ -1,8 +1,8 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { BrowserWindow, screen, type Rectangle, type WebContents } from 'electron'
-import { toolbarBaseWidth, toolbarDocument, toolbarGlowInset, toolbarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
-import { defaultGameOverlayClickActions, defaultGameOverlayToolbarVisibility, gameOverlayActionFeatures, gameOverlayClickFeatures, isGameOverlayClickAction, type GameOverlayActionFeatureId, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayFeatureId, type GameOverlayToolbarVisibility } from '../src/types/gameOverlays.js'
+import { toolbarDocument, toolbarTitle } from '../src/components/overlays/gameOverlayDocuments.js'
+import { defaultGameOverlayClickActions, defaultGameOverlayToolbarVisibility, gameOverlayActionFeatures, gameOverlayClickFeatures, isGameOverlayClickAction, toolbarGlowInset, toolbarWidth, type GameOverlayActionFeatureId, type GameOverlayClickActions, type GameOverlayClickFeatureId, type GameOverlayFeatureId, type GameOverlayToolbarVisibility } from '../src/types/gameOverlays.js'
 
 type GameOverlayToolbarPosition = { x: number; y: number }
 
@@ -100,8 +100,10 @@ export class GameOverlayToolbar {
   setVisibility(id: unknown, visible: unknown): GameOverlayToolbarVisibility {
     const feature = this.features.find(entry => entry.id === id)
     if (!feature || typeof visible !== 'boolean') throw new Error('Invalid toolbar visibility')
-    this.visibility[feature.id] = visible
-    this.writeSettings()
+    const next = { ...this.visibility, [feature.id]: visible }
+    this.writeSettings(this.clickActions, next)
+    this.cancelScheduledWrite()
+    this.visibility = next
     this.refresh()
     return this.getVisibility()
   }
@@ -150,11 +152,7 @@ export class GameOverlayToolbar {
   }
 
   getVisibleEntries(): GameOverlayToolbarEntry[] {
-    return this.getEntries().filter(entry => this.visibility[entry.id])
-  }
-
-  getEntries(): GameOverlayToolbarEntry[] {
-    return this.features.map((feature): GameOverlayToolbarEntry => {
+    return this.features.filter(feature => this.visibility[feature.id]).map((feature): GameOverlayToolbarEntry => {
       if ('activate' in feature) {
         const { label, actionLabel } = gameOverlayActionFeatures[feature.id]
         return { id: feature.id, kind: 'action', label, actionLabel }
@@ -173,7 +171,7 @@ export class GameOverlayToolbar {
   refresh(): void {
     const surface = this.surface
     if (!surface?.loaded) return
-    const entries = this.getEntries().filter(entry => this.visibility[entry.id])
+    const entries = this.getVisibleEntries()
     const serialized = JSON.stringify(entries)
     if (serialized === this.lastEntries) return
     this.lastEntries = serialized
@@ -205,8 +203,8 @@ export class GameOverlayToolbar {
   show(clientBounds: Rectangle, canvasRaised: boolean): void {
     if (this.loadFailed) return
     const client = screen.screenToDipRect(null, clientBounds)
-    const visibleFeatureCount = this.features.filter(feature => this.visibility[feature.id]).length
-    const width = Math.min(client.width, toolbarBaseWidth + 29 * visibleFeatureCount + toolbarGlowInset * 2)
+    const visibleFeatureCount = this.features.reduce((count, feature) => count + Number(this.visibility[feature.id]), 0)
+    const width = Math.min(client.width, toolbarWidth(visibleFeatureCount))
     const height = 34 + toolbarGlowInset * 2
     if (width < 76 || client.height < height) {
       this.hide()
@@ -319,11 +317,11 @@ export class GameOverlayToolbar {
     this.writeSettings()
   }
 
-  private writeSettings(clickActions = this.clickActions): void {
+  private writeSettings(clickActions = this.clickActions, visibility = this.visibility): void {
     const settings: { version: 2; clickActions: GameOverlayClickActions; visibility: GameOverlayToolbarVisibility; position?: GameOverlayToolbarPosition } = {
       version: 2,
       clickActions,
-      visibility: this.visibility,
+      visibility,
       ...(this.position ? { position: { x: Math.round(this.position.x), y: Math.round(this.position.y) } } : {}),
     }
     const temporaryFile = `${this.settingsFile}.tmp`

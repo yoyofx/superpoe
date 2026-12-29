@@ -8,7 +8,7 @@ import type { MacroDefinition, MacroExecution, MacroInputFeedback, MacroInputMod
 
 type MacroInputEvent = KeyboardInputEvent | ControllerInputEvent
 type MacroFile = Pick<MacroState, 'version' | 'globalEnabled' | 'gameOnly' | 'macros'>
-type MacroRun = { stop: boolean; cancelWait?: () => void }
+type MacroRun = { stop: boolean; holdingButton?: boolean; cancelWait?: () => void }
 
 const DEFAULT_WAIT_AFTER_MS = 500
 
@@ -102,6 +102,7 @@ export class MacroService {
   private recording?: { mode: MacroInputMode; macroId: string; triggerCode?: string; steps: MacroStep[] }
   private running = new Map<string, MacroRun>()
   private started = false
+  private gamePid?: number
   private lastInput: MacroInputFeedback | null = null
   private virtualGamepadEnabled = false
   private virtualGamepadGeneration = 0
@@ -183,7 +184,22 @@ export class MacroService {
     return this.snapshot()
   }
 
-  refresh(): void {
+  refresh(pid?: number): void {
+    const changedGame = this.gamePid != null && pid !== this.gamePid
+    this.gamePid = pid
+    if (changedGame && this.stateFile.gameOnly && this.running.size) this.stopAll()
+    else this.refreshScope()
+  }
+
+  private paused(): boolean {
+    return this.stateFile.gameOnly && !this.isGameForeground()
+  }
+
+  private refreshScope(): void {
+    for (const run of this.running.values()) {
+      if (run.holdingButton && this.paused()) this.virtualGamepad.reset()
+      run.cancelWait?.()
+    }
     this.publish()
   }
 
@@ -281,7 +297,7 @@ export class MacroService {
   setGameOnly(gameOnly: boolean): MacroState {
     this.stateFile.gameOnly = gameOnly
     this.persist()
-    this.publish()
+    this.refreshScope()
     return this.snapshot()
   }
 
@@ -300,8 +316,7 @@ export class MacroService {
     const macro = normalizeMacro(value)
     const duplicate = this.stateFile.macros.find((entry) => entry.id !== macro.id && entry.name === macro.name)
     if (duplicate) throw new Error('已经存在同名宏')
-    const run = this.running.get(macro.id)
-    if (run) this.stopRun(run)
+    this.stopRun(macro.id)
     const index = this.stateFile.macros.findIndex((entry) => entry.id === macro.id)
     if (index >= 0) this.stateFile.macros[index] = macro
     else this.stateFile.macros.push(macro)
@@ -366,31 +381,41 @@ export class MacroService {
     return { state: this.snapshot(), steps }
   }
 
-  private stopRun(run: MacroRun): void {
+  private stopRun(id: string): void {
+    const run = this.running.get(id)
+    if (!run) return
+    this.running.delete(id)
     run.stop = true
     run.cancelWait?.()
+    if (run.holdingButton) this.virtualGamepad.reset()
   }
 
   stopMacro(id: string): MacroState {
-    const run = this.running.get(id)
-    if (run) this.stopRun(run)
+    this.stopRun(id)
     this.publish()
     return this.snapshot()
   }
 
+  private deviceReady(macro: MacroDefinition): boolean {
+    return (macro.inputMode !== 'controller' && macro.trigger?.device !== 'controller' && !macro.steps.some(step => step.action.device === 'controller'))
+      || this.canSendControllerAction()
+  }
+
   startMacro(id: string): MacroState {
+    if (!this.started) throw new Error('按键精灵输入服务不可用')
+    if (this.capture || this.recording) throw new Error('请先结束录制或按键检测')
     if (!this.stateFile.globalEnabled) throw new Error('请先开启按键精灵总开关')
     const macro = this.stateFile.macros.find(entry => entry.id === id)
     if (!macro) throw new Error('找不到按键精灵')
     if (!macro.enabled) throw new Error('请先启用这个按键精灵')
     if (macro.steps.length === 0) throw new Error('请先配置操作步骤')
+    if (!this.deviceReady(macro)) throw new Error('请先连接虚拟手柄')
     if (!this.running.has(id)) void this.execute(macro)
     return this.snapshot()
   }
 
   stopAll(): void {
-    for (const run of this.running.values()) this.stopRun(run)
-    this.virtualGamepad.reset()
+    for (const id of this.running.keys()) this.stopRun(id)
     this.publish()
   }
 
@@ -421,15 +446,12 @@ export class MacroService {
       return
     }
 
-    if (!this.stateFile.globalEnabled) return
+    if (!this.started || !this.stateFile.globalEnabled || this.paused()) return
     for (const macro of this.stateFile.macros) {
       if (!macro.enabled || !macro.steps.length || !macro.trigger || macro.trigger.device !== event.device || macro.trigger.code !== event.code) continue
-      const usesController = macro.inputMode === 'controller' || macro.trigger.device === 'controller' || macro.steps.some((step) => step.action.device === 'controller')
-      if (usesController && (!this.virtualGamepadEnabled || this.virtualGamepadConnection)) continue
-      if (this.stateFile.gameOnly && !this.isGameForeground()) continue
-      const running = this.running.get(macro.id)
-      if (running) {
-        if (macro.execution.mode === 'continuous') this.stopRun(running)
+      if (!this.deviceReady(macro)) continue
+      if (this.running.has(macro.id)) {
+        if (macro.execution.mode === 'continuous') this.stopMacro(macro.id)
         continue
       }
       void this.execute(macro)
@@ -457,14 +479,23 @@ export class MacroService {
     try {
       const count = macro.execution.mode === 'continuous' ? Number.POSITIVE_INFINITY : macro.execution.count
       for (let iteration = 0; iteration < count && !run.stop; iteration += 1) {
-        if (this.stateFile.gameOnly && !this.isGameForeground()) break
         let waited = false
         for (const step of macro.steps) {
-          if (!await this.waitForGame(run)) break
+          while (!run.stop && this.paused()) await this.waitForRun(run, 100)
+          if (run.stop) break
+          run.holdingButton = step.action.device === 'controller'
           await this.executeAction(step.action.device, step.action.code)
-          if (step.waitAfterMs > 0 && !run.stop) {
+          run.holdingButton = false
+          let remaining = step.waitAfterMs
+          while (!run.stop && remaining > 0) {
             waited = true
-            await this.waitForRun(run, step.waitAfterMs)
+            if (this.paused()) {
+              await this.waitForRun(run, 100)
+            } else {
+              const start = Date.now()
+              await this.waitForRun(run, remaining)
+              remaining -= Math.max(0, Date.now() - start)
+            }
           }
         }
         if (!waited && !run.stop) await this.waitForRun(run, 0)
@@ -472,18 +503,11 @@ export class MacroService {
     } catch (error) {
       console.warn('[Macro] Execution failed:', error)
     } finally {
-      this.virtualGamepad.reset()
-      this.running.delete(macro.id)
-      this.publish()
+      if (this.running.get(macro.id) === run) {
+        this.stopRun(macro.id)
+        this.publish()
+      }
     }
-  }
-
-  private async waitForGame(run: { stop: boolean }): Promise<boolean> {
-    while (!run.stop && this.stateFile.gameOnly && !this.isGameForeground()) {
-      this.virtualGamepad.reset()
-      await sleep(100)
-    }
-    return !run.stop
   }
 
   private async executeAction(device: MacroInputMode, code: string): Promise<void> {
@@ -492,7 +516,7 @@ export class MacroService {
       this.keyboardOutput.tap(code)
     }
     else {
-      if (!this.virtualGamepadEnabled || !this.virtualGamepad.status().connected) throw new Error('虚拟手柄未开启')
+      if (!this.canSendControllerAction()) throw new Error('虚拟手柄未开启')
       await this.virtualGamepad.tap(code)
     }
   }
@@ -519,7 +543,7 @@ export class MacroService {
       capture: this.capture ? { mode: this.capture.mode } : null,
       recording: this.recording ? { mode: this.recording.mode, macroId: this.recording.macroId, steps: this.recording.steps } : null,
       runningMacroIds: [...this.running.keys()],
-      pausedMacroIds: this.stateFile.gameOnly && !this.isGameForeground() ? [...this.running.keys()] : [],
+      pausedMacroIds: this.running.size && this.paused() ? [...this.running.keys()] : [],
       lastInput: this.lastInput,
     })
   }

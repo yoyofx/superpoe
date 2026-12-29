@@ -1,16 +1,24 @@
 //! Import public PoE2 character exports through the fixed poe.ninja API.
-use crate::{bind, http, is_encoded_pob_code};
+use crate::{bind, http, library};
+use base64::{
+    Engine,
+    engine::general_purpose::{URL_SAFE, URL_SAFE_NO_PAD},
+};
+use flate2::{Decompress, FlushDecompress, Status};
 use html5ever::{parse_document, tendril::TendrilSink};
 use markup5ever_rcdom::{NodeData, RcDom};
 use nsh_engine::HostChannel;
 use percent_encoding::percent_decode_str;
 use serde_json::{Value, json};
 use std::time::Duration;
-use url::Url;
+use url::{Position, Url};
 
 const HOST: &str = "poe.ninja";
 const MAX_LINK: u64 = 2048;
 const MAX_RESPONSE: usize = 10_000_000;
+const MAX_EVENTS: usize = 64 * 1024;
+const MAX_CODE: usize = 2_000_000;
+const NOT_FOUND: &str = "poe.ninja could not find this character";
 
 struct Character {
     account: String,
@@ -53,32 +61,65 @@ impl Character {
         })
     }
 
-    fn url(&self, api: bool) -> Url {
-        let mut url = Url::parse("https://poe.ninja").expect("fixed origin");
-        {
-            let mut path = url.path_segments_mut().expect("hierarchical origin");
-            path.clear().push("poe2");
-            if api {
-                path.extend([
-                    "api",
-                    "profile",
-                    "characters",
-                    &self.account,
-                    &self.league,
-                    &self.name,
-                    "model",
-                    "0",
-                ]);
-            } else {
-                path.extend([
-                    "profile",
-                    &self.account,
-                    &self.league,
-                    "character",
-                    &self.name,
-                ]);
-            }
+    fn page_url(&self) -> Url {
+        let mut url = Url::parse("https://poe.ninja/poe2/profile").unwrap();
+        url.path_segments_mut().unwrap().extend([
+            self.account.as_str(),
+            &self.league,
+            "character",
+            &self.name,
+        ]);
+        url
+    }
+
+    fn version(&self, fixture: Option<u16>) -> Result<String, &'static str> {
+        let mut url = Url::parse("https://poe.ninja/api/events").unwrap();
+        url.query_pairs_mut()
+            .append_pair("account", &self.account)
+            .append_pair("game", "poe2")
+            .append_pair("league", &self.league)
+            .append_pair("name", &self.name)
+            .append_pair("view", "character");
+        let mut pending = Vec::new();
+        let mut version = None;
+        let result = http::get_events(
+            HOST,
+            &url[Position::BeforePath..],
+            fixture,
+            MAX_EVENTS,
+            Duration::from_secs(12),
+            |chunk| {
+                for part in chunk.split_inclusive(|b| matches!(b, b'\r' | b'\n')) {
+                    pending.extend_from_slice(part);
+                    if matches!(part.last(), Some(b'\r' | b'\n')) {
+                        version = event_version(&pending);
+                        if version.is_some() {
+                            return true;
+                        }
+                        pending.clear();
+                    }
+                }
+                false
+            },
+        );
+        if result == Err(http::NOT_FOUND) {
+            return Err(NOT_FOUND);
         }
+        // Version zero selects the current public export if the stream is unavailable.
+        version.unwrap_or_else(|| Ok("0".into()))
+    }
+
+    fn export_url(&self, version: &str) -> Url {
+        let mut url =
+            Url::parse("https://poe.ninja/api/protected/characters/poe2/profile/characters")
+                .unwrap();
+        url.path_segments_mut().unwrap().extend([
+            self.account.as_str(),
+            &self.league,
+            &self.name,
+            "pob-export",
+            version,
+        ]);
         url
     }
 }
@@ -108,6 +149,83 @@ fn decode(segment: &str) -> Result<String, &'static str> {
     Ok(text.into_owned())
 }
 
+fn event_version(line: &[u8]) -> Option<Result<String, &'static str>> {
+    let payload: Value = serde_json::from_slice(line.strip_prefix(b"data:")?).ok()?;
+    if payload["type"] == "notfound" {
+        return Some(Err(NOT_FOUND));
+    }
+    let version = match &payload["version"] {
+        Value::Number(n) if n.is_i64() || n.is_u64() => n.to_string(),
+        Value::String(s)
+            if (1..=128).contains(&s.len())
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')) =>
+        {
+            s.clone()
+        }
+        _ => return None,
+    };
+    Some(Ok(version))
+}
+
+fn is_build_code(code: &str) -> bool {
+    if !(8..=MAX_CODE).contains(&code.len()) {
+        return false;
+    }
+    let engine = if code.ends_with('=') {
+        URL_SAFE
+    } else {
+        URL_SAFE_NO_PAD
+    };
+    let Ok(bytes) = engine.decode(code) else {
+        return false;
+    };
+    // Require the zlib end marker (including checksum), not just a plausible XML prefix.
+    let mut decoder = Decompress::new(true);
+    let mut xml = Vec::new();
+    loop {
+        xml.reserve(8192);
+        let consumed = decoder.total_in();
+        let produced = xml.len();
+        let status =
+            decoder.decompress_vec(&bytes[consumed as usize..], &mut xml, FlushDecompress::None);
+        if xml.len() as u64 > library::MAX_BUILD_BYTES {
+            return false;
+        }
+        match status {
+            Ok(Status::StreamEnd) if decoder.total_in() as usize == bytes.len() => break,
+            Ok(Status::Ok | Status::BufError)
+                if decoder.total_in() > consumed || xml.len() > produced =>
+            {
+                continue;
+            }
+            _ => return false,
+        }
+    }
+    let Ok(xml) = std::str::from_utf8(&xml) else {
+        return false;
+    };
+    let mut xml = xml.trim_start_matches('\u{feff}').trim();
+    if xml.starts_with("<?xml") {
+        let Some((_, body)) = xml.split_once("?>") else {
+            return false;
+        };
+        xml = body.trim_start();
+    }
+    [
+        ("<PathOfBuilding2", "</PathOfBuilding2>"),
+        ("<PathOfBuilding", "</PathOfBuilding>"),
+    ]
+    .into_iter()
+    .any(|(open, close)| {
+        xml.strip_prefix(open).is_some_and(|rest| {
+            rest == "/>"
+                || ((rest.starts_with('>') || rest.starts_with(char::is_whitespace))
+                    && rest.ends_with(close))
+        })
+    })
+}
+
 // Only read server-rendered export fields. Do not execute page code or open a WebView.
 fn page_code(html: &str) -> Option<String> {
     let dom = parse_document(RcDom::default(), Default::default()).one(html);
@@ -131,7 +249,7 @@ fn page_code(html: &str) -> Option<String> {
             {
                 return attr("value")
                     .map(str::trim)
-                    .filter(|v| v.len() <= 2_000_000 && is_encoded_pob_code(v))
+                    .filter(|v| is_build_code(v))
                     .map(str::to_owned);
             }
         }
@@ -142,7 +260,7 @@ fn page_code(html: &str) -> Option<String> {
 
 fn import(args: &Value, fixture: Option<u16>) -> Result<Value, String> {
     let character = Character::parse(crate::required_string(args, "url", MAX_LINK)?)?;
-    let source = character.url(false);
+    let source = character.page_url();
     if source.as_str().len() as u64 > MAX_LINK {
         return Err("The canonical poe.ninja link exceeds the supported size".into());
     }
@@ -156,31 +274,41 @@ fn import(args: &Value, fixture: Option<u16>) -> Result<Value, String> {
             Duration::from_secs(20),
         )
     };
-    let payload: Value = get(&character.url(true), "application/json")
+    let version = character.version(fixture)?;
+    let payload: Value = get(&character.export_url(&version), "application/json")
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default();
     let model = &payload["charModel"];
-    let code = model["pathOfBuildingExport"]
+    let code = payload["data"]["export"]
         .as_str()
-        .map(str::trim)
-        .filter(|code| {
-            payload["type"] == "found" && code.len() <= 2_000_000 && is_encoded_pob_code(code)
+        .or_else(|| {
+            model["pathOfBuildingExport"]
+                .as_str()
+                .filter(|_| payload["type"] == "found")
         })
-        .map(str::to_owned);
+        .map(str::trim)
+        .filter(|code| payload["ok"] != false && is_build_code(code));
+    let page_export;
     let code = match code {
         Some(code) => code,
         None => {
             let page =
                 get(&source, "text/html").map_err(|_| "poe.ninja could not load this character")?;
-            page_code(std::str::from_utf8(&page).map_err(|_| "Invalid poe.ninja page")?)
-                .ok_or("No public PoB export found on poe.ninja. Import the PoB code manually.")?
+            page_export =
+                page_code(std::str::from_utf8(&page).map_err(|_| "Invalid poe.ninja page")?)
+                    .ok_or(
+                        "No public PoB export found on poe.ninja. Import the PoB code manually.",
+                    )?;
+            &page_export
         }
     };
     let name = model["name"]
         .as_str()
         .map(str::trim)
-        .filter(|name| !name.is_empty() && !name.chars().any(char::is_control))
+        .filter(|name| {
+            payload["type"] == "found" && !name.is_empty() && !name.chars().any(char::is_control)
+        })
         .unwrap_or(character.name.trim());
     let mut name = name.to_owned();
     let end = name
@@ -211,85 +339,171 @@ mod tests {
         thread,
     };
 
+    fn encoded(xml: &str) -> String {
+        let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+        encoder.write_all(xml.as_bytes()).unwrap();
+        URL_SAFE.encode(encoder.finish().unwrap())
+    }
+
+    #[test]
+    fn only_complete_compressed_pob_documents_are_accepted() {
+        let code = encoded("<?xml version=\"1.0\"?>\n<PathOfBuilding2><Build/></PathOfBuilding2>");
+        assert!(is_build_code(&code));
+        assert!(is_build_code(code.trim_end_matches('=')));
+        let large = format!("<PathOfBuilding2>{}</PathOfBuilding2>", " ".repeat(50_000));
+        assert!(is_build_code(&encoded(&large)));
+        let mut truncated = URL_SAFE.decode(&code).unwrap();
+        truncated.pop();
+        assert!(!is_build_code(&URL_SAFE.encode(truncated)));
+        assert!(!is_build_code("eNrt-valid_fixture"));
+        assert!(!is_build_code(&encoded("<html><PathOfBuilding2/></html>")));
+        assert!(!is_build_code(&encoded("<PathOfBuilding2><Build/>")));
+        assert!(!is_build_code(&encoded(
+            "<PathOfBuilding21></PathOfBuilding21>"
+        )));
+    }
+
     #[test]
     fn public_import_is_bounded_and_does_not_follow_redirects_or_send_credentials() {
         let fixture = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = fixture.local_addr().unwrap().port();
-        let api = "/poe2/api/profile/characters/fixture-0001/fixture-league/";
+        let code = encoded("<PathOfBuilding2><Build/></PathOfBuilding2>");
+        let export = json!({"ok": true, "data": {"export": code}}).to_string();
+        let legacy = json!({"type":"found", "charModel":{"name":"Offline build", "pathOfBuildingExport":code}}).to_string();
+        let html = format!(
+            r#"<input readonly aria-label="Import Code For Path of Building" value=" {code} ">"#
+        );
+        let events = |name| {
+            format!(
+                "/api/events?account=fixture-0001&game=poe2&league=fixture-league&name={name}&view=character"
+            )
+        };
+        let api = |name, version| {
+            format!(
+                "/api/protected/characters/poe2/profile/characters/fixture-0001/fixture-league/{name}/pob-export/{version}"
+            )
+        };
+        let profile = |name| format!("/poe2/profile/fixture-0001/fixture-league/character/{name}");
+        let unicode = "%E7%8C%8E%E4%BA%BA";
+        let responses = [
+            (
+                events(unicode),
+                200,
+                ": heartbeat\r\ndata: ???\r\n\r\ndata: {\"version\":324381537}\r\n\r\n".into(),
+            ),
+            (api(unicode, "324381537"), 200, export),
+            (events("legacy"), 302, String::new()),
+            (api("legacy", "0"), 200, legacy),
+            (
+                events("page"),
+                200,
+                "data: {\"version\":\"v_12\"}\n\n".into(),
+            ),
+            (api("page", "v_12"), 302, String::new()),
+            (profile("page"), 200, html),
+            (events("bad"), 200, "data: {\"version\":\"..\"}\n\n".into()),
+            (
+                api("bad", "0"),
+                200,
+                r#"{"ok":true,"data":{"export":"eNrt-invalid_fixture"}}"#.into(),
+            ),
+            (
+                profile("bad"),
+                200,
+                format!(r#"<input aria-label="Import code for Path of Building" value="{code}">"#),
+            ),
+            (
+                events("missing"),
+                200,
+                "data: {\"type\":\"notfound\"}\n\n".into(),
+            ),
+            (events("unknown"), 404, String::new()),
+            (
+                events("oversized"),
+                200,
+                "x".repeat(MAX_EVENTS + 1) + "\ndata: {\"version\":5}\n",
+            ),
+            (api("oversized", "0"), 200, "x".repeat(17)),
+        ];
         let server = thread::spawn(move || {
-            let mut seen = Vec::new();
-            for _ in 0..6 {
+            let mut live_stream = None;
+            for (expected, status, body) in responses {
                 let (mut client, _) = fixture.accept().unwrap();
+                drop(live_stream.take());
                 client
                     .set_read_timeout(Some(Duration::from_secs(5)))
                     .unwrap();
-                let mut reader = BufReader::new(&client);
-                let mut header = String::new();
-                let mut line = String::new();
-                while reader.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
-                    header.push_str(&line);
-                    line.clear();
-                }
-                let path = header.split_whitespace().nth(1).unwrap().to_owned();
-                assert!(!header.lines().any(|line| {
+                let header = BufReader::new(&client)
+                    .lines()
+                    .map(Result::unwrap)
+                    .take_while(|line| !line.is_empty())
+                    .collect::<Vec<_>>();
+                assert_eq!(header[0].split_whitespace().nth(1), Some(expected.as_str()));
+                assert!(!header.iter().any(|line| {
                     let key = line.split(':').next().unwrap_or_default();
                     key.eq_ignore_ascii_case("Cookie") || key.eq_ignore_ascii_case("Authorization")
                 }));
-                if path == format!("{api}redirect/model/0") || path == format!("{api}page/model/0")
-                {
-                    write!(client, "HTTP/1.1 302 Found\r\nLocation: {api}unexpected/model/0\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
-                } else if path.starts_with("/poe2/profile/") {
-                    let body = if path.ends_with("/page") {
-                        r#"<input readonly aria-label="Import Code For Path of Building" value=" eNrt-HTML_export ">"#
-                    } else {
-                        r#"<input aria-label="Import code for Path of Building" value="untrusted">"#
-                    };
-                    write!(client, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
-                } else {
-                    let body = json!({"type":"found", "charModel":{"name":"Offline build", "pathOfBuildingExport":"eNrt-valid_fixture"}}).to_string();
-                    let response = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nSet-Cookie: fixture=discard\r\nConnection: close\r\n\r\n{body}",
-                        body.len()
+                let mime = if expected.starts_with("/api/events?") {
+                    assert!(
+                        header
+                            .iter()
+                            .any(|line| line.eq_ignore_ascii_case("Accept: text/event-stream"))
                     );
-                    client.write_all(response.as_bytes()).unwrap();
+                    "text/event-stream"
+                } else if expected.starts_with("/poe2/profile/") {
+                    "text/html"
+                } else {
+                    "application/json"
+                };
+                if expected == events(unicode) {
+                    // A real SSE response stays open: don't end it until the export request arrives.
+                    write!(client, "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nTransfer-Encoding: chunked\r\nSet-Cookie: fixture=discard\r\n\r\n").unwrap();
+                    for chunk in body.as_bytes().chunks(13) {
+                        write!(client, "{:x}\r\n", chunk.len()).unwrap();
+                        client.write_all(chunk).unwrap();
+                        client.write_all(b"\r\n").unwrap();
+                    }
+                    live_stream = Some(client);
+                    continue;
                 }
-                seen.push(path);
+                let location = if status == 302 {
+                    "Location: /unexpected\r\n"
+                } else {
+                    ""
+                };
+                write!(client, "HTTP/1.1 {status} Fixture\r\n{location}Content-Type: {mime}\r\nContent-Length: {}\r\nSet-Cookie: fixture=discard\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+                let _ = client.write_all(body.as_bytes());
             }
-            seen
         });
         let link = |name: &str| json!({"url":format!("https://ninja.710421059.xyz/poe2/builds/fixture-league/character/fixture-0001/{name}/passive-tree?ignored=1#fragment")});
-        let result = import(&link("猎人"), Some(port)).unwrap();
         assert_eq!(
-            result,
-            json!({"code":"eNrt-valid_fixture", "suggestedName":"Offline build",
-            "sourceUrl":"https://poe.ninja/poe2/profile/fixture-0001/fixture-league/character/%E7%8C%8E%E4%BA%BA"})
+            import(&link("猎人"), Some(port)).unwrap(),
+            json!({"code":code, "suggestedName":"猎人",
+                "sourceUrl":format!("https://poe.ninja{}", profile(unicode))})
         );
-        assert!(import(&link("redirect"), Some(port)).is_err());
         assert_eq!(
-            import(&link("page"), Some(port)).unwrap()["code"],
-            "eNrt-HTML_export"
+            import(&link("legacy"), Some(port)).unwrap()["suggestedName"],
+            "Offline build"
         );
+        assert_eq!(import(&link("page"), Some(port)).unwrap()["code"], code);
+        assert!(import(&link("bad"), Some(port)).is_err());
+        for name in ["missing", "unknown"] {
+            assert_eq!(import(&link(name), Some(port)).unwrap_err(), NOT_FOUND);
+        }
+        let character = Character::parse(link("oversized")["url"].as_str().unwrap()).unwrap();
+        let version = character.version(Some(port)).unwrap();
+        assert_eq!(version, "0");
         assert!(
             http::get_bytes(
                 HOST,
-                &format!("{api}oversized/model/0"),
+                character.export_url(&version).path(),
                 Some(port),
                 "application/json",
                 16,
-                Duration::from_secs(5)
+                Duration::from_secs(5),
             )
             .is_err()
         );
-        assert_eq!(
-            server.join().unwrap(),
-            [
-                format!("{api}%E7%8C%8E%E4%BA%BA/model/0"),
-                format!("{api}redirect/model/0"),
-                "/poe2/profile/fixture-0001/fixture-league/character/redirect".into(),
-                format!("{api}page/model/0"),
-                "/poe2/profile/fixture-0001/fixture-league/character/page".into(),
-                format!("{api}oversized/model/0")
-            ]
-        );
+        server.join().unwrap();
     }
 }

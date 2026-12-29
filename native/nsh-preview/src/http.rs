@@ -78,6 +78,51 @@ pub(crate) fn get_once(
     allow_redirect: bool,
     mut receive: impl FnMut(&[u8]) -> Result<(), &'static str>,
 ) -> Result<Option<String>, &'static str> {
+    read_until(
+        host,
+        path,
+        fixture_port,
+        accept,
+        limit,
+        deadline,
+        allow_redirect,
+        |chunk| receive(chunk).map(|()| false),
+    )
+}
+
+pub(crate) const NOT_FOUND: &str = "HTTP 404";
+
+pub(crate) fn get_events(
+    host: &str,
+    path: &str,
+    fixture_port: Option<u16>,
+    limit: usize,
+    timeout: Duration,
+    mut done: impl FnMut(&[u8]) -> bool,
+) -> Result<(), &'static str> {
+    read_until(
+        host,
+        path,
+        fixture_port,
+        "text/event-stream",
+        limit,
+        Instant::now() + timeout,
+        false,
+        |chunk| Ok(done(chunk)),
+    )?;
+    Ok(())
+}
+
+fn read_until(
+    host: &str,
+    path: &str,
+    fixture_port: Option<u16>,
+    accept: &str,
+    limit: usize,
+    deadline: Instant,
+    allow_redirect: bool,
+    mut done: impl FnMut(&[u8]) -> Result<bool, &'static str>,
+) -> Result<Option<String>, &'static str> {
     let (host, port, access, flags) = match fixture_port {
         Some(port) => ("127.0.0.1", port, WINHTTP_ACCESS_TYPE_NO_PROXY, 0),
         None => (
@@ -171,24 +216,34 @@ pub(crate) fn get_once(
             .map(Some)
             .map_err(|_| "Untrusted GitHub release redirect");
     }
+    if status == 404 && accept == "text/event-stream" {
+        return Err(NOT_FOUND);
+    }
     if status != 200 {
         return Err("Server returned an error");
     }
     let mut received = 0;
     let mut chunk = [0u8; 16 * 1024];
     loop {
+        let failure = "Could not read the network response";
+        if Instant::now() > deadline {
+            return Err(failure);
+        }
+        let mut size = chunk.len() as u32;
+        if accept == "text/event-stream" {
+            // Do not wait for a full buffer on an open-ended event stream.
+            let mut available = 0;
+            if unsafe { WinHttpQueryDataAvailable(request.0, &mut available) } == 0 {
+                return Err(failure);
+            }
+            if available == 0 {
+                break;
+            }
+            size = size.min(available);
+        }
         let mut count = 0;
-        if Instant::now() > deadline
-            || unsafe {
-                WinHttpReadData(
-                    request.0,
-                    chunk.as_mut_ptr().cast(),
-                    chunk.len() as u32,
-                    &mut count,
-                )
-            } == 0
-        {
-            return Err("Could not read the network response");
+        if unsafe { WinHttpReadData(request.0, chunk.as_mut_ptr().cast(), size, &mut count) } == 0 {
+            return Err(failure);
         }
         if count == 0 {
             break;
@@ -198,7 +253,9 @@ pub(crate) fn get_once(
         if received > limit {
             return Err("Network response exceeded the size limit");
         }
-        receive(&chunk[..count])?;
+        if done(&chunk[..count])? {
+            break;
+        }
     }
     Ok(None)
 }

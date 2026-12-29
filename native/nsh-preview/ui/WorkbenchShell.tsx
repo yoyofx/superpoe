@@ -7,7 +7,7 @@ import type { Translate } from './editors'
 declare const __SUPERPOE_NSH_MARKET__: boolean
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
 export const KOOK_INVITATION = 'https://kook.vip/CU9Bfx'
-export type Workspace = 'center' | 'build' | 'market' | 'reference' | 'currency' | 'equipmentLibrary' | 'campaign' | 'overlays' | 'macros' | 'about'
+export type Workspace = 'center' | 'build' | 'market' | 'reference' | 'currency' | 'equipmentLibrary' | 'campaign' | 'overlays' | 'controller-coop' | 'macros' | 'changelog' | 'about'
 export const focusRing = { outlineWidth: 1, outlineColor: '#f1f1f1' } as const
 const line = { flexDirection: 'row', alignItems: 'center' } as const
 export const panel = {
@@ -82,6 +82,7 @@ export function Navigation(props: {
       {item('currency', 'ChartNoAxesCombined', t('Currency market', '通货行情', '通貨行情', '화폐 시세'))}
       {item('campaign', 'Timer', t('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계'))}
       <If when={props.overlays}>{item('overlays', 'Layers', t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이'))}</If>
+      {item('controller-coop', 'Gamepad2', t('Controller Co-op', '手柄双开', '手柄雙開', '컨트롤러 협동'))}
       {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && item('macros', 'Keyboard', t('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트'))}
       <View tooltip={community()}>
         <Link href={KOOK_INVITATION} openWith="system" accessibilityLabel={community()} style={{ ...line, gap: 9, height: 42, borderRadius: 12, paddingHorizontal: 12 }} hoverStyle={glow}>
@@ -92,6 +93,7 @@ export function Navigation(props: {
       <If when={!props.tabs}>
         <View style={{ height: 1, backgroundColor: '#262626', marginVertical: 4 }} />
         <If when={!props.menu}>{reference()}</If>
+        {item('changelog', 'FileText', t('Release notes', '更新说明', '更新說明', '업데이트 내역'))}
         {item('about', 'Info', t('About', '关于', '關於', '정보'))}
       </If>
     </>

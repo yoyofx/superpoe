@@ -122,7 +122,7 @@ describe('timer visibility linkage', () => {
     expect(windows()[windows().length - 1].getBounds()).toMatchObject({ x: 490, y: 370, width: 150, height: 50 })
   })
 
-  it('keeps legacy toolbar click actions when saving a new position', () => {
+  it('keeps legacy toolbar actions when changing icon visibility', () => {
     const features: GameOverlayToolbarFeature[] = [
       { id: 'map-radar', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
       { id: 'map-timer', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings: vi.fn(), toggle: vi.fn() },
@@ -133,11 +133,33 @@ describe('timer visibility linkage', () => {
     writeFileSync(settingsFile, JSON.stringify({ 'map-radar': 'toggle', 'map-timer': 'settings' }))
 
     const toolbar = new GameOverlayToolbar('', features, vi.fn(), settingsFile)
-    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'toggle', 'map-timer': 'settings', 'equipment-calculator': 'toggle' })
+    expect(toolbar.getClickActions()).toMatchObject({ 'map-radar': 'toggle', 'map-timer': 'settings' })
     toolbar.setClickAction('map-radar', 'settings')
-    expect(JSON.parse(readFileSync(settingsFile, 'utf8'))).toEqual({
-      clickActions: { 'map-radar': 'settings', 'map-timer': 'settings', 'equipment-calculator': 'toggle' },
-    })
+    toolbar.setVisibility('map-timer', false)
+    const restarted = new GameOverlayToolbar('', features, vi.fn(), settingsFile)
+    expect(restarted.getClickActions()).toMatchObject({ 'map-radar': 'settings', 'map-timer': 'settings' })
+    expect(restarted.getVisibleEntries().map(entry => entry.id)).toEqual(['map-radar'])
+  })
+
+  it('opens macro settings for legacy toggles and honors explicit choices after restart', () => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'superpoe-toolbar-macros-'))
+    directories.push(directory)
+    const file = path.join(directory, 'toolbar-settings.json')
+    const openSettings = vi.fn(), toggle = vi.fn()
+    const create = () => new GameOverlayToolbar('', [
+      { id: 'macros', getStatus: () => ({ text: 'off', tone: 'off' }), openSettings, toggle },
+    ], vi.fn(), file)
+    writeFileSync(file, JSON.stringify({ clickActions: { macros: 'toggle' } }))
+    const toolbar = create()
+    toolbar.activateFeature('macros')
+    expect(openSettings).toHaveBeenCalledOnce()
+    expect(toggle).not.toHaveBeenCalled()
+    toolbar.setClickAction('macros', 'toggle')
+    toolbar.setVisibility('macros', false)
+    expect(create().getVisibleEntries()).toEqual([])
+    toolbar.setVisibility('macros', true)
+    create().activateFeature('macros')
+    expect(toggle).toHaveBeenCalledOnce()
   })
 
   it('uses each toolbar action and restores the saved choices after restart', () => {
@@ -192,7 +214,7 @@ describe('timer visibility linkage', () => {
     expect(openMarket).toHaveBeenCalledOnce()
     expect(toggleRadar).not.toHaveBeenCalled()
     expect(() => toolbar.setClickAction('market-enhancement', 'toggle')).toThrow()
-    expect(toolbar.getClickActions()).toEqual({ 'map-radar': 'settings', 'map-timer': 'toggle', 'equipment-calculator': 'toggle' })
+    expect(toolbar.getClickActions()).not.toHaveProperty('market-enhancement')
 
     const client = { x: 100, y: 50, width: 800, height: 600 }
     toolbar.show(client, false)

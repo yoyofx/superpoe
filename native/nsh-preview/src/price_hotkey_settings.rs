@@ -8,9 +8,13 @@ use std::path::{Path, PathBuf};
 pub const READ: &str = "price.readGameHotkey";
 pub const SAVE: &str = "price.saveGameHotkey";
 
-const DEFAULT: Shortcut = Shortcut {
+const LEGACY_DEFAULT: Shortcut = Shortcut {
     ctrl: true,
     ..Shortcut::key(Key::Char('d'))
+};
+const DEFAULT: Shortcut = Shortcut {
+    shift: true,
+    ..Shortcut::key(Key::Char('q'))
 };
 
 #[derive(Clone)]
@@ -23,6 +27,8 @@ pub struct Settings {
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Preference {
+    #[serde(default)]
+    version: u8,
     accelerator: String,
     #[serde(default)]
     enabled: bool,
@@ -84,7 +90,13 @@ impl Settings {
         let (shortcut, enabled) = read_text(&path, 4096)
             .ok()
             .and_then(|text| serde_json::from_str::<Preference>(&text).ok())
-            .and_then(|preference| Some((parse(&preference.accelerator).ok()?, preference.enabled)))
+            .and_then(|preference| {
+                let mut shortcut = parse(&preference.accelerator).ok()?;
+                if preference.version == 0 && shortcut == LEGACY_DEFAULT {
+                    shortcut = DEFAULT;
+                }
+                Some((shortcut, preference.enabled))
+            })
             .unwrap_or((DEFAULT, false));
         Self {
             path,
@@ -106,6 +118,7 @@ impl Settings {
     pub fn persist(&mut self, shortcut: Shortcut, enabled: bool) -> Result<(), String> {
         if self.shortcut != shortcut || self.enabled != enabled {
             let data = serde_json::to_vec(&Preference {
+                version: 1,
                 accelerator: label(shortcut),
                 enabled,
             })
@@ -149,6 +162,18 @@ mod tests {
         }
         #[cfg(target_os = "macos")]
         assert!(parse("Cmd+C").is_err());
+    }
+
+    #[test]
+    fn upgrades_only_the_legacy_default_and_keeps_explicit_ctrl_d() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("price-hotkey.v1.json");
+        std::fs::write(path, r#"{"accelerator":"Ctrl+D","enabled":true}"#).unwrap();
+        let mut settings = Settings::open(root.path());
+        assert!(settings.enabled);
+        assert_eq!(label(settings.shortcut), "Shift+Q");
+        settings.persist(parse("Ctrl+D").unwrap(), true).unwrap();
+        assert_eq!(label(Settings::open(root.path()).shortcut), "Ctrl+D");
     }
 
     #[test]
