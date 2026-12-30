@@ -753,8 +753,13 @@ export class PobBuildObject {
       if (!dynamic || !hasVoicesGrant) throw new Error('Tree jewel socket must be allocated before binding')
     }
     const itemsSections = getPobXmlDirectChildren(this.document.root, 'Items')
-    if (itemsSections.length !== 1) throw new Error(`PoB XML contains ${itemsSections.length} Items sections; expected exactly one`)
-    const items = itemsSections[0]
+    if (itemsSections.length > 1) throw new Error(`PoB XML contains ${itemsSections.length} Items sections; expected exactly one`)
+    // A new tree-only build has no Items section until its first jewel is bound.
+    let items = itemsSections[0]
+    if (!items) {
+      items = { kind: 'element', elem: 'Items', attrib: {}, children: [] }
+      this.document.root.children.push(items)
+    }
     const itemNodes = getPobXmlDirectChildren(items, 'Item')
     const usedIds = new Set(itemNodes.map((item) => item.attrib.id).filter(Boolean))
     let nextNumericId = itemNodes.reduce((max, item) => {

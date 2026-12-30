@@ -1,4 +1,4 @@
-import { Canvas, cleanup, computed, createAnimatedValue, effect, signal, Text, untracked, View,
+import { Canvas, cleanup, computed, createAnimatedValue, effect, OffscreenCanvas, pixelRatio, reduceMotion, signal, Text, untracked, View,
   type CanvasRenderingContext2D, type ViewRef } from 'nsh'
 import type { AttributeSelection } from '@/engine/attributeNodes'
 import type { Translate } from '@/i18n/desktop'
@@ -8,8 +8,8 @@ import type { TreeCanvasAction, TreeCanvasMessage, TreeRenderSnapshot } from '..
 import { Action } from './controls'
 import { interfaceScale } from './interfaceScale'
 import { isJewelSocket } from './treeEdits'
-import { paintAllocation, paintBase, paintOverlay } from './paintTree'
-import { previewPath, treeScene, zoomAt,
+import { paintAllocation, paintBackgrounds, paintBase, paintJewelRadii, paintOverlay } from './paintTree'
+import { backgroundFiles, previewPath, treeScene, wheelFactor, zoomAt,
   type Camera, type Point, type TreeGraphics } from './nativeTree'
 
 const layer = { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none' } as const
@@ -25,8 +25,7 @@ export function NativeTreeCanvas(props: {
 }) {
   const classId = computed(() => props.projection.classId)
   const ascendancyId = computed(() => props.projection.ascendancyId)
-  // Freeze the initial frame styles for this projection. Only the allocation layer tracks edits.
-  const scene = computed(() => treeScene(props.tree, classId(), ascendancyId(), untracked(() => props.projection.availableNodes)))
+  const scene = computed(() => treeScene(props.tree, classId(), ascendancyId()))
   const frame = signal({ width: 0, height: 0 })
   const hover = signal<string | null>(null)
   const pointer = signal<Point>({ x: 0, y: 0 })
@@ -42,34 +41,91 @@ export function NativeTreeCanvas(props: {
     return [...skills, ...node.reminderText ?? [], ...node.flavourText ?? [], ...lines].filter(Boolean)
   })
   const zoom = signal(0.2)
+  const radii = computed(() => props.snapshot.jewelRadiusData)
   const pan = { x: createAnimatedValue(0), y: createAnimatedValue(0) }
   const scale = createAnimatedValue(0.2)
   let camera: Camera = { x: 0, y: 0, zoom: 0.2 }
   let view: ViewRef | undefined
   let dragging = false, disposed = false, layoutScale = 0
-  cleanup(() => { disposed = true })
+  const detailFiles = signal<{ model: ReturnType<typeof treeScene>; paths: string[] } | null>(null)
+  let zooming = false
+  function reportZoom() {
+    if (camera.zoom === zoom()) return
+    zoom.set(camera.zoom)
+    send({ type: 'tree.zoom', zoom: camera.zoom })
+  }
+  let detailTimer: ReturnType<typeof setTimeout> | undefined
+  let selection = 0
+  function cancelDetail() {
+    clearTimeout(detailTimer)
+    selection++
+  }
+  function updateDetail() {
+    cancelDetail()
+    const turn = selection
+    const model = scene(), current = detailFiles()
+    const previous = current?.model === model ? current.paths : undefined
+    const choose = async () => {
+      if (turn !== selection) return
+      reportZoom()
+      const next = backgroundFiles(model, props.assets, camera, size, density)
+      const changed = next.filter((file, i) => file && file !== previous?.[i])
+      if (previous && !changed.length) return
+      if (previous) {
+        // Decode before replacing a visible image. The headless renderer has no offscreen target.
+        try {
+          const buffer = new OffscreenCanvas(1, 1)
+          const context = buffer.getContext('2d')
+          for (const file of new Set(changed)) context.drawImage(file, 0, 0, 1, 1)
+          await buffer.convertToBlob({ scale: 1 })
+        } catch { /* drawImage can also load the file directly */ }
+      }
+      if (turn === selection && !disposed) detailFiles.set({ model, paths: next })
+    }
+    if (previous) detailTimer = setTimeout(() => void choose(), 120)
+    else void Promise.resolve().then(choose)
+  }
+  cleanup(() => { disposed = true; cancelDetail() })
 
   function send(action: TreeCanvasAction, state = props.snapshot) {
     props.onAction({ ...action, sessionId: state.sessionId, revision: state.revision })
   }
 
-  function place(next: Camera) {
+  function place(next: Camera, wheel = false, animate = false) {
     camera = next
     // NSH pans in window points. Canvas and mouse events use the local, unscaled layout.
-    pan.x.set(next.x * interfaceScale())
-    pan.y.set(next.y * interfaceScale())
-    scale.set(next.zoom)
-    if (next.zoom !== zoom()) {
-      zoom.set(next.zoom)
-      send({ type: 'tree.zoom', zoom: next.zoom })
+    const x = next.x * interfaceScale(), y = next.y * interfaceScale()
+    zooming = animate && !reduceMotion()
+    if (zooming) {
+      // The same linear curve on all three coordinates keeps the cursor anchor fixed.
+      const motion = { duration: 85, easing: 'linear' } as const
+      void pan.x.timing(x, motion)
+      void pan.y.timing(y, motion)
+      void scale.timing(next.zoom, motion).then(() => { if (camera === next) zooming = false })
+    } else {
+      pan.x.set(x)
+      pan.y.set(y)
+      scale.set(next.zoom)
     }
+    // Wheel bursts only update native values. Refresh the percentage and marker widths at rest.
+    if (!wheel) reportZoom()
+    updateDetail()
+  }
+
+  function wheelZoom(position: Point, factor: number, animate = false) {
+    if (dragging || !(factor > 0)) return
+    const next = zoomAt(camera, position, factor)
+    if (camera.zoom === next.zoom) return
+    hover.set(null)
+    menu.set(null)
+    place(next, true, animate)
   }
 
   let lastClass: string | undefined, lastCommand: number | undefined, lastPreview: string | undefined
-  let size = { width: 0, height: 0 }
+  let size = { width: 0, height: 0 }, density = 1
   effect(() => {
     const state = props.snapshot, model = scene(), next = frame(), command = state.camera
-    const uiScale = interfaceScale()
+    const uiScale = interfaceScale(), ratio = pixelRatio() * uiScale
     if (!next.width || !next.height) return
     untracked(() => {
       const { min_x, max_x, min_y, max_y } = props.tree.constants
@@ -94,13 +150,16 @@ export function NativeTreeCanvas(props: {
         const p = model.nodes.get(preview.nodeId), def = data.definitions.find(d => d.index === preview.radiusIndex)
         if (p && def) target = focus(p, Math.max(0.01, Math.min(target.zoom, (Math.min(center.x, center.y) - 16) / (def.outer * data.multiplier))))
       }
-      if (move || resized || changed || key !== lastPreview || layoutScale !== uiScale) {
+      const refresh = move || resized || changed || key !== lastPreview || layoutScale !== uiScale
+        || density !== ratio || model !== detailFiles()?.model
+      density = ratio
+      size = next
+      if (refresh) {
         hover.set(null)
         if (!dragging) place(target)
       }
       if (menu() && (!state.editEnabled || state.selectedNodeId !== menu()!.id || menu()!.state.revision !== state.revision || menu()!.state.weaponSetMode !== state.weaponSetMode)) menu.set(null)
       layoutScale = uiScale
-      size = next
       lastClass = state.classId
       lastCommand = command?.serial
       lastPreview = key
@@ -117,7 +176,7 @@ export function NativeTreeCanvas(props: {
   function overlay(cx: CanvasRenderingContext2D) {
     transform(cx)
     const state = props.snapshot, model = scene()
-    const bounds = paintOverlay(cx, model, state, hover(), zoom())
+    const bounds = paintOverlay(cx, model, props.assets, state, hover(), zoom())
     if (state === acknowledged) return
     acknowledged = state
     // Report after recording, outside the drawing's dependency collection.
@@ -162,25 +221,30 @@ export function NativeTreeCanvas(props: {
   return <View style={{ flex: 1, minWidth: 0, overflow: 'hidden', backgroundColor: '#080a0e' }}
     onLayout={({ bounds }) => frame.set(bounds.size)}>
     <View ref={ref => { view = ref }} accessibilityLabel={t('build.passiveTree')} focusable style={{ flex: 1 }}
-      pan={pan} onPanStart={() => { dragging = true; hover.set(null); menu.set(null) }}
+      pan={pan} onPanStart={() => {
+        dragging = true
+        cancelDetail()
+        if (zooming) { scale.set(camera.zoom); zooming = false }
+        hover.set(null)
+        menu.set(null)
+      }}
       onPanEnd={({ value, translation }) => {
         dragging = false
         camera = { ...camera,
           x: value?.x != null ? value.x / interfaceScale() : camera.x + translation.x / interfaceScale(),
           y: value?.y != null ? value.y / interfaceScale() : camera.y + translation.y / interfaceScale() }
+        updateDetail()
       }}
       onMouseMove={({ position, pressedButton }) => {
-        if (dragging || pressedButton || menu()) return
+        if (dragging || zooming || pressedButton || menu()) return
         const id = scene().hit(camera, position)
         if (id !== hover()) { hover.set(id); pointer.set(position) }
       }} onMouseLeave={() => hover.set(null)}
-      onWheel={({ delta, position }) => {
-        if (dragging || !delta.y) return
-        hover.set(null); menu.set(null)
-        place(zoomAt(camera, position, delta.y < 0 ? 1.15 : 0.87))
-      }}
-      onPress={({ position, clickCount }) => { if (position && clickCount !== 0) press(position) }}
+      onWheel={({ delta, deltaMode, position }) => wheelZoom(position, wheelFactor(delta.y, deltaMode), deltaMode === 'lines')}
+      onPinch={({ delta, position }) => wheelZoom(position, 1 + delta)}
+      onPress={({ position, clickCount }) => { if (!zooming && position && clickCount !== 0) press(position) }}
       onContextMenu={({ position }) => {
+        if (zooming) return
         const nodeId = scene().hit(camera, position)
         if (nodeId && props.snapshot.editEnabled) send({ type: 'tree.cycleAttribute', nodeId })
       }}
@@ -190,8 +254,20 @@ export function NativeTreeCanvas(props: {
         if (key.toLowerCase() === 'z') send({ type: modifiers.shift ? 'tree.redo' : 'tree.undo' })
         if (key.toLowerCase() === 'y' && !modifiers.shift) send({ type: 'tree.redo' })
       }}>
+      {/* Background resolution changes must not invalidate the tiled nodes and connectors. */}
+      <Canvas style={layer} draw={cx => {
+        const selected = detailFiles()
+        if (!selected) return
+        transform(cx)
+        paintBackgrounds(cx, selected.model, selected.paths)
+      }} />
       <Canvas style={layer} draw={cx => { transform(cx); paintBase(cx, scene(), props.assets) }} />
-      <Canvas style={layer} draw={cx => { transform(cx); paintAllocation(cx, scene(), props.assets, props.projection) }} />
+      <Canvas style={layer} draw={cx => {
+        transform(cx)
+        const state = props.projection, model = scene()
+        paintJewelRadii(cx, model, props.assets, state, radii())
+        paintAllocation(cx, model, props.assets, state, Object.keys(state.nodeWeaponSets).length ? zoom() : undefined)
+      }} />
       <Canvas style={layer} draw={overlay} />
     </View>
     <If when={detail() && !menu()}>

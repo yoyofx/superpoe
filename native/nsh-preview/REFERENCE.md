@@ -272,7 +272,7 @@ NSH 界面脚本、查价基础目录、集市词缀与物品类别、实时过�
 
 ### Windows Lite
 
-Lite 会尝试重新编码天赋树的职业和升华背景（`backgrounds/Classes*.webp`，质量 68）。仅在文件缩小、透明度相同且各 RGB 通道均方根误差 ≤ 6/255 时采用，尺寸不变。
+Lite 会尝试重新编码天赋树的职业和升华背景（`backgrounds/Classes*.webp` 及其 1/2、1/4、1/8 分辨率副本，质量 68）。仅在文件缩小、透明度相同且各 RGB 通道均方根误差 ≤ 6/255 时采用，尺寸不变。
 
 Lite 对两类独立装饰纹理使用预乘透明度的 Lanczos3 等比缩放，再以 WebP 质量 82 编码：`effects/` 下的 `Mastery…Pattern` 光效从 776×768 缩到 388×384，中央背景 `BGTree`、`BGTreeActive` 从 4000×4000 缩到 2500×2500。只在文件更小、解码后透明度与缩放参考图逐像素相同、各 RGB 通道按透明度加权的均方根误差分别不超过 8/255（光效）或 6/255（中央背景）时采用。原始尺寸不符、存在图集坐标或别名还用于其他类型纹理时保留原图。`verify` 从暂存资源重建缩放参考图并复核成品。
 
@@ -789,15 +789,20 @@ AppKit 真窗口单独待验：原生选择器和取消、导入列表、冷启�
 
 ## 阶段 2 进度
 
-- 原生「伤害结构」页已读取与 Electron 共用的报告模型。Windows 历史验收 对照同一构筑的伤害报告 DPS。
+- 原生「伤害结构」页已读取与 Electron 共用的报告模型。Windows 历史验收对照同一构筑的伤害报告 DPS。
 - 阶段 5 已在原生「伤害结构」接入技能选择。打开构筑并计算后，可按技能组切换报告技能并查看伤害来源；选择只影响当前报告及其图片。NSH Windows 真窗口：用 Stormweaver `.spoe` 验证第 8 组 Arc、Ice Nova 和快速切换，核对来源、DPS、平均击中、有效频率、分类型伤害及构筑散列，并用 Windows OCR 核对两份 PNG 的 DPS。Electron 0.5.6 隔离窗口打开同一份 `.spoe` 并显式选择对应基础形态，数值按各自界面精度一致。NSH 证据 `damage-skills-nsh.json`，Electron 证据 `damage-skills-electron.json`。
 - 所选技能有多个 PoB 形态时，原生报告显示「技能形态」入口。Windows 真窗口：用同一 Stormweaver `.spoe` 对照 NSH 与 Electron 0.5.6 的 Ice Nova 基础／Cold-Infused：技能等级基底、冰冷基础区间、DPS、平均击中、频率和分类型 DPS 一致，仅显示精度不同。测试在同一技能上往返切换、核对两个 PNG 的 DPS，并确认构筑散列不变。证据 `damage-forms-nsh.json`、`damage-forms-electron.json`。
 - 「打开伤害计算图」显示当前技能和形态的分类型伤害流向。可选择节点查看阶段数值和来源，沿上下游连线切到关联节点，并缩放、拖动或适应窗口。Windows 真窗口：用 Ice Nova 夹具核对冰冷基底、冰冷转闪电、冰冷及闪电额外获得火焰，以及最终 DPS；Electron 0.5.6 用同一 `.spoe` 对照流程图及来源面板。证据 `damage-graph-nsh.json`、`damage-graph-electron.json`、`damage-graph-parity.json`，以及 NSH 窗口截图和 Electron 导出的图。
 - 原生「属性收益」页通过 Rust 调用 LuaJIT 批量复算，沿用 Electron 的攻击／防御基准、探针和采样规则。有 Full DPS 技能选择时按 Full DPS 排序，否则按实际 DPS 总和排序。历史回归在实际 Windows 窗口分别将 All DPS 和 Full DPS 与独立的 LuaJIT 计算结果对照，并验证复算前后导出的 PoB XML SHA-256 一致。
 - Windows 两张原生分析页均可保存报告 PNG 或复制报告图片。Rust 根据完整报告排版和生成像素，属性筛选不会删减导出的攻击、防御或技能数据。图片历史验收 使用真实保存对话框、Windows OCR 及 Windows Forms 剪贴板读取，比对 PNG 与粘贴图像的像素；运行时需解锁桌面并安装 Windows OCR 语言包。
 - macOS 的「伤害结构」和「属性收益」均提供「保存报告 PNG」与「复制报告图片」。伤害结构使用所选技能和形态；属性收益包含全部攻击、防御探针和纳入的 DPS 技能，页面筛选只影响攻防两表。Core Text 和 Core Graphics 离屏生成完整 PNG，可以通过原生保存对话框写入文件，或在点击复制后以 `public.png` 写入系统剪贴板。
-- Windows 天赋树默认由 [NativeTreeCanvas](ui/NativeTreeCanvas.tsx) 绘制。背景、普通连线和节点使用静态画布；已分配节点、武器组和珠宝单独绘制；悬停、路径、搜索、珠宝范围与选择位于最上层。三层共用原生平移、缩放动画值。为启用 Windows 的分块缓存，绘制顺序须以动画 `translate`、同一动画值的 `scale` 开头。坐标命中和绘制共用升华投影。连线与珠宝范围使用矢量线条，外观与 Pixi 纹理有差异。
-- 构建时 [tree/resources.ts](tree/resources.ts) 解析重复纹理的实际路径，在 `target/tree/data/` 生成每个版本的 `tree-sprites-<版本>.json.gz`。Windows 的 [tree/atlas.rs](tree/atlas.rs) 将跨版本共享的小图标装入 2048×2048 PNG 图集，回填裁切坐标，避免冷启动超出 NSH 的 512 项待加载队列。所有图集写完后才将 `.pending` 索引重命名为正式文件。`tree.graphics` 按版本加载索引，`asset:/` 以 `target/tree/assets` 为根。`node --import tsx native/nsh-preview/tests/tree-resources.mjs` 会比对原生与 Pixi 路径。缺少索引的旧资源包、macOS 和显式回退沿用 [tree/](tree/) 的 WebView 画布。
+- Windows 天赋树由 [NativeTreeCanvas](ui/NativeTreeCanvas.tsx) 绘制。底图层分成背景与静态树两张画布，另有分配、交互画布。四张画布共用原生平移和缩放动画值；每层先记录动画 `translate`，再对两轴使用同一动画值的 `scale`，以便 Windows 缓存分块。底图始终使用未分配边框，分配层绘制已激活节点、武器组、珠宝及其生效范围，交互层负责悬停路径、搜索、半径预览与选择。普通加点不重录底图。
+- [连线](ui/paintTree.ts)保留同一对端点的所有弧段，三种状态都使用 `tree-web` 的 `vert` 和 `texCoords`。长直线平铺并裁切末段，弧线按四边形裁剪，选中升华的顶点与命中位置使用同一投影。武器组的着色叠在连线上。原生版与 Pixi 共用[纹理文件映射](../../src/engine/treeRenderShared.ts)。打包器可将 PNG 合并、转码为 WebP，因此 `tree.graphics` 同时返回原生索引和成品 `texture-aliases.json`，加载时解析实际文件名。
+- [命中](ui/nativeTree.ts)先将指针还原到树坐标，再从相邻网格中选择覆盖指针的最近节点。半径取 `targetSize` 的图标与外框半宽较大值，忽略光效。悬停、左右键使用同一判定。悬停路径上的中间节点使用 `path`，目标使用点亮边框，不绘制分配特效。已镶嵌珠宝和既有分配保持原图。武器组的半透明色带沿连线弧度绘制，节点外侧叠加两层光晕；预览与实际分配复用 `modeForNode` 的限制。
+- 已分配插槽中有支持半径的珠宝时，[TreePage](ui/TreePage.tsx) 自动向 PoB 请求范围。按会话、树版本、当前方案和有效珠宝内容复用结果，忽略过期响应。分配画布用 `ShadedOuterRing` / `ShadedInnerRing` 镜像叠加实际效果，`From Nothing` 以 PoB 指定的关键天赋为中心，征服者珠宝按版本查找专属纹理。交互画布用 `ring.png` 与定义颜色绘制手动预览；关闭面板只清除预览。无半径、未分配和`Sinister Jewel Socket`不显示实际范围。
+- [tree/resources.ts](tree/resources.ts) 生成 `target/tree/data/tree-sprites-<版本>.json.gz`。Windows 的 [tree/atlas.rs](tree/atlas.rs) 将小图标合并为跨版本共享的 2048×2048 无损 WebP 图集，对两边均至少 1024 像素的独立背景生成 1/2、1/4、1/8 WebP，最后发布 `.pending` 索引。原生 `asset:/` 以 `target/tree/assets` 为根。缺少索引、macOS 或显式回退时使用 WebView 画布。构建后运行 `node --import tsx native/nsh-preview/tests/tree-resources.mjs`，检查实际文件、三态绘制、透明图集裁切与冷启动加载队列。
+- 首次显示按视口、缩放、界面比例与屏幕 DPI 选择背景，视口四边各预留半屏，远处选最小图。移动期间复用贴图，停稳 120 ms 后预解码变化的资源，丢弃已过期的选择。切换档位只更新背景画布，节点和连线的分块缓存保持有效。滚轮、触控板与捏合以指针为缩放中心。
+- Windows 实窗基准：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File native/nsh-preview/tests/bench-tree.ps1`，默认使用开发版，可传 `-Exe` 指向解包后的程序、`-NoTiles` 关闭分块、`-Seconds 10` 调整每阶段的采样时长。先退出其他预览实例。脚本用临时配置创建女巫／巫妖，向画布发送圆周拖动和每 80 ms 一次的往复滚轮输入，经 `NSH_FPS=hidden` 读取整窗帧统计，分别报告平均 FPS、最差 P95 和最长间隔（每秒读取最近 120 帧）。未更新画面的刷新周期也包括两次输入之间的空闲，不能当作 GPU 丢帧。`-Verbose` 可查看逐秒原始值。
 - Windows 启动前设置 `SUPERPOE_NSH_TREE_WEBVIEW=1` 可切回 WebView2，原有 `SUPERPOE_NSH_TREE_DPI_SMOKE=1` 也会选用该路径。回退页面保留固定的 `https://tree.superpoe.local/index.html` 本地映射和独立 profile。对照测试原生缓存时只设 `NSH_CANVAS_TILES=0`，切换前须退出旧实例。以上开关均不影响集市。`--no-default-features` 可构建阶段 1 的纯原生版本。
 - 两条画布路径均由构筑会话检查 session ID 与 revision，过期消息重新同步。网页画布还由 Rust 桥接按视图、来源和版本检查节点操作。天赋工具栏支持搜索、武器组、Spec、撤销和重做。撤销与重做在当前构筑和 Spec 内恢复完整 PoB XML 快照；撤销后提交新的天赋编辑会清空重做历史。选择画布插槽或打开原生「珠宝插槽」面板，可用 PoB 珠宝文本插入、替换或取下珠宝，撤销恢复当前 Spec 的绑定和原始物品记录。
 - 原生升华选择更新当前 Spec 和 PoB 构筑摘要，撤销恢复切换前的完整 XML。升华历史验收 核对 Pixi 实际投影、导出的节点分配和 LuaJIT 读取结果。
@@ -805,7 +810,8 @@ AppKit 真窗口单独待验：原生选择器和取消、导入列表、冷启�
 - 双 Spec 真窗口：同一构筑在 Stormweaver 与 Chronomancer 间切换：两个 Spec 的共享插槽绑定不同珠宝，并各有一个仅本 Spec 分配的插槽。珠宝投影直接读取当前 PoB XML。核对节点计数、独有插槽、原生面板珠宝名和 Pixi 绘制回执，再从每次显式保存的构筑库解压完整 PoB XML，检查只有 `Tree/@activeSpec` 变化。冷开核对最后保存的 Spec。证据 `tree-spec-verification.json` 与各阶段 `.xml`。
 - 连续分配普通节点的 Windows 真窗口：按 WebView2 客户区坐标依次点击与职业起点相连的 `44871` 和下游 `30346`，核对 Pixi 命中与绘制回执；两次分配完成后才显式保存，验证完整 PoB XML 仅当前 `Spec/@nodes` 变化。证据 `tree-allocation-verification.json` 与保存前后的 XML。
 - 天赋珠宝撤销和导出：Windows 隔离真窗口核对插槽 `21984` 的五次 Pixi 回执和五份原生 `.spoe` 导出；撤销取下、撤销插入分别逐字节恢复镶嵌后和原始完整 PoB XML，本次未复现 2 秒 JS 超时。证据 `jewel-undo-export-verification.json`。
-- 选择支持半径的珠宝插槽后，可查看已镶嵌珠宝的半径效果，或通过「半径选项」在画布上预览 PoB 的半径定义。Windows 历史验收 对照 Pixi 内外半径和直接 LuaJIT 结果，并核对预览前后 XML。珠宝文本编辑按需展开，紧凑窗口下也能保留画布空间。
+- 2026-12-30 Windows 实窗复测：新建 1.0 女巫／巫妖，悬停「开阔思维」核对普通与两种武器组路径，点击已分配节点外侧空白确认未触发切换。插槽 `32671` 首次镶嵌 Controlled Metamorphosis（Medium Ring），撤销、重做后仍能显示双圈。在同一个双方案 `.spoe` 文件里，冷启动后未打开详情即可见双圈；切到同一插槽为空的方案双圈消失，切回恢复。0.4 风暴编织者插槽 `21984` 的实际范围在关闭详情后保留，取出、撤销、重做及切页后与珠宝状态一致。
+- 选择支持半径的珠宝插槽后，可通过「半径选项」在画布上预览 PoB 的半径定义。Windows 历史验收 对照 Pixi 内外半径和直接 LuaJIT 结果，并核对预览前后 XML。珠宝文本编辑按需展开，紧凑窗口下也能保留画布空间。
 
 ```powershell
 npx.cmd tsc -p native/nsh-preview/tree/tsconfig.json

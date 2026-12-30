@@ -14,6 +14,16 @@ use std::{
 };
 use walkdir::WalkDir;
 
+pub fn lite_background_level(path: &str) -> Option<Kind> {
+    let file = path.rsplit('/').next()?;
+    (path.starts_with("assets/tree-bg/dds/")
+        && file.starts_with("Classes")
+        && [".webp.2.webp", ".webp.4.webp", ".webp.8.webp"]
+            .iter()
+            .any(|suffix| file.ends_with(suffix)))
+    .then_some(Kind::Background)
+}
+
 // Pixi draws a standalone image at the layout's size, but samples an atlas in source pixels.
 // Every logical name for the same physical texture must be safe to scale.
 pub fn lite_dds(root: &Path, aliases: &HashMap<String, String>) -> Result<HashMap<String, Kind>> {
@@ -134,8 +144,14 @@ fn tree(lite: bool, emit: &mut impl FnMut(&str, &[u8]) -> Result<()>) -> Result<
                 aliases.insert(format!("/{path}"), names);
                 data = webp;
             }
-        } else if let Some(&kind) = dds.get(&path)
-            && let Some(webp) = images::compact(&data, kind).with_context(|| path.clone())?
+        } else if let Some(kind) = dds.get(&path).copied().or_else(|| {
+            if lite {
+                lite_background_level(&path)
+            } else {
+                None
+            }
+        }) && let Some(webp) =
+            images::compact(&data, kind).with_context(|| path.clone())?
         {
             data = webp;
         }
@@ -232,5 +248,22 @@ mod tests {
         ]);
         assert!(lite_dds(root.path(), &aliases)?.is_empty());
         Ok(())
+    }
+
+    #[test]
+    fn lite_reuses_background_compression_for_generated_class_levels() {
+        let prefix = "assets/tree-bg/dds/1_0/backgrounds/";
+        assert_eq!(
+            lite_background_level(&format!("{prefix}ClassesWitch.webp.2.webp")),
+            Some(Kind::Background)
+        );
+        assert_eq!(
+            lite_background_level(&format!("{prefix}BGTree.webp.2.webp")),
+            None
+        );
+        assert_eq!(
+            lite_background_level("assets/dds/1_0/backgrounds/ClassesWitch.webp"),
+            None
+        );
     }
 }

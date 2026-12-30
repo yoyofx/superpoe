@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getAttributeNodeDisplay } from '@/engine/attributeNodes'
+import { getPassiveNodeDisplay } from '@/engine/attributeNodes'
 import { getLocalizedNodeDisplay, translateGameText } from '@/i18n/translationLoader'
 import type { TreeNode } from '@/types/tree'
 import type { NodeJewels } from '@/engine/buildCode'
@@ -31,8 +31,8 @@ function clampTooltip(x: number, y: number) {
   }
 }
 
-export function NodeTooltipView({ node, selection, language, mouseX, mouseY, socketedJewel }: {
-  node?: TreeNode; selection?: AttributeSelection; language: Language; mouseX: number; mouseY: number; socketedJewel?: NodeJewels[string]
+export function NodeTooltipView({ node, selection, className, language, mouseX, mouseY, socketedJewel }: {
+  node?: TreeNode; selection?: AttributeSelection; className?: string; language: Language; mouseX: number; mouseY: number; socketedJewel?: NodeJewels[string]
 }) {
   const [headerArtFailed, setHeaderArtFailed] = useState(false)
   const pos = useMemo(() => clampTooltip(mouseX, mouseY), [mouseX, mouseY])
@@ -40,9 +40,9 @@ export function NodeTooltipView({ node, selection, language, mouseX, mouseY, soc
   useEffect(() => setHeaderArtFailed(false), [prefix])
 
   if (!node) return null
-  const displayNode = getAttributeNodeDisplay(node, selection)
+  const displayNode = getPassiveNodeDisplay(node, selection, className)
   const localizedNode = getLocalizedNodeDisplay(
-    { ...node, name: displayNode.name, stats: displayNode.stats },
+    { ...node, ...displayNode },
     language,
   )
 

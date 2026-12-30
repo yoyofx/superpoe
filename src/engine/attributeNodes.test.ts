@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { TreeNode } from '@/types/tree'
 import {
   cleanAttributeSelections,
-  getAttributeNodeDisplay,
+  getPassiveNodeDisplay,
   nextAttributeSelection,
 } from './attributeNodes'
 
@@ -39,11 +39,18 @@ describe('attributeNodes', () => {
 
   it('uses the selected imported or edited attribute display data', () => {
     const node = attributeNode()
-    expect(getAttributeNodeDisplay(node, 2)).toEqual({
+    expect(getPassiveNodeDisplay(node, 2)).toEqual({
       name: 'Dexterity',
       icon: 'dex.webp',
       stats: ['+5 to Dexterity'],
     })
+  })
+
+  it('uses the selected class variant without changing the shared node', () => {
+    const variant = { name: 'Spell and Minion Damage', icon: 'minions.webp', stats: ['Minions deal 10% increased Damage'] }
+    const node = { ...attributeNode(), isAttribute: false, isSwitchable: true, options: { Witch: variant } }
+    expect(getPassiveNodeDisplay(node, undefined, 'Witch')).toEqual(variant)
+    expect(getPassiveNodeDisplay(node, undefined, 'Sorceress')).toEqual({ name: 'Attribute', icon: 'base.webp', stats: ['base'] })
   })
 
   it('keeps only allocated attribute node selections', () => {

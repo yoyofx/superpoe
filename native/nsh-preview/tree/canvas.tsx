@@ -144,6 +144,7 @@ function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
   }, [snapshot.sessionId, snapshot.revision, zoom])
   const hovered = useCanvasState((current) => current.hoveredNodeId)
   const node = useCanvasState((current) => hovered ? current.treeData?.nodes[hovered] : undefined)
+  const className = useCanvasState(current => current.treeData?.constants.classes[current.selectedClassId]?.name)
   const pointer = useSyncExternalStore(subscribe, () => mouse)
   const [, redrawTooltip] = useState(0)
   useEffect(() => {
@@ -169,7 +170,7 @@ function Canvas({ snapshot }: { snapshot: TreeRenderSnapshot }) {
     {snapshot.diagnoseViewport && <ViewportDiagnostics />}
     <TreePixiCanvas getCanvasState={getCanvasState} useCanvasState={useCanvasState} lang={snapshot.language} diagnoseAllocations={snapshot.diagnoseViewport}
       onTreeDrawn={acknowledge} onRadiusPreviewDrawn={acknowledgeRadius} />
-    <NodeTooltipView node={node} selection={snapshot.nodeAttributeSelections[hovered ?? '']} language={snapshot.language}
+    <NodeTooltipView node={node} selection={snapshot.nodeAttributeSelections[hovered ?? '']} className={className} language={snapshot.language}
       mouseX={pointer.x} mouseY={pointer.y} socketedJewel={snapshot.jewels[hovered ?? '']} />
   </main>
 }

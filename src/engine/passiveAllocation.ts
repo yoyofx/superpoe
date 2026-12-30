@@ -239,7 +239,7 @@ export function buildAvailableAndDepends(
   }
 }
 
-function modeForNode(node: TreeNode, allocMode: AllocMode): AllocMode {
+export function modeForNode(node: TreeNode, allocMode: AllocMode): AllocMode {
   if (allocMode === 0 || !canAssignWeaponMode(node)) return 0
   return allocMode
 }

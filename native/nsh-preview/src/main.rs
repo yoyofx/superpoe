@@ -244,11 +244,14 @@ fn resource_root() -> std::io::Result<PathBuf> {
 struct StderrLogger;
 
 impl log::Log for StderrLogger {
-    fn enabled(&self, _: &log::Metadata) -> bool {
-        true
+    fn enabled(&self, meta: &log::Metadata) -> bool {
+        meta.level() <= log::Level::Warn || meta.target() == nsh_engine::perf::LOG_TARGET
     }
     fn log(&self, record: &log::Record) {
         use std::io::Write;
+        if !self.enabled(record.metadata()) {
+            return;
+        }
         let _ = writeln!(
             std::io::stderr().lock(),
             "{}: {}",
@@ -859,13 +862,17 @@ fn build_host(
             {
                 return Ok(Value::Null);
             }
-            Ok(read_tree_asset(
+            let Some(index) = read_tree_asset(
                 &sprite_data,
                 &format!("tree-sprites-{version}.json"),
                 2_000_000,
             )?
-            .map(Value::String)
-            .unwrap_or(Value::Null))
+            else {
+                return Ok(Value::Null);
+            };
+            let aliases = read_tree_asset(&sprite_data, "texture-aliases.json", 2_000_000)?
+                .unwrap_or_else(|| "[]".into());
+            Ok(json!({ "index": index, "aliases": aliases }))
         });
         capabilities.host.push("tree.graphics".into());
         bind(&host, "tree.data", move |args| {
@@ -1078,7 +1085,11 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::FAILURE;
     }
     let _ = log::set_logger(&StderrLogger);
-    log::set_max_level(log::LevelFilter::Warn);
+    log::set_max_level(if nsh_engine::perf::enabled_by_env() {
+        log::LevelFilter::Info
+    } else {
+        log::LevelFilter::Warn
+    });
     #[cfg(windows)]
     let Some(app_data) = std::env::var_os("APPDATA") else {
         eprintln!("APPDATA is required for the NSH preview");

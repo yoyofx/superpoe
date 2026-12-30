@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFile
 import { dirname, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import type { SpriteIndex } from '@/engine/spriteLoader'
+import { connectorUrl } from '../../../src/engine/treeRenderShared'
 import legacyVersions from './legacy-versions.json'
 
 export function planTreeResources(publicRoot: string) {
@@ -64,9 +65,23 @@ export function planTreeResources(publicRoot: string) {
           if (!file.startsWith('assets/dds/') || file.includes('..')) throw new Error(`Invalid tree sprite: ${file}`)
           return [key, { ...sprite, file: 'asset:/' + file.slice('assets/'.length) }]
         }))
+        // Retain logical PNG names: the release packer may merge or transcode them again.
+        const connectors: Record<string, SpriteIndex> = {}
+        for (const art of ['Character', 'CharacterAscendancy', 'CharacterPlanned']) {
+          for (let orbit = 0; orbit <= 9; orbit++) {
+            const type = orbit ? `Orbit${orbit}` : 'LineConnector'
+            const states: SpriteIndex = {}
+            for (const state of ['Normal', 'Intermediate', 'Active'] as const) {
+              const file = connectorUrl(version, art, type, state)
+              const png = readFileSync(resolve(publicRoot, file.slice(1)))
+              states[state] = { file, w: png.readUInt32BE(16), h: png.readUInt32BE(20) }
+            }
+            connectors[art + type] = states
+          }
+        }
         // The Windows packer publishes this index only after all referenced pages exist.
         const suffix = process.env.NSH_PACK_TREE_ATLAS === '1' ? '.pending' : ''
-        writeFileSync(resolve(output, `data/tree-sprites-${version}.json.gz${suffix}`), gzipSync(JSON.stringify({ sprites: native, jewels })))
+        writeFileSync(resolve(output, `data/tree-sprites-${version}.json.gz${suffix}`), gzipSync(JSON.stringify({ sprites: native, jewels, connectors })))
       }
       for (const path of files) {
         const source = resolve(publicRoot, path)

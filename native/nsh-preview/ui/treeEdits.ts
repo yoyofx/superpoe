@@ -1,6 +1,7 @@
 import { cleanAttributeSelections, nextAttributeSelection, type NodeAttributeSelections } from '@/engine/attributeNodes'
 import { getEncodeClassPayload } from '@/engine/buildCode'
 import { parseJewelCandidate } from './jewelCandidate'
+import { isJewelRadiusSocket } from '@/engine/jewelRadius'
 import { allocateNode, buildAvailableAndDepends, deallocateNode, getImplicitRootIds, type AllocMode, type NodeWeaponSets } from '@/engine/passiveAllocation'
 import { resolveTreeAscendancy, resolveTreeClass } from '@/engine/treeClassResolution'
 import { getSinisterJewelSocketIds, isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
@@ -86,6 +87,14 @@ export function searchTreeNodes(treeData: TreeData, language: Language, query: s
   const needle = query.trim().toLowerCase()
   return needle ? Object.entries(treeData.nodes).filter(([, node]) => node.type !== 'OnlyImage'
     && getLocalizedSearchText(node, language, preview).includes(needle)).map(([id]) => id) : []
+}
+
+// Lua derives the radii from the active spec's jewels, including their variant lines.
+// Ordinary passive edits, searches and closing the picker should leave them intact.
+export function jewelRadiusKey(tree: TreeData, state: TreeRenderSnapshot, spec: number, inspecting: boolean) {
+  const bound = Object.entries(state.jewels).filter(([id]) =>
+    isJewelRadiusSocket(tree.nodes[id]) && state.allocatedNodes.includes(id))
+  return inspecting || bound.length ? JSON.stringify([state.treeVersion, spec, bound]) : null
 }
 
 export function createTreeSnapshot(session: ActiveBuildSession, sessionId: string, treeData: TreeData,

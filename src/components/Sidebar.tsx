@@ -1,4 +1,5 @@
 import { getLocalizedNodeDisplay } from '@/i18n/translationLoader'
+import { getPassiveNodeDisplay } from '@/engine/attributeNodes'
 import { useTreeStore } from '@/store/treeStore'
 import { useTranslation } from '@/i18n/useTranslation'
 
@@ -9,6 +10,8 @@ export function Sidebar() {
   const { t } = useTranslation()
   const treeData = useTreeStore((s) => s.treeData)
   const selectedNodeId = useTreeStore((s) => s.selectedNodeId)
+  const className = useTreeStore((s) => s.treeData?.constants.classes[s.selectedClassId]?.name)
+  const selection = useTreeStore((s) => s.nodeAttributeSelections[s.selectedNodeId ?? ''])
   const setSelectedNode = useTreeStore((s) => s.setSelectedNode)
   const setHoveredNode = useTreeStore((s) => s.setHoveredNode)
   const language = useTreeStore((s) => s.language)
@@ -18,7 +21,7 @@ export function Sidebar() {
 
   const node = treeData.nodes[selectedNodeId]
   if (!node) return null
-  const displayNode = getLocalizedNodeDisplay(node, language)
+  const displayNode = getLocalizedNodeDisplay({ ...node, ...getPassiveNodeDisplay(node, selection, className) }, language)
   const grantedSkills = displayNode.grantedSkills || []
 
   const typeLabel: Record<string, string> = {

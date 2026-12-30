@@ -4,6 +4,7 @@ import { useTreeStore } from '@/store/treeStore'
 
 export function NodeTooltip() {
   const treeData = useTreeStore((s) => s.treeData)
+  const className = useTreeStore((s) => s.treeData?.constants.classes[s.selectedClassId]?.name)
   const hoveredNodeId = useTreeStore((s) => s.hoveredNodeId)
   const mouseX = useTreeStore((s) => s.mouseX)
   const mouseY = useTreeStore((s) => s.mouseY)
@@ -18,6 +19,6 @@ export function NodeTooltip() {
   }, [getActivePobTreeJewelItems, pobBuildRevision])
   const nodeId = hoveredNodeId || ''
   const node = nodeId && treeData ? treeData.nodes[nodeId] : undefined
-  return <NodeTooltipView node={node} selection={nodeAttributeSelections[nodeId]} language={language}
+  return <NodeTooltipView node={node} selection={nodeAttributeSelections[nodeId]} className={className} language={language}
     mouseX={mouseX} mouseY={mouseY} socketedJewel={passiveJewels[nodeId]} />
 }

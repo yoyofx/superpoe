@@ -9,7 +9,7 @@ import {
   Texture,
 } from 'pixi.js'
 import { screenToTree } from '@/engine/coordinate'
-import { getAttributeNodeDisplay } from '@/engine/attributeNodes'
+import { getPassiveNodeDisplay } from '@/engine/attributeNodes'
 import { getSinisterJewelSocketIds, isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
 import { getConnectorState } from '@/engine/connectorSprites'
 import {
@@ -35,6 +35,7 @@ import {
   requestSpriteTexture,
 } from '@/engine/pixiTreeAssets'
 import {
+  CLASS_START_MARKER,
   getRenderTreePoint,
   getSelectedAscendancyProjection,
   isExternalAscendancyConnector,
@@ -1059,6 +1060,16 @@ export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJe
       const drawnAllocation = diagnoseAllocations ? { count: 0, nodeIds: [] as string[] } : undefined
       for (const [id, node] of nodeList) {
           const [sx, sy] = nodeScreenCache.get(id)!
+          if (node.type === 'ClassStart') {
+            const marker = new Graphics()
+            const color = implicitRoots.has(id) ? CLASS_START_MARKER.active : CLASS_START_MARKER.inactive
+            for (const [x, y, w, h] of CLASS_START_MARKER.rectangles) {
+              marker.rect(sx + x, sy + y, w, h).fill(color)
+            }
+            nodeLayer.addChild(marker)
+            addNodeCullTarget(id, marker)
+            continue
+          }
           // PoB grants Sinister sockets from Voices item modifiers at runtime;
           // they are intentionally absent from Spec.nodes. Treat only the
           // dynamically granted sockets as allocated for their own frame and
@@ -1104,7 +1115,7 @@ export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJe
             }
 
             let drewSprite = false
-            const displayNode = getAttributeNodeDisplay(node, nodeAttributeSelections[id])
+            const displayNode = getPassiveNodeDisplay(node, nodeAttributeSelections[id], clsData?.name)
             if (displayNode.icon) {
               const iconInfo = spriteLoader.getByIconPath(displayNode.icon)
               if (iconInfo) {
@@ -1143,7 +1154,7 @@ export function TreePixiCanvas({ lang, useCanvasState, getCanvasState, inspectJe
                 if (tex) {
                   const [frameW, frameH] = assetHalfSize(node.targetSize?.overlay, r * 1.2, r * 1.2)
                   const frame = new Sprite(tex)
-                  configureSprite(frame, sx, sy, frameW * 2, frameH * 2, !isAllocated && ['ClassStart', 'AscendClassStart'].includes(node.type) ? 0.68 : 1)
+                  configureSprite(frame, sx, sy, frameW * 2, frameH * 2, !isAllocated && node.type === 'AscendClassStart' ? 0.68 : 1)
                   nodeLayer.addChild(frame)
                   addNodeCullTarget(id, frame)
                   drewSprite = true

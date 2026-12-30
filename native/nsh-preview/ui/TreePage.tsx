@@ -7,13 +7,13 @@ import { isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
 import { parseTreeDataResource } from '@/engine/treeDataResource'
 import { Button, Input, Tooltip } from 'nsh/base'
 import { NativeTreeCanvas } from './NativeTreeCanvas'
-import type { TreeGraphics } from './nativeTree'
+import { treeGraphics, type TreeGraphics } from './nativeTree'
 import { Command, focusRing, Icon } from './WorkbenchShell'
 import { EquipmentReplacementPicker } from './EquipmentReplacementPicker'
 import type { MarketRealm } from '@/types/market'
 import { CharacterSummary, type EquipmentCalculation } from './EquipmentSummary'
 import { loadGameTranslations } from './plannerAsset'
-import { getAttributeNodeDisplay } from '@/engine/attributeNodes'
+import { getPassiveNodeDisplay } from '@/engine/attributeNodes'
 import { translateClassName } from '@/i18n/classNames'
 import { getLocalizedNodeDisplay, isTranslationLoaded, type Language, type PassiveLookup } from '@/i18n/translationLoader'
 import type { TreeData } from '@/types/tree'
@@ -21,7 +21,7 @@ import type { JewelRadiusSnapshot } from '@/types/jewelRadius'
 import type { TreeCanvasMessage, TreeRenderSnapshot } from '../tree/protocol'
 import { Action, Caption, Field, row } from './controls'
 import type { Translate } from '@/i18n/desktop'
-import { ascendancyEdit, classEdit, createTreeSnapshot, isJewelSocket, jewelEdit, searchTreeNodes, treeEdit } from './treeEdits'
+import { ascendancyEdit, classEdit, createTreeSnapshot, isJewelSocket, jewelEdit, jewelRadiusKey, searchTreeNodes, treeEdit } from './treeEdits'
 
 const WebTreeCanvas = nativeComponent<{ snapshot: TreeRenderSnapshot }, { action: TreeCanvasMessage; status: string }>(
   'superpoe.passive-tree', { props: ['snapshot'], events: ['action', 'status'] },
@@ -80,7 +80,7 @@ export function TreePage(props: EquipmentCalculation & {
   const radiusChoice = signal<number | null>(null)
   const radiusDrawn = signal<Extract<TreeCanvasMessage, { type: 'tree.radiusDrawn' }> | null>(null)
   const radiusStatus = signal('')
-  const inspectedRadius = signal<{ session: ActiveBuildSession; revision: number; data: JewelRadiusSnapshot } | null>(null)
+  const inspectedRadius = signal<{ session: ActiveBuildSession; key: string; data: JewelRadiusSnapshot } | null>(null)
   const raw = signal('')
   const editingJewel = signal(false)
   const binding = signal(false)
@@ -106,23 +106,36 @@ export function TreePage(props: EquipmentCalculation & {
     if (!active) return
     void Promise.all([
       host.call<string>('tree.data', { version: active }),
-      host.call<string | null>('tree.graphics', { version: active }),
+      host.call<{ index: string; aliases: string } | null>('tree.graphics', { version: active }),
     ]).then(([value, graphics]) => {
       if (request === loading) loaded.set({ version: active, data: parseTreeDataResource(JSON.parse(value), active),
-        graphics: graphics ? JSON.parse(graphics) : null })
+        graphics: graphics ? treeGraphics(graphics.index, graphics.aliases) : null })
     }).catch((error: unknown) => {
       if (request === loading) status.set(String(error))
     })
   })
 
+  const projection = computed(() => {
+    props.revision
+    const current = loaded()
+    if (!current || current.version !== version()) return null
+    try { return createTreeSnapshot(props.session, sessionId, current.data, props.language, mode(), '') }
+    catch (error) { props.reject(error); return null }
+  })
   const selectedNode = () => loaded()?.data.nodes[selection() ?? '']
   const socket = () => isJewelSocket(selectedNode()) ? selection() : null
   const radiusEligible = computed(() => !props.hidden && jewelPicker() && isJewelRadiusSocket(selectedNode()))
+  const radiusKey = computed(() => {
+    if (props.hidden) return null
+    const state = projection()
+    return state && jewelRadiusKey(loaded()!.data, state, specs()!.activeSpecIndex, radiusEligible())
+  })
   const radiusData = computed(() => {
     const result = inspectedRadius()
-    return radiusEligible() && result?.session === props.session && result.revision === props.revision ? result.data : undefined
+    return result?.session === props.session && result.key === radiusKey() ? result.data : undefined
   })
   const radiusPreview = computed(() => {
+    if (!radiusEligible()) return undefined
     const nodeId = socket()
     const radiusIndex = radiusChoice()
     return nodeId && radiusIndex !== null && radiusData()?.definitions.some((item) => item.index === radiusIndex)
@@ -130,12 +143,12 @@ export function TreePage(props: EquipmentCalculation & {
   })
   effect(() => {
     const request = ++radiusRequest
-    if (!radiusEligible() || radiusData()) return
+    const key = radiusKey()
+    if (!key || radiusData()) return
     const session = props.session
-    const revision = props.revision
     radiusStatus.set(props.t('build.readingPoBJewelRadiiProgress'))
     void host.call<JewelRadiusSnapshot>('tree.jewelRadius', { xml: session.object.toXml() }, { timeout: 0 }).then((data) => {
-      if (request === radiusRequest) inspectedRadius.set({ session, revision, data })
+      if (request === radiusRequest) inspectedRadius.set({ session, key, data })
     }).catch((error: unknown) => {
       if (request === radiusRequest) radiusStatus.set(String(error))
     })
@@ -160,13 +173,6 @@ export function TreePage(props: EquipmentCalculation & {
   const matches = computed(() => {
     const data = loaded()?.data
     return data ? searchTreeNodes(data, props.language, query(), preview()) : []
-  })
-  const projection = computed(() => {
-    props.revision
-    const current = loaded()
-    if (!current || current.version !== version()) return null
-    try { return createTreeSnapshot(props.session, sessionId, current.data, props.language, mode(), '') }
-    catch (error) { props.reject(error); return null }
   })
   const snapshot = computed(() => {
     sync()
@@ -346,8 +352,9 @@ export function TreePage(props: EquipmentCalculation & {
   function describe(id: string) {
     const node = loaded()?.data.nodes[id]
     if (!node) return null
-    const attribute = getAttributeNodeDisplay(node, projection()?.nodeAttributeSelections[id])
-    return getLocalizedNodeDisplay({ ...node, name: attribute.name, stats: attribute.stats }, props.language, preview())
+    const state = projection()
+    const display = getPassiveNodeDisplay(node, state?.nodeAttributeSelections[id], classes()[state?.classId ?? '']?.name)
+    return getLocalizedNodeDisplay({ ...node, ...display }, props.language, preview())
   }
   const display = computed(() => describe(selection() ?? ''))
   const detail = () => jewelPicker() || !!selectedNode()

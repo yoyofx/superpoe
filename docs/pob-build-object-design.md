@@ -281,7 +281,7 @@ interface BuildRecord {
 - [x] 技能页在多 SkillSet 构筑中提供 active SkillSet 选择，并以对象命令触发重新读取和计算。
 - [x] ItemSet/武器组切换和 Tree 计算投影保留未选中的 ItemSet、插槽引用以及全部 ConfigSet；对象专项测试覆盖 activeConfigSet 不被改写。
 - [x] 将天赋节点分配、武器组节点、属性节点、天赋珠宝和专精效果迁移为对象命令；产品当前只使用一套活动 Spec。
-- [x] 天赋珠宝绑定已接入对象命令：仅允许已分配的珠宝孔操作；装备仓库中由 PoB 标准化类别确认的 Jewel 可绑定、替换和解除，绑定时新增 Item 并保留旧 Item/未知 XML 内容。
+- [x] 天赋珠宝绑定已接入对象命令：仅允许已分配的珠宝孔操作；装备仓库中由 PoB 标准化类别确认的 Jewel 可绑定、替换和解除，绑定时新增 Item 并保留旧 Item/未知 XML 内容。只有天赋树的新构筑首次绑定时会创建缺失的 `<Items>`，存在多个 `<Items>` 时仍拒绝写入。
 - [x] 页面运行时不再直接依赖 `importedBuildCode`；正常构筑通过 active `PobBuildObject` getter 读取，旧 Code 仅作为加载失败时的兼容 fallback。
 - [x] 天赋树导入和编辑遵循无损投影边界：保留并绘制 XML 节点，显式取消只移除目标节点，最终有效性和计算交由 PoB Lua。
 - [x] WeGame 已确认的 7 类装备词条兼容规则已集中在 Item 入口，并覆盖显示、保存、导出和 Lua 计算路径。

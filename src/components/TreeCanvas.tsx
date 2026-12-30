@@ -3,7 +3,8 @@ import { useRef, useEffect, useCallback, useState } from 'react'
 
 
 import { useTreeStore } from '@/store/treeStore'
-import { getAttributeNodeDisplay } from '@/engine/attributeNodes'
+import { getPassiveNodeDisplay } from '@/engine/attributeNodes'
+import { CLASS_START_MARKER } from '@/engine/treeRenderShared'
 
 
 
@@ -895,6 +896,13 @@ export function TreeCanvas() {
 
 
       const [sx, sy] = nodeScreenCache.get(id)!
+      if (node.type === 'ClassStart') {
+        ctx.fillStyle = implicitRoots.has(id) ? CLASS_START_MARKER.active : CLASS_START_MARKER.inactive
+        for (const [x, y, w, h] of CLASS_START_MARKER.rectangles) {
+          ctx.fillRect(sx + x * zoom, sy + y * zoom, w * zoom, h * zoom)
+        }
+        continue
+      }
 
 
 
@@ -975,7 +983,7 @@ export function TreeCanvas() {
       let ddsIconInfo: SpriteInfo | null = null
       let ddsFrameInfo: SpriteInfo | null = null
       if (ddsReady && spriteLoader.isAvailable()) {
-        const displayNode = getAttributeNodeDisplay(node, nodeAttributeSelections[id])
+        const displayNode = getPassiveNodeDisplay(node, nodeAttributeSelections[id], clsData2?.name)
         if (displayNode.icon) {
           const info = spriteLoader.getByIconPath(displayNode.icon)
           if (info) {
@@ -1014,7 +1022,7 @@ export function TreeCanvas() {
         ctx.globalAlpha = 1
         if (useNodeDetails && ddsFrame && ddsFrameInfo) {
           const [frameW, frameH] = assetHalfSize(node.targetSize?.overlay, r * 1.2, r * 1.2, zoom)
-          if (!isAllocated && !isHovered && !isSelected && ['ClassStart', 'AscendClassStart'].includes(node.type)) {
+          if (!isAllocated && !isHovered && !isSelected && node.type === 'AscendClassStart') {
             ctx.filter = 'brightness(0.5)'
           }
           drawCenteredSprite(ctx, ddsFrame, ddsFrameInfo, sx, sy, frameW, frameH)

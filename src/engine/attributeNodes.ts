@@ -13,23 +13,23 @@ export function nextAttributeSelection(current?: AttributeSelection): AttributeS
   return 1
 }
 
-export function getAttributeNodeDisplay(
+export function getPassiveNodeDisplay(
   node: TreeNode,
   selection?: AttributeSelection,
+  className?: string,
 ): Pick<TreeNode, 'name' | 'icon' | 'stats'> {
-  if (!node.isAttribute || !selection) {
-    return { name: node.name, icon: node.icon, stats: node.stats || [] }
-  }
-
-  const option = node.options?.[selection]
+  const classOption = node.isSwitchable && className ? node.options?.[className] : undefined
+  const attributeOption = node.isAttribute && selection ? node.options?.[selection] : undefined
+  const option = attributeOption ?? classOption
   if (!option) {
     return { name: node.name, icon: node.icon, stats: node.stats || [] }
   }
 
+  const stats = attributeOption && !attributeOption.stats?.length ? node.stats : option.stats
   return {
     name: option.name || node.name,
     icon: option.icon || node.icon,
-    stats: option.stats?.length ? option.stats : node.stats || [],
+    stats: stats ?? node.stats ?? [],
   }
 }
 

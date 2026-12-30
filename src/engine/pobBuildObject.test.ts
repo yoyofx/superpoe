@@ -269,6 +269,21 @@ describe('PobBuildObject', () => {
     expect(object.getTreeState().jewelSockets).toEqual({ '300': '15' })
   })
 
+  it('creates Items on the first jewel binding of a tree-only build and restores the empty snapshot', () => {
+    const xml = '<PathOfBuilding2><Tree activeSpec="1"><Spec treeVersion="1_0" nodes="32671"/></Tree></PathOfBuilding2>'
+    const object = PobBuildObject.fromXml(xml)
+    const before = object.toXml()
+    const raw = 'Rarity: UNIQUE\nControlled Metamorphosis\nDiamond\nRadius: Variable\nOnly affects Passives in Medium Ring'
+    const command = { type: 'bind-tree-jewel-raw', nodeId: '32671', raw } as const
+    expect(object.apply(command).changed).toBe(true)
+    expect(object.getPassiveJewelItems()['32671'].lines).toContain('Radius: Variable')
+    expect(object.getPassiveJewelRaw('32671')?.raw).toBe(raw)
+    object.restoreXml(before)
+    expect(object.toXml()).toBe(before)
+    const duplicate = PobBuildObject.fromXml(xml.replace('<Tree ', '<Items/><Items/><Tree '))
+    expect(() => duplicate.apply(command)).toThrow('2 Items sections')
+  })
+
   it('adds a raw jewel item and binds it without dropping existing XML content', () => {
     const object = PobBuildObject.fromXml('<?xml version="1.0"?><PathOfBuilding2><Items><Item id="2">Rarity: RARE\nOld Jewel\nCrimson Jewel\nImplicits: 0</Item><ItemSet id="1"><Slot name="Weapon 1" itemId="2"/></ItemSet></Items><Tree activeSpec="1"><Spec treeVersion="0_5" nodes="100"/></Tree><Unknown value="keep"/></PathOfBuilding2>')
 

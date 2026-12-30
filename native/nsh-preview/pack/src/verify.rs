@@ -248,6 +248,19 @@ fn verify_textures(
     if lite {
         println!("PASS Lite DDS: {resized} resized decorative textures");
     }
+    if tree.join("assets/tree-bg").is_dir() {
+        for name in relative_files(&tree, "assets/tree-bg")? {
+            let source = fs::read(tree.join(&name))?;
+            let packaged = read_archive(archive, &format!("{archive_root}{name}"))?;
+            if source != packaged {
+                let kind = crate::resources::lite_background_level(&name)
+                    .filter(|_| lite)
+                    .with_context(|| format!("Background level changed: {name}"))?;
+                images::check(&source, &packaged, kind)
+                    .with_context(|| format!("Background level verification failed: {name}"))?;
+            }
+        }
+    }
     Ok((logical.len(), targets.len(), staged_dds.len()))
 }
 

@@ -1,13 +1,11 @@
 import { Assets, Rectangle, Texture } from 'pixi.js'
+import { connectorUrl, type ConnectorPrefix, type ConnectorRenderState, type ConnectorState } from './treeRenderShared'
 import type { SpriteInfo } from '@/engine/spriteLoader'
 
 import { FALLBACK_TREE_VERSIONS } from '@/engine/treeDataResource'
 
 const FALLBACK_VERSION = FALLBACK_TREE_VERSIONS[1]
 
-type ConnectorState = 'normal' | 'intermediate' | 'intermediateactive'
-type ConnectorRenderState = 'Normal' | 'Intermediate' | 'Active'
-type ConnectorPrefix = 'Character' | 'CharacterAscendancy' | 'CharacterPlanned'
 type TextureQuality = 'detail' | 'smooth'
 
 const textureCache = new Map<string, Promise<Texture>>()
@@ -26,44 +24,6 @@ function configureTextureQuality(texture: Texture, quality: TextureQuality): Tex
   source.maxAnisotropy = 4
   source.update()
   return texture
-}
-
-function connectorStateName(state: ConnectorRenderState): ConnectorState {
-  if (state === 'Active') return 'intermediateactive'
-  if (state === 'Intermediate') return 'intermediate'
-  return 'normal'
-}
-
-function normalizeConnectorPrefix(connectionArt: string | boolean): ConnectorPrefix {
-  if (typeof connectionArt === 'string') {
-    if (connectionArt.includes('Ascendancy')) return 'CharacterAscendancy'
-    if (connectionArt.includes('Planned')) return 'CharacterPlanned'
-  } else if (connectionArt) {
-    return 'CharacterAscendancy'
-  }
-  return 'Character'
-}
-
-function connectorUrl(version: string, connectionArt: string | boolean, type: string, state: ConnectorRenderState): string {
-  const prefix = normalizeConnectorPrefix(connectionArt)
-  const suffix = String(parseConnectorOrbit(type))
-  return `/assets/connectors/${version}/${prefix}_orbit_${connectorStateName(state)}${suffix}.png`
-}
-
-function parseConnectorOrbit(type: string): number {
-  if (type === 'LineConnector') return 0
-  const match = /^Orbit(\d+)$/.exec(type)
-  const orbit = match ? Number(match[1]) : 0
-  if (orbit === 1) return 9
-  if (orbit === 2) return 8
-  if (orbit === 3) return 6
-  if (orbit === 4) return 5
-  if (orbit === 5) return 4
-  if (orbit === 6) return 3
-  if (orbit === 7) return 7
-  if (orbit === 8) return 2
-  if (orbit === 9) return 1
-  return orbit
 }
 
 function orbitUrl(version: string, state: ConnectorState, orbitIndex: number): string {

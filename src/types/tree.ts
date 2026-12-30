@@ -222,7 +222,7 @@ export interface TreeNode {
 
   isSwitchable?: boolean
 
-  options?: Record<number, TreeNodeOption>
+  options?: Record<string, TreeNodeOption>
 
 
 

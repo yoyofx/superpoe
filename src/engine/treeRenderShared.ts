@@ -23,6 +23,12 @@ export const NODE_COLOR: Record<string, string> = {
 }
 
 const ASCENDANCY_CENTER_MARGIN = 300
+export const CLASS_START_MARKER = {
+  active: '#f2d78b',
+  inactive: '#76674c',
+  rectangles: [[-25, -7, 50, 14], [-7, -25, 14, 50]],
+} as const
+
 const BGTREE_VISIBLE_DIAMETER_RATIO = 0.8
 
 export interface AscendancyProjection {
@@ -97,4 +103,46 @@ export function shouldProjectConnector(connector: TreeConnectorQuad, projection:
 export function isExternalAscendancyConnector(node1?: TreeNode, node2?: TreeNode): boolean {
   if (!node1 || !node2) return false
   return Boolean(node1.ascendancyName) !== Boolean(node2.ascendancyName)
+}
+
+export type ConnectorState = 'normal' | 'intermediate' | 'intermediateactive'
+export type ConnectorRenderState = 'Normal' | 'Intermediate' | 'Active'
+export type ConnectorPrefix = 'Character' | 'CharacterAscendancy' | 'CharacterPlanned'
+
+function connectorStateName(state: ConnectorRenderState): ConnectorState {
+  if (state === 'Active') return 'intermediateactive'
+  if (state === 'Intermediate') return 'intermediate'
+  return 'normal'
+}
+
+function normalizeConnectorPrefix(connectionArt: string | boolean): ConnectorPrefix {
+  if (typeof connectionArt === 'string') {
+    if (connectionArt.includes('Ascendancy')) return 'CharacterAscendancy'
+    if (connectionArt.includes('Planned')) return 'CharacterPlanned'
+  } else if (connectionArt) {
+    return 'CharacterAscendancy'
+  }
+  return 'Character'
+}
+
+export function connectorUrl(version: string, connectionArt: string | boolean, type: string, state: ConnectorRenderState): string {
+  const prefix = normalizeConnectorPrefix(connectionArt)
+  const suffix = String(parseConnectorOrbit(type))
+  return `/assets/connectors/${version}/${prefix}_orbit_${connectorStateName(state)}${suffix}.png`
+}
+
+function parseConnectorOrbit(type: string): number {
+  if (type === 'LineConnector') return 0
+  const match = /^Orbit(\d+)$/.exec(type)
+  const orbit = match ? Number(match[1]) : 0
+  if (orbit === 1) return 9
+  if (orbit === 2) return 8
+  if (orbit === 3) return 6
+  if (orbit === 4) return 5
+  if (orbit === 5) return 4
+  if (orbit === 6) return 3
+  if (orbit === 7) return 7
+  if (orbit === 8) return 2
+  if (orbit === 9) return 1
+  return orbit
 }
