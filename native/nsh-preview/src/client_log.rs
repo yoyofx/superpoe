@@ -57,7 +57,7 @@ pub fn select(path: &Path, settings: &Path) -> io::Result<Tail> {
         ));
     }
     let mut tail = Tail::default();
-    tail.poll(path, |_| {})?;
+    tail.poll(path, |_, _| {})?;
     let entry = Settings {
         version: 1,
         path: path.to_path_buf(),
@@ -114,6 +114,7 @@ fn open_log(path: &Path) -> io::Result<(File, FileIdentity, u64)> {
 struct Cursor {
     identity: FileIdentity,
     offset: u64,
+    mark: u64,
     remainder: Vec<u8>,
     discard_line: bool,
 }
@@ -128,17 +129,19 @@ impl Cursor {
         Ok(Self {
             identity,
             offset: len,
+            mark: len,
             remainder: Vec::new(),
             discard_line: last != [b'\n'],
         })
     }
 
-    fn consume(&mut self, data: &[u8], on_line: &mut impl FnMut(&str)) {
-        for &byte in data {
+    fn consume(&mut self, data: &[u8], on_line: &mut impl FnMut(&str, bool)) {
+        for (i, &byte) in data.iter().enumerate() {
             if byte == b'\n' {
                 if !self.discard_line {
                     if let Ok(line) = std::str::from_utf8(&self.remainder) {
-                        on_line(line.trim_end_matches('\r'));
+                        let start = self.offset + i as u64 - self.remainder.len() as u64;
+                        on_line(line.trim_end_matches('\r'), start >= self.mark);
                     }
                 }
                 self.discard_line = false;
@@ -151,6 +154,7 @@ impl Cursor {
                 }
             }
         }
+        self.offset += data.len() as u64;
     }
 }
 
@@ -158,8 +162,15 @@ impl Cursor {
 pub struct Tail(Option<Cursor>);
 
 impl Tail {
-    /// Returns true if a new file generation was positioned at EOF.
-    pub fn poll(&mut self, path: &Path, mut on_line: impl FnMut(&str)) -> io::Result<bool> {
+    /// Mark the start of chapter tracking without skipping unread map events.
+    pub fn mark_end(&mut self, path: &Path) {
+        if let Some(cursor) = &mut self.0 {
+            cursor.mark = std::fs::metadata(path).map_or(u64::MAX, |info| info.len());
+        }
+    }
+
+    /// The callback flag is true for lines begun after the mark. A new file starts at EOF.
+    pub fn poll(&mut self, path: &Path, mut on_line: impl FnMut(&str, bool)) -> io::Result<bool> {
         let (mut file, identity, len) = open_log(path)?;
         let Some(current) = self
             .0
@@ -169,12 +180,14 @@ impl Tail {
             self.0 = Some(Cursor::at_end(&mut file, identity, len)?);
             return Ok(true);
         };
+        if current.mark == u64::MAX {
+            current.mark = len;
+        }
         if current.offset < len {
             file.seek(SeekFrom::Start(current.offset))?;
             let mut chunk = [0; 64 * 1024];
             let limit = (len - current.offset).min(chunk.len() as u64) as usize;
             let read = file.read(&mut chunk[..limit])?;
-            current.offset += read as u64;
             current.consume(&chunk[..read], &mut on_line);
         }
         Ok(false)

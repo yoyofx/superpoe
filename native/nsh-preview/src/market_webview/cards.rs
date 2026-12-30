@@ -5,6 +5,8 @@ use serde::Deserialize;
 use webview2_com::DevToolsProtocolEventReceivedEventHandler;
 
 const SCRIPT: &str = include_str!(concat!(env!("OUT_DIR"), "/market-cards.js"));
+static PAGE_LABELS: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| embedded_text!("market-page.json"));
 const WORLD: &str = "superpoe-market-cards";
 const BINDING: &str = "superpoeMarketCard";
 
@@ -150,13 +152,7 @@ impl Market {
             || trade.clone(),
             |_| format!("/start/{}", self.realm.profile()),
         );
-        let labels = if self.realm == Realm::Cn && self.smoke.is_none() {
-            json!({"idle":"收藏到装备仓库", "pending":"正在核验挂单…", "saved":"已收藏到装备仓库", "failed":"重试收藏挂单"})
-        } else {
-            json!({"idle":"Save listing to equipment library", "pending":"Verifying listing…",
-                "saved":"Listing saved to equipment library", "failed":"Retry saving listing"})
-        };
-        let config = json!({"origin":self.routes.origin(), "realm":self.realm.profile(), "trade":trade, "home":home, "labels":labels});
+        let config = json!({"origin":self.routes.origin(), "realm":self.realm.profile(), "trade":trade, "home":home});
         let weak = Rc::downgrade(self);
         let view = core.clone();
         let start = devtools(core, "Page.getFrameTree", json!({}), move |result| {
@@ -222,10 +218,11 @@ impl Market {
                         }
                         market.card_context.set(Some(context));
                         let script = format!(
-                            "{}\nmarketCards.install({config}, {}(), {})",
+                            "{}\nmarketCards.install({config}, {}(), {}, {})",
                             SCRIPT.trim_end(),
                             LISTING_REFS.trim_end(),
-                            market.affix_labels.borrow()
+                            market.affix_labels.borrow(),
+                            PAGE_LABELS.as_str()
                         );
                         let _ = devtools(
                             &browser,

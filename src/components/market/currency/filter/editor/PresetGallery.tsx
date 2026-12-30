@@ -2,13 +2,14 @@ import { useState } from 'react'
 import type { FilterEffectPreset } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
-import { describeEffects, itemLabelOf, stripPreset } from '../shared/effects'
+import { describeEffects, itemLabelOf } from '../shared/effects'
 import { LootScene } from '../shared/LootScene'
 import { SearchInput } from '../shared/ui'
 
 function PresetCard({ preset, active, onSelect }: { preset: FilterEffectPreset; active: boolean; onSelect: () => void }) {
   const l = useFilterLabel()
   const catalog = useLiveFilterStore((state) => state.catalog)
+  const description = describeEffects(l.language(), preset)
   const sources = preset.sourceItemIds ?? []
   const source = sources.length === 1
     ? itemLabelOf(catalog, sources[0])
@@ -17,8 +18,8 @@ function PresetCard({ preset, active, onSelect }: { preset: FilterEffectPreset; 
       : l('Fixed effects', '固定特效', '固定特效')
   return (
     <button type="button" onClick={onSelect} aria-pressed={active} className={`fl-preset-card ${active ? 'fl-preset-card-on' : ''}`}>
-      <LootScene effects={stripPreset(preset)} label={l('Sample', '示例', '範例')} compact />
-      <span className="fl-preset-card-desc" title={describeEffects(l, stripPreset(preset))}>{describeEffects(l, stripPreset(preset))}</span>
+      <LootScene effects={preset} label={l('Sample', '示例', '範例')} compact />
+      <span className="fl-preset-card-desc" title={description}>{description}</span>
       <span className="fl-preset-card-source" title={source}>{source}</span>
     </button>
   )
@@ -31,7 +32,7 @@ export function PresetGallery({ presets, selectedId, onSelect }: { presets: Filt
   const [query, setQuery] = useState('')
   const search = query.trim().toLocaleLowerCase()
   const filtered = search
-    ? presets.filter((preset) => describeEffects(l, stripPreset(preset)).toLocaleLowerCase().includes(search) ||
+    ? presets.filter((preset) => describeEffects(l.language(), preset).toLocaleLowerCase().includes(search) ||
         preset.sourceItemIds?.some((id) => itemLabelOf(catalog, id).toLocaleLowerCase().includes(search)))
     : presets
 

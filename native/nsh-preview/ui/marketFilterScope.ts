@@ -42,7 +42,6 @@ export function filterScope(context?: MarketStatContext) {
   const allowed = scope.ids && new Set(scope.ids)
   return {
     ...scope,
-    label: current?.selectionLabel || current?.item?.type || current?.categoryLabel || current?.category,
     outside: (id?: string) => !!(id && allowed && !allowed.has(id)),
     tiers: (id?: string) => id && allowed?.has(id) ? resolveMarketStatTiers(current, scope, data, id) : [],
   }

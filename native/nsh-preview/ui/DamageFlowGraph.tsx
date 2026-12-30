@@ -6,7 +6,7 @@ import type { DamageStructureReportData, SourceType } from '@/engine/damageStruc
 import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, row } from './controls'
 import { Command } from './WorkbenchShell'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { interfacePoint } from './interfaceScale'
 
 type Edge = GraphModel['edges'][number]
@@ -19,7 +19,7 @@ function sourceText(source: string, type?: SourceType) {
 }
 
 function transferKind(kind: 'gain' | 'conversion', t: Translate) {
-  return kind === 'gain' ? t('Gain as extra', '额外获得', '額外獲得', '추가 획득') : t('Conversion', '转换', '轉換', '변환')
+  return kind === 'gain' ? t('analysis.gainAsExtra') : t('analysis.conversion')
 }
 
 function nodeSources(node: GraphNodeModel, data: DamageStructureReportData, edges: Edge[], language: Language) {
@@ -128,20 +128,20 @@ export function DamageFlowGraph(props: {
     <View style={{ padding: 10, gap: 8, borderWidth: 1, borderColor: '#5e5038', borderRadius: 3, backgroundColor: '#1b1914' }}>
       <View style={{ ...row, justifyContent: 'space-between' }}>
         <View style={{ gap: 4, flexGrow: 1, minWidth: 0 }}>
-          <Text style={{ color: '#e9d6aa', fontSize: 18, fontWeight: '700' }}>{t('Damage calculation flow', '伤害计算流图', '傷害計算流圖', '피해 계산 흐름')}</Text>
+          <Text style={{ color: '#e9d6aa', fontSize: 18, fontWeight: '700' }}>{t('analysis.damageCalculationFlow')}</Text>
           <Caption value={props.form && props.form !== props.data.skillName ? `${props.data.skillName} · ${props.form}` : props.data.skillName} />
         </View>
-        <Command label={t('Close calculation graph', '关闭伤害计算图', '關閉傷害計算圖', '피해 계산 그래프 닫기')} onPress={props.onClose} />
+        <Command label={t('analysis.closeCalculationGraph')} onPress={props.onClose} />
       </View>
       <View style={row}>
-        <Action label="−" accessibilityLabel={t('Zoom graph out', '缩小流图', '縮小流圖', '그래프 축소')} onPress={() => zoomBy(0.8)} />
+        <Action label="−" accessibilityLabel={t('analysis.zoomGraphOut')} onPress={() => zoomBy(0.8)} />
         <Caption value={`${Math.round(view().zoom * 100)}%`} color="#d9c28e" />
-        <Action label="+" accessibilityLabel={t('Zoom graph in', '放大流图', '放大流圖', '그래프 확대')} onPress={() => zoomBy(1.25)} />
-        <Action label={t('Fit graph', '适应窗口', '適應視窗', '화면에 맞추기')} onPress={() => camera.set(null)} />
+        <Action label="+" accessibilityLabel={t('analysis.zoomGraphIn')} onPress={() => zoomBy(1.25)} />
+        <Action label={t('analysis.fitGraph')} onPress={() => camera.set(null)} />
       </View>
     </View>
     <View style={{ flex: 1, minHeight: 0, flexDirection: compact() ? 'column' : 'row', gap: 8 }}>
-      <View role="group" accessibilityLabel={t('Damage graph viewport', '伤害流图视口', '傷害流圖視窗', '피해 그래프 영역')}
+      <View role="group" accessibilityLabel={t('analysis.damageGraphViewport')}
         style={{ flex: 1, minWidth: 0, minHeight: compact() ? 168 : 0, overflow: 'hidden', borderWidth: 1,
           borderColor: '#4b4333', borderRadius: 3, backgroundColor: '#0d0f0d' }}
       onLayout={({ bounds }) => {
@@ -230,16 +230,16 @@ export function DamageFlowGraph(props: {
     </View>
       <View style={{ width: compact() ? '100%' : 280, height: compact() ? 158 : undefined, minHeight: 0, gap: 6,
         backgroundColor: '#171813', borderWidth: 1, borderColor: '#4b4333', padding: 10, borderRadius: 3 }}>
-      <Caption color="#dec893" value={selected() ? `${t('Selected node', '选中节点', '選中節點', '선택한 노드')}: ${selected()!.title}`
-        : t('Select a node to inspect its damage and sources.', '选择节点查看伤害和来源明细。', '選擇節點查看傷害和來源明細。', '노드를 선택하여 피해와 출처를 확인하세요.')} />
+      <Caption color="#dec893" value={selected() ? `${t('analysis.selectedNode')}: ${selected()!.title}`
+        : t('analysis.selectANodeToInspectItsDamageAndSources')} />
       <If when={selected()}>
         <Scroll ref={view => { detailsScroll = view }} style={{ flex: 1 }}>
           <View style={{ gap: 5 }}>
             <Caption value={`${selected()!.value} · ${selected()!.detail}`} />
             <If when={selected()?.meta}><Caption value={selected()!.meta!} /></If>
-            <Caption value={t('Source details', '来源明细', '來源明細', '출처 상세')} />
+            <Caption value={t('analysis.sourceDetails')} />
             {sources().map(source => <Caption value={source} />)}
-            <If when={!sources().length}><Caption value={t('No separate source details for this node.', '此节点没有单独的来源明细。', '此節點沒有單獨的來源明細。', '이 노드에는 별도의 출처 상세 정보가 없습니다.')} /></If>
+            <If when={!sources().length}><Caption value={t('analysis.noSeparateSourceDetailsForThisNode')} /></If>
             {edges().map(edge => <View style={row}>
               {edge.transfer ? <Caption value={transferDescription(edge.transfer)} /> : null}
               <Action label={edge.from === selectedId() ? `→ ${nodes().get(edge.to)?.title}` : `← ${nodes().get(edge.from)?.title}`}

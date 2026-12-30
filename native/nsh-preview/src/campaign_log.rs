@@ -6,14 +6,14 @@ use crate::{
     library,
     map_timer::{self, State},
 };
-use nsh_engine::HostChannel;
+use nsh_engine::{HostCall, HostChannel};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex, mpsc},
     thread,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 pub const COMMANDS: [&str; 2] = ["campaignTimer.tracking", "campaignTimer.setTracking"];
@@ -21,7 +21,7 @@ pub const COMMANDS: [&str; 2] = ["campaignTimer.tracking", "campaignTimer.setTra
 pub(crate) const SETTINGS: &str = "map-timer.json";
 #[cfg(target_os = "macos")]
 pub(crate) const SETTINGS: &str = "story-log.v1.json";
-const TRACKING: &str = "campaign-log-tracking-v1.json";
+pub(crate) const TRACKING: &str = "campaign-log-tracking-v1.json";
 
 #[derive(Deserialize, Serialize)]
 struct TrackingSettings {
@@ -46,7 +46,29 @@ enum Command {
     Select(PathBuf, mpsc::Sender<Result<(), String>>),
     Tracking(bool, mpsc::Sender<Result<bool, String>>),
     Campaign(campaign_timer::Request),
+    Map(map_timer::Action, Instant, HostCall),
     Stop,
+}
+
+// Buttons act immediately. A pointer press waits for a possible double click in the UI.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum TimerInput<T> {
+    Button(T),
+    Dial {
+        action: T,
+        #[serde(rename = "delayMs")]
+        delay_ms: u16,
+    },
+}
+
+pub fn timer_input<T: serde::de::DeserializeOwned>(
+    data: serde_json::Value,
+) -> Result<(T, u64), serde_json::Error> {
+    Ok(match serde_json::from_value(data)? {
+        TimerInput::Button(action) => (action, 0),
+        TimerInput::Dial { action, delay_ms } => (action, u64::from(delay_ms)),
+    })
 }
 
 pub struct CampaignLog {
@@ -70,6 +92,20 @@ impl CampaignLog {
         });
         let state = map_timer::bind_snapshot(host);
         let (commands, receiver) = mpsc::channel();
+        let map_action = commands.clone();
+        host.handle(map_timer::COMMANDS[2], move |mut call| {
+            let Ok((action, delay)) = timer_input(call.take_data()) else {
+                return call.reject("Invalid map timer action");
+            };
+            let Some(pressed) = Instant::now().checked_sub(Duration::from_millis(delay)) else {
+                return call.reject("Invalid map timer press time");
+            };
+            if let Err(mpsc::SendError(Command::Map(_, _, call))) =
+                map_action.send(Command::Map(action, pressed, call))
+            {
+                call.reject("Map timer is unavailable");
+            }
+        });
         let campaign_action = commands.clone();
         let campaign = campaign_timer::register(host, data, move |request| {
             if let Err(mpsc::SendError(Command::Campaign(request))) =
@@ -111,7 +147,7 @@ impl CampaignLog {
         }
     }
 
-    #[cfg(all(windows, feature = "market"))]
+    #[cfg(any(test, all(windows, feature = "market")))]
     pub fn log_selector(
         &self,
     ) -> impl Fn(PathBuf) -> Result<(), String> + Send + Sync + 'static + use<> {
@@ -152,20 +188,18 @@ fn watch(
     let mut timer = State::default();
     let mut enabled = *tracking.lock().unwrap_or_else(|error| error.into_inner());
     loop {
-        if !enabled {
-            timer.source = "paused";
-        } else if let Some(path) = &path {
+        if let Some(path) = &path {
             timer.update(path, &mut tail, |area| {
-                campaign
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .area_entered(area, campaign_timer::now_ms());
+                if enabled {
+                    campaign
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner())
+                        .area_entered(area, campaign_timer::now_ms());
+                }
             });
-        } else {
-            timer.source = "unconfigured";
+            *state.lock().unwrap_or_else(|error| error.into_inner()) = timer.clone();
         }
-        *state.lock().unwrap_or_else(|error| error.into_inner()) = timer.clone();
-        let command = if enabled && path.is_some() {
+        let command = if path.is_some() {
             match receiver.recv_timeout(POLL) {
                 Ok(command) => command,
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
@@ -178,6 +212,11 @@ fn watch(
         match command {
             Command::Stop => break,
             Command::Campaign(request) => request.apply(&campaign, enabled),
+            Command::Map(action, pressed, call) => {
+                timer.apply(action, pressed);
+                *state.lock().unwrap_or_else(|error| error.into_inner()) = timer.clone();
+                call.resolve(timer.snapshot(Instant::now()));
+            }
             Command::Select(selected, reply) => {
                 let result = if path.as_ref() == Some(&selected) {
                     Ok(())
@@ -185,7 +224,7 @@ fn watch(
                     client_log::select(&selected, &settings).map(|next| {
                         tail = next;
                         path = Some(selected);
-                        timer = State::default();
+                        timer.reset_log();
                         campaign
                             .lock()
                             .unwrap_or_else(|error| error.into_inner())
@@ -200,25 +239,23 @@ fn watch(
                     if next == enabled {
                         return Ok(enabled);
                     }
-                    if !next {
-                        campaign
-                            .lock()
-                            .unwrap_or_else(|error| error.into_inner())
-                            .apply(Action::Pause, campaign_timer::now_ms())?;
-                    }
+                    let now = campaign_timer::now_ms();
                     save_tracking(&tracking_path, next)?;
-                    if !next {
-                        timer.pause(Instant::now());
-                        timer.source = "paused";
-                    } else {
-                        tail = Tail::default();
+                    if next {
                         if let Some(path) = &path {
-                            let _ = tail.poll(path, |_| {});
+                            tail.mark_end(path);
                         }
+                    } else {
+                        let mut timer = campaign.lock().unwrap_or_else(|error| error.into_inner());
+                        if let Err(error) = timer.apply(Action::Pause, now) {
+                            save_tracking(&tracking_path, enabled)
+                                .map_err(|rollback| format!("{error}; {rollback}"))?;
+                            return Err(error);
+                        }
+                        timer.forget_area();
                     }
                     enabled = next;
                     *tracking.lock().unwrap_or_else(|error| error.into_inner()) = enabled;
-                    *state.lock().unwrap_or_else(|error| error.into_inner()) = timer.clone();
                     Ok(enabled)
                 })();
                 let _ = reply.send(result);

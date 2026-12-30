@@ -1,3 +1,4 @@
+import { marketFilterText, marketFilterTitleKey } from '../src/i18n/market.js'
 import { BrowserWindow, WebContentsView, net, shell, type Rectangle, type WebContents } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -521,11 +522,8 @@ export class MarketViewManager {
       text ? translator?.translate(text, includeGame) || text : ''
     const itemAliases = (text: string) => translator?.getItemSearchAliases(text) || []
     const localizedControlLabel = (control: MarketFilterControlView): string => {
-      if (control.field === 'status') {
-        return this.language === 'zh-rCN' ? '交易状态' : this.language === 'zh-rTW' ? '交易狀態'
-          : this.language === 'ko-KR' ? '거래 상태' : 'Trade status'
-      }
-      return localize(control.label, control.tab === 'items')
+      const key = marketFilterTitleKey(control.field, control.label)
+      return key ? marketFilterText(this.language, key) : localize(control.label, control.tab === 'items')
     }
     const localizedContext = view.statContext
       ? {
@@ -666,13 +664,12 @@ export class MarketViewManager {
     if (localizedContext?.item) {
       const item = localizedContext.selectionLabel
         || [localizedContext.item.name, localizedContext.item.type].filter(Boolean).join(' ')
-      statScopeLabel = `${this.language === 'zh-rCN' ? '当前物品' : this.language === 'zh-rTW' ? '目前物品' : this.language === 'ko-KR' ? '현재 아이템' : 'Current item'} · ${localize(item)}`
+      statScopeLabel = `${marketFilterText(this.language, 'market.currentItem')} · ${localize(item)}`
     } else if (localizedContext?.category) {
       const category = localizedContext.categoryLabel || localizedContext.category
-      statScopeLabel = `${this.language === 'zh-rCN' ? '当前类别' : this.language === 'zh-rTW' ? '目前類別' : this.language === 'ko-KR' ? '현재 유형' : 'Current category'} · ${localize(category, false)}`
+      statScopeLabel = `${marketFilterText(this.language, 'market.currentCategory')} · ${localize(category, false)}`
     } else {
-      statScopeLabel = this.language === 'zh-rCN' ? '全部物品词缀' : this.language === 'zh-rTW' ? '全部物品詞綴'
-        : this.language === 'ko-KR' ? '모든 아이템 속성' : 'All item stats'
+      statScopeLabel = marketFilterText(this.language, 'market.allItemStats')
     }
     return {
       ...view,

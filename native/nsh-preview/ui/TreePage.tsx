@@ -5,7 +5,9 @@ import { isJewelRadiusSocket } from '@/engine/jewelRadius'
 import type { AllocMode } from '@/engine/passiveAllocation'
 import { isSinisterJewelSocket } from '@/engine/sinisterJewelSockets'
 import { parseTreeDataResource } from '@/engine/treeDataResource'
-import { Button, Input } from 'nsh/base'
+import { Button, Input, Tooltip } from 'nsh/base'
+import { NativeTreeCanvas } from './NativeTreeCanvas'
+import type { TreeGraphics } from './nativeTree'
 import { Command, focusRing, Icon } from './WorkbenchShell'
 import { EquipmentReplacementPicker } from './EquipmentReplacementPicker'
 import type { MarketRealm } from '@/types/market'
@@ -18,10 +20,10 @@ import type { TreeData } from '@/types/tree'
 import type { JewelRadiusSnapshot } from '@/types/jewelRadius'
 import type { TreeCanvasMessage, TreeRenderSnapshot } from '../tree/protocol'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { ascendancyEdit, classEdit, createTreeSnapshot, isJewelSocket, jewelEdit, searchTreeNodes, treeEdit } from './treeEdits'
 
-const Canvas = nativeComponent<{ snapshot: TreeRenderSnapshot }, { action: TreeCanvasMessage; status: string }>(
+const WebTreeCanvas = nativeComponent<{ snapshot: TreeRenderSnapshot }, { action: TreeCanvasMessage; status: string }>(
   'superpoe.passive-tree', { props: ['snapshot'], events: ['action', 'status'] },
 )
 
@@ -68,7 +70,7 @@ export function TreePage(props: EquipmentCalculation & {
     try { return props.session.object.getTreeSpecStates() } catch { return null }
   })
   const version = computed(() => specs()?.specs[specs()!.activeSpecIndex - 1].treeVersion || '')
-  const loaded = signal<{ version: string; data: TreeData } | null>(null)
+  const loaded = signal<{ version: string; data: TreeData; graphics: TreeGraphics | null } | null>(null)
   const status = signal('')
   const query = signal('')
   const mode = signal<AllocMode>(0)
@@ -99,11 +101,15 @@ export function TreePage(props: EquipmentCalculation & {
     const active = version()
     const request = ++loading
     loaded.set(null)
-    status.set(active ? t('Loading passive tree…', '正在加载天赋树…', '正在載入天賦樹…', '패시브 트리 불러오는 중…')
-      : t('No passive tree spec', '此构筑没有天赋方案', '此構築沒有天賦方案', '패시브 트리 없음'))
+    status.set(active ? t('build.loadingPassiveTreeProgress')
+      : t('build.noPassiveTreeSpec'))
     if (!active) return
-    void host.call<string>('tree.data', { version: active }).then((value) => {
-      if (request === loading) loaded.set({ version: active, data: parseTreeDataResource(JSON.parse(value), active) })
+    void Promise.all([
+      host.call<string>('tree.data', { version: active }),
+      host.call<string | null>('tree.graphics', { version: active }),
+    ]).then(([value, graphics]) => {
+      if (request === loading) loaded.set({ version: active, data: parseTreeDataResource(JSON.parse(value), active),
+        graphics: graphics ? JSON.parse(graphics) : null })
     }).catch((error: unknown) => {
       if (request === loading) status.set(String(error))
     })
@@ -127,7 +133,7 @@ export function TreePage(props: EquipmentCalculation & {
     if (!radiusEligible() || radiusData()) return
     const session = props.session
     const revision = props.revision
-    radiusStatus.set(props.t('Reading PoB jewel radii…', '正在读取 PoB 珠宝半径…', '正在讀取 PoB 珠寶半徑…', 'PoB 주얼 반경을 읽는 중…'))
+    radiusStatus.set(props.t('build.readingPoBJewelRadiiProgress'))
     void host.call<JewelRadiusSnapshot>('tree.jewelRadius', { xml: session.object.toXml() }, { timeout: 0 }).then((data) => {
       if (request === radiusRequest) inspectedRadius.set({ session, revision, data })
     }).catch((error: unknown) => {
@@ -195,7 +201,7 @@ export function TreePage(props: EquipmentCalculation & {
     return entry?.revision === props.revision && entry.socketId === selection() ? entry : null
   })
   const ascendancies = computed(() => loaded()?.data.constants.classes[snapshot()?.classId ?? '']?.ascendancies ?? [])
-  const noAscendancy = () => props.t('No ascendancy', '未选择升华', '未選擇昇華', '전직 없음')
+  const noAscendancy = () => props.t('build.noAscendancy')
   const socketRadius = () => radiusData()?.effects.find((item) => item.socketNodeId === socket())
   const radiusLabel = () => radiusData()?.definitions.find((item) => item.index === socketRadius()?.radiusIndex)?.label ?? socketRadius()?.label
   const currentRadiusDrawn = computed(() => {
@@ -283,14 +289,14 @@ export function TreePage(props: EquipmentCalculation & {
       if (current?.itemId !== jewel.itemId || current.raw !== jewel.raw) return
       if (!['saved', 'source-added', 'unchanged'].includes(result.status)) throw new Error('Jewel not saved')
       if (result.archived) {
-        jewelMessage.set(t('This jewel is archived. Restore it before removing.', '此珠宝已归档，请先恢复收藏再取出。', '此珠寶已封存，請先還原收藏再取出。', '보관된 주얼입니다. 복원한 뒤 제거하세요.'))
+        jewelMessage.set(t('build.thisJewelIsArchivedRestoreItBeforeRemoving'))
         return
       }
       savedJewel.set(true)
       collecting.set(false)
       if (remove) changeJewel()
     } catch {
-      if (request === jewelRequest) jewelMessage.set(t('Could not save the jewel. It remains socketed.', '珠宝收藏失败，已保留镶嵌。', '珠寶收藏失敗，已保留鑲嵌。', '주얼을 저장하지 못해 장착 상태를 유지합니다.'))
+      if (request === jewelRequest) jewelMessage.set(t('build.couldNotSaveTheJewelItRemainsSocketed'))
     } finally { if (request === jewelRequest) collecting.set(false) }
   }
 
@@ -302,7 +308,7 @@ export function TreePage(props: EquipmentCalculation & {
       const state = treeEdit(props.session, sessionId, resource.data, 0,
         { type: 'tree.toggle', nodeId, sessionId, revision: props.revision }, true)
       if (state) applyTreeEdit({ type: 'replace-tree-state', state, section: 'tree' })
-      else props.reject(props.t('This socket is not reachable.', '无法分配这个插槽。', '無法分配這個插槽。', '이 홈에 도달할 수 없습니다.'))
+      else props.reject(props.t('build.thisSocketIsNotReachable'))
     } catch (error) { props.reject(error) }
   }
 
@@ -337,15 +343,16 @@ export function TreePage(props: EquipmentCalculation & {
   const classes = computed(() => loaded()?.data.constants.classes ?? {})
   const player = () => classes()[snapshot()?.classId ?? '']
   const ascendancy = () => ascendancies().find(asc => (asc.id || asc.name) === snapshot()?.ascendancyId)
-  const display = computed(() => {
-    const node = selectedNode()
+  function describe(id: string) {
+    const node = loaded()?.data.nodes[id]
     if (!node) return null
-    const attribute = getAttributeNodeDisplay(node, snapshot()?.nodeAttributeSelections[selection() ?? ''])
+    const attribute = getAttributeNodeDisplay(node, projection()?.nodeAttributeSelections[id])
     return getLocalizedNodeDisplay({ ...node, name: attribute.name, stats: attribute.stats }, props.language, preview())
-  })
+  }
+  const display = computed(() => describe(selection() ?? ''))
   const detail = () => jewelPicker() || !!selectedNode()
   const stats = () => (showStats() ?? width() >= 1000) && (!detail() || width() >= 1050)
-  const searchLabel = () => t('Search passive tree', '搜索天赋', '搜尋天賦', '패시브 검색')
+  const searchLabel = () => t('build.searchPassiveTree')
   function nextMatch() {
     const ids = matches()
     if (!ids.length) return
@@ -371,7 +378,7 @@ export function TreePage(props: EquipmentCalculation & {
   const toolbar = { ...row, paddingHorizontal: 10, paddingVertical: 6, gap: 5, backgroundColor: '#101010', borderBottomWidth: 1, borderColor: '#423b2f' } as const
   function TreeTools() {
     return <View style={{ ...row, flexGrow: 1, flexBasis: width() >= 1620 ? 910 : '100%', paddingVertical: 3, gap: 4 }}>
-      <Command compact icon="PanelLeft" label={t('Character stats', '人物属性', '人物屬性', '캐릭터 능력치')} primary={stats()}
+      <Command compact icon="PanelLeft" label={t('common.characterStats')} primary={stats()}
         onPress={() => { const next = !stats(); if (next && width() < 1050) select(null); showStats.set(next) }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, width: width() < 880 ? 148 : 186,
         borderWidth: 1, borderColor: '#333333', backgroundColor: '#101010', height: 30 }}>
@@ -379,35 +386,35 @@ export function TreePage(props: EquipmentCalculation & {
         <Input accessibilityLabel={searchLabel()} placeholder={searchLabel()} value={query()} onChange={({ value }) => query.set(value)}
           onSubmit={nextMatch} disabled={props.hidden} style={{ flex: 1, minWidth: 0, fontSize: 13, color: '#e9d9b8' }} />
         <If when={query()}>
-          <Button accessibilityLabel={t('Next match', '下一项', '下一項', '다음 결과')} onPress={nextMatch} focusVisibleStyle={focusRing}>
+          <Button accessibilityLabel={t('build.nextMatch')} onPress={nextMatch} focusVisibleStyle={focusRing}>
             <Text style={{ color: '#e0bd78', fontSize: 12 }}>{String(matches().length)}</Text>
           </Button>
-          <Button accessibilityLabel={t('Clear search', '清空搜索', '清空搜尋', '검색 지우기')} onPress={() => query.set('')} focusVisibleStyle={focusRing}><Icon name="X" size={13} /></Button>
+          <Button accessibilityLabel={t('build.clearSearch')} onPress={() => query.set('')} focusVisibleStyle={focusRing}><Icon name="X" size={13} /></Button>
         </If>
       </View>
-      {choose('spec', t('Spec ', '方案 ', '方案 ', '세트 ') + (specs()?.activeSpecIndex ?? 1))}
-      {choose('class', className(player()?.displayName || player()?.name) || t('Class', '职业', '職業', '직업'))}
+      {choose('spec', t('build.specPrefix') + (specs()?.activeSpecIndex ?? 1))}
+      {choose('class', className(player()?.displayName || player()?.name) || t('stats.class'))}
       {choose('ascendancy', className(ascendancy()?.displayName || ascendancy()?.name) || noAscendancy())}
-      <Command compact icon="Pencil" primary={editing()} label={t('Edit tree', '编辑天赋', '編輯天賦', '트리 편집')} disabled={props.hidden} onPress={() => editing.set(!editing())} />
+      <Command compact icon="Pencil" primary={editing()} label={t('build.editTree')} disabled={props.hidden} onPress={() => editing.set(!editing())} />
       <View style={{ flexDirection: 'row', gap: 1 }}>
-        {([0, 1, 2] as const).map(value => <Button accessibilityLabel={value === 0 ? 'All weapons' : 'Weapon ' + value}
+        {([0, 1, 2] as const).map(value => <Button accessibilityLabel={value === 0 ? t('build.allWeapons') : t('build.weaponNumber', { number: value })}
           selected={editing() && mode() === value} disabled={props.hidden || !editing()} onPress={() => mode.set(value)} focusVisibleStyle={focusRing}
           style={{ height: 30, minWidth: 30, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
             borderColor: editing() && mode() === value ? ['#b9954f', '#d74350', '#32c56c'][value] : '#494236',
             backgroundColor: editing() && mode() === value ? ['#3a3020', '#a82734', '#196b3e'][value] : '#161616' }}>
-          <Text style={{ color: editing() && mode() === value ? '#fff2d7' : ['#c4b38e', '#df6670', '#55ca87'][value], fontSize: 13 }}>{value === 0 ? t('All', '通用', '通用', '공통') : value === 1 ? 'I' : 'II'}</Text>
+          <Text style={{ color: editing() && mode() === value ? '#fff2d7' : ['#c4b38e', '#df6670', '#55ca87'][value], fontSize: 13 }}>{value === 0 ? t('build.all') : value === 1 ? 'I' : 'II'}</Text>
         </Button>)}
       </View>
       <View style={{ flexGrow: 1 }} />
-      <Command compact icon="Undo2" label={t('Undo tree edit', '撤销天赋编辑', '復原天賦編輯', '패시브 편집 실행 취소')} onPress={() => restoreTreeEdit('past')} disabled={props.hidden || !history()?.past.length} />
-      <Command compact icon="Redo2" label={t('Redo tree edit', '重做天赋编辑', '重做天賦編輯', '패시브 편집 다시 실행')} onPress={() => restoreTreeEdit('future')} disabled={props.hidden || !history()?.future.length} />
-      <Command compact icon="ZoomOut" label={t('Zoom out', '缩小', '縮小', '축소')} onPress={() => move('out')} />
-      <View tooltip={t('Reset view', '复位视角', '重設視角', '시점 초기화')}>
-        <Command label={Math.round(zoom() * 100) + '%'} accessibilityLabel={t('Reset view', '复位视角', '重設視角', '시점 초기화')} onPress={() => move('reset')} />
+      <Command compact icon="Undo2" label={t('build.undoTreeEdit')} onPress={() => restoreTreeEdit('past')} disabled={props.hidden || !history()?.past.length} />
+      <Command compact icon="Redo2" label={t('build.redoTreeEdit')} onPress={() => restoreTreeEdit('future')} disabled={props.hidden || !history()?.future.length} />
+      <Command compact icon="ZoomOut" label={t('toolbar.zoomOut')} onPress={() => move('out')} />
+      <View tooltip={<Tooltip>{t('build.resetView')}</Tooltip>}>
+        <Command label={Math.round(zoom() * 100) + '%'} accessibilityLabel={t('build.resetView')} onPress={() => move('reset')} />
       </View>
-      <Command compact icon="Maximize" label={t('Fit tree', '适配全树', '顯示全樹', '전체 트리 보기')} onPress={() => move('fit')} />
-      <Command compact icon="ZoomIn" label={t('Zoom in', '放大', '放大', '확대')} onPress={() => move('in')} />
-      <Command compact icon="Gem" label={t('Jewel sockets', '珠宝插槽', '珠寶插槽', '주얼 홈')} primary={jewelPicker()}
+      <Command compact icon="Maximize" label={t('build.fitTree')} onPress={() => move('fit')} />
+      <Command compact icon="ZoomIn" label={t('toolbar.zoomIn')} onPress={() => move('in')} />
+      <Command compact icon="Gem" label={t('build.jewelSockets')} primary={jewelPicker()}
         onPress={() => { const next = !jewelPicker(); select(null); jewelPicker.set(next) }} disabled={props.hidden || !snapshot()} />
     </View>
   }
@@ -416,7 +423,7 @@ export function TreePage(props: EquipmentCalculation & {
     <If when={picker()}>
       <Scroll style={{ maxHeight: '30%', flexShrink: 1 }} contentStyle={toolbar}>
         <If when={picker() === 'spec'}>
-          {specs()?.specs.map((_, index) => <Action label={'Spec ' + (index + 1)} selected={specs()?.activeSpecIndex === index + 1}
+          {specs()?.specs.map((_, index) => <Action label={t('build.specPrefix') + (index + 1)} selected={specs()?.activeSpecIndex === index + 1}
             disabled={props.hidden} onPress={() => {
               if (props.apply({ type: 'set-active-tree-spec', specIndex: index + 1, section: 'tree' })) {
                 treeHistory.set(null); select(null); move('reset')
@@ -438,9 +445,9 @@ export function TreePage(props: EquipmentCalculation & {
             }} />)}
         </If>
         <If when={pendingClass()}>
-          <Caption color="#e0b06b" value={className(classes()[pendingClass()?.id ?? '']?.name) + ' · ' + t('Change class and reset passives and sockets in this spec?', '切换职业会重置当前方案的天赋和珠宝插槽，是否继续？', '切換職業會重設目前方案的天賦和珠寶插槽，是否繼續？', '직업을 변경하고 현재 트리와 주얼 홈을 초기화할까요?')} />
-          <Action label={t('Cancel', '取消', '取消', '취소')} onPress={() => pendingClass.set(null)} />
-          <Action label={t('Change class', '确认切换职业', '確認切換職業', '직업 변경')} disabled={props.hidden || pendingClass()?.revision !== props.revision} onPress={confirmClass} />
+          <Caption color="#e0b06b" value={className(classes()[pendingClass()?.id ?? '']?.name) + ' · ' + t('build.changeClassAndResetPassivesAndSocketsInThisSpec')} />
+          <Action label={t('common.cancel')} onPress={() => pendingClass.set(null)} />
+          <Action label={t('build.changeClass')} disabled={props.hidden || pendingClass()?.revision !== props.revision} onPress={confirmClass} />
         </If>
       </Scroll>
     </If>
@@ -449,26 +456,29 @@ export function TreePage(props: EquipmentCalculation & {
         <CharacterSummary t={t} locked={props.locked} result={props.result} calculating={props.calculating} calculate={props.calculate} />
       </Scroll></If>
       <If when={snapshot() && !props.hidden} else={<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Caption value={status()} /></View>}>
-        <Canvas snapshot={snapshot()!} onAction={onAction} onStatus={status.set} style={{ flex: 1, minWidth: 0 }} />
+        <If when={loaded()?.graphics} else={<WebTreeCanvas snapshot={snapshot()!} onAction={onAction} onStatus={status.set} style={{ flex: 1, minWidth: 0 }} />}>
+          <NativeTreeCanvas tree={loaded()!.data} assets={loaded()!.graphics!} projection={projection()!}
+            snapshot={snapshot()!} t={t} describe={describe} onAction={onAction} />
+        </If>
       </If>
       <If when={detail()}>
         <Scroll style={{ width: Math.min(310, width() * 0.46), backgroundColor: '#10110f', borderLeftWidth: 1, borderColor: '#514535' }} contentStyle={{ padding: 12, gap: 10 }}>
           <View style={row}>
-            <Text style={{ color: '#eacf91', fontSize: 16, flex: 1 }}>{display()?.name || t('Jewel sockets', '珠宝插槽', '珠寶插槽', '주얼 홈')}</Text>
-            <Command compact icon="X" label={t('Close details', '关闭详情', '關閉詳情', '상세 닫기')} onPress={() => select(null)} />
+            <Text style={{ color: '#eacf91', fontSize: 16, flex: 1 }}>{display()?.name || t('build.jewelSockets')}</Text>
+            <Command compact icon="X" label={t('build.closeDetails')} onPress={() => select(null)} />
           </View>
           {display()?.stats.map(line => <Caption value={line} />)}
           {display()?.reminderText?.map(line => <Caption color="#8da5bd" value={line} />)}
           {display()?.flavourText?.map(line => <Caption color="#ae956f" value={line} />)}
-          <If when={jewelPicker() && !sockets().length && !socket()}><Caption value={t('Select a socket on the tree.', '请在天赋树上选择插槽。', '請在天賦樹上選擇插槽。', '트리에서 홈을 선택하세요.')} /></If>
+          <If when={jewelPicker() && !sockets().length && !socket()}><Caption value={t('build.selectASocketOnTheTree')} /></If>
           <If when={jewelPicker()}>
             <View style={{ gap: 6 }}>
               <View style={row}>
-                {sockets().map((id) => <Action label={props.t('Socket ', '插槽 ', '插槽 ', '홈 ') + id}
+                {sockets().map((id) => <Action label={props.t('build.socketPrefix') + id}
                   onPress={() => { select(id); move('focus', id) }} selected={socket() === id} disabled={props.hidden} />)}
               </View>
               <If when={socket()}>
-                <Caption value={socketJewel()?.name || props.t('Empty jewel socket', '空珠宝插槽', '空珠寶插槽', '빈 주얼 홈')} />
+                <Caption value={socketJewel()?.name || props.t('build.emptyJewelSocket')} />
                 <If when={socketJewel()}>
                   <Caption color="#bba574" value={socketJewel()?.baseType ?? ''} />
                   {jewelLines().map(line => <Caption color="#9bb0df" value={line} />)}
@@ -476,25 +486,25 @@ export function TreePage(props: EquipmentCalculation & {
                 <If when={jewelMessage()}><Caption color="#e0b06b" value={jewelMessage()} /></If>
                 <View style={row}>
                   <If when={props.realm && enabledSocket(socket() ?? '')}>
-                    <Action label={socketJewel() ? t('Replace jewel', '替换珠宝', '替換珠寶', '주얼 교체') : t('Bind jewel', '绑定珠宝', '綁定珠寶', '주얼 장착')}
+                    <Action label={socketJewel() ? t('build.replaceJewel') : t('build.bindJewel')}
                       disabled={jewelLocked()} selected={binding()} onPress={() => { editingJewel.set(false); binding.set(!binding()) }} />
                   </If>
                   <If when={props.realm && socketJewel()}>
-                    <Action label={savedJewel() ? t('Saved', '已收藏', '已收藏', '저장됨') : t('Save jewel', '收藏珠宝', '收藏珠寶', '주얼 저장')}
+                    <Action label={savedJewel() ? t('build.saved') : t('build.saveJewel')}
                       disabled={jewelLocked() || savedJewel()} onPress={() => void saveJewel(false)} />
-                    <Action label={t('Save and unbind', '收藏并取出', '收藏並取出', '저장 후 해제')} disabled={jewelLocked()} onPress={() => void saveJewel(true)} />
+                    <Action label={t('build.saveAndUnbind')} disabled={jewelLocked()} onPress={() => void saveJewel(true)} />
                   </If>
                   <If when={socketJewel()}>
-                    <Action label={props.t('Remove jewel', '取出珠宝', '取出珠寶', '주얼 제거')} onPress={() => changeJewel()} disabled={jewelLocked()} />
+                    <Action label={props.t('build.removeJewel')} onPress={() => changeJewel()} disabled={jewelLocked()} />
                   </If>
                   <If when={enabledSocket(socket() ?? '')}>
-                    <Action label={props.t('Edit jewel text', '编辑珠宝文本', '編輯珠寶文字', '주얼 텍스트 편집')}
+                    <Action label={props.t('build.editJewelText')}
                       disabled={jewelLocked()} selected={editingJewel()} onPress={() => { binding.set(false); editingJewel.set(!editingJewel()) }} />
                   </If>
                   <If when={currentPaint()}>
                     <Caption value={(currentPaint()?.jewelDrawn
-                      ? props.t('Jewel drawn on tree', '画布已绘制珠宝', '畫布已繪製珠寶', '트리에 주얼 표시됨')
-                      : props.t('No jewel drawn on tree', '画布未绘制珠宝', '畫布未繪製珠寶', '트리에 주얼 없음')) + ' · ' + currentPaint()?.revision} />
+                      ? props.t('build.jewelDrawnOnTree')
+                      : props.t('build.noJewelDrawnOnTree')) + ' · ' + currentPaint()?.revision} />
                   </If>
                 </View>
                 <If when={binding() && props.realm && enabledSocket(socket() ?? '')}>
@@ -504,15 +514,15 @@ export function TreePage(props: EquipmentCalculation & {
                 <If when={radiusEligible()}>
                   <If when={radiusData()} else={<Caption value={radiusStatus()} />}>
                     <View style={row}>
-                      <Action label={props.t('Radius options', '半径选项', '半徑選項', '반경 옵션')} selected={radiusOptions()}
+                      <Action label={props.t('build.radiusOptions')} selected={radiusOptions()}
                         onPress={() => radiusOptions.set(!radiusOptions())} />
-                      <If when={radiusLabel()}><Caption value={props.t('Socketed radius: ', '已镶嵌半径：', '已鑲嵌半徑：', '장착한 반경: ') + radiusLabel()} /></If>
+                      <If when={radiusLabel()}><Caption value={props.t('build.socketedRadiusLabel') + radiusLabel()} /></If>
                       <If when={radiusPreview()}>
-                        <Action label={props.t('Hide radius preview', '隐藏半径预览', '隱藏半徑預覽', '반경 미리보기 숨기기')}
+                        <Action label={props.t('build.hideRadiusPreview')}
                           onPress={() => { radiusChoice.set(null); radiusDrawn.set(null) }} />
                       </If>
                       <If when={currentRadiusDrawn()}>
-                        <Caption value={props.t('Pixi radius: ', '画布半径：', '畫布半徑：', '트리 반경: ')
+                        <Caption value={props.t('build.pixiRadiusLabel')
                           + currentRadiusDrawn()?.inner.toFixed(2) + ' / ' + currentRadiusDrawn()?.outer.toFixed(2)} />
                       </If>
                     </View>
@@ -528,13 +538,13 @@ export function TreePage(props: EquipmentCalculation & {
                   </If>
                 </If>
                 <If when={!enabledSocket(socket() ?? '') && !isSinisterJewelSocket(selectedNode())}>
-                  <Action label={props.t('Allocate jewel socket', '分配珠宝插槽', '分配珠寶插槽', '주얼 홈 할당')}
+                  <Action label={props.t('build.allocateJewelSocket')}
                     onPress={allocateSelectedSocket} disabled={props.hidden} />
                 </If>
                 <If when={editingJewel() && enabledSocket(socket() ?? '')}>
-                  <Field label={props.t('PoB jewel text', 'PoB 珠宝文本', 'PoB 珠寶文字', 'PoB 주얼 텍스트')}
+                  <Field label={props.t('build.pobJewelText')}
                     multiline value={raw()} onChange={raw.set} disabled={props.hidden} />
-                  <Action label={props.t('Insert jewel', '插入珠宝', '插入珠寶', '주얼 장착')}
+                  <Action label={props.t('build.insertJewel')}
                     onPress={() => changeJewel(raw())} disabled={jewelLocked() || !raw().trim()} />
                 </If>
               </If>
@@ -545,13 +555,13 @@ export function TreePage(props: EquipmentCalculation & {
     </View>
     <If when={snapshot()}>
       <View style={{ ...row, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: '#101010', borderTopWidth: 1, borderColor: '#393528' }}>
-        <Text style={{ color: '#cdb783', fontSize: 12 }}>{t('Passives: ', '已分配天赋：', '已分配天賦：', '패시브: ') + snapshot()?.allocatedNodes.length}</Text>
+        <Text style={{ color: '#cdb783', fontSize: 12 }}>{t('build.passivesLabel') + snapshot()?.allocatedNodes.length}</Text>
         <Text style={{ color: '#928972', fontSize: 12 }}>{className(currentPaint()?.projectedAscendancy) || noAscendancy()}</Text>
         <View style={{ flexGrow: 1 }} />
         <If when={props.language !== 'en' && !translations() && !isTranslationLoaded(props.language)}>
-          <Text style={{ color: '#b49d72', fontSize: 12 }}>{t('Loading passive names…', '正在加载天赋译名…', '正在載入天賦譯名…', '패시브 이름 불러오는 중…')}</Text>
+          <Text style={{ color: '#b49d72', fontSize: 12 }}>{t('build.loadingPassiveNamesProgress')}</Text>
         </If>
-        <Text style={{ color: '#928972', fontSize: 12 }}>{t('Scroll to zoom · Drag to pan', '滚轮缩放 · 拖动平移', '滾輪縮放 · 拖曳平移', '휠로 확대 · 드래그로 이동')}</Text>
+        <Text style={{ color: '#928972', fontSize: 12 }}>{t('build.scrollToZoomDragToPan')}</Text>
       </View>
     </If>
   </View>

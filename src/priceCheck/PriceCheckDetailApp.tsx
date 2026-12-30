@@ -104,7 +104,7 @@ export function PriceCheckDetailApp() {
       view={listing.item}
       language={language}
       sourceLabels={[l('Market listing', '集市商品', '市集商品', '거래소 매물')]}
-      price={localizedPrice(listing.price, language, l)}
+      price={localizedPrice(listing.price, language)}
     /><footer className="pc-detail-footer"><button className="pc-library-button" disabled={favoriteBusy || favoriteSaved} onClick={() => void saveToEquipmentLibrary()}><>{favoriteSaved ? <Check /> : <BookmarkPlus />}</>{favoriteBusy ? l('Saving...', '收藏中...', '收藏中...', '저장 중...') : favoriteSaved ? l('Saved to equipment library', '已收藏到装备仓库', '已收藏到裝備倉庫', '장비 라이브러리에 저장됨') : l('Save to equipment library', '收藏到装备仓库', '收藏到裝備倉庫', '장비 라이브러리에 저장')}</button>{favoriteError && <small className="pc-detail-action-error">{favoriteError}</small>}</footer></div> : <div className="pc-detail-empty">{l('Select a listing to view details.', '选择商品查看详情。', '選擇商品查看詳情。', '상품을 선택해 상세 정보를 확인하세요.')}</div>}
   </main>
 }

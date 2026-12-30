@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { XiletradeDataCatalog } from '../../electron/xiletradeDataCatalog'
 import { runOfficialFilterCommand, type OfficialFilterSnapshot } from '../../electron/marketFilterAdapter'
-import { buildMarketItemCatalog, type MarketItemCatalog } from '../../native/nsh-preview/market-item-catalog'
+import { buildMarketItemCatalog } from '../../native/nsh-preview/market-item-catalog'
 import { execute } from '../../native/nsh-preview/market-filter-page'
 import { marketModifierDescription } from '../../native/nsh-preview/ui/marketModifierDescription'
 import { MarketItemAliases, type MarketTranslationLanguage } from './marketPageTranslation'
@@ -38,6 +38,22 @@ describe('NSH official market form', () => {
     expect(await execute(page, { action: 'clear' })).toBeNull()
   })
 
+  it('keeps short choices inline with their official keys but leaves currency ranges editable', async () => {
+    form()
+    const options = [{ key: 'all', value: null, label: 'Any' }, { key: 'yes', value: 'true', label: 'Yes' }]
+    const choice = { kind: 'choice' as const, source: 'multiselect' as const, options, selected: [] }
+    vi.mocked(runOfficialFilterCommand).mockResolvedValueOnce({
+      url: page, counts: { conditions: 0, stats: 0 }, groups: [], statGroupOptions: [], statGroups: [], selectedStats: [],
+      controls: [
+        { ...choice, tab: 'conditions', token: 'sp-c', label: 'Corrupted', field: 'corrupted' },
+        { ...choice, tab: 'items', token: 'sp-p', label: 'Price', field: 'price', range: { token: 'sp-r', min: '', max: '5' } },
+      ],
+    })
+    const snapshot = await execute(page, { action: 'view' })
+    expect(snapshot?.rows[0].choices).toEqual([{ key: 'all', label: 'Any', selected: true }, { key: 'yes', label: 'Yes', selected: false }])
+    expect(snapshot?.rows[1]).toMatchObject({ rangeToken: 'sp-r', max: '5', choices: undefined })
+  })
+
   it('aligns the form, keeps min/max alongside weight and reads the form again after clear', async () => {
     const frame = form()
     const clear = button(' Clear   All ', '', true)
@@ -61,6 +77,20 @@ describe('NSH official market form', () => {
     expect((await execute(page, { action: 'clear' }))?.rows).toHaveLength(1)
     expect(clear.click).toHaveBeenCalledOnce()
   })
+
+  it.each([['zh-rCN', '生命上限'], ['zh-rTW', '最大生命'], ['en', 'Maximum Life'], ['ko-KR', 'Maximum Life']] as const)(
+    'keeps the %s stat display independent from the simplified Chinese search alias', async (language, label) => {
+      form()
+      const id = 'explicit.stat_3299347043'
+      vi.mocked(runOfficialFilterCommand).mockResolvedValueOnce({
+        field: 'stats', token: 'sp-1', label: 'Stats', tab: 'stats', kind: 'picker', multiple: true,
+        disabled: false, selectionLabel: '', selected: [],
+        candidates: [{ field: 'stats', key: 'stat-key', value: id, source: 'Maximum Life', text: 'Maximum Life', group: 'explicit' }],
+      })
+      const result = await execute(page, { action: 'options', picker: 'stats', term: '生命上限', language, token: 'sp-1',
+        ids: null, section: 'all', offset: 0 }, { entries: [[id, 'Maximum Life', '生命上限']], affixes: [], traditional: { [id]: '最大生命' } })
+      expect(result?.options).toEqual([expect.objectContaining({ key: 'stat-key', label, statId: id })])
+    })
 
   it('combines official stat groups with scope, keyword and affix filters, preserving the selected stat ID', async () => {
     form()
@@ -88,12 +118,36 @@ describe('NSH official market picker', () => {
     expect(marketModifierDescription('en', 'Unrecognized trade modifier')).toBeUndefined()
   })
 
-  let catalog: MarketItemCatalog
+  let catalog: ReturnType<typeof buildMarketItemCatalog>
   beforeAll(() => {
     const data = buildMarketItemCatalog(new XiletradeDataCatalog('public/data/xiletrade'), {})
     catalog = JSON.parse(JSON.stringify(data))
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['zh-rCN', 'category', 'accessory.belt', 'New belt wording', '腰带', '腰带'],
+    ['zh-rCN', 'status', 'securable', 'Instant Buyout', '购买', '立即购买'],
+    ['zh-rCN', 'price', 'divine', 'Divine Orb', 'divine', '神圣石'],
+    ['zh-rTW', 'rarity', 'unique', 'Unique', '傳奇', '傳奇'],
+    ['en', 'status', 'online', 'Online', 'online', 'Online'],
+    ['ko-KR', 'status', 'online', 'Online', 'online', 'Online'],
+    ['zh-rCN', 'other', 'future', 'Unknown filter', 'unknown', 'Unknown filter'],
+  ] as const)('searches %s %s options by %s or translated text without changing identity', async (language, field, value, source, term, label) => {
+    const page = 'https://example.test/trade2'
+    const frame = { top: {} }
+    frame.top = frame
+    vi.stubGlobal('window', frame)
+    vi.stubGlobal('location', { href: page })
+    vi.mocked(runOfficialFilterCommand).mockResolvedValueOnce({
+      field, label: field, token: 'sp-test', tab: 'items', kind: 'picker', multiple: false,
+      disabled: false, selectionLabel: source, selected: ['official-key'],
+      candidates: [{ field, key: 'official-key', value, source, text: source, group: '' }],
+    })
+    const result = await execute(page, { action: 'options', picker: 'other', term, language, token: 'sp-test',
+      ids: null, section: 'all', offset: 0 }, { ui: catalog.ui })
+    expect(result?.options).toEqual([expect.objectContaining({ key: 'official-key', label, selected: true })])
+  })
 
   async function search(type: string, term: string, category: string, language: MarketTranslationLanguage, name = '', rarity = '') {
     const page = 'https://example.test/trade2'

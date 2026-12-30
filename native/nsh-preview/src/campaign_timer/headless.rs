@@ -34,7 +34,7 @@ host.post('fixture.campaignResult', { ready: true });
 "#;
 
 struct Probe {
-    _watcher: CampaignLog,
+    watcher: CampaignLog,
     _engine: Engine,
     host: HostChannel,
     results: mpsc::Receiver<Value>,
@@ -61,13 +61,13 @@ impl Probe {
         config.host = host.clone();
         let engine = Engine::start(config, || ApproxTextEngine, NoWindows).unwrap();
         let probe = Self {
-            _watcher: watcher,
+            watcher,
             _engine: engine,
             host,
             results,
         };
         assert_eq!(probe.receive(), json!({ "ready": true }));
-        if probe.call("campaignTimer.tracking", Value::Null) == true {
+        if profile.join(campaign_log::SETTINGS).exists() {
             probe.wait_for("mapTimer.read", |value| value["source"] == "ready");
         }
         probe
@@ -79,14 +79,18 @@ impl Probe {
             .expect("no campaign probe reply")
     }
 
-    fn call(&self, command: &str, args: Value) -> Value {
+    fn request(&self, command: &str, args: Value) -> Value {
         self.host
             .send(
                 "fixture.campaignRequest",
                 json!({ "command": command, "args": args }),
             )
             .unwrap();
-        let result = self.receive();
+        self.receive()
+    }
+
+    fn call(&self, command: &str, args: Value) -> Value {
+        let result = self.request(command, args);
         assert!(
             result["error"].is_null() && result.get("value").is_some(),
             "{command}: {result}"
@@ -277,10 +281,15 @@ fn tracking_switch_persists_pauses_and_skips_disabled_log_lines() {
     probe.chapter(1);
     assert_eq!(probe.action("start")["phase"], "running");
     assert_eq!(probe.call("campaignTimer.setTracking", json!(false)), false);
-    assert_eq!(probe.call("mapTimer.read", Value::Null)["source"], "paused");
+    assert_eq!(probe.call("mapTimer.read", Value::Null)["source"], "ready");
     let paused = probe.call("campaignTimer.read", Value::Null);
     assert_eq!(paused["phase"], "paused");
     enter(&mut log, "G5_town");
+    enter(&mut log, "MapSavanna");
+    writeln!(log, "[LOADING SCREEN]").unwrap();
+    let map = probe.wait_for("mapTimer.read", |v| v["area"] == "MapSavanna");
+    assert_eq!(map["phase"], "running");
+    assert_eq!(probe.call("campaignTimer.read", Value::Null), paused);
     drop(probe);
 
     let probe = Probe::start(&profile);
@@ -292,4 +301,86 @@ fn tracking_switch_persists_pauses_and_skips_disabled_log_lines() {
     assert_eq!(probe.action("resume")["phase"], "running");
     enter(&mut log, "G2_town");
     assert_eq!(probe.chapter(2)["phase"], "running");
+}
+
+#[test]
+fn reenabling_tracking_forgets_the_last_character_without_losing_map_events() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Client.txt");
+    let mut log = File::create(&path).unwrap();
+    client_log::select(&path, &dir.path().join(campaign_log::SETTINGS)).unwrap();
+    let probe = Probe::start(dir.path());
+    enter(&mut log, "G6_town");
+    probe.chapter(6);
+    assert_eq!(probe.action("start")["chapter"], 6);
+    probe.action("complete");
+    probe.call("campaignTimer.setTracking", json!(false));
+    enter(&mut log, "G4_town");
+    enter(&mut log, "MapLive");
+    writeln!(log, "[LOADING SCREEN]").unwrap();
+    write!(log, "Generating level 45 area \"G5_").unwrap();
+    probe.call("campaignTimer.setTracking", json!(true));
+    writeln!(log, "town\" with seed 23").unwrap();
+    let visit = probe.wait_for("mapTimer.read", |v| v["phase"] == "finished");
+    assert_eq!(visit["area"], "MapLive");
+    assert_eq!(probe.action("start")["chapter"], 0);
+    enter(&mut log, "G1_town");
+    assert_eq!(probe.chapter(1)["phase"], "running");
+    let completed = probe.call("campaignTimer.completedRuns", Value::Null);
+    assert!(completed[0]["segments"][5].is_number());
+}
+
+#[test]
+fn failed_tracking_or_stopwatch_write_keeps_racing_and_elapsed_time() {
+    let dir = tempfile::tempdir().unwrap();
+    let tracking = dir.path().join(campaign_log::TRACKING);
+    let store = dir.path().join(STORE);
+    let probe = Probe::start(dir.path());
+    let started = probe.call(
+        "campaignTimer.action",
+        json!({"action":"start","delayMs":1250}),
+    );
+    assert!(started["seconds"].as_u64().unwrap() >= 1);
+    let original = fs::read(&store).unwrap();
+    let try_disable = || {
+        let result = probe.request("campaignTimer.setTracking", json!(false));
+        assert!(result["error"].as_str().unwrap().contains("Could not save"));
+        assert_eq!(probe.call("campaignTimer.tracking", Value::Null), true);
+        assert_eq!(probe.call("campaignTimer.read", Value::Null)["phase"], "running");
+    };
+    fs::create_dir(&tracking).unwrap();
+    try_disable();
+    assert_eq!(fs::read(&store).unwrap(), original);
+    fs::remove_dir(&tracking).unwrap();
+    fs::rename(&store, dir.path().join("backup")).unwrap();
+    fs::create_dir(&store).unwrap();
+    try_disable();
+    let saved: Value = serde_json::from_slice(&fs::read(tracking).unwrap()).unwrap();
+    assert_eq!(saved["enabled"], true);
+}
+
+#[test]
+fn picking_a_log_preserves_manual_time_while_running_or_paused() {
+    let dir = tempfile::tempdir().unwrap();
+    let probe = Probe::start(dir.path());
+    let select = probe.watcher.log_selector();
+    let start = probe.call("mapTimer.action", json!({"action":"start","delayMs":1250}));
+    assert!(start["seconds"].as_u64().unwrap() >= 1);
+    let first = dir.path().join("Client.txt");
+    fs::write(&first, "Generating level 80 area \"MapOld\"\n[LOADING SCREEN]\n").unwrap();
+    select(first).unwrap();
+    let running = probe.wait_for("mapTimer.read", |v| v["source"] == "ready");
+    assert_eq!(running["phase"], "running");
+    assert!(running["area"].is_null());
+    let paused = probe.call("mapTimer.action", json!("pause"));
+    assert!(paused["seconds"].as_u64().unwrap() >= 1);
+    let second = tempfile::tempdir().unwrap();
+    let path = second.path().join("Client.txt");
+    let mut log = File::create(&path).unwrap();
+    select(path).unwrap();
+    assert_eq!(probe.call("mapTimer.action", json!("pause")), paused);
+    enter(&mut log, "MapLive");
+    writeln!(log, "[LOADING SCREEN]").unwrap();
+    let running = probe.wait_for("mapTimer.read", |v| v["area"] == "MapLive");
+    assert_eq!(running["phase"], "running");
 }

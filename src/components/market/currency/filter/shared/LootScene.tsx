@@ -1,3 +1,4 @@
+import { useTranslation } from '@/i18n/useTranslation'
 import type { FilterEffects, FilterPlanRule } from '@/types/filterPlan'
 import { useFilterLabel } from '../i18n'
 import { rgbaFromHex } from './effects'
@@ -43,6 +44,6 @@ export function LootScene({ rule, label, effects, compact, className }: { rule?:
 
 /** 逐项列出光柱、地图图标、字体、音效；没有设置的项使用游戏默认样式。 */
 export function EffectSummary({ effects }: { effects: FilterEffects }) {
-  const l = useFilterLabel()
-  return <dl className="fl-facts">{lootEffectSummary(l, effects).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+  const { lang } = useTranslation()
+  return <dl className="fl-facts">{lootEffectSummary(lang, effects).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }

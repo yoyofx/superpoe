@@ -1,20 +1,12 @@
 import { FILTER_CATEGORY_ORDER } from '@/engine/liveFilter'
+import { filterSharedMessages as messages } from '@/i18n/messages/filterShared'
+import type { Language } from '@/i18n/translationLoader'
 import type { FilterPlanItem } from '@/types/filterPlan'
 
-export const ITEM_CATEGORY_LABELS: Record<string, [string, string, string, string]> = {
-  Currency: ['Currency', '通货', '通貨', '화폐'],
-  Fragments: ['Fragments', '碎片', '碎片', '조각'],
-  Verisium: ['Verisium', '维金', '維金', '베리시움'],
-  Runes: ['Runes', '符文', '符文', '룬'],
-  Expedition: ['Expedition', '探险', '探險', '탐험'],
-  Vaal: ['Vaal', '瓦尔', '瓦爾', '바알'],
-  Delirium: ['Delirium', '梦魇', '夢魘', '환영'],
-  Breach: ['Breach', '裂隙', '裂隙', '균열'],
-  Ritual: ['Ritual', '祭坛', '祭壇', '의식'],
-  Abyss: ['Abyss', '深渊', '深淵', '심연'],
-  Essences: ['Essences', '精华', '精華', '에센스'],
-  LineageSupportGems: ['Lineage Support Gems', '血脉辅助宝石', '血脈輔助寶石', '계승자 보조 젬'],
-  UncutGems: ['Uncut Gems', '未切割宝石', '未切割寶石', '미가공 젬'],
+type ItemCategory = typeof FILTER_CATEGORY_ORDER[number] | 'UncutGems'
+
+export function itemCategoryLabel(language: Language, category: string): string {
+  return messages[`filterShared.category.${category as ItemCategory}`]?.[language] ?? category
 }
 
 export interface FilterItemNode { key: string; name: string; items: FilterPlanItem[]; children: FilterItemNode[] }

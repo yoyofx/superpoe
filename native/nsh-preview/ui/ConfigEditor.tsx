@@ -3,10 +3,11 @@ import { cleanup, computed, effect, Scroll, signal, Text, View } from 'nsh'
 import { Button, Checkbox } from 'nsh/base'
 import { getPobXmlDirectChildren, type PobXmlElement } from '@/engine/pobXmlAst'
 import { localizeCalculationConfigOption } from '@/i18n/configurationTranslations'
-import { parseCsvRows, type Language } from '@/i18n/translationLoader'
+import { parseCsvRows } from '@/i18n/translationLoader'
 import type { CalculationConfigOption, CalculationConfigValue } from '@/types/calc'
 import { Action, Field, row } from './controls'
-import type { EditorProps, Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
+import type { EditorProps } from './editors'
 import { focusRing } from './WorkbenchShell'
 import { editConfigSets, type ConfigSetEdit } from './ConfigEditorModel'
 import type { PobBuildObject } from '@/engine/pobBuildObject'
@@ -52,14 +53,14 @@ function configValue(input?: PobXmlElement): CalculationConfigValue | undefined 
 
 function sectionLabel(section: string, t: Translate): string {
   switch (section) {
-    case 'General': return t('General', '通用', '一般', '일반')
-    case 'Skill Options': return t('Skill Options', '技能选项', '技能選項', '스킬 옵션')
-    case 'When In Combat': return t('When In Combat', '战斗状态', '戰鬥狀態', '전투 중')
-    case 'For Effective DPS': return t('For Effective DPS', '有效 DPS', '有效 DPS', '유효 DPS')
-    case 'Enemy Stats': return t('Enemy Stats', '敌人数据', '敵人資料', '적 능력치')
-    case 'Custom Modifiers': return t('Custom Modifiers', '自定义修正', '自訂修正', '사용자 지정 보정')
-    case 'Quest Rewards': return t('Quest Rewards', '剧情奖励', '任務獎勵', '퀘스트 보상')
-    case '__imported': return t('Imported values', '导入的配置', '匯入的設定', '가져온 설정')
+    case 'General': return t('build.general')
+    case 'Skill Options': return t('build.skillOptions')
+    case 'When In Combat': return t('build.whenInCombat')
+    case 'For Effective DPS': return t('build.forEffectiveDps')
+    case 'Enemy Stats': return t('build.enemyStats')
+    case 'Custom Modifiers': return t('build.customModifiers')
+    case 'Quest Rewards': return t('build.questRewards')
+    case '__imported': return t('build.importedValues')
     default: return section
   }
 }
@@ -83,13 +84,13 @@ function ConfigRow(props: {
     if (isNumber()) {
       const number = Number(draft())
       if (!draft().trim() || !Number.isFinite(number) || (option()?.type !== 'float' && !!option() && !Number.isInteger(number))) {
-        props.reject(props.t('Invalid numeric configuration value', '配置数值无效', '設定數值無效', '설정 숫자가 올바르지 않습니다'))
+        props.reject(props.t('build.invalidNumericConfigurationValue'))
         return
       }
       props.apply(number)
     } else props.apply(draft())
   }
-  const reset = () => props.t('Use PoB default', '使用 PoB 默认值', '使用 PoB 預設值', 'PoB 기본값 사용')
+  const reset = () => props.t('build.usePoBDefault')
   const label = () => props.entry.label || props.entry.key
   return <View tooltip={option()?.tooltip} style={{ width: props.compact || isText() ? '100%' : '49%', minWidth: 0,
     borderBottomWidth: 1, borderColor: '#2c302c', paddingVertical: 9, paddingHorizontal: 2, gap: 6 }}>
@@ -119,7 +120,7 @@ function ConfigRow(props: {
         <If when={!isCheck() && !isList()}>
           <Field label={label()} value={draft()} onChange={draft.set} onSubmit={isText() ? undefined : applyDraft}
             multiline={isText()} minHeight={isText() ? 90 : 32} disabled={props.locked} placeholder={String(option()?.placeholder ?? '')} />
-          <If when={!isText()}><Action label={props.t('Apply', '应用', '套用', '적용')} disabled={props.locked || draft() === String(value() ?? '')} onPress={applyDraft} /></If>
+          <If when={!isText()}><Action label={props.t('common.apply')} disabled={props.locked || draft() === String(value() ?? '')} onPress={applyDraft} /></If>
         </If>
         <If when={props.entry.input}>
           <Action label="↶" accessibilityLabel={reset() + ': ' + label()} disabled={props.locked} onPress={() => props.apply(undefined)} />
@@ -127,7 +128,7 @@ function ConfigRow(props: {
       </View>
     </View>
     <If when={isText()}>
-      <View style={{ ...row, justifyContent: 'flex-end' }}><Action label={props.t('Apply', '应用', '套用', '적용')}
+      <View style={{ ...row, justifyContent: 'flex-end' }}><Action label={props.t('common.apply')}
         disabled={props.locked || draft() === String(value() ?? '')} onPress={applyDraft} /></View>
     </If>
     <If when={isList() && expanded()}>
@@ -155,7 +156,7 @@ export function ConfigEditor(props: EditorProps & {
   const deleting = signal(false)
   importedConfig(props.object)
   effect(() => {
-    title.set(displayTitle(active()?.attrib.title || t('Default', '默认', '預設', '기본')))
+    title.set(displayTitle(active()?.attrib.title || t('build.default')))
     deleting.set(false)
   })
   function changeSet(edit: ConfigSetEdit) {
@@ -172,7 +173,7 @@ export function ConfigEditor(props: EditorProps & {
   // template. Keep this small table separate from the full planner dictionary.
   const labels = signal(new Map<string, string>())
   effect(() => {
-    const language = t('en', 'zh-rCN', 'zh-rTW', 'ko-KR') as Language
+    const language = t.language()
     labels.set(new Map())
     if (!__SUPERPOE_NSH_TREE__ || language === 'en') return
     let active = true
@@ -187,7 +188,7 @@ export function ConfigEditor(props: EditorProps & {
     }).catch(() => { /* Missing translations retain the upstream labels. */ })
   })
   const entries = computed(() => {
-    const language = t('en', 'zh-rCN', 'zh-rTW', 'ko-KR') as Language
+    const language = t.language()
     const dictionary = labels()
     const translate = (text: string) => dictionary.get(text.trim()) ?? text.split('\n').map(line => dictionary.get(line.trim()) ?? line).join('\n')
     const values = new Map(inputs().map(input => [input.attrib.name, input]))
@@ -218,48 +219,48 @@ export function ConfigEditor(props: EditorProps & {
     <View style={{ minHeight: 76, paddingHorizontal: 18, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#343731',
       backgroundColor: '#171a17', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <View style={{ gap: 3, flex: 1 }}>
-        <Text style={{ color: '#919b91', fontSize: 11 }}>{t('Skill damage calculation conditions', '技能伤害计算条件', '技能傷害計算條件', '스킬 피해 계산 조건')}</Text>
-        <Text style={{ color: '#e1d6bd', fontSize: 21 }}>{t('Damage configuration', '伤害配置', '傷害設定', '피해 설정')}</Text>
+        <Text style={{ color: '#919b91', fontSize: 11 }}>{t('build.skillDamageCalculationConditions')}</Text>
+        <Text style={{ color: '#e1d6bd', fontSize: 21 }}>{t('build.damageConfiguration')}</Text>
       </View>
-      <Text style={{ color: '#a9b2a4', fontSize: 12 }}>{t(`${entries().length} options`, `${entries().length} 项配置`, `${entries().length} 項設定`, `옵션 ${entries().length}개`)}</Text>
+      <Text style={{ color: '#a9b2a4', fontSize: 12 }}>{t('build.optionCount', { count: entries().length })}</Text>
     </View>
       <View style={{ ...row, paddingHorizontal: 18, paddingVertical: 9, borderBottomWidth: 1, borderColor: '#30342e' }}>
-        <Text style={{ color: '#a8ac9f', fontSize: 12 }}>{t('Configuration set', '配置方案', '設定方案', '설정 세트')}</Text>
+        <Text style={{ color: '#a8ac9f', fontSize: 12 }}>{t('build.configurationSet')}</Text>
         {sets().map(set => <Action label={displayTitle(set.attrib.title || 'Config ' + set.attrib.id)} selected={set === active()} disabled={props.locked}
           onPress={() => props.apply({ type: 'set-attribute-selector', selector: { elem: 'Config' },
             name: 'activeConfigSet', value: set.attrib.id, section: 'config' })} />)}
       </View>
       <View style={{ ...row, paddingHorizontal: 18, paddingVertical: 9, borderBottomWidth: 1, borderColor: '#30342e' }}>
         <View style={{ minWidth: 180, maxWidth: 260, flexGrow: 1 }}>
-          <Field label={t('Configuration name', '方案名称', '方案名稱', '설정 이름')} value={title()} onChange={title.set}
+          <Field label={t('build.configurationName')} value={title()} onChange={title.set}
             disabled={props.locked || !props.restore} onSubmit={() => changeSet({ type: 'rename', title: title() })} />
         </View>
-        <Action label={t('Rename', '重命名', '重新命名', '이름 변경')} disabled={props.locked || !props.restore}
+        <Action label={t('common.rename')} disabled={props.locked || !props.restore}
           onPress={() => changeSet({ type: 'rename', title: title() })} />
-        <Action label={t('New', '新建', '新增', '새로 만들기')} disabled={props.locked || !props.restore}
-          onPress={() => changeSet({ type: 'create', title: t(`Config ${sets().length + 1}`, `配置 ${sets().length + 1}`, `設定 ${sets().length + 1}`, `설정 ${sets().length + 1}`), duplicate: false })} />
-        <Action label={t('Duplicate', '复制', '複製', '복제')} disabled={props.locked || !props.restore}
-          onPress={() => changeSet({ type: 'create', title: t(`Config ${sets().length + 1}`, `配置 ${sets().length + 1}`, `設定 ${sets().length + 1}`, `설정 ${sets().length + 1}`), duplicate: true })} />
-        <Action label={deleting() ? t('Confirm delete', '确认删除', '確認刪除', '삭제 확인') : t('Delete', '删除', '刪除', '삭제')}
+        <Action label={t('build.new')} disabled={props.locked || !props.restore}
+          onPress={() => changeSet({ type: 'create', title: t('build.configNumber', { number: sets().length + 1 }), duplicate: false })} />
+        <Action label={t('build.duplicate')} disabled={props.locked || !props.restore}
+          onPress={() => changeSet({ type: 'create', title: t('build.configNumber', { number: sets().length + 1 }), duplicate: true })} />
+        <Action label={deleting() ? t('build.confirmDelete') : t('common.delete')}
           disabled={props.locked || !props.restore || sets().length <= 1} onPress={() => deleting() ? changeSet({ type: 'delete' }) : deleting.set(true)} />
-        <If when={deleting()}><Action label={t('Cancel', '取消', '取消', '취소')} onPress={() => deleting.set(false)} /></If>
-        <Action label={t('Restore imported', '恢复导入值', '恢復匯入值', '가져온 값 복원')}
+        <If when={deleting()}><Action label={t('common.cancel')} onPress={() => deleting.set(false)} /></If>
+        <Action label={t('build.restoreImported')}
           disabled={props.locked || !props.restore} onPress={() => changeSet({ type: 'restore' })} />
       </View>
     <View style={{ ...row, flexWrap: 'wrap', gap: 12, paddingHorizontal: 18, paddingVertical: 10,
       borderBottomWidth: 1, borderColor: '#30342e', backgroundColor: '#121613' }}>
       <View style={{ flexGrow: 1, minWidth: 180, maxWidth: 520 }}>
-        <Field label={t('Search configuration', '搜索配置项', '搜尋設定項', '설정 검색')}
-          placeholder={t('Search options or keys', '搜索配置名称或键', '搜尋設定名稱或鍵', '옵션 또는 키 검색')}
+        <Field label={t('build.searchConfiguration')}
+          placeholder={t('build.searchOptionsOrKeys')}
           value={search()} onChange={search.set} />
       </View>
-      <Checkbox accessibilityLabel={t('Show all configurations', '显示全部配置', '顯示所有設定', '모든 설정 표시')} checked={showAll()}
+      <Checkbox accessibilityLabel={t('build.showAllConfigurations')} checked={showAll()}
         onChange={({ checked }) => showAll.set(checked)}
         style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
           borderColor: '#76684b', backgroundColor: showAll() ? '#655331' : '#101411' }}>
         <Text style={{ color: '#f0dcab', fontSize: 13 }}>{showAll() ? '✓' : ''}</Text>
       </Checkbox>
-      <Text style={{ color: '#b3bcae', fontSize: 12 }}>{t('Show all configurations', '显示全部配置', '顯示所有設定', '모든 설정 표시')}</Text>
+      <Text style={{ color: '#b3bcae', fontSize: 12 }}>{t('build.showAllConfigurations')}</Text>
     </View>
     <Scroll style={{ flex: 1, minHeight: 0 }}>
       {sections().map(section => <View>
@@ -279,8 +280,8 @@ export function ConfigEditor(props: EditorProps & {
       <If when={entries().length === 0}>
         <View style={{ padding: 30, alignItems: 'center' }}>
           <Text style={{ color: '#9ba69a', fontSize: 13 }}>{props.options.length || inputs().length
-            ? t('No matching configuration options', '没有匹配的配置项', '沒有符合的設定項目', '일치하는 설정 옵션이 없습니다')
-            : t('Calculate to load available configuration options.', '计算后加载可用配置项。', '計算後載入可用設定項。', '계산 후 사용 가능한 설정이 표시됩니다.')}</Text>
+            ? t('build.noMatchingConfigurationOptions')
+            : t('build.calculateToLoadAvailableConfigurationOptions')}</Text>
         </View>
       </If>
     </Scroll>

@@ -2,7 +2,7 @@ import { Text, View } from 'nsh'
 import { Button } from 'nsh/base'
 import { Command, focusRing, Icon } from './WorkbenchShell'
 import { row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 export type SettingsTab = 'general' | 'agent' | 'maintenance'
 const divider = { borderBottomWidth: 1, borderColor: '#262626' } as const
@@ -18,15 +18,15 @@ export function SettingsTabs(props: { current: SettingsTab; select: (value: Sett
   return <View>
     <View style={{ ...divider, ...row, backgroundColor: '#161616', paddingHorizontal: 18, paddingVertical: 12 }}>
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={{ color: '#909090', fontSize: 11 }}>{t('Application preferences', '应用配置', '應用程式偏好設定', '애플리케이션 설정')}</Text>
-        <Text style={{ color: '#f1f1f1', fontFamily: 'Georgia', fontSize: 18 }}>{t('Global settings', '全局设置', '全域設定', '전역 설정')}</Text>
+        <Text style={{ color: '#909090', fontSize: 11 }}>{t('app.applicationPreferences')}</Text>
+        <Text style={{ color: '#f1f1f1', fontFamily: 'Georgia', fontSize: 18 }}>{t('app.globalSettings')}</Text>
       </View>
-      <Command compact icon="X" label={t('Close settings', '关闭设置', '關閉設定', '설정 닫기')} disabled={props.disabled} onPress={props.close} />
+      <Command compact icon="X" label={t('app.closeSettings')} disabled={props.disabled} onPress={props.close} />
     </View>
     <View style={{ ...divider, flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 7, gap: 4 }}>
-      {tab('general', t('General', '常规', '一般', '일반'))}
-      {tab('agent', t('PoE2 assistant', 'PoE2 助手', 'PoE2 助手', 'PoE2 도우미'))}
-      {tab('maintenance', t('Maintenance & diagnostics', '维护与诊断', '維護與診斷', '유지 관리 및 진단'))}
+      {tab('general', t('app.general'))}
+      {tab('agent', t('app.poe2Assistant'))}
+      {tab('maintenance', t('app.maintenanceDiagnostics'))}
     </View>
   </View>
 }

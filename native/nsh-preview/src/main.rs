@@ -846,7 +846,28 @@ fn build_host(
         });
         capabilities.host.push("tree.jewelRadius".into());
         let tree_catalog_data = tree_data.clone();
+        let sprite_data = tree_data.clone();
         let planner_data = tree_data.clone();
+        bind(&host, "tree.graphics", move |args| {
+            let version = required_string(&args, "version", 16)?;
+            if !valid_tree_version(version) {
+                return Err("Invalid passive tree version".into());
+            }
+            if !cfg!(windows)
+                || std::env::var_os("SUPERPOE_NSH_TREE_WEBVIEW").is_some_and(|v| v == "1")
+                || std::env::var_os("SUPERPOE_NSH_TREE_DPI_SMOKE").is_some_and(|v| v == "1")
+            {
+                return Ok(Value::Null);
+            }
+            Ok(read_tree_asset(
+                &sprite_data,
+                &format!("tree-sprites-{version}.json"),
+                2_000_000,
+            )?
+            .map(Value::String)
+            .unwrap_or(Value::Null))
+        });
+        capabilities.host.push("tree.graphics".into());
         bind(&host, "tree.data", move |args| {
             read_tree_data(&tree_data, &args).map(Value::String)
         });
@@ -1250,6 +1271,7 @@ fn main() -> std::process::ExitCode {
         capabilities.host.extend([
             "overlays.read".into(),
             "overlays.change".into(),
+            "overlays.toolbarLabels".into(),
             "overlays.timerVisible".into(),
             "overlays.calculatorVisible".into(),
             "overlays.macrosEnabled".into(),
@@ -1333,7 +1355,7 @@ fn main() -> std::process::ExitCode {
         data_dir: Some(data.clone()),
         #[cfg(feature = "tree")]
         asset_base: Some(nsh_core::image::loader::AssetBase::Directory(
-            tree_resources(&repo).join("assets/dds"),
+            tree_resources(&repo).join("assets"),
         )),
         #[cfg(windows)]
         single_instance: true,

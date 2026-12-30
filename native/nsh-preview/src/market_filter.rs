@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 
 pub const MAX_REPLY: usize = 512_000;
 const ADAPTER: &str = include_str!(concat!(env!("OUT_DIR"), "/market-filter.js"));
+const UI: &str = include_str!(concat!(env!("OUT_DIR"), "/market-ui.json"));
 
 pub struct FilterRequest {
     id: u32,
@@ -74,6 +75,7 @@ struct Row {
     field: Option<String>,
     stat_id: Option<String>,
     selected_key: Option<String>,
+    choices: Option<Vec<Choice>>,
     group_token: Option<String>,
     collapsed: Option<bool>,
     value: Option<String>,
@@ -91,6 +93,7 @@ struct Row {
 struct Choice {
     key: String,
     label: String,
+    group: Option<String>,
     description: Option<String>,
     disabled: Option<bool>,
     selected: Option<bool>,
@@ -207,6 +210,7 @@ impl FilterRequest {
         let catalog = match (options, command["picker"].as_str()) {
             (true, Some("stats")) => STATS.as_str(),
             (true, Some("items")) => ITEMS.as_str(),
+            (true, Some("other")) => UI,
             _ => "null",
         };
         let script = format!(
@@ -243,21 +247,26 @@ impl FilterRequest {
                 .context
                 .as_ref()
                 .is_some_and(|c| serde_json::to_vec(c).map_or(true, |bytes| bytes.len() > 8192))
-            || snapshot.options.iter().any(|option| {
-                option.key.len() > 4096
-                    || option.label.len() > 2048
-                    || option
-                        .stat_id
-                        .as_ref()
-                        .is_some_and(|id| id.is_empty() || id.len() > 160)
-                    || option.rarity.as_deref().is_some_and(|r| {
-                        !matches!(r, "base" | "normal" | "magic" | "rare" | "unique")
-                    })
-                    || option
-                        .description
-                        .as_ref()
-                        .is_some_and(|description| description.len() > 4096)
-            })
+            || snapshot
+                .options
+                .iter()
+                .chain(snapshot.rows.iter().flat_map(|row| row.choices.iter().flatten()))
+                .any(|option| {
+                    option.key.len() > 4096
+                        || option.label.len() > 2048
+                        || option.group.as_ref().is_some_and(|group| group.len() > 256)
+                        || option
+                            .stat_id
+                            .as_ref()
+                            .is_some_and(|id| id.is_empty() || id.len() > 160)
+                        || option.rarity.as_deref().is_some_and(|r| {
+                            !matches!(r, "base" | "normal" | "magic" | "rare" | "unique")
+                        })
+                        || option
+                            .description
+                            .as_ref()
+                            .is_some_and(|description| description.len() > 4096)
+                })
             || snapshot.rows.iter().any(|row| {
                 !matches!(row.tab.as_str(), "items" | "conditions" | "stats")
                     || !matches!(
@@ -285,6 +294,10 @@ impl FilterRequest {
                         .stat_id
                         .as_ref()
                         .is_some_and(|id| id.is_empty() || id.len() > 160)
+                    || row
+                        .choices
+                        .as_ref()
+                        .is_some_and(|choices| row.kind != "choice" || choices.len() > 8)
                     || row.label.len() > 2048
             })
         {
@@ -375,6 +388,11 @@ mod tests {
         let mut filters = json!({"rows":[{"tab":"items","kind":"choice","token":"sp-item",
             "label":"Item","selectedKey":"official-key","groupToken":"sp-group"}],
             "active":{"conditions":1,"stats":2},"options":[],"total":0});
+        let mut inline = filters.clone();
+        inline["rows"][0]["choices"] = json!([{"key":"online","label":"Online","selected":true}]);
+        assert!(read.event(inline.clone()).is_some());
+        inline["rows"][0]["choices"][0]["key"] = json!("x".repeat(4097));
+        assert!(read.event(inline).is_none());
         assert!(read.event(filters.clone()).is_some());
         filters["rows"][0]["selectedKey"] = json!("x".repeat(4097));
         assert!(read.event(filters).is_none());

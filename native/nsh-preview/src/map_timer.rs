@@ -11,7 +11,7 @@ use std::{
 #[cfg(test)]
 mod headless;
 
-pub const COMMANDS: [&str; 2] = ["mapTimer.read", "mapTimer.pick"];
+pub const COMMANDS: [&str; 3] = ["mapTimer.read", "mapTimer.pick", "mapTimer.action"];
 const FALLBACK: Duration = Duration::from_secs(5);
 
 pub fn bind_snapshot(host: &HostChannel) -> Arc<Mutex<State>> {
@@ -31,12 +31,32 @@ pub struct State {
     visit: Option<Visit>,
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Action {
+    Start,
+    Pause,
+    Resume,
+    Reset,
+}
+
 #[derive(Clone)]
 struct Visit {
-    area: String,
+    area: Option<String>, // Manual timing has no Client.txt area.
     started: Instant,
     elapsed: Option<Duration>,
     paused: Option<Duration>,
+}
+
+impl Visit {
+    fn new(area: Option<String>, started: Instant) -> Self {
+        Self {
+            area,
+            started,
+            elapsed: None,
+            paused: None,
+        }
+    }
 }
 
 impl Default for State {
@@ -50,9 +70,11 @@ impl Default for State {
 }
 
 impl State {
-    pub fn reset_visit(&mut self) {
+    pub fn reset_log(&mut self) {
         self.pending = None;
-        self.visit = None;
+        if self.visit.as_ref().is_some_and(|visit| visit.area.is_some()) {
+            self.visit = None;
+        }
     }
 
     pub fn update(&mut self, path: &Path, tail: &mut Tail, on_area: impl FnMut(&str)) {
@@ -91,12 +113,7 @@ impl State {
 
     fn start(&mut self, now: Instant) {
         if let Some((area, _)) = self.pending.take() {
-            self.visit = Some(Visit {
-                area,
-                started: now,
-                elapsed: None,
-                paused: None,
-            });
+            self.visit = Some(Visit::new(Some(area), now));
         }
     }
 
@@ -111,16 +128,37 @@ impl State {
         }
     }
 
-    pub fn pause(&mut self, now: Instant) {
-        self.pending = None;
-        if let Some(visit) = &mut self.visit {
-            if visit.elapsed.is_none() && visit.paused.is_none() {
-                visit.paused = Some(now.saturating_duration_since(visit.started));
+    pub fn apply(&mut self, action: Action, now: Instant) {
+        // A delayed click on the previous dial must not change a loading or newly loaded map.
+        if self.pending.is_some() || self.visit.as_ref().is_some_and(|visit| visit.started > now) {
+            return;
+        }
+        match action {
+            Action::Start => {
+                if self.visit.as_ref().is_none_or(|visit| visit.elapsed.is_some()) {
+                    self.visit = Some(Visit::new(None, now));
+                }
             }
+            Action::Pause => {
+                if let Some(visit) = &mut self.visit
+                    && visit.elapsed.is_none()
+                    && visit.paused.is_none()
+                {
+                    visit.paused = Some(now.duration_since(visit.started));
+                }
+            }
+            Action::Resume => {
+                if let Some(visit) = &mut self.visit
+                    && let Some(elapsed) = visit.paused.take()
+                {
+                    visit.started = now - elapsed;
+                }
+            }
+            Action::Reset => self.visit = None,
         }
     }
 
-    fn snapshot(&self, now: Instant) -> serde_json::Value {
+    pub fn snapshot(&self, now: Instant) -> serde_json::Value {
         let (phase, area, seconds) = match &self.visit {
             Some(visit) => (
                 if visit.elapsed.is_some() {
@@ -130,7 +168,7 @@ impl State {
                 } else {
                     "running"
                 },
-                Some(visit.area.as_str()),
+                visit.area.as_deref(),
                 visit
                     .elapsed
                     .or(visit.paused)
@@ -149,12 +187,14 @@ fn poll(
     state: &mut State,
     mut on_area: impl FnMut(&str),
 ) -> std::io::Result<()> {
-    if tail.poll(path, |line| {
-        if let Some(area) = state.consume(line, Instant::now()) {
+    if tail.poll(path, |line, after_mark| {
+        if let Some(area) = state.consume(line, Instant::now())
+            && after_mark
+        {
             on_area(area);
         }
     })? {
-        state.reset_visit();
+        state.reset_log();
     }
     Ok(())
 }
@@ -198,12 +238,36 @@ mod tests {
     }
 
     #[test]
-    fn disabling_tracking_pauses_without_faking_a_map_exit() {
+    fn manual_timing_preserves_paused_time_and_yields_to_the_next_map() {
+        let now = Instant::now();
+        let at = |seconds| now + Duration::from_secs(seconds);
+        let mut state = State::default();
+        state.apply(Action::Start, now);
+        state.apply(Action::Pause, at(3));
+        assert_eq!(state.snapshot(at(10))["seconds"], 3);
+        state.apply(Action::Resume, at(12));
+        assert_eq!(state.snapshot(at(14))["seconds"], 5);
+        assert!(state.snapshot(at(14))["area"].is_null());
+        state.apply(Action::Reset, at(15));
+        assert_eq!(state.snapshot(at(16))["phase"], "idle");
+        state.apply(Action::Start, at(17));
+        state.consume(r#"Generating level 80 area "MapLive" with seed 1"#, at(18));
+        state.apply(Action::Start, at(19));
+        state.consume("[LOADING SCREEN]", at(20));
+        state.apply(Action::Start, at(21));
+        state.apply(Action::Pause, at(19));
+        assert_eq!(state.snapshot(at(22))["phase"], "running");
+        assert_eq!(state.snapshot(at(22))["area"], "MapLive");
+        assert_eq!(state.snapshot(at(22))["seconds"], 2);
+    }
+
+    #[test]
+    fn manual_pause_freezes_elapsed_until_a_real_map_exit() {
         let now = Instant::now();
         let mut state = State::default();
         state.consume(r#"Generating level 80 area "MapLive" with seed 1"#, now);
         state.consume("[LOADING SCREEN]", now);
-        state.pause(now + Duration::from_secs(3));
+        state.apply(Action::Pause, now + Duration::from_secs(3));
         assert_eq!(
             state.snapshot(now + Duration::from_secs(60)),
             json!({"source":"unconfigured","phase":"paused","area":"MapLive","seconds":3})

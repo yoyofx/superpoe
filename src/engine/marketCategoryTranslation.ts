@@ -1,3 +1,5 @@
+import type { MarketTranslationLanguage } from './marketPageTranslation.js'
+
 /** Official trade2 category IDs; labels are display-only and never replace query values. */
 export const MARKET_CATEGORY_TRANSLATIONS: ReadonlyArray<readonly [id: string | null, en: string, cn: string, tw: string, ...aliases: string[]]> = [
   [null, 'Any', '全部', '全部', 'Any Item'],
@@ -67,11 +69,10 @@ export const MARKET_CATEGORY_TRANSLATIONS: ReadonlyArray<readonly [id: string | 
   ['currency.idol', 'Idol', '魔偶', '魔偶', 'Idols'],
 ]
 
-type LocalizedText = (en: string, cn: string, tw: string, ko: string) => string
-
-export function localizeMarketCategory(id: string | number | null, source: string, text: LocalizedText): string {
+export function localizeMarketCategory(id: string | number | null, source: string, language: MarketTranslationLanguage): string {
+  if (language !== 'zh-rCN' && language !== 'zh-rTW') return source
   const row = MARKET_CATEGORY_TRANSLATIONS.find(([value]) => value === id)
-  return row ? text(source, row[2], row[3], source) : source
+  return row?.[language === 'zh-rCN' ? 2 : 3] ?? source
 }
 
 export function marketCategoryTranslationPairs(language: 'zh-rCN' | 'zh-rTW'): Array<readonly [string, string]> {

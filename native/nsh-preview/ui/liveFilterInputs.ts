@@ -8,7 +8,7 @@ import type { Language } from '@/i18n/translationLoader'
 import type { CurrencyMarketSnapshot } from '@/types/currencyMarket'
 import type { FilterPlan, FilterPlanItem, FilterPlanPreview } from '@/types/filterPlan'
 import type { MarketRealm } from '@/types/market'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { buildNativeFilterCatalog, syncNativeFilterPlan, type FilterCatalogData } from './liveFilterCatalog'
 
 export interface FilterInputs { plan: FilterPlan | null; base: string | null; baseError: string | null; quote: unknown; fingerprint: string; local: boolean }
@@ -57,13 +57,13 @@ export function compileFilterPreview(plan: FilterPlan, catalog: FilterPlanItem[]
   input: { base: string | null; baseName: string | null; baseError?: string | null; quote: unknown; pricedQuotesOnly?: boolean }, t: Translate) {
   plan = syncNativeFilterPlan(plan, catalog)
   if (!plan.standalone && input.base === null) {
-    throw new Error(input.baseError ?? t('Choose a base filter first.', '请先选择基础过滤器。', '請先選擇基礎篩選器。', '기본 필터를 먼저 선택하세요.'))
+    throw new Error(input.baseError ?? t('liveFilter.baseRequired'))
   }
   const base = plan.standalone || input.base === null ? undefined : validateLiveFilterBase(input.base)
   const priced = planNeedsPrices(plan)
   const snapshot = !input.pricedQuotesOnly || priced ? freshFilterQuote(input.quote, scope.realm, scope.league) : undefined
   if (priced && !snapshot) {
-    throw new Error(t('Use Refresh quotes from the plan library, then retry.', '请回到方案库，用「刷新行情」获取此方案赛季的报价后重试。', '請回到方案庫，用「重新整理行情」更新此方案賽季的報價後再試。', '계획 목록에서 시세를 새로 고친 후 다시 시도하세요.'))
+    throw new Error(t('liveFilter.useRefreshQuotesFromThePlanLibraryThenRetry'))
   }
   const result: FilterPreviewResult = {
     ...generateLiveFilterPreview(plan, catalog, base, snapshot),

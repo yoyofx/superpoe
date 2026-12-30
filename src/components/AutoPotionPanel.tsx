@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Activity, Droplets, Gamepad2, HeartPulse, Keyboard, Power, RefreshCw, Settings2, X } from 'lucide-react'
 import type { Language } from '@/i18n/translationLoader'
-import { uiText } from '@/i18n/uiLocale'
+import { createUiTranslator } from '@/i18n/uiLocale'
+import { desktopMessages } from '@/i18n/desktop'
+import { defaultPotionBinding, inputLabel, potionStatusText } from '@/i18n/inputLabels'
 import type { AutoPotionResourceKey, AutoPotionResourceConfig, AutoPotionState } from '@/types/autoPotion'
 import type { MacroInputMode } from '@/types/macro'
 
@@ -11,20 +13,8 @@ interface AutoPotionPanelProps {
   gamepadConnected: boolean
 }
 
-function deviceName(mode: MacroInputMode, language: Language): string {
-  return mode === 'keyboard'
-    ? uiText(language, 'Keyboard', '键盘', '鍵盤', '키보드')
-    : uiText(language, 'Controller', '手柄', '手柄', '컨트롤러')
-}
-
-function defaultBinding(resource: AutoPotionResourceKey): NonNullable<AutoPotionResourceConfig['binding']> {
-  return resource === 'life'
-    ? { device: 'controller', code: 'dpad:left', label: '十字键左' }
-    : { device: 'controller', code: 'dpad:right', label: '十字键右' }
-}
-
 export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelProps) {
-  const l = (en: string, zhCN: string, zhTW: string, koKR: string) => uiText(language, en, zhCN, zhTW, koKR)
+  const l = createUiTranslator(desktopMessages, () => language)
   const [state, setState] = useState<AutoPotionState | null>(null)
   const [thresholds, setThresholds] = useState({ life: 60, mana: 35 })
   const [capturing, setCapturing] = useState<AutoPotionResourceKey | null>(null)
@@ -85,7 +75,7 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
   const setDevice = (resource: AutoPotionResourceKey, device: MacroInputMode) => {
     if (!state) return
     const current = state.config[resource]
-    const binding = device === 'controller' ? defaultBinding(resource) : null
+    const binding = device === 'controller' ? defaultPotionBinding(resource) : null
     void saveResource(resource, { ...current, thresholdPercent: thresholds[resource], binding })
   }
 
@@ -103,7 +93,7 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
     const request = {}
     capturingRef.current = request
     setCapturing(resource)
-    setNotice(l('Press a key or controller button...', '请按下键盘按键或手柄按键……', '請按下鍵盤按鍵或手柄按鍵……', '키보드 또는 컨트롤러 버튼을 눌러 주세요…'))
+    setNotice(l('input.capturePrompt'))
     try {
       const binding = await window.pob2Macros.captureTrigger(mode)
       if (capturingRef.current !== request) return
@@ -111,9 +101,9 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
         const latest = await window.pob2AutoPotion?.getState()
         if (!latest || capturingRef.current !== request) return
         if (!await saveResource(resource, { ...latest.config[resource], binding }) || capturingRef.current !== request) return
-        setNotice(l('Binding saved', '按键已保存', '按鍵已儲存', '입력 키를 저장했습니다'))
+        setNotice(l('input.bindingSaved'))
       } else {
-        setNotice(l('No input detected', '没有检测到输入', '沒有偵測到輸入', '입력이 감지되지 않았습니다'))
+        setNotice(l('input.noInputDetected'))
       }
     } catch (error) {
       if (capturingRef.current === request) setNotice(error instanceof Error ? error.message : String(error))
@@ -142,54 +132,55 @@ export function AutoPotionPanel({ language, gamepadConnected }: AutoPotionPanelP
     const config = state.config[resource]
     const value = state.snapshot?.[resource]
     const Icon = isLife ? HeartPulse : Droplets
-    const title = isLife ? l('Life', '生命', '生命', '생명력') : l('Mana', '魔力', '魔力', '마나')
+    const title = isLife ? l('stats.life') : l('stats.mana')
     const inputMode = config.binding?.device ?? 'keyboard'
     return <article className={'auto-potion-resource ' + resource} key={resource}>
       <header className="auto-potion-resource-head">
         <span className="auto-potion-resource-icon"><Icon aria-hidden="true" /></span>
-        <div><h3>{title}</h3><small>{value ? value.current.toLocaleString() + ' / ' + value.maximum.toLocaleString() : l('Waiting for game data', '等待游戏数据', '等待遊戲資料', '게임 데이터 대기 중')}</small></div>
+        <div><h3>{title}</h3><small>{value ? value.current.toLocaleString() + ' / ' + value.maximum.toLocaleString() : l('input.waitingForGameData')}</small></div>
         <strong className="auto-potion-resource-percent">{value ? value.percent + '%' : '—'}</strong>
       </header>
       <div className="auto-potion-resource-controls">
-        <label className="auto-potion-threshold"><span>{l('Use below', '低于阈值时使用', '低於閾值時使用', '기준치 아래에서 사용')}</span><span className="auto-potion-number"><input type="number" min={1} max={100} value={thresholds[resource]} onChange={(event) => updateThresholdDraft(resource, Number(event.target.value) || 1)} onBlur={() => commitThreshold(resource)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }} /><b>%</b></span></label>
-        <label className="auto-potion-device"><span>{l('Input', '输入设备', '輸入裝置', '입력 장치')}</span><select disabled={capturing !== null} value={inputMode} onChange={(event) => setDevice(resource, event.target.value as MacroInputMode)}><option value="keyboard">{l('Keyboard', '键盘', '鍵盤', '키보드')}</option><option value="controller">{l('Controller', '手柄', '手柄', '컨트롤러')}</option></select></label>
+        <label className="auto-potion-threshold"><span>{l('input.useBelow')}</span><span className="auto-potion-number"><input type="number" min={1} max={100} value={thresholds[resource]} onChange={(event) => updateThresholdDraft(resource, Number(event.target.value) || 1)} onBlur={() => commitThreshold(resource)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }} /><b>%</b></span></label>
+        <label className="auto-potion-device"><span>{l('input.input')}</span><select disabled={capturing !== null} value={inputMode} onChange={(event) => setDevice(resource, event.target.value as MacroInputMode)}><option value="keyboard">{l('input.keyboard')}</option><option value="controller">{l('input.controller')}</option></select></label>
         <button type="button" className="secondary-command auto-potion-binding" onClick={() => void captureBinding(resource)} disabled={capturing !== null}>
           {inputMode === 'keyboard' ? <Keyboard aria-hidden="true" /> : <Gamepad2 aria-hidden="true" />}
-          <span>{capturing === resource ? l('Listening…', '正在监听……', '正在監聽……', '입력 대기 중…') : config.binding ? deviceName(inputMode, language) + ' · ' + config.binding.label : l('Set key', '设置按键', '設定按鍵', '키 설정')}</span>
+          <span>{capturing === resource ? l('input.listeningProgress') : config.binding ? l(inputMode === 'keyboard' ? 'input.keyboard' : 'input.controller') + ' · ' + inputLabel(l, config.binding) : l('input.setKey')}</span>
           {capturing === resource && <RefreshCw className="auto-potion-spin" aria-hidden="true" />}
         </button>
       </div>
-      {inputMode === 'controller' && !gamepadConnected && <div className="auto-potion-inline-hint"><Gamepad2 aria-hidden="true" />{l('Connect the virtual controller to send this input to the game.', '连接虚拟手柄后才能把此输入发送到游戏。', '連線虛擬手柄後才能將此輸入傳送到遊戲。', '가상 컨트롤러를 연결해야 게임으로 입력을 보낼 수 있습니다.')}</div>}
+      {inputMode === 'controller' && !gamepadConnected && <div className="auto-potion-inline-hint"><Gamepad2 aria-hidden="true" />{l('input.connectTheVirtualControllerToSendThisInputTo')}</div>}
     </article>
   }
 
+  const statusMessage = state ? potionStatusText(l, state) : undefined
   const statusTone = state?.status === 'connected' ? 'ready' : state?.config.enabled ? 'waiting' : 'off'
   const statusLabel = state?.status === 'connected'
-    ? l('Reading resources', '读取正常', '讀取正常', '정상적으로 읽는 중')
+    ? l('input.readingResources')
     : state?.config.enabled
-      ? l('Waiting for game', '等待游戏', '等待遊戲', '게임 대기 중')
-      : l('Disabled', '已关闭', '已關閉', '꺼짐')
+      ? l('input.waitingForGame')
+      : l('input.disabled')
 
   return <div className="macro-controller-toolbar-group macro-controller-toolbar-contained auto-potion-toolbar-group">
-    <button type="button" className={'macro-toolbar-toggle macro-controller-toolbar-toggle auto-potion-toolbar-toggle ' + (state?.config.enabled ? 'on' : '')} onClick={() => void toggle()} disabled={!state || busy} aria-pressed={state?.config.enabled === true} aria-label={state?.config.enabled ? l('Disable auto potion', '关闭自动喝药', '關閉自動喝藥', '자동 물약 끄기') : l('Enable auto potion', '开启自动喝药', '開啟自動喝藥', '자동 물약 켜기')} title={state?.message}>
+    <button type="button" className={'macro-toolbar-toggle macro-controller-toolbar-toggle auto-potion-toolbar-toggle ' + (state?.config.enabled ? 'on' : '')} onClick={() => void toggle()} disabled={!state || busy} aria-pressed={state?.config.enabled === true} aria-label={state?.config.enabled ? l('input.disableAutoPotion') : l('input.enableAutoPotion')} title={statusMessage}>
       <span className="macro-controller-toolbar-mark auto-potion-toolbar-mark"><Activity aria-hidden="true" /></span>
-      <span><strong>{state?.config.enabled ? l('Auto potion enabled', '自动喝药已开启', '自動喝藥已開啟', '자동 물약 켜짐') : l('Auto potion disabled', '自动喝药已关闭', '自動喝藥已關閉', '자동 물약 꺼짐')}</strong><small>{statusLabel}</small></span>
+      <span><strong>{state?.config.enabled ? l('input.autoPotionEnabled') : l('input.autoPotionDisabled')}</strong><small>{statusLabel}</small></span>
       <span className="macro-control-switch" aria-hidden="true"><i /></span>
     </button>
-    <button type="button" className="icon-command compact macro-controller-settings-button" onClick={() => setDialogOpen(true)} aria-haspopup="dialog" aria-expanded={dialogOpen} aria-label={l('Open auto potion settings', '打开自动喝药设置', '開啟自動喝藥設定', '자동 물약 설정 열기')} title={l('Auto potion settings', '自动喝药设置', '自動喝藥設定', '자동 물약 설정')}><Settings2 /></button>
+    <button type="button" className="icon-command compact macro-controller-settings-button" onClick={() => setDialogOpen(true)} aria-haspopup="dialog" aria-expanded={dialogOpen} aria-label={l('input.openAutoPotionSettings')} title={l('input.autoPotionSettings')}><Settings2 /></button>
     {dialogOpen && createPortal(<div className="modal-backdrop auto-potion-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog() }}>
       <section className="auto-potion-dialog" role="dialog" aria-modal="true" aria-labelledby="auto-potion-dialog-title">
         <div className="auto-potion-panel">
           <header className="auto-potion-panel-head">
-            <div className="auto-potion-panel-title"><span className="auto-potion-panel-icon"><Activity aria-hidden="true" /></span><div><span className="auto-potion-eyebrow">{l('RESOURCE ASSIST', '资源辅助', '資源輔助', '자원 보조')}</span><h2 id="auto-potion-dialog-title">{l('Auto potion', '自动喝药', '自動喝藥', '자동 물약')}</h2><p>{l('Read life and mana, then send the configured input below each threshold.', '读取生命和魔力，低于各自阈值时发送对应按键。', '讀取生命和魔力，低於各自閾值時傳送對應按鍵。', '생명력과 마나가 각 기준치 아래로 내려가면 설정한 입력을 보냅니다.')}</p></div></div>
+            <div className="auto-potion-panel-title"><span className="auto-potion-panel-icon"><Activity aria-hidden="true" /></span><div><span className="auto-potion-eyebrow">{l('input.resourceAssist')}</span><h2 id="auto-potion-dialog-title">{l('input.autoPotion')}</h2><p>{l('input.readLifeAndManaThenSendTheConfiguredInput')}</p></div></div>
             <div className="auto-potion-dialog-actions">
-              <button type="button" className={'macro-controller-toggle auto-potion-dialog-toggle ' + (state?.config.enabled ? 'on' : '')} onClick={() => void toggle()} disabled={!state || busy} aria-pressed={state?.config.enabled === true}><Power aria-hidden="true" />{busy ? l('Starting…', '正在启动……', '正在啟動……', '시작 중…') : state?.config.enabled ? l('Enabled', '已开启', '已開啟', '켜짐') : l('Disabled', '已关闭', '已關閉', '꺼짐')}<span className="macro-control-switch" aria-hidden="true"><i /></span></button>
-              <button type="button" className="icon-command compact" onClick={closeDialog} aria-label={l('Close auto potion settings', '关闭自动喝药设置', '關閉自動喝藥設定', '자동 물약 설정 닫기')}><X /></button>
+              <button type="button" className={'macro-controller-toggle auto-potion-dialog-toggle ' + (state?.config.enabled ? 'on' : '')} onClick={() => void toggle()} disabled={!state || busy} aria-pressed={state?.config.enabled === true}><Power aria-hidden="true" />{busy ? l('input.startingProgress') : state?.config.enabled ? l('input.enabled') : l('input.disabled')}<span className="macro-control-switch" aria-hidden="true"><i /></span></button>
+              <button type="button" className="icon-command compact" onClick={closeDialog} aria-label={l('input.closeAutoPotionSettings')}><X /></button>
             </div>
           </header>
           <div className="auto-potion-resources">{renderResource('life')}{renderResource('mana')}</div>
-          <footer className={'auto-potion-status ' + statusTone}><span className="auto-potion-status-dot" /><strong>{state ? state.message : l('Loading settings', '正在加载设置', '正在載入設定', '설정 불러오는 중')}</strong><span>{state?.snapshot ? l('Updated', '更新于', '更新於', '업데이트') + ' ' + new Date(state.snapshot.updatedAt).toLocaleTimeString() : ''}</span></footer>
-          {(notice || state?.status === 'process-access' || state?.status === 'game-version') && <div className="auto-potion-notice">{notice || state?.message}</div>}
+          <footer className={'auto-potion-status ' + statusTone}><span className="auto-potion-status-dot" /><strong>{statusMessage ?? l('input.loadingSettings')}</strong><span>{state?.snapshot ? l('input.updated') + ' ' + new Date(state.snapshot.updatedAt).toLocaleTimeString() : ''}</span></footer>
+          {(notice || state?.status === 'process-access' || state?.status === 'game-version') && <div className="auto-potion-notice">{notice || statusMessage}</div>}
         </div>
       </section>
     </div>, document.body)}

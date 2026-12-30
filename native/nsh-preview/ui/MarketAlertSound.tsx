@@ -1,7 +1,7 @@
 import { cleanup, host, signal, Sound, View } from 'nsh'
 import type { MarketMonitorSettings, MarketSoundId } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 type AlertSettings = Pick<MarketMonitorSettings, 'overlayEnabled' | 'soundEnabled' | 'doNotDisturb' | 'soundId'> & {
   schemaVersion: 1; volume: number
@@ -55,16 +55,16 @@ const soundIds = Object.keys(patterns) as MarketSoundId[]
 
 function toneLabel(id: MarketSoundId, t: Translate) {
   switch (id) {
-    case 'chime-rise': return t('Rising chime', '升调铃声', '升調鈴聲', '상승 차임')
-    case 'double-beep': return t('Double beep', '双音提示', '雙音提示', '이중 신호음')
-    case 'bell': return t('Bright bell', '清脆钟声', '清脆鐘聲', '밝은 벨')
-    case 'digital': return t('Digital', '数字提示', '數位提示', '디지털')
-    case 'alert': return t('Alert', '警示提示', '警示提示', '경고')
-    case 'soft': return t('Soft', '柔和提示', '柔和提示', '부드러운 알림')
-    case 'triple': return t('Triple tone', '三连提示', '三連提示', '삼중 신호음')
-    case 'low-pulse': return t('Low pulse', '低沉脉冲', '低沉脈衝', '낮은 펄스')
-    case 'bright': return t('Bright tone', '高音提示', '高音提示', '밝은 신호음')
-    case 'warble': return t('Warble', '起伏提示', '起伏提示', '워블')
+    case 'chime-rise': return t('marketplace.risingChime')
+    case 'double-beep': return t('marketplace.doubleBeep')
+    case 'bell': return t('marketplace.brightBell')
+    case 'digital': return t('marketplace.digital')
+    case 'alert': return t('marketplace.alert')
+    case 'soft': return t('marketplace.soft')
+    case 'triple': return t('marketplace.tripleTone')
+    case 'low-pulse': return t('marketplace.lowPulse')
+    case 'bright': return t('marketplace.brightTone')
+    case 'warble': return t('marketplace.warble')
   }
 }
 
@@ -172,22 +172,22 @@ export function MarketAlertSound(props: { t: Translate; alerts: LiveAlerts }) {
   const saveVolume = () => { if (valid()) void update({ volume: number() }) }
   return <View style={{ gap: 5 }}>
     <View style={row}>
-      <Action label={current()?.overlayEnabled ? t('Overlay: on', '机会浮窗：开', '機會浮窗：開', '오버레이: 켬') : t('Overlay: off', '机会浮窗：关', '機會浮窗：關', '오버레이: 끔')}
+      <Action label={current()?.overlayEnabled ? t('marketplace.overlayOn') : t('marketplace.overlayOff')}
         selected={!!current()?.overlayEnabled} disabled={busy()} onPress={() => void update({ overlayEnabled: !current()?.overlayEnabled })} />
-      <Action label={current()?.doNotDisturb ? t('DND: on', '勿扰：开', '勿擾：開', '방해 금지: 켬') : t('DND: off', '勿扰：关', '勿擾：關', '방해 금지: 끔')}
+      <Action label={current()?.doNotDisturb ? t('marketplace.dndOn') : t('marketplace.dndOff')}
         selected={!!current()?.doNotDisturb} disabled={busy()} onPress={() => void update({ doNotDisturb: !current()?.doNotDisturb })} />
-      <Action label={current()?.soundEnabled ? t('Sound: on', '提示音：开', '提示音：開', '알림음: 켬') : t('Sound: off', '提示音：关', '提示音：關', '알림음: 끔')}
+      <Action label={current()?.soundEnabled ? t('marketplace.soundOn') : t('marketplace.soundOff')}
         selected={!!current()?.soundEnabled} disabled={busy()} onPress={() => void update({ soundEnabled: !current()?.soundEnabled })} />
-      <Action label={t('Preview overlay', '预览浮窗', '預覽浮窗', '오버레이 미리보기')} onPress={alerts.preview} />
+      <Action label={t('marketplace.previewOverlay')} onPress={alerts.preview} />
     </View>
     <View style={row}>
-      <Action label={t('Tone: ', '音色：', '音色：', '알림음: ') + toneLabel(current()?.soundId ?? 'chime-rise', t)}
+      <Action label={t('marketplace.toneLabel') + toneLabel(current()?.soundId ?? 'chime-rise', t)}
         selected={picking()} disabled={busy()} onPress={() => picking.set(!picking())} />
-      <Field label={t('Live sound volume', 'Live 提示音音量', 'Live 提示音音量', '실시간 알림음 음량')}
+      <Field label={t('marketplace.liveSoundVolume')}
         value={draft()} onChange={draft.set} disabled={busy()} onSubmit={saveVolume} />
-      <Action label={t('Save Live volume', '保存提示音音量', '儲存提示音音量', '알림음 음량 저장')}
+      <Action label={t('marketplace.saveLiveVolume')}
         disabled={busy() || !valid() || number() === current()?.volume} onPress={saveVolume} />
-      <Action label={t('Preview Live sound', '试听 Live 提示音', '試聽 Live 提示音', '실시간 알림음 미리 듣기')}
+      <Action label={t('marketplace.previewLiveSound')}
         disabled={busy() || !valid() || number() === 0} onPress={() => void preview()} />
     </View>
     <If when={picking()}>
@@ -196,7 +196,7 @@ export function MarketAlertSound(props: { t: Translate; alerts: LiveAlerts }) {
           onPress={() => void update({ soundId: id })} />)}
       </View>
     </If>
-    <Caption value={t('Volume 0–100. DND or overlay off keeps history without popups or sounds.', '音量 0–100，0 为静音。勿扰或关闭浮窗时只记历史，不弹窗、不响铃。', '音量 0–100，0 為靜音。勿擾或關閉浮窗時只記歷史，不彈窗、不響鈴。', '음량 0–100. 방해 금지 또는 오버레이 끄기 시 알림 없이 기록만 저장합니다.')} />
-    <If when={failed()}><Caption value={t('Could not load, save or play Live alerts.', '无法读取、保存或播放 Live 提醒。', '無法讀取、儲存或播放 Live 提醒。', '실시간 알림을 읽거나 저장하거나 재생하지 못했습니다.')} /></If>
+    <Caption value={t('marketplace.volume0100DndOrOverlayOffKeepsHistoryWithout')} />
+    <If when={failed()}><Caption value={t('marketplace.couldNotLoadSaveOrPlayLiveAlerts')} /></If>
   </View>
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Download, FileSearch, FolderOpen, PackageSearch, RefreshCw, Trash2 } from 'lucide-react'
+import { filterSharedMessages } from '@/i18n/messages/filterShared'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
 import { Alert, Badge, Button, Chip, CollapsiblePanel, DropdownMenu, IconButton } from '../shared/ui'
@@ -95,13 +96,13 @@ function BasePickerDialog() {
             return <div key={asset.url} className={`fl-neversink-row ${info?.badge === 'recommended' ? 'fl-neversink-recommended' : ''}`}>
               <div className="fl-neversink-main">
                 <div className="fl-neversink-head">
-                  <strong>{info ? `${info.tier} · ${l(info.label.en, info.label.cn, info.label.tw)}` : asset.name}</strong>
+                  <strong>{info ? `${info.tier} · ${filterSharedMessages[info.labelKey][l.language()]}` : asset.name}</strong>
                   {info && <Badge>{info.code}</Badge>}
                   {isActive && <Badge tone="sage">{l('In use', '当前使用', '目前使用')}</Badge>}
                   {info?.badge === 'recommended' && <Badge tone="sage">{l('Recommended for beginners', '新手推荐', '新手推薦')}</Badge>}
                   {info?.badge === 'caution' && <Badge tone="ember" title={l('The author advises against using Very Strict or above while leveling.', '作者不建议练级期间使用 Very Strict 及以上档位。', '作者不建議練級期間使用 Very Strict 及以上檔位。')}>{l('Not for leveling', '不建议练级期使用', '不建議練級期使用')}</Badge>}
                 </div>
-                <p className="fl-neversink-desc">{info ? l(info.description.en, info.description.cn, info.description.tw) : asset.name}</p>
+                <p className="fl-neversink-desc">{info ? filterSharedMessages[info.descriptionKey][l.language()] : asset.name}</p>
               </div>
               <div className="fl-neversink-actions">
                 {asset.size > 0 && <small>{Math.round(asset.size / 1024)} KB</small>}

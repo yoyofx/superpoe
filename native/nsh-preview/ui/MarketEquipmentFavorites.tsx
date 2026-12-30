@@ -2,7 +2,7 @@ import type { TrialContext } from './BuildEquipmentTryOn'
 import { cleanup, effect, signal, View } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { MarketFavoriteLibrary, readMarketFavorites, type MarketFavorites, type MarketFavoriteSourceTarget } from './MarketFavoriteLibrary'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import type { EquipmentSimilarDraft } from './EquipmentSimilarSearch'
@@ -39,17 +39,17 @@ export function MarketEquipmentFavorites(props: {
 
   return <View style={{ flex: 1, gap: 8, padding: 14, backgroundColor: '#101010', borderWidth: 1, borderColor: '#262626', borderRadius: 16 }}>
     <View style={row}>
-      <Action label={t('China realm', '国服', '國服', '중국 서버')} selected={props.realm === 'cn'}
+      <Action label={t('common.chinaRealm')} selected={props.realm === 'cn'}
         disabled={props.locked} onPress={() => props.onRealmChange('cn')} />
-      <Action label={t('Global realm', '国际服', '國際服', '글로벌 서버')} selected={props.realm === 'global'}
+      <Action label={t('common.globalRealm')} selected={props.realm === 'global'}
         disabled={props.locked} onPress={() => props.onRealmChange('global')} />
     </View>
     <If when={failed()}>
-      <Caption value={t('Could not read marketplace favorites.', '无法读取集市收藏。', '無法讀取市集收藏。', '거래소 즐겨찾기를 읽을 수 없습니다.')} />
-      <Action label={t('Retry', '重试', '重試', '다시 시도')} disabled={props.locked} onPress={() => void load(props.realm)} />
+      <Caption value={t('marketplace.couldNotReadMarketplaceFavorites')} />
+      <Action label={t('common.retry')} disabled={props.locked} onPress={() => void load(props.realm)} />
     </If>
     <If when={!failed() && !library()}>
-      <Caption value={t('Loading marketplace favorites…', '正在读取集市收藏…', '正在讀取市集收藏…', '거래소 즐겨찾기를 읽는 중…')} />
+      <Caption value={t('marketplace.loadingMarketplaceFavoritesProgress')} />
     </If>
     <If when={library()?.realm === props.realm}>
       <MarketFavoriteLibrary search={props.search} t={t} library={library()!} locked={props.locked} workbench initialListingId={props.initialListingId} onPin={props.onPin}

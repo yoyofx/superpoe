@@ -1,7 +1,9 @@
 import logo from '../../../website/assets/superpoe2-icon.webp'
 import { decorateAffixTiers, marketAffixTierStyles } from '../../../src/engine/marketAffixTierDisplay'
 
-export function install(config, { selector, reference, listings }, affixLabels) {
+import { installSearchLabels } from '../market-labels'
+
+export function install(config, { selector, reference, listings }, affixLabels, { ui, items }) {
   if (window !== window.top || location.origin !== config.origin ||
       !(location.pathname === config.home || location.pathname.startsWith(config.trade + '/'))) return
 
@@ -18,14 +20,16 @@ export function install(config, { selector, reference, listings }, affixLabels) 
     .logo a img { opacity: 0 !important; pointer-events: none !important; }
   `
   document.head.append(style)
-  globalThis.superpoeMarketAffixLabels = labels => {
-    affixLabels = labels
-    decorateAffixTiers(document, labels)
-  }
-  decorateAffixTiers(document, affixLabels)
-  const labels = config.labels
   const cards = new Map()
   const states = new Map()
+  const setSearchLabels = installSearchLabels()
+  globalThis.superpoeMarketAffixLabels = labels => {
+    affixLabels = labels
+    setSearchLabels(ui[labels.language], items[labels.language])
+    decorateAffixTiers(document, labels)
+    for (const { id, button } of cards.values()) render(button, states.get(id))
+  }
+  globalThis.superpoeMarketAffixLabels(affixLabels)
   const dirty = new Set()
   let path = ''
   let queued = false
@@ -85,7 +89,7 @@ export function install(config, { selector, reference, listings }, affixLabels) 
   }
 
   function render(button, state) {
-    const label = labels[state] || labels.idle
+    const label = affixLabels[state] || affixLabels.idle
     if (button.textContent !== label) button.textContent = label
     button.disabled = state === 'pending' || state === 'saved'
   }

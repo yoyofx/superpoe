@@ -65,6 +65,7 @@ impl Chord {
             Key::End => 119,
             Key::PageUp => 116,
             Key::PageDown => 121,
+            Key::PrintScreen => return None,
             Key::F(n) => *FUNCTION_KEYS.get(usize::from(n - 1))?,
         };
         let flags = [

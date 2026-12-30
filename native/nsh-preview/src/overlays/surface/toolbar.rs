@@ -1,6 +1,6 @@
 mod paint;
 mod radial;
-use super::{Settings, ToolState, ToolbarVisibility, Window};
+use super::{Settings, ToolState, ToolbarLabels, ToolbarVisibility, Window, wide};
 use crate::library;
 use paint::{Face, Painter};
 use radial::Radial;
@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
     ptr::{null, null_mut},
-    sync::OnceLock,
+    sync::{Arc, OnceLock},
 };
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
@@ -34,14 +34,6 @@ const FEATURES: [&str; 6] = [
     "reference",
     "macros",
     "calculator",
-];
-const LABELS: [&str; 6] = [
-    "地图雷达",
-    "地图计时器",
-    "集市增强",
-    "资料参考",
-    "按键精灵",
-    "装备计算器",
 ];
 const GEAR: usize = FEATURES.len();
 
@@ -123,31 +115,19 @@ struct Status {
     tools: ToolState,
 }
 impl Status {
-    fn labels(self) -> [&'static str; GEAR] {
+    fn labels(self, text: &ToolbarLabels) -> [&str; GEAR] {
         [
             match self.radar {
-                Tone::Off => "已关闭",
-                Tone::Active => "已连接",
-                Tone::Waiting => "连接中",
-                Tone::Failed => "连接失败",
+                Tone::Off => &text.off,
+                Tone::Active => &text.connected,
+                Tone::Waiting => &text.connecting,
+                Tone::Failed => &text.connection_failed,
             },
-            if self.tools.timer {
-                "显示中"
-            } else {
-                "已隐藏"
-            },
-            "打开",
-            "打开",
-            if self.tools.macros {
-                "已开启"
-            } else {
-                "已关闭"
-            },
-            if self.tools.calculator {
-                "已开启"
-            } else {
-                "已关闭"
-            },
+            if self.tools.timer { &text.visible } else { &text.hidden },
+            &text.open,
+            &text.open,
+            if self.tools.macros { &text.on } else { &text.off },
+            if self.tools.calculator { &text.on } else { &text.off },
         ]
     }
     fn sprites(self) -> [usize; GEAR + 1] {
@@ -315,25 +295,27 @@ struct Tips {
     key: TipKey,
 }
 impl Tips {
-    fn new(parent: HWND, key: TipKey) -> Option<Self> {
+    fn new(parent: HWND, key: TipKey, text: &ToolbarLabels) -> Option<Self> {
         let (dpi, buttons, status, [radar, timer, macros, calculator]) = key;
-        let states = status.labels();
+        let states = status.labels(text);
         let action = |id: usize, settings: bool, toggle: &str| {
-            let label = LABELS[id];
-            let verb = if settings { "打开设置" } else { toggle };
-            format!("{label} · {} · {verb}", states[id])
+            let verb = if settings { &text.open_settings } else { toggle };
+            [text.features[id].as_str(), " · ", states[id], " · ", verb]
+                .into_iter()
+                .flat_map(str::encode_utf16)
+                .chain([0])
+                .collect::<Vec<_>>()
         };
         let mut texts = [
-            action(0, radar, "开启或关闭雷达"),
-            action(1, timer, "显示或隐藏计时窗"),
-            "打开集市增强".into(),
-            "打开资料参考浮窗".into(),
-            action(4, macros, "切换按键精灵总开关"),
-            action(5, calculator, "开启或关闭装备计算器"),
-            "打开游戏浮层页面".into(),
-            "点击打开 SuperPoE2，按住可拖动工具栏".into(),
-        ]
-        .map(|s| s.encode_utf16().chain([0]).collect::<Vec<_>>());
+            action(0, radar, &text.toggle_radar),
+            action(1, timer, &text.toggle_timer),
+            wide(&text.open_market),
+            wide(&text.open_reference),
+            action(4, macros, &text.toggle_macros),
+            action(5, calculator, &text.toggle_calculator),
+            wide(&text.open_overlays),
+            wide(&text.logo_hint),
+        ];
         unsafe {
             let hwnd = CreateWindowExW(
                 WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
@@ -385,6 +367,7 @@ impl Tips {
 }
 
 pub(super) struct Toolbar {
+    labels: Arc<ToolbarLabels>,
     radial: Option<Radial>,
     registered: bool,
     tips: Option<Tips>,
@@ -399,10 +382,11 @@ pub(super) struct Toolbar {
     dirty: bool,
 }
 impl Toolbar {
-    pub fn new(root: &Path) -> Result<Self, &'static str> {
+    pub fn new(root: &Path, labels: Arc<ToolbarLabels>) -> Result<Self, &'static str> {
         let path = root.join("game-overlay-toolbar.v1.json");
         Ok(Self {
-            window: create_window(windows_sys::w!("SuperPoE2 游戏浮层工具栏"))?,
+            window: create_window(wide(&labels.title).as_ptr())?,
+            labels,
             radial: None,
             registered: false,
             tips: None,
@@ -415,6 +399,14 @@ impl Toolbar {
             pressed: None,
             dirty: false,
         })
+    }
+    pub fn set_labels(&mut self, labels: Arc<ToolbarLabels>) {
+        self.window.set_title(&labels.title);
+        self.tips = None;
+        if let Some(menu) = &mut self.radial {
+            menu.set_labels(&labels);
+        }
+        self.labels = labels;
     }
     fn drag(&mut self, cursor: POINT) {
         if let (Some(grab), Some(layout)) = (self.grab, self.layout) {
@@ -507,7 +499,7 @@ impl Toolbar {
                         && let Some(layout) = self.layout
                     {
                         self.release();
-                        match Radial::open(layout) {
+                        match Radial::open(layout, &self.labels) {
                             Ok(menu) => self.radial = Some(menu),
                             Err(error) => log::warn!("Could not open radial menu: {error}"),
                         }
@@ -630,7 +622,7 @@ impl Toolbar {
         self.layout = Some(layout);
         self.window.show(pos.x, pos.y, width, height);
         if let Some(menu) = &mut self.radial
-            && !menu.show(layout, status, self.painter.as_ref().unwrap())
+            && !menu.show(layout, status, self.painter.as_ref().unwrap(), &self.labels)
         {
             self.radial = None;
         }
@@ -646,7 +638,7 @@ impl Toolbar {
             ],
         );
         if self.tips.as_ref().is_none_or(|tips| tips.key != key) {
-            self.tips = Tips::new(self.window.0, key);
+            self.tips = Tips::new(self.window.0, key, &self.labels);
         }
     }
 }
@@ -742,7 +734,7 @@ mod tests {
     #[test]
     fn drag_is_relative_clamped_and_persisted_only_on_release() {
         let root = tempfile::tempdir().unwrap();
-        let mut bar = Toolbar::new(root.path()).unwrap();
+        let mut bar = Toolbar::new(root.path(), Arc::default()).unwrap();
         let client = layout(96);
         bar.layout = Some(client);
         let pos = client.place(bar.position);
@@ -766,7 +758,7 @@ mod tests {
     #[test]
     fn clicks_require_matching_buttons_and_cancel_on_hide() {
         let root = tempfile::tempdir().unwrap();
-        let mut bar = Toolbar::new(root.path()).unwrap();
+        let mut bar = Toolbar::new(root.path(), Arc::default()).unwrap();
         let client = layout(96);
         bar.layout = Some(client);
         let point = |x| POINT { x, y: 24 };

@@ -1,8 +1,9 @@
 mod toolbar;
-use super::{Settings, ToolState, ToolbarVisibility};
+use super::{Settings, ToolState, ToolbarLabels, ToolbarVisibility};
 use serde_json::Value;
 use std::path::Path;
 use std::ptr::{null, null_mut};
+use std::sync::Arc;
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::*,
@@ -44,6 +45,9 @@ fn line(dc: HDC, points: &[POINT], color: u32, width: i32) {
         DeleteObject(pen);
     }
 }
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain([0]).collect()
+}
 struct Window(HWND);
 impl Drop for Window {
     fn drop(&mut self) {
@@ -53,7 +57,10 @@ impl Drop for Window {
     }
 }
 impl Window {
-    fn radar_layer() -> Result<Self, &'static str> {
+    fn set_title(&self, title: &str) {
+        unsafe { SetWindowTextW(self.0, wide(title).as_ptr()) };
+    }
+    fn radar_layer(title: &str) -> Result<Self, &'static str> {
         let hwnd = unsafe {
             CreateWindowExW(
                 WS_EX_TOPMOST
@@ -62,7 +69,7 @@ impl Window {
                     | WS_EX_LAYERED
                     | WS_EX_TRANSPARENT,
                 windows_sys::w!("STATIC"),
-                windows_sys::w!("SuperPoE2 Map Radar"),
+                wide(title).as_ptr(),
                 WS_POPUP,
                 0,
                 0,
@@ -109,13 +116,18 @@ pub struct Surface {
     rings: Vec<Vec<f64>>,
 }
 impl Surface {
-    pub fn new(root: &Path) -> Result<Self, &'static str> {
+    pub(super) fn new(root: &Path, labels: Arc<ToolbarLabels>) -> Result<Self, &'static str> {
         Ok(Self {
-            canvas: Window::radar_layer()?,
-            terrain: Window::radar_layer()?,
-            toolbar: toolbar::Toolbar::new(root)?,
+            canvas: Window::radar_layer(&labels.radar_title)?,
+            terrain: Window::radar_layer(&labels.radar_title)?,
+            toolbar: toolbar::Toolbar::new(root, labels)?,
             rings: vec![],
         })
+    }
+    pub(super) fn set_labels(&mut self, labels: Arc<ToolbarLabels>) {
+        self.canvas.set_title(&labels.radar_title);
+        self.terrain.set_title(&labels.radar_title);
+        self.toolbar.set_labels(labels);
     }
     pub fn pump(&mut self, click: impl FnMut(&str)) {
         self.toolbar.pump(click);

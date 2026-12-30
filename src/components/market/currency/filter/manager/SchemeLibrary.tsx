@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, Copy, Download, FileCheck, FilePen, ListFilter, MoreHorizontal, PackageOpen, PackageSearch, Pencil, Plus, RefreshCw, SearchX, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { useTranslation } from '@/i18n/useTranslation'
 import { useFilterLabel, formatTime, countdownText, elapsedText } from '../i18n'
 import { libraryPurposeContent } from '../shared/libraryPurpose'
 import { baseFileLabel } from '../shared/neversink'
@@ -15,7 +16,7 @@ function schemeTone(plan: LiveFilterLibraryPlan): UiTone {
 }
 
 function LibraryPurpose() {
-  const purpose = libraryPurposeContent(useFilterLabel())
+  const purpose = libraryPurposeContent(useTranslation().lang)
   const icons = [RefreshCw, ListFilter, FileCheck]
   return <section className="fl-library-purpose" aria-labelledby="fl-library-purpose-title">
     <div className="fl-library-purpose-head">

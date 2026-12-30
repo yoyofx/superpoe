@@ -285,7 +285,8 @@ fn workspace_creates_saves_reopens_and_deletes_a_sprite() {
         (nodes.input_value("Life threshold") == Some("60")
             && nodes.input_value("Mana threshold") == Some("35")
             && nodes.count_text("54%") == 1
-            && nodes.count_text("30%") == 1)
+            && nodes.count_text("30%") == 1
+            && nodes.count_text("Reading resources. Triggers paused while the game is in the background.") == 1)
             .then_some(())
     });
     let life = page.wait_for("life input", |nodes| nodes.enabled("Life threshold"));
@@ -320,7 +321,7 @@ fn workspace_creates_saves_reopens_and_deletes_a_sprite() {
     page.press("Life · Input");
     page.press("Life · Controller");
     page.wait_for("restored controller", |nodes| {
-        (nodes.count_text("Controller · 十字键左") == 1).then_some(())
+        (nodes.count_text("Controller · D-pad left") == 1).then_some(())
     });
     page.press("Close auto potion settings");
     page.wait_for("dismiss restored potion dialog", |nodes| {

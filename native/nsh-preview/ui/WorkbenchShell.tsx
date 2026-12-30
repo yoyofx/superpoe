@@ -1,8 +1,8 @@
 import { Image, Scroll, signal, Text, View } from 'nsh'
-import { Button, Link, Menu, MenuItem } from 'nsh/base'
+import { Button, Link, Menu, MenuItem, Tooltip } from 'nsh/base'
 import assets from '@shell-assets'
 import sponsor from '../../../public/assets/ui/superpoe-sponsor-qr.png'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 declare const __SUPERPOE_NSH_MARKET__: boolean
 declare const __SUPERPOE_NSH_WINDOWS__: boolean
@@ -22,7 +22,7 @@ export function Icon(props: { name: string; size?: number }) {
 export function Command(props: {
   icon?: string; label: string; accessibilityLabel?: string; compact?: boolean; primary?: boolean; disabled?: boolean; onPress: () => void
 }) {
-  return <View tooltip={props.compact ? props.label : undefined}>
+  return <View tooltip={props.compact ? <Tooltip>{props.label}</Tooltip> : undefined}>
     <Button accessibilityLabel={props.accessibilityLabel ?? props.label} disabled={props.disabled} onPress={props.onPress}
       style={{ ...line, justifyContent: 'center', gap: 6, height: 32, paddingHorizontal: props.compact ? 7 : 12,
         borderWidth: 1, borderRadius: 16, borderColor: props.primary ? '#626262' : '#333333',
@@ -36,7 +36,7 @@ export function Command(props: {
 }
 
 function Destination(props: { label: string; icon: string; compact: boolean; selected?: boolean; disabled: boolean; go: () => void; tab?: boolean }) {
-  return <View tooltip={props.label}>
+  return <View tooltip={<Tooltip>{props.label}</Tooltip>}>
     <Button accessibilityLabel={props.label} selected={props.selected} disabled={props.disabled} onPress={props.go}
       style={{ ...line, height: 38, borderRadius: 9, paddingHorizontal: 12, gap: 8 }} selectedStyle={glow} hoverStyle={glow}
       focusVisibleStyle={focusRing} disabledStyle={{ opacity: 0.45 }}>
@@ -63,28 +63,28 @@ export function Navigation(props: {
         backgroundColor: props.active === page ? '#282828' : '#101010' }} hoverStyle={glow} focusVisibleStyle={glow}>
       <Icon name={icon} />
       <Text style={{ flex: 1, color: '#ededed', fontSize: 13 }}>{label}</Text>
-      <If when={props.active === page}><Text style={{ color: '#aaa', fontSize: 11 }}>{t('Current', '当前', '目前', '현재')}</Text></If>
+      <If when={props.active === page}><Text style={{ color: '#aaa', fontSize: 11 }}>{t('common.current')}</Text></If>
     </MenuItem>
   }
-  const community = () => t('Voice community', '语音社区', '語音社群', '음성 커뮤니티')
-  const reference = () => item('reference', 'NotebookText', t('Reference', '资料参考', '資料參考', '참고 자료'))
+  const community = () => t('app.voiceCommunity')
+  const reference = () => item('reference', 'NotebookText', t('common.reference'))
   function Entries() {
     return <>
-      {item('center', 'LayoutDashboard', t('Build workspace', '构筑中心', '構築中心', '빌드 센터'))}
+      {item('center', 'LayoutDashboard', t('common.buildWorkspace'))}
       <If when={props.menu || props.tabs}>
-        {item('build', 'Swords', t('Build editor', '构筑编辑器', '構築編輯器', '빌드 편집기'))}
+        {item('build', 'Swords', t('app.buildEditor'))}
         {reference()}
       </If>
       <If when={__SUPERPOE_NSH_MARKET__}>
-        {item('equipmentLibrary', 'Archive', t('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리'))}
-        {item('market', 'Store', t('Official marketplace', '集市增强', '市集增強', '공식 거래소'))}
+        {item('equipmentLibrary', 'Archive', t('common.equipmentLibrary'))}
+        {item('market', 'Store', t('common.officialMarketplace'))}
       </If>
-      {item('currency', 'ChartNoAxesCombined', t('Currency market', '通货行情', '通貨行情', '화폐 시세'))}
-      {item('campaign', 'Timer', t('Campaign statistics', '竞速统计', '競速統計', '캠페인 통계'))}
-      <If when={props.overlays}>{item('overlays', 'Layers', t('Game overlays', '游戏浮层', '遊戲浮層', '게임 오버레이'))}</If>
-      {item('controller-coop', 'Gamepad2', t('Controller Co-op', '手柄双开', '手柄雙開', '컨트롤러 협동'))}
-      {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && item('macros', 'Keyboard', t('Key Sprites', '按键精灵', '按鍵精靈', '키 스프라이트'))}
-      <View tooltip={community()}>
+      {item('currency', 'ChartNoAxesCombined', t('app.currencyMarket'))}
+      {item('campaign', 'Timer', t('common.campaignStatistics'))}
+      <If when={props.overlays}>{item('overlays', 'Layers', t('app.gameOverlays'))}</If>
+      {item('controller-coop', 'Gamepad2', t('common.controllerCoOp'))}
+      {__SUPERPOE_NSH_WINDOWS__ && __SUPERPOE_NSH_MARKET__ && item('macros', 'Keyboard', t('common.keySprites'))}
+      <View tooltip={<Tooltip>{community()}</Tooltip>}>
         <Link href={KOOK_INVITATION} openWith="system" accessibilityLabel={community()} style={{ ...line, gap: 9, height: 42, borderRadius: 12, paddingHorizontal: 12 }} hoverStyle={glow}>
           <Icon name="Headphones" />
           <If when={props.menu || !props.compact}><Text style={{ color: '#8acb9b', fontSize: props.tabs ? 13 : 15 }}>{community()}</Text></If>
@@ -93,8 +93,8 @@ export function Navigation(props: {
       <If when={!props.tabs}>
         <View style={{ height: 1, backgroundColor: '#262626', marginVertical: 4 }} />
         <If when={!props.menu}>{reference()}</If>
-        {item('changelog', 'FileText', t('Release notes', '更新说明', '更新說明', '업데이트 내역'))}
-        {item('about', 'Info', t('About', '关于', '關於', '정보'))}
+        {item('changelog', 'FileText', t('app.releaseNotes'))}
+        {item('about', 'Info', t('app.about'))}
       </If>
     </>
   }
@@ -102,10 +102,10 @@ export function Navigation(props: {
     contentStyle={{ ...line, gap: 4, flexGrow: 1, justifyContent: 'flex-end' }}><Entries /></Scroll>
   if (props.menu) return <Menu align="start" offset={5} popupStyle={{ width: 245, padding: 6, borderRadius: 14,
     borderWidth: 1, borderColor: '#3a3a3a', backgroundColor: '#101010' }}
-    trigger={<Button accessibilityLabel={t('Open navigation', '打开导航', '開啟導覽', '탐색 열기')} disabled={props.locked}
+    trigger={<Button accessibilityLabel={t('app.openNavigation')} disabled={props.locked}
       style={{ ...line, gap: 6, paddingHorizontal: 10, height: 32, borderRadius: 16, borderWidth: 1, borderColor: '#333', backgroundColor: '#161616' }}
       hoverStyle={glow} focusVisibleStyle={focusRing}>
-      <Icon name="Menu" /><If when={!props.compact}><Text style={{ color: '#eee', fontSize: 13 }}>{t('Navigate', '导航', '導覽', '탐색')}</Text><Icon name="ChevronDown" size={13} /></If>
+      <Icon name="Menu" /><If when={!props.compact}><Text style={{ color: '#eee', fontSize: 13 }}>{t('app.navigate')}</Text><Icon name="ChevronDown" size={13} /></If>
     </Button>}>
     <Entries />
   </Menu>
@@ -126,9 +126,9 @@ export function Navigation(props: {
     </View>
     <If when={!props.compact}>
       <View style={{ flexGrow: 1, justifyContent: 'flex-end', paddingLeft: 26, paddingTop: 14, gap: 7 }}>
-        <Image src={sponsor} accessibilityLabel={t('Support SuperPoE2', '支持 SuperPoE2', '支援 SuperPoE2', 'SuperPoE2 후원')}
+        <Image src={sponsor} accessibilityLabel={t('app.supportSuperPoE2')}
           style={{ width: 112, height: 112, objectFit: 'contain', borderColor: '#c8a45b', borderWidth: 1 }} />
-        <Text style={{ color: '#909090', fontSize: 10 }}>{t('Your support keeps SuperPoE2 running long term.', '你的支持是我长期运营 SuperPoE2 的动力。', '你的支持是我長期營運 SuperPoE2 的動力。', '여러분의 응원이 SuperPoE2를 오래 운영하는 힘이 됩니다.')}</Text>
+        <Text style={{ color: '#909090', fontSize: 10 }}>{t('app.yourSupportKeepsSuperPoE2RunningLongTerm')}</Text>
       </View>
     </If>
   </Scroll>

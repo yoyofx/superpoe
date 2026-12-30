@@ -3,12 +3,12 @@ import { rgbaFromHex } from '@/components/market/currency/filter/shared/effects'
 import { lootAppearance, lootEffectSummary } from '@/components/market/currency/filter/shared/lootAppearance'
 import type { FilterPlanRule } from '@/types/filterPlan'
 import { Caption, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 export function LiveFilterDropPreview(props: { rule: FilterPlanRule; t: Translate }) {
   const { t } = props
   const appearance = computed(() => lootAppearance(props.rule.effects))
-  const facts = computed(() => lootEffectSummary((en, cn, tw) => t(en, cn, tw ?? cn, en), props.rule.effects))
+  const facts = computed(() => lootEffectSummary(t.language(), props.rule.effects))
   const opacity = createAnimatedValue(0.9)
   effect(() => {
     if (reduceMotion()) return
@@ -17,7 +17,7 @@ export function LiveFilterDropPreview(props: { rule: FilterPlanRule; t: Translat
   })
 
   return <View style={{ gap: 6 }}>
-    <Caption value={t('Live drop preview', '实时掉落预览', '即時掉落預覽', '실시간 드롭 미리보기')} />
+    <Caption value={t('liveFilter.liveDropPreview')} />
     <View style={{ borderWidth: 1, borderColor: '#34312a', borderRadius: 4, overflow: 'hidden', backgroundColor: '#0c0e0c' }}>
       <Canvas style={{ height: appearance().icon ? 138 : 110 }} draw={(cx, size) => {
         const { beamColor, glowColor, temporary, icon } = appearance()
@@ -43,7 +43,7 @@ export function LiveFilterDropPreview(props: { rule: FilterPlanRule; t: Translat
         if (temporary) {
           cx.fillStyle = beamColor
           cx.font = '9px sans-serif'
-          cx.fillText(t('Temp', '临时', '臨時', '임시'), center + 29, 23)
+          cx.fillText(t('liveFilter.temp'), center + 29, 23)
         }
         cx.restore()
 
@@ -60,7 +60,7 @@ export function LiveFilterDropPreview(props: { rule: FilterPlanRule; t: Translat
         <View style={{ maxWidth: '100%', minWidth: 150, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center',
           borderWidth: 1, borderRadius: 3, borderColor: appearance().border, backgroundColor: appearance().background }}>
           <Text style={{ color: appearance().text, fontSize: Math.min(23, appearance().fontSize), fontWeight: 600, numberOfLines: 1 }}>
-            {props.rule.name || t('Sample item', '示例物品', '範例物品', '예시 아이템')}
+            {props.rule.name || t('liveFilter.sampleItem')}
           </Text>
         </View>
       </View>
@@ -68,7 +68,7 @@ export function LiveFilterDropPreview(props: { rule: FilterPlanRule; t: Translat
     <View style={row}>
       {facts().map(([label, value]) => <Caption value={`${label}: ${value}`} />)}
     </View>
-    <If when={props.rule.hidden}><Caption value={t('Hides matching items', '隐藏命中的物品', '隱藏命中的物品', '일치하는 아이템 숨김')} /></If>
-    <If when={!props.rule.enabled}><Caption value={t('Rule disabled', '规则已停用', '規則已停用', '규칙 비활성화됨')} /></If>
+    <If when={props.rule.hidden}><Caption value={t('liveFilter.hidesMatchingItems')} /></If>
+    <If when={!props.rule.enabled}><Caption value={t('liveFilter.ruleDisabled')} /></If>
   </View>
 }

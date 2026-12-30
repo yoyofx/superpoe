@@ -49,7 +49,7 @@ export function RuleList() {
               {rule.hidden && <span className="fl-rule-icon-ember" title={l('Hides items', '隐藏物品', '隱藏物品')}><EyeOff /></span>}
               {!rule.enabled && <span className="fl-rule-icon-faint" title={l('Disabled', '已停用', '已停用')}><PauseCircle /></span>}
             </span>
-            <span className="fl-rule-item-summary">{ruleSummary(rule, l)}</span>
+            <span className="fl-rule-item-summary">{ruleSummary(rule, l.language())}</span>
           </button>
         </li>
       ))}

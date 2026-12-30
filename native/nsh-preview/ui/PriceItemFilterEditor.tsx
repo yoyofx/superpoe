@@ -1,28 +1,28 @@
 import { Text, View } from 'nsh'
 import type { TradeFilterRarity } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 const fields = {
-  itemLevel: ['Item level', '物品等级', '物品等級', '아이템 레벨'],
-  quality: ['Quality', '品质', '品質', '퀄리티'],
-  requiredLevel: ['Required level', '需求等级', '需求等級', '요구 레벨'],
-  armour: ['Armour', '护甲', '護甲', '방어도'],
-  energyShield: ['Energy shield', '能量护盾', '能量護盾', '에너지 보호막'],
-  evasion: ['Evasion', '闪避', '閃避', '회피'],
-  runicWard: ['Runic ward', '符文守护', '符文守護', '룬 수호'],
-  damagePerSecond: ['Total DPS', '总 DPS', '總 DPS', '총 DPS'],
-  elementalDps: ['Elemental DPS', '元素 DPS', '元素 DPS', '원소 DPS'],
-  physicalDps: ['Physical DPS', '物理 DPS', '物理 DPS', '물리 DPS'],
-  runeSockets: ['Rune sockets', '符文插槽', '符文插槽', '룬 홈'],
+  itemLevel: 'market.itemLevel',
+  quality: 'price.item.quality',
+  requiredLevel: 'price.item.requiredLevel',
+  armour: 'stats.armour',
+  energyShield: 'price.item.energyShield',
+  evasion: 'stats.evasion',
+  runicWard: 'price.item.runicWard',
+  damagePerSecond: 'stats.totalDps',
+  elementalDps: 'price.item.elementalDps',
+  physicalDps: 'price.item.physicalDps',
+  runeSockets: 'price.item.runeSockets',
 } as const
 const rarities = {
-  auto: ['Detected rarity', '识别稀有度', '辨識稀有度', '감지된 희귀도'],
-  any: ['Any rarity', '不限稀有度', '不限稀有度', '모든 희귀도'],
-  nonunique: ['Non-unique', '非传奇', '非傳奇', '고유 제외'],
-  normal: ['Normal', '普通', '普通', '일반'], magic: ['Magic', '魔法', '魔法', '마법'],
-  rare: ['Rare', '稀有', '稀有', '희귀'], unique: ['Unique', '传奇', '傳奇', '고유'],
-  uniquefoil: ['Foil Unique', '闪光传奇', '閃金傳奇', '포일 고유'],
+  auto: 'price.item.auto',
+  any: 'price.item.any',
+  nonunique: 'market.nonunique',
+  normal: 'node.type.normal', magic: 'market.magic',
+  rare: 'market.rare', unique: 'price.item.unique',
+  uniquefoil: 'market.uniquefoil',
 } as const
 
 type Key = keyof typeof fields
@@ -52,40 +52,39 @@ export function PriceItemFilterEditor(props: {
   t: Translate; draft: PriceItemDraft; locked: boolean; onChange: (draft: PriceItemDraft) => void;
 }) {
   const { t } = props
-  const translate = (labels: Readonly<Parameters<Translate>>) => t(...labels)
   const change = (patch: Partial<PriceItemDraft>) => props.onChange({ ...props.draft, ...patch })
   const edit = (key: Key, patch: Bounds) => change({ ranges: { ...props.draft.ranges,
     [key]: { ...props.draft.ranges[key], ...patch } } })
   return <View style={{ gap: 8, padding: 9, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#171914' }}>
-    <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('Item filters', '物品筛选', '物品篩選', '아이템 필터')}</Text>
+    <Text style={{ color: '#e3cca0', fontSize: 14 }}>{t('common.itemFilters')}</Text>
     <View style={row}>
-      <Action label={props.draft.matchBase ? t('Match base: On', '匹配底材：开', '匹配基底：開', '베이스 일치: 켜짐')
-        : t('Match base: Off', '匹配底材：关', '匹配基底：關', '베이스 일치: 꺼짐')}
+      <Action label={props.draft.matchBase ? t('price.matchBaseOn')
+        : t('price.matchBaseOff')}
         selected={props.draft.matchBase} disabled={props.locked} onPress={() => change({ matchBase: !props.draft.matchBase })} />
     </View>
     <View style={row}>
-      <Caption color="#a99d85" value={t('Rarity', '稀有度', '稀有度', '희귀도')} />
+      <Caption color="#a99d85" value={t('price.rarity')} />
       {(Object.keys(rarities) as Array<keyof typeof rarities>).map(key =>
-        <Action label={translate(rarities[key])} disabled={props.locked} selected={props.draft.rarity === key} onPress={() => change({ rarity: key })} />)}
+        <Action label={t(rarities[key])} disabled={props.locked} selected={props.draft.rarity === key} onPress={() => change({ rarity: key })} />)}
     </View>
-    <Text style={{ color: '#b9ad91', fontSize: 12 }}>{t('Property ranges', '属性范围', '屬性範圍', '속성 범위')}</Text>
+    <Text style={{ color: '#b9ad91', fontSize: 12 }}>{t('price.propertyRanges')}</Text>
     <View style={{ gap: 4 }}>
       {(Object.keys(fields) as Key[]).map(key => <View style={{ ...row, padding: 5, borderBottomWidth: 1, borderColor: '#333329' }}>
-        <View style={{ minWidth: 108, flexGrow: 1 }}><Caption value={translate(fields[key])} /></View>
+        <View style={{ minWidth: 108, flexGrow: 1 }}><Caption value={t(fields[key])} /></View>
         <View style={{ ...row, flexGrow: 2, minWidth: 190 }}>
-          <Field label={`${translate(fields[key])} · ${t('Range minimum', '范围下限', '範圍下限', '최솟값')}`}
-            placeholder={t('Min', '最小', '最小', '최소')} disabled={props.locked}
+          <Field label={`${t(fields[key])} · ${t('price.rangeMinimum')}`}
+            placeholder={t('price.min')} disabled={props.locked}
             value={props.draft.ranges[key]?.min ?? ''} onChange={min => edit(key, { min })} />
-          <Field label={`${translate(fields[key])} · ${t('Range maximum', '范围上限', '範圍上限', '최댓값')}`}
-            placeholder={t('Max', '最大', '最大', '최대')} disabled={props.locked}
+          <Field label={`${t(fields[key])} · ${t('price.rangeMaximum')}`}
+            placeholder={t('price.max')} disabled={props.locked}
             value={props.draft.ranges[key]?.max ?? ''} onChange={max => edit(key, { max })} />
         </View>
       </View>)}
     </View>
-    <Action label={t('Reset item filters', '重置物品筛选', '重設物品篩選', '아이템 필터 초기화')}
+    <Action label={t('price.resetItemFilters')}
       disabled={props.locked} onPress={() => props.onChange(emptyPriceItemDraft)} />
     <If when={!props.draft.matchBase}>
-      <Caption value={t('Search within the item category. Mandatory bases still apply.', '按物品类别搜索，强制匹配底材的物品除外。', '按物品類別搜尋，強制匹配基底的物品除外。', '아이템 분류로 검색합니다. 필수 베이스는 유지됩니다.')} />
+      <Caption value={t('price.searchWithinTheItemCategoryMandatoryBases')} />
     </If>
   </View>
 }

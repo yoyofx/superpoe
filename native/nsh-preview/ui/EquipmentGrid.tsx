@@ -6,7 +6,8 @@ import { Icon } from './WorkbenchShell'
 import type { ListRef, PressEvent } from 'nsh'
 import type { EquipmentDetailTarget } from './EquipmentDetailWindow'
 import { EquipmentTooltip, type EquipmentHint, type EquipmentHintAnchor } from './EquipmentTooltip'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
+import { marketText } from './marketTranslation'
 import type { EquipmentSelectionModifiers } from './EquipmentSelection'
 import type { EquipmentDragController } from './EquipmentDrag'
 
@@ -86,13 +87,14 @@ export function EquipmentGrid(props: {
             backgroundImage: selected() ? 'linear-gradient(#202020, #101010)' : 'linear-gradient(#161616, #111111)',
             opacity: props.drag?.activeId() === tile.id ? 0.55 : tile.archived ? 0.72 : 1,
           })
+          const name = marketText(props.t, tile.name) + (tile.archived ? props.t('common.archivedSuffix') : '')
           const content = () => <View style={{ gap: 4, minWidth: 0, alignItems: 'center' }}>
             <EquipmentArt name={tile.name} baseType={tile.baseType} size={82} />
-            <Text style={{ color: '#d2d2d2', fontSize: 13, textAlign: 'center', numberOfLines: 2 }}>{tile.name}</Text>
-            {tile.baseType !== tile.name && <Text style={{ color: '#909090', fontSize: 11, numberOfLines: 1 }}>{tile.baseType}</Text>}
+            <Text style={{ color: '#d2d2d2', fontSize: 13, textAlign: 'center', numberOfLines: 2 }}>{name}</Text>
+            {tile.baseType !== tile.name && <Text style={{ color: '#909090', fontSize: 11, numberOfLines: 1 }}>{marketText(props.t, tile.baseType)}</Text>}
             <Text style={{ color: '#bababa', fontSize: 11, numberOfLines: 1 }}>{[tile.status, tile.price].filter(Boolean).join(' · ')}</Text>
           </View>
-          const tooltip = () => <EquipmentTooltip t={props.t} id={tile.id} name={tile.name} baseType={tile.baseType}
+          const tooltip = () => <EquipmentTooltip t={props.t} id={tile.id} name={name} baseType={marketText(props.t, tile.baseType)}
             locked={props.locked} activeAnchor={activeHint()} read={props.readHint}
             onOpenChange={(anchor, open) => {
               if (open) activeHint.set(anchor)
@@ -105,13 +107,13 @@ export function EquipmentGrid(props: {
               props.onPin?.({ id: tile.id, name: tile.name, baseType: tile.baseType, read: props.readHint })
             } else props.onSelect?.(tile.id, { toggle: !!(event?.modifiers.control || event?.modifiers.platform), range: !!event?.modifiers.shift })
           }
-          return <View role={props.cardRole ?? 'button'} accessibilityLabel={tile.label ?? tile.name}
+          return <View role={props.cardRole ?? 'button'} accessibilityLabel={tile.label ?? name}
             accessibilityState={{ selected: selected(), disabled: props.locked ?? false }} focusable={!props.locked}
             style={style()} hoverStyle={{ borderColor: '#a18a5b' }} tooltip={tooltip()} onPress={press}>
             {content()}
             <If when={!!props.drag && !props.locked && !!props.drag?.enabled(tile.id)}>
-              <View role="group" accessibilityLabel={props.t('Drag equipment to a folder', '拖动装备到目录', '拖曳裝備到目錄', '장비를 폴더로 끌기') + ': ' + tile.name}
-                tooltip={props.t('Drag to a folder', '拖动到目录', '拖曳到目錄', '폴더로 끌기')}
+              <View role="group" accessibilityLabel={props.t('equipment.dragEquipmentToAFolder') + ': ' + tile.name}
+                tooltip={props.t('equipment.dragToAFolder')}
                 class={props.drag?.activeId() === tile.id ? 'cursor-grabbing' : 'cursor-grab'}
                 onTouchStart={event => { activeHint.set(null); props.drag?.begin(tile.id, event) }}
                 style={{ position: 'absolute', top: 3, right: 3, width: 28, height: 28, borderWidth: 1, borderColor: '#333333',

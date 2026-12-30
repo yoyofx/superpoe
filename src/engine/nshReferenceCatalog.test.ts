@@ -3,8 +3,13 @@ import { DEFAULT_REFERENCE_SITES } from '@/engine/referenceSites'
 import { filterReferenceSites, referenceSiteLabel, referenceSiteMeta } from '../../native/nsh-preview/ui/referenceCatalog'
 import { createReferenceSitesStore } from '../../native/nsh-preview/ui/referenceSitesStore'
 
-const english = (en: string) => en
-const chinese = (_en: string, zhCN: string) => zhCN
+import { desktopMessages } from '@/i18n/desktop'
+import { createUiTranslator } from '@/i18n/uiLocale'
+
+const english = createUiTranslator(desktopMessages, () => 'en')
+const chinese = createUiTranslator(desktopMessages, () => 'zh-rCN')
+const traditional = createUiTranslator(desktopMessages, () => 'zh-rTW')
+const korean = createUiTranslator(desktopMessages, () => 'ko-KR')
 
 describe('NSH reference directory', () => {
   it('contains all upstream recommendations and category filtering', () => {
@@ -15,13 +20,13 @@ describe('NSH reference directory', () => {
       .toEqual(['ninja', 'poe-ninja', 'pobr'])
     expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', 'FILTER', english).map(site => site.id))
       .toEqual(['filterblade', 'baicai'])
-    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'trade', '千島', (_en, _cn, tw) => tw).map(site => site.id))
+    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'trade', '千島', traditional).map(site => site.id))
       .toEqual(['qiandao'])
     expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'trade', '玩家社区', chinese).map(site => site.id))
       .toEqual(['qiandao'])
     expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', 'Cabbage Forge', english).map(site => site.id))
       .toEqual(['baicai'])
-    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', '시세', (_en, _cn, _tw, ko) => ko).map(site => site.id))
+    expect(filterReferenceSites(DEFAULT_REFERENCE_SITES, 'tools', '시세', korean).map(site => site.id))
       .toEqual(['baicai'])
   })
 

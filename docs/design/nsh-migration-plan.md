@@ -4,11 +4,11 @@
 
 ## 1. 架构决策
 
-**只有天赋树画布和官方集市使用 WebView。其余应用界面全部用 NSH 原生组件，系统集成和特权操作由 Rust 宿主处理。** 不把现有 React 工作区整页嵌入 NSH，不用隐藏 WebView 执行计算、导出或其他业务，不经 Tauri 中转。Electron 在新客户端通过交付门槛前继续发行。
+**Windows 默认使用 NSH 原生组件和天赋画布，官方集市保留 WebView2。macOS 天赋树和 Windows 兼容模式仍使用网页画布。系统集成和特权操作由 Rust 宿主处理。** 不把现有 React 工作区整页嵌入 NSH，不用隐藏 WebView 执行计算、导出或其他业务，不经 Tauri 中转。Electron 在新客户端通过交付门槛前继续发行。
 
 | 功能 | 目标实现 | 保留或替换 |
 | --- | --- | --- |
-| **天赋树画布（WebView）** | 专用的本地网页入口；保留 PixiJS/WebGL、节点及连线绘制、缩放平移、命中和悬停提示 | 复用 [`TreePixiCanvas`](../../src/components/TreePixiCanvas.tsx) 的绘制与交互，把构筑工作区、工具栏、珠宝编辑对话框、搜索输入和保存移到 NSH 原生侧。网页仅显示搜索高亮并回传画布操作。 |
+| **天赋树画布** | Windows 使用 [NSH Canvas](../../native/nsh-preview/ui/NativeTreeCanvas.tsx) 和共享的投影、分配逻辑。macOS 和 Windows 兼容模式复用 [`TreePixiCanvas`](../../src/components/TreePixiCanvas.tsx)。 | 两条路径共用 `TreePage` 的会话、编辑指令、工具栏、珠宝编辑、搜索和保存逻辑。 |
 | **官方集市（WebView）** | 国服和国际服各自的持久 profile；网页登录弹窗继承来源区服的 profile | 复用 [NSH 双区 PoC](../../native/nsh-trade-poc/) 验证过的 Windows WebView2 路径；集市外壳、区服状态、收藏管理和监控界面用 NSH。 |
 | 构筑中心、设置、导入向导、构筑编辑工作台 | NSH 原生窗口、表单和列表 | 替换 React DOM、CSS 布局与路由；保留 PoB Code、`.spoe`、导入契约、多语言和未保存提示。 |
 | 装备、技能与配置编辑；仓库、试穿和找到更好 | NSH 原生表单、虚拟列表和详情面板 | 保留装备语义、来源、技能/装备组、Config、查询与计算契约。迁移界面，不另造一套构筑数据模型。 |
@@ -20,7 +20,9 @@
 
 ## 2. 构筑状态与天赋树边界
 
-- NSH 界面用原生 TSX 组件及信号，Rust 承担文件、计算进程、平台和浏览器容器。TSX 是 NSH 的界面运行时，不引入 ReactDOM。钉住 PoC 使用的 NSH `0.7.2` 开始验证，升级框架须重跑受影响的界面和集市验收。
+- NSH 界面使用原生 TSX 组件及信号，Rust 承担文件、计算进程、平台和浏览器容器。预览版锁定 NSH `0.11.1`（PoC 为 `0.7.2`），升级框架须重跑受影响的界面和集市验收。
+- Windows 天赋树默认使用 [NSH 0.11 原生 Canvas 分块缓存](https://github.com/longbridge/nsh/pull/7429)。[0.11.1 修复了设备丢失和 DPI 变化时的旧分块复用问题](https://github.com/longbridge/nsh/pull/7587)。底图、分配状态和交互提示使用独立画布，共享动画值驱动的 `translate` 和等比 `scale`。常规拖动由 NSH 直接驱动，缩放时连线保持矢量绘制。`SUPERPOE_NSH_TREE_WEBVIEW=1` 可在启动前切回 PixiJS，`NSH_CANVAS_TILES=0` 可单独禁用原生缓存。macOS 保留 WKWebView。
+- 2026-12-30 Windows 开发版对照：i7-14700、UHD 770、125% 缩放、2000×1125 客户区，同一 1.0 女巫／巫妖空白构筑，工具栏交替 20% ↔ 26%，每条路径两轮共 32 次。UI Automation 触发到 `PrintWindow` 检出画面变化的中位数：WebView2 284.3 ms、原生关闭分块 200.2 ms、原生默认 169.4 ms。单次截图中位耗时 35–45 ms，计时包含自动化和截图；该数据只描述这组缩放操作，无法推算拖动帧率。
 - 以 [完整 PoB XML 内存对象](../pob-build-object-design.md) 和 [`ActiveBuildSession`](../../src/engine/pobBuildSession.ts) 为权威。先提取可在 NSH TSX 运行时执行的构筑领域代码；对存储、编解码和加密散列等不兼容的宿主 API 做窄适配。不直接搬依赖 React/Zustand、DOM 或 `localStorage` 的整个 store。保留未知 XML 内容；临时试穿或比较使用副本。
 - 树网页不持有可单独保存的构筑。宿主提供带 `sessionId`、`revision` 的渲染快照；画布仅回传受限操作（如分配节点、切换属性、撤销请求）。宿主检查构筑和版本、稳定节点 ID 及命令合法性，再修改权威对象；过期操作不改数据，并与当前快照重新同步。缩放、平移、悬停留在画布，不逐帧经过桥接。
 - Windows 用固定的本地 HTTPS origin [映射打包资源](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content)，只读取天赋树产物与既有资源管线生成的文件；发行版无需 Vite、localhost 服务、`file://` 或宽松浏览器安全选项。macOS 由非持久 WKWebView 的 `superpoe-tree://local` handler 映射打包资源；仅允许树入口主帧导航，并复用 Windows 的快照与会话／版本校验。真窗口交互和 DPI 单独验收。树视图独立于集市 profile，禁止外站导航与弹窗；桥接校验来源、视图、消息类型、大小和会话，不提供任意 IPC。

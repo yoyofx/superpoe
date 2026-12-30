@@ -1,7 +1,8 @@
 import { cleanup, computed, effect, host, List, Scroll, signal, View, type ListRef } from 'nsh'
 import { Action, Caption, Field, row } from './controls'
 import type { EquipmentFavoriteSource, PobImportSource } from '@/types/market'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
+import { marketText } from './marketTranslation'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { prepareCustomItem } from './customItem'
 import { UniqueCatalogDialog } from './UniqueCatalogDialog'
@@ -45,14 +46,14 @@ export function readLocalEquipmentLibrary(scope: LocalEquipmentScope) {
 }
 
 function sourceBuildLabel(t: Translate, { reference, buildName }: BuildSourceDetail) {
-  return t('Source build: ', '来源构筑：', '來源構築：', '출처 빌드: ')
-    + (buildName ?? t('not in this library', '不在当前构筑库', '不在目前構築庫', '이 라이브러리에 없음')) + ' (' + reference.buildId + ')'
+  return t('equipment.sourceBuildLabel')
+    + (buildName ?? t('equipment.notInThisLibrary')) + ' (' + reference.buildId + ')'
 }
 
 function sourceReferenceLabel(t: Translate, reference: BuildReference) {
   return reference.kind === 'pob-import'
-    ? t('PoB item ID: ', 'PoB 物品 ID：', 'PoB 物品 ID：', 'PoB 아이템 ID: ') + reference.pobItemId
-    : t('Equipment set / item / slot: ', '装备组／物品／槽位：', '裝備組／物品／欄位：', '장비 세트 / 아이템 / 슬롯: ')
+    ? t('equipment.pobItemIdLabel') + reference.pobItemId
+    : t('equipment.equipmentSetItemSlotLabel')
       + reference.equipmentSetId + ' / ' + reference.itemId + (reference.slotName ? ' / ' + reference.slotName : '')
 }
 
@@ -64,7 +65,7 @@ async function readDetail(scope: LocalEquipmentScope, id: string): Promise<Equip
 
 export async function readLocalEquipmentHint(t: Translate, scope: LocalEquipmentScope, id: string): Promise<EquipmentHint> {
   const item = await readDetail(scope, id)
-  const sources = scope === 'custom' ? [t('Source: Manual', '来源：手动', '來源：手動', '출처: 수동')]
+  const sources = scope === 'custom' ? [t('equipment.sourceManual')]
     : item.sources.flatMap((source) => [sourceBuildLabel(t, source), sourceReferenceLabel(t, source.reference)])
   return { rarity: item.summary.rarity, text: item.raw, sources, tags: item.tags, note: item.note }
 }
@@ -72,9 +73,9 @@ export async function readLocalEquipmentHint(t: Translate, scope: LocalEquipment
 export function CustomEquipmentActions(props: { t: Translate; disabled: boolean; onChoose: (action: 'add' | 'catalog') => void }) {
   const { t } = props
   return <View style={row}>
-    <Action label={t('Add custom equipment…', '新增自定义装备…', '新增自訂裝備…', '사용자 지정 장비 추가…')}
+    <Action label={t('equipment.addCustomEquipmentProgress')}
       disabled={props.disabled} onPress={() => props.onChoose('add')} />
-    <Action label={t('Unique catalog…', '暗金补录…', '暗金補錄…', '고유 장비 자료…')}
+    <Action label={t('equipment.uniqueCatalogProgress')}
       disabled={props.disabled} onPress={() => props.onChoose('catalog')} />
   </View>
 }
@@ -113,7 +114,7 @@ export function LocalEquipmentPage(props: {
   const query = computed(() => normalizeEquipmentLibraryQuery(search()))
   const searchStarted = signal(!!query())
   const searchCollection = computed((): EquipmentSearchCollection => ({ scope: { root: scope }, ...library() }))
-  const searchIndex = createEquipmentSearchIndex(searchStarted, searchCollection)
+  const searchIndex = createEquipmentSearchIndex(searchStarted, searchCollection, t)
   const searching = () => !!query() && searchIndex() === undefined
   const searchFailed = () => !!query() && searchIndex() === null
   const visiblePath = () => movePath() ?? path()
@@ -126,10 +127,9 @@ export function LocalEquipmentPage(props: {
   const matchingItems = computed(() => filterLocalEquipment(
     library().items, folderId() ?? null, showArchived(), query(), searchIndex(),
   ))
-  const openFolder = (name: string) => t('Open folder: ', '打开目录：', '開啟目錄：', '폴더 열기: ') + name
+  const openFolder = (name: string) => t('equipment.openFolderLabel') + name
   const gridItems = computed(() => movePath() ? [] : matchingItems().map(({ id, name, baseType, archived }) => ({
-    id, baseType, archived,
-    name: (name || baseType) + (archived ? t(' (archived)', '（已归档）', '（已歸檔）', ' (보관됨)') : ''),
+    id, baseType, archived, name: name || baseType,
   })))
   const detail = signal<EquipmentDetail | null>(null)
   const originalItemId = signal<string | null>(null)
@@ -318,7 +318,7 @@ export function LocalEquipmentPage(props: {
         uniqueCatalogOpen.set(false)
       })
     } catch (error) {
-      uniqueCatalogError.set(t('Could not import equipment: ', '无法导入装备：', '無法匯入裝備：', '장비를 가져올 수 없습니다: ')
+      uniqueCatalogError.set(t('equipment.couldNotImportEquipmentLabel')
         + (error instanceof Error ? error.message : String(error)))
     }
   }
@@ -607,66 +607,66 @@ export function LocalEquipmentPage(props: {
 
   return <View style={{ flex: 1, gap: scope === 'build' ? 6 : 10, padding: 14, backgroundColor: '#101010', borderWidth: 1, borderColor: '#262626', borderRadius: 16 }}>
     <View style={row}>
-      <Caption value={scope === 'custom' ? t('Custom PoB equipment', '自定义 PoB 装备', '自訂 PoB 裝備', '사용자 지정 PoB 장비')
-        : t('Equipment from builds', '构筑来源装备', '構築來源裝備', '빌드 출처 장비')} />
+      <Caption value={scope === 'custom' ? t('equipment.customPoBEquipment')
+        : t('equipment.equipmentFromBuilds')} />
       <If when={scope === 'custom' && !movePath()}>
         <CustomEquipmentActions t={t} disabled={browsingLocked()} onChoose={chooseCustom} />
       </If>
       <If when={!movePath()}>
-        <Field label={t('Search this folder by name, base type, modifier, tag, or note', '按名称、底材、词缀、标签或备注搜索当前目录', '依名稱、底材、詞綴、標籤或備註搜尋目前目錄', '이 폴더에서 이름, 베이스, 속성, 태그 또는 메모로 검색')}
+        <Field label={t('equipment.searchThisFolderByNameBaseTypeModifierTagOrNote')}
           value={search()} onChange={changeSearch} disabled={browsingLocked()} />
-        <Action label={t('Clear equipment search', '清除装备搜索', '清除裝備搜尋', '장비 검색 지우기')}
+        <Action label={t('equipment.clearEquipmentSearch')}
           disabled={browsingLocked() || !search()} onPress={() => changeSearch('')} />
       </If>
       <If when={!movePath()}>
         <EquipmentArchiveVisibility t={t} shown={showArchived()} locked={browsingLocked()} onToggle={toggleArchivedVisibility} />
         <If when={folderId()}>
-          <Action label={t('Move folder…', '移动目录…', '移動目錄…', '폴더 이동…')} disabled={browsingLocked()} onPress={() => startMove('folder')} />
+          <Action label={t('equipment.moveFolderProgress')} disabled={browsingLocked()} onPress={() => startMove('folder')} />
         </If>
         <If when={!orderingFolders() && childFolders().length > 1}>
-          <Action label={t('Reorder folders…', '调整目录顺序…', '調整目錄順序…', '폴더 순서 바꾸기…')}
+          <Action label={t('common.reorderFoldersProgress')}
             disabled={browsingLocked()} onPress={() => void startFolderOrder()} />
         </If>
       </If>
     </View>
-    <If when={error()}><Caption value={t('Could not read equipment.', '无法读取装备。', '無法讀取裝備。', '장비를 읽을 수 없습니다.')} /></If>
-    <If when={searching()}><Caption value={t('Searching equipment…', '正在搜索装备…', '正在搜尋裝備…', '장비를 검색하는 중…')} /></If>
+    <If when={error()}><Caption value={t('equipment.couldNotReadEquipment')} /></If>
+    <If when={searching()}><Caption value={t('common.searchingEquipmentProgress')} /></If>
     <If when={searchFailed()}><View style={row}>
-      <Caption value={t('Could not search this equipment library.', '无法搜索此装备库。', '無法搜尋此裝備庫。', '이 장비 보관함을 검색할 수 없습니다.')} />
-      <Action label={t('Retry search', '重试搜索', '重試搜尋', '검색 다시 시도')} disabled={browsingLocked()} onPress={() => library.set({ ...library() })} />
+      <Caption value={t('equipment.couldNotSearchThisEquipmentLibrary')} />
+      <Action label={t('common.retrySearch')} disabled={browsingLocked()} onPress={() => library.set({ ...library() })} />
     </View></If>
-    <If when={customStatus() === 'saved'}><Caption value={t('Custom equipment added.', '自定义装备已新增。', '自訂裝備已新增。', '사용자 지정 장비를 추가했습니다.')} /></If>
-    <If when={customStatus() === 'existing'}><Caption value={t('This custom equipment already exists. Kept the existing entry.', '此自定义装备已存在，已保留原条目。', '此自訂裝備已存在，已保留原項目。', '이미 있는 사용자 지정 장비입니다. 기존 항목을 유지했습니다.')} /></If>
-    <If when={customStatus() === 'updated'}><Caption value={t('Custom equipment updated.', '自定义装备已更新。', '自訂裝備已更新。', '사용자 지정 장비를 업데이트했습니다.')} /></If>
-    <If when={customStatus() === 'unchanged'}><Caption value={t('Custom equipment unchanged.', '自定义装备未变更。', '自訂裝備未變更。', '사용자 지정 장비가 변경되지 않았습니다.')} /></If>
-    <If when={archiveError()}><Caption value={t('Could not change the archive status.', '无法更改归档状态。', '無法變更歸檔狀態。', '보관 상태를 변경할 수 없습니다.')} /></If>
-    <If when={moveStatus() === 'failed'}><Caption value={movingFolder() ? t('Could not move the folder.', '无法移动目录。', '無法移動目錄。', '폴더를 이동할 수 없습니다.')
-      : t('Move interrupted; completed items remain moved. Retry the remaining items.', '移动中断；已成功移动的装备不会回退，请重试剩余装备。', '移動中斷；已成功移動的裝備不會回退，請重試剩餘裝備。', '이동이 중단되었습니다. 이동된 장비는 유지되며 나머지를 다시 시도하세요.')} /></If>
-    <If when={moveStatus() === 'moved'}><Caption value={t('Equipment moved.', '装备已移动。', '裝備已移動。', '장비를 이동했습니다.')} /></If>
-    <If when={moveStatus() === 'folder-moved'}><Caption value={t('Folder moved.', '目录已移动。', '目錄已移動。', '폴더를 이동했습니다.')} /></If>
-    <If when={movePath()}><Caption value={movingFolder() ? t('Move folder: ', '移动目录：', '移動目錄：', '폴더 이동: ') + movingFolder()?.name
-      : scope === 'custom' ? t('Choose a destination in the custom equipment library', '请选择自定义装备库内的目标目录', '請選擇自訂裝備庫內的目標目錄', '사용자 지정 장비 보관함에서 대상 폴더 선택')
-        : t('Choose a destination in the build equipment library', '请选择构筑装备库内的目标目录', '請選擇構築裝備庫內的目標目錄', '빌드 장비 보관함 내에서 대상 폴더 선택')} /></If>
+    <If when={customStatus() === 'saved'}><Caption value={t('equipment.customEquipmentAdded')} /></If>
+    <If when={customStatus() === 'existing'}><Caption value={t('equipment.thisCustomEquipmentAlreadyExistsKeptThe')} /></If>
+    <If when={customStatus() === 'updated'}><Caption value={t('equipment.customEquipmentUpdated')} /></If>
+    <If when={customStatus() === 'unchanged'}><Caption value={t('equipment.customEquipmentUnchanged')} /></If>
+    <If when={archiveError()}><Caption value={t('equipment.couldNotChangeTheArchiveStatus')} /></If>
+    <If when={moveStatus() === 'failed'}><Caption value={movingFolder() ? t('equipment.couldNotMoveTheFolder')
+      : t('common.moveInterruptedCompletedItemsRemainMoved')} /></If>
+    <If when={moveStatus() === 'moved'}><Caption value={t('common.equipmentMoved')} /></If>
+    <If when={moveStatus() === 'folder-moved'}><Caption value={t('equipment.folderMoved')} /></If>
+    <If when={movePath()}><Caption value={movingFolder() ? t('equipment.moveFolderLabel') + movingFolder()?.name
+      : scope === 'custom' ? t('equipment.chooseADestinationInTheCustomEquipmentLibrary')
+        : t('equipment.chooseADestinationInTheBuildEquipmentLibrary')} /></If>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-      <Action label={scope === 'custom' ? t('Custom equipment root', '自定义装备根目录', '自訂裝備根目錄', '사용자 지정 장비 루트')
-        : t('Build equipment root', '构筑装备根目录', '構築裝備根目錄', '빌드 장비 루트')}
+      <Action label={scope === 'custom' ? t('equipment.customEquipmentRoot')
+        : t('equipment.buildEquipmentRoot')}
         disabled={browsingLocked() || !folderId()} selected={drag.hover() === 'root'} buttonRef={ref => drag.register('root', ref)}
         onPress={() => navigate([])} />
-      <Action label={t('Up one folder', '返回上级目录', '返回上層目錄', '상위 폴더')}
+      <Action label={t('equipment.upOneFolder')}
         disabled={browsingLocked() || !folderId()} selected={drag.hover() === 'parent'} buttonRef={ref => drag.register('parent', ref)}
         onPress={() => navigate(visiblePath().slice(0, -1))} />
       <If when={!movePath() && !folderDraft() && !deleteCandidate() && !metadataDraft() && !orderingFolders()}>
-        <Action label={t('New folder…', '新建目录…', '新增目錄…', '새 폴더…')} disabled={browsingLocked()}
+        <Action label={t('equipment.newFolderProgress')} disabled={browsingLocked()}
           onPress={() => { folderError.set(false); folderDraft.set({ mode: 'create', id: crypto.randomUUID(), name: '' }) }} />
         <If when={folderId()}>
-          <Action label={t('Rename folder…', '重命名目录…', '重新命名目錄…', '폴더 이름 바꾸기…')} disabled={browsingLocked()}
+          <Action label={t('equipment.renameFolderProgress')} disabled={browsingLocked()}
             onPress={() => {
               const folder = path().at(-1)
               if (!folder) return
               folderError.set(false)
               folderDraft.set({ mode: 'rename', id: folder.id, name: folder.name })
             }} />
-          <Action label={t('Delete folder…', '删除目录…', '刪除目錄…', '폴더 삭제…')} disabled={browsingLocked()}
+          <Action label={t('equipment.deleteFolderProgress')} disabled={browsingLocked()}
             onPress={() => {
               const folder = path().at(-1)
               if (!folder) return
@@ -679,23 +679,23 @@ export function LocalEquipmentPage(props: {
     </View>
     <If when={folderDraft()}>
       <View style={row}>
-        <Field label={t('Folder name', '目录名称', '目錄名稱', '폴더 이름')} value={folderDraft()?.name ?? ''}
+        <Field label={t('equipment.folderName')} value={folderDraft()?.name ?? ''}
           onChange={(name) => {
             const draft = folderDraft()
             if (draft) folderDraft.set({ ...draft, name })
             folderError.set(false)
           }} onSubmit={() => void saveFolder()} disabled={busy()} autoFocus />
-        <Action label={renamingFolder() ? t('Save folder name', '保存目录名称', '儲存目錄名稱', '폴더 이름 저장')
-          : t('Create folder', '创建目录', '建立目錄', '폴더 만들기')} onPress={() => void saveFolder()}
+        <Action label={renamingFolder() ? t('equipment.saveFolderName')
+          : t('equipment.createFolder')} onPress={() => void saveFolder()}
           disabled={busy() || !folderDraft()?.name.trim()} />
-        <Action label={renamingFolder() ? t('Cancel folder rename', '取消重命名', '取消重新命名', '이름 바꾸기 취소')
-          : t('Cancel folder creation', '取消新建目录', '取消新增目錄', '폴더 만들기 취소')}
+        <Action label={renamingFolder() ? t('equipment.cancelFolderRename')
+          : t('common.cancelFolderCreation')}
           disabled={busy()} onPress={() => folderDraft.set(null)} />
       </View>
       <If when={folderError()}>
         <Caption value={renamingFolder()
-          ? t('Could not rename folder. Check the name and retry.', '无法重命名目录，请检查名称后重试。', '無法重新命名目錄，請確認名稱後重試。', '폴더 이름을 바꿀 수 없습니다. 이름을 확인한 후 다시 시도하세요.')
-          : t('Could not create folder. Check the name and retry.', '无法创建目录，请检查名称后重试。', '無法建立目錄，請確認名稱後重試。', '폴더를 만들 수 없습니다. 이름을 확인한 후 다시 시도하세요.')} />
+          ? t('equipment.couldNotRenameFolderCheckTheNameAndRetry')
+          : t('equipment.couldNotCreateFolderCheckTheNameAndRetry')} />
       </If>
     </If>
     <If when={itemToDelete()}>
@@ -703,44 +703,44 @@ export function LocalEquipmentPage(props: {
         locked={busy()} failed={deleteError()} onConfirm={() => void confirmDeletion()} onCancel={() => deleteCandidate.set(null)} />
     </If>
     <If when={deleteCandidate()?.kind === 'folder'}>
-      <Caption value={t('Delete folder: ', '删除目录：', '刪除目錄：', '폴더 삭제: ') + deleteCandidate()?.target.name} />
-      <Caption value={t('Direct subfolders and equipment assigned to this folder will move up one level.', '本目录内的装备及直接子目录将移到上一级。', '本目錄內的裝備及直接子目錄將移到上一層。', '이 폴더의 장비와 바로 아래 하위 폴더는 한 단계 위로 이동합니다.')} />
+      <Caption value={t('equipment.deleteFolderLabel') + deleteCandidate()?.target.name} />
+      <Caption value={t('equipment.directSubfoldersAndEquipmentAssignedToThis')} />
       <View style={row}>
-        <Action label={t('Confirm folder deletion', '确认删除目录', '確認刪除目錄', '폴더 삭제 확인')}
+        <Action label={t('equipment.confirmFolderDeletion')}
           disabled={busy()} onPress={() => void confirmDeletion()} />
-        <Action label={t('Cancel folder deletion', '取消删除目录', '取消刪除目錄', '폴더 삭제 취소')}
+        <Action label={t('equipment.cancelFolderDeletion')}
           disabled={busy()} onPress={() => deleteCandidate.set(null)} />
       </View>
       <If when={deleteError()}>
-        <Caption value={t('Could not delete folder.', '无法删除目录。', '無法刪除目錄。', '폴더를 삭제할 수 없습니다.')} />
+        <Caption value={t('equipment.couldNotDeleteFolder')} />
       </If>
     </If>
     <If when={sourceToRemove()}>
-      <Caption value={t('Remove source from: ', '移除装备来源：', '移除裝備來源：', '장비 출처 제거: ')
+      <Caption value={t('equipment.removeSourceFromLabel')
         + (sourceToRemove()?.target.name || sourceToRemove()?.target.baseType || '')} />
       <Caption value={sourceRemovalLabel()} />
-      <Caption value={t('Only this source is removed. The equipment and original build are kept.', '只移除此来源，装备和原构筑将保留。', '僅移除此來源，裝備與原構築會保留。', '이 출처만 제거합니다. 장비와 원본 빌드는 유지됩니다.')} />
+      <Caption value={t('equipment.onlyThisSourceIsRemovedTheEquipmentAnd')} />
       <View style={row}>
-        <Action label={t('Confirm source removal', '确认移除来源', '確認移除來源', '출처 제거 확인')}
+        <Action label={t('equipment.confirmSourceRemoval')}
           disabled={busy()} onPress={() => void confirmDeletion()} />
-        <Action label={t('Cancel source removal', '取消移除来源', '取消移除來源', '출처 제거 취소')}
+        <Action label={t('equipment.cancelSourceRemoval')}
           disabled={busy()} onPress={() => deleteCandidate.set(null)} />
       </View>
-      <If when={deleteError()}><Caption value={t('Could not remove the source.', '无法移除该来源。', '無法移除該來源。', '출처를 제거할 수 없습니다.')} /></If>
+      <If when={deleteError()}><Caption value={t('equipment.couldNotRemoveTheSource')} /></If>
     </If>
     <If when={!customDraft() && !orderingFolders() && !movePath() && !loading() && !error() && !searching() && !searchFailed() && !matchingItems().length && (query() || !childFolders().length)}>
-      <Caption value={query() ? t('No matching equipment in this folder.', '当前目录没有匹配的装备。', '目前目錄沒有符合的裝備。', '이 폴더에 일치하는 장비가 없습니다.')
-        : folderItems().length ? t('No unarchived equipment in this folder.', '当前目录没有未归档装备。', '目前目錄沒有未歸檔裝備。', '이 폴더에 보관되지 않은 장비가 없습니다.') : folderId()
-        ? t('This folder is empty.', '此目录为空。', '此目錄為空。', '이 폴더는 비어 있습니다.')
-        : scope === 'build' ? t('No equipment from builds. Restore a backup to add items.', '暂无构筑来源装备，可通过恢复备份导入。', '尚無構築來源裝備，可透過還原備份匯入。', '빌드 출처 장비가 없습니다. 백업에서 복원하세요.')
-        : t('No custom equipment. Paste game or PoB item text or restore a backup.', '暂无自定义装备，可粘贴游戏或 PoB 装备文本新增或恢复备份。', '尚無自訂裝備，可貼上遊戲或 PoB 裝備文字新增或還原備份。', '사용자 지정 장비가 없습니다. 게임 또는 PoB 장비 문구를 붙여넣거나 백업에서 복원하세요.')} />
+      <Caption value={query() ? t('equipment.noMatchingEquipmentInThisFolder')
+        : folderItems().length ? t('equipment.noUnarchivedEquipmentInThisFolder') : folderId()
+        ? t('equipment.thisFolderIsEmpty')
+        : scope === 'build' ? t('equipment.noEquipmentFromBuildsRestoreABackupToAddItems')
+        : t('equipment.noCustomEquipmentPasteGameOrPoBItemTextOr')} />
     </If>
     <If when={!customDraft() && !orderingFolders() && (childFolders().length > 0 || gridItems().length > 0)}>
-      <If when={!movePath() && gridItems().length > 0}><Caption value={t('Ctrl-click to select multiple; Shift-click selects a range.', '按住 Ctrl 点击多选，按住 Shift 点击选择连续范围。', '按住 Ctrl 點擊多選，按住 Shift 點擊選擇連續範圍。', 'Ctrl을 누르고 클릭해 여러 항목을, Shift를 누르고 클릭해 범위를 선택하세요.')} /></If>
+      <If when={!movePath() && gridItems().length > 0}><Caption value={t('common.ctrlClickToSelectMultipleShiftClickSelectsARange')} /></If>
       <If when={!movePath() && gridItems().length > 0 && (childFolders().length > 0 || path().length > 0)}>
-        <Caption value={t('Drag the card handle onto a folder, the root or the parent folder.', '拖动卡片右上角手柄到目录、根目录或上级目录。', '拖曳卡片右上角手柄到目錄、根目錄或上層目錄。', '카드 손잡이를 폴더, 루트 또는 상위 폴더로 끄세요.')} />
+        <Caption value={t('common.dragTheCardHandleOntoAFolderTheRootOrThe')} />
       </If>
-      <If when={!movePath() && selectedIds().length > 1}><Caption value={t('Selected equipment: ', '已选择装备：', '已選擇裝備：', '선택한 장비: ') + selectedIds().length} /></If>
+      <If when={!movePath() && selectedIds().length > 1}><Caption value={t('common.selectedEquipmentLabel') + selectedIds().length} /></If>
       <View style={{ flex: detail() ? undefined : 1, height: detail() ? 190 : undefined, minHeight: 100, flexDirection: 'row', gap: 8 }}>
         <If when={childFolders().length > 0}>
           <List each={childFolders()} ref={view => { folderList = view }} keyExtractor={(folder: EquipmentFolder) => folder.id} estimatedItemSize={36}
@@ -752,7 +752,7 @@ export function LocalEquipmentPage(props: {
           </List>
         </If>
         <If when={gridItems().length > 0}>
-          <EquipmentGrid t={t} label={t('Equipment grid', '装备网格', '裝備網格', '장비 그리드')} items={gridItems()} readHint={(id) => readLocalEquipmentHint(t, scope, id)}
+          <EquipmentGrid t={t} label={t('equipment.equipmentGrid')} items={gridItems()} readHint={(id) => readLocalEquipmentHint(t, scope, id)}
             selectedId={detail()?.summary.id} selectedIds={selectedIds()} revealId={props.initialItemId} locked={browsingLocked()} onSelect={selectGridItem} onPin={props.onPin} drag={drag} />
         </If>
       </View>
@@ -763,31 +763,31 @@ export function LocalEquipmentPage(props: {
     </If>
     <If when={customDraft() !== null}>
       <Caption value={editingCustom()
-        ? t('Edit the PoB item text, then preview and save your changes.', '编辑 PoB 装备文本，预览后保存更改。', '編輯 PoB 裝備文字，預覽後儲存變更。', 'PoB 장비 문구를 편집하고 미리 본 뒤 변경 사항을 저장하세요.')
-        : t('Paste game or PoB item text and preview it before saving to this folder.', '粘贴游戏或 PoB 装备文本，预览后保存到当前目录。', '貼上遊戲或 PoB 裝備文字，預覽後儲存到目前資料夾。', '게임 또는 PoB 장비 문구를 붙여넣고 미리 본 뒤 현재 폴더에 저장하세요.')} />
+        ? t('equipment.editThePoBItemTextThenPreviewAndSaveYourChanges')
+        : t('equipment.pasteGameOrPoBItemTextAndPreviewItBefore')} />
       <View>
-        <Field label={t('Game / PoB item text', '游戏 / PoB 装备文本', '遊戲 / PoB 裝備文字', '게임 / PoB 장비 문구')} value={customDraft()!.raw}
+        <Field label={t('equipment.gamePoBItemText')} value={customDraft()!.raw}
           onChange={changeCustomText} disabled={busy()} multiline autoFocus />
       </View>
       <View style={row}>
-        <Action label={t('Preview custom equipment', '预览自定义装备', '預覽自訂裝備', '사용자 지정 장비 미리 보기')}
+        <Action label={t('equipment.previewCustomEquipment')}
           disabled={busy() || !customDraft()!.raw.trim()} onPress={() => void previewCustomEquipment()} />
         <Action label={editingCustom()
-          ? t('Save equipment changes', '保存装备更改', '儲存裝備變更', '장비 변경 사항 저장')
-          : t('Save custom equipment', '保存自定义装备', '儲存自訂裝備', '사용자 지정 장비 저장')}
+          ? t('equipment.saveEquipmentChanges')
+          : t('equipment.saveCustomEquipment')}
           disabled={busy() || !customDraft()!.preview} onPress={() => void saveCustomEquipment()} />
         <Action label={editingCustom()
-          ? t('Cancel equipment editing', '取消编辑装备', '取消編輯裝備', '장비 편집 취소')
-          : t('Cancel custom equipment', '取消新增自定义装备', '取消新增自訂裝備', '사용자 지정 장비 추가 취소')}
+          ? t('equipment.cancelEquipmentEditing')
+          : t('equipment.cancelCustomEquipment')}
           disabled={busy()} onPress={() => { customDraft.set(null); customError.set('') }} />
       </View>
       <If when={customError()}>
         <Caption value={(editingCustom()
-          ? t('Could not edit equipment: ', '无法编辑装备：', '無法編輯裝備：', '장비를 편집할 수 없습니다: ')
-          : t('Could not import equipment: ', '无法导入装备：', '無法匯入裝備：', '장비를 가져올 수 없습니다: ')) + customError()} />
+          ? t('equipment.couldNotEditEquipmentLabel')
+          : t('equipment.couldNotImportEquipmentLabel')) + customError()} />
       </If>
       <If when={customDraft()!.preview !== null}>
-        <Caption value={t('PoB preview: ', 'PoB 预览：', 'PoB 預覽：', 'PoB 미리 보기: ')
+        <Caption value={t('equipment.pobPreviewLabel')
           + (customDraft()!.preview!.summary.name || customDraft()!.preview!.summary.baseType)} />
         <Scroll style={{ flex: 1 }}><Caption value={customDraft()!.preview!.raw} /></Scroll>
       </If>
@@ -796,8 +796,8 @@ export function LocalEquipmentPage(props: {
       <FolderOrder t={t} folders={childFolders()} locked={busy()} onSave={saveFolderOrder} onCancel={() => orderingFolders.set(false)} />
     </If>
     <If when={movePath()}>
-      <If when={(moveDraft()?.ids?.length ?? 0) > 1}><Caption value={t('Equipment remaining to move: ', '待移动装备：', '待移動裝備：', '이동할 장비: ') + moveDraft()!.ids!.length} /></If>
-      <If when={folderMoveLoops()}><Caption value={t('A folder cannot be moved into itself or one of its subfolders.', '不能将目录移入自身或任何下级目录。', '不能將目錄移入自身或任何下層目錄。', '폴더를 자기 자신이나 하위 폴더로 이동할 수 없습니다.')} /></If>
+      <If when={(moveDraft()?.ids?.length ?? 0) > 1}><Caption value={t('common.equipmentRemainingToMoveLabel') + moveDraft()!.ids!.length} /></If>
+      <If when={folderMoveLoops()}><Caption value={t('equipment.aFolderCannotBeMovedIntoItselfOrOneOfIts')} /></If>
       <EquipmentMoveControls t={t} name={moveDraft()?.kind === 'item' ? detail()?.summary.name || detail()?.summary.baseType : undefined}
         canMove={canMoveHere()} locked={busy()} onConfirm={() => void moveHere()} onCancel={cancelMove} />
     </If>
@@ -812,11 +812,11 @@ export function LocalEquipmentPage(props: {
         onChange={changeMetadata} onSave={() => void saveMetadata()} onCancel={() => metadataDraft.set(null)} />
     </If>
     <If when={detail() !== null && !customDraft() && !movePath() && !metadataDraft() && !orderingFolders()}>
-      <Caption value={detail()?.summary.baseType + ' · ' + detail()?.summary.rarity} />
+      <Caption value={marketText(t, detail()?.summary.baseType) + ' · ' + marketText(t, detail()?.summary.rarity)} />
       <View style={row}>
         <EquipmentMoveAction t={t} locked={browsingLocked()} onStart={() => startMove('item')} />
         <If when={scope === 'custom'}>
-          <Action label={t('Edit PoB item text…', '编辑 PoB 装备文本…', '編輯 PoB 裝備文字…', 'PoB 장비 문구 편집…')}
+          <Action label={t('equipment.editPoBItemTextProgress')}
             disabled={browsingLocked() || !detail()?.fingerprint} onPress={startCustomEdit} />
         </If>
         <EquipmentTagActions t={t} tags={detail()?.tags ?? []} locked={browsingLocked()} onEdit={() => editMetadata('tags')} />
@@ -826,7 +826,7 @@ export function LocalEquipmentPage(props: {
           if (text && !browsingLocked()) props.onFindSimilar(text)
         }} />
         <If when={!!props.onPrice}>
-          <Action label={t('Price check', '查价', '查價', '가격 확인')} disabled={browsingLocked() || !detail()?.raw}
+          <Action label={t('common.priceCheck')} disabled={browsingLocked() || !detail()?.raw}
             onPress={() => { const text = detail()?.raw; if (text && !browsingLocked()) props.onPrice?.(text) }} />
         </If>
         <EquipmentOriginalTextAction t={t} locked={browsingLocked()} onOpen={() => {
@@ -850,12 +850,12 @@ export function LocalEquipmentPage(props: {
           }} onClose={() => originalItemId.set(null)} />
       </If>
       <If when={!showingOriginal()}><Scroll style={{ flex: 1 }}><View style={{ gap: 6 }}>
-        <If when={scope === 'custom'}><Caption value={t('Source: Manual', '来源：手动', '來源：手動', '출처: 수동')} /></If>
+        <If when={scope === 'custom'}><Caption value={t('equipment.sourceManual')} /></If>
         <If when={detail()?.note}>
-          <Caption value={t('Equipment note', '装备备注', '裝備備註', '장비 메모')} />
+          <Caption value={t('equipment.equipmentNote')} />
           <Caption value={detail()?.note ?? ''} />
         </If>
-        <Caption value={t('PoB item text', 'PoB 装备原文', 'PoB 裝備原文', 'PoB 장비 원문')} />
+        <Caption value={t('equipment.originalPobItemText')} />
         <Caption value={detail()?.raw ?? ''} />
         {(detail()?.sources ?? []).map((source) => <View style={{ gap: 4 }}>
           <Caption value={sourceBuildLabel(t, source)} />
@@ -863,8 +863,8 @@ export function LocalEquipmentPage(props: {
           <View style={row}>
             {source.buildName !== null && !!props.onOpenBuild && <EquipmentOpenSourceAction t={t} name={source.buildName}
               locked={browsingLocked()} onOpen={() => props.onOpenBuild?.(source.reference.buildId)} />}
-            <If when={canRemoveSource()} else={<Caption value={t('Keep at least one source.', '请至少保留一条来源。', '請至少保留一條來源。', '출처를 하나 이상 유지하세요.')} />}>
-              <Action label={t('Remove source: ', '移除来源：', '移除來源：', '출처 제거: ') + sourceReferenceLabel(t, source.reference)} disabled={browsingLocked()}
+            <If when={canRemoveSource()} else={<Caption value={t('equipment.keepAtLeastOneSource')} />}>
+              <Action label={t('equipment.removeSourceLabel') + sourceReferenceLabel(t, source.reference)} disabled={browsingLocked()}
                 onPress={() => {
                   const item = detail()?.summary
                   if (!item || !canRemoveSource() || browsingLocked()) return

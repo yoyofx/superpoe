@@ -7,7 +7,7 @@ import type { BuildRealm, TreeData } from '@/types/tree'
 import versions from '../../../public/data/tree-versions.json'
 import type { NewBuildInput } from './builds'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { InterfaceDialog as Dialog } from './interfaceScale'
 import { Command, focusRing } from './WorkbenchShell'
 import { Portrait, portraitSource } from './Portrait'
@@ -63,10 +63,10 @@ export function NewBuildDialog(props: {
   const player = () => activeTree()?.constants.classes[classId()]
   const validChoice = () => !!player()?.ascendancies.some(asc => (asc.id || asc.name) === ascendancyId())
   const canContinue = () => !props.locked && !!player() && (step() === 1 || (validChoice() && (step() === 2 || !!name().trim())))
-  const title = () => t('New build', '新建构筑', '新增構築', '새 빌드')
-  const heading = () => step() === 1 ? t('Choose a class', '选择职业', '選擇職業', '클래스 선택')
-    : step() === 2 ? t('Choose an ascendancy', '选择升华', '選擇昇華', '전직 선택')
-      : t('Build details', '基础信息', '基本資訊', '빌드 정보')
+  const title = () => t('common.newBuild')
+  const heading = () => step() === 1 ? t('build.chooseAClass')
+    : step() === 2 ? t('build.chooseAnAscendancy')
+      : t('build.buildDetails')
   const selectClass = (value: string) => {
     selectedClass.set(value)
     ascendancyId.set('')
@@ -99,10 +99,10 @@ export function NewBuildDialog(props: {
         paddingVertical: 12, borderBottomWidth: 1, borderColor: '#403b30', backgroundColor: '#161616' }}>
         <View style={{ gap: 3 }}><Text style={{ color: '#8a8170', fontSize: 11 }}>{title()}</Text>
           <Text style={{ color: '#f1f1f1', fontFamily: 'Georgia', fontSize: 18 }}>{heading()}</Text></View>
-        <Command icon="X" compact label={t('Close', '关闭', '關閉', '닫기')} onPress={props.onCancel} />
+        <Command icon="X" compact label={t('common.close')} onPress={props.onCancel} />
       </View>
       <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: '#39362e' }}>
-        {[t('Class', '职业', '職業', '클래스'), t('Ascendancy', '升华', '昇華', '전직'), t('Details', '基础信息', '基本資訊', '정보')].map((label, index) =>
+        {[t('build.class'), t('stats.ascendancy'), t('build.details')].map((label, index) =>
           <View style={{ flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
             backgroundColor: step() === index + 1 ? '#202020' : '#101010' }}>
             <View style={{ width: 21, height: 21, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
@@ -115,10 +115,10 @@ export function NewBuildDialog(props: {
       <Scroll style={{ flexShrink: 1 }} contentStyle={{ padding: 18, gap: 12 }}>
         <If when={step() === 1}>
           <If when={error()}><VersionChoices /></If>
-          <If when={activeTree()} else={<Caption value={error() || t('Loading passive tree…', '正在读取天赋树…', '正在讀取天賦樹…', '패시브 트리 불러오는 중…')} />}>
+          <If when={activeTree()} else={<Caption value={error() || t('build.loadingPassiveTreeProgress')} />}>
             <View style={{ ...row, alignItems: 'stretch' }}>
               {Object.entries(activeTree()?.constants.classes ?? {}).map(([id, cls]) => choice(className(cls.displayName || cls.name),
-                t(`${cls.ascendancies.length} ascendancies`, `${cls.ascendancies.length} 个升华`, `${cls.ascendancies.length} 個昇華`, `전직 ${cls.ascendancies.length}개`),
+                t('build.ascendancyCount', { count: cls.ascendancies.length }),
                 classId() === id, () => selectClass(cls.name), false, portraitSource(version(), cls.background?.image)))}
             </View>
           </If>
@@ -131,30 +131,30 @@ export function NewBuildDialog(props: {
         </If>
         <If when={step() === 3}>
           <View style={{ width: '100%', maxWidth: 540, alignSelf: 'center', gap: 10 }}>
-            <Caption value={t('Build name', '构筑名称', '構築名稱', '빌드 이름')} />
-            <Field label={t('New build name', '新构筑名称', '新構築名稱', '새 빌드 이름')} value={name()} onChange={name.set} onSubmit={create} />
-            <Caption value={t('Game realm', '游戏区域', '遊戲區域', '게임 리전')} />
+            <Caption value={t('build.buildName')} />
+            <Field label={t('build.newBuildName')} value={name()} onChange={name.set} onSubmit={create} />
+            <Caption value={t('build.gameRealm')} />
             <View style={row}>
-              <Action label={t('Tencent CN', '腾讯服（国服）', '騰訊服（中國服）', 'Tencent 중국')} selected={realm() === 'cn'} onPress={() => realm.set('cn')} />
-              <Action label={t('Global', '国际服', '國際服', '글로벌')} selected={realm() === 'global'} onPress={() => realm.set('global')} />
+              <Action label={t('common.tencentCn')} selected={realm() === 'cn'} onPress={() => realm.set('cn')} />
+              <Action label={t('common.global')} selected={realm() === 'global'} onPress={() => realm.set('global')} />
             </View>
-            <Caption color="#8d8370" value={t('The realm is stored permanently with this build.', '区域会随构筑永久保存。', '區域會隨構築永久儲存。', '리전은 빌드에 영구 저장됩니다.')} />
-            <Caption value={t('Passive tree version', '天赋树版本', '天賦樹版本', '패시브 트리 버전')} />
+            <Caption color="#8d8370" value={t('build.theRealmIsStoredPermanentlyWithThisBuild')} />
+            <Caption value={t('build.passiveTreeVersion')} />
             <VersionChoices />
-            <If when={activeTree()} else={<Caption value={error() || t('Loading passive tree…', '正在读取天赋树…', '正在讀取天賦樹…', '패시브 트리 불러오는 중…')} />}>
-              <If when={validChoice()} else={<Caption color="#e0b06b" value={t('This class or ascendancy is unavailable. Change version or go back and choose again.', '此版本不支持所选职业或升华，请切换版本或返回重选。', '此版本不支援所選職業或昇華，請切換版本或返回重選。', '선택한 직업 또는 전직을 지원하지 않습니다. 버전을 변경하거나 돌아가서 다시 선택하세요.')} />}>
+            <If when={activeTree()} else={<Caption value={error() || t('build.loadingPassiveTreeProgress')} />}>
+              <If when={validChoice()} else={<Caption color="#e0b06b" value={t('build.thisClassOrAscendancyIsUnavailableChange')} />}>
                 <Caption value={className(selectedClass()) + ' · ' + className(ascendancyId())} />
-                <Caption color="#8d8370" value={t('Start with an empty passive tree. Class and ascendancy roots cost no points.', '从空白天赋盘开始，职业和升华起点不消耗天赋点。', '從空白天賦盤開始，職業和昇華起點不消耗天賦點。', '빈 트리에서 시작합니다. 직업과 전직 시작점은 포인트를 소모하지 않습니다.')} />
+                <Caption color="#8d8370" value={t('build.startWithAnEmptyPassiveTreeClassAnd')} />
               </If>
             </If>
           </View>
         </If>
       </Scroll>
       <View style={{ ...row, paddingHorizontal: 18, paddingVertical: 12, borderTopWidth: 1, borderColor: '#403b30' }}>
-        <Command icon={step() > 1 ? 'ArrowLeft' : undefined} label={step() === 1 ? t('Cancel', '取消', '取消', '취소') : t('Back', '上一步', '上一步', '이전')}
+        <Command icon={step() > 1 ? 'ArrowLeft' : undefined} label={step() === 1 ? t('common.cancel') : t('build.back')}
           disabled={props.locked} onPress={() => { if (step() === 1) props.onCancel(); else step.set(player() ? step() - 1 : 1) }} />
         <View style={{ flexGrow: 1 }} />
-        <Command primary label={step() === 3 ? t('Create build', '创建构筑', '建立構築', '빌드 생성') : t('Next', '下一步', '下一步', '다음')}
+        <Command primary label={step() === 3 ? t('build.createBuild') : t('common.next')}
           disabled={!canContinue()}
           onPress={() => { if (step() === 3) create(); else if (canContinue()) step.set(step() + 1) }} />
       </View>

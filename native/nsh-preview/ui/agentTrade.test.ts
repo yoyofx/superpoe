@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { listingSeller, listingTime, priceResultForAgent, tradeEvidence, type VerifiedPriceResult } from './agentTrade.ts'
 
-const english = (en: string, _cn: string, _tw: string, _ko: string) => en
-const chinese = (_en: string, cn: string, _tw: string, _ko: string) => cn
-const traditional = (_en: string, _cn: string, tw: string, _ko: string) => tw
-const korean = (_en: string, _cn: string, _tw: string, ko: string) => ko
+import { desktopMessages } from '@/i18n/desktop'
+import { createUiTranslator } from '@/i18n/uiLocale'
+
+const english = createUiTranslator(desktopMessages, () => 'en')
+const chinese = createUiTranslator(desktopMessages, () => 'zh-rCN')
+const traditional = createUiTranslator(desktopMessages, () => 'zh-rTW')
+const korean = createUiTranslator(desktopMessages, () => 'ko-KR')
 
 test('seller labels distinguish online, away, offline and unavailable status', () => {
   assert.equal(listingSeller(english, { seller: 'Example#1234', online: true }), 'Seller: Example#1234 · Online')

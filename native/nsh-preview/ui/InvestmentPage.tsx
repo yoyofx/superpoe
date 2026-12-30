@@ -2,7 +2,7 @@ import { cleanup, computed, effect, host, Scroll, signal, Text, View } from 'nsh
 import { firstProbeDelta, getMetricDefinition, getPowerStatValue, rankInvestmentSeries, type ProbeSeriesResult } from '@/engine/attributeAnalysis'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { describe, metricValue, number, pointLabel } from './investmentFormat'
 import { ReportImageActions } from './ReportImageActions'
 import { investmentImage } from './reportImages'
@@ -35,14 +35,14 @@ function GainRow(props: { entry: ProbeSeriesResult; t: Translate }) {
         ? [describe(secondary.label, props.t) + ': ' + metricValue(change, secondary, true)] : []
     }).join(' · ')}</Text>
     <If when={sample() != null}>
-      <Text style={{ color: '#a99d87', fontSize: 12 }}>{props.t('Estimated from ', '放大复算折算：', '放大複算折算：', '확대 계산에서 환산: ') + pointLabel(props.entry, sample()!, props.t)}</Text>
+      <Text style={{ color: '#a99d87', fontSize: 12 }}>{props.t('analysis.estimatedFromPrefix') + pointLabel(props.entry, sample()!, props.t)}</Text>
     </If>
   </View>
 }
 
 function GainTable(props: { title: string; metricKey: string; baseline: number | null; rows: ProbeSeriesResult[]; t: Translate }) {
   const metric = () => getMetricDefinition(props.metricKey)!
-  const headings = () => props.t('Attribute | Input | Change | Relative', '属性 | 投入 | 变化 | 相对收益', '屬性 | 投入 | 變化 | 相對收益', '속성 | 입력 | 변화 | 상대 수익').split(' | ')
+  const headings = () => props.t('analysis.attributeInputChangeRelative').split(' | ')
   return <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, borderWidth: 1, borderColor: '#4a4233',
     borderRadius: 3, backgroundColor: '#141512' }}>
     <View style={{ padding: 11, gap: 5, borderBottomWidth: 1, borderColor: '#48402f', backgroundColor: '#202020' }}>
@@ -54,7 +54,7 @@ function GainTable(props: { title: string; metricKey: string; baseline: number |
       {headings().map((heading, index) => <Text style={{ flexBasis: ['34%', '19%', '24%', '20%'][index], flexShrink: 1,
         fontSize: 12, color: '#a99d85' }}>{heading}</Text>)}
     </View>
-    <If when={props.rows.length > 0} else={<View style={{ padding: 10 }}><Caption value={props.t('No matching calculated results.', '没有匹配的计算结果。', '沒有相符的計算結果。', '일치하는 계산 결과가 없습니다.')} /></View>}>
+    <If when={props.rows.length > 0} else={<View style={{ padding: 10 }}><Caption value={props.t('analysis.noMatchingCalculatedResults')} /></View>}>
       <View style={{ paddingHorizontal: 10 }}>{props.rows.map(entry => <GainRow entry={entry} t={props.t} />)}</View>
     </If>
   </View>
@@ -106,28 +106,28 @@ export function InvestmentPage(props: { session: ActiveBuildSession; revision: n
 
   return <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 9, paddingBottom: 12 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <View style={{ padding: 12, gap: 5, borderWidth: 1, borderColor: '#6f5d3a', borderRadius: 3, backgroundColor: '#1b1914' }}>
-      <Caption value={props.t('Attribute investment impact on DPS and EHP', '属性投入对 DPS 与 EHP 的实际影响', '屬性投入對 DPS 與 EHP 的實際影響', '속성 투자가 DPS와 EHP에 미치는 영향')} color="#a99b80" />
-      <Text style={{ color: '#ead8b0', fontSize: 21, fontWeight: '700' }}>{props.t('Gain analysis', '收益分析', '收益分析', '수익 분석')}</Text>
+      <Caption value={props.t('analysis.attributeInvestmentImpactOnDpsAndEhp')} color="#a99b80" />
+      <Text style={{ color: '#ead8b0', fontSize: 21, fontWeight: '700' }}>{props.t('analysis.gainAnalysis')}</Text>
     </View>
     <View style={{ ...row, padding: 10, borderWidth: 1, borderColor: '#474135', borderRadius: 3, backgroundColor: '#141512' }}>
-      <Action label={props.t('Run attribute probes', '计算属性收益', '計算屬性收益', '속성 수익 계산')}
+      <Action label={props.t('analysis.runAttributeProbes')}
         onPress={() => void calculate()} disabled={props.locked || calculating()} />
-      <Field label={props.t('Filter attributes', '筛选属性', '篩選屬性', '속성 필터')} value={query()} onChange={query.set} />
+      <Field label={props.t('analysis.filterAttributes')} value={query()} onChange={query.set} />
     </View>
     <If when={calculating()}>
-      <Caption value={props.t('Calculating attribute gains…', '正在计算属性收益…', '正在計算屬性收益…', '속성 수익 계산 중…') + ' ' + progress().completed + '/' + (progress().total || '…')} />
+      <Caption value={props.t('analysis.calculatingAttributeGainsProgress') + ' ' + progress().completed + '/' + (progress().total || '…')} />
     </If>
     <If when={same(error())}><Caption value={error()?.message ?? ''} color="#e2a18c" /></If>
     <If when={current()}>
       <View style={{ gap: 5, paddingHorizontal: 2 }}>
-        <Caption value={current()?.calcMode + ' · ' + (current()?.scope.entries.length ?? 0) + ' ' + props.t('DPS skills', '个 DPS 技能', '個 DPS 技能', '개의 DPS 스킬')} color="#d6bf8c" />
-        <Caption value={props.t('Probe scope excludes ailments, cooldowns and trigger frequency.', '探针不测试异常状态、冷却和触发频率。', '探針不測試異常狀態、冷卻和觸發頻率。', '상태 이상, 재사용 대기시간 및 발동 빈도는 테스트하지 않습니다.')} />
+        <Caption value={current()?.calcMode + ' · ' + (current()?.scope.entries.length ?? 0) + ' ' + props.t('analysis.dpsSkills')} color="#d6bf8c" />
+        <Caption value={props.t('analysis.probeScopeExcludesAilmentsCooldownsAnd')} />
       </View>
       <View style={{ flexDirection: compact() ? 'column' : 'row', gap: 10 }}>
-        <GainTable title={props.t('Attack', '攻击', '攻擊', '공격')} metricKey={current()!.damageMetric}
+        <GainTable title={props.t('common.attack')} metricKey={current()!.damageMetric}
           baseline={getPowerStatValue(current()?.baseline, current()!.damageMetric)}
           rows={matchingRows(current()!.series.filter((entry) => entry.probe.primaryDimension === 'attack'), needle(), props.t)} t={props.t} />
-        <GainTable title={props.t('Defense', '防御', '防禦', '방어')} metricKey="TotalEHP"
+        <GainTable title={props.t('common.defense')} metricKey="TotalEHP"
           baseline={getPowerStatValue(current()?.defenseBaseline, 'TotalEHP')}
           rows={matchingRows(current()!.series.filter((entry) => entry.probe.primaryDimension === 'defense'), needle(), props.t)} t={props.t} />
       </View>

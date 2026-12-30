@@ -11,7 +11,7 @@ import { Caption, row } from './controls'
 import { slotLabel } from './PaperDoll'
 import { Button } from 'nsh/base'
 import { Command, focusRing, Icon } from './WorkbenchShell'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { projectPassiveTree } from './treeEdits'
 
 export function PlannerPage(props: {
@@ -99,8 +99,7 @@ export function PlannerPage(props: {
   const skippedSkills = computed(() => [...new Set(planner()?.skippedSkills.map(item => translateGameText(item.name, props.language)))])
   const omittedSlots = computed(() => [...new Set(planner()?.omittedInventorySlots.map(name => slotLabel(name, t)))])
   const skipped = () => skippedSkills().length + omittedSlots().length
-  const summary = () => t(`${skipped()} unsupported entries were skipped`, `${skipped()} 项内容不受游戏规划器支持，已自动忽略`,
-    `${skipped()} 項內容不受遊戲規劃器支援，已自動忽略`, `지원되지 않는 항목 ${skipped()}개를 건너뛰었습니다`)
+  const summary = () => t('build.unsupportedSkipped', { count: skipped() })
   const stat = (label: string, value: number | undefined) => <View style={{ flexGrow: 1, minWidth: 90,
     alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, backgroundColor: '#141612', borderWidth: 1, borderColor: '#403c32' }}>
     <Text style={{ color: '#d8c78e', fontSize: 17 }}>{String(value ?? 0)}</Text>
@@ -112,30 +111,30 @@ export function PlannerPage(props: {
       <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
         borderColor: '#65583d', backgroundColor: '#201d15' }}><Icon name="NotebookText" size={19} /></View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text style={{ color: '#ddceaa', fontSize: 15 }}>{t('Game Planner', '游戏规划器', '遊戲規劃器', '게임 플래너')}</Text>
-        <Caption value={t('Generate a .build file for the in-game Build Planner.', '生成游戏内构筑规划器可读取的 .build 文件。', '產生遊戲內構築規劃器可讀取的 .build 檔案。', '게임 내 빌드 플래너에서 읽을 수 있는 .build 파일을 생성합니다.')} />
+        <Text style={{ color: '#ddceaa', fontSize: 15 }}>{t('common.gamePlanner')}</Text>
+        <Caption value={t('build.generateABuildFileForTheInGameBuildPlanner')} />
       </View>
     </View>
     <If when={!planner()}>
-      <Command icon="RefreshCw" label={generating() ? t('Generating…', '正在生成…', '正在產生…', '생성 중…')
-        : t('Generate planner file', '生成规划器文件', '產生規劃器檔案', '플래너 파일 생성')}
+      <Command icon="RefreshCw" label={generating() ? t('build.generatingProgress')
+        : t('build.generatePlannerFile')}
         primary onPress={generate} disabled={props.locked || generating()} />
     </If>
     <If when={planner()}>
       <View style={{ ...row, gap: 0, alignItems: 'stretch' }}>
-        {stat(t('Passives', '天赋', '天賦', '패시브'), stats()?.passives)}
-        {stat(t('Weapon-set passives', '武器组天赋', '武器組天賦', '무기 세트 패시브'), stats()?.weaponSetPassives)}
-        {stat(t('Skills', '技能', '技能', '스킬'), stats()?.skills)}
-        {stat(t('Supports', '辅助', '輔助', '보조'), stats()?.supports)}
-        {stat(t('Equipment hints', '装备提示', '裝備提示', '장비 힌트'), stats()?.inventorySlots)}
+        {stat(t('build.passives'), stats()?.passives)}
+        {stat(t('build.weaponSetPassives'), stats()?.weaponSetPassives)}
+        {stat(t('stats.skills'), stats()?.skills)}
+        {stat(t('build.supports'), stats()?.supports)}
+        {stat(t('build.equipmentHints'), stats()?.inventorySlots)}
       </View>
       <If when={planner()?.missingPassiveIds.length || planner()?.missingSkills.length}>
         <View style={{ gap: 6, padding: 10, borderWidth: 1, borderColor: '#80463c', backgroundColor: '#291713' }}>
           <If when={planner()?.missingPassiveIds.length}>
-            <Caption color="#e2a494" value={t('Unmapped passives: ', '未映射的天赋：', '未對應的天賦：', '매핑되지 않은 패시브: ') + planner()?.missingPassiveIds.slice(0, 8).join(', ')} />
+            <Caption color="#e2a494" value={t('build.unmappedPassivesLabel') + planner()?.missingPassiveIds.slice(0, 8).join(', ')} />
           </If>
           <If when={planner()?.missingSkills.length}>
-            <Caption color="#e2a494" value={t('Unmapped skills: ', '未映射的技能：', '未對應的技能：', '매핑되지 않은 스킬: ') + planner()?.missingSkills.join(', ')} />
+            <Caption color="#e2a494" value={t('build.unmappedSkillsLabel') + planner()?.missingSkills.join(', ')} />
           </If>
         </View>
       </If>
@@ -148,27 +147,24 @@ export function PlannerPage(props: {
           </Button>
           <If when={expanded()}>
             <View style={{ gap: 6, borderTopWidth: 1, borderColor: '#563f24', padding: 10 }}>
-              <If when={skippedSkills().length}><Caption color="#e2bc7b" value={t('Skipped skills: ', '已跳过的技能：', '已略過的技能：', '건너뛴 스킬: ') + skippedSkills().join(', ')} /></If>
-              <If when={omittedSlots().length}><Caption color="#e2bc7b" value={t('Omitted slots: ', '已省略的装备槽：', '已省略的裝備欄：', '생략된 장비 슬롯: ') + omittedSlots().join(', ')} /></If>
+              <If when={skippedSkills().length}><Caption color="#e2bc7b" value={t('build.skippedSkillsLabel') + skippedSkills().join(', ')} /></If>
+              <If when={omittedSlots().length}><Caption color="#e2bc7b" value={t('build.omittedSlotsLabel') + omittedSlots().join(', ')} /></If>
             </View>
           </If>
         </View>
       </If>
       <View style={{ ...row, justifyContent: 'flex-end' }}>
-        <Command icon="RefreshCw" label={t('Generate again', '重新生成', '重新產生', '다시 생성')} onPress={generate} disabled={props.locked} />
-        <Command icon="Save" primary label={t('Save .build…', '另存 .build…', '另存 .build…', '.build 저장…')} onPress={save}
+        <Command icon="RefreshCw" label={t('build.generateAgain')} onPress={generate} disabled={props.locked} />
+        <Command icon="Save" primary label={t('build.saveBuildProgress')} onPress={save}
           disabled={props.locked || !planner() || hasGameBuildPlannerErrors(planner()!)} />
         <Command icon="Save" label={confirmInstall()
-          ? t('Confirm install', '确认安装', '確認安裝', '설치 확인')
-          : t('Install to game', '安装到游戏', '安裝至遊戲', '게임에 설치')}
+          ? t('build.confirmInstall')
+          : t('build.installToGame')}
           onPress={install} disabled={props.locked || !planner() || hasGameBuildPlannerErrors(planner()!)} />
       </View>
-      <If when={confirmInstall()}><Caption color="#e2bc7b" value={t(
-        'Installing replaces an existing planner file with the same name.', '安装会覆盖游戏规划器中同名文件。',
-        '安裝會覆寫遊戲規劃器中的同名檔案。', '설치 시 같은 이름의 플래너 파일을 덮어씁니다.',
-      )} /></If>
-      <If when={saved()}><Caption color="#94bb90" value={t('Saved Game Build Planner file.', '已保存游戏规划器文件。', '已儲存遊戲規劃器檔案。', '게임 빌드 플래너 파일을 저장했습니다.')} /></If>
-      <If when={installed()}><Caption color="#94bb90" value={t('Installed: ', '已安装：', '已安裝：', '설치됨: ') + installed()} /></If>
+      <If when={confirmInstall()}><Caption color="#e2bc7b" value={t('build.installingReplacesAnExistingPlannerFileWith')} /></If>
+      <If when={saved()}><Caption color="#94bb90" value={t('build.savedGameBuildPlannerFile')} /></If>
+      <If when={installed()}><Caption color="#94bb90" value={t('build.installedLabel') + installed()} /></If>
     </If>
   </View>
 }

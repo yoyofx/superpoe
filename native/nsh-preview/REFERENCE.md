@@ -2,9 +2,9 @@
 
 [返回快速开始与打包命令](README.md)
 
-对应[迁移方案](../../docs/design/nsh-migration-plan.md#4-实施顺序与验收)的 Windows 构筑、天赋和集市预览。窗口使用 NSH 0.7.2 原生 TSX。构筑由共享的 `ActiveBuildSession` 管理，Rust 通过 JSON Lines 使用锁定版 LuaJIT。可从工作区调试，也可用独立 ZIP 预览包运行。
+对应[迁移方案](../../docs/design/nsh-migration-plan.md#4-实施顺序与验收)的 Windows 构筑、天赋和集市预览。窗口使用 NSH 0.11.1 原生 TSX，QuickJS JIT 与框架同步锁定为 0.15.3。Windows 显式启用 `webp`，确保未安装系统 WebP 编解码器时也能显示编辑器图标。构筑由共享的 `ActiveBuildSession` 管理，Rust 通过 JSON Lines 使用锁定版 LuaJIT。可从工作区调试，也可用独立 ZIP 预览包运行。
 
-当前同步到 `dev` 的 `d672e8f`（Electron 0.7.3 及手柄双开原型）。导航中的「更新说明」列出 SuperPoE2 版本变化，NSH 预览版本号独立。NSH 和 Electron 共用 PoB2 0.28.0 锁定版。天赋画布沿用共享的 `TreePixiCanvas`，新建构筑可选 1.0 和 0.5，打包时仍包含 0.4 旧构筑资源。集市筛选打包 `marketFilterAdapter`，装备差异和词缀兼容性使用共享 Lua 包。
+当前同步到 `dev` 的 `d672e8f`（Electron 0.7.3 及手柄双开原型）。导航中的「更新说明」列出 SuperPoE2 版本变化，NSH 预览版本号独立。NSH 和 Electron 共用 PoB2 0.28.0 锁定版。Windows 天赋画布使用 NSH Canvas，macOS 和兼容模式使用共享的 `TreePixiCanvas`。新建构筑可选 1.0 和 0.5，打包时仍包含 0.4 旧构筑资源。集市筛选打包 `marketFilterAdapter`，装备差异和词缀兼容性使用共享 Lua 包。
 
 - 「手柄双开」与 Electron 一样是交互原型。可模拟双摇杆、按键和扳机，切换目标，核对设备名及演示宏。离开页面后重置，不连接手柄、不向游戏发送输入，与按键精灵相互独立。
 - 人物防御和属性页显示符文结界。资料参考新增千岛、白菜，保留 PoBR 和个人站点。
@@ -12,6 +12,7 @@
 - 「从忍者网导入」进入资料中心的构筑分类。用系统浏览器打开角色页，复制角色链接，再选择「导入 poe.ninja 链接」。也可直接从「导入构筑」选择 poe.ninja。资料站支持分类、搜索和收藏，主窗口和浮窗共用列表。
 - 实时过滤器按客户端底材清单校验候选项，并从血脉辅助宝石和行情补充目录。默认规则随目录更新，手动选项及跳过名单保留。命令面板的「为当前规则选择物品」直接打开选择器。物品卡显示分类、子分类、宝石等级和原文名称。新建方案可从命令面板生成预览，取消保存后可继续编辑。
 - 通货行情切换赛季或区服时清空旧行情及其关联赛季。加载失败时，新建过滤器方案不再从上一次行情带入赛季。已选方案的赛季仍可用作默认值。
+- 在「应用设置」切换简体中文、繁体中文、英语或韩语时，已打开的游戏浮层预览、资料浮窗和实时过滤器会同步切换界面文案。集市筛选输入、规则名称和未应用的价格数值保持原样。
 - 集市词缀候选支持按当前界面语言搜索命名词缀和天赋说明。已选词缀与报价详情也可查看说明，暗金筛选范围使用补充目录。
 - 集市快捷栏在筛选期间保留页签。收藏目录单击选择，双击展开或收起。新建目录最多三级，旧版更深的目录可读取并逐步上移。
 - 地图雷达使用 GameHelper2 v3.0.12 规则。游戏内显示仍需实机复核。
@@ -26,7 +27,8 @@
 
 - 从 PoB Code 导入后，先看「未保存草稿」，保存后再打开「天赋」。新建只读取 `public/data/tree-versions.json`；打包时另合入 [旧构筑版本](tree/legacy-versions.json) 的树、规划器、头像和纹理，不把 0.4 构筑转换成新树。构建后运行 `node --import tsx native/nsh-preview/tests/tree-resources.mjs` 检查实际产物。
 - 技能页按 PoB 返回的数据排列 DPS，可从排名选组并查看实际等级和逐级基础数值。分析页默认选择当前分析范围内 DPS 最高的技能；收益页进入后自动计算。装备页可查看孔位、镶嵌物和 PoB 卸下或切换差值；仅展示与当前槽位、物品和构筑修订匹配的结果。
-- 从顶栏可直接开关游戏浮层。地图计时器双击表盘打开详情，右键选择模式、设置或缩放；在详情中点「返回表盘」。装备库总览可直接打开「新增自定义装备」和「暗金补录」。查价及「找到更好」列表和详情显示已核验的卖家账号、在线／暂离／离线状态及相对上架时间。缺失时显示未知卖家或时间未知。
+- 从顶栏可直接开关游戏浮层。隐藏再显示计时器会保留当前模式和计时进度。故事开荒和异界地图均可单击表盘开始、暂停或继续，按首次单击时刻计时；双击只打开详情，右键选择模式、设置或缩放。工具栏和预览中的「单击：设置」直接打开计时器皮肤，不切换模式。未选择 `Client.txt` 时也能手动计时，选择或更换日志不会清空手动计时。地图计时只保留在内存，不写入开荒成绩。
+- 装备库总览可直接打开「新增自定义装备」和「暗金补录」。查价及「找到更好」列表和详情显示已核验的卖家账号、在线／暂离／离线状态及相对上架时间。缺失时显示未知卖家或时间未知。
 
 ## 启动和验收
 
@@ -107,7 +109,7 @@ NSH 构建时直接打包[共享雷达读取器](../../electron/gameRadarMemory.
 
 ## 竞速统计
 
-从侧栏进入「竞速统计」，可选择 `Client.txt`、开启或关闭竞速、查看本轮计时和每页 20 条的历史成绩。开启后显示故事开荒计时器，开始和继续计时仍由用户操作。关闭后暂停日志追踪和进行中的计时，隐藏计时窗。切换计时器模式也会同步竞速状态，重新启用时从日志末尾开始。
+从侧栏进入「竞速统计」，可选择 `Client.txt`、开启或关闭竞速、查看本轮计时和每页 20 条的历史成绩。开启后显示故事开荒计时器，开始和继续计时仍由用户操作。关闭竞速会隐藏计时窗，暂停开荒计时和章节追踪，不影响异界地图自动计时。重新开启时保留未完成的轮次，新一轮只按重新开启后新增的日志识别章节。
 
 全程最快和平均成绩只统计第一至第六章都有正耗时的已完成轮次。历史列表显示完成时间，展开后可查看开始时间和章节明细。旧记录未保存的完成时间及没有正耗时的章节显示为「—」。旧版幕间记录保留在历史总用时中，不计为第五章。旧剧情路线、地图和编辑器随本次同步下线，预览包不再附带攻略库。应用不会删除用户原有的攻略文件。
 
@@ -256,7 +258,7 @@ cargo +stable-x86_64-pc-windows-msvc run --release --locked --manifest-path nati
 
 普通和快速 Windows 打包不再强制 `-j 1`；未设置 `CARGO_BUILD_JOBS` 时使用可用并行度，最多 16。设置 `CARGO_BUILD_JOBS` 可覆盖这个默认值。
 
-Windows 和 macOS 共用 `tree/resources.ts` 生成 `target/tree`。每个树版本保留独立数据和精灵索引；PNG/WebP 按 SHA-256 去重，Pixi 首次绘制前从 `data/texture-aliases.json` 注册别名，仍按原路径请求纹理。这个文件与画布脚本和贴图必须来自同一次打包。`orbit` 只打包画布请求的 `Character_orbit_*`，升华和规划连线由 `connectors` 提供。新增直接读取图片的代码时请使用 Pixi 加载器，不能假设每个逻辑 URL 都有独立文件。`dds/<版本>/atlases/` 只保留至少一个版本的 `sprite-index.json` 引用的图片。图标和背景有直接拼接的路径，不按索引裁剪。`public/` 和 Electron 资源不变。
+Windows 和 macOS 共用 `tree/resources.ts` 生成 `target/tree`。每个树版本保留独立数据和精灵索引；PNG/WebP 按 SHA-256 去重，Pixi 首次绘制前从 `data/texture-aliases.json` 注册别名，仍按原路径请求纹理。这个文件与画布脚本和贴图必须来自同一次打包。`orbit` 只打包画布请求的 `Character_orbit_*`，升华和规划连线由 `connectors` 提供。网页画布通过 Pixi 加载器读取图片，原生画布读取构建时解析好的索引。多个逻辑 URL 可以共用一个文件。`dds/<版本>/atlases/` 只保留至少一个版本的 `sprite-index.json` 引用的图片。图标和背景有直接拼接的路径，不按索引裁剪。`public/` 和 Electron 资源不变。
 
 翻译 CSV 保留每个文件的字节内容、逻辑路径和清单顺序，统一保存为 `.csv.gz`（gzip 级别 9），让天赋悬浮提示和原生端共用一份词库，不依赖 WebView 对 Brotli 流的支持。原生端兼容旧包，按 `.br`、`.gz`、明文顺序查找；损坏时返回错误，不读取旧副本，解压上限仍为 8,000,000 字节。`tree-web-*`、`build-planner-passives-*` 和 `skill-catalog.json` 保存为 `.gz`。WebView 的 `item-icons.json` 仅保留原顺序的 `lookup`，不包含未使用的物品详情。画布使用 WebView 的 `DecompressionStream` 解压对应树版本。完整版的 Lua 资源和清单保持原样。
 
@@ -375,7 +377,7 @@ macOS 预览在 Finder 中声明为 `.spoe` 的备用查看器。使用「打开
 
 独立的 [NSH macOS Preview workflow](../../.github/workflows/nsh-macos.yml) 在 GitHub Actions 的 arm64 macOS runner 构建 ZIP，并在无窗口模式下验签、检查包结构和 WKWebView 树资源、运行包内 LuaJIT fixture，并从签名的应用二进制核对两区持久 WebKit 存储与弹窗配置校验，再上传 `superpoe-nsh-preview-macos-arm64` artifact。该任务适用于相关推送、PR 和手动触发，无需发布密钥；另外运行 `node native/nsh-preview/tests/market-search.mjs` 、`node native/nsh-preview/tests/market-favorites.mjs` 和 Rust `market_` 测试，离线验证双区搜索与收藏，包括拒绝跨区引用和 Fetch 挂单 ID 不匹配时不写盘；`node native/nsh-preview/tests/market-live.mjs` 用离线时钟、HTTP 和 WebSocket 夹具验证双区鉴权、退避重连及停止后无后续请求。Rust `price_check::tests` 另使用锁定 LuaJIT 解析真实装备原文，再用离线官方 API 夹具验证两区底材及词缀报价，并确认过期／跨区草稿和未通过本区 Stats 校验的过滤器不会触发 Search。真窗口官网搜索、登录及应用内更新单独实机验收。
 
-「应用设置」可选择发行／开发更新通道，默认发行。选择保存在 `preview-update-channel.v1.json`；切换清除旧通道的更新提示，下一次手动或自动检查只访问当前通道。已选通道未配置时暂停检查。确认安装后验证 ZIP 并暂存，在 AppKit 退出后使用 NSH 0.7.2 整包换装。打包时用 `SUPERPOE_NSH_MACOS_UPDATE_URL` 和 `SUPERPOE_NSH_MACOS_UPDATE_PUBLIC_KEY` 配置发行源；用 `SUPERPOE_NSH_MACOS_UPDATE_DEV_URL` 和 `SUPERPOE_NSH_MACOS_UPDATE_DEV_PUBLIC_KEY` 配置开发源。每对值为该通道专用的 HTTPS `latest.json` 与 Base64 编码的 32 字节 Ed25519 公钥。将 ZIP、签名和清单放在同一源；各通道单独签名。清单生成命令：
+「应用设置」可选择发行／开发更新通道，默认发行。选择保存在 `preview-update-channel.v1.json`；切换清除旧通道的更新提示，下一次手动或自动检查只访问当前通道。已选通道未配置时暂停检查。确认安装后验证 ZIP 并暂存，在 AppKit 退出后使用 NSH 更新器整包换装。打包时用 `SUPERPOE_NSH_MACOS_UPDATE_URL` 和 `SUPERPOE_NSH_MACOS_UPDATE_PUBLIC_KEY` 配置发行源；用 `SUPERPOE_NSH_MACOS_UPDATE_DEV_URL` 和 `SUPERPOE_NSH_MACOS_UPDATE_DEV_PUBLIC_KEY` 配置开发源。每对值为该通道专用的 HTTPS `latest.json` 与 Base64 编码的 32 字节 Ed25519 公钥。将 ZIP、签名和清单放在同一源；各通道单独签名。清单生成命令：
 
 ```sh
 node native/nsh-preview/sign-macos-update.mjs 0.1.0 /path/to/superpoe-nsh-preview-0.1.0-macos-arm64.zip /path/to/private.pem /path/to/empty-feed-directory
@@ -794,8 +796,10 @@ AppKit 真窗口单独待验：原生选择器和取消、导入列表、冷启�
 - 原生「属性收益」页通过 Rust 调用 LuaJIT 批量复算，沿用 Electron 的攻击／防御基准、探针和采样规则。有 Full DPS 技能选择时按 Full DPS 排序，否则按实际 DPS 总和排序。历史回归在实际 Windows 窗口分别将 All DPS 和 Full DPS 与独立的 LuaJIT 计算结果对照，并验证复算前后导出的 PoB XML SHA-256 一致。
 - Windows 两张原生分析页均可保存报告 PNG 或复制报告图片。Rust 根据完整报告排版和生成像素，属性筛选不会删减导出的攻击、防御或技能数据。图片历史验收 使用真实保存对话框、Windows OCR 及 Windows Forms 剪贴板读取，比对 PNG 与粘贴图像的像素；运行时需解锁桌面并安装 Windows OCR 语言包。
 - macOS 的「伤害结构」和「属性收益」均提供「保存报告 PNG」与「复制报告图片」。伤害结构使用所选技能和形态；属性收益包含全部攻击、防御探针和纳入的 DPS 技能，页面筛选只影响攻防两表。Core Text 和 Core Graphics 离屏生成完整 PNG，可以通过原生保存对话框写入文件，或在点击复制后以 `public.png` 写入系统剪贴板。
-- 天赋树独立入口位于 [tree/](tree/)。默认构建会将画布和生成资源放入 `target/tree/`。只在打开天赋页时创建 WebView2，使用固定的 `https://tree.superpoe.local/index.html` 本地映射和独立 profile。切出、最小化和打开未保存确认时卸载子视图。`--no-default-features` 可构建阶段 1 的纯原生版本。
-- 桥接按视图和来源接受受限的节点操作；Rust 与构筑会话都检查 session ID 与 revision，过期消息重新同步。天赋工具栏支持搜索、武器组、Spec、撤销和重做。撤销与重做在当前构筑和 Spec 内恢复完整 PoB XML 快照；撤销后提交新的天赋编辑会清空重做历史。选择画布插槽或打开原生「珠宝插槽」面板，可用 PoB 珠宝文本插入、替换或取下珠宝，撤销恢复当前 Spec 的绑定和原始物品记录。
+- Windows 天赋树默认由 [NativeTreeCanvas](ui/NativeTreeCanvas.tsx) 绘制。背景、普通连线和节点使用静态画布；已分配节点、武器组和珠宝单独绘制；悬停、路径、搜索、珠宝范围与选择位于最上层。三层共用原生平移、缩放动画值。为启用 Windows 的分块缓存，绘制顺序须以动画 `translate`、同一动画值的 `scale` 开头。坐标命中和绘制共用升华投影。连线与珠宝范围使用矢量线条，外观与 Pixi 纹理有差异。
+- 构建时 [tree/resources.ts](tree/resources.ts) 解析重复纹理的实际路径，在 `target/tree/data/` 生成每个版本的 `tree-sprites-<版本>.json.gz`。Windows 的 [tree/atlas.rs](tree/atlas.rs) 将跨版本共享的小图标装入 2048×2048 PNG 图集，回填裁切坐标，避免冷启动超出 NSH 的 512 项待加载队列。所有图集写完后才将 `.pending` 索引重命名为正式文件。`tree.graphics` 按版本加载索引，`asset:/` 以 `target/tree/assets` 为根。`node --import tsx native/nsh-preview/tests/tree-resources.mjs` 会比对原生与 Pixi 路径。缺少索引的旧资源包、macOS 和显式回退沿用 [tree/](tree/) 的 WebView 画布。
+- Windows 启动前设置 `SUPERPOE_NSH_TREE_WEBVIEW=1` 可切回 WebView2，原有 `SUPERPOE_NSH_TREE_DPI_SMOKE=1` 也会选用该路径。回退页面保留固定的 `https://tree.superpoe.local/index.html` 本地映射和独立 profile。对照测试原生缓存时只设 `NSH_CANVAS_TILES=0`，切换前须退出旧实例。以上开关均不影响集市。`--no-default-features` 可构建阶段 1 的纯原生版本。
+- 两条画布路径均由构筑会话检查 session ID 与 revision，过期消息重新同步。网页画布还由 Rust 桥接按视图、来源和版本检查节点操作。天赋工具栏支持搜索、武器组、Spec、撤销和重做。撤销与重做在当前构筑和 Spec 内恢复完整 PoB XML 快照；撤销后提交新的天赋编辑会清空重做历史。选择画布插槽或打开原生「珠宝插槽」面板，可用 PoB 珠宝文本插入、替换或取下珠宝，撤销恢复当前 Spec 的绑定和原始物品记录。
 - 原生升华选择更新当前 Spec 和 PoB 构筑摘要，撤销恢复切换前的完整 XML。升华历史验收 核对 Pixi 实际投影、导出的节点分配和 LuaJIT 读取结果。
 - Windows 真窗口重做：在同一构筑切换升华并依次保存编辑、撤销与重做结果；对照节点计数、Pixi 升华投影和持久化 PoB XML，并在冷启动后重开。证据 `tree-redo-verification.json`。
 - 双 Spec 真窗口：同一构筑在 Stormweaver 与 Chronomancer 间切换：两个 Spec 的共享插槽绑定不同珠宝，并各有一个仅本 Spec 分配的插槽。珠宝投影直接读取当前 PoB XML。核对节点计数、独有插槽、原生面板珠宝名和 Pixi 绘制回执，再从每次显式保存的构筑库解压完整 PoB XML，检查只有 `Tree/@activeSpec` 变化。冷开核对最后保存的 Spec。证据 `tree-spec-verification.json` 与各阶段 `.xml`。
@@ -876,11 +880,15 @@ Windows 可点「清理磁盘缓存」清除当前区服 profile 的磁盘缓存
 
 ### 高级筛选
 
-在「官方集市」进入本区官网搜索页，点「高级筛选」。面板和网页编辑同一份官网表单，选项以当前区服页面为准。打开面板时优先选择「立即购买」，之后可改交易状态。列表空闲时每 2.6 秒同步一次；编辑输入或浏览候选期间暂停同步。切区后请重新打开筛选。
+在「集市增强」进入本区官网搜索页，点「高级筛选」。面板和网页编辑同一份官网表单，选项以当前区服页面为准。首次打开时优先选择「立即购买」，从结果返回时保留交易状态和上次的筛选页签。列表空闲时每 2.6 秒同步一次；编辑输入或浏览候选期间暂停同步。切区后请重新打开筛选。
 
-- 在「物品搜索」输入名称或底材，候选随输入更新，每页 30 条，范围跟随类别和稀有度。点击候选同步官网表单。「清除物品」只取消当前物品。
-- 「条件筛选」按官网分组显示范围、下拉选项、开关和文本条件。点组名可折叠，另有分组定位、启停和清空操作。范围可以只填一端，支持零值和负数，上下限反转时不能提交。
-- 「属性筛选」可在当前组连续添加词缀。再次点击已选候选可移除同组中唯一匹配的词缀。存在重复项时，请返回列表操作具体词缀行。加权组中的单条词缀可同时编辑上下限和权重。
+界面设为简体或繁体中文时，国际服的筛选名称、交易状态、类别、词缀和报价按界面语言显示。可用中文或官网原文查找选项。没有译名时保留原文；账号、赛季、输入内容和实际提交的筛选值不翻译。
+
+- 「物品搜索」可直接点选稀有度和交易状态，在价格旁填写上下限。输入名称或底材后，用 ↑ ↓ 选择候选，回车选中，或点「选中并搜索」。候选每页 30 条，范围跟随类别和稀有度。「清除物品」只取消当前物品。
+- 「条件筛选」可以按中文或官网原文查找，匹配时自动展开所在组。直接改数值或文本，切换筛选页签会保留未提交的编辑。范围可以只填一端，支持零值和负数，上下限反转时不能提交。
+- 「属性筛选」可直接搜索词缀，按 ↑ ↓ 和回车或点击连续添加。回车添加后保留候选并选中关键词，直接输入即可查下一条；也可在已选词缀下填写上下限和权重。小窗口里，点「分类」展开词缀类型和前后缀筛选。再次点击已选候选可移除同组中唯一匹配的词缀。存在重复项时，请返回列表操作具体词缀行。
+
+底部可随时提交搜索（Windows 为 `Ctrl+Enter`，macOS 为 `⌘+Enter`）。`Esc` 依次返回筛选列表、清除条件关键词、撤销未应用的编辑、关闭筛选。
 
 「清空筛选」调用官网清空操作。「搜索集市」提交当前官网表单。编辑数值时可点「应用并搜索」，Windows 也可直接点「搜索并监控」。范围与权重逐项等待官网回读确认，任一步失败都会停止提交。监控还需在搜索结果页点击「监控本次搜索」确认。若页面尚未加载完毕或更换了控件，点「刷新筛选」重新读取。
 

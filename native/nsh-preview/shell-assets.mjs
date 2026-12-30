@@ -130,7 +130,7 @@ for (const version of new Set([...currentVersions, ...legacyVersions])) {
     }
     const canonical = textureAliases.get(path) ?? path
     if (!portraitPath(path) || !path.startsWith(`assets/dds/${version}/`) || !portraitPath(canonical)) return ''
-    images[name] = `asset:/${canonical.slice('assets/dds/'.length)}`
+    images[name] = `asset:/${canonical.slice('assets/'.length)}`
     return name
   }
   const key = name => typeof name === 'string' ? name.trim().toLowerCase() : ''

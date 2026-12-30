@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import type { SpriteIndex } from '@/engine/spriteLoader'
 import legacyVersions from './legacy-versions.json'
 
 export function planTreeResources(publicRoot: string) {
@@ -16,10 +17,10 @@ export function planTreeResources(publicRoot: string) {
     ...['ring.png', 'small_ring.png', 'ShadedInnerRing.png', 'ShadedOuterRing.png'].map((file) => 'assets/ui/' + file),
   ]
   // Only sprite-index can address atlases; icons and backgrounds also have direct URLs.
-  const indexed = new Set(versions.flatMap((version) => {
-    const index: Record<string, { file: string }> = JSON.parse(readFileSync(resolve(publicRoot, `assets/dds/${version}/sprite-index.json`), 'utf8'))
-    return Object.values(index).map(({ file }) => file.replace(/^\/+/, ''))
-  }))
+  const indices = versions.map(version => ({ version, sprites: JSON.parse(
+    readFileSync(resolve(publicRoot, `assets/dds/${version}/sprite-index.json`), 'utf8'),
+  ) as SpriteIndex }))
+  const indexed = new Set(indices.flatMap(({ sprites }) => Object.values(sprites).map(({ file }) => file.replace(/^\/+/, ''))))
   const textures = new Map<string, string[]>()
   function list(folder: string) {
     return readdirSync(resolve(publicRoot, folder), { recursive: true, encoding: 'utf8' })
@@ -52,6 +53,21 @@ export function planTreeResources(publicRoot: string) {
     stage(output: string) {
       mkdirSync(resolve(output, 'data'), { recursive: true })
       writeFileSync(resolve(output, 'data/texture-aliases.json'), JSON.stringify(aliases))
+      // Native drawImage has no Pixi resolver. Resolve shared files once at build time.
+      const canonical = new Map(aliases.flatMap(({ src, alias }) => alias.map(path => [path.slice(1), src.slice(1)] as const)))
+      const lookup: Record<string, string> = JSON.parse(readFileSync(resolve(publicRoot, 'data/item-icons.json'), 'utf8')).lookup
+      const jewels = Object.fromEntries(Object.entries(lookup).filter(([, path]) => path.startsWith('/assets/items/poe2db/Art/2DItems/Jewels/')))
+      for (const { version, sprites } of indices) {
+        const native = Object.fromEntries(Object.entries(sprites).map(([key, sprite]) => {
+          const path = sprite.file.replace(/^\/+/, '')
+          const file = canonical.get(path) ?? path
+          if (!file.startsWith('assets/dds/') || file.includes('..')) throw new Error(`Invalid tree sprite: ${file}`)
+          return [key, { ...sprite, file: 'asset:/' + file.slice('assets/'.length) }]
+        }))
+        // The Windows packer publishes this index only after all referenced pages exist.
+        const suffix = process.env.NSH_PACK_TREE_ATLAS === '1' ? '.pending' : ''
+        writeFileSync(resolve(output, `data/tree-sprites-${version}.json.gz${suffix}`), gzipSync(JSON.stringify({ sprites: native, jewels })))
+      }
       for (const path of files) {
         const source = resolve(publicRoot, path)
         const target = resolve(output, path)
@@ -61,7 +77,6 @@ export function planTreeResources(publicRoot: string) {
           writeFileSync(target + '.gz', gzipSync(readFileSync(source), { level: 9 }))
         } else if (path === 'data/item-icons.json') {
           // The WebView's normalizeItemIconIndex consumes only the ordered lookup.
-          const { lookup } = JSON.parse(readFileSync(source, 'utf8'))
           writeFileSync(target, JSON.stringify({ lookup }))
         } else if (path === 'data/skill-catalog.json'
           || path.startsWith('data/tree-web-') || path.startsWith('data/build-planner-passives-')) {

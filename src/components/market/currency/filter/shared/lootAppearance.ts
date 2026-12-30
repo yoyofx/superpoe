@@ -1,6 +1,8 @@
+import { filterSharedMessages as messages } from '@/i18n/messages/filterShared'
+import type { Language } from '@/i18n/translationLoader'
+import { uiMessage } from '@/i18n/uiLocale'
 import type { FilterEffects } from '@/types/filterPlan'
-import type { FilterLabel } from '../i18n'
-import { BEAM_COLOR_VALUES, colorLabel, describeIcon, hex, rgba } from './effects'
+import { BEAM_COLOR_VALUES, describeBeam, describeIcon, hex, rgba } from './effects'
 
 const iconPaths: Record<string, string> = {
   Star: 'm12 1 3.1 7.1 7.8.7-5.9 5.1 1.8 7.6L12 17.5 5.2 21.5 7 13.9 1.1 8.8l7.8-.7z',
@@ -39,18 +41,22 @@ export function lootAppearance(effects: FilterEffects) {
   }
 }
 
-export function lootEffectSummary(l: FilterLabel, effects: FilterEffects): Array<[string, string]> {
-  const defaultStyleLabel = l('Game default', '游戏默认', '遊戲預設')
+export function lootEffectSummary(language: Language, effects: FilterEffects): Array<[string, string]> {
+  const gameDefault = messages['filterShared.effect.default'][language]
+  const { beam, icon, fontSize, sound } = effects
+  let soundLabel: string = gameDefault
+  if (sound && 'id' in sound) {
+    soundLabel = uiMessage(messages['filterShared.effect.builtInSound'], language, { id: sound.id, volume: sound.volume })
+    if (sound.positional) soundLabel += ` · ${messages['filterShared.effect.positional'][language]}`
+  } else if (sound) {
+    soundLabel = sound.file
+  }
   return [
-    [l('Beam', '光柱', '光柱'), effects.beam
-      ? `${colorLabel(l, effects.beam.color)}${effects.beam.temporary ? ` · ${l('Temp', '临时', '臨時')}` : ''}`
-      : defaultStyleLabel],
-    [l('Minimap icon', '小地图图标', '小地圖圖示'), effects.icon ? describeIcon(l, effects.icon) : defaultStyleLabel],
-    [l('Font', '字体', '字體'), effects.fontSize !== undefined ? `${effects.fontSize}${l('Size', '号', '號')}${effects.text ? ` · ${hex(effects.text)}` : ''}` : defaultStyleLabel],
-    [l('Sound', '音效', '音效'), effects.sound
-      ? 'id' in effects.sound
-        ? `${l('Built-in sound', '内置音效', '內建音效')} ${effects.sound.id} · ${l('Volume', '音量', '音量')} ${effects.sound.volume}${effects.sound.positional ? ` · ${l('Positional', '定位', '定位')}` : ''}`
-        : effects.sound.file
-      : defaultStyleLabel],
+    [messages['filterShared.effect.beam'][language], beam ? describeBeam(language, beam) : gameDefault],
+    [messages['filterShared.effect.minimapIcon'][language], icon ? describeIcon(language, icon) : gameDefault],
+    [messages['filterShared.effect.font'][language], fontSize !== undefined
+      ? uiMessage(messages['filterShared.effect.fontSize'], language, { size: fontSize }) + (effects.text ? ` · ${hex(effects.text)}` : '')
+      : gameDefault],
+    [messages['filterShared.effect.sound'][language], soundLabel],
   ]
 }

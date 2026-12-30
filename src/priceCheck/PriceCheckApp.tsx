@@ -460,7 +460,7 @@ export function PriceCheckApp() {
           const selected = selectedListingId === listing.id
           return <article className={selected ? 'selected' : ''} key={listing.id}>
             <div className="pc-listing-main">
-              <b>{localizedPrice(listing.price, language, l)}</b>
+              <b>{localizedPrice(listing.price, language)}</b>
               <span>{listedTime(listing.listedAt)}</span>
               <span className="seller-name">{listing.seller.accountName || l('Unknown seller', '未知卖家', '未知賣家', '알 수 없는 판매자')}</span>
               <div className="pc-listing-actions">

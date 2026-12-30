@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    sync::mpsc,
+    sync::{Arc, mpsc},
     thread,
     time::{Duration, Instant},
 };
@@ -138,8 +138,40 @@ pub(crate) struct ResourceSample {
     pub result: Result<Value, &'static str>,
 }
 
+#[derive(Deserialize)]
+#[cfg_attr(test, derive(Default))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ToolbarLabels {
+    title: String,
+    radar_title: String,
+    menu_title: String,
+    backdrop_title: String,
+    quick_menu: String,
+    menu_hint: String,
+    features: [String; 6],
+    off: String,
+    on: String,
+    open: String,
+    connected: String,
+    connecting: String,
+    connection_failed: String,
+    visible: String,
+    hidden: String,
+    open_settings: String,
+    toggle_radar: String,
+    toggle_timer: String,
+    open_market: String,
+    open_reference: String,
+    toggle_macros: String,
+    toggle_calculator: String,
+    open_overlays: String,
+    logo_hint: String,
+}
+
 enum Command {
     Change(Settings),
+    RequestLabels,
+    Labels(Arc<ToolbarLabels>),
     Resources(Option<mpsc::SyncSender<ResourceSample>>),
     TimerVisible(bool),
     CalculatorVisible(bool),
@@ -176,7 +208,12 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
     });
     let file = root.join("game-overlays.v1.json");
     let read = file.clone();
+    let request = tx.clone();
     bind(host, "overlays.read", move |_| {
+        // The UI subscribes before reading preferences, even if the file is invalid.
+        request
+            .send(Command::RequestLabels)
+            .map_err(|_| "Overlay unavailable")?;
         if !read.try_exists().map_err(|e| e.to_string())? {
             return Ok(json!({}));
         }
@@ -192,6 +229,18 @@ pub fn start(host: &HostChannel, root: &Path) -> Worker {
             serde_json::from_value(value).map_err(|_| "Invalid overlay preferences")?;
         settings.validate()?;
         Ok(settings.preferences())
+    });
+    let labels = tx.clone();
+    host.handle("overlays.toolbarLabels", move |call| {
+        let Ok(text) = ToolbarLabels::deserialize(call.data()) else {
+            call.reject("Invalid toolbar labels");
+            return;
+        };
+        if labels.send(Command::Labels(Arc::new(text))).is_ok() {
+            call.resolve(Value::Null);
+        } else {
+            call.reject("Overlay unavailable");
+        }
     });
     // Preserve the order of window lifecycle notifications, even on a quick reopen.
     for (name, command) in [
@@ -230,6 +279,7 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
     let mut tools = ToolState::default();
     let mut last = Value::Null;
     let mut surface: Option<surface::Surface> = None;
+    let mut labels = None;
     let mut reader: Option<reader::Reader> = None;
     let mut retry = None;
     let mut check_clients = Instant::now();
@@ -248,6 +298,19 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
             wait
         };
         match rx.recv_timeout(wait) {
+            Ok(Command::RequestLabels) => {
+                let _ = host.send("overlayLabelsRequested", Value::Null);
+                continue;
+            }
+            Ok(Command::Labels(next)) => {
+                if let Some(view) = &mut surface {
+                    view.set_labels(next.clone());
+                }
+                labels = Some(next);
+                if !settings.enabled {
+                    continue;
+                }
+            }
             Ok(Command::Resources(sink)) => {
                 resources = sink;
                 next_read = Instant::now();
@@ -316,8 +379,12 @@ fn run(host: HostChannel, root: PathBuf, rx: mpsc::Receiver<Command>) {
                 publish("waiting-focus", &previous["targets"]);
             }
         }
-        if settings.enabled && foreground.is_some() && surface.is_none() {
-            match surface::Surface::new(&root) {
+        if settings.enabled
+            && foreground.is_some()
+            && surface.is_none()
+            && let Some(labels) = &labels
+        {
+            match surface::Surface::new(&root, labels.clone()) {
                 Ok(view) => surface = Some(view),
                 Err(error) => {
                     publish(error, &json!([]));
@@ -547,6 +614,36 @@ fn radar_permission_hint_survives_focus_change_until_reconnected() {
 }
 
 #[test]
+fn toolbar_labels_follow_language_changes_while_overlays_are_off() {
+    use crate::headless_preview_test::{Page, isolated_host, preview_config};
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    let _worker = start(&host, dir.path());
+    caps.host
+        .extend(["overlays.read".into(), "overlays.toolbarLabels".into()]);
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"zh-rCN","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let (tx, rx) = mpsc::channel();
+    host.handle("overlays.toolbarLabels", move |call| {
+        tx.send(ToolbarLabels::deserialize(call.data()).unwrap())
+            .unwrap();
+        call.resolve(Value::Null);
+    });
+    let mut config = preview_config(host, caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("应用设置");
+    let initial = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    page.press("English");
+    let changed = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_ne!(initial.menu_title, changed.menu_title);
+    assert_ne!(initial.features[0], changed.features[0]);
+    assert_ne!(initial.toggle_radar, changed.toggle_radar);
+    assert_ne!(initial.connected, changed.connected);
+}
+
+#[test]
 fn toolbar_visibility_persists_and_macro_state_stays_session_only() {
     use crate::headless_preview_test::{Page, isolated_host, preview_config};
     let dir = tempfile::tempdir().unwrap();
@@ -559,6 +656,7 @@ fn toolbar_visibility_persists_and_macro_state_stays_session_only() {
         "overlays.read".into(),
         "overlays.change".into(),
         "overlays.macrosEnabled".into(),
+        "overlays.toolbarLabels".into(),
     ]);
     let mut config = preview_config(host.clone(), caps);
     config.environment.os = nsh_core::platform::Os::Windows;

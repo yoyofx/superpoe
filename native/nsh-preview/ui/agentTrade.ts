@@ -1,3 +1,4 @@
+import type { Translate } from '@/i18n/desktop'
 import { summarizeListingPrices } from '@/agent/core/tradeResults'
 import type { MarketRealm } from '@/types/market'
 
@@ -43,26 +44,26 @@ export function priceItemLabel(result: VerifiedPriceResult): string {
   return result.name ? `${result.name} · ${result.base}` : result.base
 }
 
-export function listingSeller(t: (en: string, cn: string, tw: string, ko: string) => string, detail?: Pick<PriceListingDetail, 'seller' | 'online' | 'sellerStatus'>) {
-  const name = detail?.seller?.trim() || t('Unknown seller', '未知卖家', '未知賣家', '알 수 없는 판매자')
+export function listingSeller(t: Translate, detail?: Pick<PriceListingDetail, 'seller' | 'online' | 'sellerStatus'>) {
+  const name = detail?.seller?.trim() || t('common.unknownSeller')
   const sellerStatus = detail?.sellerStatus ?? (detail?.online === true ? 'online' : detail?.online === false ? 'offline' : undefined)
-  const status = sellerStatus === 'afk' ? t('Away', '暂离', '暫離', '자리 비움')
-    : sellerStatus === 'online' ? t('Online', '在线', '線上', '온라인')
-      : sellerStatus === 'offline' ? t('Offline', '离线', '離線', '오프라인') : ''
-  return t('Seller: ', '卖家：', '賣家：', '판매자: ') + name + (status ? ' · ' + status : '')
+  const status = sellerStatus === 'afk' ? t('agent.away')
+    : sellerStatus === 'online' ? t('agent.online')
+      : sellerStatus === 'offline' ? t('agent.offline') : ''
+  return t('agent.sellerLabel') + name + (status ? ' · ' + status : '')
 }
 
-export function listingTime(t: (en: string, cn: string, tw: string, ko: string) => string, indexedAt?: string, now = Date.now()) {
-  if (!indexedAt) return t('Unknown time', '时间未知', '時間未知', '시간 알 수 없음')
+export function listingTime(t: Translate, indexedAt?: string, now = Date.now()) {
+  if (!indexedAt) return t('common.unknownTime')
   const elapsed = now - Date.parse(indexedAt)
   if (!Number.isFinite(elapsed)) return indexedAt
   const minutes = Math.max(0, Math.floor(elapsed / 60_000))
-  if (minutes < 1) return t('Just now', '刚刚', '剛剛', '방금')
-  if (minutes < 60) return t(`${minutes}m ago`, `${minutes} 分钟前`, `${minutes} 分鐘前`, `${minutes}분 전`)
+  if (minutes < 1) return t('common.justNow')
+  if (minutes < 60) return t('common.minutesAgo', { minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return t(`${hours}h ago`, `${hours} 小时前`, `${hours} 小時前`, `${hours}시간 전`)
+  if (hours < 24) return t('common.hoursAgo', { hours })
   const days = Math.floor(hours / 24)
-  return t(`${days}d ago`, `${days} 天前`, `${days} 天前`, `${days}일 전`)
+  return t('common.daysAgo', { days })
 }
 
 export function priceResultForAgent(result: VerifiedPriceResult): VerifiedPriceResult {

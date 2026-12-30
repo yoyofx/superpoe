@@ -3,7 +3,7 @@ import { currentWindow, displays, Window } from 'nsh/desktop'
 import { AgentQuestionInput, AgentReply, AgentScopeControl, AgentSessionControls, type AgentConversation } from './AgentQuestions'
 import { AgentTranscript } from './AgentTranscript'
 import { Action, Caption, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 const WINDOW_ID = 'agent-quick-question'
 type Placement = { display: string; position: { x: number; y: number }; size: { width: number; height: number } }
@@ -20,6 +20,7 @@ function QuickQuestion(props: {
 }) {
   const { t, conversation } = props
   const win = currentWindow()
+  effect(() => win.set({ title: t('agent.superPoE2QuickQuestion') }))
   const question = signal('')
   const confirming = signal(false)
   let previousSession: number | undefined
@@ -35,12 +36,12 @@ function QuickQuestion(props: {
     <AgentScopeControl t={t} conversation={conversation} />
     <AgentSessionControls t={t} conversation={conversation} onChanged={() => question.set('')} onBlockedChange={confirming.set} />
     <If when={!conversation.connected()}>
-      <Caption value={t('Configure a model in the main assistant to ask questions; local comparisons still work.', '提问前请在主助手配置模型；本地对比仍可使用。', '提問前請在主助手設定模型；本機比較仍可使用。', '질문하려면 주 도우미에서 모델을 설정하세요. 로컬 비교는 사용할 수 있습니다.')} />
+      <Caption value={t('agent.configureAModelInTheMainAssistantToAsk')} />
     </If>
     <AgentQuestionInput conversation={conversation} t={t} value={question()} edit={question.set} blocked={confirming()} autoFocus />
     <View style={row}>
-      <Action label={t('Continue in assistant', '在助手中继续', '在助手中繼續', '도우미에서 계속')} onPress={() => { win.close(); props.continueInAssistant() }} />
-      <Action label={t('Close quick question', '关闭快捷提问', '關閉快捷提問', '빠른 질문 닫기')} onPress={() => win.close()} />
+      <Action label={t('agent.continueInAssistant')} onPress={() => { win.close(); props.continueInAssistant() }} />
+      <Action label={t('agent.closeQuickQuestion')} onPress={() => win.close()} />
     </View>
     <AgentReply conversation={conversation} t={t} compact />
     <If when={!conversation.turn()}>
@@ -70,7 +71,7 @@ export function openAgentQuickWindow(options: Parameters<typeof QuickQuestion>[0
     const window = Window.open(() => <QuickQuestion {...options} />, {
       id: WINDOW_ID, kind: 'normal', level: 'floating', taskbar: false, activate: true,
       resizable: false, minimizable: false, maximizable: false, closeOnPress: true, closeOnEscape: true,
-      title: options.t('SuperPoE2 Quick Question', 'SuperPoE2 快捷提问', 'SuperPoE2 快捷提問', 'SuperPoE2 빠른 질문'),
+      title: options.t('agent.superPoE2QuickQuestion'),
       defaultSize: placement?.size ?? { width: 520, height: 320 },
       defaultPosition: placement?.position ?? 'center', display: placement?.display,
     })

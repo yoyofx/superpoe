@@ -2,7 +2,7 @@ import { cleanup, computed, host, Scroll, signal, View } from 'nsh'
 import type { MarketRealm } from '@/types/market'
 import { AgentEquipmentSlotPicker, type AgentCandidateOrigin } from './AgentEquipmentComparison'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import type { EquipmentDetail, EquipmentLibrary } from './LocalEquipmentPage'
 import type { FavoriteDetail, MarketFavorites } from './MarketFavoriteLibrary'
 
@@ -53,10 +53,10 @@ export function AgentEquipmentLibrary(props: {
 }) {
   const { t } = props
   const scopeNames: Record<LibraryScope, () => string> = {
-    custom: () => t('Custom equipment', '自定义装备', '自訂裝備', '사용자 지정 장비'),
-    build: () => t('Build equipment library', '构筑装备库', '構築裝備庫', '빌드 장비 보관함'),
-    global: () => t('Global market favorites', '国际服集市收藏', '國際服市集收藏', '글로벌 거래소 즐겨찾기'),
-    cn: () => t('China market favorites', '国服集市收藏', '國服市集收藏', '중국 거래소 즐겨찾기'),
+    custom: () => t('agent.customEquipment'),
+    build: () => t('agent.buildEquipmentLibrary'),
+    global: () => t('agent.globalMarketFavorites'),
+    cn: () => t('agent.chinaMarketFavorites'),
   }
   const requestedScope = signal<LibraryScope | null>(null)
   const library = signal<Awaited<ReturnType<typeof readLibrary>> | null>(null)
@@ -124,44 +124,44 @@ export function AgentEquipmentLibrary(props: {
   }
 
   return <View style={{ gap: 6 }}>
-    <Caption value={t('Authorize one equipment source for this comparison.', '授权本次比较使用一个装备来源。', '授權本次比較使用一個裝備來源。', '이번 비교에 사용할 장비 출처 하나를 허용하세요.')} />
+    <Caption value={t('agent.authorizeOneEquipmentSourceForThisComparison')} />
     <View style={row}>
       {(Object.keys(scopeNames) as LibraryScope[]).map(scope => <Action
-        label={t('Authorize: ', '授权：', '授權：', '허용: ') + scopeNames[scope]()}
+        label={t('agent.authorizeLabel') + scopeNames[scope]()}
         selected={requestedScope() === scope} disabled={locked()} onPress={() => void authorize(scope)} />)}
     </View>
-    <If when={pending()}><Caption value={t('Reading the authorized equipment library…', '正在读取已授权装备库…', '正在讀取已授權裝備庫…', '허용된 장비 보관함을 읽는 중…')} /></If>
-    <If when={failed()}><Caption value={t('Could not read the selected candidates. Reopen the source and try again.', '无法读取所选候选，请重新授权来源后再试。', '無法讀取所選候選，請重新授權來源後再試。', '선택한 후보를 읽을 수 없습니다. 출처를 다시 허용하세요.')} /></If>
+    <If when={pending()}><Caption value={t('agent.readingTheAuthorizedEquipmentLibraryProgress')} /></If>
+    <If when={failed()}><Caption value={t('agent.couldNotReadTheSelectedCandidatesReopenThe')} /></If>
     <If when={library()}>
-      <Caption value={t('Authorized source: ', '已授权来源：', '已授權來源：', '허용된 출처: ') + scopeNames[library()!.scope]()} />
+      <Caption value={t('agent.authorizedSourceLabel') + scopeNames[library()!.scope]()} />
       <If when={library()!.folders.length}>
         <Scroll style={{ height: 52 }}>
           <View style={row}>
-            <Action label={t('All folders in source', '该来源的全部目录', '該來源的全部目錄', '출처의 모든 폴더')}
+            <Action label={t('agent.allFoldersInSource')}
               selected={folder() === null} disabled={locked()} onPress={() => { folder.set(null); selected.set([]) }} />
-            {library()!.folders.map(entry => <Action label={t('Folder: ', '目录：', '目錄：', '폴더: ') + folderName(library()!.folders, entry.id)}
+            {library()!.folders.map(entry => <Action label={t('agent.folderLabel') + folderName(library()!.folders, entry.id)}
               selected={folder() === entry.id} disabled={locked()} onPress={() => { folder.set(entry.id); selected.set([]) }} />)}
           </View>
         </Scroll>
       </If>
-      <Field label={t('Filter library candidates', '筛选装备库候选', '篩選裝備庫候選', '장비 보관함 후보 필터')}
+      <Field label={t('agent.filterLibraryCandidates')}
         value={query()} disabled={locked()} onChange={value => { query.set(value); selected.set([]) }} />
       <If when={query().trim()}>
-        <Caption value={t('Matching candidates: ', '匹配候选：', '相符候選：', '일치하는 후보: ') + matches().length + ' · '
-          + t('Selected: ', '已选：', '已選：', '선택: ') + selected().length + '/3'} />
+        <Caption value={t('agent.matchingCandidatesLabel') + matches().length + ' · '
+          + t('agent.selectedLabel') + selected().length + '/3'} />
         <If when={matches().length}>
           <Scroll style={{ height: 80 }}>
             <View style={row}>
-              {matches().slice(0, maxResults).map(item => <Action label={t('Candidate: ', '候选：', '候選：', '후보: ') + (item.name || item.baseType)}
+              {matches().slice(0, maxResults).map(item => <Action label={t('agent.candidateLabel') + (item.name || item.baseType)}
                 selected={selected().includes(item.id)} disabled={locked() || (selected().length === 3 && !selected().includes(item.id))}
                 onPress={() => toggle(item.id)} />)}
             </View>
           </Scroll>
         </If>
       </If>
-      <Caption value={t('Select two or three candidates and one slot in the current build.', '选两到三件候选和当前构筑的一个槽位。', '選兩到三件候選和目前構築的一個欄位。', '후보 2~3개와 현재 빌드의 슬롯 하나를 선택하세요.')} />
+      <Caption value={t('agent.selectTwoOrThreeCandidatesAndOneSlotInThe')} />
       <AgentEquipmentSlotPicker t={t} slots={props.slots} slot={slot()} disabled={locked()} select={slot.set} />
-      <Action label={t('Compare library candidates', '试穿并比较装备库候选', '試穿並比較裝備庫候選', '장비 보관함 후보 착용 비교')}
+      <Action label={t('agent.compareLibraryCandidates')}
         disabled={!canSubmit()} onPress={() => void submit()} />
     </If>
   </View>

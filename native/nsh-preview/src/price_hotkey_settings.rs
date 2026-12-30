@@ -46,7 +46,9 @@ pub fn parse(accelerator: &str) -> Result<Shortcut, String> {
         && !shortcut.shift
         && ((shortcut.ctrl && !shortcut.meta)
             || (cfg!(target_os = "macos") && shortcut.meta && !shortcut.ctrl));
-    if copy || (cfg!(target_os = "macos") && matches!(shortcut.key, Key::F(21..=24))) {
+    if copy
+        || (cfg!(target_os = "macos") && matches!(shortcut.key, Key::F(21..=24) | Key::PrintScreen))
+    {
         return Err(invalid.into());
     }
     Ok(shortcut)
@@ -146,6 +148,8 @@ mod tests {
             "F9",
             "Ctrl+Alt+PageUp",
             "Ctrl+Insert",
+            #[cfg(windows)]
+            "Ctrl+PrintScreen",
             "Shift+/",
         ] {
             let shortcut = parse(chord).unwrap();
@@ -155,6 +159,8 @@ mod tests {
             "Ctrl+C",
             "Ctrl",
             "Ctrl+Ctrl+F9",
+            #[cfg(target_os = "macos")]
+            "Ctrl+PrintScreen",
             "Ctrl+D Ctrl+E",
             "Ctrl+\u{00e9}",
         ] {

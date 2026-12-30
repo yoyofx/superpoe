@@ -1,4 +1,11 @@
-import type { Language } from '@/i18n/translationLoader'
+export const LANGUAGE_NAMES = {
+  en: 'English',
+  'zh-rCN': '简体中文',
+  'zh-rTW': '繁體中文',
+  'ko-KR': '한국어',
+} as const
+
+export type Language = keyof typeof LANGUAGE_NAMES
 
 export type UiMessage = Readonly<Record<Language, string>>
 
@@ -14,13 +21,20 @@ export function defineUiMessages<const T extends Record<string, UiMessage>>(mess
 }
 
 export function uiMessage(message: UiMessage, language: Language, params?: Record<string, string | number>): string {
-  let value = message[language]
-  if (params) {
-    for (const [key, replacement] of Object.entries(params)) {
-      value = value.split(`{${key}}`).join(String(replacement))
-    }
-  }
-  return value
+  const value = message[language]
+  // Interpolate once: names, clipboard text and other user input are not templates.
+  return params ? value.replace(/\{(\w+)\}/g, (token, key) =>
+    Object.prototype.hasOwnProperty.call(params, key) ? String(params[key]) : token) : value
+}
+
+export interface UiTranslator<Key extends string> {
+  (key: Key, params?: Record<string, string | number>): string
+  language: () => Language
+}
+
+export function createUiTranslator<Key extends string>(messages: Readonly<Record<Key, UiMessage>>, language: () => Language): UiTranslator<Key> {
+  const t = (key: Key, params?: Record<string, string | number>) => uiMessage(messages[key], language(), params)
+  return Object.assign(t, { language })
 }
 
 export function uiText(language: Language, en: string, zhCN: string, zhTW: string, koKR: string): string {

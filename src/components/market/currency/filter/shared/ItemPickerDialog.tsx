@@ -5,7 +5,7 @@ import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore, type ItemPickerTarget } from '../store'
 import { Button, SearchInput } from './ui'
 import { ConfirmDialog } from './Dialog'
-import { buildFilterItemTree, filterItemMeta, filterItemName as itemName, ITEM_CATEGORY_LABELS, toggleFilterItems, type FilterItemNode } from './itemPickerCatalog'
+import { buildFilterItemTree, filterItemMeta, filterItemName as itemName, itemCategoryLabel, toggleFilterItems, type FilterItemNode } from './itemPickerCatalog'
 
 export function ItemPickerDialog() {
   const picker = useLiveFilterStore((state) => state.picker)
@@ -76,11 +76,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
     ? l('Items on this list keep the base filter’s rules and effects.', '名单中的物品沿用基础过滤器的规则和特效。', '名單中的物品沿用基礎篩選器的規則和特效。')
     : l('Select items the rule should match.', '选择这条规则要匹配的物品。', '選擇這條規則要符合的物品。')
 
-  const categoryName = (key: string) => {
-    const entry = ITEM_CATEGORY_LABELS[key]
-    return entry ? l(entry[0], entry[1], entry[2]) : key
-  }
-  const itemMeta = (item: FilterPlanItem) => filterItemMeta(item, categoryName(item.category))
+  const language = l.language()
 
   const setIds = (next: string[]) => {
     if (picker.kind === 'excluded') setExcluded(next)
@@ -92,6 +88,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
   const toggleNode = (node: FilterItemNode, checked: boolean) => setIds(toggleFilterItems(ids, [node, ...node.children].flatMap((entry) => entry.items.map((item) => item.id)), checked))
 
   const renderRow = (node: FilterItemNode, depth: number) => {
+    const name = depth === 0 ? itemCategoryLabel(language, node.key) : node.name
     const active = path.join('/') === node.key
     const stats = nodeCounts.get(node.key) ?? { total: 0, chosen: 0 }
     const open = node.children.length ? expanded.has(node.key) : false
@@ -104,11 +101,11 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
             {node.children.length ? (open ? <ChevronDown /> : <ChevronRight />) : null}
           </button>
           <button type="button" className={`fl-picker-check fl-picker-check-${checkboxState}`} aria-pressed={checkboxState === 'on'}
-            aria-label={l(`Select ${node.name}`, `选择 ${node.name}`, `選擇 ${node.name}`)} onClick={() => toggleNode(node, checkboxState !== 'on')}>
+            aria-label={l(`Select ${name}`, `选择 ${name}`, `選擇 ${name}`)} onClick={() => toggleNode(node, checkboxState !== 'on')}>
             {checkboxState === 'on' ? <Check /> : checkboxState === 'partial' ? <Minus /> : null}
           </button>
-          <button type="button" className="fl-picker-node" aria-current={active ? 'location' : undefined} onClick={() => setPath([node.key])} title={node.name}>
-            <span>{node.name}</span><em>{stats.chosen ? `${stats.chosen}/${stats.total}` : stats.total}</em>
+          <button type="button" className="fl-picker-node" aria-current={active ? 'location' : undefined} onClick={() => setPath([node.key])} title={name}>
+            <span>{name}</span><em>{stats.chosen ? `${stats.chosen}/${stats.total}` : stats.total}</em>
           </button>
         </div>
         {open && node.children.map((child) => renderRow(child, depth + 1))}
@@ -156,6 +153,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
         )}
         <div className="fl-picker-list" role="list">
           {visible.slice(0, 800).map((item) => {
+            const meta = filterItemMeta(item, itemCategoryLabel(language, item.category))
             const checked = selected.has(item.id)
             const showImage = item.icon && !failedImages.has(item.id)
             const iconSrc = item.icon?.startsWith('http') || item.icon?.startsWith('/assets/')
@@ -168,7 +166,7 @@ function ItemPickerPanel({ picker, draft }: { picker: ItemPickerTarget; draft: F
               </span>
               <span className="fl-picker-card-copy">
                 <span className="fl-picker-card-name" title={itemName(item)}>{itemName(item)}</span>
-                <span className="fl-picker-card-meta" title={itemMeta(item)}>{itemMeta(item)}</span>
+                <span className="fl-picker-card-meta" title={meta}>{meta}</span>
               </span>
               <i>{checked ? (selectedOnly ? <X /> : <Check />) : null}</i>
             </button>

@@ -195,7 +195,7 @@ impl Pane {
             listing_selection: RefCell::default(),
             card_target: RefCell::default(),
             card_context: Cell::default(),
-            affix_labels: RefCell::new(json!({"prefix":"Prefix", "suffix":"Suffix"})),
+            affix_labels: RefCell::new(json!({"prefix":"Prefix", "suffix":"Suffix", "idle":"Save listing to equipment library"})),
             affix_draft: RefCell::default(),
             price_listings: RefCell::default(),
             price_epoch: Cell::default(),

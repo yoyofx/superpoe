@@ -376,6 +376,7 @@ impl Registration {
             Key::End => VK_END,
             Key::PageUp => VK_PRIOR,
             Key::PageDown => VK_NEXT,
+            Key::PrintScreen => VK_SNAPSHOT,
             Key::F(n) => VK_F1 + u16::from(n - 1),
         };
         let modifiers = [

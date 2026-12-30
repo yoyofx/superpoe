@@ -5,7 +5,7 @@ import { translateClassName } from '@/i18n/classNames'
 import type { Language } from '@/i18n/translationLoader'
 import { readCharacterDetails, type BuildSearchDetails } from './buildLibrarySearch'
 import { Command, focusRing, Icon } from './WorkbenchShell'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 export type Page = 'equipment' | 'skills' | 'config' | 'damage' | 'investment' | 'tree'
 const line = { flexDirection: 'row', alignItems: 'center', gap: 6 } as const
@@ -42,11 +42,11 @@ export function BuildProfile(props: {
         </View>
       </If>
     </If>
-    <Command compact icon="ArrowLeft" label={props.toCenter ? t('Back to build center', '返回构筑中心', '返回構築中心', '빌드 센터로 돌아가기')
-      : t('Back to previous page', '返回上一页', '返回上一頁', '이전 페이지로 돌아가기')}
-      accessibilityLabel={props.toCenter ? t('Build workspace', '构筑中心', '構築中心', '빌드 센터') : undefined} onPress={props.home} disabled={props.locked} />
+    <Command compact icon="ArrowLeft" label={props.toCenter ? t('common.backToBuildCenter')
+      : t('common.backToPreviousPage')}
+      accessibilityLabel={props.toCenter ? t('common.buildWorkspace') : undefined} onPress={props.home} disabled={props.locked} />
     <View accessibilityLabel={props.title} tooltip={description()} style={{ flex: 1, minWidth: 0 }}>
-      <Input accessibilityLabel={t('Build name', '构筑名称', '構築名稱', '빌드 이름')} placeholder={props.title} value={props.name}
+      <Input accessibilityLabel={t('build.buildName')} placeholder={props.title} value={props.name}
         onChange={({ value }) => props.rename(value)} disabled={props.locked} style={{ color: '#f1f1f1', fontSize: 15, height: 24, minWidth: 0 }} />
       <Text style={{ fontSize: 11, color: '#aaaaaa', numberOfLines: 1 }}>{description()}</Text>
     </View>
@@ -76,36 +76,36 @@ export function EditorTabs(props: {
   }
   return <View style={{ backgroundColor: '#0d0d0d', borderWidth: 1, borderRadius: 18, borderColor: '#262626', margin: 8, padding: 5 }}>
     <View onLayout={({ bounds }) => width.set(bounds.size.width)} style={{ ...line, flexWrap: 'wrap', gap: 2 }}>
-    {tab('equipment', () => t('Equipment', '装备', '裝備', '장비'))}
-    {tab('skills', () => t('Skills', '技能', '技能', '스킬'), skills)}
-    <If when={props.tree}>{tab('tree', () => t('Passive tree', '天赋', '天賦', '패시브 트리'))}</If>
-    {tab('damage', () => t('Analysis', '分析', '分析', '분석'), analysis)}
+    {tab('equipment', () => t('toolbar.equipment'))}
+    {tab('skills', () => t('stats.skills'), skills)}
+    <If when={props.tree}>{tab('tree', () => t('common.passiveTree'))}</If>
+    {tab('damage', () => t('build.analysis'), analysis)}
     <View style={{ width: 1, height: 18, marginHorizontal: 5, backgroundColor: '#514633' }} />
-    <If when={props.remote}><Command compact icon="RefreshCw" label={t('Source update', '来源更新', '來源更新', '원본 업데이트')} disabled={props.locked} onPress={props.sourceUpdate} /></If>
+    <If when={props.remote}><Command compact icon="RefreshCw" label={t('build.sourceUpdate')} disabled={props.locked} onPress={props.sourceUpdate} /></If>
     <If when={props.market}>
-      <Command compact={width() < 1080 || !!Tools} icon="Store" label={t('Official marketplace', '集市增强', '市集增強', '공식 거래소')} onPress={() => props.market?.()} disabled={props.locked} />
+      <Command compact={width() < 1080 || !!Tools} icon="Store" label={t('common.officialMarketplace')} onPress={() => props.market?.()} disabled={props.locked} />
       <If when={props.activeCount || props.pendingCount}>
-        <Text style={{ fontSize: 12, color: '#e7c780' }}>{t('Live', '监控', '監控', '감시') + ` ${props.activeCount} · ` + t('Pending', '待处理', '待處理', '대기') + ` ${props.pendingCount}`}</Text>
+        <Text style={{ fontSize: 12, color: '#e7c780' }}>{t('build.live') + ` ${props.activeCount} · ` + t('build.pending') + ` ${props.pendingCount}`}</Text>
       </If>
-      <Command compact={width() < 1080 || !!Tools} icon="Archive" label={t('Equipment library', '装备仓库', '裝備倉庫', '장비 라이브러리')} onPress={() => props.library?.()} disabled={props.locked} />
+      <Command compact={width() < 1080 || !!Tools} icon="Archive" label={t('common.equipmentLibrary')} onPress={() => props.library?.()} disabled={props.locked} />
     </If>
     <View style={{ flexGrow: 1 }} />
-    <Command compact={!!Tools} icon="ChartNoAxesCombined" label={t('Stats', '属性', '屬性', '능력치')} disabled={props.locked} onPress={props.stats} />
-    <Command icon="Calculator" primary compact={!!Tools || width() < 700} label={props.calculating ? t('Calculating…', '计算中…', '計算中…', '계산 중…') : t('Calculate', '计算', '計算', '계산')}
+    <Command compact={!!Tools} icon="ChartNoAxesCombined" label={t('sidebar.stats')} disabled={props.locked} onPress={props.stats} />
+    <Command icon="Calculator" primary compact={!!Tools || width() < 700} label={props.calculating ? t('common.calculatingProgress') : t('build.calculate')}
       disabled={props.calculating || props.locked} onPress={() => props.calculate(false)} />
     <If when={props.error}>
-      <Command icon="RotateCcw" compact label={t('Restart calculation', '重启计算', '重新啟動計算', '계산 다시 시작')}
+      <Command icon="RotateCcw" compact label={t('build.restartCalculation')}
         disabled={props.calculating || props.locked} onPress={() => props.calculate(true)} />
     </If>
     <If when={Tools}><Tools /></If>
     </View>
     <If when={skills()}><View style={line}>
-      {tab('skills', () => t('Skill groups', '技能组', '技能組', '스킬 그룹'))}
-      {tab('config', () => t('Configuration', '配置', '設定', '설정'))}
+      {tab('skills', () => t('build.skillGroups'))}
+      {tab('config', () => t('build.configuration'))}
     </View></If>
     <If when={analysis()}><View style={line}>
-      {tab('damage', () => t('Damage structure', '伤害结构', '傷害結構', '피해 구조'))}
-      {tab('investment', () => t('Attribute gains', '收益分析', '收益分析', '속성 수익'))}
+      {tab('damage', () => t('common.damageStructure'))}
+      {tab('investment', () => t('build.attributeGains'))}
     </View></If>
   </View>
 }

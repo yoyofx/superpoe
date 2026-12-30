@@ -1,3 +1,4 @@
+import { marketFilterTitleKey, marketItemRarities, marketStatGroups, type MarketTranslate } from '../src/i18n/market.js'
 import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
 import { runOfficialFilterCommand, type OfficialFilterCommand, type OfficialFilterSnapshot } from './marketFilterAdapter.js'
 import { MARKET_FILTER_PICKER_STYLE } from './marketFilterPickerStyle.js'
@@ -13,7 +14,7 @@ interface PickerOptions {
   execute: (source: string) => Promise<unknown>
   localize: (source: string) => string
   itemAliases: (source: string) => readonly string[]
-  text: (en: string, cn: string, tw: string, ko: string) => string
+  text: MarketTranslate
   labels: () => Promise<Array<[string, string]>>
   itemData: () => Promise<{ catalog: unknown; categories: Array<[string, string]> }>
   statData: () => Promise<MarketStatPickerData>
@@ -243,7 +244,7 @@ export class MarketFilterPicker {
         this.pendingControls.delete(element)
         delete element.dataset.superpoePickerPending
         binding.state = state
-        const signature = JSON.stringify([state, this.options.localize(state.label)])
+        const signature = JSON.stringify([state, this.controlLabel(state)])
         if (signature !== binding.signature) {
           binding.signature = signature
           this.renderBinding(binding)
@@ -278,15 +279,20 @@ export class MarketFilterPicker {
     return this.statCatalog
   }
 
+  private controlLabel(state: OfficialFilterSnapshot) {
+    const key = marketFilterTitleKey(state.field, state.label)
+    return key ? this.options.text(key) : this.options.localize(state.label)
+  }
+
   private statScopeLabel(): string {
     const l = this.options.text, context = this.statContext
     if (context?.item) {
       const item = context.selectionLabel || [context.item.name, context.item.type].filter(Boolean).join(' ')
-      return `${l('Current item', '当前物品', '目前物品', '현재 아이템')} · ${this.options.localize(item)}`
+      return `${l('market.currentItem')} · ${this.options.localize(item)}`
     }
-    if (context?.category) return `${l('Current category', '当前类别', '目前類別', '현재 유형')} · ${localizeMarketCategory(context.category,
-      this.options.localize(context.categoryLabel || context.category), l)}`
-    return l('All item stats', '全部物品词缀', '全部物品詞綴', '모든 아이템 속성')
+    if (context?.category) return `${l('market.currentCategory')} · ${localizeMarketCategory(context.category,
+      this.options.localize(context.categoryLabel || context.category), l.language())}`
+    return l('market.allItemStats')
   }
 
   private async updateStatScope(snapshots: OfficialFilterSnapshot[], selected: string[]): Promise<void> {
@@ -320,9 +326,9 @@ export class MarketFilterPicker {
     const l = this.options.text
     this.unified.updateStatScope({ label: this.statScopeLabel(), all: this.allStats, canScope: Boolean(this.statScope.ids),
       outside: this.outsideStats, busy: this.busy,
-      hint: this.scopeFailed ? l('Related stats could not be loaded. All stats remain available.', '相关词缀加载失败，仍可查看全部词缀。', '相關詞綴載入失敗，仍可查看全部詞綴。', '관련 속성을 불러오지 못했습니다. 모든 속성을 사용할 수 있습니다.')
-        : this.statScope.kind === 'unknown' ? l('This item is not matched yet. Showing all stats.', '暂未匹配此物品，当前显示全部词缀。', '暫未配對此物品，目前顯示全部詞綴。', '이 아이템은 아직 일치하지 않습니다. 모든 속성을 표시합니다.')
-        : this.statScope.ids && !this.statScope.complete ? l('Some properties are not matched yet. View all stats for additional options.', '部分属性尚未匹配，可查看全部词缀补充。', '部分屬性尚未配對，可查看全部詞綴補充。', '일부 속성이 아직 일치하지 않습니다. 모든 속성에서 확인하세요.') : '',
+      hint: this.scopeFailed ? l('market.relatedStatsCouldNotBeLoadedAllStatsRemain')
+        : this.statScope.kind === 'unknown' ? l('market.thisItemIsNotMatchedYetShowingAllStats')
+        : this.statScope.ids && !this.statScope.complete ? l('market.somePropertiesAreNotMatchedYetViewAllStats') : '',
       toggle: () => this.toggleStatScope(), cleanup: () => void this.cleanupStats(),
       retry: this.scopeFailed ? () => { this.statCatalog = undefined; this.schedule() } : undefined })
   }
@@ -377,8 +383,8 @@ export class MarketFilterPicker {
     const text = this.element('span', '', this.statScopeLabel())
     bar.replaceChildren(text)
     if (this.statScope.ids) {
-      const toggle = this.button(this.allStats ? this.options.text('Show related stats', '仅看相关词缀', '僅看相關詞綴', '관련 속성만 보기')
-        : this.options.text('View all stats', '查看全部词缀', '查看全部詞綴', '모든 속성 보기'), () => this.toggleStatScope(), 'sp-market-stat-scope-toggle')
+      const toggle = this.button(this.allStats ? this.options.text('market.showRelatedStats')
+        : this.options.text('market.viewAllStats'), () => this.toggleStatScope(), 'sp-market-stat-scope-toggle')
       toggle.setAttribute('aria-pressed', String(this.allStats)); toggle.disabled = this.busy; bar.append(toggle)
     }
   }
@@ -408,24 +414,24 @@ export class MarketFilterPicker {
     host.replaceChildren()
     const l = this.options.text
     if (state.kind === 'picker') {
-      const label = state.field === 'category' ? localizeMarketCategory(state.selectionValue ?? null, this.options.localize(state.selectionLabel || state.label), l)
-        : state.multiple ? l('Add stats', '添加词缀', '新增詞綴', '속성 추가')
-        : this.options.localize(state.selectionLabel || state.label)
+      const selection = state.selectionLabel ? this.options.localize(state.selectionLabel) : this.controlLabel(state)
+      const label = state.field === 'category' ? localizeMarketCategory(state.selectionValue ?? null, selection, l.language())
+        : state.multiple ? l('market.addStats') : selection
       const trigger = this.button('', () => void this.open(state.token, trigger), 'sp-market-filter-trigger')
       trigger.setAttribute('aria-haspopup', 'dialog')
-      trigger.setAttribute('aria-label', this.options.localize(state.label))
+      trigger.setAttribute('aria-label', this.controlLabel(state))
       trigger.disabled = Boolean(state.disabled)
       trigger.append(this.element('span', '', label), this.element('span', '', '▦'))
       host.appendChild(trigger)
     } else {
       const group = this.element('div', 'sp-market-filter-options')
       group.setAttribute('role', 'radiogroup')
-      group.setAttribute('aria-label', this.options.localize(state.label))
+      group.setAttribute('aria-label', this.controlLabel(state))
       const candidates = state.candidates.filter((candidate) => state.field !== 'rarity'
         || (candidate.value !== 'uniquefoil' && candidate.value !== 'nonunique'))
       candidates.forEach((candidate, index) => {
         const selected = state.selected.includes(candidate.key) || (!state.selected.length && candidate.value === null)
-        const button = this.button(state.field === 'status' ? l('Instant Buyout', '立即购买', '立即購買', '즉시 구매')
+        const button = this.button(state.field === 'status' ? l('market.instantBuyout')
           : this.options.localize(candidate.source), () => void this.selectInline(binding, candidate), '')
         button.setAttribute('role', 'radio')
         button.setAttribute('aria-checked', String(selected))
@@ -462,7 +468,7 @@ export class MarketFilterPicker {
     } catch {
       buttons.forEach((button) => { button.disabled = false })
       if (!binding.host.querySelector('.sp-market-filter-error')) binding.host.appendChild(this.element('span', 'sp-market-filter-error',
-        this.options.text('Selection failed. Retry or close to use the original form.', '选择未成功，请重试或关闭后使用原表单。', '選擇未成功，請重試或關閉後使用原表單。', '선택하지 못했습니다. 다시 시도하거나 닫은 후 기존 양식을 사용하세요.')))
+        this.options.text('market.selectionFailedRetryOrCloseToUseTheOriginalForm')))
     } finally { this.busy = false; this.schedule() }
   }
 
@@ -483,15 +489,15 @@ export class MarketFilterPicker {
     dialog.setAttribute('aria-labelledby', 'sp-market-picker-title')
     const header = this.element('div', 'sp-market-picker-header')
     const titleRow = this.element('div', 'sp-market-picker-title')
-    const title = this.element('h2', '', this.active?.multiple ? l('Choose stats', '选择词缀', '選擇詞綴', '속성 선택')
-      : this.options.localize(this.active?.label || l('Choose an option', '选择条件', '選擇條件', '조건 선택')))
+    const title = this.element('h2', '', this.active?.multiple ? l('market.chooseStats')
+      : this.active ? this.controlLabel(this.active) : l('market.chooseAnOption'))
     title.id = 'sp-market-picker-title'
     const close = this.button('×', () => this.closeCandidate())
-    close.setAttribute('aria-label', l('Close', '关闭', '關閉', '닫기'))
+    close.setAttribute('aria-label', l('common.close'))
     titleRow.append(title, close)
     const search = this.element('input', 'sp-market-picker-search')
     search.type = 'search'
-    search.placeholder = l('Filter by keyword…', '输入关键词筛选…', '輸入關鍵字篩選…', '키워드로 검색…')
+    search.placeholder = l('market.filterByKeywordProgress')
     search.setAttribute('aria-label', search.placeholder)
     search.addEventListener('input', (event) => {
       if (event instanceof InputEvent && event.isComposing) return
@@ -499,12 +505,12 @@ export class MarketFilterPicker {
     })
     search.addEventListener('compositionend', () => { this.query = search.value; this.batches = 1; this.renderCandidates() })
     header.append(titleRow, search)
-    this.body = this.element('div', 'sp-market-picker-body', l('Loading options…', '正在加载选项…', '正在載入選項…', '항목 불러오는 중…'))
+    this.body = this.element('div', 'sp-market-picker-body', l('market.loadingOptionsProgress'))
     const footer = this.element('div', 'sp-market-picker-footer')
     this.status = this.element('span', 'sp-market-picker-status')
     this.status.setAttribute('aria-live', 'polite')
     footer.append(this.status,
-      this.button(l('Done', '完成', '完成', '완료'), () => this.closeCandidate(), 'sp-market-picker-done'))
+      this.button(l('common.done'), () => this.closeCandidate(), 'sp-market-picker-done'))
     dialog.append(header, this.body, footer)
     dialog.addEventListener('cancel', (event) => { event.preventDefault(); event.stopPropagation(); if (!this.busy) this.closeCandidate() })
     dialog.addEventListener('keydown', (event) => {
@@ -564,8 +570,8 @@ export class MarketFilterPicker {
           scope?.rarity ? this.options.localize(scope.rarityLabel || scope.rarity) : ''].filter(Boolean)
         header.querySelector('.sp-market-picker-scope')?.remove()
         header.appendChild(this.element('div', 'sp-market-picker-scope', context.length
-          ? `${this.options.text('Search within', '搜索范围', '搜尋範圍', '검색 범위')} · ${context.join(' · ')}`
-          : this.options.text('All item types and rarities', '全部类型与稀有度', '全部類型與稀有度', '모든 유형 및 희귀도')))
+          ? `${this.options.text('market.searchWithin')} · ${context.join(' · ')}`
+          : this.options.text('market.allItemTypesAndRarities')))
       }
       if (state.field === 'stats') {
         const data = await this.getStatData()
@@ -583,7 +589,7 @@ export class MarketFilterPicker {
         if (candidate.field === 'stats') return candidate
         const text = this.options.localize(candidate.source)
         return { ...candidate, text: candidate.field === 'category'
-          ? localizeMarketCategory(candidate.value, text, this.options.text) : text }
+          ? localizeMarketCategory(candidate.value, text, this.options.text.language()) : text }
       })
       const groups = [...new Set(this.candidates.map((candidate) => candidate.group).filter(Boolean))]
       if (state.multiple && groups.length > 1) {
@@ -597,7 +603,7 @@ export class MarketFilterPicker {
           button.setAttribute('aria-pressed', String(!group))
           tabs.appendChild(button)
         }
-        add('', this.options.text('All', '全部', '全部', '전체'))
+        add('', this.options.text('common.all'))
         groups.forEach((group) => add(group, this.statGroupLabel(group)))
         header.querySelector('.sp-market-picker-groups')?.remove()
         header.appendChild(tabs)
@@ -605,24 +611,14 @@ export class MarketFilterPicker {
       this.renderCandidates()
     } catch {
       if (request !== this.request || !this.body) return
-      this.body.replaceChildren(this.element('div', 'sp-market-picker-notice', this.options.text(
-        'Options could not be loaded. Retry or close to use the original form.', '选项加载失败，请重试或关闭后使用原表单。',
-        '選項載入失敗，請重試或關閉後使用原表單。', '항목을 불러오지 못했습니다. 다시 시도하거나 닫은 후 기존 양식을 사용하세요.')),
-      this.button(this.options.text('Retry', '重试', '重試', '다시 시도'), () => void this.load(token, request, header)))
+      this.body.replaceChildren(this.element('div', 'sp-market-picker-notice', this.options.text('market.optionsCouldNotBeLoadedRetryOrCloseToUseThe')),
+      this.button(this.options.text('common.retry'), () => void this.load(token, request, header)))
     }
   }
 
   private statGroupLabel(group: string): string {
-    const labels: Record<string, [string, string, string, string]> = {
-      explicit: ['Explicit', '显式词缀', '隨機詞綴', '명시 속성'], implicit: ['Implicit', '隐式词缀', '固定詞綴', '고정 속성'],
-      pseudo: ['Pseudo', '伪属性／综合', '偽屬性', '유사 속성'], fractured: ['Fractured', '分裂词缀', '破裂詞綴', '분열 속성'],
-      crafted: ['Crafted', '工艺词缀', '工藝詞綴', '제작 속성'], enchant: ['Enchantment', '附魔', '附魔', '인챈트'],
-      rune: ['Rune', '符文', '符文', '룬'], augment: ['Augment', '符文／增幅', '符文／增幅', '증강'],
-      desecrated: ['Desecrated', '渎灵词缀', '褻瀆詞綴', '훼손 속성'],
-      sanctum: ['Sanctum relic', '圣所遗物', '禁域聖物', '성역 유물'], skill: ['Granted skill', '授予技能', '賦予技能', '부여된 스킬'],
-    }
-    const label = labels[group.toLowerCase()]
-    return label ? this.options.text(...label) : this.options.localize(group)
+    const key = marketStatGroups.get(group.toLowerCase())
+    return key ? this.options.text(key) : this.options.localize(group)
   }
 
   private renderCandidates(): void {
@@ -634,19 +630,19 @@ export class MarketFilterPicker {
     const matches = filterOfficialMarketCandidates(scoped, this.query, this.group, this.active.itemScope)
     const unique = this.active.field === 'stats' && this.statScope.kind === 'unique' && !this.allStats
     const sections = this.active.multiple ? (unique ? [
-      { id: 'unique', label: l('Item properties', '自身属性', '自身屬性', '고유 속성'), rows: matches.filter((row) => String(row.value).startsWith('explicit.')) },
-      { id: 'implicit', label: l('Base implicits', '基底固定属性', '基底固定屬性', '기본 고정 속성'), rows: matches.filter((row) => /^(implicit|skill)\./.test(String(row.value))) },
+      { id: 'unique', label: l('market.itemProperties'), rows: matches.filter((row) => String(row.value).startsWith('explicit.')) },
+      { id: 'implicit', label: l('market.baseImplicits'), rows: matches.filter((row) => /^(implicit|skill)\./.test(String(row.value))) },
     ] : [
-      { id: 'prefix', label: l('Prefixes', '前缀', '前綴', '접두어'), rows: matches.filter((row) => row.affixes?.includes('prefix')) },
-      { id: 'suffix', label: l('Suffixes', '后缀', '後綴', '접미어'), rows: matches.filter((row) => row.affixes?.includes('suffix')) },
-      { id: 'other', label: l('Other / unclassified stats', '其他／未分类词缀', '其他／未分類詞綴', '기타 / 미분류 속성'), rows: matches.filter((row) => !row.affixes?.length) },
+      { id: 'prefix', label: l('market.prefixes'), rows: matches.filter((row) => row.affixes?.includes('prefix')) },
+      { id: 'suffix', label: l('market.suffixes'), rows: matches.filter((row) => row.affixes?.includes('suffix')) },
+      { id: 'other', label: l('market.otherUnclassifiedStats'), rows: matches.filter((row) => !row.affixes?.length) },
     ]).map((section) => ({ ...section, shown: officialMarketCandidatePage(section.rows, this.batches) })) : []
     const shown = sections.length ? [...new Map(sections.flatMap((section) => section.shown).map((row) => [row.key, row])).values()]
       : officialMarketCandidatePage(matches, this.batches)
     const fragment = document.createDocumentFragment()
-    fragment.appendChild(this.element('div', 'sp-market-picker-count', `${matches.length} ${l('matches', '项匹配', '項符合', '개 일치')} · ${shown.length} ${l('shown', '项已显示', '項已顯示', '개 표시')}`))
+    fragment.appendChild(this.element('div', 'sp-market-picker-count', `${matches.length} ${l('market.matches')} · ${shown.length} ${l('market.shown')}`))
     if (this.notice) fragment.appendChild(this.element('div', 'sp-market-picker-notice', this.notice))
-    if (!matches.length) fragment.appendChild(this.element('div', 'sp-market-picker-count', l('No matching options. Try a different keyword.', '没有匹配项，请更换关键词。', '沒有符合項目，請更換關鍵字。', '일치하는 항목이 없습니다. 다른 키워드를 입력하세요.')))
+    if (!matches.length) fragment.appendChild(this.element('div', 'sp-market-picker-count', l('market.noMatchingOptionsTryADifferentKeyword')))
     const makeCard = (candidate: OfficialMarketCandidate) => {
       const selected = this.active!.selected.includes(candidate.key)
       const card = this.button('', () => void this.selectCandidate(candidate), 'sp-market-picker-option')
@@ -661,18 +657,13 @@ export class MarketFilterPicker {
       if (candidate.item) {
         const rarity = officialItemCandidateRarity(candidate, this.active?.itemScope)
         card.dataset.rarity = rarity
-        const labels: Record<string, string> = {
-          base: l('Base type', '底材', '基底', '기본 유형'), normal: l('Normal', '普通', '普通', '일반'),
-          magic: l('Magic', '魔法', '魔法', '마법'), rare: l('Rare', '稀有', '稀有', '희귀'),
-          unique: l('Unique', '暗金／传奇', '傳奇', '고유'),
-        }
-        itemDetail = [labels[rarity], this.options.localize(candidate.item.type),
+        itemDetail = [l(marketItemRarities[rarity]), this.options.localize(candidate.item.type),
           this.options.localize(candidate.item.categoryLabel || candidate.item.category || '')].filter(Boolean).join(' · ')
       }
       const detail = [itemDetail || (candidate.group ? this.statGroupLabel(candidate.group) : ''),
-        candidate.affixes?.length === 2 ? l('Prefix or suffix, depending on item', '前／后缀，取决于物品', '前／後綴，取決於物品', '아이템에 따라 접두어 또는 접미어') : '',
+        candidate.affixes?.length === 2 ? l('market.prefixOrSuffixDependingOnItem') : '',
         candidate.text !== candidate.source ? candidate.source : '',
-        selected ? l('Selected', '已添加／选中', '已新增／選取', '선택됨') : ''].filter(Boolean).join(' · ')
+        selected ? l('market.selectedOption') : ''].filter(Boolean).join(' · ')
       if (detail) card.appendChild(this.element('small', '', detail))
       return card
     }
@@ -688,7 +679,7 @@ export class MarketFilterPicker {
         const grid = this.element('div', 'sp-market-picker-grid')
         section.shown.forEach((candidate) => grid.append(makeCard(candidate)))
         pane.append(grid)
-        if (!section.rows.length) pane.append(this.element('div', 'sp-market-picker-count', l('No matching stats', '暂无匹配词缀', '暫無符合詞綴', '일치하는 속성 없음')))
+        if (!section.rows.length) pane.append(this.element('div', 'sp-market-picker-count', l('market.noMatchingStats')))
         columns.append(pane)
       }
       fragment.append(columns)
@@ -697,12 +688,12 @@ export class MarketFilterPicker {
       shown.forEach((candidate) => grid.append(makeCard(candidate)))
       fragment.append(grid)
     }
-    if (shown.length < matches.length) fragment.appendChild(this.button(l('Load more', '加载更多', '載入更多', '더 보기'),
+    if (shown.length < matches.length) fragment.appendChild(this.button(l('market.loadMore'),
       () => { this.batches++; this.renderCandidates() }, 'sp-market-picker-more'))
     this.body.replaceChildren(fragment)
     this.body.scrollTop = scroll
-    if (this.status) this.status.textContent = this.busy ? l('Applying selection…', '正在应用选择…', '正在套用選擇…', '선택 적용 중…')
-      : this.active.multiple ? `${l('Added', '已添加', '已新增', '추가됨')} ${this.active.selected.length}` : l('Select an option to apply', '点选后立即应用', '點選後立即套用', '선택하면 바로 적용됩니다')
+    if (this.status) this.status.textContent = this.busy ? l('market.applyingSelectionProgress')
+      : this.active.multiple ? `${l('market.added')} ${this.active.selected.length}` : l('market.selectAnOptionToApply')
   }
 
   private async selectCandidate(candidate: OfficialMarketCandidate): Promise<void> {
@@ -717,9 +708,7 @@ export class MarketFilterPicker {
       this.active = result
       if (!this.active!.multiple) this.closeCandidate()
     } catch {
-      if (request === this.request) this.notice = this.options.text(
-        'Selection was not confirmed. Retry or close to use the original form.', '未能确认选择结果，请重试或关闭后使用原表单。',
-        '未能確認選擇結果，請重試或關閉後使用原表單。', '선택을 확인하지 못했습니다. 다시 시도하거나 닫은 후 기존 양식을 사용하세요.')
+      if (request === this.request) this.notice = this.options.text('market.selectionWasNotConfirmedRetryOrCloseToUseThe')
     } finally {
       this.busy = false
       if (request === this.request && this.dialog?.open) {

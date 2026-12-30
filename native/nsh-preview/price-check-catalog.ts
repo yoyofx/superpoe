@@ -460,14 +460,16 @@ writeFileSync(process.argv[2], JSON.stringify({
   passiveEnchant: fixedOptionStats('enchant.stat_2954116742'),
   magebloodLegacy: fixedOptionStats('explicit.stat_264262054', true),
 }))
+const market = process.argv[4] ? buildMarketItemCatalog(catalog, canonical) : undefined
+const display = market && { ui: market.ui, items: market.items }
 writeFileSync(process.argv[3], JSON.stringify({
+  market: display,
   english: { locale, upstreamCommit, entries, rules, bases, items, itemClasses, templateKeys: entries.map(({ text }) => templateKind(text)) },
   localized, boundRollIds,
 }))
 
-// Share Electron's PoB scope and tier rules. Only the picker needs the bilingual
-// labels; the regular 2.6 s form snapshot never carries a catalog.
-if (process.argv[4]) {
+// Share Electron's PoB scope and tier rules. The regular form poll never carries a catalog.
+if (market) {
   const dataRoot = fileURLToPath(new URL('../../public/pob-lua/Data', import.meta.url))
   const stats = new MarketStatPickerCatalog(catalog, dataRoot)
   const { entries, affixes, scopes } = await stats.getWithScopes('zh-rCN')
@@ -480,7 +482,6 @@ if (process.argv[4]) {
     else aliases.set(alias, name)
   }
   ambiguous.forEach(alias => aliases.delete(alias))
-  const itemCatalog = buildMarketItemCatalog(catalog, canonical)
   // Thousands of bases share the same tier records. Intern the rows once so
   // packaging does not repeat the entire PoB modifier table for every pool.
   const tiers = new Map<string, number>()
@@ -492,8 +493,12 @@ if (process.argv[4]) {
   writeFileSync(process.argv[4], JSON.stringify({ bases: scopes.bases, uniques: scopes.uniques, aliases: [...aliases],
     descriptors: entries.filter(([id]) => id.startsWith('explicit.')),
     pools, tiers: [...tiers.keys()].map(key => JSON.parse(key)) }))
-  writeFileSync(process.argv[5], JSON.stringify(itemCatalog))
+  writeFileSync(process.argv[5], JSON.stringify({ categories: market.categories, names: market.names }))
+  writeFileSync(process.argv[7], JSON.stringify({ ui: market.ui }))
+  writeFileSync(process.argv[8], JSON.stringify(display))
   const namedByLanguage = Object.fromEntries((['en', 'zh-rCN', 'zh-rTW', 'ko-KR'] as const)
     .map(language => [language, stats.get(language).named || {}]))
-  writeFileSync(process.argv[6], JSON.stringify({ entries, affixes, namedByLanguage }))
+  const traditional = Object.fromEntries(stats.get('zh-rTW').entries.filter(([, source, text]) => source !== text)
+    .map(([id, , text]) => [id, text]))
+  writeFileSync(process.argv[6], JSON.stringify({ entries, affixes, namedByLanguage, traditional }))
 }

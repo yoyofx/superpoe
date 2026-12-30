@@ -7,6 +7,8 @@ import { deriveItemView, librarySearchValues } from '@/engine/equipmentLibrarySe
 import type { MarketRealm } from '@/types/market'
 import type { EquipmentFolder, LocalEquipmentScope } from './equipmentLocation'
 import type { MarketFavorites } from './MarketFavoriteLibrary'
+import type { Translate } from '@/i18n/desktop'
+import { marketText } from './marketTranslation'
 
 interface SearchItem { id: string; name: string; baseType: string; folderId: string | null }
 export type EquipmentSearch = ReturnType<typeof signal<string>>
@@ -27,7 +29,7 @@ const searchBatchSize = 32
 const categories = new Map(buildOfficialItemCategoryPairs(itemBaseData.bases))
 type SearchIndex = Map<string, string[]>
 
-export async function readSearchIndex(source: EquipmentSearchCollection, active: () => boolean, slotName?: string): Promise<SearchIndex> {
+export async function readSearchIndex(source: EquipmentSearchCollection, active: () => boolean, slotName?: string, t?: Translate): Promise<SearchIndex> {
   const folderNames = new Map(source.folders.map(folder => [folder.id, folder.name]))
   const index: SearchIndex = new Map()
   for (let offset = 0; offset < source.items.length && active(); offset += searchBatchSize) {
@@ -47,13 +49,18 @@ export async function readSearchIndex(source: EquipmentSearchCollection, active:
         if (!raw || !fitsEquipmentLibrarySlot({ item: { format: 'pob2-item', raw, tradeCategory }, view }, slotName)) continue
       }
       const display = { locale: 'unknown' as const, name, baseType, modifiers }
-      index.set(id, librarySearchValues({ view, sources: [{ display }], tags, note }, folderId === null ? undefined : folderNames.get(folderId)))
+      const values = librarySearchValues({ view, sources: [{ display }], tags, note }, folderId === null ? undefined : folderNames.get(folderId))
+      if (t) for (const source of [name, baseType]) {
+        const label = marketText(t, source)
+        if (label && label !== source) values.push(label.toLocaleLowerCase())
+      }
+      index.set(id, values)
     }
   }
   return index
 }
 
-export function createEquipmentSearchIndex(enabled: () => boolean, source: () => EquipmentSearchCollection | null) {
+export function createEquipmentSearchIndex(enabled: () => boolean, source: () => EquipmentSearchCollection | null, t: Translate) {
   const resolved = signal<{ source: EquipmentSearchCollection; index: SearchIndex | null } | null>(null)
   effect(() => {
     if (!enabled()) return
@@ -62,7 +69,7 @@ export function createEquipmentSearchIndex(enabled: () => boolean, source: () =>
     if (!collection) return
     let current = true
     cleanup(() => { current = false })
-    void readSearchIndex(collection, () => current).then(index => {
+    void readSearchIndex(collection, () => current, undefined, t).then(index => {
       if (current) resolved.set({ source: collection, index })
     }).catch(() => {
       if (current) resolved.set({ source: collection, index: null })

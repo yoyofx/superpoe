@@ -1,3 +1,4 @@
+import type { Translate } from '@/i18n/desktop'
 import { cleanup, computed, effect, host, signal } from 'nsh'
 import { isCurrencyMarketSnapshot } from '@/engine/currencyMarketSnapshot'
 import { generateLiveFilterPreview, validateLiveFilterBase } from '@/engine/filterPlanPreview'
@@ -35,7 +36,7 @@ function pullSchedule(group: ScheduledCandidate[], scan: RefreshScan, timing: Re
   return { pullAt, retryAt, failure }
 }
 
-export function createLiveFilterRefresh() {
+export function createLiveFilterRefresh(t: Translate) {
   const settings = signal<FilterRefreshSettings | null>(null)
   const settingsError = signal('')
   const timing = signal<RefreshTiming | null>(null)
@@ -172,15 +173,15 @@ export function createLiveFilterRefresh() {
       if (!source) return previous && 'updatedAt' in previous ? previous : undefined
       onApply()
       const { input, realm, league, quoteKey } = source
-      if (!isCurrencyMarketSnapshot(input.quote, realm) || input.quote.leagueId !== league) throw new Error('Invalid quote for this realm and league.')
+      if (!isCurrencyMarketSnapshot(input.quote, realm) || input.quote.leagueId !== league) throw new Error(t('liveFilter.invalidQuote'))
       const catalog = await readFilterCatalog('en', input.quote)
       const plan = readFilterPlan(input, catalog)
       const quote = input.quote as FilterCurrencySnapshot
       if (quote.gemQuotesUnavailable && plan.rules.some(rule => rule.enabled && rule.price.enabled && (rule.price.min || rule.price.max)
         && (!rule.items.enabled || !rule.items.ids.length || rule.items.ids.some(id => id.startsWith('uncut-'))))) {
-        throw new Error('Gem quotes could not be fetched. The installed filter was kept.')
+        throw new Error(t('liveFilter.gemQuotesUnavailable'))
       }
-      if (!plan.standalone && input.base === null) throw new Error(input.baseError ?? 'The installed filter base is unavailable.')
+      if (!plan.standalone && input.base === null) throw new Error(input.baseError ?? t('liveFilter.installedBaseUnavailable'))
       const base = !plan.standalone && input.base !== null ? validateLiveFilterBase(input.base) : undefined
       const { planPreview } = generateLiveFilterPreview(plan, catalog, base, quote)
       const blockers = filterWriteBlockers(planPreview)

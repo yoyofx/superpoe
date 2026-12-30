@@ -1,6 +1,6 @@
-import { effect, signal, Text, View, type ViewRef } from 'nsh'
+import { effect, signal, Text, View, type InputRef, type ViewRef } from 'nsh'
 import { Button, Input, Slider } from 'nsh/base'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 export const row = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 } as const
 
@@ -32,11 +32,10 @@ export function Caption(props: { value: string; color?: string }) {
 }
 
 export function OverlayOpacity(props: { t: Translate; value: number; save: (value: number) => void }) {
-  const label = props.t('Opacity', '透明度', '透明度', '불투명도')
   return <View desktop={{ windowDrag: false }} style={row}>
-    <Caption value={props.t('Pinned', '置顶', '置頂', '항상 위')} />
-    <Caption value={label + ' ' + props.value + '%'} />
-    <Slider accessibilityLabel={label} min={45} max={100} step={1} value={props.value}
+    <Caption value={props.t('app.pinned')} />
+    <Caption value={props.t('app.opacity') + ' ' + props.value + '%'} />
+    <Slider accessibilityLabel={props.t('app.opacity')} min={45} max={100} step={1} value={props.value}
       onChangeEnd={({ value }) => props.save(value)} style={{ width: 96 }}
       trackStyle={{ height: 24, justifyContent: 'center' }} indicatorStyle={{ height: 5, backgroundColor: '#333333' }}
       rangeStyle={{ backgroundColor: '#bababa' }} thumbStyle={{ width: 14, height: 14, borderRadius: 7, backgroundColor: '#f1f1f1' }} />
@@ -45,13 +44,16 @@ export function OverlayOpacity(props: { t: Translate; value: number; save: (valu
 
 export function Field(props: {
   label: string; value: string; onChange: (value: string) => void; onSubmit?: () => void; placeholder?: string;
-  multiline?: boolean; minHeight?: number; maxHeight?: number; disabled?: boolean; masked?: boolean; autoFocus?: boolean;
+  multiline?: boolean; minHeight?: number; maxHeight?: number; disabled?: boolean; masked?: boolean; autoFocus?: boolean; compact?: boolean;
+  inputRef?: (field: InputRef) => void; onFocus?: () => void; onBlur?: () => void; submitBehavior?: 'submit' | 'blurAndSubmit' | 'newline';
   onKeyDown?: (event: { code: string; repeat: boolean; modifiers: { control: boolean; alt: boolean; shift: boolean; platform: boolean; altGraph: boolean } }) => void;
 }) {
   return <Input accessibilityLabel={props.label} placeholder={props.placeholder ?? props.label} value={props.value}
     onChange={({ value }) => props.onChange(value)} onSubmit={props.onSubmit} multiline={props.multiline} masked={props.masked}
-    autoFocus={props.autoFocus} onKeyDown={props.onKeyDown}
-    disabled={props.disabled} style={{ flexGrow: 1, minWidth: 90, maxHeight: props.maxHeight, minHeight: props.minHeight ?? (props.multiline ? 124 : 34),
+    ref={props.inputRef} autoFocus={props.autoFocus} onKeyDown={props.onKeyDown}
+    onFocus={props.onFocus} onBlur={props.onBlur} submitBehavior={props.submitBehavior}
+    disabled={props.disabled} style={{ flexGrow: 1, ...(props.compact ? { width: 64 } : { minWidth: 90 }),
+      maxHeight: props.maxHeight, minHeight: props.minHeight ?? (props.multiline ? 124 : 34),
       padding: 7, borderWidth: 1, borderColor: '#333333', borderRadius: 9,
       backgroundColor: '#0a0a0a', color: '#f1f1f1', fontSize: 13 }} />
 }

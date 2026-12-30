@@ -36,7 +36,7 @@ interface SkillProps extends EditorProps {
 
 function GroupDamage(props: { editor: SkillProps; id: string; result: CalcResult | null; error: string }) {
   const { editor } = props
-  return <If when={!!props.result} else={<Caption value={props.error || editor.t('Calculating…', '计算中…', '計算中…', '계산 중…')} />}>
+  return <If when={!!props.result} else={<Caption value={props.error || editor.t('common.calculatingProgress')} />}>
     <DamageReport session={editor.session} revision={editor.revision} result={props.result} locked={editor.locked} language={editor.language} t={editor.t} buildName={editor.buildName} groupId={props.id} />
   </If>
 }
@@ -142,13 +142,13 @@ export function SkillEditor(props: SkillProps) {
     if (!props.locked && selectedGem() && gemEditable()) props.apply({ type: 'update-skill-gem', ...target(), gemIndex: selectedGemIndex(), attributes: { [name]: value } })
   }
   const validateNumber = (value: string) => /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim()) && Number.isFinite(Number(value))
-    ? undefined : t('Enter a number.', '请输入数字。', '請輸入數字。', '숫자를 입력하세요.')
-  const applyLabel = () => t('Apply', '应用', '套用', '적용')
-  const noGroup = () => t('No skill groups. Import a complete build, or add skills in PoB and reimport.', '暂无技能组。请导入完整构筑，或在 PoB 中添加技能后重新导入。', '暫無技能組。請匯入完整構築，或在 PoB 中新增技能後重新匯入。', '스킬 그룹이 없습니다. 전체 빌드를 가져오거나 PoB에서 스킬을 추가한 뒤 다시 가져오세요.')
-  const groupName = () => selectedGroup()?.gems[0]?.name || t('Unknown skill', '未知技能', '未知技能', '알 수 없는 스킬')
+    ? undefined : t('build.enterANumber')
+  const applyLabel = () => t('common.apply')
+  const noGroup = () => t('build.noSkillGroupsImportACompleteBuildOrAddSkills')
+  const groupName = () => selectedGroup()?.gems[0]?.name || t('build.unknownSkill')
   const rankingList = () => <View style={panel}>
     <View style={panelTitle}>
-      <Text style={heading}>{t('Skill DPS ranking', '技能 DPS 排名', '技能 DPS 排名', '스킬 DPS 순위')}</Text>
+      <Text style={heading}>{t('build.skillDpsRanking')}</Text>
       <Text style={muted}>{String(ranking().length)}</Text>
     </View>
     <View style={{ gap: 4, padding: 8 }}>
@@ -163,18 +163,18 @@ export function SkillEditor(props: SkillProps) {
         <View style={{ height: 2, width: `${Math.max(3, entry.totalDps / ranking()[0].totalDps * 100)}%`, backgroundColor: '#626262' }} />
       </Button>)}
       <If when={!ranking().length}><Text style={muted}>{runtimeError()
-        ? t('Calculation failed: ', '计算失败：', '計算失敗：', '계산 실패: ') + runtimeError()
-        : runtime() ? t('No positive skill DPS available.', '暂无可用的正数技能 DPS。', '暫無可用的正數技能 DPS。', '사용 가능한 양수 스킬 DPS가 없습니다.')
-          : t('Calculating…', '计算中…', '計算中…', '계산 중…')}</Text></If>
+        ? t('build.calculationFailedLabel') + runtimeError()
+        : runtime() ? t('build.noPositiveSkillDpsAvailable')
+          : t('common.calculatingProgress')}</Text></If>
     </View>
   </View>
   const groupList = () => <View style={panel}>
     <View style={panelTitle}>
-      <Text style={heading}>{t('Skill groups', '技能组', '技能組', '스킬 그룹')}</Text>
+      <Text style={heading}>{t('build.skillGroups')}</Text>
       <Text style={muted}>{String(skills().groups.length)}</Text>
     </View>
     <View style={{ gap: 5, padding: 8 }}>
-      {skills().groups.map(item => <Button accessibilityLabel={`${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems[0]?.name || groupName()}${item.editable ? '' : ` · ${t('Generated', '生成', '生成', '생성됨')}`}`}
+      {skills().groups.map(item => <Button accessibilityLabel={`${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems[0]?.name || groupName()}${item.editable ? '' : ` · ${t('build.generated')}`}`}
         selected={item.id === selectedGroup()?.id} onPress={() => chooseGroup(item.id)} focusVisibleStyle={focusRing}
         style={{ ...row, flexWrap: 'nowrap', gap: compact() ? 10 : 12, position: 'relative', overflow: 'hidden', minHeight: 56, padding: 7,
           borderRadius: 10, borderWidth: 1, borderColor: item.id === selectedGroup()?.id ? '#626262' : '#262626',
@@ -183,7 +183,7 @@ export function SkillEditor(props: SkillProps) {
         <GemBadge src={image(gemIconId(item.gems[0]))} name={item.gems[0]?.name || ''} size={34} enabled={item.enabled} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={{ color: '#d2d2d2', fontSize: 13, numberOfLines: 1 }}>{item.gems[0]?.name || groupName()}</Text>
-          <Text style={{ ...muted, fontSize: 11, numberOfLines: 1 }}>{`${t('Group', '技能组', '技能組', '그룹')} ${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems.length} ${t('gems', '宝石', '寶石', '젬')}`}</Text>
+          <Text style={{ ...muted, fontSize: 11, numberOfLines: 1 }}>{`${t('build.group')} ${item.xmlIndex ?? item.runtimeIndex ?? '—'} · ${item.gems.length} ${t('build.gems')}`}</Text>
         </View>
         <Text style={{ width: 12, flexShrink: 0, textAlign: 'center', color: item.enabled ? '#8ab89a' : '#909090', fontSize: 12 }}>{item.enabled ? '●' : '○'}</Text>
       </Button>)}
@@ -192,8 +192,8 @@ export function SkillEditor(props: SkillProps) {
   </View>
   const stage = () => <View style={{ ...panel, flexGrow: 1 }}>
     <View style={panelTitle}>
-      <Text style={heading}>{t('Skill links', '技能连接', '技能連結', '스킬 연결')}</Text>
-      <Text style={muted}>{selectedGroup() ? `${t('Group', '技能组', '技能組', '그룹')} ${selectedGroup()?.xmlIndex ?? selectedGroup()?.runtimeIndex ?? '—'}` : '—'}</Text>
+      <Text style={heading}>{t('build.skillLinks')}</Text>
+      <Text style={muted}>{selectedGroup() ? `${t('build.group')} ${selectedGroup()?.xmlIndex ?? selectedGroup()?.runtimeIndex ?? '—'}` : '—'}</Text>
     </View>
     <If when={selectedGroup()} else={<View style={{ padding: 20 }}><Text style={muted}>{noGroup()}</Text></View>}>
       <View style={{ alignItems: 'center', paddingHorizontal: compact() ? 5 : 14, paddingTop: compact() ? 10 : 30, paddingBottom: 18 }}>
@@ -219,44 +219,44 @@ export function SkillEditor(props: SkillProps) {
               <Text style={{ color: '#bababa', fontSize: 11, numberOfLines: 2, textAlign: 'center' }}>{item.name}</Text>
               <Text style={{ ...muted, fontSize: 10 }}>{`Lv. ${item.level}`}</Text>
             </Button>)}
-            <If when={(selectedGroup()?.gems.length ?? 0) <= 1}><Text style={muted}>{t('No support gems', '暂无辅助宝石', '暫無輔助寶石', '보조 젬 없음')}</Text></If>
+            <If when={(selectedGroup()?.gems.length ?? 0) <= 1}><Text style={muted}>{t('build.noSupportGems')}</Text></If>
           </View>
         </View>
       </View>
     </If>
   </View>
   const inspector = () => <View style={panel}>
-    <View style={panelTitle}><Text style={heading}>{t('Skill details', '技能详情', '技能詳情', '스킬 상세')}</Text></View>
+    <View style={panelTitle}><Text style={heading}>{t('build.skillDetails')}</Text></View>
     <If when={selectedGroup()}>
       <View style={{ padding: 12, gap: 12 }}>
         <View style={{ gap: 4 }}>
           <Text style={{ color: '#d2d2d2', fontSize: 16 }}>{selectedGem()?.name || groupName()}</Text>
-          <Text style={muted}>{selectedGemIndex() === 0 ? t('Main gem', '主技能宝石', '主技能寶石', '주 스킬 젬')
-            : t('Support gem', '辅助宝石', '輔助寶石', '보조 젬')}</Text>
+          <Text style={muted}>{selectedGemIndex() === 0 ? t('build.mainGem')
+            : t('build.supportGem')}</Text>
           <If when={selectedGemIndex() === 0}>
-            <Text style={muted}>{t('Calculation skill', '计算技能', '計算技能', '계산 스킬') + ': ' + (currentCalculation()?.result?.SkillDetails?.activeSkills?.find(option => option.index === currentCalculation()?.result?.SkillDetails?.activeSkillIndex)?.label || '—')}</Text>
-            <Text style={muted}>{t('Effective level', '实际等级', '實際等級', '유효 레벨') + ': ' + (currentCalculation()?.result?.SkillLevel ?? '—')}</Text>
-            <Text style={muted}>{t('Variant', '变体', '變體', '변형') + ': ' + (selectedGem()?.variantId || '—')}</Text>
+            <Text style={muted}>{t('build.calculationSkill') + ': ' + (currentCalculation()?.result?.SkillDetails?.activeSkills?.find(option => option.index === currentCalculation()?.result?.SkillDetails?.activeSkillIndex)?.label || '—')}</Text>
+            <Text style={muted}>{t('build.effectiveLevel') + ': ' + (currentCalculation()?.result?.SkillLevel ?? '—')}</Text>
+            <Text style={muted}>{t('build.variant') + ': ' + (selectedGem()?.variantId || '—')}</Text>
           </If>
         </View>
         <View style={{ gap: 6 }}>
-          <Action label={t('Main skill', '主技能', '主技能', '주 스킬')} selected={selectedGroup()?.id === skills().activeGroupId}
+          <Action label={t('build.mainSkill')} selected={selectedGroup()?.id === skills().activeGroupId}
             disabled={props.locked || !groupEditable()} onPress={() => { if (groupEditable()) props.apply({ type: 'set-main-socket-group', groupId: String(selectedGroup()!.xmlIndex), section: 'skills' }) }} />
-          <Action label={t('Enable group', '启用技能组', '啟用技能組', '스킬 그룹 사용')} selected={selectedGroup()?.enabled}
+          <Action label={t('build.enableGroup')} selected={selectedGroup()?.enabled}
             disabled={props.locked || !groupEditable()} onPress={() => updateGroup('enabled', !selectedGroup()?.enabled)} />
-          <Action label={t('Include in Full DPS', '计入总伤害', '計入總傷害', '전체 DPS에 포함')} selected={selectedGroup()?.includeInFullDps}
+          <Action label={t('build.includeInFullDps')} selected={selectedGroup()?.includeInFullDps}
             disabled={props.locked || !groupEditable()} onPress={() => updateGroup('includeInFullDPS', !selectedGroup()?.includeInFullDps)} />
         </View>
         <If when={selectedGem()}>
           <View style={{ borderTopWidth: 1, borderColor: '#262626', paddingTop: 12, gap: 10 }}>
-            <Text style={heading}>{t('Gem settings', '宝石设置', '寶石設定', '젬 설정')}</Text>
-            <EditField label={t('Gem level', '宝石等级', '寶石等級', '젬 레벨')} value={String(selectedGem()?.level ?? '')}
+            <Text style={heading}>{t('build.gemSettings')}</Text>
+            <EditField label={t('build.gemLevel')} value={String(selectedGem()?.level ?? '')}
               resetKey={selectedKey()} validate={validateNumber} normalize={value => String(normalizeGemValue('level', Number(value)))}
               applyLabel={applyLabel()} disabled={props.locked || !gemEditable()} apply={value => updateGem('level', value)} />
-            <EditField label={t('Gem quality', '宝石品质', '寶石品質', '젬 퀄리티')} value={String(selectedGem()?.quality ?? '')}
+            <EditField label={t('build.gemQuality')} value={String(selectedGem()?.quality ?? '')}
               resetKey={selectedKey()} validate={validateNumber} normalize={value => String(normalizeGemValue('quality', Number(value)))}
               applyLabel={applyLabel()} disabled={props.locked || !gemEditable()} apply={value => updateGem('quality', value)} />
-            <Action label={t('Enable gem', '启用宝石', '啟用寶石', '젬 사용')} selected={selectedGem()?.enabled}
+            <Action label={t('build.enableGem')} selected={selectedGem()?.enabled}
               disabled={props.locked || !gemEditable()} onPress={() => updateGem('enabled', String(!selectedGem()?.enabled))} />
           </View>
         </If>
@@ -266,7 +266,7 @@ export function SkillEditor(props: SkillProps) {
   return <View style={{ flex: 1, minHeight: 0 }} onLayout={({ bounds }) => width.set(bounds.size.width)}>
     <If when={skills().skillSets.length > 0}>
       <View style={{ ...row, paddingHorizontal: 8, paddingVertical: 6 }}>
-        <Caption value={t('Skill set', '技能套组', '技能套組', '스킬 세트')} />
+        <Caption value={t('build.skillSet')} />
         {skills().skillSets.map(set => <Action label={set.title} selected={set.id === skills().activeSkillSetId}
           disabled={props.locked} onPress={() => { props.apply({ type: 'set-active-skill-set', skillSetId: set.id, section: 'skills' }); chooseGroup('') }} />)}
       </View>
@@ -278,13 +278,13 @@ export function SkillEditor(props: SkillProps) {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
       <View style={row}>
-        <Action label={t('Overview', '概览', '概覽', '개요')} selected={!damage()} onPress={() => damage.set(false)} />
-        <Action label={t('Damage calculation', '伤害计算', '傷害計算', '피해 계산')} selected={damage() && !levelScaling()} disabled={props.locked || !selectedGroup()} onPress={() => { levelScaling.set(false); damage.set(true) }} />
-        <Action label={t('Level scaling', '等级成长', '等級成長', '레벨 성장')} selected={damage() && levelScaling()} disabled={props.locked || !selectedGroup()} onPress={() => { levelScaling.set(true); damage.set(true) }} />
+        <Action label={t('build.overview')} selected={!damage()} onPress={() => damage.set(false)} />
+        <Action label={t('build.damageCalculation')} selected={damage() && !levelScaling()} disabled={props.locked || !selectedGroup()} onPress={() => { levelScaling.set(false); damage.set(true) }} />
+        <Action label={t('build.levelScaling')} selected={damage() && levelScaling()} disabled={props.locked || !selectedGroup()} onPress={() => { levelScaling.set(true); damage.set(true) }} />
       </View>
       <If when={damage() && !levelScaling() && !!selectedGroup()}><GroupDamage editor={props} id={selectedGroup()?.id ?? ''} result={currentCalculation()?.result ?? null} error={currentCalculation()?.error ?? ''} /></If>
       <If when={damage() && levelScaling() && !!selectedGroup()}>
-        <If when={!!currentCalculation()?.result} else={<Caption value={currentCalculation()?.error || t('Calculating…', '计算中…', '計算中…', '계산 중…')} />}>
+        <If when={!!currentCalculation()?.result} else={<Caption value={currentCalculation()?.error || t('common.calculatingProgress')} />}>
           <SkillLevelScaling result={currentCalculation()!.result!} language={props.language} t={t} />
         </If>
       </If>

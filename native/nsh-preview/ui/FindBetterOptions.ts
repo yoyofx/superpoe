@@ -1,8 +1,9 @@
+import { desktopMessages, type DesktopMessageKey } from '@/i18n/desktop'
 import type { FindBetterSearchOptions, FindBetterStatWeight, MarketRealm, TradeListedStatus } from '@/types/market'
 import type { EquipmentItem } from '@/types/equipment'
 
 export type QueryOptions = Omit<FindBetterSearchOptions, 'sortBy' | 'fetchPages'> & { jewelType: 'base' | 'radius' }
-export type WeightEntry = { stat: string; en: string; zh: string; lowerIsBetter?: boolean }
+export type WeightEntry = { stat: string; labelKey: DesktopMessageKey; lowerIsBetter?: boolean }
 export type Augment = 'copy-current' | 'keep' | 'remove'
 export interface OptionsDraft {
   weights: Record<string, string>
@@ -31,55 +32,55 @@ export function selectedLeague(value: string, leagues: readonly string[], edited
 }
 
 export const WEIGHT_STATS: WeightEntry[] = [
-  { stat: 'FullDPS', en: 'Full DPS', zh: '完整 DPS' },
-  { stat: 'CombinedDPS', en: 'Combined DPS', zh: '合并 DPS' },
-  { stat: 'TotalDPS', en: 'Hit DPS', zh: '击中 DPS' },
-  { stat: 'WithImpaleDPS', en: 'Impale + Hit DPS', zh: '穿刺 + 击中 DPS' },
-  { stat: 'AverageDamage', en: 'Average Hit', zh: '平均击中伤害' },
-  { stat: 'Speed', en: 'Attack/Cast Speed', zh: '攻击/施法速度' },
-  { stat: 'TotalDot', en: 'DoT DPS', zh: '持续伤害 DPS' },
-  { stat: 'BleedDPS', en: 'Bleed DPS', zh: '流血 DPS' },
-  { stat: 'IgniteDPS', en: 'Ignite DPS', zh: '点燃 DPS' },
-  { stat: 'PoisonDPS', en: 'Poison DPS', zh: '中毒 DPS' },
-  { stat: 'CritChance', en: 'Crit Chance', zh: '暴击几率' },
-  { stat: 'CritMultiplier', en: 'Crit Multiplier', zh: '暴击伤害' },
-  { stat: 'BleedChance', en: 'Bleed Chance', zh: '流血几率' },
-  { stat: 'FreezeChance', en: 'Freeze Chance', zh: '冻结几率' },
-  { stat: 'IgniteChance', en: 'Ignite Chance', zh: '点燃几率' },
-  { stat: 'ShockChance', en: 'Shock Chance', zh: '感电几率' },
-  { stat: 'Life', en: 'Life', zh: '生命' },
-  { stat: 'Armour', en: 'Armour', zh: '护甲' },
-  { stat: 'Evasion', en: 'Evasion', zh: '闪避' },
-  { stat: 'EnergyShield', en: 'Energy Shield', zh: '能量护盾' },
-  { stat: 'EnergyShieldRecoveryCap', en: 'Recoverable ES', zh: '可恢复能量护盾' },
-  { stat: 'EnergyShieldRegen', en: 'Energy Shield regen', zh: '能量护盾回复' },
-  { stat: 'EnergyShieldLeechRate', en: 'Energy Shield leech', zh: '能量护盾偷取' },
-  { stat: 'Ward', en: 'Ward', zh: '符文结界' },
-  { stat: 'TotalEHP', en: 'Effective Hit Pool', zh: '有效生命池' },
-  { stat: 'SecondMinimalMaximumHitTaken', en: 'Effective maximum hit', zh: '有效最大承受击中' },
-  { stat: 'PhysicalTakenHit', en: 'Taken physical damage', zh: '承受物理伤害', lowerIsBetter: true },
-  { stat: 'LightningTakenHit', en: 'Taken lightning damage', zh: '承受闪电伤害', lowerIsBetter: true },
-  { stat: 'ColdTakenHit', en: 'Taken cold damage', zh: '承受冰霜伤害', lowerIsBetter: true },
-  { stat: 'FireTakenHit', en: 'Taken fire damage', zh: '承受火焰伤害', lowerIsBetter: true },
-  { stat: 'ChaosTakenHit', en: 'Taken chaos damage', zh: '承受混沌伤害', lowerIsBetter: true },
-  { stat: 'LifeRegen', en: 'Life regen', zh: '生命回复' },
-  { stat: 'LifeLeechRate', en: 'Life leech', zh: '生命偷取' },
-  { stat: 'Mana', en: 'Mana', zh: '魔力' },
-  { stat: 'ManaRegen', en: 'Mana regen', zh: '魔力回复' },
-  { stat: 'ManaLeechRate', en: 'Mana leech', zh: '魔力偷取' },
-  { stat: 'Spirit', en: 'Spirit', zh: '精神' },
-  { stat: 'Str', en: 'Strength', zh: '力量' },
-  { stat: 'Dex', en: 'Dexterity', zh: '敏捷' },
-  { stat: 'Int', en: 'Intelligence', zh: '智慧' },
-  { stat: 'TotalAttr', en: 'Total attributes', zh: '全属性' },
-  { stat: 'MeleeAvoidChance', en: 'Melee avoid chance', zh: '近战躲避几率' },
-  { stat: 'SpellAvoidChance', en: 'Spell avoid chance', zh: '法术躲避几率' },
-  { stat: 'ProjectileAvoidChance', en: 'Projectile avoid chance', zh: '投射物躲避几率' },
-  { stat: 'EffectiveMovementSpeedMod', en: 'Move speed', zh: '移动速度' },
-  { stat: 'BlockChance', en: 'Block Chance', zh: '格挡几率' },
-  { stat: 'SpellBlockChance', en: 'Spell Block Chance', zh: '法术格挡几率' },
-  { stat: 'SpellSuppressionChance', en: 'Spell Suppression Chance', zh: '法术压制几率' },
-  { stat: 'EffectiveLootRarityMod', en: 'Rarity of Items found', zh: '物品稀有度' },
+  { stat: 'FullDPS', labelKey: 'stats.fullDps' },
+  { stat: 'CombinedDPS', labelKey: 'findBetter.metric.combinedDps' },
+  { stat: 'TotalDPS', labelKey: 'findBetter.metric.totalDps' },
+  { stat: 'WithImpaleDPS', labelKey: 'findBetter.metric.withImpaleDps' },
+  { stat: 'AverageDamage', labelKey: 'findBetter.metric.averageDamage' },
+  { stat: 'Speed', labelKey: 'findBetter.metric.speed' },
+  { stat: 'TotalDot', labelKey: 'findBetter.metric.totalDot' },
+  { stat: 'BleedDPS', labelKey: 'findBetter.metric.bleedDps' },
+  { stat: 'IgniteDPS', labelKey: 'findBetter.metric.igniteDps' },
+  { stat: 'PoisonDPS', labelKey: 'findBetter.metric.poisonDps' },
+  { stat: 'CritChance', labelKey: 'findBetter.metric.critChance' },
+  { stat: 'CritMultiplier', labelKey: 'findBetter.metric.critMultiplier' },
+  { stat: 'BleedChance', labelKey: 'findBetter.metric.bleedChance' },
+  { stat: 'FreezeChance', labelKey: 'findBetter.metric.freezeChance' },
+  { stat: 'IgniteChance', labelKey: 'findBetter.metric.igniteChance' },
+  { stat: 'ShockChance', labelKey: 'findBetter.metric.shockChance' },
+  { stat: 'Life', labelKey: 'stats.life' },
+  { stat: 'Armour', labelKey: 'stats.armour' },
+  { stat: 'Evasion', labelKey: 'stats.evasion' },
+  { stat: 'EnergyShield', labelKey: 'stats.es' },
+  { stat: 'EnergyShieldRecoveryCap', labelKey: 'findBetter.metric.energyShieldRecoveryCap' },
+  { stat: 'EnergyShieldRegen', labelKey: 'findBetter.metric.energyShieldRegen' },
+  { stat: 'EnergyShieldLeechRate', labelKey: 'findBetter.metric.energyShieldLeechRate' },
+  { stat: 'Ward', labelKey: 'findBetter.metric.ward' },
+  { stat: 'TotalEHP', labelKey: 'findBetter.metric.totalEhp' },
+  { stat: 'SecondMinimalMaximumHitTaken', labelKey: 'findBetter.metric.secondMinimalMaximumHitTaken' },
+  { stat: 'PhysicalTakenHit', labelKey: 'findBetter.metric.physicalTakenHit', lowerIsBetter: true },
+  { stat: 'LightningTakenHit', labelKey: 'findBetter.metric.lightningTakenHit', lowerIsBetter: true },
+  { stat: 'ColdTakenHit', labelKey: 'findBetter.metric.coldTakenHit', lowerIsBetter: true },
+  { stat: 'FireTakenHit', labelKey: 'findBetter.metric.fireTakenHit', lowerIsBetter: true },
+  { stat: 'ChaosTakenHit', labelKey: 'findBetter.metric.chaosTakenHit', lowerIsBetter: true },
+  { stat: 'LifeRegen', labelKey: 'findBetter.metric.lifeRegen' },
+  { stat: 'LifeLeechRate', labelKey: 'findBetter.metric.lifeLeechRate' },
+  { stat: 'Mana', labelKey: 'stats.mana' },
+  { stat: 'ManaRegen', labelKey: 'findBetter.metric.manaRegen' },
+  { stat: 'ManaLeechRate', labelKey: 'findBetter.metric.manaLeechRate' },
+  { stat: 'Spirit', labelKey: 'findBetter.metric.spirit' },
+  { stat: 'Str', labelKey: 'stats.str' },
+  { stat: 'Dex', labelKey: 'stats.dex' },
+  { stat: 'Int', labelKey: 'stats.int' },
+  { stat: 'TotalAttr', labelKey: 'findBetter.metric.totalAttr' },
+  { stat: 'MeleeAvoidChance', labelKey: 'findBetter.metric.meleeAvoidChance' },
+  { stat: 'SpellAvoidChance', labelKey: 'findBetter.metric.spellAvoidChance' },
+  { stat: 'ProjectileAvoidChance', labelKey: 'findBetter.metric.projectileAvoidChance' },
+  { stat: 'EffectiveMovementSpeedMod', labelKey: 'findBetter.metric.effectiveMovementSpeedMod' },
+  { stat: 'BlockChance', labelKey: 'market.blockChance' },
+  { stat: 'SpellBlockChance', labelKey: 'findBetter.metric.spellBlockChance' },
+  { stat: 'SpellSuppressionChance', labelKey: 'findBetter.metric.spellSuppressionChance' },
+  { stat: 'EffectiveLootRarityMod', labelKey: 'findBetter.metric.effectiveLootRarityMod' },
 ]
 
 export function parseWeights(values: Record<string, string>): FindBetterStatWeight[] | null {
@@ -89,7 +90,7 @@ export function parseWeights(values: Record<string, string>): FindBetterStatWeig
     if (!raw) continue
     const value = Number(raw)
     if (!Number.isFinite(value) || value < 0 || value > 1) return null
-    if (value > 0) weights.push({ stat: stat.stat, label: stat.en, weightMult: value, ...(stat.lowerIsBetter ? { lowerIsBetter: true } : {}) })
+    if (value > 0) weights.push({ stat: stat.stat, label: desktopMessages[stat.labelKey].en, weightMult: value, ...(stat.lowerIsBetter ? { lowerIsBetter: true } : {}) })
   }
   return weights.length ? weights : null
 }

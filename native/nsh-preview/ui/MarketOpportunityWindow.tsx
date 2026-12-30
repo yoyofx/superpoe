@@ -2,7 +2,8 @@ import { cleanup, effect, host, List, signal, Text, View } from 'nsh'
 import { currentWindow, Window } from 'nsh/desktop'
 import type { MarketRealm, MonitorTaskPriority } from '@/types/market'
 import { Action, Caption, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
+import { marketListing, marketText } from './marketTranslation'
 import { targetActive, type LiveListing, type LiveState } from './MarketLivePanel'
 import { createAlertPreferences, createChimePlayer } from './MarketAlertSound'
 
@@ -84,7 +85,7 @@ export function createMarketOpportunities(t: Translate) {
   let lastArrival = 0
   let alertSession = 0
   let announced = false
-  const title = () => t('SuperPoE2 · Market Opportunities', 'SuperPoE2 · 集市机会', 'SuperPoE2 · 市集機會', 'SuperPoE2 · 거래 기회')
+  const title = () => t('marketplace.superPoE2MarketOpportunities')
 
   function close() {
     player.stop()
@@ -125,7 +126,7 @@ export function createMarketOpportunities(t: Translate) {
     target.set(match.targetId)
     const sent = send?.(item.realm, action, { realm: item.realm, targetId: match.targetId,
       ...(action === 'visit-live-opportunity' ? { opportunityId: match.opportunityId } : {}) })
-    if (!sent) warning.set(t('Target unavailable or busy.', '目标不可用或正在处理。', '目標無法使用或正在處理。', '대상을 사용할 수 없거나 처리 중입니다.'))
+    if (!sent) warning.set(t('marketplace.targetUnavailableOrBusy'))
   }
   function OpportunityWindow() {
     const win = currentWindow()
@@ -133,47 +134,46 @@ export function createMarketOpportunities(t: Translate) {
     win.on('closePress', dismiss)
     return <View style={{ flex: 1, minHeight: 0, backgroundColor: '#10110d', borderWidth: 1, borderColor: '#665438', gap: 8, padding: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 7, borderBottomWidth: 1, borderColor: '#514433' }}>
-        <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('Market opportunities', '集市机会', '市集機會', '거래 기회')}</Text>
-        <Caption color="#b5a584" value={t('Verified new listings', '已核验的新挂单', '已核驗的新刊登', '확인된 새 매물') + ': ' + rows().length} />
+        <Text style={{ color: '#ead5a9', fontSize: 16 }}>{t('marketplace.marketOpportunities')}</Text>
+        <Caption color="#b5a584" value={t('marketplace.verifiedNewListings') + ': ' + rows().length} />
       </View>
       <If when={!rows().length} else={<List each={rows()} keyExtractor={(item: Opportunity) => item.key} estimatedItemSize={52} style={{ flex: 1, minHeight: 0 }}>
         {(item: () => Opportunity) => <View style={{ gap: 3, paddingHorizontal: 8, paddingVertical: 6, marginBottom: 4, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#1a1b15' }}>
           <Action onPress={() => choose(item())} selected={item().key === current()?.key} label={
-            (item().realm === 'cn' ? t('China', '国服', '國服', '중국') : t('Global', '国际服', '國際服', '글로벌'))
-              + ' · ' + item().hits[0].listing.name + ' · ' + item().hits[0].listing.amount + ' ' + item().hits[0].listing.currency
-              + (item().hits.length > 1 ? ' · ' + t(`Matched targets: ${item().hits.length}`, `命中 ${item().hits.length} 个目标`,
-                `命中 ${item().hits.length} 個目標`, `일치한 목표: ${item().hits.length}개`) : '')
+            (item().realm === 'cn' ? t('common.china') : t('common.global'))
+              + ' · ' + marketListing(t, item().hits[0].listing)
+              + (item().hits.length > 1 ? ' · ' + t('marketplace.matchedTargets', { count: item().hits.length }) : '')
           } />
         </View>}
       </List>}>
         <View style={{ flex: 1, gap: 6, padding: 10, borderWidth: 1, borderColor: '#403b2e', backgroundColor: '#1a1b15' }}>
-          <Caption color="#b9ad91" value={t('Overlay preview · Sample listing', '浮窗预览 · 示例挂单', '浮窗預覽 · 範例刊登', '오버레이 미리보기 · 예시 매물')} />
-          <Text style={{ color: '#e6d5b2', fontSize: 14 }}>{t('Amethyst Ring · 1 exalted', '紫晶戒指 · 1 崇高石', '紫晶戒指 · 1 崇高石', '자수정 반지 · 엑잘티드 오브 1개')}</Text>
+          <Caption color="#b9ad91" value={t('marketplace.overlayPreviewSampleListing')} />
+          <Text style={{ color: '#e6d5b2', fontSize: 14 }}>{t('marketplace.amethystRing1Exalted')}</Text>
         </View>
       </If>
       <If when={!!current()}>
         <View style={row}>
-          <Caption value={current()?.hits[0].listing.name ?? ''} />
-          <Action label={t('Previous', '上一件', '上一件', '이전')} onPress={() => choose(rows()[(rows().indexOf(current()!) + rows().length - 1) % rows().length])} />
-          <Action label={t('Next', '下一件', '下一件', '다음')} onPress={() => choose(rows()[(rows().indexOf(current()!) + 1) % rows().length])} />
-          <Action label={t('Skip listing', '跳过挂单', '略過刊登', '매물 건너뛰기')} onPress={skip} />
+          <Caption value={marketText(t, current()?.hits[0].listing.name)} />
+          <Action label={t('marketplace.previous')} onPress={() => choose(rows()[(rows().indexOf(current()!) + rows().length - 1) % rows().length])} />
+          <Action label={t('marketplace.next')} onPress={() => choose(rows()[(rows().indexOf(current()!) + 1) % rows().length])} />
+          <Action label={t('marketplace.skipListing')} onPress={skip} />
         </View>
         <View style={row}>
           {current()?.hits.map(entry => <Action label={entry.label} selected={entry.targetId === hit()?.targetId}
             onPress={() => { choose(current()!); target.set(entry.targetId) }} />)}
         </View>
         <View style={row}>
-          <Action label={t('Visit hideout', '尝试前往藏身处', '嘗試前往藏身處', '은신처 방문')} disabled={!hit()?.opportunityId} onPress={() => act('visit-live-opportunity')} />
-          <Action label={t('Pause target', '暂停目标', '暫停目標', '목표 중지')} onPress={() => act('live-stop')} />
-          <Action label={t('Complete target', '完成目标', '完成目標', '목표 완료')} onPress={() => act('live-complete')} />
+          <Action label={t('marketplace.visitHideout')} disabled={!hit()?.opportunityId} onPress={() => act('visit-live-opportunity')} />
+          <Action label={t('marketplace.pauseTarget')} onPress={() => act('live-stop')} />
+          <Action label={t('marketplace.completeTarget')} onPress={() => act('live-complete')} />
         </View>
         <If when={!!warning() || !!hit()?.visit}><Caption value={warning() || (hit()?.visit === 'sent'
-          ? t('Request sent', '请求已发送', '請求已送出', '요청 전송됨') : hit()?.visit === 'pending'
-          ? t('Pending confirmation', '等待确认', '等待確認', '확인 대기') : t('Unavailable', '无法核验', '無法核實', '사용 불가'))} /></If>
+          ? t('marketplace.requestSent') : hit()?.visit === 'pending'
+          ? t('marketplace.pendingConfirmation') : t('marketplace.unavailable'))} /></If>
       </If>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-        <Caption color="#9f947d" value={t('Availability may change.', '可用状态可能变化。', '可用狀態可能變化。', '이용 가능 상태는 바뀔 수 있습니다.')} />
-        <Action label={t('Dismiss opportunities', '关闭机会提醒', '關閉機會提醒', '기회 알림 닫기')} onPress={dismiss} />
+        <Caption color="#9f947d" value={t('marketplace.availabilityMayChange')} />
+        <Action label={t('marketplace.dismissOpportunities')} onPress={dismiss} />
       </View>
     </View>
   }

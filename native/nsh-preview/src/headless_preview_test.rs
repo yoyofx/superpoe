@@ -32,6 +32,8 @@ impl MountSink for WatchMounts {
 
 #[derive(Default)]
 pub(super) struct Mounted {
+    #[cfg(all(windows, feature = "tree", feature = "market"))]
+    tiled_tree_draws: usize,
     pub(super) desktop: Vec<(NodeId, DesktopCommand)>,
     components: HashMap<NodeId, Arc<str>>,
     parents: HashMap<NodeId, NodeId>,
@@ -42,6 +44,8 @@ pub(super) struct Mounted {
     pub(super) last_native_args: HashMap<Arc<str>, serde_json::Value>,
     #[cfg(feature = "market")]
     input_values: HashMap<NodeId, String>,
+    #[cfg(all(windows, feature = "market"))]
+    keymap: Arc<nsh_core::keymap::Keymap>,
     #[cfg(feature = "market")]
     view_heights: HashMap<NodeId, Points>,
     #[cfg(feature = "market")]
@@ -57,6 +61,19 @@ impl Mounted {
         for item in batch.items {
             match item {
                 MountItem::TreeOrder(order) => self.order = order,
+                #[cfg(all(windows, feature = "tree", feature = "market"))]
+                MountItem::Canvas { drawing, .. } if drawing.images().count() > 1000 => {
+                    use nsh_core::canvas::{first_animated, tiles};
+                    let ops = &drawing.ops;
+                    let first = first_animated(ops);
+                    if tiles::pan_zoom(ops, first).is_some_and(|pan| {
+                        pan.zoom.is_some() && ops.len() - pan.index > tiles::MIN_TILED_OPS
+                    }) {
+                        self.tiled_tree_draws += 1;
+                    }
+                }
+                #[cfg(all(windows, feature = "market"))]
+                MountItem::Keymap(keymap) => self.keymap = keymap,
                 MountItem::Component { id, name } => {
                     self.components.insert(id, name);
                 }
@@ -390,6 +407,70 @@ fn controller_coop_routes_input_and_isolates_identification_from_macros() {
     page.press("Back to previous page");
     page.flush();
     assert!(page.mounted.enabled("Identify A").is_some());
+}
+
+#[test]
+fn timer_dial_distinguishes_single_press_from_details_and_resumes_the_same_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(serde_json::json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let mut config = preview_config(host, caps);
+    config.environment.os = if cfg!(windows) {
+        nsh_core::platform::Os::Windows
+    } else {
+        nsh_core::platform::Os::MacOs
+    };
+    let mut page = Page::start(config);
+    let dial = page.wait_for("campaign ready", |nodes| {
+        nodes
+            .enabled("Start")
+            .and(nodes.enabled("Campaign timer dial"))
+    });
+    let click = |page: &Page, dial, clicks| {
+        page.control.dispatch_event(
+            dial,
+            EventKind::Press,
+            EventPayload::Press(nsh_core::PressEvent {
+                clicks,
+                ..Default::default()
+            }),
+        );
+    };
+    click(&page, dial, 1);
+    page.press("Hide timer");
+    page.press("Show timer");
+    let dial = page.wait_for(
+        "single click survives hiding during double-click detection",
+        |nodes| nodes.enabled("Pause").and(nodes.enabled("Campaign timer dial")),
+    );
+    page.wait_for("elapsed time", |nodes| {
+        nodes
+            .text_in_order()
+            .any(|s| s.starts_with("00:00:") && s != "00:00:00")
+            .then_some(())
+    });
+    click(&page, dial, 1);
+    click(&page, dial, 2);
+    page.wait_for("still running in details", |nodes| {
+        nodes.enabled("Pause campaign")
+    });
+    page.press("Pause campaign");
+    page.wait_for("paused", |nodes| nodes.enabled("Resume campaign"));
+    page.press("Back to dial");
+    page.wait_for("same paused run", |nodes| nodes.enabled("Resume"));
+    page.press("Campaign timer dial");
+    page.wait_for("resumed", |nodes| nodes.enabled("Pause"));
+    page.press("Hide timer");
+    page.press("Show timer");
+    page.wait_for("reopened running campaign", |nodes| nodes.enabled("Pause"));
+    page.press("Finish");
+    page.wait_for("completed", |nodes| nodes.enabled("Start"));
+    let data = std::fs::read(dir.path().join("campaign-timer-v1.json")).unwrap();
+    let store: serde_json::Value = serde_json::from_slice(&data).unwrap();
+    assert_eq!(store["completed"].as_array().unwrap().len(), 1);
+    assert!(store["completed"][0]["elapsed"][0].as_u64().unwrap() >= 1000);
 }
 
 #[test]
@@ -774,10 +855,20 @@ fn long_code_opens_legacy_tree_as_draft_and_analyzes_the_primary_skill() {
     assert!(profile.read().unwrap().builds.is_empty());
     page.press("Passive tree");
     page.wait_for("legacy tree from packaged resources", |nodes| {
-        nodes
-            .component("superpoe.passive-tree")
-            .filter(|_| nodes.count_text("Passives: 136") == 1)
+        (nodes.tiled_tree_draws > 0 && nodes.count_text("Passives: 136") == 1).then_some(())
     });
+    assert!(page.mounted.component("superpoe.passive-tree").is_none());
+    page.flush();
+    let recorded = page.mounted.tiled_tree_draws;
+    page.press("Zoom in");
+    page.wait_for("zoom through detail threshold", |nodes| {
+        (nodes.count_text("26%") == 1).then_some(())
+    });
+    page.type_text("Search passive tree", "Spell Damage", 1);
+    page.wait_for("tree search", |nodes| nodes.enabled("Next match"));
+    page.press("Clear search");
+    page.flush();
+    assert_eq!(page.mounted.tiled_tree_draws, recorded);
     page.press("Save build");
     page.wait_for("saved", |nodes| {
         (nodes.count_text("Saved") == 1).then_some(())
@@ -907,6 +998,43 @@ fn linked_import_writes_only_after_explicit_confirmation_with_auto_update() {
 
 #[cfg(all(windows, feature = "market"))]
 #[test]
+fn timer_settings_from_preview_and_toolbar_leave_campaign_running() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let (host, mut caps, _timer) = isolated_host(dir.path());
+    host.handle("settings.read", |call| {
+        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    host.handle("overlays.read", |call| {
+        call.resolve(json!({"enabled":true,"timerAction":"settings"}))
+    });
+    caps.host.push("overlays.read".into());
+    let mut config = preview_config(host.clone(), caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let mut page = Page::start(config);
+    page.press("Start");
+    page.wait_for("campaign running", |nodes| nodes.enabled("Pause"));
+    page.press("Game overlays");
+    page.press("Preview");
+    page.press("Timer preview");
+    let skins = |nodes: &Mounted| (nodes.count_text("Timer skins") == 1).then_some(());
+    page.wait_for("skins from preview", skins);
+    page.press("Details");
+    page.wait_for("preview did not pause racing", |nodes| {
+        nodes.enabled("Pause campaign")
+    });
+    page.press("Hide timer");
+    page.wait_for("closed timer", |nodes| nodes.enabled("Show timer"));
+    host.send("overlayClick", json!("timer")).unwrap();
+    page.wait_for("skins from toolbar on closed timer", skins);
+    page.press("Details");
+    page.wait_for("toolbar kept the running campaign", |nodes| {
+        nodes.enabled("Pause campaign")
+    });
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
 fn overlay_preview_does_not_enable_game_access() {
     use serde_json::json;
     let dir = tempfile::tempdir().unwrap();
@@ -992,7 +1120,19 @@ fn overlay_preview_does_not_enable_game_access() {
         (nodes.count_text("Opacity 72%") == 1 && nodes.enabled("Ninja builds").is_some())
             .then_some(())
     });
-    page.press("Close reference overlay");
+    page.press("App settings");
+    page.press("简体中文");
+    page.press("关闭设置");
+    page.wait_for("translated reference window", |nodes| nodes.enabled("关闭资料浮窗"));
+    page.flush();
+    assert_eq!(page.mounted.count_text("透明度 72%"), 1);
+    assert_eq!(page.mounted.count_text("◆ 示例出口"), 1);
+    assert_eq!(page.mounted.count_text("标记大小 110%"), 1);
+    assert!(page.mounted.enabled("实体").is_some());
+    assert!(page.mounted.count_text("已关闭") > 0);
+    assert_eq!(page.mounted.count_text("Off"), 0);
+    assert!(rx.try_recv().is_err());
+    page.press("关闭资料浮窗");
 }
 
 #[cfg(all(windows, feature = "market", feature = "tree"))]
@@ -1526,9 +1666,10 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
         call.resolve(json!({"name":"Fixture.filter", "text":"Show\n  Rarity Unique\n"}))
     });
     host.handle("liveFilter.saveDraft", |call| {
-        let rules = call.data()["plan"]["rules"].as_array().unwrap();
+        let rule = call.data()["plan"]["rules"].as_array().unwrap().last().unwrap();
+        assert_eq!(rule["price"]["min"], json!({"value":12.75,"unit":"exalted"}));
         assert_eq!(
-            rules.last().unwrap()["items"],
+            rule["items"],
             json!({"enabled":false,"ids":["uncut-skill-gem-12"]})
         );
         call.resolve(json!({"revision":2,"plans":[],"selectedIndex":null}))
@@ -1556,6 +1697,21 @@ fn currency_tabs_share_league_and_keep_filter_draft_and_item_picker() {
     page.wait_for("new draft rule", |nodes| {
         (nodes.input_value("Rule name") == Some("New rule")).then_some(())
     });
+    page.type_text("Minimum price (inclusive)", "12.75", 1);
+    page.press("App settings");
+    page.press("简体中文");
+    page.press("关闭设置");
+    page.wait_for("translated draft", |nodes| nodes.enabled("新增规则"));
+    page.flush();
+    assert_eq!(page.mounted.input_value("规则名称"), Some("New rule"));
+    assert!(page.mounted.enabled("最低价格（含）").is_some());
+    assert!(page.mounted.enabled("堆叠数量").is_some());
+    assert!(page.mounted.enabled("启用文字颜色").is_some());
+    assert!(page.mounted.count_text("稀有") > 0);
+    page.press("应用最低价格");
+    page.press("应用设置");
+    page.press("English");
+    page.press("Close settings");
     page.press("Command palette");
     page.wait_for("new plan preview command", |nodes| {
         nodes.enabled("Generate preview")
@@ -1739,18 +1895,139 @@ fn weighted_candidates_show_verified_stats_and_isolate_selection() {
 }
 
 #[cfg(all(windows, feature = "market"))]
+fn market_filter_page(host: HostChannel, caps: Capabilities, language: &'static str) -> Page {
+    host.handle("settings.read", move |call| {
+        call.resolve(serde_json::json!({"language":language,"defaultRealm":"global","confirmUnsavedExit":true}))
+    });
+    let mut config = preview_config(host, caps);
+    config.environment.os = nsh_core::platform::Os::Windows;
+    let viewport = config.viewport;
+    let mut page = Page::start(config);
+    // Windows uses a separate root. Until the platform sizes it, virtual lists have no viewport.
+    let root = page.wait_for("main window", |nodes| {
+        nodes.desktop.iter().find_map(|(id, command)| {
+            matches!(command, DesktopCommand::OpenWindow(open) if open.options.id == "main")
+                .then_some(*id)
+        })
+    });
+    page.control.set_root_size(root, viewport, Default::default());
+    page.flush();
+    page
+}
+
+#[cfg(all(windows, feature = "market"))]
+#[test]
+fn market_filters_localize_global_form_but_submit_official_keys() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let (host, caps, _timer) = isolated_host(dir.path());
+    let mut page = market_filter_page(host, caps, "zh-rCN");
+    let status = |page: &mut Page, state: &str| {
+        page.publish_global_market(
+            "status",
+            json!({"realm":"global","state":state,"ready":true,"busy":false}),
+        );
+    };
+    let reply = |page: &mut Page, snapshot: &serde_json::Value| {
+        page.flush();
+        let id = &page.mounted.last_native_args["official-filter"]["id"];
+        page.publish_global_market(
+            "filterView",
+            json!({"realm":"global","id":id,"snapshot":snapshot}),
+        );
+        status(page, "filter-ready");
+    };
+    page.press("集市增强");
+    status(&mut page, "ready");
+    page.press("高级筛选");
+    let form = json!({"rows":[
+        {"token":"sp-item","tab":"items","kind":"choice","field":"items","label":"Item","value":"Utility Belt","selectedKey":"site-belt"},
+        {"token":"sp-cat","tab":"items","kind":"choice","field":"category","label":"Item Category","value":"Belt"},
+        {"token":"sp-status","tab":"items","kind":"choice","field":"status","label":"Status","value":"Instant Buyout",
+            "choices":[{"key":"site-buy","label":"Instant Buyout","selected":true},{"key":"site-online","label":"Online"}]},
+        {"token":"sp-section","tab":"conditions","kind":"section","label":"Trade Filters","collapsed":true},
+        {"token":"sp-account","tab":"conditions","groupToken":"sp-section","kind":"text","label":"Seller Account","value":"Rare"},
+        {"token":"sp-stats","tab":"stats","kind":"group","label":"#1 · WEIGHT"},
+        {"token":"sp-add","tab":"stats","kind":"choice","groupToken":"sp-stats","label":"#1 · Add a stat filter","field":"stats"},
+        {"token":"sp-life","tab":"stats","kind":"stat","groupToken":"sp-stats","label":"#1 · +# to maximum Life","statId":"explicit.stat_3299347043"}
+    ],"context":{"category":"accessory.belt","rarity":"rare","categoryLabel":"Belt","rarityLabel":"Rare"},
+        "options":[],"total":0,"active":{"conditions":1,"stats":1}});
+    reply(&mut page, &form);
+    assert_eq!(page.mounted.count_text("万用腰带"), 1);
+    assert_eq!(page.mounted.count_text("搜索范围 · 腰带 · 稀有"), 1);
+    assert_eq!(page.mounted.count_text("✓ 立即购买"), 1);
+    page.press("交易状态: 在线");
+    page.flush();
+    assert_eq!(page.mounted.last_native_args["official-filter"]["command"],
+        json!({"action":"select","token":"sp-status","key":"site-online"}));
+    reply(&mut page, &form);
+    page.press("条件筛选 · 1");
+    page.type_text("搜索筛选条件", "卖家", 1);
+    assert_eq!(page.mounted.input_value("筛选文本 · 卖家账号"), Some("Rare"));
+    page.press("应用设置");
+    page.press("English");
+    page.press("Close settings");
+    page.wait_for("translated search field", |nodes| nodes.enabled("Find a condition"));
+    page.flush();
+    assert_eq!(page.mounted.count_text("No matching conditions"), 1);
+    // NSH does not echo native edits. Reopen the tab to read the value from the app.
+    page.press("Stats · 1");
+    page.flush();
+    page.press("Conditions · 1");
+    page.flush();
+    assert_eq!(page.mounted.input_value("Find a condition"), Some("卖家"));
+    page.press("App settings");
+    page.press("简体中文");
+    page.press("关闭设置");
+    page.wait_for("restored matching row", |nodes| {
+        (nodes.input_value("筛选文本 · 卖家账号") == Some("Rare")).then_some(())
+    });
+    page.press("属性筛选 · 1");
+    page.flush();
+    assert!(page.mounted.enabled("▾ #1 · 加权总和").is_some());
+    assert!(page.mounted.enabled("#1 · 添加词缀").is_some());
+    assert!(page.mounted.text_in_order().any(|s| s.starts_with("#1 · ") && s.contains("生命")));
+    page.press("物品搜索");
+    page.press("物品类别: 腰带");
+    page.flush();
+    assert_eq!(page.mounted.last_native_args["official-filter"]["command"]["language"], "zh-rCN");
+    reply(&mut page, &json!({"rows":[],"options":[{"key":"site-ring","label":"Ring"}],"total":1}));
+    page.press("戒指");
+    page.flush();
+    assert_eq!(page.mounted.last_native_args["official-filter"]["command"],
+        json!({"action":"select","token":"sp-cat","key":"site-ring"}));
+    reply(&mut page, &form);
+    page.press("搜索集市");
+    page.flush();
+    status(&mut page, "filter-submitted");
+    page.publish_global_market("listingOptions", json!({"realm":"global","options":[{"position":1,"listingId":"item-one",
+        "preview":{"baseType":"Utility Belt","price":"2 × Divine Orb","mods":["+42 to maximum Life",
+            "Adds 7 to 13 Fire Damage", "12.5% increased Attack Speed", "Unknown modifier 23"]}}]}));
+    assert_eq!(page.mounted.count_text("2 × 神圣石"), 1);
+    assert!(page.mounted.text_in_order().any(|s| s.contains("+42") && s.contains("生命")));
+    assert_eq!(page.mounted.count_text("附加 7 - 13 火焰伤害"), 1);
+    assert_eq!(page.mounted.count_text("攻击速度提高 12.5%"), 1);
+    assert_eq!(page.mounted.count_text("Unknown modifier 23"), 1);
+
+    page.press("装备收藏");
+    page.publish_global_market(
+        "favorites",
+        json!({"realm":"global","folders":[],"items":[{
+            "listingId":"item-one","name":"","baseType":"Utility Belt","folderId":null,
+            "archived":false,"tags":[],"price":{"amount":2,"currency":"divine"}
+        }]}),
+    );
+    assert_eq!(page.mounted.count_text("2 神圣石"), 1);
+}
+
+#[cfg(all(windows, feature = "market"))]
 #[test]
 fn market_filters_clear_item_and_show_search_listings() {
     use serde_json::json;
 
     let dir = tempfile::tempdir().unwrap();
     let (host, caps, _timer) = isolated_host(dir.path());
-    host.handle("settings.read", |call| {
-        call.resolve(json!({"language":"en","defaultRealm":"global","confirmUnsavedExit":true}))
-    });
-    let mut config = preview_config(host, caps);
-    config.environment.os = nsh_core::platform::Os::Windows;
-    let mut page = Page::start(config);
+    let mut page = market_filter_page(host, caps, "en");
     let status = |page: &mut Page, state: &str| {
         page.publish_global_market(
             "status",
@@ -1829,9 +2106,17 @@ fn market_filters_clear_item_and_show_search_listings() {
     reply(&mut page, &snapshot);
 
     page.press("Stats · 1");
-    page.press("Life");
-    page.type_text("Filter minimum", "10", 1);
-    page.type_text("Stat weight", "2", 1);
+    page.type_text("Filter minimum · Life", "10", 1);
+    page.type_text("Filter maximum · Life", "0", 1);
+    assert!(page.mounted.enabled("Apply and search").is_none());
+    page.type_text("Filter maximum · Life", "", 2);
+    page.type_text("Stat weight · Life", "2", 1);
+    page.press("Item search");
+    page.flush();
+    assert!(page.mounted.enabled(input).is_some());
+    page.press("Stats · 1");
+    page.flush();
+    assert!(page.mounted.enabled("Filter minimum · Life").is_some());
     page.press("Apply and search");
     assert_eq!(current(&mut page, "set-range")["textRange"]["min"], "10");
     status(&mut page, "filter-rejected");
@@ -1866,12 +2151,11 @@ fn market_filters_clear_item_and_show_search_listings() {
     );
 
     page.press("Show enhanced filters");
-    current(&mut page, "open");
+    current(&mut page, "view");
     reply(&mut page, &snapshot);
-    page.press("Stats · 1");
-    page.press("Life: 10–… × 2");
-    page.type_text("Filter minimum", "20", 1);
-    page.type_text("Stat weight", "3", 1);
+    assert_eq!(page.mounted.input_value("Stat weight · Life"), Some("2"));
+    page.type_text("Filter minimum · Life", "20", 1);
+    page.type_text("Stat weight · Life", "3", 1);
     page.press("Search & monitor");
     assert_eq!(current(&mut page, "set-range")["textRange"]["min"], "20");
     snapshot["rows"][1]["min"] = json!("20");
@@ -1898,4 +2182,49 @@ fn market_filters_clear_item_and_show_search_listings() {
             .is_none()
             .then_some(())
     });
+
+    snapshot["rows"].as_array_mut().unwrap().push(json!({"kind":"choice","field":"stats",
+        "tab":"stats","label":"Add stats","token":"sp-add","groupToken":"sp-group"}));
+    page.press("Show enhanced filters");
+    current(&mut page, "view");
+    reply(&mut page, &snapshot);
+    page.press("Conditions · 0");
+    page.flush();
+    page.press("Stats · 1");
+    // Windows can auto-focus the newly mounted field without a separate Focus event.
+    page.type_text("Quick stat search", "res", 1);
+    page.wait_for("stat suggestions", |nodes| {
+        (nodes.last_native_args["official-filter"]["command"]["term"] == "res").then_some(())
+    });
+    reply(&mut page, &json!({"rows":[],"total":2,"options":[
+        {"key":"fire","statId":"explicit.fire","label":"Fire resistance"},
+        {"key":"cold","statId":"explicit.cold","label":"Cold resistance"}]}));
+    let field = page.mounted.enabled("Quick stat search").unwrap();
+    let down = nsh_core::keymap::Keystroke::parse("down", nsh_core::platform::Os::Windows).unwrap();
+    let binding = page.mounted.keymap.bindings().iter().find(|b| b.keystroke == down && b.in_text).unwrap();
+    page.control.dispatch_event(
+        nsh_core::ROOT_ID,
+        EventKind::KeyCommand,
+        EventPayload::Value(nsh_core::PayloadValue::Number(binding.id as f64)),
+    );
+    page.control.dispatch_event(
+        field,
+        EventKind::SubmitEditing,
+        EventPayload::Text { text: "res".into(), count: 1 },
+    );
+    assert_eq!(current(&mut page, "select")["key"], "cold");
+    snapshot["rows"].as_array_mut().unwrap().push(json!({"kind":"stat","tab":"stats",
+        "label":"Cold resistance","token":"sp-cold","groupToken":"sp-group","statId":"explicit.cold",
+        "rangeToken":"sp-cold","min":"","max":""}));
+    reply(&mut page, &snapshot);
+    assert!(page.mounted.enabled("Clear keyword").is_some());
+    page.control.dispatch_event(field, EventKind::Blur, EventPayload::None);
+    page.flush();
+    assert!(!page.mounted.keymap.bindings().iter().any(|b| b.keystroke == down && b.in_text));
+    page.type_text("Filter minimum · Cold resistance", "0", 1);
+    page.press("Fire resistance");
+    assert_eq!(current(&mut page, "set-range")["textRange"]["min"], "0");
+    snapshot["rows"][3]["min"] = json!("0");
+    reply(&mut page, &snapshot);
+    assert_eq!(current(&mut page, "select")["key"], "fire");
 }

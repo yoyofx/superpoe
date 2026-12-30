@@ -5,7 +5,7 @@ import type { Language } from '@/i18n/translationLoader'
 import type { FilterPlan, FilterPlanItem } from '@/types/filterPlan'
 import type { MarketRealm } from '@/types/market'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { InterfaceDialog as Dialog } from './interfaceScale'
 import { compileFilterPreview, createLiveFilterEditorQuote, filterWriteBlockers, freshFilterQuote, pickFilterBase, readCachedFilterQuote, readFilterCatalog, type FilterBaseFile, type FilterPreviewResult } from './liveFilterInputs'
 import { syncNativeFilterPlan } from './liveFilterCatalog'
@@ -71,18 +71,18 @@ export function LiveFilterNewPlan(props: {
     cleanup(() => { active = false })
   })
   bindLiveFilterEditorShortcuts(editorShortcuts, requestSave, generate)
-  const saveTitle = () => t('Save new NSH filter plan?', '保存新的 NSH 过滤器方案？', '儲存新的 NSH 過濾器方案？', '새 NSH 필터 계획을 저장할까요?')
-  const previewTitle = () => t('New filter plan preview', '新过滤器方案预览', '新過濾器方案預覽', '새 필터 계획 미리보기')
+  const saveTitle = () => t('liveFilter.saveNewNshFilterPlan')
+  const previewTitle = () => t('liveFilter.newFilterPlanPreview')
   const commands = computed((): LiveFilterCommand[] => {
-    const group = t('Plan', '方案', '方案', '계획')
+    const group = t('liveFilter.plan')
     const entries: LiveFilterCommand[] = []
-    if (canSave()) entries.push({ id: 'save', label: t('Save plan', '保存方案', '儲存方案', '계획 저장'), group, run: requestSave })
-    if (previewInputs()) entries.push({ id: 'preview', label: t('Generate preview', '生成预览', '產生預覽', '미리보기 생성'), group, run: generate })
-    entries.push({ id: 'cancel', label: t('Cancel new filter plan', '取消新建方案', '取消新建方案', '새 계획 취소'), group, run: props.onCancel })
+    if (canSave()) entries.push({ id: 'save', label: t('liveFilter.savePlan'), group, run: requestSave })
+    if (previewInputs()) entries.push({ id: 'preview', label: t('liveFilter.generatePreview'), group, run: generate })
+    entries.push({ id: 'cancel', label: t('liveFilter.cancelNewFilterPlan'), group, run: props.onCancel })
     entries.push(baseSection.command())
-    if (base()) entries.push({ id: 'skipped', group: t('Edit', '编辑', '編輯', '편집'),
-      label: editingSkipped() ? t('Done editing skipped items', '完成名单编辑', '完成名單編輯', '목록 편집 완료')
-        : t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집'),
+    if (base()) entries.push({ id: 'skipped', group: t('toolbar.edit'),
+      label: editingSkipped() ? t('liveFilter.doneEditingSkippedItems')
+        : t('liveFilter.editSkippedItems'),
       run: () => editingSkipped.set(!editingSkipped()) })
     return entries
   })
@@ -163,9 +163,9 @@ export function LiveFilterNewPlan(props: {
           <Caption value={saveTitle()} />
           <Caption value={`${name().trim()} · ${league().trim()}`} />
           <View style={row}>
-            <Action label={t('Cancel saving new plan', '取消保存新方案', '取消儲存新方案', '새 계획 저장 취소')}
+            <Action label={t('liveFilter.cancelSavingNewPlan')}
               onPress={() => confirmSave.set(false)} />
-            <Action label={t('Save new NSH plan', '保存新的 NSH 方案', '儲存新的 NSH 方案', '새 NSH 계획 저장')}
+            <Action label={t('liveFilter.saveNewNshPlan')}
               disabled={!canSave()} onPress={() => { confirmSave.set(false); save() }} />
           </View>
         </View>
@@ -178,31 +178,31 @@ export function LiveFilterNewPlan(props: {
         <View style={{ width: '100%', maxWidth: 780, height: '85%', padding: 16, gap: 8, borderRadius: 6, borderWidth: 1, borderColor: '#5c5138', backgroundColor: '#151713' }}>
           <View style={row}>
             <Caption value={previewTitle()} />
-            <Action label={t('Copy filter preview', '复制生成文本', '複製產生的文字', '생성한 필터 복사')}
+            <Action label={t('liveFilter.copyFilterPreview')}
               disabled={props.locked || !!preview()?.planPreview.unsafe.length} onPress={copyPreview} />
-            <Action label={t('Close preview', '关闭预览', '關閉預覽', '미리보기 닫기')} onPress={() => preview.set(null)} />
+            <Action label={t('liveFilter.closePreview')} onPress={() => preview.set(null)} />
           </View>
           <If when={copyResult() === 'copied'}>
-            <Caption value={t('Filter preview copied.', '已复制过滤器预览。', '已複製過濾器預覽。', '필터 미리보기를 복사했습니다.')} />
+            <Caption value={t('liveFilter.filterPreviewCopied')} />
           </If>
           <If when={copyResult() === 'failed'}>
-            <Caption value={t('Could not copy the filter preview.', '无法复制过滤器预览。', '無法複製過濾器預覽。', '필터 미리보기를 복사할 수 없습니다.')} color="#ffac98" />
+            <Caption value={t('liveFilter.couldNotCopyTheFilterPreview')} color="#ffac98" />
           </If>
           <LiveFilterPreviewView view={previewView} preview={preview()!} blockers={filterWriteBlockers(preview()!.planPreview)} league={league().trim()} t={t} />
         </View>
       </Dialog>
     </If>
-    <Caption value={props.realm === 'cn' ? t('New filter plan · China realm', '新建过滤器方案 · 国服', '新建過濾器方案 · 國服', '새 필터 계획 · 중국 서버')
-      : t('New filter plan · Global realm', '新建过滤器方案 · 国际服', '新建過濾器方案 · 國際服', '새 필터 계획 · 글로벌 서버')} />
+    <Caption value={props.realm === 'cn' ? t('liveFilter.newFilterPlanChinaRealm')
+      : t('liveFilter.newFilterPlanGlobalRealm')} />
     <View style={row}>
       <LiveFilterCommandButton palette={palette} t={t} />
-      <Field label={t('New plan name', '新方案名称', '新方案名稱', '새 계획 이름')} value={name()} onChange={name.set} disabled={props.locked} autoFocus />
-      <Field label={t('Plan league', '方案赛季', '方案賽季', '계획 리그')} value={league()} onChange={league.set} disabled={props.locked} />
-      <Action label={t('Generate filter preview', '生成过滤器预览', '產生過濾器預覽', '필터 미리보기 생성')}
+      <Field label={t('liveFilter.newPlanName')} value={name()} onChange={name.set} disabled={props.locked} autoFocus />
+      <Field label={t('liveFilter.planLeague')} value={league()} onChange={league.set} disabled={props.locked} />
+      <Action label={t('liveFilter.generateFilterPreview')}
         disabled={!previewInputs()} onPress={generate} />
-      <Action label={t('Save new filter plan', '保存新过滤器方案', '儲存新過濾器方案', '새 필터 계획 저장')} onPress={requestSave}
+      <Action label={t('liveFilter.saveNewFilterPlan')} onPress={requestSave}
         disabled={!editorReady() || !canSave()} />
-      <Action label={t('Cancel new filter plan', '取消新建方案', '取消新建方案', '새 계획 취소')} onPress={props.onCancel} disabled={props.locked} />
+      <Action label={t('liveFilter.cancelNewFilterPlan')} onPress={props.onCancel} disabled={props.locked} />
     </View>
     <View style={{ flex: 1, minHeight: 0, gap: 12, flexDirection: 'row', position: 'relative' }}
       onLayout={({ bounds }) => props.inspector.setViewportWidth(bounds.size.width)}>
@@ -216,16 +216,16 @@ export function LiveFilterNewPlan(props: {
           <LiveFilterBaseHeader section={baseSection} baseName={base()?.name} skippedCount={base() ? draft().excluded.length : undefined}
             disabled={props.locked || !!basePicker()} t={t} />
           <If when={baseSection.open()}>
-            <Action label={t('Choose base .filter…', '选择基础 .filter…', '選擇基礎 .filter…', '기본 .filter 선택…')}
+            <Action label={t('liveFilter.chooseBaseFilterProgress')}
               disabled={props.locked || !!basePicker()} onPress={chooseBase} />
-            <Action label={t('Scan preferred filter folder', '扫描首选过滤器目录', '掃描偏好過濾器目錄', '기본 필터 폴더 검색')}
+            <Action label={t('liveFilter.scanPreferredFilterFolder')}
               disabled={props.locked || !!basePicker()} onPress={() => openBasePicker('folder')} />
-            <Action label={t('Download NeverSink base', '下载 NeverSink 底滤', '下載 NeverSink 底濾', 'NeverSink 기본 필터 다운로드')}
+            <Action label={t('liveFilter.downloadNeverSinkBase')}
               disabled={props.locked || !!basePicker()} onPress={() => openBasePicker('neversink')} />
             <If when={base()}>
-              <Action label={t('Clear base filter', '清除基础过滤器', '清除基礎過濾器', '기본 필터 지우기')}
+              <Action label={t('liveFilter.clearBaseFilter')}
                 disabled={props.locked || !!basePicker()} onPress={() => { base.set(null); editingSkipped.set(false) }} />
-              <Action label={t('Edit skipped items', '编辑跳过物品', '編輯跳過物品', '건너뛸 아이템 편집')}
+              <Action label={t('liveFilter.editSkippedItems')}
                 disabled={props.locked || !!basePicker() || editingSkipped()} onPress={() => editingSkipped.set(true)} />
             </If>
           </If>
@@ -239,7 +239,7 @@ export function LiveFilterNewPlan(props: {
             <LiveFilterBasePicker t={t} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
           </If>
           <If when={basePicker() === 'neversink'}>
-            <NeverSinkPicker t={t} language={props.language} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
+            <NeverSinkPicker t={t} locked={props.locked} onClose={closeBasePicker} onUse={usePickedBase} />
           </If>
           <If when={editingSkipped()}>
             <LiveFilterSkippedItemsEditor ids={draft().excluded} catalog={catalog()} t={t} locked={props.locked}
@@ -251,7 +251,7 @@ export function LiveFilterNewPlan(props: {
         </View>
       </Scroll>
       <If when={props.inspector.open()}>
-        <LiveFilterInspector inspector={props.inspector} t={t} name={name() || t('New plan', '新方案', '新方案', '새 계획')}
+        <LiveFilterInspector inspector={props.inspector} t={t} name={name() || t('liveFilter.newPlan')}
           league={league().trim()} baseName={base()?.name} draft={draft()} />
       </If>
     </View>

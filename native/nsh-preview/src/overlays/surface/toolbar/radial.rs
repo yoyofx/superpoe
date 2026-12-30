@@ -1,6 +1,6 @@
 use super::{
-    Buttons, LABELS, Layout, Painter, Position, Status, Window, create_window, local, paint::Layer,
-    px,
+    Buttons, Layout, Painter, Position, Status, ToolbarLabels, Window, create_window, local,
+    paint::Layer, px, wide,
 };
 use std::f64::consts::TAU;
 use windows_sys::Win32::{
@@ -72,11 +72,18 @@ impl Wheel {
                 .then_some(id)
         })
     }
-    fn paint(self, layer: &mut Layer, painter: &Painter, status: Status, hover: Option<usize>) {
+    fn paint(
+        self,
+        layer: &mut Layer,
+        painter: &Painter,
+        status: Status,
+        hover: Option<usize>,
+        labels: &ToolbarLabels,
+    ) {
         let dc = layer.dc;
         let side = self.side;
         let mid = side / 2;
-        let states = status.labels();
+        let states = status.labels(labels);
         layer.pixels().fill(0);
         unsafe {
             SelectObject(dc, GetStockObject(DC_BRUSH));
@@ -137,14 +144,14 @@ impl Wheel {
                 let old = SelectObject(dc, font);
                 let text = super::super::text;
                 match size {
-                    16 => text(dc, mid, mid - self.scale(22), "快速菜单", 0xf1f1f1),
+                    16 => text(dc, mid, mid - self.scale(22), &labels.quick_menu, 0xf1f1f1),
                     13 => {
                         for (id, p) in self.items() {
                             text(
                                 dc,
                                 p.x,
                                 p.y,
-                                LABELS[id],
+                                &labels.features[id],
                                 if hover == Some(id) {
                                     0xffffff
                                 } else {
@@ -158,7 +165,7 @@ impl Wheel {
                             dc,
                             mid,
                             mid + self.scale(7),
-                            "左键执行 · Esc 取消",
+                            &labels.menu_hint,
                             0xbababa,
                         );
                         for (id, p) in self.items() {
@@ -209,7 +216,7 @@ pub(super) struct Radial {
     escape: bool,
 }
 impl Radial {
-    pub fn open(layout: Layout) -> Result<Self, &'static str> {
+    pub fn open(layout: Layout, labels: &ToolbarLabels) -> Result<Self, &'static str> {
         let mut cursor = POINT::default();
         if unsafe { GetCursorPos(&mut cursor) } == 0 {
             return Err("cursor");
@@ -221,8 +228,8 @@ impl Radial {
         };
         let (_, side) = bounds(layout, anchor);
         let layer = Layer::new(side, side)?;
-        let window = create_window(windows_sys::w!("SuperPoE2 快速菜单"))?;
-        let backdrop = create_window(windows_sys::w!("SuperPoE2 快速菜单背景"))?;
+        let window = create_window(wide(&labels.menu_title).as_ptr())?;
+        let backdrop = create_window(wide(&labels.backdrop_title).as_ptr())?;
         let escape = unsafe {
             SetWindowLongPtrW(window.0, GWLP_USERDATA, -1);
             SetWindowLongPtrW(backdrop.0, GWLP_USERDATA, -1);
@@ -245,6 +252,11 @@ impl Radial {
             escape,
         })
     }
+    pub fn set_labels(&mut self, labels: &ToolbarLabels) {
+        self.window.set_title(&labels.menu_title);
+        self.backdrop.set_title(&labels.backdrop_title);
+        self.face = None;
+    }
     // Outer None: unrelated message. Inner None: dismiss without invoking a tool.
     pub fn handle(&self, msg: &MSG) -> Option<Option<usize>> {
         if msg.hwnd != self.window.0 && msg.hwnd != self.backdrop.0 {
@@ -260,7 +272,13 @@ impl Radial {
             _ => None,
         }
     }
-    pub fn show(&mut self, layout: Layout, status: Status, painter: &Painter) -> bool {
+    pub fn show(
+        &mut self,
+        layout: Layout,
+        status: Status,
+        painter: &Painter,
+        labels: &ToolbarLabels,
+    ) -> bool {
         let mut cursor = POINT::default();
         if unsafe { GetAsyncKeyState(i32::from(VK_ESCAPE)) < 0 || GetCursorPos(&mut cursor) == 0 } {
             return false;
@@ -279,7 +297,7 @@ impl Radial {
             y: cursor.y - pos.y,
         });
         if self.face != Some((status, hover)) {
-            self.wheel.paint(&mut self.layer, painter, status, hover);
+            self.wheel.paint(&mut self.layer, painter, status, hover, labels);
             if !self.layer.update(self.window.0) {
                 return false;
             }
@@ -350,7 +368,7 @@ mod tests {
                     ..Default::default()
                 },
             };
-            wheel.paint(&mut layer, &painter, status, None);
+            wheel.paint(&mut layer, &painter, status, None, &ToolbarLabels::default());
             let pixels = layer.pixels();
             assert_eq!(pixels[3], 0);
             let center = wheel.point(0., 126);

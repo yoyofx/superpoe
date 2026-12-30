@@ -1,5 +1,8 @@
 #[path = "src/filter_sound_wav.rs"]
 mod filter_sound_wav;
+#[cfg(windows)]
+#[path = "tree/atlas.rs"]
+mod tree_atlas;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -148,6 +151,8 @@ fn main() {
         for input in [
             "price-check-catalog.ts",
             "market-filter-page.ts",
+            "market-labels.ts",
+            "../../src/priceCheck/priceFormatting.ts",
             "market-item-catalog.ts",
             "../../electron/itemTranslationIndex.ts",
             "../../electron/marketPageTranslationCatalog.ts",
@@ -182,6 +187,8 @@ fn main() {
             .arg(&scopes)
             .arg(output.join("market-item-categories.json"))
             .arg(output.join("market-stat-labels.json"))
+            .arg(output.join("market-ui.json"))
+            .arg(output.join("market-page.json"))
             .status()
             .expect("could not start the price-check translation build");
         assert!(
@@ -192,6 +199,7 @@ fn main() {
             "price-check-cn.json",
             "market-item-categories.json",
             "market-stat-labels.json",
+            "market-page.json",
         ] {
             let text =
                 fs::read_to_string(output.join(name)).expect("read generated market catalog");
@@ -280,12 +288,17 @@ fn main() {
                 "--config",
                 "native/nsh-preview/tree/vite.config.ts",
             ])
+            .env("NSH_PACK_TREE_ATLAS", if windows { "1" } else { "0" })
             .status()
             .expect("could not start the passive tree build");
         assert!(
             status.success(),
             "could not build the passive tree resources"
         );
+        #[cfg(windows)]
+        if windows {
+            tree_atlas::pack(&app.join("target/tree")).expect("pack native passive tree icons");
+        }
     }
     let shell_assets = output.join("shell-assets.json");
     let status = Command::new("node")

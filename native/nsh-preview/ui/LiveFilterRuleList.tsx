@@ -2,7 +2,7 @@ import { cleanup, effect, List, signal, Text, View, type Bounds, type GestureRes
 import { Button } from 'nsh/base'
 import { ruleSummary } from '@/components/market/currency/filter/shared/ruleDescription'
 import type { FilterPlanRule } from '@/types/filterPlan'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { interfacePoint } from './interfaceScale'
 
 const rowHeight = 52
@@ -137,10 +137,10 @@ export function LiveFilterRuleList(props: {
   })
   cleanup(cancelDrag)
 
-  const gripLabel = () => t('Drag to reorder', '拖动排序', '拖曳排序', '끌어서 순서 바꾸기')
+  const gripLabel = () => t('liveFilter.dragToReorder')
   return <List each={props.rules} ref={view => { list = view }} keyExtractor={(item: FilterPlanRule) => item.id}
-    accessibilityLabel={t('Rule order', '规则顺序', '規則順序', '규칙 순서')}
-    tooltip={canUseListControls() ? t('↑ / ↓ Switch rule', '↑ / ↓ 切换规则', '↑ / ↓ 切換規則', '↑ / ↓ 규칙 전환') : undefined}
+    accessibilityLabel={t('liveFilter.ruleOrder')}
+    tooltip={canUseListControls() ? t('liveFilter.switchRuleShortcut') : undefined}
     focusable={canUseListControls()} focusVisibleStyle={{ outlineWidth: 2, outlineColor: '#d7b46b' }}
     captureKeys={canUseListControls() ? ['up', 'down'] : 'none'} onKeyDown={selectAdjacentRule}
     estimatedItemSize={rowHeight} style={{ height: Math.min(props.rules.length, visibleRows) * rowHeight }}
@@ -151,9 +151,9 @@ export function LiveFilterRuleList(props: {
     onResponderStart={event => { if (event.touches.length !== 1) cancelDrag() }}
     onResponderMove={trackDrag} onResponderRelease={releaseDrag}>
     {(item: () => FilterPlanRule) => {
-      const name = () => item().name || t('Unnamed rule', '未命名规则', '未命名規則', '이름 없는 규칙')
-      const summary = () => ruleSummary(item(), t)
-      const selectHint = () => t('Select this rule to edit.', '选择此规则进行编辑。', '選擇此規則進行編輯。', '편집할 규칙을 선택합니다.')
+      const name = () => item().name || t('liveFilter.unnamedRule')
+      const summary = () => ruleSummary(item(), t.language())
+      const selectHint = () => t('liveFilter.selectThisRuleToEdit')
       const selected = () => props.selectedId === item().id
       const source = () => marker()?.ruleId === item().id
       const target = () => !source() && props.rules[marker()?.index ?? -1]?.id === item().id

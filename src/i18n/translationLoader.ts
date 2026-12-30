@@ -1,15 +1,11 @@
 import type { TreeNode } from '@/types/tree'
 import { getGrantedSkillInfo } from '@/i18n/grantedSkills'
+import { LANGUAGE_NAMES, type Language } from './uiLocale'
 
-export type Language = 'en' | 'zh-rCN' | 'zh-rTW' | 'ko-KR'
+export type { Language }
 export type GameAssetFetch = (path: string) => Promise<Pick<Response, 'ok' | 'json' | 'text'>>
 
-export const LANGUAGE_OPTIONS: Array<{ value: Language; label: string }> = [
-  { value: 'en', label: 'English' },
-  { value: 'zh-rCN', label: '简体中文' },
-  { value: 'zh-rTW', label: '繁體中文' },
-  { value: 'ko-KR', label: '한국어' },
-]
+export const LANGUAGE_OPTIONS = (Object.keys(LANGUAGE_NAMES) as Language[]).map(value => ({ value, label: LANGUAGE_NAMES[value] }))
 
 const loadedLanguages = new Set<Language>()
 const dictionaries = new Map<Language, Map<string, string>>()

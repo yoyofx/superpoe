@@ -1,3 +1,4 @@
+import type { MarketTranslate } from '../src/i18n/market.js'
 import type { MarketStatTier } from '../src/engine/marketStatTiers.js'
 
 export interface MarketStatTierView {
@@ -19,7 +20,7 @@ export class MarketStatTierControls {
   private rows = new Map<HTMLElement, TierRow>()
   private view?: MarketStatTierView
   private observer: MutationObserver
-  constructor(private readonly panel: HTMLElement, private readonly text: (en: string, cn: string, tw: string, ko: string) => string) {
+  constructor(private readonly panel: HTMLElement, private readonly text: MarketTranslate) {
     this.observer = new MutationObserver(() => this.refresh())
     this.observer.observe(panel, { childList: true, subtree: true })
     panel.addEventListener('input', this.onInput)
@@ -74,27 +75,27 @@ export class MarketStatTierControls {
       entry.signature = signature
       const current = values.every((value) => value.trim() !== '') ? tiers.filter((tier) => tier.searchMin === Number(values[0]) && tier.searchMax === Number(values[1])) : []
       const rank = current.length && current.every((tier) => tier.tier === current[0].tier) ? current[0].tier : undefined
-      entry.trigger.textContent = rank ? `T${rank}` : this.text('Choose tier', '选择 T 级', '選擇 T 級', '등급 선택')
+      entry.trigger.textContent = rank ? `T${rank}` : this.text('market.chooseTier')
       entry.trigger.disabled = entry.busy || !tiers.length || inputs.some((input) => input.disabled || input.readOnly)
       entry.trigger.title = !tiers.length ? (view.hasBase
-        ? this.text('No tier range available for this stat.', '此词缀暂无可自动填写的 T 级范围。', '此詞綴暫無可自動填寫的 T 級範圍。', '이 속성의 등급 범위가 없습니다.')
-        : this.text('Choose a specific base to see its tiers.', '选择具体基底后可查看对应 T 级。', '選擇具體基底後可查看對應 T 級。', '기본 유형을 선택하면 등급을 볼 수 있습니다.'))
-        : this.text('Fill the minimum and maximum values', '填入最小值和最大值', '填入最小值和最大值', '최소 및 최대 값 입력')
+        ? this.text('market.noTierRangeAvailableForThisStat')
+        : this.text('market.chooseASpecificBaseToSeeItsTiers'))
+        : this.text('market.fillTheMinimumAndMaximumValues')
       entry.trigger.setAttribute('aria-expanded', String(entry.open))
       entry.list.hidden = !entry.open
       if (!entry.open) { entry.list.replaceChildren(); continue }
       const nodes: HTMLElement[] = []
       const hint = document.createElement('small'); hint.className = 'sp-market-stat-tier-hint'
-      hint.textContent = entry.error ? this.text('Could not apply this range. Retry.', '范围未能写入，请重试。', '範圍未能寫入，請重試。', '범위를 적용하지 못했습니다. 다시 시도하세요.')
-        : this.text('Choose a tier to fill both bounds', '选择档位，填入最小值和最大值', '選擇檔位，填入最小值和最大值', '등급을 선택해 범위 입력')
+      hint.textContent = entry.error ? this.text('market.couldNotApplyThisRangeRetry')
+        : this.text('market.chooseATierToFillBothBounds')
       hint.setAttribute('role', 'status'); nodes.push(hint)
       const series = new Set(tiers.map((tier) => tier.series))
       let previousSeries = ''
       for (const tier of tiers) {
         if (series.size > 1 && previousSeries !== tier.series) {
           const heading = document.createElement('div'); heading.className = 'sp-market-stat-tier-series'
-          heading.textContent = `${tier.text.includes('\n') ? this.text('Hybrid', '复合词缀', '複合詞綴', '복합 속성')
-            : this.text('Single stat', '单属性词缀', '單屬性詞綴', '단일 속성')} · ${view.describe(tier)}`
+          heading.textContent = `${tier.text.includes('\n') ? this.text('market.hybrid')
+            : this.text('market.singleStat')} · ${view.describe(tier)}`
           nodes.push(heading)
         }
         previousSeries = tier.series
@@ -106,14 +107,14 @@ export class MarketStatTierControls {
         const rank = document.createElement('strong'); rank.textContent = `T${tier.tier}`
         const range = document.createElement('span')
         const rawRolls = tier.rolls?.length === 2
-          ? `${this.formatRange(tier.rolls[0])} ${this.text('to', '至', '至', '에서')} ${this.formatRange(tier.rolls[1])}`
+          ? `${this.formatRange(tier.rolls[0])} ${this.text('market.to')} ${this.formatRange(tier.rolls[1])}`
           : this.formatRange(tier.rolls?.[0] || { min: tier.min, max: tier.max })
         range.textContent = rawRolls
         const caption = document.createElement('small')
         const adjusted = tier.searchMin !== tier.min || tier.searchMax !== tier.max
-        const query = tier.average ? ` · ${this.text(adjusted ? 'Trade search range' : 'Trade query', adjusted ? '集市搜索范围' : '集市查询值', adjusted ? '集市搜尋範圍' : '集市查詢值', adjusted ? '거래 검색 범위' : '거래 검색값')} ${this.formatRange({ min: tier.searchMin, max: tier.searchMax })}` : ''
-        caption.textContent = `${this.text('Item level', '需求物等', '需求物等', '아이템 레벨')} ${tier.level} · ${tier.affix === 'prefix'
-          ? this.text('Prefix', '前缀', '前綴', '접두어') : this.text('Suffix', '后缀', '後綴', '접미어')}${tier.text.includes('\n') ? this.text(' · Hybrid', ' · 复合词缀', ' · 複合詞綴', ' · 복합 속성') : ''}`
+        const query = tier.average ? ` · ${this.text(adjusted ? 'market.tradeSearchRange' : 'market.tradeQuery')} ${this.formatRange({ min: tier.searchMin, max: tier.searchMax })}` : ''
+        caption.textContent = `${this.text('market.requiredItemLevel')} ${tier.level} · ${tier.affix === 'prefix'
+          ? this.text('market.prefix') : this.text('market.suffix')}${tier.text.includes('\n') ? this.text('market.hybridSuffix') : ''}`
         if (query) caption.textContent += query
         option.title = view.describe(tier); option.append(rank, range, caption); nodes.push(option)
       }

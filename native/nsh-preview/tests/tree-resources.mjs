@@ -1,9 +1,15 @@
 // Run after the NSH tree build: node --import tsx native/nsh-preview/tests/tree-resources.mjs
 import assert from 'node:assert/strict'
+import { gunzipSync } from 'node:zlib'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { Assets } from 'pixi.js'
 import { getLocalizedNodeDisplay, loadTranslations } from '../../../src/i18n/translationLoader.ts'
+import { parseTreeDataResource } from '../../../src/engine/treeDataResource.ts'
 import { fetchTreeTranslation } from '../tree/translations.ts'
+import { createLocalBuild } from '../ui/builds.ts'
+import { treeScene } from '../ui/nativeTree.ts'
+import { paintAllocation, paintBase, paintOverlay } from '../ui/paintTree.ts'
+import { createTreeSnapshot, treeEdit } from '../ui/treeEdits.ts'
 
 const source = new URL('../../../public/', import.meta.url)
 const output = new URL('../target/tree/', import.meta.url)
@@ -48,8 +54,69 @@ const indexed = new Set()
 for (const version of versions) {
   const index = `assets/dds/${version}/sprite-index.json`
   const sprites = JSON.parse(readFileSync(new URL(index, source)))
+  assert.ok(!existsSync(new URL(`data/tree-sprites-${version}.json.gz.pending`, output)))
+  const native = JSON.parse(gunzipSync(readFileSync(new URL(`data/tree-sprites-${version}.json.gz`, output))))
+  assert.deepEqual(Object.keys(native.sprites).sort(), Object.keys(sprites).sort())
+  const pages = new Set()
+  for (const [key, sprite] of Object.entries(sprites)) {
+    const path = Assets.resolver.resolve('/' + sprite.file.replace(/^\/+/, '')).src
+    const actual = native.sprites[key]
+    if (/^asset:\/tree-icons-\d+\.png$/.test(actual.file)) {
+      pages.add(actual.file)
+      assert.match(path, /\/icons\//)
+      assert.equal(actual.w, sprite.w)
+      assert.equal(actual.h, sprite.h)
+      assert.ok(actual.x > 0 && actual.y > 0 && actual.x + actual.w < 2048 && actual.y + actual.h < 2048)
+    } else assert.deepEqual(actual, { ...sprite, file: path.replace(/^\/assets\//, 'asset:/') })
+  }
+  if (process.platform === 'win32') assert.ok(pages.size, `No native atlas for ${version}`)
+  if (pages.size) {
+    for (const page of pages) assert.ok(existsSync(new URL(page.replace('asset:/', 'assets/'), output)))
+    assert.ok(new Set(Object.values(native.sprites).map(s => s.file)).size < 512, 'NSH image loader queue')
+  }
+  assert.ok(Object.keys(native.jewels).length)
+  for (const path of Object.values(native.jewels)) assert.ok(existsSync(new URL(path.slice(1), output)), path)
+  checkNativeLayers(version, native)
   assert.deepEqual(JSON.parse(readFileSync(new URL(index, output))), sprites)
   for (const sprite of Object.values(sprites)) indexed.add(sprite.file.replace(/^\/+/, ''))
+}
+function checkNativeLayers(version, assets) {
+  const tree = parseTreeDataResource(JSON.parse(readFileSync(new URL(`data/tree-web-${version}.json`, source))), version)
+  const [classId, cls] = Object.entries(tree.constants.classes).find(([, player]) => player.name === 'Witch')
+  const asc = cls.ascendancies.find(a => a.name === 'Lich')
+  const ascendancyId = asc.id || asc.name
+  const { session } = createLocalBuild(tree, { name: 'Tree', classId, ascendancyId, realm: 'cn' })
+  const snapshot = () => createTreeSnapshot(session, 'test', tree, 'en', 0, '')
+  const state = snapshot(), model = treeScene(tree, classId, ascendancyId, state.availableNodes)
+  let images = 0
+  const strokes = new Set()
+  const cx = {
+    beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes.add(this.strokeStyle) }, arc() {},
+    save() {}, translate() {}, rotate() {}, restore() {},
+    drawImage() { images++ },
+  }
+  paintBase(cx, model, assets)
+  assert.ok(images > 1000)
+  images = 0
+  const nodeId = state.availableNodes.find(id => tree.nodes[id].isAttribute)
+  const next = treeEdit(session, 'test', tree, 0, { sessionId: 'test', revision: state.revision,
+    type: 'tree.allocateWithAttribute', nodeId, selection: 2 })
+  assert.ok(next)
+  session.apply({ type: 'replace-tree-state', state: next })
+  const edited = snapshot()
+  assert.equal(edited.nodeAttributeSelections[nodeId], 2)
+  paintAllocation(cx, model, assets, edited)
+  assert.ok(images > 0 && images < 500, `An edit must not repaint every reachable node: ${images}`)
+  const drawn = images
+  const socket = Object.keys(tree.nodes).find(id => tree.nodes[id].isJewelSocket)
+  const bounds = paintOverlay(cx, model, { ...edited, searchMatchIds: [nodeId],
+    jewelRadiusPreview: { nodeId: socket, radiusIndex: 1 },
+    jewelRadiusData: { success: true, definitions: [{ index: 1, inner: 5, outer: 55, color: '^xC100FF' }], effects: [], multiplier: 1.2 },
+  }, nodeId, 0.2)
+  assert.deepEqual(bounds, { inner: 6, outer: 66 })
+  assert.ok(strokes.has('#C100FF'))
+  assert.equal(images, drawn, 'Search and hover should not reload sprites')
+  session.dispose()
 }
 for (const path of indexed) {
   const resolved = Assets.resolver.resolve('/' + path).src.slice(1)

@@ -1,10 +1,10 @@
 import { currentWindow, Window } from 'nsh/desktop'
-import { cleanup, Scroll, signal, View } from 'nsh'
+import { cleanup, effect, Scroll, signal, View } from 'nsh'
 import type { ActiveBuildSession } from '@/engine/pobBuildSession'
 import type { AgentEquipmentResult } from '@/types/agent'
 import { AgentEquipmentReport, snapshotEquipmentComparison } from './AgentEquipmentComparison'
 import { Action, Caption, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import type { EquipmentTrialTarget } from './equipmentTrial'
 import type { EquipmentSet } from '@/types/equipment'
 
@@ -18,7 +18,7 @@ export interface TrialContext {
 export function BuildEquipmentTryOn(props: TrialContext & { t: Translate; raw: string; read?: (key: string) => Promise<string | undefined | null> }) {
   const { t } = props
   const windowId = 'equipment-try-on'
-  const title = () => t('Try on current build', '在当前构筑试穿', '在目前構築試穿', '현재 빌드에 착용 비교')
+  const title = () => t('build.tryOnCurrentBuild')
   const trial = signal<Trial | null>(null)
   const result = signal<AgentEquipmentResult | null>(null)
   const selectedSlot = signal('')
@@ -105,39 +105,41 @@ export function BuildEquipmentTryOn(props: TrialContext & { t: Translate; raw: s
   }
 
   function TrialWindow() {
-    cleanup(currentWindow().on('closePress', cancel))
+    const win = currentWindow()
+    effect(() => win.set({ title: title() }))
+    cleanup(win.on('closePress', cancel))
     return <Scroll style={{ flex: 1, backgroundColor: '#10120f' }} contentStyle={{ padding: 14, gap: 8 }}>
       <View style={row}>
-        <Caption value={t('Try-on snapshot: ', '试穿快照：', '試穿快照：', '착용 비교 스냅샷: ') + trial()?.name + ' · r' + trial()?.revision} />
-        <Action label={t('Cancel try-on', '取消试穿', '取消試穿', '착용 비교 취소')} onPress={cancel} />
+        <Caption value={t('build.tryOnSnapshotLabel') + trial()?.name + ' · r' + trial()?.revision} />
+        <Action label={t('build.cancelTryOn')} onPress={cancel} />
       </View>
       <If when={stale()} else={<>
-        <If when={!result()}><Caption value={t('Calculating eligible slots with PoB2…', '正在用 PoB2 计算可用槽位…', '正在用 PoB2 計算可用欄位…', 'PoB2에서 착용 가능한 슬롯 계산 중…')} /></If>
+        <If when={!result()}><Caption value={t('build.calculatingEligibleSlotsWithPoB2Progress')} /></If>
         <If when={slots().length}>
-          <Caption value={t('Choose a target slot', '选择试穿槽位', '選擇試穿欄位', '대상 슬롯 선택')} />
+          <Caption value={t('build.chooseATargetSlot')} />
           <View style={row}>
-            {slots().map(({ id, label }) => <Action label={t('Try-on slot: ', '试穿槽位：', '試穿欄位：', '착용 비교 슬롯: ') + label}
+            {slots().map(({ id, label }) => <Action label={t('build.tryOnSlotLabel') + label}
               selected={selectedSlot() === id} disabled={props.locked || !!confirmation()} onPress={() => selectedSlot.set(id)} />)}
           </View>
         </If>
         <If when={report().length}><AgentEquipmentReport t={t} slot={selectedSlot()} candidates={report()} single /></If>
         <If when={replacement() && !confirmation()}>
-          <Action label={t('Replace selected slot…', '替换所选槽位…', '替換所選欄位…', '선택한 슬롯 교체…')}
+          <Action label={t('build.replaceSelectedSlotProgress')}
             disabled={props.locked} onPress={() => { applyFailed.set(false); confirmation.set(replacement()) }} />
         </If>
         <If when={confirmation()}>
-          <Caption value={t('Replace in current build only: ', '仅替换当前构筑：', '僅替換目前構築：', '현재 빌드에서만 교체: ')
+          <Caption value={t('build.replaceInCurrentBuildOnlyLabel')
             + trial()?.name + ' · ' + confirmation()?.slotName} />
-          <Caption value={t('Save the build separately to keep this change.', '请另外保存构筑以保留更改。', '請另外儲存構築以保留變更。', '변경을 유지하려면 빌드를 따로 저장하세요.')} />
+          <Caption value={t('build.saveTheBuildSeparatelyToKeepThisChange')} />
           <View style={row}>
-            <Action label={t('Confirm slot replacement', '确认替换槽位', '確認替換欄位', '슬롯 교체 확인')}
+            <Action label={t('build.confirmSlotReplacement')}
               disabled={props.locked} onPress={confirmReplacement} />
-            <Action label={t('Cancel slot replacement', '取消替换槽位', '取消替換欄位', '슬롯 교체 취소')} onPress={() => confirmation.set(null)} />
+            <Action label={t('build.cancelSlotReplacement')} onPress={() => confirmation.set(null)} />
           </View>
         </If>
-        <If when={applyFailed()}><Caption value={t('Could not replace the slot. Try on the item again.', '未能替换槽位，请重新试穿。', '未能替換欄位，請重新試穿。', '슬롯을 교체할 수 없습니다. 착용 비교를 다시 시작하세요.')} /></If>
+        <If when={applyFailed()}><Caption value={t('build.couldNotReplaceTheSlotTryOnTheItemAgain')} /></If>
       </>}>
-        <Caption value={t('The build changed. Start a new try-on.', '构筑已更改，请重新试穿。', '構築已變更，請重新試穿。', '빌드가 변경되었습니다. 착용 비교를 다시 시작하세요.')} />
+        <Caption value={t('build.theBuildChangedStartANewTryOn')} />
       </If>
     </Scroll>
   }
@@ -147,6 +149,6 @@ export function BuildEquipmentTryOn(props: TrialContext & { t: Translate; raw: s
       if (trial()) cancel()
       void start()
     }} />
-    <If when={!props.session}><Caption value={t('Open a build to try on this item.', '打开一个构筑后可试穿此装备。', '開啟構築後可試穿此裝備。', '착용 비교하려면 빌드를 여세요.')} /></If>
+    <If when={!props.session}><Caption value={t('build.openABuildToTryOnThisItem')} /></If>
   </View>
 }

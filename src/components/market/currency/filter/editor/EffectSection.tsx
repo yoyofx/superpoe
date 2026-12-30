@@ -50,7 +50,7 @@ export function EffectSection({ rule }: { rule: FilterPlanRule }) {
   const presets = baseInspection?.presets ?? []
   const shown = rule.effects
   const defaultStyleLabel = l('Game default', '游戏默认', '遊戲預設')
-  const summary = Object.keys(shown).length ? describeEffects(l, shown) : `${defaultStyleLabel}${l('Style', '样式', '樣式')}`
+  const summary = Object.keys(shown).length ? describeEffects(l.language(), shown) : `${defaultStyleLabel}${l('Style', '样式', '樣式')}`
   const selected = presets.find((preset) => canonicalEffects(stripPreset(preset)) === canonicalEffects(shown))
 
   function applyPreset(preset: FilterEffectPreset) {

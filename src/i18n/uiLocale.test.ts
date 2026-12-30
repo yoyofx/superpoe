@@ -2,15 +2,46 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import { LANGUAGE_OPTIONS } from '@/i18n/translationLoader'
-import { LANGUAGE_LOCALES, defineUiMessages, formatUiNumber, uiMessage } from '@/i18n/uiLocale'
+import { LANGUAGE_LOCALES, createUiTranslator, defineUiMessages, formatUiNumber, uiMessage, type Language } from '@/i18n/uiLocale'
+import { desktopMessages } from '@/i18n/desktop'
+import { marketFilterText, marketFilterTitleKey } from '@/i18n/market'
+import { defaultPotionBinding, inputLabel } from '@/i18n/inputLabels'
 import { getTranslations } from '@/i18n/useTranslation'
 
 describe('UI locale infrastructure', () => {
-  it('keeps the legacy UI catalog complete for all four languages', () => {
-    const expectedKeys = Object.keys(getTranslations('en')).sort()
-    for (const language of ['zh-rCN', 'zh-rTW', 'ko-KR'] as const) {
-      expect(Object.keys(getTranslations(language)).sort()).toEqual(expectedKeys)
+  it('keeps every desktop message nonempty with the same parameters in all four languages', () => {
+    const params = (value: string) => [...new Set(value.match(/\{\w+\}/g))].sort().join(',')
+    const invalid: string[] = []
+    for (const { value: language } of LANGUAGE_OPTIONS) {
+      const translations = getTranslations(language)
+      for (const [key, message] of Object.entries(desktopMessages)) {
+        const value = translations[key]
+        if (!value?.trim() || params(value) !== params(message.en)) invalid.push(`${language}: ${key}`)
+      }
     }
+    expect(invalid).toEqual([])
+  })
+
+  it('switches filter titles and stored input labels without translating identifiers or user text', () => {
+    let language: Language = 'en'
+    const t = createUiTranslator(desktopMessages, () => language)
+    const binding = defaultPotionBinding('life')
+    const status = marketFilterTitleKey('status', 'Status')!
+    const stats = marketFilterTitleKey('stats', 'Add a stat filter')!
+    const condition = marketFilterTitleKey('condition:sp-7', 'condition:sp-7')!
+    expect(marketFilterTitleKey('condition:sp-7', 'Seller Account')).toBeUndefined()
+    expect([t(status), inputLabel(t, binding)]).toEqual(['Trade status', 'D-pad left'])
+    language = 'zh-rCN'
+    expect([t(stats), t(status), t(condition)]).toEqual(['添加词缀', '交易状态', '筛选条件'])
+    expect(marketFilterText(language, stats)).toBe(t(stats))
+    expect(inputLabel(t, binding)).toBe('十字键左')
+    language = 'zh-rTW'
+    expect(t(stats)).toBe('新增詞綴')
+    language = 'ko-KR'
+    expect(t(condition)).toBe('필터 조건')
+    expect(t('reference.removed', { label: '{id} $&', id: 1 })).toBe('{id} $&을(를) 제거했습니다')
+    expect(binding.code).toBe('dpad:left')
+    expect(inputLabel(t, { device: 'keyboard', code: 'F1', label: 'F1' })).toBe('F1')
   })
 
   it('keeps every supported language mapped to a concrete locale', () => {

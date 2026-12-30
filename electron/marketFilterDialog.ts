@@ -1,8 +1,9 @@
+import type { MarketTranslate } from '../src/i18n/market.js'
 import { MarketStatReadOnly } from './marketStatReadOnly.js'
 import { MarketStatTierControls, type MarketStatTierView } from './marketStatTierControls.js'
 
 interface DialogOptions {
-  text: (en: string, cn: string, tw: string, ko: string) => string
+  text: MarketTranslate
   beforeOpen: () => void
   changed: () => void
   closePicker: () => void
@@ -161,13 +162,13 @@ export class MarketFilterDialog {
       line.className = 'sp-market-stat-context-line'
       line.append(title)
       if (view.canScope) {
-        const toggle = this.button(view.all ? this.options.text('Show related stats', '仅看相关词缀', '僅看相關詞綴', '관련 속성만 보기')
-          : this.options.text('View all stats', '查看全部词缀', '查看全部詞綴', '모든 속성 보기'), view.toggle, 'sp-market-stat-scope-toggle')
+        const toggle = this.button(view.all ? this.options.text('market.showRelatedStats')
+          : this.options.text('market.viewAllStats'), view.toggle, 'sp-market-stat-scope-toggle')
         toggle.setAttribute('aria-pressed', String(view.all))
         toggle.disabled = view.busy
         line.append(toggle)
       }
-      if (view.retry) line.append(this.button(this.options.text('Retry', '重试', '重試', '다시 시도'), view.retry))
+      if (view.retry) line.append(this.button(this.options.text('common.retry'), view.retry))
       this.statScope.replaceChildren(line)
       if (view.hint) {
         const hint = document.createElement('div')
@@ -180,9 +181,8 @@ export class MarketFilterDialog {
         const warning = document.createElement('div')
         warning.className = 'sp-market-stat-context-warning'
         const message = document.createElement('span')
-        message.textContent = this.options.text(`${view.outside.length} selected stats may not apply to this item.`,
-          `${view.outside.length} 项已选条件可能不适用于当前物品。`, `${view.outside.length} 項已選條件可能不適用於目前物品。`, `${view.outside.length}개 선택한 속성이 현재 아이템에 적용되지 않을 수 있습니다.`)
-        const clear = this.button(this.options.text('Clear these conditions', '清理这些条件', '清理這些條件', '해당 조건 제거'), view.cleanup, 'sp-market-stat-cleanup')
+        message.textContent = this.options.text('market.unrelatedStatsWarning', { count: view.outside.length })
+        const clear = this.button(this.options.text('market.clearTheseConditions'), view.cleanup, 'sp-market-stat-cleanup')
         clear.disabled = view.busy
         warning.append(message, clear)
         this.statScope.append(warning)
@@ -198,7 +198,7 @@ export class MarketFilterDialog {
       if (flagged && !note) {
         note = document.createElement('small')
         note.className = 'sp-market-stat-outside-note'
-        note.textContent = this.options.text('May not apply', '可能不适用', '可能不適用', '적용되지 않을 수 있음')
+        note.textContent = this.options.text('market.mayNotApply')
         const label = row.querySelector('.filter-title')
         if (label) label.append(note)
       } else if (!flagged) note?.remove()
@@ -355,17 +355,17 @@ export class MarketFilterDialog {
     const copy = document.createElement('div')
     copy.className = 'sp-market-unified-toolbar-copy'
     const copyTitle = document.createElement('strong')
-    copyTitle.textContent = l('Filter mode', '筛选模式', '篩選模式', '필터 모드')
+    copyTitle.textContent = l('market.filterMode')
     this.toolbarDetail = document.createElement('span')
     copy.append(copyTitle, this.toolbarDetail)
     const modes = document.createElement('div')
     modes.className = 'sp-market-unified-mode-switch'
     modes.setAttribute('role', 'group')
-    modes.setAttribute('aria-label', l('Filter mode', '筛选模式', '篩選模式', '필터 모드'))
+    modes.setAttribute('aria-label', l('market.filterMode'))
     this.modeButtons.clear()
     const entries: Array<[FilterMode, string]> = [
-      ['official', l('Official search', '官方搜索', '官方搜尋', '공식 검색')],
-      ['enhanced', l('Market enhanced', '集市增强', '集市增強', '거래소 강화')],
+      ['official', l('market.officialSearch')],
+      ['enhanced', l('market.marketEnhanced')],
     ]
     for (const [mode, label] of entries) {
       const button = this.button('', () => this.setMode(mode), `sp-market-unified-mode sp-market-unified-mode-${mode}`)
@@ -391,23 +391,23 @@ export class MarketFilterDialog {
     root.dataset.superpoeFilterLoading = 'true'
     root.setAttribute('aria-busy', 'true')
     root.setAttribute('aria-hidden', 'true')
-    root.setAttribute('aria-label', l('Market enhanced filters', '集市增强筛选', '集市增強篩選', '거래소 강화 필터'))
+    root.setAttribute('aria-label', l('market.marketEnhancedFilters'))
     root.hidden = true
     root.inert = true
 
     const drawerBar = document.createElement('div')
     drawerBar.className = 'sp-market-drawer-bar'
     drawerBar.hidden = true
-    const drawerBack = this.button(`← ${l('Back', '返回', '返回', '뒤로')}`, () => this.close(false), 'sp-market-drawer-back')
-    drawerBack.setAttribute('aria-label', l('Back to official search', '返回官方搜索', '返回官方搜尋', '공식 검색으로 돌아가기'))
+    const drawerBack = this.button(`← ${l('market.back')}`, () => this.close(false), 'sp-market-drawer-back')
+    drawerBack.setAttribute('aria-label', l('market.backToOfficialSearch'))
     const drawerTitle = document.createElement('div')
     drawerTitle.className = 'sp-market-drawer-title'
     const drawerTitleMain = document.createElement('strong')
-    drawerTitleMain.textContent = l('Enhanced market search', '集市搜索增强', '市集搜尋增強', '거래소 검색 강화')
+    drawerTitleMain.textContent = l('market.enhancedMarketSearch')
     const drawerTitleHint = document.createElement('span')
-    drawerTitleHint.textContent = l('Reuses official query fields without duplicating filter state', '复用官方查询条件，不复制筛选状态', '復用官方查詢條件，不複製篩選狀態', '공식 검색 조건을 재사용하며 필터 상태를 복제하지 않습니다')
+    drawerTitleHint.textContent = l('market.reusesOfficialQueryFieldsWithoutDuplicating')
     drawerTitle.append(drawerTitleMain, drawerTitleHint)
-    const drawerSearch = this.button(l('Search', '搜索', '搜尋', '검색'), () => this.runOfficialSearch(),
+    const drawerSearch = this.button(l('common.search'), () => this.runOfficialSearch(),
       'sp-market-drawer-search sp-market-unified-search')
     drawerBar.append(drawerBack, drawerTitle, drawerSearch)
     this.drawerBar = drawerBar
@@ -422,12 +422,9 @@ export class MarketFilterDialog {
     const tip = document.createElement('div')
     tip.className = 'sp-market-unified-tip'
     const tipLabel = document.createElement('strong')
-    tipLabel.textContent = l('Tip', '使用提示', '使用提示', '사용 팁')
+    tipLabel.textContent = l('market.tip')
     const hint = document.createElement('span')
-    hint.textContent = l('Choose the item type or base first, then set conditions and stats. Stat options will match the selected type and base.',
-      '建议先选物品类型与底材，再设置条件筛选和属性筛选；属性选项会依据已选类型、底材自动匹配。',
-      '建議先選物品類型與基底，再設定條件篩選和屬性篩選；屬性選項會依所選類型、基底自動匹配。',
-      '아이템 유형이나 기본 아이템을 먼저 선택한 뒤 조건과 속성을 설정하세요. 속성 옵션은 선택한 유형과 기본 아이템에 맞춰 자동으로 표시됩니다.')
+    hint.textContent = l('market.chooseTheItemTypeOrBaseFirstThenSet')
     tip.append(tipLabel, hint)
     titleCopy.append(tip)
     titleRow.append(titleCopy)
@@ -436,7 +433,7 @@ export class MarketFilterDialog {
     const tabs = document.createElement('nav')
     tabs.className = 'sp-market-unified-tabs'
     tabs.setAttribute('role', 'tablist')
-    tabs.setAttribute('aria-label', l('Filter sections', '筛选分组', '篩選分組', '필터 그룹'))
+    tabs.setAttribute('aria-label', l('market.filterSections'))
     subnav.append(tabs)
     header.append(titleRow, subnav)
 
@@ -448,23 +445,23 @@ export class MarketFilterDialog {
 
     const conditionNavigation = document.createElement('nav')
     conditionNavigation.className = 'sp-market-condition-nav'
-    conditionNavigation.setAttribute('aria-label', l('Jump to filter group', '定位筛选分组', '定位篩選分組', '필터 그룹으로 이동'))
+    conditionNavigation.setAttribute('aria-label', l('market.jumpToFilterGroup'))
     conditionNavigation.hidden = true
     this.conditionNavigation = conditionNavigation
 
     const loading = document.createElement('div')
     loading.className = 'sp-market-unified-loading'
     loading.setAttribute('role', 'status')
-    loading.textContent = l('Loading filters…', '正在加载筛选条件…', '正在載入篩選條件…', '필터 불러오는 중…')
+    loading.textContent = l('market.loadingFiltersProgress')
     loading.hidden = true
     this.loading = loading
 
     this.panels.clear()
     this.tabs.clear()
     const entries: Array<[FilterTab, string]> = [
-      ['items', l('Item search', '物品搜索', '物品搜尋', '아이템 검색')],
-      ['conditions', l('Conditions', '条件筛选', '條件篩選', '조건 필터')],
-      ['stats', l('Stats', '属性筛选', '屬性篩選', '속성 필터')],
+      ['items', l('market.itemSearch')],
+      ['conditions', l('market.conditions')],
+      ['stats', l('market.stats')],
     ]
     for (const [id, label] of entries) {
       const panel = document.createElement('section')
@@ -546,7 +543,7 @@ export class MarketFilterDialog {
 
     if (!hasStats) {
       const unavailable = document.createElement('p')
-      unavailable.textContent = l('Stats are unavailable on this page. Refresh and retry.', '当前页面未加载属性筛选，请刷新后重试。', '目前頁面未載入屬性篩選，請重新整理後重試。', '속성 필터를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.')
+      unavailable.textContent = l('market.statsAreUnavailableOnThisPageRefreshAndRetry')
       this.panels.get('stats')!.append(unavailable)
     }
 
@@ -554,12 +551,12 @@ export class MarketFilterDialog {
     footer.className = 'sp-market-picker-footer'
     const status = document.createElement('span')
     status.className = 'sp-market-picker-status'
-    status.textContent = l('Changes apply immediately', '条件即时生效', '條件即時生效', '조건이 즉시 적용됩니다')
+    status.textContent = l('market.changesApplyImmediately')
     footer.append(
       status,
-      this.button(l('Back to official search', '返回官方搜索', '返回官方搜尋', '공식 검색으로 돌아가기'),
+      this.button(l('market.backToOfficialSearch'),
         () => this.setMode('official'), 'sp-market-unified-done'),
-      this.button(l('Search', '搜索', '搜尋', '검색'), () => this.runOfficialSearch(),
+      this.button(l('common.search'), () => this.runOfficialSearch(),
         'sp-market-picker-done sp-market-unified-search'),
     )
     this.footer = footer
@@ -661,7 +658,7 @@ export class MarketFilterDialog {
     this.root.setAttribute('role', drawer ? 'dialog' : 'region')
     if (drawer) this.root.setAttribute('aria-modal', 'true')
     else this.root.removeAttribute('aria-modal')
-    this.drawerBack?.setAttribute('aria-label', this.options.text('Back to official search', '返回官方搜索', '返回官方搜尋', '공식 검색으로 돌아가기'))
+    this.drawerBack?.setAttribute('aria-label', this.options.text('market.backToOfficialSearch'))
     if (this.drawerBar) this.drawerBar.hidden = !drawer
     if (this.footer) this.footer.hidden = drawer
     if (this.toolbar) this.toolbar.hidden = drawer
@@ -714,10 +711,8 @@ export class MarketFilterDialog {
     if (this.toolbar) this.toolbar.dataset.mode = this.mode
     if (this.toolbarDetail) {
       this.toolbarDetail.textContent = this.mode === 'enhanced'
-        ? this.options.text('Enhanced filters are open. Official query fields are still used.',
-          '增强筛选已打开，仍使用官方查询字段。', '增強篩選已開啟，仍使用官方查詢欄位。', '강화 필터가 열려 있으며 공식 검색 필드를 그대로 사용합니다.')
-        : this.options.text('Showing the original marketplace search fields.',
-          '当前显示原版集市搜索条件。', '目前顯示原版集市搜尋條件。', '기존 거래소 검색 조건을 표시합니다.')
+        ? this.options.text('market.enhancedFiltersAreOpenOfficialQueryFieldsAre')
+        : this.options.text('market.showingTheOriginalMarketplaceSearchFields')
     }
   }
 

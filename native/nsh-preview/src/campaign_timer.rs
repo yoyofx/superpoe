@@ -23,21 +23,20 @@ const STORE: &str = "campaign-timer-v1.json";
 #[cfg(test)]
 mod headless;
 
-pub struct Request(Action, HostCall);
+pub struct Request(Action, u64, HostCall);
 
 impl Request {
     pub fn apply(self, timer: &Mutex<CampaignTimer>, tracking_enabled: bool) {
-        let Self(action, call) = self;
+        let Self(action, pressed, call) = self;
         if !tracking_enabled && matches!(action, Action::Start | Action::Resume) {
             return call.reject("Enable campaign tracking before starting the timer");
         }
         let mut timer = timer.lock().unwrap_or_else(|error| error.into_inner());
-        let now = now_ms();
-        call.reply(timer.apply(action, now).map(|()| timer.snapshot(now)));
+        call.reply(timer.apply(action, pressed).map(|()| timer.snapshot(now_ms())));
     }
 
     pub fn unavailable(self) {
-        self.1.reject("Campaign timer is unavailable");
+        self.2.reject("Campaign timer is unavailable");
     }
 }
 
@@ -53,10 +52,10 @@ pub fn register(
         call.resolve(timer.snapshot(now_ms()));
     });
     host.handle(COMMANDS[1], move |mut call| {
-        let Ok(action) = serde_json::from_value(call.take_data()) else {
+        let Ok((action, delay)) = crate::campaign_log::timer_input(call.take_data()) else {
             return call.reject("Invalid campaign timer action");
         };
-        enqueue(Request(action, call));
+        enqueue(Request(action, now_ms().saturating_sub(delay), call));
     });
     let completed = timer.clone();
     bind(host, COMMANDS[2], move |_| {

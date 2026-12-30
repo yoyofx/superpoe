@@ -5,9 +5,10 @@ import type { EquipmentModifierGroup } from '@/types/equipment'
 import { Action, Caption } from './controls'
 import { EquipmentArt } from './EquipmentGrid'
 import { marketModifierDescription } from './marketModifierDescription'
+import { marketModifier, marketText } from './marketTranslation'
 import type { Language } from '@/i18n/translationLoader'
 import type { EquipmentHint } from './EquipmentTooltip'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 
 export interface EquipmentDetailTarget {
   id: string
@@ -24,7 +25,7 @@ const detailSection = { gap: 5, padding: 10, borderRadius: 12, backgroundColor: 
 
 export function createEquipmentDetailWindow(t: Translate, reportError: (error: unknown) => void, language: () => Language) {
   const selected = signal<EquipmentDetailTarget | null>(null)
-  const title = () => t('SuperPoE2 · Equipment Details', 'SuperPoE2 · 装备详情', 'SuperPoE2 · 裝備詳情', 'SuperPoE2 · 장비 상세 정보')
+  const title = () => t('equipment.superPoE2EquipmentDetails')
   cleanup(() => Window.get(windowId)?.close())
 
   function DetailWindow() {
@@ -42,10 +43,10 @@ export function createEquipmentDetailWindow(t: Translate, reportError: (error: u
     })
     const groups = computed(() => {
       const labels: Record<EquipmentModifierGroup, string> = {
-        enchant: t('Enchantments', '附魔', '附魔', '인챈트'),
-        rune: t('Rune modifiers', '符文词缀', '符文詞綴', '룬 속성'),
-        implicit: t('Implicit modifiers', '固定词缀', '固定詞綴', '고정 속성'),
-        explicit: t('Explicit modifiers', '显性词缀', '顯性詞綴', '명시 속성'),
+        enchant: t('equipment.enchantments'),
+        rune: t('equipment.runeModifiers'),
+        implicit: t('common.implicitModifiers'),
+        explicit: t('common.explicitModifiers'),
       }
       return (Object.keys(labels) as EquipmentModifierGroup[]).map((group) => ({
         label: labels[group], modifiers: item()?.modifiers?.filter((modifier) => modifier.group === group) ?? [],
@@ -72,52 +73,52 @@ export function createEquipmentDetailWindow(t: Translate, reportError: (error: u
         <EquipmentArt name={selected()?.name ?? ''} baseType={selected()?.baseType ?? ''} size={54} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={{ color: rarityColors[rarity().toLowerCase()] ?? '#f2dcad', fontSize: 19, fontWeight: '600' }}>
-            {selected()?.name ?? ''}
+            {marketText(t, selected()?.name)}
           </Text>
-          <Caption value={(selected()?.baseType ?? '') + (rarity() ? ' · ' + rarity() : '')} />
+          <Caption value={marketText(t, selected()?.baseType) + (rarity() ? ' · ' + marketText(t, rarity()) : '')} />
         </View>
-        <Action label="×" accessibilityLabel={t('Close equipment details', '关闭装备详情', '關閉裝備詳情', '장비 상세 정보 닫기')}
+        <Action label="×" accessibilityLabel={t('equipment.closeEquipmentDetails')}
           onPress={() => win.close()} />
       </View>
-      <If when={!detail()}><Caption value={t('Loading equipment details…', '正在读取装备详情…', '正在讀取裝備詳情…', '장비 상세 정보를 읽는 중…')} /></If>
+      <If when={!detail()}><Caption value={t('equipment.loadingEquipmentDetailsProgress')} /></If>
       <If when={detail() && !hint()}>
-        <Caption value={t('Could not read equipment details.', '无法读取装备详情。', '無法讀取裝備詳情。', '장비 상세 정보를 읽을 수 없습니다.')} />
+        <Caption value={t('equipment.couldNotReadEquipmentDetails')} />
       </If>
       <If when={hint()}>
         <Scroll style={{ flex: 1 }} contentStyle={{ gap: 10, paddingRight: 8 }}>
           <If when={item()?.itemLevel || item()?.quality}><View style={detailSection}>
-            <If when={item()?.itemLevel}><Caption value={t('Item level: ', '物品等级：', '物品等級：', '아이템 레벨: ') + item()?.itemLevel} /></If>
-            <If when={item()?.quality}><Caption value={t('Quality: ', '品质：', '品質：', '퀄리티: ') + item()?.quality} /></If>
+            <If when={item()?.itemLevel}><Caption value={t('common.itemLevelLabel') + item()?.itemLevel} /></If>
+            <If when={item()?.quality}><Caption value={t('common.qualityLabel') + item()?.quality} /></If>
           </View></If>
           {groups().map(({ label, modifiers }) => <View style={detailSection}>
             <Caption value={label} />
             {modifiers.map(({ text }) => {
               const description = () => marketModifierDescription(language(), text)
               return <View style={{ gap: 2 }}>
-                <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{text}</Text>
+                <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{marketModifier(t, text)}</Text>
                 <If when={description()}><Text style={{ color: '#bababa', fontSize: 12 }}>{description()}</Text></If>
               </View>
             })}
           </View>)}
           <If when={hint()?.affixTiers?.length}>
             <View style={detailSection}>
-              <Caption value={t('Affix tiers', '词缀等级', '詞綴等級', '접사 등급')} />
+              <Caption value={t('equipment.affixTiers')} />
               {(hint()?.affixTiers ?? []).map((tier) => <Text style={{ color: '#b7b7ff', fontSize: 14 }}>{tier}</Text>)}
             </View>
           </If>
           <View style={detailSection}>
-            <Caption value={t('Equipment sources', '装备来源', '裝備來源', '장비 출처')} />
+            <Caption value={t('equipment.equipmentSources')} />
             {(hint()?.sources ?? []).map((source) => <Caption value={source} />)}
             <If when={hint()?.tags.length}>
-              <Caption value={t('Tags: ', '标签：', '標籤：', '태그: ') + (hint()?.tags ?? []).join(' · ')} />
+              <Caption value={t('equipment.tagsLabel') + (hint()?.tags ?? []).join(' · ')} />
             </If>
             <If when={hint()?.note}>
-              <Caption value={t('Note: ', '备注：', '備註：', '메모: ') + hint()?.note} />
+              <Caption value={t('equipment.noteLabel') + hint()?.note} />
             </If>
           </View>
           <If when={hint()?.text && !hint()?.snapshot}>
             <View style={detailSection}>
-              <Caption value={t('Item text', '装备原文', '裝備原文', '장비 원문')} />
+              <Caption value={t('equipment.itemText')} />
               <Text style={{ color: '#eef3fc', fontSize: 13 }}>{hint()?.text ?? ''}</Text>
             </View>
           </If>

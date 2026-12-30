@@ -1,9 +1,10 @@
+import type { MarketTranslate } from '../src/i18n/market.js'
 import { enrichOfficialItemCandidates, filterOfficialMarketCandidates, localizeOfficialItemCandidate, officialItemCandidateRarity, officialMarketCandidatePage, type OfficialMarketCandidate } from '../src/engine/marketOfficialSuggestions.js'
 import type { OfficialFilterSnapshot } from './marketFilterAdapter.js'
 import { localizeMarketCategory } from '../src/engine/marketCategoryTranslation.js'
 
 interface ItemSearchOptions {
-  text: (en: string, cn: string, tw: string, ko: string) => string
+  text: MarketTranslate
   localize: (source: string) => string
   itemAliases: (source: string) => readonly string[]
   data: () => Promise<{ catalog: unknown; categories: Array<[string, string]> }>
@@ -39,7 +40,7 @@ export class MarketItemSearch {
     const l = options.text
     this.search.className = 'sp-market-item-query'
     this.search.type = 'search'
-    this.search.placeholder = l('Search item names or base types…', '搜索物品名称或底材…', '搜尋物品名稱或基底…', '아이템 이름 또는 기본 유형 검색…')
+    this.search.placeholder = l('market.searchItemNamesOrBaseTypesProgress')
     this.search.setAttribute('aria-label', this.search.placeholder)
     const search = () => { this.batches = 1; this.pendingScrollTop = undefined; this.results.scrollTop = 0; this.render() }
     this.search.addEventListener('input', (event) => { if (!(event instanceof InputEvent) || !event.isComposing) search() })
@@ -50,7 +51,7 @@ export class MarketItemSearch {
     this.count.className = 'sp-market-picker-count sp-market-item-count'
     this.count.setAttribute('aria-live', 'polite')
     this.results.className = 'sp-market-item-results'
-    this.results.setAttribute('aria-label', l('Matching items', '匹配物品', '符合的物品', '일치하는 아이템'))
+    this.results.setAttribute('aria-label', l('market.matchingItems'))
     const searchField = document.createElement('div')
     searchField.className = 'sp-market-item-query-field'
     const searchIcon = document.createElement('span')
@@ -133,7 +134,7 @@ export class MarketItemSearch {
       this.ready = true
     } catch {
       if (request !== this.request || !this.host.isConnected) return
-      this.notice = this.options.text('Items could not be loaded. Retry.', '物品加载失败，请重试。', '物品載入失敗，請重試。', '아이템을 불러오지 못했습니다. 다시 시도하세요.')
+      this.notice = this.options.text('market.itemsCouldNotBeLoadedRetry')
     }
     this.results.setAttribute('aria-busy', 'false')
     this.render()
@@ -143,12 +144,12 @@ export class MarketItemSearch {
     if (!this.state) return
     const l = this.options.text
     this.selection.textContent = this.state.selectionLabel
-      ? `${l('Selected', '已选物品', '已選物品', '선택됨')} · ${this.options.localize(this.state.selectionLabel)}` : ''
+      ? `${l('market.selectedItem')} · ${this.options.localize(this.state.selectionLabel)}` : ''
     const scope = this.state.itemScope
-    const labels = [scope?.category ? localizeMarketCategory(scope.category, this.options.localize(scope.categoryLabel || scope.category), l) : '',
+    const labels = [scope?.category ? localizeMarketCategory(scope.category, this.options.localize(scope.categoryLabel || scope.category), l.language()) : '',
       scope?.rarity ? this.options.localize(scope.rarityLabel || scope.rarity) : ''].filter(Boolean)
-    this.scope.textContent = labels.length ? `${l('Search within', '搜索范围', '搜尋範圍', '검색 범위')} · ${labels.join(' · ')}`
-      : l('All item types and rarities', '全部类型与稀有度', '全部類型與稀有度', '모든 유형 및 희귀도')
+    this.scope.textContent = labels.length ? `${l('market.searchWithin')} · ${labels.join(' · ')}`
+      : l('market.allItemTypesAndRarities')
     // A selection only changes card state. Keep the result nodes, focus and
     // scroll container intact through official Vue updates and delayed scans.
     const resultsSignature = JSON.stringify([this.ready, this.notice, this.search.value, this.batches, scope, this.candidates])
@@ -168,21 +169,20 @@ export class MarketItemSearch {
     if (this.notice) fragment.append(this.element('div', 'sp-market-picker-notice', this.notice))
     if (!this.ready) {
       if (this.notice) {
-        const retry = this.element('button', '', l('Retry', '重试', '重試', '다시 시도')) as HTMLButtonElement
+        const retry = this.element('button', '', l('common.retry')) as HTMLButtonElement
         retry.type = 'button'
         retry.addEventListener('click', () => { this.notice = ''; void this.load(this.state!.token) })
         fragment.append(retry)
-      } else this.count.textContent = l('Loading items…', '正在加载物品…', '正在載入物品…', '아이템 불러오는 중…')
+      } else this.count.textContent = l('market.loadingItemsProgress')
     } else {
       const matches = filterOfficialMarketCandidates(this.candidates, this.search.value, '', scope)
       const shown = officialMarketCandidatePage(matches, this.batches)
-      this.count.textContent = `${matches.length} ${l('matches', '项匹配', '項符合', '개 일치')} · ${shown.length} ${l('shown', '项已显示', '項已顯示', '개 표시')}`
-      if (!matches.length) fragment.append(this.element('div', 'sp-market-picker-count', l(
-        'No matching items. Change the keyword or filters.', '没有匹配物品，请修改关键词或筛选条件。', '沒有符合的物品，請修改關鍵字或篩選條件。', '일치하는 아이템이 없습니다. 키워드나 필터를 변경하세요.')))
+      this.count.textContent = `${matches.length} ${l('market.matches')} · ${shown.length} ${l('market.shown')}`
+      if (!matches.length) fragment.append(this.element('div', 'sp-market-picker-count', l('market.noMatchingItemsChangeTheKeywordOrFilters')))
       const grid = this.element('div', 'sp-market-picker-grid')
       const rarityLabels: Record<string, string> = {
-        base: l('Base type', '底材', '基底', '기본 유형'), normal: l('Normal', '普通', '普通', '일반'),
-        magic: l('Magic', '魔法', '魔法', '마법'), rare: l('Rare', '稀有', '稀有', '희귀'), unique: l('Unique', '暗金／传奇', '傳奇', '고유'),
+        base: l('market.baseType'), normal: l('node.type.normal'),
+        magic: l('market.magic'), rare: l('market.rare'), unique: l('market.uniqueItem'),
       }
       for (const candidate of shown) {
         const card = this.element('button', 'sp-market-item-option') as HTMLButtonElement
@@ -201,7 +201,7 @@ export class MarketItemSearch {
       }
       fragment.append(grid)
       if (shown.length < matches.length) {
-        const more = this.element('button', 'sp-market-item-more', l('Load more', '加载更多', '載入更多', '더 보기')) as HTMLButtonElement
+        const more = this.element('button', 'sp-market-item-more', l('market.loadMore')) as HTMLButtonElement
         more.type = 'button'; more.addEventListener('click', () => { this.batches++; this.render() }); fragment.append(more)
       }
     }
@@ -226,7 +226,7 @@ export class MarketItemSearch {
       this.state = result
       this.signature = this.signatureFor(result)
     } catch {
-      if (request === this.request) this.notice = this.options.text('Selection failed. Please retry.', '选择失败，请重试。', '選擇失敗，請重試。', '선택하지 못했습니다. 다시 시도하세요.')
+      if (request === this.request) this.notice = this.options.text('market.selectionFailedPleaseRetry')
     } finally {
       this.busy = false
       if (request === this.request && this.host.isConnected) {

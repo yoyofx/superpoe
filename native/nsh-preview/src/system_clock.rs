@@ -58,7 +58,13 @@ pub fn register_appearance(host: &HostChannel, root: &Path) {
     let path = root.join("timer-appearance.v1.json");
     let reader = path.clone();
     crate::bind(host, APPEARANCE_COMMANDS[0], move |_| {
-        serde_json::to_value(read_appearance(&reader)?).map_err(|error| error.to_string())
+        #[cfg(windows)]
+        let double_click_ms = unsafe {
+            windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime()
+        };
+        #[cfg(target_os = "macos")]
+        let double_click_ms = (objc2_app_kit::NSEvent::doubleClickInterval() * 1000.0).ceil();
+        Ok(json!({"appearance": read_appearance(&reader)?, "doubleClickMs": double_click_ms}))
     });
     let writes = Mutex::new(());
     crate::bind(host, APPEARANCE_COMMANDS[1], move |value| {

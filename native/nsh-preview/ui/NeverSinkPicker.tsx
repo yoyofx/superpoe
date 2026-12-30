@@ -2,9 +2,8 @@ import { cleanup, host, Scroll, signal, View } from 'nsh'
 import { fallbackNeverSinkCatalog, loadNeverSinkCatalog, normalizeNeverSinkCatalog, type NeverSinkAsset } from '@/engine/neverSinkCatalog'
 import { validateLiveFilterBase } from '@/engine/filterPlanPreview'
 import { NEVER_SINK_TIERS, parseNeverSinkTier } from '@/components/market/currency/filter/shared/neversink'
-import type { Language } from '@/i18n/translationLoader'
 import { Action, Caption, row } from './controls'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
 import { LiveFilterPickerDialog } from './LiveFilterPickerDialog'
 
 export interface NeverSinkBase { name: string; text: string }
@@ -14,7 +13,7 @@ const knownNames = new Set(fallback.assets.map(asset => asset.name))
 const knownTier = (asset: NeverSinkAsset) => knownNames.has(asset.name)
 const cacheMaxAge = 6 * 60 * 60_000
 
-export function NeverSinkPicker(props: { t: Translate; language: Language; locked: boolean; onUse: (file: NeverSinkBase) => void; onClose: () => void }) {
+export function NeverSinkPicker(props: { t: Translate; locked: boolean; onUse: (file: NeverSinkBase) => void; onClose: () => void }) {
   const { t } = props
   const catalog = signal(fallback)
   const loading = signal(false)
@@ -74,31 +73,31 @@ export function NeverSinkPicker(props: { t: Translate; language: Language; locke
     if (source === 'github') return `NeverSink · GitHub · ${version}`
     if (source === 'jsdelivr') return `NeverSink · jsDelivr · ${version}`
     if (source === 'cache') return stale
-      ? t('NeverSink · Last known catalog', 'NeverSink · 上次可用档位', 'NeverSink · 上次可用檔位', 'NeverSink · 마지막 목록')
-      : t('NeverSink · Cached catalog', 'NeverSink · 缓存档位', 'NeverSink · 快取檔位', 'NeverSink · 캐시 목록')
-    return t('NeverSink · Built-in tiers', 'NeverSink · 内置档位', 'NeverSink · 內建檔位', 'NeverSink · 기본 등급')
+      ? t('liveFilter.neverSinkLastKnownCatalog')
+      : t('liveFilter.neverSinkCachedCatalog')
+    return t('liveFilter.neverSinkBuiltInTiers')
   }
 
-  return <LiveFilterPickerDialog title={t('NeverSink filter download', 'NeverSink 过滤器下载', 'NeverSink 篩選器下載', 'NeverSink 필터 다운로드')} onClose={props.onClose}>
+  return <LiveFilterPickerDialog title={t('liveFilter.neverSinkFilterDownload')} onClose={props.onClose}>
     <View style={{ flex: 1, minHeight: 0, gap: 8 }}>
     <View style={row}>
       <Caption value={catalogLabel()} />
-      <Action label={t('Refresh NeverSink list', '刷新 NeverSink 列表', '重新整理 NeverSink 清單', 'NeverSink 목록 새로고침')}
+      <Action label={t('liveFilter.refreshNeverSinkList')}
         disabled={loading() || props.locked} onPress={() => void load(true)} />
-      <Action label={t('Close NeverSink list', '关闭 NeverSink 列表', '關閉 NeverSink 清單', 'NeverSink 목록 닫기')} onPress={props.onClose} />
+      <Action label={t('liveFilter.closeNeverSinkList')} onPress={props.onClose} />
     </View>
-    <Caption value={t('Download a tier to use as the preview base.', '下载档位后用作当前预览的底滤。', '下載檔位後用作目前預覽的底濾。', '등급을 내려받아 미리보기의 기본 필터로 사용합니다.')} />
-    <If when={loading()}><Caption value={t('Checking NeverSink catalog…', '正在检查 NeverSink 档位…', '正在檢查 NeverSink 檔位…', 'NeverSink 목록 확인 중…')} /></If>
-    <If when={downloading()}><Caption value={t('Downloading and checking the filter…', '正在下载并校验过滤器…', '正在下載並驗證過濾器…', '필터를 내려받아 확인하는 중…')} /></If>
+    <Caption value={t('liveFilter.downloadATierToUseAsThePreviewBase')} />
+    <If when={loading()}><Caption value={t('liveFilter.checkingNeverSinkCatalogProgress')} /></If>
+    <If when={downloading()}><Caption value={t('liveFilter.downloadingAndCheckingTheFilterProgress')} /></If>
     <If when={downloadError()}><Caption value={downloadError()} /></If>
     <Scroll style={{ flex: 1 }}>
       <View style={{ gap: 5 }}>
         {catalog().assets.map(asset => {
-          const { code, label } = NEVER_SINK_TIERS[parseNeverSinkTier(asset.name)!]
+          const { code, labelKey, descriptionKey } = NEVER_SINK_TIERS[parseNeverSinkTier(asset.name)!]
           return <View style={row}>
-            <Action label={t(`Download ${code}`, `下载 ${code}`, `下載 ${code}`, `${code} 다운로드`)}
+            <Action label={t('liveFilter.downloadTier', { code })}
               disabled={!!downloading() || props.locked} onPress={() => void download(asset)} />
-            <Caption value={props.language === 'zh-rCN' ? label.cn : props.language === 'zh-rTW' ? label.tw : label.en} />
+            <View style={{ flex: 1 }}><Caption value={t(labelKey)} /><Caption value={t(descriptionKey)} /></View>
           </View>
         })}
       </View>

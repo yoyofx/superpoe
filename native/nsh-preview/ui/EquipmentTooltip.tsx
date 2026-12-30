@@ -1,7 +1,8 @@
 import { cleanup, computed, effect, signal, Text, View } from 'nsh'
 import { Tooltip } from 'nsh/base'
 import type { EquipmentItem } from '@/types/equipment'
-import type { Translate } from './editors'
+import type { Translate } from '@/i18n/desktop'
+import { marketText } from './marketTranslation'
 
 export interface EquipmentHint {
   rarity: string
@@ -45,14 +46,14 @@ export function EquipmentTooltip(props: {
   }
   effect(() => { void changeOpen(isOpen()) })
 
-  const label = () => t('Equipment hint: ', '装备提示：', '裝備提示：', '장비 설명: ') + props.name
+  const label = () => t('equipment.equipmentHintLabel') + props.name
   const metadata = computed(() => {
     const hint = details()
     if (!hint) return ''
     return [
       ...hint.sources,
-      ...(hint.tags.length ? [t('Tags: ', '标签：', '標籤：', '태그: ') + hint.tags.join(' · ')] : []),
-      ...(hint.note ? [t('Note: ', '备注：', '備註：', '메모: ') + hint.note] : []),
+      ...(hint.tags.length ? [t('equipment.tagsLabel') + hint.tags.join(' · ')] : []),
+      ...(hint.note ? [t('equipment.noteLabel') + hint.note] : []),
     ].join('\n')
   })
 
@@ -61,21 +62,21 @@ export function EquipmentTooltip(props: {
       borderWidth: 1, borderColor: '#806841', borderRadius: 6, backgroundColor: '#10120f' }}>
       <Text style={{ color: '#f2dcad', fontSize: 15, fontWeight: '600', numberOfLines: 2 }}>{props.name}</Text>
       <Text style={{ color: '#b7ac98', fontSize: 12, numberOfLines: 1 }}>
-        {props.baseType}{details()?.rarity ? ' · ' + details()!.rarity : ''}
+        {props.baseType}{details()?.rarity ? ' · ' + marketText(t, details()!.rarity) : ''}
       </Text>
       <If when={details()?.text}>
         <Text style={{ color: '#d3ccb9', fontSize: 12, numberOfLines: 22 }}>{details()?.text ?? ''}</Text>
       </If>
       <If when={details()?.affixTiers?.length}>
         <Text style={{ color: '#b7b7ff', fontSize: 12, numberOfLines: 8 }}>
-          {t('Affix tiers', '词缀等级', '詞綴等級', '접사 등급') + '\n' + (details()?.affixTiers ?? []).join('\n')}
+          {t('equipment.affixTiers') + '\n' + (details()?.affixTiers ?? []).join('\n')}
         </Text>
       </If>
       <If when={metadata()}><Text style={{ color: '#b7ac98', fontSize: 12, numberOfLines: 8 }}>{metadata()}</Text></If>
       <If when={!details()}>
         <Text style={{ color: '#b7ac98', fontSize: 12 }}>{failed()
-          ? t('Could not read equipment details.', '无法读取装备详情。', '無法讀取裝備詳情。', '장비 상세 정보를 읽을 수 없습니다.')
-          : t('Loading equipment details…', '正在读取装备详情…', '正在讀取裝備詳情…', '장비 상세 정보를 읽는 중…')}</Text>
+          ? t('equipment.couldNotReadEquipmentDetails')
+          : t('equipment.loadingEquipmentDetailsProgress')}</Text>
       </If>
     </View>
   </Tooltip>

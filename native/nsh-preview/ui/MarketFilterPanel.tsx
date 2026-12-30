@@ -1,142 +1,232 @@
-import { cleanup, computed, effect, keymap, List, signal, View, type ListRef } from 'nsh'
+import { marketItemRarities } from '@/i18n/market'
+import { cleanup, computed, effect, keymap, List, Scroll, signal, Text, View, type InputRef, type ListRef } from 'nsh'
+import { Button } from 'nsh/base'
 import { currentWindow } from 'nsh/desktop'
 import type { Language } from '@/i18n/translationLoader'
 import type { MarketStatTier } from '@/engine/marketStatTiers'
 import { filterScope } from './marketFilterScope'
 import { marketModifierDescription } from './marketModifierDescription'
+import { filterOption, filterTitle, marketCategory, marketGroup, marketSelection, marketText, tierText } from './marketTranslation'
 import type { MarketFilterTab } from '@/types/marketFilter'
 import type { FilterOption, FilterRow, FilterSnapshot, StatSection } from '../market-filter-page'
 import { Action, Caption, Field, row } from './controls'
-import type { Translate } from './editors'
+import { Command as ToolbarButton } from './WorkbenchShell'
+import type { Translate } from '@/i18n/desktop'
 
 export interface FilterReply { action: string; snapshot: FilterSnapshot }
-type Mode = 'list' | 'edit' | 'options' | 'add' | 'operator' | 'tiers'
+type Mode = 'list' | 'options' | 'add' | 'operator' | 'tiers'
 type Section = 'all' | StatSection
+type Command = Record<string, unknown>
+
+const itemOrder = ['category', 'price', 'rarity', 'status', 'ilvl', 'quality']
+const rank = (item: FilterRow) => {
+  const index = itemOrder.indexOf(item.field ?? '')
+  return index < 0 ? itemOrder.length : index
+}
+const validNumber = (s: string) => !s || (/^-?\d+(\.\d+)?$/.test(s) && Number.isFinite(Number(s)))
 
 export function MarketFilterPanel(props: {
   t: Translate; language: Language; locked: boolean; reply: FilterReply | null;
-  send: (command: Record<string, unknown>, after?: Record<string, unknown>[]) => void;
+  send: (command: Command, after?: Command[]) => void;
+  initialTab: MarketFilterTab; onTab: (tab: MarketFilterTab) => void;
   canMonitor: boolean; close: () => void
 }) {
   const { t } = props
-  const tab = signal<MarketFilterTab>('items')
+  const tab = signal<MarketFilterTab>(props.initialTab)
   const mode = signal<Mode>('list')
   const view = signal<FilterSnapshot | null>(null)
   const choices = signal<FilterSnapshot | null>(null)
   const active = signal<FilterRow | null>(null)
   const term = signal('')
+  const conditionQuery = signal('')
   const offset = signal(0)
   const section = signal<Section>('all')
   const optionGroup = signal('')
-  const collapsed = signal(false)
+  const showCategories = signal(false)
   const folded = signal<Record<string, boolean>>({})
-  const isFolded = (header: FilterRow) => folded()[header.token] ?? !!header.collapsed
+  const locked = () => props.locked
   const itemPicker = computed(() => view()?.rows.find(item => item.field === 'items' && item.kind === 'choice'))
+  const statPicker = computed(() => view()?.rows.find(item => item.field === 'stats' && !item.disabled
+    && !view()?.rows.some(group => group.token === item.groupToken && group.disabled)))
   const headers = computed(() => view()?.rows.filter(item => item.tab === tab() && (item.kind === 'section' || item.kind === 'group')) ?? [])
+  const isFolded = (header: FilterRow) => !(tab() === 'conditions' && conditionQuery().trim())
+    && (folded()[header.token] ?? (header.kind === 'section' && !!header.collapsed))
   const visibleRows = computed(() => {
     const hidden = new Set(headers().filter(isFolded).map(header => header.token))
-    const rows = (view()?.rows ?? []).filter(item => item.tab === tab() && item.token !== itemPicker()?.token && !hidden.has(item.groupToken ?? ''))
-    if (tab() !== 'items') return rows
-    const order = ['category', 'rarity', 'status', 'ilvl', 'quality', 'price']
-    const rank = (item: FilterRow) => {
-      const index = order.indexOf(item.field ?? '')
-      return index < 0 ? order.length : index
-    }
-    return rows.sort((a, b) => rank(a) - rank(b))
+    const quick = tab() === 'items' ? itemPicker() : tab() === 'stats' ? statPicker() : undefined
+    const rows = (view()?.rows ?? []).filter(item => item.tab === tab() && item.token !== quick?.token && !hidden.has(item.groupToken ?? ''))
+    if (tab() === 'items') return rows.sort((a, b) => rank(a) - rank(b))
+    const query = conditionQuery().trim().toLowerCase()
+    if (tab() !== 'conditions' || !query) return rows
+    const matches = (item: FilterRow) => `${filterTitle(t, item)} ${item.label}`.toLowerCase().includes(query)
+    const groups = new Set(headers().filter(matches).map(header => header.token))
+    const matching = rows.filter(item => item.kind !== 'section' && (groups.has(item.groupToken ?? '') || matches(item)))
+    const parents = new Set(matching.map(item => item.groupToken))
+    const tokens = new Set(matching.map(item => item.token))
+    return rows.filter(item => item.kind === 'section' ? parents.has(item.token) : tokens.has(item.token))
   })
   let filterList: ListRef | undefined
   function jumpTo(header: FilterRow) {
     folded.set({ ...folded(), [header.token]: false })
-    const index = visibleRows().findIndex(row => row.token === header.token)
+    const index = visibleRows().findIndex(item => item.token === header.token)
     if (index >= 0) filterList?.scrollToIndex({ index, animated: false })
   }
   let optionList: ListRef | undefined
+  let pickerInput: InputRef | undefined
+  const pickerFocused = signal(false)
   const allStats = signal(false)
   const scope = computed(() => filterScope(view()?.context))
   const outside = computed(() => [...new Set((view()?.rows ?? []).flatMap(item =>
     item.statId && scope().outside(item.statId) ? [item.statId] : []))])
   const tiers = computed(() => scope().tiers(active()?.statId))
   const uniqueScope = () => scope().kind === 'unique' && !allStats()
-  const sectionNames: Record<StatSection, string> = {
-    prefix: t('Prefixes', '前缀', '前綴', '접두어'), suffix: t('Suffixes', '后缀', '後綴', '접미어'),
-    other: t('Other', '其他', '其他', '기타'), unique: t('Item properties', '自身属性', '自身屬性', '고유 속성'),
-    implicit: t('Base implicits', '基底固定属性', '基底固定屬性', '기본 고정 속성'),
-  }
+  const sectionNames = computed<Record<StatSection, string>>(() => ({
+    prefix: t('market.prefixes'), suffix: t('market.suffixes'),
+    other: t('common.other'), unique: t('market.itemProperties'),
+    implicit: t('market.baseImplicits'),
+  }))
   const scopeLabel = () => {
     const current = scope()
-    if (current.kind === 'all') return t('All item stats', '全部物品词缀', '全部物品詞綴', '모든 아이템 속성')
-    const suffix = !current.ids ? t('Unknown scope · showing all', '未知范围 · 显示全部', '未知範圍 · 顯示全部', '범위 미확인 · 전체 표시')
-      : !current.complete ? t('Partial catalog', '目录不完整', '目錄不完整', '부분 목록') : ''
-    return [current.label, suffix].filter(Boolean).join(' · ')
+    if (current.kind === 'all') return t('market.allItemStats')
+    const suffix = !current.ids ? t('market.unknownScopeShowingAll')
+      : !current.complete ? t('market.partialCatalog') : ''
+    const context = view()?.context
+    return [marketSelection(t, context) || marketCategory(t, context), suffix].filter(Boolean).join(' · ')
   }
-  const scopeToggle = () => allStats() ? t('Use item scope', '按物品筛选', '按物品篩選', '아이템 범위 적용')
-    : t('Show all stats', '查看全部词缀', '查看全部詞綴', '모든 속성 보기')
-  const min = signal('')
-  const max = signal('')
-  const value = signal('')
+  const scopeToggle = () => allStats() ? t('market.useItemScope')
+    : t('market.showAllStats')
+
+  // Only unsent fields are local. Rows with the same stat ID can have different tokens.
+  const drafts = signal<Record<string, FilterRow>>({})
+  const draft = (item: FilterRow) => drafts()[item.token] ?? item
+  function stage(item: FilterRow, changes: Partial<FilterRow>) {
+    const next = { ...drafts() }
+    const edit = { ...draft(item), ...changes }
+    if ((['min', 'max', 'weight', 'value'] as const).every(key => (edit[key] ?? '') === (item[key] ?? ''))) delete next[item.token]
+    else next[item.token] = edit
+    drafts.set(next)
+  }
+  const pending = computed(() => {
+    const commands: Command[] = []
+    for (const edit of Object.values(drafts())) {
+      const item = view()?.rows.find(row => row.token === edit.token)!
+      const min = edit.min?.trim() ?? ''
+      const max = edit.max?.trim() ?? ''
+      const weight = edit.weight?.trim() ?? ''
+      if (!validNumber(min) || !validNumber(max) || !validNumber(weight) || (min && max && Number(min) > Number(max))) {
+        return { commands, invalid: item }
+      }
+      if (item.rangeToken && (min !== (item.min ?? '') || max !== (item.max ?? ''))) {
+        commands.push({ action: item.kind === 'group' ? 'stat-group-range' : 'set-range', token: item.rangeToken, textRange: { min, max } })
+      }
+      if (item.weight != null && weight !== item.weight) commands.push({ action: 'set-weight', token: item.token, value: weight })
+      if (item.kind === 'text' && edit.value !== item.value) commands.push({ action: 'set-text', token: item.token, value: edit.value?.trim() ?? '' })
+    }
+    return { commands, invalid: null }
+  })
+  const dirty = computed(() => Object.keys(drafts()).length > 0)
+  const blocked = () => locked() || !!pending().invalid
+  function commit(...after: Command[]) {
+    if (blocked()) return
+    const commands = [...pending().commands, ...after]
+    if (commands.length) props.send(commands[0], commands.slice(1))
+    else drafts.set({})
+  }
+  const send = (action: string, extra = {}) => commit({ action, ...extra })
   const refreshOptions = signal(false)
+  const cursor = signal(-1)
+  const acceptFirst = signal(false)
   let inputTimer: ReturnType<typeof setTimeout> | undefined
   cleanup(() => clearTimeout(inputTimer))
-  const list = () => {
+  function list() {
     clearTimeout(inputTimer)
     refreshOptions.set(false)
+    acceptFirst.set(false)
+    cursor.set(-1)
     term.set('')
     active.set(null)
     choices.set(null)
     mode.set('list')
   }
-  const changeTab = (next: MarketFilterTab) => { tab.set(next); list() }
-  function back() {
-    if (props.locked) return
-    if (mode() === 'list') return props.close()
-    if (mode() === 'tiers' || mode() === 'operator' || (mode() === 'options' && active()?.rangeToken)) {
-      mode.set('edit')
-    } else list()
+  function changeTab(next: MarketFilterTab) {
+    list()
+    tab.set(next)
+    props.onTab(next)
+    if (next !== 'conditions') pickerInput?.focus()
+    filterList?.scrollToOffset({ offset: 0, animated: false })
   }
-  // Native inputs do not bubble KeyDown. Scope this binding to the mounted
-  // panel and its focused window, including the option search field.
+  function back() {
+    if (locked()) return
+    if (mode() !== 'list') list()
+    else if (tab() === 'conditions' && conditionQuery()) conditionQuery.set('')
+    else if (dirty()) drafts.set({})
+    else props.close()
+  }
   const window = currentWindow()
   effect(() => {
-    if (!props.locked && window.state()?.focused) keymap.bind('escape', back, { when: 'always' })
+    if (!locked() && window.state()?.focused) {
+      keymap.bind('escape', back, { when: 'always' })
+      keymap.bind('mod+enter', () => submit('search'), { when: 'always' })
+    }
   })
-  const send = (action: string, extra = {}) => props.send({ action, ...extra })
-  const mutate = (action: string, extra = {}) => send(action, { token: active()?.token, ...extra })
+  // Windows text fields consume raw key events. Bind only for the picker, never range inputs.
+  effect(() => {
+    if (pickerFocused() && mode() === 'options') {
+      keymap.bind('up', () => moveCursor(-1), { when: 'always', repeat: true })
+      keymap.bind('down', () => moveCursor(1), { when: 'always', repeat: true })
+    }
+  })
   let lastReply: FilterReply | null = null
   let requestedTerm = ''
+  let pickerLanguage = props.language
+  effect(() => {
+    if (pickerLanguage === props.language) return
+    pickerLanguage = props.language
+    if (mode() === 'options') findOptions(term())
+  })
   effect(() => {
     const reply = props.reply
     if (!reply || reply === lastReply) return
     lastReply = reply
     if (reply.action === 'options') {
-      if (!active() || requestedTerm !== term().trim()) return
+      if (mode() !== 'options' || requestedTerm !== term().trim() || refreshOptions()) return
       choices.set(reply.snapshot)
-      collapsed.set(false)
-      mode.set('options')
-      if (reply.snapshot.options.length) optionList?.scrollToIndex({ index: 0, animated: false })
-    } else {
-      if (reply.snapshot.context && JSON.stringify(reply.snapshot.context) !== JSON.stringify(view()?.context)) allStats.set(false)
-      view.set(reply.snapshot)
-      if (reply.action === 'poll') return
-      if (reply.action === 'clear') folded.set({})
-      if (mode() === 'options' && active()?.field === 'stats' && (reply.action === 'select' || reply.action === 'stat-remove')) {
-        const picker = reply.snapshot.rows.find(row => row.field === 'stats' && row.groupToken === active()?.groupToken)
-        if (picker && !picker.disabled) {
-          active.set(picker)
-          choices.set(null)
-          refreshOptions.set(true)
-          return
-        }
-      }
-      list()
+      cursor.set(term().trim() ? firstChoice() : -1)
+      if (reply.snapshot.options.length) optionList?.scrollToIndex({ index: Math.max(cursor(), 0), animated: false })
+      return
     }
+    // A poll started just before the user typed must not replace their edit target.
+    if (reply.action === 'poll' && (mode() !== 'list' || dirty())) return
+    if (JSON.stringify(reply.snapshot.context) !== JSON.stringify(view()?.context)) allStats.set(false)
+    drafts.set({})
+    view.set(reply.snapshot)
+    if (reply.action === 'poll') return
+    if (reply.action === 'clear') { folded.set({}); conditionQuery.set('') }
+    if (mode() === 'options' && active()?.field === 'stats' && ['select', 'stat-remove', 'set-range', 'set-weight'].includes(reply.action)) {
+      const picker = reply.snapshot.rows.find(row => row.field === 'stats' && row.groupToken === active()?.groupToken)
+      if (picker && !picker.disabled) {
+        active.set(picker)
+        // Keep the current page and reveal the newly added stat's range inputs.
+        const page = choices()
+        if (page && (reply.action === 'select' || reply.action === 'stat-remove')) {
+          const updated = page.options.map(option => ({ ...option, selected: matchingStats(option).length > 0 }))
+          const added = updated.findIndex((option, i) => option.selected && !page.options[i].selected)
+          choices.set({ ...page, options: updated })
+          if (added >= 0) optionList?.scrollToIndex({ index: added, animated: false })
+        }
+        cursor.set(-1)
+        return
+      }
+    }
+    list()
   })
-  // Do not replace the target of an in-progress edit when the official page refreshes.
   const timer = setInterval(() => {
-    if (!props.locked && mode() === 'list') send('poll')
+    if (!locked() && mode() === 'list' && !dirty()) props.send({ action: 'poll' })
   }, 2600)
   cleanup(() => clearInterval(timer))
 
   function openOptions(start: number, part: Section = section()) {
+    if (locked() || !active()) return
     clearTimeout(inputTimer)
     refreshOptions.set(false)
     const field = active()?.field
@@ -144,277 +234,346 @@ export function MarketFilterPanel(props: {
     offset.set(start)
     section.set(part)
     requestedTerm = term().trim()
-    mutate('options', { term: requestedTerm, offset: start, picker, section: part, group: optionGroup(),
-      ids: picker === 'stats' && !allStats() ? scope().ids ?? null : null,
-      language: props.language })
+    props.send({ action: 'options', token: active()!.token, term: requestedTerm, offset: start, picker, section: part, group: optionGroup(),
+      ids: picker === 'stats' && !allStats() ? scope().ids ?? null : null, language: props.language })
   }
   effect(() => {
-    if (refreshOptions() && !props.locked && mode() === 'options') openOptions(offset())
+    if (refreshOptions() && !locked() && mode() === 'options') openOptions(0)
   })
   function findOptions(text: string) {
+    clearTimeout(inputTimer)
+    refreshOptions.set(false)
+    acceptFirst.set(false)
+    cursor.set(-1)
     term.set(text)
     offset.set(0)
     choices.set(null)
-    clearTimeout(inputTimer)
-    inputTimer = setTimeout(() => refreshOptions.set(true), 240)
+    inputTimer = setTimeout(() => refreshOptions.set(true), 150)
   }
-  function findItem(text: string, immediate = false) {
-    const item = itemPicker()
-    if (!item || item.disabled) return
+  function openPicker(item: FilterRow, text?: string) {
+    if (item.disabled) return
+    // A newly mounted Windows input can take autoFocus before its focus handler is attached.
+    pickerFocused.set(true)
     active.set(item)
+    showCategories.set(false)
     optionGroup.set('')
     section.set('all')
     mode.set('options')
-    findOptions(text)
-    if (immediate && !props.locked) openOptions(0)
+    if (text != null) findOptions(text)
+    else {
+      pickerInput?.focus()
+      openOptions(0)
+    }
   }
   function toggleScope() {
     allStats.set(!allStats())
     if (mode() === 'options') openOptions(0, 'all')
   }
-  function edit(item: FilterRow) {
-    active.set(item)
-    min.set(item.min ?? '')
-    max.set(item.max ?? '')
-    value.set(item.weight ?? item.value ?? '')
-    term.set('')
-    section.set('all')
-    optionGroup.set('')
-    if (item.kind === 'toggle') return mutate('set-toggle', { checked: !item.checked })
-    if (item.kind === 'select' || (item.kind === 'choice' && !item.rangeToken)) return openOptions(0)
-    mode.set('edit')
+  function matchingStats(option: FilterOption) {
+    return view()?.rows.filter(row => row.kind === 'stat' && row.groupToken === active()?.groupToken && row.statId === option.statId) ?? []
   }
   function selectedStat(option: FilterOption) {
-    if (!option.statId) return
-    const matches = view()?.rows.filter(row => row.kind === 'stat' && row.groupToken === active()?.groupToken && row.statId === option.statId)
-    return matches?.length === 1 ? matches[0] : undefined
+    if (!option.statId || !option.selected) return
+    const matches = matchingStats(option)
+    return matches.length === 1 ? matches[0] : undefined
   }
   function choose(option: FilterOption) {
-    if (mode() === 'add') return send('stat-group-add', { key: option.key })
-    if (mode() === 'operator') return mutate('stat-group-operator', { key: option.key })
-    if (active()?.kind === 'select') return mutate('set-select', { value: option.key })
+    if (blocked() || option.disabled) return
+    const key = option.key
+    const token = active()?.token
+    if (mode() === 'add') return send('stat-group-add', { key })
+    if (mode() === 'operator') return send('stat-group-operator', { token, key })
+    if (active()?.kind === 'select') return send('set-select', { token, value: key })
     if (active()?.field === 'stats' && option.selected) {
       const stat = selectedStat(option)
       if (stat) send('stat-remove', { token: stat.token })
       return
     }
-    if (active()?.field === 'items') return mutate('select', { key: option.key })
-    mutate(option.selected ? 'deselect' : 'select', { key: option.key })
+    send(option.selected && active()?.field !== 'items' ? 'deselect' : 'select', { token, key })
   }
-  const validNumber = (s: string) => !s.trim() || (/^-?\d+(\.\d+)?$/.test(s.trim()) && Number.isFinite(Number(s)))
-  const validRange = () => validNumber(min()) && validNumber(max()) && (!min().trim() || !max().trim() || Number(min()) <= Number(max()))
-  const validEdit = () => validRange() && (active()?.weight == null || validNumber(value()))
-  const monitorLabel = t('Search & monitor', '搜索并监控', '搜尋並監控', '검색 후 감시')
-  function applyEdit(submit?: 'search' | 'monitor') {
-    const item = active()
-    if (!item || props.locked || !validEdit()) return
-    const edits: Record<string, unknown>[] = []
-    if (item.rangeToken && (min().trim() !== (item.min ?? '') || max().trim() !== (item.max ?? ''))) {
-      edits.push({ action: item.kind === 'group' ? 'stat-group-range' : 'set-range', token: item.rangeToken,
-        textRange: { min: min().trim(), max: max().trim() } })
-    }
-    if (hasValue() && value().trim() !== (item.weight ?? item.value ?? '')) {
-      edits.push({ action: item.weight != null ? 'set-weight' : 'set-text', token: item.token, value: value().trim() })
-    }
-    if (submit) edits.push({ action: submit })
-    if (!edits.length) return list()
-    props.send(edits[0], edits.slice(1))
-  }
-  const label = (item: FilterRow) => {
-    let suffix = item.value || ''
-    if (item.min || item.max) suffix += ` ${item.min || '…'}–${item.max || '…'}`
-    if (item.weight) suffix += ' × ' + item.weight
-    if (item.checked) suffix += ' ✓'
-    if (item.disabled) suffix += t(' (off)', '（停用）', '（停用）', ' (꺼짐)')
-    if (scope().outside(item.statId)) suffix += t(' (outside scope)', '（范围外）', '（範圍外）', ' (범위 밖)')
-    return item.label + (suffix ? ': ' + suffix.trim() : '')
-  }
-  const tabs = [
-    ['items', t('Item search', '物品搜索', '物品搜尋', '아이템 검색')],
-    ['conditions', t('Conditions', '条件筛选', '條件篩選', '조건 필터')],
-    ['stats', t('Stats', '属性筛选', '屬性篩選', '속성')],
-  ] as const
-  const group = () => active()?.kind === 'group'
-  const canToggle = () => group() || active()?.kind === 'stat'
-  const hasValue = () => active()?.kind === 'text' || active()?.weight != null
   const options = () => (mode() === 'options' ? choices() : view())?.options ?? []
+  const selectable = (option: FilterOption) => !option.disabled && (!option.selected || active()?.field === 'items')
+  const firstChoice = () => options().findIndex(selectable)
+  function moveCursor(step: number) {
+    if (locked()) return
+    const start = cursor() < 0 && step < 0 ? options().length : cursor()
+    for (let i = start + step; i >= 0 && i < options().length; i += step) {
+      if (!selectable(options()[i])) continue
+      cursor.set(i)
+      optionList?.scrollToIndex({ index: i, viewPosition: 0.5, animated: false })
+      break
+    }
+  }
+  function acceptChoice() {
+    if (!choices()) {
+      acceptFirst.set(!!term().trim())
+      if (!locked()) openOptions(0)
+      return
+    }
+    const option = options()[cursor()]
+    if (!option || !selectable(option) || blocked()) return
+    if (active()?.field === 'stats') pickerInput?.setSelection(0, term().length)
+    choose(option)
+  }
+  effect(() => {
+    if (acceptFirst() && choices() && !locked()) {
+      acceptFirst.set(false)
+      acceptChoice()
+    }
+  })
+  const selectingItem = () => mode() === 'options' && active()?.field === 'items' && (!!term().trim() || cursor() >= 0)
+  const canSubmit = () => !blocked() && !!view() && (!selectingItem() || cursor() >= 0)
+  function submit(action: 'search' | 'monitor') {
+    if (!canSubmit()) return
+    if (selectingItem()) commit({ action: 'select', token: active()?.token, key: options()[cursor()].key }, { action })
+    else send(action)
+  }
+  const tabs = computed(() => [
+    ['items', t('market.itemSearch')],
+    ['conditions', t('market.conditions')],
+    ['stats', t('market.stats')],
+  ] as const)
+  const label = (item: FilterRow) => {
+    const suffix = item.field === 'category' ? marketCategory(t, view()?.context, item.value) : marketText(t, item.value)
+    return filterTitle(t, item) + (suffix ? ': ' + suffix : '') + (item.checked ? ' ✓' : '')
+  }
   const rowDescription = (item: FilterRow) => item.kind === 'stat'
     ? marketModifierDescription(props.language, item.statId, item.label.replace(/^#\d+ · /, '')) : undefined
   const optionDescription = (option: FilterOption) => option.description || (active()?.field === 'stats'
-    ? marketModifierDescription(props.language, option.statId ?? option.label, option.label.replace(/^.*? · /, '')) : undefined)
-  const locked = () => props.locked
-  const itemSearch = () => tab() === 'items' && (mode() === 'list' || (mode() === 'options' && active()?.field === 'items'))
-  const rarityLabels: Record<string, string> = {
-    base: t('Base type', '底材', '基底', '기본 유형'), normal: t('Normal', '普通', '普通', '일반'),
-    magic: t('Magic', '魔法', '魔法', '마법'), rare: t('Rare', '稀有', '稀有', '희귀'), unique: t('Unique', '暗金／传奇', '傳奇', '고유'),
-  }
-  return <View style={{ gap: 6 }}>
-    <If when={mode() === 'list' || itemSearch()}>
-      <View style={row}>
-        {tabs.map(([key, text]) => <Action label={key === 'items' ? text : text + ' · ' + (view()?.active?.[key] ?? 0)}
-          selected={tab() === key} disabled={locked()} onPress={() => changeTab(key)} />)}
-      </View>
-      <View style={row}>
-        <Action label={t('Refresh filters', '刷新筛选', '重新整理篩選', '필터 새로고침')} disabled={locked()} onPress={() => send('view')} />
-        <Action label={t('Clear filters', '清空筛选', '清除篩選', '필터 초기화')} disabled={locked() || !view()} onPress={() => send('clear')} />
-        <Action label={t('Search marketplace', '搜索集市', '搜尋市集', '거래소 검색')} disabled={locked() || !view()} onPress={() => send('search')} />
-        <If when={props.canMonitor}><Action label={monitorLabel} disabled={locked() || !view()} onPress={() => send('monitor')} /></If>
-      </View>
-    </If>
-    <If when={itemSearch() && !!itemPicker()}>
-      <View style={row}>
-        <Caption value={itemPicker()?.value || t('No item selected', '尚未选择物品', '尚未選擇物品', '선택한 아이템 없음')} />
-        <If when={!!itemPicker()?.selectedKey}>
-          <Action label={t('Clear item', '清除物品', '清除物品', '아이템 지우기')} disabled={locked() || !!itemPicker()?.disabled}
-            onPress={() => send('deselect', { token: itemPicker()?.token, key: itemPicker()?.selectedKey })} />
-        </If>
-      </View>
-      <View style={row}>
-        <Field label={t('Search item names or base types', '搜索物品名称或底材', '搜尋物品名稱或基底', '아이템 이름 또는 기본 유형 검색')}
-          disabled={!!itemPicker()?.disabled || (locked() && mode() !== 'options')} value={term()} onChange={text => findItem(text)} onSubmit={() => findItem(term(), true)} />
-        <Action label={t('Find items', '查找物品', '尋找物品', '아이템 찾기')} disabled={locked() || !!itemPicker()?.disabled} onPress={() => findItem(term(), true)} />
-      </View>
-      <Caption value={t('Search within', '搜索范围', '搜尋範圍', '검색 범위') + ' · ' +
-        ([view()?.context?.categoryLabel, view()?.context?.rarityLabel].filter(Boolean).join(' · ') || t('All items', '全部物品', '全部物品', '모든 아이템'))} />
-    </If>
-    <If when={mode() === 'list'} else={<View style={row}>
-      <Action label={t('Back to filters', '返回筛选', '返回篩選', '필터로 돌아가기')} disabled={locked()} onPress={back} />
-      <Caption value={active()?.label ?? t('Add stat group', '新增属性组', '新增屬性組', '속성 그룹 추가')} />
-      <If when={mode() === 'options' && active()?.field === 'stats'}>
-        <Caption value={scopeLabel()} />
-        <If when={!!scope().ids}><Action label={scopeToggle()} disabled={locked()} onPress={toggleScope} /></If>
+    ? marketModifierDescription(props.language, option.statId, option.label) : undefined)
+  const quickPicker = () => mode() === 'options' ? active() : tab() === 'items' ? itemPicker() : tab() === 'stats' ? statPicker() : undefined
+  const quickLabel = () => quickPicker()?.field === 'items' ? t('market.searchItemNamesOrBaseTypes')
+    : quickPicker()?.field === 'stats' ? t('market.quickStatSearch')
+    : t('market.findOption')
+  const searchLabel = () => selectingItem() ? t('market.selectAndSearch')
+    : dirty() ? t('market.applyAndSearch') : t('market.searchMarketplace')
+  const apply = () => commit()
+  function Fields(props: { item: FilterRow }) {
+    const item = () => props.item
+    const title = () => ' · ' + filterTitle(t, item())
+    const disabled = () => locked() || !!item().disabled
+    return <View style={{ ...row, gap: 4, flexGrow: 1 }}>
+      <If when={!!item().rangeToken}>
+        <Field compact label={t('market.filterMinimum') + title()} placeholder={t('market.min')}
+          value={draft(item()).min ?? ''} onChange={min => stage(item(), { min })} onSubmit={apply} disabled={disabled()} />
+        <Field compact label={t('market.filterMaximum') + title()} placeholder={t('market.max')}
+          value={draft(item()).max ?? ''} onChange={max => stage(item(), { max })} onSubmit={apply} disabled={disabled()} />
       </If>
-    </View>}>
-      <If when={tab() === 'stats'}>
+      <If when={item().weight != null}>
+        <Field compact label={t('market.statWeight') + title()} placeholder={t('market.weight')}
+          value={draft(item()).weight ?? ''} onChange={weight => stage(item(), { weight })} onSubmit={apply} disabled={disabled()} />
+      </If>
+      <If when={item().kind === 'text'}>
+        <Field label={t('market.filterText') + title()} placeholder={filterTitle(t, item())}
+          value={draft(item()).value ?? ''} onChange={value => stage(item(), { value })} onSubmit={apply} disabled={disabled()} />
+      </If>
+    </View>
+  }
+  const compact = signal(false)
+  const short = signal(false)
+  const categoriesVisible = () => !short() || showCategories()
+  const categoryLabel = () => {
+    const part = section()
+    return [marketGroup(t, optionGroup()), part === 'all' ? '' : sectionNames()[part]].filter(Boolean).join(' · ')
+      || t('market.categories')
+  }
+  const strip = { flexDirection: 'row', alignItems: 'center', gap: 4 } as const
+  return <View style={{ flex: 1, minHeight: 0, gap: 6, padding: 8 }} onLayout={({ bounds }) => {
+    compact.set(bounds.size.width < 420)
+    short.set(bounds.size.height < 450)
+  }}>
+    <Scroll style={{ flexShrink: 1, maxHeight: '55%' }} contentStyle={{ gap: 5 }}>
+      <Scroll horizontal style={{ height: 32 }} contentStyle={strip}>
+        {tabs().map(([key, text]) => <Action label={key === 'items' ? text : text + ' · ' + (view()?.active?.[key] ?? 0)}
+          selected={tab() === key} disabled={locked()} onPress={() => changeTab(key)} />)}
+      </Scroll>
+      <If when={mode() !== 'list' && mode() !== 'options'}>
         <View style={row}>
-          <Action label={t('Add stat group', '新增属性组', '新增屬性組', '속성 그룹 추가')} disabled={locked() || !view()?.options.length} onPress={() => mode.set('add')} />
+          <Action label={t('market.backToFilters')} disabled={locked()} onPress={back} />
+          <Caption value={active() ? filterTitle(t, active()!) : t('market.addStatGroup')} />
+        </View>
+      </If>
+      <If when={(mode() === 'list' || mode() === 'options') && !!quickPicker()}>
+        <View style={strip}>
+          <If when={mode() === 'options'}><ToolbarButton compact icon="ChevronLeft" label={t('market.backToFilters')} disabled={locked()} onPress={back} /></If>
+          <Field label={quickLabel()} value={term()} autoFocus
+            inputRef={field => { pickerInput = field }} submitBehavior="submit"
+            onFocus={() => pickerFocused.set(true)} onBlur={() => pickerFocused.set(false)}
+            disabled={!!quickPicker()?.disabled || (locked() && mode() !== 'options')}
+            onChange={text => {
+              if (mode() === 'list') openPicker(quickPicker()!, text)
+              else if (!text && (active()?.field === 'items' || active()?.token === statPicker()?.token)) list()
+              else findOptions(text)
+            }} onSubmit={() => mode() === 'list' ? openPicker(quickPicker()!) : acceptChoice()} />
+          <If when={mode() === 'list'} else={<ToolbarButton compact icon="X" label={t('market.clearKeyword')} disabled={locked() || !term()} onPress={() => { findOptions(''); pickerInput?.focus() }} />}>
+            <Action label={tab() === 'items' ? t('market.findItems') : filterTitle(t, statPicker()!)}
+              disabled={blocked() || !!quickPicker()?.disabled} onPress={() => openPicker(quickPicker()!)} />
+          </If>
+        </View>
+      </If>
+      <If when={tab() === 'items' && mode() === 'list' && !!itemPicker()}>
+        <View style={row}>
+          <If when={!!itemPicker()?.selectedKey}>
+            <Caption color="#e3cc9d" value={marketSelection(t, view()?.context, itemPicker()?.value)} />
+            <Action label={t('market.clearItem')} disabled={blocked() || !!itemPicker()?.disabled}
+              onPress={() => send('deselect', { token: itemPicker()?.token, key: itemPicker()?.selectedKey })} />
+          </If>
+          <Caption value={t('market.searchWithin') + ' · ' +
+            ([marketCategory(t, view()?.context), marketText(t, view()?.context?.rarityLabel || view()?.context?.rarity)].filter(Boolean).join(' · ') || t('market.allItems'))} />
+        </View>
+      </If>
+      <If when={tab() === 'stats' && (mode() === 'list' || (mode() === 'options' && scope().kind !== 'all'))}>
+        <View style={row}>
           <Caption value={scopeLabel()} />
           <If when={!!scope().ids}><Action label={scopeToggle()} disabled={locked()} onPress={toggleScope} /></If>
-          <If when={outside().length > 0}>
-            <Action label={t('Remove outside stats', '移除范围外词缀', '移除範圍外詞綴', '범위 밖 속성 제거') + ` (${outside().length})`}
-              disabled={locked()} onPress={() => send('prune', { statIds: outside() })} />
+          <If when={mode() === 'list'}>
+            <Action label={t('market.addStatGroup')} disabled={blocked() || !view()?.options.length} onPress={() => mode.set('add')} />
+            <If when={outside().length > 0}>
+              <Action label={t('market.removeOutsideStats') + ` (${outside().length})`}
+                disabled={blocked()} onPress={() => send('prune', { statIds: outside() })} />
+            </If>
           </If>
         </View>
       </If>
-      <If when={tab() === 'conditions' && headers().length > 1}>
-        <View style={row}>
-          {headers().map(header => <Action label={header.label} disabled={locked()} onPress={() => jumpTo(header)} />)}
+      <If when={mode() === 'list' && tab() === 'conditions'}>
+        <View style={strip}>
+          <Field label={t('market.findACondition')} value={conditionQuery()} autoFocus
+            onChange={text => { conditionQuery.set(text); filterList?.scrollToOffset({ offset: 0, animated: false }) }} />
+          <If when={!!conditionQuery()}><ToolbarButton compact icon="X" label={t('market.clearKeyword')} onPress={() => conditionQuery.set('')} /></If>
         </View>
+        <If when={!conditionQuery().trim() && headers().length > 1}>
+          <Scroll horizontal style={{ height: 32 }} contentStyle={strip}>{headers().map(header => <Action label={filterTitle(t, header)} onPress={() => jumpTo(header)} />)}</Scroll>
+        </If>
+        <If when={!!conditionQuery() && !visibleRows().length}><Caption value={t('market.noMatchingConditions')} /></If>
       </If>
-      <List each={visibleRows()} ref={view => { filterList = view }} keyExtractor={(item: FilterRow) => item.token}
-        estimatedItemSize={44} style={{ height: tab() === 'stats' ? 260 : 300 }}>
-        {(item: () => FilterRow) => <View style={{ gap: 4 }}>
-          <View style={row}>
-            <If when={item().kind === 'section' || item().kind === 'group'}>
-              <Action label={(isFolded(item()) ? '▸ ' : '▾ ') + label(item())} selected={true}
-                onPress={() => folded.set({ ...folded(), [item().token]: !isFolded(item()) })} />
-            </If>
-            <If when={item().kind === 'section'} else={<Action label={item().kind === 'group' ? t('Edit group', '编辑组', '編輯群組', '그룹 편집') : label(item())}
-              disabled={locked() || (!!item().disabled && !['stat', 'group'].includes(item().kind))}
-              onPress={() => edit(item())} />}>
-              <Action label={item().disabled ? t('Enable group', '启用组', '啟用群組', '그룹 활성화') : t('Disable group', '停用组', '停用群組', '그룹 비활성화')}
-                disabled={locked()} onPress={() => send('group-toggle', { token: item().token })} />
-              <Action label={t('Clear group', '清空该组', '清空該群組', '그룹 비우기')} disabled={locked()}
-                onPress={() => send('group-remove', { token: item().token })} />
-            </If>
-          </View>
-          <If when={rowDescription(item())}><Caption value={rowDescription(item())!} /></If>
-        </View>}
-      </List>
-    </If>
-    <If when={mode() === 'edit'}>
-      <View style={row}>
-        <If when={active()?.kind === 'choice'}>
-          <Action label={t('Change choice', '更改选项', '變更選項', '선택 변경')} disabled={locked()} onPress={() => openOptions(0)} />
-        </If>
-        <If when={group()}>
-          <Action label={t('Change operator', '切换组运算', '切換群組運算', '그룹 연산자 변경')} disabled={locked()} onPress={() => mode.set('operator')} />
-        </If>
-        <If when={canToggle()}>
-          <Action label={active()?.disabled ? t('Enable filter', '启用筛选', '啟用篩選', '필터 활성화') : t('Disable filter', '停用筛选', '停用篩選', '필터 비활성화')}
-            disabled={locked()} onPress={() => mutate(group() ? 'stat-group-toggle' : 'stat-toggle')} />
-          <Action label={t('Remove filter', '删除筛选', '刪除篩選', '필터 삭제')} disabled={locked() || (group() && !active()?.removable)}
-            onPress={() => mutate(group() ? 'stat-group-remove' : 'stat-remove')} />
-        </If>
-      </View>
-      <If when={!!active()?.rangeToken}>
-        <View style={row}>
-          <Field label={t('Filter minimum', '筛选下限', '篩選下限', '필터 최솟값')} value={min()} onChange={min.set} disabled={locked()} />
-          <Field label={t('Filter maximum', '筛选上限', '篩選上限', '필터 최댓값')} value={max()} onChange={max.set} disabled={locked()} />
-          <If when={tiers().length > 0}>
-            <Action label={t('Choose tier range', '选择 T 级范围', '選擇 T 級範圍', 'Tier 범위 선택')}
-              disabled={locked() || !!active()?.disabled} onPress={() => mode.set('tiers')} />
+      <If when={mode() === 'options'}>
+        <View style={{ ...row, gap: 4 }}>
+          <If when={active() && active()?.field !== 'items'}><Caption color="#e3cc9d" value={filterTitle(t, active()!)} /></If>
+          <If when={!choices()}><Caption value={t('market.findingOptionsProgress')} /></If>
+          <If when={!!choices()?.total}>
+            <Caption value={`${offset() + 1}–${offset() + (choices()?.options.length ?? 0)} / ${choices()?.total ?? 0}`} />
+            <If when={!compact() || (!short() && (choices()?.total ?? 0) <= 30)}><Caption value={t('market.enterToSelect')} /></If>
           </If>
-          <If when={!validRange()}><Caption value={t('Check the numbers and their order.', '请检查数值和上下限顺序。', '請檢查數值和上下限順序。', '숫자와 범위를 확인하세요.')} /></If>
+          <If when={short() && (!!choices()?.counts || (choices()?.groups?.length ?? 0) > 1)}>
+            <Action label={(showCategories() ? '▾ ' : '▸ ') + categoryLabel()} selected={showCategories() || !!optionGroup() || section() !== 'all'}
+              onPress={() => showCategories.set(!showCategories())} />
+          </If>
+          <If when={offset() > 0 || (choices()?.total ?? 0) > 30}>
+            <ToolbarButton compact icon="ChevronLeft" label={t('market.previousOptions')} disabled={locked() || offset() === 0} onPress={() => openOptions(offset() - 30)} />
+            <ToolbarButton compact icon="ChevronRight" label={t('market.nextOptions')} disabled={locked() || offset() + 30 >= (choices()?.total ?? 0)} onPress={() => openOptions(offset() + 30)} />
+          </If>
         </View>
-      </If>
-      <If when={hasValue()}>
-        <View style={row}>
-          <Field label={active()?.weight != null ? t('Stat weight', '词缀权重', '詞綴權重', '속성 가중치') : t('Filter text', '筛选文本', '篩選文字', '필터 텍스트')}
-            value={value()} onChange={value.set} disabled={locked()} />
-        </View>
-      </If>
-      <If when={hasValue() || !!active()?.rangeToken}>
-        <View style={row}>
-          <Action label={t('Apply filters', '应用筛选', '套用篩選', '필터 적용')} disabled={locked() || !validEdit()} onPress={() => applyEdit()} />
-          <Action label={t('Apply and search', '应用并搜索', '套用並搜尋', '적용 후 검색')} disabled={locked() || !validEdit()} onPress={() => applyEdit('search')} />
-          <If when={props.canMonitor}><Action label={monitorLabel} disabled={locked() || !validEdit()} onPress={() => applyEdit('monitor')} /></If>
-        </View>
-      </If>
-    </If>
-    <If when={mode() === 'tiers'}>
-      <List each={tiers()} keyExtractor={(tier: MarketStatTier) => tier.id} estimatedItemSize={39} style={{ height: 206 }}>
-        {(tier: () => MarketStatTier) => <View style={row}>
-          <Action label={`T${tier().tier} · ${tier().searchMin}–${tier().searchMax} · ${tier().text.replace(/\s*\n\s*/g, ' / ')}`}
-            disabled={locked()} onPress={() => send('set-range', { token: active()?.rangeToken,
-              textRange: { min: String(tier().searchMin), max: String(tier().searchMax) } })} />
-        </View>}
-      </List>
-    </If>
-    <If when={mode() === 'options'}>
-      <View style={row}>
-        <If when={!itemSearch()}>
-          <Field label={t('Find option', '查找选项', '尋找選項', '옵션 찾기')} value={term()} onChange={findOptions} onSubmit={() => { if (!locked()) openOptions(0) }} />
-          <Action label={t('Find options', '查找候选项', '尋找候選項', '옵션 검색')} disabled={locked()} onPress={() => openOptions(0)} />
+        <If when={categoriesVisible() && (choices()?.groups?.length ?? 0) > 1}>
+          <Scroll horizontal style={{ height: 32 }} contentStyle={strip}>
+            {['', ...(choices()?.groups ?? [])].map(name => <Action label={marketGroup(t, name) || t('common.allCategories')}
+              selected={optionGroup() === name} disabled={locked()} onPress={() => { optionGroup.set(name); openOptions(0, 'all') }} />)}
+          </Scroll>
         </If>
-        <Action label={t('Previous options', '上一页选项', '上一頁選項', '이전 옵션')} disabled={locked() || offset() === 0} onPress={() => openOptions(offset() - 30)} />
-        <Caption value={`${offset() + (choices()?.options.length ? 1 : 0)}–${offset() + (choices()?.options.length ?? 0)} / ${choices()?.total ?? 0}`} />
-        <Action label={t('Next options', '下一页选项', '下一頁選項', '다음 옵션')} disabled={locked() || offset() + 30 >= (choices()?.total ?? 0)} onPress={() => openOptions(offset() + 30)} />
-      </View>
-      <If when={(choices()?.groups?.length ?? 0) > 1}>
-        <View style={row}>
-          {['', ...(choices()?.groups ?? [])].map(name => <Action label={name || t('All categories', '全部分类', '全部分類', '모든 분류')}
-            selected={optionGroup() === name} disabled={locked()} onPress={() => { optionGroup.set(name); openOptions(0, 'all') }} />)}
-        </View>
+        <If when={choices()?.total === 0 && !locked()}>
+          <Caption value={t('market.noMatchesTryAnotherKeywordOrFilter')} />
+        </If>
+        <If when={categoriesVisible() && !!choices()?.counts}>
+          <Scroll horizontal style={{ height: 32 }} contentStyle={strip}>
+            <Action label={t('common.all')} selected={section() === 'all'} disabled={locked()} onPress={() => openOptions(0, 'all')} />
+            {(Object.keys(sectionNames()) as StatSection[]).map(part => <If when={uniqueScope() === (part === 'unique' || part === 'implicit')}>
+              <Action selected={section() === part} disabled={locked()}
+                label={`${sectionNames()[part]} (${choices()?.counts?.[part] ?? 0})`} onPress={() => openOptions(0, part)} />
+            </If>)}
+          </Scroll>
+        </If>
       </If>
-      <If when={choices()?.total === 0 && !locked()}>
-        <Caption value={t('No matches. Try another keyword or filter.', '没有匹配项，请调整关键词或筛选条件。', '沒有符合項目，請調整關鍵字或篩選條件。', '일치하는 항목이 없습니다. 검색어나 필터를 변경하세요.')} />
+    </Scroll>
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <If when={mode() === 'list'}>
+        <List each={visibleRows()} ref={view => { filterList = view }} keyExtractor={(item: FilterRow) => item.token}
+          estimatedItemSize={60} style={{ flex: 1, minHeight: 0 }}>
+          {(item: () => FilterRow) => <View style={{ gap: 4, paddingVertical: 5, borderBottomWidth: 1, borderColor: '#2a2a2a' }}>
+            <View style={{ ...row, gap: 5 }}>
+              <If when={item().kind === 'section' || item().kind === 'group'}>
+                <Action label={(isFolded(item()) ? '▸ ' : '▾ ') + label(item())} selected disabled={item().kind === 'section' && !!conditionQuery().trim()}
+                  onPress={() => folded.set({ ...folded(), [item().token]: !isFolded(item()) })} />
+              </If>
+              <If when={item().kind === 'section'}>
+                <Action label={item().disabled ? t('market.enableGroup') : t('market.disableGroup')}
+                  disabled={blocked()} onPress={() => send('group-toggle', { token: item().token })} />
+                <Action label={t('market.clearGroup')} disabled={blocked()}
+                  onPress={() => send('group-remove', { token: item().token })} />
+              </If>
+              <If when={item().kind === 'group'}>
+                <Action label={t('market.changeOperator')} disabled={blocked()} onPress={() => { active.set(item()); mode.set('operator') }} />
+              </If>
+              <If when={item().kind === 'stat' || item().kind === 'range' || item().kind === 'text' || !!item().choices}>
+                <Caption color={item().disabled ? '#888888' : '#e3cc9d'} value={filterTitle(t, item())} />
+              </If>
+              <If when={!!item().choices}>
+                {(item().choices ?? []).map(option => <Action label={(option.selected ? '✓ ' : '') + filterOption(t, option)} selected={!!option.selected}
+                  accessibilityLabel={filterTitle(t, item()) + ': ' + filterOption(t, option)} disabled={blocked() || !!item().disabled || !!option.disabled}
+                  onPress={() => { if (!option.selected) send('select', { token: item().token, key: option.key }) }} />)}
+              </If>
+              <If when={item().kind === 'toggle'}>
+                <Action label={label(item())} selected={!!item().checked} disabled={blocked() || !!item().disabled}
+                  onPress={() => send('set-toggle', { token: item().token, checked: !item().checked })} />
+              </If>
+              <If when={(item().kind === 'choice' || item().kind === 'select') && !item().choices}>
+                <Action label={label(item())} disabled={blocked() || !!item().disabled} onPress={() => openPicker(item())} />
+              </If>
+              <If when={item().kind === 'group' || item().kind === 'stat'}>
+                <If when={!!item().statId && scope().outside(item().statId)}><Caption color="#ffac98" value={t('market.outsideScope')} /></If>
+                <If when={!!item().statId && !!item().rangeToken && scope().tiers(item().statId).length > 0}>
+                  <Action label={t('market.tier')} accessibilityLabel={t('market.chooseTierRange') + ' · ' + filterTitle(t, item())}
+                    disabled={blocked() || !!item().disabled} onPress={() => { active.set(item()); mode.set('tiers') }} />
+                </If>
+                <Action label={item().disabled ? t('market.enable') : t('market.disable')}
+                  accessibilityLabel={(item().disabled ? t('market.enableFilter') : t('market.disableFilter')) + ' · ' + filterTitle(t, item())}
+                  disabled={blocked()} onPress={() => send(item().kind === 'group' ? 'stat-group-toggle' : 'stat-toggle', { token: item().token })} />
+                <If when={item().kind === 'stat' || !!item().removable}>
+                  <Action label={t('market.remove')} accessibilityLabel={t('market.removeFilter') + ' · ' + filterTitle(t, item())}
+                    disabled={blocked()} onPress={() => send(item().kind === 'group' ? 'stat-group-remove' : 'stat-remove', { token: item().token })} />
+                </If>
+              </If>
+              <If when={!!item().rangeToken || item().weight != null || item().kind === 'text'}><Fields item={item()} /></If>
+            </View>
+            <If when={rowDescription(item())}><Caption value={rowDescription(item())!} /></If>
+          </View>}
+        </List>
       </If>
-      <If when={!!choices()?.counts}>
-        <View style={row}>
-          <Action label={t('All', '全部', '全部', '전체')} selected={section() === 'all'} disabled={locked()} onPress={() => openOptions(0, 'all')} />
-          {(Object.keys(sectionNames) as StatSection[]).map(part => <If when={uniqueScope() === (part === 'unique' || part === 'implicit')}>
-            <Action selected={section() === part} disabled={locked()}
-              label={`${sectionNames[part]} (${choices()?.counts?.[part] ?? 0})`} onPress={() => openOptions(0, part)} />
-          </If>)}
-          <Action label={collapsed() ? t('Expand section', '展开分区', '展開分區', '섹션 펼치기') : t('Collapse section', '折叠分区', '摺疊分區', '섹션 접기')}
-            disabled={locked()} onPress={() => collapsed.set(!collapsed())} />
-        </View>
+      <If when={mode() === 'tiers'}>
+        <List each={tiers()} keyExtractor={(tier: MarketStatTier) => tier.id} estimatedItemSize={39} style={{ flex: 1, minHeight: 0 }}>
+          {(tier: () => MarketStatTier) => <View style={row}>
+            <Action label={`T${tier().tier} · ${tier().searchMin}–${tier().searchMax} · ${tierText(t, tier())}`}
+              disabled={blocked()} onPress={() => { stage(active()!, { min: String(tier().searchMin), max: String(tier().searchMax) }); apply() }} />
+          </View>}
+        </List>
       </If>
-    </If>
-    <If when={(mode() === 'options' && !collapsed()) || mode() === 'add' || mode() === 'operator'}>
-      <List each={options()} ref={view => { optionList = view }} keyExtractor={(option: FilterOption, index: number) => index + ':' + option.key} estimatedItemSize={39}
-        style={{ height: mode() === 'options' && choices()?.counts ? 164 : 206 }}>
-        {(option: () => FilterOption) => <View style={{ gap: 4 }}>
-          <View style={row}>
-            <Action label={(option().selected ? '✓ ' : '') + option().label} selected={!!option().selected}
-              disabled={locked() || !!option().disabled || (!!option().selected && active()?.field === 'stats' && !selectedStat(option()))}
-              onPress={() => choose(option())} />
-            <If when={!!option().rarity}><Caption value={rarityLabels[option().rarity!] ?? ''} /></If>
-          </View>
-          <If when={optionDescription(option())}><Caption value={optionDescription(option())!} /></If>
-        </View>}
-      </List>
-    </If>
+      <If when={mode() === 'options' || mode() === 'add' || mode() === 'operator'}>
+        <List each={options()} ref={view => { optionList = view }} keyExtractor={(option: FilterOption) => option.key} estimatedItemSize={45} style={{ flex: 1, minHeight: 0 }}>
+          {(option: () => FilterOption) => <View style={{ gap: 4, padding: 4, backgroundColor: options()[cursor()] === option() ? '#49391f' : '#101010' }}>
+            <View style={row}>
+              <Action label={(option().selected ? '✓ ' : '') + filterOption(t, option())} selected={!!option().selected}
+                disabled={blocked() || !!option().disabled || (!!option().selected && active()?.field === 'stats' && !selectedStat(option()))}
+                onPress={() => choose(option())} />
+              <If when={!!option().rarity}><Caption value={t(marketItemRarities[option().rarity!])} /></If>
+            </View>
+            <If when={!!selectedStat(option())}><Fields item={selectedStat(option())!} /></If>
+            <If when={optionDescription(option())}><Caption value={optionDescription(option())!} /></If>
+          </View>}
+        </List>
+      </If>
+    </View>
+    <If when={pending().invalid}><Caption color="#ffac98" value={filterTitle(t, pending().invalid!) + ' · ' + t('market.checkTheNumbersAndTheirOrder')} /></If>
+    <View style={{ ...row, gap: 5, borderTopWidth: 1, borderColor: '#3b3426', paddingTop: 6 }}>
+      <Button accessibilityLabel={searchLabel()} disabled={!canSubmit()} onPress={() => submit('search')} hoverStyle={{ backgroundColor: '#f1d698' }}
+        focusVisibleStyle={{ outlineWidth: 1, outlineColor: '#ffffff' }} style={{ paddingVertical: 7, paddingHorizontal: 11, borderRadius: 8, backgroundColor: '#e3cc9d', opacity: canSubmit() ? 1 : 0.5 }}>
+        <Text style={{ fontSize: 13, color: '#17140d' }}>{searchLabel() + (compact() ? '' : '  ' + keymap.label('mod+enter'))}</Text>
+      </Button>
+      <If when={props.canMonitor}><Action label={t('market.searchMonitor')} disabled={!canSubmit()} onPress={() => submit('monitor')} /></If>
+      <If when={dirty()} else={<View style={{ ...row, gap: 4 }}>
+        <Action label={t('market.refresh')} accessibilityLabel={t('market.refreshFilters')} disabled={locked()} onPress={() => send('view')} />
+        <Action label={t('market.clear')} accessibilityLabel={t('common.clearFilters')} disabled={locked() || !view()} onPress={() => send('clear')} />
+      </View>}>
+        <Action label={t('common.apply')} accessibilityLabel={t('market.applyFilters')} disabled={blocked()} onPress={apply} />
+        <ToolbarButton compact={compact()} icon="Undo2" label={t('market.discardEdits')} disabled={locked()} onPress={() => drafts.set({})} />
+      </If>
+    </View>
   </View>
 }

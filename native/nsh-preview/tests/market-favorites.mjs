@@ -103,9 +103,9 @@ function treeWalker(element, type) {
   const document = { head: { append() {} }, createTreeWalker: treeWalker,
     createElement: () => ({ dataset: {}, style: {}, addEventListener() {}, remove() {} }),
     querySelectorAll: selector => selector.startsWith('#trade .resultset') ? [] : cards, querySelector: () => cards[0], addEventListener() {} }
-  const config = { origin: location.origin, trade: '/trade2', realm: 'global', labels: { idle: 'Save' } }
-  const repeatSearch = runInNewContext(script + '\ninstall(config, ' + references + '(), {}); globalThis.superpoeMarketSearchComplete', {
-    logo: '', marketAffixTierStyles: '', decorateAffixTiers() {}, config, window, location, document, Element,
+  const config = { origin: location.origin, trade: '/trade2', realm: 'global' }
+  const repeatSearch = runInNewContext(script + '\ninstall(config, ' + references + '(), {idle:"Save"}, {ui:{},items:{}}); globalThis.superpoeMarketSearchComplete', {
+    logo: '', marketAffixTierStyles: '', decorateAffixTiers() {}, installSearchLabels: () => () => {}, config, window, location, document, Element,
     MutationObserver: class { constructor(callback) { observe = callback } observe() {} },
     queueMicrotask: fn => fn(), setTimeout: fn => timers.push(fn),
     superpoeMarketCard: message => messages.push(JSON.parse(message)),

@@ -3,9 +3,10 @@ import { uiText } from '@/i18n/uiLocale'
 
 export type FilterLabel = (en: string, cn: string, tw?: string) => string
 
-export function useFilterLabel(): FilterLabel {
+export function useFilterLabel() {
   const { lang } = useTranslation()
-  return (en, cn, tw) => uiText(lang, en, cn, tw ?? cn, en)
+  const label: FilterLabel = (en, cn, tw) => uiText(lang, en, cn, tw ?? cn, en)
+  return Object.assign(label, { language: () => lang })
 }
 
 export function fileNameOf(path?: string): string | undefined {

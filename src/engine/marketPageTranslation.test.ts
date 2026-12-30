@@ -202,10 +202,10 @@ describe('market page translation catalog', () => {
         expect(translator.translate(source, true), `${language}: ${source}`).toMatch(/[\u3400-\u9fff]/u)
       }
     }
-    const cn = (_en: string, value: string) => value
-    expect(localizeMarketCategory('armour.focus', 'Changed official wording', cn)).toBe('法器')
-    expect(localizeMarketCategory('gem.supportgem', 'Support Gems', cn)).toBe('辅助宝石')
-    expect(localizeMarketCategory('future.category', 'New category', cn)).toBe('New category')
+    expect(localizeMarketCategory('armour.focus', 'Changed official wording', 'zh-rCN')).toBe('法器')
+    expect(localizeMarketCategory('gem.supportgem', 'Support Gems', 'zh-rCN')).toBe('辅助宝石')
+    expect(localizeMarketCategory('future.category', 'New category', 'zh-rCN')).toBe('New category')
+    expect(localizeMarketCategory('armour.focus', 'Official wording', 'ko-KR')).toBe('Official wording')
   })
 
   it('composes unique item labels from translated name and base type', () => {

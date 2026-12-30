@@ -21,6 +21,7 @@ export function resizeMapFace(size: TimerFaceSize, delta: number): TimerFaceSize
   return { width: side, height: side }
 }
 
-export function isLegacyTimerPanelSize(size: TimerFaceSize) {
-  return size.width === timerPanelDefaultSize.width && size.height === timerPanelDefaultSize.height
+export function isMapFaceSize({ width, height }: TimerFaceSize) {
+  // The dial resizes as a square. Restored dimensions can be fractional screen points.
+  return Math.abs(width - height) < 1 && Math.max(width, height) <= 400.5
 }

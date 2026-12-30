@@ -15,7 +15,7 @@ function scrollToModule(id: 'base' | 'rules') {
 
 export function EditorGuide() {
   const l = useFilterLabel()
-  const guide = newPlanGuideContent(l)
+  const guide = newPlanGuideContent(l.language())
   const editingNew = useLiveFilterStore((state) => state.editingNew)
   const editingId = useLiveFilterStore((state) => state.editingId)
   const draft = useLiveFilterStore((state) => state.draft)

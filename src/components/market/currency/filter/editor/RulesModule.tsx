@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Sparkles, Plus, HelpCircle, ListFilter } from 'lucide-react'
+import { useTranslation } from '@/i18n/useTranslation'
 import { useFilterLabel } from '../i18n'
 import { useLiveFilterStore } from '../store'
 import { rulesHelpContent, rulesHelpLabel } from '../shared/rulesHelp'
@@ -9,12 +10,12 @@ import { RuleEditor } from './RuleEditor'
 import { RuleList } from './RuleList'
 
 function RulesHelp() {
-  const l = useFilterLabel()
+  const { lang } = useTranslation()
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
-  const help = rulesHelpContent(l)
+  const help = rulesHelpContent(lang)
   return <span ref={anchor} className="fl-help-anchor">
-    <Button size="sm" variant="ghost" aria-pressed={open} onClick={() => setOpen(!open)}><HelpCircle />{rulesHelpLabel(l)}</Button>
+    <Button size="sm" variant="ghost" aria-pressed={open} onClick={() => setOpen(!open)}><HelpCircle />{rulesHelpLabel(lang)}</Button>
     <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} label={help.title} className="fl-help-popover">
       <h4>{help.heading}</h4>
       <p className="fl-muted">{help.intro}</p>
@@ -27,8 +28,7 @@ function RulesHelp() {
 }
 
 function RulesPrimer() {
-  const l = useFilterLabel()
-  const primer = rulesPrimerContent(l)
+  const primer = rulesPrimerContent(useTranslation().lang)
   return <div className="fl-rules-primer">
     <div className="fl-rules-primer-head">
       <span className="fl-rules-primer-mark" aria-hidden="true"><ListFilter /></span>

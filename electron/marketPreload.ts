@@ -6,7 +6,9 @@ import { AFFIX_TIER_BADGE_CLASS, decorateAffixTiers, marketAffixTierStyles } fro
 import superpoe2MarketLogoDataUrl from '../website/assets/superpoe2-icon.webp'
 import { marketLiveEndpoint } from '../src/engine/marketLiveEndpoint.js'
 import { MAX_ACTIVE_PURCHASE_TARGETS, type MarketListingAffixGroupKind, type MarketPageAffixGroup, type MarketPageDefenseStats, type MarketPageListingRarity, type MarketPageListingSummary, type MarketPageWeaponStats } from '../src/types/market.js'
-import { desktopText, isUiLanguage, type UiLanguage } from './uiLocale.js'
+import { isUiLanguage, type UiLanguage } from './uiLocale.js'
+import { createUiTranslator } from '../src/i18n/uiLocale.js'
+import { marketFilterMessages } from '../src/i18n/market.js'
 import {
   MarketPageTranslator,
   normalizeMarketText,
@@ -20,7 +22,7 @@ import {
 import { parseOfficialCacheValue } from '../src/engine/officialTradeCache.js'
 
 let language: UiLanguage = 'en'
-const l = (en: string, zhCN: string, zhTW: string, koKR: string) => desktopText(language, en, zhCN, zhTW, koKR)
+const l = createUiTranslator(marketFilterMessages, () => language)
 
 const DISABLED_MARKET_TRANSLATION: MarketPageTranslationPayload = {
   schemaVersion: 1,
@@ -1807,10 +1809,10 @@ function applyButtonState(button: HTMLButtonElement, state: FavoriteVisualState)
   button.disabled = state === 'pending'
   button.textContent = state === 'active' ? '★' : state === 'pending' ? '…' : '☆'
   button.title = state === 'active'
-    ? l('Remove the market favorite source from the SuperPoE2 equipment library', '从 SuperPoE2 装备仓库移除市场收藏来源', '從 SuperPoE2 裝備倉庫移除市集收藏來源', 'SuperPoE2 장비 보관함에서 거래소 즐겨찾기 출처 제거')
+    ? l('market.removeTheMarketFavoriteSourceFromTheSuperPo')
     : state === 'error'
-      ? l('Save failed; click to retry', '收藏失败，点击重试', '收藏失敗，點擊重試', '저장 실패, 클릭하여 다시 시도')
-      : l('Save to the SuperPoE2 equipment library', '收藏到 SuperPoE2 装备仓库', '收藏至 SuperPoE2 裝備倉庫', 'SuperPoE2 장비 보관함에 저장')
+      ? l('market.saveFailedClickToRetry')
+      : l('market.saveToTheSuperPoE2EquipmentLibrary')
   button.dataset.tooltip = button.title
   button.setAttribute('aria-label', button.title)
 }
@@ -1825,8 +1827,8 @@ function applyTryOnButtonState(button: HTMLButtonElement, state: FavoriteVisualS
   button.disabled = state === 'pending'
   button.textContent = state === 'pending' ? '…' : '👕'
   button.title = state === 'error'
-    ? l('Try-on failed; click to retry', '试穿失败，点击重试', '試穿失敗，點擊重試', '시험 착용 실패, 클릭하여 다시 시도')
-    : l('Try on this item in SuperPoE2', '在 SuperPoE2 中试穿这件装备', '在 SuperPoE2 中試穿這件裝備', 'SuperPoE2에서 이 장비 시험 착용')
+    ? l('market.tryOnFailedClickToRetry')
+    : l('market.tryOnThisItemInSuperPoE2')
   button.dataset.tooltip = button.title
   button.setAttribute('aria-label', button.title)
 }
@@ -1841,10 +1843,10 @@ function applyCopyPobButtonState(button: HTMLButtonElement, state: CopyPobState)
   button.disabled = state === 'pending'
   button.textContent = state === 'pending' ? '…' : state === 'copied' ? '✓' : '⧉'
   button.title = state === 'copied'
-    ? l('PoB item text copied', 'PoB 词条已复制', 'PoB 詞綴已複製', 'PoB 아이템 속성을 복사했습니다')
+    ? l('market.pobItemTextCopied')
     : state === 'error'
-      ? l('Copy failed; click to retry', '复制失败，点击重试', '複製失敗，點擊重試', '복사 실패, 클릭하여 다시 시도')
-      : l('Copy PoB item text', '复制 PoB 词条', '複製 PoB 詞綴', 'PoB 아이템 속성 복사')
+      ? l('market.copyFailedClickToRetry')
+      : l('market.copyPoBItemText')
   button.dataset.tooltip = button.title
   button.setAttribute('aria-label', button.title)
 }
@@ -1977,8 +1979,8 @@ function scan(root: ParentNode = document): void {
   if (root instanceof Element && root.matches(RESULT_CARD_SELECTORS)) decorateCard(root)
   for (const card of root.querySelectorAll(RESULT_CARD_SELECTORS)) decorateCard(card)
   decorateAffixTiers(root, {
-    prefix: l('Prefix', '前缀', '前綴', '접두'),
-    suffix: l('Suffix', '后缀', '後綴', '접미'),
+    prefix: l('common.prefix'),
+    suffix: l('common.suffix'),
   })
   publishCurrentPageListings()
   scheduleStatusRequest()
@@ -2161,7 +2163,7 @@ ipcRenderer.on('market-enhancement:favorite-result', (_event, payload: unknown) 
   if (typeof result.error === 'string') {
     const message = result.error.slice(0, 240)
     for (const button of buttonsByListing.get(result.listingId) || []) {
-      button.title = `${l('Save failed', '收藏失败', '收藏失敗', '저장 실패')}：${message}`
+      button.title = `${l('market.saveFailed')}：${message}`
       button.setAttribute('aria-label', button.title)
     }
   }
@@ -2175,7 +2177,7 @@ ipcRenderer.on('market-enhancement:try-on-result', (_event, payload: unknown) =>
   if (typeof result.error === 'string') {
     const message = result.error.slice(0, 240)
     for (const button of tryOnButtonsByListing.get(result.listingId) || []) {
-      button.title = `${l('Try-on failed', '试穿失败', '試穿失敗', '시험 착용 실패')}：${message}`
+      button.title = `${l('market.tryOnFailed')}：${message}`
       button.dataset.tooltip = button.title
       button.setAttribute('aria-label', button.title)
     }
@@ -2190,7 +2192,7 @@ ipcRenderer.on('market-enhancement:copy-pob-result', (_event, payload: unknown) 
   if (typeof result.error === 'string') {
     const message = result.error.slice(0, 240)
     for (const button of copyPobButtonsByListing.get(result.listingId) || []) {
-      button.title = `${l('Copy failed', '复制失败', '複製失敗', '복사 실패')}：${message}`
+      button.title = `${l('equipment.copyPobFailed')}：${message}`
       button.dataset.tooltip = button.title
       button.setAttribute('aria-label', button.title)
     }

@@ -1,5 +1,8 @@
+import type { FILTER_EFFECT_COLORS, FILTER_ICON_SHAPES } from '@/engine/filterPlanConfig'
+import { filterSharedMessages as messages } from '@/i18n/messages/filterShared'
+import type { Language } from '@/i18n/translationLoader'
+import { uiMessage } from '@/i18n/uiLocale'
 import type { FilterColor, FilterEffectPreset, FilterEffects, FilterPlanItem } from '@/types/filterPlan'
-import type { FilterLabel } from '../i18n'
 import { filterItemName } from './itemPickerCatalog'
 
 /** 游戏光柱颜色 → 预览用十六进制色值。 */
@@ -8,30 +11,17 @@ export const BEAM_COLOR_VALUES: Record<string, string> = {
   Cyan: '#5ee4eb', Purple: '#b380f5', Pink: '#ff91cb', White: '#ffffff', Brown: '#a87950', Grey: '#9a9a9a',
 }
 
-const COLOR_LABELS: Record<string, [string, string, string]> = {
-  Red: ['Red', '红色', '紅色'], Orange: ['Orange', '橙色', '橙色'], Yellow: ['Yellow', '黄色', '黃色'],
-  Green: ['Green', '绿色', '綠色'], Blue: ['Blue', '蓝色', '藍色'], Cyan: ['Cyan', '青色', '青色'],
-  Purple: ['Purple', '紫色', '紫色'], Pink: ['Pink', '粉色', '粉色'], White: ['White', '白色', '白色'],
-  Brown: ['Brown', '棕色', '棕色'], Grey: ['Grey', '灰色', '灰色'],
-}
+type EffectColor = typeof FILTER_EFFECT_COLORS[number]
+type IconShape = typeof FILTER_ICON_SHAPES[number]
 
-const SHAPE_LABELS: Record<string, [string, string, string]> = {
-  Circle: ['Circle', '圆形', '圓形'], Star: ['Star', '星形', '星形'], Diamond: ['Diamond', '菱形', '菱形'],
-  Square: ['Square', '方形', '方形'], Pentagon: ['Pentagon', '五边形', '五邊形'], Hexagon: ['Hexagon', '六边形', '六邊形'],
-  Triangle: ['Triangle', '三角', '三角'], Cross: ['Cross', '十字', '十字'], Kite: ['Kite', '风筝', '風箏'],
-  UpsideDownHouse: ['UpsideDownHouse', '倒屋', '倒屋'], Moon: ['Moon', '月牙', '月牙'], Raindrop: ['Raindrop', '雨滴', '雨滴'],
-}
-
-export function colorLabel(l: FilterLabel, token?: string): string {
+export function colorLabel(language: Language, token?: string): string {
   if (!token) return ''
-  const labels = COLOR_LABELS[token]
-  return labels ? l(labels[0], labels[1], labels[2]) : token
+  return messages[`filterShared.color.${token as EffectColor}`]?.[language] ?? token
 }
 
-export function shapeLabel(l: FilterLabel, shape?: string): string {
+export function shapeLabel(language: Language, shape?: string): string {
   if (!shape) return ''
-  const labels = SHAPE_LABELS[shape]
-  return labels ? l(labels[0], labels[1], labels[2]) : shape
+  return messages[`filterShared.shape.${shape as IconShape}`]?.[language] ?? shape
 }
 
 export function rgbaFromHex(value: string, alpha: number): string {
@@ -72,23 +62,35 @@ export function canonicalEffects(effects: FilterEffects): string {
   })
 }
 
-export function describeIcon(l: FilterLabel, icon: { size: number; color: string; shape: string }): string {
-  return `${colorLabel(l, icon.color)}${shapeLabel(l, icon.shape)} · ${icon.size}`
+export function describeIcon(language: Language, icon: NonNullable<FilterEffects['icon']>, includeLabel = false): string {
+  const key = includeLabel ? 'filterShared.effect.namedIcon' : 'filterShared.effect.icon'
+  return uiMessage(messages[key], language, {
+    color: colorLabel(language, icon.color), shape: shapeLabel(language, icon.shape), size: icon.size,
+  })
 }
 
-/** 把一套完整特效描述成中文，用于预设列表与「当前预设」回显。 */
-export function describeEffects(l: FilterLabel, effects: FilterEffects): string {
+export function describeBeam(language: Language, beam: NonNullable<FilterEffects['beam']>, includeLabel = false): string {
+  const color = colorLabel(language, beam.color)
+  const name = includeLabel ? uiMessage(messages['filterShared.effect.coloredBeam'], language, { color }) : color
+  return beam.temporary ? `${name} · ${messages['filterShared.effect.temporary'][language]}` : name
+}
+
+/** 预设列表与当前预设共用的特效摘要。 */
+export function describeEffects(language: Language, effects: FilterEffects): string {
   const parts: string[] = []
-  if (effects.beam) parts.push(`${colorLabel(l, effects.beam.color)}${l('Beam', '光柱', '光柱')}${effects.beam.temporary ? ` · ${l('Temp', '临时', '臨時')}` : ''}`)
-  if (effects.icon) parts.push(`${colorLabel(l, effects.icon.color)}${shapeLabel(l, effects.icon.shape)}${l('Icon', '图标', '圖示')} · ${effects.icon.size}`)
+  if (effects.beam) parts.push(describeBeam(language, effects.beam, true))
+  if (effects.icon) parts.push(describeIcon(language, effects.icon, true))
   const bits = [
-    effects.fontSize !== undefined ? `${effects.fontSize}${l('Size', '号', '號')}` : '',
+    effects.fontSize !== undefined ? uiMessage(messages['filterShared.effect.fontSize'], language, { size: effects.fontSize }) : '',
     hex(effects.text),
     hex(effects.border),
     hex(effects.background),
   ].filter(Boolean)
-  if (bits.length) parts.push(`${l('Font', '字体', '字體')} ${bits.join(' / ')}`)
-  if (effects.sound) parts.push('id' in effects.sound ? `${l('Sound', '音效', '音效')} ${effects.sound.id}` : `${l('Sound', '音效', '音效')} ${effects.sound.file}`)
+  if (bits.length) parts.push(uiMessage(messages['filterShared.effect.fontStyle'], language, { style: bits.join(' / ') }))
+  if (effects.sound) {
+    const sound = 'id' in effects.sound ? effects.sound.id : effects.sound.file
+    parts.push(uiMessage(messages['filterShared.effect.soundName'], language, { sound }))
+  }
   return parts.join(' · ')
 }
 
